@@ -1,4 +1,4 @@
-import { Window as HappyWindow } from 'happy-dom'
+import { type Element as HappyElement, Window as HappyWindow } from 'happy-dom'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -51,7 +51,7 @@ async function boot(links: string, connection?: { saveData?: boolean; effectiveT
 	})
 	// The first render loaded its own modules.
 	loaded.length = 0
-	const fire = (target: Element, type: string, init: object = {}) => target.dispatchEvent(type.startsWith('mouse') ? new browser.MouseEvent(type, { bubbles: true, ...init }) : new browser.Event(type, { bubbles: true }))
+	const fire = (target: HappyElement, type: string, init: object = {}) => target.dispatchEvent(type.startsWith('mouse') ? new browser.MouseEvent(type, { bubbles: true, ...init }) : new browser.Event(type, { bubbles: true }))
 	const dispose = () => {
 		app.dispose()
 		browser.happyDOM.abort()

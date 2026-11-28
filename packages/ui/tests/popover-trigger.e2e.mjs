@@ -90,7 +90,9 @@ const pages = {
 /** Counts the listeners of the document as the DOM does: removing one that is not there changes nothing. */
 function countListeners() {
 	const registered = { pointerover: new Set(), focusin: new Set(), keydown: new Set() }
-	globalThis.documentListeners = () => Object.fromEntries(Object.entries(registered).map(([type, listeners]) => [type, listeners.size]))
+	// The router of the app listens to focusin for as long as it is mounted, to download the route of a focused link: it is not the tooltips'.
+	const router = { focusin: 1 }
+	globalThis.documentListeners = () => Object.fromEntries(Object.entries(registered).map(([type, listeners]) => [type, listeners.size - (router[type] ?? 0)]))
 	const add = globalThis.EventTarget.prototype.addEventListener
 	const remove = globalThis.EventTarget.prototype.removeEventListener
 	globalThis.EventTarget.prototype.addEventListener = function (type, listener, ...rest) {
