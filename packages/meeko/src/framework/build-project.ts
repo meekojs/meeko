@@ -14,6 +14,7 @@ import { cloudflareEntrySource } from './adapter-templates'
 import { buildDataFile, frameworkClientEntry, frameworkNodeEntry, portableErrorPage, portableRoutes } from './app-manifest'
 import { assetManifest, clientAssets, readViteManifest } from './build-assets'
 import { adapterOutput, assertBuildAdapter, bundledAdapters, clientOutput, cloudflareAdapter, nodeOutput, prerenderServer, prerenderStaging, staticClientEntry } from './build-outputs'
+import { clientCodeSplitting } from './client-chunks'
 import { cloudflareAssetsDirectory, cloudflarePrerenderDirectory, wranglerConfig, wranglerSource } from './cloudflare-build'
 import { discoverConfiguredRoutes, loadConfiguredModules } from './config'
 import { resolvedDocument, resolveSiteOrigin } from './module-loader'
@@ -155,7 +156,8 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 			outDir: clientOutput,
 			manifest: true,
 			emptyOutDir: true,
-			rollupOptions: { input: clientEntry },
+			// The same modules per route in fewer chunks; see clientCodeSplitting.
+			rollupOptions: { input: clientEntry, output: { codeSplitting: clientCodeSplitting(root) } },
 		},
 	})
 	const clientDirectory = resolve(root, clientOutput)
