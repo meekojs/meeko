@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **El router descarga el código de la página de destino al apuntar a un enlace, antes del clic.** `mountClientApp` escucha, por delegación en el documento, el cursor quieto sobre un enlace interno (65 ms, para no descargar al pasar de largo), el foco de teclado y el inicio de un toque o pulsación, e importa con `loadPage` el módulo de la página y de sus layouts, una vez por ruta, de modo que la navegación posterior los encuentra ya cargados. Sólo descarga código: no ejecuta loaders ni middleware ni pide datos. Sólo actúa sobre los enlaces que el router navegaría (mismo origen, una ruta de la aplicación, sin `download` ni otro `target`, y no un fragmento de la página actual), no con `navigator.connection.saveData` ni en conexiones `2g`, y no tiene efecto en SSR. Un enlace se excluye con `data-meeko-prefetch="false"`. Los listeners se retiran en `dispose()`.
+
 ## 1.12.0 — 2026-11-28
 
 - **El servidor de lenguaje habla el idioma del cliente.** Lee `locale` de `initialize`: uno que empiece por `es`, o ninguno, da español como hasta ahora; cualquier otro da inglés. Cubre hovers, completado, acciones rápidas, lentes, zonas de ejecución, logs y los diagnósticos que genera el propio servidor. Los mensajes del compilador y de `meeko check`, y los docs del JSDoc de la API, siguen en español.

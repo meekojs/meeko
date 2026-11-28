@@ -236,6 +236,15 @@ const emptyOutlet: Component<Record<string, unknown>> = {
 	hydrateScope: () => () => {},
 }
 
+/** Milliseconds a pointer must rest on a link before the code of its route starts downloading. */
+const prefetchHoverDelay = 65
+
+/** `true` when the reader asked to save data or the connection is 2G: nothing downloads ahead of a click. */
+function saveDataActive(browser: Window): boolean {
+	const connection = (browser.navigator as (Window['navigator'] & { connection?: { saveData?: boolean; effectiveType?: string } }) | undefined)?.connection
+	return connection?.saveData === true || (typeof connection?.effectiveType === 'string' && /(^|-)2g$/.test(connection.effectiveType))
+}
+
 /**
  * The navigation payload file of a page on a static host: `index.meeko.json` in the page's folder,
  * next to its `index.html` (`/docs` → `/docs/index.meeko.json`, `/` → `/index.meeko.json`). The
@@ -1221,33 +1230,96 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	const navigator = createAppNavigator(options.routes, run, browser, observeNavigationError, appError ? { layouts: appError.layouts, hydrated: Boolean(payload.error), render: run } : undefined, syncFragment)
 	ready = navigator.navigate
 	resolveReady(ready)
-	const onClick = (event: MouseEvent) => {
-		if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-		const target = event.target
-		if (!target || !('closest' in target) || typeof target.closest !== 'function') return
-		const anchor = target.closest('a[href]') as HTMLAnchorElement | null
-		if (!anchor || anchor.hasAttribute('download') || (anchor.target && anchor.target !== '_self')) return
+	/** El `<a href>` más cercano de un evento, que puede ser el propio destino o uno de sus ancestros. */
+	const anchorOf = (target: EventTarget | null): HTMLAnchorElement | undefined => {
+		if (!target || !('closest' in target) || typeof target.closest !== 'function') return undefined
+		return (target.closest('a[href]') as HTMLAnchorElement | null) ?? undefined
+	}
+	/** El destino de un enlace que el router navegaría (mismo origen, sin descarga ni otro `target`, con ruta), o `undefined`. */
+	const internalLink = (anchor: HTMLAnchorElement): { url: URL; match: NonNullable<ReturnType<typeof matchRoute>> } | undefined => {
+		if (anchor.hasAttribute('download') || (anchor.target && anchor.target !== '_self')) return undefined
 		let url: URL
 		try {
 			url = new URL(anchor.href, browser.location.href)
 		} catch {
-			return
+			return undefined
 		}
-		if (url.origin !== browser.location.origin) return
+		if (url.origin !== browser.location.origin) return undefined
 		// A fragment of the current page (`#section`) is the browser's: it scrolls without a navigation.
-		if (url.hash && sameDocument(url, new URL(browser.location.href))) return
-		if (!matchRoute(options.routes, url.pathname)) return
+		if (url.hash && sameDocument(url, new URL(browser.location.href))) return undefined
+		const match = matchRoute(options.routes, url.pathname)
+		return match ? { url, match } : undefined
+	}
+	const onClick = (event: MouseEvent) => {
+		if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+		const anchor = anchorOf(event.target)
+		const link = anchor && internalLink(anchor)
+		if (!anchor || !link) return
 		event.preventDefault()
 		const transition = anchor.getAttribute('data-meeko-view-transition')
 		// `run` reads the link synchronously; a navigation that never reaches it leaves no link behind.
 		clickedLink = anchor
 		try {
-			void navigator.navigate(url.href, transition === 'false' || transition === 'true' ? { viewTransition: transition === 'true' } : {}).catch((error: unknown) => reportNavigationError(browser, error, observeNavigationError))
+			void navigator.navigate(link.url.href, transition === 'false' || transition === 'true' ? { viewTransition: transition === 'true' } : {}).catch((error: unknown) => reportNavigationError(browser, error, observeNavigationError))
 		} finally {
 			clickedLink = undefined
 		}
 	}
 	browser.document.addEventListener('click', onClick)
+	// The code of a route starts downloading when the reader points at one of its links, before the
+	// click. Only the imports of the page and its layouts: no loader runs and no data is requested.
+	// The route of the first render is already loaded.
+	const prefetched = new Set<string>(initial ? [initial.route.id] : [])
+	const prefetchRoute = (anchor: HTMLAnchorElement): void => {
+		if (disposed || anchor.getAttribute('data-meeko-prefetch') === 'false' || saveDataActive(browser)) return
+		const link = internalLink(anchor)
+		if (!link) return
+		const route = link.match.route
+		if (prefetched.has(route.id)) return
+		prefetched.add(route.id)
+		// A failed import is retried by the next intent, and reported by the navigation that needs it.
+		const failed = (): void => void prefetched.delete(route.id)
+		for (const file of [route.file, ...route.layouts]) {
+			try {
+				options.loadPage(file).catch(failed)
+			} catch {
+				failed()
+			}
+		}
+	}
+	let hoverAnchor: HTMLAnchorElement | undefined
+	let hoverTimer: ReturnType<Window['setTimeout']> | undefined
+	const cancelHover = (): void => {
+		if (hoverTimer !== undefined) browser.clearTimeout(hoverTimer)
+		hoverTimer = undefined
+		hoverAnchor = undefined
+	}
+	/** A resting pointer waits a moment, so crossing a link on the way elsewhere downloads nothing. */
+	const onHover = (event: Event): void => {
+		const anchor = anchorOf(event.target)
+		if (!anchor || anchor === hoverAnchor) return
+		cancelHover()
+		hoverAnchor = anchor
+		hoverTimer = browser.setTimeout(() => {
+			hoverTimer = undefined
+			prefetchRoute(anchor)
+		}, prefetchHoverDelay)
+	}
+	const onHoverEnd = (event: Event): void => {
+		const anchor = anchorOf(event.target)
+		const next = (event as MouseEvent).relatedTarget
+		if (anchor && anchor === hoverAnchor && !(next && 'nodeType' in next && anchor.contains(next as Node))) cancelHover()
+	}
+	/** Keyboard focus and the start of a touch or press are intent already: there is nothing to wait for. */
+	const onIntent = (event: Event): void => {
+		cancelHover()
+		const anchor = anchorOf(event.target)
+		if (anchor) prefetchRoute(anchor)
+	}
+	const intentEvents = ['focusin', 'pointerdown', 'touchstart'] as const
+	browser.document.addEventListener('mouseover', onHover, { passive: true })
+	browser.document.addEventListener('mouseout', onHoverEnd, { passive: true })
+	for (const type of intentEvents) browser.document.addEventListener(type, onIntent, { passive: true })
 	if (clientFirst) {
 		// Every layout is retained, so the commit fills the deepest empty outlet
 		// (or the empty root without layouts) exactly like a later navigation.
@@ -1274,6 +1346,10 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			activeStream?.abort()
 			recovery.dispose()
 			browser.document.removeEventListener('click', onClick)
+			cancelHover()
+			browser.document.removeEventListener('mouseover', onHover)
+			browser.document.removeEventListener('mouseout', onHoverEnd)
+			for (const type of intentEvents) browser.document.removeEventListener(type, onIntent)
 			releaseNavigation()
 			releaseManifest()
 			releaseGlobalErrors()
