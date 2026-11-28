@@ -173,7 +173,7 @@ Usa `AppSelectProps`, no `ComponentProps<"AppSelect">`: este último incluye los
 
 En un componente genérico, `meeko check` comprueba sus nombres y sus props obligatorias, no el tipo de sus valores: sólo su etiqueta puede inferir sus parámetros de tipo, y una lista de módulos distintos no puede llamarla entrada a entrada. Solo en la lista, sí se comprueban.
 
-Un módulo no es un dato que se pueda enviar al navegador, así que no va en un `signal` ni en `useState`: `meeko check` da `MEEK136`, y al renderizar en el servidor sería un error. Si la lista cambia, guarda en la señal qué entradas se pintan y léelas con un `computed`:
+Un módulo no es un dato que se pueda enviar al navegador, así que no va en el valor inicial de un `signal` ni en `useState`: `meeko check` da `MEEK136`, y al renderizar en el servidor sería un error. `MEEK136` mira ese valor inicial, no el tipo de la señal: una señal que empieza en `undefined` y recibe el módulo en el navegador, con [`resolveComponent`](componentregistry.md), es la forma de cargar un componente bajo demanda y no da el aviso. Si la lista cambia, guarda en la señal qué entradas se pintan y léelas con un `computed`:
 
 ```html
 <script lang="ts">
