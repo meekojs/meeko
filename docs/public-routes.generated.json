@@ -219,7 +219,7 @@
 			"translation": "original",
 			"status": "current",
 			"title": "Cambios de Meeko · Meeko",
-			"purpose": "El servidor de lenguaje habla el idioma del cliente. Lee locale de initialize: uno que empiece por es, o ninguno, da español como hasta ahora; cualquier otro…",
+			"purpose": "El router descarga el código de la página de destino al apuntar a un enlace, antes del clic. mountClientApp escucha, por delegación en el documento, el cursor…",
 			"links": [
 				"/docs/api#atributos-en-bloque-con-bind",
 				"/docs/api#atributos-seg%C3%BAn-la-etiqueta",
@@ -336,6 +336,7 @@
 			],
 			"anchors": [
 				"cambios-de-meeko",
+				"sin-publicar",
 				"1120--2026-11-28",
 				"1110--2026-11-25",
 				"1102--2026-11-24",
@@ -15527,6 +15528,7 @@
 				"/docs/routing-navigation-reference#meekooutlet--y-meekolink",
 				"/docs/routing-navigation-reference#navegaci%C3%B3n-program%C3%A1tica",
 				"/docs/routing-navigation-reference#par%C3%A1metros-de-b%C3%BAsqueda-como-estado",
+				"/docs/routing-navigation-reference#precarga-del-c%C3%B3digo-al-apuntar-a-un-enlace",
 				"/docs/routing-navigation-reference#ruta-actual",
 				"/docs/routing-navigation-reference#view-transitions-nativas"
 			],
@@ -15561,6 +15563,7 @@
 				"navegación-detalles-técnicos",
 				"meekooutlet--y-meekolink",
 				"enlaces-anclas-y-scroll",
+				"precarga-del-código-al-apuntar-a-un-enlace",
 				"view-transitions-nativas",
 				"elementos-que-sólo-están-en-una-de-las-dos-páginas",
 				"estado-de-navegación",
@@ -16057,7 +16060,7 @@
 			"translation": "missing",
 			"status": "current",
 			"title": "Cambios de Meeko · Meeko",
-			"purpose": "El servidor de lenguaje habla el idioma del cliente. Lee locale de initialize: uno que empiece por es, o ninguno, da español como hasta ahora; cualquier otro…",
+			"purpose": "El router descarga el código de la página de destino al apuntar a un enlace, antes del clic. mountClientApp escucha, por delegación en el documento, el cursor…",
 			"links": [
 				"/en/docs/api#a-button-that-is-a-route-link-or-button",
 				"/en/docs/api#attribute-values",
@@ -16125,6 +16128,7 @@
 			],
 			"anchors": [
 				"cambios-de-meeko",
+				"sin-publicar",
 				"1120--2026-11-28",
 				"1110--2026-11-25",
 				"1102--2026-11-24",
@@ -31218,6 +31222,7 @@
 				"/en/docs/routing-navigation-reference#meekooutlet--and-meekolink",
 				"/en/docs/routing-navigation-reference#native-view-transitions",
 				"/en/docs/routing-navigation-reference#navigation-state",
+				"/en/docs/routing-navigation-reference#preloading-code-when-pointing-at-a-link",
 				"/en/docs/routing-navigation-reference#programmatic-navigation",
 				"/en/docs/routing-navigation-reference#search-parameters-as-state"
 			],
@@ -31252,6 +31257,7 @@
 				"navigation-technical-details",
 				"meekooutlet--and-meekolink",
 				"links-anchors-and-scrolling",
+				"preloading-code-when-pointing-at-a-link",
 				"native-view-transitions",
 				"elements-present-on-only-one-of-the-two-pages",
 				"navigation-state",
