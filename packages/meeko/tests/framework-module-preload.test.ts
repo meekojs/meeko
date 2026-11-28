@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import test from 'node:test'
 
 import type { AppManifest, ServerApp } from '../src/framework-server.ts'
 import type { InternalServerApp } from '../src/server/runtime/app.ts'
-import type { ModulePreloadLinks } from '../src/server/runtime/module-preload.ts'
 
 import { createServerApp, defineServerRuntime, MemorySessionStore, SessionManager } from '../src/framework-server.ts'
 import { clientAssets } from '../src/framework/build-assets.ts'
 import { renderNotFound, renderPage } from '../src/server/runtime/app.ts'
-import { createModulePreload, hydrationModules } from '../src/server/runtime/module-preload.ts'
+import { documentHashes } from '../src/server/runtime/inline-sources.ts'
+import { createModulePreload, hydrationModules, ROUTE_PRELOAD_SCRIPT, routePreloadScript } from '../src/server/runtime/module-preload.ts'
 
 /** A client build: the entry, a shared layout and two pages that share a UI chunk. */
 const viteManifest = {
@@ -41,9 +42,35 @@ const errorPage = { file: '/app/error.meeko', layouts: ['/app/app.meeko'] }
 
 const client = clientAssets(viteManifest, '.meeko/generated/entry-client.ts', [...routes, errorPage].flatMap(hydrationModules))
 
-/** Every URL a document announces: the entry's first, then those of its route. */
-const urlsOf = (links: ModulePreloadLinks): string[] => [...links.entry, ...links.route]
+const sha256 = (text: string): string => `'sha256-${createHash('sha256').update(text, 'utf8').digest('base64')}'`
+const decodeAttribute = (value: string): string => value.replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&')
+/** The `modulepreload` links anywhere in the document. */
 const preloadsOf = (html: string): string[] => [...html.matchAll(/<link rel="modulepreload"(?: nonce="[^"]+")? href="([^"]+)"[^>]*>/g)].map((match) => match[1]!)
+const routeScriptPattern = /<script(?: nonce="([^"]+)")? data-meeko-preload="([^"]*)">([^<]*)<\/script>/g
+
+/** The route preload scripts of a document: their nonce, their URLs and where they start. */
+function routeScriptsOf(html: string): Array<{ nonce: string | undefined; urls: string[]; index: number }> {
+	return [...html.matchAll(routeScriptPattern)].map((match) => {
+		assert.equal(match[3], ROUTE_PRELOAD_SCRIPT, 'the script text never changes, so one hash covers it')
+		return { nonce: match[1], urls: JSON.parse(decodeAttribute(match[2]!)) as string[], index: match.index }
+	})
+}
+
+/** The URLs that the one route preload script of `html` announces, checked after the client entry. */
+function routeUrlsOf(html: string): string[] {
+	const scripts = routeScriptsOf(html)
+	assert.equal(scripts.length, 1, html)
+	const entry = html.indexOf('<script type="module"')
+	assert.ok(entry > html.indexOf('<script id="meeko-payload"') && scripts[0]!.index > entry, 'the script follows the payload and the client entry')
+	return scripts[0]!.urls
+}
+
+/** The entry preloads are the only `modulepreload` links of the document, all in its `<head>`. */
+function assertEntryPreloadsOnly(html: string): void {
+	const head = html.slice(0, html.indexOf('</head>'))
+	assert.deepEqual(preloadsOf(head), client.preload)
+	assert.deepEqual(preloadsOf(html), client.preload, 'no route module is announced in the markup')
+}
 
 test('clientAssets records the static import closure of each route module once, without the entry preloads', () => {
 	assert.equal(client.entry, '/assets/entry-client-1.js')
@@ -90,8 +117,21 @@ const table: Record<string, unknown> = {
 	'/app/pages/dashboard.meeko': page('dashboard'),
 	'/app/pages/index.route.ts': { route: { render: 'prerender' } },
 	'/app/pages/dashboard.route.ts': { route: { render: 'client' } },
+	'/app/pages/about.cached.route.ts': { route: { cache: { etag: () => 'v1' } } },
+	'/app/pages/about.stream.route.ts': { route: { render: 'stream' } },
+	'/app/pages/broken.route.ts': {
+		route: {
+			load: () => {
+				throw new Error('broken loader')
+			},
+		},
+	},
 	'/app/error.meeko': page('error'),
 }
+
+/** `/about` with a sidecar: its page and layouts, so its preloads, stay those of {@link routes}. */
+const aboutWith = (sidecar: string, render?: 'stream'): AppManifest['routes'] => [routes[0]!, { ...routes[1]!, sidecar, ...(render ? { render } : {}) }, routes[2]!]
+const strictDynamic = { 'script-src': ["'self'", "'strict-dynamic'"], 'object-src': ["'none'"] }
 
 async function app(overrides: Partial<AppManifest> = {}, production = false): Promise<ServerApp> {
 	const manifest: AppManifest = { version: 1, routes, errorPage, server: { api: [], rpc: [], socket: [] }, routeMiddleware: [], serverMiddleware: [], client, ...overrides }
@@ -108,55 +148,145 @@ async function app(overrides: Partial<AppManifest> = {}, production = false): Pr
 
 const html = async (server: ServerApp, path: string): Promise<Response> => await server.fetch(new Request(`http://local.test${path}`, { headers: { accept: 'text/html' } }))
 
-test('the document of a route preloads its own modules and not those of another route', async () => {
+test('routePreloadScript serializes the URLs into an attribute that no markup can close, and nothing without URLs', () => {
+	assert.equal(routePreloadScript([], ''), '')
+	assert.equal(routePreloadScript([], ' nonce="n"'), '')
+	const urls = ['/assets/a".js', "/assets/b'.js", '/assets/</script><script>alert(1)</script>.js', '/assets/c&d.js']
+	const markup = routePreloadScript(urls, ' nonce="abc"')
+	assert.equal(markup.match(/<\/script>/g)?.length, 1, markup)
+	assert.ok(!/[<>]/.test(markup.slice(markup.indexOf('data-meeko-preload="'), markup.indexOf('">'))), markup)
+	assert.deepEqual(routeScriptsOf(markup), [{ nonce: 'abc', urls, index: 0 }])
+})
+
+test('the route preload script appends a low-priority modulepreload per URL to <head>, with its own nonce', () => {
+	const run = (nonce: string, urls: readonly string[]): Array<Record<string, string>> => {
+		const appended: Array<Record<string, string>> = []
+		const document = {
+			currentScript: { nonce, dataset: { meekoPreload: JSON.stringify(urls) } },
+			createElement: (tag: string) => ({ tag }) as Record<string, string>,
+			head: { append: (link: Record<string, string>) => appended.push({ ...link }) },
+		}
+		new Function('document', ROUTE_PRELOAD_SCRIPT)(document)
+		return appended
+	}
+	assert.deepEqual(run('abc', ['/assets/a.js', '/assets/b.js']), [
+		{ tag: 'link', rel: 'modulepreload', fetchPriority: 'low', nonce: 'abc', href: '/assets/a.js' },
+		{ tag: 'link', rel: 'modulepreload', fetchPriority: 'low', nonce: 'abc', href: '/assets/b.js' },
+	])
+	// A document read by hashes has no nonce: the links carry none.
+	assert.deepEqual(run('', ['/assets/a.js']), [{ tag: 'link', rel: 'modulepreload', fetchPriority: 'low', href: '/assets/a.js' }])
+})
+
+test('the document of a route announces its own modules from the end of the body, and only those of the entry in the head', async () => {
 	const server = await app()
 	try {
 		const about = await html(server, '/about')
 		assert.equal(about.status, 200)
 		const aboutHtml = await about.text()
-		assert.deepEqual(preloadsOf(aboutHtml), urlsOf(createModulePreload(client)(routes[1])))
+		assertEntryPreloadsOnly(aboutHtml)
+		assert.deepEqual(routeUrlsOf(aboutHtml), createModulePreload(client)(routes[1]).route)
 		assert.ok(!aboutHtml.includes('/assets/index-1.js') && !aboutHtml.includes('/assets/hero-1.js'), 'the home page chunks are not preloaded on /about')
 		const dashboardHtml = await (await html(server, '/dashboard')).text()
-		assert.ok(preloadsOf(dashboardHtml).includes('/assets/stats-1.js'), 'a render: "client" route preloads its sidecar imports')
+		assertEntryPreloadsOnly(dashboardHtml)
+		assert.deepEqual(routeUrlsOf(dashboardHtml), ['/assets/app-1.js', '/assets/nav-1.js', '/assets/dashboard-1.js', '/assets/dashboard.route-1.js', '/assets/stats-1.js'], 'a render: "client" route preloads its sidecar imports')
 		assert.ok(!dashboardHtml.includes('/assets/team-1.js'))
 		// The 404 document hydrates app/error.meeko inside the root layouts.
 		const missing = await html(server, '/nowhere')
 		assert.equal(missing.status, 404)
-		assert.deepEqual(preloadsOf(await missing.text()), ['/assets/runtime-1.js', '/assets/signals-1.js', '/assets/app-1.js', '/assets/nav-1.js', '/assets/error-1.js', '/assets/oops-1.js'])
+		const missingHtml = await missing.text()
+		assertEntryPreloadsOnly(missingHtml)
+		assert.deepEqual(routeUrlsOf(missingHtml), ['/assets/app-1.js', '/assets/nav-1.js', '/assets/error-1.js', '/assets/oops-1.js'])
 	} finally {
 		await server.close()
 	}
 })
 
-test('prerendered and 404 build documents carry the route preloads without a nonce', async () => {
-	const server = (await app({ contentSecurityPolicy: { 'script-src': ["'self'", "'strict-dynamic'"] } }, true)) as InternalServerApp
+test('an error document that does not hydrate has no route preload script', async () => {
+	// Its layout is in the graph: the document of the route would preload it.
+	const broken = { id: '/broken', file: '/app/pages/about.meeko', layouts: ['/app/app.meeko'], sidecar: '/app/pages/broken.route.ts' }
+	const server = await app({ routes: [...routes, broken] }, true)
+	try {
+		const response = await html(server, '/broken')
+		const body = await response.text()
+		assert.equal(response.status, 500, body)
+		assert.match(body, /<h1>error<\/h1>/)
+		assert.deepEqual(routeScriptsOf(body), [])
+		assert.doesNotMatch(body, /data-meeko-preload/)
+		assert.deepEqual(preloadsOf(body), client.preload)
+	} finally {
+		await server.close()
+	}
+})
+
+test('prerendered and 404 build documents carry the route preload script without a nonce, allowed by its hash', async () => {
+	const server = (await app({ contentSecurityPolicy: strictDynamic }, true)) as InternalServerApp
 	try {
 		const home = await server[renderPage](new Request('http://local.test/', { headers: { accept: 'text/html' } }))
 		const homeHtml = await home.text()
-		assert.deepEqual(preloadsOf(homeHtml), urlsOf(createModulePreload(client)(routes[0])))
-		assert.ok(preloadsOf(homeHtml).includes('/assets/hero-1.js'))
-		assert.doesNotMatch(homeHtml, /nonce=/, 'a stored page never carries the nonce of one response')
+		assertEntryPreloadsOnly(homeHtml)
+		assert.deepEqual(routeUrlsOf(homeHtml), createModulePreload(client)(routes[0]).route)
+		assert.ok(routeUrlsOf(homeHtml).includes('/assets/hero-1.js'))
+		assert.doesNotMatch(homeHtml, / nonce="/, 'a stored page never carries the nonce of one response')
+		// The prerender index and the static adapter hash what documentHashes reads.
+		assert.ok((await documentHashes(homeHtml)).scripts.includes(sha256(ROUTE_PRELOAD_SCRIPT)))
 		const notFound = await server[renderNotFound](new Request('http://local.test/404', { headers: { accept: 'text/html' } }))
-		assert.ok(preloadsOf(await notFound.text()).includes('/assets/oops-1.js'))
+		const notFoundHtml = await notFound.text()
+		assert.ok(routeUrlsOf(notFoundHtml).includes('/assets/oops-1.js'))
+		assert.doesNotMatch(notFoundHtml, / nonce="/)
+		assert.ok((await documentHashes(notFoundHtml)).scripts.includes(sha256(ROUTE_PRELOAD_SCRIPT)))
 	} finally {
 		await server.close()
 	}
 })
 
-test("with Meeko's CSP, a server-rendered document's modulepreload links carry its nonce", async () => {
-	const server = await app({ contentSecurityPolicy: { 'script-src': ["'self'", "'strict-dynamic'"] } }, true)
+test("with Meeko's CSP, a server-rendered document's preloads and its route preload script carry its nonce", async () => {
+	const server = await app({ contentSecurityPolicy: strictDynamic }, true)
+	try {
+		for (const path of ['/about', '/nowhere']) {
+			const response = await html(server, path)
+			const nonce = /'nonce-([A-Za-z0-9_-]+)'/.exec(response.headers.get('content-security-policy') ?? '')?.[1]
+			assert.ok(nonce, path)
+			const body = await response.text()
+			assertEntryPreloadsOnly(body)
+			for (const link of body.matchAll(/<link rel="modulepreload"[^>]*>/g)) assert.ok(link[0].includes(` nonce="${nonce}"`), link[0])
+			const [script] = routeScriptsOf(body)
+			assert.equal(script?.nonce, nonce, path)
+			assert.ok(script.urls.length > 0)
+		}
+	} finally {
+		await server.close()
+	}
+})
+
+test('a cached document, the same for everyone, has no nonce and its policy allows the route preload script by its hash', async () => {
+	const server = await app({ routes: aboutWith('/app/pages/about.cached.route.ts'), contentSecurityPolicy: strictDynamic }, true)
 	try {
 		const response = await html(server, '/about')
+		assert.equal(response.status, 200)
+		const csp = response.headers.get('content-security-policy') ?? ''
+		assert.doesNotMatch(csp, /'nonce-/)
+		assert.ok(csp.includes(sha256(ROUTE_PRELOAD_SCRIPT)), csp)
+		const body = await response.text()
+		assert.doesNotMatch(body, / nonce="/)
+		assertEntryPreloadsOnly(body)
+		assert.deepEqual(routeUrlsOf(body), createModulePreload(client)(routes[1]).route)
+	} finally {
+		await server.close()
+	}
+})
+
+test('a "stream" document sends the route preload script with its shell, after the async client entry', async () => {
+	const server = await app({ routes: aboutWith('/app/pages/about.stream.route.ts', 'stream'), contentSecurityPolicy: strictDynamic }, true)
+	try {
+		const response = await html(server, '/about')
+		assert.equal(response.status, 200)
 		const nonce = /'nonce-([A-Za-z0-9_-]+)'/.exec(response.headers.get('content-security-policy') ?? '')?.[1]
 		assert.ok(nonce)
 		const body = await response.text()
-		const links = [...body.matchAll(/<link rel="modulepreload"[^>]*>/g)].map((match) => match[0])
-		const expected = createModulePreload(client)(routes[1])
-		assert.equal(links.length, expected.entry.length + expected.route.length)
-		// Those of the route yield to the stylesheet and the font; those of the entry keep their priority.
-		assert.equal(links.filter((link) => link.includes(' fetchpriority="low"')).length, expected.route.length)
-		assert.ok(expected.route.length > 0)
-		for (const link of links) assert.ok(link.includes(` nonce="${nonce}"`), link)
+		assert.match(body, /<script type="module" async nonce=/)
+		assertEntryPreloadsOnly(body)
+		assert.deepEqual(routeUrlsOf(body), createModulePreload(client)(routes[1]).route)
+		assert.equal(routeScriptsOf(body)[0]?.nonce, nonce)
 	} finally {
 		await server.close()
 	}

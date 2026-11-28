@@ -49,6 +49,7 @@ import { cookieNamed } from './cookies'
 import { createCspNonce, documentContentSecurityPolicy } from './csp'
 import { provideDocumentHtmlMarks, withMarkedHtml, withoutDocumentHtml } from './document-html'
 import { documentHeadEntries, HeadCollector, renderHeadDocument } from './head'
+import { routePreloadScript } from './module-preload'
 import { applyResponseState, responseStateOf, sessionOf, withRequestContext } from './request-context'
 import { lockSessionCookie } from './sessions'
 import { placeTeleports } from './teleports'
@@ -302,15 +303,16 @@ export interface DocumentOptions {
 
 /**
  * The host's markup of one document, with the nonce of its response (none in a document read by
- * hashes), followed by its `modulepreload` links: with `'strict-dynamic'` only a nonce lets them load.
- * Those of the route are low priority, so they do not delay the stylesheet or the font.
+ * hashes). `head` ends with the entry's `modulepreload` links (with `'strict-dynamic'` only a nonce
+ * lets them load). `routePreload` is the script that announces the modules of the route, which goes
+ * right after the client entry, inside what the hashes cover: its requests start once the
+ * stylesheets have arrived, so they never take bandwidth from the first paint.
  */
-function documentParts(options: DocumentOptions | undefined, request: Request, nonce: string | undefined, preload?: ModulePreloadLinks): { head: string; bodyEnd: string; nonce: string | undefined; nonceAttribute: string } {
+function documentParts(options: DocumentOptions | undefined, request: Request, nonce: string | undefined, preload?: ModulePreloadLinks): { head: string; bodyEnd: string; nonce: string | undefined; nonceAttribute: string; routePreload: string } {
 	const markup = (value: DocumentMarkup | undefined): string => (typeof value === 'function' ? value({ request, nonce }) : (value ?? ''))
 	const nonceAttribute = nonce ? ` nonce="${escapeHtml(nonce)}"` : ''
-	const link = (href: string, priority: string): string => `<link rel="modulepreload"${nonceAttribute} href="${escapeHtml(href)}"${priority}>`
-	const links = [...(preload?.entry ?? []).map((href) => link(href, '')), ...(preload?.route ?? []).map((href) => link(href, ' fetchpriority="low"'))].join('')
-	return { head: markup(options?.head) + links, bodyEnd: markup(options?.bodyEnd), nonce, nonceAttribute }
+	const links = (preload?.entry ?? []).map((href) => `<link rel="modulepreload"${nonceAttribute} href="${escapeHtml(href)}">`).join('')
+	return { head: markup(options?.head) + links, bodyEnd: markup(options?.bodyEnd), nonce, nonceAttribute, routePreload: routePreloadScript(preload?.route ?? [], nonceAttribute) }
 }
 
 /**
@@ -435,7 +437,8 @@ export interface PageHandlerOptions extends FrameworkHandlerOptions<unknown> {
 	readonly sessionCookieName?: string
 	/**
 	 * The URLs a document announces with `modulepreload`, with the nonce of its response: the entry's
-	 * static imports and, for the route or error page it hydrates, those of its modules.
+	 * static imports, in the `<head>`, and, for the route or error page it hydrates, those of its
+	 * modules, from a script after the client entry.
 	 */
 	readonly modulePreload?: (record?: RouteRecord | ErrorPageRecord) => ModulePreloadLinks
 }
@@ -1167,7 +1170,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 			// it still finds the host <title> after the managed head.
 			const head = headDocument(options.document, host.nonce, collected, {}, undefined, theme, errorTitleEntry(ERROR_PAGE_TITLE, options.errorPage!.layouts.length))
 			const placed = documentBody(rendered.html, teleports, options.production ?? true)
-			const document = `${head.prefix}${csrfMeta}${head.head}${host.head}${styleTags}</head>${head.bodyOpen}<div id="app">${placed.app}</div>${placed.body}<script id="meeko-payload" type="application/json">${payload}</script>${script}${host.bodyEnd}</body></html>`
+			const document = `${head.prefix}${csrfMeta}${head.head}${host.head}${styleTags}</head>${head.bodyOpen}<div id="app">${placed.app}</div>${placed.body}<script id="meeko-payload" type="application/json">${payload}</script>${script}${host.routePreload}${host.bodyEnd}</body></html>`
 			return finish(
 				new Response(headRequest ? null : document, {
 					status: 404,
@@ -1488,7 +1491,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					const csrfMeta = csrfMetaOf(requestContext)
 					const parts = documentHead()
 					const shellStart = `${parts.prefix}${csrfMeta}${parts.head}${host.head}${styleTags}</head>${parts.bodyOpen}<div id="app">`
-					const shellEnd = `<script id="meeko-payload" type="application/json">${sentPayload}</script>${script}`
+					const shellEnd = `<script id="meeko-payload" type="application/json">${sentPayload}</script>${script}${host.routePreload}`
 					const opening = `${shellStart}${placed.app}</div>${placed.body}${shellEnd}`
 					const closing = `${host.bodyEnd}</body></html>`
 					// The deferred chunks are JSON data blocks, which script-src does not check. The page and its
@@ -1519,7 +1522,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				const csrfMeta = csrfMetaOf(requestContext)
 				const parts = documentHead()
 				const shellStart = `${parts.prefix}${csrfMeta}${parts.head}${host.head}${styleTags}</head>${parts.bodyOpen}<div id="app">`
-				const shellEnd = `<script id="meeko-payload" type="application/json">${sentPayload}</script>${script}${host.bodyEnd}</body></html>`
+				const shellEnd = `<script id="meeko-payload" type="application/json">${sentPayload}</script>${script}${host.routePreload}${host.bodyEnd}</body></html>`
 				const document = `${shellStart}${placed.app}</div>${placed.body}${shellEnd}`
 				// The page and its teleports may carry user content: only what Meeko writes around them is hashed.
 				const csp = await documentPolicy(`${shellStart}</div>${shellEnd}`)
@@ -1589,7 +1592,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 						theme,
 						options.document?.config?.idPrefix,
 					)
-					// Not hydrated: only the entry's imports, as in every document.
+					// Not hydrated: only the entry's imports, as in every document, and no route preload script.
 					const host = documentParts(options.document, request, requestNonce(), options.modulePreload?.())
 					const head = headDocument(options.document, host.nonce, collected, {}, undefined, theme, errorTitleEntry(ERROR_PAGE_TITLE, layouts.length))
 					// The error page is not hydrated, so a missing target only keeps its teleport in place.

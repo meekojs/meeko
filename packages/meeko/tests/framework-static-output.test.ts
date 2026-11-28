@@ -10,6 +10,7 @@ import { pathToFileURL } from 'node:url'
 
 import { buildProject } from '../src/framework/project.ts'
 import { previewStatic } from '../src/framework/static-adapter.ts'
+import { ROUTE_PRELOAD_SCRIPT } from '../src/server/runtime/module-preload.ts'
 import { staticAppConfig, writeStaticApp } from './helpers/static-app.ts'
 import { tempProject } from './helpers/temp-project.ts'
 
@@ -92,7 +93,8 @@ test('the static adapter writes a site for any static host, with 404.html, sitem
 		].join('\n'),
 	)
 	assert.equal(await read('robots.txt'), 'User-agent: *\nDisallow: /private/\n\nSitemap: https://example.com/sitemap.xml\n')
-	const csp = `default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; script-src 'self' ${sha256('window.boot = 1')}`
+	// The route preload script is the same in every page and in 404.html: one hash allows it everywhere.
+	const csp = `default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; script-src 'self' ${[sha256('window.boot = 1'), sha256(ROUTE_PRELOAD_SCRIPT)].sort().join(' ')}`
 	assert.equal(await read('_headers'), `# Generado por meeko build --adapter static.\n/*\n  Content-Security-Policy: ${csp}\n  X-Content-Type-Options: nosniff\n`)
 	assert.match(await read('_meeko/headers.conf'), new RegExp(`add_header Content-Security-Policy "${csp.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}" always;\nadd_header X-Content-Type-Options "nosniff" always;\n$`))
 	// The client of a static build reads each page's payload file.
@@ -145,7 +147,7 @@ test('with sitemap and robots, the Node output serves both from its asset manife
 	const result = await buildProject(root, { adapter: 'node' })
 	const index = JSON.parse(await readFile(join(result.output, 'prerender', 'manifest.json'), 'utf8')) as { pages: Record<string, { scriptHashes?: string[] }> }
 	assert.deepEqual(Object.keys(index.pages).sort(), ['/', '/docs/a', '/docs/b'])
-	assert.deepEqual(index.pages['/']?.scriptHashes, [sha256('window.boot = 1')])
+	assert.deepEqual(index.pages['/']?.scriptHashes, [sha256('window.boot = 1'), sha256(ROUTE_PRELOAD_SCRIPT)].sort())
 	const { createNodeApp } = (await import(`${pathToFileURL(join(result.output, 'index.mjs')).href}?test=${Date.now()}`)) as { createNodeApp(options: { prerendering: boolean }): Promise<{ fetch(request: Request): Promise<Response>; close(): Promise<void> }> }
 	// Production needs a persistent session store; the asset reader is the same while prerendering.
 	const app = await createNodeApp({ prerendering: true })
