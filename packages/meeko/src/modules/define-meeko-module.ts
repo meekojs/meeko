@@ -114,6 +114,17 @@ export interface ModulePlugin {
 export interface ModulePublicFileOptions {
 	/** Cabeceras de la respuesta del archivo. No admite `Content-Security-Policy`. */
 	readonly headers?: Readonly<Record<string, string>>
+	/**
+	 * Sirve el archivo con `Cache-Control: public, max-age=31536000, immutable` en `meeko start` y en
+	 * los adaptadores con servidor (`node`, `bun`, `deno` y `cloudflare`); sin ella, el navegador lo
+	 * revalida en cada visita. El módulo garantiza que la ruta cambia cuando cambia el contenido,
+	 * por ejemplo con un hash en el nombre (`_my-module/font-3f9a1c2b.woff2`): una ruta fija que
+	 * se actualiza con el paquete serviría la copia vieja durante un año. `meeko dev` y el adaptador
+	 * `static` (que no escribe cabeceras de caché por archivo) no la aplican.
+	 *
+	 * @since 1.13.0
+	 */
+	readonly immutable?: boolean
 }
 
 /**
@@ -380,12 +391,15 @@ export interface MeekoModuleContext {
 	 * del cliente y `meeko dev` lo sirve. Una función se evalúa al escribirlo (en dev, en cada
 	 * petición), por ejemplo con las rutas de `routes:resolved`. Desde `1.8`, `options.headers` añade
 	 * cabeceras a su respuesta en `meeko dev` y en los adaptadores con servidor, como `server.headers`
-	 * para esa ruta, que gana si fija la misma. El adaptador `static` no las escribe.
+	 * para esa ruta, que gana si fija la misma. El adaptador `static` no las escribe. Desde `1.13`,
+	 * `options.immutable` lo sirve con caché larga (`immutable`) si su ruta lleva un hash del contenido.
 	 *
 	 * @example
 	 * ```ts
 	 * // Una fuente que también puede usar un documento de origen opaco, como un <iframe sandbox srcdoc>.
 	 * meeko.addPublicFile('_my-module/font.woff2', () => readFile(font), { headers: { 'Access-Control-Allow-Origin': '*' } })
+	 * // Con el hash del contenido en el nombre, el navegador puede guardarla un año.
+	 * meeko.addPublicFile('_my-module/font-3f9a1c2b.woff2', () => readFile(font), { immutable: true })
 	 * ```
 	 */
 	addPublicFile(path: string, contents: string | Uint8Array | (() => string | Uint8Array | Promise<string | Uint8Array>), options?: ModulePublicFileOptions): void

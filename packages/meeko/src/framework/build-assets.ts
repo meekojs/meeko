@@ -24,10 +24,13 @@ type ViteManifest = Record<string, { file?: string; css?: string[]; assets?: str
 /**
  * Lists the public client build, which already contains Vite's copy of
  * `public/`. Only files emitted by Vite (listed in its manifest, so content
- * hashed) are immutable; copied `public/` files keep the same URL across edits.
+ * hashed) are immutable; copied `public/` files keep the same URL across edits. `immutable` adds
+ * the paths (build-relative, without the leading slash) of the module public files that declared
+ * themselves immutable, whose URL changes whenever their content does.
  */
-export async function assetManifest(directory: string, viteManifest: ViteManifest): Promise<AssetManifest> {
+export async function assetManifest(directory: string, viteManifest: ViteManifest, immutable: Iterable<string> = []): Promise<AssetManifest> {
 	const hashed = new Set<string>()
+	for (const path of immutable) hashed.add(assetKey(path.split('/')))
 	for (const chunk of Object.values(viteManifest)) {
 		for (const file of [chunk.file, ...(chunk.css ?? []), ...(chunk.assets ?? [])]) {
 			if (file) hashed.add(assetKey(file.split('/')))

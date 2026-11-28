@@ -1,5 +1,6 @@
 import * as radix from '@radix-ui/colors'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, resolve as resolvePath } from 'node:path'
@@ -491,8 +492,17 @@ test('the raw hues and the alpha gray are the values of @radix-ui/colors', async
 
 test('the font and its licence ship with the package', async () => {
 	const fonts = await readdir(new URL('fonts/', styles))
-	assert.deepEqual(fonts.sort(), ['Inter-OFL.txt', 'inter-latin-opsz-normal.woff2'])
-	assert.match(await read('fonts.css'), /\/_meeko-ui\/fonts\/inter-latin-opsz-normal\.woff2/)
+	assert.deepEqual(fonts.sort(), ['Inter-OFL.txt', 'inter-latin-opsz-normal-2c295d99.woff2'])
+	assert.match(await read('fonts.css'), /\/_meeko-ui\/fonts\/inter-latin-opsz-normal-2c295d99\.woff2/)
+})
+
+test('the name of the font carries the hash of its content, which is what lets it be cached for a year', async () => {
+	const [name] = (await readdir(new URL('fonts/', styles))).filter((file) => file.endsWith('.woff2'))
+	const hash = createHash('sha256')
+		.update(await readFile(new URL(`fonts/${name}`, styles)))
+		.digest('hex')
+		.slice(0, 8)
+	assert.equal(name, `inter-latin-opsz-normal-${hash}.woff2`, 'rename the font with the new hash and update fonts.css and src/module.ts')
 })
 
 test('a kbd and highlighted code look the same anywhere in an application', async () => {

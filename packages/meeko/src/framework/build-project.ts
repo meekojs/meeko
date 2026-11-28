@@ -180,7 +180,7 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	const writeData = async (): Promise<void> => {
 		const data: BuildAppData = {
 			client: clientAssets(viteManifest, clientEntry, hydrated),
-			assets: await assetManifest(clientDirectory, viteManifest),
+			assets: await assetManifest(clientDirectory, viteManifest, modules.publicFileImmutable),
 			node: { host: server?.host ?? '127.0.0.1', port: server?.port ?? 4173 },
 			buildId,
 		}

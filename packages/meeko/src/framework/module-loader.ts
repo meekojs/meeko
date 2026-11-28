@@ -325,6 +325,8 @@ export interface ResolvedModules {
 	readonly publicFiles: ReadonlyMap<string, PublicFileContents>
 	/** The response headers of the public files that `addPublicFile` gives some, by path. */
 	readonly publicFileHeaders: ReadonlyMap<string, Readonly<Record<string, string>>>
+	/** The paths of the public files that `addPublicFile` declares `immutable`. */
+	readonly publicFileImmutable: ReadonlySet<string>
 	readonly stylesheets: readonly string[]
 	/** External class providers of `addClassProvider`, joined by name, for the editor. */
 	readonly classProviders: readonly ResolvedClassProvider[]
@@ -352,6 +354,7 @@ const emptyModules: ResolvedModules = Object.freeze({
 	serverHandlers: [],
 	publicFiles: new Map(),
 	publicFileHeaders: new Map(),
+	publicFileImmutable: new Set<string>(),
 	stylesheets: [],
 	classProviders: [],
 	typeTemplates: new Map(),
@@ -594,6 +597,7 @@ async function runModules(root: string, config: MeekoConfig, dev: boolean): Prom
 	const serverHandlers: Array<{ route: string; file: string }> = []
 	const publicFiles = new Map<string, PublicFileContents>()
 	const publicFileHeaders = new Map<string, Readonly<Record<string, string>>>()
+	const publicFileImmutable = new Set<string>()
 	const stylesheets: string[] = []
 	const classProviders: ResolvedClassProvider[] = []
 	const typeTemplates = new Map<string, string>()
@@ -731,6 +735,8 @@ async function runModules(root: string, config: MeekoConfig, dev: boolean): Prom
 				if (publicFiles.has(key)) throw new Error(`Módulo de Meeko ${name}: el archivo público ${key} ya está añadido`)
 				if (typeof contents !== 'string' && typeof contents !== 'function' && !(contents instanceof Uint8Array)) throw new TypeError(`Módulo de Meeko ${name}: el archivo público ${key} necesita una cadena, bytes o una función`)
 				publicFiles.set(key, contents)
+				if (options?.immutable !== undefined && typeof options.immutable !== 'boolean') throw new TypeError(`Módulo de Meeko ${name}: immutable del archivo público ${key} debe ser un booleano`)
+				if (options?.immutable) publicFileImmutable.add(key)
 				if (options?.headers !== undefined) {
 					if (!isPlainObject(options.headers)) throw new TypeError(`Módulo de Meeko ${name}: headers del archivo público ${key} debe ser un objeto de valores de cabecera`)
 					validateHeaderValues(options.headers, `headers del archivo público ${key}`, `Módulo de Meeko ${name}`)
@@ -788,6 +794,7 @@ async function runModules(root: string, config: MeekoConfig, dev: boolean): Prom
 		serverHandlers,
 		publicFiles,
 		publicFileHeaders,
+		publicFileImmutable,
 		stylesheets,
 		classProviders: mergeClassProviders(classProviders),
 		typeTemplates,

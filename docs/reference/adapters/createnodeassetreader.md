@@ -57,7 +57,7 @@ Un `AssetReader` con `get(pathname, request)`:
 | Ruta que no está en `assets`, o método distinto de `GET` y `HEAD` | `null`: la petición sigue a la aplicación.                      |
 | `HEAD`                                                            | `200` sin cuerpo, con las cabeceras.                            |
 | `If-None-Match` igual al `ETag`                                   | `304` sin cuerpo.                                               |
-| Archivo con hash de Vite (`immutable`)                            | `200` con `cache-control: public, max-age=31536000, immutable`. |
+| Archivo con hash de Vite o de módulo (`immutable`)                | `200` con `cache-control: public, max-age=31536000, immutable`. |
 | El resto (`public/`, también `public/assets/`)                    | `200` con `cache-control: public, max-age=0, must-revalidate`.  |
 
 ## Ejemplos
