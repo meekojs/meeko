@@ -183,6 +183,11 @@ export default defineApiRoute({ contentType: "response", async handler({ context
 	assert.match(html, /Welcome to Meeko/)
 	assert.doesNotMatch(html, /id="meeko-routes"/)
 	assert.doesNotMatch(html, /meeko-csrf-token/)
+	// The prerendered page preloads its own chunk, found in Vite's manifest by its module key.
+	const { client } = JSON.parse(await readFile(join(root, '.meeko', 'build', 'app-data.json'), 'utf8')) as { client: { modulePreload?: { files: string[]; modules: Record<string, number[]> } } }
+	const pageChunks = client.modulePreload?.modules['/app/pages/index.meeko']?.map((index) => client.modulePreload!.files[index]!)
+	assert.ok(pageChunks?.length, JSON.stringify(client))
+	for (const href of pageChunks) assert.ok(html.includes(`<link rel="modulepreload" href="${href}">`), href)
 	const entry = html.match(/<script type="module" src="(\/assets\/[^"]+\.js)"><\/script>/)?.[1]
 	assert.ok(entry, html)
 	assert.match(html, /<link rel="stylesheet" href="\/assets\/[^"]+\.css">/)

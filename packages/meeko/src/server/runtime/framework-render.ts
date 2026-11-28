@@ -299,10 +299,15 @@ export interface DocumentOptions {
 	readonly config?: DocumentConfig
 }
 
-/** The host's markup of one document, with the nonce of its response (none in a document read by hashes). */
-function documentParts(options: DocumentOptions | undefined, request: Request, nonce: string | undefined): { head: string; bodyEnd: string; nonce: string | undefined; nonceAttribute: string } {
+/**
+ * The host's markup of one document, with the nonce of its response (none in a document read by
+ * hashes), followed by its `modulepreload` links: with `'strict-dynamic'` only a nonce lets them load.
+ */
+function documentParts(options: DocumentOptions | undefined, request: Request, nonce: string | undefined, preload: readonly string[] = []): { head: string; bodyEnd: string; nonce: string | undefined; nonceAttribute: string } {
 	const markup = (value: DocumentMarkup | undefined): string => (typeof value === 'function' ? value({ request, nonce }) : (value ?? ''))
-	return { head: markup(options?.head), bodyEnd: markup(options?.bodyEnd), nonce, nonceAttribute: nonce ? ` nonce="${escapeHtml(nonce)}"` : '' }
+	const nonceAttribute = nonce ? ` nonce="${escapeHtml(nonce)}"` : ''
+	const links = preload.map((href) => `<link rel="modulepreload"${nonceAttribute} href="${escapeHtml(href)}">`).join('')
+	return { head: markup(options?.head) + links, bodyEnd: markup(options?.bodyEnd), nonce, nonceAttribute }
 }
 
 /**
@@ -425,6 +430,11 @@ export interface PageHandlerOptions extends FrameworkHandlerOptions<unknown> {
 	readonly buildId?: string
 	/** A request with this cookie belongs to a session, even an expired one, and is never cached. */
 	readonly sessionCookieName?: string
+	/**
+	 * The URLs a document announces with `modulepreload`, with the nonce of its response: the entry's
+	 * static imports and, for the route or error page it hydrates, those of its modules.
+	 */
+	readonly modulePreload?: (record?: RouteRecord | ErrorPageRecord) => readonly string[]
 }
 
 /** A typed sidecar may narrow callback arguments after its schemas validate them. */
@@ -1146,7 +1156,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					}),
 				)
 			}
-			const host = documentParts(options.document, request, requestNonce())
+			const host = documentParts(options.document, request, requestNonce(), options.modulePreload?.(options.errorPage))
 			const styleTags = documentStyleTags(styles, host.nonceAttribute)
 			const script = options.clientEntry ? `<script type="module"${host.nonceAttribute} src="${escapeHtml(options.clientEntry)}"></script>` : ''
 			const csrfMeta = csrfMetaOf(requestContext)
@@ -1413,7 +1423,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				}
 				// A cacheable document is the same for every visitor and every revalidation, so it carries no
 				// nonce: Meeko's CSP allows its inline scripts and styles by their hashes.
-				const host = documentParts(options.document, request, caching ? undefined : requestNonce())
+				const host = documentParts(options.document, request, caching ? undefined : requestNonce(), options.modulePreload?.(match.route))
 				const documentPolicy = async (html: string): Promise<string | undefined> => {
 					if (!policy) return undefined
 					if (!caching) return noncePolicy()
@@ -1576,7 +1586,8 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 						theme,
 						options.document?.config?.idPrefix,
 					)
-					const host = documentParts(options.document, request, requestNonce())
+					// Not hydrated: only the entry's imports, as in every document.
+					const host = documentParts(options.document, request, requestNonce(), options.modulePreload?.())
 					const head = headDocument(options.document, host.nonce, collected, {}, undefined, theme, errorTitleEntry(ERROR_PAGE_TITLE, layouts.length))
 					// The error page is not hydrated, so a missing target only keeps its teleport in place.
 					const placed = documentBody(errorRendered.html, teleports, true)

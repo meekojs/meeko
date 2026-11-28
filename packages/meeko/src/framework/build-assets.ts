@@ -53,7 +53,15 @@ export async function readViteManifest(root: string): Promise<ViteManifest> {
 	return JSON.parse(await readFile(resolve(root, clientOutput, '.vite/manifest.json'), 'utf8')) as ViteManifest
 }
 
-export function clientAssets(manifest: ViteManifest, entryKey: string): BuildAppData['client'] {
+/**
+ * Client files of the build: the entry, its stylesheets and the static imports it preloads and,
+ * for each module in `modules` (keys such as `/app/pages/index.meeko`: the pages, layouts and
+ * sidecars that the entry loads with `import()`), the static import closure of its chunk without
+ * what the entry already preloads. A module's dynamic imports are never followed: they load when a
+ * component asks for them. The URLs live once in a shared table and each module lists indices into
+ * it, so the layouts every route shares and the chunks every page imports are not repeated.
+ */
+export function clientAssets(manifest: ViteManifest, entryKey: string, modules: readonly string[] = []): BuildAppData['client'] {
 	const entry = manifest[entryKey]
 	if (!entry?.file) throw new Error(`Missing ${entryKey} in the Vite client manifest`)
 	const css = new Set(entry.css ?? [])
@@ -67,5 +75,35 @@ export function clientAssets(manifest: ViteManifest, entryKey: string): BuildApp
 	}
 	for (const key of entry.imports ?? []) visit(key)
 	const url = (file: string): string => assetKey(file.split('/'))
-	return { entry: url(entry.file), css: [...css].map(url), preload: [...preload].map(url) }
+	const files: string[] = []
+	const indices = new Map<string, number>()
+	const graph: Record<string, number[]> = {}
+	for (const module of [...new Set(modules)].sort()) {
+		const closure: number[] = []
+		const seen = new Set<string>()
+		const add = (key: string): void => {
+			const chunk = manifest[key]
+			const file = chunk?.file
+			if (!file || seen.has(file)) return
+			seen.add(file)
+			if (file !== entry.file && !preload.has(file)) {
+				let index = indices.get(file)
+				if (index === undefined) {
+					index = files.push(url(file)) - 1
+					indices.set(file, index)
+				}
+				closure.push(index)
+			}
+			for (const child of chunk.imports ?? []) add(child)
+		}
+		// Vite's manifest keys are relative to the project root, without the leading slash.
+		add(module.slice(1))
+		if (closure.length) graph[module] = closure
+	}
+	return {
+		entry: url(entry.file),
+		css: [...css].map(url),
+		preload: [...preload].map(url),
+		...(files.length ? { modulePreload: { files, modules: graph } } : {}),
+	}
 }
