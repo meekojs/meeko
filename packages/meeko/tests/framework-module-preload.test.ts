@@ -3,6 +3,7 @@ import test from 'node:test'
 
 import type { AppManifest, ServerApp } from '../src/framework-server.ts'
 import type { InternalServerApp } from '../src/server/runtime/app.ts'
+import type { ModulePreloadLinks } from '../src/server/runtime/module-preload.ts'
 
 import { createServerApp, defineServerRuntime, MemorySessionStore, SessionManager } from '../src/framework-server.ts'
 import { clientAssets } from '../src/framework/build-assets.ts'
@@ -40,7 +41,9 @@ const errorPage = { file: '/app/error.meeko', layouts: ['/app/app.meeko'] }
 
 const client = clientAssets(viteManifest, '.meeko/generated/entry-client.ts', [...routes, errorPage].flatMap(hydrationModules))
 
-const preloadsOf = (html: string): string[] => [...html.matchAll(/<link rel="modulepreload"(?: nonce="[^"]+")? href="([^"]+)">/g)].map((match) => match[1]!)
+/** Every URL a document announces: the entry's first, then those of its route. */
+const urlsOf = (links: ModulePreloadLinks): string[] => [...links.entry, ...links.route]
+const preloadsOf = (html: string): string[] => [...html.matchAll(/<link rel="modulepreload"(?: nonce="[^"]+")? href="([^"]+)"[^>]*>/g)].map((match) => match[1]!)
 
 test('clientAssets records the static import closure of each route module once, without the entry preloads', () => {
 	assert.equal(client.entry, '/assets/entry-client-1.js')
@@ -68,12 +71,12 @@ test('clientAssets without route modules, or with modules the entry chunk alread
 
 test('createModulePreload joins the entry preloads with those of the layouts, the page and a client sidecar', () => {
 	const preload = createModulePreload(client)
-	assert.deepEqual(preload(), ['/assets/runtime-1.js', '/assets/signals-1.js'])
-	assert.deepEqual(preload(routes[1]), ['/assets/runtime-1.js', '/assets/signals-1.js', '/assets/app-1.js', '/assets/nav-1.js', '/assets/about-1.js', '/assets/button-1.js', '/assets/icon-1.js', '/assets/team-1.js'])
-	assert.deepEqual(preload(routes[2]), ['/assets/runtime-1.js', '/assets/signals-1.js', '/assets/app-1.js', '/assets/nav-1.js', '/assets/dashboard-1.js', '/assets/dashboard.route-1.js', '/assets/stats-1.js'])
+	assert.deepEqual(preload(), { entry: ['/assets/runtime-1.js', '/assets/signals-1.js'], route: [] })
+	assert.deepEqual(preload(routes[1]), { entry: ['/assets/runtime-1.js', '/assets/signals-1.js'], route: ['/assets/app-1.js', '/assets/nav-1.js', '/assets/about-1.js', '/assets/button-1.js', '/assets/icon-1.js', '/assets/team-1.js'] })
+	assert.deepEqual(preload(routes[2]), { entry: ['/assets/runtime-1.js', '/assets/signals-1.js'], route: ['/assets/app-1.js', '/assets/nav-1.js', '/assets/dashboard-1.js', '/assets/dashboard.route-1.js', '/assets/stats-1.js'] })
 	assert.equal(preload(routes[1]), preload(routes[1]), 'computed once per record')
 	// A hand-written manifest without the graph keeps preloading only the entry's imports.
-	assert.deepEqual(createModulePreload({ entry: '/e.js', css: [], preload: ['/r.js'] })(routes[0]), ['/r.js'])
+	assert.deepEqual(createModulePreload({ entry: '/e.js', css: [], preload: ['/r.js'] })(routes[0]), { entry: ['/r.js'], route: [] })
 })
 
 function page(name: string): unknown {
@@ -111,7 +114,7 @@ test('the document of a route preloads its own modules and not those of another 
 		const about = await html(server, '/about')
 		assert.equal(about.status, 200)
 		const aboutHtml = await about.text()
-		assert.deepEqual(preloadsOf(aboutHtml), createModulePreload(client)(routes[1]))
+		assert.deepEqual(preloadsOf(aboutHtml), urlsOf(createModulePreload(client)(routes[1])))
 		assert.ok(!aboutHtml.includes('/assets/index-1.js') && !aboutHtml.includes('/assets/hero-1.js'), 'the home page chunks are not preloaded on /about')
 		const dashboardHtml = await (await html(server, '/dashboard')).text()
 		assert.ok(preloadsOf(dashboardHtml).includes('/assets/stats-1.js'), 'a render: "client" route preloads its sidecar imports')
@@ -130,7 +133,7 @@ test('prerendered and 404 build documents carry the route preloads without a non
 	try {
 		const home = await server[renderPage](new Request('http://local.test/', { headers: { accept: 'text/html' } }))
 		const homeHtml = await home.text()
-		assert.deepEqual(preloadsOf(homeHtml), createModulePreload(client)(routes[0]))
+		assert.deepEqual(preloadsOf(homeHtml), urlsOf(createModulePreload(client)(routes[0])))
 		assert.ok(preloadsOf(homeHtml).includes('/assets/hero-1.js'))
 		assert.doesNotMatch(homeHtml, /nonce=/, 'a stored page never carries the nonce of one response')
 		const notFound = await server[renderNotFound](new Request('http://local.test/404', { headers: { accept: 'text/html' } }))
@@ -148,7 +151,11 @@ test("with Meeko's CSP, a server-rendered document's modulepreload links carry i
 		assert.ok(nonce)
 		const body = await response.text()
 		const links = [...body.matchAll(/<link rel="modulepreload"[^>]*>/g)].map((match) => match[0])
-		assert.equal(links.length, createModulePreload(client)(routes[1]).length)
+		const expected = createModulePreload(client)(routes[1])
+		assert.equal(links.length, expected.entry.length + expected.route.length)
+		// Those of the route yield to the stylesheet and the font; those of the entry keep their priority.
+		assert.equal(links.filter((link) => link.includes(' fetchpriority="low"')).length, expected.route.length)
+		assert.ok(expected.route.length > 0)
 		for (const link of links) assert.ok(link.includes(` nonce="${nonce}"`), link)
 	} finally {
 		await server.close()

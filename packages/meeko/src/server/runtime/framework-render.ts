@@ -15,6 +15,7 @@ import type { PageRequest } from '../composables/usePage'
 import type { ServerRouteMiddleware, ServerRouteMiddlewareContext } from '../middleware/runtime'
 import type { ContentSecurityPolicy } from './csp'
 import type { HeadDocument } from './head'
+import type { ModulePreloadLinks } from './module-preload'
 import type { RequestContext } from './request-context'
 import type { ServerFetch } from './request-context'
 
@@ -302,11 +303,13 @@ export interface DocumentOptions {
 /**
  * The host's markup of one document, with the nonce of its response (none in a document read by
  * hashes), followed by its `modulepreload` links: with `'strict-dynamic'` only a nonce lets them load.
+ * Those of the route are low priority, so they do not delay the stylesheet or the font.
  */
-function documentParts(options: DocumentOptions | undefined, request: Request, nonce: string | undefined, preload: readonly string[] = []): { head: string; bodyEnd: string; nonce: string | undefined; nonceAttribute: string } {
+function documentParts(options: DocumentOptions | undefined, request: Request, nonce: string | undefined, preload?: ModulePreloadLinks): { head: string; bodyEnd: string; nonce: string | undefined; nonceAttribute: string } {
 	const markup = (value: DocumentMarkup | undefined): string => (typeof value === 'function' ? value({ request, nonce }) : (value ?? ''))
 	const nonceAttribute = nonce ? ` nonce="${escapeHtml(nonce)}"` : ''
-	const links = preload.map((href) => `<link rel="modulepreload"${nonceAttribute} href="${escapeHtml(href)}">`).join('')
+	const link = (href: string, priority: string): string => `<link rel="modulepreload"${nonceAttribute} href="${escapeHtml(href)}"${priority}>`
+	const links = [...(preload?.entry ?? []).map((href) => link(href, '')), ...(preload?.route ?? []).map((href) => link(href, ' fetchpriority="low"'))].join('')
 	return { head: markup(options?.head) + links, bodyEnd: markup(options?.bodyEnd), nonce, nonceAttribute }
 }
 
@@ -434,7 +437,7 @@ export interface PageHandlerOptions extends FrameworkHandlerOptions<unknown> {
 	 * The URLs a document announces with `modulepreload`, with the nonce of its response: the entry's
 	 * static imports and, for the route or error page it hydrates, those of its modules.
 	 */
-	readonly modulePreload?: (record?: RouteRecord | ErrorPageRecord) => readonly string[]
+	readonly modulePreload?: (record?: RouteRecord | ErrorPageRecord) => ModulePreloadLinks
 }
 
 /** A typed sidecar may narrow callback arguments after its schemas validate them. */
