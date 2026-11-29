@@ -13,7 +13,7 @@ related:
   - "@meekojs/meeko#computed"
   - docs/api.md#componentes-meeko
   - docs/api.md#condiciones-con-ifwhen-y-tipos
-source-hash: 23a4fc9098bf6252a2b135cc1fc05c5d8c98a8da47025d8a2f8d2b465a66c8de
+source-hash: 12d53a0259a5c71a7df1b2c53865075a6ae81b3518a92827d90f533c0c7b2ed2
 ---
 
 `{expresión}` writes a TypeScript expression's value into an element's content, always **escaped**: `<`, `>`, `&` and quotes arrive as text, never HTML. The expression sees everything declared at `<script>` top level (signals, `props`, functions, imports) and data exported by a page's `<script server>`.
@@ -34,7 +34,7 @@ const unread = signal(3);
 </template>
 ```
 
-In SSR, with `name: "Ana"`, the paragraph says “Ana tiene 3 mensajes sin leer” (Ana has 3 unread messages); each value sits between two `<!--meeko:text:N-->` comments used by hydration to find its node. Changing `unread.value` only changes the number.
+In SSR, with `name: "Ana"`, the paragraph says “Ana tiene 3 mensajes sin leer” (Ana has 3 unread messages); each value sits between the `<!--mtN-->` and `<!--/m-->` comments used by hydration to find its node. Changing `unread.value` only changes the number.
 
 ## Attributes
 

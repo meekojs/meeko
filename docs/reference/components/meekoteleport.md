@@ -62,7 +62,7 @@ Cualquier otro atributo es `MEEK114`.
 
 ## Resultado
 
-El contenido, en el destino, entre marcadores de comentario (`<!--meeko:portal:…-->`); en su sitio queda sólo un marcador. Varios teleports al mismo destino conservan el orden en que aparecen en la página. En SSR, el contenido de `to="body"` va tras la aplicación y antes de los scripts de Meeko, y el de `to="#id"` dentro de ese elemento, se renderice éste antes o después que el teleport.
+El contenido, en el destino, entre marcadores de comentario (`<!--mo:…-->` y `<!--/m-->`); en su sitio queda sólo un marcador. Varios teleports al mismo destino conservan el orden en que aparecen en la página. En SSR, el contenido de `to="body"` va tras la aplicación y antes de los scripts de Meeko, y el de `to="#id"` dentro de ese elemento, se renderice éste antes o después que el teleport.
 
 ## Ejemplos
 

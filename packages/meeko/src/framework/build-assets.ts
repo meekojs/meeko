@@ -26,9 +26,10 @@ type ViteManifest = Record<string, { file?: string; css?: string[]; assets?: str
  * `public/`. Only files emitted by Vite (listed in its manifest, so content
  * hashed) are immutable; copied `public/` files keep the same URL across edits. `immutable` adds
  * the paths (build-relative, without the leading slash) of the module public files that declared
- * themselves immutable, whose URL changes whenever their content does.
+ * themselves immutable, whose URL changes whenever their content does. `cacheControl` gives a
+ * literal `Cache-Control` to the files of `public/` that `server.publicCache` matches, by manifest key.
  */
-export async function assetManifest(directory: string, viteManifest: ViteManifest, immutable: Iterable<string> = []): Promise<AssetManifest> {
+export async function assetManifest(directory: string, viteManifest: ViteManifest, immutable: Iterable<string> = [], cacheControl: ReadonlyMap<string, string> = new Map()): Promise<AssetManifest> {
 	const hashed = new Set<string>()
 	for (const path of immutable) hashed.add(assetKey(path.split('/')))
 	for (const chunk of Object.values(viteManifest)) {
@@ -47,6 +48,7 @@ export async function assetManifest(directory: string, viteManifest: ViteManifes
 			etag: `"${createHash('sha256').update(content).digest('base64url').slice(0, 27)}"`,
 			size: content.byteLength,
 			...(hashed.has(key) ? { immutable: true } : {}),
+			...(cacheControl.has(key) ? { cacheControl: cacheControl.get(key)! } : {}),
 		}
 	}
 	return assets

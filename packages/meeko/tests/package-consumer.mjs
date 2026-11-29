@@ -32,7 +32,7 @@ export default defineConfig({ plugins: [meeko()] });
 `
 const smoke = `import { renderToString } from "./Counter.generated.ts";
 import { mountDevtoolsPanel } from "@meekojs/meeko/devtools-ui";
-if (!renderToString({}).includes("meeko:text:0-->4")) {
+if (!renderToString({}).includes("mt0-->4")) {
   throw new Error("SSR del paquete instalado produjo un resultado inesperado");
 }
 if (typeof mountDevtoolsPanel !== "function") {

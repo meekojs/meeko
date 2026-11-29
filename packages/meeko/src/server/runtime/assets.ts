@@ -17,6 +17,12 @@ export interface AssetRecord {
 	readonly size: number
 	/** Los archivos con hash de contenido nunca cambian bajo la misma URL; se sirven como `immutable`. */
 	readonly immutable?: boolean
+	/**
+	 * `Cache-Control` literal del archivo (`server.publicCache`); sustituye al que corresponde a `immutable`.
+	 *
+	 * @since 1.14.0
+	 */
+	readonly cacheControl?: string
 }
 
 /**
@@ -89,7 +95,7 @@ export function assetResponse(record: AssetRecord, request: Request, body: () =>
 	const headers = new Headers({
 		'content-type': record.type,
 		etag: record.etag,
-		'cache-control': record.immutable ? 'public, max-age=31536000, immutable' : 'public, max-age=0, must-revalidate',
+		'cache-control': record.cacheControl ?? (record.immutable ? 'public, max-age=31536000, immutable' : 'public, max-age=0, must-revalidate'),
 	})
 	if (etagMatches(request.headers.get('if-none-match'), record.etag)) return new Response(null, { status: 304, headers })
 	headers.set('content-length', String(record.size))

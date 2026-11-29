@@ -59,7 +59,7 @@ test('a signal that holds undefined travels in the SSR state and hydrates as und
 		delete globals.meekoSelected
 		const rendered = module.renderWithState({})
 		assert.deepEqual(rendered.state, { 'meeko:undefined': ['id'] })
-		assert.match(rendered.html, /<!--meeko:component:0:[^>]*-->/)
+		assert.match(rendered.html, /<!--mc0\{[^>]*-->/)
 		const root = browser.document.createElement('main')
 		root.innerHTML = rendered.html
 		assert.equal(root.querySelector('.picker')!.textContent, 'none:1')

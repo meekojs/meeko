@@ -173,7 +173,7 @@ Usa `AppSelectProps`, no `ComponentProps<"AppSelect">`: este último incluye los
 
 En un componente genérico, `meeko check` comprueba sus nombres y sus props obligatorias, no el tipo de sus valores: sólo su etiqueta puede inferir sus parámetros de tipo, y una lista de módulos distintos no puede llamarla entrada a entrada. Solo en la lista, sí se comprueban.
 
-Un módulo no es un dato que se pueda enviar al navegador, así que no va en el valor inicial de un `signal` ni en `useState`: `meeko check` da `MEEK136`, y al renderizar en el servidor sería un error. `MEEK136` mira ese valor inicial, no el tipo de la señal: una señal que empieza en `undefined` y recibe el módulo en el navegador, con [`resolveComponent`](componentregistry.md), es la forma de cargar un componente bajo demanda y no da el aviso. Si la lista cambia, guarda en la señal qué entradas se pintan y léelas con un `computed`:
+Un módulo no es un dato que se pueda enviar al navegador, así que no va en el valor inicial de un `signal` ni en `useState`: `meeko check` da `MEEK136`, y al renderizar en el servidor sería un error. `MEEK136` mira ese valor inicial, no el tipo de la señal: una señal que empieza en `undefined` y recibe el módulo en el navegador, con [`resolveComponent`](componentregistry.md), es la forma de cargar bajo demanda un componente elegido por su nombre y no da el aviso. Para uno que la plantilla ya nombra, desde `1.14` basta [`load:lazy`](../syntax/load-lazy.md) en su etiqueta, sin el registro de `resolveComponent`. Si la lista cambia, guarda en la señal qué entradas se pintan y léelas con un `computed`:
 
 ```html
 <script lang="ts">
@@ -301,5 +301,6 @@ Con `defineProps<{ title: string; count?: number }>()` en `Card`, `meeko check` 
 - **Cambio de etiqueta.** Con una etiqueta HTML, un cambio de `is` crea el elemento nuevo y **mueve** a él los hijos, que conservan su estado y el foco.
 - **Navegación con datos.** Un componente elegido en tiempo de ejecución obliga al navegador a hacer la pasada previa de una navegación, porque podría esperar datos con `await useApi`.
 - **Nombre conocido o nombre en ejecución.** Un literal en `is` se resuelve al compilar y sale en el HTML de SSR. Un nombre que llega en ejecución se carga con [`resolveComponent`](componentregistry.md), que devuelve una promesa con el módulo para `is`.
+- **Carga bajo demanda.** Desde `1.14`, [`load:lazy`](../syntax/load-lazy.md) en la etiqueta de un componente (`<AppDialog load:lazy="idle" />`) lo carga sólo en el navegador, en un chunk propio, al montarse el padre, cuando el navegador queda libre, cuando entra en la ventana o con la primera interacción. No se admite en `<component is>` (`MEEK142`).
 - **Seguridad.** `is` nunca interpreta texto como HTML: sólo módulos de componente o etiquetas de una lista permitida. Los elementos personalizados (`x-card`) y las etiquetas SVG no se admiten como valor de `is`.
 - **Outlet.** En los layouts, [`<MeekoOutlet />`](/docs/reference/meekooutlet) equivale a `<component is="props.outlet">` sin declarar la prop.

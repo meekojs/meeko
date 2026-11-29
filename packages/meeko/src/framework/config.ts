@@ -23,6 +23,7 @@ import { portlessConfigError } from './dev-portless'
 import { validateHeaderValues } from './header-values'
 import { classifyModuleEntry, resolvedDocument, resolveMeekoModules } from './module-loader'
 import { composeFrameworkRoutes } from './modules'
+import { validatePublicCache } from './public-cache'
 import { discoverLayouts } from './routes-discovery'
 
 export type { MeekoConfig } from '../modules/define-meeko-config'
@@ -254,6 +255,7 @@ export async function loadMeekoConfig(projectRoot: string): Promise<MeekoConfig>
 		else {
 			validatePolicy(server, file)
 			validateServerHeaders(server, file, true)
+			validatePublicCache(server, file)
 		}
 		if (server.host !== undefined && (typeof server.host !== 'string' || !server.host)) throw new TypeError(`${file}: server.host debe ser una cadena no vacía`)
 		if (server.port !== undefined && (!Number.isInteger(server.port) || (server.port as number) < 0 || (server.port as number) > 65535)) {
@@ -418,6 +420,7 @@ function validateServerHeaders(server: Record<string, unknown>, file: string, pa
 
 /** Checks the options of `server: { adapter: "static" }`. */
 function validateStaticServer(server: Record<string, unknown>, file: string): void {
+	if (server.publicCache !== undefined) throw new TypeError(`${file}: server.publicCache necesita un adaptador con servidor; el adaptador static no escribe cabeceras de caché por archivo (configúralas en el hosting)`)
 	onlyFields(server, ['adapter', 'contentSecurityPolicy', 'headers', 'headerFiles'], `${file}: server (static)`)
 	validatePolicy(server, file)
 	validateServerHeaders(server, file, false)

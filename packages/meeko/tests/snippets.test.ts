@@ -253,7 +253,7 @@ test("snippets render in SSR and hydrate in the parent's reactive scope", async 
 		assert.equal(text('.title'), '')
 		assert.equal(text('.message'), 'Hello')
 		assert.equal(text('.action'), 'Close 0')
-		assert.match(rendered.html, /<!--meeko:snippet:\d+-->/)
+		assert.match(rendered.html, /<!--ms\d+-->/)
 		const release = component.hydrate(root as unknown as Element, {}, rendered.state)
 		const ssrButton = root.querySelector('.action')
 		// Parent state reaches the snippet content inside the child.

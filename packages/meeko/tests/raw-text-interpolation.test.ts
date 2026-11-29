@@ -102,12 +102,12 @@ test('textarea and title hold their text without hydration markers, which they w
 	// The browser reads their content as text: a comment marker would be part of the value and the title.
 	const html = await render(component('<textarea>a &amp; {props.v} "b"</textarea><title>{props.v} · Meeko</title>'), { v: 'x < y' })
 	assert.equal(html, '<textarea data-meeko="0">a &amp; x &lt; y &quot;b&quot;</textarea><title data-meeko="1">x &lt; y · Meeko</title>')
-	assert.ok(!html.includes('meeko:text'), html)
+	assert.ok(!html.includes('<!--mt'), html)
 	// The parser drops a line break right after <textarea>: SSR repeats it, as model does.
 	assert.equal(await render(component('<textarea>{props.v}</textarea>'), { v: '\nline' }), '<textarea data-meeko="0">\n\nline</textarea>')
 	// Without {…} nothing changes, and <title> of SVG is markup with its markers.
 	assert.equal(await render(component('<textarea>a &amp; b</textarea><title>Meeko</title>'), {}), '<textarea>a &amp; b</textarea><title>Meeko</title>')
-	assert.equal(await render(component('<svg><title>{props.v}</title></svg>'), { v: 'x' }), '<svg><title><!--meeko:text:0-->x<!--/meeko:text:0--></title></svg>')
+	assert.equal(await render(component('<svg><title>{props.v}</title></svg>'), { v: 'x' }), '<svg><title><!--mt0-->x<!--/m--></title></svg>')
 })
 
 const textElements = `<script lang="ts">

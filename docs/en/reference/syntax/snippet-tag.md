@@ -11,7 +11,7 @@ related:
   - "syntax:component-tag"
   - "@meekojs/meeko#Snippet"
   - docs/api.md#snippets-con-definesnippets
-source-hash: 2d8a9576c66b56377de16dc42ce52eb3ffd4cdff6b3936eb747d37343b4f4fc8
+source-hash: 5a6828634e95a64af324045a108c0371849d707c21989c94cb42a41ba829eac3
 ---
 
 `<snippet name="x">` goes inside a component tag and fills its `x` snippet: a piece of the parent's template the child renders wherever it chooses with `<render>`, optionally passing arguments. It is equivalent to Vue's named _slots_ or Svelte's _snippets_.
@@ -239,7 +239,7 @@ Loose content cannot have a condition. To make it conditional, write it in `<sni
 ## Notes
 
 - **Scope.** Content sees the parent's scope, not the child's: to use a child value, the child must pass it in `args` and the parent name it in `params`.
-- **SSR and hydration.** The server renders the snippet inside the child's HTML, between `<!--meeko:snippet:N-->` markers, and the browser hydrates it in the same place. It is disposed of when either parent or child is disposed of.
+- **SSR and hydration.** The server renders the snippet inside the child's HTML, between `<!--msN-->` and `<!--/m-->` markers, and the browser hydrates it in the same place. It is disposed of when either parent or child is disposed of.
 - **Reactivity.** A change in parent signals or arguments updates only snippet bindings; it is not rebuilt when other child props change.
 - **Whitespace.** Since `1.8`, text at the edges of a `<snippet>` that has only spaces and at least one line break is not rendered: it is file formatting, and the snippet may end up inside a sentence. A space on the same line (`<snippet name="a"> <b>x</b> </snippet>`) is content.
 - **Restrictions.** A `<snippet>` only accepts `name`, `params` and `if:when` (`MEEK061`), cannot be repeated and can be self-closing (`<snippet name="x" />`, an empty snippet). A `ref:` in its content produces `MEEK052`, because the child can render it multiple times.

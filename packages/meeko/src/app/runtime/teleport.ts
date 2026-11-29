@@ -2,6 +2,7 @@ import type { DomScope } from './renderer'
 
 import { observeCallback } from '../../core/error-observer'
 import { effect, untrack } from '../../core/reactivity'
+import { portalReference, portalReferenceKey, portalStart, regionHtml, regionKindOf, regionStart } from '../../shared/hydration-markers'
 import { componentErrorReporter } from './component-errors'
 import { afterMountBatch } from './lifecycle'
 import { markerRegion, nestedRegionEnd, parseRegionHtml } from './renderer'
@@ -69,7 +70,7 @@ function checkedTarget(value: unknown): MeekoTeleportTarget {
 
 /** @internal The content of one teleport that the server renders in its target. */
 export interface TeleportEntry {
-	/** Unique in the document: `<!--meeko:portal-ref:KEY-->` marks its place, `<!--meeko:portal:KEY-->` its content. */
+	/** Unique in the document: its reference (`<!--mq:KEY-->`) marks its place and its portal start (`<!--mo:KEY-->`) its content. */
 	readonly key: string
 	readonly to: MeekoTeleportTarget
 	/** The content between its portal markers; empty while it renders. */
@@ -113,10 +114,9 @@ export function collectTeleports<T>(collector: TeleportCollector, render: () => 
 	}
 }
 
-/** The markers around a teleport's content: `meeko:portal` in its place, `meeko:portal:KEY` in its target. */
+/** A teleport's content in its region: the portal start is `mo` in its place, `mo:KEY` in its target. */
 function portal(key: string | undefined, html: string): string {
-	const name = key === undefined ? 'meeko:portal' : `meeko:portal:${key}`
-	return `<!--${name}-->${html}<!--/${name}-->`
+	return regionHtml(portalStart(key), html)
 }
 
 /**
@@ -127,7 +127,7 @@ function portal(key: string | undefined, html: string): string {
 export function renderTeleport(id: number, to: MeekoTeleportTarget, disabled: boolean | undefined, render: () => string): string {
 	const target = checkedTarget(to)
 	const collector = activeCollector
-	if (disabled || !collector) return `<!--meeko:teleport:${id}-->${portal(undefined, render())}<!--/meeko:teleport:${id}-->`
+	if (disabled || !collector) return regionHtml(regionStart('teleport', id), portal(undefined, render()))
 	// The entry takes its place before its content renders, so a teleport inside it comes after it.
 	const entry: TeleportEntry = { key: collector.key(), to: target, html: '' }
 	collector.entries.push(entry)
@@ -137,7 +137,7 @@ export function renderTeleport(id: number, to: MeekoTeleportTarget, disabled: bo
 		collector.entries.splice(collector.entries.indexOf(entry), 1)
 		throw error
 	}
-	return `<!--meeko:teleport:${id}--><!--meeko:portal-ref:${entry.key}--><!--/meeko:teleport:${id}-->`
+	return regionHtml(regionStart('teleport', id), `<!--${portalReference(entry.key)}-->`)
 }
 
 /** The element of a target in `document`, or `null` when it does not exist. */
@@ -147,7 +147,7 @@ function resolveTarget(document: Document, to: MeekoTeleportTarget): Element | n
 
 /** The start of the content that the server placed in a target: a child of the target or, failing that, anywhere. */
 function findPortal(document: Document, key: string, hint: Element | null): Comment | undefined {
-	const data = `meeko:portal:${key}`
+	const data = portalStart(key)
 	for (const parent of [hint, document.body]) {
 		if (!parent) continue
 		for (const child of Array.from(parent.childNodes)) if (child.nodeType === 8 && (child as Comment).data === data) return child as Comment
@@ -191,7 +191,7 @@ export function bindTeleport(scope: DomScope, id: number, readTo: () => MeekoTel
 	let start: Comment
 	let location: Element | null = null
 	const first = placeStart.nextSibling
-	const reference = first?.nodeType === 8 ? /^meeko:portal-ref:([\w-]+)$/.exec((first as Comment).data)?.[1] : undefined
+	const reference = first?.nodeType === 8 ? portalReferenceKey((first as Comment).data) : undefined
 	if (reference !== undefined) {
 		// The server placed the content in its target: the place only keeps the reference.
 		const initial = untrack(readTo)
@@ -200,7 +200,7 @@ export function bindTeleport(scope: DomScope, id: number, readTo: () => MeekoTel
 		first!.parentNode!.removeChild(first!)
 		start = found
 		location = found.parentNode as Element
-	} else if (first?.nodeType === 8 && /^meeko:portal(?::[\w-]+)?$/.test((first as Comment).data)) {
+	} else if (first?.nodeType === 8 && regionKindOf((first as Comment).data) === 'portal') {
 		// In its place: disabled, rendered without a document, or a target that the server did not find.
 		start = first as Comment
 	} else if (first === placeEnd) {

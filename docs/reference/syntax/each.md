@@ -50,7 +50,7 @@ const todos = signal([
 
 ## Resultado
 
-Una fila por elemento, en el orden de la lista. En el HTML, la lista y cada fila van entre comentarios de marca (`<!--meeko:for:N-->`, `<!--meeko:item:N:clave-->`) con los que la hidratación reconoce cada fila.
+Una fila por elemento, en el orden de la lista. En el HTML, la lista y cada fila van entre comentarios de marca (`<!--mfN-->`, `<!--mrNclave-->`, cerrados con `<!--/m-->`) con los que la hidratación reconoce cada fila.
 
 **Sin `each:key`**, la clave de cada fila es su índice: la fila `i` conserva sus nodos y recibe el elemento que ahora ocupa la posición `i`, y sólo se añaden o se quitan filas al final.
 

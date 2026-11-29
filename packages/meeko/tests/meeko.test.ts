@@ -41,7 +41,7 @@ test('el contexto usa la instancia antecesora más cercana sin mezclar raíces',
 test('un contenido de componente tipado puede cambiar conservando sus límites', () => {
 	const window = new Window()
 	const root = window.document.createElement('div')
-	root.innerHTML = '<!--meeko:component:0--><span>A</span><!--/meeko:component:0-->'
+	root.innerHTML = '<!--mc0--><span>A</span><!--/m-->'
 	const released: string[] = []
 	const moduleFor = (name: string): Component<{ label: string }> => ({
 		renderToString: ({ label }) => `<span>${name}:${label}</span>`,
@@ -70,8 +70,8 @@ test('un contenido de componente tipado puede cambiar conservando sus límites',
 })
 
 test('SSR genera HTML escapado y estado aislado por render', () => {
-	assert.match(renderToString({ initial: 2 }), /meeko:text:0-->2/)
-	assert.match(renderToString({ initial: 7 }), /meeko:text:0-->7/)
+	assert.match(renderToString({ initial: 2 }), /<!--mt0-->2/)
+	assert.match(renderToString({ initial: 7 }), /<!--mt0-->7/)
 	assert.equal(escapeHtml('<img src="x" onerror="x">'), '&lt;img src=&quot;x&quot; onerror=&quot;x&quot;&gt;')
 	assert.equal(serializeJson({ value: '</script>' }), '{"value":"\\u003c/script\\u003e"}')
 	assert.match(renderExamplePage({ initial: 2 }), /<script id="meeko-payload" type="application\/json">/)
@@ -80,7 +80,7 @@ test('SSR genera HTML escapado y estado aislado por render', () => {
 test('hidratar texto y atributos iguales al SSR no muta el DOM', () => {
 	const window = new Window()
 	const root = window.document.createElement('main')
-	root.innerHTML = '<!--meeko:text:0-->A<!--/meeko:text:0--><span data-meeko="0" title="A"></span>'
+	root.innerHTML = '<!--mt0-->A<!--/m--><span data-meeko="0" title="A"></span>'
 	const value = signal('A')
 	const observer = new window.MutationObserver(() => {})
 	observer.observe(root, { subtree: true, childList: true, characterData: true, attributes: true })
@@ -203,9 +203,9 @@ test('la transferencia de estado rechaza datos que JSON cambiaría silenciosamen
 test('SSR entrega señales serializables y la hidratación restaura sus valores', () => {
 	const { html, state } = renderWithState({ initial: 6 })
 	assert.deepEqual(state, { count: 6 })
-	assert.match(html, /meeko:text:0-->6/)
+	assert.match(html, /<!--mt0-->6/)
 	assert.equal(serializeJson(state), '{"count":6}')
-	assert.match(renderToString({ initial: 0 }, state), /meeko:text:0-->6/)
+	assert.match(renderToString({ initial: 0 }, state), /<!--mt0-->6/)
 	const window = new Window()
 	const root = window.document.createElement('main')
 	root.innerHTML = html

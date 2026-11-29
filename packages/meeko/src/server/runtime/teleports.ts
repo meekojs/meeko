@@ -1,5 +1,7 @@
 import type { TeleportEntry } from '../../app/runtime/teleport'
 
+import { portalReference } from '../../shared/hydration-markers'
+
 /** Elements without content or end tag: a teleport cannot render inside them. */
 const voidElements = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'])
 
@@ -101,7 +103,7 @@ export function placeTeleports(html: string, entries: readonly TeleportEntry[], 
 	let app = html
 	let body = ''
 	const referenced = (entry: TeleportEntry): boolean => {
-		const reference = `<!--meeko:portal-ref:${entry.key}-->`
+		const reference = `<!--${portalReference(entry.key)}-->`
 		return app.includes(reference) || body.includes(reference)
 	}
 	let pending = [...entries]
@@ -140,7 +142,7 @@ export function placeTeleports(html: string, entries: readonly TeleportEntry[], 
 		const message = unusable.get(entry) ?? `<MeekoTeleport to="${entry.to}">: the page renders no element with id "${entry.to.slice(1)}"; render it in the page, a layout or app.meeko, or use to="body"`
 		if (!options.production) throw new Error(message)
 		options.warn?.(`${message}. The content renders in its place.`)
-		const reference = `<!--meeko:portal-ref:${entry.key}-->`
+		const reference = `<!--${portalReference(entry.key)}-->`
 		// In its place: the same portal markers, which the browser hydrates there.
 		if (app.includes(reference)) app = app.replace(reference, () => entry.html)
 		else body = body.replace(reference, () => entry.html)

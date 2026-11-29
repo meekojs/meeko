@@ -14,7 +14,7 @@ related:
   - "@meekojs/meeko/framework#useLayout"
   - "@meekojs/meeko#provide"
   - docs/framework.md#meekoteleport
-source-hash: 5a671ab1748afea981fcb232d56005e30e5ddb9ef0c7ab6fb1a9eb2dd659590a
+source-hash: ac3dee5b6f70afd7d9e28649f78a889c0fc91bb1872b76283f7d745eda0ca865
 ---
 
 Sometimes a component's markup must appear elsewhere on the page: a page's buttons in its layout's toolbar, breadcrumbs in the header, an alert at the end of `<body>`. `<MeekoTeleport to="…">` renders its content at that target, but the content **still belongs to the declaring component**: it reads its signals, its events call its functions, it receives its `provide`/`inject` and error handlers, and keeps its `<style scoped>` attribute. It is disposed of with the component, leaving no nodes in the target.
@@ -63,7 +63,7 @@ Any other attribute is `MEEK114`.
 
 ## Result
 
-The content at the target, between comment markers (`<!--meeko:portal:…-->`); only a marker remains at its original location. Multiple teleports to the same target preserve their order on the page. In SSR, `to="body"` content goes after the application and before Meeko scripts, and `to="#id"` content goes inside that element, whether it renders before or after the teleport.
+The content at the target, between comment markers (`<!--mo:…-->` and `<!--/m-->`); only a marker remains at its original location. Multiple teleports to the same target preserve their order on the page. In SSR, `to="body"` content goes after the application and before Meeko scripts, and `to="#id"` content goes inside that element, whether it renders before or after the teleport.
 
 ## Examples
 

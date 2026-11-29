@@ -1,4 +1,5 @@
 import type { EffectSource, Signal } from '../../core/reactivity'
+import type { RegionKind } from '../../shared/hydration-markers'
 import type { TagPart } from './dynamic-tag'
 import type { ElementRefs } from './element-refs'
 import type { NativeModelKind, NativeModelValues } from './models'
@@ -9,6 +10,7 @@ import { observeCallback } from '../../core/error-observer'
 import { batch, bindingEffect, createContext, createRoot, currentEffectOwner, effectInOrder, findContext, finishWithCleanup, isWritableSignal, provide, reserveUpdateOrder, signal, switchOwner, untrack } from '../../core/reactivity'
 import { attributeValue, rawHtml, serializeJson } from '../../core/server'
 import { documentHtmlIndex } from '../../shared/document-html'
+import { describeMarker, isRegionStart, itemStart, REGION_END, regionHtml, regionKindOf, regionStart, WAITING_MARKER } from '../../shared/hydration-markers'
 import { sameChannels } from './channels'
 import { componentErrorReporter } from './component-errors'
 import { closeTag, dynamicTagName } from './dynamic-tag'
@@ -133,33 +135,32 @@ export function withStateSnapshot<Exposed = null>(release: () => void, snapshot:
 	return Object.assign(release, { snapshot, exposed })
 }
 
-const componentStart = /^meeko:component:\d+(?::.*)?$/
-const snippetStart = /^meeko:snippet:\d+$/
-/** The content of a `<MeekoTeleport>`, in its place or in its target; see `teleport.ts`. */
-const portalStart = /^meeko:portal(?::[\w-]+)?$/
-
 /**
- * Kind of a region that a search skips: a child component, whose markers belong to it, a
+ * Whether `data` opens a region that a search skips: a child component, whose markers belong to it, a
  * snippet that the child renders, whose markers belong to the parent that wrote it, or the content
  * of a `<MeekoTeleport>`, which its teleport hydrates wherever it is, also inside an element of
  * another component.
  */
-function nestedRegion(data: string): 'component' | 'snippet' | 'portal' | undefined {
-	if (componentStart.test(data)) return 'component'
-	if (snippetStart.test(data)) return 'snippet'
-	if (portalStart.test(data)) return 'portal'
-	return undefined
+function nestedRegion(data: string): boolean {
+	const kind = regionKindOf(data)
+	return kind === 'component' || kind === 'snippet' || kind === 'portal'
 }
 
+/**
+ * The end of the region that `start` opens. Every region closes with the same marker, so its end
+ * is the first later sibling end that balances the starts and ends between them. Regions always
+ * nest, with both markers in the same parent: the HTML parser can only move the rest of a region
+ * out of an element, which leaves the region without an end.
+ */
 function regionEnd(start: Node): Node {
-	const kind = nestedRegion((start as Comment).data)!
-	const end = kind === 'component' ? /^\/meeko:component:\d+$/ : kind === 'snippet' ? /^\/meeko:snippet:\d+$/ : /^\/meeko:portal(?::[\w-]+)?$/
 	let depth = 0
-	for (let node: Node | null = start; node; node = node.nextSibling) {
+	for (let node: Node | null = start.nextSibling; node; node = node.nextSibling) {
 		if (node.nodeType !== 8) continue
 		const data = (node as Comment).data
-		if (nestedRegion(data) === kind) depth++
-		else if (end.test(data) && --depth === 0) return node
+		if (data === REGION_END) {
+			if (depth === 0) return node
+			depth--
+		} else if (isRegionStart(data)) depth++
 	}
 	throw missingRegionEnd(start as Comment)
 }
@@ -178,9 +179,7 @@ function visit(scope: DomScope, callback: (node: Node) => boolean): Node | undef
 		for (let node = first; node && node !== stop;) {
 			if (callback(node)) return node
 			if (node.nodeType === 8 && nestedRegion((node as Comment).data)) {
-				const end = regionEnd(node)
-				if (callback(end)) return end
-				node = end.nextSibling
+				node = regionEnd(node).nextSibling
 				continue
 			}
 			// Inserted HTML may imitate Meeko markers; a search never looks inside it. `<selectedcontent>`
@@ -200,7 +199,7 @@ function visit(scope: DomScope, callback: (node: Node) => boolean): Node | undef
 
 function findComment(scope: DomScope, data: string): Comment {
 	const node = visit(scope, (candidate) => candidate.nodeType === 8 && (candidate as Comment).data === data)
-	if (!node) throw new Error(`Missing Meeko marker ${data}`)
+	if (!node) throw new Error(`Missing Meeko marker ${describeMarker(data)}`)
 	return node as Comment
 }
 
@@ -212,11 +211,9 @@ function findMarked(scope: DomScope, id: number): Element {
 	return node as Element
 }
 
-function region(scope: DomScope, kind: string, id: number): DomScope {
-	const start = findComment(scope, `meeko:${kind}:${id}`)
-	const end = findComment(scope, `/meeko:${kind}:${id}`)
-	if (start.parentNode !== end.parentNode) throw new Error(`Invalid Meeko region ${kind}:${id}`)
-	return { root: scope.root, start, end }
+function region(scope: DomScope, kind: Exclude<RegionKind, 'portal'>, id: number): DomScope {
+	const start = findComment(scope, regionStart(kind, id))
+	return { root: scope.root, start, end: regionEnd(start) as Comment }
 }
 
 function clearRegion(scope: DomScope): void {
@@ -295,7 +292,7 @@ export function hasRegionRecoveryFailure(error: unknown): boolean {
 }
 
 /** Marks the empty region of a child that mounts once the data it awaits has loaded. */
-const waitingMarker = 'meeko:waiting'
+const waitingMarker = WAITING_MARKER
 
 /** CSS of the child components that a server document is rendering; see {@link collectStyles}. */
 let renderedStyles: Set<string> | undefined
@@ -324,9 +321,9 @@ export function renderComponent<Props extends object>(id: number, component: Com
 		return renderComponentHtml(id, component, props, transferState)
 	} catch (error) {
 		// A child waiting for data does not stop its siblings: the pass collects every request, then renders again.
-		if (isPassSuspension(error)) return `<!--meeko:component:${id}--><!--/meeko:component:${id}-->`
+		if (isPassSuspension(error)) return regionHtml(regionStart('component', id), '')
 		// A child that mounts after its page: bindComponent finds the marker and mounts it once its data loads.
-		if (isLateSuspension(error)) return `<!--meeko:component:${id}--><!--${waitingMarker}--><!--/meeko:component:${id}-->`
+		if (isLateSuspension(error)) return regionHtml(regionStart('component', id), `<!--${waitingMarker}-->`)
 		throw error
 	}
 }
@@ -339,21 +336,25 @@ function renderComponentHtml<Props extends object>(id: number, component: Compon
 	if (transferState) {
 		if (!component.renderWithState) throw new TypeError(`Component ${id} cannot transfer SSR state`)
 		const rendered = withIdBase(at, () => component.renderWithState!(props))
-		return `<!--meeko:component:${id}:${encodeURIComponent(serializeJson(rendered.state))}-->${rendered.html}<!--/meeko:component:${id}-->`
+		// `serializeJson` escapes `<`, `>` and `&`, so the JSON can never end or nest the comment.
+		return regionHtml(`${regionStart('component', id)}${serializeJson(rendered.state)}`, rendered.html)
 	}
-	return `<!--meeko:component:${id}-->${withIdBase(at, () => component.renderToString(props))}<!--/meeko:component:${id}-->`
+	return regionHtml(
+		regionStart('component', id),
+		withIdBase(at, () => component.renderToString(props)),
+	)
 }
 
 function componentRegion(scope: DomScope, id: number): { inner: DomScope; state?: Record<string, unknown> } {
-	const prefix = `meeko:component:${id}`
-	const start = visit(scope, (candidate) => candidate.nodeType === 8 && ((candidate as Comment).data === prefix || (candidate as Comment).data.startsWith(`${prefix}:`))) as Comment | undefined
-	if (!start) throw new Error(`Missing Meeko marker ${prefix}`)
-	const end = findComment(scope, `/meeko:component:${id}`)
-	if (start.parentNode !== end.parentNode) throw new Error(`Invalid Meeko region component:${id}`)
+	const prefix = regionStart('component', id)
+	// The state of a child that transfers it follows the ID, as a JSON object.
+	const start = visit(scope, (candidate) => candidate.nodeType === 8 && ((candidate as Comment).data === prefix || (candidate as Comment).data.startsWith(`${prefix}{`))) as Comment | undefined
+	if (!start) throw new Error(`Missing Meeko marker ${describeMarker(prefix)}`)
+	const end = regionEnd(start) as Comment
 	const encoded = start.data.slice(prefix.length)
 	if (!encoded) return { inner: { root: scope.root, start, end } }
-	const parsed: unknown = JSON.parse(decodeURIComponent(encoded.slice(1)))
-	if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new TypeError(`Invalid Meeko state for component:${id}`)
+	const parsed: unknown = JSON.parse(encoded)
+	if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new TypeError(`Invalid Meeko state for component ${id}`)
 	return { inner: { root: scope.root, start, end }, state: parsed as Record<string, unknown> }
 }
 
@@ -817,7 +818,7 @@ export function bindElementRef(scope: DomScope, refs: ElementRefs, id: number, e
 
 /** Conecta un texto reactivo al marcador SSR y comprueba su valor inicial. */
 export function bindText(scope: DomScope, id: number, read: () => unknown, location: string, source?: EffectSource): () => void {
-	const marker = findComment(scope, `meeko:text:${id}`)
+	const marker = findComment(scope, regionStart('text', id))
 	const initial = String(read())
 	let text = marker.nextSibling
 	// HTML parsing drops empty text nodes. Restore only that empty SSR case so
@@ -1117,7 +1118,7 @@ export function bindModel<K extends NativeModelKind>(scope: DomScope, id: number
 
 /** Genera los límites estables de una condición en SSR. */
 export function renderIf(id: number, condition: unknown, render: () => string, otherwise?: () => string): string {
-	return `<!--meeko:if:${id}-->${condition ? render() : (otherwise?.() ?? '')}<!--/meeko:if:${id}-->`
+	return regionHtml(regionStart('if', id), condition ? render() : (otherwise?.() ?? ''))
 }
 
 /** Intercambia dos ramas exclusivas y libera por completo la rama anterior antes de hidratar otra. */
@@ -1236,7 +1237,7 @@ export function bindIf(scope: DomScope, id: number, read: () => unknown, render:
 export function renderSnippet<Args extends readonly unknown[]>(id: number, snippet: Snippet<Args> | undefined, args: NoInfer<Args>): string {
 	const data = snippetOf(snippet)
 	const content = data ? withIdBase(childIdBase(currentIdBase(), `s${id}`), () => data.render(...args)) : ''
-	return `<!--meeko:snippet:${id}-->${content}<!--/meeko:snippet:${id}-->`
+	return regionHtml(regionStart('snippet', id), content)
 }
 
 function sameArguments(first: readonly unknown[], second: readonly unknown[]): boolean {
@@ -1350,17 +1351,17 @@ export function indexKey(_item: unknown, index: number): number {
 /** Renderiza una lista con límites identificados por claves únicas. */
 export function renderFor<T>(id: number, items: Iterable<T>, keyOf: (item: T, index: number) => string | number, render: (item: T, index: number) => string): string {
 	const seen = new Set<string>()
-	let html = `<!--meeko:for:${id}-->`
+	let html = `<!--${regionStart('for', id)}-->`
 	let index = 0
 	for (const item of items) {
 		const key = keyToken(keyOf(item, index))
 		if (seen.has(key)) throw new Error(`Duplicate Meeko list key ${key}`)
 		seen.add(key)
 		const row = withIdBase(childIdBase(currentIdBase(), `f${id}${key}`), () => render(item, index))
-		html += `<!--meeko:item:${id}:${key}-->${row}<!--/meeko:item:${id}:${key}-->`
+		html += regionHtml(itemStart(id, key), row)
 		index++
 	}
-	return `${html}<!--/meeko:for:${id}-->`
+	return `${html}<!--${REGION_END}-->`
 }
 
 interface ListEntry<T> {
@@ -1452,20 +1453,17 @@ export function bindFor<T>(scope: DomScope, id: number, read: () => Iterable<T>,
 			const item = initial[index]!
 			const key = keyToken(keyOf(item, index))
 			if (entries.has(key)) throw new Error(`Duplicate Meeko list key ${key}`)
-			const startData = `meeko:item:${id}:${key}`
-			const endData = `/meeko:item:${id}:${key}`
-			if (!cursor || cursor.nodeType !== 8 || (cursor as Comment).data !== startData) throw new Error(`Hydration mismatch in list ${id} at key ${key}`)
+			if (!cursor || cursor.nodeType !== 8 || (cursor as Comment).data !== itemStart(id, key)) throw new Error(`Hydration mismatch in list ${id} at key ${key}`)
 			const start = cursor as Comment
-			let end = start.nextSibling
-			while (end && (end.nodeType !== 8 || (end as Comment).data !== endData)) end = end.nextSibling
-			if (!end) throw new Error(`Missing end marker for list key ${key}`)
+			// By balance: a nested list with the same ID and key (a recursive component) closes inside this row.
+			const end = regionEnd(start) as Comment
 			const value = signal(item)
 			const position = trackIndex ? signal(index) : undefined
 			const release = createRoot((dispose) => {
-				const cleanup = withIdBase(rowAt(key), () => hydrate(value, position as Signal<number>, { root: scope.root, start, end: end as Comment }))
+				const cleanup = withIdBase(rowAt(key), () => hydrate(value, position as Signal<number>, { root: scope.root, start, end }))
 				return () => finishWithCleanup(cleanup, dispose)
 			})
-			entries.set(key, { key, start, end: end as Comment, value, index: position, release })
+			entries.set(key, { key, start, end, value, index: position, release })
 			currentKeys.push(key)
 			cursor = end.nextSibling
 		}
@@ -1504,7 +1502,10 @@ export function bindFor<T>(scope: DomScope, id: number, read: () => Iterable<T>,
 								key: nextKeys[index]!,
 								index,
 								item,
-								html: `<!--meeko:item:${id}:${nextKeys[index]}-->${withIdBase(rowAt(nextKeys[index]!), () => lateRender(() => render(item, index)))}<!--/meeko:item:${id}:${nextKeys[index]}-->`,
+								html: regionHtml(
+									itemStart(id, nextKeys[index]!),
+									withIdBase(rowAt(nextKeys[index]!), () => lateRender(() => render(item, index))),
+								),
 							},
 						],
 			)
@@ -1514,19 +1515,22 @@ export function bindFor<T>(scope: DomScope, id: number, read: () => Iterable<T>,
 			try {
 				for (const row of newRows) {
 					const marker = outer.end!
-					insertHtml(marker, row.html)
-					const end = marker.previousSibling as Comment
-					let start: Node | null = end.previousSibling
-					while (start && (start.nodeType !== 8 || (start as Comment).data !== `meeko:item:${id}:${row.key}`)) start = start.previousSibling
-					if (!start) throw new Error(`Missing new list marker for ${row.key}`)
-					inserted.push({ start: start as Comment, end })
+					const parent = marker.parentNode
+					if (!parent) throw new Error('Detached Meeko region')
+					// The row is every node it parses to, from its start to its end, whatever its content holds.
+					const fragment = parseRegionHtml(parent, row.html)
+					const start = fragment.firstChild as Comment | null
+					const end = fragment.lastChild as Comment | null
+					if (!start || !end || start === end || start.nodeType !== 8 || start.data !== itemStart(id, row.key) || end.nodeType !== 8 || end.data !== REGION_END) throw new Error(`Missing new list marker for ${row.key}`)
+					parent.insertBefore(fragment, marker)
+					inserted.push({ start, end })
 					const value = signal(row.item)
 					const position = trackIndex ? signal(row.index) : undefined
 					const release = createRoot((dispose) => {
-						const cleanup = withIdBase(rowAt(row.key), () => hydrate(value, position as Signal<number>, { root: scope.root, start: start as Comment, end }))
+						const cleanup = withIdBase(rowAt(row.key), () => hydrate(value, position as Signal<number>, { root: scope.root, start, end }))
 						return () => finishWithCleanup(cleanup, dispose)
 					})
-					staged.set(row.key, { key: row.key, start: start as Comment, end, value, index: position, release })
+					staged.set(row.key, { key: row.key, start, end, value, index: position, release })
 				}
 				moving = true
 				let before: Node = outer.end!
@@ -1617,10 +1621,10 @@ export function bindFor<T>(scope: DomScope, id: number, read: () => Iterable<T>,
 }
 
 /**
- * @internal The region between `<!--meeko:kind:id-->` and `<!--/meeko:kind:id-->` in `scope`, for
- * bindings that live outside this module, such as `<MeekoTeleport>`.
+ * @internal The region `kind` `id` in `scope`, from its start to its end (see
+ * `shared/hydration-markers.ts`), for bindings that live outside this module, such as `<MeekoTeleport>`.
  */
-export function markerRegion(scope: DomScope, kind: string, id: number): DomScope {
+export function markerRegion(scope: DomScope, kind: Exclude<RegionKind, 'portal'>, id: number): DomScope {
 	return region(scope, kind, id)
 }
 

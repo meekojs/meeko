@@ -4,6 +4,8 @@
  * se conocen, el nodo esperado y el encontrado, para que `meeko dev` los muestre en el navegador.
  */
 
+import { describeMarker, REGION_END_HTML } from '../../shared/hydration-markers'
+
 /**
  * Detalle opcional de un {@link HydrationMismatchError}.
  *
@@ -14,7 +16,7 @@
  * ```
  */
 export interface HydrationMismatchDetail {
-	/** Nodo que la hidratación esperaba (`<div>`, `marcador /meeko:component:0`, un texto…). */
+	/** Nodo que la hidratación esperaba (`<div>`, el cierre de una región, un texto…). */
 	readonly expected?: string
 	/** Nodo que encontró en su lugar. */
 	readonly found?: string
@@ -93,8 +95,9 @@ const closesParagraph: ReadonlySet<string> = new Set('address article aside bloc
  * dentro de contenido de frase, `MEEK139`) y el mensaje lo explica.
  */
 export function missingRegionEnd(start: Comment): Error {
-	const base = `Missing end marker for ${start.data}`
-	const expected = `<!--/${start.data.split(':').slice(0, 3).join(':')}--> inside <${start.parentElement?.localName ?? 'root'}>`
+	const name = describeMarker(start.data)
+	const base = `Missing end marker for ${name}`
+	const expected = `end of ${name} (${REGION_END_HTML}) inside <${start.parentElement?.localName ?? 'root'}>`
 	const parent = start.parentElement
 	const next = parent?.localName === 'p' ? parent.nextElementSibling : null
 	if (!next || !closesParagraph.has(next.localName)) return new MisplacedRegionError(base, expected)

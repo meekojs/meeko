@@ -24,9 +24,10 @@ function group(name: string, node: TemplateNode): AttributeGroup {
 	return 'attributes'
 }
 
-// References name a target; other directives may evaluate user code, including getters.
+// References name a target and `load:lazy` (since Meeko 1.14) a word; other directives may evaluate
+// user code, including getters.
 function expression(attribute: TemplateAttribute, node: TemplateNode): boolean {
-	return !attribute.name.startsWith('ref:') && (attribute.name.includes(':') || ['if', 'else-if', 'bind', 'model', 'html', 'is', 'args', 'snippet', 'params', 'for'].includes(attribute.name) || Boolean(node.componentName && attribute.name.startsWith('on')))
+	return !attribute.name.startsWith('ref:') && !attribute.name.startsWith('load:') && (attribute.name.includes(':') || ['if', 'else-if', 'bind', 'model', 'html', 'is', 'args', 'snippet', 'params', 'for'].includes(attribute.name) || Boolean(node.componentName && attribute.name.startsWith('on')))
 }
 
 // Reads count as free of effects, as a signal's `.value` is; creating a function runs none of its body.

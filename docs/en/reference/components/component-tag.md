@@ -19,7 +19,7 @@ related:
   - docs/api.md#nombres-de-componente-en-is
   - docs/api.md#atributos-en-bloque-con-bind
   - docs/api.md#props-estáticas
-source-hash: 8daea9c32e9ba04e79caf1f72ade9f58baf2f60933ce0ae05f386ffa5c7c6a46
+source-hash: cf5444bc642c037ea84ba05362d24c6e1c61925993d05acdae51a877a790eb92
 ---
 
 `<component is="expresión">` renders the component returned by the expression: a prop receiving a component, one from a view table, one chosen by a condition. Each `bind:` passes a typed prop, each `on:` an event from its `defineEmits`, and `meeko check` checks required props, names and types. If `is` changes, Meeko disposes of the previous instance and renders and hydrates the new one in the same place.
@@ -174,7 +174,7 @@ Use `AppSelectProps`, not `ComponentProps<"AppSelect">`: the latter includes the
 
 On a generic component, `meeko check` checks its names and required props, not the type of its values: only its tag can infer its type parameters, and a list of different modules cannot call it entry by entry. Alone in the list, they are checked.
 
-A module is not data that can be sent to the browser, so it does not go in the initial value of a `signal` or in `useState`: `meeko check` gives `MEEK136`, and rendering on the server would be an error. `MEEK136` looks at that initial value, not at the type of the signal: a signal that starts as `undefined` and receives the module in the browser, with [`resolveComponent`](componentregistry.md), is how a component is loaded on demand, and it gives no warning. If the list changes, store in the signal which entries are painted and read them with a `computed`:
+A module is not data that can be sent to the browser, so it does not go in the initial value of a `signal` or in `useState`: `meeko check` gives `MEEK136`, and rendering on the server would be an error. `MEEK136` looks at that initial value, not at the type of the signal: a signal that starts as `undefined` and receives the module in the browser, with [`resolveComponent`](componentregistry.md), is how a component chosen by its name is loaded on demand, and it gives no warning. For one that the template already names, since `1.14` [`load:lazy`](../syntax/load-lazy.md) on its tag is enough, without the `resolveComponent` registry. If the list changes, store in the signal which entries are painted and read them with a `computed`:
 
 ```html
 <script lang="ts">
@@ -302,5 +302,6 @@ With `defineProps<{ title: string; count?: number }>()` in `Card`, `meeko check`
 - **Tag changes.** With an HTML tag, changing `is` creates a new element and **moves** children into it, preserving their state and focus.
 - **Data navigation.** A component chosen at runtime forces the browser to perform navigation's preliminary pass, because it could await data with `await useApi`.
 - **Known name or runtime name.** A literal in `is` resolves at compile time and appears in SSR HTML. A name arriving at runtime loads with [`resolveComponent`](componentregistry.md), returning a promise of the module for `is`.
+- **On-demand loading.** Since `1.14`, [`load:lazy`](../syntax/load-lazy.md) on a component tag (`<AppDialog load:lazy="idle" />`) loads it only in the browser, in a chunk of its own, when the parent mounts, when the browser is idle, when it enters the viewport or on the first interaction. It is not allowed on `<component is>` (`MEEK142`).
 - **Security.** `is` never interprets text as HTML: only component modules or allowlisted tags. Custom elements (`x-card`) and SVG tags are not supported as `is` values.
 - **Outlet.** In layouts, [`<MeekoOutlet />`](/en/docs/reference/meekooutlet) is equivalent to `<component is="props.outlet">` without declaring the prop.

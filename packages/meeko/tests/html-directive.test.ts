@@ -154,7 +154,7 @@ test('hydration keeps matching HTML, replaces a mismatch and follows the signal'
 test("markers inside inserted HTML do not capture the component's bindings", async () => {
 	const source = `<script lang="ts">
 import { signal } from "@meekojs/meeko";
-const fake = signal('<button data-meeko="0" class="fake">f</button><!--meeko:text:0-->x<!--/meeko:text:0-->');
+const fake = signal('<button data-meeko="0" class="fake">f</button><!--mt0-->x<!--/m-->');
 const count = signal(0);
 </script>
 <template><div html="fake.value"></div><button class="real" on:click="() => count.value++">{count.value}</button></template>`

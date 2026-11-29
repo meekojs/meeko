@@ -27,7 +27,7 @@ test('Vite carga el mismo componente .meeko en el entorno SSR', async () => {
 		const prior = transformed!.code.slice(0, marker).split('\n')
 		assert.equal(mappedLine(transformed!.map!.mappings, prior.length, prior.at(-1)!.length), originalLine)
 		const module = (await server.ssrLoadModule(filename)) as { renderToString: (props: { initial: number }) => string; css: string }
-		assert.match(module.renderToString({ initial: 4 }), /meeko:text:0-->4/)
+		assert.match(module.renderToString({ initial: 4 }), /<!--mt0-->4/)
 		assert.match(module.css, /data-meeko-s-/)
 	} finally {
 		await server.close()

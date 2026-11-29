@@ -48,4 +48,6 @@ export type { JsonShape, SerializableExport, ServerData } from './server/runtime
 export { meekoEnv } from './server/runtime/env'
 export { listeningMessage } from './server/runtime/listen-address'
 export { bindTeleport, renderTeleport } from './app/runtime/teleport'
+export { bindLazy, renderLazy } from './app/runtime/lazy'
+export type { LazyLoadMode } from './app/runtime/lazy'
 export type { MeekoTeleportTarget } from './app/runtime/teleport'

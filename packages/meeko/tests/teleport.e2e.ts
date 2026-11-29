@@ -48,8 +48,8 @@ const count = signal(0);
  */
 async function assertTeleport(origin: string): Promise<void> {
 	const html = await (await fetch(`${origin}/`)).text()
-	assert.match(html, /<nav id="toolbar"><a[^>]*id="brand"[^>]*>Meeko<\/a><!--meeko:portal:t0--><button type="button" id="save"/, 'the first HTML has the button in the toolbar')
-	assert.match(html, /<!--meeko:portal:t1--><p id="toast"[^>]*>Hola<\/p><!--\/meeko:portal:t1--><script/, 'and the notice after the application, before the scripts')
+	assert.match(html, /<nav id="toolbar"><a[^>]*id="brand"[^>]*>Meeko<\/a><!--mo:t0--><button type="button" id="save"/, 'the first HTML has the button in the toolbar')
+	assert.match(html, /<!--mo:t1--><p id="toast"[^>]*>Hola<\/p><!--\/m--><script/, 'and the notice after the application, before the scripts')
 	const browser = await chromium.launch({
 		...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' as const }),
 		headless: true,
@@ -88,7 +88,7 @@ async function assertTeleport(origin: string): Promise<void> {
 		await page.locator('#other').waitFor()
 		assert.equal(await page.locator('#save').count(), 0, 'leaving the page removes its action from the toolbar')
 		assert.equal(await page.locator('#toast').count(), 0)
-		assert.equal(await page.evaluate(() => document.body.innerHTML.includes('meeko:portal')), false, 'no orphan nodes')
+		assert.equal(await page.evaluate(() => /<!--mo(?::|-->)/.test(document.body.innerHTML)), false, 'no orphan nodes')
 		await page.locator('#to-home').click()
 		await page.locator('#toolbar #save').waitFor()
 		assert.equal(await page.locator('#save').innerText(), 'Guardar 0', 'a new page instance')

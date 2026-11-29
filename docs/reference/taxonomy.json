@@ -614,6 +614,12 @@
 					]
 				},
 				{
+					"name": "load:lazy",
+					"symbols": [
+						"syntax:load-lazy"
+					]
+				},
+				{
 					"name": "<snippet>",
 					"symbols": [
 						"syntax:snippet-tag"

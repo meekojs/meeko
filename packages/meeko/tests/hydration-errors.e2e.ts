@@ -101,7 +101,7 @@ test("meeko dev shows a failed hydration in the browser: console.error with the 
 	)
 	const reported = consoleErrors.find((text) => text.startsWith('[meeko] Hydration mismatch in <Panel>'))!
 	assert.match(reported, /at index\.meeko:\d+:\d+: the page did not hydrate/)
-	assert.match(reported, /expected: <!--\/meeko:component:0--> inside <p>/)
+	assert.match(reported, /expected: end of component 0 \(<!--\/m-->\) inside <p>/)
 	assert.match(reported, /found: {4}<div> after <\/p>/)
 	assert.match(reported, /MEEK139/)
 	// Vite's overlay shows it too.

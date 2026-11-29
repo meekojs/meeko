@@ -15,6 +15,7 @@ import type * as framework_server_tsTypes from '../src/framework-server.ts'
 import type * as node_tsTypes from '../src/node.ts'
 
 import { buildProject } from '../src/framework/project.ts'
+import { stripMarkers } from './helpers/markers.ts'
 import { createTempProject, linkRepositoryPackages } from './helpers/temp-project.ts'
 
 const countrySchema = `type Issue = { message: string; path: Array<{ key: string }> };
@@ -154,7 +155,7 @@ test('<MeekoPopover> and <MeekoSelect> in Chrome: menu, tooltip, select with key
 		})
 
 		// The HTML of the server: the select shows its placeholder and the lists are hidden by popover.
-		const html = (await (await fetch(`${origin}/`)).text()).replace(/<!--\/?meeko:[^>]*-->/g, '')
+		const html = stripMarkers(await (await fetch(`${origin}/`)).text())
 		assert.match(html, /<span data-meeko-select-placeholder="">Elige un color<\/span>/)
 		assert.match(html, /popover="manual"/)
 		assert.doesNotMatch(html, /\sstyle="/)

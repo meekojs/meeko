@@ -15,6 +15,7 @@ import { checkSource } from '../src/check.ts'
 import { compile } from '../src/compiler.ts'
 import { componentDiagnostics } from '../src/language-server/diagnostics.ts'
 import { completion, componentNameCompletion, directiveNameCompletion, hover } from '../src/language-server/features.ts'
+import { stripMarkers } from './helpers/markers.ts'
 import { createTempProject, linkRepositoryPackages } from './helpers/temp-project.ts'
 import { languageProject } from './language-server-workspace.ts'
 
@@ -172,7 +173,7 @@ const open = signal(false);
 	polyfillPopover(browser)
 	try {
 		const { html, state } = module.renderWithState({})
-		const bare = html.replace(/<!--\/?meeko:[^>]*-->/g, '')
+		const bare = stripMarkers(html)
 		assert.match(bare, /<button type="button" class="mine" id="filters" popovertarget="(m-[\w-]+-content)" aria-controls="\1" aria-expanded="false" aria-haspopup="dialog"[^>]*>Filtrar<\/button>/)
 		assert.match(bare, /popover="auto" role="dialog" aria-label="Filtros" tabindex="-1"/)
 		assert.doesNotMatch(bare, /data-meeko-popover-trigger="" id="filters"/, "no button of Meeko's own")
@@ -310,7 +311,7 @@ test('SSR renders the trigger with its value and the list hidden by popover, and
 	try {
 		const first = module.renderWithState({})
 		assert.equal(module.renderWithState({}).html, first.html, 'the render is deterministic')
-		const html = first.html.replace(/<!--\/?meeko:[^>]*-->/g, '')
+		const html = stripMarkers(first.html)
 		// The menu button and its content, hidden from the first byte by the popover attribute.
 		assert.match(html, /<button type="button" data-meeko-popover-trigger="" id="(m-[\w-]+)-trigger" popovertarget="\1-content" aria-controls="\1-content" aria-expanded="false" aria-haspopup="menu"/)
 		assert.match(html, /<div data-meeko-popover="" id="m-[\w-]+-content" popover="auto" role="menu" aria-labelledby="m-[\w-]+-trigger" data-placement="bottom-start"/)

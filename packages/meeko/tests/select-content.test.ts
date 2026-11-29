@@ -145,7 +145,7 @@ describe('hydration next to the copy that <selectedcontent> holds', () => {
 		const button = document.createElement('button')
 		const copy = document.createElement('selectedcontent')
 		const option = document.createElement('option')
-		const span = '<span data-meeko="1" title="old"><!--meeko:text:0-->Beta<!--/meeko:text:0--></span>'
+		const span = '<span data-meeko="1" title="old"><!--mt0-->Beta<!--/m--></span>'
 		option.innerHTML = span
 		copy.innerHTML = span
 		button.append(copy)

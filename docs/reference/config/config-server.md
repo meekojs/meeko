@@ -48,6 +48,11 @@ export default defineMeekoConfig({
       "Referrer-Policy": "strict-origin-when-cross-origin",
       "/admin/*": { "X-Robots-Tag": "noindex" },
     },
+    // Desde 1.14: caché larga para las fuentes y un día para los PNG de public/.
+    publicCache: {
+      "/fonts/**": "public, max-age=31536000, immutable",
+      "/*.png": "public, max-age=86400",
+    },
   },
 });
 ```
@@ -56,10 +61,11 @@ export default defineMeekoConfig({
 
 ### Comunes a `node`, `bun`, `deno` y `cloudflare` (desde 1.7)
 
-| Opción                  | Tipo                                               | Por defecto | Descripción                                                                                                                                                                                                                                                                                                                                                                             |
-| ----------------------- | -------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `contentSecurityPolicy` | `Record<string, readonly string[]>`                | ninguna     | La política por directiva. Meeko le añade, según la respuesta, hashes o un nonce (en `script-src-elem` y `style-src-elem` si existen), y nunca a una directiva con `'unsafe-inline'` salvo que tenga `'strict-dynamic'`. Sólo en producción.                                                                                                                                            |
-| `headers`               | `Record<string, string \| Record<string, string>>` | ninguna     | Una clave con nombre de cabecera se aplica a todas las respuestas; una clave que empieza por `/` es un patrón de `pathname` con sus propias cabeceras, aplicadas después de las globales y en el orden escrito. `*` sustituye a cualquier secuencia, `/` incluida. Se compara también con la ruta que sirve el enrutador, sin `//` ni `/` final y decodificada. También en `meeko dev`. |
+| Opción                  | Tipo                                               | Por defecto | Descripción                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ----------------------- | -------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contentSecurityPolicy` | `Record<string, readonly string[]>`                | ninguna     | La política por directiva. Meeko le añade, según la respuesta, hashes o un nonce (en `script-src-elem` y `style-src-elem` si existen), y nunca a una directiva con `'unsafe-inline'` salvo que tenga `'strict-dynamic'`. Sólo en producción.                                                                                                                                                                   |
+| `headers`               | `Record<string, string \| Record<string, string>>` | ninguna     | Una clave con nombre de cabecera se aplica a todas las respuestas; una clave que empieza por `/` es un patrón de `pathname` con sus propias cabeceras, aplicadas después de las globales y en el orden escrito. `*` sustituye a cualquier secuencia, `/` incluida. Se compara también con la ruta que sirve el enrutador, sin `//` ni `/` final y decodificada. También en `meeko dev`.                        |
+| `publicCache`           | `Record<string, string \| false>`                  | ninguna     | Desde `1.14`. `Cache-Control` de los archivos de `public/` de la aplicación: cada clave es un patrón de ruta pública (empieza por `/`; `*` no cruza `/`, `**` sí) y el valor, la cabecera literal o `false` para dejar el valor por defecto (revalidar). Gana el primer patrón que coincide. No afecta a `/assets/`, a los archivos de módulos ni a las páginas. Sólo en producción: `meeko dev` no la aplica. |
 
 ### Por adaptador
 
@@ -201,6 +207,20 @@ server: { adapter: "node", headers: { "/docs/*": "max-age=60" } }
 server: { adapter: "node", headers: { "/docs/*": { "Cache-Control": "public, max-age=60" } } }
 ```
 
+### Un patrón de `publicCache` sin `/`
+
+```ts bad
+server: { adapter: "node", publicCache: { "fonts/**": "public, max-age=60" } }
+```
+
+`…/meeko.config.ts: server.publicCache "fonts/**" debe ser un patrón de ruta pública que empiece por /`. Un valor vacío o con saltos de línea falla igual (`Cache-Control no vacío o false`, `no puede contener saltos de línea`), y `adapter: "static"` da `server.publicCache necesita un adaptador con servidor`.
+
+<!-- no-check -->
+
+```ts good
+server: { adapter: "node", publicCache: { "/fonts/**": "public, max-age=60" } }
+```
+
 ### Fuentes de la CSP sin comillas
 
 ```ts bad
@@ -233,6 +253,7 @@ server: { adapter: "node", port: 3000 }
 
 - **Seguridad.** Empiece por `default-src 'self'`, `object-src 'none'`, `base-uri 'none'` y `frame-ancestors 'none'`. Reserve `'unsafe-inline'` para `style-src` si un resaltador escribe atributos `style="…"`: Meeko no añade nonce ni hash a esa directiva para no anularlo. La política de JSON (`default-src 'none'`) cubre todo `/api/` y el RPC: un endpoint con `contentType: "response"` que devuelve HTML debe poner su propia `Content-Security-Policy`.
 - **Desarrollo.** La CSP sólo se aplica en producción (`meeko start`, `meeko preview` y las salidas); en `meeko dev`, Vite inyecta scripts sin nonce. `headers` sí se aplica en `meeko dev` a lo que atiende la aplicación.
+- **Caché de `public/`.** Desde `1.14`, `publicCache` pone el `Cache-Control` literal de la primera regla que coincide con la ruta URL de cada archivo de `public/` (decodificada: `/fuentes/a b.woff2`); `false` en una regla que coincide deja el valor por defecto y detiene la búsqueda. Se resuelve en el build y viaja en el manifiesto de assets (`AssetRecord.cacheControl`), así que lo sirven `meeko start` y los adaptadores `node`, `bun`, `deno` y `cloudflare`; `meeko dev` y el adaptador `static` (que da error si lo declaras) no la aplican. Sólo afecta a archivos de `public/` de la aplicación: los de Vite con hash en `/assets/` siguen siendo `immutable` y los de módulos conservan su política. Una ruta que se actualiza con el contenido (`/logo.png`) no debería llevar `immutable` ni una caducidad larga: el navegador serviría la copia vieja hasta que caduque.
 - **Cookies y cachés.** Una respuesta con `Set-Cookie` y un `Cache-Control` `public` sale como `private, no-store` y sin `ETag`, con o sin estas opciones.
 - **Variables de entorno.** `MEEKO_HOST`, `MEEKO_PORT` y `MEEKO_PUBLIC_ORIGIN` se leen al ejecutarse, no en el build; `server.host` y `server.port` sólo se aplican a Node.
 - **Host propio.** Las opciones viajan en el manifiesto (`AppManifest.contentSecurityPolicy` y `AppManifest.headers`); un host que crea su `AppManifest` a mano las pasa allí. Desde `1.8`, las cabeceras de `addPublicFile` viajan aparte, en `AppManifest.publicFileHeaders`, por el `pathname` exacto del archivo: los patrones de `headers` las sustituyen sólo en las cabeceras que fijan. Esto vale en producción: en `meeko dev`, los archivos públicos no pasan por la aplicación, así que llevan sólo las cabeceras de `addPublicFile` y `headers` no les afecta.

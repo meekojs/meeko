@@ -1,5 +1,5 @@
 ---
-source-hash: 000b937dab3876983324e2f9b61b03987ab27f20679d2efb3450d2cdff7bb9c1
+source-hash: 70e2903f332167b88f4375b06bed4e850b539a11a4ffa9185299aa99d4c27b7c
 ---
 
 # Navigation: technical details
@@ -140,11 +140,39 @@ To do this Meeko sets `history.scrollRestoration` to `manual`, adds `meekoEntry`
 `mountClientApp` registers on the document, once, delegated listeners (there is not one per link) for `mouseover`/`mouseout`, `focusin`, `pointerdown` and `touchstart`. When the reader points at an internal link, it calls `loadPage` with the file of the target page and those of its layouts, the same loader that navigation uses, so the click finds the modules already imported:
 
 - The cursor must stay 65 ms on the link; leaving before, or moving to another, cancels the wait. Keyboard focus, `pointerdown` and `touchstart` preload at once.
-- It only downloads code: it does not run loaders or middleware, does not load route option modules and does not request data, so it has no effects on the server.
+- It only downloads code: it does not run loaders or middleware, does not load route option modules and does not request data, so it has no effects on the server. To request the data as well, see [Preloading data when pointing at a link](#preloading-data-when-pointing-at-a-link).
 - It acts on the links the router would navigate: same origin, to an application route, without `download`, with a `target` other than `_self`, and not pointing at a fragment of the current page. Each route is requested once; if the import fails, the next signal tries again, and navigation keeps reporting the error as always.
 - It does nothing if `navigator.connection.saveData` is `true` or `effectiveType` is `2g` or `slow-2g` (when the browser exposes that API), or during SSR.
 - `data-meeko-prefetch="false"` on a link excludes it from preloading; the click navigates as usual.
 - `app.dispose()` removes the listeners and cancels the pending wait.
+
+### Preloading data when pointing at a link
+
+Since `1.14`, a link can also request, on the same signal (65 ms of a still cursor, focus, `pointerdown` or `touchstart`), the navigation data of its target. It is optional and per link, with the `data-meeko-prefetch="data"` attribute, which works the same on `<a>` and on `<MeekoLink>`:
+
+```html
+<MeekoLink
+	to="/orders/[id]"
+	bind:params="{ id: order.id }"
+	data-meeko-prefetch="data"
+>
+	View order
+</MeekoLink>
+```
+
+Without the attribute, the link only downloads code, as before. Data preloading reuses exactly the navigation's request: the same URL with `Accept: application/meeko+json` (or the `index.meeko.json` file with `serverData: "static"`), a `GET` with `credentials: "same-origin"`. The server runs its middleware and its loaders just as it would for the click. The next navigation to that same URL (path and query; the fragment does not count) uses the preloaded response, or joins the request if it is still in flight, instead of requesting it again. The browser's route middleware still runs on click, before the response is used; if it stops or redirects the navigation, the response is dropped.
+
+Rules:
+
+- A preloaded response is used at most once and expires 10 s after it was requested; after that, the click makes its usual request. Only one is kept: pointing at another link with data drops the previous one.
+- It is dropped, and its request aborted, on any invalidation (`invalidate()`, `useRoute().refresh()` or the `x-meeko-invalidate` header), a write through `api.*` or `rpc.*` (any method other than `GET` and every RPC call except those of `useRpcQuery`), a form submission in the document, a change of the session's CSRF token (`<meta name="meeko-csrf-token">`, which a login or logout renews) or a navigation to another URL. When a navigation ends, whatever it did not use is dropped.
+- The session check reads the CSRF token of the tab itself. A logout or session change made in another tab does not renew it in this one, so it does not drop the preloaded response, which may still be used during its 10 s of validity. On pages where that matters, do not enable data preloading on their links.
+- A failed request, a redirect, an HTTP error (a `404` too) or an HTML response neither navigates nor shows anything: it is dropped without following it and the click makes its usual request, which handles it as always.
+- It never runs browser loaders or effects ahead of time. That is why it does not act on `render: "client"` routes, nor on a host that passes `loadRoute` or has no `serverData`: their data comes from a browser loader.
+- It does not act on the current page, during a pending navigation, with `saveData` or on `2g` or `slow-2g` connections.
+- `app.dispose()` aborts the request in flight and releases the stored response.
+
+Use it on links the reader often opens and whose loaders are cheap and idempotent: each signal may cost a server request even if the reader never clicks. Your own `fetch` with `POST` outside `api.*` and `rpc.*` does not drop the preload; in that case, call `invalidate()` after the write or do not enable data preloading on those links.
 
 ## Native View Transitions
 

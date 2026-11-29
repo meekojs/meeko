@@ -22,6 +22,7 @@ import { writeModulePublicFiles } from './module-public-files'
 import { prepareProject } from './prepare-project'
 import { prerenderForBuild } from './prerender'
 import { staticClientEntrySource } from './project-templates'
+import { publicCacheControl } from './public-cache'
 import { discoverErrorPage } from './routes-discovery'
 import { assertNoLegacySessionFile } from './runtime-migration'
 import { robotsTxt, siteFilesOptions, sitemapEntryRoutes, sitemapUrls, sitemapXml } from './site-files'
@@ -179,10 +180,11 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	const hydrated = [...portableRoutes(root, await discoverConfiguredRoutes(root), { sidecars: 'client' }), await portableErrorPage(root)].flatMap(hydrationModules)
 	// One id for the whole build, also when the Node server is built twice (with a sitemap).
 	const buildId = randomUUID()
+	const publicCache = await publicCacheControl(resolve(root, 'public'), config.server && config.server.adapter !== 'static' ? config.server.publicCache : undefined)
 	const writeData = async (): Promise<void> => {
 		const data: BuildAppData = {
 			client: clientAssets(viteManifest, clientEntry, hydrated),
-			assets: await assetManifest(clientDirectory, viteManifest, modules.publicFileImmutable),
+			assets: await assetManifest(clientDirectory, viteManifest, modules.publicFileImmutable, publicCache),
 			node: { host: server?.host ?? '127.0.0.1', port: server?.port ?? 4173 },
 			buildId,
 		}

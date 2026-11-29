@@ -79,9 +79,9 @@ test('DevTools atribuye la lectura a la expresión y raíz actuales, no al lugar
 			const shared = signal(1)
 			const visible = signal(true)
 			const rootA = browser.document.createElement('div')
-			rootA.innerHTML = '<!--meeko:text:0-->1<!--meeko:text:1-->1<span data-meeko="0" title="1"></span>'
+			rootA.innerHTML = '<!--mt0-->1<!--mt1-->1<span data-meeko="0" title="1"></span>'
 			const rootB = browser.document.createElement('div')
-			rootB.innerHTML = '<!--meeko:text:0-->1'
+			rootB.innerHTML = '<!--mt0-->1'
 			browser.document.body.append(rootA, rootB)
 			const sourceA = { file: '/src/A.meeko', line: 4, column: 8, expression: "visible.value ? shared.value : 'off'", kind: 'text' as const }
 			const sourceA2 = { file: '/src/A.meeko', line: 5, column: 7, expression: 'shared.value', kind: 'text' as const }
@@ -373,7 +373,7 @@ test('setSignal edita señales editables, informa errores y marca la escritura c
 	try {
 		await withBrowser(browser, () => {
 			const root = browser.document.createElement('div')
-			root.innerHTML = '<!--meeko:text:0-->1'
+			root.innerHTML = '<!--mt0-->1'
 			const count = signal<unknown>(1)
 			const doubled = computed(() => Number(count.value) * 2)
 			const release = createRoot((dispose) => {

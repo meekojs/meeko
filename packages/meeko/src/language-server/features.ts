@@ -757,6 +757,7 @@ const templateDirectives = localized((): readonly TemplateDirective[] => [
 	{ name: 'html', detail: t('Inserts the expression as unescaped HTML'), insert: 'html="$1"', on: 'element' },
 	{ name: 'bind', detail: t('Attributes (or component props) from an object; explicit ones win'), insert: 'bind="$1"', on: 'all' },
 	{ name: 'model:', detail: t('Binds a component model (defineModel) to a signal'), insert: 'model:', on: 'component' },
+	{ name: 'load:lazy', detail: t('Loads the component only in the browser, in a chunk of its own: when the parent mounts, or with "idle", "visible" or "interaction"'), insert: 'load:lazy', on: 'component' },
 ])
 
 /** The conditional directives, of which a tag takes one. */
@@ -879,6 +880,8 @@ export function directiveNameCompletion(document: TextDocument, position: Positi
 		.filter((directive) => directive.name.endsWith(':') || offered(directive.name))
 		// The child's own models replace the generic `model:`.
 		.filter((directive) => !(memberItems && directive.name === 'model:'))
+		// `load:lazy` loads a module of the project: not Meeko's own tags nor `<component is>` (MEEK142).
+		.filter((directive) => directive.name !== 'load:lazy' || (!builtin && context.tag !== 'component'))
 		.map((directive, index): CompletionItem => ({
 			label: directive.name,
 			kind: CompletionItemKind.Keyword,

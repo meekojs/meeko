@@ -1,7 +1,7 @@
 import type { ChildProcess } from 'node:child_process'
 
 import { once } from 'node:events'
-import { lstat, mkdir, mkdtemp, readdir, realpath, rm, symlink, unlink, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, symlink, unlink, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -65,6 +65,27 @@ export async function linkRepositoryDependencies(directory: string): Promise<str
 }
 
 /**
+ * Writes the `package.json` every test process shares without ever exposing it half written: the
+ * suites of `run-e2e.ts` run in parallel processes, and Vite, looking for a PostCSS configuration,
+ * reads this file while another process prepares the root. Rewriting it in place left it empty for
+ * an instant (`Unexpected end of JSON input`). It is left alone when it already has the content;
+ * otherwise it is written beside and renamed, and a rename that loses the race on Windows
+ * (`EPERM`, `EBUSY`) is accepted when another process has left the same content.
+ */
+async function writeSharedManifest(path: string, content: string): Promise<void> {
+	const current = (): Promise<string | undefined> => readFile(path, 'utf8').catch(() => undefined)
+	if ((await current()) === content) return
+	const temporary = `${path}.${process.pid}.${Date.now()}.tmp`
+	await writeFile(temporary, content)
+	try {
+		await rename(temporary, path)
+	} catch (error) {
+		await rm(temporary, { force: true })
+		if ((await current()) !== content) throw error
+	}
+}
+
+/**
  * Creates {@link tempProjectsRoot}, its mirror of the repository's `node_modules` and a
  * `package.json` with `"type": "module"`: inside the repository the projects inherited the
  * repository's, and without it Node would load their compiled `.ts` files as CommonJS, with a
@@ -72,7 +93,7 @@ export async function linkRepositoryDependencies(directory: string): Promise<str
  */
 async function prepareTempProjectsRoot(): Promise<void> {
 	await mkdir(tempProjectsRoot, { recursive: true })
-	await writeFile(join(tempProjectsRoot, 'package.json'), `${JSON.stringify({ private: true, type: 'module' })}\n`)
+	await writeSharedManifest(join(tempProjectsRoot, 'package.json'), `${JSON.stringify({ private: true, type: 'module' })}\n`)
 	const modules = join(tempProjectsRoot, 'node_modules')
 	// Earlier runs linked the whole folder: remove that link, never what it points to.
 	if ((await lstat(modules).catch(() => undefined))?.isSymbolicLink()) {

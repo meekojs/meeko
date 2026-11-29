@@ -128,8 +128,8 @@ test('defineModel by prop and event in Chrome: every row of the table, in SSR, h
 		const html = await (await fetch(`${origin}/`)).text()
 		const section = (id: string): string => new RegExp(`<section id="${id}">([\\s\\S]*?)</section>`).exec(html)?.[1] ?? ''
 		const childState = (id: string): unknown => {
-			const marker = /<!--meeko:component:\d+:([^>]*)-->/.exec(section(id))?.[1]
-			return marker === undefined ? undefined : JSON.parse(decodeURIComponent(marker))
+			const marker = /<!--mc\d+(\{[^>]*)-->/.exec(section(id))?.[1]
+			return marker === undefined ? undefined : JSON.parse(marker)
 		}
 		const rendered = (id: string): string | undefined => /<input[^>]*\bvalue="([^"]*)"/.exec(section(id))?.[1]
 		assert.equal(rendered('by-signal'), 'señal')

@@ -20,7 +20,7 @@ related:
   - docs/framework.md#csp-y-cabeceras-en-los-adaptadores-con-servidor
   - docs/framework.md#sitio-estático
   - docs/framework.md#cloudflare-workers
-source-hash: 47c2ab1831522373439110cdfb04c1444632e5957066265835b04768d0107558
+source-hash: 39bca5fa77fd7eacc060c3b1e271b4e3205b9dd797ca5ac8dac3bfe5c27ff25d
 ---
 
 `server` chooses where the built application runs: a discriminated union keyed by `adapter`. `meeko build` writes output to `.meeko/output/<adapter>/`; the CLI's `--adapter` takes precedence over configuration. Without `server`, the adapter is `node`.
@@ -49,6 +49,11 @@ export default defineMeekoConfig({
       "Referrer-Policy": "strict-origin-when-cross-origin",
       "/admin/*": { "X-Robots-Tag": "noindex" },
     },
+    // Desde 1.14: caché larga para las fuentes y un día para los PNG de public/.
+    publicCache: {
+      "/fonts/**": "public, max-age=31536000, immutable",
+      "/*.png": "public, max-age=86400",
+    },
   },
 });
 ```
@@ -57,10 +62,11 @@ export default defineMeekoConfig({
 
 ### Shared by `node`, `bun`, `deno` and `cloudflare` (since 1.7)
 
-| Option                  | Type                                               | Default | Description                                                                                                                                                                                                                                                                                                                              |
-| ----------------------- | -------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `contentSecurityPolicy` | `Record<string, readonly string[]>`                | none    | Policy by directive. Depending on the response, Meeko adds hashes or a nonce (to `script-src-elem` and `style-src-elem` if present), and never to a directive with `'unsafe-inline'` unless it has `'strict-dynamic'`. Production only.                                                                                                  |
-| `headers`               | `Record<string, string \| Record<string, string>>` | none    | A header-name key applies to all responses; a key starting with `/` is a `pathname` pattern with its own headers, applied after global ones in the written order. `*` matches any sequence, including `/`. It is also compared with the path the router serves, without `//` or a trailing `/` and decoded. Also applies in `meeko dev`. |
+| Option                  | Type                                               | Default | Description                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------------- | -------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contentSecurityPolicy` | `Record<string, readonly string[]>`                | none    | Policy by directive. Depending on the response, Meeko adds hashes or a nonce (to `script-src-elem` and `style-src-elem` if present), and never to a directive with `'unsafe-inline'` unless it has `'strict-dynamic'`. Production only.                                                                                                                                             |
+| `headers`               | `Record<string, string \| Record<string, string>>` | none    | A header-name key applies to all responses; a key starting with `/` is a `pathname` pattern with its own headers, applied after global ones in the written order. `*` matches any sequence, including `/`. It is also compared with the path the router serves, without `//` or a trailing `/` and decoded. Also applies in `meeko dev`.                                            |
+| `publicCache`           | `Record<string, string \| false>`                  | none    | Since `1.14`. `Cache-Control` of the application's `public/` files: each key is a public path pattern (starts with `/`; `*` does not cross `/`, `**` does) and the value is the literal header, or `false` to keep the default (revalidate). The first matching pattern wins. It does not affect `/assets/`, module files or pages. Production only: `meeko dev` does not apply it. |
 
 ### By adapter
 
@@ -202,6 +208,20 @@ server: { adapter: "node", headers: { "/docs/*": "max-age=60" } }
 server: { adapter: "node", headers: { "/docs/*": { "Cache-Control": "public, max-age=60" } } }
 ```
 
+### A `publicCache` pattern without `/`
+
+```ts bad
+server: { adapter: "node", publicCache: { "fonts/**": "public, max-age=60" } }
+```
+
+`…/meeko.config.ts: server.publicCache "fonts/**" debe ser un patrón de ruta pública que empiece por /`. An empty value or one with line breaks fails the same way (`Cache-Control no vacío o false`, `no puede contener saltos de línea`), and `adapter: "static"` gives `server.publicCache necesita un adaptador con servidor`.
+
+<!-- no-check -->
+
+```ts good
+server: { adapter: "node", publicCache: { "/fonts/**": "public, max-age=60" } }
+```
+
 ### Unquoted CSP sources
 
 ```ts bad
@@ -234,6 +254,7 @@ server: { adapter: "node", port: 3000 }
 
 - **Security.** Start with `default-src 'self'`, `object-src 'none'`, `base-uri 'none'` and `frame-ancestors 'none'`. Reserve `'unsafe-inline'` for `style-src` if a highlighter writes `style="…"` attributes: Meeko does not add a nonce or hash to that directive to avoid overriding it. The JSON policy (`default-src 'none'`) covers all of `/api/` and RPC: an endpoint with `contentType: "response"` returning HTML must set its own `Content-Security-Policy`.
 - **Development.** CSP only applies in production (`meeko start`, `meeko preview` and output builds); in `meeko dev`, Vite injects scripts without a nonce. `headers` does apply in `meeko dev` to responses handled by the application.
+- **Cache of `public/`.** Since `1.14`, `publicCache` sets the literal `Cache-Control` of the first rule that matches each `public/` file's URL path (decoded: `/fuentes/a b.woff2`); a matching `false` keeps the default and stops the search. It is resolved at build time and travels in the asset manifest (`AssetRecord.cacheControl`), so `meeko start` and the `node`, `bun`, `deno` and `cloudflare` adapters serve it; `meeko dev` and the `static` adapter (which errors if you declare it) do not apply it. It only affects the application's `public/` files: Vite's hashed files in `/assets/` stay `immutable` and module files keep their policy. A path that is updated with the content (`/logo.png`) should not carry `immutable` or a long expiry.
 - **Cookies and caches.** A response with `Set-Cookie` and a `public` `Cache-Control` is sent as `private, no-store` without `ETag`, with or without these options.
 - **Environment variables.** `MEEKO_HOST`, `MEEKO_PORT` and `MEEKO_PUBLIC_ORIGIN` are read at runtime, not at build time; `server.host` and `server.port` only apply to Node.
 - **Custom host.** Options are transferred in the manifest (`AppManifest.contentSecurityPolicy` and `AppManifest.headers`); a host that creates its `AppManifest` manually passes them there. Since `1.8`, the headers of `addPublicFile` travel separately, in `AppManifest.publicFileHeaders`, by the exact `pathname` of the file: the patterns of `headers` replace only the headers they set. This applies in production: in `meeko dev`, public files do not go through the application, so they carry only the headers of `addPublicFile`, and `headers` does not affect them.

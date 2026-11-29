@@ -6,9 +6,9 @@ import test from 'node:test'
 import { compile } from '../src/compiler'
 
 const cases = [
-	['examples/counter/Counter.meeko', './fixtures/codegen/Counter.meeko', '946883c164f689af7a76469205fd7c8cce978f8a14d0f517fb14a010bf5c69e9', 'e63c1ab12c8478c76d4869ba48227e586d32ffb3d9071c2e5008909332a2e883', 'd31ad7fce5f3db8a7bbf38eaa220d127dd062684b64d2baf90cc6f3aecfc06c6', '369511807c0ee7171482fc755ada598824ee1976fc6bfda1798db15642d12029'],
-	['examples/nested/Parent.meeko', './fixtures/codegen/Parent.meeko', '4cc7ba0e071c074e33f187b309e7f6ccfb9a68fdd5052f87b803f99bed0c05f2', 'b42786ec882fec4f7ac29c15436eebe5cb38a508a125220e50a3a83389b3009f', '8562ba850fd09fac22d1223607400f68e7d17f6618659865e2bdbcd9e61d1f5d', '7f53257adff043fd689e7f341391861c4954cda822141259154a2b72e13bc708'],
-	['tests/fixtures/CleanupErrors.meeko', './fixtures/codegen/CleanupErrors.meeko', '48b74e7e136cf2d81c9442bf259c9ef3e3098a3e1a3133f6730fac6e97c04799', 'ba531a02520946cb3385dfe6bf37fa2e1793b43f7d2de02987d7861c94be6f70', '4b390ffeff0a0ae8c6f31ece78145223601394e853f55efdb6036c34eeac8f49', 'f77dc210ed4bf6106012b27a6a38f7b1baaa4a19f2c64e636c3c7283f77f5694'],
+	['examples/counter/Counter.meeko', './fixtures/codegen/Counter.meeko', '06b460f74516b2401b4d86ee2771f870af7c5473cb7049b1b9dd36aa8ce06871', '2531b5ce94258934ebc3a534e081986a2f50f8f419ed4ceb14c7bf224ea6d131', 'be1fed77d6189d6d5b4aefe5c49a7ba8da89e3650bd2deb0632b9eae3971b462', '52111fa2e37e0ce6e9b40ae11e94cba0767e80b786599156ae702740adb116fd'],
+	['examples/nested/Parent.meeko', './fixtures/codegen/Parent.meeko', '90c0cf9cb4f52100c9044d983c53e7465be17818e430704eaffd4e21e2e815ce', '6469ced686579804ad4c5fd67007b06180d2ee378288e0f8e517bfe305a5999f', '6716e5e4581b6c9f7d16e009e5831d5d80b5d21b4e7fc05a09bed470dae54023', 'ea91a99edeba2335bfe87b2699f66cf23a21e3c77e37ae69308a4b132c66e132'],
+	['tests/fixtures/CleanupErrors.meeko', './fixtures/codegen/CleanupErrors.meeko', 'bc87d8ca028f14187f6dd1b0b25b227962290935bbf0125e7407b9b4b2e8f180', '61e94726afc49b4a03b92e12c32244f2b15930ea1ad28d57bb03ea67c542cdb3', '8b34eb93c163e7988d872b77701b24dd2e1baa44e2115c69b0f127a8eee29bc2', '336ed65071c2687fbbb64fe4c6c30840897a3743fef9f2e6225fa440580de0f8'],
 ] as const
 
 const hash = (value: string): string => createHash('sha256').update(value).digest('hex')
