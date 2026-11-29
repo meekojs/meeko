@@ -336,7 +336,7 @@
 			],
 			"anchors": [
 				"cambios-de-meeko",
-				"sin-publicar",
+				"1140--2026-11-29",
 				"1130--2026-11-29",
 				"1120--2026-11-28",
 				"1110--2026-11-25",
@@ -15654,7 +15654,7 @@
 			"translation": "original",
 			"status": "current",
 			"title": "Política de estabilidad 1.x · Meeko",
-			"purpose": "Vigencia: política de compatibilidad de la serie 1.x. Este checkout declara @meekojs/meeko@1.13.0; la última versión etiquetada anterior es 1.12.0 (v1.12.0)…",
+			"purpose": "Vigencia: política de compatibilidad de la serie 1.x. Este checkout declara @meekojs/meeko@1.14.0; la última versión etiquetada anterior es 1.13.0 (v1.13.0)…",
 			"links": [
 				"/docs/api",
 				"/docs/api#atributos-en-bloque-con-bind",
@@ -15734,6 +15734,7 @@
 				"/docs/migration-1.8#m%C3%B3dulos-por-su-nombre",
 				"/docs/migration-1.8#origin-en-todas-las-mutaciones",
 				"/docs/migration-1.8#tipos-de-un-componente",
+				"/docs/routing-navigation-reference",
 				"/docs/ui-api#clases-por-slot"
 			],
 			"anchors": [
@@ -16173,7 +16174,7 @@
 			],
 			"anchors": [
 				"cambios-de-meeko",
-				"sin-publicar",
+				"1140--2026-11-29",
 				"1130--2026-11-29",
 				"1120--2026-11-28",
 				"1110--2026-11-25",
@@ -31393,7 +31394,7 @@
 			"translation": "translated",
 			"status": "current",
 			"title": "1.x stability policy · Meeko",
-			"purpose": "Scope: compatibility policy for the 1.x series. This checkout declares @meekojs/meeko@1.13.0; the previous tagged version is 1.12.0 (v1.12.0). Consult the…",
+			"purpose": "Scope: compatibility policy for the 1.x series. This checkout declares @meekojs/meeko@1.14.0; the previous tagged version is 1.13.0 (v1.13.0). Consult the…",
 			"links": [
 				"/en/docs/api",
 				"/en/docs/api#attribute-values",
@@ -31472,6 +31473,7 @@
 				"/en/docs/migration-1.8#component-types",
 				"/en/docs/migration-1.8#modules-by-name",
 				"/en/docs/migration-1.8#origin-in-all-mutations",
+				"/en/docs/routing-navigation-reference",
 				"/en/docs/ui-api#classes-per-slot"
 			],
 			"anchors": [

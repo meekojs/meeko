@@ -1,10 +1,10 @@
 ---
-source-hash: 977c786878f5fe9194bccbb73013227f0af3e6c6a6d1f99f4ec41b6315ae2d04
+source-hash: f3ad23db3efb15c32ac386e89f4b0b9f3021568ac5786b52f4c33bb0e304eb5e
 ---
 
 # 1.x stability policy
 
-**Scope:** compatibility policy for the 1.x series. This checkout declares `@meekojs/meeko@1.13.0`; the previous tagged version is `1.12.0` (`v1.12.0`). Consult the changelog and migration guide for changes in a particular release.
+**Scope:** compatibility policy for the 1.x series. This checkout declares `@meekojs/meeko@1.14.0`; the previous tagged version is `1.13.0` (`v1.13.0`). Consult the changelog and migration guide for changes in a particular release.
 
 Starting with `1.0.0`, `@meekojs/meeko` follows [Semantic Versioning](https://semver.org/lang/es/). This page defines what that promise covers, what falls outside it, how an API is removed and which environments run Meeko. Changes in each version are recorded in the [CHANGELOG](../../packages/meeko/CHANGELOG.md); upgrading from `0.1.0` is explained in the [1.0 migration guide](migration-1.0.md), from `1.0` to `1.1` in [Upgrade from 1.0 to 1.1](migration-1.1.md), from `1.1` to `1.2` in [Upgrade from 1.1 to 1.2](migration-1.2.md), from `1.2` to `1.3` in [Upgrade from 1.2 to 1.3](migration-1.3.md), from `1.3` to `1.4` in [Upgrade from 1.3 to 1.4](migration-1.4.md), from `1.4` to `1.5` in [Upgrade from 1.4 to 1.5](migration-1.5.md), from `1.5` to `1.6` in [Upgrade from 1.5 to 1.6](migration-1.6.md), from `1.6` to `1.7` in [Upgrade from 1.6 to 1.7](migration-1.7.md), from `1.7` to `1.8` in [Upgrade from 1.7 to 1.8](migration-1.8.md), and from `1.11` to `1.12` in [Upgrade from 1.11 to 1.12](migration-1.12.md).
 

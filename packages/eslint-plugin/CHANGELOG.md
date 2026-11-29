@@ -1,6 +1,6 @@
 # Cambios de ESLint para Meeko
 
-## Sin publicar
+## 1.14.0 — 2026-11-29
 
 - `attributes-order` trata `load:lazy` (Meeko 1.14) como un atributo sin expresión: lo reordena con `--fix` en vez de dejarlo sólo como sugerencia.
 
