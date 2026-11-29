@@ -1,11 +1,11 @@
 import ts from '@typescript/typescript6'
 
-import type { LazyLoadMode } from '../../app/runtime/lazy'
+import type { LazyLoadMode } from '../../shared/lazy-load'
 import type { TemplateAttribute, TemplateNode } from '../parser/template'
 
 import { compileError } from '../parser/sfc'
 
-export type { LazyLoadMode } from '../../app/runtime/lazy'
+export type { LazyLoadMode } from '../../shared/lazy-load'
 
 /** The values that `load:lazy="…"` admits; without a value it is `mount`. */
 const lazyValues: ReadonlySet<string> = new Set(['idle', 'visible', 'interaction'])
