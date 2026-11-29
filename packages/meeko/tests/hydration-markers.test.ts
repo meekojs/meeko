@@ -33,10 +33,17 @@ async function load(components: Record<string, string>, entry: string): Promise<
 }
 
 /** The data of every comment under `node`, in document order. */
-function comments(node: Node): string[] {
+/** A node of the test DOM or of the browser's types: only what the walk reads. */
+interface WalkNode {
+	readonly nodeType: number
+	readonly firstChild: unknown
+	readonly nextSibling: unknown
+}
+
+function comments(node: WalkNode): string[] {
 	const found: string[] = []
-	for (let child = node.firstChild; child; child = child.nextSibling) {
-		if (child.nodeType === 8) found.push((child as Comment).data)
+	for (let child = node.firstChild as null | WalkNode; child; child = child.nextSibling as null | WalkNode) {
+		if (child.nodeType === 8) found.push((child as unknown as Comment).data)
 		else found.push(...comments(child))
 	}
 	return found
@@ -183,16 +190,16 @@ test('a recursive list whose rows hold lists with the same ID and keys hydrates,
 		const first = root.querySelectorAll('.node')[0]
 		const release = component.hydrate(root as unknown as Element, {}, rendered.state)
 		assert.deepEqual(nodes(), ['a', 'a', 'b', 'b', 'b'], 'hydration does not change the DOM')
-		;(root.querySelector('.reorder') as unknown as HTMLElement).dispatchEvent(new window.Event('click'))
+		root.querySelector('.reorder')!.dispatchEvent(new window.Event('click'))
 		assert.deepEqual(nodes(), ['b', 'a', 'b', 'a', 'b', 'c', 'c'])
 		assert.equal(root.querySelectorAll('.node')[1], first, 'the moved row keeps its nodes')
-		;(root.querySelector('.prune') as unknown as HTMLElement).dispatchEvent(new window.Event('click'))
+		root.querySelector('.prune')!.dispatchEvent(new window.Event('click'))
 		assert.deepEqual(nodes(), ['a'])
 		const nav = root.querySelector('nav')!
 		const data = comments(nav)
 		assert.equal(data.filter((item) => item === REGION_END).length, data.filter(isRegionStart).length, 'every start keeps its end')
 		release()
-		;(root.querySelector('.reorder') as unknown as HTMLElement).dispatchEvent(new window.Event('click'))
+		root.querySelector('.reorder')!.dispatchEvent(new window.Event('click'))
 		assert.deepEqual(nodes(), ['a'], 'released: no effect runs')
 	} finally {
 		await window.happyDOM.abort()
@@ -220,7 +227,7 @@ const on = signal(false);
 		const root = window.document.createElement('div')
 		root.innerHTML = rendered.html
 		const release = component.hydrate(root as unknown as Element, {}, rendered.state)
-		const button = root.querySelector('button') as unknown as HTMLElement
+		const button = root.querySelector('button')!
 		button.dispatchEvent(new window.Event('click'))
 		assert.equal(root.querySelector('p')?.textContent, 'shown')
 		assert.ok(comments(root).includes(''), 'the comment inside the branch renders empty')
