@@ -16,7 +16,7 @@ related:
   - "@meekojs/meeko/cloudflare#createCloudflareAssetReader"
   - "@meekojs/meeko/server#createServerApp"
   - docs/framework.md#build-despliegue-y-verificación
-source-hash: 18d55d0b8c5395ee434f3c26eda9be006a9c9bae88e9ab447cc717219fe99889
+source-hash: da96944dba163a68fa9816aac783f54ab38eb3cced09187cfe687616a079a444
 ---
 
 `createNodeAssetReader({ root, assets })` is the Node adapter's public file reader: the application asks it about each `pathname` and, if it is listed in `assets` (the manifest written by `meeko build`), it responds by streaming the file from `root`. Any other path returns `null` and **is never read from disk**: there is no way to request `../package.json`, `%2e%2e/…` or build files that are not public.
@@ -58,7 +58,7 @@ An `AssetReader` with `get(pathname, request)`:
 | Path not in `assets`, or method other than `GET` or `HEAD` | `null`: the request continues to the application.                |
 | `HEAD`                                                     | `200` without a body, with headers.                              |
 | `If-None-Match` equals the `ETag`                          | `304` without a body.                                            |
-| Vite-hashed file (`immutable`)                             | `200` with `cache-control: public, max-age=31536000, immutable`. |
+| Vite- or module-hashed file (`immutable`)                  | `200` with `cache-control: public, max-age=31536000, immutable`. |
 | Everything else (`public/`, including `public/assets/`)    | `200` with `cache-control: public, max-age=0, must-revalidate`.  |
 
 ## Examples

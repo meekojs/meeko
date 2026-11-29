@@ -506,7 +506,7 @@ Desde UI 1.8, `UIPopover`, `UISelect`, `UICombobox` y `UIThemeToggle` están en 
 
 El tema oscuro usa `data-theme="dark"` en el elemento raíz.
 
-El módulo carga además la base global en la capa `ui-base`: la [escala fluida](../packages/ui/DESIGN.md#escala-fluida) de la raíz, reset, `body` con fondo, texto y fuente, `color-scheme`, `::selection`, barras de desplazamiento y foco. Sirve también Inter en `/_meeko-ui/fonts/`, con su `preload`, de modo que la aplicación no necesita copiar la fuente. Cualquier regla de la aplicación gana a esa capa; `ui: { base: false }` la omite por completo.
+El módulo carga además la base global en la capa `ui-base`: la [escala fluida](../packages/ui/DESIGN.md#escala-fluida) de la raíz, reset, `body` con fondo, texto y fuente, `color-scheme`, `::selection`, barras de desplazamiento y foco. Sirve también Inter en `/_meeko-ui/fonts/`, con su `preload` y, desde `1.13`, con caché larga (`immutable`) porque el hash de su contenido va en el nombre, de modo que la aplicación no necesita copiar la fuente. Cualquier regla de la aplicación gana a esa capa; `ui: { base: false }` la omite por completo.
 
 ### Clases por slot
 

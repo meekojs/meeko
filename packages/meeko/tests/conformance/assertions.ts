@@ -332,8 +332,9 @@ export function conformanceSuite(adapter: ConformanceAdapter, extra?: (suite: Co
 			const html = await anonymous.text()
 			assert.match(html, /Welcome to Meeko/)
 			assert.doesNotMatch(html, /meeko-csrf-token/)
-			// The stored file, with the hashes of its index instead of a nonce.
-			assert.doesNotMatch(html, /nonce=/)
+			// The stored file, with the hashes of its index instead of a nonce: no element carries the attribute
+			// (the text of the route preload script does read `nonce`).
+			assert.doesNotMatch(html, /\snonce="/)
 			const csp = anonymous.headers.get('content-security-policy') ?? ''
 			assert.match(csp, /^default-src 'self'; script-src 'self'/)
 			assert.doesNotMatch(csp, /nonce-/)

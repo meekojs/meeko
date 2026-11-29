@@ -141,8 +141,11 @@ test('module styles use consumer PostCSS, import assets and enter SSR/static has
 		)
 		if (adapter === 'static') {
 			const html = await readFile(join(result.output, 'index.html'), 'utf8')
-			// Without app/error.meeko the default error page has its own stylesheet, which the pages do not load.
-			for (const file of styles) assert.equal(html.includes(file), !file.startsWith('default-error-'), file)
+			// Without app/error.meeko the default error page has its own stylesheet, which the pages do not load:
+			// it is the one of the chunk that only that page reaches, and holds nothing of the module or the app.
+			const unlinked = styles.filter((file) => !html.includes(file))
+			assert.equal(unlinked.length, 1, unlinked.join(', '))
+			assert.doesNotMatch(await readFile(join(directory, unlinked[0]!), 'utf8'), /module-probe|dependency-probe/)
 		}
 	}
 })

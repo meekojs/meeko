@@ -19,7 +19,7 @@ related:
   - docs/api.md#nombres-de-componente-en-is
   - docs/api.md#atributos-en-bloque-con-bind
   - docs/api.md#props-estáticas
-source-hash: 054a54cbdcb8c7571df9ce6f2ad61f086788b72d0f7a442cfe66982c368d6e01
+source-hash: 8daea9c32e9ba04e79caf1f72ade9f58baf2f60933ce0ae05f386ffa5c7c6a46
 ---
 
 `<component is="expresión">` renders the component returned by the expression: a prop receiving a component, one from a view table, one chosen by a condition. Each `bind:` passes a typed prop, each `on:` an event from its `defineEmits`, and `meeko check` checks required props, names and types. If `is` changes, Meeko disposes of the previous instance and renders and hydrates the new one in the same place.
@@ -174,7 +174,7 @@ Use `AppSelectProps`, not `ComponentProps<"AppSelect">`: the latter includes the
 
 On a generic component, `meeko check` checks its names and required props, not the type of its values: only its tag can infer its type parameters, and a list of different modules cannot call it entry by entry. Alone in the list, they are checked.
 
-A module is not data that can be sent to the browser, so it does not go in a `signal` or in `useState`: `meeko check` gives `MEEK136`, and rendering on the server would be an error. If the list changes, store in the signal which entries are painted and read them with a `computed`:
+A module is not data that can be sent to the browser, so it does not go in the initial value of a `signal` or in `useState`: `meeko check` gives `MEEK136`, and rendering on the server would be an error. `MEEK136` looks at that initial value, not at the type of the signal: a signal that starts as `undefined` and receives the module in the browser, with [`resolveComponent`](componentregistry.md), is how a component is loaded on demand, and it gives no warning. If the list changes, store in the signal which entries are painted and read them with a `computed`:
 
 ```html
 <script lang="ts">

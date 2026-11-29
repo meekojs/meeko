@@ -9,10 +9,12 @@ import type { MeekoAdapterName } from '../modules/define-meeko-config'
 import type { BuildAppData } from './app-manifest'
 import type { PrerenderIndex } from './prerender'
 
+import { hydrationModules } from '../server/runtime/module-preload'
 import { cloudflareEntrySource } from './adapter-templates'
-import { buildDataFile, frameworkClientEntry, frameworkNodeEntry } from './app-manifest'
+import { buildDataFile, frameworkClientEntry, frameworkNodeEntry, portableErrorPage, portableRoutes } from './app-manifest'
 import { assetManifest, clientAssets, readViteManifest } from './build-assets'
 import { adapterOutput, assertBuildAdapter, bundledAdapters, clientOutput, cloudflareAdapter, nodeOutput, prerenderServer, prerenderStaging, staticClientEntry } from './build-outputs'
+import { clientCodeSplitting } from './client-chunks'
 import { cloudflareAssetsDirectory, cloudflarePrerenderDirectory, wranglerConfig, wranglerSource } from './cloudflare-build'
 import { discoverConfiguredRoutes, loadConfiguredModules } from './config'
 import { resolvedDocument, resolveSiteOrigin } from './module-loader'
@@ -154,7 +156,8 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 			outDir: clientOutput,
 			manifest: true,
 			emptyOutDir: true,
-			rollupOptions: { input: clientEntry },
+			// The same modules per route in fewer chunks; see clientCodeSplitting.
+			rollupOptions: { input: clientEntry, output: { codeSplitting: clientCodeSplitting(root) } },
 		},
 	})
 	const clientDirectory = resolve(root, clientOutput)
@@ -172,12 +175,14 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	}
 	const server = config.server?.adapter === 'node' ? config.server : undefined
 	const viteManifest = await readViteManifest(root)
+	// The modules each document hydrates with: their static imports are preloaded by route.
+	const hydrated = [...portableRoutes(root, await discoverConfiguredRoutes(root), { sidecars: 'client' }), await portableErrorPage(root)].flatMap(hydrationModules)
 	// One id for the whole build, also when the Node server is built twice (with a sitemap).
 	const buildId = randomUUID()
 	const writeData = async (): Promise<void> => {
 		const data: BuildAppData = {
-			client: clientAssets(viteManifest, clientEntry),
-			assets: await assetManifest(clientDirectory, viteManifest),
+			client: clientAssets(viteManifest, clientEntry, hydrated),
+			assets: await assetManifest(clientDirectory, viteManifest, modules.publicFileImmutable),
 			node: { host: server?.host ?? '127.0.0.1', port: server?.port ?? 4173 },
 			buildId,
 		}

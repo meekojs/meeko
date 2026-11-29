@@ -1,5 +1,5 @@
 ---
-source-hash: 6f09e628db067e92da28531d46a9c742402ce13b03bbcc1d39aad6dde0e1a55b
+source-hash: ad17ab9801a92b93ff9befaf4deccd2de2a52ff93ff9a76d5d3fd5b966bbeae2
 ---
 
 # Meeko UI API
@@ -437,7 +437,7 @@ Since UI 1.8, `UIPopover`, `UISelect`, `UICombobox` and `UIThemeToggle` belong t
 
 The dark theme uses `data-theme="dark"` on the root element.
 
-The module also loads the global base in the `ui-base` layer: the root's [fluid scale](../../packages/ui/DESIGN.md#escala-fluida), reset, `body` with background, text and font, `color-scheme`, `::selection`, scrollbars and focus. It also serves Inter at `/_meeko-ui/fonts/`, with its `preload`, so the application does not need to copy the font. Any rule of the application wins over that layer; `ui: { base: false }` omits it entirely.
+The module also loads the global base in the `ui-base` layer: the root's [fluid scale](../../packages/ui/DESIGN.md#escala-fluida), reset, `body` with background, text and font, `color-scheme`, `::selection`, scrollbars and focus. It also serves Inter at `/_meeko-ui/fonts/`, with its `preload` and, since `1.13`, with a long-lived cache (`immutable`) because its content hash is in the name, so the application does not need to copy the font. Any rule of the application wins over that layer; `ui: { base: false }` omits it entirely.
 
 ### Classes per slot
 

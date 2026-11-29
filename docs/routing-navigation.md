@@ -18,6 +18,8 @@ Ambos renderizan un `<a>` y comparten la misma navegación. `to` es el ID de rut
 
 Un `<a href>` interno normal también puede navegar sin recargar. Los clics modificados, descargas y enlaces externos siguen el comportamiento del navegador. Cambiar sólo el fragmento no vuelve a cargar los datos; atrás y adelante restauran el scroll. [Ver reglas completas](routing-navigation-reference.md#enlaces-anclas-y-scroll).
 
+Al apuntar a un enlace interno (cursor quieto un instante, foco de teclado o inicio de un toque), Meeko empieza a descargar el código de su página y de sus layouts, así que el clic lo encuentra cargado. No ejecuta loaders ni pide datos, y no actúa con `saveData` ni en conexiones 2G. Excluye un enlace con `data-meeko-prefetch="false"`. [Ver detalles](routing-navigation-reference.md#precarga-del-código-al-apuntar-a-un-enlace).
+
 ## View Transitions nativas
 
 Configura `viewTransitions: true` en `meeko.config.ts` para animar cambios de página en navegadores compatibles. Puedes desactivar una navegación concreta con `data-meeko-view-transition="false"` en un enlace. La preferencia de movimiento reducido tiene prioridad. [Ver CSS y límites del navegador](routing-navigation-reference.md#view-transitions-nativas). Si un elemento con nombre sólo existe en una de las dos páginas y desactivas la animación de su grupo, dale un fundido propio: [ver el patrón `:only-child`](routing-navigation-reference.md#elementos-que-sólo-están-en-una-de-las-dos-páginas).

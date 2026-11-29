@@ -1,7 +1,7 @@
 import { createRoot, provide } from '@meekojs/meeko'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -91,7 +91,7 @@ test('only the validated plain values of ui.defaults reach the client', () => {
 	assert.ok(!plugins.some((plugin) => /plugins\/config\.js$/.test(String(plugin.src))), 'defaults with nothing left install no plugin')
 })
 
-test('the module loads the base unless asked not to, and serves the font from a path of its own', () => {
+test('the module loads the base unless asked not to, and serves the font from a path of its own', async () => {
 	const load = (options) => {
 		const stylesheets = [],
 			publicFiles = [],
@@ -103,7 +103,7 @@ test('the module loads the base unless asked not to, and serves the font from a 
 			addAutoImports() {},
 			addPlugin() {},
 			addVitePlugin() {},
-			addPublicFile: (path, contents) => publicFiles.push({ path, contents }),
+			addPublicFile: (path, contents, options) => publicFiles.push({ path, contents, options }),
 			addHead: (head) => heads.push(head),
 		})
 		return { stylesheets, publicFiles, heads }
@@ -114,10 +114,14 @@ test('the module loads the base unless asked not to, and serves the font from a 
 	assert.match(stylesheets[0], /src\/app\/styles\/base\.css$/, 'first, so that its layer loses to those of the app')
 	assert.deepEqual(
 		publicFiles.map(({ path }) => path),
-		['_meeko-ui/fonts/inter-latin-opsz-normal.woff2'],
+		['_meeko-ui/fonts/inter-latin-opsz-normal-2c295d99.woff2'],
 	)
-	assert.equal(heads[0].link[0].href, '/_meeko-ui/fonts/inter-latin-opsz-normal.woff2')
+	assert.equal(publicFiles[0].options.immutable, true, 'its name has the hash of its content, so it is cached for a year')
+	assert.equal(heads[0].link[0].href, '/_meeko-ui/fonts/inter-latin-opsz-normal-2c295d99.woff2')
 	assert.equal(heads[0].link[0].crossorigin, 'anonymous', 'a font preload without it is fetched twice')
+	// The stylesheet, the preload and the served file name the same URL: the one with the hash of the content.
+	const sheet = await readFile(new URL('../src/app/styles/fonts.css', import.meta.url), 'utf8')
+	assert.ok(sheet.includes(`url('${heads[0].link[0].href}')`), 'fonts.css references the URL that the preload and the public file have')
 	assert.deepEqual(load({ base: false }).stylesheets, [])
 })
 

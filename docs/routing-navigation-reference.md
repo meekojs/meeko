@@ -131,6 +131,17 @@ Atrás y adelante devuelven al lector a la posición que tenía en cada entrada 
 
 Para ello Meeko pone `history.scrollRestoration` en `manual`, añade `meekoEntry` a `history.state` y guarda las posiciones en `sessionStorage`, y conserva lo demás que haya en `history.state`. Si escribes en él, mantén lo que ya hay: `history.replaceState({ ...history.state, propio: 1 }, '')`. Solo se recuerda el desplazamiento de la ventana, no el de un contenedor propio. No hay una opción para controlar este desplazamiento: si necesitas otra posición, desplázate después de que termine `app.navigate()`.
 
+### Precarga del código al apuntar a un enlace
+
+`mountClientApp` registra en el documento, una sola vez, listeners delegados (no hay uno por enlace) para `mouseover`/`mouseout`, `focusin`, `pointerdown` y `touchstart`. Cuando el lector señala un enlace interno, llama a `loadPage` con el archivo de la página de destino y con los de sus layouts, el mismo cargador que usa la navegación, de modo que el clic encuentra los módulos ya importados:
+
+- El cursor debe quedarse 65 ms sobre el enlace; salir antes, o moverlo a otro, cancela la espera. El foco de teclado, `pointerdown` y `touchstart` descargan de inmediato.
+- Sólo descarga el código: no ejecuta loaders ni middleware, no carga los módulos de opciones de ruta y no pide datos, así que no tiene efectos en el servidor.
+- Actúa sobre los enlaces que el router navegaría: mismo origen, con una ruta de la aplicación, sin `download`, sin un `target` distinto de `_self` y que no apunten a un fragmento de la página actual. Cada ruta se pide una vez; si la importación falla, la siguiente señal la intenta de nuevo y la navegación sigue informando del error como siempre.
+- No hace nada si `navigator.connection.saveData` es `true` o `effectiveType` es `2g` o `slow-2g` (cuando el navegador expone esa API), ni durante SSR.
+- `data-meeko-prefetch="false"` en un enlace lo excluye de la precarga; el clic navega igual.
+- `app.dispose()` retira los listeners y cancela la espera pendiente.
+
 ## View Transitions nativas
 
 Activa las transiciones de navegación cliente en `meeko.config.ts`:

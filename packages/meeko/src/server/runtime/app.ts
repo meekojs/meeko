@@ -32,6 +32,7 @@ import { contentSecurityPolicy, JSON_CONTENT_SECURITY_POLICY } from './csp'
 import { createContextDispatcher, createLocalServerFetch, loadSocketChannels } from './discovery'
 import { copySocketAddress, requestTargetUrl, setRequestEnvironment, trustProxyOf, warnOnce } from './env'
 import { createPageHandler, withRouteManifest } from './framework-render'
+import { createModulePreload } from './module-preload'
 import { createDetachedPlatform } from './platform'
 import { registerProcessErrors, withRequestScope } from './process-errors'
 import { buildRequestContext } from './request-context'
@@ -61,6 +62,21 @@ export interface ClientAssets {
 	readonly css: readonly string[]
 	/** Imports estáticos de la entrada, anunciados con `modulepreload`. */
 	readonly preload: readonly string[]
+	/**
+	 * Imports estáticos de los módulos que la entrada carga con `import()` para hidratar una ruta: la
+	 * página, sus layouts, el sidecar de una ruta `render: "client"` y la página de error. `files` es
+	 * la tabla de URL, sin repetir, y `modules` da, por clave de módulo (`/app/pages/index.meeko`),
+	 * los índices en `files` de su chunk y de su cierre de imports estáticos, sin los de
+	 * {@link ClientAssets.preload}. El documento de cada ruta los anuncia con `modulepreload`, además
+	 * de los de la entrada, para que el navegador los pida en paralelo en lugar de descubrirlos al
+	 * ejecutar la entrada. Los imports dinámicos de un componente no se incluyen. `meeko build` lo
+	 * escribe; sin él, sólo se precargan los de la entrada.
+	 * @since 1.13.0
+	 */
+	readonly modulePreload?: {
+		readonly files: readonly string[]
+		readonly modules: Readonly<Record<string, readonly number[]>>
+	}
 }
 
 /**
@@ -631,10 +647,8 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 				return errorResponse(error, requestId)
 			}
 		}
-		const clientHead = [
-			...manifest.client.css.map((href) => `<link rel="stylesheet" href="${escapeHtml(href)}">`),
-			...manifest.client.preload.map((href) => `<link rel="modulepreload" href="${escapeHtml(href)}">`),
-		].join('')
+		// The page handler adds the `modulepreload` links of each document, with its nonce.
+		const clientHead = manifest.client.css.map((href) => `<link rel="stylesheet" href="${escapeHtml(href)}">`).join('')
 		// The host's document configuration refines the one baked into the build.
 		const documentConfig = mergeDocumentConfigs(normalizeDocumentConfig(manifest.document, 'manifest.document'), options.document?.config)
 		const document: DocumentOptions = {
@@ -663,6 +677,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 			serverFetch: createLocalServerFetch({ manifest: manifest.server, sessions, load, onError: reportError }),
 			onError: reportError,
 			clientEntry: manifest.client.entry,
+			modulePreload: createModulePreload(manifest.client),
 			document,
 			// A `<MeekoTeleport>` without its target fails the render in development.
 			production: options.production,

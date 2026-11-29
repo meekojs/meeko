@@ -1,5 +1,5 @@
 ---
-source-hash: cd143f62b5c3b696f866ced3a9e1589cacf149a0ea1935499fd468bd3fc35019
+source-hash: 000b937dab3876983324e2f9b61b03987ab27f20679d2efb3450d2cdff7bb9c1
 ---
 
 # Navigation: technical details
@@ -134,6 +134,17 @@ A new navigation starts at the top of the page or, if its URL has a fragment nam
 Back and forward return the reader to the position they had in each history entry, even one with a fragment; an entry with no saved position goes to its fragment, if any. The position is applied together with the DOM of the page, before the first frame and inside the View Transition. If it does not fit yet because content is missing, such as a `defer` value, Meeko waits up to 10 s for it, and gives up if the reader or other code moves the page or if another navigation happens. On a reload or a return from another document, the browser restores it.
 
 To do this Meeko sets `history.scrollRestoration` to `manual`, adds `meekoEntry` to `history.state` and stores the positions in `sessionStorage`, and it keeps whatever else is in `history.state`. If you write to it, keep what is there: `history.replaceState({ ...history.state, own: 1 }, '')`. Only the scroll of the window is remembered, not that of your own container. There is no option to control this scrolling: if you need another position, scroll after `app.navigate()` finishes.
+
+### Preloading code when pointing at a link
+
+`mountClientApp` registers on the document, once, delegated listeners (there is not one per link) for `mouseover`/`mouseout`, `focusin`, `pointerdown` and `touchstart`. When the reader points at an internal link, it calls `loadPage` with the file of the target page and those of its layouts, the same loader that navigation uses, so the click finds the modules already imported:
+
+- The cursor must stay 65 ms on the link; leaving before, or moving to another, cancels the wait. Keyboard focus, `pointerdown` and `touchstart` preload at once.
+- It only downloads code: it does not run loaders or middleware, does not load route option modules and does not request data, so it has no effects on the server.
+- It acts on the links the router would navigate: same origin, to an application route, without `download`, with a `target` other than `_self`, and not pointing at a fragment of the current page. Each route is requested once; if the import fails, the next signal tries again, and navigation keeps reporting the error as always.
+- It does nothing if `navigator.connection.saveData` is `true` or `effectiveType` is `2g` or `slow-2g` (when the browser exposes that API), or during SSR.
+- `data-meeko-prefetch="false"` on a link excludes it from preloading; the click navigates as usual.
+- `app.dispose()` removes the listeners and cancels the pending wait.
 
 ## Native View Transitions
 
