@@ -1,5 +1,5 @@
 ---
-source-hash: 143b1898cb0f09a9257a4ec8338a7d06834314721aba5f84579a528c061f00e8
+source-hash: 70e2903f332167b88f4375b06bed4e850b539a11a4ffa9185299aa99d4c27b7c
 ---
 
 # Navigation: technical details
@@ -166,6 +166,7 @@ Rules:
 
 - A preloaded response is used at most once and expires 10 s after it was requested; after that, the click makes its usual request. Only one is kept: pointing at another link with data drops the previous one.
 - It is dropped, and its request aborted, on any invalidation (`invalidate()`, `useRoute().refresh()` or the `x-meeko-invalidate` header), a write through `api.*` or `rpc.*` (any method other than `GET` and every RPC call except those of `useRpcQuery`), a form submission in the document, a change of the session's CSRF token (`<meta name="meeko-csrf-token">`, which a login or logout renews) or a navigation to another URL. When a navigation ends, whatever it did not use is dropped.
+- The session check reads the CSRF token of the tab itself. A logout or session change made in another tab does not renew it in this one, so it does not drop the preloaded response, which may still be used during its 10 s of validity. On pages where that matters, do not enable data preloading on their links.
 - A failed request, a redirect, an HTTP error (a `404` too) or an HTML response neither navigates nor shows anything: it is dropped without following it and the click makes its usual request, which handles it as always.
 - It never runs browser loaders or effects ahead of time. That is why it does not act on `render: "client"` routes, nor on a host that passes `loadRoute` or has no `serverData`: their data comes from a browser loader.
 - It does not act on the current page, during a pending navigation, with `saveData` or on `2g` or `slow-2g` connections.

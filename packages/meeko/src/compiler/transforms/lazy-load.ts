@@ -63,3 +63,67 @@ export function namespaceImports(script: string): Map<string, string> {
 	}
 	return found
 }
+
+/**
+ * Removes from the emitted module each `import * as X` of `names` that nothing reads outside the
+ * callbacks of `bindLazy`, whose parameter `X` shadows it. Without this, a project that transpiles
+ * with `verbatimModuleSyntax` keeps the static import, the module joins the page's static graph and
+ * the `import()` of `load:lazy` gets no chunk of its own. A name that something else reads (a tag
+ * without `load:lazy`, the script, an expression of the template) keeps its import. `code` may carry
+ * the source marks of {@link markSource}: they are comments, and the removed line takes its own.
+ */
+export function dropLazyOnlyImports(code: string, names: ReadonlySet<string>): string {
+	if (names.size === 0) return code
+	const file = ts.createSourceFile('component.ts', code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
+	const candidates = new Map<string, ts.ImportDeclaration>()
+	for (const statement of file.statements) {
+		if (!ts.isImportDeclaration(statement)) continue
+		const bindings = statement.importClause?.namedBindings
+		if (statement.importClause?.isTypeOnly || statement.importClause?.name || !bindings || !ts.isNamespaceImport(bindings)) continue
+		if (names.has(bindings.name.text)) candidates.set(bindings.name.text, statement)
+	}
+	if (candidates.size === 0) return code
+	const visit = (node: ts.Node): void => {
+		if (candidates.size === 0 || ts.isImportDeclaration(node)) return
+		if (ts.isIdentifier(node) && candidates.has(node.text) && referencesModuleBinding(node)) candidates.delete(node.text)
+		ts.forEachChild(node, visit)
+	}
+	ts.forEachChild(file, visit)
+	// From the end, so the positions of the earlier imports still hold.
+	const removed = [...candidates.values()].sort((left, right) => right.getStart(file) - left.getStart(file))
+	let result = code
+	for (const statement of removed) {
+		const start = statement.getStart(file)
+		const end = statement.getEnd()
+		const lineStart = result.lastIndexOf('\n', start - 1) + 1
+		const newline = result.indexOf('\n', end)
+		const lineEnd = newline === -1 ? result.length : newline + 1
+		// Only the statement and its marks: anything else on the line stays, with the import.
+		if (!onlyComments(result.slice(lineStart, start)) || !onlyComments(result.slice(end, lineEnd))) continue
+		result = result.slice(0, lineStart) + result.slice(lineEnd)
+	}
+	return result
+}
+
+/** Whitespace and block comments only, such as the marks around a statement. */
+function onlyComments(text: string): boolean {
+	return /^(?:\s|\/\*[\s\S]*?\*\/)*$/.test(text)
+}
+
+/**
+ * Whether `identifier` may read the module binding of its name: it is not a property name or a
+ * label, nor the parameter that shadows it or a read inside a function with that parameter. Any
+ * other declaration of the same name counts as a read, so the import stays when in doubt.
+ */
+function referencesModuleBinding(identifier: ts.Identifier): boolean {
+	const parent = identifier.parent
+	if ((ts.isPropertyAccessExpression(parent) || ts.isQualifiedName(parent)) && (ts.isPropertyAccessExpression(parent) ? parent.name : parent.right) === identifier) return false
+	if ((ts.isPropertyAssignment(parent) || ts.isPropertySignature(parent) || ts.isPropertyDeclaration(parent) || ts.isMethodDeclaration(parent) || ts.isMethodSignature(parent) || ts.isGetAccessorDeclaration(parent) || ts.isSetAccessorDeclaration(parent) || ts.isEnumMember(parent)) && parent.name === identifier) return false
+	if (ts.isBindingElement(parent) && parent.propertyName === identifier) return false
+	if ((ts.isLabeledStatement(parent) || ts.isBreakOrContinueStatement(parent)) && parent.label === identifier) return false
+	if (ts.isParameter(parent) && parent.name === identifier) return false
+	for (let current: ts.Node = parent; !ts.isSourceFile(current); current = current.parent) {
+		if (ts.isFunctionLike(current) && current.parameters.some((parameter) => ts.isIdentifier(parameter.name) && parameter.name.text === identifier.text)) return false
+	}
+	return true
+}

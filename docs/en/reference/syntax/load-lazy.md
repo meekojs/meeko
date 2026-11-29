@@ -10,7 +10,7 @@ related:
   - "syntax:ref"
   - "@meekojs/meeko#ComponentRegistry"
   - docs/api.md#etiquetas-de-componente-appbutton-
-source-hash: 08af55e1ec2e7d3f841db555f349d01a29f51ca7bb748cd4e6b4b537efed24b1
+source-hash: 4348efe76b31c623cbab4ec99adedcf64d69c2469a935a480d3b1b93ff3bf943
 ---
 
 `load:lazy` on a component tag loads it **only in the browser and only when needed**. The compiler writes a direct `import()` of its module, so the build puts it in a chunk of its own: it does not enter the page's JavaScript nor go through the [`resolveComponent`](../components/componentregistry.md) registry. The server does not render it; it leaves its slot empty and the browser mounts it when the mode is met.
@@ -189,7 +189,7 @@ import * as AppDialog from "./AppDialog.meeko";
 
 - **SSR and hydration.** The server never renders a component with `load:lazy`, nor runs its script: its content is not in the HTML, so do not use it for what a search engine must read or what must show without JavaScript. Hydration cannot mismatch, because the slot is empty on the server and in the browser.
 - **No fallback content.** The slot stays empty until the component mounts. Reserve its space on the element that holds it (`min-height`, `aspect-ratio`) to avoid layout shifts, and put there what should show in the meantime.
-- **A chunk of its own.** The `import()` moves the module to its own chunk only if nothing else imports it statically. If this component also uses its tag without `load:lazy`, or the script reads its import, its code travels with the component that uses it: it still mounts late, but saves no bytes.
+- **A chunk of its own.** The `import()` moves the module to its own chunk only if nothing else imports it statically. The compiler itself removes an `import * as AppDialog` that only tags with `load:lazy` read, so the chunk is split just the same with `verbatimModuleSyntax` in `tsconfig.json`. If this component also uses its tag without `load:lazy`, or the script or a template expression reads its import, the import stays and its code travels with the component that uses it: it still mounts late, but saves no bytes.
 - **Data.** A navigation does not wait for the data of a child with `load:lazy`. If it has a top-level `await useApi`, it requests it when it mounts, like a child that appears after its page.
 - **Release.** If the parent unmounts before the component loads, the timer, the observer or the listeners are cancelled, and a module that arrives late mounts nothing. When it unmounts later, the child is released like any other.
 - **Errors.** If the module cannot load (a new deployment, the network), the error goes to the nearest error handler, like that of a failing `onMounted`, and the slot stays empty.

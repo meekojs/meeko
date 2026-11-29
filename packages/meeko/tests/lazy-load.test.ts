@@ -130,11 +130,42 @@ test('load:lazy compiles to an empty region in SSR and a direct import() of the 
 	// A namespace import of the script gives the specifier, and the import binding is read nowhere else.
 	const imported = compile(`<script lang="ts">\nimport * as Card from "../widgets/Card.meeko";\n</script>\n<template><Card load:lazy title="x" /></template>\n`, filename).code
 	assert.match(imported, /import\("\.\.\/widgets\/Card\.meeko"\), \(Card\) =>/)
-	assert.doesNotMatch(imported, /Promise\.resolve\(Card\)|__meekoChildren[^\n]*Card/, 'outside the callbacks nothing reads the import, which the TypeScript transform then drops')
+	assert.doesNotMatch(imported, /Promise\.resolve\(Card\)|__meekoChildren[^\n]*Card/, 'outside the callbacks nothing reads the import, which the compiler then drops')
 	// Without the project's autoimports (prettier, `meeko compile`), the loader reads the name in scope.
 	assert.match(compile(page('load:lazy'), filename).code, /bindLazy\(__scope, \d+, "mount", \(\) => Promise\.resolve\(Dialog\)/)
 	// The type check reads the name in scope too, so the props are checked as on any tag.
 	assert.match(compile(source, filename, { ...options, typeCheck: true }).code, /bindLazy\(__scope, \d+, "idle", \(\) => Promise\.resolve\(Dialog\)/)
+})
+
+test('the compiler drops the import * as that only load:lazy tags read, so verbatimModuleSyntax keeps no static import, and keeps it when anything else reads it', () => {
+	const filename = '/project/app/pages/index.meeko'
+	const cardImport = 'import * as Card from "../widgets/Card.meeko";'
+	const component = (script: string, template: string): string => `<script lang="ts">\nimport { signal } from "@meekojs/meeko";\n${cardImport}\nimport "./polyfill";\nimport * as Other from "../widgets/Other.meeko";\nconst title = signal("Hola");\n${script}</script>\n<template>${template}</template>\n`
+	const lazyOnly = component('', '<Card load:lazy bind:title="title.value"><b>{title.value}</b></Card><section><Card load:lazy="visible" title="y" /></section>')
+	for (const compileOptions of [{}, { hot: true }]) {
+		const { code, mappings } = compile(lazyOnly, filename, compileOptions)
+		assert.doesNotMatch(code, /import \* as Card\b/, 'only the callbacks of bindLazy read Card, under their own parameter')
+		assert.equal(code.match(/import\("\.\.\/widgets\/Card\.meeko"\)/g)?.length, 2)
+		// Every other import stays: a side effect, a namespace import that no lazy tag loads, the runtime.
+		assert.match(code, /^import \{ signal \} from "@meekojs\/meeko";$/m)
+		assert.match(code, /^import "\.\/polyfill";$/m)
+		assert.match(code, /^import \* as Other from "\.\.\/widgets\/Other\.meeko";$/m)
+		// The mappings are taken after the removal: each one that copies its source still points at it.
+		const copied = mappings.filter((mapping) => mapping.generatedEnd - mapping.generatedStart === mapping.originalLength)
+		assert.ok(copied.some((mapping) => code.slice(mapping.generatedStart, mapping.generatedEnd) === 'const title = signal("Hola");'))
+		for (const mapping of copied) assert.equal(code.slice(mapping.generatedStart, mapping.generatedEnd), lazyOnly.slice(mapping.originalStart, mapping.originalStart + mapping.originalLength))
+	}
+	// Anything else that reads the binding keeps the import: the module then travels with this one.
+	for (const [label, script, template] of [
+		['a tag without load:lazy', '', '<Card load:lazy title="x" /><Card title="y" />'],
+		['the script', 'console.log(Card.css);\n', '<Card load:lazy title="x" />'],
+		['a template expression', '', '<Card load:lazy title="x" /><p>{Card.css}</p>'],
+		['an event handler', '', '<Card load:lazy title="x" /><button type="button" on:click="() => console.log(Card)">x</button>'],
+	] as const) {
+		assert.match(compile(component(script, template), filename).code, new RegExp(`^${cardImport.replace(/[.*]/g, '\\$&')}$`, 'm'), label)
+	}
+	// The type check reads the name in scope, so its import stays.
+	assert.match(compile(lazyOnly, filename, { typeCheck: true }).code, /^import \* as Card from/m)
 })
 
 test('MEEK142 rejects load:lazy where nothing can load lazily, an unknown value and what it cannot combine with', () => {
