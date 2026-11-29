@@ -11,7 +11,7 @@ related:
   - "syntax:interpolation"
   - "@meekojs/meeko#computed"
   - docs/api.md#listas-con-y-sin-eachkey
-source-hash: 56c8f5bd32fd9ce13f479838659ad96957fed82b04b80d2f50f0b8f7ec2b411b
+source-hash: db893234b2aeebd440a15440966af9b22ab4472994c89fdbbf788bbca92890f9
 ---
 
 `each:of="lista"` repeats its tag, with its content, once for each item in an iterable (an array, a `Set`, a `Map`, a signal's value…). Other directives in the family name the item (`each:as`), index (`each:index`) and each row's key (`each:key`).

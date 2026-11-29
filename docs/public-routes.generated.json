@@ -219,7 +219,7 @@
 			"translation": "original",
 			"status": "current",
 			"title": "Cambios de Meeko · Meeko",
-			"purpose": "load:lazy carga un componente hijo sólo en el navegador y en su propio chunk. En la etiqueta de un componente (<AppDialog load:lazy />, load:lazy=\"idle\"…",
+			"purpose": "Los comentarios de hidratación del HTML ocupan la mitad. Cada región se abre con m, la letra de su tipo y su ID (<!--mi3-->, <!--mt0-->, <!--mc1{\"count\":0}-->)…",
 			"links": [
 				"/docs/api#atributos-en-bloque-con-bind",
 				"/docs/api#atributos-seg%C3%BAn-la-etiqueta",
@@ -16105,7 +16105,7 @@
 			"translation": "missing",
 			"status": "current",
 			"title": "Cambios de Meeko · Meeko",
-			"purpose": "load:lazy carga un componente hijo sólo en el navegador y en su propio chunk. En la etiqueta de un componente (<AppDialog load:lazy />, load:lazy=\"idle\"…",
+			"purpose": "Los comentarios de hidratación del HTML ocupan la mitad. Cada región se abre con m, la letra de su tipo y su ID (<!--mi3-->, <!--mt0-->, <!--mc1{\"count\":0}-->)…",
 			"links": [
 				"/en/docs/api#a-button-that-is-a-route-link-or-button",
 				"/en/docs/api#attribute-values",

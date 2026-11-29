@@ -1,5 +1,5 @@
 ---
-source-hash: 19cc76af2767d3b99c9cd7c580b15b30983cffa9cca78f20306a816baa4ddced
+source-hash: 96db4c60c9f0af1ae164fa5cb6380de373fa0ec774bfac436995bb919fef6b78
 ---
 
 # Meeko architecture

@@ -10,7 +10,7 @@ related:
   - "syntax:ref"
   - "@meekojs/meeko#ComponentRegistry"
   - docs/api.md#etiquetas-de-componente-appbutton-
-source-hash: ba607f421a04f0c6d1aabab27d60c3ae362c182140daab18c2637be550e9fed7
+source-hash: 08af55e1ec2e7d3f841db555f349d01a29f51ca7bb748cd4e6b4b537efed24b1
 ---
 
 `load:lazy` on a component tag loads it **only in the browser and only when needed**. The compiler writes a direct `import()` of its module, so the build puts it in a chunk of its own: it does not enter the page's JavaScript nor go through the [`resolveComponent`](../components/componentregistry.md) registry. The server does not render it; it leaves its slot empty and the browser mounts it when the mode is met.
