@@ -14,7 +14,12 @@ function labels(template: string): string[] | undefined {
 
 test('component tags offer the list and condition directives, without the ones already there', () => {
 	const offered = labels(`<AppCard\n  each:of="variants.value"\n  each:as="variant"\n  e|\n  bind:variant="variant"\n>`)
-	assert.deepEqual(offered, ['if', 'else-if', 'else', 'if:when', 'each:key', 'each:index', 'bind:', 'on:', 'ref:', 'bind', 'model:'])
+	assert.deepEqual(offered, ['if', 'else-if', 'else', 'if:when', 'each:key', 'each:index', 'bind:', 'on:', 'ref:', 'bind', 'model:', 'load:lazy'])
+	// Since 1.14 load:lazy, only on a component of the project, and once.
+	assert.ok(!labels(`<AppCard load:lazy |>`)!.includes('load:lazy'))
+	assert.ok(!labels(`<p |>`)!.includes('load:lazy'))
+	assert.ok(!labels(`<component is="x" |>`)?.includes('load:lazy'))
+	assert.ok(!labels(`<MeekoAwait for="x" |>`)?.includes('load:lazy'))
 })
 
 test('<snippet> offers name, params, if and if:when, without the ones already there', () => {

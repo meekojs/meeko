@@ -4,12 +4,12 @@
 			"es",
 			"en"
 		],
-		"routes": 1388,
+		"routes": 1390,
 		"guideSources": 60,
-		"curatedSymbols": 177,
-		"generatedSymbols": 588,
-		"sharedSymbols": 137,
-		"distinctReferenceDestinations": 628
+		"curatedSymbols": 178,
+		"generatedSymbols": 589,
+		"sharedSymbols": 138,
+		"distinctReferenceDestinations": 629
 	},
 	"routes": [
 		{
@@ -219,7 +219,7 @@
 			"translation": "original",
 			"status": "current",
 			"title": "Cambios de Meeko · Meeko",
-			"purpose": "El router descarga el código de la página de destino al apuntar a un enlace, antes del clic. mountClientApp escucha, por delegación en el documento, el cursor…",
+			"purpose": "load:lazy carga un componente hijo sólo en el navegador y en su propio chunk. En la etiqueta de un componente (<AppDialog load:lazy />, load:lazy=\"idle\"…",
 			"links": [
 				"/docs/api#atributos-en-bloque-con-bind",
 				"/docs/api#atributos-seg%C3%BAn-la-etiqueta",
@@ -336,6 +336,7 @@
 			],
 			"anchors": [
 				"cambios-de-meeko",
+				"sin-publicar",
 				"1130--2026-11-29",
 				"1120--2026-11-28",
 				"1110--2026-11-25",
@@ -4086,6 +4087,7 @@
 				"la-csp-en-headers",
 				"patrones-de-ruta-con-static",
 				"un-patrón-con-un-texto-en-lugar-de-cabeceras",
+				"un-patrón-de-publiccache-sin-",
 				"fuentes-de-la-csp-sin-comillas",
 				"opciones-de-otro-adaptador",
 				"notas",
@@ -8359,6 +8361,47 @@
 			"purpose": "Resolvedor de enlaces que un plugin registra con app.resolveLink:",
 			"links": [],
 			"anchors": []
+		},
+		{
+			"path": "/docs/reference/load-lazy",
+			"kind": "curated-reference",
+			"audience": "developer",
+			"source": "docs/reference/syntax/load-lazy.md",
+			"locale": "es",
+			"translation": "original",
+			"status": "current",
+			"title": "load:lazy · Referencia de Meeko · Meeko",
+			"purpose": "Carga un componente hijo sólo en el navegador, en un chunk propio, al montarse el padre, cuando el navegador queda libre, cuando entra en la ventana o con la primera interacción.",
+			"links": [
+				"/docs/api#etiquetas-de-componente-appbutton-",
+				"/docs/reference/bind",
+				"/docs/reference/component-tag",
+				"/docs/reference/componentregistry",
+				"/docs/reference/each",
+				"/docs/reference/if-when",
+				"/docs/reference/meekolink",
+				"/docs/reference/on",
+				"/docs/reference/onmounted",
+				"/docs/reference/ref"
+			],
+			"anchors": [
+				"uso",
+				"tipo",
+				"atributos",
+				"resultado",
+				"ejemplos",
+				"un-diálogo-que-no-retrasa-la-página",
+				"comentarios-al-hacer-scroll-sin-salto-de-altura",
+				"un-editor-que-se-carga-al-primer-toque",
+				"una-fila-por-elemento-de-una-lista",
+				"errores-comunes",
+				"un-valor-que-no-es-un-modo",
+				"loadlazy-en-algo-que-no-es-un-componente-del-proyecto",
+				"ref-en-un-componente-que-todavía-no-existe",
+				"un-nombre-que-el-script-declara-de-otra-forma",
+				"notas",
+				"relacionado"
+			]
 		},
 		{
 			"path": "/docs/reference/loadedresource",
@@ -15528,6 +15571,7 @@
 				"/docs/routing-navigation-reference#meekooutlet--y-meekolink",
 				"/docs/routing-navigation-reference#navegaci%C3%B3n-program%C3%A1tica",
 				"/docs/routing-navigation-reference#par%C3%A1metros-de-b%C3%BAsqueda-como-estado",
+				"/docs/routing-navigation-reference#precarga-de-los-datos-al-apuntar-a-un-enlace",
 				"/docs/routing-navigation-reference#precarga-del-c%C3%B3digo-al-apuntar-a-un-enlace",
 				"/docs/routing-navigation-reference#ruta-actual",
 				"/docs/routing-navigation-reference#view-transitions-nativas"
@@ -15564,6 +15608,7 @@
 				"meekooutlet--y-meekolink",
 				"enlaces-anclas-y-scroll",
 				"precarga-del-código-al-apuntar-a-un-enlace",
+				"precarga-de-los-datos-al-apuntar-a-un-enlace",
 				"view-transitions-nativas",
 				"elementos-que-sólo-están-en-una-de-las-dos-páginas",
 				"estado-de-navegación",
@@ -16060,7 +16105,7 @@
 			"translation": "missing",
 			"status": "current",
 			"title": "Cambios de Meeko · Meeko",
-			"purpose": "El router descarga el código de la página de destino al apuntar a un enlace, antes del clic. mountClientApp escucha, por delegación en el documento, el cursor…",
+			"purpose": "load:lazy carga un componente hijo sólo en el navegador y en su propio chunk. En la etiqueta de un componente (<AppDialog load:lazy />, load:lazy=\"idle\"…",
 			"links": [
 				"/en/docs/api#a-button-that-is-a-route-link-or-button",
 				"/en/docs/api#attribute-values",
@@ -16128,6 +16173,7 @@
 			],
 			"anchors": [
 				"cambios-de-meeko",
+				"sin-publicar",
 				"1130--2026-11-29",
 				"1120--2026-11-28",
 				"1110--2026-11-25",
@@ -19862,6 +19908,7 @@
 				"csp-in-headers",
 				"route-patterns-with-static",
 				"a-pattern-with-text-instead-of-headers",
+				"a-publiccache-pattern-without-",
 				"unquoted-csp-sources",
 				"options-from-another-adapter",
 				"notes",
@@ -24104,6 +24151,47 @@
 			"purpose": "Resolvedor de enlaces que un plugin registra con app.resolveLink:",
 			"links": [],
 			"anchors": []
+		},
+		{
+			"path": "/en/docs/reference/load-lazy",
+			"kind": "curated-reference",
+			"audience": "developer",
+			"source": "docs/en/reference/syntax/load-lazy.md",
+			"locale": "en",
+			"translation": "translated",
+			"status": "current",
+			"title": "load:lazy · Meeko reference · Meeko",
+			"purpose": "Loads a child component only in the browser, in a chunk of its own, when the parent mounts, when the browser is idle, when it enters the viewport or on the first interaction.",
+			"links": [
+				"/en/docs/api#component-tags-appbutton-",
+				"/en/docs/reference/bind",
+				"/en/docs/reference/component-tag",
+				"/en/docs/reference/componentregistry",
+				"/en/docs/reference/each",
+				"/en/docs/reference/if-when",
+				"/en/docs/reference/meekolink",
+				"/en/docs/reference/on",
+				"/en/docs/reference/onmounted",
+				"/en/docs/reference/ref"
+			],
+			"anchors": [
+				"usage",
+				"type",
+				"attributes",
+				"result",
+				"examples",
+				"a-dialog-that-does-not-delay-the-page",
+				"comments-on-scroll-without-a-layout-shift",
+				"an-editor-that-loads-on-the-first-touch",
+				"one-per-row-of-a-list",
+				"common-mistakes",
+				"a-value-that-is-not-a-mode",
+				"loadlazy-on-something-that-is-not-a-project-component",
+				"ref-on-a-component-that-does-not-exist-yet",
+				"a-name-that-the-script-declares-another-way",
+				"notes",
+				"related"
+			]
 		},
 		{
 			"path": "/en/docs/reference/loadedresource",
@@ -31223,6 +31311,7 @@
 				"/en/docs/routing-navigation-reference#native-view-transitions",
 				"/en/docs/routing-navigation-reference#navigation-state",
 				"/en/docs/routing-navigation-reference#preloading-code-when-pointing-at-a-link",
+				"/en/docs/routing-navigation-reference#preloading-data-when-pointing-at-a-link",
 				"/en/docs/routing-navigation-reference#programmatic-navigation",
 				"/en/docs/routing-navigation-reference#search-parameters-as-state"
 			],
@@ -31258,6 +31347,7 @@
 				"meekooutlet--and-meekolink",
 				"links-anchors-and-scrolling",
 				"preloading-code-when-pointing-at-a-link",
+				"preloading-data-when-pointing-at-a-link",
 				"native-view-transitions",
 				"elements-present-on-only-one-of-the-two-pages",
 				"navigation-state",

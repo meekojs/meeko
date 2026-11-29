@@ -17,6 +17,7 @@ import type { DecodedRegion, SourceMapping } from './compiler/mapping'
 import type { CompileDiagnostic, SfcSection } from './compiler/parser/sfc'
 import type { TemplateAttribute, TemplateNode } from './compiler/parser/template'
 import type { CorrelatedBind, IsLeaf } from './compiler/transforms/dynamic-tag'
+import type { LazyDirective, LazyLoadMode } from './compiler/transforms/lazy-load'
 import type { ScopeCandidate, ScopeTargets } from './compiler/transforms/scope-targets'
 
 import { analyzeEmits, emitNames, EmitsError } from './app/definitions/define-emits'
@@ -45,6 +46,7 @@ import { contentModelHints } from './compiler/transforms/content-model'
 import { branchTakes, correlatedBind, importedComponents, isBranchCondition, isCandidates, isComponentName, isLeaves, scriptValueNames } from './compiler/transforms/dynamic-tag'
 import { templateEventType } from './compiler/transforms/events'
 import { layoutShiftHints } from './compiler/transforms/layout-shift'
+import { lazyDirective, namespaceImports } from './compiler/transforms/lazy-load'
 import { PropAliasWriteError, rewritePropAliases } from './compiler/transforms/prop-aliases'
 import { propAliasReadsOnce, propsReadsOnce } from './compiler/transforms/props-reactivity'
 import { scopeCss } from './compiler/transforms/scoped-css'
@@ -135,6 +137,26 @@ interface TeleportBinding {
 	offset: number
 	/** `bind:disabled`, or `true` for a bare `disabled` (`literal`). */
 	disabled?: { expression: string; offset: number; length: number; literal?: true }
+	render: string
+	bindings: TemplateBindings
+}
+
+/**
+ * `<AppDialog load:lazy="idle" />` (since 1.14): the component never renders in SSR; its region stays
+ * empty, between the markers of a condition, until the browser loads its module with `import()`
+ * and mounts it. `render` and `bindings` are the component tag, compiled as any other, which read
+ * the loaded module through a parameter named like the tag.
+ */
+interface LazyBinding {
+	kind: 'lazy'
+	id: number
+	mode: LazyLoadMode
+	/** Name of the component tag, which is also the parameter of the callbacks that receive the module. */
+	name: string
+	/** Offset of the name, after `<`. */
+	nameOffset: number
+	/** Specifier of the `import()`; without one the module is the name in the scope of the script. */
+	specifier?: string
 	render: string
 	bindings: TemplateBindings
 }
@@ -316,7 +338,7 @@ interface TemplateBindings {
 	refs: RefBinding[]
 	models: ModelBinding[]
 	renders: RenderBinding[]
-	regions: Array<ConditionBinding | ListBinding | TeleportBinding>
+	regions: Array<ConditionBinding | ListBinding | TeleportBinding | LazyBinding>
 	spreads: SpreadBinding[]
 	tags: TagBinding[]
 	dynamics: DynamicBinding[]
@@ -381,6 +403,13 @@ interface TemplateContext {
 	builtinModules: Set<string>
 	/** Text expressions whose character references change their length; their marks use decoded positions. */
 	decodedRegions: DecodedRegion[]
+	/**
+	 * Specifier of the module of the component `name` for the `import()` of `load:lazy`: its namespace
+	 * import in the script or its autoimport. `undefined` when the caller does not know the project's
+	 * autoimports; the loader then reads the name in scope. Throws MEEK142 for a name that the script
+	 * declares otherwise.
+	 */
+	lazySpecifier: (name: string, offset: number) => string | undefined
 }
 
 function emptyBindings(): TemplateBindings {
@@ -857,6 +886,15 @@ export interface CompileOptions {
 	 * @since 1.8.0
 	 */
 	styleModule?: (css: string) => string | undefined
+	/**
+	 * Especificador del módulo de un componente que el proyecto autoimporta, relativo al archivo que
+	 * se compila (`"../components/AppDialog.meeko"`), o `undefined` si no lo conoce. Lo usa el
+	 * `import()` de `<AppDialog load:lazy />`, que no pasa por el registro de `resolveComponent`.
+	 * Un componente que el script importa con `import * as` usa el especificador de su import. Sin
+	 * la opción, el componente se carga con el nombre que haya en el ámbito y viaja en el mismo chunk.
+	 * @since 1.14.0
+	 */
+	componentSpecifier?: (name: string) => string | undefined
 }
 
 function quote(value: string): string {
@@ -1061,7 +1099,29 @@ function renderNode(node: TemplateNode, bindings: TemplateBindings, context: Tem
 	return renderNodeContent(node, bindings, context)
 }
 
+/**
+ * `<AppDialog load:lazy />` (since 1.14): SSR and every render write the empty region of a condition;
+ * the tag itself, compiled as any component tag, is what `bindLazy` renders and hydrates once the
+ * browser loads the module. In the type check the loader reads the name in scope, so the props are
+ * checked as on any tag.
+ */
+function lazyRegion(node: TemplateNode, lazy: LazyDirective, bindings: TemplateBindings, context: TemplateContext): string {
+	const name = node.componentName!
+	const nameOffset = node.start + 1
+	// Also in the type check, which reports a name that the script declares as something else.
+	const specifier = context.lazySpecifier(name, nameOffset)
+	const id = context.nextRegion++
+	const inner = emptyBindings()
+	const render = renderNodeContent({ ...node, attrs: (node.attrs ?? []).filter((attribute) => attribute !== lazy.attribute) }, inner, context)
+	bindings.regions.push({ kind: 'lazy', id, mode: lazy.mode, name, nameOffset, ...(specifier === undefined || context.narrow ? {} : { specifier }), render, bindings: inner })
+	return `__meeko.renderLazy(${id})`
+}
+
 function renderNodeContent(node: TemplateNode, bindings: TemplateBindings, context: TemplateContext): string {
+	// `load:lazy` (since 1.14): an empty region that the browser fills once it loads the module.
+	const builtin = node.componentName !== undefined && !context.shadowedTags.has(node.componentName) && builtinTags.includes(node.componentName)
+	const lazy = lazyDirective(node, context.source, context.filename, builtin)
+	if (lazy) return lazyRegion(node, lazy, bindings, context)
 	if (node.tagName === 'template') {
 		const ref = node.attrs?.find(isRefDirective)
 		if (ref) throw compileError(context.source, context.filename, 'MEEK052', 'ref: no se admite en <template>; ponla en un elemento o en un componente', ref.start)
@@ -2730,7 +2790,7 @@ function taggedRefs(bindings: TemplateBindings, narrow: boolean): Map<RefBinding
 		}
 		for (const region of current.regions) {
 			if (region.kind === 'list') visit(region.bindings, unshadowed(guards, [region.itemName, region.indexName]))
-			else if (region.kind === 'teleport') visit(region.bindings, guards)
+			else if (region.kind === 'teleport' || region.kind === 'lazy') visit(region.bindings, guards)
 			else {
 				const condition = region.build ? region.build(markSource) : markSource(region.expression, region.offset)
 				visit(region.bindings, narrow ? [...guards, { code: condition, names: namesOf(region.expression) }] : guards)
@@ -2946,6 +3006,14 @@ function hydrationBody(bindings: TemplateBindings, context: TemplateContext, hot
 			const to = arrowExpression(entry.expression, entry.offset)
 			const disabled = !entry.disabled ? 'false' : entry.disabled.literal ? 'true' : arrowExpression(entry.disabled.expression, entry.disabled.offset)
 			statements.push(`__meeko_cleanups.push(__meeko.bindTeleport(__scope, ${entry.id}, () => ${to}, () => ${disabled}, () => ${rewriteLocals(entry.render, locals)}, (__scope) => { ${hydrationBody(entry.bindings, context, hot, locals, guards)} }));`)
+		} else if (entry.kind === 'lazy') {
+			// `load:lazy`: the callbacks receive the module under the tag's name, which shadows the
+			// import or autoimport, so only the `import()` reaches the module and the bundler splits it.
+			// The type check and a caller without autoimports load the name in scope instead.
+			const load = entry.specifier === undefined ? `() => Promise.resolve(${markSource(entry.name, entry.nameOffset, entry.name.length)})` : `() => import(${quote(entry.specifier)})`
+			const innerLocals = new Map(locals)
+			innerLocals.delete(entry.name)
+			statements.push(`__meeko_cleanups.push(__meeko.bindLazy(__scope, ${entry.id}, ${quote(entry.mode)}, ${load}, (${entry.name}) => ${rewriteLocals(entry.render, innerLocals)}, (${entry.name}, __scope) => { ${hydrationBody(entry.bindings, context, hot, innerLocals, guards)} }));`)
 		} else {
 			const outerLocals = new Map(locals)
 			outerLocals.delete(entry.itemName)
@@ -3001,6 +3069,8 @@ function templateChildren(bindings: TemplateBindings, setupNames: ReadonlySet<st
 			for (const snippet of entry.component.snippets) visit(snippet.bindings, new Set([...locals, ...snippet.params]))
 		}
 		for (const entry of current.regions) {
+			// A `load:lazy` child mounts after the page, with its own data: a navigation never waits for it.
+			if (entry.kind === 'lazy') continue
 			visit(entry.bindings, entry.kind === 'list' ? new Set([...locals, entry.itemName, entry.indexName]) : locals)
 			if (entry.kind === 'condition' && entry.otherwise) visit(entry.otherwise.bindings, locals)
 		}
@@ -3060,6 +3130,10 @@ function checkTemplateNames(bindings: TemplateBindings, late: ReadonlyMap<string
 			if (entry.args !== undefined) check(entry.args, entry.argsOffset, locals)
 		}
 		for (const entry of current.regions) {
+			if (entry.kind === 'lazy') {
+				visit(entry.bindings, locals)
+				continue
+			}
 			check(entry.expression, entry.offset, locals)
 			if (entry.kind === 'teleport' && entry.disabled && !entry.disabled.literal) check(entry.disabled.expression, entry.disabled.offset, locals)
 			if (entry.kind !== 'list') {
@@ -3113,8 +3187,18 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 	const bindingsForTemplate = emptyBindings()
 	const projectComponents = [...(options.projectComponents ?? [])]
 	const knownComponents = new Set([...importedComponents(script.content), ...projectComponents.filter((name) => /^[A-Z]/.test(name))])
-	const componentNames = { names: new Set([...knownComponents, ...scriptValueNames(script.content)]), complete: options.projectComponents !== undefined }
-	const context: TemplateContext = { componentNames, branchComponents: new WeakSet(), source, filename, templateOffset: template.contentStart, scopeAttribute, scopeTargets: targets, nextText: 0, nextRegion: 0, nextRef: 0, nextHtml: 0, nextElement: 0, listDepth: 0, refs: new Map(), usedRefs: new Set(), nextSnippet: 0, snippetDepth: 0, selectModel: undefined, narrow: options.typeCheck === true, strictAttributeValues: options.strictAttributeValues === true, guards: [], shadowedTags: shadowedBuiltinTags(script.content, projectComponents), shadowedUses: new Map(), deprecatedUses: new Map(), strayDirectives: new Map(), replacedAttributes: new Map(), theme: options.theme, knownComponents, builtinModules: new Set(), decodedRegions: [] }
+	const scriptValues = scriptValueNames(script.content)
+	const componentNames = { names: new Set([...knownComponents, ...scriptValues]), complete: options.projectComponents !== undefined }
+	const namespaces = namespaceImports(script.content)
+	const lazySpecifier = (name: string, offset: number): string | undefined => {
+		const imported = namespaces.get(name)
+		if (imported !== undefined) return imported
+		if (scriptValues.has(name)) {
+			throw compileError(source, filename, 'MEEK142', `load:lazy carga el módulo de <${name}> con import(), pero ${name} es un valor del script, no el import de un componente: impórtalo con import * as ${name} from "./${name}.meeko", o no lo declares para que se autoimporte`, offset)
+		}
+		return options.componentSpecifier?.(name)
+	}
+	const context: TemplateContext = { componentNames, branchComponents: new WeakSet(), source, filename, templateOffset: template.contentStart, scopeAttribute, scopeTargets: targets, nextText: 0, nextRegion: 0, nextRef: 0, nextHtml: 0, nextElement: 0, listDepth: 0, refs: new Map(), usedRefs: new Set(), nextSnippet: 0, snippetDepth: 0, selectModel: undefined, narrow: options.typeCheck === true, strictAttributeValues: options.strictAttributeValues === true, guards: [], shadowedTags: shadowedBuiltinTags(script.content, projectComponents), shadowedUses: new Map(), deprecatedUses: new Map(), strayDirectives: new Map(), replacedAttributes: new Map(), theme: options.theme, knownComponents, builtinModules: new Set(), decodedRegions: [], lazySpecifier }
 	const html = renderNode(parsed, bindingsForTemplate, context)
 	const hot = options.hot === true
 	const scriptParts = compileScript(script, source, filename, hot, context.refs, generic, context.narrow)

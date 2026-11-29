@@ -10,7 +10,7 @@ import type { ProjectAliases } from './framework/aliases'
 
 import { generateComponentRegistry } from './autoimports/components'
 import { type AutoImport, autoImportDirectories, discoverAutoImports, discoverComponents } from './autoimports/registry'
-import { autoImportedValues, checkComponentBoundary, transformAutoImports } from './autoimports/transform'
+import { autoImportComponentSpecifier, autoImportedValues, checkComponentBoundary, transformAutoImports } from './autoimports/transform'
 import { transformTypeScriptAutoImports, typeScriptAutoImportMap } from './autoimports/typescript'
 import { compile } from './compiler'
 import { aliasImporterScope, aliasScopeProblem, matchPathAlias } from './compiler/aliases'
@@ -464,7 +464,7 @@ export function meeko(): Plugin {
 			// asset that Vite bundles styles the page: it keeps the compiler's string, without a second
 			// PostCSS pass per component nor the processed copy as dead weight in the page chunks.
 			const styleModule = serverTransform || isDev ? (css: string): string => `${filename}?meeko-style=${styleHashOf(css)}&inline&lang.css` : undefined
-			const result = compile(source, filename, { hot: isDev, projectComponents: autoImportedValues(registry), ...(styleModule ? { styleModule } : {}), ...(scopeAttribute ? { scopeAttribute } : {}), ...(theme === undefined ? {} : { theme }) })
+			const result = compile(source, filename, { hot: isDev, projectComponents: autoImportedValues(registry), componentSpecifier: autoImportComponentSpecifier(registry, filename), ...(styleModule ? { styleModule } : {}), ...(scopeAttribute ? { scopeAttribute } : {}), ...(theme === undefined ? {} : { theme }) })
 			// A component outside server/ may run in the browser: the browser graph stops at MEEK108. The SSR
 			// graph does not, so a component that only server code imports (an email template in
 			// app/emails/ rendered by an API route) keeps compiling there, as in 1.2.

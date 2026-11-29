@@ -141,6 +141,26 @@ function pageComponentRouteId(filename: string): string | undefined {
 	return visible.length ? `/${visible.join('/')}` : '/'
 }
 
+/** Specifier of an autoimport from `filename`: a package's own, or the path relative to the file. */
+function entrySpecifier(entry: AutoImport, filename: string): string {
+	let specifier = entry.specifier ?? relative(resolve(filename, '..'), entry.file).replaceAll('\\', '/')
+	if (!entry.specifier && !specifier.startsWith('.')) specifier = `./${specifier}`
+	if (!entry.component && !entry.specifier) specifier = outputSpecifier(specifier)
+	return specifier
+}
+
+/**
+ * El `componentSpecifier` de `compile` para un registro de autoimports: el especificador del
+ * componente autoimportado `name` desde `filename`, como el que escribe `applyAutoImports`, o
+ * `undefined` si el registro no tiene un único componente con ese nombre.
+ */
+export function autoImportComponentSpecifier(registry: readonly AutoImport[], filename: string): (name: string) => string | undefined {
+	return (name) => {
+		const candidates = registry.filter((entry) => entry.component && entry.name === name)
+		return candidates.length === 1 ? entrySpecifier(candidates[0]!, filename) : undefined
+	}
+}
+
 /**
  * Añade imports ESM para referencias libres del módulo generado. `source` es el ámbito del archivo
  * cuando difiere del grafo que lo carga: `"app"` para un componente o un módulo de `app/` en el
@@ -169,9 +189,7 @@ export function applyAutoImports(code: string, filename: string, registry: reado
 			imports.push('import { useLayout as __meeko_useLayout } from "@meekojs/meeko/framework";', `const useLayout = __meeko_useLayout<import("@meekojs/meeko/framework").PageLayout<${JSON.stringify(layoutRoute)}>>;`)
 			continue
 		}
-		let specifier = entry.specifier ?? relative(resolve(filename, '..'), entry.file).replaceAll('\\', '/')
-		if (!entry.specifier && !specifier.startsWith('.')) specifier = `./${specifier}`
-		if (!entry.component && !entry.specifier) specifier = outputSpecifier(specifier)
+		const specifier = entrySpecifier(entry, filename)
 		if (entry.component) imports.push(`import * as ${name} from ${JSON.stringify(specifier)};`)
 		else imports.push(`import ${entry.typeOnly || !values.has(name) ? 'type ' : ''}{ ${entry.imported} as ${name} } from ${JSON.stringify(specifier)};`)
 	}
@@ -280,7 +298,7 @@ export async function compileWithAutoImports(source: string, filename: string, o
 	const registry = knownRegistry ?? (await discoverAutoImports(root))
 	// `<MeekoThemeToggle>` needs `theme`; the configuration is read without running it, as in the editor.
 	const theme = options.theme ?? readThemeEnabledSync(root)
-	const compiled = compile(source, filename, { ...options, projectComponents: autoImportedValues(registry), ...(theme === undefined ? {} : { theme }) })
+	const compiled = compile(source, filename, { ...options, projectComponents: autoImportedValues(registry), componentSpecifier: autoImportComponentSpecifier(registry, filename), ...(theme === undefined ? {} : { theme }) })
 	// Before the autoimports, which would only report a server autoimport as unavailable.
 	let boundary: CompileDiagnostic[] = []
 	// A known registry comes from the editor, which may not run the configuration: read it statically.

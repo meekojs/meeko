@@ -51,6 +51,9 @@ tester.run('attributes-order', rule, {
 		{ code: wrap('args="item" snippet="row"', 'render'), output: wrap('snippet="row" args="item"', 'render'), errors: error },
 		{ code: wrap('each:key="item.id" each:index="index" each:as="item" each:of="items"'), output: wrap('each:of="items" each:as="item" each:index="index" each:key="item.id"'), errors: error },
 		{ code: wrap('on:save="save" bind:title="getTitle()"', 'Card'), output: null, errors: suggested('bind:title', wrap('bind:title="getTitle()" on:save="save"', 'Card')) },
+		// `load:lazy` evaluates nothing: the order is fixed, also past a call.
+		{ code: wrap('on:close="read()" load:lazy', 'Dialog'), output: wrap('load:lazy on:close="read()"', 'Dialog'), errors: error },
+		{ code: wrap('on:close="read()" load:lazy="idle"', 'Dialog'), output: wrap('load:lazy="idle" on:close="read()"', 'Dialog'), errors: error },
 		{ code: wrap('bind:z="readZ()" bind:a="readA()"'), options: [{ alphabetical: true }], output: null, errors: suggested('bind:z, bind:a', wrap('bind:a="readA()" bind:z="readZ()"')) },
 		{ code: wrap('bind="attrs" title="t" id="a"'), output: wrap('title="t" id="a" bind="attrs"'), errors: error },
 		{ code: wrap('bind="attrs" bind:title="title"'), output: wrap('bind:title="title" bind="attrs"'), errors: error },

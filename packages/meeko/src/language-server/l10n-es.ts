@@ -205,6 +205,7 @@ export const spanishMessages: Readonly<Record<string, string>> = {
 	'Inserts the expression as unescaped HTML': 'Inserta la expresión como HTML sin escapar',
 	'Attributes (or component props) from an object; explicit ones win': 'Atributos (o props de un componente) desde un objeto; los explícitos ganan',
 	'Binds a component model (defineModel) to a signal': 'Enlaza un modelo del componente (defineModel) con una señal',
+	'Loads the component only in the browser, in a chunk of its own: when the parent mounts, or with "idle", "visible" or "interaction"': 'Carga el componente sólo en el navegador, en un chunk propio: al montarse el padre, o con "idle", "visible" o "interaction"',
 	'Snippet to render': 'Snippet que se va a renderizar',
 	'Arguments of the snippet, separated by commas': 'Argumentos del snippet, separados por comas',
 	'Alternative to the previous condition': 'Alternativa a la condición anterior',
