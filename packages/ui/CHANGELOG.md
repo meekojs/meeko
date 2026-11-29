@@ -1,5 +1,9 @@
 # Cambios de Meeko UI
 
+## 1.14.0 — 2026-11-29
+
+- Publicación coordinada con `@meekojs/meeko` 1.14.0, sin cambios funcionales en este paquete.
+
 ## 1.13.0 — 2026-11-29
 
 - **La fuente Inter se sirve con caché larga.** El archivo lleva ahora el hash de su contenido en el nombre y en la URL: `/_meeko-ui/fonts/inter-latin-opsz-normal-2c295d99.woff2` (antes `/_meeko-ui/fonts/inter-latin-opsz-normal.woff2`). `fonts.css`, el `<link rel="preload">` y el archivo público usan la URL nueva, y el módulo lo declara `immutable`: con Meeko 1.13 o posterior, `meeko start` y los adaptadores con servidor lo envían con `cache-control: public, max-age=31536000, immutable` en lugar de revalidar sus 73 KB en cada visita; con una versión anterior de Meeko sigue revalidándose. La URL sin hash deja de existir: una aplicación que la escriba a mano (un `<link rel="preload">` propio o un `@font-face` copiado) debe usar la nueva o importar `@meekojs/ui/styles/fonts.css`.

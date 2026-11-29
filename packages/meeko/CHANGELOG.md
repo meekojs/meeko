@@ -1,6 +1,6 @@
 # Cambios de Meeko
 
-## Sin publicar
+## 1.14.0 — 2026-11-29
 
 - **Los comentarios de hidratación del HTML ocupan la mitad.** Cada región se abre con `m`, la letra de su tipo y su ID (`<!--mi3-->`, `<!--mt0-->`, `<!--mc1{"count":0}-->`) y todas se cierran con `<!--/m-->`, en lugar de `<!--meeko:if:3-->…<!--/meeko:if:3-->`; el estado de un hijo viaja como JSON sin `encodeURIComponent`. En las páginas de la web de UI el HTML pesa un 14 % menos sin comprimir, un 10 % menos con gzip y un 6 % menos con brotli. El formato vive en `src/shared/hydration-markers.ts` y no es contrato: sólo lo leen el servidor y el navegador del mismo build. Una prueba de la aplicación que busque `<!--meeko:text…` en el HTML tendrá que actualizarse; `<!--meeko:head-->` no cambia.
 - **Corrige la hidratación de listas recursivas.** Una lista cuyas filas contienen, sin elemento intermedio, otra lista con el mismo ID y las mismas claves (un componente recursivo) hidrata y se actualiza; antes fallaba con `Hydration mismatch in list N: extra nodes`.
