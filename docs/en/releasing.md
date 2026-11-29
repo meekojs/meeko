@@ -1,5 +1,5 @@
 ---
-source-hash: 5a1fbe57034e739a6fac3bc1de7544881363b32ebdafd5451698bfe31ff1daf5
+source-hash: cc6fae54891c03307078094e3a0d3eb21b27691da64fe66437c6a1c5cc90f096
 ---
 
 # Releasing Meeko
@@ -34,9 +34,9 @@ The root `pnpm run …` commands forward to `packages/meeko` (`pnpm -F @meekojs/
 
 ## Publish the Meeko packages
 
-Version `1.11.0` is already published (tag `v1.11.0`); the next one, `1.12.0`, is in preparation. The six public packages are `@meekojs/meeko`, `@meekojs/i18n`, `@meekojs/icon`, `@meekojs/ui`, `@meekojs/eslint-plugin` and `@meekojs/prettier-plugin`, in that order. `meeko-docs`, `meeko-docs-content`, `meeko-language` and `meeko-devtools-extension` are private and are not published to npm. Extensions retain their own versions.
+Version `1.12.0` is already published (tag `v1.12.0`); the next one, `1.13.0`, is in preparation. The six public packages are `@meekojs/meeko`, `@meekojs/i18n`, `@meekojs/icon`, `@meekojs/ui`, `@meekojs/eslint-plugin` and `@meekojs/prettier-plugin`, in that order. `meeko-docs`, `meeko-docs-content`, `meeko-language` and `meeko-devtools-extension` are private and are not published to npm. Extensions retain their own versions.
 
-The six public packages have been kept aligned since `1.8.0`. `1.11.0` added new compatible API to `@meekojs/ui` (`UIDateRange`, `pressed` on `UIButton` and the `id` of the `UIField` label), so it was a minor under the stability policy. `1.12.0` is also a minor, but with breaking changes approved as [exceptions](stability.md#approved-exceptions): `@meekojs/meeko/postcss`, the `tailwindcss` peer dependency and `meekoSortClasses: "tailwind"` are removed, and `@meekojs/ui` changes the look of its components. Its guide is [Upgrade from 1.11 to 1.12](migration-1.12.md): write the publication date in it and change its status when you tag. It is published through the "Subsequent trusted publication" path after the commit is integrated into `main` and the corresponding tag is created.
+The six public packages have been kept aligned since `1.8.0`. `1.11.0` added new compatible API to `@meekojs/ui` (`UIDateRange`, `pressed` on `UIButton` and the `id` of the `UIField` label), so it was a minor under the stability policy. `1.12.0` was also a minor, but with breaking changes approved as [exceptions](stability.md#approved-exceptions): `@meekojs/meeko/postcss`, the `tailwindcss` peer dependency and `meekoSortClasses: "tailwind"` are removed, and `@meekojs/ui` changes the look of its components. Its guide is [Upgrade from 1.11 to 1.12](migration-1.12.md). `1.13.0` is a minor with new compatible API (`immutable` in `addPublicFile`, per-route preloading and the router's link prefetch); in `@meekojs/ui` the URL of the Inter font file changes and now carries a hash, as its [CHANGELOG](../../packages/ui/CHANGELOG.md) explains. It is published through the "Subsequent trusted publication" path after the commit is integrated into `main` and the corresponding tag is created.
 
 Finish and integrate the design program and resolve the open scrypt hash question in `docs/reference/commands/meeko-auth-hash.md` before publishing. Repeat all gates on the final commit: `pnpm build`, `pnpm check`, `pnpm test:packages`, `pnpm -F @meekojs/ui test`, `pnpm -F @meekojs/i18n test`, `pnpm package:smoke`, `pnpm package:workspace-smoke`, and the earlier verification steps. `pnpm package:workspace-smoke --offline` (`-Offline` is also accepted) works without network if the store contains all dependencies. Inspect real tarballs, including `.d.meeko.ts` declarations, Inter and its OFL, and the absence of test data or local paths.
 

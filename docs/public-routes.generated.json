@@ -336,7 +336,7 @@
 			],
 			"anchors": [
 				"cambios-de-meeko",
-				"sin-publicar",
+				"1130--2026-11-29",
 				"1120--2026-11-28",
 				"1110--2026-11-25",
 				"1102--2026-11-24",
@@ -15609,7 +15609,7 @@
 			"translation": "original",
 			"status": "current",
 			"title": "Política de estabilidad 1.x · Meeko",
-			"purpose": "Vigencia: política de compatibilidad de la serie 1.x. Este checkout declara @meekojs/meeko@1.11.0, la última versión etiquetada (v1.11.0); la rama acumula los…",
+			"purpose": "Vigencia: política de compatibilidad de la serie 1.x. Este checkout declara @meekojs/meeko@1.13.0; la última versión etiquetada anterior es 1.12.0 (v1.12.0)…",
 			"links": [
 				"/docs/api",
 				"/docs/api#atributos-en-bloque-con-bind",
@@ -16128,7 +16128,7 @@
 			],
 			"anchors": [
 				"cambios-de-meeko",
-				"sin-publicar",
+				"1130--2026-11-29",
 				"1120--2026-11-28",
 				"1110--2026-11-25",
 				"1102--2026-11-24",
@@ -31303,7 +31303,7 @@
 			"translation": "translated",
 			"status": "current",
 			"title": "1.x stability policy · Meeko",
-			"purpose": "Scope: compatibility policy for the 1.x series. This checkout declares @meekojs/meeko@1.11.0, the latest tagged version (v1.11.0); the branch accumulates the…",
+			"purpose": "Scope: compatibility policy for the 1.x series. This checkout declares @meekojs/meeko@1.13.0; the previous tagged version is 1.12.0 (v1.12.0). Consult the…",
 			"links": [
 				"/en/docs/api",
 				"/en/docs/api#attribute-values",

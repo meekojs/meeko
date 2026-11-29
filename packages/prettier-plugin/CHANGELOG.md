@@ -1,5 +1,9 @@
 # Cambios de Prettier para Meeko
 
+## 1.13.0 — 2026-11-29
+
+- Publicación coordinada con `@meekojs/meeko` 1.13.0, sin cambios funcionales en este paquete.
+
 ## 1.12.0 — 2026-11-28
 
 - El formateador se genera en el build a partir del de `@meekojs/meeko` (`packages/meeko/src/formatters/prettier`), que pasa a ser su única fuente: los dos dan siempre el mismo resultado. Sin cambios de salida ni de API; cambian los nombres de los módulos internos de `dist/`.
