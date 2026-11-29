@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **`server.publicCache` da `Cache-Control` a los archivos de `public/` de la aplicación.** Cada clave es un patrón de ruta pública (`*` dentro de un segmento, `**` entre segmentos) y el valor es la cabecera literal o `false` para dejar el comportamiento por defecto; gana el primer patrón que coincide. Se resuelve en el build, viaja en el manifiesto de assets (`AssetRecord.cacheControl`) y lo sirven `meeko start` y los adaptadores `node`, `bun`, `deno` y `cloudflare`. No afecta a `/assets/` con hash, a los archivos de módulos ni a las páginas; `meeko dev` no lo aplica y el adaptador `static` lo rechaza con un error de configuración. Desde 1.14.0.
+
 ## 1.13.0 — 2026-11-29
 
 - **El router descarga el código de la página de destino al apuntar a un enlace, antes del clic.** `mountClientApp` escucha, por delegación en el documento, el cursor quieto sobre un enlace interno (65 ms, para no descargar al pasar de largo), el foco de teclado y el inicio de un toque o pulsación, e importa con `loadPage` el módulo de la página y de sus layouts, una vez por ruta, de modo que la navegación posterior los encuentra ya cargados. Sólo descarga código: no ejecuta loaders ni middleware ni pide datos. Sólo actúa sobre los enlaces que el router navegaría (mismo origen, una ruta de la aplicación, sin `download` ni otro `target`, y no un fragmento de la página actual), no con `navigator.connection.saveData` ni en conexiones `2g`, y no tiene efecto en SSR. Un enlace se excluye con `data-meeko-prefetch="false"`. Los listeners se retiran en `dispose()`.

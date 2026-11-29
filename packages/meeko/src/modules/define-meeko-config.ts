@@ -77,6 +77,33 @@ export interface ServerResponseConfig {
 	 * @since 1.7.0
 	 */
 	readonly headers?: ServerHeaders
+	/**
+	 * `Cache-Control` de los archivos de `public/` de la aplicación, por patrón de ruta pública. Cada
+	 * clave es un patrón sobre la ruta URL (empieza por `/`, sin query y decodificada) donde `*`
+	 * sustituye a cualquier secuencia dentro de un segmento y `**` a cualquiera, `/` incluida
+	 * (`"/fonts/**"`, `"/*.png"`); el valor es la cabecera literal (`"public, max-age=31536000"`) o
+	 * `false` para dejar el comportamiento por defecto (revalidar). Gana el primer patrón que coincide
+	 * en el orden escrito. No afecta a `/assets/` con hash, a los archivos de módulos ni a las
+	 * páginas. Se fija en el build y se aplica en `meeko start` y en los adaptadores `node`, `bun`,
+	 * `deno` y `cloudflare`; `meeko dev` no la aplica y el adaptador `static` no la admite.
+	 *
+	 * Una ruta que se actualiza con la aplicación no debería llevar `immutable` ni una caducidad
+	 * larga: el navegador serviría la copia vieja hasta que caduque.
+	 *
+	 * @since 1.14.0
+	 * @example
+	 * ```ts
+	 * import { defineMeekoConfig } from "@meekojs/meeko/framework";
+	 *
+	 * export default defineMeekoConfig({
+	 *   server: {
+	 *     adapter: "node",
+	 *     publicCache: { "/fonts/**": "public, max-age=31536000, immutable", "/*.png": "public, max-age=86400" },
+	 *   },
+	 * });
+	 * ```
+	 */
+	readonly publicCache?: Readonly<Record<string, string | false>>
 }
 
 /**
