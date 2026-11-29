@@ -79,13 +79,13 @@ function mount(window: Window, component: RuntimeModule): Mounted {
 	const root = window.document.createElement('main') as unknown as HTMLElement
 	const { html, state } = component.renderWithState({})
 	root.innerHTML = html
-	const marker = /<!--meeko:component:\d+:([^>]*)-->/.exec(html)?.[1]
+	const marker = /<!--mc\d+(\{[^>]*)-->/.exec(html)?.[1]
 	const release = component.hydrate(root as unknown as Element, {}, state)
 	return {
 		root,
 		html,
 		state,
-		childState: marker === undefined ? undefined : JSON.parse(decodeURIComponent(marker)),
+		childState: marker === undefined ? undefined : JSON.parse(marker),
 		text: (selector = '.state') => root.querySelector(selector)?.textContent ?? '',
 		input: () => root.querySelector('input.inner') as unknown as HTMLInputElement,
 		click: (selector) => (root.querySelector(selector) as unknown as HTMLElement).click(),

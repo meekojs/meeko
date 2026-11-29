@@ -182,7 +182,7 @@ test('SSR of a client page renders layouts around an empty outlet without runnin
 	const server = createFrameworkHandler({ routes: f.routes, loadPage: async (file) => f.modules[file]!, loadRoute: async (file) => f.sidecars[file]! })
 	const html = await (await server(new Request('https://example.test/notes/7?tab=x'))).text()
 	assert.equal(loads, 0)
-	assert.match(html, /<div id="app"><section data-layout="shell"><!--meeko:component:0:%7B%7D--><!--\/meeko:component:0--><\/section><\/div>/)
+	assert.match(html, /<div id="app"><section data-layout="shell"><!--mc0\{\}--><!--\/m--><\/section><\/div>/)
 	assert.doesNotMatch(html, /<title>/)
 	const payload = JSON.parse(html.match(/<script id="meeko-payload" type="application\/json">(.*?)<\/script>/)![1]!) as Record<string, unknown>
 	assert.equal(payload.render, 'client')

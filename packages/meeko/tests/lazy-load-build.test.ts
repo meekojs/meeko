@@ -35,7 +35,7 @@ import * as ImportedPanel from "../components/ImportedPanel.meeko";
 	assert.match(html, /home-page-marker/)
 	assert.match(html, /eager-panel-marker/)
 	assert.doesNotMatch(html, /lazy-panel-marker|imported-panel-marker/, 'SSR never renders a load:lazy component')
-	assert.match(html, /<section><!--meeko:if:\d+--><!--\/meeko:if:\d+--><\/section>/)
+	assert.match(html, /<section><!--mi\d+--><!--\/m--><\/section>/)
 	const assets = (await readdir(join(result.output, 'assets'))).filter((file) => file.endsWith('.js'))
 	const code = new Map(await Promise.all(assets.map(async (file) => [file, await readFile(join(result.output, 'assets', file), 'utf8')] as const)))
 	const holding = (marker: string): string => {

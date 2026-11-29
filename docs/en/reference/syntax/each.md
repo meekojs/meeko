@@ -51,7 +51,7 @@ const todos = signal([
 
 ## Result
 
-One row per item, in list order. In HTML, the list and each row sit between marker comments (`<!--meeko:for:N-->`, `<!--meeko:item:N:clave-->`) that hydration uses to identify each row.
+One row per item, in list order. In HTML, the list and each row sit between marker comments (`<!--mfN-->`, `<!--mrNkey-->`, closed by `<!--/m-->`) that hydration uses to identify each row.
 
 **Without `each:key`**, each row's key is its index: row `i` keeps its nodes and receives the item now occupying position `i`, and rows are only added or removed at the end.
 

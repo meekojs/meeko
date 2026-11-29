@@ -53,6 +53,7 @@ import { scopeCss } from './compiler/transforms/scoped-css'
 import { analyzeServerScript, bindingIdentifiers, checkClientScript } from './compiler/transforms/server-script'
 import { setupTypeQuery, setupValueNames, transferredStates } from './compiler/transforms/transferred-state'
 import { elementAttributeNames, tagsAccepting } from './shared/html-attributes'
+import { REGION_END_HTML, regionStart, templateCommentData } from './shared/hydration-markers'
 import { modelEventName, modelPropName } from './shared/model-names'
 
 interface DynamicText {
@@ -1009,7 +1010,7 @@ function textParts(raw: string, bindings: TemplateBindings, context: TemplateCon
 		if (decoded.pieces.length > 1) context.decodedRegions.push({ offset: expressionOffset, decoded })
 		const id = context.nextText++
 		bindings.texts.push({ id, expression, offset: expressionOffset })
-		parts.push(`${quote(`<!--meeko:text:${id}-->`)} + __meeko.escapeHtml(${markSource(expression, expressionOffset)}) + ${quote(`<!--/meeko:text:${id}-->`)}`)
+		parts.push(`${quote(`<!--${regionStart('text', id)}-->`)} + __meeko.escapeHtml(${markSource(expression, expressionOffset)}) + ${quote(REGION_END_HTML)}`)
 		cursor = segment.end
 	}
 	if (scan.unterminated !== undefined) throw compileError(context.source, context.filename, 'MEEK010', 'Expresión de plantilla sin cerrar', offset + scan.unterminated)
@@ -1023,7 +1024,8 @@ function renderNode(node: TemplateNode, bindings: TemplateBindings, context: Tem
 	if (node.nodeName === '#text') {
 		return textParts(context.source.slice(node.start, node.end), bindings, context, node.start).join(' + ') || quote('')
 	}
-	if (node.nodeName === '#comment') return quote(`<!--${node.value ?? ''}-->`)
+	// A comment of the template that reads as a hydration marker gets a space, so hydration ignores it.
+	if (node.nodeName === '#comment') return quote(`<!--${templateCommentData(node.value ?? '')}-->`)
 	if (!node.tagName) return (node.childNodes ?? []).map((child) => renderNode(child, bindings, context)).join(' + ') || quote('')
 
 	const attrsList = node.attrs ?? []

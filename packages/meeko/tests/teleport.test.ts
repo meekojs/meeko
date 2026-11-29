@@ -145,7 +145,7 @@ test('without a document the content renders in place, and hydration moves the s
 		document.body.innerHTML = `<header><div id="toolbar"><span class="own">own</span></div></header><main></main>`
 		const root = document.querySelector('main')!
 		const html = modules['Page']!.renderToString({})
-		assert.match(html, /<!--meeko:teleport:0--><!--meeko:portal--><button type="button" class="save" data-meeko="0" data-meeko-s-[0-9a-f]{8}="">Guardar <!--meeko:text:1-->0<!--\/meeko:text:1--><\/button><!--\/meeko:portal--><!--\/meeko:teleport:0-->/)
+		assert.match(html, /<!--mp0--><!--mo--><button type="button" class="save" data-meeko="0" data-meeko-s-[0-9a-f]{8}="">Guardar <!--mt1-->0<!--\/m--><\/button><!--\/m--><!--\/m-->/)
 		root.innerHTML = html
 		const button = root.querySelector('.save')
 		const release = modules['Page']!.hydrate(root as unknown as Element, {})
@@ -165,7 +165,7 @@ test('without a document the content renders in place, and hydration moves the s
 		assert.equal(toolbar.querySelector('.save'), button)
 		release()
 		assert.equal(document.querySelector('.save'), null, 'releasing the page removes its content from the target')
-		assert.doesNotMatch(document.body.innerHTML, /meeko:portal/)
+		assert.doesNotMatch(document.body.innerHTML, /<!--mo(?::|-->)/)
 		assert.equal(toolbar.innerHTML, `<span class="own">own</span>`)
 	} finally {
 		window.happyDOM.abort()
@@ -197,9 +197,9 @@ test('a server document places the content in its targets, rendered before or af
 		const placed = placeTeleports(rendered, collector.entries, { production: false })
 		assert.equal(placed.body, '')
 		const html = placed.html
-		assert.match(html, /^<div id="before"[^>]*><!--meeko:portal:t1--><b class="second" data-meeko="0"[^>]*>2<\/b><!--\/meeko:portal:t1--><\/div>/)
-		assert.match(html, /<div id="after"[^>]*><i[^>]*>own<\/i><!--meeko:portal:t0--><b class="first"[^>]*><!--meeko:text:0-->a<!--\/meeko:text:0--><\/b><!--\/meeko:portal:t0--><!--meeko:portal:t2--><b class="third"[^>]*>3<\/b><!--\/meeko:portal:t2--><\/div>$/)
-		assert.match(html, /<!--meeko:teleport:0--><!--meeko:portal-ref:t0--><!--\/meeko:teleport:0-->/)
+		assert.match(html, /^<div id="before"[^>]*><!--mo:t1--><b class="second" data-meeko="0"[^>]*>2<\/b><!--\/m--><\/div>/)
+		assert.match(html, /<div id="after"[^>]*><i[^>]*>own<\/i><!--mo:t0--><b class="first"[^>]*><!--mt0-->a<!--\/m--><\/b><!--\/m--><!--mo:t2--><b class="third"[^>]*>3<\/b><!--\/m--><\/div>$/)
+		assert.match(html, /<!--mp0--><!--mq:t0--><!--\/m-->/)
 		const root = window.document.createElement('main')
 		window.document.body.appendChild(root)
 		root.innerHTML = html
@@ -209,7 +209,7 @@ test('a server document places the content in its targets, rendered before or af
 		const release = modules['Targets']!.hydrate(root as unknown as Element, {})
 		// Hydration only drops the references of the places: every target keeps its nodes.
 		assert.deepEqual([before.querySelector('.second'), after.querySelector('.first'), after.querySelector('.third')], nodes)
-		assert.equal(root.innerHTML, html.replace(/<!--meeko:portal-ref:t\d-->/g, ''))
+		assert.equal(root.innerHTML, html.replace(/<!--mq:t\d-->/g, ''))
 		click(before, '.second')
 		assert.equal(after.querySelector('.first')!.textContent, 'ab')
 		assert.equal(root.querySelector('.place')!.textContent, 'ab')
@@ -261,7 +261,7 @@ test('teleports inside if:when and each:of appear and disappear in their targets
 		release()
 		assert.deepEqual(rows(), [])
 		assert.equal(document.querySelector('.panel'), null)
-		assert.doesNotMatch(document.body.innerHTML, /meeko:portal/)
+		assert.doesNotMatch(document.body.innerHTML, /<!--mo(?::|-->)/)
 	} finally {
 		window.happyDOM.abort()
 		await cleanup()
@@ -327,21 +327,21 @@ test('teleported content keeps provide/inject, error handlers and snippets of th
 })
 
 test('placeTeleports finds its target by id past comments, raw text and nested elements, and drops orphan content', () => {
-	const entry = (key: string, to: TeleportEntry['to'], html = `<!--meeko:portal:${key}-->${key}<!--/meeko:portal:${key}-->`): TeleportEntry => ({ key, to, html })
-	const place = (key: string): string => `<!--meeko:portal-ref:${key}-->`
+	const entry = (key: string, to: TeleportEntry['to'], html = `<!--mo:${key}-->${key}<!--/m-->`): TeleportEntry => ({ key, to, html })
+	const place = (key: string): string => `<!--mq:${key}-->`
 	const app = `<!-- <div id="bar"></div> --><script>const x = '<div id="bar">';</script><textarea><div id="bar"></textarea><div class='a' id='bar' data-x="<"><div>inner</div><DIV>x</DIV></div><p>${place('t0')}${place('t1')}${place('t3')}</p>`
 	const placed = placeTeleports(app, [entry('t0', '#bar'), entry('t1', 'body'), entry('t2', '#bar'), entry('t3', '#bar')], { production: false })
-	assert.equal(placed.html, app.replace('<DIV>x</DIV></div>', '<DIV>x</DIV><!--meeko:portal:t0-->t0<!--/meeko:portal:t0--><!--meeko:portal:t3-->t3<!--/meeko:portal:t3--></div>'), 't2 has no place: a child that suspended dropped it')
-	assert.equal(placed.body, '<!--meeko:portal:t1-->t1<!--/meeko:portal:t1-->')
+	assert.equal(placed.html, app.replace('<DIV>x</DIV></div>', '<DIV>x</DIV><!--mo:t0-->t0<!--/m--><!--mo:t3-->t3<!--/m--></div>'), 't2 has no place: a child that suspended dropped it')
+	assert.equal(placed.body, '<!--mo:t1-->t1<!--/m-->')
 	// A teleport inside the content of another one: its place and its target are there.
-	const nested = placeTeleports(place('t0'), [entry('t0', 'body', `<!--meeko:portal:t0--><section id="inner"></section>${place('t1')}<!--/meeko:portal:t0-->`), entry('t1', '#inner')], { production: false })
-	assert.equal(nested.body, `<!--meeko:portal:t0--><section id="inner"><!--meeko:portal:t1-->t1<!--/meeko:portal:t1--></section>${place('t1')}<!--/meeko:portal:t0-->`)
+	const nested = placeTeleports(place('t0'), [entry('t0', 'body', `<!--mo:t0--><section id="inner"></section>${place('t1')}<!--/m-->`), entry('t1', '#inner')], { production: false })
+	assert.equal(nested.body, `<!--mo:t0--><section id="inner"><!--mo:t1-->t1<!--/m--></section>${place('t1')}<!--/m-->`)
 	// A missing target, or one without content, fails in development and renders in place in production.
 	assert.throws(() => placeTeleports(`<p>${place('t0')}</p>`, [entry('t0', '#missing')], { production: false }), /<MeekoTeleport to="#missing">: the page renders no element with id "missing"/)
 	assert.throws(() => placeTeleports(`<input id="field"><p>${place('t0')}</p>`, [entry('t0', '#field')], { production: false }), /is <input>, which cannot hold content/)
 	const warnings: string[] = []
 	const fallback = placeTeleports(`<p>${place('t0')}</p>`, [entry('t0', '#missing')], { production: true, warn: (message) => warnings.push(message) })
-	assert.equal(fallback.html, '<p><!--meeko:portal:t0-->t0<!--/meeko:portal:t0--></p>')
+	assert.equal(fallback.html, '<p><!--mo:t0-->t0<!--/m--></p>')
 	assert.match(warnings[0]!, /The content renders in its place/)
 })
 
@@ -429,9 +429,9 @@ test('the first HTML has each teleport in its target, hydrates without mismatch 
 		const response = await server(documentRequest('/'))
 		assert.equal(response.status, 200)
 		const html = await response.text()
-		assert.match(html, /<nav id="toolbar"><a class="home">home<\/a><!--meeko:portal:t0--><button type="button" class="save" data-meeko="0" data-meeko-s-[0-9a-f]{8}="">Guardar <!--meeko:text:0-->0<!--\/meeko:text:0--><\/button><!--\/meeko:portal:t0--><\/nav>/)
+		assert.match(html, /<nav id="toolbar"><a class="home">home<\/a><!--mo:t0--><button type="button" class="save" data-meeko="0" data-meeko-s-[0-9a-f]{8}="">Guardar <!--mt0-->0<!--\/m--><\/button><!--\/m--><\/nav>/)
 		// Content for body goes after the application and before Meeko's scripts.
-		assert.match(html, /<\/main><\/div><!--meeko:portal:t1--><div class="toast"[^>]*>Hola<\/div><!--\/meeko:portal:t1--><script id="meeko-payload"/)
+		assert.match(html, /<\/main><\/div><!--mo:t1--><div class="toast"[^>]*>Hola<\/div><!--\/m--><script id="meeko-payload"/)
 		browser.document.write(html)
 		const document = browser.document
 		const toolbar = document.getElementById('toolbar')!
@@ -454,7 +454,7 @@ test('the first HTML has each teleport in its target, hydrates without mismatch 
 		assert.ok(document.querySelector('.other-title'))
 		assert.equal(document.querySelector('.save'), null, 'the page left: its toolbar action left with it')
 		assert.equal(document.querySelector('.toast'), null)
-		assert.doesNotMatch(document.body.innerHTML, /meeko:portal/)
+		assert.doesNotMatch(document.body.innerHTML, /<!--mo(?::|-->)/)
 		assert.equal(toolbar.innerHTML, `<a class="home">home</a>`)
 		// Back to the page: the browser renders it and moves the content to its targets.
 		assert.equal(await navigation.navigate('/'), true)
@@ -481,11 +481,11 @@ test('render: stream and prerender place teleports in the first HTML too', async
 	const output = await mkdtemp(join(tmpdir(), 'meeko-teleport-prerender-'))
 	try {
 		const streamed = await (await handler(false)(documentRequest('/stream'))).text()
-		assert.match(streamed, /<nav id="toolbar"><a class="home">home<\/a><!--meeko:portal:t0--><button type="button" class="save"/)
-		assert.match(streamed, /<!--meeko:portal:t1--><div class="toast"[^>]*>Hola<\/div><!--\/meeko:portal:t1--><script id="meeko-payload"/)
+		assert.match(streamed, /<nav id="toolbar"><a class="home">home<\/a><!--mo:t0--><button type="button" class="save"/)
+		assert.match(streamed, /<!--mo:t1--><div class="toast"[^>]*>Hola<\/div><!--\/m--><script id="meeko-payload"/)
 		await prerenderRoutes({ routes, outputRoot: output, loadRoute: async (file) => sidecars[file]!, handler: handler(true) })
 		const html = await (await import('node:fs/promises')).readFile(join(output, 'static', 'index.html'), 'utf8')
-		assert.match(html, /<nav id="toolbar"><a class="home">home<\/a><!--meeko:portal:t0--><button type="button" class="save"/)
+		assert.match(html, /<nav id="toolbar"><a class="home">home<\/a><!--mo:t0--><button type="button" class="save"/)
 	} finally {
 		await rm(output, { recursive: true, force: true })
 		await cleanup()
@@ -506,7 +506,7 @@ test('a target that the page does not render fails in development and renders in
 		assert.equal(development.status, 500)
 		const production = await handler(true)(documentRequest('/missing'))
 		assert.equal(production.status, 200)
-		assert.match(await production.text(), /<p class="missing">x<\/p><!--meeko:teleport:0--><!--meeko:portal:t0--><b class="lost">x<\/b><!--\/meeko:portal:t0--><!--\/meeko:teleport:0-->/)
+		assert.match(await production.text(), /<p class="missing">x<\/p><!--mp0--><!--mo:t0--><b class="lost">x<\/b><!--\/m--><!--\/m-->/)
 		await handler(true)(documentRequest('/missing'))
 		assert.equal(logged.filter((message) => message.includes('to="#nope"')).length, 1, 'warned once')
 	} finally {

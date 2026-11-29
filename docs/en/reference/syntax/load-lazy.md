@@ -55,7 +55,7 @@ The value is a word, not an expression: it does not admit `{…}` and does not c
 In the server HTML, only the slot: the markers of an empty condition, with no element and no content.
 
 ```html
-<section class="comments"><!--meeko:if:1--><!--/meeko:if:1--></section>
+<section class="comments"><!--mi1--><!--/m--></section>
 ```
 
 Hydration finds that same empty slot, so no mismatch is possible. When the mode is met, the browser loads the module, renders the component in the slot and hydrates it like a normal child. In the client build, the component and what only it uses go in its chunk, which the page loads with `import()`.

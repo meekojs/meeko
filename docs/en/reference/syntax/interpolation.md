@@ -34,7 +34,7 @@ const unread = signal(3);
 </template>
 ```
 
-In SSR, with `name: "Ana"`, the paragraph says “Ana tiene 3 mensajes sin leer” (Ana has 3 unread messages); each value sits between two `<!--meeko:text:N-->` comments used by hydration to find its node. Changing `unread.value` only changes the number.
+In SSR, with `name: "Ana"`, the paragraph says “Ana tiene 3 mensajes sin leer” (Ana has 3 unread messages); each value sits between the `<!--mtN-->` and `<!--/m-->` comments used by hydration to find its node. Changing `unread.value` only changes the number.
 
 ## Attributes
 

@@ -63,7 +63,7 @@ Any other attribute is `MEEK114`.
 
 ## Result
 
-The content at the target, between comment markers (`<!--meeko:portal:…-->`); only a marker remains at its original location. Multiple teleports to the same target preserve their order on the page. In SSR, `to="body"` content goes after the application and before Meeko scripts, and `to="#id"` content goes inside that element, whether it renders before or after the teleport.
+The content at the target, between comment markers (`<!--mo:…-->` and `<!--/m-->`); only a marker remains at its original location. Multiple teleports to the same target preserve their order on the page. In SSR, `to="body"` content goes after the application and before Meeko scripts, and `to="#id"` content goes inside that element, whether it renders before or after the teleport.
 
 ## Examples
 

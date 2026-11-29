@@ -183,7 +183,7 @@ test('the static adapter builds a default 404 page without app/error.meeko', { t
 
 	const result = await buildProject(root)
 	const html = await readFile(join(result.output, '404.html'), 'utf8')
-	assert.match(html, /<h1[^>]*><!--meeko:text:\d+-->Page not found<!--\/meeko:text:\d+--><\/h1>/)
+	assert.match(html, /<h1[^>]*><!--mt\d+-->Page not found<!--\/m--><\/h1>/)
 	assert.match(html, /href="\/"[^>]*>Back to home<\/a>/)
 	assert.match(html, /"error":true/)
 })

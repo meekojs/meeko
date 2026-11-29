@@ -169,7 +169,7 @@ test('without a value the child mounts once the parent hydrates, and then reacts
 	mounted.__lazyReleased = 0
 	try {
 		const html = modules['Page']!.renderToString({})
-		assert.match(html, /<section class="zone"><span class="inside">i<\/span><!--meeko:if:\d+--><!--\/meeko:if:\d+--><\/section>/)
+		assert.match(html, /<section class="zone"><span class="inside">i<\/span><!--mi\d+--><!--\/m--><\/section>/)
 		assert.doesNotMatch(html, /dialog/)
 		const { root, release } = hydrated(modules, window)
 		assert.equal(root.querySelector('.dialog'), null, 'hydration keeps the empty region of the server')

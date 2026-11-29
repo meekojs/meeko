@@ -160,7 +160,7 @@ export function conformanceSuite(adapter: ConformanceAdapter, extra?: (suite: Co
 			const html = await response.text()
 			assert.match(html, /About conformance/)
 			// Text bindings carry hydration markers around the value.
-			assert.match(html, new RegExp(`<p id="platform">(?:<!--meeko:text:\\d+-->)?${platform}(?:<!--/meeko:text:\\d+-->)?</p>`))
+			assert.match(html, new RegExp(`<p id="platform">(?:<!--mt\\d+-->)?${platform}(?:<!--/m-->)?</p>`))
 			// server.contentSecurityPolicy: a fresh nonce per SSR response in script-src, and none next to 'unsafe-inline'.
 			const csp = response.headers.get('content-security-policy') ?? ''
 			const nonce = /script-src 'self' 'nonce-([A-Za-z0-9_-]+)'/.exec(csp)?.[1]
@@ -254,7 +254,7 @@ export function conformanceSuite(adapter: ConformanceAdapter, extra?: (suite: Co
 			assert.match(page.headers.get('content-type') ?? '', /^text\/html/)
 			const html = await page.text()
 			assert.match(html, /<div class="site-root">.*<div class="app-shell"[^>]*>.*<section id="app-error">/s)
-			assert.match(html, /Error (?:<!--meeko:text:\d+-->)?404/)
+			assert.match(html, /Error (?:<!--mt\d+-->)?404/)
 			assert.match(html, /<script id="meeko-payload" type="application\/json">\{[^<]*"error":true/)
 			assert.match(html, /<script type="module" nonce="[^"]+" src="\/assets\/[^"]+\.js"><\/script>/)
 			const navigation = await fetch(`${origin}/missing-page`, { headers: { accept: 'application/meeko+json' } })

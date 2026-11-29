@@ -17,6 +17,7 @@ import { attributeValue, escapeHtml } from '../../core/server'
  * a component. Keys that start with `on` are rejected: event handlers never come from data.
  */
 import { elementAccepts, elementAttributeNames } from '../../shared/html-attributes'
+import { regionHtml, regionStart } from '../../shared/hydration-markers'
 
 /** Elements that `<component is>` refuses: document metadata, scripts, embedded documents and raw text. */
 const forbiddenTagNames = 'base body embed fencedframe head html iframe link meta noscript object param script slot style template textarea title'
@@ -171,7 +172,7 @@ export function renderElementTag<const T>(value: T, render: (tag: TagPart<T>) =>
 export function renderDynamic<const T extends string>(id: number, value: T, element: (tag: T) => string, component: (value: never) => string, content: boolean, svg?: boolean): string
 export function renderDynamic<const T>(id: number, value: T, element: (tag: TagPart<T>) => string, component: (value: ComponentPart<T>) => string, content: boolean, svg?: boolean): string
 export function renderDynamic(id: number, value: unknown, element: (tag: never) => string, component: (value: never) => string, content: boolean, svg = false): string {
-	if (typeof value === 'string') return `<!--meeko:component:${id}-->${element(dynamicTagName(value, content, svg) as never)}<!--/meeko:component:${id}-->`
+	if (typeof value === 'string') return regionHtml(regionStart('component', id), element(dynamicTagName(value, content, svg) as never))
 	return component(value as never)
 }
 

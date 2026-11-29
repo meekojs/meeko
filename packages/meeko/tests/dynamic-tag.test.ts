@@ -115,8 +115,8 @@ test('the button renders <button> without href and <a> with it, each with its ow
 	const { component, cleanup } = await load({ Button: button }, 'Button')
 	try {
 		const label = `
-  <!--meeko:if:0--><!--/meeko:if:0-->
-  <span class="button__label"><!--meeko:snippet:1--><!--/meeko:snippet:1--><!--meeko:snippet:2--><!--/meeko:snippet:2--><!--meeko:snippet:3--><!--/meeko:snippet:3--></span>
+  <!--mi0--><!--/m-->
+  <span class="button__label"><!--ms1--><!--/m--><!--ms2--><!--/m--><!--ms3--><!--/m--></span>
 `
 		// Without href: <button> with type and disabled; target and rel do not apply to it.
 		assert.equal(component.renderToString({ type: 'submit', disabled: true, target: '_blank' }), `<button class="button" aria-disabled="true" type="submit" disabled="" data-meeko="0">${label}</button>`)
@@ -365,7 +365,7 @@ const tag = signal(props.as);
 			)
 		}
 		// `tag.value` may be any string: the element sits in a component region, with its content as a snippet.
-		assert.equal(component.renderToString({ as: 'p' }), `<div><!--meeko:component:1--><p class="box" data-meeko="0"><!--meeko:snippet:0-->x<!--/meeko:snippet:0--></p><!--/meeko:component:1--><i data-meeko="1"></i><b data-meeko="2"></b><u data-meeko="3"></u></div>`)
+		assert.equal(component.renderToString({ as: 'p' }), `<div><!--mc1--><p class="box" data-meeko="0"><!--ms0-->x<!--/m--></p><!--/m--><i data-meeko="1"></i><b data-meeko="2"></b><u data-meeko="3"></u></div>`)
 		const root = window.document.createElement('main')
 		const rendered = component.renderWithState({ as: 'p' })
 		root.innerHTML = rendered.html
@@ -854,7 +854,7 @@ const view = (): "section" | "article" | Component<{ title: string }> => kind.va
 	const window = new Window()
 	try {
 		const rendered = component.renderWithState({})
-		assert.match(rendered.html, /^<main><!--meeko:component:1--><section class="box" title="Uno" data-meeko="0"><!--meeko:snippet:0--><b class="text"><!--meeko:text:0-->Uno<!--\/meeko:text:0--><\/b><!--\/meeko:snippet:0--><\/section><!--\/meeko:component:1-->/)
+		assert.match(rendered.html, /^<main><!--mc1--><section class="box" title="Uno" data-meeko="0"><!--ms0--><b class="text"><!--mt0-->Uno<!--\/m--><\/b><!--\/m--><\/section><!--\/m-->/)
 		const root = window.document.createElement('main')
 		window.document.body.appendChild(root)
 		root.innerHTML = rendered.html
@@ -887,7 +887,7 @@ const view = (): "section" | "article" | Component<{ title: string }> => kind.va
 		const second = await load({ Panel: panel, Host: panelHost }, 'Host')
 		try {
 			const html = second.component.renderToString({})
-			assert.match(html, /<!--meeko:component:1--><aside class="panel" data-meeko="0"><h2>/)
+			assert.match(html, /<!--mc1--><aside class="panel" data-meeko="0"><h2>/)
 			assert.match(html, /<b class="text">/)
 		} finally {
 			await second.cleanup()
@@ -956,7 +956,7 @@ import * as Panel from "./Panel.meeko";
 <template><component is="Panel" bind:title="'Hola'"><p class="inside">dentro</p></component></template>`
 	const { component, cleanup } = await load({ Panel: panel, Parent: parent }, 'Parent')
 	try {
-		assert.match(component.renderToString({}), /^<!--meeko:component:0--><aside class="panel" data-meeko="0"><h2><!--meeko:text:0-->Hola<!--\/meeko:text:0--><\/h2><!--meeko:snippet:0--><p class="inside">dentro<\/p><!--\/meeko:snippet:0-->/)
+		assert.match(component.renderToString({}), /^<!--mc0--><aside class="panel" data-meeko="0"><h2><!--mt0-->Hola<!--\/m--><\/h2><!--ms0--><p class="inside">dentro<\/p><!--\/m-->/)
 	} finally {
 		await cleanup()
 	}

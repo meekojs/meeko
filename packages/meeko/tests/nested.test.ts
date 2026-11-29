@@ -7,6 +7,7 @@ import { createServer } from 'vite'
 import { compile } from '../src/compiler.ts'
 import { MeekoCompileError } from '../src/compiler/parser/sfc.ts'
 import { meeko } from '../src/vite.ts'
+import { withoutRegionEnd } from './helpers/markers.ts'
 
 interface NestedModule {
 	renderToString(props: { initial: string }): string
@@ -116,7 +117,7 @@ test('el estado SSR de un hijo anidado se transfiere sin depender del valor alea
 	const window = new Window()
 	try {
 		const rendered = component.renderWithState({ label: 'Nested' })
-		assert.match(rendered.html, /meeko:component:0:%7B%22token%22%3A/)
+		assert.match(rendered.html, /<!--mc0\{"token":/)
 		const root = window.document.createElement('main')
 		root.innerHTML = rendered.html
 		const before = root.textContent
@@ -184,7 +185,7 @@ test('un marcador hijo incompleto informa componente y posición de origen', asy
 	const window = new Window()
 	try {
 		const root = window.document.createElement('main')
-		root.innerHTML = component.renderToString({ initial: 'Start' }).replace('<!--/meeko:component:0-->', '')
+		root.innerHTML = withoutRegionEnd(component.renderToString({ initial: 'Start' }), 'mc0')
 		assert.throws(() => component.hydrate(root as unknown as Element, { initial: 'Start' }), /Hydration mismatch in Parent\.meeko:\d+:\d+ \(component Child\)/)
 	} finally {
 		window.happyDOM.abort()

@@ -611,8 +611,8 @@ test("defineModel shares the parent's signal and keeps a local one from its defa
 		const text = (selector: string): string => root.querySelector(selector)?.textContent ?? ''
 		assert.equal(text('.state'), 'Ada|true|10')
 		// The child's state transfer keeps its own model and skips the parent's signals.
-		const marker = /<!--meeko:component:\d+:([^>]*)-->/.exec(rendered.html)?.[1]
-		assert.deepEqual(JSON.parse(decodeURIComponent(marker ?? '')), { count: 10 })
+		const marker = /<!--mc\d+(\{[^>]*)-->/.exec(rendered.html)?.[1]
+		assert.deepEqual(JSON.parse(marker ?? ''), { count: 10 })
 		const release = component.hydrate(root as unknown as Element, {}, rendered.state)
 		const inner = root.querySelector('input.inner') as unknown as HTMLInputElement
 		inner.value = 'Linus'

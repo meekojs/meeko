@@ -11,6 +11,7 @@ import { compile } from '../src/compiler.ts'
 import { MeekoCompileError } from '../src/compiler/parser/sfc.ts'
 import { checkApp } from '../src/framework/check-app.ts'
 import { prepareFrameworkTypeDeclarations } from '../src/framework/type-declarations.ts'
+import { stripMarkers } from './helpers/markers.ts'
 import { polymorphicButton } from './helpers/polymorphic-button.ts'
 import { createTempProject } from './helpers/temp-project.ts'
 
@@ -89,7 +90,7 @@ const clicks = signal(0);
 </script>
 <template><component is="props.to !== undefined ? 'MeekoLink' : props.href !== undefined ? 'a' : 'button'" class="button" bind:to="props.to" bind:href="props.href" bind:type="props.type ?? 'button'" title="Abrir" on:click="() => clicks.value++"><span class="label">Abrir</span><b class="clicks">{clicks.value}</b></component></template>`
 
-const strip = (html: string): string => html.replace(/<!--\/?meeko:[^>]*-->/g, '')
+const strip = (html: string): string => stripMarkers(html)
 
 test('a name in is compiles each branch on its own: <MeekoLink> builds its href, the tags take their attributes', () => {
 	const { code } = compile(button, 'Button.meeko')

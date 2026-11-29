@@ -49,7 +49,7 @@ function close(): void {
 
 ## Resultado
 
-El contenido del snippet, entre los comentarios `<!--meeko:snippet:N-->` y `<!--/meeko:snippet:N-->`, dentro del DOM del hijo. Pertenece al ámbito reactivo del padre: lee sus señales y se actualiza cuando cambian, o cuando cambian los argumentos, sin volver a pintarse. Con un snippet ausente, sólo quedan las marcas.
+El contenido del snippet, entre los comentarios `<!--msN-->` y `<!--/m-->`, dentro del DOM del hijo. Pertenece al ámbito reactivo del padre: lee sus señales y se actualiza cuando cambian, o cuando cambian los argumentos, sin volver a pintarse. Con un snippet ausente, sólo quedan las marcas.
 
 ## Ejemplos
 

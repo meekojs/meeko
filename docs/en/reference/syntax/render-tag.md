@@ -50,7 +50,7 @@ function close(): void {
 
 ## Result
 
-The snippet content, between the `<!--meeko:snippet:N-->` and `<!--/meeko:snippet:N-->` comments, inside the child's DOM. It belongs to the parent's reactive scope: it reads its signals and updates when they or the arguments change, without rendering again. With a missing snippet, only the markers remain.
+The snippet content, between the `<!--msN-->` and `<!--/m-->` comments, inside the child's DOM. It belongs to the parent's reactive scope: it reads its signals and updates when they or the arguments change, without rendering again. With a missing snippet, only the markers remain.
 
 ## Examples
 

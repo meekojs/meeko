@@ -54,7 +54,7 @@ El valor es una palabra, no una expresión: no admite `{…}` ni cambia en ejecu
 En el HTML del servidor, sólo el hueco: los marcadores de una condición vacía, sin elemento ni contenido.
 
 ```html
-<section class="comments"><!--meeko:if:1--><!--/meeko:if:1--></section>
+<section class="comments"><!--mi1--><!--/m--></section>
 ```
 
 La hidratación encuentra ese mismo hueco vacío, así que no hay desajuste posible. Cuando se cumple el modo, el navegador carga el módulo, renderiza el componente en el hueco y lo hidrata como a un hijo normal. En el build de cliente, el componente y lo que sólo él usa van en su chunk, que la página carga con `import()`.

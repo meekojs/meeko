@@ -25,6 +25,7 @@ import { loadMeekoConfig } from '../src/framework/config.ts'
 import { buildProject } from '../src/framework/project.ts'
 import { prepareFrameworkTypeDeclarations } from '../src/framework/type-declarations.ts'
 import { resolveThemeConfig, THEME_TRANSITION_ATTRIBUTE, themeScript } from '../src/shared/theme.ts'
+import { stripMarkers } from './helpers/markers.ts'
 import { staticAppConfig, writeStaticApp } from './helpers/static-app.ts'
 import { createTempProject, tempProject } from './helpers/temp-project.ts'
 
@@ -96,7 +97,7 @@ async function serve(modules: Record<string, ClientComponent>, config: DocumentC
 const page = (url: string, headers: Record<string, string> = {}) => new Request(url, { headers: { accept: 'text/html', ...headers } })
 
 /** The body HTML without the hydration markers of text and components. */
-const bare = (html: string): string => html.replace(/<!--\/?meeko:(?:text|component)[^>]*-->/g, '')
+const bare = (html: string): string => stripMarkers(html)
 
 /** Runs the inline script against a happy-dom window, as the browser runs it while it parses `<head>`. */
 function runScript(config: ResolvedThemeConfig, setup: { cookie?: string; stored?: string; dark?: boolean; className?: string } = {}) {

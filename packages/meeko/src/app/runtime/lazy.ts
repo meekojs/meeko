@@ -1,6 +1,7 @@
 import type { DomScope } from './renderer'
 
 import { signal } from '../../core/reactivity'
+import { regionHtml, regionStart } from '../../shared/hydration-markers'
 import { componentErrorReporter } from './component-errors'
 import { bindIf, markerRegion } from './renderer'
 
@@ -26,7 +27,7 @@ export const idleFallbackDelay = 200
  * su hidratación no puede desajustarse.
  */
 export function renderLazy(id: number): string {
-	return `<!--meeko:if:${id}--><!--/meeko:if:${id}-->`
+	return regionHtml(regionStart('if', id), '')
 }
 
 /**

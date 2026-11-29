@@ -33,6 +33,7 @@ import { contentSecurityPolicy } from '../src/server/runtime/csp.ts'
 import { themeEndpoint, themeReturnPath } from '../src/server/runtime/theme-endpoint.ts'
 import { themeToggleGroupLabel, themeToggleItems, themeToggleKeyTarget, themeToggleMode, themeToggleStatus } from '../src/shared/theme-toggle.ts'
 import { resolveThemeConfig, THEME_ENDPOINT, themeStyle } from '../src/shared/theme.ts'
+import { stripMarkers } from './helpers/markers.ts'
 import { staticAppConfig, writeStaticApp } from './helpers/static-app.ts'
 import { createTempProject, tempProject } from './helpers/temp-project.ts'
 import { languageProject } from './language-server-workspace.ts'
@@ -377,7 +378,7 @@ async function serve(modules: Record<string, ClientComponent>, config: DocumentC
 const page = (url: string, headers: Record<string, string> = {}) => new Request(url, { headers: { accept: 'text/html', ...headers } })
 
 /** The body HTML without the hydration markers. */
-const bare = (html: string): string => html.replace(/<!--\/?meeko:[^>]*-->/g, '')
+const bare = (html: string): string => stripMarkers(html)
 
 test('SSR paints every icon and the CSS shows the choice: data-theme-choice with the cookie, the default without it', { timeout: 30_000 }, async () => {
 	const { modules, cleanup } = await loadModules()
