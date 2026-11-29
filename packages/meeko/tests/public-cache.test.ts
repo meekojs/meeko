@@ -29,6 +29,16 @@ test('patterns: * stays in a segment, ** crosses them, the first match wins and 
 	assert.equal(publicCacheFor({ '/a.b': 'x' }, '/aXb'), undefined, 'a . is literal')
 })
 
+test('patterns with repeated wildcards do not backtrack, and ** crosses a line break in a name', () => {
+	const start = Date.now()
+	assert.equal(publicCacheFor({ '/**********************x': 'slow' }, `/${'a'.repeat(200)}`), undefined)
+	assert.equal(publicCacheFor({ '/**/**/**/**/**/**/**/**/*.png': 'deep' }, `/${'a/'.repeat(30)}b.jpg`), undefined)
+	assert.equal(publicCacheFor({ '/**/**/*.png': 'deep' }, '/a/b/c.png'), 'deep')
+	assert.equal(publicCacheFor({ '/***': 'all' }, '/a/b'), 'all')
+	assert.ok(Date.now() - start < 1000, 'the expressions answer at once')
+	assert.equal(publicCacheFor({ '/**': 'all' }, '/a\nb.png'), 'all')
+})
+
 test('precedence: a matching false stops the search', () => {
 	const rules = { '/img/raw/**': false, '/img/**': 'long' } as const
 	assert.equal(publicCacheFor(rules, '/img/raw/a.png'), undefined)

@@ -115,7 +115,12 @@ export function bindLazy<M>(scope: DomScope, id: number, mode: LazyLoadMode, loa
 			(value) => {
 				if (released) return
 				module = value
-				ready.value = true
+				// Showing the region renders and hydrates the child at once: what it throws is reported too.
+				try {
+					ready.value = true
+				} catch (error) {
+					report(error)
+				}
 			},
 			(error: unknown) => {
 				if (!released) report(error)

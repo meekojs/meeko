@@ -410,6 +410,38 @@ test('a module that fails to load goes to the error handler and leaves the regio
 	}
 })
 
+test('a lazy child that throws while it mounts goes to the error handler, not to an unhandled rejection', async () => {
+	const window = new Window()
+	const errors: unknown[][] = []
+	const rejections: unknown[] = []
+	const original = console.error
+	const onRejection = (reason: unknown): void => void rejections.push(reason)
+	console.error = (...args: unknown[]) => errors.push(args)
+	process.on('unhandledRejection', onRejection)
+	const bad = `<script lang="ts">
+const props = defineProps<{ title: string; count: number }>();
+if (props.title === "Hola") throw new Error("child setup boom");
+</script>
+<template><div class="dialog">{props.title}</div></template>
+`
+	const { modules, cleanup } = await load({ 'Dialog.meeko': bad, 'Page.meeko': page('load:lazy') })
+	try {
+		const { root, release } = hydrated(modules, window)
+		await flush()
+		await flush()
+		assert.deepEqual(rejections, [])
+		assert.equal(errors.length, 1)
+		assert.match(errors[0]!.map(String).join(' '), /child setup boom/)
+		assert.equal(root.querySelector('.dialog'), null)
+		release()
+	} finally {
+		process.off('unhandledRejection', onRejection)
+		console.error = original
+		window.happyDOM.abort()
+		await cleanup()
+	}
+})
+
 test('meeko check reads a load:lazy tag as any component tag: its props, events and snippets', { timeout: 120_000 }, async () => {
 	const parentDirectory = resolve('.meeko')
 	await mkdir(parentDirectory, { recursive: true })

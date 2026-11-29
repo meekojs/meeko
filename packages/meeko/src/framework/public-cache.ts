@@ -1,4 +1,4 @@
-import { readdir } from 'node:fs/promises'
+import { readdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { assetKey } from './asset-key'
@@ -23,38 +23,51 @@ export function validatePublicCache(server: Record<string, unknown>, file: strin
 
 /** Turns a pattern with `*` (within a segment) and `**` (across segments) into an anchored expression. */
 function patternExpression(pattern: string): RegExp {
+	// Three or more `*` mean `**`, and a repeated `**/` means one: the expression never backtracks over them.
+	const normal = pattern.replace(/\*{3,}/g, '**').replace(/(?:\*\*\/){2,}/g, '**/')
 	let source = ''
-	for (let index = 0; index < pattern.length; index++) {
-		const character = pattern[index]!
+	for (let index = 0; index < normal.length; index++) {
+		const character = normal[index]!
 		if (character !== '*') {
 			source += character.replace(/[.+?^${}()|[\]\\]/g, '\\$&')
 			continue
 		}
-		if (pattern[index + 1] === '*') {
+		if (normal[index + 1] === '*') {
 			index++
 			// `**/` also matches no folder at all: `/**/*.png` includes `/a.png`.
-			if (pattern[index + 1] === '/') {
+			if (normal[index + 1] === '/') {
 				index++
 				source += '(?:.*/)?'
 			} else source += '.*'
 		} else source += '[^/]*'
 	}
-	return new RegExp(`^${source}$`)
+	return new RegExp(`^${source}$`, 's')
+}
+
+/** The rules of `server.publicCache` compiled once, in the order written. */
+function compileRules(rules: PublicCacheRules): readonly (readonly [RegExp, string | false])[] {
+	return Object.entries(rules).map(([pattern, value]) => [patternExpression(pattern), value] as const)
+}
+
+function matchRules(compiled: readonly (readonly [RegExp, string | false])[], path: string): string | undefined {
+	for (const [expression, value] of compiled) {
+		if (expression.test(path)) return value === false ? undefined : value.trim()
+	}
+	return undefined
 }
 
 /** The `Cache-Control` of the first pattern of `rules` that matches `path` (decoded, with `/`), or `undefined`. */
 export function publicCacheFor(rules: PublicCacheRules, path: string): string | undefined {
-	for (const [pattern, value] of Object.entries(rules)) {
-		if (patternExpression(pattern).test(path)) return value === false ? undefined : value.trim()
-	}
-	return undefined
+	return matchRules(compileRules(rules), path)
 }
 
 async function listPublic(directory: string, prefix: readonly string[]): Promise<string[][]> {
 	const found: string[][] = []
 	for (const entry of await readdir(directory, { withFileTypes: true }).catch(() => [])) {
-		if (entry.isDirectory()) found.push(...(await listPublic(join(directory, entry.name), [...prefix, entry.name])))
-		else if (entry.isFile()) found.push([...prefix, entry.name])
+		// A link counts as what it points to, as in the copy of `public/` that the build serves.
+		const kind = entry.isSymbolicLink() ? await stat(join(directory, entry.name)).catch(() => undefined) : entry
+		if (kind?.isDirectory()) found.push(...(await listPublic(join(directory, entry.name), [...prefix, entry.name])))
+		else if (kind?.isFile()) found.push([...prefix, entry.name])
 	}
 	return found
 }
@@ -67,8 +80,9 @@ async function listPublic(directory: string, prefix: readonly string[]): Promise
 export async function publicCacheControl(publicDirectory: string, rules: PublicCacheRules | undefined): Promise<Map<string, string>> {
 	const resolved = new Map<string, string>()
 	if (!rules || !Object.keys(rules).length) return resolved
+	const compiled = compileRules(rules)
 	for (const segments of await listPublic(publicDirectory, [])) {
-		const value = publicCacheFor(rules, `/${segments.join('/')}`)
+		const value = matchRules(compiled, `/${segments.join('/')}`)
 		if (value !== undefined) resolved.set(assetKey(segments), value)
 	}
 	return resolved
