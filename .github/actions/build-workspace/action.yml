@@ -9,7 +9,7 @@ runs:
         $tree = git rev-parse 'HEAD^{tree}'
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         $node = node --version
-        "key=workspace-v1-${{ runner.os }}-${{ runner.arch }}-$node-$tree" >> $env:GITHUB_OUTPUT
+        "key=workspace-v2-${{ runner.os }}-${{ runner.arch }}-$node-$tree" >> $env:GITHUB_OUTPUT
     - id: cache
       uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
       with:
@@ -19,6 +19,7 @@ runs:
           packages/*/dist
           packages/docs/src/**/*.d.meeko.ts
           packages/eslint-plugin/src/**/*.generated.ts
+          packages/prettier-plugin/src/**/*.generated.ts
     - if: steps.cache.outputs.cache-hit != 'true'
       shell: pwsh
       run: pnpm build:packages
@@ -31,3 +32,4 @@ runs:
           packages/*/dist
           packages/docs/src/**/*.d.meeko.ts
           packages/eslint-plugin/src/**/*.generated.ts
+          packages/prettier-plugin/src/**/*.generated.ts
