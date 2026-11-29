@@ -136,11 +136,38 @@ Para ello Meeko pone `history.scrollRestoration` en `manual`, añade `meekoEntry
 `mountClientApp` registra en el documento, una sola vez, listeners delegados (no hay uno por enlace) para `mouseover`/`mouseout`, `focusin`, `pointerdown` y `touchstart`. Cuando el lector señala un enlace interno, llama a `loadPage` con el archivo de la página de destino y con los de sus layouts, el mismo cargador que usa la navegación, de modo que el clic encuentra los módulos ya importados:
 
 - El cursor debe quedarse 65 ms sobre el enlace; salir antes, o moverlo a otro, cancela la espera. El foco de teclado, `pointerdown` y `touchstart` descargan de inmediato.
-- Sólo descarga el código: no ejecuta loaders ni middleware, no carga los módulos de opciones de ruta y no pide datos, así que no tiene efectos en el servidor.
+- Sólo descarga el código: no ejecuta loaders ni middleware, no carga los módulos de opciones de ruta y no pide datos, así que no tiene efectos en el servidor. Para pedir también los datos, véase [Precarga de los datos al apuntar a un enlace](#precarga-de-los-datos-al-apuntar-a-un-enlace).
 - Actúa sobre los enlaces que el router navegaría: mismo origen, con una ruta de la aplicación, sin `download`, sin un `target` distinto de `_self` y que no apunten a un fragmento de la página actual. Cada ruta se pide una vez; si la importación falla, la siguiente señal la intenta de nuevo y la navegación sigue informando del error como siempre.
 - No hace nada si `navigator.connection.saveData` es `true` o `effectiveType` es `2g` o `slow-2g` (cuando el navegador expone esa API), ni durante SSR.
 - `data-meeko-prefetch="false"` en un enlace lo excluye de la precarga; el clic navega igual.
 - `app.dispose()` retira los listeners y cancela la espera pendiente.
+
+### Precarga de los datos al apuntar a un enlace
+
+Desde `1.14`, un enlace puede pedir además, con la misma señal (65 ms de cursor quieto, foco, `pointerdown` o `touchstart`), los datos de navegación de su destino. Es opcional y por enlace, con el atributo `data-meeko-prefetch="data"`, que sirve igual en `<a>` y en `<MeekoLink>`:
+
+```html
+<MeekoLink
+	to="/orders/[id]"
+	bind:params="{ id: order.id }"
+	data-meeko-prefetch="data"
+>
+	Ver pedido
+</MeekoLink>
+```
+
+Sin el atributo, el enlace sólo descarga el código, como hasta ahora. La precarga de datos reutiliza exactamente la petición de la navegación: la misma URL con `Accept: application/meeko+json` (o el archivo `index.meeko.json` con `serverData: "static"`), un `GET` con `credentials: "same-origin"`. El servidor ejecuta su middleware y sus loaders igual que si fuera el clic. La navegación posterior a esa misma URL (ruta y query; el fragmento no cuenta) usa la respuesta precargada, o se une a la petición si aún está en curso, en lugar de pedirla otra vez. El middleware de ruta del navegador se sigue ejecutando al hacer clic, antes de usar la respuesta; si detiene o redirige la navegación, la respuesta se descarta.
+
+Reglas:
+
+- Una respuesta precargada se usa como máximo una vez y caduca a los 10 s desde que se pidió; después, el clic hace su petición normal. Sólo se guarda una: apuntar a otro enlace con datos descarta la anterior.
+- Se descarta, y su petición se aborta, ante cualquier invalidación (`invalidate()`, `useRoute().refresh()` o la cabecera `x-meeko-invalidate`), una escritura de `api.*` o `rpc.*` (cualquier método distinto de `GET` y toda llamada RPC salvo las de `useRpcQuery`), el envío de un formulario del documento, un cambio del token CSRF de la sesión (`<meta name="meeko-csrf-token">`, que un inicio o cierre de sesión renueva) o una navegación a otra URL. Al terminar una navegación se descarta lo que no haya usado.
+- Una petición fallida, una redirección, un error HTTP (también un `404`) o una respuesta HTML no navega ni muestra nada: se descarta sin seguirla y el clic hace su petición normal, que la trata como siempre.
+- Nunca ejecuta loaders ni efectos del navegador por adelantado. Por eso no actúa en las rutas `render: "client"`, ni en un host que pasa `loadRoute` o sin `serverData`: sus datos vienen de un loader del navegador.
+- No actúa sobre la página actual, durante una navegación pendiente, con `saveData` o en conexiones `2g` o `slow-2g`.
+- `app.dispose()` aborta la petición en curso y libera la respuesta guardada.
+
+Úsalo en enlaces que el lector suele abrir y cuyos loaders son baratos e idempotentes: cada señal puede costar una petición al servidor aunque el lector no haga clic. Un `fetch` propio con `POST` fuera de `api.*` y `rpc.*` no descarta la precarga; en ese caso, llama a `invalidate()` tras la escritura o no actives la precarga de datos en esos enlaces.
 
 ## View Transitions nativas
 

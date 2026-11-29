@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- **Un enlace puede pedir por adelantado los datos de su página.** Con `data-meeko-prefetch="data"` (en `<a>` o `<MeekoLink>`), al apuntar al enlace el router hace, además de descargar el código, la misma petición de datos que la navegación; el clic usa esa respuesta o se une a la petición en curso. La respuesta se usa una sola vez, caduca a los 10 s y se descarta ante una invalidación, una escritura de `api.*` o `rpc.*`, el envío de un formulario, un cambio del token CSRF de la sesión o una navegación a otra URL. Un fallo, una redirección o un error de la precarga no navega: el clic hace su petición normal. No actúa con `Save-Data` ni en 2G, ni en rutas cuyos datos vienen de un loader del navegador, que nunca se ejecuta por adelantado. Sin el atributo nada cambia. Desde 1.14.0.
 - **`server.publicCache` da `Cache-Control` a los archivos de `public/` de la aplicación.** Cada clave es un patrón de ruta pública (`*` dentro de un segmento, `**` entre segmentos) y el valor es la cabecera literal o `false` para dejar el comportamiento por defecto; gana el primer patrón que coincide. Se resuelve en el build, viaja en el manifiesto de assets (`AssetRecord.cacheControl`) y lo sirven `meeko start` y los adaptadores `node`, `bun`, `deno` y `cloudflare`. No afecta a `/assets/` con hash, a los archivos de módulos ni a las páginas; `meeko dev` no lo aplica y el adaptador `static` lo rechaza con un error de configuración. Desde 1.14.0.
 
 ## 1.13.0 — 2026-11-29

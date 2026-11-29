@@ -17,7 +17,7 @@ import { markingObserver } from '../../core/error-observer'
 import { batch, finishWithCleanup, runDry, signal, untrack } from '../../core/reactivity'
 import { ClientError } from '../../shared/clients'
 import { errorTitleEntry, routeHeadInput } from '../../shared/head'
-import { checkDataKey, invalidateAll, registerDataDependent } from '../../shared/invalidation'
+import { checkDataKey, invalidateAll, registerDataDependent, watchDataChanges } from '../../shared/invalidation'
 import { resolveThemeConfig, THEME_STATE_KEY } from '../../shared/theme'
 import { provideResourceCache, ResourceCache, ResourceScope, withResourceScope } from '../composables/resources/engine'
 import { provideBrowserWindow } from '../composables/useStorage'
@@ -239,6 +239,12 @@ const emptyOutlet: Component<Record<string, unknown>> = {
 /** Milliseconds a pointer must rest on a link before the code of its route starts downloading. */
 const prefetchHoverDelay = 65
 
+/**
+ * Milliseconds the navigation data that a `data-meeko-prefetch="data"` link requested ahead of its
+ * click stays usable, counted from the request: a click after that requests it again.
+ */
+const dataPrefetchTtl = 10_000
+
 /** `true` when the reader asked to save data or the connection is 2G: nothing downloads ahead of a click. */
 function saveDataActive(browser: Window): boolean {
 	const connection = (browser.navigator as (Window['navigator'] & { connection?: { saveData?: boolean; effectiveType?: string } }) | undefined)?.connection
@@ -256,6 +262,23 @@ function staticPayloadUrl(url: URL): string {
 	target.search = ''
 	target.hash = ''
 	return target.href
+}
+
+/** The navigation data of one URL, requested ahead of the click on a link to it. */
+interface DataPrefetch {
+	/** The URL without its fragment: the same request. */
+	readonly key: string
+	readonly control: AbortController
+	/** The response, or `undefined` when it cannot be used (failure, redirect, error, document). */
+	readonly response: Promise<Response | undefined>
+	/** The CSRF token of the session when it was requested. */
+	readonly session: string | null
+	readonly timer: ReturnType<Window['setTimeout']>
+}
+
+/** The request of a navigation to `url`: the fragment never reaches the server. */
+function dataPrefetchKey(url: URL): string {
+	return url.href.split('#')[0]!
 }
 
 /**
@@ -605,6 +628,16 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	/** The ndjson read of the committed stream route; the next commit cancels it. */
 	let activeStream: AbortController | undefined
 	let disposed = false
+	/** The navigation data that a `data-meeko-prefetch="data"` link requested ahead of its click. */
+	let dataPrefetch: DataPrefetch | undefined
+	/** Drops the prefetched data, aborting its request or the read of its response. */
+	const discardDataPrefetch = (): void => {
+		const entry = dataPrefetch
+		if (!entry) return
+		dataPrefetch = undefined
+		browser.clearTimeout(entry.timer)
+		entry.control.abort()
+	}
 	let stableUrl = browser.location.href
 	/** A fragment-only change of the committed URL (history, a fragment link or `navigate("#x")`) updates `useRoute().url`. */
 	const syncFragment = (url: URL): void => {
@@ -817,7 +850,8 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			// after it: `createTree` awaits the same imports below, where a failed one is reported.
 			for (const file of [route.file, ...route.layouts.slice(Math.min(context.retainedLayouts, layouts.length))]) void options.loadPage(file).catch(() => {})
 			// A static host serves each page's payload as a file next to its index.html.
-			const response = await requestPayload(context.url, context.signal)
+			// The response a link prefetched for this URL, once, or the request of every navigation.
+			const response = await (takeDataPrefetch(context.url, context.signal) ?? requestPayload(context.url, context.signal))
 			// A loader or middleware redirect: follow it instead of this navigation. A browser fetch
 			// reports a followed redirect; a custom fetch may hand back the 3xx response itself.
 			const location = response.status >= 300 && response.status < 400 ? response.headers.get('location') : null
@@ -1203,6 +1237,8 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		viewTransitions.skip()
 		const trace = traceNavigation(browser, context.match?.route.id ?? null)
 		const token = ++navigationCount
+		// Only this URL may use the data a link prefetched; that of any other is dropped.
+		if (dataPrefetch && dataPrefetch.key !== dataPrefetchKey(context.url)) discardDataPrefetch()
 		const initialLoad = initialClientLoad
 		initialClientLoad = false
 		pending.value = true
@@ -1224,6 +1260,8 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			if (token === navigationCount) {
 				pending.value = false
 				markNavigation(false)
+				// What the navigation did not use belongs to the page it left.
+				discardDataPrefetch()
 			}
 		}
 	}
@@ -1266,6 +1304,54 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		}
 	}
 	browser.document.addEventListener('click', onClick)
+	/** The CSRF token of the session, which a login or a logout rotates. */
+	const sessionToken = (): string | null => browser.document.querySelector('meta[name="meeko-csrf-token"]')?.getAttribute('content') ?? null
+	// A form submission is an action of its own: what was prefetched before it may be stale.
+	const onSubmit = (): void => discardDataPrefetch()
+	browser.document.addEventListener('submit', onSubmit, { capture: true })
+	const releaseDataChanges = watchDataChanges(discardDataPrefetch)
+	/**
+	 * Requests ahead of its click the navigation data of a link with `data-meeko-prefetch="data"`:
+	 * the same request the navigation makes, only for routes whose data comes from the server or a
+	 * static payload file. A browser loader never runs ahead: it may have effects of its own.
+	 */
+	const prefetchData = (anchor: HTMLAnchorElement, link: { url: URL; match: RouteMatch }): void => {
+		if (anchor.getAttribute('data-meeko-prefetch') !== 'data' || !options.serverData || options.loadRoute || link.match.route.render === 'client' || pending.value) return
+		const key = dataPrefetchKey(link.url)
+		// The page on screen already has its data, and a request in flight or a response is reused.
+		if (key === dataPrefetchKey(committedPage.url) || dataPrefetch?.key === key) return
+		discardDataPrefetch()
+		const control = new AbortController()
+		const drop = (): undefined => {
+			if (dataPrefetch?.control === control) discardDataPrefetch()
+			return undefined
+		}
+		// Only a payload the navigation would commit is kept: a redirect, an error, a 404 or a document
+		// is dropped without following it, and the click then makes its own request.
+		const response = new Promise<Response>((resolve) => resolve(requestPayload(link.url, control.signal))).then((answer) => {
+			if (answer.ok && !answer.redirected && !(answer.headers.get('content-type') ?? '').toLowerCase().startsWith('text/html')) return answer
+			void answer.body?.cancel().catch(() => {})
+			return drop()
+		}, drop)
+		dataPrefetch = { key, control, response, session: sessionToken(), timer: browser.setTimeout(drop, dataPrefetchTtl) }
+	}
+	/**
+	 * The prefetched response of `url`, at most once: the navigation takes the request in flight or its
+	 * response, and its own cancellation cancels it. `undefined` when there is none, or when the
+	 * session changed since: the navigation then makes its usual request.
+	 */
+	const takeDataPrefetch = (url: URL, signal: AbortSignal): Promise<Response> | undefined => {
+		const entry = dataPrefetch
+		if (!entry || entry.key !== dataPrefetchKey(url)) return undefined
+		dataPrefetch = undefined
+		browser.clearTimeout(entry.timer)
+		if (entry.session !== sessionToken() || signal.aborted) {
+			entry.control.abort()
+			return undefined
+		}
+		signal.addEventListener('abort', () => entry.control.abort(signal.reason), { once: true })
+		return entry.response.then((response) => response ?? requestPayload(url, signal))
+	}
 	// The code of a route starts downloading when the reader points at one of its links, before the
 	// click. Only the imports of the page and its layouts: no loader runs and no data is requested.
 	// The route of the first render is already loaded.
@@ -1274,6 +1360,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		if (disposed || anchor.getAttribute('data-meeko-prefetch') === 'false' || saveDataActive(browser)) return
 		const link = internalLink(anchor)
 		if (!link) return
+		prefetchData(anchor, link)
 		const route = link.match.route
 		if (prefetched.has(route.id)) return
 		prefetched.add(route.id)
@@ -1346,6 +1433,9 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			activeStream?.abort()
 			recovery.dispose()
 			browser.document.removeEventListener('click', onClick)
+			browser.document.removeEventListener('submit', onSubmit, { capture: true })
+			releaseDataChanges()
+			discardDataPrefetch()
 			cancelHover()
 			browser.document.removeEventListener('mouseover', onHover)
 			browser.document.removeEventListener('mouseout', onHoverEnd)

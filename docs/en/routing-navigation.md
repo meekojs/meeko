@@ -1,5 +1,5 @@
 ---
-source-hash: 87cd0f91781bd6ad09e33e40a9a6535813f9bcebdee6fce2176a5ebe00440f54
+source-hash: bf44b6652a23341168fb7d8efa09fafa1b56999125c410ee93dfdf1ba1afe33b
 ---
 
 # Navigation
@@ -23,6 +23,8 @@ Both render an `<a>` and share the same navigation. `to` is the route ID; `param
 An ordinary internal `<a href>` can also navigate without a reload. Modified clicks, downloads and external links keep browser behavior. A fragment-only change does not reload data; back and forward restore scroll. [See the full rules](routing-navigation-reference.md#links-anchors-and-scrolling).
 
 When you point at an internal link (cursor still for a moment, keyboard focus or the start of a touch), Meeko starts downloading the code for its page and its layouts, so the click finds it loaded. It runs no loaders and requests no data, and it does nothing with `saveData` or on 2G connections. Exclude a link with `data-meeko-prefetch="false"`. [See details](routing-navigation-reference.md#preloading-code-when-pointing-at-a-link).
+
+Since `1.14`, a link with `data-meeko-prefetch="data"` (on `<a>` or on `<MeekoLink>`) also requests its page's data from the server ahead of time, with the same request the navigation will make; the click uses that response instead of waiting to request it. It is used only once, expires after 10 s and is dropped on an invalidation, a mutation, a form submission, a session change or a navigation to another URL. It runs no browser loaders. [See details](routing-navigation-reference.md#preloading-data-when-pointing-at-a-link).
 
 ## Native View Transitions
 

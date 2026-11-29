@@ -103,6 +103,32 @@ export function registerDataDependent(dependent: DataDependent): () => void {
 	}
 }
 
+const changeWatchers = new Set<() => void>()
+
+/**
+ * @internal Observes every change of the application's data that the browser learns of: an
+ * invalidation (`invalidate`, `useRoute().refresh()`, the `x-meeko-invalidate` header) and every
+ * write that `api.*` and `rpc.*` send or receive an answer to. The watcher runs synchronously and
+ * cannot stop the change; the prefetched data of a link listens to it to drop what may be stale.
+ */
+export function watchDataChanges(watcher: () => void): () => void {
+	changeWatchers.add(watcher)
+	return () => {
+		changeWatchers.delete(watcher)
+	}
+}
+
+/** @internal Tells the watchers of {@link watchDataChanges} that data may have changed. */
+export function notifyDataChange(): void {
+	for (const watcher of [...changeWatchers]) {
+		try {
+			watcher()
+		} catch {
+			/* A watcher never fails the write or the invalidation that notified it. */
+		}
+	}
+}
+
 /** Keys waiting for the next batch, or `true` for everything. */
 let queued: Set<string> | true | undefined
 let batch: Promise<void> | undefined
@@ -135,6 +161,7 @@ function runBatch(): Promise<void> {
  * end together, shares one batch: each dependent refreshes once.
  */
 function schedule(keys: Set<string> | true): Promise<void> {
+	notifyDataChange()
 	if (dependents.size === 0) return Promise.resolve()
 	if (keys === true || queued === true) queued = true
 	else {

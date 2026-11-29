@@ -1,4 +1,4 @@
-import { applyInvalidation, INVALIDATE_HEADER } from './invalidation'
+import { applyInvalidation, INVALIDATE_HEADER, notifyDataChange } from './invalidation'
 
 /**
  * Descriptor público de un endpoint de API. Omite a propósito el archivo del handler y los schemas
@@ -681,27 +681,41 @@ export async function requestApi(endpoint: PublicApiEndpoint, input: ApiRequestI
 	const path = pathWithParams(endpoint.pathname, input.params) + queryString(input.query)
 	const url = endpointUrl(path, options)
 	const fetcher = options.fetch ?? fetch
-	const response = await fetcher(url, {
+	const request = fetcher(url, {
 		method: endpoint.method,
 		headers: headersFor(options, endpoint.method, input.body !== undefined, headers),
 		credentials: options.credentials ?? 'same-origin',
 		...(input.body === undefined ? {} : { body: JSON.stringify(input.body) }),
 		...(input.signal ? { signal: input.signal } : {}),
 	})
+	const response = endpoint.method === 'GET' ? await request : await writeSettled(request)
 	return responseValue(response, endpoint.contentType)
 }
 
-/** Calls one RPC procedure, with the session's CSRF token; `rpc.*` and the RPC composables share it. */
-export async function requestRpc(endpoint: PublicRpcEndpoint, input: unknown, request: RequestOptions, options: ClientOptions, extra?: Readonly<Record<string, string>>): Promise<unknown> {
+/**
+ * A write tells the watchers of `watchDataChanges` when it leaves and again when its answer (or its
+ * failure) arrives: data read in between, such as the prefetched data of a link, may be stale.
+ */
+function writeSettled(request: Promise<Response>): Promise<Response> {
+	notifyDataChange()
+	return request.finally(notifyDataChange)
+}
+
+/**
+ * Calls one RPC procedure, with the session's CSRF token; `rpc.*` and the RPC composables share it.
+ * Every call counts as a write (see `writeSettled`) except the reads of `useRpcQuery` (`read`).
+ */
+export async function requestRpc(endpoint: PublicRpcEndpoint, input: unknown, request: RequestOptions, options: ClientOptions, extra?: Readonly<Record<string, string>>, read = false): Promise<unknown> {
 	const headers = callHeaders(request.idempotencyKey, `rpc ${endpoint.id}`, extra)
 	const fetcher = options.fetch ?? fetch
-	const response = await fetcher(endpointUrl(endpoint.pathname, options), {
+	const sent = fetcher(endpointUrl(endpoint.pathname, options), {
 		method: 'POST',
 		headers: headersFor(options, 'POST', true, headers),
 		credentials: options.credentials ?? 'same-origin',
 		body: JSON.stringify(input),
 		...(request.signal ? { signal: request.signal } : {}),
 	})
+	const response = read ? await sent : await writeSettled(sent)
 	return responseValue(response)
 }
 
