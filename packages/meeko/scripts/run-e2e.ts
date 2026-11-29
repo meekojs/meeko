@@ -13,6 +13,7 @@ const suites = [
 	'document-html',
 	'scroll-restoration',
 	'hydration-errors',
+	'lazy-load',
 ]
 
 const requested = process.argv.slice(2)
