@@ -220,7 +220,7 @@
 			"translation": "original",
 			"status": "current",
 			"title": "Cambios de Meeko · Meeko",
-			"purpose": "Los comentarios de hidratación del HTML ocupan la mitad. Cada región se abre con m, la letra de su tipo y su ID (<!--mi3-->, <!--mt0-->, <!--mc1{\"count\":0}-->)…",
+			"purpose": "earlyHead envía el inicio del documento antes del loader. En una página render: \"stream\", definePage({ render: \"stream\", earlyHead: true }) fija el estado y…",
 			"links": [
 				"/docs/api#atributos-en-bloque-con-bind",
 				"/docs/api#atributos-seg%C3%BAn-la-etiqueta",
@@ -337,6 +337,7 @@
 			],
 			"anchors": [
 				"cambios-de-meeko",
+				"sin-publicar",
 				"1140--2026-11-29",
 				"1130--2026-11-29",
 				"1120--2026-11-28",
@@ -15345,15 +15346,20 @@
 			"title": "Plan de desarrollo · Meeko",
 			"purpose": "Revisión: 5 de noviembre de 2026. npm publica @meekojs/meeko@1.9.0 y este checkout declara 1.8.0. Las propuestas de abajo proceden del plan escrito tras 1.0…",
 			"links": [
+				"/docs/benchmarks",
 				"/docs/benchmarks#escenarios-ampliados-%C3%A1rbol-lista-y-navegaci%C3%B3n",
 				"/docs/changelog",
 				"/docs/devtools",
 				"/docs/editors",
+				"/docs/framework-deployment",
+				"/docs/routing-data-reference",
+				"/docs/routing-middleware-reference",
 				"/docs/stability"
 			],
 			"anchors": [
 				"plan-de-desarrollo",
 				"después-de-10",
+				"en-preparación-para-115",
 				"entregado-en-10",
 				"etapas-anteriores"
 			]
@@ -16139,7 +16145,7 @@
 			"translation": "missing",
 			"status": "current",
 			"title": "Cambios de Meeko · Meeko",
-			"purpose": "Los comentarios de hidratación del HTML ocupan la mitad. Cada región se abre con m, la letra de su tipo y su ID (<!--mi3-->, <!--mt0-->, <!--mc1{\"count\":0}-->)…",
+			"purpose": "earlyHead envía el inicio del documento antes del loader. En una página render: \"stream\", definePage({ render: \"stream\", earlyHead: true }) fija el estado y…",
 			"links": [
 				"/en/docs/api#a-button-that-is-a-route-link-or-button",
 				"/en/docs/api#attribute-values",
@@ -16207,6 +16213,7 @@
 			],
 			"anchors": [
 				"cambios-de-meeko",
+				"sin-publicar",
 				"1140--2026-11-29",
 				"1130--2026-11-29",
 				"1120--2026-11-28",
@@ -31117,15 +31124,20 @@
 			"title": "Development roadmap · Meeko",
 			"purpose": "Reviewed: November 5, 2026. npm publishes @meekojs/meeko@1.9.0, while this checkout declares 1.8.0. The proposals below come from the plan written after 1.0…",
 			"links": [
+				"/en/docs/benchmarks",
 				"/en/docs/benchmarks#extended-scenarios-tree-list-and-navigation",
 				"/en/docs/changelog",
 				"/en/docs/devtools",
 				"/en/docs/editors",
+				"/en/docs/framework-deployment",
+				"/en/docs/routing-data-reference",
+				"/en/docs/routing-middleware-reference",
 				"/en/docs/stability"
 			],
 			"anchors": [
 				"development-roadmap",
 				"after-10",
+				"in-preparation-for-115",
 				"shipped-in-10",
 				"earlier-stages"
 			]

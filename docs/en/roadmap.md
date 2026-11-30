@@ -1,5 +1,5 @@
 ---
-source-hash: 001600c24a06227ee594e2dc71de9202f6761e6c7f2e05adf83b008c1484fa2a
+source-hash: 68a11d2d9ec9b081997c5bb1ce63e5afffef1d8144cf24cf5266022563063a45
 ---
 
 # Development roadmap
@@ -12,12 +12,16 @@ This roadmap preserves proposals for the 1.x series and the history of the first
 
 All these additions are additive. They can ship in a minor release without breaking existing applications.
 
-- **Send HTML before the loader.** Currently a `"stream"` page waits for the critical loader before the first byte. This addition would send the beginning of the document (`<head>`, styles and client entry point) earlier.
-- **Purely static SPA shell.** An application whose pages are all `render: "client"` could be served as static files, without a server running middleware or layouts.
-- **List hydration performance.** The [comparison with Vue](benchmarks.md#extended-scenarios-tree-list-and-navigation) shows list hydration taking longer than Vue, and full view mounting also needs to become faster. This is performance work: it does not change the API.
-- **Layer middleware.** Currently discovery of `app/middleware` and `server/middleware` is limited to the root project; since `1.2`, a module can add server middleware with `meeko.addServerMiddleware`.
-- **Inline content in `<component>`.** A syntax for passing content inside the tag, as an alternative to a `Component<Props>` prop.
+- **Full view mounting.** The [comparison with Vue](benchmarks.md#extended-scenarios-tree-list-and-navigation) shows that mounting a new view when navigating is still slower than in Vue, because Meeko renders HTML, parses it and hydrates it instead of building the DOM directly. List hydration became faster in `1.15`, but it is still above Vue. This is performance work: it does not change the API.
 - **Extensions in stores.** The accounts and secrets needed by the prepared workflows still need to be set up ([releasing.md](releasing.md#publishing-to-extension-stores)).
+
+## In preparation for 1.15
+
+- **Send HTML before the loader:** `earlyHead` on `render: "stream"` pages ([Route data](routing-data-reference.md)).
+- **`render: "client"` pages on the `static` adapter**, with rewrite rules for dynamic routes ([Deployment](framework-deployment.md)).
+- **List hydration** that is faster and uses less memory ([benchmarks](benchmarks.md)).
+- **Layer middleware** by folder convention ([middleware](routing-middleware-reference.md)).
+- **Content in `<component is>`** typed with `Component<Props, Snippets>`. Content between the tags already existed since `1.5`; what was missing was a way to type it in a prop.
 
 ## Shipped in 1.0
 
