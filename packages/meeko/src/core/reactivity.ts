@@ -97,11 +97,11 @@ interface Observer {
 	 * exactly when the observer is among its `subscribers`, so neither side holds duplicates. Most
 	 * bindings read a single signal, which then costs no collection.
 	 */
-	dependency: InternalSignal<unknown> | undefined
-	dependencies: Array<InternalSignal<unknown>> | undefined
+	dependency: SignalState | undefined
+	dependencies: SignalState[] | undefined
 	disposed: boolean
 	/** Lecturas atribuidas a tramos concretos durante la última ejecución; sólo en desarrollo. */
-	readSites: { owner: Owner | undefined; bySignal: Map<InternalSignal<unknown>, EffectSource[]> } | undefined
+	readSites: { owner: Owner | undefined; bySignal: Map<SignalState, EffectSource[]> } | undefined
 	/**
 	 * What one run of a public `effect` created: its `onCleanup` calls, the cleanup it returned, and
 	 * the effects, `computed` and roots it created. Released before the next run and when it stops.
@@ -120,10 +120,6 @@ interface Owner {
 	children: Set<() => unknown> | undefined
 	parent: Owner | undefined
 	context: Map<symbol, unknown> | undefined
-}
-
-interface InternalSignal<T> extends Signal<T> {
-	subscribers: Set<Observer> | undefined
 }
 
 /** A new owner, child of `parent`, without collections yet. */
@@ -154,7 +150,7 @@ function unlinkObserver(owner: Owner, observer: EffectObserver): void {
 }
 
 /** Records that `observer` reads `target`, once per run. */
-function track(observer: Observer, target: InternalSignal<unknown>): void {
+function track(observer: Observer, target: SignalState): void {
 	const subscribers = (target.subscribers ??= new Set())
 	if (subscribers.has(observer)) return
 	subscribers.add(observer)
@@ -163,77 +159,130 @@ function track(observer: Observer, target: InternalSignal<unknown>): void {
 }
 
 /** Queues every observer of `target` and runs them unless a batch or a flush is in progress. */
-function notify(target: InternalSignal<unknown>): void {
+function notify(target: SignalState): void {
 	if (target.subscribers) for (const observer of target.subscribers) pending.add(observer)
 	flush()
 }
 
 /**
- * Where a signal keeps its value: a property of the signal itself under this symbol, which
- * `Object.keys` and `JSON.stringify` skip. A signal stays a plain object with its own enumerable
- * `value` accessor, as when each one had its own closures, but every signal shares the getter and
- * setter, which read their receiver: a signal costs a fraction of the memory and time to create, and
- * still works through a `Proxy` that wraps it.
+ * What a signal holds: its value and its readers. It is the identity of the signal inside the
+ * runtime (dependencies, read sites, intercepted writes), since every way to reach the signal, also
+ * a `Proxy` that wraps it, leads to the same state. It lives apart from the signal, so freezing a
+ * signal does not freeze its value.
  */
-const signalValue = Symbol('meeko.signal')
-
-interface SignalState<T> {
+interface SignalState {
+	value: unknown
 	subscribers: Set<Observer> | undefined
-	[signalValue]: T
 }
 
-/** The getter of every signal; a signal is an object whose `value` it reads (see {@link isSignal}). */
-function readSignal(this: SignalState<unknown>): unknown {
-	if (activeObserver) track(activeObserver, this as unknown as InternalSignal<unknown>)
-	return this[signalValue]
+/**
+ * Where a signal keeps its {@link SignalState}: a property of the signal under this symbol, which
+ * `Object.keys` and `JSON.stringify` skip. A signal stays a plain object with its own enumerable
+ * `value` accessor, as when each one had its own closures, but every signal shares the getter and
+ * setter: they read the state of their receiver, also through a `Proxy` (its `get` trap returns
+ * the same state), and never write to the receiver, so neither the `set` trap of a proxy nor
+ * `Object.freeze` gets in the way.
+ */
+const signalState = Symbol('meeko.signal')
+
+/** A signal as the runtime sees it. */
+interface SignalObject {
+	readonly [signalState]: SignalState
+}
+
+/** The getter of every signal. */
+function readSignal(this: SignalObject): unknown {
+	const state = this[signalState]
+	if (activeObserver) track(activeObserver, state)
+	return state.value
+}
+
+/** Sets the value of a signal without its write interception; false if it was the same. */
+function commitSignal(state: SignalState, next: unknown): boolean {
+	if (Object.is(state.value, next)) return false
+	state.value = next
+	return true
 }
 
 /** The `value` property of a signal. */
 const signalAccessors: PropertyDescriptor = {
 	get: readSignal,
-	set(this: SignalState<unknown>, next: unknown) {
-		if (Object.is(this[signalValue], next)) return
-		this[signalValue] = next
-		notify(this as unknown as InternalSignal<unknown>)
+	set(this: SignalObject, next: unknown) {
+		const state = this[signalState]
+		if (commitSignal(state, next)) notify(state)
 	},
 	enumerable: true,
 	configurable: true,
 }
 
-/** Where an {@link interceptedSignal} sends its writes. */
-const interceptedWrites = new WeakMap<object, (next: never) => void>()
+/** Where an {@link interceptedSignal} sends its writes, by its state. */
+const interceptedWrites = new WeakMap<SignalState, (next: never) => void>()
 
 /** The `value` property of an {@link interceptedSignal}: its writes go elsewhere. */
 const interceptedAccessors: PropertyDescriptor = {
 	get: readSignal,
-	set(this: SignalState<unknown>, next: unknown) {
-		if (!Object.is(this[signalValue], next)) interceptedWrites.get(this)!(next as never)
+	set(this: SignalObject, next: unknown) {
+		const state = this[signalState]
+		if (!Object.is(state.value, next)) interceptedWrites.get(state)!(next as never)
 	},
 	enumerable: true,
 	configurable: true,
 }
 
+/** The `value` property of a {@link computed}: since 1.7 a write throws, like one to the props. */
+const computedAccessors: PropertyDescriptor = {
+	get: readSignal,
+	set() {
+		throw new TypeError('Meeko computed values are read-only: change the signals it reads, or use a signal')
+	},
+	enumerable: true,
+	configurable: true,
+}
+
+/**
+ * Builds the object of a signal. A constructor, rather than a literal, lets the engine size every
+ * signal to its two properties; its prototype is still `Object.prototype`.
+ */
+const SignalObjectConstructor = function (this: { [signalState]: SignalState }, state: SignalState, accessors: PropertyDescriptor): void {
+	this[signalState] = state
+	Object.defineProperty(this, 'value', accessors)
+} as unknown as new (state: SignalState, accessors: PropertyDescriptor) => SignalObject
+SignalObjectConstructor.prototype = Object.prototype
+
+/** A base class whose constructor returns its argument, so a subclass adds its fields to it. */
+class Identity {
+	constructor(target: object) {
+		return target as Identity
+	}
+}
+
+/**
+ * Marks the signals that Meeko creates. `#signal in value` never runs a trap of a `Proxy`, nor throws
+ * on a revoked one, and it costs less than a `WeakSet`: neither a proxy of a signal nor a copy of it
+ * (`{ ...count }`) is a signal, as when signals were kept in a `WeakSet`.
+ */
+class SignalBrand extends Identity {
+	/** Only its presence matters. */
+	#signal = undefined
+
+	static has(value: object): boolean {
+		return #signal in value
+	}
+}
+
 /** A signal with `initial` as its value and the `value` property `accessors`. */
-function createSignal<T>(initial: T, accessors: PropertyDescriptor = signalAccessors): InternalSignal<T> {
-	const result: SignalState<T> = { subscribers: undefined, [signalValue]: initial }
-	Object.defineProperty(result, 'value', accessors)
-	return result as unknown as InternalSignal<T>
+function createSignal(initial: unknown, accessors: PropertyDescriptor): SignalObject {
+	const result = new SignalObjectConstructor({ value: initial, subscribers: undefined }, accessors)
+	new SignalBrand(result)
+	return result
 }
 
-/** Sets the value of a signal without its write interception; false if it was the same. */
-function commitSignal(target: object, next: unknown): boolean {
-	const state = target as SignalState<unknown>
-	if (Object.is(state[signalValue], next)) return false
-	state[signalValue] = next
-	return true
-}
-
-const derivedSignals = new WeakSet<object>()
+const derivedSignals = new WeakSet<SignalObject>()
 const effectSources = new WeakMap<Observer, { owner: Owner | undefined; source: EffectSource }>()
 
 /** Identifica señales editables creadas por Meeko para conservarlas durante HMR. */
 export function isWritableSignal(value: unknown): value is Signal<unknown> {
-	return isSignal(value) && !derivedSignals.has(value)
+	return isSignal(value) && !derivedSignals.has(value as unknown as SignalObject)
 }
 
 const externalSignals = new WeakSet<object>()
@@ -251,10 +300,12 @@ export function isExternalSignal(value: unknown): boolean {
 	return typeof value === 'object' && value !== null && externalSignals.has(value)
 }
 
-/** Any signal created by Meeko, writable or derived (`computed`). Internal. */
+/**
+ * Any signal created by Meeko, writable or derived (`computed`); not a `Proxy` that wraps one, nor
+ * a copy of one. It runs no trap of a proxy. Internal.
+ */
 export function isSignal(value: unknown): value is ReadonlySignal<unknown> {
-	// The getter identifies it: a copy (`{ ...count }`) has the symbol, but a plain `value`.
-	return typeof value === 'object' && value !== null && signalValue in value && Object.getOwnPropertyDescriptor(value, 'value')?.get === readSignal
+	return typeof value === 'object' && value !== null && SignalBrand.has(value)
 }
 
 let activeObserver: Observer | undefined
@@ -580,7 +631,7 @@ function flush(): void {
  * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#reactividad
  */
 export function signal<T>(initial: T): Signal<T> {
-	return createSignal(initial)
+	return createSignal(initial, signalAccessors) as unknown as Signal<T>
 }
 
 /** Local writers of the signals of {@link interceptedSignal}, for {@link restoreSignal}. */
@@ -594,13 +645,14 @@ const localWriters = new WeakMap<object, (next: never) => void>()
  */
 export function interceptedSignal<T>(initial: T, write: (next: T) => void): { readonly signal: Signal<T>; commit(next: T): void; refresh(): void } {
 	const result = createSignal(initial, interceptedAccessors)
-	interceptedWrites.set(result, write as (next: never) => void)
-	const refresh = (): void => notify(result as InternalSignal<unknown>)
+	const state = result[signalState]
+	interceptedWrites.set(state, write as (next: never) => void)
+	const refresh = (): void => notify(state)
 	const commit = (next: T): void => {
-		if (commitSignal(result, next)) refresh()
+		if (commitSignal(state, next)) refresh()
 	}
 	localWriters.set(result, commit as (next: never) => void)
-	return { signal: result, commit, refresh }
+	return { signal: result as unknown as Signal<T>, commit, refresh }
 }
 
 /**
@@ -736,8 +788,8 @@ function mayBePromise(result: unknown): boolean {
  */
 class EffectObserver implements Observer {
 	queued = false
-	dependency: InternalSignal<unknown> | undefined = undefined
-	dependencies: Array<InternalSignal<unknown>> | undefined = undefined
+	dependency: SignalState | undefined = undefined
+	dependencies: SignalState[] | undefined = undefined
 	disposed = false
 	readSites: Observer['readSites'] = undefined
 	/** Its place among the observers of its owner (see {@link linkObserver}). */
@@ -889,7 +941,7 @@ export function signalReadSites(value: Signal<unknown>, owner: object | undefine
 		const key = `${source.file}\u0000${source.line}\u0000${source.column}\u0000${source.kind}\u0000${source.expression}\u0000${source.name ?? ''}`
 		if (!sites.has(key)) sites.set(key, source)
 	}
-	const internal = value as InternalSignal<unknown>
+	const internal = (value as unknown as SignalObject)[signalState]
 	for (const observer of internal.subscribers ?? []) {
 		if (observer.disposed) continue
 		const metadata = effectSources.get(observer)
@@ -917,25 +969,14 @@ export function signalReadSites(value: Signal<unknown>, owner: object | undefine
  * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#reactividad
  */
 export function computed<T>(fn: () => T): ReadonlySignal<T> {
-	const result = signal<T>(undefined as T)
-	const descriptor = Object.getOwnPropertyDescriptor(result, 'value')!
-	const get = descriptor.get!
-	const write = descriptor.set!
-	// Since 1.7 a write throws, like one to the props: it used to last until the next recomputation.
-	Object.defineProperty(result, 'value', {
-		get,
-		enumerable: true,
-		configurable: true,
-		set() {
-			throw new TypeError('Meeko computed values are read-only: change the signals it reads, or use a signal')
-		},
-	})
+	const result = createSignal(undefined, computedAccessors)
+	const state = result[signalState]
 	derivedSignals.add(result)
 	// A derived value has no side effects: it keeps working in a dry render.
 	observe(() => {
-		write.call(result, fn())
+		if (commitSignal(state, fn())) notify(state)
 	})
-	return result
+	return result as unknown as ReadonlySignal<T>
 }
 
 /**

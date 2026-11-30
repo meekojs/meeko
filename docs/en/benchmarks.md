@@ -1,5 +1,5 @@
 ---
-source-hash: 53f4388156210565450d33ad917352206147b43a418e98079034d4ad13eeaff2
+source-hash: 3cce5b4762aed34b5fb923a16a92922b4a320b15afd438050cd98f32c20f82b8
 ---
 
 # Reproducible comparison: Meeko and Vue
@@ -108,7 +108,7 @@ MEEKO_CHROME_PATH=~/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome pnp
 MEEKO_CHROME_PATH=… MEEKO_BENCH_ORDER=vue-first pnpm run benchmark:scenarios
 ```
 
-The changes: a signal keeps its value in a symbol-keyed property and shares its getter and setter (each one used to create two closures and an object with its own map, about 465 B); an effect keeps its first dependency without a `Set` and its methods live on the prototype; a root links its observers and creates its cleanup and context collections when it uses them; the marker search creates no closures; a list finds its end after its last row instead of walking every row before hydrating them; and an element whose only content is a text with a single expression (`<li>{item.label}</li>`) is written without the `<!--mt…-->…<!--/m-->` comments and hydrates through its `data-meeko`. Medians of the first run in each order (Meeko first / Vue first), in milliseconds; updates are per step:
+The changes: a signal keeps its state (value and readers) in an object under a symbol-keyed property and shares its getter and setter (each one used to create two closures and an object with its own map, about 465 B); an effect keeps its first dependency without a `Set` and its methods live on the prototype; a root links its observers and creates its cleanup and context collections when it uses them; the marker search creates no closures; a list finds its end after its last row instead of walking every row before hydrating them; and an element whose only content is a text with a single expression (`<li>{item.label}</li>`) is written without the `<!--mt…-->…<!--/m-->` comments and hydrates through its `data-meeko`. Medians of the first run in each order (Meeko first / Vue first), in milliseconds; updates are per step:
 
 | Case              | Metric          |        Meeko before |         Meeko after |           Vue after |
 | ----------------- | --------------- | ------------------: | ------------------: | ------------------: |
@@ -124,6 +124,8 @@ The changes: a signal keeps its value in a symbol-keyed property and shares its 
 The list heap went from 3,330,764 and 3,332,396 B to 2,484,320 and 2,481,464 B; Vue recorded 2,263,832 and 2,264,524 B. Meeko's combined bundle: 42,727 B (15,064 B gzip) before and 44,782 B (15,725 B gzip) after; Vue, 83,851 B (33,233 B gzip).
 
 The machine shared its CPU with other processes (load average between 3.6 and 7) and Vue's figures also varied between runs: a second pair gave 3.5 and 2.9 ms of list hydration and 0.230 and 0.207 ms of full mounting in Meeko. To separate the change from the noise, the base revision's runtime was also measured against the new one in the same page, alternating, with the HTML of each compiler, over nine rounds: hydrating the list went from a mean of 2.29 to 0.97 ms (Vue 0.88); parsing its HTML, from 1.32 to 0.92 ms (Vue 0.51); hydrating the navigation, from 0.128 to 0.057 ms (Vue 0.020); full mounting without `history.pushState`, from 0.158 to 0.078 ms per step (Vue 0.020); the list update, from 0.350 to 0.250 ms (Vue 0.432); and the heap that hydrating the list retains, from 1,745,036 to 964,212 B (Vue 503,652 B).
+
+A later review fixed two regressions of these changes without undoing them. The signal kept its value and readers on itself and its getter and setter wrote them through their receiver, so a read-only `Proxy` lost reactivity and `Object.freeze` prevented writing it; now the value and the readers live in a separate state object (about 24 B more per signal in Chrome), and the signal brand is a private field that `isSignal` checks without running any proxy trap. And updating `<li>{item.label}</li>` wrote `textContent`, erasing the children that other code adds to the element; now it only writes its own text node. Over ten runs alternating the revision with and without the fix (and the framework order), the list hydration median was 2.75 versus 2.70 ms and the update 0.237 versus 0.229 ms, within noise (Vue: 2.20 versus 2.15 ms); the list heap went from 2,476,772 to 2,529,586 B on average (2.36 to 2.41 MiB). Creating 1,000 signals with one effect each in Node costs the same or slightly less with the state object.
 
 List hydration and memory get closer to Vue without reaching it. Full mounting remains clearly behind: Meeko renders the view as HTML, parses it and hydrates it, while Vue creates the nodes directly; closing that gap requires creating the DOM without going through HTML, not only making hydration cheaper.
 

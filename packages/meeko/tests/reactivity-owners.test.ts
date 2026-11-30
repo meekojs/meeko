@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { reactiveProps } from '../src/app/runtime/props.ts'
 import { batch, computed, createContext, createRoot, effect, findContext, inject, interceptedSignal, isSignal, isWritableSignal, onCleanup, provide, restoreSignal, signal } from '../src/core/reactivity.ts'
 
 test('a signal stays a plain object with its own value accessor', () => {
 	const count = signal(1)
 	assert.equal(Object.getPrototypeOf(count), Object.prototype)
-	assert.deepEqual(Object.keys(count), ['subscribers', 'value'])
+	assert.deepEqual(Object.keys(count), ['value'])
 	assert.equal(JSON.stringify(count), '{"value":1}')
 	const descriptor = Object.getOwnPropertyDescriptor(count, 'value')!
 	assert.equal(descriptor.enumerable, true)
@@ -22,7 +23,9 @@ test('a signal stays a plain object with its own value accessor', () => {
 	assert.equal(isWritableSignal({ value: 1 }), false)
 	// A copy holds its value, not the signal.
 	assert.equal(isSignal({ ...count }), false)
-	assert.deepEqual({ ...count }, { subscribers: undefined, value: 2, ...Object.fromEntries(Object.getOwnPropertySymbols(count).map((key) => [key, 2])) })
+	const copy = { ...count }
+	assert.equal(copy.value, 2)
+	assert.deepEqual(Object.keys(copy), ['value'])
 	// A proxy that wraps a signal reads and writes it, and its readers still follow it.
 	const proxy = new Proxy(count, {})
 	const seen: number[] = []
@@ -38,6 +41,85 @@ test('a signal stays a plain object with its own value accessor', () => {
 	assert.throws(() => {
 		;(computed(() => 1) as { value: number }).value = 2
 	}, TypeError)
+})
+
+test('a proxy that wraps a signal follows it whatever its set trap does', () => {
+	const count = signal(1)
+	// A read-only view that ignores writes, as `readonly()` in other libraries.
+	const ignoring = new Proxy(count, { defineProperty: () => true, set: () => true })
+	const throwing = new Proxy(count, {
+		set() {
+			throw new TypeError('read-only')
+		},
+	})
+	const seen: number[] = []
+	const stop = effect(() => {
+		seen.push(ignoring.value + throwing.value)
+	})
+	count.value = 2
+	assert.deepEqual(seen, [2, 4])
+	ignoring.value = 5
+	assert.equal(count.value, 2)
+	assert.throws(() => {
+		throwing.value = 5
+	}, /read-only/)
+	stop()
+	// Neither a proxy nor a copy is a signal, as when Meeko kept its signals in a WeakSet.
+	assert.equal(isSignal(new Proxy(count, {})), false)
+	assert.equal(isWritableSignal(new Proxy(count, {})), false)
+	const derived = computed(() => 1)
+	assert.equal(isWritableSignal(new Proxy(derived, {})), false)
+	assert.equal(isSignal(new Proxy(derived, {})), false)
+})
+
+test('a frozen signal still changes and notifies its readers', () => {
+	const count = signal(1)
+	Object.freeze(count)
+	const seen: number[] = []
+	const stop = effect(() => {
+		seen.push(count.value)
+	})
+	count.value = 2
+	assert.deepEqual(seen, [1, 2])
+	restoreSignal(count, 3)
+	assert.deepEqual(seen, [1, 2, 3])
+	stop()
+	const total = Object.freeze(computed(() => count.value * 2))
+	count.value = 4
+	assert.equal(total.value, 8)
+})
+
+test('isSignal runs no trap of a proxy', () => {
+	const traps: string[] = []
+	const record = new Proxy(
+		{},
+		Object.fromEntries(
+			(['get', 'has', 'getOwnPropertyDescriptor', 'getPrototypeOf', 'ownKeys'] as const).map((name) => [
+				name,
+				(...args: unknown[]) => {
+					traps.push(name)
+					return (Reflect[name] as (...args: unknown[]) => unknown)(...args)
+				},
+			]),
+		),
+	)
+	assert.equal(isSignal(record), false)
+	assert.equal(isWritableSignal(record), false)
+	assert.deepEqual(traps, [])
+	const { proxy, revoke } = Proxy.revocable(signal(1), {})
+	revoke()
+	assert.equal(isSignal(proxy), false)
+	assert.equal(isWritableSignal(proxy), false)
+	// The props of a component: asking whether they are a signal does not track their names.
+	const source = reactiveProps<Record<string, unknown>>({ a: 1 })
+	let runs = 0
+	const stop = effect(() => {
+		runs++
+		isSignal(source.props)
+	})
+	source.update({ a: 1, b: 2 })
+	assert.equal(runs, 1)
+	stop()
 })
 
 test('an intercepted signal sends its writes and changes only through commit', () => {
@@ -60,6 +142,12 @@ test('an intercepted signal sends its writes and changes only through commit', (
 	assert.equal(model.signal.value, 4)
 	assert.equal(isWritableSignal(model.signal), true)
 	stop()
+	// Through a proxy, as a frozen signal: the write still goes to `write`.
+	new Proxy(model.signal, {}).value = 5
+	Object.freeze(model.signal)
+	model.signal.value = 6
+	assert.deepEqual(writes, [2, 5, 6])
+	assert.equal(model.signal.value, 4)
 })
 
 test('an effect subscribes once per signal and drops the signals it stops reading', () => {

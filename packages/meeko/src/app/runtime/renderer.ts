@@ -927,25 +927,33 @@ export function bindText(scope: DomScope, id: number, read: () => unknown, locat
 /**
  * Conecta el texto de un elemento cuyo único contenido es un texto con una expresión
  * (`<li>{item.label}</li>`): el SSR lo escribe sin marcadores de texto y el elemento se localiza
- * por su `data-meeko`. Comprueba el texto del SSR como `bindText` y, al cambiar, escribe en su
- * nodo de texto, o crea uno si el elemento está vacío.
+ * por su `data-meeko`. Como `bindText`, el binding es dueño de un solo nodo de texto, el primero del
+ * elemento (lo crea si el SSR lo dejó vacío): comprueba su texto al hidratar y, al cambiar, sólo
+ * escribe en él. Los nodos que no son texto y que otro código añade al elemento, antes o después de
+ * hidratar (una librería desde `onMounted`, una extensión del navegador), se conservan.
  */
 export function bindElementText(scope: DomScope, id: number, read: () => string, location: string, source?: EffectSource): () => void {
 	const target = findMarked(scope, id)
 	const initial = read()
-	const found = target.textContent
-	if (found !== initial) throw new HydrationMismatchError(location, undefined, { expected: `text ${JSON.stringify(initial)}`, found: `text ${JSON.stringify(found)}` })
+	let text = target.firstChild
+	while (text && text.nodeType !== 3) text = text.nextSibling
+	if (!text) {
+		if (initial !== '') throw new HydrationMismatchError(location, undefined, { expected: `text ${JSON.stringify(initial)}`, found: 'no text' })
+		// HTML parsing drops empty text: the binding creates its node, so it never writes to the element.
+		text = target.appendChild(target.ownerDocument.createTextNode(''))
+	} else if ((text as Text).data !== initial) {
+		throw new HydrationMismatchError(location, undefined, { expected: `text ${JSON.stringify(initial)}`, found: `text ${JSON.stringify((text as Text).data)}` })
+	}
+	const node = text as Text
 	let first = true
 	return bindingEffect(() => {
 		const next = read()
 		if (first) {
 			first = false
-			// The element holds `initial`, as just checked: comparing with it avoids reading the DOM again.
+			// The node holds `initial`, as just checked: comparing with it avoids reading the DOM again.
 			if (next === initial) return
 		}
-		const text = target.firstChild
-		if (text && text.nodeType === 3 && !text.nextSibling) (text as Text).data = next
-		else target.textContent = next
+		node.data = next
 	}, source)
 }
 

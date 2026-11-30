@@ -151,6 +151,87 @@ test('a whole text that differs from SSR reports the expected and the found text
 	}
 })
 
+const decorated = `<script lang="ts">
+import { onMounted, signal, useElementRef } from "@meekojs/meeko";
+const label = signal("Guardar");
+const total = signal(0);
+const note = signal("");
+const btn = useElementRef("btn");
+// A library that decorates the button when it mounts, as a ripple or an icon does.
+onMounted(() => { btn.value!.appendChild(btn.value!.ownerDocument.createElement("i")) });
+(globalThis as { __decorated?: unknown }).__decorated = { label, total, note };
+</script>
+<template><button ref:btn>{label.value}</button><p>Total: {total.value}</p><span>{note.value}</span></template>`
+
+type Decorated = { label: { value: string }; total: { value: number }; note: { value: string } }
+
+test('a whole text writes only its own text node and keeps the nodes other code adds', async () => {
+	const { component, cleanup } = await load<Record<string, never>>(decorated, 'Decorated')
+	const window = new Window()
+	try {
+		const root = window.document.createElement('main')
+		root.innerHTML = component.renderToString({})
+		const [button, total, note] = [root.querySelector('button')!, root.querySelector('p')!, root.querySelector('span')!]
+		// Nodes that are not text, added before hydration (a browser extension), are no mismatch.
+		total.insertBefore(window.document.createElement('b'), total.firstChild)
+		note.appendChild(window.document.createElement('u'))
+		const totalText = total.lastChild
+		const release = component.hydrate(root as unknown as Element, {})
+		const state = (globalThis as { __decorated?: Decorated }).__decorated!
+		assert.equal(button.innerHTML, 'Guardar<i></i>')
+
+		state.label.value = 'Guardado'
+		assert.equal(button.innerHTML, 'Guardado<i></i>')
+		state.label.value = ''
+		assert.equal(button.innerHTML, '<i></i>')
+		state.label.value = 'Otra vez'
+		assert.equal(button.innerHTML, 'Otra vez<i></i>')
+
+		// The static text and the expression share one node, the one the SSR wrote.
+		state.total.value = 5
+		assert.equal(total.innerHTML, '<b></b>Total: 5')
+		assert.equal(total.lastChild, totalText)
+
+		// An empty SSR text gets its own node, after the foreign one.
+		state.note.value = 'nota'
+		assert.equal(note.innerHTML, '<u></u>nota')
+		note.insertBefore(window.document.createElement('s'), note.firstChild)
+		state.note.value = 'otra'
+		assert.equal(note.innerHTML, '<s></s><u></u>otra')
+		release()
+	} finally {
+		delete (globalThis as { __decorated?: unknown }).__decorated
+		await window.happyDOM.close()
+		await cleanup()
+	}
+})
+
+test('a whole text beside a foreign node still reports a different text', async () => {
+	const { component, cleanup } = await load<Record<string, never>>(decorated, 'Decorated')
+	const window = new Window()
+	try {
+		const root = window.document.createElement('main')
+		root.innerHTML = component.renderToString({})
+		const total = root.querySelector('p')!
+		total.insertBefore(window.document.createElement('b'), total.firstChild)
+		total.lastChild!.textContent = 'Total: 9'
+		assert.throws(
+			() => component.hydrate(root as unknown as Element, {}),
+			(error: unknown) => error instanceof HydrationMismatchError && error.expected === 'text "Total: 0"' && error.found === 'text "Total: 9"',
+		)
+		const button = root.querySelector('button')!
+		button.replaceChildren(window.document.createElement('i'))
+		assert.throws(
+			() => component.hydrate(root as unknown as Element, {}),
+			(error: unknown) => error instanceof HydrationMismatchError && error.expected === 'text "Guardar"' && error.found === 'no text',
+		)
+	} finally {
+		delete (globalThis as { __decorated?: unknown }).__decorated
+		await window.happyDOM.close()
+		await cleanup()
+	}
+})
+
 /** A list `0` of `<i>` rows whose text is the item, hydrated with `bindFor` directly. */
 function bindRows(root: Element, items: { value: number[] }) {
 	const log: string[] = []
