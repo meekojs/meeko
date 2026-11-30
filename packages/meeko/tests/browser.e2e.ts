@@ -1515,7 +1515,14 @@ async function withServedApp(name: string, files: Record<string, string>, run: (
 		await new Promise<void>((ready) => server!.listen(0, '127.0.0.1', ready))
 		await run(`http://127.0.0.1:${(server.address() as AddressInfo).port}`)
 	} finally {
-		if (server) await new Promise<void>((done) => server!.close(() => done()))
+		if (server) {
+			// `close()` only resolves once every connection ends, and the pages of a test that fails are still open: a socket
+			// one of them keeps would hold the real error back until the whole test times out, with a message that says
+			// nothing about what failed.
+			const closed = new Promise<void>((done) => server!.close(() => done()))
+			server.closeAllConnections()
+			await closed
+		}
 		await app?.close()
 		await project.remove()
 	}
@@ -2000,8 +2007,9 @@ browserTest('un elemento con view-transition-name que sólo está en una página
 			type Frame = { early: Opacity; late: Opacity }
 			// Freezes every animation of each route transition halfway through a short fade and then long after it, and reads the header snapshots.
 			const freeze = (): void => {
-				const scope = globalThis as unknown as { frames: Frame[] }
+				const scope = globalThis as unknown as { frames: Frame[]; rejected: string[] }
 				scope.frames = []
+				scope.rejected = []
 				const native = Document.prototype.startViewTransition as (this: Document, argument: unknown) => ViewTransition
 				;(Document.prototype as unknown as { startViewTransition: unknown }).startViewTransition = function (this: Document, argument: unknown) {
 					const transition = native.call(this, argument)
@@ -2025,7 +2033,10 @@ browserTest('un elemento con view-transition-name que sólo está en una página
 							scope.frames.push(frame)
 							transition.skipTransition()
 						},
-						() => {},
+						// A transition skipped before it is ready (hidden page, another transition) never gets a frame.
+						(reason: unknown) => {
+							scope.rejected.push(String(reason))
+						},
 					)
 					return transition
 				}
@@ -2045,7 +2056,24 @@ browserTest('un elemento con view-transition-name que sólo está en una página
 				const navigate = async (link: string, target: string, count: number): Promise<Frame> => {
 					await page.locator(link).click()
 					await page.locator(target).waitFor()
-					await page.waitForFunction((length) => (globalThis as unknown as { frames: Frame[] }).frames.length === length, count)
+					// Bounded and explained: a transition that never reports used to leave this waiting until the whole test timed out.
+					const reported = await page
+						.waitForFunction(
+							(length) => {
+								const scope = globalThis as unknown as { frames: Frame[]; rejected: string[] }
+								return scope.frames.length === length || scope.rejected.length > 0
+							},
+							count,
+							{ timeout: 20_000 },
+						)
+						.then(() => undefined)
+						.catch(async (error: unknown) => {
+							const state = await page.evaluate(() => ({ visibility: document.visibilityState, path: location.pathname, frames: (globalThis as unknown as { frames: Frame[] }).frames.length })).catch(() => ({}))
+							return `no route transition reported its frames to ${link} (expected ${count}): ${JSON.stringify(state)}; ${String(error)}`
+						})
+					assert.equal(reported, undefined)
+					const rejected = await page.evaluate(() => (globalThis as unknown as { rejected: string[] }).rejected)
+					assert.deepEqual(rejected, [], `the route transition of ${link} was skipped before it was ready`)
 					return (await frames()).at(-1)!
 				}
 				return { page, errors, navigate }

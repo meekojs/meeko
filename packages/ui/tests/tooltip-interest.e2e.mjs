@@ -134,6 +134,26 @@ const hover = async (tab, locator) => {
 	const point = await center(locator)
 	await tab.mouse.move(point.x, point.y)
 }
+/**
+ * Resolves once the content has no running animation and has not moved for a few frames. Waiting for
+ * `getAnimations()` alone is not enough in WebKit: a content with `position-try-fallbacks` (all of
+ * them have it) replays its entrance transition once, one frame after the first one ends, so a box
+ * measured then is up to the 4px of the entrance away from its place. Chrome and Firefox do not replay it.
+ */
+const settled = (tip) =>
+	tip.evaluate(async (element) => {
+		const frame = () => new Promise((done) => globalThis.requestAnimationFrame(done))
+		const deadline = globalThis.performance.now() + 3000
+		let still = 0
+		let last
+		while (still < 6) {
+			if (globalThis.performance.now() > deadline) throw new Error('the tooltip did not settle in 3 s')
+			await frame()
+			const top = element.getBoundingClientRect().top
+			still = top === last && element.getAnimations().every((animation) => animation.playState !== 'running') ? still + 1 : 0
+			last = top
+		}
+	})
 const openTip = (tip) => tip.evaluate((element) => element.matches(':popover-open'))
 /** Milliseconds until the tooltip reaches a state. */
 const until = async (tip, wanted, act, limit = 2500) => {
@@ -269,7 +289,7 @@ async function sameBehavior(tab, errors) {
 	const zero = tab.locator('.tip-zero')
 	const zeroTrigger = tab.getByRole('button', { name: 'Cero', exact: true })
 	await until(zero, true, () => hover(tab, zeroTrigger))
-	await zero.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)))
+	await settled(zero)
 	const [tipBox, sourceBox] = await Promise.all([zero.boundingBox(), zeroTrigger.boundingBox()])
 	assert.ok(Math.abs(tipBox.y + tipBox.height + 6 - sourceBox.y) <= 1, `placement="top" and its offset: ${JSON.stringify({ tipBox, sourceBox })}`)
 	await until(zero, false, () => away(tab))
