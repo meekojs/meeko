@@ -19,7 +19,7 @@ related:
   - docs/api.md#nombres-de-componente-en-is
   - docs/api.md#atributos-en-bloque-con-bind
   - docs/api.md#props-estáticas
-source-hash: cf5444bc642c037ea84ba05362d24c6e1c61925993d05acdae51a877a790eb92
+source-hash: 1e4f8c768ec62d269ff54a5f5c2542f1a5a916be3240f219a890d50baafba986
 ---
 
 `<component is="expresión">` renders the component returned by the expression: a prop receiving a component, one from a view table, one chosen by a condition. Each `bind:` passes a typed prop, each `on:` an event from its `defineEmits`, and `meeko check` checks required props, names and types. If `is` changes, Meeko disposes of the previous instance and renders and hydrates the new one in the same place.
@@ -56,7 +56,7 @@ const props = defineProps<{ content: Component<{ label: string }>; label: string
 | `model`, `model:nombre` | `Signal<T>`                                        | Child models from `defineModel`.                                                                                                                                                                                    |
 | `ref:nombre`            |                                                    | Names the instance for `useElementRef`; its type comes from the child's `defineExpose`.                                                                                                                             |
 
-Content between tags forms component snippets (`<snippet name="…">` and loose content, `default`) or, with an HTML tag, its children.
+Content between tags forms component snippets (`<snippet name="…">` and loose content, `default`) or, with an HTML tag, its children. They are checked against the snippets declared by the type of `is`: those of its `defineSnippets` with an imported module, `ComponentOf<Name>` or `ResolvedComponent<Name>`, and since `1.15`, with a prop, those of the second parameter of `Component<Props, Snippets>`. A `Component<Props>` without it accepts no content.
 
 ## Result
 
@@ -135,14 +135,27 @@ const snippets = defineSnippets<{ default: [] }>();
 </template>
 ```
 
-### Snippets in a dynamic component
+### Content for a component received as a prop (since 1.15)
 
 ```html
-<component is="props.dialog" bind:title="'Confirm'">
-  <p>Are you sure you want to delete “{item.name}”?</p>
-  <snippet name="actions" params="close"><button on:click="close">Cancel</button></snippet>
-</component>
+<!-- app/components/ConfirmFrame.meeko -->
+<script lang="ts">
+import type { Component } from "@meekojs/meeko";
+type DialogSnippets = { default: []; actions?: [close: () => void] };
+const props = defineProps<{ dialog: Component<{ title: string }, DialogSnippets>; item: { name: string } }>();
+</script>
+
+<template>
+  <component is="props.dialog" bind:title="'Confirm'">
+    <p>Are you sure you want to delete “{props.item.name}”?</p>
+    <snippet name="actions" params="close"><button type="button" on:click="close">Cancel</button></snippet>
+  </component>
+</template>
 ```
+
+The second parameter of `Component` has the shape of `defineSnippets`. Inside the tag, `close` is `() => void`; a `<snippet>` the type does not declare, an extra parameter or a tag without the required `default` are `meeko check` errors, as on a component tag. The parent passes any component that accepts those snippets: `<ConfirmFrame bind:dialog="AppDialog" bind:item="item" />` with an `AppDialog` declaring `defineSnippets<{ default: []; actions?: [close: () => void] }>()` (or an optional `default`). One without `defineSnippets`, or with another required snippet, gives `TS2322` on `bind:dialog`.
+
+When `is` changes, the content follows the instance: it is released with the previous one (its effects, cleanups and components) and created again in the new one, with the parent's state, which is kept; each component's own state starts over. While `is` does not change, the content reacts without being recreated.
 
 ### A list with one component per row
 
@@ -248,6 +261,26 @@ const options = [{ id: "role", component: AppSelect, props: { label: "Role", opt
 <template><component each:of="options" each:as="option" each:key="option.id" is="option.component" bind="option.props" /></template>
 ```
 
+### Content for a `Component<Props>`
+
+```html bad
+<script lang="ts">
+import type { Component } from "@meekojs/meeko";
+const props = defineProps<{ dialog: Component<{ title: string }> }>();
+</script>
+<template><component is="props.dialog" bind:title="'Notice'"><p>Text</p></component></template>
+```
+
+`meeko check` gives `TS2322` on the content: `Component<Props> declares no snippets: type it as Component<Props, { default: [] }> to pass children or <snippet>`. `Component<Props>` does not say whether the component accepts content; since `1.15`, the second parameter declares it. With a component without `defineSnippets`, the message is `this component declares no defineSnippets, so it accepts no children or <snippet>`.
+
+```html good
+<script lang="ts">
+import type { Component } from "@meekojs/meeko";
+const props = defineProps<{ dialog: Component<{ title: string }, { default: [] }> }>();
+</script>
+<template><component is="props.dialog" bind:title="'Notice'"><p>Text</p></component></template>
+```
+
 ### Omit a required prop
 
 ```html bad
@@ -299,6 +332,7 @@ With `defineProps<{ title: string; count?: number }>()` in `Card`, `meeko check`
 ## Notes
 
 - **SSR and hydration.** The server renders the chosen component with its state; hydration claims the same HTML. If `is` changes in the browser, the previous instance is disposed of (effects, cleanups and events) and the new one mounts in the same markers.
+- **Content when `is` changes.** Between two components, the content is released with the previous instance and created again in the new one, like the content of a component tag under `if:when`; the parent state it reads is kept.
 - **Tag changes.** With an HTML tag, changing `is` creates a new element and **moves** children into it, preserving their state and focus.
 - **Data navigation.** A component chosen at runtime forces the browser to perform navigation's preliminary pass, because it could await data with `await useApi`.
 - **Known name or runtime name.** A literal in `is` resolves at compile time and appears in SSR HTML. A name arriving at runtime loads with [`resolveComponent`](componentregistry.md), returning a promise of the module for `is`.

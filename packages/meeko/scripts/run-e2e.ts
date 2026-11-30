@@ -16,6 +16,7 @@ const suites = [
 	'lazy-load',
 	'link-prefetch-data',
 	'static-spa',
+	'component-is-content',
 ]
 
 const requested = process.argv.slice(2)

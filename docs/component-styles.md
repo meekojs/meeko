@@ -144,7 +144,36 @@ Para componer componentes, importa el módulo hijo en el script y usa `<componen
 </template>
 ```
 
-El padre puede usar `<component is="Card" bind:content="Content" bind:label="'Hola'"></component>`, donde `Content` es un módulo `.meeko` importado. Si la expresión `is` cambia reactivamente, Meeko libera la instancia anterior y renderiza e hidrata la nueva dentro de los mismos marcadores. El contenido se crea como componente independiente, con su propio estado y limpieza. Para pasar contenido inline, escríbalo entre las etiquetas: hasta `1.4`, `<component is>` no admitía contenido (`MEEK031`); desde `1.5` el contenido suelto llena el snippet `default` y cada `<snippet name>`, el suyo, igual que en una etiqueta de componente. Un componente tipado sólo como `Component<Props>` no declara snippets, así que pasarle contenido es un error de tipos; tipe la prop con el módulo (`typeof Card`) para pasarle contenido.
+El padre puede usar `<component is="Card" bind:content="Content" bind:label="'Hola'"></component>`, donde `Content` es un módulo `.meeko` importado. Si la expresión `is` cambia reactivamente, Meeko libera la instancia anterior y renderiza e hidrata la nueva dentro de los mismos marcadores. El contenido se crea como componente independiente, con su propio estado y limpieza. Para pasar contenido inline, escríbalo entre las etiquetas: hasta `1.4`, `<component is>` no admitía contenido (`MEEK031`); desde `1.5` el contenido suelto llena el snippet `default` y cada `<snippet name>`, el suyo, igual que en una etiqueta de componente. Un componente tipado sólo como `Component<Props>` no declara snippets, así que pasarle contenido es un error de tipos. Desde `1.15`, el segundo parámetro de `Component` declara los snippets que acepta, con la forma de `defineSnippets`, y el contenido entre las etiquetas se comprueba contra ellos; también se puede tipar la prop con el módulo (`typeof Card`), que fija un componente concreto:
+
+```html
+<!-- Frame.meeko -->
+<script lang="ts">
+	import type { Component } from '@meekojs/meeko'
+	const props = defineProps<{ dialog: Component<{ title: string }, { default: []; actions?: [close: () => void] }> }>()
+</script>
+<template>
+	<component
+		is="props.dialog"
+		bind:title="'Confirmar'"
+	>
+		<p>¿Seguro que quieres borrarlo?</p>
+		<snippet
+			name="actions"
+			params="close"
+		>
+			<button
+				type="button"
+				on:click="close"
+			>
+				Cancelar
+			</button>
+		</snippet>
+	</component>
+</template>
+```
+
+`<Frame bind:dialog="AppDialog" />` acepta cualquier componente que reciba esos snippets: el `default` obligatorio u opcional en el hijo, `actions` sólo si el hijo lo declara opcional, y ningún otro obligatorio. Un componente sin `defineSnippets` o con un snippet obligatorio que el tipo no declara no es asignable (`TS2322` en `bind:dialog`). Dentro de `Frame`, `close` es `() => void`, una prop o un snippet que no declara el tipo es un error y falta el `default` si la etiqueta no tiene contenido, como en una etiqueta de componente. Al cambiar `is`, el contenido se libera con la instancia anterior y se vuelve a crear en la nueva, con el estado del padre, que se conserva.
 
 `<component is>` exige `Component<Props>`: su función `renderWithState` es obligatoria para transferir el estado SSR del hijo. `ComponentModule<Props>` conserva esa función como opcional para usos de bajo nivel que renderizan sin transferencia. El outlet de `app/app.meeko` y de los layouts también se declara como `Component<Record<string, unknown>>`. CLI y VS Code diagnostican un módulo que no satisface este contrato.
 

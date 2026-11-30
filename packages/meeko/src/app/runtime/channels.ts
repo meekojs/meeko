@@ -50,19 +50,30 @@ export function sameChannels(first: object, second: object, snippetsInPlace = fa
 /** Any props or channels, for a component whose type is `any` or `never`. */
 type LooseChannel = { readonly [name: string]: unknown }
 
-/** `__meekoChannels` of a compiled module; `null` channels for a module without one. */
-export type ChannelsOf<Module> = Module extends { readonly __meekoChannels: infer Channels } ? Channels : { readonly models: null; readonly snippets: null }
+/**
+ * `__meekoChannels` of a compiled module; since 1.15, the snippets of a `Component<Props, Snippets>`,
+ * from the snippets parameter of its tag contract; `null` channels for any other value.
+ */
+export type ChannelsOf<Module> = Module extends { readonly __meekoChannels: infer Channels } ? Channels : Module extends { readonly __meekoTag: (props: never, events: never, models: never, snippets: infer Snippets) => unknown } ? { readonly models: null; readonly snippets: Snippets } : { readonly models: null; readonly snippets: null }
 
 /** Models that a component tag may pass: `Signal<T>` by name, optional when the child has a default. */
 export type ModelInputs<Module> = 0 extends 1 & Module ? LooseChannel : [Module] extends [never] ? LooseChannel : ChannelsOf<Module> extends { readonly models: infer Models } ? ([Models] extends [null] ? NoModels : Models) : never
 
 /** Snippets that a component tag may pass, by name, with the child's optionality. */
-export type SnippetPresence<Module> = 0 extends 1 & Module ? LooseChannel : [Module] extends [never] ? LooseChannel : ChannelsOf<Module> extends { readonly snippets: infer Snippets } ? ([Snippets] extends [null] ? NoSnippets : { [K in keyof Snippets]: true }) : never
+export type SnippetPresence<Module> = 0 extends 1 & Module ? LooseChannel : [Module] extends [never] ? LooseChannel : ChannelsOf<Module> extends { readonly snippets: infer Snippets } ? ([Snippets] extends [null] ? RejectedSnippets<Module> : { [K in keyof Snippets]: true }) : never
 
 /** Modelos de un componente sin defineModel: cualquier nombre falla con este mensaje. */
 export type NoModels = { readonly [name: string]: 'this component declares no defineModel' }
 /** Snippets de un componente sin defineSnippets: cualquier nombre falla con este mensaje. */
 export type NoSnippets = { readonly [name: string]: 'this component declares no defineSnippets, so it accepts no children or <snippet>' }
+/**
+ * Snippets de un valor tipado como `Component<Props>` sin segundo parámetro (o de otro tipo que no
+ * es un módulo compilado): el tipo no dice si el componente acepta contenido. Desde 1.15.0.
+ */
+type UntypedSnippets = { readonly [name: string]: 'Component<Props> declares no snippets: type it as Component<Props, { default: [] }> to pass children or <snippet>' }
+
+/** Snippets that nothing accepts: `NoSnippets` for a compiled module, `UntypedSnippets` for a value typed by its shape. */
+type RejectedSnippets<Module> = [Module] extends [{ readonly __meekoChannels: unknown }] ? NoSnippets : UntypedSnippets
 
 declare const modelUnbound: unique symbol
 
@@ -81,7 +92,7 @@ export type BoundModel<Bound, Value, Name extends string> = 0 extends 1 & Bound 
 export type TagModels<Models, Bound extends PropertyKey> = [Bound] extends [never] ? Models : Omit<Models, Bound> & Partial<Pick<Models, Bound & keyof Models>>
 
 /** Snippets que puede pasar una etiqueta de componente, como valores `Snippet` y con la opcionalidad del hijo. */
-export type SnippetInputs<Module> = 0 extends 1 & Module ? LooseChannel : [Module] extends [never] ? LooseChannel : ChannelsOf<Module> extends { readonly snippets: infer Snippets } ? ([Snippets] extends [null] ? NoSnippets : Snippets) : never
+export type SnippetInputs<Module> = 0 extends 1 & Module ? LooseChannel : [Module] extends [never] ? LooseChannel : ChannelsOf<Module> extends { readonly snippets: infer Snippets } ? ([Snippets] extends [null] ? RejectedSnippets<Module> : Snippets) : never
 
 /** Cualquier valor de prop; el tipo función da `any` a los parámetros de un manejador sin tipo propio. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- `any` parameters type the arguments of an untyped `on:` handler contextually; `never[]` would make them `never` and `unknown[]` rejects handlers with typed parameters

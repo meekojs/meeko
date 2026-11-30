@@ -55,7 +55,7 @@ const props = defineProps<{ content: Component<{ label: string }>; label: string
 | `model`, `model:nombre` | `Signal<T>`                                                | Los modelos del hijo, de `defineModel`.                                                                                                                                                                                              |
 | `ref:nombre`            |                                                            | Nombra la instancia para `useElementRef`; su tipo sale del `defineExpose` del hijo.                                                                                                                                                  |
 
-El contenido entre las etiquetas son los snippets del componente (`<snippet name="…">` y el contenido suelto, `default`) o, con una etiqueta HTML, sus hijos.
+El contenido entre las etiquetas son los snippets del componente (`<snippet name="…">` y el contenido suelto, `default`) o, con una etiqueta HTML, sus hijos. Se comprueban contra los snippets que declara el tipo de `is`: los de su `defineSnippets` con un módulo importado, `ComponentOf<Name>` o `ResolvedComponent<Name>`, y desde `1.15`, con una prop, los del segundo parámetro de `Component<Props, Snippets>`. Un `Component<Props>` sin él no admite contenido.
 
 ## Resultado
 
@@ -134,14 +134,27 @@ const snippets = defineSnippets<{ default: [] }>();
 </template>
 ```
 
-### Snippets en un componente dinámico
+### Contenido para un componente que llega por prop (desde 1.15)
 
 ```html
-<component is="props.dialog" bind:title="'Confirmar'">
-  <p>¿Seguro que quieres borrar «{item.name}»?</p>
-  <snippet name="actions" params="close"><button on:click="close">Cancelar</button></snippet>
-</component>
+<!-- app/components/ConfirmFrame.meeko -->
+<script lang="ts">
+import type { Component } from "@meekojs/meeko";
+type DialogSnippets = { default: []; actions?: [close: () => void] };
+const props = defineProps<{ dialog: Component<{ title: string }, DialogSnippets>; item: { name: string } }>();
+</script>
+
+<template>
+  <component is="props.dialog" bind:title="'Confirmar'">
+    <p>¿Seguro que quieres borrar «{props.item.name}»?</p>
+    <snippet name="actions" params="close"><button type="button" on:click="close">Cancelar</button></snippet>
+  </component>
+</template>
 ```
+
+El segundo parámetro de `Component` tiene la forma de `defineSnippets`. Dentro de la etiqueta, `close` es `() => void`; un `<snippet>` que el tipo no declara, un parámetro de más o una etiqueta sin el `default` obligatorio son errores de `meeko check`, como en la etiqueta de un componente. El padre pasa cualquier componente que acepte esos snippets: `<ConfirmFrame bind:dialog="AppDialog" bind:item="item" />` con un `AppDialog` que declara `defineSnippets<{ default: []; actions?: [close: () => void] }>()` (o un `default` opcional). Uno sin `defineSnippets`, o con otro snippet obligatorio, da `TS2322` en `bind:dialog`.
+
+Al cambiar `is`, el contenido sigue la instancia: se libera con la anterior (sus efectos, limpiezas y componentes) y se crea de nuevo en la nueva, con el estado del padre, que se conserva; el estado propio de cada componente empieza de cero. Mientras `is` no cambia, el contenido reacciona sin volver a crearse.
 
 ### Una lista con un componente por fila
 
@@ -247,6 +260,26 @@ const options = [{ id: "role", component: AppSelect, props: { label: "Rol", opti
 <template><component each:of="options" each:as="option" each:key="option.id" is="option.component" bind="option.props" /></template>
 ```
 
+### Contenido para un `Component<Props>`
+
+```html bad
+<script lang="ts">
+import type { Component } from "@meekojs/meeko";
+const props = defineProps<{ dialog: Component<{ title: string }> }>();
+</script>
+<template><component is="props.dialog" bind:title="'Aviso'"><p>Texto</p></component></template>
+```
+
+`meeko check` da `TS2322` en el contenido: `Component<Props> declares no snippets: type it as Component<Props, { default: [] }> to pass children or <snippet>`. `Component<Props>` no dice si el componente acepta contenido; desde `1.15`, el segundo parámetro lo declara. Con un componente sin `defineSnippets`, el mensaje es `this component declares no defineSnippets, so it accepts no children or <snippet>`.
+
+```html good
+<script lang="ts">
+import type { Component } from "@meekojs/meeko";
+const props = defineProps<{ dialog: Component<{ title: string }, { default: [] }> }>();
+</script>
+<template><component is="props.dialog" bind:title="'Aviso'"><p>Texto</p></component></template>
+```
+
 ### Olvidar una prop obligatoria
 
 ```html bad
@@ -298,6 +331,7 @@ Con `defineProps<{ title: string; count?: number }>()` en `Card`, `meeko check` 
 ## Notas
 
 - **SSR e hidratación.** El servidor renderiza el componente elegido con su estado; la hidratación reclama el mismo HTML. Si `is` cambia en el navegador, la instancia anterior se libera (sus efectos, limpiezas y eventos) y la nueva se monta en los mismos marcadores.
+- **Contenido al cambiar `is`.** Entre dos componentes, el contenido se libera con la instancia anterior y se crea de nuevo en la nueva, como el contenido de una etiqueta de componente bajo `if:when`; el estado del padre que lee se conserva.
 - **Cambio de etiqueta.** Con una etiqueta HTML, un cambio de `is` crea el elemento nuevo y **mueve** a él los hijos, que conservan su estado y el foco.
 - **Navegación con datos.** Un componente elegido en tiempo de ejecución obliga al navegador a hacer la pasada previa de una navegación, porque podría esperar datos con `await useApi`.
 - **Nombre conocido o nombre en ejecución.** Un literal en `is` se resuelve al compilar y sale en el HTML de SSR. Un nombre que llega en ejecución se carga con [`resolveComponent`](componentregistry.md), que devuelve una promesa con el módulo para `is`.

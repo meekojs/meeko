@@ -1,5 +1,7 @@
 import type { EffectSource, Signal } from '../../core/reactivity'
 import type { RegionKind } from '../../shared/hydration-markers'
+import type { SnippetMap } from '../definitions/define-snippets'
+import type { EventNames, ExtraProps, TagProps } from './channels'
 import type { TagPart } from './dynamic-tag'
 import type { ElementRefs } from './element-refs'
 import type { NativeModelKind, NativeModelValues } from './models'
@@ -74,7 +76,16 @@ export interface ComponentModule<Props extends object> {
  * Componente compilado que puede transferir su estado durante SSR. Es el tipo que exige
  * `<component is>`, y el del `outlet` de `app/app.meeko` y los layouts.
  *
+ * Desde 1.15, el segundo parámetro declara los snippets que el componente recibido debe aceptar,
+ * con la forma de `defineSnippets`: así `<component is>` le pasa el contenido escrito entre sus
+ * etiquetas (el snippet `default` y los `<snippet name>`), comprobado como en una etiqueta de
+ * componente. Sin él, el tipo no promete snippets y el contenido es un error de `meeko check`.
+ *
  * @typeParam Props Props del componente.
+ * @typeParam Snippets Desde 1.15.0, snippets que acepta el componente, como en `defineSnippets`
+ * (`{ default: []; actions?: [close: () => void] }`); `null`, el valor por defecto, no admite
+ * contenido. Un componente cuyos snippets obligatorios no están aquí, o que no acepta alguno de
+ * los obligatorios de aquí, no es asignable.
  * @example
  * ```html
  * <!-- Card.meeko -->
@@ -84,12 +95,46 @@ export interface ComponentModule<Props extends object> {
  * </script>
  * <template><section><component is="props.content" bind:label="props.label"></component></section></template>
  * ```
+ * @example
+ * ```html
+ * <!-- Frame.meeko: el contenido de <component is> son los snippets del componente recibido -->
+ * <script lang="ts">
+ * import type { Component } from "@meekojs/meeko";
+ * const props = defineProps<{ dialog: Component<{ title: string }, { default: []; actions?: [close: () => void] }> }>();
+ * const open = signal(true);
+ * </script>
+ * <template>
+ *   <component if:when="open.value" is="props.dialog" bind:title="'Confirmar'">
+ *     <p>¿Seguro?</p>
+ *     <snippet name="actions" params="close"><button on:click="close">Cancelar</button></snippet>
+ *   </component>
+ * </template>
+ * ```
  * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#componentes-meeko
  */
-export type Component<Props extends object> = ComponentModule<Props> & {
+export type Component<Props extends object, Snippets extends ComponentSnippetTypes<Snippets> | null = null> = ComponentModule<Props> & {
 	/** Renderiza el HTML y captura el estado de sus señales; aquí es obligatorio. */
 	readonly renderWithState: (props: Props) => { html: string; state: Record<string, unknown> }
-}
+} & ComponentContent<Props, Snippets>
+
+/**
+ * Forma del segundo parámetro de {@link Component}: la de `defineSnippets`, con los parámetros de
+ * cada snippet como tupla o como `Snippet<Args>`.
+ */
+type ComponentSnippetTypes<T> = { readonly [name: string]: readonly unknown[] | Snippet<never> | undefined } | { [K in keyof T]: readonly unknown[] | Snippet<never> }
+
+/**
+ * Contrato de los snippets de un {@link Component}, sólo de tipos: la comprobación de etiqueta de
+ * un módulo compilado (`__meekoTag`) recibe los snippets como parámetro, así que un módulo es
+ * asignable cuando acepta los que declara el tipo, con su opcionalidad. `<component is>` lo usa
+ * también para comprobar las props, los eventos y el contenido que le pasa.
+ */
+type ComponentContent<Props extends object, Snippets> = [Snippets] extends [null]
+	? unknown
+	: {
+			/** Sólo de tipo: la comprobación de la etiqueta, con los snippets declarados. */
+			readonly __meekoTag: (props: TagProps<Props> & ExtraProps, events: EventNames<Props>, models: NonNullable<unknown>, snippets: SnippetMap<Snippets>) => object
+		}
 
 /**
  * Función que libera una instancia hidratada: observadores, eventos y limpiezas. Puede exponer el
