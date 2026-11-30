@@ -1,7 +1,7 @@
 # Meeko components (`.meeko` SFC)
 
 Reference for writing `.meeko` single-file components: structure, macros, template syntax and the
-mistakes agents coming from Vue, Svelte or React make. Targets `@meekojs/meeko` 1.9.
+mistakes agents coming from Vue, Svelte or React make. Targets `@meekojs/meeko` 1.14.
 
 ## File structure
 
@@ -202,9 +202,9 @@ There is no `<slot>` (it would be a literal HTML element) and no `children` prop
 - Each key is a snippet, value = parameter tuple, `?` = optional. Passing content to a component without
   `defineSnippets` is a type error.
 - `<snippet>` must be a direct child of a component tag (`MEEK061`); attributes only `name`, `params`,
-  `if:when` (`if:when` only on optional snippets: `MEEK110`). Don't mix loose content with
+  `if`/`if:when` (only on optional snippets: `MEEK110`). Don't mix loose content with
   `<snippet name="default">`.
-- `<render snippet="expr" args="a, b" />` has no content (no fallback inside; use `if:when="!snippets.x"`)
+- `<render snippet="expr" args="a, b" />` has no content (no fallback inside; use `if="!snippets.x"`)
   and only `snippet`/`args` (`MEEK062`). Rendering an absent optional snippet renders nothing.
 - Snippet content runs in the **parent's** scope; child data reaches it only via `args` → `params`.
 - Hyphenated names allowed (`name="cell-email"`), read in the child as `snippets['cell-email']`.
@@ -263,20 +263,19 @@ Escaped text, only in element content (never in attributes). Expressions only, n
 `undefined` print literally as `null`/`undefined` — use `?? ''`. A signal without `.value` prints
 `[object Object]`. Literal braces: `{'{'}`.
 
-### Conditionals: `if:when`
+### Conditionals: `if`, `else-if`, `else`
 
 ```html
-<p if:when="loading.value">Loading…</p>
-<p if:when="!loading.value && user.value">Hi {user.value.name}</p>
-<template if:when="ready.value"><h2>A</h2><p>B</p></template>
+<p if="loading.value">Loading…</p>
+<p else-if="error.value">Failed.</p>
+<p else>Ready.</p>
+<template if="ready.value"><h2>A</h2><p>B</p></template>
 ```
 
-- Narrows TypeScript types inside the element (no `!` needed), but not inside arrow functions in the
-  template: move such handlers to a script function.
+- Since 1.10. `if:when="expr"` is the older alias of `if` (it can also start a chain); before 1.10 there is no `else`/`else-if` (`if:else` is `MEEK024`): write the negated `if:when="!x"`. Use `if:when` only if the installed version is older.
+- Branches must be consecutive siblings (only whitespace/comments between). Orphan `else`, several conditionals on one tag, `else` with a value, or a branch after `else` → `MEEK138`. Only the first true branch renders.
+- Narrows TypeScript types inside the element (also by the discarded earlier branches), but not inside arrow functions in the template: move such handlers to a script function.
 - False → region is destroyed (state, listeners, children disposed). To keep state, use `bind:hidden="!open.value"`.
-- **1.9.0 has no else**: write the negated condition. `if:else` is `MEEK024`. Releases after 1.9.0 add
-  `if="…"` (with `if:when` as alias), `else-if="…"` and valueless `else` on consecutive siblings
-  (`MEEK138` for orphans); use them only if the installed version supports them.
 - Never on the same element as `each:of` (`MEEK021`): filter with `computed` or nest via `<template each:of>`.
 
 ### Lists: `each:of`, `each:as`, `each:key`, `each:index`
@@ -314,8 +313,10 @@ Escaped text, only in element content (never in attributes). Expressions only, n
 - Plain attribute = literal text (`title="{x}"` writes `{x}`). Computed values always need `bind:`.
 - `null`, `undefined`, `false` remove the attribute; HTML booleans (`disabled`, `hidden`, `open`…) are
   present/absent by truthiness. `aria-*` are not booleans: pass `'true'`/`'false'` strings.
-- `bind:class` takes a **string** (objects/arrays print `[object Object]`); static `class` + `bind:class` on
-  an element are merged. `bind:style` accepts a string or an object. On a component, `class` and
+- `bind:class` takes a string, an object `{ cls: cond }` or an array, nested, like `clsx` (since 1.10; before it objects
+  printed `[object Object]`). `null`/`undefined`/booleans/empty strings are skipped; static `class` + `bind:class` on
+  an element are merged (static first). Pass a signal's `.value` (`{ on: sel }` with a signal is a type error). Meeko does
+  not merge conflicting classes. `ClassValue` (from `@meekojs/meeko`) types a class prop. `bind:style` accepts a string or an object. On a component, `class` and
   `bind:class` together are `MEEK090` (same for any prop given static and bound).
 - `bind="obj"` spreads keys as attributes/props (typed with `ElementAttributes<'tag'>`); no `on*` keys
   (`MEEK113`). Explicit attributes win.
@@ -380,32 +381,32 @@ allows (`on:click=increment`).
 
 ## Common mistakes
 
-| Habit from…                            | Wrong                                                  | Meeko                                                                    |
-| -------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------ |
-| Vue `v-if` / Svelte `{#if}`            | `<p v-if="x">`, `{#if x}`                              | `<p if:when="x">` (`v-if` silently becomes an attribute)                 |
-| Vue `v-else`                           | `<p v-else>`, `<p if:else>`                            | `<p if:when="!x">` (1.9.0)                                               |
-| Vue `v-for` / Svelte `{#each}`         | `v-for="t in todos"`                                   | `each:of="todos.value" each:as="t" each:key="t.id"`                      |
-| Vue `:attr` / React `{}` in attributes | `:title="x"` (`MEEK012`), `title="{x}"`                | `bind:title="x"`                                                         |
-| Vue `@click` / React `onClick={}`      | `@click="f"`, `onclick="f()"`                          | `on:click="f"` (`@click`/`onclick` stay literal attributes)              |
-| Vue modifiers                          | `on:submit.prevent="f"`                                | `on:submit="f"` + `event.preventDefault()`                               |
-| Calling the handler                    | `on:click="save()"`                                    | `on:click="save"` or `on:click="() => save(id)"`                         |
-| Vue class object / Svelte `class:`     | `bind:class="{ on: x }"`, `class:on={x}`               | `bind:class="x ? 'on' : undefined"`                                      |
-| `v-model="name"` with `.value`         | `model="name.value"`                                   | `model="name"` (the signal)                                              |
-| Forgetting `.value`                    | `{count}`, `bind:disabled="saving"`, `each:of="todos"` | `{count.value}`, `bind:disabled="saving.value"`, `each:of="todos.value"` |
-| Mutating arrays                        | `todos.value.push(x)`                                  | `todos.value = [...todos.value, x]`                                      |
-| Vue `ref="x"` / React `useRef`         | `<input ref="el">`, `ref:el="x"`                       | `<input ref:el>` + `const el = useElementRef('el')`                      |
-| `<slot>` / `children`                  | `<slot name="title" />`                                | `defineSnippets` + `<render snippet="snippets.title" />`                 |
-| `v-html` / `dangerouslySetInnerHTML`   | `html="userString"`                                    | `html="trustHtml(sanitize(s))"` or `{s}` for text                        |
-| Copying props in setup                 | `const t = props.title.trim()`                         | `computed(() => props.title.trim())`                                     |
-| Mutating props                         | `props.open = false`                                   | `emit('close')` or `defineModel`                                         |
-| Importing macros                       | `import { defineProps } from …`                        | Use macros without import                                                |
-| Default import of a component          | `import Card from './Card.meeko'`                      | `import * as Card from './Card.meeko'` (or auto-import)                  |
-| `withDefaults` / runtime props options | `withDefaults(defineProps<P>(), {...})`                | `defineProps<P>({ ... })`                                                |
-| Multiple declarators                   | `const a = 1, b = 2`                                   | one `const` per statement (`MEEK014`)                                    |
-| Exporting values from `<script>`       | `export const x = 1`                                   | only types; page data goes in `<script server>` (`MEEK018`)              |
-| `if` + `each` on one tag               | `<li each:of="xs" each:as="x" if:when="x.on">`         | filter with `computed`, or nest under `<template each:of>`               |
-| Kebab-case component events            | `on:save-draft`                                        | `on:saveDraft` (`MEEK011`)                                               |
-| Browser-only values in render          | `{Date.now()}`, `window.innerWidth` in template        | compute on server / set signal in `onMounted` (hydration mismatch)       |
-| `<script>` without `lang`              | `<script>`                                             | `<script lang="ts">` (`MEEK006`)                                         |
-| Two style blocks                       | `<style scoped>` + `<style>`                           | one `<style scoped>` using `:global(...)` (`MEEK004`)                    |
-| `useElementRef` in a callback          | `onMounted(() => useElementRef('x'))`                  | top-level `const x = useElementRef('x')` (`MEEK054`)                     |
+| Habit from…                            | Wrong                                                  | Meeko                                                                               |
+| -------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| Vue `v-if` / Svelte `{#if}`            | `<p v-if="x">`, `{#if x}`                              | `<p if="x">` (`v-if` silently becomes an attribute; `if:when` before 1.10)          |
+| Vue `v-else` / `v-else-if`             | `<p v-else>`, `<p if:else>`                            | `<p else>`, `<p else-if="y">` after `<p if="x">` (1.10+)                            |
+| Vue `v-for` / Svelte `{#each}`         | `v-for="t in todos"`                                   | `each:of="todos.value" each:as="t" each:key="t.id"`                                 |
+| Vue `:attr` / React `{}` in attributes | `:title="x"` (`MEEK012`), `title="{x}"`                | `bind:title="x"`                                                                    |
+| Vue `@click` / React `onClick={}`      | `@click="f"`, `onclick="f()"`                          | `on:click="f"` (`@click`/`onclick` stay literal attributes)                         |
+| Vue modifiers                          | `on:submit.prevent="f"`                                | `on:submit="f"` + `event.preventDefault()`                                          |
+| Calling the handler                    | `on:click="save()"`                                    | `on:click="save"` or `on:click="() => save(id)"`                                    |
+| Svelte `class:`                        | `class:on={x}`                                         | `bind:class="{ on: x.value }"` (1.10+) or `bind:class="x.value ? 'on' : undefined"` |
+| `v-model="name"` with `.value`         | `model="name.value"`                                   | `model="name"` (the signal)                                                         |
+| Forgetting `.value`                    | `{count}`, `bind:disabled="saving"`, `each:of="todos"` | `{count.value}`, `bind:disabled="saving.value"`, `each:of="todos.value"`            |
+| Mutating arrays                        | `todos.value.push(x)`                                  | `todos.value = [...todos.value, x]`                                                 |
+| Vue `ref="x"` / React `useRef`         | `<input ref="el">`, `ref:el="x"`                       | `<input ref:el>` + `const el = useElementRef('el')`                                 |
+| `<slot>` / `children`                  | `<slot name="title" />`                                | `defineSnippets` + `<render snippet="snippets.title" />`                            |
+| `v-html` / `dangerouslySetInnerHTML`   | `html="userString"`                                    | `html="trustHtml(sanitize(s))"` or `{s}` for text                                   |
+| Copying props in setup                 | `const t = props.title.trim()`                         | `computed(() => props.title.trim())`                                                |
+| Mutating props                         | `props.open = false`                                   | `emit('close')` or `defineModel`                                                    |
+| Importing macros                       | `import { defineProps } from …`                        | Use macros without import                                                           |
+| Default import of a component          | `import Card from './Card.meeko'`                      | `import * as Card from './Card.meeko'` (or auto-import)                             |
+| `withDefaults` / runtime props options | `withDefaults(defineProps<P>(), {...})`                | `defineProps<P>({ ... })`                                                           |
+| Multiple declarators                   | `const a = 1, b = 2`                                   | one `const` per statement (`MEEK014`)                                               |
+| Exporting values from `<script>`       | `export const x = 1`                                   | only types; page data goes in `<script server>` (`MEEK018`)                         |
+| `if` + `each` on one tag               | `<li each:of="xs" each:as="x" if:when="x.on">`         | filter with `computed`, or nest under `<template each:of>`                          |
+| Kebab-case component events            | `on:save-draft`                                        | `on:saveDraft` (`MEEK011`)                                                          |
+| Browser-only values in render          | `{Date.now()}`, `window.innerWidth` in template        | compute on server / set signal in `onMounted` (hydration mismatch)                  |
+| `<script>` without `lang`              | `<script>`                                             | `<script lang="ts">` (`MEEK006`)                                                    |
+| Two style blocks                       | `<style scoped>` + `<style>`                           | one `<style scoped>` using `:global(...)` (`MEEK004`)                               |
+| `useElementRef` in a callback          | `onMounted(() => useElementRef('x'))`                  | top-level `const x = useElementRef('x')` (`MEEK054`)                                |

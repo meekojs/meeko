@@ -1,6 +1,6 @@
 # Meeko server: config, API, RPC, middleware, auth, WebSocket, deploy
 
-Applies to `@meekojs/meeko` 1.9.x. The server half of a Meeko app uses file conventions. Contracts (schemas) are public and live in `shared/`. Handlers are private and live in `server/`. Meeko generates typed `api.*`, `rpc.*` and `socket.*` clients from them.
+Applies to `@meekojs/meeko` 1.14.x. The server half of a Meeko app uses file conventions. Contracts (schemas) are public and live in `shared/`. Handlers are private and live in `server/`. Meeko generates typed `api.*`, `rpc.*` and `socket.*` clients from them.
 
 ## Project layout (server side)
 
@@ -18,7 +18,7 @@ app/middleware/*.server.ts      defineServerRouteMiddleware (page guards that ha
 app/plugins/*.server.ts         server-only app plugin
 ```
 
-- Method suffixes: `.get`, `.post`, `.put`, `.patch`, `.delete`. Nothing else is accepted.
+- Method suffixes: `.get`, `.post`, `.put`, `.patch`, `.delete`. Nothing else is accepted. Client keys are identifiers: `cron/compras-meta.get.ts` is `api.cron.comprasMeta.get()`, a leading digit gets `_` (`api.auth._2fa`); two files that map to one key collide.
 - `server/api/users/index.get.ts` maps to `GET /api/users`. `server/api/users/[id].get.ts` maps to `GET /api/users/:id`. `[...path]` is a catch-all.
 - `server/rpc/users/get.ts` is the procedure `users.get`.
 - Aliases: `#shared/` = `shared/`, `#server/` = `server/` (server scope only), `~/` = project root and `@/` = `app/`.
@@ -46,14 +46,21 @@ export default defineMeekoConfig({
 		port: 4173, // node only; MEEKO_PORT / PORT override
 		contentSecurityPolicy: { 'default-src': ["'self'"], 'script-src': ["'self'"], 'object-src': ["'none'"] },
 		headers: { 'X-Content-Type-Options': 'nosniff', '/admin/*': { 'X-Robots-Tag': 'noindex' } },
+		publicCache: { '/fonts/**': 'public, max-age=31536000, immutable', '/logo.*': false }, // since 1.14
 	},
-	dev: { serverLogs: true },
+	css: { classProviders: [{ name: 'Tailwind CSS', vscode: ['bradlc.vscode-tailwindcss'], languages: ['tailwindcss'] }] }, // since 1.12, editor only
+	typescript: { compilerOptions: { exactOptionalPropertyTypes: false } }, // since 1.10, see below
+	dev: { serverLogs: true, portless: true, allowedHosts: ['.ngrok-free.app'] },
 	devtools: false,
 })
 ```
 
 - Each module's options go under that module's own `configKey` (`i18n`, `ui`, ...). A key whose module is missing from `modules` is ignored and produces warning `MEEK127`.
-- Modules are created with `defineMeekoModule({ meta: { name, configKey }, defaults, setup(options, meeko) })` from `@meekojs/meeko/framework`. `setup` runs only in Node. Useful hooks: `meeko.addServerMiddleware(file)`, `addServerHandler({ route, handler })`, `addPlugin`, `addAutoImports`, `addComponentsDir`, `addLayer` and `addHead`. Only `meeko.config.ts` may import a module.
+- Modules are created with `defineMeekoModule({ meta: { name, configKey }, defaults, setup(options, meeko) })` from `@meekojs/meeko/framework`. `setup` runs only in Node. Useful hooks: `meeko.addServerMiddleware(file)`, `addServerHandler({ route, handler })`, `addPlugin`, `addAutoImports`, `addComponentsDir`, `addLayer` and `addHead`. Only `meeko.config.ts` may import a module. `meeko.addPublicFile(path, contents, { immutable: true })` (since 1.13) serves the file with `cache-control: public, max-age=31536000, immutable` (`node`/`bun`/`deno`/`cloudflare`/`meeko start`; not `dev`/`static`), only valid when the path changes with the content (hash in the name).
+- `server.publicCache` (since 1.14, `Record<pattern, string | false>`): `Cache-Control` for the app's own `public/` files. Keys are public paths that **start with `/`** (`*` stays in a segment, `**` crosses `/`); the first matching key wins; `false` keeps the default (revalidate). It does not affect hashed `/assets/`, module files or pages; `meeko dev` ignores it and the `static` adapter rejects it. Served by `meeko start` and the `node`, `bun`, `deno` and `cloudflare` adapters. Only cache paths whose URL changes with content, or a stale file is served.
+- `dev.portless` (since 1.12): `true` (name from `package.json`) or `{ name: 'ui.meeko' }` publishes `meeko dev` at `https://<name>.localhost` via [portless](https://portless.sh), no script wrapping. `portless` is not a Meeko dependency (project `node_modules/.bin` or `PATH`; install with `pnpm add -D portless`) and its proxy must be running (`portless proxy start`); if missing or failing, `meeko dev` warns and keeps its own port. `PORTLESS=0` disables it. `dev.allowedHosts` (since 1.10; hosts, `.suffix` or full origins, `true` = any) opens `meeko dev` to a tunnel/LAN host for both Vite and the dev-only Origin checks.
+- `css.classProviders` (since 1.12): `{ name, vscode?: string[], languages?: string[] }[]`, a **literal** array (read without running the config). It tells the editor which tools generate classes (Tailwind, UnoCSS) so it does not duplicate them; it never changes the build. `@meekojs/ui` declares Tailwind itself, so only a project using Tailwind without UI needs it. A module declares the same with `meeko.addClassProvider({...})`. Invalid shapes stop `dev`/`build`/`check`.
+- `typescript.compilerOptions` (since 1.10) loosens/tightens the generated tsconfigs: only `target`, `lib` (replaces the whole list), `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noPropertyAccessFromIndexSignature`, `noUnusedLocals`, `noUnusedParameters`, `useUnknownInCatchVariables`. Changing `module`, `moduleResolution`, `paths`, `types` or `strict` is a config error. Defaults are strict with `ES2022`.
 - There is no `runtimeConfig`. Read secrets on the server from `env` in `server/runtime.ts` or from `process.env` in server code.
 - CSP is added only in production builds: a nonce on SSR pages and hashes on prerendered or cached pages. API and RPC JSON responses always get `default-src 'none'`.
 
@@ -121,11 +128,11 @@ export default defineApiRoute({
 })
 ```
 
-Option summary: `params`, `query`, `body` (JSON, 1 MiB), `response` (required unless the route uses `status: 204` or `contentType: 'response'`), `status`, `auth: 'required' | 'optional'`, `authorize(context) => boolean`, `origin: 'required' | 'none'`, `rateLimit: { limit, window, key? }`, `locals(context)`, `contentType: 'json' | 'response'`, `form` (native `<form method="post">`, since 1.7) and `handler({ params, query, body, context, locals })`.
+Option summary (`invalidates: string[]` since 1.10, see "Data keys and invalidation"): `params`, `query`, `body` (JSON, 1 MiB), `response` (required unless the route uses `status: 204` or `contentType: 'response'`), `status`, `auth: 'required' | 'optional'`, `authorize(context) => boolean`, `origin: 'required' | 'none'`, `rateLimit: { limit, window, key? }`, `locals(context)`, `contentType: 'json' | 'response'`, `form` (native `<form method="post">`, since 1.7) and `handler({ params, query, body, context, locals })`.
 
 Request pipeline order: Origin check (every mutation) → session Origin + CSRF → `rateLimit` → `auth` → `authorize` → input validation → `locals` → `handler` → `response` validation.
 
-`context` is the `RequestContext`. It has these fields: `request`, `requestId`, `session` (`SessionHandle`), `services` (typed from `server/runtime.ts`), `platform` (`{ name, env, waitUntil }`), `signal` (aborts on client disconnect or session revocation), `state`, `clientAddress` and `idempotencyKey`.
+`context` is the `RequestContext`. It has these fields: `request`, `requestId`, `session` (`SessionHandle`), `services` (typed from `server/runtime.ts`), `platform` (`{ name, env, waitUntil }`), `signal` (aborts on client disconnect or session revocation), `state`, `clientAddress`, `idempotencyKey`, and since 1.10 `cookies`, `responseHeaders` and `invalidate(...keys)`. Deep helpers (a repository, a `requireUser()`) get the same object with `getRequestContext()` from `@meekojs/meeko/server` (works after `await`, throws outside a request).
 
 ### Webhook / public endpoint (unsafe escape hatch)
 
@@ -208,6 +215,25 @@ const order = await rpc.orders.create({ item: 'tea', qty: 2 }, { signal, idempot
 - With `await`, data loads during SSR and is sent in the hydration payload. The input must depend only on props, route data or state. Otherwise hydration fails with `MEEKO_RESOURCE_MISSING`.
 - The browser client sends the CSRF token (from the `meeko-csrf-token` meta tag) and the Origin automatically. Do not hand-roll `fetch('/api/...')` for your own endpoints.
 
+### Data keys and invalidation
+
+Since 1.10, after a write you do not call `refresh()` on every resource. Every read has keys: `useRpcQuery('orders.list')` is `"orders.list"`, `useApi('/api/orders/[id]')` is `"orders"` (static segments after `/api`, dynamic ones dropped), plus any from the `keys` option (`{ keys: () => [`orders.${props.id}`] }`). A write declares what it changes:
+
+```ts
+export default defineRpc({
+	input: newOrder,
+	output: orderSchema,
+	invalidates: ['orders'], // fixed keys; also valid on POST/PUT/PATCH/DELETE defineApiRoute
+	handler: async ({ input, context }) => {
+		const order = await createOrder(input)
+		context.invalidate(`customers.${order.customerId}`) // keys that depend on the input
+		return order
+	},
+})
+```
+
+Only a successful (`2xx`) response sends the keys; a `GET` never invalidates. `api.*`, `rpc.*`, `useRpcMutation`, `useApiMutation` and `useForm` apply them before resolving: each mounted `useApi`/`useRpcQuery` with a matching key reloads keeping its data (`refreshing: true`), and a page loader that declared it with `depends` re-runs (see framework-routing.md). Keys are dot-hierarchical (`"orders"` covers `"orders.42"`, not the reverse), max 200 chars, no empty segments. `invalidate('orders')` does the same from the browser (for example on a socket message). `meeko check` warns with `MEEK141` when no read can match a key (usually a typo).
+
 ## Errors
 
 Server side: throw `ApiError(code, status, message | { message, issues })`.
@@ -219,13 +245,18 @@ throw new ApiError('EMAIL_TAKEN', 409, {
 })
 ```
 
-- Response body: `{ code, status, requestId, issues? }` plus an `x-request-id` header.
+```ts
+throw new ApiError('VERSION_CONFLICT', 409, { message: 'internal', details: { actualVersion: 8 } }) // since 1.10
+```
+
+- `details` is public data for the client of a `4xx` (API, RPC, also local SSR dispatch): a JSON object (strings, finite numbers, booleans, `null`, arrays, plain objects) or `new ApiError` throws `TypeError`. Never sent with a `5xx` or a non-`ApiError`. It reaches `ClientError.details` (frozen, `unknown`); type it per code by augmenting `ClientErrorDetails` (`declare module '@meekojs/meeko/framework' { interface ClientErrorDetails { VERSION_CONFLICT: { readonly actualVersion: number } } }`) so `isClientError(error, 'VERSION_CONFLICT')` narrows `error.details`. Everything in it reaches the browser: no private data.
+- Response body: `{ code, status, requestId, issues?, details? }` plus an `x-request-id` header.
 - Any error that is not an `ApiError` becomes `500 INTERNAL_ERROR` with no message, so server details never leak.
 - If a handler result fails `response`/`output` validation, the response is `500`.
 - Only `5xx` errors reach the runtime `onError`.
-- Built-in codes: `INVALID_PARAMS`, `INVALID_QUERY`, `INVALID_BODY`, `INVALID_INPUT` (400, with `issues: [{ path, message }]`), `UNAUTHENTICATED` (401), `FORBIDDEN` (403), `INVALID_ORIGIN` (403), `INVALID_CSRF` (403), `RATE_LIMITED` (429), `UNSUPPORTED_MEDIA_TYPE` (415), `BODY_TOO_LARGE` and `SESSION_REVOKED` (401).
+- Built-in codes: `INVALID_PARAMS`, `INVALID_QUERY`, `INVALID_BODY`, `INVALID_INPUT` (400, with `issues: [{ path, message }]`), `UNAUTHENTICATED` (401), `FORBIDDEN` (403), `INVALID_ORIGIN` (403; since 1.10 also for browser mutations marked `Sec-Fetch-Site: cross-site` or `same-site` unless their `Origin` is in `allowedOrigins`), `INVALID_CSRF` (403), `RATE_LIMITED` (429), `UNSUPPORTED_MEDIA_TYPE` (415), `BODY_TOO_LARGE` and `SESSION_REVOKED` (401).
 
-Client side: failures arrive as `ClientError` (`code`, `status`, `requestId`, `issues`). Import it from `@meekojs/meeko/framework`; it is auto-imported in app code.
+Client side: failures arrive as `ClientError` (`code`, `status`, `requestId`, `issues`, `details`). Import it from `@meekojs/meeko/framework`; it is auto-imported in app code.
 
 ```ts
 import { ClientError, isClientError } from '@meekojs/meeko/framework'
@@ -300,6 +331,7 @@ export default defineServerRuntime(async ({ env, production, prerendering, platf
 - The type of `context.services` is inferred from this file (since 1.7), so no casts are needed.
 - Use `root` (project root, since 1.8) to read project files. Do not use `import.meta.url` or `process.cwd()` for this.
 - Use `context.platform.waitUntil(promise)` for background work after the response.
+- Other runtime keys: `allowedOrigins`, `sessions: false`, `isAuthenticated` (see "External authentication").
 
 ## Sessions and auth
 
@@ -358,6 +390,29 @@ export default defineApiRoute({ auth: 'required', status: 204, handler: async ({
 - To generate a password hash for `.env`, run `npx meeko auth hash`. The output looks like `ADMIN_PASSWORD_HASH=scrypt$131072$8$1$...`.
 - In a page, read the session from `<script server>` with `const { context } = usePage(); const s = context.session.current; if (!s) redirect('/login')`.
 - Behind a proxy, set `MEEKO_PUBLIC_ORIGIN=https://example.com` (it drives the Origin checks). Also set `MEEKO_TRUST_PROXY=1` (number of trusted hops) so `rateLimit` uses the real client IP, or `MEEKO_TRUST_PROXY=cloudflare` behind Cloudflare Tunnel.
+
+### Cookies and response headers
+
+`context.cookies` (since 1.10; in `<script server>`/`load`, `defineApiRoute`, `defineRpc` including `authorize`/`locals`, `defineServerRouteMiddleware`, the runtime `services` function; read-only in the Socket handshake): `get(name)`, `getAll()` (`[{ name, value }]`), `has`, `set(name, value, options?)`, `delete(name)`. Defaults `Path=/`, `HttpOnly`, `SameSite=Lax`, `Secure` in production; values are `encodeURIComponent`-encoded; invalid names/attributes throw. A read sees earlier writes of the same request, and the cookies are added to whatever response is produced (JSON, redirect, error, page). The Meeko session cookie is read-only here (use `context.session`). `context.responseHeaders` (`set/append/delete/get/has`) adds headers the same way; `set-cookie`, `content-type`, `location` and other Meeko-managed headers throw. In a `render: 'stream'` page, writing after the first byte throws `RESPONSE_LOCKED`: write before returning `defer` values. A cached page that writes a cookie is not shared-cached.
+
+### External authentication (since 1.10)
+
+An app that authenticates with another provider (Supabase Auth, Auth.js...) drops Meeko sessions with three pieces in `server/runtime.ts`:
+
+```ts
+export default defineServerRuntime(({ env }) => ({
+	sessions: false, // production starts without MEEKO_REDIS_URL; `context.session` throws with an explanation
+	allowedOrigins: ['https://admin.example.com'], // Origin allow-list when Meeko creates the manager
+	services: (request, { cookies }) => ({
+		supabase: createServerClient(env.URL!, env.KEY!, {
+			cookies: { getAll: () => cookies.getAll(), setAll: (list) => list.forEach(({ name, value, options }) => cookies.set(name, value, options)) },
+		}),
+	}),
+	isAuthenticated: async ({ services }) => (await services.supabase.auth.getUser()).data.user !== null, // decides `auth: 'required'` (API, RPC, Socket)
+}))
+```
+
+With `sessions: false` and no `isAuthenticated`, `auth: 'required'` is a configuration error (500), never a silent 401. `rateLimit` then counts in memory per instance. There is no CSRF token without Meeko sessions: mutations rely on `Origin`, Fetch Metadata and `SameSite=Lax` cookies. Protect pages with `*.server.ts` route middleware and still guard API/RPC.
 
 ## WebSocket channels
 
@@ -460,6 +515,9 @@ export default defineServerRuntime<{ DB?: D1DatabaseLike }>(({ env, production, 
 - **Missing `response`.** A JSON route must declare `response`, because the handler result is validated. Leaking extra fields such as `passwordHash` fails validation (500), so map the result to the public shape.
 - **Wrong `status` usage.** `status` must be a literal, `204` routes cannot declare `response`, and `status` cannot be combined with `contentType: 'response'`. RPC has no `status`.
 - **`locals` after `handler`.** Declare `locals` before `handler`, or TypeScript loses its inferred type in the handler.
+- **Cookies by hand.** Do not build `Set-Cookie` strings or pass the Meeko session cookie to `context.cookies.set`; use `context.cookies` (or `context.session`).
+- **Stale reads after a write.** Prefer `invalidates` plus the key conventions over scattering `refresh()`; a typo in a key is `MEEK141`.
+- **`details` with private data.** `ApiError.details` is public; never put internals or the original error in it.
 - **Broken server middleware.** It must return a `Response` and call `next()` at most once. It has no session; use route middleware or API guards for that.
 - **Missing `redirect` import.** Import `redirect`/`notFound` from `@meekojs/meeko/framework` in `app/middleware/*.server.ts`; they are auto-imported only in `<script server>`. Never call them inside API or RPC handlers (`MEEK073`); throw `ApiError` instead.
 - **Spoofable client IP.** Do not read `x-forwarded-for` manually. Use `clientAddress(request)` or `context.clientAddress`, and set `MEEKO_TRUST_PROXY` correctly.

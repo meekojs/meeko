@@ -1,12 +1,14 @@
 # Advanced components: styles, dynamic components, refs, built-ins
 
-Meeko 1.9. Built-in tags (`<MeekoAwait>`, `<MeekoTeleport>`, `<MeekoLink>`, `<MeekoOutlet>`) are recognized by the compiler: **never import them**. A project component with the same name shadows the built-in (`MEEK106` warning) — don't name your components `Meeko*`.
+Meeko 1.14. Built-in tags (`<MeekoAwait>`, `<MeekoTeleport>`, `<MeekoLink>`, `<MeekoOutlet>`) are recognized by the compiler: **never import them**. A project component with the same name shadows the built-in (`MEEK106` warning) — don't name your components `Meeko*`.
 
 ## Styles
 
 One style block per `.meeko`, processed by the project's CSS pipeline (its `postcss.config`, plus any Vite plugin it
 registers, such as Tailwind) and bundled per component/route. Meeko ships no CSS engine of
 its own: the project picks plain CSS, Tailwind, UnoCSS… (`@meekojs/ui` already sets up Tailwind).
+
+Since 1.12 Meeko does not depend on Tailwind or PostCSS tooling: `@meekojs/meeko/postcss` (`meekoUtilities()`, `defineUtilities`), the `@utilities "<path>"` at-rule and the optional peer `tailwindcss` were **removed**. Do not write them; put the rules in plain CSS (or Tailwind 4 `@utility`). A project that wants Tailwind installs it itself (`tailwindcss` + `@tailwindcss/vite` or `@tailwindcss/postcss`) and uses **one** route: register the Vite plugin from a module (`addVitePlugin`), or list `@tailwindcss/postcss` in the root `postcss.config.*`. Declare the tool to the editor with `css.classProviders` (see [framework-server.md](framework-server.md#meekoconfigts)).
 
 |                               | `<style scoped>` (default choice)                          | `<style>` (global)                              |
 | ----------------------------- | ---------------------------------------------------------- | ----------------------------------------------- |
@@ -194,6 +196,11 @@ Parent never writes type args: `T` is inferred **from props only**. Script-level
 
 - `to` is a **route ID** from `app/pages` (`RouteId`), not a URL: no query/fragment (use `bind:search`). Dynamic routes require `bind:params` (string values); static routes forbid it.
 - Never `href`/`bind:href`, and `params`/`search` must use `bind:` → `MEEK105`. `match` is `"exact"` (default) or `"prefix"`.
+- Internal links prefetch the page's code and its layouts' (since 1.13) when the cursor rests 65 ms, on keyboard focus or touch start: no loaders run. `data-meeko-prefetch="false"` opts a link out. `data-meeko-prefetch="data"` (since 1.14, on `<MeekoLink>` or `<a>`) also requests the page's loader data with the same request the click will make; the click reuses it. Use it only on links with cheap, idempotent loaders:
+  ```html
+  <MeekoLink to="/orders/[id]" bind:params="{ id }" data-meeko-prefetch="data">Open</MeekoLink>
+  ```
+  The prefetched response is used once and expires after 10 s. It is dropped on any invalidation, `api.*`/`rpc.*` write, form submit, CSRF token change (login/logout in this tab) or navigation to another URL; a login/logout done in **another tab** does not drop it, so avoid `data` on session-sensitive pages. A failure, redirect or HTTP error simply makes the click do its normal request. It never acts on `render: 'client'` routes (browser loaders never run early), with `Save-Data` or on 2G, and nothing changes without the attribute.
 - Adds `aria-current="page"` (exact) / `"true"` (prefix section); kept in sync across navigations. Explicit `aria-current` wins (since 1.8; `false` removes it).
 - Renders a plain `<a>` (works without JS); scoped styles apply to it. External links: use `<a href>`.
 - `RouteId` comes from generated `.meeko/types/routes.d.ts` (run `meeko check`/`meeko dev` after adding a page). To accept any route + its params in a prop, build a per-route union (`{ [K in RouteId]: { to: K } & … }[RouteId]`) using `MeekoLinkProps<K>['params']`.
@@ -221,6 +228,31 @@ Parent never writes type args: `T` is inferred **from props only**. Script-level
 | `<MeekoThemeToggle>` | `<UIThemeToggle>`; custom: `useThemeToggle()` / `useTheme()`                                           |
 
 Don't write new code with the `Meeko*` versions. For simple cases a native `<select model="x">` is lightest.
+
+## Lazy components: `load:lazy`
+
+Since 1.14. On a component tag, `load:lazy` imports that component only in the browser, in its own chunk (it leaves the page chunk and `resolveComponent`'s registry). The server renders an empty slot, so there is no hydration mismatch and **no content in the HTML** (not for SEO or no-JS content).
+
+```html
+<section class="comments">                       <!-- container: `visible`/`interaction` watch this element -->
+	<CommentList load:lazy="visible" bind:postId="props.id" />
+</section>
+<AddressDialog load:lazy="idle" bind:open="open.value" on:close="() => (open.value = false)" />
+<RichEditor load:lazy="interaction" model="text" />
+```
+
+| Value                     | Mounts…                                                                                      |
+| ------------------------- | -------------------------------------------------------------------------------------------- |
+| `load:lazy` (no value)    | when the parent mounts/hydrates in the browser                                               |
+| `load:lazy="idle"`        | when the browser is idle (`requestIdleCallback`, 200 ms fallback)                            |
+| `load:lazy="visible"`     | when the nearest enclosing HTML element enters the viewport (`IntersectionObserver`)         |
+| `load:lazy="interaction"` | on the first `pointerdown`, `focusin` or `keydown` inside the nearest enclosing HTML element |
+
+- The value is a bare word, not an expression. Props, `bind:`, `on:`, `model`, snippets, `if:when`/`each:of` work and are type-checked as usual.
+- There is no fallback content: reserve the space with CSS on the container (`min-height`, `aspect-ratio`). The event that triggers `interaction` is not replayed inside the component; focus in its `onMounted`.
+- Only on a project component known to the compiler (auto-import or `import * as X`). Otherwise `MEEK142`: unknown value (`load:lazy="hover"`, `{expr}`, other `load:` directives), on a non-component (`<div>`, `<MeekoLink>`, `<component is>`), together with `ref:` (expose through an event like `on:ready` instead), or when the script declares the name another way (`import { X } from`). Use `import * as X from './X.meeko'` or the auto-import.
+- The chunk is only split if nothing else imports the component statically (same file, script or template expressions reading the import). Data: navigation does not wait for its `await useApi`; it requests them on mount. If the parent unmounts first, the load is cancelled; a failed import goes to the nearest error handler and leaves the slot empty.
+- For a component chosen by name at runtime use `resolveComponent` + `<component is>` below.
 
 ## Component registry and runtime names
 
