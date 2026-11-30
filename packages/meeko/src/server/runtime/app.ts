@@ -333,9 +333,17 @@ export const renderPage: unique symbol = Symbol.for('meeko.server-app.render-pag
  */
 export const renderNotFound: unique symbol = Symbol.for('meeko.server-app.render-not-found') as never
 
+/**
+ * Renders the shell of the `render: "client"` route whose ID is the request's decoded pathname
+ * (`/users/[id]`): its layouts around the empty outlet, for any URL of the route on a static host.
+ * A failed render rejects like {@link renderPage}.
+ */
+export const renderClientShell: unique symbol = Symbol.for('meeko.server-app.render-client-shell') as never
+
 export type InternalServerApp = ServerApp & {
 	readonly [renderPage]: (request: Request) => Promise<Response>
 	readonly [renderNotFound]: (request: Request) => Promise<Response>
+	readonly [renderClientShell]: (request: Request) => Promise<Response>
 }
 
 function markup(value: DocumentMarkup | undefined, context: { readonly request: Request; readonly nonce: string | undefined }): string {
@@ -700,6 +708,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		const pages = createPageHandler(servedPages)
 		const renderOnly = createPageHandler(pageOptions)
 		const notFoundOnly = createPageHandler({ ...pageOptions, notFoundOnly: true })
+		const clientShell = createPageHandler({ ...pageOptions, clientShell: true })
 		const serverMiddleware: ServerMiddleware[] = manifest.serverMiddleware.map((key) => async (request, next) => (await loadDefault<ServerMiddleware>(load, key, 'server middleware'))(request, next))
 		const serverHandlers = new Map((manifest.serverHandlers ?? []).map(({ route, file }) => [route, file]))
 		const decorated = composeServerMiddleware(serverMiddleware, async (request) => {
@@ -795,6 +804,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 			},
 			[renderPage]: (request) => renderForBuild(renderOnly, request, 200),
 			[renderNotFound]: (request) => renderForBuild(notFoundOnly, request, 404),
+			[renderClientShell]: (request) => renderForBuild(clientShell, request, 200),
 			manifest,
 			...(socket ? { socket } : {}),
 			...(publicOrigin ? { publicOrigin } : {}),

@@ -437,12 +437,18 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	const themeConfig = resolveThemeConfig(options.document?.theme, 'document.theme')
 	const appError = options.errorPage
 	const matched = matchRoute(options.routes, browser.location.pathname)
+	// The shell of a client route that a static host serves under any URL of the route, or under
+	// another URL its rewrite rules send there: it hydrates as its own route, without parameters, and
+	// the first navigation below loads the route of the browser's URL.
+	const shellRoute = payload.shell ? options.routes.find((route) => route.id === payload.route) : undefined
 	// An error payload renders app/error.meeko, whatever the URL: a server answers it for a URL
 	// without a route, and a static host's 404.html for any missing file, including a URL that
 	// matches a dynamic route whose page was not prerendered.
-	const initial = payload.error ? undefined : matched
+	const initial = payload.error ? undefined : shellRoute ? { route: shellRoute, params: {} } : matched
 	if (payload.error) {
 		if (!appError) throw new Error('Meeko route hydration mismatch')
+	} else if (payload.shell) {
+		if (!shellRoute || shellRoute.render !== 'client') throw new Error('Meeko route hydration mismatch')
 	} else {
 		if (!initial || initial.route.id !== payload.route) throw new Error('Meeko route hydration mismatch')
 		if (JSON.stringify(initial.params) !== JSON.stringify(payload.props.params)) throw new Error('Meeko route parameters do not match SSR')
@@ -737,7 +743,8 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	}
 	const renderRouteData = async (context: RenderContext, initialLoad: boolean, stream: { control?: AbortController; committed?: boolean; data?: (phase: 'ready' | 'cancel' | 'error') => void }): Promise<void | boolean> => {
 		const match = context.match
-		if (match && hasRouteMiddleware(match.route, options) && !initialLoad) {
+		// The server guarded the first load of a client page, except a static shell's, which no server rendered for this URL.
+		if (match && hasRouteMiddleware(match.route, options) && (!initialLoad || payload.shell)) {
 			const response = await runRouteMiddleware(await routeMiddlewareChain(match.route, options), {
 				url: context.url,
 				match,
@@ -1265,7 +1272,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			}
 		}
 	}
-	const navigator = createAppNavigator(options.routes, run, browser, observeNavigationError, appError ? { layouts: appError.layouts, hydrated: Boolean(payload.error), render: run } : undefined, syncFragment)
+	const navigator = createAppNavigator(options.routes, run, browser, observeNavigationError, appError ? { layouts: appError.layouts, hydrated: Boolean(payload.error), render: run } : undefined, syncFragment, shellRoute?.layouts)
 	ready = navigator.navigate
 	resolveReady(ready)
 	/** El `<a href>` más cercano de un evento, que puede ser el propio destino o uno de sus ancestros. */

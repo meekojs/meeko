@@ -6,13 +6,16 @@ import { createServer } from 'node:http'
 import { networkInterfaces } from 'node:os'
 import { dirname, extname, join, relative, resolve, sep } from 'node:path'
 
+import type { RouteRecord } from '../app/runtime/router'
+import type { CompileDiagnostic } from '../compiler/parser/sfc'
 import type { MeekoServerConfig } from '../modules/define-meeko-config'
-import type { InternalServerApp } from '../server/runtime/app'
+import type { AppManifest, InternalServerApp } from '../server/runtime/app'
 import type { PrerenderIndex } from './prerender'
 
-import { renderNotFound } from '../server/runtime/app'
+import { createRouteManifest, matchRoute } from '../app/runtime/router'
+import { renderClientShell, renderNotFound } from '../server/runtime/app'
 import { contentSecurityPolicy } from '../server/runtime/csp'
-import { meekoEnv } from '../server/runtime/env'
+import { meekoEnv, requestTargetUrl } from '../server/runtime/env'
 import { documentShell } from '../server/runtime/inline-sources'
 import { listeningMessage } from '../server/runtime/listen-address'
 import { discoverAppManifest } from './app-manifest'
@@ -27,54 +30,92 @@ type StaticConfig = Extract<MeekoServerConfig, { adapter: 'static' }>
 export const staticHeadersFile = '.meeko/build/static-headers.json'
 /** The nginx include written for `headerFiles: ["nginx"]`, under the web root. */
 export const nginxHeadersPath = '_meeko/headers.conf'
+/** The rewrite rules of the dynamic client routes for nginx, with `headerFiles: ["nginx"]`. */
+export const nginxFallbackPath = '_meeko/fallback.conf'
+/** The rewrite rules of a static build, as `meeko preview` applies them. */
+export const staticFallbackFile = '.meeko/build/static-fallback.json'
+
+/** Something a static build cannot serve without a server: what it is, which one and its source file. */
+export interface StaticAppProblem {
+	/** What needs a server, as the error lists it: `endpoints de API`. */
+	readonly kind: string
+	/** The page, endpoint or file: `GET /api/time (server/api/time.get.ts)`. */
+	readonly item: string
+	/** The absolute source file, when there is one in the project. */
+	readonly file: string | undefined
+}
+
+/** The diagnostic code of what the static adapter rejects because it needs a server. */
+export const staticAppDiagnostic = 'MEEK143'
+
+const staticAppHint = 'Usa render: "prerender" (con prerenderEntries en las rutas dinámicas) o render: "client", quita lo que se ejecuta en el servidor, o elige otro adaptador.'
 
 /**
- * Fails, before anything is built, when the application needs a server: a page that is not
- * `render: "prerender"`, API or RPC endpoints, Socket channels, server middleware or the server
- * handlers of modules. Route middleware only warns: it runs while prerendering and on client
- * navigation, never on the first load of a page. Global server route middleware warns too: it
- * never runs on a prerendered page.
+ * What needs a server in the application, which `meeko build --adapter static` rejects (`MEEK143`):
+ * a page that is neither `render: "prerender"` nor `render: "client"`, API or RPC endpoints, Socket
+ * channels, server middleware or the server handlers of modules.
+ */
+export async function staticAppProblems(projectRoot: string): Promise<StaticAppProblem[]> {
+	const root = resolve(projectRoot)
+	return manifestProblems(root, (await discoverAppManifest(root, { entry: '/', css: [], preload: [] })).manifest)
+}
+
+function manifestProblems(root: string, manifest: AppManifest): StaticAppProblem[] {
+	const source = (key: string): string | undefined => {
+		if (!key.startsWith('/')) return undefined
+		const file = resolve(root, key.slice(1))
+		return existsSync(file) ? file : undefined
+	}
+	const problems: StaticAppProblem[] = []
+	for (const route of manifest.routes) {
+		const render = route.render ?? 'ssr'
+		if (render !== 'prerender' && render !== 'client') problems.push({ kind: 'páginas que no usan render: "prerender" ni "client"', item: `${route.id} (${route.file.slice(1)}, "${render}")`, file: source(route.file) })
+	}
+	for (const endpoint of manifest.server.api) problems.push({ kind: 'endpoints de API', item: `${endpoint.method.toUpperCase()} ${endpoint.pathname} (${endpoint.file.slice(1)})`, file: source(endpoint.file) })
+	for (const endpoint of manifest.server.rpc) problems.push({ kind: 'procedimientos RPC', item: `${endpoint.id} (${endpoint.file.slice(1)})`, file: source(endpoint.file) })
+	for (const endpoint of manifest.server.socket ?? []) problems.push({ kind: 'canales Socket', item: `${endpoint.name} (${endpoint.file.slice(1)})`, file: source(endpoint.file) })
+	for (const file of manifest.serverMiddleware) problems.push({ kind: 'middleware de servidor', item: file.replace(/^\//, ''), file: source(file) })
+	for (const handler of manifest.serverHandlers ?? []) problems.push({ kind: 'handlers de servidor de módulos', item: handler.route, file: source(handler.file) })
+	return problems
+}
+
+/**
+ * `MEEK143` of `meeko check` with `server.adapter: "static"`: one error for each thing that needs a
+ * server, on its file or, without one in the project, on `configFile`.
+ */
+export async function staticAppDiagnostics(projectRoot: string, configFile: string): Promise<CompileDiagnostic[]> {
+	return (await staticAppProblems(projectRoot)).map((problem) => ({
+		code: staticAppDiagnostic,
+		message: `El adaptador static genera un sitio sin servidor, pero la aplicación necesita uno: ${problem.kind}: ${problem.item}. ${staticAppHint}`,
+		filename: problem.file ?? configFile,
+		location: { offset: 0, line: 1, column: 1 },
+	}))
+}
+
+/**
+ * Fails, before anything is built, with `MEEK143` when the application needs a server (see
+ * {@link staticAppProblems}). Route middleware only warns when there are prerendered pages: it runs
+ * while prerendering and on client navigation, never on the first load of such a page; a client
+ * shell runs it in the browser. Global server route middleware warns too: it never runs on a
+ * prerendered page nor on a client page.
  */
 export async function assertStaticApp(projectRoot: string): Promise<void> {
 	const root = resolve(projectRoot)
 	const { manifest } = await discoverAppManifest(root, { entry: '/', css: [], preload: [] })
-	const problems: string[] = []
-	const routes = manifest.routes.filter((route) => (route.render ?? 'ssr') !== 'prerender')
-	if (routes.length) {
-		problems.push(`páginas que no usan render: "prerender": ${routes.map((route) => `${route.id} (${route.file.slice(1)}, "${route.render ?? 'ssr'}")`).join(', ')}`)
-	}
-	const list = (label: string, entries: readonly string[]): void => {
-		if (entries.length) problems.push(`${label}: ${entries.join(', ')}`)
-	}
-	list(
-		'endpoints de API',
-		manifest.server.api.map((endpoint) => `${endpoint.method.toUpperCase()} ${endpoint.pathname} (${endpoint.file.slice(1)})`),
-	)
-	list(
-		'procedimientos RPC',
-		manifest.server.rpc.map((endpoint) => `${endpoint.id} (${endpoint.file.slice(1)})`),
-	)
-	list(
-		'canales Socket',
-		(manifest.server.socket ?? []).map((endpoint) => `${endpoint.name} (${endpoint.file.slice(1)})`),
-	)
-	list(
-		'middleware de servidor',
-		manifest.serverMiddleware.map((file) => file.replace(/^\//, '')),
-	)
-	list(
-		'handlers de servidor de módulos',
-		(manifest.serverHandlers ?? []).map((handler) => handler.route),
-	)
+	const problems = manifestProblems(root, manifest)
 	if (problems.length) {
-		throw new Error(`El adaptador static genera un sitio sin servidor, pero la aplicación necesita uno:\n${problems.map((problem) => `- ${problem}`).join('\n')}\n` + 'Usa render: "prerender" (con prerenderEntries en las rutas dinámicas) y quita lo que se ejecuta en el servidor, o elige otro adaptador.')
+		const kinds = new Map<string, string[]>()
+		for (const problem of problems) kinds.set(problem.kind, [...(kinds.get(problem.kind) ?? []), problem.item])
+		const error = new Error(`${staticAppDiagnostic}: El adaptador static genera un sitio sin servidor, pero la aplicación necesita uno:\n${[...kinds].map(([kind, items]) => `- ${kind}: ${items.join(', ')}`).join('\n')}\n${staticAppHint}`)
+		throw Object.assign(error, { code: staticAppDiagnostic })
 	}
-	// The global route middleware and the named middleware that some route declares.
-	const routeMiddleware = [...new Set([...manifest.routeMiddleware, ...manifest.routes.flatMap((route) => route.middleware ?? [])])]
+	// The global route middleware and the named middleware that some prerendered route declares.
+	const prerendered = manifest.routes.filter((route) => route.render === 'prerender')
+	const routeMiddleware = prerendered.length ? [...new Set([...manifest.routeMiddleware, ...prerendered.flatMap((route) => route.middleware ?? [])])] : []
 	if (routeMiddleware.length) {
-		process.stderr.write(`[meeko] Con el adaptador static, el middleware de ruta (${routeMiddleware.map((file) => file.slice(1)).join(', ')}) ` + 'se ejecuta al prerenderizar y al navegar en el cliente, pero no en la primera carga de una página.\n')
+		process.stderr.write(`[meeko] Con el adaptador static, el middleware de ruta (${routeMiddleware.map((file) => file.slice(1)).join(', ')}) ` + 'se ejecuta al prerenderizar y al navegar en el cliente, pero no en la primera carga de una página prerenderizada.\n')
 	}
-	// Server route middleware never runs on prerendered pages; a route that asks for one fails discovery.
+	// Server route middleware never runs on prerendered nor client pages; a route that asks for one fails discovery.
 	const serverRouteMiddleware = (await discoverConfiguredRouteMiddleware(root)).serverGlobal.map((file) => relative(root, file).split(sep).join('/'))
 	if (serverRouteMiddleware.length) {
 		process.stderr.write(`[meeko] Con el adaptador static, el middleware de ruta de servidor (${serverRouteMiddleware.join(', ')}) ` + 'no se ejecuta: un sitio estático no tiene una petición en la que comprobar la sesión.\n')
@@ -141,6 +182,75 @@ async function staticHeaders(output: string, config: StaticConfig | undefined): 
 	return { ...headers, ...config?.headers }
 }
 
+/**
+ * A rewrite rule of a static build, in the order of the router: the URLs of a dynamic `render:
+ * "client"` route serve its shell, and those of a dynamic route that comes before one, without a
+ * file of their own, answer `404.html` with status 404 instead of a shell of another route.
+ */
+export interface StaticFallbackRule {
+	/** ID of the route: `/users/[id]`. */
+	readonly route: string
+	/** The shell under the output folder (`users/[id]/index.html`), or none for a 404. */
+	readonly shell?: string
+}
+
+/** The folders of a route ID, as written: `/users/[id]` is `users/[id]`. */
+function routeFolders(id: string): string[] {
+	return id
+		.split('/')
+		.filter(Boolean)
+		.map((segment) => {
+			if (segment === '.' || segment === '..' || /[\\/\u0000]/.test(segment)) throw new Error(`La ruta ${id} no se puede escribir como carpeta: ${JSON.stringify(segment)}`)
+			return segment
+		})
+}
+
+function dynamicRoute(id: string): boolean {
+	return /\[(?:\.\.\.)?[A-Za-z_$][\w$]*\]/.test(id)
+}
+
+/** The rewrite rules of the dynamic client routes, in the order the router matches them. */
+export function staticFallbackRules(routes: readonly RouteRecord[]): StaticFallbackRule[] {
+	const dynamic = createRouteManifest(routes).filter((route) => dynamicRoute(route.id))
+	const last = dynamic.map((route) => route.render).lastIndexOf('client')
+	return dynamic.slice(0, last + 1).map((route) => (route.render === 'client' ? { route: route.id, shell: [...routeFolders(route.id), 'index.html'].join('/') } : { route: route.id }))
+}
+
+type RoutePart = { readonly kind: 'static' | 'param' | 'rest'; readonly value: string }
+
+function routeParts(id: string): RoutePart[] {
+	return id
+		.split('/')
+		.filter(Boolean)
+		.map((part) => (part.startsWith('[...') ? { kind: 'rest', value: part.slice(4, -1) } : part.startsWith('[') ? { kind: 'param', value: part.slice(1, -1) } : { kind: 'static', value: part }))
+}
+
+/** `_redirects` of Netlify and Cloudflare Pages: a `200` rewrite to each shell and a `404` for the routes before. */
+function netlifyRedirects(rules: readonly StaticFallbackRule[]): string {
+	const lines = rules.map((rule) => {
+		const from = routeParts(rule.route)
+			.map((part, index) => (part.kind === 'static' ? encodeURIComponent(part.value) : part.kind === 'rest' ? '*' : `:${/^[A-Za-z_]\w*$/.test(part.value) ? part.value : `p${index}`}`))
+			.join('/')
+		const to = rule.shell === undefined ? '/404.html  404' : `/${rule.shell.split('/').map(encodeURIComponent).join('/')}  200`
+		return `/${from}  ${to}`
+	})
+	return ['# Generado por meeko build --adapter static: las URL de las rutas dinámicas render: "client" sirven su shell.', ...lines, ''].join('\n')
+}
+
+/** nginx rules for the named location of the fallback, after `try_files` found no file. */
+function nginxFallback(rules: readonly StaticFallbackRule[]): string {
+	const lines = rules.map((rule) => {
+		// Neither the quoted regex nor the target, where nginx reads variables, may hold these.
+		if (/["\\$\s;{}]/.test(rule.route)) throw new Error(`La ruta ${rule.route} no se puede escribir como regla de nginx: contiene ", \\, $, ;, llaves o espacios`)
+		const pattern = `^${routeParts(rule.route)
+			.map((part) => (part.kind === 'static' ? `/${part.value.replace(/[.*+?^()|[\]]/g, '\\$&')}` : part.kind === 'param' ? '/[^/]+' : '(?:/[^/]+)+'))
+			.join('')}/?$`
+		const target = rule.shell === undefined ? undefined : `/${rule.shell}`
+		return target === undefined ? `if ($uri ~ "${pattern}") { return 404; }` : `rewrite "${pattern}" "${target}" break;`
+	})
+	return ['# Generado por meeko build --adapter static; inclúyelo en la location con nombre a la que salta try_files (véase la documentación).', ...lines, ''].join('\n')
+}
+
 /** `_headers` of Netlify and Cloudflare Pages: every path gets the headers. */
 function netlifyHeaders(headers: Readonly<Record<string, string>>): string {
 	return ['# Generado por meeko build --adapter static.', '/*', ...Object.entries(headers).map(([name, value]) => `  ${name}: ${value}`), ''].join('\n')
@@ -178,10 +288,12 @@ export interface StaticOutputOptions {
 
 /**
  * Writes the static site: the client build (assets and `public/`), each prerendered page as
- * `<path>/index.html` with its navigation payload `<path>/index.meeko.json`, `404.html` from
- * app/error.meeko or the default error page and the header files that `headerFiles` asks for.
+ * `<path>/index.html` with its navigation payload `<path>/index.meeko.json`, the shell of each
+ * `render: "client"` route as `<route ID>/index.html` (`users/[id]/index.html`), `404.html` from
+ * app/error.meeko or the default error page, and the header and rewrite files that `headerFiles`
+ * asks for.
  */
-export async function writeStaticOutput(options: StaticOutputOptions): Promise<{ readonly pages: number; readonly headers: Readonly<Record<string, string>> }> {
+export async function writeStaticOutput(options: StaticOutputOptions): Promise<{ readonly pages: number; readonly shells: number; readonly headers: Readonly<Record<string, string>>; readonly fallback: readonly StaticFallbackRule[] }> {
 	const { output } = options
 	await rm(output, { recursive: true, force: true })
 	await mkdir(output, { recursive: true })
@@ -199,28 +311,48 @@ export async function writeStaticOutput(options: StaticOutputOptions): Promise<{
 		}
 	}
 	const notFoundFile = join(output, '404.html')
-	if (options.errorPage || !existsSync(notFoundFile)) {
-		const server = await importNodeOutput(options.root, options.nodeServer)
-		const app = (await server.createNodeApp({ prerendering: true })) as InternalServerApp
-		try {
+	const server = await importNodeOutput(options.root, options.nodeServer)
+	const app = (await server.createNodeApp({ prerendering: true })) as InternalServerApp
+	let shells: RouteRecord[]
+	let fallback: StaticFallbackRule[]
+	try {
+		// A client route has one shell for all its URLs: its layouts around the empty outlet.
+		shells = app.manifest.routes.filter((route) => route.render === 'client')
+		fallback = staticFallbackRules(app.manifest.routes)
+		for (const route of shells) {
+			const response = await app[renderClientShell](new Request(requestTargetUrl(route.id, 'http://meeko.local'), { headers: { accept: 'text/html' } }))
+			if (response.status !== 200 || !(response.headers.get('content-type') ?? '').includes('text/html')) {
+				await response.body?.cancel()
+				throw new Error(`El shell de la página client ${route.id} respondió HTTP ${response.status} en lugar de HTML 200`)
+			}
+			const file = join(output, ...routeFolders(route.id), 'index.html')
+			await writeNew(file, await response.text(), `El shell de la página client ${route.id} choca con public/${relative(output, file).replaceAll('\\', '/')} o con una página prerenderizada`)
+		}
+		if (options.errorPage || !existsSync(notFoundFile)) {
 			const response = await app[renderNotFound](new Request('http://meeko.local/404.html', { headers: { accept: 'text/html' } }))
 			if (response.status !== 404 || !(response.headers.get('content-type') ?? '').includes('text/html')) {
 				await response.body?.cancel()
 				throw new Error(`La página de error respondió HTTP ${response.status} en lugar de la página 404`)
 			}
 			await writeNew(notFoundFile, await response.text(), 'public/404.html choca con la página 404 que genera el adaptador static desde app/error.meeko; quita uno de los dos')
-		} finally {
-			await app.close()
 		}
+	} finally {
+		await app.close()
 	}
 	const headers = await staticHeaders(output, options.config)
 	for (const format of new Set(options.config?.headerFiles ?? [])) {
-		if (format === '_headers') await writeNew(join(output, '_headers'), netlifyHeaders(headers), 'public/_headers choca con el archivo de cabeceras de server.headerFiles')
-		else await writeNew(join(output, ...nginxHeadersPath.split('/')), nginxHeaders(headers), `public/${nginxHeadersPath} choca con el archivo de cabeceras de server.headerFiles`)
+		if (format === '_headers') {
+			await writeNew(join(output, '_headers'), netlifyHeaders(headers), 'public/_headers choca con el archivo de cabeceras de server.headerFiles')
+			if (fallback.length) await writeNew(join(output, '_redirects'), netlifyRedirects(fallback), 'public/_redirects choca con las reglas de las páginas client que escribe server.headerFiles')
+		} else {
+			await writeNew(join(output, ...nginxHeadersPath.split('/')), nginxHeaders(headers), `public/${nginxHeadersPath} choca con el archivo de cabeceras de server.headerFiles`)
+			if (fallback.length) await writeNew(join(output, ...nginxFallbackPath.split('/')), nginxFallback(fallback), `public/${nginxFallbackPath} choca con las reglas de las páginas client que escribe server.headerFiles`)
+		}
 	}
 	await mkdir(dirname(resolve(options.root, staticHeadersFile)), { recursive: true })
 	await writeFile(resolve(options.root, staticHeadersFile), `${JSON.stringify(headers, null, 2)}\n`, 'utf8')
-	return { pages: Object.keys(index.pages).length, headers }
+	await writeFile(resolve(options.root, staticFallbackFile), `${JSON.stringify(fallback, null, 2)}\n`, 'utf8')
+	return { pages: Object.keys(index.pages).length, shells: shells.length, headers, fallback }
 }
 
 async function fileAt(path: string): Promise<string | undefined> {
@@ -239,8 +371,9 @@ async function fileAt(path: string): Promise<string | undefined> {
 
 /**
  * Serves `.meeko/output/static` as a static host would: a file, or the `index.html` of a folder,
- * and `404.html` with status 404 for anything else, with the headers of the build. The header
- * files and `_meeko/` are not public.
+ * the shell of a dynamic client route for its URLs (the rules of `_redirects`) and `404.html` with
+ * status 404 for anything else, with the headers of the build. The header and rewrite files and
+ * `_meeko/` are not public.
  */
 export async function previewStatic(projectRoot: string): Promise<Server> {
 	const root = resolve(projectRoot)
@@ -252,6 +385,14 @@ export async function previewStatic(projectRoot: string): Promise<Server> {
 	} catch (error) {
 		if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
 	}
+	let fallback: readonly StaticFallbackRule[] = []
+	try {
+		fallback = JSON.parse(await readFile(resolve(root, staticFallbackFile), 'utf8')) as StaticFallbackRule[]
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+	}
+	// The rules match like the router: the shell of the first dynamic route that matches, or a 404.
+	const fallbackRoutes = createRouteManifest(fallback.map((rule) => ({ id: rule.route, file: rule.shell ?? '', layouts: [] })))
 	const server = createServer((request, response) => {
 		void (async () => {
 			const send = async (status: number, file: string | undefined): Promise<void> => {
@@ -276,10 +417,13 @@ export async function previewStatic(projectRoot: string): Promise<Server> {
 				segments = ['\u0000']
 			}
 			const path = resolve(output, ...segments)
-			const hidden = segments[0] === '_headers' || segments[0] === '_meeko'
+			const hidden = segments[0] === '_headers' || segments[0] === '_redirects' || segments[0] === '_meeko'
 			const inside = path === output || path.startsWith(`${output}${sep}`)
-			const file = inside && !hidden && !segments.some((segment) => /[\\/\u0000]/.test(segment)) ? await fileAt(path) : undefined
+			const valid = inside && !segments.some((segment) => /[\\/\u0000]/.test(segment))
+			const file = valid && !hidden ? await fileAt(path) : undefined
 			if (file) return send(200, file)
+			const shell = valid ? matchRoute(fallbackRoutes, `/${segments.map(encodeURIComponent).join('/')}`)?.route.file : undefined
+			if (shell) return send(200, join(output, ...shell.split('/')))
 			const notFound = join(output, '404.html')
 			return send(404, existsSync(notFound) ? notFound : undefined)
 		})().catch((error: unknown) => {

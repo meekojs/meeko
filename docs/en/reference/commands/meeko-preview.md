@@ -15,7 +15,7 @@ related:
   - docs/framework.md#bun
   - docs/framework.md#deno
   - docs/framework.md#cloudflare-workers
-source-hash: 23803c3c66f93f410f5da84531f276d383e150ca57fe61c0fe1154d7ce395f4d
+source-hash: 729f02fb44dc694228866939157548391f49050c4f9ace954ae5cc7dfaec4200
 ---
 
 `meeko preview` starts the production build with its adapter's runtime to check that what you will deploy works: it compiles nothing, so first run [`meeko build`](/en/docs/reference/meeko-build) with the same adapter.
@@ -52,7 +52,7 @@ http://localhost:4173
 
 - **Node and `static`** print the URL and serve in this process until `Ctrl+C`. As with [`meeko start`](/en/docs/reference/meeko-start), loopback and `0.0.0.0` are displayed as `http://localhost:4173` and, with `0.0.0.0` or `::`, `Red:` lines follow with network addresses. Bun and Deno outputs print the same; Deno only lists the network with `--allow-sys=networkInterfaces`, included in `-A`.
 - **Bun, Deno and Cloudflare** inherit the child process's console, which writes its own output; `meeko preview` forwards `SIGINT` and `SIGTERM` to it and exits with the child's exit code.
-- **`static`** serves the requested file, the folder's `index.html` or `404.html` with status `404` (or `Not Found` if the build has no `404.html`, because `app/error.meeko` is missing), without exposing `_headers` or `_meeko/`, and applies `contentSecurityPolicy` and `headers` as hosting would with `headerFiles`. Only accepts `GET` and `HEAD` (another method gives `405` with `Allow: GET, HEAD`) and everything carries `cache-control: no-cache`.
+- **`static`** serves the requested file, the folder's `index.html`, since `1.15` the shell of a dynamic `render: "client"` route (the same rules as `_redirects`, even when `headerFiles` does not ask for it) or `404.html` with status `404` (or `Not Found` if the build has no `404.html`, because `app/error.meeko` is missing), without exposing `_headers`, `_redirects` or `_meeko/`, and applies `contentSecurityPolicy` and `headers` as hosting would with `headerFiles`. Only accepts `GET` and `HEAD` (another method gives `405` with `Allow: GET, HEAD`) and everything carries `cache-control: no-cache`.
 
 ## Examples
 

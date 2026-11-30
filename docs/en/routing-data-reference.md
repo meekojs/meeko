@@ -1,5 +1,5 @@
 ---
-source-hash: e9d52da8364204cc13374869b856fec2e513d63aeb304a36656109a131bb0400
+source-hash: 95f3b0d6e67b2b41f55f397c7623e140cbecad0ce6a5c467f5173faa898c8b4f
 ---
 
 # Data and rendering: technical details
@@ -219,6 +219,7 @@ Tradeoffs of `"client"`:
 - **SEO.** The initial HTML contains neither page data nor its `<title>`. Search engines that do not run JavaScript only see the layouts. Use `"ssr"` or `"prerender"` for indexable content.
 - **Data security.** The sidecar is public: it cannot contain secrets or check permissions. Data arrives through API or RPC, and each endpoint must apply its own guards (session, CSRF, authorization and validation). Route middleware protects navigation, but not data.
 - **Prerendering.** A `"client"` page cannot be prerendered: declaring `prerenderEntries` alongside `render: "client"` stops `meeko check`/`meeko build` with an explicit error.
+- **Static site.** Since `1.15`, the `static` adapter writes the shell of each `"client"` page (the layouts around the empty outlet) and, on a site without a server, the browser also runs route middleware on the first load. See [`render: "client"` pages on a static site](framework-deployment.md#render-client-pages-on-a-static-site).
 - **Consistent build.** The server compares the sidecar's `render` with the build manifest's and responds with an error if they differ; rerun `meeko build` (or restart `meeko dev`) when changing a route's mode.
 
 ## Streaming SSR (`render: "stream"`)

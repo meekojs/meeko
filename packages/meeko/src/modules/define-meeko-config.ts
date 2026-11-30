@@ -159,8 +159,10 @@ export type MeekoServerConfig =
 			/**
 			 * Sitio estático en `.meeko/output/static/`, sin servidor: los assets, `public/`, cada página
 			 * prerenderizada como `<ruta>/index.html` con su payload `<ruta>/index.meeko.json` y
-			 * `404.html` de la página de error de la app o de la predeterminada. Todas las páginas deben usar `render: "prerender"`, y la
-			 * aplicación no puede tener API, RPC, Socket ni middleware de servidor.
+			 * `404.html` de la página de error de la app o de la predeterminada. Las páginas deben usar
+			 * `render: "prerender"` o, desde `1.15`, `render: "client"`, cuyo shell (los layouts con el
+			 * outlet vacío) se escribe en `<ID de la ruta>/index.html` y sirve todas sus URL. La
+			 * aplicación no puede tener API, RPC, Socket ni middleware de servidor (`MEEK143` desde `1.15`).
 			 * @since 1.3.0
 			 */
 			readonly adapter: 'static'
@@ -180,7 +182,9 @@ export type MeekoServerConfig =
 			readonly headers?: Readonly<Record<string, string>>
 			/**
 			 * Archivos de cabeceras para el hosting: `"_headers"` (Netlify, Cloudflare Pages) y `"nginx"`
-			 * (`_meeko/headers.conf`). Por defecto, ninguno: el hosting configura sus cabeceras.
+			 * (`_meeko/headers.conf`). Por defecto, ninguno: el hosting configura sus cabeceras. Desde
+			 * `1.15`, con rutas dinámicas `render: "client"`, cada formato añade sus reglas de reescritura
+			 * hacia el shell de la ruta: `_redirects` y `_meeko/fallback.conf`.
 			 * @since 1.3.0
 			 */
 			readonly headerFiles?: readonly StaticHeaderFile[]

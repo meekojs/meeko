@@ -157,10 +157,10 @@ meeko build --adapter static
 ```
 
 ```text
-El adaptador static genera un sitio sin servidor, pero la aplicación necesita uno:
-- endpoints de API: GET /api/health (server/api/health.get.ts)
-Usa render: "prerender" (con prerenderEntries en las rutas dinámicas) y quita lo que se ejecuta en el servidor, o elige otro adaptador.
+C:\proyectos\blog\server\api\health.get.ts:1:1 MEEK143: El adaptador static genera un sitio sin servidor, pero la aplicación necesita uno: endpoints de API: GET /api/health (server/api/health.get.ts). Usa render: "prerender" (con prerenderEntries en las rutas dinámicas) o render: "client", quita lo que se ejecuta en el servidor, o elige otro adaptador.
 ```
+
+Desde `1.15` es el diagnóstico `MEEK143`, uno por archivo, que `meeko check` también informa con `server.adapter: "static"`; `buildProject` lanza un error que empieza por `MEEK143:` con la lista agrupada. Las páginas `render: "client"` ya no están en la lista: el build escribe su shell (véase [Páginas `render: "client"` en un sitio estático](/docs/framework-deployment#páginas-render-client-en-un-sitio-estático)).
 
 ```sh good
 meeko build --adapter node

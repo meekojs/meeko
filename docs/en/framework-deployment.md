@@ -1,5 +1,5 @@
 ---
-source-hash: b2082747c55ee2e47b85a4d05c2c9413e3ab4bd5519333889d724a485f4944a1
+source-hash: 8ef4f0d8be89b17b3278ccf346f5cd5ff444f458b6469d6d7aec693eb882a523
 ---
 
 # Build and deploy
@@ -39,12 +39,13 @@ Since `1.3`, the `static` adapter writes a site without a server to `.meeko/outp
 
 - client assets and `public/`;
 - each prerendered page as `<ruta>/index.html` (`/docs/api` → `docs/api/index.html`, with segments decoded as the hosting expects) and its navigation payload `<ruta>/index.meeko.json`;
+- since `1.15`, the shell of each `render: "client"` page as `<route ID>/index.html` (`/settings` → `settings/index.html`, `/users/[id]` → `users/[id]/index.html`); see [`render: "client"` pages](#render-client-pages-on-a-static-site);
 - `404.html`, the `app/error.meeko` page with status `404` within its layouts (without `app/error.meeko` it is not generated and the build warns);
 - `sitemap.xml` and `robots.txt` if enabled, and the `headerFiles` header files.
 
 Static hosting does not negotiate `Accept`, so this build's client does not request pages with `Accept: application/meeko+json`: it reads the `index.meeko.json` file from the page's folder (`/docs/api/index.meeko.json`, without the query string). Client navigation therefore works with any hosting that serves files; other adapters still negotiate `Accept`. `404.html` hydrates at any URL, including one matching a dynamic route whose page was not prerendered (`/docs/[slug]` with an unknown `slug`), and supports client navigation from it; a route whose payload does not exist displays the error page without reloading. Hosting services serve `404.html` for nonexistent URLs (in nginx, `error_page 404 /404.html;`).
 
-All pages must use `render: "prerender"`, with `prerenderEntries` on dynamic routes. Before compiling anything, the build fails with a list of everything needing a server: `"ssr"`, `"stream"` or `"client"` pages, API endpoints, RPC procedures, Socket channels, `server/middleware` middleware and modules' server handlers. Route middleware (`app/middleware`) runs during prerendering and client navigation, but not on a page's first load; the build warns about this. `server/runtime.ts` only runs during prerendering. A `public/` file conflicting with a generated file (`404.html`, `sitemap.xml`, `robots.txt`, `_headers`, `_meeko/headers.conf` or a page's `index.html`) is an error.
+Pages must use `render: "prerender"`, with `prerenderEntries` on dynamic routes, or, since `1.15`, `render: "client"`. Before compiling anything, the build fails with a list of everything needing a server: `"ssr"` or `"stream"` pages, API endpoints, RPC procedures, Socket channels, `server/middleware` middleware and modules' server handlers. Since `1.15` that error is the `MEEK143` diagnostic (`MEEK143: El adaptador static genera un sitio sin servidor…`), and `meeko check` with `server.adapter: "static"` reports it too, one per file. Route middleware (`app/middleware`) runs during prerendering and client navigation, but not on a prerendered page's first load; the build warns about this. `server/runtime.ts` only runs during prerendering. A `public/` file conflicting with a generated file (`404.html`, `sitemap.xml`, `robots.txt`, `_headers`, `_redirects`, `_meeko/headers.conf`, `_meeko/fallback.conf`, a page's `index.html` or a shell's) is an error.
 
 With `adapter: "static"`, `server` accepts:
 
@@ -78,7 +79,7 @@ export default defineMeekoConfig({
 - `headers`: other headers for all responses. `Content-Security-Policy` is not accepted here, because it would lose the hashes.
 - `headerFiles`: where these headers are written. By default, nowhere: static hosting does not read them from Meeko configuration, so each format is optional and explicit.
 - `img-src` with `data:`: a document without a custom icon has `<link rel="icon" href="data:,">`, so the browser does not request `/favicon.ico`. With `default-src 'self'` and without `data:` in `img-src`, the browser blocks that icon and logs a CSP violation in each page's console; nothing else breaks. Simply add `data:` to `img-src`, as in the example, or declare a custom icon (`document.head.link: [{ rel: 'icon', href: '/favicon.svg' }]`), which replaces Meeko's.
-  - `"_headers"` writes `/_headers`, the Netlify and Cloudflare Pages format, with a `/*` block for all routes. Those hosts read it without publishing it.
+  - `"_headers"` writes `/_headers`, the Netlify and Cloudflare Pages format, with a `/*` block for all routes. Those hosts read it without publishing it. Since `1.15`, with dynamic `render: "client"` routes, it also writes `/_redirects` (see [`render: "client"` pages](#render-client-pages-on-a-static-site)).
   - `"nginx"` writes `/_meeko/headers.conf`, one `add_header … always;` line per header, to include in each `location` (an `add_header` inside a `location` overrides those in `server`). The file is within the web root, so the configuration must hide `/_meeko/`:
 
 ```nginx
@@ -93,7 +94,46 @@ server {
 }
 ```
 
-These options are only read when `server.adapter` is `"static"`; using `meeko build --adapter static` with another configuration builds without them. `meeko preview` serves the folder as a host would (the file, the folder's `index.html` or `404.html` with status `404`, without publishing `_headers` or `_meeko/`) and applies CSP and `headers`, at `127.0.0.1:4173` unless `MEEKO_HOST` and `MEEKO_PORT` say otherwise. `meeko start` only serves the Node build. The build still uses Node and Vite, and prerendering uses an intermediate Node server in `.meeko/build/node/`, as in Bun.
+Since `1.15`, with dynamic `render: "client"` routes, `"nginx"` also writes `/_meeko/fallback.conf` (see [`render: "client"` pages](#render-client-pages-on-a-static-site)).
+
+These options are only read when `server.adapter` is `"static"`; using `meeko build --adapter static` with another configuration builds without them. `meeko preview` serves the folder as a host would (the file, the folder's `index.html`, since `1.15` the shell of a dynamic `render: "client"` route with the same rules as `_redirects`, or `404.html` with status `404`, without publishing `_headers`, `_redirects` or `_meeko/`) and applies CSP and `headers`, at `127.0.0.1:4173` unless `MEEKO_HOST` and `MEEKO_PORT` say otherwise. `meeko start` only serves the Node build. The build still uses Node and Vite, and prerendering uses an intermediate Node server in `.meeko/build/node/`, as in Bun.
+
+#### `render: "client"` pages on a static site
+
+Since `1.15`, the `static` adapter accepts `render: "client"` pages, so an application whose pages are all client pages is served as static files, without a server to run middleware or layouts. There is no new option: `server: { adapter: "static" }` is enough.
+
+- **One shell per route.** The build renders each `"client"` route once as its shell: `app/app.meeko` and the layouts around the empty outlet, as the server sends them, without parameters, without `search` and without running route middleware, which does not know the URL. It is written to the folder of the route ID: `/settings` to `settings/index.html` and `/users/[id]` to `users/[id]/index.html`, which serves all its URLs. There is no `index.meeko.json` payload: the loader and `head` run in the browser, as on any `"client"` page.
+- **In the browser.** The shell hydrates its layouts, runs route middleware (which a server already ran when the page was requested), validates the URL's `params` and `search` with the sidecar schemas, runs `load` and commits the page. If the host's rules send a URL of another route to a shell, the shell hydrates as its own route and the first navigation loads the URL's route.
+- **Dynamic routes.** The host must serve the shell for URLs that are not files. With `headerFiles`, the build writes the rules in router order: `"_headers"` adds `/_redirects` (Netlify, Cloudflare Pages), with a `200` rewrite per route and a `404` for the dynamic `"prerender"` routes the router tries first, so that a URL without a prerendered page does not get another route's shell; `"nginx"` adds `/_meeko/fallback.conf`, for the named `location` that `try_files` falls back to. Routes without parameters need no rules.
+
+```text
+# _redirects
+/docs/:slug  /404.html  404
+/users/:id  /users/%5Bid%5D/index.html  200
+/files/*  /files/%5B...path%5D/index.html  200
+```
+
+```nginx
+server {
+  root /usr/share/nginx/html;
+  location / {
+    include /usr/share/nginx/html/_meeko/headers.conf;
+    try_files $uri $uri/index.html @meeko;
+  }
+  location @meeko {
+    include /usr/share/nginx/html/_meeko/headers.conf;
+    include /usr/share/nginx/html/_meeko/fallback.conf;   # rewrite "^/users/[^/]+/?$" "/users/[id]/index.html" break;
+  }
+  location ^~ /_meeko/ { internal; }
+  error_page 404 /404.html;
+}
+```
+
+A URL no rule rewrites still gets `404.html` with status `404`. A host without rewrites (GitHub Pages) serves `"client"` routes without parameters, but not dynamic ones loaded by URL: navigating to them from another page does work. A route whose ID cannot be written as an nginx rule (with `"`, `\`, `$`, `;`, braces or spaces) stops the build when `"nginx"` is requested.
+
+- **Prerender and client together.** They can live in the same application: each prerendered page is its `index.html` with its payload and each client page, its shell. Navigation works both ways without reloading: towards a prerendered page the client reads its `index.meeko.json`; towards a client page, it runs its sidecar.
+- **CSP.** Shells are `.html` files of the output, so `contentSecurityPolicy` carries the hashes of their inline scripts and styles, like those of prerendered pages and `404.html`.
+- **What does not exist.** Without a server there is no session, CSRF, API, RPC or Socket: a browser loader's data comes from an external service with `fetch`. Server route middleware (`*.server.ts`) does not run (the build warns), and the layout, plugin and `server/runtime.ts` code that runs on the server only does so while building the shell, as when prerendering.
 
 ### `sitemap.xml` and `robots.txt`
 

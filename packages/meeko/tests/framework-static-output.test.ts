@@ -35,7 +35,7 @@ test('the static adapter rejects what needs a server and a URL it cannot know, b
 	await writeFile(join(root, 'server', 'api', 'time.get.ts'), 'import { defineApiRoute } from "@meekojs/meeko/server";\n\nexport default defineApiRoute({ handler: () => ({ now: 1 }) });\n')
 	await assert.rejects(buildProject(root), (error: Error) => {
 		assert.match(error.message, /El adaptador static genera un sitio sin servidor/)
-		assert.match(error.message, /páginas que no usan render: "prerender": \/live \(app\/pages\/live\.meeko, "ssr"\)/)
+		assert.match(error.message, /páginas que no usan render: "prerender" ni "client": \/live \(app\/pages\/live\.meeko, "ssr"\)/)
 		assert.match(error.message, /endpoints de API: GET \/api\/time \(server\/api\/time\.get\.ts\)/)
 		return true
 	})

@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 
 import type { CompileDiagnostic } from '../compiler/parser/sfc'
+import type { MeekoAdapterName } from '../modules/define-meeko-config'
 import type { MeekoConfig } from './config'
 
 import { typeScriptScope } from '../autoimports/typescript'
@@ -16,6 +17,7 @@ import { discoverConfiguredRoutes, loadMeekoConfig, resolveConfigSources } from 
 import { configTypesPath, moduleTemplatesIndexPath, writeConfigTypesSync } from './config-types'
 import { prepareProject } from './project'
 import { assertNoLegacySessionFile } from './runtime-migration'
+import { staticAppDiagnostics } from './static-adapter'
 import { prepareFrameworkTypeDeclarations, projectNames } from './type-declarations'
 
 const execute = promisify(execFile)
@@ -153,6 +155,11 @@ export async function loadCheckedMeekoConfig(projectRoot: string): Promise<Meeko
 	}
 }
 
+/** The configuration file of the project, where a diagnostic without a source file of its own goes. */
+function staticConfigFile(root: string): string {
+	return ['meeko.config.ts', 'meeko.config.mts', 'meeko.config.js', 'meeko.config.mjs'].map((name) => join(root, name)).find((file) => existsSync(file)) ?? join(root, 'meeko.config.ts')
+}
+
 /** Prepares generated entries, declarations and editor projects without checking sources. */
 export async function prepareFrameworkTypes(projectRoot: string): Promise<void> {
 	const root = resolve(projectRoot)
@@ -163,9 +170,10 @@ export async function prepareFrameworkTypes(projectRoot: string): Promise<void> 
 /**
  * Generates declarations, checks `meeko.config.ts` with the types of its modules and the .meeko
  * sources, then checks app/server/shared TS separately. Throws on errors; returns the warnings of
- * the .meeko sources.
+ * the .meeko sources. `adapter` is the one `meeko build --adapter` asks for, instead of the
+ * configuration's: with `static`, what needs a server is `MEEK143`.
  */
-export async function checkFrameworkProject(projectRoot: string): Promise<CompileDiagnostic[]> {
+export async function checkFrameworkProject(projectRoot: string, options: { readonly adapter?: MeekoAdapterName | undefined } = {}): Promise<CompileDiagnostic[]> {
 	const root = resolve(projectRoot)
 	assertNoLegacySessionFile(root)
 	try {
@@ -186,6 +194,8 @@ export async function checkFrameworkProject(projectRoot: string): Promise<Compil
 	const configErrors = await configTypeErrors(root)
 	if (configErrors.length) throw new Error(`Falló la comprobación con TypeScript de la configuración:\n${configErrors.join('\n')}`)
 	const sourceDiagnostics = await checkApp(root)
+	// MEEK143: with the static adapter, what needs a server, which `meeko build` would reject.
+	if ((options.adapter ?? (await loadMeekoConfig(root)).server?.adapter) === 'static') sourceDiagnostics.push(...(await staticAppDiagnostics(root, staticConfigFile(root))))
 	// The error lists the warnings too, so none is lost behind the errors.
 	if (hasErrors(sourceDiagnostics)) throw new Error(sourceDiagnostics.map(formatDiagnostic).join('\n'))
 	await checkTypeScript(root, await routeBlockTypeFiles(root, await discoverConfiguredRoutes(root)))

@@ -35,12 +35,13 @@ Desde `1.3`, el adaptador `static` escribe en `.meeko/output/static/` un sitio s
 
 - los assets del cliente y `public/`;
 - cada página prerenderizada como `<ruta>/index.html` (`/docs/api` → `docs/api/index.html`, con los segmentos decodificados como los pide el hosting) y su payload de navegación `<ruta>/index.meeko.json`;
+- desde `1.15`, el shell de cada página `render: "client"` como `<ID de la ruta>/index.html` (`/settings` → `settings/index.html`, `/users/[id]` → `users/[id]/index.html`); véase [Páginas `render: "client"`](#páginas-render-client-en-un-sitio-estático);
 - `404.html`, la página de `app/error.meeko` con estado `404` dentro de sus layouts (sin `app/error.meeko` no se genera y el build lo avisa);
 - `sitemap.xml` y `robots.txt` si están activados, y los archivos de cabeceras de `headerFiles`.
 
 Un hosting estático no negocia `Accept`, así que el cliente de este build no pide la página con `Accept: application/meeko+json`: lee el archivo `index.meeko.json` de la carpeta de la página (`/docs/api/index.meeko.json`, sin la query string). La navegación cliente funciona, por tanto, con cualquier hosting que sirva los archivos; el de los demás adaptadores sigue negociando `Accept`. `404.html` hidrata en cualquier URL, también en una que coincide con una ruta dinámica cuya página no se prerenderizó (`/docs/[slug]` con `slug` desconocido), y navega en el cliente desde ella; una ruta cuyo payload no existe muestra la página de error sin recargar. Los hostings sirven `404.html` para las URL que no existen (en nginx, `error_page 404 /404.html;`).
 
-Todas las páginas deben usar `render: "prerender"`, con `prerenderEntries` en las rutas dinámicas. Antes de compilar nada, el build falla con la lista de lo que necesita un servidor: las páginas `"ssr"`, `"stream"` o `"client"`, los endpoints de API, los procedimientos RPC, los canales Socket, el middleware de `server/middleware` y los handlers de servidor de los módulos. El middleware de ruta (`app/middleware`) se ejecuta al prerenderizar y al navegar en el cliente, pero no en la primera carga de una página; el build lo avisa. `server/runtime.ts` sólo se ejecuta mientras se prerenderiza. Un archivo de `public/` que choca con uno generado (`404.html`, `sitemap.xml`, `robots.txt`, `_headers`, `_meeko/headers.conf` o el `index.html` de una página) es un error.
+Las páginas deben usar `render: "prerender"`, con `prerenderEntries` en las rutas dinámicas, o, desde `1.15`, `render: "client"`. Antes de compilar nada, el build falla con la lista de lo que necesita un servidor: las páginas `"ssr"` o `"stream"`, los endpoints de API, los procedimientos RPC, los canales Socket, el middleware de `server/middleware` y los handlers de servidor de los módulos. Desde `1.15` ese error es el diagnóstico `MEEK143` (`MEEK143: El adaptador static genera un sitio sin servidor…`), y `meeko check` con `server.adapter: "static"` lo informa también, uno por archivo. El middleware de ruta (`app/middleware`) se ejecuta al prerenderizar y al navegar en el cliente, pero no en la primera carga de una página prerenderizada; el build lo avisa. `server/runtime.ts` sólo se ejecuta mientras se prerenderiza. Un archivo de `public/` que choca con uno generado (`404.html`, `sitemap.xml`, `robots.txt`, `_headers`, `_redirects`, `_meeko/headers.conf`, `_meeko/fallback.conf`, el `index.html` de una página o el de un shell) es un error.
 
 `server` acepta, con `adapter: "static"`:
 
@@ -74,7 +75,7 @@ export default defineMeekoConfig({
 - `headers`: otras cabeceras de todas las respuestas. `Content-Security-Policy` no se admite aquí, porque perdería los hashes.
 - `headerFiles`: dónde se escriben esas cabeceras. Por defecto, en ningún sitio: un hosting estático no las lee de la configuración de Meeko, así que cada formato es opcional y explícito.
 - `img-src` con `data:`: un documento sin icono propio lleva `<link rel="icon" href="data:,">`, para que el navegador no pida `/favicon.ico`. Con `default-src 'self'` y sin `data:` en `img-src`, el navegador bloquea ese icono y registra una violación de CSP en la consola de cada página; no rompe nada más. Basta con añadir `data:` a `img-src`, como en el ejemplo, o declarar un icono propio (`document.head.link: [{ rel: 'icon', href: '/favicon.svg' }]`), que sustituye al de Meeko.
-  - `"_headers"` escribe `/_headers`, el formato de Netlify y Cloudflare Pages, con un bloque `/*` para todas las rutas. Esos hostings lo leen y no lo publican.
+  - `"_headers"` escribe `/_headers`, el formato de Netlify y Cloudflare Pages, con un bloque `/*` para todas las rutas. Esos hostings lo leen y no lo publican. Desde `1.15`, con rutas dinámicas `render: "client"`, escribe también `/_redirects` (véase [Páginas `render: "client"`](#páginas-render-client-en-un-sitio-estático)).
   - `"nginx"` escribe `/_meeko/headers.conf`, una línea `add_header … always;` por cabecera, para incluirlo en cada `location` (un `add_header` dentro de una `location` anula los del `server`). El archivo está dentro de la raíz web, así que la configuración debe ocultar `/_meeko/`:
 
 ```nginx
@@ -89,7 +90,46 @@ server {
 }
 ```
 
-Esas opciones sólo se leen cuando `server.adapter` es `"static"`; con `meeko build --adapter static` sobre otra configuración se construye sin ellas. `meeko preview` sirve la carpeta como lo haría un hosting (el archivo, el `index.html` de la carpeta o `404.html` con estado `404`, sin publicar `_headers` ni `_meeko/`) y aplica la CSP y `headers`, en `127.0.0.1:4173` salvo que `MEEKO_HOST` y `MEEKO_PORT` digan otra cosa. `meeko start` sirve sólo el build de Node. El build sigue usando Node y Vite, y el prerender, un servidor Node intermedio en `.meeko/build/node/`, como en Bun.
+Desde `1.15`, con rutas dinámicas `render: "client"`, `"nginx"` escribe también `/_meeko/fallback.conf` (véase [Páginas `render: "client"`](#páginas-render-client-en-un-sitio-estático)).
+
+Esas opciones sólo se leen cuando `server.adapter` es `"static"`; con `meeko build --adapter static` sobre otra configuración se construye sin ellas. `meeko preview` sirve la carpeta como lo haría un hosting (el archivo, el `index.html` de la carpeta, desde `1.15` el shell de una ruta dinámica `render: "client"` con las mismas reglas que `_redirects`, o `404.html` con estado `404`, sin publicar `_headers`, `_redirects` ni `_meeko/`) y aplica la CSP y `headers`, en `127.0.0.1:4173` salvo que `MEEKO_HOST` y `MEEKO_PORT` digan otra cosa. `meeko start` sirve sólo el build de Node. El build sigue usando Node y Vite, y el prerender, un servidor Node intermedio en `.meeko/build/node/`, como en Bun.
+
+#### Páginas `render: "client"` en un sitio estático
+
+Desde `1.15`, el adaptador `static` acepta páginas `render: "client"`, así que una aplicación cuyas páginas son todas de cliente se sirve como archivos estáticos, sin servidor que ejecute middleware ni layouts. No hay opción nueva: basta con `server: { adapter: "static" }`.
+
+- **Un shell por ruta.** El build renderiza una vez cada ruta `"client"` como su shell: `app/app.meeko` y los layouts con el outlet vacío, como los envía el servidor, sin parámetros, sin `search` y sin ejecutar el middleware de ruta, que no conoce la URL. Se escribe en la carpeta del ID de la ruta: `/settings` en `settings/index.html` y `/users/[id]` en `users/[id]/index.html`, que sirve todas sus URL. No hay payload `index.meeko.json`: el loader y `head` se ejecutan en el navegador, como en cualquier página `"client"`.
+- **En el navegador.** El shell hidrata sus layouts, ejecuta el middleware de ruta (que con un servidor ya se ejecutó al pedir la página), valida `params` y `search` de la URL con los schemas del sidecar, ejecuta `load` y confirma la página. Si las reglas del hosting llevan a un shell una URL de otra ruta, el shell hidrata como su ruta y la primera navegación carga la de la URL.
+- **Rutas dinámicas.** El hosting debe servir el shell en las URL que no son archivos. Con `headerFiles`, el build escribe las reglas en el orden del enrutador: `"_headers"` añade `/_redirects` (Netlify, Cloudflare Pages), con una reescritura `200` por ruta y un `404` para las rutas dinámicas `"prerender"` que el enrutador prueba antes, para que una URL sin página prerenderizada no reciba el shell de otra ruta; `"nginx"` añade `/_meeko/fallback.conf`, para la `location` con nombre a la que salta `try_files`. Las rutas sin parámetros no necesitan reglas.
+
+```text
+# _redirects
+/docs/:slug  /404.html  404
+/users/:id  /users/%5Bid%5D/index.html  200
+/files/*  /files/%5B...path%5D/index.html  200
+```
+
+```nginx
+server {
+  root /usr/share/nginx/html;
+  location / {
+    include /usr/share/nginx/html/_meeko/headers.conf;
+    try_files $uri $uri/index.html @meeko;
+  }
+  location @meeko {
+    include /usr/share/nginx/html/_meeko/headers.conf;
+    include /usr/share/nginx/html/_meeko/fallback.conf;   # rewrite "^/users/[^/]+/?$" "/users/[id]/index.html" break;
+  }
+  location ^~ /_meeko/ { internal; }
+  error_page 404 /404.html;
+}
+```
+
+Una URL que ninguna regla reescribe sigue en `404.html` con estado `404`. Un hosting sin reescrituras (GitHub Pages) sirve las rutas `"client"` sin parámetros, pero no las dinámicas cargadas por URL: navegar a ellas desde otra página sí funciona. Una ruta cuyo ID no se puede escribir como regla de nginx (con `"`, `\`, `$`, `;`, llaves o espacios) detiene el build si pide `"nginx"`.
+
+- **Prerender y client juntos.** Pueden convivir en la misma aplicación: cada página prerenderizada es su `index.html` con su payload y cada página de cliente, su shell. La navegación funciona en los dos sentidos sin recargar: hacia una página prerenderizada el cliente lee su `index.meeko.json`; hacia una de cliente, ejecuta su sidecar.
+- **CSP.** Los shells son `.html` de la salida, así que `contentSecurityPolicy` lleva los hashes de sus scripts y estilos en línea, como los de las páginas prerenderizadas y `404.html`.
+- **Qué no existe.** Sin servidor no hay sesión, CSRF, API, RPC ni Socket: los datos de un loader de navegador llegan de un servicio externo con `fetch`. El middleware de ruta de servidor (`*.server.ts`) no se ejecuta (el build lo avisa), y el código de layouts, plugins y `server/runtime.ts` que corre en el servidor sólo lo hace al construir el shell, como al prerenderizar.
 
 ### `sitemap.xml` y `robots.txt`
 

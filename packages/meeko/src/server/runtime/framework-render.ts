@@ -429,6 +429,13 @@ export interface PageHandlerOptions extends FrameworkHandlerOptions<unknown> {
 	 */
 	readonly notFoundOnly?: boolean
 	/**
+	 * Every page request renders the shell of the `render: "client"` route whose ID is the decoded
+	 * pathname (`/users/[id]`), for a static build: its layouts around the empty outlet, without route
+	 * middleware nor validation, with no parameters and a payload marked `shell`. The browser runs the
+	 * route middleware and validates the URL it is served under.
+	 */
+	readonly clientShell?: boolean
+	/**
 	 * A `<MeekoTeleport>` whose target the page does not render fails the render with `false`
 	 * (development); otherwise its content renders in its place with a warning.
 	 */
@@ -455,6 +462,18 @@ type TypedPageRoute = Omit<PageRoute, 'load' | 'head' | 'cache'> & {
 	load?: (context: never) => Promise<unknown> | unknown
 	head?: (context: never) => PageHead
 	cache?: { readonly etag?: (context: never) => unknown; readonly maxAge?: number; readonly staleWhileRevalidate?: number; readonly memory?: unknown }
+}
+
+/** The route of a client shell request: the one whose ID is the decoded pathname, with no parameters. */
+function clientShellMatch(routes: readonly RouteRecord[], pathname: string): RouteMatch | undefined {
+	let id: string
+	try {
+		id = decodeURIComponent(pathname)
+	} catch {
+		return undefined
+	}
+	const route = routes.find((candidate) => candidate.id === id)
+	return route ? { route, params: {} } : undefined
 }
 
 function wantsPayload(request: Request): boolean {
@@ -1310,7 +1329,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 		}
 		try {
 			const url = new URL(request.url)
-			const match = options.notFoundOnly ? undefined : matchRoute(options.routes, url.pathname)
+			const match = options.notFoundOnly ? undefined : options.clientShell ? clientShellMatch(options.routes, url.pathname) : matchRoute(options.routes, url.pathname)
 			matched = match?.route
 			route = routeSnapshot(url, match?.route.id ?? null, match ? match.params : {}, pageSearchObject(url.searchParams), false)
 			const errorPage = options.errorPage
@@ -1330,18 +1349,20 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				return requestContext ? await withRequestContext(requestContext, options.serverFetch, () => renderNotFound(stateStore)) : await renderNotFound(stateStore)
 			}
 			const render = async (): Promise<Response> => {
-				const middlewareResponse = hasRouteMiddleware(match.route, options)
-					? await runRouteMiddleware(await routeMiddlewareChain(match.route, options), {
-							url,
-							match,
-							signal: request.signal,
-							phase: 'server',
-							request,
-						})
-					: undefined
+				// A client shell serves any URL of its route: the browser runs the route middleware.
+				const middlewareResponse =
+					!options.clientShell && hasRouteMiddleware(match.route, options)
+						? await runRouteMiddleware(await routeMiddlewareChain(match.route, options), {
+								url,
+								match,
+								signal: request.signal,
+								phase: 'server',
+								request,
+							})
+						: undefined
 				if (middlewareResponse) return finish(middlewareResponse)
 				// Server route middleware runs next, on the server only, with the request context of the page.
-				const serverMiddleware = await serverRouteMiddlewareChain(match.route, options)
+				const serverMiddleware = options.clientShell ? [] : await serverRouteMiddlewareChain(match.route, options)
 				if (serverMiddleware.length) {
 					const serverResponse = await runServerMiddleware(serverMiddleware, url, match, request, requestContext)
 					if (serverResponse) return finish(serverResponse)
@@ -1373,7 +1394,9 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				if (unlisted.length) {
 					throw new Error(`Route ${match.route.id} declares middleware ${JSON.stringify(unlisted)} that its manifest does not list, so it did not run; rebuild the application`)
 				}
-				const validated = await validatePageInputs(sidecar, match.params, pageSearchObject(url.searchParams))
+				if (options.clientShell && !clientPage) throw new Error(`Route ${match.route.id} does not use render: "client" and has no client shell`)
+				// A shell has no parameters nor search of its own: the browser validates those of its URL.
+				const validated = options.clientShell ? { params: {}, search: {} } : await validatePageInputs(sidecar, match.params, pageSearchObject(url.searchParams))
 				route = routeSnapshot(url, match.route.id, validated.params, validated.search, false)
 				// Client disconnect, session revocation, a cancelled stream or a HEAD
 				// response: the loader and its deferred work stop being awaited.
@@ -1566,6 +1589,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					v: PAYLOAD_VERSION,
 					route: match.route.id,
 					render: renderMode,
+					...(options.clientShell ? { shell: true } : {}),
 					url: route.url,
 					props: payloadProps,
 					state: rendered.state,

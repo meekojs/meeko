@@ -215,6 +215,7 @@ Compromisos de `"client"`:
 - **SEO.** El HTML inicial no contiene los datos ni el `<title>` de la página. Los buscadores que no ejecutan JavaScript sólo ven los layouts. Use `"ssr"` o `"prerender"` para contenido indexable.
 - **Seguridad de los datos.** El sidecar es público: no puede contener secretos ni comprobar permisos. Los datos llegan por API o RPC, y cada endpoint debe aplicar sus propias guardas (sesión, CSRF, autorización y validación). El middleware de ruta protege la navegación, pero no los datos.
 - **Prerender.** Una página `"client"` no se puede prerenderizar: declarar `prerenderEntries` junto a `render: "client"` detiene `meeko check`/`meeko build` con un error explícito.
+- **Sitio estático.** Desde `1.15`, el adaptador `static` escribe el shell de cada página `"client"` (los layouts con el outlet vacío) y, en un sitio sin servidor, el navegador ejecuta también el middleware de ruta en la primera carga. Véase [Páginas `render: "client"` en un sitio estático](framework-deployment.md#páginas-render-client-en-un-sitio-estático).
 - **Build coherente.** El servidor compara el `render` del sidecar con el del manifiesto del build y responde con error si difieren; vuelva a ejecutar `meeko build` (o reinicie `meeko dev`) al cambiar el modo de una ruta.
 
 ## Streaming SSR (`render: "stream"`)

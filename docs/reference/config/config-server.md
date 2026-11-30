@@ -79,17 +79,17 @@ export default defineMeekoConfig({
 | `cloudflare` | `wrangler`              | `Record<string, unknown>`           | `{}`                                | Más campos de `wrangler.jsonc` (`d1_databases`, `vars`, `routes`…). `compatibility_flags` y `durable_objects.bindings` se combinan con los de Meeko; `main`, `assets`, `no_bundle` y `find_additional_modules` son de Meeko. |
 | `static`     | `contentSecurityPolicy` | `Record<string, readonly string[]>` | ninguna                             | Desde `1.3`. La política de todas las páginas, con los hashes de todos los `.html` de la salida.                                                                                                                             |
 | `static`     | `headers`               | `Record<string, string>`            | ninguna                             | Desde `1.3`. Cabeceras de todas las respuestas; sin patrones de ruta.                                                                                                                                                        |
-| `static`     | `headerFiles`           | `("_headers" \| "nginx")[]`         | `[]`                                | Desde `1.3`. Dónde se escriben: `/_headers` (Netlify, Cloudflare Pages) o `/_meeko/headers.conf` (nginx).                                                                                                                    |
+| `static`     | `headerFiles`           | `("_headers" \| "nginx")[]`         | `[]`                                | Desde `1.3`. Dónde se escriben: `/_headers` (Netlify, Cloudflare Pages) o `/_meeko/headers.conf` (nginx). Desde `1.15`, con rutas dinámicas `render: "client"`, también `/_redirects` o `/_meeko/fallback.conf`.             |
 
 ## Resultado
 
-| Adaptador    | Salida                                                                 | Cómo se ejecuta                                                    |
-| ------------ | ---------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `node`       | `.meeko/output/node/`: `index.mjs`, `chunks/`, `client/`, `prerender/` | `meeko start` o `node index.mjs`; necesita `node_modules`.         |
-| `bun`        | `.meeko/output/bun/`: `index.js` con las dependencias incluidas        | `bun index.js`, sin `node_modules`.                                |
-| `deno`       | `.meeko/output/deno/`: `main.js` con las dependencias incluidas        | `deno run --allow-net --allow-env --allow-read=… main.js`.         |
-| `cloudflare` | `.meeko/output/cloudflare/`: `worker.js`, `assets/`, `wrangler.jsonc`  | `wrangler deploy --config …/wrangler.jsonc`.                       |
-| `static`     | `.meeko/output/static/`: HTML, payloads, `404.html`, assets            | Cualquier hosting de archivos; sólo páginas `render: "prerender"`. |
+| Adaptador    | Salida                                                                 | Cómo se ejecuta                                                                                                               |
+| ------------ | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `node`       | `.meeko/output/node/`: `index.mjs`, `chunks/`, `client/`, `prerender/` | `meeko start` o `node index.mjs`; necesita `node_modules`.                                                                    |
+| `bun`        | `.meeko/output/bun/`: `index.js` con las dependencias incluidas        | `bun index.js`, sin `node_modules`.                                                                                           |
+| `deno`       | `.meeko/output/deno/`: `main.js` con las dependencias incluidas        | `deno run --allow-net --allow-env --allow-read=… main.js`.                                                                    |
+| `cloudflare` | `.meeko/output/cloudflare/`: `worker.js`, `assets/`, `wrangler.jsonc`  | `wrangler deploy --config …/wrangler.jsonc`.                                                                                  |
+| `static`     | `.meeko/output/static/`: HTML, payloads, `404.html`, assets            | Cualquier hosting de archivos; sólo páginas `render: "prerender"` y, desde `1.15`, `render: "client"`, con un shell por ruta. |
 
 La CSP de cada respuesta en los adaptadores con servidor:
 
@@ -145,7 +145,7 @@ export default defineMeekoConfig({
 ```sh
 npx meeko build                     # server.adapter, o node
 npx meeko build --adapter bun       # sin tocar la configuración
-npx meeko build --adapter static    # falla si hay páginas SSR, API, RPC, Socket o middleware de servidor
+npx meeko build --adapter static    # MEEK143 si hay páginas SSR, API, RPC, Socket o middleware de servidor
 ```
 
 Con `--adapter`, las opciones de `server` de otro adaptador no se aplican: `static` sobre una configuración `node` construye sin `headerFiles`.
