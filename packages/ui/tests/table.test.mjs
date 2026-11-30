@@ -72,7 +72,10 @@ async function renderTablePage(context, pageSource) {
 	await write('Table', table.replace("import type { Snippet } from '@meekojs/meeko'", "import type { Snippet } from '@meekojs/meeko'\n\timport { useId } from '@meekojs/meeko'"))
 	await write('Page', pageSource)
 	const page = await import(pathToFileURL(`${directory}/Page.ts`).href)
-	return page.renderToString({}).replace(/<!--.*?-->/g, '')
+	return page
+		.renderToString({})
+		.replace(/<!--.*?-->/g, '')
+		.replace(/ data-meeko="\d+"/g, '')
 }
 
 test('table renders cell-<key> before cell, header-<key> before header, then the default text', async (context) => {

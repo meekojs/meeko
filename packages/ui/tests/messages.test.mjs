@@ -250,7 +250,7 @@ async function renderApp(context, name, config, links, paths) {
 	}
 	await promisify(execFile)(process.execPath, [cli, 'build', root], { cwd: root, windowsHide: true, timeout: 120_000, env: { ...process.env, NODE_OPTIONS: '--max-old-space-size=8192' } })
 	const pages = {}
-	for (const path of paths) pages[path] = (await readFile(join(root, '.meeko', 'output', 'static', ...path.split('/').filter(Boolean), 'index.html'), 'utf8')).replace(/<!--.*?-->/g, '')
+	for (const path of paths) pages[path] = (await readFile(join(root, '.meeko', 'output', 'static', ...path.split('/').filter(Boolean), 'index.html'), 'utf8')).replace(/<!--.*?-->/g, '').replace(/ data-meeko="\d+"/g, '')
 	return pages
 }
 

@@ -44,7 +44,10 @@ async function render(context, template, defaults) {
 	return createRoot(() => {
 		provide(routeKey, {})
 		if (defaults) provide(uiDefaultsKey, defaults)
-		return page.renderToString({}).replace(/<!--.*?-->/g, '')
+		return page
+			.renderToString({})
+			.replace(/<!--.*?-->/g, '')
+			.replace(/ data-meeko="\d+"/g, '')
 	})
 }
 

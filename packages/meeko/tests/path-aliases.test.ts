@@ -186,10 +186,10 @@ test('meeko build resolves the aliases with the static and bun adapters, and #se
 	const result = await buildProject(root)
 	const read = (file: string): Promise<string> => readFile(join(result.output, ...file.split('/')), 'utf8')
 	const home = await read('index.html')
-	assert.match(home, /<p id="greeting">(?:<!--[^>]*-->)?Hola ADA/)
-	assert.match(home, /<p id="label">(?:<!--[^>]*-->)?etiqueta/)
+	assert.match(home, /<p id="greeting"(?: data-meeko="\d+")?>(?:<!--[^>]*-->)?Hola ADA/)
+	assert.match(home, /<p id="label"(?: data-meeko="\d+")?>(?:<!--[^>]*-->)?etiqueta/)
 	assert.match(home, /<b id="badge">ui<\/b>/)
-	assert.match(await read('base/index.html'), /<p id="base">(?:<!--[^>]*-->)?layer(?:<!--[^>]*-->)?:(?:<!--[^>]*-->)?project/)
+	assert.match(await read('base/index.html'), /<p id="base"(?: data-meeko="\d+")?>(?:<!--[^>]*-->)?layer(?:<!--[^>]*-->)?:(?:<!--[^>]*-->)?project/)
 
 	const bun = await buildProject(root, { adapter: 'bun' })
 	const bundle = await readFile(join(bun.output, 'index.js'), 'utf8')

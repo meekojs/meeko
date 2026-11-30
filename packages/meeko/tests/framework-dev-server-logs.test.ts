@@ -349,7 +349,7 @@ test("dev.serverLogs: false keeps the server's console in the terminal only", { 
 	await serverLogsApp(root, 'import { defineMeekoConfig } from "@meekojs/meeko/framework";\n\nexport default defineMeekoConfig({ dev: { serverLogs: false } });\n')
 	running = await startDev(root)
 	const html = await (await fetch(`${running.origin}/logs`, { headers: { accept: 'text/html' } })).text()
-	assert.match(html, /<h1 id="title">/)
+	assert.match(html, /<h1 id="title"(?: data-meeko="\d+")?>/)
 	assert.doesNotMatch(html, devMarkers)
 	const payload = await (await fetch(`${running.origin}/other`, { headers: { accept: 'application/meeko+json' } })).text()
 	assert.doesNotMatch(payload, devMarkers)
@@ -453,7 +453,7 @@ export default defineServerRuntime(({ production }) => {
 		30_000,
 	)
 	const html = await (await fetch(`${origin}/logs`, { headers: { accept: 'text/html' } })).text()
-	assert.match(html, /<h1 id="title">/)
+	assert.match(html, /<h1 id="title"(?: data-meeko="\d+")?>/)
 	assert.doesNotMatch(html, devMarkers)
 	assert.doesNotMatch(await (await fetch(`${origin}/other`, { headers: { accept: 'application/meeko+json' } })).text(), devMarkers)
 	await waitFor(

@@ -50,7 +50,8 @@ async function render(context, template, defaults) {
 	})
 }
 
-const withoutComments = (html) => html.replace(/<!--.*?-->/g, '')
+/** Without the hydration comments and the `data-meeko` index of the elements, which are not part of what these tests check. */
+const withoutComments = (html) => html.replace(/<!--.*?-->/g, '').replace(/ data-meeko="\d+"/g, '')
 /** The opening tags of the elements whose attributes match. */
 const tags = (html, pattern) => [...html.matchAll(/<[a-z][^>]*>/g)].map(([value]) => value).filter((value) => pattern.test(value))
 const tag = (html, pattern) => {

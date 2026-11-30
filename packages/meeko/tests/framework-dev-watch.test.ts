@@ -745,9 +745,9 @@ test('meeko dev gives app/app.meeko, the layout and the page an export added to 
 	}
 	assert.equal(result.status, 200, logs)
 	const text = result.html.replace(/<!--[^>]*-->/g, '')
-	assert.match(text, /<span id="shell">label-site<\/span>/)
+	assert.match(text, /<span id="shell"(?: data-meeko="\d+")?>label-site<\/span>/)
 	assert.match(text, /<section id="layout">label-layout/)
-	assert.match(text, /<p id="page">label-page<\/p>/)
+	assert.match(text, /<p id="page"(?: data-meeko="\d+")?>label-page<\/p>/)
 })
 
 // Vite replaces its watcher when it restarts (a changed `.env`, `server.restart()`):
