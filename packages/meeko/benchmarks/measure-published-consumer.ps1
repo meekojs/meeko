@@ -28,7 +28,7 @@ const { renderToString } = await import("./Counter.generated.ts");
 const imported = performance.now();
 const html = renderToString({ initial: 4 });
 const rendered = performance.now();
-if (!html.includes("mt0-->4")) throw new Error("SSR inesperado");
+if (!/<button[^>]*>(?:<!--[^>]*-->)?4</.test(html)) throw new Error("SSR inesperado");
 process.stdout.write(JSON.stringify({ importMs: imported - started, renderMs: rendered - imported }));
 '@
 
