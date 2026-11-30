@@ -26,7 +26,7 @@ related:
   - docs/framework.md#caché-de-páginas-ssr
   - docs/framework.md#rutas-dinámicas-en-el-sitemap-sitemapentries
   - docs/framework.md#dónde-se-usa-cada-api
-source-hash: 49d7df00b63d158a36c909125b77a9531531cdd460c205eb7cf838e7b6b7bb86
+source-hash: 52175de1dbee83717ca68e16fcb03b3d0705eeeab75ce885a955d796c6cff292
 ---
 
 `definePage` declares route options for an `app/pages` page: schemas validating `params` and `search`, how it reaches the browser (`render`), prerendered URLs, the loader, `<head>`, named layout and its props, named middleware and, since `1.7`, page HTTP cache (`cache`) and URLs in `sitemap.xml` (`sitemapEntries`). It returns the same definition with types flowing through it: `params` comes from the schema, `load` receives it and `head` receives what `load` returns.
@@ -71,6 +71,7 @@ A request to `/users/abc` fails the schema and responds with `400` before runnin
 | `middleware`       | `app/middleware` names, or `false`                                | inherited ones                 | Since `1.6`. Named middleware the page adds to globals and its `+group.ts` middleware; `false` removes inherited ones. **Must be an array literal.**                                                                                                                                                                                                                                                                                                                                                                             |
 | `cache`            | `PageCache`: `{ etag?, maxAge?, staleWhileRevalidate?, memory? }` | no cache                       | Since `1.7`. HTTP cache for an `"ssr"` or `"stream"` page. `etag(ctx)` returns the content version before the loader; if it matches `If-None-Match`, the response is `304` without loader or render. `maxAge` and `staleWhileRevalidate` (seconds) write `Cache-Control: public, …`. `memory` (`true` or `{ maxEntries, maxBytes }`, defaulting to 1000 entries and 32 MiB) stores HTML and payload in an LRU per route and process, and requires `etag`. Only in production and without a session. Unavailable with `"client"`. |
 | `sitemapEntries`   | `SitemapEntry[]` or `(context) => SitemapEntry[] \| Promise<…>`   | none                           | Since `1.7`. Route URLs in `sitemap.xml`: `{ params, lastmod?, changefreq?, priority? }`. `meeko build` evaluates it once after prerendering with `{ env, prerendering: true }`. With `"prerender"`, only adds fields to prerendered pages. Unavailable with `"client"`.                                                                                                                                                                                                                                                         |
+| `earlyHead`        | `boolean`                                                         | `false`                        | Since `1.15`. With `render: "stream"`, sends the start of the document (`<html>`, stylesheets and module preloads) before the loader; the `200` status and the headers are fixed, a loader redirect becomes a `<meta http-equiv="refresh">` and an error becomes the error page inside the document. See [Sending the `<head>` before the loader](../../routing-data-reference.md#sending-the-head-before-the-loader-earlyhead).                                                                                                 |
 
 With `render: "client"`, `load` and `head` run in the browser and receive `ClientPageLoadContext` (without `request` or `context`).
 
@@ -83,7 +84,8 @@ The same definition, unchanged at runtime, with its mode's type: `PageDefinition
 On module loading, `definePage` validates what types alone cannot prevent and throws `TypeError`:
 
 - `render: "client" cannot be prerendered; remove prerenderEntries or use render: "prerender"`;
-- since `1.7`, `render: "client" has no server cache; remove cache or render the page on the server`, and `cache` errors prefixed with `definePage:`, such as `cache.memory needs cache.etag, which tells when a stored page changed`, `cache.maxAge must be a whole number of seconds` or `cache has an unknown field ttl`.
+- since `1.7`, `render: "client" has no server cache; remove cache or render the page on the server`, and `cache` errors prefixed with `definePage:`, such as `cache.memory needs cache.etag, which tells when a stored page changed`, `cache.maxAge must be a whole number of seconds` or `cache has an unknown field ttl`;
+- since `1.15`, `earlyHead needs render: "stream", not render: "ssr"; remove earlyHead or stream the page` and `definePage: earlyHead must be a boolean`.
 
 ## Examples
 

@@ -1,5 +1,5 @@
 ---
-source-hash: 63508ff98abf494f9e4b3028a0fe2192d0031f2ae4ac921c76205f3b117e14c5
+source-hash: e9d52da8364204cc13374869b856fec2e513d63aeb304a36656109a131bb0400
 ---
 
 # Data and rendering: technical details
@@ -266,6 +266,33 @@ Sealing applies to every rendering mode, not just `"stream"`. A state write from
 - **Final headers.** Redirects, cookies, CSRF and `<title>` depend only on critical data. Moving something into `defer` removes it from those decisions.
 - **Browser loaders.** A `"client"` sidecar (or a host using `loadRoute`) can also return `defer`: the browser applies the same `timeoutMs`, updates the value when its promise finishes, and aborts a factory's signal on timeout or when leaving the route.
 - **Keys.** A deferred value can be under any own key, including `constructor` and `prototype`, except `__proto__`: the server responds `500` when rendering.
+
+### Sending the `<head>` before the loader (`earlyHead`)
+
+Since `1.15`, a `"stream"` page can send the start of the document while its critical loader runs, so the browser downloads CSS and JavaScript in parallel with the data query. It is opt-in, per route; without the option, `"stream"` does not change.
+
+```ts
+export const route = definePage({
+	render: 'stream',
+	earlyHead: true,
+	load: async ({ params }) => ({ post: await api.posts.get({ params }) }),
+	head: ({ data }) => ({ title: data.post.title }),
+})
+```
+
+`definePage` throws `TypeError` if `earlyHead` is not a boolean or is declared without `render: "stream"`.
+
+**What goes out before the loader.** After middleware, `params` and `search` validation and plugins, the server fixes the status and headers (`200`, `cache-control: no-store, no-transform`, the CSP with the response nonce, the CSRF token and the cookies already written) and sends `<!doctype html>`, `<html>` with the attributes of `document` (`lang`, `head.htmlAttrs`) and the theme, `<meta charset>`, the host `head` (the build stylesheets and `document.head` of `createServerApp`), the `modulepreload` links of the client entry and the script that announces the route modules. When the loader finishes, the same `<head>` continues with the default tags (`viewport`, icon), the CSRF meta tag, the `<title>` and the tags of `useHead`, the route `head` and `document`, already resolved and without duplicates, and the component styles; then the body, the payload and the `defer` values as in any `"stream"` page. Every inline `<script>` and `<style>` carries the nonce of the CSP already sent.
+
+**What can no longer change.** Since the status and headers go out before the loader, the loader and the top-level code of `<script server>` cannot write cookies or headers (`RESPONSE_LOCKED`) or create, rotate or revoke the session (`SESSION_LOCKED`); do it in a route middleware. Outcomes that normally change the status end the document that is already open:
+
+- **Redirect** (`redirect()` or a `Response` with status `301`, `302`, `303`, `307` or `308` and `Location`): a `<meta http-equiv="refresh" content="0;url=…">` in the `<head>`, next to `<meta name="robots" content="noindex">`. The browser follows it without JavaScript, but the HTTP status is `200`.
+- **`notFound()`, an error or a session revoked** while the loader ran: the error page that applies (`+error.meeko` or `app/error.meeko`, with the same props, title and layouts) completes the document, with `noindex`; a `404` of `app/error.meeko` hydrates like the one of a URL without a route. `5xx` errors reach `onError` as always. Any other `Response` is treated as an error with its status.
+- **`<html>` attributes.** Those added by `useHead` or the route `head` apply on hydration; in development, Meeko warns when they differ from those of `document`. To have them in the HTML, declare them in `document` of `meeko.config.ts`. `<body>` attributes do not change, because `<body>` opens after the loader.
+
+**When it does not apply.** A client navigation (`application/meeko+json`) still receives the `ndjson` payload after the loader; a `HEAD` request, the final headers without a body; and a response with active `cache` (production, no session), a plain `"stream"`, because its CSP is computed from the hashes of the whole document. A client that disconnects while the loader runs aborts its `signal` without reporting to `onError`.
+
+**Trade-offs.** A search engine sees `200` for a redirect or an error of a page with `earlyHead`; that is why they carry `noindex`, but a route whose loader often decides redirects or `404`s (like a record that may not exist) should check it in a middleware or not use the option. In development, forwarding server logs to the browser holds the `<head>` back until `</head>`, so the effect only shows in production or with `meeko preview`. A `<base>` from `useHead` does not affect the host links sent before it.
 
 ## SSR page caching
 

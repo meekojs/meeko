@@ -146,6 +146,13 @@ export interface PageRoute {
 	 * @since 1.7.0
 	 */
 	cache?: PageCache<undefined, undefined, RequestContext>
+	/**
+	 * Con `render: "stream"`, envía el inicio del documento (`<html>`, `<meta charset>`, hojas de
+	 * estilo, `head` del host y precarga de módulos) antes de ejecutar el loader. Véase
+	 * `PageDefinition.earlyHead`.
+	 * @since 1.15.0
+	 */
+	earlyHead?: boolean
 }
 
 /**
@@ -804,6 +811,115 @@ function streamBody(first: string, pieces: readonly Promise<string>[], last: str
 	})
 }
 
+/**
+ * A stream document whose start went out before its loader (`earlyHead`). Every later outcome of
+ * the request, the page, a redirect or an error page, ends `response` with {@link EarlyDocument.end}.
+ */
+interface EarlyDocument {
+	/** The response the host received when the start went out: status `200` and final headers. */
+	readonly response: Response
+	/** Sends the rest of the document after its start and ends the body. Returns {@link response}. */
+	end(rest: string | ReadableStream<Uint8Array>): Response
+	/** Ends the body with an error: a failure that left no document to send. */
+	fail(error: unknown): void
+	/** Whether the client cancelled the body. */
+	readonly cancelled: boolean
+}
+
+/**
+ * The body of an {@link EarlyDocument}: `first` at once, then what `end` receives, a string or the
+ * stream of the rest. A cancelled body (client gone, write failure in the adapter) calls `abort`,
+ * which stops the loader and the deferred work, and cancels the rest if it already came.
+ */
+function earlyBody(first: string, abort: (reason: unknown) => void): { readonly body: ReadableStream<Uint8Array>; end(rest: string | ReadableStream<Uint8Array>): void; fail(error: unknown): void; readonly cancelled: boolean } {
+	const encoder = new TextEncoder()
+	let controller!: ReadableStreamDefaultController<Uint8Array>
+	let open = true
+	let cancelled = false
+	let rest: ReadableStreamDefaultReader<Uint8Array> | undefined
+	const fail = (error: unknown): void => {
+		if (!open) return
+		open = false
+		try {
+			controller.error(error)
+		} catch {
+			/* The consumer already released the stream. */
+		}
+	}
+	const body = new ReadableStream<Uint8Array>({
+		start(created) {
+			controller = created
+			controller.enqueue(encoder.encode(first))
+		},
+		cancel(reason) {
+			if (!open) return
+			open = false
+			cancelled = true
+			abort(reason)
+			rest?.cancel(reason).catch(() => {})
+		},
+	})
+	return {
+		body,
+		get cancelled() {
+			return cancelled
+		},
+		end(next) {
+			if (!open) {
+				if (typeof next !== 'string') next.cancel(new DOMException('The response was cancelled', 'AbortError')).catch(() => {})
+				return
+			}
+			if (typeof next === 'string') {
+				controller.enqueue(encoder.encode(next))
+				open = false
+				controller.close()
+				return
+			}
+			const reader = (rest = next.getReader())
+			void (async () => {
+				try {
+					while (true) {
+						const { done, value } = await reader.read()
+						if (!open) return
+						if (done) break
+						controller.enqueue(value)
+					}
+					open = false
+					controller.close()
+				} catch (error) {
+					fail(error)
+				}
+			})()
+		},
+		fail,
+	}
+}
+
+/** Tells search engines not to index an error or a redirect that went out with status `200`. */
+const NOINDEX_META = '<meta name="robots" content="noindex">'
+
+const redirectStatuses = new Set([301, 302, 303, 307, 308])
+
+/**
+ * The end of an early document whose loader redirected: the status is already `200`, so the
+ * browser follows a `<meta http-equiv="refresh">` in the `<head>` that is still open. Quotes and
+ * whitespace are percent-encoded: the refresh parser would read them as the end of the URL.
+ */
+function earlyRedirect(location: string): string {
+	const url = location.replace(/["'\s]/g, (character) => encodeURIComponent(character))
+	return `${NOINDEX_META}<meta http-equiv="refresh" content="0;url=${escapeHtml(url)}"></head><body></body></html>`
+}
+
+/** A `Response` other than a redirect, from a loader whose document already started, as an error. */
+function earlyResponseError(response: Response): ApiError {
+	if (response.status === 404) return new ApiError('NOT_FOUND', 404)
+	if (response.status >= 400 && response.status < 600) return new ApiError(`HTTP_${response.status}`, response.status)
+	return new ApiError('INTERNAL_ERROR', 500, `The loader of a page with earlyHead returned a ${response.status} response after its document started; use redirect() or throw an error instead`)
+}
+
+/** Development warnings of `earlyHead` already printed, once per message. */
+const earlyWarnings = new Set<string>()
+
 /** Outlet of a `render: "client"` page during SSR: its region stays empty until the browser commits the page. */
 const emptyOutlet: PageModule = {
 	renderWithState: () => ({ html: '', state: {} }),
@@ -1052,7 +1168,8 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 		if (!memory) memories.set(routeId, (memory = new PageMemory(limits.maxEntries, limits.maxBytes)))
 		return memory
 	}
-	const handle = async (request: Request): Promise<Response> => {
+	/** `sent` receives the start of a stream document that goes out before its loader (`earlyHead`). */
+	const handle = async (request: Request, sent: (document: EarlyDocument) => void): Promise<Response> => {
 		const fallbackRequestId = crypto.randomUUID()
 		// `<MeekoThemeToggle>` without JavaScript posts its form here, with `theme` in the configuration.
 		const themeConfig = documentTheme(options.document)
@@ -1092,6 +1209,13 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 		}
 		// The theme of this request: the cookie and, in "system" mode, the client hint.
 		const theme = themeOf(options.document, request)
+		/**
+		 * The document whose start already went out (`earlyHead`): its status and headers are final,
+		 * and every later outcome ends its body instead of answering with its own response.
+		 */
+		let early: EarlyDocument | undefined
+		/** The `<!doctype html><html …><head><meta charset>` that the early start sent. */
+		let earlyOpen = ''
 		let nonce: { readonly value: string | undefined } | undefined
 		/** The nonce of this response's documents: the host's or, with Meeko's CSP, a fresh one. */
 		const requestNonce = (): string | undefined => {
@@ -1170,7 +1294,11 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 			// it still finds the host <title> after the managed head.
 			const head = headDocument(options.document, host.nonce, collected, {}, undefined, theme, errorTitleEntry(ERROR_PAGE_TITLE, options.errorPage!.layouts.length))
 			const placed = documentBody(rendered.html, teleports, options.production ?? true)
-			const document = `${head.prefix}${csrfMeta}${head.head}${host.head}${styleTags}</head>${head.bodyOpen}<div id="app">${placed.app}</div>${placed.body}<script id="meeko-payload" type="application/json">${payload}</script>${script}${host.routePreload}${host.bodyEnd}</body></html>`
+			const rest = `${styleTags}</head>${head.bodyOpen}<div id="app">${placed.app}</div>${placed.body}<script id="meeko-payload" type="application/json">${payload}</script>${script}${host.routePreload}${host.bodyEnd}</body></html>`
+			// The start of an early document already carries `<html>` and the host's head: the page that
+			// was not found completes it, with status 200.
+			if (early) return early.end(`${head.fallback}${NOINDEX_META}${csrfMeta}${head.head}${rest}`)
+			const document = `${head.prefix}${csrfMeta}${head.head}${host.head}${rest}`
 			return finish(
 				new Response(headRequest ? null : document, {
 					status: 404,
@@ -1304,6 +1432,38 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					if (memory && etag) memory.set(slot, { etag, body: new TextEncoder().encode(body), headers: Object.entries(cached) })
 					return cached
 				}
+				// `earlyHead`: a stream document sends its start before the loader. Only a GET document whose
+				// headers do not depend on its HTML: a cached response needs the hashes of its whole document.
+				if (renderMode === 'stream' && sidecar?.earlyHead === true && !payloadRequest && request.method === 'GET' && !caching) {
+					// The plugins run first, so what they write still reaches the headers.
+					await startPlugins()
+					// Status, headers and cookies are final from here on, as after the loader of a stream.
+					if (requestContext) {
+						await sessionOf(requestContext)[lockSessionCookie]?.()
+						await sessionOf(requestContext).verify()
+						responseStateOf(requestContext)?.lock('the response of this "stream" page with earlyHead started before its loader; set cookies and headers in a middleware')
+					}
+					const host = documentParts(options.document, request, requestNonce(), options.modulePreload?.(match.route))
+					// `<html>` from the document configuration and the theme, which the page cannot know yet.
+					const start = headDocument(options.document, host.nonce, undefined, {}, url.pathname, theme)
+					// The entry downloads with the stylesheets; its `<script>` still runs after the payload.
+					const entry = options.clientEntry && !(options.modulePreload?.(match.route).entry ?? []).includes(options.clientEntry) ? `<link rel="modulepreload"${host.nonceAttribute} href="${escapeHtml(options.clientEntry)}">` : ''
+					const body = earlyBody(`${start.open}${host.head}${entry}${host.routePreload}`, (reason) => deferredWork.abort(reason))
+					const response = finish(new Response(body.body, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', ...streamHeaders } }), true, noncePolicy())
+					early = {
+						response,
+						end: (rest) => {
+							body.end(rest)
+							return response
+						},
+						fail: body.fail,
+						get cancelled() {
+							return body.cancelled
+						},
+					}
+					earlyOpen = start.open
+					sent(early)
+				}
 				// The data keys the loader declares travel in the payload: the browser reruns it when one is invalidated.
 				const dependencies = new Set<string>()
 				const context: PageRequestContext = {
@@ -1320,7 +1480,11 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				}
 				// A client page's loader and head run in the browser; the server only guards and validates.
 				const data = !clientPage && sidecar?.load ? await sidecar.load(context) : undefined
-				if (data instanceof Response) return finish(data)
+				if (data instanceof Response) {
+					// After an early start, the error handling below turns it into a refresh or an error page.
+					if (early) throw data
+					return finish(data)
+				}
 				const streaming = renderMode === 'stream'
 				const requestId = requestContext?.requestId ?? fallbackRequestId
 				// Deferred values replace themselves with null in the payload and travel by path.
@@ -1490,21 +1654,33 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					const script = options.clientEntry ? `<script type="module" async${nonceAttribute} src="${escapeHtml(options.clientEntry)}"></script>` : ''
 					const csrfMeta = csrfMetaOf(requestContext)
 					const parts = documentHead()
+					const closing = `${host.bodyEnd}</body></html>`
+					const piece = (text: string, id: number): string => `<script type="application/json" data-meeko-deferred="${id}">${text}</script>`
+					if (early) {
+						// The start went out with `<html>`, the host's head and the module preloads; the rest of
+						// the `<head>` follows it, the default tags and the managed head of this render included,
+						// so each tag appears once. Every inline tag carries the nonce of the policy already sent.
+						if (parts.open !== earlyOpen && !(options.production ?? true)) {
+							const message = `[meeko] Route ${match.route.id} uses earlyHead, but its head sets attributes of <html> that differ from those of document in meeko.config.ts; the server sent <html> before the loader, so they only apply when the page hydrates. Declare them in document (lang, head.htmlAttrs) instead.`
+							if (!earlyWarnings.has(message)) {
+								earlyWarnings.add(message)
+								console.warn(message)
+							}
+						}
+						const rest = `${parts.fallback}${csrfMeta}${parts.head}${styleTags}</head>${parts.bodyOpen}<div id="app">${placed.app}</div>${placed.body}<script id="meeko-payload" type="application/json">${sentPayload}</script>${script}`
+						return early.end(body(rest, piece, closing)!)
+					}
 					const shellStart = `${parts.prefix}${csrfMeta}${parts.head}${host.head}${styleTags}</head>${parts.bodyOpen}<div id="app">`
 					const shellEnd = `<script id="meeko-payload" type="application/json">${sentPayload}</script>${script}${host.routePreload}`
 					const opening = `${shellStart}${placed.app}</div>${placed.body}${shellEnd}`
-					const closing = `${host.bodyEnd}</body></html>`
 					// The deferred chunks are JSON data blocks, which script-src does not check. The page and its
 					// teleports may carry user content: only what Meeko writes around them is hashed.
 					const csp = await documentPolicy(`${shellStart}</div>${shellEnd}${closing}`)
 					return finish(
-						new Response(
-							body(opening, (text, id) => `<script type="application/json" data-meeko-deferred="${id}">${text}</script>`, closing),
-							{
-								status: 200,
-								headers: streamCache({ 'content-type': 'text/html; charset=utf-8', ...streamHeaders }),
-							},
-						),
+						new Response(body(opening, piece, closing), {
+							status: 200,
+							headers: streamCache({ 'content-type': 'text/html; charset=utf-8', ...streamHeaders }),
+						}),
 						true,
 						csp,
 					)
@@ -1539,9 +1715,22 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				)
 			}
 			return requestContext ? await withRequestContext(requestContext, options.serverFetch, render) : await render()
-		} catch (error) {
-			deferredWork.abort(error)
-			if (error instanceof Response) return finish(error)
+		} catch (caught) {
+			deferredWork.abort(caught)
+			// A client that left an early document, and the loader it aborted, are not a server failure.
+			if (early && (early.cancelled || request.signal.aborted)) {
+				early.fail(caught)
+				return early.response
+			}
+			let error = caught
+			if (error instanceof Response) {
+				if (!early) return finish(error)
+				// The status went out as 200: a redirect becomes a refresh in the `<head>` that is still open,
+				// and any other response the error page of its status.
+				const location = error.headers.get('location')
+				if (redirectStatuses.has(error.status) && location) return early.end(earlyRedirect(location))
+				error = earlyResponseError(error)
+			}
 			const known = error instanceof PageInputError ? new ApiError(error.code, 400) : normalizeServerError(error)
 			const requestId = requestContext?.requestId ?? fallbackRequestId
 			const report = (failure: unknown): void => {
@@ -1599,7 +1788,10 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					const placed = documentBody(errorRendered.html, teleports, true)
 					// Nor does its CSS arrive later: the document inlines it, as for a page.
 					const styleTags = documentStyleTags([...treeStyles, ...errorStyles], host.nonceAttribute)
-					const document = `${head.prefix}${head.head}${host.head}${styleTags}</head>${head.bodyOpen}<div id="app">${placed.app}</div>${placed.body}${host.bodyEnd}</body></html>`
+					const rest = `${styleTags}</head>${head.bodyOpen}<div id="app">${placed.app}</div>${placed.body}${host.bodyEnd}</body></html>`
+					// An early document completes its `<head>` with the error page, with status 200.
+					if (early) return early.end(`${head.fallback}${NOINDEX_META}${head.head}${rest}`)
+					const document = `${head.prefix}${head.head}${host.head}${rest}`
 					return finish(
 						new Response(request.method === 'HEAD' ? null : document, {
 							status: known.status,
@@ -1630,14 +1822,43 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					}
 				}
 			}
+			const text = known.status >= 500 ? 'Internal Server Error' : known.code
+			if (early) return early.end(`${NOINDEX_META}</head><body>${escapeHtml(text)}</body></html>`)
 			return finish(
-				new Response(request.method === 'HEAD' ? null : known.status >= 500 ? 'Internal Server Error' : known.code, {
+				new Response(request.method === 'HEAD' ? null : text, {
 					status: known.status,
 					headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
 				}),
 			)
 		}
 	}
+	/**
+	 * Answers with the response of `handle` or, when a stream document sends its start before its
+	 * loader, with that response as soon as it goes out; `handle` then ends its body.
+	 */
+	const respond = (request: Request): Promise<Response> => {
+		let early: EarlyDocument | undefined
+		let started!: (response: Response) => void
+		const flushed = new Promise<Response>((resolve) => {
+			started = resolve
+		})
+		const settled = handle(request, (document) => {
+			early = document
+			started(document.response)
+		}).then(
+			(response) => {
+				// Every outcome after the start ends that document; any other would be lost.
+				if (early && response !== early.response) early.fail(new Error('A page with earlyHead answered with another response after its document started'))
+				return response
+			},
+			(error: unknown) => {
+				if (!early) throw error
+				early.fail(error)
+				return early.response
+			},
+		)
+		return Promise.race([settled, flushed])
+	}
 	// href(id) in pages, layouts, loaders and head resolves against this handler's manifest.
-	return (request) => withRouteManifest(options.routes, () => documentHtmlMarks.run(new Set(), () => handle(request)))
+	return (request) => withRouteManifest(options.routes, () => documentHtmlMarks.run(new Set(), () => respond(request)))
 }

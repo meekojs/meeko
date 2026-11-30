@@ -6028,6 +6028,7 @@
 				"/docs/reference/statestore",
 				"/docs/reference/usehead",
 				"/docs/reference/usepage",
+				"/docs/routing-data-reference#enviar-el-head-antes-del-loader-earlyhead",
 				"/docs/routing-data-reference#recargar-los-datos-de-la-p%C3%A1gina-depends"
 			],
 			"anchors": [
@@ -15408,6 +15409,7 @@
 				"/docs/routing-data-reference#c%C3%B3digo-de-nivel-superior-y-datos-exportados",
 				"/docs/routing-data-reference#cach%C3%A9-de-p%C3%A1ginas-ssr",
 				"/docs/routing-data-reference#d%C3%B3nde-se-usa-cada-api",
+				"/docs/routing-data-reference#enviar-el-head-antes-del-loader-earlyhead",
 				"/docs/routing-data-reference#modos-de-render",
 				"/docs/routing-data-reference#opciones-de-ruta-con-definepage",
 				"/docs/routing-data-reference#p%C3%A1gina-de-error-de-la-aplicaci%C3%B3n-apperrormeeko",
@@ -15461,6 +15463,7 @@
 				"recargar-los-datos-de-la-página-depends",
 				"modos-de-render",
 				"streaming-ssr-render-stream",
+				"enviar-el-head-antes-del-loader-earlyhead",
 				"caché-de-páginas-ssr"
 			]
 		},
@@ -15734,6 +15737,7 @@
 				"/docs/migration-1.8#m%C3%B3dulos-por-su-nombre",
 				"/docs/migration-1.8#origin-en-todas-las-mutaciones",
 				"/docs/migration-1.8#tipos-de-un-componente",
+				"/docs/routing-data-reference#enviar-el-head-antes-del-loader-earlyhead",
 				"/docs/routing-navigation-reference",
 				"/docs/ui-api#clases-por-slot"
 			],
@@ -21831,7 +21835,8 @@
 				"/en/docs/reference/statestore",
 				"/en/docs/reference/usehead",
 				"/en/docs/reference/usepage",
-				"/en/docs/routing-data-reference#reloading-page-data-depends"
+				"/en/docs/routing-data-reference#reloading-page-data-depends",
+				"/en/docs/routing-data-reference#sending-the-head-before-the-loader-earlyhead"
 			],
 			"anchors": [
 				"usage",
@@ -31150,6 +31155,7 @@
 				"/en/docs/routing-data-reference#reloading-page-data-depends",
 				"/en/docs/routing-data-reference#rendering-modes",
 				"/en/docs/routing-data-reference#route-options-with-definepage",
+				"/en/docs/routing-data-reference#sending-the-head-before-the-loader-earlyhead",
 				"/en/docs/routing-data-reference#ssr-page-caching",
 				"/en/docs/routing-data-reference#streaming-ssr-render-stream",
 				"/en/docs/routing-data-reference#top-level-code-and-exported-data",
@@ -31201,6 +31207,7 @@
 				"reloading-page-data-depends",
 				"rendering-modes",
 				"streaming-ssr-render-stream",
+				"sending-the-head-before-the-loader-earlyhead",
 				"ssr-page-caching"
 			]
 		},
@@ -31473,6 +31480,7 @@
 				"/en/docs/migration-1.8#component-types",
 				"/en/docs/migration-1.8#modules-by-name",
 				"/en/docs/migration-1.8#origin-in-all-mutations",
+				"/en/docs/routing-data-reference#sending-the-head-before-the-loader-earlyhead",
 				"/en/docs/routing-navigation-reference",
 				"/en/docs/ui-api#classes-per-slot"
 			],

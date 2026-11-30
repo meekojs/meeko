@@ -429,6 +429,29 @@ export interface PageDefinition<P extends PageSchema | undefined, S extends Page
 	 * @since 1.7.0
 	 */
 	readonly cache?: PageCache<P, S, C>
+	/**
+	 * Con `render: "stream"`, envía el inicio del documento antes de ejecutar el loader: `<!doctype>`,
+	 * `<html>` con `lang` y los atributos de `document`, `<meta charset>`, las hojas de estilo y el
+	 * `head` del host, la precarga de la entrada cliente y de los módulos de la ruta. El navegador
+	 * descarga el CSS y el JavaScript mientras el loader trabaja; el `<title>`, las etiquetas de
+	 * `useHead` y del `head` de la ruta, el token CSRF y el cuerpo llegan después, en el mismo
+	 * `<head>`.
+	 *
+	 * El estado (`200`) y las cabeceras quedan fijados antes del loader: una redirección del loader
+	 * (`redirect()` o un `Response` con `Location`) se convierte en una `<meta http-equiv="refresh">`,
+	 * y `notFound()` o un error renderizan la página de error dentro del mismo documento, con
+	 * `<meta name="robots" content="noindex">`. El loader y `<script server>` ya no pueden poner
+	 * cookies ni cabeceras ni cambiar la sesión (fallan con `RESPONSE_LOCKED` o `SESSION_LOCKED`):
+	 * hágalo en un middleware. Los atributos de `<html>` que añade `useHead` o el `head` de la ruta
+	 * se aplican al hidratar. No cambia la navegación cliente, una petición `HEAD` ni una respuesta
+	 * con `cache` activo, que se envían como un `"stream"` normal.
+	 *
+	 * @defaultValue `false`
+	 * @throws {TypeError} En `definePage`, si no es booleano o se declara sin `render: "stream"`.
+	 * @since 1.15.0
+	 * @see https://github.com/meekojs/meeko/blob/main/docs/routing-data-reference.md#enviar-el-head-antes-del-loader-earlyhead
+	 */
+	readonly earlyHead?: boolean
 }
 
 /**
@@ -499,6 +522,12 @@ export interface ClientPageDefinition<P extends PageSchema | undefined, S extend
 	 * @since 1.7.0
 	 */
 	readonly cache?: never
+	/**
+	 * Una página `"client"` no tiene loader de servidor que esperar: `earlyHead` sólo se aplica a
+	 * `render: "stream"`. Declararlo es un error de tipos y falla en `definePage`.
+	 * @since 1.15.0
+	 */
+	readonly earlyHead?: never
 }
 
 /** `layout` and `layoutProps` of server route options, typed against the chosen layout. */
@@ -587,7 +616,8 @@ type DefinedMode<P extends PageSchema | undefined, S extends PageSchema | undefi
  * @typeParam T Tipo de las opciones recibidas, que decide el modo y si hay `load`.
  * @param definition Opciones de ruta de la página.
  * @returns La misma definición, con el tipo de su modo de render.
- * @throws {TypeError} Si declara `render: "client"` junto con `prerenderEntries`.
+ * @throws {TypeError} Si declara `render: "client"` junto con `prerenderEntries`, o `earlyHead` sin
+ * `render: "stream"`.
  * @example
  * ```html
  * <!-- app/pages/users/[id].meeko -->
@@ -647,6 +677,11 @@ export function definePage(definition: unknown): unknown {
 		if (definition.render === 'client') throw new TypeError('render: "client" has no server cache; remove cache or render the page on the server')
 		// A wrong cache fails where the page is defined, not on its first cached request.
 		resolvePageCache(definition.cache, 'definePage')
+	}
+	if (record(definition) && definition.earlyHead !== undefined) {
+		if (typeof definition.earlyHead !== 'boolean') throw new TypeError('definePage: earlyHead must be a boolean')
+		// Only a stream document can send its start before the loader; elsewhere it would do nothing.
+		if (definition.earlyHead && definition.render !== 'stream') throw new TypeError(`earlyHead needs render: "stream", not render: "${typeof definition.render === 'string' ? definition.render : 'ssr'}"; remove earlyHead or stream the page`)
 	}
 	return definition
 }

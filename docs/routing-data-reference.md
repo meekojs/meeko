@@ -263,6 +263,33 @@ El sellado se aplica a todos los modos de render, no sólo a `"stream"`. Una esc
 - **Loaders en el navegador.** Un sidecar `"client"` (o un host que usa `loadRoute`) también puede devolver `defer`: el navegador aplica el mismo `timeoutMs`, el valor se actualiza cuando su promesa termina y la señal de una fábrica se aborta al agotar el plazo o al salir de la ruta.
 - **Claves.** Un valor diferido puede estar bajo cualquier clave propia, incluidas `constructor` y `prototype`, salvo `__proto__`: el servidor responde `500` al renderizar.
 
+### Enviar el `<head>` antes del loader (`earlyHead`)
+
+Desde `1.15`, una página `"stream"` puede enviar el inicio del documento mientras se ejecuta su loader crítico, para que el navegador descargue el CSS y el JavaScript en paralelo con la consulta de datos. Es opcional y se declara por ruta; sin la opción, `"stream"` no cambia.
+
+```ts
+export const route = definePage({
+	render: 'stream',
+	earlyHead: true,
+	load: async ({ params }) => ({ post: await api.posts.get({ params }) }),
+	head: ({ data }) => ({ title: data.post.title }),
+})
+```
+
+`definePage` lanza `TypeError` si `earlyHead` no es booleano o se declara sin `render: "stream"`.
+
+**Qué sale antes del loader.** Después del middleware, la validación de `params` y `search` y los plugins, el servidor fija estado y cabeceras (`200`, `cache-control: no-store, no-transform`, la CSP con el nonce de la respuesta, el token CSRF y las cookies que ya se escribieron) y envía `<!doctype html>`, `<html>` con los atributos de `document` (`lang`, `head.htmlAttrs`) y del tema, `<meta charset>`, el `head` del host (las hojas de estilo del build y `document.head` de `createServerApp`), los `modulepreload` de la entrada cliente y el script que anuncia los módulos de la ruta. Cuando el loader termina, el mismo `<head>` sigue con las etiquetas por defecto (`viewport`, icono), la meta CSRF, el `<title>` y las etiquetas de `useHead`, del `head` de la ruta y de `document`, ya resueltas y sin duplicados, y los estilos de los componentes; después, el cuerpo, el payload y los valores `defer` como en cualquier página `"stream"`. Cada `<script>` y `<style>` en línea lleva el nonce de la CSP enviada.
+
+**Lo que ya no puede cambiar.** Como el estado y las cabeceras salen antes del loader, el loader y el código de nivel superior de `<script server>` no pueden escribir cookies ni cabeceras (`RESPONSE_LOCKED`) ni crear, rotar o revocar la sesión (`SESSION_LOCKED`); hágalo en un middleware de ruta. Los resultados que normalmente cambian el estado terminan el documento ya abierto:
+
+- **Redirección** (`redirect()` o un `Response` con estado `301`, `302`, `303`, `307` o `308` y `Location`): una `<meta http-equiv="refresh" content="0;url=…">` en el `<head>`, junto a `<meta name="robots" content="noindex">`. El navegador la sigue sin JavaScript, pero el estado HTTP es `200`.
+- **`notFound()`, un error o una sesión revocada** mientras corría el loader: la página de error que tocaría (`+error.meeko` o `app/error.meeko`, con los mismos props, título y layouts) completa el documento, con `noindex`; la de un `404` de `app/error.meeko` se hidrata como la de una URL sin ruta. Los errores `5xx` llegan a `onError` como siempre. Otro `Response` se trata como un error con su estado.
+- **Atributos de `<html>`.** Los que añaden `useHead` o el `head` de la ruta se aplican al hidratar; en desarrollo, Meeko avisa si difieren de los de `document`. Para que estén en el HTML, decláralos en `document` de `meeko.config.ts`. Los de `<body>` no cambian, porque `<body>` se abre después del loader.
+
+**Cuándo no se aplica.** Una navegación cliente (`application/meeko+json`) sigue recibiendo el payload `ndjson` tras el loader; una petición `HEAD`, las cabeceras finales sin cuerpo; y una respuesta con `cache` activo (producción, sin sesión), un `"stream"` normal, porque su CSP se calcula con los hashes del documento completo. Un cliente que se desconecta mientras corre el loader aborta su `signal` sin informar a `onError`.
+
+**Compromisos.** Un buscador ve `200` en una redirección o un error de una página con `earlyHead`; por eso llevan `noindex`, pero una ruta cuyo loader decide a menudo redirecciones o `404` (como una ficha que puede no existir) debería comprobarlo en un middleware o no usar la opción. En desarrollo, el reenvío de los logs del servidor al navegador retiene el `<head>` hasta `</head>`, así que el efecto sólo se aprecia en producción o con `meeko preview`. Un `<base>` de `useHead` no afecta a los enlaces del host enviados antes.
+
 ## Caché de páginas SSR
 
 Desde `1.7`, `cache` de `definePage` permite revalidar y cachear una página `"ssr"` o `"stream"` sin ejecutar su loader ni su render en cada petición:
