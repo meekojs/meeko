@@ -208,7 +208,10 @@ test('prefetching the data of a link', { timeout: 180_000 }, async (context) => 
 
 					await context.test('keyboard focus prefetches too', async () => {
 						const opened = await open(browser, origin)
-						await opened.page.keyboard.press('Tab')
+						// WebKit only moves Tab onto links when "Tab highlights each item" is on, and on Windows it is not:
+						// focus the link directly. The prefetch listens to focusin, so it is the same path as a keyboard
+						// user reaching the link.
+						await opened.page.focus('#to-data')
 						assert.equal(await opened.page.evaluate(() => document.activeElement?.id), 'to-data')
 						await requested(opened, '/data', 1)
 						await settle()
