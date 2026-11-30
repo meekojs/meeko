@@ -1,6 +1,6 @@
 import type { Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import type { Browser, Page } from 'playwright-core'
+import type { Page } from 'playwright-core'
 
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
@@ -11,12 +11,12 @@ import { createServer as createNetServer } from 'node:net'
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
 import { pathToFileURL } from 'node:url'
-import { chromium } from 'playwright-core'
 
 import type * as framework_server_tsTypes from '../src/framework-server.ts'
 import type * as node_tsTypes from '../src/node.ts'
 
 import { buildProject } from '../src/framework/project.ts'
+import { e2eEngines, launchEngine } from './helpers/e2e-engines.ts'
 import { createTempProject, linkRepositoryPackages, repositoryRoot } from './helpers/temp-project.ts'
 
 /** A counter that a `load:lazy` tag mounts in the browser; `marker` is its template text, the one that names its chunk. */
@@ -121,13 +121,12 @@ function watch(tab: Page): { errors: string[]; requested: string[] } {
 
 const handled = (tab: Page): Promise<string[]> => tab.evaluate(() => (window as unknown as { __lazyErrors?: string[] }).__lazyErrors ?? [])
 
-test('Chrome: load:lazy carga cada componente en su chunk según el modo, sin errores, y un hijo que falla no rompe la página', { timeout: 240_000 }, async () => {
+test('load:lazy carga cada componente en su chunk según el modo, sin errores, y un hijo que falla no rompe la página', { timeout: 420_000 }, async (context) => {
 	const project = await createTempProject('lazy-load-e2e')
 	type ServerModule = typeof framework_server_tsTypes
 	type NodeModule = typeof node_tsTypes
 	let server: Server | undefined
 	let app: Awaited<ReturnType<ServerModule['createServerApp']>> | undefined
-	let browser: Browser | undefined
 	try {
 		await writeApp(project.root)
 		const built = await buildProject(project.root)
@@ -158,72 +157,76 @@ test('Chrome: load:lazy carga cada componente en su chunk según el modo, sin er
 		assert.match(html, /<section id="mount-slot"[^>]*><!--mi\d+--><!--\/m--><\/section>/)
 		assert.match(html, /<section id="visible-slot"[^>]*><!--mi\d+--><!--\/m--><\/section>/)
 
-		browser = await chromium.launch({
-			...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' as const }),
-			headless: true,
-		})
-		const tab = await browser.newPage({ viewport: { width: 800, height: 600 } })
-		const { errors, requested } = watch(tab)
-		const loaded = (name: string): boolean => requested.includes(chunks.get(name)!)
-		await tab.goto(`${origin}/`)
-		await tab.waitForFunction(() => performance.getEntriesByName('meeko-hydration').length > 0)
+		for (const engine of e2eEngines) {
+			await context.test(engine, async () => {
+				const browser = await launchEngine(engine)
+				try {
+					const tab = await browser.newPage({ viewport: { width: 800, height: 600 } })
+					const { errors, requested } = watch(tab)
+					const loaded = (name: string): boolean => requested.includes(chunks.get(name)!)
+					await tab.goto(`${origin}/`)
+					await tab.waitForFunction(() => performance.getEntriesByName('meeko-hydration').length > 0)
 
-		// Default mode: it mounts with the page, from its own chunk, and responds.
-		await tab.locator('#LazyMount-count').waitFor()
-		assert.ok(loaded('LazyMount'), 'LazyMount asked for its own chunk')
-		await tab.locator('#LazyMount-count').click()
-		assert.equal(await tab.locator('#LazyMount-count').innerText(), 'LazyMount 1')
+					// Default mode: it mounts with the page, from its own chunk, and responds.
+					await tab.locator('#LazyMount-count').waitFor()
+					assert.ok(loaded('LazyMount'), 'LazyMount asked for its own chunk')
+					await tab.locator('#LazyMount-count').click()
+					assert.equal(await tab.locator('#LazyMount-count').innerText(), 'LazyMount 1')
 
-		// idle: without any interaction.
-		await tab.locator('#LazyIdle-count').waitFor()
-		assert.ok(loaded('LazyIdle'))
-		await tab.locator('#LazyIdle-count').click()
-		assert.equal(await tab.locator('#LazyIdle-count').innerText(), 'LazyIdle 1')
+					// idle: without any interaction.
+					await tab.locator('#LazyIdle-count').waitFor()
+					assert.ok(loaded('LazyIdle'))
+					await tab.locator('#LazyIdle-count').click()
+					assert.equal(await tab.locator('#LazyIdle-count').innerText(), 'LazyIdle 1')
 
-		// interaction and visible: nothing is requested while the user does nothing.
-		await sleep(700)
-		assert.equal(await tab.locator('#LazyInteraction-count').count(), 0)
-		assert.ok(!loaded('LazyInteraction'), 'interaction waits for the user')
-		assert.equal(await tab.locator('#LazyVisible-count').count(), 0)
-		assert.ok(!loaded('LazyVisible'), 'visible waits for the slot to enter the window')
+					// interaction and visible: nothing is requested while the user does nothing.
+					await sleep(700)
+					assert.equal(await tab.locator('#LazyInteraction-count').count(), 0)
+					assert.ok(!loaded('LazyInteraction'), 'interaction waits for the user')
+					assert.equal(await tab.locator('#LazyVisible-count').count(), 0)
+					assert.ok(!loaded('LazyVisible'), 'visible waits for the slot to enter the window')
 
-		// interaction: a click inside the slot loads it.
-		const box = (await tab.locator('#interaction-slot').boundingBox())!
-		await tab.mouse.click(box.x + 5, box.y + 5)
-		await tab.locator('#LazyInteraction-count').waitFor()
-		assert.ok(loaded('LazyInteraction'))
-		assert.ok(!loaded('LazyVisible'), 'the other modes did not move')
-		await tab.locator('#LazyInteraction-count').click()
-		assert.equal(await tab.locator('#LazyInteraction-count').innerText(), 'LazyInteraction 1')
+					// interaction: a click inside the slot loads it.
+					const box = (await tab.locator('#interaction-slot').boundingBox())!
+					await tab.mouse.click(box.x + 5, box.y + 5)
+					await tab.locator('#LazyInteraction-count').waitFor()
+					assert.ok(loaded('LazyInteraction'))
+					assert.ok(!loaded('LazyVisible'), 'the other modes did not move')
+					await tab.locator('#LazyInteraction-count').click()
+					assert.equal(await tab.locator('#LazyInteraction-count').innerText(), 'LazyInteraction 1')
 
-		// visible: scrolling the slot into the window loads it.
-		await tab.locator('#visible-slot').scrollIntoViewIfNeeded()
-		await tab.locator('#LazyVisible-count').waitFor()
-		assert.ok(loaded('LazyVisible'))
-		await tab.locator('#LazyVisible-count').click()
-		assert.equal(await tab.locator('#LazyVisible-count').innerText(), 'LazyVisible 1')
+					// visible: scrolling the slot into the window loads it.
+					await tab.locator('#visible-slot').scrollIntoViewIfNeeded()
+					await tab.locator('#LazyVisible-count').waitFor()
+					assert.ok(loaded('LazyVisible'))
+					await tab.locator('#LazyVisible-count').click()
+					assert.equal(await tab.locator('#LazyVisible-count').innerText(), 'LazyVisible 1')
 
-		// Each chunk was requested once, each component appears once and the earlier ones kept their state.
-		for (const [name] of modes) assert.equal(requested.filter((file) => file === chunks.get(name)).length, 1, `${name} chunk requested once`)
-		assert.equal(await tab.locator('[id$="-count"]').count(), 4, 'each lazy component appears once')
-		assert.equal(await tab.locator('#LazyMount-count').innerText(), 'LazyMount 1')
-		assert.deepEqual(await handled(tab), [])
-		assert.deepEqual(errors, [], 'no hydration or console errors')
+					// Each chunk was requested once, each component appears once and the earlier ones kept their state.
+					for (const [name] of modes) assert.equal(requested.filter((file) => file === chunks.get(name)).length, 1, `${name} chunk requested once`)
+					assert.equal(await tab.locator('[id$="-count"]').count(), 4, 'each lazy component appears once')
+					assert.equal(await tab.locator('#LazyMount-count').innerText(), 'LazyMount 1')
+					assert.deepEqual(await handled(tab), [])
+					assert.deepEqual(errors, [], 'no hydration or console errors')
 
-		// A child whose setup throws: the error reaches the handler and the rest of the page works.
-		await tab.locator('#to-broken').scrollIntoViewIfNeeded()
-		await tab.locator('#to-broken').click()
-		await tab.locator('#broken').waitFor()
-		await tab.waitForFunction(() => ((window as unknown as { __lazyErrors?: string[] }).__lazyErrors ?? []).length > 0)
-		const log = await handled(tab)
-		assert.equal(log.length, 1, JSON.stringify(log))
-		assert.match(log[0]!, /lazy-setup-failed/)
-		assert.ok(loaded('LazyBroken'))
-		await tab.locator('#after').click()
-		assert.equal(await tab.locator('#after').innerText(), 'after 1', 'the page still responds')
-		assert.equal(await tab.locator('.lazy-broken-marker').count(), 0)
+					// A child whose setup throws: the error reaches the handler and the rest of the page works.
+					await tab.locator('#to-broken').scrollIntoViewIfNeeded()
+					await tab.locator('#to-broken').click()
+					await tab.locator('#broken').waitFor()
+					await tab.waitForFunction(() => ((window as unknown as { __lazyErrors?: string[] }).__lazyErrors ?? []).length > 0)
+					const log = await handled(tab)
+					assert.equal(log.length, 1, JSON.stringify(log))
+					assert.match(log[0]!, /lazy-setup-failed/)
+					assert.ok(loaded('LazyBroken'))
+					await tab.locator('#after').click()
+					assert.equal(await tab.locator('#after').innerText(), 'after 1', 'the page still responds')
+					assert.equal(await tab.locator('.lazy-broken-marker').count(), 0)
+				} finally {
+					await browser.close()
+				}
+			})
+		}
 	} finally {
-		await browser?.close()
 		if (server) await new Promise<void>((done) => server!.close(() => done()))
 		await app?.close()
 		await project.remove()
@@ -249,7 +252,7 @@ async function until(condition: () => boolean | Promise<boolean>, message: () =>
 	}
 }
 
-test('Chrome: meeko dev actualiza por HMR un hijo load:lazy ya cargado, sin recargar la página y sin duplicarlo', { timeout: 240_000 }, async (context) => {
+test('meeko dev actualiza por HMR un hijo load:lazy ya cargado, sin recargar la página y sin duplicarlo', { timeout: 420_000 }, async (context) => {
 	const project = await createTempProject('lazy-load-hmr-e2e')
 	await writeApp(project.root)
 	const port = await freePort()
@@ -265,12 +268,7 @@ test('Chrome: meeko dev actualiza por HMR un hijo load:lazy ya cargado, sin reca
 			logs += chunk.toString()
 		})
 	}
-	const browser = await chromium.launch({
-		...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' as const }),
-		headless: true,
-	})
 	context.after(async () => {
-		await browser.close()
 		if (child.exitCode === null && child.signalCode === null) {
 			const exited = once(child, 'exit')
 			child.kill('SIGINT')
@@ -284,28 +282,41 @@ test('Chrome: meeko dev actualiza por HMR un hijo load:lazy ya cargado, sin reca
 	)
 	assert.equal(child.exitCode, null, logs)
 
-	const tab = await browser.newPage()
-	let navigations = 0
-	tab.on('framenavigated', (frame) => {
-		if (frame === tab.mainFrame()) navigations++
-	})
-	await tab.goto(`http://127.0.0.1:${port}/`)
-	await tab.locator('#LazyMount-count').waitFor()
-	await tab.locator('#LazyMount-count').click()
-	assert.equal(await tab.locator('#LazyMount-count').innerText(), 'LazyMount 1')
-	const before = navigations
-	await tab.evaluate(() => {
-		;(window as unknown as { __kept: number }).__kept = 1
-	})
-	await writeFile(join(project.root, 'app', 'components', 'LazyMount.meeko'), counter('LazyMount', 'lazymount-marker').replace('{count.value}', '{count.value} edited'))
-	await until(
-		async () => (await tab.locator('#LazyMount-count').allInnerTexts()).some((text) => text.includes('edited')),
-		() => `the lazy child did not update: ${logs}`,
-	)
-	assert.equal(await tab.locator('[id="LazyMount-count"]').count(), 1, 'the child is not duplicated')
-	assert.equal(await tab.evaluate(() => (window as unknown as { __kept?: number }).__kept), 1, 'the page was not reloaded')
-	assert.equal(navigations, before)
-	assert.equal(await tab.locator('#LazyIdle-count').count(), 1, 'the other lazy children stay')
-	await tab.locator('#LazyMount-count').click()
-	assert.match(await tab.locator('#LazyMount-count').innerText(), /edited/, 'the new child responds')
+	for (const engine of e2eEngines) {
+		await context.test(engine, async () => {
+			const browser = await launchEngine(engine)
+			try {
+				const tab = await browser.newPage()
+				let navigations = 0
+				tab.on('framenavigated', (frame) => {
+					if (frame === tab.mainFrame()) navigations++
+				})
+				await tab.goto(`http://127.0.0.1:${port}/`)
+				await tab.locator('#LazyMount-count').waitFor()
+				// Without requestIdleCallback (WebKit) the idle child mounts after the 200 ms fallback.
+				await tab.locator('#LazyIdle-count').waitFor()
+				await tab.locator('#LazyMount-count').click()
+				assert.equal(await tab.locator('#LazyMount-count').innerText(), 'LazyMount 1')
+				const before = navigations
+				await tab.evaluate(() => {
+					;(window as unknown as { __kept: number }).__kept = 1
+				})
+				await writeFile(join(project.root, 'app', 'components', 'LazyMount.meeko'), counter('LazyMount', 'lazymount-marker').replace('{count.value}', `{count.value} edited-${engine}`))
+				await until(
+					async () => (await tab.locator('#LazyMount-count').allInnerTexts()).some((text) => text.includes(`edited-${engine}`)),
+					() => `the lazy child did not update: ${logs}`,
+				)
+				assert.equal(await tab.locator('[id="LazyMount-count"]').count(), 1, 'the child is not duplicated')
+				assert.equal(await tab.evaluate(() => (window as unknown as { __kept?: number }).__kept), 1, 'the page was not reloaded')
+				assert.equal(navigations, before)
+				assert.equal(await tab.locator('#LazyIdle-count').count(), 1, 'the other lazy children stay')
+				await tab.locator('#LazyMount-count').click()
+				assert.match(await tab.locator('#LazyMount-count').innerText(), new RegExp(`edited-${engine}`), 'the new child responds')
+			} finally {
+				await browser.close()
+				// The next engine starts from the original component.
+				await writeFile(join(project.root, 'app', 'components', 'LazyMount.meeko'), counter('LazyMount', 'lazymount-marker'))
+			}
+		})
+	}
 })

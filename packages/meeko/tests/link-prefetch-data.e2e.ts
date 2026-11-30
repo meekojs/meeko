@@ -8,12 +8,13 @@ import { createServer as createHttpServer } from 'node:http'
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
 import { pathToFileURL } from 'node:url'
-import { chromium } from 'playwright-core'
 
 import type * as framework_server_tsTypes from '../src/framework-server.ts'
 import type * as node_tsTypes from '../src/node.ts'
+import type { E2eEngine } from './helpers/e2e-engines.ts'
 
 import { buildProject } from '../src/framework/project.ts'
+import { e2eEngines, launchEngine } from './helpers/e2e-engines.ts'
 import { createTempProject, linkRepositoryPackages } from './helpers/temp-project.ts'
 
 /** The state of the server of the fixture, which the pages read when they load and the test changes. */
@@ -43,13 +44,32 @@ const props = defineProps<{ data: { version: string } }>()
 const files: Record<string, string> = {
 	'package.json': '{"name":"link-prefetch-data-app","private":true,"type":"module"}\n',
 	'meeko.config.mjs': 'export default {};\n',
-	'app/pages/index.meeko': `<template>${nav}<h1 id="start">start</h1></template>\n`,
+	'app/pages/index.meeko': `<script lang="ts">
+if (typeof window !== 'undefined') {
+	Object.assign(window, { __invalidate: () => invalidate('items'), __write: () => api.ping.post({}) })
+}
+</script>
+<template>${nav}<h1 id="start">start</h1></template>\n`,
+	'shared/schemas/ping.ts': `export interface Ping { ok: boolean }
+export const pingResult = {
+  "~standard": {
+    version: 1 as const,
+    vendor: "e2e",
+    types: undefined as { input: Ping; output: Ping } | undefined,
+    validate(value: unknown) { return { value: value as Ping }; },
+  },
+};
+`,
+	'server/api/ping.post.ts': `import { defineApiRoute } from "@meekojs/meeko/server";
+import { pingResult } from "../../shared/schemas/ping.js";
+export default defineApiRoute({ response: pingResult, status: 200, handler: () => ({ ok: true }) });
+`,
 	'app/pages/data.meeko': dataPage('data'),
 	'app/pages/plain.meeko': dataPage('plain'),
 	'app/pages/off.meeko': dataPage('off'),
 }
 
-async function withServedApp(run: (origin: string, browser: Browser) => Promise<void>): Promise<void> {
+async function withServedApp(run: (origin: string, launch: (engine: E2eEngine) => Promise<Browser>) => Promise<void>): Promise<void> {
 	const project = await createTempProject('link-prefetch-data-e2e')
 	const root = project.root
 	type ServerModule = typeof framework_server_tsTypes
@@ -76,15 +96,7 @@ async function withServedApp(run: (origin: string, browser: Browser) => Promise<
 		server = createHttpServer(toNodeListener((request) => running.fetch(request)))
 		await new Promise<void>((ready) => server!.listen(0, '127.0.0.1', ready))
 		const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
-		const browser = await chromium.launch({
-			...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' as const }),
-			headless: true,
-		})
-		try {
-			await run(origin, browser)
-		} finally {
-			await browser.close()
-		}
+		await run(origin, launchEngine)
 	} finally {
 		delete gate.__meekoPrefetchGate
 		if (server) await new Promise<void>((done) => server!.close(() => done()))
@@ -101,9 +113,9 @@ interface Opened {
 	close: () => Promise<void>
 }
 
-async function open(browser: Browser, origin: string): Promise<Opened> {
+async function open(browser: Browser, origin: string, contextOptions: Parameters<Browser['newContext']>[0] = {}): Promise<Opened> {
 	gate.__meekoPrefetchGate = { version: 'v1' }
-	const context = await browser.newContext({ viewport: { width: 1000, height: 700 } })
+	const context = await browser.newContext({ viewport: { width: 1000, height: 700 }, ...contextOptions })
 	const page = await context.newPage()
 	const errors: string[] = []
 	const dataRequests: string[] = []
@@ -136,89 +148,170 @@ async function arrived(page: Page, heading: string, version: string): Promise<vo
 }
 
 test('prefetching the data of a link', { timeout: 180_000 }, async (context) => {
-	await withServedApp(async (origin, browser) => {
-		await context.test('hover requests the data once and the click reuses it', async () => {
-			const opened = await open(browser, origin)
-			await opened.page.hover('#to-data')
-			await requested(opened, '/data', 1)
-			await settle()
-			await opened.page.click('#to-data')
-			await arrived(opened.page, 'data', 'v1')
-			await settle()
-			assert.equal(count(opened, '/data'), 1, 'the click makes no second request')
-			assert.deepEqual(opened.errors, [])
-			await opened.close()
-		})
+	await withServedApp(async (origin, launch) => {
+		for (const engine of e2eEngines)
+			await context.test(engine, async (context) => {
+				const browser = await launch(engine)
+				try {
+					await context.test('hover requests the data once and the click reuses it', async () => {
+						const opened = await open(browser, origin)
+						await opened.page.hover('#to-data')
+						await requested(opened, '/data', 1)
+						await settle()
+						await opened.page.click('#to-data')
+						await arrived(opened.page, 'data', 'v1')
+						await settle()
+						assert.equal(count(opened, '/data'), 1, 'the click makes no second request')
+						assert.deepEqual(opened.errors, [])
+						await opened.close()
+					})
 
-		await context.test('a link without the attribute loads code on hover but its data on the click', async () => {
-			const opened = await open(browser, origin)
-			await opened.page.hover('#to-plain')
-			await settle(800)
-			assert.equal(count(opened, '/plain'), 0, 'the hover requests no data')
-			await opened.page.click('#to-plain')
-			await arrived(opened.page, 'plain', 'v1')
-			assert.equal(count(opened, '/plain'), 1, 'the click requests the data')
-			assert.deepEqual(opened.errors, [])
-			await opened.close()
-		})
+					await context.test('a link without the attribute loads code on hover but its data on the click', async () => {
+						const opened = await open(browser, origin)
+						await opened.page.hover('#to-plain')
+						await settle(800)
+						assert.equal(count(opened, '/plain'), 0, 'the hover requests no data')
+						await opened.page.click('#to-plain')
+						await arrived(opened.page, 'plain', 'v1')
+						assert.equal(count(opened, '/plain'), 1, 'the click requests the data')
+						assert.deepEqual(opened.errors, [])
+						await opened.close()
+					})
 
-		await context.test('data-meeko-prefetch="false" requests nothing on hover', async () => {
-			const opened = await open(browser, origin)
-			await opened.page.hover('#to-off')
-			await settle(800)
-			assert.deepEqual(opened.dataRequests, [])
-			await opened.page.click('#to-off')
-			await arrived(opened.page, 'off', 'v1')
-			assert.equal(count(opened, '/off'), 1)
-			assert.deepEqual(opened.errors, [])
-			await opened.close()
-		})
+					await context.test('data-meeko-prefetch="false" requests nothing on hover', async () => {
+						const opened = await open(browser, origin)
+						await opened.page.hover('#to-off')
+						await settle(800)
+						assert.deepEqual(opened.dataRequests, [])
+						await opened.page.click('#to-off')
+						await arrived(opened.page, 'off', 'v1')
+						assert.equal(count(opened, '/off'), 1)
+						assert.deepEqual(opened.errors, [])
+						await opened.close()
+					})
 
-		await context.test('a submitted form discards the prefetch and the click asks for fresh data', async () => {
-			const opened = await open(browser, origin)
-			await opened.page.evaluate(() => document.querySelector('#form')?.addEventListener('submit', (event) => event.preventDefault()))
-			await opened.page.hover('#to-data')
-			await requested(opened, '/data', 1)
-			await settle()
-			gate.__meekoPrefetchGate!.version = 'v2'
-			await opened.page.click('#send')
-			await settle()
-			await opened.page.click('#to-data')
-			await arrived(opened.page, 'data', 'v2')
-			assert.equal(count(opened, '/data'), 2, 'the click asked again')
-			assert.deepEqual(opened.errors, [])
-			await opened.close()
-		})
+					await context.test('a submitted form discards the prefetch and the click asks for fresh data', async () => {
+						const opened = await open(browser, origin)
+						await opened.page.evaluate(() => document.querySelector('#form')?.addEventListener('submit', (event) => event.preventDefault()))
+						await opened.page.hover('#to-data')
+						await requested(opened, '/data', 1)
+						await settle()
+						gate.__meekoPrefetchGate!.version = 'v2'
+						await opened.page.click('#send')
+						await settle()
+						await opened.page.click('#to-data')
+						await arrived(opened.page, 'data', 'v2')
+						assert.equal(count(opened, '/data'), 2, 'the click asked again')
+						assert.deepEqual(opened.errors, [])
+						await opened.close()
+					})
 
-		await context.test('keyboard focus prefetches too', async () => {
-			const opened = await open(browser, origin)
-			await opened.page.keyboard.press('Tab')
-			assert.equal(await opened.page.evaluate(() => document.activeElement?.id), 'to-data')
-			await requested(opened, '/data', 1)
-			await settle()
-			await opened.page.keyboard.press('Enter')
-			await arrived(opened.page, 'data', 'v1')
-			await settle()
-			assert.equal(count(opened, '/data'), 1, 'Enter reuses the response')
-			assert.deepEqual(opened.errors, [])
-			await opened.close()
-		})
+					await context.test('keyboard focus prefetches too', async () => {
+						const opened = await open(browser, origin)
+						await opened.page.keyboard.press('Tab')
+						assert.equal(await opened.page.evaluate(() => document.activeElement?.id), 'to-data')
+						await requested(opened, '/data', 1)
+						await settle()
+						await opened.page.keyboard.press('Enter')
+						await arrived(opened.page, 'data', 'v1')
+						await settle()
+						assert.equal(count(opened, '/data'), 1, 'Enter reuses the response')
+						assert.deepEqual(opened.errors, [])
+						await opened.close()
+					})
 
-		await context.test('a prefetch expires after its TTL', async () => {
-			const opened = await open(browser, origin)
-			// The clock is faked once the page is hydrated: it then takes the timer of the expiry, which only counts from the hover.
-			await opened.page.clock.install()
-			await opened.page.hover('#to-data')
-			await opened.page.clock.fastForward(200)
-			await requested(opened, '/data', 1)
-			await settle()
-			await opened.page.clock.fastForward(11_000)
-			gate.__meekoPrefetchGate!.version = 'v2'
-			await opened.page.click('#to-data')
-			await arrived(opened.page, 'data', 'v2')
-			assert.equal(count(opened, '/data'), 2, 'the click asked again')
-			assert.deepEqual(opened.errors, [])
-			await opened.close()
-		})
+					await context.test('a prefetch expires after its TTL', async () => {
+						const opened = await open(browser, origin)
+						// The clock is faked once the page is hydrated: it then takes the timer of the expiry, which only counts from the hover.
+						await opened.page.clock.install()
+						await opened.page.hover('#to-data')
+						await opened.page.clock.fastForward(200)
+						await requested(opened, '/data', 1)
+						await settle()
+						await opened.page.clock.fastForward(11_000)
+						gate.__meekoPrefetchGate!.version = 'v2'
+						await opened.page.click('#to-data')
+						await arrived(opened.page, 'data', 'v2')
+						assert.equal(count(opened, '/data'), 2, 'the click asked again')
+						assert.deepEqual(opened.errors, [])
+						await opened.close()
+					})
+
+					await context.test('an invalidate() discards the prefetch and the click asks for fresh data', async () => {
+						const opened = await open(browser, origin)
+						await opened.page.hover('#to-data')
+						await requested(opened, '/data', 1)
+						await settle()
+						gate.__meekoPrefetchGate!.version = 'v2'
+						await opened.page.evaluate(() => (window as unknown as { __invalidate: () => Promise<void> }).__invalidate())
+						await opened.page.click('#to-data')
+						await arrived(opened.page, 'data', 'v2')
+						assert.equal(count(opened, '/data'), 2, 'the click asked again')
+						assert.deepEqual(opened.errors, [])
+						await opened.close()
+					})
+
+					await context.test('a write of api.* discards the prefetch and the click asks for fresh data', async () => {
+						const opened = await open(browser, origin)
+						await opened.page.hover('#to-data')
+						await requested(opened, '/data', 1)
+						await settle()
+						gate.__meekoPrefetchGate!.version = 'v2'
+						await opened.page.evaluate(() => (window as unknown as { __write: () => Promise<unknown> }).__write())
+						await opened.page.click('#to-data')
+						await arrived(opened.page, 'data', 'v2')
+						assert.equal(count(opened, '/data'), 2, 'the click asked again')
+						assert.deepEqual(opened.errors, [])
+						await opened.close()
+					})
+
+					await context.test('a change of session discards the prefetch and the click asks for fresh data', async () => {
+						const opened = await open(browser, origin)
+						await opened.page.hover('#to-data')
+						await requested(opened, '/data', 1)
+						await settle()
+						gate.__meekoPrefetchGate!.version = 'v2'
+						// What a login does in the same tab: the token of the session in the head is replaced (the fixture has no auth).
+						await opened.page.evaluate(() => {
+							const meta = document.createElement('meta')
+							meta.name = 'meeko-csrf-token'
+							meta.content = 'token-after-login'
+							document.head.append(meta)
+						})
+						await opened.page.click('#to-data')
+						await arrived(opened.page, 'data', 'v2')
+						assert.equal(count(opened, '/data'), 2, 'the click asked again')
+						assert.deepEqual(opened.errors, [])
+						await opened.close()
+					})
+
+					await context.test('a touch prefetches the data and the tap reuses it', async () => {
+						const touch = { hasTouch: true, ...(engine === 'firefox' ? {} : { isMobile: true }) }
+						const opened = await open(browser, origin, touch)
+						await opened.page.dispatchEvent('#to-data', 'touchstart')
+						await requested(opened, '/data', 1)
+						await settle()
+						await opened.page.tap('#to-data')
+						await arrived(opened.page, 'data', 'v1')
+						await settle()
+						assert.equal(count(opened, '/data'), 1, 'the tap makes no second request')
+						assert.deepEqual(opened.errors, [])
+						await opened.close()
+					})
+
+					await context.test('a tap alone requests the data once', async () => {
+						const touch = { hasTouch: true, ...(engine === 'firefox' ? {} : { isMobile: true }) }
+						const opened = await open(browser, origin, touch)
+						await opened.page.tap('#to-data')
+						await arrived(opened.page, 'data', 'v1')
+						await settle()
+						assert.equal(count(opened, '/data'), 1)
+						assert.deepEqual(opened.errors, [])
+						await opened.close()
+					})
+				} finally {
+					await browser.close()
+				}
+			})
 	})
 })
