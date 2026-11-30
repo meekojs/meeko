@@ -1,5 +1,9 @@
 # Cambios de Meeko UI
 
+## Sin publicar
+
+- **En Safari la entrada de los contenidos flotantes se anima una sola vez.** WebKit repetía la transición de entrada de `UIPopover`, `UITooltip`, `UIHint`, `UIMenu`, `UISelect` y `UICombobox` un fotograma después de terminarla, por su `position-try-fallbacks`, y el fundido se veía dos veces. En WebKit la entrada es ahora una animación `@keyframes`; Chrome y Firefox conservan la transición, y el volteo por falta de sitio y `prefers-reduced-motion` no cambian.
+
 ## 1.14.0 — 2026-11-29
 
 - Publicación coordinada con `@meekojs/meeko` 1.14.0, sin cambios funcionales en este paquete.

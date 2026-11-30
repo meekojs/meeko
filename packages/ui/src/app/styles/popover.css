@@ -39,3 +39,13 @@
 		interest-delay-start: calc(var(--popover-delay) * 0);
 	}
 }
+
+/* The entrance of the content of <UIPopover> in WebKit: from where it slides in (--popover-from,
+   theme/components/popover.ts) to its place. Elsewhere it is a transition with @starting-style, which WebKit repeats
+   one frame after it ends in a content with `position-try-fallbacks`, and the fade is seen twice. */
+@keyframes ui-popover-in {
+	from {
+		translate: var(--popover-from, 0 calc(var(--ui-space-1) * -1));
+		opacity: var(--ui-opacity-hidden);
+	}
+}

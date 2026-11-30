@@ -27,10 +27,16 @@ export const popoverTheme = defineTheme({
 	base: [
 		// Its place: on its trigger, flipped to the other side when it does not fit.
 		'm-0 box-border inset-auto [position-anchor:auto] [position-try-fallbacks:flip-block,flip-inline]',
-		// It fades and slides in from --popover-from, and back out; with reduced motion it only appears.
+		// It fades and slides in from --popover-from, and back out; with reduced motion it only appears. The entrance is
+		// a transition with @starting-style, but WebKit replays it one frame after it ends in a content with
+		// `position-try-fallbacks`, which all of them have. Where WebKit is (`-webkit-hyphenate-limit-before` is a property
+		// that only it has) the entrance is the keyframes of ../../styles/popover.css and the transition is only for leaving.
+		// Firefox freezes an animation on a content that has flipped, so it keeps the transition.
 		'[translate:var(--popover-from,0_calc(var(--ui-space-1)*-1))] opacity-(--ui-opacity-hidden) open:[translate:0] open:opacity-(--ui-opacity-visible)',
-		'starting:open:[translate:var(--popover-from,0_calc(var(--ui-space-1)*-1))] starting:open:opacity-(--ui-opacity-hidden)',
-		'transition-[opacity,translate,display,overlay] transition-discrete duration-(--ui-duration-base) ease-out',
+		'not-supports-[-webkit-hyphenate-limit-before:2]:starting:open:[translate:var(--popover-from,0_calc(var(--ui-space-1)*-1))] not-supports-[-webkit-hyphenate-limit-before:2]:starting:open:opacity-(--ui-opacity-hidden)',
+		'not-supports-[-webkit-hyphenate-limit-before:2]:transition-[opacity,translate,display,overlay] not-supports-[-webkit-hyphenate-limit-before:2]:transition-discrete not-supports-[-webkit-hyphenate-limit-before:2]:duration-(--ui-duration-base) not-supports-[-webkit-hyphenate-limit-before:2]:ease-out',
+		'supports-[-webkit-hyphenate-limit-before:2]:motion-safe:open:animate-[ui-popover-in_var(--ui-duration-base)_ease-out]',
+		'supports-[-webkit-hyphenate-limit-before:2]:motion-safe:not-open:transition-[opacity,translate,display,overlay] supports-[-webkit-hyphenate-limit-before:2]:motion-safe:not-open:transition-discrete supports-[-webkit-hyphenate-limit-before:2]:motion-safe:not-open:duration-(--ui-duration-base) supports-[-webkit-hyphenate-limit-before:2]:motion-safe:not-open:ease-out',
 		'motion-reduce:[translate:none] motion-reduce:transition-none motion-reduce:duration-0',
 		'border-(length:--ui-border-width) border-solid border-border bg-surface-raised font-sans text-text',
 	],
