@@ -4,12 +4,12 @@
 			"es",
 			"en"
 		],
-		"routes": 1390,
+		"routes": 1392,
 		"guideSources": 60,
 		"curatedSymbols": 178,
-		"generatedSymbols": 589,
+		"generatedSymbols": 590,
 		"sharedSymbols": 138,
-		"distinctReferenceDestinations": 629
+		"distinctReferenceDestinations": 630
 	},
 	"routes": [
 		{
@@ -1304,7 +1304,8 @@
 				"/docs/framework-server#errores",
 				"/docs/framework-server#runtime-de-servidor",
 				"/docs/framework-websocket#websocket",
-				"/docs/migration-1.8#m%C3%B3dulos-por-su-nombre"
+				"/docs/migration-1.8#m%C3%B3dulos-por-su-nombre",
+				"/docs/routing-middleware-reference#middleware-con-nombre"
 			],
 			"anchors": [
 				"configurar-y-ampliar-la-aplicación",
@@ -1422,6 +1423,7 @@
 				"/docs/framework",
 				"/docs/framework-auth#ip-del-cliente-tras-un-proxy",
 				"/docs/framework-configuration#configuraci%C3%B3n",
+				"/docs/framework-configuration#layers",
 				"/docs/framework-configuration#m%C3%B3dulos",
 				"/docs/framework-deployment#csp-con-hashes",
 				"/docs/framework-deployment#csp-y-cabeceras-en-los-adaptadores-con-servidor",
@@ -3932,7 +3934,7 @@
 			"translation": "original",
 			"status": "current",
 			"title": "layers · Referencia de Meeko · Meeko",
-			"purpose": "Carpetas del proyecto que aportan páginas, componentes, autoimports, layouts y plugins a la aplicación, en el orden escrito.",
+			"purpose": "Carpetas del proyecto que aportan páginas, componentes, autoimports, layouts, plugins y middleware a la aplicación, en el orden escrito.",
 			"links": [
 				"/docs/framework#aliases-en-los-layers",
 				"/docs/framework#layers",
@@ -3941,7 +3943,10 @@
 				"/docs/reference/config-extends",
 				"/docs/reference/config-modules",
 				"/docs/reference/definemeekoconfig",
-				"/docs/reference/meekoconfig#layers"
+				"/docs/reference/defineserverroutemiddleware",
+				"/docs/reference/meekoconfig#layers",
+				"/docs/routing-middleware-reference#middleware-con-nombre",
+				"/docs/stability#excepciones-aprobadas"
 			],
 			"anchors": [
 				"uso",
@@ -6181,7 +6186,8 @@
 				"/docs/reference/routematch",
 				"/docs/reference/routemiddleware",
 				"/docs/reference/routemiddlewarecontext",
-				"/docs/reference/routemiddlewareoptions"
+				"/docs/reference/routemiddlewareoptions",
+				"/docs/routing-middleware-reference#middleware-con-nombre"
 			],
 			"anchors": [
 				"uso",
@@ -12054,6 +12060,19 @@
 			"anchors": []
 		},
 		{
+			"path": "/docs/reference/routemiddlewarediscoveryoptions",
+			"kind": "generated-reference",
+			"audience": "expert",
+			"source": "packages/meeko/src/framework/route-middleware-discovery.ts",
+			"locale": "es",
+			"translation": "original",
+			"status": "current",
+			"title": "RouteMiddlewareDiscoveryOptions · Referencia de Meeko · Meeko",
+			"purpose": "Opciones de discoverRouteMiddleware.",
+			"links": [],
+			"anchors": []
+		},
+		{
 			"path": "/docs/reference/routemiddlewarename",
 			"kind": "generated-reference",
 			"audience": "expert",
@@ -15738,6 +15757,7 @@
 				"/docs/migration-1.8#origin-en-todas-las-mutaciones",
 				"/docs/migration-1.8#tipos-de-un-componente",
 				"/docs/routing-data-reference#enviar-el-head-antes-del-loader-earlyhead",
+				"/docs/routing-middleware-reference#middleware-con-nombre",
 				"/docs/routing-navigation-reference",
 				"/docs/ui-api#clases-por-slot"
 			],
@@ -17147,7 +17167,8 @@
 				"/en/docs/framework-server#errors",
 				"/en/docs/framework-server#server-runtime",
 				"/en/docs/framework-websocket#websocket",
-				"/en/docs/migration-1.8#modules-by-name"
+				"/en/docs/migration-1.8#modules-by-name",
+				"/en/docs/routing-middleware-reference#named-middleware"
 			],
 			"anchors": [
 				"configure-and-extend-an-application",
@@ -17264,6 +17285,7 @@
 				"/en/docs/framework",
 				"/en/docs/framework-auth#client-ip-behind-a-proxy",
 				"/en/docs/framework-configuration#configuration",
+				"/en/docs/framework-configuration#layers",
 				"/en/docs/framework-configuration#modules",
 				"/en/docs/framework-deployment#csp-and-headers-in-server-adapters",
 				"/en/docs/framework-deployment#csp-with-hashes",
@@ -19763,7 +19785,7 @@
 			"translation": "translated",
 			"status": "current",
 			"title": "layers · Meeko reference · Meeko",
-			"purpose": "Project folders that contribute pages, components, auto-imports, layouts and plugins to the application, in the listed order.",
+			"purpose": "Project folders that contribute pages, components, auto-imports, layouts, plugins and middleware to the application, in the listed order.",
 			"links": [
 				"/en/docs/framework",
 				"/en/docs/framework#layers",
@@ -19771,7 +19793,10 @@
 				"/en/docs/reference/config-extends",
 				"/en/docs/reference/config-modules",
 				"/en/docs/reference/definemeekoconfig",
-				"/en/docs/reference/meekoconfig#layers"
+				"/en/docs/reference/defineserverroutemiddleware",
+				"/en/docs/reference/meekoconfig#layers",
+				"/en/docs/routing-middleware-reference#named-middleware",
+				"/en/docs/stability#approved-exceptions"
 			],
 			"anchors": [
 				"usage",
@@ -21987,7 +22012,8 @@
 				"/en/docs/reference/routematch",
 				"/en/docs/reference/routemiddleware",
 				"/en/docs/reference/routemiddlewarecontext",
-				"/en/docs/reference/routemiddlewareoptions"
+				"/en/docs/reference/routemiddlewareoptions",
+				"/en/docs/routing-middleware-reference#named-middleware"
 			],
 			"anchors": [
 				"usage",
@@ -27825,6 +27851,19 @@
 			"anchors": []
 		},
 		{
+			"path": "/en/docs/reference/routemiddlewarediscoveryoptions",
+			"kind": "generated-reference",
+			"audience": "expert",
+			"source": "packages/meeko/src/framework/route-middleware-discovery.ts",
+			"locale": "en",
+			"translation": "missing",
+			"status": "current",
+			"title": "RouteMiddlewareDiscoveryOptions · Meeko reference · Meeko",
+			"purpose": "Opciones de discoverRouteMiddleware.",
+			"links": [],
+			"anchors": []
+		},
+		{
 			"path": "/en/docs/reference/routemiddlewarename",
 			"kind": "generated-reference",
 			"audience": "expert",
@@ -31481,6 +31520,7 @@
 				"/en/docs/migration-1.8#modules-by-name",
 				"/en/docs/migration-1.8#origin-in-all-mutations",
 				"/en/docs/routing-data-reference#sending-the-head-before-the-loader-earlyhead",
+				"/en/docs/routing-middleware-reference#named-middleware",
 				"/en/docs/routing-navigation-reference",
 				"/en/docs/ui-api#classes-per-slot"
 			],

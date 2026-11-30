@@ -525,6 +525,15 @@ export interface DiscoverRoutesOptions {
 	 * @since 1.5.0
 	 */
 	readonly layouts?: Readonly<Record<string, string>>
+	/**
+	 * Carpetas de los layers cuyo `app/middleware` también resuelve el middleware con nombre de las
+	 * rutas, además del de `shell` (o de la carpeta descubierta): el del proyecto gana al de los
+	 * layers y, entre layers, gana el primero. Los middleware globales de servidor de los layers
+	 * forman parte de la cadena de cada ruta, antes que los del proyecto.
+	 * `composeFrameworkRoutes` lo pasa con los layers de su configuración.
+	 * @since 1.15.0
+	 */
+	readonly middlewareLayers?: readonly string[]
 }
 
 /** The shell, root layout and root error page that a project lends to its layers and modules. */
@@ -553,7 +562,7 @@ const groupFile = '+group.ts'
  * elige (o hereda de sus `+group.ts`, o `default`) y los `+layout.meeko` de sus carpetas. Desde
  * `1.6`, el `middleware` de sus `+group.ts` y de la página se resuelve, de fuera hacia dentro y sin
  * repetir, contra los middleware con nombre de `app/middleware` del proyecto (el de `shell`, si se
- * pasa): los isomórficos van a `middleware` y los de servidor (`*.server.ts`), a `serverMiddleware`,
+ * pasa) y, desde `1.15`, de los layers de `middlewareLayers`: los isomórficos van a `middleware` y los de servidor (`*.server.ts`), a `serverMiddleware`,
  * que lleva la cadena completa de la ruta: los globales de servidor y después los con nombre (ninguno
  * en las páginas `render: "client"` y `"prerender"`).
  *
@@ -595,10 +604,12 @@ export async function discoverRoutes(projectRoot: string, options: DiscoverRoute
 		if (!found) throw new Error(`${file}: el layout "${name}" no existe; crea app/layouts/${name}.meeko (layouts disponibles: ${available()})`)
 		return found
 	}
-	// Named route middleware lives in the project's app/middleware, which also serves its layers.
+	// Named route middleware lives in the project's app/middleware and, since 1.15, in the
+	// app/middleware of its layers: the project's wins, then the first layer's.
 	const middlewareRoot = options.shell ?? projectRoot
-	const routeMiddleware = await discoverRouteMiddleware(middlewareRoot)
-	const globalMiddleware = globalMiddlewareNames(middlewareRoot, routeMiddleware)
+	const middlewareLayers = options.middlewareLayers ?? []
+	const routeMiddleware = await discoverRouteMiddleware(middlewareRoot, { layers: middlewareLayers })
+	const globalMiddleware = globalMiddlewareNames(middlewareRoot, routeMiddleware, middlewareLayers)
 	const middlewareFile = (name: string, origin: string): string => {
 		const found = routeMiddleware.named[name]
 		if (found) return found

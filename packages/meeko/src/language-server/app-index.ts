@@ -24,7 +24,7 @@ export interface AppIndex {
 	readonly rpc: readonly RpcEndpoint[]
 	/** Named layouts by name (`app/layouts`, layers and, in a trusted workspace, the modules'). */
 	readonly layouts?: Readonly<Record<string, string>>
-	/** Route middleware of `app/middleware` by name: the named ones and the global ones. */
+	/** Route middleware of `app/middleware` of the project and its layers by name: the named ones and the global ones. */
 	readonly middleware?: { readonly named: Readonly<Record<string, string>>; readonly global: ReadonlyMap<string, string> }
 }
 
@@ -47,6 +47,23 @@ async function layoutsOf(root: string, trusted: boolean): Promise<Readonly<Recor
 		/* `meeko check` reports a broken configuration. */
 	}
 	return result
+}
+
+/** The folders of the layers (and module layers), in the order of the sources; none if the configuration fails. */
+async function layerRootsOf(root: string, trusted: boolean): Promise<readonly string[]> {
+	if (trusted) {
+		try {
+			return (await resolveConfigSources(root)).slice(1).map((source) => source.root)
+		} catch {
+			/* The static reader below still finds those of `meeko.config.ts`. */
+		}
+	}
+	try {
+		return (await resolveConfigSources(root, readMeekoConfigSync(root))).slice(1).map((source) => source.root)
+	} catch {
+		/* `meeko check` reports a broken configuration. */
+		return []
+	}
 }
 
 /** The routes of `.meeko/manifests/routes.json`, with absolute files, if discovery fails. */
@@ -95,8 +112,10 @@ export async function loadAppIndex(root: string, trusted: boolean): Promise<AppI
 	}
 	let middleware: AppIndex['middleware']
 	try {
-		const discovered = await discoverRouteMiddleware(root)
-		middleware = { named: discovered.named, global: globalMiddlewareNames(root, discovered) }
+		// The project's and its layers' (since 1.15): the same sources the build discovers.
+		const layers = await layerRootsOf(root, trusted)
+		const discovered = await discoverRouteMiddleware(root, { layers })
+		middleware = { named: discovered.named, global: globalMiddlewareNames(root, discovered, layers) }
 	} catch {
 		/* `meeko check` reports a middleware whose options cannot be read. */
 	}

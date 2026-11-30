@@ -1,5 +1,5 @@
 ---
-source-hash: 8e0c49098dfd30d3ce08bf626336416f411b0bceb3988c0eac1e1b58cb8ee3b6
+source-hash: f9875aea861b1e0c49afdb779b8e7f92e502ff67d16a566d1d8358262503de55
 ---
 
 # Route middleware: technical details
@@ -51,7 +51,7 @@ export default defineGroup({ layout: 'dashboard', middleware: ['auth'] })
 - **Bundle.** Globals travel with the browser entry point. Each named middleware used by a route is a separate chunk, loaded by the browser the first time it navigates to one of its routes; middleware used by no route never reaches the browser. Hydration does not run them: the server already did.
 - **Manifest.** Each route stores its resolved named middleware in `RouteRecord.middleware` (files, in execution order); `AppManifest.routeMiddleware` still lists only globals. A custom host using `createFrameworkHandler` or `mountClientApp` with routes declaring them passes `loadNamedMiddleware(file)`; without it, those routes fail instead of skipping their guards. `discoverRouteMiddleware` from `@meekojs/meeko/build` separates globals from named middleware.
 - **Development.** Creating, deleting or renaming middleware, changing its `{ global }` or the `middleware` of a page or `+group.ts` makes `meeko dev` rediscover routes and recreate the application.
-- **Layers and modules.** As before, only the project's `app/middleware` counts: layer pages choose from the project's named middleware, and modules do not add route middleware.
+- **Layers and modules.** Since `1.15`, each layer's `app/middleware` counts like the project's, with the same rules (names, `{ global }`, `*.server.ts`, exclusions and errors, which name the layer's file). Global middleware, isomorphic and server, runs in source order: the first layer's first, then the other layers' and the project's last, and within each source by file path, regardless of the numeric prefix of the other sources; none replaces another, even with the same path. Named middleware is resolved by name across all sources and pages from any source can ask for it: if two sources define the same name, the project's wins and, among layers, the first one's (whether or not it is `*.server.ts`; the other is neither loaded nor run). A layer's global middleware cannot be requested by name (the same error as in the project). Modules do not add route middleware; they do add HTTP middleware with `meeko.addServerMiddleware`.
 
 `app/middleware/*.ts` is also bundled for the browser, including named middleware: do not import `server/`, secrets or authorization logic that must be enforced on the server there. An isomorphic route guard, global or named, improves navigation but never replaces session validation and authorization in the loader, API or RPC; to protect a page with the session, use [server route middleware](#server-route-middleware). `*.test.ts`, `*.spec.ts`, `*.d.ts` and `*.client.ts` files are excluded from route middleware discovery; since `1.6`, `*.server.ts` files are server route middleware.
 

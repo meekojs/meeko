@@ -104,7 +104,7 @@ Fuera de una aplicación (por ejemplo, en una prueba unitaria sin app) la forma 
 
 ## Layers
 
-Un layer es una carpeta del proyecto con la misma estructura que la aplicación: su `app/pages`, sus componentes y autoimports (`app/components`, `app/composables`, `app/utils`, `app/stores`, `app/types`, `shared/` y `server/utils`) y, desde `1.2`, sus plugins de `app/plugins`. Las carpetas de `imports.appDirs`, `sharedDirs` y `serverDirs` del proyecto se buscan también dentro de cada layer, con la misma ruta relativa (`app/services` es `layers/base/app/services` en el layer `./layers/base`). Use layers para una base compartida (diseño, páginas comunes) o para dividir una aplicación grande por áreas.
+Un layer es una carpeta del proyecto con la misma estructura que la aplicación: su `app/pages`, sus componentes y autoimports (`app/components`, `app/composables`, `app/utils`, `app/stores`, `app/types`, `shared/` y `server/utils`) y, desde `1.2`, sus plugins de `app/plugins` y, desde `1.15`, su middleware (`app/middleware` y `server/middleware`, con el orden de [Middleware de rutas](routing-middleware-reference.md#middleware-con-nombre)). Las carpetas de `imports.appDirs`, `sharedDirs` y `serverDirs` del proyecto se buscan también dentro de cada layer, con la misma ruta relativa (`app/services` es `layers/base/app/services` en el layer `./layers/base`). Use layers para una base compartida (diseño, páginas comunes) o para dividir una aplicación grande por áreas.
 
 ```ts
 export default defineMeekoConfig({

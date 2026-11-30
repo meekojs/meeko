@@ -2,7 +2,7 @@
 title: layers
 group: config
 since: 1.2.0
-description: Project folders that contribute pages, components, auto-imports, layouts and plugins to the application, in the listed order.
+description: Project folders that contribute pages, components, auto-imports, layouts, plugins and middleware to the application, in the listed order.
 symbols:
   - "config:layers"
 related:
@@ -13,10 +13,10 @@ related:
   - docs/framework.md#layers
   - docs/framework.md#layouts-de-layers-y-módulos
   - docs/framework.md#aliases-en-los-layers
-source-hash: 9c7a54dd6704d17ece51c6e8d9ec33bdd139ff579e5e74ec1397df567fc1e36d
+source-hash: c2fecfc7877ce18c1ee646001847dc08dcd57992bc26170fdc94c36411ac9de4
 ---
 
-`layers` lists project folders with the same structure as the application: their `app/pages`, components and auto-imports (`app/components`, `app/composables`, `app/utils`, `app/stores`, `app/types`, `shared/` and `server/utils`), named layouts and `app/plugins` plugins. Meeko combines them with the application into a single manifest: use them for a shared base (design, common pages) or to divide a large application by area.
+`layers` lists project folders with the same structure as the application: their `app/pages`, components and auto-imports (`app/components`, `app/composables`, `app/utils`, `app/stores`, `app/types`, `shared/` and `server/utils`), named layouts, `app/plugins` plugins and, since `1.15`, their `app/middleware` and `server/middleware` middleware. Meeko combines them with the application into a single manifest: use them for a shared base (design, common pages) or to divide a large application by area.
 
 A layer's pages appear inside the project's shell: `app/app.meeko` and the application's root layout also wrap layer pages. Until `1.1`, the option was called `extends`, which still works.
 
@@ -59,6 +59,7 @@ Source order is: the application, `extends`, `layers`, layer folders remaining i
 - **Errors.** A failing layer page uses the nearest `+error.meeko` in its tree, then the layer's `app/error.meeko` and finally the project's.
 - **Aliases (since `1.5`).** `~/`, `@/`, `#shared/` and `#server/` are looked up in the project and then in each layer, in this order.
 - **`imports`.** Folders in `imports.appDirs`, `sharedDirs` and `serverDirs` are also searched within each layer.
+- **Middleware (since `1.15`).** Each layer's `app/middleware` and `server/middleware` follow the same rules as the project's. They run before the project's, in source order (the first layer, the next one… and the application last), and within each source in its usual order (by file path); like plugins, none replaces another. A named middleware is replaced by name: the application's wins and, among layers, the first one's, like named layouts. Pages of the application and of any layer can ask for the names of all of them. See [Route middleware](../../routing-middleware-reference.md#named-middleware).
 
 ## Examples
 
@@ -161,6 +162,6 @@ mkdir -p layers/base/app/pages
 ## Notes
 
 - **Editor.** In an untrusted workspace, the editor reads `layers` without executing the configuration: it must be a literal array of strings. A computed value only becomes available to it once you trust the workspace.
-- **Middleware.** A layer's `app/middleware` and `server/middleware` folders do not participate: middleware discovery is limited to the root project.
+- **Middleware.** Until `1.14`, a layer's `app/middleware` and `server/middleware` folders did not participate. Since `1.15`, every file in them that is middleware runs: an `app/middleware/*.ts` is global unless `{ global: false }`, and a `*.server.ts` without a default `defineServerRouteMiddleware` stops `meeko dev`, `meeko build` and `meeko check` with the file (move helpers to `app/utils` or `server/utils`). See the `1.15` exception in [stability.md](../../stability.md#approved-exceptions).
 - **Development.** Changing `meeko.config.ts` requires restarting `meeko dev`.
 - **Security.** Every layer is part of the application: its `server/` runs with the same permissions and secrets.

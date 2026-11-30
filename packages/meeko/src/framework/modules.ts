@@ -108,16 +108,18 @@ export async function composeFrameworkRoutes(options: ComposeRoutesOptions): Pro
 		}
 	}
 	for (const [name, file] of Object.entries(options.layouts ?? {})) if (!Object.hasOwn(layouts, name)) layouts[name] = file
-	const routes: RouteRecord[] = [...(await discoverRoutes(options.projectRoot, { layouts }))]
+	// The app/middleware of the layers serves every page: the project's wins a name, then the first layer.
+	const middlewareLayers = (options.layers ?? []).map((layer) => resolve(layer.root))
+	const routes: RouteRecord[] = [...(await discoverRoutes(options.projectRoot, { layouts, middlewareLayers }))]
 	for (const layer of options.layers ?? []) {
 		const root = resolve(layer.root)
 		if (roots.has(root.toLowerCase())) throw new Error(`Duplicate route root: ${root}`)
 		roots.add(root.toLowerCase())
 		// Layer pages render inside the project's shell and fall back to its error page.
-		routes.push(...(await discoverRoutes(root, { shell: options.projectRoot, layouts })))
+		routes.push(...(await discoverRoutes(root, { shell: options.projectRoot, layouts, middlewareLayers })))
 	}
-	// The routes of a module run the project's global server route middleware too, like its pages.
-	const { serverGlobal } = await discoverRouteMiddleware(options.projectRoot)
+	// The routes of a module run the global server route middleware of the layers and the project too, like its pages.
+	const { serverGlobal } = await discoverRouteMiddleware(options.projectRoot, { layers: middlewareLayers })
 	for (const module of options.modules ?? []) {
 		for (const route of await module.routes()) {
 			const serverMiddleware = [...new Set([...serverGlobal, ...(route.serverMiddleware ?? [])])]

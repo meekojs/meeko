@@ -1,5 +1,5 @@
 ---
-source-hash: 254b3c6865b70a9c6602bde9769f7c7c52eeaf9600f2ed4dd4223c3512f877d3
+source-hash: e7609fabf55d251d1094c8f54aaa106406dc99d6e9e90de52a35966ef077c62f
 ---
 
 # Configure and extend an application
@@ -107,7 +107,7 @@ Outside an application (for example, in a unit test without an app), the short f
 
 ## Layers
 
-A layer is a project folder with the same structure as the application: its `app/pages`, components and auto-imports (`app/components`, `app/composables`, `app/utils`, `app/stores`, `app/types`, `shared/` and `server/utils`) and, since `1.2`, its `app/plugins` plugins. The project's `imports.appDirs`, `sharedDirs` and `serverDirs` folders are also searched inside each layer, using the same relative path (`app/services` is `layers/base/app/services` in the `./layers/base` layer). Use layers for a shared base (design, common pages) or to split a large application into areas.
+A layer is a project folder with the same structure as the application: its `app/pages`, components and auto-imports (`app/components`, `app/composables`, `app/utils`, `app/stores`, `app/types`, `shared/` and `server/utils`) and, since `1.2`, its `app/plugins` plugins and, since `1.15`, its middleware (`app/middleware` and `server/middleware`, with the order described in [Route middleware](routing-middleware-reference.md#named-middleware)). The project's `imports.appDirs`, `sharedDirs` and `serverDirs` folders are also searched inside each layer, using the same relative path (`app/services` is `layers/base/app/services` in the `./layers/base` layer). Use layers for a shared base (design, common pages) or to split a large application into areas.
 
 ```ts
 export default defineMeekoConfig({

@@ -22,7 +22,7 @@ import { listeningMessage } from '../server/runtime/listen-address'
 import { handleProcessErrors, processErrorObserver } from '../server/runtime/process-errors'
 import { discoverAppPlugins, findRuntimeFile, frameworkServerEntry } from './app-manifest'
 import { classProvidersManifestFile, writeClassProvidersManifest } from './class-providers'
-import { configuredClassProviders, discoverConfiguredRoutes, loadConfiguredModules, resolveConfigSources } from './config'
+import { configuredClassProviders, discoverConfiguredRouteMiddleware, discoverConfiguredRoutes, loadConfiguredModules, resolveConfigSources } from './config'
 import { contentTypes } from './content-types'
 import { devtoolsPanelPlugin, devtoolsPanelScript, resolveDevtoolsConfig } from './dev-devtools'
 import { supervisedHmrPortEnv, supervisedPortEnv } from './dev-link'
@@ -35,7 +35,6 @@ import { editorBridgeHost, editorBridgeOffReason, startEditorBridge } from './ed
 import { setModuleDevelopmentMode } from './module-loader'
 import { publicFileContents } from './module-public-files'
 import { prepareProject } from './prepare-project'
-import { discoverRouteMiddleware } from './route-middleware-discovery'
 import { assertNoLegacySessionFile } from './runtime-migration'
 import { createGlobalStylesheetSnapshot, devStylesheetLink, directStylesheetUrl, frameworkStylesheets } from './styles'
 import { withModules } from './vite-config'
@@ -408,7 +407,7 @@ export async function startDevelopment(root: string): Promise<Server> {
 		// its render), and since 1.6 its middleware, as may `{ global }` of a route middleware: the
 		// manifest the app was created with changes, so the app is built again.
 		const currentOptions = async (): Promise<string> => {
-			const middleware = await discoverRouteMiddleware(root)
+			const middleware = await discoverConfiguredRouteMiddleware(root)
 			return routeOptionsKey(await discoverConfiguredRoutes(root), [...middleware.global, ...middleware.serverGlobal])
 		}
 		let routeOptions = await currentOptions()

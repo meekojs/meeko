@@ -10,6 +10,7 @@ import type { MeekoConfig } from '../modules/define-meeko-config'
 import type { ContentSecurityPolicy } from '../server/runtime/csp'
 import type { ResolvedClassProvider } from './class-providers'
 import type { ResolvedModules } from './module-loader'
+import type { RouteMiddlewareDiscovery } from './route-middleware-discovery'
 
 import { createRouteManifest } from '../app/runtime/router'
 import { isMeekoModule } from '../modules/define-meeko-module'
@@ -24,6 +25,7 @@ import { validateHeaderValues } from './header-values'
 import { classifyModuleEntry, resolvedDocument, resolveMeekoModules } from './module-loader'
 import { composeFrameworkRoutes } from './modules'
 import { validatePublicCache } from './public-cache'
+import { discoverRouteMiddleware } from './route-middleware-discovery'
 import { discoverLayouts } from './routes-discovery'
 
 export type { MeekoConfig } from '../modules/define-meeko-config'
@@ -755,6 +757,20 @@ export function extendModuleRoutes(routes: readonly RouteRecord[], extenders: Re
 		}
 	}
 	return current
+}
+
+/**
+ * The route middleware of the project and of its layers (`layers`, `extends`, the folders of
+ * `modules` and the layers the modules add), in execution order: the global ones of each layer in
+ * the order of the sources, then those of the project. A named middleware of the project wins over
+ * one of a layer and, among layers, the first source wins, as with named layouts.
+ *
+ * @since 1.15.0
+ */
+export async function discoverConfiguredRouteMiddleware(projectRoot: string, config?: MeekoConfig): Promise<RouteMiddlewareDiscovery> {
+	config ??= await loadMeekoConfig(projectRoot)
+	const sources = await resolveConfigSources(projectRoot, config)
+	return discoverRouteMiddleware(projectRoot, { layers: sources.slice(1).map((source) => source.root) })
 }
 
 /**

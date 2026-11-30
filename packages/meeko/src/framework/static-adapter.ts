@@ -16,9 +16,9 @@ import { meekoEnv } from '../server/runtime/env'
 import { documentShell } from '../server/runtime/inline-sources'
 import { listeningMessage } from '../server/runtime/listen-address'
 import { discoverAppManifest } from './app-manifest'
+import { discoverConfiguredRouteMiddleware } from './config'
 import { contentTypes } from './content-types'
 import { importNodeOutput } from './prerender'
-import { discoverRouteMiddleware } from './route-middleware-discovery'
 import { inlineScriptHashes, inlineStyleHashes } from './script-hashes'
 
 type StaticConfig = Extract<MeekoServerConfig, { adapter: 'static' }>
@@ -75,7 +75,7 @@ export async function assertStaticApp(projectRoot: string): Promise<void> {
 		process.stderr.write(`[meeko] Con el adaptador static, el middleware de ruta (${routeMiddleware.map((file) => file.slice(1)).join(', ')}) ` + 'se ejecuta al prerenderizar y al navegar en el cliente, pero no en la primera carga de una página.\n')
 	}
 	// Server route middleware never runs on prerendered pages; a route that asks for one fails discovery.
-	const serverRouteMiddleware = (await discoverRouteMiddleware(root)).serverGlobal.map((file) => relative(root, file).split(sep).join('/'))
+	const serverRouteMiddleware = (await discoverConfiguredRouteMiddleware(root)).serverGlobal.map((file) => relative(root, file).split(sep).join('/'))
 	if (serverRouteMiddleware.length) {
 		process.stderr.write(`[meeko] Con el adaptador static, el middleware de ruta de servidor (${serverRouteMiddleware.join(', ')}) ` + 'no se ejecuta: un sitio estático no tiene una petición en la que comprobar la sesión.\n')
 	}
