@@ -174,39 +174,61 @@ function attributeFound(target: Element, name: string): string {
 /** Marks an element filled by `html="..."`; its content is the expression's, never Meeko's. */
 const htmlMarker = 'data-meeko-h'
 
-function visit(scope: DomScope, callback: (node: Node) => boolean): Node | undefined {
-	function siblings(first: Node | null, stop: Node | null = null): Node | undefined {
-		for (let node = first; node && node !== stop;) {
-			if (callback(node)) return node
-			if (node.nodeType === 8 && nestedRegion((node as Comment).data)) {
+/**
+ * The first node of `scope`, in document order, for which `match(node, argument)` holds. A search
+ * passes its value as `argument` instead of a closure: every binding of every list row searches.
+ */
+function visit<A>(scope: DomScope, match: (node: Node, argument: A) => boolean, argument: A): Node | undefined {
+	return visitSiblings(scope.start?.nextSibling ?? scope.root.firstChild, scope.end ?? null, match, argument)
+}
+
+function visitSiblings<A>(first: Node | null, stop: Node | null, match: (node: Node, argument: A) => boolean, argument: A): Node | undefined {
+	for (let node = first; node && node !== stop;) {
+		if (match(node, argument)) return node
+		const type = node.nodeType
+		if (type === 8) {
+			if (nestedRegion((node as Comment).data)) {
 				node = regionEnd(node).nextSibling
 				continue
 			}
+		} else if (type === 1) {
 			// Inserted HTML may imitate Meeko markers; a search never looks inside it. `<selectedcontent>`
 			// holds the browser's copy of the chosen `<option>`, markers included: the bindings belong to the option.
-			if (node.nodeType === 1 && ((node as Element).hasAttribute(htmlMarker) || (node as Element).localName === 'selectedcontent')) {
+			if ((node as Element).hasAttribute(htmlMarker) || (node as Element).localName === 'selectedcontent') {
 				node = node.nextSibling
 				continue
 			}
-			const found = siblings(node.firstChild)
-			if (found) return found
-			node = node.nextSibling
 		}
-		return undefined
+		if (node.firstChild) {
+			const found = visitSiblings(node.firstChild, null, match, argument)
+			if (found) return found
+		}
+		node = node.nextSibling
 	}
-	return siblings(scope.start?.nextSibling ?? scope.root.firstChild, scope.end ?? null)
+	return undefined
+}
+
+function isComment(node: Node, data: string): boolean {
+	return node.nodeType === 8 && (node as Comment).data === data
+}
+
+function isMarked(node: Node, value: string): boolean {
+	return node.nodeType === 1 && (node as Element).getAttribute('data-meeko') === value
+}
+
+function isHtmlTarget(node: Node, value: string): boolean {
+	return node.nodeType === 1 && (node as Element).getAttribute(htmlMarker) === value
 }
 
 function findComment(scope: DomScope, data: string): Comment {
-	const node = visit(scope, (candidate) => candidate.nodeType === 8 && (candidate as Comment).data === data)
+	const node = visit(scope, isComment, data)
 	if (!node) throw new Error(`Missing Meeko marker ${describeMarker(data)}`)
 	return node as Comment
 }
 
 /** The element marked `data-meeko="id"`: every binding of an element (attributes, events, model, ref) shares its number. */
 function findMarked(scope: DomScope, id: number): Element {
-	const value = String(id)
-	const node = visit(scope, (candidate) => candidate.nodeType === 1 && (candidate as Element).getAttribute('data-meeko') === value)
+	const node = visit(scope, isMarked, String(id))
 	if (!node) throw new Error(`Missing Meeko element ${id}`)
 	return node as Element
 }
@@ -246,6 +268,9 @@ function insertHtml(end: Comment, html: string): void {
 
 const svgNamespace = 'http://www.w3.org/2000/svg'
 
+/** The range that {@link parseRegionHtml} reuses in each document. */
+const contextRanges = new WeakMap<Document, Range>()
+
 /**
  * Parses HTML rendered by Meeko in the context of `parent`, for a late mount or a navigation.
  * The template's own nodes behave as in 1.0; the `<script>` elements inside `html="..."` content
@@ -253,9 +278,22 @@ const svgNamespace = 'http://www.w3.org/2000/svg'
  */
 export function parseRegionHtml(parent: Node, html: string): DocumentFragment {
 	const document = parent.ownerDocument ?? (parent as Document)
-	const range = document.createRange()
-	range.selectNodeContents(parent)
-	const fragment = range.createContextualFragment(html)
+	// One range per document: every live range costs each later DOM change until it is collected.
+	let range = contextRanges.get(document)
+	if (!range) {
+		range = document.createRange()
+		contextRanges.set(document, range)
+	}
+	let fragment: DocumentFragment
+	try {
+		range.selectNodeContents(parent)
+		fragment = range.createContextualFragment(html)
+	} finally {
+		// Back to the document, so the range neither holds `parent` nor follows the changes inside it.
+		range.setStart(document, 0)
+		range.collapse(true)
+	}
+	if (!html.includes(htmlMarker)) return fragment
 	for (const element of Array.from(fragment.querySelectorAll(`[${htmlMarker}]`))) {
 		for (const script of Array.from(element.getElementsByTagName('script'))) {
 			// `innerHTML` marks the scripts it parses as already started: they never run once inserted.
@@ -348,7 +386,7 @@ function renderComponentHtml<Props extends object>(id: number, component: Compon
 function componentRegion(scope: DomScope, id: number): { inner: DomScope; state?: Record<string, unknown> } {
 	const prefix = regionStart('component', id)
 	// The state of a child that transfers it follows the ID, as a JSON object.
-	const start = visit(scope, (candidate) => candidate.nodeType === 8 && ((candidate as Comment).data === prefix || (candidate as Comment).data.startsWith(`${prefix}{`))) as Comment | undefined
+	const start = visit(scope, (candidate) => candidate.nodeType === 8 && ((candidate as Comment).data === prefix || (candidate as Comment).data.startsWith(`${prefix}{`)), undefined) as Comment | undefined
 	if (!start) throw new Error(`Missing Meeko marker ${describeMarker(prefix)}`)
 	const end = regionEnd(start) as Comment
 	const encoded = start.data.slice(prefix.length)
@@ -834,9 +872,35 @@ export function bindText(scope: DomScope, id: number, read: () => unknown, locat
 		const next = String(read())
 		if (first) {
 			first = false
-			if (text.textContent === next) return
+			// The node holds `initial`, as just checked: comparing with it avoids reading the DOM again.
+			if (next === initial) return
 		}
 		text.textContent = next
+	}, source)
+}
+
+/**
+ * Conecta el texto de un elemento cuyo único contenido es un texto con una expresión
+ * (`<li>{item.label}</li>`): el SSR lo escribe sin marcadores de texto y el elemento se localiza
+ * por su `data-meeko`. Comprueba el texto del SSR como `bindText` y, al cambiar, escribe en su
+ * nodo de texto, o crea uno si el elemento está vacío.
+ */
+export function bindElementText(scope: DomScope, id: number, read: () => string, location: string, source?: EffectSource): () => void {
+	const target = findMarked(scope, id)
+	const initial = read()
+	const found = target.textContent
+	if (found !== initial) throw new HydrationMismatchError(location, undefined, { expected: `text ${JSON.stringify(initial)}`, found: `text ${JSON.stringify(found)}` })
+	let first = true
+	return bindingEffect(() => {
+		const next = read()
+		if (first) {
+			first = false
+			// The element holds `initial`, as just checked: comparing with it avoids reading the DOM again.
+			if (next === initial) return
+		}
+		const text = target.firstChild
+		if (text && text.nodeType === 3 && !text.nextSibling) (text as Text).data = next
+		else target.textContent = next
 	}, source)
 }
 
@@ -894,7 +958,7 @@ function holdsPlaceholder(target: Element, placeholder: string): boolean {
  * leerlo, y un render posterior pide el valor al servidor. El DOM nunca es el origen de un HTML.
  */
 export function bindHtml(scope: DomScope, id: number, read: () => unknown, location: string, source?: EffectSource): () => void {
-	const target = visit(scope, (candidate) => candidate.nodeType === 1 && (candidate as Element).getAttribute(htmlMarker) === String(id)) as Element | undefined
+	const target = visit(scope, isHtmlTarget, String(id)) as Element | undefined
 	if (!target) throw new Error(`Missing Meeko target ${htmlMarker}="${id}" in ${location}`)
 	const reader = findContext(documentHtmlReader)
 	let current: string | undefined
@@ -931,7 +995,8 @@ export function bindAttribute(scope: DomScope, id: number, name: string, read: (
 		const next = attributeValue(name, read())
 		if (first) {
 			first = false
-			if (target.getAttribute(name) === next) {
+			// The element holds `initial`, as just checked: comparing with it avoids reading the DOM again.
+			if (next === initial) {
 				// `textarea` and `select` never read a `value` attribute, so SSR cannot
 				// show it; apply it once unless the user already changed the control.
 				if (name === 'value' && pristineValueControl(target)) syncFormState(target, name, next)
@@ -1335,6 +1400,8 @@ export function bindSnippet(scope: DomScope, id: number, read: () => unknown, re
 
 /** Convierte una clave de lista en un token seguro para comentarios HTML. */
 export function keyToken(key: unknown): string {
+	// A non-negative safe integer is only digits, which neither encoding changes.
+	if (typeof key === 'number' && Number.isSafeInteger(key) && key >= 0) return `n${key}`
 	if (typeof key === 'number' && Number.isFinite(key)) return `n${encodeURIComponent(String(key)).replaceAll('-', '%2D')}`
 	if (typeof key === 'string') return `s${encodeURIComponent(key).replaceAll('-', '%2D')}`
 	throw new TypeError('Meeko list keys must be strings or finite numbers')
@@ -1364,13 +1431,30 @@ export function renderFor<T>(id: number, items: Iterable<T>, keyOf: (item: T, in
 	return `${html}<!--${REGION_END}-->`
 }
 
-interface ListEntry<T> {
-	key: string
-	start: Comment
-	end: Comment
-	value: Signal<T>
-	index: Signal<number> | undefined
-	release: () => void
+/** A hydrated row: its markers, the signals its bindings read and what releases it. */
+class ListEntry<T> {
+	readonly key: string
+	readonly start: Comment
+	readonly end: Comment
+	readonly value: Signal<T>
+	readonly index: Signal<number> | undefined
+	/** What the row's hydration returned, and the root that owns everything it created. */
+	private readonly cleanup: () => void
+	private readonly dispose: () => void
+
+	constructor(key: string, start: Comment, end: Comment, value: Signal<T>, index: Signal<number> | undefined, cleanup: () => void, dispose: () => void) {
+		this.key = key
+		this.start = start
+		this.end = end
+		this.value = value
+		this.index = index
+		this.cleanup = cleanup
+		this.dispose = dispose
+	}
+
+	release(): void {
+		finishWithCleanup(this.cleanup, this.dispose)
+	}
 }
 
 function moveRange(start: Comment, end: Comment, before: Node): void {
@@ -1438,7 +1522,7 @@ function stableListPositions(indices: readonly number[]): Set<number> {
  * la señal de índice; las llamadas directas conservan la señal por defecto.
  */
 export function bindFor<T>(scope: DomScope, id: number, read: () => Iterable<T>, keyOf: (item: T, index: number) => string | number, render: (item: T, index: number) => string, hydrate: (item: Signal<T>, index: Signal<number>, inner: DomScope) => () => void, trackIndex = true): () => void {
-	const outer = region(scope, 'for', id)
+	const listStart = findComment(scope, regionStart('for', id))
 	// The rows hydrate first; the list still updates (and drops rows) before their bindings run.
 	const order = reserveUpdateOrder()
 	// Each row renders and hydrates at the position of its key, as in SSR.
@@ -1446,37 +1530,57 @@ export function bindFor<T>(scope: DomScope, id: number, read: () => Iterable<T>,
 	const rowAt = (key: string) => childIdBase(parent, `f${id}${key}`)
 	const entries = new Map<string, ListEntry<T>>()
 	const initial = [...read()]
+	// The keys as `keyOf` returned them, so the first update compares them without encoding them again.
+	let initialKeys: Array<string | number> | undefined = []
 	let currentKeys: string[] = []
-	let cursor = outer.start!.nextSibling
+	let cursor = listStart.nextSibling
+	let listEnd: Comment
 	try {
 		for (let index = 0; index < initial.length; index++) {
 			const item = initial[index]!
-			const key = keyToken(keyOf(item, index))
+			const raw = keyOf(item, index)
+			const key = keyToken(raw)
 			if (entries.has(key)) throw new Error(`Duplicate Meeko list key ${key}`)
 			if (!cursor || cursor.nodeType !== 8 || (cursor as Comment).data !== itemStart(id, key)) throw new Error(`Hydration mismatch in list ${id} at key ${key}`)
 			const start = cursor as Comment
 			// By balance: a nested list with the same ID and key (a recursive component) closes inside this row.
 			const end = regionEnd(start) as Comment
-			const value = signal(item)
-			const position = trackIndex ? signal(index) : undefined
-			const release = createRoot((dispose) => {
-				const cleanup = withIdBase(rowAt(key), () => hydrate(value, position as Signal<number>, { root: scope.root, start, end }))
-				return () => finishWithCleanup(cleanup, dispose)
-			})
-			entries.set(key, { key, start, end, value, index: position, release })
+			entries.set(key, hydrateRow(key, item, index, start, end))
+			initialKeys.push(raw)
 			currentKeys.push(key)
 			cursor = end.nextSibling
 		}
-		if (cursor !== outer.end) throw new Error(`Hydration mismatch in list ${id}: extra nodes`)
+		// Every row is balanced, so the end of the list is the end marker that follows the last row,
+		// found without walking the rows twice. Anything else is extra content, or no end at all.
+		if (cursor?.nodeType !== 8 || (cursor as Comment).data !== REGION_END) throw new Error(`Hydration mismatch in list ${id}: extra nodes`)
+		listEnd = cursor as Comment
 	} catch (error) {
+		// A list without its end fails as such, before any mismatch of its rows.
+		let failure = error
+		try {
+			regionEnd(listStart)
+		} catch (missing) {
+			failure = missing
+		}
 		try {
 			releaseAll(
-				[...entries.values()].map((entry) => entry.release),
-				{ error },
+				[...entries.values()].map((entry) => () => entry.release()),
+				{ error: failure },
 			)
 		} finally {
 			entries.clear()
 		}
+	}
+	const outer: DomScope = { root: scope.root, start: listStart, end: listEnd }
+	function hydrateRow(key: string, item: T, index: number, start: Comment, end: Comment): ListEntry<T> {
+		const value = signal(item)
+		const position = trackIndex ? signal(index) : undefined
+		let dispose!: () => void
+		const cleanup = createRoot((disposeRoot) => {
+			dispose = disposeRoot
+			return withIdBase(rowAt(key), () => hydrate(value, position as Signal<number>, { root: scope.root, start, end }))
+		})
+		return new ListEntry(key, start, end, value, position, cleanup, dispose)
 	}
 	let initialItems: T[] | undefined = initial
 	let stop = () => {}
@@ -1485,8 +1589,18 @@ export function bindFor<T>(scope: DomScope, id: number, read: () => Iterable<T>,
 			const items = [...read()]
 			if (initialItems) {
 				const previous = initialItems
+				const previousKeys = initialKeys!
 				initialItems = undefined
-				if (items.length === previous.length && items.every((item, index) => Object.is(item, previous[index]) && keyToken(keyOf(item, index)) === currentKeys[index])) return
+				initialKeys = undefined
+				if (
+					items.length === previous.length &&
+					items.every((item, index) => {
+						if (!Object.is(item, previous[index])) return false
+						const raw = keyOf(item, index)
+						return Object.is(raw, previousKeys[index]) || keyToken(raw) === currentKeys[index]
+					})
+				)
+					return
 			}
 			const nextKeys = items.map((item, index) => keyToken(keyOf(item, index)))
 			const nextKeySet = new Set(nextKeys)
@@ -1524,13 +1638,7 @@ export function bindFor<T>(scope: DomScope, id: number, read: () => Iterable<T>,
 					if (!start || !end || start === end || start.nodeType !== 8 || start.data !== itemStart(id, row.key) || end.nodeType !== 8 || end.data !== REGION_END) throw new Error(`Missing new list marker for ${row.key}`)
 					parent.insertBefore(fragment, marker)
 					inserted.push({ start, end })
-					const value = signal(row.item)
-					const position = trackIndex ? signal(row.index) : undefined
-					const release = createRoot((dispose) => {
-						const cleanup = withIdBase(rowAt(row.key), () => hydrate(value, position as Signal<number>, { root: scope.root, start, end }))
-						return () => finishWithCleanup(cleanup, dispose)
-					})
-					staged.set(row.key, { key: row.key, start, end, value, index: position, release })
+					staged.set(row.key, hydrateRow(row.key, row.item, row.index, start, end))
 				}
 				moving = true
 				let before: Node = outer.end!
@@ -1613,7 +1721,7 @@ export function bindFor<T>(scope: DomScope, id: number, read: () => Iterable<T>,
 	return () => {
 		stop()
 		try {
-			releaseAll([...entries.values()].map((entry) => entry.release))
+			releaseAll([...entries.values()].map((entry) => () => entry.release()))
 		} finally {
 			entries.clear()
 		}

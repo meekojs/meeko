@@ -207,6 +207,7 @@
 				"escenarios-ampliados-árbol-lista-y-navegación",
 				"registro-local-del-23-de-octubre-de-2026-1",
 				"optimización-de-memoria-en-desarrollo-de-003",
+				"hidratación-de-listas-registro-local-del-30-de-noviembre-de-2026",
 				"consumidor-instalado-desde-npm"
 			]
 		},
@@ -16122,6 +16123,7 @@
 				"extended-scenarios-tree-list-and-navigation",
 				"local-results-from-october-23-2026-1",
 				"development-memory-optimization-in-003",
+				"list-hydration-local-results-from-november-30-2026",
 				"consumer-installed-from-npm"
 			]
 		},

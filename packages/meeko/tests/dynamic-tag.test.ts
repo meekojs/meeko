@@ -854,7 +854,7 @@ const view = (): "section" | "article" | Component<{ title: string }> => kind.va
 	const window = new Window()
 	try {
 		const rendered = component.renderWithState({})
-		assert.match(rendered.html, /^<main><!--mc1--><section class="box" title="Uno" data-meeko="0"><!--ms0--><b class="text"><!--mt0-->Uno<!--\/m--><\/b><!--\/m--><\/section><!--\/m-->/)
+		assert.match(rendered.html, /^<main><!--mc1--><section class="box" title="Uno" data-meeko="0"><!--ms0--><b class="text" data-meeko="1">Uno<\/b><!--\/m--><\/section><!--\/m-->/)
 		const root = window.document.createElement('main')
 		window.document.body.appendChild(root)
 		root.innerHTML = rendered.html
@@ -887,8 +887,8 @@ const view = (): "section" | "article" | Component<{ title: string }> => kind.va
 		const second = await load({ Panel: panel, Host: panelHost }, 'Host')
 		try {
 			const html = second.component.renderToString({})
-			assert.match(html, /<!--mc1--><aside class="panel" data-meeko="0"><h2>/)
-			assert.match(html, /<b class="text">/)
+			assert.match(html, /<!--mc1--><aside class="panel" data-meeko="0"><h2 data-meeko="1">/)
+			assert.match(html, /<b class="text"[^>]*>/)
 		} finally {
 			await second.cleanup()
 		}
@@ -956,7 +956,7 @@ import * as Panel from "./Panel.meeko";
 <template><component is="Panel" bind:title="'Hola'"><p class="inside">dentro</p></component></template>`
 	const { component, cleanup } = await load({ Panel: panel, Parent: parent }, 'Parent')
 	try {
-		assert.match(component.renderToString({}), /^<!--mc0--><aside class="panel" data-meeko="0"><h2><!--mt0-->Hola<!--\/m--><\/h2><!--ms0--><p class="inside">dentro<\/p><!--\/m-->/)
+		assert.match(component.renderToString({}), /^<!--mc0--><aside class="panel" data-meeko="0"><h2 data-meeko="1">Hola<\/h2><!--ms0--><p class="inside">dentro<\/p><!--\/m-->/)
 	} finally {
 		await cleanup()
 	}

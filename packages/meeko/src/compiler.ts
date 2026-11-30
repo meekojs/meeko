@@ -70,6 +70,8 @@ interface DynamicText {
 interface ElementText {
 	element?: number
 	parts: Array<{ text: string } | { expression: string; offset: number }>
+	/** An element of any other tag whose whole content is one text with a single expression (`bindElementText`). */
+	whole?: true
 }
 
 interface EventBinding {
@@ -759,6 +761,28 @@ const rcdataElements = new Set(['textarea', 'title'])
  */
 const verbatimElements = new Set(['script', 'style', 'xmp', 'iframe', 'noembed', 'noframes', 'noscript', 'plaintext'])
 
+/**
+ * Elements whose text the HTML parser can change or move: it drops a newline at the start of
+ * `<pre>` and `<listing>`, moves text out of tables, reads only `<option>` text in a `<select>`,
+ * keeps the content of `<template>` apart and moves text out of `<html>` and `<head>`. Their text
+ * keeps its markers; see {@link textElementContent}.
+ */
+const markedTextElements = new Set(['pre', 'listing', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'colgroup', 'select', 'optgroup', 'option', 'selectedcontent', 'template', 'html', 'head', 'body', 'frameset'])
+
+/**
+ * Whether the only content of an element is one text with a single `{…}`, perhaps between static
+ * text (`<li>{item.label}</li>`, `<p>Total: {total} €</p>`): the browser keeps it as one text node,
+ * which the element's `data-meeko` locates without text markers. With two expressions or more, each
+ * keeps its own binding and markers, so DevTools still attributes each read to its expression.
+ */
+function wholeTextElement(node: TemplateNode, tag: string, custom: boolean, context: TemplateContext): boolean {
+	if (custom || markedTextElements.has(tag)) return false
+	const children = node.childNodes ?? []
+	if (children.length !== 1 || children[0]!.nodeName !== '#text') return false
+	const scan = scanInterpolations(context.source.slice(children[0]!.start, children[0]!.end))
+	return scan.unterminated === undefined && scan.segments.length === 1
+}
+
 /** Whether `node` is in the HTML namespace, where the tokenizer reads RCDATA and RAWTEXT. */
 function htmlNamespace(node: TemplateNode): boolean {
 	return node.namespaceURI === undefined || node.namespaceURI === 'http://www.w3.org/1999/xhtml'
@@ -775,11 +799,15 @@ function htmlNamespace(node: TemplateNode): boolean {
  * - `<noscript>`: the static text verbatim (HTML without scripting) and each expression escaped,
  *   without markers or binding: only a browser without JavaScript shows it.
  *
+ * It also writes without markers the content of any other element that {@link wholeTextElement}
+ * accepts: one escaped text, bound to the element (`bindElementText`).
+ *
  * `undefined` when the element keeps the usual rendering of its children, and `''` when it is empty.
  */
-function textElementContent(node: TemplateNode, tag: string, bindings: TemplateBindings, context: TemplateContext, mark: () => number): string | undefined {
+function textElementContent(node: TemplateNode, tag: string, bindings: TemplateBindings, context: TemplateContext, mark: () => number, custom: boolean): string | undefined {
 	if (!htmlNamespace(node)) return undefined
-	const rcdata = rcdataElements.has(tag)
+	const whole = !rcdataElements.has(tag) && !verbatimElements.has(tag) && wholeTextElement(node, tag, custom, context)
+	const rcdata = rcdataElements.has(tag) || whole
 	if (!rcdata && !verbatimElements.has(tag)) return undefined
 	if (!rcdata && tag !== 'noscript') rejectRawTextInterpolation(node, tag, context)
 	const texts = (node.childNodes ?? []).filter((child) => child.nodeName === '#text')
@@ -819,7 +847,8 @@ function textElementContent(node: TemplateNode, tag: string, bindings: TemplateB
 	}
 	if (!parts.some((part) => 'expression' in part)) return parts.map((part) => ('text' in part ? `__meeko.escapeHtml(${quote(part.text)})` : '')).join(' + ')
 	const element = mark()
-	bindings.contents.push({ element, parts })
+	bindings.contents.push({ element, parts, ...(whole ? { whole } : {}) })
+	if (whole) return `__meeko.escapeHtml(${textValue(parts, (expression, offset) => markSource(expression, offset))})`
 	return `__meeko.textElementContent(${quote(tag)}, ${textValue(parts, (expression, offset) => markSource(expression, offset))})`
 }
 
@@ -1497,7 +1526,7 @@ function renderNodeContent(node: TemplateNode, bindings: TemplateBindings, conte
 		}
 	}
 	// Before the marker: a <textarea> or <title> with `{…}` binds its text through it.
-	const textContent = html || model ? undefined : textElementContent(node, tag, bindings, context, mark)
+	const textContent = html || model ? undefined : textElementContent(node, tag, bindings, context, mark, custom)
 	if (element !== undefined) attrs.push({ kind: 'static', value: ` data-meeko="${element}"` })
 	// Every element carries the attribute, or with `scopeAttribute: "matched"` only those that a
 	// scoped selector may match; SSR, hydration and every later render of a region share this string.
@@ -2857,13 +2886,13 @@ function hydrationBody(bindings: TemplateBindings, context: TemplateContext, hot
 		const source = hot ? `, { file: ${quote(context.filename)}, line: ${point.line}, column: ${point.column}, expression: ${quote(expression)}, kind: "text" }` : ''
 		statements.push(`__meeko_cleanups.push(__meeko.bindText(__scope, ${id}, () => ${arrowExpression(expression, offset)}, ${quote(location)}${source}));`)
 	}
-	for (const { element, parts } of bindings.contents) {
+	for (const { element, parts, whole } of bindings.contents) {
 		if (element === undefined) continue
 		const first = parts.find((part) => 'expression' in part) as { expression: string; offset: number }
 		const point = locate(context.source, first.offset)
-		const location = `${basename(context.filename)}:${point.line}:${point.column} (text content ${element})`
+		const location = `${basename(context.filename)}:${point.line}:${point.column} (text ${whole ? '' : 'content '}${element})`
 		const source = hot ? `, { file: ${quote(context.filename)}, line: ${point.line}, column: ${point.column}, expression: ${quote(first.expression)}, kind: "text" }` : ''
-		statements.push(`__meeko_cleanups.push(__meeko.bindTextContent(__scope, ${element}, () => ${textValue(parts, (expression, offset) => arrowExpression(expression, offset))}, ${quote(location)}${source}));`)
+		statements.push(`__meeko_cleanups.push(__meeko.${whole ? 'bindElementText' : 'bindTextContent'}(__scope, ${element}, () => ${textValue(parts, (expression, offset) => arrowExpression(expression, offset))}, ${quote(location)}${source}));`)
 	}
 	for (const { id, expression, offset } of bindings.htmls) {
 		const point = locate(context.source, offset)

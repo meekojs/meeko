@@ -156,7 +156,7 @@ test('<MeekoPopover> and <MeekoSelect> in Chrome: menu, tooltip, select with key
 
 		// The HTML of the server: the select shows its placeholder and the lists are hidden by popover.
 		const html = stripMarkers(await (await fetch(`${origin}/`)).text())
-		assert.match(html, /<span data-meeko-select-placeholder="">Elige un color<\/span>/)
+		assert.match(html, /<span data-meeko-select-placeholder=""[^>]*>Elige un color<\/span>/)
 		assert.match(html, /popover="manual"/)
 		assert.doesNotMatch(html, /\sstyle="/)
 

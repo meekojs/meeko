@@ -160,7 +160,7 @@ export function conformanceSuite(adapter: ConformanceAdapter, extra?: (suite: Co
 			const html = await response.text()
 			assert.match(html, /About conformance/)
 			// Text bindings carry hydration markers around the value.
-			assert.match(html, new RegExp(`<p id="platform">(?:<!--mt\\d+-->)?${platform}(?:<!--/m-->)?</p>`))
+			assert.match(html, new RegExp(`<p id="platform"(?: data-meeko="\\d+")?>(?:<!--mt\\d+-->)?${platform}(?:<!--/m-->)?</p>`))
 			// server.contentSecurityPolicy: a fresh nonce per SSR response in script-src, and none next to 'unsafe-inline'.
 			const csp = response.headers.get('content-security-policy') ?? ''
 			const nonce = /script-src 'self' 'nonce-([A-Za-z0-9_-]+)'/.exec(csp)?.[1]
@@ -514,7 +514,7 @@ export function conformanceSuite(adapter: ConformanceAdapter, extra?: (suite: Co
 			assert.doesNotMatch(first, /<title>|<\/head>/)
 			assert.equal(html.match(/<title>/g)?.length, 1)
 			assert.match(html, /<title>Early conformance<\/title>/)
-			assert.match(html, /<h1 id="early-title">(?:<!--[^>]*-->)?Early conformance/)
+			assert.match(html, /<h1 id="early-title"(?: data-meeko="\d+")?>(?:<!--[^>]*-->)?Early conformance/)
 			assert.equal(html.match(/rel="modulepreload"[^>]*href="\/assets\/entry-client-/g)?.length, 1, 'the entry is announced once')
 			assert.match(html, new RegExp(`<script type="module" async nonce="${nonce}" src="/assets/[^"]+\\.js"></script>`))
 			assert.ok(html.endsWith('</body></html>'))

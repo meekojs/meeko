@@ -188,9 +188,9 @@ test('SSR loads awaited data into the HTML and the payload, and hydration reads 
 	try {
 		const { app, browser, root, html, payload, response } = await boot(modules, 'https://example.test/notes')
 		assert.equal(response.status, 200)
-		assert.match(html, /<p class="notes">a1,a2<\/p>/)
-		assert.match(html, /<p class="user">User 7<\/p>/)
-		assert.match(html, /<p class="later">pending<\/p>/, 'a composable without await does not load in SSR')
+		assert.match(html, /<p class="notes"(?: data-meeko="\d+")?>a1,a2<\/p>/)
+		assert.match(html, /<p class="user"(?: data-meeko="\d+")?>User 7<\/p>/)
+		assert.match(html, /<p class="later"(?: data-meeko="\d+")?>pending<\/p>/, 'a composable without await does not load in SSR')
 		assert.deepEqual(payload.resources, {
 			'GET /api/notes {"query":{"q":"a"}}': ['a1', 'a2'],
 			'RPC users.get {"id":7}': { name: 'User 7' },
@@ -224,7 +224,7 @@ test('a stream route loads awaited data before the first byte', async () => {
 		const server = createFrameworkHandler({ routes, loadPage: async (file) => modules[file]!, loadRoute: async (file) => sidecars[file]! as never })
 		const response = await server(new Request('https://example.test/stream', { headers: { accept: 'text/html' } }))
 		const html = visible(await response.text())
-		assert.match(html, /<p class="notes">a1,a2<\/p>/)
+		assert.match(html, /<p class="notes"(?: data-meeko="\d+")?>a1,a2<\/p>/)
 		assert.match(html, /"resources":\{"GET \/api\/notes/)
 		assert.equal(data.calls.length, 2)
 	} finally {
@@ -240,7 +240,7 @@ test('a failed awaited request in SSR renders the route error page', async () =>
 		const server = createFrameworkHandler({ routes, loadPage: async (file) => modules[file]!, loadRoute: async (file) => sidecars[file]! as never })
 		const response = await server(new Request('https://example.test/broken', { headers: { accept: 'text/html' } }))
 		assert.equal(response.status, 500)
-		assert.match(visible(await response.text()), /<p class="error">500:Internal Server Error<\/p>/)
+		assert.match(visible(await response.text()), /<p class="error"(?: data-meeko="\d+")?>500:Internal Server Error<\/p>/)
 	} finally {
 		await cleanup()
 	}
@@ -337,7 +337,7 @@ test('useRpcMutation never runs in SSR and sends the CSRF token when mutate is c
 	try {
 		data.csrf = 'token-1'
 		const { app, browser, root, html } = await boot(modules, 'https://example.test/mutation')
-		assert.match(html, /<p class="state">idle<\/p>/)
+		assert.match(html, /<p class="state"(?: data-meeko="\d+")?>idle<\/p>/)
 		assert.deepEqual(data.calls, [])
 		;(root.querySelector('.add') as unknown as HTMLButtonElement).click()
 		assert.equal(text(root, '.state'), 'saving')

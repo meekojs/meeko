@@ -7,8 +7,8 @@ import { compile } from '../src/compiler'
 
 const cases = [
 	['examples/counter/Counter.meeko', './fixtures/codegen/Counter.meeko', '06b460f74516b2401b4d86ee2771f870af7c5473cb7049b1b9dd36aa8ce06871', '2531b5ce94258934ebc3a534e081986a2f50f8f419ed4ceb14c7bf224ea6d131', 'be1fed77d6189d6d5b4aefe5c49a7ba8da89e3650bd2deb0632b9eae3971b462', '52111fa2e37e0ce6e9b40ae11e94cba0767e80b786599156ae702740adb116fd'],
-	['examples/nested/Parent.meeko', './fixtures/codegen/Parent.meeko', '90c0cf9cb4f52100c9044d983c53e7465be17818e430704eaffd4e21e2e815ce', '6469ced686579804ad4c5fd67007b06180d2ee378288e0f8e517bfe305a5999f', '6716e5e4581b6c9f7d16e009e5831d5d80b5d21b4e7fc05a09bed470dae54023', 'ea91a99edeba2335bfe87b2699f66cf23a21e3c77e37ae69308a4b132c66e132'],
-	['tests/fixtures/CleanupErrors.meeko', './fixtures/codegen/CleanupErrors.meeko', 'bc87d8ca028f14187f6dd1b0b25b227962290935bbf0125e7407b9b4b2e8f180', '61e94726afc49b4a03b92e12c32244f2b15930ea1ad28d57bb03ea67c542cdb3', '8b34eb93c163e7988d872b77701b24dd2e1baa44e2115c69b0f127a8eee29bc2', '336ed65071c2687fbbb64fe4c6c30840897a3743fef9f2e6225fa440580de0f8'],
+	['examples/nested/Parent.meeko', './fixtures/codegen/Parent.meeko', '2ad761a1988cf6552416206682858664f3806e8f1db2aeb3d3e498b57e054325', '88112b77ff8d54f48a670df270e6c77b9f381ecad0813797e32b457b8416361f', 'a07e5b8cbd28820b8e0bb2084815867bd67a066ca11229ed28b31b820631e741', 'ee98a8f49ff23913b436acbb759ff497c5eb2b8a27a9e54a8df8e0839038a20f'],
+	['tests/fixtures/CleanupErrors.meeko', './fixtures/codegen/CleanupErrors.meeko', '731dae864926985db8599061604b1c21c42160d4f6558c08268e6c31e5e368ad', '6a11e6e702d9536971e981f0570310331a34c4ce1f53a7980d05c2fa9ba60412', '21bbc3a8a14a18ca41ec1663bce230c629c90d04a8055e5e350f22ad90ca593b', '93766b301edb038b68290f1897f7ad0aab713cad23f88c50432cb7d795f390e4'],
 ] as const
 
 const hash = (value: string): string => createHash('sha256').update(value).digest('hex')

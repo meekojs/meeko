@@ -77,7 +77,7 @@ test('the static adapter writes a site for any static host, with 404.html, sitem
 	assert.match(doc, /<meta property="og:description" content="About a">/)
 	assert.equal(JSON.parse(await read('docs/a/index.meeko.json')).route, '/docs/[slug]')
 	const notFound = await read('404.html')
-	assert.match(notFound, /<p id="error">(?:<!--[^>]*-->)?404/)
+	assert.match(notFound, /<p id="error"(?: data-meeko="\d+")?>(?:<!--[^>]*-->)?404/)
 	assert.match(notFound, /"error":true/)
 	assert.doesNotMatch(notFound, /canonical|og:url/)
 	assert.equal(
@@ -124,13 +124,13 @@ test('the static adapter writes a site for any static host, with 404.html, sitem
 	assert.equal(page.status, 200)
 	assert.equal(page.headers.get('content-security-policy'), csp)
 	assert.equal(page.headers.get('x-content-type-options'), 'nosniff')
-	assert.match(await page.text(), /<p id="doc">(?:<!--[^>]*-->)?a</)
+	assert.match(await page.text(), /<p id="doc"(?: data-meeko="\d+")?>(?:<!--[^>]*-->)?a</)
 	const payload = await fetch(`${origin}/docs/a/index.meeko.json`)
 	assert.equal(payload.headers.get('content-type'), 'application/json; charset=utf-8')
 	assert.equal(((await payload.json()) as { route: string }).route, '/docs/[slug]')
 	const missing = await fetch(`${origin}/docs/zz`)
 	assert.equal(missing.status, 404)
-	assert.match(await missing.text(), /<p id="error">(?:<!--[^>]*-->)?404/)
+	assert.match(await missing.text(), /<p id="error"(?: data-meeko="\d+")?>(?:<!--[^>]*-->)?404/)
 	for (const hidden of ['/_headers', '/_meeko/headers.conf', '/..%2fpackage.json', '/%2e%2e/package.json']) {
 		const response = await fetch(`${origin}${hidden}`)
 		assert.equal(response.status, 404, hidden)
@@ -183,7 +183,7 @@ test('the static adapter builds a default 404 page without app/error.meeko', { t
 
 	const result = await buildProject(root)
 	const html = await readFile(join(result.output, '404.html'), 'utf8')
-	assert.match(html, /<h1[^>]*><!--mt\d+-->Page not found<!--\/m--><\/h1>/)
+	assert.match(html, /<h1[^>]*>Page not found<\/h1>/)
 	assert.match(html, /href="\/"[^>]*>Back to home<\/a>/)
 	assert.match(html, /"error":true/)
 })

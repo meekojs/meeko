@@ -316,8 +316,8 @@ test('SSR renders the trigger with its value and the list hidden by popover, and
 		assert.match(html, /<button type="button" data-meeko-popover-trigger="" id="(m-[\w-]+)-trigger" popovertarget="\1-content" aria-controls="\1-content" aria-expanded="false" aria-haspopup="menu"/)
 		assert.match(html, /<div data-meeko-popover="" id="m-[\w-]+-content" popover="auto" role="menu" aria-labelledby="m-[\w-]+-trigger" data-placement="bottom-start"/)
 		// The select shows its value or its placeholder before JavaScript, and the list is rendered.
-		assert.match(html, /<button type="button" role="combobox" data-meeko-select-trigger="" id="color" aria-haspopup="listbox" aria-controls="(m-[\w-]+-listbox)" aria-expanded="false" aria-required="true"[^>]*><span data-meeko-select-placeholder="">Elige un color<\/span><\/button>/)
-		assert.match(html, /<span data-meeko-select-value="">Carla<\/span>/)
+		assert.match(html, /<button type="button" role="combobox" data-meeko-select-trigger="" id="color" aria-haspopup="listbox" aria-controls="(m-[\w-]+-listbox)" aria-expanded="false" aria-required="true"[^>]*><span data-meeko-select-placeholder=""[^>]*>Elige un color<\/span><\/button>/)
+		assert.match(html, /<span data-meeko-select-value=""[^>]*>Carla<\/span>/)
 		assert.match(html, /role="option" id="m-[\w-]+-listbox-1" data-index="1" aria-selected="true" data-selected=""[^>]*>Carla ✓<\/div>/)
 		assert.match(html, /role="option" id="m-[\w-]+-listbox-2" data-index="2" aria-selected="false" aria-disabled="true" data-disabled=""[^>]*>Bea<\/div>/)
 		assert.match(html, /<div role="group" aria-labelledby="(m-[\w-]+-listbox-g0)" data-meeko-select-group=""[^>]*><div role="presentation" id="\1" data-meeko-select-group-label=""[^>]*>A<\/div>/)

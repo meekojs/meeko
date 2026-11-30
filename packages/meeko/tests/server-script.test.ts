@@ -146,7 +146,7 @@ test('the compiled page reads each export from the current props.data and keeps 
 	// Since 1.10 every read goes to the page's current data, so a refresh of the loader reaches it.
 	assert.match(code, /const __meeko_page_data = __meeko\.pageDataView\(__props\)/)
 	assert.match(code, /signal\(__meeko_page_data\.user\.name\)/)
-	assert.match(code, /__meeko\.escapeHtml\(__meeko_page_data\.user\.name\)/)
+	assert.match(code, /__meeko\.escapeHtml\("" \+ String\(__meeko_page_data\.user\.name\)\)/)
 	assert.doesNotMatch(code, /const user = /)
 	assert.match(code, /import type \* as __meeko_server from "\.\/\[id\]\.meeko\.server\.js";/)
 	assert.doesNotMatch(code, /secretKey|token|keys\.js/)
@@ -439,7 +439,7 @@ test('a page with top-level server code renders, navigates, redirects and 404s t
 		const html = await response.text()
 		assert.equal(response.status, 200, html)
 		assert.match(html, /<title>Profile of User 7<\/title>/)
-		assert.match(html, /<h1>(?:<!--[^>]*-->)?User 7/)
+		assert.match(html, /<h1(?: data-meeko="\d+")?>(?:<!--[^>]*-->)?User 7/)
 		assert.doesNotMatch(html, /s3cr3t|privateToken/)
 		const payload = async () => JSON.parse(await (await dev.fetch('/users/7', 'application/meeko+json')).text()) as { props: { data: Record<string, unknown> } }
 		const first = await payload()

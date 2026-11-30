@@ -90,7 +90,7 @@ const docked = signal(false);
 
 test('<MeekoTeleport> compiles its content in the template and renders it through renderTeleport', () => {
 	const { code } = compile(page, '/project/app/pages/index.meeko')
-	assert.match(code, /__meeko\.renderTeleport\(0, "#toolbar", docked\.value, \(\) => "<button" \+ " type=\\"button\\"" \+ " class=\\"save\\"" \+ " data-meeko=\\"0\\"" \+ " data-meeko-s-[0-9a-f]{8}=\\"\\""/)
+	assert.match(code, /__meeko\.renderTeleport\(0, "#toolbar", docked\.value, \(\) => "<button" \+ " type=\\"button\\"" \+ " class=\\"save\\"" \+ " data-meeko=\\"1\\"" \+ " data-meeko-s-[0-9a-f]{8}=\\"\\""/)
 	assert.match(code, /__meeko\.bindTeleport\(__scope, 0, \(\) => \("#toolbar"\), \(\) => \(docked\.value\), \(\) => "<button"/)
 	// A static disabled is `true`; without it the teleport is enabled.
 	assert.match(compile(`<template><MeekoTeleport to="body" disabled><b>x</b></MeekoTeleport></template>`, '/p/A.meeko').code, /renderTeleport\(0, "body", true, /)
@@ -145,7 +145,7 @@ test('without a document the content renders in place, and hydration moves the s
 		document.body.innerHTML = `<header><div id="toolbar"><span class="own">own</span></div></header><main></main>`
 		const root = document.querySelector('main')!
 		const html = modules['Page']!.renderToString({})
-		assert.match(html, /<!--mp0--><!--mo--><button type="button" class="save" data-meeko="0" data-meeko-s-[0-9a-f]{8}="">Guardar <!--mt1-->0<!--\/m--><\/button><!--\/m--><!--\/m-->/)
+		assert.match(html, /<!--mp0--><!--mo--><button type="button" class="save" data-meeko="1" data-meeko-s-[0-9a-f]{8}="">Guardar 0<\/button><!--\/m--><!--\/m-->/)
 		root.innerHTML = html
 		const button = root.querySelector('.save')
 		const release = modules['Page']!.hydrate(root as unknown as Element, {})
@@ -197,8 +197,8 @@ test('a server document places the content in its targets, rendered before or af
 		const placed = placeTeleports(rendered, collector.entries, { production: false })
 		assert.equal(placed.body, '')
 		const html = placed.html
-		assert.match(html, /^<div id="before"[^>]*><!--mo:t1--><b class="second" data-meeko="0"[^>]*>2<\/b><!--\/m--><\/div>/)
-		assert.match(html, /<div id="after"[^>]*><i[^>]*>own<\/i><!--mo:t0--><b class="first"[^>]*><!--mt0-->a<!--\/m--><\/b><!--\/m--><!--mo:t2--><b class="third"[^>]*>3<\/b><!--\/m--><\/div>$/)
+		assert.match(html, /^<div id="before"[^>]*><!--mo:t1--><b class="second" data-meeko="1"[^>]*>2<\/b><!--\/m--><\/div>/)
+		assert.match(html, /<div id="after"[^>]*><i[^>]*>own<\/i><!--mo:t0--><b class="first"[^>]*>a<\/b><!--\/m--><!--mo:t2--><b class="third"[^>]*>3<\/b><!--\/m--><\/div>$/)
 		assert.match(html, /<!--mp0--><!--mq:t0--><!--\/m-->/)
 		const root = window.document.createElement('main')
 		window.document.body.appendChild(root)
@@ -429,7 +429,7 @@ test('the first HTML has each teleport in its target, hydrates without mismatch 
 		const response = await server(documentRequest('/'))
 		assert.equal(response.status, 200)
 		const html = await response.text()
-		assert.match(html, /<nav id="toolbar"><a class="home">home<\/a><!--mo:t0--><button type="button" class="save" data-meeko="0" data-meeko-s-[0-9a-f]{8}="">Guardar <!--mt0-->0<!--\/m--><\/button><!--\/m--><\/nav>/)
+		assert.match(html, /<nav id="toolbar"><a class="home">home<\/a><!--mo:t0--><button type="button" class="save" data-meeko="0" data-meeko-s-[0-9a-f]{8}="">Guardar 0<\/button><!--\/m--><\/nav>/)
 		// Content for body goes after the application and before Meeko's scripts.
 		assert.match(html, /<\/main><\/div><!--mo:t1--><div class="toast"[^>]*>Hola<\/div><!--\/m--><script id="meeko-payload"/)
 		browser.document.write(html)

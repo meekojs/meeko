@@ -486,7 +486,7 @@ browserTest('el tema llega en el primer byte con la cookie y sin parpadeo en mod
 		const cookie = await open({ colorScheme: 'light', cookie: 'dark' })
 		const first = documents.at(-1)!
 		assert.match(first.html, /<html data-theme="dark" data-theme-choice="dark">/)
-		assert.match(first.html, /<p id="resolved">(?:<!--[^>]*-->)?dark/)
+		assert.match(first.html, /<p id="resolved"(?: data-meeko="\d+")?>(?:<!--[^>]*-->)?dark/)
 		assert.match(first.html, /aria-pressed="true"/)
 		assert.deepEqual((await cookie.probe()).first, { theme: 'dark', moon: 'inline', scheme: 'dark', lightDark: 'rgb(238, 238, 238)' })
 		assert.equal(await cookie.page.locator('#resolved').innerText(), 'dark')
@@ -1021,7 +1021,7 @@ export const route = definePage({ layout: "auth" });
 		const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 		// What the page writes during its setup is in the first HTML, before any script runs.
 		const ssr = (await (await fetch(`${origin}/c`)).text()).replace(/<!--[^>]*-->/g, '')
-		assert.match(ssr, /<header id="title">Informe<\/header>/)
+		assert.match(ssr, /<header id="title"(?: data-meeko="\d+")?>Informe<\/header>/)
 		const page = await browser.newPage()
 		const errors: string[] = []
 		page.on('pageerror', (error) => errors.push(error.message))

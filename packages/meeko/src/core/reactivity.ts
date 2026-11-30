@@ -90,37 +90,150 @@ interface Observer {
 	/** Creation order: a region, or a `computed`, is always older than the observers it creates. */
 	id: number
 	/** In the pending queue; cleared when it runs or is disposed. */
-	queued?: boolean
-	run: () => void
-	dependencies: Set<InternalSignal<unknown>>
+	queued: boolean
+	run(): void
+	/**
+	 * The signals its last run read: the first one here, the rest in `dependencies`. A signal is here
+	 * exactly when the observer is among its `subscribers`, so neither side holds duplicates. Most
+	 * bindings read a single signal, which then costs no collection.
+	 */
+	dependency: InternalSignal<unknown> | undefined
+	dependencies: Array<InternalSignal<unknown>> | undefined
 	disposed: boolean
 	/** Lecturas atribuidas a tramos concretos durante la última ejecución; sólo en desarrollo. */
-	readSites?: { owner: Owner | undefined; bySignal: Map<InternalSignal<unknown>, EffectSource[]> } | undefined
+	readSites: { owner: Owner | undefined; bySignal: Map<InternalSignal<unknown>, EffectSource[]> } | undefined
 	/**
 	 * What one run of a public `effect` created: its `onCleanup` calls, the cleanup it returned, and
 	 * the effects, `computed` and roots it created. Released before the next run and when it stops.
 	 */
-	scope?: Owner
+	scope: Owner | undefined
 }
 
+/**
+ * What a root, or one run of an `effect`, owns. Its observers form a list linked through the
+ * observers themselves, in creation order; its cleanups and context exist from their first entry:
+ * most roots, such as the one of each list row, never provide a context or register a cleanup.
+ */
 interface Owner {
-	observers: Set<Observer>
-	children: Set<() => unknown>
+	firstObserver: EffectObserver | undefined
+	lastObserver: EffectObserver | undefined
+	children: Set<() => unknown> | undefined
 	parent: Owner | undefined
-	context: Map<symbol, unknown>
+	context: Map<symbol, unknown> | undefined
 }
 
 interface InternalSignal<T> extends Signal<T> {
 	subscribers: Set<Observer> | undefined
 }
 
-const writableSignals = new WeakSet<object>()
+/** A new owner, child of `parent`, without collections yet. */
+function createOwner(parent: Owner | undefined): Owner {
+	return { firstObserver: undefined, lastObserver: undefined, children: undefined, parent, context: undefined }
+}
+
+/** Adds `observer` at the end of the observers of its owner. */
+function linkObserver(owner: Owner, observer: EffectObserver): void {
+	observer.linked = true
+	observer.previousInOwner = owner.lastObserver
+	if (owner.lastObserver) owner.lastObserver.nextInOwner = observer
+	else owner.firstObserver = observer
+	owner.lastObserver = observer
+}
+
+/** Takes `observer` out of the observers of its owner, if it is still there. */
+function unlinkObserver(owner: Owner, observer: EffectObserver): void {
+	if (!observer.linked) return
+	const { previousInOwner: previous, nextInOwner: next } = observer
+	if (previous) previous.nextInOwner = next
+	else owner.firstObserver = next
+	if (next) next.previousInOwner = previous
+	else owner.lastObserver = previous
+	observer.linked = false
+	observer.previousInOwner = undefined
+	observer.nextInOwner = undefined
+}
+
+/** Records that `observer` reads `target`, once per run. */
+function track(observer: Observer, target: InternalSignal<unknown>): void {
+	const subscribers = (target.subscribers ??= new Set())
+	if (subscribers.has(observer)) return
+	subscribers.add(observer)
+	if (observer.dependency === undefined) observer.dependency = target
+	else (observer.dependencies ??= []).push(target)
+}
+
+/** Queues every observer of `target` and runs them unless a batch or a flush is in progress. */
+function notify(target: InternalSignal<unknown>): void {
+	if (target.subscribers) for (const observer of target.subscribers) pending.add(observer)
+	flush()
+}
+
+/**
+ * Where a signal keeps its value: a property of the signal itself under this symbol, which
+ * `Object.keys` and `JSON.stringify` skip. A signal stays a plain object with its own enumerable
+ * `value` accessor, as when each one had its own closures, but every signal shares the getter and
+ * setter, which read their receiver: a signal costs a fraction of the memory and time to create, and
+ * still works through a `Proxy` that wraps it.
+ */
+const signalValue = Symbol('meeko.signal')
+
+interface SignalState<T> {
+	subscribers: Set<Observer> | undefined
+	[signalValue]: T
+}
+
+/** The getter of every signal; a signal is an object whose `value` it reads (see {@link isSignal}). */
+function readSignal(this: SignalState<unknown>): unknown {
+	if (activeObserver) track(activeObserver, this as unknown as InternalSignal<unknown>)
+	return this[signalValue]
+}
+
+/** The `value` property of a signal. */
+const signalAccessors: PropertyDescriptor = {
+	get: readSignal,
+	set(this: SignalState<unknown>, next: unknown) {
+		if (Object.is(this[signalValue], next)) return
+		this[signalValue] = next
+		notify(this as unknown as InternalSignal<unknown>)
+	},
+	enumerable: true,
+	configurable: true,
+}
+
+/** Where an {@link interceptedSignal} sends its writes. */
+const interceptedWrites = new WeakMap<object, (next: never) => void>()
+
+/** The `value` property of an {@link interceptedSignal}: its writes go elsewhere. */
+const interceptedAccessors: PropertyDescriptor = {
+	get: readSignal,
+	set(this: SignalState<unknown>, next: unknown) {
+		if (!Object.is(this[signalValue], next)) interceptedWrites.get(this)!(next as never)
+	},
+	enumerable: true,
+	configurable: true,
+}
+
+/** A signal with `initial` as its value and the `value` property `accessors`. */
+function createSignal<T>(initial: T, accessors: PropertyDescriptor = signalAccessors): InternalSignal<T> {
+	const result: SignalState<T> = { subscribers: undefined, [signalValue]: initial }
+	Object.defineProperty(result, 'value', accessors)
+	return result as unknown as InternalSignal<T>
+}
+
+/** Sets the value of a signal without its write interception; false if it was the same. */
+function commitSignal(target: object, next: unknown): boolean {
+	const state = target as SignalState<unknown>
+	if (Object.is(state[signalValue], next)) return false
+	state[signalValue] = next
+	return true
+}
+
 const derivedSignals = new WeakSet<object>()
 const effectSources = new WeakMap<Observer, { owner: Owner | undefined; source: EffectSource }>()
 
 /** Identifica señales editables creadas por Meeko para conservarlas durante HMR. */
 export function isWritableSignal(value: unknown): value is Signal<unknown> {
-	return typeof value === 'object' && value !== null && writableSignals.has(value) && !derivedSignals.has(value)
+	return isSignal(value) && !derivedSignals.has(value)
 }
 
 const externalSignals = new WeakSet<object>()
@@ -140,7 +253,8 @@ export function isExternalSignal(value: unknown): boolean {
 
 /** Any signal created by Meeko, writable or derived (`computed`). Internal. */
 export function isSignal(value: unknown): value is ReadonlySignal<unknown> {
-	return typeof value === 'object' && value !== null && writableSignals.has(value)
+	// The getter identifies it: a copy (`{ ...count }`) has the symbol, but a plain `value`.
+	return typeof value === 'object' && value !== null && signalValue in value && Object.getOwnPropertyDescriptor(value, 'value')?.get === readSignal
 }
 
 let activeObserver: Observer | undefined
@@ -233,7 +347,7 @@ const pending = {
  */
 export function provide<T>(key: ContextKey<T>, value: T): void {
 	if (!activeOwner) throw new Error('provide() requires an active component root')
-	activeOwner.context.set(key, value)
+	;(activeOwner.context ??= new Map()).set(key, value)
 }
 
 /**
@@ -256,7 +370,7 @@ export function provide<T>(key: ContextKey<T>, value: T): void {
  */
 export function inject<T>(key: ContextKey<T>): T {
 	for (let owner = activeOwner; owner; owner = owner.parent) {
-		if (owner.context.has(key)) return owner.context.get(key) as T
+		if (owner.context?.has(key)) return owner.context.get(key) as T
 	}
 	throw new Error(`Missing Meeko context${key.description ? `: ${key.description}` : ''}`)
 }
@@ -264,7 +378,7 @@ export function inject<T>(key: ContextKey<T>): T {
 /** Looks up optional context without creating a process-wide fallback. */
 export function findContext<T>(key: ContextKey<T>): T | undefined {
 	for (let owner = activeOwner; owner; owner = owner.parent) {
-		if (owner.context.has(key)) return owner.context.get(key) as T
+		if (owner.context?.has(key)) return owner.context.get(key) as T
 	}
 	return undefined
 }
@@ -283,7 +397,7 @@ export function provideAsyncFailureReporter(reporter: AsyncFailureReporter): voi
 // a root may already have been disposed and its context cleared.
 function asyncFailureReport(owner: Owner | undefined, source: 'effect' | 'cleanup', label: string): (error: unknown) => void {
 	for (let current = owner; current; current = current.parent) {
-		if (!current.context.has(asyncFailureReporterKey)) continue
+		if (!current.context?.has(asyncFailureReporterKey)) continue
 		const reporter = current.context.get(asyncFailureReporterKey) as AsyncFailureReporter
 		return (error) =>
 			observeCallback(
@@ -355,7 +469,7 @@ export function onCleanup<const F extends () => unknown>(release: SyncCleanupCal
 		}
 		throw new Error(cleanupWithoutOwnerMessage)
 	}
-	activeOwner.children.add(release)
+	;(activeOwner.children ??= new Set()).add(release)
 }
 
 /** Throws the collected failures: the only one as is, several as an `AggregateError`. */
@@ -371,20 +485,28 @@ function throwFailures(failures: readonly unknown[], message: string): void {
  */
 function releaseOwner(owner: Owner): unknown[] {
 	const failures: unknown[] = []
-	for (const child of [...owner.children]) {
-		owner.children.delete(child)
-		try {
-			const result = child()
-			if (observeReturnedPromise(result, asyncFailureReport(owner, 'cleanup', 'Meeko asynchronous cleanup rejected'))) {
-				failures.push(new TypeError('Meeko cleanup callbacks must be synchronous'))
+	const children = owner.children
+	if (children) {
+		for (const child of [...children]) {
+			children.delete(child)
+			try {
+				const result = child()
+				if (mayBePromise(result) && observeReturnedPromise(result, asyncFailureReport(owner, 'cleanup', 'Meeko asynchronous cleanup rejected'))) {
+					failures.push(new TypeError('Meeko cleanup callbacks must be synchronous'))
+				}
+			} catch (error) {
+				failures.push(error)
 			}
-		} catch (error) {
-			failures.push(error)
 		}
 	}
-	for (const observer of [...owner.observers]) failures.push(...disposeObserver(observer))
-	owner.observers.clear()
-	owner.context.clear()
+	if (owner.firstObserver) {
+		const observers: EffectObserver[] = []
+		for (let observer: EffectObserver | undefined = owner.firstObserver; observer; observer = observer.nextInOwner) observers.push(observer)
+		for (const observer of observers) failures.push(...disposeObserver(observer))
+		// The owner forgets every observer, also one created while the others were disposed.
+		while (owner.firstObserver) unlinkObserver(owner, owner.firstObserver)
+	}
+	owner.context?.clear()
 	return failures
 }
 
@@ -397,8 +519,16 @@ function disposeObserver(observer: Observer): unknown[] {
 }
 
 function detach(observer: Observer): void {
-	for (const dependency of observer.dependencies) dependency.subscribers?.delete(observer)
-	observer.dependencies.clear()
+	const first = observer.dependency
+	if (first) {
+		first.subscribers?.delete(observer)
+		observer.dependency = undefined
+		const rest = observer.dependencies
+		if (rest) {
+			for (const dependency of rest) dependency.subscribers?.delete(observer)
+			rest.length = 0
+		}
+	}
 	if (observer.readSites) observer.readSites = undefined
 }
 
@@ -450,25 +580,7 @@ function flush(): void {
  * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#reactividad
  */
 export function signal<T>(initial: T): Signal<T> {
-	let current = initial
-	const result: InternalSignal<T> = {
-		subscribers: undefined,
-		get value() {
-			if (activeObserver) {
-				;(result.subscribers ??= new Set()).add(activeObserver)
-				activeObserver.dependencies.add(result as InternalSignal<unknown>)
-			}
-			return current
-		},
-		set value(next: T) {
-			if (Object.is(current, next)) return
-			current = next
-			if (result.subscribers) for (const observer of result.subscribers) pending.add(observer)
-			flush()
-		},
-	}
-	writableSignals.add(result)
-	return result
+	return createSignal(initial)
 }
 
 /** Local writers of the signals of {@link interceptedSignal}, for {@link restoreSignal}. */
@@ -481,30 +593,12 @@ const localWriters = new WeakMap<object, (next: never) => void>()
  * A `defineModel` that follows a prop uses it. Internal.
  */
 export function interceptedSignal<T>(initial: T, write: (next: T) => void): { readonly signal: Signal<T>; commit(next: T): void; refresh(): void } {
-	let current = initial
-	const refresh = (): void => {
-		if (result.subscribers) for (const observer of result.subscribers) pending.add(observer)
-		flush()
-	}
+	const result = createSignal(initial, interceptedAccessors)
+	interceptedWrites.set(result, write as (next: never) => void)
+	const refresh = (): void => notify(result as InternalSignal<unknown>)
 	const commit = (next: T): void => {
-		if (Object.is(current, next)) return
-		current = next
-		refresh()
+		if (commitSignal(result, next)) refresh()
 	}
-	const result: InternalSignal<T> = {
-		subscribers: undefined,
-		get value() {
-			if (activeObserver) {
-				;(result.subscribers ??= new Set()).add(activeObserver)
-				activeObserver.dependencies.add(result as InternalSignal<unknown>)
-			}
-			return current
-		},
-		set value(next: T) {
-			if (!Object.is(current, next)) write(next)
-		},
-	}
-	writableSignals.add(result)
 	localWriters.set(result, commit as (next: never) => void)
 	return { signal: result, commit, refresh }
 }
@@ -631,58 +725,89 @@ export function effectInOrder(order: number, fn: () => unknown, source?: EffectS
 	return observe(fn, source, order)
 }
 
+/** Whether a callback returned something that may be a promise, which `observeReturnedPromise` checks. */
+function mayBePromise(result: unknown): boolean {
+	return result !== null && (typeof result === 'object' || typeof result === 'function')
+}
+
+/**
+ * The observer of an `effect`, a binding or a `computed`. Its methods live on the prototype, so an
+ * observer costs one object and the function that stops it.
+ */
+class EffectObserver implements Observer {
+	queued = false
+	dependency: InternalSignal<unknown> | undefined = undefined
+	dependencies: Array<InternalSignal<unknown>> | undefined = undefined
+	disposed = false
+	readSites: Observer['readSites'] = undefined
+	/** Its place among the observers of its owner (see {@link linkObserver}). */
+	linked = false
+	previousInOwner: EffectObserver | undefined = undefined
+	nextInOwner: EffectObserver | undefined = undefined
+	readonly id: number
+	readonly scope: Owner | undefined
+	private readonly fn: () => unknown
+	/** The root it belongs to, active while it runs unless it has its own `scope`. */
+	private readonly owner: Owner | undefined
+
+	constructor(id: number, fn: () => unknown, owner: Owner | undefined, scope: Owner | undefined) {
+		this.id = id
+		this.fn = fn
+		this.owner = owner
+		this.scope = scope
+	}
+
+	run(): void {
+		detach(this)
+		const scope = this.scope
+		const owner = this.owner
+		const failures = scope ? releaseOwner(scope) : []
+		const previous = activeObserver
+		const previousOwner = activeOwner
+		// The observer that the signals read during this run subscribe.
+		// eslint-disable-next-line @typescript-eslint/no-this-alias
+		activeObserver = this
+		activeOwner = scope ?? owner
+		try {
+			const result: unknown = this.fn()
+			if (mayBePromise(result) && observeReturnedPromise(result, asyncFailureReport(owner, 'effect', 'Meeko asynchronous effect rejected'))) {
+				failures.push(...this.stop())
+				failures.push(new TypeError('Meeko effect callbacks must be synchronous'))
+			} else if (scope && typeof result === 'function') {
+				;(scope.children ??= new Set()).add(result as () => unknown)
+			}
+		} catch (error) {
+			failures.push(error)
+		} finally {
+			activeObserver = previous
+			activeOwner = previousOwner
+		}
+		// Stopped during its own run: what the run registered afterwards is released now.
+		if (scope && this.disposed) failures.push(...releaseOwner(scope))
+		throwFailures(failures, 'Meeko effect and its cleanup failed')
+	}
+
+	/** Leaves its root and stops for good; returns the failures of what it released. */
+	stop(): unknown[] {
+		if (this.owner) unlinkObserver(this.owner, this)
+		return disposeObserver(this)
+	}
+}
+
 function observe(fn: () => unknown, source?: EffectSource, order = nextObserverId++, scoped = false): () => void {
 	const owner = activeOwner
 	// One owner per effect, reused by every run: released before the next one and when it stops.
-	const scope: Owner | undefined = scoped ? { observers: new Set(), children: new Set(), parent: owner, context: new Map() } : undefined
-	const observer: Observer = {
-		id: order,
-		dependencies: new Set(),
-		disposed: false,
-		...(scope ? { scope } : {}),
-		run() {
-			detach(observer)
-			const failures = scope ? releaseOwner(scope) : []
-			const previous = activeObserver
-			const previousOwner = activeOwner
-			activeObserver = observer
-			activeOwner = scope ?? owner
-			try {
-				const result: unknown = fn()
-				if (observeReturnedPromise(result, asyncFailureReport(owner, 'effect', 'Meeko asynchronous effect rejected'))) {
-					failures.push(...stopObserver())
-					failures.push(new TypeError('Meeko effect callbacks must be synchronous'))
-				} else if (scope && typeof result === 'function') {
-					scope.children.add(result as () => unknown)
-				}
-			} catch (error) {
-				failures.push(error)
-			} finally {
-				activeObserver = previous
-				activeOwner = previousOwner
-			}
-			// Stopped during its own run: what the run registered afterwards is released now.
-			if (scope && observer.disposed) failures.push(...releaseOwner(scope))
-			throwFailures(failures, 'Meeko effect and its cleanup failed')
-		},
-	}
+	const observer = new EffectObserver(order, fn, owner, scoped ? createOwner(owner) : undefined)
 	if (source) effectSources.set(observer, { owner, source })
-	owner?.observers.add(observer)
-	function stopObserver(): unknown[] {
-		owner?.observers.delete(observer)
-		return disposeObserver(observer)
-	}
-	function stop(): void {
-		throwFailures(stopObserver(), 'Meeko effect cleanup failed')
-	}
+	if (owner) linkObserver(owner, observer)
 	try {
 		observer.run()
 	} catch (error) {
-		const failures = stopObserver()
+		const failures = observer.stop()
 		if (failures.length > 0) throw new AggregateError([error, ...failures], 'Meeko effect setup and cleanup failed', { cause: error })
 		throw error
 	}
-	return stop
+	return () => throwFailures(observer.stop(), 'Meeko effect cleanup failed')
 }
 
 /** Identidad opaca de la raíz reactiva activa; permite aislar instancias anidadas. */
@@ -727,24 +852,24 @@ export function captureParentOwner(): <T>(work: () => T) => T {
 export function trackReadSite<T>(source: EffectSource, read: () => T): T {
 	const outer = activeObserver
 	if (!outer) return read()
-	const probe: Observer = { id: nextObserverId++, run() {}, dependencies: new Set(), disposed: false }
+	const probe: Observer = { id: nextObserverId++, queued: false, run() {}, dependency: undefined, dependencies: undefined, disposed: false, readSites: undefined, scope: undefined }
 	activeObserver = probe
 	try {
 		return read()
 	} finally {
 		activeObserver = outer
+		const signals = probe.dependency ? [probe.dependency, ...(probe.dependencies ?? [])] : []
 		if (!outer.disposed) {
 			const sites = (outer.readSites ??= { owner: activeOwner, bySignal: new Map() })
-			for (const dependency of probe.dependencies) {
+			for (const dependency of signals) {
 				dependency.subscribers?.delete(probe)
-				;(dependency.subscribers ??= new Set()).add(outer)
-				outer.dependencies.add(dependency)
+				track(outer, dependency)
 				const list = sites.bySignal.get(dependency)
 				if (!list) sites.bySignal.set(dependency, [source])
 				else if (!list.includes(source)) list.push(source)
 			}
 		} else {
-			for (const dependency of probe.dependencies) dependency.subscribers?.delete(probe)
+			for (const dependency of signals) dependency.subscribers?.delete(probe)
 		}
 	}
 }
@@ -888,15 +1013,15 @@ export function untrack<T>(fn: () => T): T {
  * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#reactividad
  */
 export function createRoot<T>(fn: (dispose: () => void) => T): T {
-	const owner: Owner = { observers: new Set(), children: new Set(), parent: activeOwner, context: new Map() }
-	const previous = activeOwner
+	const parent = activeOwner
+	const owner = createOwner(parent)
 	activeOwner = owner
 	const dispose = () => {
 		const failures = releaseOwner(owner)
-		owner.parent?.children.delete(dispose)
+		parent?.children?.delete(dispose)
 		throwFailures(failures, 'Meeko root cleanup failed')
 	}
-	owner.parent?.children.add(dispose)
+	if (parent) (parent.children ??= new Set()).add(dispose)
 	try {
 		return fn(dispose)
 	} catch (error) {
@@ -907,7 +1032,7 @@ export function createRoot<T>(fn: (dispose: () => void) => T): T {
 		}
 		throw error
 	} finally {
-		activeOwner = previous
+		activeOwner = parent
 	}
 }
 

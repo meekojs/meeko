@@ -112,7 +112,7 @@ test('a destructured defineProps reads each prop where it is used, keeps shadowe
 	// A parameter with the same name is another variable.
 	assert.match(setup, /function echo\(label: string\): string \{\n {2}return label;\n\}/)
 	// The template reads the props view; the list item keeps its own name.
-	assert.match(code, /bindText\(__scope, \d+, \(\) => \(__meeko_props\.label\)/)
+	assert.match(code, /bindElementText\(__scope, \d+, \(\) => "" \+ String\(\(__meeko_props\.label\)\)/)
 	assert.match(code, /\(label, index\) => "<i"/)
 	assert.match(code, /__meeko\.tagAttribute\([^)]*"class"[^)]*\)|__meeko_props\.class/)
 	// The defaults are evaluated for each instance, with the constants they read.

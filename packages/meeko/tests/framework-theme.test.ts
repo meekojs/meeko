@@ -186,9 +186,9 @@ test('SSR reads the cookie: <html> and useTheme() are right in the first byte, w
 		assert.match(html, /^<!doctype html><html lang="es" class="app" style="margin: 0" data-theme="dark" data-theme-choice="dark"><head>/)
 		// color-scheme is set by the inline script through CSSOM: a style attribute would break a strict CSP.
 		assert.doesNotMatch(html, /style="[^"]*color-scheme/)
-		assert.match(bare(html), /<span id="icon">moon<\/span>/)
+		assert.match(bare(html), /<span id="icon"(?: data-meeko="\d+")?>moon<\/span>/)
 		assert.match(html, /aria-pressed="true"/)
-		assert.match(bare(html), /<p id="choice">dark<\/p><p id="themes">light,dark<\/p>/)
+		assert.match(bare(html), /<p id="choice"(?: data-meeko="\d+")?>dark<\/p><p id="themes"(?: data-meeko="\d+")?>light,dark<\/p>/)
 		// The inline script carries the nonce of the request, like any useHead script.
 		const script = themeScript(resolved())
 		assert.ok(html.includes(`<script nonce="n1">${script}</script>`), html)
@@ -216,15 +216,15 @@ test('system mode: the client hint resolves it on the server; without it nothing
 		const hinted = await server(page('https://example.test/', { 'sec-ch-prefers-color-scheme': '"dark"' }))
 		const html = await hinted.text()
 		assert.match(html, /data-theme="dark"/)
-		assert.match(bare(html), /<span id="icon">moon<\/span>/)
-		assert.match(bare(html), /<p id="choice">system<\/p>/)
+		assert.match(bare(html), /<span id="icon"(?: data-meeko="\d+")?>moon<\/span>/)
+		assert.match(bare(html), /<p id="choice"(?: data-meeko="\d+")?>system<\/p>/)
 		assert.equal(hinted.headers.get('critical-ch'), 'Sec-CH-Prefers-Color-Scheme')
 		// Without the hint (Firefox, Safari, a first visit before Accept-CH) <html> keeps no theme, so
 		// the CSS of prefers-color-scheme and the inline script decide; useTheme() renders the light theme.
 		const unknown = await server(page('https://example.test/'))
 		const plain = await unknown.text()
 		assert.match(plain, /<html class="app" style="margin: 0">/)
-		assert.match(bare(plain), /<span id="icon">sun<\/span>/)
+		assert.match(bare(plain), /<span id="icon"(?: data-meeko="\d+")?>sun<\/span>/)
 		assert.equal(unknown.headers.get('critical-ch'), 'Sec-CH-Prefers-Color-Scheme')
 		// An unknown cookie value is ignored and never reflected.
 		const forged = await (await server(page('https://example.test/', { cookie: 'meeko-theme="><script>alert(1)</script>', 'sec-ch-prefers-color-scheme': 'light' }))).text()
