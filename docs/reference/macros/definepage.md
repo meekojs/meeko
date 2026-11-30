@@ -84,7 +84,7 @@ La misma definición, sin cambios en ejecución, con el tipo de su modo: `PageDe
 
 - `render: "client" cannot be prerendered; remove prerenderEntries or use render: "prerender"`;
 - desde `1.7`, `render: "client" has no server cache; remove cache or render the page on the server`, y los errores de `cache` con el prefijo `definePage:`, como `cache.memory needs cache.etag, which tells when a stored page changed`, `cache.maxAge must be a whole number of seconds` o `cache has an unknown field ttl`;
-- desde `1.15`, `earlyHead needs render: "stream", not render: "ssr"; remove earlyHead or stream the page` y `definePage: earlyHead must be a boolean`.
+- desde `1.15`, `earlyHead needs render: "stream", not render: "ssr"; remove earlyHead or stream the page` `definePage: earlyHead must be a boolean` y `definePage: earlyHead cannot be combined with cache; …`.
 
 ## Ejemplos
 

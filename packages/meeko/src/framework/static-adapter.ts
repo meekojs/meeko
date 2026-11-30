@@ -225,14 +225,23 @@ function routeParts(id: string): RoutePart[] {
 		.map((part) => (part.startsWith('[...') ? { kind: 'rest', value: part.slice(4, -1) } : part.startsWith('[') ? { kind: 'param', value: part.slice(1, -1) } : { kind: 'static', value: part }))
 }
 
-/** `_redirects` of Netlify and Cloudflare Pages: a `200` rewrite to each shell and a `404` for the routes before. */
+/**
+ * `_redirects` of Netlify and Cloudflare Pages: a `200` rewrite to the shell of each dynamic client
+ * route, in the order of the router. The `404` rules of the dynamic routes before a client route are
+ * not written: Cloudflare Pages does not support rewrites with a status other than `200` (its
+ * documentation lists `/blog/* /blog/404.html 404` as unsupported) and applies redirects whether or
+ * not an asset matches, so such a rule cannot be relied on there. Without it, a URL that the
+ * router would answer with the 404 of a prerendered dynamic route, and that a later client rule
+ * also matches, gets the shell of that client route, which shows the 404 in the browser. nginx and
+ * `meeko preview` keep the exact 404.
+ */
 function netlifyRedirects(rules: readonly StaticFallbackRule[]): string {
-	const lines = rules.map((rule) => {
+	const lines = rules.flatMap((rule) => {
+		if (rule.shell === undefined) return []
 		const from = routeParts(rule.route)
 			.map((part, index) => (part.kind === 'static' ? encodeURIComponent(part.value) : part.kind === 'rest' ? '*' : `:${/^[A-Za-z_]\w*$/.test(part.value) ? part.value : `p${index}`}`))
 			.join('/')
-		const to = rule.shell === undefined ? '/404.html  404' : `/${rule.shell.split('/').map(encodeURIComponent).join('/')}  200`
-		return `/${from}  ${to}`
+		return [`/${from}  /${rule.shell.split('/').map(encodeURIComponent).join('/')}  200`]
 	})
 	return ['# Generado por meeko build --adapter static: las URL de las rutas dinámicas render: "client" sirven su shell.', ...lines, ''].join('\n')
 }

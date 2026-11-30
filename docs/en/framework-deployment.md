@@ -1,5 +1,5 @@
 ---
-source-hash: 8ef4f0d8be89b17b3278ccf346f5cd5ff444f458b6469d6d7aec693eb882a523
+source-hash: d01acf5853ca842ad493049c6f461b7d0d247a528eb2d84454b7e783612503a3
 ---
 
 # Build and deploy
@@ -104,11 +104,11 @@ Since `1.15`, the `static` adapter accepts `render: "client"` pages, so an appli
 
 - **One shell per route.** The build renders each `"client"` route once as its shell: `app/app.meeko` and the layouts around the empty outlet, as the server sends them, without parameters, without `search` and without running route middleware, which does not know the URL. It is written to the folder of the route ID: `/settings` to `settings/index.html` and `/users/[id]` to `users/[id]/index.html`, which serves all its URLs. There is no `index.meeko.json` payload: the loader and `head` run in the browser, as on any `"client"` page.
 - **In the browser.** The shell hydrates its layouts, runs route middleware (which a server already ran when the page was requested), validates the URL's `params` and `search` with the sidecar schemas, runs `load` and commits the page. If the host's rules send a URL of another route to a shell, the shell hydrates as its own route and the first navigation loads the URL's route.
-- **Dynamic routes.** The host must serve the shell for URLs that are not files. With `headerFiles`, the build writes the rules in router order: `"_headers"` adds `/_redirects` (Netlify, Cloudflare Pages), with a `200` rewrite per route and a `404` for the dynamic `"prerender"` routes the router tries first, so that a URL without a prerendered page does not get another route's shell; `"nginx"` adds `/_meeko/fallback.conf`, for the named `location` that `try_files` falls back to. Routes without parameters need no rules.
+- **Dynamic routes.** The host must serve the shell for URLs that are not files. With `headerFiles`, the build writes the rules in router order: `"_headers"` adds `/_redirects` (Netlify, Cloudflare Pages), with a `200` rewrite per route; `"nginx"` adds `/_meeko/fallback.conf`, for the named `location` that `try_files` falls back to, with a rewrite per route and a `404` for the dynamic `"prerender"` routes the router tries first, so that a URL without a prerendered page does not get another route's shell. Routes without parameters need no rules.
+- **Which hosts are verified.** Checked against the official documentation, not against a real deployment. Netlify ([redirects](https://docs.netlify.com/manage/routing/redirects/rewrites-proxies/#shadowing)): a `200` rule does not replace a file that exists (unless it is `200!`), so prerendered pages and assets are still served as files; it supports the `404` status. Cloudflare Pages ([redirects](https://developers.cloudflare.com/pages/configuration/redirects/)): supports the `200` rewrite to a relative URL, applies the first matching rule and **does not support rewrites with another status**, so `_redirects` carries no `404` rules; its documentation does not say whether a `200` rule yields to an existing file or how it treats destinations with `%5B…%5D`, and that is unverified. For that reason, on those hosts a URL that the router would answer with the `404` of an earlier `"prerender"` route and that a later `"client"` rule also captures gets the shell of that `"client"` route, which hydrates and shows the `404` in the browser; `meeko preview` and nginx keep the exact `404`. Avoid dynamic `"client"` routes whose pattern overlaps dynamic `"prerender"` routes if you need the `404` status on the host.
 
 ```text
 # _redirects
-/docs/:slug  /404.html  404
 /users/:id  /users/%5Bid%5D/index.html  200
 /files/*  /files/%5B...path%5D/index.html  200
 ```

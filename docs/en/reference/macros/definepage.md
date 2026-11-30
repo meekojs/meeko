@@ -26,7 +26,7 @@ related:
   - docs/framework.md#caché-de-páginas-ssr
   - docs/framework.md#rutas-dinámicas-en-el-sitemap-sitemapentries
   - docs/framework.md#dónde-se-usa-cada-api
-source-hash: 52175de1dbee83717ca68e16fcb03b3d0705eeeab75ce885a955d796c6cff292
+source-hash: edd88c58a6ee13815354cf820c64462493b494cdb7756157beaabed820469f22
 ---
 
 `definePage` declares route options for an `app/pages` page: schemas validating `params` and `search`, how it reaches the browser (`render`), prerendered URLs, the loader, `<head>`, named layout and its props, named middleware and, since `1.7`, page HTTP cache (`cache`) and URLs in `sitemap.xml` (`sitemapEntries`). It returns the same definition with types flowing through it: `params` comes from the schema, `load` receives it and `head` receives what `load` returns.
@@ -85,7 +85,7 @@ On module loading, `definePage` validates what types alone cannot prevent and th
 
 - `render: "client" cannot be prerendered; remove prerenderEntries or use render: "prerender"`;
 - since `1.7`, `render: "client" has no server cache; remove cache or render the page on the server`, and `cache` errors prefixed with `definePage:`, such as `cache.memory needs cache.etag, which tells when a stored page changed`, `cache.maxAge must be a whole number of seconds` or `cache has an unknown field ttl`;
-- since `1.15`, `earlyHead needs render: "stream", not render: "ssr"; remove earlyHead or stream the page` and `definePage: earlyHead must be a boolean`.
+- since `1.15`, `earlyHead needs render: "stream", not render: "ssr"; remove earlyHead or stream the page`, `definePage: earlyHead must be a boolean` and `definePage: earlyHead cannot be combined with cache; …`.
 
 ## Examples
 

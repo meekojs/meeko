@@ -118,6 +118,7 @@ test('definePage accepts earlyHead only as a boolean on a stream page', () => {
 	assert.throws(() => definePage({ earlyHead: true }), /earlyHead needs render: "stream", not render: "ssr"/)
 	assert.throws(() => definePage({ render: 'prerender', earlyHead: true }), /earlyHead needs render: "stream"/)
 	assert.throws(() => definePage({ render: 'stream', earlyHead: 'yes' as never }), /earlyHead must be a boolean/)
+	assert.throws(() => definePage({ render: 'stream', earlyHead: true, cache: { maxAge: 60 } }), /earlyHead cannot be combined with cache/)
 	// @ts-expect-error A client page has no server loader to wait for.
 	assert.throws(() => definePage({ render: 'client', earlyHead: true }), /earlyHead needs render: "stream"/)
 })
@@ -229,6 +230,88 @@ test('a redirect of the loader after the start becomes a refresh in the head, wi
 	const html = await response.text()
 	assert.match(html, /<meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=\/login\?next=\/a%20b&amp;q=%22x%22"><\/head><body><\/body><\/html>$/)
 	assert.doesNotMatch(html, /meeko-payload|<title>/)
+})
+
+test('a redirect of the loader with a set-cookie fails like context.cookies instead of losing the cookie', async () => {
+	for (const mode of ['return', 'throw'] as const) {
+		const reported: unknown[] = []
+		const { fetch } = handler(
+			{
+				load: async () => {
+					await later(5, undefined)
+					const logout = new Response(null, { status: 303, headers: { location: '/', 'set-cookie': 'auth=; Max-Age=0' } })
+					if (mode === 'throw') throw logout
+					return logout
+				},
+			},
+			{ errorPage: appErrorPage, onError: (error) => reported.push(error) },
+		)
+		const response = await fetch(new Request('https://example.test/stream'))
+		assert.equal(response.headers.get('set-cookie'), null)
+		const html = await response.text()
+		assert.doesNotMatch(html, /http-equiv="refresh"/, mode)
+		assert.match(html, /<p id="error">500 Internal Server Error<\/p>/, mode)
+		assert.equal((reported[0] as { code?: string }).code, 'RESPONSE_LOCKED', mode)
+		assert.match((reported[0] as Error).message, /"set-cookie" header/, mode)
+	}
+	// The headers redirect() writes (location, cache-control) are covered by the early document.
+	const { fetch: plain } = handler({ load: () => new Response(null, { status: 302, headers: { location: '/ok', 'cache-control': 'no-store' } }) })
+	assert.match(await (await plain(new Request('https://example.test/stream'))).text(), /content="0;url=\/ok"/)
+})
+
+test('a refresh only follows relative, http and https URLs', async () => {
+	const targets = ['javascript:alert(1)', ' JaVa\tScRiPt:alert(1)', 'data:text/html,<b>x</b>', 'vbscript:x']
+	for (const target of targets) {
+		const reported: unknown[] = []
+		const { fetch } = handler(
+			{
+				load: async () => {
+					await later(5, undefined)
+					throw new Response(null, { status: 302, headers: { location: target } })
+				},
+			},
+			{ errorPage: appErrorPage, onError: (error) => reported.push(error) },
+		)
+		const html = await (await fetch(new Request('https://example.test/stream'))).text()
+		assert.doesNotMatch(html, /http-equiv="refresh"|javascript:/i, target)
+		assert.match(html, /<p id="error">500 Internal Server Error<\/p>/, target)
+		assert.equal((reported[0] as { status?: number }).status, 500, target)
+	}
+	for (const target of ['/a?b=c:d', 'next/page', './x:y', '//cdn.example.test/x', 'https://example.test/x', 'HTTP://example.test/x']) {
+		const { fetch } = handler({
+			load: async () => {
+				await later(5, undefined)
+				throw new Response(null, { status: 302, headers: { location: target } })
+			},
+		})
+		assert.match(await (await fetch(new Request('https://example.test/stream'))).text(), /<meta http-equiv="refresh" content="0;url=[^"]+">/, target)
+	}
+})
+
+test('a title of the host comes after the title of the page, with and without earlyHead', async () => {
+	const hostHead = '<meta name="theme-color" content="#fff"><title>Host</title><script>const t = "<title>Script</title>"</script><link rel="stylesheet" href="/app.css"><!-- <title>Comment</title> -->'
+	const titles = (html: string): string[] => [...html.replace(/<script>[\s\S]*?<\/script>|<!--[\s\S]*?-->/g, '').matchAll(/<title>([^<]*)<\/title>/g)].map((found) => found[1]!)
+	const render = async (earlyHead: boolean) => {
+		const { fetch } = handler({ earlyHead, load: () => ({ title: 'T' }), head: () => ({ title: 'Page' }) }, { document: { head: hostHead } })
+		const response = await fetch(new Request('https://example.test/stream'))
+		const stream = reader(response)
+		const first = (await stream.next())!
+		return { first, html: first + (await stream.rest()) }
+	}
+	const late = await render(false)
+	const early = await render(true)
+	assert.deepEqual(titles(late.html), ['Page', 'Host'])
+	assert.deepEqual(titles(early.html), titles(late.html))
+	// The start of the early document holds back the host's title; its script and comment stay.
+	assert.doesNotMatch(early.first, /<title>Host<\/title>/)
+	assert.match(early.first, /<meta name="theme-color" content="#fff"><script>const t = "<title>Script<\/title>"<\/script><link rel="stylesheet" href="\/app.css"><!-- <title>Comment<\/title> -->/)
+	assert.ok(early.html.indexOf('<title>Page</title>') < early.html.indexOf('<title>Host</title>'))
+	assert.ok(early.html.indexOf('<title>Host</title>') < early.html.indexOf('</head>'))
+	// The error page that completes an early document keeps the same order.
+	for (const earlyHead of [false, true]) {
+		const { fetch } = handler({ earlyHead, load: () => Promise.reject(new ApiError('GONE', 410)) }, { document: { head: hostHead }, errorPage: appErrorPage })
+		assert.deepEqual(titles(await (await fetch(new Request('https://example.test/stream'))).text()), ['Error', 'Host'], `earlyHead ${String(earlyHead)}`)
+	}
 })
 
 test('redirect() and notFound() in <script server> code after the start complete the document', async () => {

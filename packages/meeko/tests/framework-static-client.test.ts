@@ -130,12 +130,11 @@ test('the static adapter writes a shell for each client page, the rewrites of th
 	// The title of a client page comes from its head in the browser: the shell has the document's.
 	assert.doesNotMatch(user, /<title>/)
 
-	// The rewrites follow the router: the prerendered /docs/[slug] comes first and keeps its 404.
+	// _redirects has only 200 rewrites (Cloudflare Pages supports no other rewrite status); nginx keeps the 404 of the prerendered /docs/[slug], which comes first.
 	assert.equal(
 		await read('_redirects'),
 		[
 			'# Generado por meeko build --adapter static: las URL de las rutas dinámicas render: "client" sirven su shell.',
-			'/docs/:slug  /404.html  404',
 			'/users/:id  /users/%5Bid%5D/index.html  200',
 			'/files/*  /files/%5B...path%5D/index.html  200',
 			'',

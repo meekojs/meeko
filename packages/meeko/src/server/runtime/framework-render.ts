@@ -920,13 +920,51 @@ const NOINDEX_META = '<meta name="robots" content="noindex">'
 const redirectStatuses = new Set([301, 302, 303, 307, 308])
 
 /**
+ * The URL of a `<meta http-equiv="refresh">` that replaces a redirect: a relative reference or an
+ * `http:` or `https:` URL. Anything else (`javascript:`, `data:`) is an error, not a navigation.
+ * Browsers drop tabs and line breaks and leading control characters before reading the scheme.
+ */
+function earlyRedirectTarget(location: string): string {
+	const normalized = location.replace(/[\t\n\r]/g, '').replace(/^[\u0000- ]+/, '')
+	const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(normalized)?.[1]?.toLowerCase()
+	if (scheme !== undefined && scheme !== 'http' && scheme !== 'https') {
+		throw new ApiError('INTERNAL_ERROR', 500, `The loader of a page with earlyHead redirected to a "${scheme}:" URL after its document started; only relative, http: and https: URLs can follow a refresh`)
+	}
+	return location
+}
+
+/** Headers of a redirect `Response` that the status and headers of the early document already cover. */
+const earlyRedirectHeaders = new Set(['location', 'cache-control', 'content-length', 'content-type'])
+
+/**
  * The end of an early document whose loader redirected: the status is already `200`, so the
  * browser follows a `<meta http-equiv="refresh">` in the `<head>` that is still open. Quotes and
- * whitespace are percent-encoded: the refresh parser would read them as the end of the URL.
+ * whitespace are percent-encoded: the refresh parser would read them as the end of the URL. A
+ * redirect with any other header (a `set-cookie` that logs out) cannot be honoured, so it fails
+ * like `context.cookies` instead of losing them.
  */
-function earlyRedirect(location: string): string {
-	const url = location.replace(/["'\s]/g, (character) => encodeURIComponent(character))
+function earlyRedirect(response: Response): string {
+	for (const name of response.headers.keys()) {
+		if (!earlyRedirectHeaders.has(name)) {
+			throw new ApiError('RESPONSE_LOCKED', 500, `RESPONSE_LOCKED: the redirect of the loader of a page with earlyHead sets the "${name}" header, but its response started before the loader; set cookies and headers in a middleware`)
+		}
+	}
+	const url = earlyRedirectTarget(response.headers.get('location')!).replace(/["'\s]/g, (character) => encodeURIComponent(character))
 	return `${NOINDEX_META}<meta http-equiv="refresh" content="0;url=${escapeHtml(url)}"></head><body></body></html>`
+}
+
+/**
+ * Splits the `<title>` tags out of the markup of the host's head. Comments, scripts, styles and
+ * templates stay whole, so a `<title>` inside them is not one.
+ */
+function splitHostTitles(markup: string): { readonly rest: string; readonly titles: string } {
+	let titles = ''
+	const rest = markup.replace(/<!--[\s\S]*?-->|<(script|style|template|noscript)\b[\s\S]*?<\/\1\s*>|<title\b[\s\S]*?<\/title\s*>/gi, (tag) => {
+		if (!/^<title/i.test(tag)) return tag
+		titles += tag
+		return ''
+	})
+	return { rest, titles }
 }
 
 /** A `Response` other than a redirect, from a loader whose document already started, as an error. */
@@ -1235,6 +1273,8 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 		let early: EarlyDocument | undefined
 		/** The `<!doctype html><html …><head><meta charset>` that the early start sent. */
 		let earlyOpen = ''
+		/** The `<title>` tags of the host's head, which the early start held back. */
+		let earlyHostTitles = ''
 		let nonce: { readonly value: string | undefined } | undefined
 		/** The nonce of this response's documents: the host's or, with Meeko's CSP, a fresh one. */
 		const requestNonce = (): string | undefined => {
@@ -1471,7 +1511,11 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					const start = headDocument(options.document, host.nonce, undefined, {}, url.pathname, theme)
 					// The entry downloads with the stylesheets; its `<script>` still runs after the payload.
 					const entry = options.clientEntry && !(options.modulePreload?.(match.route).entry ?? []).includes(options.clientEntry) ? `<link rel="modulepreload"${host.nonceAttribute} href="${escapeHtml(options.clientEntry)}">` : ''
-					const body = earlyBody(`${start.open}${host.head}${entry}${host.routePreload}`, (reason) => deferredWork.abort(reason))
+					// A `<title>` of the host waits for the managed head, as without the option: the first title
+					// of the document is the one that counts, and it must be the page's.
+					const hostHead = splitHostTitles(host.head)
+					earlyHostTitles = hostHead.titles
+					const body = earlyBody(`${start.open}${hostHead.rest}${entry}${host.routePreload}`, (reason) => deferredWork.abort(reason))
 					const response = finish(new Response(body.body, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', ...streamHeaders } }), true, noncePolicy())
 					early = {
 						response,
@@ -1691,7 +1735,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 								console.warn(message)
 							}
 						}
-						const rest = `${parts.fallback}${csrfMeta}${parts.head}${styleTags}</head>${parts.bodyOpen}<div id="app">${placed.app}</div>${placed.body}<script id="meeko-payload" type="application/json">${sentPayload}</script>${script}`
+						const rest = `${parts.fallback}${csrfMeta}${parts.head}${earlyHostTitles}${styleTags}</head>${parts.bodyOpen}<div id="app">${placed.app}</div>${placed.body}<script id="meeko-payload" type="application/json">${sentPayload}</script>${script}`
 						return early.end(body(rest, piece, closing)!)
 					}
 					const shellStart = `${parts.prefix}${csrfMeta}${parts.head}${host.head}${styleTags}</head>${parts.bodyOpen}<div id="app">`
@@ -1751,9 +1795,14 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				if (!early) return finish(error)
 				// The status went out as 200: a redirect becomes a refresh in the `<head>` that is still open,
 				// and any other response the error page of its status.
-				const location = error.headers.get('location')
-				if (redirectStatuses.has(error.status) && location) return early.end(earlyRedirect(location))
-				error = earlyResponseError(error)
+				if (redirectStatuses.has(error.status) && error.headers.get('location')) {
+					try {
+						return early.end(earlyRedirect(error))
+					} catch (rejected) {
+						// A redirect that a refresh cannot carry is a failure of the loader, with its error page.
+						error = rejected
+					}
+				} else error = earlyResponseError(error)
 			}
 			const known = error instanceof PageInputError ? new ApiError(error.code, 400) : normalizeServerError(error)
 			const requestId = requestContext?.requestId ?? fallbackRequestId
@@ -1814,7 +1863,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					const styleTags = documentStyleTags([...treeStyles, ...errorStyles], host.nonceAttribute)
 					const rest = `${styleTags}</head>${head.bodyOpen}<div id="app">${placed.app}</div>${placed.body}${host.bodyEnd}</body></html>`
 					// An early document completes its `<head>` with the error page, with status 200.
-					if (early) return early.end(`${head.fallback}${NOINDEX_META}${head.head}${rest}`)
+					if (early) return early.end(`${head.fallback}${NOINDEX_META}${head.head}${earlyHostTitles}${rest}`)
 					const document = `${head.prefix}${head.head}${host.head}${rest}`
 					return finish(
 						new Response(request.method === 'HEAD' ? null : document, {

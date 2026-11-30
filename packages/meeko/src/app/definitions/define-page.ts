@@ -446,8 +446,17 @@ export interface PageDefinition<P extends PageSchema | undefined, S extends Page
 	 * se aplican al hidratar. No cambia la navegación cliente, una petición `HEAD` ni una respuesta
 	 * con `cache` activo, que se envían como un `"stream"` normal.
 	 *
+	 * Una redirección sólo admite URL relativas, `http:` y `https:`, y un `Response` con otras
+	 * cabeceras que `Location`, `Cache-Control`, `Content-Type` y `Content-Length` (un `Set-Cookie`)
+	 * falla con `RESPONSE_LOCKED` en vez de perderlas. Un `<title>` escrito a mano en el `head` del
+	 * host sale después del de la página.
+	 *
+	 * No se combina con `cache`: una respuesta cacheable se envía como un `"stream"` normal, así que el
+	 * loader seguiría reglas distintas con y sin sesión.
+	 *
 	 * @defaultValue `false`
-	 * @throws {TypeError} En `definePage`, si no es booleano o se declara sin `render: "stream"`.
+	 * @throws {TypeError} En `definePage`, si no es booleano, se declara sin `render: "stream"` o junto a
+	 * `cache`.
 	 * @since 1.15.0
 	 * @see https://github.com/meekojs/meeko/blob/main/docs/routing-data-reference.md#enviar-el-head-antes-del-loader-earlyhead
 	 */
@@ -617,7 +626,7 @@ type DefinedMode<P extends PageSchema | undefined, S extends PageSchema | undefi
  * @param definition Opciones de ruta de la página.
  * @returns La misma definición, con el tipo de su modo de render.
  * @throws {TypeError} Si declara `render: "client"` junto con `prerenderEntries`, o `earlyHead` sin
- * `render: "stream"`.
+ * `render: "stream"` o junto a `cache`.
  * @example
  * ```html
  * <!-- app/pages/users/[id].meeko -->
@@ -682,6 +691,8 @@ export function definePage(definition: unknown): unknown {
 		if (typeof definition.earlyHead !== 'boolean') throw new TypeError('definePage: earlyHead must be a boolean')
 		// Only a stream document can send its start before the loader; elsewhere it would do nothing.
 		if (definition.earlyHead && definition.render !== 'stream') throw new TypeError(`earlyHead needs render: "stream", not render: "${typeof definition.render === 'string' ? definition.render : 'ssr'}"; remove earlyHead or stream the page`)
+		// With cache the same loader would run under different rules depending on the session.
+		if (definition.earlyHead && definition.cache !== undefined) throw new TypeError('definePage: earlyHead cannot be combined with cache; a cacheable response is sent as a regular stream, so the loader would follow different rules with and without a session')
 	}
 	return definition
 }
