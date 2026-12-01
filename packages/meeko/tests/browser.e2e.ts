@@ -961,6 +961,551 @@ browserTest('useForm en Chrome real: revalida la confirmación, lleva el 409 con
 	}
 })
 
+/** A hand-written Standard Schema factory (as Valibot would produce it), shared by the form e2e projects. */
+const standardSchemaModule = `type Issue = { message: string; path: { key: string | number }[] };
+export function issue(message: string, ...path: (string | number)[]): Issue {
+  return { message, path: path.map((key) => ({ key })) };
+}
+export function standardSchema<T>(check: (input: T) => Issue[]) {
+  return {
+    "~standard": {
+      version: 1 as const,
+      vendor: "e2e",
+      types: undefined as { input: T; output: T } | undefined,
+      validate(value: unknown): { value: T; issues?: undefined } | { issues: Issue[] } {
+        const issues = check(value as T);
+        return issues.length ? { issues } : { value: value as T };
+      },
+    },
+  };
+}
+`
+
+/**
+ * Writes `files` (plus `package.json`, the config and the shared schema helper) into a temp project, builds it and serves it
+ * with `createServerApp`; `run` receives the origin. The server and the project are closed and removed afterwards.
+ */
+async function withFormApp(name: string, files: Record<string, string>, run: (origin: string) => Promise<void>, options: { readonly sessions?: boolean } = {}): Promise<void> {
+	const project = await createTempProject(name)
+	const root = project.root
+	type ServerModule = typeof framework_server_tsTypes
+	type NodeModule = typeof node_tsTypes
+	let server: Server | undefined
+	let app: Awaited<ReturnType<ServerModule['createServerApp']>> | undefined
+	try {
+		const all: Record<string, string> = {
+			'package.json': '{"name":"form-app","private":true,"type":"module"}\n',
+			'meeko.config.mjs': 'export default { document: { idPrefix: "frm" } };\n',
+			'shared/schemas/standard.ts': standardSchemaModule,
+			...files,
+		}
+		for (const [file, contents] of Object.entries(all)) {
+			await mkdir(dirname(join(root, file)), { recursive: true })
+			await writeFile(join(root, file), contents)
+		}
+		await linkRepositoryPackages(root, ['@meekojs/meeko', 'vite'])
+		await generateServerContracts(root)
+		const built = await buildProject(root)
+		const { createServerApp, defineServerRuntime, MemorySessionStore, SessionManager } = (await import(pathToFileURL(resolve('dist/framework-server.js')).href)) as ServerModule
+		const { createNodeAssetReader, toNodeListener } = (await import(pathToFileURL(resolve('dist/node.js')).href)) as NodeModule
+		const output = (await import(pathToFileURL(join(built.output, 'index.mjs')).href)) as Pick<Parameters<ServerModule['createServerApp']>[0], 'load' | 'manifest'>
+		app = await createServerApp({
+			manifest: output.manifest,
+			load: output.load,
+			production: false,
+			// Sessions give the pages a CSRF token for the hidden `_csrf` field of a form.
+			...(options.sessions ? { runtime: defineServerRuntime(() => ({ sessions: new SessionManager({ store: new MemorySessionStore(), secure: false }), onError: () => {} })) } : {}),
+			assets: createNodeAssetReader({ root: join(built.output, 'client'), assets: output.manifest.assets ?? {} }),
+		})
+		const running = app
+		server = createHttpServer(toNodeListener((request) => running.fetch(request)))
+		await new Promise<void>((ready) => server!.listen(0, '127.0.0.1', ready))
+		await run(`http://127.0.0.1:${(server.address() as AddressInfo).port}`)
+	} finally {
+		if (server) await new Promise<void>((done) => server!.close(() => done()))
+		await app?.close()
+		await project.remove()
+	}
+}
+
+const blurSchemas = `import { issue, standardSchema } from "./standard.js";
+export interface Profile { email: string; nick: string; plan: string }
+export interface Newsletter { email: string }
+export const profileInput = standardSchema<Profile>((input) => [
+  ...(input.email.includes("@") ? [] : [issue("Escribe un correo válido.", "email")]),
+  ...(input.nick.length >= 3 ? [] : [issue("Usa al menos 3 caracteres.", "nick")]),
+  ...(input.plan !== "" ? [] : [issue("Elige un plan.", "plan")]),
+]);
+export const newsletterInput = standardSchema<Newsletter>((input) => (input.email.includes("@") ? [] : [issue("Correo no válido.", "email")]));
+`
+
+const blurPage = `<script lang="ts">
+import { newsletterInput, profileInput } from "../../shared/schemas/blur.js";
+const profile = useForm({
+  schema: profileInput,
+  initial: { email: "", nick: "", plan: "" },
+  submit: async (values) => values,
+  validateOn: "blur",
+  fieldValidateOn: { nick: "change" },
+});
+const email = useField(profile, "email");
+const nick = useField(profile, "nick");
+const plan = useField(profile, "plan");
+const news = useForm({ schema: newsletterInput, initial: { email: "" }, submit: async (values) => values, validateOn: "blur" });
+const newsEmail = useField(news, "email");
+</script>
+<template>
+  <form id="profile" on:submit="profile.submit" novalidate>
+    <label bind:for="email.id">Correo</label>
+    <input type="text" model="email.value" bind="email.attrs.value">
+    <p class="error" data-for="email" if:when="email.error.value" bind:id="email.errorId">{email.error.value}</p>
+    <span data-touched="email">{email.touched.value ? "yes" : "no"}</span>
+
+    <label bind:for="nick.id">Alias</label>
+    <input type="text" model="nick.value" bind="nick.attrs.value">
+    <p class="error" data-for="nick" if:when="nick.error.value" bind:id="nick.errorId">{nick.error.value}</p>
+    <span data-touched="nick">{nick.touched.value ? "yes" : "no"}</span>
+
+    <input type="radio" value="free" bind="plan.optionAttrs('free')" bind:checked="plan.value.value === 'free'" on:change="() => (plan.value.value = 'free')">
+    <input type="radio" value="pro" bind="plan.optionAttrs('pro')" bind:checked="plan.value.value === 'pro'" on:change="() => (plan.value.value = 'pro')">
+    <p class="error" data-for="plan" if:when="plan.error.value" bind:id="plan.errorId">{plan.error.value}</p>
+    <span data-touched="plan">{plan.touched.value ? "yes" : "no"}</span>
+    <button type="button" id="after">Después</button>
+  </form>
+  <form id="news" on:submit="news.submit" novalidate>
+    <label bind:for="newsEmail.id">Correo del boletín</label>
+    <input type="text" model="newsEmail.value" bind="newsEmail.attrs.value">
+    <p class="error" data-for="news-email" if:when="newsEmail.error.value" bind:id="newsEmail.errorId">{newsEmail.error.value}</p>
+    <span data-touched="news-email">{newsEmail.touched.value ? "yes" : "no"}</span>
+  </form>
+</template>
+`
+
+browserTest('useForm en Chrome real: validateOn blur por focusout, fieldValidateOn change tras tocar, radios con optionAttrs y dos formularios independientes', 240_000, async (browser) => {
+	await withFormApp('form-blur-e2e', { 'shared/schemas/blur.ts': blurSchemas, 'app/pages/index.meeko': blurPage }, async (origin) => {
+		const page = await browser.newPage()
+		const errors: string[] = []
+		page.on('pageerror', (error) => errors.push(error.message))
+		page.on('console', (message) => {
+			if (message.type() === 'error') errors.push(message.text())
+		})
+		await page.goto(`${origin}/`)
+		await page.waitForFunction(() => performance.getEntriesByName('meeko-hydration').length > 0)
+
+		const profile = page.locator('#profile')
+		const news = page.locator('#news')
+		const email = profile.locator('input[type="text"]').nth(0)
+		const nick = profile.locator('input[type="text"]').nth(1)
+		const newsEmail = news.locator('input[type="text"]')
+		const radios = profile.locator('input[type="radio"]')
+		const message = (key: string) => page.locator(`.error[data-for="${key}"]`)
+		const touched = (key: string) => page.locator(`[data-touched="${key}"]`).innerText()
+		const activeName = () => page.evaluate(() => document.activeElement?.getAttribute('name') ?? null)
+
+		// The two forms of the page get different ids for the same field name, and each label points to its control.
+		const emailId = (await email.getAttribute('id')) ?? ''
+		const prefix = emailId.replace(/-email$/, '')
+		assert.match(emailId, /^frm-.+-email$/)
+		assert.notEqual(emailId, await newsEmail.getAttribute('id'))
+		assert.equal(await profile.locator('label', { hasText: 'Correo' }).getAttribute('for'), emailId)
+
+		// 1. validateOn "blur": typing an invalid email shows nothing; a real focus change (Tab) shows the message.
+		await email.focus()
+		await page.keyboard.type('ada')
+		assert.equal(await message('email').count(), 0)
+		assert.equal(await touched('email'), 'no')
+		assert.equal(await email.getAttribute('aria-invalid'), null)
+		await page.keyboard.press('Tab')
+		await message('email').waitFor()
+		assert.equal(await message('email').innerText(), 'Escribe un correo válido.')
+		assert.equal(await touched('email'), 'yes')
+		assert.equal(await email.getAttribute('aria-invalid'), 'true')
+		assert.equal(await email.getAttribute('aria-describedby'), await message('email').getAttribute('id'))
+		// Only the field that lost the focus validated: nick and plan show nothing yet.
+		assert.equal(await message('nick').count(), 0)
+		assert.equal(await message('plan').count(), 0)
+		assert.equal(await activeName(), 'nick')
+
+		// 2. fieldValidateOn "change" on nick: no message while typing before it is touched ...
+		await page.keyboard.type('ab')
+		assert.equal(await message('nick').count(), 0)
+		assert.equal(await touched('nick'), 'no')
+		// ... leaving it (the focus goes to the body) touches and validates it, and from then on every change validates it.
+		await nick.blur()
+		await message('nick').waitFor()
+		assert.equal(await message('nick').innerText(), 'Usa al menos 3 caracteres.')
+		assert.equal(await touched('nick'), 'yes')
+		assert.equal(await nick.getAttribute('aria-invalid'), 'true')
+		await nick.focus()
+		await page.keyboard.press('End')
+		await page.keyboard.type('c')
+		assert.equal(await message('nick').count(), 0, 'the error of a field is revalidated on every change')
+		await page.keyboard.press('Backspace')
+		await message('nick').waitFor()
+		assert.equal(await nick.getAttribute('aria-describedby'), await message('nick').getAttribute('id'))
+
+		// 3. "blur" mode: a valid email that turns invalid while typing shows nothing until it loses the focus.
+		await email.focus()
+		await page.keyboard.press('End')
+		await page.keyboard.type('@x.es')
+		assert.equal(await message('email').count(), 0, 'a valid value clears the message')
+		for (let index = 0; index < 5; index++) await page.keyboard.press('Backspace')
+		assert.equal(await email.inputValue(), 'ada')
+		assert.equal(await message('email').count(), 0, 'in blur mode an invalid value does not show the message while typing')
+		await nick.focus()
+		await message('email').waitFor()
+
+		// 4. A radio group with optionAttrs: Tab enters it (nothing is checked), Tab leaves it and marks it touched.
+		await page.keyboard.press('Tab')
+		assert.equal(await page.evaluate(() => (document.activeElement as HTMLInputElement | null)?.value), 'free')
+		assert.equal(await touched('plan'), 'no')
+		assert.equal(await message('plan').count(), 0)
+		assert.deepEqual(await radios.evaluateAll((nodes) => nodes.map((node) => node.id)), [`${prefix}-plan__free`, `${prefix}-plan__pro`])
+		await page.keyboard.press('Tab')
+		assert.equal(await page.evaluate(() => document.activeElement?.id), 'after')
+		await message('plan').waitFor()
+		assert.equal(await message('plan').innerText(), 'Elige un plan.')
+		assert.equal(await touched('plan'), 'yes')
+		assert.equal(await radios.nth(0).getAttribute('aria-invalid'), 'true')
+		assert.equal(await radios.nth(1).getAttribute('aria-invalid'), 'true')
+		// Choosing an option clears the message and the radios stop being invalid.
+		await radios.nth(1).click()
+		assert.equal(await message('plan').count(), 0)
+		assert.equal(await radios.nth(1).getAttribute('aria-invalid'), null)
+
+		// 5. The second form is untouched by all of this, and its own blur does not reach the first.
+		assert.equal(await message('news-email').count(), 0)
+		assert.equal(await touched('news-email'), 'no')
+		const emailMessage = await message('email').innerText()
+		await newsEmail.focus()
+		await page.keyboard.type('x')
+		assert.equal(await message('news-email').count(), 0)
+		await page.keyboard.press('Tab')
+		await message('news-email').waitFor()
+		assert.equal(await message('news-email').innerText(), 'Correo no válido.')
+		assert.equal(await touched('news-email'), 'yes')
+		assert.equal(await message('email').innerText(), emailMessage)
+		assert.equal(await message('plan').count(), 0)
+		assert.equal(await message('nick').count(), 1)
+		assert.deepEqual(errors, [])
+	})
+})
+
+const arraySchemas = `import { issue, standardSchema } from "./standard.js";
+export interface Tag { label: string }
+export interface Item { name: string; tags: Tag[] }
+export interface Basket { items: Item[] }
+export const basketInput = standardSchema<Basket>((input) =>
+  input.items.flatMap((item, index) => (item.name === "bad" ? [issue("Nombre no válido.", "items", index, "name")] : [])),
+);
+`
+
+const arrayPage = `<script lang="ts">
+import type { Basket } from "../../shared/schemas/array.js";
+import { basketInput } from "../../shared/schemas/array.js";
+const initial: Basket = { items: [{ name: "uno", tags: [] }, { name: "dos", tags: [] }, { name: "tres", tags: [] }] };
+const form = useForm({ schema: basketInput, initial, submit: async (values) => values });
+const items = useFieldArray(form, "items");
+</script>
+<template>
+  <form on:submit="form.submit" novalidate>
+    <fieldset class="row" each:of="items.rows.value" each:as="row" each:key="row.key" bind:data-key="row.key">
+      <label bind:for="row.field('name').id">Nombre {row.index.value + 1}</label>
+      <input type="text" model="row.field('name').value" bind="row.field('name').attrs.value">
+      <p class="error" if:when="row.field('name').error.value" bind:id="row.field('name').errorId">{row.field('name').error.value}</p>
+      <span class="tag" each:of="row.array('tags').rows.value" each:as="tag" each:key="tag.key">
+        <input type="text" model="tag.field('label').value" bind="tag.field('label').attrs.value">
+      </span>
+      <button type="button" class="add-tag" on:click="() => row.array('tags').push({ label: 'etq' })">Etiqueta</button>
+      <button type="button" class="remove" on:click="row.remove">Quitar</button>
+    </fieldset>
+    <button type="button" id="push" on:click="() => items.push({ name: 'nuevo', tags: [] })">Añadir</button>
+    <button type="button" id="move-first" on:click="() => items.move(1, 0)">Mover 1 al inicio</button>
+    <button type="button" id="move-last" on:click="() => items.move(1, 3)">Mover 1 al final</button>
+    <button type="button" id="validate" on:click="() => form.validate()">Validar</button>
+  </form>
+</template>
+`
+
+browserTest('useFieldArray en Chrome real: push, move y remove tras hidratar conservan nodos, valores, ids y mensajes de cada fila, también con un row.array hijo', 240_000, async (browser) => {
+	await withFormApp('form-array-e2e', { 'shared/schemas/array.ts': arraySchemas, 'app/pages/index.meeko': arrayPage }, async (origin) => {
+		// SSR renders the three rows, with their keys and indexed names, before any script runs.
+		const html = await (await fetch(`${origin}/`)).text()
+		for (const [index, key] of ['r0', 'r1', 'r2'].entries()) {
+			assert.match(html, new RegExp(`data-key="${key}"`))
+			assert.match(html, new RegExp(`name="items\\.${index}\\.name"`))
+		}
+
+		const page = await browser.newPage()
+		const errors: string[] = []
+		page.on('pageerror', (error) => errors.push(error.message))
+		page.on('console', (message) => {
+			if (message.type() === 'error') errors.push(message.text())
+		})
+		await page.goto(`${origin}/`)
+		await page.waitForFunction(() => performance.getEntriesByName('meeko-hydration').length > 0)
+
+		const rowKeys = () => page.locator('fieldset.row').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-key')))
+		const row = (key: string) => page.locator(`fieldset[data-key="${key}"]`)
+		const nameInput = (key: string) => row(key).locator('input').first()
+		const inputName = (key: string) => nameInput(key).getAttribute('name')
+		const inputId = (key: string) => nameInput(key).getAttribute('id')
+		/** True when the control is the very DOM node marked by {@link tagNodes}: the expando only survives on it. */
+		const isMarked = (key: string) => nameInput(key).evaluate((node) => (node as unknown as { __mark?: string }).__mark === node.id)
+		const tagNodes = () =>
+			page.evaluate(() => {
+				for (const input of document.querySelectorAll<HTMLInputElement>('fieldset.row > input')) (input as unknown as { __mark: string }).__mark = input.id
+			})
+
+		assert.deepEqual(await rowKeys(), ['r0', 'r1', 'r2'])
+		const ids = { r0: await inputId('r0'), r1: await inputId('r1'), r2: await inputId('r2') }
+		for (const id of Object.values(ids)) assert.ok(html.includes(`id="${id}"`), `${id} comes from the SSR HTML`)
+		assert.equal(new Set(Object.values(ids)).size, 3)
+		assert.match(ids.r1 ?? '', /-items-_Rr1-name$/)
+		await tagNodes()
+
+		// Type into the rows after hydrating; the second one gets the value the schema rejects.
+		await nameInput('r0').fill('uno-x')
+		await nameInput('r1').fill('bad')
+		await nameInput('r2').fill('tres-x')
+		await page.locator('#validate').click()
+		await row('r1').locator('.error').waitFor()
+		assert.equal(await row('r1').locator('.error').innerText(), 'Nombre no válido.')
+		assert.equal(await page.locator('.error').count(), 1)
+		assert.equal(await row('r1').locator('label').getAttribute('for'), ids.r1)
+
+		// move(1, 0): the row with the message goes first, with the same node, value, id and label.
+		await page.locator('#move-first').click()
+		await page.waitForFunction(() => document.querySelector('fieldset.row')?.getAttribute('data-key') === 'r1')
+		assert.deepEqual(await rowKeys(), ['r1', 'r0', 'r2'])
+		assert.deepEqual([await inputName('r1'), await inputName('r0'), await inputName('r2')], ['items.0.name', 'items.1.name', 'items.2.name'])
+		assert.deepEqual([await nameInput('r1').inputValue(), await nameInput('r0').inputValue(), await nameInput('r2').inputValue()], ['bad', 'uno-x', 'tres-x'])
+		assert.deepEqual([await inputId('r0'), await inputId('r1'), await inputId('r2')], [ids.r0, ids.r1, ids.r2])
+		for (const key of ['r0', 'r1', 'r2']) {
+			assert.equal(await row(key).locator('label').getAttribute('for'), await inputId(key), `label of ${key}`)
+			assert.equal(await isMarked(key), true, `node of ${key}`)
+		}
+		assert.equal(await page.locator('fieldset.row').first().locator('.error').innerText(), 'Nombre no válido.', 'the message follows its row to position 0')
+		assert.equal(await page.locator('.error').count(), 1)
+		assert.equal(await row('r1').locator('label').innerText(), 'Nombre 1')
+		assert.equal(await row('r0').locator('label').innerText(), 'Nombre 2')
+
+		// push: a fourth row at the end; the others keep their nodes and values.
+		await page.locator('#push').click()
+		await row('r3').waitFor()
+		assert.deepEqual(await rowKeys(), ['r1', 'r0', 'r2', 'r3'])
+		assert.equal(await inputName('r3'), 'items.3.name')
+		assert.equal(await nameInput('r3').inputValue(), 'nuevo')
+		for (const key of ['r0', 'r1', 'r2']) assert.equal(await isMarked(key), true, `node of ${key}`)
+		assert.equal(await nameInput('r0').inputValue(), 'uno-x')
+
+		// A nested row.array: a child row appears in the second row, with indexed names for both levels.
+		await row('r0').locator('.add-tag').click()
+		const tag = row('r0').locator('.tag input')
+		await tag.waitFor()
+		assert.equal(await tag.getAttribute('name'), 'items.1.tags.0.label')
+		assert.match((await tag.getAttribute('id')) ?? '', /-items-_Rr0-tags-_Rr0-label$/)
+		await tag.fill('mi-etiqueta')
+		const tagId = await tag.getAttribute('id')
+		await tag.evaluate((node) => ((node as unknown as { __mark: string }).__mark = 'child'))
+
+		// move(1, 3): the parent travels with its child row, which keeps node, id and value; the names follow the indexes.
+		await page.locator('#move-last').click()
+		await page.waitForFunction(() => [...document.querySelectorAll('fieldset.row')].at(-1)?.getAttribute('data-key') === 'r0')
+		assert.deepEqual(await rowKeys(), ['r1', 'r2', 'r3', 'r0'])
+		assert.deepEqual([await inputName('r1'), await inputName('r2'), await inputName('r3'), await inputName('r0')], ['items.0.name', 'items.1.name', 'items.2.name', 'items.3.name'])
+		assert.equal(await tag.getAttribute('name'), 'items.3.tags.0.label')
+		assert.equal(await tag.getAttribute('id'), tagId)
+		assert.equal(await tag.inputValue(), 'mi-etiqueta')
+		assert.equal(await tag.evaluate((node) => (node as unknown as { __mark?: string }).__mark), 'child', 'the child input is the same node')
+		assert.equal(await nameInput('r0').inputValue(), 'uno-x')
+		assert.equal(await row('r1').locator('.error').innerText(), 'Nombre no válido.')
+
+		// remove: the row r3 goes; the rest renumber, keep their nodes, and the message stays with its row.
+		await row('r3').locator('.remove').click()
+		await row('r3').waitFor({ state: 'detached' })
+		assert.deepEqual(await rowKeys(), ['r1', 'r2', 'r0'])
+		assert.deepEqual([await inputName('r1'), await inputName('r2'), await inputName('r0')], ['items.0.name', 'items.1.name', 'items.2.name'])
+		assert.equal(await tag.getAttribute('name'), 'items.2.tags.0.label')
+		assert.equal(await tag.inputValue(), 'mi-etiqueta')
+		for (const key of ['r0', 'r1', 'r2']) {
+			assert.equal(await isMarked(key), true, `node of ${key}`)
+			assert.equal(await row(key).locator('label').getAttribute('for'), await inputId(key))
+		}
+		assert.equal(await page.locator('.error').count(), 1)
+		assert.equal(await row('r1').locator('.error').innerText(), 'Nombre no válido.')
+		assert.deepEqual(errors, [])
+	})
+})
+
+const orderSchemas = `import { issue, standardSchema } from "./standard.js";
+export interface Order { address: { city: string; zip: string }; items: { name: string }[] }
+export interface OrderResult { city: string; count: number }
+export const orderInput = standardSchema<Order>((input) => [
+  ...(/^\\d{5}$/.test(input.address.zip) ? [] : [issue("Código postal de 5 dígitos.", "address", "zip")]),
+  ...input.items.flatMap((item, index) => (item.name === "" ? [issue("Escribe un nombre.", "items", index, "name")] : [])),
+]);
+export const orderResult = standardSchema<OrderResult>(() => []);
+`
+
+const orderRoute = `import { ApiError, defineApiRoute } from "@meekojs/meeko/server";
+import { orderInput, orderResult } from "../../shared/schemas/order.js";
+
+export default defineApiRoute({
+  body: orderInput,
+  response: orderResult,
+  status: 201,
+  form: { echo: ["address.city", "items"] },
+  handler: ({ body }) => {
+    if (body.address.city === "Atlantis") {
+      throw new ApiError("NO_SUCH_CITY", 400, { message: "unknown city", issues: [{ path: "address.city", message: "Esa ciudad no existe." }] });
+    }
+    return { city: body.address.city, count: body.items.length };
+  },
+});
+`
+
+const loginRoute = `import { defineApiRoute } from "@meekojs/meeko/server";
+
+export default defineApiRoute({
+  contentType: "response",
+  async handler({ context }) {
+    await context.session.create({ user: "ada" });
+    return new Response(null, { status: 204 });
+  },
+});
+`
+
+const orderPage = `<script lang="ts">
+import { orderInput } from "../../shared/schemas/order.js";
+const form = useForm({
+  schema: orderInput,
+  initial: { address: { city: "", zip: "" }, items: [{ name: "" }, { name: "" }] },
+  action: "/api/orders",
+});
+const city = useField(form, "address.city");
+const zip = useField(form, "address.zip");
+const items = useFieldArray(form, "items");
+</script>
+<template>
+  <form id="order" bind="form.formAttrs.value" on:submit="form.submit">
+    <input type="hidden" name="_csrf" bind:value="form.csrfToken">
+    <input type="hidden" name="return" value="/">
+    <input type="text" model="city.value" bind="city.attrs.value">
+    <p class="error" data-for="city" if:when="city.error.value" bind:id="city.errorId">{city.error.value}</p>
+    <input type="text" model="zip.value" bind="zip.attrs.value">
+    <p class="error" data-for="zip" if:when="zip.error.value" bind:id="zip.errorId">{zip.error.value}</p>
+    <div class="row" each:of="items.rows.value" each:as="row" each:key="row.key">
+      <input type="text" model="row.field('name').value" bind="row.field('name').attrs.value">
+      <p class="error" data-for="item" if:when="row.field('name').error.value" bind:id="row.field('name').errorId">{row.field('name').error.value}</p>
+    </div>
+    <p id="form-error" if:when="form.error.value">{form.error.value}</p>
+    <p id="done" if:when="form.submitted.value">Enviado</p>
+    <button id="send">Enviar</button>
+  </form>
+</template>
+`
+
+browserTest('envío nativo sin JavaScript con rutas con puntos y echo anidado vuelve con el mensaje en el campo anidado; con JavaScript el submit por defecto envía JSON con CSRF y pinta el 400', 240_000, async (browser) => {
+	await withFormApp(
+		'form-native-e2e',
+		{ 'shared/schemas/order.ts': orderSchemas, 'server/api/orders.post.ts': orderRoute, 'server/api/login.post.ts': loginRoute, 'app/pages/index.meeko': orderPage },
+		async (origin) => {
+			// 1. Without JavaScript: the markup comes from formAttrs and carries the CSRF token and the dotted names.
+			const plain = await browser.newContext({ javaScriptEnabled: false })
+			assert.equal((await plain.request.post(`${origin}/api/login`, { headers: { origin } })).status(), 204)
+			const noScript = await plain.newPage()
+			await noScript.goto(`${origin}/`)
+			const form = noScript.locator('#order')
+			assert.equal(await form.getAttribute('method'), 'post')
+			assert.equal(await form.getAttribute('action'), '/api/orders')
+			assert.equal(await form.getAttribute('enctype'), 'multipart/form-data')
+			assert.equal(await form.getAttribute('novalidate'), '')
+			assert.ok(((await form.locator('input[name="_csrf"]').getAttribute('value')) ?? '').length > 10, 'the server renders the CSRF token')
+			assert.deepEqual(await form.locator('input[type="text"]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('name'))), ['address.city', 'address.zip', 'items.0.name', 'items.1.name'])
+			const field = (name: string) => form.locator(`input[name="${name}"]`)
+			const message = (key: string) => noScript.locator(`.error[data-for="${key}"]`)
+			/** Clicks the button and waits for the document that the 303 brings back. */
+			const submit = async (): Promise<void> => {
+				await Promise.all([noScript.waitForEvent('framenavigated'), noScript.locator('#send').click()])
+				await noScript.waitForLoadState('load')
+			}
+
+			// 2. The schema rejects a nested field (address.zip): 303 back, the message on that field, the echoed values in the inputs.
+			await field('address.city').fill('Lima')
+			await field('address.zip').fill('123')
+			await field('items.0.name').fill('Pan')
+			await field('items.1.name').fill('Vino')
+			await submit()
+			assert.equal(noScript.url(), `${origin}/`)
+			assert.equal(await message('zip').innerText(), 'Código postal de 5 dígitos.')
+			assert.equal(await field('address.zip').getAttribute('aria-invalid'), 'true')
+			assert.equal(await field('address.zip').getAttribute('aria-describedby'), await message('zip').getAttribute('id'))
+			assert.equal(await message('city').count(), 0)
+			assert.equal(await field('address.city').inputValue(), 'Lima', 'address.city is echoed')
+			assert.equal(await field('items.0.name').inputValue(), 'Pan', 'items is echoed')
+			assert.equal(await field('items.1.name').inputValue(), 'Vino')
+			assert.equal(await field('address.zip').inputValue(), '', 'zip is not in echo: it comes back empty')
+			assert.equal(await noScript.locator('#done').count(), 0)
+
+			// 3. Fixing it and resubmitting succeeds: the page comes back with submitted and no message.
+			await field('address.zip').fill('15001')
+			await submit()
+			await noScript.locator('#done').waitFor()
+			assert.equal(await noScript.locator('.error').count(), 0)
+			await plain.close()
+
+			// 4. The same page with JavaScript: the default submit posts JSON to the action, with the CSRF header, and shows the 400's issue on the nested field.
+			const scripted = await browser.newContext()
+			assert.equal((await scripted.request.post(`${origin}/api/login`, { headers: { origin } })).status(), 204)
+			const page = await scripted.newPage()
+			const errors: string[] = []
+			page.on('pageerror', (error) => errors.push(error.message))
+			page.on('console', (consoleMessage) => {
+				if (consoleMessage.type() === 'error' && !/400 \(Bad Request\)/.test(consoleMessage.text())) errors.push(consoleMessage.text())
+			})
+			const posts: { contentType: string | undefined; csrf: string | undefined; body: unknown }[] = []
+			page.on('request', (request) => {
+				if (request.method() !== 'POST' || !request.url().endsWith('/api/orders')) return
+				const headers = request.headers()
+				posts.push({ contentType: headers['content-type'], csrf: headers['x-meeko-csrf'], body: request.postDataJSON() })
+			})
+			let navigations = 0
+			page.on('framenavigated', () => navigations++)
+			await page.goto(`${origin}/`)
+			await page.waitForFunction(() => performance.getEntriesByName('meeko-hydration').length > 0)
+			const jsField = (name: string) => page.locator(`#order input[name="${name}"]`)
+			const jsMessage = (key: string) => page.locator(`.error[data-for="${key}"]`)
+			const navigationsBefore = navigations
+			await jsField('address.city').fill('Atlantis')
+			await jsField('address.zip').fill('15001')
+			await jsField('items.0.name').fill('Pan')
+			await jsField('items.1.name').fill('Vino')
+			await page.locator('#send').click()
+			await jsMessage('city').waitFor()
+			assert.equal(await jsMessage('city').innerText(), 'Esa ciudad no existe.')
+			assert.equal(await jsField('address.city').getAttribute('aria-invalid'), 'true')
+			assert.equal(await page.locator('#done').count(), 0)
+			assert.equal(posts.length, 1)
+			assert.match(posts[0]!.contentType ?? '', /^application\/json/)
+			assert.ok((posts[0]!.csrf ?? '').length > 10, 'the JSON request carries the CSRF header')
+			assert.deepEqual(posts[0]!.body, { address: { city: 'Atlantis', zip: '15001' }, items: [{ name: 'Pan' }, { name: 'Vino' }] })
+			assert.equal(navigations, navigationsBefore, 'with JavaScript the form does not navigate')
+
+			// Changing the city drops the server's message; the next submission succeeds.
+			await jsField('address.city').fill('Lima')
+			assert.equal(await jsMessage('city').count(), 0)
+			await page.locator('#send').click()
+			await page.locator('#done').waitFor()
+			assert.equal(posts.length, 2)
+			assert.equal(navigations, navigationsBefore)
+			assert.deepEqual(errors, [])
+			await scripted.close()
+		},
+		{ sessions: true },
+	)
+})
+
 browserTest('named layouts: the page chooses the layout and its props, the same layout keeps its state and another replaces it', 240_000, async (browser) => {
 	const project = await createTempProject('named-layouts-e2e')
 	const root = project.root
