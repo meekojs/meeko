@@ -121,7 +121,7 @@ ${server.logs().slice(-2000)}`,
 	assert.equal(new URL(page.url()).pathname, '/en/login')
 	assert.equal(new URL(page.url()).searchParams.get('next'), '/en/sources?site=ui')
 	assert.equal(await page.getAttribute('html', 'lang'), 'en')
-	assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), 'Sign in')
+	assert.equal((await page.getByRole('heading', { level: 1 }).textContent())?.trim(), 'Sign in')
 
 	// The validation and the failure of the login, in English.
 	await page.getByRole('button', { name: 'Sign in' }).click()
@@ -189,7 +189,7 @@ ${server.logs().slice(-2000)}`,
 	// The HTML of the server, before any JavaScript, is in English too.
 	const html = await (await fetch(`${origin}/en/translations`, { headers: { cookie: headers.cookie } })).text()
 	assert.match(html, /<html[^>]* lang="en"/)
-	assert.match(html, /<h1[^>]*>(?:<!--[^>]*-->)*Translations/)
+	assert.match(html, /<h1[^>]*>(?:\s|<!--[^>]*-->|<span[^>]*>)*Translations</)
 	assert.doesNotMatch(html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, ''), /Cerrar sesión|Saltar al contenido|Traducciones/)
 
 	// A page that does not exist: 404 in the language of the address; /es/ is not an address.
@@ -206,7 +206,7 @@ ${server.logs().slice(-2000)}`,
 	await page.waitForURL((address) => address.pathname === '/sources' && address.search === '?site=ui', { timeout: 60_000 })
 	await hydrated()
 	assert.equal(await page.getAttribute('html', 'lang'), 'es')
-	assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), 'Fuentes')
+	assert.equal((await page.getByRole('heading', { level: 1 }).textContent())?.trim(), 'Fuentes')
 	assert.equal((await browserContext.cookies(origin)).find((cookie) => cookie.name === 'meeko-dashboard-locale')?.value, 'es', 'the choice is remembered')
 	await page.locator('header nav a[hreflang="en"]').click()
 	await page.waitForURL((address) => address.pathname === '/en/sources', { timeout: 60_000 })

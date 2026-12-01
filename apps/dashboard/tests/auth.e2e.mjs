@@ -63,7 +63,7 @@ test('the administrator logs in, navigates and logs out', { skip: url ? false : 
 		await hydrated()
 		assert.equal(new URL(page.url()).pathname, '/login')
 		assert.equal(new URL(page.url()).searchParams.get('next'), '/sources?site=ui')
-		assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), 'Iniciar sesión')
+		assert.equal((await page.getByRole('heading', { level: 1 }).textContent())?.trim(), 'Iniciar sesión')
 		assert.equal(await page.getByRole('navigation', { name: 'Secciones' }).count(), 0, 'no sections before the login')
 		assert.equal(await page.getByLabel('Contraseña').getAttribute('autocomplete'), 'current-password')
 		await page.screenshot({ path: join(screenshots, 'login-desktop.png') })
@@ -83,7 +83,7 @@ test('the administrator logs in, navigates and logs out', { skip: url ? false : 
 		await page.getByLabel('Contraseña').fill(account.password)
 		await Promise.all([page.waitForURL(`${origin}/sources?site=ui`), page.getByRole('button', { name: 'Entrar' }).click()])
 		await hydrated()
-		assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), 'Fuentes')
+		assert.equal((await page.getByRole('heading', { level: 1 }).textContent())?.trim(), 'Fuentes')
 		assert.equal((await page.getByTitle('Sesión iniciada').first().textContent())?.trim(), account.username)
 		const cookie = (await page.context().cookies(origin)).find((item) => item.name === 'meeko-dashboard.sid')
 		assert.ok(cookie?.httpOnly, 'the session cookie is HttpOnly')
@@ -103,7 +103,7 @@ test('the administrator logs in, navigates and logs out', { skip: url ? false : 
 
 		// Logging out is a POST with the CSRF token; afterwards every page asks for the login again.
 		await Promise.all([page.waitForURL(/\/login$/), page.getByRole('button', { name: 'Cerrar sesión' }).click()])
-		assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), 'Iniciar sesión')
+		assert.equal((await page.getByRole('heading', { level: 1 }).textContent())?.trim(), 'Iniciar sesión')
 		assert.equal(
 			(await page.context().cookies(origin)).some((item) => item.name === 'meeko-dashboard.sid'),
 			false,
@@ -153,7 +153,7 @@ test('the administrator logs in, navigates and logs out', { skip: url ? false : 
 		assert.equal(await plain.getByLabel('Contraseña').inputValue(), '')
 		await plain.getByLabel('Contraseña').fill(account.password)
 		await Promise.all([plain.waitForURL(`${origin}/moderation`), plain.getByRole('button', { name: 'Entrar' }).click()])
-		assert.equal(await plain.getByRole('heading', { level: 1 }).textContent(), 'Moderación')
+		assert.equal((await plain.getByRole('heading', { level: 1 }).textContent())?.trim(), 'Moderación')
 		await Promise.all([plain.waitForURL(/\/login$/), plain.getByRole('button', { name: 'Cerrar sesión' }).click()])
 		await plain.close()
 	} catch (error) {

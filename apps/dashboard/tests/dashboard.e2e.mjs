@@ -120,7 +120,7 @@ test('the dashboard shows the overview, filters the sources, opens a detail and 
 	// Resumen: counts of the temporary schema, and its link to the edited sources.
 	await page.goto(origin, { waitUntil: 'networkidle' })
 	await hydrated()
-	assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), 'Resumen')
+	assert.equal((await page.getByRole('heading', { level: 1 }).textContent())?.trim(), 'Resumen')
 	const framework = page.getByRole('row', { name: /^Framework/ }).first()
 	assert.match((await framework.textContent()) ?? '', /2/)
 	assert.match((await page.getByRole('region', { name: 'Publicación' }).textContent()) ?? '', new RegExp(`#${second}`))
