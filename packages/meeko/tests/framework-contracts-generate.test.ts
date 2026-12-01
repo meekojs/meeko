@@ -366,6 +366,54 @@ export default defineApiRoute({ params: userIdParams, handler: async () => {} })
 	}
 })
 
+test('server contract generator declares the POST routes that accept a native form', async () => {
+	const root = await fixture()
+	try {
+		const api = (name: string, source: string): Promise<void> => writeFile(join(root, 'server', 'api', name), `import { defineApiRoute } from "@meekojs/meeko/server";\nimport { createUserBody, userIdParams, userSchema } from "../../${name.includes('/') ? '../' : ''}shared/schemas/user.js";\n${source}\n`)
+		await mkdir(join(root, 'server', 'api', 'posts'), { recursive: true })
+		await api('feedback.post.ts', 'export default defineApiRoute({ body: createUserBody, response: userSchema, form: true, handler: async () => ({ id: "1", name: "Ada" }) });')
+		await api('upload.post.ts', 'export default defineApiRoute({ body: createUserBody, response: userSchema, form: { files: true, echo: ["name"] }, handler: async () => ({ id: "1", name: "Ada" }) });')
+		await api('plain.post.ts', 'export default defineApiRoute({ body: createUserBody, response: userSchema, form: { files: false }, status: 201, handler: async () => ({ id: "1", name: "Ada" }) });')
+		await api('proxy.post.ts', 'export default defineApiRoute({ body: createUserBody, contentType: "response", form: true, handler: async () => new Response(null) });')
+		await api('bare.post.ts', 'export default defineApiRoute({ response: userSchema, form: true, handler: async () => ({ id: "1", name: "Ada" }) });')
+		await api('nobody.post.ts', 'export default defineApiRoute({ status: 204, form: true, handler: async () => {} });')
+		await api('json.post.ts', 'export default defineApiRoute({ body: createUserBody, response: userSchema, handler: async () => ({ id: "1", name: "Ada" }) });')
+		await api('off.post.ts', 'export default defineApiRoute({ body: createUserBody, response: userSchema, form: false, handler: async () => ({ id: "1", name: "Ada" }) });')
+		await api('search.get.ts', 'export default defineApiRoute({ response: userSchema, form: true, handler: async () => ({ id: "1", name: "Ada" }) });')
+		await api('posts/[id].post.ts', 'export default defineApiRoute({ params: userIdParams, body: createUserBody, response: userSchema, form: true, handler: async () => ({ id: "1", name: "Ada" }) });')
+		await api('posts/[id].delete.ts', 'export default defineApiRoute({ params: userIdParams, status: 204, form: true, handler: async () => {} });')
+		const generated = await generateServerContracts(root)
+		const declaration = await readFile(generated.types, 'utf8')
+		const block = declaration.match(/declare module "@meekojs\/meeko\/framework" \{\n {2}interface GeneratedFormActions \{\n([\s\S]*?)\n {2}\}\n\}/)
+		assert.ok(block, 'GeneratedFormActions is augmented')
+		const entries = new Map([...block[1]!.matchAll(/^ {4}("[^"]+"): (\{[^\n]*\});$/gm)].map((match) => [JSON.parse(match[1]!) as string, match[2]!]))
+		assert.deepEqual([...entries.keys()], ['/api/bare', '/api/feedback', '/api/nobody', '/api/plain', '/api/posts/[id]', '/api/proxy', '/api/upload'])
+		assert.match(entries.get('/api/feedback')!, /^\{ body: __Input<[^>]+\["createUserBody"\]>; result: __Output<[^>]+\["userSchema"\]>; files: false \}$/)
+		assert.match(entries.get('/api/upload')!, /; files: true \}$/)
+		assert.match(entries.get('/api/plain')!, /; files: false \}$/)
+		assert.match(entries.get('/api/posts/[id]')!, /^\{ body: __Input<[^>]+\["createUserBody"\]>; result: __Output<[^>]+\["userSchema"\]>; files: false \}$/)
+		assert.match(entries.get('/api/proxy')!, /^\{ body: __Input<[^>]+>; result: Response; files: false \}$/)
+		assert.match(entries.get('/api/bare')!, /^\{ body: undefined; result: __Output<[^>]+>; files: false \}$/)
+		assert.equal(entries.get('/api/nobody'), '{ body: undefined; result: undefined; files: false }')
+		for (const absent of ['/api/json', '/api/off', '/api/search']) assert.ok(!entries.has(absent), `${absent} is not a form action`)
+		// The DELETE twin of the dynamic route is not a form action; only its POST is.
+		assert.equal([...entries.keys()].filter((key) => key === '/api/posts/[id]').length, 1)
+		assert.doesNotMatch(declaration, /"\/api\/posts\/\[id\]": \{ body: undefined; result: undefined/)
+	} finally {
+		await rm(root, { recursive: true, force: true })
+	}
+})
+
+test('server contract generator writes no GeneratedFormActions without a route that declares form', async () => {
+	const root = await fixture()
+	try {
+		const generated = await generateServerContracts(root)
+		assert.doesNotMatch(await readFile(generated.types, 'utf8'), /GeneratedFormActions/)
+	} finally {
+		await rm(root, { recursive: true, force: true })
+	}
+})
+
 test('server contract generator types simple compositions of shared schemas through a generated module', async () => {
 	const root = await fixture()
 	try {

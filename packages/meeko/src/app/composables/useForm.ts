@@ -1,4 +1,5 @@
 import type { ReadonlySignal, Signal } from '../../core/reactivity'
+import type { FormAction } from '../../framework'
 import type { ValidationIssue } from '../../shared/clients'
 import type { FormFlash } from '../../shared/form-flash'
 
@@ -273,10 +274,12 @@ interface FormOptions<Values, Output, Result> {
 	 * como `"/api/feedback"`. Cuando el navegador vuelve de ese envío, el SSR pinta su resultado:
 	 * `errors`, `error` y `failure` de un error, o `submitted` de un envío correcto, y los valores de
 	 * los campos que el endpoint lista en `form.echo` (por defecto ninguno: los demás campos parten
-	 * de `initial`). La hidratación los conserva.
+	 * de `initial`). La hidratación los conserva. Desde 1.15 se tipa con las rutas de API que
+	 * declaran `form` ({@link FormAction}): el editor la completa y `meeko check` rechaza una ruta
+	 * que no existe o que no acepta formularios nativos.
 	 * @since 1.7.0
 	 */
-	readonly action?: string
+	readonly action?: FormAction
 }
 
 /**

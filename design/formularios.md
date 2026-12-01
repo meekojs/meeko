@@ -226,7 +226,7 @@ function useFieldArray<Values, Result, P extends ArrayPaths<Values>>(form: Form<
 
 Un commit por paso, con sus pruebas, su documentación (es y en), su entrada de CHANGELOG y, si añade API, su fila en `docs/stability.md`.
 
-1. **`action` tipado.** Generador (`form` y `files` de cada ruta, `GeneratedFormActions`, `FormAction`) y tipo de `useForm`. Pruebas: generación con rutas estáticas, dinámicas, sin `form` y con `GET`; `meeko check` acepta y rechaza `action`.
+1. **`action` tipado.** Generador (`form` y `files` de cada ruta, `GeneratedFormActions`, `FormAction`) y tipo de `useForm`. Pruebas: generación con rutas estáticas, dinámicas, sin `form` y con `GET`; `meeko check` acepta y rechaza `action`. **Hecho.** Las declaraciones generadas entran en el proyecto `app` (`generatedIncludes` de `framework/type-declarations.ts`), no en el `server`: allí `action` sigue aceptando `string`. Con rutas generadas, un `action` de tipo `string` (no literal) pasa a ser un error de tipos.
 2. **Fase 1 de composables.** `useField`, estado por campo, `validateOn`, `focusout`, `validate`, `setErrors`, `submitCount`, `validating`/`submitting`. Pruebas: SSR, hidratación (IDs y estado vacío), actualizaciones en cada modo, flash nativa, liberación del listener al desmontar y dos formularios en la misma página.
 3. **`form.formAttrs` y `submit` por defecto.** Pruebas: atributos con y sin schema y archivos; envío por defecto con CSRF, `400` con issues y `409`.
 4. **Diagnósticos `MEEK146`–`MEEK150` y editor.** Pruebas: cada código con su caso positivo y negativo, cada acción rápida, hover y definición de `action`.

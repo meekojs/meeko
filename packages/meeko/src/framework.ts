@@ -138,6 +138,46 @@ export type DataKey = keyof GeneratedDataKeys | (string & {})
 export interface GeneratedDataKeys {}
 
 /**
+ * Rutas de API que aceptan un formulario nativo, por su ruta (`"/api/feedback"`, con los segmentos
+ * dinámicos entre corchetes como `"/api/posts/[id]"`). Está vacía en el paquete: la amplían las
+ * declaraciones generadas en `.meeko/types/server-contracts.d.ts` con cada ruta `POST` de
+ * `server/api` que declara `form`, con el tipo de su `body`, el de su resultado y si acepta
+ * archivos (`form: { files: true }`). Alimenta {@link FormAction}.
+ *
+ * @since 1.15.0
+ * @example
+ * ```ts
+ * // .meeko/types/server-contracts.d.ts (generado por meeko check y meeko dev)
+ * declare module "@meekojs/meeko/framework" {
+ *   interface GeneratedFormActions {
+ *     "/api/feedback": { body: { comment: string }; result: { id: string }; files: false };
+ *   }
+ * }
+ * ```
+ */
+export interface GeneratedFormActions {}
+
+/** Una ruta de {@link GeneratedFormActions} con cada `[param]` o `[...resto]` como `${string}`. */
+type FormActionPattern<K extends string> = K extends `${infer Head}[${string}]${infer Tail}` ? `${Head}${string}${FormActionPattern<Tail>}` : K
+
+/**
+ * Valor de `action` de `useForm`: la ruta de una API que declara `form`. Es la unión de las rutas
+ * de {@link GeneratedFormActions} con los segmentos dinámicos como plantilla (`/api/posts/${string}`)
+ * y, además, cada una seguida de una query (`/api/feedback?from=home`). Con ella el editor completa
+ * `action`, y el editor, `meeko check` y `meeko build` rechazan una ruta que no existe o que no
+ * declara `form`. Sin tipos generados (librerías, pruebas) acepta cualquier cadena.
+ *
+ * @since 1.15.0
+ * @example
+ * ```ts
+ * import type { FormAction } from "@meekojs/meeko/framework";
+ *
+ * const action: FormAction = "/api/feedback";
+ * ```
+ */
+export type FormAction = keyof GeneratedFormActions extends never ? string : FormActionPattern<keyof GeneratedFormActions & string> | `${FormActionPattern<keyof GeneratedFormActions & string>}?${string}`
+
+/**
  * Temas de la aplicación. Está vacía en el paquete: con `theme` en `meeko.config.ts`, la amplían
  * las declaraciones generadas en `.meeko/types/routes.d.ts` (`meeko check`), y con ellas
  * `useTheme()` tipa sus temas como la unión literal de `themes`. Sin esas declaraciones, los
