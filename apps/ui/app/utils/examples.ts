@@ -787,4 +787,43 @@ export default defineMeekoConfig({
 const close: IconName = 'lucide:x'`,
 	iconLocal: `<!-- app/icons/paw.svg -->
 <AppIcon name="local:paw" label="Meeko" size="1.5em" />`,
+	colorsSurface: `<!-- La variante y el color de la card eligen su superficie; lo de dentro la hereda -->
+<UICard title="Plan Pro" variant="solid" color="primary">
+  <p>Texto de contraste, sin escribir ninguna clase de color.</p>
+  <UIButton color="auto">Elegir</UIButton>
+</UICard>`,
+	colorsAuto: `<!-- En la página es primary; en una card sólida, el color de su texto; en una suave, su escala -->
+<UIButton color="auto">Guardar</UIButton>
+<UIBadge color="auto" variant="soft">Nuevo</UIBadge>
+<UIInput color="auto" placeholder="Correo" />`,
+	colorsNested: `<UICard variant="solid" color="primary" title="Primario">
+  <UIButton color="auto">Se invierte: blanco sobre violeta</UIButton>
+  <UICard variant="solid" color="warning" title="Aviso, dentro">
+    <UIButton color="auto">Se invierte otra vez: del color del aviso</UIButton>
+    <UICard variant="surface" color="neutral" title="Neutra, dentro de las dos">
+      <UIButton color="auto">Vuelve a ser primary</UIButton>
+    </UICard>
+  </UICard>
+</UICard>`,
+	colorsTheme: `<!-- Una isla oscura dentro de una aplicación clara: basta el atributo y una superficie que pinte -->
+<section data-theme="dark" class="bg-ui-surface text-ui-foreground p-6">
+  <UIButton color="auto">Guardar</UIButton>
+  <UICard variant="soft" color="info" title="También sigue la isla" />
+</section>`,
+	colorsCustom: `<!-- Cualquier color CSS: el texto y color="auto" se calculan desde él -->
+<UICard surface="#7c3aed" title="Violeta propio">
+  <UIButton color="auto">Elegir</UIButton>
+</UICard>
+<UICard bind:surface="brand.value" title="Desde una variable" />`,
+	colorsMeasure: `// Sólo para una demostración o una prueba: un componente nunca mide.
+const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+function resolve(color: string): [number, number, number] {
+  canvas.fillStyle = '#000'
+  canvas.fillStyle = color // color-mix(), oklab() y light-dark() pasan a sRGB
+  canvas.fillRect(0, 0, 1, 1)
+  const [r, g, b] = canvas.getImageData(0, 0, 1, 1).data
+  return [r, g, b]
+}
+const style = getComputedStyle(document.querySelector('button')!)
+const ratio = contrast(resolve(style.color), resolve(style.backgroundColor))`,
 } as const

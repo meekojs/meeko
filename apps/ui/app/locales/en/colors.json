@@ -1,0 +1,104 @@
+{
+	"colors": {
+		"title": "Contextual color",
+		"description": "Every surface declares its colors and what is inside inherits them: text, borders, focus and color=\"auto\" change on their own when you nest.",
+		"intro": "A primary button has no fixed color: it has the one its surface asks for. On the page it is violet; on a <code>solid</code> card it is the color of that card's text; on a <code>soft</code> one, its own scale. Meeko UI solves it with CSS variables that every surface declares and its descendants inherit, with no rule per combination. This guide explains them, tests them in a real browser and measures the contrast of every sample while you read.",
+		"level": {
+			"aaa": "AAA",
+			"aa": "AA",
+			"ui": "3:1",
+			"fail": "too low"
+		},
+		"sample": {
+			"foreground": "Main text",
+			"muted": "Secondary text",
+			"subtle": "Icons and decoration"
+		},
+		"levels": {
+			"title": "The four levels",
+			"intro": "Every level consumes the previous one, and only the third changes from one surface to another. An application overrides the second (<code>ui.tokens</code> or its CSS) and everything else follows.",
+			"caption": "Color levels",
+			"primitives": "1. Primitives",
+			"primitivesText": "The 12-step scales, in light and dark, and the optional Radix hues. They do not change.",
+			"semantic": "2. Semantic",
+			"semanticText": "The brand and state colors, with their contrast pair: `--ui-color-primary-9`, `--ui-color-primary-contrast`, `--ui-color-text`. They are the source of the values and what `ui.tokens` overrides.",
+			"context": "3. Contextual",
+			"contextText": "What every surface declares for its content: the background, the text, the borders, the focus and the scale of the accent. Descendants inherit them.",
+			"component": "4. Component",
+			"componentText": "The local tone of a control, `tone-primary`, `tone-auto`…, and the own tokens of a component."
+		},
+		"tokens": {
+			"title": "The contextual tokens",
+			"intro": "The root (<code>:root</code> and any <code>[data-theme]</code>) and every surface declare them. Write your rules with them, not with <code>--ui-color-*</code>, so they follow the surface they are painted on. The middle column is the Tailwind name.",
+			"caption": "Contextual tokens and their utilities",
+			"surface": "The background of the current surface.",
+			"foreground": "Text. 4.5:1 on the surface.",
+			"muted": "Secondary text. 4.5:1.",
+			"subtle": "Icons and decoration. 3:1.",
+			"placeholder": "The placeholder of a field. 4.5:1 on `--ui-control`.",
+			"border": "Separators and decorative borders.",
+			"borderStrong": "The border of a form control. 3:1.",
+			"control": "The background of a field and of a neutral control, and its states.",
+			"row": "The background of a neutral row, option or item.",
+			"focus": "The focus ring. 3:1 on the surface.",
+			"accent": "The scale of the context's accent, which is what `color=\"auto\"` paints: `bg-ui-accent` (9), `-hover` (10), `-text` (11), `-soft` (3), `-border` (7).",
+			"accentContrast": "The text on `bg-ui-accent`.",
+			"autofill": "The tint of an autofilled field."
+		},
+		"playground": {
+			"heading": "Try it",
+			"intro": "Pick a surface, and a theme that can be the page's own or a light or dark island inside it (<code>data-theme</code>), add a nested surface, or give <code>surface</code> any color. Every button paints with the context it inherits; the number beside it is its real contrast, measured in your browser.",
+			"reading": "The <code>color=\"auto\"</code> row always reads well: it is the accent of the surface. The row below repeats the same button with an explicit color, which does not know which surface it is on and so can vanish on one of the same color. Hover or tab through the buttons: the contrast you see is that of the current state.",
+			"theme": "Theme",
+			"variant": "Card variant",
+			"custom": "Own color (surface)",
+			"source": "Color",
+			"nested": "Nested surface",
+			"innerVariant": "Nested variant",
+			"innerColor": "Nested color",
+			"title": "Outer surface",
+			"description": "What is inside inherits its colors.",
+			"innerTitle": "Nested surface"
+		},
+		"surfaces": {
+			"title": "Surfaces",
+			"intro": "A surface paints its background and its text and declares the contextual tokens again for its content. <code>UICard</code>, <code>UILinkCard</code>, <code>UIAlert</code>, <code>UIToast</code>, <code>UIModal</code>, <code>UIDrawer</code>, <code>UIPopover</code> and the bars of <code>UIHeader</code> and <code>UIPage</code>, among others, use them. In a card, the variant and the color choose it: <code>solid</code> is the solid family (contrast text), <code>soft</code> and <code>subtle</code> the soft ones (text from the scale) and <code>surface</code> the neutral one.",
+			"transparent": "<code>outline</code>, <code>ghost</code>, <code>plain</code>, <code>link</code> and <code>glass</code> do not create a surface: they consume the one around them. An <code>outline</code> card inside a <code>solid</code> one keeps painting contrast text."
+		},
+		"auto": {
+			"title": "color=\"auto\"",
+			"intro": "<code>color=\"auto\"</code> is the accent of the current surface. On the page, in a neutral card or in a popover it equals <code>primary</code>; on a solid surface it inverts (the button is the color of the surface's text and its text is the color of the background), and on a soft one it uses the scale of that surface. You never have to choose it from the background. Ask for it on any component that has <code>color</code>: <code>UIButton</code>, <code>UIIconButton</code>, <code>UICopyButton</code>, <code>UIBadge</code>, <code>UIInput</code>…"
+		},
+		"nested": {
+			"title": "Nesting",
+			"intro": "Every level declares the context again, so the nearest surface wins and nothing needs repeating. A solid primary, a solid warning inside it and a neutral card inside that: the three texts and every button keep their contrast.",
+			"primary": "Solid primary",
+			"warning": "Solid warning, inside",
+			"neutral": "Neutral, inside both"
+		},
+		"themes": {
+			"title": "Nested themes",
+			"intro": "<code>data-theme=\"light\"</code> and <code>data-theme=\"dark\"</code> work on any element, not only on the root: the palettes and the context of the page are declared again inside it and <code>color-scheme</code> changes with it. A dark island inside a light application, or the other way round, is a container with the attribute, and the components follow it. These two islands are always in their theme, whatever the page's is.",
+			"light": "Light island",
+			"dark": "Dark island"
+		},
+		"states": {
+			"title": "States",
+			"intro": "Hover, focus and pressed are computed on the surface, not on a constant. Here a <code>color=\"auto\"</code> button of three variants is at rest, pressed (<code>pressed</code>) and disabled. Hover or tab through them: the number is measured again with the state at hand. Disabled is measured without its opacity: WCAG exempts it.",
+			"card": "Soft surface of the info color",
+			"rest": "Rest",
+			"pressed": "Pressed",
+			"disabled": "Disabled"
+		},
+		"custom": {
+			"title": "Own surface",
+			"intro": "The <code>surface</code> prop gives a card (and any component with a surface) any color: it becomes a solid surface, and the colors of its content come from it. With a light color, such as yellow, the text and <code>color=\"auto\"</code> turn dark on their own."
+		},
+		"measure": {
+			"title": "What is guaranteed and what is not",
+			"intro": "The numbers on this page are computed by a script, only for this demo: it reads the computed color of every sample, converts it to sRGB with a canvas (so <code>color-mix()</code>, <code>oklab()</code> and <code>light-dark()</code> become channels) and applies the WCAG 2 formula. A component never does that: its contrast comes from the scales and the pairs that already exist. Without JavaScript everything paints the same and the numbers stay as a dash.",
+			"limits": "Solid surfaces mix the contrast text with their color for secondary text, borders and control backgrounds, and a mix does not guarantee a contrast on its own: that is why a real browser measures every surface, tone and variant in the tests. What does not establish a context is outside the guarantee: a background with transparency, an image or a gradient behind the content, and a color you choose with a utility (<code>bg-red-500</code>) inside a surface.",
+			"more": "The tokens and the code to write a component with context are in the <docs>UI reference</docs> and in the <theming>theming and customization</theming> guide."
+		}
+	}
+}

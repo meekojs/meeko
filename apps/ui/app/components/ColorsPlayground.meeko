@@ -1,0 +1,209 @@
+<script lang="ts">
+	/* eslint-disable meeko/prefer-ui-components -- La muestra de color nativa es la que da un valor CSS cualquiera a `surface`. */
+	import type { UIButtonColor } from '@meekojs/ui/runtime'
+
+	// The playground of /colors: a surface inside a theme that can be the page's own or a light or dark island, an
+	// optional surface inside it, and a custom color. What it paints is `<ColorsSample>`, which reads the context.
+	const props = defineProps<{ ratios: Record<string, number> }>()
+
+	const { t } = useI18n()
+	const uid = useId()
+	const themes = ['inherit', 'light', 'dark'] as const
+	const variants = ['solid', 'soft', 'subtle', 'surface', 'outline', 'glass', 'plain'] as const
+	const colors = ['neutral', 'primary', 'secondary', 'success', 'info', 'warning', 'danger'] as const
+
+	const theme = signal<(typeof themes)[number] | null>('inherit')
+	const variant = signal<(typeof variants)[number] | null>('solid')
+	const color = signal<(typeof colors)[number] | null>('primary')
+	const custom = signal(false)
+	const customColor = signal('#7c3aed')
+	const nested = signal(true)
+	const innerVariant = signal<(typeof variants)[number] | null>('soft')
+	const innerColor = signal<(typeof colors)[number] | null>('warning')
+
+	const island = computed(() => (theme.value === 'light' || theme.value === 'dark' ? theme.value : undefined))
+	const surface = computed(() => (custom.value ? customColor.value : undefined))
+	const compare = computed<UIButtonColor>(() => color.value ?? 'primary')
+	const innerCompare = computed<UIButtonColor>(() => innerColor.value ?? 'warning')
+</script>
+
+<template>
+	<div class="docs-actions colors-controls">
+		<UIField
+			bind:id="uid + '-theme'"
+			bind:label="t('colors.playground.theme')"
+		>
+			<snippet
+				name="default"
+				params="id, describedBy"
+			>
+				<UISelect
+					class="min-w-32"
+					model="theme"
+					bind:options="themes"
+					bind:id="id"
+					bind:describedBy="describedBy"
+				/>
+			</snippet>
+		</UIField>
+		<UIField
+			bind:id="uid + '-variant'"
+			bind:label="t('colors.playground.variant')"
+		>
+			<snippet
+				name="default"
+				params="id, describedBy"
+			>
+				<UISelect
+					class="min-w-32"
+					model="variant"
+					bind:options="variants"
+					bind:id="id"
+					bind:describedBy="describedBy"
+				/>
+			</snippet>
+		</UIField>
+		<UIField
+			label="Color"
+			bind:id="uid + '-color'"
+		>
+			<snippet
+				name="default"
+				params="id, describedBy"
+			>
+				<UISelect
+					class="min-w-32"
+					model="color"
+					bind:options="colors"
+					bind:id="id"
+					bind:describedBy="describedBy"
+				/>
+			</snippet>
+		</UIField>
+		<UISwitch
+			model="custom"
+			bind:label="t('colors.playground.custom')"
+		/>
+		<label
+			class="colors-picker"
+			bind:for="uid + '-source'"
+		>
+			<span>{t('colors.playground.source')}</span>
+			<input
+				type="color"
+				model="customColor"
+				bind:id="uid + '-source'"
+				bind:disabled="!custom.value"
+			/>
+		</label>
+		<UISwitch
+			model="nested"
+			bind:label="t('colors.playground.nested')"
+		/>
+	</div>
+	<div
+		if:when="nested.value"
+		class="docs-actions colors-controls"
+	>
+		<UIField
+			bind:id="uid + '-inner-variant'"
+			bind:label="t('colors.playground.innerVariant')"
+		>
+			<snippet
+				name="default"
+				params="id, describedBy"
+			>
+				<UISelect
+					class="min-w-32"
+					model="innerVariant"
+					bind:options="variants"
+					bind:id="id"
+					bind:describedBy="describedBy"
+				/>
+			</snippet>
+		</UIField>
+		<UIField
+			bind:id="uid + '-inner-color'"
+			bind:label="t('colors.playground.innerColor')"
+		>
+			<snippet
+				name="default"
+				params="id, describedBy"
+			>
+				<UISelect
+					class="min-w-32"
+					model="innerColor"
+					bind:options="colors"
+					bind:id="id"
+					bind:describedBy="describedBy"
+				/>
+			</snippet>
+		</UIField>
+	</div>
+	<div
+		class="colors-island"
+		bind:data-theme="island.value"
+	>
+		<UICard
+			bind:title="t('colors.playground.title')"
+			bind:description="t('colors.playground.description')"
+			bind:variant="variant.value ?? 'solid'"
+			bind:color="color.value ?? 'primary'"
+			bind:surface="surface.value"
+		>
+			<ColorsSample
+				scope="play"
+				bind:ratios="props.ratios"
+				bind:compare="compare.value"
+			/>
+			<UICard
+				if:when="nested.value"
+				class="colors-inner"
+				bind:title="t('colors.playground.innerTitle')"
+				bind:variant="innerVariant.value ?? 'soft'"
+				bind:color="innerColor.value ?? 'warning'"
+			>
+				<ColorsSample
+					scope="inner"
+					bind:ratios="props.ratios"
+					bind:compare="innerCompare.value"
+					bind:variants="['solid', 'soft', 'outline', 'ghost', 'link']"
+				/>
+			</UICard>
+		</UICard>
+	</div>
+</template>
+
+<style>
+	.colors-controls {
+		align-items: end;
+	}
+
+	.colors-picker {
+		display: grid;
+		gap: var(--ui-space-1);
+		font-size: var(--ui-font-size-sm);
+	}
+
+	.colors-picker input {
+		border: var(--ui-border-width) solid var(--ui-border-strong);
+		border-radius: var(--ui-radius-md);
+		background: var(--ui-control);
+		padding: 0;
+		width: var(--ui-control-height-md);
+		height: var(--ui-control-height-md);
+	}
+
+	.colors-island {
+		display: grid;
+		border: var(--ui-border-width) solid var(--ui-border);
+		border-radius: var(--ui-radius-lg);
+		background: var(--ui-surface);
+		padding: var(--ui-space-4);
+		color: var(--ui-foreground);
+	}
+
+	.colors-inner {
+		margin-block-start: var(--ui-space-4);
+	}
+</style>

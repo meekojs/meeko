@@ -188,7 +188,10 @@
 		</div>
 		<h2 id="tokens">{t('theming.tokens.title')}</h2>
 		<p>
-			<DocsText key="theming.tokens.intro" />
+			<DocsText
+				key="theming.tokens.intro"
+				bind:links="{ colors: '/colors' }"
+			/>
 		</p>
 		<DocsCode
 			label="app/styles/main.css"

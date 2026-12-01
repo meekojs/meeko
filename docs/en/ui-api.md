@@ -565,6 +565,219 @@ The attributes that JavaScript reads are still there and you can keep using them
 
 `UICodeBlock`, `UIDiff`, the icons and the frame of `UIMarkdownEditor` also drop their classes (`.meeko-ui-code-block` and the `.meeko-ui-code-*` ones, `.meeko-ui-diff*`, `.meeko-ui-icon` and the `ui-markdown-editor-*` ones of the frame) and their styling `data-*`: customize them with `class` and `ui`. The `meeko-ui-prose` class, which dresses Markdown on any element, and the `meeko-ui-sr-only` utility stay public API, since they do not depend on Tailwind's classes; so do `data-kind` on each line of `UIDiff` and the `ui-markdown-editor` class, which the Crepe theme hangs from.
 
+## Contextual color
+
+A primary button has no fixed color: it has the one its surface asks for. On the page it is violet; on a `solid` card it is the color of that card's text; on a `soft` one, its own scale. Every surface declares a set of CSS variables with its colors and what is inside inherits them, so nesting does not need a rule per combination. The [interactive guide](https://ui.meekojs.com/en/colors) tests them and measures the contrast of every sample in your browser; [`DESIGN.md`](../../packages/ui/DESIGN.md#color) is the contract.
+
+### The four levels
+
+Every level consumes the previous one, and only the third changes from one surface to another:
+
+1. **Primitives:** the 12-step scales in light and dark (`palette.css`) and the optional Radix hues (`@meekojs/ui/hues`). They do not change.
+2. **Semantic:** `--ui-color-<color>-<1..12>`, `--ui-color-<color>-contrast(-hover)`, `--ui-color-bg`, `--ui-color-text`… They are the source of the values and what `ui.tokens` overrides. Components do not read them except to declare a context.
+3. **Contextual:** the page and every surface declare them and their descendants inherit them. They are the ones you read in your rules.
+4. **Component:** the local _tone_ of a control (`tone-*`) and the `--ui-<component>-*` families.
+
+### Contextual tokens
+
+`:root`, any `[data-theme]` and every surface declare them. Tailwind exposes them with `@theme inline`, so a utility reads the value of the nearest surface and not that of the page.
+
+| Token                                                   | Tailwind utility                                                          | For                                             | Minimum       |
+| ------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------- | ------------- |
+| `--ui-surface`                                          | `bg-ui-surface`                                                           | Background of the current surface               | -             |
+| `--ui-foreground`                                       | `text-ui-foreground`                                                      | Text                                            | 4.5:1         |
+| `--ui-foreground-muted`                                 | `text-ui-muted`                                                           | Secondary text                                  | 4.5:1         |
+| `--ui-foreground-subtle`                                | `text-ui-subtle`                                                          | Icons and decoration                            | 3:1           |
+| `--ui-placeholder`                                      | `placeholder:text-ui-placeholder`                                         | Placeholder, on `--ui-control`                  | 4.5:1         |
+| `--ui-border`                                           | `border-ui-border`                                                        | Separators and decorative borders               | -             |
+| `--ui-border-strong`                                    | `border-ui-border-strong`                                                 | Border of a form control                        | 3:1           |
+| `--ui-control`, `-hover`, `-active`                     | `bg-ui-control`, `bg-ui-control-hover`, `bg-ui-control-active`            | Background of fields and neutral controls       | -             |
+| `--ui-hover`, `--ui-active`, `--ui-selected`            | `bg-ui-hover`, `bg-ui-active`, `bg-ui-selected`                           | Background of neutral rows, options and items   | -             |
+| `--ui-focus`                                            | `outline-ui-focus/25`, `border-ui-focus`                                  | Focus halo and border                           | 3:1           |
+| `--ui-accent-1` … `-12`, `--ui-accent-contrast(-hover)` | `bg-ui-accent` (9), `-hover` (10), `text-ui-accent-text` (11)             | The accent scale: what `color="auto"` paints    | that of Radix |
+| `--ui-accent-3`, `-4`, `-7`                             | `bg-ui-accent-soft`, `bg-ui-accent-soft-hover`, `border-ui-accent-border` | Soft background, hover and border of the accent | -             |
+| `--ui-accent-contrast`                                  | `text-ui-accent-foreground`                                               | Text on `bg-ui-accent`                          | 4.5:1         |
+| `--ui-autofill`                                         | `bg-ui-autofill`                                                          | Tint of an autofilled field                     | -             |
+
+A page without colored surfaces looks exactly as before: in the neutral context these tokens equal the semantic ones (`--ui-foreground` is `--ui-color-text`, `--ui-accent-9` is `--ui-color-primary-9`…) and `ui.tokens` still reaches it. There is no `--ui-inverse`: an inverted box paints its background with `--ui-foreground` and its text with `--ui-surface`. Disabled is still an opacity (`--ui-opacity-disabled`), not a color.
+
+A custom property that uses `var()` is resolved on the element that declares it, and its descendants inherit the value already computed. That is why every surface declares the whole set again, and why you must not derive a color from the context in `:root` of your stylesheet: write it at the point of use (`color-mix(in oklab, var(--ui-foreground) 10%, transparent)`) or declare the variable on every surface too.
+
+### Tones
+
+A _tone_ is a CSS class that declares on the element the scale its variants paint with: `--ui-tone-1` … `--ui-tone-12`, `--ui-tone-contrast` and `--ui-tone-contrast-hover`. Tailwind exposes them as `bg-tone-9`, `text-tone-contrast`, `border-tone-7`…
+
+| Class                                                                                                        | Scale                                                      |
+| ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| `tone-primary`, `tone-secondary`, `tone-neutral`, `tone-success`, `tone-info`, `tone-warning`, `tone-danger` | `--ui-color-<color>-<n>`, with their `-contrast` pairs     |
+| `tone-auto`                                                                                                  | The accent of the nearest surface (`--ui-accent-<n>`)      |
+| `tone-<name>`                                                                                                | The 31 Radix hues, with `@meekojs/ui/hues`                 |
+| `tone-custom`                                                                                                | A scale synthesized from `--ui-tone-source`, any CSS color |
+
+The `color` and `variant` props already do it for you: `color` adds `tone-<color>` and `variant`, the classes of its treatment (`bg-tone-9 text-tone-contrast not-disabled:hover:bg-tone-10` in `solid`). No recipe generates a color × variant combination anymore.
+
+### Surfaces and the `surface` prop
+
+A surface paints `background-color: var(--ui-surface)` and `color: var(--ui-foreground)` and declares all the contextual tokens again for its content. The families derive from the tone declared on the same element:
+
+| Class                                     | Background                                        | Foreground                                           |
+| ----------------------------------------- | ------------------------------------------------- | ---------------------------------------------------- |
+| `ui-surface-solid`                        | `tone-9`                                          | `tone-contrast`; the rest, mixes of it over `tone-9` |
+| `ui-surface-soft`, `ui-surface-subtle`    | `tone-3`, `tone-2`                                | `tone-12` and `tone-11`; borders `tone-6`            |
+| `ui-surface-neutral`, `ui-surface-raised` | `--ui-color-surface`, `--ui-color-surface-raised` | The neutral context; the accent is `primary`         |
+| `ui-surface`                              | `--ui-surface-source`                             | A solid of any color                                 |
+
+`UICard` and `UILinkCard` (by their `variant`), `UIAlert`, `UIToast`, `UIModal`, `UIDrawer`, `UICommandPalette`, `UIPopover` (and so `UITooltip`, `UIMenu` and the lists of `UISelect` and `UICombobox`), `UILocaleSuggestion`, `UIHeader`, the sidebar bar of `UIPage`, `UITable` and `UIEmpty` are surfaces. The transparent variants (`outline`, `ghost`, `plain`, `link` and `glass`) do not create one: they consume the one around them.
+
+The components that paint a surface accept `surface`, any CSS color. It becomes a solid surface of that color, and the text, borders and `color="auto"` of its content come from it:
+
+```html
+<UICard surface="#7c3aed" title="Pro plan">
+	<UIButton color="auto">Choose</UIButton>
+</UICard>
+```
+
+With `surface`, `color` and `variant` do not paint the background. In a container of your own, use the class and the variable:
+
+```html
+<section
+	class="ui-surface p-6"
+	style="--ui-surface-source: #0f766e"
+>
+	<UIButton color="auto">Save</UIButton>
+</section>
+```
+
+For a surface in a palette color, declare its tone and its family: `class="tone-warning ui-surface-solid"` (or `-soft`, `-subtle`). With `tone-custom` and `--ui-tone-source` you get the scale of a color of your own without the surface.
+
+### `color="auto"`
+
+`color="auto"` is the accent of the current surface, and every component that already has `color` accepts it (`UIButton`, `UIIconButton`, `UICopyButton`, `UICard`, `UILinkCard`, `UIAlert`, `UIToast`, `UIBadge`, `UIAvatar`, `UIInput` and `UISparkline`). Its default does not change.
+
+- On the page, on a neutral surface or in a popover it equals `primary`.
+- On a solid surface it inverts: the button is the contrast color of the surface and its text is the color of its background.
+- On a soft surface it uses the scale of that surface.
+
+It is resolved on the control itself (`tone-auto` reads the `--ui-accent-*` it inherits), so changing the theme or moving the button to another surface changes its color without remounting anything.
+
+### Writing a component with context
+
+A _consumer_ does not declare colors: it reads the context. A _producer_ is a surface: it declares its own. Most components are consumers.
+
+```html
+<!-- app/components/Plan.meeko: a consumer, it works on any surface -->
+<script lang="ts">
+	const props = defineProps<{ name: string; price: string }>()
+</script>
+
+<template>
+	<article class="rounded-lg border border-ui-border p-4">
+		<h3 class="text-ui-foreground">{props.name}</h3>
+		<p class="text-ui-muted">{props.price}</p>
+		<button
+			type="button"
+			class="tone-auto rounded-md bg-tone-9 px-3 py-1.5 text-tone-contrast outline-ui-focus/25 not-disabled:hover:bg-tone-10 focus-visible:outline-3"
+		>
+			Choose
+		</button>
+	</article>
+</template>
+```
+
+On the page the button is violet with white text; inside `<UICard variant="solid" color="danger">` it is the color of the card's text and its text is red. Not one class per theme or per surface. A summary of the rules:
+
+- Text: `text-ui-foreground`, `text-ui-muted` (4.5:1) and `text-ui-subtle` (3:1, icons and decoration only).
+- An accent: `tone-auto` with `bg-tone-9 text-tone-contrast`, or `bg-ui-accent text-ui-accent-foreground` if you do not need more steps.
+- Fields and neutral controls: `bg-ui-control`, `border-ui-border-strong`, `placeholder:text-ui-placeholder`.
+- Rows and options: `hover:bg-ui-hover`, `bg-ui-active`, `bg-ui-selected`.
+- Focus: `focus-visible:outline-ui-focus/25` (the mix is computed on the element) and, in a field, `border-ui-focus`.
+- A color with a meaning of its own that is neither accent nor surface (the `danger` of a menu item, the delta of a `UIStat`): `tone-danger` and `text-tone-11` or `bg-tone-3`, not `text-danger-11`.
+
+A _producer_ is a surface class with its tone, and if it paints an opaque background on which other components can go, it accepts `surface`:
+
+```html
+<!-- app/components/Notice.meeko -->
+<script lang="ts">
+	const props = defineProps<{ color?: 'info' | 'warning' | 'danger'; surface?: string }>({ color: 'info' })
+	const snippets = defineSnippets<{ default: [] }>()
+</script>
+
+<template>
+	<aside
+		bind:class="props.surface ? 'ui-surface' : ['ui-surface-soft', 'tone-' + props.color]"
+		bind:style="props.surface ? '--ui-surface-source: ' + props.surface : undefined"
+	>
+		<render snippet="snippets.default" />
+	</aside>
+</template>
+```
+
+UI components merge their classes with Tailwind Merge: `tone-*` and `ui-surface-*` exclude each other, so a `class` of yours with another tone replaces the one of the recipe.
+
+### Top layer and portals
+
+`::backdrop` and the top-layer nodes (`popover`, `<dialog>`) are still descendants of the DOM where they are written, so they inherit the context of that place: a `UIPopover` inside a `solid` card opens with the colors of that card. There are two exceptions, because they are painted inside `UIApp` and not where they are called: `UIToast` (`useToast()`) and the programmatic modals (`useModal().confirm()`). They take the context of the application root, not that of the card they are opened from; if you need another, pass them `color` or `surface`.
+
+### Nested themes
+
+`data-theme="light"` and `data-theme="dark"` work on any element, not only on `<html>`: the palettes, the semantic tokens and the context of the page are declared again inside it, and `color-scheme` changes with them. A dark island inside a light application is a container with the attribute and a surface that paints:
+
+```html
+<section
+	data-theme="dark"
+	class="bg-ui-surface text-ui-foreground p-6"
+>
+	<UIButton color="auto">Save</UIButton>
+</section>
+```
+
+`[data-theme]` declares everything again, so a rule of yours that redefines a token for a theme must be written `:root, [data-theme]` (and `:root[data-theme='dark'], [data-theme='dark']` for the dark one): an inner `[data-theme]` resolves the UI tokens again.
+
+### Browsers without `contrast-color()`
+
+The semantic colors and the Radix hues use known pairs (`-contrast`, the Radix steps): they do not depend on any new function. `contrast-color()` only takes part in `tone-custom` and in `surface`, wrapped in `@supports (color: contrast-color(red))`. Below it there are two fallbacks:
+
+1. With relative color (`@supports (color: oklch(from red l c h))`): white or black by the OKLCH lightness of the color (above 0.57 it is black). It is an approximation and **does not guarantee WCAG**.
+2. Without relative color: the color of `--ui-surface-foreground` if you declare it on the surface, or black.
+
+The scales of a `tone-custom` and the mixes of the solid surfaces use `color-mix(in oklab)`, which current Chromium, Firefox and WebKit support. Firefox does not support `if()`, so no UI rule uses it. If your own color has to pass WCAG in a browser without `contrast-color()`, declare `--ui-surface-foreground` and check the pair.
+
+### Accessibility: what is guaranteed and what is not
+
+- **Guaranteed:** the pairs of the semantic colors and of the Radix hues (`-contrast` on step 9, step 11 on steps 2 to 5) meet 4.5:1 in light and dark; `tests/tokens.test.mjs` checks the pairs of the scales. `--ui-foreground`, `--ui-foreground-muted` and `--ui-placeholder` meet 4.5:1 on their surface, and `--ui-foreground-subtle`, `--ui-border-strong` and `--ui-focus`, 3:1.
+- **Measured, not guaranteed by construction:** solid and own surfaces mix the contrast color with their background (`color-mix`) for secondary text, borders and control backgrounds, and the scales of `tone-custom` approximate a Radix scale. A mix does not guarantee a contrast, so the tests in a real browser compute the effective one of every surface, tone and variant, in light and dark, and the [`/colors`](https://ui.meekojs.com/en/colors) guide shows that of every sample. With your own `surface`, check the pair.
+- **Outside the guarantee:** a background with transparency, an image or a gradient behind the content do not establish a context (the text does not know what is underneath), nor does a color utility of your app (`bg-red-500`) inside a surface. Put an opaque surface under the text.
+- **Preferences:** with `prefers-contrast: more`, `--ui-border` becomes `--ui-border-strong` and the focus halo goes to full opacity. With `forced-colors: active`, borders and the focus `outline` are still there.
+- **Disabled** is an opacity (`--ui-opacity-disabled`): WCAG exempts disabled controls.
+
+### Migrating from the previous utilities and recipes
+
+The migration is a breaking change: there is a single implementation. The props of the components and their defaults do not change, and a page without colored surfaces looks the same.
+
+| Before                                                                           | After                                                                                                |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `text-text`                                                                      | `text-ui-foreground`                                                                                 |
+| `text-text-soft`                                                                 | `text-ui-muted` (text), `text-ui-subtle` (icons and decoration), `placeholder:text-ui-placeholder`   |
+| `border-border`                                                                  | `border-ui-border`                                                                                   |
+| `border-border-strong`, `border-control-border`                                  | `border-ui-border-strong`                                                                            |
+| `bg-control`, `bg-control-hover`, `bg-control-active` on fields and controls     | `bg-ui-control`, `bg-ui-control-hover`, `bg-ui-control-active`                                       |
+| `hover:bg-control-hover` on rows, options and items                              | `hover:bg-ui-hover`; active or selected, `bg-ui-active` or `bg-ui-selected`                          |
+| `bg-surface`, `bg-surface-raised`, `bg-bg` on a component that paints a surface  | A surface class (`ui-surface-neutral`, `ui-surface-raised`…) with `bg-ui-surface text-ui-foreground` |
+| `bg-primary`, `bg-primary-9`, `text-primary-contrast` as an accent               | `bg-ui-accent`, `text-ui-accent-foreground`                                                          |
+| `text-primary-text`, `text-primary-11` as an accent                              | `text-ui-accent-text`                                                                                |
+| `bg-primary-soft`, `bg-primary-3`, `bg-primary-soft-hover`                       | `bg-ui-accent-soft`, `bg-ui-accent-soft-hover`                                                       |
+| `border-primary-border`, `border-primary-7`                                      | `border-ui-accent-border`                                                                            |
+| `outline-ring`, `outline-(color:--ui-focus-ring-color)`, `border-ring`           | `outline-ui-focus/25`, `border-ui-focus`                                                             |
+| `var(--ui-color-text)`, `var(--ui-color-border)`… in a component rule            | `var(--ui-foreground)`, `var(--ui-border)`…                                                          |
+| `--ui-focus-ring-color`, `--ui-focus-ring`, `--ui-option-active-ring` on `:root` | They belong to the context: declared on every surface, they follow its `--ui-focus`                  |
+| `--ui-color-autofill` in fields                                                  | `--ui-autofill` (`--ui-accent-2`); `--ui-color-autofill` still exists                                |
+| `bg-primary-9` with `color`/`variant` as color × variant compounds               | `tone-primary bg-tone-9`: the color adds its tone class and the variant, its classes                 |
+| `colorCompoundVariants`, `hueCompoundVariants`, `AppearanceCompound`             | Removed; `appearance()` returns an empty `compoundVariants`                                          |
+| `hues` of `@meekojs/ui/theme/hues` with its compounds                            | `{ names }`; the tones are the `tone-<name>` classes of `@meekojs/ui/hues`                           |
+| `pressedSolid`, `pressedSoft` and `softBorders` as matrices                      | One entry per variant with `tone-*`                                                                  |
+
+The old utilities still exist in `theme.css` for your application until every component has migrated, and will be removed afterwards. The concrete values of each change are in the [`CHANGELOG`](../../packages/ui/CHANGELOG.md).
+
 ## Modals
 
 The module installs an independent manager per application (and per SSR request). Mount a single `UIApp`, preferably in `app/app.meeko`, to keep the host during navigations. It can also go in each root layout: when navigating from one to another, the new `UIApp` takes over from the previous one and the open modals move to it, but the content of the layouts is created again. Two `UIApp` at once are an error in SSR or when nested, and a `console.error` in the browser:

@@ -18,7 +18,7 @@
 		},
 		"tokens": {
 			"title": "Usage tokens",
-			"intro": "Read the usage token, not the step: <code>--ui-color-border</code>, not <code>--ui-color-surface-6</code>. No loose hex, size or font: if you miss something, it is added to UI. The whole contract is in <code>packages/ui/DESIGN.md</code>.",
+			"intro": "Read the usage token, not the step: <code>--ui-color-border</code>, not <code>--ui-color-surface-6</code>. No loose hex, size or font: if you miss something, it is added to UI. The whole contract is in <code>packages/ui/DESIGN.md</code>. What is inside a surface reads the <colors>contextual tokens</colors>, which change with it.",
 			"caption": "Main tokens",
 			"color": "color",
 			"time": "time",

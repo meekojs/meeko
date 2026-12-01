@@ -18,7 +18,7 @@
 		},
 		"tokens": {
 			"title": "Tokens de uso",
-			"intro": "Lee el token de uso, no el paso: <code>--ui-color-border</code>, no <code>--ui-color-surface-6</code>. Ningún hex, tamaño o fuente suelto: si te falta algo, se añade a UI. El contrato completo está en <code>packages/ui/DESIGN.md</code>.",
+			"intro": "Lee el token de uso, no el paso: <code>--ui-color-border</code>, no <code>--ui-color-surface-6</code>. Ningún hex, tamaño o fuente suelto: si te falta algo, se añade a UI. El contrato completo está en <code>packages/ui/DESIGN.md</code>. Lo que hay dentro de una superficie lee los <colors>tokens contextuales</colors>, que cambian con ella.",
 			"caption": "Tokens principales",
 			"color": "color",
 			"time": "tiempo",

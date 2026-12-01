@@ -1,0 +1,104 @@
+{
+	"colors": {
+		"title": "Color contextual",
+		"description": "Cada superficie declara sus colores y lo que hay dentro los hereda: el texto, los bordes, el foco y color=\"auto\" cambian solos al anidar.",
+		"intro": "Un botón primario no tiene un color fijo: tiene el que pide la superficie donde está. Sobre la página es violeta; sobre una card <code>solid</code> es del color de ese texto; sobre una <code>soft</code>, de su propia escala. Meeko UI lo resuelve con variables CSS que declara cada superficie y que heredan sus descendientes, sin una regla por cada combinación. Esta guía las explica, las prueba en un navegador real y mide el contraste de cada muestra mientras la lees.",
+		"level": {
+			"aaa": "AAA",
+			"aa": "AA",
+			"ui": "3:1",
+			"fail": "no llega"
+		},
+		"sample": {
+			"foreground": "Texto principal",
+			"muted": "Texto secundario",
+			"subtle": "Iconos y decoración"
+		},
+		"levels": {
+			"title": "Los cuatro niveles",
+			"intro": "Cada nivel consume el anterior, y sólo el tercero cambia de una superficie a otra. Una aplicación sobrescribe el segundo (<code>ui.tokens</code> o su CSS) y todo lo demás lo sigue.",
+			"caption": "Niveles de color",
+			"primitives": "1. Primitivos",
+			"primitivesText": "Las escalas de 12 pasos, en claro y oscuro, y los tonos de Radix opcionales. No cambian.",
+			"semantic": "2. Semánticos",
+			"semanticText": "Los colores de la marca y del estado, con su par de contraste: `--ui-color-primary-9`, `--ui-color-primary-contrast`, `--ui-color-text`. Son la fuente de los valores y lo que sobrescribe `ui.tokens`.",
+			"context": "3. Contextuales",
+			"contextText": "Lo que declara cada superficie para su contenido: el fondo, el texto, los bordes, el foco y la escala del acento. Los heredan los descendientes.",
+			"component": "4. De componente",
+			"componentText": "El tono local de un control, `tone-primary`, `tone-auto`…, y los tokens propios de un componente."
+		},
+		"tokens": {
+			"title": "Los tokens contextuales",
+			"intro": "Los declara la raíz (<code>:root</code> y cualquier <code>[data-theme]</code>) y cada superficie. Escribe tus reglas con ellos, no con <code>--ui-color-*</code>: así siguen a la superficie en que se pintan. La columna central es el nombre de Tailwind.",
+			"caption": "Tokens contextuales y sus utilidades",
+			"surface": "El fondo de la superficie actual.",
+			"foreground": "El texto. 4,5:1 sobre la superficie.",
+			"muted": "El texto secundario. 4,5:1.",
+			"subtle": "Iconos y decoración. 3:1.",
+			"placeholder": "El placeholder de un campo. 4,5:1 sobre `--ui-control`.",
+			"border": "Separadores y bordes decorativos.",
+			"borderStrong": "El borde de un control de formulario. 3:1.",
+			"control": "El fondo de un campo y de un control neutro, y sus estados.",
+			"row": "El fondo de una fila, una opción o un item neutros.",
+			"focus": "El anillo de foco. 3:1 sobre la superficie.",
+			"accent": "La escala del acento del contexto, que es lo que pinta `color=\"auto\"`: `bg-ui-accent` (9), `-hover` (10), `-text` (11), `-soft` (3), `-border` (7).",
+			"accentContrast": "El texto sobre `bg-ui-accent`.",
+			"autofill": "El tinte de un campo autorrellenado."
+		},
+		"playground": {
+			"heading": "Pruébalo",
+			"intro": "Elige una superficie, y un tema que puede ser el de la página o una isla clara u oscura dentro de ella (<code>data-theme</code>), añade una superficie anidada o da a <code>surface</code> un color cualquiera. Cada botón pinta con el contexto que hereda; el número de al lado es su contraste real, medido en tu navegador.",
+			"reading": "La fila <code>color=\"auto\"</code> siempre se lee: es el acento de la superficie. La de abajo repite el mismo botón con un color explícito, que no sabe en qué superficie está y por eso puede desaparecer en una del mismo color. Pasa el puntero o tabula entre los botones: el contraste que ves es el del estado actual.",
+			"theme": "Tema",
+			"variant": "Variante de la card",
+			"custom": "Color propio (surface)",
+			"source": "Color",
+			"nested": "Superficie anidada",
+			"innerVariant": "Variante de la anidada",
+			"innerColor": "Color de la anidada",
+			"title": "Superficie exterior",
+			"description": "Lo que hay dentro hereda sus colores.",
+			"innerTitle": "Superficie anidada"
+		},
+		"surfaces": {
+			"title": "Superficies",
+			"intro": "Una superficie pinta su fondo y su texto y vuelve a declarar los tokens contextuales para su contenido. Las usan <code>UICard</code>, <code>UILinkCard</code>, <code>UIAlert</code>, <code>UIToast</code>, <code>UIModal</code>, <code>UIDrawer</code>, <code>UIPopover</code> y las barras de <code>UIHeader</code> y <code>UIPage</code>, entre otras. En una card, la variante y el color la eligen: <code>solid</code> es la familia sólida (texto de contraste), <code>soft</code> y <code>subtle</code> las suaves (texto de la escala) y <code>surface</code> la neutra.",
+			"transparent": "<code>outline</code>, <code>ghost</code>, <code>plain</code>, <code>link</code> y <code>glass</code> no crean superficie: consumen la de su alrededor. Una card <code>outline</code> dentro de una <code>solid</code> sigue pintando texto de contraste."
+		},
+		"auto": {
+			"title": "color=\"auto\"",
+			"intro": "<code>color=\"auto\"</code> es el acento de la superficie actual. En la página, en una card neutra o en un popover equivale a <code>primary</code>; sobre una superficie sólida se invierte (el botón es del color del texto de la superficie y su texto, del color del fondo), y sobre una suave usa la escala de esa superficie. Nunca hay que elegirlo según el fondo. Se lo pides a cualquier componente que tenga <code>color</code>: <code>UIButton</code>, <code>UIIconButton</code>, <code>UICopyButton</code>, <code>UIBadge</code>, <code>UIInput</code>…"
+		},
+		"nested": {
+			"title": "Anidar",
+			"intro": "Cada nivel declara el contexto de nuevo, así que la superficie más cercana manda y no hace falta repetir nada. Un primario sólido, un aviso sólido dentro y una card neutra dentro de ése: los tres textos y todos los botones conservan su contraste.",
+			"primary": "Primario sólido",
+			"warning": "Aviso sólido, dentro",
+			"neutral": "Neutra, dentro de las dos"
+		},
+		"themes": {
+			"title": "Temas anidados",
+			"intro": "<code>data-theme=\"light\"</code> y <code>data-theme=\"dark\"</code> valen en cualquier elemento, no sólo en la raíz: las paletas y el contexto de la página se redeclaran dentro y <code>color-scheme</code> cambia con él. Una isla oscura dentro de una aplicación clara, o al revés, es un contenedor con el atributo, y los componentes lo siguen. Estas dos islas están siempre en su tema, sea cual sea el de la página.",
+			"light": "Isla clara",
+			"dark": "Isla oscura"
+		},
+		"states": {
+			"title": "Estados",
+			"intro": "El hover, el foco y lo pulsado se calculan sobre la superficie, no sobre una constante. Aquí tienes en reposo, pulsado (<code>pressed</code>) y deshabilitado un botón <code>color=\"auto\"</code> de tres variantes. Pasa el puntero o tabula entre ellos: el número se vuelve a medir con el estado que hay. Lo deshabilitado se mide sin su opacidad: WCAG lo exime.",
+			"card": "Superficie suave de color info",
+			"rest": "Reposo",
+			"pressed": "Pulsado",
+			"disabled": "Deshabilitado"
+		},
+		"custom": {
+			"title": "Superficie propia",
+			"intro": "La prop <code>surface</code> da a una card (y a cualquier componente con superficie) un color cualquiera: se convierte en una superficie sólida, y los colores de su contenido salen de ahí. Con un color claro, como el amarillo, el texto y <code>color=\"auto\"</code> se vuelven oscuros solos."
+		},
+		"measure": {
+			"title": "Qué se garantiza y qué no",
+			"intro": "Los números de esta página los calcula un script, sólo para esta demostración: lee el color calculado de cada muestra, lo convierte a sRGB con un canvas (así <code>color-mix()</code>, <code>oklab()</code> y <code>light-dark()</code> son canales) y aplica la fórmula de WCAG 2. Un componente nunca hace eso: su contraste sale de las escalas y de los pares que ya existen. Sin JavaScript todo se pinta igual y los números quedan en un guion.",
+			"limits": "Las superficies sólidas mezclan el texto de contraste con su color para el texto secundario, los bordes y los fondos de control, y una mezcla no garantiza un contraste por sí sola: por eso un navegador real mide cada superficie, tono y variante en las pruebas. Quedan fuera de la garantía lo que no establece un contexto: un fondo con transparencia, una imagen o un degradado detrás del contenido, y un color que tú elijas con una utilidad (<code>bg-red-500</code>) dentro de una superficie.",
+			"more": "Los tokens y el código para escribir un componente con contexto están en la <docs>referencia de UI</docs> y en la guía de <theming>temas y personalización</theming>."
+		}
+	}
+}

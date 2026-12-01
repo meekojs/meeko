@@ -61,6 +61,10 @@ El módulo `@meekojs/ui` pertenece al ecosistema Meeko y tiene versión propia.
 
 `UIContainer` centra contenido con tamaños desde `sm` hasta `4k` (240rem, 3840px CSS con raíz de 16px), además de `full`. Sus gutters fluidos admiten RTL y `as` permite elegir la etiqueta semántica. El ancho por defecto es `xl`; puedes combinar superficies amplias con contenedores menores para lectura. Consulta la [API de Container](ui-api.md#container) y la guía interactiva `/container` en la web de UI.
 
+## Color contextual
+
+Cada superficie (la página, una card, un popover, un modal) declara sus colores y lo que hay dentro los hereda: `<UIButton color="auto">` es violeta sobre la página, del color del texto sobre una card `solid` y de la escala de una `soft`, y la prop `surface` da a una superficie un color cualquiera. Los tokens `--ui-surface`, `--ui-foreground`, `--ui-accent-*`…, las utilidades `bg-ui-surface` y `text-ui-foreground`, cómo escribir un componente con contexto, sus garantías de accesibilidad y la migración desde las utilidades anteriores están en la [referencia](ui-api.md#color-contextual); la guía interactiva, con el contraste de cada muestra, en `/colors` de la web de UI.
+
 ## Componentes por categoría
 
 - **Estructura:** `UIContainer`, `UILayoutDefault`, `UIPage`, `UIPageHeader`, `UIHeader` y `UIFooter`.

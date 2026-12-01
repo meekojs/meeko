@@ -1,0 +1,347 @@
+<script lang="ts">
+	import * as ColorsPlayground from '../components/ColorsPlayground.meeko'
+	import * as ColorsRatio from '../components/ColorsRatio.meeko'
+	import * as ColorsSample from '../components/ColorsSample.meeko'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+
+	// The contrast of every sample, measured in the browser after hydrating: until then, and without JavaScript,
+	// each sample shows a dash. The components never do this; only this demo does.
+	const ratios = signal<Record<string, number>>({})
+	onMounted(() =>
+		watchColors(() => {
+			ratios.value = measureContrast()
+		}),
+	)
+
+	const colors = ['neutral', 'primary', 'secondary', 'success', 'info', 'warning', 'danger'] as const
+	const treatments = ['solid', 'outline', 'link'] as const
+	const customs = ['#7c3aed', '#facc15', '#0f172a'] as const
+	const stateVariants = ['solid', 'soft', 'outline'] as const
+
+	// Tables that are not the props of a component: their rows live here, with the texts from the catalog.
+	const levelRows = [
+		{ name: t('colors.levels.primitives'), type: 'palette.css, hues.css', description: t('colors.levels.primitivesText') },
+		{ name: t('colors.levels.semantic'), type: '--ui-color-*', description: t('colors.levels.semanticText') },
+		{ name: t('colors.levels.context'), type: '--ui-surface, --ui-foreground…', description: t('colors.levels.contextText') },
+		{ name: t('colors.levels.component'), type: '--ui-tone-*', description: t('colors.levels.componentText') },
+	]
+	const tokenRows = [
+		{ name: '--ui-surface', type: 'bg-ui-surface', description: t('colors.tokens.surface') },
+		{ name: '--ui-foreground', type: 'text-ui-foreground', description: t('colors.tokens.foreground') },
+		{ name: '--ui-foreground-muted', type: 'text-ui-muted', description: t('colors.tokens.muted') },
+		{ name: '--ui-foreground-subtle', type: 'text-ui-subtle', description: t('colors.tokens.subtle') },
+		{ name: '--ui-placeholder', type: 'placeholder:text-ui-placeholder', description: t('colors.tokens.placeholder') },
+		{ name: '--ui-border', type: 'border-ui-border', description: t('colors.tokens.border') },
+		{ name: '--ui-border-strong', type: 'border-ui-border-strong', description: t('colors.tokens.borderStrong') },
+		{ name: '--ui-control / -hover / -active', type: 'bg-ui-control', description: t('colors.tokens.control') },
+		{ name: '--ui-hover / -active / -selected', type: 'hover:bg-ui-hover', description: t('colors.tokens.row') },
+		{ name: '--ui-focus', type: 'outline-ui-focus/25', description: t('colors.tokens.focus') },
+		{ name: '--ui-accent-1 … 12', type: 'bg-ui-accent, text-ui-accent-text', description: t('colors.tokens.accent') },
+		{ name: '--ui-accent-contrast', type: 'text-ui-accent-foreground', description: t('colors.tokens.accentContrast') },
+		{ name: '--ui-autofill', type: 'bg-ui-autofill', description: t('colors.tokens.autofill') },
+	]
+</script>
+
+<template>
+	<DocsPage
+		bind:title="t('colors.title')"
+		bind:description="t('colors.description')"
+		bind:locale="locale"
+	>
+		<p>
+			<DocsText key="colors.intro" />
+		</p>
+
+		<h2 id="levels">{t('colors.levels.title')}</h2>
+		<p>
+			<DocsText key="colors.levels.intro" />
+		</p>
+		<DocsApi
+			bind:caption="t('colors.levels.caption')"
+			bind:rows="levelRows"
+		/>
+		<h3 id="tokens">{t('colors.tokens.title')}</h3>
+		<p>
+			<DocsText key="colors.tokens.intro" />
+		</p>
+		<DocsApi
+			bind:caption="t('colors.tokens.caption')"
+			bind:rows="tokenRows"
+		/>
+
+		<h2 id="playground">{t('colors.playground.heading')}</h2>
+		<p>
+			<DocsText key="colors.playground.intro" />
+		</p>
+		<ColorsPlayground bind:ratios="ratios.value" />
+		<p>
+			<DocsText key="colors.playground.reading" />
+		</p>
+
+		<h2 id="surfaces">{t('colors.surfaces.title')}</h2>
+		<p>
+			<DocsText key="colors.surfaces.intro" />
+		</p>
+		<DocsCode bind:code="code.colorsSurface" />
+		<div class="docs-grid colors-matrix">
+			<UICard
+				each:of="colors"
+				each:as="color"
+				each:key="color"
+				variant="solid"
+				bind:color="color"
+				bind:title="color"
+			>
+				<ColorsSample
+					bind:scope="'solid-' + color"
+					bind:ratios="ratios.value"
+					bind:compare="null"
+					bind:variants="treatments"
+				/>
+			</UICard>
+		</div>
+		<div class="docs-grid colors-matrix">
+			<UICard
+				each:of="colors"
+				each:as="color"
+				each:key="color"
+				variant="soft"
+				bind:color="color"
+				bind:title="color"
+			>
+				<ColorsSample
+					bind:scope="'soft-' + color"
+					bind:ratios="ratios.value"
+					bind:compare="null"
+					bind:variants="treatments"
+				/>
+			</UICard>
+		</div>
+		<p>
+			<DocsText key="colors.surfaces.transparent" />
+		</p>
+
+		<h2 id="auto">{t('colors.auto.title')}</h2>
+		<p>
+			<DocsText key="colors.auto.intro" />
+		</p>
+		<DocsCode bind:code="code.colorsAuto" />
+
+		<h2 id="nested">{t('colors.nested.title')}</h2>
+		<p>
+			<DocsText key="colors.nested.intro" />
+		</p>
+		<UICard
+			variant="solid"
+			color="primary"
+			bind:title="t('colors.nested.primary')"
+		>
+			<ColorsSample
+				scope="nest-primary"
+				bind:ratios="ratios.value"
+				bind:compare="null"
+				bind:variants="treatments"
+			/>
+			<UICard
+				class="colors-gap"
+				variant="solid"
+				color="warning"
+				bind:title="t('colors.nested.warning')"
+			>
+				<ColorsSample
+					scope="nest-warning"
+					bind:ratios="ratios.value"
+					bind:compare="null"
+					bind:variants="treatments"
+				/>
+				<UICard
+					class="colors-gap"
+					variant="surface"
+					color="neutral"
+					bind:title="t('colors.nested.neutral')"
+				>
+					<ColorsSample
+						scope="nest-neutral"
+						bind:ratios="ratios.value"
+						bind:compare="null"
+						bind:variants="treatments"
+					/>
+				</UICard>
+			</UICard>
+		</UICard>
+		<DocsCode bind:code="code.colorsNested" />
+
+		<h2 id="themes">{t('colors.themes.title')}</h2>
+		<p>
+			<DocsText key="colors.themes.intro" />
+		</p>
+		<div class="docs-grid colors-islands">
+			<div
+				class="colors-island"
+				data-theme="light"
+			>
+				<UICard
+					variant="solid"
+					color="primary"
+					bind:title="t('colors.themes.light')"
+				>
+					<ColorsSample
+						scope="island-light"
+						bind:ratios="ratios.value"
+						bind:compare="null"
+						bind:variants="treatments"
+					/>
+				</UICard>
+			</div>
+			<div
+				class="colors-island"
+				data-theme="dark"
+			>
+				<UICard
+					variant="solid"
+					color="primary"
+					bind:title="t('colors.themes.dark')"
+				>
+					<ColorsSample
+						scope="island-dark"
+						bind:ratios="ratios.value"
+						bind:compare="null"
+						bind:variants="treatments"
+					/>
+				</UICard>
+			</div>
+		</div>
+		<DocsCode bind:code="code.colorsTheme" />
+
+		<h2 id="states">{t('colors.states.title')}</h2>
+		<p>
+			<DocsText key="colors.states.intro" />
+		</p>
+		<UICard
+			variant="soft"
+			color="info"
+			bind:title="t('colors.states.card')"
+		>
+			<div class="colors-states">
+				<div
+					each:of="stateVariants"
+					each:as="variant"
+					each:key="variant"
+					class="colors-states-row"
+				>
+					<div class="colors-sample-cell">
+						<UIButton
+							color="auto"
+							bind:variant="variant"
+							bind:data-contrast="'state-' + variant"
+							>{t('colors.states.rest')}</UIButton
+						>
+						<ColorsRatio bind:value="ratios.value['state-' + variant]" />
+					</div>
+					<div class="colors-sample-cell">
+						<UIButton
+							color="auto"
+							pressed
+							bind:variant="variant"
+							bind:data-contrast="'state-pressed-' + variant"
+							>{t('colors.states.pressed')}</UIButton
+						>
+						<ColorsRatio bind:value="ratios.value['state-pressed-' + variant]" />
+					</div>
+					<div class="colors-sample-cell">
+						<UIButton
+							color="auto"
+							disabled
+							bind:variant="variant"
+							bind:data-contrast="'state-disabled-' + variant"
+							>{t('colors.states.disabled')}</UIButton
+						>
+						<ColorsRatio bind:value="ratios.value['state-disabled-' + variant]" />
+					</div>
+				</div>
+			</div>
+		</UICard>
+
+		<h2 id="custom">{t('colors.custom.title')}</h2>
+		<p>
+			<DocsText key="colors.custom.intro" />
+		</p>
+		<div class="docs-grid colors-matrix">
+			<UICard
+				each:of="customs"
+				each:as="source"
+				each:key="source"
+				bind:surface="source"
+				bind:title="source"
+			>
+				<ColorsSample
+					bind:scope="'custom-' + source"
+					bind:ratios="ratios.value"
+					bind:compare="null"
+					bind:variants="treatments"
+				/>
+			</UICard>
+		</div>
+		<DocsCode bind:code="code.colorsCustom" />
+
+		<h2 id="measure">{t('colors.measure.title')}</h2>
+		<p>
+			<DocsText key="colors.measure.intro" />
+		</p>
+		<DocsCode bind:code="code.colorsMeasure" />
+		<p>
+			<DocsText key="colors.measure.limits" />
+		</p>
+		<p>
+			<DocsText
+				key="colors.measure.more"
+				bind:links="{ theming: '/theming', docs: 'https://github.com/meekojs/meeko/blob/main/docs/ui-api.md#color-contextual' }"
+			/>
+		</p>
+	</DocsPage>
+</template>
+
+<style>
+	.colors-matrix {
+		margin-block: var(--ui-space-5);
+	}
+
+	.colors-gap {
+		margin-block-start: var(--ui-space-4);
+	}
+
+	.colors-islands {
+		margin-block: var(--ui-space-5);
+	}
+
+	/* An island is a theme of its own: it paints the page of that theme, as the body does for the real one. */
+	.colors-island {
+		display: grid;
+		border: var(--ui-border-width) solid var(--ui-border);
+		border-radius: var(--ui-radius-lg);
+		background: var(--ui-surface);
+		padding: var(--ui-space-4);
+		color: var(--ui-foreground);
+	}
+
+	.colors-states {
+		display: grid;
+		gap: var(--ui-space-4);
+	}
+
+	.colors-states-row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--ui-space-5);
+	}
+
+	.colors-sample-cell {
+		display: grid;
+		justify-items: start;
+		gap: var(--ui-space-1);
+	}
+</style>
