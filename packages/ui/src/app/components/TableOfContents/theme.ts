@@ -10,24 +10,24 @@ const still = 'motion-reduce:transition-none motion-reduce:duration-0'
 /** The look of <UITableOfContents>: a column of links, or a <details> that holds them. */
 export const tableOfContentsTheme = defineTheme({
 	slots: {
-		base: 'font-sans text-md leading-normal text-text-soft',
-		title: 'mx-0 mt-0 mb-2 font-medium text-text',
+		base: 'font-sans text-md leading-normal text-ui-muted',
+		title: 'mx-0 mt-0 mb-2 font-medium text-ui-foreground',
 		list: 'm-0 list-none p-0',
 		// The collapsible view: inside <UIPage> (its `group/page`), only below `desktop`, where Page/theme
 		// hides the aside with the same breakpoint.
 		collapsible: [
-			'rounded-lg border-(length:--ui-border-width) border-border font-sans text-md',
+			'rounded-lg border-(length:--ui-border-width) border-ui-border font-sans text-md',
 			'group-[&]/page:mb-8 group-[&]/page:hidden max-desktop:group-[&]/page:block',
 		],
 		summary: [
-			'flex cursor-pointer list-none items-center justify-between rounded-lg px-3 py-2 font-medium text-text',
+			'flex cursor-pointer list-none items-center justify-between rounded-lg px-3 py-2 font-medium text-ui-foreground',
 			'[&::-webkit-details-marker]:hidden',
 			focusRingInset,
 		],
 		chevron,
-		panel: 'max-h-(--ui-toc-max-height) overflow-y-auto border-t-(length:--ui-border-width) border-t-border px-3 pt-2 pb-3',
+		panel: 'max-h-(--ui-toc-max-height) overflow-y-auto border-t-(length:--ui-border-width) border-t-ui-border px-3 pt-2 pb-3',
 		link: [
-			'block border-s-(length:--ui-border-width) border-s-border py-1 text-inherit no-underline decoration-current hover:text-text',
+			'block border-s-(length:--ui-border-width) border-s-ui-border py-1 text-inherit no-underline decoration-current hover:text-ui-foreground',
 			'transition-[color,border-color] duration-(--ui-duration-fast) ease-[ease]',
 			still,
 			focusRingInset,
@@ -49,8 +49,8 @@ export const tableOfContentsLinkTheme = defineTheme({
 			2: 'ps-8',
 		},
 		tracking: {
-			auto: 'aria-[current=location]:border-s-primary aria-[current=location]:text-text',
-			manual: 'aria-[current=location]:border-s-primary aria-[current=location]:text-text',
+			auto: 'aria-[current=location]:border-s-ui-accent aria-[current=location]:text-ui-foreground',
+			manual: 'aria-[current=location]:border-s-ui-accent aria-[current=location]:text-ui-foreground',
 		},
 	},
 	defaultVariants: {

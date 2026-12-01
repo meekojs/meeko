@@ -5,7 +5,11 @@ import type { ThemeVariants } from '../../utils/theme'
 import { skipLink } from '../../theme/base/skip-link'
 import { defineTheme } from '../../utils/theme'
 
-/** A side column: it stays under the header and scrolls on its own, with a scrollbar only while in use. */
+/**
+ * A side column: it stays under the header and scrolls on its own, with a scrollbar only while in use. The thumb is
+ * `--ui-color-border-strong` of the page, not the context: the column is the chrome of the page, as the scrollbar of
+ * base.css, and both keep the same color.
+ */
 const sideColumn = [
 	'sticky top-(--ui-header-height) [align-self:start] pt-8 pb-10 max-h-[calc(100dvh-var(--ui-header-height))]',
 	'overflow-y-auto overscroll-contain [scrollbar-gutter:stable] [scrollbar-width:thin]',
@@ -18,13 +22,15 @@ const sideColumn = [
  */
 export const pageTheme = defineTheme({
 	slots: {
-		base: 'group/page flex min-h-dvh flex-col font-sans text-text',
+		base: 'group/page flex min-h-dvh flex-col font-sans text-ui-foreground',
 		skip: skipLink,
 		// Notices under the header, on the width of the page; without any, it takes no room.
 		notices: 'mx-auto box-border grid w-full max-w-(--ui-page-width) gap-2 px-(--ui-container-gutter-md) pt-3 not-has-[*]:hidden',
+		// The bar of the sidebar below `sidebar`: it covers what scrolls under it with the surface of the context, the page's.
+		// A class of surface cannot go behind a breakpoint, and the page context already lives on the nearest ancestor.
 		bar: [
 			'hidden max-sidebar:sticky max-sidebar:top-(--ui-header-height) max-sidebar:z-(--ui-z-sticky) max-sidebar:flex max-sidebar:items-center max-sidebar:gap-3',
-			'max-sidebar:min-h-(--ui-control-height-lg) max-sidebar:border-b-(length:--ui-border-width) max-sidebar:border-b-border max-sidebar:bg-bg max-sidebar:px-(--ui-container-gutter-md)',
+			'max-sidebar:min-h-(--ui-control-height-lg) max-sidebar:border-b-(length:--ui-border-width) max-sidebar:border-b-ui-border max-sidebar:bg-ui-surface max-sidebar:px-(--ui-container-gutter-md)',
 		],
 		body: 'mx-auto box-border w-full flex-1',
 		sidebar: [sideColumn, 'max-sidebar:hidden'],

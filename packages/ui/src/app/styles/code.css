@@ -3,8 +3,16 @@
  * with the look of <UICodeBlock> (CodeBlock/theme). They stay CSS: no component writes this HTML, and the
  * <iframe sandbox> of the dashboard reads this sheet on its own (`@meekojs/ui/styles/code.css`). Shiki
  * writes both themes as variables on each span.
+ *
+ * Colors: as <UICodeBlock>, the block is a neutral surface of its own. Its background, text, muted text, hover and
+ * focus ring are the semantic tokens of the neutral context, not the context of whatever surface it is on: the
+ * highlighted spans and the code palette are chosen for that background, so reading the context would put the white
+ * text of a solid card over it. The verdicts are the colors of the states, as `tone-success` and `tone-danger` there.
  */
 .meeko-ui-prose .code-block {
+	/* The ring of the neutral context: the halo of the focus color, the full color for more contrast. */
+	--ui-code-focus: color-mix(in oklab, var(--ui-color-ring) 25%, transparent);
+
 	margin: 0;
 	border: var(--ui-border-width) solid var(--ui-color-code-border);
 	border-radius: var(--ui-radius-lg);
@@ -47,7 +55,7 @@
 	color: var(--ui-color-text);
 }
 .meeko-ui-prose .code-copy:focus-visible {
-	outline: var(--ui-focus-ring);
+	outline: var(--ui-focus-ring-width) solid var(--ui-code-focus);
 	outline-offset: calc(var(--ui-focus-ring-width) * -1);
 }
 .meeko-ui-prose .code-copy[data-state='done'] {
@@ -107,7 +115,7 @@
 	font-family: inherit;
 }
 .meeko-ui-prose .code-block pre:focus-visible {
-	outline: var(--ui-focus-ring);
+	outline: var(--ui-focus-ring-width) solid var(--ui-code-focus);
 	outline-offset: calc(var(--ui-focus-ring-width) * -1);
 }
 .meeko-ui-prose .shiki {
@@ -129,6 +137,11 @@
 	.meeko-ui-prose .code-block pre {
 		padding: var(--ui-space-3);
 		font-size: var(--ui-font-size-sm);
+	}
+}
+@media (prefers-contrast: more) {
+	.meeko-ui-prose .code-block {
+		--ui-code-focus: var(--ui-color-ring);
 	}
 }
 @media (prefers-reduced-motion: reduce) {

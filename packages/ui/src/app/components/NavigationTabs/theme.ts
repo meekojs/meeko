@@ -17,7 +17,7 @@ export const navigationTabsTheme = defineTheme({
 		base: 'group/tabs relative overflow-x-auto font-sans [anchor-scope:--tabs-current] [scrollbar-width:none]',
 		link: [
 			'flex flex-none items-center gap-2 font-control text-control-md whitespace-nowrap no-underline decoration-current',
-			'text-text-soft hover:not-[[aria-current]]:text-text',
+			'text-ui-muted hover:not-[[aria-current]]:text-ui-foreground',
 			still,
 			focusRingInset,
 		],
@@ -26,11 +26,11 @@ export const navigationTabsTheme = defineTheme({
 	variants: {
 		layout: {
 			underline: {
-				base: 'flex gap-1 border-b-(length:--ui-border-width) border-b-border',
+				base: 'flex gap-1 border-b-(length:--ui-border-width) border-b-ui-border',
 				link: [
 					'min-h-(--ui-control-height-lg) rounded-t-md rounded-b-none p-(--ui-control-padding-md) transition-[color] duration-(--ui-duration-fast) ease-[ease]',
-					'[&[aria-current]]:text-text',
-					'[&[aria-current]]:[box-shadow:inset_0_calc(var(--ui-tabs-indicator-height)*-1)_var(--ui-color-primary)]',
+					'[&[aria-current]]:text-ui-foreground',
+					'[&[aria-current]]:[box-shadow:inset_0_calc(var(--ui-tabs-indicator-height)*-1)_var(--ui-accent-9)]',
 					'supports-[anchor-name:--tabs-current]:[&[aria-current]]:[anchor-name:--tabs-current] supports-[anchor-name:--tabs-current]:[&[aria-current]]:[box-shadow:none]',
 				],
 				indicator: [
@@ -38,7 +38,7 @@ export const navigationTabsTheme = defineTheme({
 					'supports-[anchor-name:--tabs-current]:absolute supports-[anchor-name:--tabs-current]:[position-anchor:--tabs-current]',
 					'supports-[anchor-name:--tabs-current]:top-[calc(anchor(bottom)-var(--ui-tabs-indicator-height))] supports-[anchor-name:--tabs-current]:left-[anchor(left)]',
 					'supports-[anchor-name:--tabs-current]:w-[anchor-size(width)] supports-[anchor-name:--tabs-current]:h-(--ui-tabs-indicator-height)',
-					'supports-[anchor-name:--tabs-current]:bg-primary supports-[anchor-name:--tabs-current]:pointer-events-none',
+					'supports-[anchor-name:--tabs-current]:bg-ui-accent supports-[anchor-name:--tabs-current]:pointer-events-none',
 					'supports-[anchor-name:--tabs-current]:transition-[left,width] supports-[anchor-name:--tabs-current]:duration-(--ui-duration-base) supports-[anchor-name:--tabs-current]:ease-out',
 					// A navigation moves it with its View Transition, also when each page mounts its own tabs: the
 					// `left` transition would still be at the old place when the new page is captured.
@@ -48,12 +48,12 @@ export const navigationTabsTheme = defineTheme({
 				],
 			},
 			segmented: {
-				base: 'inline-flex max-w-full gap-0.5 rounded-lg border-(length:--ui-border-width) border-control-border bg-control p-0.5',
+				base: 'inline-flex max-w-full gap-0.5 rounded-lg border-(length:--ui-border-width) border-ui-border-strong bg-ui-control p-0.5',
 				link: [
 					'min-h-(--ui-control-height-sm) rounded-md px-3 py-0',
 					'transition-[background-color,color] duration-(--ui-duration-fast) ease-[ease]',
-					'hover:not-[[aria-current]]:bg-control-hover',
-					'[&[aria-current]]:bg-primary-soft [&[aria-current]]:font-semibold [&[aria-current]]:text-primary-text',
+					'hover:not-[[aria-current]]:bg-ui-control-hover',
+					'[&[aria-current]]:bg-ui-accent-soft [&[aria-current]]:font-semibold [&[aria-current]]:text-ui-accent-text',
 				],
 			},
 		},

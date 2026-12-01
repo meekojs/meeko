@@ -3,10 +3,8 @@
 // View Transition that moves the indicator, which belong to the document. Each property is set by one part only.
 import type { ThemeVariants } from '../../utils/theme'
 
+import { focusRingInset } from '../../theme/base/focus'
 import { defineTheme } from '../../utils/theme'
-
-/** The keyboard ring, inside the element. */
-const ring = 'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-solid focus-visible:outline-(color:--ui-focus-ring-color) focus-visible:-outline-offset-(--ui-focus-ring-width)'
 
 /**
  * Receta de `UITabs`, con los slots `base`, `list`, `tab`, `indicator` y `panel`.
@@ -20,16 +18,16 @@ const ring = 'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible
  */
 export const tabsTheme = defineTheme({
 	slots: {
-		base: 'font-sans text-md text-text',
-		list: 'flex gap-1 overflow-x-auto [scrollbar-width:none] [box-shadow:inset_0_calc(var(--ui-border-width)*-1)_var(--ui-color-border)]',
+		base: 'font-sans text-md text-ui-foreground',
+		list: 'flex gap-1 overflow-x-auto [scrollbar-width:none] [box-shadow:inset_0_calc(var(--ui-border-width)*-1)_var(--ui-border)]',
 		tab: [
 			'relative m-0 min-h-(--ui-control-height-lg) flex-none cursor-pointer p-(--ui-control-padding-md)',
 			'rounded-t-sm rounded-b-none [border:0] bg-transparent',
 			'font-sans text-control-md leading-tight font-control tracking-snug',
-			'text-text-soft enabled:hover:text-text aria-selected:text-text',
+			'text-ui-muted enabled:hover:text-ui-foreground aria-selected:text-ui-foreground',
 			'disabled:cursor-not-allowed disabled:opacity-(--ui-opacity-disabled)',
 			'transition-[color] duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none motion-reduce:duration-0',
-			ring,
+			focusRingInset,
 		],
 		/**
 		 * Under the chosen tab only. During a change of tab it is named only in the group that changed
@@ -37,10 +35,10 @@ export const tabsTheme = defineTheme({
 		 * cancels the animation. `ui-navigation-tabs-indicator` is reserved for the route tabs.
 		 */
 		indicator: [
-			'absolute inset-x-0 top-auto bottom-0 hidden h-(--ui-tabs-indicator-height) bg-primary [[aria-selected=true]>&]:block',
+			'absolute inset-x-0 top-auto bottom-0 hidden h-(--ui-tabs-indicator-height) bg-ui-accent [[aria-selected=true]>&]:block',
 			'[html:active-view-transition-type(ui-tab)_[data-ui-tabs-active]_[aria-selected=true]>&]:[view-transition-name:ui-tabs-indicator]',
 		],
-		panel: ['py-4 [&[hidden]]:hidden', ring],
+		panel: ['py-4 [&[hidden]]:hidden', focusRingInset],
 	},
 })
 

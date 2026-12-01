@@ -11,7 +11,7 @@ import { defineTheme } from '../../../utils/theme'
  */
 export const layoutDefaultTheme = defineTheme({
 	slots: {
-		base: 'flex min-h-dvh w-full flex-col font-sans text-text',
+		base: 'flex min-h-dvh w-full flex-col font-sans text-ui-foreground',
 		skip: skipLink,
 		header: 'w-full shrink-0',
 		// It takes the focus from the skip link only to move the reading position: a ring around it says nothing.

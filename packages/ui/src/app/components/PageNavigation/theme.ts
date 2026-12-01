@@ -11,13 +11,13 @@ export const pageNavigationTheme = defineTheme({
 	slots: {
 		base: 'grid grid-cols-2 gap-3 font-sans max-phone:grid-cols-1',
 		link: [
-			'grid gap-1 rounded-lg border-(length:--ui-border-width) border-border px-4 py-3 text-text no-underline decoration-current wrap-anywhere',
-			'hover:border-border-strong hover:bg-control-hover',
+			'grid gap-1 rounded-lg border-(length:--ui-border-width) border-ui-border px-4 py-3 text-ui-foreground no-underline decoration-current wrap-anywhere',
+			'hover:border-ui-border-strong hover:bg-ui-hover',
 			'transition-[border-color,background-color] duration-(--ui-duration-fast) ease-[ease]',
 			still,
 			focusRing,
 		],
-		hint: 'flex items-center gap-1.5 text-sm/[inherit] text-text-soft',
+		hint: 'flex items-center gap-1.5 text-sm/[inherit] text-ui-muted',
 		label: 'text-md font-medium',
 		// The arrows point the way of the reading.
 		icon: 'rtl:[scale:-1_1]',

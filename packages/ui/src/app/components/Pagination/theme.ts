@@ -12,7 +12,7 @@ import { defineTheme } from '../../utils/theme'
 export const paginationTheme = defineTheme({
 	slots: {
 		base: 'flex flex-wrap items-center justify-between gap-x-4 gap-y-2 font-sans',
-		count: 'm-0 text-sm/[inherit] text-text-soft [font-variant-numeric:tabular-nums]',
+		count: 'm-0 text-sm/[inherit] text-ui-muted [font-variant-numeric:tabular-nums]',
 		// A neutral outline button (Button/theme) at the end of the row, with a spinner while the next page loads.
 		action: ['ms-auto', disabledBusy],
 		list: 'my-0 me-0 ms-auto flex list-none flex-wrap items-center gap-1 p-0',
@@ -23,7 +23,7 @@ export const paginationTheme = defineTheme({
 		control: 'aria-disabled:cursor-progress',
 		// The arrows point the way of the reading.
 		icon: 'rtl:[scale:-1_1]',
-		ellipsis: 'inline-flex min-w-(--ui-control-height-sm) justify-center text-sm/[inherit] text-text-soft select-none',
+		ellipsis: 'inline-flex min-w-(--ui-control-height-sm) justify-center text-sm/[inherit] text-ui-muted select-none',
 	},
 })
 

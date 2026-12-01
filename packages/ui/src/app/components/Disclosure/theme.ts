@@ -21,7 +21,7 @@ export const disclosureTheme = defineTheme({
 		/** The summary, without the marker of the browser: the chevron of ../../theme/base/chevron.ts takes its place. */
 		summary: [
 			'inline-flex cursor-pointer list-none items-center gap-1 rounded-sm',
-			'text-md text-text-soft hover:text-text [&::-webkit-details-marker]:hidden',
+			'text-md text-ui-muted hover:text-ui-foreground [&::-webkit-details-marker]:hidden',
 			'transition-[color] duration-(--ui-duration-fast) ease-[ease]',
 			'motion-reduce:transition-none motion-reduce:duration-0',
 			focusRing,

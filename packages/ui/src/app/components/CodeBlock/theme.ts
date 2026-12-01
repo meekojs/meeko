@@ -2,6 +2,12 @@
 // write (a snapshot inside <UIProse>, the spans of Shiki) stays in prose.css and code.css. What the component
 // decides by itself (its verdict, the state of the copy button, the height of the code) lives in its own
 // constant, so that it never becomes a prop.
+//
+// Colors. The block is a neutral surface of its own (`ui-surface-neutral`, the background that was `bg-bg-subtle`), not
+// a transparent box over its parent: the colors of the highlighted code (Shiki, `--shiki-light`/`--shiki-dark`) and
+// the code palette of the frame and the header (`code-*`) are chosen for a neutral background, so on a solid card they
+// would not read. Inside it the text, the muted text and the hover are the context's, which is neutral again, and so
+// the block looks as on the page whatever surface it is on. The verdicts are `tone-success` and `tone-danger`.
 import type { ThemeVariants } from '../../utils/theme'
 
 import { focusRingInset } from '../../theme/base/focus'
@@ -14,7 +20,7 @@ const still = 'motion-reduce:transition-none motion-reduce:duration-0'
 /** The <pre> of a block, whether the component paints it or it comes in `html` or the snippet. */
 const pre = [
 	'm-0 rounded-none px-4 py-3 max-phone:px-3 overflow-auto',
-	'font-mono text-sm leading-relaxed text-text [tab-size:2] [&_:is(code,span)]:[font-family:inherit]',
+	'font-mono text-sm leading-relaxed text-ui-foreground [tab-size:2] [&_:is(code,span)]:[font-family:inherit]',
 	focusRingInset,
 ].join(' ')
 
@@ -32,7 +38,7 @@ const pre = [
 export const codeBlockTheme = defineTheme({
 	slots: {
 		base: [
-			'm-0 min-w-0 overflow-hidden rounded-lg border-(length:--ui-border-width) bg-bg-subtle font-sans text-text',
+			'm-0 min-w-0 overflow-hidden rounded-lg border-(length:--ui-border-width) ui-surface-neutral bg-ui-surface font-sans text-ui-foreground',
 			// Shiki writes its own background on the <pre>.
 			'[&_.shiki]:bg-transparent!',
 			inProse,
@@ -43,7 +49,7 @@ export const codeBlockTheme = defineTheme({
 		lang: 'font-mono',
 		// A button that needs the script waits for it (`codeBlockCopy.waiting`), in a header whose height is reserved.
 		copy: [
-			'ms-auto cursor-pointer rounded-sm [border:0] bg-transparent px-2 py-0.5 hover:bg-control-hover',
+			'ms-auto cursor-pointer rounded-sm [border:0] bg-transparent px-2 py-0.5 hover:bg-ui-hover',
 			'font-sans text-xs leading-normal font-medium',
 			'transition-[color,background-color] duration-(--ui-duration-fast) ease-[ease]',
 			still,
@@ -55,8 +61,8 @@ export const codeBlockTheme = defineTheme({
 		content: [
 			'm-0 block min-w-0 [&_:is(code,span)]:[font-family:inherit]',
 			'[&>pre]:m-0 [&>pre]:rounded-none [&>pre]:px-4 [&>pre]:py-3 max-phone:[&>pre]:px-3 [&>pre]:overflow-auto [&>pre]:max-h-(--ui-code-max-height)',
-			'[&>pre]:font-mono [&>pre]:text-sm [&>pre]:leading-relaxed [&>pre]:text-text [&>pre]:[tab-size:2]',
-			'[&_pre]:focus-visible:outline-(length:--ui-focus-ring-width) [&_pre]:focus-visible:outline-solid [&_pre]:focus-visible:outline-(color:--ui-focus-ring-color) [&_pre]:focus-visible:-outline-offset-(--ui-focus-ring-width)',
+			'[&>pre]:font-mono [&>pre]:text-sm [&>pre]:leading-relaxed [&>pre]:text-ui-foreground [&>pre]:[tab-size:2]',
+			'[&_pre]:focus-visible:outline-(length:--ui-focus-ring-width) [&_pre]:focus-visible:outline-solid [&_pre]:focus-visible:outline-ui-focus/25 contrast-more:[&_pre]:focus-visible:outline-ui-focus [&_pre]:focus-visible:-outline-offset-(--ui-focus-ring-width)',
 		],
 	},
 })
@@ -68,17 +74,17 @@ export type CodeBlockThemeProps = ThemeVariants<typeof codeBlockTheme>
 export const codeBlockTone = {
 	none: {
 		base: 'border-code-border',
-		head: 'border-b-code-border bg-code-header text-text-soft',
-		label: 'text-text',
+		head: 'border-b-code-border bg-code-header text-ui-muted',
+		label: 'text-ui-foreground',
 	},
 	good: {
-		base: 'border-success-border',
-		head: 'border-success-border bg-success-soft text-success-text',
+		base: 'tone-success border-tone-7',
+		head: 'border-tone-7 bg-tone-3 text-tone-11',
 		label: 'text-inherit',
 	},
 	bad: {
-		base: 'border-danger-border',
-		head: 'border-danger-border bg-danger-soft text-danger-text',
+		base: 'tone-danger border-tone-7',
+		head: 'border-tone-7 bg-tone-3 text-tone-11',
 		label: 'text-inherit',
 	},
 } as const
@@ -89,9 +95,9 @@ export const codeBlockTone = {
  */
 export const codeBlockCopy = {
 	verdict: 'text-inherit',
-	idle: 'text-text-soft hover:text-text',
-	done: 'text-success-text',
-	error: 'text-danger-text',
+	idle: 'text-ui-muted hover:text-ui-foreground',
+	done: 'tone-success text-tone-11',
+	error: 'tone-danger text-tone-11',
 	waiting: 'invisible',
 } as const
 
