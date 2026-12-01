@@ -330,3 +330,29 @@ test('ui.tokens: a color set to something only the browser resolves keeps its ol
 	assert.equal(tokenStyles({}), '')
 	assert.equal(tokenStyles({ radius: '0.5rem' }), '\n:root, :root[data-theme], [data-theme] {\n  --ui-radius-md: 0.5rem;\n}\n')
 })
+
+test('ui.tokens: a literal primary or ring keeps the focus ring at 3:1 on the page and the neutral surfaces in each theme', () => {
+	const backgrounds = (theme) => defaultPalette[theme].scales.neutral.steps.slice(0, 3)
+	const ringOf = (css, theme) => {
+		const start = css.indexOf(theme === 'light' ? ":root, [data-theme='light'] {" : ":root[data-theme='dark'], [data-theme='dark'] {")
+		return start < 0 ? undefined : /--ui-color-ring: (#[0-9a-f]{6});/.exec(css.slice(start, css.indexOf('\n}\n', start)))?.[1]
+	}
+	for (const brand of ['#fbbf24', '#ffff00', '#2563eb', '#0f172a', '#ffffff', '#000000']) {
+		const css = tokenStyles({ primary: brand })
+		for (const theme of ['light', 'dark']) {
+			// Without a value of its own, the ring is step 9 of the brand in light and step 11 in dark.
+			const ring = ringOf(css, theme) ?? brandScale(brand, theme).steps[theme === 'light' ? 8 : 10]
+			for (const background of backgrounds(theme)) assert.ok(contrast(ring, background) >= 3, `${brand} ${theme}: the ring ${ring} on ${background} ${contrast(ring, background).toFixed(2)}`)
+		}
+	}
+	// A brand that already reaches it keeps its ring as it was.
+	assert.equal(ringOf(tokenStyles({ primary: '#2563eb' }), 'light'), undefined)
+	// A literal ring is adapted in each theme, and not written for every theme as it is.
+	const ring = tokenStyles({ ring: '#ffff00', primary: '#2563eb' })
+	assert.doesNotMatch(ring, /:root, :root\[data-theme\], \[data-theme\]/)
+	assert.notEqual(ringOf(ring, 'light'), '#ffff00')
+	for (const theme of ['light', 'dark']) for (const background of backgrounds(theme)) assert.ok(contrast(ringOf(ring, theme), background) >= 3, `${theme}: ${ringOf(ring, theme)}`)
+	assert.throws(() => validateOptions({ tokens: { ring: '#12345' } }), /ui: tokens\.ring: not a color/)
+	// One that only the browser resolves is written as it is, also over a brand.
+	assert.match(tokenStyles({ ring: 'var(--focus)', primary: '#fbbf24' }), /^\n:root, :root\[data-theme\], \[data-theme\] \{\n {2}--ui-color-ring: var\(--focus\);\n\}\n(?:(?!--ui-color-ring)[^])*$/)
+})

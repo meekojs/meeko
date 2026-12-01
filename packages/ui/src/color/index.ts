@@ -273,8 +273,11 @@ export function adapt(color: string, background: string, minimum: number): strin
 	return luminance(source) >= base ? lighter.hex : darker.hex
 }
 
-/** Adapts a color to every background in turn, until it reaches the minimum on all of them or cannot. */
-function adaptAll(color: string, backgrounds: readonly string[], minimum: number): string {
+/**
+ * Adapta un color a varios fondos a la vez (`adapt` sobre cada uno, por turnos) hasta que llega a `minimum` sobre
+ * todos o deja de poder: fondos parecidos, como los pasos 1 a 3 de una escala, convergen en una o dos vueltas.
+ */
+export function adaptAll(color: string, backgrounds: readonly string[], minimum: number): string {
 	let current = color
 	for (let round = 0; round < 4; round++) {
 		const failing = backgrounds.find((background) => contrast(current, background) < minimum)

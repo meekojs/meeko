@@ -456,6 +456,34 @@ async function open(browser, origin, options = {}, path = '/contrast') {
 	return { page, errors }
 }
 
+/**
+ * Focuses the field of every block of probes (`only`: the blocks to visit) and then, with the keyboard, the button after
+ * it: the border of the focused field and the line of the focused button against the surface of the block.
+ */
+async function focusLines(page, only) {
+	const fields = page.locator('[data-probe="input"] input')
+	const lowFocus = []
+	const halos = []
+	for (let index = 0; index < (await fields.count()); index++) {
+		const field = fields.nth(index)
+		if (only && !only.includes(await field.evaluate((element) => element.closest('[data-probes]').dataset.probes))) continue
+		await field.focus()
+		const ratio = await field.evaluate(stateRatio, { property: 'borderTopColor', against: 'surface' })
+		if (ratio < 3) lowFocus.push(`${await field.evaluate((element) => element.closest('[data-probes]').dataset.probes)}: ${ratio.toFixed(2)}`)
+		// The next stop is a button: the keyboard gives it the visible focus, a line of the focus color and its halo.
+		await page.keyboard.press('Tab')
+		const focused = await page.evaluateHandle(() => globalThis.document.activeElement)
+		const halo = await focused.evaluate((element) => {
+			const style = globalThis.getComputedStyle(element)
+			return { tag: element.tagName, style: style.outlineStyle, width: parseFloat(style.outlineWidth), shadow: style.boxShadow }
+		})
+		halo.ratio = await focused.evaluate(stateRatio, { property: 'outlineColor', against: 'surface' })
+		halo.surface = await focused.evaluate((element) => element.closest('[data-probes]').dataset.probes)
+		halos.push(halo)
+	}
+	return { lowFocus, halos }
+}
+
 const setTheme = async (page, theme) => {
 	await page.evaluate((value) => (globalThis.document.documentElement.dataset.theme = value), theme)
 	await settle(page)
@@ -553,25 +581,7 @@ test('contextual color: contrast, nesting, states, fallbacks and hydration in ev
 					t.diagnostic(`${engine} ${theme} hovered auto buttons: min ${lowest.toFixed(2)}`)
 					assert.deepEqual(low, [], 'hover')
 					// The focus of a field turns its border into the focus color, 3:1 on the surface.
-					const fields = page.locator('[data-probe="input"] input')
-					const lowFocus = []
-					const halos = []
-					for (let index = 0; index < (await fields.count()); index++) {
-						const field = fields.nth(index)
-						await field.focus()
-						const ratio = await field.evaluate(stateRatio, { property: 'borderTopColor', against: 'surface' })
-						if (ratio < 3) lowFocus.push(`${await field.evaluate((element) => element.closest('[data-probes]').dataset.probes)}: ${ratio.toFixed(2)}`)
-						// The next stop is a button: the keyboard gives it the visible focus, a line of the focus color and its halo.
-						await page.keyboard.press('Tab')
-						const focused = await page.evaluateHandle(() => globalThis.document.activeElement)
-						const halo = await focused.evaluate((element) => {
-							const style = globalThis.getComputedStyle(element)
-							return { tag: element.tagName, style: style.outlineStyle, width: parseFloat(style.outlineWidth), shadow: style.boxShadow }
-						})
-						halo.ratio = await focused.evaluate(stateRatio, { property: 'outlineColor', against: 'surface' })
-						halo.surface = await focused.evaluate((element) => element.closest('[data-probes]').dataset.probes)
-						halos.push(halo)
-					}
+					const { lowFocus, halos } = await focusLines(page)
 					assert.deepEqual(lowFocus, [], 'focused field')
 					for (const halo of halos) {
 						assert.equal(halo.tag, 'BUTTON')
@@ -1122,6 +1132,53 @@ test('a brand color in ui.tokens becomes a scale of its own in each theme, adapt
 					const own = blocks['solid-primary']
 					assert.equal(hex(own.surface), brand)
 					assert.ok(contrast(hex(own.colors.primary.treatments.outline.text), brand) >= 4.5)
+					assert.deepEqual(errors, [])
+					await page.close()
+				})
+			}
+		})
+	}
+})
+
+test('a light brand primary in ui.tokens keeps the focus line at 3:1 on the page and the neutral surfaces, in every engine', { timeout: 600_000 }, async (t) => {
+	const brand = '#fbbf24'
+	const config = { modules: ['@meekojs/ui'], theme: true, viewTransitions: true, server: { adapter: 'static' }, ui: { tokens: { primary: brand } } }
+	const { origin } = await createNativeApp(t, { ...files, 'meeko.config.mjs': `export default ${JSON.stringify(config)}\n` })
+	// Where the focus is --ui-color-ring: the page, a raised and a neutral surface, and a neutral card.
+	const neutral = ['page', 'raised', 'neutral-class', 'surface-neutral', 'nest-neutral', 'sibling-neutral']
+	for (const [engine, launch] of Object.entries(engines)) {
+		await t.test(engine, async (t) => {
+			let browser
+			try {
+				browser = await launch()
+			} catch (error) {
+				if (engine === 'chromium') throw error
+				t.diagnostic(`${engine} is not installed: ${error.message.split('\n')[0]}`)
+				return
+			}
+			t.after(() => browser.close())
+			for (const theme of ['light', 'dark']) {
+				await t.test(theme, async () => {
+					const { page, errors } = await open(browser, origin)
+					await setTheme(page, theme)
+					// The brand on the page is the light yellow itself: only its ring moves.
+					assert.equal(await page.evaluate(() => globalThis.getComputedStyle(globalThis.document.documentElement).getPropertyValue('--ui-color-primary-9').trim()), brand)
+					const { results } = await page.evaluate(measure, neutral)
+					const focus = results.filter((entry) => entry.check === 'token:focus')
+					assert.equal(focus.length, neutral.length)
+					assert.deepEqual(
+						focus.filter((entry) => entry.ratio < 3).map((entry) => `${entry.surface}: ${entry.ratio.toFixed(2)}`),
+						[],
+						'the focus color',
+					)
+					const { halos } = await focusLines(page, neutral)
+					assert.equal(halos.length, neutral.length)
+					t.diagnostic(`${engine} ${theme} line of a focused button with ${brand}: min ${Math.min(...halos.map((halo) => halo.ratio)).toFixed(2)}`)
+					assert.deepEqual(
+						halos.filter((halo) => halo.style !== 'solid' || halo.ratio < 3).map((halo) => `${halo.surface}: ${halo.style} ${halo.ratio.toFixed(2)}`),
+						[],
+						'the focus line',
+					)
 					assert.deepEqual(errors, [])
 					await page.close()
 				})

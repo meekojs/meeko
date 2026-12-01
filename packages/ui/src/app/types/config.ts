@@ -302,6 +302,10 @@ export interface UITokens {
 	readonly info?: string
 	/** El color de aviso: un color literal genera su escala; otro valor sustituye `--ui-color-warning` y el paso 9. */
 	readonly warning?: string
+	/**
+	 * El color del anillo de foco de la página y de las superficies neutras: uno literal se mueve en luminosidad hasta
+	 * 3:1 sobre ellas en cada tema (también el que se deriva de un `primary` literal); otro valor se escribe tal cual.
+	 */
 	readonly ring?: string
 	readonly radius?: string
 	readonly font?: string

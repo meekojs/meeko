@@ -3,7 +3,7 @@ import type { UIMessageOverrides, UIMessages, UIMessagesConfig } from './app/typ
 import type { Adaptations, PaletteSurface, ScaleStep, SemanticColor, Theme, ThemePalette } from './color'
 
 import { builtinMessages, canonicalLocale } from './app/utils/messages'
-import { adaptations, adaptedDeclaration, brandScale, isColorLiteral, normalizeColor, paletteSurfaces, parseColor, runtimeStep, scaleSteps, stepOf, surfaceFamilies, themeVariable } from './color'
+import { adaptAll, adaptations, adaptedDeclaration, brandScale, isColorLiteral, minimums, normalizeColor, paletteSurfaces, parseColor, runtimeStep, scaleSteps, stepOf, surfaceFamilies, themeVariable } from './color'
 import { defaultAdaptations, defaultPalette } from './color/palette'
 import { validateDefaults } from './defaults'
 
@@ -51,7 +51,8 @@ const stepTokens = { primaryHover: ['primary', '10'], onPrimary: ['primary', 'co
 /** The token that sets the fill of a neutral soft card, the background of the surface `control-hover`. */
 const controlHoverToken = 'surfaceHover'
 
-const colorKeys = new Set<string>([...Object.keys(scaleTokens), ...Object.keys(stepTokens), controlHoverToken])
+/** The tokens whose literal colors the library reads, so a literal written wrong is an error when the module loads. */
+const colorKeys = new Set<string>([...Object.keys(scaleTokens), ...Object.keys(stepTokens), controlHoverToken, 'ring'])
 
 function object(value: unknown, name: string): asserts value is Record<string, unknown> {
 	if (!value || typeof value !== 'object' || Array.isArray(value)) throw new TypeError(`ui: ${name} must be an object`)
@@ -229,6 +230,25 @@ function fallbackOn(surface: PaletteSurface, step: ScaleStep): string | undefine
 	})
 }
 
+/** The step of primary that `--ui-color-ring` is in each theme (tokens.css). */
+const ringSteps: Record<Theme, ScaleStep> = { light: '9', dark: '11' }
+
+/**
+ * The backgrounds of the page and the neutral surfaces in a theme, where `--ui-focus` is `--ui-color-ring`: steps 1 to
+ * 3 of the neutral scale (the page, the neutral surface, the raised one in dark), and a literal `surface` token.
+ */
+function neutralBackgrounds(tokens: UITokens, theme: Theme): string[] {
+	const backgrounds = defaultPalette[theme].scales.neutral.steps.slice(0, 3)
+	if (tokens.surface !== undefined && isColorLiteral(tokens.surface)) {
+		try {
+			backgrounds.push(normalizeColor(tokens.surface))
+		} catch {
+			// Not a color the library reads: the browser decides.
+		}
+	}
+	return backgrounds
+}
+
 /**
  * The CSS of the colors that a brand color brings: its scale in each theme, and the adapted colors (adapted.css) that
  * change with it, recomputed with the same library. A slot that the package adapts and the new palette does not is set
@@ -252,6 +272,17 @@ function paletteStyles(tokens: UITokens): string {
 		dark: [],
 	}
 	for (const theme of themes) for (const color of brands) for (const step of scaleSteps) if (!setByStep.has(`${color}-${step}`)) values[theme].push(`  --ui-color-${color}-${step}: ${stepOf(palette[theme].scales[color], step)};`)
+	// The focus ring of the page and the neutral surfaces, 3:1 on them by contract: a literal ring, or the step of a
+	// brand primary that the theme takes (9 in light, 11 in dark), moved where it does not reach it.
+	const ring = tokens.ring !== undefined && isColorLiteral(tokens.ring) ? normalizeColor(tokens.ring) : undefined
+	if (ring || (tokens.ring === undefined && brands.includes('primary')))
+		for (const theme of themes) {
+			const step = ringSteps[theme]
+			if (!ring && opaque.get('primary')?.has(step)) continue
+			const source = ring ?? stepOf(palette[theme].scales.primary, step)
+			const adapted = adaptAll(source, neutralBackgrounds(tokens, theme), minimums.border)
+			if (ring || adapted !== source) values[theme].push(`  --ui-color-ring: ${adapted};`)
+		}
 	const rules: string[] = []
 	for (const surface of paletteSurfaces) {
 		const declarations: string[] = []
@@ -285,7 +316,8 @@ function paletteStyles(tokens: UITokens): string {
  * a cada superficie que cambian con él; el resto de tokens se escribe tal cual en todos los temas.
  */
 export function tokenStyles(tokens: UITokens | undefined): string {
-	const entries = (Object.entries(tokens ?? {}) as Array<[keyof UITokens, string]>).filter(([key, value]) => !(Object.hasOwn(scaleTokens, key) && isColorLiteral(value)))
+	// A literal brand color and a literal ring are written per theme, by paletteStyles.
+	const entries = (Object.entries(tokens ?? {}) as Array<[keyof UITokens, string]>).filter(([key, value]) => !((Object.hasOwn(scaleTokens, key) || key === 'ring') && isColorLiteral(value)))
 	const plain = entries.length ? `\n:root, :root[data-theme], [data-theme] {\n${entries.flatMap(([key, value]) => tokenNames[key].map((name) => `  ${name}: ${value};`)).join('\n')}\n}\n` : ''
 	return `${plain}${paletteStyles(tokens ?? {})}`
 }
