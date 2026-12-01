@@ -27,6 +27,7 @@ const runtimeEntries: ReadonlySet<string> = new Set([
 	'@meekojs/meeko/bun',
 	'@meekojs/meeko/deno',
 	'@meekojs/meeko/password',
+	'@meekojs/meeko/auth',
 	'@meekojs/meeko/build',
 ])
 
@@ -44,7 +45,7 @@ const serverHints: Readonly<Record<string, string>> = {
 }
 
 /** Package files behind the server entries, relative to the package: what `serverEntries` load. */
-const serverPackageFile = /^(?:dist|src)\/(?:framework-server(?:\/|\.)|framework\/server\.|(?:node|bun|deno|password|build|cloudflare)\.)/
+const serverPackageFile = /^(?:dist|src)\/(?:framework-server(?:\/|\.)|framework\/server\.|auth\/(?!client\/)|(?:node|bun|deno|password|auth|build|cloudflare)\.)/
 
 /** APIs of `<script server>` and of the route options that a component cannot use (`MEEK073`, `MEEK109`). */
 export const pageOnlyApis: ReadonlySet<string> = new Set([...pageRequestApis, 'definePage'])
@@ -174,7 +175,7 @@ function origin(input: ClientBoundaryInput, entry: AutoImport): string {
  * `#server/` or another alias of a server folder; `MEEK073` for the request APIs of `<script server>`
  * (`usePage`, `redirect`, `notFound`). Warnings, returned, for what compiles and loads today and
  * becomes an error in 2.0: `MEEK109` for `definePage`, which has no effect there, and for a value
- * import of `/node`, `/bun`, `/deno`, `/password` or `/build`. Throws the first error.
+ * import of `/node`, `/bun`, `/deno`, `/password`, `/auth` or `/build` (`/auth/client` is browser code). Throws the first error.
  */
 export function checkClientBoundary(input: ClientBoundaryInput): CompileDiagnostic[] {
 	const { source, filename } = input

@@ -100,10 +100,12 @@ describe('server-only APIs in a component <script> and template', () => {
 		}
 		assert.match(failure(component('import { ApiError } from "@meekojs/meeko/server";')).message, /import type/)
 		// The runtime entries load, and only their functions fail in the browser: a warning until 2.0.
-		for (const entry of ['node', 'bun', 'deno', 'password', 'build']) {
+		for (const entry of ['node', 'bun', 'deno', 'password', 'auth', 'build']) {
 			assert.deepEqual(warnings(component(`import { x } from "@meekojs/meeko/${entry}";\nconsole.log(x);`)), [['MEEK109', '"@meekojs/']], entry)
 		}
 		assert.deepEqual(warnings(component('import "@meekojs/meeko/node";')), [['MEEK109', '"@meekojs/']])
+		// The browser helpers of /auth are browser code: no warning.
+		assert.deepEqual(warnings(component('import { registerPasskey } from "@meekojs/meeko/auth/client";\nconsole.log(registerPasskey);')), [])
 		assert.equal(failure(component('import { db } from "../../server/db.js";\nconsole.log(db);')).code, 'MEEK108')
 		assert.equal(failure(component('import { secret } from "./secret.server.js";\nconsole.log(secret);')).code, 'MEEK108')
 		assert.equal(failure(component('import { findUser as find } from "../../server/utils/users";\nfind();')).code, 'MEEK108')
