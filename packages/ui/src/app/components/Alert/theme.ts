@@ -21,9 +21,6 @@ export const messageSurfaces = [
 	{ variant: 'surface', class: { base: 'ui-surface-subtle' } },
 ] as const
 
-/** The close button reads the hover colors of its context: on a colored surface they are those of that surface. */
-export const messageDismissHover = 'hover:bg-ui-control-hover hover:text-ui-foreground'
-
 /**
  * Receta de `UIAlert`: `variant` y `color`, con los slots `base`, `icon`, `content`, `title`, `description`,
  * `actions` y `dismiss`. Sin ellas es un aviso `soft` y `neutral`, una superficie neutra con su borde; con
@@ -50,7 +47,7 @@ export const alertTheme = defineTheme({
 		title: 'm-0 font-semibold',
 		description: 'm-0 text-inherit',
 		actions: messageActions,
-		dismiss: [messageDismiss, messageDismissHover],
+		dismiss: messageDismiss,
 	},
 	variants: messageSelection.variants,
 	compoundVariants: [...messageSurfaces, ...messageCompounds('ui-surface-neutral border-ui-border bg-ui-surface text-ui-foreground')],

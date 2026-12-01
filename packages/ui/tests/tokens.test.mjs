@@ -90,7 +90,6 @@ test('every form control draws its border from --ui-color-control-border, not fr
 	const component = (name) => readComponent(name)
 	// The recipes are on Tailwind: the border is the strong border of the context (theme.css), which on the page and
 	// on the neutral surfaces is --ui-color-control-border (surfaces.css).
-	assert.match(await read('theme.css'), /--color-control-border: var\(--ui-color-control-border\);/)
 	assert.match(await read('theme.css'), /--color-ui-border-strong: var\(--ui-border-strong\);/)
 	assert.match(block(await read('surfaces.css'), ':root'), /--ui-border-strong: var\(--ui-color-control-border\);/)
 	// <UIInput>, <UITextarea> and, through `inputControlTheme`, the trigger of <UISelect> and <UICombobox>. Whatever
@@ -305,7 +304,11 @@ test('every --ui-* variable a component sheet reads is declared', async () => {
 	const declared = new Set([...Object.keys(palette.light), ...Object.keys(palette.dark), ...Object.keys(declarations(tokensCss)), ...Object.keys(declarations(await read('tones.css'))), ...Object.keys(declarations(await read('surfaces.css')))])
 	// Hooks a consumer can set: they always go with a fallback in the sheets.
 	const local = new Set(['--ui-button-color', '--ui-container-size', '--ui-container-padding', '--ui-container-max-width', '--ui-container-gutter', '--ui-link-card-padding', '--ui-modal-depth', '--ui-markdown-editor-height'])
-	for (const [name, css] of await componentSheets()) for (const [, variable] of css.matchAll(/var\((--ui-[\w-]+)/g)) assert.ok(declared.has(variable) || local.has(variable), `${name} reads ${variable}, which nothing declares`)
+	for (const [name, css] of await componentSheets()) {
+		// A sheet may declare a token for its own rules (code.css: --ui-code-focus), as long as it declares it.
+		const own = new Set(Object.keys(declarations(css)))
+		for (const [, variable] of css.matchAll(/var\((--ui-[\w-]+)/g)) assert.ok(declared.has(variable) || local.has(variable) || own.has(variable), `${name} reads ${variable}, which nothing declares`)
+	}
 })
 
 test('the base goes in a layer, so that any rule of the app wins', async () => {
@@ -314,7 +317,7 @@ test('the base goes in a layer, so that any rule of the app wins', async () => {
 	// Tailwind's preflight layer (`base`) is declared before ui-base, so an app's reset stays below UI.
 	assert.match(stripped, /^@layer base, ui-base;\s*@layer ui-base \{/)
 	assert.match(stripped, /\}$/)
-	for (const piece of ['color-scheme: dark', 'background: var(--ui-color-bg)', '::selection', ':focus-visible', 'var(--ui-font-sans)']) assert.ok(css.includes(piece), piece)
+	for (const piece of ['color-scheme: dark', 'background: var(--ui-surface)', '::selection', ':focus-visible', 'var(--ui-font-sans)']) assert.ok(css.includes(piece), piece)
 })
 
 test("the entry of UI keeps Tailwind's order of layers and its hand-written rules under every utility", async () => {
@@ -518,7 +521,7 @@ test('the name of the font carries the hash of its content, which is what lets i
 })
 
 test('a kbd and highlighted code look the same anywhere in an application', async () => {
-	assert.match(await read('base.css'), /:where\(kbd\) \{[^}]*var\(--ui-color-border\)/)
+	assert.match(await read('base.css'), /:where\(kbd\) \{[^}]*var\(--ui-border\)[^}]*var\(--ui-panel\)/)
 	const code = await read('code.css')
 	assert.match(code, /^\.shiki span \{\s*color: var\(--shiki-light\);/m)
 	assert.match(code, /:root\[data-theme='dark'\] \.shiki span \{\s*color: var\(--shiki-dark\);/)
@@ -526,7 +529,7 @@ test('a kbd and highlighted code look the same anywhere in an application', asyn
 
 test('a plain link of an application reads the tokens, in the base layer so that any rule wins', async () => {
 	const base = await read('base.css')
-	assert.match(base, /:where\(a\) \{[^}]*color: var\(--ui-color-primary-text\);/)
+	assert.match(base, /:where\(a\) \{[^}]*color: var\(--ui-accent-11\);/)
 	assert.match(base, /:where\(a\):hover \{[^}]*text-decoration-color: currentColor;/)
 })
 
@@ -572,7 +575,7 @@ test('the navigation progress bar shows only while <html> has data-navigating, a
 })
 
 /** The colors of the context that the page and every surface declare (surfaces.css). */
-const contextual = ['surface', 'foreground', 'foreground-muted', 'foreground-subtle', 'placeholder', 'border', 'border-strong', 'control', 'control-hover', 'control-active', 'hover', 'active', 'selected', 'focus', ...steps.map((step) => `accent-${step}`), 'accent-contrast', 'accent-contrast-hover'].map((name) => `--ui-${name}`)
+const contextual = ['surface', 'foreground', 'foreground-muted', 'foreground-subtle', 'placeholder', 'border', 'border-strong', 'control', 'control-hover', 'control-active', 'panel', 'hover', 'active', 'selected', 'focus', ...steps.map((step) => `accent-${step}`), 'accent-contrast', 'accent-contrast-hover'].map((name) => `--ui-${name}`)
 
 /** The declarations of every top-level rule of a sheet whose list of selectors includes `selector`, merged in order. */
 function rulesOf(css, selector) {
@@ -604,6 +607,8 @@ test('the page and the neutral surfaces read the semantic tokens: a page without
 		'--ui-accent-9': 'var(--ui-color-primary-9)',
 		'--ui-accent-contrast': 'var(--ui-color-primary-contrast)',
 	})
+	// The panel (a quote, a table header, a keycap) is the old fill of the page: the same color, now a token of the context.
+	assert.equal(page['--ui-panel'], 'var(--ui-color-bg-subtle)')
 	assert.equal(rulesOf(css, '.ui-surface-neutral')['--ui-surface'], 'var(--ui-color-surface)')
 	assert.equal(rulesOf(css, '.ui-surface-raised')['--ui-surface'], 'var(--ui-color-surface-raised)')
 	// The halo and the autofill tint keep the values of the old tokens of :root, now on every context.
@@ -633,10 +638,37 @@ test('every surface declares again the whole context, and what derives from it, 
 	assert.equal(soft['--ui-accent-9'], 'var(--ui-tone-9)')
 	assert.notEqual(soft['--ui-accent-3'], soft['--ui-surface'])
 	assert.equal(rulesOf(css, '.ui-surface-subtle')['--ui-surface'], 'var(--ui-tone-2)')
+	// The panel is never the surface itself, so that a quote or a keycap shows on every one of them.
+	for (const selector of ['.ui-surface-neutral', '.ui-surface-raised', '.ui-surface-solid', '.ui-surface-soft', '.ui-surface-subtle', '.ui-surface']) assert.notEqual(rulesOf(css, selector)['--ui-panel'], rulesOf(css, selector)['--ui-surface'], `${selector}: the panel differs from the surface`)
+	assert.match(rulesOf(css, '.ui-surface-solid')['--ui-panel'], /^color-mix\(in oklab, var\(--ui-tone-contrast\) \d+%, var\(--ui-tone-9\)\)$/)
+	// The accent of the native controls and the caret follow the nearest surface too, so they go on every one.
+	const native = css.match(/:root,\n\[data-theme\],\n\.ui-surface,\n[^{]*\{[^}]*accent-color: var\(--ui-accent-9\);[^}]*caret-color: var\(--ui-accent-11\);/)
+	assert.ok(native && ['.ui-surface-solid', '.ui-surface-soft', '.ui-surface-subtle', '.ui-surface-neutral', '.ui-surface-raised'].every((selector) => native[0].includes(`${selector},\n`) || native[0].includes(`${selector} {`)), 'every context sets accent-color and caret-color')
+	assert.doesNotMatch(await read('base.css'), /accent-color|caret-color/, 'not only on :root: they would freeze there')
+	// A theme inside another is painted, so that the island is seen; the root one is the page.
+	assert.match(css, /\n\[data-theme\]:not\(:root\) \{\s*background-color: var\(--ui-surface\);\s*color: var\(--ui-foreground\);/)
 	// Every surface paints itself; more contrast turns the separators strong and the halo opaque.
 	assert.match(css, /\.ui-surface-raised \{\s*background-color: var\(--ui-surface\);\s*color: var\(--ui-foreground\);/)
 	assert.match(css, /@media \(prefers-contrast: more\) \{[^]*--ui-border: var\(--ui-border-strong\);\s*--ui-focus-ring-color: var\(--ui-focus\);/)
 	assert.match(await read('main.css'), /@import '\.\/tones\.css' layer\(components\);\n@import '\.\/surfaces\.css' layer\(components\);/)
+})
+
+test('the panel is a token of the context that the keycaps, the quote and the table header read', async () => {
+	assert.match(await read('theme.css'), /--color-ui-panel: var\(--ui-panel\);/)
+	assert.match(await read('base.css'), /:where\(kbd\) \{[^}]*background: var\(--ui-panel\);/)
+	const prose = await read('prose.css')
+	assert.match(prose, /:scope blockquote \{[^}]*background: var\(--ui-panel\);/)
+	assert.match(prose, /:scope th \{[^}]*background: var\(--ui-panel\);/)
+	const palette = await readFile(new URL('../src/app/components/CommandPalette/theme.ts', import.meta.url), 'utf8')
+	assert.match(palette, /\[&_kbd\]:bg-ui-panel/)
+	assert.doesNotMatch(palette, /color-mix/, 'no approximation of the panel')
+})
+
+test('theme.css keeps no color that duplicates one of the context: the page and the surfaces read --ui-*', async () => {
+	const css = await read('theme.css')
+	for (const name of ['bg', 'bg-subtle', 'surface', 'surface-raised', 'control', 'control-hover', 'control-active', 'border', 'border-strong', 'control-border', 'text', 'text-soft', 'ring', 'selection', 'autofill', 'primary-soft', 'primary-soft-hover', 'primary-border', 'primary-text']) assert.doesNotMatch(css, new RegExp(`--color-${name}:`), `--color-${name}`)
+	// The scales and the colors of the states, which an app uses, stay.
+	for (const name of ['primary', 'primary-9', 'danger', 'danger-11', 'overlay', 'tone-9', 'ui-foreground']) assert.match(css, new RegExp(`--color-${name}:`), `--color-${name}`)
 })
 
 test('a tone points at the existing pairs of its scale, and tone-auto at the accent of the context', async () => {

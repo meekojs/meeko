@@ -6,7 +6,7 @@ const still = 'motion-reduce:transition-none motion-reduce:duration-0'
  * by <UIDisclosure>.
  */
 export const chevron = [
-	'-rotate-90 rtl:rotate-90 [details[open]>summary>&]:rotate-0 text-text-soft',
+	'-rotate-90 rtl:rotate-90 [details[open]>summary>&]:rotate-0 text-ui-subtle',
 	'transition-[rotate] duration-(--ui-duration-base) ease-out',
 	still,
 ].join(' ')

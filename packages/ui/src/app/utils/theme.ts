@@ -50,7 +50,7 @@ export const themeMergeConfig = {
  * @since 1.12.0
  * @example
  * ```ts
- * mergeClasses('bg-control text-text', 'bg-amber-500') // 'text-text bg-amber-500'
+ * mergeClasses('bg-ui-control text-ui-foreground', 'bg-amber-500') // 'text-ui-foreground bg-amber-500'
  * ```
  */
 export const mergeClasses = createTwMerge(themeMergeConfig)

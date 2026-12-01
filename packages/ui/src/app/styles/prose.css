@@ -10,9 +10,9 @@
  * Colors: the text, the headings, the links, the separators and the keycaps read the context (--ui-foreground,
  * --ui-accent-11, --ui-border…), so a prose inside a colored card takes its colors. What paints an opaque
  * background of its own keeps semantic tokens for the whole pair, so it reads on any surface: the inline code (the
- * code palette), the callouts (the soft color of their state, one of `tone-*` in the components) and the table
- * header and the quote, a neutral panel (`--ui-color-surface`, the fill of `ui-surface-neutral`) that no token of the
- * context stands for. In the dashboard preview the tokens come from the dashboard's own root, resolved.
+ * code palette) and the callouts (the soft color of their state, one of `tone-*` in the components). The table
+ * header and the quote are panels of the surface they are on (`--ui-panel`). In the dashboard preview the tokens
+ * come from the dashboard's own root, resolved.
  */
 .meeko-ui-prose {
 	max-width: var(--ui-prose-width);
@@ -130,9 +130,9 @@
 	:scope blockquote {
 		border: var(--ui-border-width) solid var(--ui-border);
 		border-radius: var(--ui-radius-lg);
-		background: var(--ui-color-surface);
+		background: var(--ui-panel);
 		padding: var(--ui-space-3) var(--ui-space-4);
-		color: var(--ui-color-text-soft);
+		color: var(--ui-foreground-muted);
 	}
 	:scope blockquote > :last-child {
 		margin-bottom: 0;
@@ -191,8 +191,8 @@
 		text-align: start;
 	}
 	:scope th {
-		background: var(--ui-color-surface);
-		color: var(--ui-color-text);
+		background: var(--ui-panel);
+		color: var(--ui-foreground);
 		font-weight: var(--ui-font-weight-medium);
 		font-size: var(--ui-font-size-md);
 		white-space: nowrap;

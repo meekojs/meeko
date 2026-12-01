@@ -36,6 +36,6 @@ export const messageActions = 'mt-3 flex flex-wrap gap-2'
 export const messageDismiss = [
 	'ms-auto mt-[calc((var(--ui-font-size-md)*var(--ui-line-height-normal)-var(--ui-control-height-md))/2)]',
 	'inline-flex size-(--ui-control-height-md) flex-none cursor-pointer items-center justify-center',
-	'rounded-md [border:0] bg-transparent text-inherit hover:bg-control-hover hover:text-text',
+	'rounded-md [border:0] bg-transparent text-inherit hover:bg-ui-hover hover:text-ui-foreground',
 	focusRing,
 ]

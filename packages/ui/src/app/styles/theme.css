@@ -37,6 +37,7 @@
 	--color-ui-control: var(--ui-control);
 	--color-ui-control-hover: var(--ui-control-hover);
 	--color-ui-control-active: var(--ui-control-active);
+	--color-ui-panel: var(--ui-panel);
 	--color-ui-hover: var(--ui-hover);
 	--color-ui-active: var(--ui-active);
 	--color-ui-selected: var(--ui-selected);
@@ -66,31 +67,16 @@
 	--color-tone-contrast: var(--ui-tone-contrast);
 	--color-tone-contrast-hover: var(--ui-tone-contrast-hover);
 
-	/* Colors: the semantic tokens of tokens.css. Those that duplicate a color of the context go once the components use it. */
-	--color-bg: var(--ui-color-bg);
-	--color-bg-subtle: var(--ui-color-bg-subtle);
-	--color-surface: var(--ui-color-surface);
-	--color-surface-raised: var(--ui-color-surface-raised);
+	/*
+	 * Colors: the semantic tokens of tokens.css that have no color of the context: the overlays, the code palette and
+	 * the scales of the colors. The page and surface colors (text, border, control, surface, ring…) are the ones of
+	 * the context above.
+	 */
 	--color-overlay: var(--ui-color-overlay);
 	--color-overlay-solid: var(--ui-color-overlay-solid);
-	--color-control: var(--ui-color-control);
-	--color-control-hover: var(--ui-color-control-hover);
-	--color-control-active: var(--ui-color-control-active);
-	--color-border: var(--ui-color-border);
-	--color-border-strong: var(--ui-color-border-strong);
-	--color-control-border: var(--ui-color-control-border);
-	--color-text: var(--ui-color-text);
-	--color-text-soft: var(--ui-color-text-soft);
-	--color-ring: var(--ui-color-ring);
-	--color-selection: var(--ui-color-selection);
-	--color-autofill: var(--ui-color-autofill);
 	--color-primary: var(--ui-color-primary);
 	--color-primary-hover: var(--ui-color-primary-hover);
 	--color-primary-active: var(--ui-color-primary-active);
-	--color-primary-soft: var(--ui-color-primary-soft);
-	--color-primary-soft-hover: var(--ui-color-primary-soft-hover);
-	--color-primary-border: var(--ui-color-primary-border);
-	--color-primary-text: var(--ui-color-primary-text);
 	--color-code-soft: var(--ui-color-code-soft);
 	--color-code-header: var(--ui-color-code-header);
 	--color-code-border: var(--ui-color-code-border);
@@ -307,7 +293,7 @@
 	--container-3xl: var(--ui-container-3xl);
 	--container-4k: var(--ui-container-4k);
 
-	/* Controls: the text of buttons and inputs (`-md`: text-control is the color --ui-color-control), and the busy spinner */
+	/* Controls: the text of buttons and inputs, and the busy spinner */
 	--text-control-xs: var(--ui-control-font-size-xs);
 	--text-control-sm: var(--ui-control-font-size-sm);
 	--text-control-md: var(--ui-control-font-size);

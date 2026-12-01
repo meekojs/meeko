@@ -84,7 +84,7 @@ test('an alert and a toast with a background are the surface of their treatment;
 	assert.ok(!neutral.includes('border-tone-7') && !neutral.includes('ui-surface-soft'), 'the neutral soft message is the raised surface')
 	for (const recipe of [alertTheme, toastTheme]) {
 		const dismiss = classes(recipe({ variant: 'soft' }).dismiss())
-		assert.ok(dismiss.includes('hover:bg-ui-control-hover') && !dismiss.includes('hover:bg-control-hover') && !dismiss.includes('hover:text-text'), 'the close button reads the context')
+		assert.ok(dismiss.includes('hover:bg-ui-hover') && !dismiss.includes('hover:bg-control-hover') && !dismiss.includes('hover:text-text'), 'the close button reads the context')
 		assert.ok(classes(recipe({ variant: 'solid', color: 'danger' }).dismiss()).includes('hover:bg-gray-a4'), 'on a solid it keeps its contrast')
 	}
 })

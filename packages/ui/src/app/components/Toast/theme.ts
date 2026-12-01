@@ -7,7 +7,7 @@ import type { ThemeVariants } from '../../utils/theme'
 
 import { messageActions, messageBox, messageCompounds, messageDismiss, messageSelection } from '../../theme/base/message'
 import { defineTheme } from '../../utils/theme'
-import { messageDismissHover, messageSurfaces } from '../Alert/theme'
+import { messageSurfaces } from '../Alert/theme'
 
 /**
  * Receta de `UIToast`: los `variant` y `color` de `UIAlert`, con los slots `base`, `content`, `message`, `actions` y
@@ -35,7 +35,7 @@ export const toastTheme = defineTheme({
 		content: 'min-w-0 flex-1',
 		message: 'm-0 text-inherit',
 		actions: messageActions,
-		dismiss: [messageDismiss, messageDismissHover],
+		dismiss: messageDismiss,
 	},
 	variants: messageSelection.variants,
 	compoundVariants: [...messageSurfaces, ...messageCompounds('ui-surface-raised border-ui-border bg-ui-surface text-ui-foreground')],

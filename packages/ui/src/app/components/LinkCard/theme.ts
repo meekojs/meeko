@@ -5,10 +5,9 @@ import { defineTheme } from '../../utils/theme'
 import { frame, neutralText, selection } from '../Card/theme'
 
 /**
- * A neutral link card marks itself with a stronger border and the background of a hovered control of its context.
- * The hovered border is the decorative strong step, `--ui-color-border-strong`, which has no color of the context.
+ * A neutral link card marks itself with the strong border and the background of a hovered control of its context.
  */
-const neutralSurfaceLink = { color: 'neutral', variant: 'surface', class: { base: 'border-ui-border bg-ui-surface text-ui-foreground not-disabled:hover:border-border-strong not-disabled:hover:bg-ui-control-hover not-disabled:active:bg-ui-control-hover', description: 'text-ui-muted' } } as const
+const neutralSurfaceLink = { color: 'neutral', variant: 'surface', class: { base: 'border-ui-border bg-ui-surface text-ui-foreground not-disabled:hover:border-ui-border-strong not-disabled:hover:bg-ui-control-hover not-disabled:active:bg-ui-control-hover', description: 'text-ui-muted' } } as const
 
 /** A neutral filled link card is a neutral surface, as a card: its text and its background are those of the page. */
 const neutralSurface = { color: 'neutral', variant: ['surface', 'soft', 'subtle'], class: { base: 'ui-surface-neutral' } } as const

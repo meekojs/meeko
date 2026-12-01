@@ -76,7 +76,7 @@ const cases = [
 	['DescriptionList', "<Component bind:columns=\"2\" bind:items=\"[{ label: 'Status', value: 'Active', detail: 'Today' }]\" />", [/<dl class="[^"]*compact:grid-cols-2/, /<dt[^>]*>Status<\/dt>/, /<dd[^>]*>Active<\/dd>/, /Today/]],
 	['DescriptionList', "<Component bind:items=\"[{ label: 'Fecha', labelLang: 'es', value: '15 يناير' }]\" />", [/<dt lang="es"[^>]*>Fecha<\/dt>/, /<dd[^>]*>15 يناير<\/dd>/]],
 	['Toast', '<Component text="Saved" color="success" bind:duration="0" />', [/class="[^"]*\btone-success\b/, /popover="manual"/, /role="status"/, /Saved/, /aria-label="Cerrar aviso"/, /<div class="(?=[^"]*\bbg-tone-3\b)(?=[^"]*\bborder-tone-7\b)[^"]*"/]],
-	['Toast', '<Component text="Saved" bind:duration="0" />', [/<div class="(?=[^"]*\bbg-surface-raised\b)(?=[^"]*\bborder-border\b)(?=[^"]*\btext-text\b)[^"]*"/]],
+	['Toast', '<Component text="Saved" bind:duration="0" />', [/<div class="(?=[^"]*\bui-surface-raised\b)(?=[^"]*\bbg-ui-surface\b)(?=[^"]*\bborder-ui-border\b)(?=[^"]*\btext-ui-foreground\b)[^"]*"/]],
 	['Toast', '<Component text="Failed" color="danger" variant="outline" bind:duration="0" />', [/class="[^"]*\btone-danger\b/, /role="alert"/, /<div class="(?=[^"]*\bborder-tone-7\b)(?=[^"]*\btext-tone-11\b)(?![^"]*\bbg-tone-3\b)[^"]*"/]],
 	['Input', '<Component type="datetime-local" autocomplete="off" autocapitalize="none" bind:spellcheck="false" min="2026-01-01T00:00" max="2026-12-31T00:00" bind:step="60" />', [/type="datetime-local"/, /autocomplete="off"/, /autocapitalize="none"/, /spellcheck="false"/, /min="2026-01-01T00:00"/, /max="2026-12-31T00:00"/, /step="60"/]],
 	['Input', '<Component type="number" min="0" max="10" step="0.5" inputmode="decimal" model="signal(\'2.5\')" />', [/type="number"/, /min="0"/, /max="10"/, /step="0.5"/, /inputmode="decimal"/, /value="2.5"/, /class="[^"]*\[font-variant-numeric:tabular-nums\]/]],
@@ -117,7 +117,7 @@ test('the removed variant of UIEmpty and UIRadioGroup does not change their layo
 	const [plainEmpty, legacyEmpty, panel] = [await empty(''), await empty('variant="panel"'), await empty('layout="panel"')]
 	assert.deepEqual(legacyEmpty, plainEmpty, 'variant="panel" adds no class: the layout is still inline')
 	assert.ok(!legacyEmpty.includes('p-6') && legacyEmpty.includes('py-4'))
-	assert.ok(panel.includes('p-6') && panel.includes('bg-surface') && !panel.includes('py-4'), panel.join(' '))
+	assert.ok(panel.includes('p-6') && panel.includes('ui-surface-neutral') && panel.includes('bg-ui-surface') && !panel.includes('py-4'), panel.join(' '))
 	const options = `bind:options="[{ value: 'day', label: 'Day' }]"`
 	const radios = (attribute) => render(context, 'RadioGroup', `<Component legend="Period" ${attribute} ${options} />`)
 	const [plainRadios, legacyRadios, segmented] = [await radios(''), await radios('variant="segmented"'), await radios('layout="segmented"')]

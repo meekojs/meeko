@@ -130,7 +130,6 @@ test('defineTheme merges the theme utilities with Tailwind Merge', () => {
 	// Dos tamaños de fuente o dos colores de texto se resuelven al último.
 	assert.equal(defineTheme({ base: 'text-xs text-control-lg' })(), 'text-control-lg')
 	assert.equal(defineTheme({ base: 'text-control-sm text-info-11 text-tone-contrast' })(), 'text-control-sm text-tone-contrast')
-	assert.equal(defineTheme({ base: 'text-control text-control-md' })(), 'text-control text-control-md', 'text-control alone is the control color')
 	// Pesos e interletrados propios de theme.css.
 	assert.equal(defineTheme({ base: 'font-sans font-control font-bold' })(), 'font-sans font-bold')
 	assert.equal(defineTheme({ base: 'tracking-snug tracking-display' })(), 'tracking-display')

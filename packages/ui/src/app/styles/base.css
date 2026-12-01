@@ -3,10 +3,10 @@
  * of the app wins without a fight. The module loads it unless `ui: { base: false }`.
  *
  * Colors: the page is the root of the context (surfaces.css declares it on :root and on every [data-theme]), so
- * its background, text, links and caret read the context tokens, which on the page are the semantic ones of
- * tokens.css. The exceptions are pairs that paint their own background and their own text, so they read on any
- * surface: the selection and the keycap use semantic tokens on purpose, and the scrollbar is the chrome of the
- * page.
+ * its background, text and links read the context tokens, which on the page are the semantic ones of tokens.css.
+ * The accent and the caret of the native controls are set by every surface (surfaces.css). The exceptions are
+ * pairs that paint their own background and their own text, so they read on any surface: the selection uses
+ * semantic tokens on purpose, and the scrollbar is the chrome of the page.
  */
 /* Tailwind's preflight layer goes first, below this base and the components (see main.css). */
 @layer base, ui-base;
@@ -22,9 +22,7 @@
 		/* The thumb of the page, as the one of the side columns of <UIPage>: the border of the page, not of a surface. */
 		scrollbar-color: var(--ui-color-border-strong) transparent;
 		scrollbar-gutter: stable;
-		accent-color: var(--ui-accent-9);
 		color-scheme: light;
-		caret-color: var(--ui-accent-11);
 		/*
 		 * The whole interface grows with the screen, here and nowhere else: every token is in rem. 16px
 		 * up to 1440, 18px at 2560 and 21px at 3840. The percentages keep the reader's own font size,
@@ -53,13 +51,13 @@
 	:where(code, kbd, pre, samp) {
 		font-family: var(--ui-font-mono);
 	}
-	/* A keycap paints its own background, so its text and border are the semantic ones: the pair reads on any surface. */
+	/* A keycap is a panel of the surface it is on: its fill, border and text are those of that surface. */
 	:where(kbd) {
-		border: var(--ui-border-width) solid var(--ui-color-border);
+		border: var(--ui-border-width) solid var(--ui-border);
 		border-radius: var(--ui-radius-xs);
-		background: var(--ui-color-bg-subtle);
+		background: var(--ui-panel);
 		padding: 0 var(--ui-space-1);
-		color: var(--ui-color-text-soft);
+		color: var(--ui-foreground-muted);
 		font-weight: var(--ui-font-weight-medium);
 		font-size: var(--ui-font-size-xs);
 		line-height: var(--ui-line-height-normal);

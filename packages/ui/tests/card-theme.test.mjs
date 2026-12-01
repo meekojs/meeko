@@ -157,7 +157,7 @@ test('UILinkCard keeps the look of before by default, with the pointer states, a
 	const html = await render(context, '<UILinkCard href="/a" title="A" description="Da" /><UILinkCard href="/b" title="B" description="Db" variant="soft" color="primary" radius="md" elevation="lg" class="rounded-none mine" />')
 	const [plain, tinted] = classesOf(html, 'a')
 	assert.deepEqual(plain, linkCardTheme().base().split(' '))
-	for (const name of ['border-ui-border', 'bg-ui-surface', 'text-ui-foreground', 'rounded-lg', 'not-disabled:hover:border-border-strong', 'not-disabled:hover:bg-ui-control-hover', 'p-[var(--ui-link-card-padding,var(--ui-space-4))]', 'focus-visible:outline-ui-focus/25']) assert.ok(plain.includes(name), name)
+	for (const name of ['border-ui-border', 'bg-ui-surface', 'text-ui-foreground', 'rounded-lg', 'not-disabled:hover:border-ui-border-strong', 'not-disabled:hover:bg-ui-control-hover', 'p-[var(--ui-link-card-padding,var(--ui-space-4))]', 'focus-visible:outline-ui-focus/25']) assert.ok(plain.includes(name), name)
 	assert.ok(classesOf(html, 'span')[0].includes('text-ui-muted'), 'the description is the muted text')
 	for (const name of ['bg-tone-3', 'text-tone-11', 'tone-primary', 'not-disabled:hover:bg-tone-4', 'shadow-lg', 'rounded-none', 'mine']) assert.ok(tinted.includes(name), name)
 	assert.ok(!tinted.includes('rounded-md') && !tinted.includes('bg-ui-surface'))

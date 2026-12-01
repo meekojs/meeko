@@ -11,10 +11,15 @@
  *   --ui-placeholder                   the placeholder of a field
  *   --ui-border, --ui-border-strong    decorative separators, and the border of form controls (3:1)
  *   --ui-control, -hover, -active      the background of fields and neutral controls
+ *   --ui-panel                         a quiet fill inside the surface: a quote, a table header, a keycap
  *   --ui-hover, --ui-active, --ui-selected   the background of rows, options and neutral items
  *   --ui-focus                         the focus ring (3:1 on the surface)
  *   --ui-accent-1…12, -contrast(-hover)    the scale of the accent: what `color="auto"` paints with
  *   --ui-autofill                      the tint of a field the browser filled in
+ *
+ * Besides the tokens, every surface sets `accent-color` and `caret-color`, so that a native control or the caret
+ * inside a nested surface follows it; and a theme inside another (`[data-theme]` that is not the root) is painted, so
+ * that the island is seen.
  *
  * There is no inverse color: an inverted box paints its background with --ui-foreground and its text with
  * --ui-surface. Disabled is an opacity (--ui-opacity-disabled), not a color.
@@ -44,6 +49,7 @@
 	--ui-control: var(--ui-color-control);
 	--ui-control-hover: var(--ui-color-control-hover);
 	--ui-control-active: var(--ui-color-control-active);
+	--ui-panel: var(--ui-color-bg-subtle);
 	--ui-hover: var(--ui-color-control-hover);
 	--ui-active: var(--ui-color-control-active);
 	--ui-selected: var(--ui-color-control-active);
@@ -64,8 +70,10 @@
 	--ui-accent-contrast-hover: var(--ui-color-primary-contrast-hover);
 }
 
+/* The neutral surface is already step 2: its panel is the next one, the step of a control. */
 .ui-surface-neutral {
 	--ui-surface: var(--ui-color-surface);
+	--ui-panel: var(--ui-color-control);
 }
 
 .ui-surface-raised {
@@ -88,6 +96,7 @@
 	--ui-control: color-mix(in oklab, var(--ui-tone-contrast) 12%, var(--ui-tone-9));
 	--ui-control-hover: color-mix(in oklab, var(--ui-tone-contrast) 18%, var(--ui-tone-9));
 	--ui-control-active: color-mix(in oklab, var(--ui-tone-contrast) 24%, var(--ui-tone-9));
+	--ui-panel: color-mix(in oklab, var(--ui-tone-contrast) 10%, var(--ui-tone-9));
 	--ui-hover: color-mix(in oklab, var(--ui-tone-contrast) 12%, var(--ui-tone-9));
 	--ui-active: color-mix(in oklab, var(--ui-tone-contrast) 18%, var(--ui-tone-9));
 	--ui-selected: color-mix(in oklab, var(--ui-tone-contrast) 24%, var(--ui-tone-9));
@@ -135,6 +144,7 @@
 	--ui-control: var(--ui-tone-4);
 	--ui-control-hover: var(--ui-tone-5);
 	--ui-control-active: var(--ui-tone-6);
+	--ui-panel: var(--ui-tone-4);
 	--ui-hover: var(--ui-tone-4);
 	--ui-active: var(--ui-tone-5);
 	--ui-selected: var(--ui-tone-5);
@@ -153,6 +163,7 @@
 	--ui-control: var(--ui-tone-3);
 	--ui-control-hover: var(--ui-tone-4);
 	--ui-control-active: var(--ui-tone-5);
+	--ui-panel: var(--ui-tone-3);
 	--ui-hover: var(--ui-tone-3);
 	--ui-active: var(--ui-tone-4);
 	--ui-selected: var(--ui-tone-4);
@@ -168,7 +179,7 @@
 
 /*
  * What derives from the context, declared again on every one of them so that it follows the nearest surface:
- * the autofill tint and the tokens of the focus ring of the rules not on Tailwind yet (--ui-focus-ring,
+ * the accent and the caret of the native controls, the autofill tint and the tokens of the focus ring of the rules not on Tailwind yet (--ui-focus-ring,
  * --ui-focus-ring-color) and of the active option (--ui-option-active-ring).
  */
 :root,
@@ -179,6 +190,8 @@
 .ui-surface-subtle,
 .ui-surface-neutral,
 .ui-surface-raised {
+	accent-color: var(--ui-accent-9);
+	caret-color: var(--ui-accent-11);
 	--ui-autofill: var(--ui-accent-2);
 	--ui-focus-ring-color: color-mix(in oklab, var(--ui-focus) 25%, transparent);
 	--ui-focus-ring: var(--ui-focus-ring-width) solid var(--ui-focus-ring-color);
@@ -192,6 +205,12 @@
 .ui-surface-subtle,
 .ui-surface-neutral,
 .ui-surface-raised {
+	background-color: var(--ui-surface);
+	color: var(--ui-foreground);
+}
+
+/* A theme inside another is an island: it paints itself, or its tokens would change nothing that can be seen. */
+[data-theme]:not(:root) {
 	background-color: var(--ui-surface);
 	color: var(--ui-foreground);
 }

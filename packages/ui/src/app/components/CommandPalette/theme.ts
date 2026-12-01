@@ -11,7 +11,7 @@ import { modalSurface } from '../Modal/theme'
 
 /** A key of a shortcut, in the trigger and in the close button. */
 const kbd = [
-	'[&_kbd]:rounded-xs [&_kbd]:border-(length:--ui-border-width) [&_kbd]:border-solid [&_kbd]:border-ui-border [&_kbd]:bg-[color-mix(in_oklab,var(--ui-foreground)_4%,var(--ui-surface))] [&_kbd]:px-1 [&_kbd]:py-0',
+	'[&_kbd]:rounded-xs [&_kbd]:border-(length:--ui-border-width) [&_kbd]:border-solid [&_kbd]:border-ui-border [&_kbd]:bg-ui-panel [&_kbd]:px-1 [&_kbd]:py-0',
 	'[&_kbd]:font-mono [&_kbd]:text-xs [&_kbd]:leading-normal [&_kbd]:font-medium',
 ]
 

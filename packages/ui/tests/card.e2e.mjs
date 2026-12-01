@@ -36,7 +36,7 @@ test('UICard hydrates snippets, changes variant and color and supports both them
 	assert.match(await card.getByRole('status').innerText(), /1/)
 	const styles = {}
 	// The treatment and the color are two selects: each pair paints the root with the classes of the catalog.
-	const backgrounds = { surface: 'bg-surface', soft: 'bg-control-hover', solid: 'bg-neutral-9', glass: 'bg-gray-a3', plain: null }
+	const backgrounds = { surface: 'bg-ui-surface', soft: 'bg-ui-control-hover', solid: 'bg-neutral-9', glass: 'bg-gray-a3', plain: null }
 	for (const variant of Object.keys(backgrounds)) {
 		await chooseOption(page, page.getByLabel('Variante', { exact: true }), variant)
 		const classes = (await card.getAttribute('class')).split(' ')
