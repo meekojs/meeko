@@ -28,8 +28,7 @@
 	const zone = useAwaitZone(props, box)
 </script>
 
-<!-- No whitespace between the tags: it would be text inside the zone. The zone never changes
-     element, so its focus, its reserve and its attributes survive every state. -->
+<!-- The zone never changes element, so its focus, its reserve and its attributes survive every state. -->
 <template><div
 		ref:box
 		bind:id="props.id"

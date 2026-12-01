@@ -82,11 +82,11 @@ const __release = (() => { const __meeko_cleanups: Array<() => void> = [];
   try {
     __meeko_cleanups.push(__meeko.bindComponent<any>(__scope, 27, () => (__meeko_MeekoPopover), () => (__meeko.componentTag(() => (__meeko_MeekoPopover))({ "mode": "manual", "matchWidth": true, "placement": props.placement ?? 'bottom-start', "offset": props.offset ?? 0, "triggerId": select.triggerId.value, "class": props.listClass }, __meeko.noChannels, { "default": select.open }, { "default": __meeko.snippet(() => "<div" + " role=\"listbox\"" + " data-meeko-select-list=\"\"" + __meeko.renderAttribute("id", select.listboxId) + __meeko.renderAttribute("aria-multiselectable", select.multiple.value ? 'true' : undefined) + __meeko.renderAttribute("aria-label", props.label) + __meeko.renderAttribute("aria-labelledby", props.label === undefined ? select.triggerId.value : undefined) + __meeko.renderAttribute("aria-busy", select.loading.value ? 'true' : undefined) + " data-meeko=\"1\"" + ">" + __meeko.renderFor(8, select.groups.value, (group, index) => (group.key), (group, index) => "<div" + __meeko.renderAttribute("role", group.name === undefined ? 'presentation' : 'group') + __meeko.renderAttribute("aria-labelledby", group.id) + " data-meeko-select-group=\"\"" + " data-meeko=\"2\"" + ">" + __meeko.renderIf(3, group.name !== undefined, () => "<div" + " role=\"presentation\"" + __meeko.renderAttribute("id", group.id) + " data-meeko-select-group-label=\"\"" + " data-meeko=\"3\"" + ">" + __meeko.renderIf(1, snippets.group, () => __meeko.renderSnippet(0, snippets.group, [group.name ?? ''])) + __meeko.renderIf(2, !snippets.group, () => "<!--mt0-->" + __meeko.escapeHtml(group.name) + "<!--/m-->") + "</div>") + __meeko.renderFor(7, group.entries, (entry, index) => (entry.key), (entry, index) => "<div" + " role=\"option\"" + __meeko.renderAttribute("id", entry.id) + __meeko.renderAttribute("data-index", entry.index) + __meeko.renderAttribute("aria-selected", select.isSelected(entry) ? 'true' : 'false') + __meeko.renderAttribute("aria-disabled", select.isBlocked(entry) ? 'true' : undefined) + __meeko.renderAttribute("data-active", select.active.value === entry.index ? '' : undefined) + __meeko.renderAttribute("data-selected", select.isSelected(entry) ? '' : undefined) + __meeko.renderAttribute("data-disabled", select.isBlocked(entry) ? '' : undefined) + " data-meeko=\"4\"" + ">" + __meeko.renderIf(5, snippets.option, () => __meeko.renderSnippet(4, snippets.option, [entry.option, select.stateOf(entry)])) + __meeko.renderIf(6, !snippets.option, () => "<!--mt1-->" + __meeko.escapeHtml(entry.label) + "<!--/m-->") + "</div>") + "</div>") + __meeko.renderIf(10, select.loading.value, () => "<div" + " role=\"presentation\"" + " data-meeko-select-loading=\"\"" + ">" + __meeko.renderSnippet(9, snippets.loading, []) + "</div>") + __meeko.renderIf(14, !select.loading.value && !select.entries.value.length, () => "<div" + " role=\"presentation\"" + " data-meeko-select-empty=\"\"" + ">" + __meeko.renderIf(12, snippets.empty, () => __meeko.renderSnippet(11, snippets.empty, [])) + __meeko.renderIf(13, !snippets.empty, () => "<!--mt2-->" + __meeko.escapeHtml('Sin resultados') + "<!--/m-->") + "</div>") + "</div>", (__meeko_args_0, __scope) => { const __meeko_cleanups: Array<() => void> = [];
   try {
-    __meeko_cleanups.push(__meeko.bindAttribute(__scope, 1, "id", () => (select.listboxId), "MeekoSelect.meeko:125:14 (attribute id)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 1, "aria-multiselectable", () => (select.multiple.value ? 'true' : undefined), "MeekoSelect.meeko:126:32 (attribute aria-multiselectable)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 1, "aria-label", () => (props.label), "MeekoSelect.meeko:127:22 (attribute aria-label)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 1, "aria-labelledby", () => (props.label === undefined ? select.triggerId.value : undefined), "MeekoSelect.meeko:128:27 (attribute aria-labelledby)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 1, "aria-busy", () => (select.loading.value ? 'true' : undefined), "MeekoSelect.meeko:129:21 (attribute aria-busy)"));
+    __meeko_cleanups.push(__meeko.bindAttribute(__scope, 1, "id", () => (select.listboxId), "MeekoSelect.meeko:124:14 (attribute id)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 1, "aria-multiselectable", () => (select.multiple.value ? 'true' : undefined), "MeekoSelect.meeko:125:32 (attribute aria-multiselectable)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 1, "aria-label", () => (props.label), "MeekoSelect.meeko:126:22 (attribute aria-label)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 1, "aria-labelledby", () => (props.label === undefined ? select.triggerId.value : undefined), "MeekoSelect.meeko:127:27 (attribute aria-labelledby)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 1, "aria-busy", () => (select.loading.value ? 'true' : undefined), "MeekoSelect.meeko:128:21 (attribute aria-busy)"));
 {
       __meeko_cleanups.push(__meeko.bindEvent(__scope, 1, "mousedown", (__meeko_event: Event) => {
         return ((__meeko_handler: (event: __meeko.EventOf<"mousedown", false> & { readonly currentTarget: __meeko.ElementOf<"div", false> }) => unknown) => __meeko_handler(__meeko_event as __meeko.EventOf<"mousedown", false> & { readonly currentTarget: __meeko.ElementOf<"div", false> }))(select.keepFocus);
@@ -104,11 +104,11 @@ __meeko_cleanups.push(__meeko.bindAttribute(__scope, 1, "aria-busy", () => (sele
     }
 __meeko_cleanups.push(__meeko.bindFor(__scope, 8, () => (select.groups.value), (group, index) => (group.key), (group, index) => "<div" + __meeko.renderAttribute("role", group.name === undefined ? 'presentation' : 'group') + __meeko.renderAttribute("aria-labelledby", group.id) + " data-meeko-select-group=\"\"" + " data-meeko=\"2\"" + ">" + __meeko.renderIf(3, group.name !== undefined, () => "<div" + " role=\"presentation\"" + __meeko.renderAttribute("id", group.id) + " data-meeko-select-group-label=\"\"" + " data-meeko=\"3\"" + ">" + __meeko.renderIf(1, snippets.group, () => __meeko.renderSnippet(0, snippets.group, [group.name ?? ''])) + __meeko.renderIf(2, !snippets.group, () => "<!--mt0-->" + __meeko.escapeHtml(group.name) + "<!--/m-->") + "</div>") + __meeko.renderFor(7, group.entries, (entry, index) => (entry.key), (entry, index) => "<div" + " role=\"option\"" + __meeko.renderAttribute("id", entry.id) + __meeko.renderAttribute("data-index", entry.index) + __meeko.renderAttribute("aria-selected", select.isSelected(entry) ? 'true' : 'false') + __meeko.renderAttribute("aria-disabled", select.isBlocked(entry) ? 'true' : undefined) + __meeko.renderAttribute("data-active", select.active.value === entry.index ? '' : undefined) + __meeko.renderAttribute("data-selected", select.isSelected(entry) ? '' : undefined) + __meeko.renderAttribute("data-disabled", select.isBlocked(entry) ? '' : undefined) + " data-meeko=\"4\"" + ">" + __meeko.renderIf(5, snippets.option, () => __meeko.renderSnippet(4, snippets.option, [entry.option, select.stateOf(entry)])) + __meeko.renderIf(6, !snippets.option, () => "<!--mt1-->" + __meeko.escapeHtml(entry.label) + "<!--/m-->") + "</div>") + "</div>", (__meeko_item_8, __meeko_index_8, __scope) => { const __meeko_cleanups: Array<() => void> = [];
   try {
-    __meeko_cleanups.push(__meeko.bindAttribute(__scope, 2, "role", () => ((__meeko_item_8.value).name === undefined ? 'presentation' : 'group'), "MeekoSelect.meeko:137:17 (attribute role)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 2, "aria-labelledby", () => ((__meeko_item_8.value).id), "MeekoSelect.meeko:138:28 (attribute aria-labelledby)"));
+    __meeko_cleanups.push(__meeko.bindAttribute(__scope, 2, "role", () => ((__meeko_item_8.value).name === undefined ? 'presentation' : 'group'), "MeekoSelect.meeko:136:17 (attribute role)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 2, "aria-labelledby", () => ((__meeko_item_8.value).id), "MeekoSelect.meeko:137:28 (attribute aria-labelledby)"));
 __meeko_cleanups.push(__meeko.bindIf(__scope, 3, () => ((__meeko_item_8.value).name !== undefined), () => "<div" + " role=\"presentation\"" + __meeko.renderAttribute("id", (__meeko_item_8.value).id) + " data-meeko-select-group-label=\"\"" + " data-meeko=\"3\"" + ">" + __meeko.renderIf(1, snippets.group, () => __meeko.renderSnippet(0, snippets.group, [(__meeko_item_8.value).name ?? ''])) + __meeko.renderIf(2, !snippets.group, () => "<!--mt0-->" + __meeko.escapeHtml((__meeko_item_8.value).name) + "<!--/m-->") + "</div>", (__scope) => { const __meeko_cleanups: Array<() => void> = [];
   try {
-    __meeko_cleanups.push(__meeko.bindAttribute(__scope, 3, "id", () => ((__meeko_item_8.value).id), "MeekoSelect.meeko:143:16 (attribute id)"));
+    __meeko_cleanups.push(__meeko.bindAttribute(__scope, 3, "id", () => ((__meeko_item_8.value).id), "MeekoSelect.meeko:142:16 (attribute id)"));
 __meeko_cleanups.push(__meeko.bindIf(__scope, 1, () => (snippets.group), () => __meeko.renderSnippet(0, snippets.group, [(__meeko_item_8.value).name ?? '']), (__scope) => { const __meeko_cleanups: Array<() => void> = [];
   try {
     __meeko_cleanups.push(__meeko.bindSnippet(__scope, 0, () => (snippets.group), () => [(__meeko_item_8.value).name ?? '']));
@@ -116,20 +116,20 @@ __meeko_cleanups.push(__meeko.bindIf(__scope, 1, () => (snippets.group), () => _
   } catch (__meeko_error) { __meeko.releaseAll(__meeko_cleanups, { error: __meeko_error }); } }));
 __meeko_cleanups.push(__meeko.bindIf(__scope, 2, () => (!snippets.group), () => "<!--mt0-->" + __meeko.escapeHtml((__meeko_item_8.value).name) + "<!--/m-->", (__scope) => { const __meeko_cleanups: Array<() => void> = [];
   try {
-    __meeko_cleanups.push(__meeko.bindText(__scope, 0, () => ((__meeko_item_8.value).name), "MeekoSelect.meeko:149:46 (text 0)"));
+    __meeko_cleanups.push(__meeko.bindText(__scope, 0, () => ((__meeko_item_8.value).name), "MeekoSelect.meeko:148:46 (text 0)"));
     return () => __meeko.releaseAll(__meeko_cleanups);
   } catch (__meeko_error) { __meeko.releaseAll(__meeko_cleanups, { error: __meeko_error }); } }));
     return () => __meeko.releaseAll(__meeko_cleanups);
   } catch (__meeko_error) { __meeko.releaseAll(__meeko_cleanups, { error: __meeko_error }); } }));
 __meeko_cleanups.push(__meeko.bindFor(__scope, 7, () => ((__meeko_item_8.value).entries), (entry, index) => (entry.key), (entry, index) => "<div" + " role=\"option\"" + __meeko.renderAttribute("id", entry.id) + __meeko.renderAttribute("data-index", entry.index) + __meeko.renderAttribute("aria-selected", select.isSelected(entry) ? 'true' : 'false') + __meeko.renderAttribute("aria-disabled", select.isBlocked(entry) ? 'true' : undefined) + __meeko.renderAttribute("data-active", select.active.value === entry.index ? '' : undefined) + __meeko.renderAttribute("data-selected", select.isSelected(entry) ? '' : undefined) + __meeko.renderAttribute("data-disabled", select.isBlocked(entry) ? '' : undefined) + " data-meeko=\"4\"" + ">" + __meeko.renderIf(5, snippets.option, () => __meeko.renderSnippet(4, snippets.option, [entry.option, select.stateOf(entry)])) + __meeko.renderIf(6, !snippets.option, () => "<!--mt1-->" + __meeko.escapeHtml(entry.label) + "<!--/m-->") + "</div>", (__meeko_item_7, __meeko_index_7, __scope) => { const __meeko_cleanups: Array<() => void> = [];
   try {
-    __meeko_cleanups.push(__meeko.bindAttribute(__scope, 4, "id", () => ((__meeko_item_7.value).id), "MeekoSelect.meeko:155:16 (attribute id)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 4, "data-index", () => ((__meeko_item_7.value).index), "MeekoSelect.meeko:156:24 (attribute data-index)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 4, "aria-selected", () => (select.isSelected((__meeko_item_7.value)) ? 'true' : 'false'), "MeekoSelect.meeko:157:27 (attribute aria-selected)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 4, "aria-disabled", () => (select.isBlocked((__meeko_item_7.value)) ? 'true' : undefined), "MeekoSelect.meeko:158:27 (attribute aria-disabled)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 4, "data-active", () => (select.active.value === (__meeko_item_7.value).index ? '' : undefined), "MeekoSelect.meeko:159:25 (attribute data-active)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 4, "data-selected", () => (select.isSelected((__meeko_item_7.value)) ? '' : undefined), "MeekoSelect.meeko:160:27 (attribute data-selected)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 4, "data-disabled", () => (select.isBlocked((__meeko_item_7.value)) ? '' : undefined), "MeekoSelect.meeko:161:27 (attribute data-disabled)"));
+    __meeko_cleanups.push(__meeko.bindAttribute(__scope, 4, "id", () => ((__meeko_item_7.value).id), "MeekoSelect.meeko:154:16 (attribute id)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 4, "data-index", () => ((__meeko_item_7.value).index), "MeekoSelect.meeko:155:24 (attribute data-index)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 4, "aria-selected", () => (select.isSelected((__meeko_item_7.value)) ? 'true' : 'false'), "MeekoSelect.meeko:156:27 (attribute aria-selected)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 4, "aria-disabled", () => (select.isBlocked((__meeko_item_7.value)) ? 'true' : undefined), "MeekoSelect.meeko:157:27 (attribute aria-disabled)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 4, "data-active", () => (select.active.value === (__meeko_item_7.value).index ? '' : undefined), "MeekoSelect.meeko:158:25 (attribute data-active)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 4, "data-selected", () => (select.isSelected((__meeko_item_7.value)) ? '' : undefined), "MeekoSelect.meeko:159:27 (attribute data-selected)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 4, "data-disabled", () => (select.isBlocked((__meeko_item_7.value)) ? '' : undefined), "MeekoSelect.meeko:160:27 (attribute data-disabled)"));
 __meeko_cleanups.push(__meeko.bindIf(__scope, 5, () => (snippets.option), () => __meeko.renderSnippet(4, snippets.option, [(__meeko_item_7.value).option, select.stateOf((__meeko_item_7.value))]), (__scope) => { const __meeko_cleanups: Array<() => void> = [];
   try {
     __meeko_cleanups.push(__meeko.bindSnippet(__scope, 4, () => (snippets.option), () => [(__meeko_item_7.value).option, select.stateOf((__meeko_item_7.value))]));
@@ -137,7 +137,7 @@ __meeko_cleanups.push(__meeko.bindIf(__scope, 5, () => (snippets.option), () => 
   } catch (__meeko_error) { __meeko.releaseAll(__meeko_cleanups, { error: __meeko_error }); } }));
 __meeko_cleanups.push(__meeko.bindIf(__scope, 6, () => (!snippets.option), () => "<!--mt1-->" + __meeko.escapeHtml((__meeko_item_7.value).label) + "<!--/m-->", (__scope) => { const __meeko_cleanups: Array<() => void> = [];
   try {
-    __meeko_cleanups.push(__meeko.bindText(__scope, 1, () => ((__meeko_item_7.value).label), "MeekoSelect.meeko:166:47 (text 1)"));
+    __meeko_cleanups.push(__meeko.bindText(__scope, 1, () => ((__meeko_item_7.value).label), "MeekoSelect.meeko:165:47 (text 1)"));
     return () => __meeko.releaseAll(__meeko_cleanups);
   } catch (__meeko_error) { __meeko.releaseAll(__meeko_cleanups, { error: __meeko_error }); } }));
     return () => __meeko.releaseAll(__meeko_cleanups);
@@ -158,7 +158,7 @@ __meeko_cleanups.push(__meeko.bindIf(__scope, 14, () => (!select.loading.value &
   } catch (__meeko_error) { __meeko.releaseAll(__meeko_cleanups, { error: __meeko_error }); } }));
 __meeko_cleanups.push(__meeko.bindIf(__scope, 13, () => (!snippets.empty), () => "<!--mt2-->" + __meeko.escapeHtml('Sin resultados') + "<!--/m-->", (__scope) => { const __meeko_cleanups: Array<() => void> = [];
   try {
-    __meeko_cleanups.push(__meeko.bindText(__scope, 2, () => ('Sin resultados'), "MeekoSelect.meeko:180:45 (text 2)"));
+    __meeko_cleanups.push(__meeko.bindText(__scope, 2, () => ('Sin resultados'), "MeekoSelect.meeko:179:45 (text 2)"));
     return () => __meeko.releaseAll(__meeko_cleanups);
   } catch (__meeko_error) { __meeko.releaseAll(__meeko_cleanups, { error: __meeko_error }); } }));
     return () => __meeko.releaseAll(__meeko_cleanups);
@@ -168,15 +168,15 @@ __meeko_cleanups.push(__meeko.bindIf(__scope, 13, () => (!snippets.empty), () =>
   try {
     __meeko_cleanups.push(__meeko.bindIf(__scope, 20, () => (!props.searchable), () => "<button" + " type=\"button\"" + " role=\"combobox\"" + " data-meeko-select-trigger=\"\"" + __meeko.renderAttribute("id", (__meeko_args_1.value[0]).id) + " aria-haspopup=\"listbox\"" + __meeko.renderAttribute("aria-controls", select.listboxId) + __meeko.renderAttribute("aria-expanded", select.open.value ? 'true' : 'false') + __meeko.renderAttribute("aria-activedescendant", select.activeId.value) + __meeko.renderAttribute("aria-label", props.label) + __meeko.renderAttribute("aria-describedby", select.describedBy.value) + __meeko.renderAttribute("aria-invalid", select.invalid.value) + __meeko.renderAttribute("aria-required", props.required ? 'true' : undefined) + __meeko.renderAttribute("disabled", props.disabled) + " data-meeko=\"5\"" + ">" + __meeko.renderIf(17, snippets.value && select.selected.value.length, () => "<span" + " data-meeko-select-values=\"\"" + ">" + __meeko.renderFor(16, select.selectedEntries.value, (entry, index) => (entry.key), (entry, index) => "<span" + " data-meeko-select-value=\"\"" + ">" + __meeko.renderSnippet(15, snippets.value, [entry.option]) + "</span>") + "</span>") + __meeko.renderIf(18, !snippets.value && select.selected.value.length, () => "<span" + " data-meeko-select-value=\"\"" + " data-meeko=\"6\"" + ">" + __meeko.escapeHtml("" + String(select.valueText.value)) + "</span>") + __meeko.renderIf(19, !select.selected.value.length, () => "<span" + " data-meeko-select-placeholder=\"\"" + " data-meeko=\"7\"" + ">" + __meeko.escapeHtml("" + String(props.placeholder ?? '')) + "</span>") + "</button>", (__scope) => { const __meeko_cleanups: Array<() => void> = [];
   try {
-    __meeko_cleanups.push(__meeko.bindAttribute(__scope, 5, "id", () => ((__meeko_args_1.value[0]).id), "MeekoSelect.meeko:52:15 (attribute id)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 5, "aria-controls", () => (select.listboxId), "MeekoSelect.meeko:54:26 (attribute aria-controls)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 5, "aria-expanded", () => (select.open.value ? 'true' : 'false'), "MeekoSelect.meeko:55:26 (attribute aria-expanded)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 5, "aria-activedescendant", () => (select.activeId.value), "MeekoSelect.meeko:56:34 (attribute aria-activedescendant)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 5, "aria-label", () => (props.label), "MeekoSelect.meeko:57:23 (attribute aria-label)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 5, "aria-describedby", () => (select.describedBy.value), "MeekoSelect.meeko:58:29 (attribute aria-describedby)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 5, "aria-invalid", () => (select.invalid.value), "MeekoSelect.meeko:59:25 (attribute aria-invalid)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 5, "aria-required", () => (props.required ? 'true' : undefined), "MeekoSelect.meeko:60:26 (attribute aria-required)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 5, "disabled", () => (props.disabled), "MeekoSelect.meeko:61:21 (attribute disabled)"));
+    __meeko_cleanups.push(__meeko.bindAttribute(__scope, 5, "id", () => ((__meeko_args_1.value[0]).id), "MeekoSelect.meeko:51:15 (attribute id)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 5, "aria-controls", () => (select.listboxId), "MeekoSelect.meeko:53:26 (attribute aria-controls)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 5, "aria-expanded", () => (select.open.value ? 'true' : 'false'), "MeekoSelect.meeko:54:26 (attribute aria-expanded)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 5, "aria-activedescendant", () => (select.activeId.value), "MeekoSelect.meeko:55:34 (attribute aria-activedescendant)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 5, "aria-label", () => (props.label), "MeekoSelect.meeko:56:23 (attribute aria-label)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 5, "aria-describedby", () => (select.describedBy.value), "MeekoSelect.meeko:57:29 (attribute aria-describedby)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 5, "aria-invalid", () => (select.invalid.value), "MeekoSelect.meeko:58:25 (attribute aria-invalid)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 5, "aria-required", () => (props.required ? 'true' : undefined), "MeekoSelect.meeko:59:26 (attribute aria-required)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 5, "disabled", () => (props.disabled), "MeekoSelect.meeko:60:21 (attribute disabled)"));
 {
       __meeko_cleanups.push(__meeko.bindEvent(__scope, 5, "click", (__meeko_event: Event) => {
         return ((__meeko_handler: (event: __meeko.EventOf<"click", false> & { readonly currentTarget: __meeko.ElementOf<"button", false> }) => unknown) => __meeko_handler(__meeko_event as __meeko.EventOf<"click", false> & { readonly currentTarget: __meeko.ElementOf<"button", false> }))(select.triggerClick);
@@ -203,12 +203,12 @@ __meeko_cleanups.push(__meeko.bindIf(__scope, 17, () => (snippets.value && selec
   } catch (__meeko_error) { __meeko.releaseAll(__meeko_cleanups, { error: __meeko_error }); } }));
 __meeko_cleanups.push(__meeko.bindIf(__scope, 18, () => (!snippets.value && select.selected.value.length), () => "<span" + " data-meeko-select-value=\"\"" + " data-meeko=\"6\"" + ">" + __meeko.escapeHtml("" + String(select.valueText.value)) + "</span>", (__scope) => { const __meeko_cleanups: Array<() => void> = [];
   try {
-    __meeko_cleanups.push(__meeko.bindElementText(__scope, 6, () => "" + String((select.valueText.value)), "MeekoSelect.meeko:79:9 (text 6)"));
+    __meeko_cleanups.push(__meeko.bindElementText(__scope, 6, () => "" + String((select.valueText.value)), "MeekoSelect.meeko:78:9 (text 6)"));
     return () => __meeko.releaseAll(__meeko_cleanups);
   } catch (__meeko_error) { __meeko.releaseAll(__meeko_cleanups, { error: __meeko_error }); } }));
 __meeko_cleanups.push(__meeko.bindIf(__scope, 19, () => (!select.selected.value.length), () => "<span" + " data-meeko-select-placeholder=\"\"" + " data-meeko=\"7\"" + ">" + __meeko.escapeHtml("" + String(props.placeholder ?? '')) + "</span>", (__scope) => { const __meeko_cleanups: Array<() => void> = [];
   try {
-    __meeko_cleanups.push(__meeko.bindElementText(__scope, 7, () => "" + String((props.placeholder ?? '')), "MeekoSelect.meeko:83:9 (text 7)"));
+    __meeko_cleanups.push(__meeko.bindElementText(__scope, 7, () => "" + String((props.placeholder ?? '')), "MeekoSelect.meeko:82:9 (text 7)"));
     return () => __meeko.releaseAll(__meeko_cleanups);
   } catch (__meeko_error) { __meeko.releaseAll(__meeko_cleanups, { error: __meeko_error }); } }));
     return () => __meeko.releaseAll(__meeko_cleanups);
@@ -224,7 +224,7 @@ __meeko_cleanups.push(__meeko.bindIf(__scope, 25, () => (props.searchable && sel
   } catch (__meeko_error) { __meeko.releaseAll(__meeko_cleanups, { error: __meeko_error }); } }));
 __meeko_cleanups.push(__meeko.bindIf(__scope, 23, () => (!snippets.value), () => "<!--mt3-->" + __meeko.escapeHtml((__meeko_item_24.value).label) + "<!--/m-->", (__scope) => { const __meeko_cleanups: Array<() => void> = [];
   try {
-    __meeko_cleanups.push(__meeko.bindText(__scope, 3, () => ((__meeko_item_24.value).label), "MeekoSelect.meeko:97:46 (text 3)"));
+    __meeko_cleanups.push(__meeko.bindText(__scope, 3, () => ((__meeko_item_24.value).label), "MeekoSelect.meeko:96:46 (text 3)"));
     return () => __meeko.releaseAll(__meeko_cleanups);
   } catch (__meeko_error) { __meeko.releaseAll(__meeko_cleanups, { error: __meeko_error }); } }));
     return () => __meeko.releaseAll(__meeko_cleanups);
@@ -233,17 +233,17 @@ __meeko_cleanups.push(__meeko.bindIf(__scope, 23, () => (!snippets.value), () =>
   } catch (__meeko_error) { __meeko.releaseAll(__meeko_cleanups, { error: __meeko_error }); } }));
 __meeko_cleanups.push(__meeko.bindIf(__scope, 26, () => (props.searchable), () => "<input" + " type=\"text\"" + " role=\"combobox\"" + " autocomplete=\"off\"" + " aria-autocomplete=\"list\"" + " aria-haspopup=\"listbox\"" + " data-meeko-select-trigger=\"\"" + __meeko.renderAttribute("id", (__meeko_args_1.value[0]).id) + __meeko.renderAttribute("aria-controls", select.listboxId) + __meeko.renderAttribute("aria-expanded", select.open.value ? 'true' : 'false') + __meeko.renderAttribute("aria-activedescendant", select.activeId.value) + __meeko.renderAttribute("aria-label", props.label) + __meeko.renderAttribute("aria-describedby", select.describedBy.value) + __meeko.renderAttribute("aria-invalid", select.invalid.value) + __meeko.renderAttribute("aria-required", props.required ? 'true' : undefined) + __meeko.renderAttribute("disabled", props.disabled) + __meeko.renderAttribute("placeholder", props.placeholder) + __meeko.renderAttribute("value", select.inputText.value) + " data-meeko=\"8\"" + ">", (__scope) => { const __meeko_cleanups: Array<() => void> = [];
   try {
-    __meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "id", () => ((__meeko_args_1.value[0]).id), "MeekoSelect.meeko:107:15 (attribute id)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "aria-controls", () => (select.listboxId), "MeekoSelect.meeko:108:26 (attribute aria-controls)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "aria-expanded", () => (select.open.value ? 'true' : 'false'), "MeekoSelect.meeko:109:26 (attribute aria-expanded)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "aria-activedescendant", () => (select.activeId.value), "MeekoSelect.meeko:110:34 (attribute aria-activedescendant)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "aria-label", () => (props.label), "MeekoSelect.meeko:111:23 (attribute aria-label)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "aria-describedby", () => (select.describedBy.value), "MeekoSelect.meeko:112:29 (attribute aria-describedby)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "aria-invalid", () => (select.invalid.value), "MeekoSelect.meeko:113:25 (attribute aria-invalid)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "aria-required", () => (props.required ? 'true' : undefined), "MeekoSelect.meeko:114:26 (attribute aria-required)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "disabled", () => (props.disabled), "MeekoSelect.meeko:115:21 (attribute disabled)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "placeholder", () => (props.placeholder), "MeekoSelect.meeko:116:24 (attribute placeholder)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "value", () => (select.inputText.value), "MeekoSelect.meeko:117:18 (attribute value)"));
+    __meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "id", () => ((__meeko_args_1.value[0]).id), "MeekoSelect.meeko:106:15 (attribute id)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "aria-controls", () => (select.listboxId), "MeekoSelect.meeko:107:26 (attribute aria-controls)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "aria-expanded", () => (select.open.value ? 'true' : 'false'), "MeekoSelect.meeko:108:26 (attribute aria-expanded)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "aria-activedescendant", () => (select.activeId.value), "MeekoSelect.meeko:109:34 (attribute aria-activedescendant)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "aria-label", () => (props.label), "MeekoSelect.meeko:110:23 (attribute aria-label)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "aria-describedby", () => (select.describedBy.value), "MeekoSelect.meeko:111:29 (attribute aria-describedby)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "aria-invalid", () => (select.invalid.value), "MeekoSelect.meeko:112:25 (attribute aria-invalid)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "aria-required", () => (props.required ? 'true' : undefined), "MeekoSelect.meeko:113:26 (attribute aria-required)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "disabled", () => (props.disabled), "MeekoSelect.meeko:114:21 (attribute disabled)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "placeholder", () => (props.placeholder), "MeekoSelect.meeko:115:24 (attribute placeholder)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "value", () => (select.inputText.value), "MeekoSelect.meeko:116:18 (attribute value)"));
 {
       __meeko_cleanups.push(__meeko.bindEvent(__scope, 8, "input", (__meeko_event: Event) => {
         return ((__meeko_handler: (event: __meeko.EventOf<"input", false> & { readonly currentTarget: __meeko.ElementOf<"input", false> }) => unknown) => __meeko_handler(__meeko_event as __meeko.EventOf<"input", false> & { readonly currentTarget: __meeko.ElementOf<"input", false> }))(select.input);
@@ -262,25 +262,25 @@ __meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "value", () => (select.i
     return () => __meeko.releaseAll(__meeko_cleanups);
   } catch (__meeko_error) { __meeko.releaseAll(__meeko_cleanups, { error: __meeko_error }); } }));
     return () => __meeko.releaseAll(__meeko_cleanups);
-  } catch (__meeko_error) { __meeko.releaseAll(__meeko_cleanups, { error: __meeko_error }); } }) })), "MeekoSelect.meeko:35:4 (component __meeko_MeekoPopover)"));
+  } catch (__meeko_error) { __meeko.releaseAll(__meeko_cleanups, { error: __meeko_error }); } }) })), "MeekoSelect.meeko:34:4 (component __meeko_MeekoPopover)"));
 void (() => { __meeko.checkWritableSignal(select.open); });
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 0, "class", () => (props.class), "MeekoSelect.meeko:30:15 (attribute class)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 0, "data-open", () => (select.open.value ? '' : undefined), "MeekoSelect.meeko:31:19 (attribute data-open)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 0, "data-disabled", () => (props.disabled ? '' : undefined), "MeekoSelect.meeko:32:23 (attribute data-disabled)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 0, "data-multiple", () => (select.multiple.value ? '' : undefined), "MeekoSelect.meeko:33:23 (attribute data-multiple)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 0, "data-loading", () => (select.loading.value ? '' : undefined), "MeekoSelect.meeko:34:22 (attribute data-loading)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 0, "class", () => (props.class), "MeekoSelect.meeko:29:15 (attribute class)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 0, "data-open", () => (select.open.value ? '' : undefined), "MeekoSelect.meeko:30:19 (attribute data-open)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 0, "data-disabled", () => (props.disabled ? '' : undefined), "MeekoSelect.meeko:31:23 (attribute data-disabled)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 0, "data-multiple", () => (select.multiple.value ? '' : undefined), "MeekoSelect.meeko:32:23 (attribute data-multiple)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 0, "data-loading", () => (select.loading.value ? '' : undefined), "MeekoSelect.meeko:33:22 (attribute data-loading)"));
 __meeko_cleanups.push(__meeko.bindElementRef(__scope, __meeko_refs, 0, 0));
 __meeko_cleanups.push(__meeko.bindFor(__scope, 28, () => (select.hiddenValues.value), __meeko.indexKey, (value, index) => "<input" + " type=\"hidden\"" + __meeko.renderAttribute("name", select.name.value) + __meeko.renderAttribute("value", value) + __meeko.renderAttribute("disabled", props.disabled) + " data-meeko=\"9\"" + ">", (__meeko_item_28, __meeko_index_28, __scope) => { const __meeko_cleanups: Array<() => void> = [];
   try {
-    __meeko_cleanups.push(__meeko.bindAttribute(__scope, 9, "name", () => (select.name.value), "MeekoSelect.meeko:187:15 (attribute name)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 9, "value", () => ((__meeko_item_28.value)), "MeekoSelect.meeko:188:16 (attribute value)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 9, "disabled", () => (props.disabled), "MeekoSelect.meeko:189:19 (attribute disabled)"));
+    __meeko_cleanups.push(__meeko.bindAttribute(__scope, 9, "name", () => (select.name.value), "MeekoSelect.meeko:186:15 (attribute name)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 9, "value", () => ((__meeko_item_28.value)), "MeekoSelect.meeko:187:16 (attribute value)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 9, "disabled", () => (props.disabled), "MeekoSelect.meeko:188:19 (attribute disabled)"));
     return () => __meeko.releaseAll(__meeko_cleanups);
   } catch (__meeko_error) { __meeko.releaseAll(__meeko_cleanups, { error: __meeko_error }); } }, false));
 __meeko_cleanups.push(__meeko.bindIf(__scope, 29, () => (props.required), () => "<input" + " type=\"text\"" + " hidden=\"\"" + " required=\"\"" + " tabindex=\"-1\"" + " aria-hidden=\"true\"" + " data-meeko-select-validity=\"\"" + __meeko.renderAttribute("value", select.selected.value.length ? 'selected' : '') + __meeko.renderAttribute("disabled", props.disabled) + " data-meeko=\"10\"" + ">", (__scope) => { const __meeko_cleanups: Array<() => void> = [];
   try {
-    __meeko_cleanups.push(__meeko.bindAttribute(__scope, 10, "value", () => (select.selected.value.length ? 'selected' : ''), "MeekoSelect.meeko:197:16 (attribute value)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 10, "disabled", () => (props.disabled), "MeekoSelect.meeko:198:19 (attribute disabled)"));
+    __meeko_cleanups.push(__meeko.bindAttribute(__scope, 10, "value", () => (select.selected.value.length ? 'selected' : ''), "MeekoSelect.meeko:196:16 (attribute value)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 10, "disabled", () => (props.disabled), "MeekoSelect.meeko:197:19 (attribute disabled)"));
 {
       __meeko_cleanups.push(__meeko.bindEvent(__scope, 10, "invalid", (__meeko_event: Event) => {
         return ((__meeko_handler: (event: __meeko.EventOf<"invalid", false> & { readonly currentTarget: __meeko.ElementOf<"input", false> }) => unknown) => __meeko_handler(__meeko_event as __meeko.EventOf<"invalid", false> & { readonly currentTarget: __meeko.ElementOf<"input", false> }))(select.reportInvalid);

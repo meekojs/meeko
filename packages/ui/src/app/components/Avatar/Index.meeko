@@ -50,7 +50,6 @@
 	})
 </script>
 
-<!-- Sin espacios entre las etiquetas de esta plantilla: serían texto dentro de una frase. Prettier la deja así (htmlWhitespaceSensitivity "strict" en prettier.config.ts) y tests/templates-without-whitespace.test.mjs lo vigila. -->
 <template><span
 		bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
 		bind:role="named.value ? 'img' : undefined"

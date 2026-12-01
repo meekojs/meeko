@@ -264,6 +264,44 @@ Desde `1.8`, cualquier elemento HTML no vacío se puede cerrar con `/>` cuando n
 - `<td />`, `<th />`, `<tr />`, `<option />` y el resto de elementos de tabla y de lista conservan su nombre para el parser, así que su propia etiqueta de cierre detrás (`<td /></td>`) da `MEEK008`.
 - El servidor de lenguaje, `meeko check`, el parser de ESLint y Prettier entienden ambas formas. Prettier las conserva tal como están escritas; la regla optativa [`meeko/html-self-closing`](../packages/eslint-plugin/docs/rules/html-self-closing.md) unifica el estilo con autofix.
 
+## Espacios en blanco
+
+Desde `1.15`, Meeko condensa los espacios en blanco de la plantilla como el modo `whitespace: 'condense'` de Vue, así que el formato no cambia lo que se pinta: Prettier puede repartir `<button><svg /><span>Guardar</span></button>` en varias líneas sin añadir saltos de línea al texto del botón, a su nombre accesible ni a su HTML. La regla es la misma en el SSR, la hidratación y el render y las actualizaciones del cliente.
+
+Aquí, espacio en blanco es sólo el ASCII: espacio, tabulador, salto de línea, retorno de carro y salto de página. Un espacio de no separación (U+00A0 o `&nbsp;`), una referencia como `&#32;` y el valor de una expresión nunca se tocan.
+
+- **Texto que sólo tiene espacios.** Desaparece cuando es el primer o el último hijo de su padre (un elemento, el contenido de un componente, la raíz de `<template>`, un `<snippet>` o el `<template>` de un `if:when` o un `each:of`), cuando está junto a un comentario y cuando está entre dos elementos o componentes y contiene un salto de línea. Entre dos elementos en la misma línea (`<b>a</b> <i>b</i>`) queda en un solo espacio.
+- **Texto con contenido.** Cada racha de espacios queda en un solo espacio, salvo la racha con un salto de línea al principio o al final del contenido de su padre, que desaparece: `<span>\n\tGuardar\n</span>` pinta `<span>Guardar</span>`. El texto literal y el que rodea a las interpolaciones `{…}` siguen la misma regla; un comentario no cuenta como borde ni como contenido.
+- **`<pre>`, `<textarea>` y texto crudo.** El contenido de `<pre>`, `<listing>` y `<textarea>`, con todos sus descendientes, y el de `<script>`, `<style>`, `<title>` y el resto de elementos de texto crudo se conserva exactamente como está escrito.
+
+```html
+<template>
+	<p>
+		Hola,
+		<strong>{user.name}</strong>
+		<!-- El comentario no añade espacios -->
+		¿qué tal?
+	</p>
+</template>
+```
+
+El párrafo pinta lo mismo que `<p>Hola, <strong>{user.name}</strong> ¿qué tal?</p>`, más el comentario: su texto es `Hola, Ada ¿qué tal?`.
+
+Para forzar un espacio entre dos elementos escritos en líneas distintas, escriba `{' '}`: el valor de una expresión no se condensa.
+
+```html
+<template>
+	<p>
+		<strong>Total</strong>{' '}
+		<span>{total} €</span>
+	</p>
+</template>
+```
+
+`{' '}` garantiza al menos un espacio; la racha con el salto de línea que lo sigue también queda en un espacio, y el navegador muestra varios espacios seguidos como uno. Para un único espacio exacto, escriba los elementos en la misma línea (`<strong>Total</strong> <span>…</span>`). Use `<pre>` cuando el espacio sea contenido, como en un bloque de código.
+
+En el contenido de un componente, los `<snippet>` no cuentan como borde ni como contenido: el resto es el contenido de `default`, con sus propios bordes, y un contenido que sólo tiene espacios no llena `default`.
+
 ## `<script>` y `<style>` en la plantilla
 
 Desde `1.9`, una expresión `{…}` dentro de un `<script>` o un `<style>` de la plantilla (también en SVG) es el error `MEEK140`, en la compilación, `meeko check` y el editor. El navegador no lee su contenido como HTML, así que el escape de `{…}` no lo protege: en un script, un valor con un salto de línea o con `${…}` entre comillas invertidas se ejecutaría. Un `<script src="…">` o un contenido sin `{` siguen igual.

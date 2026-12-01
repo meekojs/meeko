@@ -1,9 +1,8 @@
 <script lang="ts">
 	// <UIHint>: an ⓘ with a help text in a <UITooltip>, for a sentence or a heading. It is a <button> named by
 	// `label` and described by the tooltip (`aria-describedby`), with the size and colour of the text around it
-	// (the look of Hint/theme). The tooltip opens with the pointer and the focus, as any other, and
-	// also when the button is pressed: a tap gives no hover, and a phone does not always focus a button. Its
-	// template has no whitespace between the tags: it would be text inside the sentence.
+	// (the look of Hint/theme). The tooltip opens with the pointer and the focus, as any other, and also when
+	// the button is pressed: a tap gives no hover, and a phone does not always focus a button.
 	import { computed, signal } from '@meekojs/meeko'
 
 	import type { HintSnippets, UIHintProps } from './types'
@@ -29,7 +28,6 @@
 	const baseClass = computed(() => classes.base({ class: [theme.ui.base, theme.class] }))
 </script>
 
-<!-- No whitespace between the tags of this template: it would be text inside the sentence. Prettier keeps it that way (htmlWhitespaceSensitivity "strict" in prettier.config.ts); tests/templates-without-whitespace.test.mjs guards it. -->
 <template><Tooltip
 		model="open"
 		bind:text="props.text"

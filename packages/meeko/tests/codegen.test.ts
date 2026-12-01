@@ -6,8 +6,8 @@ import test from 'node:test'
 import { compile } from '../src/compiler'
 
 const cases = [
-	['examples/counter/Counter.meeko', './fixtures/codegen/Counter.meeko', '06b460f74516b2401b4d86ee2771f870af7c5473cb7049b1b9dd36aa8ce06871', '2531b5ce94258934ebc3a534e081986a2f50f8f419ed4ceb14c7bf224ea6d131', 'be1fed77d6189d6d5b4aefe5c49a7ba8da89e3650bd2deb0632b9eae3971b462', '52111fa2e37e0ce6e9b40ae11e94cba0767e80b786599156ae702740adb116fd'],
-	['examples/nested/Parent.meeko', './fixtures/codegen/Parent.meeko', '2ad761a1988cf6552416206682858664f3806e8f1db2aeb3d3e498b57e054325', '88112b77ff8d54f48a670df270e6c77b9f381ecad0813797e32b457b8416361f', 'a07e5b8cbd28820b8e0bb2084815867bd67a066ca11229ed28b31b820631e741', 'ee98a8f49ff23913b436acbb759ff497c5eb2b8a27a9e54a8df8e0839038a20f'],
+	['examples/counter/Counter.meeko', './fixtures/codegen/Counter.meeko', '889776723c8125410e8d17225cb5aa0de7735f3a7408a603140a2b381d053b0c', 'db82a60c707e4c8328e3f19a4e672d10228725359f853faf770a4d9686adb9bb', '3d737ef1f9c8bf036412db37f138c2d1c6ad72e5fea5bee9ba94f23986ef9b94', '4ab6a53fed2a87364f24be7fb502628b54af8fc6f06c0c1bb486a724c8942b42'],
+	['examples/nested/Parent.meeko', './fixtures/codegen/Parent.meeko', '622c765d50d9e83716ce0d252cf220924cd8b731e8e3bc383066becc9f6ef798', '28efb1c9091991f9cddebd7a1a505560b2b682b09ebedf145fa50dc8c5b6bfd1', 'c20a093ddfd7cfa52f88ca5aa03ef902b18cc95747b7efb052bea5dfe0cdae90', 'f3b441589f0db54bc01c303259dd7d0fc58b7a62209da4183729ff9c7230c8d3'],
 	['tests/fixtures/CleanupErrors.meeko', './fixtures/codegen/CleanupErrors.meeko', '731dae864926985db8599061604b1c21c42160d4f6558c08268e6c31e5e368ad', '6a11e6e702d9536971e981f0570310331a34c4ce1f53a7980d05c2fa9ba60412', '21bbc3a8a14a18ca41ec1663bce230c629c90d04a8055e5e350f22ad90ca593b', '93766b301edb038b68290f1897f7ad0aab713cad23f88c50432cb7d795f390e4'],
 ] as const
 

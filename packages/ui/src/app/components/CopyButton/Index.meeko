@@ -1,9 +1,9 @@
 <script lang="ts">
 	// <UICopyButton>: copies `value` with utils/clipboard, like the button of <UICodeBlock>. It paints a <UIButton>,
 	// or a <UIIconButton> with `iconOnly`, so it has their looks; this component adds the result of the last copy
-	// (`data-copy-state`, its text or its icon, and the colors of CopyButton/theme) and a status region
-	// that announces it. Without the script it cannot copy: it waits hidden, keeping its place, until it mounts in a
-	// browser that can copy. It has no whitespace between the tags: it would be text inside a sentence.
+	// (`data-copy-state`, its text or its icon, and the colors of CopyButton/theme) and a status region that
+	// announces it. Without the script it cannot copy: it waits hidden, keeping its place, until it mounts in a
+	// browser that can copy.
 	import { computed, onMounted, signal } from '@meekojs/meeko'
 
 	import type { UICopyButtonProps } from './types'
@@ -62,7 +62,6 @@
 	})
 </script>
 
-<!-- No whitespace between the tags of this template: it would be text inside a sentence. -->
 <template><IconButton
 		if:when="iconOnly"
 		bind:label="name.value"

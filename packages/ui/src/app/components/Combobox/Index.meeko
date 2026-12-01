@@ -1,7 +1,6 @@
 <script lang="ts" generic="T, Multiple extends boolean = false">
-	// <UICombobox>: what <UISelect> leaves out, a search, an asynchronous filter and several values, with the
-	// same list on <UIPopover>. The behavior lives in ../utils/combobox.ts and the look in ./theme.ts. Its template has no
-	// whitespace between the tags: it would be text in the options.
+	// <UICombobox>: what <UISelect> leaves out, a search, an asynchronous filter and several values, with the same list on
+	// <UIPopover>. The behavior lives in ../utils/combobox.ts and the look in ./theme.ts.
 	import { computed, onMounted, useId } from '@meekojs/meeko'
 
 	import type { ComboboxModel, ComboboxSettings, ComboboxSnippets, UIComboboxProps } from './types'
@@ -35,7 +34,6 @@
 	const triggerClass = computed(() => inputControlTheme({ clearable: props.clearable === true, class: [classes.value.trigger(), theme.ui.trigger] }))
 </script>
 
-<!-- No whitespace between the tags of this template: it would be text inside the trigger and the options. Prettier keeps it that way (htmlWhitespaceSensitivity "strict" in prettier.config.ts); tests/templates-without-whitespace.test.mjs guards it. -->
 <template><div
 		ref:root
 		data-meeko-select

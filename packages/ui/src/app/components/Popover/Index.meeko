@@ -1,7 +1,6 @@
 <script lang="ts">
 	// <UIPopover>: the successor of the deprecated <MeekoPopover> of the core, with the same contract
-	// and markup. The behavior lives in ../utils/popover.ts and the look in ./theme.ts. Its
-	// template has no whitespace between the tags: it would be text in the trigger.
+	// and markup. The behavior lives in ../utils/popover.ts and the look in ./theme.ts.
 	import { computed, onMounted, useId } from '@meekojs/meeko'
 
 	import type { PopoverSnippets, PopoverToggleEvent, UIPopoverProps } from './types'
@@ -31,7 +30,6 @@
 	defineExpose({ show: popover.show, hide: popover.hide, toggle: popover.toggle })
 </script>
 
-<!-- No whitespace between the tags of this template: it would be text inside the button and the content. Prettier keeps it that way (htmlWhitespaceSensitivity "strict" in prettier.config.ts); tests/templates-without-whitespace.test.mjs guards it. -->
 <template><button
 		if:when="!snippets.anchor && snippets.trigger"
 		type="button"

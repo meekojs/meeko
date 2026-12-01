@@ -5,7 +5,7 @@
 	// <UIThemeToggle>: the successor of the deprecated <MeekoThemeToggle> of the core, with the same
 	// contract and markup, over the public useThemeToggle(). The theme itself (the cookie, the inline
 	// script, the icon rule of <head> and POST /_meeko/theme) stays in the core; the look lives in
-	// ./theme.ts. Its template has no whitespace between the tags: it would be text.
+	// ./theme.ts.
 	import { computed } from '@meekojs/meeko'
 	import { useRoute, useThemeToggle } from '@meekojs/meeko/framework'
 
@@ -74,7 +74,6 @@
 	}
 </script>
 
-<!-- No whitespace between the tags of this template: it would be text inside the button and the group. Prettier keeps it that way (htmlWhitespaceSensitivity "strict" in prettier.config.ts); tests/templates-without-whitespace.test.mjs guards it. -->
 <template><form
 		if:when="mode.value === 'cycle'"
 		method="post"

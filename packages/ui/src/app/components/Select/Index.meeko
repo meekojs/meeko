@@ -1,9 +1,7 @@
 <script lang="ts" generic="T">
 	// <UISelect>: a combobox that only selects (the pattern of the APG), a button and a list of its own on
 	// <UIPopover>, the same in every browser. For a search, an asynchronous filter or several values, <UICombobox>,
-	// whose list and keyboard this one shares. The behavior lives in ../utils/select.ts and the look in
-	// ./theme.ts. Its template has no whitespace between the tags: it would be text in the
-	// trigger and in the options.
+	// whose list and keyboard this one shares. The behavior lives in ../utils/select.ts and the look in ./theme.ts.
 	import { computed, onMounted, useId } from '@meekojs/meeko'
 
 	import type { SelectModel, SelectSettings, SelectSnippets, UISelectProps } from './types'
@@ -41,7 +39,6 @@
 	const popoverClass = computed(() => (props.listClass ? `${selectPopover} ${props.listClass}` : selectPopover))
 </script>
 
-<!-- No whitespace between the tags of this template: it would be text inside the trigger and the options. Prettier keeps it that way (htmlWhitespaceSensitivity "strict" in prettier.config.ts); tests/templates-without-whitespace.test.mjs guards it. -->
 <template><div
 		ref:root
 		data-meeko-select

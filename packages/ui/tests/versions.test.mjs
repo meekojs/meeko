@@ -17,7 +17,7 @@ test('no public declaration of UI says it arrived in a 0.x version that never sh
 })
 
 test('the documentation and the changelog do not name UI 0.2', () => {
-	for (const file of ['docs/packages.md', 'docs/en/packages.md', 'apps/ui/app/pages/feedback.meeko', 'apps/ui/app/pages/en/feedback.meeko', 'packages/ui/CHANGELOG.md']) {
+	for (const file of ['docs/packages.md', 'docs/en/packages.md', 'apps/ui/app/pages/feedback.meeko', 'apps/ui/app/locales/es/feedback.json', 'apps/ui/app/locales/en/feedback.json', 'packages/ui/CHANGELOG.md']) {
 		assert.doesNotMatch(readFileSync(join(root, file), 'utf8'), /\bUI 0\.2\b/, file)
 	}
 })

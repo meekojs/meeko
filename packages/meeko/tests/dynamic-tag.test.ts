@@ -114,10 +114,8 @@ test('the button compiles one template for <a> and <button>', () => {
 test('the button renders <button> without href and <a> with it, each with its own attributes', async () => {
 	const { component, cleanup } = await load({ Button: button }, 'Button')
 	try {
-		const label = `
-  <!--mi0--><!--/m-->
-  <span class="button__label"><!--ms1--><!--/m--><!--ms2--><!--/m--><!--ms3--><!--/m--></span>
-`
+		// Since 1.15 the formatting of the template is not content.
+		const label = '<!--mi0--><!--/m--><span class="button__label"><!--ms1--><!--/m--><!--ms2--><!--/m--><!--ms3--><!--/m--></span>'
 		// Without href: <button> with type and disabled; target and rel do not apply to it.
 		assert.equal(component.renderToString({ type: 'submit', disabled: true, target: '_blank' }), `<button class="button" aria-disabled="true" type="submit" disabled="" data-meeko="0">${label}</button>`)
 		assert.equal(component.renderToString({ type: 'button' }), `<button class="button" type="button" data-meeko="0">${label}</button>`)

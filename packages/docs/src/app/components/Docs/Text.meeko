@@ -27,7 +27,6 @@
 	const rich = i18n.rich as (key: string, values?: unknown) => readonly I18nRichPart[]
 </script>
 
-<!-- No whitespace around the part: it would be text inside the sentence. -->
 <template><DocsTextPart
 		each:of="rich(props.key, props.values)"
 		each:as="part"

@@ -102,11 +102,11 @@ const __release = (() => { const __meeko_cleanups: Array<() => void> = [];
   try {
     __meeko_cleanups.push(__meeko.bindIf(__scope, 4, () => (mode.value === 'cycle'), () => "<form" + " method=\"post\"" + " action=\"/_meeko/theme\"" + " data-meeko-theme-toggle=\"cycle\"" + __meeko.renderAttribute("class", props.class) + __meeko.renderAttribute("id", props.id) + " data-meeko=\"0\"" + ">" + "<input" + " type=\"hidden\"" + " name=\"theme\"" + __meeko.renderAttribute("value", next.value) + " data-meeko=\"1\"" + ">" + "<input" + " type=\"hidden\"" + " name=\"return\"" + __meeko.renderAttribute("value", route.url.value) + " data-meeko=\"2\"" + ">" + "<button" + " type=\"submit\"" + __meeko.renderAttribute("aria-label", label.value) + " data-meeko=\"3\"" + ">" + __meeko.renderFor(3, items.value, (item, index) => (item.name), (item, index) => "<span" + __meeko.renderAttribute("data-meeko-theme-icon", item.icon) + " aria-hidden=\"true\"" + " data-meeko=\"4\"" + ">" + __meeko.renderIf(1, snippets[item.name], () => __meeko.renderSnippet(0, snippets[item.name], [])) + __meeko.renderIf(2, !snippets[item.name], () => "<!--mt0-->" + __meeko.escapeHtml(item.label) + "<!--/m-->") + "</span>") + "</button>" + "</form>", (__scope) => { const __meeko_cleanups: Array<() => void> = [];
   try {
-    __meeko_cleanups.push(__meeko.bindAttribute(__scope, 0, "class", () => (props.class), "MeekoThemeToggle.meeko:71:15 (attribute class)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 0, "id", () => (props.id), "MeekoThemeToggle.meeko:72:12 (attribute id)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 1, "value", () => (next.value), "MeekoThemeToggle.meeko:77:16 (attribute value)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 2, "value", () => (route.url.value), "MeekoThemeToggle.meeko:81:16 (attribute value)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 3, "aria-label", () => (label.value), "MeekoThemeToggle.meeko:84:21 (attribute aria-label)"));
+    __meeko_cleanups.push(__meeko.bindAttribute(__scope, 0, "class", () => (props.class), "MeekoThemeToggle.meeko:70:15 (attribute class)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 0, "id", () => (props.id), "MeekoThemeToggle.meeko:71:12 (attribute id)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 1, "value", () => (next.value), "MeekoThemeToggle.meeko:76:16 (attribute value)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 2, "value", () => (route.url.value), "MeekoThemeToggle.meeko:80:16 (attribute value)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 3, "aria-label", () => (label.value), "MeekoThemeToggle.meeko:83:21 (attribute aria-label)"));
 {
       __meeko_cleanups.push(__meeko.bindEvent(__scope, 0, "submit", (__meeko_event: Event) => {
         return ((__meeko_handler: (event: __meeko.EventOf<"submit", false> & { readonly currentTarget: __meeko.ElementOf<"form", false> }) => unknown) => __meeko_handler(__meeko_event as __meeko.EventOf<"submit", false> & { readonly currentTarget: __meeko.ElementOf<"form", false> }))(submit);
@@ -114,7 +114,7 @@ __meeko_cleanups.push(__meeko.bindAttribute(__scope, 3, "aria-label", () => (lab
     }
 __meeko_cleanups.push(__meeko.bindFor(__scope, 3, () => (items.value), (item, index) => (item.name), (item, index) => "<span" + __meeko.renderAttribute("data-meeko-theme-icon", item.icon) + " aria-hidden=\"true\"" + " data-meeko=\"4\"" + ">" + __meeko.renderIf(1, snippets[item.name], () => __meeko.renderSnippet(0, snippets[item.name], [])) + __meeko.renderIf(2, !snippets[item.name], () => "<!--mt0-->" + __meeko.escapeHtml(item.label) + "<!--/m-->") + "</span>", (__meeko_item_3, __meeko_index_3, __scope) => { const __meeko_cleanups: Array<() => void> = [];
   try {
-    __meeko_cleanups.push(__meeko.bindAttribute(__scope, 4, "data-meeko-theme-icon", () => ((__meeko_item_3.value).icon), "MeekoThemeToggle.meeko:89:33 (attribute data-meeko-theme-icon)"));
+    __meeko_cleanups.push(__meeko.bindAttribute(__scope, 4, "data-meeko-theme-icon", () => ((__meeko_item_3.value).icon), "MeekoThemeToggle.meeko:88:33 (attribute data-meeko-theme-icon)"));
 __meeko_cleanups.push(__meeko.bindIf(__scope, 1, () => (snippets[(__meeko_item_3.value).name]), () => __meeko.renderSnippet(0, snippets[(__meeko_item_3.value).name], []), (__scope) => { const __meeko_cleanups: Array<() => void> = [];
   try {
     __meeko_cleanups.push(__meeko.bindSnippet(__scope, 0, () => (snippets[(__meeko_item_3.value).name]), () => []));
@@ -122,7 +122,7 @@ __meeko_cleanups.push(__meeko.bindIf(__scope, 1, () => (snippets[(__meeko_item_3
   } catch (__meeko_error) { __meeko.releaseAll(__meeko_cleanups, { error: __meeko_error }); } }));
 __meeko_cleanups.push(__meeko.bindIf(__scope, 2, () => (!snippets[(__meeko_item_3.value).name]), () => "<!--mt0-->" + __meeko.escapeHtml((__meeko_item_3.value).label) + "<!--/m-->", (__scope) => { const __meeko_cleanups: Array<() => void> = [];
   try {
-    __meeko_cleanups.push(__meeko.bindText(__scope, 0, () => ((__meeko_item_3.value).label), "MeekoThemeToggle.meeko:94:49 (text 0)"));
+    __meeko_cleanups.push(__meeko.bindText(__scope, 0, () => ((__meeko_item_3.value).label), "MeekoThemeToggle.meeko:93:49 (text 0)"));
     return () => __meeko.releaseAll(__meeko_cleanups);
   } catch (__meeko_error) { __meeko.releaseAll(__meeko_cleanups, { error: __meeko_error }); } }));
     return () => __meeko.releaseAll(__meeko_cleanups);
@@ -131,10 +131,10 @@ __meeko_cleanups.push(__meeko.bindIf(__scope, 2, () => (!snippets[(__meeko_item_
   } catch (__meeko_error) { __meeko.releaseAll(__meeko_cleanups, { error: __meeko_error }); } }));
 __meeko_cleanups.push(__meeko.bindIf(__scope, 9, () => (mode.value === 'select'), () => "<form" + " method=\"post\"" + " action=\"/_meeko/theme\"" + " data-meeko-theme-toggle=\"select\"" + __meeko.renderAttribute("class", props.class) + __meeko.renderAttribute("id", props.id) + " data-meeko=\"5\"" + ">" + "<input" + " type=\"hidden\"" + " name=\"return\"" + __meeko.renderAttribute("value", route.url.value) + " data-meeko=\"6\"" + ">" + "<div" + " role=\"radiogroup\"" + __meeko.renderAttribute("aria-label", group.value) + " data-meeko=\"7\"" + ">" + __meeko.renderFor(8, items.value, (item, index) => (item.name), (item, index) => "<button" + " type=\"submit\"" + " name=\"theme\"" + __meeko.renderAttribute("value", item.name) + " role=\"radio\"" + __meeko.renderAttribute("aria-checked", checked.value === undefined ? undefined : String(checked.value === item.name)) + __meeko.renderAttribute("tabindex", focused.value === undefined ? undefined : focused.value === item.name ? '0' : '-1') + __meeko.renderAttribute("aria-label", snippets[item.name] ? item.label : undefined) + __meeko.renderAttribute("data-meeko-theme-option", item.name) + " data-meeko=\"8\"" + ">" + __meeko.renderIf(6, snippets[item.name], () => __meeko.renderSnippet(5, snippets[item.name], [])) + __meeko.renderIf(7, !snippets[item.name], () => "<!--mt1-->" + __meeko.escapeHtml(item.label) + "<!--/m-->") + "</button>") + "</div>" + "</form>", (__scope) => { const __meeko_cleanups: Array<() => void> = [];
   try {
-    __meeko_cleanups.push(__meeko.bindAttribute(__scope, 5, "class", () => (props.class), "MeekoThemeToggle.meeko:102:15 (attribute class)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 5, "id", () => (props.id), "MeekoThemeToggle.meeko:103:12 (attribute id)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 6, "value", () => (route.url.value), "MeekoThemeToggle.meeko:108:16 (attribute value)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 7, "aria-label", () => (group.value), "MeekoThemeToggle.meeko:111:21 (attribute aria-label)"));
+    __meeko_cleanups.push(__meeko.bindAttribute(__scope, 5, "class", () => (props.class), "MeekoThemeToggle.meeko:101:15 (attribute class)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 5, "id", () => (props.id), "MeekoThemeToggle.meeko:102:12 (attribute id)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 6, "value", () => (route.url.value), "MeekoThemeToggle.meeko:107:16 (attribute value)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 7, "aria-label", () => (group.value), "MeekoThemeToggle.meeko:110:21 (attribute aria-label)"));
 {
       __meeko_cleanups.push(__meeko.bindEvent(__scope, 5, "submit", (__meeko_event: Event) => {
         return ((__meeko_handler: (event: __meeko.EventOf<"submit", false> & { readonly currentTarget: __meeko.ElementOf<"form", false> }) => unknown) => __meeko_handler(__meeko_event as __meeko.EventOf<"submit", false> & { readonly currentTarget: __meeko.ElementOf<"form", false> }))(submit);
@@ -147,11 +147,11 @@ __meeko_cleanups.push(__meeko.bindAttribute(__scope, 7, "aria-label", () => (gro
     }
 __meeko_cleanups.push(__meeko.bindFor(__scope, 8, () => (items.value), (item, index) => (item.name), (item, index) => "<button" + " type=\"submit\"" + " name=\"theme\"" + __meeko.renderAttribute("value", item.name) + " role=\"radio\"" + __meeko.renderAttribute("aria-checked", checked.value === undefined ? undefined : String(checked.value === item.name)) + __meeko.renderAttribute("tabindex", focused.value === undefined ? undefined : focused.value === item.name ? '0' : '-1') + __meeko.renderAttribute("aria-label", snippets[item.name] ? item.label : undefined) + __meeko.renderAttribute("data-meeko-theme-option", item.name) + " data-meeko=\"8\"" + ">" + __meeko.renderIf(6, snippets[item.name], () => __meeko.renderSnippet(5, snippets[item.name], [])) + __meeko.renderIf(7, !snippets[item.name], () => "<!--mt1-->" + __meeko.escapeHtml(item.label) + "<!--/m-->") + "</button>", (__meeko_item_8, __meeko_index_8, __scope) => { const __meeko_cleanups: Array<() => void> = [];
   try {
-    __meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "value", () => ((__meeko_item_8.value).name), "MeekoThemeToggle.meeko:119:17 (attribute value)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "aria-checked", () => (checked.value === undefined ? undefined : String(checked.value === (__meeko_item_8.value).name)), "MeekoThemeToggle.meeko:121:24 (attribute aria-checked)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "tabindex", () => (focused.value === undefined ? undefined : focused.value === (__meeko_item_8.value).name ? '0' : '-1'), "MeekoThemeToggle.meeko:122:20 (attribute tabindex)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "aria-label", () => (snippets[(__meeko_item_8.value).name] ? (__meeko_item_8.value).label : undefined), "MeekoThemeToggle.meeko:123:22 (attribute aria-label)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "data-meeko-theme-option", () => ((__meeko_item_8.value).name), "MeekoThemeToggle.meeko:124:35 (attribute data-meeko-theme-option)"));
+    __meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "value", () => ((__meeko_item_8.value).name), "MeekoThemeToggle.meeko:118:17 (attribute value)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "aria-checked", () => (checked.value === undefined ? undefined : String(checked.value === (__meeko_item_8.value).name)), "MeekoThemeToggle.meeko:120:24 (attribute aria-checked)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "tabindex", () => (focused.value === undefined ? undefined : focused.value === (__meeko_item_8.value).name ? '0' : '-1'), "MeekoThemeToggle.meeko:121:20 (attribute tabindex)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "aria-label", () => (snippets[(__meeko_item_8.value).name] ? (__meeko_item_8.value).label : undefined), "MeekoThemeToggle.meeko:122:22 (attribute aria-label)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 8, "data-meeko-theme-option", () => ((__meeko_item_8.value).name), "MeekoThemeToggle.meeko:123:35 (attribute data-meeko-theme-option)"));
 __meeko_cleanups.push(__meeko.bindIf(__scope, 6, () => (snippets[(__meeko_item_8.value).name]), () => __meeko.renderSnippet(5, snippets[(__meeko_item_8.value).name], []), (__scope) => { const __meeko_cleanups: Array<() => void> = [];
   try {
     __meeko_cleanups.push(__meeko.bindSnippet(__scope, 5, () => (snippets[(__meeko_item_8.value).name]), () => []));
@@ -159,7 +159,7 @@ __meeko_cleanups.push(__meeko.bindIf(__scope, 6, () => (snippets[(__meeko_item_8
   } catch (__meeko_error) { __meeko.releaseAll(__meeko_cleanups, { error: __meeko_error }); } }));
 __meeko_cleanups.push(__meeko.bindIf(__scope, 7, () => (!snippets[(__meeko_item_8.value).name]), () => "<!--mt1-->" + __meeko.escapeHtml((__meeko_item_8.value).label) + "<!--/m-->", (__scope) => { const __meeko_cleanups: Array<() => void> = [];
   try {
-    __meeko_cleanups.push(__meeko.bindText(__scope, 1, () => ((__meeko_item_8.value).label), "MeekoThemeToggle.meeko:128:49 (text 1)"));
+    __meeko_cleanups.push(__meeko.bindText(__scope, 1, () => ((__meeko_item_8.value).label), "MeekoThemeToggle.meeko:127:49 (text 1)"));
     return () => __meeko.releaseAll(__meeko_cleanups);
   } catch (__meeko_error) { __meeko.releaseAll(__meeko_cleanups, { error: __meeko_error }); } }));
     return () => __meeko.releaseAll(__meeko_cleanups);

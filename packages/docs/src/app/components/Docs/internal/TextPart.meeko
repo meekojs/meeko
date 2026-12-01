@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { useI18n } from '@meekojs/i18n'
 
-	// A part of a <DocsText> sentence: plain text, an inline element or a link, with no whitespace of its own.
+	// A part of a <DocsText> sentence: plain text, an inline element or a link.
 	import type { DocsTextLink } from './text-link'
 
 	const props = defineProps<{ tag?: string | undefined; text: string; href?: DocsTextLink | undefined }>()

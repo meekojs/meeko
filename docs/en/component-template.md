@@ -1,5 +1,5 @@
 ---
-source-hash: d361e01bfe5012c4535ce677bc27c3174e019f531aa0acb520f0639f36a43c82
+source-hash: 2ffc5bb02e4a149bfffc0e53c5f913825976991b7a9763857bd8e85652728982
 ---
 
 # Templates and directives
@@ -267,6 +267,44 @@ Since `1.8`, any non-void HTML element can close with `/>` when it has no conten
 - `<template>`, `<script>`, `<style>`, `<html>`, `<head>`, `<body>` and unknown names (`<foo />`) still require their closing tag: `MEEK001`.
 - `<td />`, `<th />`, `<tr />`, `<option />` and other table and list elements retain their names for the parser, so their own closing tag afterward (`<td /></td>`) produces `MEEK008`.
 - The language server, `meeko check`, ESLint parser and Prettier understand both forms. Prettier preserves them as written; the optional [`meeko/html-self-closing`](../../packages/eslint-plugin/docs/rules/html-self-closing.md) rule standardizes the style with autofix.
+
+## Whitespace
+
+Since `1.15`, Meeko condenses the whitespace of the template like Vue's `whitespace: 'condense'` mode, so formatting does not change what renders: Prettier can spread `<button><svg /><span>Guardar</span></button>` over several lines without adding line breaks to the button's text, its accessible name or its HTML. The rule is the same in SSR, hydration and client rendering and updates.
+
+Here, whitespace is ASCII only: space, tab, line feed, carriage return and form feed. A non-breaking space (U+00A0 or `&nbsp;`), a reference such as `&#32;` and the value of an expression are never touched.
+
+- **Whitespace-only text.** It goes when it is the first or last child of its parent (an element, the content of a component, the root of `<template>`, a `<snippet>` or the `<template>` of an `if:when` or an `each:of`), when it is next to a comment, and when it lies between two elements or components and contains a line break. Between two elements on the same line (`<b>a</b> <i>b</i>`) it becomes a single space.
+- **Text with content.** Each run of whitespace becomes a single space, except the run with a line break at the start or end of its parent's content, which goes: `<span>\n\tGuardar\n</span>` renders `<span>Guardar</span>`. Literal text and the text around `{…}` interpolations follow the same rule; a comment counts neither as an edge nor as content.
+- **`<pre>`, `<textarea>` and raw text.** The content of `<pre>`, `<listing>` and `<textarea>`, with all their descendants, and that of `<script>`, `<style>`, `<title>` and the other raw text elements is kept exactly as written.
+
+```html
+<template>
+	<p>
+		Hola,
+		<strong>{user.name}</strong>
+		<!-- The comment adds no whitespace -->
+		¿qué tal?
+	</p>
+</template>
+```
+
+The paragraph renders the same as `<p>Hola, <strong>{user.name}</strong> ¿qué tal?</p>`, plus the comment: its text is `Hola, Ada ¿qué tal?`.
+
+To force a space between two elements written on different lines, write `{' '}`: the value of an expression is not condensed.
+
+```html
+<template>
+	<p>
+		<strong>Total</strong>{' '}
+		<span>{total} €</span>
+	</p>
+</template>
+```
+
+`{' '}` guarantees at least one space; the run with the line break that follows it also becomes a space, and the browser shows several consecutive spaces as one. For exactly one space, write the elements on the same line (`<strong>Total</strong> <span>…</span>`). Use `<pre>` when whitespace is content, as in a code block.
+
+In the content of a component, `<snippet>` elements count neither as an edge nor as content: the rest is the content of `default`, with its own edges, and whitespace-only content does not fill `default`.
 
 ## `<script>` and `<style>` in the template
 

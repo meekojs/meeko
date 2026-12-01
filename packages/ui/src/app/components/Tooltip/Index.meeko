@@ -1,8 +1,7 @@
 <script lang="ts">
-	// <UITooltip>: a <UIPopover mode="hint"> with the look of a tooltip. The browser opens and closes it where
-	// it has Interest Invokers (`interestfor`: Chromium since 142, neither Firefox nor Safari yet), and the script
-	// of <UIPopover> everywhere else. Its look is the `tooltip` role of ./theme.ts. Its template has
-	// no whitespace between the tags: it would be text in the tooltip.
+	// <UITooltip>: a <UIPopover mode="hint"> with the look of a tooltip. The browser opens and closes it where it
+	// has Interest Invokers (`interestfor`: Chromium since 142, neither Firefox nor Safari yet), and the script of
+	// <UIPopover> everywhere else. Its look is the `tooltip` role of ./theme.ts.
 	import { computed } from '@meekojs/meeko'
 
 	import type { TooltipSnippets, UITooltipProps } from './types'
@@ -22,7 +21,6 @@
 	const triggerClass = computed(() => tooltipTriggerTheme({ class: props.triggerClass }))
 </script>
 
-<!-- No whitespace between the tags of this template: it would be text inside the tooltip and the trigger. Prettier keeps it that way (htmlWhitespaceSensitivity "strict" in prettier.config.ts); tests/templates-without-whitespace.test.mjs guards it. -->
 <template><Popover
 		mode="hint"
 		model="open"

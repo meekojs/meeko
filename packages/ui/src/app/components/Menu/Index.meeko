@@ -2,8 +2,7 @@
 	// <UIMenu>: the Menu Button pattern of the APG on top of <UIPopover role="menu">, which already has the
 	// keys of a menu (arrows, Home, End, typeahead, Esc, Tab), closes it when an item is chosen and gives the
 	// focus back to the trigger. This component only paints the trigger, through the `anchor` snippet of the
-	// popover, and the items of `items`; their look is ./theme.ts. Its template has no whitespace
-	// between the tags: it would be text in the trigger and in the items, which typeahead reads.
+	// popover, and the items of `items`; their look is ./theme.ts.
 	import { computed } from '@meekojs/meeko'
 
 	import type { MenuSnippets, UIMenuItem, UIMenuLink, UIMenuProps } from './types'
@@ -89,7 +88,6 @@
 	}
 </script>
 
-<!-- No whitespace between the tags of this template: it would be text inside the trigger and the items. Prettier keeps it that way (htmlWhitespaceSensitivity "strict" in prettier.config.ts); tests/templates-without-whitespace.test.mjs guards it. -->
 <template><Popover
 		role="menu"
 		model="open"

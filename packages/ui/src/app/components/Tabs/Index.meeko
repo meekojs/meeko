@@ -1,7 +1,6 @@
 <script lang="ts" generic="Value extends string">
 	// <UITabs>: panels of one page, with the ARIA tabs pattern. The panels only change `hidden`, so the
-	// chosen one is already visible before hydration. Its template has no whitespace between the
-	// tags: it would be text inside the tabs.
+	// chosen one is already visible before hydration.
 	import type { Snippet } from '@meekojs/meeko'
 
 	import { onMounted, useId } from '@meekojs/meeko'
@@ -33,7 +32,6 @@
 	const classes = tabsTheme()
 </script>
 
-<!-- No whitespace between the tags of this template: it would be text inside the tabs. Prettier keeps it that way (htmlWhitespaceSensitivity "strict" in prettier.config.ts); tests/templates-without-whitespace.test.mjs guards it. -->
 <template><div
 		ref:root
 		bind:id="props.id"

@@ -82,7 +82,7 @@ test('UIStat without the props of a key figure keeps its markup and its classes'
 		},
 	)
 	const html = await render(context, '<UIStat label="Visitas" bind:value="1400" detail="Esta semana" />')
-	assert.equal(html, `<dl class="${stat().base()}"><dt class="${stat().label()}">Visitas</dt><dd class="${stat().value()}">1400</dd><dd class="${stat().detail()}">\n\t\t\tEsta semana\n\t\t</dd></dl>`)
+	assert.equal(html, `<dl class="${stat().base()}"><dt class="${stat().label()}">Visitas</dt><dd class="${stat().value()}">1400</dd><dd class="${stat().detail()}">Esta semana</dd></dl>`)
 	assert.doesNotMatch(html, /@container|svg|<a\b/)
 })
 

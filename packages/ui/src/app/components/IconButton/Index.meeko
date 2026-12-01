@@ -1,10 +1,9 @@
 <script lang="ts">
-	// <UIIconButton>: an action with only an icon. Like <UIButton>, a route with <MeekoLink> when it gets `to`, an
-	// <a> with `href`, otherwise a <button>, with the look of IconButton/theme: the one of a button as a
-	// square, with the pressed state of a toggle. `label` is its accessible name (aria-label) and the text of its
-	// <UITooltip>, whose `anchor` is the action itself. The action never takes the `aria-describedby` of the tooltip: the tooltip says the
-	// label again, and it would be read twice. The template paints the action twice, inside the tooltip and
-	// without it; keep both alike. It has no whitespace between the tags: it would be text inside a sentence.
+	// <UIIconButton>: an action with only an icon. Like <UIButton>, a route with <MeekoLink> when it gets `to`, an <a> with `href`,
+	// otherwise a <button>, with the look of IconButton/theme: the one of a button as a square, with the pressed state of a toggle. `label`
+	// is its accessible name (aria-label) and the text of its <UITooltip>, whose `anchor` is the action itself. The action never takes the
+	// `aria-describedby` of the tooltip: the tooltip says the label again, and it would be read twice. The template paints the action
+	// twice, inside the tooltip and without it; keep both alike.
 	import { computed } from '@meekojs/meeko'
 
 	import type { UIIconButtonProps } from './types'
@@ -56,7 +55,6 @@
 	}
 </script>
 
-<!-- No whitespace between the tags of this template: it would be text inside a sentence. Prettier keeps it that way (htmlWhitespaceSensitivity "strict" in prettier.config.ts); tests/templates-without-whitespace.test.mjs guards it. -->
 <template><Tooltip
 		if:when="tooltip"
 		bind:text="label"

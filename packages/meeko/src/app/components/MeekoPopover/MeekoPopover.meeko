@@ -24,7 +24,6 @@
 	defineExpose({ show: popover.show, hide: popover.hide, toggle: popover.toggle })
 </script>
 
-<!-- No whitespace between the tags: it would be text inside the button and the content. -->
 <template><button
 		if:when="!snippets.anchor && snippets.trigger"
 		type="button"

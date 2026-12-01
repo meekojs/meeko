@@ -53,6 +53,7 @@ import { propAliasReadsOnce, propsReadsOnce } from './compiler/transforms/props-
 import { scopeCss } from './compiler/transforms/scoped-css'
 import { analyzeServerScript, bindingIdentifiers, checkClientScript } from './compiler/transforms/server-script'
 import { setupTypeQuery, setupValueNames, transferredStates } from './compiler/transforms/transferred-state'
+import { condenseTemplateText, condenseWhitespace } from './compiler/transforms/whitespace'
 import { elementAttributeNames, tagsAccepting } from './shared/html-attributes'
 import { REGION_END_HTML, regionStart, templateCommentData } from './shared/hydration-markers'
 import { modelEventName, modelPropName } from './shared/model-names'
@@ -820,8 +821,10 @@ function textElementContent(node: TemplateNode, tag: string, bindings: TemplateB
 		const scan = scanInterpolations(raw)
 		if (scan.unterminated !== undefined) throw compileError(context.source, context.filename, 'MEEK010', 'Expresión de plantilla sin cerrar', child.start + scan.unterminated)
 		let cursor = 0
+		const condense = child.condense
 		const staticText = (end: number): void => {
-			const text = rcdata ? decodeTemplateText(raw.slice(cursor, end)) : raw.slice(cursor, end)
+			const slice = condense ? condenseTemplateText(raw.slice(cursor, end), condense.start && cursor === 0, condense.end && end === raw.length) : raw.slice(cursor, end)
+			const text = rcdata ? decodeTemplateText(slice) : slice
 			if (text) parts.push({ text })
 		}
 		for (const segment of scan.segments) {
@@ -1021,13 +1024,21 @@ function decodedSourceOffset(context: TemplateContext, position: number): number
 	return region ? region.offset + expressionSourceOffset(region.decoded, position - region.offset) : position
 }
 
-/** `raw` is the source text of a text node, so every offset is a source position. */
-function textParts(raw: string, bindings: TemplateBindings, context: TemplateContext, offset: number): string[] {
+/**
+ * `raw` is the source text of a text node, so every offset is a source position. With `condense`
+ * (see `condenseWhitespace`), the static text condenses its whitespace before decoding it; the
+ * value of an expression is never touched.
+ */
+function textParts(raw: string, bindings: TemplateBindings, context: TemplateContext, offset: number, condense?: TemplateNode['condense']): string[] {
 	const parts: string[] = []
 	const scan = scanInterpolations(raw)
+	const staticText = (start: number, end: number): string => {
+		const text = raw.slice(start, end)
+		return decodeTemplateText(condense ? condenseTemplateText(text, condense.start && start === 0, condense.end && end === raw.length) : text)
+	}
 	let cursor = 0
 	for (const segment of scan.segments) {
-		const staticPart = decodeTemplateText(raw.slice(cursor, segment.start))
+		const staticPart = staticText(cursor, segment.start)
 		if (staticPart) parts.push(`__meeko.escapeHtml(${quote(staticPart)})`)
 		// Entities decode without markup: a `<` of the code (`{a<b&&c}`) never opens a tag.
 		const decoded = decodeTemplateExpression(segment.expression)
@@ -1044,7 +1055,7 @@ function textParts(raw: string, bindings: TemplateBindings, context: TemplateCon
 		cursor = segment.end
 	}
 	if (scan.unterminated !== undefined) throw compileError(context.source, context.filename, 'MEEK010', 'Expresión de plantilla sin cerrar', offset + scan.unterminated)
-	const tail = decodeTemplateText(raw.slice(cursor))
+	const tail = staticText(cursor, raw.length)
 	if (tail) parts.push(`__meeko.escapeHtml(${quote(tail)})`)
 	return parts
 }
@@ -1052,7 +1063,7 @@ function textParts(raw: string, bindings: TemplateBindings, context: TemplateCon
 function renderNode(node: TemplateNode, bindings: TemplateBindings, context: TemplateContext): string {
 	if (node.conditionalContinuation) return quote('')
 	if (node.nodeName === '#text') {
-		return textParts(context.source.slice(node.start, node.end), bindings, context, node.start).join(' + ') || quote('')
+		return textParts(context.source.slice(node.start, node.end), bindings, context, node.start, node.condense).join(' + ') || quote('')
 	}
 	// A comment of the template that reads as a hydration marker gets a space, so hydration ignores it.
 	if (node.nodeName === '#comment') return quote(`<!--${templateCommentData(node.value ?? '')}-->`)
@@ -2275,24 +2286,9 @@ function componentSnippets(node: TemplateNode, context: TemplateContext, default
 	}
 	for (const item of named) {
 		const entry = item.entry.name === 'default' && defaultNarrowing.length ? { ...item.entry, narrowing: defaultNarrowing } : item.entry
-		result.push(compileSnippet(withoutFormattingEdges(item.node.childNodes ?? []), context, entry))
+		result.push(compileSnippet(item.node.childNodes ?? [], context, entry))
 	}
 	return result
-}
-
-/**
- * The content of a `<snippet>` without the whitespace with a line break at its edges: a formatter
- * puts it on its own lines, and that text would reach wherever the child renders the snippet, such
- * as the middle of a sentence (`<code>.meeko</code>.`). A space on the same line is content, and so
- * is a non-breaking space, which `\s` would match: only ASCII whitespace is formatting.
- */
-function withoutFormattingEdges(nodes: readonly TemplateNode[]): readonly TemplateNode[] {
-	const formatting = (node: TemplateNode): boolean => node.nodeName === '#text' && /^[ \t\r\n\f]*\n[ \t\r\n\f]*$/.test(node.value ?? '')
-	let start = 0
-	let end = nodes.length
-	while (start < end && formatting(nodes[start]!)) start++
-	while (end > start && formatting(nodes[end - 1]!)) end--
-	return nodes.slice(start, end)
 }
 
 /** `<render snippet="expression" args="a, b" />`: places a snippet that this component received. */
@@ -3235,6 +3231,8 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 	}
 	const parsed = parseTemplate(source, template, filename)
 	prepareConditionals(parsed, source, filename)
+	// Since 1.15 the formatting of the template does not change what it renders.
+	condenseWhitespace(parsed, source)
 	const bindingsForTemplate = emptyBindings()
 	const projectComponents = [...(options.projectComponents ?? [])]
 	const knownComponents = new Set([...importedComponents(script.content), ...projectComponents.filter((name) => /^[A-Z]/.test(name))])

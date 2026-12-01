@@ -733,11 +733,13 @@ describe('What a component renders after saving it', () => {
 				['<pre>\n&lt;b&gt;</pre>', 'pre'],
 				['<pre>\n&amp;x</pre>', 'pre'],
 				['<listing>\n&amp;x</listing>', 'listing'],
-				['<div>\n&amp;x</div>', 'div'],
 			] as const) {
 				const { html } = (await load(`<template>${template}</template>`, `Direct${id++}`)).renderWithState({})
 				assert.equal(parsedText(html, tag), parsedText(template.replaceAll('\r\n', '\n'), tag), template)
 			}
+			// Elsewhere, since 1.15, the line break at the edge of the content is formatting.
+			const { html } = (await load('<template><div>\n&amp;x</div></template>', `Direct${id}`)).renderWithState({})
+			assert.equal(parsedText(html, 'div'), '&x')
 		}))
 
 	test('a value after that line feed hydrates and updates', () =>
@@ -766,9 +768,10 @@ describe('What a component renders after saving it', () => {
 			const script = `<script lang="ts">\nimport * as Card from "./Card.meeko";\nconst x = "X";\n</script>\n`
 			let id = 0
 			for (const [template, tag, expected] of [
-				[`<Card>{x}<snippet name="a"> </snippet>{x}</Card>`, 'p', 'left right'],
-				[`<Card>{x}<snippet name="a"> <b>x</b> </snippet>{x}</Card>`, 'p', 'left x right'],
-				[`<Card>t<snippet name="a"> <b>x</b></snippet>t</Card>`, 'p', 'left xright'],
+				// Since 1.15 the whitespace at the edges of a snippet is not content, also on the same line.
+				[`<Card>{x}<snippet name="a"> </snippet>{x}</Card>`, 'p', 'leftright'],
+				[`<Card>{x}<snippet name="a"> <b>x</b> </snippet>{x}</Card>`, 'p', 'leftxright'],
+				[`<Card>t<snippet name="a"> <b>x</b></snippet>t</Card>`, 'p', 'leftxright'],
 				['<textarea>&amp; &#10; &#32;</textarea>', 'textarea', '& \n  '],
 				['<textarea><!-- prettier-ignore -->\n  a</textarea>', 'textarea', '<!-- prettier-ignore -->\n  a'],
 				['<textarea> </textarea>', 'textarea', ' '],
@@ -781,7 +784,7 @@ describe('What a component renders after saving it', () => {
 				['<pre>a\n}}\n<b>x</b></pre>', 'pre', 'a\n}}\nx'],
 				['<pre>\n&#10;x</pre>', 'pre', '\nx'],
 				['<p>a }} b</p>', 'p', 'a }} b'],
-				['<!-- prettier-ignore -->\n<p>\n}}\n</p>', 'p', ' }} '],
+				['<!-- prettier-ignore -->\n<p>\n}}\n</p>', 'p', '}}'],
 			] as const) {
 				const source = `${script}<template>${template}</template>\n`
 				const sensitivities = tag === 'p' ? (['css', 'strict'] as const) : (['ignore', 'css', 'strict'] as const)

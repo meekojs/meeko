@@ -35,8 +35,9 @@
 	<p
 		if:when="!props.diff"
 		bind:class="classes.empty({ class: [theme.ui.base, theme.ui.empty, theme.class] })"
-		>{props.emptyText ?? text.empty}</p
 	>
+		{props.emptyText ?? text.empty}
+	</p>
 	<pre
 		if:when="props.diff"
 		tabindex="0"
