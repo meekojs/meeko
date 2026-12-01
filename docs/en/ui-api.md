@@ -1579,6 +1579,49 @@ The prop types, `UIDensity`, `UIMessageVariant`, `UIMessageColor` (the values of
 
 `UICard` and `UITable` accept `density="compact" | "normal" | "comfortable"`. Card adds `padding="none" | "sm" | "md" | "lg"`, which wins over density. Table columns accept `numeric` (end alignment) and `rowHeader` (`th scope="row"`), also in the grid layout. `hideCaption` hides a table's title from view, when a heading already says it, and it still names the table.
 
+### `useForm` fields: `bind:field`
+
+Since `1.15`, `UIInput`, `UITextarea`, `UICheckbox`, `UISwitch`, `UIRadioGroup`, `UISegmentedControl`, `UISlider` and `UIField` accept `bind:field="form.field('x')"`, as `UISelect` and `UICombobox` already did. The [`useForm`](framework-api.md#field-components-formfield) field replaces the model and gives the control whatever its props do not:
+
+| Component                                                     | What it takes from the field                                                                                                                                  |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UIInput`, `UITextarea`, `UICheckbox`, `UISwitch`, `UISlider` | Its signal as the value, `id`, `name`, `aria-invalid` while there is an error and `aria-describedby` with the message.                                        |
+| `UIRadioGroup`, `UISegmentedControl`                          | Its signal as the value, the `name` of the radios, their `aria-invalid` and the `aria-describedby` of the `<fieldset>`.                                       |
+| `UIField`                                                     | The control's `id`, for its `<label for>`, and the error message, with the same `${id}-error` as `form.field(x).errorId`. With `field`, `id` is not required. |
+
+Explicit props win over the field: `id`, `name`, `invalid`, `describedBy` and `error`. Inside a `UIField`, pass the control the `describedBy` of its snippet, which joins the error with `hint` and `counter`; without it, the control only names the error message:
+
+```html
+<form
+	on:submit="form.submit"
+	novalidate
+>
+	<UIField
+		bind:field="form.field('email')"
+		label="Email"
+		hint="We use it to sign you in."
+	>
+		<snippet
+			name="default"
+			params="id, describedBy"
+		>
+			<UIInput
+				type="email"
+				bind:field="form.field('email')"
+				bind:describedBy="describedBy"
+			/>
+		</snippet>
+	</UIField>
+	<UICheckbox
+		label="I accept the terms"
+		bind:field="form.field('terms')"
+	/>
+	<UIButton type="submit">Create account</UIButton>
+</form>
+```
+
+The field's type is checked: `UIInput` and `UITextarea` take a text field, `UISlider` a numeric one, the radios a text one (also a union of literals), and `UICheckbox` and `UISwitch` a boolean one, also `boolean | undefined` from an optional key, which renders unchecked. `meeko check` reports a field of another type and a `UIField` with neither `id` nor `field`. Any object shaped like `UIFormField` (exported from `@meekojs/ui/runtime`) works; `form.field` fits it.
+
 ### UIStat as a key figure and UISparkline
 
 With `change`, `period`, `trend`, `href` or `to`, `UIStat` is a key figure (a "KPI"). Without those props it renders the same markup and the same classes as before.

@@ -14,11 +14,18 @@
 	import { uiMessages } from '../utils/messages'
 	import * as Icon from './internal/Icon.meeko'
 
-	const { variant, color, size, radius, invalid, describedBy, spellcheck, reveal, showLabel, hideLabel, class: ownClass, type = 'text', ...rest } = defineProps<UIInputProps>()
+	const { variant, color, size, radius, invalid, describedBy, field, spellcheck, reveal, showLabel, hideLabel, class: ownClass, type = 'text', ...rest } = defineProps<UIInputProps>()
 
 	const theme = uiTheme('input', () => ({ class: ownClass }))
 
-	const value = defineModel<string>({ default: '' })
+	const model = defineModel<string>({ default: '' })
+
+	// With `field` (useForm's form.field('x')), its signal replaces the model, and its id, name, aria-invalid and
+	// aria-describedby fill in whatever the props do not give.
+	const value = computed(() => field?.value ?? model)
+	const controlId = computed(() => rest.id ?? field?.id)
+	const ariaInvalid = computed(() => (invalid === true || field?.invalid.value === true ? 'true' : undefined))
+	const ariaDescribedBy = computed(() => describedBy ?? rest['aria-describedby'] ?? field?.describedBy.value)
 
 	const text = uiMessages().input
 
@@ -49,29 +56,33 @@
 <!-- Sin espacios entre las etiquetas de esta plantilla: con `reveal` serían texto junto al <input> y, sin él, cambiarían el marcado de siempre. Prettier la deja así (htmlWhitespaceSensitivity "strict" en prettier.config.ts) y tests/templates-without-whitespace.test.mjs lo vigila. -->
 <template><input
 		if:when="!revealable.value"
-		model="value"
+		model="value.value"
 		bind:spellcheck="spellcheck === undefined ? undefined : String(spellcheck)"
 		bind:type="type"
-		bind:aria-invalid="invalid ? 'true' : undefined"
-		bind:aria-describedby="describedBy ?? rest['aria-describedby']"
+		bind:id="controlId.value"
+		bind:name="rest.name ?? field?.name"
+		bind:aria-invalid="ariaInvalid.value"
+		bind:aria-describedby="ariaDescribedBy.value"
 		bind:class="inputClass.value"
 		bind="rest"
 	/><span
 		if:when="revealable.value"
 		bind:class="revealClasses.value.base()"
 		><input
-			model="value"
+			model="value.value"
 			bind:spellcheck="spellcheck === undefined ? undefined : String(spellcheck)"
 			bind:type="shown.value ? 'text' : 'password'"
-			bind:aria-invalid="invalid ? 'true' : undefined"
-			bind:aria-describedby="describedBy ?? rest['aria-describedby']"
+			bind:id="controlId.value"
+			bind:name="rest.name ?? field?.name"
+			bind:aria-invalid="ariaInvalid.value"
+			bind:aria-describedby="ariaDescribedBy.value"
 			bind:class="fieldClass(true)"
 			bind="rest" /><button
 			type="button"
 			bind:class="toggleClass.value"
 			bind:aria-label="toggleLabel.value"
 			bind:aria-pressed="shown.value ? 'true' : 'false'"
-			bind:aria-controls="rest.id"
+			bind:aria-controls="controlId.value"
 			bind:disabled="rest.disabled"
 			on:click="toggle"
 			><Icon bind:path="shown.value ? icons.eyeOff : icons.eye" /></button

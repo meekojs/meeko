@@ -1687,6 +1687,49 @@ Los tipos de props, `UIDensity`, `UIMessageVariant`, `UIMessageColor` (los valor
 
 `UICard` y `UITable` aceptan `density="compact" | "normal" | "comfortable"`. Card añade `padding="none" | "sm" | "md" | "lg"`, que gana sobre density. Las columnas de Table admiten `numeric` (alineación al final) y `rowHeader` (`th scope="row"`), también en el layout grid. `hideCaption` oculta el título de una tabla a la vista, cuando un encabezado ya lo dice, y sigue nombrándola.
 
+### Campos de `useForm`: `bind:field`
+
+Desde `1.15`, `UIInput`, `UITextarea`, `UICheckbox`, `UISwitch`, `UIRadioGroup`, `UISegmentedControl`, `UISlider` y `UIField` aceptan `bind:field="form.field('x')"`, como ya hacían `UISelect` y `UICombobox`. El campo de [`useForm`](framework-api.md#componentes-de-campo-formfield) sustituye al modelo y da al control lo que no recibe por sus props:
+
+| Componente                                                    | Lo que toma del campo                                                                                                                                                 |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UIInput`, `UITextarea`, `UICheckbox`, `UISwitch`, `UISlider` | Su señal como valor, `id`, `name`, `aria-invalid` mientras hay error y `aria-describedby` con el mensaje.                                                             |
+| `UIRadioGroup`, `UISegmentedControl`                          | Su señal como valor, el `name` de los radios, su `aria-invalid` y el `aria-describedby` del `<fieldset>`.                                                             |
+| `UIField`                                                     | El `id` del control, para su `<label for>`, y el mensaje de error, con el mismo `${id}-error` que `form.field(x).errorId`. Con `field`, `id` deja de ser obligatorio. |
+
+Las props explícitas ganan al campo: `id`, `name`, `invalid`, `describedBy` y `error`. Dentro de un `UIField`, pasa al control el `describedBy` de su snippet, que junta el error con `hint` y `counter`; sin él, el control sólo nombra el mensaje de error:
+
+```html
+<form
+	on:submit="form.submit"
+	novalidate
+>
+	<UIField
+		bind:field="form.field('email')"
+		label="Correo"
+		hint="Lo usamos para entrar."
+	>
+		<snippet
+			name="default"
+			params="id, describedBy"
+		>
+			<UIInput
+				type="email"
+				bind:field="form.field('email')"
+				bind:describedBy="describedBy"
+			/>
+		</snippet>
+	</UIField>
+	<UICheckbox
+		label="Acepto las condiciones"
+		bind:field="form.field('terms')"
+	/>
+	<UIButton type="submit">Crear cuenta</UIButton>
+</form>
+```
+
+El tipo del campo se comprueba: `UIInput` y `UITextarea` piden un campo de texto, `UISlider` uno numérico, los radios uno de texto (también una unión de literales) y `UICheckbox` y `UISwitch` uno booleano, también `boolean | undefined` de una clave opcional, que se pinta desmarcada. `meeko check` marca un campo de otro tipo y un `UIField` sin `id` ni `field`. Cualquier objeto con la forma de `UIFormField` (exportado desde `@meekojs/ui/runtime`) vale; `form.field` la cumple.
+
 ### Progreso, medidor y archivos nativos
 
 La base (`base.css`, en la capa `ui-base`) da estilo a tres elementos nativos con selectores `:where()`, de especificidad cero: cualquier regla de la aplicación gana. Con `ui: { base: false }` no se aplican.

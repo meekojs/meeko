@@ -2,18 +2,22 @@
 	// <UISegmentedControl>: the native radios of <UIRadioGroup layout="segmented">, with a name that can be
 	// hidden, a size and a track that scrolls instead of wrapping. The browser does everything else: the
 	// arrows, the form and `required`. Its look is `segmentedControlTheme` in ../theme/components/segmented-control.ts.
-	import { useId } from '@meekojs/meeko'
+	import { computed, useId } from '@meekojs/meeko'
 
 	import type { UISegmentedControlProps } from '../types/forms'
 
 	import { segmentedControlTheme } from '../theme/components/segmented-control'
 	import { uiTheme } from '../utils/defaults'
 
-	const { legend, hideLegend, ariaLabel, options, name, required, size, class: ownClass, ui: ownUi, ...rest } = defineProps<UISegmentedControlProps>()
+	const { legend, hideLegend, ariaLabel, options, name, required, field, size, class: ownClass, ui: ownUi, ...rest } = defineProps<UISegmentedControlProps>()
 
 	const theme = uiTheme('segmentedControl', () => ({ class: ownClass, ui: ownUi }))
 
-	const value = defineModel<string>({ default: '' })
+	const model = defineModel<string>({ default: '' })
+
+	// With `field` (useForm's form.field('x')), its signal replaces the model, its name is the radios' unless `name`
+	// is given, and its invalid and describedBy go to the radios and the <fieldset>.
+	const value = computed(() => field?.value ?? model)
 
 	const id = useId()
 
@@ -24,6 +28,7 @@
 	<fieldset
 		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
 		bind:aria-label="legend === undefined ? ariaLabel : undefined"
+		bind:aria-describedby="rest['aria-describedby'] ?? field?.describedBy.value"
 		bind="rest"
 	>
 		<legend
@@ -40,8 +45,9 @@
 			>
 				<input
 					type="radio"
-					model="value"
-					bind:name="name ?? id"
+					model="value.value"
+					bind:name="name ?? field?.name ?? id"
+					bind:aria-invalid="field?.invalid.value ? 'true' : undefined"
 					bind:form="rest.form"
 					bind:value="option.value"
 					bind:disabled="option.disabled"

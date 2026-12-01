@@ -1,4 +1,4 @@
-import type { ElementAttributes } from '@meekojs/meeko'
+import type { ElementAttributes, ReadonlySignal, Signal } from '@meekojs/meeko'
 
 import type { badgeTheme, UIBadgeColor, UIBadgeRadius, UIBadgeVariant } from '../theme/components/badge'
 import type { checkboxTheme } from '../theme/components/checkbox'
@@ -13,6 +13,33 @@ import type { UIThemeProps } from './theme'
 
 /** Densidad de controles y superficies. @example const density: UIDensity = 'compact' */
 export type UIDensity = 'compact' | 'normal' | 'comfortable'
+
+/**
+ * Lo que los componentes de formulario leen de `form.field('x')` de `useForm`: el `id` y el `name` del control,
+ * la señal del valor, el mensaje de error, `invalid` y `describedBy`. Un `FormField` lo cumple. Con `bind:field`,
+ * el control toma de aquí lo que no recibe por sus props: `id`, `name`, `invalid`, `describedBy` y `error`
+ * explícitos ganan al campo, y la señal del campo sustituye al modelo.
+ * @typeParam Value Valor del campo.
+ * @since 1.15.0
+ * @example
+ * ```html
+ * <UIInput bind:field="form.field('email')" type="email" />
+ * ```
+ */
+export interface UIFormField<Value> {
+	/** `id` del control, para el `<label for>` del campo. */
+	readonly id: string
+	/** `name` con el que el control se envía al `<form>`. */
+	readonly name: string
+	/** La señal del campo, que sustituye al modelo. */
+	readonly value: Signal<Value>
+	/** Primer mensaje de error del campo, o `undefined`; lo muestra `<UIField>`. */
+	readonly error: ReadonlySignal<string | undefined>
+	/** `true` si el campo tiene un error: `aria-invalid="true"`. */
+	readonly invalid: ReadonlySignal<boolean>
+	/** `aria-describedby` del control: el mensaje de error mientras lo hay. */
+	readonly describedBy: ReadonlySignal<string | undefined>
+}
 
 export type { UIBadgeColor, UIBadgeRadius, UIBadgeVariant, UIInputColor, UIInputRadius, UIInputSize, UIInputVariant }
 
@@ -60,6 +87,13 @@ export type UIInputProps = Omit<ElementAttributes<'input'>, 'type' | 'value' | '
 			/** Identificadores de los mensajes de ayuda. */
 			describedBy?: string
 			/**
+			 * El campo de `useForm` (`form.field('x')`): su señal sustituye al modelo, y da el `id`, el `name`,
+			 * `aria-invalid` y `aria-describedby` que no lleguen por props.
+			 *
+			 * @since 1.15.0
+			 */
+			field?: UIFormField<string>
+			/**
 			 * Con `type="password"`, un botón (`type="button"`, con `aria-pressed`) al final del campo que lo cambia
 			 * entre contraseña y texto. Espera invisible hasta hidratar. Con otro `type` no hace nada.
 			 *
@@ -92,6 +126,13 @@ export type UITextareaProps = Omit<ElementAttributes<'textarea'>, 'value' | 'cla
 			invalid?: boolean
 			/** Identificadores de ayuda. */
 			describedBy?: string
+			/**
+			 * El campo de `useForm` (`form.field('x')`): su señal sustituye al modelo, y da el `id`, el `name`,
+			 * `aria-invalid` y `aria-describedby` que no lleguen por props.
+			 *
+			 * @since 1.15.0
+			 */
+			field?: UIFormField<string>
 			/** Clases adicionales. */
 			class?: string
 		}
@@ -107,6 +148,14 @@ interface UIChoiceOwnProps {
 	invalid?: boolean
 	/** Identificadores de ayuda adicionales. */
 	describedBy?: string
+	/**
+	 * El campo de `useForm` (`form.field('x')`): su señal sustituye al modelo, y da el `id`, el `name`,
+	 * `aria-invalid` y `aria-describedby` que no lleguen por props. Admite el campo de una clave opcional
+	 * (`boolean | undefined`), que se pinta desmarcado mientras vale `undefined`.
+	 *
+	 * @since 1.15.0
+	 */
+	field?: UIFormField<boolean | undefined>
 	/** Clases adicionales del elemento raíz (`<label>`); equivale a `ui.base`. */
 	class?: string
 }
@@ -147,10 +196,17 @@ export type UIRadioGroupProps = Omit<ElementAttributes<'fieldset'>, 'class'> &
 			legend: string
 			/** Opciones en orden de lectura. */
 			options: readonly UIRadioOption[]
-			/** Nombre común; se genera uno si falta. */
+			/** Nombre común; sin él, el de `field` o uno generado. */
 			name?: string
 			/** Selección obligatoria. */
 			required?: boolean
+			/**
+			 * El campo de `useForm` (`form.field('x')`): su señal sustituye al modelo, y da el `name` de los radios
+			 * (salvo con `name`), su `aria-invalid` y el `aria-describedby` del `<fieldset>`.
+			 *
+			 * @since 1.15.0
+			 */
+			field?: UIFormField<string>
 			/**
 			 * Disposición: una lista de radios (`default`, por defecto) o un control segmentado (`segmented`).
 			 *
@@ -194,10 +250,17 @@ export type UISegmentedControlProps = Omit<ElementAttributes<'fieldset'>, 'class
 		{
 			/** Opciones en orden de lectura. */
 			options: readonly UIRadioOption[]
-			/** Nombre común de los radios en el formulario; se genera uno si falta. */
+			/** Nombre común de los radios en el formulario; sin él, el de `field` o uno generado. */
 			name?: string
 			/** Selección obligatoria. */
 			required?: boolean
+			/**
+			 * El campo de `useForm` (`form.field('x')`): su señal sustituye al modelo, y da el `name` de los radios
+			 * (salvo con `name`), su `aria-invalid` y el `aria-describedby` del `<fieldset>`.
+			 *
+			 * @since 1.15.0
+			 */
+			field?: UIFormField<string>
 			/** Altura y texto, los de un control de ese tamaño; `"md"` por defecto. */
 			size?: 'sm' | 'md'
 			/** Clases adicionales del `<fieldset>`; equivale a `ui.base`. */
@@ -216,37 +279,67 @@ export type UISliderProps = Omit<ElementAttributes<'input'>, 'type' | 'value' | 
 		{
 			/** Nombre visible del rango. */
 			label: string
+			/**
+			 * El campo de `useForm` (`form.field('x')`): su señal sustituye al modelo, y da el `id`, el `name`,
+			 * `aria-invalid` y `aria-describedby` que no lleguen por props.
+			 *
+			 * @since 1.15.0
+			 */
+			field?: UIFormField<number>
 			/** Clases adicionales del `<label>`; equivale a `ui.base`. */
 			class?: string
 		}
 	>
 
+/** Props de `<UIField>` comunes a sus dos formas, con `id` o con `field`. */
+interface UIFieldOwnProps {
+	/** Etiqueta visible. */
+	label: string
+	/** Descripción del campo. */
+	description?: string
+	/** Ayuda adicional, conservada al mostrar un error. */
+	hint?: string
+	/** Contador presentado por la aplicación. */
+	counter?: string | number
+	/** Mensaje de validación; gana al de `field`. */
+	error?: string
+	/** Indicación visual de obligatoriedad. */
+	required?: boolean
+	/** Clases adicionales del elemento raíz; equivale a `ui.base`. */
+	class?: string
+}
+
+/** Cómo sabe `<UIField>` el `id` de su control: por `id`, o por el campo de `useForm`. */
+type UIFieldSource =
+	| {
+			/** ID del control. */
+			id: string
+			/**
+			 * El campo de `useForm` (`form.field('x')`): su `id`, si no hay `id`, y su mensaje de error, si no hay `error`.
+			 *
+			 * @since 1.15.0
+			 */
+			field?: UIFormField<unknown>
+	  }
+	| {
+			/** ID del control; sin él, el de `field`. */
+			id?: string
+			/**
+			 * El campo de `useForm` (`form.field('x')`): su `id`, si no hay `id`, y su mensaje de error, si no hay `error`.
+			 *
+			 * @since 1.15.0
+			 */
+			field: UIFormField<unknown>
+	  }
+
 /**
- * Etiqueta, ayuda, error y contador de un campo. `ui` añade clases a sus slots: `base`, `label`,
- * `description`, `error`, `meta` (la fila de ayuda y contador), `hint` y `counter`.
+ * Etiqueta, ayuda, error y contador de un campo. El `id` del control llega por `id` o, desde `1.15`, por `field`
+ * (`form.field('x')` de `useForm`), que también da el mensaje de error. `ui` añade clases a sus slots: `base`,
+ * `label`, `description`, `error`, `meta` (la fila de ayuda y contador), `hint` y `counter`.
  * @example `<UIField id="comment" label="Comentario" hint="Opcional" counter="10/200" />`
+ * @example `<UIField bind:field="form.field('email')" label="Correo" />`
  */
-export type UIFieldProps = UIThemeProps<
-	typeof fieldTheme,
-	{
-		/** ID del control. */
-		id: string
-		/** Etiqueta visible. */
-		label: string
-		/** Descripción del campo. */
-		description?: string
-		/** Ayuda adicional, conservada al mostrar un error. */
-		hint?: string
-		/** Contador presentado por la aplicación. */
-		counter?: string | number
-		/** Mensaje de validación. */
-		error?: string
-		/** Indicación visual de obligatoriedad. */
-		required?: boolean
-		/** Clases adicionales del elemento raíz; equivale a `ui.base`. */
-		class?: string
-	}
->
+export type UIFieldProps = UIThemeProps<typeof fieldTheme, UIFieldOwnProps & UIFieldSource>
 
 /**
  * Props de una etiqueta de estado, con la receta `badgeTheme` de `@meekojs/ui/theme`: tratamiento (`variant`),

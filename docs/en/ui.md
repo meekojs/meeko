@@ -69,7 +69,7 @@ The `@meekojs/ui` module belongs to the Meeko ecosystem and has its own version.
 
 - **Structure:** `UIContainer`, `UIPage`, `UIPageHeader`, `UIHeader` and `UIFooter`.
 - **Actions:** `UIButton`, `UILink`, `UILinkCard`, `UIBadge` and `UIThemeToggle`.
-- **Forms:** `UIField`, `UIInput`, `UITextarea`, `UICheckbox`, `UIRadioGroup`, `UISwitch`, `UISlider`, `UISelect` and `UICombobox`. `UIMarkdownEditor`, in its own `@meekojs/ui/editor` module.
+- **Forms:** `UIField`, `UIInput`, `UITextarea`, `UICheckbox`, `UIRadioGroup`, `UISwitch`, `UISlider`, `UISelect` and `UICombobox`, which accept `bind:field="form.field('x')"` from `useForm` (see [`useForm` fields](ui-api.md#useform-fields-bindfield)). `UIMarkdownEditor`, in its own `@meekojs/ui/editor` module.
 - **Navigation:** `UINavigationTree`, `UINavigationTabs`, `UITabs`, `UIBreadcrumb`, `UIPageNavigation`, `UIPagination`, `UITableOfContents`, `UILocaleSwitcher` and `UILocaleSuggestion`.
 - **Data and content:** `UICard`, `UITable`, `UIStat`, `UIDescriptionList`, `UIDisclosure`, `UIDiff`, `UICodeBlock` and `UIProse`.
 - **Feedback:** `UIAlert`, `UIToast`, `UIEmpty` and `UISkeleton`.
@@ -105,7 +105,7 @@ It registers all these components, except `UIMarkdownEditor`, the global base (`
 </template>
 ```
 
-`UIButton` supports `type`, `disabled`, `class`, `variant` (`solid`, `soft`, `surface`, `outline`, `subtle`, `ghost` or `link`), `color` (`primary`, `secondary`, `neutral`, `success`, `info`, `warning` or `danger`), `size`, `radius` and the `click` event; its default type is `button` and its look, `solid` and `primary`. `UIInput` shares a text model and supports `id`, `name`, `type`, `placeholder`, `required`, `disabled`, `invalid`, `describedBy`, `class` and its look: `variant` (`outline`, `surface`, `soft` or `ghost`), `color`, `size` and `radius`, which by default are the field of always. `UIField` requires `id` and `label`, supports `description`, `error`, `required` and `class`, and passes the control ID and its description to the snippet. The control must also receive `invalid` when it has an error and `required` when it is mandatory.
+`UIButton` supports `type`, `disabled`, `class`, `variant` (`solid`, `soft`, `surface`, `outline`, `subtle`, `ghost` or `link`), `color` (`primary`, `secondary`, `neutral`, `success`, `info`, `warning` or `danger`), `size`, `radius` and the `click` event; its default type is `button` and its look, `solid` and `primary`. `UIInput` shares a text model and supports `id`, `name`, `type`, `placeholder`, `required`, `disabled`, `invalid`, `describedBy`, `class` and its look: `variant` (`outline`, `surface`, `soft` or `ghost`), `color`, `size` and `radius`, which by default are the field of always. `UIField` requires `label` and the control's `id`, through `id` or `field`, supports `description`, `error`, `required` and `class`, and passes the control ID and its description to the snippet. The control must also receive `invalid` when it has an error and `required` when it is mandatory.
 
 Customize the `--ui-*` tokens from the application's CSS: `--ui-color-primary-9`, `--ui-radius-md`, `--ui-font-sans`… The [visual contract](../../packages/ui/DESIGN.md) says which token to use for each thing. The dark theme uses `data-theme="dark"` and the tokens change by themselves. The global base (`ui: { base: false }` omits it) brings the reset, the `body`, the fluid scale and the focus; the application defines its layout.
 

@@ -1,16 +1,20 @@
 <script lang="ts">
-	import { useId } from '@meekojs/meeko'
+	import { computed, useId } from '@meekojs/meeko'
 
 	import type { UISwitchProps } from '../types/forms'
 
 	import { switchTheme } from '../theme/components/switch'
 	import { uiTheme } from '../utils/defaults'
 
-	const { label, description, invalid, describedBy, class: ownClass, ui: ownUi, ...rest } = defineProps<UISwitchProps>()
+	const { label, description, invalid, describedBy, field, class: ownClass, ui: ownUi, ...rest } = defineProps<UISwitchProps>()
 
 	const theme = uiTheme('switch', () => ({ class: ownClass, ui: ownUi }))
 
-	const checked = defineModel<boolean>({ default: false })
+	const model = defineModel<boolean>({ default: false })
+
+	// With `field` (useForm's form.field('x')), its signal replaces the model, and its id, name, aria-invalid and
+	// aria-describedby fill in whatever the props do not give.
+	const checked = computed(() => field?.value ?? model)
 
 	const id = useId()
 
@@ -22,9 +26,11 @@
 		<input
 			type="checkbox"
 			role="switch"
-			model="checked"
-			bind:aria-invalid="invalid ? 'true' : undefined"
-			bind:aria-describedby="[describedBy ?? rest['aria-describedby'], description ? id + '-description' : undefined].filter(Boolean).join(' ') || undefined"
+			model="checked.value"
+			bind:id="rest.id ?? field?.id"
+			bind:name="rest.name ?? field?.name"
+			bind:aria-invalid="invalid || field?.invalid.value ? 'true' : undefined"
+			bind:aria-describedby="[describedBy ?? rest['aria-describedby'] ?? field?.describedBy.value, description ? id + '-description' : undefined].filter(Boolean).join(' ') || undefined"
 			bind:class="classes.input({ class: theme.ui.input })"
 			bind="rest"
 		/>

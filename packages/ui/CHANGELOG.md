@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- **Los controles de formulario aceptan `bind:field` de `useForm`.** `UIInput`, `UITextarea`, `UICheckbox`, `UISwitch`, `UIRadioGroup`, `UISegmentedControl` y `UISlider` aceptan `bind:field="form.field('x')"`, como ya hacían `UISelect` y `UICombobox`: la señal del campo sustituye al modelo, y el campo da el `id`, el `name`, `aria-invalid` y `aria-describedby` que no lleguen por props (en los grupos de radios, el `name` de los radios y el `aria-describedby` del `<fieldset>`). `UIField` acepta también `field`, del que toma el `id` de su control y el mensaje de error, y con él `id` deja de ser obligatorio. Las props explícitas (`id`, `name`, `invalid`, `describedBy`, `error`) ganan al campo. El tipo del campo se comprueba: texto en `UIInput`, `UITextarea` y los radios, número en `UISlider` y `boolean` o `boolean | undefined` en `UICheckbox` y `UISwitch`. `@meekojs/ui/runtime` exporta el tipo `UIFormField`, que `FormField` cumple. Sin `field`, los componentes no cambian. Véase [Campos de `useForm`](../../docs/ui-api.md#campos-de-useform-bindfield).
 - **En Safari la entrada de los contenidos flotantes se anima una sola vez.** WebKit repetía la transición de entrada de `UIPopover`, `UITooltip`, `UIHint`, `UIMenu`, `UISelect` y `UICombobox` un fotograma después de terminarla, por su `position-try-fallbacks`, y el fundido se veía dos veces. En WebKit la entrada es ahora una animación `@keyframes`; Chrome y Firefox conservan la transición, y el volteo por falta de sitio y `prefers-reduced-motion` no cambian.
 
 ## 1.14.0 — 2026-11-29

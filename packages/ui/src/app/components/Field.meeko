@@ -1,10 +1,16 @@
 <script lang="ts">
+	import { computed } from '@meekojs/meeko'
+
 	import type { UIFieldProps } from '../types/forms'
 
 	import { fieldTheme } from '../theme/components/field'
 	import { uiTheme } from '../utils/defaults'
 
 	const props = defineProps<UIFieldProps>()
+
+	// The control's ID comes from `id` or from useForm's field, and the message from `error` or from the field.
+	const id = computed(() => props.id ?? props.field?.id ?? '')
+	const error = computed(() => props.error ?? props.field?.error.value)
 
 	const theme = uiTheme('field', () => props)
 
@@ -16,8 +22,8 @@
 <template>
 	<div bind:class="classes.base({ class: [theme.ui.base, theme.class] })">
 		<label
-			bind:id="props.id + '-label'"
-			bind:for="props.id"
+			bind:id="id.value + '-label'"
+			bind:for="id.value"
 			bind:class="classes.label({ class: theme.ui.label })"
 		>
 			{props.label}
@@ -30,22 +36,22 @@
 		</label>
 		<render
 			snippet="snippets.default"
-			args="props.id, [props.error ? props.id + '-error' : props.description ? props.id + '-description' : undefined, props.hint ? props.id + '-hint' : undefined, props.counter !== undefined ? props.id + '-counter' : undefined].filter(Boolean).join(' ') || undefined"
+			args="id.value, [error.value ? id.value + '-error' : props.description ? id.value + '-description' : undefined, props.hint ? id.value + '-hint' : undefined, props.counter !== undefined ? id.value + '-counter' : undefined].filter(Boolean).join(' ') || undefined"
 		/>
 		<p
-			if:when="props.description && !props.error"
-			bind:id="props.id + '-description'"
+			if:when="props.description && !error.value"
+			bind:id="id.value + '-description'"
 			bind:class="classes.description({ class: theme.ui.description })"
 		>
 			{props.description}
 		</p>
 		<p
-			if:when="props.error"
+			if:when="error.value"
 			role="alert"
-			bind:id="props.id + '-error'"
+			bind:id="id.value + '-error'"
 			bind:class="classes.error({ class: theme.ui.error })"
 		>
-			{props.error}
+			{error.value}
 		</p>
 		<div
 			if:when="props.hint || props.counter !== undefined"
@@ -53,14 +59,14 @@
 		>
 			<p
 				if:when="props.hint"
-				bind:id="props.id + '-hint'"
+				bind:id="id.value + '-hint'"
 				bind:class="classes.hint({ class: theme.ui.hint })"
 			>
 				{props.hint}
 			</p>
 			<p
 				if:when="props.counter !== undefined"
-				bind:id="props.id + '-counter'"
+				bind:id="id.value + '-counter'"
 				bind:class="classes.counter({ class: theme.ui.counter })"
 			>
 				{props.counter}
