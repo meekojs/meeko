@@ -261,15 +261,21 @@ export interface UIDefaults {
  * Sustituciones de los tokens `--ui-*` para una aplicación; admiten valores CSS o referencias a sus
  * variables. `packages/ui/DESIGN.md` explica cada token.
  *
+ * Un color de marca literal (hex, `rgb()`, `hsl()` u `oklch()`) en `primary`, `secondary`, `success`, `info`,
+ * `warning` o `danger` genera, al cargar la configuración, la escala completa de ese color en claro y en oscuro (su
+ * paso 9 es el color dado) y sus colores adaptados a cada superficie de color. Un `var(…)` u otro valor sólo
+ * sustituye los pasos que nombra cada token, como antes, y ese color deja de adaptarse a las superficies.
+ *
  * @example
  * ```ts
  * export default defineMeekoConfig({
  * 	modules: ['@meekojs/ui'],
- * 	ui: { tokens: { primary: 'var(--brand)', radius: '0.5rem' } },
+ * 	ui: { tokens: { primary: '#2563eb', radius: '0.5rem' } },
  * })
  * ```
  */
 export interface UITokens {
+	/** El color primario: un color literal genera su escala; otro valor sustituye `--ui-color-primary` y el paso 9. */
 	readonly primary?: string
 	readonly primaryHover?: string
 	readonly onPrimary?: string
@@ -286,7 +292,16 @@ export interface UITokens {
 	 */
 	readonly borderStrong?: string
 	readonly controlPadding?: string
+	/** El color de peligro: un color literal genera su escala; otro valor sustituye los pasos 9 y 11. */
 	readonly danger?: string
+	/** El color secundario: un color literal genera su escala; otro valor sustituye el paso 9. */
+	readonly secondary?: string
+	/** El color de éxito: un color literal genera su escala; otro valor sustituye `--ui-color-success` y el paso 9. */
+	readonly success?: string
+	/** El color informativo: un color literal genera su escala; otro valor sustituye `--ui-color-info` y el paso 9. */
+	readonly info?: string
+	/** El color de aviso: un color literal genera su escala; otro valor sustituye `--ui-color-warning` y el paso 9. */
+	readonly warning?: string
 	readonly ring?: string
 	readonly radius?: string
 	readonly font?: string

@@ -48,7 +48,7 @@
 		"playground": {
 			"heading": "Try it",
 			"intro": "Pick a surface, and a theme that can be the page's own or a light or dark island inside it (<code>data-theme</code>), add a nested surface, or give <code>surface</code> any color. Every button paints with the context it inherits; the number beside it is its real contrast, measured in your browser.",
-			"reading": "The <code>color=\"auto\"</code> row always reads well: it is the accent of the surface. The row below repeats the same button with an explicit color, which does not know which surface it is on and so can vanish on one of the same color. Hover or tab through the buttons: the contrast you see is that of the current state.",
+			"reading": "The <code>color=\"auto\"</code> row always reads well: it is the accent of the surface. The row below repeats the same button with an explicit color: it keeps its color where it already reads and, where it does not (on a surface of its own color, for instance), adapts it to the surface by moving only its lightness, so it keeps its hue. Hover or tab through the buttons: the contrast you see is that of the current state.",
 			"theme": "Theme",
 			"variant": "Card variant",
 			"custom": "Own color (surface)",

@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { chromium, firefox, webkit } from 'playwright-core'
 
 import { startDevServer } from '../../../scripts/test-support/dev-server.ts'
+import { contrast, toOklch } from '../dist/color/index.js'
+import { defaultPalette } from '../dist/color/palette.js'
 import { createNativeApp } from './helpers/native-app.mjs'
 
 /*
@@ -167,8 +169,55 @@ const autoPage = `<script lang="ts">
 </template>
 `
 
+/**
+ * Explicit colors on every semantic surface: each color with each treatment of a button, the badges and the states with
+ * a meaning (the change of a <UIStat>, the error of a <UIField>, an invalid field). styles/adapted.css adapts the steps
+ * that do not reach their minimum on the surface and leaves the others untouched.
+ */
+const explicitTreatments = ['solid', 'soft', 'surface', 'outline', 'subtle', 'ghost', 'link']
+const explicitProbes = `<script lang="ts">
+	import { signal, useId } from '@meekojs/meeko'
+
+	const props = defineProps<{ id: string }>()
+	const uid = useId()
+	const wrong = signal('correo@')
+	const colors = ${JSON.stringify(colors)} as const
+	const treatments = ${JSON.stringify(explicitTreatments)} as const
+</script>
+
+<template>
+	<div bind:data-explicit="props.id" style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+		<span each:of="colors" each:as="color" each:key="color" bind:data-color="color" style="display: contents;">
+			<span each:of="treatments" each:as="variant" each:key="variant" bind:data-treatment="variant"><UIButton size="sm" bind:color="color" bind:variant="variant">Aa</UIButton></span>
+			<span data-badge="soft"><UIBadge bind:color="color" variant="soft">Aa</UIBadge></span>
+			<span data-badge="outline"><UIBadge bind:color="color" variant="outline">Aa</UIBadge></span>
+		</span>
+		<span data-meaning="stat-up"><UIStat label="Ventas" value="120" change="12" /></span>
+		<span data-meaning="stat-down"><UIStat label="Bajas" value="8" change="-5" /></span>
+		<span data-meaning="field"><UIField bind:id="uid + '-mail'" label="Correo" error="Falta el correo" /></span>
+		<span data-meaning="invalid"><UIInput invalid model="wrong" bind:aria-label="'Inválido ' + props.id" /></span>
+	</div>
+</template>
+`
+
+/** The page and every family of every color, as a card (the soft neutral one is a fill of its own) and as a bare solid. */
+const explicitPage = `<script lang="ts">
+	const colors = ${JSON.stringify(colors)} as const
+	const families = ['solid', 'soft', 'subtle'] as const
+	const cards = families.flatMap((variant) => colors.map((color) => ({ id: variant + '-' + color, variant, color })))
+</script>
+
+<template>
+	<main style="padding: 16px; display: grid; gap: 12px;">
+		<ExplicitProbes id="page" />
+		<UICard each:of="cards" each:as="card" each:key="card.id" bind:variant="card.variant" bind:color="card.color" bind:title="card.id"><ExplicitProbes bind:id="card.id" /></UICard>
+		<div each:of="colors" each:as="color" each:key="color" bind:class="'tone-' + color + ' ui-surface-solid'" style="padding: 12px;"><ExplicitProbes bind:id="'bare-solid-' + color" /></div>
+	</main>
+</template>
+`
+
 const route = "import { definePage } from '@meekojs/meeko/framework'\nexport const route = definePage({ render: 'prerender' })\n"
-const files = { 'app/components/ColorProbes.meeko': probes, 'app/pages/contrast.meeko': page, 'app/pages/contrast.route.ts': route, 'app/pages/auto.meeko': autoPage, 'app/pages/auto.route.ts': route }
+const files = { 'app/components/ColorProbes.meeko': probes, 'app/components/ExplicitProbes.meeko': explicitProbes, 'app/pages/contrast.meeko': page, 'app/pages/contrast.route.ts': route, 'app/pages/auto.meeko': autoPage, 'app/pages/auto.route.ts': route, 'app/pages/explicit.meeko': explicitPage, 'app/pages/explicit.route.ts': route }
 
 /**
  * Runs in the page: the effective contrast of every check of every `[data-probes]` block (or of `only`). Each check is
@@ -243,8 +292,10 @@ function measure(only) {
 		for (const holder of block.querySelectorAll(':scope > [data-probe^="auto-"], :scope > [data-probe^="pressed-"], :scope > [data-probe^="explicit-"], :scope > [data-probe="focus"]')) {
 			const button = holder.querySelector('button')
 			const backdrop = background(button)
-			add(`button:${holder.dataset.probe}`, resolve(globalThis.getComputedStyle(button).color, backdrop), backdrop, 4.5)
+			const text = resolve(globalThis.getComputedStyle(button).color, backdrop)
+			add(`button:${holder.dataset.probe}`, text, backdrop, 4.5)
 			if (holder.dataset.probe.startsWith('explicit-') || holder.dataset.probe === 'auto-solid') values[surface][holder.dataset.probe] = backdrop
+			if (holder.dataset.probe.startsWith('explicit-')) values[surface][`${holder.dataset.probe}-text`] = text
 		}
 		const field = find('input', 'input')
 		const fieldBackdrop = background(field)
@@ -297,6 +348,21 @@ function measure(only) {
 	}
 	return { results, values }
 }
+
+/** An sRGB color read in the page, as a hex. */
+const hex = (rgb) => `#${rgb.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`
+
+const same = (first, second) => hex(first) === hex(second)
+
+/** Whether a color keeps the hue of another one (within 20° of OKLCH), or has too little chroma to tell. */
+function sameHue(color, reference) {
+	const [a, b] = [toOklch(hex(color)), toOklch(hex(reference))]
+	if (b.c < 0.03) return true
+	return a.c >= 0.01 && Math.abs(((a.h - b.h + 540) % 360) - 180) < 20
+}
+
+/** A surface whose colors only the browser knows: a custom one and the dynamic one. */
+const runtimeSurface = (surface) => surface.startsWith('custom-') || surface === 'dynamic'
 
 /** Every check below its minimum, as lines a failure prints; the worst ratio of each check goes to the diagnostics. */
 function failures(results) {
@@ -410,22 +476,29 @@ test('contextual color: contrast, nesting, states, fallbacks and hydration in ev
 						matrix.filter((entry) => entry.ratio < 4.5).map((entry) => `${entry.id}: ${entry.ratio.toFixed(2)}`),
 						[],
 					)
-					// An explicit color wins over the context: the same solid and soft danger on every surface.
+					// An explicit color is its own where it already reaches its minimum on the surface, and adapted where it does
+					// not (styles/adapted.css): the solid danger at 3:1 on the surface, the soft one keeps its fill unless its
+					// text had to move. The surfaces only known in the browser (custom, dynamic) mix it towards their text.
 					for (const [surface, value] of Object.entries(values)) {
-						assert.deepEqual(value['explicit-solid'], values.page['explicit-solid'], `${surface}: an explicit solid is its own`)
-						assert.deepEqual(value['explicit-soft'], values.page['explicit-soft'], `${surface}: an explicit soft is its own`)
+						if (runtimeSurface(surface)) continue
+						const passes = contrast(hex(values.page['explicit-solid']), hex(value.surface)) >= 3
+						assert.equal(same(value['explicit-solid'], values.page['explicit-solid']), passes, `${surface}: an explicit solid is its own only where it reaches 3:1`)
+						const reads = contrast(hex(values.page['explicit-soft-text']), hex(value.surface)) >= 4.5
+						if (reads) assert.deepEqual(value['explicit-soft'], values.page['explicit-soft'], `${surface}: an explicit soft that reads is its own`)
 					}
 					// The neutral ones read the page; a neutral card inside two solids and one beside a solid read it too.
-					for (const surface of ['nest-neutral', 'sibling-neutral']) {
-						assert.deepEqual(values[surface], { ...values['surface-neutral'], 'explicit-solid': values[surface]['explicit-solid'], 'explicit-soft': values[surface]['explicit-soft'] }, `${surface} is a neutral card`)
-					}
+					for (const surface of ['nest-neutral', 'sibling-neutral']) assert.deepEqual(values[surface], values['surface-neutral'], `${surface} is a neutral card`)
 					// A change keeps the tone of its meaning (step 11 of success or danger) on the page and the neutral surfaces,
-					// and takes the text of a colored one.
-					for (const surface of ['page', 'raised', 'neutral-class', 'surface-neutral']) {
-						for (const probe of ['stat-up', 'stat-down']) assert.deepEqual(values[surface][probe], values[surface][`${probe}-own`], `${surface} ${probe}`)
+					// and on a colored one it is that tone adapted: the same where it reads, and the same hue where it moves.
+					for (const surface of ['page', 'raised', 'neutral-class', 'surface-neutral', 'nest-neutral']) {
+						for (const probe of ['stat-up', 'stat-down']) assert.deepEqual(values[surface][probe], values.page[probe], `${surface} ${probe}`)
 					}
-					for (const surface of ['solid-success', 'soft-danger', 'subtle-success', 'custom-#7c3aed', 'soft-neutral']) {
-						for (const probe of ['stat-up', 'stat-down']) assert.deepEqual(values[surface][probe], values[surface].text, `${surface} ${probe}`)
+					for (const [surface, value] of Object.entries(values)) {
+						if (runtimeSurface(surface)) continue
+						for (const probe of ['stat-up', 'stat-down']) {
+							if (contrast(hex(values.page[probe]), hex(value.surface)) >= 4.5) assert.deepEqual(value[probe], values.page[probe], `${surface} ${probe}: it read, so it is its own`)
+							else assert.ok(sameHue(value[probe], values.page[probe]), `${surface} ${probe}: adapted, with its hue (${hex(value[probe])} for ${hex(values.page[probe])})`)
+						}
 					}
 					// A transparent card consumes the context of the solid it is on.
 					assert.deepEqual(values['nest-outline'].foreground, values['nest-primary'].foreground)
@@ -796,15 +869,231 @@ test('the /colors guide renders the same classes on the server and after hydrati
 		assert.ok(ratios.length > 100, 'the guide measures its samples')
 		if (theme === 'light') assert.equal(before.length, ratios.length + (await page.locator('section[class~="group/card"], .colors-island').count()))
 		const min = (id) => (id.endsWith('-subtle') ? 3 : 4.5)
-		// The row with an explicit color is the counterexample of the guide: a primary outline on a primary solid does not
-		// read, and that is what `auto` is for. The text, `auto` and the states are measured.
-		const explicit = /-(neutral|primary|secondary|success|info|warning|danger)-(solid|soft|surface|outline|subtle|ghost|link)$/
+		// The text, `auto`, the row with an explicit color (adapted to the surface where it would not read) and the states.
 		assert.deepEqual(
-			ratios.filter((entry) => !entry.disabled && !explicit.test(entry.id) && entry.ratio < min(entry.id)).map((entry) => `${entry.id}: ${entry.ratio.toFixed(2)}`),
+			ratios.filter((entry) => !entry.disabled && entry.ratio < min(entry.id)).map((entry) => `${entry.id}: ${entry.ratio.toFixed(2)}`),
 			[],
 			theme,
 		)
 		assert.deepEqual(errors, [])
 		await page.close()
+	}
+})
+
+/**
+ * Runs in the page: what every `[data-explicit]` block paints, as sRGB channels over its backdrop. For each color, the
+ * steps of its tone where its buttons are (`--ui-tone-*`, which the treatments paint with, hover and active included),
+ * and for each treatment its text, its own backdrop and its border; the badges; and the states with a meaning.
+ */
+function explicitMeasure() {
+	const canvas = globalThis.document.createElement('canvas')
+	canvas.width = 1
+	canvas.height = 1
+	const context = canvas.getContext('2d', { willReadFrequently: true })
+	const resolve = (color, backdrop) => {
+		context.fillStyle = `rgb(${backdrop.join(' ')})`
+		context.fillRect(0, 0, 1, 1)
+		context.fillStyle = color
+		context.fillRect(0, 0, 1, 1)
+		const [red, green, blue] = context.getImageData(0, 0, 1, 1).data
+		return [red, green, blue]
+	}
+	const background = (element) => {
+		const chain = []
+		for (let node = element; node; node = node.parentElement) chain.unshift(node)
+		let backdrop = [255, 255, 255]
+		for (const node of chain) backdrop = resolve(globalThis.getComputedStyle(node).backgroundColor, backdrop)
+		return backdrop
+	}
+	const token = (element, name, backdrop) => {
+		const probe = globalThis.document.createElement('span')
+		probe.style.color = `var(${name})`
+		element.append(probe)
+		const color = globalThis.getComputedStyle(probe).color
+		probe.remove()
+		return resolve(color, backdrop)
+	}
+	const steps = ['2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', 'contrast', 'contrast-hover']
+	const blocks = {}
+	for (const block of globalThis.document.querySelectorAll('[data-explicit]')) {
+		const base = background(block)
+		const entry = { surface: base, colors: {}, meaning: {} }
+		for (const group of block.querySelectorAll(':scope > [data-color]')) {
+			const first = group.querySelector('button')
+			const color = { tones: Object.fromEntries(steps.map((step) => [step, token(first, `--ui-tone-${step}`, base)])), treatments: {}, badges: {} }
+			for (const holder of group.querySelectorAll(':scope > [data-treatment]')) {
+				const button = holder.querySelector('button')
+				const backdrop = background(button)
+				color.treatments[holder.dataset.treatment] = { text: resolve(globalThis.getComputedStyle(button).color, backdrop), backdrop, border: resolve(globalThis.getComputedStyle(button).borderTopColor, base) }
+			}
+			for (const holder of group.querySelectorAll(':scope > [data-badge]')) {
+				const badge = holder.firstElementChild
+				const backdrop = background(badge)
+				color.badges[holder.dataset.badge] = { text: resolve(globalThis.getComputedStyle(badge).color, backdrop), backdrop }
+			}
+			entry.colors[group.dataset.color] = color
+		}
+		const meaning = (name, selector, property = 'color') => {
+			const element = block.querySelector(`:scope > [data-meaning="${name}"] ${selector}`)
+			const backdrop = property === 'color' ? background(element) : base
+			entry.meaning[name] = { color: resolve(globalThis.getComputedStyle(element)[property], backdrop), backdrop }
+		}
+		meaning('stat-up', 'dd > span')
+		meaning('stat-down', 'dd > span')
+		const error = [...block.querySelectorAll(':scope > [data-meaning="field"] *')].find((element) => element.childElementCount === 0 && element.textContent.trim() === 'Falta el correo')
+		entry.meaning.field = { color: resolve(globalThis.getComputedStyle(error).color, background(error)), backdrop: background(error) }
+		meaning('invalid', 'input', 'borderTopColor')
+		blocks[block.dataset.explicit] = entry
+	}
+	return blocks
+}
+
+/**
+ * The checks of the explicit colors, in Node: every minimum on every surface, and every step untouched where it already
+ * reached its minimum there (against the same step on the page). `reference` is the block of the page.
+ */
+function explicitChecks(blocks, reference = blocks.page, neutral = ['page', 'subtle-neutral']) {
+	const failed = []
+	const results = []
+	const check = (surface, name, first, second, min) => {
+		const ratio = contrast(hex(first), hex(second))
+		results.push({ surface, check: name, ratio, min })
+		if (ratio + 1e-9 < min) failed.push(`${surface} ${name}: ${ratio.toFixed(2)} < ${min}`)
+	}
+	for (const [surface, block] of Object.entries(blocks)) {
+		const base = block.surface
+		for (const [color, { tones, treatments, badges }] of Object.entries(block.colors)) {
+			const own = reference.colors[color].tones
+			// The page and the neutral surfaces keep the palette as it is, whose outline borders and soft fills under the
+			// pointer (11 on 4 and 5) do not reach those minimums: they are checked on the colored surfaces only.
+			if (neutral.includes(surface)) {
+				assert.deepEqual(tones, own, `${surface} ${color}: the palette as it is`)
+				for (const [treatment, { text, backdrop }] of Object.entries(treatments)) check(surface, `${color}-${treatment}:text`, text, backdrop, 4.5)
+				continue
+			}
+			for (const [treatment, { text, backdrop }] of Object.entries(treatments)) check(surface, `${color}-${treatment}:text`, text, backdrop, 4.5)
+			check(surface, `${color}-solid:edge`, treatments.solid.backdrop, base, 3)
+			check(surface, `${color}-solid:hover`, tones['contrast-hover'], tones['10'], 4.5)
+			check(surface, `${color}-outline:border`, treatments.outline.border, base, 3)
+			check(surface, `${color}-outline:hover-border`, tones['8'], base, 3)
+			// Under the pointer and pressed: 11 on 2 and 3 as in the palette, and on 4 and 5 too where the text moved.
+			for (const fill of same(tones['11'], own['11']) ? ['2', '3'] : ['2', '3', '4', '5']) check(surface, `${color}-11-on-${fill}`, tones['11'], tones[fill], 4.5)
+			check(surface, `${color}-link:hover`, tones['12'], base, 4.5)
+			for (const [variant, { text, backdrop }] of Object.entries(badges)) check(surface, `${color}-badge-${variant}`, text, backdrop, 4.5)
+			// A step that reached its minimum on this surface is the one of the page, untouched.
+			for (const [step, min] of [
+				['11', 4.5],
+				['12', 4.5],
+				['7', 3],
+				['8', 3],
+				['9', 3],
+			])
+				if (contrast(hex(own[step]), hex(base)) >= min && !same(tones[step], own[step])) failed.push(`${surface} ${color}-${step} reached ${min} and changed: ${hex(own[step])} → ${hex(tones[step])}`)
+			if (contrast(hex(own['11']), hex(base)) >= 4.5) for (const fill of ['2', '3', '4', '5']) if (!same(tones[fill], own[fill])) failed.push(`${surface} ${color}-${fill} changed under a text that read`)
+		}
+		for (const name of ['stat-up', 'stat-down', 'field']) {
+			check(surface, `meaning:${name}`, block.meaning[name].color, block.meaning[name].backdrop, 4.5)
+			if (!sameHue(block.meaning[name].color, reference.meaning[name].color)) failed.push(`${surface} ${name} lost its hue: ${hex(block.meaning[name].color)} for ${hex(reference.meaning[name].color)}`)
+		}
+		check(surface, 'meaning:invalid', block.meaning.invalid.color, base, 3)
+		if (!sameHue(block.meaning.invalid.color, reference.meaning.invalid.color)) failed.push(`${surface} invalid lost its hue: ${hex(block.meaning.invalid.color)}`)
+	}
+	return { failed, results }
+}
+
+/** The worst ratio of each family of checks, for the diagnostics. */
+function worstExplicit(results) {
+	const by = {}
+	for (const entry of results) {
+		const family = entry.check.replace(/^[a-z]+-/, '')
+		if (!by[family] || entry.ratio < by[family].ratio) by[family] = entry
+	}
+	return Object.entries(by)
+		.sort(([, a], [, b]) => a.ratio - b.ratio)
+		.slice(0, 8)
+		.map(([family, entry]) => `${family} ${entry.ratio.toFixed(2)} (${entry.surface} ${entry.check.split(':')[0]})`)
+		.join('; ')
+}
+
+test('explicit colors adapt to every semantic surface only where they do not reach their minimum, in every engine', { timeout: 900_000 }, async (t) => {
+	const { origin } = await createNativeApp(t, files)
+	for (const [engine, launch] of Object.entries(engines)) {
+		await t.test(engine, async (t) => {
+			let browser
+			try {
+				browser = await launch()
+			} catch (error) {
+				if (engine === 'chromium') throw error
+				t.diagnostic(`${engine} is not installed: ${error.message.split('\n')[0]}`)
+				return
+			}
+			t.after(() => browser.close())
+			for (const theme of ['light', 'dark']) {
+				await t.test(theme, async () => {
+					const { page, errors } = await open(browser, origin, {}, '/explicit')
+					await setTheme(page, theme)
+					const blocks = await page.evaluate(explicitMeasure)
+					assert.equal(Object.keys(blocks).length, 1 + 3 * colors.length + colors.length)
+					const { failed, results } = explicitChecks(blocks)
+					t.diagnostic(`${engine} ${theme} explicit worst: ${worstExplicit(results)}`)
+					assert.deepEqual(failed, [])
+					// A solid surface of a color is the same with the tone and the family on one element or split in a card.
+					for (const color of colors) assert.deepEqual(blocks[`bare-solid-${color}`].colors, blocks[`solid-${color}`].colors, `${color}: a bare surface and a card adapt the same`)
+					// The page keeps every color as it was: the steps of the palette.
+					for (const color of colors) for (const [index, value] of defaultPalette[theme].scales[color].steps.entries()) if (index > 0) assert.equal(hex(blocks.page.colors[color].tones[String(index + 1)]), value, `${color}-${index + 1} on the page`)
+					// What the adaptation fixes: an explicit color of a surface on itself.
+					for (const color of colors) {
+						const own = blocks[`solid-${color}`].colors[color].treatments
+						for (const treatment of ['outline', 'ghost', 'link']) assert.ok(contrast(hex(own[treatment].text), hex(blocks[`solid-${color}`].surface)) >= 4.5, `${color} ${treatment} on its own solid`)
+						assert.ok(contrast(hex(own.solid.backdrop), hex(blocks[`solid-${color}`].surface)) >= 3, `${color} solid on its own solid`)
+					}
+					assert.deepEqual(errors, [])
+					await page.close()
+				})
+			}
+		})
+	}
+})
+
+test('a brand color in ui.tokens becomes a scale of its own in each theme, adapted on every surface', { timeout: 600_000 }, async (t) => {
+	const brand = '#2563eb'
+	const config = { modules: ['@meekojs/ui'], theme: true, viewTransitions: true, server: { adapter: 'static' }, ui: { tokens: { primary: brand } } }
+	const { origin } = await createNativeApp(t, { ...files, 'meeko.config.mjs': `export default ${JSON.stringify(config)}\n` })
+	const { brandScale } = await import('../dist/color/index.js')
+	for (const [engine, launch] of Object.entries(engines)) {
+		await t.test(engine, async (t) => {
+			let browser
+			try {
+				browser = await launch()
+			} catch (error) {
+				if (engine === 'chromium') throw error
+				t.diagnostic(`${engine} is not installed: ${error.message.split('\n')[0]}`)
+				return
+			}
+			t.after(() => browser.close())
+			for (const theme of ['light', 'dark']) {
+				await t.test(theme, async () => {
+					const { page, errors } = await open(browser, origin, {}, '/explicit')
+					await setTheme(page, theme)
+					const blocks = await page.evaluate(explicitMeasure)
+					// The scale on the page is the one the library generates for the theme, with step 9 the brand itself.
+					const scale = brandScale(brand, theme)
+					const tones = blocks.page.colors.primary.tones
+					assert.equal(hex(tones['9']), brand)
+					for (const step of ['2', '3', '4', '5', '6', '7', '8', '10', '11', '12']) assert.equal(hex(tones[step]), scale.steps[Number(step) - 1], `${theme} step ${step}`)
+					assert.equal(hex(tones.contrast), scale.contrast)
+					assert.equal(hex(blocks.page.colors.primary.treatments.solid.backdrop), brand, 'a solid primary button is the brand')
+					const { failed, results } = explicitChecks(blocks)
+					t.diagnostic(`${engine} ${theme} brand worst: ${worstExplicit(results)}`)
+					assert.deepEqual(failed, [])
+					// A surface of the brand adapts the other colors to it, and the brand on itself reads.
+					const own = blocks['solid-primary']
+					assert.equal(hex(own.surface), brand)
+					assert.ok(contrast(hex(own.colors.primary.treatments.outline.text), brand) >= 4.5)
+					assert.deepEqual(errors, [])
+					await page.close()
+				})
+			}
+		})
 	}
 })

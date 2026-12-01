@@ -60,9 +60,10 @@ const neutralSurface = { color: 'neutral', variant: 'surface', class: { base: 'b
 
 /**
  * A neutral soft card is the hovered control of its context. On that fill step 11 of success does not reach 4.5:1,
- * so a text with a meaning (the change of a <UIStat>) takes its text, as on a colored surface (styles/surfaces.css).
+ * so it declares the explicit colors adapted to it (`ui-adapt-control-hover`, styles/adapted.css), as a colored surface
+ * does: a text with a meaning (the change of a <UIStat>) is a darker green there.
  */
-const neutralSoft = { color: 'neutral', variant: 'soft', class: { base: 'bg-ui-control-hover text-ui-foreground [--ui-status-text:var(--ui-foreground)]', description: 'text-ui-muted' } } as const
+const neutralSoft = { color: 'neutral', variant: 'soft', class: { base: 'ui-adapt-control-hover bg-ui-control-hover text-ui-foreground', description: 'text-ui-muted' } } as const
 
 /**
  * `surface` on a component without `color` (a modal, a popover, a table…), a CSS color in `--ui-surface-source`: the

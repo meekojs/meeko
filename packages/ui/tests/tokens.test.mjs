@@ -230,7 +230,7 @@ const strip = (css) =>
 
 async function componentSheets() {
 	// tones.css is a sheet of tokens too: the scales of the tones, and the one tone-custom synthesises.
-	const names = (await readdir(styles)).filter((name) => name.endsWith('.css') && !['hues.css', 'palette.css', 'tokens.css', 'tones.css', 'fonts.css'].includes(name))
+	const names = (await readdir(styles)).filter((name) => name.endsWith('.css') && !['hues.css', 'palette.css', 'tokens.css', 'tones.css', 'fonts.css', 'adapted.css'].includes(name))
 	return Promise.all(names.map(async (name) => [name, strip(await read(name))]))
 }
 
@@ -302,7 +302,7 @@ test('code text contrasts with its background in both themes', () => {
 })
 
 test('every --ui-* variable a component sheet reads is declared', async () => {
-	const declared = new Set([...Object.keys(palette.light), ...Object.keys(palette.dark), ...Object.keys(declarations(tokensCss)), ...Object.keys(declarations(await read('tones.css'))), ...Object.keys(declarations(await read('surfaces.css')))])
+	const declared = new Set([...Object.keys(palette.light), ...Object.keys(palette.dark), ...Object.keys(declarations(tokensCss)), ...Object.keys(declarations(await read('tones.css'))), ...Object.keys(declarations(await read('surfaces.css'))), ...Object.keys(declarations(await read('adapted.css')))])
 	// Hooks a consumer can set: they always go with a fallback in the sheets.
 	const local = new Set(['--ui-button-color', '--ui-container-size', '--ui-container-padding', '--ui-container-max-width', '--ui-container-gutter', '--ui-link-card-padding', '--ui-modal-depth', '--ui-markdown-editor-height'])
 	for (const [name, css] of await componentSheets()) {
@@ -619,7 +619,7 @@ test('the page and the neutral surfaces read the semantic tokens: a page without
 	assert.equal(page['--ui-focus-halo-color'], 'color-mix(in oklab, var(--ui-focus) 25%, transparent)')
 	assert.equal(page['--ui-focus-halo'], '0 0 0 var(--ui-focus-halo-spread) var(--ui-focus-halo-color)')
 	assert.equal(page['--ui-autofill'], 'var(--ui-accent-2)')
-	assert.equal(page['--ui-invalid'], 'var(--ui-color-danger)', 'an invalid control is danger on the page, as before')
+	assert.equal(page['--ui-invalid'], 'var(--ui-adapt-danger-9, var(--ui-color-danger))', 'an invalid control is danger on the page, as before (adapted.css leaves --ui-adapt-* unset there)')
 	assert.match(tokensCss, /--ui-focus-ring-width: 2px;/)
 	assert.doesNotMatch(tokensCss, /--ui-color-autofill:/, 'the autofill tint is the one of the context')
 	assert.doesNotMatch(tokensCss, /--ui-focus-ring-color:|--ui-focus-ring:|--ui-focus-halo-color:|--ui-focus-halo:|--ui-option-active-ring:/, 'they would freeze at :root inside a colored surface')
@@ -667,13 +667,12 @@ test('every surface declares again the whole context, and what derives from it, 
 	assert.equal(soft['--ui-accent-9'], 'color-mix(in oklab, var(--ui-tone-9) 96%, var(--ui-tone-12))')
 	assert.equal(rulesOf(css, '.ui-surface-subtle')['--ui-accent-9'], 'var(--ui-tone-9)')
 	assert.equal(soft['--ui-accent-11'], 'color-mix(in oklab, var(--ui-tone-11) 65%, var(--ui-tone-12))')
-	// A text with a meaning keeps its tone in a neutral context and takes the text of a colored one.
-	for (const selector of [':root', '[data-theme]', '.ui-surface-neutral', '.ui-surface-raised']) assert.equal(rulesOf(css, selector)['--ui-status-text'], 'initial', selector)
-	assert.equal(solid['--ui-status-text'], 'var(--ui-tone-contrast)')
-	assert.equal(soft['--ui-status-text'], 'var(--ui-tone-12)')
-	// An invalid control: danger on the page, the text on a colored surface, where danger could be the surface itself.
-	assert.equal(solid['--ui-invalid'], 'var(--ui-tone-contrast)')
-	assert.equal(soft['--ui-invalid'], 'var(--ui-tone-12)')
+	// A text with a meaning is a semantic tone, adapted to the surface by adapted.css: no token of its own.
+	assert.doesNotMatch(css, /--ui-status-text/)
+	// An invalid control: danger, adapted to a colored surface, where danger could be the surface itself.
+	// On a surface only known in the browser, adapted.css sets --ui-adapt-invalid to its text.
+	assert.equal(solid['--ui-invalid'], 'var(--ui-adapt-invalid, var(--ui-adapt-danger-9, var(--ui-color-danger-9)))')
+	assert.equal(soft['--ui-invalid'], 'var(--ui-adapt-invalid, var(--ui-adapt-danger-9, var(--ui-color-danger-9)))')
 	assert.notEqual(soft['--ui-accent-3'], soft['--ui-surface'])
 	assert.equal(rulesOf(css, '.ui-surface-subtle')['--ui-surface'], 'var(--ui-tone-2)')
 	// The panel is never the surface itself, so that a quote or a keycap shows on every one of them.
@@ -713,9 +712,8 @@ test('a tone points at the existing pairs of its scale, and tone-auto at the acc
 	const css = await read('tones.css')
 	for (const color of ['primary', 'secondary', 'neutral', 'success', 'info', 'warning', 'danger']) {
 		const tone = rulesOf(css, `.tone-${color}`)
-		for (const step of steps) assert.equal(tone[`--ui-tone-${step}`], `var(--ui-color-${color}-${step})`, `${color}-${step}`)
-		assert.equal(tone['--ui-tone-contrast'], `var(--ui-color-${color}-contrast)`)
-		assert.equal(tone['--ui-tone-contrast-hover'], `var(--ui-color-${color}-contrast-hover)`)
+		// Each step through the adapted one of a colored surface (adapted.css), unset on the page.
+		for (const step of [...steps, 'contrast', 'contrast-hover']) assert.equal(tone[`--ui-tone-${step}`], `var(--ui-adapt-${color}-${step}, var(--ui-color-${color}-${step}))`, `${color}-${step}`)
 		assert.ok(tokens.light[`--ui-color-${color}-contrast-hover`] ?? declarations(tokensCss)[`--ui-color-${color}-contrast-hover`], `--ui-color-${color}-contrast-hover is declared`)
 	}
 	const auto = rulesOf(css, '.tone-auto')

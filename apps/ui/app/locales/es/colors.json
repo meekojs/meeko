@@ -48,7 +48,7 @@
 		"playground": {
 			"heading": "Pruébalo",
 			"intro": "Elige una superficie, y un tema que puede ser el de la página o una isla clara u oscura dentro de ella (<code>data-theme</code>), añade una superficie anidada o da a <code>surface</code> un color cualquiera. Cada botón pinta con el contexto que hereda; el número de al lado es su contraste real, medido en tu navegador.",
-			"reading": "La fila <code>color=\"auto\"</code> siempre se lee: es el acento de la superficie. La de abajo repite el mismo botón con un color explícito, que no sabe en qué superficie está y por eso puede desaparecer en una del mismo color. Pasa el puntero o tabula entre los botones: el contraste que ves es el del estado actual.",
+			"reading": "La fila <code>color=\"auto\"</code> siempre se lee: es el acento de la superficie. La de abajo repite el mismo botón con un color explícito: conserva su color donde ya se lee y, donde no (sobre una superficie de su mismo color, por ejemplo), lo adapta a la superficie moviendo sólo su luminosidad, así que sigue siendo del mismo tono. Pasa el puntero o tabula entre los botones: el contraste que ves es el del estado actual.",
 			"theme": "Tema",
 			"variant": "Variante de la card",
 			"custom": "Color propio (surface)",
