@@ -1143,6 +1143,7 @@ export default defineApiRoute({
 | `focusInvalid`            | Opcional, desde `1.5`. Con `true`, tras un envío con errores en los campos mueve el foco al primer control inválido (véase [Foco en el primer error](#foco-en-el-primer-error)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `action`                  | Opcional, desde `1.7`. Ruta del endpoint con `form` al que se envía el `<form method="post">` sin JavaScript, como `"/api/feedback"`: al volver de ese envío, el SSR pinta su resultado (véase [Formularios sin JavaScript](#formularios-sin-javascript-form)). Desde `1.15` se tipa con las rutas de API `POST` que declaran `form` (`FormAction`, a partir de `GeneratedFormActions`, generado en `.meeko/types/server-contracts.d.ts`): el editor la completa, y el editor, `meeko check` y `meeko build` rechazan una ruta que no existe o que no declara `form`. Una ruta dinámica se escribe con su valor (`"/api/posts/42"`) y puede llevar query (`"/api/feedback?from=home"`). Sin tipos generados acepta cualquier cadena. |
 | `validateOn`              | Opcional, desde `1.15`. `"submit"` (por defecto), `"blur"` o `"change"`: cuándo muestra el navegador los mensajes del schema de un campo que aún no tiene ninguno (véase [Estado de un campo](#estado-de-un-campo-usefield)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `fieldValidateOn`         | Opcional, desde `1.15`. Objeto `{ ruta: modo }` que cambia `validateOn` en campos concretos; las rutas se tipan con las del formulario. Un campo usa el modo de su ruta, el de su antecesor configurado más cercano o `validateOn` (véase [Estado de un campo](#estado-de-un-campo-usefield)).                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
 y devuelve un `Form`:
 
@@ -1337,6 +1338,23 @@ Además de `name`, `id`, `errorId`, `hintId`, `value`, `error`, `invalid` y `des
 | `"change"`           | Cada cambio de un campo `touched` lo valida y puede añadirle mensajes. Antes de tocarlo no muestra nada, para no marcar en rojo un campo mientras se escribe por primera vez; al salir de él, lo valida como `"blur"`. |
 
 En los tres modos se mantiene la regla de siempre: un campo que ya muestra un error se revalida en cada cambio, y también los demás campos con errores del schema (una confirmación de contraseña). Con `"blur"`, el resultado es el comportamiento «eager» habitual sin un cuarto modo. El schema se ejecuta siempre sobre el formulario entero y sólo se aplican los mensajes de los campos afectados; con un schema asíncrono sólo se aplica la validación más reciente. Un mensaje del servidor, de `setError` o de `setErrors` se comporta como los `issues` de un `400`: sólo lo quita un cambio de su propio campo.
+
+**`validateOn` por campo: `fieldValidateOn`.** Desde `1.15`, `fieldValidateOn` cambia el modo de campos concretos, por ruta. Un campo usa el modo de su ruta; si no la tiene, el de su antecesor configurado más cercano; y sin ninguno, `validateOn`. Así `items: "change"` vale para todas las filas `items.N.x`, también tras `move` o `swap`, porque cada fila se resuelve por su índice actual; y `"items.0.name"` gana sobre `items` en esa ruta. Las claves se tipan con las rutas del formulario: una ruta desconocida es un error de tipos. Sin `fieldValidateOn`, `validateOn` rige todos los campos, como hasta ahora. No hay una opción por llamada de `useField`, porque dos llamadas podrían pedir modos distintos para el mismo campo.
+
+```ts
+const form = useForm({
+	schema,
+	initial: { email: '', address: { city: '', zip: '' }, items: [{ name: '' }] },
+	submit,
+	validateOn: 'submit',
+	fieldValidateOn: {
+		email: 'blur', // al salir del campo
+		address: 'change', // address.city y address.zip, cada cambio de un campo tocado
+		'address.zip': 'submit', // la excepción de una ruta concreta
+		items: 'change', // todas las filas de items
+	},
+})
+```
 
 **`blur` automático.** `bind` rechaza las claves `on*`, así que `attrs` no lleva `onBlur`. En su lugar, `useForm` registra en el navegador, mientras el componente que lo llamó está montado, un único listener `focusout` en `document` (en la fase de captura, para no depender de que el evento burbujee desde un shadow root), y lo quita al desmontarse. En SSR, o fuera del script de un componente, no registra nada. Un `focusout` cuyo `target.id` es el `id` de un campo, o `${id}__…` (las opciones de `optionAttrs`), llama al `blur()` de ese campo; el `id` sale de `useId`, así que dos formularios de la página no se afectan. El doble guion bajo no aparece nunca dentro del `id` de un campo, y por eso `email` y `email-confirm` no se confunden. Los controles de `@meekojs/ui` con `bind:field` ya ponen el `id` del campo y funcionan sin cambios; un grupo de radios usa `optionAttrs`, y pasar de una opción a otra marca el campo `touched` al salir de la primera:
 

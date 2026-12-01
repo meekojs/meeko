@@ -1147,6 +1147,7 @@ export default defineApiRoute({
 | `focusInvalid`            | Optional, since `1.5`. With `true`, moves focus to the first invalid control after a submission with field errors (see [Focus the first error](#focus-the-first-error)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `action`                  | Optional, since `1.7`. Path of the endpoint with `form` to which the `<form method="post">` submits without JavaScript, such as `"/api/feedback"`: on return from that submission, SSR renders its result (see [Forms without JavaScript](#forms-without-javascript-form)). Since `1.15` it is typed with the `POST` API routes that declare `form` (`FormAction`, derived from `GeneratedFormActions`, generated in `.meeko/types/server-contracts.d.ts`): the editor completes it, and the editor, `meeko check` and `meeko build` reject a path that does not exist or does not declare `form`. A dynamic route is written with its value (`"/api/posts/42"`) and may carry a query (`"/api/feedback?from=home"`). Without generated types it accepts any string. |
 | `validateOn`              | Optional, since `1.15`. `"submit"` (default), `"blur"` or `"change"`: when the browser shows the schema messages of a field that has none yet (see [Field state](#field-state-usefield)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `fieldValidateOn`         | Optional, since `1.15`. A `{ path: mode }` object that overrides `validateOn` for specific fields; the paths are typed against the form's. A field uses the mode of its own path, of its nearest configured ancestor, or `validateOn` (see [Field state](#field-state-usefield)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 and returns a `Form`:
 
@@ -1341,6 +1342,23 @@ Besides `name`, `id`, `errorId`, `hintId`, `value`, `error`, `invalid` and `desc
 | `"change"`           | Each change of a `touched` field validates it and may add messages. Before it is touched it shows nothing, so a field is not marked red while typing for the first time; leaving it validates it like `"blur"`. |
 
 In all three modes the usual rule stays: a field already showing an error is revalidated on every change, and so are the other fields with schema errors (a password confirmation). With `"blur"` that gives the usual "eager" behavior without a fourth mode. The schema always runs on the whole form and only the messages of the affected fields apply; with an asynchronous schema only the most recent validation applies. A message from the server, `setError` or `setErrors` behaves like the `issues` of a `400`: only a change of its own field removes it.
+
+**Per-field `validateOn`: `fieldValidateOn`.** Since `1.15`, `fieldValidateOn` overrides the mode of specific fields, by path. A field uses the mode of its own path; without one, that of its nearest configured ancestor; and with none, `validateOn`. So `items: "change"` applies to every `items.N.x` row field, also after `move` or `swap`, because each row resolves by its current index; and `"items.0.name"` wins over `items` on that path. The keys are typed against the form's paths: an unknown path is a type error. Without `fieldValidateOn`, `validateOn` governs every field, as before. There is no per-call option on `useField`, because two calls could ask for different modes for the same field.
+
+```ts
+const form = useForm({
+	schema,
+	initial: { email: '', address: { city: '', zip: '' }, items: [{ name: '' }] },
+	submit,
+	validateOn: 'submit',
+	fieldValidateOn: {
+		email: 'blur', // when leaving the field
+		address: 'change', // address.city and address.zip, on each change of a touched field
+		'address.zip': 'submit', // the exception of one path
+		items: 'change', // every row of items
+	},
+})
+```
 
 **Automatic `blur`.** `bind` rejects `on*` keys, so `attrs` carries no `onBlur`. Instead, in the browser, while the component that called it is mounted, `useForm` registers a single `focusout` listener on `document` (in the capture phase, so it does not depend on the event bubbling out of a shadow root) and removes it when the component unmounts. In SSR, or outside a component script, it registers nothing. A `focusout` whose `target.id` is a field's `id`, or `${id}__…` (the options of `optionAttrs`), calls that field's `blur()`; the `id` comes from `useId`, so two forms on a page do not affect each other. A double underscore never appears inside a field's `id`, which is why `email` and `email-confirm` are not confused. `@meekojs/ui` controls with `bind:field` already set the field's `id` and work unchanged; a radio group uses `optionAttrs`, and moving from one option to another marks the field `touched` on leaving the first:
 

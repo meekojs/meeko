@@ -506,6 +506,9 @@ export interface FieldArray<Item> {
 }
 
 /** Lo que comparten las opciones con `submit` propio y las que lo omiten, sin `submit` ni `action`. */
+/** When a field shows the messages of the schema that it does not have yet. */
+type ValidateMode = 'submit' | 'blur' | 'change'
+
 interface FormBaseOptions<Values, Result> {
 	/** Valor inicial de cada campo. Con schema, uno por cada clave de su entrada. */
 	readonly initial: Values
@@ -541,7 +544,27 @@ interface FormBaseOptions<Values, Result> {
 	 * sólo lo quita un cambio de su campo.
 	 * @since 1.15.0
 	 */
-	readonly validateOn?: 'submit' | 'blur' | 'change'
+	readonly validateOn?: ValidateMode
+	/**
+	 * El `validateOn` de campos concretos, por ruta (`'email'`, `'address.city'`, `'items'`). Un campo
+	 * usa el modo de su ruta o, si no tiene, el del antecesor configurado más cercano, y sin ninguno
+	 * `validateOn`: `{ items: 'change' }` vale para todas las filas `items.N.x`, también tras
+	 * `move`, porque cada fila se resuelve por su índice actual, y `{ 'items.0.name': 'blur' }`
+	 * gana sobre `items` en esa ruta. Sólo acepta rutas del formulario. Sin esta opción, `validateOn`
+	 * se aplica a todos los campos, como hasta ahora.
+	 * @since 1.15.0
+	 * @example
+	 * ```ts
+	 * const form = useForm({
+	 *   schema,
+	 *   initial: { email: '', password: '', items: [{ name: '' }] },
+	 *   submit,
+	 *   validateOn: 'submit',
+	 *   fieldValidateOn: { email: 'blur', items: 'change' },
+	 * })
+	 * ```
+	 */
+	readonly fieldValidateOn?: { readonly [P in Paths<Values>]?: ValidateMode }
 }
 
 interface FormOptions<Values, Output, Result> extends FormBaseOptions<Values, Result> {
@@ -604,10 +627,11 @@ type DefaultSubmitGuard<A> = ReturnsResponse<A> extends true ? { readonly submit
  *
  * Desde `1.15`, `validateOn` elige cuándo aparecen los mensajes de un campo que aún no tiene
  * ninguno (`'submit'`, `'blur'` o `'change'`) y `useField(form, name)` da el estado de cada campo
- * (`touched`, `dirty`, `errors`, `attrs`…). Mientras el componente que llamó a `useForm` está
+ * (`touched`, `dirty`, `errors`, `attrs`…); `fieldValidateOn` lo cambia en campos concretos por ruta.
+ * Mientras el componente que llamó a `useForm` está
  * montado, el navegador marca `touched` al perder el foco un control cuyo `id` es el de un campo.
  *
- * @param options `schema` (opcional), `initial`, `submit` y, opcionales, `errorMessage`, `onSuccess`, `focusInvalid`, `action` y `validateOn`.
+ * @param options `schema` (opcional), `initial`, `submit` y, opcionales, `errorMessage`, `onSuccess`, `focusInvalid`, `action`, `validateOn` y `fieldValidateOn`.
  * @returns El {@link Form}, con los tipos de los campos tomados de la entrada del schema y los
  * valores de `submit`, de su salida.
  * @since 1.2.0
@@ -643,7 +667,7 @@ export function useForm<S extends FormSchema<object, unknown>, Result = unknown>
  * Crea el estado de un formulario sin schema: los campos y los valores de `submit` tienen el tipo
  * de `initial`, y sólo el servidor valida. Sus `issues` llegan igualmente a `errors`.
  *
- * @param options `initial`, `submit` y, opcionales, `errorMessage`, `onSuccess` y `focusInvalid`.
+ * @param options `initial`, `submit` y, opcionales, `errorMessage`, `onSuccess`, `focusInvalid`, `validateOn` y `fieldValidateOn`.
  * @returns El {@link Form}.
  * @since 1.2.0
  * @example
@@ -665,7 +689,7 @@ export function useForm<Values extends object, Result = unknown>(options: FormOp
  * nombra en `GeneratedFormActions`; `unknown` sin tipos generados. Una ruta con
  * `contentType: "response"` exige `submit`, porque el envío por defecto sólo lee JSON.
  *
- * @param options `schema`, `initial`, `action` y, opcionales, `errorMessage`, `onSuccess`, `focusInvalid` y `validateOn`.
+ * @param options `schema`, `initial`, `action` y, opcionales, `errorMessage`, `onSuccess`, `focusInvalid`, `validateOn` y `fieldValidateOn`.
  * @returns El {@link Form}; con `schema` o `action`, su `formAttrs` sirve para `<form bind="form.formAttrs.value">`.
  * @since 1.15.0
  * @example
@@ -693,7 +717,7 @@ export function useForm<S extends FormSchema<object, unknown>, Action extends Fo
  * los valores de los campos como cuerpo JSON de un `POST` a esa ruta, con la cabecera CSRF, y sólo
  * valida el servidor.
  *
- * @param options `initial`, `action` y, opcionales, `errorMessage`, `onSuccess`, `focusInvalid` y `validateOn`.
+ * @param options `initial`, `action` y, opcionales, `errorMessage`, `onSuccess`, `focusInvalid`, `validateOn` y `fieldValidateOn`.
  * @returns El {@link Form}.
  * @since 1.15.0
  * @example
@@ -705,6 +729,18 @@ export function useForm<Values extends object, Action extends FormAction>(option
 export function useForm(options: Omit<FormOptions<Record<string, unknown>, unknown, unknown>, 'submit' | 'action'> & { readonly submit?: ((values: unknown) => unknown) | undefined; readonly action?: string | undefined; readonly schema?: FormSchema | undefined }): Form<Record<string, unknown>, unknown> {
 	const { schema, initial } = options
 	const validateOn = options.validateOn ?? 'submit'
+	// The configured mode of each path of `fieldValidateOn`; anything else is not a mode.
+	const fieldModes = new Map<string, ValidateMode>()
+	for (const [path, mode] of Object.entries(options.fieldValidateOn ?? {})) if (mode === 'submit' || mode === 'blur' || mode === 'change') fieldModes.set(path, mode)
+	/** The mode of `path`: its own, else its nearest configured ancestor's, else `validateOn`. */
+	const modeOf = (path: string): ValidateMode => {
+		if (fieldModes.size === 0) return validateOn
+		for (let end = path.length; end > 0; end = path.lastIndexOf('.', end - 1)) {
+			const mode = fieldModes.get(path.slice(0, end))
+			if (mode !== undefined) return mode
+		}
+		return validateOn
+	}
 	const keys = Object.keys(initial)
 	// The outcome of a native submission of this form, when the browser came back from one.
 	const native = nativeForm(options.action)
@@ -749,7 +785,7 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 	// Only the latest revalidation applies; it covers every field changed since the last one applied.
 	let revision = 0
 	// The paths whose own value changed since the last validation applied: a path that shows a
-	// message (or is touched, with `validateOn: 'change'`) joins it when its value differs, not
+	// message (or is touched, in a path with the `'change'` mode) joins it when its value differs, not
 	// when only a sibling under the same top-level key did.
 	const changed = new Set<string>()
 	// Paths left since the last validation applied: it refreshes their schema messages only.
@@ -901,7 +937,7 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 
 	/**
 	 * Validates again after the top-level `key` changed from `before` to `after`. Each path under it
-	 * that shows a message (or, with `validateOn: 'change'`, is touched) counts as changed only if
+	 * that shows a message (or, with the `'change'` mode, is touched) counts as changed only if
 	 * its own value differs, so editing `address.city` keeps the message of `address.zip`; the
 	 * top-level path itself counts whenever its signal changes. The browser messages of the other
 	 * paths are refreshed too, since their rules may read the changed value (a confirmation that
@@ -912,7 +948,7 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 	const revalidate = (key: string, before: unknown, after: unknown, forced: Iterable<string> = noSegments): void => {
 		const candidates = new Set<string>()
 		for (const path of Object.keys(untrack(() => store.value))) if (belongsTo(path, key)) candidates.add(path)
-		if (validateOn === 'change') for (const path of untrack(() => touchedPaths.value)) if (belongsTo(path, key)) candidates.add(path)
+		for (const path of untrack(() => touchedPaths.value)) if (belongsTo(path, key) && modeOf(path) === 'change') candidates.add(path)
 		for (const path of candidates) {
 			if (path === key) {
 				changed.add(path)
@@ -993,7 +1029,7 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 	/** The control of `path` lost the focus: touched, and validated unless the form validates on submit. */
 	const blurField = (path: string): void => {
 		markTouched([path])
-		if (validateOn === 'submit' || !schema) return
+		if (modeOf(path) === 'submit' || !schema) return
 		blurred.add(path)
 		schedule()
 	}
