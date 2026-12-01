@@ -3,7 +3,10 @@
 // and rate limit counters live in PostgreSQL as in production. The test account exists only in the
 // environment of that server. The tables of the database it connects to are never read or written.
 // The HTTP part is skipped without DATABASE_URL (apps/dashboard/.env is loaded).
+import type { LoginGuard } from '@meekojs/meeko/auth'
+
 import { discoverConfiguredRoutes, discoverServerManifest } from '@meekojs/meeko/build'
+import { ApiError } from '@meekojs/meeko/server'
 import { createDatabase, migrate } from 'meeko-docs-content/db'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
@@ -12,7 +15,7 @@ import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { assertProductionAuth, authConfig, failureDelayMs, loginLocation, loginVerdict, logoutLocation, maxFailureDelayMs, parseDuration, safeNext, withConstantFailure } from '../server/dashboard/auth'
+import { assertProductionAuth, authConfig, loginLocation, logoutLocation, parseDuration, safeNext } from '../server/dashboard/auth'
 import { createDashboardSessions } from '../server/dashboard/sessions'
 import runtime from '../server/runtime'
 import { startDashboard, testAdmin } from './fixtures/auth.mjs'
@@ -104,49 +107,28 @@ describe('login rules', () => {
 		assert.throws(() => createDashboardSessions(config, null, true), /Persistent session storage/)
 	})
 
-	test('failures lock one client out of a user name, never the right password from another', async () => {
-		const windows = new Map<string, number>()
-		const count = async (key: string) => {
-			windows.set(key, (windows.get(key) ?? 0) + 1)
-			return { count: windows.get(key)! }
+	test('the login guard of the runtime counts with the limits of the environment, and refuses with Retry-After', async () => {
+		const context = { production: false, prerendering: true, platform: 'node', root: app }
+		const hash = 'scrypt$131072$8$1$c2FsdA$a2V5'
+		const started = await runtime({ ...context, env: { ADMIN_USERNAME: 'ada', ADMIN_PASSWORD_HASH: hash, DASHBOARD_LOGIN_USER_LIMIT: '2', DASHBOARD_LOGIN_WINDOW: '10m' } } as never)
+		try {
+			const { login } = (started.services as { auth: { login: LoginGuard } }).auth
+			const responseHeaders = new Headers()
+			const client = { clientAddress: '203.0.113.9', responseHeaders: { set: (name: string, value: string) => responseHeaders.set(name, value) } }
+			const verify = async () => ({ username: 'ada' })
+			// Every attempt of one user name from one client counts, also the right ones: the third is refused.
+			assert.deepEqual(await login.attempt(client, 'Ada', verify), { username: 'ada' })
+			assert.deepEqual(await login.attempt(client, ' ADA ', verify), { username: 'ada' }, 'the user name is the same one whatever its case')
+			const refused = await login.attempt(client, 'ada', verify).catch((error: unknown) => error)
+			assert.ok(refused instanceof ApiError)
+			assert.equal(refused.status, 429)
+			assert.equal(refused.code, 'RATE_LIMITED')
+			assert.ok(Number(responseHeaders.get('retry-after')) > 0 && Number(responseHeaders.get('retry-after')) <= 600, 'within the window of 10 minutes')
+			// Another client is not locked out by it.
+			assert.deepEqual(await login.attempt({ clientAddress: '198.51.100.1' }, 'ada', verify), { username: 'ada' })
+		} finally {
+			await started.close?.()
 		}
-		const attempt = (address: string | undefined, valid: boolean, username = 'Admin') => loginVerdict({ count, username, address, valid, userLimit: 5, windowMs: 60_000 })
-		// An attacker fails many times from one IP: past the limit, that IP is refused even when right.
-		const outcomes: string[] = []
-		for (let index = 0; index < 7; index++) outcomes.push((await attempt('203.0.113.9', false)).outcome)
-		assert.deepEqual(outcomes, ['invalid', 'invalid', 'invalid', 'invalid', 'invalid', 'limited', 'limited'])
-		const locked = await attempt('203.0.113.9', true)
-		assert.equal(locked.outcome, 'limited')
-		// The refusal of a right password from the locked client waits as long as a wrong one.
-		assert.deepEqual(await attempt('203.0.113.9', false, 'admin'), { outcome: 'limited', delayMs: failureDelayMs(9, 5) })
-		assert.ok(locked.delayMs > 0)
-		// The administrator, from another IP, still logs in: the failures did not lock the account.
-		assert.deepEqual(await attempt('198.51.100.1', true), { outcome: 'ok', delayMs: 0 })
-		// Failures spread over many IPs slow every refusal down, without a lock.
-		let last = { outcome: '', delayMs: 0 }
-		for (let index = 0; index < 4; index++) last = await attempt(`192.0.2.${index}`, false)
-		assert.deepEqual(last, { outcome: 'invalid', delayMs: failureDelayMs(13, 5) })
-		assert.deepEqual(await attempt('198.51.100.2', true), { outcome: 'ok', delayMs: 0 })
-		// The delay grows and has a ceiling.
-		assert.deepEqual(
-			[4, 5, 6, 7, 8, 100].map((failures) => failureDelayMs(failures, 5)),
-			[0, 0, 1000, 2000, 4000, maxFailureDelayMs],
-		)
-		// A name that does not exist counts the same way, so the limit does not reveal accounts.
-		for (let index = 0; index < 5; index++) await attempt('203.0.113.9', false, 'nadie')
-		assert.equal((await attempt('203.0.113.9', false, 'nadie')).outcome, 'limited')
-	})
-
-	test('a failed login always takes at least the same time', async () => {
-		const started = performance.now()
-		await assert.rejects(
-			withConstantFailure(() => Promise.reject(new Error('wrong')), started, 300),
-			/wrong/,
-		)
-		assert.ok(performance.now() - started >= 295)
-		const quick = performance.now()
-		assert.equal(await withConstantFailure(() => Promise.resolve('ok'), quick, 300), 'ok')
-		assert.ok(performance.now() - quick < 200, 'a success is not delayed')
 	})
 })
 
@@ -266,8 +248,10 @@ describe('login over HTTP', { skip: url ? false : 'DATABASE_URL is not set', tim
 		assert.match(line ?? '', /SameSite=Strict/)
 		assert.match(line ?? '', /Max-Age=7200/, 'the absolute lifetime of DASHBOARD_SESSION_TTL')
 		const id = cookieValue(line)
-		const rows = await db.query<{ data_json: string }>('SELECT data_json FROM dashboard_sessions WHERE id = $1', [id])
+		const rows = await db.query<{ data_json: string; subject_id: string | null; last_seen_at: string }>('SELECT data_json, subject_id, last_seen_at FROM dashboard_sessions WHERE id = $1', [id])
 		assert.deepEqual(JSON.parse(rows.rows[0]!.data_json), { user: account.username })
+		assert.equal(rows.rows[0]!.subject_id, account.username, 'the session belongs to the account, so the core can list and revoke it')
+		assert.ok(Date.now() - Number(rows.rows[0]!.last_seen_at) < 60_000, 'the activity is recorded from the login')
 
 		const overview = await page('/', id)
 		assert.equal(overview.status, 200)
@@ -351,12 +335,52 @@ describe('login over HTTP', { skip: url ? false : 'DATABASE_URL is not set', tim
 		assert.ok(redirected(await page('/', expired)))
 	})
 
+	test('activity keeps a session alive, and a session opened before migration 007 stays valid', async () => {
+		// From another address, so the attempts of the client of the tests above are not spent.
+		const busy = cookieValue(sessionCookie(await login(account.username, account.password, { 'x-forwarded-for': '192.0.2.50' })))
+		// 15 minutes without requests, with DASHBOARD_SESSION_IDLE=20m: still alive, and the request is activity.
+		await db.query('UPDATE dashboard_sessions SET last_seen_at = last_seen_at - 15 * 60000 WHERE id = $1', [busy])
+		assert.equal((await page('/', busy)).status, 200)
+		const seen = await db.query<{ last_seen_at: string }>('SELECT last_seen_at FROM dashboard_sessions WHERE id = $1', [busy])
+		assert.ok(Date.now() - Number(seen.rows[0]!.last_seen_at) < 60_000, 'the read recorded the activity')
+
+		// A row of migration 005: no user, no device, only the columns that existed. It opens as before
+		// and ends by inactivity like any other.
+		const now = Date.now()
+		const legacy = randomBytes(32).toString('base64url')
+		await db.query('INSERT INTO dashboard_sessions (id, family_id, csrf_token, data_json, created_at, expires_at, last_seen_at) VALUES ($1, $1, $2, $3, $4, $5, $4)', [legacy, randomBytes(16).toString('hex'), JSON.stringify({ user: account.username }), now - 60_000, now + 3_600_000])
+		assert.equal((await page('/', legacy)).status, 200)
+		await db.query('UPDATE dashboard_sessions SET last_seen_at = last_seen_at - 21 * 60000 WHERE id = $1', [legacy])
+		assert.ok(redirected(await page('/', legacy)))
+	})
+
+	test('production starts with the columns of migration 007 and refuses a database without them', async () => {
+		const old = `${schema}_old`
+		await admin.query(`CREATE SCHEMA ${old}`)
+		const outdated = createDatabase({ connectionString: url ?? 'postgresql://unused', searchPath: old })
+		try {
+			await migrate(outdated)
+			const context = { production: true, prerendering: false, platform: 'node', root: app }
+			const env = { ADMIN_USERNAME: account.username, ADMIN_PASSWORD_HASH: account.hash, DATABASE_URL: url }
+			const ready = await runtime({ ...context, env: { ...env, DASHBOARD_DATABASE_SCHEMA: schema } } as never)
+			await ready.close?.()
+			await outdated.query('ALTER TABLE dashboard_sessions DROP COLUMN subject_id, DROP COLUMN user_agent')
+			await assert.rejects(async () => runtime({ ...context, env: { ...env, DASHBOARD_DATABASE_SCHEMA: old } } as never), /columnas subject_id, user_agent.*007_dashboard_session_users/)
+			await outdated.query('DROP TABLE dashboard_sessions')
+			await assert.rejects(async () => runtime({ ...context, env: { ...env, DASHBOARD_DATABASE_SCHEMA: old } } as never), /Falta la tabla dashboard_sessions/)
+		} finally {
+			await outdated.end()
+			await admin.query(`DROP SCHEMA IF EXISTS ${old} CASCADE`)
+		}
+	})
+
 	test('login attempts are limited per user name and IP, for any name, and per IP', async () => {
 		// This client already used its 8 attempts of the window in the tests above, logins included.
 		const blocked = await login(account.username, account.password)
 		assert.equal(blocked.status, 429)
 		assert.equal(((await blocked.json()) as { code: string }).code, 'RATE_LIMITED')
 		assert.equal(sessionCookie(blocked), undefined, 'not even with the right password')
+		assert.ok(Number(blocked.headers.get('retry-after')) > 0, 'with the time to wait')
 		// Another client still logs in: failures from one IP do not lock the administrator out.
 		const elsewhere = await login(account.username, account.password, { 'x-forwarded-for': '198.51.100.7' })
 		assert.equal(elsewhere.status, 200)

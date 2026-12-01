@@ -19,17 +19,18 @@ const pruneEveryMs = 10 * 60_000
 
 /**
  * The `SessionManager` of the dashboard: `SqlSessionStore` over `dashboard_sessions` of the
- * documentation database (migration 005), with the inactivity limit of its driver, or a
- * `MemorySessionStore` in development without `DATABASE_URL`. In production the cookie is
+ * documentation database (migrations 005 and 007), with the inactivity limit of the manager
+ * (`idleMs`), or a `MemorySessionStore` in development without `DATABASE_URL`. In production the cookie is
  * `__Host-meeko-dashboard.sid` with `Secure`; always `HttpOnly`, host-only and with the
  * `SameSite` of the configuration.
  */
 export function createDashboardSessions(config: AuthConfig, database: Database | null, production: boolean): DashboardSessions {
-	const store = database ? new SqlSessionStore<DashboardSession>(dashboardSessionDriver(database, { idleMs: config.idleMs })) : new MemorySessionStore<DashboardSession>()
+	const store = database ? new SqlSessionStore<DashboardSession>(dashboardSessionDriver(database)) : new MemorySessionStore<DashboardSession>()
 	const manager = new SessionManager<DashboardSession>({
 		store,
 		production,
 		ttlMs: config.ttlMs,
+		idleMs: config.idleMs,
 		sameSite: config.sameSite,
 		// Secure needs HTTPS: the production origin is, `meeko dev` on 127.0.0.1 is not.
 		secure: production,
