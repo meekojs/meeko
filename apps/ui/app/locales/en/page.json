@@ -1,5 +1,5 @@
 {
-	"structure": {
+	"page": {
 		"title": "Page structure",
 		"description": "Page, LayoutDefault, PageHeader, Header and Footer: the frame of a site, with native HTML and a single main.",
 		"props": "{name} props",

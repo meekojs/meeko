@@ -10,89 +10,89 @@
 
 <template>
 	<DocsPage
-		bind:title="t('structure.title')"
-		bind:description="t('structure.description')"
+		bind:title="t('page.title')"
+		bind:description="t('page.description')"
 		bind:locale="locale"
 	>
 		<h2 id="page">UIPage</h2>
 		<p>
 			<DocsText
-				key="structure.page.intro"
+				key="page.page.intro"
 				bind:links="{ drawer: '/overlays' }"
 			/>
 		</p>
 		<DocsCode bind:code="code.page" />
 		<DocsApi
-			bind:caption="t('structure.props', { name: 'UIPage' })"
+			bind:caption="t('page.props', { name: 'UIPage' })"
 			bind:rows="props.UIPage"
 		/>
 		<p>
-			<DocsText key="structure.page.snippets" />
+			<DocsText key="page.page.snippets" />
 		</p>
 		<h2 id="layout-default">UILayoutDefault</h2>
 		<p>
-			<DocsText key="structure.layoutDefault.intro" />
+			<DocsText key="page.layoutDefault.intro" />
 		</p>
 		<DocsCode bind:code="code.layoutDefault" />
 		<DocsApi
-			bind:caption="t('structure.props', { name: 'UILayoutDefault' })"
+			bind:caption="t('page.props', { name: 'UILayoutDefault' })"
 			bind:rows="props.UILayoutDefault"
 		/>
 		<h2 id="page-header">UIPageHeader</h2>
 		<p>
-			<DocsText key="structure.pageHeader.intro" />
+			<DocsText key="page.pageHeader.intro" />
 		</p>
 		<DocsApi
-			bind:caption="t('structure.props', { name: 'UIPageHeader' })"
+			bind:caption="t('page.props', { name: 'UIPageHeader' })"
 			bind:rows="props.UIPageHeader"
 		/>
 		<p>
-			<DocsText key="structure.pageHeader.snippets" />
+			<DocsText key="page.pageHeader.snippets" />
 		</p>
-		<h2 id="header">{t('structure.header.title')}</h2>
+		<h2 id="header">{t('page.header.title')}</h2>
 		<p>
-			<DocsText key="structure.header.intro" />
+			<DocsText key="page.header.intro" />
 		</p>
 		<div class="docs-grid">
 			<UIHeader
 				current="#header"
 				bind:sticky="false"
-				bind:label="t('structure.demo.header')"
-				bind:menuLabel="t('structure.demo.menu')"
+				bind:label="t('page.demo.header')"
+				bind:menuLabel="t('page.demo.menu')"
 				bind:brand="{ name: 'Meeko', href: '#header' }"
 				bind:items="[
-					{ label: t('structure.demo.guide'), href: '#header' },
+					{ label: t('page.demo.guide'), href: '#header' },
 					{ label: 'API', href: '#page' },
 				]"
 			>
 				<snippet name="actions">
-					<UIButton size="sm">{t('structure.demo.signIn')}</UIButton>
+					<UIButton size="sm">{t('page.demo.signIn')}</UIButton>
 				</snippet>
 			</UIHeader>
 			<UIFooter
-				bind:label="t('structure.demo.footer')"
-				bind:description="t('structure.demo.tagline')"
+				bind:label="t('page.demo.footer')"
+				bind:description="t('page.demo.tagline')"
 				bind:brand="{ name: 'Meeko', href: '#header' }"
 				bind:groups="[
-					{ title: t('structure.demo.product'), items: [{ label: t('structure.demo.guide'), href: '#header' }] },
-					{ title: t('structure.demo.community'), items: [{ label: 'GitHub', href: 'https://github.com/meekojs/meeko' }] },
+					{ title: t('page.demo.product'), items: [{ label: t('page.demo.guide'), href: '#header' }] },
+					{ title: t('page.demo.community'), items: [{ label: 'GitHub', href: 'https://github.com/meekojs/meeko' }] },
 				]"
 			/>
 		</div>
 		<DocsCode bind:code="code.header" />
 		<DocsApi
-			bind:caption="t('structure.props', { name: 'UIHeader' })"
+			bind:caption="t('page.props', { name: 'UIHeader' })"
 			bind:rows="props.UIHeader"
 		/>
 		<p>
-			<DocsText key="structure.header.snippets" />
+			<DocsText key="page.header.snippets" />
 		</p>
 		<DocsApi
-			bind:caption="t('structure.props', { name: 'UIFooter' })"
+			bind:caption="t('page.props', { name: 'UIFooter' })"
 			bind:rows="props.UIFooter"
 		/>
 		<p>
-			<DocsText key="structure.footer.snippets" />
+			<DocsText key="page.footer.snippets" />
 		</p>
 	</DocsPage>
 </template>

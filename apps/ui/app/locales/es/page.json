@@ -1,5 +1,5 @@
 {
-	"structure": {
+	"page": {
 		"title": "Estructura de página",
 		"description": "Page, LayoutDefault, PageHeader, Header y Footer: el armazón de una web, con HTML nativo y un único main.",
 		"props": "Propiedades de {name}",
