@@ -48,8 +48,8 @@ test('without props UIButton is a solid primary button of size md and radius md,
 	const [classes] = classesOf(await render(context, '<UIButton>Guardar</UIButton>'))
 	assert.deepEqual(classes, buttonTheme().split(' '))
 	for (const name of ['tone-primary', 'bg-tone-9', 'text-tone-contrast', 'not-disabled:hover:bg-tone-10', 'not-disabled:hover:text-tone-contrast-hover', 'border-transparent', 'min-h-(--ui-control-height-md)', 'p-(--ui-control-padding-md)', 'text-control-md', 'leading-tight', 'rounded-md']) assert.ok(classes.includes(name), name)
-	// The native states: focus ring, disabled and the spinner of aria-busy.
-	for (const name of ['focus-visible:outline-ui-focus/25', 'contrast-more:focus-visible:outline-ui-focus', 'disabled:opacity-(--ui-opacity-disabled)', 'aria-busy:cursor-progress', 'aria-busy:before:animate-spin']) assert.ok(classes.includes(name), name)
+	// The native states: the focus indicator (a solid line and its halo), disabled and the spinner of aria-busy.
+	for (const name of ['focus-visible:outline-ui-focus', 'focus-visible:ring-(length:--ui-focus-halo-spread)', 'focus-visible:ring-ui-focus/25', 'disabled:opacity-(--ui-opacity-disabled)', 'aria-busy:cursor-progress', 'aria-busy:before:animate-spin']) assert.ok(classes.includes(name), name)
 	assert.ok(!classes.includes('bg-transparent'), 'the solid replaces the transparent background of the base')
 })
 
@@ -144,7 +144,7 @@ test('color="auto" paints with the accent of the surface the button is on: the t
 
 test('a button consumes the context: its focus, its control border and its pressed neutral read the colors of the surface', () => {
 	const outline = buttonTheme({ variant: 'outline', color: 'neutral' }).split(' ')
-	for (const name of ['focus-visible:outline-ui-focus/25', 'border-ui-border-strong', 'focus-visible:not-disabled:border-ui-focus', 'aria-pressed:bg-ui-accent-soft', 'aria-pressed:text-ui-accent-text']) assert.ok(outline.includes(name), name)
+	for (const name of ['focus-visible:outline-ui-focus', 'focus-visible:ring-ui-focus/25', 'border-ui-border-strong', 'focus-visible:not-disabled:border-ui-focus', 'aria-pressed:bg-ui-accent-soft', 'aria-pressed:text-ui-accent-text']) assert.ok(outline.includes(name), name)
 	assert.ok(!outline.some((name) => /ui-surface/.test(name)), 'a button never declares a surface')
 	const solid = buttonTheme({ color: 'success' }).split(' ')
 	for (const name of ['aria-pressed:bg-tone-10', 'aria-pressed:text-tone-contrast-hover']) assert.ok(solid.includes(name), name)

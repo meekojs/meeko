@@ -118,7 +118,7 @@ export const variants = {
 	},
 
 	focusable: {
-		true: 'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-solid focus-visible:outline-ui-focus/25 contrast-more:focus-visible:outline-ui-focus focus-visible:outline-offset-(--ui-focus-ring-offset)',
+		true: 'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-solid focus-visible:outline-ui-focus focus-visible:outline-offset-(--ui-focus-ring-offset) focus-visible:ring-(length:--ui-focus-halo-spread) focus-visible:ring-ui-focus/25',
 		false: '',
 	},
 

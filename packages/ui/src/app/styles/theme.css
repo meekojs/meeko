@@ -50,6 +50,7 @@
 	--color-ui-accent-soft-hover: var(--ui-accent-4);
 	--color-ui-accent-border: var(--ui-accent-7);
 	--color-ui-autofill: var(--ui-autofill);
+	--color-ui-invalid: var(--ui-invalid);
 
 	/* The tone of an element (tones.css): the scale its treatments paint with, `bg-tone-9 text-tone-contrast`. */
 	--color-tone-1: var(--ui-tone-1);

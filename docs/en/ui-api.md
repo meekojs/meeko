@@ -68,7 +68,7 @@ export default defineMeekoConfig({
 
 `UIOptions`, `UITokens` and `UIDefaults` are exported as types from `@meekojs/ui`. Defaults are per application and per SSR request; there is no global mutable state. Explicit props win over `ui.defaults`, and those over the base values. Each component accepts `class` and `ui`, which add up to those of its instances, and a few accept variants: see [Default classes and variants](#default-classes-and-variants). Without options, the original configuration is kept and the defaults plugin is not installed.
 
-`tokens` accepts `primary`, `primaryHover`, `onPrimary`, `accentSoft`, `accentText`, `surface`, `surfaceHover`, `text`, `textSoft`, `muted`, `border`, `borderStrong`, `danger`, `ring`, `radius`, `font`, `controlHeight`, `controlPadding`, `controlWeight` and `controlFontSize`. Each key assigns `--ui-*` tokens: `primary` is `--ui-color-primary` and the step `--ui-color-primary-9` that a solid button paints with (`primaryHover`, step 10; `accentSoft` and `accentText`, steps 3 and 11; `danger`, steps 9 and 11 of its scale), `text` is `--ui-color-text`, and `surface` covers both surfaces and controls. `var(...)` references follow the application's themes without duplicating their colors.
+`tokens` accepts `primary`, `primaryHover`, `onPrimary`, `accentSoft`, `accentText`, `surface`, `surfaceHover`, `text`, `textSoft`, `muted`, `border`, `borderStrong`, `danger`, `ring`, `radius`, `font`, `controlHeight`, `controlPadding`, `controlWeight` and `controlFontSize`. Each key assigns `--ui-*` tokens: `primary` is `--ui-color-primary` and the step `--ui-color-primary-9` that a solid button paints with (`primaryHover`, step 10; `accentSoft` and `accentText`, steps 3 and 11; `danger`, steps 9 and 11 of its scale), `text` is `--ui-color-text`, `surface` covers both surfaces and controls, and `borderStrong` is the strong border of a panel and the one of form controls (`--ui-color-border-strong` and `--ui-color-control-border`, which is `--ui-border-strong` on the page). `var(...)` references follow the application's themes without duplicating their colors.
 
 `UIBadge`, `UIAlert`, `UIToast`, `UIAvatar`, `UISparkline`, the link of `UIStat`, the `danger` item of `UIMenu` and the highlighted label of `UINavigationTree` paint with the steps of their color's scale (`--ui-color-<color>-3` for the background, `-11` for the text and `-7` for the border), not with the semantic tokens `--ui-color-<color>-soft`, `-text` and `-border`: redefining those in a stylesheet does not change their color. `ui.tokens` does, because it also assigns the steps; in CSS, redefine the steps or give the component a class.
 
@@ -593,12 +593,13 @@ Every level consumes the previous one, and only the third changes from one surfa
 | `--ui-border-strong`                                    | `border-ui-border-strong`                                                 | Border of a form control                        | 3:1           |
 | `--ui-control`, `-hover`, `-active`                     | `bg-ui-control`, `bg-ui-control-hover`, `bg-ui-control-active`            | Background of fields and neutral controls       | -             |
 | `--ui-hover`, `--ui-active`, `--ui-selected`            | `bg-ui-hover`, `bg-ui-active`, `bg-ui-selected`                           | Background of neutral rows, options and items   | -             |
-| `--ui-focus`                                            | `outline-ui-focus/25`, `border-ui-focus`                                  | Focus halo and border                           | 3:1           |
+| `--ui-focus`                                            | `outline-ui-focus`, `ring-ui-focus/25`, `border-ui-focus`                 | Focus line, halo and border                     | 3:1           |
 | `--ui-accent-1` … `-12`, `--ui-accent-contrast(-hover)` | `bg-ui-accent` (9), `-hover` (10), `text-ui-accent-text` (11)             | The accent scale: what `color="auto"` paints    | that of Radix |
 | `--ui-accent-3`, `-4`, `-7`                             | `bg-ui-accent-soft`, `bg-ui-accent-soft-hover`, `border-ui-accent-border` | Soft background, hover and border of the accent | -             |
 | `--ui-accent-contrast`                                  | `text-ui-accent-foreground`                                               | Text on `bg-ui-accent`                          | 4.5:1         |
 | `--ui-autofill`                                         | `bg-ui-autofill`                                                          | Tint of an autofilled field                     | -             |
 | `--ui-status-text`                                      | `text-[color:var(--ui-status-text,var(--ui-tone-11))]`                    | Text with a meaning (good, bad)                 | 4.5:1         |
+| `--ui-invalid`                                          | `border-ui-invalid`                                                       | Border of an invalid control                    | 3:1           |
 
 A page without colored surfaces looks exactly as before: in the neutral context these tokens equal the semantic ones (`--ui-foreground` is `--ui-color-text`, `--ui-accent-9` is `--ui-color-primary-9`…) and `ui.tokens` still reaches it. There is no `--ui-inverse`: an inverted box paints its background with `--ui-foreground` and its text with `--ui-surface`. Disabled is still an opacity (`--ui-opacity-disabled`), not a color.
 
@@ -619,14 +620,14 @@ The `color` and `variant` props already do it for you: `color` adds `tone-<color
 
 ### Surfaces and the `surface` prop
 
-A surface paints `background-color: var(--ui-surface)` and `color: var(--ui-foreground)` and declares all the contextual tokens again for its content. The families derive from the tone declared on the same element:
+A surface paints `background-color: var(--ui-surface)` and `color: var(--ui-foreground)` and declares all the contextual tokens again for its content. The families derive from the tone the same element declares (`ui-surface-*`) or, split into paint and context, the element that holds them (`ui-paint-*` and `ui-context-*`, below):
 
-| Class                                     | Background                                        | Foreground                                           |
-| ----------------------------------------- | ------------------------------------------------- | ---------------------------------------------------- |
-| `ui-surface-solid`                        | `tone-9`                                          | `tone-contrast`; the rest, mixes of it over `tone-9` |
-| `ui-surface-soft`, `ui-surface-subtle`    | `tone-3`, `tone-2`                                | `tone-12` and `tone-11`; borders `tone-6`            |
-| `ui-surface-neutral`, `ui-surface-raised` | `--ui-color-surface`, `--ui-color-surface-raised` | The neutral context; the accent is `primary`         |
-| `ui-surface`                              | `--ui-surface-source`                             | A solid of any color                                 |
+| Class                                                                 | Background                                        | Foreground                                           |
+| --------------------------------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------- |
+| `ui-surface-solid` (`ui-context-solid`)                               | `tone-9`                                          | `tone-contrast`; the rest, mixes of it over `tone-9` |
+| `ui-surface-soft`, `ui-surface-subtle` (`ui-context-soft`, `-subtle`) | `tone-3`, `tone-2`                                | `tone-12` and `tone-11`; borders `tone-6`            |
+| `ui-surface-neutral`, `ui-surface-raised`                             | `--ui-color-surface`, `--ui-color-surface-raised` | The neutral context; the accent is `primary`         |
+| `ui-surface`                                                          | `--ui-surface-source`                             | A solid of any color                                 |
 
 `UICard` and `UILinkCard` (by their `variant`), `UIAlert`, `UIToast`, `UIModal`, `UIDrawer`, `UICommandPalette`, `UIPopover` (and so `UITooltip`, `UIMenu` and the lists of `UISelect` and `UICombobox`), `UILocaleSuggestion`, `UIHeader`, the sidebar bar of `UIPage`, `UITable` and `UIEmpty` are surfaces. The transparent variants (`outline`, `ghost`, `plain`, `link` and `glass`) do not create one: they consume the one around them.
 
@@ -638,7 +639,7 @@ The components that paint a surface accept `surface`, any CSS color. It becomes 
 </UICard>
 ```
 
-With `surface`, `color` and `variant` do not paint the background. In a container of your own, use the class and the variable:
+With `surface`, `color` and `variant` do not paint the background: `UICard`, `UILinkCard`, `UIAlert` and `UIToast` paint as their `solid` variant with the `tone-custom` tone of that color. In a container of your own, use the class and the variable:
 
 ```html
 <section
@@ -651,6 +652,16 @@ With `surface`, `color` and `variant` do not paint the background. In a containe
 
 For a surface in a palette color, declare its tone and its family: `class="tone-warning ui-surface-solid"` (or `-soft`, `-subtle`). With `tone-custom` and `--ui-tone-source` you get the scale of a color of your own without the surface.
 
+**Paint and context.** `UICard`, `UILinkCard`, `UIAlert` and `UIToast` are a tone (`color`) and a surface at once, and with `color="auto"` their tone is the accent of their parent (`--ui-tone-9: var(--ui-accent-9)`). One element cannot read that accent and declare the one of its content from it (`--ui-accent-9: var(--ui-tone-contrast)`): both variables would form a cycle and the box would paint nothing. So their root only paints itself with its tone (`ui-paint-solid`, `-soft` or `-subtle`, which declare no token, so its border and its focus ring are those of the surface around it) and the elements inside it (the header, body and footer of a card; the content, icon and close button of an alert) declare the context with `ui-context-solid`, `-soft` or `-subtle`, the same declarations as `ui-surface-*`, from the `--ui-tone-*` they inherit. In a component of your own with `color`, do the same:
+
+```html
+<article bind:class="['tone-' + props.color, 'ui-paint-soft']">
+	<div class="ui-context-soft p-4"><render snippet="snippets.default" /></div>
+</article>
+```
+
+The other components with a surface have no `color` and keep `ui-surface-*` on their root.
+
 ### `color="auto"`
 
 `color="auto"` is the accent of the current surface, and every component that already has `color` accepts it (`UIButton`, `UIIconButton`, `UICopyButton`, `UICard`, `UILinkCard`, `UIAlert`, `UIToast`, `UIBadge`, `UIAvatar`, `UIInput` and `UISparkline`). Its default does not change.
@@ -660,6 +671,8 @@ For a surface in a palette color, declare its tone and its family: `class="tone-
 - On a soft surface it uses the scale of that surface.
 
 It is resolved on the control itself (`tone-auto` reads the `--ui-accent-*` it inherits), so changing the theme or moving the button to another surface changes its color without remounting anything.
+
+On a card, a link card, an alert or a toast, `auto` paints the box with the accent of its parent and turns it into a surface of that color: on the page, a `primary` card; inside a primary `solid` card, an inverted card (white, written with the color of the outer one darkened a quarter so that its fields and fills read it); inside a `soft` one, the scale of that card. It nests: an `auto` card inside another one inverts again.
 
 ### Writing a component with context
 
@@ -677,7 +690,7 @@ A _consumer_ does not declare colors: it reads the context. A _producer_ is a su
 		<p class="text-ui-muted">{props.price}</p>
 		<button
 			type="button"
-			class="tone-auto rounded-md bg-tone-9 px-3 py-1.5 text-tone-contrast outline-ui-focus/25 not-disabled:hover:bg-tone-10 focus-visible:outline-3"
+			class="tone-auto rounded-md bg-tone-9 px-3 py-1.5 text-tone-contrast not-disabled:hover:bg-tone-10 focus-visible:outline-2 focus-visible:outline-ui-focus focus-visible:ring-4 focus-visible:ring-ui-focus/25"
 		>
 			Choose
 		</button>
@@ -691,7 +704,8 @@ On the page the button is violet with white text; inside `<UICard variant="solid
 - An accent: `tone-auto` with `bg-tone-9 text-tone-contrast`, or `bg-ui-accent text-ui-accent-foreground` if you do not need more steps.
 - Fields and neutral controls: `bg-ui-control`, `border-ui-border-strong`, `placeholder:text-ui-placeholder`.
 - Rows and options: `hover:bg-ui-hover`, `bg-ui-active`, `bg-ui-selected`.
-- Focus: `focus-visible:outline-ui-focus/25` (the mix is computed on the element) and, in a field, `border-ui-focus`.
+- Focus: the line `focus-visible:outline-2 focus-visible:outline-ui-focus` (3:1) and the halo `focus-visible:ring-ui-focus/25` (the mix is computed on the element); in a field, also `border-ui-focus`. In CSS, `outline: var(--ui-focus-ring)` and `box-shadow: var(--ui-focus-halo)`.
+- An invalid control: `aria-[invalid=true]:border-ui-invalid`.
 - A color with a meaning of its own that is neither accent nor surface (the `danger` of a menu item, the delta of a `UIStat`): `tone-danger` and `text-tone-11` or `bg-tone-3`, not `text-danger-11`. If it is text that can sit on a colored surface, write `text-[color:var(--ui-status-text,var(--ui-tone-11))]`: on the page and on neutral surfaces it is step 11 of its tone, and on a colored one (where step 11 of another tone does not reach 4.5:1, and on a solid it can be its very color) it is the text of the surface. Pair it with something that is not color (a sign, an arrow, a word).
 
 A _producer_ is a surface class with its tone, and if it paints an opaque background on which other components can go, it accepts `surface`:
@@ -713,7 +727,7 @@ A _producer_ is a surface class with its tone, and if it paints an opaque backgr
 </template>
 ```
 
-UI components merge their classes with Tailwind Merge: `tone-*` and `ui-surface-*` exclude each other, so a `class` of yours with another tone replaces the one of the recipe.
+UI components merge their classes with Tailwind Merge: a `tone-*` replaces another, a `ui-surface-*`, `ui-paint-*` or `ui-context-*` family another of the same kind, and `ui-surface` and a tone, a family or a paint replace each other (the last one wins), so a `class` of yours with another tone replaces the one of the recipe.
 
 ### Top layer and portals
 
@@ -746,14 +760,15 @@ The scales of a `tone-custom` and the mixes of the solid surfaces use `color-mix
 ### Accessibility: what is guaranteed and what is not
 
 - **Guaranteed:** the pairs of the semantic colors and of the Radix hues (`-contrast` on step 9, step 11 on steps 2 and 3) meet 4.5:1 in light and dark; `tests/tokens.test.mjs` checks the pairs of the scales. `--ui-foreground`, `--ui-foreground-muted` and `--ui-placeholder` meet 4.5:1 on their surface, and `--ui-foreground-subtle`, `--ui-border-strong` and `--ui-focus`, 3:1.
-- **Measured in a real browser:** `tests/color-context.e2e.mjs` paints every surface family (the page, `ui-surface-raised`, `ui-surface-neutral`, `solid`, `soft`, `subtle` and `surface` of the seven colors, and seven custom colors, from white to near black), nested and sibling surfaces, and measures in Chromium, Firefox and WebKit, in light and dark, the effective contrast after mixes and transparencies: the text, the secondary text, the text of fields and their placeholder, badges, segments and the change of `UIStat` at 4.5:1; `color="auto"` buttons of every variant at 4.5:1 at rest, hovered and pressed; icons, the border of controls, the focus, the fill and the mark of a checkbox or a switch and the checked segment at 3:1. The worst cases measured are 4.54:1 for text (`soft` `danger`, the pair of the palette), 3.37:1 for a border or an icon and 3.09:1 for the fill of a checkbox. The [`/colors`](https://ui.meekojs.com/en/colors) guide shows that of every sample.
-- **How a solid surface gets there:** a solid and its contrast color are a pair of 4.6:1 at worst, so its secondary text is the text itself (there is no room for a softer step) and icons and borders mix the contrast at 75 %. Fields, rows and the soft fills of the accent do not mix the text in: with relative color they move away from it (darker under white text, lighter under black text) when the pair is tight, and towards it only on a near-black or near-white solid, where contrast is plentiful and they would not be seen otherwise. The solid of `color="auto"` under the pointer darkens or lightens its text instead of losing contrast. Without relative color the fills mix the text in as before, without that guarantee.
-- **On a soft surface:** step 11 only reaches 4.5:1 on steps 2 and 3, so the text of the accent (`--ui-accent-11`) goes a third of the way to step 12, and the fill of a checked control (step 9) 5 % towards step 12 to reach 3:1 on step 3 in dark.
+- **Measured in a real browser:** `tests/color-context.e2e.mjs` paints every surface family (the page, `ui-surface-raised`, `ui-surface-neutral`, `solid`, `soft`, `subtle` and `surface` of the seven colors, and seven custom colors, from white to near black), nested and sibling surfaces, `color="auto"` on `UICard`, `UILinkCard`, `UIAlert` and `UIToast` of every family (on the page, inside a `solid` and a `soft` card, nested and siblings), and measures in Chromium, Firefox and WebKit, in light and dark, the effective contrast after mixes and transparencies: the text, the secondary text, the text of fields and their placeholder, badges, segments and the change of `UIStat` at 4.5:1; `color="auto"` buttons of every variant at 4.5:1 at rest, hovered and pressed; icons, the border of controls and of an invalid one, the line of the focus, the fill and the mark of a checkbox or a switch and the checked segment at 3:1. The worst cases measured are 4.54:1 for text (`soft` `danger`, the pair of the palette), 3.32:1 for the checked segment (in an inverted `auto` card), 3.37:1 for a border or an icon and 3.06:1 for the fill of a checkbox. The [`/colors`](https://ui.meekojs.com/en/colors) guide shows that of every sample.
+- **How a solid surface gets there:** a solid and its contrast color are a pair of 4.6:1 at worst, so its secondary text is the text itself (there is no room for a softer step) and icons and borders mix the contrast at 75 %. Fields, rows and the soft fills of the accent do not mix the text in: with relative color they move away from it (darker under white text, lighter under black text) when the pair is tight, and towards it only on a near-black or near-white solid, where contrast is plentiful and they would not be seen otherwise. The solid of `color="auto"` writes with the solid moved a quarter of the way away from it (two fifths under the pointer), so it does not lose contrast, and an `auto` card inside a solid, which is the inverted solid, has a text its fields and fills read. Without relative color the fills mix the text in as before, without that guarantee.
+- **On a soft surface:** step 11 only reaches 4.5:1 on steps 2 and 3, so the text of the accent (`--ui-accent-11`) goes a third of the way to step 12, and the fill of a checked control (step 9) 4 % towards step 12 to reach 3:1 on step 3 in dark. In dark the soft fills of the accent (and the background of an `auto` soft or subtle box inside) go below the surface: on step 4 no white-text step 9 reaches 3:1 while keeping 4.5:1 with its text.
 - **Colors with a meaning:** on a colored surface (and on a neutral `soft` card, whose fill is darker than the page) the change of `UIStat` is not painted green or red but with the text of the surface (`--ui-status-text`); the arrow, the sign and the sentence for screen readers tell the direction. On the page and on neutral surfaces it keeps its tone. The sparkline of the trend keeps the color of the change and is not measured on colored surfaces.
 - **The checked segment** of `UISegmentedControl` and `UIRadioGroup layout="segmented"` has an inner frame of `--ui-border-strong` (4.07:1 on the track at worst) besides its fill and its weight, which did not reach 1.1:1 on the track; it is the only change of color of a page without colored surfaces. Under `forced-colors` an `outline` replaces it.
-- **The focus halo** is `--ui-focus` at 25 % (1.35:1 on its background): it is visible but does not reach 3:1, not even on the page. With `prefers-contrast: more` it is the full color, measured at 3:1 on every surface, and on a field the border becomes `--ui-focus` (3:1).
+- **The focus** is a solid 2px line of `--ui-focus`, measured at 3:1 on the surface around it in every context and engine (4.54:1 at worst), with a halo of the same color at 25 % outside it; on a field the border also becomes `--ui-focus`. An `auto` card, link card or alert declares no context on its root, so its own ring is the one of the surface it is on.
+- **An invalid control** has the border `--ui-invalid`: red on the page and on the neutral surfaces, and the text of the surface on a colored one, where red could vanish (1.0:1 on a `danger` solid). There the color does not say it is invalid: `aria-invalid` and the message do.
 - **Outside the guarantee:** a background with transparency, an image or a gradient behind the content do not establish a context (the text does not know what is underneath), nor does a color utility of your app (`bg-red-500`) inside a surface. Put an opaque surface under the text. An explicit color (`color="primary"` on a solid `primary` card) wins over the context even if it does not read: that is what `auto` is for. The tones of `@meekojs/ui/hues` on `soft` surfaces are not measured.
-- **Preferences:** with `prefers-contrast: more`, `--ui-border` becomes `--ui-border-strong` and the focus halo goes to full opacity. With `forced-colors: active`, the borders of fields and `outline` buttons, the focus `outline` and that of the checked segment are still there, and checkboxes go back to the native ones of the system.
+- **Preferences:** with `prefers-contrast: more`, `--ui-border` becomes `--ui-border-strong`. With `forced-colors: active`, the borders of fields and `outline` buttons, the focus `outline` and that of the checked segment are still there (the halo, a shadow, goes away), and checkboxes go back to the native ones of the system.
 - **Disabled** is an opacity (`--ui-opacity-disabled`): WCAG exempts disabled controls.
 
 ### Migrating from the previous utilities and recipes
@@ -773,10 +788,10 @@ The migration is a breaking change: there is a single implementation. The props 
 | `text-primary-text`, `text-primary-11` as an accent                              | `text-ui-accent-text`                                                                                |
 | `bg-primary-soft`, `bg-primary-3`, `bg-primary-soft-hover`                       | `bg-ui-accent-soft`, `bg-ui-accent-soft-hover`                                                       |
 | `border-primary-border`, `border-primary-7`                                      | `border-ui-accent-border`                                                                            |
-| `outline-ring`, `outline-(color:--ui-focus-ring-color)`, `border-ring`           | `outline-ui-focus/25`, `border-ui-focus`                                                             |
+| `outline-ring`, `outline-(color:--ui-focus-ring-color)`, `border-ring`           | `outline-ui-focus` with the halo `ring-ui-focus/25`, `border-ui-focus`                               |
 | `var(--ui-color-text)`, `var(--ui-color-border)`… in a component rule            | `var(--ui-foreground)`, `var(--ui-border)`…                                                          |
 | `--ui-focus-ring-color`, `--ui-focus-ring`, `--ui-option-active-ring` on `:root` | They belong to the context: declared on every surface, they follow its `--ui-focus`                  |
-| `--ui-color-autofill` in fields                                                  | `--ui-autofill` (`--ui-accent-2`); `--ui-color-autofill` still exists                                |
+| `--ui-color-autofill` in fields                                                  | `--ui-autofill` (`--ui-accent-2`); `--ui-color-autofill` is removed                                  |
 | `bg-primary-9` with `color`/`variant` as color × variant compounds               | `tone-primary bg-tone-9`: the color adds its tone class and the variant, its classes                 |
 | `colorCompoundVariants`, `hueCompoundVariants`, `AppearanceCompound`             | Removed; `appearance()` returns an empty `compoundVariants`                                          |
 | `hues` of `@meekojs/ui/theme/hues` with its compounds                            | `{ names }`; the tones are the `tone-<name>` classes of `@meekojs/ui/hues`                           |

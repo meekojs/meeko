@@ -80,6 +80,7 @@
 		background: var(--ui-color-selection);
 		color: var(--ui-color-text);
 	}
+	/* The line of the focus indicator, 3:1 on its surface; the halo is the one of the components, not of every element. */
 	:focus-visible {
 		outline: var(--ui-focus-ring);
 		outline-offset: var(--ui-focus-ring-offset);

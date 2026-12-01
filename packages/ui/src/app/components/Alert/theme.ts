@@ -2,24 +2,28 @@
 // the shared catalog (`appearance()`), aimed at the `base` slot: `color` adds the class of its tone (`tone-auto` is
 // the accent of the context) and `variant` paints with its steps. A message is not a control, so it drops the pointer
 // states of the catalog. The default `soft` keeps the border of step 7 that a message always had, and the neutral
-// one is the neutral surface. A message that paints a background is a surface (styles/surfaces.css): it declares
-// the colors of the context again for its text, its actions and its close button; `outline` paints none and
-// consumes the context of its parent. `defineTheme` merges the classes with Tailwind Merge, so the `class` of the
+// one is the neutral surface. A message that paints a background is a surface (styles/surfaces.css): a colored one
+// paints its root with its tone (`ui-paint-*`), and its icon, its content and its close button declare the colors of
+// the context again for its text and its actions (`ui-context-*`), so that `color="auto"` can read the accent of its
+// parent on the root; `outline` paints none and consumes the context of its parent. `defineTheme` merges the classes with Tailwind Merge, so the `class` of the
 // consumer wins over the one of the recipe.
 import type { ThemeVariants } from '../../utils/theme'
 
 import { messageActions, messageBox, messageCompounds, messageDismiss, messageSelection } from '../../theme/base/message'
+import { paintedSurface, tintedColors } from '../../theme/base/surface'
 import { defineTheme } from '../../utils/theme'
 
 /**
- * The surface each treatment establishes: a solid one on step 9 of its tone, a soft one on step 3 and `surface` on
- * step 2. `outline` is transparent. Shared with <UIToast>, which adds the neutral one (raised).
+ * The surface each treatment establishes, painted on the root and declared on `slots`: a solid one on step 9 of its
+ * tone, a soft one on step 3 and `surface` on step 2. `outline` is transparent. A neutral soft message is the neutral
+ * surface of each component instead (`messageCompounds`). Shared with <UIToast>.
  */
-export const messageSurfaces = [
-	{ variant: 'solid', class: { base: 'ui-surface-solid' } },
-	{ variant: 'soft', class: { base: 'ui-surface-soft' } },
-	{ variant: 'surface', class: { base: 'ui-surface-subtle' } },
-] as const
+export const messageSurfaces = <const S extends string>(slots: readonly S[]) =>
+	[
+		{ variant: 'solid', class: paintedSurface('solid', slots) },
+		{ variant: 'soft', color: tintedColors, class: paintedSurface('soft', slots) },
+		{ variant: 'surface', class: paintedSurface('subtle', slots) },
+	] as const
 
 /**
  * Receta de `UIAlert`: `variant` y `color`, con los slots `base`, `icon`, `content`, `title`, `description`,
@@ -50,7 +54,7 @@ export const alertTheme = defineTheme({
 		dismiss: messageDismiss,
 	},
 	variants: messageSelection.variants,
-	compoundVariants: [...messageSurfaces, ...messageCompounds('ui-surface-neutral border-ui-border bg-ui-surface text-ui-foreground')],
+	compoundVariants: [...messageSurfaces(['icon', 'content', 'dismiss']), ...messageCompounds('ui-surface-neutral border-ui-border bg-ui-surface text-ui-foreground')],
 	defaultVariants: { variant: 'soft', color: 'neutral' },
 })
 

@@ -67,10 +67,12 @@ const sorted = (classes) => [...new Set(typeof classes === 'string' ? classes.sp
 const before = {
 	structure: [
 		'box-border block w-full ps-3 py-1.5',
-		'border-(length:--ui-border-width) aria-[invalid=true]:border-danger',
+		// Invalid, the border of an invalid control of its context: danger, or the text on a solid surface.
+		'border-(length:--ui-border-width) aria-[invalid=true]:border-ui-invalid',
 		'font-sans text-(length:--ui-input-font-size) leading-snug font-regular',
 		'transition-[background-color] duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none motion-reduce:duration-0',
-		'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-ui-focus/25 contrast-more:focus-visible:outline-ui-focus focus-visible:outline-offset-(--ui-focus-ring-offset) focus-visible:outline-solid',
+		// The focus indicator: a solid line of the focus color (3:1) and its halo at 25 % around it.
+		'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-ui-focus focus-visible:outline-offset-(--ui-focus-ring-offset) focus-visible:outline-solid focus-visible:ring-(length:--ui-focus-halo-spread) focus-visible:ring-ui-focus/25',
 		// The focus turns the border the solid color of the ring, as in Nuxt UI.
 		'focus-visible:not-aria-[invalid=true]:border-ui-focus',
 		// The autofill of the browser: the field takes the tint of the theme and its text.
@@ -110,7 +112,7 @@ test('every pair of variant and color paints the background and the text of the 
 				for (const name of ['bg-ui-control', 'not-disabled:hover:bg-ui-control-hover', 'text-ui-foreground']) assert.ok(classes.includes(name), `${label}: ${name}`)
 				assert.ok(!classes.includes('not-disabled:hover:bg-tone-2'), `${label}: the field of always`)
 			} else for (const name of painted) assert.ok(classes.includes(name), `${label}: ${name}`)
-			assert.ok(classes.includes('border-ui-border-strong') && classes.includes('aria-[invalid=true]:border-danger'), `${label}: the border of a control, danger when invalid`)
+			assert.ok(classes.includes('border-ui-border-strong') && classes.includes('aria-[invalid=true]:border-ui-invalid'), `${label}: the border of a control, the invalid one of its context when invalid`)
 			assert.ok(!classes.some((name) => /^(?:not-disabled:hover:)?border-(?:tone|primary|secondary|neutral|success|info|warning|danger|transparent)/.test(name)), `${label}: no border of the scale in ${classes.join(' ')}`)
 			assert.ok(!classes.some((name) => name.startsWith('not-disabled:active:')), `${label}: a click does not flash the field`)
 			if (color === 'neutral') assert.ok(classes.includes('text-ui-foreground') && !classes.includes('text-tone-11'), `${label}: a neutral field writes with the text of its context`)
@@ -266,12 +268,12 @@ test('the controls paint with the colors of their context, and none of the utili
 	const track = switchTheme().input().split(' ')
 	for (const name of ['checked:bg-ui-accent', 'checked:border-ui-accent', 'checked:before:bg-ui-accent-foreground', 'before:bg-ui-muted', 'bg-ui-control']) assert.ok(track.includes(name), name)
 	const segment = radioGroupTheme({ layout: 'segmented' }).option().split(' ')
-	for (const name of ['has-checked:bg-ui-accent-soft', 'has-checked:text-ui-accent-text', 'has-focus-visible:outline-ui-focus/25']) assert.ok(segment.includes(name), name)
+	for (const name of ['has-checked:bg-ui-accent-soft', 'has-checked:text-ui-accent-text', 'has-focus-visible:outline-ui-focus']) assert.ok(segment.includes(name), name)
 	// The checked segment is framed by the strong border (3:1), not only filled, and outlined under forced colors.
 	for (const name of ['has-checked:shadow-[inset_0_0_0_var(--ui-border-width)_var(--ui-border-strong)]', 'forced-colors:has-checked:outline-solid']) assert.ok(segment.includes(name), name)
 	assert.ok(radioGroupTheme({ layout: 'segmented' }).options().split(' ').includes('border-ui-border-strong'))
 	const range = sliderTheme().input()
-	for (const name of ['accent-ui-accent', '[&::-webkit-slider-thumb]:bg-ui-accent-foreground', '[&::-moz-range-progress]:bg-ui-accent', '[&::-moz-range-track]:bg-ui-border-strong', 'focus-visible:outline-ui-focus/25']) assert.ok(range.includes(name), name)
+	for (const name of ['accent-ui-accent', '[&::-webkit-slider-thumb]:bg-ui-accent-foreground', '[&::-moz-range-progress]:bg-ui-accent', '[&::-moz-range-track]:bg-ui-border-strong', 'focus-visible:outline-ui-focus', 'focus-visible:ring-ui-focus/25']) assert.ok(range.includes(name), name)
 	assert.ok(range.includes('var(--ui-accent-9)_var(--slider-fill,0%),var(--ui-border-strong)'), 'the filled part of the track')
 	// The change of a stat keeps its meaning on any surface: the tone of its direction, not a color of the context.
 	assert.ok(statTheme({ color: 'success' }).delta().includes('tone-success') && statTheme({ color: 'danger' }).delta().includes('tone-danger'))

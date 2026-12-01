@@ -65,16 +65,20 @@ const openings = (html, name) => [...html.matchAll(new RegExp(`<${name}\\b[^>]*>
 const surfacesOf = (list) => list.filter((name) => /^ui-surface(?:-|$)/.test(name))
 const colors = ['primary', 'secondary', 'neutral', 'success', 'info', 'warning', 'danger', 'auto']
 
-test('an alert and a toast with a background are the surface of their treatment; an outline one is none', () => {
-	for (const [recipe, neutral] of [
-		[alertTheme, 'ui-surface-neutral'],
-		[toastTheme, 'ui-surface-raised'],
+test('an alert and a toast with a background are the surface of their treatment, painted on the root and declared inside it; an outline one is none', () => {
+	const marks = (list) => list.filter((name) => /^ui-(?:surface|paint|context)/.test(name))
+	for (const [recipe, neutral, slots] of [
+		[alertTheme, 'ui-surface-neutral', ['icon', 'content', 'dismiss']],
+		[toastTheme, 'ui-surface-raised', ['content', 'dismiss']],
 	]) {
 		for (const color of colors) {
-			const expected = { solid: ['ui-surface-solid'], soft: [color === 'neutral' ? neutral : 'ui-surface-soft'], surface: ['ui-surface-subtle'], outline: [] }
-			for (const [variant, surface] of Object.entries(expected)) {
-				const base = classes(recipe({ variant, color }).base())
-				assert.deepEqual(surfacesOf(base), surface, `${variant}/${color}`)
+			const family = { solid: 'solid', soft: color === 'neutral' ? null : 'soft', surface: 'subtle', outline: null }
+			for (const [variant, painted] of Object.entries(family)) {
+				const recipeOf = recipe({ variant, color })
+				const base = classes(recipeOf.base())
+				const own = variant === 'soft' && color === 'neutral' ? [neutral] : painted ? [`ui-paint-${painted}`] : []
+				assert.deepEqual(marks(base), own, `${variant}/${color}: the root`)
+				for (const slot of slots) assert.deepEqual(marks(classes(recipeOf[slot]())), painted ? [`ui-context-${painted}`] : [], `${variant}/${color}: ${slot}`)
 				assert.ok(base.includes(`tone-${color}`), `${variant}/${color}: its tone`)
 			}
 		}
@@ -92,9 +96,11 @@ test('an alert and a toast with a background are the surface of their treatment;
 test('UIAlert takes color="auto" and surface, which replaces the tone, the surface and the background of the treatment', async (context) => {
 	const html = await render(context, '<UIAlert color="auto" variant="solid" title="A" /><UIAlert surface="#7c3aed" color="danger" title="B" style="margin: 0" /><UIAlert title="C" />')
 	const [auto, custom, plain] = classesOf(html, 'section')
-	assert.ok(auto.includes('tone-auto') && auto.includes('ui-surface-solid') && auto.includes('bg-tone-9'))
-	for (const name of ['ui-surface', 'bg-ui-surface', 'text-ui-foreground']) assert.ok(custom.includes(name), name)
-	for (const name of ['tone-danger', 'ui-surface-soft', 'bg-tone-3', 'text-tone-11']) assert.ok(!custom.includes(name), `${name} gives way to the custom surface`)
+	// The root of `auto` reads the accent of its parent and paints with it; its content declares the context.
+	assert.ok(auto.includes('tone-auto') && auto.includes('ui-paint-solid') && auto.includes('bg-tone-9') && !auto.some((name) => name.startsWith('ui-surface')))
+	assert.match(html, /<div class="[^"]*\bui-context-solid\b[^"]*"><p class="[^"]*">A<\/p>/, 'the content of the auto alert declares the context')
+	for (const name of ['tone-custom', '[--ui-tone-source:var(--ui-surface-source)]', 'ui-paint-solid', 'bg-tone-9', 'text-tone-contrast']) assert.ok(custom.includes(name), name)
+	for (const name of ['tone-danger', 'ui-surface', 'ui-paint-soft', 'bg-tone-3', 'text-tone-11']) assert.ok(!custom.includes(name), `${name} gives way to the custom surface`)
 	assert.ok(plain.includes('ui-surface-neutral') && plain.includes('tone-neutral'))
 	assert.deepEqual(
 		openings(html, 'section').map((value) => /style="([^"]*)"/.exec(value)?.[1]),

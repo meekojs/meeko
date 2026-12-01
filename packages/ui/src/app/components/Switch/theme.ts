@@ -23,7 +23,7 @@ export const switchTheme = defineTheme({
 			...choiceInput,
 			'h-(--ui-switch-height) w-(--ui-switch-width) rounded-full',
 			// Unlike the box, an invalid switch keeps the danger border when checked.
-			'border-(length:--ui-border-width) border-solid border-ui-border-strong checked:border-ui-accent aria-[invalid=true]:border-danger',
+			'border-(length:--ui-border-width) border-solid border-ui-border-strong checked:border-ui-accent aria-[invalid=true]:border-ui-invalid',
 			'bg-ui-control group-hover:not-disabled:not-checked:bg-ui-control-hover checked:bg-ui-accent',
 			'before:m-0.5 before:block before:size-(--ui-switch-thumb) before:rounded-full before:bg-ui-muted checked:before:bg-ui-accent-foreground',
 			'checked:before:[translate:var(--ui-switch-travel)] [&:dir(rtl)]:checked:before:[translate:calc(-1*var(--ui-switch-travel))]',

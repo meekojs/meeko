@@ -2,8 +2,10 @@
 // from the shared catalog (`appearance()`), aimed at the `base` slot: `color` adds the class of its tone and
 // `variant` paints with its steps. A card is not a control, so it drops the pointer states of the catalog
 // (`not-disabled:hover:*`, `not-disabled:active:*`), which a <section> would match; a link card keeps them, because
-// it is a link. A card that paints a background is a surface (styles/surfaces.css): it declares the colors of the
-// context again for its content, so a button with `color="auto"` or a field inside it follows the card. The
+// it is a link. A card that paints a background is a surface (styles/surfaces.css): a colored one paints its root
+// with its tone (`ui-paint-*`) and its header, body and footer declare the colors of the context again for the
+// content (`ui-context-*`), so a button with `color="auto"` or a field inside it follows the card, and a card with
+// `color="auto"` can read the accent of its parent on its root; a neutral one is the neutral surface. The
 // transparent treatments (`outline`, `glass`, `plain`) consume the context of their parent. The space between the
 // content and the edge is `padding`, which <UICard> also fills from `density`. `defineTheme` merges the classes with
 // Tailwind Merge, so the `class` of the consumer wins over the one of the recipe.
@@ -12,6 +14,7 @@ import type { ThemeVariants } from '../../utils/theme'
 import { appearance } from '../../theme/base/appearance'
 import { inProse } from '../../theme/base/prose'
 import { stillTreatments } from '../../theme/base/still'
+import { paintedSurface, tintedColors } from '../../theme/base/surface'
 import { defineTheme } from '../../utils/theme'
 
 /** Tratamientos que admite una card: los del catálogo salvo `ghost` y `link`, que son de acciones. */
@@ -28,15 +31,19 @@ export const selection = appearance(options, { slot: 'base' })
 /** The treatments of the catalog for a static surface, without the pointer states. */
 const stillVariants = { ...selection.variants, variant: stillTreatments(selection.variants.variant) }
 
+/** The elements of a card that hold its content: each one declares the context of a colored card. */
+const contentSlots = ['header', 'body', 'footer'] as const
+
 /**
  * The surface each treatment establishes: a solid one on step 9 of its tone, a soft one on step 3 and a subtle one
- * on step 2 (`surface` paints step 2 too). Shared with <UILinkCard>. A neutral card is a neutral surface instead,
- * below: the context of the page, so its content looks as on the page.
+ * on step 2 (`surface` paints step 2 too), painted on the root and declared on the header, the body and the footer. A
+ * neutral filled card is the neutral surface instead, on its root: the context of the page, so its content looks as
+ * on the page. A neutral solid is a solid of the neutral scale.
  */
 export const cardSurfaces = [
-	{ variant: 'solid', class: { base: 'ui-surface-solid' } },
-	{ variant: 'soft', class: { base: 'ui-surface-soft' } },
-	{ variant: ['subtle', 'surface'], class: { base: 'ui-surface-subtle' } },
+	{ variant: 'solid', class: paintedSurface('solid', contentSlots) },
+	{ variant: 'soft', color: tintedColors, class: paintedSurface('soft', contentSlots) },
+	{ variant: ['subtle', 'surface'], color: tintedColors, class: paintedSurface('subtle', contentSlots) },
 	{ color: 'neutral', variant: ['surface', 'soft', 'subtle'], class: { base: 'ui-surface-neutral' } },
 ] as const
 
@@ -58,11 +65,19 @@ const neutralSurface = { color: 'neutral', variant: 'surface', class: { base: 'b
 const neutralSoft = { color: 'neutral', variant: 'soft', class: { base: 'bg-ui-control-hover text-ui-foreground [--ui-status-text:var(--ui-foreground)]', description: 'text-ui-muted' } } as const
 
 /**
- * `surface` (the prop of <UICard> and <UILinkCard>, a CSS color in `--ui-surface-source`): a solid surface of that
- * color whatever `variant` and `color` say. `ui-surface` brings its own tone and replaces those of `color` and of the
- * treatment in Tailwind Merge, and the background and text of the surface replace those of the treatment.
+ * `surface` on a component without `color` (a modal, a popover, a table…), a CSS color in `--ui-surface-source`: the
+ * custom surface. `ui-surface` brings its own tone and replaces a tone and a family in Tailwind Merge, and the
+ * background and text of the surface replace those of the recipe.
  */
 export const customSurface = 'ui-surface bg-ui-surface text-ui-foreground'
+
+/**
+ * `surface` on <UICard>, <UIAlert> and <UIToast>, a CSS color in `--ui-surface-source`: a solid surface of that color
+ * whatever `variant` and `color` say. The component paints it as the solid treatment (it passes `variant: 'solid'`),
+ * on the scale `tone-custom` synthesises from the source, which replaces the tone of `color` in Tailwind Merge; as
+ * every colored surface of these components, the root paints and the elements inside it declare the context.
+ */
+export const paintedCustomSurface = 'tone-custom [--ui-tone-source:var(--ui-surface-source)]'
 
 /** An app rule such as `.page p { color }` would leave the text of a solid unreadable. */
 const solidText = { variant: 'solid', class: { base: '[&_:where(p,li):not([class])]:text-inherit' } } as const

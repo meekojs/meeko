@@ -250,7 +250,7 @@ test('an invalid range marks its dates and describes them with a message', { tim
 		assert.equal(attribute(date, 'aria-invalid'), 'true')
 		assert.equal(attribute(date, 'aria-describedby'), `help ${id}`)
 	}
-	assert.ok(classes(tags(order, /type="date"/)[0]).includes('aria-[invalid=true]:border-danger'), 'the look of an invalid field')
+	assert.ok(classes(tags(order, /type="date"/)[0]).includes('aria-[invalid=true]:border-ui-invalid'), 'the look of an invalid field')
 	const long = await render(context, `<UIDateRange bind:maxDays="366" model:from="signal('2024-01-01')" model:to="signal('2025-01-01')" />`)
 	assert.match(long, /El rango no puede tener más de 366 días\./)
 	const below = await render(context, `<UIDateRange min="2026-01-01" model:from="signal('2025-12-31')" />`)

@@ -11,8 +11,10 @@ export type { VariantProps as ThemeVariants } from 'tailwind-variants/config'
  *
  * Las clases de `styles/tones.css` y `styles/surfaces.css` forman grupos propios: un tono (`tone-primary`,
  * `tone-auto`, `tone-crimson`…) sustituye a otro, una familia de superficie (`ui-surface-solid`, `-soft`,
- * `-subtle`, `-neutral`, `-raised`) a otra, y la superficie personalizada `ui-surface`, que trae su propio tono, a
- * ambos.
+ * `-subtle`, `-neutral`, `-raised`) a otra, una pintura (`ui-paint-solid`, `-soft`, `-subtle`) a otra y a una
+ * familia, y un contexto (`ui-context-solid`, `-soft`, `-subtle`) a otro. La superficie personalizada `ui-surface`,
+ * que trae su propio tono, y un tono, una familia o una pintura se sustituyen entre sí en cualquier orden: gana la
+ * última.
  *
  * Un tamaño de fuente no elimina un `leading-*` anterior: en Tailwind 4 `text-*` lee el interlineado de
  * `--tw-leading`, que fija `leading-*`, así que ambos se suman en cualquier orden. Un `text-sm/6` con
@@ -29,10 +31,15 @@ export const themeMergeConfig = {
 		classGroups: {
 			'ui-tone': [{ tone: [(value: string) => /^[a-z]+$/.test(value)] }],
 			'ui-surface-family': [{ 'ui-surface': ['solid', 'soft', 'subtle', 'neutral', 'raised'] }],
+			'ui-surface-paint': [{ 'ui-paint': ['solid', 'soft', 'subtle'] }],
+			'ui-surface-context': [{ 'ui-context': ['solid', 'soft', 'subtle'] }],
 			'ui-surface-custom': ['ui-surface'],
 		},
 		conflictingClassGroups: {
-			'ui-surface-custom': ['ui-tone', 'ui-surface-family'],
+			'ui-surface-custom': ['ui-tone', 'ui-surface-family', 'ui-surface-paint'],
+			'ui-tone': ['ui-surface-custom'],
+			'ui-surface-family': ['ui-surface-custom', 'ui-surface-paint'],
+			'ui-surface-paint': ['ui-surface-custom', 'ui-surface-family'],
 		},
 	},
 	override: {

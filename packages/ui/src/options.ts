@@ -8,7 +8,9 @@ import { validateDefaults } from './defaults'
  * The variables each option sets. `surface` and `surfaceHover` predate the split into surfaces and
  * controls, so they set every one of them. The colors also set the steps of their scale that the recipes
  * paint with (`bg-primary-9`, `hover:bg-primary-10`, `bg-primary-3`, `text-primary-11`, `bg-danger-9`…):
- * otherwise a solid button would keep the palette's primary.
+ * otherwise a solid button would keep the palette's primary. `borderStrong` is the strong border of a panel and the
+ * border of the form controls (`--ui-color-control-border`, which `--ui-border-strong` reads on the page and the
+ * neutral surfaces): a field or a hovered link card follows it.
  */
 const tokenNames = {
 	primary: ['--ui-color-primary', '--ui-color-primary-9'],
@@ -20,7 +22,7 @@ const tokenNames = {
 	textSoft: ['--ui-color-text-soft'],
 	muted: ['--ui-color-text-soft'],
 	border: ['--ui-color-border'],
-	borderStrong: ['--ui-color-border-strong'],
+	borderStrong: ['--ui-color-border-strong', '--ui-color-control-border'],
 	danger: ['--ui-color-danger', '--ui-color-danger-text', '--ui-color-danger-9', '--ui-color-danger-11'],
 	ring: ['--ui-color-ring'],
 	radius: ['--ui-radius-md'],

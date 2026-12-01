@@ -1,6 +1,6 @@
 // The look of <UIToast> and of the host of the toasts in <UIApp>: the box, the actions and the close button of
 // <UIAlert> (../../theme/base/message.ts), raised and in the corner. A toast with a background is a surface, as an
-// alert; the neutral one is the raised surface. It is painted in <UIApp>, so its context is the one of the app and
+// alert (painted on its root, declared on its content and its close button); the neutral one is the raised surface. It is painted in <UIApp>, so its context is the one of the app and
 // not the one of the place where `useToast().add()` was called. What stays in feedback.css: the pseudo-elements of the View
 // Transition that closes a toast, which belong to the document, and the keyframes.
 import type { ThemeVariants } from '../../utils/theme'
@@ -38,7 +38,7 @@ export const toastTheme = defineTheme({
 		dismiss: messageDismiss,
 	},
 	variants: messageSelection.variants,
-	compoundVariants: [...messageSurfaces, ...messageCompounds('ui-surface-raised border-ui-border bg-ui-surface text-ui-foreground')],
+	compoundVariants: [...messageSurfaces(['content', 'dismiss']), ...messageCompounds('ui-surface-raised border-ui-border bg-ui-surface text-ui-foreground')],
 	defaultVariants: { variant: 'soft', color: 'neutral' },
 })
 

@@ -3,7 +3,7 @@
  * a class that paints its background and its text and declares the whole set again, because a token that reads
  * another one with var() is resolved on the element that declares it: a token declared only on :root would keep
  * the colors of the page inside a colored card. The recipes read the context through theme.css (`text-ui-foreground`,
- * `border-ui-border-strong`, `bg-ui-control`, `outline-ui-focus/25`…) and `color="auto"` through `tone-auto`
+ * `border-ui-border-strong`, `bg-ui-control`, `outline-ui-focus`…) and `color="auto"` through `tone-auto`
  * (tones.css), the accent of the nearest surface.
  *
  *   --ui-surface                       the background of the surface
@@ -17,6 +17,7 @@
  *   --ui-accent-1…12, -contrast(-hover)    the scale of the accent: what `color="auto"` paints with
  *   --ui-autofill                      the tint of a field the browser filled in
  *   --ui-status-text                   a text with a meaning (good, bad): unset where it keeps its own tone
+ *   --ui-invalid                       the border of an invalid control (3:1): danger, or the text on a colored one
  *
  * Besides the tokens, every surface sets `accent-color` and `caret-color`, so that a native control or the caret
  * inside a nested surface follows it; and a theme inside another (`[data-theme]` that is not the root) is painted, so
@@ -28,7 +29,8 @@
  * The page and the neutral surfaces (ui-surface-neutral, ui-surface-raised) read the semantic tokens of tokens.css,
  * so a page without colored surfaces looks as before and `ui.tokens` still reaches it; their accent is primary.
  * The colored ones derive from the tone declared on the same element (tones.css): ui-surface-solid on step 9,
- * ui-surface-soft on step 3, ui-surface-subtle on step 2. ui-surface is a solid of any color: the scale of
+ * ui-surface-soft on step 3, ui-surface-subtle on step 2; or, split into a paint and a context for a component that
+ * is a tone too (ui-paint-* on its root, ui-context-* inside it, below), from the tone of the element around. ui-surface is a solid of any color: the scale of
  * --ui-surface-source (tones.css). The mixes of a solid surface do not guarantee a contrast by themselves: the tests
  * in a real browser compute the effective one.
  *
@@ -71,6 +73,7 @@
 	--ui-accent-contrast-hover: var(--ui-color-primary-contrast-hover);
 	/* A text with a meaning keeps its own tone (`var(--ui-status-text, var(--ui-tone-11))`): see the solid surface. */
 	--ui-status-text: initial;
+	--ui-invalid: var(--ui-color-danger);
 }
 
 /* The neutral surface is already step 2: its panel is the next one, the step of a control. */
@@ -92,9 +95,12 @@
  * near-black would not be seen). Its accent is inverted: `color="auto"` paints a solid with the contrast color and
  * writes on it with the solid. --ui-status-text is the color of a text with a meaning (the change of a <UIStat>):
  * on a colored surface the meaning is not told by color, so it is the foreground, and the arrow and the sign say it.
+ * So is the border of an invalid control (--ui-invalid), on every colored surface: danger would vanish on a red one
+ * and not reach 3:1 on many others; the text is stronger than the border of a valid control, and the message says why.
  */
 .ui-surface-solid,
-.ui-surface {
+.ui-surface,
+.ui-context-solid {
 	/* Without relative color the fills mix the contrast color in, which does not guarantee the text on them. */
 	--ui-surface-shade: var(--ui-tone-contrast);
 	--ui-surface: var(--ui-tone-9);
@@ -113,6 +119,7 @@
 	--ui-selected: color-mix(in oklab, var(--ui-surface-shade) 24%, var(--ui-tone-9));
 	--ui-focus: var(--ui-tone-contrast);
 	--ui-status-text: var(--ui-tone-contrast);
+	--ui-invalid: var(--ui-tone-contrast);
 	--ui-accent-1: color-mix(in oklab, var(--ui-surface-shade) 5%, var(--ui-tone-9));
 	--ui-accent-2: color-mix(in oklab, var(--ui-surface-shade) 10%, var(--ui-tone-9));
 	--ui-accent-3: color-mix(in oklab, var(--ui-surface-shade) 15%, var(--ui-tone-9));
@@ -130,19 +137,26 @@
 }
 
 /*
- * The shade, where the browser has relative color. The contrast is white or black (the -contrast tokens and
- * contrast-color() are), so the OKLCH lightness L of a mix of 40 % of the solid and 60 % of its contrast tells both
- * apart: with white text L is 0.6 + 0.4 × the lightness of the solid (0.6 to 1), with black text 0.4 × it (0 to
- * 0.4). Under white text the shade is black (away from the text) for a solid lighter than 0.4 (L from 0.76) and white
- * for a darker one; under black text it is white for a solid darker than 0.8 (L under 0.32) and black for a lighter
- * one. The hovered solid of `color="auto"` is the contrast color mixed with the solid, so its text, the solid, goes a
- * quarter of the way to the opposite of the contrast color: black under a white button, white under a black one.
+ * The shade, where the browser has relative color. --ui-surface-side is white where the solid is lighter than its
+ * text and black where it is darker: the OKLCH lightness of a mix of half the solid and half the inverse of its text
+ * is 0.5 + (L of the solid - L of the text) / 2. The text is white or black on a solid of the palette (the -contrast
+ * tokens and contrast-color() are), but not on the inverted solid of `color="auto"` inside another solid, whose text
+ * is the color of the outer one. Then the lightness of a mix of half the solid and half the side, under 0.5 under a
+ * lighter text and from 0.5 under a darker one, gives the shade: under a lighter text it is black (away from the
+ * text) for a solid lighter than 0.4 (L over 0.2) and white for a darker one; under a darker text it is white for a
+ * solid darker than 0.8 (L under 0.9) and black for a lighter one. The solid of `color="auto"` is the text of the
+ * surface, and its own text is the solid a quarter of the way to the side, away from the button (two fifths under the
+ * pointer, where the button is the text mixed with the solid): so an auto card inside a solid, which is the inverted
+ * solid, writes with a color that keeps the contrast of its fills, and an auto button there reads on its own.
  */
 @supports (color: oklch(from red l c h)) {
 	.ui-surface-solid,
-	.ui-surface {
-		--ui-surface-shade: oklch(from color-mix(in oklab, var(--ui-tone-9) 40%, var(--ui-tone-contrast)) calc(clamp(0, (0.32 - l) * 10000, 1) + clamp(0, (l - 0.5) * 10000, 1) - clamp(0, (l - 0.76) * 10000, 1)) 0 0);
-		--ui-accent-contrast-hover: color-mix(in oklab, var(--ui-tone-9) 75%, oklch(from var(--ui-tone-contrast) clamp(0, (0.5 - l) * 10000, 1) 0 0));
+	.ui-surface,
+	.ui-context-solid {
+		--ui-surface-side: oklch(from color-mix(in oklab, var(--ui-tone-9) 50%, oklch(from var(--ui-tone-contrast) calc(1 - l) 0 0)) clamp(0, (l - 0.5) * 10000, 1) 0 0);
+		--ui-surface-shade: oklch(from color-mix(in oklab, var(--ui-tone-9) 50%, var(--ui-surface-side)) calc(clamp(0, (0.2 - l) * 10000, 1) + clamp(0, (l - 0.5) * 10000, 1) - clamp(0, (l - 0.9) * 10000, 1)) 0 0);
+		--ui-accent-contrast: color-mix(in oklab, var(--ui-tone-9) 75%, var(--ui-surface-side));
+		--ui-accent-contrast-hover: color-mix(in oklab, var(--ui-tone-9) 60%, var(--ui-surface-side));
 	}
 }
 
@@ -151,10 +165,16 @@
  * not reach 3:1 on step 3 in every scale), and the accent is its tone, moved up so that the backgrounds of soft and
  * hovered controls do not match the surface. Step 11 reaches 4.5:1 on steps 2 and 3, not on the fills above them,
  * so the text of the accent goes a third of the way to step 12; on a soft surface the fill of a checked control
- * (step 9) goes a little towards step 12 too, to reach 3:1 on step 3 in the dark scales.
+ * (step 9) goes a little towards step 12 too, to reach 3:1 on step 3 in the dark scales (4 %: in a soft box of
+ * `color="auto"` inside the surface it goes twice, and its white text keeps 4.5:1). In the dark theme the soft fills
+ * of the accent (its steps 2 and 3, also the background of an auto soft or subtle box inside the surface) go below
+ * the surface instead of above it: on step 4 no fill of a white-text step 9 reaches 3:1 and keeps 4.5:1 with its
+ * text, so a box of the accent there could not hold a checked control. --ui-dark (tokens.css) picks the step.
  */
 .ui-surface-soft,
-.ui-surface-subtle {
+.ui-surface-subtle,
+.ui-context-soft,
+.ui-context-subtle {
 	--ui-foreground: var(--ui-tone-12);
 	--ui-foreground-muted: color-mix(in oklab, var(--ui-tone-11) 75%, var(--ui-tone-12));
 	--ui-foreground-subtle: var(--ui-tone-11);
@@ -163,6 +183,7 @@
 	--ui-border-strong: var(--ui-tone-11);
 	--ui-focus: var(--ui-tone-11);
 	--ui-status-text: var(--ui-tone-12);
+	--ui-invalid: var(--ui-tone-12);
 	--ui-accent-9: var(--ui-tone-9);
 	--ui-accent-10: var(--ui-tone-10);
 	--ui-accent-11: color-mix(in oklab, var(--ui-tone-11) 65%, var(--ui-tone-12));
@@ -171,7 +192,8 @@
 	--ui-accent-contrast-hover: var(--ui-tone-contrast-hover);
 }
 
-.ui-surface-soft {
+.ui-surface-soft,
+.ui-context-soft {
 	--ui-surface: var(--ui-tone-3);
 	--ui-control: var(--ui-tone-4);
 	--ui-control-hover: var(--ui-tone-5);
@@ -181,17 +203,19 @@
 	--ui-active: var(--ui-tone-5);
 	--ui-selected: var(--ui-tone-5);
 	--ui-accent-1: var(--ui-tone-2);
-	--ui-accent-2: var(--ui-tone-4);
-	--ui-accent-3: var(--ui-tone-4);
+	/* Under the surface in the dark theme (--ui-dark), above it in the light one: see the comment of the soft surface. */
+	--ui-accent-2: color-mix(in oklab, var(--ui-tone-4) calc(100% - var(--ui-dark, 0) * 100%), var(--ui-tone-2));
+	--ui-accent-3: color-mix(in oklab, var(--ui-tone-4) calc(100% - var(--ui-dark, 0) * 100%), var(--ui-tone-2));
 	--ui-accent-4: var(--ui-tone-5);
 	--ui-accent-5: var(--ui-tone-6);
 	--ui-accent-6: var(--ui-tone-7);
 	--ui-accent-7: var(--ui-tone-8);
 	--ui-accent-8: var(--ui-tone-8);
-	--ui-accent-9: color-mix(in oklab, var(--ui-tone-9) 95%, var(--ui-tone-12));
+	--ui-accent-9: color-mix(in oklab, var(--ui-tone-9) 96%, var(--ui-tone-12));
 }
 
-.ui-surface-subtle {
+.ui-surface-subtle,
+.ui-context-subtle {
 	--ui-surface: var(--ui-tone-2);
 	--ui-control: var(--ui-tone-3);
 	--ui-control-hover: var(--ui-tone-4);
@@ -202,7 +226,7 @@
 	--ui-selected: var(--ui-tone-4);
 	--ui-accent-1: var(--ui-tone-1);
 	--ui-accent-2: var(--ui-tone-3);
-	--ui-accent-3: var(--ui-tone-4);
+	--ui-accent-3: color-mix(in oklab, var(--ui-tone-4) calc(100% - var(--ui-dark, 0) * 100%), var(--ui-tone-3));
 	--ui-accent-4: var(--ui-tone-5);
 	--ui-accent-5: var(--ui-tone-6);
 	--ui-accent-6: var(--ui-tone-6);
@@ -212,8 +236,9 @@
 
 /*
  * What derives from the context, declared again on every one of them so that it follows the nearest surface:
- * the accent and the caret of the native controls, the autofill tint and the tokens of the focus ring of the rules not on Tailwind yet (--ui-focus-ring,
- * --ui-focus-ring-color) and of the active option (--ui-option-active-ring).
+ * the accent and the caret of the native controls, the autofill tint, the focus indicator of the rules not on
+ * Tailwind (--ui-focus-ring, the solid line for `outline`, and --ui-focus-halo, the soft halo for `box-shadow`) and
+ * the active option (--ui-option-active-ring).
  */
 :root,
 [data-theme],
@@ -222,12 +247,17 @@
 .ui-surface-soft,
 .ui-surface-subtle,
 .ui-surface-neutral,
-.ui-surface-raised {
+.ui-surface-raised,
+.ui-context-solid,
+.ui-context-soft,
+.ui-context-subtle {
 	accent-color: var(--ui-accent-9);
 	caret-color: var(--ui-accent-11);
 	--ui-autofill: var(--ui-accent-2);
-	--ui-focus-ring-color: color-mix(in oklab, var(--ui-focus) 25%, transparent);
+	--ui-focus-ring-color: var(--ui-focus);
 	--ui-focus-ring: var(--ui-focus-ring-width) solid var(--ui-focus-ring-color);
+	--ui-focus-halo-color: color-mix(in oklab, var(--ui-focus) 25%, transparent);
+	--ui-focus-halo: 0 0 0 var(--ui-focus-halo-spread) var(--ui-focus-halo-color);
 	--ui-option-active-ring: inset 0 0 0 var(--ui-border-width) var(--ui-focus);
 }
 
@@ -242,13 +272,37 @@
 	color: var(--ui-foreground);
 }
 
+/*
+ * A colored surface that is also a tone of the context (`color="auto"` on a card, a link card, an alert or a toast)
+ * splits in two: its root only paints itself with the tone it declares, and the elements inside it declare the
+ * context. An element cannot read the accent of its parent in its tone (`--ui-tone-9: var(--ui-accent-9)`) and declare
+ * the accent of its content from that tone (`--ui-accent-9: var(--ui-tone-contrast)`) at the same time: both would be
+ * a cycle, and every color of the box would be invalid. A ui-paint-* class declares no token of the context, so the
+ * root, its border and its own focus ring are those of the surface around it; its children, with the ui-context-*
+ * class of the same family, inherit its --ui-tone-* and declare from it what ui-surface-* declares.
+ */
+.ui-paint-solid {
+	background-color: var(--ui-tone-9);
+	color: var(--ui-tone-contrast);
+}
+
+.ui-paint-soft {
+	background-color: var(--ui-tone-3);
+	color: var(--ui-tone-12);
+}
+
+.ui-paint-subtle {
+	background-color: var(--ui-tone-2);
+	color: var(--ui-tone-12);
+}
+
 /* A theme inside another is an island: it paints itself, or its tokens would change nothing that can be seen. */
 [data-theme]:not(:root) {
 	background-color: var(--ui-surface);
 	color: var(--ui-foreground);
 }
 
-/* More contrast: the separators take the strong border and the focus halo the full color. */
+/* More contrast: the separators take the strong border (the line of the focus already reaches 3:1). */
 @media (prefers-contrast: more) {
 	:root,
 	[data-theme],
@@ -257,8 +311,10 @@
 	.ui-surface-soft,
 	.ui-surface-subtle,
 	.ui-surface-neutral,
-	.ui-surface-raised {
+	.ui-surface-raised,
+	.ui-context-solid,
+	.ui-context-soft,
+	.ui-context-subtle {
 		--ui-border: var(--ui-border-strong);
-		--ui-focus-ring-color: var(--ui-focus);
 	}
 }

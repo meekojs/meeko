@@ -6,7 +6,7 @@
 	import { uiTheme } from '../../utils/defaults'
 	import { icons } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
-	import { customSurface } from '../Card/theme'
+	import { paintedCustomSurface } from '../Card/theme'
 	import * as Icon from '../internal/Icon.meeko'
 	import { alertTheme } from './theme'
 
@@ -20,16 +20,16 @@
 
 	const visible = signal(true)
 	const text = uiMessages().feedback
-	const classes = computed(() => alertTheme({ variant, color }))
+	const classes = computed(() => alertTheme({ variant: surface ? 'solid' : variant, color }))
 
-	/** A surface of any color: its source goes before the style of the instance, which can still override it. */
+	/** A solid surface of any color: its source goes before the style of the instance, which can still override it. */
 	const surfaceStyle = () => (surface ? ['--ui-surface-source: ' + surface, style].filter(Boolean).join('; ') : style)
 </script>
 
 <template>
 	<section
 		if:when="visible.value"
-		bind:class="classes.value.base({ class: [surface ? customSurface : undefined, theme.ui.base, theme.class] })"
+		bind:class="classes.value.base({ class: [surface ? paintedCustomSurface : undefined, theme.ui.base, theme.class] })"
 		bind:style="surfaceStyle()"
 		bind:role="role ?? (color === 'danger' ? 'alert' : 'note')"
 		bind="rest"

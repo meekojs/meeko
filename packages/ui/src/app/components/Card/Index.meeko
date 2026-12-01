@@ -3,7 +3,7 @@
 	import type { UICardProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
-	import { cardTheme, customSurface } from './theme'
+	import { cardTheme, paintedCustomSurface } from './theme'
 
 	const { title, headingId, description, variant, color, surface, radius, elevation, density, padding, actionsWrap, ui: ownUi, class: ownClass, style, ...rest } = defineProps<UICardProps>()
 
@@ -19,12 +19,12 @@
 	/** The props of the card win over `ui.defaults`, and `padding` over `density` at each level. */
 	const paddingOf = () => padding ?? (density ? densityPadding[density] : (theme.defaults?.padding ?? densityPadding[theme.defaults?.density ?? 'normal']))
 
-	/** A surface of any color: its source goes before the style of the instance, which can still override it. */
+	/** A solid surface of any color: its source goes before the style of the instance, which can still override it. */
 	const surfaceStyle = () => (surface ? ['--ui-surface-source: ' + surface, style].filter(Boolean).join('; ') : style)
 
 	const classes = cardTheme()
 	const variants = () => ({
-		variant: variant ?? theme.defaults?.variant,
+		variant: surface ? 'solid' : (variant ?? theme.defaults?.variant),
 		color: color ?? theme.defaults?.color,
 		radius: radius ?? theme.defaults?.radius,
 		elevation: elevation ?? theme.defaults?.elevation,
@@ -36,7 +36,7 @@
 
 <template>
 	<section
-		bind:class="classes.base({ ...variants(), class: [surface ? customSurface : undefined, theme.ui.base, theme.class] })"
+		bind:class="classes.base({ ...variants(), class: [surface ? paintedCustomSurface : undefined, theme.ui.base, theme.class] })"
 		bind:style="surfaceStyle()"
 		bind:aria-labelledby="title && !snippets.header ? titleId : rest['aria-labelledby']"
 		bind="rest"

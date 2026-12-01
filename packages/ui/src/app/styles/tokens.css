@@ -13,6 +13,8 @@
  */
 :root,
 [data-theme] {
+	/* 1 in the dark theme: a rule of a context that picks a step by theme mixes 100 % of one of them (surfaces.css). */
+	--ui-dark: 0;
 	/* Backgrounds */
 	--ui-color-bg: var(--ui-color-surface-1);
 	--ui-color-bg-subtle: var(--ui-color-surface-2);
@@ -39,7 +41,6 @@
 	/* Browser surfaces */
 	--ui-color-ring: var(--ui-color-primary-9);
 	--ui-color-selection: var(--ui-color-primary-5);
-	--ui-color-autofill: var(--ui-color-primary-2);
 
 	/* Primary: --ui-color-primary-contrast comes with the other scales, below */
 	--ui-color-primary: var(--ui-color-primary-9);
@@ -194,12 +195,17 @@
 	--ui-radius-full: 999px;
 	--ui-border-width: 1px;
 	/*
-	 * The focus ring is a halo: the focus color of the context (--ui-focus, --ui-color-ring on the page) at 25 %, 3px
-	 * wide and stuck to the element; a field also turns its border that color. Its color and the shorthand
-	 * --ui-focus-ring are colors of the context, in surfaces.css.
+	 * The focus indicator: a solid line of the focus color of the context (--ui-focus, --ui-color-ring on the page,
+	 * 3:1 on its surface), 2px wide and stuck to the element, and outside it a halo of that color at 25 %, 2px more; a
+	 * field also turns its border that color. The spreads are those of the halo, measured from the edge of the element
+	 * (outward) or from inside its border (inward), under the line. The colors and the shorthands --ui-focus-ring and
+	 * --ui-focus-halo are of the context, in surfaces.css.
 	 */
-	--ui-focus-ring-width: 3px;
+	--ui-focus-ring-width: 2px;
 	--ui-focus-ring-offset: 0px;
+	--ui-focus-halo-width: 2px;
+	--ui-focus-halo-spread: calc(var(--ui-focus-ring-offset) + var(--ui-focus-ring-width) + var(--ui-focus-halo-width));
+	--ui-focus-halo-spread-inset: calc(var(--ui-focus-ring-width) + var(--ui-focus-halo-width));
 
 	/* Controls: touch screens get taller ones and a text size that does not make iOS zoom in */
 	--ui-control-height-xs: 1.5rem;
@@ -366,6 +372,7 @@
 
 :root[data-theme='dark'],
 [data-theme='dark'] {
+	--ui-dark: 1;
 	--ui-color-ring: var(--ui-color-primary-11);
 	/* On pure black, panels rise by getting lighter; shadows only separate what overlaps. */
 	--ui-color-surface-raised: var(--ui-color-surface-3);

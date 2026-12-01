@@ -55,6 +55,7 @@ const probes = `<script lang="ts">
 		<span data-probe="input"><UIInput model="text" bind:aria-label="'Campo ' + props.id" /></span>
 		<span data-probe="focus"><UIButton size="sm" variant="solid" color="auto">Foco</UIButton></span>
 		<span data-probe="placeholder"><UIInput model="empty" placeholder="Buscar" bind:aria-label="'Vacío ' + props.id" /></span>
+		<span data-probe="invalid"><UIInput model="text" invalid bind:aria-label="'Inválido ' + props.id" /></span>
 		<span data-probe="badge"><UIBadge>Neutro</UIBadge></span>
 		<span each:of="badges" each:as="variant" each:key="variant" bind:data-probe="'badge-' + variant"><UIBadge color="auto" bind:variant="variant">{variant}</UIBadge></span>
 		<span data-probe="segmented"><UISegmentedControl hideLegend size="sm" model="choice" bind:name="uid + '-segment'" bind:legend="'Vista ' + props.id" bind:options="options" /></span>
@@ -118,8 +119,56 @@ const page = `<script lang="ts">
 </template>
 `
 
+/**
+ * `color="auto"` on the components that are a tone and a surface at once: a card, an alert, a link card and a toast in
+ * every family, on the page, inside a solid and a soft surface, three auto cards one inside the other and two auto
+ * siblings, beside the explicit cards they must equal. Their root paints with the accent of its parent and their
+ * content declares the context (styles/surfaces.css): on one element, both would be a cycle and paint nothing.
+ */
+const autoFamilies = ['solid', 'soft', 'subtle', 'surface']
+const alertFamilies = ['solid', 'soft', 'surface']
+const autoSet = (prefix) => `
+			<UICard each:of="cardFamilies" each:as="variant" each:key="variant" color="auto" bind:variant="variant" bind:title="'${prefix} ' + variant" bind:data-auto="'${prefix}-card-' + variant"><ColorProbes bind:id="'${prefix}-card-' + variant" /></UICard>
+			<UIAlert each:of="alertFamilies" each:as="variant" each:key="variant" color="auto" bind:variant="variant" title="Aviso" bind:data-auto="'${prefix}-alert-' + variant"><ColorProbes bind:id="'${prefix}-alert-' + variant" /></UIAlert>
+			<UILinkCard each:of="cardFamilies" each:as="variant" each:key="variant" href="#" color="auto" bind:variant="variant" title="Enlace" description="Descripción" bind:data-auto="'${prefix}-link-' + variant" />
+			<div data-auto-toast="${prefix}"><UIToast color="auto" variant="solid" text="Hecho" bind:duration="0" /></div>`
+const autoPage = `<script lang="ts">
+	const cardFamilies = ${JSON.stringify(autoFamilies)} as const
+	const alertFamilies = ${JSON.stringify(alertFamilies)} as const
+</script>
+
+<template>
+	<main style="padding: 24px; display: grid; gap: 16px;">
+		<UICard each:of="cardFamilies" each:as="variant" each:key="variant" color="primary" bind:variant="variant" bind:title="'ref ' + variant"><ColorProbes bind:id="'ref-' + variant" /></UICard>
+		<UICard variant="solid" color="danger" title="Peligro"><ColorProbes id="ref-danger" /></UICard>
+		<UICard variant="surface" color="neutral" title="Neutra"><ColorProbes id="ref-neutral" /></UICard>
+		${autoSet('page')}
+		<UICard variant="solid" color="primary" title="Sólida">
+			<ColorProbes id="outer-solid" />
+			${autoSet('solid')}
+		</UICard>
+		<UICard variant="soft" color="primary" title="Suave">
+			<ColorProbes id="outer-soft" />
+			${autoSet('soft')}
+		</UICard>
+		<UICard color="auto" variant="solid" title="Uno" data-auto="chain-1">
+			<ColorProbes id="chain-1" />
+			<UICard color="auto" variant="solid" title="Dos" data-auto="chain-2">
+				<ColorProbes id="chain-2" />
+				<UICard color="auto" variant="solid" title="Tres" data-auto="chain-3"><ColorProbes id="chain-3" /></UICard>
+			</UICard>
+		</UICard>
+		<UICard variant="solid" color="danger" title="Hermanas">
+			<UICard color="auto" variant="solid" title="A" data-auto="sibling-a"><ColorProbes id="sibling-a" /></UICard>
+			<UICard color="auto" variant="solid" title="B" data-auto="sibling-b"><ColorProbes id="sibling-b" /></UICard>
+			<UICard variant="surface" color="neutral" title="Neutra"><ColorProbes id="sibling-neutral" /></UICard>
+		</UICard>
+	</main>
+</template>
+`
+
 const route = "import { definePage } from '@meekojs/meeko/framework'\nexport const route = definePage({ render: 'prerender' })\n"
-const files = { 'app/components/ColorProbes.meeko': probes, 'app/pages/contrast.meeko': page, 'app/pages/contrast.route.ts': route }
+const files = { 'app/components/ColorProbes.meeko': probes, 'app/pages/contrast.meeko': page, 'app/pages/contrast.route.ts': route, 'app/pages/auto.meeko': autoPage, 'app/pages/auto.route.ts': route }
 
 /**
  * Runs in the page: the effective contrast of every check of every `[data-probes]` block (or of `only`). Each check is
@@ -195,12 +244,14 @@ function measure(only) {
 			const button = holder.querySelector('button')
 			const backdrop = background(button)
 			add(`button:${holder.dataset.probe}`, resolve(globalThis.getComputedStyle(button).color, backdrop), backdrop, 4.5)
-			if (holder.dataset.probe.startsWith('explicit-')) values[surface][holder.dataset.probe] = backdrop
+			if (holder.dataset.probe.startsWith('explicit-') || holder.dataset.probe === 'auto-solid') values[surface][holder.dataset.probe] = backdrop
 		}
 		const field = find('input', 'input')
 		const fieldBackdrop = background(field)
 		add('input:text', resolve(globalThis.getComputedStyle(field).color, fieldBackdrop), fieldBackdrop, 4.5)
 		add('input:border', resolve(globalThis.getComputedStyle(field).borderTopColor, base), base, 3)
+		// An invalid field keeps a border of 3:1 on every surface: danger, or the text on a solid one.
+		add('input:invalid-border', resolve(globalThis.getComputedStyle(find('invalid', 'input')).borderTopColor, base), base, 3)
 		const empty = find('placeholder', 'input')
 		const emptyBackdrop = background(empty)
 		let placeholder = globalThis.getComputedStyle(empty, '::placeholder').color
@@ -299,14 +350,14 @@ const settle = (page) => page.evaluate(() => new Promise((done) => globalThis.re
 /** Transitions off: a color is read once it is final. */
 const still = '*, *::before, *::after { transition: none !important; animation: none !important; }'
 
-async function open(browser, origin, options = {}) {
+async function open(browser, origin, options = {}, path = '/contrast') {
 	const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, ...options })
 	const errors = []
 	page.on('pageerror', (error) => errors.push(error.message))
 	page.on('console', (message) => {
 		if ((message.type() === 'error' && !message.text().includes('404')) || /hydrat/i.test(message.text())) errors.push(message.text())
 	})
-	await page.goto(`${origin}/contrast`, { waitUntil: 'networkidle' })
+	await page.goto(`${origin}${path}`, { waitUntil: 'networkidle' })
 	if (options.javaScriptEnabled !== false) await page.waitForFunction(() => performance.getEntriesByName('meeko-hydration').length > 0)
 	await page.addStyleTag({ content: still })
 	return { page, errors }
@@ -408,41 +459,33 @@ test('contextual color: contrast, nesting, states, fallbacks and hydration in ev
 						await field.focus()
 						const ratio = await field.evaluate(stateRatio, { property: 'borderTopColor', against: 'surface' })
 						if (ratio < 3) lowFocus.push(`${await field.evaluate((element) => element.closest('[data-probes]').dataset.probes)}: ${ratio.toFixed(2)}`)
-						// The next stop is a button: the keyboard gives it the visible focus, a halo of the focus color.
+						// The next stop is a button: the keyboard gives it the visible focus, a line of the focus color and its halo.
 						await page.keyboard.press('Tab')
 						const focused = await page.evaluateHandle(() => globalThis.document.activeElement)
 						const halo = await focused.evaluate((element) => {
 							const style = globalThis.getComputedStyle(element)
-							return { tag: element.tagName, style: style.outlineStyle, width: parseFloat(style.outlineWidth) }
+							return { tag: element.tagName, style: style.outlineStyle, width: parseFloat(style.outlineWidth), shadow: style.boxShadow }
 						})
 						halo.ratio = await focused.evaluate(stateRatio, { property: 'outlineColor', against: 'surface' })
+						halo.surface = await focused.evaluate((element) => element.closest('[data-probes]').dataset.probes)
 						halos.push(halo)
 					}
 					assert.deepEqual(lowFocus, [], 'focused field')
 					for (const halo of halos) {
 						assert.equal(halo.tag, 'BUTTON')
 						assert.equal(halo.style, 'solid')
-						assert.ok(halo.width >= 2, 'a visible ring')
+						assert.ok(halo.width >= 2, 'a visible line')
+						assert.match(halo.shadow, /(?:rgb|oklab|color)\(/, 'and its halo')
 					}
-					// The halo is the focus color at 25 %, a soft ring that does not reach 3:1 (on the page either): who asks for
-					// more contrast gets the full color, which does.
-					t.diagnostic(`${engine} ${theme} halo of a focused button: min ${Math.min(...halos.map((halo) => halo.ratio)).toFixed(2)}`)
+					// The indicator is a solid line of the focus color: 3:1 on the surface around it, in every context.
+					t.diagnostic(`${engine} ${theme} line of a focused button: min ${Math.min(...halos.map((halo) => halo.ratio)).toFixed(2)}`)
+					assert.deepEqual(
+						halos.filter((halo) => halo.ratio < 3).map((halo) => `${halo.surface}: ${halo.ratio.toFixed(2)}`),
+						[],
+						'the focus indicator',
+					)
 					assert.deepEqual(errors, [])
 					await page.close()
-					// Firefox applies an emulated preference only to the pages opened with it.
-					const { page: more } = await open(browser, origin, { contrast: 'more' })
-					await setTheme(more, theme)
-					const moreFields = more.locator('[data-probe="input"] input')
-					const lowHalo = []
-					for (let index = 0; index < (await moreFields.count()); index++) {
-						await moreFields.nth(index).focus()
-						await more.keyboard.press('Tab')
-						const focused = await more.evaluateHandle(() => globalThis.document.activeElement)
-						const ratio = await focused.evaluate(stateRatio, { property: 'outlineColor', against: 'surface' })
-						if (ratio < 3) lowHalo.push(`${await focused.evaluate((element) => element.closest('[data-probes]').dataset.probes)}: ${ratio.toFixed(2)}`)
-					}
-					assert.deepEqual(lowHalo, [], 'the focus ring with prefers-contrast: more')
-					await more.close()
 				})
 			}
 
@@ -540,6 +583,122 @@ test('contextual color: contrast, nesting, states, fallbacks and hydration in ev
 					})
 					assert.equal(ring.style, 'solid')
 					assert.ok(ring.width >= 2, 'the focus outline survives forced colors')
+					await page.close()
+				})
+			}
+		})
+	}
+})
+
+/**
+ * Runs in the page: every root marked `data-auto` (a card, an alert, a link card) and every toast, with its own
+ * background, the contrast of its text on it, and the contrast of its own focus color (it declares no context, so it is
+ * the one of the surface around it) on the backdrop of its parent.
+ */
+function autoRoots() {
+	const canvas = globalThis.document.createElement('canvas')
+	canvas.width = 1
+	canvas.height = 1
+	const context = canvas.getContext('2d', { willReadFrequently: true })
+	const resolve = (color, backdrop) => {
+		context.fillStyle = `rgb(${backdrop.join(' ')})`
+		context.fillRect(0, 0, 1, 1)
+		context.fillStyle = color
+		context.fillRect(0, 0, 1, 1)
+		const [red, green, blue] = context.getImageData(0, 0, 1, 1).data
+		return [red, green, blue]
+	}
+	const luminance = (rgb) => {
+		const [r, g, b] = rgb.map((channel) => {
+			const value = channel / 255
+			return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+		})
+		return 0.2126 * r + 0.7152 * g + 0.0722 * b
+	}
+	const ratio = (first, second) => {
+		const [lighter, darker] = [luminance(first), luminance(second)].sort((a, b) => b - a)
+		return (lighter + 0.05) / (darker + 0.05)
+	}
+	const background = (element) => {
+		const chain = []
+		for (let node = element; node; node = node.parentElement) chain.unshift(node)
+		let backdrop = [255, 255, 255]
+		for (const node of chain) backdrop = resolve(globalThis.getComputedStyle(node).backgroundColor, backdrop)
+		return backdrop
+	}
+	const roots = [...globalThis.document.querySelectorAll('[data-auto]'), ...[...globalThis.document.querySelectorAll('[data-auto-toast]')].map((holder) => holder.firstElementChild)]
+	return roots.map((root) => {
+		const id = root.dataset.auto ?? `${root.parentElement.dataset.autoToast}-toast`
+		const own = background(root)
+		const text = root.matches('a') ? root.querySelector('strong') : root.matches('section') ? root : root.querySelector('p')
+		const probe = globalThis.document.createElement('span')
+		probe.style.color = 'var(--ui-focus)'
+		root.append(probe)
+		const focus = globalThis.getComputedStyle(probe).color
+		probe.remove()
+		const outside = background(root.parentElement)
+		return {
+			id,
+			painted: globalThis.getComputedStyle(root).backgroundColor,
+			text: ratio(resolve(globalThis.getComputedStyle(text).color, own), own),
+			focus: ratio(resolve(focus, outside), outside),
+		}
+	})
+}
+
+test('color="auto" on a card, an alert, a link card and a toast paints the accent of its parent as a surface, in every engine', { timeout: 600_000 }, async (t) => {
+	const { origin } = await createNativeApp(t, files)
+	for (const [engine, launch] of Object.entries(engines)) {
+		await t.test(engine, async (t) => {
+			let browser
+			try {
+				browser = await launch()
+			} catch (error) {
+				if (engine === 'chromium') throw error
+				t.diagnostic(`${engine} is not installed: ${error.message.split('\n')[0]}`)
+				return
+			}
+			t.after(() => browser.close())
+			for (const theme of ['light', 'dark']) {
+				await t.test(theme, async () => {
+					const { page, errors } = await open(browser, origin, {}, '/auto')
+					await setTheme(page, theme)
+					const { results, values } = await page.evaluate(measure)
+					t.diagnostic(`${engine} ${theme} auto worst: ${worst(results)}`)
+					assert.deepEqual(failures(results), [])
+					const roots = await page.evaluate(autoRoots)
+					assert.equal(roots.length, 3 * (autoFamilies.length * 2 + alertFamilies.length + 1) + 5)
+					// Every root paints (the cycle left them transparent), with its text at 4.5:1 and its focus at 3:1 outside it.
+					assert.deepEqual(
+						roots.filter((root) => root.painted === 'rgba(0, 0, 0, 0)' || root.painted === 'transparent').map((root) => root.id),
+						[],
+						'every auto surface paints its background',
+					)
+					assert.deepEqual(
+						roots.filter((root) => root.text < 4.5 || root.focus < 3).map((root) => `${root.id}: text ${root.text.toFixed(2)}, focus ${root.focus.toFixed(2)}`),
+						[],
+					)
+					const same = (surface, other, message) => assert.deepEqual(values[surface].surface, values[other].surface, message)
+					// On the page, auto is primary: the same surface and the same content as the primary card of each family.
+					for (const variant of autoFamilies) {
+						same(`page-card-${variant}`, `ref-${variant}`, `${variant}: an auto card on the page is a primary one`)
+						assert.deepEqual(values[`page-card-${variant}`].text, values[`ref-${variant}`].text, `${variant}: with its text`)
+					}
+					// Inside a primary solid, the accent is inverted: an auto solid is the text of that card, and its content reads.
+					assert.deepEqual(values['solid-card-solid'].surface, values['outer-solid'].text, 'an auto solid inside a solid is its contrast color')
+					assert.notDeepEqual(values['solid-card-solid'].surface, values['outer-solid'].surface)
+					// Inside a soft one, it is the scale of that surface: an auto solid card is an auto solid button there.
+					for (const outer of ['solid', 'soft']) assert.deepEqual(values[`${outer}-card-solid`].surface, values[`outer-${outer}`]['auto-solid'], `${outer}: an auto solid card is the auto solid button of its parent`)
+					// Auto in auto in auto: primary, its contrast, and a solid of the text of that one, which writes with its surface.
+					same('chain-1', 'ref-solid', 'the first auto solid is primary')
+					assert.deepEqual(values['chain-2'].surface, values['chain-1'].text, 'the second one is the contrast color of the first')
+					assert.deepEqual(values['chain-3'].surface, values['chain-2'].text, 'the third one is the text of the second')
+					assert.deepEqual(values['chain-3'].text, values['chain-2'].surface, 'and writes with its surface')
+					// Two auto siblings inside a danger solid are the same, and neither changes its neutral sibling.
+					assert.deepEqual(values['sibling-a'], values['sibling-b'], 'siblings are isolated')
+					assert.deepEqual(values['sibling-a'].surface, values['ref-danger'].text, 'each one is the contrast color of the danger solid')
+					assert.deepEqual(values['sibling-neutral'], values['ref-neutral'], 'a neutral sibling reads the page')
+					assert.deepEqual(errors, [])
 					await page.close()
 				})
 			}

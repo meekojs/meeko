@@ -12,7 +12,7 @@ import type { linkCardTheme } from './theme'
  * `title` es el texto principal de la card, no el atributo HTML; los demás atributos llegan al `<a>`.
  * Su aspecto es la receta `linkCardTheme` de `@meekojs/ui/theme`, con los `variant`, `color`, `radius` y
  * `elevation` de `<UICard>` y sus mismos valores por defecto (`surface`, `neutral` y radio `lg`), más los
- * estados del puntero; `surface` la pinta de un color cualquiera. `ui` añade clases a sus slots: `base`, `title` y `description`.
+ * estados del puntero; `surface` la pinta de un color cualquiera. `ui` añade clases a sus slots: `base`, `title`, `description` y `content`.
  *
  * @since 1.8.0
  * @example

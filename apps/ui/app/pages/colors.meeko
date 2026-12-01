@@ -39,7 +39,7 @@
 		{ name: '--ui-border-strong', type: 'border-ui-border-strong', description: t('colors.tokens.borderStrong') },
 		{ name: '--ui-control / -hover / -active', type: 'bg-ui-control', description: t('colors.tokens.control') },
 		{ name: '--ui-hover / -active / -selected', type: 'hover:bg-ui-hover', description: t('colors.tokens.row') },
-		{ name: '--ui-focus', type: 'outline-ui-focus/25', description: t('colors.tokens.focus') },
+		{ name: '--ui-focus', type: 'outline-ui-focus', description: t('colors.tokens.focus') },
 		{ name: '--ui-accent-1 … 12', type: 'bg-ui-accent, text-ui-accent-text', description: t('colors.tokens.accent') },
 		{ name: '--ui-accent-contrast', type: 'text-ui-accent-foreground', description: t('colors.tokens.accentContrast') },
 		{ name: '--ui-autofill', type: 'bg-ui-autofill', description: t('colors.tokens.autofill') },

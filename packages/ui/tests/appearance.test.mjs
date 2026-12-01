@@ -138,16 +138,28 @@ test('defineTheme merges the theme utilities with Tailwind Merge', () => {
 	assert.doesNotMatch(buttonTheme({ color: 'danger', variant: 'solid', radius: '3xl', class: 'rounded-none' }), /rounded-3xl/)
 })
 
-test('a tone replaces another tone, a surface family another family, and the custom surface both', () => {
+test('a tone replaces another tone, a surface family, a paint or a context another one, and the custom surface and the others replace each other', () => {
 	assert.equal(mergeClasses('tone-primary bg-tone-9', 'tone-danger'), 'bg-tone-9 tone-danger')
 	assert.equal(mergeClasses('tone-neutral', 'tone-auto'), 'tone-auto')
 	assert.equal(mergeClasses('tone-neutral', 'tone-crimson'), 'tone-crimson')
 	assert.equal(mergeClasses('ui-surface-solid tone-primary', 'ui-surface-neutral'), 'tone-primary ui-surface-neutral')
 	assert.equal(mergeClasses('tone-primary ui-surface-soft bg-tone-3', 'ui-surface'), 'bg-tone-3 ui-surface')
-	// A tone and a surface family are different things: a solid primary card has both.
+	// Symmetric: whichever comes last wins, the custom surface or a tone, a family or a paint.
+	assert.equal(mergeClasses('ui-surface bg-ui-surface', 'tone-danger'), 'bg-ui-surface tone-danger')
+	assert.equal(mergeClasses('ui-surface', 'ui-surface-soft'), 'ui-surface-soft')
+	assert.equal(mergeClasses('ui-surface', 'ui-paint-solid'), 'ui-paint-solid')
+	assert.equal(mergeClasses('ui-paint-solid', 'ui-surface'), 'ui-surface')
+	// A paint and a family are the two ways of being a colored root; a context goes inside it.
+	assert.equal(mergeClasses('ui-paint-soft', 'ui-surface-neutral'), 'ui-surface-neutral')
+	assert.equal(mergeClasses('ui-surface-neutral', 'ui-paint-solid'), 'ui-paint-solid')
+	assert.equal(mergeClasses('ui-paint-solid', 'ui-paint-soft'), 'ui-paint-soft')
+	assert.equal(mergeClasses('ui-context-solid', 'ui-context-subtle'), 'ui-context-subtle')
+	assert.equal(mergeClasses('tone-primary ui-paint-solid', 'ui-context-solid'), 'tone-primary ui-paint-solid ui-context-solid')
+	// A tone and a surface family are different things: a solid primary card has both, on its root and its body.
 	assert.equal(mergeClasses('tone-primary', 'ui-surface-solid'), 'tone-primary ui-surface-solid')
-	const card = cardTheme({ variant: 'solid', color: 'primary' }).base().split(' ')
-	assert.ok(card.includes('tone-primary') && card.includes('ui-surface-solid'))
+	const card = cardTheme({ variant: 'solid', color: 'primary' })
+	assert.ok(card.base().split(' ').includes('tone-primary') && card.base().split(' ').includes('ui-paint-solid'))
+	assert.ok(card.body().split(' ').includes('ui-context-solid'))
 })
 
 test('the recipes keep the colors and the shared catalog', () => {

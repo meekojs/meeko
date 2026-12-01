@@ -51,7 +51,7 @@ test('UICard hydrates snippets, changes variant and color and supports both them
 	await chooseOption(page, page.getByLabel('Color', { exact: true }), 'primary')
 	const primary = (await card.getAttribute('class')).split(' ')
 	assert.ok(
-		['tone-primary', 'bg-tone-9', 'ui-surface-solid'].every((name) => primary.includes(name)),
+		['tone-primary', 'bg-tone-9', 'ui-paint-solid'].every((name) => primary.includes(name)),
 		'solid primary',
 	)
 	styles.primary = await card.evaluate((element) => globalThis.getComputedStyle(element).backgroundColor)
@@ -70,7 +70,7 @@ test('UICard hydrates snippets, changes variant and color and supports both them
 	assert.equal(await card.evaluate((element) => globalThis.getComputedStyle(element).backgroundColor), styles.surface.background, 'no hover state')
 	// The reading styles of the page's <UIProse> stop at the card: on a solid, the text must still be the card's.
 	const solidText = await page
-		.locator('section[class~="tone-primary"][class~="ui-surface-solid"]')
+		.locator('section[class~="tone-primary"][class~="ui-paint-solid"]')
 		.last()
 		.evaluate((element) => {
 			const color = (selector) => globalThis.getComputedStyle(element.querySelector(selector)).color

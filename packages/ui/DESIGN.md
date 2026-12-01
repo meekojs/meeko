@@ -29,7 +29,7 @@ Cada nivel consume el anterior, y sólo el tercero cambia de una superficie a ot
 
 ### Contexto
 
-Una superficie (`ui-surface-solid`, `-soft`, `-subtle`, `-neutral`, `-raised` y `ui-surface`, de `surfaces.css`) pinta su fondo y su texto y **vuelve a declarar** estos tokens para su contenido: una variable que usa `var()` se resuelve en el elemento que la declara, así que declararlos sólo en `:root` los congelaría con los colores de la página. La utilidad de Tailwind va en la segunda columna (`theme.css`, `@theme inline`).
+Una superficie (`ui-surface-solid`, `-soft`, `-subtle`, `-neutral`, `-raised` y `ui-surface`, de `surfaces.css`) pinta su fondo y su texto y **vuelve a declarar** estos tokens para su contenido: una variable que usa `var()` se resuelve en el elemento que la declara, así que declararlos sólo en `:root` los congelaría con los colores de la página. Un componente que es a la vez un tono y una superficie (`UICard`, `UILinkCard`, `UIAlert` y `UIToast` con `color`) separa los dos papeles: su raíz sólo se pinta con su tono (`ui-paint-solid`, `-soft`, `-subtle`, que no declaran tokens) y sus elementos interiores declaran el contexto (`ui-context-solid`, `-soft`, `-subtle`, las mismas declaraciones que `ui-surface-*`). Un mismo elemento no puede leer el acento de su padre (`tone-auto`) y declarar el de su contenido a partir de él: sería un ciclo y la caja no pintaría nada. La utilidad de Tailwind va en la segunda columna (`theme.css`, `@theme inline`).
 
 | Token                                                   | Utilidad                                                      | Para                                               | Mínimo      |
 | ------------------------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------- | ----------- |
@@ -42,15 +42,18 @@ Una superficie (`ui-surface-solid`, `-soft`, `-subtle`, `-neutral`, `-raised` y 
 | `--ui-border-strong`                                    | `border-ui-border-strong`                                     | Borde de un control de formulario                  | 3:1         |
 | `--ui-control`, `-hover`, `-active`                     | `bg-ui-control`, `-hover`, `-active`                          | Fondo de campos y controles neutros                | -           |
 | `--ui-hover`, `--ui-active`, `--ui-selected`            | `bg-ui-hover`, `-active`, `-selected`                         | Fondo de filas, opciones e items neutros           | -           |
-| `--ui-focus`                                            | `outline-ui-focus/25`, `border-ui-focus`                      | Halo y borde de foco                               | 3:1         |
+| `--ui-focus`                                            | `outline-ui-focus`, `ring-ui-focus/25`, `border-ui-focus`     | Línea, halo y borde de foco                        | 3:1         |
 | `--ui-accent-1` … `-12`, `--ui-accent-contrast(-hover)` | `bg-ui-accent` (9), `-hover` (10), `text-ui-accent-text` (11) | La escala del acento: lo que pinta `color="auto"`  | la de Radix |
 | `--ui-accent-3`, `-4`, `-7`                             | `bg-ui-accent-soft`, `-soft-hover`, `border-ui-accent-border` | Fondo, hover y borde suaves del acento             | -           |
 | `--ui-autofill`                                         | `bg-ui-autofill`                                              | Tinte de un campo autorrellenado (`--ui-accent-2`) | -           |
+| `--ui-invalid`                                          | `border-ui-invalid`                                           | Borde de un control inválido                       | 3:1         |
 
 - **El acento** de la página y de las superficies neutras es `primary`. Sobre una superficie sólida se invierte (`--ui-accent-9` es el texto de contraste y `--ui-accent-contrast`, el sólido), y sobre una suave es su escala desplazada para que los pasos 2-5 no coincidan con el fondo. Un componente con `color="auto"` toma la clase `tone-auto`, que apunta a esta escala.
 - **Una página sin superficies de color** se ve como antes: los valores del contexto neutro son los tokens semánticos (`--ui-foreground: var(--ui-color-text)`), y `ui.tokens` sigue llegando a ella.
 - **No hay `--ui-inverse`:** una caja invertida usa `--ui-foreground` de fondo y `--ui-surface` de texto. Deshabilitado es una opacidad (`--ui-opacity-disabled`), no un color.
-- **`prefers-contrast: more`:** `--ui-border` pasa a `--ui-border-strong` y el halo de foco a opacidad completa. **`forced-colors`:** los bordes y el `outline` de foco siempre existen.
+- **Foco:** una línea sólida de `--ui-focus` de 2px (`outline`, 3:1 sobre la superficie en todos los contextos) y, fuera de ella, un halo del mismo color al 25 % de 2px más (el `ring` de Tailwind, una `box-shadow` que se suma a la sombra de una elevación). Hacia dentro en filas y paneles que recortan.
+- **Inválido:** `--ui-invalid` es `--ui-color-danger` en la página y en las superficies neutras y el texto de la superficie en una de color, donde el rojo podría ser el propio fondo; el mensaje dice por qué.
+- **`prefers-contrast: more`:** `--ui-border` pasa a `--ui-border-strong` (la línea del foco ya llega a 3:1). **`forced-colors`:** los bordes y el `outline` de foco siempre existen; el halo, una sombra, desaparece.
 - **Superficie propia:** `surface="#7c3aed"` (la prop de `UICard` y de los componentes con superficie) o la clase `ui-surface` con `--ui-surface-source`. El texto, los bordes y `color="auto"` salen de ese color con `contrast-color()`; sin él, un umbral de luminancia relativa (una aproximación que no garantiza WCAG).
 - **Qué no garantiza:** las mezclas de las superficies sólidas, las transparencias, una imagen o un degradado detrás del contenido y una utilidad de color de la app (`bg-red-500`) no establecen un contexto. `tests/` mide el contraste efectivo de cada superficie, tono y variante en un navegador real.
 - **Temas anidados:** `data-theme="light"` y `"dark"` valen en cualquier elemento y redeclaran paletas, contexto y `color-scheme`. Una regla de la app que redefina un token para un tema debe ir en `:root, [data-theme]`.
@@ -59,28 +62,28 @@ La guía interactiva, con el contraste de cada muestra, está en la web de UI (`
 
 ### Semánticos
 
-| Para                              | Token                                                                   | Paso                  |
-| --------------------------------- | ----------------------------------------------------------------------- | --------------------- |
-| Fondo de la página                | `--ui-color-bg`                                                         | surface 1             |
-| Banda o zona discreta             | `--ui-color-bg-subtle`                                                  | surface 2             |
-| Card, panel, tabla                | `--ui-color-surface`                                                    | surface 2             |
-| Popover, modal                    | `--ui-color-surface-raised`                                             | 1 claro, 3 oscuro     |
-| Fondo de control                  | `--ui-color-control`, `-hover`, `-active`                               | surface 3, 4, 5       |
-| Separador, borde de card          | `--ui-color-border`                                                     | surface 6             |
-| Borde de control de formulario    | `--ui-color-control-border`, con 3:1 o más                              | surface 9, 10 oscuro  |
-| Borde discreto de un panel        | `--ui-color-border-strong`                                              | surface 8             |
-| Borde de un control de formulario | `--ui-color-control-border` (3:1 o más)                                 | surface 9, 10 oscuro  |
-| Texto                             | `--ui-color-text`                                                       | surface 12            |
-| Texto suave y placeholder         | `--ui-color-text-soft`                                                  | surface 11            |
-| Acción principal                  | `--ui-color-primary`, `-hover`, `-active`                               | primary 9, 10, mezcla |
-| Texto sobre la acción             | `--ui-color-primary-contrast`, `-contrast-hover`                        | blanco                |
-| Fondo activo discreto             | `--ui-color-primary-soft`, `-soft-hover`, con `--ui-color-primary-text` | primary 3, 4, 11      |
-| Borde violeta                     | `--ui-color-primary-border`                                             | primary 7             |
-| Código en prosa y bloques         | `--ui-color-code-soft`, `-header`, `-border`, `-text`                   | cyan 3, 2, 6, 12      |
-| Foco                              | `--ui-focus-ring`: halo de 3px de `--ui-color-ring` al 25 %, pegado     | primary 9             |
-| Selección de texto                | `--ui-color-selection`                                                  | primary 5             |
-| Campo autorrellenado              | `--ui-color-autofill`, bajo el texto del campo                          | primary 2             |
-| Fondo de un modal abierto         | `--ui-color-overlay`                                                    | negro al 50 %         |
+| Para                              | Token                                                                                                      | Paso                  |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------- |
+| Fondo de la página                | `--ui-color-bg`                                                                                            | surface 1             |
+| Banda o zona discreta             | `--ui-color-bg-subtle`                                                                                     | surface 2             |
+| Card, panel, tabla                | `--ui-color-surface`                                                                                       | surface 2             |
+| Popover, modal                    | `--ui-color-surface-raised`                                                                                | 1 claro, 3 oscuro     |
+| Fondo de control                  | `--ui-color-control`, `-hover`, `-active`                                                                  | surface 3, 4, 5       |
+| Separador, borde de card          | `--ui-color-border`                                                                                        | surface 6             |
+| Borde de control de formulario    | `--ui-color-control-border`, con 3:1 o más                                                                 | surface 9, 10 oscuro  |
+| Borde discreto de un panel        | `--ui-color-border-strong`                                                                                 | surface 8             |
+| Borde de un control de formulario | `--ui-color-control-border` (3:1 o más)                                                                    | surface 9, 10 oscuro  |
+| Texto                             | `--ui-color-text`                                                                                          | surface 12            |
+| Texto suave y placeholder         | `--ui-color-text-soft`                                                                                     | surface 11            |
+| Acción principal                  | `--ui-color-primary`, `-hover`, `-active`                                                                  | primary 9, 10, mezcla |
+| Texto sobre la acción             | `--ui-color-primary-contrast`, `-contrast-hover`                                                           | blanco                |
+| Fondo activo discreto             | `--ui-color-primary-soft`, `-soft-hover`, con `--ui-color-primary-text`                                    | primary 3, 4, 11      |
+| Borde violeta                     | `--ui-color-primary-border`                                                                                | primary 7             |
+| Código en prosa y bloques         | `--ui-color-code-soft`, `-header`, `-border`, `-text`                                                      | cyan 3, 2, 6, 12      |
+| Foco                              | `--ui-focus-ring`: línea de 2px de `--ui-color-ring`, pegada, y `--ui-focus-halo`: halo de 2px más al 25 % | primary 9             |
+| Selección de texto                | `--ui-color-selection`                                                                                     | primary 5             |
+| Campo autorrellenado              | `--ui-autofill` del contexto (`--ui-accent-2`), bajo el texto del campo                                    | primary 2             |
+| Fondo de un modal abierto         | `--ui-color-overlay`                                                                                       | negro al 50 %         |
 
 **Estados:** `info`, `success`, `warning` y `danger` tienen la misma forma. Ejemplo con `danger`: `--ui-color-danger` (sólido, borde de un campo inválido), `-hover`, `-soft` (fondo), `-border` y `-text` (texto de error).
 
@@ -159,15 +162,15 @@ Con `pointer: coarse` los altos crecen solos, y los inputs usan `--ui-input-font
 
 ## Estados
 
-| Estado        | Cómo                                                                                                                                            |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Hover         | Fondo un paso más: `--ui-control-hover` (`--ui-hover` en una fila) o `-hover` del tono. Con `--ui-duration-fast`.                               |
-| Pulsado       | `--ui-control-active` (`--ui-active`) o `-active` del tono.                                                                                     |
-| Foco          | Siempre `:focus-visible`, con el halo `outline-ui-focus/25` (`--ui-focus` de la superficie); un campo pasa además su borde a `border-ui-focus`. |
-| Deshabilitado | `opacity: var(--ui-opacity-disabled)` y `cursor: not-allowed`.                                                                                  |
-| Inválido      | `aria-invalid="true"`, borde `--ui-color-danger` y mensaje en `--ui-color-danger-text`.                                                         |
-| Seleccionado  | `--ui-selected` y peso `semibold`, o `bg-ui-accent-soft` si es el acento de la vista. La elegida de `UISelect` lleva una marca.                 |
-| Fila activa   | `--ui-active` y `--ui-option-active-ring`, con `--ui-focus` y 3:1 o más, igual en `UISelect`, `UICombobox` y `UICommandPalette`.                |
+| Estado        | Cómo                                                                                                                                                                       |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hover         | Fondo un paso más: `--ui-control-hover` (`--ui-hover` en una fila) o `-hover` del tono. Con `--ui-duration-fast`.                                                          |
+| Pulsado       | `--ui-control-active` (`--ui-active`) o `-active` del tono.                                                                                                                |
+| Foco          | Siempre `:focus-visible`, con la línea `outline-ui-focus` y el halo `ring-ui-focus/25` (`--ui-focus` de la superficie); un campo pasa además su borde a `border-ui-focus`. |
+| Deshabilitado | `opacity: var(--ui-opacity-disabled)` y `cursor: not-allowed`.                                                                                                             |
+| Inválido      | `aria-invalid="true"`, borde `--ui-invalid` (`--ui-color-danger` en la página) y mensaje en `--ui-color-danger-text`.                                                      |
+| Seleccionado  | `--ui-selected` y peso `semibold`, o `bg-ui-accent-soft` si es el acento de la vista. La elegida de `UISelect` lleva una marca.                                            |
+| Fila activa   | `--ui-active` y `--ui-option-active-ring`, con `--ui-focus` y 3:1 o más, igual en `UISelect`, `UICombobox` y `UICommandPalette`.                                           |
 
 ## Tokens de componente
 

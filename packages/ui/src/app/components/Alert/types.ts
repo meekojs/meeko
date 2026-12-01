@@ -26,7 +26,7 @@ export type UIAlertProps = Omit<ElementAttributes<'section'>, 'title' | 'role' |
 			/**
 			 * Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): el aviso es un
 			 * sólido de ese color, con el texto que más contraste le da. Gana a `variant` y `color`, que no pintan el
-			 * fondo. Va en `--ui-surface-source`, con la clase `ui-surface`.
+			 * fondo. Va en `--ui-surface-source`: el aviso se pinta como `variant="solid"` con el tono `tone-custom`.
 			 *
 			 * @since 1.15.0
 			 * @example `<UIAlert surface="#7c3aed" title="Novedad" />`

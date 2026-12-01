@@ -49,6 +49,11 @@
 		>
 			{description}
 		</span>
-		<render snippet="snippets.default" />
+		<div
+			if:when="snippets.default"
+			bind:class="classes.content({ ...variants(), class: theme.ui.content })"
+		>
+			<render snippet="snippets.default" />
+		</div>
 	</component>
 </template>

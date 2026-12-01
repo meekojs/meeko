@@ -10,8 +10,9 @@
  * text of a solid card over it. The verdicts are the colors of the states, as `tone-success` and `tone-danger` there.
  */
 .meeko-ui-prose .code-block {
-	/* The ring of the neutral context: the halo of the focus color, the full color for more contrast. */
-	--ui-code-focus: color-mix(in oklab, var(--ui-color-ring) 25%, transparent);
+	/* The focus of the neutral context: the line of the focus color and, inward, its halo. */
+	--ui-code-focus: var(--ui-color-ring);
+	--ui-code-focus-halo: inset 0 0 0 var(--ui-focus-halo-spread-inset) color-mix(in oklab, var(--ui-color-ring) 25%, transparent);
 
 	margin: 0;
 	border: var(--ui-border-width) solid var(--ui-color-code-border);
@@ -57,6 +58,7 @@
 .meeko-ui-prose .code-copy:focus-visible {
 	outline: var(--ui-focus-ring-width) solid var(--ui-code-focus);
 	outline-offset: calc(var(--ui-focus-ring-width) * -1);
+	box-shadow: var(--ui-code-focus-halo);
 }
 .meeko-ui-prose .code-copy[data-state='done'] {
 	color: var(--ui-color-success-text);
@@ -117,6 +119,7 @@
 .meeko-ui-prose .code-block pre:focus-visible {
 	outline: var(--ui-focus-ring-width) solid var(--ui-code-focus);
 	outline-offset: calc(var(--ui-focus-ring-width) * -1);
+	box-shadow: var(--ui-code-focus-halo);
 }
 .meeko-ui-prose .shiki {
 	background: transparent !important;
@@ -137,11 +140,6 @@
 	.meeko-ui-prose .code-block pre {
 		padding: var(--ui-space-3);
 		font-size: var(--ui-font-size-sm);
-	}
-}
-@media (prefers-contrast: more) {
-	.meeko-ui-prose .code-block {
-		--ui-code-focus: var(--ui-color-ring);
 	}
 }
 @media (prefers-reduced-motion: reduce) {

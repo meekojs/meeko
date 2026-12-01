@@ -279,6 +279,11 @@ export interface UITokens {
 	readonly textSoft?: string
 	readonly muted?: string
 	readonly border?: string
+	/**
+	 * Borde fuerte: el de un panel discreto (`--ui-color-border-strong`) y el de los controles de formulario
+	 * (`--ui-color-control-border`, que es `--ui-border-strong` en la página y en las superficies neutras). Debe
+	 * llegar a 3:1 sobre el fondo de la página y el de los campos.
+	 */
 	readonly borderStrong?: string
 	readonly controlPadding?: string
 	readonly danger?: string

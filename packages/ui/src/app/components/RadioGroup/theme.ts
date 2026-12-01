@@ -26,8 +26,9 @@ export const segment = [
 	// segment by more than color and weight, and an outline does it under forced colors, which drop the shadow.
 	'has-checked:shadow-[inset_0_0_0_var(--ui-border-width)_var(--ui-border-strong)]',
 	'forced-colors:has-checked:outline-(length:--ui-border-width) forced-colors:has-checked:outline-solid forced-colors:has-checked:-outline-offset-(--ui-border-width)',
-	// The ring of `focusRing` (theme/base/focus.ts), on the label that holds the focused input.
-	'has-focus-visible:outline-(length:--ui-focus-ring-width) has-focus-visible:outline-solid has-focus-visible:outline-ui-focus/25 contrast-more:has-focus-visible:outline-ui-focus',
+	// The line of `focusRing` (theme/base/focus.ts), on the label that holds the focused input, without the halo: the
+	// segments are side by side and a halo would cover the next one.
+	'has-focus-visible:outline-(length:--ui-focus-ring-width) has-focus-visible:outline-solid has-focus-visible:outline-ui-focus',
 ]
 
 /** The input covers its segment, unseen: the label is the segment. */

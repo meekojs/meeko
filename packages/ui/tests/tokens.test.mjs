@@ -107,7 +107,7 @@ test('every form control draws its border from --ui-color-control-border, not fr
 	assert.match(await recipe('button'), /controlBorder = \{ variant: 'outline', color: 'neutral', class: 'border-ui-border-strong /)
 	// The box of a checkbox or a radio, the track of a switch and the frame of a segmented group.
 	assert.match(await recipe('checkbox'), /const choiceBoxBorder = '[^']*border-solid border-ui-border-strong /)
-	assert.match(await recipe('switch'), /'border-\(length:--ui-border-width\) border-solid border-ui-border-strong checked:border-ui-accent aria-\[invalid=true\]:border-danger'/)
+	assert.match(await recipe('switch'), /'border-\(length:--ui-border-width\) border-solid border-ui-border-strong checked:border-ui-accent aria-\[invalid=true\]:border-ui-invalid'/)
 	assert.match(await recipe('radio-group'), /const segmentTrack = '[^']*border-solid border-ui-border-strong /)
 	// The track of a slider, in WebKit and Blink and in Firefox.
 	const slider = await recipe('slider')
@@ -612,18 +612,38 @@ test('the page and the neutral surfaces read the semantic tokens: a page without
 	assert.equal(page['--ui-panel'], 'var(--ui-color-bg-subtle)')
 	assert.equal(rulesOf(css, '.ui-surface-neutral')['--ui-surface'], 'var(--ui-color-surface)')
 	assert.equal(rulesOf(css, '.ui-surface-raised')['--ui-surface'], 'var(--ui-color-surface-raised)')
-	// The halo and the autofill tint keep the values of the old tokens of :root, now on every context.
-	assert.equal(page['--ui-focus-ring-color'], 'color-mix(in oklab, var(--ui-focus) 25%, transparent)')
+	// The focus indicator is the solid color of the focus (3:1) and a halo of it at 25 %, and the autofill tint keeps
+	// the value of the old token of :root, now on every context.
+	assert.equal(page['--ui-focus-ring-color'], 'var(--ui-focus)')
+	assert.equal(page['--ui-focus-ring'], 'var(--ui-focus-ring-width) solid var(--ui-focus-ring-color)')
+	assert.equal(page['--ui-focus-halo-color'], 'color-mix(in oklab, var(--ui-focus) 25%, transparent)')
+	assert.equal(page['--ui-focus-halo'], '0 0 0 var(--ui-focus-halo-spread) var(--ui-focus-halo-color)')
 	assert.equal(page['--ui-autofill'], 'var(--ui-accent-2)')
-	assert.doesNotMatch(tokensCss, /--ui-focus-ring-color:|--ui-focus-ring:|--ui-option-active-ring:/, 'they would freeze at :root inside a colored surface')
+	assert.equal(page['--ui-invalid'], 'var(--ui-color-danger)', 'an invalid control is danger on the page, as before')
+	assert.match(tokensCss, /--ui-focus-ring-width: 2px;/)
+	assert.doesNotMatch(tokensCss, /--ui-color-autofill:/, 'the autofill tint is the one of the context')
+	assert.doesNotMatch(tokensCss, /--ui-focus-ring-color:|--ui-focus-ring:|--ui-focus-halo-color:|--ui-focus-halo:|--ui-option-active-ring:/, 'they would freeze at :root inside a colored surface')
 })
 
 test('every surface declares again the whole context, and what derives from it, for what is inside it', async () => {
 	const css = await read('surfaces.css')
-	const derived = ['--ui-autofill', '--ui-focus-ring-color', '--ui-focus-ring', '--ui-option-active-ring']
-	for (const selector of [':root', '[data-theme]', '.ui-surface', '.ui-surface-solid', '.ui-surface-soft', '.ui-surface-subtle', '.ui-surface-neutral', '.ui-surface-raised']) {
+	const derived = ['--ui-autofill', '--ui-focus-ring-color', '--ui-focus-ring', '--ui-focus-halo-color', '--ui-focus-halo', '--ui-option-active-ring', '--ui-invalid']
+	for (const selector of [':root', '[data-theme]', '.ui-surface', '.ui-surface-solid', '.ui-surface-soft', '.ui-surface-subtle', '.ui-surface-neutral', '.ui-surface-raised', '.ui-context-solid', '.ui-context-soft', '.ui-context-subtle']) {
 		const declared = rulesOf(css, selector)
 		for (const name of [...contextual, ...derived]) assert.ok(declared[name], `${selector} declares ${name}`)
+	}
+	// The context of a colored root is declared inside it with the same declarations as its family, which a ui-paint-*
+	// class does not: it only paints the root with its tone, so that `tone-auto` there reads the accent of the parent.
+	for (const family of ['solid', 'soft', 'subtle']) {
+		assert.deepEqual(rulesOf(css, `.ui-context-${family}`), rulesOf(css, `.ui-surface-${family}`), `ui-context-${family} is the context of ui-surface-${family}`)
+		assert.deepEqual(rulesOf(css, `.ui-paint-${family}`), {}, `ui-paint-${family} declares no token`)
+	}
+	for (const [family, background, text] of [
+		['solid', 9, 'contrast'],
+		['soft', 3, 12],
+		['subtle', 2, 12],
+	]) {
+		assert.match(css, new RegExp(`\\n\\.ui-paint-${family} \\{\\s*background-color: var\\(--ui-tone-${background}\\);\\s*color: var\\(--ui-tone-${text}\\);\\s*\\}`), `ui-paint-${family} paints with its tone`)
 	}
 	// A solid inverts its accent: color="auto" is the contrast color, written on with the solid.
 	const solid = rulesOf(css, '.ui-surface-solid')
@@ -637,20 +657,23 @@ test('every surface declares again the whole context, and what derives from it, 
 	// Its fills mix the shade, which without relative color is the contrast and with it moves away from the text.
 	assert.equal(solid['--ui-surface-shade'], 'var(--ui-tone-contrast)')
 	for (const name of ['--ui-control', '--ui-control-hover', '--ui-hover', '--ui-accent-2', '--ui-accent-3', '--ui-accent-4']) assert.match(solid[name], /^color-mix\(in oklab, var\(--ui-surface-shade\) \d+%, var\(--ui-tone-9\)\)$/, name)
-	assert.match(css, /@supports \(color: oklch\(from red l c h\)\) \{\s*\.ui-surface-solid,\s*\.ui-surface \{\s*--ui-surface-shade: oklch\(from color-mix\(in oklab, var\(--ui-tone-9\) 40%, var\(--ui-tone-contrast\)\)/)
+	assert.match(css, /@supports \(color: oklch\(from red l c h\)\) \{\s*\.ui-surface-solid,\s*\.ui-surface,\s*\.ui-context-solid \{\s*--ui-surface-side: oklch\(from color-mix\(in oklab, var\(--ui-tone-9\) 50%, oklch\(from var\(--ui-tone-contrast\) calc\(1 - l\) 0 0\)\)/)
 	assert.deepEqual(rulesOf(css, '.ui-surface'), { ...solid, ...rulesOf(css, '.ui-surface'), '--ui-surface': solid['--ui-surface'] }, 'the custom surface is a solid one')
 	// A soft one keeps the scale of its tone as its accent, moved off the steps of its background.
 	const soft = rulesOf(css, '.ui-surface-soft')
 	assert.equal(soft['--ui-surface'], 'var(--ui-tone-3)')
 	// The fill of a checked control goes a little towards step 12, to reach 3:1 on step 3 in the dark scales, and the
 	// text of the accent a third of the way, to reach 4.5:1 on the fills above step 3.
-	assert.equal(soft['--ui-accent-9'], 'color-mix(in oklab, var(--ui-tone-9) 95%, var(--ui-tone-12))')
+	assert.equal(soft['--ui-accent-9'], 'color-mix(in oklab, var(--ui-tone-9) 96%, var(--ui-tone-12))')
 	assert.equal(rulesOf(css, '.ui-surface-subtle')['--ui-accent-9'], 'var(--ui-tone-9)')
 	assert.equal(soft['--ui-accent-11'], 'color-mix(in oklab, var(--ui-tone-11) 65%, var(--ui-tone-12))')
 	// A text with a meaning keeps its tone in a neutral context and takes the text of a colored one.
 	for (const selector of [':root', '[data-theme]', '.ui-surface-neutral', '.ui-surface-raised']) assert.equal(rulesOf(css, selector)['--ui-status-text'], 'initial', selector)
 	assert.equal(solid['--ui-status-text'], 'var(--ui-tone-contrast)')
 	assert.equal(soft['--ui-status-text'], 'var(--ui-tone-12)')
+	// An invalid control: danger on the page, the text on a colored surface, where danger could be the surface itself.
+	assert.equal(solid['--ui-invalid'], 'var(--ui-tone-contrast)')
+	assert.equal(soft['--ui-invalid'], 'var(--ui-tone-12)')
 	assert.notEqual(soft['--ui-accent-3'], soft['--ui-surface'])
 	assert.equal(rulesOf(css, '.ui-surface-subtle')['--ui-surface'], 'var(--ui-tone-2)')
 	// The panel is never the surface itself, so that a quote or a keycap shows on every one of them.
@@ -662,9 +685,9 @@ test('every surface declares again the whole context, and what derives from it, 
 	assert.doesNotMatch(await read('base.css'), /accent-color|caret-color/, 'not only on :root: they would freeze there')
 	// A theme inside another is painted, so that the island is seen; the root one is the page.
 	assert.match(css, /\n\[data-theme\]:not\(:root\) \{\s*background-color: var\(--ui-surface\);\s*color: var\(--ui-foreground\);/)
-	// Every surface paints itself; more contrast turns the separators strong and the halo opaque.
+	// Every surface paints itself; more contrast turns the separators strong (the line of the focus already reaches 3:1).
 	assert.match(css, /\.ui-surface-raised \{\s*background-color: var\(--ui-surface\);\s*color: var\(--ui-foreground\);/)
-	assert.match(css, /@media \(prefers-contrast: more\) \{[^]*--ui-border: var\(--ui-border-strong\);\s*--ui-focus-ring-color: var\(--ui-focus\);/)
+	assert.match(css, /@media \(prefers-contrast: more\) \{[^]*\.ui-context-subtle \{\s*--ui-border: var\(--ui-border-strong\);\s*\}/)
 	assert.match(await read('main.css'), /@import '\.\/tones\.css' layer\(components\);\n@import '\.\/surfaces\.css' layer\(components\);/)
 })
 

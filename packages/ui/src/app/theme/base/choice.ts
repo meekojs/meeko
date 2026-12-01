@@ -22,7 +22,7 @@ export const choiceInput = [
 export const choiceBox = 'inline-grid place-content-center bg-ui-control group-hover:not-disabled:not-checked:bg-ui-control-hover checked:bg-ui-accent checked:before:bg-ui-accent-foreground'
 
 /** The border of a visible box: the checked colour wins over the invalid one. */
-export const choiceBoxBorder = 'size-4 border-(length:--ui-border-width) border-solid border-ui-border-strong checked:border-ui-accent aria-[invalid=true]:not-checked:border-danger'
+export const choiceBoxBorder = 'size-4 border-(length:--ui-border-width) border-solid border-ui-border-strong checked:border-ui-accent aria-[invalid=true]:not-checked:border-ui-invalid'
 
 /** The text next to the input, and its description in soft text. */
 export const choiceText = {

@@ -126,6 +126,7 @@
 	:scope a:focus-visible {
 		outline: var(--ui-focus-ring);
 		outline-offset: var(--ui-focus-ring-offset);
+		box-shadow: var(--ui-focus-halo);
 	}
 	:scope blockquote {
 		border: var(--ui-border-width) solid var(--ui-border);

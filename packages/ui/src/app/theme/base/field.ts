@@ -6,7 +6,7 @@ import { focusRing } from './focus'
  */
 export const fieldStructure = [
 	'box-border block w-full py-1.5',
-	'border-(length:--ui-border-width) border-solid border-ui-border-strong aria-[invalid=true]:border-danger',
+	'border-(length:--ui-border-width) border-solid border-ui-border-strong aria-[invalid=true]:border-ui-invalid',
 	'font-sans text-(length:--ui-input-font-size) leading-snug font-regular text-ui-foreground placeholder:text-ui-placeholder',
 	'transition-[background-color] duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none motion-reduce:duration-0',
 	focusRing,

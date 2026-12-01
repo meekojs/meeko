@@ -9,8 +9,8 @@ const still = 'motion-reduce:transition-none motion-reduce:duration-0'
  */
 export const skipLink = [
 	'fixed start-2 top-2 z-(--ui-z-floating) [translate:0_calc(-100%_-_var(--ui-space-4))] focus-visible:[translate:0_0]',
-	'rounded-md bg-primary px-3 py-2 text-md font-medium text-primary-contrast no-underline decoration-current',
-	'focus-visible:[box-shadow:var(--ui-shadow-md)]',
+	'rounded-md bg-ui-accent px-3 py-2 text-md font-medium text-ui-accent-foreground no-underline decoration-current',
+	'focus-visible:shadow-md',
 	'transition-[translate] duration-(--ui-duration-fast) ease-out',
 	still,
 	focusRing,
