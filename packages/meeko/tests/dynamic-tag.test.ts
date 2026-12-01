@@ -35,6 +35,18 @@ async function load(components: Record<string, string>, entry: string): Promise<
 	return { component, cleanup: () => rm(directory, { recursive: true, force: true }) }
 }
 
+/**
+ * The inline declarations of `element` among `names`, as the DOM keeps them: after hydration,
+ * `bind:style` writes through CSSOM, which normalizes the attribute text (`0` is `0px`).
+ */
+function declared(element: Element, names: readonly string[]): string {
+	const style = (element as unknown as HTMLElement).style
+	return names
+		.filter((name) => style.getPropertyValue(name))
+		.map((name) => `${name}: ${style.getPropertyValue(name)}`)
+		.join('; ')
+}
+
 async function typeProject(files: Record<string, string>): Promise<{ root: string; cleanup: () => Promise<void> }> {
 	const parentDirectory = resolve('.meeko')
 	await mkdir(parentDirectory, { recursive: true })
@@ -415,7 +427,7 @@ test('bind="obj" writes an object\'s attributes, below the explicit ones, and fo
 		const paragraph = root.querySelector('p')!
 		;(root.querySelector('i.swap') as unknown as HTMLElement).click()
 		assert.equal(paragraph.getAttribute('class'), 'base')
-		assert.equal(paragraph.getAttribute('style'), 'margin: 0')
+		assert.equal(declared(paragraph, ['margin', 'color']), 'margin: 0px')
 		assert.equal(paragraph.hasAttribute('id'), false)
 		assert.equal(paragraph.getAttribute('data-kind'), 'b')
 		assert.equal(paragraph.getAttribute('hidden'), '')
@@ -476,7 +488,7 @@ test('class and style beside bind:class and bind:style write one attribute in SS
 		button.click()
 		// The dynamic value is gone: the static text stays as written.
 		assert.equal(article.getAttribute('class'), 'card')
-		assert.equal(article.getAttribute('style'), 'margin: 0;')
+		assert.equal(declared(article, ['margin', 'color']), 'margin: 0px')
 		assert.equal(root.querySelector('p')!.getAttribute('class'), 'first')
 		assert.deepEqual(
 			[...root.querySelectorAll('li')].map((item) => item.getAttribute('class')),
@@ -485,7 +497,7 @@ test('class and style beside bind:class and bind:style write one attribute in SS
 		assert.equal(root.querySelector('span')!.getAttribute('class'), 'tag')
 		button.click()
 		assert.equal(article.getAttribute('class'), 'card ring-4')
-		assert.equal(article.getAttribute('style'), 'margin: 0; color: blue')
+		assert.equal(declared(article, ['margin', 'color']), 'margin: 0px; color: blue')
 		assert.equal(root.querySelector('span')!.getAttribute('class'), 'tag lit')
 		release()
 		// Released: the bindings no longer follow the signals.
@@ -594,7 +606,7 @@ const styles = signal<StyleValue>({ backgroundColor: "red", "--space": "4px", op
 		const element = root.querySelector('div')!
 		assert.equal(element.getAttribute('style'), 'margin: 0; background-color: red; --space: 4px; opacity: 0.5')
 		;(root.querySelector('button') as unknown as HTMLElement).click()
-		assert.equal(element.getAttribute('style'), 'margin: 0; color: blue; --space: 8')
+		assert.equal(declared(element, ['margin', 'background-color', 'opacity', 'color', '--space']), 'margin: 0px; color: blue; --space: 8')
 		release()
 	} finally {
 		window.happyDOM.abort()
@@ -644,17 +656,17 @@ const attrs = signal<{ class?: string; style?: string; title: string }>({ class:
 		root.innerHTML = rendered.html
 		const release = component.hydrate(root as unknown as Element, {}, rendered.state)
 		const classOf = (selector: string): Array<string | null> => [...root.querySelectorAll(selector)].map((item) => item.getAttribute('class'))
-		const styleOf = (): Array<string | null> => [...root.querySelectorAll('b')].map((item) => item.getAttribute('style'))
+		const styleOf = (): string[] => [...root.querySelectorAll('b')].map((item) => declared(item, ['padding', 'margin', 'color']))
 		const toggle = root.querySelector('button') as unknown as HTMLElement
 		toggle.click()
 		assert.deepEqual(classOf('p, span'), Array<string>(12).fill('base own'))
-		assert.deepEqual(styleOf(), Array<string>(6).fill('padding: 0; margin: 0'))
+		assert.deepEqual(styleOf(), Array<string>(6).fill('padding: 0px; margin: 0px'))
 		;(root.querySelector('i') as unknown as HTMLElement).click()
 		assert.deepEqual(classOf('p, span'), Array<string>(12).fill('base'))
-		assert.deepEqual(styleOf(), Array<string>(6).fill('margin: 0'))
+		assert.deepEqual(styleOf(), Array<string>(6).fill('margin: 0px'))
 		toggle.click()
 		assert.deepEqual(classOf('p, em'), Array<string>(12).fill('base lit'))
-		assert.deepEqual(styleOf(), Array<string>(6).fill('margin: 0; color: red'))
+		assert.deepEqual(styleOf(), Array<string>(6).fill('margin: 0px; color: red'))
 		release()
 		// Released: the single binding no longer follows the signals.
 		toggle.click()

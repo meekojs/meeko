@@ -20,6 +20,7 @@ import { refTarget } from './element-refs'
 import { contentNamespace, inertElement } from './html-content-dom'
 import { HydrationMismatchError, missingRegionEnd } from './hydration-errors'
 import { childIdBase, currentIdBase, withIdBase } from './ids'
+import { styleWriter } from './inline-style'
 import { afterMountBatch, mountBatch } from './lifecycle'
 import { reactiveProps } from './props'
 import { resolvedComponentInput } from './resolved-component'
@@ -862,6 +863,7 @@ export function bindDynamic<const T, Props extends object>(scope: DomScope, id: 
 /**
  * Conecta `bind="obj"` de un elemento: escribe sus atributos, quita los que el objeto deja de
  * tener y comprueba los del SSR al hidratar. `read` devuelve los pares nombre-valor ya resueltos.
+ * `style` se actualiza propiedad a propiedad por CSSOM, como `bind:style`.
  */
 export function bindSpread(scope: DomScope, id: number, read: () => ReadonlyArray<readonly [string, string]>, location: string): () => void {
 	const target = findMarked(scope, id)
@@ -869,6 +871,8 @@ export function bindSpread(scope: DomScope, id: number, read: () => ReadonlyArra
 	for (const [name, value] of current) {
 		if (target.getAttribute(name) !== value) throw new HydrationMismatchError(location, `attribute ${name}`, { expected: `${name}=${JSON.stringify(value)}`, found: attributeFound(target, name) })
 	}
+	// `style` goes through CSSOM, property by property, as with `bind:style`.
+	const writeStyle = styleWriter(target, current.get('style') ?? null)
 	let first = true
 	return bindingEffect(() => {
 		const next = new Map(read())
@@ -877,13 +881,14 @@ export function bindSpread(scope: DomScope, id: number, read: () => ReadonlyArra
 			current = next
 			return
 		}
+		writeStyle(next.get('style') ?? null)
 		for (const name of current.keys()) {
-			if (next.has(name)) continue
+			if (name === 'style' || next.has(name)) continue
 			target.removeAttribute(name)
 			syncFormState(target, name, null)
 		}
 		for (const [name, value] of next) {
-			if (current.get(name) === value && target.getAttribute(name) === value) continue
+			if (name === 'style' || (current.get(name) === value && target.getAttribute(name) === value)) continue
 			target.setAttribute(name, value)
 			syncFormState(target, name, value)
 		}
@@ -1038,11 +1043,21 @@ export function bindHtml(scope: DomScope, id: number, read: () => unknown, locat
 	}, source)
 }
 
-/** Conecta un atributo dinámico al elemento SSR y comprueba su valor inicial. */
+/**
+ * Conecta un atributo dinámico al elemento SSR y comprueba su valor inicial. `style` se actualiza
+ * propiedad a propiedad por CSSOM: conserva las propiedades que otro código escribió en el
+ * elemento y funciona bajo una CSP estricta, que bloquea el atributo pero no CSSOM.
+ */
 export function bindAttribute(scope: DomScope, id: number, name: string, read: () => unknown, location: string, source?: EffectSource): () => void {
 	const target = findMarked(scope, id)
 	const initial = attributeValue(name, read())
 	if (target.getAttribute(name) !== initial) throw new HydrationMismatchError(location, undefined, { expected: initial === null ? `no ${name}` : `${name}=${JSON.stringify(initial)}`, found: attributeFound(target, name) })
+	if (name === 'style') {
+		// Property by property through CSSOM: the properties that other code set on the element
+		// survive, and a strict CSP that blocks the attribute still gets the declarations.
+		const writeStyle = styleWriter(target, initial)
+		return bindingEffect(() => writeStyle(attributeValue(name, read())), source)
+	}
 	let first = true
 	return bindingEffect(() => {
 		const next = attributeValue(name, read())

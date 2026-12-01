@@ -14,8 +14,6 @@ import { batch, computed, effect, untrack } from '@meekojs/meeko'
 
 import type { PopoverMode, PopoverPlacement, PopoverRole, PopoverTrigger, UIPopoverProps } from '../components/Popover/types'
 
-import { onStyleRewrite, writeStyleProperty } from './style-properties'
-
 /** The placements that `popover.css` knows. */
 const placements: readonly PopoverPlacement[] = ['top', 'top-start', 'top-end', 'bottom', 'bottom-start', 'bottom-end', 'left', 'left-start', 'left-end', 'right', 'right-start', 'right-end']
 
@@ -305,15 +303,13 @@ export function createPopover(props: UIPopoverProps, open: Signal<boolean>, id: 
 			return anchor
 		}
 
-		// The place is CSS: only the offset, a free number, reaches the content as a custom property. A change of
-		// `surface` rewrites the whole `style` attribute of the content: the offset is put back.
-		const place = (): void => {
-			const offset = props.offset ?? 0
-			writeStyleProperty(content, '--popover-offset', Number.isFinite(offset) && offset > 0 ? `${offset}px` : null)
-		}
+		// The place is CSS: only the offset, a free number, reaches the content as a custom property.
 		releases.push(
-			effect(place),
-			onStyleRewrite(content, () => untrack(place)),
+			effect(() => {
+				const offset = props.offset ?? 0
+				if (Number.isFinite(offset) && offset > 0) content.style.setProperty('--popover-offset', `${offset}px`)
+				else content.style.removeProperty('--popover-offset')
+			}),
 		)
 
 		/** Moves the focus into an opened menu or dialog. */

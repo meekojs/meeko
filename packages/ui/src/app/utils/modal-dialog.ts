@@ -4,7 +4,6 @@ import { effect } from '@meekojs/meeko'
 
 import type { ModalDismissReason } from '../components/Modal/types'
 
-import { onStyleRewrite, writeStyleProperty } from './style-properties'
 import { withViewTransition } from './view-transition'
 
 export interface ModalDialogOptions {
@@ -29,7 +28,7 @@ function syncBackdrop(document: Document): void {
 		const depth = Math.max(0, Math.min(2, active.length - 1 - active.indexOf(dialog)))
 		dialog.toggleAttribute(topAttribute, dialog === top)
 		dialog.toggleAttribute('data-meeko-ui-modal-behind', dialog.open && dialog !== top)
-		writeStyleProperty(dialog, '--ui-modal-depth', String(depth))
+		dialog.style.setProperty('--ui-modal-depth', String(depth))
 	}
 }
 
@@ -37,7 +36,7 @@ function releaseBackdrop(element: HTMLDialogElement): void {
 	element.removeAttribute(orderAttribute)
 	element.removeAttribute(topAttribute)
 	element.removeAttribute('data-meeko-ui-modal-behind')
-	writeStyleProperty(element, '--ui-modal-depth', null)
+	element.style.removeProperty('--ui-modal-depth')
 	syncBackdrop(element.ownerDocument)
 }
 
@@ -130,8 +129,6 @@ export function mountModalDialog(element: HTMLDialogElement, open: Signal<boolea
 			void exit()
 		}
 	})
-	// A change of `surface` rewrites the whole `style` attribute of the dialog: the depth of the stack is put back.
-	const unwatch = onStyleRewrite(element, () => syncBackdrop(element.ownerDocument))
 	/** Without an exit: a navigation is about to start its own transition. */
 	const closeNow = () => {
 		version++
@@ -144,7 +141,6 @@ export function mountModalDialog(element: HTMLDialogElement, open: Signal<boolea
 		closeNow,
 		dispose() {
 			stop()
-			unwatch()
 			element.removeEventListener('cancel', cancel)
 			element.removeEventListener('close', close)
 			element.removeEventListener('pointerdown', pointerdown)
