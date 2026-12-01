@@ -1,13 +1,14 @@
 import { Window as HappyWindow } from 'happy-dom'
 import assert from 'node:assert/strict'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 import { pathToFileURL } from 'node:url'
 
 import type { ClientComponent } from '../src/app/runtime/client.ts'
-import type { AppManifest, RequestContext, ServerApp, ServerRuntime } from '../src/framework-server.ts'
+import type { AppManifest, RequestContext, ServerApp, ServerRuntime, SessionInfo, SessionStore } from '../src/framework-server.ts'
 import type { InternalServerApp } from '../src/server/runtime/app.ts'
+import type { AuthSession } from '../src/shared/auth.ts'
 
 import { mountClientApp } from '../src/app/runtime/client.ts'
 import { createRouteManifest } from '../src/app/runtime/router.ts'
@@ -34,6 +35,8 @@ import { useAuth } from "@meekojs/meeko/framework";
 const props = defineProps<{ outlet: Component<Record<string, unknown>> }>();
 const auth = useAuth();
 const failure = signal("");
+const devices = signal("-");
+const revoked = signal("-");
 const who = (): string => {
 	const user = auth.user.value as { name?: string } | null;
 	return auth.loggedIn.value ? \`in:\${user?.name ?? "-"}\` : "out";
@@ -42,7 +45,7 @@ const fail = (error: unknown): void => {
 	failure.value = error instanceof Error ? \`\${error.name}:\${(error as { code?: string }).code ?? ""}\` : String(error);
 };
 </script>
-<template><header><span id="who">{who()}</span><span id="pending">{String(auth.pending.value)}</span><span id="token">{auth.csrfToken.value ?? "-"}</span><span id="failure">{failure.value || "-"}</span><button id="logout" type="button" on:click="() => auth.logout().catch(fail)">salir</button><button id="logout-home" type="button" on:click="() => auth.logout({ redirect: '/?bye=1' }).catch(fail)">salir</button><button id="logout-evil" type="button" on:click="() => auth.logout({ redirect: '//evil.example/x' }).catch(fail)">salir</button><button id="refresh" type="button" on:click="() => auth.refresh().catch(fail)">leer</button></header><main><component is="props.outlet"></component></main></template>`
+<template><header><span id="who">{who()}</span><span id="pending">{String(auth.pending.value)}</span><span id="token">{auth.csrfToken.value ?? "-"}</span><span id="failure">{failure.value || "-"}</span><button id="logout" type="button" on:click="() => auth.logout().catch(fail)">salir</button><button id="logout-home" type="button" on:click="() => auth.logout({ redirect: '/?bye=1' }).catch(fail)">salir</button><button id="logout-evil" type="button" on:click="() => auth.logout({ redirect: '//evil.example/x' }).catch(fail)">salir</button><button id="refresh" type="button" on:click="() => auth.refresh().catch(fail)">leer</button><span id="devices">{devices.value}</span><span id="revoked">{revoked.value}</span><button id="logout-all" type="button" on:click="() => auth.logout({ everywhere: true }).catch(fail)">salir</button><button id="logout-others" type="button" on:click="() => auth.logoutOthers().then((count) => { revoked.value = String(count) }).catch(fail)">otros</button><button id="list" type="button" on:click="() => auth.sessions().then((items) => { devices.value = JSON.stringify(items) }).catch(fail)">listar</button><button id="revoke" type="button" on:click="(event) => auth.revokeSession(event.currentTarget.getAttribute('data-id')).then((done) => { revoked.value = String(done) }).catch(fail)">revocar</button><button id="revoke-home" type="button" on:click="(event) => auth.revokeSession(event.currentTarget.getAttribute('data-id'), { redirect: '/?gone=1' }).catch(fail)">revocar</button></header><main><component is="props.outlet"></component></main></template>`
 
 const sources: Record<string, string> = {
 	'app.meeko': layout,
@@ -88,7 +91,14 @@ const routes = createRouteManifest([
 const manifest: AppManifest = {
 	version: 1,
 	routes,
-	server: { api: [{ kind: 'api', file: '/server/api/login.post.ts', pathname: '/api/login', method: 'POST', clientKey: 'login' }], rpc: [], socket: [] },
+	server: {
+		api: [
+			{ kind: 'api', file: '/server/api/login.post.ts', pathname: '/api/login', method: 'POST', clientKey: 'login' },
+			{ kind: 'api', file: '/server/api/login-subject.post.ts', pathname: '/api/login-subject', method: 'POST', clientKey: 'loginSubject' },
+		],
+		rpc: [],
+		socket: [],
+	},
 	routeMiddleware: [],
 	serverMiddleware: [],
 	client: { entry: '/assets/entry.js', css: [], preload: [] },
@@ -121,6 +131,15 @@ async function serve(runtime: Partial<ServerRuntime<{ user?: () => { name: strin
 				},
 				{ global: false },
 			),
+		},
+		'/server/api/login-subject.post.ts': {
+			default: defineApiRoute({
+				contentType: 'response',
+				async handler({ context }) {
+					await context.session.create(sessionData, { subject: context.request.headers.get('x-user') ?? 'ada' })
+					return Response.json({ ok: true })
+				},
+			}),
 		},
 		'/server/api/login.post.ts': {
 			default: defineApiRoute({
@@ -452,11 +471,15 @@ test('sessions: false asks isAuthenticated, projects the provider user and signs
 })
 
 test('auth of server/runtime.ts is checked at startup', () => {
-	assert.deepEqual(resolveServerAuth(undefined), { loginPath: '/login', build: false })
+	assert.deepEqual(resolveServerAuth(undefined), { logoutScopes: [], loginPath: '/login', build: false })
+	assert.deepEqual(resolveServerAuth({ logout: () => {}, logoutScopes: ['all', 'others', 'all'] }).logoutScopes, ['all', 'others'])
 	for (const [value, message] of [
 		['yes', /auth must be an object/],
 		[{ user: 'ada' }, /auth\.user must be a function/],
 		[{ logout: true }, /auth\.logout must be a function/],
+		[{ logout: () => {}, logoutScopes: ['current'] }, /auth\.logoutScopes must be an array with "others" and "all"/],
+		[{ logout: () => {}, logoutScopes: 'all' }, /auth\.logoutScopes must be an array/],
+		[{ logoutScopes: ['all'] }, /auth\.logoutScopes needs auth\.logout/],
 		[{ loginPath: 'login' }, /auth\.loginPath must be a path of this site/],
 		[{ loginPath: '//evil.example' }, /auth\.loginPath must be a path of this site/],
 		[{ users: () => null }, /unknown field users/],
@@ -749,5 +772,628 @@ test('meeko build --adapter static rejects useAuth(), getAuth() and requireUser(
 		assert.match(diagnostics[0]!.message, /la sesión del usuario \(useAuth, getAuth, requireUser\): useAuth\(\) en app\/components\/UserMenu\.meeko/)
 	} finally {
 		await project.remove()
+	}
+})
+
+// ---- Sessions of a user: scopes of logout, devices, useAuth().logoutOthers(), sessions() and revokeSession() ----
+
+const LOGOUT = '/_meeko/session/logout'
+const DEVICES = '/_meeko/session/devices'
+const REVOKE = '/_meeko/session/devices/revoke'
+
+/** A signed-in browser: its cookie and CSRF token. */
+interface Account {
+	readonly cookie: string
+	readonly token: string
+}
+
+/** Signs `user` in with a session created with `{ subject: user }`, as a device that sends `agent`. */
+async function loginAs(app: ServerApp, user = 'ada', agent = 'Firefox on Linux'): Promise<Account> {
+	const response = await app.fetch(new Request(`${origin}/api/login-subject`, { method: 'POST', headers: { origin, 'x-user': user, 'user-agent': agent } }))
+	assert.equal(response.status, 200)
+	return { cookie: /meeko\.sid=[^;]+/.exec(response.headers.get('set-cookie') ?? '')![0], token: response.headers.get('x-meeko-csrf-token')! }
+}
+
+/** The headers of a `fetch` mutation from `account`'s browser. */
+const mutation = (account: Account, extra: Record<string, string> = {}): Record<string, string> => ({ accept: 'application/json', origin, cookie: account.cookie, 'x-meeko-csrf': account.token, ...extra })
+
+function postForm(app: ServerApp, path: string, headers: Record<string, string>, fields: Record<string, string> = {}): Promise<Response> {
+	return app.fetch(new Request(`${origin}${path}`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', ...headers }, body: new URLSearchParams(fields).toString() }))
+}
+
+const devicesOf = (app: ServerApp, account: Account, headers: Record<string, string> = {}): Promise<Response> => app.fetch(new Request(`${origin}${DEVICES}`, { headers: { accept: 'application/json', cookie: account.cookie, ...headers } }))
+
+async function isLoggedIn(app: ServerApp, account: Pick<Account, 'cookie'>): Promise<boolean> {
+	return ((await (await app.fetch(new Request(`${origin}/_meeko/session`, { headers: { cookie: account.cookie } }))).json()) as { loggedIn: boolean }).loggedIn
+}
+
+/** The public id of the session of `account`. */
+async function publicId(app: ServerApp, account: Account): Promise<string> {
+	const list = (await (await devicesOf(app, account)).json()) as SessionInfo[]
+	return list.find((session) => session.current)!.id
+}
+
+const codeOf = async (response: Response): Promise<string> => ((await response.json()) as { code: string }).code
+
+const cookieOf = (response: Response): string => /meeko\.sid=[^;]+/.exec(response.headers.get('set-cookie') ?? '')![0]
+
+test('logout scope=others keeps this session, rotates its id and CSRF token, and ends only the other sessions of the user', { timeout: 60_000 }, async () => {
+	const { app } = await serve()
+	try {
+		const mine = await loginAs(app)
+		const phone = await loginAs(app, 'ada', 'Safari on iPhone')
+		const laptop = await loginAs(app)
+		const grace = await loginAs(app, 'grace')
+		// A wrong token changes nothing.
+		const forged = await postForm(app, LOGOUT, mutation(mine, { 'x-meeko-csrf': 'forged' }), { scope: 'others' })
+		assert.equal(forged.status, 403)
+		assert.equal(await codeOf(forged), 'INVALID_CSRF')
+		assert.equal(await isLoggedIn(app, phone), true)
+
+		const response = await postForm(app, LOGOUT, mutation(mine), { scope: 'others' })
+		assert.equal(response.status, 200)
+		assert.deepEqual(await response.json(), { revoked: 2 })
+		assert.equal(response.headers.get('cache-control'), 'no-store')
+		const rotated = { cookie: cookieOf(response), token: response.headers.get('x-meeko-csrf-token')! }
+		assert.notEqual(rotated.cookie, mine.cookie)
+		assert.ok(rotated.token && rotated.token !== mine.token)
+		// The old cookie of this browser is worth nothing, the new one is the session; the others ended, a stranger's stays.
+		assert.equal(await isLoggedIn(app, mine), false)
+		assert.equal(await isLoggedIn(app, rotated), true)
+		assert.equal(await isLoggedIn(app, phone), false)
+		assert.equal(await isLoggedIn(app, laptop), false)
+		assert.equal(await isLoggedIn(app, grace), true)
+		// The rotated token is the one that works.
+		assert.equal((await postForm(app, LOGOUT, mutation({ cookie: rotated.cookie, token: mine.token }), { scope: 'others' })).status, 403)
+		const again = await postForm(app, LOGOUT, mutation(rotated), { scope: 'others' })
+		assert.deepEqual(await again.json(), { revoked: 0 })
+		const list = (await (await devicesOf(app, { cookie: cookieOf(again), token: '' })).json()) as SessionInfo[]
+		assert.equal(list.length, 1)
+		assert.equal(list[0]!.current, true)
+	} finally {
+		await app.close()
+	}
+})
+
+test('logout scope=all ends every session of the user, this one included, and clears the cookie', { timeout: 60_000 }, async () => {
+	const { app } = await serve()
+	try {
+		const mine = await loginAs(app)
+		const phone = await loginAs(app, 'ada', 'Safari on iPhone')
+		const grace = await loginAs(app, 'grace')
+		const response = await postForm(app, LOGOUT, mutation(mine), { scope: 'all' })
+		assert.equal(response.status, 200)
+		assert.deepEqual(await response.json(), { loggedIn: false, user: null, revoked: 2 })
+		assert.match(response.headers.get('set-cookie') ?? '', /^meeko\.sid=; Path=\/; HttpOnly; SameSite=Lax; Max-Age=0/)
+		assert.equal(response.headers.get('x-meeko-csrf-token'), '')
+		assert.equal(await isLoggedIn(app, mine), false)
+		assert.equal(await isLoggedIn(app, phone), false)
+		assert.equal(await isLoggedIn(app, grace), true)
+		// The default scope and an unknown one.
+		const other = await loginAs(app, 'ada')
+		assert.equal((await postForm(app, LOGOUT, mutation(other), { scope: 'everywhere' })).status, 400)
+		assert.equal((await postForm(app, LOGOUT, mutation(other), { scope: 'ALL' })).status, 400)
+		assert.equal(await isLoggedIn(app, other), true)
+		const current = await postForm(app, LOGOUT, mutation(other), { scope: 'current' })
+		assert.deepEqual(await current.json(), { loggedIn: false, user: null })
+		// Without a session, `all` clears the cookie like `current`: the button may be stale.
+		const stale = await postForm(app, LOGOUT, { accept: 'application/json', origin }, { scope: 'all' })
+		assert.equal(stale.status, 200)
+		assert.deepEqual(await stale.json(), { loggedIn: false, user: null, revoked: 0 })
+	} finally {
+		await app.close()
+	}
+})
+
+test('the logout form accepts scope without JavaScript: a 303 after others (new cookie) and after all (cleared cookie)', { timeout: 60_000 }, async () => {
+	const { app } = await serve()
+	try {
+		const submit = (account: Account, fields: Record<string, string>, csrf = account.token): Promise<Response> => postForm(app, LOGOUT, { accept: 'text/html', origin, cookie: account.cookie }, { _csrf: csrf, ...fields })
+		const mine = await loginAs(app)
+		const phone = await loginAs(app, 'ada', 'Safari on iPhone')
+		const forged = await submit(mine, { scope: 'others' }, 'forged')
+		assert.equal(forged.status, 403)
+		assert.equal(await forged.text(), 'INVALID_CSRF')
+		assert.equal(await isLoggedIn(app, phone), true)
+
+		const others = await submit(mine, { scope: 'others', redirect: '/account?saved=1' })
+		assert.equal(others.status, 303)
+		assert.equal(others.headers.get('location'), '/account?saved=1')
+		assert.notEqual(cookieOf(others), mine.cookie)
+		assert.doesNotMatch(others.headers.get('set-cookie') ?? '', /Max-Age=0/)
+		assert.equal(await isLoggedIn(app, phone), false)
+		assert.equal(await isLoggedIn(app, { cookie: cookieOf(others) }), true)
+
+		const all = await submit({ cookie: cookieOf(others), token: others.headers.get('x-meeko-csrf-token')! }, { scope: 'all', redirect: '//evil.example' })
+		assert.equal(all.status, 303)
+		assert.equal(all.headers.get('location'), '/')
+		assert.match(all.headers.get('set-cookie') ?? '', /meeko\.sid=;.*Max-Age=0/)
+		assert.equal(await isLoggedIn(app, { cookie: cookieOf(others) }), false)
+		assert.equal((await submit(await loginAs(app), { scope: 'nope' })).status, 400)
+	} finally {
+		await app.close()
+	}
+})
+
+test('a scope that cannot be honored fails loudly and changes nothing', { timeout: 60_000 }, async () => {
+	const calls: string[] = []
+	const { app, errors } = await serve({ auth: { logout: (_context, { scope }) => void calls.push(scope), logoutScopes: ['others'] } })
+	try {
+		// A session created without a subject cannot find its siblings: 409, never a quiet logout of this browser only.
+		const plain = await login(app)
+		for (const scope of ['all', 'others']) {
+			const response = await postForm(app, LOGOUT, mutation(plain), { scope })
+			assert.equal(response.status, 409, scope)
+			assert.equal(await codeOf(response), 'SESSION_SUBJECT_REQUIRED')
+			assert.equal(response.headers.get('set-cookie'), null)
+		}
+		assert.equal(await isLoggedIn(app, plain), true)
+		assert.deepEqual(calls, [], 'the provider was not asked to close anything')
+		for (const [path, method] of [
+			[DEVICES, 'GET'],
+			[REVOKE, 'POST'],
+		] as const) {
+			const response = await app.fetch(new Request(`${origin}${path}`, { method, headers: method === 'GET' ? { accept: 'application/json', cookie: plain.cookie } : { ...mutation(plain), 'content-type': 'application/x-www-form-urlencoded' }, ...(method === 'POST' ? { body: 'id=x' } : {}) }))
+			assert.equal(response.status, 409, path)
+			assert.equal(await codeOf(response), 'SESSION_SUBJECT_REQUIRED')
+		}
+		// Without a session there is nothing to keep (`others`) and no user to list.
+		assert.equal((await postForm(app, LOGOUT, { accept: 'application/json', origin }, { scope: 'others' })).status, 401)
+		const anonymous = await app.fetch(new Request(`${origin}${DEVICES}`, { headers: { accept: 'application/json' } }))
+		assert.equal(anonymous.status, 401)
+		assert.equal(await codeOf(anonymous), 'UNAUTHENTICATED')
+		assert.equal((await postForm(app, REVOKE, { accept: 'application/json', origin }, { id: 'x' })).status, 401)
+		assert.deepEqual(errors, [], 'a client mistake is not a server error')
+	} finally {
+		await app.close()
+	}
+})
+
+test('a store without subject support is a configuration error with a stable code; the current scope still works', { timeout: 60_000 }, async () => {
+	const inner = new MemorySessionStore<unknown>()
+	const store: SessionStore<unknown> = { persistent: false, get: (id) => inner.get(id), set: (record) => inner.set(record), delete: (id) => inner.delete(id), replace: (previous, record) => inner.replace(previous, record), revokeFamily: (family) => inner.revokeFamily(family) }
+	const { app, errors } = await serve({ sessions: new SessionManager({ store, secure: false }) })
+	try {
+		const account = await login(app)
+		for (const scope of ['all', 'others']) {
+			const response = await postForm(app, LOGOUT, mutation(account), { scope })
+			assert.equal(response.status, 500, scope)
+			assert.equal(await codeOf(response), 'SESSION_SUBJECTS_UNSUPPORTED')
+		}
+		const devices = await devicesOf(app, account)
+		assert.equal(devices.status, 500)
+		assert.equal(await codeOf(devices), 'SESSION_SUBJECTS_UNSUPPORTED')
+		assert.equal(errors.length, 3, 'the operator sees each one, with the fix in the message')
+		assert.match(String(errors[0]), /listSubject and revokeSubject/)
+		assert.equal(await isLoggedIn(app, account), true)
+		assert.equal((await postForm(app, LOGOUT, mutation(account), { scope: 'current' })).status, 200)
+		assert.equal(await isLoggedIn(app, account), false)
+	} finally {
+		await app.close()
+	}
+})
+
+test('auth.logout receives the scope: with Meeko sessions all always, others only when declared', { timeout: 60_000 }, async () => {
+	const undeclared: string[] = []
+	const first = await serve({ auth: { logout: (_context, { scope }) => void undeclared.push(scope) } })
+	try {
+		const mine = await loginAs(first.app)
+		const phone = await loginAs(first.app, 'ada', 'Phone')
+		// A hook that ignores the scope would sign out the session that stays: it is not called for `others`.
+		assert.equal((await postForm(first.app, LOGOUT, mutation(mine), { scope: 'others' })).status, 200)
+		assert.deepEqual(undeclared, [])
+		assert.equal(await isLoggedIn(first.app, phone), false)
+		const rotated = await loginAs(first.app)
+		assert.equal((await postForm(first.app, LOGOUT, mutation(rotated), { scope: 'all' })).status, 200)
+		assert.deepEqual(undeclared, ['all'])
+		const third = await loginAs(first.app)
+		await postForm(first.app, LOGOUT, mutation(third))
+		assert.deepEqual(undeclared, ['all', 'current'])
+	} finally {
+		await first.app.close()
+	}
+	const declared: string[] = []
+	const second = await serve({ auth: { logout: (_context, { scope }) => void declared.push(scope), logoutScopes: ['others'] } })
+	try {
+		const mine = await loginAs(second.app)
+		assert.equal((await postForm(second.app, LOGOUT, mutation(mine), { scope: 'others' })).status, 200)
+		assert.deepEqual(declared, ['others'])
+	} finally {
+		await second.app.close()
+	}
+})
+
+test('with sessions: false a scope other than current goes to auth.logout only when auth.logoutScopes declares it', { timeout: 60_000 }, async () => {
+	const calls: string[] = []
+	const external = await serve({
+		sessions: false,
+		isAuthenticated: () => true,
+		auth: { logout: (_context, { scope }) => void calls.push(scope), logoutScopes: ['others'] },
+	})
+	try {
+		const call = (fields: Record<string, string>): Promise<Response> => postForm(external.app, LOGOUT, { accept: 'application/json', origin }, fields)
+		const others = await call({ scope: 'others' })
+		assert.equal(others.status, 200)
+		assert.deepEqual(await others.json(), {})
+		const all = await call({ scope: 'all' })
+		assert.equal(all.status, 400)
+		assert.equal(await codeOf(all), 'LOGOUT_SCOPE_UNSUPPORTED')
+		assert.equal((await call({})).status, 200)
+		assert.deepEqual(calls, ['others', 'current'], 'what the hook does not declare never reaches it')
+		// Devices belong to Meeko sessions.
+		const devices = await external.app.fetch(new Request(`${origin}${DEVICES}`, { headers: { accept: 'application/json' } }))
+		assert.equal(devices.status, 501)
+		assert.equal(await codeOf(devices), 'SESSIONS_DISABLED')
+		assert.equal((await postForm(external.app, REVOKE, { accept: 'application/json', origin }, { id: 'x' })).status, 501)
+	} finally {
+		await external.app.close()
+	}
+	// A hook of one parameter, as before 1.15, only closes the current session.
+	const legacy: string[] = []
+	const old = await serve({ sessions: false, isAuthenticated: () => true, auth: { logout: () => void legacy.push('called') } })
+	try {
+		const others = await postForm(old.app, LOGOUT, { accept: 'application/json', origin }, { scope: 'others' })
+		assert.equal(others.status, 400)
+		assert.equal(await codeOf(others), 'LOGOUT_SCOPE_UNSUPPORTED')
+		assert.deepEqual(legacy, [])
+		assert.equal((await postForm(old.app, LOGOUT, { accept: 'application/json', origin })).status, 200)
+		assert.deepEqual(legacy, ['called'])
+	} finally {
+		await old.app.close()
+	}
+})
+
+test("GET /_meeko/session/devices lists only the user's sessions, without ids that authenticate, with the guards of GET /_meeko/session", { timeout: 60_000 }, async () => {
+	const { app } = await serve()
+	try {
+		const mine = await loginAs(app, 'ada', 'Firefox on Linux')
+		const phone = await loginAs(app, 'ada', 'Safari on iPhone')
+		const grace = await loginAs(app, 'grace', 'Chrome on Windows')
+		const response = await devicesOf(app, mine)
+		assert.equal(response.status, 200)
+		assert.equal(response.headers.get('cache-control'), 'no-store')
+		assert.equal(response.headers.get('vary'), 'Cookie')
+		assert.equal(response.headers.get('cross-origin-resource-policy'), 'same-origin')
+		assert.equal(response.headers.get('x-content-type-options'), 'nosniff')
+		assert.match(response.headers.get('content-type') ?? '', /^application\/json/)
+		const text = await response.text()
+		const list = JSON.parse(text) as SessionInfo[]
+		assert.equal(list.length, 2)
+		assert.deepEqual(list.map((session) => session.current).sort(), [false, true])
+		assert.deepEqual(list.map((session) => session.userAgent).sort(), ['Firefox on Linux', 'Safari on iPhone'])
+		for (const session of list) assert.deepEqual(Object.keys(session).sort(), ['createdAt', 'current', 'expiresAt', 'id', 'lastSeenAt', 'userAgent'])
+		// Nothing that authenticates: not the cookies, not the CSRF tokens, not the session data.
+		for (const secret of [mine, phone, grace].flatMap((account) => [account.cookie.split('=')[1]!, account.token]).concat(['hunter2', 'secret'])) assert.ok(!text.includes(secret), secret)
+		assert.equal(list.find((session) => session.current)!.id, await publicId(app, mine))
+		// A user sees only their own.
+		const theirs = (await (await devicesOf(app, grace)).json()) as SessionInfo[]
+		assert.equal(theirs.length, 1)
+		assert.ok(!list.some((session) => session.id === theirs[0]!.id))
+		// HEAD, the wrong method and a cross-site request.
+		const head = await app.fetch(new Request(`${origin}${DEVICES}`, { method: 'HEAD', headers: { cookie: mine.cookie } }))
+		assert.equal(head.status, 200)
+		assert.equal(await head.text(), '')
+		const post = await app.fetch(new Request(`${origin}${DEVICES}`, { method: 'POST', headers: { cookie: mine.cookie, origin } }))
+		assert.equal(post.status, 405)
+		assert.equal(post.headers.get('allow'), 'GET, HEAD')
+		for (const site of ['cross-site', 'same-site']) {
+			const refused = await devicesOf(app, mine, { 'sec-fetch-site': site })
+			assert.equal(refused.status, 403, site)
+			assert.equal(await codeOf(refused), 'INVALID_ORIGIN')
+		}
+		assert.equal((await devicesOf(app, mine, { 'sec-fetch-site': 'same-origin' })).status, 200)
+	} finally {
+		await app.close()
+	}
+})
+
+test("POST /_meeko/session/devices/revoke revokes one session of the user; another user's id is a 404 that tells nothing", { timeout: 60_000 }, async () => {
+	const calls: string[] = []
+	const { app } = await serve({ auth: { logout: (_context, { scope }) => void calls.push(scope) } })
+	try {
+		const mine = await loginAs(app)
+		const phone = await loginAs(app, 'ada', 'Safari on iPhone')
+		const grace = await loginAs(app, 'grace')
+		const [mineId, phoneId, graceId] = [await publicId(app, mine), await publicId(app, phone), await publicId(app, grace)] as [string, string, string]
+		const revoke = (account: Account, id: string | undefined, extra: Record<string, string> = {}): Promise<Response> => postForm(app, REVOKE, mutation(account, extra), id === undefined ? {} : { id })
+		// Origin, Fetch Metadata and CSRF, like logout.
+		const noOrigin = await postForm(app, REVOKE, { accept: 'application/json', cookie: mine.cookie, 'x-meeko-csrf': mine.token }, { id: phoneId })
+		assert.equal(await codeOf(noOrigin), 'INVALID_ORIGIN')
+		assert.equal(await codeOf(await revoke(mine, phoneId, { 'sec-fetch-site': 'cross-site' })), 'INVALID_ORIGIN')
+		const forged = await revoke(mine, phoneId, { 'x-meeko-csrf': 'forged' })
+		assert.equal(forged.status, 403)
+		assert.equal(await codeOf(forged), 'INVALID_CSRF')
+		assert.equal((await app.fetch(new Request(`${origin}${REVOKE}`, { headers: { cookie: mine.cookie } }))).status, 405)
+		assert.equal(await isLoggedIn(app, phone), true)
+		// No id.
+		const missing = await revoke(mine, undefined)
+		assert.equal(missing.status, 400)
+		assert.equal(await codeOf(missing), 'INVALID_SESSION_ID')
+		// Another user's id, an id nobody has and a malformed one answer the same.
+		const answers: string[] = []
+		for (const id of [graceId, 'A'.repeat(22), 'x', 'a'.repeat(300)]) {
+			const response = await revoke(mine, id)
+			assert.equal(response.status, 404, id)
+			answers.push(`${response.status} ${await codeOf(response)} ${response.headers.get('set-cookie')}`)
+		}
+		assert.equal(new Set(answers).size, 1)
+		assert.equal(await isLoggedIn(app, grace), true, 'the other user keeps their session')
+		assert.equal((await revoke(grace, mineId)).status, 404)
+		assert.equal(await isLoggedIn(app, mine), true)
+		// Their own other session: gone, and this one is untouched (same cookie, same token).
+		const done = await revoke(mine, phoneId)
+		assert.equal(done.status, 200)
+		assert.deepEqual(await done.json(), { revoked: true, current: false })
+		assert.equal(done.headers.get('set-cookie'), null)
+		assert.equal(done.headers.get('x-meeko-csrf-token'), mine.token)
+		assert.equal(await isLoggedIn(app, phone), false)
+		assert.equal(await isLoggedIn(app, mine), true)
+		assert.equal((await revoke(mine, phoneId)).status, 404, 'a second time it is gone')
+		assert.deepEqual(calls, [], 'closing another device does not sign out of the provider')
+		// This browser's own id behaves like logout, hook included.
+		const own = await revoke(mine, mineId)
+		assert.equal(own.status, 200)
+		assert.deepEqual(await own.json(), { revoked: true, current: true })
+		assert.match(own.headers.get('set-cookie') ?? '', /meeko\.sid=;.*Max-Age=0/)
+		assert.equal(own.headers.get('x-meeko-csrf-token'), '')
+		assert.equal(await isLoggedIn(app, mine), false)
+		assert.deepEqual(calls, ['current'])
+		assert.equal(await isLoggedIn(app, grace), true)
+	} finally {
+		await app.close()
+	}
+})
+
+test('the revoke form works without JavaScript: _csrf, a 303 to a path of this site', { timeout: 60_000 }, async () => {
+	const { app } = await serve()
+	try {
+		const mine = await loginAs(app)
+		const phone = await loginAs(app, 'ada', 'Safari on iPhone')
+		const phoneId = await publicId(app, phone)
+		const submit = (id: string, fields: Record<string, string> = {}, csrf = mine.token): Promise<Response> => postForm(app, REVOKE, { accept: 'text/html', origin, cookie: mine.cookie }, { _csrf: csrf, id, ...fields })
+		const forged = await submit(phoneId, {}, 'forged')
+		assert.equal(forged.status, 403)
+		assert.equal(await forged.text(), 'INVALID_CSRF')
+		const missing = await submit('A'.repeat(22))
+		assert.equal(missing.status, 404)
+		assert.equal(await missing.text(), 'SESSION_NOT_FOUND')
+		const done = await submit(phoneId, { redirect: '/account#devices' })
+		assert.equal(done.status, 303)
+		assert.equal(done.headers.get('location'), '/account#devices')
+		assert.equal(await isLoggedIn(app, phone), false)
+		const own = await submit(await publicId(app, mine), { redirect: 'https://evil.example' })
+		assert.equal(own.status, 303)
+		assert.equal(own.headers.get('location'), '/')
+		assert.match(own.headers.get('set-cookie') ?? '', /meeko\.sid=;.*Max-Age=0/)
+	} finally {
+		await app.close()
+	}
+})
+
+test('the session endpoints record activity for the idle timeout, as any request that loads the session does', { timeout: 60_000 }, async () => {
+	const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms))
+	for (const path of ['/_meeko/session', DEVICES]) {
+		const { app } = await serve({ sessions: new SessionManager({ store: new MemorySessionStore(), secure: false, idleMs: 400 }) })
+		try {
+			const account = await loginAs(app)
+			await wait(250)
+			assert.equal((await app.fetch(new Request(`${origin}${path}`, { headers: { accept: 'application/json', cookie: account.cookie } }))).status, 200)
+			// 500 ms after the sign-in but 250 ms after the read: alive only because the read recorded activity.
+			await wait(250)
+			assert.equal(await isLoggedIn(app, account), true, path)
+			// Nobody asks for 450 ms: the session ends.
+			await wait(450)
+			assert.equal(await isLoggedIn(app, account), false, path)
+		} finally {
+			await app.close()
+		}
+	}
+})
+
+test('useAuth reads the session only on events: no timers, polling nor focus listeners', { timeout: 60_000 }, async () => {
+	const source = await readFile(resolve('src/app/runtime/auth-browser.ts'), 'utf8')
+	// The only timer is the zero-delay coalescing of what one commit does.
+	assert.equal((source.match(/\.setTimeout\(/g) ?? []).length, 1)
+	assert.match(source, /\}, 0\)/)
+	assert.doesNotMatch(source, /setInterval|requestIdleCallback|requestAnimationFrame|visibilitychange|pageshow|'focus'|'online'|addEventListener/)
+	const { app } = await serve({ auth: { user: (context: RequestContext) => (context.session.current ? { name: 'ada' } : null) } })
+	try {
+		const mine = await loginAs(app)
+		const tab = await openTab(app, sessionJar(mine))
+		await new Promise((done) => setTimeout(done, 300))
+		assert.deepEqual(tab.requests, [], 'a settled tab asks nothing while nobody acts')
+	} finally {
+		closeTabs()
+		await app.close()
+	}
+})
+
+const sessionJar = (account: Account): Jar => new Map([['meeko.sid', account.cookie.split('=')[1]!]])
+
+test('logout({ everywhere: true }) ends every session of the user and the other tabs follow', { timeout: 60_000 }, async () => {
+	const { app } = await serve({ auth: { user: (context: RequestContext) => (context.session.current ? { name: 'ada' } : null) } })
+	try {
+		const mine = await loginAs(app)
+		const phone = await loginAs(app, 'ada', 'Safari on iPhone')
+		const grace = await loginAs(app, 'grace')
+		const jar = sessionJar(mine)
+		const first = await openTab(app, jar)
+		const second = await openTab(app, jar)
+		first.requests.length = 0
+		second.requests.length = 0
+		first.click('logout-all')
+		assert.equal(first.text('pending'), 'true')
+		await until(() => first.reloads.length > 0, 'the document load')
+		assert.deepEqual(first.reloads, ['reload'])
+		assert.deepEqual(
+			first.requests.filter((request) => request.startsWith('POST')),
+			['POST /_meeko/session/logout'],
+		)
+		assert.equal(first.text('who'), 'out')
+		assert.equal(jar.has('meeko.sid'), false)
+		assert.equal(await isLoggedIn(app, phone), false, 'the other device is closed too')
+		assert.equal(await isLoggedIn(app, grace), true)
+		// The other tab of this browser hides the user, confirms with the server and drops its token.
+		await until(() => second.text('who') === 'out', 'the other tab')
+		await until(() => second.requests.includes('GET /_meeko/session'), "the other tab's confirmation")
+		await until(() => second.browser.document.querySelector('meta[name="meeko-csrf-token"]') === null, "the other tab's token")
+		assert.deepEqual(second.reloads, [])
+		assert.deepEqual([...first.errors, ...second.errors], [])
+	} finally {
+		closeTabs()
+		await app.close()
+	}
+})
+
+test('logoutOthers() keeps this tab signed in, adopts the rotated CSRF token and the other tabs read it once', { timeout: 60_000 }, async () => {
+	const { app } = await serve({ auth: { user: (context: RequestContext) => (context.session.current ? { name: 'ada' } : null) } })
+	try {
+		const mine = await loginAs(app)
+		const phone = await loginAs(app, 'ada', 'Safari on iPhone')
+		const grace = await loginAs(app, 'grace')
+		const jar = sessionJar(mine)
+		const first = await openTab(app, jar)
+		const second = await openTab(app, jar)
+		first.requests.length = 0
+		second.requests.length = 0
+		assert.equal(first.text('token'), mine.token)
+		first.click('logout-others')
+		assert.equal(first.text('pending'), 'true')
+		await until(() => first.text('revoked') === '1', 'the count')
+		assert.equal(first.text('pending'), 'false')
+		assert.equal(first.text('who'), 'in:ada')
+		assert.deepEqual(first.reloads, [], 'no document load: this session stays')
+		const token = first.text('token')
+		assert.ok(token !== '-' && token !== mine.token)
+		assert.equal(first.browser.document.querySelector('meta[name="meeko-csrf-token"]')?.getAttribute('content'), token)
+		assert.notEqual(jar.get('meeko.sid'), mine.cookie.split('=')[1], 'the cookie rotated')
+		assert.equal(await isLoggedIn(app, { cookie: `meeko.sid=${jar.get('meeko.sid')}` }), true)
+		assert.equal(await isLoggedIn(app, phone), false)
+		assert.equal(await isLoggedIn(app, grace), true)
+		// The other tab of this browser reads the new token (and nothing else changes for it).
+		await until(() => second.text('token') === token, "the other tab's token")
+		assert.equal(second.text('who'), 'in:ada')
+		assert.deepEqual(second.reloads, [])
+		await new Promise((done) => setTimeout(done, 50))
+		assert.equal(second.requests.filter((request) => request === 'GET /_meeko/session').length, 1)
+		assert.equal(first.requests.filter((request) => request === 'GET /_meeko/session').length, 0, 'no message goes back and forth')
+		// Its next mutation works with the rotated token.
+		second.click('logout-others')
+		await until(() => second.text('revoked') === '0', 'the second call')
+		assert.equal(second.text('failure'), '-')
+		assert.equal(first.text('who'), 'in:ada')
+		assert.deepEqual([...first.errors, ...second.errors], [])
+	} finally {
+		closeTabs()
+		await app.close()
+	}
+})
+
+test("sessions() lists the devices and revokeSession() revokes them: another user's id is false, this browser's id is a logout", { timeout: 60_000 }, async () => {
+	const { app } = await serve({ auth: { user: (context: RequestContext) => (context.session.current ? { name: 'ada' } : null) } })
+	try {
+		const mine = await loginAs(app)
+		const phone = await loginAs(app, 'ada', 'Safari on iPhone')
+		const grace = await loginAs(app, 'grace')
+		const jar = sessionJar(mine)
+		const first = await openTab(app, jar)
+		const second = await openTab(app, jar)
+		first.requests.length = 0
+		first.click('list')
+		assert.equal(first.text('pending'), 'true')
+		await until(() => first.text('devices') !== '-', 'the list')
+		const list = JSON.parse(first.text('devices')) as AuthSession[]
+		assert.equal(list.length, 2)
+		assert.deepEqual(first.requests, ['GET /_meeko/session/devices'])
+		const [mineId, phoneId, graceId] = [await publicId(app, mine), await publicId(app, phone), await publicId(app, grace)] as [string, string, string]
+		assert.deepEqual(list.map((session) => session.id).sort(), [mineId, phoneId].sort())
+		assert.equal(list.find((session) => session.current)!.id, mineId)
+		assert.equal(first.text('pending'), 'false')
+		const revoke = (id: string, button = 'revoke'): void => {
+			first.browser.document.getElementById(button)!.setAttribute('data-id', id)
+			first.click(button)
+		}
+		// Another user's id: the server says it is not there, and the call is `false`.
+		revoke(graceId)
+		await until(() => first.text('revoked') === 'false', 'the refused id')
+		assert.equal(await isLoggedIn(app, grace), true)
+		assert.equal(first.text('failure'), '-')
+		// One of the user's own other sessions.
+		revoke(phoneId)
+		await until(() => first.text('revoked') === 'true', 'the revocation')
+		assert.equal(await isLoggedIn(app, phone), false)
+		assert.equal(first.text('who'), 'in:ada')
+		assert.deepEqual(first.reloads, [])
+		// This browser's own session is a logout: the redirect, the anonymous state and the other tab.
+		revoke(mineId, 'revoke-home')
+		await until(() => first.reloads.length > 0, 'the document load')
+		assert.deepEqual(first.reloads, [`${origin}/?gone=1`])
+		assert.equal(first.text('who'), 'out')
+		assert.equal(first.text('token'), '-')
+		assert.equal(jar.has('meeko.sid'), false)
+		await until(() => second.text('who') === 'out', 'the other tab')
+		assert.deepEqual([...first.errors, ...second.errors], [])
+	} finally {
+		closeTabs()
+		await app.close()
+	}
+})
+
+test("the device actions reject with the server's code and leave the state alone; a session that ended elsewhere is noticed", { timeout: 60_000 }, async () => {
+	const { app } = await serve({ auth: { user: (context: RequestContext) => (context.session.current ? { name: 'ada' } : null) } })
+	try {
+		// A session without a subject.
+		const plain = await login(app)
+		const tab = await openTab(app, new Map([['meeko.sid', plain.cookie.split('=')[1]!]]))
+		for (const [button, count] of [
+			['list', 1],
+			['logout-others', 2],
+			['logout-all', 3],
+		] as const) {
+			tab.click(button)
+			await until(() => tab.requests.length >= count, button)
+			await until(() => tab.text('pending') === 'false', button)
+			assert.equal(tab.text('failure'), 'ClientError:SESSION_SUBJECT_REQUIRED', button)
+		}
+		assert.equal(tab.text('who'), 'in:ada')
+		assert.deepEqual(tab.reloads, [])
+		assert.equal(await isLoggedIn(app, plain), true)
+		tab.dispose()
+
+		// A subject session that another browser closed: the tab learns it instead of staying "logged in".
+		const mine = await loginAs(app)
+		const stale = await openTab(app, sessionJar(mine))
+		await postForm(app, LOGOUT, mutation(mine))
+		stale.click('list')
+		await until(() => stale.text('failure') === 'ClientError:UNAUTHENTICATED', 'the refusal')
+		await until(() => stale.text('who') === 'out', 'the refreshed state')
+		assert.deepEqual(stale.requests, ['GET /_meeko/session/devices', 'GET /_meeko/session'])
+		assert.deepEqual(stale.errors, [])
+	} finally {
+		closeTabs()
+		await app.close()
+	}
+})
+
+test('the device actions check their input before any request', { timeout: 60_000 }, async () => {
+	const { app } = await serve({ auth: { user: (context: RequestContext) => (context.session.current ? { name: 'ada' } : null) } })
+	try {
+		const mine = await loginAs(app)
+		const tab = await openTab(app, sessionJar(mine))
+		tab.requests.length = 0
+		for (const [button, id] of [
+			['revoke', ''],
+			['revoke-home', ''],
+		] as const) {
+			tab.browser.document.getElementById(button)!.setAttribute('data-id', id)
+			tab.click(button)
+			await until(() => tab.text('failure') !== '-', button)
+			assert.equal(tab.text('failure'), 'TypeError:', button)
+		}
+		await flush()
+		assert.deepEqual(tab.requests, [])
+	} finally {
+		closeTabs()
+		await app.close()
 	}
 })

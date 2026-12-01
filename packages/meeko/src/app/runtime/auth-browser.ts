@@ -1,8 +1,8 @@
 import type { ReadonlySignal, Signal } from '../../core/reactivity'
-import type { AuthLogoutOptions, AuthState, AuthWireSnapshot } from '../../shared/auth'
+import type { AuthLogoutOptions, AuthRevokeSessionOptions, AuthSession, AuthState, AuthWireSnapshot } from '../../shared/auth'
 
 import { batch, isDryRender, signal, untrack } from '../../core/reactivity'
-import { anonymousAuth, AUTH_CHANNEL, AUTH_LOGOUT_ENDPOINT, AUTH_SESSION_ENDPOINT, isSameSitePath, readAuthSnapshot } from '../../shared/auth'
+import { anonymousAuth, AUTH_CHANNEL, AUTH_DEVICE_REVOKE_ENDPOINT, AUTH_DEVICES_ENDPOINT, AUTH_LOGOUT_ENDPOINT, AUTH_SESSION_ENDPOINT, isPlainObject, isSameSitePath, readAuthSessions, readAuthSnapshot } from '../../shared/auth'
 import { ClientError } from '../../shared/clients'
 import { currentBrowser } from '../composables/useStorage'
 import { afterMountBatch, setupPhase } from './lifecycle'
@@ -24,7 +24,11 @@ export interface BrowserAuthHost {
 }
 
 /** What a tab tells the others. Anything else on the channel is ignored. */
-type AuthMessage = { readonly type: 'logout' } | { readonly type: 'state'; readonly state: AuthWireSnapshot }
+type AuthMessage =
+	| { readonly type: 'logout' }
+	| { readonly type: 'state'; readonly state: AuthWireSnapshot }
+	// The session of this browser rotated its id and CSRF token (`logoutOthers()`): the others read the new one.
+	| { readonly type: 'token' }
 
 /** Where a change comes from: this tab's code or a page payload, or another tab. */
 type ChangeSource = 'local' | 'remote'
@@ -90,6 +94,9 @@ export class BrowserAuth {
 			csrfToken: readonlyView(() => this.token.value),
 			logout: (options?: AuthLogoutOptions) => this.logout(options),
 			refresh: () => this.refresh('local'),
+			logoutOthers: () => this.logoutOthers(),
+			sessions: () => this.sessions(),
+			revokeSession: (id: string, options?: AuthRevokeSessionOptions) => this.revokeSession(id, options),
 		})
 		// A document whose server rendered the state is an application that uses it: it follows the
 		// other tabs from the start, also on a page that does not read it.
@@ -158,36 +165,125 @@ export class BrowserAuth {
 	async logout(options: AuthLogoutOptions = {}): Promise<void> {
 		if (this.disposed) return
 		if (typeof options !== 'object' || options === null) throw new TypeError('useAuth().logout(options): options must be an object, such as { redirect: "/" }')
+		if (options.everywhere !== undefined && typeof options.everywhere !== 'boolean') throw new TypeError('useAuth().logout(options): everywhere must be a boolean')
 		if (!this.host.server) throw new Error('useAuth().logout() needs a Meeko server; a static site has no session')
-		const target = this.logoutTarget(options.redirect)
+		const target = this.sessionTarget('logout', options.redirect)
 		// A refresh in flight would bring back the state before the logout.
 		this.refreshing?.abort()
 		this.pendingCount.value++
 		try {
-			const token = this.readToken()
-			const response = await this.host.fetch(new URL(AUTH_LOGOUT_ENDPOINT, this.browser.location.href).href, {
-				method: 'POST',
-				credentials: 'same-origin',
-				headers: {
-					accept: 'application/json',
-					'content-type': 'application/x-www-form-urlencoded;charset=UTF-8',
-					...(token ? { 'x-meeko-csrf': token } : {}),
-				},
-				// The fields a later scope (`everywhere`) adds; empty for the current session.
-				body: new URLSearchParams().toString(),
-			})
-			if (!response.ok) throw await clientError(response)
+			const response = await this.submit(AUTH_LOGOUT_ENDPOINT, options.everywhere ? { scope: 'all' } : {})
 			await response.body?.cancel().catch(() => {})
 			if (this.disposed) return
-			this.applyToken(response.headers.get('x-meeko-csrf-token') ?? '')
-			this.apply(anonymousAuth, 'local', false)
-			this.post({ type: 'logout' })
-			// A document load leaves nothing of the session in memory: stores, cached data, sockets.
-			if (target) this.browser.location.assign(target)
-			else this.browser.location.reload()
+			this.finishLogout(response, target)
 		} finally {
 			this.pendingCount.value--
 		}
+	}
+
+	/**
+	 * `POST /_meeko/session/logout` with `scope=others`: the user's other sessions end, this one stays
+	 * and rotates its CSRF token, which the response brings; the other tabs of this browser read it.
+	 */
+	async logoutOthers(): Promise<number | undefined> {
+		if (this.disposed) return undefined
+		if (!this.host.server) throw new Error('useAuth().logoutOthers() needs a Meeko server; a static site has no session')
+		// A refresh in flight carries the token that is about to rotate.
+		this.refreshing?.abort()
+		this.pendingCount.value++
+		try {
+			const response = await this.submit(AUTH_LOGOUT_ENDPOINT, { scope: 'others' })
+			const body = await responseRecord(response)
+			if (this.disposed) return undefined
+			this.applyToken(response.headers.get('x-meeko-csrf-token'))
+			this.post({ type: 'token' })
+			return typeof body.revoked === 'number' ? body.revoked : undefined
+		} finally {
+			this.pendingCount.value--
+		}
+	}
+
+	/** `GET /_meeko/session/devices`: the user's open sessions. */
+	async sessions(): Promise<readonly AuthSession[]> {
+		if (this.disposed) return []
+		if (!this.host.server) throw new Error('useAuth().sessions() needs a Meeko server; a static site has no session')
+		this.pendingCount.value++
+		try {
+			const response = await this.host.fetch(new URL(AUTH_DEVICES_ENDPOINT, this.browser.location.href).href, {
+				credentials: 'same-origin',
+				headers: { accept: 'application/json' },
+			})
+			if (!response.ok) {
+				const error = await clientError(response)
+				// The session ended elsewhere: this state learns it from the server.
+				if (response.status === 401 && !this.disposed) this.refresh('local').catch(this.host.report)
+				throw error
+			}
+			const sessions = readAuthSessions(await response.json().catch(() => undefined))
+			if (!sessions) throw new ClientError('INVALID_RESPONSE', response.status, response.headers.get('x-request-id') ?? undefined)
+			return Object.freeze(sessions)
+		} finally {
+			this.pendingCount.value--
+		}
+	}
+
+	/**
+	 * `POST /_meeko/session/devices/revoke`. `404 SESSION_NOT_FOUND` (an id that is not the user's)
+	 * resolves `false`; the session of this browser ends like a `logout()`.
+	 */
+	async revokeSession(id: string, options: AuthRevokeSessionOptions = {}): Promise<boolean> {
+		if (this.disposed) return false
+		if (typeof id !== 'string' || id === '') throw new TypeError('useAuth().revokeSession(id): id must be the id of a session of useAuth().sessions()')
+		if (typeof options !== 'object' || options === null) throw new TypeError('useAuth().revokeSession(id, options): options must be an object, such as { redirect: "/login" }')
+		if (!this.host.server) throw new Error('useAuth().revokeSession() needs a Meeko server; a static site has no session')
+		const target = this.sessionTarget('revokeSession', options.redirect)
+		this.pendingCount.value++
+		try {
+			let response: Response
+			try {
+				response = await this.submit(AUTH_DEVICE_REVOKE_ENDPOINT, { id })
+			} catch (error) {
+				if (error instanceof ClientError && error.status === 404 && error.code === 'SESSION_NOT_FOUND') return false
+				throw error
+			}
+			const body = await responseRecord(response)
+			if (this.disposed) return true
+			if (body.current === true) {
+				// The session of this browser: a logout, whose refresh in flight must not bring the state back.
+				this.refreshing?.abort()
+				this.finishLogout(response, target)
+			}
+			return true
+		} finally {
+			this.pendingCount.value--
+		}
+	}
+
+	/** A `POST` of form fields to `endpoint` with the CSRF token; a refused request rejects with its `ClientError`. */
+	private async submit(endpoint: string, fields: Record<string, string>): Promise<Response> {
+		const token = this.readToken()
+		const response = await this.host.fetch(new URL(endpoint, this.browser.location.href).href, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: {
+				accept: 'application/json',
+				'content-type': 'application/x-www-form-urlencoded;charset=UTF-8',
+				...(token ? { 'x-meeko-csrf': token } : {}),
+			},
+			body: new URLSearchParams(fields).toString(),
+		})
+		if (!response.ok) throw await clientError(response)
+		return response
+	}
+
+	/** The session of this browser ended: the anonymous state, the other tabs and a document load. */
+	private finishLogout(response: Response, target: string | undefined): void {
+		this.applyToken(response.headers.get('x-meeko-csrf-token') ?? '')
+		this.apply(anonymousAuth, 'local', false)
+		this.post({ type: 'logout' })
+		// A document load leaves nothing of the session in memory: stores, cached data, sockets.
+		if (target) this.browser.location.assign(target)
+		else this.browser.location.reload()
 	}
 
 	dispose(): void {
@@ -235,6 +331,11 @@ export class BrowserAuth {
 		if (message.type === 'logout') {
 			// Hidden at once: the server confirms it and sends the new CSRF token.
 			this.apply(anonymousAuth, 'remote')
+			if (this.host.server) this.refresh('remote').catch(this.host.report)
+			return
+		}
+		if (message.type === 'token') {
+			// The session of this browser rotated in another tab: only the server knows the token that is worth anything now.
 			if (this.host.server) this.refresh('remote').catch(this.host.report)
 			return
 		}
@@ -332,14 +433,24 @@ export class BrowserAuth {
 	}
 
 	/** The absolute URL of `redirect`, a path of this site; anything else rejects before the request. */
-	private logoutTarget(redirect: unknown): string | undefined {
+	private sessionTarget(method: string, redirect: unknown): string | undefined {
 		if (redirect === undefined) return undefined
 		const origin = this.browser.location.origin
 		if (isSameSitePath(redirect)) {
 			const url = new URL(redirect, origin)
 			if (url.origin === origin) return url.href
 		}
-		throw new TypeError(`useAuth().logout(): redirect must be a path of this site, such as "/" or "/login"; got ${JSON.stringify(redirect)}`)
+		throw new TypeError(`useAuth().${method}(): redirect must be a path of this site, such as "/" or "/login"; got ${JSON.stringify(redirect)}`)
+	}
+}
+
+/** The JSON object of a successful response; a body that is not one is empty. */
+async function responseRecord(response: Response): Promise<Record<string, unknown>> {
+	try {
+		const payload = (await response.json()) as unknown
+		return isPlainObject(payload) ? payload : {}
+	} catch {
+		return {}
 	}
 }
 

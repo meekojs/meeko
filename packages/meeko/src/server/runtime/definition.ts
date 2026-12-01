@@ -106,7 +106,8 @@ export interface ServerServicesContext<Env = unknown> {
  * - `user` decide qué llega al navegador. Sin ella, `useAuth().user` es siempre `null` y sólo
  *   `loggedIn` sale del servidor: los datos de la sesión pueden tener secretos. Con ella, `loggedIn`
  *   es `user !== null`.
- * - `logout` cierra la sesión de un proveedor propio en `POST /_meeko/session/logout`.
+ * - `logout` cierra la sesión de un proveedor propio en `POST /_meeko/session/logout`; `logoutScopes`
+ *   declara si también sabe cerrar las demás sesiones del usuario.
  * - `loginPath` es la página adonde `requireUser()` envía una petición sin sesión.
  *
  * @typeParam Services Tipo de los servicios.
@@ -142,8 +143,26 @@ export interface ServerAuthOptions<Services = unknown, Env = unknown> {
 	 * (y el token CSRF, con sesiones de Meeko). Con `sessions: false` es obligatoria para que
 	 * `logout()` funcione; con sesiones de Meeko se ejecuta antes de revocar la sesión, que se
 	 * revoca aunque falle. Lo que escribe en `context.cookies` llega a la respuesta.
+	 *
+	 * Desde `1.15` recibe `options.scope`: `"current"` (la sesión de este navegador, lo de siempre),
+	 * `"all"` (`logout({ everywhere: true })`: también la de los demás dispositivos) u `"others"`
+	 * (`logoutOthers()`: todas menos la de este navegador, que debe seguir abierta). Un hook que sólo
+	 * recibe `context` sigue valiendo para `"current"`. Con `sessions: false`, el servidor sólo le pasa
+	 * `"others"` y `"all"` si los declara en {@link ServerAuthOptions.logoutScopes}; con sesiones de
+	 * Meeko, Meeko revoca las sesiones del usuario por su cuenta y llama al hook con `"all"` siempre
+	 * (cierra también al proveedor) y con `"others"` sólo si lo declara.
 	 */
-	readonly logout?: (context: RequestContext<Services, Env>) => void | Promise<void>
+	readonly logout?: (context: RequestContext<Services, Env>, options: { readonly scope: 'current' | 'others' | 'all' }) => void | Promise<void>
+	/**
+	 * Ámbitos de cierre, además de `"current"`, que `logout` sabe aplicar (desde `1.15`): `"others"`
+	 * para cerrar las demás sesiones del usuario en su proveedor conservando la de este navegador, y
+	 * `"all"` para cerrarlas todas. Sin declararlos, con `sessions: false` el servidor rechaza
+	 * `logout({ everywhere: true })` y `logoutOthers()` con `400 LOGOUT_SCOPE_UNSUPPORTED`, en lugar de
+	 * cerrar sólo la sesión de este navegador sin avisar; con sesiones de Meeko, sólo decide si el hook
+	 * se llama con `"others"`.
+	 * @since 1.15.0
+	 */
+	readonly logoutScopes?: readonly ('others' | 'all')[]
 	/** Página de inicio de sesión de `requireUser()`, una ruta de este sitio. Por defecto, `"/login"`. */
 	readonly loginPath?: string
 }

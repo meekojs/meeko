@@ -3,12 +3,12 @@ import type { AuthState } from '../../shared/auth'
 import { browserAuth } from '../runtime/auth-browser'
 import { anonymousServerAuth, currentServerAuth, serverAuthLoaded, useServerAuthState } from '../runtime/auth-context'
 import { currentBrowser } from './useStorage'
-export type { AuthLogoutOptions, AuthSnapshot, AuthState, AuthUser } from '../../shared/auth'
+export type { AuthLogoutOptions, AuthRevokeSessionOptions, AuthSession, AuthSnapshot, AuthState, AuthUser } from '../../shared/auth'
 
 /**
  * Devuelve la sesión del usuario (desde `1.15`): `user`, la proyección pública que declara
  * `auth.user` en `server/runtime.ts` (o `null`), `loggedIn`, `pending`, `csrfToken` y las acciones
- * `logout(options?)` y `refresh()`. Se autoimporta en los `.meeko` y se llama mientras se ejecuta
+ * `logout(options?)`, `refresh()`, `logoutOthers()`, `sessions()` y `revokeSession(id)`. Se autoimporta en los `.meeko` y se llama mientras se ejecuta
  * el script de un componente; el estado es uno por aplicación.
  *
  * - **Qué llega al navegador.** Sin `auth.user`, sólo `loggedIn`: los datos de la sesión nunca
@@ -18,7 +18,11 @@ export type { AuthLogoutOptions, AuthSnapshot, AuthState, AuthUser } from '../..
  *   una sesión iniciada (o con autenticación propia) se envía con `no-store`.
  * - **Sincronización.** Se actualiza con el payload de cada navegación, cuando un inicio o un cierre
  *   de sesión con `api.*`, `rpc.*` o `useForm` cambia el token CSRF, y cuando otra pestaña cierra o
- *   inicia sesión (`BroadcastChannel`).
+ *   inicia sesión (`BroadcastChannel`). Sólo reacciona a eventos: nunca consulta al servidor por
+ *   temporizador, así que no mantiene viva una sesión inactiva.
+ * - **Dispositivos.** `logout({ everywhere: true })` y `logoutOthers()` cierran las demás sesiones del
+ *   usuario, y `sessions()` y `revokeSession(id)` las listan y revocan una a una. Exigen sesiones
+ *   creadas con `context.session.create(data, { subject })`.
  *
  * @returns El estado de la sesión, compartido por toda la aplicación.
  * @throws {Error} Fuera de una aplicación de Meeko, o con `sessions: false` sin `isAuthenticated`

@@ -2,7 +2,7 @@
 
 Esta guía desarrolla [Autenticación y sesiones](framework-auth.md). La referencia completa está en [`useAuth`](/docs/reference/useauth).
 
-Desde `1.15`, `useAuth()` da a los componentes el estado de la sesión del usuario y las acciones habituales: saber si hay sesión, mostrar quién es, cerrarla y volver a leerla. En el servidor, `getAuth()` y `requireUser()` leen el mismo estado. Funciona con las sesiones de Meeko y con una autenticación propia (`sessions: false` con `isAuthenticated`).
+Desde `1.15`, `useAuth()` da a los componentes el estado de la sesión del usuario y las acciones habituales: saber si hay sesión, mostrar quién es, cerrarla (también en los demás dispositivos) y volver a leerla. En el servidor, `getAuth()` y `requireUser()` leen el mismo estado. Funciona con las sesiones de Meeko y con una autenticación propia (`sessions: false` con `isAuthenticated`).
 
 ```html
 <!-- app/components/UserMenu.meeko -->
@@ -27,14 +27,16 @@ Desde `1.15`, `useAuth()` da a los componentes el estado de la sesión del usuar
 </template>
 ```
 
-| Pieza                         | Dónde                                              | Qué hace                                                                                      |
-| ----------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `useAuth()`                   | script de un componente (autoimportado en `app/`)  | `user`, `loggedIn`, `pending`, `csrfToken`, `logout(options?)` y `refresh()`.                 |
-| `getAuth()`                   | `<script server>`, `load`, middleware, API y RPC   | `{ loggedIn, user }` de la petición en curso.                                                 |
-| `requireUser(options?)`       | `<script server>` y middleware de ruta de servidor | Devuelve el usuario o redirige a la página de inicio de sesión con `next`.                    |
-| `auth` de `server/runtime.ts` | servidor                                           | `user` (la proyección pública), `logout` (un proveedor propio) y `loginPath`.                 |
-| `GET /_meeko/session`         | endpoint propio de Meeko                           | `{ loggedIn, user }` de la petición, en JSON, con `no-store`.                                 |
-| `POST /_meeko/session/logout` | endpoint propio de Meeko                           | Cierra la sesión con las comprobaciones de una mutación autenticada; también como formulario. |
+| Pieza                                 | Dónde                                              | Qué hace                                                                                                                             |
+| ------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `useAuth()`                           | script de un componente (autoimportado en `app/`)  | `user`, `loggedIn`, `pending`, `csrfToken`, `logout(options?)`, `refresh()`, `logoutOthers()`, `sessions()` y `revokeSession(id)`.   |
+| `getAuth()`                           | `<script server>`, `load`, middleware, API y RPC   | `{ loggedIn, user }` de la petición en curso.                                                                                        |
+| `requireUser(options?)`               | `<script server>` y middleware de ruta de servidor | Devuelve el usuario o redirige a la página de inicio de sesión con `next`.                                                           |
+| `auth` de `server/runtime.ts`         | servidor                                           | `user` (la proyección pública), `logout` y `logoutScopes` (un proveedor propio) y `loginPath`.                                       |
+| `GET /_meeko/session`                 | endpoint propio de Meeko                           | `{ loggedIn, user }` de la petición, en JSON, con `no-store`.                                                                        |
+| `POST /_meeko/session/logout`         | endpoint propio de Meeko                           | Cierra la sesión (`scope`: `current`, `others` o `all`) con las comprobaciones de una mutación autenticada; también como formulario. |
+| `GET /_meeko/session/devices`         | endpoint propio de Meeko                           | Las sesiones abiertas del usuario (`SessionInfo[]`), en JSON, con `no-store`.                                                        |
+| `POST /_meeko/session/devices/revoke` | endpoint propio de Meeko                           | Revoca una de ellas por su `id`; también como formulario.                                                                            |
 
 ## Qué llega al navegador
 
@@ -157,10 +159,209 @@ El endpoint aplica las comprobaciones de una mutación autenticada:
 - **Origin y Fetch Metadata.** Un `Origin` ausente o de otro sitio, o `Sec-Fetch-Site: cross-site` o `same-site` fuera de `allowedOrigins`, responden `403 INVALID_ORIGIN` antes de leer la sesión.
 - **CSRF.** Con una sesión de Meeko, el token de `x-meeko-csrf` (lo envía `logout()`) o del campo `_csrf` (el formulario) debe ser el de la sesión; si no, `403 INVALID_CSRF` y la sesión sigue abierta.
 - **Revocación.** Revoca toda la familia de la sesión, también en las demás instancias (véase [Revocación durante una petición](framework-auth.md#revocación-durante-una-petición)), y vacía la cookie. Sin sesión, responde igual: un botón de una pestaña antigua no falla.
-- **Respuesta.** `logout()` pide JSON y recibe `{ loggedIn: false, user: null }`; el formulario recibe el `303`. Ambas llevan `Cache-Control: no-store`, las cookies que escribió la petición y el token CSRF vacío.
-- **Otras.** `415` para un cuerpo que no es un formulario, `413` para uno de más de 2 KiB, `405` para otro método y `400 INVALID_LOGOUT_SCOPE` para un campo `scope` que no es `current`.
+- **Respuesta.** `logout()` pide JSON y recibe `{ loggedIn: false, user: null }` (con `revoked`, cuántas sesiones cerró, si el alcance es `all`); `logoutOthers()` recibe `{ revoked }`; el formulario recibe el `303`. Ambas llevan `Cache-Control: no-store`, las cookies que escribió la petición y el token CSRF vacío.
+- **Alcance.** El campo `scope` es `current` (por defecto), `others` o `all`: véase [Dispositivos y sesiones](#dispositivos-y-sesiones). Otro valor es `400 INVALID_LOGOUT_SCOPE`.
+- **Otras.** `415` para un cuerpo que no es un formulario, `413` para uno de más de 2 KiB y `405` para otro método.
 
 No hay `rateLimit`: el endpoint sólo cierra la sesión de quien lo llama, exige su token CSRF y Origin, y cuesta una escritura en el store.
+
+## Dispositivos y sesiones
+
+Un usuario suele tener varias sesiones a la vez: el portátil, el móvil, un navegador olvidado en otro equipo. Desde `1.15`, `useAuth()` las lista, cierra una por una o todas a la vez, sobre lo que ya ofrecen [las sesiones de un usuario](framework-auth.md#sesiones-de-un-usuario) en el servidor (`context.session.listSessions()`, `revokeOthers()`, `revokeAll()` y `revokeSession()`): los endpoints de este apartado no duplican esa lógica, la llaman.
+
+**Requisito.** Meeko sabe qué sesiones son del mismo usuario sólo si la sesión se creó con `subject`, y con un store que lo indexe (`MemorySessionStore`, `RedisSessionStore` o `SqlSessionStore` con un driver que lo implemente):
+
+```ts
+// server/api/auth/login.post.ts (fragmento)
+await context.session.create({ userId: user.id, name: user.name, role: user.role }, { subject: user.id })
+```
+
+Una sesión creada sin `subject` (también la que se abrió antes de que la aplicación empezara a usarlo) no se puede relacionar con las demás.
+
+| Acción                         | Alcance (`scope`) | Qué cierra                                                                      | En este navegador                                                                   |
+| ------------------------------ | ----------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `logout()`                     | `current`         | Sólo la sesión de este navegador.                                               | Estado vacío, aviso a las pestañas y carga del documento.                           |
+| `logout({ everywhere: true })` | `all`             | Todas las sesiones del usuario, también la de este navegador (`revokeAll()`).   | Igual que `logout()`.                                                               |
+| `logoutOthers()`               | `others`          | Todas salvo la de este navegador (`revokeOthers()`).                            | Sigue con sesión, sin recargar; el ID y el token CSRF rotan y las pestañas lo leen. |
+| `sessions()`                   | —                 | No cierra nada: lista las sesiones del usuario (`GET /_meeko/session/devices`). | Sin cambios.                                                                        |
+| `revokeSession(id, options?)`  | —                 | Una sesión por su `id` (`POST /_meeko/session/devices/revoke`).                 | Sin cambios; si es la de este navegador, actúa como `logout()`.                     |
+
+`logout({ everywhere: true })` es una opción de `logout()` porque tiene su mismo efecto aquí: la sesión termina, el estado se vacía y el documento se vuelve a cargar. `logoutOthers()` es un método aparte porque es otra cosa: nada se vacía ni se recarga, y devuelve cuántas sesiones cerró (`Promise<number | undefined>`). Con una sola función y dos opciones excluyentes, TypeScript no podría distinguir qué devuelve cada combinación, y un `logout({ others: true })` leído de pasada parecería cerrar esta sesión. Úselo tras cambiar la contraseña:
+
+```ts
+const closed = await auth.logoutOthers() // Promise<number | undefined>
+```
+
+`logoutOthers()` rota el ID y el token CSRF de la sesión que se conserva, para que una copia robada de su cookie tampoco sobreviva. La respuesta trae la cookie y el token nuevos; esta pestaña actualiza `csrfToken` y la etiqueta `meeko-csrf-token`, y avisa a las demás pestañas del navegador, que leen `GET /_meeko/session` una vez para tener el mismo token (el aviso no se reenvía: no hay rebotes). Si otra pestaña pidiera una mutación entre el cambio y su lectura, recibiría `403 INVALID_CSRF` una vez; `refresh()` lo arregla. Después de `logout({ everywhere: true })`, las demás pestañas del navegador se comportan como con `logout()`: ocultan el usuario, confirman con el servidor y vuelven a cargar los datos de su página.
+
+El formulario sin JavaScript de `POST /_meeko/session/logout` acepta el mismo campo `scope` (`current`, `others` o `all`) junto a `_csrf` y `redirect`, y responde `303`:
+
+```html
+<!-- Cerrar las demás sesiones sin JavaScript -->
+<form
+	method="post"
+	action="/_meeko/session/logout"
+>
+	<input
+		type="hidden"
+		name="_csrf"
+		bind:value="auth.csrfToken.value ?? ''"
+	/>
+	<input
+		type="hidden"
+		name="scope"
+		value="others"
+	/>
+	<input
+		type="hidden"
+		name="redirect"
+		value="/cuenta/dispositivos"
+	/>
+	<button type="submit">Cerrar las demás sesiones</button>
+</form>
+```
+
+Para revocar una sesión concreta, `POST /_meeko/session/devices/revoke` recibe `id`, `_csrf` y `redirect` del mismo modo.
+
+### Qué responde cuando no se puede cumplir
+
+El servidor nunca cierra menos de lo que se pidió sin decirlo: comprueba todo antes de cambiar nada, y un `others`, un `all` o una operación de dispositivos que no puede cumplirse responde un error con un código estable (`ClientError.code` en el navegador, `{ code, status }` en el JSON) y deja la sesión como estaba.
+
+| Situación                                                                         | Respuesta                                                                                                                                                                                      |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sin sesión y `others`, `sessions()` o `revokeSession()`                           | `401 UNAUTHENTICATED`. `logout({ everywhere: true })` sin sesión sólo vacía la cookie y responde `200`, como `logout()`: el botón puede ser de una pestaña antigua.                            |
+| Sesión creada sin `subject` (`all`, `others`, lista y revocación)                 | `409 SESSION_SUBJECT_REQUIRED`: nada cambia y, en el servidor, un aviso explica cómo crear la sesión. La aplicación puede capturarlo y ofrecer `logout()`.                                     |
+| Store sin `listSubject` y `revokeSubject`                                         | `500 SESSION_SUBJECTS_UNSUPPORTED`: es un error de configuración; `onError` recibe el mensaje con los stores que lo admiten. `logout()` y su alcance `current` siguen funcionando.             |
+| `sessions: false`, `others`/`all` con `auth.logout` que no declara `logoutScopes` | `400 LOGOUT_SCOPE_UNSUPPORTED`: con una autenticación propia sólo `auth.logout` puede cerrar las demás sesiones, y no se sabe si lo hace. Véase [Autenticación propia](#autenticación-propia). |
+| `sessions: false`, lista y revocación de dispositivos                             | `501 SESSIONS_DISABLED`: los dispositivos son de las sesiones de Meeko.                                                                                                                        |
+| `id` que no es una sesión abierta del usuario                                     | `404 SESSION_NOT_FOUND`: lo mismo si no existe, si ya se cerró, si está mal formado o si es de otro usuario, para no revelar cuáles existen. `revokeSession()` resuelve `false`.               |
+| `id` ausente                                                                      | `400 INVALID_SESSION_ID`.                                                                                                                                                                      |
+| `scope` desconocido                                                               | `400 INVALID_LOGOUT_SCOPE`.                                                                                                                                                                    |
+
+Si `sessions()` recibe `401`, la sesión terminó en otro lugar: además de rechazar, `useAuth()` lee `GET /_meeko/session` y el estado pasa a «sin sesión».
+
+### Los endpoints de dispositivos
+
+- **`GET /_meeko/session/devices`** devuelve un array JSON de `SessionInfo` (`id`, `createdAt`, `lastSeenAt`, `expiresAt`, `userAgent?` y `current`), de la actividad más reciente a la más antigua. Lleva las mismas guardas que `GET /_meeko/session`: `Cache-Control: no-store`, `Vary: Cookie`, `X-Content-Type-Options: nosniff`, `Cross-Origin-Resource-Policy: same-origin` y `403 INVALID_ORIGIN` para una petición que el navegador marca `cross-site` o `same-site`. El `id` es el identificador público de `SessionInfo`: no es el de la cookie ni el token CSRF, y no sirve para autenticarse.
+- **`POST /_meeko/session/devices/revoke`** pasa por las comprobaciones de `logout` (Origin, Fetch Metadata y token CSRF) y recibe `id`. Sólo busca entre las sesiones del propio usuario, así que el `id` de otro usuario nunca coincide. Si el `id` es el de la sesión de la petición, se comporta como `logout`: se ejecuta `auth.logout` con `scope: "current"`, se revoca la familia y se vacía la cookie; la respuesta es `{ revoked: true, current: true }` y `revokeSession()` carga `redirect` o la página actual. Con otra sesión, `{ revoked: true, current: false }`, sin tocar la cookie ni el token.
+
+### Una página completa
+
+Con la sesión creada con `subject` y `MeekoUser` declarado con `name` (véase [Tipos del usuario](#tipos-del-usuario-meekouser)), esta página lista los dispositivos, cierra uno, las demás sesiones o todas, y explica cada fallo:
+
+```html
+<!-- app/pages/cuenta/dispositivos.meeko -->
+<script
+	server
+	lang="ts"
+>
+	const user = await requireUser()
+	export const name = user.name
+</script>
+
+<script lang="ts">
+	import type { AuthSession } from '@meekojs/meeko/framework'
+
+	const auth = useAuth()
+	const devices = signal<readonly AuthSession[]>([])
+	const loading = signal(true)
+	const message = signal('')
+
+	const explain = (error: unknown): string => {
+		if (isClientError(error, 'SESSION_SUBJECT_REQUIRED')) return 'Esta sesión es anterior a la gestión de dispositivos: cierre sesión y vuelva a entrar.'
+		if (isClientError(error, 'UNAUTHENTICATED')) return 'Su sesión terminó. Inicie sesión de nuevo.'
+		return 'No se pudo completar la operación. Inténtelo de nuevo.'
+	}
+
+	const load = async (): Promise<void> => {
+		try {
+			devices.value = await auth.sessions()
+		} catch (error) {
+			message.value = explain(error)
+		} finally {
+			loading.value = false
+		}
+	}
+
+	// Un `false` es un id que ya no existe (otra pestaña, otro dispositivo): se vuelve a leer la lista.
+	const revoke = async (device: AuthSession): Promise<void> => {
+		message.value = ''
+		try {
+			if (!(await auth.revokeSession(device.id, { redirect: '/login' }))) message.value = 'Esa sesión ya estaba cerrada.'
+			await load()
+		} catch (error) {
+			message.value = explain(error)
+		}
+	}
+
+	const closeOthers = async (): Promise<void> => {
+		message.value = ''
+		try {
+			const closed = await auth.logoutOthers()
+			message.value = closed === 0 ? 'No había otras sesiones abiertas.' : 'Se cerraron las demás sesiones.'
+			await load()
+		} catch (error) {
+			message.value = explain(error)
+		}
+	}
+
+	const closeAll = (): Promise<void> => auth.logout({ everywhere: true, redirect: '/login' }).catch((error: unknown) => void (message.value = explain(error)))
+
+	onMounted(load)
+</script>
+
+<template>
+	<h1>Dispositivos conectados de {name}</h1>
+	<p if="loading.value">Cargando…</p>
+	<p
+		if="message.value"
+		role="status"
+	>
+		{message.value}
+	</p>
+	<ul>
+		<li
+			each:of="devices.value"
+			each:as="device"
+			each:key="device.id"
+		>
+			<strong>{device.userAgent ?? 'Dispositivo desconocido'}</strong>
+			<span if="device.current"> (este dispositivo)</span>
+			<small> · activo {new Date(device.lastSeenAt).toLocaleString('es')}</small>
+			<button
+				type="button"
+				bind:disabled="auth.pending.value"
+				on:click="() => revoke(device)"
+			>
+				{device.current ? 'Cerrar esta sesión' : 'Cerrar'}
+			</button>
+		</li>
+	</ul>
+	<button
+		type="button"
+		bind:disabled="auth.pending.value"
+		on:click="closeOthers"
+	>
+		Cerrar las demás sesiones
+	</button>
+	<button
+		type="button"
+		bind:disabled="auth.pending.value"
+		on:click="closeAll"
+	>
+		Cerrar sesión en todos los dispositivos
+	</button>
+</template>
+```
+
+`pending` vale `true` mientras cualquiera de las acciones espera al servidor: los botones se desactivan solos. La página lista los dispositivos al montarse, en el navegador (sólo allí existe `sessions()`), y `lastSeenAt` es la última actividad que el servidor anotó, como mucho una vez por minuto.
+
+### Actividad e inactividad
+
+Con `idleMs` en el `SessionManager` (o en `create(data, { idleMs })`) y un store con `touch`, una sesión sin actividad se cierra. Qué cuenta como actividad:
+
+- **Toda petición que carga la sesión.** Cada una anota `lastSeenAt` como mucho una vez por intervalo (`min(idleMs / 10, 1 minuto)`, o un minuto en una sesión con `subject` sin `idleMs`): una navegación, un `api.*`, `GET /_meeko/session` y `GET /_meeko/session/devices`, que son lecturas que pide la propia página del usuario, y también `POST /_meeko/session/devices/revoke` y `logout`. Una sesión inactiva más allá de `idleMs` se cierra al cargarse: `GET /_meeko/session` responde entonces `loggedIn: false`.
+- **Lo que `useAuth()` lee por su cuenta no mantiene viva una sesión inactiva.** Sus lecturas automáticas tienen un origen en un evento, nunca en un temporizador: la primera lectura de un documento sin estado (generado en el build), el cambio del token CSRF por un inicio o cierre de sesión con `api.*`, y los avisos de otras pestañas (`BroadcastChannel`), que a su vez nacen de la acción de un usuario. No hay `setInterval`, sondeo ni escucha de foco, visibilidad o conexión: una pestaña que nadie toca no hace ninguna petición, así que una sesión inactiva caduca aunque la pestaña siga abierta.
 
 ## En el servidor: `getAuth()` y `requireUser()`
 
@@ -226,15 +427,19 @@ export default defineServerRuntime(({ env }) => ({
 			const { data } = await services.user()
 			return data.user ? { name: String(data.user.user_metadata.name ?? data.user.email) } : null
 		},
-		logout: async ({ services }) => {
-			await services.supabase.auth.signOut()
+		logout: async ({ services }, { scope }) => {
+			// `signOut` acepta el alcance de Supabase: `local` es sólo esta sesión.
+			await services.supabase.auth.signOut({ scope: scope === 'current' ? 'local' : scope === 'others' ? 'others' : 'global' })
 		},
+		logoutScopes: ['others', 'all'],
 	},
 }))
 ```
 
 - Sin sesión de Meeko no hay token CSRF: `POST /_meeko/session/logout` se protege con Origin, Fetch Metadata y `SameSite=Lax`, como cualquier mutación con `sessions: false`.
 - Sin `auth.logout`, `logout()` responde `500` y `onError` recibe un error que lo explica.
+- `auth.logout(context, { scope })` recibe qué cerrar: `"current"` (la sesión de este navegador, lo de siempre; un hook que sólo recibe `context` sigue valiendo), `"all"` (`logout({ everywhere: true })`) u `"others"` (`logoutOthers()`: todas menos la de este navegador, que debe seguir abierta). Con `sessions: false`, Meeko no puede saber si su hook cierra las demás sesiones del usuario en el proveedor, así que sólo le pasa `"others"` y `"all"` si los declara en `auth.logoutScopes`; si no, responde `400 LOGOUT_SCOPE_UNSUPPORTED` y no llama al hook, antes que cerrar sólo la sesión de este navegador sin avisar. Con `logoutScopes`, `logoutOthers()` resuelve `undefined`: el proveedor no informa de cuántas cerró.
+- Con sesiones de Meeko, Meeko revoca por sí misma las sesiones del usuario y llama a `auth.logout` con `"all"` siempre (cierra también al proveedor, como con `"current"`) y con `"others"` sólo si lo declara: un hook que ignora el alcance cerraría la sesión que debe seguir abierta.
 - Sin `isAuthenticated` ni `auth.user`, `useAuth()` no puede saber quién es el usuario: la página falla con `500` y un error que lo explica, como `auth: "required"`.
 - Con sesiones de Meeko, `auth.logout` también se ejecuta, antes de revocar la sesión (que se revoca aunque falle), por ejemplo para cerrar la sesión de un proveedor OAuth.
 - Un inicio de sesión con el proveedor no cambia ningún token de Meeko: llame a `refresh()` después, o navegue.
@@ -245,6 +450,7 @@ Las pestañas de un mismo origen comparten la cookie, así que comparten la sesi
 
 - **Cierre de sesión.** La pestaña que llama a `logout()` avisa a las demás, que ocultan el usuario al instante, confirman con `GET /_meeko/session` (que también les da el token CSRF nuevo) y vuelven a cargar los datos de su página, como `useRoute().refresh()`: una página protegida por un middleware de servidor redirige a la de inicio de sesión.
 - **Inicio de sesión o cambio de usuario.** La pestaña donde cambia el estado (por `api.*`, `refresh()`, una navegación o la carga de un documento tras un formulario) avisa a las demás, que nunca toman el estado del mensaje: lo piden al servidor y, si cambió el usuario, vuelven a cargar los datos de su página.
+- **Cierre de las demás sesiones.** `logoutOthers()` no cambia al usuario, pero rota el token CSRF de la sesión: la pestaña que lo llama lo adopta de la respuesta y avisa a las demás, que lo leen con un `GET /_meeko/session` y siguen con sesión, sin recargar nada. `logout({ everywhere: true })` es un cierre de sesión como `logout()` para las pestañas del navegador.
 - **Memoria.** Al cambiar de usuario, cada pestaña descarta los datos que un enlace precargó (`data-meeko-prefetch="data"`) y los datos cargados de los componentes desmontados, para que una navegación atrás no muestre lo del usuario anterior.
 
 Una pestaña empieza a escuchar en cuanto su documento lleva el estado (alguna página o layout lo leyó en el SSR) o un componente llama a `useAuth()`. Sin `BroadcastChannel` (navegadores anteriores a 2022), cada pestaña se actualiza en su siguiente navegación.
@@ -260,6 +466,6 @@ Una respuesta que muestra al usuario de su petición no se puede compartir:
 
 ## Límites
 
-- `logout()` cierra la sesión del navegador que la llama. Cerrar las sesiones de todos los dispositivos (`logout({ everywhere: true })`) llegará con la revocación de todas las sesiones del usuario; el campo `scope` del endpoint ya lo reserva.
+- `logout()` cierra la sesión del navegador que la llama. Para las demás sesiones del usuario, véase [Dispositivos y sesiones](#dispositivos-y-sesiones): exige sesiones creadas con `subject`.
 - El estado de un `BroadcastChannel` no cruza navegadores ni dispositivos: otro dispositivo se entera en su siguiente petición, cuando la sesión revocada ya no vale.
 - `useAuth()` no sabe de permisos: la proyección puede llevar el rol, pero cada API, RPC y página debe comprobarlo en el servidor (`authorize`, `requireUser()`); el estado del navegador sólo decide qué se muestra.

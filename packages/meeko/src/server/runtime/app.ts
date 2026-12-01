@@ -724,7 +724,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 				return response
 			}
 			if (pathname.startsWith('/api/') || pathname.startsWith('/_meeko/rpc/')) return endpoints(request)
-			// `GET /_meeko/session` and `POST /_meeko/session/logout`, behind the server middleware like an API route.
+			// The endpoints of useAuth() under `/_meeko/session`, behind the server middleware like an API route.
 			if (isAuthEndpoint(pathname)) return authEndpoint(request, { sessions, createContext, onError: reportError })
 			// The page a native form returned to renders its outcome and deletes the single-use cookie; a
 			// cookie for another page is left alone. The served handler skips the stored prerender, the

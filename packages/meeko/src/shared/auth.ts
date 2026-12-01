@@ -74,11 +74,71 @@ export interface AuthSnapshot {
  */
 export interface AuthLogoutOptions {
 	/**
+	 * Cierra también la sesión del usuario en todos sus demás dispositivos (desde `1.15`): revoca todas
+	 * sus sesiones, no sólo la de este navegador, y envía `scope=all`. Exige que la sesión se creara con
+	 * `context.session.create(data, { subject })` y un store que lo admita; si no, el servidor rechaza
+	 * (`409 SESSION_SUBJECT_REQUIRED` o `500 SESSION_SUBJECTS_UNSUPPORTED`) y la sesión sigue abierta:
+	 * nunca se cierra sólo la de este navegador sin avisar. Con `sessions: false`, el `auth.logout` de la
+	 * aplicación debe declararlo en `auth.logoutScopes`. Por defecto, `false`.
+	 */
+	readonly everywhere?: boolean
+	/**
 	 * Ruta de este mismo sitio que se carga al cerrar la sesión, como `"/"` o `"/login?bye=1"`. Debe
 	 * empezar por una sola `/`: una URL de otro sitio, `//otro.example` o `javascript:` rechazan sin
 	 * cerrar la sesión. Por defecto, se vuelve a cargar la página actual.
 	 */
 	readonly redirect?: string
+}
+
+/**
+ * Opciones de `useAuth().revokeSession()` (desde `1.15`).
+ *
+ * @since 1.15.0
+ * @example
+ * ```ts
+ * import type { AuthRevokeSessionOptions } from "@meekojs/meeko/framework";
+ *
+ * const toLogin: AuthRevokeSessionOptions = { redirect: "/login" };
+ * ```
+ */
+export interface AuthRevokeSessionOptions {
+	/**
+	 * Ruta de este mismo sitio que se carga si la sesión revocada es la de este navegador (entonces
+	 * `revokeSession()` actúa como `logout()`), como `"/login"`. Debe empezar por una sola `/`. Por
+	 * defecto, se vuelve a cargar la página actual. Se ignora al revocar la sesión de otro dispositivo.
+	 */
+	readonly redirect?: string
+}
+
+/**
+ * Una sesión abierta del usuario (un dispositivo), como la lista `useAuth().sessions()` (desde `1.15`):
+ * la misma forma que `SessionInfo` de `@meekojs/meeko/server`. `id` es un identificador público y
+ * opaco, distinto del de la cookie: sólo sirve para `revokeSession()`. Sin el token CSRF ni los datos
+ * de la sesión.
+ *
+ * @since 1.15.0
+ * @example
+ * ```ts
+ * import type { AuthSession } from "@meekojs/meeko/framework";
+ *
+ * export function label(session: AuthSession): string {
+ *   return session.current ? "Este dispositivo" : (session.userAgent ?? "Dispositivo desconocido");
+ * }
+ * ```
+ */
+export interface AuthSession {
+	/** Identificador público de la sesión, para `revokeSession()`. */
+	readonly id: string
+	/** Emisión del ID actual de la sesión (inicio de sesión o última rotación), en milisegundos desde la época. */
+	readonly createdAt: number
+	/** Última actividad registrada, en milisegundos desde la época; el servidor la anota como mucho una vez por minuto. */
+	readonly lastSeenAt: number
+	/** Instante en que caduca de forma absoluta, en milisegundos desde la época. */
+	readonly expiresAt: number
+	/** Dispositivo, a partir del `User-Agent` del inicio de sesión (recortado a 256 caracteres), si lo hubo. */
+	readonly userAgent?: string
+	/** `true` en la sesión de este navegador. */
+	readonly current: boolean
 }
 
 /**
@@ -103,7 +163,7 @@ export interface AuthState {
 	readonly user: ReadonlySignal<AuthUser | null>
 	/** `true` si hay una sesión iniciada. */
 	readonly loggedIn: ReadonlySignal<boolean>
-	/** `true` mientras `logout()` o `refresh()` esperan al servidor. */
+	/** `true` mientras `logout()`, `logoutOthers()`, `sessions()`, `revokeSession()` o `refresh()` esperan al servidor. */
 	readonly pending: ReadonlySignal<boolean>
 	/**
 	 * Token CSRF de la sesión de Meeko, para el campo oculto `_csrf` del formulario de cierre de
@@ -119,6 +179,32 @@ export interface AuthState {
 	logout(options?: AuthLogoutOptions): Promise<void>
 	/** Vuelve a leer el estado del servidor (`GET /_meeko/session`) y lo aplica. */
 	refresh(): Promise<void>
+	/**
+	 * Cierra la sesión del usuario en todos sus demás dispositivos y conserva la de este navegador
+	 * (desde `1.15`): envía `POST /_meeko/session/logout` con `scope=others`. El servidor rota el ID y
+	 * el token CSRF de esta sesión, así que una copia robada de su cookie tampoco sobrevive; el estado
+	 * `csrfToken` se actualiza y las demás pestañas lo releen. No recarga la página. Resuelve con
+	 * cuántas sesiones revocó, o `undefined` con `sessions: false`, donde el proveedor no lo informa.
+	 * Rechaza con un `ClientError` si el servidor la rechaza (`409 SESSION_SUBJECT_REQUIRED`,
+	 * `500 SESSION_SUBJECTS_UNSUPPORTED`, `401 UNAUTHENTICATED`); entonces nada cambia. Úselo tras cambiar
+	 * la contraseña.
+	 */
+	logoutOthers(): Promise<number | undefined>
+	/**
+	 * Lista las sesiones abiertas del usuario, de la actividad más reciente a la más antigua y con
+	 * `current: true` en la de este navegador (desde `1.15`): `GET /_meeko/session/devices`. Exige una
+	 * sesión creada con `subject`. Rechaza con un `ClientError` sin sesión (`401 UNAUTHENTICATED`) o sin
+	 * `subject` (`409 SESSION_SUBJECT_REQUIRED`).
+	 */
+	sessions(): Promise<readonly AuthSession[]>
+	/**
+	 * Revoca una sesión del usuario por el `id` de {@link AuthSession} (desde `1.15`):
+	 * `POST /_meeko/session/devices/revoke`. Resuelve `true` si la revocó y `false` si el servidor no
+	 * encuentra ninguna sesión con ese `id` en el usuario (también si es de otro usuario: no se
+	 * distingue). Si es la de este navegador, actúa como `logout()`: vacía el estado, avisa a las demás
+	 * pestañas y carga `options.redirect` o la página actual.
+	 */
+	revokeSession(id: string, options?: AuthRevokeSessionOptions): Promise<boolean>
 }
 
 /** Key of the auth snapshot in the page state, which carries the server's value to hydration. */
@@ -129,6 +215,29 @@ export const AUTH_SESSION_ENDPOINT = '/_meeko/session'
 
 /** `POST`: closes the session, from `logout()` or a native form. */
 export const AUTH_LOGOUT_ENDPOINT = '/_meeko/session/logout'
+
+/** `GET`: the user's open sessions (devices), as JSON. */
+export const AUTH_DEVICES_ENDPOINT = '/_meeko/session/devices'
+
+/** `POST`: revokes one of the user's sessions by its public id, from `revokeSession()` or a native form. */
+export const AUTH_DEVICE_REVOKE_ENDPOINT = '/_meeko/session/devices/revoke'
+
+/** What a logout closes: this browser's session, every other session of the user, or all of them. */
+export type AuthLogoutScope = 'current' | 'others' | 'all'
+
+/** Reads the sessions of `GET /_meeko/session/devices`; what does not have that shape is `undefined`. */
+export function readAuthSessions(value: unknown): AuthSession[] | undefined {
+	if (!Array.isArray(value)) return undefined
+	const sessions: AuthSession[] = []
+	for (const item of value as unknown[]) {
+		if (!isPlainObject(item) || typeof item.id !== 'string' || typeof item.current !== 'boolean') return undefined
+		const { createdAt, lastSeenAt, expiresAt, userAgent } = item
+		if (typeof createdAt !== 'number' || typeof lastSeenAt !== 'number' || typeof expiresAt !== 'number') return undefined
+		if (userAgent !== undefined && typeof userAgent !== 'string') return undefined
+		sessions.push(Object.freeze({ id: item.id, createdAt, lastSeenAt, expiresAt, ...(userAgent === undefined ? {} : { userAgent }), current: item.current }))
+	}
+	return sessions
+}
 
 /** Where `requireUser()` sends an anonymous request without `auth.loginPath`. */
 export const DEFAULT_LOGIN_PATH = '/login'

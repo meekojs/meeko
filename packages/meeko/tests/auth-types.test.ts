@@ -40,9 +40,9 @@ async function check(files: Record<string, string>): Promise<{ status: number | 
 }
 
 const declared = `import { defineServerRuntime } from "@meekojs/meeko/server";
-import type { AuthUser as ServerAuthUser } from "@meekojs/meeko/server";
+import type { AuthUser as ServerAuthUser, SessionInfo } from "@meekojs/meeko/server";
 import { getAuth, requireUser, useAuth } from "@meekojs/meeko/framework";
-import type { AuthState, AuthUser } from "@meekojs/meeko/framework";
+import type { AuthSession, AuthState, AuthUser } from "@meekojs/meeko/framework";
 
 declare module "@meekojs/meeko/server" {
   interface MeekoSession { user: string; role: "owner" | "staff"; passwordHash: string }
@@ -53,8 +53,23 @@ declare module "@meekojs/meeko/server" {
 export const runtime = defineServerRuntime(() => ({
   auth: {
     user: ({ session }) => (session.current ? { name: session.current.data.user, role: session.current.data.role } : null),
+    // A hook of one parameter still types: it only closes the current session.
     logout: async ({ cookies }) => { cookies.delete("provider"); },
     loginPath: "/entrar",
+  },
+}));
+export const scoped = defineServerRuntime(() => ({
+  sessions: false,
+  auth: {
+    // The hook receives what to close, and declares the scopes it applies besides the current one.
+    logout: async ({ cookies }, { scope }) => { if (scope !== "current") cookies.delete("provider-" + scope); },
+    logoutScopes: ["others", "all"],
+  },
+}));
+export const unknownScope = defineServerRuntime(() => ({
+  auth: {
+    // @ts-expect-error "current" is always closed; only "others" and "all" are declared
+    logoutScopes: ["current"],
   },
 }));
 export const wrong = defineServerRuntime(() => ({
@@ -79,6 +94,19 @@ void auth.logout({ redirect: "/" });
 // @ts-expect-error redirect is a path
 void auth.logout({ redirect: new URL("https://example.com") });
 void auth.refresh();
+void auth.logout({ everywhere: true, redirect: "/bye" });
+// @ts-expect-error everywhere is a boolean
+void auth.logout({ everywhere: "yes" });
+const revoked: Promise<number | undefined> = auth.logoutOthers();
+const devices: Promise<readonly AuthSession[]> = auth.sessions();
+const done: Promise<boolean> = auth.revokeSession("id", { redirect: "/login" });
+// @ts-expect-error the id is the text of AuthSession.id
+void auth.revokeSession(42);
+// @ts-expect-error the sessions are read-only
+void auth.sessions().then((list) => { list[0]!.current = false; });
+// What the server lists and what the browser reads are the same shape.
+export const sameShape = (info: SessionInfo, session: AuthSession): [AuthSession, SessionInfo] => [info, session];
+void revoked; void devices; void done;
 
 // The server helpers give the same user.
 export async function server(): Promise<string> {

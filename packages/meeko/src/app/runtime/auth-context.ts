@@ -72,5 +72,8 @@ export function useServerAuthState(source: ServerAuthSource): AuthState {
 		csrfToken: constant(source.csrfToken()),
 		logout: serverOnly('logout'),
 		refresh: serverOnly('refresh'),
+		logoutOthers: serverOnly('logoutOthers'),
+		sessions: serverOnly('sessions'),
+		revokeSession: serverOnly('revokeSession'),
 	})
 }

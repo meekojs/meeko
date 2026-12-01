@@ -266,7 +266,8 @@ function idleUnsupported(): Error {
 	return new Error('The session idle timeout needs a SessionStore with touch: MemorySessionStore, RedisSessionStore, or SqlSessionStore with a driver that implements touch')
 }
 
-function supportsSubjects<T>(store: SessionStore<T>): store is SessionStore<T> & Required<Pick<SessionStore<T>, 'listSubject' | 'revokeSubject'>> {
+/** @internal Whether `store` can index and revoke the sessions of a subject. */
+export function supportsSubjects<T>(store: SessionStore<T>): store is SessionStore<T> & Required<Pick<SessionStore<T>, 'listSubject' | 'revokeSubject'>> {
 	return typeof store.listSubject === 'function' && typeof store.revokeSubject === 'function'
 }
 
