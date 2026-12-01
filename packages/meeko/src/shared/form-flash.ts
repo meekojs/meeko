@@ -23,7 +23,11 @@ export interface FormFlash {
 	readonly requestId?: string | undefined
 	/** Field messages of a failed submission, as in a `400`. */
 	readonly issues?: readonly ValidationIssue[] | undefined
-	/** Values the user sent, so the form shows them again (never files nor secrets). */
+	/**
+	 * Values the user sent, so the form shows them again (never files nor secrets). A nested object
+	 * (since 1.15): `{ address: { city } }` for the path `address.city`; an array is a whole value, and
+	 * a path through an array index (`items.1.name`) is an object keyed by index.
+	 */
 	readonly values?: Readonly<Record<string, unknown>> | undefined
 }
 
@@ -41,8 +45,46 @@ export function actionPathname(action: string): string {
 	return end === -1 ? action : action.slice(0, end)
 }
 
+/** Levels of a value of the flash at most: `a.b.c.d` is 4, and the element of its list is the fifth. */
+export const maxFlashDepth = 5
+
+const reservedKeys = new Set(['__proto__', 'constructor', 'prototype'])
+
+/** What {@link flashValue} returns for a value that is not a text, a finite number, a boolean, an array or an object. */
+const invalid: unique symbol = Symbol('meeko.invalid-flash-value')
+
 function isScalar(value: unknown): value is string | number | boolean {
 	return typeof value === 'string' || typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value))
+}
+
+/**
+ * A copy of the value of a flash at `depth` (1 for the value of a field): scalars, arrays and
+ * objects of them, no deeper than {@link maxFlashDepth}. The objects have no prototype and lose their
+ * reserved keys; anything else, in any place, makes the whole value `invalid`.
+ */
+function flashValue(value: unknown, depth: number): unknown {
+	if (isScalar(value)) return value
+	if (depth >= maxFlashDepth || value === null || typeof value !== 'object') return invalid
+	if (Array.isArray(value)) {
+		const items: unknown[] = []
+		for (const item of value as unknown[]) {
+			const checked = flashValue(item, depth + 1)
+			if (checked === invalid) return invalid
+			items.push(checked)
+		}
+		return items
+	}
+	const prototype = Object.getPrototypeOf(value) as unknown
+	if (prototype !== Object.prototype && prototype !== null) return invalid
+	// A null prototype: a key of the cookie or the state is a field, never a prototype.
+	const result: Record<string, unknown> = Object.create(null)
+	for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+		if (reservedKeys.has(key)) continue
+		const checked = flashValue(entry, depth + 1)
+		if (checked === invalid) return invalid
+		result[key] = checked
+	}
+	return result
 }
 
 /** Checks a flash read from a cookie or from the page state; anything malformed is ignored. */
@@ -58,10 +100,12 @@ export function parseFormFlash(value: unknown): FormFlash | undefined {
 		flash.issues = raw.issues.filter((issue: unknown): issue is ValidationIssue => issue !== null && typeof issue === 'object' && typeof (issue as { path?: unknown }).path === 'string' && typeof (issue as { message?: unknown }).message === 'string').map(({ path, message }) => ({ path, message }))
 	}
 	if (raw.values !== null && typeof raw.values === 'object' && !Array.isArray(raw.values)) {
-		// A null prototype: a `__proto__` key in the cookie or the state is a field, never a prototype.
 		const values: Record<string, unknown> = Object.create(null)
 		for (const [key, entry] of Object.entries(raw.values as Record<string, unknown>)) {
-			if (isScalar(entry) || (Array.isArray(entry) && entry.every(isScalar))) values[key] = entry
+			if (reservedKeys.has(key)) continue
+			const checked = flashValue(entry, 1)
+			// A value with anything else inside is left out whole, never half of it.
+			if (checked !== invalid) values[key] = checked
 		}
 		flash.values = values
 	}

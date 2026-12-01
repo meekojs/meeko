@@ -746,7 +746,7 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 	const native = nativeForm(options.action)
 	const flash = native.flash
 	const fields: Record<string, Signal<unknown>> = Object.create(null)
-	for (const key of keys) fields[key] = signal(flash?.values && Object.hasOwn(flash.values, key) ? flash.values[key] : initial[key])
+	for (const key of keys) fields[key] = signal(flash?.values && Object.hasOwn(flash.values, key) ? placeEchoed(initial[key], flash.values[key]) : initial[key])
 	// Keep the declared defaults independent of loaded values and saved edits.
 	const origin = copyValues(initial)
 	const baseline = signal<Record<string, unknown>>(copyValues(initial))
@@ -1840,6 +1840,33 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 	}
 	arrayFactories.set(form, (path, options) => createArray(path, options))
 	return form
+}
+
+/**
+ * `base` with the echoed value of a native submission placed over it. A text, number, boolean or
+ * array replaces what is there; an echoed object (a path such as `address.city`) merges into the
+ * object at that place, creating the intermediate objects it lacks, and into the rows of an array by
+ * index (an index beyond its length is left out). Where `base` cannot hold an object (a text, say)
+ * it stays as it is. Nothing of `base` or of `echoed` is mutated.
+ */
+function placeEchoed(base: unknown, echoed: unknown): unknown {
+	if (echoed === null || typeof echoed !== 'object') return echoed
+	if (Array.isArray(echoed)) return copyValue(echoed)
+	const entries = Object.entries(echoed as Record<string, unknown>).filter(([key]) => key !== '__proto__' && key !== 'constructor' && key !== 'prototype')
+	if (Array.isArray(base)) {
+		const copy = base.slice()
+		for (const [key, value] of entries) {
+			const at = arrayIndex(key)
+			if (at !== undefined && at < copy.length) copy[at] = placeEchoed(copy[at], value)
+		}
+		return copy
+	}
+	// Rows keyed by index make no object where there is no array: it would not be the array the schema expects.
+	if (base === undefined || base === null) return entries.length && entries.every(([key]) => arrayIndex(key) === undefined) ? placeEchoed({}, echoed) : base
+	if (!isPlainObject(base)) return base
+	const copy: Record<string, unknown> = { ...base }
+	for (const [key, value] of entries) copy[key] = placeEchoed(Object.hasOwn(copy, key) ? copy[key] : undefined, value)
+	return copy
 }
 
 /**

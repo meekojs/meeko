@@ -9,7 +9,7 @@ import { formFlashKey } from '../../app/runtime/form-flash'
  * object, the conversion of its text guided by the route's schema, the destination of the `303`
  * and the single-use cookie that carries the outcome to the page the browser returns to.
  */
-import { actionPathname, formFlashCookies, parseFormFlash } from '../../shared/form-flash'
+import { actionPathname, formFlashCookies, maxFlashDepth, parseFormFlash } from '../../shared/form-flash'
 import { ApiError } from '../errors'
 import { encodeBase64Url } from '../runtime/base64url'
 import { cookieNamed } from '../runtime/cookies'
@@ -252,17 +252,78 @@ export function planFormConversion(fields: Record<string, FormNode>, paths: Iter
 /** Field names whose values never travel back to the page: credentials and card codes. */
 const secretName = /password|passcode|secret|token|cvc|cvv/i
 
+const invalidEcho: unique symbol = Symbol('meeko.invalid-echo')
+
+function isEchoObject(value: unknown): value is Record<string, unknown> {
+	if (value === null || typeof value !== 'object' || Array.isArray(value)) return false
+	const prototype = Object.getPrototypeOf(value) as unknown
+	return prototype === Object.prototype || prototype === null
+}
+
+/**
+ * A copy of the value of an echo entry that lies `depth` levels down: text, finite numbers and
+ * booleans, in arrays and objects of them. A file, any other value, a key that looks like a
+ * credential or a reserved one, or a level beyond what the flash keeps makes the whole entry `invalidEcho`.
+ */
+function echoNode(value: unknown, depth: number): unknown {
+	if (typeof value === 'string' || typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value))) return value
+	if (depth >= maxFlashDepth) return invalidEcho
+	if (Array.isArray(value)) {
+		const items: unknown[] = []
+		for (const item of value as unknown[]) {
+			const checked = echoNode(item, depth + 1)
+			if (checked === invalidEcho) return invalidEcho
+			items.push(checked)
+		}
+		return items
+	}
+	if (!isEchoObject(value)) return invalidEcho
+	const copy: Record<string, unknown> = Object.create(null)
+	for (const [key, entry] of Object.entries(value)) {
+		if (reservedKeys.has(key) || secretName.test(key)) return invalidEcho
+		const checked = echoNode(entry, depth + 1)
+		if (checked === invalidEcho) return invalidEcho
+		copy[key] = checked
+	}
+	return copy
+}
+
 /**
  * The values a failed submission shows again: only the fields of `form.echo`, as text, numbers and
- * booleans, never files nor names that look like credentials. Without `echo`, none.
+ * booleans, never files nor names that look like credentials. Without `echo`, none. Since 1.15 an
+ * entry may be a path with dots (`address.city`, `items`): its value is returned at the same path
+ * of a nested object, if it holds only text, numbers and booleans (in objects and arrays), no file
+ * and no name that looks like a credential at any level; otherwise the entry is skipped. An array is
+ * kept whole, and a path through an index of an array (`items.1.name`) keeps the index as a key.
  */
 export function echoValues(values: Readonly<Record<string, unknown>>, names: readonly string[]): Record<string, unknown> {
 	const result: Record<string, unknown> = Object.create(null)
-	for (const key of new Set(names)) {
-		if (!Object.hasOwn(values, key) || secretName.test(key)) continue
-		const value = values[key]
-		const scalar = (item: unknown): boolean => typeof item === 'string' || typeof item === 'boolean' || (typeof item === 'number' && Number.isFinite(item))
-		if (scalar(value) || (Array.isArray(value) && value.every(scalar))) result[key] = value
+	entries: for (const name of new Set(names)) {
+		const segments = name.split('.')
+		if (segments.length > maxFlashDepth || segments.some((segment) => !segment || reservedKeys.has(segment) || secretName.test(segment))) continue
+		// Down to the value, through objects and arrays of the submitted form.
+		let source: unknown = values
+		for (const segment of segments) {
+			if (Array.isArray(source)) {
+				if (!indexSegment.test(segment) || Number(segment) >= source.length) continue entries
+				source = source[Number(segment)]
+			} else if (isEchoObject(source) && Object.hasOwn(source, segment)) {
+				source = source[segment]
+			} else {
+				continue entries
+			}
+		}
+		const value = echoNode(source, segments.length)
+		if (value === invalidEcho) continue
+		let target = result
+		for (const segment of segments.slice(0, -1)) {
+			const existing = target[segment]
+			// A whole array already covers any of its rows.
+			if (Array.isArray(existing)) continue entries
+			if (existing === undefined) target[segment] = Object.create(null)
+			target = target[segment] as Record<string, unknown>
+		}
+		target[segments.at(-1)!] = value
 	}
 	return result
 }
@@ -315,18 +376,41 @@ function encodeFlash(flash: FormFlash, path: string): string {
 	return encodeBase64Url(new TextEncoder().encode(JSON.stringify({ v: 1, p: path, ...flash })))
 }
 
+/** A copy of `values` without its last leaf (arrays and scalars are leaves; an emptied object goes too). */
+function withoutLastValue(values: Record<string, unknown>): Record<string, unknown> {
+	const key = Object.keys(values).at(-1)
+	if (key === undefined) return values
+	const copy: Record<string, unknown> = Object.assign(Object.create(null), values)
+	const child = values[key]
+	if (isEchoObject(child)) {
+		const rest = withoutLastValue(child)
+		if (Object.keys(rest).length) {
+			copy[key] = rest
+			return copy
+		}
+	}
+	delete copy[key]
+	return copy
+}
+
 /**
- * `Set-Cookie` of the flash for the page at `location`. The values go first and then the issues
- * when the cookie would not fit; the code always fits.
+ * `Set-Cookie` of the flash for the page at `location`. When the cookie would not fit, the echoed
+ * values go from the last to the first (a path of `echo` at a time, so the first ones survive), and
+ * then the issues; the code always fits.
  */
 export function formFlashCookie(request: Request, flash: FormFlash, location: string): string {
 	const { name, secure } = cookieName(request)
 	const path = new URL(location, request.url).pathname
 	let current: FormFlash = flash
 	let value = encodeFlash(current, path)
-	if (value.length > maxCookieValue && current.values) {
-		const { values: _values, ...rest } = current
-		current = rest
+	while (value.length > maxCookieValue && current.values) {
+		const rest = withoutLastValue(current.values as Record<string, unknown>)
+		if (Object.keys(rest).length) {
+			current = { ...current, values: rest }
+		} else {
+			const { values: _values, ...others } = current
+			current = others
+		}
 		value = encodeFlash(current, path)
 	}
 	while (value.length > maxCookieValue && current.issues?.length) {

@@ -37,6 +37,20 @@ async function readForm(request: Request, encoding: 'urlencoded' | 'multipart', 
  * issue names: `rating`, `items.0.qty`. A field whose conversion still fails keeps the messages of
  * its text.
  */
+/**
+ * Puts back the text of the form at `segments` in `typed`, a copy of `fields` whose containers along
+ * the paths of converted fields are copies too, so writing there never touches `fields`.
+ */
+function restoreText(typed: Record<string, unknown>, fields: Record<string, FormNode>, segments: readonly string[]): void {
+	let target: unknown = typed
+	let source: unknown = fields
+	for (const segment of segments.slice(0, -1)) {
+		target = (target as Record<string, unknown>)[segment]
+		source = (source as Record<string, unknown>)[segment]
+	}
+	;(target as Record<string, unknown>)[segments.at(-1)!] = (source as Record<string, unknown>)[segments.at(-1)!]
+}
+
 async function validateForm(schema: Schema, fields: Record<string, FormNode>): Promise<{ value: unknown } | { issues: ApiErrorIssue[]; echo: Record<string, unknown> }> {
 	const pending = schema['~standard'].validate(fields)
 	// An asynchronous schema may have side effects (a lookup, a uniqueness check): it runs once, so
@@ -67,9 +81,9 @@ async function validateForm(schema: Schema, fields: Record<string, FormNode>): P
 			return prefix !== undefined && failing.has(prefix)
 		}),
 	].slice(0, maxPublicIssues)
-	// `echo` is top-level: a converted field comes back typed unless its conversion still fails.
-	const echo: Record<string, unknown> = {}
-	for (const [key, value] of Object.entries(fields)) echo[key] = plan.converted.has(key) && !failing.has(key) ? plan.value[key] : value
+	// A converted field comes back typed unless its conversion still fails, which keeps its text.
+	const echo = plan.value
+	for (const path of failing) restoreText(echo, fields, path.split('.'))
 	return { issues, echo }
 }
 
