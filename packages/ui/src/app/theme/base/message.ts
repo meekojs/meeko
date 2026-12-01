@@ -1,31 +1,17 @@
 import { appearance } from './appearance'
 import { focusRing } from './focus'
+import { stillTreatments } from './still'
 
 /** Tratamientos que admiten un aviso y una notificación. */
 export const messageVariants = ['soft', 'surface', 'outline', 'solid'] as const
 
-/** The catalog of a message, aimed at its root. */
-export const messageSelection = appearance({ variant: messageVariants, color: true }, { slot: 'base' })
+const selection = appearance({ variant: messageVariants, color: true }, { slot: 'base' })
 
-/** The classes of a pair without the pointer states: a message does not react to the pointer. */
-const still = (classes: string): string =>
-	classes
-		.split(' ')
-		.filter((name) => !name.startsWith('not-disabled:'))
-		.join(' ')
+/** The catalog of a message, aimed at its root, without the pointer states: a message does not react to the pointer. */
+export const messageSelection = { variants: { ...selection.variants, variant: stillTreatments(selection.variants.variant) } }
 
-/** The pairs of the catalog for a static box, still aimed at `base`. */
-const stillCompounds = messageSelection.compoundVariants.map((entry) => ({ ...entry, class: { base: still(entry.class.base) } }))
-
-/** A soft message has the border of step 7 of its color, which the catalog leaves transparent. */
-const softBorders = [
-	{ variant: 'soft', color: 'primary', class: { base: 'border-primary-7' } },
-	{ variant: 'soft', color: 'secondary', class: { base: 'border-secondary-7' } },
-	{ variant: 'soft', color: 'success', class: { base: 'border-success-7' } },
-	{ variant: 'soft', color: 'info', class: { base: 'border-info-7' } },
-	{ variant: 'soft', color: 'warning', class: { base: 'border-warning-7' } },
-	{ variant: 'soft', color: 'danger', class: { base: 'border-danger-7' } },
-] as const
+/** A soft message has the border of step 7 of its tone, which the catalog leaves transparent. */
+const softBorder = { variant: 'soft', class: { base: 'border-tone-7' } } as const
 
 /** On a solid, the close button keeps the contrast text and darkens it a little under the pointer. */
 const solidDismiss = { variant: 'solid', class: { dismiss: 'hover:bg-gray-a4 hover:text-inherit' } } as const
@@ -34,9 +20,9 @@ const solidDismiss = { variant: 'solid', class: { dismiss: 'hover:bg-gray-a4 hov
  * The compound variants of a message. `neutral` is the look of the neutral soft one, which reads the semantic
  * tokens of the page (`ui.tokens` only sets those): the surface of an alert, the raised one of a toast.
  */
-export const messageCompounds = <const N extends string>(neutral: N) => [...stillCompounds, ...softBorders, { variant: 'soft', color: 'neutral', class: { base: neutral } } as const, solidDismiss]
+export const messageCompounds = <const N extends string>(neutral: N) => [softBorder, { variant: 'soft', color: 'neutral', class: { base: neutral } } as const, solidDismiss]
 
-/** The box of an alert and a toast: the pair of `variant` and `color` gives the colors. */
+/** The box of an alert and a toast: `color` gives the tone and `variant` paints with it. */
 export const messageBox = [
 	'box-border flex [align-items:start] gap-3 p-4',
 	'rounded-lg border-(length:--ui-border-width) border-solid',

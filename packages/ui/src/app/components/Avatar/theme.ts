@@ -5,6 +5,7 @@
 import type { ThemeVariants } from '../../utils/theme'
 
 import { appearance } from '../../theme/base/appearance'
+import { stillTreatments } from '../../theme/base/still'
 import { defineTheme } from '../../utils/theme'
 
 /** Tratamientos que admite un avatar: los rellenos y los de borde del catálogo. */
@@ -12,15 +13,8 @@ export const avatarVariants = ['soft', 'solid', 'surface', 'outline'] as const
 
 const selection = appearance({ variant: avatarVariants, color: true, radius: true }, { slot: 'base' })
 
-/** The classes of a pair without the pointer states: an avatar does not react to the pointer. */
-const still = (classes: string): string =>
-	classes
-		.split(' ')
-		.filter((name) => !name.startsWith('not-disabled:'))
-		.join(' ')
-
-/** The pairs of the catalog for a static box, still aimed at `base`. */
-const stillCompounds = selection.compoundVariants.map((entry) => ({ ...entry, class: { base: still(entry.class.base) } }))
+/** The treatments of the catalog without the pointer states: an avatar does not react to the pointer. */
+const stillVariants = { ...selection.variants, variant: stillTreatments(selection.variants.variant) }
 
 /**
  * Receta de `UIAvatar`: `variant`, `color`, `radius` y `size`, con los slots `base`, `image` y `glyph`. Sin ellas es
@@ -45,14 +39,13 @@ export const avatarTheme = defineTheme({
 		glyph: 'size-3/5 flex-none fill-none stroke-current [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:var(--ui-icon-stroke-width)]',
 	},
 	variants: {
-		...selection.variants,
+		...stillVariants,
 		size: {
 			sm: { base: 'size-(--ui-avatar-size-sm) text-(length:--ui-avatar-font-size-sm)' },
 			md: { base: 'size-(--ui-avatar-size-md) text-(length:--ui-avatar-font-size-md)' },
 			lg: { base: 'size-(--ui-avatar-size-lg) text-(length:--ui-avatar-font-size-lg)' },
 		},
 	},
-	compoundVariants: stillCompounds,
 	defaultVariants: { variant: 'soft', color: 'primary', radius: 'full', size: 'md' },
 })
 

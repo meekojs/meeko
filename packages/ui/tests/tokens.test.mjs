@@ -19,11 +19,11 @@ const steps = Array.from({ length: 12 }, (_, index) => index + 1)
 const WHITE = '#ffffff'
 const BLACK = '#000000'
 
-/** The body of a top-level rule, `:root` or `:root[data-theme='dark']`. */
+/** The body of the top-level rule whose list of selectors starts with `selector`: `:root` or `:root[data-theme='dark']`. */
 function block(css, selector) {
-	const start = css.indexOf(`${selector} {`)
-	assert.notEqual(start, -1, `no ${selector} block`)
-	return css.slice(start, css.indexOf('\n}', start))
+	const match = new RegExp(`(?:^|\\n)${selector.replace(/[[\]()'.]/g, '\\$&')}(?:,\\s*[^{,]+)* \\{`).exec(css)
+	assert.ok(match, `no ${selector} block`)
+	return css.slice(match.index, css.indexOf('\n}', match.index))
 }
 
 function declarations(body) {
@@ -88,12 +88,15 @@ test('every form control draws its border from --ui-color-control-border, not fr
 	const files = { input: ['components/Input/theme.ts', 'theme/base/field.ts'], textarea: ['components/Textarea/theme.ts'], button: ['theme/base/button.ts'], checkbox: ['theme/base/choice.ts'], switch: ['components/Switch/theme.ts'], 'radio-group': ['components/RadioGroup/theme.ts'], slider: ['components/Slider/theme.ts'] }
 	const recipe = async (name) => (await Promise.all(files[name].map((file) => readFile(new URL(`../src/app/${file}`, import.meta.url), 'utf8')))).join('\n')
 	const component = (name) => readComponent(name)
-	// The recipes are on Tailwind: the border is the color control-border of theme.css.
+	// The recipes are on Tailwind: the border is the strong border of the context (theme.css), which on the page and
+	// on the neutral surfaces is --ui-color-control-border (surfaces.css).
 	assert.match(await read('theme.css'), /--color-control-border: var\(--ui-color-control-border\);/)
+	assert.match(await read('theme.css'), /--color-ui-border-strong: var\(--ui-border-strong\);/)
+	assert.match(block(await read('surfaces.css'), ':root'), /--ui-border-strong: var\(--ui-color-control-border\);/)
 	// <UIInput>, <UITextarea> and, through `inputControlTheme`, the trigger of <UISelect> and <UICombobox>. Whatever
 	// the pair of variant and color of a field, its border is the one of the controls (tests/input-theme.test.mjs).
 	const input = await recipe('input')
-	assert.match(input, /border-solid border-control-border /)
+	assert.match(input, /border-solid border-ui-border-strong /)
 	assert.match(input, /!name\.startsWith\('border-'\)/, 'the pairs of the catalog lose their borders')
 	assert.match(await recipe('textarea'), /fieldLook/)
 	for (const name of ['Select', 'Combobox']) {
@@ -102,9 +105,9 @@ test('every form control draws its border from --ui-color-control-border, not fr
 		assert.match(source, /const triggerClass = computed\(\(\) => inputControlTheme\(/, name)
 	}
 	// A neutral outline button (theme/base/button), and through it the one of <UIIconButton>.
-	assert.match(await recipe('button'), /controlBorder = \{ variant: 'outline', color: 'neutral', class: 'border-control-border /)
+	assert.match(await recipe('button'), /controlBorder = \{ variant: 'outline', color: 'neutral', class: 'border-ui-border-strong /)
 	// The box of a checkbox or a radio, the track of a switch and the frame of a segmented group.
-	assert.match(await recipe('checkbox'), /const choiceBoxBorder = '[^']*border-solid border-control-border /)
+	assert.match(await recipe('checkbox'), /const choiceBoxBorder = '[^']*border-solid border-ui-border-strong /)
 	assert.match(await recipe('switch'), /'border-\(length:--ui-border-width\) border-solid border-control-border checked:border-primary aria-\[invalid=true\]:border-danger'/)
 	assert.match(await recipe('radio-group'), /const segmentTrack = '[^']*border-solid border-control-border /)
 	// The track of a slider, in WebKit and Blink and in Firefox.
@@ -227,7 +230,8 @@ const strip = (css) =>
 		.replace(/--container-(?:card|stat)-narrow:[^;]+;/g, '')
 
 async function componentSheets() {
-	const names = (await readdir(styles)).filter((name) => name.endsWith('.css') && !['hues.css', 'palette.css', 'tokens.css', 'fonts.css'].includes(name))
+	// tones.css is a sheet of tokens too: the scales of the tones, and the one tone-custom synthesises.
+	const names = (await readdir(styles)).filter((name) => name.endsWith('.css') && !['hues.css', 'palette.css', 'tokens.css', 'tones.css', 'fonts.css'].includes(name))
 	return Promise.all(names.map(async (name) => [name, strip(await read(name))]))
 }
 
@@ -257,8 +261,8 @@ test('what must differ from a surface does not rest on --ui-color-control, which
 	const { cardTheme } = await import('../dist/app/components/Card/theme.js')
 	const { linkCardTheme } = await import('../dist/app/components/LinkCard/theme.js')
 	const { tableTheme: table } = await import('../dist/app/components/Table/theme.js')
-	assert.match(cardTheme({ variant: 'soft' }).base(), /(^| )bg-control-hover( |$)/)
-	assert.match(linkCardTheme().base(), /(^| )not-disabled:hover:bg-control-hover( |$)/)
+	assert.match(cardTheme({ variant: 'soft' }).base(), /(^| )bg-ui-control-hover( |$)/)
+	assert.match(linkCardTheme().base(), /(^| )not-disabled:hover:bg-ui-control-hover( |$)/)
 	assert.match(table().bodyRow(), /(^| )hover:bg-control-hover( |$)/)
 })
 
@@ -298,7 +302,7 @@ test('code text contrasts with its background in both themes', () => {
 })
 
 test('every --ui-* variable a component sheet reads is declared', async () => {
-	const declared = new Set([...Object.keys(palette.light), ...Object.keys(palette.dark), ...Object.keys(declarations(tokensCss))])
+	const declared = new Set([...Object.keys(palette.light), ...Object.keys(palette.dark), ...Object.keys(declarations(tokensCss)), ...Object.keys(declarations(await read('tones.css'))), ...Object.keys(declarations(await read('surfaces.css')))])
 	// Hooks a consumer can set: they always go with a fallback in the sheets.
 	const local = new Set(['--ui-button-color', '--ui-container-size', '--ui-container-padding', '--ui-container-max-width', '--ui-container-gutter', '--ui-link-card-padding', '--ui-modal-depth', '--ui-markdown-editor-height'])
 	for (const [name, css] of await componentSheets()) for (const [, variable] of css.matchAll(/var\((--ui-[\w-]+)/g)) assert.ok(declared.has(variable) || local.has(variable), `${name} reads ${variable}, which nothing declares`)
@@ -322,14 +326,14 @@ test("the entry of UI keeps Tailwind's order of layers and its hand-written rule
 	for (const folder of ['../components', '../theme', '../../editor/components', '../../../dist/app/components', '../../../dist/app/theme', '../../../dist/editor/components']) assert.ok(css.includes(`@source '${folder}';`), folder)
 })
 
-test('the raw combinations of hues generate CSS only through their own entry', async () => {
+test('the raw hues and their tones reach the CSS only through their own entry', async () => {
 	const main = strip(await read('main.css'))
-	assert.match(main, /@source not '\.\.\/theme\/base\/hues\.ts';/)
-	assert.match(main, /@source not '\.\.\/\.\.\/\.\.\/dist\/app\/theme\/base\/hues\.\*';/)
-	assert.deepEqual(
-		[...strip(await read('hues.css')).matchAll(/@source '([^']+)';/g)].map(([, path]) => path),
-		['../theme/base/hues.ts', '../../../dist/app/theme/base/hues.js'],
-	)
+	const hues = strip(await read('hues.css'))
+	// The tones are classes of the sheet, not utilities that Tailwind must find: nothing to scan.
+	assert.doesNotMatch(main, /hues/)
+	assert.doesNotMatch(hues, /@source/)
+	assert.match(hues, /@layer components \{\s*\.tone-gray \{/)
+	assert.doesNotMatch(await read('tones.css'), /\.tone-(?:gray|crimson)\b/)
 	const { exports } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
 	assert.equal(exports['.'].style, './src/app/styles/main.css')
 	assert.deepEqual(Object.keys(exports['.']), ['types', 'style', 'default'], 'style goes before default, which matches any condition')
@@ -475,8 +479,10 @@ test('the raw hues reach the CSS only through @meekojs/ui/hues', async () => {
 test('the raw hues and the alpha gray are the values of @radix-ui/colors', async () => {
 	const hues = await read('hues.css')
 	const { hueNames } = await import('@meekojs/ui/theme/hues')
-	const light = declarations(hues.slice(hues.indexOf('@theme {'), hues.indexOf(':root[')))
-	const dark = declarations(hues.slice(hues.indexOf(":root[data-theme='dark'] {")))
+	const light = declarations(hues.slice(hues.indexOf('@theme static {'), hues.indexOf("[data-theme='light'] {")))
+	const nested = declarations(hues.slice(hues.indexOf("[data-theme='light'] {"), hues.indexOf(':root[')))
+	const dark = declarations(hues.slice(hues.indexOf(":root[data-theme='dark'],\n[data-theme='dark'] {"), hues.indexOf('@layer components')))
+	assert.deepEqual(nested, light, 'a light theme inside a dark one has the light hues')
 	const darkText = { sky: 'slate', mint: 'sage', lime: 'olive', yellow: 'sand', amber: 'sand' }
 	for (const hue of hueNames) {
 		for (const step of steps) {
@@ -563,4 +569,100 @@ test('the navigation progress bar shows only while <html> has data-navigating, a
 	assert.match(css, /prefers-reduced-motion: reduce\) \{[^]*animation-name: ui-navigation-progress-still;/)
 	// In the sheet of the module, so every app with @meekojs/ui gets it.
 	assert.match(await read('components.css'), /@import '\.\/navigation\.css';/)
+})
+
+/** The colors of the context that the page and every surface declare (surfaces.css). */
+const contextual = ['surface', 'foreground', 'foreground-muted', 'foreground-subtle', 'placeholder', 'border', 'border-strong', 'control', 'control-hover', 'control-active', 'hover', 'active', 'selected', 'focus', ...steps.map((step) => `accent-${step}`), 'accent-contrast', 'accent-contrast-hover'].map((name) => `--ui-${name}`)
+
+/** The declarations of every top-level rule of a sheet whose list of selectors includes `selector`, merged in order. */
+function rulesOf(css, selector) {
+	const found = {}
+	const topLevel = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@(?:media|supports)[^{]+\{(?:[^{}]*\{[^{}]*\})*\s*\}/g, '')
+	for (const [, selectors, body] of topLevel.matchAll(/(?:^|\n)\t?([^{}@\n][^{}]*?)\s*\{([^{}]*)\}/g)) {
+		if (selectors.split(',').some((part) => part.trim() === selector)) Object.assign(found, declarations(body))
+	}
+	return found
+}
+
+test('the page and the neutral surfaces read the semantic tokens: a page without colored surfaces looks as before', async () => {
+	const css = await read('surfaces.css')
+	const page = rulesOf(css, ':root')
+	for (const selector of ['[data-theme]', '.ui-surface-neutral', '.ui-surface-raised']) for (const name of contextual) assert.equal(rulesOf(css, selector)[name] !== undefined, true, `${selector} declares ${name}`)
+	assert.deepEqual(Object.fromEntries(['--ui-surface', '--ui-foreground', '--ui-foreground-muted', '--ui-placeholder', '--ui-border', '--ui-border-strong', '--ui-control', '--ui-control-hover', '--ui-control-active', '--ui-hover', '--ui-focus', '--ui-accent-2', '--ui-accent-9', '--ui-accent-contrast'].map((name) => [name, page[name]])), {
+		'--ui-surface': 'var(--ui-color-bg)',
+		'--ui-foreground': 'var(--ui-color-text)',
+		'--ui-foreground-muted': 'var(--ui-color-text-soft)',
+		'--ui-placeholder': 'var(--ui-color-text-soft)',
+		'--ui-border': 'var(--ui-color-border)',
+		'--ui-border-strong': 'var(--ui-color-control-border)',
+		'--ui-control': 'var(--ui-color-control)',
+		'--ui-control-hover': 'var(--ui-color-control-hover)',
+		'--ui-control-active': 'var(--ui-color-control-active)',
+		'--ui-hover': 'var(--ui-color-control-hover)',
+		'--ui-focus': 'var(--ui-color-ring)',
+		'--ui-accent-2': 'var(--ui-color-primary-2)',
+		'--ui-accent-9': 'var(--ui-color-primary-9)',
+		'--ui-accent-contrast': 'var(--ui-color-primary-contrast)',
+	})
+	assert.equal(rulesOf(css, '.ui-surface-neutral')['--ui-surface'], 'var(--ui-color-surface)')
+	assert.equal(rulesOf(css, '.ui-surface-raised')['--ui-surface'], 'var(--ui-color-surface-raised)')
+	// The halo and the autofill tint keep the values of the old tokens of :root, now on every context.
+	assert.equal(page['--ui-focus-ring-color'], 'color-mix(in oklab, var(--ui-focus) 25%, transparent)')
+	assert.equal(page['--ui-autofill'], 'var(--ui-accent-2)')
+	assert.doesNotMatch(tokensCss, /--ui-focus-ring-color:|--ui-focus-ring:|--ui-option-active-ring:/, 'they would freeze at :root inside a colored surface')
+})
+
+test('every surface declares again the whole context, and what derives from it, for what is inside it', async () => {
+	const css = await read('surfaces.css')
+	const derived = ['--ui-autofill', '--ui-focus-ring-color', '--ui-focus-ring', '--ui-option-active-ring']
+	for (const selector of [':root', '[data-theme]', '.ui-surface', '.ui-surface-solid', '.ui-surface-soft', '.ui-surface-subtle', '.ui-surface-neutral', '.ui-surface-raised']) {
+		const declared = rulesOf(css, selector)
+		for (const name of [...contextual, ...derived]) assert.ok(declared[name], `${selector} declares ${name}`)
+	}
+	// A solid inverts its accent: color="auto" is the contrast color, written on with the solid.
+	const solid = rulesOf(css, '.ui-surface-solid')
+	assert.equal(solid['--ui-surface'], 'var(--ui-tone-9)')
+	assert.equal(solid['--ui-foreground'], 'var(--ui-tone-contrast)')
+	assert.equal(solid['--ui-accent-9'], 'var(--ui-tone-contrast)')
+	assert.equal(solid['--ui-accent-contrast'], 'var(--ui-tone-9)')
+	assert.equal(solid['--ui-focus'], 'var(--ui-tone-contrast)')
+	assert.deepEqual(rulesOf(css, '.ui-surface'), { ...solid, ...rulesOf(css, '.ui-surface'), '--ui-surface': solid['--ui-surface'] }, 'the custom surface is a solid one')
+	// A soft one keeps the scale of its tone as its accent, moved off the steps of its background.
+	const soft = rulesOf(css, '.ui-surface-soft')
+	assert.equal(soft['--ui-surface'], 'var(--ui-tone-3)')
+	assert.equal(soft['--ui-accent-9'], 'var(--ui-tone-9)')
+	assert.notEqual(soft['--ui-accent-3'], soft['--ui-surface'])
+	assert.equal(rulesOf(css, '.ui-surface-subtle')['--ui-surface'], 'var(--ui-tone-2)')
+	// Every surface paints itself; more contrast turns the separators strong and the halo opaque.
+	assert.match(css, /\.ui-surface-raised \{\s*background-color: var\(--ui-surface\);\s*color: var\(--ui-foreground\);/)
+	assert.match(css, /@media \(prefers-contrast: more\) \{[^]*--ui-border: var\(--ui-border-strong\);\s*--ui-focus-ring-color: var\(--ui-focus\);/)
+	assert.match(await read('main.css'), /@import '\.\/tones\.css' layer\(components\);\n@import '\.\/surfaces\.css' layer\(components\);/)
+})
+
+test('a tone points at the existing pairs of its scale, and tone-auto at the accent of the context', async () => {
+	const css = await read('tones.css')
+	for (const color of ['primary', 'secondary', 'neutral', 'success', 'info', 'warning', 'danger']) {
+		const tone = rulesOf(css, `.tone-${color}`)
+		for (const step of steps) assert.equal(tone[`--ui-tone-${step}`], `var(--ui-color-${color}-${step})`, `${color}-${step}`)
+		assert.equal(tone['--ui-tone-contrast'], `var(--ui-color-${color}-contrast)`)
+		assert.equal(tone['--ui-tone-contrast-hover'], `var(--ui-color-${color}-contrast-hover)`)
+		assert.ok(tokens.light[`--ui-color-${color}-contrast-hover`] ?? declarations(tokensCss)[`--ui-color-${color}-contrast-hover`], `--ui-color-${color}-contrast-hover is declared`)
+	}
+	const auto = rulesOf(css, '.tone-auto')
+	for (const step of steps) assert.equal(auto[`--ui-tone-${step}`], `var(--ui-accent-${step})`)
+	// The custom tone needs contrast-color() or relative color for its text, with a fallback without either.
+	assert.match(css, /@supports \(color: contrast-color\(red\)\) \{[^]*--ui-tone-contrast: contrast-color\(var\(--ui-tone-9\)\);/)
+	assert.match(css, /@supports \(color: oklch\(from red l c h\)\)/)
+	assert.match(rulesOf(css, '.tone-custom')['--ui-tone-contrast'], /^var\(--ui-surface-foreground, black\)$/)
+})
+
+test('a theme works inside the other: the palettes and the tokens also go on any element with data-theme', async () => {
+	assert.match(paletteCss, /^:root,\n\[data-theme='light'\] \{/m)
+	assert.match(paletteCss, /^:root\[data-theme='dark'\],\n\[data-theme='dark'\] \{/m)
+	assert.match(tokensCss, /^:root,\n\[data-theme\] \{/m)
+	assert.match(tokensCss, /^:root\[data-theme='dark'\],\n\[data-theme='dark'\] \{/m)
+	assert.match(tokensCss, /\[data-theme='dark'\]:not\(:root\) \{\s*color-scheme: dark;/)
+	const hues = await read('hues.css')
+	assert.match(hues, /^\[data-theme='light'\] \{/m)
+	assert.match(hues, /^:root\[data-theme='dark'\],\n\[data-theme='dark'\] \{/m)
 })

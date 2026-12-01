@@ -12,7 +12,7 @@ import type { linkCardTheme } from './theme'
  * `title` es el texto principal de la card, no el atributo HTML; los demás atributos llegan al `<a>`.
  * Su aspecto es la receta `linkCardTheme` de `@meekojs/ui/theme`, con los `variant`, `color`, `radius` y
  * `elevation` de `<UICard>` y sus mismos valores por defecto (`surface`, `neutral` y radio `lg`), más los
- * estados del puntero. `ui` añade clases a sus slots: `base`, `title` y `description`.
+ * estados del puntero; `surface` la pinta de un color cualquiera. `ui` añade clases a sus slots: `base`, `title` y `description`.
  *
  * @since 1.8.0
  * @example
@@ -31,8 +31,17 @@ export type UILinkCardProps = (UILinkAnchorProps | UILinkRouteProps) &
 		{
 			/** Tratamiento visual, como en `<UICard>`; `"surface"` por defecto. */
 			readonly variant?: UICardVariant
-			/** Color semántico, como en `<UICard>`; `"neutral"` por defecto. */
+			/** Color, como en `<UICard>` (también `auto`); `"neutral"` por defecto. */
 			readonly color?: UICardColor
+			/**
+			 * Color de fondo cualquiera (un color CSS), como `surface` en `<UICard>`: la card es un sólido de ese
+			 * color (`variant="solid"` con el tono `tone-custom`, de `--ui-tone-source`), con el texto que más
+			 * contraste le da y un tono más intenso bajo el puntero. Gana a `variant` y `color`.
+			 *
+			 * @since 1.15.0
+			 * @example `<UILinkCard href="/pro" title="Plan Pro" surface="#7c3aed" />`
+			 */
+			readonly surface?: string
 			/** Radio del contorno, de `none` a `full`; `"lg"` por defecto. */
 			readonly radius?: UICardRadius
 			/** Sombra, de `none` a `2xl`. */

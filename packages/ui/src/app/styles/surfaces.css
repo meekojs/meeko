@@ -1,0 +1,212 @@
+/*
+ * The context of color: the colors that the page and every surface declare for what is inside them. A surface is
+ * a class that paints its background and its text and declares the whole set again, because a token that reads
+ * another one with var() is resolved on the element that declares it: a token declared only on :root would keep
+ * the colors of the page inside a colored card. The recipes read the context through theme.css (`text-ui-foreground`,
+ * `border-ui-border-strong`, `bg-ui-control`, `outline-ui-focus/25`…) and `color="auto"` through `tone-auto`
+ * (tones.css), the accent of the nearest surface.
+ *
+ *   --ui-surface                       the background of the surface
+ *   --ui-foreground, -muted, -subtle   text (4.5:1), secondary text (4.5:1) and icons or decoration (3:1)
+ *   --ui-placeholder                   the placeholder of a field
+ *   --ui-border, --ui-border-strong    decorative separators, and the border of form controls (3:1)
+ *   --ui-control, -hover, -active      the background of fields and neutral controls
+ *   --ui-hover, --ui-active, --ui-selected   the background of rows, options and neutral items
+ *   --ui-focus                         the focus ring (3:1 on the surface)
+ *   --ui-accent-1…12, -contrast(-hover)    the scale of the accent: what `color="auto"` paints with
+ *   --ui-autofill                      the tint of a field the browser filled in
+ *
+ * There is no inverse color: an inverted box paints its background with --ui-foreground and its text with
+ * --ui-surface. Disabled is an opacity (--ui-opacity-disabled), not a color.
+ *
+ * The page and the neutral surfaces (ui-surface-neutral, ui-surface-raised) read the semantic tokens of tokens.css,
+ * so a page without colored surfaces looks as before and `ui.tokens` still reaches it; their accent is primary.
+ * The colored ones derive from the tone declared on the same element (tones.css): ui-surface-solid on step 9,
+ * ui-surface-soft on step 3, ui-surface-subtle on step 2. ui-surface is a solid of any color: the scale of
+ * --ui-surface-source (tones.css). The mixes of a solid surface do not guarantee a contrast by themselves: the tests
+ * in a real browser compute the effective one.
+ *
+ * main.css imports this sheet in the layer components: a utility of the instance (bg-*, text-*, [--ui-…]) wins.
+ */
+
+/* The neutral context: the page, any theme inside another and the neutral surfaces. */
+:root,
+[data-theme],
+.ui-surface-neutral,
+.ui-surface-raised {
+	--ui-surface: var(--ui-color-bg);
+	--ui-foreground: var(--ui-color-text);
+	--ui-foreground-muted: var(--ui-color-text-soft);
+	--ui-foreground-subtle: var(--ui-color-text-soft);
+	--ui-placeholder: var(--ui-color-text-soft);
+	--ui-border: var(--ui-color-border);
+	--ui-border-strong: var(--ui-color-control-border);
+	--ui-control: var(--ui-color-control);
+	--ui-control-hover: var(--ui-color-control-hover);
+	--ui-control-active: var(--ui-color-control-active);
+	--ui-hover: var(--ui-color-control-hover);
+	--ui-active: var(--ui-color-control-active);
+	--ui-selected: var(--ui-color-control-active);
+	--ui-focus: var(--ui-color-ring);
+	--ui-accent-1: var(--ui-color-primary-1);
+	--ui-accent-2: var(--ui-color-primary-2);
+	--ui-accent-3: var(--ui-color-primary-3);
+	--ui-accent-4: var(--ui-color-primary-4);
+	--ui-accent-5: var(--ui-color-primary-5);
+	--ui-accent-6: var(--ui-color-primary-6);
+	--ui-accent-7: var(--ui-color-primary-7);
+	--ui-accent-8: var(--ui-color-primary-8);
+	--ui-accent-9: var(--ui-color-primary-9);
+	--ui-accent-10: var(--ui-color-primary-10);
+	--ui-accent-11: var(--ui-color-primary-11);
+	--ui-accent-12: var(--ui-color-primary-12);
+	--ui-accent-contrast: var(--ui-color-primary-contrast);
+	--ui-accent-contrast-hover: var(--ui-color-primary-contrast-hover);
+}
+
+.ui-surface-neutral {
+	--ui-surface: var(--ui-color-surface);
+}
+
+.ui-surface-raised {
+	--ui-surface: var(--ui-color-surface-raised);
+}
+
+/*
+ * A solid surface: the text is the contrast of its tone and the rest mixes that contrast into the solid. Its
+ * accent is inverted: `color="auto"` paints a solid with the contrast color and writes on it with the solid.
+ */
+.ui-surface-solid,
+.ui-surface {
+	--ui-surface: var(--ui-tone-9);
+	--ui-foreground: var(--ui-tone-contrast);
+	--ui-foreground-muted: color-mix(in oklab, var(--ui-tone-contrast) 92%, var(--ui-tone-9));
+	--ui-foreground-subtle: color-mix(in oklab, var(--ui-tone-contrast) 75%, var(--ui-tone-9));
+	--ui-placeholder: color-mix(in oklab, var(--ui-tone-contrast) 92%, var(--ui-tone-9));
+	--ui-border: color-mix(in oklab, var(--ui-tone-contrast) 30%, var(--ui-tone-9));
+	--ui-border-strong: color-mix(in oklab, var(--ui-tone-contrast) 70%, var(--ui-tone-9));
+	--ui-control: color-mix(in oklab, var(--ui-tone-contrast) 12%, var(--ui-tone-9));
+	--ui-control-hover: color-mix(in oklab, var(--ui-tone-contrast) 18%, var(--ui-tone-9));
+	--ui-control-active: color-mix(in oklab, var(--ui-tone-contrast) 24%, var(--ui-tone-9));
+	--ui-hover: color-mix(in oklab, var(--ui-tone-contrast) 12%, var(--ui-tone-9));
+	--ui-active: color-mix(in oklab, var(--ui-tone-contrast) 18%, var(--ui-tone-9));
+	--ui-selected: color-mix(in oklab, var(--ui-tone-contrast) 24%, var(--ui-tone-9));
+	--ui-focus: var(--ui-tone-contrast);
+	--ui-accent-1: color-mix(in oklab, var(--ui-tone-contrast) 5%, var(--ui-tone-9));
+	--ui-accent-2: color-mix(in oklab, var(--ui-tone-contrast) 10%, var(--ui-tone-9));
+	--ui-accent-3: color-mix(in oklab, var(--ui-tone-contrast) 15%, var(--ui-tone-9));
+	--ui-accent-4: color-mix(in oklab, var(--ui-tone-contrast) 20%, var(--ui-tone-9));
+	--ui-accent-5: color-mix(in oklab, var(--ui-tone-contrast) 25%, var(--ui-tone-9));
+	--ui-accent-6: color-mix(in oklab, var(--ui-tone-contrast) 35%, var(--ui-tone-9));
+	--ui-accent-7: color-mix(in oklab, var(--ui-tone-contrast) 50%, var(--ui-tone-9));
+	--ui-accent-8: color-mix(in oklab, var(--ui-tone-contrast) 65%, var(--ui-tone-9));
+	--ui-accent-9: var(--ui-tone-contrast);
+	--ui-accent-10: color-mix(in oklab, var(--ui-tone-contrast) 85%, var(--ui-tone-9));
+	--ui-accent-11: var(--ui-tone-contrast);
+	--ui-accent-12: var(--ui-tone-contrast);
+	--ui-accent-contrast: var(--ui-tone-9);
+	--ui-accent-contrast-hover: var(--ui-tone-9);
+}
+
+/*
+ * A soft or subtle surface: the text and the borders are the steps of its tone, the focus is step 11 (step 9 does
+ * not reach 3:1 on step 3 in every scale), and the accent is its tone, moved up so that steps 2-5, the backgrounds
+ * of soft and hovered controls, do not match the surface.
+ */
+.ui-surface-soft,
+.ui-surface-subtle {
+	--ui-foreground: var(--ui-tone-12);
+	--ui-foreground-muted: color-mix(in oklab, var(--ui-tone-11) 75%, var(--ui-tone-12));
+	--ui-foreground-subtle: var(--ui-tone-11);
+	--ui-placeholder: color-mix(in oklab, var(--ui-tone-11) 75%, var(--ui-tone-12));
+	--ui-border: var(--ui-tone-6);
+	--ui-border-strong: var(--ui-tone-11);
+	--ui-focus: var(--ui-tone-11);
+	--ui-accent-9: var(--ui-tone-9);
+	--ui-accent-10: var(--ui-tone-10);
+	--ui-accent-11: var(--ui-tone-11);
+	--ui-accent-12: var(--ui-tone-12);
+	--ui-accent-contrast: var(--ui-tone-contrast);
+	--ui-accent-contrast-hover: var(--ui-tone-contrast-hover);
+}
+
+.ui-surface-soft {
+	--ui-surface: var(--ui-tone-3);
+	--ui-control: var(--ui-tone-4);
+	--ui-control-hover: var(--ui-tone-5);
+	--ui-control-active: var(--ui-tone-6);
+	--ui-hover: var(--ui-tone-4);
+	--ui-active: var(--ui-tone-5);
+	--ui-selected: var(--ui-tone-5);
+	--ui-accent-1: var(--ui-tone-2);
+	--ui-accent-2: var(--ui-tone-4);
+	--ui-accent-3: var(--ui-tone-5);
+	--ui-accent-4: var(--ui-tone-6);
+	--ui-accent-5: var(--ui-tone-7);
+	--ui-accent-6: var(--ui-tone-7);
+	--ui-accent-7: var(--ui-tone-8);
+	--ui-accent-8: var(--ui-tone-8);
+}
+
+.ui-surface-subtle {
+	--ui-surface: var(--ui-tone-2);
+	--ui-control: var(--ui-tone-3);
+	--ui-control-hover: var(--ui-tone-4);
+	--ui-control-active: var(--ui-tone-5);
+	--ui-hover: var(--ui-tone-3);
+	--ui-active: var(--ui-tone-4);
+	--ui-selected: var(--ui-tone-4);
+	--ui-accent-1: var(--ui-tone-1);
+	--ui-accent-2: var(--ui-tone-3);
+	--ui-accent-3: var(--ui-tone-4);
+	--ui-accent-4: var(--ui-tone-5);
+	--ui-accent-5: var(--ui-tone-6);
+	--ui-accent-6: var(--ui-tone-6);
+	--ui-accent-7: var(--ui-tone-7);
+	--ui-accent-8: var(--ui-tone-8);
+}
+
+/*
+ * What derives from the context, declared again on every one of them so that it follows the nearest surface:
+ * the autofill tint and the tokens of the focus ring of the rules not on Tailwind yet (--ui-focus-ring,
+ * --ui-focus-ring-color) and of the active option (--ui-option-active-ring).
+ */
+:root,
+[data-theme],
+.ui-surface,
+.ui-surface-solid,
+.ui-surface-soft,
+.ui-surface-subtle,
+.ui-surface-neutral,
+.ui-surface-raised {
+	--ui-autofill: var(--ui-accent-2);
+	--ui-focus-ring-color: color-mix(in oklab, var(--ui-focus) 25%, transparent);
+	--ui-focus-ring: var(--ui-focus-ring-width) solid var(--ui-focus-ring-color);
+	--ui-option-active-ring: inset 0 0 0 var(--ui-border-width) var(--ui-focus);
+}
+
+/* Every surface paints itself: a container of the app only needs the class (and, for ui-surface, its source). */
+.ui-surface,
+.ui-surface-solid,
+.ui-surface-soft,
+.ui-surface-subtle,
+.ui-surface-neutral,
+.ui-surface-raised {
+	background-color: var(--ui-surface);
+	color: var(--ui-foreground);
+}
+
+/* More contrast: the separators take the strong border and the focus halo the full color. */
+@media (prefers-contrast: more) {
+	:root,
+	[data-theme],
+	.ui-surface,
+	.ui-surface-solid,
+	.ui-surface-soft,
+	.ui-surface-subtle,
+	.ui-surface-neutral,
+	.ui-surface-raised {
+		--ui-border: var(--ui-border-strong);
+		--ui-focus-ring-color: var(--ui-focus);
+	}
+}

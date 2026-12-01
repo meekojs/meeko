@@ -23,7 +23,50 @@
 	/* Space: tokens.css sits on a 0.25rem grid, so p-1.5 is --ui-space-1-5 */
 	--spacing: var(--ui-space-1);
 
-	/* Colors: the semantic tokens of tokens.css */
+	/*
+	 * Colors of the context: what the nearest surface declares (surfaces.css), so the same class reads the page,
+	 * a neutral card or a solid one. `inline` puts var(--ui-…) in the utility, resolved on the element that uses it.
+	 */
+	--color-ui-surface: var(--ui-surface);
+	--color-ui-foreground: var(--ui-foreground);
+	--color-ui-muted: var(--ui-foreground-muted);
+	--color-ui-subtle: var(--ui-foreground-subtle);
+	--color-ui-placeholder: var(--ui-placeholder);
+	--color-ui-border: var(--ui-border);
+	--color-ui-border-strong: var(--ui-border-strong);
+	--color-ui-control: var(--ui-control);
+	--color-ui-control-hover: var(--ui-control-hover);
+	--color-ui-control-active: var(--ui-control-active);
+	--color-ui-hover: var(--ui-hover);
+	--color-ui-active: var(--ui-active);
+	--color-ui-selected: var(--ui-selected);
+	--color-ui-focus: var(--ui-focus);
+	--color-ui-accent: var(--ui-accent-9);
+	--color-ui-accent-hover: var(--ui-accent-10);
+	--color-ui-accent-foreground: var(--ui-accent-contrast);
+	--color-ui-accent-text: var(--ui-accent-11);
+	--color-ui-accent-soft: var(--ui-accent-3);
+	--color-ui-accent-soft-hover: var(--ui-accent-4);
+	--color-ui-accent-border: var(--ui-accent-7);
+	--color-ui-autofill: var(--ui-autofill);
+
+	/* The tone of an element (tones.css): the scale its treatments paint with, `bg-tone-9 text-tone-contrast`. */
+	--color-tone-1: var(--ui-tone-1);
+	--color-tone-2: var(--ui-tone-2);
+	--color-tone-3: var(--ui-tone-3);
+	--color-tone-4: var(--ui-tone-4);
+	--color-tone-5: var(--ui-tone-5);
+	--color-tone-6: var(--ui-tone-6);
+	--color-tone-7: var(--ui-tone-7);
+	--color-tone-8: var(--ui-tone-8);
+	--color-tone-9: var(--ui-tone-9);
+	--color-tone-10: var(--ui-tone-10);
+	--color-tone-11: var(--ui-tone-11);
+	--color-tone-12: var(--ui-tone-12);
+	--color-tone-contrast: var(--ui-tone-contrast);
+	--color-tone-contrast-hover: var(--ui-tone-contrast-hover);
+
+	/* Colors: the semantic tokens of tokens.css. Those that duplicate a color of the context go once the components use it. */
 	--color-bg: var(--ui-color-bg);
 	--color-bg-subtle: var(--ui-color-bg-subtle);
 	--color-surface: var(--ui-color-surface);

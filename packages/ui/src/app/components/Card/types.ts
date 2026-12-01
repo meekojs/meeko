@@ -8,7 +8,9 @@ import type { cardTheme, UICardColor, UICardElevation, UICardPadding, UICardRadi
 /**
  * Superficie de contenido con cabecera, cuerpo y pie. Sus snippets son `default`, `header`, `actions`,
  * junto al título, y `footer`. Los demás atributos, como `id` o `aria-label`, llegan a la `<section>`.
- * Una `<UITable>` sola en el cuerpo llega hasta el borde de la card. Su aspecto es la receta `cardTheme` de
+ * Una `<UITable>` sola en el cuerpo llega hasta el borde de la card. Una card que pinta un fondo (`solid`, `soft`,
+ * `subtle`, `surface`) es una superficie: su contenido (un `<UIButton color="auto">`, un campo, un enlace) toma
+ * sus colores; `outline`, `glass` y `plain` toman los de la superficie en la que está. Su aspecto es la receta `cardTheme` de
  * `@meekojs/ui/theme`: `variant`, `color`, `radius` y `elevation`, del catálogo compartido; sin ellas, los
  * valores de `ui.defaults.card` y, después, `surface`, `neutral` y radio `lg`. `class` se fusiona con
  * Tailwind Merge: una utilidad tuya gana a la de la receta que fija la misma propiedad. `ui` añade clases a
@@ -32,8 +34,21 @@ export type UICardProps = Omit<ElementAttributes<'section'>, 'class' | 'title'> 
 				 * por defecto. `plain` no pinta fondo, borde ni color.
 				 */
 				variant?: UICardVariant
-				/** Color semántico: `primary`, `secondary`, `neutral`, `success`, `info`, `warning` o `danger`; `"neutral"` por defecto. */
+				/**
+				 * Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`, el acento de
+				 * la superficie en la que está; `"neutral"` por defecto.
+				 */
 				color?: UICardColor
+				/**
+				 * Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): la card
+				 * es un sólido de ese color, con el texto que más contraste le da, y su contenido toma colores
+				 * derivados de él. Gana a `variant` y `color`, que no pintan el fondo. Va en
+				 * `--ui-surface-source`, con la clase `ui-surface`, que también sirve para un contenedor propio.
+				 *
+				 * @since 1.15.0
+				 * @example `<UICard title="Plan Pro" surface="#7c3aed"><UIButton color="auto">Elegir</UIButton></UICard>`
+				 */
+				surface?: string
 				/** Radio del contorno, de `none` a `full`; `"lg"` por defecto. */
 				radius?: UICardRadius
 				/** Sombra, de `none` a `2xl`; sin ella, ninguna. */

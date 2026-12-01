@@ -62,8 +62,8 @@ test('a counter without badgeColor takes the color of ui.defaults.badge, and bad
 	const defaults = { badge: { color: 'primary' } }
 	validateDefaults(defaults)
 	const [own, colored] = badges(await render(context, template, defaults))
-	assert.ok(own.includes('bg-primary-3') && !own.includes('bg-control'), own.join(' '))
-	assert.ok(colored.includes('bg-success-3') && !colored.includes('bg-primary-3'), colored.join(' '))
+	assert.ok(own.includes('tone-primary') && own.includes('bg-tone-3') && !own.includes('bg-control'), own.join(' '))
+	assert.ok(colored.includes('tone-success') && colored.includes('bg-tone-3') && !colored.includes('tone-primary'), colored.join(' '))
 })
 
 test('without ui.defaults a counter without badgeColor is neutral, the default of UIBadge', async (context) => {

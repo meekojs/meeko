@@ -1,11 +1,12 @@
 // The look of <UIIconButton>: the structure of a button (../Button/theme.ts) as a square of the height of its size,
-// with the pair of `variant` and `color` of the catalog on its `base` slot, the pressed state of a toggle and the
-// slots of its icon and of its tooltip. The pressed state is read from `aria-pressed`, so it needs no class of
-// its own: a deeper solid, or the soft background of the color with its border, which the pointer keeps.
+// with the `variant` and the `color` (a tone, `tone-auto` included) of the catalog on its `base` slot, the pressed
+// state of a toggle and the slots of its icon and of its tooltip. The pressed state is read from `aria-pressed`, so
+// it needs no class of its own: a deeper solid, or the soft background of the tone with its border, which the
+// pointer keeps.
 import type { ThemeVariants } from '../../utils/theme'
 
 import { appearance } from '../../theme/base/appearance'
-import { buttonBase, controlBorder, outlineFocusBorder, pressedSoft, pressedSolid } from '../../theme/base/button'
+import { buttonBase, controlBorder, outlineFocusBorder, pressedNeutral, pressedSoft, pressedSolid } from '../../theme/base/button'
 import { defineTheme } from '../../utils/theme'
 
 /** Los tratamientos de un botón salvo `link`: un icono no tiene texto que subrayar. */
@@ -44,14 +45,14 @@ export const iconButtonTheme = defineTheme({
 		},
 	},
 	compoundVariants: [
-		...selection.compoundVariants,
 		{ ...controlBorder, class: { base: controlBorder.class } },
 		{ ...outlineFocusBorder, class: { base: outlineFocusBorder.class } },
 		// The line height of every size; a `text-*` of the consumer keeps it (see `themeMergeConfig`).
 		{ size: ['xs', 'sm', 'md', 'lg', 'xl'], class: { base: 'leading-tight' } },
 		// Pressed: a deeper solid, or the soft background of the color with its border (see ../Button/theme.ts).
-		...pressedSolid.map((pressed) => ({ color: pressed.color, variant: 'solid' as const, class: { base: pressed.class } })),
-		...pressedSoft.map((pressed) => ({ color: pressed.color, variant: unfilled, class: { base: pressed.class } })),
+		{ variant: 'solid', class: { base: pressedSolid } },
+		{ variant: unfilled, class: { base: pressedSoft } },
+		{ variant: unfilled, color: 'neutral', class: { base: pressedNeutral } },
 	],
 	defaultVariants: { variant: 'ghost', color: 'neutral', size: 'md', radius: 'md' },
 })

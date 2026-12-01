@@ -204,9 +204,9 @@ test('UIDateRange renders on the server without reading the clock: a named group
 			['hasta', '2026-11-24', '2025-01-01', '2026-12-31', true],
 		],
 	)
-	for (const name of ['[font-variant-numeric:tabular-nums]', 'bg-control', 'border-control-border']) assert.ok(classes(dates[0]).includes(name), `the look of <UIInput type="date">: ${name}`)
-	// The shortcuts are outline buttons of size `sm`, pressed with the soft primary accent read from aria-pressed.
-	for (const name of ['border-control-border', 'min-h-(--ui-control-height-sm)', 'aria-pressed:bg-primary-3', 'aria-pressed:border-primary-7']) assert.ok(classes(tags(html, /<button/)[0]).includes(name), `the look of a shortcut: ${name}`)
+	for (const name of ['[font-variant-numeric:tabular-nums]', 'bg-ui-control', 'border-ui-border-strong']) assert.ok(classes(dates[0]).includes(name), `the look of <UIInput type="date">: ${name}`)
+	// The shortcuts are outline buttons of size `sm`, pressed with the soft accent of the context (primary on the page) read from aria-pressed.
+	for (const name of ['border-ui-border-strong', 'min-h-(--ui-control-height-sm)', 'aria-pressed:bg-ui-accent-soft', 'aria-pressed:border-ui-accent-border']) assert.ok(classes(tags(html, /<button/)[0]).includes(name), `the look of a shortcut: ${name}`)
 	assert.match(html, /<label[^>]*>\s*<span[^>]*>Desde<\/span>\s*<input/, 'each date inside its own label')
 	assert.match(html, /<span[^>]*>Hasta<\/span>/)
 	// Without `today` the shortcuts cannot know their ranges: they wait disabled and unpressed.

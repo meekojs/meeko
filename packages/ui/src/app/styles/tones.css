@@ -1,0 +1,196 @@
+/*
+ * The tones: each class declares on its element the scale its treatments paint with, --ui-tone-1…12 and the text on
+ * the solid and on its hover, --ui-tone-contrast and --ui-tone-contrast-hover. The recipes write
+ * `bg-tone-9 text-tone-contrast not-disabled:hover:bg-tone-10` (theme.css names them) and `color` chooses the class:
+ * `tone-primary`, `tone-auto`… The raw hues of Radix have theirs in hues.css (`@meekojs/ui/hues`).
+ *
+ * A tone points at the pairs that already exist (the steps and the -contrast tokens of tokens.css), so a
+ * semantic color keeps the contrast tests/tokens.test.mjs checks. Only `tone-custom` synthesises a scale.
+ *
+ * main.css imports this sheet in the layer components: a utility of the instance, such as
+ * `[--ui-tone-9:…]`, wins over a tone.
+ */
+.tone-primary {
+	--ui-tone-1: var(--ui-color-primary-1);
+	--ui-tone-2: var(--ui-color-primary-2);
+	--ui-tone-3: var(--ui-color-primary-3);
+	--ui-tone-4: var(--ui-color-primary-4);
+	--ui-tone-5: var(--ui-color-primary-5);
+	--ui-tone-6: var(--ui-color-primary-6);
+	--ui-tone-7: var(--ui-color-primary-7);
+	--ui-tone-8: var(--ui-color-primary-8);
+	--ui-tone-9: var(--ui-color-primary-9);
+	--ui-tone-10: var(--ui-color-primary-10);
+	--ui-tone-11: var(--ui-color-primary-11);
+	--ui-tone-12: var(--ui-color-primary-12);
+	--ui-tone-contrast: var(--ui-color-primary-contrast);
+	--ui-tone-contrast-hover: var(--ui-color-primary-contrast-hover);
+}
+
+.tone-secondary {
+	--ui-tone-1: var(--ui-color-secondary-1);
+	--ui-tone-2: var(--ui-color-secondary-2);
+	--ui-tone-3: var(--ui-color-secondary-3);
+	--ui-tone-4: var(--ui-color-secondary-4);
+	--ui-tone-5: var(--ui-color-secondary-5);
+	--ui-tone-6: var(--ui-color-secondary-6);
+	--ui-tone-7: var(--ui-color-secondary-7);
+	--ui-tone-8: var(--ui-color-secondary-8);
+	--ui-tone-9: var(--ui-color-secondary-9);
+	--ui-tone-10: var(--ui-color-secondary-10);
+	--ui-tone-11: var(--ui-color-secondary-11);
+	--ui-tone-12: var(--ui-color-secondary-12);
+	--ui-tone-contrast: var(--ui-color-secondary-contrast);
+	--ui-tone-contrast-hover: var(--ui-color-secondary-contrast-hover);
+}
+
+.tone-neutral {
+	--ui-tone-1: var(--ui-color-neutral-1);
+	--ui-tone-2: var(--ui-color-neutral-2);
+	--ui-tone-3: var(--ui-color-neutral-3);
+	--ui-tone-4: var(--ui-color-neutral-4);
+	--ui-tone-5: var(--ui-color-neutral-5);
+	--ui-tone-6: var(--ui-color-neutral-6);
+	--ui-tone-7: var(--ui-color-neutral-7);
+	--ui-tone-8: var(--ui-color-neutral-8);
+	--ui-tone-9: var(--ui-color-neutral-9);
+	--ui-tone-10: var(--ui-color-neutral-10);
+	--ui-tone-11: var(--ui-color-neutral-11);
+	--ui-tone-12: var(--ui-color-neutral-12);
+	--ui-tone-contrast: var(--ui-color-neutral-contrast);
+	--ui-tone-contrast-hover: var(--ui-color-neutral-contrast-hover);
+}
+
+.tone-success {
+	--ui-tone-1: var(--ui-color-success-1);
+	--ui-tone-2: var(--ui-color-success-2);
+	--ui-tone-3: var(--ui-color-success-3);
+	--ui-tone-4: var(--ui-color-success-4);
+	--ui-tone-5: var(--ui-color-success-5);
+	--ui-tone-6: var(--ui-color-success-6);
+	--ui-tone-7: var(--ui-color-success-7);
+	--ui-tone-8: var(--ui-color-success-8);
+	--ui-tone-9: var(--ui-color-success-9);
+	--ui-tone-10: var(--ui-color-success-10);
+	--ui-tone-11: var(--ui-color-success-11);
+	--ui-tone-12: var(--ui-color-success-12);
+	--ui-tone-contrast: var(--ui-color-success-contrast);
+	--ui-tone-contrast-hover: var(--ui-color-success-contrast-hover);
+}
+
+.tone-info {
+	--ui-tone-1: var(--ui-color-info-1);
+	--ui-tone-2: var(--ui-color-info-2);
+	--ui-tone-3: var(--ui-color-info-3);
+	--ui-tone-4: var(--ui-color-info-4);
+	--ui-tone-5: var(--ui-color-info-5);
+	--ui-tone-6: var(--ui-color-info-6);
+	--ui-tone-7: var(--ui-color-info-7);
+	--ui-tone-8: var(--ui-color-info-8);
+	--ui-tone-9: var(--ui-color-info-9);
+	--ui-tone-10: var(--ui-color-info-10);
+	--ui-tone-11: var(--ui-color-info-11);
+	--ui-tone-12: var(--ui-color-info-12);
+	--ui-tone-contrast: var(--ui-color-info-contrast);
+	--ui-tone-contrast-hover: var(--ui-color-info-contrast-hover);
+}
+
+.tone-warning {
+	--ui-tone-1: var(--ui-color-warning-1);
+	--ui-tone-2: var(--ui-color-warning-2);
+	--ui-tone-3: var(--ui-color-warning-3);
+	--ui-tone-4: var(--ui-color-warning-4);
+	--ui-tone-5: var(--ui-color-warning-5);
+	--ui-tone-6: var(--ui-color-warning-6);
+	--ui-tone-7: var(--ui-color-warning-7);
+	--ui-tone-8: var(--ui-color-warning-8);
+	--ui-tone-9: var(--ui-color-warning-9);
+	--ui-tone-10: var(--ui-color-warning-10);
+	--ui-tone-11: var(--ui-color-warning-11);
+	--ui-tone-12: var(--ui-color-warning-12);
+	--ui-tone-contrast: var(--ui-color-warning-contrast);
+	--ui-tone-contrast-hover: var(--ui-color-warning-contrast-hover);
+}
+
+.tone-danger {
+	--ui-tone-1: var(--ui-color-danger-1);
+	--ui-tone-2: var(--ui-color-danger-2);
+	--ui-tone-3: var(--ui-color-danger-3);
+	--ui-tone-4: var(--ui-color-danger-4);
+	--ui-tone-5: var(--ui-color-danger-5);
+	--ui-tone-6: var(--ui-color-danger-6);
+	--ui-tone-7: var(--ui-color-danger-7);
+	--ui-tone-8: var(--ui-color-danger-8);
+	--ui-tone-9: var(--ui-color-danger-9);
+	--ui-tone-10: var(--ui-color-danger-10);
+	--ui-tone-11: var(--ui-color-danger-11);
+	--ui-tone-12: var(--ui-color-danger-12);
+	--ui-tone-contrast: var(--ui-color-danger-contrast);
+	--ui-tone-contrast-hover: var(--ui-color-danger-contrast-hover);
+}
+
+/* The accent of the context: resolved on the element, so it reads the --ui-accent-* of its nearest surface. */
+.tone-auto {
+	--ui-tone-1: var(--ui-accent-1);
+	--ui-tone-2: var(--ui-accent-2);
+	--ui-tone-3: var(--ui-accent-3);
+	--ui-tone-4: var(--ui-accent-4);
+	--ui-tone-5: var(--ui-accent-5);
+	--ui-tone-6: var(--ui-accent-6);
+	--ui-tone-7: var(--ui-accent-7);
+	--ui-tone-8: var(--ui-accent-8);
+	--ui-tone-9: var(--ui-accent-9);
+	--ui-tone-10: var(--ui-accent-10);
+	--ui-tone-11: var(--ui-accent-11);
+	--ui-tone-12: var(--ui-accent-12);
+	--ui-tone-contrast: var(--ui-accent-contrast);
+	--ui-tone-contrast-hover: var(--ui-accent-contrast-hover);
+}
+
+/*
+ * A scale from any color: --ui-tone-source (or, on a custom surface, --ui-surface-source) is step 9. The steps 1-8
+ * mix it with the background of the theme (surface-1: white or black) and 10-12 with its text (surface-12), so they
+ * follow the theme without a rule of their own. The mixes are an approximation of a Radix scale: they do not
+ * guarantee its contrasts. The text on the solid is contrast-color() where the browser has it; with relative color,
+ * white or black by the OKLCH lightness of the source (above 0.57, about the luminance where black reaches more
+ * contrast than white): an approximation that does not guarantee WCAG; and without either, --ui-surface-foreground
+ * or black.
+ */
+.tone-custom,
+.ui-surface {
+	--ui-tone-1: color-mix(in oklab, var(--ui-tone-source, var(--ui-color-primary-9)) 4%, var(--ui-color-surface-1));
+	--ui-tone-2: color-mix(in oklab, var(--ui-tone-source, var(--ui-color-primary-9)) 8%, var(--ui-color-surface-1));
+	--ui-tone-3: color-mix(in oklab, var(--ui-tone-source, var(--ui-color-primary-9)) 13%, var(--ui-color-surface-1));
+	--ui-tone-4: color-mix(in oklab, var(--ui-tone-source, var(--ui-color-primary-9)) 19%, var(--ui-color-surface-1));
+	--ui-tone-5: color-mix(in oklab, var(--ui-tone-source, var(--ui-color-primary-9)) 26%, var(--ui-color-surface-1));
+	--ui-tone-6: color-mix(in oklab, var(--ui-tone-source, var(--ui-color-primary-9)) 34%, var(--ui-color-surface-1));
+	--ui-tone-7: color-mix(in oklab, var(--ui-tone-source, var(--ui-color-primary-9)) 45%, var(--ui-color-surface-1));
+	--ui-tone-8: color-mix(in oklab, var(--ui-tone-source, var(--ui-color-primary-9)) 60%, var(--ui-color-surface-1));
+	--ui-tone-9: var(--ui-tone-source, var(--ui-color-primary-9));
+	--ui-tone-10: color-mix(in oklab, var(--ui-tone-9) 88%, var(--ui-color-surface-12));
+	--ui-tone-11: color-mix(in oklab, var(--ui-tone-9) 62%, var(--ui-color-surface-12));
+	--ui-tone-12: color-mix(in oklab, var(--ui-tone-9) 28%, var(--ui-color-surface-12));
+	/* Without relative color nor contrast-color(): the foreground the author gives, or black. */
+	--ui-tone-contrast: var(--ui-surface-foreground, black);
+	--ui-tone-contrast-hover: var(--ui-surface-foreground, black);
+}
+
+.ui-surface {
+	--ui-tone-source: var(--ui-surface-source);
+}
+
+@supports (color: oklch(from red l c h)) {
+	.tone-custom,
+	.ui-surface {
+		--ui-tone-contrast: oklch(from var(--ui-tone-9) clamp(0, (0.57 - l) * 1000, 1) 0 0);
+		--ui-tone-contrast-hover: oklch(from var(--ui-tone-10) clamp(0, (0.57 - l) * 1000, 1) 0 0);
+	}
+}
+
+@supports (color: contrast-color(red)) {
+	.tone-custom,
+	.ui-surface {
+		--ui-tone-contrast: contrast-color(var(--ui-tone-9));
+		--ui-tone-contrast-hover: contrast-color(var(--ui-tone-10));
+	}
+}

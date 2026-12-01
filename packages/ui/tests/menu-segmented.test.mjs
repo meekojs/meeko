@@ -85,7 +85,7 @@ test('UIMenu renders the Menu Button pattern on the server: trigger, menu, items
 	assert.match(menu, /^<span/, 'the content is phrasing content, valid inside a <p>')
 	assert.equal(attribute(trigger, 'aria-label'), undefined, 'a trigger with text is named by its text')
 	assert.match(html, /<button[^>]*aria-haspopup="menu"[^>]*>Acciones\s*<svg[^>]*aria-hidden="true"/, 'the text and a chevron')
-	assert.ok(classes(trigger).includes('bg-neutral-2') && classes(trigger).includes('border-neutral-6'), 'a trigger with text is a neutral surface button')
+	assert.ok(classes(trigger).includes('bg-tone-2') && classes(trigger).includes('border-tone-6') && classes(trigger).includes('tone-neutral'), 'a trigger with text is a neutral surface button')
 
 	const menuitems = tags(html, /role="menuitem"/)
 	assert.equal(menuitems.length, 7, 'six items of the data and one of the snippet')
@@ -120,7 +120,7 @@ test('UIMenu without a text or a trigger is an icon button named by the messages
 	assert.match(html, /aria-label="Más acciones"[^>]*>\s*<svg[^>]*>\s*<path d="M2\.75 8a/, 'the three dots')
 	assert.equal(attribute(named, 'aria-label'), 'Acciones de la fila')
 	assert.ok(classes(named).includes('min-h-(--ui-control-height-sm)'))
-	assert.ok(classes(named).includes('border-control-border'), 'the variant of the trigger')
+	assert.ok(classes(named).includes('border-ui-border-strong'), 'the variant of the trigger')
 	const menus = tags(html, /role="menu"/)
 	assert.ok(classes(menus[1]).includes('[position-area:bottom_span-left]'), 'placement')
 	assert.equal(attribute(custom, 'aria-label'), undefined, 'the content of the snippet names it')

@@ -19,23 +19,23 @@ export const inputVariants = ['outline', 'surface', 'soft', 'ghost'] as const
 const selection = appearance({ variant: inputVariants, color: true, radius: true })
 
 /**
- * The classes of a pair of the catalog for a field: without its borders, which are the ones of the controls, nor
- * the pressed background, since a click only places the caret; a neutral field writes with the text of the page.
+ * The classes of a treatment of the catalog for a field: without its borders, which are the ones of the controls,
+ * nor the pressed background, since a click only places the caret.
  */
-const forField = (classes: string, color: string): string => {
-	const names = classes
-		.split(' ')
-		.filter((name) => !name.startsWith('border-') && !name.startsWith('not-disabled:hover:border-') && !name.startsWith('not-disabled:active:'))
-		.map((name) => (color === 'neutral' && name === 'text-neutral-11' ? 'text-text' : name))
+const forField = (classes: string): string => {
+	const names = classes.split(' ').filter((name) => !name.startsWith('border-') && !name.startsWith('not-disabled:hover:border-') && !name.startsWith('not-disabled:active:'))
 	// The catalog gives `outline` and `ghost` no resting background: a field has no preflight to clear the one of the
 	// browser, so it is set transparent (a neutral outline takes the one of the controls in `neutralOutline`).
 	return (names.some((name) => name.startsWith('bg-')) ? names : [...names, 'bg-transparent']).join(' ')
 }
 
-const fieldCompounds = selection.compoundVariants.map((entry) => ({ ...entry, class: forField(entry.class, entry.color) }))
+const fieldTreatments = Object.fromEntries(Object.entries(selection.variants.variant).map(([name, classes]) => [name, forField(classes)])) as Record<keyof typeof selection.variants.variant, string>
+
+/** A neutral field writes with the text of its context, not with step 11 of the neutral tone. */
+const neutralText = { color: 'neutral', class: 'text-ui-foreground' } as const
 
 /** A neutral outline is the field of always, with the background of the controls. */
-const neutralOutline = { variant: 'outline', color: 'neutral', class: 'bg-control not-disabled:hover:bg-control-hover' } as const
+const neutralOutline = { variant: 'outline', color: 'neutral', class: 'bg-ui-control not-disabled:hover:bg-ui-control-hover' } as const
 
 /** A ghost field is a line under the text: only its bottom border is left. */
 const ghostLine = { variant: 'ghost', class: 'border-x-0 border-t-0' } as const
@@ -67,6 +67,7 @@ export const inputTheme = defineTheme({
 	base: [...fieldStructure, fieldDisabled],
 	variants: {
 		...selection.variants,
+		variant: fieldTreatments,
 		/**
 		 * The height of a control of that size and its inline padding. From `md` up the text keeps the size of a field
 		 * and its vertical padding; `xs` and `sm` take the text of a button of their size and a thinner padding, so the
@@ -86,7 +87,7 @@ export const inputTheme = defineTheme({
 			false: '',
 		},
 	},
-	compoundVariants: [...fieldCompounds, neutralOutline, ghostLine, ...revealSizes],
+	compoundVariants: [neutralText, neutralOutline, ghostLine, ...revealSizes],
 	defaultVariants: { variant: 'outline', color: 'neutral', size: 'md', radius: 'md', reveal: false },
 })
 

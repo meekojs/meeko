@@ -106,7 +106,13 @@ export interface UIRouteResolveProps {
 export interface UIActionAppearance {
 	/** Tratamiento visual: `solid`, `soft`, `surface`, `outline`, `subtle`, `ghost` o `link`; `"solid"` por defecto. */
 	readonly variant?: UIButtonVariant
-	/** Color semántico: `primary`, `secondary`, `neutral`, `success`, `info`, `warning` o `danger`; `"primary"` por defecto. */
+	/**
+	 * Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`; `"primary"` por
+	 * defecto. `auto` es el acento de la superficie en la que está: el primario en la página y en una card neutra,
+	 * el color de contraste sobre una card sólida (un botón claro sobre una card violeta) y la escala de una card suave.
+	 *
+	 * @since 1.15.0 `auto`.
+	 */
 	readonly color?: UIButtonColor
 	/** Tamaño del control, de `xs` a `xl`; `"md"` por defecto. */
 	readonly size?: UIButtonSize

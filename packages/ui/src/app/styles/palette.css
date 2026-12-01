@@ -1,5 +1,10 @@
-/* The official palette: twelve steps per scale, Radix style. Components never read these directly: see tokens.css. */
-:root {
+/*
+ * The official palette: twelve steps per scale, Radix style. Components never read these directly: see tokens.css.
+ * The light values also go on any [data-theme='light'] and the dark ones on any [data-theme='dark'], so a theme
+ * works inside the other one.
+ */
+:root,
+[data-theme='light'] {
 	--ui-color-primary-1: #fcfcff;
 	--ui-color-primary-2: #f9f8ff;
 	--ui-color-primary-3: #f1f1ff;
@@ -136,7 +141,8 @@
 	/* end of grayA */
 }
 
-:root[data-theme='dark'] {
+:root[data-theme='dark'],
+[data-theme='dark'] {
 	--ui-color-primary-1: #0e0c1c;
 	--ui-color-primary-2: #17132c;
 	--ui-color-primary-3: #281f50;

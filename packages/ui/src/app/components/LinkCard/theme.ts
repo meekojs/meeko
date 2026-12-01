@@ -1,12 +1,19 @@
 import type { ThemeVariants } from '../../utils/theme'
 
+import { focusRing } from '../../theme/base/focus'
 import { defineTheme } from '../../utils/theme'
 import { frame, neutralText, selection } from '../Card/theme'
 
-/** A neutral link card marks itself with the strong border and the background of a hovered control. */
-const neutralSurfaceLink = { color: 'neutral', variant: 'surface', class: { base: 'border-border bg-surface text-text not-disabled:hover:border-border-strong not-disabled:hover:bg-control-hover not-disabled:active:bg-control-hover', description: 'text-text-soft' } } as const
+/**
+ * A neutral link card marks itself with a stronger border and the background of a hovered control of its context.
+ * The hovered border is the decorative strong step, `--ui-color-border-strong`, which has no color of the context.
+ */
+const neutralSurfaceLink = { color: 'neutral', variant: 'surface', class: { base: 'border-ui-border bg-ui-surface text-ui-foreground not-disabled:hover:border-border-strong not-disabled:hover:bg-ui-control-hover not-disabled:active:bg-ui-control-hover', description: 'text-ui-muted' } } as const
 
-const neutralSoftLink = { color: 'neutral', variant: 'soft', class: { base: 'text-text', description: 'text-text-soft' } } as const
+/** A neutral filled link card is a neutral surface, as a card: its text and its background are those of the page. */
+const neutralSurface = { color: 'neutral', variant: ['surface', 'soft', 'subtle'], class: { base: 'ui-surface-neutral' } } as const
+
+const neutralSoftLink = { color: 'neutral', variant: 'soft', class: { base: 'text-ui-foreground', description: 'text-ui-muted' } } as const
 
 /**
  * Receta de `UILinkCard`, una superficie enlazada que se marca bajo el puntero: `variant`, `color`, `radius` y
@@ -27,14 +34,16 @@ export const linkCardTheme = defineTheme({
 			frame,
 			'font-sans no-underline decoration-current [overflow-wrap:anywhere]',
 			'transition-[border-color,background-color] duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none motion-reduce:duration-0',
-			'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-solid focus-visible:outline-(color:--ui-focus-ring-color) focus-visible:outline-offset-(--ui-focus-ring-offset)',
+			focusRing,
 		],
 		title: 'text-lg leading-snug font-medium tracking-tight',
 		description: 'text-sm leading-normal',
 	},
 	variants: selection.variants,
-	// With the pointer states of the catalog: a link card is a link.
-	compoundVariants: [...selection.compoundVariants, neutralSurfaceLink, neutralSoftLink, neutralText],
+	// With the pointer states of the catalog: a link card is a link. Only a neutral filled one is a surface, the neutral
+	// one of a card: a colored surface would turn the color of its own focus ring into the one of its content (white on
+	// a solid card), and the ring, drawn around it on its parent, needs the color of the parent.
+	compoundVariants: [neutralSurface, neutralSurfaceLink, neutralSoftLink, neutralText],
 	defaultVariants: { variant: 'surface', color: 'neutral', radius: 'lg' },
 })
 

@@ -1,13 +1,17 @@
-// The look of <UICard>; <UILinkCard> has its own recipe (../LinkCard/theme.ts), on the same catalog. The color comes from the shared catalog (`appearance()`), aimed at the
-// `base` slot: each pair of `variant` and `color` is one compound variant with the steps of its scale. A card is
-// not a control, so it drops the pointer states of the catalog (`not-disabled:hover:*`, `not-disabled:active:*`),
-// which a <section> would match; a link card keeps them, because it is a link. The space between the content and
-// the edge is `padding`, which <UICard> also fills from `density`. `defineTheme` merges the classes with Tailwind
-// Merge, so the `class` of the consumer wins over the one of the recipe.
+// The look of <UICard>; <UILinkCard> has its own recipe (../LinkCard/theme.ts), on the same catalog. The color comes
+// from the shared catalog (`appearance()`), aimed at the `base` slot: `color` adds the class of its tone and
+// `variant` paints with its steps. A card is not a control, so it drops the pointer states of the catalog
+// (`not-disabled:hover:*`, `not-disabled:active:*`), which a <section> would match; a link card keeps them, because
+// it is a link. A card that paints a background is a surface (styles/surfaces.css): it declares the colors of the
+// context again for its content, so a button with `color="auto"` or a field inside it follows the card. The
+// transparent treatments (`outline`, `glass`, `plain`) consume the context of their parent. The space between the
+// content and the edge is `padding`, which <UICard> also fills from `density`. `defineTheme` merges the classes with
+// Tailwind Merge, so the `class` of the consumer wins over the one of the recipe.
 import type { ThemeVariants } from '../../utils/theme'
 
 import { appearance } from '../../theme/base/appearance'
 import { inProse } from '../../theme/base/prose'
+import { stillTreatments } from '../../theme/base/still'
 import { defineTheme } from '../../utils/theme'
 
 /** Tratamientos que admite una card: los del catálogo salvo `ghost` y `link`, que son de acciones. */
@@ -21,28 +25,41 @@ const options = { variant: cardVariants, color: true, radius: true, elevation: t
 /** The catalog aimed at the root of the card. */
 export const selection = appearance(options, { slot: 'base' })
 
-/** The classes of a pair without the pointer states: a card does not react to the pointer. */
-const still = (classes: string): string =>
-	classes
-		.split(' ')
-		.filter((name) => !name.startsWith('not-disabled:'))
-		.join(' ')
-
-/** The pairs of the catalog for a static surface, still aimed at `base`. */
-const stillCompounds = selection.compoundVariants.map((entry) => ({ ...entry, class: { base: still(entry.class.base) } }))
+/** The treatments of the catalog for a static surface, without the pointer states. */
+const stillVariants = { ...selection.variants, variant: stillTreatments(selection.variants.variant) }
 
 /**
- * A neutral card holds content and reads the semantic tokens of the page, not the neutral scale: its text is
- * `--ui-color-text` and its description the soft text, where the catalog gives step 11 to every neutral
- * treatment, and a neutral surface is `--ui-color-surface` with `--ui-color-border`. They have the same values
- * by default, but `ui.tokens` (`surface`, `border`, `text`, `textSoft`, `surfaceHover`) only sets the semantic
- * ones. A solid keeps its contrast text.
+ * The surface each treatment establishes: a solid one on step 9 of its tone, a soft one on step 3 and a subtle one
+ * on step 2 (`surface` paints step 2 too). Shared with <UILinkCard>. A neutral card is a neutral surface instead,
+ * below: the context of the page, so its content looks as on the page.
  */
-export const neutralText = { color: 'neutral', variant: ['outline', 'subtle', 'glass'], class: { base: 'text-text', description: 'text-text-soft' } } as const
+export const cardSurfaces = [
+	{ variant: 'solid', class: { base: 'ui-surface-solid' } },
+	{ variant: 'soft', class: { base: 'ui-surface-soft' } },
+	{ variant: ['subtle', 'surface'], class: { base: 'ui-surface-subtle' } },
+	{ color: 'neutral', variant: ['surface', 'soft', 'subtle'], class: { base: 'ui-surface-neutral' } },
+] as const
 
-const neutralSurface = { color: 'neutral', variant: 'surface', class: { base: 'border-border bg-surface text-text', description: 'text-text-soft' } } as const
+/**
+ * A neutral card holds content and reads the colors of its context, not the neutral scale: its text is
+ * `--ui-foreground` and its description the muted text, where the catalog gives step 11 to every neutral
+ * treatment, and a neutral surface is `--ui-surface` (`--ui-color-surface`) with `--ui-border`. On the page they
+ * are the semantic tokens, which `ui.tokens` (`surface`, `border`, `text`, `textSoft`, `surfaceHover`) sets; inside
+ * a colored surface, an outline or glass card takes its colors. A solid keeps its contrast text.
+ */
+export const neutralText = { color: 'neutral', variant: ['outline', 'subtle', 'glass'], class: { base: 'text-ui-foreground', description: 'text-ui-muted' } } as const
 
-const neutralSoft = { color: 'neutral', variant: 'soft', class: { base: 'bg-control-hover text-text', description: 'text-text-soft' } } as const
+const neutralSurface = { color: 'neutral', variant: 'surface', class: { base: 'border-ui-border bg-ui-surface text-ui-foreground', description: 'text-ui-muted' } } as const
+
+/** A neutral soft card is the hovered control of its context. */
+const neutralSoft = { color: 'neutral', variant: 'soft', class: { base: 'bg-ui-control-hover text-ui-foreground', description: 'text-ui-muted' } } as const
+
+/**
+ * `surface` (the prop of <UICard> and <UILinkCard>, a CSS color in `--ui-surface-source`): a solid surface of that
+ * color whatever `variant` and `color` say. `ui-surface` brings its own tone and replaces those of `color` and of the
+ * treatment in Tailwind Merge, and the background and text of the surface replace those of the treatment.
+ */
+export const customSurface = 'ui-surface bg-ui-surface text-ui-foreground'
 
 /** An app rule such as `.page p { color }` would leave the text of a solid unreadable. */
 const solidText = { variant: 'solid', class: { base: '[&_:where(p,li):not([class])]:text-inherit' } } as const
@@ -86,7 +103,7 @@ export const cardTheme = defineTheme({
 		footer: 'px-(--card-padding) pt-0 pb-(--card-padding) [overflow-wrap:anywhere] [&>:first-child]:mt-0 [&>:last-child]:mb-0',
 	},
 	variants: {
-		...selection.variants,
+		...stillVariants,
 		padding: {
 			none: { base: '[--card-padding:var(--ui-space-0)]' },
 			sm: { base: '[--card-padding:var(--ui-space-3)]' },
@@ -106,7 +123,7 @@ export const cardTheme = defineTheme({
 		},
 	},
 	compoundVariants: [
-		...stillCompounds,
+		...cardSurfaces,
 		neutralSurface,
 		neutralSoft,
 		neutralText,
@@ -135,7 +152,7 @@ export type CardThemeProps = ThemeVariants<typeof cardTheme>
 /** Tratamiento visual de una card: `surface`, `outline`, `soft`, `subtle`, `solid`, `glass` o `plain`. */
 export type UICardVariant = NonNullable<CardThemeProps['variant']>
 
-/** Color semántico de una card: `primary`, `secondary`, `neutral`, `success`, `info`, `warning` o `danger`. */
+/** Color de una card: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`. */
 export type UICardColor = NonNullable<CardThemeProps['color']>
 
 /** Radio del contorno de una card, de `none` a `full`. */

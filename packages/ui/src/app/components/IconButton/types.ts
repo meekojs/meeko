@@ -48,7 +48,10 @@ export type UIIconName = keyof typeof icons
 export interface UIIconButtonAppearance {
 	/** Tratamiento visual: `solid`, `soft`, `surface`, `outline`, `subtle` o `ghost`; `"ghost"` por defecto. */
 	readonly variant?: IconButtonThemeProps['variant']
-	/** Color semántico: `primary`, `secondary`, `neutral`, `success`, `info`, `warning` o `danger`; `"neutral"` por defecto. */
+	/**
+	 * Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`, el acento de la
+	 * superficie en la que está, como en `<UIButton>`; `"neutral"` por defecto.
+	 */
 	readonly color?: IconButtonThemeProps['color']
 	/** Tamaño del control, de `xs` a `xl`; `"md"` por defecto. */
 	readonly size?: IconButtonThemeProps['size']

@@ -8,7 +8,7 @@ import type { copyButtonTheme } from './theme'
  * Props de `<UICopyButton>`, un `<button>` que copia `value` al portapapeles. Con texto tiene el aspecto
  * de `<UIButton>` (`variant="surface"` y `color="neutral"` por defecto) y su texto pasa a «Copiado» o «No se pudo copiar» durante un
  * instante; con `iconOnly`, el de `<UIIconButton>` (`ghost` por defecto), con su tooltip, y el icono pasa a
- * una marca. Admite `variant`, `color`, `size` y `radius`, que llegan al botón. El resultado se anuncia en una región `role="status"` y llega con los eventos `copy` (el texto
+ * una marca. Admite `variant`, `color` (también `auto`, el acento de la superficie en la que está), `size` y `radius`, que llegan al botón. El resultado se anuncia en una región `role="status"` y llega con los eventos `copy` (el texto
  * copiado) o `copyError` (el error). Sin JavaScript no puede copiar: espera oculto, sin mover nada, hasta que
  * el navegador lo hidrata. Los textos salen de los mensajes `copyButton.*` si no se pasan. Los colores del
  * resultado son los tokens `--ui-copy-button-copied-color` y `--ui-copy-button-failed-color`. `ui` añade

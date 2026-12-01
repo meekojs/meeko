@@ -7,16 +7,15 @@ import { badgeTheme } from '../dist/app/components/Badge/theme.js'
 import { menuTheme } from '../dist/app/components/Menu/theme.js'
 import { sparklineTheme } from '../dist/app/components/Sparkline/theme.js'
 import { toastTheme } from '../dist/app/components/Toast/theme.js'
-import { colorCompoundVariants } from '../dist/app/theme/base/colors.js'
+import { variants as catalog } from '../dist/app/theme/base/variants.js'
 
 const colors = ['primary', 'secondary', 'neutral', 'success', 'info', 'warning', 'danger']
 
-/** The classes of the catalog for a pair, without the pointer states that a static element drops. */
-const still = (color, variant) =>
-	colorCompoundVariants
-		.find((entry) => entry.color === color && entry.variant === variant)
-		.class.split(' ')
-		.filter((name) => !name.startsWith('not-disabled:'))
+/** The classes of the catalog for a pair, without the pointer states that a static element drops: the treatment on the tone of the color. */
+const still = (color, variant) => [
+	...catalog.variant[variant].split(' ').filter((name) => !name.startsWith('not-disabled:')),
+	`tone-${color}`,
+]
 
 const classes = (value) => value.split(' ')
 
@@ -39,24 +38,24 @@ test('every pair of variant and color of UIBadge and UIAvatar paints with the ca
 test('UIBadge is a neutral soft pill by default, with the semantic tokens and the border it always had', () => {
 	const base = classes(badgeTheme().base())
 	for (const name of ['border-border', 'bg-control', 'text-text-soft', 'rounded-full', 'text-xs', 'leading-snug']) assert.ok(base.includes(name), name)
-	for (const name of ['border-transparent', 'bg-neutral-3', 'text-neutral-11']) assert.ok(!base.includes(name), `${name} gives way to the semantic tokens`)
+	for (const name of ['border-transparent', 'bg-tone-3', 'text-tone-11']) assert.ok(!base.includes(name), `${name} gives way to the semantic tokens`)
 	// The old tones are the soft pairs: `accent` is primary.
 	assert.deepEqual(
-		classes(badgeTheme({ color: 'primary' }).base()).filter((name) => /^(bg|text|border)-primary/.test(name)),
-		['bg-primary-3', 'text-primary-11'],
+		classes(badgeTheme({ color: 'primary' }).base()).filter((name) => /^(?:(?:bg|text|border)-tone|tone)-/.test(name)),
+		['bg-tone-3', 'text-tone-11', 'tone-primary'],
 	)
 	assert.ok(classes(badgeTheme({ radius: 'sm' }).base()).includes('rounded-sm') && !classes(badgeTheme({ radius: 'sm' }).base()).includes('rounded-full'))
 })
 
 test('the class of the consumer wins over the classes of the recipes it conflicts with', () => {
 	const badge = classes(badgeTheme({ variant: 'solid', color: 'danger' }).base({ class: 'bg-amber-500 rounded-none' }))
-	assert.ok(badge.includes('bg-amber-500') && !badge.includes('bg-danger-9') && badge.includes('text-danger-contrast'), badge.join(' '))
+	assert.ok(badge.includes('bg-amber-500') && !badge.includes('bg-tone-9') && badge.includes('text-tone-contrast') && badge.includes('tone-danger'), badge.join(' '))
 	assert.ok(badge.includes('rounded-none') && !badge.includes('rounded-full'), badge.join(' '))
 	const alert = classes(alertTheme({ color: 'warning' }).base({ class: 'border-red-500 p-2' }))
-	assert.ok(alert.includes('border-red-500') && !alert.includes('border-warning-7') && alert.includes('bg-warning-3'), alert.join(' '))
+	assert.ok(alert.includes('border-red-500') && !alert.includes('border-tone-7') && alert.includes('bg-tone-3') && alert.includes('tone-warning'), alert.join(' '))
 	assert.ok(alert.includes('p-2') && !alert.includes('p-4'), alert.join(' '))
 	const avatar = classes(avatarTheme().base({ class: 'bg-white text-black' }))
-	assert.ok(avatar.includes('bg-white') && !avatar.includes('bg-primary-3') && avatar.includes('text-black') && !avatar.includes('text-primary-11'), avatar.join(' '))
+	assert.ok(avatar.includes('bg-white') && !avatar.includes('bg-tone-3') && avatar.includes('text-black') && !avatar.includes('text-tone-11'), avatar.join(' '))
 	const line = classes(sparklineTheme({ color: 'info' }).base({ class: 'text-amber-500' }))
 	assert.ok(line.includes('text-amber-500') && !line.includes('text-info-11'), line.join(' '))
 })
@@ -65,7 +64,7 @@ test('UIAlert and UIToast are soft by default, with the border of step 7, and ne
 	for (const color of colors.filter((name) => name !== 'neutral')) {
 		for (const recipe of [alertTheme, toastTheme]) {
 			const base = classes(recipe({ color }).base())
-			for (const name of [`bg-${color}-3`, `text-${color}-11`, `border-${color}-7`]) assert.ok(base.includes(name), `${color}: ${name}`)
+			for (const name of ['bg-tone-3', 'text-tone-11', 'border-tone-7', `tone-${color}`]) assert.ok(base.includes(name), `${color}: ${name}`)
 			assert.ok(!base.includes('border-transparent') && !base.some((name) => name.startsWith('not-disabled:')), base.join(' '))
 		}
 	}

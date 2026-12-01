@@ -102,10 +102,10 @@ export function messagesConfig(options: UIOptions): UIMessagesConfig {
 	}
 }
 
-/** CSS de variables, aplicado después de los valores claros/oscuros del paquete. */
+/** CSS de variables, aplicado después de los valores claros/oscuros del paquete, también en un `[data-theme]` anidado. */
 export function tokenStyles(tokens: UITokens | undefined): string {
 	const entries = Object.entries(tokens ?? {}) as Array<[keyof UITokens, string]>
-	return entries.length ? `\n:root, :root[data-theme] {\n${entries.flatMap(([key, value]) => tokenNames[key].map((name) => `  ${name}: ${value};`)).join('\n')}\n}\n` : ''
+	return entries.length ? `\n:root, :root[data-theme], [data-theme] {\n${entries.flatMap(([key, value]) => tokenNames[key].map((name) => `  ${name}: ${value};`)).join('\n')}\n}\n` : ''
 }
 
 export type { UIDefaults, UIMessageOverrides, UIMessages, UIOptions, UITokens }

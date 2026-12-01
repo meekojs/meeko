@@ -1,14 +1,15 @@
 // The look of <UIButton> and <UILink>, also used by the components that paint a native <a> or <button> with
 // that look (UIMenu, UIPagination, UIDrawer, UILocaleSuggestion, the confirmation of useModal). The color comes
-// from the shared catalog (`appearance()`): each pair of `variant` and `color` is one compound variant with the
-// steps of its scale. This recipe only adds what a button needs whatever its color: the native states (focus,
+// from the shared catalog (`appearance()`): `color` adds the class of its tone (`tone-primary`, or `tone-auto`, the
+// accent of the surface the button is on) and `variant` paints with the steps of that tone. A button consumes the
+// context of its surface: it never declares one. This recipe only adds what a button needs whatever its color: the native states (focus,
 // disabled), the spinner of `aria-busy`, the pressed state of a toggle (`aria-pressed`) and the square of
 // `iconOnly`. `defineTheme` merges the classes with Tailwind Merge, so the `class` of the consumer wins over the
 // one of the recipe.
 import type { ThemeVariants } from '../../utils/theme'
 
 import { appearance } from '../../theme/base/appearance'
-import { buttonBase, controlBorder, outlineFocusBorder, pressedSoft, pressedSolid } from '../../theme/base/button'
+import { buttonBase, controlBorder, outlineFocusBorder, pressedNeutral, pressedSoft, pressedSolid } from '../../theme/base/button'
 import { defineTheme } from '../../utils/theme'
 
 /** Tratamientos que admite un botón: los del catálogo salvo `plain`, que no pinta, y `glass`. */
@@ -49,7 +50,8 @@ const iconOnlySizes = [
 
 /**
  * Receta de `UIButton` y `UILink`: `variant`, `color`, `size`, `radius`, `width`, `elevation` e `iconOnly`.
- * Sin ellas es un botón sólido del color primario, de tamaño `md` y radio `md`. Con `aria-pressed` (la prop
+ * Sin ellas es un botón sólido del color primario, de tamaño `md` y radio `md`. Con `color: 'auto'` toma el acento
+ * de la superficie en la que está: el primario en la página, el color de contraste sobre una superficie sólida. Con `aria-pressed` (la prop
  * `pressed` de `UIButton`) tiene el aspecto de activo: un sólido más intenso o el fondo suave de su color.
  * Sirve también para dar el aspecto de un botón a un elemento propio.
  *
@@ -70,13 +72,13 @@ export const buttonTheme = defineTheme({
 		},
 	},
 	compoundVariants: [
-		...selection.compoundVariants,
 		controlBorder,
 		outlineFocusBorder,
 		lineHeight,
 		...iconOnlySizes,
-		...pressedSolid.map((pressed) => ({ ...pressed, variant: 'solid' as const })),
-		...pressedSoft.map((pressed) => ({ ...pressed, variant: unfilled })),
+		{ variant: 'solid', class: pressedSolid },
+		{ variant: unfilled, class: pressedSoft },
+		{ variant: unfilled, color: 'neutral', class: pressedNeutral },
 	],
 	defaultVariants: { variant: 'solid', color: 'primary', size: 'md', radius: 'md', iconOnly: false },
 })
@@ -87,7 +89,10 @@ export type ButtonThemeProps = ThemeVariants<typeof buttonTheme>
 /** Tratamiento visual de un botón: `solid`, `soft`, `surface`, `outline`, `subtle`, `ghost` o `link`. */
 export type UIButtonVariant = NonNullable<ButtonThemeProps['variant']>
 
-/** Color semántico de un botón: `primary`, `secondary`, `neutral`, `success`, `info`, `warning` o `danger`. */
+/**
+ * Color de un botón: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`, el acento
+ * de la superficie en la que está.
+ */
 export type UIButtonColor = NonNullable<ButtonThemeProps['color']>
 
 /** Tamaño de un botón, de `xs` a `xl`, sobre los tokens `--ui-control-*`. */

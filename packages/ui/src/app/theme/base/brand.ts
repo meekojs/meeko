@@ -8,13 +8,13 @@ export const brandTheme = defineTheme({
 	slots: {
 		base: [
 			'inline-flex flex-none items-center gap-2 rounded-md',
-			'text-md font-semibold tracking-snug text-text no-underline decoration-current',
+			'text-md font-semibold tracking-snug text-ui-foreground no-underline decoration-current',
 			focusRing,
 		],
 		// It grows with the text beside it; the width and height attributes keep its proportion.
 		image: 'block h-(--ui-brand-image-height) w-auto',
 		name: '',
-		product: 'font-semibold text-primary-text',
+		product: 'font-semibold text-ui-accent-text',
 	},
 	variants: {
 		/** The name hides on a narrow phone, when a product or the logo still say whose site it is. */

@@ -7,7 +7,12 @@ export type { VariantProps as ThemeVariants } from 'tailwind-variants/config'
  * `text-control-<tamaño>` es tamaño de fuente (no color), `font-control` y `font-regular` son pesos (no
  * familias), `tracking-snug` y `tracking-display` son interletrado, y `max-w-4k`, `card-narrow` y
  * `stat-narrow` son contenedores. Los colores (`bg-<color>-<paso>`, `text-<color>-contrast`,
- * `bg-gray-a<n>`…) ya se reconocen como color.
+ * `bg-gray-a<n>`, `bg-tone-9`, `text-ui-foreground`…) ya se reconocen como color.
+ *
+ * Las clases de `styles/tones.css` y `styles/surfaces.css` forman grupos propios: un tono (`tone-primary`,
+ * `tone-auto`, `tone-crimson`…) sustituye a otro, una familia de superficie (`ui-surface-solid`, `-soft`,
+ * `-subtle`, `-neutral`, `-raised`) a otra, y la superficie personalizada `ui-surface`, que trae su propio tono, a
+ * ambos.
  *
  * Un tamaño de fuente no elimina un `leading-*` anterior: en Tailwind 4 `text-*` lee el interlineado de
  * `--tw-leading`, que fija `leading-*`, así que ambos se suman en cualquier orden. Un `text-sm/6` con
@@ -20,6 +25,14 @@ export const themeMergeConfig = {
 			'font-weight': ['regular', 'control'],
 			tracking: ['snug', 'display'],
 			container: ['4k', 'card-narrow', 'stat-narrow'],
+		},
+		classGroups: {
+			'ui-tone': [{ tone: [(value: string) => /^[a-z]+$/.test(value)] }],
+			'ui-surface-family': [{ 'ui-surface': ['solid', 'soft', 'subtle', 'neutral', 'raised'] }],
+			'ui-surface-custom': ['ui-surface'],
+		},
+		conflictingClassGroups: {
+			'ui-surface-custom': ['ui-tone', 'ui-surface-family'],
 		},
 	},
 	override: {

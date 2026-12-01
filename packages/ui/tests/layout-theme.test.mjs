@@ -40,7 +40,7 @@ test('header recipes keep their slots and merge the class of the consumer', () =
 	has(footerTheme().base(), 'border-t-border', 'text-text-soft')
 	has(footerTheme().inner(), 'grid', 'py-10')
 	assert.ok(!footerTheme().inner({ class: 'py-2' }).includes('py-10'))
-	has(brandTheme().base(), 'inline-flex', 'text-text')
+	has(brandTheme().base(), 'inline-flex', 'text-ui-foreground')
 	has(brandTheme({ yields: true }).name(), 'max-phone:hidden')
 	assert.ok(!brandTheme().name().includes('max-phone:hidden'))
 })

@@ -192,10 +192,10 @@ test('the trigger is a field, and class, ui and ui.defaults reach every part', a
 	// The look of a field, as <UIInput>, with what a button adds.
 	for (const name of inputControlTheme({ clearable: true })
 		.split(' ')
-		.filter((name) => name !== 'block' && name !== 'bg-control'))
+		.filter((name) => name !== 'block' && name !== 'bg-ui-control'))
 		assert.ok(trigger.includes(name), name)
 	for (const name of ['flex', 'items-center', 'justify-between', 'cursor-pointer', 'text-start', 'app-trigger', 'my-trigger', 'bg-red-500']) assert.ok(trigger.includes(name), name)
-	assert.ok(!trigger.includes('bg-control') && !trigger.includes('block'), 'the class of the consumer wins over the recipe')
+	assert.ok(!trigger.includes('bg-ui-control') && !trigger.includes('block'), 'the class of the consumer wins over the recipe')
 	assert.ok(classes(tag(html, /data-meeko-select-value/)).includes('my-value'))
 	assert.ok(classes(tag(html, /data-meeko-select-placeholder/)).includes('my-placeholder'))
 	assert.ok(classes(tag(html, /data-meeko-select-placeholder/)).includes('text-text-soft'))

@@ -1,13 +1,15 @@
+import { focusRing } from './focus'
+
 /**
  * The structure of a button, shared with the recipes of <UIIconButton> and <UICopyButton>. A native <button>
- * starts transparent and without color of its own: the pair of `variant` and `color` paints it.
+ * starts transparent and without color of its own: `color` gives it a tone and `variant` paints with it.
  */
 export const buttonBase = [
 	'meeko-ui-component m-0 box-border inline-flex cursor-pointer items-center justify-center gap-1.5',
 	'border-(length:--ui-border-width) border-transparent bg-transparent font-sans font-control tracking-snug',
 	'indent-0 text-center whitespace-nowrap normal-case no-underline [text-shadow:none] [word-spacing:normal]',
 	'transition-[background-color,border-color,color] duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none',
-	'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-(color:--ui-focus-ring-color) focus-visible:outline-offset-(--ui-focus-ring-offset) focus-visible:outline-solid',
+	focusRing,
 	'disabled:cursor-not-allowed disabled:opacity-(--ui-opacity-disabled)',
 	// Busy: a spinner before the text, and the pointer says so.
 	'aria-busy:cursor-progress',
@@ -17,46 +19,36 @@ export const buttonBase = [
 ]
 
 /**
- * A neutral outline button is a form control: its border is the one of the controls, `--ui-color-control-border`,
- * with a contrast of 3:1 on every surface (tests/tokens.test.mjs), not the decorative step 7 of the scale, and the
+ * A neutral outline button is a form control: its border is the strong one of the context, `--ui-border-strong`,
+ * with a contrast of 3:1 on its surface (tests/tokens.test.mjs), not the decorative step 7 of the scale, and the
  * pointer does not lighten it.
  */
-export const controlBorder = { variant: 'outline', color: 'neutral', class: 'border-control-border not-disabled:hover:border-control-border' } as const
+export const controlBorder = { variant: 'outline', color: 'neutral', class: 'border-ui-border-strong not-disabled:hover:border-ui-border-strong' } as const
 
 /**
- * With the focus, an outline button of any color turns its border `--ui-color-ring`, as a field does: on a dark
- * background the halo of the ring alone is faint. `not-disabled:` makes it win over the hover border.
+ * With the focus, an outline button of any color turns its border the focus color of the context, as a field does:
+ * on a dark background the halo of the ring alone is faint. `not-disabled:` makes it win over the hover border.
  */
-export const outlineFocusBorder = { variant: 'outline', class: 'focus-visible:not-disabled:border-ring' } as const
+export const outlineFocusBorder = { variant: 'outline', class: 'focus-visible:not-disabled:border-ui-focus' } as const
 
 /**
- * The pressed state of a toggle (`pressed`, read from `aria-pressed`, so it needs no class of its own), shared
- * with <UIIconButton>: a deeper solid. Each recipe adds its own `variant` and slot.
+ * The pressed state of a solid toggle (`pressed`, read from `aria-pressed`, so it needs no class of its own), shared
+ * with <UIIconButton>: the deeper solid of its tone, with the text for that step. Each recipe adds its own slot.
  */
-export const pressedSolid = [
-	{ color: 'primary', class: 'aria-pressed:bg-primary-10 aria-pressed:not-disabled:hover:bg-primary-10' },
-	{ color: 'secondary', class: 'aria-pressed:bg-secondary-10 aria-pressed:not-disabled:hover:bg-secondary-10' },
-	{ color: 'neutral', class: 'aria-pressed:bg-neutral-10 aria-pressed:not-disabled:hover:bg-neutral-10' },
-	{ color: 'success', class: 'aria-pressed:bg-success-10 aria-pressed:not-disabled:hover:bg-success-10' },
-	{ color: 'info', class: 'aria-pressed:bg-info-10 aria-pressed:not-disabled:hover:bg-info-10' },
-	{ color: 'warning', class: 'aria-pressed:bg-warning-10 aria-pressed:not-disabled:hover:bg-warning-10' },
-	{ color: 'danger', class: 'aria-pressed:bg-danger-10 aria-pressed:not-disabled:hover:bg-danger-10' },
-] as const
+export const pressedSolid = 'aria-pressed:bg-tone-10 aria-pressed:not-disabled:hover:bg-tone-10 aria-pressed:text-tone-contrast-hover'
 
 /**
- * The pressed state of every treatment but `solid`: the soft background of the color with its border. A neutral
- * toggle takes the primary accent. The pointer keeps the border: without `aria-pressed:not-disabled:hover:`, the
- * hover border of `outline` and `surface` (`not-disabled:hover:border-*`, more specific than `aria-pressed:`)
- * would replace it.
+ * The pressed state of every treatment but `solid`: the soft background of its tone with its border. The pointer
+ * keeps the border: without `aria-pressed:not-disabled:hover:`, the hover border of `outline` and `surface`
+ * (`not-disabled:hover:border-*`, more specific than `aria-pressed:`) would replace it.
  */
-export const pressedSoft = [
-	{ color: ['neutral', 'primary'], class: 'aria-pressed:border-primary-7 aria-pressed:not-disabled:hover:border-primary-7 aria-pressed:bg-primary-3 aria-pressed:text-primary-11 aria-pressed:not-disabled:hover:bg-primary-4' },
-	{ color: 'secondary', class: 'aria-pressed:border-secondary-7 aria-pressed:not-disabled:hover:border-secondary-7 aria-pressed:bg-secondary-3 aria-pressed:text-secondary-11 aria-pressed:not-disabled:hover:bg-secondary-4' },
-	{ color: 'success', class: 'aria-pressed:border-success-7 aria-pressed:not-disabled:hover:border-success-7 aria-pressed:bg-success-3 aria-pressed:text-success-11 aria-pressed:not-disabled:hover:bg-success-4' },
-	{ color: 'info', class: 'aria-pressed:border-info-7 aria-pressed:not-disabled:hover:border-info-7 aria-pressed:bg-info-3 aria-pressed:text-info-11 aria-pressed:not-disabled:hover:bg-info-4' },
-	{ color: 'warning', class: 'aria-pressed:border-warning-7 aria-pressed:not-disabled:hover:border-warning-7 aria-pressed:bg-warning-3 aria-pressed:text-warning-11 aria-pressed:not-disabled:hover:bg-warning-4' },
-	{ color: 'danger', class: 'aria-pressed:border-danger-7 aria-pressed:not-disabled:hover:border-danger-7 aria-pressed:bg-danger-3 aria-pressed:text-danger-11 aria-pressed:not-disabled:hover:bg-danger-4' },
-] as const
+export const pressedSoft = 'aria-pressed:border-tone-7 aria-pressed:not-disabled:hover:border-tone-7 aria-pressed:bg-tone-3 aria-pressed:text-tone-11 aria-pressed:not-disabled:hover:bg-tone-4'
+
+/**
+ * A neutral toggle that is not solid takes the accent of the context when pressed, instead of the gray of its tone:
+ * primary on the page, the inverted accent on a solid surface. It goes after {@link pressedSoft}, which it replaces.
+ */
+export const pressedNeutral = 'aria-pressed:border-ui-accent-border aria-pressed:not-disabled:hover:border-ui-accent-border aria-pressed:bg-ui-accent-soft aria-pressed:text-ui-accent-text aria-pressed:not-disabled:hover:bg-ui-accent-soft-hover'
 
 /**
  * The spinner of a busy button for an element that cannot take `aria-busy`, such as the "more" link of

@@ -7,6 +7,7 @@
 import type { ThemeVariants } from '../../utils/theme'
 
 import { appearance } from '../../theme/base/appearance'
+import { stillTreatments } from '../../theme/base/still'
 import { defineTheme } from '../../utils/theme'
 
 /** Tratamientos que admite un badge: los rellenos y los de borde del catálogo. */
@@ -14,15 +15,8 @@ export const badgeVariants = ['soft', 'solid', 'surface', 'outline'] as const
 
 const selection = appearance({ variant: badgeVariants, color: true, radius: true }, { slot: 'base' })
 
-/** The classes of a pair without the pointer states: a badge does not react to the pointer. */
-const still = (classes: string): string =>
-	classes
-		.split(' ')
-		.filter((name) => !name.startsWith('not-disabled:'))
-		.join(' ')
-
-/** The pairs of the catalog for a static label, still aimed at `base`. */
-const stillCompounds = selection.compoundVariants.map((entry) => ({ ...entry, class: { base: still(entry.class.base) } }))
+/** The treatments of the catalog without the pointer states: a badge does not react to the pointer. */
+const stillVariants = { ...selection.variants, variant: stillTreatments(selection.variants.variant) }
 
 /**
  * The neutral soft badge, the default one, reads the semantic tokens of the page with a border of their own, as
@@ -53,8 +47,8 @@ export const badgeTheme = defineTheme({
 		],
 		dot: 'size-(--ui-badge-dot-size) rounded-full bg-current',
 	},
-	variants: selection.variants,
-	compoundVariants: [...stillCompounds, neutralSoft],
+	variants: stillVariants,
+	compoundVariants: [neutralSoft],
 	defaultVariants: { variant: 'soft', color: 'neutral', radius: 'full' },
 })
 
