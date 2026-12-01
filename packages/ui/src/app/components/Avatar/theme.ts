@@ -6,7 +6,7 @@
 import type { ThemeVariants } from '../../utils/theme'
 
 import { appearance } from '../../theme/base/appearance'
-import { stillTreatments } from '../../theme/base/still'
+import { stillSelection } from '../../theme/base/still'
 import { defineTheme } from '../../utils/theme'
 
 /** Tratamientos que admite un avatar: los rellenos y los de borde del catálogo. */
@@ -15,7 +15,7 @@ export const avatarVariants = ['soft', 'solid', 'surface', 'outline'] as const
 const selection = appearance({ variant: avatarVariants, color: true, radius: true }, { slot: 'base' })
 
 /** The treatments of the catalog without the pointer states: an avatar does not react to the pointer. */
-const stillVariants = { ...selection.variants, variant: stillTreatments(selection.variants.variant) }
+const stillVariants = stillSelection(selection.variants)
 
 /**
  * Receta de `UIAvatar`: `variant`, `color`, `radius` y `size`, con los slots `base`, `image` y `glyph`. Sin ellas es

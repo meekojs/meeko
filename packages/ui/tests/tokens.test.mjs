@@ -165,7 +165,8 @@ test('dark primary reaches the contrast each step promises', () => {
 
 test('each official scale reaches 5:1 on its solid and on hover in both themes', () => {
 	for (const theme of ['light', 'dark'])
-		for (const scale of scales) {
+		// The contrast pairs of cyan and orange are the ones of their tones (hues.css), not tokens of this sheet.
+		for (const scale of scales.filter((scale) => !['cyan', 'orange'].includes(scale))) {
 			for (const [suffix, step] of [
 				['contrast', 9],
 				['contrast-hover', 10],
@@ -536,7 +537,6 @@ test('a plain link of an application reads the tokens, in the base layer so that
 
 test('each new family of component tokens is declared and falls back to the global tokens', () => {
 	const families = {
-		'--ui-copy-button-': ['copied-color', 'failed-color'],
 		'--ui-progress-': ['height', 'radius', 'track', 'color', 'indeterminate-width', 'duration'],
 		'--ui-meter-': ['height', 'radius', 'track', 'optimum-color', 'suboptimum-color', 'even-less-good-color'],
 		'--ui-file-': ['color', 'gap', 'button-height', 'button-padding', 'button-radius', 'button-bg', 'button-bg-hover', 'button-border', 'button-color'],
@@ -614,8 +614,7 @@ test('the page and the neutral surfaces read the semantic tokens: a page without
 	assert.equal(rulesOf(css, '.ui-surface-raised')['--ui-surface'], 'var(--ui-color-surface-raised)')
 	// The focus indicator is the solid color of the focus (3:1) and a halo of it at 25 %, and the autofill tint keeps
 	// the value of the old token of :root, now on every context.
-	assert.equal(page['--ui-focus-ring-color'], 'var(--ui-focus)')
-	assert.equal(page['--ui-focus-ring'], 'var(--ui-focus-ring-width) solid var(--ui-focus-ring-color)')
+	assert.equal(page['--ui-focus-ring'], 'var(--ui-focus-ring-width) solid var(--ui-focus)')
 	assert.equal(page['--ui-focus-halo-color'], 'color-mix(in oklab, var(--ui-focus) 25%, transparent)')
 	assert.equal(page['--ui-focus-halo'], '0 0 0 var(--ui-focus-halo-spread) var(--ui-focus-halo-color)')
 	assert.equal(page['--ui-autofill'], 'var(--ui-accent-2)')
@@ -627,7 +626,7 @@ test('the page and the neutral surfaces read the semantic tokens: a page without
 
 test('every surface declares again the whole context, and what derives from it, for what is inside it', async () => {
 	const css = await read('surfaces.css')
-	const derived = ['--ui-autofill', '--ui-focus-ring-color', '--ui-focus-ring', '--ui-focus-halo-color', '--ui-focus-halo', '--ui-option-active-ring', '--ui-invalid']
+	const derived = ['--ui-autofill', '--ui-focus-ring', '--ui-focus-halo-color', '--ui-focus-halo', '--ui-option-active-ring', '--ui-invalid']
 	for (const selector of [':root', '[data-theme]', '.ui-surface', '.ui-surface-solid', '.ui-surface-soft', '.ui-surface-subtle', '.ui-surface-neutral', '.ui-surface-raised', '.ui-context-solid', '.ui-context-soft', '.ui-context-subtle']) {
 		const declared = rulesOf(css, selector)
 		for (const name of [...contextual, ...derived]) assert.ok(declared[name], `${selector} declares ${name}`)
@@ -703,7 +702,7 @@ test('the panel is a token of the context that the keycaps, the quote and the ta
 
 test('theme.css keeps no color that duplicates one of the context: the page and the surfaces read --ui-*', async () => {
 	const css = await read('theme.css')
-	for (const name of ['bg', 'bg-subtle', 'surface', 'surface-raised', 'control', 'control-hover', 'control-active', 'border', 'border-strong', 'control-border', 'text', 'text-soft', 'ring', 'selection', 'autofill', 'primary-soft', 'primary-soft-hover', 'primary-border', 'primary-text']) assert.doesNotMatch(css, new RegExp(`--color-${name}:`), `--color-${name}`)
+	for (const name of ['bg', 'bg-subtle', 'surface', 'surface-raised', 'control', 'control-hover', 'control-active', 'border', 'border-strong', 'control-border', 'text', 'text-soft', 'ring', 'selection', 'autofill', 'primary-soft', 'primary-soft-hover', 'primary-border', 'primary-text', 'primary-hover', 'primary-active', ...['info', 'success', 'warning', 'danger'].flatMap((color) => ['hover', 'soft', 'border', 'text'].map((suffix) => `${color}-${suffix}`))]) assert.doesNotMatch(css, new RegExp(`--color-${name}:`), `--color-${name}`)
 	// The scales and the colors of the states, which an app uses, stay.
 	for (const name of ['primary', 'primary-9', 'danger', 'danger-11', 'overlay', 'tone-9', 'ui-foreground']) assert.match(css, new RegExp(`--color-${name}:`), `--color-${name}`)
 })

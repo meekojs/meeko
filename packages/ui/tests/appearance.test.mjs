@@ -68,14 +68,14 @@ test('appearance selects only requested keys and returns independent records, an
 	assert.deepEqual(selection, { color: { neutral: 'tone-neutral', info: 'tone-info' }, radius: variants.radius })
 	delete selection.radius.md
 	assert.equal(variants.radius.md, 'rounded-md')
-	assert.deepEqual(appearance({}), { variants: {}, compoundVariants: [] })
+	assert.deepEqual(appearance({}), { variants: {} })
 	assert.deepEqual(appearance({ color: [] }).variants, { color: {} })
 	assert.deepEqual(appearance({ color: ['rose'] }).variants, { color: {} }, 'an unknown value is ignored at runtime too')
 	for (const options of [
 		{ variant: true, color: true },
 		{ variant: ['soft', 'plain'], color: ['primary', 'auto'] },
 	])
-		assert.deepEqual(appearance(options).compoundVariants, [], 'color and treatment are independent axes')
+		assert.deepEqual(Object.keys(appearance(options)), ['variants'], 'color and treatment are independent axes: no compound variants')
 	const { variants: chosen } = appearance({ variant: ['soft', 'outline', 'plain'], color: ['primary', 'auto'] })
 	assert.deepEqual(chosen, { variant: { soft: variants.variant.soft, outline: variants.variant.outline, plain: '' }, color: { primary: 'tone-primary', auto: 'tone-auto' } })
 })
@@ -85,7 +85,7 @@ test('the raw hues are opt-in through the palette, as the classes of their tones
 	const withHues = appearance({ color: true, variant: ['solid'] }, { hues })
 	assert.deepEqual(Object.keys(withHues.variants.color), [...colors, ...hueNames])
 	assert.equal(withHues.variants.color.crimson, 'tone-crimson')
-	assert.deepEqual(withHues.compoundVariants, [])
+	assert.deepEqual(Object.keys(withHues), ['variants'])
 
 	const tag = defineTheme({ ...appearance({ variant: ['soft'], color: ['primary', 'crimson'] }, { hues }) })
 	assert.equal(tag({ variant: 'soft', color: 'crimson' }), `${variants.variant.soft} tone-crimson`)
@@ -101,7 +101,7 @@ test('appearance sends its classes to the chosen slot of a recipe with slots', (
 	const select = defineTheme({
 		slots: { base: 'relative', trigger: 'flex' },
 		...selection,
-		compoundVariants: [...selection.compoundVariants, { color: 'success', size: 'sm', class: { trigger: 'rounded-sm' } }],
+		compoundVariants: [{ color: 'success', size: 'sm', class: { trigger: 'rounded-sm' } }],
 	})
 	const slots = select({ variant: 'outline', color: 'success', size: 'sm' })
 	assert.equal(slots.base(), 'relative')

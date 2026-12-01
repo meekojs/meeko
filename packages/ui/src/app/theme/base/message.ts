@@ -1,14 +1,14 @@
 import { appearance } from './appearance'
 import { focusRing } from './focus'
-import { stillTreatments } from './still'
+import { stillSelection } from './still'
 
 /** Tratamientos que admiten un aviso y una notificación. */
-export const messageVariants = ['soft', 'surface', 'outline', 'solid'] as const
+const messageVariants = ['soft', 'surface', 'outline', 'solid'] as const
 
 const selection = appearance({ variant: messageVariants, color: true }, { slot: 'base' })
 
 /** The catalog of a message, aimed at its root, without the pointer states: a message does not react to the pointer. */
-export const messageSelection = { variants: { ...selection.variants, variant: stillTreatments(selection.variants.variant) } }
+export const messageSelection = { variants: stillSelection(selection.variants) }
 
 /** A soft message has the border of step 7 of its tone, which the catalog leaves transparent. */
 const softBorder = { variant: 'soft', class: { base: 'border-tone-7' } } as const

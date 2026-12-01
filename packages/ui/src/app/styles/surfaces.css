@@ -252,8 +252,7 @@
 	accent-color: var(--ui-accent-9);
 	caret-color: var(--ui-accent-11);
 	--ui-autofill: var(--ui-accent-2);
-	--ui-focus-ring-color: var(--ui-focus);
-	--ui-focus-ring: var(--ui-focus-ring-width) solid var(--ui-focus-ring-color);
+	--ui-focus-ring: var(--ui-focus-ring-width) solid var(--ui-focus);
 	--ui-focus-halo-color: color-mix(in oklab, var(--ui-focus) 25%, transparent);
 	--ui-focus-halo: 0 0 0 var(--ui-focus-halo-spread) var(--ui-focus-halo-color);
 	--ui-option-active-ring: inset 0 0 0 var(--ui-border-width) var(--ui-focus);

@@ -37,6 +37,7 @@ const probes = `<script lang="ts">
 	const buttons = ${JSON.stringify(buttonVariants)} as const
 	const pressed = ['solid', 'soft', 'surface', 'outline'] as const
 	const badges = ${JSON.stringify(badgeVariants)} as const
+	const series = [3, 5, 4, 8, 7, 9]
 	const text = signal('Texto escrito')
 	const empty = signal('')
 	const choice = signal('b')
@@ -65,6 +66,14 @@ const probes = `<script lang="ts">
 		<span data-probe="checkbox-off"><UICheckbox model="off" label="Inactiva" /></span>
 		<span data-probe="switch"><UISwitch model="on" label="Encendido" /></span>
 		<span data-probe="switch-off"><UISwitch model="off" label="Apagado" /></span>
+		<span data-probe="copy"><UICopyButton value="x" size="sm" /></span>
+		<span data-probe="copy-icon"><UICopyButton value="x" iconOnly size="sm" /></span>
+		<span data-probe="copy-auto"><UICopyButton value="x" color="auto" variant="outline" size="sm" /></span>
+		<span data-probe="sparkline"><UISparkline bind:values="series" label="Serie" /></span>
+		<span data-probe="sparkline-neutral"><UISparkline bind:values="series" color="neutral" label="Serie" /></span>
+		<span data-probe="sparkline-auto"><UISparkline bind:values="series" color="auto" label="Serie" /></span>
+		<span data-probe="sparkline-success"><UISparkline bind:values="series" color="success" label="Serie" /></span>
+		<span data-probe="sparkline-danger"><UISparkline bind:values="series" color="danger" label="Serie" /></span>
 		<span data-probe="stat-up"><UIStat label="Ventas" value="120" change="12" /></span>
 		<span data-probe="stat-down"><UIStat label="Bajas" value="8" change="-5" /></span>
 	</div>
@@ -183,6 +192,7 @@ const explicitProbes = `<script lang="ts">
 	const wrong = signal('correo@')
 	const colors = ${JSON.stringify(colors)} as const
 	const treatments = ${JSON.stringify(explicitTreatments)} as const
+	const series = [3, 5, 4, 8, 7, 9]
 </script>
 
 <template>
@@ -191,6 +201,7 @@ const explicitProbes = `<script lang="ts">
 			<span each:of="treatments" each:as="variant" each:key="variant" bind:data-treatment="variant"><UIButton size="sm" bind:color="color" bind:variant="variant">Aa</UIButton></span>
 			<span data-badge="soft"><UIBadge bind:color="color" variant="soft">Aa</UIBadge></span>
 			<span data-badge="outline"><UIBadge bind:color="color" variant="outline">Aa</UIBadge></span>
+			<span data-spark><UISparkline bind:values="series" bind:color="color" label="Serie" /></span>
 		</span>
 		<span data-meaning="stat-up"><UIStat label="Ventas" value="120" change="12" /></span>
 		<span data-meaning="stat-down"><UIStat label="Bajas" value="8" change="-5" /></span>
@@ -296,6 +307,22 @@ function measure(only) {
 			add(`button:${holder.dataset.probe}`, text, backdrop, 4.5)
 			if (holder.dataset.probe.startsWith('explicit-') || holder.dataset.probe === 'auto-solid') values[surface][holder.dataset.probe] = backdrop
 			if (holder.dataset.probe.startsWith('explicit-')) values[surface][`${holder.dataset.probe}-text`] = text
+		}
+		// The result of a copy is success or danger as the surface adapts them: text 4.5:1 (the check mark of an icon, 3:1).
+		for (const holder of block.querySelectorAll(':scope > [data-probe^="copy"]')) {
+			const button = holder.querySelector('button')
+			const icon = holder.dataset.probe === 'copy-icon'
+			for (const state of ['copied', 'failed']) {
+				button.setAttribute('data-copy-state', state)
+				const backdrop = background(button)
+				add(`copy:${holder.dataset.probe}-${state}`, resolve(globalThis.getComputedStyle(button).color, backdrop), backdrop, icon ? 3 : 4.5)
+			}
+			button.setAttribute('data-copy-state', 'idle')
+		}
+		// The line of a sparkline is a graphic: 3:1 on the surface.
+		for (const holder of block.querySelectorAll(':scope > [data-probe^="sparkline"]')) {
+			const line = holder.querySelector('svg path')
+			add(`sparkline:${holder.dataset.probe}`, resolve(globalThis.getComputedStyle(line).stroke, base), base, 3)
 		}
 		const field = find('input', 'input')
 		const fieldBackdrop = background(field)
@@ -455,10 +482,12 @@ test('contextual color: contrast, nesting, states, fallbacks and hydration in ev
 			await t.test('the server markup is the hydrated one', async () => {
 				const server = await browser.newPage({ javaScriptEnabled: false })
 				await server.goto(`${origin}/contrast`)
-				const before = await classMap(server)
+				// A copy button waits hidden (`invisible`) until it mounts in a browser that can copy: its one expected difference.
+				const mounted = (map) => map.map((entry) => entry.replace(' invisible', ''))
+				const before = mounted(await classMap(server))
 				await server.close()
 				const { page, errors } = await open(browser, origin)
-				assert.deepEqual(await classMap(page), before)
+				assert.deepEqual(mounted(await classMap(page)), before)
 				assert.deepEqual(errors, [])
 				await page.close()
 			})
@@ -931,6 +960,7 @@ function explicitMeasure() {
 				const backdrop = background(badge)
 				color.badges[holder.dataset.badge] = { text: resolve(globalThis.getComputedStyle(badge).color, backdrop), backdrop }
 			}
+			color.spark = resolve(globalThis.getComputedStyle(group.querySelector(':scope > [data-spark] svg path')).stroke, base)
 			entry.colors[group.dataset.color] = color
 		}
 		const meaning = (name, selector, property = 'color') => {
@@ -962,8 +992,10 @@ function explicitChecks(blocks, reference = blocks.page, neutral = ['page', 'sub
 	}
 	for (const [surface, block] of Object.entries(blocks)) {
 		const base = block.surface
-		for (const [color, { tones, treatments, badges }] of Object.entries(block.colors)) {
+		for (const [color, { tones, treatments, badges, spark }] of Object.entries(block.colors)) {
 			const own = reference.colors[color].tones
+			// The line of a sparkline of this color is a graphic on the surface: 3:1, on every surface.
+			check(surface, `${color}-sparkline`, spark, base, 3)
 			// The page and the neutral surfaces keep the palette as it is, whose outline borders and soft fills under the
 			// pointer (11 on 4 and 5) do not reach those minimums: they are checked on the colored surfaces only.
 			if (neutral.includes(surface)) {

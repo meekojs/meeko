@@ -36,7 +36,7 @@
 		"copyButton": {
 			"intro": "Copia <code>value</code> al portapapeles. Con texto tiene el aspecto de <code>UIButton</code> (<code>surface</code> y <code>neutral</code> por defecto) y su texto pasa a «Copiado» durante un instante; con <code>iconOnly</code>, el de <code>UIIconButton</code>, con su tooltip, y el icono pasa a una marca. El resultado se anuncia en una región <code>role=\"status\"</code> y llega con los eventos <code>copy</code> y <code>copyError</code>. Sin JavaScript no puede copiar: espera oculto, sin mover nada, hasta que la página se hidrata.",
 			"copies": "Copias en este ejemplo: {count}",
-			"messages": "Los textos salen de los mensajes <code>copyButton.copy</code>, <code>copyButton.copied</code> y <code>copyButton.failed</code> (véase <theming>Textos e idiomas</theming>), y las props ganan sobre ellos. Sobre un fondo sólido el texto conserva su color; en las demás variantes, el resultado se colorea con sus tokens:"
+			"messages": "Los textos salen de los mensajes <code>copyButton.copy</code>, <code>copyButton.copied</code> y <code>copyButton.failed</code> (véase <theming>Textos e idiomas</theming>), y las props ganan sobre ellos. Sobre un fondo sólido el texto conserva su color; en las demás variantes, el botón toma el tono de éxito o de peligro tal como lo adapta la superficie en la que está, y estos tokens, que vienen sin valor, sustituyen el color de su texto:"
 		},
 		"demo": {
 			"save": "Guardar cambio",

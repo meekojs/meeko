@@ -178,14 +178,14 @@ Con `pointer: coarse` los altos crecen solos, y los inputs usan `--ui-input-font
 
 Un componente con algo propio que personalizar lo lee de una familia `--ui-<componente>-*`, declarada en `tokens.css` sobre los tokens globales: cambiar la familia retoca sólo ese componente, y cambiar el token global lo cambia todo. Las props eligen tratamiento y semántica (`variant`, `color`, `size`, `radius`) entre los valores de la receta del componente, nunca un color ni un tamaño libres.
 
-| Familia                      | Qué pinta                                                                                                                      |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `--ui-avatar-*`              | `UIAvatar`: `size-sm`, `-md` y `-lg`, y `font-size-*` de las iniciales; el color y el radio son `variant`, `color` y `radius`. |
-| `--ui-copy-button-*`         | El color del resultado de `UICopyButton` (`copied-color`, `failed-color`), si el texto no va sobre un sólido.                  |
-| `--ui-progress-*`            | `<progress>`: `height`, `radius`, `track`, `color`, y el ancho y la vuelta de la barra indeterminada.                          |
-| `--ui-meter-*`               | `<meter>`: `height`, `radius`, `track` y el color de cada región (`optimum`, `suboptimum`, `even-less-good`).                  |
-| `--ui-file-*`                | `<input type="file">`: el texto y el botón, con el aspecto de un `UIButton` secundario `sm`.                                   |
-| `--ui-navigation-progress-*` | La barra de una navegación del router: `height` (0 la quita), `color`, `delay` y `duration`.                                   |
+| Familia                      | Qué pinta                                                                                                                                       |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--ui-avatar-*`              | `UIAvatar`: `size-sm`, `-md` y `-lg`, y `font-size-*` de las iniciales; el color y el radio son `variant`, `color` y `radius`.                  |
+| `--ui-copy-button-*`         | Opcionales, sin valor: sustituyen el color del resultado de `UICopyButton` (`copied-color`, `failed-color`), si el texto no va sobre un sólido. |
+| `--ui-progress-*`            | `<progress>`: `height`, `radius`, `track`, `color`, y el ancho y la vuelta de la barra indeterminada.                                           |
+| `--ui-meter-*`               | `<meter>`: `height`, `radius`, `track` y el color de cada región (`optimum`, `suboptimum`, `even-less-good`).                                   |
+| `--ui-file-*`                | `<input type="file">`: el texto y el botón, con el aspecto de un `UIButton` secundario `sm`.                                                    |
+| `--ui-navigation-progress-*` | La barra de una navegación del router: `height` (0 la quita), `color`, `delay` y `duration`.                                                    |
 
 Los estilos de los elementos nativos van en la base, con `:where()`: especificidad cero, así que cualquier regla de la aplicación gana.
 

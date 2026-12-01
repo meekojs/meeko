@@ -1,7 +1,7 @@
 <script lang="ts">
 	// <UICopyButton>: copies `value` with utils/clipboard, like the button of <UICodeBlock>. It paints a <UIButton>,
 	// or a <UIIconButton> with `iconOnly`, so it has their looks; this component adds the result of the last copy
-	// (`data-copy-state`, its text or its icon, and the colors of CopyButton/theme) and a status region that
+	// (`data-copy-state`, its text or its icon, and its tone) and a status region that
 	// announces it. Without the script it cannot copy: it waits hidden, keeping its place, until it mounts in a
 	// browser that can copy.
 	import { computed, onMounted, signal } from '@meekojs/meeko'
@@ -35,7 +35,11 @@
 		radius: radius ?? theme.defaults?.radius,
 	}))
 	const classes = computed(() => copyButtonTheme(choice.value))
-	const base = computed(() => classes.value.base({ class: [ready.value ? undefined : copyButtonWaiting, theme.ui.base, theme.class] }))
+	// The result of a copy turns the button into the tone of the result (`success` or `danger`), as the button of a code
+	// block does: text, border and fill are of one color that the surface adapts together, so the text keeps its
+	// contrast on its own fill. On a solid the text keeps the color of the solid.
+	const resultTone = computed(() => (choice.value.variant === 'solid' ? undefined : state.value === 'copied' ? 'tone-success' : state.value === 'failed' ? 'tone-danger' : undefined))
+	const base = computed(() => classes.value.base({ class: [ready.value ? undefined : copyButtonWaiting, resultTone.value, theme.ui.base, theme.class] }))
 	const name = computed(() => label ?? text.copy)
 	const result = computed(() => (state.value === 'copied' ? (copiedLabel ?? text.copied) : state.value === 'failed' ? (failedLabel ?? text.failed) : ''))
 	const icon = computed(() => (state.value === 'copied' ? 'check' : state.value === 'failed' ? 'close' : 'copy'))

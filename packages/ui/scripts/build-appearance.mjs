@@ -20,9 +20,6 @@ export const templates = {
 	glass: 'border-(length:--ui-border-width) border-gray-a6 bg-gray-a3 text-{c}-11 backdrop-blur-md not-disabled:hover:bg-gray-a4',
 }
 
-/** Los colores semánticos: sus tonos están en la hoja principal (styles/tones.css). */
-export const semanticColors = ['primary', 'secondary', 'neutral', 'success', 'info', 'warning', 'danger']
-
 /** Orden y nombres de @radix-ui/colors 3.0.0 (escalas de 12 pasos; se omiten blackA y whiteA). */
 export const hueNames = ['gray', 'mauve', 'slate', 'sage', 'olive', 'sand', 'tomato', 'red', 'ruby', 'crimson', 'pink', 'plum', 'purple', 'violet', 'iris', 'indigo', 'blue', 'cyan', 'teal', 'jade', 'green', 'grass', 'brown', 'bronze', 'gold', 'sky', 'mint', 'lime', 'yellow', 'amber', 'orange']
 

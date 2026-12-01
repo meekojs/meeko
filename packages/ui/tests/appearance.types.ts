@@ -33,8 +33,9 @@ appearance({ color: ['crimson'] })
 const selection = appearance({ variant: ['soft', 'plain'], color: ['info', 'auto'] })
 const tone: 'tone-info' = selection.variants.color.info
 const plain: '' = selection.variants.variant.plain
-const empty: [] = selection.compoundVariants
-void [tone, plain, empty]
+// @ts-expect-error No hay compuestas: el resultado sólo trae `variants`.
+void selection.compoundVariants
+void [tone, plain]
 // `auto`, el acento de la superficie, es un color más.
 const auto: ButtonThemeProps = { color: 'auto' }
 void auto

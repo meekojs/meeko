@@ -13,7 +13,7 @@ import type { ThemeVariants } from '../../utils/theme'
 
 import { appearance } from '../../theme/base/appearance'
 import { inProse } from '../../theme/base/prose'
-import { stillTreatments } from '../../theme/base/still'
+import { stillSelection } from '../../theme/base/still'
 import { paintedSurface, tintedColors } from '../../theme/base/surface'
 import { defineTheme } from '../../utils/theme'
 
@@ -29,7 +29,7 @@ const options = { variant: cardVariants, color: true, radius: true, elevation: t
 export const selection = appearance(options, { slot: 'base' })
 
 /** The treatments of the catalog for a static surface, without the pointer states. */
-const stillVariants = { ...selection.variants, variant: stillTreatments(selection.variants.variant) }
+const stillVariants = stillSelection(selection.variants)
 
 /** The elements of a card that hold its content: each one declares the context of a colored card. */
 const contentSlots = ['header', 'body', 'footer'] as const

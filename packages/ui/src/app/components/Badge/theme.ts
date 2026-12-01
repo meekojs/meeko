@@ -8,7 +8,7 @@
 import type { ThemeVariants } from '../../utils/theme'
 
 import { appearance } from '../../theme/base/appearance'
-import { stillTreatments } from '../../theme/base/still'
+import { stillSelection } from '../../theme/base/still'
 import { defineTheme } from '../../utils/theme'
 
 /** Tratamientos que admite un badge: los rellenos y los de borde del catálogo. */
@@ -17,7 +17,7 @@ export const badgeVariants = ['soft', 'solid', 'surface', 'outline'] as const
 const selection = appearance({ variant: badgeVariants, color: true, radius: true }, { slot: 'base' })
 
 /** The treatments of the catalog without the pointer states: a badge does not react to the pointer. */
-const stillVariants = { ...selection.variants, variant: stillTreatments(selection.variants.variant) }
+const stillVariants = stillSelection(selection.variants)
 
 /**
  * The neutral soft badge, the default one, reads the context with a border of its own: the background of a

@@ -1,3 +1,4 @@
+import { focusRing } from './focus'
 import { treatments } from './treatments'
 
 /**
@@ -118,7 +119,7 @@ export const variants = {
 	},
 
 	focusable: {
-		true: 'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-solid focus-visible:outline-ui-focus focus-visible:outline-offset-(--ui-focus-ring-offset) focus-visible:ring-(length:--ui-focus-halo-spread) focus-visible:ring-ui-focus/25',
+		true: focusRing,
 		false: '',
 	},
 

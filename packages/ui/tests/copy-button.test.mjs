@@ -58,7 +58,7 @@ test('UICopyButton waits hidden in SSR, as a neutral surface <button> with the U
 	// Without the script it cannot copy: hidden, keeping its place, so hydration moves nothing.
 	assert.ok(button.classes.includes('invisible'), button.tag)
 	// The look of a neutral surface UIButton, and the colors of the result where the text is not on a solid.
-	for (const name of ['bg-tone-2', 'tone-neutral', 'border-tone-6', 'text-tone-11', 'data-[copy-state=copied]:[color:var(--ui-copy-button-copied-color)]', 'data-[copy-state=failed]:[color:var(--ui-copy-button-failed-color)]']) assert.ok(button.classes.includes(name), name)
+	for (const name of ['bg-tone-2', 'tone-neutral', 'border-tone-6', 'text-tone-11', 'data-[copy-state=copied]:[color:var(--ui-copy-button-copied-color,var(--ui-tone-11))]', 'data-[copy-state=failed]:[color:var(--ui-copy-button-failed-color,var(--ui-tone-11))]']) assert.ok(button.classes.includes(name), name)
 	assert.match(html, /<button[^>]*>\s*Copiar\s*<\/button>/)
 	// The live region exists from the first paint, empty: only a result is announced.
 	assert.match(html, /<span role="status" class="sr-only"[^>]*><\/span>/)
@@ -73,7 +73,7 @@ test('UICopyButton with iconOnly is a ghost UIIconButton named by its label, wit
 	for (const name of ['bg-transparent', 'text-tone-11', 'tone-neutral', 'p-0', 'invisible']) assert.ok(button.classes.includes(name), name)
 	assert.match(html, new RegExp(`<path d="${icons.copy}"`))
 	assert.match(html, /role="tooltip"[^>]*>Copiar el token<\/span>/)
-	// The colors of the result read the tokens, never a value of their own.
+	// The text of the result is the tone of the result unless a token of the app replaces it.
 	assert.ok(button.classes.some((name) => name.includes('--ui-copy-button-copied-color')))
 })
 

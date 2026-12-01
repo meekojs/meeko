@@ -321,7 +321,7 @@ También incluye `UIApp` y `UIModal` para [modales](#modales), `UITable` para [t
 - **Accesible.** El resultado se anuncia en una región `role="status"` que existe desde el SSR, vacía hasta que hay algo que decir. Con `iconOnly` el nombre del botón no cambia: lo dice el aviso.
 - **Sin JavaScript.** No puede copiar, así que espera oculto (`visibility: hidden`, sin mover nada) hasta que se hidrata en un navegador que puede copiar.
 - **Eventos.** `copy` recibe el texto copiado y `copyError`, el error.
-- **Estado.** El botón lleva `data-copy-state` (`idle`, `copied` o `failed`). En todas las variantes salvo `solid` el resultado toma `--ui-copy-button-copied-color` y `--ui-copy-button-failed-color` (por defecto, `--ui-color-success-text` y `--ui-color-danger-text`); sobre un sólido, el texto conserva su color.
+- **Estado.** El botón lleva `data-copy-state` (`idle`, `copied` o `failed`). En todas las variantes salvo `solid` el botón toma el tono `success` o `danger` del resultado (texto, borde y relleno), tal como lo adapta la superficie más cercana, y `--ui-copy-button-copied-color` y `--ui-copy-button-failed-color`, que no vienen declarados, lo sustituyen en cualquier elemento; sobre un sólido, el texto conserva su color.
 - **Textos.** `label`, `copiedLabel` y `failedLabel`, o los mensajes `copyButton.copy`, `copyButton.copied` y `copyButton.failed` de [los textos](#textos-e-idiomas).
 - **Props.** `variant` (salvo `link`), `color`, `size`, `radius`, `disabled`, `tooltip` y `placement` (con `iconOnly`), `class` y `ui` (`base`, `status`); `id`, `aria-*` y `data-*` llegan al botón. `ui.defaults.copyButton` admite `variant`, `color`, `size`, `radius` y `class`. Es contenido de frase.
 - **Tipos.** `UICopyButtonProps` se importa desde `@meekojs/ui/runtime`.
@@ -879,27 +879,27 @@ Las escalas de un `tone-custom` y las mezclas de las superficies sólidas usan `
 
 La migración es un cambio que rompe: hay una sola implementación. Las props de los componentes y sus valores por defecto no cambian, y una página sin superficies de color se ve igual.
 
-| Antes                                                                                | Después                                                                                                     |
-| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `text-text`                                                                          | `text-ui-foreground`                                                                                        |
-| `text-text-soft`                                                                     | `text-ui-muted` (texto), `text-ui-subtle` (iconos y decoración), `placeholder:text-ui-placeholder`          |
-| `border-border`                                                                      | `border-ui-border`                                                                                          |
-| `border-border-strong`, `border-control-border`                                      | `border-ui-border-strong`                                                                                   |
-| `bg-control`, `bg-control-hover`, `bg-control-active` en campos y controles          | `bg-ui-control`, `bg-ui-control-hover`, `bg-ui-control-active`                                              |
-| `hover:bg-control-hover` en filas, opciones e items                                  | `hover:bg-ui-hover`; activo o seleccionado, `bg-ui-active` o `bg-ui-selected`                               |
-| `bg-surface`, `bg-surface-raised`, `bg-bg` en un componente que pinta una superficie | Una clase de superficie (`ui-surface-neutral`, `ui-surface-raised`…) con `bg-ui-surface text-ui-foreground` |
-| `bg-primary`, `bg-primary-9`, `text-primary-contrast` como acento                    | `bg-ui-accent`, `text-ui-accent-foreground`                                                                 |
-| `text-primary-text`, `text-primary-11` como acento                                   | `text-ui-accent-text`                                                                                       |
-| `bg-primary-soft`, `bg-primary-3`, `bg-primary-soft-hover`                           | `bg-ui-accent-soft`, `bg-ui-accent-soft-hover`                                                              |
-| `border-primary-border`, `border-primary-7`                                          | `border-ui-accent-border`                                                                                   |
-| `outline-ring`, `outline-(color:--ui-focus-ring-color)`, `border-ring`               | `outline-ui-focus` con el halo `ring-ui-focus/25`, `border-ui-focus`                                        |
-| `var(--ui-color-text)`, `var(--ui-color-border)`… en una regla de componente         | `var(--ui-foreground)`, `var(--ui-border)`…                                                                 |
-| `--ui-focus-ring-color`, `--ui-focus-ring`, `--ui-option-active-ring` en `:root`     | Son del contexto: se declaran en cada superficie y siguen su `--ui-focus`                                   |
-| `--ui-color-autofill` en los campos                                                  | `--ui-autofill` (`--ui-accent-2`); `--ui-color-autofill` se elimina                                         |
-| `bg-primary-9` con `color`/`variant` como compuestas color × variante                | `tone-primary bg-tone-9`: el color añade su clase de tono y la variante, sus clases                         |
-| `colorCompoundVariants`, `hueCompoundVariants`, `AppearanceCompound`                 | Se eliminan; `appearance()` devuelve `compoundVariants` vacío                                               |
-| `hues` de `@meekojs/ui/theme/hues` con sus compuestas                                | `{ names }`; los tonos son las clases `tone-<nombre>` de `@meekojs/ui/hues`                                 |
-| `pressedSolid`, `pressedSoft` y `softBorders` como matrices                          | Una entrada por variante con `tone-*`                                                                       |
+| Antes                                                                                | Después                                                                                                                          |
+| ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `text-text`                                                                          | `text-ui-foreground`                                                                                                             |
+| `text-text-soft`                                                                     | `text-ui-muted` (texto), `text-ui-subtle` (iconos y decoración), `placeholder:text-ui-placeholder`                               |
+| `border-border`                                                                      | `border-ui-border`                                                                                                               |
+| `border-border-strong`, `border-control-border`                                      | `border-ui-border-strong`                                                                                                        |
+| `bg-control`, `bg-control-hover`, `bg-control-active` en campos y controles          | `bg-ui-control`, `bg-ui-control-hover`, `bg-ui-control-active`                                                                   |
+| `hover:bg-control-hover` en filas, opciones e items                                  | `hover:bg-ui-hover`; activo o seleccionado, `bg-ui-active` o `bg-ui-selected`                                                    |
+| `bg-surface`, `bg-surface-raised`, `bg-bg` en un componente que pinta una superficie | Una clase de superficie (`ui-surface-neutral`, `ui-surface-raised`…) con `bg-ui-surface text-ui-foreground`                      |
+| `bg-primary`, `bg-primary-9`, `text-primary-contrast` como acento                    | `bg-ui-accent`, `text-ui-accent-foreground`                                                                                      |
+| `text-primary-text`, `text-primary-11` como acento                                   | `text-ui-accent-text`                                                                                                            |
+| `bg-primary-soft`, `bg-primary-3`, `bg-primary-soft-hover`                           | `bg-ui-accent-soft`, `bg-ui-accent-soft-hover`                                                                                   |
+| `border-primary-border`, `border-primary-7`                                          | `border-ui-accent-border`                                                                                                        |
+| `outline-ring`, `outline-(color:--ui-focus-ring-color)`, `border-ring`               | `outline-ui-focus` con el halo `ring-ui-focus/25`, `border-ui-focus`                                                             |
+| `var(--ui-color-text)`, `var(--ui-color-border)`… en una regla de componente         | `var(--ui-foreground)`, `var(--ui-border)`…                                                                                      |
+| `--ui-focus-ring`, `--ui-option-active-ring` en `:root`; `--ui-focus-ring-color`     | Son del contexto: se declaran en cada superficie y siguen su `--ui-focus`; `--ui-focus-ring-color` se elimina (usa `--ui-focus`) |
+| `--ui-color-autofill` en los campos                                                  | `--ui-autofill` (`--ui-accent-2`); `--ui-color-autofill` se elimina                                                              |
+| `bg-primary-9` con `color`/`variant` como compuestas color × variante                | `tone-primary bg-tone-9`: el color añade su clase de tono y la variante, sus clases                                              |
+| `colorCompoundVariants`, `hueCompoundVariants`, `AppearanceCompound`                 | Se eliminan; `appearance()` ya no devuelve `compoundVariants`                                                                    |
+| `hues` de `@meekojs/ui/theme/hues` con sus compuestas                                | `{ names }`; los tonos son las clases `tone-<nombre>` de `@meekojs/ui/hues`                                                      |
+| `pressedSolid`, `pressedSoft` y `softBorders` como matrices                          | Una entrada por variante con `tone-*`                                                                                            |
 
 Las utilidades antiguas siguen existiendo en `theme.css` para tu aplicación hasta que todos los componentes migren, y se retirarán después. Los valores concretos de cada cambio, en el [`CHANGELOG`](../packages/ui/CHANGELOG.md).
 

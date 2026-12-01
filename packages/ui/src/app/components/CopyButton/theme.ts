@@ -1,9 +1,12 @@
 import type { AppearanceColor, AppearanceRadius, AppearanceSize } from '../../theme/base/types'
 // What <UICopyButton> adds to the look of <UIButton> or of <UIIconButton>, which it paints: the color of the
-// result of the last copy, read from `data-copy-state` and its tokens (`--ui-copy-button-copied-color`,
-// `-failed-color`), only where the text is not on a solid; and the announcement for screen readers, which takes
-// no room. Its variants are those of <UIIconButton>, without classes of their own, so that `ui.defaults.copyButton`
-// accepts the same values: the component passes them on to the button it paints.
+// result of the last copy, read from `data-copy-state`, only where the text is not on a solid; and the announcement
+// for screen readers, which takes no room. The component gives the button the tone of the result (`tone-success` or
+// `tone-danger`, which the nearest surface adapts: adapted.css), so the text, the border and the fill are of one
+// color; the class below only makes the text follow that tone where the variant paints none (`plain`) and lets
+// `--ui-copy-button-copied-color` and `-failed-color`, which an app sets on any element, replace it. Its variants are
+// those of <UIIconButton>, without classes of their own, so that `ui.defaults.copyButton` accepts the same values:
+// the component passes them on to the button it paints.
 import type { ThemeVariants } from '../../utils/theme'
 
 import { variants } from '../../theme/base/variants'
@@ -31,7 +34,7 @@ export const copyButtonTheme = defineTheme({
 	compoundVariants: [
 		{
 			variant: iconButtonVariants.filter((variant) => variant !== 'solid'),
-			class: { base: 'data-[copy-state=copied]:[color:var(--ui-copy-button-copied-color)] data-[copy-state=failed]:[color:var(--ui-copy-button-failed-color)]' },
+			class: { base: 'data-[copy-state=copied]:[color:var(--ui-copy-button-copied-color,var(--ui-tone-11))] data-[copy-state=failed]:[color:var(--ui-copy-button-failed-color,var(--ui-tone-11))]' },
 		},
 	],
 })

@@ -45,7 +45,6 @@
 	/* Primary: --ui-color-primary-contrast comes with the other scales, below */
 	--ui-color-primary: var(--ui-color-primary-9);
 	--ui-color-primary-hover: var(--ui-color-primary-10);
-	--ui-color-primary-active: color-mix(in oklab, var(--ui-color-primary) 50%, var(--ui-color-primary-hover));
 	--ui-color-primary-soft: var(--ui-color-primary-3);
 	--ui-color-primary-soft-hover: var(--ui-color-primary-4);
 	--ui-color-primary-border: var(--ui-color-primary-7);
@@ -128,10 +127,6 @@
 	--ui-color-warning-contrast-hover: #ffffff;
 	--ui-color-danger-contrast: #ffffff;
 	--ui-color-danger-contrast-hover: #ffffff;
-	--ui-color-cyan-contrast: #000000;
-	--ui-color-cyan-contrast-hover: #ffffff;
-	--ui-color-orange-contrast: #ffffff;
-	--ui-color-orange-contrast-hover: #ffffff;
 	--ui-color-pink-contrast: #ffffff;
 	--ui-color-pink-contrast-hover: #ffffff;
 
@@ -331,9 +326,11 @@
 	--ui-sparkline-stroke-width: 1.5;
 	--ui-sparkline-area-opacity: 0.14;
 	--ui-sparkline-duration: 600ms;
-	/* <UICopyButton>: the color of the result of a copy, where its text is not on a solid */
-	--ui-copy-button-copied-color: var(--ui-color-success-text);
-	--ui-copy-button-failed-color: var(--ui-color-danger-text);
+	/*
+	 * <UICopyButton>: --ui-copy-button-copied-color and --ui-copy-button-failed-color, the color of the result of a
+	 * copy where its text is not on a solid, are not declared here: unset, the button takes the tone of the result
+	 * (success or danger) as its surface adapts it (a token of :root that read it would freeze the colors of the page).
+	 */
 	/* <progress>: its height, corners, track and bar; the indeterminate one moves a bar of this width (up to 50%) in this time */
 	--ui-progress-height: var(--ui-space-2);
 	--ui-progress-radius: var(--ui-radius-full);
@@ -396,10 +393,6 @@
 	--ui-color-warning-contrast-hover: #000000;
 	--ui-color-danger-contrast: #000000;
 	--ui-color-danger-contrast-hover: #000000;
-	--ui-color-cyan-contrast: #000000;
-	--ui-color-cyan-contrast-hover: #000000;
-	--ui-color-orange-contrast: #000000;
-	--ui-color-orange-contrast-hover: #000000;
 	--ui-color-pink-contrast: #000000;
 	--ui-color-pink-contrast-hover: #000000;
 }

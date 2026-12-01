@@ -810,27 +810,27 @@ The scales of a `tone-custom` and the mixes of the solid surfaces use `color-mix
 
 The migration is a breaking change: there is a single implementation. The props of the components and their defaults do not change, and a page without colored surfaces looks the same.
 
-| Before                                                                           | After                                                                                                |
-| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `text-text`                                                                      | `text-ui-foreground`                                                                                 |
-| `text-text-soft`                                                                 | `text-ui-muted` (text), `text-ui-subtle` (icons and decoration), `placeholder:text-ui-placeholder`   |
-| `border-border`                                                                  | `border-ui-border`                                                                                   |
-| `border-border-strong`, `border-control-border`                                  | `border-ui-border-strong`                                                                            |
-| `bg-control`, `bg-control-hover`, `bg-control-active` on fields and controls     | `bg-ui-control`, `bg-ui-control-hover`, `bg-ui-control-active`                                       |
-| `hover:bg-control-hover` on rows, options and items                              | `hover:bg-ui-hover`; active or selected, `bg-ui-active` or `bg-ui-selected`                          |
-| `bg-surface`, `bg-surface-raised`, `bg-bg` on a component that paints a surface  | A surface class (`ui-surface-neutral`, `ui-surface-raised`…) with `bg-ui-surface text-ui-foreground` |
-| `bg-primary`, `bg-primary-9`, `text-primary-contrast` as an accent               | `bg-ui-accent`, `text-ui-accent-foreground`                                                          |
-| `text-primary-text`, `text-primary-11` as an accent                              | `text-ui-accent-text`                                                                                |
-| `bg-primary-soft`, `bg-primary-3`, `bg-primary-soft-hover`                       | `bg-ui-accent-soft`, `bg-ui-accent-soft-hover`                                                       |
-| `border-primary-border`, `border-primary-7`                                      | `border-ui-accent-border`                                                                            |
-| `outline-ring`, `outline-(color:--ui-focus-ring-color)`, `border-ring`           | `outline-ui-focus` with the halo `ring-ui-focus/25`, `border-ui-focus`                               |
-| `var(--ui-color-text)`, `var(--ui-color-border)`… in a component rule            | `var(--ui-foreground)`, `var(--ui-border)`…                                                          |
-| `--ui-focus-ring-color`, `--ui-focus-ring`, `--ui-option-active-ring` on `:root` | They belong to the context: declared on every surface, they follow its `--ui-focus`                  |
-| `--ui-color-autofill` in fields                                                  | `--ui-autofill` (`--ui-accent-2`); `--ui-color-autofill` is removed                                  |
-| `bg-primary-9` with `color`/`variant` as color × variant compounds               | `tone-primary bg-tone-9`: the color adds its tone class and the variant, its classes                 |
-| `colorCompoundVariants`, `hueCompoundVariants`, `AppearanceCompound`             | Removed; `appearance()` returns an empty `compoundVariants`                                          |
-| `hues` of `@meekojs/ui/theme/hues` with its compounds                            | `{ names }`; the tones are the `tone-<name>` classes of `@meekojs/ui/hues`                           |
-| `pressedSolid`, `pressedSoft` and `softBorders` as matrices                      | One entry per variant with `tone-*`                                                                  |
+| Before                                                                           | After                                                                                                                                      |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `text-text`                                                                      | `text-ui-foreground`                                                                                                                       |
+| `text-text-soft`                                                                 | `text-ui-muted` (text), `text-ui-subtle` (icons and decoration), `placeholder:text-ui-placeholder`                                         |
+| `border-border`                                                                  | `border-ui-border`                                                                                                                         |
+| `border-border-strong`, `border-control-border`                                  | `border-ui-border-strong`                                                                                                                  |
+| `bg-control`, `bg-control-hover`, `bg-control-active` on fields and controls     | `bg-ui-control`, `bg-ui-control-hover`, `bg-ui-control-active`                                                                             |
+| `hover:bg-control-hover` on rows, options and items                              | `hover:bg-ui-hover`; active or selected, `bg-ui-active` or `bg-ui-selected`                                                                |
+| `bg-surface`, `bg-surface-raised`, `bg-bg` on a component that paints a surface  | A surface class (`ui-surface-neutral`, `ui-surface-raised`…) with `bg-ui-surface text-ui-foreground`                                       |
+| `bg-primary`, `bg-primary-9`, `text-primary-contrast` as an accent               | `bg-ui-accent`, `text-ui-accent-foreground`                                                                                                |
+| `text-primary-text`, `text-primary-11` as an accent                              | `text-ui-accent-text`                                                                                                                      |
+| `bg-primary-soft`, `bg-primary-3`, `bg-primary-soft-hover`                       | `bg-ui-accent-soft`, `bg-ui-accent-soft-hover`                                                                                             |
+| `border-primary-border`, `border-primary-7`                                      | `border-ui-accent-border`                                                                                                                  |
+| `outline-ring`, `outline-(color:--ui-focus-ring-color)`, `border-ring`           | `outline-ui-focus` with the halo `ring-ui-focus/25`, `border-ui-focus`                                                                     |
+| `var(--ui-color-text)`, `var(--ui-color-border)`… in a component rule            | `var(--ui-foreground)`, `var(--ui-border)`…                                                                                                |
+| `--ui-focus-ring`, `--ui-option-active-ring` on `:root`; `--ui-focus-ring-color` | They belong to the context: declared on every surface, they follow its `--ui-focus`; `--ui-focus-ring-color` is removed (use `--ui-focus`) |
+| `--ui-color-autofill` in fields                                                  | `--ui-autofill` (`--ui-accent-2`); `--ui-color-autofill` is removed                                                                        |
+| `bg-primary-9` with `color`/`variant` as color × variant compounds               | `tone-primary bg-tone-9`: the color adds its tone class and the variant, its classes                                                       |
+| `colorCompoundVariants`, `hueCompoundVariants`, `AppearanceCompound`             | Removed; `appearance()` no longer returns `compoundVariants`                                                                               |
+| `hues` of `@meekojs/ui/theme/hues` with its compounds                            | `{ names }`; the tones are the `tone-<name>` classes of `@meekojs/ui/hues`                                                                 |
+| `pressedSolid`, `pressedSoft` and `softBorders` as matrices                      | One entry per variant with `tone-*`                                                                                                        |
 
 The old utilities still exist in `theme.css` for your application until every component has migrated, and will be removed afterwards. The concrete values of each change are in the [`CHANGELOG`](../../packages/ui/CHANGELOG.md).
 

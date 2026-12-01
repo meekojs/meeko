@@ -65,13 +65,11 @@ export type SelectedVariants<T extends AppearanceOptions<H>, S = undefined, H ex
 }
 
 /**
- * Resultado de `appearance()`, listo para extenderse en `defineTheme()`. `compoundVariants` siempre está vacío: el
- * color y la variante pintan cada uno con sus clases. Se conserva para que `...appearance()` siga extendiendo una
- * receta junto a sus propias compuestas.
+ * Resultado de `appearance()`, listo para extenderse en `defineTheme()`. Sólo trae `variants`: el color y la variante
+ * pintan cada uno con sus clases, sin compuestas entre ellos.
  */
 export interface Appearance<T extends AppearanceOptions<H>, S = undefined, H extends boolean = false> {
 	variants: SelectedVariants<T, S, H>
-	compoundVariants: []
 }
 
 /** Props de una receta que habilita las propiedades principales del catálogo con sus colores semánticos. */

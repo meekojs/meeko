@@ -5,7 +5,7 @@ import { variants } from './variants'
 /**
  * Selecciona del catálogo las variantes que admite una receta, para extenderlas en `defineTheme()`. El color añade
  * la clase de su tono (`tone-primary`, `tone-auto`…) y la variante, sus clases sobre ese tono (`bg-tone-9`…): no
- * hay compuestas color × variante, y `compoundVariants` queda vacío.
+ * hay compuestas color × variante, así que el resultado sólo trae `variants`.
  *
  * Solo conoce los colores semánticos y `auto`. Los tonos crudos de Radix se habilitan pasando la paleta de
  * `@meekojs/ui/theme/hues` en `config.hues` (sus clases `tone-<nombre>` están en la hoja `@meekojs/ui/hues`). Con
@@ -35,5 +35,5 @@ export function appearance<const T extends AppearanceOptions<HasHues<C>>, const 
 		selected[key] = Object.fromEntries(names.map((value) => [value, target(source[value] ?? '')]))
 	}
 
-	return { variants: selected, compoundVariants: [] } as unknown as Appearance<T, SlotOf<C>, HasHues<C>>
+	return { variants: selected } as unknown as Appearance<T, SlotOf<C>, HasHues<C>>
 }
