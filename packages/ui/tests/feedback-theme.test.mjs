@@ -69,10 +69,10 @@ test('UIAlert and UIToast are soft by default, with the border of step 7, and ne
 		}
 	}
 	const alert = classes(alertTheme().base())
-	for (const name of ['border-border', 'bg-surface', 'text-text']) assert.ok(alert.includes(name), name)
+	for (const name of ['ui-surface-neutral', 'border-ui-border', 'bg-ui-surface', 'text-ui-foreground']) assert.ok(alert.includes(name), name)
 	const toast = classes(toastTheme().base())
-	for (const name of ['border-border', 'bg-surface-raised', 'text-text']) assert.ok(toast.includes(name), name)
-	assert.ok(!toast.includes('bg-surface'))
+	for (const name of ['ui-surface-raised', 'border-ui-border', 'bg-ui-surface', 'text-ui-foreground']) assert.ok(toast.includes(name), name)
+	assert.ok(!toast.includes('ui-surface-neutral'))
 	// The other treatments come from the catalog.
 	for (const variant of ['surface', 'outline', 'solid']) {
 		const base = classes(alertTheme({ variant, color: 'danger' }).base())
@@ -95,6 +95,6 @@ test('UISparkline paints step 11 of its color, the soft text when neutral, and t
 
 test('a danger item of UIMenu has the danger text and its soft background under the pointer and the focus', () => {
 	const item = classes(menuTheme().item({ color: 'danger' }))
-	for (const name of ['text-danger-11', 'not-aria-disabled:hover:bg-danger-3', 'not-aria-disabled:focus:bg-danger-3']) assert.ok(item.includes(name), name)
-	assert.ok(!classes(menuTheme().item()).includes('text-danger-11'))
+	for (const name of ['tone-danger', 'text-tone-11', 'not-aria-disabled:hover:bg-tone-3', 'not-aria-disabled:focus:bg-tone-3']) assert.ok(item.includes(name), name)
+	assert.ok(!classes(menuTheme().item()).includes('text-tone-11'))
 })

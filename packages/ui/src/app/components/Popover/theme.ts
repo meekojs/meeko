@@ -3,14 +3,16 @@
 // slides out of its trigger on the side it opens: --popover-from is where it starts, and the script of
 // ../../utils/popover.ts gives --popover-offset, the only free number. Each property is set by one part only: the
 // padding, the shadow, the radius and the text change with the role, so they live in `role` and not in the base.
+// The content is a raised surface (styles/surfaces.css): it declares the colors of the context again for what it
+// holds, so a field, a button with `color="auto"` or a menu item inside it reads them from the popover and not
+// from the page or the surface that opened it. `surface` (a CSS color) turns it into a surface of that color.
 import type { ThemeVariants } from '../../utils/theme'
 
+import { focusRing } from '../../theme/base/focus'
 import { defineTheme } from '../../utils/theme'
 
 /** The focus ring of a trigger, also the one of <UITooltip> and <UIHint>. */
-export const triggerFocusRing = 'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-(color:--ui-focus-ring-color) focus-visible:outline-offset-(--ui-focus-ring-offset) focus-visible:outline-solid'
-
-const focusRing = triggerFocusRing
+export const triggerFocusRing = focusRing
 
 /**
  * Receta del contenido de `UIPopover`, el elemento con `popover`: `role` (`none`, `menu`, `dialog` o `tooltip`),
@@ -38,7 +40,7 @@ export const popoverTheme = defineTheme({
 		'supports-[-webkit-hyphenate-limit-before:2]:motion-safe:open:animate-[ui-popover-in_var(--ui-duration-base)_ease-out]',
 		'supports-[-webkit-hyphenate-limit-before:2]:motion-safe:not-open:transition-[opacity,translate,display,overlay] supports-[-webkit-hyphenate-limit-before:2]:motion-safe:not-open:transition-discrete supports-[-webkit-hyphenate-limit-before:2]:motion-safe:not-open:duration-(--ui-duration-base) supports-[-webkit-hyphenate-limit-before:2]:motion-safe:not-open:ease-out',
 		'motion-reduce:[translate:none] motion-reduce:transition-none motion-reduce:duration-0',
-		'border-(length:--ui-border-width) border-solid border-border bg-surface-raised font-sans text-text',
+		'ui-surface-raised border-(length:--ui-border-width) border-solid border-ui-border bg-ui-surface font-sans text-ui-foreground',
 	],
 	variants: {
 		/** The ARIA pattern of the content: `none` for a list that names its own role, such as <UISelect> and <UICombobox>. */
@@ -82,9 +84,9 @@ export const popoverTheme = defineTheme({
 export const popoverTriggerTheme = defineTheme({
 	base: [
 		'inline-flex min-h-(--ui-control-height-md) cursor-pointer items-center p-(--ui-control-padding-md)',
-		'rounded-md border-(length:--ui-border-width) border-solid border-border-strong',
-		'bg-control hover:bg-control-hover aria-expanded:bg-control-hover',
-		'font-sans text-control-md leading-tight font-control tracking-snug text-text',
+		'rounded-md border-(length:--ui-border-width) border-solid border-ui-border-strong',
+		'bg-ui-control hover:bg-ui-control-hover aria-expanded:bg-ui-control-hover',
+		'font-sans text-control-md leading-tight font-control tracking-snug text-ui-foreground',
 		'transition-[background-color] duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none motion-reduce:duration-0',
 		focusRing,
 	],

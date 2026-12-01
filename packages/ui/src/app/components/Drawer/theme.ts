@@ -58,28 +58,28 @@ export const drawerTheme = defineTheme({
 	slots: {
 		base: [
 			'fixed inset-y-0 m-0 h-dvh max-h-none w-[min(var(--ui-drawer-width),calc(100vw-var(--ui-space-12)))] max-w-none p-0',
-			'[border-block:0] bg-surface-raised font-sans text-md text-text [box-shadow:var(--ui-shadow-lg)]',
+			'ui-surface-raised [border-block:0] bg-ui-surface font-sans text-md text-ui-foreground [box-shadow:var(--ui-shadow-lg)]',
 			...slide,
 			...root,
 		],
 		// The button that opens it is a neutral outline button of ../Button/theme.ts: `ui.trigger` adds to it.
 		trigger: '',
 		panel: 'flex h-full flex-col',
-		heading: 'flex flex-none items-center justify-between gap-3 border-b-(length:--ui-border-width) border-b-border px-4 py-3',
+		heading: 'flex flex-none items-center justify-between gap-3 border-b-(length:--ui-border-width) border-b-ui-border px-4 py-3',
 		title: 'm-0 text-lg leading-snug font-semibold tracking-tight',
 		close: [
 			'inline-flex size-(--ui-control-height-md) flex-none cursor-pointer items-center justify-center',
-			'rounded-md [border:0] bg-transparent text-text-soft hover:bg-control-hover hover:text-text',
+			'rounded-md [border:0] bg-transparent text-ui-muted hover:bg-ui-hover hover:text-ui-foreground',
 			focusRing,
 		],
 		body: 'min-h-0 flex-1 overflow-y-auto overscroll-contain p-4',
-		footer: 'flex flex-none flex-wrap gap-2 border-t-(length:--ui-border-width) border-t-border px-4 py-3',
+		footer: 'flex flex-none flex-wrap gap-2 border-t-(length:--ui-border-width) border-t-ui-border px-4 py-3',
 	},
 	variants: {
 		side: {
 			start: {
 				base: [
-					'start-0 end-auto [border-inline-start:0] [border-inline-end:var(--ui-border-width)_solid_var(--ui-color-border)]',
+					'start-0 end-auto [border-inline-start:0] [border-inline-end:var(--ui-border-width)_solid_var(--ui-border)]',
 					'[--drawer-shift:-100%] rtl:[--drawer-shift:100%]',
 					'[:root:not([data-meeko-ui-scrollbar-gutter]):has(&:modal)]:bg-overlay-solid',
 					leaves.left,
@@ -88,10 +88,11 @@ export const drawerTheme = defineTheme({
 			},
 			end: {
 				base: [
-					'start-auto end-0 [border-inline-end:0] [border-inline-start:var(--ui-border-width)_solid_var(--ui-color-border)]',
+					'start-auto end-0 [border-inline-end:0] [border-inline-start:var(--ui-border-width)_solid_var(--ui-border)]',
 					'[--drawer-shift:100%] rtl:[--drawer-shift:-100%]',
-					// Where the gutter stays, the panel touches it: the root takes its color.
-					'[:root:not([data-meeko-ui-scrollbar-gutter]):has(&:modal)]:bg-surface-raised',
+					// Where the gutter stays, the panel touches it: the root takes its color. The root is not inside the panel, so it
+					// reads the token of the raised surface, not the context (a `surface` of its own leaves the gutter raised).
+					'[:root:not([data-meeko-ui-scrollbar-gutter]):has(&:modal)]:bg-(--ui-color-surface-raised)',
 					leaves.right,
 					leaves.rtlLeft,
 				],

@@ -5,6 +5,7 @@
 
 	import { uiTheme } from '../../utils/defaults'
 	import { uiMessages } from '../../utils/messages'
+	import { customSurface } from '../Card/theme'
 	import { emptyTheme } from './theme'
 
 	const props = defineProps<UIEmptyProps>()
@@ -18,7 +19,10 @@
 </script>
 
 <template>
-	<div bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })">
+	<div
+		bind:class="classes.value.base({ class: [props.surface ? customSurface : undefined, theme.ui.base, theme.class] })"
+		bind:style="props.surface ? '--ui-surface-source: ' + props.surface : undefined"
+	>
 		<p bind:class="classes.value.title({ class: theme.ui.title })">
 			<render
 				if:when="snippets.title"

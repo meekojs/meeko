@@ -20,8 +20,21 @@ export type UIToastProps = UIThemeProps<
 		actions?: Snippet<[]>
 		/** Tratamiento visual: `soft`, `surface`, `outline` o `solid`; `"soft"` por defecto. */
 		variant?: UIMessageVariant
-		/** Color semántico; `"neutral"` por defecto. `danger` se anuncia con `role="alert"`. */
+		/**
+		 * Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`; `"neutral"` por
+		 * defecto. `danger` se anuncia con `role="alert"`. El host de `UIApp` pinta la notificación, así que `auto` es el
+		 * acento del contexto de la app, no el de donde se llamó a `useToast().add()`.
+		 */
 		color?: UIMessageColor
+		/**
+		 * Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): la notificación es
+		 * un sólido de ese color, con el texto que más contraste le da. Gana a `variant` y `color`. Va en
+		 * `--ui-surface-source`, con la clase `ui-surface`.
+		 *
+		 * @since 1.15.0
+		 * @example `useToast().add({ text: 'Plan activado', surface: '#7c3aed' })`
+		 */
+		surface?: string
 		/** Milisegundos hasta cerrar; cero conserva el aviso. Se pausa con hover o foco. */
 		duration?: number
 		/** Nombre accesible del cierre. */

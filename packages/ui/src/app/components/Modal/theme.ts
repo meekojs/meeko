@@ -8,14 +8,14 @@ import { focusRing } from '../../theme/base/focus'
 import { defineTheme } from '../../utils/theme'
 
 /**
- * The dialog without its place or its size, which <UICommandPalette> shares: the surface, the stack, the
+ * The dialog without its place or its size, which <UICommandPalette> shares: the raised surface (styles/surfaces.css: what it holds reads its colors), the stack, the
  * entrance, the backdrop and the exit. A dialog behind another one steps back and does not take the pointer;
  * only the top one darkens the page.
  */
 export const modalSurface = [
 	'box-border max-w-none overflow-hidden p-0 open:flex open:flex-col',
-	'rounded-xl border-(length:--ui-border-width) border-solid border-border bg-surface-raised [box-shadow:var(--ui-shadow-lg)]',
-	'font-sans text-md text-text',
+	'ui-surface-raised rounded-xl border-(length:--ui-border-width) border-solid border-ui-border bg-ui-surface [box-shadow:var(--ui-shadow-lg)]',
+	'font-sans text-md text-ui-foreground',
 	'[translate:0_calc(var(--ui-modal-depth,0)*var(--ui-modal-stack-offset)*-1)] [scale:calc(1-var(--ui-modal-depth,0)*var(--ui-modal-stack-scale))]',
 	'data-meeko-ui-modal-behind:pointer-events-none data-[meeko-ui-modal-state=closing]:pointer-events-none',
 	// The entrance is CSS: it does not block the page, and WebKit does not paint a modal that opens inside a
@@ -52,16 +52,16 @@ export const modalTheme = defineTheme({
 		base: ['m-auto max-h-[calc(100dvh-var(--ui-space-8))]', ...modalSurface],
 		heading: 'flex flex-none items-start justify-between gap-4 px-5 pt-5 max-phone:px-4 max-phone:pt-4',
 		title: 'm-0 text-xl leading-snug font-semibold tracking-tight',
-		description: 'mx-0 mt-1.5 mb-0 leading-normal text-text-soft',
+		description: 'mx-0 mt-1.5 mb-0 leading-normal text-ui-muted',
 		close: [
 			'-mt-2 -mr-2 mb-0 ml-0 inline-flex size-(--ui-control-height-md) flex-none cursor-pointer items-center justify-center p-0',
-			'rounded-md [border:0] bg-transparent text-text-soft hover:bg-control-active hover:text-text',
+			'rounded-md [border:0] bg-transparent text-ui-muted hover:bg-ui-active hover:text-ui-foreground',
 			focusRing,
 		],
 		body: 'min-h-0 overflow-auto overscroll-contain p-5 max-phone:p-4',
 		footer: [
 			'flex flex-none flex-wrap justify-end gap-2 px-5 py-3 max-phone:px-4 max-phone:py-4',
-			'border-t-(length:--ui-border-width) [border-top-style:solid] border-t-border',
+			'border-t-(length:--ui-border-width) [border-top-style:solid] border-t-ui-border',
 		],
 	},
 	variants: {

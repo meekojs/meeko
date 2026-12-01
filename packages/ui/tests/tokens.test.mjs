@@ -263,7 +263,7 @@ test('what must differ from a surface does not rest on --ui-color-control, which
 	const { tableTheme: table } = await import('../dist/app/components/Table/theme.js')
 	assert.match(cardTheme({ variant: 'soft' }).base(), /(^| )bg-ui-control-hover( |$)/)
 	assert.match(linkCardTheme().base(), /(^| )not-disabled:hover:bg-ui-control-hover( |$)/)
-	assert.match(table().bodyRow(), /(^| )hover:bg-control-hover( |$)/)
+	assert.match(table().bodyRow(), /(^| )hover:bg-ui-hover( |$)/)
 })
 
 test('nothing mentions the removed --meeko-ui-* variables', async () => {

@@ -29,6 +29,15 @@ export type UILocaleSuggestionProps = UIThemeProps<
 		readonly goLabel?: string
 		/** Texto del botón para quedarse. */
 		readonly stayLabel?: string
+		/**
+		 * Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): el aviso es un
+		 * sólido de ese color, con el texto que más contraste le da, y lo que lleva dentro toma colores derivados de
+		 * él, en lugar de los de la superficie elevada. Va en `--ui-surface-source`, con la clase `ui-surface`.
+		 *
+		 * @since 1.15.0
+		 * @example `<UILocaleSuggestion surface="#7c3aed" … />`
+		 */
+		readonly surface?: string
 		/** Clases adicionales del elemento raíz; equivale a `ui.base`. */
 		readonly class?: string
 	}

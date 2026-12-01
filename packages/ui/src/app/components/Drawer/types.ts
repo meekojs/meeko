@@ -58,6 +58,15 @@ export type UIDrawerProps = UIThemeProps<
 		readonly closedBy?: UIDrawerClosedBy
 		/** Seguir un enlace del panel lo cierra; `true` por defecto. */
 		readonly closeOnNavigate?: boolean
+		/**
+		 * Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): el panel es un
+		 * sólido de ese color, con el texto que más contraste le da, y lo que lleva dentro toma colores derivados de
+		 * él, en lugar de los de la superficie elevada. Va en `--ui-surface-source`, con la clase `ui-surface`.
+		 *
+		 * @since 1.15.0
+		 * @example `<UIDrawer title="Menú" surface="#7c3aed">…</UIDrawer>`
+		 */
+		readonly surface?: string
 		/** Clases adicionales del `<dialog>`; equivale a `ui.base`. */
 		readonly class?: string
 	}

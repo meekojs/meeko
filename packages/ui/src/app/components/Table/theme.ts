@@ -8,7 +8,7 @@ import { inProse } from '../../theme/base/prose'
 import { defineTheme } from '../../utils/theme'
 
 /** The line under a row; the last row of the body, and the foot, have none. */
-const rowLine = '[border-bottom:var(--ui-border-width)_solid_var(--ui-color-border)]'
+const rowLine = '[border-bottom:var(--ui-border-width)_solid_var(--ui-border)]'
 
 /**
  * Receta de `UITable`: `layout`, `density`, `hideCaption`, `numeric`, `nowrap` y `rowHeader`, con los slots `base`
@@ -27,7 +27,7 @@ export const tableTheme = defineTheme({
 		// `relative`: what a cell hides for a screen reader stays inside this box, and never widens the page.
 		base: ['relative max-w-full overflow-x-auto overscroll-x-contain', focusRing, inProse],
 		table: [
-			'w-full border-separate border-spacing-0 bg-surface text-left font-sans text-md text-text tabular-nums',
+			'ui-surface-neutral w-full border-separate border-spacing-0 bg-ui-surface text-left font-sans text-md text-ui-foreground tabular-nums',
 			// A table scrolls before a word breaks, also inside a card, whose text may break anywhere.
 			'[overflow-wrap:normal]',
 			// A row is scanned: a link the app writes in a cell marks itself when the pointer reaches it.
@@ -37,15 +37,15 @@ export const tableTheme = defineTheme({
 			// does not count for the width of the column, so a grid column stays inside the table.
 			'[&_code]:font-mono [&_code]:text-(length:--ui-prose-code-size) [&_code]:[overflow-wrap:break-word]',
 		],
-		caption: 'text-text-soft [text-align:inherit]',
+		caption: 'text-ui-muted [text-align:inherit]',
 		section: '',
 		row: '',
-		bodyRow: 'hover:bg-control-hover',
-		headerCell: ['align-middle font-medium whitespace-nowrap text-text-soft', rowLine],
+		bodyRow: 'hover:bg-ui-hover',
+		headerCell: ['align-middle font-medium whitespace-nowrap text-ui-muted', rowLine],
 		cell: ['align-middle [tr:last-child>&]:[border-bottom:0]', rowLine],
 		// The one cell that says the table has no rows.
 		empty: '',
-		footerCell: 'align-middle [border-top:var(--ui-border-width)_solid_var(--ui-color-border)]',
+		footerCell: 'align-middle [border-top:var(--ui-border-width)_solid_var(--ui-border)]',
 	},
 	variants: {
 		layout: {
@@ -85,7 +85,7 @@ export const tableTheme = defineTheme({
 		},
 		/** A header of a row, in the body: it keeps the color of the text. */
 		rowHeader: {
-			true: { cell: 'font-medium text-text' },
+			true: { cell: 'font-medium text-ui-foreground' },
 			false: '',
 		},
 	},

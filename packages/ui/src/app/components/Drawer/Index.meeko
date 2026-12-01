@@ -10,6 +10,7 @@
 	import { mountModalDialog } from '../../utils/modal-dialog'
 	import { followsLink } from '../../utils/navigation'
 	import { buttonTheme } from '../Button/theme'
+	import { customSurface } from '../Card/theme'
 	import * as Icon from '../internal/Icon.meeko'
 	import { drawerTheme } from './theme'
 
@@ -97,7 +98,8 @@
 	<dialog
 		ref:dialog
 		bind:id="dialogId()"
-		bind:class="classes().base({ class: [theme.ui.base, theme.class] })"
+		bind:class="classes().base({ class: [props.surface ? customSurface : undefined, theme.ui.base, theme.class] })"
+		bind:style="props.surface ? '--ui-surface-source: ' + props.surface : undefined"
 		bind:closedby="props.closedBy"
 		bind:aria-labelledby="dialogId() + '-title'"
 		on:click="onDialogClick"

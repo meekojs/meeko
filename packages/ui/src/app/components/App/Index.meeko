@@ -58,6 +58,7 @@
 			bind:actions="entry.actions"
 			bind:variant="entry.variant"
 			bind:color="entry.color"
+			bind:surface="entry.surface"
 			bind:duration="entry.duration"
 			bind:closeLabel="entry.closeLabel"
 			bind:ui="entry.ui"

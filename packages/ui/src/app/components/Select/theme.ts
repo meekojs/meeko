@@ -4,13 +4,11 @@
 // one part only.
 import type { ThemeVariants } from '../../utils/theme'
 
+import { focusRingInset } from '../../theme/base/focus'
 import { defineTheme } from '../../utils/theme'
 
-/** The focus ring inside a box that clips it, such as the clear button at the end of the trigger. */
-const insetRing = 'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-(color:--ui-focus-ring-color) focus-visible:-outline-offset-(--ui-focus-ring-width) focus-visible:outline-solid'
-
 /** A line of soft text in the list: the name of a group, nothing found or loading. */
-export const selectNote = 'px-2 py-1.5 text-sm/[inherit] text-text-soft'
+export const selectNote = 'px-2 py-1.5 text-sm/[inherit] text-ui-muted'
 
 /**
  * What <UISelect> and <UICombobox> share: the root dims itself when disabled and holds the clear button over the
@@ -25,7 +23,7 @@ export const selectRoot = {
 		trigger: 'cursor-pointer text-start',
 		/** The value in the trigger, or the placeholder without a value. */
 		value: '',
-		placeholder: 'text-text-soft',
+		placeholder: 'text-ui-placeholder',
 		/** The listbox, inside the content of the <UIPopover> that paints its box. */
 		list: '',
 		group: '',
@@ -33,14 +31,14 @@ export const selectRoot = {
 		/** An option: the keyboard ring when active, bold when chosen, dimmed when it cannot be chosen. */
 		option: [
 			'cursor-pointer rounded-sm px-2 py-1.5',
-			'data-active:bg-control-active data-active:[box-shadow:var(--ui-option-active-ring)] data-selected:font-semibold',
+			'data-active:bg-ui-active data-active:[box-shadow:var(--ui-option-active-ring)] data-selected:font-semibold',
 			'data-disabled:cursor-not-allowed data-disabled:opacity-(--ui-opacity-disabled)',
 		],
 		/** A square as tall as the control, at the end of the trigger. */
 		clear: [
 			'absolute end-0 bottom-0 inline-flex size-(--ui-control-height-md) cursor-pointer items-center justify-center',
-			'rounded-md [border:0] bg-transparent font-sans text-xl leading-none font-regular text-text-soft hover:text-text',
-			insetRing,
+			'rounded-md [border:0] bg-transparent font-sans text-xl leading-none font-regular text-ui-muted hover:text-ui-foreground',
+			focusRingInset,
 		],
 	},
 	variants: {
@@ -91,11 +89,11 @@ export const selectTheme = defineTheme({
 		value: 'min-w-0 flex-1 truncate',
 		placeholder: [selectRoot.slots.placeholder, 'min-w-0 flex-1 truncate'],
 		/** The chevron at the end of the trigger: it turns while the list is open. */
-		chevron: 'text-text-soft transition-[rotate] duration-(--ui-duration-base) ease-out in-aria-expanded:rotate-180 motion-reduce:transition-none motion-reduce:duration-0',
+		chevron: 'text-ui-muted transition-[rotate] duration-(--ui-duration-base) ease-out in-aria-expanded:rotate-180 motion-reduce:transition-none motion-reduce:duration-0',
 		groupLabel: [selectNote, 'font-regular'],
 		/** The content of an option and, at its end, the mark of the chosen one. */
 		option: [...selectRoot.slots.option, 'flex items-center gap-2'],
-		indicator: 'ms-auto text-primary-text',
+		indicator: 'ms-auto text-ui-accent-text',
 	},
 })
 

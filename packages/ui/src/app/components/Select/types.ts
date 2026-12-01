@@ -122,6 +122,14 @@ export interface SelectBaseProps<T> {
 	readonly class?: string
 	/** Clases de la caja flotante de la lista, el contenido del `<UIPopover>`. */
 	readonly listClass?: string
+	/**
+	 * Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`) en lugar de la
+	 * superficie elevada de la caja de la lista, el contenido del `<UIPopover>`. Va en `--ui-surface-source`.
+	 *
+	 * @since 1.15.0
+	 * @example `<UISelect surface="#7c3aed" … />`
+	 */
+	readonly surface?: string
 	/** Dónde se abre la lista; `"bottom-start"` por defecto. */
 	readonly placement?: PopoverPlacement
 	/** Separación en píxeles entre el disparador y la lista; por defecto, 4 en `<UISelect>` y 0 en `<UICombobox>`. */

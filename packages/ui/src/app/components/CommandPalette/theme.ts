@@ -5,15 +5,13 @@
 // and <small> as the excerpt; the dialog paints every <mark> as what was found.
 import type { ThemeVariants } from '../../utils/theme'
 
+import { focusRing } from '../../theme/base/focus'
 import { defineTheme } from '../../utils/theme'
 import { modalSurface } from '../Modal/theme'
 
-/** The focus ring of the trigger and the close button. */
-const focusRing = 'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-(color:--ui-focus-ring-color) focus-visible:outline-offset-(--ui-focus-ring-offset) focus-visible:outline-solid'
-
 /** A key of a shortcut, in the trigger and in the close button. */
 const kbd = [
-	'[&_kbd]:rounded-xs [&_kbd]:border-(length:--ui-border-width) [&_kbd]:border-solid [&_kbd]:border-border [&_kbd]:bg-bg-subtle [&_kbd]:px-1 [&_kbd]:py-0',
+	'[&_kbd]:rounded-xs [&_kbd]:border-(length:--ui-border-width) [&_kbd]:border-solid [&_kbd]:border-ui-border [&_kbd]:bg-[color-mix(in_oklab,var(--ui-foreground)_4%,var(--ui-surface))] [&_kbd]:px-1 [&_kbd]:py-0',
 	'[&_kbd]:font-mono [&_kbd]:text-xs [&_kbd]:leading-normal [&_kbd]:font-medium',
 ]
 
@@ -36,8 +34,8 @@ export const commandPaletteTheme = defineTheme({
 		/** The trigger: a phone keeps the icon, since the label and the shortcut do not fit and it has no keyboard for them. */
 		trigger: [
 			'box-border inline-flex min-h-(--ui-control-height-md) min-w-(--ui-command-trigger-width) cursor-pointer items-center gap-2 py-0 pr-1 pl-2',
-			'rounded-md border-(length:--ui-border-width) border-solid border-border-strong bg-control hover:bg-control-hover',
-			'font-sans text-control-md leading-snug font-regular text-text-soft hover:text-text',
+			'rounded-md border-(length:--ui-border-width) border-solid border-ui-border-strong bg-ui-control hover:bg-ui-control-hover',
+			'font-sans text-control-md leading-snug font-regular text-ui-muted hover:text-ui-foreground',
 			'transition-[background-color,color] duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none motion-reduce:duration-0',
 			focusRing,
 			...kbd,
@@ -51,30 +49,30 @@ export const commandPaletteTheme = defineTheme({
 			...modalSurface,
 			'mx-auto mt-(--ui-command-offset) mb-auto',
 			'w-[min(var(--ui-command-width),calc(100vw-var(--ui-space-8)))] max-h-[min(var(--ui-command-max-height),calc(100dvh-var(--ui-space-16)))]',
-			'[&_mark]:rounded-xs [&_mark]:bg-primary-soft [&_mark]:text-primary-text',
+			'[&_mark]:rounded-xs [&_mark]:bg-ui-accent-soft [&_mark]:text-ui-accent-text',
 		],
 		/** The field has no outline of its own: its line shows where the keyboard is. */
 		field: [
-			'flex flex-none items-center gap-3 px-4 py-3 text-text-soft',
-			'border-b-(length:--ui-border-width) [border-bottom-style:solid] border-b-border has-[input:focus-visible]:border-b-primary',
+			'flex flex-none items-center gap-3 px-4 py-3 text-ui-muted',
+			'border-b-(length:--ui-border-width) [border-bottom-style:solid] border-b-ui-border has-[input:focus-visible]:border-b-ui-focus',
 			'transition-[border-color] duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none motion-reduce:duration-0',
 		],
 		icon,
 		input: [
 			'min-w-0 flex-1 bg-transparent [border:0] [outline:0]',
-			'font-sans text-lg leading-normal font-regular text-text caret-primary placeholder:text-text-soft',
+			'font-sans text-lg leading-normal font-regular text-ui-foreground caret-ui-accent placeholder:text-ui-placeholder',
 			'[&::-webkit-search-cancel-button]:hidden',
 		],
-		close: ['flex-none cursor-pointer rounded-sm [border:0] bg-transparent p-0', ...kbd, 'hover:[&_kbd]:text-text', focusRing],
-		status: 'flex-none text-sm leading-relaxed text-text-soft not-empty:p-4',
+		close: ['flex-none cursor-pointer rounded-sm [border:0] bg-transparent p-0', ...kbd, 'hover:[&_kbd]:text-ui-foreground', focusRing],
+		status: 'flex-none text-sm leading-relaxed text-ui-muted not-empty:p-4',
 		list: 'm-0 min-h-0 flex-1 list-none overflow-y-auto overscroll-contain p-1.5',
 		/** A row: indented under its parent, and with the keyboard ring when it is the active one. */
 		row: [
 			'box-border block w-full cursor-pointer px-3 py-2 data-[depth=1]:ms-4 data-[depth=1]:w-[calc(100%-var(--ui-space-4))]',
-			'rounded-sm [border:0] bg-transparent hover:bg-control-active aria-selected:bg-control-active aria-selected:[box-shadow:var(--ui-option-active-ring)]',
-			'[font:inherit] text-start text-text [text-decoration:none]',
+			'rounded-sm [border:0] bg-transparent hover:bg-ui-active aria-selected:bg-ui-active aria-selected:[box-shadow:var(--ui-option-active-ring)]',
+			'[font:inherit] text-start text-ui-foreground [text-decoration:none]',
 			'[&_strong]:block [&_strong]:font-medium',
-			'[&_small]:mt-0.5 [&_small]:block [&_small]:text-sm [&_small]:leading-normal [&_small]:text-text-soft',
+			'[&_small]:mt-0.5 [&_small]:block [&_small]:text-sm [&_small]:leading-normal [&_small]:text-ui-muted',
 		],
 	},
 })

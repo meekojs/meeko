@@ -110,7 +110,8 @@ export interface PopoverSnippets {
 /**
  * Props de la etiqueta propia `<UIPopover>`: un contenido en la capa superior (`popover`),
  * anclado a su disparador con *CSS anchor positioning*; un navegador que no lo tenga lo abre sin
- * anclar. El modelo por defecto (`model="open"`) es la señal de apertura. Se
+ * anclar. El contenido es una superficie elevada (`ui-surface-raised`): lo que lleva dentro toma sus colores y no
+ * los de la página ni los de la superficie donde se abrió. El modelo por defecto (`model="open"`) es la señal de apertura. Se
  * autoimporta en `app/` como el resto de tipos de las etiquetas.
  * @since 1.8.0
  * @example
@@ -133,6 +134,14 @@ export interface UIPopoverProps {
 	readonly role?: PopoverRole
 	/** `aria-label` del contenido. Sin ella, un menú o un diálogo se nombran con el disparador. */
 	readonly label?: string
+	/**
+	 * Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`) en lugar de la
+	 * superficie elevada: el contenido es un sólido de ese color, con el texto que más contraste le da, y lo que
+	 * lleva dentro toma colores derivados de él. Va en `--ui-surface-source`, con la clase `ui-surface`.
+	 * @since 1.15.0
+	 * @example `<UIPopover surface="#7c3aed"><snippet name="trigger">Plan</snippet>Contenido</UIPopover>`
+	 */
+	readonly surface?: string
 	/** Clases del contenido, el elemento con `popover`. */
 	readonly class?: string
 	/** Clases del `<button>` disparador que pinta Meeko. */

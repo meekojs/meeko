@@ -7,6 +7,7 @@
 	import { uiTheme } from '../../utils/defaults'
 	import { uiMessages } from '../../utils/messages'
 	import { mountModalDialog } from '../../utils/modal-dialog'
+	import { customSurface } from '../Card/theme'
 	import { modalHeadingAlone, modalTheme } from './theme'
 
 	const props = defineProps<UIModalProps>()
@@ -51,7 +52,8 @@
 <template>
 	<dialog
 		ref:dialog
-		bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
+		bind:class="classes.value.base({ class: [props.surface ? customSurface : undefined, theme.ui.base, theme.class] })"
+		bind:style="props.surface ? '--ui-surface-source: ' + props.surface : undefined"
 		bind:closedby="props.closeOnEscape === false ? 'none' : props.closeOnBackdrop === false ? 'closerequest' : 'any'"
 		bind:aria-labelledby="id + '-title'"
 		bind:aria-describedby="props.description ? id + '-description' : undefined"

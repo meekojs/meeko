@@ -30,6 +30,7 @@
 		bind:closeDelay="props.closeDelay"
 		bind:triggerId="props.triggerId"
 		bind:class="theme.class"
+		bind:surface="props.surface"
 		><snippet
 			name="anchor"
 			params="trigger"

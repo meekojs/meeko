@@ -7,6 +7,7 @@
 	import { icons } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
 	import { withViewTransition } from '../../utils/view-transition'
+	import { customSurface } from '../Card/theme'
 	import * as Icon from '../internal/Icon.meeko'
 	import { toastPlacement, toastTheme } from './theme'
 
@@ -92,7 +93,8 @@
 	<div
 		ref:element
 		if:when="visible.value"
-		bind:class="classes.value.base({ class: [props.hosted ? toastPlacement.hosted : toastPlacement.alone, theme.ui.base] })"
+		bind:class="classes.value.base({ class: [props.hosted ? toastPlacement.hosted : toastPlacement.alone, props.surface ? customSurface : undefined, theme.ui.base] })"
+		bind:style="props.surface ? '--ui-surface-source: ' + props.surface : undefined"
 		bind:popover="props.hosted ? undefined : 'manual'"
 		on:mouseenter="enter"
 		on:mouseleave="leave"

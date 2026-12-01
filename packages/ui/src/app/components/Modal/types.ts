@@ -82,7 +82,9 @@ export type ModalResolver = (...request: ModalArgs) => Promise<ResolvedComponent
 export type ModalDismissReason = 'escape' | 'backdrop' | 'button' | 'native'
 
 /**
- * Props de `<UIModal>`, un `<dialog>` modal nativo con título, cuerpo y pie opcional.
+ * Props de `<UIModal>`, un `<dialog>` modal nativo con título, cuerpo y pie opcional. El diálogo es una superficie
+ * elevada: lo que lleva dentro (campos, botones con `color="auto"`) toma los colores del diálogo y no los de la página
+ * ni los de la superficie que lo abrió. Si lo abre `useModal()`, lo pinta `UIApp`, no el sitio de la llamada.
  * @since 1.10.0
  * @example
  * ```html
@@ -106,6 +108,15 @@ export type UIModalProps = UIThemeProps<
 		closeButton?: boolean
 		/** Nombre accesible del botón de cierre; usa los mensajes de UI por defecto. */
 		closeLabel?: string
+		/**
+		 * Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): el diálogo es un
+		 * sólido de ese color, con el texto que más contraste le da, y lo que lleva dentro toma colores derivados de
+		 * él, en lugar de los de la superficie elevada. Va en `--ui-surface-source`, con la clase `ui-surface`.
+		 *
+		 * @since 1.15.0
+		 * @example `<UIModal title="Aviso" surface="#7c3aed" model="open">…</UIModal>`
+		 */
+		surface?: string
 		/** Clases adicionales del `<dialog>`; equivale a `ui.base`. */
 		class?: string
 	}

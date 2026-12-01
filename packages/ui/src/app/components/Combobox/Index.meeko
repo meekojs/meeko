@@ -50,6 +50,7 @@
 			bind:offset="props.offset ?? 0"
 			bind:triggerId="combobox.triggerId.value"
 			bind:class="props.listClass"
+			bind:surface="props.surface"
 			><snippet name="anchor">
 				<button
 					if:when="!props.searchable"

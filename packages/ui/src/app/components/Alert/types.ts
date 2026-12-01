@@ -5,7 +5,9 @@ import type { alertTheme, UIMessageColor, UIMessageVariant } from './theme'
 
 /**
  * Aviso con acciones y cierre opcionales, con la receta `alertTheme` de `@meekojs/ui/theme`: tratamiento (`variant`) y
- * color semántico (`color`). Sin ellas es `soft` y `neutral`, la superficie de la página con su borde.
+ * color (`color`). Sin ellas es `soft` y `neutral`, una superficie neutra con su borde. Un aviso con fondo (`soft`,
+ * `surface`, `solid`) es una superficie: su contenido (un `<UIButton color="auto">`, un enlace) toma sus colores;
+ * `outline` toma los de la superficie en la que está.
  *
  * @since 1.12.0 `variant` y `color` sustituyen a `tone`.
  * @example `<UIAlert color="warning" title="Sin conexión" description="Vuelve a intentarlo." />`
@@ -16,8 +18,20 @@ export type UIAlertProps = Omit<ElementAttributes<'section'>, 'title' | 'role' |
 		{
 			/** Tratamiento visual: `soft`, `surface`, `outline` o `solid`; `"soft"` por defecto. */
 			variant?: UIMessageVariant
-			/** Color semántico: `primary`, `secondary`, `neutral`, `success`, `info`, `warning` o `danger`; `"neutral"` por defecto. */
+			/**
+			 * Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`, el acento de la
+			 * superficie en la que está; `"neutral"` por defecto.
+			 */
 			color?: UIMessageColor
+			/**
+			 * Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): el aviso es un
+			 * sólido de ese color, con el texto que más contraste le da. Gana a `variant` y `color`, que no pintan el
+			 * fondo. Va en `--ui-surface-source`, con la clase `ui-surface`.
+			 *
+			 * @since 1.15.0
+			 * @example `<UIAlert surface="#7c3aed" title="Novedad" />`
+			 */
+			surface?: string
 			/** Título visible. */
 			title?: string
 			/** Contenido breve del aviso. */

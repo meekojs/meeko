@@ -72,9 +72,9 @@ test('page recipes follow the layout and the columns of the body', () => {
 })
 
 test('locale and theme toggle recipes keep their base and merge the class of the consumer', () => {
-	has(localeSwitcherTheme().base(), 'inline-flex', 'border-border')
-	has(localeSuggestionTheme().base(), 'fixed', 'bg-surface-raised')
-	assert.ok(!localeSuggestionTheme().base({ class: 'bg-red-500' }).includes('bg-surface-raised'))
+	has(localeSwitcherTheme().base(), 'inline-flex', 'border-ui-border')
+	has(localeSuggestionTheme().base(), 'fixed', 'ui-surface-raised', 'bg-ui-surface')
+	assert.ok(!localeSuggestionTheme().base({ class: 'bg-red-500' }).split(' ').includes('bg-ui-surface'))
 	has(themeToggleTheme().button(), 'min-h-(--ui-control-height-md)', 'bg-control')
 	has(themeToggleTheme({ mode: 'select' }).button(), 'min-h-(--ui-control-height-sm)', 'bg-transparent')
 	assert.ok(!themeToggleTheme().button({ class: 'bg-red-500' }).split(' ').includes('bg-control'))

@@ -16,7 +16,9 @@ interface UIMenuItemBase {
 	/** Identificador libre del ítem, para reconocerlo en el evento `select`. */
 	readonly value?: string
 	/**
-	 * `"danger"` para una acción destructiva o que no se puede deshacer; `"neutral"` por defecto.
+	 * `"danger"` para una acción destructiva o que no se puede deshacer, `"auto"` para el acento de la superficie
+	 * del menú (`primary` en un menú normal) y `"neutral"` por defecto. Un ítem `danger` o `auto` usa la escala de
+	 * su tono: sus pasos 11 (texto) y 3 (fondo al apuntar).
 	 *
 	 * @since 1.12.0 sustituye a `tone`.
 	 */
@@ -165,6 +167,15 @@ export type UIMenuProps = UIVariantSlots<typeof menuTheme> & {
 	readonly offset?: number
 	/** `id` del disparador; por defecto, uno de `useId`. Con el snippet `anchor`, el `id` que lleva. */
 	readonly triggerId?: string
+	/**
+	 * Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`) en lugar de la
+	 * superficie elevada de la lista. Va en `--ui-surface-source`; véase `UIPopover`. Los ítems `danger` y
+	 * `auto` toman la escala del tono, que no cambia con ella: úsala con `neutral`.
+	 *
+	 * @since 1.15.0
+	 * @example `<UIMenu surface="#7c3aed" triggerLabel="Acciones" bind:items="items" />`
+	 */
+	readonly surface?: string
 	/** Clases adicionales de la lista, el elemento con `popover`; equivale a `ui.base`. */
 	readonly class?: string
 }

@@ -9,7 +9,7 @@ import type { ThemeVariants } from '../../utils/theme'
 import { defineTheme } from '../../utils/theme'
 
 /**
- * Receta de `UIMenu`: `color`, el de un ítem (`neutral` o `danger`), con los slots `base` (la lista), `trigger`,
+ * Receta de `UIMenu`: `color`, el de un ítem (`neutral`, `danger` o `auto`), con los slots `base` (la lista), `trigger`,
  * `chevron`, `item`, `icon`, `label`, `shortcut` y `separator`. El disparador toma el aspecto de `buttonTheme`.
  *
  * @example
@@ -38,15 +38,17 @@ export const menuTheme = defineTheme({
 		/** The text of an item: it takes the free width, so the shortcut goes to the end. */
 		label: 'min-w-0 flex-1',
 		/** The shortcut of an item, after its text: a reminder, the app is the one that listens to it. */
-		shortcut: 'ms-4 rounded-none [border:0] bg-transparent p-0 font-sans text-sm leading-snug font-regular text-text-soft',
+		shortcut: 'ms-4 rounded-none [border:0] bg-transparent p-0 font-sans text-sm leading-snug font-regular text-ui-muted',
 		/** A line between two groups of items. */
-		separator: 'my-1 block h-(--ui-border-width) bg-border',
+		separator: 'my-1 block h-(--ui-border-width) bg-ui-border',
 	},
 	variants: {
-		/** The color of an item: `danger` for an action that destroys or cannot be undone. */
+		/** The color of an item: `danger` for an action that destroys or cannot be undone, `auto` for the accent of its context. */
 		color: {
 			neutral: '',
-			danger: { item: 'text-danger-11 not-aria-disabled:hover:bg-danger-3 not-aria-disabled:focus:bg-danger-3' },
+			danger: { item: 'tone-danger text-tone-11 not-aria-disabled:hover:bg-tone-3 not-aria-disabled:focus:bg-tone-3' },
+			/** The accent of the surface the menu is on: the scale of its context, as `color="auto"` of a button. */
+			auto: { item: 'tone-auto text-tone-11 not-aria-disabled:hover:bg-tone-3 not-aria-disabled:focus:bg-tone-3' },
 		},
 	},
 	defaultVariants: {
@@ -57,5 +59,5 @@ export const menuTheme = defineTheme({
 /** Variantes de la receta de `UIMenu`, derivadas de `menuTheme`. */
 export type MenuThemeProps = ThemeVariants<typeof menuTheme>
 
-/** Color de un ítem de `UIMenu`: `neutral` o `danger`, para una acción destructiva. */
+/** Color de un ítem de `UIMenu`: `neutral`, `danger`, para una acción destructiva, o `auto`, el acento del contexto. */
 export type UIMenuItemColor = NonNullable<MenuThemeProps['color']>

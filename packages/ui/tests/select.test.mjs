@@ -198,7 +198,7 @@ test('the trigger is a field, and class, ui and ui.defaults reach every part', a
 	assert.ok(!trigger.includes('bg-ui-control') && !trigger.includes('block'), 'the class of the consumer wins over the recipe')
 	assert.ok(classes(tag(html, /data-meeko-select-value/)).includes('my-value'))
 	assert.ok(classes(tag(html, /data-meeko-select-placeholder/)).includes('my-placeholder'))
-	assert.ok(classes(tag(html, /data-meeko-select-placeholder/)).includes('text-text-soft'))
+	assert.ok(classes(tag(html, /data-meeko-select-placeholder/)).includes('text-ui-placeholder'))
 	const chevron = classes(tag(html, /<svg/))
 	for (const name of ['app-chevron', 'my-chevron', 'in-aria-expanded:rotate-180', 'transition-[rotate]', 'motion-reduce:transition-none']) assert.ok(chevron.includes(name), name)
 	assert.ok(classes(tag(html, /role="listbox"/)).includes('my-listbox'))

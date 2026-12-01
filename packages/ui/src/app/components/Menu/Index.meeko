@@ -96,6 +96,7 @@
 		bind:offset="props.offset ?? 4"
 		bind:triggerId="props.triggerId"
 		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
+		bind:surface="props.surface"
 		><snippet
 			name="anchor"
 			params="trigger"

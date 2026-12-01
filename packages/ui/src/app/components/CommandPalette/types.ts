@@ -101,6 +101,15 @@ export interface UICommandPaletteProps<T> extends UIVariantSlots<typeof commandP
 	readonly trigger?: boolean
 	/** Con `false`, ni `Ctrl` o `⌘` + `K` ni `/` abren la paleta. */
 	readonly shortcut?: boolean
+	/**
+	 * Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): el diálogo es un
+	 * sólido de ese color, con el texto que más contraste le da, y lo que lleva dentro toma colores derivados de
+	 * él, en lugar de los de la superficie elevada. Va en `--ui-surface-source`, con la clase `ui-surface`.
+	 *
+	 * @since 1.15.0
+	 * @example `<UICommandPalette surface="#7c3aed" … />`
+	 */
+	readonly surface?: string
 	/** Clases del diálogo. */
 	readonly class?: string
 	/** Clases del botón que abre la paleta. */

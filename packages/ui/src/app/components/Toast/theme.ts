@@ -1,14 +1,17 @@
 // The look of <UIToast> and of the host of the toasts in <UIApp>: the box, the actions and the close button of
-// <UIAlert> (../../theme/base/message.ts), raised and in the corner. What stays in feedback.css: the pseudo-elements of the View
+// <UIAlert> (../../theme/base/message.ts), raised and in the corner. A toast with a background is a surface, as an
+// alert; the neutral one is the raised surface. It is painted in <UIApp>, so its context is the one of the app and
+// not the one of the place where `useToast().add()` was called. What stays in feedback.css: the pseudo-elements of the View
 // Transition that closes a toast, which belong to the document, and the keyframes.
 import type { ThemeVariants } from '../../utils/theme'
 
 import { messageActions, messageBox, messageCompounds, messageDismiss, messageSelection } from '../../theme/base/message'
 import { defineTheme } from '../../utils/theme'
+import { messageDismissHover, messageSurfaces } from '../Alert/theme'
 
 /**
  * Receta de `UIToast`: los `variant` y `color` de `UIAlert`, con los slots `base`, `content`, `message`, `actions` y
- * `dismiss`. Sin ellas es `soft` y `neutral`: la superficie elevada, con su sombra.
+ * `dismiss`. Sin ellas es `soft` y `neutral`: la superficie elevada, con su sombra. Con fondo es una superficie, como `UIAlert`.
  *
  * @example
  * ```ts
@@ -32,10 +35,10 @@ export const toastTheme = defineTheme({
 		content: 'min-w-0 flex-1',
 		message: 'm-0 text-inherit',
 		actions: messageActions,
-		dismiss: messageDismiss,
+		dismiss: [messageDismiss, messageDismissHover],
 	},
 	variants: messageSelection.variants,
-	compoundVariants: messageCompounds('border-border bg-surface-raised text-text'),
+	compoundVariants: [...messageSurfaces, ...messageCompounds('ui-surface-raised border-ui-border bg-ui-surface text-ui-foreground')],
 	defaultVariants: { variant: 'soft', color: 'neutral' },
 })
 

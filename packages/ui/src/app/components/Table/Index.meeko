@@ -4,6 +4,7 @@
 
 	import { uiTheme } from '../../utils/defaults'
 	import { uiMessages } from '../../utils/messages'
+	import { customSurface } from '../Card/theme'
 	import { tableTheme } from './theme'
 
 	const props = defineProps<UITableProps<T>>({ layout: 'native', hideHeader: false })
@@ -69,8 +70,8 @@
 	>
 		<table
 			role="table"
-			bind:class="classes.table({ ...variants(), class: [theme.ui.table, theme.class] })"
-			bind:style="'--table-columns: ' + (props.gridColumns ?? gridTemplate())"
+			bind:class="classes.table({ ...variants(), class: [props.surface ? customSurface : undefined, theme.ui.table, theme.class] })"
+			bind:style="(props.surface ? '--ui-surface-source: ' + props.surface + '; ' : '') + '--table-columns: ' + (props.gridColumns ?? gridTemplate())"
 		>
 			<caption
 				if:when="props.caption || snippets.caption"

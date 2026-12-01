@@ -32,6 +32,15 @@ export type UITableProps<T extends object> = Omit<
 			hideHeader?: boolean
 			/** Texto sin filas. */
 			emptyText?: string
+			/**
+			 * Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): la tabla es un
+			 * sólido de ese color, con el texto que más contraste le da. Sustituye a la superficie neutra. Va en
+			 * `--ui-surface-source`, con la clase `ui-surface`.
+			 *
+			 * @since 1.15.0
+			 * @example `<UITable surface="#7c3aed" … />`
+			 */
+			surface?: string
 			/** Clases adicionales de la `<table>`; las del contenedor que la desplaza van en `ui.base`. */
 			class?: string
 		}

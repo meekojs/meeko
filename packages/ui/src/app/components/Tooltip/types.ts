@@ -43,6 +43,14 @@ export interface UITooltipProps {
 	readonly delay?: number
 	/** Milisegundos antes de cerrar al salir el puntero; `150` por defecto. */
 	readonly closeDelay?: number
+	/**
+	 * Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`) en lugar de la
+	 * superficie elevada del tooltip. Va en `--ui-surface-source`; véase `UIPopover`.
+	 *
+	 * @since 1.15.0
+	 * @example `<UITooltip text="Nuevo" surface="#7c3aed">…</UITooltip>`
+	 */
+	readonly surface?: string
 	/** Clases del tooltip. */
 	readonly class?: string
 	/** Clases del `<button>` disparador que pinta Meeko. */

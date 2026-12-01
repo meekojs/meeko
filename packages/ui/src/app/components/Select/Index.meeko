@@ -51,6 +51,7 @@
 			bind:offset="props.offset ?? 4"
 			bind:triggerId="select.triggerId.value"
 			bind:class="popoverClass.value"
+			bind:surface="props.surface"
 			><snippet
 				name="anchor"
 				params="popover"

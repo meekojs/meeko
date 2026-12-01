@@ -9,6 +9,7 @@
 	import { createCommandPalette } from '../../utils/command-palette'
 	import { uiTheme } from '../../utils/defaults'
 	import { commandPaletteStatusText, uiMessages } from '../../utils/messages'
+	import { customSurface } from '../Card/theme'
 	import { commandPaletteTheme } from './theme'
 
 	const props = defineProps<UICommandPaletteProps<T>>()
@@ -64,7 +65,8 @@
 	><dialog
 		ref:dialog
 		closedby="any"
-		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
+		bind:class="classes.base({ class: [props.surface ? customSurface : undefined, theme.ui.base, theme.class] })"
+		bind:style="props.surface ? '--ui-surface-source: ' + props.surface : undefined"
 		bind:aria-label="props.label ?? text.label"
 		on:keydown="palette.keydown"
 		><div bind:class="classes.field({ class: theme.ui.field })"
