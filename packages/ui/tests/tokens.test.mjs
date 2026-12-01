@@ -250,7 +250,8 @@ test('component sheets and components have no colour, size, time or weight outsi
 	const sources = [...sheets, ...(await Promise.all(meeko.map(async (name) => [name, await readFile(new URL(name.replaceAll('\\', '/'), components), 'utf8')]))), ...recipes]
 	for (const [name, css] of sources) {
 		assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b(?![\w-])(?=[\s;,)])/, `${name}: a hex colour`)
-		assert.doesNotMatch(css, /\brgba?\(|\bhsla?\(|\boklch\(/, `${name}: a colour function`)
+		// A relative color (`oklch(from var(--…) …)`) derives from a token: only a literal one is a colour of its own.
+		assert.doesNotMatch(css, /\brgba?\(|\bhsla?\(|\boklch\((?!from\b)/, `${name}: a colour function`)
 		assert.doesNotMatch(css, /(?<![\w-])\d*\.?\d+(?:px|rem|em|ms|s)\b/, `${name}: a size or a duration`)
 		assert.doesNotMatch(css, /\b(?:font-weight|line-height|opacity|letter-spacing):\s*[\d.]/, `${name}: a type or opacity value`)
 	}
@@ -631,16 +632,30 @@ test('every surface declares again the whole context, and what derives from it, 
 	assert.equal(solid['--ui-accent-9'], 'var(--ui-tone-contrast)')
 	assert.equal(solid['--ui-accent-contrast'], 'var(--ui-tone-9)')
 	assert.equal(solid['--ui-focus'], 'var(--ui-tone-contrast)')
+	// A solid and its contrast are a pair of about 4.6:1 at worst: its secondary text is the text itself.
+	assert.equal(solid['--ui-foreground-muted'], 'var(--ui-tone-contrast)')
+	// Its fills mix the shade, which without relative color is the contrast and with it moves away from the text.
+	assert.equal(solid['--ui-surface-shade'], 'var(--ui-tone-contrast)')
+	for (const name of ['--ui-control', '--ui-control-hover', '--ui-hover', '--ui-accent-2', '--ui-accent-3', '--ui-accent-4']) assert.match(solid[name], /^color-mix\(in oklab, var\(--ui-surface-shade\) \d+%, var\(--ui-tone-9\)\)$/, name)
+	assert.match(css, /@supports \(color: oklch\(from red l c h\)\) \{\s*\.ui-surface-solid,\s*\.ui-surface \{\s*--ui-surface-shade: oklch\(from color-mix\(in oklab, var\(--ui-tone-9\) 40%, var\(--ui-tone-contrast\)\)/)
 	assert.deepEqual(rulesOf(css, '.ui-surface'), { ...solid, ...rulesOf(css, '.ui-surface'), '--ui-surface': solid['--ui-surface'] }, 'the custom surface is a solid one')
 	// A soft one keeps the scale of its tone as its accent, moved off the steps of its background.
 	const soft = rulesOf(css, '.ui-surface-soft')
 	assert.equal(soft['--ui-surface'], 'var(--ui-tone-3)')
-	assert.equal(soft['--ui-accent-9'], 'var(--ui-tone-9)')
+	// The fill of a checked control goes a little towards step 12, to reach 3:1 on step 3 in the dark scales, and the
+	// text of the accent a third of the way, to reach 4.5:1 on the fills above step 3.
+	assert.equal(soft['--ui-accent-9'], 'color-mix(in oklab, var(--ui-tone-9) 95%, var(--ui-tone-12))')
+	assert.equal(rulesOf(css, '.ui-surface-subtle')['--ui-accent-9'], 'var(--ui-tone-9)')
+	assert.equal(soft['--ui-accent-11'], 'color-mix(in oklab, var(--ui-tone-11) 65%, var(--ui-tone-12))')
+	// A text with a meaning keeps its tone in a neutral context and takes the text of a colored one.
+	for (const selector of [':root', '[data-theme]', '.ui-surface-neutral', '.ui-surface-raised']) assert.equal(rulesOf(css, selector)['--ui-status-text'], 'initial', selector)
+	assert.equal(solid['--ui-status-text'], 'var(--ui-tone-contrast)')
+	assert.equal(soft['--ui-status-text'], 'var(--ui-tone-12)')
 	assert.notEqual(soft['--ui-accent-3'], soft['--ui-surface'])
 	assert.equal(rulesOf(css, '.ui-surface-subtle')['--ui-surface'], 'var(--ui-tone-2)')
 	// The panel is never the surface itself, so that a quote or a keycap shows on every one of them.
 	for (const selector of ['.ui-surface-neutral', '.ui-surface-raised', '.ui-surface-solid', '.ui-surface-soft', '.ui-surface-subtle', '.ui-surface']) assert.notEqual(rulesOf(css, selector)['--ui-panel'], rulesOf(css, selector)['--ui-surface'], `${selector}: the panel differs from the surface`)
-	assert.match(rulesOf(css, '.ui-surface-solid')['--ui-panel'], /^color-mix\(in oklab, var\(--ui-tone-contrast\) \d+%, var\(--ui-tone-9\)\)$/)
+	assert.match(rulesOf(css, '.ui-surface-solid')['--ui-panel'], /^color-mix\(in oklab, var\(--ui-surface-shade\) \d+%, var\(--ui-tone-9\)\)$/)
 	// The accent of the native controls and the caret follow the nearest surface too, so they go on every one.
 	const native = css.match(/:root,\n\[data-theme\],\n\.ui-surface,\n[^{]*\{[^}]*accent-color: var\(--ui-accent-9\);[^}]*caret-color: var\(--ui-accent-11\);/)
 	assert.ok(native && ['.ui-surface-solid', '.ui-surface-soft', '.ui-surface-subtle', '.ui-surface-neutral', '.ui-surface-raised'].every((selector) => native[0].includes(`${selector},\n`) || native[0].includes(`${selector} {`)), 'every context sets accent-color and caret-color')
@@ -684,7 +699,9 @@ test('a tone points at the existing pairs of its scale, and tone-auto at the acc
 	for (const step of steps) assert.equal(auto[`--ui-tone-${step}`], `var(--ui-accent-${step})`)
 	// The custom tone needs contrast-color() or relative color for its text, with a fallback without either.
 	assert.match(css, /@supports \(color: contrast-color\(red\)\) \{[^]*--ui-tone-contrast: contrast-color\(var\(--ui-tone-9\)\);/)
-	assert.match(css, /@supports \(color: oklch\(from red l c h\)\)/)
+	// Without it, white or black by the relative luminance of WCAG 2 (pow() for the sRGB curve), with 0.1791 as the threshold.
+	assert.match(css, /@supports \(color: color\(from red srgb calc\(pow\(r, 2\.2\)\) g b\)\) \{[^]*--ui-tone-luminance: color\(from var\(--ui-tone-9\) srgb calc\(0\.2126 \* pow\(clamp\(0, r, 1\), 2\.2\) \+ 0\.7152 \* pow\(clamp\(0, g, 1\), 2\.2\) \+ 0\.0722 \* pow\(clamp\(0, b, 1\), 2\.2\)\) 0 0\);[^]*--ui-tone-contrast: color\(from var\(--ui-tone-luminance\) srgb clamp\(0, \(0\.1791 - r\) \* 10000, 1\)/)
+	assert.doesNotMatch(css, /0\.57 - l/, 'no longer the OKLCH lightness')
 	assert.match(rulesOf(css, '.tone-custom')['--ui-tone-contrast'], /^var\(--ui-surface-foreground, black\)$/)
 })
 

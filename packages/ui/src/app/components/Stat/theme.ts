@@ -15,6 +15,12 @@ export const dataTerm = 'text-sm/[inherit] text-ui-muted'
 /** A value, and its figures in columns. */
 export const dataValue = 'm-0 tabular-nums'
 
+/**
+ * The text of a color with a meaning: step 11 of its tone, unless the surface it is on sets `--ui-status-text`
+ * (styles/surfaces.css), as the colored ones do.
+ */
+const statusText = 'text-[color:var(--ui-status-text,var(--ui-tone-11))]'
+
 /** The context under a value. */
 export const dataDetail = [dataValue, dataTerm]
 
@@ -83,13 +89,16 @@ export const statTheme = defineTheme({
 			},
 		},
 		/**
-		 * Good, bad or neither: the direction of the change against the one that is good. It carries a meaning, so the
-		 * good and the bad keep their own tone (`tone-success`, `tone-danger`) on any surface; the neutral one is the text.
+		 * Good, bad or neither: the direction of the change against the one that is good. On the page and on a neutral
+		 * surface the good and the bad keep their own tone (`tone-success`, `tone-danger`, step 11); on a colored surface
+		 * step 11 of another tone does not reach 4.5:1 (on a solid it can be the same color), so they take
+		 * `--ui-status-text`, the text of that surface, and the arrow, the sign and the sentence for screen readers
+		 * tell the direction. The neutral one is the text.
 		 */
 		color: {
 			neutral: { delta: 'text-ui-foreground' },
-			success: { delta: 'tone-success text-tone-11' },
-			danger: { delta: 'tone-danger text-tone-11' },
+			success: { delta: ['tone-success', statusText] },
+			danger: { delta: ['tone-danger', statusText] },
 		},
 		/** The arrow of a flat change points to the end of the line, in either direction of the text. */
 		direction: {

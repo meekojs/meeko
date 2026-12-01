@@ -22,6 +22,10 @@ export const segment = [
 	'relative rounded-md',
 	'transition-[background-color,color] duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none motion-reduce:duration-0',
 	'[&:hover:not(:has(:disabled,:checked))]:bg-ui-control-hover has-checked:bg-ui-accent-soft has-checked:font-semibold has-checked:text-ui-accent-text',
+	// Its fill is next to the track in lightness: a frame of the strong border (3:1 on the surface) tells the checked
+	// segment by more than color and weight, and an outline does it under forced colors, which drop the shadow.
+	'has-checked:shadow-[inset_0_0_0_var(--ui-border-width)_var(--ui-border-strong)]',
+	'forced-colors:has-checked:outline-(length:--ui-border-width) forced-colors:has-checked:outline-solid forced-colors:has-checked:-outline-offset-(--ui-border-width)',
 	// The ring of `focusRing` (theme/base/focus.ts), on the label that holds the focused input.
 	'has-focus-visible:outline-(length:--ui-focus-ring-width) has-focus-visible:outline-solid has-focus-visible:outline-ui-focus/25 contrast-more:has-focus-visible:outline-ui-focus',
 ]

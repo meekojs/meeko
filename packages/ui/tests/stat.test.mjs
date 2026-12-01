@@ -94,7 +94,7 @@ test('UIStat with a change formats it in the locale, with its arrow, its tone an
 	assert.ok(!root.classes.includes('grid-cols-[minmax(0,1fr)_auto]'), 'one column without a trend')
 	const [, change] = definitions(html)
 	assert.ok(change.classes.includes('text-sm/[inherit]'))
-	assert.match(change.content, /<span class="(?=[^"]*\btone-success\b)[^"]*\btext-tone-11\b[^"]*">/, 'up is good by default')
+	assert.match(change.content, /<span class="(?=[^"]*\btone-success\b)[^"]*text-\[color:var\(--ui-status-text,var\(--ui-tone-11\)\)\][^"]*">/, 'up is good by default: step 11 of its tone, or the text of a colored surface')
 	assert.match(change.content, new RegExp(`<path d="${icons.arrowUp}"`))
 	assert.match(change.content, /<span aria-hidden="true">\+12,5\u00a0%<\/span>/)
 	assert.match(change.content, /<span class="sr-only">Sube 12,5\u00a0%<\/span>/)
@@ -102,11 +102,11 @@ test('UIStat with a change formats it in the locale, with its arrow, its tone an
 
 	// Down is bad, unless down is good; zero is neutral, with the arrow to the end of the line.
 	const down = await render(context, '<UIStat label="Conversión" value="3 %" bind:change="-3" />')
-	assert.match(down, /tone-danger[^"]*text-tone-11/)
+	assert.match(down, /tone-danger[^"]*--ui-status-text,var\(--ui-tone-11\)/)
 	assert.match(down, new RegExp(`<path d="${icons.arrowDown}"`))
 	assert.match(down, /<span aria-hidden="true">-3\u00a0%<\/span><span class="sr-only">Baja 3\u00a0%<\/span>/)
 	const faster = await render(context, '<UIStat label="Tiempo de respuesta" value="180 ms" bind:change="-12" good="down" changeFormat="number" />')
-	assert.match(faster, /tone-success[^"]*text-tone-11/)
+	assert.match(faster, /tone-success[^"]*--ui-status-text,var\(--ui-tone-11\)/)
 	assert.match(faster, /<span aria-hidden="true">-12<\/span><span class="sr-only">Baja 12<\/span>/)
 	const flat = await render(context, '<UIStat label="Errores" value="0" bind:change="0" />')
 	assert.match(flat, /<span class="[^"]*text-ui-foreground[ "]/)
@@ -120,10 +120,10 @@ test('UIStat with a change formats it in the locale, with its arrow, its tone an
 
 test('UIStat takes a change already formatted, whose sign gives the direction, and changeDirection when it does not', async (context) => {
 	const html = await render(context, '<UIStat label="Pedidos" value="320" change="−8 pedidos" />')
-	assert.match(html, /tone-danger[^"]*text-tone-11/)
+	assert.match(html, /tone-danger[^"]*--ui-status-text,var\(--ui-tone-11\)/)
 	assert.match(html, /<span aria-hidden="true">−8 pedidos<\/span><span class="sr-only">Baja 8 pedidos<\/span>/)
 	const unsigned = await render(context, '<UIStat label="Puesto" value="3.º" change="2 puestos" changeDirection="down" good="down" />')
-	assert.match(unsigned, /tone-success[^"]*text-tone-11/)
+	assert.match(unsigned, /tone-success[^"]*--ui-status-text,var\(--ui-tone-11\)/)
 	assert.match(unsigned, /<span class="sr-only">Baja 2 puestos<\/span>/)
 })
 

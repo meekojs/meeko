@@ -51,8 +51,11 @@ export const neutralText = { color: 'neutral', variant: ['outline', 'subtle', 'g
 
 const neutralSurface = { color: 'neutral', variant: 'surface', class: { base: 'border-ui-border bg-ui-surface text-ui-foreground', description: 'text-ui-muted' } } as const
 
-/** A neutral soft card is the hovered control of its context. */
-const neutralSoft = { color: 'neutral', variant: 'soft', class: { base: 'bg-ui-control-hover text-ui-foreground', description: 'text-ui-muted' } } as const
+/**
+ * A neutral soft card is the hovered control of its context. On that fill step 11 of success does not reach 4.5:1,
+ * so a text with a meaning (the change of a <UIStat>) takes its text, as on a colored surface (styles/surfaces.css).
+ */
+const neutralSoft = { color: 'neutral', variant: 'soft', class: { base: 'bg-ui-control-hover text-ui-foreground [--ui-status-text:var(--ui-foreground)]', description: 'text-ui-muted' } } as const
 
 /**
  * `surface` (the prop of <UICard> and <UILinkCard>, a CSS color in `--ui-surface-source`): a solid surface of that

@@ -115,7 +115,7 @@ test('solid keeps the text of its contrast readable, and soft neutral is the hov
 	const [solid, soft] = cardsOf(await render(context, card(' variant="solid" color="primary"') + card(' variant="soft"')))
 	for (const name of ['tone-primary', 'ui-surface-solid', 'bg-tone-9', 'text-tone-contrast', 'border-transparent', '[&_:where(p,li):not([class])]:text-inherit']) assert.ok(solid.base.includes(name), name)
 	assert.ok(!solid.description.includes('text-ui-muted'), 'the description of a solid inherits its contrast text')
-	for (const name of ['bg-ui-control-hover', 'text-ui-foreground', 'border-transparent', 'ui-surface-neutral']) assert.ok(soft.base.includes(name), name)
+	for (const name of ['bg-ui-control-hover', 'text-ui-foreground', 'border-transparent', 'ui-surface-neutral', '[--ui-status-text:var(--ui-foreground)]']) assert.ok(soft.base.includes(name), name)
 })
 
 test('glass paints with the alpha gray whatever its color', async (context) => {

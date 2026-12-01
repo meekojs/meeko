@@ -151,10 +151,11 @@
  * A scale from any color: --ui-tone-source (or, on a custom surface, --ui-surface-source) is step 9. The steps 1-8
  * mix it with the background of the theme (surface-1: white or black) and 10-12 with its text (surface-12), so they
  * follow the theme without a rule of their own. The mixes are an approximation of a Radix scale: they do not
- * guarantee its contrasts. The text on the solid is contrast-color() where the browser has it; with relative color,
- * white or black by the OKLCH lightness of the source (above 0.57, about the luminance where black reaches more
- * contrast than white): an approximation that does not guarantee WCAG; and without either, --ui-surface-foreground
- * or black.
+ * guarantee its contrasts. The text on the solid is contrast-color() where the browser has it. With relative color
+ * and pow(), white or black by the relative luminance of WCAG 2 of the source, with the sRGB curve taken as a power
+ * of 2.2: under 0.1791, where black and white reach the same contrast (4.58:1), white. The power is an
+ * approximation: it can choose the other color only for a source within about 0.003 of that luminance, where both
+ * reach about 4.5:1, so it does not guarantee WCAG. Without either, --ui-surface-foreground or black.
  */
 .tone-custom,
 .ui-surface {
@@ -179,11 +180,14 @@
 	--ui-tone-source: var(--ui-surface-source);
 }
 
-@supports (color: oklch(from red l c h)) {
+@supports (color: color(from red srgb calc(pow(r, 2.2)) g b)) {
 	.tone-custom,
 	.ui-surface {
-		--ui-tone-contrast: oklch(from var(--ui-tone-9) clamp(0, (0.57 - l) * 1000, 1) 0 0);
-		--ui-tone-contrast-hover: oklch(from var(--ui-tone-10) clamp(0, (0.57 - l) * 1000, 1) 0 0);
+		/* The luminance of step 9 and of step 10, in the red channel. */
+		--ui-tone-luminance: color(from var(--ui-tone-9) srgb calc(0.2126 * pow(clamp(0, r, 1), 2.2) + 0.7152 * pow(clamp(0, g, 1), 2.2) + 0.0722 * pow(clamp(0, b, 1), 2.2)) 0 0);
+		--ui-tone-luminance-hover: color(from var(--ui-tone-10) srgb calc(0.2126 * pow(clamp(0, r, 1), 2.2) + 0.7152 * pow(clamp(0, g, 1), 2.2) + 0.0722 * pow(clamp(0, b, 1), 2.2)) 0 0);
+		--ui-tone-contrast: color(from var(--ui-tone-luminance) srgb clamp(0, (0.1791 - r) * 10000, 1) clamp(0, (0.1791 - r) * 10000, 1) clamp(0, (0.1791 - r) * 10000, 1));
+		--ui-tone-contrast-hover: color(from var(--ui-tone-luminance-hover) srgb clamp(0, (0.1791 - r) * 10000, 1) clamp(0, (0.1791 - r) * 10000, 1) clamp(0, (0.1791 - r) * 10000, 1));
 	}
 }
 

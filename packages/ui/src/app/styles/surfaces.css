@@ -16,6 +16,7 @@
  *   --ui-focus                         the focus ring (3:1 on the surface)
  *   --ui-accent-1…12, -contrast(-hover)    the scale of the accent: what `color="auto"` paints with
  *   --ui-autofill                      the tint of a field the browser filled in
+ *   --ui-status-text                   a text with a meaning (good, bad): unset where it keeps its own tone
  *
  * Besides the tokens, every surface sets `accent-color` and `caret-color`, so that a native control or the caret
  * inside a nested surface follows it; and a theme inside another (`[data-theme]` that is not the root) is painted, so
@@ -68,6 +69,8 @@
 	--ui-accent-12: var(--ui-color-primary-12);
 	--ui-accent-contrast: var(--ui-color-primary-contrast);
 	--ui-accent-contrast-hover: var(--ui-color-primary-contrast-hover);
+	/* A text with a meaning keeps its own tone (`var(--ui-status-text, var(--ui-tone-11))`): see the solid surface. */
+	--ui-status-text: initial;
 }
 
 /* The neutral surface is already step 2: its panel is the next one, the step of a control. */
@@ -81,31 +84,40 @@
 }
 
 /*
- * A solid surface: the text is the contrast of its tone and the rest mixes that contrast into the solid. Its
- * accent is inverted: `color="auto"` paints a solid with the contrast color and writes on it with the solid.
+ * A solid surface: the text is the contrast of its tone, and so is the secondary text (a solid and its contrast
+ * color are a pair of about 4.6:1 at worst, with no room for a softer step); the icons and the borders mix that
+ * contrast into the solid. The fills (fields, rows, the soft steps of the accent) mix the solid with
+ * --ui-surface-shade: away from the text where the pair is tight, so the text on a fill has more contrast than on
+ * the surface, and towards it where the surface is so dark or so light that there is plenty (a fill darker than
+ * near-black would not be seen). Its accent is inverted: `color="auto"` paints a solid with the contrast color and
+ * writes on it with the solid. --ui-status-text is the color of a text with a meaning (the change of a <UIStat>):
+ * on a colored surface the meaning is not told by color, so it is the foreground, and the arrow and the sign say it.
  */
 .ui-surface-solid,
 .ui-surface {
+	/* Without relative color the fills mix the contrast color in, which does not guarantee the text on them. */
+	--ui-surface-shade: var(--ui-tone-contrast);
 	--ui-surface: var(--ui-tone-9);
 	--ui-foreground: var(--ui-tone-contrast);
-	--ui-foreground-muted: color-mix(in oklab, var(--ui-tone-contrast) 92%, var(--ui-tone-9));
+	--ui-foreground-muted: var(--ui-tone-contrast);
 	--ui-foreground-subtle: color-mix(in oklab, var(--ui-tone-contrast) 75%, var(--ui-tone-9));
 	--ui-placeholder: color-mix(in oklab, var(--ui-tone-contrast) 92%, var(--ui-tone-9));
 	--ui-border: color-mix(in oklab, var(--ui-tone-contrast) 30%, var(--ui-tone-9));
-	--ui-border-strong: color-mix(in oklab, var(--ui-tone-contrast) 70%, var(--ui-tone-9));
-	--ui-control: color-mix(in oklab, var(--ui-tone-contrast) 12%, var(--ui-tone-9));
-	--ui-control-hover: color-mix(in oklab, var(--ui-tone-contrast) 18%, var(--ui-tone-9));
-	--ui-control-active: color-mix(in oklab, var(--ui-tone-contrast) 24%, var(--ui-tone-9));
-	--ui-panel: color-mix(in oklab, var(--ui-tone-contrast) 10%, var(--ui-tone-9));
-	--ui-hover: color-mix(in oklab, var(--ui-tone-contrast) 12%, var(--ui-tone-9));
-	--ui-active: color-mix(in oklab, var(--ui-tone-contrast) 18%, var(--ui-tone-9));
-	--ui-selected: color-mix(in oklab, var(--ui-tone-contrast) 24%, var(--ui-tone-9));
+	--ui-border-strong: color-mix(in oklab, var(--ui-tone-contrast) 75%, var(--ui-tone-9));
+	--ui-control: color-mix(in oklab, var(--ui-surface-shade) 12%, var(--ui-tone-9));
+	--ui-control-hover: color-mix(in oklab, var(--ui-surface-shade) 18%, var(--ui-tone-9));
+	--ui-control-active: color-mix(in oklab, var(--ui-surface-shade) 24%, var(--ui-tone-9));
+	--ui-panel: color-mix(in oklab, var(--ui-surface-shade) 10%, var(--ui-tone-9));
+	--ui-hover: color-mix(in oklab, var(--ui-surface-shade) 12%, var(--ui-tone-9));
+	--ui-active: color-mix(in oklab, var(--ui-surface-shade) 18%, var(--ui-tone-9));
+	--ui-selected: color-mix(in oklab, var(--ui-surface-shade) 24%, var(--ui-tone-9));
 	--ui-focus: var(--ui-tone-contrast);
-	--ui-accent-1: color-mix(in oklab, var(--ui-tone-contrast) 5%, var(--ui-tone-9));
-	--ui-accent-2: color-mix(in oklab, var(--ui-tone-contrast) 10%, var(--ui-tone-9));
-	--ui-accent-3: color-mix(in oklab, var(--ui-tone-contrast) 15%, var(--ui-tone-9));
-	--ui-accent-4: color-mix(in oklab, var(--ui-tone-contrast) 20%, var(--ui-tone-9));
-	--ui-accent-5: color-mix(in oklab, var(--ui-tone-contrast) 25%, var(--ui-tone-9));
+	--ui-status-text: var(--ui-tone-contrast);
+	--ui-accent-1: color-mix(in oklab, var(--ui-surface-shade) 5%, var(--ui-tone-9));
+	--ui-accent-2: color-mix(in oklab, var(--ui-surface-shade) 10%, var(--ui-tone-9));
+	--ui-accent-3: color-mix(in oklab, var(--ui-surface-shade) 15%, var(--ui-tone-9));
+	--ui-accent-4: color-mix(in oklab, var(--ui-surface-shade) 20%, var(--ui-tone-9));
+	--ui-accent-5: color-mix(in oklab, var(--ui-surface-shade) 25%, var(--ui-tone-9));
 	--ui-accent-6: color-mix(in oklab, var(--ui-tone-contrast) 35%, var(--ui-tone-9));
 	--ui-accent-7: color-mix(in oklab, var(--ui-tone-contrast) 50%, var(--ui-tone-9));
 	--ui-accent-8: color-mix(in oklab, var(--ui-tone-contrast) 65%, var(--ui-tone-9));
@@ -118,9 +130,28 @@
 }
 
 /*
+ * The shade, where the browser has relative color. The contrast is white or black (the -contrast tokens and
+ * contrast-color() are), so the OKLCH lightness L of a mix of 40 % of the solid and 60 % of its contrast tells both
+ * apart: with white text L is 0.6 + 0.4 × the lightness of the solid (0.6 to 1), with black text 0.4 × it (0 to
+ * 0.4). Under white text the shade is black (away from the text) for a solid lighter than 0.4 (L from 0.76) and white
+ * for a darker one; under black text it is white for a solid darker than 0.8 (L under 0.32) and black for a lighter
+ * one. The hovered solid of `color="auto"` is the contrast color mixed with the solid, so its text, the solid, goes a
+ * quarter of the way to the opposite of the contrast color: black under a white button, white under a black one.
+ */
+@supports (color: oklch(from red l c h)) {
+	.ui-surface-solid,
+	.ui-surface {
+		--ui-surface-shade: oklch(from color-mix(in oklab, var(--ui-tone-9) 40%, var(--ui-tone-contrast)) calc(clamp(0, (0.32 - l) * 10000, 1) + clamp(0, (l - 0.5) * 10000, 1) - clamp(0, (l - 0.76) * 10000, 1)) 0 0);
+		--ui-accent-contrast-hover: color-mix(in oklab, var(--ui-tone-9) 75%, oklch(from var(--ui-tone-contrast) clamp(0, (0.5 - l) * 10000, 1) 0 0));
+	}
+}
+
+/*
  * A soft or subtle surface: the text and the borders are the steps of its tone, the focus is step 11 (step 9 does
- * not reach 3:1 on step 3 in every scale), and the accent is its tone, moved up so that steps 2-5, the backgrounds
- * of soft and hovered controls, do not match the surface.
+ * not reach 3:1 on step 3 in every scale), and the accent is its tone, moved up so that the backgrounds of soft and
+ * hovered controls do not match the surface. Step 11 reaches 4.5:1 on steps 2 and 3, not on the fills above them,
+ * so the text of the accent goes a third of the way to step 12; on a soft surface the fill of a checked control
+ * (step 9) goes a little towards step 12 too, to reach 3:1 on step 3 in the dark scales.
  */
 .ui-surface-soft,
 .ui-surface-subtle {
@@ -131,9 +162,10 @@
 	--ui-border: var(--ui-tone-6);
 	--ui-border-strong: var(--ui-tone-11);
 	--ui-focus: var(--ui-tone-11);
+	--ui-status-text: var(--ui-tone-12);
 	--ui-accent-9: var(--ui-tone-9);
 	--ui-accent-10: var(--ui-tone-10);
-	--ui-accent-11: var(--ui-tone-11);
+	--ui-accent-11: color-mix(in oklab, var(--ui-tone-11) 65%, var(--ui-tone-12));
 	--ui-accent-12: var(--ui-tone-12);
 	--ui-accent-contrast: var(--ui-tone-contrast);
 	--ui-accent-contrast-hover: var(--ui-tone-contrast-hover);
@@ -150,12 +182,13 @@
 	--ui-selected: var(--ui-tone-5);
 	--ui-accent-1: var(--ui-tone-2);
 	--ui-accent-2: var(--ui-tone-4);
-	--ui-accent-3: var(--ui-tone-5);
-	--ui-accent-4: var(--ui-tone-6);
-	--ui-accent-5: var(--ui-tone-7);
+	--ui-accent-3: var(--ui-tone-4);
+	--ui-accent-4: var(--ui-tone-5);
+	--ui-accent-5: var(--ui-tone-6);
 	--ui-accent-6: var(--ui-tone-7);
 	--ui-accent-7: var(--ui-tone-8);
 	--ui-accent-8: var(--ui-tone-8);
+	--ui-accent-9: color-mix(in oklab, var(--ui-tone-9) 95%, var(--ui-tone-12));
 }
 
 .ui-surface-subtle {
