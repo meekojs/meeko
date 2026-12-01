@@ -135,11 +135,15 @@ export function fromOklch(color: Oklch): Rgb {
 /** The hex of an OKLCH color, in gamut. */
 const hexOf = (color: Oklch): string => toHex(fromOklch(color))
 
-const literal = /^(?:#|(?:rgba?|hsla?|oklch)\()/i
+// A whole static color: a hex, or one of the functions it reads with nothing inside to resolve in the browser (no
+// nested function such as var() or calc(), no relative color `from …`).
+const literal = /^(?:#[0-9a-z]*|(?:rgba?|hsla?|oklch)\((?!\s*from\b)[^()]*\))$/i
 
 /**
- * Si un valor CSS es un color literal que esta biblioteca sabe leer: hex, `rgb()`/`rgba()`, `hsl()`/`hsla()` u
- * `oklch()`. Un `var(…)`, un nombre de color o cualquier otra función no lo son.
+ * Si un valor CSS es un color literal que esta biblioteca sabe leer: un color completo y estático en hex,
+ * `rgb()`/`rgba()`, `hsl()`/`hsla()` u `oklch()`. Un `var(…)`, un nombre de color, cualquier otra función y uno de
+ * esos colores con algo que sólo resuelve el navegador (`hsl(var(--h) 80% 50%)`, `rgb(calc(10 * 2) 0 0)`, el color
+ * relativo `oklch(from … l c h)`) no lo son.
  */
 export const isColorLiteral = (value: string): boolean => literal.test(value.trim())
 
@@ -193,9 +197,18 @@ export function parseColor(input: string): Rgb {
 	if (!call) throw new TypeError(`not a color: ${input} (use a hex, rgb(), hsl() or oklch())`)
 	const [, name, body] = call as unknown as [string, string, string]
 	const [channels, alpha] = body.includes('/') ? (body.split('/').map((part) => part.trim()) as [string, string]) : [body, undefined]
-	const tokens = channels.includes(',') ? channels.split(',').map((part) => part.trim()) : channels.split(/\s+/)
+	const legacy = channels.includes(',')
+	const tokens = legacy ? channels.split(',').map((part) => part.trim()) : channels.split(/\s+/)
 	const [first, second, third, legacyAlpha] = tokens
 	if (first === undefined || second === undefined || third === undefined || (tokens.length === 4 && alpha !== undefined) || tokens.length > 4) throw new TypeError(`${name}() takes three channels: ${input}`)
+	// The legacy syntax, with commas, as the browsers read it: no `/`, no `none`, percentages for the saturation and the
+	// lightness of hsl(), and either all numbers or all percentages in rgb(). oklch() has no legacy syntax.
+	if (legacy) {
+		if (alpha !== undefined || name === 'oklch') throw new TypeError(`${name}() does not take commas here: ${input}`)
+		if (tokens.includes('none')) throw new TypeError(`${name}() with commas does not take none: ${input}`)
+		if (name.startsWith('hsl') && !(second.endsWith('%') && third.endsWith('%'))) throw new TypeError(`hsl() with commas takes percentages for the saturation and the lightness: ${input}`)
+		if (name.startsWith('rgb') && new Set([first, second, third].map((token) => token.endsWith('%'))).size > 1) throw new TypeError(`rgb() with commas takes all numbers or all percentages: ${input}`)
+	}
 	opaque(alpha ?? legacyAlpha, input)
 	if (name.startsWith('rgb')) {
 		const color = { r: amount(first, 255, 'red', input) / 255, g: amount(second, 255, 'green', input) / 255, b: amount(third, 255, 'blue', input) / 255 }

@@ -51,11 +51,20 @@ test('colors are read from hex, rgb(), hsl() and oklch(), opaque, with a clear e
 		['hsl(10 200% 50%)', /0% to 100%/],
 		['oklch(2 0 0)', /lightness/],
 		['rgb(a b c)', /must be a number/],
+		// The legacy syntax with commas is stricter, as in the browsers: hsl() takes percentages, rgb() one kind of channel.
+		['hsl(120, 0.5, 0.5)', /percentages/],
+		['hsl(120, 50, 50%)', /percentages/],
+		['rgb(255, 50%, 0)', /all numbers or all percentages/],
+		['rgb(none, 0, 0)', /none/],
+		['rgb(1, 2, 3 / 1)', /commas/],
+		['oklch(0.5, 0.1, 20)', /commas/],
 	])
 		assert.throws(() => parseColor(input), message, input)
 	assert.equal(isColorLiteral('#2563eb'), true)
 	assert.equal(isColorLiteral(' OKLCH(0.5 0.1 20)'), true)
-	for (const value of ['var(--brand)', 'red', 'color-mix(in oklab, red, blue)', 'light-dark(#fff, #000)']) assert.equal(isColorLiteral(value), false, value)
+	assert.equal(isColorLiteral('#12345'), true, 'a hex written wrong is a literal, and an error')
+	// A color with something to resolve in the browser is not a literal: a variable, a calculation, a relative color.
+	for (const value of ['var(--brand)', 'red', 'color-mix(in oklab, red, blue)', 'light-dark(#fff, #000)', 'hsl(var(--primary))', 'hsl(var(--h) 80% 50%)', 'rgb(from var(--x) r g b)', 'oklch(from #2563eb l c h)', 'rgb(calc(10*2) 0 0)', 'rgb(0 0 0) red']) assert.equal(isColorLiteral(value), false, value)
 })
 
 test('OKLCH goes back and forth to the same sRGB color, and out of gamut it keeps the lightness', () => {
@@ -182,6 +191,13 @@ test('ui.tokens: a literal brand color becomes its scale in each theme and the a
 	])
 		assert.throws(() => validateOptions({ tokens: { primary: value } }), message)
 	assert.throws(() => validateOptions({ tokens: { surfaceHover: 'hsl(1 2 3 4 5)' } }), /ui: tokens\.surfaceHover/)
+	// A dynamic color is not a literal: it is valid, as before the brand scales, and written as it is.
+	for (const value of ['hsl(var(--primary))', 'hsl(var(--h) 80% 50%)', 'rgb(from var(--x) r g b)', 'oklch(from #2563eb l c h)', 'rgb(calc(10*2) 0 0)']) {
+		assert.doesNotThrow(() => validateOptions({ tokens: { primary: value, accentText: value } }), value)
+		const plain = tokenStyles({ primary: value })
+		assert.ok(plain.startsWith(`\n:root, :root[data-theme], [data-theme] {\n  --ui-color-primary: ${value};\n  --ui-color-primary-9: ${value};\n}\n`), value)
+		assert.doesNotMatch(plain, /--ui-color-primary-9: #/, `${value}: no scale`)
+	}
 
 	const css = tokenStyles({ primary: '#2563eb' })
 	assert.equal(tokenStyles({ primary: '#2563eb' }), css, 'deterministic')
