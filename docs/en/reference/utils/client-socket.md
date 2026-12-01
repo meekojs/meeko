@@ -16,7 +16,7 @@ related:
   - "@meekojs/meeko/server#RedisSocketPubSub"
   - docs/framework.md#websocket
   - docs/framework.md#broadcast-desde-el-servidor
-source-hash: fa3156c16460b9622cbaa31a4486efb75228f636596515e08a58063344c52734
+source-hash: 3cde921edc5d6d8809fd9d7f78d8fa0bc5a49fd79f5c38492932420b09bbc0bf
 ---
 
 `socket` is the registry Meeko generates from `server/socket` channels: `server/socket/chat.ts` becomes `socket.chat`. Events and their payloads have the types of the channel's `clientToServer` and `serverToClient` schemas.
@@ -32,9 +32,6 @@ It is auto-imported, with two sides:
 
 ```ts
 // server/api/orders/[id]/ready.post.ts: notifies the kitchen room
-import { defineApiRoute } from "@meekojs/meeko/server";
-import { orderParams, orderSchema } from "../../../../shared/schemas/order";
-
 export default defineApiRoute({
   params: orderParams,
   response: orderSchema,

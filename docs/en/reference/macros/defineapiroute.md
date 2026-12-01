@@ -21,7 +21,7 @@ related:
   - docs/framework.md#estado-de-la-respuesta-status
   - docs/framework.md#valores-por-petición-locals
   - docs/framework.md#origin-en-mutaciones-anónimas
-source-hash: ee699383c605a2476f63fa2a5065df29f17b3cfc2a458686b24bd269ae531623
+source-hash: f44085a1252406c2d3ecbc18422ab7e4ab0d595f5c83d635e30b5ee2cf960897
 ---
 
 `defineApiRoute` declares an HTTP endpoint: the default export of `server/api/<ruta>.<método>.ts`. `server/api/users/[id].get.ts` handles `GET /api/users/:id`. The server validates input with schemas (`params`, `query`, `body`), the session, authorization, `Origin` and CSRF token, runs the handler and validates its result with `response`.
@@ -44,9 +44,6 @@ export const userSchema = v.object({ id: v.string(), name: v.string() });
 
 ```ts
 // server/api/users/[id].get.ts
-import { ApiError, defineApiRoute } from "@meekojs/meeko/server";
-import { userParams, userSchema } from "../../../shared/schemas/user";
-
 export default defineApiRoute({
   params: userParams,
   response: userSchema,
@@ -101,9 +98,6 @@ The same definition, with inferred types. This is what the server executes and w
 
 ```ts
 // server/api/orders/index.post.ts
-import { ApiError, defineApiRoute } from "@meekojs/meeko/server";
-import { newOrder, orderSchema } from "../../../shared/schemas/order";
-
 export default defineApiRoute({
   auth: "required",
   body: newOrder,
@@ -125,9 +119,6 @@ export default defineApiRoute({
 
 ```ts
 // server/api/orders/[id].delete.ts
-import { defineApiRoute } from "@meekojs/meeko/server";
-import { orderParams } from "../../../shared/schemas/order";
-
 export default defineApiRoute({
   params: orderParams,
   auth: "required",
@@ -146,9 +137,6 @@ Since `1.5`, an `ApiError` with `issues` sends the message to a field, displayed
 
 ```ts
 // server/api/signup.post.ts
-import { ApiError, defineApiRoute } from "@meekojs/meeko/server";
-import { signupInput, signupResult } from "../../shared/schemas/signup";
-
 export default defineApiRoute({
   origin: "required",
   body: signupInput,
@@ -173,9 +161,6 @@ Since `1.7`, with `form`, the same endpoint handles native browser submission. F
 
 ```ts
 // server/api/feedback.post.ts
-import { defineApiRoute } from "@meekojs/meeko/server";
-import { feedbackInput, feedbackSaved } from "../../shared/schemas/feedback";
-
 export default defineApiRoute({
   body: feedbackInput,
   response: feedbackSaved,
@@ -219,9 +204,6 @@ With JavaScript, `form.submit` cancels native submission and sends JSON. Without
 
 ```ts
 // server/api/reports/[id].get.ts
-import { defineApiRoute } from "@meekojs/meeko/server";
-import { reportParams } from "../../../shared/schemas/report";
-
 export default defineApiRoute({
   params: reportParams,
   auth: "required",
@@ -240,8 +222,6 @@ A webhook arrives from another server without `Origin`, and since `1.8`, a mutat
 
 ```ts
 // server/api/webhooks/payments.post.ts
-import { ApiError, defineApiRoute } from "@meekojs/meeko/server";
-
 export default defineApiRoute({
   origin: "none",
   contentType: "response",
@@ -287,7 +267,6 @@ export default defineApiRoute({ response: v.array(item), handler: () => [] });
 <!-- no-check -->
 
 ```ts good
-import { itemList } from "../../shared/schemas/items";
 export default defineApiRoute({ response: itemList, handler: () => [] });
 ```
 

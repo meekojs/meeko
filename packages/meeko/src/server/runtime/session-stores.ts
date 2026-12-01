@@ -89,7 +89,7 @@ function decodeRecord<T>(value: string, id: string): SessionRecord<T> {
  * ```ts
  * // server/runtime.ts
  * import { createClient } from "redis";
- * import { defineServerRuntime, RedisSessionStore, SessionManager } from "@meekojs/meeko/server";
+ * import { RedisSessionStore, SessionManager } from "@meekojs/meeko/server";
  *
  * export default defineServerRuntime(async ({ env, production, prerendering }) => {
  *   const redis = createClient({ url: env.MEEKO_REDIS_URL });
@@ -349,8 +349,6 @@ export interface SqlSessionStoreOptions {
  * @typeParam T Datos de la aplicación en la sesión.
  * @example
  * ```ts
- * import { defineServerRuntime, SessionManager, SqlSessionStore } from "@meekojs/meeko/server";
- *
  * export default defineServerRuntime(({ production, prerendering }) => ({
  *   sessions: new SessionManager({ store: new SqlSessionStore(driver), production: production && !prerendering }),
  * }));

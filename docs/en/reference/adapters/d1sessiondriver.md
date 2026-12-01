@@ -15,7 +15,7 @@ related:
   - docs/framework.md#sesiones-en-d1
   - docs/framework.md#rate-limit-en-sql
   - docs/framework.md#cloudflare-workers
-source-hash: 2b811eba5da9f09198546849156e20c28e6435182d485b461ecb995cdb619b42
+source-hash: 9c8513aa76e3654d8d462de4481b1f96783ecc9e14b84c175814722d21fe90a3
 ---
 
 `D1SessionDriver(db, options)` implements `SqlSessionDriver` over a D1 binding, for use with `SqlSessionStore`. Each operation is a single statement: `replace` is an `UPDATE … WHERE id = ? AND family_id = ? AND expires_at > ?` requiring exactly one changed row, `revokeFamily` is a `DELETE … WHERE family_id = ?`, and `UNIQUE(family_id)` prevents a second active ID in a family.
@@ -28,7 +28,7 @@ Since `1.7`, with `rateLimitTable`, it also implements `rateLimit` through a sin
 // server/runtime.ts
 import { D1SessionDriver } from "@meekojs/meeko/cloudflare";
 import type { D1DatabaseLike } from "@meekojs/meeko/cloudflare";
-import { defineServerRuntime, MemorySessionStore, SessionManager, SqlSessionStore } from "@meekojs/meeko/server";
+import { MemorySessionStore, SessionManager, SqlSessionStore } from "@meekojs/meeko/server";
 
 interface Env { readonly DB?: D1DatabaseLike }
 

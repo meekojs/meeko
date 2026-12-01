@@ -15,7 +15,7 @@ related:
   - "@meekojs/meeko/server#defineApiRoute"
   - docs/framework.md#valores-por-petición-locals
   - docs/framework.md#runtime-de-servidor
-source-hash: d274f49af1bf7ff9fb0d55f0c22e780be71c22cd08c185936bfd446eece9fe63
+source-hash: 8604f32cee7321fb3aa994f898d352d4a3aff7807edd010fad6585c93319a82b
 ---
 
 A request passes through several server pieces: route middleware, `<script server>` code or the page's `load`, and the `api.*` and `rpc.*` calls made by SSR, which dispatch locally with the same context. `useRequestState(context, key, factory)` stores a value in `context.state`, that request's `Map`: the first piece to request `key` creates it with `factory()`, and the others receive the same value. Use it for a per-request cache (avoiding querying the same user twice), a batch loader or a counter.
@@ -28,8 +28,7 @@ When the request ends, the value disappears with it: it is never shared between 
 
 ```ts
 // server/rpc/users/get.ts
-import { defineRpc, useRequestState } from "@meekojs/meeko/server";
-import { userParams, userSchema } from "../../../shared/schemas/users.js";
+import { useRequestState } from "@meekojs/meeko/server";
 
 export default defineRpc({
   input: userParams,

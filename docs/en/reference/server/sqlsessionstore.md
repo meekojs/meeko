@@ -17,7 +17,7 @@ related:
   - docs/framework.md#sesiones-y-seguridad
   - docs/framework.md#rate-limit-en-sql
   - docs/framework.md#límite-de-peticiones-ratelimit
-source-hash: 71f5fdd602393efafcc2f4bc2d9d8142515bcba370dc8ecc19c38956d3bbe771
+source-hash: 93871d96977421d6d20b9d156841c178aafcb89cc2305106cd5796942f6d569b
 ---
 
 `SqlSessionStore` stores sessions in a SQL table without depending on any library or engine: the application supplies a `SqlSessionDriver` with its statements and Meeko handles the rest (serializing data, checking expiration, deriving each session's own lifetime as `expiresAt - createdAt`). `replace` and `revokeFamily` must be atomic; the constructor rejects a driver without them.
@@ -30,8 +30,7 @@ Since `1.7`, if the driver implements `rateLimit(key, windowMs, now)`, API and R
 
 ```ts
 // server/runtime.ts
-import { defineServerRuntime, SessionManager, SqlSessionStore } from "@meekojs/meeko/server";
-import { pool, sessionDriver } from "./utils/database";
+import { SessionManager, SqlSessionStore } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(({ production, prerendering }) => ({
   sessions: new SessionManager({ store: new SqlSessionStore(sessionDriver(pool)), production: production && !prerendering }),

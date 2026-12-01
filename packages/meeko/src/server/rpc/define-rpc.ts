@@ -11,9 +11,6 @@ import type { RpcDefinition } from './contracts'
  * @example
  * ```ts
  * // server/rpc/users/get.ts
- * import { defineRpc } from "@meekojs/meeko/server";
- * import { userParams, userSchema } from "../../../shared/schemas/user.js";
- *
  * export default defineRpc({
  *   input: userParams,
  *   output: userSchema,
@@ -23,10 +20,6 @@ import type { RpcDefinition } from './contracts'
  * Un inicio de sesión exige un Origin permitido aunque aún no haya sesión, y limita los intentos:
  * ```ts
  * // server/rpc/auth/login.ts
- * import { ApiError, defineRpc } from "@meekojs/meeko/server";
- * import { loginInput, loginOutput } from "../../../shared/schemas/auth.js";
- * import { verifyPassword } from "../../utils/users.js";
- *
  * export default defineRpc({
  *   input: loginInput,
  *   output: loginOutput,

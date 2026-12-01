@@ -659,10 +659,6 @@ const ssrUnavailable = (): never => {
  * @example
  * ```ts
  * // server/api/orders/[id]/ready.post.ts, con el autoimport `socket` de servidor
- * import { defineApiRoute } from "@meekojs/meeko/server";
- * import { orderParams, orderSchema } from "../../../../shared/schemas/order.js";
- * import { markReady } from "../../../utils/orders.js";
- *
  * export default defineApiRoute({
  *   params: orderParams,
  *   response: orderSchema,

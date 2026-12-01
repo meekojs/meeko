@@ -51,9 +51,7 @@ if (await verifyPassword(input.password, user.passwordHash) && needsRehash(user.
 
 ```ts
 // server/rpc/auth/login.ts
-import { ApiError, defineRpc } from "@meekojs/meeko/server";
 import { hashPassword, needsRehash, verifyPassword } from "@meekojs/meeko/password";
-import { loginInput, loginOutput } from "../../../shared/schemas/auth";
 
 export default defineRpc({
   input: loginInput,

@@ -1,5 +1,5 @@
 ---
-source-hash: e7609fabf55d251d1094c8f54aaa106406dc99d6e9e90de52a35966ef077c62f
+source-hash: c49527a82f0a2e8d1a5f0c36a3de8b7e4b2b960c07ee3da1196b284825f8eed5
 ---
 
 # Configure and extend an application
@@ -450,6 +450,8 @@ import { productSchema } from '#shared/schemas/product'
 export const route = definePage({ load: ({ params }) => productSchema.parse(findProduct(params.id)) })
 ```
 
+With the default auto-import folders, the `#shared/schemas/product` import is unnecessary: `productSchema` is auto-imported from `shared/schemas/`. It is written out here only to show the alias.
+
 ```html
 <!-- app/pages/products/[id].meeko -->
 <script lang="ts">
@@ -541,7 +543,7 @@ export function createSessionManager(production: boolean) {
 }
 
 // After: server/runtime.ts
-import { defineServerRuntime, SessionManager } from '@meekojs/meeko/server'
+import { SessionManager } from '@meekojs/meeko/server'
 
 export default defineServerRuntime(({ production, prerendering }) => ({
 	sessions: new SessionManager({ store: createStore(production && !prerendering), production: production && !prerendering }),

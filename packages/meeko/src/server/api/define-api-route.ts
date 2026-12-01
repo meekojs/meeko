@@ -12,9 +12,6 @@ import type { ApiRouteDefinition, ApiSuccessStatus } from './contracts'
  * @example
  * ```ts
  * // server/api/users/[id].get.ts
- * import { defineApiRoute } from "@meekojs/meeko/server";
- * import { userParams, userSchema } from "../../../shared/schemas/user.js";
- *
  * export default defineApiRoute({
  *   params: userParams,
  *   response: userSchema,
@@ -24,10 +21,6 @@ import type { ApiRouteDefinition, ApiSuccessStatus } from './contracts'
  * Con `locals`, el handler recibe el usuario ya cargado:
  * ```ts
  * // server/api/orders/index.post.ts
- * import { ApiError, defineApiRoute } from "@meekojs/meeko/server";
- * import { newOrder, orderSchema } from "../../../shared/schemas/order.js";
- * import { createOrder, findUser } from "../../utils/store.js";
- *
  * export default defineApiRoute({
  *   auth: "required",
  *   body: newOrder,
@@ -43,10 +36,6 @@ import type { ApiRouteDefinition, ApiSuccessStatus } from './contracts'
  * Con `status`, una creación responde `201 Created` sin perder la validación ni el tipo del cliente:
  * ```ts
  * // server/api/orders/index.post.ts
- * import { defineApiRoute } from "@meekojs/meeko/server";
- * import { newOrder, orderSchema } from "../../../shared/schemas/order.js";
- * import { createOrder } from "../../utils/store.js";
- *
  * export default defineApiRoute({
  *   body: newOrder,
  *   response: orderSchema,
@@ -57,9 +46,6 @@ import type { ApiRouteDefinition, ApiSuccessStatus } from './contracts'
  * Un webhook llega de otro servidor sin `Origin`: desactiva la comprobación y verifica su firma:
  * ```ts
  * // server/api/webhooks/payments.post.ts
- * import { ApiError, defineApiRoute } from "@meekojs/meeko/server";
- * import { verifySignature } from "../../utils/payments.js";
- *
  * export default defineApiRoute({
  *   origin: "none",
  *   contentType: "response",

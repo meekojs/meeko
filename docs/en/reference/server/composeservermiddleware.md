@@ -13,7 +13,7 @@ related:
   - "@meekojs/meeko/server#createServerApp"
   - docs/framework.md#middleware-de-servidor
   - docs/framework.md#middleware-de-rutas-y-servidor
-source-hash: 6d284993d8d94e5872f8e66de23477979ce005a754c0b49223964224b654c70c
+source-hash: ab6a894313259eda9d359b91a2ea6e29921bbcbfa995eb028099741f238be765
 ---
 
 `composeServerMiddleware(middlewares, handler)` chains `(request, next) => Response` functions around a final handler and returns a `(request) => Promise<Response>` handler. This is what `createServerApp` does with `server/middleware/` files (by filename) and middleware added by modules: each middleware can continue with `next()`, change the request or response, or short-circuit by returning its own `Response`.
@@ -56,8 +56,6 @@ A `(request: Request) => Promise<Response>` handler. Rejects if middleware or th
 
 ```ts
 // server/middleware/20-maintenance.ts
-import { defineServerMiddleware } from "@meekojs/meeko/server";
-
 export default defineServerMiddleware(async (request, next) => {
   if (process.env.MAINTENANCE === "1" && !new URL(request.url).pathname.startsWith("/_meeko/")) {
     return new Response("En mantenimiento", { status: 503, headers: { "retry-after": "120" } });
@@ -72,7 +70,7 @@ Meeko sorts files by name (`10-…`, `20-…`) and composes them with this same 
 
 ```ts
 // server/middleware/10-access-log.ts
-import { clientAddress, defineServerMiddleware } from "@meekojs/meeko/server";
+import { clientAddress } from "@meekojs/meeko/server";
 
 export default defineServerMiddleware(async (request, next) => {
   const ip = clientAddress(request) ?? "unknown"; // applies MEEKO_TRUST_PROXY

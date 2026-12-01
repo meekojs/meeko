@@ -37,9 +37,6 @@ export const chatMessage = v.object({ text: v.string(), author: v.string() });
 
 ```ts
 // server/socket/chat.ts
-import { defineSocketChannel } from "@meekojs/meeko/server";
-import { chatInput, chatMessage } from "../../shared/schemas/chat";
-
 export default defineSocketChannel({
   clientToServer: { message: chatInput },
   serverToClient: { message: chatMessage },
@@ -104,9 +101,6 @@ La misma definición, con sus tipos inferidos. El hub la usa para validar y desp
 
 ```ts
 // server/socket/operations.ts
-import { defineSocketChannel } from "@meekojs/meeko/server";
-import { kitchenChanged, subscribe } from "../../shared/schemas/operations";
-
 export default defineSocketChannel({
   clientToServer: { subscribe },
   serverToClient: { kitchenChanged },
@@ -118,9 +112,6 @@ export default defineSocketChannel({
 
 ```ts
 // server/api/orders/[id]/ready.post.ts
-import { defineApiRoute } from "@meekojs/meeko/server";
-import { orderParams, orderSchema } from "../../../../shared/schemas/order";
-
 export default defineApiRoute({
   params: orderParams,
   response: orderSchema,
@@ -141,9 +132,6 @@ export default defineApiRoute({
 
 ```ts
 // server/socket/team.ts
-import { defineSocketChannel } from "@meekojs/meeko/server";
-import { teamEvent, teamUpdate } from "../../shared/schemas/team";
-
 export default defineSocketChannel({
   clientToServer: { teamEvent },
   serverToClient: { teamUpdate },
@@ -174,7 +162,6 @@ export default defineSocketChannel({
 <!-- no-check -->
 
 ```ts good
-import { chatInput, chatMessage } from "../../shared/schemas/chat";
 export default defineSocketChannel({ clientToServer: { message: chatInput }, serverToClient: { message: chatMessage } });
 ```
 

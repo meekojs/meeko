@@ -13,7 +13,7 @@ related:
   - "@meekojs/meeko/server#SqlSessionStore"
   - docs/framework.md#sesiones-sin-configuración
   - docs/framework.md#sesiones-y-seguridad
-source-hash: 5bba3375c568b925bc715b08a00f002adf3ff1c1af78d0faa40bdf6c9857926b
+source-hash: 488c8d05fa2a4825985e32901bc671c1778f56da99f57b17493f703e1e5670bb
 ---
 
 `MemorySessionStore` stores sessions in a process-local `Map`. It implements the full `SessionStore` contract (atomic `replace` and `revokeFamily`, `subscribeRevocations` between managers in the same process and in-memory `rateLimit`), but declares `persistent: false` and `developmentOnly: true`: restarting loses all sessions and two instances do not share them. `SessionManager({ production: true })` rejects it.
@@ -24,7 +24,7 @@ This is the store Meeko uses without configuration in `meeko dev` and during `me
 
 ```ts
 // server/runtime.ts
-import { defineServerRuntime, MemorySessionStore, SessionManager } from "@meekojs/meeko/server";
+import { MemorySessionStore, SessionManager } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(({ production, prerendering }) => ({
   sessions: new SessionManager({ store: new MemorySessionStore(), production: production && !prerendering }),
@@ -59,7 +59,7 @@ A `SessionStore<T>` with:
 ```ts
 // server/runtime.ts
 import { createClient } from "redis";
-import { defineServerRuntime, MemorySessionStore, RedisSessionStore, SessionManager } from "@meekojs/meeko/server";
+import { MemorySessionStore, RedisSessionStore, SessionManager } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(async ({ env, production, prerendering }) => {
   if (!production || prerendering) return { sessions: new SessionManager({ store: new MemorySessionStore(), secure: false }) };

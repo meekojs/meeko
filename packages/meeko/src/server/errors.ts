@@ -18,9 +18,6 @@ const apiErrorMark = Symbol.for('meeko.apiError')
  *
  * @example
  * ```ts
- * import { ApiError, defineRpc } from "@meekojs/meeko/server";
- * import { findUser } from "../../utils/users.js";
- *
  * export default defineRpc({
  *   input: userParams,
  *   output: userSchema,

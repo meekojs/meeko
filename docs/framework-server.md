@@ -7,8 +7,7 @@ Esta guía desarrolla [la visión general del framework](framework.md).
 `server/runtime.ts` exporta por defecto `defineServerRuntime(factory)`. Meeko llama a la fábrica una vez por proceso con `{ env, production, platform, prerendering, root }` y espera los recursos de la aplicación:
 
 ```ts
-import { defineServerRuntime, SessionManager } from '@meekojs/meeko/server'
-import { createDatabase } from './utils/database.js'
+import { SessionManager } from '@meekojs/meeko/server'
 
 export default defineServerRuntime(async ({ env, production, prerendering }) => {
 	const db = await createDatabase(env.DATABASE_URL)

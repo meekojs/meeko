@@ -16,7 +16,7 @@ related:
   - docs/framework.md#errores-de-un-campo-apierror-con-issues
   - docs/framework.md#datos-públicos-de-un-error-apierror-con-details
   - docs/framework.md#errores
-source-hash: bc5e4fbaf4c9c400c12d0e210366023c1de23fadf40cbe0238f6cf815b33313e
+source-hash: 7631428dbac4562a09cf5b9922a42f6f2d1ea855fa2e04a066538cc26cb3fe45
 ---
 
 `new ApiError(code, status, mensaje?)` is the error the server **can disclose** to the client. When thrown from an endpoint, RPC procedure, Socket channel, loader or `defer`, the response carries its `code` and `status`, plus the request's `requestId`. Any other error is returned as `INTERNAL_ERROR`/`500` without exposing its message.
@@ -31,9 +31,6 @@ It is auto-imported in server code.
 
 ```ts
 // server/rpc/users/get.ts
-import { ApiError, defineRpc } from "@meekojs/meeko/server";
-import { userParams, userSchema } from "../../../shared/schemas/user";
-
 export default defineRpc({
   input: userParams,
   output: userSchema,
@@ -76,9 +73,6 @@ An `Error` instance with `name: "ApiError"`, `code`, `status`, `message`, `issue
 
 ```ts
 // server/api/signup.post.ts
-import { ApiError, defineApiRoute } from "@meekojs/meeko/server";
-import { signupInput, signupResult } from "../../shared/schemas/signup";
-
 export default defineApiRoute({
   body: signupInput,
   response: signupResult,
@@ -105,8 +99,6 @@ Since `1.10`, an optimistic concurrency conflict sends the current version so th
 
 ```ts
 // server/rpc/visits/update.ts
-import { ApiError, defineRpc } from "@meekojs/meeko/server";
-
 export default defineRpc({
   input: visitUpdate,
   output: visitSchema,

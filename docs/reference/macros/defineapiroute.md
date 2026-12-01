@@ -43,9 +43,6 @@ export const userSchema = v.object({ id: v.string(), name: v.string() });
 
 ```ts
 // server/api/users/[id].get.ts
-import { ApiError, defineApiRoute } from "@meekojs/meeko/server";
-import { userParams, userSchema } from "../../../shared/schemas/user";
-
 export default defineApiRoute({
   params: userParams,
   response: userSchema,
@@ -100,9 +97,6 @@ La misma definición, con sus tipos inferidos. Es lo que el servidor ejecuta y d
 
 ```ts
 // server/api/orders/index.post.ts
-import { ApiError, defineApiRoute } from "@meekojs/meeko/server";
-import { newOrder, orderSchema } from "../../../shared/schemas/order";
-
 export default defineApiRoute({
   auth: "required",
   body: newOrder,
@@ -124,9 +118,6 @@ export default defineApiRoute({
 
 ```ts
 // server/api/orders/[id].delete.ts
-import { defineApiRoute } from "@meekojs/meeko/server";
-import { orderParams } from "../../../shared/schemas/order";
-
 export default defineApiRoute({
   params: orderParams,
   auth: "required",
@@ -145,9 +136,6 @@ Desde `1.5`, un `ApiError` con `issues` lleva el mensaje a un campo, que `useFor
 
 ```ts
 // server/api/signup.post.ts
-import { ApiError, defineApiRoute } from "@meekojs/meeko/server";
-import { signupInput, signupResult } from "../../shared/schemas/signup";
-
 export default defineApiRoute({
   origin: "required",
   body: signupInput,
@@ -172,9 +160,6 @@ Desde `1.7`, con `form`, el mismo endpoint atiende el envío nativo del navegado
 
 ```ts
 // server/api/feedback.post.ts
-import { defineApiRoute } from "@meekojs/meeko/server";
-import { feedbackInput, feedbackSaved } from "../../shared/schemas/feedback";
-
 export default defineApiRoute({
   body: feedbackInput,
   response: feedbackSaved,
@@ -218,9 +203,6 @@ Con JavaScript, `form.submit` cancela el envío nativo y manda JSON. Sin él, el
 
 ```ts
 // server/api/reports/[id].get.ts
-import { defineApiRoute } from "@meekojs/meeko/server";
-import { reportParams } from "../../../shared/schemas/report";
-
 export default defineApiRoute({
   params: reportParams,
   auth: "required",
@@ -239,8 +221,6 @@ Un webhook llega de otro servidor sin `Origin`, y desde `1.8` una mutación sin 
 
 ```ts
 // server/api/webhooks/payments.post.ts
-import { ApiError, defineApiRoute } from "@meekojs/meeko/server";
-
 export default defineApiRoute({
   origin: "none",
   contentType: "response",
@@ -286,7 +266,6 @@ export default defineApiRoute({ response: v.array(item), handler: () => [] });
 <!-- no-check -->
 
 ```ts good
-import { itemList } from "../../shared/schemas/items";
 export default defineApiRoute({ response: itemList, handler: () => [] });
 ```
 

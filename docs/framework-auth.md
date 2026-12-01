@@ -36,7 +36,6 @@ declare module '@meekojs/meeko/server' {
 ```ts
 // server/api/auth/login.post.ts
 import { verifyPassword } from '@meekojs/meeko/password'
-import { loginInput, okResult } from '../../../shared/schemas/auth.js'
 
 export default defineApiRoute({
 	body: loginInput,
@@ -63,7 +62,7 @@ export default defineApiRoute({
 })
 ```
 
-`verifyPassword` se ejecuta siempre, también con un usuario incorrecto, para que el tiempo de respuesta no revele cuál de los dos falló. `defineApiRoute` y `ApiError` se autoimportan en `server/`. Desde el navegador, `await api.auth.login.post({ body })` y `await api.auth.logout.post()`: el cliente envía Origin y el token CSRF.
+`verifyPassword` se ejecuta siempre, también con un usuario incorrecto, para que el tiempo de respuesta no revele cuál de los dos falló. `defineApiRoute` y `ApiError` se autoimportan en `server/`, y `loginInput` y `okResult`, exportados desde `shared/schemas/auth.ts`, en todo el proyecto: no los importe. Sólo `verifyPassword` necesita su import. Desde el navegador, `await api.auth.login.post({ body })` y `await api.auth.logout.post()`: el cliente envía Origin y el token CSRF.
 
 **4. Una página protegida:**
 
@@ -199,7 +198,7 @@ La IP del cliente tiene dos vías, con la misma política que `rateLimit`:
 
 ```ts
 // server/middleware/10-access-log.ts
-import { clientAddress, defineServerMiddleware } from '@meekojs/meeko/server'
+import { clientAddress } from '@meekojs/meeko/server'
 
 export default defineServerMiddleware(async (request, next) => {
 	// Tras Traefik con MEEKO_TRUST_PROXY=1, la del visitante y no la del proxy.
@@ -367,7 +366,6 @@ Desde `1.10`, una aplicación que autentica con otro proveedor (Supabase Auth, A
 ```ts
 // server/runtime.ts
 import { createServerClient } from '@supabase/ssr'
-import { defineServerRuntime } from '@meekojs/meeko/server'
 
 export default defineServerRuntime(({ env }) => ({
 	sessions: false,

@@ -27,7 +27,7 @@ Desde `1.7`, con `rateLimitTable`, implementa también `rateLimit` con un único
 // server/runtime.ts
 import { D1SessionDriver } from "@meekojs/meeko/cloudflare";
 import type { D1DatabaseLike } from "@meekojs/meeko/cloudflare";
-import { defineServerRuntime, MemorySessionStore, SessionManager, SqlSessionStore } from "@meekojs/meeko/server";
+import { MemorySessionStore, SessionManager, SqlSessionStore } from "@meekojs/meeko/server";
 
 interface Env { readonly DB?: D1DatabaseLike }
 

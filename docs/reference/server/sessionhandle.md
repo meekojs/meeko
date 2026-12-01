@@ -31,7 +31,6 @@ Los datos tienen el tipo de `MeekoSession` cuando la aplicación lo declara (des
 ```ts
 // server/api/auth/login.post.ts
 import { verifyPassword } from "@meekojs/meeko/password";
-import { loginInput, okResult } from "#shared/schemas/auth";
 
 export default defineApiRoute({
   body: loginInput,
@@ -73,8 +72,6 @@ No se construye en las aplicaciones. Sus miembros:
 
 ```ts
 // server/api/auth/logout.post.ts
-import { defineApiRoute } from "@meekojs/meeko/server";
-
 export default defineApiRoute({
   auth: "required",
   status: 204,

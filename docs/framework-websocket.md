@@ -8,9 +8,6 @@ Esta guía desarrolla [la visión general del framework](framework.md).
 
 ```ts
 // server/socket/chat.ts
-import { defineSocketChannel } from '@meekojs/meeko/server'
-import { chatInput, chatMessage } from '../../shared/schemas/chat.js'
-
 export default defineSocketChannel({
 	clientToServer: { message: chatInput },
 	serverToClient: { message: chatMessage },
@@ -81,9 +78,6 @@ Desde `1.2`, el autoimport `socket` del código de servidor (API, RPC, `<script 
 
 ```ts
 // server/socket/operations.ts
-import { defineSocketChannel } from '@meekojs/meeko/server'
-import { kitchenChanged, subscribe } from '../../shared/schemas/operations.js'
-
 export default defineSocketChannel({
 	clientToServer: { subscribe },
 	serverToClient: { kitchenChanged },
@@ -92,10 +86,6 @@ export default defineSocketChannel({
 
 ```ts
 // server/api/orders/[id]/ready.post.ts
-import { defineApiRoute } from '@meekojs/meeko/server'
-import { orderParams, orderSchema } from '../../../../shared/schemas/order.js'
-import { markReady } from '../../../utils/orders.js'
-
 export default defineApiRoute({
 	params: orderParams,
 	response: orderSchema,
@@ -130,7 +120,7 @@ export default defineApiRoute({
 ```ts
 // server/runtime.ts
 import { createClient } from 'redis'
-import { defineServerRuntime, RedisSessionStore, RedisSocketPubSub, SessionManager } from '@meekojs/meeko/server'
+import { RedisSessionStore, RedisSocketPubSub, SessionManager } from '@meekojs/meeko/server'
 
 export default defineServerRuntime(async ({ env, production, prerendering }) => {
 	const redis = createClient({ url: env.MEEKO_REDIS_URL })

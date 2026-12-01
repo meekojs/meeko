@@ -37,10 +37,6 @@ type ApiFormResult<R, T> = [T] extends [204] ? undefined : R extends Schema ? Ou
  * @example
  * ```ts
  * // server/api/feedback.post.ts
- * import { defineApiRoute } from "@meekojs/meeko/server";
- * import { feedbackInput, feedbackSaved } from "../../shared/schemas/feedback.js";
- * import { saveFeedback } from "../utils/feedback.js";
- *
  * export default defineApiRoute({
  *   body: feedbackInput,
  *   response: feedbackSaved,

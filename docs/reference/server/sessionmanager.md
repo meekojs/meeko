@@ -32,7 +32,7 @@ Se declara en `sessions` de `server/runtime.ts`. Desde `1.2` es opcional: sin é
 ```ts
 // server/runtime.ts
 import { createClient } from "redis";
-import { defineServerRuntime, RedisSessionStore, SessionManager } from "@meekojs/meeko/server";
+import { RedisSessionStore, SessionManager } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(async ({ env, production, prerendering }) => {
   const redis = createClient({ url: env.MEEKO_REDIS_URL });
@@ -89,8 +89,7 @@ Con las opciones por defecto, la cookie es `__Host-meeko.sid=<id>; Path=/; HttpO
 
 ```ts
 // server/runtime.ts
-import { defineServerRuntime, SessionManager, SqlSessionStore } from "@meekojs/meeko/server";
-import { createPool, sessionDriver } from "./utils/database";
+import { SessionManager, SqlSessionStore } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(async ({ env, production, prerendering }) => {
   const pool = await createPool(env.DATABASE_URL);

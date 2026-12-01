@@ -19,7 +19,7 @@ related:
   - docs/framework.md#sesiones-y-seguridad
   - docs/framework.md#sesiones-sin-configuración
   - docs/framework.md#autenticación
-source-hash: 71f464a8a39ef6174a011122c7ba63fb13a466602cf629207bffc837a280e79e
+source-hash: 008fde6a4a42514f7ee9e2a40e19f20baebd3e03a87779fb49ae7ed08f5916a3
 ---
 
 `SessionManager` is a Meeko application's session manager. It stores sessions in a `SessionStore` and identifies them through an opaque `HttpOnly`, host-only, `Secure`, `SameSite=Lax` cookie (`__Host-meeko.sid` by default). On each request, `load` reads the cookie and returns the `SessionHandle` passed to pages, API, RPC and Socket as `context.session`; on mutations with a cookie, `assertMutationAllowed` checks `Origin` and the `x-meeko-csrf` token.
@@ -33,7 +33,7 @@ Declare it in `sessions` in `server/runtime.ts`. Since `1.2` it is optional: wit
 ```ts
 // server/runtime.ts
 import { createClient } from "redis";
-import { defineServerRuntime, RedisSessionStore, SessionManager } from "@meekojs/meeko/server";
+import { RedisSessionStore, SessionManager } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(async ({ env, production, prerendering }) => {
   const redis = createClient({ url: env.MEEKO_REDIS_URL });
@@ -90,8 +90,7 @@ With default options, the cookie is `__Host-meeko.sid=<id>; Path=/; HttpOnly; Sa
 
 ```ts
 // server/runtime.ts
-import { defineServerRuntime, SessionManager, SqlSessionStore } from "@meekojs/meeko/server";
-import { createPool, sessionDriver } from "./utils/database";
+import { SessionManager, SqlSessionStore } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(async ({ env, production, prerendering }) => {
   const pool = await createPool(env.DATABASE_URL);

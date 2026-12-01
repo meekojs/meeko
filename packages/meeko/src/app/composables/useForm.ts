@@ -479,8 +479,6 @@ export function useForm<S extends FormSchema<object, unknown>, Result = unknown>
  * @since 1.2.0
  * @example
  * ```ts
- * import { ClientError, useForm } from "@meekojs/meeko/framework";
- *
  * const form = useForm({
  *   initial: { email: "", password: "" },
  *   submit: (values) => api.session.post({ body: values }),

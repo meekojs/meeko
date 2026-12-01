@@ -18,7 +18,7 @@ related:
   - "config:server"
   - docs/framework.md#cloudflare-workers
   - docs/framework.md#socket-y-durable-objects
-source-hash: f26a1d9818fccb7f528a9783644d5cb53d29e89acfde518d9d143dd19f7e7f03
+source-hash: 46994b5a2f9f4c907ad97671c89b271be88506c123e405b9d9ee8d7f92a42ce6
 ---
 
 `createWorker(app, options)` returns the `{ fetch }` handler for a module Worker (`export default createWorker(…)`). `app` can be an existing application or, usually, a factory `({ env, platform }) => ServerApp` that runs on each isolate's first event with the Worker's bindings; if it fails, the next event retries it. Each request receives `platform.waitUntil` backed by `ctx.waitUntil` and the IP from `CF-Connecting-IP`.
@@ -105,7 +105,7 @@ npx wrangler deploy --config .meeko/output/cloudflare/wrangler.jsonc
 // server/runtime.ts
 import { D1SessionDriver, DurableObjectSocketPubSub } from "@meekojs/meeko/cloudflare";
 import type { D1DatabaseLike, DurableObjectNamespaceLike } from "@meekojs/meeko/cloudflare";
-import { defineServerRuntime, MemorySessionStore, SessionManager, SqlSessionStore } from "@meekojs/meeko/server";
+import { MemorySessionStore, SessionManager, SqlSessionStore } from "@meekojs/meeko/server";
 
 interface Env { readonly DB?: D1DatabaseLike; readonly MEEKO_SOCKET?: DurableObjectNamespaceLike }
 

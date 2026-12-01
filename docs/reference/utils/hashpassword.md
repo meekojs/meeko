@@ -24,9 +24,7 @@ Se importa de `@meekojs/meeko/password`, sólo en el servidor. Usa `node:crypto`
 
 ```ts
 // server/api/signup.post.ts
-import { ApiError, defineApiRoute } from "@meekojs/meeko/server";
 import { hashPassword } from "@meekojs/meeko/password";
-import { signupInput, signupResult } from "../../shared/schemas/signup";
 
 export default defineApiRoute({
   origin: "required",
@@ -81,9 +79,7 @@ ADMIN_PASSWORD_HASH=scrypt$131072$8$1$…
 
 ```ts
 // server/rpc/account/password.ts
-import { ApiError, defineRpc } from "@meekojs/meeko/server";
 import { hashPassword, verifyPassword } from "@meekojs/meeko/password";
-import { changePasswordInput, okOutput } from "../../../shared/schemas/account";
 
 export default defineRpc({
   input: changePasswordInput,

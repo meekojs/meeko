@@ -26,7 +26,7 @@ Con una sola instancia no hace falta nada más. Con varias réplicas o procesos,
 
 ```ts
 // server/runtime.ts
-import { defineServerRuntime, LocalSocketPubSub } from "@meekojs/meeko/server";
+import { LocalSocketPubSub } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(() => ({
   socket: {

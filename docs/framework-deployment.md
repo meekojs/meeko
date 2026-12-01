@@ -174,7 +174,6 @@ Desde `1.8`, `sitemapXml(origin, urls)` de `@meekojs/meeko/framework` es la func
 ```ts
 // server/middleware/sitemap.ts
 import { sitemapXml } from '@meekojs/meeko/framework'
-import { defineServerMiddleware } from '@meekojs/meeko/server'
 
 export default defineServerMiddleware(async (request, next) => {
 	if (new URL(request.url).pathname !== '/sitemap.xml') return next(request)
@@ -385,7 +384,7 @@ En Workers, `env` de `server/runtime.ts` es el objeto de bindings del Worker y `
 // server/runtime.ts
 import { D1SessionDriver, DurableObjectSocketPubSub } from '@meekojs/meeko/cloudflare'
 import type { D1DatabaseLike, DurableObjectNamespaceLike } from '@meekojs/meeko/cloudflare'
-import { defineServerRuntime, MemorySessionStore, SessionManager, SqlSessionStore } from '@meekojs/meeko/server'
+import { MemorySessionStore, SessionManager, SqlSessionStore } from '@meekojs/meeko/server'
 
 interface Env {
 	readonly DB?: D1DatabaseLike

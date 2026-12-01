@@ -22,9 +22,6 @@ export const usersSchema = v.array(userSchema)
 
 ```ts
 // server/api/users/index.get.ts
-import { defineApiRoute } from '@meekojs/meeko/server'
-import { usersSchema } from '../../../shared/schemas/user.js'
-
 export default defineApiRoute({
 	response: usersSchema,
 	handler: () => [{ id: '123', name: 'Ada' }],
@@ -33,9 +30,6 @@ export default defineApiRoute({
 
 ```ts
 // server/api/users/[id].get.ts
-import { defineApiRoute } from '@meekojs/meeko/server'
-import { userParams, userSchema } from '../../../shared/schemas/user.js'
-
 export default defineApiRoute({
 	params: userParams,
 	response: userSchema,
@@ -45,9 +39,6 @@ export default defineApiRoute({
 
 ```ts
 // server/rpc/users/get.ts
-import { defineRpc } from '@meekojs/meeko/server'
-import { userParams, userSchema } from '../../../shared/schemas/user.js'
-
 export default defineRpc({
 	input: userParams,
 	output: userSchema,
@@ -86,7 +77,6 @@ Desde `1.8`, el contrato admite además una **composición simple** de esos sche
 ```ts
 // server/rpc/snapshots/list.ts
 import * as v from 'valibot'
-import { snapshotSchema } from '../../../shared/schemas/snapshot.js'
 
 export default defineRpc({
 	input: v.object({}),
@@ -147,8 +137,6 @@ export const loginInput = v.object({
 En el cliente, `ClientError.issues` es esa lista de sólo lectura (tipo `ValidationIssue`), o `undefined` si la respuesta no la trae. Llega igual desde `api.*`, `rpc.*` y el `error` de `useApi`, `useRpcQuery` y `useRpcMutation`:
 
 ```ts
-import { ClientError } from '@meekojs/meeko/framework'
-
 const login = useRpcMutation('auth.login')
 const fieldError = (path: string) => {
 	const error = login.error.value
@@ -235,10 +223,6 @@ El orden de cada petición es: Origin (desde `1.8`, en toda mutación salvo con 
 
 ```ts
 // server/rpc/orders/create.ts
-import { ApiError, defineRpc } from '@meekojs/meeko/server'
-import { newOrder, orderSchema } from '../../../shared/schemas/order.js'
-import { createOrder, findUser } from '../../utils/store.js'
-
 export default defineRpc({
 	input: newOrder,
 	output: orderSchema,
@@ -267,10 +251,6 @@ Desde `1.2`, `defineApiRoute` acepta `status` para elegir el estado de una respu
 
 ```ts
 // server/api/orders/index.post.ts
-import { defineApiRoute } from '@meekojs/meeko/server'
-import { newOrder, orderSchema } from '../../../shared/schemas/order.js'
-import { createOrder } from '../../utils/store.js'
-
 export default defineApiRoute({
 	body: newOrder,
 	response: orderSchema,
@@ -281,10 +261,6 @@ export default defineApiRoute({
 
 ```ts
 // server/api/orders/[id].delete.ts
-import { defineApiRoute } from '@meekojs/meeko/server'
-import { orderParams } from '../../../shared/schemas/order.js'
-import { deleteOrder } from '../../utils/store.js'
-
 export default defineApiRoute({
 	params: orderParams,
 	status: 204,
@@ -320,10 +296,6 @@ export const feedbackSaved = v.object({ id: v.string() })
 
 ```ts
 // server/api/feedback.post.ts
-import { defineApiRoute } from '@meekojs/meeko/server'
-import { feedbackInput, feedbackSaved } from '../../shared/schemas/feedback.js'
-import { saveFeedback } from '../utils/feedback.js'
-
 export default defineApiRoute({
 	body: feedbackInput,
 	response: feedbackSaved,
@@ -1074,10 +1046,6 @@ export const categorySchema = v.object({ id: v.string(), name: v.string(), descr
 
 ```ts
 // server/api/menu/categories/index.post.ts
-import { ApiError, defineApiRoute } from '@meekojs/meeko/server'
-import { categoryInput, categorySchema } from '../../../../shared/schemas/menu.js'
-import { createCategory } from '../../../utils/menu.js'
-
 export default defineApiRoute({
 	body: categoryInput,
 	response: categorySchema,
@@ -1116,8 +1084,6 @@ export default defineApiRoute({
 ```html
 <!-- app/pages/menu/categories/new.meeko -->
 <script lang="ts">
-	import { ClientError } from '@meekojs/meeko/framework'
-
 	const form = useForm({
 		schema: categoryInput,
 		initial: { name: '', description: '' },

@@ -18,7 +18,7 @@ related:
   - docs/framework.md#duración-de-cada-sesión
   - docs/framework.md#origin-en-mutaciones-anónimas
   - docs/framework.md#revocación-durante-una-petición
-source-hash: 82cede0e6d88693244aeb0583d79db66dfab1f320ac9bd43d2cf97382516231f
+source-hash: 672a4cc70edbe81a6f73484ab2bcbd2a81de412eb0ea30667ae466f2fd3681ae
 ---
 
 `SessionHandle` is a request's session. Do not construct it manually: `SessionManager.load` creates it for each request and it reaches API and RPC handlers as `context.session`, pages' `<script server>` (`usePage().context.session`), server route middleware (`session`) and Socket channels. `current` is the active session if the request carries a valid one; `create`, `rotate` and `revoke` change it and prepare the response cookie.
@@ -32,7 +32,6 @@ Data has the `MeekoSession` type when declared by the application (since `1.2`),
 ```ts
 // server/api/auth/login.post.ts
 import { verifyPassword } from "@meekojs/meeko/password";
-import { loginInput, okResult } from "#shared/schemas/auth";
 
 export default defineApiRoute({
   body: loginInput,
@@ -74,8 +73,6 @@ Applications do not construct it. Its members:
 
 ```ts
 // server/api/auth/logout.post.ts
-import { defineApiRoute } from "@meekojs/meeko/server";
-
 export default defineApiRoute({
   auth: "required",
   status: 204,

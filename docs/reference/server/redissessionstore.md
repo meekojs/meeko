@@ -30,7 +30,7 @@ Es el store que Meeko crea sin configuración en producción con `MEEKO_REDIS_UR
 ```ts
 // server/runtime.ts
 import { createClient } from "redis";
-import { defineServerRuntime, RedisSessionStore, SessionManager } from "@meekojs/meeko/server";
+import { RedisSessionStore, SessionManager } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(async ({ env, production, prerendering }) => {
   const redis = createClient({ url: env.MEEKO_REDIS_URL });
@@ -76,7 +76,7 @@ Un `SessionStore` persistente (`persistent: true`) con `replace`, `revokeFamily`
 ```ts
 // server/runtime.ts
 import { createClient } from "redis";
-import { defineServerRuntime, RedisSessionStore, RedisSocketPubSub, SessionManager } from "@meekojs/meeko/server";
+import { RedisSessionStore, RedisSocketPubSub, SessionManager } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(async ({ env, production, prerendering }) => {
   const redis = createClient({ url: env.MEEKO_REDIS_URL });

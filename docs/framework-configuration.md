@@ -481,7 +481,7 @@ export const route = definePage({ load: ({ params }) => productSchema.parse(find
 
 Un componente también se puede importar con un alias (`@/components/Card.meeko`); `MEEK033` sigue señalando un import de `.meeko` que no es relativo ni un alias.
 
-Los schemas de los contratos de [API y RPC](framework-api.md#api-y-rpc) y de [WebSocket](framework-websocket.md#websocket) también se importan con un alias: `import { loginInput } from "#shared/schemas/auth"` en `server/api/auth/login.post.ts`, o con un alias propio que apunte a una carpeta de `shared/`. El generador de contratos resuelve el alias como `meeko check` y Vite, y los clientes generados (`api`, `rpc`, `socket`) nombran el archivo de `shared/` por su ruta, sin el alias. La regla es la misma que con una ruta relativa: el archivo debe estar en el `shared/` del proyecto, así que un alias que apunta a otra carpeta sigue dando `body debe venir de shared/`.
+Con las carpetas por defecto, los schemas de `shared/schemas/` se autoimportan y el import no hace falta; el alias sirve para carpetas propias. Los schemas de los contratos de [API y RPC](framework-api.md#api-y-rpc) y de [WebSocket](framework-websocket.md#websocket) también se pueden importar con un alias: `import { loginInput } from "#shared/schemas/auth"` en `server/api/auth/login.post.ts`, o con un alias propio que apunte a una carpeta de `shared/`. El generador de contratos resuelve el alias como `meeko check` y Vite, y los clientes generados (`api`, `rpc`, `socket`) nombran el archivo de `shared/` por su ruta, sin el alias. La regla es la misma que con una ruta relativa: el archivo debe estar en el `shared/` del proyecto, así que un alias que apunta a otra carpeta sigue dando `body debe venir de shared/`.
 
 ### Ámbitos de los aliases
 
@@ -562,7 +562,7 @@ export function createSessionManager(production: boolean) {
 }
 
 // Después: server/runtime.ts
-import { defineServerRuntime, SessionManager } from '@meekojs/meeko/server'
+import { SessionManager } from '@meekojs/meeko/server'
 
 export default defineServerRuntime(({ production, prerendering }) => ({
 	sessions: new SessionManager({ store: createStore(production && !prerendering), production: production && !prerendering }),

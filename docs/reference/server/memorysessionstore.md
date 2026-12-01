@@ -23,7 +23,7 @@ Es el store que Meeko usa sin configuración en `meeko dev` y en el prerender de
 
 ```ts
 // server/runtime.ts
-import { defineServerRuntime, MemorySessionStore, SessionManager } from "@meekojs/meeko/server";
+import { MemorySessionStore, SessionManager } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(({ production, prerendering }) => ({
   sessions: new SessionManager({ store: new MemorySessionStore(), production: production && !prerendering }),
@@ -58,7 +58,7 @@ Un `SessionStore<T>` con:
 ```ts
 // server/runtime.ts
 import { createClient } from "redis";
-import { defineServerRuntime, MemorySessionStore, RedisSessionStore, SessionManager } from "@meekojs/meeko/server";
+import { MemorySessionStore, RedisSessionStore, SessionManager } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(async ({ env, production, prerendering }) => {
   if (!production || prerendering) return { sessions: new SessionManager({ store: new MemorySessionStore(), secure: false }) };

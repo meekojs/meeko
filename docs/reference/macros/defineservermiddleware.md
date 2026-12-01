@@ -24,8 +24,6 @@ Envuelve las páginas SSR, `/api` y `/_meeko/rpc`, también las páginas prerend
 
 ```ts
 // server/middleware/10-security-headers.ts
-import { defineServerMiddleware } from "@meekojs/meeko/server";
-
 export default defineServerMiddleware(async (request, next) => {
   const response = await next();
   const headers = new Headers(response.headers);
@@ -56,8 +54,6 @@ Si el middleware llama a `next()` y no espera la promesa, Meeko la espera igual;
 
 ```ts
 // server/middleware/00-maintenance.ts
-import { defineServerMiddleware } from "@meekojs/meeko/server";
-
 const maintenanceUntil = Date.parse("2026-11-01T06:00:00Z");
 
 export default defineServerMiddleware((request, next) => {
@@ -74,7 +70,7 @@ Desde `1.7`, `clientAddress(request)` da la IP con la misma política que `conte
 
 ```ts
 // server/middleware/20-blocklist.ts
-import { clientAddress, defineServerMiddleware } from "@meekojs/meeko/server";
+import { clientAddress } from "@meekojs/meeko/server";
 
 const blocked = new Set(["203.0.113.7"]);
 
@@ -89,8 +85,6 @@ export default defineServerMiddleware((request, next) => {
 
 ```ts
 // server/middleware/30-timing.ts
-import { defineServerMiddleware } from "@meekojs/meeko/server";
-
 export default defineServerMiddleware(async (request, next) => {
   const start = performance.now();
   const response = await next();

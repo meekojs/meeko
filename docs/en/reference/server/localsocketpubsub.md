@@ -16,7 +16,7 @@ related:
   - "@meekojs/meeko/server#createSocketHub"
   - docs/framework.md#broadcast-y-varias-instancias
   - docs/framework.md#broadcast-desde-el-servidor
-source-hash: f4f4445ec0605daee20dd168f7a6925acdee4afaf0bf2b779ef8eab3fb84d9ff
+source-hash: 539fe92cf774c528872b7cc2ef60761d6f56b8dc5699687fe44d4e7c952572c0
 ---
 
 `LocalSocketPubSub` distributes Socket broadcasts among peers connected to **this** process: each channel/room pair is a set of in-memory listeners, and `publish` calls them and waits for their local delivery attempts. It is the hub's default broker in Node, Bun and Deno when `server/runtime.ts` does not declare `socket.pubsub`.
@@ -27,7 +27,7 @@ With a single instance, nothing else is needed. With multiple replicas or proces
 
 ```ts
 // server/runtime.ts
-import { defineServerRuntime, LocalSocketPubSub } from "@meekojs/meeko/server";
+import { LocalSocketPubSub } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(() => ({
   socket: {

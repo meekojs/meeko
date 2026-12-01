@@ -12,7 +12,7 @@ import type { SocketDeliveryErrorContext, SocketPubSub } from '../socket/runtime
  * @typeParam Env Tipo de las variables o bindings del entorno.
  * @example
  * ```ts
- * import { defineServerRuntime, MemorySessionStore, SessionManager } from "@meekojs/meeko/server";
+ * import { MemorySessionStore, SessionManager } from "@meekojs/meeko/server";
  * import type { ServerRuntimeContext } from "@meekojs/meeko/server";
  *
  * function sessionsFor({ production, prerendering }: ServerRuntimeContext): SessionManager {
@@ -43,7 +43,6 @@ export interface ServerRuntimeContext<Env = Readonly<Record<string, string | und
 	 * @example
 	 * ```ts
 	 * import { join } from "node:path";
-	 * import { defineServerRuntime } from "@meekojs/meeko/server";
 	 *
 	 * export default defineServerRuntime(({ root }) => ({
 	 *   services: { docs: join(root ?? process.cwd(), "docs") },
@@ -291,7 +290,7 @@ export type ContextServices<TServices> = 0 extends 1 & TServices ? TServices : u
  * @example
  * ```ts
  * // server/runtime.ts
- * import { defineServerRuntime, SessionManager } from "@meekojs/meeko/server";
+ * import { SessionManager } from "@meekojs/meeko/server";
  * import { createDatabase } from "../../framework-server/utils/database.js";
  *
  * export default defineServerRuntime(async ({ env, production, prerendering }) => {

@@ -210,7 +210,7 @@ export interface SessionStore<T = unknown> {
  * @typeParam T Datos de la aplicación en la sesión.
  * @example
  * ```ts
- * import { defineServerRuntime, MemorySessionStore, SessionManager } from "@meekojs/meeko/server";
+ * import { MemorySessionStore, SessionManager } from "@meekojs/meeko/server";
  *
  * export default defineServerRuntime(({ production, prerendering }) => ({
  *   sessions: new SessionManager({ store: new MemorySessionStore(), production: production && !prerendering }),
@@ -497,8 +497,6 @@ export function trackedSessionHandles(manager: SessionManager<unknown>): number 
  * @example
  * ```ts
  * // server/rpc/auth/login.ts
- * import { defineRpc } from "@meekojs/meeko/server";
- *
  * export default defineRpc({
  *   input: loginInput,
  *   output: loginOutput,
@@ -701,7 +699,7 @@ export class SessionHandle<T = SessionData> {
  * ```ts
  * // server/runtime.ts
  * import { createClient } from "redis";
- * import { defineServerRuntime, RedisSessionStore, SessionManager } from "@meekojs/meeko/server";
+ * import { RedisSessionStore, SessionManager } from "@meekojs/meeko/server";
  *
  * export default defineServerRuntime(async ({ env, production, prerendering }) => {
  *   const redis = createClient({ url: env.MEEKO_REDIS_URL });

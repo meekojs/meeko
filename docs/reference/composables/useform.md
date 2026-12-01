@@ -139,9 +139,6 @@ Sin schema en el navegador, el servidor valida. La respuesta `400` de una entrad
 
 ```ts
 // server/api/signup.post.ts
-import { ApiError, defineApiRoute } from "@meekojs/meeko/server";
-import { signupInput, signupResult } from "../../shared/schemas/signup";
-
 export default defineApiRoute({
   body: signupInput,
   response: signupResult,
@@ -292,9 +289,6 @@ Con `form` en el endpoint y `action` en `useForm`, el mismo formulario se envía
 
 ```ts
 // server/api/feedback.post.ts
-import { defineApiRoute } from "@meekojs/meeko/server";
-import { feedbackInput, feedbackSaved } from "../../shared/schemas/feedback.js";
-
 export default defineApiRoute({ body: feedbackInput, response: feedbackSaved, form: { echo: ["comment"] }, handler: ({ body }) => saveFeedback(body) });
 ```
 

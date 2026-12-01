@@ -17,7 +17,7 @@ related:
   - docs/framework.md#sesiones-sin-configuración
   - docs/framework.md#redis-mediante-la-api-rest-de-upstash
   - docs/framework.md#límite-de-peticiones-ratelimit
-source-hash: cb6fed49081aa3237666082ab844054399fc117a9dc6e510fb711671286c6ece
+source-hash: 84fa0a9203bfe86b904aebe186210065ff647ebb5b9dc16de677c7612ff31081
 ---
 
 `RedisSessionStore` stores each session in Redis with its expiration (`PX`) and a per-family index locating the active session. `set`, `replace`, `revokeFamily` and `rateLimit` are atomic Lua scripts, so multiple instances share sessions, revocations and limits without races. With a `subscriber`, it receives revocations published by any instance and immediately aborts that family's requests and sockets.
@@ -31,7 +31,7 @@ This is the store Meeko creates without configuration in production with `MEEKO_
 ```ts
 // server/runtime.ts
 import { createClient } from "redis";
-import { defineServerRuntime, RedisSessionStore, SessionManager } from "@meekojs/meeko/server";
+import { RedisSessionStore, SessionManager } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(async ({ env, production, prerendering }) => {
   const redis = createClient({ url: env.MEEKO_REDIS_URL });
@@ -77,7 +77,7 @@ A persistent `SessionStore` (`persistent: true`) with `replace`, `revokeFamily` 
 ```ts
 // server/runtime.ts
 import { createClient } from "redis";
-import { defineServerRuntime, RedisSessionStore, RedisSocketPubSub, SessionManager } from "@meekojs/meeko/server";
+import { RedisSessionStore, RedisSocketPubSub, SessionManager } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(async ({ env, production, prerendering }) => {
   const redis = createClient({ url: env.MEEKO_REDIS_URL });

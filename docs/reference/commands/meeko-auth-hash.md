@@ -83,7 +83,6 @@ $env:ADMIN_PASSWORD | npx meeko auth hash
 ```ts
 // server/api/login.post.ts
 import { verifyPassword } from "@meekojs/meeko/password";
-import { Login, LoginResult } from "../../shared/schemas";
 
 export default defineApiRoute({
   body: Login,

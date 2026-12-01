@@ -28,8 +28,7 @@ Desde `1.7`, el tipo de `services` se infiere de este archivo: `context.services
 
 ```ts
 // server/runtime.ts
-import { defineServerRuntime, SessionManager } from "@meekojs/meeko/server";
-import { createDatabase } from "./utils/database";
+import { SessionManager } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(async ({ env, production, prerendering }) => {
   const db = await createDatabase(env.DATABASE_URL);
@@ -82,9 +81,6 @@ Una función crea los servicios de cada petición, con la plataforma (por ejempl
 
 ```ts
 // server/runtime.ts
-import { defineServerRuntime } from "@meekojs/meeko/server";
-import { createDatabase } from "./utils/database";
-
 export default defineServerRuntime(async ({ env }) => {
   const db = await createDatabase(env.DATABASE_URL);
   return {
@@ -102,9 +98,6 @@ Desde `1.10`, con `sessions: false` la aplicación se autentica con su proveedor
 
 ```ts
 // server/runtime.ts
-import { defineServerRuntime } from "@meekojs/meeko/server";
-import { createAuthClient } from "./utils/auth";
-
 export default defineServerRuntime(({ env }) => ({
   sessions: false,
   services: (request, { cookies }) => ({ auth: createAuthClient(env.AUTH_URL, cookies) }),
@@ -120,7 +113,7 @@ Véase [Autenticación externa](../../framework-auth.md#autenticación-externa).
 
 ```ts
 // server/runtime.ts
-import { defineServerRuntime, RedisSessionStore, RedisSocketPubSub, SessionManager } from "@meekojs/meeko/server";
+import { RedisSessionStore, RedisSocketPubSub, SessionManager } from "@meekojs/meeko/server";
 import { createClient } from "redis";
 
 export default defineServerRuntime(async ({ env, production, prerendering }) => {
@@ -145,7 +138,6 @@ Desde `1.8`, `root` dice dónde está el proyecto en `meeko dev`, en `meeko star
 ```ts
 // server/runtime.ts
 import { join } from 'node:path'
-import { defineServerRuntime } from '@meekojs/meeko/server'
 
 export default defineServerRuntime(({ root }) => {
 	if (!root) throw new Error('Este servidor necesita el sistema de archivos del proyecto')

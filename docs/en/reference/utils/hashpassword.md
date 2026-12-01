@@ -12,7 +12,7 @@ related:
   - "@meekojs/meeko/server#SessionManager"
   - docs/framework.md#contraseñas
   - docs/framework.md#autenticación
-source-hash: c2fa1df195a1b9c80b29d26d9cbe2a571ac237a2678f44f8a79c0e1ddaa14780
+source-hash: dcb6a3de321cd82ef98adde56b5a16912d7a9f338a9635a7faeae4a8a484d801
 ---
 
 `hashPassword(password)` hashes a password with scrypt (N = 2^17, r = 8, p = 1, a random 16-byte salt and a 32-byte key) and returns it in the self-describing format `scrypt$<N>$<r>$<p>$<sal>$<hash>`, with the salt and hash in base64url. Store the result as is: in a column, or in `.env` for an administration account.
@@ -25,9 +25,7 @@ Import it from `@meekojs/meeko/password`, only on the server. It uses `node:cryp
 
 ```ts
 // server/api/signup.post.ts
-import { ApiError, defineApiRoute } from "@meekojs/meeko/server";
 import { hashPassword } from "@meekojs/meeko/password";
-import { signupInput, signupResult } from "../../shared/schemas/signup";
 
 export default defineApiRoute({
   origin: "required",
@@ -82,9 +80,7 @@ ADMIN_PASSWORD_HASH=scrypt$131072$8$1$…
 
 ```ts
 // server/rpc/account/password.ts
-import { ApiError, defineRpc } from "@meekojs/meeko/server";
 import { hashPassword, verifyPassword } from "@meekojs/meeko/password";
-import { changePasswordInput, okOutput } from "../../../shared/schemas/account";
 
 export default defineRpc({
   input: changePasswordInput,

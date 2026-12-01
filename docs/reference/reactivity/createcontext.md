@@ -84,7 +84,6 @@ export const useToasts = (): Toasts => inject(toastsKey);
 ```html
 <!-- app/app.meeko -->
 <script lang="ts">
-import { provideToasts } from "./composables/toasts";
 provideToasts();
 </script>
 

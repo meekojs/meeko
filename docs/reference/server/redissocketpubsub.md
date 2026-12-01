@@ -29,7 +29,7 @@ La entrega es a lo sumo una vez: Redis pub/sub no guarda mensajes, así que lo p
 ```ts
 // server/runtime.ts
 import { createClient } from "redis";
-import { defineServerRuntime, RedisSocketPubSub } from "@meekojs/meeko/server";
+import { RedisSocketPubSub } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(async ({ env }) => {
   const redis = createClient({ url: env.MEEKO_REDIS_URL });

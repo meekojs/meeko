@@ -29,8 +29,7 @@ Desde `1.7`, si el driver implementa `rateLimit(key, windowMs, now)`, los contad
 
 ```ts
 // server/runtime.ts
-import { defineServerRuntime, SessionManager, SqlSessionStore } from "@meekojs/meeko/server";
-import { pool, sessionDriver } from "./utils/database";
+import { SessionManager, SqlSessionStore } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(({ production, prerendering }) => ({
   sessions: new SessionManager({ store: new SqlSessionStore(sessionDriver(pool)), production: production && !prerendering }),

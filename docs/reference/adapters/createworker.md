@@ -104,7 +104,7 @@ npx wrangler deploy --config .meeko/output/cloudflare/wrangler.jsonc
 // server/runtime.ts
 import { D1SessionDriver, DurableObjectSocketPubSub } from "@meekojs/meeko/cloudflare";
 import type { D1DatabaseLike, DurableObjectNamespaceLike } from "@meekojs/meeko/cloudflare";
-import { defineServerRuntime, MemorySessionStore, SessionManager, SqlSessionStore } from "@meekojs/meeko/server";
+import { MemorySessionStore, SessionManager, SqlSessionStore } from "@meekojs/meeko/server";
 
 interface Env { readonly DB?: D1DatabaseLike; readonly MEEKO_SOCKET?: DurableObjectNamespaceLike }
 

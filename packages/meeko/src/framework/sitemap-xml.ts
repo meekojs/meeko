@@ -38,7 +38,6 @@ function alternateLinks(origin: string, url: SitemapResolvedUrl): string[] {
  * ```ts
  * // server/middleware/sitemap.ts
  * import { sitemapXml } from "@meekojs/meeko/framework";
- * import { defineServerMiddleware } from "@meekojs/meeko/server";
  *
  * export default defineServerMiddleware(async (request, next) => {
  *   if (new URL(request.url).pathname !== "/sitemap.xml") return next(request);

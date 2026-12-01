@@ -464,7 +464,7 @@ function socketMessage(value: unknown): SocketMessage {
  * // server/runtime.ts
  * import { DurableObjectSocketPubSub } from "@meekojs/meeko/cloudflare";
  * import type { DurableObjectNamespaceLike } from "@meekojs/meeko/cloudflare";
- * import { defineServerRuntime, SessionManager } from "@meekojs/meeko/server";
+ * import { SessionManager } from "@meekojs/meeko/server";
  *
  * interface Env { readonly MEEKO_SOCKET?: DurableObjectNamespaceLike }
  *
@@ -1170,7 +1170,7 @@ function tableName(value: string | undefined, fallback = 'meeko_sessions'): stri
  * // server/runtime.ts
  * import { D1SessionDriver } from "@meekojs/meeko/cloudflare";
  * import type { D1DatabaseLike } from "@meekojs/meeko/cloudflare";
- * import { defineServerRuntime, MemorySessionStore, SessionManager, SqlSessionStore } from "@meekojs/meeko/server";
+ * import { MemorySessionStore, SessionManager, SqlSessionStore } from "@meekojs/meeko/server";
  *
  * interface Env { readonly DB?: D1DatabaseLike }
  *

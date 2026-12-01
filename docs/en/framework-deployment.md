@@ -1,5 +1,5 @@
 ---
-source-hash: d01acf5853ca842ad493049c6f461b7d0d247a528eb2d84454b7e783612503a3
+source-hash: 6943dd6bf49e7d1809e3bf106ef3c8bd6616364ed4871e02ca4da79e05d54f42
 ---
 
 # Build and deploy
@@ -178,7 +178,6 @@ Since `1.8`, `sitemapXml(origin, urls)` from `@meekojs/meeko/framework` is the f
 ```ts
 // server/middleware/sitemap.ts
 import { sitemapXml } from '@meekojs/meeko/framework'
-import { defineServerMiddleware } from '@meekojs/meeko/server'
 
 export default defineServerMiddleware(async (request, next) => {
 	if (new URL(request.url).pathname !== '/sitemap.xml') return next(request)
@@ -389,7 +388,7 @@ In Workers, `env` in `server/runtime.ts` is the Worker's bindings object and `pl
 // server/runtime.ts
 import { D1SessionDriver, DurableObjectSocketPubSub } from '@meekojs/meeko/cloudflare'
 import type { D1DatabaseLike, DurableObjectNamespaceLike } from '@meekojs/meeko/cloudflare'
-import { defineServerRuntime, MemorySessionStore, SessionManager, SqlSessionStore } from '@meekojs/meeko/server'
+import { MemorySessionStore, SessionManager, SqlSessionStore } from '@meekojs/meeko/server'
 
 interface Env {
 	readonly DB?: D1DatabaseLike

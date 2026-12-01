@@ -1,5 +1,5 @@
 ---
-source-hash: 85bb1fc3a3bcdfbd9b3a686bf44452f12d81def63056b22d111d33f4f020396f
+source-hash: bbedae8c39f5d805a5eac656bbb494d8e6113cf7bba43b7ebcfb0659d6138138
 ---
 
 # Server runtime and errors
@@ -11,8 +11,7 @@ This guide expands [the framework overview](framework.md).
 `server/runtime.ts` exports `defineServerRuntime(factory)` by default. Meeko calls the factory once per process with `{ env, production, platform, prerendering, root }` and waits for the application's resources:
 
 ```ts
-import { defineServerRuntime, SessionManager } from '@meekojs/meeko/server'
-import { createDatabase } from './utils/database.js'
+import { SessionManager } from '@meekojs/meeko/server'
 
 export default defineServerRuntime(async ({ env, production, prerendering }) => {
 	const db = await createDatabase(env.DATABASE_URL)

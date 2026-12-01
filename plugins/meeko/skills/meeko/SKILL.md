@@ -57,7 +57,9 @@ function increment() {
 </style>
 ```
 
-In a Framework app `signal`, `computed`, etc. are auto-imported; in engine-only (Vite) projects import them from `'@meekojs/meeko'`. Macros (`defineProps`, `defineEmits`, `defineModel`, `defineSnippets`, `defineExpose`, `useElementRef`) are never imported.
+In a Framework app `signal`, `computed`, etc. are auto-imported; in engine-only (Vite) projects import them from `'@meekojs/meeko'`.
+
+**Auto-imports (Framework apps): do not import what Meeko already provides.** Named exports of `shared/{types,schemas,utils,constants,enums}` are available everywhere; `server/utils` in server code (`server/**`, `<script server>`, `*.route.ts`); `app/{components,composables,utils,stores,types}` in app code. Framework helpers too: `defineApiRoute`, `defineRpc`, `defineSocketChannel`, `defineServerMiddleware`, `defineServerRuntime`, `ApiError` and `defer` in server code; `api`, `rpc`, `useForm`, `navigate`, `ClientError` and `isClientError` in app code. Write imports only for packages (`@meekojs/meeko/password`, `valibot`) and folders outside that list (`server/db`, unless `imports.serverDirs` adds it). The generated `.meeko/types/autoimports/*.d.ts` lists every name per scope. Macros (`defineProps`, `defineEmits`, `defineModel`, `defineSnippets`, `defineExpose`, `useElementRef`) are never imported.
 
 ## Core rules
 
@@ -102,7 +104,7 @@ In a Framework app `signal`, `computed`, etc. are auto-imported; in engine-only 
 **Server (Framework)**
 
 - Locations: API `server/api/**/<name>.<get|post|put|patch|delete>.ts` (`defineApiRoute`), RPC `server/rpc/**/<name>.ts` (`defineRpc`, client `rpc.a.b()`), sockets `server/socket/<channel>.ts`, HTTP middleware `server/middleware/NN-name.ts`, page guards `app/middleware/*.server.ts`.
-- Validation schemas (`params`, `query`, `body`, `response`, `input`, `output`) are Standard Schema values imported from `shared/` (e.g. `#shared/schemas/user`).
+- Validation schemas (`params`, `query`, `body`, `response`, `input`, `output`) are Standard Schema values exported from `shared/schemas/`. They are auto-imported: write `body: loginInput`, never `import { loginInput } from '../../shared/schemas/auth'` or `from '#shared/schemas/auth'`.
 - Private endpoints: `auth: 'required'` + `authorize`; take the user from `context.session.current`, never from the body.
 - Errors: `throw new ApiError('NOT_FOUND', 404, { message })`; clients get `ClientError` (`isClientError(err, 'NOT_FOUND')`). Other throws become `500 INTERNAL_ERROR`.
 - Client code must never value-import `server/**`, `#server/*` or `*.server.ts` (`MEEK108`). Passwords: `hashPassword`/`verifyPassword` from `@meekojs/meeko/password`.

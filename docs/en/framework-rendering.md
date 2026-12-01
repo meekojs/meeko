@@ -1,5 +1,5 @@
 ---
-source-hash: d639d669155669a9141c0302ecf39bfcf9c55b8c81aff3a5acb457c42b18f748
+source-hash: ecdc9851b2180a1c3fde0be4469cb3000f55375ab4c16c8ce48989b75816ea51
 ---
 
 # Render pages and layouts
@@ -522,8 +522,6 @@ To intercept HTTP on the server before the page or API/RPC handler, put middlewa
 
 ```ts
 // server/middleware/10-request-header.ts
-import { defineServerMiddleware } from '@meekojs/meeko/server'
-
 export default defineServerMiddleware(async (request, next) => {
 	const response = await next()
 	const headers = new Headers(response.headers)

@@ -19,7 +19,7 @@ related:
   - docs/framework.md#formularios-useform
   - docs/framework.md#errores-de-validación-en-formularios
   - docs/framework.md#formularios-sin-javascript-form
-source-hash: bef8a6c80d33b15a7c15e5fb3445fec263174683426f5bd77852744d33a3a09b
+source-hash: 4a5b5559e7db54d0e201258f431642e80c889f2777bb981f1e7d69f21341256c
 ---
 
 `useForm` brings together recurring form needs: a writable signal per field for `model`, validation with a [Standard Schema](https://standardschema.dev) (such as Valibot's) on submission, `issues` from a server `400` distributed by field, a whole-form message, `pending`, `submitted`, `dirty`, `reset`, `load` and `commit`. Call it at the top level of a component's `<script>`; it is auto-imported in framework applications.
@@ -140,9 +140,6 @@ Without a browser schema, the server validates. The `400` response for input fai
 
 ```ts
 // server/api/signup.post.ts
-import { ApiError, defineApiRoute } from "@meekojs/meeko/server";
-import { signupInput, signupResult } from "../../shared/schemas/signup";
-
 export default defineApiRoute({
   body: signupInput,
   response: signupResult,
@@ -293,9 +290,6 @@ With `form` on the endpoint and `action` in `useForm`, the same form submits JSO
 
 ```ts
 // server/api/feedback.post.ts
-import { defineApiRoute } from "@meekojs/meeko/server";
-import { feedbackInput, feedbackSaved } from "../../shared/schemas/feedback.js";
-
 export default defineApiRoute({ body: feedbackInput, response: feedbackSaved, form: { echo: ["comment"] }, handler: ({ body }) => saveFeedback(body) });
 ```
 

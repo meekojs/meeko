@@ -55,8 +55,6 @@ Un handler `(request: Request) => Promise<Response>`. Rechaza si un middleware o
 
 ```ts
 // server/middleware/20-maintenance.ts
-import { defineServerMiddleware } from "@meekojs/meeko/server";
-
 export default defineServerMiddleware(async (request, next) => {
   if (process.env.MAINTENANCE === "1" && !new URL(request.url).pathname.startsWith("/_meeko/")) {
     return new Response("En mantenimiento", { status: 503, headers: { "retry-after": "120" } });
@@ -71,7 +69,7 @@ Meeko ordena los archivos por nombre (`10-…`, `20-…`) y los compone con esta
 
 ```ts
 // server/middleware/10-access-log.ts
-import { clientAddress, defineServerMiddleware } from "@meekojs/meeko/server";
+import { clientAddress } from "@meekojs/meeko/server";
 
 export default defineServerMiddleware(async (request, next) => {
   const ip = clientAddress(request) ?? "desconocida"; // aplica MEEKO_TRUST_PROXY

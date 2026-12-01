@@ -518,8 +518,6 @@ Para interceptar HTTP en el servidor antes del handler de página o API/RPC, col
 
 ```ts
 // server/middleware/10-request-header.ts
-import { defineServerMiddleware } from '@meekojs/meeko/server'
-
 export default defineServerMiddleware(async (request, next) => {
 	const response = await next()
 	const headers = new Headers(response.headers)

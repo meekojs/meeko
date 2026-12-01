@@ -10,8 +10,6 @@ import type { ServerMiddleware } from './index'
  * @example
  * ```ts
  * // server/middleware/10-request-header.ts
- * import { defineServerMiddleware } from "@meekojs/meeko/server";
- *
  * export default defineServerMiddleware(async (request, next) => {
  *   const response = await next();
  *   const headers = new Headers(response.headers);

@@ -22,7 +22,7 @@ app/plugins/*.server.ts         server-only app plugin
 - `server/api/users/index.get.ts` maps to `GET /api/users`. `server/api/users/[id].get.ts` maps to `GET /api/users/:id`. `[...path]` is a catch-all.
 - `server/rpc/users/get.ts` is the procedure `users.get`.
 - Aliases: `#shared/` = `shared/`, `#server/` = `server/` (server scope only), `~/` = project root and `@/` = `app/`.
-- Auto-imported in `server/`, so no import is needed: `defineApiRoute`, `defineRpc`, `defineServerMiddleware`, `defineSocketChannel`, `defineServerRuntime`, `ApiError`, `defer` and `defineServerRouteMiddleware`. You can still import them explicitly from `@meekojs/meeko/server`. Explicit imports are clearer and always valid.
+- Auto-imported in `server/`, so no import is needed: `defineApiRoute`, `defineRpc`, `defineServerMiddleware`, `defineSocketChannel`, `defineServerRuntime`, `ApiError`, `defer` and `defineServerRouteMiddleware`. Do not import them in `server/` files.
 - Auto-imported generated clients: `api`, `rpc`, `socket`, `useApi`, `useRpcQuery`, `useRpcMutation`, `useApiMutation` and `useSocket`. In app code, `ClientError` and `isClientError` are also auto-imported.
 - Validation library: any [Standard Schema](https://standardschema.dev) library works (Valibot, Zod, ArkType). Install it with `npm install valibot`.
 
@@ -68,7 +68,7 @@ export const newUser = v.object({ name: v.pipe(v.string(), v.minLength(1, 'Enter
 export const listQuery = v.object({ page: v.optional(v.pipe(v.string(), v.toNumber())) })
 ```
 
-- Contract schemas (`params`, `query`, `body`, `response`, `input`, `output`) must be **imported from `shared/`**. They are read statically, so the handler is never imported into the client. A schema declared in the handler or under `server/` fails with `output debe venir de shared/`.
+- Contract schemas (`params`, `query`, `body`, `response`, `input`, `output`) must **come from `shared/`**. Exports of `shared/schemas` are auto-imported in app and server code, so reference them by name with no import (no relative path, no `#shared/`). They are read statically, so the handler is never imported into the client. A schema declared in the handler or under `server/` fails with `output debe venir de shared/`.
 - Since 1.8, API and RPC contracts may also use a simple composition such as `v.array(userSchema)` or `v.optional(x)`. They may not use functions, `v.transform`, local variables or operators. Socket schemas must be plain exports from `shared/`.
 - `any`, `unknown`, `never` and unresolved generics are rejected in public contracts.
 - `params` must describe exactly the dynamic segments, as required strings. Static routes have no `params`.
@@ -79,9 +79,6 @@ export const listQuery = v.object({ page: v.optional(v.pipe(v.string(), v.toNumb
 
 ```ts
 // server/api/users/[id].get.ts
-import { ApiError, defineApiRoute } from '@meekojs/meeko/server'
-import { userParams, userSchema } from '#shared/schemas/user'
-
 export default defineApiRoute({
 	params: userParams,
 	response: userSchema,
@@ -148,9 +145,7 @@ Meeko does not add CORS headers. For a cross-origin public API, add them in serv
 
 ```ts
 // server/rpc/orders/create.ts  -> rpc.orders.create(input), POST /_meeko/rpc/orders/create
-import { ApiError, defineRpc } from '@meekojs/meeko/server'
 import * as v from 'valibot'
-import { newOrder, orderSchema } from '#shared/schemas/order'
 
 export default defineRpc({
 	input: newOrder, // 400 INVALID_INPUT with issues
@@ -225,7 +220,7 @@ throw new ApiError('EMAIL_TAKEN', 409, {
 - Only `5xx` errors reach the runtime `onError`.
 - Built-in codes: `INVALID_PARAMS`, `INVALID_QUERY`, `INVALID_BODY`, `INVALID_INPUT` (400, with `issues: [{ path, message }]`), `UNAUTHENTICATED` (401), `FORBIDDEN` (403), `INVALID_ORIGIN` (403), `INVALID_CSRF` (403), `RATE_LIMITED` (429), `UNSUPPORTED_MEDIA_TYPE` (415), `BODY_TOO_LARGE` and `SESSION_REVOKED` (401).
 
-Client side: failures arrive as `ClientError` (`code`, `status`, `requestId`, `issues`). Import it from `@meekojs/meeko/framework`; it is auto-imported in app code.
+Client side: failures arrive as `ClientError` (`code`, `status`, `requestId`, `issues`). It is auto-imported in app code; import it from `@meekojs/meeko/framework` only outside a Framework app.
 
 ```ts
 import { ClientError, isClientError } from '@meekojs/meeko/framework'
@@ -239,7 +234,7 @@ const fieldMsg = error instanceof ClientError ? error.issues?.find((i) => i.path
 
 ```ts
 // server/middleware/10-security-headers.ts  (runs in file-name order; use numeric prefixes)
-import { clientAddress, defineServerMiddleware } from '@meekojs/meeko/server'
+import { clientAddress } from '@meekojs/meeko/server'
 
 export default defineServerMiddleware(async (request, next) => {
 	if (blocked.has(clientAddress(request) ?? '')) return new Response(null, { status: 403 })
@@ -259,7 +254,7 @@ Page guards that need the session go in `app/middleware/*.server.ts`:
 
 ```ts
 // app/middleware/auth.server.ts
-import { defineServerRouteMiddleware, redirect } from '@meekojs/meeko/framework' // redirect is NOT auto-imported here
+import { redirect } from '@meekojs/meeko/framework' // defineServerRouteMiddleware is auto-imported; redirect is NOT here
 
 export default defineServerRouteMiddleware(({ session, url }) => {
 	if (!session.current) redirect(`/login?next=${encodeURIComponent(url.pathname)}`)
@@ -281,7 +276,7 @@ This file is optional. Without it, sessions are created automatically (see below
 
 ```ts
 // server/runtime.ts
-import { defineServerRuntime, LocalSocketPubSub, SessionManager } from '@meekojs/meeko/server'
+import { LocalSocketPubSub, SessionManager } from '@meekojs/meeko/server'
 
 export default defineServerRuntime(async ({ env, production, prerendering, platform, root }) => {
 	const db = await createDatabase(env.DATABASE_URL)
@@ -326,7 +321,6 @@ Login and logout:
 ```ts
 // server/api/auth/login.post.ts
 import { hashPassword, needsRehash, verifyPassword } from '@meekojs/meeko/password' // Node/Bun/Deno only, NOT Workers
-import { loginInput, okResult } from '#shared/schemas/auth'
 
 let dummy: Promise<string> | undefined
 const dummyHash = () => (dummy ??= hashPassword('timing-dummy')) // compare even when the user does not exist
@@ -369,9 +363,6 @@ export const chatMessage = v.object({ text: v.string(), from: v.string() })
 
 ```ts
 // server/socket/chat.ts  -> /_meeko/socket/chat?room=<roomId>
-import { defineSocketChannel } from '@meekojs/meeko/server'
-import { chatInput, chatMessage } from '#shared/schemas/chat'
-
 export default defineSocketChannel({
 	clientToServer: { message: chatInput }, // shorthand { chatInput } if the event has the same name
 	serverToClient: { message: chatMessage },
@@ -436,7 +427,7 @@ server: { adapter: 'cloudflare', name: 'my-app', wrangler: { d1_databases: [{ bi
 // server/runtime.ts
 import { D1SessionDriver } from '@meekojs/meeko/cloudflare'
 import type { D1DatabaseLike } from '@meekojs/meeko/cloudflare'
-import { defineServerRuntime, MemorySessionStore, SessionManager, SqlSessionStore } from '@meekojs/meeko/server'
+import { MemorySessionStore, SessionManager, SqlSessionStore } from '@meekojs/meeko/server'
 
 export default defineServerRuntime<{ DB?: D1DatabaseLike }>(({ env, production, prerendering }) => ({
 	sessions: new SessionManager({

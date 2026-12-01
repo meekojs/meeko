@@ -1,5 +1,5 @@
 ---
-source-hash: f04737b10f803f17b94f0833a798b39ec180999cd99e677fa764caecc4b0ca54
+source-hash: 97c8d3b81f0b846857870eb22c77071349769c1f2dddd4d7c02974c66630317e
 ---
 
 # Authentication and sessions
@@ -40,7 +40,6 @@ declare module '@meekojs/meeko/server' {
 ```ts
 // server/api/auth/login.post.ts
 import { verifyPassword } from '@meekojs/meeko/password'
-import { loginInput, okResult } from '../../../shared/schemas/auth.js'
 
 export default defineApiRoute({
 	body: loginInput,
@@ -67,7 +66,7 @@ export default defineApiRoute({
 })
 ```
 
-`verifyPassword` always runs, even for an incorrect username, so the response time does not reveal which of the two failed. `defineApiRoute` and `ApiError` are auto-imported in `server/`. From the browser, `await api.auth.login.post({ body })` and `await api.auth.logout.post()`: the client sends Origin and the CSRF token.
+`verifyPassword` always runs, even for an incorrect username, so the response time does not reveal which of the two failed. `defineApiRoute` and `ApiError` are auto-imported in `server/`, and `loginInput` and `okResult`, exported from `shared/schemas/auth.ts`, everywhere in the project: do not import them. Only `verifyPassword` needs its import. From the browser, `await api.auth.login.post({ body })` and `await api.auth.logout.post()`: the client sends Origin and the CSRF token.
 
 **4. A protected page:**
 
@@ -203,7 +202,7 @@ The client IP has two access paths, with the same policy as `rateLimit`:
 
 ```ts
 // server/middleware/10-access-log.ts
-import { clientAddress, defineServerMiddleware } from '@meekojs/meeko/server'
+import { clientAddress } from '@meekojs/meeko/server'
 
 export default defineServerMiddleware(async (request, next) => {
 	// Behind Traefik with MEEKO_TRUST_PROXY=1, the visitor's address rather than the proxy's.
@@ -371,7 +370,6 @@ Since `1.10`, an application that authenticates with another provider (Supabase 
 ```ts
 // server/runtime.ts
 import { createServerClient } from '@supabase/ssr'
-import { defineServerRuntime } from '@meekojs/meeko/server'
 
 export default defineServerRuntime(({ env }) => ({
 	sessions: false,
