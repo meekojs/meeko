@@ -57,7 +57,47 @@ const staticAppHint = 'Usa render: "prerender" (con prerenderEntries en las ruta
  */
 export async function staticAppProblems(projectRoot: string): Promise<StaticAppProblem[]> {
 	const root = resolve(projectRoot)
-	return manifestProblems(root, (await discoverAppManifest(root, { entry: '/', css: [], preload: [] })).manifest)
+	return [...manifestProblems(root, (await discoverAppManifest(root, { entry: '/', css: [], preload: [] })).manifest), ...(await sessionProblems(root))]
+}
+
+/** The calls that read the session of a request, which a static site never has. */
+const sessionCalls = /\b(useAuth|getAuth|requireUser)\s*\(/
+
+/** The source files of `app/`, without `node_modules` nor hidden folders. */
+async function appSources(directory: string): Promise<string[]> {
+	let entries
+	try {
+		entries = await readdir(directory, { withFileTypes: true })
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
+		throw error
+	}
+	const files: string[] = []
+	for (const entry of entries) {
+		if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue
+		const path = join(directory, entry.name)
+		if (entry.isDirectory()) files.push(...(await appSources(path)))
+		else if (entry.isFile() && /\.(?:meeko|[cm]?[jt]sx?)$/.test(entry.name) && !/\.(?:test|spec|d)\.[cm]?ts$/.test(entry.name)) files.push(path)
+	}
+	return files
+}
+
+/**
+ * `useAuth()`, `getAuth()` and `requireUser()` in `app/`: they read the session of a request
+ * (`GET /_meeko/session`, `POST /_meeko/session/logout`), which a static site does not serve.
+ * Comments do not count.
+ */
+async function sessionProblems(root: string): Promise<StaticAppProblem[]> {
+	const problems: StaticAppProblem[] = []
+	for (const file of (await appSources(join(root, 'app'))).sort()) {
+		const source = (await readFile(file, 'utf8'))
+			.replace(/\/\*[\s\S]*?\*\//g, '')
+			.replace(/<!--[\s\S]*?-->/g, '')
+			.replace(/(^|[^:\\])\/\/.*$/gm, '$1')
+		const call = sessionCalls.exec(source)
+		if (call) problems.push({ kind: 'la sesión del usuario (useAuth, getAuth, requireUser)', item: `${call[1]}() en ${relative(root, file).split(sep).join('/')}`, file })
+	}
+	return problems
 }
 
 function manifestProblems(root: string, manifest: AppManifest): StaticAppProblem[] {
@@ -102,7 +142,7 @@ export async function staticAppDiagnostics(projectRoot: string, configFile: stri
 export async function assertStaticApp(projectRoot: string): Promise<void> {
 	const root = resolve(projectRoot)
 	const { manifest } = await discoverAppManifest(root, { entry: '/', css: [], preload: [] })
-	const problems = manifestProblems(root, manifest)
+	const problems = [...manifestProblems(root, manifest), ...(await sessionProblems(root))]
 	if (problems.length) {
 		const kinds = new Map<string, string[]>()
 		for (const problem of problems) kinds.set(problem.kind, [...(kinds.get(problem.kind) ?? []), problem.item])

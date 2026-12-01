@@ -15,6 +15,7 @@ import type { ErrorPageRecord, NamedLayoutRecord, NavigationContext, Navigator, 
 
 import { markingObserver } from '../../core/error-observer'
 import { batch, finishWithCleanup, runDry, signal, untrack } from '../../core/reactivity'
+import { AUTH_STATE_KEY } from '../../shared/auth'
 import { ClientError } from '../../shared/clients'
 import { errorTitleEntry, routeHeadInput } from '../../shared/head'
 import { checkDataKey, invalidateAll, registerDataDependent, watchDataChanges } from '../../shared/invalidation'
@@ -24,6 +25,7 @@ import { provideBrowserWindow } from '../composables/useStorage'
 import { ERROR_PAGE_TITLE, PageInputError, pageSearchObject, validatePageInputs } from '../definitions/define-page'
 import { notifyPluginErrorHandlers, runPlugins } from '../definitions/define-plugin'
 import { hasRouteMiddleware, routeMiddlewareChain, runRouteMiddleware } from '../middleware/runtime'
+import { BrowserAuth, registerBrowserAuth } from './auth-browser'
 import { deferredReceiver, driveClientDeferred, ndjsonLines, placePayloadDeferred, readDeferredLine, watchDeferredChunks } from './client-deferred'
 import { documentHtmlRecovery } from './client-document-html'
 import { readPayload } from './client-payload'
@@ -583,6 +585,20 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	// (the page state carries them) and receive the browser's once hydration ends.
 	const theme = themeConfig ? new BrowserTheme(browser, themeConfig, documentHead, payload.sharedState[THEME_STATE_KEY]) : undefined
 	const releaseTheme = theme ? registerBrowserTheme(browser, theme) : () => {}
+	// The session of useAuth(): hydration renders the server's snapshot, which later payloads, the
+	// CSRF token and the other tabs keep current. What a change of user clears is set below.
+	let authIdentityChanged: (remote: boolean) => void = () => {}
+	const auth = new BrowserAuth(
+		browser,
+		{
+			fetch: (input, init) => (options.fetch ?? fetch)(input, init),
+			server: options.serverData !== 'static',
+			identityChanged: (remote) => authIdentityChanged(remote),
+			report: (error) => reportNavigationError(browser, error, observeNavigationError),
+		},
+		payload.sharedState[AUTH_STATE_KEY],
+	)
+	const releaseAuth = registerBrowserAuth(browser, auth)
 	// navigate() and useSearchParam() reach this app from any component, also from an event handler.
 	// An onMounted of the hydration runs before the navigator exists: its call waits for it.
 	let ready: Navigator['navigate'] | undefined
@@ -624,6 +640,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		releaseManifest()
 		releaseGlobalErrors()
 		releaseTheme()
+		releaseAuth()
 		throw error
 	}
 	let layouts = first.layouts
@@ -643,6 +660,13 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		dataPrefetch = undefined
 		browser.clearTimeout(entry.timer)
 		entry.control.abort()
+	}
+	// Another user (a logout, a login, another tab): nothing loaded for the previous one is reused, and
+	// a change made in another tab loads the current page's data again, so the server decides what it shows.
+	authIdentityChanged = (remote) => {
+		discardDataPrefetch()
+		resourceCache.clear()
+		if (remote) void invalidateAll()
 	}
 	let stableUrl = browser.location.href
 	/** A fragment-only change of the committed URL (history, a fragment link or `navigate("#x")`) updates `useRoute().url`. */
@@ -1092,6 +1116,8 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			})
 		const committed = await viewTransitions.commit(
 			() => {
+				// The server's word on the session for this request, applied with the commit that brings its token.
+				if (serverSharedState) auth.receive(serverSharedState[AUTH_STATE_KEY])
 				if (serverSharedState) stateStore.seedForNavigation(serverSharedState, commitWithToken)
 				else if (loaderDraft) loaderDraft.commit(commitWithToken)
 				else commitWithToken()
@@ -1215,6 +1241,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 				documentHead.setRoute(routeHeadInput(head), page.url.pathname)
 			}
 			documentHead.hold(() => {
+				if (sharedState) auth.receive(sharedState[AUTH_STATE_KEY])
 				if (sharedState) stateStore.seedForNavigation(sharedState, apply)
 				else if (draft) draft.commit(apply)
 				else apply()
@@ -1451,6 +1478,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			releaseManifest()
 			releaseGlobalErrors()
 			releaseTheme()
+			releaseAuth()
 			finishWithCleanup(release, () => errorChannel.clear())
 		},
 	}

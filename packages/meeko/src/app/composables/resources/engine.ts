@@ -512,6 +512,11 @@ export class ResourceCache {
 	merge(values: ReadonlyMap<string, unknown>): void {
 		for (const [key, value] of values) this.set(key, value)
 	}
+
+	/** Forgets every loaded value: what the previous user saw is never shown to the next one. */
+	clear(): void {
+		this.#values.clear()
+	}
 }
 
 const cacheKey = createContext<ResourceCache>('Meeko resources')

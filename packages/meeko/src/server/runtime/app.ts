@@ -27,6 +27,7 @@ import { observeServerError, reportServerError } from '../errors'
 import { consumeFormFlash, formFlashPlugin, readFormFlash } from '../forms/index'
 import { composeServerMiddleware } from '../middleware/index'
 import { createSocketHub, withSocketHub } from '../socket/runtime'
+import { authEndpoint, isAuthEndpoint, registerServerAuth, resolveServerAuth } from './auth'
 import { ResponseState } from './cookies'
 import { contentSecurityPolicy, JSON_CONTENT_SECURITY_POLICY } from './csp'
 import { createContextDispatcher, createLocalServerFetch, loadSocketChannels } from './discovery'
@@ -613,6 +614,9 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		return closing
 	}
 	try {
+		// `auth` of server/runtime.ts: what useAuth() and its endpoints know of the user. A build renders
+		// without a request that has a user, so its pages ask the browser to read the session.
+		registerServerAuth(sessions, resolveServerAuth(runtime.auth, options.prerendering === true))
 		const configuredOrigin = options.publicOrigin ?? runtime.publicOrigin
 		const publicOrigin = configuredOrigin ? normalizeOrigin(configuredOrigin) : undefined
 		const hostObserver: ServerErrorObserver = runtime.onError ?? defaultObserver(options.production)
@@ -720,6 +724,8 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 				return response
 			}
 			if (pathname.startsWith('/api/') || pathname.startsWith('/_meeko/rpc/')) return endpoints(request)
+			// `GET /_meeko/session` and `POST /_meeko/session/logout`, behind the server middleware like an API route.
+			if (isAuthEndpoint(pathname)) return authEndpoint(request, { sessions, createContext, onError: reportError })
 			// The page a native form returned to renders its outcome and deletes the single-use cookie; a
 			// cookie for another page is left alone. The served handler skips the stored prerender, the
 			// 304 and cache.memory for it (hasFormFlash) and keeps Meeko's CSP, with this response's nonce.

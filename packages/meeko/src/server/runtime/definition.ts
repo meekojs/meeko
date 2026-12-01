@@ -1,3 +1,4 @@
+import type { AuthUser } from '../../shared/auth'
 import type { ServerErrorObserver } from '../errors'
 import type { RequestCookies } from '../runtime/cookies'
 import type { PlatformName, ServerPlatform } from '../runtime/platform'
@@ -99,6 +100,55 @@ export interface ServerServicesContext<Env = unknown> {
 }
 
 /**
+ * `auth` de `server/runtime.ts` (desde `1.15`): qué sabe el navegador del usuario y cómo se cierra su
+ * sesión. Todo es opcional.
+ *
+ * - `user` decide qué llega al navegador. Sin ella, `useAuth().user` es siempre `null` y sólo
+ *   `loggedIn` sale del servidor: los datos de la sesión pueden tener secretos. Con ella, `loggedIn`
+ *   es `user !== null`.
+ * - `logout` cierra la sesión de un proveedor propio en `POST /_meeko/session/logout`.
+ * - `loginPath` es la página adonde `requireUser()` envía una petición sin sesión.
+ *
+ * @typeParam Services Tipo de los servicios.
+ * @typeParam Env Tipo de las variables o bindings del entorno.
+ * @since 1.15.0
+ * @example
+ * ```ts
+ * // server/runtime.ts
+ * import { defineServerRuntime } from "@meekojs/meeko/server";
+ *
+ * export default defineServerRuntime(() => ({
+ *   auth: {
+ *     // Sólo el nombre y el rol: nunca el hash de la contraseña ni la sesión completa.
+ *     user: ({ session }) => (session.current ? { name: session.current.data.user, role: session.current.data.role } : null),
+ *     loginPath: "/entrar",
+ *   },
+ * }));
+ * ```
+ * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-composable.md
+ */
+export interface ServerAuthOptions<Services = unknown, Env = unknown> {
+	/**
+	 * Proyección pública del usuario de la petición: un objeto JSON plano con lo que el navegador
+	 * puede ver (su tipo es {@link AuthUser}, que la aplicación declara con `MeekoUser`), o `null`
+	 * sin sesión. Recibe el contexto completo, con `session`, `services` y `cookies`, así que sirve
+	 * también con un proveedor propio (`sessions: false`). Sólo se llama cuando la petición está
+	 * autenticada (`isAuthenticated`, o una sesión de Meeko); con `sessions: false` y sin
+	 * `isAuthenticated`, siempre. Se ejecuta una vez por petición, también en `meeko dev`.
+	 */
+	readonly user?: (context: RequestContext<Services, Env>) => AuthUser | null | undefined | Promise<AuthUser | null | undefined>
+	/**
+	 * Cierra la sesión de un proveedor propio en `POST /_meeko/session/logout`, tras comprobar Origin
+	 * (y el token CSRF, con sesiones de Meeko). Con `sessions: false` es obligatoria para que
+	 * `logout()` funcione; con sesiones de Meeko se ejecuta antes de revocar la sesión, que se
+	 * revoca aunque falle. Lo que escribe en `context.cookies` llega a la respuesta.
+	 */
+	readonly logout?: (context: RequestContext<Services, Env>) => void | Promise<void>
+	/** Página de inicio de sesión de `requireUser()`, una ruta de este sitio. Por defecto, `"/login"`. */
+	readonly loginPath?: string
+}
+
+/**
  * Recursos de servidor de la aplicación, creados una vez por proceso o aislado: sesiones,
  * servicios, política de Socket, origen público, observador de errores y cierre.
  *
@@ -147,6 +197,13 @@ export interface ServerRuntime<Services = unknown, Env = unknown> {
 	 * falla con un error de configuración (`500`). Para el usuario en el handler, use `locals`.
 	 */
 	readonly isAuthenticated?: (context: RequestContext<Services, Env>) => boolean | Promise<boolean>
+	/**
+	 * Lo que `useAuth()`, `getAuth()` y `GET /_meeko/session` saben del usuario (desde `1.15`): la
+	 * proyección pública que llega al navegador, el cierre de sesión de un proveedor propio y la
+	 * página de inicio de sesión de `requireUser()`. Sin ella, sólo `loggedIn` llega al navegador.
+	 * @since 1.15.0
+	 */
+	readonly auth?: ServerAuthOptions<Services, Env>
 	/** Se expone como `RequestContext.services` a páginas, API, RPC y canales Socket. */
 	readonly services?: ServerServices<Services, Env>
 	/** Política de Socket. */

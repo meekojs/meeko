@@ -1,0 +1,374 @@
+import type { ReadonlySignal, Signal } from '../../core/reactivity'
+import type { AuthLogoutOptions, AuthState, AuthWireSnapshot } from '../../shared/auth'
+
+import { batch, isDryRender, signal, untrack } from '../../core/reactivity'
+import { anonymousAuth, AUTH_CHANNEL, AUTH_LOGOUT_ENDPOINT, AUTH_SESSION_ENDPOINT, isSameSitePath, readAuthSnapshot } from '../../shared/auth'
+import { ClientError } from '../../shared/clients'
+import { currentBrowser } from '../composables/useStorage'
+import { afterMountBatch, setupPhase } from './lifecycle'
+
+/** What the mounted application gives the session state of its window. */
+export interface BrowserAuthHost {
+	/** The `fetch` of the application's navigations. */
+	readonly fetch: typeof fetch
+	/** `false` on a static host: there is no server to ask nor to log out from. */
+	readonly server: boolean
+	/**
+	 * The user changed: the application drops what it keeps of the previous one (the data a link
+	 * prefetched, the loaded data of unmounted components) and, when another tab changed it, loads
+	 * the data of the current page again, so a page that needs a session redirects as the server says.
+	 */
+	readonly identityChanged: (remote: boolean) => void
+	/** A failure of a refresh nobody awaits (another tab, a token change) goes to the app's observer. */
+	readonly report: (error: unknown) => void
+}
+
+/** What a tab tells the others. Anything else on the channel is ignored. */
+type AuthMessage = { readonly type: 'logout' } | { readonly type: 'state'; readonly state: AuthWireSnapshot }
+
+/** Where a change comes from: this tab's code or a page payload, or another tab. */
+type ChangeSource = 'local' | 'remote'
+
+function sameIdentity(a: AuthWireSnapshot | undefined, b: AuthWireSnapshot | undefined): boolean {
+	if (!a || !b) return a === b
+	return a.loggedIn === b.loggedIn && JSON.stringify(a.user) === JSON.stringify(b.user)
+}
+
+function readonlyView<T>(read: () => T): ReadonlySignal<T> {
+	return Object.freeze({
+		get value() {
+			return read()
+		},
+	})
+}
+
+const csrfMetaSelector = 'meta[name="meeko-csrf-token"]'
+
+/**
+ * The session state of a mounted browser application: one per window. It hydrates with the
+ * server's snapshot and then follows the session: `refresh()` and `logout()`, the snapshots that
+ * navigation payloads carry, the CSRF token that a login or a logout through `api.*`, `rpc.*` or
+ * `useForm` rotates, and the other tabs of the origin through a `BroadcastChannel`.
+ */
+export class BrowserAuth {
+	readonly state: AuthState
+	/** `undefined` while the state is unknown: no snapshot yet, or one rendered without a request. */
+	private readonly snapshot: Signal<AuthWireSnapshot | undefined>
+	private readonly pendingCount = signal(0)
+	private readonly token: Signal<string | undefined>
+	/** The token this state already accounts for; a different one means the session changed. */
+	private knownToken: string | undefined
+	private started = false
+	private disposed = false
+	private channel: BroadcastChannel | undefined
+	private observer: MutationObserver | undefined
+	private checkTimer: ReturnType<Window['setTimeout']> | undefined
+	/** A payload brought a snapshot since the last check: a token change in the same commit needs no request. */
+	private receivedSinceCheck = false
+	/** The CSRF token changed since the last check. */
+	private tokenChanged = false
+	private refreshing: AbortController | undefined
+	/** The snapshot of the document is one rendered without a request, or none: the browser asks once. */
+	private settled: boolean
+
+	constructor(
+		private readonly browser: Window,
+		private readonly host: BrowserAuthHost,
+		initial: unknown,
+	) {
+		const read = readAuthSnapshot(initial)
+		// Hydration renders what the server rendered, a stale snapshot included; `settle` replaces it.
+		this.snapshot = signal<AuthWireSnapshot | undefined>(read)
+		this.settled = read !== undefined && read.stale !== true
+		this.knownToken = this.readToken()
+		this.token = signal(this.knownToken)
+		const current = (): AuthWireSnapshot => this.snapshot.value ?? anonymousAuth
+		this.state = Object.freeze({
+			user: readonlyView(() => current().user as AuthState['user']['value']),
+			loggedIn: readonlyView(() => current().loggedIn),
+			pending: readonlyView(() => this.pendingCount.value > 0),
+			csrfToken: readonlyView(() => this.token.value),
+			logout: (options?: AuthLogoutOptions) => this.logout(options),
+			refresh: () => this.refresh('local'),
+		})
+		// A document whose server rendered the state is an application that uses it: it follows the
+		// other tabs from the start, also on a page that does not read it.
+		if (read !== undefined) this.start()
+	}
+
+	/** The state for a component script. An unknown state is asked for once the component mounts. */
+	use(): AuthState {
+		this.start()
+		// A dry pass of a navigation only loads data: the payload it commits usually brings the state.
+		if (!this.settled && this.host.server && !isDryRender()) {
+			this.settled = true
+			const ask = (): void => {
+				if (!this.disposed) this.refresh('local').catch(this.host.report)
+			}
+			if (setupPhase() === 'mount') afterMountBatch(ask)
+			else queueMicrotask(ask)
+		}
+		return this.state
+	}
+
+	/** The snapshot of a navigation or a refresh payload: the server's word for this request. */
+	receive(value: unknown): void {
+		const next = readAuthSnapshot(value)
+		if (!next || this.disposed) return
+		if (next.stale) {
+			// A stored payload (a prerendered page) knows nobody: ask the server, if anybody listens.
+			if (this.started && this.host.server) this.refresh('local').catch(this.host.report)
+			return
+		}
+		this.receivedSinceCheck = true
+		this.scheduleCheck()
+		this.apply(next, 'local')
+	}
+
+	/** `GET /_meeko/session`: the latest call wins, an earlier one in flight is aborted. */
+	async refresh(source: ChangeSource): Promise<void> {
+		if (this.disposed) return
+		if (!this.host.server) throw new Error('useAuth().refresh() needs a Meeko server; a static site has no session')
+		this.refreshing?.abort()
+		const control = new AbortController()
+		this.refreshing = control
+		this.pendingCount.value++
+		try {
+			const response = await this.host.fetch(new URL(AUTH_SESSION_ENDPOINT, this.browser.location.href).href, {
+				credentials: 'same-origin',
+				headers: { accept: 'application/json' },
+				signal: control.signal,
+			})
+			if (!response.ok) throw await clientError(response)
+			const next = readAuthSnapshot(await response.json())
+			if (!next || next.stale) throw new ClientError('INVALID_RESPONSE', response.status, response.headers.get('x-request-id') ?? undefined)
+			if (control.signal.aborted || this.disposed) return
+			this.applyToken(response.headers.get('x-meeko-csrf-token'))
+			this.apply(next, source)
+		} catch (error) {
+			if (control.signal.aborted || this.disposed) return
+			throw error
+		} finally {
+			if (this.refreshing === control) this.refreshing = undefined
+			this.pendingCount.value--
+		}
+	}
+
+	/** `POST /_meeko/session/logout`, then the anonymous state, the other tabs and a document load. */
+	async logout(options: AuthLogoutOptions = {}): Promise<void> {
+		if (this.disposed) return
+		if (typeof options !== 'object' || options === null) throw new TypeError('useAuth().logout(options): options must be an object, such as { redirect: "/" }')
+		if (!this.host.server) throw new Error('useAuth().logout() needs a Meeko server; a static site has no session')
+		const target = this.logoutTarget(options.redirect)
+		// A refresh in flight would bring back the state before the logout.
+		this.refreshing?.abort()
+		this.pendingCount.value++
+		try {
+			const token = this.readToken()
+			const response = await this.host.fetch(new URL(AUTH_LOGOUT_ENDPOINT, this.browser.location.href).href, {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: {
+					accept: 'application/json',
+					'content-type': 'application/x-www-form-urlencoded;charset=UTF-8',
+					...(token ? { 'x-meeko-csrf': token } : {}),
+				},
+				// The fields a later scope (`everywhere`) adds; empty for the current session.
+				body: new URLSearchParams().toString(),
+			})
+			if (!response.ok) throw await clientError(response)
+			await response.body?.cancel().catch(() => {})
+			if (this.disposed) return
+			this.applyToken(response.headers.get('x-meeko-csrf-token') ?? '')
+			this.apply(anonymousAuth, 'local', false)
+			this.post({ type: 'logout' })
+			// A document load leaves nothing of the session in memory: stores, cached data, sockets.
+			if (target) this.browser.location.assign(target)
+			else this.browser.location.reload()
+		} finally {
+			this.pendingCount.value--
+		}
+	}
+
+	dispose(): void {
+		if (this.disposed) return
+		this.disposed = true
+		this.refreshing?.abort()
+		if (this.checkTimer !== undefined) this.browser.clearTimeout(this.checkTimer)
+		this.observer?.disconnect()
+		if (this.channel) {
+			this.channel.onmessage = null
+			this.channel.close()
+		}
+		this.channel = undefined
+		this.observer = undefined
+	}
+
+	/** Starts following the other tabs and the CSRF token, once. */
+	private start(): void {
+		if (this.started || this.disposed) return
+		this.started = true
+		const Channel = (this.browser as Window & { BroadcastChannel?: typeof BroadcastChannel }).BroadcastChannel ?? globalThis.BroadcastChannel
+		if (typeof Channel === 'function') {
+			try {
+				this.channel = new Channel(AUTH_CHANNEL)
+				this.channel.onmessage = (event: MessageEvent) => this.onMessage(event.data)
+			} catch {
+				this.channel = undefined
+			}
+		}
+		const head = this.browser.document?.head
+		const Observer = (this.browser as Window & { MutationObserver?: typeof MutationObserver }).MutationObserver
+		if (head && typeof Observer === 'function') {
+			const observer = new Observer(() => this.onTokenMutation())
+			observer.observe(head, { subtree: true, childList: true, attributes: true, attributeFilter: ['content', 'name'] })
+			this.observer = observer
+		}
+		// The others learn the state of a document that a native form or another login just loaded.
+		const known = untrack(() => this.snapshot.value)
+		if (known && !known.stale) this.post({ type: 'state', state: known })
+	}
+
+	private onMessage(data: unknown): void {
+		if (this.disposed || typeof data !== 'object' || data === null) return
+		const message = data as Partial<AuthMessage>
+		if (message.type === 'logout') {
+			// Hidden at once: the server confirms it and sends the new CSRF token.
+			this.apply(anonymousAuth, 'remote')
+			if (this.host.server) this.refresh('remote').catch(this.host.report)
+			return
+		}
+		if (message.type === 'state') {
+			const state = readAuthSnapshot((message as { state?: unknown }).state)
+			if (
+				!state ||
+				sameIdentity(
+					state,
+					untrack(() => this.snapshot.value),
+				)
+			)
+				return
+			// Never taken from the message: the server says what this tab's cookie is worth.
+			if (this.host.server) this.refresh('remote').catch(this.host.report)
+		}
+	}
+
+	private onTokenMutation(): void {
+		const token = this.readToken()
+		this.token.value = token
+		if (token === this.knownToken) return
+		this.knownToken = token
+		this.scheduleCheck(true)
+	}
+
+	/**
+	 * Coalesces what one commit does: a navigation applies its payload's snapshot and its CSRF token
+	 * together, so only a token change without a snapshot (a login through `api.*`) asks the server.
+	 */
+	private scheduleCheck(tokenChanged = false): void {
+		if (tokenChanged) this.tokenChanged = true
+		if (this.checkTimer !== undefined) return
+		this.checkTimer = this.browser.setTimeout(() => {
+			this.checkTimer = undefined
+			const ask = this.tokenChanged && !this.receivedSinceCheck
+			this.tokenChanged = false
+			this.receivedSinceCheck = false
+			if (ask && this.host.server && !this.disposed) this.refresh('local').catch(this.host.report)
+		}, 0)
+	}
+
+	/** `undefined` when nothing is known yet: the first snapshot is no change of user. */
+	private apply(next: AuthWireSnapshot, source: ChangeSource, announce = true): void {
+		const previous = untrack(() => this.snapshot.value)
+		const clean: AuthWireSnapshot = { loggedIn: next.loggedIn, user: next.user }
+		this.settled = true
+		if (previous && !previous.stale && sameIdentity(previous, clean)) return
+		batch(() => {
+			this.snapshot.value = clean
+		})
+		const changed = previous !== undefined && !sameIdentity(previous, clean)
+		if (changed) {
+			try {
+				this.host.identityChanged(source === 'remote')
+			} catch (error) {
+				this.host.report(error)
+			}
+		}
+		if (announce && source === 'local' && changed) this.post({ type: 'state', state: clean })
+	}
+
+	private post(message: AuthMessage): void {
+		try {
+			this.channel?.postMessage(message)
+		} catch {
+			/* A closed channel or a value the browser cannot clone: the other tabs learn it later. */
+		}
+	}
+
+	private readToken(): string | undefined {
+		try {
+			return this.browser.document?.querySelector(csrfMetaSelector)?.getAttribute('content') || undefined
+		} catch {
+			return undefined
+		}
+	}
+
+	/** The CSRF token of a response of this state's own requests, which it already accounts for. */
+	private applyToken(token: string | null): void {
+		if (token === null) return
+		const document = this.browser.document
+		this.knownToken = token || undefined
+		let meta = document.querySelector(csrfMetaSelector)
+		if (!token) meta?.remove()
+		else {
+			if (!meta) {
+				meta = document.createElement('meta')
+				meta.setAttribute('name', 'meeko-csrf-token')
+				document.head.append(meta)
+			}
+			meta.setAttribute('content', token)
+		}
+		this.token.value = this.knownToken
+	}
+
+	/** The absolute URL of `redirect`, a path of this site; anything else rejects before the request. */
+	private logoutTarget(redirect: unknown): string | undefined {
+		if (redirect === undefined) return undefined
+		const origin = this.browser.location.origin
+		if (isSameSitePath(redirect)) {
+			const url = new URL(redirect, origin)
+			if (url.origin === origin) return url.href
+		}
+		throw new TypeError(`useAuth().logout(): redirect must be a path of this site, such as "/" or "/login"; got ${JSON.stringify(redirect)}`)
+	}
+}
+
+async function clientError(response: Response): Promise<ClientError> {
+	let record: Record<string, unknown> = {}
+	try {
+		const payload = (await response.json()) as unknown
+		if (payload && typeof payload === 'object') record = payload as Record<string, unknown>
+	} catch {
+		/* A body that is not Meeko's JSON still gives a normalized error. */
+	}
+	const code = typeof record.code === 'string' ? record.code : 'HTTP_ERROR'
+	const requestId = typeof record.requestId === 'string' ? record.requestId : (response.headers.get('x-request-id') ?? undefined)
+	return new ClientError(code, response.status, requestId)
+}
+
+/** One session state per browser window, the one `mountClientApp` created. */
+const browserAuths = new WeakMap<object, BrowserAuth>()
+
+/** Registers the session state of a mounted application; the returned function releases it. */
+export function registerBrowserAuth(browser: Window, auth: BrowserAuth): () => void {
+	browserAuths.set(browser, auth)
+	return () => {
+		if (browserAuths.get(browser) === auth) browserAuths.delete(browser)
+		auth.dispose()
+	}
+}
+
+export function browserAuth(): BrowserAuth | undefined {
+	const browser = currentBrowser()
+	return browser ? browserAuths.get(browser) : undefined
+}

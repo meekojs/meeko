@@ -44,6 +44,7 @@ import { ApiError, normalizeServerError, observeServerError } from '../errors'
 import { hasFormFlash } from '../forms/index'
 import { runServerRouteMiddleware, serverRouteMiddlewareChain } from '../middleware/runtime'
 import { etagMatches } from './assets'
+import { authResponsePersonal } from './auth'
 import { encodeBase64Url } from './base64url'
 import { cookieNamed } from './cookies'
 import { createCspNonce, documentContentSecurityPolicy } from './csp'
@@ -1485,6 +1486,12 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				 * a cookie (a loader that creates a session) is not cached after all.
 				 */
 				const cacheResult = (body: string, headers: Record<string, string>): Record<string, string> => {
+					// A render that read the user of its request (useAuth(), getAuth()) shows that user: a signed-in
+					// one, or one that the application's own authentication decides, is never shared by a cache.
+					if (cache && !sessionRequest && requestContext && authResponsePersonal(requestContext)) {
+						if (!(options.production ?? true)) warnCache(`[meeko] Route ${match.route.id} declares cache, but this response reads useAuth() or getAuth() for its own visitor (a signed-in user, or isAuthenticated / sessions: false), so it is sent with no-store and never cached.`)
+						return headers
+					}
 					if (cache && !sessionRequest && (session?.current || session?.cookieHeader || (requestContext && responseStateOf(requestContext)?.wroteCookies))) {
 						// Development has no page cache, but tells that production will not cache this page either.
 						if (!(options.production ?? true)) warnCache(`[meeko] Route ${match.route.id} declares cache, but this response sets a cookie or starts a session, so it is sent with no-store and never cached.`)

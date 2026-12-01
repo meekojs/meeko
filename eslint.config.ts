@@ -133,9 +133,11 @@ export default defineEslint(
 		// startup. This exception is not part of the preset consumers get.
 		name: 'meeko/internal-composable-context',
 		files: [
+			'packages/meeko/src/app/composables/use-auth.ts',
 			'packages/meeko/src/app/composables/use-theme-toggle.ts',
 			'packages/meeko/src/app/composables/use-theme.ts',
 			'packages/meeko/src/app/composables/useAwaitZone.ts',
+			'packages/meeko/src/app/runtime/auth-context.ts',
 			'packages/meeko/src/app/runtime/theme-context.ts',
 			'packages/meeko/src/app/definitions/define-plugin.ts',
 			'packages/ui/src/app/composables/useModal.ts',

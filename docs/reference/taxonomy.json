@@ -219,6 +219,14 @@
 					]
 				},
 				{
+					"name": "useAuth",
+					"symbols": [
+						"@meekojs/meeko/framework#useAuth",
+						"@meekojs/meeko/framework#getAuth",
+						"@meekojs/meeko/framework#requireUser"
+					]
+				},
+				{
 					"name": "useId",
 					"symbols": [
 						"@meekojs/meeko#useId"
