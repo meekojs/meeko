@@ -42,7 +42,7 @@ En la fase 1, `P` es una clave de primer nivel; la fase 2 admite rutas anidadas.
 | `dirty`                                    | nuevo | `ReadonlySignal<boolean>`: el valor difiere de su referencia (la misma de `form.dirty`), comparando por contenido.                               |
 | `validating`                               | nuevo | `ReadonlySignal<boolean>`: hay una validación asíncrona en curso que incluye este campo.                                                         |
 | `attrs`                                    | nuevo | `ReadonlySignal<{ id; name; 'aria-invalid'?; 'aria-describedby'? }>` para `bind="campo.attrs.value"`. Nunca lleva manejadores (véase el `blur`). |
-| `optionAttrs(value)`                       | nuevo | Los `attrs` de una opción de un grupo de radios: `id` `${id}-${segmento(value)}`, el mismo `name` y `value`.                                     |
+| `optionAttrs(value)`                       | nuevo | Los `attrs` de una opción de un grupo de radios: `id` `${id}__${segmento(value)}`, el mismo `name`, `value` y `aria-invalid` mientras hay error. |
 | `blur()`                                   | nuevo | Marca `touched` y valida el campo si el modo es `'blur'`. Lo llama el `focusout` automático; sirve para `on:blur` manual.                        |
 | `validate()`                               | nuevo | `Promise<boolean>`: valida este campo ahora, como al salir de él, y muestra sus mensajes.                                                        |
 | `reset()`                                  | nuevo | Devuelve el campo a su valor de referencia y borra sus mensajes y `touched`.                                                                     |
@@ -62,14 +62,14 @@ useForm({ schema, initial, submit, validateOn: 'blur' })
 | `touched`           | `ReadonlySignal<boolean>`: algún campo está `touched`.                                                                                      |
 | `submitCount`       | `ReadonlySignal<number>`: intentos de envío que llegaron a validar (los `skipped` no cuentan).                                              |
 | `validating`        | `ReadonlySignal<boolean>`: validación asíncrona en curso (al enviar o al revalidar).                                                        |
-| `submitting`        | `ReadonlySignal<boolean>`: `submit` en curso. `pending` sigue existiendo y vale `validating \|\| submitting`.                               |
+| `submitting`        | `ReadonlySignal<boolean>`: `submit` en curso. `pending` conserva su significado (un envío en curso, con su validación asíncrona).           |
 | `validate()`        | `Promise<boolean>`: valida todo el formulario sin enviar, muestra los mensajes y marca todos los campos `touched`.                          |
 | `setErrors(issues)` | Acepta `readonly ValidationIssue[]` o `Record<ruta, mensaje>`; se comportan como `issues` del servidor. Con `[]` o `{}` borra los mensajes. |
 
 ### Semántica de `validateOn`
 
 - `'submit'` (actual): nada se valida hasta el primer envío.
-- `'blur'`: al salir de un campo (`blur()`) se valida y se muestran **sus** mensajes.
+- `'blur'`: al salir de un campo (`blur()`) se valida y se muestran **sus** mensajes. En `'change'` también se valida al salir, para que un campo escrito por primera vez muestre su error sin esperar a otro cambio.
 - `'change'`: cada cambio de un campo `touched` valida ese campo. Antes de tocarlo no se muestran mensajes, para no marcar en rojo un campo mientras se escribe por primera vez.
 - En los tres modos se mantiene la regla actual: un campo que ya muestra un error se revalida en cada cambio, y también los demás campos con errores del schema (dependencias como una confirmación de contraseña). Con `'blur'` esto da el comportamiento «eager» sin un cuarto modo.
 - El schema se ejecuta siempre sobre el formulario entero; sólo se aplican los mensajes de los campos afectados. Con un schema asíncrono sólo se aplica la validación más reciente (como hoy).
@@ -80,7 +80,7 @@ useForm({ schema, initial, submit, validateOn: 'blur' })
 `bind="obj"` rechaza por diseño las claves `on*` (`MEEK113`), así que `attrs` no puede llevar `onBlur`. En su lugar:
 
 - `useForm`, en el navegador y mientras el componente está montado, registra un único listener `focusout` en `document` (capturado, para no depender de que el evento burbujee desde un shadow root) y lo quita al desmontarse. En SSR no registra nada.
-- El formulario guarda un mapa `id → ruta` de cada campo creado. Un `focusout` cuyo `target.id` es el `id` de un campo, o empieza por `${id}-` (opciones de `optionAttrs`), llama a su `blur()`. El prefijo sale de `useId`, así que dos formularios de la página no se confunden.
+- El formulario guarda un mapa `id → ruta` de cada campo creado. Un `focusout` cuyo `target.id` es exactamente el `id` de un campo, o el de una de sus opciones (`${id}__…`), llama a su `blur()`. Nunca se compara por prefijo: un campo puede llamarse `email-confirm`, y `idSegment` no produce `__` dentro de un nombre. El prefijo sale de `useId`, así que dos formularios de la página no se confunden.
 - Los controles de `@meekojs/ui` con `bind:field` ya ponen el `id` del campo: funcionan sin cambios.
 - `on:blur="campo.blur"` sigue disponible para un control sin el `id` del campo.
 - Pasar de un radio a otro del mismo grupo marca el campo `touched` al salir del primero.
@@ -88,7 +88,8 @@ useForm({ schema, initial, submit, validateOn: 'blur' })
 ### SSR, hidratación y envío nativo
 
 - El estado nuevo (`touched`, `submitCount`, `validating`…) es del navegador y empieza vacío en SSR y al hidratar: no viaja en el payload.
-- Con la flash de un envío nativo fallido (`action`), los campos con mensajes empiezan `touched` y `submitCount` vale `1`, en SSR y al hidratar, para pintar lo mismo que tras un envío con JavaScript.
+- Con la flash de un envío nativo (`action`), `submitCount` vale `1` y, si falló, los campos con mensajes empiezan `touched`, en SSR y al hidratar, para pintar lo mismo que tras un envío con JavaScript. `reset()` y `load()` devuelven `submitCount` a `0`.
+- `model` en un radio exige un `value` literal en la plantilla, así que con `optionAttrs` el `value` se escribe a mano (`value="pro" model="plan.value" bind:id="plan.optionAttrs('pro').id"`) o el radio usa `bind="plan.optionAttrs('pro')"` con `bind:checked` y `on:change`.
 
 ## Formularios nativos, `action` y editor
 
@@ -227,7 +228,7 @@ function useFieldArray<Values, Result, P extends ArrayPaths<Values>>(form: Form<
 Un commit por paso, con sus pruebas, su documentación (es y en), su entrada de CHANGELOG y, si añade API, su fila en `docs/stability.md`.
 
 1. **`action` tipado.** Generador (`form` y `files` de cada ruta, `GeneratedFormActions`, `FormAction`) y tipo de `useForm`. Pruebas: generación con rutas estáticas, dinámicas, sin `form` y con `GET`; `meeko check` acepta y rechaza `action`. **Hecho.** Las declaraciones generadas entran en el proyecto `app` (`generatedIncludes` de `framework/type-declarations.ts`), no en el `server`: allí `action` sigue aceptando `string`. Con rutas generadas, un `action` de tipo `string` (no literal) pasa a ser un error de tipos.
-2. **Fase 1 de composables.** `useField`, estado por campo, `validateOn`, `focusout`, `validate`, `setErrors`, `submitCount`, `validating`/`submitting`. Pruebas: SSR, hidratación (IDs y estado vacío), actualizaciones en cada modo, flash nativa, liberación del listener al desmontar y dos formularios en la misma página.
+2. **Fase 1 de composables.** `useField`, estado por campo, `validateOn`, `focusout`, `validate`, `setErrors`, `submitCount`, `validating`/`submitting`. Pruebas: SSR, hidratación (IDs y estado vacío), actualizaciones en cada modo, flash nativa, liberación del listener al desmontar y dos formularios en la misma página. **Hecho.** `useField` es `form.field` con la comprobación del formulario: el objeto de campo ya lo lleva todo, sin acceso interno.
 3. **`form.formAttrs` y `submit` por defecto.** Pruebas: atributos con y sin schema y archivos; envío por defecto con CSRF, `400` con issues y `409`.
 4. **Diagnósticos `MEEK146`–`MEEK150` y editor.** Pruebas: cada código con su caso positivo y negativo, cada acción rápida, hover y definición de `action`.
 5. **Fase 2.** Lente de rutas anidadas → `useFieldArray` → `formObject` anidado. Pruebas: cada operación del array con errores, `touched` y `dirty` siguiendo a su fila; claves e IDs iguales en SSR e hidratación; `key`; límites y `__proto__` del servidor; envío nativo anidado de ida y vuelta.
@@ -236,12 +237,13 @@ Asignación de agentes (según `CLAUDE.md`): pasos 1, 2, 3 y 5 con Sonnet y esfu
 
 ## Registro de decisiones
 
-| Fecha      | Decisión                                                                                                                    |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-01 | Sólo composables, con el formulario explícito (`useField(form, …)`, `useFieldArray(form, …)`), no métodos ni contexto.      |
-| 2026-12-01 | `validateOn` a nivel de formulario, `'submit'` por defecto.                                                                 |
-| 2026-12-01 | `blur` automático por `focusout` reconocido por `id`; `on:blur` manual como complemento.                                    |
-| 2026-12-01 | Primero en el editor: `action` tipado y diagnósticos de formularios nativos.                                                |
-| 2026-12-01 | No comprobar `initial` contra el `body` de la ruta; `submit` por defecto con `action`; `MEEK146`–`149` avisos, `150` pista. |
-| 2026-12-01 | Fase 2: lente sobre la señal de primer nivel; estado de fila por clave; nombres con puntos en el servidor con límites.      |
-| 2026-12-01 | Fuera de la fase 2: arrays dentro de filas y `echo` anidado.                                                                |
+| Fecha      | Decisión                                                                                                                               |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-01 | Sólo composables, con el formulario explícito (`useField(form, …)`, `useFieldArray(form, …)`), no métodos ni contexto.                 |
+| 2026-12-01 | `validateOn` a nivel de formulario, `'submit'` por defecto.                                                                            |
+| 2026-12-01 | `blur` automático por `focusout` reconocido por `id`; `on:blur` manual como complemento.                                               |
+| 2026-12-01 | Primero en el editor: `action` tipado y diagnósticos de formularios nativos.                                                           |
+| 2026-12-01 | No comprobar `initial` contra el `body` de la ruta; `submit` por defecto con `action`; `MEEK146`–`149` avisos, `150` pista.            |
+| 2026-12-01 | Fase 2: lente sobre la señal de primer nivel; estado de fila por clave; nombres con puntos en el servidor con límites.                 |
+| 2026-12-01 | Fuera de la fase 2: arrays dentro de filas y `echo` anidado.                                                                           |
+| 2026-12-01 | Paso 2: IDs de opciones con `__`, `pending` sin cambios, validar al salir también en `'change'`, `submitCount` a 0 con `reset`/`load`. |

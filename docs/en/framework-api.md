@@ -1176,25 +1176,32 @@ export default defineApiRoute({
 | `onSuccess(result, form)` | Optional, since `1.5`. Runs after a successful submission, with `submitted` already `true`: for example, `(saved, form) => form.commit({ name: saved.name })`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `focusInvalid`            | Optional, since `1.5`. With `true`, moves focus to the first invalid control after a submission with field errors (see [Focus the first error](#focus-the-first-error)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `action`                  | Optional, since `1.7`. Path of the endpoint with `form` to which the `<form method="post">` submits without JavaScript, such as `"/api/feedback"`: on return from that submission, SSR renders its result (see [Forms without JavaScript](#forms-without-javascript-form)). Since `1.15` it is typed with the `POST` API routes that declare `form` (`FormAction`, derived from `GeneratedFormActions`, generated in `.meeko/types/server-contracts.d.ts`): the editor completes it, and the editor, `meeko check` and `meeko build` reject a path that does not exist or does not declare `form`. A dynamic route is written with its value (`"/api/posts/42"`) and may carry a query (`"/api/feedback?from=home"`). Without generated types it accepts any string. |
+| `validateOn`              | Optional, since `1.15`. `"submit"` (default), `"blur"` or `"change"`: when the browser shows the schema messages of a field that has none yet (see [Field state](#field-state-usefield)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 and returns a `Form`:
 
-| Property            | Value                                                                                                                                                |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fields`            | A writable `Signal` per field, for `model` on an `<input>`, `<textarea>` or `<select>` and `model:nombre` on a component.                            |
-| `errors`            | Signal with the first message of each path with an error (`errors.value.name`, `errors.value["items.0.name"]`); a field without an error has no key. |
-| `error`             | Signal with the whole form's message, or `null`.                                                                                                     |
-| `failure`           | Signal with the original error of the last failed submission (including the `ClientError` of a `400`), or `null`.                                    |
-| `pending`           | `true` during asynchronous validation or while `submit` runs.                                                                                        |
-| `submitted`         | `true` when the last submission succeeded.                                                                                                           |
-| `dirty`             | `true` if any field differs from its initial value (arrays and objects are compared by content).                                                     |
-| `submit(event?)`    | Submits the form; resolves with the return value of `submit`, or `undefined`. Never rejects.                                                         |
-| `trySubmit(event?)` | Since `1.5`. Submits like `submit`, but resolves with a `FormSubmission` describing how it ended. Never rejects.                                     |
-| `reset(values?)`    | Returns to `initial`, or `initial` combined with `values`; also accepts a `<form>`'s `reset` event.                                                  |
-| `load(values)`      | Fills fields with a record to edit. Omitted keys retain their current value; loaded data is the `dirty` baseline.                                    |
-| `commit(values?)`   | Since `1.5`. Writes `values` and takes field values as the new `dirty` baseline, without clearing `submitted`.                                       |
-| `field(name)`       | Since `1.5`. A field's pieces for your own component: its signal, message and stable IDs (see [Field components](#field-components-formfield)).      |
-| `csrfToken`         | Since `1.7`. The session's CSRF token for a native form's hidden `_csrf` field, or `undefined` without a session. It is not a signal.                |
+| Property            | Value                                                                                                                                                                                   |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fields`            | A writable `Signal` per field, for `model` on an `<input>`, `<textarea>` or `<select>` and `model:nombre` on a component.                                                               |
+| `errors`            | Signal with the first message of each path with an error (`errors.value.name`, `errors.value["items.0.name"]`); a field without an error has no key.                                    |
+| `error`             | Signal with the whole form's message, or `null`.                                                                                                                                        |
+| `failure`           | Signal with the original error of the last failed submission (including the `ClientError` of a `400`), or `null`.                                                                       |
+| `pending`           | `true` while `trySubmit` runs: the schema's asynchronous validation and `submit`. Typing in a field does not change it.                                                                 |
+| `submitted`         | `true` when the last submission succeeded.                                                                                                                                              |
+| `dirty`             | `true` if any field differs from its initial value (arrays and objects are compared by content).                                                                                        |
+| `touched`           | Since `1.15`. `true` if any field is `touched` (see [Field state](#field-state-usefield)).                                                                                              |
+| `submitCount`       | Since `1.15`. How many submissions reached validation; `"skipped"` ones do not count.                                                                                                   |
+| `validating`        | Since `1.15`. `true` while an asynchronous validation runs (on submission, revalidation, leaving a field or in `validate()`).                                                           |
+| `submitting`        | Since `1.15`. `true` while `submit` runs, without the validation.                                                                                                                       |
+| `submit(event?)`    | Submits the form; resolves with the return value of `submit`, or `undefined`. Never rejects.                                                                                            |
+| `trySubmit(event?)` | Since `1.5`. Submits like `submit`, but resolves with a `FormSubmission` describing how it ended. Never rejects.                                                                        |
+| `reset(values?)`    | Returns to `initial`, or `initial` combined with `values`; also accepts a `<form>`'s `reset` event.                                                                                     |
+| `load(values)`      | Fills fields with a record to edit. Omitted keys retain their current value; loaded data is the `dirty` baseline.                                                                       |
+| `commit(values?)`   | Since `1.5`. Writes `values` and takes field values as the new `dirty` baseline, without clearing `submitted`.                                                                          |
+| `field(name)`       | Since `1.5`. A field's pieces (see [Field components](#field-components-formfield)); since `1.15` with the state of [`useField`](#field-state-usefield), which returns the same object. |
+| `validate()`        | Since `1.15`. Validates the whole form without submitting, shows the messages, marks every field `touched` and resolves to a boolean.                                                   |
+| `setErrors(issues)` | Since `1.15`. Replaces every message with `{ path, message }[]` or `{ [path]: message }`, like a `400`'s; `[]` or `{}` clears them.                                                     |
+| `csrfToken`         | Since `1.7`. The session's CSRF token for a native form's hidden `_csrf` field, or `undefined` without a session. It is not a signal.                                                   |
 
 All signals except `fields` are read-only (`csrfToken` is text, not a signal).
 
@@ -1234,7 +1241,7 @@ With `focusInvalid: true`, a submission ending with field errors, from the schem
 const form = useForm({ schema: signupInput, initial: { email: '', password: '' }, submit: (values) => api.signup.post({ body: values }), focusInvalid: true })
 ```
 
-**Validation.** The schema runs on submission, not while typing. Each issue goes to `errors` with its path joined by `.`, like server `issues`: `"name"`, or `"items.0.name"` for a nested field. If a path has several, the first is kept. An issue with path `""` (from a rule on the whole object) or for a key the form does not have goes to `error`. After an error, the field is validated again whenever it changes: its message updates or disappears as soon as it is valid, without waiting for the next submission. A field without an error is not validated until submission. If the schema is asynchronous, `pending` is `true` while it validates.
+**Validation.** The schema runs on submission, not while typing. Each issue goes to `errors` with its path joined by `.`, like server `issues`: `"name"`, or `"items.0.name"` for a nested field. If a path has several, the first is kept. An issue with path `""` (from a rule on the whole object) or for a key the form does not have goes to `error`. After an error, the field is validated again whenever it changes: its message updates or disappears as soon as it is valid, without waiting for the next submission. A field without an error is not validated until submission, unless `validateOn` asks otherwise (see [Field state](#field-state-usefield)). If the schema is asynchronous, `pending` is `true` while a submission validates, and `validating` while any validation does.
 
 **Fields depending on others.** Since `1.5`, each change also revalidates other fields already showing a schema error, and the form message if it came from the schema (an issue with path `""`). The schema always runs over the entire form, so this costs no more. With a confirmation that Valibot forwards to its field using `v.forward(v.partialCheck([["password"], ["confirm"]], …), ["confirm"])`, changing the password removes “Las contraseñas no coinciden” from `confirm` as soon as they match, without touching confirmation. Rules still do not add messages to a field that had no error, and another field's server messages (an `issue` from a `400` or an `ApiError`) are not cleared by changing a different field: only when their own field changes. With an asynchronous schema, only the latest validation applies, covering all fields changed since the previous one.
 
@@ -1300,6 +1307,92 @@ const profile = useForm({
 ```
 
 **Types.** With `schema`, fields have the schema input's type and `submit` receives its output: with a `v.transform`, the field can be text (`price: Signal<string>`) and `submit` receive a number. Without a schema, fields and values have the type of `initial`. `meeko check` checks `initial` against the schema input, rejects a nonexistent field (`form.fields.nmae`) or a nonexistent `errors` path, and requires a `model` field to have the control's type (a `number` field does not work for a text `<input>`). The `Form<Values, Result>` type describes the result, for example to pass the form to a component.
+
+#### Field state: `useField`
+
+Since `1.15`, `useField(form, name)` returns a field's state: the same object as `form.field(name)` (always the same one for the same name), with its messages, whether the user has touched it and its control's attributes. It is autoimported alongside `useForm`, always takes the form explicitly and checks `name` against the keys of `initial`: `useField(form, "nmae")` is a type error, and the value's type follows the key. `form.field` stays and returns the same object; the documentation recommends `useField`.
+
+```html
+<!-- app/pages/newsletter.meeko -->
+<script lang="ts">
+	import * as v from 'valibot'
+	const form = useForm({
+		schema: v.object({ email: v.pipe(v.string(), v.email('Enter a valid email.')) }),
+		initial: { email: '' },
+		validateOn: 'blur',
+		submit: (values) => api.newsletter.post({ body: values }),
+	})
+	const email = useField(form, 'email')
+</script>
+<template>
+	<form
+		on:submit="form.submit"
+		novalidate
+	>
+		<label bind:for="email.id">Email</label>
+		<input
+			type="email"
+			model="email.value"
+			bind="email.attrs.value"
+		/>
+		<p
+			if:when="email.error.value"
+			bind:id="email.errorId"
+		>
+			{email.error.value}
+		</p>
+		<button bind:disabled="form.submitting.value">Subscribe</button>
+	</form>
+</template>
+```
+
+Besides `name`, `id`, `errorId`, `hintId`, `value`, `error`, `invalid` and `describedBy` (see [Field components](#field-components-formfield)), a field has:
+
+| Member               | Since  | Value                                                                                                                                                                                                                     |
+| -------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `errors`             | `1.15` | Signal with every message of the field and its nested paths, in schema order; `error` is still the first.                                                                                                                 |
+| `touched`            | `1.15` | Signal: the control lost focus at least once, or there was a submission, `form.validate()` or `validate()`.                                                                                                               |
+| `dirty`              | `1.15` | Signal: the value differs from its baseline (the one of `form.dirty`: `initial`, `load` or `commit`), compared by content.                                                                                                |
+| `validating`         | `1.15` | Signal: an asynchronous validation that includes this field is running (on submission, on revalidation, on leaving it or in `validate()`).                                                                                |
+| `attrs`              | `1.15` | Signal with `{ id, name }` and, only while the field has an error, `aria-invalid: "true"` and `aria-describedby` (the `errorId`), for `bind="field.attrs.value"`. It never carries handlers: `bind` rejects `on*` keys.   |
+| `optionAttrs(value)` | `1.15` | The attributes of an option in a radio group: the same `name`, `value` as text, `id` `${id}__${value}` and, with an error, `aria-invalid`. Read it in the template so it follows the error.                               |
+| `blur()`             | `1.15` | Marks the field `touched` and, with `validateOn: "blur"` or `"change"`, validates it. With `"submit"` it only marks it. The automatic `focusout` calls it; use it for an `on:blur` on a control without the field's `id`. |
+| `validate()`         | `1.15` | `Promise<boolean>`: validates this field now, as on leaving it, and marks it `touched`. Resolves `true` if none of its messages remain (a server or `setError` message counts too).                                       |
+| `reset()`            | `1.15` | Returns the field to its baseline value and clears its messages (server ones too) and `touched`.                                                                                                                          |
+| `setError(message)`  | `1.15` | Sets a message on the field or, with `undefined`, clears its own. It behaves like a server one: only a change of the field itself removes it; neither `blur()` nor `validate()` clears it.                                |
+
+**When to validate: `validateOn`.** Since `1.15`, the `validateOn` option of `useForm` chooses when the messages of a field that has none yet appear:
+
+| Value                | Behavior                                                                                                                                                                                                        |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `"submit"` (default) | As up to `1.14`: nothing is validated until the first submission.                                                                                                                                               |
+| `"blur"`             | Leaving a field (`blur()`) runs the schema and shows **its** messages. The other fields show nothing.                                                                                                           |
+| `"change"`           | Each change of a `touched` field validates it and may add messages. Before it is touched it shows nothing, so a field is not marked red while typing for the first time; leaving it validates it like `"blur"`. |
+
+In all three modes the usual rule stays: a field already showing an error is revalidated on every change, and so are the other fields with schema errors (a password confirmation). With `"blur"` that gives the usual "eager" behavior without a fourth mode. The schema always runs on the whole form and only the messages of the affected fields apply; with an asynchronous schema only the most recent validation applies. A message from the server, `setError` or `setErrors` behaves like the `issues` of a `400`: only a change of its own field removes it.
+
+**Automatic `blur`.** `bind` rejects `on*` keys, so `attrs` carries no `onBlur`. Instead, in the browser, while the component that called it is mounted, `useForm` registers a single `focusout` listener on `document` (in the capture phase, so it does not depend on the event bubbling out of a shadow root) and removes it when the component unmounts. In SSR, or outside a component script, it registers nothing. A `focusout` whose `target.id` is a field's `id`, or `${id}__…` (the options of `optionAttrs`), calls that field's `blur()`; the `id` comes from `useId`, so two forms on a page do not affect each other. A double underscore never appears inside a field's `id`, which is why `email` and `email-confirm` are not confused. `@meekojs/ui` controls with `bind:field` already set the field's `id` and work unchanged; a radio group uses `optionAttrs`, and moving from one option to another marks the field `touched` on leaving the first:
+
+```html
+<input
+	type="radio"
+	bind="plan.optionAttrs('pro')"
+	bind:checked="plan.value.value === 'pro'"
+	on:change="() => (plan.value.value = 'pro')"
+/>
+```
+
+(`model` on a radio requires its `value` written in the template (`MEEK065`), so this group sets `checked` and writes the value by hand. With `value="pro"` and `model`, set the `id` with `bind:id="plan.optionAttrs('pro').id"`.)
+
+**Form state.** `touched` is `true` if any field is. A submission, `form.validate()` and `validate()` mark `touched` (the submission and `form.validate()`, every field); `form.reset()`, `form.load()` and the field's `reset()` clear it, and `commit` keeps it. `submitCount` counts the submissions that reached validation: those `trySubmit` resolves as `"skipped"` do not count, and `reset` and `load` set it to `0`. `validating` is `true` while an asynchronous validation runs (a submission, revalidation on typing, `blur()` or `validate()`), and `submitting` while `submit` runs. `pending` keeps its meaning: `true` while `trySubmit` runs, and typing in a field never changes it. `form.validate()` validates the whole form without submitting, shows every message, marks every field `touched` and resolves to a boolean; `setErrors(issues)` replaces every message, like the `issues` of a `400`, with `{ path, message }[]` or `{ [path]: message }` (an empty or unknown path goes to `error`), and `setErrors([])` clears them:
+
+```ts
+if (await form.validate()) step.value = 2
+form.setErrors({ email: 'That email already exists.' })
+useField(form, 'email').setError(undefined)
+```
+
+**SSR and hydration.** The new state (`touched`, `submitCount`, `validating`…) belongs to the browser: it starts empty in SSR and on hydration, and does not travel in the payload. With the result of a native submission (`action`), fields with messages start `touched` and `submitCount` is `1`, in SSR and on hydration, to render the same as after a submission with JavaScript.
 
 #### Field components: `FormField`
 

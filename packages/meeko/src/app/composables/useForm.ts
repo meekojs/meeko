@@ -13,9 +13,10 @@ import { actionPathname, formStateKey, parseFormFlash } from '../../shared/form-
  */
 import { componentErrorReporter } from '../runtime/component-errors'
 import { formFlashKey } from '../runtime/form-flash'
-import { setupPhase } from '../runtime/lifecycle'
+import { setupPhase, whenMounted } from '../runtime/lifecycle'
 import { findState } from '../runtime/state'
 import { useId } from './useId'
+import { currentBrowser } from './useStorage'
 
 type SchemaResult<O> = { value: O; issues?: undefined } | { issues: readonly unknown[] }
 
@@ -80,8 +81,35 @@ export interface Form<Values, Result> {
 	readonly error: ReadonlySignal<string | null>
 	/** Error original del último envío fallido (también el `ClientError` de un `400`), o `null`. */
 	readonly failure: ReadonlySignal<Error | null>
-	/** `true` mientras se valida de forma asíncrona o se ejecuta `submit`. */
+	/**
+	 * `true` mientras `trySubmit` está en curso: la validación asíncrona del schema y `submit`. No
+	 * cambia al escribir en un campo; para eso, `validating`.
+	 */
 	readonly pending: ReadonlySignal<boolean>
+	/**
+	 * `true` si algún campo está `touched`: perdió el foco al menos una vez, o hubo un envío o una
+	 * llamada a `validate()`. `reset` y `load` lo borran; `commit` lo conserva.
+	 * @since 1.15.0
+	 */
+	readonly touched: ReadonlySignal<boolean>
+	/**
+	 * Cuántos envíos llegaron a validar (los que `trySubmit` resuelve como `"skipped"` no cuentan).
+	 * Con la flash de un envío nativo (`action`) vale `1`. `reset` y `load` lo ponen a `0`.
+	 * @since 1.15.0
+	 */
+	readonly submitCount: ReadonlySignal<number>
+	/**
+	 * `true` mientras hay una validación asíncrona en curso: la de un envío, la de la revalidación
+	 * al escribir, la de `blur` y la de `validate()`. Con un schema síncrono no llega a valer `true`.
+	 * @since 1.15.0
+	 */
+	readonly validating: ReadonlySignal<boolean>
+	/**
+	 * `true` mientras se ejecuta `submit` (no la validación): el estado que quiere un botón de envío
+	 * para no repetir la petición.
+	 * @since 1.15.0
+	 */
+	readonly submitting: ReadonlySignal<boolean>
 	/** `true` cuando el último envío terminó bien; vuelve a `false` al enviar de nuevo y con `reset`. */
 	readonly submitted: ReadonlySignal<boolean>
 	/** `true` si algún campo difiere (comparando arrays y objetos por contenido) de los valores iniciales. */
@@ -122,10 +150,37 @@ export interface Form<Values, Result> {
 	/**
 	 * Las piezas de un campo para cablearlo en un componente propio: su señal, su mensaje, si es
 	 * inválido, su `name` y unos `id` estables entre SSR e hidratación (véase {@link FormField}).
-	 * Devuelve siempre el mismo objeto para el mismo campo.
+	 * Devuelve siempre el mismo objeto para el mismo campo; `useField(form, name)` es la forma que
+	 * recomienda la documentación.
 	 * @since 1.5.0
 	 */
 	readonly field: <K extends keyof Values & string>(name: K) => FormField<Values[K]>
+	/**
+	 * Valida todo el formulario sin enviarlo: muestra los mensajes del schema, marca todos los campos
+	 * `touched` y resuelve con `true` si no queda ningún mensaje (tampoco uno del servidor o de
+	 * `setErrors`, que no borra). Sin schema sólo comprueba esos mensajes. En SSR no hace nada y
+	 * resuelve con `false`. Nunca rechaza: un schema que lanza llega al observador de errores y
+	 * resuelve con `false`.
+	 * @since 1.15.0
+	 * @example
+	 * ```ts
+	 * if (await form.validate()) step.value = 2;
+	 * ```
+	 */
+	readonly validate: () => Promise<boolean>
+	/**
+	 * Sustituye todos los mensajes por estos, como los `issues` de un `400` del servidor: sólo los
+	 * borra un cambio del propio campo. Acepta `{ path, message }[]` o `{ [ruta]: mensaje }`. Una
+	 * ruta vacía o de un campo que el formulario no tiene va a `error`. Con `[]` o `{}` borra todos
+	 * los mensajes. No cambia `failure`.
+	 * @since 1.15.0
+	 * @example
+	 * ```ts
+	 * form.setErrors({ email: "Ese correo ya existe.", "": "Revisa los datos." });
+	 * form.setErrors([]);
+	 * ```
+	 */
+	readonly setErrors: (issues: readonly ValidationIssue[] | Readonly<Record<string, string>>) => void
 	/**
 	 * Token CSRF de la sesión para el campo oculto `_csrf` de un formulario nativo, o `undefined`
 	 * sin sesión: en SSR, el de la petición; en el navegador, el de la meta `meeko-csrf-token`. Un
@@ -242,6 +297,76 @@ export interface FormField<Value> {
 	readonly invalid: ReadonlySignal<boolean>
 	/** `errorId` mientras el campo tiene un error, o `undefined`: el valor de `aria-describedby`. */
 	readonly describedBy: ReadonlySignal<string | undefined>
+	/**
+	 * Todos los mensajes del campo y de sus rutas anidadas (`items.0.name`), en el orden del schema;
+	 * `error` es el primero.
+	 * @since 1.15.0
+	 */
+	readonly errors: ReadonlySignal<readonly string[]>
+	/**
+	 * `true` cuando el control perdió el foco al menos una vez (`blur()`, o el `focusout` automático),
+	 * o cuando hubo un envío, `form.validate()` o `validate()`. `reset()` y `form.reset()` lo borran.
+	 * @since 1.15.0
+	 */
+	readonly touched: ReadonlySignal<boolean>
+	/**
+	 * `true` si el valor difiere de su referencia, la misma de `form.dirty` (`initial`, `load` o
+	 * `commit`), comparando arrays y objetos por contenido.
+	 * @since 1.15.0
+	 */
+	readonly dirty: ReadonlySignal<boolean>
+	/**
+	 * `true` mientras una validación asíncrona que incluye este campo está en curso: la de un envío,
+	 * la de una revalidación, la de `blur()` o la de `validate()`.
+	 * @since 1.15.0
+	 */
+	readonly validating: ReadonlySignal<boolean>
+	/**
+	 * Atributos para `bind="campo.attrs.value"`: `id` y `name`, más `aria-invalid="true"` y
+	 * `aria-describedby` (el `errorId`) mientras el campo tiene un error; sin error, esas dos claves no
+	 * existen. Nunca lleva manejadores de eventos (`bind` rechaza las claves `on*`): la pérdida de foco
+	 * llega por el `focusout` automático, que reconoce el `id`.
+	 * @since 1.15.0
+	 */
+	readonly attrs: ReadonlySignal<{ readonly id: string; readonly name: string; readonly 'aria-invalid'?: 'true'; readonly 'aria-describedby'?: string }>
+	/**
+	 * Los atributos de una opción de un grupo de radios: el mismo `name`, `value` como texto y un `id`
+	 * propio, `${id}__${valor}` (con el valor reducido a letras, números y `-`), que el `focusout`
+	 * automático reconoce como del campo. Con un error añade `aria-invalid="true"`. Léelo dentro de la
+	 * plantilla para que siga al error.
+	 * @since 1.15.0
+	 */
+	readonly optionAttrs: (value: string | number | boolean) => { readonly id: string; readonly name: string; readonly value: string; readonly 'aria-invalid'?: 'true' }
+	/**
+	 * Marca el campo `touched` y, con `validateOn: 'blur'` o `'change'`, lo valida y muestra sus
+	 * mensajes. Con `'submit'` sólo lo marca. Lo llama el `focusout` automático; sirve para un
+	 * `on:blur` en un control sin el `id` del campo.
+	 * @since 1.15.0
+	 */
+	readonly blur: () => void
+	/**
+	 * Valida este campo ahora, como al salir de él, muestra sus mensajes y lo marca `touched`.
+	 * Resuelve con `true` si no queda ningún mensaje del campo (tampoco uno del servidor o de
+	 * `setError`). En SSR no hace nada y resuelve con `false`.
+	 * @since 1.15.0
+	 */
+	readonly validate: () => Promise<boolean>
+	/**
+	 * Devuelve el campo a su valor de referencia y borra sus mensajes (también los del servidor) y
+	 * `touched`.
+	 * @since 1.15.0
+	 */
+	readonly reset: () => void
+	/**
+	 * Pone un mensaje en el campo, o con `undefined` borra los suyos. Se comporta como uno del
+	 * servidor: sólo lo quita un cambio del propio campo (ni `blur()` ni `validate()` lo borran).
+	 * @since 1.15.0
+	 * @example
+	 * ```ts
+	 * useField(form, "email").setError("Ese correo ya está en uso.");
+	 * ```
+	 */
+	readonly setError: (message?: string) => void
 }
 
 interface FormOptions<Values, Output, Result> {
@@ -280,6 +405,19 @@ interface FormOptions<Values, Output, Result> {
 	 * @since 1.7.0
 	 */
 	readonly action?: FormAction
+	/**
+	 * Cuándo muestra el navegador los mensajes del schema de un campo que aún no tiene ninguno:
+	 *
+	 * - `'submit'` (por defecto): nunca antes del primer envío.
+	 * - `'blur'`: al salir del campo (`blur()`, también el `focusout` automático).
+	 * - `'change'`: en cada cambio de un campo ya `touched`; al salir de uno nuevo, igual que `'blur'`.
+	 *
+	 * En los tres modos, un campo que ya muestra un error se revalida en cada cambio, y los demás
+	 * campos con errores del schema también. Un mensaje del servidor, de `setError` o de `setErrors`
+	 * sólo lo quita un cambio de su campo.
+	 * @since 1.15.0
+	 */
+	readonly validateOn?: 'submit' | 'blur' | 'change'
 }
 
 /**
@@ -295,7 +433,12 @@ interface FormOptions<Values, Output, Result> {
  * Los campos son estado del componente que no viaja en el payload: el navegador los crea de nuevo
  * con `initial`, así que `initial` debe depender sólo de props, datos de la ruta y estado.
  *
- * @param options `schema` (opcional), `initial`, `submit` y, opcionales, `errorMessage`, `onSuccess` y `focusInvalid`.
+ * Desde `1.15`, `validateOn` elige cuándo aparecen los mensajes de un campo que aún no tiene
+ * ninguno (`'submit'`, `'blur'` o `'change'`) y `useField(form, name)` da el estado de cada campo
+ * (`touched`, `dirty`, `errors`, `attrs`…). Mientras el componente que llamó a `useForm` está
+ * montado, el navegador marca `touched` al perder el foco un control cuyo `id` es el de un campo.
+ *
+ * @param options `schema` (opcional), `initial`, `submit` y, opcionales, `errorMessage`, `onSuccess`, `focusInvalid`, `action` y `validateOn`.
  * @returns El {@link Form}, con los tipos de los campos tomados de la entrada del schema y los
  * valores de `submit`, de su salida.
  * @since 1.2.0
@@ -350,6 +493,7 @@ export function useForm<S extends FormSchema<object, unknown>, Result = unknown>
 export function useForm<Values extends object, Result = unknown>(options: FormOptions<Values, Values, Result> & { readonly schema?: undefined }): Form<Values, Result>
 export function useForm(options: FormOptions<Record<string, unknown>, unknown, unknown> & { readonly schema?: FormSchema | undefined }): Form<Record<string, unknown>, unknown> {
 	const { schema, initial } = options
+	const validateOn = options.validateOn ?? 'submit'
 	const keys = Object.keys(initial)
 	// The outcome of a native submission of this form, when the browser came back from one.
 	const native = nativeForm(options.action)
@@ -359,11 +503,22 @@ export function useForm(options: FormOptions<Record<string, unknown>, unknown, u
 	// Keep the declared defaults independent of loaded values and saved edits.
 	const origin = copyValues(initial)
 	const baseline = signal<Record<string, unknown>>(copyValues(initial))
-	const errors = signal<Readonly<Record<string, string>>>(empty)
+	// Every message by path; `errors` shows the first of each.
+	const store = signal<Messages>(noMessages)
+	const errors = computed(() => firstMessages(store.value))
 	const error = signal<string | null>(null)
 	const failure = signal<Error | null>(null)
 	const pending = signal(false)
+	const submitting = signal(false)
 	const submitted = signal(false)
+	const submitCount = signal(0)
+	// Which fields the user left (or tried to submit): browser state, never part of the payload.
+	const touchedFlags: Record<string, Signal<boolean>> = Object.create(null)
+	for (const key of keys) touchedFlags[key] = signal(false)
+	const touched = computed(() => keys.some((key) => touchedFlags[key]!.value))
+	// The asynchronous validations in flight and the fields each one covers.
+	const runs = signal<readonly ValidationRun[]>([])
+	const validating = computed(() => runs.value.length > 0)
 	const dirty = computed(() => {
 		const base = baseline.value
 		return keys.some((key) => !sameValue(fields[key]!.value, base[key]))
@@ -378,6 +533,8 @@ export function useForm(options: FormOptions<Record<string, unknown>, unknown, u
 	// Only the latest revalidation applies; it covers every field changed since the last one applied.
 	let revision = 0
 	const changed = new Set<string>()
+	// Fields left since the last validation applied: it refreshes their schema messages only.
+	const blurred = new Set<string>()
 	// Paths whose message came from the server: no browser rule of another field can clear them.
 	const serverPaths = new Set<string>()
 	// Whether `error` holds a message of the browser schema, which a later revalidation may update.
@@ -391,12 +548,13 @@ export function useForm(options: FormOptions<Record<string, unknown>, unknown, u
 		})
 
 	/** Path messages by field, and the form-level message for `""` and paths outside the form. */
-	const sortIssues = (issues: readonly ValidationIssue[]): { byPath: Record<string, string>; form: string | null } => {
-		const byPath: Record<string, string> = {}
+	const sortIssues = (issues: readonly ValidationIssue[]): { byPath: Record<string, string[]>; form: string | null } => {
+		const byPath: Record<string, string[]> = Object.create(null)
 		let form: string | null = null
 		for (const issue of issues) {
 			if (issue.path !== '' && fieldSet.has(rootOf(issue.path))) {
-				if (!Object.hasOwn(byPath, issue.path)) byPath[issue.path] = issue.message
+				if (Object.hasOwn(byPath, issue.path)) byPath[issue.path]!.push(issue.message)
+				else byPath[issue.path] = [issue.message]
 			} else {
 				form ??= issue.message
 			}
@@ -413,7 +571,7 @@ export function useForm(options: FormOptions<Record<string, unknown>, unknown, u
 			for (const path of Object.keys(sorted.byPath)) serverPaths.add(path)
 			schemaFormError = false
 			batch(() => {
-				errors.value = Object.freeze(sorted.byPath)
+				store.value = Object.freeze(sorted.byPath)
 				error.value = sorted.form
 				failure.value = toError(cause)
 			})
@@ -436,44 +594,65 @@ export function useForm(options: FormOptions<Record<string, unknown>, unknown, u
 		return false
 	}
 
-	/**
-	 * Validates again after `key` changed: its own messages, if it has any, and the browser messages
-	 * of the other fields, whose rules may read `key` (a confirmation that `v.forward` sends to its
-	 * field). The schema always runs on the whole form, so this costs nothing more. A field without
-	 * an error never gets one before the next submission.
-	 */
-	const revalidate = (key: string): void => {
-		const current = untrack(() => errors.value)
-		const paths = Object.keys(current)
-		if (paths.some((path) => belongsTo(path, key))) changed.add(key)
+	/** The fields, other than the changed ones, that show a browser message their rules may update. */
+	const dependentsNow = (): Set<string> => {
 		const dependents = new Set<string>()
-		if (schema) for (const path of paths) if (!serverPaths.has(path) && !changed.has(rootOf(path))) dependents.add(rootOf(path))
-		const formMessage = schema !== undefined && schemaFormError
-		if (changed.size === 0 && dependents.size === 0 && !formMessage) return
+		if (schema) for (const path of Object.keys(untrack(() => store.value))) if (!serverPaths.has(path) && !changed.has(rootOf(path))) dependents.add(rootOf(path))
+		return dependents
+	}
+
+	const beginRun = (all: boolean, covered: ReadonlySet<string>): ValidationRun => {
+		const entry: ValidationRun = { all, fields: covered }
+		runs.value = [...untrack(() => runs.value), entry]
+		return entry
+	}
+
+	const endRun = (entry: ValidationRun): void => {
+		runs.value = untrack(() => runs.value).filter((candidate) => candidate !== entry)
+	}
+
+	/**
+	 * Runs the schema on the whole form and applies the messages of the fields it covers: the
+	 * changed ones (`changed`, which a message from the server does not survive), the dependents of
+	 * the ones that show an error, and the ones left or asked for (`soft`, which keep a server
+	 * message). Only the latest run applies; every one settles with the issues it saw, or
+	 * `undefined` if the schema threw.
+	 */
+	const execute = (extra: { readonly soft?: Iterable<string>; readonly everything?: boolean }): Settled | Promise<Settled> => {
 		const started = epoch
 		const latest = ++revision
-		const apply = (issues: readonly ValidationIssue[]): void => {
-			if (started !== epoch || latest !== revision) return
+		const dependents = dependentsNow()
+		const soft = new Set(extra.soft)
+		if (extra.everything) for (const key of keys) soft.add(key)
+		const formMessage = schema !== undefined && (schemaFormError || (extra.everything === true && untrack(() => error.value) === null))
+		const apply = (issues: readonly ValidationIssue[]): Settled => {
+			if (started !== epoch || latest !== revision) return { issues }
 			const sorted = sortIssues(issues)
 			const own = new Set(changed)
 			changed.clear()
-			const replaced = (path: string): boolean => own.has(rootOf(path)) || (dependents.has(rootOf(path)) && !serverPaths.has(path))
-			const next: Record<string, string> = {}
-			for (const [path, message] of Object.entries(errors.value)) {
-				if (replaced(path)) serverPaths.delete(path)
-				else next[path] = message
-			}
-			for (const [path, message] of Object.entries(sorted.byPath)) {
+			for (const key of blurred) soft.add(key)
+			blurred.clear()
+			const replaced = (path: string): boolean => {
 				const root = rootOf(path)
-				if ((own.has(root) || dependents.has(root)) && !Object.hasOwn(next, path)) next[path] = message
+				return own.has(root) || ((dependents.has(root) || soft.has(root)) && !serverPaths.has(path))
+			}
+			const next: Record<string, readonly string[]> = Object.create(null)
+			for (const [path, messages] of Object.entries(store.value)) {
+				if (replaced(path)) serverPaths.delete(path)
+				else next[path] = messages
+			}
+			for (const [path, messages] of Object.entries(sorted.byPath)) {
+				const root = rootOf(path)
+				if ((own.has(root) || dependents.has(root) || soft.has(root)) && !Object.hasOwn(next, path)) next[path] = messages
 			}
 			batch(() => {
-				errors.value = Object.freeze(next)
-				if (formMessage && schemaFormError) {
+				store.value = Object.freeze(next)
+				if (formMessage && (schemaFormError || (extra.everything === true && error.value === null))) {
 					error.value = sorted.form
 					schemaFormError = sorted.form !== null
 				}
 			})
+			return { issues }
 		}
 		if (!schema) return apply([])
 		let result: SchemaResult<unknown> | Promise<SchemaResult<unknown>>
@@ -481,13 +660,40 @@ export function useForm(options: FormOptions<Record<string, unknown>, unknown, u
 			result = schema['~standard'].validate(values())
 		} catch (validationError) {
 			report(validationError)
-			return
+			return { issues: undefined }
 		}
-		if (isThenable(result)) {
-			result.then((settled) => apply(publicIssues(settled.issues)), report)
-		} else {
-			apply(publicIssues(result.issues))
-		}
+		if (!isThenable(result)) return apply(publicIssues(result.issues))
+		const entry = beginRun(extra.everything === true, new Set([...changed, ...blurred, ...soft, ...dependents]))
+		return result.then(
+			(settled) => {
+				endRun(entry)
+				return apply(publicIssues(settled.issues))
+			},
+			(validationError: unknown) => {
+				endRun(entry)
+				report(validationError)
+				return { issues: undefined }
+			},
+		)
+	}
+
+	/** Validates again what changed or was left, unless there is nothing to show or refresh. */
+	const schedule = (): void => {
+		if (changed.size === 0 && blurred.size === 0 && !(schema !== undefined && schemaFormError) && dependentsNow().size === 0) return
+		void execute({})
+	}
+
+	/**
+	 * Validates again after `key` changed: its own messages, if it has any (or, with
+	 * `validateOn: 'change'`, whatever it gains once touched), and the browser messages of the
+	 * other fields, whose rules may read `key` (a confirmation that `v.forward` sends to its
+	 * field). The schema always runs on the whole form, so this costs nothing more. Otherwise, a
+	 * field without an error never gets one before the next submission or blur.
+	 */
+	const revalidate = (key: string): void => {
+		const current = untrack(() => store.value)
+		if (Object.keys(current).some((path) => belongsTo(path, key)) || (validateOn === 'change' && untrack(() => touchedFlags[key]!.value))) changed.add(key)
+		schedule()
 	}
 
 	for (const key of keys) {
@@ -502,6 +708,81 @@ export function useForm(options: FormOptions<Record<string, unknown>, unknown, u
 		})
 	}
 
+	const touchAll = (): void => {
+		for (const key of keys) touchedFlags[key]!.value = true
+	}
+
+	/** The control of `key` lost the focus: touched, and validated unless the form validates on submit. */
+	const blurField = (key: string): void => {
+		touchedFlags[key]!.value = true
+		if (validateOn === 'submit' || !schema) return
+		blurred.add(key)
+		schedule()
+	}
+
+	/** Whether the field has neither a browser issue nor a message from the server or `setError`. */
+	const fieldIsValid = (key: string, issues: readonly ValidationIssue[]): boolean => !issues.some((issue) => issue.path !== '' && rootOf(issue.path) === key) && ![...serverPaths].some((path) => rootOf(path) === key)
+
+	const validateField = async (key: string): Promise<boolean> => {
+		// A render that only produces HTML validates nothing.
+		if (setupPhase() === 'render') return false
+		touchedFlags[key]!.value = true
+		const settled = await execute({ soft: [key] })
+		return settled.issues !== undefined && fieldIsValid(key, settled.issues)
+	}
+
+	const validate = async (): Promise<boolean> => {
+		if (setupPhase() === 'render') return false
+		batch(touchAll)
+		const settled = await execute({ everything: true })
+		return settled.issues !== undefined && settled.issues.length === 0 && serverPaths.size === 0
+	}
+
+	/** Replaces every message with these issues, as the ones of a server `400`. */
+	const setErrors = (next: readonly ValidationIssue[] | Readonly<Record<string, string>>): void => {
+		const issues: ValidationIssue[] = []
+		const entries = Array.isArray(next) ? (next as readonly ValidationIssue[]) : Object.entries(next as Readonly<Record<string, string>>).map(([path, message]): ValidationIssue => ({ path, message }))
+		for (const issue of entries) if (typeof issue?.path === 'string' && typeof issue.message === 'string' && issue.message !== '') issues.push({ path: issue.path, message: issue.message })
+		const sorted = sortIssues(issues)
+		serverPaths.clear()
+		for (const path of Object.keys(sorted.byPath)) serverPaths.add(path)
+		schemaFormError = false
+		batch(() => {
+			store.value = Object.keys(sorted.byPath).length === 0 ? noMessages : Object.freeze(sorted.byPath)
+			error.value = sorted.form
+		})
+	}
+
+	/** Sets the one message of a field, as if the server sent it, or removes its messages. */
+	const setFieldError = (key: string, message: string | undefined): void => {
+		const next: Record<string, readonly string[]> = Object.create(null)
+		for (const [path, messages] of Object.entries(untrack(() => store.value))) {
+			if (belongsTo(path, key)) serverPaths.delete(path)
+			else next[path] = messages
+		}
+		if (message) {
+			next[key] = [message]
+			serverPaths.add(key)
+		}
+		store.value = Object.keys(next).length === 0 ? noMessages : Object.freeze(next)
+	}
+
+	const resetField = (key: string): void => {
+		changed.delete(key)
+		blurred.delete(key)
+		const next: Record<string, readonly string[]> = Object.create(null)
+		for (const [path, messages] of Object.entries(untrack(() => store.value))) {
+			if (belongsTo(path, key)) serverPaths.delete(path)
+			else next[path] = messages
+		}
+		batch(() => {
+			// The messages and `touched` go first, so that the write below has nothing to validate.
+			store.value = Object.keys(next).length === 0 ? noMessages : Object.freeze(next)
+			touchedFlags[key]!.value = false
+			fields[key]!.value = copyValue(untrack(() => baseline.value)[key])
+		})
+	}
+
 	const invalid = (cause: Error | null): FormSubmission<unknown> => ({
 		ok: false,
 		reason: 'invalid',
@@ -512,13 +793,23 @@ export function useForm(options: FormOptions<Record<string, unknown>, unknown, u
 
 	const run = async (): Promise<FormSubmission<unknown>> => {
 		const started = ++epoch
+		// A submission that reaches validation counts, and every field is touched from then on.
+		batch(() => {
+			submitCount.value = untrack(() => submitCount.value) + 1
+			touchAll()
+		})
 		const current = values()
 		let output: unknown = current
 		if (schema) {
 			let result = schema['~standard'].validate(current)
 			if (isThenable(result)) {
 				pending.value = true
-				result = await result
+				const entry = beginRun(true, noFields)
+				try {
+					result = await result
+				} finally {
+					endRun(entry)
+				}
 				// A reset while the schema ran discarded these values: they are not sent.
 				if (started !== epoch) return skipped
 			}
@@ -526,9 +817,10 @@ export function useForm(options: FormOptions<Record<string, unknown>, unknown, u
 				const sorted = sortIssues(publicIssues(result.issues))
 				serverPaths.clear()
 				changed.clear()
+				blurred.clear()
 				schemaFormError = sorted.form !== null
 				batch(() => {
-					errors.value = Object.freeze(sorted.byPath)
+					store.value = Object.freeze(sorted.byPath)
 					error.value = sorted.form
 					failure.value = null
 					submitted.value = false
@@ -539,10 +831,12 @@ export function useForm(options: FormOptions<Record<string, unknown>, unknown, u
 		}
 		serverPaths.clear()
 		changed.clear()
+		blurred.clear()
 		schemaFormError = false
 		batch(() => {
 			pending.value = true
-			errors.value = empty
+			submitting.value = true
+			store.value = noMessages
 			error.value = null
 			failure.value = null
 			submitted.value = false
@@ -582,7 +876,10 @@ export function useForm(options: FormOptions<Record<string, unknown>, unknown, u
 			outcome = showFailure(cause) ? invalid(toError(cause)) : { ok: false, reason: 'error', error: untrack(() => error.value), failure: toError(cause) }
 		} finally {
 			running = false
-			pending.value = false
+			batch(() => {
+				pending.value = false
+				submitting.value = false
+			})
 		}
 		if (options.focusInvalid && !outcome.ok && outcome.reason === 'invalid') focusFirstInvalid(container ?? null)
 		return outcome
@@ -604,10 +901,13 @@ export function useForm(options: FormOptions<Record<string, unknown>, unknown, u
 		if (overrides) for (const key of keys) if (Object.hasOwn(overrides, key)) restored[key] = copyValue(overrides[key])
 		serverPaths.clear()
 		changed.clear()
+		blurred.clear()
 		schemaFormError = false
 		batch(() => {
-			// Errors go first, so that the field writes below have nothing to revalidate.
-			errors.value = empty
+			// Errors and `touched` go first, so that the field writes below have nothing to revalidate.
+			store.value = noMessages
+			for (const key of keys) touchedFlags[key]!.value = false
+			submitCount.value = 0
 			error.value = null
 			failure.value = null
 			submitted.value = false
@@ -622,9 +922,12 @@ export function useForm(options: FormOptions<Record<string, unknown>, unknown, u
 		for (const key of keys) if (Object.hasOwn(next, key)) loaded[key] = copyValue(next[key])
 		serverPaths.clear()
 		changed.clear()
+		blurred.clear()
 		schemaFormError = false
 		batch(() => {
-			errors.value = empty
+			store.value = noMessages
+			for (const key of keys) touchedFlags[key]!.value = false
+			submitCount.value = 0
 			error.value = null
 			failure.value = null
 			submitted.value = false
@@ -641,6 +944,18 @@ export function useForm(options: FormOptions<Record<string, unknown>, unknown, u
 	}
 
 	const fieldCache = new Map<string, FormField<unknown>>()
+	// The `id` of each field created so far; its radio options add `__` and their own segment.
+	const fieldIds = new Map<string, string>()
+	const fieldOfId = (id: string): string | undefined => {
+		const exact = fieldIds.get(id)
+		if (exact !== undefined) return exact
+		// A field's ID never holds `__`, so the one that ends at a `__` is exactly the field's.
+		for (let at = id.indexOf('__'); at !== -1; at = id.indexOf('__', at + 1)) {
+			const key = fieldIds.get(id.slice(0, at))
+			if (key !== undefined) return key
+		}
+		return undefined
+	}
 	const field = (name: string): FormField<unknown> => {
 		let entry = fieldCache.get(name)
 		if (entry) return entry
@@ -654,6 +969,16 @@ export function useForm(options: FormOptions<Record<string, unknown>, unknown, u
 			return undefined
 		})
 		const fieldInvalid = computed(() => fieldError.value !== undefined)
+		const fieldMessages = computed(() => {
+			const messages: string[] = []
+			for (const [path, list] of Object.entries(store.value)) if (belongsTo(path, name)) messages.push(...list)
+			return messages.length === 0 ? noStrings : Object.freeze(messages)
+		})
+		// A control that reads these attributes names its own error: no handler ever travels in them.
+		const attrs = computed(() => {
+			const base = { id, name }
+			return Object.freeze(fieldInvalid.value ? { ...base, 'aria-invalid': 'true' as const, 'aria-describedby': errorId } : base)
+		})
 		entry = Object.freeze({
 			name,
 			id,
@@ -663,9 +988,44 @@ export function useForm(options: FormOptions<Record<string, unknown>, unknown, u
 			error: fieldError,
 			invalid: fieldInvalid,
 			describedBy: computed(() => (fieldInvalid.value ? errorId : undefined)),
+			errors: fieldMessages,
+			touched: touchedFlags[name]!,
+			dirty: computed(() => !sameValue(fields[name]!.value, baseline.value[name])),
+			validating: computed(() => runs.value.some((entry) => entry.all || entry.fields.has(name))),
+			attrs,
+			optionAttrs: (value: string | number | boolean): { readonly id: string; readonly name: string; readonly value: string; readonly 'aria-invalid'?: 'true' } => {
+				const text = String(value)
+				const base = { id: `${id}__${idSegment(text)}`, name, value: text }
+				return Object.freeze(fieldInvalid.value ? { ...base, 'aria-invalid': 'true' as const } : base)
+			},
+			blur: () => blurField(name),
+			validate: () => validateField(name),
+			reset: () => resetField(name),
+			setError: (message?: string) => setFieldError(name, message),
 		})
+		fieldIds.set(id, name)
 		fieldCache.set(name, entry)
 		return entry
+	}
+
+	// In the browser, while the component that made the form is mounted, a control that loses the
+	// focus blurs its field: found by the `id` of `form.field`, or of one of its `optionAttrs`.
+	if (setupPhase() !== undefined) {
+		const browser = currentBrowser()
+		whenMounted(() => {
+			const target = browser?.document
+			if (!target) return undefined
+			const listener = (event: Event): void => {
+				const origin = typeof event.composedPath === 'function' ? event.composedPath()[0] : undefined
+				const source = (origin ?? event.target) as { readonly id?: unknown } | null
+				const id = source !== null && typeof source === 'object' && typeof source.id === 'string' ? source.id : ''
+				const key = id === '' ? undefined : fieldOfId(id)
+				if (key !== undefined) blurField(key)
+			}
+			// Captured, so that a control inside a shadow root does not need its event to bubble.
+			target.addEventListener('focusout', listener, true)
+			return () => target.removeEventListener('focusout', listener, true)
+		})
 	}
 
 	/** The first control of `container` (or the document) with an error, once the messages render. */
@@ -692,8 +1052,10 @@ export function useForm(options: FormOptions<Record<string, unknown>, unknown, u
 		})
 	}
 
-	const form = { fields, errors, error, failure, pending, submitted, dirty, submit, reset, load, trySubmit, commit, field, csrfToken: native.csrfToken } as unknown as Form<Record<string, unknown>, unknown>
+	const form = { fields, errors, error, failure, pending, submitted, dirty, touched, submitCount, validating, submitting, submit, validate, setErrors, reset, load, trySubmit, commit, field, csrfToken: native.csrfToken } as unknown as Form<Record<string, unknown>, unknown>
 	if (flash) {
+		// The native submission was validated by the server, as one with JavaScript is by the browser.
+		submitCount.value = 1
 		if (flash.ok) {
 			submitted.value = true
 		} else {
@@ -703,7 +1065,9 @@ export function useForm(options: FormOptions<Record<string, unknown>, unknown, u
 				const sorted = sortIssues(flash.issues)
 				for (const path of Object.keys(sorted.byPath)) serverPaths.add(path)
 				batch(() => {
-					errors.value = Object.freeze(sorted.byPath)
+					// The fields with a message show it, as after a submission.
+					for (const path of Object.keys(sorted.byPath)) touchedFlags[rootOf(path)]!.value = true
+					store.value = Object.freeze(sorted.byPath)
 					error.value = sorted.form
 					failure.value = cause
 				})
@@ -774,6 +1138,32 @@ function idSegment(name: string): string {
 }
 
 const empty: Readonly<Record<string, string>> = Object.freeze({})
+
+/** Every message of the form by path, in the order the schema or the server gave them. */
+type Messages = Readonly<Record<string, readonly string[]>>
+const noMessages: Messages = Object.freeze(Object.create(null) as Record<string, readonly string[]>)
+const noStrings: readonly string[] = Object.freeze([])
+const noFields: ReadonlySet<string> = new Set()
+
+/** An asynchronous validation in flight: the whole form, or only some of its fields. */
+interface ValidationRun {
+	readonly all: boolean
+	readonly fields: ReadonlySet<string>
+}
+
+/** What a validation saw: its issues, or `undefined` if the schema threw or rejected. */
+interface Settled {
+	readonly issues: readonly ValidationIssue[] | undefined
+}
+
+/** The first message of each path, which is what `form.errors` shows. */
+function firstMessages(messages: Messages): Readonly<Record<string, string>> {
+	const paths = Object.keys(messages)
+	if (paths.length === 0) return empty
+	const first: Record<string, string> = {}
+	for (const path of paths) first[path] = messages[path]![0]!
+	return Object.freeze(first)
+}
 
 function rootOf(path: string): string {
 	const dot = path.indexOf('.')

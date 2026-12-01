@@ -1172,25 +1172,32 @@ export default defineApiRoute({
 | `onSuccess(result, form)` | Opcional, desde `1.5`. Se ejecuta tras un envío correcto, con `submitted` ya en `true`: por ejemplo, `(saved, form) => form.commit({ name: saved.name })`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `focusInvalid`            | Opcional, desde `1.5`. Con `true`, tras un envío con errores en los campos mueve el foco al primer control inválido (véase [Foco en el primer error](#foco-en-el-primer-error)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `action`                  | Opcional, desde `1.7`. Ruta del endpoint con `form` al que se envía el `<form method="post">` sin JavaScript, como `"/api/feedback"`: al volver de ese envío, el SSR pinta su resultado (véase [Formularios sin JavaScript](#formularios-sin-javascript-form)). Desde `1.15` se tipa con las rutas de API `POST` que declaran `form` (`FormAction`, a partir de `GeneratedFormActions`, generado en `.meeko/types/server-contracts.d.ts`): el editor la completa, y el editor, `meeko check` y `meeko build` rechazan una ruta que no existe o que no declara `form`. Una ruta dinámica se escribe con su valor (`"/api/posts/42"`) y puede llevar query (`"/api/feedback?from=home"`). Sin tipos generados acepta cualquier cadena. |
+| `validateOn`              | Opcional, desde `1.15`. `"submit"` (por defecto), `"blur"` o `"change"`: cuándo muestra el navegador los mensajes del schema de un campo que aún no tiene ninguno (véase [Estado de un campo](#estado-de-un-campo-usefield)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 y devuelve un `Form`:
 
-| Propiedad           | Valor                                                                                                                                                               |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fields`            | Una `Signal` escribible por campo, para `model` en un `<input>`, `<textarea>` o `<select>` y `model:nombre` en un componente.                                       |
-| `errors`            | Señal con el primer mensaje de cada ruta con error (`errors.value.name`, `errors.value["items.0.name"]`); un campo sin error no tiene clave.                        |
-| `error`             | Señal con el mensaje del formulario completo, o `null`.                                                                                                             |
-| `failure`           | Señal con el error original del último envío fallido (también el `ClientError` de un `400`), o `null`.                                                              |
-| `pending`           | `true` mientras se valida de forma asíncrona o se ejecuta `submit`.                                                                                                 |
-| `submitted`         | `true` cuando el último envío terminó bien.                                                                                                                         |
-| `dirty`             | `true` si algún campo difiere de los valores iniciales (los arrays y objetos se comparan por contenido).                                                            |
-| `submit(event?)`    | Envía el formulario; resuelve con lo que devuelve `submit`, o con `undefined`. Nunca rechaza.                                                                       |
-| `trySubmit(event?)` | Desde `1.5`. Envía igual que `submit`, pero resuelve con un `FormSubmission` que dice cómo terminó. Nunca rechaza.                                                  |
-| `reset(values?)`    | Vuelve a `initial`, o a `initial` combinado con `values`; también acepta el evento `reset` de un `<form>`.                                                          |
-| `load(values)`      | Llena los campos con un registro para editar. Las claves omitidas conservan su valor actual; lo cargado es la referencia de `dirty`.                                |
-| `commit(values?)`   | Desde `1.5`. Escribe `values` y toma los valores de los campos como nueva referencia de `dirty`, sin borrar `submitted`.                                            |
-| `field(name)`       | Desde `1.5`. Las piezas de un campo para un componente propio: su señal, su mensaje e IDs estables (véase [Componentes de campo](#componentes-de-campo-formfield)). |
-| `csrfToken`         | Desde `1.7`. El token CSRF de la sesión para el campo oculto `_csrf` de un formulario nativo, o `undefined` sin sesión. No es una señal.                            |
+| Propiedad           | Valor                                                                                                                                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `fields`            | Una `Signal` escribible por campo, para `model` en un `<input>`, `<textarea>` o `<select>` y `model:nombre` en un componente.                                                                                |
+| `errors`            | Señal con el primer mensaje de cada ruta con error (`errors.value.name`, `errors.value["items.0.name"]`); un campo sin error no tiene clave.                                                                 |
+| `error`             | Señal con el mensaje del formulario completo, o `null`.                                                                                                                                                      |
+| `failure`           | Señal con el error original del último envío fallido (también el `ClientError` de un `400`), o `null`.                                                                                                       |
+| `pending`           | `true` mientras `trySubmit` está en curso: la validación asíncrona del schema y `submit`. Escribir en un campo no lo cambia.                                                                                 |
+| `submitted`         | `true` cuando el último envío terminó bien.                                                                                                                                                                  |
+| `dirty`             | `true` si algún campo difiere de los valores iniciales (los arrays y objetos se comparan por contenido).                                                                                                     |
+| `touched`           | Desde `1.15`. `true` si algún campo está `touched` (véase [Estado de un campo](#estado-de-un-campo-usefield)).                                                                                               |
+| `submitCount`       | Desde `1.15`. Cuántos envíos llegaron a validar; los `"skipped"` no cuentan.                                                                                                                                 |
+| `validating`        | Desde `1.15`. `true` mientras hay una validación asíncrona en curso (al enviar, al revalidar, al salir de un campo o en `validate()`).                                                                       |
+| `submitting`        | Desde `1.15`. `true` mientras se ejecuta `submit`, sin la validación.                                                                                                                                        |
+| `submit(event?)`    | Envía el formulario; resuelve con lo que devuelve `submit`, o con `undefined`. Nunca rechaza.                                                                                                                |
+| `trySubmit(event?)` | Desde `1.5`. Envía igual que `submit`, pero resuelve con un `FormSubmission` que dice cómo terminó. Nunca rechaza.                                                                                           |
+| `reset(values?)`    | Vuelve a `initial`, o a `initial` combinado con `values`; también acepta el evento `reset` de un `<form>`.                                                                                                   |
+| `load(values)`      | Llena los campos con un registro para editar. Las claves omitidas conservan su valor actual; lo cargado es la referencia de `dirty`.                                                                         |
+| `commit(values?)`   | Desde `1.5`. Escribe `values` y toma los valores de los campos como nueva referencia de `dirty`, sin borrar `submitted`.                                                                                     |
+| `field(name)`       | Desde `1.5`. Las piezas de un campo (véase [Componentes de campo](#componentes-de-campo-formfield)); desde `1.15` con el estado de [`useField`](#estado-de-un-campo-usefield), que devuelve el mismo objeto. |
+| `validate()`        | Desde `1.15`. Valida todo el formulario sin enviarlo, muestra los mensajes, marca todos los campos `touched` y resuelve con un booleano.                                                                     |
+| `setErrors(issues)` | Desde `1.15`. Sustituye todos los mensajes por `{ path, message }[]` o `{ [ruta]: mensaje }`, como los de un `400`; con `[]` o `{}` los borra.                                                               |
+| `csrfToken`         | Desde `1.7`. El token CSRF de la sesión para el campo oculto `_csrf` de un formulario nativo, o `undefined` sin sesión. No es una señal.                                                                     |
 
 Todas las señales salvo `fields` son de sólo lectura (`csrfToken` es un texto, no una señal).
 
@@ -1230,7 +1237,7 @@ Con `focusInvalid: true`, un envío que termina con errores en los campos, del s
 const form = useForm({ schema: signupInput, initial: { email: '', password: '' }, submit: (values) => api.signup.post({ body: values }), focusInvalid: true })
 ```
 
-**Validación.** El schema se ejecuta al enviar, no mientras se escribe. Cada issue va a `errors` con su ruta unida con `.`, como los `issues` del servidor: `"name"`, o `"items.0.name"` en un campo anidado. Si una ruta tiene varios, se conserva el primero. Un issue con ruta `""` (de una regla sobre el objeto completo) o de una clave que el formulario no tiene va a `error`. Tras un error, el campo se vuelve a validar cada vez que cambia: su mensaje se actualiza o desaparece en cuanto es válido, sin esperar al siguiente envío. Un campo sin error no se valida hasta el envío. Si el schema es asíncrono, `pending` vale `true` mientras valida.
+**Validación.** El schema se ejecuta al enviar, no mientras se escribe. Cada issue va a `errors` con su ruta unida con `.`, como los `issues` del servidor: `"name"`, o `"items.0.name"` en un campo anidado. Si una ruta tiene varios, se conserva el primero. Un issue con ruta `""` (de una regla sobre el objeto completo) o de una clave que el formulario no tiene va a `error`. Tras un error, el campo se vuelve a validar cada vez que cambia: su mensaje se actualiza o desaparece en cuanto es válido, sin esperar al siguiente envío. Un campo sin error no se valida hasta el envío, salvo que `validateOn` pida otra cosa (véase [Estado de un campo](#estado-de-un-campo-usefield)). Si el schema es asíncrono, `pending` vale `true` mientras valida un envío, y `validating`, mientras valida cualquier validación asíncrona.
 
 **Campos que dependen de otros.** Desde `1.5`, cada cambio vuelve a validar también los demás campos que ya muestran un error del schema, y el mensaje del formulario si vino del schema (un issue con ruta `""`). El schema se ejecuta siempre sobre el formulario entero, así que no cuesta más. Con una confirmación que Valibot lleva a su campo con `v.forward(v.partialCheck([["password"], ["confirm"]], …), ["confirm"])`, cambiar la contraseña quita el «Las contraseñas no coinciden» de `confirm` en cuanto coinciden, sin tocar la confirmación. Las reglas siguen sin añadir mensajes a un campo que no tenía error, y los mensajes del servidor de otro campo (un `issue` de un `400` o de un `ApiError`) no se borran por cambiar un campo distinto: sólo cuando cambia su propio campo. Con un schema asíncrono, sólo se aplica la validación más reciente, que cubre todos los campos cambiados desde la anterior.
 
@@ -1296,6 +1303,92 @@ const profile = useForm({
 ```
 
 **Tipos.** Con `schema`, los campos tienen el tipo de la entrada del schema y `submit` recibe su salida: con un `v.transform`, el campo puede ser texto (`price: Signal<string>`) y `submit` recibir un número. Sin schema, los campos y los valores tienen el tipo de `initial`. `meeko check` comprueba `initial` contra la entrada del schema, rechaza un campo que no existe (`form.fields.nmae`) o una ruta de `errors` que no existe, y exige que el campo de un `model` tenga el tipo del control (un campo `number` no sirve para un `<input>` de texto). El tipo `Form<Values, Result>` describe el resultado, por ejemplo para pasar el formulario a un componente.
+
+#### Estado de un campo: `useField`
+
+Desde `1.15`, `useField(form, name)` devuelve el estado de un campo: el mismo objeto que `form.field(name)` (siempre el mismo para el mismo nombre), con sus mensajes, si el usuario ya lo tocó y los atributos de su control. Se autoimporta junto a `useForm`, recibe siempre el formulario explícito y comprueba `name` contra las claves de `initial`: `useField(form, "nmae")` es un error de tipos, y el tipo del valor sale de la clave. `form.field` se mantiene y devuelve el mismo objeto; la documentación recomienda `useField`.
+
+```html
+<!-- app/pages/newsletter.meeko -->
+<script lang="ts">
+	import * as v from 'valibot'
+	const form = useForm({
+		schema: v.object({ email: v.pipe(v.string(), v.email('Escribe un correo válido.')) }),
+		initial: { email: '' },
+		validateOn: 'blur',
+		submit: (values) => api.newsletter.post({ body: values }),
+	})
+	const email = useField(form, 'email')
+</script>
+<template>
+	<form
+		on:submit="form.submit"
+		novalidate
+	>
+		<label bind:for="email.id">Correo</label>
+		<input
+			type="email"
+			model="email.value"
+			bind="email.attrs.value"
+		/>
+		<p
+			if:when="email.error.value"
+			bind:id="email.errorId"
+		>
+			{email.error.value}
+		</p>
+		<button bind:disabled="form.submitting.value">Suscribirme</button>
+	</form>
+</template>
+```
+
+Además de `name`, `id`, `errorId`, `hintId`, `value`, `error`, `invalid` y `describedBy` (véase [Componentes de campo](#componentes-de-campo-formfield)), un campo tiene:
+
+| Miembro              | Desde  | Valor                                                                                                                                                                                                                     |
+| -------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `errors`             | `1.15` | Señal con todos los mensajes del campo y de sus rutas anidadas, en el orden del schema; `error` sigue siendo el primero.                                                                                                  |
+| `touched`            | `1.15` | Señal: el control perdió el foco al menos una vez, o hubo un envío, `form.validate()` o `validate()`.                                                                                                                     |
+| `dirty`              | `1.15` | Señal: el valor difiere de su referencia (la de `form.dirty`: `initial`, `load` o `commit`), comparando por contenido.                                                                                                    |
+| `validating`         | `1.15` | Señal: hay una validación asíncrona en curso que incluye este campo (al enviar, al revalidar, al salir de él o en `validate()`).                                                                                          |
+| `attrs`              | `1.15` | Señal con `{ id, name }` y, sólo mientras el campo tiene un error, `aria-invalid: "true"` y `aria-describedby` (el `errorId`), para `bind="campo.attrs.value"`. Nunca lleva manejadores: `bind` rechaza las claves `on*`. |
+| `optionAttrs(value)` | `1.15` | Los atributos de una opción de un grupo de radios: el mismo `name`, `value` como texto, `id` `${id}__${valor}` y, con un error, `aria-invalid`. Léelo en la plantilla para que siga al error.                             |
+| `blur()`             | `1.15` | Marca el campo `touched` y, con `validateOn: "blur"` o `"change"`, lo valida. Con `"submit"` sólo lo marca. Lo llama el `focusout` automático; sirve para un `on:blur` en un control sin el `id` del campo.               |
+| `validate()`         | `1.15` | `Promise<boolean>`: valida este campo ahora, como al salir de él, y lo marca `touched`. Resuelve `true` si no queda ningún mensaje suyo (tampoco uno del servidor o de `setError`).                                       |
+| `reset()`            | `1.15` | Devuelve el campo a su valor de referencia y borra sus mensajes (también los del servidor) y `touched`.                                                                                                                   |
+| `setError(message)`  | `1.15` | Pone un mensaje en el campo o, con `undefined`, borra los suyos. Se comporta como uno del servidor: sólo lo quita un cambio del propio campo; ni `blur()` ni `validate()` lo borran.                                      |
+
+**Cuándo validar: `validateOn`.** Desde `1.15`, la opción `validateOn` de `useForm` elige cuándo aparecen los mensajes de un campo que aún no tiene ninguno:
+
+| Valor                | Comportamiento                                                                                                                                                                                                         |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `"submit"` (defecto) | Como hasta `1.14`: nada se valida hasta el primer envío.                                                                                                                                                               |
+| `"blur"`             | Al salir de un campo (`blur()`) se ejecuta el schema y se muestran **sus** mensajes. Los demás campos no muestran nada.                                                                                                |
+| `"change"`           | Cada cambio de un campo `touched` lo valida y puede añadirle mensajes. Antes de tocarlo no muestra nada, para no marcar en rojo un campo mientras se escribe por primera vez; al salir de él, lo valida como `"blur"`. |
+
+En los tres modos se mantiene la regla de siempre: un campo que ya muestra un error se revalida en cada cambio, y también los demás campos con errores del schema (una confirmación de contraseña). Con `"blur"`, el resultado es el comportamiento «eager» habitual sin un cuarto modo. El schema se ejecuta siempre sobre el formulario entero y sólo se aplican los mensajes de los campos afectados; con un schema asíncrono sólo se aplica la validación más reciente. Un mensaje del servidor, de `setError` o de `setErrors` se comporta como los `issues` de un `400`: sólo lo quita un cambio de su propio campo.
+
+**`blur` automático.** `bind` rechaza las claves `on*`, así que `attrs` no lleva `onBlur`. En su lugar, `useForm` registra en el navegador, mientras el componente que lo llamó está montado, un único listener `focusout` en `document` (en la fase de captura, para no depender de que el evento burbujee desde un shadow root), y lo quita al desmontarse. En SSR, o fuera del script de un componente, no registra nada. Un `focusout` cuyo `target.id` es el `id` de un campo, o `${id}__…` (las opciones de `optionAttrs`), llama al `blur()` de ese campo; el `id` sale de `useId`, así que dos formularios de la página no se afectan. El doble guion bajo no aparece nunca dentro del `id` de un campo, y por eso `email` y `email-confirm` no se confunden. Los controles de `@meekojs/ui` con `bind:field` ya ponen el `id` del campo y funcionan sin cambios; un grupo de radios usa `optionAttrs`, y pasar de una opción a otra marca el campo `touched` al salir de la primera:
+
+```html
+<input
+	type="radio"
+	bind="plan.optionAttrs('pro')"
+	bind:checked="plan.value.value === 'pro'"
+	on:change="() => (plan.value.value = 'pro')"
+/>
+```
+
+(`model` en un radio exige su `value` escrito en la plantilla (`MEEK065`), así que este grupo marca `checked` y escribe el valor a mano. Con `value="pro"` y `model`, ponga el `id` con `bind:id="plan.optionAttrs('pro').id"`.)
+
+**Estado del formulario.** `touched` es `true` si algún campo lo está. Un envío, `form.validate()` y `validate()` marcan `touched` (el envío y `form.validate()`, todos los campos); `form.reset()`, `form.load()` y `reset()` del campo lo borran, y `commit` lo conserva. `submitCount` cuenta los envíos que llegaron a validar: los que `trySubmit` resuelve como `"skipped"` no cuentan, y `reset` y `load` lo ponen a `0`. `validating` es `true` mientras una validación asíncrona está en curso (un envío, la revalidación al escribir, `blur()` o `validate()`) y `submitting`, mientras se ejecuta `submit`. `pending` conserva su significado: `true` mientras `trySubmit` está en curso, y escribir en un campo nunca lo cambia. `form.validate()` valida todo el formulario sin enviarlo, muestra todos los mensajes, marca todos los campos `touched` y resuelve con un booleano; `setErrors(issues)` sustituye todos los mensajes, como los `issues` de un `400`, con `{ path, message }[]` o `{ [ruta]: mensaje }` (una ruta vacía o desconocida va a `error`), y `setErrors([])` los borra:
+
+```ts
+if (await form.validate()) step.value = 2
+form.setErrors({ email: 'Ese correo ya existe.' })
+useField(form, 'email').setError(undefined)
+```
+
+**SSR e hidratación.** El estado nuevo (`touched`, `submitCount`, `validating`…) es del navegador: empieza vacío en SSR y al hidratar, y no viaja en el payload. Con el resultado de un envío nativo (`action`), los campos con mensajes empiezan `touched` y `submitCount` vale `1`, en SSR y al hidratar, para pintar lo mismo que tras un envío con JavaScript.
 
 #### Componentes de campo: `FormField`
 
