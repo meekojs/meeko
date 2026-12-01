@@ -124,12 +124,12 @@ test('UIMarkdownEditor belongs to its own module: the main one does not register
 	// A build registers the compiled components; `meeko dev` in the workspace, the sources, with their declarations.
 	setup(true)
 	assert.match(directories[0][0], /\/src\/editor\/components\/?$/)
-	assert.deepEqual(directories[0][1], { prefix: 'UI', exclude: ['**/internal/**'], generateTypesInDev: true })
+	assert.deepEqual(directories[0][1], { prefix: 'UI', exclude: ['**/internal/**'], rename: { 'MarkdownEditor/Index': 'UIMarkdownEditor' }, generateTypesInDev: true })
 	directories.length = 0
 	plugins.length = 0
 	setup(false)
 	assert.match(directories[0][0], /\/dist\/editor\/components\/?$/)
-	assert.deepEqual(directories[0][1], { prefix: 'UI', exclude: ['**/internal/**'], generateTypesInDev: false })
+	assert.deepEqual(directories[0][1], { prefix: 'UI', exclude: ['**/internal/**'], rename: { 'MarkdownEditor/Index': 'UIMarkdownEditor' }, generateTypesInDev: false })
 	assert.match(stylesheets[0], /\/src\/app\/styles\/markdown-editor\.css$/)
 	const { define, optimizeDeps } = plugins[0].config()
 	assert.equal(define.__VUE_OPTIONS_API__, 'false')
