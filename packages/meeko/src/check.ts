@@ -725,13 +725,16 @@ async function typeCheckGraph(graph: CompiledGraph, roots: readonly GeneratedEnt
 		}
 	}
 	const cleanupDiagnostics = roots.some((root) => root.source.includes('onCleanup')) ? (await import('./language-server/cleanup')).componentCleanupDiagnostics : undefined
+	const formDiagnostics = roots.some((root) => root.source.includes('useForm')) ? (await import('./language-server/native-forms')).nativeFormDiagnostics : undefined
 	const results = new Map<string, CompileDiagnostic[]>()
 	for (const root of roots) {
 		const own = (item: CompileDiagnostic): boolean => (owner.get(item.filename) ?? first) === root
 		// MEEK128 and MEEK129, misuses of `onCleanup` in the script; loaded only when a script uses it.
 		const cleanup = cleanupDiagnostics && root.source.includes('onCleanup') ? cleanupDiagnostics(root.source, root.original) : []
 		// Warnings of the checked components only; each imported component reports its own when checked.
-		const items = [...mapped.filter(own), ...serverDiagnostics.filter((item) => item.filename === root.original), ...root.warnings, ...cleanup]
+		// MEEK146–MEEK150, a form of `useForm` whose `<form>` does not work without JavaScript; loaded only when a script uses it.
+		const forms = formDiagnostics && root.source.includes('useForm') ? formDiagnostics(root.source, root.original) : []
+		const items = [...mapped.filter(own), ...serverDiagnostics.filter((item) => item.filename === root.original), ...root.warnings, ...cleanup, ...forms]
 		results.set(
 			root.original,
 			items.filter((item) => !(item.severity === 'warning' && item.filename !== root.original) && keep(item)),

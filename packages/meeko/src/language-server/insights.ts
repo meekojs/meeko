@@ -4,6 +4,7 @@ import ts from '@typescript/typescript6'
 import { basename } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+import type { ApiEndpoint } from '../server/runtime/discovery'
 import type { AppTarget } from './app-index'
 import type { FeatureContext } from './features'
 import type { VirtualComponent } from './model'
@@ -14,6 +15,7 @@ import { appTargetAt, handlerContract, routeParams } from './app-index'
 import { componentSummary, componentSummaryMarkdown } from './components'
 import { t } from './l10n'
 import { projectPath } from './lenses'
+import { analyzeNativeForms, formActionAttributeAt, formActionEndpoints } from './native-forms'
 import { analyzeReactivity, crossing, nodeAt, reactiveDeclarationAt } from './reactivity'
 
 /** A Markdown section that the hover appends to TypeScript's quick info. */
@@ -205,6 +207,7 @@ function targetMarkdown(context: FeatureContext, target: AppTarget): string {
 			pages.length ? t('- pages: {0}', pages.join(', ')) : t('- pages: none'),
 		].join('\n')
 	}
+	if (target.kind === 'api' && target.action) return formActionMarkdown(context, target.label, target.endpoints)
 	if (target.kind === 'api') {
 		if (!target.endpoints.length) return t('**API** `{0}` has no GET handler in `server/api`.', target.label)
 		return target.endpoints
@@ -229,6 +232,86 @@ function targetMarkdown(context: FeatureContext, target: AppTarget): string {
 	].join('\n')
 }
 
+/**
+ * The `action` of a form: the `POST` route it posts to, the `body` schema of its handler and its
+ * `form` options (`files`, `echo`, `redirect`) as the handler declares them.
+ */
+function formActionMarkdown(context: FeatureContext, action: string, endpoints: readonly ApiEndpoint[]): string {
+	const root = context.project.root
+	if (!endpoints.length) return t('**Form action** `{0}` has no POST handler in `server/api`.', action)
+	return endpoints
+		.map((endpoint) => {
+			const contract = handlerContract(endpoint.file, 'api')
+			const link = contract ? positionLink(fileUri(context, endpoint.file), contract.line, contract.character) : fileUri(context, endpoint.file)
+			const body = contract?.schemas.find((schema) => schema.name === 'body')
+			const form = contract?.form
+			return [
+				t('**Form action** `{0}`: **POST** `{1}` → handler [{2}]({3})', action, endpoint.pathname, projectPath(root, endpoint.file), link),
+				'',
+				body ? (body.from ? t('- {0}: `{1}` from `{2}`', 'body', body.text, body.from) : `- body: \`${body.text}\``) : t('- body: none'),
+				...(form
+					? [
+							form.files === undefined ? t('- files: not readable statically') : `- files: \`${form.files}\``,
+							...(form.echo ? [form.echo.length ? `- echo: ${form.echo.map((name) => `\`${name}\``).join(', ')}` : t('- echo: none')] : []),
+							...(form.redirect ? [t('- redirect: declared')] : []),
+						]
+					: [t('- form: not declared, so the route does not accept a native form')]),
+			].join('\n')
+		})
+		.join('\n\n')
+}
+
+/** Locations of the handlers of some endpoints or procedures, at their `handler` member. */
+function handlerLocations(context: FeatureContext, files: readonly string[], kind: 'api' | 'rpc'): Location[] {
+	const start = { line: 0, character: 0 }
+	return files.map((file): Location => {
+		const contract = handlerContract(file, kind)
+		const position = contract ? { line: contract.line, character: contract.character } : start
+		return { uri: fileUri(context, file), range: { start: position, end: position } }
+	})
+}
+
+/** The static `action="…"` of a `<form>` of a form at a source offset, with its routes. */
+function templateFormAction(context: FeatureContext, sourceOffset: number): { action: string; start: number; end: number; endpoints: ApiEndpoint[] } | undefined {
+	if (!context.app) return undefined
+	const found = formActionAttributeAt(context.component.source, context.component.filename, sourceOffset)
+	return found && { action: found.value.trim(), start: found.start, end: found.end, endpoints: formActionEndpoints(context.app.api, found.value.trim()) }
+}
+
+/** Hover on the static `action="…"` of a `<form>` that belongs to a form of `useForm`. */
+export function formActionHover(context: FeatureContext, sourceOffset: number): HoverSection | undefined {
+	const found = templateFormAction(context, sourceOffset)
+	return found && { markdown: formActionMarkdown(context, found.action, found.endpoints), range: [found.start, found.end] }
+}
+
+/** Definition of the static `action="…"` of a `<form>` of a form: its handler. */
+export function formActionDefinition(context: FeatureContext, sourceOffset: number): Location[] | undefined {
+	const found = templateFormAction(context, sourceOffset)
+	const locations = found
+		? handlerLocations(
+				context,
+				found.endpoints.map((endpoint) => endpoint.file),
+				'api',
+			)
+		: []
+	return locations.length ? locations : undefined
+}
+
+/** The static `action="…"` of the `<form>`s of forms with their handler, for the document links. */
+export function formActionLinks(context: FeatureContext): Array<{ start: number; end: number; location: Location }> {
+	if (!context.app) return []
+	const links: Array<{ start: number; end: number; location: Location }> = []
+	for (const found of analyzeNativeForms(context.component.source, context.component.filename).actions) {
+		const [location] = handlerLocations(
+			context,
+			formActionEndpoints(context.app.api, found.value.trim()).map((endpoint) => endpoint.file),
+			'api',
+		)
+		if (location && found.end > found.start) links.push({ start: found.start, end: found.end, location })
+	}
+	return links
+}
+
 function targetAt(context: FeatureContext, generatedOffset: number): AppTarget | undefined {
 	const program = context.project.service.getProgram()
 	return program && context.app ? appTargetAt(program, context.component.virtualFilename, generatedOffset, context.app) : undefined
@@ -250,10 +333,6 @@ export function appTargetDefinition(context: FeatureContext, generatedOffset: nu
 	if (target.kind === 'route') return target.route ? [{ uri: fileUri(context, target.route.file), range: { start, end: start } }] : undefined
 	if (target.kind === 'layout' || target.kind === 'middleware') return target.file ? [{ uri: fileUri(context, target.file), range: { start, end: start } }] : undefined
 	const files = target.kind === 'api' ? target.endpoints.map((endpoint) => endpoint.file) : target.endpoint ? [target.endpoint.file] : []
-	const locations = files.map((file): Location => {
-		const contract = handlerContract(file, target.kind === 'api' ? 'api' : 'rpc')
-		const position = contract ? { line: contract.line, character: contract.character } : start
-		return { uri: fileUri(context, file), range: { start: position, end: position } }
-	})
+	const locations = handlerLocations(context, files, target.kind === 'api' ? 'api' : 'rpc')
 	return locations.length ? locations : undefined
 }

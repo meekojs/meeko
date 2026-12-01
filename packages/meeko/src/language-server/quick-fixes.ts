@@ -18,6 +18,7 @@ import { cleanupFixes } from './cleanup'
 import { tagAt, templateRegion } from './embedded'
 import { usageEdits } from './features'
 import { t } from './l10n'
+import { analyzeNativeForms, nativeFormFixes } from './native-forms'
 import { nodeAt } from './reactivity'
 
 /** The top-level statement of the script that contains `node`. */
@@ -248,6 +249,42 @@ export function cleanupActions(document: TextDocument, diagnostics: readonly Dia
 	const actions: CodeAction[] = []
 	for (const diagnostic of relevant) {
 		for (const [index, fix] of cleanupFixes(source, filename, document.offsetAt(diagnostic.range.start)).entries()) {
+			actions.push({
+				title: fix.title,
+				kind: CodeActionKind.QuickFix,
+				diagnostics: [diagnostic],
+				...(index === 0 ? { isPreferred: true } : {}),
+				edit: { changes: { [document.uri]: fix.edits.map((edit) => ({ range: { start: document.positionAt(edit.start), end: document.positionAt(edit.end) }, newText: edit.text })) } },
+			})
+		}
+	}
+	return actions
+}
+
+const nativeFormCodes = new Set(['MEEK146', 'MEEK147', 'MEEK148', 'MEEK149', 'MEEK150'])
+
+/**
+ * MEEK146–MEEK150, a `<form>` of `useForm` that does not work without JavaScript: the fixes of
+ * {@link nativeFormFixes}. Each diagnostic is found again in the text by its code, position and
+ * message, so the `MEEK149` of a route (which has no fix) is not taken for the one of `enctype`.
+ */
+export function nativeFormActions(document: TextDocument, diagnostics: readonly Diagnostic[]): CodeAction[] {
+	const relevant = diagnostics.filter((diagnostic) => typeof diagnostic.code === 'string' && nativeFormCodes.has(diagnostic.code))
+	if (!relevant.length) return []
+	let filename: string
+	try {
+		filename = fileURLToPath(document.uri)
+	} catch {
+		filename = document.uri
+	}
+	const source = document.getText()
+	const analysis = analyzeNativeForms(source, filename)
+	const actions: CodeAction[] = []
+	for (const diagnostic of relevant) {
+		const offset = document.offsetAt(diagnostic.range.start)
+		const finding = analysis.findings.find((candidate) => candidate.code === diagnostic.code && candidate.offset === offset && candidate.message === diagnostic.message)
+		if (!finding) continue
+		for (const [index, fix] of nativeFormFixes(source, finding).entries()) {
 			actions.push({
 				title: fix.title,
 				kind: CodeActionKind.QuickFix,

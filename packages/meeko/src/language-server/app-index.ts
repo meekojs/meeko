@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path'
 
 import type { RouteRecord } from '../app/runtime/router'
 import type { ApiEndpoint, RpcEndpoint } from '../server/runtime/discovery'
+import type { FormRouteOptions } from './native-forms'
 
 import { discoverConfiguredLayouts, discoverConfiguredRoutes, readMeekoConfigSync, resolveConfigSources } from '../framework/config'
 import { composeFrameworkRoutes } from '../framework/modules'
@@ -11,6 +12,7 @@ import { discoverRouteMiddleware, globalMiddlewareNames } from '../framework/rou
 import { discoverLayouts } from '../framework/routes-discovery'
 import { discoverServerManifest } from '../server/api/manifest-discovery'
 import { clientSegment } from '../server/runtime/discovery'
+import { formActionEndpoints, formRouteOptions } from './native-forms'
 import { nodeAt } from './reactivity'
 
 /**
@@ -138,6 +140,8 @@ export interface ContractSchema {
 export interface HandlerContract {
 	readonly schemas: readonly ContractSchema[]
 	readonly contentType?: string
+	/** The `form` option of an API route (since 1.15), read statically; absent without it or with `false`. */
+	readonly form?: FormRouteOptions
 	/** Position of the `handler` member, or of `export default`, in the handler file. */
 	readonly offset: number
 	readonly line: number
@@ -168,12 +172,14 @@ export function handlerContract(file: string, kind: 'api' | 'rpc', text = ts.sys
 	if (!ts.isObjectLiteralExpression(definition)) return { schemas: [], ...at(assignment.getStart(source)) }
 	const schemas: ContractSchema[] = []
 	let contentType: string | undefined
+	let form: FormRouteOptions | undefined
 	let offset = assignment.getStart(source)
 	for (const property of definition.properties) {
 		const name = property.name && (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name)) ? property.name.text : undefined
 		if (!name) continue
 		if (name === 'handler') offset = property.getStart(source)
 		if (name === 'contentType' && ts.isPropertyAssignment(property) && ts.isStringLiteral(property.initializer)) contentType = property.initializer.text
+		if (name === 'form' && kind === 'api') form = formRouteOptions(ts.isPropertyAssignment(property) ? property.initializer : ts.isShorthandPropertyAssignment(property) ? property.name : undefined)
 		if (!(kind === 'api' ? apiSchemas : rpcSchemas).includes(name)) continue
 		const value = ts.isPropertyAssignment(property) ? property.initializer : ts.isShorthandPropertyAssignment(property) ? property.name : undefined
 		if (!value) continue
@@ -183,11 +189,11 @@ export function handlerContract(file: string, kind: 'api' | 'rpc', text = ts.sys
 		const valueText = value.getText(source).replace(/\s+/g, ' ')
 		schemas.push({ name, text: valueText.length > 80 ? `${valueText.slice(0, 77)}...` : valueText, ...(from ? { from } : {}) })
 	}
-	return { schemas, ...(contentType ? { contentType } : {}), ...at(offset) }
+	return { schemas, ...(contentType ? { contentType } : {}), ...(form ? { form } : {}), ...at(offset) }
 }
 
 /** A route, API endpoint or RPC procedure named at a position of the virtual code. */
-export type AppTarget = { readonly kind: 'route'; readonly id: string; readonly route?: RouteRecord; readonly node: ts.Node } | { readonly kind: 'api'; readonly label: string; readonly endpoints: readonly ApiEndpoint[]; readonly node: ts.Node } | { readonly kind: 'rpc'; readonly id: string; readonly endpoint?: RpcEndpoint; readonly node: ts.Node } | { readonly kind: 'layout'; readonly name: string; readonly file?: string; readonly node: ts.Node } | { readonly kind: 'middleware'; readonly name: string; readonly file?: string; readonly node: ts.Node }
+export type AppTarget = { readonly kind: 'route'; readonly id: string; readonly route?: RouteRecord; readonly node: ts.Node } | { readonly kind: 'api'; readonly label: string; readonly endpoints: readonly ApiEndpoint[]; readonly node: ts.Node; readonly action?: boolean } | { readonly kind: 'rpc'; readonly id: string; readonly endpoint?: RpcEndpoint; readonly node: ts.Node } | { readonly kind: 'layout'; readonly name: string; readonly file?: string; readonly node: ts.Node } | { readonly kind: 'middleware'; readonly name: string; readonly file?: string; readonly node: ts.Node }
 
 const apiMethods = new Set(['get', 'post', 'put', 'patch', 'delete'])
 
@@ -273,6 +279,11 @@ export function appTargetAt(program: ts.Program, fileName: string, offset: numbe
 	if (options && ts.isCallExpression(options) && ts.isIdentifier(options.expression) && (options.expression.text === 'definePage' || options.expression.text === 'defineGroup') && ts.isStringLiteralLike(node)) {
 		const file = index.layouts?.[node.text]
 		return { kind: 'layout', name: node.text, ...(file ? { file } : {}), node }
+	}
+	// `action: "/api/…"` of `useForm({ ... })` (since 1.15): the POST routes it posts to, a dynamic segment matching a concrete value.
+	const form = property && ts.isIdentifier(property.name) && property.name.text === 'action' && ts.isObjectLiteralExpression(property.parent) ? property.parent.parent : undefined
+	if (form && ts.isCallExpression(form) && form.arguments[0] === property!.parent && ts.isIdentifier(form.expression) && form.expression.text === 'useForm' && ts.isStringLiteralLike(node)) {
+		return { kind: 'api', label: node.text, endpoints: formActionEndpoints(index.api, node.text), node, action: true }
 	}
 	// `middleware: ["auth"]` of `definePage({ ... })` or `defineGroup({ ... })`.
 	const list = ts.isStringLiteralLike(node) && ts.isArrayLiteralExpression(node.parent) && ts.isPropertyAssignment(node.parent.parent) && node.parent.parent.initializer === node.parent ? node.parent.parent : undefined

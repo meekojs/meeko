@@ -275,3 +275,85 @@ describe('language server: named route middleware', () => {
 		assert.doesNotMatch(text, /sólo servidor/)
 	})
 })
+
+describe('language server: form actions', () => {
+	let workspace: LanguageProject
+	let component: OpenedComponent
+
+	const page = `<script lang="ts">
+const form = useForm({ action: '/api/feedback', initial: { comment: '' } })
+const post = useForm({ action: '/api/posts/42', initial: { title: '' } })
+const lost = useForm({ action: '/api/missing', initial: {} })
+</script>
+<template>
+	<form
+		method="post"
+		action="/api/posts/42"
+		on:submit="post.submit"
+	>
+		<input
+			model="post.fields.title"
+			name="title"
+		/>
+	</form>
+	<form
+		action="/api/feedback"
+		on:submit="other"
+	></form>
+</template>
+`
+
+	before(async () => {
+		workspace = await languageProject('lsp-form-actions-', {
+			'app/pages/index.meeko': page,
+			'server/api/feedback.post.ts': `import { FeedbackInput, FeedbackSaved } from "../../shared/feedback.js";\nexport default defineApiRoute({\n  body: FeedbackInput,\n  response: FeedbackSaved,\n  form: { echo: ["comment"], redirect: () => "/gracias" },\n  handler: () => ({}),\n});\n`,
+			'server/api/posts/[id].post.ts': 'export default defineApiRoute({\n  params,\n  body: v.object({ title: v.string() }),\n  response,\n  form: { files: true },\n  handler: () => ({}),\n});\n',
+			'server/api/posts/[id].get.ts': 'export default defineApiRoute({ params, response, handler: () => ({}) });\n',
+			'shared/feedback.ts': 'export const FeedbackInput = {};\nexport const FeedbackSaved = {};\n',
+		})
+		await workspace.project.ready()
+		component = await workspace.open('app/pages/index.meeko')
+	})
+
+	after(async () => {
+		await workspace?.dispose()
+	})
+
+	const hoverText = (needle: string, delta = 1, from?: string): string => (hover(component, component.at(needle, delta, from))?.contents as MarkupContent | undefined)?.value ?? ''
+
+	test('the action of useForm shows the POST route, the body schema and the form options, and goes to the handler', () => {
+		const text = hoverText("'/api/feedback'")
+		assert.match(text, /\*\*Acción de formulario\*\* `\/api\/feedback`: \*\*POST\*\* `\/api\/feedback` → handler \[server\/api\/feedback\.post\.ts\]\(file:[^)]+#L6,3\)/)
+		assert.match(text, /- body: `FeedbackInput` de `\.\.\/\.\.\/shared\/feedback\.js`/)
+		assert.match(text, /- files: `false`/)
+		assert.match(text, /- echo: `comment`/)
+		assert.match(text, /- redirect: declarado/)
+		const [target] = definition(component, component.at("'/api/feedback'", 2)) as Location[]
+		assert.equal(fileURLToPath(target!.uri).toLowerCase(), workspace.file('server/api/feedback.post.ts').toLowerCase())
+		assert.equal(target!.range.start.line, 5)
+		// A dynamic segment matches the concrete value, and only the POST handler.
+		const dynamic = hoverText("'/api/posts/42'")
+		assert.match(dynamic, /\*\*POST\*\* `\/api\/posts\/\[id\]` → handler \[server\/api\/posts\/\[id\]\.post\.ts\]/)
+		assert.match(dynamic, /- body: `v\.object\(\{ title: v\.string\(\) \}\)`/)
+		assert.match(dynamic, /- files: `true`/)
+		assert.match(hoverText("'/api/missing'"), /\*\*Acción de formulario\*\* `\/api\/missing` no tiene un handler POST/)
+	})
+
+	test('the static action of a <form> of a form has the same hover and definition; one of another <form> does not', () => {
+		const text = hoverText('"/api/posts/42"')
+		assert.match(text, /\*\*POST\*\* `\/api\/posts\/\[id\]` → handler/)
+		const [target] = definition(component, component.at('"/api/posts/42"', 2)) as Location[]
+		assert.equal(fileURLToPath(target!.uri).toLowerCase(), workspace.file('server/api/posts/[id].post.ts').toLowerCase())
+		assert.doesNotMatch(hoverText('"/api/feedback"'), /Acción de formulario/)
+	})
+
+	test('the actions link to their handler', () => {
+		const links = documentLinks(component)
+		const linked = (needle: string) => links.find((link) => component.document.offsetAt(link.range.start) === component.offset(needle, 1))
+		assert.match(linked("'/api/feedback'")!.target!, /feedback\.post\.ts#L6,3$/)
+		assert.equal(component.document.getText(linked('"/api/posts/42"')!.range), '/api/posts/42')
+		assert.match(linked('"/api/posts/42"')!.target!, /%5Bid%5D\.post\.ts#L6,3$/)
+		assert.equal(linked("'/api/missing'"), undefined)
+		assert.equal(linked('"/api/feedback"'), undefined)
+	})
+})

@@ -30,7 +30,7 @@ import { builtinTag, builtinTags } from './builtin-tags'
 import { builtinTagDefinition, builtinTagHover } from './builtins'
 import { componentSummary, componentSummaryMarkdown, documentationMarkdown, memberDocumentation, propSignature, tagSummary } from './components'
 import { bindAttributeCompletion, domEventCompletion, dynamicTagAttributeCompletion, dynamicTagHover, dynamicTags, htmlAttributeCompletion, nativeTagName, specialTemplateDocumentation, tagAt } from './embedded'
-import { appTargetDefinition, appTargetHover, componentFile, componentMarkdown, componentModuleAt, componentTagName, componentTypeAt, reactiveHover } from './insights'
+import { appTargetDefinition, appTargetHover, componentFile, componentMarkdown, componentModuleAt, componentTagName, componentTypeAt, formActionDefinition, formActionHover, reactiveHover } from './insights'
 import { localized, t } from './l10n'
 import { locationOf, sourceRange, toRange } from './locations'
 import { componentFiles, htmlDirectiveDocs } from './model'
@@ -1250,6 +1250,9 @@ export function hover(base: FeatureContext, position: Position): Hover | undefin
 	if (htmlDirective) {
 		return { contents: { kind: MarkupKind.Markdown, value: htmlDirectiveDocs() }, range: toRange(base.document, htmlDirective.start, htmlDirective.end) }
 	}
+	// The static `action="/api/…"` of a `<form>` of `useForm`: its route, as the `action` of the script shows it.
+	const action = formActionHover(base, sourceOffset)
+	if (action) return { contents: { kind: MarkupKind.Markdown, value: action.markdown }, ...(action.range ? { range: toRange(base.document, action.range[0], action.range[1]) } : {}) }
 	const snippet = snippetTagAt(base.component, sourceOffset, 'name')
 	const snippetSignature = snippet ? snippetParameters(base, snippet) : undefined
 	if (snippet && snippetSignature) {
@@ -1319,6 +1322,9 @@ export function definition(base: FeatureContext, position: Position): Location[]
 	if (builtin) return builtin
 	const target = tag?.file ? base.locate(tag.file) : undefined
 	if (target) return [{ uri: target.uri, range: toRange(target.document, 0, 0) }]
+	// The static `action="/api/…"` of a `<form>` of `useForm` goes to its handler.
+	const action = formActionDefinition(base, base.document.offsetAt(position))
+	if (action) return action
 	const context = contextAtPosition(base, position)
 	const offset = generatedOffset(context, position)
 	if (offset === undefined) return undefined

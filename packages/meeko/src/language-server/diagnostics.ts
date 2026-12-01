@@ -19,10 +19,12 @@ import { interpolationClose } from '../compiler/parser/interpolation'
 import { MeekoCompileError, parseSfc } from '../compiler/parser/sfc'
 import { projectRoot } from '../compiler/project-root'
 import { assertRouteBlockPlacement } from '../compiler/transforms/route-block'
+import { handlerContract } from './app-index'
 import { configWarnings } from './config-diagnostics'
 import { documentationMarkdown, identifierRange, virtualDocuments } from './features'
 import { t } from './l10n'
 import { sourceRange } from './locations'
+import { formFilesRouteDiagnostics } from './native-forms'
 import { pathKey } from './project'
 
 /** Fin del token que empieza en `offset`; un carácter si no hay token reconocible. */
@@ -354,6 +356,20 @@ export async function componentDiagnostics(project: MeekoProject, document: Text
 	}
 	clearConfig(project, reportConfig, locate)
 	if (placement) found = [placement, ...found]
+	// MEEK149 of the routes: a file input of a form whose action does not accept files (as `meeko check`).
+	if (source.includes('useForm')) {
+		const index = await project.appIndex()
+		found = [
+			...found,
+			...formFilesRouteDiagnostics(
+				source,
+				filename,
+				index.api,
+				(file) => handlerContract(file, 'api')?.form,
+				(file) => relative(project.root, file).replaceAll('\\', '/'),
+			),
+		]
+	}
 	const typescript = current ? semanticDiagnostics(project, current) : []
 	const own = resolve(filename)
 	// The compiler emits template expressions for several render paths; report each error once.
