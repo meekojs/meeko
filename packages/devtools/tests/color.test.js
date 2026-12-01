@@ -233,6 +233,34 @@ test('collectColorData recorre los ascendientes y lee los estilos calculados sin
 	}
 })
 
+test('dentro de una card de color, la superficie es su contexto (ui-context-*) o su raíz pintada (ui-paint-*), no la página', () => {
+	const html = fakeNode('html', [], null, { backgroundColor: 'rgb(255, 255, 255)', props: { '--ui-surface': '#ffffff' } })
+	// La raíz pinta su fondo y no declara el contexto: su --ui-surface es el de fuera.
+	const card = fakeNode('section', ['tone-danger', 'ui-paint-solid'], html, { backgroundColor: 'rgb(198, 40, 40)', props: { '--ui-surface': '#ffffff' } })
+	const body = fakeNode('div', ['ui-context-solid', 'p-4'], card, { props: { '--ui-surface': '#c62828' } })
+	const button = fakeNode('button', ['btn'], body, { color: 'rgb(255, 255, 255)', props: { '--ui-surface': '#c62828', '--ui-foreground': '#ffffff' } })
+	const previous = globalThis.getComputedStyle
+	globalThis.getComputedStyle = (node) => ({ ...node.styles, getPropertyValue: (name) => node.styles.props[name] ?? '' })
+	try {
+		const inside = collectColorData(button)
+		assert.equal(inside?.surfaceIndex, 2)
+		assert.equal(inside?.surfaceToken, '#c62828')
+		const report = analyzeColors(/** @type {any} */ (normalizeColorData(inside)), resolve)
+		assert.equal(report.surface?.kind, 'class')
+		assert.equal(report.surface?.className, 'ui-context-solid')
+		assert.equal(report.surface?.token?.hex, '#c62828')
+		// La raíz misma: su superficie es el fondo que pinta.
+		const root = collectColorData(card)
+		assert.equal(root?.surfaceIndex, 1)
+		assert.equal(root?.surfaceToken, 'rgb(198, 40, 40)')
+		const painted = analyzeColors(/** @type {any} */ (normalizeColorData(root)), resolve)
+		assert.equal(painted.surface?.className, 'ui-paint-solid')
+		assert.equal(painted.surface?.token?.hex, '#c62828')
+	} finally {
+		globalThis.getComputedStyle = previous
+	}
+})
+
 test('la expresión de la página es una función autocontenida que usa $0', () => {
 	const expression = colorExpression()
 	assert.match(expression, /\$0/)

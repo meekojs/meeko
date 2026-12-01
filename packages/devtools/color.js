@@ -41,6 +41,9 @@ const contextRules = [
 	{ name: '--ui-accent-11', label: 'Acento (texto)', min: 4.5 },
 ]
 
+/** Las clases que hacen de un elemento la superficie del contexto (como en `collectColorData`, que no puede leerla). */
+const surfaceClassName = /^ui-(?:surface(?:-(?:solid|soft|subtle|neutral|raised))?|(?:paint|context)-(?:solid|soft|subtle))$/
+
 const maxText = 500
 const maxChain = 64
 
@@ -51,7 +54,10 @@ const maxChain = 64
  */
 export function collectColorData(selected) {
 	const limit = 64
-	const surfaceClass = /^ui-surface(-(solid|soft|subtle|neutral|raised))?$/
+	// A surface declares the context for what is inside it; a component that is a tone and a surface (Card, Alert…)
+	// paints its root (ui-paint-*) and declares the context on its children (ui-context-*).
+	const surfaceClass = /^ui-(?:surface(?:-(?:solid|soft|subtle|neutral|raised))?|(?:paint|context)-(?:solid|soft|subtle))$/
+	const paintClass = /^ui-paint-/
 	const toneClass = /^tone-[a-z]+$/
 	const tokenNames = ['--ui-surface', '--ui-foreground', '--ui-foreground-muted', '--ui-border-strong', '--ui-accent-9', '--ui-accent-11', '--ui-focus', '--ui-tone-9', '--ui-tone-11', '--ui-tone-contrast']
 	let element = /** @type {any} */ (selected)
@@ -99,7 +105,8 @@ export function collectColorData(selected) {
 		surfaceIndex,
 		toneIndex,
 		tokens,
-		surfaceToken: surfaceNode ? getComputedStyle(surfaceNode).getPropertyValue('--ui-surface').trim() : '',
+		// A painted root does not declare --ui-surface (its own is the one around it): its surface is what it paints.
+		surfaceToken: surfaceNode ? (Array.from(surfaceNode.classList ?? []).some((name) => paintClass.test(String(name))) ? getComputedStyle(surfaceNode).backgroundColor : getComputedStyle(surfaceNode).getPropertyValue('--ui-surface').trim()) : '',
 	}
 }
 
@@ -306,7 +313,7 @@ export function analyzeColors(data, resolveColor) {
 	if (surfaceNode) {
 		surface = {
 			kind: 'class',
-			className: surfaceNode.classes.find((name) => /^ui-surface(-(solid|soft|subtle|neutral|raised))?$/.test(name)) ?? '',
+			className: surfaceNode.classes.find((name) => surfaceClassName.test(name)) ?? '',
 			description: surfaceNode.description,
 			distance: data.chain.length - 1 - data.surfaceIndex,
 			token: surfaceLayer ? swatch(reference, data.surfaceToken || (data.tokens['--ui-surface'] ?? '')) : null,
