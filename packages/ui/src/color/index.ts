@@ -407,6 +407,8 @@ export interface PaletteSurface {
 	readonly selector: string
 	/** El tono de la superficie, salvo en la card `soft` neutra, que no lo tiene. */
 	readonly tone?: SemanticColor
+	/** La familia de la superficie del tono, que dice qué paso suyo es el fondo (`surfaceFamilies`). */
+	readonly family?: SurfaceFamily
 	readonly background: (palette: ThemePalette) => string
 }
 
@@ -421,6 +423,7 @@ export const paletteSurfaces: readonly PaletteSurface[] = [
 			id: `${tone}-${family}`,
 			selector: `.tone-${tone}:is(.ui-surface-${family}, .ui-paint-${family})`,
 			tone,
+			family,
 			background: (palette: ThemePalette) => palette.scales[tone].steps[Number(step) - 1]!,
 		})),
 	),
@@ -461,3 +464,42 @@ export const themeVariable = (color: SemanticColor, step: ScaleStep, surface: st
  * to its own step.
  */
 export const adaptedDeclaration = (color: SemanticColor, step: ScaleStep, surface: string): string => `${adaptedVariable(color, step)}: var(${themeVariable(color, step, surface)});`
+
+/** Los pasos de un color explícito que tienen alternativa en el navegador: el sólido (9, 10) y su texto conservan su par. */
+export const runtimeSteps: readonly ScaleStep[] = ['1', '2', '3', '4', '5', '6', '7', '8', '11', '12']
+
+/** Lo que la alternativa del navegador necesita de una superficie, como expresiones CSS. */
+export interface RuntimeSurface {
+	/** El texto de la superficie. */
+	readonly ink: string
+	/** Hacia dónde se sombrean los rellenos de una sólida: el texto, sin color relativo. */
+	readonly shade: string
+	/** El fondo de la superficie de una familia. */
+	readonly background: (family: SurfaceFamily) => string
+	/** Un paso del tono de la superficie. */
+	readonly step: (step: string) => string
+}
+
+/** The fills and the decorative border of a soft and a subtle surface: its own steps, shaded away from the text. */
+const runtimeFills: Readonly<Record<'soft' | 'subtle', Readonly<Record<string, string>>>> = {
+	soft: { 1: '2', 2: '4', 3: '4', 4: '5', 5: '6', 6: '6' },
+	subtle: { 1: '1', 2: '3', 3: '3', 4: '4', 5: '5', 6: '6' },
+}
+
+/**
+ * La alternativa de un paso de un color explícito sobre una superficie cuyo fondo no se conoce al construir (una
+ * `surface` propia, `color="auto"`, un tono de Radix, o un color de `ui.tokens` que sólo resuelve el navegador): una
+ * mezcla fija hacia el texto de la superficie. El texto (11, 12) es ese texto; en una sólida, los bordes (7, 8) son
+ * el 75 % de él, el decorativo (6) el 30 % y los rellenos (1-5) la superficie sombreada; en una suave o sutil, los
+ * pasos de su propio tono. `undefined` para el sólido (9, 10) y su texto, que conservan su par.
+ */
+export function runtimeStep(family: SurfaceFamily, step: ScaleStep, surface: RuntimeSurface): string | undefined {
+	if (!runtimeSteps.includes(step)) return undefined
+	if (step === '11' || step === '12') return surface.ink
+	if (family === 'solid') {
+		const position = Number(step)
+		if (position <= 5) return `color-mix(in oklab, ${surface.shade} ${position * 5}%, ${surface.background(family)})`
+		return `color-mix(in oklab, ${surface.ink} ${position === 6 ? 30 : 75}%, ${surface.background(family)})`
+	}
+	return surface.step(step === '7' || step === '8' ? '11' : runtimeFills[family][step]!)
+}

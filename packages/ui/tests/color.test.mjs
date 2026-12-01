@@ -266,20 +266,63 @@ test('ui.tokens: a literal brand color becomes its scale in each theme and the a
 	assert.match(css, /@layer components \{\n {2}\.tone-[a-z]+:is\(\.ui-surface-[a-z]+, \.ui-paint-[a-z]+\) \{\n {4}--ui-adapt-primary-[\w-]+: var\(--ui-color-primary-[\w-]+-on-[\w-]+\);/)
 })
 
-test('ui.tokens: a color set to something only the browser resolves keeps its old behavior and is not adapted', () => {
+/** The value of every adapted slot in a theme after `css`: what ui.tokens writes, or else the one of the package. */
+function slotsAfter(css, theme) {
+	const start = css.indexOf(theme === 'light' ? ":root, [data-theme='light'] {" : ":root[data-theme='dark'], [data-theme='dark'] {")
+	const block = start < 0 ? '' : css.slice(start, css.indexOf('\n}\n', start))
+	const written = Object.fromEntries([...block.matchAll(/(--ui-color-[\w-]+-on-[\w-]+): ([^;]+);/g)].map(([, name, value]) => [name, value]))
+	return (color, step, surface) => {
+		const name = `--ui-color-${color}-${step}-on-${surface}`
+		const value = Object.hasOwn(written, name) ? written[name] : defaultAdaptations[theme][surface]?.[color]?.[step]
+		return value === 'initial' ? undefined : value
+	}
+}
+
+test('ui.tokens: a color set to something only the browser resolves keeps its old behavior where it cannot be adapted', () => {
 	const css = tokenStyles({ primary: 'var(--brand)' })
 	assert.match(css, /^\n:root, :root\[data-theme\], \[data-theme\] \{\n {2}--ui-color-primary: var\(--brand\);\n {2}--ui-color-primary-9: var\(--brand\);\n\}\n/)
 	assert.doesNotMatch(css, /--ui-color-primary-9: #/, 'no scale')
-	// Every slot of primary that the package adapts, as the color or as the surface, goes back to the step itself.
 	for (const theme of ['light', 'dark']) {
-		for (const [surface, colors] of Object.entries(defaultAdaptations[theme]))
-			for (const [color, steps] of Object.entries(colors)) {
-				if (color !== 'primary' && !surface.startsWith('primary-')) continue
-				for (const step of Object.keys(steps)) assert.match(css, new RegExp(`--ui-color-${color}-${step}-on-${surface}: initial;`), `${theme} ${color}-${step} on ${surface}`)
+		const slot = slotsAfter(css, theme)
+		for (const surface of paletteSurfaces) {
+			if (surface.id === 'primary-solid') continue
+			for (const step of scaleSteps) {
+				const before = defaultAdaptations[theme][surface.id]?.primary?.[step]
+				// Step 9 and its text are the brand and its own pair: they cannot be adapted.
+				if (step === '9' || step === 'contrast') assert.equal(slot('primary', step, surface.id), undefined, `${theme} primary-${step} on ${surface.id}`)
+				// The other steps of primary are the palette's: their adaptations stay.
+				else assert.equal(slot('primary', step, surface.id), before, `${theme} primary-${step} on ${surface.id}`)
 			}
+			// The other colors on a surface that is not the brand keep theirs too.
+			for (const color of ['success', 'danger', 'neutral']) for (const step of scaleSteps) assert.equal(slot(color, step, surface.id), defaultAdaptations[theme][surface.id]?.[color]?.[step], `${theme} ${color}-${step} on ${surface.id}`)
+		}
+		// What the review measured: primary text inside a secondary solid card, 1.21:1 when it was turned off.
+		const text = slot('primary', '11', 'secondary-solid') ?? defaultPalette[theme].scales.primary.steps[10]
+		assert.ok(contrast(text, defaultPalette[theme].scales.secondary.steps[8]) >= 4.5, `${theme}: primary text on a secondary solid card ${contrast(text, defaultPalette[theme].scales.secondary.steps[8]).toFixed(2)}`)
+		// The solid surface of the brand is only known in the browser: every color on it falls back to its text.
+		for (const color of ['primary', 'success', 'danger', 'neutral']) {
+			assert.equal(slot(color, '11', 'primary-solid'), 'var(--ui-color-primary-contrast)', `${theme} ${color}-11 on the brand`)
+			assert.equal(slot(color, '7', 'primary-solid'), 'color-mix(in oklab, var(--ui-color-primary-contrast) 75%, var(--ui-color-primary-9))')
+			for (const step of ['9', '10', 'contrast', 'contrast-hover']) assert.equal(slot(color, step, 'primary-solid'), undefined, `${theme} ${color}-${step}: a solid keeps its pair`)
+		}
 	}
-	assert.doesNotMatch(css, /@layer components/, 'no new rule')
-	// A literal step recomputes the adapted colors of its scale; a step only the browser resolves turns them off.
+	// The slots the package does not declare on it get a rule, and so does an invalid control.
+	assert.match(css, /@layer components \{\n {2}\.tone-primary:is\(\.ui-surface-solid, \.ui-paint-solid\) \{\n(?: {4}[^\n]+\n)*? {4}--ui-adapt-danger-6: var\(--ui-color-danger-6-on-primary-solid\);/)
+	assert.match(css, / {4}--ui-adapt-invalid: var\(--ui-color-primary-contrast\);/)
+
+	// A step only the browser resolves falls back where it was adapted, with the fills under it; the rest stay.
+	const text = tokenStyles({ accentText: 'var(--text)' })
+	for (const theme of ['light', 'dark']) {
+		const slot = slotsAfter(text, theme)
+		for (const surface of paletteSurfaces.filter((entry) => entry.tone !== 'primary' && entry.family === 'solid')) {
+			const before = defaultAdaptations[theme][surface.id]?.primary ?? {}
+			const ink = `var(--ui-color-${surface.tone}-contrast)`
+			if (before['11']) assert.equal(slot('primary', '11', surface.id), ink, `${theme} primary-11 on ${surface.id}`)
+			if (before['3']) assert.equal(slot('primary', '3', surface.id), `color-mix(in oklab, ${ink} 15%, var(--ui-color-${surface.tone}-9))`)
+			for (const step of ['7', '8', '9', '10', 'contrast', 'contrast-hover']) assert.equal(slot('primary', step, surface.id), before[step], `${theme} primary-${step} on ${surface.id}`)
+		}
+	}
+	// A literal step recomputes the adapted colors of its scale.
 	assert.match(tokenStyles({ accentText: '#1e3a8a' }), /--ui-color-primary-11-on-[\w-]+: (?:#[0-9a-f]{6}|initial);/)
 	assert.match(tokenStyles({ primary: '#2563eb', accentText: 'var(--text)' }), /--ui-color-primary-11: var\(--text\);[^]*:root, \[data-theme='light'\] \{\n(?:(?!--ui-color-primary-11:)[^])*--ui-color-primary-11-on-/, 'the step of the token is not overwritten by the scale')
 	// A named color is not a literal the library reads: today's behavior.

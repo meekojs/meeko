@@ -1,9 +1,9 @@
 import type { UIDefaults, UIOptions, UITokens } from './app/types/config'
 import type { UIMessageOverrides, UIMessages, UIMessagesConfig } from './app/types/messages'
-import type { Adaptations, ScaleStep, SemanticColor, Theme, ThemePalette } from './color'
+import type { Adaptations, PaletteSurface, ScaleStep, SemanticColor, Theme, ThemePalette } from './color'
 
 import { builtinMessages, canonicalLocale } from './app/utils/messages'
-import { adaptations, adaptedDeclaration, brandScale, isColorLiteral, normalizeColor, paletteSurfaces, parseColor, scaleSteps, stepOf, themeVariable } from './color'
+import { adaptations, adaptedDeclaration, brandScale, isColorLiteral, normalizeColor, paletteSurfaces, parseColor, runtimeStep, scaleSteps, stepOf, surfaceFamilies, themeVariable } from './color'
 import { defaultAdaptations, defaultPalette } from './color/palette'
 import { validateDefaults } from './defaults'
 
@@ -134,14 +134,28 @@ const themes = ['light', 'dark'] as const satisfies readonly Theme[]
 /** The selectors of the values of a theme, as in palette.css: the root and any theme inside another. */
 const themeSelectors: Record<Theme, string> = { light: ":root, [data-theme='light']", dark: ":root[data-theme='dark'], [data-theme='dark']" }
 
+/** The steps of its scale that each color token writes, read from `tokenNames`: `primary` is step 9, `danger` 9 and 11. */
+const tokenSteps = Object.fromEntries(
+	[...Object.entries(scaleTokens), ...Object.entries(stepTokens).map(([key, [color]]) => [key, color] as const)].map(([key, color]) => [
+		key,
+		tokenNames[key as keyof typeof tokenNames].flatMap((name) => {
+			const step = name.startsWith(`--ui-color-${color}-`) ? name.slice(`--ui-color-${color}-`.length) : ''
+			return (scaleSteps as readonly string[]).includes(step) ? [step as ScaleStep] : []
+		}),
+	]),
+) as Record<keyof typeof scaleTokens | keyof typeof stepTokens, ScaleStep[]>
+
 /**
  * The palette that `ui.tokens` leaves in each theme and what it changes: the colors whose scale is generated from a
- * brand color or has a step set to a literal color (`changed`), those whose steps are set to something only the
- * browser resolves (`opaque`, a `var(…)`), and whether the fill of a neutral soft card changes or is opaque.
+ * brand color or has a step set to a literal color (`changed`), the steps set to something only the browser resolves
+ * (`opaque`, a `var(…)`), and whether the fill of a neutral soft card changes or is opaque.
  */
-function effectivePalette(tokens: UITokens): { palette: Record<Theme, ThemePalette>; changed: Set<SemanticColor>; opaque: Set<SemanticColor>; controlHover: 'same' | 'changed' | 'opaque' } {
+function effectivePalette(tokens: UITokens): { palette: Record<Theme, ThemePalette>; changed: Set<SemanticColor>; opaque: Map<SemanticColor, Set<ScaleStep>>; controlHover: 'same' | 'changed' | 'opaque' } {
 	const changed = new Set<SemanticColor>()
-	const opaque = new Set<SemanticColor>()
+	const opaque = new Map<SemanticColor, Set<ScaleStep>>()
+	const addOpaque = (color: SemanticColor, steps: readonly ScaleStep[]): void => {
+		for (const step of steps) opaque.set(color, (opaque.get(color) ?? new Set()).add(step))
+	}
 	let controlHover: 'same' | 'changed' | 'opaque' = 'same'
 	const palette = Object.fromEntries(
 		themes.map((theme) => {
@@ -152,13 +166,13 @@ function effectivePalette(tokens: UITokens): { palette: Record<Theme, ThemePalet
 				if (isColorLiteral(value)) {
 					scales[color] = brandScale(value, theme)
 					changed.add(color)
-				} else opaque.add(color)
+				} else addOpaque(color, tokenSteps[key])
 			}
 			for (const [key, [color, step]] of Object.entries(stepTokens) as Array<[keyof typeof stepTokens, readonly [SemanticColor, ScaleStep]]>) {
 				const value = tokens[key]
 				if (value === undefined) continue
 				if (!isColorLiteral(value)) {
-					opaque.add(color)
+					addOpaque(color, tokenSteps[key])
 					continue
 				}
 				const scale = scales[color]
@@ -175,23 +189,64 @@ function effectivePalette(tokens: UITokens): { palette: Record<Theme, ThemePalet
 			return [theme, { scales, controlHover: hover !== undefined && isColorLiteral(hover) ? normalizeColor(hover) : defaultPalette[theme].controlHover }]
 		}),
 	) as Record<Theme, ThemePalette>
-	for (const color of opaque) changed.delete(color)
 	return { palette, changed, opaque, controlHover }
+}
+
+/**
+ * The steps whose adapted value depends on each step: a fill (1-5) was adapted against the text (11), and a solid
+ * and its text are a pair.
+ */
+const dependsOn: Readonly<Record<ScaleStep, readonly ScaleStep[]>> = {
+	1: ['1', '11'],
+	2: ['2', '11'],
+	3: ['3', '11'],
+	4: ['4', '11'],
+	5: ['5', '11'],
+	6: ['6'],
+	7: ['7'],
+	8: ['8'],
+	9: ['9', 'contrast'],
+	10: ['10', 'contrast-hover'],
+	11: ['11'],
+	12: ['12'],
+	contrast: ['9', 'contrast'],
+	'contrast-hover': ['10', 'contrast-hover'],
+}
+
+/**
+ * The fallback of a step on a surface of the palette (runtimeStep), written with the semantic tokens so that the root
+ * of each theme resolves it: the text of the surface is its contrast (solid) or its step 12, and the text of a
+ * neutral soft card, `--ui-color-text` on `--ui-color-control-hover`, mixed as a solid one.
+ */
+function fallbackOn(surface: PaletteSurface, step: ScaleStep): string | undefined {
+	const { tone, family } = surface
+	const ink = !tone ? 'var(--ui-color-text)' : family === 'solid' ? `var(--ui-color-${tone}-contrast)` : `var(--ui-color-${tone}-12)`
+	return runtimeStep(family ?? 'solid', step, {
+		ink,
+		shade: ink,
+		background: (of) => (tone ? `var(--ui-color-${tone}-${surfaceFamilies[of]})` : 'var(--ui-color-control-hover)'),
+		step: (of) => `var(--ui-color-${tone ?? 'neutral'}-${of})`,
+	})
 }
 
 /**
  * The CSS of the colors that a brand color brings: its scale in each theme, and the adapted colors (adapted.css) that
  * change with it, recomputed with the same library. A slot that the package adapts and the new palette does not is set
- * to `initial` (its own step); a slot that only the new palette adapts gets a rule of its surface. A color set to
- * something only the browser resolves (`var(…)`) is not adapted at all: every slot of it becomes `initial`.
+ * to `initial` (its own step); a slot that only the new palette adapts gets a rule of its surface.
+ *
+ * A step set to something only the browser resolves (`primary: 'var(--brand)'` is step 9) cannot be adapted: each slot
+ * adapted with it (the step, its pair or the fills under its text) falls back as a surface only known in the browser
+ * does (runtimeStep), and a solid and its text keep their own pair. The other steps of that color keep their
+ * adaptations. A surface whose background is such a step (the solid one of `primary`) is one only known in the
+ * browser: every explicit color on it falls back.
  */
 function paletteStyles(tokens: UITokens): string {
 	const { palette, changed, opaque, controlHover } = effectivePalette(tokens)
 	const brands = (Object.entries(scaleTokens) as Array<[keyof typeof scaleTokens, SemanticColor]>).filter(([key]) => tokens[key] !== undefined && isColorLiteral(tokens[key])).map(([, color]) => color)
 	// The steps that a token of one step sets: `plain` writes them, in every theme.
 	const setByStep = new Set((Object.entries(stepTokens) as Array<[keyof typeof stepTokens, readonly [SemanticColor, ScaleStep]]>).filter(([key]) => tokens[key] !== undefined).map(([, [color, step]]) => `${color}-${step}`))
-	const surfaceIn = (surface: (typeof paletteSurfaces)[number], colors: Set<SemanticColor>, hover: 'changed' | 'opaque'): boolean => (surface.tone ? colors.has(surface.tone) : controlHover === hover)
-	const computed = Object.fromEntries(themes.map((theme) => [theme, adaptations(palette[theme], { colors: [...changed], surfaces: paletteSurfaces.filter((surface) => surfaceIn(surface, changed, 'changed')).map((surface) => surface.id) })])) as Record<Theme, Adaptations>
+	const recomputed = (surface: PaletteSurface): boolean => (surface.tone ? changed.has(surface.tone) : controlHover === 'changed')
+	const computed = Object.fromEntries(themes.map((theme) => [theme, adaptations(palette[theme], { colors: [...changed], surfaces: paletteSurfaces.filter(recomputed).map((surface) => surface.id) })])) as Record<Theme, Adaptations>
 	const values: Record<Theme, string[]> = {
 		light: [],
 		dark: [],
@@ -200,17 +255,24 @@ function paletteStyles(tokens: UITokens): string {
 	const rules: string[] = []
 	for (const surface of paletteSurfaces) {
 		const declarations: string[] = []
+		const unknown = surface.tone && surface.family ? Boolean(opaque.get(surface.tone)?.has(surfaceFamilies[surface.family])) : controlHover === 'opaque'
 		for (const color of Object.keys(palette.light.scales) as SemanticColor[]) {
-			const isOpaque = opaque.has(color) || surfaceIn(surface, opaque, 'opaque')
-			if (!isOpaque && !changed.has(color) && !surfaceIn(surface, changed, 'changed')) continue
+			const fresh = changed.has(color) || recomputed(surface)
+			const replaced = opaque.get(color)
 			for (const step of scaleSteps) {
 				const before = themes.map((theme) => defaultAdaptations[theme][surface.id]?.[color]?.[step])
-				const after = themes.map((theme) => (isOpaque ? undefined : computed[theme][surface.id]?.[color]?.[step]))
+				const after = themes.map((theme, index) => {
+					const adapted = fresh ? computed[theme][surface.id]?.[color]?.[step] : before[index]
+					if (unknown) return fallbackOn(surface, step)
+					return adapted !== undefined && dependsOn[step].some((other) => replaced?.has(other)) ? fallbackOn(surface, step) : adapted
+				})
 				if (before.every((value, index) => value === after[index])) continue
 				themes.forEach((theme, index) => values[theme].push(`  ${themeVariable(color, step, surface.id)}: ${after[index] ?? 'initial'};`))
 				if (before.every((value) => value === undefined)) declarations.push(`    ${adaptedDeclaration(color, step, surface.id)}`)
 			}
 		}
+		// An invalid control on it is its text, as on a custom surface.
+		if (unknown) declarations.push(`    --ui-adapt-invalid: ${fallbackOn(surface, '11')};`)
 		if (declarations.length) rules.push(`  ${surface.selector} {\n${declarations.join('\n')}\n  }`)
 	}
 	const blocks = themes.map((theme) => (values[theme].length ? `\n${themeSelectors[theme]} {\n${values[theme].join('\n')}\n}\n` : ''))

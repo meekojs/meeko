@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-import { adaptations, adaptedDeclaration, adaptedVariable, paletteSurfaces, scaleSteps, semanticColors, surfaceFamilies, themeVariable } from '../src/color/index.ts'
+import { adaptations, adaptedDeclaration, adaptedVariable, paletteSurfaces, runtimeStep, runtimeSteps, scaleSteps, semanticColors, surfaceFamilies, themeVariable } from '../src/color/index.ts'
 
 const styles = new URL('../src/app/styles/', import.meta.url)
 const themes = ['light', 'dark']
@@ -53,28 +53,14 @@ const indent = (lines, depth = 1) => lines.map((line) => `${'\t'.repeat(depth)}$
 
 /**
  * The fallback of the surfaces whose colors are only known in the browser: a custom `surface`, `color="auto"` and the
- * hues of Radix. Every explicit color falls back to the surface, a fixed mix towards its foreground: the text (11, 12)
- * is the foreground, the strong borders (7, 8) 75 % of it and the decorative one (6) 30 % over the surface, and the
- * fills (1-5) are the surface itself shaded away from the text, as its fields are (surfaces.css). The solid (9, 10) and
- * its text keep their own pair. The hue is lost; the contrast is that of the foreground on its surface.
+ * hues of Radix (runtimeStep in src/color). Every explicit color falls back to the surface, a fixed mix towards its
+ * foreground (ink): the text (11, 12) is the foreground, the strong borders (7, 8) 75 % of it and the decorative one (6)
+ * 30 % over the surface, and the fills (1-5) are the surface itself shaded away from the text, as its fields are
+ * (surfaces.css). The solid (9, 10) and its text keep their own pair. The hue is lost; the contrast is that of the
+ * foreground on its surface.
  */
-const runtimeSteps = ['1', '2', '3', '4', '5', '6', '7', '8', '11', '12']
-const runtime = {
-	solid: {
-		ink: 'var(--ui-tone-contrast)',
-		steps: {
-			1: 'color-mix(in oklab, var(--ui-adapt-shade) 5%, var(--ui-tone-9))',
-			2: 'color-mix(in oklab, var(--ui-adapt-shade) 10%, var(--ui-tone-9))',
-			3: 'color-mix(in oklab, var(--ui-adapt-shade) 15%, var(--ui-tone-9))',
-			4: 'color-mix(in oklab, var(--ui-adapt-shade) 20%, var(--ui-tone-9))',
-			5: 'color-mix(in oklab, var(--ui-adapt-shade) 25%, var(--ui-tone-9))',
-			6: 'color-mix(in oklab, var(--ui-adapt-ink) 30%, var(--ui-tone-9))',
-			7: 'color-mix(in oklab, var(--ui-adapt-ink) 75%, var(--ui-tone-9))',
-		},
-	},
-	soft: { ink: 'var(--ui-tone-12)', steps: { 1: 'var(--ui-tone-2)', 2: 'var(--ui-tone-4)', 3: 'var(--ui-tone-4)', 4: 'var(--ui-tone-5)', 5: 'var(--ui-tone-6)', 6: 'var(--ui-tone-6)', 7: 'var(--ui-tone-11)' } },
-	subtle: { ink: 'var(--ui-tone-12)', steps: { 1: 'var(--ui-tone-1)', 2: 'var(--ui-tone-3)', 3: 'var(--ui-tone-3)', 4: 'var(--ui-tone-4)', 5: 'var(--ui-tone-5)', 6: 'var(--ui-tone-6)', 7: 'var(--ui-tone-11)' } },
-}
+const runtimeInk = { solid: 'var(--ui-tone-contrast)', soft: 'var(--ui-tone-12)', subtle: 'var(--ui-tone-12)' }
+const runtimeSurface = { ink: 'var(--ui-adapt-ink)', shade: 'var(--ui-adapt-shade)', background: (family) => `var(--ui-tone-${surfaceFamilies[family]})`, step: (step) => `var(--ui-tone-${step})` }
 
 const semanticTones = semanticColors.map((color) => `.tone-${color}`).join(', ')
 const families = Object.keys(surfaceFamilies)
@@ -147,9 +133,7 @@ ${indent(
 
 ${families
 	.map((family) => {
-		const { ink, steps } = runtime[family]
-		const values = { ...steps, 8: steps[7], 11: 'var(--ui-adapt-ink)', 12: 'var(--ui-adapt-ink)' }
-		return [`${indent(runtimeSelectors([family])).join(',\n')} {`, `\t\t--ui-adapt-ink: ${ink};`, ...(family === 'solid' ? ['\t\t/* Without relative color, the shade is the text, as the fields of a solid surface. */', '\t\t--ui-adapt-shade: var(--ui-tone-contrast);'] : []), ...runtimeSteps.map((step) => `\t\t--ui-adapt-runtime-${step}: ${values[step]};`), '\t}'].join('\n')
+		return [`${indent(runtimeSelectors([family])).join(',\n')} {`, `\t\t--ui-adapt-ink: ${runtimeInk[family]};`, ...(family === 'solid' ? ['\t\t/* Without relative color, the shade is the text, as the fields of a solid surface. */', '\t\t--ui-adapt-shade: var(--ui-tone-contrast);'] : []), ...runtimeSteps.map((step) => `\t\t--ui-adapt-runtime-${step}: ${runtimeStep(family, step, runtimeSurface)};`), '\t}'].join('\n')
 	})
 	.join('\n\n')}
 
