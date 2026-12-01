@@ -189,7 +189,7 @@ test('appearance text stays readable on the official palettes and their interact
 		}
 
 		const border = resolve(theme, '--ui-color-control-border')
-		const focus = resolve(theme, '--ui-color-focus')
+		const focus = resolve(theme, '--ui-color-ring')
 		for (const scale of ['surface', 'primary', 'success', 'danger']) {
 			for (const step of [2, 3, 4]) {
 				const background = color(theme, scale, step)
@@ -206,7 +206,7 @@ test('text, soft text and focus tokens stay readable on every background', () =>
 		for (const background of backgrounds) {
 			assert.ok(contrast(resolve(theme, '--ui-color-text'), background) >= 7, `${theme} text on ${background}`)
 			assert.ok(contrast(resolve(theme, '--ui-color-text-soft'), background) >= 4.5, `${theme} soft text on ${background}`)
-			assert.ok(contrast(resolve(theme, '--ui-color-focus'), background) >= 3, `${theme} focus on ${background}`)
+			assert.ok(contrast(resolve(theme, '--ui-color-ring'), background) >= 3, `${theme} focus on ${background}`)
 		}
 		for (const scale of ['primary', 'info', 'success', 'warning', 'danger']) {
 			const soft = resolve(theme, `--ui-color-${scale}-soft`)

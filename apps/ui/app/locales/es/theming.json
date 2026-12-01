@@ -51,7 +51,7 @@
 			"surface": "Superficies y controles, y sus estados.",
 			"text": "Texto principal y secundario.",
 			"border": "Separadores y contornos.",
-			"focus": "Foco de teclado y errores: danger asigna también los pasos 9 y 11 de su escala.",
+			"ring": "Foco de teclado y errores: danger asigna también los pasos 9 y 11 de su escala.",
 			"font": "Familia tipográfica y radio base.",
 			"controlSize": "Dimensiones de las acciones.",
 			"controlText": "Peso y tamaño de texto de las acciones."

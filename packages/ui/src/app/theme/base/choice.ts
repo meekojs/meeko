@@ -12,7 +12,7 @@ export const choiceRow = 'min-h-(--ui-control-height-md) pointer-coarse:min-h-(-
 export const choiceInput = [
 	'm-0 box-border shrink-0 appearance-none accent-primary cursor-[inherit]',
 	'transition-[background-color,border-color] duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none motion-reduce:duration-0',
-	'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-focus focus-visible:outline-offset-(--ui-focus-ring-offset) focus-visible:outline-solid',
+	'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-ring focus-visible:outline-offset-(--ui-focus-ring-offset) focus-visible:outline-solid',
 	'forced-colors:appearance-auto forced-colors:before:hidden',
 ]
 

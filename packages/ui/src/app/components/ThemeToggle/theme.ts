@@ -13,7 +13,7 @@ export const themeToggleTheme = defineTheme({
 		button: [
 			'inline-flex cursor-pointer items-center justify-center px-2 py-1',
 			'rounded-md border-(length:--ui-border-width) border-solid text-sm/[inherit] text-text',
-			'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-focus focus-visible:outline-offset-(--ui-focus-ring-offset) focus-visible:outline-solid',
+			'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-ring focus-visible:outline-offset-(--ui-focus-ring-offset) focus-visible:outline-solid',
 		],
 		/** The radio group of `select`. */
 		group: 'inline-flex gap-1 rounded-lg border-(length:--ui-border-width) border-solid border-border p-0.5',

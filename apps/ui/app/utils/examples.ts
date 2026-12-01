@@ -374,7 +374,7 @@ export default defineMeekoConfig({
       primary: 'var(--brand-action)',
       primaryHover: 'var(--brand-action-hover)',
       onPrimary: 'var(--brand-on-action)',
-      focus: 'var(--brand-focus)',
+      ring: 'var(--brand-ring)',
       surface: 'var(--brand-surface)',
       text: 'var(--brand-text)',
       border: 'var(--brand-border)',

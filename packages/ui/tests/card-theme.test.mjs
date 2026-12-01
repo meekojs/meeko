@@ -150,7 +150,7 @@ test('UILinkCard keeps the look of before by default, with the pointer states, a
 	const html = await render(context, '<UILinkCard href="/a" title="A" description="Da" /><UILinkCard href="/b" title="B" description="Db" variant="soft" color="primary" radius="md" elevation="lg" class="rounded-none mine" />')
 	const [plain, tinted] = classesOf(html, 'a')
 	assert.deepEqual(plain, linkCardTheme().base().split(' '))
-	for (const name of ['border-border', 'bg-surface', 'text-text', 'rounded-lg', 'not-disabled:hover:border-border-strong', 'not-disabled:hover:bg-control-hover', 'p-[var(--ui-link-card-padding,var(--ui-space-4))]', 'focus-visible:outline-focus']) assert.ok(plain.includes(name), name)
+	for (const name of ['border-border', 'bg-surface', 'text-text', 'rounded-lg', 'not-disabled:hover:border-border-strong', 'not-disabled:hover:bg-control-hover', 'p-[var(--ui-link-card-padding,var(--ui-space-4))]', 'focus-visible:outline-ring']) assert.ok(plain.includes(name), name)
 	assert.ok(classesOf(html, 'span')[0].includes('text-text-soft'), 'the description is the soft text')
 	for (const name of ['bg-primary-3', 'text-primary-11', 'not-disabled:hover:bg-primary-4', 'shadow-lg', 'rounded-none', 'mine']) assert.ok(tinted.includes(name), name)
 	assert.ok(!tinted.includes('rounded-md') && !tinted.includes('bg-surface'))

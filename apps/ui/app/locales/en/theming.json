@@ -51,7 +51,7 @@
 			"surface": "Surfaces and controls, and their states.",
 			"text": "Main and secondary text.",
 			"border": "Separators and outlines.",
-			"focus": "Keyboard focus and errors: danger also sets steps 9 and 11 of its scale.",
+			"ring": "Keyboard focus and errors: danger also sets steps 9 and 11 of its scale.",
 			"font": "Font family and base radius.",
 			"controlSize": "Dimensions of the actions.",
 			"controlText": "Weight and text size of the actions."

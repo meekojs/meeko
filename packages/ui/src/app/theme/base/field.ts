@@ -4,7 +4,7 @@ export const fieldStructure = [
 	'border-(length:--ui-border-width) border-solid border-control-border aria-[invalid=true]:border-danger',
 	'font-sans text-(length:--ui-input-font-size) leading-snug font-regular text-text placeholder:text-text-soft',
 	'transition-[background-color] duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none motion-reduce:duration-0',
-	'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-focus focus-visible:outline-offset-(--ui-focus-ring-offset) focus-visible:outline-solid',
+	'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-ring focus-visible:outline-offset-(--ui-focus-ring-offset) focus-visible:outline-solid',
 ]
 
 /** The field of always: the structure on the background of the controls, which the pointer darkens. */

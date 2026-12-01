@@ -49,7 +49,7 @@ test('without props UIButton is a solid primary button of size md and radius md,
 	assert.deepEqual(classes, buttonTheme().split(' '))
 	for (const name of ['bg-primary-9', 'text-primary-contrast', 'not-disabled:hover:bg-primary-10', 'border-transparent', 'min-h-(--ui-control-height-md)', 'p-(--ui-control-padding-md)', 'text-control-md', 'leading-tight', 'rounded-md']) assert.ok(classes.includes(name), name)
 	// The native states: focus ring, disabled and the spinner of aria-busy.
-	for (const name of ['focus-visible:outline-focus', 'disabled:opacity-(--ui-opacity-disabled)', 'aria-busy:cursor-progress', 'aria-busy:before:animate-spin']) assert.ok(classes.includes(name), name)
+	for (const name of ['focus-visible:outline-ring', 'disabled:opacity-(--ui-opacity-disabled)', 'aria-busy:cursor-progress', 'aria-busy:before:animate-spin']) assert.ok(classes.includes(name), name)
 	assert.ok(!classes.includes('bg-transparent'), 'the solid replaces the transparent background of the base')
 })
 

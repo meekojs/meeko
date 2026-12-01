@@ -282,7 +282,7 @@ export interface UITokens {
 	readonly borderStrong?: string
 	readonly controlPadding?: string
 	readonly danger?: string
-	readonly focus?: string
+	readonly ring?: string
 	readonly radius?: string
 	readonly font?: string
 	readonly controlHeight?: string

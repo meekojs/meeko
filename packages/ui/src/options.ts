@@ -22,7 +22,7 @@ const tokenNames = {
 	border: ['--ui-color-border'],
 	borderStrong: ['--ui-color-border-strong'],
 	danger: ['--ui-color-danger', '--ui-color-danger-text', '--ui-color-danger-9', '--ui-color-danger-11'],
-	focus: ['--ui-color-focus'],
+	ring: ['--ui-color-ring'],
 	radius: ['--ui-radius-md'],
 	font: ['--ui-font-sans'],
 	controlPadding: ['--ui-control-padding-md'],

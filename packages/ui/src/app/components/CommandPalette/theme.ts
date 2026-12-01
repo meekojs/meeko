@@ -9,7 +9,7 @@ import { defineTheme } from '../../utils/theme'
 import { modalSurface } from '../Modal/theme'
 
 /** The focus ring of the trigger and the close button. */
-const focusRing = 'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-focus focus-visible:outline-offset-(--ui-focus-ring-offset) focus-visible:outline-solid'
+const focusRing = 'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-ring focus-visible:outline-offset-(--ui-focus-ring-offset) focus-visible:outline-solid'
 
 /** A key of a shortcut, in the trigger and in the close button. */
 const kbd = [

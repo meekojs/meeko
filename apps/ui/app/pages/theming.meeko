@@ -28,7 +28,7 @@
 		{ name: 'surface / surfaceHover', type: 'string', description: t('theming.brand.surface') },
 		{ name: 'text / textSoft / muted', type: 'string', description: t('theming.brand.text') },
 		{ name: 'border / borderStrong', type: 'string', description: t('theming.brand.border') },
-		{ name: 'focus / danger', type: 'string', description: t('theming.brand.focus') },
+		{ name: 'ring / danger', type: 'string', description: t('theming.brand.ring') },
 		{ name: 'font / radius', type: 'string', description: t('theming.brand.font') },
 		{ name: 'controlHeight / controlPadding', type: 'string', description: t('theming.brand.controlSize') },
 		{ name: 'controlWeight / controlFontSize', type: 'string', description: t('theming.brand.controlText') },

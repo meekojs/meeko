@@ -29,7 +29,7 @@
 	--ui-color-text-soft: var(--ui-color-surface-11);
 
 	/* Browser surfaces */
-	--ui-color-focus: var(--ui-color-primary-9);
+	--ui-color-ring: var(--ui-color-primary-9);
 	--ui-color-selection: var(--ui-color-primary-5);
 
 	/* Primary: --ui-color-primary-contrast comes with the other scales, below */
@@ -184,7 +184,7 @@
 	--ui-border-width: 1px;
 	--ui-focus-ring-width: 2px;
 	--ui-focus-ring-offset: 2px;
-	--ui-focus-ring: var(--ui-focus-ring-width) solid var(--ui-color-focus);
+	--ui-focus-ring: var(--ui-focus-ring-width) solid var(--ui-color-ring);
 
 	/* Controls: touch screens get taller ones and a text size that does not make iOS zoom in */
 	--ui-control-height-xs: 1.5rem;
@@ -262,7 +262,7 @@
 	--ui-landing-title-size: clamp(var(--ui-font-size-4xl), 6vw, var(--ui-font-size-6xl));
 	--ui-page-title-size: var(--ui-font-size-3xl);
 	--ui-page-title-tracking: var(--ui-tracking-tight);
-	--ui-option-active-ring: inset 0 0 0 var(--ui-border-width) var(--ui-color-focus);
+	--ui-option-active-ring: inset 0 0 0 var(--ui-border-width) var(--ui-color-ring);
 	--ui-brand-image-height: 1.75rem;
 	--ui-icon-size: 1rem;
 	--ui-icon-size-sm: 0.8125rem;
@@ -351,7 +351,7 @@
 }
 
 :root[data-theme='dark'] {
-	--ui-color-focus: var(--ui-color-primary-11);
+	--ui-color-ring: var(--ui-color-primary-11);
 	/* On pure black, panels rise by getting lighter; shadows only separate what overlaps. */
 	--ui-color-surface-raised: var(--ui-color-surface-3);
 	--ui-color-control-border: var(--ui-color-surface-10);

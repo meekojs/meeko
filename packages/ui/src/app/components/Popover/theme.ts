@@ -8,7 +8,7 @@ import type { ThemeVariants } from '../../utils/theme'
 import { defineTheme } from '../../utils/theme'
 
 /** The focus ring of a trigger, also the one of <UITooltip> and <UIHint>. */
-export const triggerFocusRing = 'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-focus focus-visible:outline-offset-(--ui-focus-ring-offset) focus-visible:outline-solid'
+export const triggerFocusRing = 'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-ring focus-visible:outline-offset-(--ui-focus-ring-offset) focus-visible:outline-solid'
 
 const focusRing = triggerFocusRing
 

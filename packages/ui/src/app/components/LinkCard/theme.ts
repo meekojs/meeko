@@ -27,7 +27,7 @@ export const linkCardTheme = defineTheme({
 			frame,
 			'font-sans no-underline decoration-current [overflow-wrap:anywhere]',
 			'transition-[border-color,background-color] duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none motion-reduce:duration-0',
-			'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-(--ui-focus-ring-offset)',
+			'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-(--ui-focus-ring-offset)',
 		],
 		title: 'text-lg leading-snug font-medium tracking-tight',
 		description: 'text-sm leading-normal',

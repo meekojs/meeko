@@ -6,7 +6,7 @@ import type { ThemeVariants } from '../../utils/theme'
 import { defineTheme } from '../../utils/theme'
 
 /** The keyboard ring, inside the element. */
-const ring = 'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-solid focus-visible:outline-focus focus-visible:-outline-offset-(--ui-focus-ring-offset)'
+const ring = 'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-solid focus-visible:outline-ring focus-visible:-outline-offset-(--ui-focus-ring-offset)'
 
 /**
  * Receta de `UITabs`, con los slots `base`, `list`, `tab`, `indicator` y `panel`.
