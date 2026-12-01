@@ -68,6 +68,16 @@ export interface UIConfirmOptions {
 	readonly color?: UIButtonColor
 	/** Ancho máximo del diálogo; `sm` por defecto. */
 	readonly size?: 'sm' | 'md' | 'lg'
+	/**
+	 * Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`), la de `<UIModal surface>`:
+	 * el diálogo es un sólido de ese color, con el texto que más contraste le da. Con `color: 'auto'`, el botón
+	 * que acepta toma el acento de esa superficie. El diálogo lo pinta `UIApp`, no el sitio de la llamada, y hereda el contexto de la aplicación y no el de
+	 * la superficie desde la que se llama; `surface` es la forma de llevar otro contexto.
+	 *
+	 * @since 1.15.0
+	 * @example `await useModal().confirm({ title: '¿Activar el plan?', surface: '#7c3aed' })`
+	 */
+	readonly surface?: string
 }
 
 /** Una confirmación pendiente, tal como la pinta el host; uso interno. */

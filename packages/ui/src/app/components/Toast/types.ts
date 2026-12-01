@@ -50,7 +50,13 @@ export interface UIToastEntry extends UIToastProps {
 
 /** Acciones de notificación dentro de UIApp. @example const id = useToast().add({ text: 'Guardado' }) */
 export interface UIToastContext {
-	/** Añade una notificación; devuelve su ID. */
+	/**
+	 * Añade una notificación; devuelve su ID. Admite las props de `<UIToast>` (`variant`, `color`, `surface`, `duration`…).
+	 * El host de `UIApp` la pinta, así que `color: 'auto'` se resuelve con el contexto de la app y no con el de la
+	 * superficie desde la que se llama; para llevar otro contexto, pasa `surface` (un color CSS) o un `color` explícito.
+	 *
+	 * @example `useToast().add({ text: 'Plan activado', surface: '#7c3aed' })`
+	 */
 	add(props: UIToastProps): number
 	/** Cierra una notificación. */
 	remove(id: number): void

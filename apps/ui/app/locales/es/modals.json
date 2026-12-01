@@ -35,7 +35,7 @@
 		},
 		"confirm": {
 			"title": "Confirmación",
-			"intro": "<code>useModal().confirm()</code> pide una decisión con un <code>UIModal</code> del paquete, sin registrar ningún componente: título, descripción y dos botones, «Cancelar» y «Confirmar» por defecto (mensajes <code>modal.cancel</code> y <code>modal.confirm</code>). Resuelve <code>true</code> sólo con el botón que acepta, y <code>false</code> con cancelar, Esc, el fondo o el botón de cierre. Cada llamada decide una vez. Con <code>color</code> se elige el color del botón que acepta (<code>primary</code> por defecto); con <code>color: 'danger'</code> el foco empieza en «Cancelar» y, con cualquier otro, en el que acepta.",
+			"intro": "<code>useModal().confirm()</code> pide una decisión con un <code>UIModal</code> del paquete, sin registrar ningún componente: título, descripción y dos botones, «Cancelar» y «Confirmar» por defecto (mensajes <code>modal.cancel</code> y <code>modal.confirm</code>). Resuelve <code>true</code> sólo con el botón que acepta, y <code>false</code> con cancelar, Esc, el fondo o el botón de cierre. Cada llamada decide una vez. Con <code>color</code> se elige el color del botón que acepta (<code>primary</code> por defecto); con <code>color: 'danger'</code> el foco empieza en «Cancelar» y, con cualquier otro, en el que acepta. <code>UIApp</code> pinta el diálogo, así que hereda el contexto de la aplicación y no el de la superficie desde la que llamas; para llevar otro, pasa <code>surface</code> (un color CSS).",
 			"undecided": "Sin decidir todavía.",
 			"publish": "Publicar",
 			"deleteProject": "Eliminar el proyecto",

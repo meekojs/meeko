@@ -26,7 +26,7 @@
 			"notifyError": "Avisar de un error",
 			"closeAll": "Cerrar todos",
 			"propsCaption": "Opciones de toast.add y propiedades de UIToast",
-			"api": "<code>add</code> devuelve un id para <code>remove(id)</code>; <code>clear()</code> cierra todos. También puede usarse <code>UIToast</code> de forma declarativa, con el evento <code>dismiss</code>."
+			"api": "<code>add</code> devuelve un id para <code>remove(id)</code>; <code>clear()</code> cierra todos. También puede usarse <code>UIToast</code> de forma declarativa, con el evento <code>dismiss</code>. <code>UIApp</code> pinta el aviso, no el sitio donde llamas a <code>add()</code>: <code>color: 'auto'</code> se resuelve con el contexto de la aplicación, no con el de la superficie desde la que se llamó. Para llevar un contexto, pasa <code>surface</code> (un color CSS): el aviso es un sólido de ese color."
 		},
 		"empty": {
 			"intro": "Lo que se muestra cuando no hay nada. <code>inline</code> para una lista, <code>panel</code> para una vista entera.",

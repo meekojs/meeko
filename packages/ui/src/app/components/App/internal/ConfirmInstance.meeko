@@ -23,6 +23,7 @@
 		bind:title="options.title"
 		bind:description="options.description"
 		bind:size="options.size ?? 'sm'"
+		bind:surface="options.surface"
 	>
 		<snippet name="footer">
 			<Button

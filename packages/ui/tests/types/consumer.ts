@@ -56,3 +56,6 @@ void modal.confirm({ description: 'Missing title' })
 void modal.confirm({ title: 'Wrong color', color: 'accent' })
 // @ts-expect-error tone is gone: color: 'danger'.
 void modal.confirm({ title: 'Old tone', tone: 'danger' })
+void modal.confirm({ title: 'Own surface', surface: '#7c3aed' })
+// @ts-expect-error The surface is a CSS color, a string.
+void modal.confirm({ title: 'Wrong surface', surface: 7 })

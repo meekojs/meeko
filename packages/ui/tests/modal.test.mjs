@@ -417,6 +417,19 @@ test('confirm resolves true only when accepted, false on cancel or any dismissal
 	assert.equal(await odd, false)
 })
 
+test('confirm hands the surface to the instance that the host paints, frozen with the rest of the options', async () => {
+	const manager = createModalManager(async () => component)
+	const answer = manager.confirm({ title: '¿Activar?', surface: '#7c3aed', color: 'danger' })
+	const [entry] = [...manager.confirms.value.values()]
+	assert.deepEqual(entry, { id: 1, options: { title: '¿Activar?', surface: '#7c3aed', color: 'danger' } })
+	assert.ok(Object.isFrozen(entry.options))
+	const plain = manager.confirm({ title: 'Sin superficie' })
+	assert.equal([...manager.confirms.value.values()].find((item) => item.id === 2)?.options.surface, undefined)
+	manager.close(1, true)
+	manager.close(2, false)
+	assert.deepEqual([await answer, await plain], [true, false])
+})
+
 test('confirm waits for its exit, keeps the opening order behind a loading modal and resolves false on disposal', async () => {
 	const load = deferred()
 	const exit = deferred()
