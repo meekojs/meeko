@@ -387,7 +387,7 @@ With JavaScript, `form.submit` cancels native submission and sends the schema ou
 - An unchecked checkbox sends nothing: declare it with a default value, `v.optional(v.boolean(), false)`, and a checkbox list with `v.optional(v.array(v.string()), [])`.
 - If a converted field still fails the schema, its message is the one for its text, as entered by the user.
 - `return` and `_csrf` are reserved fields: they never reach the schema.
-- Since `1.15`, a name with dots is a path: `address.city` arrives as `{ address: { city } }`, `items.0.name` as `{ items: [{ name }] }` and `items.1.tags[]` as the `tags` list of the second row. A segment that is `0` or a number without leading zeros is an array index; any other (`01`, `city`) is an object key, and the first segment is always a key. The objects created have no prototype. The limits are: at most 4 segments, an index no greater than `form.maxIndex` (`1000` by default, a positive integer; otherwise `500 INVALID_FORM_OPTIONS`) and arrays without gaps (indexes run from `0` to `n-1`, in any order). A name outside those limits, or one that uses the same node as an object and as an array (`a.0` and `a.b`) or as a field and as a container (`a` and `a.b`), responds `400 INVALID_FORM` and returns with the flash like any other error. An empty segment (`a..b`) or `__proto__`, `constructor` or `prototype` at any position leaves that field out. The second-pass typed conversion applies to the leaf of each issue by its path (`items.0.qty`), and a nested field that still fails the schema keeps the messages of its text. `echo` stays limited to top-level fields.
+- Since `1.15`, a name with dots is a path: `address.city` arrives as `{ address: { city } }`, `items.0.name` as `{ items: [{ name }] }` and `items.1.tags[]` as the `tags` list of the second row. A segment that is `0` or a number without leading zeros is an array index; any other (`01`, `city`) is an object key, and the first segment is always a key. The objects created have no prototype. The limits are: at most 4 segments, an index no greater than `form.maxIndex` (`1000` by default, a positive integer; otherwise `500 INVALID_FORM_OPTIONS`) and arrays without gaps (indexes run from `0` to `n-1`, in any order). A name outside those limits, or one that uses the same node as an object and as an array (`a.0` and `a.b`) or as a field and as a container (`a` and `a.b`), responds `400 INVALID_FORM` and returns with the flash like any other error. An empty segment (`a..b`) or `__proto__`, `constructor` or `prototype` at any position leaves that field out. The second-pass typed conversion applies to the leaf of each issue by its path (`items.0.qty`), and a nested field that still fails the schema keeps the messages of its text. `echo` also accepts dotted paths (see `form.echo`).
 
 **Response.** A successful submission (after validating `response`) responds with `303 See Other` to the path returned by `form.redirect(result, context)` or, without it, the `return` field's path, the `Referer` page if it belongs to this site, or `/`. `result` is the validated response, `undefined` with `status: 204` or the handler's `Response` with `contentType: "response"` (without `redirect`, that `Response` is the response). The path must belong to this application: a value with `//`, `\`, a scheme (`javascript:`, `https://otro.example`), control characters or dot segments that would leave `//` at the start is replaced with `/`, with the same checks as [`POST /_meeko/theme`](framework-rendering.md#lightdark-theme-without-flashing); an absolute URL of this same origin works as its path. The path works equally with an unencoded `/` (`return=/contacto`, as sent by `curl -d`) or an encoded one (`return=%2Fcontacto`, as sent by the browser), in `x-www-form-urlencoded` and `multipart/form-data`. When testing with `curl` from Git Bash on Windows, MSYS converts the argument `return=/contacto` to `return=C:/Program Files/Git/contacto` before sending it, and that path falls back to `/`; use `return=%2Fcontacto` or `MSYS_NO_PATHCONV=1`.
 
@@ -1492,6 +1492,7 @@ Each operation writes a new array, and an index out of range throws a `RangeErro
 | `index`                               | `ReadonlySignal<number>`: its current position.                                                                                                                                                       |
 | `value`                               | A lens of the item (a writable signal), for `model`.                                                                                                                                                  |
 | `field(sub)`                          | The `FormField` of a subpath of the item (`'name'`, `'address.city'`), typed against `Item` and always the same object for the same row and subpath.                                                  |
+| `array(sub, options?)`                | The `FieldArray` of an array inside the item (`'entries'`), always the same object for the same row and subpath: see [Arrays inside rows](#arrays-inside-rows-rowarray).                              |
 | `remove()`                            | Removes this row, wherever it is now.                                                                                                                                                                 |
 | `error`, `errors`, `touched`, `dirty` | What a field has, for the whole row: the first message (and all of them) of the row or its fields, whether any of them is `touched`, and whether it differs from the row of its key in the reference. |
 
@@ -1501,7 +1502,59 @@ Each operation writes a new array, and an index out of range throws a `RangeErro
 - **IDs and `name`.** A row field's `id` depends on the key and does not change when rows are reordered: `${form id}-${array}-_R${key}-${subpath}`, with the path and subpath encoded like `useField`'s. `_R` cannot open any other segment, so the id never matches a plain field's or another row's, and holds no `__` (reserved for options). So `<label for>` and focus survive `move`, and the automatic `focusout` leads it to the row's current path. The `name` in `attrs` carries the index (`items.0.name`), because the native submission needs the order, and it updates when the row moves: read it through `attrs.value` inside the template.
 - **`dirty` by key.** A row is compared with the row of the same key in the reference (`initial`, `load` or `commit`): moving it does not mark it as modified, and a new row is. The array is compared whole, so a change of order marks it. A row field's `reset()` restores it from the row of its key; if the row is not in the reference, it only clears its state.
 - **An array with an error revalidates it.** If the array shows a message of its own (for example, "Add at least one item."), every operation revalidates it with the rules of a change, even when only the order changed. With `validateOn: 'change'`, an operation counts as a change only for the rows whose value changed.
-- **Limits.** `path` is a path (top-level or nested, like `order.items`) whose value is an array and that crosses no index: `useFieldArray(form, 'items.0.tags')` is a type error (arrays inside rows are not supported), and so is a path that is not an array. `row.field('nope')` is a type error, and `sub` cannot enter another array. An `undefined` or `null` value counts as an empty array. The `echo` of a native submission's flash stays limited to top-level keys.
+- **Limits.** `path` is a path (top-level or nested, like `order.items`) whose value is an array and that crosses no index: `useFieldArray(form, 'items.0.tags')` is a type error (an array inside a row is requested with `row.array('tags')`, below), and so is a path that is not an array. `row.field('nope')` is a type error, and `sub` cannot enter another array. An `undefined` or `null` value counts as an empty array. The `echo` of a native submission's flash accepts dotted paths, such as `items`.
+
+##### Arrays inside rows: `row.array`
+
+Since `1.15`, `row.array(sub)` gives the `FieldArray` of an array in the row's item (`'entries'`, or `'address.lines'`), with the same operations, rows and guarantees as `useFieldArray`. It is not requested with `useFieldArray(form, 'sections.0.entries')` (a type error), because that index would change when the sections are reordered: the array belongs to its row.
+
+```html
+<script lang="ts">
+	const form = useForm({
+		initial: { sections: [{ title: '', entries: [{ name: '' }] }] },
+		submit: (values) => api.docs.post({ body: values }),
+	})
+	const sections = useFieldArray(form, 'sections')
+</script>
+
+<template>
+	<fieldset
+		each:of="sections.rows.value"
+		each:as="row"
+		each:key="row.key"
+	>
+		<input model="row.field('title').value" />
+		<p
+			each:of="row.array('entries').rows.value"
+			each:as="child"
+			each:key="child.key"
+		>
+			<input
+				model="child.field('name').value"
+				bind="child.field('name').attrs.value"
+			/>
+			<button
+				type="button"
+				on:click="child.remove"
+			>
+				Remove
+			</button>
+		</p>
+		<button
+			type="button"
+			on:click="() => row.array('entries').push({ name: '' })"
+		>
+			Add entry
+		</button>
+	</fieldset>
+</template>
+```
+
+- **Cached per row and subpath.** `row.array('entries')` returns the same object every time for the same row; another row, another array. Its keys are `r0`, `r1`… per child array, the same in SSR and when hydrating, and `row.array('entries', { key: (entry) => entry.id })` uses the item's key, like `useFieldArray`. A subpath that is not an array or that crosses an index (`'entries.0'`) throws a `TypeError`.
+- **The child array follows its row.** When the parent's rows are moved, swapped or inserted, the child array takes its rows, keys and all its state (messages, `touched`, `dirty`) along, because the state of `sections.<i>…` is reassigned as a whole in the same batch that writes the parent. When the parent's row is removed, the child array and its rows are released (their fields stop writing and following the form). The parent's `reset()`, `load()` and `replace()` follow the top-level rules: without `key`, the parent's rows are new and so are their child arrays (ask for them again with `row.array`); with `key`, the parent keeps its rows and the child arrays without `key` renew theirs.
+- **Child operations.** Each one reassigns only the paths of that array (`sections.<i>.entries.<j>…`), in the same batch as the write and with the per-path change tracking aligned, as at the top level. A child array that shows an error of its own revalidates it, and `fieldValidateOn` is inherited through both levels (`{ sections: 'change' }` applies to `sections.0.entries.1.name`).
+- **IDs and `name`.** A child field's `id` is `${form id}-${array}-_R${parent key}-${subpath}-_R${child key}-${field}` (for example, `…-sections-_Rr0-entries-_Rr1-name`): it does not change when either level is reordered, contains no `__` and matches neither a plain field nor a single-level row's id, so the automatic `focusout` resolves it to the current path. The `name` carries both indexes (`sections.0.entries.2.name`) and updates when either row moves.
+- **Depth.** That of `Paths`, five segments: an array inside a top-level row and a short field in its rows (`child.field('name')`). A deeper array (`child.array(...)`) is a type error, and under the rows of a nested array like `order.sections` the child array admits only one level (`row.array('entries')`) and its rows no longer have `field`.
 
 #### Field components: `FormField`
 

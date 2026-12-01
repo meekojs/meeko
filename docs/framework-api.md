@@ -383,7 +383,7 @@ Con JavaScript, `form.submit` cancela el envío nativo y manda la salida del sch
 - Una casilla sin marcar no envía nada: declárela con un valor por defecto, `v.optional(v.boolean(), false)`, y una lista de casillas con `v.optional(v.array(v.string()), [])`.
 - Si un campo convertido sigue sin superar el schema, su mensaje es el de su texto, el que escribió el usuario.
 - `return` y `_csrf` son campos reservados: nunca llegan al schema.
-- Desde `1.15`, un nombre con puntos es una ruta: `address.city` llega como `{ address: { city } }`, `items.0.name` como `{ items: [{ name }] }` e `items.1.tags[]` como la lista `tags` de la segunda fila. Un segmento `0` o un número sin ceros a la izquierda es un índice de array; cualquier otro (`01`, `city`) es una clave de objeto, y el primer segmento siempre es una clave. Los objetos creados no tienen prototipo. Los límites son: como mucho 4 segmentos, un índice no mayor que `form.maxIndex` (por defecto `1000`, un entero positivo; si no lo es, `500 INVALID_FORM_OPTIONS`) y arrays sin huecos (los índices van de `0` a `n-1`, en cualquier orden). Un nombre que no cabe en esos límites, o que usa un mismo nodo como objeto y como array (`a.0` y `a.b`) o como campo y como contenedor (`a` y `a.b`), responde `400 INVALID_FORM` y vuelve con el flash como cualquier otro error. Un segmento vacío (`a..b`) o `__proto__`, `constructor` o `prototype` en cualquier posición deja fuera ese campo. La conversión tipada de segunda pasada se aplica a la hoja de cada issue por su ruta (`items.0.qty`), y un campo anidado que sigue sin superar el schema conserva los mensajes de su texto. `echo` sigue limitado a campos de primer nivel.
+- Desde `1.15`, un nombre con puntos es una ruta: `address.city` llega como `{ address: { city } }`, `items.0.name` como `{ items: [{ name }] }` e `items.1.tags[]` como la lista `tags` de la segunda fila. Un segmento `0` o un número sin ceros a la izquierda es un índice de array; cualquier otro (`01`, `city`) es una clave de objeto, y el primer segmento siempre es una clave. Los objetos creados no tienen prototipo. Los límites son: como mucho 4 segmentos, un índice no mayor que `form.maxIndex` (por defecto `1000`, un entero positivo; si no lo es, `500 INVALID_FORM_OPTIONS`) y arrays sin huecos (los índices van de `0` a `n-1`, en cualquier orden). Un nombre que no cabe en esos límites, o que usa un mismo nodo como objeto y como array (`a.0` y `a.b`) o como campo y como contenedor (`a` y `a.b`), responde `400 INVALID_FORM` y vuelve con el flash como cualquier otro error. Un segmento vacío (`a..b`) o `__proto__`, `constructor` o `prototype` en cualquier posición deja fuera ese campo. La conversión tipada de segunda pasada se aplica a la hoja de cada issue por su ruta (`items.0.qty`), y un campo anidado que sigue sin superar el schema conserva los mensajes de su texto. `echo` también admite rutas con puntos (véase `form.echo`).
 
 **Respuesta.** Un envío correcto (tras validar `response`) responde `303 See Other` a la ruta que devuelve `form.redirect(result, context)` o, sin ella, a la del campo `return`, a la página de `Referer` si es de este sitio, o a `/`. `result` es la respuesta validada, `undefined` con `status: 204` o el `Response` del handler con `contentType: "response"` (sin `redirect`, ese `Response` es la respuesta). La ruta debe ser de esta aplicación: un valor con `//`, `\`, un esquema (`javascript:`, `https://otro.example`), caracteres de control o segmentos de punto que dejarían `//` al principio se sustituye por `/`, con las mismas comprobaciones que [`POST /_meeko/theme`](framework-rendering.md#tema-clarooscuro-sin-parpadeo); una URL absoluta de este mismo origen vale como su ruta. La ruta vale igual con la `/` sin codificar (`return=/contacto`, como la envía `curl -d`) o codificada (`return=%2Fcontacto`, como la envía el navegador), en `x-www-form-urlencoded` y en `multipart/form-data`. Al probarlo con `curl` desde Git Bash en Windows, MSYS convierte el argumento `return=/contacto` en `return=C:/Program Files/Git/contacto` antes de enviarlo, y esa ruta vuelve a `/`; usa `return=%2Fcontacto` o `MSYS_NO_PATHCONV=1`.
 
@@ -1482,14 +1482,15 @@ Desde `1.15`, `useFieldArray(form, path)` da las operaciones y las filas de un a
 
 Cada operación escribe un array nuevo, y un índice fuera de rango lanza un `RangeError` en desarrollo y se ignora en producción. Cada `FieldRow<Item>` es un objeto estable por clave:
 
-| Miembro de `FieldRow<Item>`           | Qué es                                                                                                                                                                            |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `key`                                 | La clave de la fila (cadena), para `each:key`.                                                                                                                                    |
-| `index`                               | `ReadonlySignal<number>`: su posición actual.                                                                                                                                     |
-| `value`                               | Lente del elemento (una señal escribible), para `model`.                                                                                                                          |
-| `field(sub)`                          | El `FormField` de una subruta del elemento (`'name'`, `'address.city'`), tipada contra `Item` y siempre el mismo objeto para la misma fila y subruta.                             |
-| `remove()`                            | Quita esta fila, donde esté ahora.                                                                                                                                                |
-| `error`, `errors`, `touched`, `dirty` | Lo mismo que un campo para la fila entera: el primer mensaje (y todos) de la fila o de sus campos, si alguno está `touched` y si difiere de la fila de su clave en la referencia. |
+| Miembro de `FieldRow<Item>`           | Qué es                                                                                                                                                                                 |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `key`                                 | La clave de la fila (cadena), para `each:key`.                                                                                                                                         |
+| `index`                               | `ReadonlySignal<number>`: su posición actual.                                                                                                                                          |
+| `value`                               | Lente del elemento (una señal escribible), para `model`.                                                                                                                               |
+| `field(sub)`                          | El `FormField` de una subruta del elemento (`'name'`, `'address.city'`), tipada contra `Item` y siempre el mismo objeto para la misma fila y subruta.                                  |
+| `array(sub, options?)`                | El `FieldArray` de un array dentro del elemento (`'entries'`), siempre el mismo objeto para la misma fila y subruta: véase [Arrays dentro de filas](#arrays-dentro-de-filas-rowarray). |
+| `remove()`                            | Quita esta fila, donde esté ahora.                                                                                                                                                     |
+| `error`, `errors`, `touched`, `dirty` | Lo mismo que un campo para la fila entera: el primer mensaje (y todos) de la fila o de sus campos, si alguno está `touched` y si difiere de la fila de su clave en la referencia.      |
 
 - **El estado sigue a la fila, no al índice.** Los mensajes (del schema, de un `400` del servidor o de `setError`), `touched` y las marcas del servidor de `items.<i>` se llevan a su nuevo índice con cada operación, en el mismo lote que escribe el array, así que mover, intercambiar, insertar o quitar otras filas no borra ni cambia de fila ningún mensaje. Quitar una fila descarta su estado y libera sus campos (sus `computed` viven en una raíz propia). Los `issues` que llegan después, por índice (`items.2.name` de un `400`, del schema o de `setErrors`), van a la fila que ocupa ese índice entonces. Una escritura que no pasa por las operaciones (`form.fields.items.value = [...]`) no mueve estado: las claves siguen a la posición.
 - **Claves deterministas.** Las filas que existen cuando se crea el array reciben `r0`, `r1`… en orden, las mismas en SSR y al hidratar, y las nuevas siguen el contador. `reset()`, `load()` y `replace()` crean filas nuevas con claves nuevas.
@@ -1497,7 +1498,59 @@ Cada operación escribe un array nuevo, y un índice fuera de rango lanza un `Ra
 - **IDs y `name`.** El `id` de un campo de fila depende de la clave y no cambia al reordenar: `${id del formulario}-${array}-_R${clave}-${subruta}`, con la ruta y la subruta codificadas como las de `useField`. El `_R` no puede abrir ningún otro segmento, así que no coincide con el de un campo normal ni de otra fila, y no hay `__` (reservado a las opciones). Así el `<label for>` y el foco sobreviven a `move`, y el `focusout` automático lo lleva a la ruta actual de la fila. El `name` de `attrs` lleva el índice (`items.0.name`), porque el envío nativo necesita el orden, y se actualiza al mover la fila: léelo con `attrs.value` dentro de la plantilla.
 - **`dirty` por clave.** La fila se compara con la fila de la misma clave en la referencia (`initial`, `load` o `commit`): moverla no la marca como modificada, y una fila nueva sí lo está. El array se compara entero, así que cambiar el orden lo marca. `reset()` de un campo de fila lo restaura desde la fila de su clave; si la fila no existe en la referencia, sólo borra su estado.
 - **Un array con error lo revalida.** Si el array muestra un mensaje propio (por ejemplo, «Añade al menos un elemento.»), cada operación lo revalida con las reglas de un cambio, aunque sólo cambiara el orden. Con `validateOn: 'change'`, una operación cuenta como cambio sólo para las filas cuyo valor cambió.
-- **Límites.** `path` es una ruta (de primer nivel o anidada, como `order.items`) cuyo valor es un array y que no cruza ningún índice: `useFieldArray(form, 'items.0.tags')` es un error de tipos (los arrays dentro de filas no se admiten), igual que una ruta que no es un array. `row.field('nope')` es un error de tipos, y `sub` no puede entrar en otro array. Un valor `undefined` o `null` cuenta como un array vacío. El `echo` de la flash de un envío nativo sigue limitado a las claves de primer nivel.
+- **Límites.** `path` es una ruta (de primer nivel o anidada, como `order.items`) cuyo valor es un array y que no cruza ningún índice: `useFieldArray(form, 'items.0.tags')` es un error de tipos (un array dentro de una fila se pide con `row.array('tags')`, abajo), igual que una ruta que no es un array. `row.field('nope')` es un error de tipos, y `sub` no puede entrar en otro array. Un valor `undefined` o `null` cuenta como un array vacío. El `echo` de la flash de un envío nativo admite rutas con puntos, como `items`.
+
+##### Arrays dentro de filas: `row.array`
+
+Desde `1.15`, `row.array(sub)` da el `FieldArray` de un array del elemento de la fila (`'entries'`, o `'address.lines'`), con las mismas operaciones, filas y garantías que `useFieldArray`. No se pide con `useFieldArray(form, 'sections.0.entries')` (un error de tipos), porque ese índice cambiaría al reordenar las secciones: el array pertenece a la fila.
+
+```html
+<script lang="ts">
+	const form = useForm({
+		initial: { sections: [{ title: '', entries: [{ name: '' }] }] },
+		submit: (values) => api.docs.post({ body: values }),
+	})
+	const sections = useFieldArray(form, 'sections')
+</script>
+
+<template>
+	<fieldset
+		each:of="sections.rows.value"
+		each:as="row"
+		each:key="row.key"
+	>
+		<input model="row.field('title').value" />
+		<p
+			each:of="row.array('entries').rows.value"
+			each:as="child"
+			each:key="child.key"
+		>
+			<input
+				model="child.field('name').value"
+				bind="child.field('name').attrs.value"
+			/>
+			<button
+				type="button"
+				on:click="child.remove"
+			>
+				Quitar
+			</button>
+		</p>
+		<button
+			type="button"
+			on:click="() => row.array('entries').push({ name: '' })"
+		>
+			Añadir entrada
+		</button>
+	</fieldset>
+</template>
+```
+
+- **Cacheado por fila y subruta.** `row.array('entries')` devuelve el mismo objeto cada vez para la misma fila; otra fila, otro array. Sus claves son `r0`, `r1`… por array hijo, las mismas en SSR y al hidratar, y `row.array('entries', { key: (entry) => entry.id })` usa la clave del elemento, como `useFieldArray`. Una subruta que no es un array o que cruza un índice (`'entries.0'`) lanza un `TypeError`.
+- **El array hijo sigue a su fila.** Al mover, intercambiar o insertar filas del padre, el array hijo se lleva sus filas, sus claves y todo su estado (mensajes, `touched`, `dirty`), porque el estado de `sections.<i>…` se reasigna entero en el mismo lote que escribe el padre. Al quitar la fila del padre, se liberan el array hijo y sus filas (sus campos dejan de escribir y de seguir al formulario). `reset()`, `load()` y `replace()` del padre siguen las reglas del primer nivel: sin `key`, las filas del padre son nuevas y con ellas sus arrays hijos (vuelve a pedirlos con `row.array`); con `key`, el padre conserva sus filas y los arrays hijos sin `key` renuevan las suyas.
+- **Operaciones del hijo.** Cada una reasigna sólo las rutas de ese array (`sections.<i>.entries.<j>…`), en el mismo lote que la escritura y con el seguimiento de cambios por ruta alineado, igual que en el primer nivel. Un array hijo que muestra un error propio lo revalida, y `fieldValidateOn` se hereda por los dos niveles (`{ sections: 'change' }` vale para `sections.0.entries.1.name`).
+- **IDs y `name`.** El `id` de un campo hijo es `${id del formulario}-${array}-_R${clave padre}-${subruta}-_R${clave hija}-${campo}` (por ejemplo, `…-sections-_Rr0-entries-_Rr1-name`): no cambia al reordenar ninguno de los dos niveles, no contiene `__` y no coincide con el de un campo normal ni con el de una fila de un solo nivel, así que el `focusout` automático lo resuelve a la ruta actual. El `name` lleva los dos índices (`sections.0.entries.2.name`) y se actualiza cuando se mueve cualquiera de las dos filas.
+- **Profundidad.** La de `Paths`, cinco segmentos: un array dentro de una fila de primer nivel y un campo corto en sus filas (`child.field('name')`). Un array más hondo (`child.array(...)`) es un error de tipos, y bajo las filas de un array anidado como `order.sections` el array hijo sólo admite un nivel (`row.array('entries')`) y sus filas ya no tienen `field`.
 
 #### Componentes de campo: `FormField`
 

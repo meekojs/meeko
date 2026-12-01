@@ -69,6 +69,27 @@ export type ArrayItem<T, Path extends string> = NonNullable<PathValue<T, Path>> 
 export type RowPaths<T, Depth extends number = 3> = [Depth] extends [never] ? never : T extends Leaf ? never : T extends readonly unknown[] ? never : T extends object ? { [K in keyof T & string]-?: K | `${K}.${RowPaths<NonNullable<T[K]>, Previous[Depth]>}` }[keyof T & string] : never
 
 /**
+ * How many path segments a row of an array can still add below its own index before the path leaves
+ * {@link Paths} (five segments): `3` for a row of a top-level array, `2` for one of `order.items`, `1`
+ * for a row of `row.array('items')`, which has room for a leaf and no more.
+ */
+export type RowLevels<P extends string> = P extends `${string}.${string}.${string}` ? 1 : P extends `${string}.${string}` ? 2 : 3
+
+/** The depth of {@link RowPaths} for a row with `Levels` segments left: the paths of the rows of a field array nested in a row are held to {@link Paths}. */
+type RowFieldDepth<Levels extends number> = Levels extends 2 | 3 ? 3 : Levels extends 1 ? 0 : never
+
+/**
+ * The array paths inside one array item that {@link FieldRow.array} accepts: properties of the item
+ * that hold an array, without crossing another index, whose rows still fit in {@link Paths}. With
+ * `Levels` of `3` they are one or two segments (`'items'`, `'address.lines'`); with `2`, one; below
+ * that, none (a row of a nested array cannot hold another).
+ */
+export type RowArrayPaths<T, Levels extends number> = Levels extends 3 ? ArrayPaths<T, 1> : Levels extends 2 ? ArrayPaths<T, 0> : never
+
+/** The `Levels` of the rows of the array that `row.array(Sub)` makes: what the row had, less the segments of `Sub` and the index. */
+type NestedLevels<Levels extends number, Sub extends string> = Sub extends `${string}.${string}` ? Previous[Previous[Previous[Levels]]] : Previous[Previous[Levels]]
+
+/**
  * Estado de un formulario que devuelve {@link useForm}. `fields` son señales escribibles, una por
  * campo; las demás propiedades son señales de sólo lectura.
  *
@@ -422,6 +443,7 @@ export interface FormField<Value> {
  * se liberan cuando la fila se quita.
  *
  * @typeParam Item Tipo del elemento del array.
+ * @typeParam Levels Cuántos segmentos de ruta caben aún bajo la fila sin salir de {@link Paths}; lo calcula `useFieldArray`.
  * @since 1.15.0
  * @example
  * ```html
@@ -431,7 +453,7 @@ export interface FormField<Value> {
  * </fieldset>
  * ```
  */
-export interface FieldRow<Item> {
+export interface FieldRow<Item, Levels extends number = 3> {
 	/** Clave estable de la fila: `r0`, `r1`… o, con la opción `key` del array, la del elemento. Para `each:key`. */
 	readonly key: string
 	/** Posición actual de la fila en el array: cambia al mover, insertar o quitar otras filas. */
@@ -439,14 +461,29 @@ export interface FieldRow<Item> {
 	/** Lente del elemento (una señal escribible, para `model`): lee y escribe el elemento que ocupa la fila ahora. */
 	readonly value: Signal<Item>
 	/**
-	 * El {@link FormField} de una subruta del elemento (`'name'`, `'address.city'`; no de otro array
-	 * dentro de la fila). Devuelve siempre el mismo objeto para la misma fila y subruta. Su `id` es
-	 * estable al reordenar (`<formId>-<array>-_R<clave>-<subruta>`), su `name` lleva el índice
-	 * (`items.0.name`) y cambia con él (léelo dentro de la plantilla, o con `attrs`, para que lo siga),
-	 * y sus mensajes, `touched` y `dirty` son los de la fila. `dirty` compara con la fila de la misma
-	 * clave en la referencia. Tras quitar la fila, el campo ya no escribe ni se actualiza.
+	 * El {@link FormField} de una subruta del elemento (`'name'`, `'address.city'`; para un array
+	 * dentro de la fila, {@link FieldRow.array}). Devuelve siempre el mismo objeto para la misma fila y
+	 * subruta. Su `id` es estable al reordenar (`<formId>-<array>-_R<clave>-<subruta>`), su `name` lleva
+	 * el índice (`items.0.name`) y cambia con él (léelo dentro de la plantilla, o con `attrs`, para que
+	 * lo siga), y sus mensajes, `touched` y `dirty` son los de la fila. `dirty` compara con la fila de
+	 * la misma clave en la referencia. Tras quitar la fila, el campo ya no escribe ni se actualiza.
 	 */
-	readonly field: <S extends RowPaths<Item>>(sub: S) => FormField<PathValue<Item, S>>
+	readonly field: <S extends RowPaths<Item, RowFieldDepth<Levels>>>(sub: S) => FormField<PathValue<Item, S>>
+	/**
+	 * El {@link FieldArray} de un array dentro del elemento (`'items'`, `'address.lines'`), con las
+	 * mismas operaciones y garantías que {@link useFieldArray}: devuelve siempre el mismo objeto para la
+	 * misma fila y subruta, y sus filas llevan claves `r0`, `r1`… propias, iguales en SSR y al
+	 * hidratar (o las de `options.key`). El array pertenece a la fila: cuando ésta se mueve, se lleva
+	 * el array, sus filas y todo su estado; cuando se quita, se liberan. Los `id` de sus campos son
+	 * `<formId>-<array>-_R<clave>-<subruta>-_R<clave hija>-<campo>`, y los `name` llevan los dos
+	 * índices (`sections.0.items.2.name`). La profundidad es la de {@link Paths}: un array dentro de
+	 * una fila de primer nivel y un campo corto en sus filas (`row.array('items')`, y de ahí
+	 * `child.field('name')`); un array más hondo es un error de tipos. Una subruta que no es un array,
+	 * o que cruza un índice, lanza un `TypeError`.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly array: <S extends RowArrayPaths<Item, Levels>>(sub: S, options?: { readonly key?: (item: ArrayItem<Item, S>) => string | number }) => FieldArray<ArrayItem<Item, S>, NestedLevels<Levels, S>>
 	/** Quita esta fila del array (como `remove(index)`, pero siguiéndola aunque se haya movido). */
 	readonly remove: () => void
 	/** Primer mensaje de la fila o de cualquiera de sus campos (también uno de un `v.check` sobre el elemento), o `undefined`. */
@@ -460,11 +497,13 @@ export interface FieldRow<Item> {
 }
 
 /**
- * Un array de filas de un {@link Form}, como lo devuelve {@link useFieldArray}: sus operaciones
- * (`push`, `remove`, `move`…) y las filas estables que se pintan con `each`. Cada operación escribe
- * un array nuevo y lleva con cada fila sus mensajes (del schema y del servidor), `touched` y `dirty`.
+ * Un array de filas de un {@link Form}, como lo devuelve {@link useFieldArray} (o, dentro de una
+ * fila, {@link FieldRow.array}): sus operaciones (`push`, `remove`, `move`…) y las filas estables que
+ * se pintan con `each`. Cada operación escribe un array nuevo y lleva con cada fila sus mensajes
+ * (del schema y del servidor), `touched` y `dirty`.
  *
  * @typeParam Item Tipo del elemento del array.
+ * @typeParam Levels Cuántos segmentos de ruta caben aún bajo cada fila sin salir de {@link Paths}; lo calcula `useFieldArray`.
  * @since 1.15.0
  * @example
  * ```ts
@@ -474,9 +513,9 @@ export interface FieldRow<Item> {
  * items.remove(1);
  * ```
  */
-export interface FieldArray<Item> {
+export interface FieldArray<Item, Levels extends number = 3> {
 	/** Las filas actuales, para `each:of="items.rows.value" each:key="row.key"`. */
-	readonly rows: ReadonlySignal<readonly FieldRow<Item>[]>
+	readonly rows: ReadonlySignal<readonly FieldRow<Item, Levels>[]>
 	/** Número de filas. */
 	readonly length: ReadonlySignal<number>
 	/** Añade un elemento al final. */
@@ -1397,23 +1436,22 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 	}
 
 	/**
-	 * The field array of `path`, for `useFieldArray`. Every operation rewrites the whole array, so it
-	 * first moves the per-path state (messages, server marks, `touched`, pending changes) to the rows'
-	 * new indexes, in the same batch as the write, and tells the change tracking to compare each row
-	 * with itself rather than with whatever sat at its index before.
+	 * The field array that lives at `place`: a top-level path (`useFieldArray`) or an array inside a
+	 * row (`row.array`), whose path follows its parent row. Every operation rewrites the whole array, so
+	 * it first moves the per-path state (messages, server marks, `touched`, pending changes) to the
+	 * rows' new indexes, in the same batch as the write, and tells the change tracking to compare each
+	 * row with itself rather than with whatever sat at its index before. An array inside a row belongs
+	 * to it: when the parent row moves, the parent's remap moves every path below the row and this
+	 * array's path follows the row's index; when the row is removed, the array is disposed.
 	 */
-	const createArray = (path: string, options?: { readonly key?: (item: never) => string | number }): FieldArray<unknown> => {
-		const known = arrayCache.get(path)
-		if (known) return known
-		const arrayField = field(path)
-		const root = fieldSet.has(path) ? path : rootOf(path)
-		const rest = path === root ? noSegments : path.slice(root.length + 1).split('.')
-		if (rest.some((segment) => arrayIndex(segment) !== undefined)) throw new TypeError(`useFieldArray(): "${path}" goes through an array index; an array inside a row is not supported`)
+	const makeArray = (place: ArrayPlace, options?: { readonly key?: (item: never) => string | number }): ArrayHandle => {
+		const { label, root, field: arrayField, idBase } = place
 		const lens = arrayField.value as Signal<unknown>
 		const keyOf = options?.key as ((item: unknown) => string | number) | undefined
 		// Rows live in roots of their own, under the one that created the array: neither the effect nor
 		// the binding that happens to ask for a row's field owns it.
 		const owner = currentEffectOwner()
+		let disposed = false
 		let counter = 0
 		let keys: string[] = []
 		const records = new Map<string, RowRecord>()
@@ -1421,10 +1459,12 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 		// The key of each row of the reference: `dirty` compares a row with the one of its own key.
 		const baselineKeys = signal<readonly string[]>(noStrings)
 
+		// Read from the top-level signal, not through the lens: inside a `batch` (a `reset` or a `load`)
+		// a computed that something observes still holds the value from before the write.
 		const itemsNow = (): readonly unknown[] => {
-			const current = untrack(() => lens.value)
+			const current = untrack(() => valueAtPath(fields[root]!.value, place.rest()))
 			if (current === undefined || current === null) return noItems
-			if (!Array.isArray(current)) throw new TypeError(`useFieldArray(form, "${path}"): the value is not an array`)
+			if (!Array.isArray(current)) throw new TypeError(`${label}: the value is not an array`)
 			return current
 		}
 		const fresh = (): string => `r${counter++}`
@@ -1435,7 +1475,7 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 			for (const [index, item] of items.entries()) {
 				let key = String(keyOf!(item))
 				if (seen.has(key)) {
-					if (isDevelopment()) throw new TypeError(`useFieldArray(form, "${path}"): the key "${key}" is repeated (rows ${found.indexOf(key)} and ${index}); \`key\` must be unique`)
+					if (isDevelopment()) throw new TypeError(`${label}: the key "${key}" is repeated (rows ${found.indexOf(key)} and ${index}); \`key\` must be unique`)
 					key = `${key}~${index}`
 				}
 				seen.add(key)
@@ -1447,7 +1487,7 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 		const baselineOfRow = (key: string, sub: readonly string[]): unknown => {
 			const at = baselineKeys.value.indexOf(key)
 			if (at < 0) return undefined
-			const list = valueAtPath(baseline.value[root], rest)
+			const list = place.baselineList()
 			return valueAtPath(Array.isArray(list) ? list[at] : undefined, sub)
 		}
 
@@ -1456,17 +1496,17 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 			const cached = record.fields.get(sub)
 			if (cached) return cached
 			const segments = sub === '' ? noSegments : sub.split('.')
-			if (segments.some((segment) => segment === '' || segment === '__proto__')) throw new TypeError(`useFieldArray(form, "${path}"): "${sub}" is not a field path of a row`)
+			if (segments.some((segment) => segment === '' || segment === '__proto__')) throw new TypeError(`${label}: "${sub}" is not a field path of a row`)
 			// `_R` cannot start any other field's segment (an escape is `_` and a lower-case code), and the
 			// key holds no `-`, so the ID of a row never repeats the one of a plain path or of another row.
-			const id = `${formId}-${idSegment(path)}-_R${idSegment(record.key).replaceAll('-', '_19')}${sub === '' ? '' : `-${idSegment(sub)}`}`
+			const id = `${idBase}-_R${idSegment(record.key).replaceAll('-', '_19')}${sub === '' ? '' : `-${idSegment(sub)}`}`
 			const spec: FieldSpec = {
 				root,
 				id,
-				name: () => `${path}.${record.index.value}${sub === '' ? '' : `.${sub}`}`,
-				segments: () => [...rest, String(record.index.value), ...segments],
+				name: () => `${place.path()}.${record.index.value}${sub === '' ? '' : `.${sub}`}`,
+				segments: () => [...place.rest(), String(record.index.value), ...segments],
 				baseline: () => baselineOfRow(record.key, segments),
-				row: { alive: () => !record.disposed, hasBaseline: () => untrack(() => baselineKeys.value).includes(record.key) },
+				row: { alive: () => !record.disposed && !disposed, hasBaseline: () => untrack(() => baselineKeys.value).includes(record.key) },
 			}
 			if (record.disposed) {
 				// A row that was removed answers from what it last held, and owns nothing.
@@ -1490,8 +1530,29 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 			return entry
 		}
 
+		/** The array of a row at `sub`, made once per row and owned by it: it moves with the row and is disposed with it. */
+		const childArray = (record: RowRecord, sub: string, childOptions?: { readonly key?: (item: never) => string | number }): FieldArray<unknown> => {
+			const known = record.arrays.get(sub)
+			if (known) return known.array
+			const segments = sub.split('.')
+			if (segments.some((segment) => segment === '' || segment === '__proto__')) throw new TypeError(`${label}: row.array("${sub}") is not a field path of a row`)
+			if (segments.some((segment) => arrayIndex(segment) !== undefined)) throw new TypeError(`${label}: row.array("${sub}") goes through an array index; only an array that is a property of the row is supported`)
+			// A row that was removed has no array to give: its arrays went with it.
+			if (record.disposed || disposed) return removedArray
+			const childField = rowField(record, sub)
+			const restore = switchOwner(record.owner)
+			let handle: ArrayHandle
+			try {
+				handle = makeArray({ label: `row.array("${sub}")`, root, field: childField, idBase: childField.id, path: () => `${place.path()}.${record.index.value}.${sub}`, rest: () => [...place.rest(), String(record.index.value), ...segments], baselineList: () => baselineOfRow(record.key, segments) }, childOptions)
+			} finally {
+				restore()
+			}
+			record.arrays.set(sub, handle)
+			return handle.array
+		}
+
 		const createRecord = (key: string, index: number): RowRecord => {
-			const record: RowRecord = { key, index: signal(index), fields: new Map(), ids: [], disposed: false, row: undefined as unknown as FieldRow<unknown>, owner: undefined, release: () => {} }
+			const record: RowRecord = { key, index: signal(index), fields: new Map(), arrays: new Map(), ids: [], disposed: false, row: undefined as unknown as FieldRow<unknown>, owner: undefined, release: () => {} }
 			const restore = switchOwner(owner)
 			try {
 				createRoot((release) => {
@@ -1503,6 +1564,7 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 						index: computed(() => record.index.value),
 						value: whole.value,
 						field: (sub: string) => rowField(record, sub),
+						array: (sub: string, childOptions?: { readonly key?: (item: never) => string | number }) => childArray(record, sub, childOptions),
 						remove: () => removeKey(key),
 						error: whole.error,
 						errors: whole.errors,
@@ -1518,6 +1580,8 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 
 		const disposeRecord = (record: RowRecord): void => {
 			record.disposed = true
+			// The arrays inside the row go with it, and so do their rows.
+			for (const child of record.arrays.values()) child.dispose()
 			for (const id of record.ids) fieldIds.delete(id)
 			try {
 				record.release()
@@ -1528,6 +1592,7 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 
 		/** Makes `next` the keys of the rows: new rows get a record, the ones that left are released. */
 		const setKeys = (next: readonly string[]): void => {
+			if (disposed) return
 			if (next.length === keys.length && next.every((key, index) => key === keys[index])) return
 			const staying = new Set(next)
 			for (const [key, record] of records) {
@@ -1546,6 +1611,7 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 
 		/** A write that did not come from an operation: the keys follow the items by position, or by `key`. */
 		const reconcileItems = (items: readonly unknown[]): void => {
+			if (disposed) return
 			setKeys(keyOf ? deriveKeys(items) : items.map((_, index) => keys[index] ?? fresh()))
 		}
 
@@ -1555,7 +1621,7 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 			for (const [index, key] of to.entries()) target.set(key, index)
 			const moved = from.map((key) => target.get(key))
 			if (from.length === to.length && moved.every((now, index) => now === index)) return
-			const prefix = `${path}.`
+			const prefix = `${place.path()}.`
 			const remap = (candidate: string): string | undefined => {
 				if (!candidate.startsWith(prefix)) return candidate
 				const tail = candidate.slice(prefix.length)
@@ -1592,6 +1658,9 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 
 		/** Writes the new items and keys, with the state of every row that stays following it, as one change. */
 		const apply = (nextItems: unknown[], nextKeys: string[]): void => {
+			if (disposed) return
+			const path = place.path()
+			const rest = place.rest()
 			const previousItems = itemsNow()
 			const previousKeys = keys
 			const previousRoot = untrack(() => fields[root]!.value)
@@ -1641,7 +1710,7 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 		const identity = (length: number): number[] => Array.from({ length }, (_, index) => index)
 		const inRange = (operation: string, index: unknown, max: number): index is number => {
 			if (typeof index === 'number' && Number.isInteger(index) && index >= 0 && index <= max) return true
-			if (isDevelopment()) throw new RangeError(`useFieldArray(form, "${path}").${operation}(): the index ${String(index)} is out of range (0 to ${max})`)
+			if (isDevelopment()) throw new RangeError(`${label}.${operation}(): the index ${String(index)} is out of range (0 to ${max})`)
 			return false
 		}
 		const removeAt = (target: number | readonly number[]): void => {
@@ -1661,7 +1730,7 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 			if (at >= 0) removeAt(at)
 		}
 
-		const arrayMessages = computed(() => store.value[path] ?? noStrings)
+		const arrayMessages = computed(() => store.value[place.path()] ?? noStrings)
 		const array = Object.freeze({
 			rows: rowsSignal,
 			length: computed(() => rowsSignal.value.length),
@@ -1711,7 +1780,7 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 				)
 			},
 			replace: (items: readonly unknown[]): void => {
-				if (!Array.isArray(items)) throw new TypeError(`useFieldArray(form, "${path}").replace(): expects an array`)
+				if (!Array.isArray(items)) throw new TypeError(`${label}.replace(): expects an array`)
 				current()
 				run(
 					items,
@@ -1726,29 +1795,50 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 
 		// The rows that exist now, with the keys of the reference, which are the same ones by position.
 		reconcileItems(itemsNow())
-		const base = valueAtPath(
-			untrack(() => baseline.value[root]),
-			rest,
-		)
+		const base = untrack(place.baselineList)
 		const baseItems: readonly unknown[] = Array.isArray(base) ? base : noItems
 		baselineKeys.value = keyOf ? deriveKeys(baseItems) : baseItems.map((_, index) => keys[index] ?? `b${index}`)
 		// A write that does not go through the operations (`form.fields.items.value = …`) moves nothing:
 		// the keys stay with their position, and the state with its index.
-		effect(() => {
+		const stop = effect(() => {
 			const value = lens.value
 			untrack(() => reconcileItems(Array.isArray(value) ? value : noItems))
 		})
-		arrayHooks.add({
+		const hook: ArrayHooks = {
 			root,
 			reconcile: () => reconcileItems(itemsNow()),
 			renew: () => {
+				if (disposed) return
 				const items = itemsNow()
 				setKeys(keyOf ? deriveKeys(items) : items.map(() => fresh()))
 			},
 			rebase: () => {
 				baselineKeys.value = keys.slice()
 			},
-		})
+		}
+		arrayHooks.add(hook)
+		return {
+			array,
+			dispose: () => {
+				if (disposed) return
+				disposed = true
+				stop()
+				arrayHooks.delete(hook)
+				for (const record of records.values()) disposeRecord(record)
+				records.clear()
+			},
+		}
+	}
+
+	/** The field array of the top-level `path`, for `useFieldArray`. */
+	const createArray = (path: string, options?: { readonly key?: (item: never) => string | number }): FieldArray<unknown> => {
+		const known = arrayCache.get(path)
+		if (known) return known
+		const arrayField = field(path)
+		const root = fieldSet.has(path) ? path : rootOf(path)
+		const rest = path === root ? noSegments : path.slice(root.length + 1).split('.')
+		if (rest.some((segment) => arrayIndex(segment) !== undefined)) throw new TypeError(`useFieldArray(): "${path}" goes through an array index; use \`row.array(sub)\` for an array inside a row`)
+		const { array } = makeArray({ label: `useFieldArray(form, "${path}")`, root, field: arrayField, idBase: `${formId}-${idSegment(path)}`, path: () => path, rest: () => rest, baselineList: () => valueAtPath(baseline.value[root], rest) }, options)
 		arrayCache.set(path, array)
 		return array
 	}
@@ -1954,11 +2044,36 @@ interface ArrayHooks {
 	readonly rebase: () => void
 }
 
+/** Where a field array lives: a top-level path, or an array inside a row, whose path follows its parent row. */
+interface ArrayPlace {
+	/** What error messages call the array: `useFieldArray(form, "items")` or `row.array("items")`. */
+	readonly label: string
+	readonly root: string
+	/** The field of the array itself. */
+	readonly field: FormField<unknown>
+	/** The start of the IDs of its rows' fields. */
+	readonly idBase: string
+	/** The dotted path now. */
+	readonly path: () => string
+	/** The segments below the top-level key, now. */
+	readonly rest: () => readonly string[]
+	/** The array of the reference (`initial`, `load` or `commit`) that this one is compared with. */
+	readonly baselineList: () => unknown
+}
+
+/** A field array and what releases it. */
+interface ArrayHandle {
+	readonly array: FieldArray<unknown>
+	readonly dispose: () => void
+}
+
 /** A row of a field array: its key, its index, the fields built for it and the root that owns them. */
 interface RowRecord {
 	readonly key: string
 	readonly index: Signal<number>
 	readonly fields: Map<string, FormField<unknown>>
+	/** The arrays inside the row (`row.array(sub)`), by subpath: they live and die with it. */
+	readonly arrays: Map<string, ArrayHandle>
 	readonly ids: string[]
 	row: FieldRow<unknown>
 	owner: object | undefined
@@ -1968,6 +2083,24 @@ interface RowRecord {
 
 const noItems: readonly unknown[] = Object.freeze([])
 const noRows: readonly FieldRow<unknown>[] = Object.freeze([])
+const noop = (): void => {}
+/** The array that a row already removed gives: no rows and no effect for any operation. */
+const removedArray: FieldArray<unknown> = Object.freeze({
+	rows: signal(noRows),
+	length: signal(0),
+	push: noop,
+	prepend: noop,
+	insert: noop,
+	remove: noop,
+	move: noop,
+	swap: noop,
+	update: noop,
+	replace: noop,
+	error: signal<string | undefined>(undefined),
+	errors: signal<readonly string[]>(noStrings),
+	touched: signal(false),
+	dirty: signal(false),
+})
 /** The field array factory of each form, which `useFieldArray` reaches without a public method on `Form`. */
 const arrayFactories = new WeakMap<object, (path: string, options?: { readonly key?: (item: never) => string | number }) => FieldArray<unknown>>()
 

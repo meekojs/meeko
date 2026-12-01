@@ -136,7 +136,7 @@ Los detalles (los tres modos de `validateOn` y `fieldValidateOn`, el `focusout` 
 
 ## Filas de un array con `useFieldArray`
 
-Desde `1.15`, `useFieldArray(form, path)` devuelve un `FieldArray<Item>` para una ruta del formulario cuyo valor es un array (`"items"`, `"order.items"`; no una ruta que cruce un índice): `rows` (las filas, para `each:of` y `each:key="row.key"`), `length`, las operaciones `push`, `prepend`, `insert(index, item)`, `remove(index | index[])`, `move(from, to)`, `swap(a, b)`, `update(index, item)` y `replace(items)`, y el estado del propio array (`error`, `errors`, `touched`, `dirty`). Cada `FieldRow<Item>` tiene `key`, `index` (señal), `value` (lente del elemento), `field(sub)` (un `FormField` de una subruta del elemento) y `remove()`. Los mensajes, `touched` y `dirty` siguen a su fila al mover, insertar o quitar filas; las claves son `r0`, `r1`… (iguales en SSR y al hidratar) o, con `{ key: (item) => item.id }`, las del elemento.
+Desde `1.15`, `useFieldArray(form, path)` devuelve un `FieldArray<Item>` para una ruta del formulario cuyo valor es un array (`"items"`, `"order.items"`; no una ruta que cruce un índice): `rows` (las filas, para `each:of` y `each:key="row.key"`), `length`, las operaciones `push`, `prepend`, `insert(index, item)`, `remove(index | index[])`, `move(from, to)`, `swap(a, b)`, `update(index, item)` y `replace(items)`, y el estado del propio array (`error`, `errors`, `touched`, `dirty`). Cada `FieldRow<Item>` tiene `key`, `index` (señal), `value` (lente del elemento), `field(sub)` (un `FormField` de una subruta del elemento), `array(sub)` (el `FieldArray` de un array dentro del elemento, que sigue a su fila al reordenar) y `remove()`. Los mensajes, `touched` y `dirty` siguen a su fila al mover, insertar o quitar filas; las claves son `r0`, `r1`… (iguales en SSR y al hidratar) o, con `{ key: (item) => item.id }`, las del elemento.
 
 ```html
 <script lang="ts">
@@ -155,7 +155,7 @@ const items = useFieldArray(form, "items");
 </template>
 ```
 
-Los detalles (estado por fila, claves, IDs frente a `name`, `dirty` por clave y límites) están en [Filas de un array: `useFieldArray`](/docs/framework-api#filas-de-un-array-usefieldarray).
+Los detalles (estado por fila, claves, IDs frente a `name`, `dirty` por clave y límites) están en [Filas de un array: `useFieldArray`](/docs/framework-api#filas-de-un-array-usefieldarray); los arrays dentro de filas (`row.array`), en [Arrays dentro de filas](/docs/framework-api#arrays-dentro-de-filas-rowarray).
 
 ## Ejemplos
 

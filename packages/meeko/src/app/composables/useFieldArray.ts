@@ -1,4 +1,4 @@
-import type { ArrayItem, ArrayPaths, FieldArray, Form } from './useForm'
+import type { ArrayItem, ArrayPaths, FieldArray, Form, RowLevels } from './useForm'
 
 import { fieldArrayOf } from './useForm'
 
@@ -23,9 +23,11 @@ import { fieldArrayOf } from './useForm'
  *   el `<label for>` y el foco sobreviven), y el `focusout` automático lo reconoce. Su `name`
  *   (`items.0.name`) lleva el índice, como necesita el envío nativo, y cambia cuando la fila se mueve.
  * - **Límites.** `path` es una ruta (de primer nivel o anidada, como `order.items`) cuyo valor es un
- *   array y que no cruza ningún índice: los arrays dentro de filas no se admiten (es un error de
- *   tipos). Una escritura que no pasa por las operaciones (`form.fields.items.value = […]`) no mueve
- *   estado: las claves siguen a la posición, o a `key`.
+ *   array y que no cruza ningún índice: un array dentro de una fila no se pide con
+ *   `useFieldArray(form, 'sections.0.items')` (es un error de tipos, porque su índice cambiaría al
+ *   reordenar) sino con `row.array('items')`, que sigue a su fila. Una escritura que no pasa por las
+ *   operaciones (`form.fields.items.value = […]`) no mueve estado: las claves siguen a la posición, o
+ *   a `key`.
  * - Si el array muestra un error propio (por ejemplo «al menos un elemento»), cada operación lo
  *   revalida.
  *
@@ -60,6 +62,6 @@ import { fieldArrayOf } from './useForm'
  * ```
  * @see https://github.com/meekojs/meeko/blob/main/docs/framework-api.md#filas-de-un-array-usefieldarray
  */
-export function useFieldArray<Values, Result, P extends ArrayPaths<Values>>(form: Form<Values, Result>, path: P, options?: { readonly key?: (item: ArrayItem<Values, P>) => string | number }): FieldArray<ArrayItem<Values, P>> {
-	return fieldArrayOf<ArrayItem<Values, P>>(form, path, options)
+export function useFieldArray<Values, Result, P extends ArrayPaths<Values>>(form: Form<Values, Result>, path: P, options?: { readonly key?: (item: ArrayItem<Values, P>) => string | number }): FieldArray<ArrayItem<Values, P>, RowLevels<P>> {
+	return fieldArrayOf<ArrayItem<Values, P>>(form, path, options) as unknown as FieldArray<ArrayItem<Values, P>, RowLevels<P>>
 }

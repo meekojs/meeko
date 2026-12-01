@@ -137,7 +137,7 @@ The details (the three `validateOn` modes, `fieldValidateOn`, the automatic `foc
 
 ## Array rows with `useFieldArray`
 
-Since `1.15`, `useFieldArray(form, path)` returns a `FieldArray<Item>` for a form path whose value is an array (`"items"`, `"order.items"`; not a path that crosses an index): `rows` (the rows, for `each:of` and `each:key="row.key"`), `length`, the operations `push`, `prepend`, `insert(index, item)`, `remove(index | index[])`, `move(from, to)`, `swap(a, b)`, `update(index, item)` and `replace(items)`, and the array's own state (`error`, `errors`, `touched`, `dirty`). Each `FieldRow<Item>` has `key`, `index` (a signal), `value` (a lens of the item), `field(sub)` (a `FormField` of a subpath of the item) and `remove()`. Messages, `touched` and `dirty` follow their row when rows are moved, inserted or removed; keys are `r0`, `r1`… (the same in SSR and when hydrating) or, with `{ key: (item) => item.id }`, the item's own.
+Since `1.15`, `useFieldArray(form, path)` returns a `FieldArray<Item>` for a form path whose value is an array (`"items"`, `"order.items"`; not a path that crosses an index): `rows` (the rows, for `each:of` and `each:key="row.key"`), `length`, the operations `push`, `prepend`, `insert(index, item)`, `remove(index | index[])`, `move(from, to)`, `swap(a, b)`, `update(index, item)` and `replace(items)`, and the array's own state (`error`, `errors`, `touched`, `dirty`). Each `FieldRow<Item>` has `key`, `index` (a signal), `value` (a lens of the item), `field(sub)` (a `FormField` of a subpath of the item), `array(sub)` (the `FieldArray` of an array inside the item, which follows its row when rows are reordered) and `remove()`. Messages, `touched` and `dirty` follow their row when rows are moved, inserted or removed; keys are `r0`, `r1`… (the same in SSR and when hydrating) or, with `{ key: (item) => item.id }`, the item's own.
 
 ```html
 <script lang="ts">
@@ -156,7 +156,7 @@ const items = useFieldArray(form, "items");
 </template>
 ```
 
-The details (per-row state, keys, IDs versus `name`, `dirty` by key and limits) are in [Array rows: `useFieldArray`](/en/docs/framework-api#array-rows-usefieldarray).
+The details (per-row state, keys, IDs versus `name`, `dirty` by key and limits) are in [Array rows: `useFieldArray`](/en/docs/framework-api#array-rows-usefieldarray); arrays inside rows (`row.array`), in [Arrays inside rows](/en/docs/framework-api#arrays-inside-rows-rowarray).
 
 ## Examples
 
