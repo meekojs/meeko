@@ -406,7 +406,7 @@ export default defineServerRuntime<Env>(({ env, production, prerendering }) => {
 
 #### Sesiones en D1
 
-`D1SessionDriver(db, { table? })` implementa `SqlSessionDriver` para `SqlSessionStore`. `replace` es un único `UPDATE … WHERE id = ? AND family_id = ? AND expires_at > ?` que comprueba que haya cambiado exactamente una fila; `revokeFamily` es un `DELETE … WHERE family_id = ?`. `UNIQUE(family_id)` impide un segundo ID activo en la misma familia. `D1SessionDriver.schema(table?)` devuelve el esquema de referencia (con la tabla por defecto `meeko_sessions`):
+`D1SessionDriver(db, { table? })` implementa `SqlSessionDriver` para `SqlSessionStore`. `replace` es un único `UPDATE … WHERE id = ? AND family_id = ? AND expires_at > ?` que comprueba que haya cambiado exactamente una fila; `revokeFamily` es un `DELETE … WHERE family_id = ?`. `UNIQUE(family_id)` impide un segundo ID activo en la misma familia. `D1SessionDriver.schema(table?)` devuelve el esquema de referencia (con la tabla por defecto `meeko_sessions`); desde `1.15` incluye las columnas de [las sesiones de un usuario](#sesiones-de-un-usuario-en-d1):
 
 ```sql
 CREATE TABLE IF NOT EXISTS "meeko_sessions" (
@@ -415,9 +415,14 @@ CREATE TABLE IF NOT EXISTS "meeko_sessions" (
   csrf_token TEXT NOT NULL,
   data_json TEXT NOT NULL,
   created_at INTEGER NOT NULL,
-  expires_at INTEGER NOT NULL
+  expires_at INTEGER NOT NULL,
+  subject_id TEXT,
+  last_seen_at INTEGER,
+  idle_ms INTEGER,
+  user_agent TEXT
 );
 CREATE INDEX IF NOT EXISTS "meeko_sessions_expires_at" ON "meeko_sessions" (expires_at);
+CREATE INDEX IF NOT EXISTS "meeko_sessions_subject_id" ON "meeko_sessions" (subject_id);
 ```
 
 Aplíquelo como migración D1 antes de desplegar: `npx wrangler d1 migrations create <base> meeko_sessions`, copie el SQL en el archivo creado y ejecute `npx wrangler d1 migrations apply <base> --remote` (o `--local` para `wrangler dev`). Las filas caducadas se borran al leerlas; para limpiar el resto, llame a `driver.deleteExpired()` desde un Cron Trigger. D1 no notifica revocaciones a otros aislados: una conexión abierta en otro aislado detecta la revocación al releer la sesión en su siguiente evento (véase [Revocación durante una petición](framework-auth.md#revocación-durante-una-petición)).
@@ -434,6 +439,34 @@ CREATE INDEX IF NOT EXISTS "meeko_rate_limits_window_ends_at" ON "meeko_rate_lim
 ```
 
 La clave es el SHA-256 en base64url (43 caracteres), y cada petición limitada es un único `INSERT … ON CONFLICT(key) DO UPDATE … RETURNING`. Con `rateLimitTable`, `deleteExpired()` borra también los contadores cuya ventana terminó y devuelve el total de filas borradas.
+
+#### Sesiones de un usuario en D1
+
+Desde `1.15`, `D1SessionDriver(db, { userSessions: true })` implementa también `listBySubject`, `revokeSubject` y `touch`, de modo que `SqlSessionStore` admite `create(data, { subject })`, `listSessions`, `revokeOthers`, `revokeAll`, `revokeSession` y `SessionManager.revokeSubject` (véase [Sesiones de un usuario](framework-auth.md#sesiones-de-un-usuario)), y el [cierre por inactividad](framework-auth.md#cierre-por-inactividad). Es opcional porque necesita cuatro columnas: sin la opción, el driver usa las sentencias de siempre, ignora esas columnas aunque existan, y usar esas funciones es un error de configuración.
+
+Una tabla creada con `schema()` desde `1.15` ya tiene las columnas. Una tabla anterior se migra con `D1SessionDriver.userSessionsMigration(table?)`, una sola vez y antes de desplegar con `userSessions: true`:
+
+```sql
+ALTER TABLE "meeko_sessions" ADD COLUMN subject_id TEXT;
+ALTER TABLE "meeko_sessions" ADD COLUMN last_seen_at INTEGER;
+ALTER TABLE "meeko_sessions" ADD COLUMN idle_ms INTEGER;
+ALTER TABLE "meeko_sessions" ADD COLUMN user_agent TEXT;
+CREATE INDEX IF NOT EXISTS "meeko_sessions_subject_id" ON "meeko_sessions" (subject_id);
+```
+
+Las filas existentes siguen siendo sesiones válidas, sin usuario; una de ellas que inicia sesión con `subject` conserva su familia y entra en el índice. Cada operación es una única sentencia, que D1 ejecuta de forma atómica:
+
+- `revokeSubject` es `DELETE … WHERE subject_id = ? AND family_id IS NOT ? RETURNING family_id`: una rotación o un inicio de sesión del mismo usuario ocurre entero antes (y se borra) o después (y sobrevive). Necesita `all()` en las sentencias del binding, que D1 tiene; un `D1DatabaseLike` propio sin él falla con un `TypeError` claro.
+- `touch` es `UPDATE … SET last_seen_at = MAX(COALESCE(last_seen_at, 0), ?) WHERE id = ? AND expires_at > ?`: la actividad nunca retrocede.
+- `replace` sólo da un `subject_id` a una familia que no tenía (`subject_id IS NULL OR subject_id IS ?`).
+
+D1 no caduca filas por sí mismo: `deleteExpired(now?, idleMs?)` borra con `userSessions` también las sesiones inactivas, las que tienen su propia `idle_ms` y, si se pasa el `idleMs` de la aplicación, las demás (con `last_seen_at`, o `created_at` si falta). Entre dos limpiezas, una sesión inactiva ocupa su fila, pero Meeko la rechaza y revoca su familia en cuanto la lee.
+
+```ts
+// En el handler de un Cron Trigger, con el mismo idleMs que el SessionManager:
+const driver = new D1SessionDriver(env.DB, { userSessions: true, rateLimitTable: 'meeko_rate_limits' })
+ctx.waitUntil(driver.deleteExpired(Date.now(), 30 * 60_000))
+```
 
 #### Redis mediante la API REST de Upstash
 

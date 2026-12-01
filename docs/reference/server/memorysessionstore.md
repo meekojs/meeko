@@ -40,14 +40,15 @@ Este runtime arranca en `meeko dev` y en el prerender, y falla a propósito en `
 
 Un `SessionStore<T>` con:
 
-| Miembro                    | Valor                                                                                                                            |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `persistent`               | `false`                                                                                                                          |
-| `developmentOnly`          | `true`                                                                                                                           |
-| `get`, `set`, `delete`     | Lectura y escritura en memoria. `get` borra y omite una sesión caducada o que ya no es la activa de su familia.                  |
-| `replace`, `revokeFamily`  | Atómicos dentro del proceso. `revokeFamily` avisa a los `SessionManager` del mismo proceso suscritos con `subscribeRevocations`. |
-| `rateLimit(key, windowMs)` | Ventana fija en memoria; las ventanas caducadas se liberan solas.                                                                |
-| `close()`                  | Vacía sesiones, familias y contadores.                                                                                           |
+| Miembro                                 | Valor                                                                                                                                            |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `persistent`                            | `false`                                                                                                                                          |
+| `developmentOnly`                       | `true`                                                                                                                                           |
+| `get`, `set`, `delete`                  | Lectura y escritura en memoria. `get` borra y omite una sesión caducada o que ya no es la activa de su familia.                                  |
+| `replace`, `revokeFamily`               | Atómicos dentro del proceso. `revokeFamily` avisa a los `SessionManager` del mismo proceso suscritos con `subscribeRevocations`.                 |
+| `rateLimit(key, windowMs)`              | Ventana fija en memoria; las ventanas caducadas se liberan solas.                                                                                |
+| `listSubject`, `revokeSubject`, `touch` | Desde `1.15`. Índice por usuario y actividad en memoria, atómicos dentro del proceso; `revokeSubject` avisa de cada familia como `revokeFamily`. |
+| `close()`                               | Vacía sesiones, familias, índices de usuario y contadores.                                                                                       |
 
 ## Ejemplos
 

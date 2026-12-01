@@ -1107,6 +1107,11 @@ export interface D1PreparedStatementLike {
 	first<T = Record<string, unknown>>(): Promise<T | null>
 	/** Ejecuta la sentencia; `meta.changes` es el número de filas cambiadas. */
 	run(): Promise<{ readonly meta: { readonly changes: number } }>
+	/**
+	 * Todas las filas (desde `1.15`). Lo usa `D1SessionDriver` con `userSessions`; el binding de D1
+	 * lo tiene.
+	 */
+	all?<T = Record<string, unknown>>(): Promise<{ readonly results: T[] }>
 }
 
 /**
@@ -1143,6 +1148,15 @@ export interface D1SessionDriverOptions {
 	 * aislados; sin ella, se cuentan en la memoria de cada aislado, como hasta `1.6`.
 	 */
 	readonly rateLimitTable?: string
+	/**
+	 * La tabla tiene las columnas `subject_id`, `last_seen_at`, `idle_ms` y `user_agent` (desde
+	 * `1.15`): las de `D1SessionDriver.schema()`, o las que añade `D1SessionDriver.userSessionsMigration()`
+	 * a una tabla anterior. Con ella, el driver implementa `listBySubject`, `revokeSubject` y `touch`,
+	 * de modo que admite `create(data, { subject })`, la gestión de las sesiones de un usuario y el
+	 * cierre por inactividad. Sin ella, el driver no cambia y usar esas funciones es un error de
+	 * configuración.
+	 */
+	readonly userSessions?: boolean
 }
 
 interface D1SessionRow {
@@ -1152,6 +1166,25 @@ interface D1SessionRow {
 	data_json: string
 	created_at: number
 	expires_at: number
+	subject_id?: string | null
+	last_seen_at?: number | null
+	idle_ms?: number | null
+	user_agent?: string | null
+}
+
+function sessionRowOf(row: D1SessionRow): SqlSessionRow {
+	return {
+		id: row.id,
+		familyId: row.family_id,
+		csrfToken: row.csrf_token,
+		dataJson: row.data_json,
+		createdAt: Number(row.created_at),
+		expiresAt: Number(row.expires_at),
+		...(row.subject_id === undefined ? {} : { subjectId: row.subject_id }),
+		...(row.last_seen_at === undefined ? {} : { lastSeenAt: row.last_seen_at === null ? null : Number(row.last_seen_at) }),
+		...(row.idle_ms === undefined ? {} : { idleMs: row.idle_ms === null ? null : Number(row.idle_ms) }),
+		...(row.user_agent === undefined ? {} : { userAgent: row.user_agent }),
+	}
 }
 
 function tableName(value: string | undefined, fallback = 'meeko_sessions'): string {
@@ -1184,6 +1217,18 @@ function tableName(value: string | undefined, fallback = 'meeko_sessions'): stri
 export class D1SessionDriver implements SqlSessionDriver {
 	private readonly table: string
 	private readonly rateLimitTable: string | undefined
+	private readonly userSessions: boolean
+	/**
+	 * Las filas no caducadas de un usuario (desde `1.15`). Sólo existe con la opción `userSessions`.
+	 */
+	readonly listBySubject?: (subjectId: string, now: number) => Promise<SqlSessionRow[]>
+	/**
+	 * Borra las filas de un usuario, salvo una familia, con un único `DELETE … RETURNING family_id`
+	 * (desde `1.15`). Sólo existe con la opción `userSessions`.
+	 */
+	readonly revokeSubject?: (subjectId: string, exceptFamilyId: string | undefined) => Promise<string[]>
+	/** Guarda `last_seen_at` de una fila sin hacerlo retroceder (desde `1.15`). Sólo existe con `userSessions`. */
+	readonly touch?: (id: string, lastSeenAt: number, now: number) => Promise<boolean>
 	/**
 	 * Cuenta una petición en la ventana fija de `key` con una sola sentencia
 	 * `INSERT … ON CONFLICT DO UPDATE … RETURNING` (desde `1.7`). Sólo existe con la opción
@@ -1192,7 +1237,9 @@ export class D1SessionDriver implements SqlSessionDriver {
 	readonly rateLimit?: (key: Uint8Array, windowMs: number, now: number) => Promise<SqlRateLimitRow>
 
 	/**
-	 * Esquema de referencia de la tabla; aplíquelo con una migración de D1 antes de desplegar.
+	 * Esquema de referencia de la tabla; aplíquelo con una migración de D1 antes de desplegar. Desde
+	 * `1.15` incluye las columnas de la opción `userSessions` (`subject_id`, `last_seen_at`, `idle_ms`
+	 * y `user_agent`) y el índice de `subject_id`; sin la opción, el driver las deja vacías.
 	 * @throws {TypeError} Si el nombre de la tabla no es válido.
 	 */
 	static schema(table?: string): string {
@@ -1203,9 +1250,42 @@ export class D1SessionDriver implements SqlSessionDriver {
   csrf_token TEXT NOT NULL,
   data_json TEXT NOT NULL,
   created_at INTEGER NOT NULL,
-  expires_at INTEGER NOT NULL
+  expires_at INTEGER NOT NULL,
+  subject_id TEXT,
+  last_seen_at INTEGER,
+  idle_ms INTEGER,
+  user_agent TEXT
 );
 CREATE INDEX IF NOT EXISTS "${name}_expires_at" ON "${name}" (expires_at);
+CREATE INDEX IF NOT EXISTS "${name}_subject_id" ON "${name}" (subject_id);
+`
+	}
+
+	/**
+	 * Migración de una tabla creada antes de `1.15` con `D1SessionDriver.schema()`: añade las
+	 * columnas `subject_id`, `last_seen_at`, `idle_ms` y `user_agent` y el índice de `subject_id` que
+	 * necesita la opción `userSessions`. Aplíquela una sola vez, en una migración de D1, antes de
+	 * desplegar con `userSessions: true`; las filas existentes siguen siendo válidas, sin usuario.
+	 *
+	 * @param table Nombre de la tabla; por defecto, `meeko_sessions`.
+	 * @returns Las sentencias `ALTER TABLE` y `CREATE INDEX`.
+	 * @throws {TypeError} Si el nombre de la tabla no es válido.
+	 * @since 1.15.0
+	 * @example
+	 * ```ts
+	 * import { D1SessionDriver } from "@meekojs/meeko/cloudflare";
+	 *
+	 * console.log(D1SessionDriver.userSessionsMigration()); // cópielo en una migración de D1
+	 * const driver = new D1SessionDriver(env.DB, { userSessions: true });
+	 * ```
+	 */
+	static userSessionsMigration(table?: string): string {
+		const name = tableName(table)
+		return `ALTER TABLE "${name}" ADD COLUMN subject_id TEXT;
+ALTER TABLE "${name}" ADD COLUMN last_seen_at INTEGER;
+ALTER TABLE "${name}" ADD COLUMN idle_ms INTEGER;
+ALTER TABLE "${name}" ADD COLUMN user_agent TEXT;
+CREATE INDEX IF NOT EXISTS "${name}_subject_id" ON "${name}" (subject_id);
 `
 	}
 
@@ -1239,7 +1319,8 @@ CREATE INDEX IF NOT EXISTS "${name}_window_ends_at" ON "${name}" (window_ends_at
 
 	/**
 	 * @param db Binding de la base de datos D1.
-	 * @param options Tabla de las sesiones.
+	 * @param options Tablas de las sesiones y de los contadores, y si la tabla tiene las columnas de
+	 * `userSessions`.
 	 * @throws {TypeError} Si `db` no es un binding de D1 o la tabla no es válida.
 	 */
 	constructor(
@@ -1249,6 +1330,24 @@ CREATE INDEX IF NOT EXISTS "${name}_window_ends_at" ON "${name}" (window_ends_at
 		if (!db || typeof db.prepare !== 'function') throw new TypeError('D1SessionDriver requires a D1 database binding')
 		this.table = tableName(options.table)
 		this.rateLimitTable = options.rateLimitTable === undefined ? undefined : tableName(options.rateLimitTable)
+		this.userSessions = options.userSessions === true
+		if (this.userSessions) {
+			const table = this.table
+			this.listBySubject = async (subjectId, now) => {
+				const rows = await this.all<D1SessionRow>(this.db.prepare(`SELECT ${this.columns()} FROM "${table}" WHERE subject_id = ? AND expires_at > ?`).bind(subjectId, now))
+				return rows.map(sessionRowOf)
+			}
+			// One statement: D1 runs it atomically, so a rotation or login of the user is either
+			// deleted with the rest or happens after it.
+			this.revokeSubject = async (subjectId, exceptFamilyId) => {
+				const rows = await this.all<{ family_id: string }>(this.db.prepare(`DELETE FROM "${table}" WHERE subject_id = ? AND family_id IS NOT ? RETURNING family_id`).bind(subjectId, exceptFamilyId ?? null))
+				return rows.map((row) => row.family_id)
+			}
+			this.touch = async (id, lastSeenAt, now) => {
+				const result = await this.db.prepare(`UPDATE "${table}" SET last_seen_at = MAX(COALESCE(last_seen_at, 0), ?) WHERE id = ? AND expires_at > ?`).bind(lastSeenAt, id, now).run()
+				return result.meta.changes === 1
+			}
+		}
 		if (this.rateLimitTable !== undefined) {
 			const table = this.rateLimitTable
 			// One statement: a new or ended window restarts at 1; otherwise the count grows and the end stays.
@@ -1265,25 +1364,33 @@ CREATE INDEX IF NOT EXISTS "${name}_window_ends_at" ON "${name}" (window_ends_at
 		}
 	}
 
+	private columns(): string {
+		return this.userSessions ? 'id, family_id, csrf_token, data_json, created_at, expires_at, subject_id, last_seen_at, idle_ms, user_agent' : 'id, family_id, csrf_token, data_json, created_at, expires_at'
+	}
+
+	private async all<R>(statement: D1PreparedStatementLike): Promise<R[]> {
+		if (typeof statement.all !== 'function') throw new TypeError('D1SessionDriver with userSessions needs a D1 binding whose statements implement all()')
+		const { results } = await statement.all<R>()
+		if (!Array.isArray(results)) throw new Error('D1 returned no result rows')
+		return results
+	}
+
 	async read(id: string): Promise<SqlSessionRow | undefined> {
-		const row = await this.db.prepare(`SELECT id, family_id, csrf_token, data_json, created_at, expires_at FROM "${this.table}" WHERE id = ?`).bind(id).first<D1SessionRow>()
-		if (!row) return undefined
-		return {
-			id: row.id,
-			familyId: row.family_id,
-			csrfToken: row.csrf_token,
-			dataJson: row.data_json,
-			createdAt: Number(row.created_at),
-			expiresAt: Number(row.expires_at),
-		}
+		const row = await this.db.prepare(`SELECT ${this.columns()} FROM "${this.table}" WHERE id = ?`).bind(id).first<D1SessionRow>()
+		return row ? sessionRowOf(row) : undefined
 	}
 
 	async write(row: SqlSessionRow): Promise<void> {
 		// A second id in an active family violates UNIQUE(family_id) and fails.
-		const result = await this.db
-			.prepare(`INSERT INTO "${this.table}" (id, family_id, csrf_token, data_json, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?) ` + `ON CONFLICT(id) DO UPDATE SET csrf_token = excluded.csrf_token, data_json = excluded.data_json, expires_at = excluded.expires_at ` + `WHERE "${this.table}".family_id = excluded.family_id`)
-			.bind(row.id, row.familyId, row.csrfToken, row.dataJson, row.createdAt, row.expiresAt)
-			.run()
+		const result = this.userSessions
+			? await this.db
+					.prepare(`INSERT INTO "${this.table}" (id, family_id, csrf_token, data_json, created_at, expires_at, subject_id, last_seen_at, idle_ms, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ` + `ON CONFLICT(id) DO UPDATE SET csrf_token = excluded.csrf_token, data_json = excluded.data_json, expires_at = excluded.expires_at, subject_id = excluded.subject_id, last_seen_at = excluded.last_seen_at, idle_ms = excluded.idle_ms, user_agent = excluded.user_agent ` + `WHERE "${this.table}".family_id = excluded.family_id`)
+					.bind(row.id, row.familyId, row.csrfToken, row.dataJson, row.createdAt, row.expiresAt, row.subjectId ?? null, row.lastSeenAt ?? null, row.idleMs ?? null, row.userAgent ?? null)
+					.run()
+			: await this.db
+					.prepare(`INSERT INTO "${this.table}" (id, family_id, csrf_token, data_json, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?) ` + `ON CONFLICT(id) DO UPDATE SET csrf_token = excluded.csrf_token, data_json = excluded.data_json, expires_at = excluded.expires_at ` + `WHERE "${this.table}".family_id = excluded.family_id`)
+					.bind(row.id, row.familyId, row.csrfToken, row.dataJson, row.createdAt, row.expiresAt)
+					.run()
 		if (result.meta.changes !== 1) throw new Error('Session id cannot change family')
 	}
 
@@ -1292,6 +1399,14 @@ CREATE INDEX IF NOT EXISTS "${name}_window_ends_at" ON "${name}" (window_ends_at
 	}
 
 	async replace(previousId: string, row: SqlSessionRow, now: number): Promise<boolean> {
+		if (this.userSessions) {
+			// A family takes a subject only when it has none; SessionHandle starts a new family otherwise.
+			const result = await this.db
+				.prepare(`UPDATE "${this.table}" SET id = ?, csrf_token = ?, data_json = ?, created_at = ?, expires_at = ?, subject_id = ?, last_seen_at = ?, idle_ms = ?, user_agent = ? WHERE id = ? AND family_id = ? AND expires_at > ? AND (subject_id IS NULL OR subject_id IS ?)`)
+				.bind(row.id, row.csrfToken, row.dataJson, row.createdAt, row.expiresAt, row.subjectId ?? null, row.lastSeenAt ?? null, row.idleMs ?? null, row.userAgent ?? null, previousId, row.familyId, now, row.subjectId ?? null)
+				.run()
+			return result.meta.changes === 1
+		}
 		const result = await this.db.prepare(`UPDATE "${this.table}" SET id = ?, csrf_token = ?, data_json = ?, created_at = ?, expires_at = ? WHERE id = ? AND family_id = ? AND expires_at > ?`).bind(row.id, row.csrfToken, row.dataJson, row.createdAt, row.expiresAt, previousId, row.familyId, now).run()
 		return result.meta.changes === 1
 	}
@@ -1303,10 +1418,21 @@ CREATE INDEX IF NOT EXISTS "${name}_window_ends_at" ON "${name}" (window_ends_at
 	/**
 	 * Borra las filas caducadas, por ejemplo desde un Cron Trigger, y desde `1.7` también los
 	 * contadores de `rateLimit` cuya ventana terminó si hay `rateLimitTable`; devuelve cuántas filas
-	 * borró en total.
+	 * borró en total. Desde `1.15`, con `userSessions` borra además las sesiones inactivas: las que
+	 * tienen su propia `idle_ms` y, si se pasa `idleMs` (el `SessionManager.idleMs` de la aplicación),
+	 * también las demás.
+	 * @param now Instante de referencia, en milisegundos desde la época.
+	 * @param idleMs Inactividad máxima por defecto de la aplicación, si la tiene.
+	 * @throws {RangeError} Si `idleMs` no es un entero positivo.
 	 */
-	async deleteExpired(now: number = Date.now()): Promise<number> {
-		const result = await this.db.prepare(`DELETE FROM "${this.table}" WHERE expires_at <= ?`).bind(now).run()
+	async deleteExpired(now: number = Date.now(), idleMs?: number): Promise<number> {
+		if (idleMs !== undefined && (!Number.isSafeInteger(idleMs) || idleMs <= 0)) throw new RangeError('Invalid session idle timeout')
+		const result = this.userSessions
+			? await this.db
+					.prepare(`DELETE FROM "${this.table}" WHERE expires_at <= ? OR (COALESCE(idle_ms, ?) IS NOT NULL AND COALESCE(last_seen_at, created_at) + COALESCE(idle_ms, ?) <= ?)`)
+					.bind(now, idleMs ?? null, idleMs ?? null, now)
+					.run()
+			: await this.db.prepare(`DELETE FROM "${this.table}" WHERE expires_at <= ?`).bind(now).run()
 		if (this.rateLimitTable === undefined) return result.meta.changes
 		const counters = await this.db.prepare(`DELETE FROM "${this.rateLimitTable}" WHERE window_ends_at <= ?`).bind(now).run()
 		return result.meta.changes + counters.meta.changes

@@ -14,12 +14,15 @@ related:
   - "@meekojs/meeko/cloudflare#createWorker"
   - docs/framework.md#sesiones-en-d1
   - docs/framework.md#rate-limit-en-sql
+  - docs/framework-deployment.md#sesiones-de-un-usuario-en-d1
   - docs/framework.md#cloudflare-workers
 ---
 
 `D1SessionDriver(db, options)` implementa `SqlSessionDriver` sobre un binding de D1, para usarlo con `SqlSessionStore`. Cada operación es una sola sentencia: `replace` es un `UPDATE … WHERE id = ? AND family_id = ? AND expires_at > ?` que exige cambiar exactamente una fila, `revokeFamily` un `DELETE … WHERE family_id = ?`, y `UNIQUE(family_id)` impide un segundo ID activo en una familia.
 
 Desde `1.7`, con `rateLimitTable`, implementa también `rateLimit` con un único `INSERT … ON CONFLICT(key) DO UPDATE … RETURNING`, y los contadores de `rateLimit` de API y RPC se comparten entre todos los aislados en lugar de vivir en la memoria de cada uno.
+
+Desde `1.15`, con `userSessions: true`, implementa `listBySubject`, `revokeSubject` (un único `DELETE … RETURNING family_id`) y `touch`, de modo que admite las sesiones de un usuario (`create(data, { subject })`, `listSessions`, `revokeOthers`, `revokeAll`) y el cierre por inactividad (`idleMs`).
 
 ## Uso
 
@@ -43,11 +46,12 @@ export default defineServerRuntime<Env>(({ env, production, prerendering }) => {
 
 `new D1SessionDriver(db, options?)`:
 
-| Parámetro                | Tipo             | Por defecto        | Descripción                                                                                                                             |
-| ------------------------ | ---------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `db`                     | `D1DatabaseLike` | obligatorio        | El binding de D1 (`env.DB`).                                                                                                            |
-| `options.table`          | `string`         | `"meeko_sessions"` | La tabla de las sesiones, creada con `D1SessionDriver.schema(table)`.                                                                   |
-| `options.rateLimitTable` | `string`         | ninguna            | Desde `1.7`. La tabla de los contadores, creada con `D1SessionDriver.rateLimitSchema(table)`. Sin ella, el driver no tiene `rateLimit`. |
+| Parámetro                | Tipo             | Por defecto        | Descripción                                                                                                                                                        |
+| ------------------------ | ---------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `db`                     | `D1DatabaseLike` | obligatorio        | El binding de D1 (`env.DB`).                                                                                                                                       |
+| `options.table`          | `string`         | `"meeko_sessions"` | La tabla de las sesiones, creada con `D1SessionDriver.schema(table)`.                                                                                              |
+| `options.rateLimitTable` | `string`         | ninguna            | Desde `1.7`. La tabla de los contadores, creada con `D1SessionDriver.rateLimitSchema(table)`. Sin ella, el driver no tiene `rateLimit`.                            |
+| `options.userSessions`   | `boolean`        | `false`            | Desde `1.15`. La tabla tiene las columnas `subject_id`, `last_seen_at`, `idle_ms` y `user_agent`; el driver implementa `listBySubject`, `revokeSubject` y `touch`. |
 
 Los nombres de tabla son identificadores SQL: letra o `_` seguidos de letras, dígitos o `_`, hasta 63 caracteres.
 
@@ -55,11 +59,12 @@ Los nombres de tabla son identificadores SQL: letra o `_` seguidos de letras, d�
 
 Un `SqlSessionDriver` con `read`, `write`, `remove`, `replace`, `revokeFamily`, `rateLimit` (con `rateLimitTable`) y:
 
-| Miembro                                   | Descripción                                                                                                            |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `deleteExpired(now?)`                     | Borra las sesiones caducadas y, desde `1.7`, los contadores cuya ventana terminó; devuelve el total de filas borradas. |
-| `D1SessionDriver.schema(table?)`          | El `CREATE TABLE` y el índice de las sesiones.                                                                         |
-| `D1SessionDriver.rateLimitSchema(table?)` | Desde `1.7`. El `CREATE TABLE … WITHOUT ROWID` y el índice de los contadores.                                          |
+| Miembro                                         | Descripción                                                                                                                                                                                                                             |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `deleteExpired(now?, idleMs?)`                  | Borra las sesiones caducadas, desde `1.7` los contadores cuya ventana terminó y, desde `1.15` con `userSessions`, las sesiones inactivas (las que tienen su `idle_ms` y, con `idleMs`, las demás); devuelve el total de filas borradas. |
+| `D1SessionDriver.schema(table?)`                | El `CREATE TABLE` y los índices de las sesiones; desde `1.15`, con las columnas de `userSessions`.                                                                                                                                      |
+| `D1SessionDriver.userSessionsMigration(table?)` | Desde `1.15`. Los `ALTER TABLE` y el índice que añaden las columnas de `userSessions` a una tabla anterior.                                                                                                                             |
+| `D1SessionDriver.rateLimitSchema(table?)`       | Desde `1.7`. El `CREATE TABLE … WITHOUT ROWID` y el índice de los contadores.                                                                                                                                                           |
 
 ```sql
 CREATE TABLE IF NOT EXISTS "meeko_sessions" (
@@ -68,9 +73,14 @@ CREATE TABLE IF NOT EXISTS "meeko_sessions" (
   csrf_token TEXT NOT NULL,
   data_json TEXT NOT NULL,
   created_at INTEGER NOT NULL,
-  expires_at INTEGER NOT NULL
+  expires_at INTEGER NOT NULL,
+  subject_id TEXT,
+  last_seen_at INTEGER,
+  idle_ms INTEGER,
+  user_agent TEXT
 );
 CREATE INDEX IF NOT EXISTS "meeko_sessions_expires_at" ON "meeko_sessions" (expires_at);
+CREATE INDEX IF NOT EXISTS "meeko_sessions_subject_id" ON "meeko_sessions" (subject_id);
 
 CREATE TABLE IF NOT EXISTS "meeko_rate_limits" (
   key TEXT PRIMARY KEY NOT NULL,
@@ -104,6 +114,23 @@ export default defineMeekoConfig({
   },
 });
 ```
+
+### Sesiones de un usuario en una tabla anterior a 1.15
+
+```sh
+npx wrangler d1 migrations create mi-app meeko_user_sessions
+# copie D1SessionDriver.userSessionsMigration() en el archivo creado
+npx wrangler d1 migrations apply mi-app --remote
+```
+
+<!-- no-check -->
+
+```ts
+const store = new SqlSessionStore(new D1SessionDriver(env.DB, { userSessions: true }));
+const sessions = new SessionManager({ store, production, idleMs: 30 * 60 * 1000 });
+```
+
+Despliegue `userSessions: true` sólo después de migrar: sin las columnas, cada lectura falla. Las filas existentes siguen siendo sesiones válidas, sin usuario.
 
 ### Limpieza con un Cron Trigger
 

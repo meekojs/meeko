@@ -5,6 +5,7 @@ import type { SessionRecord, SessionStore } from './sessions'
 
 import { serializeJson } from '../../core/server'
 import { RedisChannelSubscriptions } from './redis-pubsub'
+import { isValidSessionSubject, sessionDigest } from './sessions'
 
 /**
  * Interfaz mínima de un cliente Redis para {@link RedisSessionStore}: `get`, `set` con `PX`, `del` y
@@ -76,8 +77,54 @@ function decodeRecord<T>(value: string, id: string): SessionRecord<T> {
 	if (candidate.id !== id || typeof candidate.csrfToken !== 'string' || !Object.hasOwn(candidate, 'data') || typeof candidate.createdAt !== 'number' || typeof candidate.expiresAt !== 'number' || !Number.isFinite(candidate.createdAt) || !Number.isFinite(candidate.expiresAt) || (candidate.familyId !== undefined && (typeof candidate.familyId !== 'string' || candidate.familyId.length === 0))) {
 		throw new Error('Corrupt session record')
 	}
+	if ((candidate.subject !== undefined && !isValidSessionSubject(candidate.subject)) || (candidate.lastSeenAt !== undefined && (typeof candidate.lastSeenAt !== 'number' || !Number.isFinite(candidate.lastSeenAt))) || (candidate.idleMs !== undefined && (typeof candidate.idleMs !== 'number' || !Number.isSafeInteger(candidate.idleMs) || candidate.idleMs <= 0)) || (candidate.userAgent !== undefined && typeof candidate.userAgent !== 'string')) {
+		throw new Error('Corrupt session record')
+	}
 	return candidate as SessionRecord<T>
 }
+
+/** A record read without knowing its id in advance, as the subject scripts return them. */
+function decodeStoredRecord<T>(value: unknown): SessionRecord<T> {
+	if (typeof value !== 'string') throw new Error('Corrupt session record')
+	let id: unknown
+	try {
+		id = (JSON.parse(value) as { id?: unknown } | null)?.id
+	} catch {
+		throw new Error('Corrupt session record')
+	}
+	if (typeof id !== 'string') throw new Error('Corrupt session record')
+	return decodeRecord<T>(value, id)
+}
+
+/**
+ * Milliseconds a Redis key of `record` lives: until its absolute expiry, or less with its own idle
+ * timeout. The manager's idle timeout shortens it on the first touch.
+ */
+function redisLifetime(record: SessionRecord<unknown>, now: number): number {
+	const absolute = record.expiresAt - now
+	return typeof record.idleMs === 'number' && Number.isSafeInteger(record.idleMs) && record.idleMs > 0 ? Math.min(absolute, record.idleMs) : absolute
+}
+
+/**
+ * Lua shared by the set and replace scripts: adds the family (`family`) to the subject index
+ * (`index`), keeps the index alive as long as its longest session (`lifetime`, in ms) and drops the
+ * members whose family no longer has an active id, so the set stays as small as the user's sessions.
+ */
+function indexSubjectLua(index: string, family: string, lifetime: string, prefix: string): string {
+	return `if ${index} then redis.call('SADD', ${index}, ${family}) if redis.call('PTTL', ${index}) < tonumber(${lifetime}) then redis.call('PEXPIRE', ${index}, ${lifetime}) end for _, member in ipairs(redis.call('SMEMBERS', ${index})) do if member ~= ${family} and redis.call('EXISTS', ${prefix} .. 'family:' .. member) == 0 then redis.call('SREM', ${index}, member) end end end`
+}
+
+// The subject scripts read each member's active record and keep only those whose own `subject`
+// matches: a stale member, or one left by a family that ended, is dropped instead of trusted.
+const ownedRecordLua = "local active = redis.call('GET', ARGV[1] .. 'family:' .. family) local raw = active and redis.call('GET', ARGV[1] .. active) local owned = false if raw then local ok, record = pcall(cjson.decode, raw) owned = ok and type(record) == 'table' and record.subject == ARGV[2] and (record.familyId or record.id) == family end"
+
+const listSubjectScript = `-- meeko:session:list-subject\nlocal found = {} for _, family in ipairs(redis.call('SMEMBERS', KEYS[1])) do ${ownedRecordLua} if owned then found[#found + 1] = raw else redis.call('SREM', KEYS[1], family) end end return found`
+
+const revokeSubjectScript = `-- meeko:session:revoke-subject\nlocal revoked = {} for _, family in ipairs(redis.call('SMEMBERS', KEYS[1])) do if family ~= ARGV[3] then ${ownedRecordLua} if owned then redis.call('DEL', ARGV[1] .. active) redis.call('DEL', ARGV[1] .. 'family:' .. family) redis.call('PUBLISH', ARGV[4], family) revoked[#revoked + 1] = family end redis.call('SREM', KEYS[1], family) end end return revoked`
+
+// Compare-and-set on the raw record: Lua never re-encodes the JSON, which cjson would alter (number
+// precision, empty arrays). 0: gone or no longer active; 1: touched; 2: another request touched it first.
+const touchScript = "-- meeko:session:touch\nlocal current = redis.call('GET', KEYS[1]) if not current then return 0 end local active = redis.call('GET', KEYS[2]) if active and active ~= ARGV[4] then return 0 end if current ~= ARGV[1] then return 2 end redis.call('SET', KEYS[1], ARGV[2], 'PX', ARGV[3]) if active then redis.call('PEXPIRE', KEYS[2], ARGV[3]) end return 1"
 
 /**
  * Store de sesiones persistente en Redis: la caducidad la gestiona Redis, `replace` y
@@ -147,6 +194,10 @@ export class RedisSessionStore<T = unknown> implements SessionStore<T> {
 	private familyKey(id: string): string {
 		return `${this.options.prefix}family:${id}`
 	}
+	/** The subject's index: a set of family ids, keyed by a digest so no user id appears in key names. */
+	private async subjectKey(subject: string): Promise<string> {
+		return `${this.options.prefix}subject:${await sessionDigest(subject)}`
+	}
 	async get(id: string): Promise<SessionRecord<T> | undefined> {
 		const value = await this.client.get(this.key(id))
 		if (value === null) return undefined
@@ -161,10 +212,18 @@ export class RedisSessionStore<T = unknown> implements SessionStore<T> {
 		return undefined
 	}
 	async set(record: SessionRecord<T>): Promise<void> {
-		const ttlMs = record.expiresAt - Date.now()
+		const now = Date.now()
+		const ttlMs = record.expiresAt - now
 		if (!Number.isSafeInteger(ttlMs) || ttlMs <= 0) throw new RangeError('Session must have a future expiration')
 		const familyId = record.familyId ?? record.id
-		const result = await this.client.eval("-- meeko:session:set\nlocal prior = redis.call('GET', KEYS[1]) if prior then local old = cjson.decode(prior) if (old.familyId or old.id) ~= ARGV[4] then return 0 end end local active = redis.call('GET', KEYS[2]) if active and active ~= ARGV[2] then return 0 end redis.call('SET', KEYS[1], ARGV[1], 'PX', ARGV[3]) redis.call('SET', KEYS[2], ARGV[2], 'PX', ARGV[3]) return 1", { keys: [this.key(record.id), this.familyKey(familyId)], arguments: [serializeJson({ ...record, familyId }), record.id, String(ttlMs), familyId] })
+		const keys = [this.key(record.id), this.familyKey(familyId)]
+		const args = [serializeJson({ ...record, familyId }), record.id, String(redisLifetime(record, now)), familyId]
+		// The subject index changes in the same script as the session: revokeSubject sees both or neither.
+		if (record.subject !== undefined) {
+			keys.push(await this.subjectKey(record.subject))
+			args.push(String(ttlMs), this.options.prefix)
+		}
+		const result = await this.client.eval(`-- meeko:session:set\nlocal prior = redis.call('GET', KEYS[1]) if prior then local old = cjson.decode(prior) if (old.familyId or old.id) ~= ARGV[4] then return 0 end end local active = redis.call('GET', KEYS[2]) if active and active ~= ARGV[2] then return 0 end redis.call('SET', KEYS[1], ARGV[1], 'PX', ARGV[3]) redis.call('SET', KEYS[2], ARGV[2], 'PX', ARGV[3]) ${indexSubjectLua('KEYS[3]', 'ARGV[4]', 'ARGV[5]', 'ARGV[6]')} return 1`, { keys, arguments: args })
 		if (result !== 1) throw new Error('Session family already has an active id')
 	}
 	async delete(id: string): Promise<void> {
@@ -174,12 +233,55 @@ export class RedisSessionStore<T = unknown> implements SessionStore<T> {
 		await this.client.eval("-- meeko:session:delete\nlocal raw = redis.call('GET', KEYS[1]) if not raw then return 0 end local active = redis.call('GET', KEYS[2]) redis.call('DEL', KEYS[1]) if active == ARGV[1] then redis.call('DEL', KEYS[2]) end return 1", { keys: [this.key(id), this.familyKey(record.familyId ?? id)], arguments: [id] })
 	}
 	async replace(previousId: string, record: SessionRecord<T>): Promise<boolean> {
-		const ttlMs = record.expiresAt - Date.now()
+		const now = Date.now()
+		const ttlMs = record.expiresAt - now
 		if (!Number.isSafeInteger(ttlMs) || ttlMs <= 0) throw new RangeError('Session must have a future expiration')
 		if (!record.familyId) throw new Error('Rotated session requires a family id')
-		const result = await this.client.eval("-- meeko:session:replace\nlocal raw = redis.call('GET', KEYS[1]) if not raw then return 0 end local previous = cjson.decode(raw) local family = previous.familyId or previous.id if family ~= ARGV[3] or previous.expiresAt <= tonumber(ARGV[4]) then return 0 end local active = redis.call('GET', KEYS[3]) if active and active ~= ARGV[2] then return 0 end redis.call('SET', KEYS[2], ARGV[1], 'PX', ARGV[5]) redis.call('SET', KEYS[3], ARGV[6], 'PX', ARGV[5]) redis.call('DEL', KEYS[1]) return 1", { keys: [this.key(previousId), this.key(record.id), this.familyKey(record.familyId)], arguments: [serializeJson(record), previousId, record.familyId, String(Date.now()), String(ttlMs), record.id] })
+		const keys = [this.key(previousId), this.key(record.id), this.familyKey(record.familyId)]
+		const args = [serializeJson(record), previousId, record.familyId, String(now), String(redisLifetime(record, now)), record.id]
+		if (record.subject !== undefined) {
+			keys.push(await this.subjectKey(record.subject))
+			args.push(String(ttlMs), this.options.prefix, record.subject)
+		}
+		// A family takes a subject only when it has none: SessionHandle starts a new family otherwise.
+		const result = await this.client.eval(`-- meeko:session:replace\nlocal raw = redis.call('GET', KEYS[1]) if not raw then return 0 end local previous = cjson.decode(raw) local family = previous.familyId or previous.id if family ~= ARGV[3] or previous.expiresAt <= tonumber(ARGV[4]) then return 0 end if previous.subject and previous.subject ~= ARGV[9] then return 0 end local active = redis.call('GET', KEYS[3]) if active and active ~= ARGV[2] then return 0 end redis.call('SET', KEYS[2], ARGV[1], 'PX', ARGV[5]) redis.call('SET', KEYS[3], ARGV[6], 'PX', ARGV[5]) redis.call('DEL', KEYS[1]) ${indexSubjectLua('KEYS[4]', 'ARGV[3]', 'ARGV[7]', 'ARGV[8]')} return 1`, { keys, arguments: args })
 		if (result !== 0 && result !== 1) throw new Error('Unexpected Redis rotation result')
 		return result === 1
+	}
+	/**
+	 * Las sesiones activas de `subject` (desde `1.15`), leídas con un script del índice
+	 * `<prefix>subject:<SHA-256 del usuario>`, que de paso quita las familias que ya terminaron.
+	 */
+	async listSubject(subject: string): Promise<SessionRecord<T>[]> {
+		const result = await this.client.eval(listSubjectScript, { keys: [await this.subjectKey(subject)], arguments: [this.options.prefix, subject] })
+		if (!Array.isArray(result)) throw new Error('Unexpected Redis subject listing result')
+		const now = Date.now()
+		return result.map((raw: unknown) => decodeStoredRecord<T>(raw)).filter((record) => record.expiresAt > now)
+	}
+	/**
+	 * Revoca en un único script atómico todas las familias de `subject` salvo `exceptFamilyId`, y
+	 * publica cada una en `<prefix>revoked` como `revokeFamily` (desde `1.15`).
+	 */
+	async revokeSubject(subject: string, exceptFamilyId?: string): Promise<string[]> {
+		const result = await this.client.eval(revokeSubjectScript, { keys: [await this.subjectKey(subject)], arguments: [this.options.prefix, subject, exceptFamilyId ?? '', this.revocationChannel()] })
+		if (!Array.isArray(result) || result.some((familyId: unknown) => typeof familyId !== 'string')) throw new Error('Unexpected Redis subject revocation result')
+		return result as string[]
+	}
+	/**
+	 * Guarda `lastSeenAt` en la sesión activa `id` con una comparación e intercambio atómicos, y
+	 * acorta la caducidad de la sesión y de su familia a `min(caducidad absoluta, idleMs)` (desde `1.15`).
+	 */
+	async touch(id: string, lastSeenAt: number, idleMs?: number): Promise<boolean> {
+		const raw = await this.client.get(this.key(id))
+		if (raw === null) return false
+		const record = decodeRecord<T>(raw, id)
+		const now = Date.now()
+		const absolute = record.expiresAt - now
+		if (!Number.isSafeInteger(absolute) || absolute <= 0) return false
+		const lifetime = idleMs !== undefined && Number.isSafeInteger(idleMs) && idleMs > 0 ? Math.min(absolute, idleMs) : absolute
+		const result = await this.client.eval(touchScript, { keys: [this.key(id), this.familyKey(record.familyId ?? id)], arguments: [raw, serializeJson({ ...record, lastSeenAt: Math.max(lastSeenAt, record.lastSeenAt ?? 0) }), String(lifetime), id] })
+		if (result !== 0 && result !== 1 && result !== 2) throw new Error('Unexpected Redis touch result')
+		return result !== 0
 	}
 	async revokeFamily(familyId: string): Promise<void> {
 		await this.client.eval("-- meeko:session:revoke-family\nlocal active = redis.call('GET', KEYS[1]) if active then redis.call('DEL', ARGV[1] .. active) redis.call('DEL', KEYS[1]) else redis.call('DEL', ARGV[1] .. ARGV[2]) end redis.call('PUBLISH', ARGV[3], ARGV[2]) return 1", { keys: [this.familyKey(familyId)], arguments: [this.options.prefix, familyId, this.revocationChannel()] })
@@ -227,6 +329,17 @@ export interface SqlSessionRow {
 	createdAt: number
 	/** Caducidad, en milisegundos desde la época. */
 	expiresAt: number
+	/**
+	 * Usuario de la sesión, columna `subject_id` con índice (desde `1.15`). `null` o ausente en las
+	 * sesiones sin usuario. Un driver con `listBySubject` debe guardarlo en `write` y `replace`.
+	 */
+	subjectId?: string | null
+	/** Última actividad, columna `last_seen_at` (desde `1.15`); la escribe `write`, `replace` y `touch`. */
+	lastSeenAt?: number | null
+	/** Inactividad máxima propia de la sesión, columna `idle_ms` (desde `1.15`). */
+	idleMs?: number | null
+	/** `User-Agent` recortado de la petición que creó la sesión, columna `user_agent` (desde `1.15`). */
+	userAgent?: string | null
 }
 
 /**
@@ -297,6 +410,78 @@ export interface SqlSessionDriver {
 	 * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#rate-limit-en-sql
 	 */
 	rateLimit?(key: Uint8Array, windowMs: number, now: number): Promise<SqlRateLimitRow>
+	/**
+	 * Lee las filas no caducadas (`expires_at > now`) del usuario `subjectId` (desde `1.15`).
+	 * Opcional, junto con `revokeSubject`: con ambos, {@link SqlSessionStore} admite
+	 * `create(data, { subject })` y la gestión de las sesiones de un usuario; sin ellos, usarla es un
+	 * error de configuración. Exige las columnas `subject_id` (con índice), `last_seen_at`, `idle_ms`
+	 * y `user_agent`, que `read`, `write` y `replace` deben transferir.
+	 *
+	 * @param subjectId Usuario de las sesiones.
+	 * @param now Instante de la lectura, en milisegundos desde la época.
+	 * @returns Las filas del usuario, en cualquier orden.
+	 * @since 1.15.0
+	 * @example
+	 * ```ts
+	 * import type { SqlSessionDriver } from "@meekojs/meeko/server";
+	 *
+	 * const listBySubject: SqlSessionDriver["listBySubject"] = async (subjectId, now) => {
+	 *   const { rows } = await pool.query("SELECT * FROM meeko_sessions WHERE subject_id = $1 AND expires_at > $2", [subjectId, now]);
+	 *   return rows.map(fromDatabase);
+	 * };
+	 * ```
+	 * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth.md#sesiones-de-un-usuario-en-sql
+	 */
+	listBySubject?(subjectId: string, now: number): Promise<SqlSessionRow[]>
+	/**
+	 * Borra con una única sentencia atómica las filas del usuario `subjectId`, salvo la de la familia
+	 * `exceptFamilyId` si se indica, y devuelve los `family_id` borrados (desde `1.15`), por ejemplo
+	 * con `DELETE … RETURNING family_id`. Opcional, junto con `listBySubject`.
+	 *
+	 * @param subjectId Usuario de las sesiones.
+	 * @param exceptFamilyId Familia que se conserva, o `undefined`.
+	 * @returns Las familias revocadas.
+	 * @since 1.15.0
+	 * @example
+	 * ```ts
+	 * import type { SqlSessionDriver } from "@meekojs/meeko/server";
+	 *
+	 * const revokeSubject: SqlSessionDriver["revokeSubject"] = async (subjectId, exceptFamilyId) => {
+	 *   const { rows } = await pool.query<{ family_id: string }>(
+	 *     "DELETE FROM meeko_sessions WHERE subject_id = $1 AND family_id IS DISTINCT FROM $2 RETURNING family_id",
+	 *     [subjectId, exceptFamilyId ?? null],
+	 *   );
+	 *   return rows.map((row) => row.family_id);
+	 * };
+	 * ```
+	 * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth.md#sesiones-de-un-usuario-en-sql
+	 */
+	revokeSubject?(subjectId: string, exceptFamilyId: string | undefined): Promise<string[]>
+	/**
+	 * Guarda `last_seen_at` de la fila `id` si no ha caducado (`expires_at > now`), sin retroceder
+	 * nunca, y resuelve si la fila existía (desde `1.15`). Opcional: lo exige el cierre por
+	 * inactividad (`idleMs`), y con él también se registra la actividad de las sesiones con usuario.
+	 *
+	 * @param id ID de la sesión.
+	 * @param lastSeenAt Instante de la actividad.
+	 * @param now Instante de la escritura, en milisegundos desde la época.
+	 * @returns `false` si la fila ya no existe o caducó.
+	 * @since 1.15.0
+	 * @example
+	 * ```ts
+	 * import type { SqlSessionDriver } from "@meekojs/meeko/server";
+	 *
+	 * const touch: SqlSessionDriver["touch"] = async (id, lastSeenAt, now) => {
+	 *   const result = await pool.query(
+	 *     "UPDATE meeko_sessions SET last_seen_at = GREATEST(COALESCE(last_seen_at, 0), $2) WHERE id = $1 AND expires_at > $3",
+	 *     [id, lastSeenAt, now],
+	 *   );
+	 *   return result.rowCount === 1;
+	 * };
+	 * ```
+	 * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth.md#cierre-por-inactividad
+	 */
+	touch?(id: string, lastSeenAt: number, now: number): Promise<boolean>
 	/** Cierra la conexión; sólo se usa con `closeDriver`. */
 	close?(): Promise<void>
 }
@@ -364,10 +549,23 @@ export class SqlSessionStore<T = unknown> implements SessionStore<T> {
 	 */
 	readonly rateLimit?: (key: string, windowMs: number) => Promise<RateLimitHit>
 	/**
-	 * @param driver Driver con `replace` y `revokeFamily` atómicos, y `rateLimit` opcional.
+	 * Las sesiones activas de un usuario, con `SqlSessionDriver.listBySubject` (desde `1.15`). Sólo
+	 * existe si el driver implementa `listBySubject` y `revokeSubject`.
+	 */
+	readonly listSubject?: (subject: string) => Promise<SessionRecord<T>[]>
+	/**
+	 * Revoca las sesiones de un usuario con `SqlSessionDriver.revokeSubject` (desde `1.15`). Sólo
+	 * existe si el driver implementa `listBySubject` y `revokeSubject`.
+	 */
+	readonly revokeSubject?: (subject: string, exceptFamilyId?: string) => Promise<string[]>
+	/** Registra actividad con `SqlSessionDriver.touch` (desde `1.15`). Sólo existe si el driver lo implementa. */
+	readonly touch?: (id: string, lastSeenAt: number) => Promise<boolean>
+	/**
+	 * @param driver Driver con `replace` y `revokeFamily` atómicos, y `rateLimit`, `listBySubject`,
+	 * `revokeSubject` y `touch` opcionales.
 	 * @param options Propiedad de la conexión.
-	 * @throws {TypeError} Si el driver no implementa `replace` o `revokeFamily`, o si su `rateLimit`
-	 * no es una función.
+	 * @throws {TypeError} Si el driver no implementa `replace` o `revokeFamily`, si implementa sólo uno
+	 * de `listBySubject` y `revokeSubject`, o si un método opcional no es una función.
 	 */
 	constructor(
 		private readonly driver: SqlSessionDriver,
@@ -377,6 +575,27 @@ export class SqlSessionStore<T = unknown> implements SessionStore<T> {
 		if (driver.rateLimit !== undefined) {
 			if (typeof driver.rateLimit !== 'function') throw new TypeError('SQL session driver rateLimit must be a function')
 			this.rateLimit = (key, windowMs) => this.countRateLimit(key, windowMs)
+		}
+		const listBySubject = driver.listBySubject
+		const revokeSubject = driver.revokeSubject
+		if (listBySubject !== undefined || revokeSubject !== undefined) {
+			if (typeof listBySubject !== 'function' || typeof revokeSubject !== 'function') throw new TypeError('SQL session driver must implement both listBySubject and revokeSubject')
+			this.listSubject = async (subject) => {
+				const now = Date.now()
+				const rows = await listBySubject.call(driver, subject, now)
+				if (!Array.isArray(rows)) throw new TypeError('SqlSessionDriver.listBySubject must resolve an array of rows')
+				return rows.map((row) => this.decodeRow(row, row?.id)).filter((record) => record.subject === subject && record.expiresAt > now)
+			}
+			this.revokeSubject = async (subject, exceptFamilyId) => {
+				const families = await revokeSubject.call(driver, subject, exceptFamilyId)
+				if (!Array.isArray(families) || families.some((familyId) => typeof familyId !== 'string')) throw new TypeError('SqlSessionDriver.revokeSubject must resolve the revoked family ids')
+				return families
+			}
+		}
+		if (driver.touch !== undefined) {
+			const touch = driver.touch
+			if (typeof touch !== 'function') throw new TypeError('SQL session driver touch must be a function')
+			this.touch = async (id, lastSeenAt) => (await touch.call(driver, id, lastSeenAt, Date.now())) === true
 		}
 	}
 	private async countRateLimit(key: string, windowMs: number): Promise<RateLimitHit> {
@@ -391,14 +610,16 @@ export class SqlSessionStore<T = unknown> implements SessionStore<T> {
 		if (!Number.isSafeInteger(count) || count < 1 || !Number.isSafeInteger(windowEndsAt) || windowEndsAt <= 0) throw new TypeError('SqlSessionDriver.rateLimit must resolve { count, windowEndsAt }')
 		return { count, resetInMs: Math.max(0, windowEndsAt - now) }
 	}
-	async get(id: string): Promise<SessionRecord<T> | undefined> {
-		const row = await this.driver.read(id)
-		if (!row) return undefined
-		if (row.id !== id || typeof row.dataJson !== 'string' || typeof row.familyId !== 'string' || !row.familyId) throw new Error('Session SQL schema requires a nonempty family_id column')
+	/** A record from a driver row; the 1.15 columns are optional and `null` when empty. */
+	private decodeRow(row: SqlSessionRow | undefined, id: unknown): SessionRecord<T> {
+		if (!row || typeof id !== 'string' || row.id !== id || typeof row.dataJson !== 'string' || typeof row.familyId !== 'string' || !row.familyId) throw new Error('Session SQL schema requires a nonempty family_id column')
 		// Rows have no TTL column: Meeko writes `expiresAt = createdAt + ttl`, so the session's own TTL
 		// survives rotation without a schema change.
 		const ttlMs = row.expiresAt - row.createdAt
-		const record = decodeRecord<T>(
+		// SQL clients may return bigint columns as strings or BigInt.
+		const lastSeenAt = row.lastSeenAt === null || row.lastSeenAt === undefined ? undefined : Number(row.lastSeenAt)
+		const idleMs = row.idleMs === null || row.idleMs === undefined ? undefined : Number(row.idleMs)
+		return decodeRecord<T>(
 			serializeJson({
 				id: row.id,
 				familyId: row.familyId,
@@ -407,16 +628,40 @@ export class SqlSessionStore<T = unknown> implements SessionStore<T> {
 				createdAt: row.createdAt,
 				expiresAt: row.expiresAt,
 				...(Number.isSafeInteger(ttlMs) && ttlMs > 0 ? { ttlMs } : {}),
+				...(row.subjectId === null || row.subjectId === undefined ? {} : { subject: row.subjectId }),
+				...(lastSeenAt === undefined ? {} : { lastSeenAt }),
+				...(idleMs === undefined ? {} : { idleMs }),
+				...(row.userAgent === null || row.userAgent === undefined ? {} : { userAgent: row.userAgent }),
 			}),
 			id,
 		)
+	}
+	/** The driver row of a record, with the 1.15 columns as `null` when the record has none. */
+	private encodeRow(record: SessionRecord<T>, familyId: string): SqlSessionRow {
+		return {
+			id: record.id,
+			familyId,
+			csrfToken: record.csrfToken,
+			dataJson: serializeJson(record.data),
+			createdAt: record.createdAt,
+			expiresAt: record.expiresAt,
+			subjectId: record.subject ?? null,
+			lastSeenAt: record.lastSeenAt ?? null,
+			idleMs: record.idleMs ?? null,
+			userAgent: record.userAgent ?? null,
+		}
+	}
+	async get(id: string): Promise<SessionRecord<T> | undefined> {
+		const row = await this.driver.read(id)
+		if (!row) return undefined
+		const record = this.decodeRow(row, id)
 		if (record.expiresAt > Date.now()) return record
 		await this.delete(id)
 		return undefined
 	}
 	async set(record: SessionRecord<T>): Promise<void> {
 		if (!Number.isSafeInteger(record.expiresAt) || record.expiresAt <= Date.now()) throw new RangeError('Session must have a future expiration')
-		await this.driver.write({ id: record.id, familyId: record.familyId ?? record.id, csrfToken: record.csrfToken, dataJson: serializeJson(record.data), createdAt: record.createdAt, expiresAt: record.expiresAt })
+		await this.driver.write(this.encodeRow(record, record.familyId ?? record.id))
 	}
 	async delete(id: string): Promise<void> {
 		await this.driver.remove(id)
@@ -424,7 +669,7 @@ export class SqlSessionStore<T = unknown> implements SessionStore<T> {
 	async replace(previousId: string, record: SessionRecord<T>): Promise<boolean> {
 		if (!Number.isSafeInteger(record.expiresAt) || record.expiresAt <= Date.now()) throw new RangeError('Session must have a future expiration')
 		if (!record.familyId) throw new Error('Rotated session requires a family id')
-		return this.driver.replace(previousId, { id: record.id, familyId: record.familyId, csrfToken: record.csrfToken, dataJson: serializeJson(record.data), createdAt: record.createdAt, expiresAt: record.expiresAt }, Date.now())
+		return this.driver.replace(previousId, this.encodeRow(record, record.familyId), Date.now())
 	}
 	async revokeFamily(familyId: string): Promise<void> {
 		await this.driver.revokeFamily(familyId)

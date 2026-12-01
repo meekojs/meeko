@@ -38,11 +38,12 @@ interface RedisConnection extends RedisSessionClient, RedisSubscriberClient {
 
 type CreateClient = (options: Record<string, unknown>) => RedisConnection
 
-const sessionEnvNames = ['MEEKO_SESSION_TTL', 'MEEKO_SESSION_SAMESITE'] as const
+const sessionEnvNames = ['MEEKO_SESSION_TTL', 'MEEKO_SESSION_IDLE', 'MEEKO_SESSION_SAMESITE'] as const
 
-/** `MEEKO_SESSION_TTL` and `MEEKO_SESSION_SAMESITE`, validated at startup. */
-export function sessionPolicy(env: unknown): Pick<SessionOptions<unknown>, 'ttlMs' | 'sameSite'> {
+/** `MEEKO_SESSION_TTL`, `MEEKO_SESSION_IDLE` (since 1.15) and `MEEKO_SESSION_SAMESITE`, validated at startup. */
+export function sessionPolicy(env: unknown): Pick<SessionOptions<unknown>, 'ttlMs' | 'idleMs' | 'sameSite'> {
 	const ttl = envString(env, 'MEEKO_SESSION_TTL')
+	const idle = envString(env, 'MEEKO_SESSION_IDLE')
 	const sameSite = envString(env, 'MEEKO_SESSION_SAMESITE')
 	let policySameSite: 'Lax' | 'Strict' | undefined
 	if (sameSite !== undefined) {
@@ -53,6 +54,7 @@ export function sessionPolicy(env: unknown): Pick<SessionOptions<unknown>, 'ttlM
 	}
 	return {
 		...(ttl === undefined ? {} : { ttlMs: parseDuration(ttl, 'MEEKO_SESSION_TTL') }),
+		...(idle === undefined ? {} : { idleMs: parseDuration(idle, 'MEEKO_SESSION_IDLE') }),
 		...(policySameSite === undefined ? {} : { sameSite: policySameSite }),
 	}
 }

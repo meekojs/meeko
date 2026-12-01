@@ -564,3 +564,61 @@ test('rateLimit counts in real Redis across instances and expires with its windo
 		await admin.quit()
 	}
 })
+
+test('sessions of a subject are indexed, listed, touched and revoked atomically across instances on real Redis', { skip: !url, timeout: 30_000 }, async () => {
+	if (!url) throw new Error('MEEKO_REDIS_URL is required')
+	const prefix = `meeko:test:${randomUUID()}:`
+	const admin = await connectedClient(url)
+	const subscriber = admin.duplicate()
+	await subscriber.connect()
+	const origin = 'http://localhost'
+	const cookie = (manager: SessionManager<unknown>, id: string) => new Request(`${origin}/`, { headers: { origin, cookie: `${manager.cookieName}=${id}` } })
+	try {
+		const instanceA = new SessionManager({ store: new RedisSessionStore(admin, { prefix }), production: true, secure: false, idleMs: 60_000 })
+		const instanceB = new SessionManager({ store: new RedisSessionStore(admin, { prefix, subscriber }), production: true, secure: false })
+		const visitor = await instanceA.load(new Request(origin))
+		const cart = await visitor.create({ cart: [], precise: 0.1234567890123456 })
+		const laptop = await visitor.create({ user: 'ada', empty: [] }, { subject: 'user-1' })
+		assert.equal(laptop.familyId, cart.familyId, 'an anonymous family keeps its id when it signs in')
+		const phone = await (await instanceA.load(new Request(origin))).create({ user: 'ada' }, { subject: 'user-1' })
+		await (await instanceA.load(new Request(origin))).create({ user: 'bob' }, { subject: 'user-2' })
+		const indexes = await admin.keys(`${prefix}subject:*`)
+		assert.equal(indexes.length, 2)
+		assert.ok((await admin.pTTL(indexes[0]!)) > 0)
+		assert.equal((await instanceB.listSessions('user-1')).length, 2)
+
+		// Touch keeps the JSON as written apart from lastSeenAt, and shortens the keys to the idle timeout.
+		const store = instanceA.store as RedisSessionStore<unknown>
+		assert.equal(await store.touch(laptop.id, Date.now(), 60_000), true)
+		const raw = JSON.parse((await admin.get(`${prefix}${laptop.id}`))!) as SessionRecord<unknown>
+		assert.deepEqual(raw.data, { user: 'ada', empty: [] })
+		assert.ok((await admin.pTTL(`${prefix}${laptop.id}`)) <= 60_000)
+		assert.ok((await admin.pTTL(`${prefix}family:${laptop.familyId}`)) <= 60_000)
+
+		// revokeOthers on A aborts the phone's request on B through the published revocation.
+		const onB = await instanceB.load(cookie(instanceB, phone.id))
+		const handle = await instanceA.load(cookie(instanceA, laptop.id))
+		assert.equal(await handle.revokeOthers(), 1)
+		await new Promise<void>((resolve) => (onB.signal.aborted ? resolve() : onB.signal.addEventListener('abort', () => resolve(), { once: true })))
+		assert.ok(onB.signal.reason instanceof SessionRevokedError)
+		assert.equal((await instanceB.load(cookie(instanceB, phone.id))).current, undefined)
+
+		// Logins and rotations racing revokeSubject: every family ends up revoked or listed.
+		const existing = await Promise.all(Array.from({ length: 5 }, async () => (await instanceA.load(new Request(origin))).create({}, { subject: 'user-3' })))
+		const racing = [...existing.map(async (record) => (await instanceA.load(cookie(instanceA, record.id))).rotate()), ...Array.from({ length: 5 }, async () => (await instanceA.load(new Request(origin))).create({}, { subject: 'user-3' }))]
+		const revoked = instanceB.revokeSubject('user-3')
+		const settled = await Promise.allSettled(racing)
+		for (const result of settled) if (result.status === 'rejected') assert.match(String(result.reason), /expired or been revoked/)
+		assert.equal((await revoked) + (await instanceA.listSessions('user-3')).length, 10)
+
+		const all = await instanceA.load(cookie(instanceA, handle.current!.id))
+		assert.equal(await all.revokeAll(), 1)
+		assert.deepEqual(await instanceA.listSessions('user-1'), [])
+		await instanceA.close()
+		await instanceB.close()
+	} finally {
+		await deletePrefix(admin, prefix)
+		await subscriber.quit()
+		await admin.quit()
+	}
+})
