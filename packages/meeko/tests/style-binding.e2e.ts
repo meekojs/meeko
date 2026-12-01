@@ -19,6 +19,7 @@ import { createTempProject, linkRepositoryPackages } from './helpers/temp-projec
 const page = `<script lang="ts">
 const tone = signal("rgb(124, 58, 237)");
 const on = signal(true);
+const gap = signal("1px");
 const attrs = signal<Record<string, string>>({ style: "padding: 3px", title: "a" });
 </script>
 <template><main>
@@ -26,8 +27,9 @@ const attrs = signal<Record<string, string>>({ style: "padding: 3px", title: "a"
 <p id="text" style="margin: 0" bind:style="\`color: \${tone.value}; --tone: \${tone.value}\`">text</p>
 <p id="object" bind:style="{ backgroundColor: tone.value, '--space': on.value ? '8px' : undefined }">object</p>
 <p id="spread" bind="attrs.value">spread</p>
+<p id="gap" style="display: grid" bind:style="\`gap: \${gap.value}; row-gap: 5px\`">gap</p>
 <component is="on.value ? 'em' : 'strong'" id="tag" bind:style="\`color: \${tone.value}\`">tag</component>
-<button id="recolor" type="button" on:click="() => { tone.value = 'rgb(14, 116, 144)'; on.value = !on.value; attrs.value = { style: 'padding: 5px', title: 'b' } }">recolor</button>
+<button id="recolor" type="button" on:click="() => { tone.value = 'rgb(14, 116, 144)'; gap.value = '2px'; on.value = !on.value; attrs.value = { style: 'padding: 5px', title: 'b' } }">recolor</button>
 </main></template>`
 
 interface Probe {
@@ -135,6 +137,8 @@ test('Chrome: bind:style applies and updates its declarations through CSSOM unde
 			const spread = await probe('#spread')
 			assert.deepEqual([spread.padding, spread.imperative], ['5px', '7px'])
 			assert.equal(await tab.locator('#spread').getAttribute('title'), 'b')
+			// `gap` resets `row-gap`, which shares no prefix with it: the longhand after it keeps the value of the text.
+			assert.deepEqual(await tab.locator('#gap').evaluate((element: HTMLElement) => [getComputedStyle(element).columnGap, getComputedStyle(element).rowGap]), ['2px', '5px'])
 			// A new tag is a new element parsed from HTML: hydration applies its declarations again.
 			assert.equal((await probe('strong#tag')).color, 'rgb(14, 116, 144)')
 

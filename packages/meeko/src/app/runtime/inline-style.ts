@@ -2,9 +2,10 @@
  * Inline `style` of a binding (`bind:style`, the `style` of `bind="obj"`), written through CSSOM.
  *
  * SSR writes the attribute and hydration checks it as text. After that, each update parses the
- * previous and the next declarations and only calls `removeProperty` and `setProperty` for what
- * changed: a property that another script set on the same element (`style.setProperty('--x')`)
- * survives, and a strict CSP (`style-src` without `'unsafe-inline'`), which blocks writing the
+ * previous and the next declarations and only calls `removeProperty` and `setProperty` for the
+ * declarations of the binding (a changed custom property, or every other one of the text when one
+ * of them changed): a property that another script set on the same element
+ * (`style.setProperty('--x')`) survives, and a strict CSP (`style-src` without `'unsafe-inline'`), which blocks writing the
  * `style` attribute but not CSSOM, does not drop the change.
  */
 
@@ -85,13 +86,8 @@ export function parseStyle(text: string | null): Declarations {
 	return declarations
 }
 
-/**
- * The properties that a change of `name` can alter through a shorthand: `margin` and
- * `margin-top`, `border-color` and `border-top-color`. A custom property is only itself.
- */
-function family(name: string): string {
-	return name.startsWith('--') ? name : name.replace(/^-[a-z]+-/, '').split('-', 1)[0]!
-}
+/** A custom property never takes part in a shorthand: it is only itself. */
+const isCustom = (name: string): boolean => name.startsWith('--')
 
 function inlineStyle(target: Element): CSSStyleDeclaration | undefined {
 	const style = (target as Partial<ElementCSSInlineStyle>).style
@@ -102,7 +98,7 @@ function inlineStyle(target: Element): CSSStyleDeclaration | undefined {
  * Writer of the `style` of a binding on the hydrated `target`, whose attribute holds `initial`.
  * If the element has no inline declarations although `initial` has some, the browser did not apply
  * the attribute (a strict CSP blocks it): they are applied now through CSSOM, once. It returns the
- * update, which ignores the same text and touches only the declarations that change; with nothing
+ * update, which ignores the same text and touches only the declarations of the binding; with nothing
  * left inline, the attribute goes away, as it did when the whole text was written.
  */
 export function styleWriter(target: Element, initial: string | null): (next: string | null) => void {
@@ -126,21 +122,26 @@ export function styleWriter(target: Element, initial: string | null): (next: str
 		const declarations = parseStyle(next)
 		text = next
 		current = declarations
-		const changed = new Set<string>()
+		// A custom property only changes itself. Any other one can be a shorthand or a longhand of
+		// another declaration of the text, and the pairs do not share a prefix (`gap` and `row-gap`,
+		// `font` and `line-height`, `inset` and `top`, `place-items` and `align-items`): when one of
+		// them changes, all of them are written again in text order, as the text applies them.
+		let reapply = false
 		for (const name of previous.keys()) {
 			if (declarations.has(name)) continue
 			style.removeProperty(name)
-			changed.add(family(name))
+			if (!isCustom(name)) reapply = true
 		}
 		for (const [name, { value, priority }] of declarations) {
 			const before = previous.get(name)
-			if (before?.value !== value || before.priority !== priority) changed.add(family(name))
+			if (before?.value === value && before.priority === priority) continue
+			if (isCustom(name)) style.setProperty(name, value, priority)
+			else reapply = true
 		}
-		if (!changed.size) return
-		// In text order, with the unchanged ones of the same family, so a shorthand and its
-		// longhands keep the result of the text after a removal or a change.
-		for (const [name, { value, priority }] of declarations) {
-			if (changed.has(family(name))) style.setProperty(name, value, priority)
+		if (reapply) {
+			for (const [name, { value, priority }] of declarations) {
+				if (!isCustom(name)) style.setProperty(name, value, priority)
+			}
 		}
 		if (style.length === 0) target.removeAttribute('style')
 	}

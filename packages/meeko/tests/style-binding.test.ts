@@ -188,6 +188,51 @@ const value = signal("margin: 1px; margin-top: 2px; color: red");
 	}
 })
 
+test('a shorthand and a longhand without a shared prefix keep the result of the text after a change', async () => {
+	const source = `<script lang="ts">
+import { signal } from "@meekojs/meeko";
+const value = signal("gap: 1px; row-gap: 5px; font: 12px serif; line-height: 3; --tone: 1");
+</script>
+<template><div><p bind:style="value.value">a</p><button id="gap" on:click="() => value.value = 'gap: 2px; row-gap: 5px; font: 12px serif; line-height: 3; --tone: 1'">1</button><button id="font" on:click="() => value.value = 'gap: 2px; row-gap: 5px; font: 13px serif; line-height: 3; --tone: 1'">2</button><button id="tone" on:click="() => value.value = 'gap: 2px; row-gap: 5px; font: 13px serif; line-height: 3; --tone: 2'">3</button><button id="drop" on:click="() => value.value = 'row-gap: 5px; font: 13px serif; line-height: 3; --tone: 2'">4</button></div></template>`
+	const { component, cleanup } = await load('StyleUnrelated', source)
+	const window = new Window()
+	try {
+		const rendered = component.renderWithState({})
+		const root = window.document.createElement('main')
+		root.innerHTML = rendered.html
+		const release = component.hydrate(root as unknown as Element, {}, rendered.state)
+		const paragraph = root.querySelector('p') as unknown as HTMLElement
+		const writes: string[] = []
+		const setProperty = paragraph.style.setProperty.bind(paragraph.style)
+		paragraph.style.setProperty = (name: string, value: string | null, priority?: string) => {
+			writes.push(name)
+			setProperty(name, value, priority)
+		}
+		const click = (id: string): void => (root.querySelector(`#${id}`) as unknown as HTMLElement).click()
+		// `gap` resets `row-gap`: the longhand after it is written again, in text order, although it did not change.
+		click('gap')
+		assert.deepEqual(writes, ['gap', 'row-gap', 'font', 'line-height'])
+		// `font` resets `line-height`, which keeps the value of the text.
+		writes.length = 0
+		click('font')
+		assert.deepEqual(writes, ['gap', 'row-gap', 'font', 'line-height'])
+		assert.equal(declared(paragraph, ['font-size', 'line-height']), 'font-size: 13px; line-height: 3')
+		// A custom property is only itself: nothing else is written again.
+		writes.length = 0
+		click('tone')
+		assert.deepEqual(writes, ['--tone'])
+		// Removing the shorthand clears its longhands: those of the text come back.
+		writes.length = 0
+		click('drop')
+		assert.deepEqual(writes, ['row-gap', 'font', 'line-height'])
+		assert.equal(declared(paragraph, ['row-gap', 'line-height', '--tone']), 'row-gap: 5px; line-height: 3; --tone: 2')
+		release()
+	} finally {
+		await window.happyDOM.abort()
+		await cleanup()
+	}
+})
+
 test('parseStyle splits declarations outside strings, comments, escapes and parentheses', () => {
 	const parsed = Object.fromEntries([...parseStyle(`COLOR: Red; --Brand: "a;b" ; background: url(data:image/png;base64,AA==) /* x; y: z */; content: 'it\\'s; ok' !important; width: 1px; width: 2px; height: 1px !IMPORTANT; height: 2px; broken; : nothing; empty:`)].map(([name, { value, priority }]) => [name, priority ? `${value} !${priority}` : value]))
 	assert.deepEqual(parsed, {
