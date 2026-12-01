@@ -80,6 +80,24 @@ describe('MEEK146–MEEK150: native forms', () => {
 		assert.deepEqual(codes(component(script, valid.replace(/<input\n\t\t\tmodel="form\.fields\.email"\n\t\t\tname="email"\n\t\t\/>/, '<Field bind:field="email" /><Field bind:field="form.field(\'comment\')" />'))), [])
 	})
 
+	test('MEEK146 binds a nested path to the field `address.city` and expects name="address.city"', () => {
+		const script = `const form = useForm({ action: '/api/feedback', initial: { address: { city: '', zip: '' }, comment: '' } })\nconst city = useField(form, 'address.city')\nconst zip = form.field('address.zip')`
+		const nested = valid.replace('model="form.fields.email"\n\t\t\tname="email"', 'model="city.value"\n\t\t\tname="address.city"')
+		assert.deepEqual(codes(component(script, nested)), [])
+		assert.deepEqual(codes(component(script, nested.replace('model="city.value"', 'model="form.field(\'address.city\').value"'))), [])
+		assert.deepEqual(codes(component(script, nested.replace('model="city.value"', 'model="zip.value"').replace('name="address.city"', 'name="address.zip"'))), [])
+		// The `name` of the leaf, or of the parent, is not the path of the field.
+		for (const written of ['city', 'address', 'address.zip']) {
+			const source = component(script, nested.replace('name="address.city"', `name="${written}"`))
+			assert.deepEqual(found(source), [['MEEK146', '<input\n\t\t\tmo']], written)
+			assert.match(nativeFormDiagnostics(source, filename)[0]!.message, new RegExp(`\`address\\.city\` de \`form\`.*\`${written.replace('.', '\\.')}\``), written)
+		}
+		assert.match(nativeFormDiagnostics(component(script, nested.replace('\n\t\t\tname="address.city"', '')), filename)[0]!.message, /`address\.city` de `form`, pero no tiene `name`/)
+		// The attrs of a nested field carry its dotted path as the name.
+		assert.deepEqual(codes(component(script, nested.replace('name="address.city"', 'bind="city.attrs.value"'))), [])
+		assert.deepEqual(codes(component(script, nested.replace('name="address.city"', 'bind="form.field(\'address.city\').attrs.value"'))), [])
+	})
+
 	test('MEEK147: method and action of the <form>, unless formAttrs gives them', () => {
 		assert.deepEqual(codes(component(actionForm, valid.replace('method="post"', 'method="get"'))), ['MEEK147'])
 		assert.deepEqual(codes(component(actionForm, valid.replace('method="post"', 'method="POST"'))), [])
@@ -208,6 +226,15 @@ describe('quick fixes of native forms', () => {
 		)
 		assert.equal(missing[0]!.text, component(actionForm, valid))
 		assert.equal(fixes(component(actionForm, valid.replace('<input\n\t\t\tmodel="form.fields.email"\n\t\t\tname="email"\n\t\t/>', '<input model="form.fields.email" />')))[0]!.text, component(actionForm, valid))
+	})
+
+	test('MEEK146 sets the dotted path of a nested field as the name', () => {
+		const script = `const form = useForm({ action: '/api/feedback', initial: { address: { city: '' } } })\nconst city = useField(form, 'address.city')`
+		const template = valid.replace('model="form.fields.email"\n\t\t\tname="email"', 'model="city.value"\n\t\t\tname="city"')
+		const [rename, attrs] = fixes(component(script, template))
+		assert.equal(rename!.title, 'Poner name="address.city"')
+		assert.equal(rename!.text, component(script, template.replace('name="city"', 'name="address.city"')))
+		assert.equal(attrs!.title, 'Usar bind="city.attrs.value"')
 	})
 
 	test('MEEK147 replaces method, action and enctype with formAttrs', () => {

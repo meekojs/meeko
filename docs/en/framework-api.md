@@ -1365,6 +1365,43 @@ useField(form, 'email').setError(undefined)
 
 **SSR and hydration.** The new state (`touched`, `submitCount`, `validating`…) belongs to the browser: it starts empty in SSR and on hydration, and does not travel in the payload. With the result of a native submission (`action`), fields with messages start `touched` and `submitCount` is `1`, in SSR and on hydration, to render the same as after a submission with JavaScript.
 
+**Nested paths.** Since `1.15`, `useField(form, path)` and `form.field(path)` accept any dotted path of `initial`, up to four levels below the top-level key: `"address.city"`, `"address.geo.lat"`, `"items.0.name"`. The path is checked against the type (`useField(form, "address.nope")` is a type error) and the value type follows it (`FormField<string>` for `address.city`; below an optional parent, `string | undefined`). A top-level key behaves exactly as it always has, and every path always returns the same object.
+
+```html
+<script lang="ts">
+	const form = useForm({
+		schema: orderInput,
+		initial: { address: { city: '', zip: '' }, items: [{ name: '' }] },
+		validateOn: 'blur',
+		action: '/api/orders',
+	})
+	const city = useField(form, 'address.city')
+	const firstItem = useField(form, 'items.0.name')
+</script>
+<template>
+	<form bind="form.formAttrs.value">
+		<input
+			model="city.value"
+			bind="city.attrs.value"
+		/>
+		<p if:when="city.error.value">{city.error.value}</p>
+	</form>
+</template>
+```
+
+- **A lens over the top-level signal.** `form.fields.address` is still a `Signal<Address>`. The `value` of `address.city` is a lens: reading it notifies only when that value changes (not when `address.zip` does), and writing it, or using it with `model`, stores in `form.fields.address` a copy that duplicates only the `address` object and shares the rest (`address.geo`, the form's other keys…), so whatever the path does not cross keeps its identity. Writing the value the path already has writes nothing.
+- **Missing parent.** Writing below an `undefined` or `null` parent creates a plain object for each property name (`useField(form, "note.text").value.value = "hi"` leaves `note: { text: "hi" }`).
+- **Out-of-range indices.** An array index that does not exist, or a missing array, is an out-of-range path: in development it throws a `RangeError` and writes nothing; in production it writes nothing and does not warn. Writing at `index === length` is out of range too: an array does not grow by writing an index, but by replacing it whole through the top-level signal. Reading a missing path returns `undefined` and never throws.
+- **`name`, `id` and `attrs`.** `name` is the dotted path (`address.city`), which is what the server reads on a native submission. The `id` is `${form id}-${path}` with every character that is not a letter, a digit or `-` encoded (`...-address_1acity`), so it does not repeat across paths or forms and `__` stays reserved for options. The automatic `focusout` recognizes these `id`s as well.
+- **State per path.** `touched` is `true` if the field or any path under it is (the parent reflects its children, and so does `form.touched`); a submission, `form.validate()` and `form.reset()` touch or clear every path. `dirty` compares the value at the path with its reference (`initial`, `load` or `commit`). `errors`, `error` and `invalid` gather the messages of the path and of the paths under it. `validating`, `blur()`, `validate()`, `reset()` and `setError()` act on the path: `reset()` restores its value from the reference through the lens and clears only its messages and its `touched`.
+- **Messages per path.** The schema always runs on the whole form, but a change is no longer treated as a change of the whole top-level key. Editing `address.city` does not clear the server message (or the `setError` one) of `address.zip`: only a change to `address.zip` clears it. A whole-object write (`form.fields.address.value = { ... }`) clears the messages of the paths whose value changed, compared by content, and keeps the others. Leaving `address.city` with `validateOn: "blur"` shows only the messages of that path and of the paths under it. The messages of a top-level key (`email`, or `tags` as a whole) behave as always.
+
+```ts
+form.setErrors({ 'address.zip': 'That code does not exist.' })
+useField(form, 'address.city').value.value = 'Cusco' // the message of address.zip stays
+useField(form, 'address.zip').value.value = '15002' // and now it goes
+```
+
 #### Field components: `FormField`
 
 Since `1.5`, `form.field(name)` returns what a field component needs, without receiving the entire form: a `FormField<Value>` typed by the field key (`form.field("nmae")` is a type error). It always returns the same object for the same field, so you can pass it as a prop in the template.

@@ -3,7 +3,7 @@ import type { FormAction, GeneratedFormActions } from '../../framework'
 import type { ValidationIssue } from '../../shared/clients'
 import type { FormFlash } from '../../shared/form-flash'
 
-import { batch, computed, effect, findContext, signal, untrack } from '../../core/reactivity'
+import { batch, computed, effect, findContext, isDevelopment, lensSignal, signal, untrack } from '../../core/reactivity'
 import { ClientError, requestApi } from '../../shared/clients'
 import { actionPathname, formStateKey, parseFormFlash } from '../../shared/form-flash'
 /**
@@ -42,8 +42,18 @@ type KeysOf<T> = keyof T extends infer K ? K & keyof T : never
 
 type Leaf = string | number | boolean | bigint | symbol | null | undefined | Date | RegExp | ((...args: never[]) => unknown)
 type Previous = [never, 0, 1, 2, 3]
-/** Field paths joined with `.`, as the server's `issues` name them, down to four levels. */
-type Paths<T, Depth extends number = 4> = [Depth] extends [never] ? never : T extends Leaf ? never : T extends readonly (infer Item)[] ? `${number}` | `${number}.${Paths<NonNullable<Item>, Previous[Depth]>}` : T extends object ? { [K in keyof T & string]-?: K | `${K}.${Paths<NonNullable<T[K]>, Previous[Depth]>}` }[keyof T & string] : never
+/** Field paths joined with `.`, as the server's `issues` name them, down to four levels below the top-level key. */
+export type Paths<T, Depth extends number = 4> = [Depth] extends [never] ? never : T extends Leaf ? never : T extends readonly (infer Item)[] ? `${number}` | `${number}.${Paths<NonNullable<Item>, Previous[Depth]>}` : T extends object ? { [K in keyof T & string]-?: K | `${K}.${Paths<NonNullable<T[K]>, Previous[Depth]>}` }[keyof T & string] : never
+
+/** What one segment of a path reaches: an array item for an index, a property otherwise, `undefined` below a missing parent. */
+type Step<T, K extends string> = T extends null | undefined ? undefined : T extends readonly (infer Item)[] ? (K extends `${number}` ? Item : never) : K extends keyof T ? T[K] : never
+
+/**
+ * The type of the value at `Path` in `T`: `PathValue<{ address: { city: string } }, 'address.city'>`
+ * is `string`, and `PathValue<{ items: { price: number }[] }, 'items.0.price'>` is `number`. Below an
+ * optional parent it includes `undefined`. `Path` is one of the {@link Paths} of the form.
+ */
+export type PathValue<T, Path extends string> = Path extends `${infer Head}.${infer Rest}` ? PathValue<Step<T, Head>, Rest> : Step<T, Path>
 
 /**
  * Estado de un formulario que devuelve {@link useForm}. `fields` son señales escribibles, una por
@@ -151,11 +161,12 @@ export interface Form<Values, Result> {
 	/**
 	 * Las piezas de un campo para cablearlo en un componente propio: su señal, su mensaje, si es
 	 * inválido, su `name` y unos `id` estables entre SSR e hidratación (véase {@link FormField}).
-	 * Devuelve siempre el mismo objeto para el mismo campo; `useField(form, name)` es la forma que
-	 * recomienda la documentación.
+	 * Devuelve siempre el mismo objeto para la misma ruta; `useField(form, path)` es la forma que
+	 * recomienda la documentación. Desde 1.15 acepta rutas anidadas (`"address.city"`,
+	 * `"items.0.name"`, hasta cuatro niveles): su `value` es una lente sobre la señal de primer nivel.
 	 * @since 1.5.0
 	 */
-	readonly field: <K extends keyof Values & string>(name: K) => FormField<Values[K]>
+	readonly field: <P extends Paths<Values>>(path: P) => FormField<PathValue<Values, P>>
 	/**
 	 * Valida todo el formulario sin enviarlo: muestra los mensajes del schema, marca todos los campos
 	 * `touched` y resuelve con `true` si no queda ningún mensaje (tampoco uno del servidor o de
@@ -298,7 +309,7 @@ export type FormSubmission<Result> =
  * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#componentes-de-campo-formfield
  */
 export interface FormField<Value> {
-	/** Nombre del campo en el formulario, para el atributo `name` del control. */
+	/** Ruta del campo en el formulario (`"email"`, `"address.city"`), para el atributo `name` del control. */
 	readonly name: string
 	/** ID del control, para su `id` y el `for` de su `<label>`. */
 	readonly id: string
@@ -306,7 +317,12 @@ export interface FormField<Value> {
 	readonly errorId: string
 	/** ID de un texto de ayuda (`${id}-hint`), para `aria-describedby`. */
 	readonly hintId: string
-	/** La misma señal escribible que `form.fields[name]`, para `model`. */
+	/**
+	 * La misma señal escribible que `form.fields[name]`, para `model`. Con una ruta anidada
+	 * (`"address.city"`) es una lente sobre la señal de primer nivel: leerla sólo avisa cuando cambia
+	 * ese valor, y escribirla guarda en la señal una copia que duplica sólo los niveles de la ruta.
+	 * Un índice de array fuera de rango lanza un `RangeError` en desarrollo y no escribe.
+	 */
 	readonly value: Signal<Value>
 	/** Primer mensaje de error del campo (o de una ruta anidada, como `items.0.name`), o `undefined`. */
 	readonly error: ReadonlySignal<string | undefined>
@@ -322,7 +338,8 @@ export interface FormField<Value> {
 	readonly errors: ReadonlySignal<readonly string[]>
 	/**
 	 * `true` cuando el control perdió el foco al menos una vez (`blur()`, o el `focusout` automático),
-	 * o cuando hubo un envío, `form.validate()` o `validate()`. `reset()` y `form.reset()` lo borran.
+	 * o cuando hubo un envío, `form.validate()` o `validate()`. Una ruta con otras bajo ella lo está si
+	 * alguna de ellas lo está. `reset()` y `form.reset()` lo borran.
 	 * @since 1.15.0
 	 */
 	readonly touched: ReadonlySignal<boolean>
@@ -604,10 +621,15 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 	const submitting = signal(false)
 	const submitted = signal(false)
 	const submitCount = signal(0)
-	// Which fields the user left (or tried to submit): browser state, never part of the payload.
-	const touchedFlags: Record<string, Signal<boolean>> = Object.create(null)
-	for (const key of keys) touchedFlags[key] = signal(false)
-	const touched = computed(() => keys.some((key) => touchedFlags[key]!.value))
+	// Which paths the user left (or tried to submit): browser state, never part of the payload.
+	const touchedPaths = signal<ReadonlySet<string>>(noPaths)
+	// Each touched path with its ancestors: a field is touched if it or a path under it is.
+	const touchedReach = computed(() => {
+		const reach = new Set<string>()
+		for (const path of touchedPaths.value) for (let end = path.length; end > 0; end = path.lastIndexOf('.', end - 1)) reach.add(path.slice(0, end))
+		return reach
+	})
+	const touched = computed(() => touchedPaths.value.size > 0)
 	// The asynchronous validations in flight and the fields each one covers.
 	const runs = signal<readonly ValidationRun[]>([])
 	const validating = computed(() => runs.value.length > 0)
@@ -624,8 +646,11 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 	let epoch = 0
 	// Only the latest revalidation applies; it covers every field changed since the last one applied.
 	let revision = 0
+	// The paths whose own value changed since the last validation applied: a path that shows a
+	// message (or is touched, with `validateOn: 'change'`) joins it when its value differs, not
+	// when only a sibling under the same top-level key did.
 	const changed = new Set<string>()
-	// Fields left since the last validation applied: it refreshes their schema messages only.
+	// Paths left since the last validation applied: it refreshes their schema messages only.
 	const blurred = new Set<string>()
 	// Paths whose message came from the server: no browser rule of another field can clear them.
 	const serverPaths = new Set<string>()
@@ -686,10 +711,10 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 		return false
 	}
 
-	/** The fields, other than the changed ones, that show a browser message their rules may update. */
+	/** The paths, other than the changed ones, that show a browser message their rules may update. */
 	const dependentsNow = (): Set<string> => {
 		const dependents = new Set<string>()
-		if (schema) for (const path of Object.keys(untrack(() => store.value))) if (!serverPaths.has(path) && !changed.has(rootOf(path))) dependents.add(rootOf(path))
+		if (schema) for (const path of Object.keys(untrack(() => store.value))) if (!serverPaths.has(path) && !changed.has(path)) dependents.add(path)
 		return dependents
 	}
 
@@ -704,10 +729,11 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 	}
 
 	/**
-	 * Runs the schema on the whole form and applies the messages of the fields it covers: the
-	 * changed ones (`changed`, which a message from the server does not survive), the dependents of
-	 * the ones that show an error, and the ones left or asked for (`soft`, which keep a server
-	 * message). Only the latest run applies; every one settles with the issues it saw, or
+	 * Runs the schema on the whole form and applies the messages of the paths it covers: the changed
+	 * ones (`changed`, exactly: a message from the server does not survive its own path changing,
+	 * and a changed top-level key also shows what the schema now finds under it), the dependents of
+	 * the ones that show an error, and the ones left or asked for (`soft`, each with the paths under
+	 * it, and which keep a server message). Only the latest run applies; every one settles with the issues it saw, or
 	 * `undefined` if the schema threw.
 	 */
 	const execute = (extra: { readonly soft?: Iterable<string>; readonly everything?: boolean }): Settled | Promise<Settled> => {
@@ -724,18 +750,14 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 			changed.clear()
 			for (const key of blurred) soft.add(key)
 			blurred.clear()
-			const replaced = (path: string): boolean => {
-				const root = rootOf(path)
-				return own.has(root) || ((dependents.has(root) || soft.has(root)) && !serverPaths.has(path))
-			}
+			const replaced = (path: string): boolean => own.has(path) || ((covered(dependents, path) || covered(soft, path)) && !serverPaths.has(path))
 			const next: Record<string, readonly string[]> = Object.create(null)
 			for (const [path, messages] of Object.entries(store.value)) {
 				if (replaced(path)) serverPaths.delete(path)
 				else next[path] = messages
 			}
 			for (const [path, messages] of Object.entries(sorted.byPath)) {
-				const root = rootOf(path)
-				if ((own.has(root) || dependents.has(root) || soft.has(root)) && !Object.hasOwn(next, path)) next[path] = messages
+				if ((own.has(path) || own.has(rootOf(path)) || covered(dependents, path) || covered(soft, path)) && !Object.hasOwn(next, path)) next[path] = messages
 			}
 			batch(() => {
 				store.value = Object.freeze(next)
@@ -776,56 +798,102 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 	}
 
 	/**
-	 * Validates again after `key` changed: its own messages, if it has any (or, with
-	 * `validateOn: 'change'`, whatever it gains once touched), and the browser messages of the
-	 * other fields, whose rules may read `key` (a confirmation that `v.forward` sends to its
-	 * field). The schema always runs on the whole form, so this costs nothing more. Otherwise, a
-	 * field without an error never gets one before the next submission or blur.
+	 * Validates again after the top-level `key` changed from `before` to `after`. Each path under it
+	 * that shows a message (or, with `validateOn: 'change'`, is touched) counts as changed only if
+	 * its own value differs, so editing `address.city` keeps the message of `address.zip`; the
+	 * top-level path itself counts whenever its signal changes. The browser messages of the other
+	 * paths are refreshed too, since their rules may read the changed value (a confirmation that
+	 * `v.forward` sends to its field). The schema always runs on the whole form, so this costs
+	 * nothing more. Otherwise, a field without an error never gets one before the next submission
+	 * or blur.
 	 */
-	const revalidate = (key: string): void => {
-		const current = untrack(() => store.value)
-		if (Object.keys(current).some((path) => belongsTo(path, key)) || (validateOn === 'change' && untrack(() => touchedFlags[key]!.value))) changed.add(key)
+	const revalidate = (key: string, before: unknown, after: unknown): void => {
+		const candidates = new Set<string>()
+		for (const path of Object.keys(untrack(() => store.value))) if (belongsTo(path, key)) candidates.add(path)
+		if (validateOn === 'change') for (const path of untrack(() => touchedPaths.value)) if (belongsTo(path, key)) candidates.add(path)
+		for (const path of candidates) {
+			if (path === key) {
+				changed.add(path)
+				continue
+			}
+			const rest = path.slice(key.length + 1).split('.')
+			if (!sameValue(valueAtPath(before, rest), valueAtPath(after, rest))) changed.add(path)
+		}
 		schedule()
 	}
 
 	for (const key of keys) {
 		let first = true
+		let previous: unknown
 		effect(() => {
-			void fields[key]!.value
+			const next = fields[key]!.value
 			if (first) {
 				first = false
+				previous = next
 				return
 			}
-			untrack(() => revalidate(key))
+			const before = previous
+			previous = next
+			untrack(() => revalidate(key, before, next))
 		})
 	}
 
-	const touchAll = (): void => {
-		for (const key of keys) touchedFlags[key]!.value = true
+	const markTouched = (paths: Iterable<string>): void => {
+		const current = untrack(() => touchedPaths.value)
+		let next: Set<string> | undefined
+		for (const path of paths) {
+			if ((next ?? current).has(path)) continue
+			next ??= new Set(current)
+			next.add(path)
+		}
+		if (next) touchedPaths.value = next
 	}
 
-	/** The control of `key` lost the focus: touched, and validated unless the form validates on submit. */
-	const blurField = (key: string): void => {
-		touchedFlags[key]!.value = true
+	/** Forgets the touched state of `path` and of the paths under it. */
+	const clearTouched = (path: string): void => {
+		const current = untrack(() => touchedPaths.value)
+		let next: Set<string> | undefined
+		for (const candidate of current) {
+			if (!belongsTo(candidate, path)) continue
+			next ??= new Set(current)
+			next.delete(candidate)
+		}
+		if (next) touchedPaths.value = next.size === 0 ? noPaths : next
+	}
+
+	/** Every field is touched: each top-level key and every path under the values it holds now. */
+	const touchAll = (): void => {
+		const current = values()
+		const all: string[] = []
+		for (const key of keys) {
+			all.push(key)
+			collectPaths(current[key], key, 1, all)
+		}
+		markTouched(all)
+	}
+
+	/** The control of `path` lost the focus: touched, and validated unless the form validates on submit. */
+	const blurField = (path: string): void => {
+		markTouched([path])
 		if (validateOn === 'submit' || !schema) return
-		blurred.add(key)
+		blurred.add(path)
 		schedule()
 	}
 
 	/** Whether the field has neither a browser issue nor a message from the server or `setError`. */
-	const fieldIsValid = (key: string, issues: readonly ValidationIssue[]): boolean => !issues.some((issue) => issue.path !== '' && rootOf(issue.path) === key) && ![...serverPaths].some((path) => rootOf(path) === key)
+	const fieldIsValid = (path: string, issues: readonly ValidationIssue[]): boolean => !issues.some((issue) => issue.path !== '' && belongsTo(issue.path, path)) && ![...serverPaths].some((message) => belongsTo(message, path))
 
-	const validateField = async (key: string): Promise<boolean> => {
+	const validateField = async (path: string): Promise<boolean> => {
 		// A render that only produces HTML validates nothing.
 		if (setupPhase() === 'render') return false
-		touchedFlags[key]!.value = true
-		const settled = await execute({ soft: [key] })
-		return settled.issues !== undefined && fieldIsValid(key, settled.issues)
+		markTouched([path])
+		const settled = await execute({ soft: [path] })
+		return settled.issues !== undefined && fieldIsValid(path, settled.issues)
 	}
 
 	const validate = async (): Promise<boolean> => {
 		if (setupPhase() === 'render') return false
-		batch(touchAll)
+		touchAll()
 		const settled = await execute({ everything: true })
 		return settled.issues !== undefined && settled.issues.length === 0 && serverPaths.size === 0
 	}
@@ -859,9 +927,9 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 		store.value = Object.keys(next).length === 0 ? noMessages : Object.freeze(next)
 	}
 
-	const resetField = (key: string): void => {
-		changed.delete(key)
-		blurred.delete(key)
+	/** Restores the value of `key` (a path) with `write`, and forgets its messages and touched state. */
+	const resetField = (key: string, write: (next: unknown) => void, restored: () => unknown): void => {
+		for (const scopes of [changed, blurred]) for (const scope of scopes) if (belongsTo(scope, key)) scopes.delete(scope)
 		const next: Record<string, readonly string[]> = Object.create(null)
 		for (const [path, messages] of Object.entries(untrack(() => store.value))) {
 			if (belongsTo(path, key)) serverPaths.delete(path)
@@ -870,8 +938,8 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 		batch(() => {
 			// The messages and `touched` go first, so that the write below has nothing to validate.
 			store.value = Object.keys(next).length === 0 ? noMessages : Object.freeze(next)
-			touchedFlags[key]!.value = false
-			fields[key]!.value = copyValue(untrack(() => baseline.value)[key])
+			clearTouched(key)
+			write(copyValue(restored()))
 		})
 	}
 
@@ -1005,7 +1073,7 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 		batch(() => {
 			// Errors and `touched` go first, so that the field writes below have nothing to revalidate.
 			store.value = noMessages
-			for (const key of keys) touchedFlags[key]!.value = false
+			touchedPaths.value = noPaths
 			submitCount.value = 0
 			error.value = null
 			failure.value = null
@@ -1025,7 +1093,7 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 		schemaFormError = false
 		batch(() => {
 			store.value = noMessages
-			for (const key of keys) touchedFlags[key]!.value = false
+			touchedPaths.value = noPaths
 			submitCount.value = 0
 			error.value = null
 			failure.value = null
@@ -1058,7 +1126,29 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 	const field = (name: string): FormField<unknown> => {
 		let entry = fieldCache.get(name)
 		if (entry) return entry
-		if (!fieldSet.has(name)) throw new TypeError(`useForm(): the form has no field "${name}"`)
+		// A top-level key is the field itself, whatever its name; any other path starts at one.
+		const root = fieldSet.has(name) ? name : rootOf(name)
+		if (!fieldSet.has(root)) throw new TypeError(`useForm(): the form has no field "${name}"`)
+		const rest = name === root ? noSegments : name.slice(root.length + 1).split('.')
+		if (rest.some((segment) => segment === '' || segment === '__proto__')) throw new TypeError(`useForm(): "${name}" is not a field path`)
+		const rootSignal = fields[root]!
+		let value: Signal<unknown> = rootSignal
+		if (rest.length > 0) {
+			// A lens: it reads the path through a computed, which only notifies when that value changes,
+			// and writes a copy of the top-level value that duplicates only the levels along the path.
+			const read = computed(() => valueAtPath(rootSignal.value, rest))
+			value = lensSignal(
+				() => read.value,
+				(next) => {
+					const current = untrack(() => rootSignal.value)
+					if (Object.is(valueAtPath(current, rest), next)) return
+					const written = writeAtPath(current, rest, 0, next, name)
+					if (written !== refused) rootSignal.value = written
+				},
+			)
+		}
+		const readValue = (): unknown => value.value
+		const baselineValue = (): unknown => valueAtPath(baseline.value[root], rest)
 		const id = `${formId}-${idSegment(name)}`
 		const errorId = `${id}-error`
 		const fieldError = computed(() => {
@@ -1083,14 +1173,14 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 			id,
 			errorId,
 			hintId: `${id}-hint`,
-			value: fields[name]!,
+			value,
 			error: fieldError,
 			invalid: fieldInvalid,
 			describedBy: computed(() => (fieldInvalid.value ? errorId : undefined)),
 			errors: fieldMessages,
-			touched: touchedFlags[name]!,
-			dirty: computed(() => !sameValue(fields[name]!.value, baseline.value[name])),
-			validating: computed(() => runs.value.some((entry) => entry.all || entry.fields.has(name))),
+			touched: computed(() => touchedReach.value.has(name)),
+			dirty: computed(() => !sameValue(readValue(), baselineValue())),
+			validating: computed(() => runs.value.some((entry) => entry.all || [...entry.fields].some((scope) => belongsTo(scope, name) || belongsTo(name, scope)))),
 			attrs,
 			optionAttrs: (value: string | number | boolean): { readonly id: string; readonly name: string; readonly value: string; readonly 'aria-invalid'?: 'true' } => {
 				const text = String(value)
@@ -1099,7 +1189,14 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 			},
 			blur: () => blurField(name),
 			validate: () => validateField(name),
-			reset: () => resetField(name),
+			reset: () =>
+				resetField(
+					name,
+					(next) => {
+						value.value = next
+					},
+					() => baselineValue(),
+				),
 			setError: (message?: string) => setFieldError(name, message),
 		})
 		fieldIds.set(id, name)
@@ -1131,11 +1228,15 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 	const focusFirstInvalid = (container: ParentNode | null): void => {
 		const paths = Object.keys(untrack(() => errors.value))
 		if (paths.length === 0) return
-		const names = new Set(paths)
+		const names = new Set<string>()
 		const ids = new Set<string>()
 		for (const path of paths) {
-			names.add(rootOf(path))
-			if (fieldSet.has(rootOf(path))) ids.add(`${formId}-${idSegment(rootOf(path))}`)
+			// The path and each parent: a control may stand for the group (`name="address"`).
+			for (let end = path.length; end > 0; end = path.lastIndexOf('.', end - 1)) {
+				const prefix = path.slice(0, end)
+				names.add(prefix)
+				if (fieldSet.has(rootOf(path))) ids.add(`${formId}-${idSegment(prefix)}`)
+			}
 		}
 		afterPaint(() => {
 			const root = container ?? (globalThis as { document?: Document }).document
@@ -1168,7 +1269,7 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 				for (const path of Object.keys(sorted.byPath)) serverPaths.add(path)
 				batch(() => {
 					// The fields with a message show it, as after a submission.
-					for (const path of Object.keys(sorted.byPath)) touchedFlags[rootOf(path)]!.value = true
+					markTouched(Object.keys(sorted.byPath))
 					store.value = Object.freeze(sorted.byPath)
 					error.value = sorted.form
 					failure.value = cause
@@ -1292,6 +1393,94 @@ function rootOf(path: string): string {
 
 function belongsTo(path: string, key: string): boolean {
 	return path === key || path.startsWith(`${key}.`)
+}
+
+/** Whether `path` is one of the scopes or lies under one of them. */
+function covered(scopes: Iterable<string>, path: string): boolean {
+	for (const scope of scopes) if (belongsTo(path, scope)) return true
+	return false
+}
+
+const noSegments: readonly string[] = Object.freeze([])
+const noPaths: ReadonlySet<string> = new Set()
+/** The levels a path can have: the depth of the `Paths` type, plus the top-level key. */
+const pathLevels = 5
+
+/** Every path under `value`, down to {@link pathLevels} levels, appended to `found`. */
+function collectPaths(value: unknown, prefix: string, level: number, found: string[]): void {
+	if (level >= pathLevels) return
+	if (Array.isArray(value)) {
+		for (let index = 0; index < value.length; index++) {
+			found.push(`${prefix}.${index}`)
+			collectPaths(value[index], `${prefix}.${index}`, level + 1, found)
+		}
+	} else if (isPlainObject(value)) {
+		for (const key of Object.keys(value)) {
+			found.push(`${prefix}.${key}`)
+			collectPaths(value[key], `${prefix}.${key}`, level + 1, found)
+		}
+	}
+}
+
+/** The index an array segment names (`"0"`, `"12"`), or `undefined` for any other text. */
+function arrayIndex(segment: string): number | undefined {
+	return /^(?:0|[1-9]\d*)$/.test(segment) ? Number(segment) : undefined
+}
+
+/** The value `segments` reach from `root`: `undefined` below a missing parent or beyond an array. */
+function valueAtPath(root: unknown, segments: readonly string[]): unknown {
+	let current = root
+	for (const segment of segments) {
+		if (current === null || typeof current !== 'object') return undefined
+		if (Array.isArray(current)) {
+			const index = arrayIndex(segment)
+			current = index === undefined ? undefined : current[index]
+		} else {
+			current = Object.hasOwn(current, segment) ? (current as Record<string, unknown>)[segment] : undefined
+		}
+	}
+	return current
+}
+
+/** What {@link writeAtPath} returns for a write that cannot be made: nothing is written. */
+const refused: unique symbol = Symbol('meeko.refused-write')
+
+/**
+ * A copy of `current` with `value` at `segments[index..]`: it duplicates only the objects and
+ * arrays along the path and shares the rest. A missing (`undefined` or `null`) parent becomes a
+ * plain object for a property name; an array index at or beyond `length`, or a segment that the
+ * value at that level cannot hold, is out of range: it throws a `RangeError` in development and
+ * returns {@link refused} otherwise. Writing an index never grows an array.
+ */
+function writeAtPath(current: unknown, segments: readonly string[], index: number, value: unknown, name: string): unknown {
+	const segment = segments[index]!
+	const last = index === segments.length - 1
+	const below = (existing: unknown): unknown => (last ? value : writeAtPath(existing, segments, index + 1, value, name))
+	const outOfRange = (reason: string): typeof refused => {
+		if (isDevelopment()) throw new RangeError(`useField(form, "${name}"): cannot write, ${reason}`)
+		return refused
+	}
+	if (Array.isArray(current)) {
+		const at = arrayIndex(segment)
+		if (at === undefined) return outOfRange(`"${segment}" is not an array index`)
+		if (at >= current.length) return outOfRange(`index ${at} is out of range (the array has ${current.length} ${current.length === 1 ? 'item' : 'items'}; writing an index does not grow an array)`)
+		const item = below(current[at])
+		if (item === refused) return refused
+		const copy = current.slice()
+		copy[at] = item
+		return copy
+	}
+	if (current === undefined || current === null) {
+		if (arrayIndex(segment) !== undefined) return outOfRange(`index ${segment} is out of range (there is no array there; writing an index does not grow an array)`)
+		const item = below(undefined)
+		return item === refused ? refused : { [segment]: item }
+	}
+	if (!isPlainObject(current)) return outOfRange(`"${segment}" is below a value that is not a plain object or an array`)
+	const item = below(Object.hasOwn(current, segment) ? current[segment] : undefined)
+	if (item === refused) return refused
+	const copy = Object.assign(Object.create(Object.getPrototypeOf(current) as object | null) as Record<string, unknown>, current)
+	copy[segment] = item
+	return copy
 }
 
 function isThenable<T>(value: T | Promise<T>): value is Promise<T> {

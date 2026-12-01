@@ -156,6 +156,8 @@ El último código existente al escribir esto es `MEEK145`; si se ocupan antes, 
 - Escribir en una ruta cuyo padre vale `undefined` o `null` crea el objeto intermedio. Un índice de array fuera de rango lanza un `RangeError` en desarrollo y no escribe.
 - No hay registro de campos: cualquier ruta del `initial` existe desde el principio. Un campo condicional se expresa en el schema (`v.variant`).
 
+**Hecho (5a).** La lente es `lensSignal` (interno, en `core/reactivity.ts`), porque `model` exige una señal con marca. Los cambios se siguen por ruta: una ruta con mensaje o `touched` cuenta como cambiada sólo si su valor difiere. `Paths` admite cinco segmentos (cuatro niveles bajo la clave). El `RangeError` usa `isDevelopment()`. `Paths` y `PathValue` no se exportan desde `framework` por ahora.
+
 ### `useFieldArray(form, path)`
 
 ```ts

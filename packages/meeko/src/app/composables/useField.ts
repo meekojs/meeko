@@ -1,19 +1,27 @@
-import type { Form, FormField } from './useForm'
+import type { Form, FormField, Paths, PathValue } from './useForm'
 
 /**
  * El estado de un campo de un formulario de {@link useForm}: su señal, sus mensajes, `touched`,
  * `dirty`, `validating`, los atributos para su control y `blur`, `validate`, `reset` y `setError`
  * (véase {@link FormField}). Devuelve el mismo objeto que `form.field(name)`, siempre el mismo para
- * el mismo nombre, y se puede llamar en cualquier parte, no sólo en el script de un componente.
- * El formulario se pasa siempre explícito, y `name` se comprueba contra los campos del formulario.
+ * la misma ruta, y se puede llamar en cualquier parte, no sólo en el script de un componente.
+ * El formulario se pasa siempre explícito, y `path` se comprueba contra los campos del formulario.
  * Se autoimporta en los `.meeko`.
+ *
+ * Desde `1.15`, `path` puede ser una ruta anidada (`"address.city"`, `"items.0.name"`, hasta cuatro
+ * niveles bajo la clave de primer nivel). El `value` de ese campo es una lente sobre la señal de
+ * primer nivel: leerlo sólo avisa cuando cambia ese valor, y escribirlo (o usarlo con `model`)
+ * guarda en la señal una copia que duplica sólo los niveles de la ruta y comparte el resto. Un
+ * índice de array fuera de rango (o sin array) lanza un `RangeError` en desarrollo y no escribe.
+ * Sus mensajes, `touched`, `dirty`, `reset()`, `setError()`, `validate()` y `blur()` son los de
+ * esa ruta, y su `name` es la ruta con puntos.
  *
  * Con `validateOn: 'blur'`, un `<input>` con `bind="email.attrs.value"` basta: al perder el foco,
  * el `focusout` automático reconoce su `id`.
  *
  * @param form El formulario que devolvió `useForm`.
- * @param name Nombre de un campo de primer nivel de `initial`.
- * @returns El {@link FormField} del campo.
+ * @param path Una clave de primer nivel de `initial` o una ruta bajo ella, con puntos.
+ * @returns El {@link FormField} del campo, con el tipo del valor de la ruta.
  * @throws {TypeError} Si el formulario no tiene ese campo.
  * @since 1.15.0
  * @example
@@ -39,7 +47,7 @@ import type { Form, FormField } from './useForm'
  * ```
  * @see https://github.com/meekojs/meeko/blob/main/docs/framework-api.md#estado-de-un-campo-usefield
  */
-export function useField<Values, Result, K extends keyof Values & string>(form: Form<Values, Result>, name: K): FormField<Values[K]> {
+export function useField<Values, Result, P extends Paths<Values>>(form: Form<Values, Result>, path: P): FormField<PathValue<Values, P>> {
 	if (form === null || typeof form !== 'object' || typeof form.field !== 'function') throw new TypeError('useField() expects the form that useForm() returns')
-	return form.field(name)
+	return form.field(path)
 }

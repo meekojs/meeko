@@ -1361,6 +1361,43 @@ useField(form, 'email').setError(undefined)
 
 **SSR e hidratación.** El estado nuevo (`touched`, `submitCount`, `validating`…) es del navegador: empieza vacío en SSR y al hidratar, y no viaja en el payload. Con el resultado de un envío nativo (`action`), los campos con mensajes empiezan `touched` y `submitCount` vale `1`, en SSR y al hidratar, para pintar lo mismo que tras un envío con JavaScript.
 
+**Rutas anidadas.** Desde `1.15`, `useField(form, path)` y `form.field(path)` aceptan cualquier ruta de `initial` con puntos, hasta cuatro niveles bajo la clave de primer nivel: `"address.city"`, `"address.geo.lat"`, `"items.0.name"`. La ruta se comprueba contra el tipo (`useField(form, "address.nope")` es un error de tipos) y el tipo del valor sale de ella (`FormField<string>` para `address.city`; con un padre opcional, `string | undefined`). Una clave de primer nivel se comporta exactamente como siempre, y cada ruta devuelve siempre el mismo objeto.
+
+```html
+<script lang="ts">
+	const form = useForm({
+		schema: orderInput,
+		initial: { address: { city: '', zip: '' }, items: [{ name: '' }] },
+		validateOn: 'blur',
+		action: '/api/orders',
+	})
+	const city = useField(form, 'address.city')
+	const firstItem = useField(form, 'items.0.name')
+</script>
+<template>
+	<form bind="form.formAttrs.value">
+		<input
+			model="city.value"
+			bind="city.attrs.value"
+		/>
+		<p if:when="city.error.value">{city.error.value}</p>
+	</form>
+</template>
+```
+
+- **Lente sobre la señal de primer nivel.** `form.fields.address` sigue siendo una `Signal<Address>`. El `value` de `address.city` es una lente: leerlo sólo avisa cuando cambia ese valor (no cuando cambia `address.zip`), y escribirlo, o usarlo con `model`, guarda en `form.fields.address` una copia que duplica sólo el objeto `address` y comparte el resto (`address.geo`, las demás claves del formulario…), así que lo que no cruza la ruta conserva su identidad. Escribir el valor que la ruta ya tiene no escribe nada.
+- **Padre ausente.** Escribir bajo un padre `undefined` o `null` crea un objeto plano por cada nombre de propiedad (`useField(form, "note.text").value.value = "hola"` deja `note: { text: "hola" }`).
+- **Índices fuera de rango.** Un índice de array que no existe, o un array ausente, es una ruta fuera de rango: en desarrollo lanza un `RangeError` y no escribe; en producción no escribe y no avisa. Escribir en `index === length` también lo es: un array no crece escribiendo un índice, sino sustituyéndolo entero por la señal de primer nivel. Leer una ruta ausente devuelve `undefined` y nunca lanza.
+- **`name`, `id` y `attrs`.** `name` es la ruta con puntos (`address.city`), que es lo que lee el servidor en un envío nativo. El `id` es `${id del formulario}-${ruta}` con cada carácter que no sea una letra, un número o `-` codificado (`...-address_1acity`), así que no se repite entre rutas ni entre formularios y `__` sigue reservado a las opciones. El `focusout` automático reconoce también estos `id`.
+- **Estado por ruta.** `touched` es `true` si el campo o cualquier ruta bajo él lo está (el padre refleja a sus hijos, y `form.touched` también); un envío, `form.validate()` y `form.reset()` tocan o borran todas las rutas. `dirty` compara el valor de la ruta con el de su referencia (`initial`, `load` o `commit`). `errors`, `error` e `invalid` reúnen los mensajes de la ruta y de las que están bajo ella. `validating`, `blur()`, `validate()`, `reset()` y `setError()` actúan sobre la ruta: `reset()` devuelve su valor desde la referencia por la lente y borra sólo sus mensajes y su `touched`.
+- **Mensajes por ruta.** El schema se ejecuta siempre sobre el formulario entero, pero un cambio ya no se trata como un cambio de toda la clave de primer nivel. Editar `address.city` no borra el mensaje del servidor (o de `setError`) de `address.zip`: sólo lo borra un cambio de `address.zip`. Una escritura del objeto entero (`form.fields.address.value = { ... }`) borra los mensajes de las rutas cuyo valor cambió, comparando por contenido, y conserva los de las demás. Salir de `address.city` con `validateOn: "blur"` muestra sólo los mensajes de esa ruta y de las que están bajo ella. Los mensajes de una clave de primer nivel (`email`, o `tags` como un todo) se comportan como siempre.
+
+```ts
+form.setErrors({ 'address.zip': 'Ese código no existe.' })
+useField(form, 'address.city').value.value = 'Cusco' // el mensaje de address.zip sigue ahí
+useField(form, 'address.zip').value.value = '15002' // y ahora desaparece
+```
+
 #### Componentes de campo: `FormField`
 
 Desde `1.5`, `form.field(name)` devuelve lo que un componente de campo necesita, sin recibir el formulario entero: un `FormField<Value>` tipado por la clave del campo (`form.field("nmae")` es un error de tipos). Devuelve siempre el mismo objeto para el mismo campo, así que se puede pasar como prop en la plantilla.

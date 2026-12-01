@@ -656,6 +656,21 @@ export function interceptedSignal<T>(initial: T, write: (next: T) => void): { re
 }
 
 /**
+ * A writable signal that holds no value of its own: reading `value` runs `read` (so the reader
+ * tracks whatever `read` reads) and writing it calls `write`. `model` and the HMR snapshot take it
+ * for a signal. The lens of `useField(form, 'address.city')` over the signal of `address` uses it.
+ * Internal.
+ */
+export function lensSignal<T>(read: () => T, write: (next: T) => void): Signal<T> {
+	return createSignal(undefined, {
+		get: read,
+		set: write,
+		enumerable: true,
+		configurable: true,
+	}) as unknown as Signal<T>
+}
+
+/**
  * Restores the value of a signal from a state snapshot. On an {@link interceptedSignal} it only
  * changes its value: restoring is not a write of the component, so nobody hears about it. Internal.
  */
