@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
-import test from 'node:test'
+import test, { mock } from 'node:test'
 
 import type { SessionRecord, SessionStore, SocketPeer, SqlSessionDriver } from '../src/framework-server.ts'
 
 import { createRequestContext, createSocketHub, defineSocketChannel, MemorySessionStore, RedisSessionStore, SessionManager, SessionRevokedError, SqlSessionStore } from '../src/framework-server.ts'
-import { FakeRedis, FakeRedisServer } from './helpers/fake-redis.ts'
+import { cjsonDecode, FakeRedis, FakeRedisServer } from './helpers/fake-redis.ts'
 import { sqliteSessionDriver } from './helpers/sqlite-sessions.ts'
 
 const origin = 'https://example.test'
@@ -282,7 +282,7 @@ test('a store without subject support fails loudly on every subject feature and 
 	}
 	// A legacy SQL driver: SqlSessionStore exposes no subject methods, so the manager refuses them.
 	const db = new DatabaseSync(':memory:')
-	const { listBySubject: _list, revokeSubject: _revoke, touch: _touch, ...driver } = sqliteSessionDriver(db)
+	const { listBySubject: _list, revokeSubject: _revoke, trimSubject: _trim, touch: _touch, ...driver } = sqliteSessionDriver(db)
 	const sql = new SqlSessionStore(driver as SqlSessionDriver)
 	assert.equal(sql.listSubject, undefined)
 	assert.equal(sql.touch, undefined)
@@ -410,4 +410,165 @@ test('SQL drivers persist the subject columns and revoke a subject in one statem
 	await signIn(sessions, 'user-1', 'Phone')
 	assert.equal(await sessions.revokeSubject('user-1'), 2)
 	assert.equal((db.prepare('SELECT count(*) AS total FROM sessions').get() as { total: number }).total, 1, 'only the legacy row is left')
+})
+
+/** Runs `run` with a fake `Date`, so the activity of each session can be ordered. */
+async function withClock(run: () => Promise<void>): Promise<void> {
+	mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 0, 1) })
+	try {
+		await run()
+	} finally {
+		mock.timers.reset()
+	}
+}
+
+/** The same stores, plus Memory without trimSubject: the manager then caps with listSubject and revokeFamily. */
+function cappedStores(): Array<[string, () => SessionStore<unknown>]> {
+	return [...stores(), ['memory without trimSubject', () => Object.assign(new MemorySessionStore(), { trimSubject: undefined })]]
+}
+
+for (const [name, makeStore] of cappedStores()) {
+	test(`${name}: a login over maxSessionsPerSubject revokes the least recently active sessions and aborts them`, () =>
+		withClock(async () => {
+			const sessions = new SessionManager({ store: makeStore(), secure: false, maxSessionsPerSubject: 3 })
+			assert.equal(sessions.maxSessionsPerSubject, 3)
+			const first = await signIn(sessions, 'user-1', 'First')
+			mock.timers.tick(1000)
+			const second = await signIn(sessions, 'user-1', 'Second')
+			// Loaded within the throttling interval: no activity is recorded for the second session.
+			const inFlight = createRequestContext(withCookie(sessions, second.id), {}, await sessions.load(withCookie(sessions, second.id)))
+			mock.timers.tick(1000)
+			const third = await signIn(sessions, 'user-1', 'Third')
+			const other = await signIn(sessions, 'user-2', 'Other')
+			// Activity on the first one makes the second the least recently active.
+			mock.timers.tick(2 * 60_000)
+			assert.ok((await sessions.load(withCookie(sessions, first.id))).current)
+			const fourth = await signIn(sessions, 'user-1', 'Fourth')
+			assert.ok((await aborted(inFlight.signal)) instanceof SessionRevokedError, 'the evicted session follows the path of revoke()')
+			assert.equal((await sessions.load(withCookie(sessions, second.id))).current, undefined)
+			for (const kept of [first, third, fourth]) assert.equal((await sessions.load(withCookie(sessions, kept.id))).current?.id, kept.id)
+			assert.deepEqual((await sessions.listSessions('user-1')).map((info) => info.userAgent).sort(), ['First', 'Fourth', 'Third'])
+			assert.equal((await sessions.listSessions('user-2')).length, 1, 'another user is not affected')
+			assert.ok((await sessions.load(withCookie(sessions, other.id))).current)
+			// A rotation keeps the family and never trims.
+			await (await sessions.load(withCookie(sessions, third.id))).rotate()
+			assert.equal((await sessions.listSessions('user-1')).length, 3)
+			await sessions.close()
+		}))
+}
+
+test('maxSessionsPerSubject is 50 by default, is validated, and bounds listSessions', async () => {
+	const store = new MemorySessionStore()
+	assert.equal(new SessionManager({ store, secure: false }).maxSessionsPerSubject, 50)
+	for (const maxSessionsPerSubject of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) assert.throws(() => new SessionManager({ store, secure: false, maxSessionsPerSubject }), RangeError)
+	// Sessions created under a higher cap: a manager with a lower one lists only the most recent ones.
+	const generous = new SessionManager({ store, secure: false, maxSessionsPerSubject: 10 })
+	await withClock(async () => {
+		for (let index = 0; index < 5; index++) {
+			await signIn(generous, 'user-1', `Device ${index}`)
+			mock.timers.tick(1000)
+		}
+		const strict = new SessionManager({ store, secure: false, maxSessionsPerSubject: 2 })
+		assert.deepEqual(
+			(await strict.listSessions('user-1')).map((info) => info.userAgent),
+			['Device 4', 'Device 3'],
+		)
+	})
+	// trimSubject without the subject methods is a configuration error.
+	const { listBySubject: _list, revokeSubject: _revoke, ...withoutSubjects } = sqliteSessionDriver(new DatabaseSync(':memory:'))
+	assert.throws(() => new SqlSessionStore(withoutSubjects as SqlSessionDriver), /trimSubject/)
+})
+
+test('a subject or session data that a store could not read back is refused before the store is touched', async () => {
+	let writes = 0
+	class CountingStore extends MemorySessionStore {
+		override async set(record: SessionRecord<unknown>): Promise<void> {
+			writes++
+			return super.set(record)
+		}
+	}
+	const sessions = new SessionManager({ store: new CountingStore(), secure: false })
+	const handle = await sessions.load(anonymous())
+	for (const subject of ['\ud800', 'a\udc00b', 'user-\ud83d']) {
+		await assert.rejects(handle.create({}, { subject }), (error: unknown) => error instanceof TypeError && /unpaired surrogates/.test((error as Error).message))
+		await assert.rejects(sessions.revokeSubject(subject), TypeError)
+		await assert.rejects(sessions.listSessions(subject), TypeError)
+	}
+	let deep: unknown = 'leaf'
+	for (let level = 0; level < 513; level++) deep = [deep]
+	for (const data of [{ name: '\ud800' }, { ['\udfff']: 1 }, [['ok', '\ud83d']], { deep }]) {
+		await assert.rejects(handle.create(data), (error: unknown) => error instanceof TypeError && /unpaired surrogate|nested more than 512/.test((error as Error).message))
+	}
+	assert.equal(writes, 0)
+	assert.equal(handle.cookieHeader, undefined)
+	// Surrogate pairs are well-formed Unicode and are accepted.
+	const record = await handle.create({ name: 'Ada 😀', ['😀']: true }, { subject: 'user-😀' })
+	assert.equal(record.subject, 'user-😀')
+	assert.equal(writes, 1)
+	// A rotation checks the data too, before the store is touched.
+	;(record.data as { name: string }).name = '\udead'
+	await assert.rejects(handle.rotate(), TypeError)
+	assert.equal(handle.current?.id, record.id, 'the failed rotation leaves the session alone')
+})
+
+test('the Redis double decodes like lua-cjson: unpaired surrogate escapes and more than 1000 levels fail', () => {
+	assert.deepEqual(cjsonDecode('{"a":"\\ud83d\\ude00","b":"\\\\ud800"}'), { a: '😀', b: '\\ud800' })
+	assert.throws(() => cjsonDecode(JSON.stringify({ a: '\ud800' })), /unicode escape/)
+	assert.throws(() => cjsonDecode(JSON.stringify({ a: '\udc00x' })), /unicode escape/)
+	assert.throws(() => cjsonDecode(JSON.stringify({ a: '\ud800\ud800' })), /unicode escape/)
+	assert.deepEqual(cjsonDecode(`${'['.repeat(1000)}${']'.repeat(1000)}`), JSON.parse(`${'['.repeat(1000)}${']'.repeat(1000)}`))
+	assert.throws(() => cjsonDecode(`${'['.repeat(1001)}${']'.repeat(1001)}`), /too many nested/)
+})
+
+/** Rewrites the stored record of `id` so that Lua's cjson cannot decode it, as a record from before the check could be. */
+function corrupt(server: FakeRedisServer, prefix: string, id: string, kind: 'surrogate' | 'depth'): void {
+	const key = `${prefix}${id}`
+	const raw = server.read(key)!
+	const injected = kind === 'surrogate' ? '"name":"\\ud800",' : `"deep":${'['.repeat(1001)}${']'.repeat(1001)},`
+	server.write(key, raw.replace('"data":{', `"data":{${injected}`), 3_600_000)
+	assert.throws(() => cjsonDecode(server.read(key)!))
+	assert.doesNotThrow(() => JSON.parse(server.read(key)!))
+}
+
+for (const kind of ['surrogate', 'depth'] as const) {
+	test(`Redis revokeSubject fails closed on a record Lua cannot decode (${kind}): it is listed, revoked and published`, async () => {
+		const server = new FakeRedisServer()
+		const subscriber = fakeRedisClient(server)
+		const prefix = 'meeko:closed:'
+		const sessions = new SessionManager({ store: new RedisSessionStore(fakeRedisClient(server), { prefix, subscriber }), secure: false })
+		const good = await signIn(sessions, 'user-1')
+		const bad = await signIn(sessions, 'user-1')
+		corrupt(server, prefix, bad.id, kind)
+		// The listing returns it for the server to decode instead of dropping it from the index.
+		assert.equal((await sessions.listSessions('user-1')).length, 2)
+		const index = [...server.sets.keys()][0]!
+		assert.ok(server.sets.get(index)!.members.has(bad.familyId!))
+		const published: string[] = []
+		await subscriber.subscribe(`${prefix}revoked`, (message) => published.push(message))
+		assert.equal(await sessions.revokeSubject('user-1'), 2)
+		assert.deepEqual(published.sort(), [good.familyId!, bad.familyId!].sort())
+		assert.equal(server.read(`${prefix}${bad.id}`), null)
+		assert.equal(server.read(`${prefix}family:${bad.familyId}`), null)
+		assert.equal((await sessions.load(withCookie(sessions, bad.id))).current, undefined)
+		await sessions.close()
+	})
+}
+
+test('Redis trimSubject evicts a record Lua cannot decode first, failing closed', async () => {
+	const server = new FakeRedisServer()
+	const prefix = 'meeko:trim:'
+	const sessions = new SessionManager({ store: new RedisSessionStore(fakeRedisClient(server), { prefix }), secure: false, maxSessionsPerSubject: 2 })
+	await withClock(async () => {
+		const oldest = await signIn(sessions, 'user-1')
+		mock.timers.tick(1000)
+		const bad = await signIn(sessions, 'user-1')
+		corrupt(server, prefix, bad.id, 'surrogate')
+		mock.timers.tick(1000)
+		const newest = await signIn(sessions, 'user-1')
+		assert.ok(server.scripts.includes('meeko:session:trim-subject'))
+		assert.equal(server.read(`${prefix}${bad.id}`), null, 'the unreadable record goes first')
+		assert.ok((await sessions.load(withCookie(sessions, oldest.id))).current)
+		assert.ok((await sessions.load(withCookie(sessions, newest.id))).current)
+	})
+	await sessions.close()
 })

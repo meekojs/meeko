@@ -6,6 +6,7 @@ import type { RedisSessionClient } from '../server/runtime/session-stores'
 import type { JsonObject } from './primitives/json-data'
 
 import { encodeBase64Url } from '../server/runtime/base64url'
+import { isWellFormedText } from '../server/runtime/well-formed'
 import { parseJsonObject, serializeJsonObject } from './primitives/json-data'
 import { randomBytes, sha256Base64Url } from './primitives/secure-bytes'
 
@@ -252,7 +253,8 @@ function checkPurpose(purpose: unknown): string {
 }
 
 function checkSubject(subject: unknown): string {
-	if (typeof subject !== 'string' || subject.length === 0 || subject.length > maxSubjectLength) throw new TypeError(`One-time token subject must be a string of 1 to ${maxSubjectLength} characters`)
+	// Without unpaired surrogates: Redis's Lua decoder refuses their JSON escape, so the token could never be consumed.
+	if (typeof subject !== 'string' || subject.length === 0 || subject.length > maxSubjectLength || !isWellFormedText(subject)) throw new TypeError(`One-time token subject must be a well-formed string of 1 to ${maxSubjectLength} characters`)
 	return subject
 }
 
@@ -282,7 +284,7 @@ function satisfies(record: OneTimeTokenRecord | undefined, digest: string, query
  * import { OneTimeTokens, RedisOneTimeTokenStore } from "@meekojs/meeko/auth";
  *
  * declare const redis: import("@meekojs/meeko/server").RedisSessionClient;
- * const tokens = new OneTimeTokens({ store: new RedisOneTimeTokenStore(redis, { prefix: "app:prod:ott:" }), production: true });
+ * const tokens = new OneTimeTokens({ store: new RedisOneTimeTokenStore(redis, { prefix: "app:prod:" }), production: true });
  *
  * // Al pedir el restablecimiento: los enlaces anteriores dejan de valer.
  * await tokens.revokeSubject("user_42", "password-reset");
@@ -498,14 +500,15 @@ export class MemoryOneTimeTokenStore implements OneTimeTokenStore {
  * ```ts
  * import type { RedisOneTimeTokenStoreOptions } from "@meekojs/meeko/auth";
  *
- * const options: RedisOneTimeTokenStoreOptions = { prefix: "app:prod:ott:" };
+ * const options: RedisOneTimeTokenStoreOptions = { prefix: "app:prod:" };
  * ```
  */
 export interface RedisOneTimeTokenStoreOptions {
 	/**
-	 * Prefijo de las claves, único por aplicación y entorno y distinto del de las sesiones: no vacío,
-	 * sin espacios y terminado en `:`. En Redis Cluster, incluya una _hash tag_ (`{app}:prod:ott:`)
-	 * para que todas las claves vivan en el mismo slot.
+	 * Prefijo de las claves, único por aplicación y entorno: no vacío, sin espacios y terminado en
+	 * `:`. Puede ser el mismo que el de las sesiones, porque las claves de los tokens van bajo
+	 * `<prefix>ott:`. En Redis Cluster, incluya una _hash tag_ (`{app}:prod:`) para que todas las
+	 * claves vivan en el mismo slot.
 	 */
 	readonly prefix: string
 }
@@ -548,8 +551,10 @@ function decodeStored(raw: string, digest: string): OneTimeTokenRecord {
 /**
  * Store persistente de tokens en Redis, con el mismo cliente mínimo que `RedisSessionStore`
  * (`get`, `set` con `PX`, `del` y `eval`; node-redis 4 o posterior, o un adaptador de Upstash).
- * Cada token vive en `<prefix>token:<resumen>` con su caducidad en `PX`; un índice por sujeto,
- * `<prefix>subject:<SHA-256 del sujeto>`, permite revocar y acotar los pendientes. Emitir, canjear
+ * Cada token vive en `<prefix>ott:token:<resumen>` con su caducidad en `PX`; un índice por sujeto,
+ * `<prefix>ott:subject:<SHA-256 del sujeto>`, permite revocar y acotar los pendientes. Todas las
+ * claves llevan `ott:`, así que el prefijo puede ser el mismo que el de `RedisSessionStore` o el de
+ * `RedisWebAuthnChallengeStore` sin que sus claves choquen. Emitir, canjear
  * y revocar son scripts Lua atómicos, así que de dos canjes simultáneos en cualquier instancia sólo
  * uno gana. Si Redis falla, la operación rechaza (_fail closed_).
  *
@@ -567,7 +572,7 @@ function decodeStored(raw: string, digest: string): OneTimeTokenRecord {
  *   const live = production && !prerendering;
  *   return {
  *     sessions: new SessionManager({ store: new RedisSessionStore(redis, { prefix: "app:prod:session:" }), production: live }),
- *     services: () => ({ tokens: new OneTimeTokens({ store: new RedisOneTimeTokenStore(redis, { prefix: "app:prod:ott:" }), production: live }) }),
+ *     services: () => ({ tokens: new OneTimeTokens({ store: new RedisOneTimeTokenStore(redis, { prefix: "app:prod:" }), production: live }) }),
  *     close: async () => { await redis.quit(); },
  *   };
  * });
@@ -589,13 +594,15 @@ export class RedisOneTimeTokenStore implements OneTimeTokenStore {
 		if (!options || typeof options.prefix !== 'string' || !options.prefix.endsWith(':') || /\s/.test(options.prefix)) throw new TypeError("One-time token Redis prefix must be nonempty, contain no whitespace, and end with ':'")
 	}
 
+	// Every key lives under `<prefix>ott:`: a prefix shared with RedisSessionStore, whose subject
+	// index is `<prefix>subject:<digest>` (a set, not a sorted set), never reaches its keys.
 	private tokenPrefix(): string {
-		return `${this.options.prefix}token:`
+		return `${this.options.prefix}ott:token:`
 	}
 
 	private async indexKey(subject: string): Promise<string> {
 		// The subject (an ID, perhaps an email) never appears in a key name.
-		return `${this.options.prefix}subject:${await sha256Base64Url(subject)}`
+		return `${this.options.prefix}ott:subject:${await sha256Base64Url(subject)}`
 	}
 
 	/** Guarda el token y actualiza el índice del sujeto en un script atómico. */

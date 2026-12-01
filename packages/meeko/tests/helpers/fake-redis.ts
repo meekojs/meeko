@@ -4,6 +4,43 @@
 
 type Listener = (message: string, channel: string) => void
 
+/** Deepest nesting lua-cjson decodes in Redis (`decode_max_depth`). */
+const cjsonMaxDepth = 1000
+
+/**
+ * `cjson.decode` as Redis's Lua runs it: like `JSON.parse`, but it refuses an unpaired surrogate
+ * escape (`"\ud800"`, which `JSON.stringify` writes for a lone surrogate) and more than 1000 nested
+ * arrays or objects, so the double fails where the real scripts fail.
+ */
+export function cjsonDecode(raw: string): unknown {
+	let depth = 0
+	let inString = false
+	for (let index = 0; index < raw.length; index++) {
+		const char = raw[index]
+		if (inString) {
+			if (char === '"') inString = false
+			else if (char === '\\') {
+				if (raw[index + 1] !== 'u') {
+					index++
+					continue
+				}
+				const unit = Number.parseInt(raw.slice(index + 2, index + 6), 16)
+				index += 5
+				if (unit >= 0xdc00 && unit <= 0xdfff) throw new SyntaxError('Expected value but found invalid unicode escape code')
+				if (unit >= 0xd800 && unit <= 0xdbff) {
+					const low = raw.slice(index + 1, index + 3) === '\\u' ? Number.parseInt(raw.slice(index + 3, index + 7), 16) : Number.NaN
+					if (!(low >= 0xdc00 && low <= 0xdfff)) throw new SyntaxError('Expected value but found invalid unicode escape code')
+					index += 6
+				}
+			}
+		} else if (char === '"') inString = true
+		else if (char === '[' || char === '{') {
+			if (++depth > cjsonMaxDepth) throw new SyntaxError(`Found too many nested data structures (${depth})`)
+		} else if (char === ']' || char === '}') depth--
+	}
+	return JSON.parse(raw) as unknown
+}
+
 /** State shared by a client and its duplicates, as one Redis server. */
 export class FakeRedisServer {
 	readonly records = new Map<string, { value: string; expiresAt: number }>()
@@ -61,26 +98,36 @@ export class FakeRedisServer {
 		members?.delete(member)
 		if (members && !members.size) this.sets.delete(key)
 	}
-	/** The subject index part of the set and replace scripts (`indexSubjectLua`). */
+	/** Members that `SRANDMEMBER index 16` may return; the first ones, so the double is deterministic. */
+	sample(key: string, count: number): string[] {
+		return [...(this.members(key) ?? [])].slice(0, count)
+	}
+	/** The subject index part of the set and replace scripts (`indexSubjectLua`), with its sample of 16. */
 	indexSubject(index: string | undefined, family: string, lifetime: number, prefix: string): void {
 		if (!index) return
 		this.sadd(index, family)
 		if (this.pttl(index) < lifetime) this.pexpire(index, lifetime)
-		for (const member of [...(this.members(index) ?? [])]) {
+		for (const member of this.sample(index, 16)) {
 			if (member !== family && this.read(`${prefix}family:${member}`) === null) this.srem(index, member)
 		}
 	}
-	/** The member's active raw record when it belongs to `subject`, as `ownedRecordLua` decides. */
-	owned(prefix: string, subject: string, family: string): { active: string; raw: string } | undefined {
+	/**
+	 * The member's active raw record when it belongs to `subject`, as `ownedRecordLua` decides. A
+	 * record `cjson` cannot decode counts as owned, without `record`: the scripts fail closed.
+	 */
+	owned(prefix: string, subject: string, family: string): { active: string; raw: string; record?: { lastSeenAt?: number; createdAt?: number } } | undefined {
 		const active = this.read(`${prefix}family:${family}`)
 		const raw = active === null ? null : this.read(`${prefix}${active}`)
 		if (active === null || raw === null) return undefined
+		let record: unknown
 		try {
-			const record = JSON.parse(raw) as { id?: string; familyId?: string; subject?: string }
-			return record.subject === subject && (record.familyId ?? record.id) === family ? { active, raw } : undefined
+			record = cjsonDecode(raw)
 		} catch {
-			return undefined
+			return { active, raw }
 		}
+		if (!record || typeof record !== 'object') return { active, raw }
+		const decoded = record as { id?: string; familyId?: string; subject?: string; lastSeenAt?: number; createdAt?: number }
+		return decoded.subject === subject && (decoded.familyId ?? decoded.id) === family ? { active, raw, record: decoded } : undefined
 	}
 }
 
@@ -163,7 +210,7 @@ export class FakeRedis {
 		if (name === 'meeko:session:set') {
 			const prior = server.read(first)
 			if (prior) {
-				const old = JSON.parse(prior) as { id: string; familyId?: string }
+				const old = cjsonDecode(prior) as { id: string; familyId?: string }
 				if ((old.familyId ?? old.id) !== args[3]) return 0
 			}
 			const active = server.read(second!)
@@ -176,7 +223,7 @@ export class FakeRedis {
 		if (name === 'meeko:session:replace') {
 			const previousRaw = server.read(first)
 			if (!previousRaw) return 0
-			const previous = JSON.parse(previousRaw) as { id: string; familyId?: string; expiresAt: number; subject?: string }
+			const previous = cjsonDecode(previousRaw) as { id: string; familyId?: string; expiresAt: number; subject?: string }
 			if ((previous.familyId ?? previous.id) !== args[2] || previous.expiresAt <= Number(args[3])) return 0
 			if (previous.subject !== undefined && previous.subject !== args[8]) return 0
 			const active = server.read(third!)
@@ -208,6 +255,27 @@ export class FakeRedis {
 					revoked.push(family)
 				}
 				server.srem(first, family)
+			}
+			return revoked
+		}
+		if (name === 'meeko:session:trim-subject') {
+			const live: Array<{ family: string; active: string; seen: number }> = []
+			for (const family of [...(server.members(first) ?? [])]) {
+				const owned = server.owned(args[0]!, args[1]!, family)
+				if (owned) live.push({ family, active: owned.active, seen: owned.record ? Number(owned.record.lastSeenAt ?? owned.record.createdAt ?? -1) : -1 })
+				else server.srem(first, family)
+			}
+			let excess = live.length - Number(args[3])
+			const revoked: string[] = []
+			for (const entry of live.sort((a, b) => a.seen - b.seen)) {
+				if (excess <= 0) break
+				if (entry.family === args[2]) continue
+				server.records.delete(`${args[0]}${entry.active}`)
+				server.records.delete(`${args[0]}family:${entry.family}`)
+				server.srem(first, entry.family)
+				server.publish(args[4]!, entry.family)
+				revoked.push(entry.family)
+				excess--
 			}
 			return revoked
 		}

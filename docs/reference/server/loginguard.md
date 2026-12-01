@@ -20,7 +20,7 @@ related:
   - docs/framework-auth.md#límite-de-peticiones-ratelimit
 ---
 
-`LoginGuard` decide un intento de inicio de sesión con cualquier `SessionManager` y `context.clientAddress`. `attempt(context, identifier, verify)` normaliza el identificador, llama **siempre** a `verify` (los contadores nunca acortan la comprobación de la contraseña) y después cuenta:
+`LoginGuard` decide un intento de inicio de sesión con cualquier `SessionManager` y `context.clientAddress`. `attempt(context, identifier, verify)` normaliza el identificador, cuenta el intento y llama a `verify` salvo que ese cliente ya esté bloqueado para ese identificador (el `429` ya lo dice, así que no se gasta un hash en el atacante; fuera de ese caso los contadores nunca acortan la comprobación de la contraseña):
 
 - **por identificador y cliente**, cada intento: por encima de `limit`, ese cliente recibe `429 RATE_LIMITED` con `Retry-After` para ese identificador, también con la contraseña correcta;
 - **por identificador desde cualquier IP**, sólo los fallos: por encima de `failureLimit`, cada fallo espera más (1 s, 2 s, 4 s… hasta `maxDelayMs`), pero la contraseña correcta desde otro cliente sigue entrando;
@@ -62,18 +62,18 @@ export default defineApiRoute({
 
 `new LoginGuard(options)`:
 
-| Opción                | Tipo                | Por defecto       | Descripción                                                                                           |
-| --------------------- | ------------------- | ----------------- | ----------------------------------------------------------------------------------------------------- |
-| `counter`             | `LoginGuardCounter` | obligatorio       | Dónde se cuenta: el `SessionManager` (o un `SessionStore` con `rateLimit`).                           |
-| `limit`               | `number`            | `5`               | Intentos por identificador y cliente en cada ventana.                                                 |
-| `failureLimit`        | `number`            | `limit`           | Fallos por identificador desde cualquier IP antes de la espera extra.                                 |
-| `maxAttempts`         | `number`            | sin límite        | Intentos por identificador desde cualquier IP antes de `429` para todos. Sólo para el segundo factor. |
-| `window`              | `number \| string`  | `"15m"`           | Ventana fija de los contadores: milisegundos o `"30s"`, `"15m"`, `"1h"`…                              |
-| `minimumFailureMs`    | `number`            | `1000`            | Duración mínima de un fallo.                                                                          |
-| `maxDelayMs`          | `number`            | `15000`           | Espera extra máxima de un fallo.                                                                      |
-| `namespace`           | `string`            | `"login"`         | Separa los contadores de dos guardas, como `"mfa"`.                                                   |
-| `maxIdentifierLength` | `number`            | `256`             | Un identificador normalizado más largo falla sin llamar a `verify`.                                   |
-| `now`                 | `() => number`      | `performance.now` | Reloj monótono, para pruebas.                                                                         |
+| Opción                | Tipo                | Por defecto       | Descripción                                                                                                            |
+| --------------------- | ------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `counter`             | `LoginGuardCounter` | obligatorio       | Dónde se cuenta: el `SessionManager` (o un `SessionStore` con `rateLimit`).                                            |
+| `limit`               | `number`            | `5`               | Intentos por identificador y cliente en cada ventana.                                                                  |
+| `failureLimit`        | `number`            | `limit`           | Fallos por identificador desde cualquier IP antes de la espera extra.                                                  |
+| `maxAttempts`         | `number`            | sin límite        | Intentos por identificador desde cualquier IP antes de `429` para todos. Sólo para el segundo factor.                  |
+| `window`              | `number \| string`  | `"15m"`           | Ventana fija de los contadores: milisegundos o `"30s"`, `"15m"`, `"1h"`…                                               |
+| `minimumFailureMs`    | `number`            | `1000`            | Duración mínima de un fallo.                                                                                           |
+| `maxDelayMs`          | `number`            | `15000`           | Espera extra máxima de un fallo.                                                                                       |
+| `namespace`           | `string`            | `"login"`         | Separa los contadores de dos guardas, como `"mfa"`.                                                                    |
+| `maxIdentifierLength` | `number`            | `256`             | Un identificador normalizado más largo falla sin llamar a `verify`; uno recibido de más del cuádruple ni se normaliza. |
+| `now`                 | `() => number`      | `performance.now` | Reloj monótono, para pruebas.                                                                                          |
 
 `attempt(context, identifier, verify)`: `context` es el `RequestContext` de la ruta (usa `clientAddress` y `responseHeaders`); `verify` recibe el identificador normalizado y devuelve la cuenta, o `undefined`, `null` o `false`.
 
@@ -85,7 +85,7 @@ export default defineApiRoute({
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ApiError("INVALID_CREDENTIALS", 401)` | Credenciales incorrectas o cuenta inexistente, sin `details`.                                                                                      |
 | `ApiError("RATE_LIMITED", 429)`        | El cliente superó `limit` para ese identificador, o el identificador superó `maxAttempts`. Lleva `Retry-After` y `details.retryAfter` en segundos. |
-| El error de `verify` o del contador    | Se relanza tal cual (_fail closed_, `500`), sin contar el intento como fallo.                                                                      |
+| El error de `verify` o del contador    | Se relanza tal cual (_fail closed_, `500`), sin contar el intento como fallo (sí como intento del par identificador + cliente).                    |
 
 `normalizeLoginIdentifier(text)` devuelve el texto en NFKC, en minúsculas independientes del idioma y sin espacios a los lados.
 

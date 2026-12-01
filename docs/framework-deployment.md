@@ -442,7 +442,7 @@ La clave es el SHA-256 en base64url (43 caracteres), y cada petición limitada e
 
 #### Sesiones de un usuario en D1
 
-Desde `1.15`, `D1SessionDriver(db, { userSessions: true })` implementa también `listBySubject`, `revokeSubject` y `touch`, de modo que `SqlSessionStore` admite `create(data, { subject })`, `listSessions`, `revokeOthers`, `revokeAll`, `revokeSession` y `SessionManager.revokeSubject` (véase [Sesiones de un usuario](framework-auth.md#sesiones-de-un-usuario)), y el [cierre por inactividad](framework-auth.md#cierre-por-inactividad). Es opcional porque necesita cuatro columnas: sin la opción, el driver usa las sentencias de siempre, ignora esas columnas aunque existan, y usar esas funciones es un error de configuración.
+Desde `1.15`, `D1SessionDriver(db, { userSessions: true })` implementa también `listBySubject`, `revokeSubject`, `trimSubject` y `touch`, de modo que `SqlSessionStore` admite `create(data, { subject })`, `listSessions`, `revokeOthers`, `revokeAll`, `revokeSession` y `SessionManager.revokeSubject` (véase [Sesiones de un usuario](framework-auth.md#sesiones-de-un-usuario)), y el [cierre por inactividad](framework-auth.md#cierre-por-inactividad). Es opcional porque necesita cuatro columnas: sin la opción, el driver usa las sentencias de siempre, ignora esas columnas aunque existan, y usar esas funciones es un error de configuración.
 
 Una tabla creada con `schema()` desde `1.15` ya tiene las columnas. Una tabla anterior se migra con `D1SessionDriver.userSessionsMigration(table?)`, una sola vez y antes de desplegar con `userSessions: true`:
 
@@ -457,6 +457,7 @@ CREATE INDEX IF NOT EXISTS "meeko_sessions_subject_id" ON "meeko_sessions" (subj
 Las filas existentes siguen siendo sesiones válidas, sin usuario; una de ellas que inicia sesión con `subject` conserva su familia y entra en el índice. Cada operación es una única sentencia, que D1 ejecuta de forma atómica:
 
 - `revokeSubject` es `DELETE … WHERE subject_id = ? AND family_id IS NOT ? RETURNING family_id`: una rotación o un inicio de sesión del mismo usuario ocurre entero antes (y se borra) o después (y sobrevive). Necesita `all()` en las sentencias del binding, que D1 tiene; un `D1DatabaseLike` propio sin él falla con un `TypeError` claro.
+- `trimSubject` aplica el [límite de sesiones por usuario](framework-auth.md#límite-de-sesiones-por-usuario) con un único `DELETE … RETURNING family_id` que borra las filas vivas más allá de las `max` de actividad más reciente, nunca la del inicio de sesión en curso.
 - `touch` es `UPDATE … SET last_seen_at = MAX(COALESCE(last_seen_at, 0), ?) WHERE id = ? AND expires_at > ?`: la actividad nunca retrocede.
 - `replace` sólo da un `subject_id` a una familia que no tenía (`subject_id IS NULL OR subject_id IS ?`).
 

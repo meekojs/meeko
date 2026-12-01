@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import test, { mock } from 'node:test'
 
-import type { AppManifest, ServerPlatform, SessionStore } from '../src/framework-server.ts'
+import type { AppManifest, Schema, ServerPlatform, SessionStore, SocketPeer } from '../src/framework-server.ts'
 
-import { createRequestContext, createServerApp, defineApiRoute, MemorySessionStore, RedisSessionStore, SessionManager, SessionRevokedError, SqlSessionStore } from '../src/framework-server.ts'
+import { createRequestContext, createServerApp, createSocketHub, defineApiRoute, defineSocketChannel, MemorySessionStore, RedisSessionStore, SessionManager, SessionRevokedError, SqlSessionStore } from '../src/framework-server.ts'
 import { createSessionDefaults, sessionPolicy } from '../src/server/runtime/zero-config.ts'
 import { FakeRedis, FakeRedisServer } from './helpers/fake-redis.ts'
 import { sqliteSessionDriver } from './helpers/sqlite-sessions.ts'
@@ -110,6 +110,91 @@ for (const [name, makeStore] of backends) {
 			const other = await (await sessions.load(new Request(origin))).create({ user: 'grace' }, { idleMs: 10 * minute })
 			mock.timers.tick(10 * minute)
 			assert.equal((await sessions.load(withCookie(sessions, other.id))).current, undefined, 'idle for exactly idleMs')
+			await sessions.close()
+		}),
+	)
+}
+
+const textSchema: Schema<{ text: string }> = {
+	'~standard': {
+		version: 1,
+		validate(value) {
+			return value && typeof value === 'object' && typeof (value as { text?: unknown }).text === 'string' ? { value: value as { text: string } } : { issues: [{}] }
+		},
+	},
+}
+
+/** Lets the hub's delivery queue run; only `Date` is faked, so `setImmediate` is real. */
+async function settle(): Promise<void> {
+	for (let turn = 0; turn < 20; turn++) await new Promise<void>((resolve) => setImmediate(resolve))
+}
+
+/** A Socket hub over `sessions` that re-reads the session on every delivery, and a peer on its room. */
+async function connected(sessions: SessionManager<unknown>, id: string) {
+	const channel = defineSocketChannel({ clientToServer: { message: textSchema }, serverToClient: { message: textSchema }, auth: 'required', handlers: { message: () => {} } })
+	const failures: unknown[] = []
+	const hub = createSocketHub({ channels: { chat: channel }, sessions, services: {}, sessionRefreshMs: 0, onDeliveryError: (error) => void failures.push(error) })
+	const sent: string[] = []
+	const closed: Array<number | undefined> = []
+	const peer: SocketPeer = {
+		send(message) {
+			sent.push(message)
+		},
+		close(code) {
+			closed.push(code)
+		},
+	}
+	const connection = await hub.accept('chat', new Request(`${origin}/_meeko/socket/chat`, { headers: { origin, cookie: `${sessions.cookieName}=${id}` } }), peer, 'room')
+	return { hub, connection, sent, closed, failures }
+}
+
+for (const [name, makeStore] of backends) {
+	test(
+		`${name}: Socket deliveries never keep an idle session alive, and the idle expiry closes the peer`,
+		withClock(async () => {
+			const store = counted(makeStore())
+			const sessions = new SessionManager({ store, secure: false, idleMs: 10 * minute })
+			const record = await (await sessions.load(new Request(origin))).create({ user: 'ada' })
+			const { hub, sent, closed } = await connected(sessions, record.id)
+			// A broadcast every two minutes reaches the tab, re-reading the session each time, but is not activity.
+			for (let step = 0; step < 4; step++) {
+				mock.timers.tick(2 * minute)
+				await hub.broadcast('chat', 'room', 'message', { text: `m${step}` })
+				await settle()
+			}
+			assert.equal(sent.length, 4)
+			assert.equal(store.touches, 0, 'a delivery records no activity')
+			assert.deepEqual(closed, [])
+			// Ten minutes after the last real activity (the login), the next delivery finds the session idle.
+			mock.timers.tick(2 * minute)
+			await hub.broadcast('chat', 'room', 'message', { text: 'late' })
+			await settle()
+			assert.equal(sent.length, 4, 'nothing reaches the tab after the idle timeout')
+			assert.deepEqual(closed, [1008])
+			assert.equal(store.touches, 0)
+			assert.equal((await sessions.load(withCookie(sessions, record.id))).current, undefined)
+			await sessions.close()
+		}),
+	)
+
+	test(
+		`${name}: an event the browser sends over the Socket counts as activity`,
+		withClock(async () => {
+			const store = counted(makeStore())
+			const sessions = new SessionManager({ store, secure: false, idleMs: 10 * minute })
+			const record = await (await sessions.load(new Request(origin))).create({ user: 'ada' })
+			const { hub, connection, sent, closed } = await connected(sessions, record.id)
+			for (let step = 0; step < 4; step++) {
+				mock.timers.tick(6 * minute)
+				await connection.receive(JSON.stringify({ event: 'message', payload: { text: `typed ${step}` } }))
+			}
+			assert.equal(store.touches, 4)
+			// 24 minutes after the login, alive thanks to the events, and deliveries still go through.
+			await hub.broadcast('chat', 'room', 'message', { text: 'reply' })
+			await settle()
+			assert.equal(sent.length, 1)
+			assert.deepEqual(closed, [])
+			assert.ok((await sessions.load(withCookie(sessions, record.id))).current)
 			await sessions.close()
 		}),
 	)

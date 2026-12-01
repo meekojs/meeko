@@ -73,7 +73,11 @@ export interface LoginGuardOptions {
 	 * el segundo factor.
 	 */
 	readonly namespace?: string | undefined
-	/** Caracteres de un identificador normalizado; 256 por defecto. Uno más largo falla sin llamar a `verify`. */
+	/**
+	 * Caracteres de un identificador normalizado; 256 por defecto. Uno más largo falla sin llamar a
+	 * `verify`, y uno recibido de más del cuádruple ni siquiera se normaliza, para que un texto enorme
+	 * no cueste una normalización NFKC.
+	 */
 	readonly maxIdentifierLength?: number | undefined
 	/** Reloj monótono en milisegundos; `performance.now` por defecto. Para pruebas. */
 	readonly now?: (() => number) | undefined
@@ -143,6 +147,8 @@ export function normalizeLoginIdentifier(identifier: string): string {
 
 /** Base of the exponential extra wait: 1 s, 2 s, 4 s… */
 const baseDelayMs = 1000
+/** A raw identifier longer than `maxIdentifierLength` times this is refused before normalizing it. */
+const rawLengthFactor = 4
 
 function positiveInteger(value: number | undefined, fallback: number, label: string, allowZero = false): number {
 	const result = value ?? fallback
@@ -152,8 +158,9 @@ function positiveInteger(value: number | undefined, fallback: number, label: str
 
 /**
  * Guarda de inicio de sesión que funciona con cualquier `SessionManager` y `context.clientAddress`.
- * `attempt` comprueba siempre las credenciales primero (nunca acorta esa comprobación) y después
- * decide con dos contadores:
+ * `attempt` cuenta el intento y comprueba las credenciales, salvo que el cliente ya esté bloqueado
+ * para ese identificador: el `429` ya lo dice, así que `verify` no gasta un hash caro en el atacante.
+ * Fuera de ese caso nunca omite ni acorta la comprobación. Decide con estos contadores:
  *
  * - **por identificador y cliente** (la IP, o su red /64 en IPv6), cuenta cada intento: por encima
  *   de `limit` en la ventana, ese cliente recibe `429 RATE_LIMITED` con `Retry-After` para ese
@@ -236,9 +243,10 @@ export class LoginGuard {
 
 	/**
 	 * Decide un intento de inicio de sesión. Normaliza `identifier` con
-	 * {@link normalizeLoginIdentifier}, llama a `verify` con él y después cuenta. Devuelve lo que
-	 * devolvió `verify` si las credenciales son correctas y el cliente no está bloqueado para ese
-	 * identificador. Si no, lanza tras la duración mínima de un fallo.
+	 * {@link normalizeLoginIdentifier}, cuenta el intento y, si el cliente no está bloqueado para ese
+	 * identificador, llama a `verify` con él. Devuelve lo que devolvió `verify` si las credenciales son
+	 * correctas. Si no, lanza tras la duración mínima de un fallo, también cuando el bloqueo evitó
+	 * llamar a `verify`.
 	 *
 	 * @param context El `RequestContext` de la petición (`clientAddress` y `responseHeaders`).
 	 * @param identifier Correo o nombre de usuario tal como llegó.
@@ -251,12 +259,12 @@ export class LoginGuard {
 		const started = this.now()
 		let minimumMs = this.minimumFailureMs
 		try {
-			const normalized = normalizeLoginIdentifier(identifier)
+			// A huge input is refused before NFKC, whose cost grows with it (NFKC may lengthen or shorten
+			// a string, so the raw bound is generous).
+			const raw = typeof identifier === 'string' && identifier.length <= this.maxIdentifierLength * rawLengthFactor ? identifier : ''
+			const normalized = normalizeLoginIdentifier(raw)
+			// An empty or oversized identifier cannot be an account.
 			const acceptable = normalized.length > 0 && normalized.length <= this.maxIdentifierLength
-			// The credentials are always checked before the counters decide, so the decision never
-			// shortens the check. An empty or oversized identifier cannot be an account.
-			const account = acceptable ? await verify(normalized) : undefined
-			const valid = account !== undefined && account !== null && account !== false
 			// Every malformed identifier shares one counter subject, which is never a real name.
 			const subject = acceptable ? `id:${normalized}` : 'invalid'
 			const client = context?.clientAddress ? `ip:${addressBucket(context.clientAddress)}` : 'unknown'
@@ -266,7 +274,11 @@ export class LoginGuard {
 			const total = this.maxAttempts === undefined ? undefined : await this.counter.rateLimit(await rateLimitKey(`auth:${this.namespace}:attempts`, subject), this.windowMs)
 			const lockedFor = Math.max(pair.count > this.limit ? pair.resetInMs : -1, total && total.count > this.maxAttempts! ? total.resetInMs : -1)
 			const locked = lockedFor >= 0
-			if (valid && !locked) return account
+			// A locked pair is refused whatever the credentials, and the 429 already says so: checking
+			// them would only spend an expensive hash on the attacker. Otherwise they are always checked.
+			const account = acceptable && !locked ? await verify(normalized) : undefined
+			const valid = account !== undefined && account !== null && account !== false
+			if (valid) return account
 			// A right password from a locked client counts like a wrong one: the refusal is the same.
 			const failures = await this.counter.rateLimit(await rateLimitKey(`auth:${this.namespace}:failures`, subject), this.windowMs)
 			minimumMs = this.minimumFailureMs + this.delayFor(failures.count)

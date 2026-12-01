@@ -59,7 +59,7 @@ await tokens.consume(token, { purpose: "magic-link" }); // undefined: caducó
 <!-- no-check -->
 
 ```ts
-const store = redis ? new RedisOneTimeTokenStore(redis, { prefix: "app:prod:ott:" }) : new MemoryOneTimeTokenStore();
+const store = redis ? new RedisOneTimeTokenStore(redis, { prefix: "app:prod:" }) : new MemoryOneTimeTokenStore();
 const tokens = new OneTimeTokens({ store, production: production && !prerendering });
 ```
 

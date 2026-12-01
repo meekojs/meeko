@@ -126,6 +126,32 @@ test('D1 deleteExpired prunes idle sessions with their own idle_ms or the applic
 	assert.deepEqual(left, ['own-active'])
 })
 
+test('D1 userSessions caps the sessions of a user with one statement that keeps the newest and the login', async () => {
+	const db = sqliteD1()
+	db.sqlite.exec(D1SessionDriver.schema())
+	const driver = new D1SessionDriver(db, { userSessions: true })
+	assert.equal(typeof driver.trimSubject, 'function')
+	const now = Date.now()
+	const insert = db.sqlite.prepare('INSERT INTO meeko_sessions (id, family_id, csrf_token, data_json, created_at, expires_at, subject_id, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+	insert.run('s1', 'f1', 'c', '{}', now - 50_000, now + 600_000, 'user-1', now - 1000)
+	insert.run('s2', 'f2', 'c', '{}', now - 40_000, now + 600_000, 'user-1', null)
+	insert.run('s3', 'f3', 'c', '{}', now - 30_000, now + 600_000, 'user-1', now - 20_000)
+	insert.run('s4', 'f4', 'c', '{}', now - 90_000, now + 600_000, 'user-1', now - 80_000)
+	insert.run('s5', 'f5', 'c', '{}', now - 90_000, now - 1, 'user-1', now - 2000)
+	insert.run('s6', 'f6', 'c', '{}', now - 90_000, now + 600_000, 'user-2', now - 90_000)
+	// The kept family is the oldest, yet it stays; the expired row does not count.
+	assert.deepEqual((await driver.trimSubject!('user-1', 2, 'f4', now)).sort(), ['f2', 'f3'])
+	const left = (db.sqlite.prepare('SELECT family_id FROM meeko_sessions ORDER BY family_id').all() as Array<{ family_id: string }>).map((row) => row.family_id)
+	assert.deepEqual(left, ['f1', 'f4', 'f5', 'f6'])
+	assert.deepEqual(await driver.trimSubject!('user-1', 2, 'f4', now), [])
+
+	const sessions = new SessionManager({ store: new SqlSessionStore(driver), production: true, secure: false, maxSessionsPerSubject: 2 })
+	const records = []
+	for (let index = 0; index < 4; index++) records.push(await signIn(sessions, 'user-9'))
+	assert.equal((await sessions.listSessions('user-9')).length, 2)
+	assert.equal((await sessions.load(withCookie(sessions, records[3]!.id))).current?.subject, 'user-9', 'the login is never evicted')
+})
+
 test('D1 userSessions needs statements with all()', async () => {
 	const db = sqliteD1(new DatabaseSync(':memory:'), false)
 	db.sqlite.exec(D1SessionDriver.schema())

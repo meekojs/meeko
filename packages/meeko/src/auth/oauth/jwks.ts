@@ -11,6 +11,11 @@ export interface JwksTiming {
 	readonly ttlMs: number
 	/** Minimum time between two fetches of the same JWKS, also for an unknown `kid`. */
 	readonly cooldownMs: number
+	/**
+	 * How long after `ttlMs` the keys already fetched keep verifying while every refetch fails
+	 * (stale-if-error); 0 disables it. Never used for a `kid` the cached set does not have.
+	 */
+	readonly staleIfErrorMs: number
 }
 
 const maxJwksBytes = 256 * 1024
@@ -43,7 +48,10 @@ function publicJwk(value: unknown): PublicJwk | undefined {
  * a token whose `kid` (or, without `kid`, whose algorithm) matches no key forces a new fetch, at most
  * once per `cooldownMs` per URI, so a flood of forged tokens cannot turn into a flood of requests to
  * the provider. Concurrent fetches of the same URI share one request (single flight). A fetch that
- * fails never grants access: the verification fails.
+ * fails never grants access by itself: without usable keys the verification fails. A set past its
+ * `ttlMs` keeps verifying for `staleIfErrorMs` more while the provider cannot be reached, so a short
+ * outage of the JWKS endpoint does not stop every login; a token whose key is not in that set still
+ * needs a successful fetch.
  */
 export class JwksCache {
 	private readonly entries = new Map<string, JwksEntry>()
@@ -60,10 +68,14 @@ export class JwksCache {
 	 */
 	async verify(uri: string, jws: ParsedJws, signal: AbortSignal | undefined): Promise<void> {
 		let entry = this.entry(uri)
-		if (this.now() - entry.fetchedAt >= this.timing.ttlMs) {
+		const age = this.now() - entry.fetchedAt
+		if (age >= this.timing.ttlMs) {
+			// Stale-if-error: keys fetched recently enough keep verifying while the refetch fails.
+			const stale = entry.keys.length > 0 && age < this.timing.ttlMs + this.timing.staleIfErrorMs
 			// A JWKS endpoint that keeps failing is asked at most once per cooldown, too.
-			if (this.now() - entry.attemptedAt < this.timing.cooldownMs && !entry.pending) throw new OAuthError('OAUTH_PROVIDER_UNAVAILABLE', 'the JWKS could not be fetched; retrying after the cooldown')
-			await this.refresh(uri, entry, signal, true)
+			if (this.now() - entry.attemptedAt < this.timing.cooldownMs && !entry.pending) {
+				if (!stale) throw new OAuthError('OAUTH_PROVIDER_UNAVAILABLE', 'the JWKS could not be fetched; retrying after the cooldown')
+			} else await this.refresh(uri, entry, signal, !stale)
 		}
 		let candidates = this.select(entry, jws.alg, jws.kid)
 		if (candidates.length === 0) {
@@ -114,7 +126,10 @@ export class JwksCache {
 		return result
 	}
 
-	/** Fetches the JWKS once for all concurrent callers. `required`: a failure throws (expired cache). */
+	/**
+	 * Fetches the JWKS once for all concurrent callers. `required`: a failure throws (an expired cache
+	 * without stale keys to fall back on).
+	 */
 	private async refresh(uri: string, entry: JwksEntry, signal: AbortSignal | undefined, required: boolean): Promise<void> {
 		entry.pending ??= this.fetchKeys(uri, entry).finally(() => {
 			entry.pending = undefined

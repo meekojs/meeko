@@ -622,3 +622,48 @@ test('sessions of a subject are indexed, listed, touched and revoked atomically 
 		await admin.quit()
 	}
 })
+
+test('Lua fails closed on records cjson cannot decode, and the subject cap evicts the oldest on real Redis', { skip: !url, timeout: 30_000 }, async () => {
+	if (!url) throw new Error('MEEKO_REDIS_URL is required')
+	const prefix = `meeko:test:${randomUUID()}:`
+	const admin = await connectedClient(url)
+	const subscriber = admin.duplicate()
+	await subscriber.connect()
+	const origin = 'http://localhost'
+	const signIn = async (manager: SessionManager<unknown>, subject: string) => (await manager.load(new Request(origin))).create({ user: subject }, { subject })
+	/** Rewrites a stored record as one written before the check: valid JSON that lua-cjson refuses. */
+	const corrupt = async (id: string, injected: string) => {
+		const raw = (await admin.get(`${prefix}${id}`))!
+		await admin.set(`${prefix}${id}`, raw.replace('"data":{', `"data":{${injected}`), { PX: 3_600_000 })
+	}
+	try {
+		const published: string[] = []
+		await subscriber.subscribe(`${prefix}revoked`, (message) => published.push(message))
+		const sessions = new SessionManager({ store: new RedisSessionStore(admin, { prefix, subscriber }), production: true, secure: false, maxSessionsPerSubject: 3 })
+		const good = await signIn(sessions, 'user-1')
+		const surrogate = await signIn(sessions, 'user-1')
+		const deep = await signIn(sessions, 'user-1')
+		await corrupt(surrogate.id, '"name":"\\ud800",')
+		await corrupt(deep.id, `"deep":${'['.repeat(1001)}${']'.repeat(1001)},`)
+		// The listing keeps them (the server decodes them), and revokeSubject revokes and publishes them.
+		assert.equal((await sessions.listSessions('user-1')).length, 3)
+		assert.equal(await sessions.revokeSubject('user-1', { except: good.familyId! }), 2)
+		assert.equal(await admin.exists([`${prefix}${surrogate.id}`, `${prefix}${deep.id}`, `${prefix}family:${surrogate.familyId}`, `${prefix}family:${deep.familyId}`]), 0)
+		await new Promise((resolve) => setTimeout(resolve, 100))
+		assert.ok(published.includes(surrogate.familyId!) && published.includes(deep.familyId!))
+		// Over the cap, the trim script evicts the unreadable record first, then the least recently active.
+		const second = await signIn(sessions, 'user-1')
+		const third = await signIn(sessions, 'user-1')
+		await corrupt(second.id, '"name":"\\udc00",')
+		const fourth = await signIn(sessions, 'user-1')
+		assert.equal(await admin.exists(`${prefix}${second.id}`), 0)
+		const left = await sessions.listSessions('user-1')
+		assert.equal(left.length, 3)
+		for (const kept of [good, third, fourth]) assert.ok((await sessions.load(new Request(origin, { headers: { cookie: `${sessions.cookieName}=${kept.id}` } }))).current)
+		await sessions.close()
+	} finally {
+		await deletePrefix(admin, prefix)
+		await subscriber.quit()
+		await admin.quit()
+	}
+})

@@ -1151,10 +1151,10 @@ export interface D1SessionDriverOptions {
 	/**
 	 * La tabla tiene las columnas `subject_id`, `last_seen_at`, `idle_ms` y `user_agent` (desde
 	 * `1.15`): las de `D1SessionDriver.schema()`, o las que añade `D1SessionDriver.userSessionsMigration()`
-	 * a una tabla anterior. Con ella, el driver implementa `listBySubject`, `revokeSubject` y `touch`,
-	 * de modo que admite `create(data, { subject })`, la gestión de las sesiones de un usuario y el
-	 * cierre por inactividad. Sin ella, el driver no cambia y usar esas funciones es un error de
-	 * configuración.
+	 * a una tabla anterior. Con ella, el driver implementa `listBySubject`, `revokeSubject`,
+	 * `trimSubject` y `touch`, de modo que admite `create(data, { subject })`, la gestión y el límite
+	 * de las sesiones de un usuario y el cierre por inactividad. Sin ella, el driver no cambia y usar
+	 * esas funciones es un error de configuración.
 	 */
 	readonly userSessions?: boolean
 }
@@ -1227,6 +1227,12 @@ export class D1SessionDriver implements SqlSessionDriver {
 	 * (desde `1.15`). Sólo existe con la opción `userSessions`.
 	 */
 	readonly revokeSubject?: (subjectId: string, exceptFamilyId: string | undefined) => Promise<string[]>
+	/**
+	 * Borra las filas de un usuario más allá de las `max` de actividad más reciente, sin borrar la
+	 * familia indicada, con un único `DELETE … RETURNING family_id` (desde `1.15`). Sólo existe con la
+	 * opción `userSessions`.
+	 */
+	readonly trimSubject?: (subjectId: string, max: number, keepFamilyId: string, now: number) => Promise<string[]>
 	/** Guarda `last_seen_at` de una fila sin hacerlo retroceder (desde `1.15`). Sólo existe con `userSessions`. */
 	readonly touch?: (id: string, lastSeenAt: number, now: number) => Promise<boolean>
 	/**
@@ -1341,6 +1347,11 @@ CREATE INDEX IF NOT EXISTS "${name}_window_ends_at" ON "${name}" (window_ends_at
 			// deleted with the rest or happens after it.
 			this.revokeSubject = async (subjectId, exceptFamilyId) => {
 				const rows = await this.all<{ family_id: string }>(this.db.prepare(`DELETE FROM "${table}" WHERE subject_id = ? AND family_id IS NOT ? RETURNING family_id`).bind(subjectId, exceptFamilyId ?? null))
+				return rows.map((row) => row.family_id)
+			}
+			// One statement too: the rows past the `max` most recently active, never the kept family.
+			this.trimSubject = async (subjectId, max, keepFamilyId, now) => {
+				const rows = await this.all<{ family_id: string }>(this.db.prepare(`DELETE FROM "${table}" WHERE subject_id = ?1 AND family_id IS NOT ?2 AND family_id IN (SELECT family_id FROM "${table}" WHERE subject_id = ?1 AND expires_at > ?4 ORDER BY family_id IS ?2 DESC, COALESCE(last_seen_at, created_at) DESC, created_at DESC LIMIT -1 OFFSET ?3) RETURNING family_id`).bind(subjectId, keepFamilyId, max, now))
 				return rows.map((row) => row.family_id)
 			}
 			this.touch = async (id, lastSeenAt, now) => {

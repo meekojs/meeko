@@ -5,7 +5,9 @@ import test from 'node:test'
 import type { OneTimeTokenQuery, OneTimeTokenRecord, OneTimeTokenStore, SqlOneTimeTokenDriver, SqlOneTimeTokenRow } from '../src/auth.ts'
 
 import { MemoryOneTimeTokenStore, OneTimeTokens, RedisOneTimeTokenStore, SqlOneTimeTokenStore } from '../src/auth.ts'
+import { RedisSessionStore, SessionManager } from '../src/framework-server.ts'
 import { encodeBase64Url } from '../src/server/runtime/base64url.ts'
+import { FakeRedis, FakeRedisServer } from './helpers/fake-redis.ts'
 
 // ---------------------------------------------------------------------------------------------
 // A Redis double that runs the semantics of the three Lua scripts of RedisOneTimeTokenStore, line
@@ -180,7 +182,7 @@ function fixtures(): Fixture[] {
 	const sql = new SqlOneTimeTokenStore(sqliteDriver(db), { closeDriver: true })
 	return [
 		{ name: 'memory', store: memory, twin: memory, setClock: () => {} },
-		{ name: 'redis', store: new RedisOneTimeTokenStore(redis, { prefix: 'app:test:ott:' }), twin: new RedisOneTimeTokenStore(redis, { prefix: 'app:test:ott:' }), setClock: (clock) => (redis.clock = clock) },
+		{ name: 'redis', store: new RedisOneTimeTokenStore(redis, { prefix: 'app:test:' }), twin: new RedisOneTimeTokenStore(redis, { prefix: 'app:test:' }), setClock: (clock) => (redis.clock = clock) },
 		{ name: 'sqlite', store: sql, twin: new SqlOneTimeTokenStore(sqliteDriver(db)), setClock: () => {} },
 	]
 }
@@ -369,7 +371,7 @@ test('a malformed token never reaches the store', async () => {
 
 test('store failures reject (fail closed) without the token in the error', async () => {
 	const redis = new FakeTokenRedis()
-	const tokens = new OneTimeTokens({ store: new RedisOneTimeTokenStore(redis, { prefix: 'app:test:ott:' }) })
+	const tokens = new OneTimeTokens({ store: new RedisOneTimeTokenStore(redis, { prefix: 'app:test:' }) })
 	const { token } = await tokens.issue({ purpose: 'reset', subject: 'user_1' })
 	redis.down = true
 	for (const action of [() => tokens.consume(token, { purpose: 'reset' }), () => tokens.peek(token, { purpose: 'reset' }), () => tokens.issue({ purpose: 'reset', subject: 'user_1' }), () => tokens.revokeSubject('user_1')]) {
@@ -381,7 +383,7 @@ test('store failures reject (fail closed) without the token in the error', async
 
 test('a corrupt record or data rejects instead of granting', async () => {
 	const redis = new FakeTokenRedis()
-	const store = new RedisOneTimeTokenStore(redis, { prefix: 'app:test:ott:' })
+	const store = new RedisOneTimeTokenStore(redis, { prefix: 'app:test:' })
 	const tokens = new OneTimeTokens({ store })
 	const { token } = await tokens.issue({ purpose: 'reset', subject: 'user_1', data: { a: 1 } })
 	const [key, entry] = [...redis.strings].find(([name]) => name.startsWith('app:test:ott:token:'))!
@@ -405,7 +407,7 @@ test('a corrupt record or data rejects instead of granting', async () => {
 
 test('RedisOneTimeTokenStore keeps subjects out of key names, names its scripts and checks its prefix', async () => {
 	const redis = new FakeTokenRedis()
-	const tokens = new OneTimeTokens({ store: new RedisOneTimeTokenStore(redis, { prefix: '{app}:prod:ott:' }) })
+	const tokens = new OneTimeTokens({ store: new RedisOneTimeTokenStore(redis, { prefix: '{app}:prod:' }) })
 	const { token } = await tokens.issue({ purpose: 'reset', subject: 'ada@example.com' })
 	await tokens.consume(token, { purpose: 'reset' })
 	await tokens.revokeSubject('ada@example.com')
@@ -415,6 +417,39 @@ test('RedisOneTimeTokenStore keeps subjects out of key names, names its scripts 
 		redis.keysSeen.join('\n'),
 	)
 	for (const prefix of ['', 'app', 'app :x:', 'with space:']) assert.throws(() => new RedisOneTimeTokenStore(redis, { prefix }), /prefix/)
+})
+
+test('RedisOneTimeTokenStore can share its prefix with RedisSessionStore: every key of the tokens lives under ott:', async () => {
+	const prefix = 'app:prod:'
+	const tokenRedis = new FakeTokenRedis()
+	const tokens = new OneTimeTokens({ store: new RedisOneTimeTokenStore(tokenRedis, { prefix }) })
+	await tokens.issue({ purpose: 'reset', subject: 'user-1' })
+	const sessionServer = new FakeRedisServer()
+	const sessionClient = new FakeRedis(sessionServer, {})
+	sessionClient.connected = true
+	const sessions = new SessionManager({ store: new RedisSessionStore(sessionClient, { prefix }), secure: false })
+	await (await sessions.load(new Request('https://example.test/'))).create({}, { subject: 'user-1' })
+	await sessions.rateLimit('login', 60_000)
+	const sessionKeys = new Set([...sessionServer.records.keys(), ...sessionServer.sets.keys()])
+	assert.ok(
+		[...sessionKeys].some((key) => key.startsWith(`${prefix}subject:`)),
+		'the session index of user-1',
+	)
+	assert.ok(
+		tokenRedis.keysSeen.some((key) => key.startsWith(`${prefix}ott:subject:`)),
+		'the token index of the same user',
+	)
+	// Session keys are `<prefix><43-character id>`, `family:`, `subject:`, `ratelimit:` and `revoked`: none starts with `ott:`.
+	assert.ok([...sessionKeys].every((key) => !key.startsWith(`${prefix}ott:`)))
+	assert.ok(tokenRedis.keysSeen.every((key) => key.startsWith(`${prefix}ott:`) && !sessionKeys.has(key)))
+	// The WebAuthn challenges live under `webauthn:`, which neither store uses.
+	assert.ok([...sessionKeys, ...tokenRedis.keysSeen].every((key) => !key.startsWith(`${prefix}webauthn:`)))
+})
+
+test('a subject with an unpaired surrogate is refused: Redis could never consume its token', async () => {
+	const tokens = new OneTimeTokens({ store: new MemoryOneTimeTokenStore() })
+	for (const subject of ['\ud800', 'user-\udc00']) await assert.rejects(tokens.issue({ purpose: 'reset', subject }), /well-formed/)
+	assert.ok((await tokens.issue({ purpose: 'reset', subject: 'user-😀' })).token)
 })
 
 test('RedisOneTimeTokenStore gives the subject index the lifetime of its longest token', async () => {

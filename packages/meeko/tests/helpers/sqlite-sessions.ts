@@ -1,5 +1,5 @@
 // A complete `SqlSessionDriver` over node:sqlite, with the optional methods of 1.15
-// (listBySubject, revokeSubject, touch): the same statements docs/framework-auth.md documents for
+// (listBySubject, revokeSubject, trimSubject, touch): the same statements docs/framework-auth.md documents for
 // SQLite, so the tests exercise them against a real database.
 
 import type { DatabaseSync } from 'node:sqlite'
@@ -73,6 +73,10 @@ export function sqliteSessionDriver(db: DatabaseSync): SqlSessionDriver {
 		},
 		async revokeSubject(subjectId, exceptFamilyId) {
 			const rows = db.prepare('DELETE FROM sessions WHERE subject_id = ? AND family_id IS NOT ? RETURNING family_id').all(subjectId, exceptFamilyId ?? null) as unknown as Array<{ family_id: string }>
+			return rows.map((row) => row.family_id)
+		},
+		async trimSubject(subjectId, max, keepFamilyId, now) {
+			const rows = db.prepare('DELETE FROM sessions WHERE subject_id = ?1 AND family_id IS NOT ?2 AND family_id IN (SELECT family_id FROM sessions WHERE subject_id = ?1 AND expires_at > ?4 ORDER BY family_id IS ?2 DESC, COALESCE(last_seen_at, created_at) DESC, created_at DESC LIMIT -1 OFFSET ?3) RETURNING family_id').all(subjectId, keepFamilyId, max, now) as unknown as Array<{ family_id: string }>
 			return rows.map((row) => row.family_id)
 		},
 		async touch(id, lastSeenAt, now) {

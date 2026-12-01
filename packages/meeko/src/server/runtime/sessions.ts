@@ -8,6 +8,7 @@ import { encodeBase64Url } from './base64url'
 import { isDevOriginAllowed, rejectedDevOriginMessage } from './dev-hosts'
 import { warnOnce } from './env'
 import { countRateLimit, MemoryRateCounter } from './rate-limit'
+import { isWellFormedText } from './well-formed'
 
 /**
  * Forma de los datos de sesión de la aplicación (desde `1.2`). Está vacía: la aplicación la
@@ -186,9 +187,11 @@ export interface SessionCreateOptions {
 	readonly idleMs?: number
 	/**
 	 * Usuario de la sesión (desde `1.15`): un texto opaco de 1 a 256 caracteres sin caracteres de
-	 * control, como el ID del usuario (mejor que el correo, que puede cambiar). Permite listar y
-	 * revocar sus sesiones con `listSessions`, `revokeOthers`, `revokeAll` y
-	 * `SessionManager.revokeSubject`. Exige un store con `listSubject` y `revokeSubject`.
+	 * control ni surrogates sueltos (Unicode bien formado), como el ID del usuario (mejor que el
+	 * correo, que puede cambiar). Permite listar y revocar sus sesiones con `listSessions`,
+	 * `revokeOthers`, `revokeAll` y `SessionManager.revokeSubject`. Exige un store con `listSubject`
+	 * y `revokeSubject`. Cada usuario tiene como mucho `SessionManager.maxSessionsPerSubject`
+	 * sesiones: al superarlo, se revocan las de actividad más antigua.
 	 */
 	readonly subject?: string
 }
@@ -201,19 +204,49 @@ function validTtl(value: unknown): value is number {
 const maxSubjectLength = 256
 /** Longest stored User-Agent label, in characters. */
 const maxUserAgentLength = 256
+/** Default of `SessionOptions.maxSessionsPerSubject`. */
+const defaultMaxSessionsPerSubject = 50
+/**
+ * Deepest nesting of session data. Redis's Lua JSON decoder refuses more than 1000 levels in a
+ * whole record, so the data keeps well below it.
+ */
+const maxDataDepth = 512
 
 /**
  * @internal Whether `value` can be a session subject: a nonempty string of at most 256 UTF-16 code
- * units without control characters. Stores use it to validate what they read back.
+ * units without control characters or unpaired surrogates. Stores use it to validate what they read
+ * back.
  */
 export function isValidSessionSubject(value: unknown): value is string {
-	return typeof value === 'string' && value.length > 0 && value.length <= maxSubjectLength && !/[\u0000-\u001f\u007f]/.test(value)
+	return typeof value === 'string' && value.length > 0 && value.length <= maxSubjectLength && !/[\u0000-\u001f\u007f]/.test(value) && isWellFormedText(value)
 }
 
 /** The validated subject; the message never repeats the value, which may be personal data. */
 function checkedSubject(value: unknown): string {
-	if (!isValidSessionSubject(value)) throw new TypeError('Invalid session subject: use a nonempty string of at most 256 characters without control characters')
+	if (!isValidSessionSubject(value)) throw new TypeError('Invalid session subject: use a nonempty string of at most 256 characters without control characters or unpaired surrogates')
 	return value
+}
+
+/**
+ * Refuses data that a persistent store could not read back: a string or key with an unpaired
+ * surrogate (Redis's Lua decoder rejects the escape `JSON.stringify` writes, SQL drivers replace it
+ * with U+FFFD) or a nesting deeper than {@link maxDataDepth}. The message never repeats the value.
+ */
+function assertStorableData(value: unknown, depth = 0): void {
+	if (typeof value === 'string') {
+		if (!isWellFormedText(value)) throw new TypeError('Session data has a string with an unpaired surrogate (not well-formed Unicode), which the session store cannot read back')
+		return
+	}
+	if (value === null || typeof value !== 'object') return
+	if (depth >= maxDataDepth) throw new TypeError(`Session data is nested more than ${maxDataDepth} levels deep`)
+	if (Array.isArray(value)) {
+		for (const item of value) assertStorableData(item, depth + 1)
+		return
+	}
+	for (const [key, item] of Object.entries(value)) {
+		if (!isWellFormedText(key)) throw new TypeError('Session data has a key with an unpaired surrogate (not well-formed Unicode), which the session store cannot read back')
+		assertStorableData(item, depth + 1)
+	}
 }
 
 /** A short device label from the `User-Agent` header: control characters removed, at most 256 characters. */
@@ -248,6 +281,11 @@ function familyOf(record: SessionRecord<unknown>): string {
 
 function lastSeenOf(record: SessionRecord<unknown>): number {
 	return typeof record.lastSeenAt === 'number' && Number.isFinite(record.lastSeenAt) ? record.lastSeenAt : record.createdAt
+}
+
+/** Oldest activity first, then oldest emission: the order in which sessions over the cap are evicted. */
+function byOldestActivity(a: SessionRecord<unknown>, b: SessionRecord<unknown>): number {
+	return lastSeenOf(a) - lastSeenOf(b) || a.createdAt - b.createdAt
 }
 
 /**
@@ -398,6 +436,15 @@ export interface SessionStore<T = unknown> {
 	 */
 	revokeSubject?(subject: string, exceptFamilyId?: string): Promise<string[]>
 	/**
+	 * Revoca de forma atómica las sesiones más antiguas del usuario `subject` (por `lastSeenAt`, o
+	 * `createdAt` sin él) hasta dejar como mucho `max`, sin tocar nunca la familia `keepFamilyId`, y
+	 * devuelve los `familyId` revocados (desde `1.15`). Debe notificarlos como `revokeFamily` si el
+	 * store tiene `subscribeRevocations`. Opcional: sin él, `SessionManager` aplica
+	 * `maxSessionsPerSubject` con `listSubject` y `revokeFamily`, sin atomicidad frente a inicios de
+	 * sesión simultáneos.
+	 */
+	trimSubject?(subject: string, max: number, keepFamilyId: string): Promise<string[]>
+	/**
 	 * Registra actividad en la sesión activa `id`: guarda `lastSeenAt` y, si el store caduca las
 	 * claves por sí mismo, puede acortar su caducidad a `idleMs` (desde `1.15`). Resuelve `false` si la
 	 * sesión ya no existe, caducó o dejó de ser la activa de su familia. Lo exige el cierre por
@@ -511,6 +558,33 @@ export class MemorySessionStore<T = unknown> implements SessionStore<T> {
 		for (const familyId of revoked) this.notify(familyId)
 		return revoked
 	}
+	/**
+	 * Revoca de una vez las sesiones de actividad más antigua de `subject` hasta dejar `max`, sin
+	 * tocar `keepFamilyId`, y avisa de cada una (desde `1.15`).
+	 */
+	async trimSubject(subject: string, max: number, keepFamilyId: string): Promise<string[]> {
+		const now = Date.now()
+		const live: SessionRecord<T>[] = []
+		for (const familyId of [...(this.subjects.get(subject) ?? [])]) {
+			const record = this.active(familyId)
+			if (record && record.subject === subject && record.expiresAt > now) live.push(record)
+			else if (!record || record.subject !== subject) this.unindex(subject, familyId)
+		}
+		const revoked: string[] = []
+		let excess = live.length - max
+		for (const record of live.sort(byOldestActivity)) {
+			if (excess <= 0) break
+			const familyId = record.familyId ?? record.id
+			if (familyId === keepFamilyId) continue
+			this.records.delete(record.id)
+			this.families.delete(familyId)
+			this.unindex(subject, familyId)
+			revoked.push(familyId)
+			excess--
+		}
+		for (const familyId of revoked) this.notify(familyId)
+		return revoked
+	}
 	/** Guarda `lastSeenAt` en la sesión activa `id` (desde `1.15`). */
 	async touch(id: string, lastSeenAt: number): Promise<boolean> {
 		const record = this.records.get(id)
@@ -601,6 +675,13 @@ export interface SessionOptions<T> {
 	 * para una sesión. Exige un store con `touch`.
 	 */
 	idleMs?: number
+	/**
+	 * Sesiones activas como mucho por usuario (`create(data, { subject })`), un entero positivo
+	 * (desde `1.15`); 50 por defecto. Al iniciar sesión por encima del límite se revocan las de
+	 * actividad más antigua, como con `revokeSubject`: así un bucle de inicios de sesión no hace
+	 * crecer sin fin el índice del usuario ni `listSessions()`.
+	 */
+	maxSessionsPerSubject?: number
 	/** Cookie `Secure`; `true` por defecto. */
 	secure?: boolean
 	/** Atributo `SameSite` de la cookie; `"Lax"` por defecto. `"None"` exige `secure`. */
@@ -747,6 +828,13 @@ export const lockSessionCookie = Symbol('meeko.session.lockCookie')
 
 /** @internal Ties a handle to its request, so `create` can check the request's Origin. */
 export const bindSessionRequest = Symbol('meeko.session.bindRequest')
+
+/**
+ * @internal Reads the session of a request like `SessionManager.load`, with the same absolute and
+ * idle expiry, but without recording activity: for work the server starts, such as Socket
+ * deliveries, which must not keep an idle session alive.
+ */
+export const loadWithoutActivity: unique symbol = Symbol.for('meeko.session.loadWithoutActivity') as never
 /**
  * @internal Records how a guard settled the Origin of the request: `"verified"` after the
  * default Origin check of a mutation (since 1.8) or the CSRF check of an authenticated one,
@@ -863,8 +951,12 @@ export class SessionHandle<T = SessionData> {
 	 * `Origin` está permitido (el de la aplicación o uno de `SessionManager.allowedOrigins`); si no,
 	 * rechaza con `INVALID_ORIGIN` (`403`) sin tocar el store. Así, otra web no puede iniciar sesión
 	 * en el navegador de la víctima (*login CSRF*). Las rutas con `origin: "none"` lo omiten.
+	 *
+	 * Desde `1.15`, `data` no puede tener textos ni claves con surrogates sueltos (Unicode mal
+	 * formado) ni más de 512 niveles de anidamiento, porque los stores persistentes no podrían
+	 * leerlos de vuelta.
 	 * @throws {RangeError} Si `options.ttlMs` u `options.idleMs` no es un entero positivo.
-	 * @throws {TypeError} Si `options.subject` no es un texto válido.
+	 * @throws {TypeError} Si `options.subject` no es un texto válido, o si `data` no se puede guardar.
 	 * @throws {Error} Si el store no admite `subject` o `idleMs`.
 	 * @throws {SessionSecurityError} `INVALID_ORIGIN` en una mutación sin un `Origin` permitido.
 	 */
@@ -906,7 +998,8 @@ export class SessionHandle<T = SessionData> {
 	}
 	/**
 	 * Las sesiones activas del usuario de esta sesión, con `current: true` en la de la petición
-	 * (desde `1.15`). Ordenadas de la actividad más reciente a la más antigua.
+	 * (desde `1.15`). Ordenadas de la actividad más reciente a la más antigua; como mucho
+	 * `SessionManager.maxSessionsPerSubject`.
 	 * @throws {Error} Si no hay sesión, si no se creó con `subject` o si el store no lo admite.
 	 */
 	async listSessions(): Promise<SessionInfo[]> {
@@ -1018,6 +1111,8 @@ export class SessionHandle<T = SessionData> {
 	 * the manager's apply.
 	 */
 	private async write(data: T, meta: RecordMeta): Promise<SessionRecord<T>> {
+		// Before any store change, also on rotation: a store could not read such a record back.
+		assertStorableData(data)
 		// Another user, or none, takes over this browser: the previous user's family ends with it.
 		if (this.current && this.current.subject !== undefined && this.current.subject !== meta.subject) {
 			await this.revokeCurrentFamily()
@@ -1047,6 +1142,8 @@ export class SessionHandle<T = SessionData> {
 		this.current = record
 		this.watch()
 		this.pendingCookie = this.manager.serializeCookie(record.id, lifetime)
+		// A family that just joined its user's index (a login) may push the oldest ones over the cap.
+		if (meta.subject !== undefined && previous?.subject !== meta.subject) await capSubjectSessions(this.manager, meta.subject, familyOf(record))
 		return record
 	}
 	/**
@@ -1109,7 +1206,12 @@ export class SessionManager<T = unknown> {
 	/** Nombre de la cookie de sesión. */
 	readonly cookieName: string
 	/** Orígenes adicionales aceptados en las mutaciones de API y RPC, con o sin sesión, y en los formularios nativos. */
-	readonly allowedOrigins: readonly string[];
+	readonly allowedOrigins: readonly string[]
+	/**
+	 * Sesiones activas como mucho por usuario (desde `1.15`); por defecto, 50. Al superarlo en un
+	 * inicio de sesión se revocan las de actividad más antigua.
+	 */
+	readonly maxSessionsPerSubject: number;
 	/** @internal Hosts that `meeko dev` accepts (`dev.allowedHosts`); `undefined` outside `meeko dev`. */
 	[devAllowedHosts]?: DevAllowedHosts
 	private readonly secure: boolean
@@ -1120,7 +1222,7 @@ export class SessionManager<T = unknown> {
 	 * @throws {Error} En producción con un store no persistente o sin `replace` y `revokeFamily`, o con
 	 * una combinación de cookie inválida (`SameSite=None` o `__Host-` sin `Secure`).
 	 * @throws {Error} Con `idleMs` y un store sin `touch`.
-	 * @throws {RangeError} Si `ttlMs` o `idleMs` no es un entero positivo.
+	 * @throws {RangeError} Si `ttlMs`, `idleMs` o `maxSessionsPerSubject` no es un entero positivo.
 	 * @throws {TypeError} Si el nombre de la cookie no es válido.
 	 */
 	constructor(options: SessionOptions<T>) {
@@ -1139,6 +1241,9 @@ export class SessionManager<T = unknown> {
 		if (!/^[A-Za-z0-9_.-]+$/.test(this.cookieName)) throw new TypeError('Invalid cookie name')
 		if (this.cookieName.startsWith('__Host-') && !this.secure) throw new Error('__Host- cookies require Secure')
 		this.allowedOrigins = options.allowedOrigins ?? []
+		const maxSessions = options.maxSessionsPerSubject ?? defaultMaxSessionsPerSubject
+		if (!validTtl(maxSessions)) throw new RangeError('Invalid maxSessionsPerSubject: use a positive integer')
+		this.maxSessionsPerSubject = maxSessions
 		this.production = options.production === true
 		if (this.production) productionManagers.add(this)
 	}
@@ -1177,14 +1282,25 @@ export class SessionManager<T = unknown> {
 	 *
 	 * Desde `1.15`, una sesión sin actividad durante su `idleMs` cuenta como caducada: se revoca su
 	 * familia y la petición queda sin sesión. Si no, se registra la actividad (`lastSeenAt`) como
-	 * mucho una vez por `min(idleMs / 10, 1 min)`, o por minuto en las sesiones con `subject`.
+	 * mucho una vez por `min(idleMs / 10, 1 min)`, o por minuto en las sesiones con `subject`. Las
+	 * entregas de Socket del servidor al navegador releen la sesión sin registrar actividad, así que
+	 * una pestaña que sólo recibe mensajes no mantiene viva una sesión inactiva.
 	 */
 	async load(request: Request): Promise<SessionHandle<T>> {
+		return this.read(request, true)
+	}
+	/** @internal */
+	async [loadWithoutActivity](request: Request): Promise<SessionHandle<T>> {
+		// A subclass that replaces `load` (such as the manager of `sessions: false`) keeps its behaviour.
+		if (this.load !== SessionManager.prototype.load) return this.load(request)
+		return this.read(request, false)
+	}
+	private async read(request: Request, recordActivity: boolean): Promise<SessionHandle<T>> {
 		// Revocations from other instances must be flowing before a request is authenticated.
 		await this.listenForRevocations()
 		const id = cookieValue(request.headers.get('cookie'), this.cookieName)
 		const stored = id ? await this.store.get(id) : undefined
-		const record = stored ? await this.activity(stored) : undefined
+		const record = stored ? await this.activity(stored, recordActivity) : undefined
 		return new SessionHandle(this, record)[bindSessionRequest](request)
 	}
 	/** The effective idle timeout of a record: its own, or the manager's. */
@@ -1192,11 +1308,11 @@ export class SessionManager<T = unknown> {
 		return validTtl(record.idleMs) ? record.idleMs : this.idleMs
 	}
 	/**
-	 * Applies the absolute and idle expiry to a record just read, and records activity when the
-	 * last one is older than the throttling interval. A store failure rejects: the request fails
-	 * closed instead of running without a session or with a stale one.
+	 * Applies the absolute and idle expiry to a record just read, and with `recordActivity` records
+	 * activity when the last one is older than the throttling interval. A store failure rejects: the
+	 * request fails closed instead of running without a session or with a stale one.
 	 */
-	private async activity(record: SessionRecord<T>): Promise<SessionRecord<T> | undefined> {
+	private async activity(record: SessionRecord<T>, recordActivity: boolean): Promise<SessionRecord<T> | undefined> {
 		const now = Date.now()
 		if (record.expiresAt <= now) {
 			await this.store.delete(record.id)
@@ -1213,14 +1329,14 @@ export class SessionManager<T = unknown> {
 			return undefined
 		}
 		const touch = this.store.touch
-		if (typeof touch !== 'function' || (idle === undefined && record.subject === undefined) || now - seen < touchInterval(idle)) return record
+		if (!recordActivity || typeof touch !== 'function' || (idle === undefined && record.subject === undefined) || now - seen < touchInterval(idle)) return record
 		if (!(await touch.call(this.store, record.id, now, idle))) return undefined
 		return { ...record, lastSeenAt: now }
 	}
 	/**
 	 * Las sesiones activas del usuario `subject` (desde `1.15`), ordenadas de la actividad más reciente
-	 * a la más antigua. Descarta las caducadas y las inactivas. `current` es siempre `false`; para
-	 * marcar la de la petición, use `context.session.listSessions()`.
+	 * a la más antigua y como mucho `maxSessionsPerSubject`. Descarta las caducadas y las inactivas.
+	 * `current` es siempre `false`; para marcar la de la petición, use `context.session.listSessions()`.
 	 * @throws {TypeError} Si `subject` no es válido.
 	 * @throws {Error} Si el store no implementa `listSubject` y `revokeSubject`.
 	 */
@@ -1236,7 +1352,8 @@ export class SessionManager<T = unknown> {
 				current: false,
 			})),
 		)
-		return sessions.sort((a, b) => b.lastSeenAt - a.lastSeenAt || b.createdAt - a.createdAt)
+		// A store without an atomic trim may briefly hold more after simultaneous logins.
+		return sessions.sort((a, b) => b.lastSeenAt - a.lastSeenAt || b.createdAt - a.createdAt).slice(0, this.maxSessionsPerSubject)
 	}
 	/**
 	 * Revoca todas las sesiones del usuario `subject` (desde `1.15`), salvo la familia
@@ -1334,6 +1451,39 @@ export class SessionManager<T = unknown> {
 		// This request may now replace its session: Origin and CSRF were both verified.
 		session[settleSessionOrigin]?.('verified')
 	}
+}
+
+/**
+ * Keeps at most `manager.maxSessionsPerSubject` sessions of `subject` after a login, never evicting
+ * `keepFamilyId`: atomically with `SessionStore.trimSubject`, or else with `listSubject` and
+ * `revokeFamily` (best effort: simultaneous logins may each see the other's session). The evicted
+ * families follow the path of `revoke()`: their requests are aborted and their sockets closed.
+ */
+async function capSubjectSessions<T>(manager: SessionManager<T>, subject: string, keepFamilyId: string): Promise<void> {
+	const store = manager.store
+	const max = manager.maxSessionsPerSubject
+	let evicted: string[]
+	if (typeof store.trimSubject === 'function') {
+		evicted = await store.trimSubject(subject, max, keepFamilyId)
+		if (!Array.isArray(evicted) || evicted.some((familyId) => typeof familyId !== 'string')) throw new TypeError('SessionStore.trimSubject must resolve the revoked family ids')
+	} else {
+		if (!supportsSubjects(store)) throw subjectsUnsupported()
+		const now = Date.now()
+		const live = (await store.listSubject(subject)).filter((record) => record.subject === subject && record.expiresAt > now)
+		evicted = []
+		let excess = live.length - max
+		for (const record of live.sort(byOldestActivity)) {
+			if (excess <= 0) break
+			const familyId = familyOf(record)
+			if (familyId === keepFamilyId) continue
+			if (store.revokeFamily) await store.revokeFamily(familyId)
+			else await store.delete(record.id)
+			evicted.push(familyId)
+			excess--
+		}
+	}
+	const registry = revocationRegistry(manager)
+	for (const familyId of evicted) registry.revoke(familyId)
 }
 
 /** Handles of a manager that stands for `sessions: false`: `context.session` throws on use. */

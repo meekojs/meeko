@@ -43,7 +43,7 @@ export default defineServerRuntime(async ({ env, production, prerendering }) => 
 	})
 	const auth = {
 		// Producción rechaza el store en memoria, como hace SessionManager.
-		tokens: new OneTimeTokens({ store: redis ? new RedisOneTimeTokenStore(redis, { prefix: 'app:prod:ott:' }) : new MemoryOneTimeTokenStore(), production: live }),
+		tokens: new OneTimeTokens({ store: redis ? new RedisOneTimeTokenStore(redis, { prefix: 'app:prod:' }) : new MemoryOneTimeTokenStore(), production: live }),
 		login: new LoginGuard({ counter: sessions }),
 		mfa: new LoginGuard({ counter: sessions, namespace: 'mfa', limit: 5, maxAttempts: 10, window: '1h' }),
 	}
@@ -549,8 +549,8 @@ Avise al usuario por correo cada vez que se use un código, y ofrézcale regener
 `LoginGuard` generaliza el inicio de sesión del dashboard de Meeko. `attempt(context, identifier, verify)`:
 
 1. normaliza el identificador con `normalizeLoginIdentifier` (NFKC, minúsculas independientes del idioma y sin espacios a los lados: `Ada@Example.com`, ` ada@example.com` y `ａｄａ@example.com` son la misma cuenta);
-2. llama **siempre** a `verify(identificador)`, que comprueba las credenciales y devuelve la cuenta o `undefined`, `null` o `false`; los contadores nunca acortan esa comprobación;
-3. cuenta y decide:
+2. cuenta el intento y decide con los contadores de la tabla;
+3. llama a `verify(identificador)`, que comprueba las credenciales y devuelve la cuenta o `undefined`, `null` o `false`, **salvo que el par identificador + cliente o `maxAttempts` ya esté bloqueado**: el `429` ya le dice al cliente que no puede entrar, así que no se gasta un hash caro en el atacante. Fuera de ese caso, `verify` se llama siempre y los contadores nunca acortan la comprobación:
 
 | Contador                                                            | Qué cuenta                  | Por encima del límite                                                                                                                                                         |
 | ------------------------------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -558,7 +558,7 @@ Avise al usuario por correo cada vez que se use un código, y ofrézcale regener
 | Identificador, todas las IP (`failureLimit`, por defecto `limit`)   | Sólo los fallos             | Cada fallo espera más: 1 s, 2 s, 4 s… hasta `maxDelayMs` (15 s). Nunca bloquea: la contraseña correcta desde otro cliente entra.                                              |
 | Identificador, todas las IP (`maxAttempts`, sin límite por defecto) | Cada intento                | `429` para todos. Sólo para el segundo factor.                                                                                                                                |
 
-4. Si las credenciales son correctas y nada bloquea, devuelve lo que devolvió `verify`. Si no, lanza `ApiError("INVALID_CREDENTIALS", 401)` o `ApiError("RATE_LIMITED", 429)` cuando haya pasado **como mínimo** `minimumFailureMs` (1000 ms) más la espera extra desde el comienzo del intento.
+4. Si las credenciales son correctas y nada bloquea, devuelve lo que devolvió `verify`. Si no, lanza `ApiError("INVALID_CREDENTIALS", 401)` o `ApiError("RATE_LIMITED", 429)` cuando haya pasado **como mínimo** `minimumFailureMs` (1000 ms) más la espera extra desde el comienzo del intento; un `429` dura lo mismo aunque se haya ahorrado `verify`.
 
 El cliente es `context.clientAddress` (la IPv6, por su red /64), con la misma política de proxies que `rateLimit` (véase [IP del cliente tras un proxy](framework-auth.md#ip-del-cliente-tras-un-proxy)); sin ella, todos los clientes comparten el contador. Los contadores usan `SessionManager.rateLimit`, así que viven donde los de `rateLimit`: en Redis, en SQL o en memoria, compartidos entre instancias, y se guardan como un SHA-256 del espacio de nombres, el identificador y la IP, nunca en claro. La ventana es fija, de 15 minutos por defecto (`window`).
 
@@ -572,6 +572,7 @@ El cliente es `context.clientAddress` (la IPv6, por su red /64), con la misma po
 | Enumerar cuentas por la respuesta                             | Usuario inexistente y contraseña incorrecta dan el mismo `401 INVALID_CREDENTIALS`, sin `details`, y cuentan igual.                                                              |
 | Enumerar cuentas por el tiempo                                | Todo fallo dura como mínimo `minimumFailureMs`; `verify` compara con un hash ficticio cuando la cuenta no existe.                                                                |
 | Identificadores con otra forma (mayúsculas, anchura completa) | `normalizeLoginIdentifier`, también al registrar la cuenta.                                                                                                                      |
+| Gastar CPU del servidor con hashes de contraseña              | Con el par bloqueado no se llama a `verify`; un identificador de más de 1024 caracteres no se normaliza.                                                                         |
 | Store de contadores caído                                     | El error se relanza tras la misma espera (_fail closed_, `500`): nunca se concede acceso sin contar.                                                                             |
 | _Credential stuffing_ (muchas cuentas, pocas veces cada una)  | El `rateLimit` de la ruta por IP; la guarda no lo resuelve sola. Considere un CAPTCHA o una prueba de trabajo por encima de cierto volumen y avisos de inicios de sesión nuevos. |
 
@@ -593,7 +594,7 @@ export default defineApiRoute({
 })
 ```
 
-`context` es el `RequestContext` de la ruta: la guarda lee `clientAddress` y escribe `Retry-After` en `responseHeaders`, que llega a la respuesta de error. Un error de `verify` (la base de datos caída) o del contador se relanza tras la misma espera, sin contar el intento como fallo. Un identificador vacío o de más de `maxIdentifierLength` caracteres (256) falla sin llamar a `verify`.
+`context` es el `RequestContext` de la ruta: la guarda lee `clientAddress` y escribe `Retry-After` en `responseHeaders`, que llega a la respuesta de error. Un error de `verify` (la base de datos caída) o del contador se relanza tras la misma espera, sin contar el intento como fallo (sí cuenta como intento del par identificador + cliente, que se cuenta antes de `verify`). Un identificador vacío o de más de `maxIdentifierLength` caracteres (256) falla sin llamar a `verify`, y uno recibido de más del cuádruple (1024) ni siquiera se normaliza, para que un texto enorme no cueste una normalización NFKC.
 
 Mientras un fallo espera, la petición sigue abierta hasta `minimumFailureMs + maxDelayMs` (16 s con los valores por defecto). El `rateLimit` de la ruta acota cuántas puede abrir cada IP; detrás de un proxy, compruebe que su tiempo de espera es mayor.
 
@@ -621,14 +622,16 @@ Con 10 intentos por hora y cuenta, la probabilidad de acertar es de 3 entre 100 
 
 ### Redis
 
-`new RedisOneTimeTokenStore(client, { prefix })` acepta el mismo cliente que `RedisSessionStore` (`get`, `set` con `PX`, `del` y `eval`: node-redis 4 o posterior, o el adaptador de Upstash de [Redis mediante la API REST de Upstash](framework-deployment.md#redis-mediante-la-api-rest-de-upstash)). El prefijo debe ser único por aplicación y entorno y distinto del de las sesiones, no vacío, sin espacios y terminado en `:`.
+`new RedisOneTimeTokenStore(client, { prefix })` acepta el mismo cliente que `RedisSessionStore` (`get`, `set` con `PX`, `del` y `eval`: node-redis 4 o posterior, o el adaptador de Upstash de [Redis mediante la API REST de Upstash](framework-deployment.md#redis-mediante-la-api-rest-de-upstash)). El prefijo debe ser único por aplicación y entorno, no vacío, sin espacios y terminado en `:`. Puede ser el mismo que el de las sesiones o el de los retos de WebAuthn: todas las claves de los tokens van bajo `<prefix>ott:`, las de los retos bajo `<prefix>webauthn:` y las de las sesiones nunca empiezan por ninguno de los dos, así que un mismo usuario puede tener sesiones y tokens sin que sus índices choquen.
 
-| Clave                                  | Contenido                                                                                                                                                  |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `<prefix>token:<resumen>`              | El registro en JSON (propósito, sujeto, datos, creación y caducidad), con `PX` igual a su duración.                                                        |
-| `<prefix>subject:<SHA-256 del sujeto>` | Un conjunto ordenado de `<resumen> <propósito>` por fecha de creación, con la duración del token más largo. El sujeto nunca aparece en un nombre de clave. |
+| Clave                                      | Contenido                                                                                                                                                  |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<prefix>ott:token:<resumen>`              | El registro en JSON (propósito, sujeto, datos, creación y caducidad), con `PX` igual a su duración.                                                        |
+| `<prefix>ott:subject:<SHA-256 del sujeto>` | Un conjunto ordenado de `<resumen> <propósito>` por fecha de creación, con la duración del token más largo. El sujeto nunca aparece en un nombre de clave. |
 
-Emitir (`meeko:ott:insert`), canjear (`meeko:ott:consume`) y revocar (`meeko:ott:revoke`) son scripts Lua atómicos. Canjear lee, comprueba el propósito y el sujeto y borra en el mismo script; emitir quita del índice los tokens que ya no existen y descarta los más antiguos del mismo propósito por encima del límite. Los scripts borran tokens del índice que no declaran en `KEYS`, como `revokeFamily` de las sesiones: en Redis Cluster, incluya una _hash tag_ en el prefijo (`{app}:prod:ott:`) para que todas las claves vivan en el mismo slot. `tests/auth-redis.integration.ts` ejecuta los scripts contra un Redis real con `MEEKO_REDIS_URL=redis://127.0.0.1:6379 pnpm exec tsx --test tests/auth-redis.integration.ts`.
+El sujeto debe ser Unicode bien formado, sin _surrogates_ sueltos: el decodificador JSON de Lua rechaza su escape y el token no podría canjearse nunca, así que `issue` lo rechaza con `TypeError`.
+
+Emitir (`meeko:ott:insert`), canjear (`meeko:ott:consume`) y revocar (`meeko:ott:revoke`) son scripts Lua atómicos. Canjear lee, comprueba el propósito y el sujeto y borra en el mismo script; emitir quita del índice los tokens que ya no existen y descarta los más antiguos del mismo propósito por encima del límite. Los scripts borran tokens del índice que no declaran en `KEYS`, como `revokeFamily` de las sesiones: en Redis Cluster, incluya una _hash tag_ en el prefijo (`{app}:prod:`) para que todas las claves vivan en el mismo slot. `tests/auth-redis.integration.ts` ejecuta los scripts contra un Redis real con `MEEKO_REDIS_URL=redis://127.0.0.1:6379 pnpm exec tsx --test tests/auth-redis.integration.ts`.
 
 ### PostgreSQL
 

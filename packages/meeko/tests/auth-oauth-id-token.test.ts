@@ -265,6 +265,59 @@ test('a JWKS that cannot be fetched fails closed, and is not hammered while it i
 	assert.equal((await oauth.verifyIdToken('idp', await token())).sub, 'user-1')
 })
 
+test('stale-if-error: an expired JWKS keeps verifying its known keys while the provider is down, for a bounded time', async () => {
+	const idp = await FakeProvider.create()
+	let now = Date.now()
+	const oauth = client(idp, { now: () => now })
+	const token = (key = idp.signingKey) => signJwt(key, { ...idp.baseClaims(), iat: Math.floor(now / 1000), exp: Math.floor(now / 1000) + 300 })
+	assert.equal((await oauth.verifyIdToken('idp', await token())).sub, 'user-1')
+	assert.equal(idp.count('/jwks'), 1)
+	idp.overrides.set('/jwks', () => new Response('down', { status: 503 }))
+	idp.overrides.set('/.well-known/openid-configuration', () => new Response('down', { status: 503 }))
+	// Past the JWKS TTL (ten minutes) and the discovery TTL (an hour), the cached copies still serve.
+	now += 2 * 3_600_000
+	assert.equal((await oauth.verifyIdToken('idp', await token())).sub, 'user-1')
+	assert.equal(idp.count('/jwks'), 2, 'the refetch was attempted')
+	// Within the cooldown it is not asked again, and the stale keys keep verifying.
+	assert.equal((await oauth.verifyIdToken('idp', await token())).sub, 'user-1')
+	assert.equal(idp.count('/jwks'), 2)
+	// A token whose kid the stale set lacks is refused: stale keys never stand in for an unknown key.
+	const stranger = await generateKey('ES256', 'key-unknown')
+	await rejectsWith(oauth.verifyIdToken('idp', await token(stranger)), 'OAUTH_INVALID_ID_TOKEN', 'key')
+	// After the 24-hour grace the stale keys stop verifying: the verification fails closed.
+	now += 24 * 3_600_000
+	await rejectsWith(oauth.verifyIdToken('idp', await token()), 'OAUTH_PROVIDER_UNAVAILABLE')
+	// The provider comes back.
+	idp.overrides.delete('/jwks')
+	idp.overrides.delete('/.well-known/openid-configuration')
+	now += 31_000
+	assert.equal((await oauth.verifyIdToken('idp', await token())).sub, 'user-1')
+})
+
+test('stale-if-error never revives a key the provider removed, and staleIfErrorMs: 0 disables it', async () => {
+	const idp = await FakeProvider.create()
+	let now = Date.now()
+	const token = () => idp.signIdToken({ ...idp.baseClaims(), iat: Math.floor(now / 1000), exp: Math.floor(now / 1000) + 300 })
+	// A successful refetch replaces the set: the removed key is gone even if a later fetch fails.
+	const oauth = client(idp, { now: () => now })
+	await oauth.verifyIdToken('idp', await token())
+	const rotated = await generateKey('ES256', 'key-2')
+	idp.keys = [rotated]
+	now += 601_000
+	await rejectsWith(oauth.verifyIdToken('idp', await token()), 'OAUTH_INVALID_ID_TOKEN', 'key')
+	idp.overrides.set('/jwks', () => new Response('down', { status: 503 }))
+	now += 601_000
+	await rejectsWith(oauth.verifyIdToken('idp', await token()), 'OAUTH_INVALID_ID_TOKEN', 'key')
+
+	const strictIdp = await FakeProvider.create()
+	const strict = client(strictIdp, { now: () => now, staleIfErrorMs: 0 })
+	await strict.verifyIdToken('idp', await strictIdp.signIdToken({ ...strictIdp.baseClaims(), iat: Math.floor(now / 1000), exp: Math.floor(now / 1000) + 300 }))
+	strictIdp.overrides.set('/jwks', () => new Response('down', { status: 503 }))
+	now += 601_000
+	await rejectsWith(strict.verifyIdToken('idp', await strictIdp.signIdToken({ ...strictIdp.baseClaims(), iat: Math.floor(now / 1000), exp: Math.floor(now / 1000) + 300 })), 'OAUTH_PROVIDER_UNAVAILABLE')
+	for (const staleIfErrorMs of [-1, Number.NaN, Number.POSITIVE_INFINITY]) assert.throws(() => client(strictIdp, { staleIfErrorMs }), /staleIfErrorMs/)
+})
+
 test('discovery: exact issuer, https endpoints, cache with TTL, single flight and failure cooldown', async () => {
 	const idp = await FakeProvider.create()
 	let now = Date.now()

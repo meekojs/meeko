@@ -85,7 +85,7 @@ test('a wrong password and an unknown account get the same 401 and count the sam
 	}
 })
 
-test('past limit, the pair gets 429 with Retry-After, also with the right password, and verify still runs', async () => {
+test('past limit, the pair gets 429 with Retry-After, also with the right password, without running verify', async () => {
 	const counter = new RecordingCounter()
 	const guard = new LoginGuard({ counter, limit: 3, minimumFailureMs: 0, maxDelayMs: 0 })
 	const calls: string[] = []
@@ -96,7 +96,7 @@ test('past limit, the pair gets 429 with Retry-After, also with the right passwo
 	assert.equal(limited.status, 429)
 	assert.deepEqual(limited.details, { retryAfter: 62 })
 	assert.equal(response.values.get('retry-after'), '62')
-	assert.equal(calls.length, 4, 'the credentials are checked before the counters decide')
+	assert.equal(calls.length, 3, 'a locked pair skips the expensive check: the 429 already answers')
 	// Another client, or another identifier from the same client, is not locked.
 	assert.equal(await guard.attempt({ clientAddress: '198.51.100.9' }, 'ada@example.com', verifier('right')), account)
 	assert.equal((await failure(guard.attempt({ clientAddress: '203.0.113.7' }, 'eve@example.com', verifier('right')))).code, 'INVALID_CREDENTIALS')
@@ -210,7 +210,7 @@ test('an error of verify or of the counter is rethrown after the same minimum, w
 			}),
 			(error) => error === broken,
 		)
-		assert.equal(counter.keys.length, 0, 'a failed check is not a failed login')
+		assert.equal(counter.keys.length, 1, 'the attempt counts for its pair, but a failed check is not a failed login')
 		counter.fail = true
 		await assert.rejects(guard.attempt({}, 'ada@example.com', verifier('right')), /counter down/)
 		assert.deepEqual(waits, [1000, 1000])
@@ -228,6 +228,63 @@ test('an empty or oversized identifier fails without calling verify and shares o
 	}
 	assert.deepEqual(calls, [])
 	assert.equal(new Set(counter.keys).size, 2)
+})
+
+test('a huge raw identifier is refused before NFKC normalization', async () => {
+	const counter = new RecordingCounter()
+	const guard = new LoginGuard({ counter, minimumFailureMs: 0, maxIdentifierLength: 10 })
+	const normalize = mock.method(String.prototype, 'normalize')
+	try {
+		const calls: string[] = []
+		// 41 raw characters: over four times the limit, never normalized even though trimming would fit it.
+		const padded = `${' '.repeat(36)}ada@x`
+		assert.equal((await failure(guard.attempt({ clientAddress: '203.0.113.7' }, padded, verifier('right', calls)))).code, 'INVALID_CREDENTIALS')
+		assert.equal((await failure(guard.attempt({ clientAddress: '203.0.113.7' }, 'ﷺ'.repeat(1_000_000), verifier('right', calls)))).code, 'INVALID_CREDENTIALS')
+		assert.ok(
+			normalize.mock.calls.every((call) => (call.this as string).length <= 40),
+			'only short inputs reach normalize',
+		)
+		assert.deepEqual(calls, [])
+		// Within four times the limit the input is normalized as before: trimming brings it under the limit.
+		const fits = `${' '.repeat(30)}ada@x`
+		await failure(guard.attempt({ clientAddress: '203.0.113.7' }, fits, verifier('right', calls)))
+		assert.deepEqual(calls, ['ada@x'])
+	} finally {
+		normalize.mock.restore()
+	}
+})
+
+test('a locked pair skips verify, keeps the failure duration, and an unlocked attempt always verifies', async () => {
+	const waits: number[] = []
+	const restore = mock.method(globalThis, 'setTimeout', (callback: () => void, ms: number) => {
+		waits.push(ms)
+		callback()
+		return 0
+	})
+	try {
+		const counter = new RecordingCounter()
+		let clock = 0
+		const guard = new LoginGuard({ counter, limit: 2, minimumFailureMs: 1000, maxDelayMs: 0, now: () => clock })
+		let verified = 0
+		// An expensive password hash that never matches.
+		const slowHash = async (): Promise<undefined> => {
+			verified++
+			clock += 400
+			return undefined
+		}
+		for (let index = 0; index < 2; index++) assert.equal((await failure(guard.attempt({ clientAddress: '203.0.113.7' }, 'ada@example.com', slowHash))).code, 'INVALID_CREDENTIALS')
+		assert.equal(verified, 2, 'every unlocked attempt runs verify')
+		const limited = await failure(guard.attempt({ clientAddress: '203.0.113.7' }, 'ada@example.com', slowHash))
+		assert.equal(limited.code, 'RATE_LIMITED')
+		assert.equal(verified, 2, 'the locked attempt spends no hash')
+		// The locked attempt still lasts the whole minimum: the wait makes up for the skipped hash.
+		assert.deepEqual(waits, [600, 600, 1000])
+		// Another client is not locked, so it verifies.
+		await failure(guard.attempt({ clientAddress: '198.51.100.9' }, 'ada@example.com', slowHash))
+		assert.equal(verified, 3)
+	} finally {
+		restore.mock.restore()
+	}
 })
 
 test('IPv6 clients of one /64 share the pair counter; without an address every client shares it', async () => {

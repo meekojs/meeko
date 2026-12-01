@@ -70,7 +70,8 @@ export function parseMetadata(body: unknown, expectedIssuer: string): ProviderMe
 
 /**
  * Discovery documents by URL and expected issuer, kept `ttlMs`. Concurrent requests share one fetch
- * (single flight); a failure is remembered for a few seconds and never cached as a document.
+ * (single flight); a failure is remembered for a few seconds and never cached as a document. A
+ * document past its `ttlMs` is still served for `staleIfErrorMs` more while the refetch fails.
  */
 export class DiscoveryCache {
 	private readonly entries = new Map<string, DiscoveryEntry>()
@@ -78,6 +79,7 @@ export class DiscoveryCache {
 		private readonly http: HttpOptions,
 		private readonly ttlMs: number,
 		private readonly now: () => number,
+		private readonly staleIfErrorMs = 0,
 	) {}
 
 	/** The validated metadata at `url`, from the cache or fetched. */
@@ -91,8 +93,20 @@ export class DiscoveryCache {
 		}
 		const now = this.now()
 		if (entry.value && now - entry.fetchedAt < this.ttlMs) return entry.value
-		if (entry.pending) return entry.pending
-		if (now - entry.failedAt < failureCooldownMs) throw entry.failure
+		// Stale-if-error: the last validated document, while the provider fails to serve a new one.
+		const stale = entry.value && now - entry.fetchedAt < this.ttlMs + this.staleIfErrorMs ? entry.value : undefined
+		const orStale = (pending: Promise<ProviderMetadata>): Promise<ProviderMetadata> =>
+			stale
+				? pending.catch((error: unknown) => {
+						if (error instanceof OAuthError) return stale
+						throw error
+					})
+				: pending
+		if (entry.pending) return orStale(entry.pending)
+		if (now - entry.failedAt < failureCooldownMs) {
+			if (stale) return stale
+			throw entry.failure
+		}
 		const current = entry
 		current.pending = (async () => {
 			try {
@@ -110,6 +124,6 @@ export class DiscoveryCache {
 				current.pending = undefined
 			}
 		})()
-		return current.pending
+		return orStale(current.pending)
 	}
 }

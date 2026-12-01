@@ -4,6 +4,7 @@ import test from 'node:test'
 import { createClient } from 'redis'
 
 import { OneTimeTokens, RedisOneTimeTokenStore } from '../src/auth.ts'
+import { RedisSessionStore, SessionManager } from '../src/framework-server.ts'
 
 // Runs the real Lua scripts of RedisOneTimeTokenStore, which tests/auth-one-time-tokens.test.ts
 // covers with a double. Like tests/redis.integration.ts:
@@ -20,7 +21,7 @@ test('RedisOneTimeTokenStore issues, consumes once, bounds, revokes and expires 
 	const second = client.duplicate()
 	second.on('error', () => {})
 	await second.connect()
-	const prefix = `meeko:test:${randomUUID()}:ott:`
+	const prefix = `meeko:test:${randomUUID()}:`
 	try {
 		const one = new OneTimeTokens({ store: new RedisOneTimeTokenStore(client, { prefix }), production: true, maxPendingPerSubject: 3 })
 		const two = new OneTimeTokens({ store: new RedisOneTimeTokenStore(second, { prefix }), production: true, maxPendingPerSubject: 3 })
@@ -64,13 +65,38 @@ test('RedisOneTimeTokenStore issues, consumes once, bounds, revokes and expires 
 		// No key carries a subject in clear.
 		const keys = await client.keys(`${prefix}*`)
 		assert.ok(
-			keys.every((key) => /^(?:token|subject):[A-Za-z0-9_-]{43}$/.test(key.slice(prefix.length))),
+			keys.every((key) => /^ott:(?:token|subject):[A-Za-z0-9_-]{43}$/.test(key.slice(prefix.length))),
 			keys.join('\n'),
 		)
 	} finally {
 		const keys = await client.keys(`${prefix}*`)
 		if (keys.length) await client.del(keys)
 		await second.quit()
+		await client.quit()
+	}
+})
+
+test('RedisOneTimeTokenStore and RedisSessionStore share a prefix and a subject without a key clash on real Redis', { skip: !url }, async () => {
+	if (!url) throw new Error('MEEKO_REDIS_URL is required')
+	const client = createClient({ url, socket: { reconnectStrategy: false } })
+	client.on('error', () => {})
+	await client.connect()
+	const prefix = `meeko:test:${randomUUID()}:`
+	try {
+		const sessions = new SessionManager({ store: new RedisSessionStore(client, { prefix }), production: true, secure: false })
+		const tokens = new OneTimeTokens({ store: new RedisOneTimeTokenStore(client, { prefix }), production: true })
+		// The same subject in both: before 1.15 both indexes were `<prefix>subject:<digest>`, a set and a sorted set.
+		const session = await (await sessions.load(new Request('http://localhost/'))).create({}, { subject: 'ada' })
+		const { token } = await tokens.issue({ purpose: 'magic-link', subject: 'ada' })
+		await (await sessions.load(new Request('http://localhost/'))).create({}, { subject: 'ada' })
+		await tokens.issue({ purpose: 'magic-link', subject: 'ada' })
+		assert.equal((await sessions.listSessions('ada')).length, 2)
+		assert.equal((await tokens.consume(token, { purpose: 'magic-link', subject: 'ada' }))?.subject, 'ada')
+		assert.equal(await tokens.revokeSubject('ada'), 1)
+		assert.equal(await sessions.revokeSubject('ada', { except: session.familyId! }), 1)
+	} finally {
+		const keys = await client.keys(`${prefix}*`)
+		if (keys.length) await client.del(keys)
 		await client.quit()
 	}
 })

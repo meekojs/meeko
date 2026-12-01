@@ -84,6 +84,14 @@ export interface OAuthClientOptions {
 	 */
 	readonly jwksCooldownMs?: number | undefined
 	/**
+	 * Cuánto tiempo más allá de su caducidad (`jwksTtlMs`, `discoveryTtlMs`) se siguen usando el JWKS
+	 * y el documento de discovery ya descargados mientras el proveedor falla al renovarlos, en
+	 * milisegundos (_stale-if-error_). Por defecto, 24 horas; `0` lo desactiva. Nunca sirve para un
+	 * `kid` que el JWKS guardado no tiene: ese token sigue necesitando una descarga correcta.
+	 * @since 1.15.0
+	 */
+	readonly staleIfErrorMs?: number | undefined
+	/**
 	 * Si la cookie de la transacción lleva `Secure` y el prefijo `__Host-`. Por defecto, cuando la
 	 * petición es `https:`; en `http://localhost` se llama `meeko.oauth.*` sin `Secure`.
 	 */
@@ -470,8 +478,10 @@ export function createOAuthClient(options: OAuthClientOptions): OAuthClient {
 	const fetcher: Fetcher = injected ? (input, init) => injected(input, init) : (input, init) => globalThis.fetch(input, init)
 	const http: HttpOptions = { fetch: fetcher, timeoutMs: positive(options.timeoutMs, 10_000, 'timeoutMs') }
 	const now = options.now ?? Date.now
-	const discovery = new DiscoveryCache(http, positive(options.discoveryTtlMs, 3_600_000, 'discoveryTtlMs'), now)
-	const jwks = new JwksCache(http, { ttlMs: jwksTtlMs, cooldownMs: jwksCooldownMs }, now)
+	const staleIfErrorMs = options.staleIfErrorMs ?? 86_400_000
+	if (typeof staleIfErrorMs !== 'number' || !Number.isFinite(staleIfErrorMs) || staleIfErrorMs < 0) throw new TypeError('createOAuthClient(): staleIfErrorMs must be a nonnegative number of milliseconds')
+	const discovery = new DiscoveryCache(http, positive(options.discoveryTtlMs, 3_600_000, 'discoveryTtlMs'), now, staleIfErrorMs)
+	const jwks = new JwksCache(http, { ttlMs: jwksTtlMs, cooldownMs: jwksCooldownMs, staleIfErrorMs }, now)
 
 	const definitionFor = (id: string): ProviderDefinition => {
 		const definition = typeof id === 'string' ? providers.get(id) : undefined

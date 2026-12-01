@@ -132,7 +132,7 @@ new OneTimeTokens({ store: new MemoryOneTimeTokenStore(), production: true });
 <!-- no-check -->
 
 ```ts good
-new OneTimeTokens({ store: new RedisOneTimeTokenStore(redis, { prefix: "app:prod:ott:" }), production: true });
+new OneTimeTokens({ store: new RedisOneTimeTokenStore(redis, { prefix: "app:prod:" }), production: true });
 ```
 
 ### Un propósito con espacios

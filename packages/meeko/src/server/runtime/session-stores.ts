@@ -83,6 +83,12 @@ function decodeRecord<T>(value: string, id: string): SessionRecord<T> {
 	return candidate as SessionRecord<T>
 }
 
+/** The family ids a subject script returned. */
+function familyIds(result: unknown, message: string): string[] {
+	if (!Array.isArray(result) || result.some((familyId: unknown) => typeof familyId !== 'string')) throw new Error(message)
+	return result as string[]
+}
+
 /** A record read without knowing its id in advance, as the subject scripts return them. */
 function decodeStoredRecord<T>(value: unknown): SessionRecord<T> {
 	if (typeof value !== 'string') throw new Error('Corrupt session record')
@@ -105,22 +111,35 @@ function redisLifetime(record: SessionRecord<unknown>, now: number): number {
 	return typeof record.idleMs === 'number' && Number.isSafeInteger(record.idleMs) && record.idleMs > 0 ? Math.min(absolute, record.idleMs) : absolute
 }
 
+/** Members of the subject index that each set or replace script checks for families that ended. */
+const indexSampleSize = 16
+
 /**
  * Lua shared by the set and replace scripts: adds the family (`family`) to the subject index
- * (`index`), keeps the index alive as long as its longest session (`lifetime`, in ms) and drops the
- * members whose family no longer has an active id, so the set stays as small as the user's sessions.
+ * (`index`), keeps the index alive as long as its longest session (`lifetime`, in ms) and drops,
+ * from a random sample of at most 16 members, those whose family no longer has an active id. The
+ * work of each write stays bounded; `trimSubject` and `listSubject` sweep the whole index.
  */
 function indexSubjectLua(index: string, family: string, lifetime: string, prefix: string): string {
-	return `if ${index} then redis.call('SADD', ${index}, ${family}) if redis.call('PTTL', ${index}) < tonumber(${lifetime}) then redis.call('PEXPIRE', ${index}, ${lifetime}) end for _, member in ipairs(redis.call('SMEMBERS', ${index})) do if member ~= ${family} and redis.call('EXISTS', ${prefix} .. 'family:' .. member) == 0 then redis.call('SREM', ${index}, member) end end end`
+	return `if ${index} then redis.call('SADD', ${index}, ${family}) if redis.call('PTTL', ${index}) < tonumber(${lifetime}) then redis.call('PEXPIRE', ${index}, ${lifetime}) end for _, member in ipairs(redis.call('SRANDMEMBER', ${index}, ${indexSampleSize})) do if member ~= ${family} and redis.call('EXISTS', ${prefix} .. 'family:' .. member) == 0 then redis.call('SREM', ${index}, member) end end end`
 }
 
 // The subject scripts read each member's active record and keep only those whose own `subject`
-// matches: a stale member, or one left by a family that ended, is dropped instead of trusted.
-const ownedRecordLua = "local active = redis.call('GET', ARGV[1] .. 'family:' .. family) local raw = active and redis.call('GET', ARGV[1] .. active) local owned = false if raw then local ok, record = pcall(cjson.decode, raw) owned = ok and type(record) == 'table' and record.subject == ARGV[2] and (record.familyId or record.id) == family end"
+// matches: a stale member, or one left by a family that ended, is dropped instead of trusted. A
+// record that Lua's cjson cannot decode (an unpaired surrogate escape, more than 1000 levels) counts
+// as owned, so that revocation fails closed: the index only ever receives the families of the
+// subject, and dropping such a member would leave a live session that no revocation reaches.
+const ownedRecordLua = "local active = redis.call('GET', ARGV[1] .. 'family:' .. family) local raw = active and redis.call('GET', ARGV[1] .. active) local owned = false local record = nil if raw then local ok, decoded = pcall(cjson.decode, raw) if ok and type(decoded) == 'table' then record = decoded owned = decoded.subject == ARGV[2] and (decoded.familyId or decoded.id) == family else owned = true end end"
 
+// The listing returns an undecodable record too: the server decodes it with JSON.parse and checks its subject.
 const listSubjectScript = `-- meeko:session:list-subject\nlocal found = {} for _, family in ipairs(redis.call('SMEMBERS', KEYS[1])) do ${ownedRecordLua} if owned then found[#found + 1] = raw else redis.call('SREM', KEYS[1], family) end end return found`
 
 const revokeSubjectScript = `-- meeko:session:revoke-subject\nlocal revoked = {} for _, family in ipairs(redis.call('SMEMBERS', KEYS[1])) do if family ~= ARGV[3] then ${ownedRecordLua} if owned then redis.call('DEL', ARGV[1] .. active) redis.call('DEL', ARGV[1] .. 'family:' .. family) redis.call('PUBLISH', ARGV[4], family) revoked[#revoked + 1] = family end redis.call('SREM', KEYS[1], family) end end return revoked`
+
+// KEYS: index. ARGV: prefix, subject, kept family, max, revocation channel. Sorts the live families
+// by their last activity (an undecodable record first, failing closed) and revokes the oldest ones
+// over `max`, never the kept family.
+const trimSubjectScript = `-- meeko:session:trim-subject\nlocal live = {} for _, family in ipairs(redis.call('SMEMBERS', KEYS[1])) do ${ownedRecordLua} if owned then local seen = -1 if record then seen = tonumber(record.lastSeenAt) or tonumber(record.createdAt) or -1 end live[#live + 1] = { family, active, seen } else redis.call('SREM', KEYS[1], family) end end local excess = #live - tonumber(ARGV[4]) local revoked = {} if excess > 0 then table.sort(live, function(a, b) return a[3] < b[3] end) for _, entry in ipairs(live) do if excess <= 0 then break end if entry[1] ~= ARGV[3] then redis.call('DEL', ARGV[1] .. entry[2]) redis.call('DEL', ARGV[1] .. 'family:' .. entry[1]) redis.call('SREM', KEYS[1], entry[1]) redis.call('PUBLISH', ARGV[5], entry[1]) revoked[#revoked + 1] = entry[1] excess = excess - 1 end end end return revoked`
 
 // Compare-and-set on the raw record: Lua never re-encodes the JSON, which cjson would alter (number
 // precision, empty arrays). 0: gone or no longer active; 1: touched; 2: another request touched it first.
@@ -251,21 +270,32 @@ export class RedisSessionStore<T = unknown> implements SessionStore<T> {
 	/**
 	 * Las sesiones activas de `subject` (desde `1.15`), leídas con un script del índice
 	 * `<prefix>subject:<SHA-256 del usuario>`, que de paso quita las familias que ya terminaron.
+	 * Un registro que Lua no puede decodificar se devuelve igualmente y se comprueba aquí; uno que
+	 * tampoco es JSON válido hace fallar la lectura en lugar de desaparecer del listado.
 	 */
 	async listSubject(subject: string): Promise<SessionRecord<T>[]> {
 		const result = await this.client.eval(listSubjectScript, { keys: [await this.subjectKey(subject)], arguments: [this.options.prefix, subject] })
 		if (!Array.isArray(result)) throw new Error('Unexpected Redis subject listing result')
 		const now = Date.now()
-		return result.map((raw: unknown) => decodeStoredRecord<T>(raw)).filter((record) => record.expiresAt > now)
+		return result.map((raw: unknown) => decodeStoredRecord<T>(raw)).filter((record) => record.subject === subject && record.expiresAt > now)
 	}
 	/**
 	 * Revoca en un único script atómico todas las familias de `subject` salvo `exceptFamilyId`, y
-	 * publica cada una en `<prefix>revoked` como `revokeFamily` (desde `1.15`).
+	 * publica cada una en `<prefix>revoked` como `revokeFamily` (desde `1.15`). Un registro que Lua no
+	 * puede decodificar también se revoca (_fail closed_).
 	 */
 	async revokeSubject(subject: string, exceptFamilyId?: string): Promise<string[]> {
 		const result = await this.client.eval(revokeSubjectScript, { keys: [await this.subjectKey(subject)], arguments: [this.options.prefix, subject, exceptFamilyId ?? '', this.revocationChannel()] })
-		if (!Array.isArray(result) || result.some((familyId: unknown) => typeof familyId !== 'string')) throw new Error('Unexpected Redis subject revocation result')
-		return result as string[]
+		return familyIds(result, 'Unexpected Redis subject revocation result')
+	}
+	/**
+	 * Revoca en un único script atómico las familias de actividad más antigua de `subject` hasta
+	 * dejar `max`, sin tocar `keepFamilyId`, y publica cada una en `<prefix>revoked` (desde `1.15`).
+	 */
+	async trimSubject(subject: string, max: number, keepFamilyId: string): Promise<string[]> {
+		if (!Number.isSafeInteger(max) || max <= 0) throw new RangeError('trimSubject max must be a positive integer')
+		const result = await this.client.eval(trimSubjectScript, { keys: [await this.subjectKey(subject)], arguments: [this.options.prefix, subject, keepFamilyId, String(max), this.revocationChannel()] })
+		return familyIds(result, 'Unexpected Redis subject trim result')
 	}
 	/**
 	 * Guarda `lastSeenAt` en la sesión activa `id` con una comparación e intercambio atómicos, y
@@ -458,6 +488,37 @@ export interface SqlSessionDriver {
 	 */
 	revokeSubject?(subjectId: string, exceptFamilyId: string | undefined): Promise<string[]>
 	/**
+	 * Borra con una única sentencia atómica las filas no caducadas del usuario `subjectId` que quedan
+	 * fuera de las `max` de actividad más reciente (`COALESCE(last_seen_at, created_at)`), sin borrar
+	 * nunca la de la familia `keepFamilyId`, y devuelve los `family_id` borrados (desde `1.15`).
+	 * Opcional: sin él, `SessionManager` aplica `maxSessionsPerSubject` con `listBySubject` y
+	 * `revokeFamily`, sin atomicidad frente a inicios de sesión simultáneos.
+	 *
+	 * @param subjectId Usuario de las sesiones.
+	 * @param max Sesiones que se conservan, un entero positivo.
+	 * @param keepFamilyId Familia que nunca se borra: la del inicio de sesión en curso.
+	 * @param now Instante de la escritura, en milisegundos desde la época.
+	 * @returns Las familias revocadas.
+	 * @since 1.15.0
+	 * @example
+	 * ```ts
+	 * import type { SqlSessionDriver } from "@meekojs/meeko/server";
+	 *
+	 * const trimSubject: SqlSessionDriver["trimSubject"] = async (subjectId, max, keepFamilyId, now) => {
+	 *   const { rows } = await pool.query<{ family_id: string }>(
+	 *     `DELETE FROM meeko_sessions WHERE subject_id = $1 AND family_id <> $2 AND family_id IN (
+	 *        SELECT family_id FROM meeko_sessions WHERE subject_id = $1 AND expires_at > $4
+	 *        ORDER BY (family_id = $2) DESC, COALESCE(last_seen_at, created_at) DESC, created_at DESC OFFSET $3
+	 *      ) RETURNING family_id`,
+	 *     [subjectId, keepFamilyId, max, now],
+	 *   );
+	 *   return rows.map((row) => row.family_id);
+	 * };
+	 * ```
+	 * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth.md#límite-de-sesiones-por-usuario
+	 */
+	trimSubject?(subjectId: string, max: number, keepFamilyId: string, now: number): Promise<string[]>
+	/**
 	 * Guarda `last_seen_at` de la fila `id` si no ha caducado (`expires_at > now`), sin retroceder
 	 * nunca, y resuelve si la fila existía (desde `1.15`). Opcional: lo exige el cierre por
 	 * inactividad (`idleMs`), y con él también se registra la actividad de las sesiones con usuario.
@@ -558,14 +619,20 @@ export class SqlSessionStore<T = unknown> implements SessionStore<T> {
 	 * existe si el driver implementa `listBySubject` y `revokeSubject`.
 	 */
 	readonly revokeSubject?: (subject: string, exceptFamilyId?: string) => Promise<string[]>
+	/**
+	 * Aplica el límite de sesiones por usuario con `SqlSessionDriver.trimSubject` (desde `1.15`). Sólo
+	 * existe si el driver implementa `trimSubject`, `listBySubject` y `revokeSubject`.
+	 */
+	readonly trimSubject?: (subject: string, max: number, keepFamilyId: string) => Promise<string[]>
 	/** Registra actividad con `SqlSessionDriver.touch` (desde `1.15`). Sólo existe si el driver lo implementa. */
 	readonly touch?: (id: string, lastSeenAt: number) => Promise<boolean>
 	/**
 	 * @param driver Driver con `replace` y `revokeFamily` atómicos, y `rateLimit`, `listBySubject`,
-	 * `revokeSubject` y `touch` opcionales.
+	 * `revokeSubject`, `trimSubject` y `touch` opcionales.
 	 * @param options Propiedad de la conexión.
 	 * @throws {TypeError} Si el driver no implementa `replace` o `revokeFamily`, si implementa sólo uno
-	 * de `listBySubject` y `revokeSubject`, o si un método opcional no es una función.
+	 * de `listBySubject` y `revokeSubject`, `trimSubject` sin ellos, o si un método opcional no es una
+	 * función.
 	 */
 	constructor(
 		private readonly driver: SqlSessionDriver,
@@ -589,6 +656,15 @@ export class SqlSessionStore<T = unknown> implements SessionStore<T> {
 			this.revokeSubject = async (subject, exceptFamilyId) => {
 				const families = await revokeSubject.call(driver, subject, exceptFamilyId)
 				if (!Array.isArray(families) || families.some((familyId) => typeof familyId !== 'string')) throw new TypeError('SqlSessionDriver.revokeSubject must resolve the revoked family ids')
+				return families
+			}
+		}
+		if (driver.trimSubject !== undefined) {
+			const trimSubject = driver.trimSubject
+			if (typeof trimSubject !== 'function' || this.listSubject === undefined) throw new TypeError('SQL session driver trimSubject must be a function, with listBySubject and revokeSubject')
+			this.trimSubject = async (subject, max, keepFamilyId) => {
+				const families = await trimSubject.call(driver, subject, max, keepFamilyId, Date.now())
+				if (!Array.isArray(families) || families.some((familyId) => typeof familyId !== 'string')) throw new TypeError('SqlSessionDriver.trimSubject must resolve the revoked family ids')
 				return families
 			}
 		}

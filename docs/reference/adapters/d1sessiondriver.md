@@ -22,7 +22,7 @@ related:
 
 Desde `1.7`, con `rateLimitTable`, implementa también `rateLimit` con un único `INSERT … ON CONFLICT(key) DO UPDATE … RETURNING`, y los contadores de `rateLimit` de API y RPC se comparten entre todos los aislados en lugar de vivir en la memoria de cada uno.
 
-Desde `1.15`, con `userSessions: true`, implementa `listBySubject`, `revokeSubject` (un único `DELETE … RETURNING family_id`) y `touch`, de modo que admite las sesiones de un usuario (`create(data, { subject })`, `listSessions`, `revokeOthers`, `revokeAll`) y el cierre por inactividad (`idleMs`).
+Desde `1.15`, con `userSessions: true`, implementa `listBySubject`, `revokeSubject` y `trimSubject` (cada uno un único `DELETE … RETURNING family_id`) y `touch`, de modo que admite las sesiones de un usuario (`create(data, { subject })`, `listSessions`, `revokeOthers`, `revokeAll`) y el cierre por inactividad (`idleMs`).
 
 ## Uso
 
@@ -46,12 +46,12 @@ export default defineServerRuntime<Env>(({ env, production, prerendering }) => {
 
 `new D1SessionDriver(db, options?)`:
 
-| Parámetro                | Tipo             | Por defecto        | Descripción                                                                                                                                                        |
-| ------------------------ | ---------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `db`                     | `D1DatabaseLike` | obligatorio        | El binding de D1 (`env.DB`).                                                                                                                                       |
-| `options.table`          | `string`         | `"meeko_sessions"` | La tabla de las sesiones, creada con `D1SessionDriver.schema(table)`.                                                                                              |
-| `options.rateLimitTable` | `string`         | ninguna            | Desde `1.7`. La tabla de los contadores, creada con `D1SessionDriver.rateLimitSchema(table)`. Sin ella, el driver no tiene `rateLimit`.                            |
-| `options.userSessions`   | `boolean`        | `false`            | Desde `1.15`. La tabla tiene las columnas `subject_id`, `last_seen_at`, `idle_ms` y `user_agent`; el driver implementa `listBySubject`, `revokeSubject` y `touch`. |
+| Parámetro                | Tipo             | Por defecto        | Descripción                                                                                                                                                                       |
+| ------------------------ | ---------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `db`                     | `D1DatabaseLike` | obligatorio        | El binding de D1 (`env.DB`).                                                                                                                                                      |
+| `options.table`          | `string`         | `"meeko_sessions"` | La tabla de las sesiones, creada con `D1SessionDriver.schema(table)`.                                                                                                             |
+| `options.rateLimitTable` | `string`         | ninguna            | Desde `1.7`. La tabla de los contadores, creada con `D1SessionDriver.rateLimitSchema(table)`. Sin ella, el driver no tiene `rateLimit`.                                           |
+| `options.userSessions`   | `boolean`        | `false`            | Desde `1.15`. La tabla tiene las columnas `subject_id`, `last_seen_at`, `idle_ms` y `user_agent`; el driver implementa `listBySubject`, `revokeSubject`, `trimSubject` y `touch`. |
 
 Los nombres de tabla son identificadores SQL: letra o `_` seguidos de letras, dígitos o `_`, hasta 63 caracteres.
 
