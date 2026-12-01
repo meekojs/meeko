@@ -1,4 +1,4 @@
-import type { AuthUser } from '../../shared/auth'
+import type { AuthUserResult, ExactAuthUser } from '../../shared/auth'
 import type { ServerErrorObserver } from '../errors'
 import type { RequestCookies } from '../runtime/cookies'
 import type { PlatformName, ServerPlatform } from '../runtime/platform'
@@ -112,6 +112,7 @@ export interface ServerServicesContext<Env = unknown> {
  *
  * @typeParam Services Tipo de los servicios.
  * @typeParam Env Tipo de las variables o bindings del entorno.
+ * @typeParam User Lo que devuelve `user`; `defineServerRuntime` lo infiere y rechaza los campos que `MeekoUser` no declara.
  * @since 1.15.0
  * @example
  * ```ts
@@ -128,16 +129,21 @@ export interface ServerServicesContext<Env = unknown> {
  * ```
  * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-composable.md
  */
-export interface ServerAuthOptions<Services = unknown, Env = unknown> {
+export interface ServerAuthOptions<Services = unknown, Env = unknown, User extends AuthUserResult = AuthUserResult> {
 	/**
 	 * Proyección pública del usuario de la petición: un objeto JSON plano con lo que el navegador
-	 * puede ver (su tipo es {@link AuthUser}, que la aplicación declara con `MeekoUser`), o `null`
+	 * puede ver (su tipo es `AuthUser`, que la aplicación declara con `MeekoUser`), o `null`
 	 * sin sesión. Recibe el contexto completo, con `session`, `services` y `cookies`, así que sirve
 	 * también con un proveedor propio (`sessions: false`). Sólo se llama cuando la petición está
 	 * autenticada (`isAuthenticated`, o una sesión de Meeko); con `sessions: false` y sin
 	 * `isAuthenticated`, siempre. Se ejecuta una vez por petición, también en `meeko dev`.
+	 *
+	 * Con `defineServerRuntime`, el tipo rechaza cualquier campo que `MeekoUser` no declare, también
+	 * en un valor que no es un literal (una variable, `session.current.data`, una fila de la base de
+	 * datos): construya el objeto campo a campo. Sin declarar `MeekoUser`, rechaza todos los campos.
+	 * En ejecución, el servidor rechaza la sesión misma y avisa de campos con nombre de secreto.
 	 */
-	readonly user?: (context: RequestContext<Services, Env>) => AuthUser | null | undefined | Promise<AuthUser | null | undefined>
+	readonly user?: (context: RequestContext<Services, Env>) => (User & ExactAuthUser<User>) | Promise<User & ExactAuthUser<User>>
 	/**
 	 * Cierra la sesión de un proveedor propio en `POST /_meeko/session/logout`, tras comprobar Origin
 	 * (y el token CSRF, con sesiones de Meeko). Con `sessions: false` es obligatoria para que
@@ -188,7 +194,7 @@ export interface ServerAuthOptions<Services = unknown, Env = unknown> {
  * ```
  * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#runtime-de-servidor
  */
-export interface ServerRuntime<Services = unknown, Env = unknown> {
+export interface ServerRuntime<Services = unknown, Env = unknown, User extends AuthUserResult = AuthUserResult> {
 	/**
 	 * Gestor de sesiones. En producción necesita un store persistente. Desde `1.2` es opcional: sin
 	 * él, Meeko usa memoria en desarrollo y, en producción, Redis con `MEEKO_REDIS_URL` (véase
@@ -222,7 +228,7 @@ export interface ServerRuntime<Services = unknown, Env = unknown> {
 	 * página de inicio de sesión de `requireUser()`. Sin ella, sólo `loggedIn` llega al navegador.
 	 * @since 1.15.0
 	 */
-	readonly auth?: ServerAuthOptions<Services, Env>
+	readonly auth?: ServerAuthOptions<Services, Env, User>
 	/** Se expone como `RequestContext.services` a páginas, API, RPC y canales Socket. */
 	readonly services?: ServerServices<Services, Env>
 	/** Política de Socket. */
@@ -272,6 +278,7 @@ export interface ServerRuntime<Services = unknown, Env = unknown> {
  *
  * @typeParam Env Tipo de las variables o bindings del entorno.
  * @typeParam Services Tipo de los servicios.
+ * @typeParam User Lo que devuelve `auth.user`; `defineServerRuntime` lo infiere.
  * @example
  * ```ts
  * import { MemorySessionStore, SessionManager } from "@meekojs/meeko/server";
@@ -283,7 +290,7 @@ export interface ServerRuntime<Services = unknown, Env = unknown> {
  * export default runtime;
  * ```
  */
-export type ServerRuntimeDefinition<Env = Readonly<Record<string, string | undefined>>, Services = unknown> = (context: ServerRuntimeContext<Env>) => ServerRuntime<Services, Env> | Promise<ServerRuntime<Services, Env>>
+export type ServerRuntimeDefinition<Env = Readonly<Record<string, string | undefined>>, Services = unknown, User extends AuthUserResult = AuthUserResult> = (context: ServerRuntimeContext<Env>) => ServerRuntime<Services, Env, User> | Promise<ServerRuntime<Services, Env, User>>
 
 /**
  * Tipo de los servicios que devuelve una definición de runtime: el `services` del objeto que crea la
@@ -360,6 +367,9 @@ export type ContextServices<TServices> = 0 extends 1 & TServices ? TServices : u
  * aplicación. Meeko llama a la fábrica una vez por proceso con `{ env, production, platform,
  * prerendering }`; con `prerendering` no se sirve tráfico y basta un store en memoria.
  *
+ * Desde `1.15`, comprueba también `auth.user`: su tipo de retorno no admite campos que `MeekoUser` no
+ * declare, ni en una variable ni en `session.current.data` (véase {@link ExactAuthUser}).
+ *
  * @param factory Fábrica, síncrona o asíncrona, del runtime.
  * @returns La misma fábrica.
  * @throws {TypeError} Si `factory` no es una función.
@@ -381,7 +391,7 @@ export type ContextServices<TServices> = 0 extends 1 & TServices ? TServices : u
  * ```
  * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#runtime-de-servidor
  */
-export function defineServerRuntime<Env = Readonly<Record<string, string | undefined>>, Services = unknown>(factory: ServerRuntimeDefinition<Env, Services>): ServerRuntimeDefinition<Env, Services> {
+export function defineServerRuntime<Env = Readonly<Record<string, string | undefined>>, Services = unknown, User extends AuthUserResult = AuthUserResult>(factory: ServerRuntimeDefinition<Env, Services, User>): ServerRuntimeDefinition<Env, Services> {
 	if (typeof factory !== 'function') throw new TypeError('defineServerRuntime requires a factory function')
-	return factory
+	return factory as ServerRuntimeDefinition<Env, Services>
 }

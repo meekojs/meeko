@@ -15,6 +15,7 @@ types:
   - '@meekojs/meeko/framework#AuthSnapshot'
   - '@meekojs/meeko/framework#RequireUserOptions'
   - '@meekojs/meeko/server#MeekoUser'
+  - '@meekojs/meeko/server#ExactAuthUser'
   - '@meekojs/meeko/server#ServerAuthOptions'
 related:
   - '@meekojs/meeko/framework#useForm'
@@ -27,7 +28,7 @@ related:
   - docs/framework-auth-composable.md#caché-y-páginas-generadas-en-el-build
   - docs/framework-auth.md#autenticación-externa
   - docs/framework-auth.md#sesiones-de-un-usuario
-source-hash: 091f25496e021d5bbbb92275d3fbc8e912f9a063cc6cb5e1e3610baef77919f3
+source-hash: 27d9f2090acac18dec734eb6493379fb5c200cff7592d90c0405af9ce01dfcf6
 ---
 
 `useAuth()` gives components the state of the user's session: `user`, the public projection the application declares in `server/runtime.ts` (or `null`), `loggedIn`, `pending` and `csrfToken`, and five actions: `logout(options?)`, which closes the session on the server and in every tab (with `everywhere: true`, also on the user's other devices), `refresh()`, which reads it again, `logoutOthers()`, which closes the user's other sessions and keeps this browser's, and `sessions()` and `revokeSession(id)`, which list and revoke their devices. It works with Meeko sessions and with custom authentication (`sessions: false` with `isAuthenticated`).
@@ -87,18 +88,18 @@ export default defineServerRuntime(() => ({
 </template>
 ```
 
-`MeekoUser` is declared once, like `MeekoSession`, in a `.d.ts` under `server/` (or in `server/runtime.ts`): it types `auth.user` and `useAuth().user` in every component.
+`MeekoUser` is declared once, like `MeekoSession`, in a `.d.ts` under `server/` (or in `server/runtime.ts`): it types `auth.user` and `useAuth().user` in every component. Without it, `auth.user` can only return `null`.
 
 ## Parameters
 
 `useAuth()` takes no parameters. What it knows about the user comes from `auth` in `server/runtime.ts`:
 
-| Option              | Type                                            | Default    | Description                                                                                                                                                                                                                                                                                    |
-| ------------------- | ----------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auth.user`         | `(context) => MeekoUser \| null \| Promise…`    | —          | The public projection: a plain JSON object or `null`. It receives the full context (`session`, `services`, `cookies`). With it, `loggedIn` is `user !== null`. It is only called if the request is authenticated, once per request.                                                            |
-| `auth.logout`       | `(context, { scope }) => void \| Promise<void>` | —          | Closes a custom provider's session at `POST /_meeko/session/logout`. With `sessions: false`, required for `logout()`. `scope` is `"current"`, `"others"` or `"all"`; a hook that only receives `context` is still valid for `"current"`.                                                       |
-| `auth.logoutScopes` | `('others' \| 'all')[]`                         | `[]`       | The scopes, besides `"current"`, that `auth.logout` knows how to apply. With `sessions: false`, without declaring them, `logout({ everywhere: true })` and `logoutOthers()` answer `400 LOGOUT_SCOPE_UNSUPPORTED`. With Meeko sessions, it decides whether the hook is called with `"others"`. |
-| `auth.loginPath`    | `string`                                        | `"/login"` | The page where `requireUser()` sends a request without a session.                                                                                                                                                                                                                              |
+| Option              | Type                                            | Default    | Description                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------- | ----------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auth.user`         | `(context) => MeekoUser \| null \| Promise…`    | —          | The public projection: a plain JSON object or `null`. It receives the full context (`session`, `services`, `cookies`). With it, `loggedIn` is `user !== null`. It is only called if the request is authenticated, once per request. With `defineServerRuntime`, its type rejects fields that `MeekoUser` does not declare, and the server refuses to return the session itself. |
+| `auth.logout`       | `(context, { scope }) => void \| Promise<void>` | —          | Closes a custom provider's session at `POST /_meeko/session/logout`. With `sessions: false`, required for `logout()`. `scope` is `"current"`, `"others"` or `"all"`; a hook that only receives `context` is still valid for `"current"`.                                                                                                                                        |
+| `auth.logoutScopes` | `('others' \| 'all')[]`                         | `[]`       | The scopes, besides `"current"`, that `auth.logout` knows how to apply. With `sessions: false`, without declaring them, `logout({ everywhere: true })` and `logoutOthers()` answer `400 LOGOUT_SCOPE_UNSUPPORTED`. With Meeko sessions, it decides whether the hook is called with `"others"`.                                                                                  |
+| `auth.loginPath`    | `string`                                        | `"/login"` | The page where `requireUser()` sends a request without a session.                                                                                                                                                                                                                                                                                                               |
 
 `requireUser(options?)` accepts `login`, another path on this site for that call. `logout(options?)` accepts `redirect` and `everywhere`:
 
@@ -400,6 +401,22 @@ The request fails with `500` and `onError` receives `TypeError: server/runtime.t
 auth: { user: ({ session }) => (session.current ? { name: session.current.data.name } : null) }
 ```
 
+### Returning the session or a row in `auth.user`
+
+<!-- no-check -->
+
+```ts bad
+auth: { user: ({ session }) => session.current?.data ?? null }
+```
+
+What `auth.user` returns reaches every page and `GET /_meeko/session`: the session data (with `passwordHash`, a provider token…) would go to the browser of everyone who has a session. With `defineServerRuntime`, TypeScript rejects it even if it is not a literal, with `Type 'string' is not assignable to type '"auth.user: 'passwordHash' is not declared in MeekoUser"'`; if you skip that with `as` or `any`, the request fails with `500` and `onError` receives `TypeError: server/runtime.ts: auth.user returned the session itself…`. Build a new object with the public fields:
+
+<!-- no-check -->
+
+```ts good
+auth: { user: ({ session }) => (session.current ? { name: session.current.data.name, role: session.current.data.role } : null) }
+```
+
 ### `sessions: false` with no way to know who the user is
 
 <!-- no-check -->
@@ -448,7 +465,7 @@ meeko build --adapter node
 
 ## Notes
 
-- **What reaches the browser.** Only what `auth.user` returns, copied as JSON and escaped inside `<script>`. TypeScript accepts an object with extra fields (returning all of `session.current.data` compiles even if `MeekoUser` has fewer fields), so always build a new object with the public fields.
+- **What reaches the browser.** Only what `auth.user` returns, copied as JSON and escaped inside `<script>`. Always build a new object with the public fields. With `defineServerRuntime`, the types reject any field that `MeekoUser` does not declare, also in a variable, `session.current.data` or a promise. At runtime, returning the session itself (its handle, its record or its data, also inside another object) fails the request with `500` in development and in production, and a field named like a secret (`password`, `hash`, `token`, `apiKey`…) with a value, or a projection of more than 4 KiB, warns once per field with `console.warn` without changing what is sent. See [What Meeko checks in the projection](/en/docs/framework-auth-composable#what-meeko-checks-in-the-projection).
 - **SSR and hydration.** The server computes the state once per request (also in `render: "stream"`, with or without `earlyHead`) and sends it in the page state; hydration paints the same thing and asks for nothing. A page generated at build time (`render: "prerender"` or a `client` page's shell) is painted as anonymous and the browser reads the session when hydrating.
 - **Cache.** A page with `cache` whose render reads `useAuth()` or `getAuth()` with a session started, or in an application with `isAuthenticated` or `sessions: false`, is sent with `no-store` and is not stored; only the anonymous version of Meeko sessions is shared.
 - **Tabs.** `logout()` and session changes are announced through `BroadcastChannel`: the other tabs hide the user, confirm with the server and reload their page data, so a protected page redirects as the server says.

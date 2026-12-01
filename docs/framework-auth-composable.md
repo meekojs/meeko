@@ -79,7 +79,28 @@ Reglas de la proyección:
 - **Un objeto plano o `null`.** Otra cosa (un texto, una instancia de una clase, un array) hace fallar la petición con `TypeError: server/runtime.ts: auth.user must return a plain object with the public user (such as { name, role }) or null`. El navegador recibe una copia JSON: sin getters, prototipos ni valores que JSON no lleva.
 
 > [!CAUTION]
-> TypeScript acepta un objeto con campos de más: `user: ({ session }) => session.current?.data ?? null` compila aunque `MeekoUser` sólo tenga `name` y `role`, y enviaría `passwordHash` a todo el que tenga sesión. Construya siempre un objeto nuevo con los campos públicos.
+> Lo que devuelve `auth.user` viaja en el HTML de cada página y en `GET /_meeko/session`. Construya siempre un objeto nuevo con los campos públicos: `session.current.data`, una fila de la base de datos o un `...spread` de cualquiera de ellos envían a todo el que tenga sesión lo que no deberían.
+
+### Qué comprueba Meeko de la proyección
+
+TypeScript, por sí solo, acepta un objeto con campos de más cuando no es un literal: `user: ({ session }) => session.current?.data ?? null` compilaría aunque `MeekoUser` sólo tenga `name` y `role`, y enviaría `passwordHash`. Por eso Meeko comprueba la proyección tres veces, de la más a la menos estricta:
+
+1. **Los tipos rechazan los campos de más.** Con `defineServerRuntime`, el valor que devuelve `auth.user` no puede tener campos que `MeekoUser` no declare: ni en un literal ni en una variable, `session.current.data`, una fila, un `...spread`, una rama de un condicional o una promesa (`async`, `Promise.resolve(fila)`), y a cualquier profundidad, también en los elementos de un array. `null` y `undefined` pasan; un campo que falta o es de otro tipo falla como siempre. El error nombra el campo:
+
+   ```text
+   Type 'string' is not assignable to type '"auth.user: 'passwordHash' is not declared in MeekoUser"'.
+   ```
+
+   Si el valor es la sesión entera, TypeScript puede empezar por un campo que falta (`Property 'name' is missing…`): en los dos casos, construya el objeto campo a campo. **Sin declarar `MeekoUser`, `auth.user` sólo puede devolver `null` o `undefined`**: no hay un usuario público que describir, y aceptar «cualquier objeto» dejaría pasar exactamente el error que esto evita. Un objeto con cualquier campo falla con `auth.user: declare MeekoUser in server/types/user.d.ts before returning 'name'`. La comprobación vive en el tipo de `defineServerRuntime`; una definición anotada a mano con `ServerRuntime`, un `as` o un `any` la saltan, y por eso hay más.
+
+2. **En ejecución, la sesión misma se rechaza.** Si la proyección **es** `session.current.data`, el registro `session.current` o el manejador `session`, o los contiene (por referencia, hasta 8 niveles), la petición falla con `500` y `onError` recibe `TypeError: server/runtime.ts: auth.user returned the session itself (in user.profile), which sends everything it holds to the browser…`. Es igual en desarrollo y en producción: el navegador no recibe nada y el informe nunca incluye los datos. Es la única regla que rechaza, porque aquí no hay duda: un objeto que es la sesión no puede ser un usuario público. Si los datos de su sesión son de verdad sólo los campos públicos, devuélvalos igualmente en un objeto nuevo (`{ name: data.name, role: data.role }`): así añadir después un campo secreto a la sesión no lo publica sin que nadie lo decida.
+3. **En ejecución, el resto avisa sin tocar nada.** Una vez por campo y por proceso, con `console.warn`, **en desarrollo y en producción por igual** (lo que ve en `meeko dev` es lo que corre en producción), Meeko avisa de:
+   - un campo, a cualquier profundidad, con nombre de secreto —`password`, `passwd`, `passphrase`, `secret`, `hash`, `salt`, `token`, `jwt`, `credential`, `csrf`, `otp`, `totp`, o `key` tras `api`, `private`, `secret`, `signing`, `access` o `encryption`, en cualquier mayúscula y separador (`passwordHash`, `refresh_token`, `X-Secret`, `apiKey`)—, cuando su valor es un texto no vacío, un objeto o un array. `hasPassword: true`, `tokenCount: 3` o un texto vacío no avisan;
+   - una proyección de más de 4 KiB de JSON: un usuario público son unos pocos campos, no un registro.
+
+   El aviso nombra la ruta (`user.passwordHash`), nunca el valor. **Meeko nunca elimina ni cambia un campo** de lo que devuelve: modificar en silencio la proyección según el modo haría que el navegador recibiera datos distintos de los que usted escribió, y ocultaría el fallo en lugar de mostrarlo. Un nombre es una heurística (`gravatarHash` es público): si el dato lo es, ignore el aviso. Una copia con otros nombres, o un secreto dentro de un campo de nombre inocente, el servidor no puede saberlo: lo cubren los tipos de `MeekoUser` y la revisión del código.
+
+No hay una opción para desactivar el rechazo: copiar los campos públicos a un objeto nuevo es siempre posible y es el gesto explícito que la regla pide.
 
 ### Tipos del usuario: `MeekoUser`
 
@@ -96,7 +117,7 @@ declare module '@meekojs/meeko/server' {
 }
 ```
 
-Sin declaración, el usuario es `unknown`, como los datos de la sesión sin `MeekoSession`. El tipo resultante se llama `AuthUser` (en `@meekojs/meeko/framework` y `@meekojs/meeko/server`). Como `MeekoSession`, el tipo no valida en ejecución.
+Sin declaración, el usuario es `unknown`, como los datos de la sesión sin `MeekoSession`, y `auth.user` sólo puede devolver `null` (véase [Qué comprueba Meeko de la proyección](#qué-comprueba-meeko-de-la-proyección)). El tipo resultante se llama `AuthUser` (en `@meekojs/meeko/framework` y `@meekojs/meeko/server`). Como `MeekoSession`, el tipo no valida en ejecución: de ello se ocupan las comprobaciones de la proyección.
 
 ## Mostrar el usuario: SSR e hidratación
 

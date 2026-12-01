@@ -18,7 +18,8 @@ import { getAuth, requireUser } from '../src/framework.ts'
 import { staticAppDiagnostics } from '../src/framework/static-adapter.ts'
 import { defineServerRouteMiddleware } from '../src/server/middleware/definitions.ts'
 import { renderPage } from '../src/server/runtime/app.ts'
-import { resolveServerAuth } from '../src/server/runtime/auth.ts'
+import { isSecretKey, resolveServerAuth } from '../src/server/runtime/auth.ts'
+import { resetEnvWarnings } from '../src/server/runtime/env.ts'
 import { AUTH_CHANNEL } from '../src/shared/auth.ts'
 import { stripMarkers } from './helpers/markers.ts'
 import { writeStaticApp } from './helpers/static-app.ts'
@@ -268,6 +269,156 @@ test('a projection that is not a plain object fails the request instead of sendi
 		assert.match(String(errors[0]), /auth\.user must return a plain object/)
 	} finally {
 		await app.close()
+	}
+})
+
+/** Runs `action` and returns what it wrote with `console.warn`, once the warnings of the process are forgotten. */
+async function warnings(action: () => Promise<void>): Promise<string[]> {
+	const written: string[] = []
+	const warn = console.warn
+	resetEnvWarnings()
+	console.warn = (...parts: unknown[]) => void written.push(parts.join(' '))
+	try {
+		await action()
+	} finally {
+		console.warn = warn
+		resetEnvWarnings()
+	}
+	return written
+}
+
+/** The session of the request, where the projections of the next tests reach for it. */
+const sessionOfRequest = (context: RequestContext): { handle: RequestContext['session']; record: NonNullable<RequestContext['session']['current']>; data: Record<string, unknown> } => ({
+	handle: context.session,
+	record: context.session.current!,
+	data: context.session.current!.data as Record<string, unknown>,
+})
+
+for (const production of [false, true]) {
+	const mode = production ? 'production' : 'development'
+
+	test(`${mode}: auth.user that returns the session itself is refused, never sent, and reported`, { timeout: 60_000 }, async () => {
+		const projections: Record<string, (context: RequestContext) => unknown> = {
+			'the data of the session': (context) => sessionOfRequest(context).data,
+			'the record of the session': (context) => ({ name: 'ada', session: sessionOfRequest(context).record }),
+			'the data one level down': (context) => ({ name: 'ada', profile: sessionOfRequest(context).data }),
+			'the data inside an array': (context) => ({ name: 'ada', list: [{ deep: sessionOfRequest(context).data }] }),
+			'the handle': (context) => ({ name: 'ada', session: sessionOfRequest(context).handle }),
+		}
+		for (const [label, user] of Object.entries(projections)) {
+			const { app, errors } = await serve({ auth: { user: user as never } }, { production })
+			try {
+				const { cookie } = await login(app)
+				const endpoint = await app.fetch(new Request(`${origin}/_meeko/session`, { headers: { cookie } }))
+				assert.equal(endpoint.status, 500, label)
+				assert.doesNotMatch(await endpoint.text(), /hunter2|ada|owner/, label)
+				const page = await app.fetch(new Request(`${origin}/`, { headers: { ...html, cookie } }))
+				assert.equal(page.status, 500, label)
+				assert.doesNotMatch(await page.text(), /hunter2/, label)
+				assert.match(String(errors[0]), /auth\.user returned the session itself/, label)
+				assert.doesNotMatch(String(errors[0]), /hunter2/, 'the report never carries the secret')
+			} finally {
+				await app.close()
+			}
+		}
+	})
+
+	test(`${mode}: auth.user with fields named like a secret or a record is sent unchanged and warned once`, { timeout: 60_000 }, async () => {
+		const bio = 'x'.repeat(5000)
+		const user = (context: RequestContext): unknown => {
+			const data = sessionOfRequest(context).data
+			return { name: String(data.user), passwordHash: 'h4sh', nested: { refresh_token: 'r', apiKey: 'k', list: [{ Secret: 's' }] }, bio, hasPassword: true, tokenCount: 3, apiKeyLabel: '' }
+		}
+		const { app, errors } = await serve({ auth: { user: user as never } }, { production })
+		try {
+			const { cookie } = await login(app)
+			const written = await warnings(async () => {
+				for (let attempt = 0; attempt < 3; attempt++) {
+					const response = await app.fetch(new Request(`${origin}/_meeko/session`, { headers: { cookie } }))
+					assert.equal(response.status, 200)
+					// Never altered: the application decides what the browser gets.
+					assert.deepEqual(await response.json(), { loggedIn: true, user: { name: 'ada', passwordHash: 'h4sh', nested: { refresh_token: 'r', apiKey: 'k', list: [{ Secret: 's' }] }, bio, hasPassword: true, tokenCount: 3, apiKeyLabel: '' } })
+				}
+			})
+			assert.deepEqual(errors, [])
+			// Once per field, never the value; booleans, numbers and empty texts carry no secret.
+			const named = written.filter((line) => /nombre es el de un secreto/.test(line))
+			assert.deepEqual(named.map((line) => /envía (\S+) al navegador/.exec(line)![1]).sort(), ['user.nested.apiKey', 'user.nested.list[].Secret', 'user.nested.refresh_token', 'user.passwordHash'])
+			assert.equal(named.length, 4)
+			assert.equal(written.filter((line) => /bytes de JSON/.test(line)).length, 1)
+			assert.match(
+				written.find((line) => /bytes de JSON/.test(line))!,
+				/5\d\d\d bytes de JSON \(más de 4096\)/,
+			)
+			assert.doesNotMatch(written.join('\n'), /h4sh|hunter2|"s"/)
+		} finally {
+			await app.close()
+		}
+	})
+
+	test(`${mode}: a public projection, even a copy of public session data or a shared object, raises neither error nor warning`, { timeout: 60_000 }, async () => {
+		const prefs = { theme: 'dark', langs: ['es', 'en'] }
+		const user = (context: RequestContext): unknown => {
+			const data = sessionOfRequest(context).data
+			return { name: String(data.user), role: String(data.role), prefs, hasPassword: true, tokenCount: 3, hashtag: '#a', keyboard: 'us' }
+		}
+		const { app, errors } = await serve({ auth: { user: user as never } }, { production })
+		try {
+			const { cookie } = await login(app)
+			const written = await warnings(async () => {
+				const response = await app.fetch(new Request(`${origin}/_meeko/session`, { headers: { cookie } }))
+				assert.equal(response.status, 200)
+				assert.deepEqual(await response.json(), { loggedIn: true, user: { name: 'ada', role: 'owner', prefs, hasPassword: true, tokenCount: 3, hashtag: '#a', keyboard: 'us' } })
+				const page = await app.fetch(new Request(`${origin}/`, { headers: { ...html, cookie } }))
+				assert.equal(page.status, 200)
+				assert.equal(who(await page.text()), 'in:ada')
+			})
+			assert.deepEqual(errors, [])
+			assert.deepEqual(written, [])
+		} finally {
+			await app.close()
+		}
+	})
+}
+
+test("a copy of the session data is the application's own act: sent as it is, and warned by its secret field names", { timeout: 60_000 }, async () => {
+	const { app, errors } = await serve({ auth: { user: ((context: RequestContext) => ({ ...sessionOfRequest(context).data })) as never } })
+	try {
+		const { cookie } = await login(app)
+		const written = await warnings(async () => {
+			const response = await app.fetch(new Request(`${origin}/_meeko/session`, { headers: { cookie } }))
+			assert.equal(response.status, 200)
+			assert.deepEqual(await response.json(), { loggedIn: true, user: sessionData })
+		})
+		assert.deepEqual(errors, [])
+		assert.equal(written.length, 1)
+		assert.match(written[0]!, /envía user\.secret al navegador/)
+	} finally {
+		await app.close()
+	}
+})
+
+test('a provider without Meeko sessions has no session to leak: its projection is only inspected', { timeout: 60_000 }, async () => {
+	const { app, errors } = await serve({ sessions: false, isAuthenticated: () => true, auth: { user: (() => ({ name: 'ada', accessToken: 'abc' })) as never } })
+	try {
+		const written = await warnings(async () => {
+			const response = await app.fetch(new Request(`${origin}/_meeko/session`))
+			assert.equal(response.status, 200)
+			assert.deepEqual(await response.json(), { loggedIn: true, user: { name: 'ada', accessToken: 'abc' } })
+		})
+		assert.deepEqual(errors, [])
+		assert.match(written.join('\n'), /envía user\.accessToken al navegador/)
+	} finally {
+		await app.close()
+	}
+})
+
+test('isSecretKey tells secret names from public ones, in any case and separator', () => {
+	for (const key of ['password', 'passwordHash', 'password_hash', 'PASSWORD', 'refresh_token', 'refreshToken', 'accessToken', 'access-token', 'csrfToken', 'apiKey', 'api_key', 'API_KEY', 'APIKey', 'privateKey', 'secret', 'clientSecret', 'X-Secret', 'hash', 'salt', 'jwt', 'credentials', 'otp', 'totp', 'signingKey']) {
+		assert.equal(isSecretKey(key), true, key)
+	}
+	for (const key of ['name', 'role', 'key', 'monkey', 'keyboard', 'hashtag', 'tokenize', 'passport', 'saltine', 'primaryKey', 'sortKey', 'email', 'avatarUrl', 'secretary', 'pin', 'id', '']) {
+		assert.equal(isSecretKey(key), false, key)
 	}
 })
 

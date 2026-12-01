@@ -1,5 +1,5 @@
 ---
-source-hash: 434cc1c2dbfdb2e68e91ffc380a4a00f3332d429d511fa7d26de0164ae014e4e
+source-hash: 9c5f3e5a8e0933c07d3c309794a7987c1aa43ebb5ee718e8a920be6eb7637946
 ---
 
 # The session in components: `useAuth`
@@ -83,7 +83,28 @@ Rules of the projection:
 - **A plain object or `null`.** Anything else (a string, a class instance, an array) fails the request with `TypeError: server/runtime.ts: auth.user must return a plain object with the public user (such as { name, role }) or null`. The browser receives a JSON copy: no getters, prototypes or values JSON cannot carry.
 
 > [!CAUTION]
-> TypeScript accepts an object with extra fields: `user: ({ session }) => session.current?.data ?? null` compiles even if `MeekoUser` only has `name` and `role`, and would send `passwordHash` to everyone who has a session. Always build a new object with the public fields.
+> What `auth.user` returns travels in the HTML of every page and in `GET /_meeko/session`. Always build a new object with the public fields: `session.current.data`, a database row or a `...spread` of either send to everyone who has a session what they should not.
+
+### What Meeko checks in the projection
+
+On its own, TypeScript accepts an object with extra fields when it is not a literal: `user: ({ session }) => session.current?.data ?? null` would compile even if `MeekoUser` only has `name` and `role`, and would send `passwordHash`. So Meeko checks the projection three times, from the strictest to the least strict:
+
+1. **The types reject extra fields.** With `defineServerRuntime`, the value that `auth.user` returns cannot have fields that `MeekoUser` does not declare: not in a literal, nor in a variable, `session.current.data`, a row, a `...spread`, a branch of a conditional or a promise (`async`, `Promise.resolve(row)`), and at any depth, also in the elements of an array. `null` and `undefined` pass; a field that is missing or of another type fails as usual. The error names the field:
+
+   ```text
+   Type 'string' is not assignable to type '"auth.user: 'passwordHash' is not declared in MeekoUser"'.
+   ```
+
+   If the value is the whole session, TypeScript may start with a missing field (`Property 'name' is missing…`): in both cases, build the object field by field. **Without a `MeekoUser` declaration, `auth.user` can only return `null` or `undefined`**: there is no public user to describe, and accepting «any object» would let through exactly the mistake this prevents. An object with any field fails with `auth.user: declare MeekoUser in server/types/user.d.ts before returning 'name'`. The check lives in the type of `defineServerRuntime`; a definition annotated by hand with `ServerRuntime`, an `as` or an `any` skip it, which is why there is more.
+
+2. **At runtime, the session itself is rejected.** If the projection **is** `session.current.data`, the `session.current` record or the `session` handle, or contains them (by reference, up to 8 levels), the request fails with `500` and `onError` receives `TypeError: server/runtime.ts: auth.user returned the session itself (in user.profile), which sends everything it holds to the browser…`. It is the same in development and in production: the browser receives nothing and the report never includes the data. It is the only rule that rejects, because here there is no doubt: an object that is the session cannot be a public user. If your session data really is only the public fields, return them anyway in a new object (`{ name: data.name, role: data.role }`): that way, adding a secret field to the session later does not publish it without anyone deciding so.
+3. **At runtime, the rest warns without touching anything.** Once per field and per process, with `console.warn`, **in development and in production alike** (what you see in `meeko dev` is what runs in production), Meeko warns about:
+   - a field, at any depth, with the name of a secret —`password`, `passwd`, `passphrase`, `secret`, `hash`, `salt`, `token`, `jwt`, `credential`, `csrf`, `otp`, `totp`, or `key` after `api`, `private`, `secret`, `signing`, `access` or `encryption`, in any case and separator (`passwordHash`, `refresh_token`, `X-Secret`, `apiKey`)—, when its value is a non-empty string, an object or an array. `hasPassword: true`, `tokenCount: 3` or an empty string do not warn;
+   - a projection of more than 4 KiB of JSON: a public user is a few fields, not a record.
+
+   The warning names the path (`user.passwordHash`), never the value. **Meeko never removes or changes a field** of what you return: silently modifying the projection depending on the mode would make the browser receive data different from what you wrote, and would hide the failure instead of showing it. A name is a heuristic (`gravatarHash` is public): if the data is public, ignore the warning. A copy under other names, or a secret inside an innocent-looking field, the server cannot know: the types of `MeekoUser` and code review cover that.
+
+There is no option to turn the rejection off: copying the public fields into a new object is always possible and is the explicit gesture the rule asks for.
 
 ### User types: `MeekoUser`
 
@@ -100,7 +121,7 @@ declare module '@meekojs/meeko/server' {
 }
 ```
 
-Without a declaration, the user is `unknown`, like session data without `MeekoSession`. The resulting type is called `AuthUser` (in `@meekojs/meeko/framework` and `@meekojs/meeko/server`). Like `MeekoSession`, the type does not validate at runtime.
+Without a declaration, the user is `unknown`, like session data without `MeekoSession`, and `auth.user` can only return `null` (see [What Meeko checks in the projection](#what-meeko-checks-in-the-projection)). The resulting type is called `AuthUser` (in `@meekojs/meeko/framework` and `@meekojs/meeko/server`). Like `MeekoSession`, the type does not validate at runtime: the projection checks do that.
 
 ## Showing the user: SSR and hydration
 

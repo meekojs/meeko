@@ -80,12 +80,107 @@ function then<T, R>(value: PromiseLike<T> | T, next: (value: T) => R | PromiseLi
 	return typeof (value as PromiseLike<T> | null)?.then === 'function' ? (value as PromiseLike<T>).then(next) : next(value as T)
 }
 
-/** A projection as it travels: a copy of a plain JSON object, or `null`. */
-function publicUser(value: unknown): unknown {
+/** The projection is read to this depth and node count: a bound of the walk, not a limit of what a projection may hold. */
+const inspectDepth = 8
+const inspectNodes = 1000
+/** The serialized projection that is worth a warning: a public user is a few fields, not a database row. */
+export const projectionWarnBytes = 4096
+
+/** Words of a key that name a secret, once the key is split at camelCase, `_`, `-` and `.`. */
+const secretWords: ReadonlySet<string> = new Set(['password', 'passwd', 'passphrase', 'secret', 'secrets', 'hash', 'salt', 'token', 'tokens', 'jwt', 'apikey', 'credential', 'credentials', 'csrf', 'otp', 'totp'])
+/** A `key` is a secret after one of these: `apiKey`, `private_key`. */
+const keyQualifiers: ReadonlySet<string> = new Set(['api', 'private', 'secret', 'signing', 'access', 'encryption'])
+
+/** Whether `key` is named like a secret: `passwordHash`, `refresh_token`, `apiKey`, `X-Secret`. */
+export function isSecretKey(key: string): boolean {
+	const words = (key.match(/[A-Z]?[a-z]+|[A-Z]+(?![a-z])/g) ?? []).map((word) => word.toLowerCase())
+	return words.some((word, index) => secretWords.has(word) || (word === 'key' && index > 0 && keyQualifiers.has(words[index - 1]!)))
+}
+
+/** The objects that make up the session of a request: its handle, its record and the data of the record. */
+function sessionObjects(context: RequestContext<unknown, unknown>): Set<object> {
+	const found = new Set<object>()
+	try {
+		for (const handle of [sessionOf(context), context.session]) {
+			if (typeof handle !== 'object' || handle === null || isDisabledSession(handle)) continue
+			found.add(handle)
+			const current = (handle as { readonly current?: unknown }).current
+			if (typeof current !== 'object' || current === null) continue
+			found.add(current)
+			const data = (current as { readonly data?: unknown }).data
+			if (typeof data === 'object' && data !== null) found.add(data)
+		}
+	} catch {
+		/* A host's own session may not answer: then there is nothing to compare. */
+	}
+	return found
+}
+
+/**
+ * Where the projection holds the session itself (its handle, its record or its data), at any depth
+ * the walk reaches, as a path such as `user.profile`; `undefined` if it does not. By reference: a copy
+ * with the same fields is the application's own act, which {@link inspectProjection} looks into.
+ */
+function findSession(value: unknown, sessions: ReadonlySet<object>, path: string, depth: number, seen: WeakSet<object>, budget: { nodes: number }): string | undefined {
+	if (typeof value !== 'object' || value === null) return undefined
+	if (sessions.has(value)) return path
+	if (depth >= inspectDepth || seen.has(value) || budget.nodes-- <= 0) return undefined
+	seen.add(value)
+	for (const [key, child] of Object.entries(value)) {
+		const found = findSession(child, sessions, Array.isArray(value) ? `${path}[${key}]` : `${path}.${key}`, depth + 1, seen, budget)
+		if (found !== undefined) return found
+	}
+	return undefined
+}
+
+/** The paths of the projection whose key is named like a secret and whose value can carry one. */
+function secretPaths(value: unknown, path: string, depth: number, found: string[], budget: { nodes: number }): string[] {
+	if (typeof value !== 'object' || value === null || depth >= inspectDepth) return found
+	const list = Array.isArray(value)
+	for (const [key, child] of Object.entries(value)) {
+		if (budget.nodes-- <= 0) break
+		const at = list ? `${path}[]` : `${path}.${key}`
+		// A boolean, a number or an empty text (`hasPassword: true`, `tokenCount: 3`) carries no secret.
+		const carries = typeof child === 'object' ? child !== null : typeof child === 'string' && child !== ''
+		if (!list && carries && isSecretKey(key)) found.push(at)
+		secretPaths(child, at, depth + 1, found, budget)
+	}
+	return found
+}
+
+/**
+ * The warnings about what a projection sends: a field named like a secret, or a size that belongs to
+ * a record and not to a public user. They only warn, once per field in the process: Meeko never
+ * changes what the application returns, and a name is a heuristic that a public field can match.
+ * They are the same in development and in production, so what the developer saw is what runs.
+ */
+function inspectProjection(user: unknown, bytes: number): void {
+	for (const path of secretPaths(user, 'user', 0, [], { nodes: inspectNodes })) {
+		warnOnce(`auth:user:secret:${path}`, `[meeko] auth.user envía ${path} al navegador y su nombre es el de un secreto (contraseña, hash, token o clave): llega a cada página y a GET /_meeko/session. Si es un dato público, ignore este aviso; si no, quítelo de la proyección y declare sólo los campos públicos en MeekoUser.`)
+	}
+	if (bytes > projectionWarnBytes) {
+		warnOnce('auth:user:size', `[meeko] auth.user devuelve ${bytes} bytes de JSON (más de ${projectionWarnBytes}): llegan al navegador en cada página y en cada lectura de la sesión. Un usuario público son unos pocos campos; no devuelva una fila ni la sesión completa.`)
+	}
+}
+
+/**
+ * A projection as it travels: a copy of a plain JSON object, or `null`. Refuses one that holds the
+ * session itself, whatever the types say (`as`, `any`, JavaScript), and warns of what looks like a
+ * secret or a record.
+ */
+function publicUser(value: unknown, context: RequestContext<unknown, unknown>): unknown {
 	if (value === undefined || value === null) return null
 	if (!isPlainObject(value)) throw new TypeError('server/runtime.ts: auth.user must return a plain object with the public user (such as { name, role }) or null')
+	const sessions = sessionObjects(context)
+	const held = sessions.size === 0 ? undefined : findSession(value, sessions, 'user', 0, new WeakSet(), { nodes: inspectNodes })
+	if (held !== undefined) {
+		throw new TypeError(`server/runtime.ts: auth.user returned the session itself (${held === 'user' ? 'as the projection' : `in ${held}`}), which sends everything it holds to the browser. Return a new object with only the public fields, such as { name: data.user, role: data.role }.`)
+	}
 	// The browser receives exactly this copy: no getters, prototypes nor values JSON cannot carry.
-	return JSON.parse(serializeJson(value)) as unknown
+	const json = serializeJson(value)
+	const user = JSON.parse(json) as unknown
+	inspectProjection(user, json.length)
+	return user
 }
 
 /**
@@ -198,7 +293,7 @@ function computeAuth(context: RequestContext<unknown, unknown>): AuthWireSnapsho
 		if (!project) return { loggedIn: authenticated, user: null }
 		if (!authenticated) return anonymousAuth
 		return then(project(context), (value) => {
-			const user = publicUser(value)
+			const user = publicUser(value, context)
 			return user === null ? anonymousAuth : { loggedIn: true, user }
 		})
 	}

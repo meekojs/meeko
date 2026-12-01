@@ -40,6 +40,52 @@ export interface MeekoUser {}
 export type AuthUser = [keyof MeekoUser] extends [never] ? unknown : MeekoUser
 
 /**
+ * Tipo de lo que devuelve `auth.user` (desde `1.15`), según la aplicación declare o no `MeekoUser`.
+ * Con la declaración, es {@link MeekoUser} o `null`. Sin ella, un objeto cualquiera o `null`, aunque
+ * {@link ExactAuthUser} rechaza todos sus campos: declare `MeekoUser` para devolver un usuario.
+ *
+ * @since 1.15.0
+ * @example
+ * ```ts
+ * import type { AuthUserResult } from "@meekojs/meeko/server";
+ *
+ * export function isAnonymous(result: AuthUserResult): boolean {
+ *   return result === null || result === undefined;
+ * }
+ * ```
+ */
+export type AuthUserResult = [keyof MeekoUser] extends [never] ? object | null | undefined : MeekoUser | null | undefined
+
+type JsonPrimitive = string | number | boolean | bigint | symbol | null | undefined
+type KeysOfAny<D> = D extends unknown ? keyof D : never
+type DeclaredAt<D, K> = D extends unknown ? (K extends keyof D ? D[K] : never) : never
+type ItemOf<D> = D extends readonly (infer Item)[] ? Item : never
+/** The message that a field outside `MeekoUser` shows in the editor, as the type that it must have. */
+type UndeclaredField<K> = [keyof MeekoUser] extends [never] ? `auth.user: declare MeekoUser in server/types/user.d.ts before returning '${K & string}'` : `auth.user: '${K & string}' is not declared in MeekoUser`
+
+/**
+ * Lo que `auth.user` devuelve, sin campos que {@link MeekoUser} no declare (desde `1.15`). TypeScript
+ * deja pasar propiedades de más en un valor que no es un literal (una variable, `session.current.data`,
+ * una fila de la base de datos), y todas irían al navegador en cada página. Este tipo las vuelve un
+ * error: cada campo de más, a cualquier profundidad, exige un tipo imposible cuyo texto nombra el
+ * campo (`auth.user: 'passwordHash' is not declared in MeekoUser`). `null`, `undefined` y los valores
+ * primitivos pasan tal cual. Lo aplica `defineServerRuntime`; no valida en ejecución, donde
+ * actúan las comprobaciones de `auth.user`.
+ *
+ * @typeParam Result Tipo que devuelve la proyección.
+ * @typeParam Declared Tipo que declara la aplicación. Por defecto, {@link AuthUser}.
+ * @since 1.15.0
+ * @example
+ * ```ts
+ * import type { ExactAuthUser } from "@meekojs/meeko/server";
+ *
+ * // Con MeekoUser { name: string }, `passwordHash` ya no es un campo permitido.
+ * type Rejected = ExactAuthUser<{ name: string; passwordHash: string }>;
+ * ```
+ */
+export type ExactAuthUser<Result, Declared = AuthUser> = Result extends JsonPrimitive ? Result : Result extends readonly unknown[] ? { [Index in keyof Result]: ExactAuthUser<Result[Index], ItemOf<Declared>> } : Result extends object ? { [Key in keyof Result]: Key extends KeysOfAny<Declared> ? ExactAuthUser<Result[Key], DeclaredAt<Declared, Key>> : UndeclaredField<Key> } : Result
+
+/**
  * Estado de autenticación de una petición (desde `1.15`), el que devuelve `getAuth()` en el
  * servidor y el que sirve `GET /_meeko/session`: si hay sesión iniciada y la proyección pública del
  * usuario, o `null`.
