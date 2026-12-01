@@ -1,7 +1,7 @@
 // Genera, con la biblioteca de color (src/color), los colores explícitos adaptados a cada superficie semántica:
 // src/app/styles/adapted.css, que importa la hoja principal, y src/color/palette.ts, la paleta y sus adaptaciones por
 // defecto que lee `ui.tokens` (src/options.ts) para calcular las de un color de marca. Ambos se versionan y
-// tests/adapted.test.mjs comprueba que coinciden con este generador. Uso: pnpm -F @meekojs/ui run generate:adapted
+// tests/color.test.mjs comprueba que coinciden con este generador. Uso: pnpm -F @meekojs/ui run generate:adapted
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
