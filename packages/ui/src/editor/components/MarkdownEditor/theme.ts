@@ -39,7 +39,7 @@ export const markdownEditorTheme = defineTheme({
 		surface: [
 			'relative box-border h-(--ui-editor-surface-height) overflow-hidden',
 			'rounded-lg border-(length:--ui-border-width) border-border-strong bg-bg',
-			'focus-within:outline-(length:--ui-focus-ring-width) focus-within:outline-solid focus-within:outline-ring focus-within:outline-offset-(--ui-focus-ring-offset)',
+			'focus-within:outline-(length:--ui-focus-ring-width) focus-within:outline-solid focus-within:outline-(color:--ui-focus-ring-color) focus-within:outline-offset-(--ui-focus-ring-offset)',
 		],
 		marker: 'grid content-start gap-3 p-6',
 		markerText: 'text-sm/[inherit] text-text-soft',

@@ -18,7 +18,7 @@ export const footerTheme = defineTheme({
 			// The links an application writes in the snippets, without a class of their own, look like the footer's.
 			'[&_a:not([class])]:text-inherit [&_a:not([class])]:no-underline [&_a:not([class])]:decoration-current [&_a:not([class]):hover]:text-text [&_a:not([class]):hover]:underline [&_a:not([class]):hover]:underline-offset-(--ui-underline-offset)',
 			'[&_a:not([class])]:transition-[color] [&_a:not([class])]:duration-(--ui-duration-fast) [&_a:not([class])]:ease-[ease] motion-reduce:[&_a:not([class])]:transition-none motion-reduce:[&_a:not([class])]:duration-0',
-			'[&_a:not([class]):focus-visible]:outline-(length:--ui-focus-ring-width) [&_a:not([class]):focus-visible]:outline-solid [&_a:not([class]):focus-visible]:outline-ring [&_a:not([class]):focus-visible]:outline-offset-(--ui-focus-ring-offset)',
+			'[&_a:not([class]):focus-visible]:outline-(length:--ui-focus-ring-width) [&_a:not([class]):focus-visible]:outline-solid [&_a:not([class]):focus-visible]:outline-(color:--ui-focus-ring-color) [&_a:not([class]):focus-visible]:outline-offset-(--ui-focus-ring-offset)',
 		],
 		// The inner row shares its element with a <UIContainer>, which sets its width.
 		inner: 'grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-8 gap-y-10 py-10 max-tablet:grid-cols-[minmax(0,1fr)]',

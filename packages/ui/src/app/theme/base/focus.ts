@@ -2,7 +2,7 @@
 // panel that clips its overflow, where an outer ring would be cut.
 
 /** The ring outside the element. */
-export const focusRing = 'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-(--ui-focus-ring-offset)'
+export const focusRing = 'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-solid focus-visible:outline-(color:--ui-focus-ring-color) focus-visible:outline-offset-(--ui-focus-ring-offset)'
 
 /** The ring inside the element. */
-export const focusRingInset = 'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-solid focus-visible:outline-ring focus-visible:-outline-offset-(--ui-focus-ring-width)'
+export const focusRingInset = 'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-solid focus-visible:outline-(color:--ui-focus-ring-color) focus-visible:-outline-offset-(--ui-focus-ring-width)'

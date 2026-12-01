@@ -7,12 +7,12 @@ export const buttonBase = [
 	'border-(length:--ui-border-width) border-transparent bg-transparent font-sans font-control tracking-snug',
 	'indent-0 text-center whitespace-nowrap normal-case no-underline [text-shadow:none] [word-spacing:normal]',
 	'transition-[background-color,border-color,color] duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none',
-	'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-ring focus-visible:outline-offset-(--ui-focus-ring-offset) focus-visible:outline-solid',
+	'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-(color:--ui-focus-ring-color) focus-visible:outline-offset-(--ui-focus-ring-offset) focus-visible:outline-solid',
 	'disabled:cursor-not-allowed disabled:opacity-(--ui-opacity-disabled)',
 	// Busy: a spinner before the text, and the pointer says so.
 	'aria-busy:cursor-progress',
 	'aria-busy:before:box-border aria-busy:before:size-(--ui-icon-size-sm) aria-busy:before:flex-none aria-busy:before:rounded-full',
-	'aria-busy:before:border-(length:--ui-focus-ring-width) aria-busy:before:border-current aria-busy:before:border-e-transparent',
+	'aria-busy:before:border-2 aria-busy:before:border-current aria-busy:before:border-e-transparent',
 	'aria-busy:before:animate-spin motion-reduce:aria-busy:before:animate-none',
 ]
 
@@ -59,6 +59,6 @@ export const pressedSoft = [
 export const disabledBusy = [
 	'aria-disabled:cursor-progress',
 	'aria-disabled:before:box-border aria-disabled:before:size-(--ui-icon-size-sm) aria-disabled:before:flex-none aria-disabled:before:rounded-full',
-	'aria-disabled:before:border-(length:--ui-focus-ring-width) aria-disabled:before:border-current aria-disabled:before:border-e-transparent',
+	'aria-disabled:before:border-2 aria-disabled:before:border-current aria-disabled:before:border-e-transparent',
 	'aria-disabled:before:animate-spin motion-reduce:aria-disabled:before:animate-none',
 ].join(' ')

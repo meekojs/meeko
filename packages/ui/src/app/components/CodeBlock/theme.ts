@@ -56,7 +56,7 @@ export const codeBlockTheme = defineTheme({
 			'm-0 block min-w-0 [&_:is(code,span)]:[font-family:inherit]',
 			'[&>pre]:m-0 [&>pre]:rounded-none [&>pre]:px-4 [&>pre]:py-3 max-phone:[&>pre]:px-3 [&>pre]:overflow-auto [&>pre]:max-h-(--ui-code-max-height)',
 			'[&>pre]:font-mono [&>pre]:text-sm [&>pre]:leading-relaxed [&>pre]:text-text [&>pre]:[tab-size:2]',
-			'[&_pre]:focus-visible:outline-(length:--ui-focus-ring-width) [&_pre]:focus-visible:outline-solid [&_pre]:focus-visible:outline-ring [&_pre]:focus-visible:-outline-offset-(--ui-focus-ring-width)',
+			'[&_pre]:focus-visible:outline-(length:--ui-focus-ring-width) [&_pre]:focus-visible:outline-solid [&_pre]:focus-visible:outline-(color:--ui-focus-ring-color) [&_pre]:focus-visible:-outline-offset-(--ui-focus-ring-width)',
 		],
 	},
 })

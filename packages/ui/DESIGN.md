@@ -36,7 +36,7 @@ Pasos de cada escala: 1-2 fondos, 3-5 controles, 6-8 bordes, 9-10 sólidos, 11-1
 | Fondo activo discreto             | `--ui-color-primary-soft`, `-soft-hover`, con `--ui-color-primary-text` | primary 3, 4, 11      |
 | Borde violeta                     | `--ui-color-primary-border`                                             | primary 7             |
 | Código en prosa y bloques         | `--ui-color-code-soft`, `-header`, `-border`, `-text`                   | cyan 3, 2, 6, 12      |
-| Foco                              | `--ui-focus-ring`, con `outline-offset: var(--ui-focus-ring-offset)`    | primary 9             |
+| Foco                              | `--ui-focus-ring`: halo de 3px de `--ui-color-ring` al 25 %, pegado     | primary 9             |
 | Selección de texto                | `--ui-color-selection`                                                  | primary 5             |
 | Fondo de un modal abierto         | `--ui-color-overlay`                                                    | negro al 50 %         |
 
@@ -121,7 +121,7 @@ Con `pointer: coarse` los altos crecen solos, y los inputs usan `--ui-input-font
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Hover         | Fondo un paso más: `-hover`. Con `--ui-duration-fast`.                                                                                               |
 | Pulsado       | `-active`.                                                                                                                                           |
-| Foco          | Siempre `:focus-visible` con `--ui-focus-ring`. No lo quites sin dar otro igual de claro.                                                            |
+| Foco          | Siempre `:focus-visible` con `--ui-focus-ring`; un campo pasa además su borde a `--ui-color-ring`. No lo quites sin dar otro igual de claro.         |
 | Deshabilitado | `opacity: var(--ui-opacity-disabled)` y `cursor: not-allowed`.                                                                                       |
 | Inválido      | `aria-invalid="true"`, borde `--ui-color-danger` y mensaje en `--ui-color-danger-text`.                                                              |
 | Seleccionado  | `--ui-color-control-active` y peso `semibold`, o `--ui-color-primary-soft` si es el acento de la vista. La elegida de `UISelect` lleva una marca.    |

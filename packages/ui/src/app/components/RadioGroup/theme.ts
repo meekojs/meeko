@@ -22,7 +22,7 @@ export const segment = [
 	'relative rounded-md',
 	'transition-[background-color,color] duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none motion-reduce:duration-0',
 	'[&:hover:not(:has(:disabled,:checked))]:bg-control-hover has-checked:bg-primary-soft has-checked:font-semibold has-checked:text-primary-text',
-	'has-focus-visible:outline-(length:--ui-focus-ring-width) has-focus-visible:outline-ring has-focus-visible:outline-solid',
+	'has-focus-visible:outline-(length:--ui-focus-ring-width) has-focus-visible:outline-(color:--ui-focus-ring-color) has-focus-visible:outline-solid',
 ]
 
 /** The input covers its segment, unseen: the label is the segment. */

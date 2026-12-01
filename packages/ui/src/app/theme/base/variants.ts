@@ -122,7 +122,7 @@ export const variants = {
 	},
 
 	focusable: {
-		true: 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+		true: 'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-solid focus-visible:outline-(color:--ui-focus-ring-color) focus-visible:outline-offset-(--ui-focus-ring-offset)',
 		false: '',
 	},
 

@@ -1193,7 +1193,7 @@
 		color: var(--ui-color-text);
 	}
 	.showcase-result button:focus-visible {
-		outline: var(--ui-focus-ring-width) solid var(--ui-color-ring);
+		outline: var(--ui-focus-ring);
 		outline-offset: var(--ui-focus-ring-offset);
 	}
 	.showcase-result ul {

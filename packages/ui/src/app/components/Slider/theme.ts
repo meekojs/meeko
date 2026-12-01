@@ -26,7 +26,7 @@ export const sliderTheme = defineTheme({
 		input: [
 			'm-0 min-h-(--ui-control-height-md) w-full shrink-0 pointer-coarse:min-h-(--ui-control-height-lg)',
 			'cursor-pointer appearance-none bg-transparent accent-primary disabled:cursor-[inherit] forced-colors:appearance-auto',
-			'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-ring focus-visible:outline-offset-(--ui-focus-ring-offset) focus-visible:outline-solid',
+			'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-(color:--ui-focus-ring-color) focus-visible:outline-offset-(--ui-focus-ring-offset) focus-visible:outline-solid',
 			// The track of WebKit and Blink, filled up to --slider-fill from the start of the line.
 			'[&:dir(rtl)]:[--slider-direction:left]',
 			'[&::-webkit-slider-runnable-track]:h-(--ui-slider-track) [&::-webkit-slider-runnable-track]:rounded-full',

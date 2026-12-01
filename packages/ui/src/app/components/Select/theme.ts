@@ -7,7 +7,7 @@ import type { ThemeVariants } from '../../utils/theme'
 import { defineTheme } from '../../utils/theme'
 
 /** The focus ring inside a box that clips it, such as the clear button at the end of the trigger. */
-const insetRing = 'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-ring focus-visible:-outline-offset-(--ui-focus-ring-offset) focus-visible:outline-solid'
+const insetRing = 'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-(color:--ui-focus-ring-color) focus-visible:-outline-offset-(--ui-focus-ring-width) focus-visible:outline-solid'
 
 /** A line of soft text in the list: the name of a group, nothing found or loading. */
 export const selectNote = 'px-2 py-1.5 text-sm/[inherit] text-text-soft'

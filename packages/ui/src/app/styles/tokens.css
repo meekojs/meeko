@@ -182,9 +182,11 @@
 	--ui-radius-3xl: 1.5rem;
 	--ui-radius-full: 999px;
 	--ui-border-width: 1px;
-	--ui-focus-ring-width: 2px;
-	--ui-focus-ring-offset: 2px;
-	--ui-focus-ring: var(--ui-focus-ring-width) solid var(--ui-color-ring);
+	/* The focus ring is a halo: --ui-color-ring at 25 %, 3px wide and stuck to the element; a field also turns its border --ui-color-ring */
+	--ui-focus-ring-width: 3px;
+	--ui-focus-ring-offset: 0px;
+	--ui-focus-ring-color: color-mix(in oklab, var(--ui-color-ring) 25%, transparent);
+	--ui-focus-ring: var(--ui-focus-ring-width) solid var(--ui-focus-ring-color);
 
 	/* Controls: touch screens get taller ones and a text size that does not make iOS zoom in */
 	--ui-control-height-xs: 1.5rem;

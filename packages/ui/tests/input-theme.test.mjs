@@ -63,7 +63,9 @@ const before = {
 		'border-(length:--ui-border-width) aria-[invalid=true]:border-danger',
 		'font-sans text-(length:--ui-input-font-size) leading-snug font-regular',
 		'transition-[background-color] duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none motion-reduce:duration-0',
-		'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-ring focus-visible:outline-offset-(--ui-focus-ring-offset) focus-visible:outline-solid',
+		'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-(color:--ui-focus-ring-color) focus-visible:outline-offset-(--ui-focus-ring-offset) focus-visible:outline-solid',
+		// The focus turns the border the solid color of the ring, as in Nuxt UI.
+		'focus-visible:not-aria-[invalid=true]:border-ring',
 		'rounded-md border-solid border-control-border bg-control not-disabled:hover:bg-control-hover text-text placeholder:text-text-soft',
 	].join(' '),
 	disabled: 'disabled:cursor-not-allowed disabled:opacity-(--ui-opacity-disabled)',

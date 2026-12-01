@@ -117,7 +117,7 @@ export const inputRevealTheme = defineTheme({
 		toggle: [
 			'absolute inset-y-0 end-0 inline-flex cursor-pointer items-center justify-center',
 			'rounded-md [border:0] bg-transparent p-0 text-text-soft not-disabled:hover:text-text',
-			'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-ring focus-visible:-outline-offset-(--ui-focus-ring-offset) focus-visible:outline-solid',
+			'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-(color:--ui-focus-ring-color) focus-visible:-outline-offset-(--ui-focus-ring-width) focus-visible:outline-solid',
 			fieldDisabled,
 		],
 	},

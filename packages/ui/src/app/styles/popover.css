@@ -24,7 +24,7 @@
 }
 [data-meeko-popover] :is([role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio']):focus-visible {
 	outline: var(--ui-focus-ring);
-	outline-offset: calc(var(--ui-focus-ring-offset) * -1);
+	outline-offset: calc(var(--ui-focus-ring-width) * -1);
 }
 
 /* The delays of a tooltip that the browser opens by itself, from `interestfor`: `delay` is for the pointer,
