@@ -1,0 +1,25 @@
+<script lang="ts">
+	// A part of a <DocsText> sentence: plain text, an inline element or a link, with no whitespace of its own.
+	const props = defineProps<{ tag?: string | undefined; text: string; href?: RouteId | `https://${string}` | undefined }>()
+
+	const inline = ['code', 'strong', 'em', 'kbd'] as const
+	// The element of an inline tag, narrowed to the ones it paints: `is` takes only known tags.
+	const element = (tag: string | undefined) => inline.find((name) => name === tag)
+	const external = (href: string) => href.startsWith('https://')
+	// What <MeekoLink> takes: the URLs go to a plain <a>.
+	const route = (href: RouteId | `https://${string}` | undefined) => href as RouteId
+</script>
+
+<template><MeekoLink
+		if:when="props.href !== undefined && !external(props.href)"
+		bind:to="route(props.href)"
+		>{props.text}</MeekoLink
+	><a
+		if:when="props.href !== undefined && external(props.href)"
+		bind:href="props.href"
+		>{props.text}</a
+	><component
+		if:when="props.href === undefined && element(props.tag)"
+		is="element(props.tag)!"
+		>{props.text}</component
+	>{props.href === undefined && !element(props.tag) ? props.text : ''}</template>

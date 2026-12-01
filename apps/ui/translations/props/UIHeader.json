@@ -1,0 +1,34 @@
+{
+	"brand": {
+		"es": "Marca; el snippet `brand` la sustituye.",
+		"en": "The brand; the `brand` snippet replaces it."
+	},
+	"items": {
+		"es": "Enlaces principales; el snippet `nav` los sustituye en pantallas anchas.",
+		"en": "Main links; the `nav` snippet replaces them on wide screens."
+	},
+	"current": {
+		"es": "Ruta actual, para marcar el enlace con `aria-current=\"page\"`.",
+		"en": "Current path, to mark its link with `aria-current=\"page\"`."
+	},
+	"label": {
+		"es": "`aria-label` de la navegación.",
+		"en": "`aria-label` of the navigation."
+	},
+	"menuLabel": {
+		"es": "`aria-label` del botón del menú en pantallas estrechas.",
+		"en": "`aria-label` of the menu button on narrow screens."
+	},
+	"sticky": {
+		"es": "Se queda fija arriba al desplazarse; `true` por defecto.",
+		"en": "Stays fixed at the top while scrolling; `true` by default."
+	},
+	"size": {
+		"es": "Ancho máximo del contenido, como en `<UIContainer>`; `\"2xl\"` por defecto, el de `<UIPage>`.",
+		"en": "Maximum width of the content, as in `<UIContainer>`; `\"2xl\"` by default, the one of `<UIPage>`."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	}
+}

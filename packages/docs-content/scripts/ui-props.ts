@@ -3,18 +3,16 @@
 // tests/ui-props.test.ts.
 //
 //   pnpm -F meeko-docs-content ui-props
-import { readFileSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import type { UIPropTranslations } from '../src/content/ui-props'
-
 import { repositoryRoot } from '../src/content/repository'
-import { documentedComponents, uiPropsModule, uiPropsModulePath, uiPropsTranslationsPath, uiPropTables } from '../src/content/ui-props'
+import { documentedComponents, readUIPropTranslations, uiPropsModule, uiPropsModulePath, uiPropsTranslationsPath, uiPropTables } from '../src/content/ui-props'
 
 const root = repositoryRoot()
-const translations = JSON.parse(readFileSync(join(root, uiPropsTranslationsPath), 'utf8')) as UIPropTranslations
-const { tables, missing, outdated } = await uiPropTables(documentedComponents, translations)
+const components = documentedComponents()
+const { tables, missing, outdated } = await uiPropTables(components, readUIPropTranslations())
 writeFileSync(join(root, uiPropsModulePath), uiPropsModule(tables))
-console.log(`${uiPropsModulePath}: ${documentedComponents.join(', ')}`)
-if (missing.length) console.warn(`Sin traducción en ${uiPropsTranslationsPath} (se muestra en español): ${missing.join(', ')}`)
+console.log(`${uiPropsModulePath}: ${components.length} componentes`)
+if (missing.length) console.warn(`Sin traducción en ${uiPropsTranslationsPath} (se muestra en español): ${missing.length} props`)
 if (outdated.length) console.warn(`Traducción desactualizada en ${uiPropsTranslationsPath} (el JSDoc cambió): ${outdated.join(', ')}`)

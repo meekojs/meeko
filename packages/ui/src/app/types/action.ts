@@ -19,7 +19,22 @@ type RouteParamsOf<K extends RouteId> = NonNullable<MeekoLinkProps<K>['params']>
  * ```
  */
 export type UIRouteTarget = {
-	[K in RouteId]: { readonly to: K; readonly search?: MeekoLinkProps['search'] } & (string extends K ? { readonly params?: RouteParamsOf<K> } : keyof RouteParamsOf<K> extends never ? { readonly params?: never } : { readonly params: RouteParamsOf<K> })
+	[K in RouteId]: {
+		/** Ruta de la aplicación a la que navega con `<MeekoLink>`, tipada con las rutas del proyecto; sin `to`, `href`. */
+		readonly to: K
+		/** Parámetros de búsqueda de la ruta (`?tab=actividad`), tipados con los que declara. */
+		readonly search?: MeekoLinkProps['search']
+	} & (string extends K
+		? {
+				/** Parámetros de la ruta dinámica (`/users/[id]`); obligatorios cuando los tiene. */
+				readonly params?: RouteParamsOf<K>
+			}
+		: keyof RouteParamsOf<K> extends never
+			? { readonly params?: never }
+			: {
+					/** Parámetros de la ruta dinámica (`/users/[id]`); obligatorios cuando los tiene. */
+					readonly params: RouteParamsOf<K>
+				})
 }[RouteId]
 
 /** Atributos comunes a `<a>` y `<button>`. */

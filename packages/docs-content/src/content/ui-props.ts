@@ -1,6 +1,6 @@
 import type TS from '@typescript/typescript6'
 
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 
 import { repositoryRoot } from './repository'
 
@@ -8,7 +8,7 @@ import { repositoryRoot } from './repository'
  * The props of the components of `@meekojs/ui`, read from their sources with the TypeScript checker: the
  * type, the description and the version come from the JSDoc of `UI<Name>Props` (the same text the editor
  * shows), and the default from `defineProps` in the component. The JSDoc is in Spanish; the English text of
- * each description lives in apps/ui/translations/ui-props.en.json next to the Spanish it translates, so a
+ * each description lives in apps/ui/translations/props/<Component>.json next to the Spanish it translates, so a
  * changed JSDoc shows as an outdated translation. The site of UI shows the tables with <DocsApi>;
  * scripts/ui-props.ts writes them to apps/ui before its dev, build and check, so that no table is written
  * by hand.
@@ -39,14 +39,28 @@ export interface UIPropTables {
 	readonly outdated: readonly string[]
 }
 
-/** The components whose props table the site of UI generates; the others still write theirs by hand. */
-export const documentedComponents: readonly string[] = ['UIFooter', 'UIHeader', 'UILayoutDefault', 'UIPage', 'UIPageHeader']
+/** The components that have no props, so no table: `<UIApp>` only hosts the modals. */
+const withoutProps = new Set(['UIApp'])
+
+/** Every public component of `@meekojs/ui` with props, by name: each one gets its table. */
+export function documentedComponents(): string[] {
+	return [...componentFiles(repositoryRoot()).keys()].filter((name) => !withoutProps.has(name)).sort((a, b) => a.localeCompare(b))
+}
 
 /** Where scripts/ui-props.ts writes the tables, from the repository root; ignored by git, like every `*.generated.ts`. */
 export const uiPropsModulePath = 'apps/ui/app/utils/ui-props.generated.ts'
 
-/** The English descriptions, from the repository root. */
-export const uiPropsTranslationsPath = 'apps/ui/translations/ui-props.en.json'
+/** The English descriptions, one file per component (`UIPage.json`), from the repository root. */
+export const uiPropsTranslationsPath = 'apps/ui/translations/props'
+
+/** The English descriptions of every component, from their files in uiPropsTranslationsPath. */
+export function readUIPropTranslations(): UIPropTranslations {
+	const folder = `${repositoryRoot()}/${uiPropsTranslationsPath}`
+	if (!existsSync(folder)) return {}
+	const translations: Record<string, UIPropTranslations[string]> = {}
+	for (const file of readdirSync(folder).filter((name) => name.endsWith('.json'))) translations[file.replace(/\.json$/, '')] = JSON.parse(readFileSync(`${folder}/${file}`, 'utf8')) as UIPropTranslations[string]
+	return translations
+}
 
 const uiFolder = 'packages/ui'
 
@@ -69,12 +83,14 @@ const generatedText: Record<UIPropLocale, { required: string; slots: (names: str
  * `Layout/Default/Index.meeko` is `UILayoutDefault` (see packages/ui/src/component-names.ts).
  */
 function componentFiles(root: string): Map<string, string> {
-	const folder = `${root}/${uiFolder}/src/app/components`
 	const files = new Map<string, string>()
-	for (const entry of readdirSync(folder, { recursive: true }) as string[]) {
-		const path = entry.replaceAll('\\', '/')
-		if (!/(?:^|\/)Index\.meeko$/.test(path) || path.split('/').includes('internal')) continue
-		files.set(`UI${path.split('/').slice(0, -1).join('')}`, `${folder}/${path}`)
+	// The components of the module and those of `@meekojs/ui/editor`, a module of its own.
+	for (const folder of [`${root}/${uiFolder}/src/app/components`, `${root}/${uiFolder}/src/editor/components`]) {
+		for (const entry of readdirSync(folder, { recursive: true }) as string[]) {
+			const path = entry.replaceAll('\\', '/')
+			if (!/(?:^|\/)Index\.meeko$/.test(path) || path.split('/').includes('internal')) continue
+			files.set(`UI${path.split('/').slice(0, -1).join('')}`, `${folder}/${path}`)
+		}
 	}
 	return files
 }
@@ -133,21 +149,26 @@ async function sourceRows(components: readonly string[]): Promise<Record<string,
 		},
 	)
 	if (!parsed) throw new Error(`${uiFolder}/tsconfig.json could not be read`)
-	const entry = `${root}/${uiFolder}/src/runtime.ts`
-	const program = ts.createProgram([entry], { ...parsed.options, noEmit: true })
-	const checker = program.getTypeChecker()
-	const module = checker.getSymbolAtLocation(program.getSourceFile(entry)!)
-	if (!module) throw new Error(`${entry} has no exports`)
-	const exports = new Map(checker.getExportsOfModule(module).map((symbol) => [symbol.name, symbol]))
-	const own = (declaration: TS.Declaration): boolean => declaration.getSourceFile().fileName.replaceAll('\\', '/').startsWith(`${root}/${uiFolder}/src/`)
 	const files = componentFiles(root)
+	// The props type of a component lives in the types.ts beside it (`UIContainerProps`, even if
+	// @meekojs/ui/runtime does not export it) or, for an older one, comes from the runtime entry.
+	const typeFiles = [...files.values()].map((file) => file.replace(/Index\.meeko$/, 'types.ts')).filter((file) => existsSync(file))
+	const entry = `${root}/${uiFolder}/src/runtime.ts`
+	const program = ts.createProgram([entry, ...typeFiles], { ...parsed.options, noEmit: true })
+	const checker = program.getTypeChecker()
+	const exportsOf = (file: string): Map<string, TS.Symbol> => {
+		const module = program.getSourceFile(file) && checker.getSymbolAtLocation(program.getSourceFile(file)!)
+		return new Map(module ? checker.getExportsOfModule(module).map((symbol) => [symbol.name, symbol]) : [])
+	}
+	const runtime = exportsOf(entry)
+	const own = (declaration: TS.Declaration): boolean => declaration.getSourceFile().fileName.replaceAll('\\', '/').startsWith(`${root}/${uiFolder}/src/`)
 	const tables: Record<string, SourceRow[]> = {}
 	for (const component of components) {
-		const symbol = exports.get(`${component}Props`)
-		if (!symbol) throw new Error(`@meekojs/ui/runtime does not export ${component}Props`)
-		const type = checker.getDeclaredTypeOfSymbol(symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol)
 		const file = files.get(component)
 		if (!file) throw new Error(`${component}: no Index.meeko in ${uiFolder}/src/app/components`)
+		const symbol = exportsOf(file.replace(/Index\.meeko$/, 'types.ts')).get(`${component}Props`) ?? runtime.get(`${component}Props`)
+		if (!symbol) throw new Error(`${component}: neither its types.ts nor @meekojs/ui/runtime export ${component}Props`)
+		const type = checker.getDeclaredTypeOfSymbol(symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol)
 		const defaults = propDefaults(ts, file)
 		const rows: SourceRow[] = []
 		let attributes = false

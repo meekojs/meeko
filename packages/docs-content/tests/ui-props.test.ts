@@ -1,15 +1,11 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import test from 'node:test'
 
-import type { UIPropTranslations } from '../src/content/ui-props'
+import { documentedComponents, readUIPropTranslations, uiPropsModule, uiPropsModulePath, uiPropsTranslationsPath, uiPropTables } from '../src/content/ui-props'
 
-import { repositoryRoot } from '../src/content/repository'
-import { documentedComponents, uiPropsModule, uiPropsModulePath, uiPropsTranslationsPath, uiPropTables } from '../src/content/ui-props'
-
-const translations = JSON.parse(readFileSync(join(repositoryRoot(), uiPropsTranslationsPath), 'utf8')) as UIPropTranslations
-const { tables, missing, outdated } = await uiPropTables(documentedComponents, translations)
+const components = documentedComponents()
+const translations = readUIPropTranslations()
+const { tables, missing, outdated } = await uiPropTables(components, translations)
 
 test('every prop of a documented UI component has JSDoc', () => {
 	const empty = Object.entries(tables.es).flatMap(([component, rows]) => rows.filter((row) => !row.description).map((row) => `${component}.${row.name}`))
@@ -30,7 +26,7 @@ test('every description has a current English translation', () => {
 test('the module of the site of UI has both languages, in the style of the repository', () => {
 	const module = uiPropsModule(tables)
 	for (const locale of ['en', 'es']) assert.match(module, new RegExp(`^\\t${locale}: \\{$`, 'm'))
-	for (const component of documentedComponents) assert.equal(module.split('\n').filter((line) => line === `\t\t${component}: [`).length, 2)
+	for (const component of components) assert.equal(module.split('\n').filter((line) => line === `\t\t${component}: [`).length, 2)
 	// Single quotes and escapes: a description with a quote stays one string.
 	const lines = uiPropsModule({ en: {}, es: { UIX: [{ name: 'a', type: 'string', description: "it's `a\\b`" }] } }).split('\n')
 	assert.ok(lines.includes("\t\t\t{ description: 'it\\'s `a\\\\b`', name: 'a', type: 'string' },"))

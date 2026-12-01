@@ -16,20 +16,10 @@
 	>
 		<h2 id="page">UIPage</h2>
 		<p>
-			<I18nT key="structure.page.intro">
-				<snippet
-					name="code"
-					params="text"
-				>
-					<code>{text}</code>
-				</snippet>
-				<snippet
-					name="drawer"
-					params="text"
-				>
-					<MeekoLink to="/overlays">{text}</MeekoLink>
-				</snippet>
-			</I18nT>
+			<DocsText
+				key="structure.page.intro"
+				bind:links="{ drawer: '/overlays' }"
+			/>
 		</p>
 		<DocsCode bind:code="code.page" />
 		<DocsApi
@@ -37,25 +27,11 @@
 			bind:rows="props.UIPage"
 		/>
 		<p>
-			<I18nT key="structure.page.snippets">
-				<snippet
-					name="code"
-					params="text"
-				>
-					<code>{text}</code>
-				</snippet>
-			</I18nT>
+			<DocsText key="structure.page.snippets" />
 		</p>
 		<h2 id="layout-default">UILayoutDefault</h2>
 		<p>
-			<I18nT key="structure.layoutDefault.intro">
-				<snippet
-					name="code"
-					params="text"
-				>
-					<code>{text}</code>
-				</snippet>
-			</I18nT>
+			<DocsText key="structure.layoutDefault.intro" />
 		</p>
 		<DocsCode bind:code="code.layoutDefault" />
 		<DocsApi
@@ -64,39 +40,18 @@
 		/>
 		<h2 id="page-header">UIPageHeader</h2>
 		<p>
-			<I18nT key="structure.pageHeader.intro">
-				<snippet
-					name="code"
-					params="text"
-				>
-					<code>{text}</code>
-				</snippet>
-			</I18nT>
+			<DocsText key="structure.pageHeader.intro" />
 		</p>
 		<DocsApi
 			bind:caption="t('structure.props', { name: 'UIPageHeader' })"
 			bind:rows="props.UIPageHeader"
 		/>
 		<p>
-			<I18nT key="structure.pageHeader.snippets">
-				<snippet
-					name="code"
-					params="text"
-				>
-					<code>{text}</code>
-				</snippet>
-			</I18nT>
+			<DocsText key="structure.pageHeader.snippets" />
 		</p>
 		<h2 id="header">{t('structure.header.title')}</h2>
 		<p>
-			<I18nT key="structure.header.intro">
-				<snippet
-					name="code"
-					params="text"
-				>
-					<code>{text}</code>
-				</snippet>
-			</I18nT>
+			<DocsText key="structure.header.intro" />
 		</p>
 		<div class="docs-grid">
 			<UIHeader
@@ -130,28 +85,14 @@
 			bind:rows="props.UIHeader"
 		/>
 		<p>
-			<I18nT key="structure.header.snippets">
-				<snippet
-					name="code"
-					params="text"
-				>
-					<code>{text}</code>
-				</snippet>
-			</I18nT>
+			<DocsText key="structure.header.snippets" />
 		</p>
 		<DocsApi
 			bind:caption="t('structure.props', { name: 'UIFooter' })"
 			bind:rows="props.UIFooter"
 		/>
 		<p>
-			<I18nT key="structure.footer.snippets">
-				<snippet
-					name="code"
-					params="text"
-				>
-					<code>{text}</code>
-				</snippet>
-			</I18nT>
+			<DocsText key="structure.footer.snippets" />
 		</p>
 	</DocsPage>
 </template>
