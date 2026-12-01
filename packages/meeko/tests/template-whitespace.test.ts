@@ -4,10 +4,12 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 import { pathToFileURL } from 'node:url'
+import * as prettier from 'prettier'
 
 import { compile } from '../src/compiler.ts'
 import { MeekoCompileError } from '../src/compiler/parser/sfc.ts'
 import { condenseTemplateText } from '../src/compiler/transforms/whitespace.ts'
+import plugin from '../src/prettier.ts'
 import { stripMarkers } from './helpers/markers.ts'
 
 interface RuntimeModule {
@@ -58,11 +60,14 @@ test('condenseTemplateText condenses ASCII whitespace and drops the line breaks 
 	assert.equal(condenseTemplateText('a&nbsp; &#32; b', true, true), 'a&nbsp; &#32; b', 'references are not decoded yet')
 })
 
-test('whitespace-only text goes at the edges, next to comments and between tags with a line break', async () => {
+test('whitespace-only text goes at the edges, next to comments and next to a block with a line break', async () => {
 	const html = await render({
 		Edges: '<div> <b>x</b>\n</div>',
 		Root: '\n  <p>a</p>\n  <p>b</p>\n',
 		Broken: '<p><b>a</b>\n\t<i>b</i></p>',
+		Blocks: '<div><p>a</p>\n\t<p>b</p></div>',
+		Mixed: '<div><b>a</b>\n\t<p>b</p>\n\t<i>c</i></div>',
+		Custom: '<div><x-tag>a</x-tag>\n\t<b>b</b></div>',
 		Inline: '<p><b>a</b> \t <i>b</i></p>',
 		Comment: '<p><b>a</b> <!-- note --> <i>b</i></p>',
 		Template: '<template if:when="true">\n  <b>a</b>\n</template><template each:of="[1, 2]" each:as="n">\n  <i>{n}</i>\n</template>',
@@ -71,7 +76,10 @@ test('whitespace-only text goes at the edges, next to comments and between tags 
 	})
 	assert.equal(html.Edges, '<div><b>x</b></div>', 'the first and last child go, with or without a line break')
 	assert.equal(html.Root, '<p>a</p><p>b</p>', 'also at the root of the template')
-	assert.equal(html.Broken, '<p><b>a</b><i>b</i></p>')
+	assert.equal(html.Broken, '<p><b>a</b> <i>b</i></p>', 'between two inline elements a line break is the space the browser paints')
+	assert.equal(html.Blocks, '<div><p>a</p><p>b</p></div>', 'next to a block element it is only formatting')
+	assert.equal(html.Mixed, '<div><b>a</b><p>b</p><i>c</i></div>', 'one block on either side is enough')
+	assert.equal(html.Custom, '<div><x-tag>a</x-tag> <b>b</b></div>', 'a custom element is inline, for the browser and for Prettier; so is a component')
 	assert.equal(html.Inline, '<p><b>a</b> <i>b</i></p>', 'on the same line it is one space')
 	assert.equal(html.Comment, '<p><b>a</b><!----><i>b</i></p>')
 	assert.equal(html.Template, '<b>a</b><i>1</i><i>2</i>', 'the content of an if:when or each:of template has edges too')
@@ -92,7 +100,7 @@ test('text with content condenses each run and drops the line breaks at the edge
 		},
 		'const count = 3; const unit = "kg"; const spaced = " a \\n b ";',
 	)
-	assert.equal(html.Button, '<button><svg></svg><span>Guardar</span></button>')
+	assert.equal(html.Button, '<button><svg></svg> <span>Guardar</span></button>', 'two inline elements keep the space between them; Prettier (css) never writes one where there was none')
 	assert.equal(html.Sentence, '<p>Hola, mundo <b>y</b> adiós.</p>', 'a line break next to an element, not at an edge, is a space')
 	assert.equal(html.Same, '<p> a <b>b</b> c </p>', 'a run without a line break stays one space at an edge')
 	assert.equal(html.Interpolations, '<p>Total: 3 kg €</p>', 'the text around interpolations follows the same rule')
@@ -101,14 +109,14 @@ test('text with content condenses each run and drops the line breaks at the edge
 	assert.equal(html.Nbsp, '<p>a   b  c</p>', '&nbsp;, U+00A0 and &#32; are content')
 })
 
-test("{' '} forces a space between two elements on different lines", async () => {
+test("{' '} writes a space where the template has none", async () => {
 	const html = await render({
 		Broken: '<p>\n  <b>a</b>\n  <i>b</i>\n</p>',
 		Forced: "<p>\n  <b>a</b>{' '}\n  <i>b</i>\n</p>",
 		OwnLine: "<p>\n  <b>a</b>\n  {' '}\n  <i>b</i>\n</p>",
 		Glued: "<p><b>a</b>{' '}<i>b</i></p>",
 	})
-	assert.equal(html.Broken, '<p><b>a</b><i>b</i></p>')
+	assert.equal(html.Broken, '<p><b>a</b> <i>b</i></p>', 'on different lines two inline elements already have one')
 	assert.match(html.Forced, /^<p><b>a<\/b> +<i>b<\/i><\/p>$/)
 	assert.match(html.OwnLine, /^<p><b>a<\/b> +<i>b<\/i><\/p>$/)
 	assert.equal(html.Glued, '<p><b>a</b> <i>b</i></p>', 'on one line it is exactly one space')
@@ -147,7 +155,7 @@ test('component content, <snippet> and the default snippet condense as any conte
 	const { modules, cleanup } = await load({ Card: card, Page: page })
 	try {
 		const html = plain(modules.Page!.renderToString({}))
-		assert.equal(html, '<section><h2>[Título]</h2><div>[Cuerpo del <b>texto</b>]</div></section><section><h2>[<i>t</i>]</h2><div>[]</div></section>', 'a <snippet> is not an edge of the default content, and whitespace alone does not fill it')
+		assert.equal(html, '<section><h2>[Título]</h2><div>[Cuerpo del <b>texto</b>]</div></section> <section><h2>[<i>t</i>]</h2><div>[]</div></section>', 'a <snippet> is not an edge of the default content, whitespace alone does not fill it, and two components are inline')
 	} finally {
 		await cleanup()
 	}
@@ -166,53 +174,18 @@ function change(): void {
 }
 </script>`
 
-const formatted = `${script}
-<template>
-	<main>
-		<button
-			type="button"
-			id="save"
-			on:click="change"
-		>
-			<svg></svg>
-			<span>
-				Guardar
-			</span>
-		</button>
-		<p id="greeting">
-			Hola,
-			<b>{name.value}</b>
-			<!-- comment -->
-			y adiós.
-		</p>
-		<p id="inline"><b>a</b> <i>b</i></p>
-		<ul>
-			<li
-				each:of="items.value"
-				each:as="item"
-			>
-				{item}
-			</li>
-		</ul>
-		<template if:when="open.value">
-			<em>abierto</em>
-		</template>
-		<Card>
-			<snippet name="title">
-				Título de {name.value}
-			</snippet>
-			<p>Cuerpo</p>
-		</Card>
-		<pre>  uno
-  dos  </pre>
-	</main>
-</template>
-`
-
 const oneLine = `${script}
-<template><main><button type="button" id="save" on:click="change"><svg></svg><span>Guardar</span></button><p id="greeting">Hola, <b>{name.value}</b><!-- comment --> y adiós.</p><p id="inline"><b>a</b> <i>b</i></p><ul><li each:of="items.value" each:as="item">{item}</li></ul><template if:when="open.value"><em>abierto</em></template><Card><snippet name="title">Título de {name.value}</snippet><p>Cuerpo</p></Card><pre>  uno
+<template><main><button type="button" id="save" on:click="change"><svg></svg><span>Guardar</span></button><p id="greeting">Hola, <b>{name.value}</b><!-- comment --> y adiós.</p><p id="inline"><b>a</b> <i>b</i></p><ul><li each:of="items.value" each:as="item">{item}</li></ul><template if:when="open.value"><em>abierto</em></template><Card><snippet name="title">Título de {name.value}</snippet><p>Cuerpo</p></Card><pre>
+  uno
   dos  </pre></main></template>
 `
+
+/**
+ * What Prettier writes from the one-line template with the Meeko plugin and `htmlWhitespaceSensitivity: 'css'`,
+ * the setting of the repository: so narrow that it breaks the lines everywhere it may. It never writes whitespace
+ * between two inline elements where there was none, so the condensed template renders the same.
+ */
+const formatted = await prettier.format(oneLine, { filepath: 'Formatted.meeko', plugins: [plugin], htmlWhitespaceSensitivity: 'css', printWidth: 40, singleAttributePerLine: true, useTabs: true })
 
 const card = `<script lang="ts">const snippets = defineSnippets<{ default: []; title: [] }>();</script>
 <template>
@@ -224,12 +197,13 @@ const card = `<script lang="ts">const snippets = defineSnippets<{ default: []; t
 	</section>
 </template>`
 
-test('a component renders the same HTML on one line and formatted over many lines', async () => {
+test('a component renders the same HTML on one line and formatted by Prettier over many lines', async () => {
+	assert.ok(formatted.split('\n').length > oneLine.split('\n').length + 20, 'Prettier broke the template into many lines')
 	const { modules, cleanup } = await load({ Card: card, Formatted: formatted, OneLine: oneLine })
 	try {
 		const formattedHtml = modules.Formatted!.renderWithState({}).html
 		assert.equal(formattedHtml, modules.OneLine!.renderWithState({}).html, 'markers included')
-		assert.equal(plain(formattedHtml), '<main><button type="button" id="save"><svg></svg><span>Guardar</span></button><p id="greeting">Hola, <b>Ada</b><!----> y adiós.</p><p id="inline"><b>a</b> <i>b</i></p><ul><li>uno</li><li>dos</li></ul><em>abierto</em><section><h2>Título de Ada</h2><p>Cuerpo</p></section><pre>  uno\n  dos  </pre></main>')
+		assert.equal(plain(formattedHtml), '<main><button type="button" id="save"><svg></svg><span>Guardar</span></button><p id="greeting">Hola, <b>Ada</b><!----> y adiós.</p><p id="inline"><b>a</b> <i>b</i></p><ul><li>uno</li><li>dos</li></ul><em>abierto</em><section><h2>Título de Ada</h2><p>Cuerpo</p></section><pre>\n  uno\n  dos  </pre></main>', 'the line feed after <pre> protects nothing here: the browser drops it, as Prettier expects')
 	} finally {
 		await cleanup()
 	}

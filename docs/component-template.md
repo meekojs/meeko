@@ -266,11 +266,11 @@ Desde `1.8`, cualquier elemento HTML no vacío se puede cerrar con `/>` cuando n
 
 ## Espacios en blanco
 
-Desde `1.15`, Meeko condensa los espacios en blanco de la plantilla como el modo `whitespace: 'condense'` de Vue, así que el formato no cambia lo que se pinta: Prettier puede repartir `<button><svg /><span>Guardar</span></button>` en varias líneas sin añadir saltos de línea al texto del botón, a su nombre accesible ni a su HTML. La regla es la misma en el SSR, la hidratación y el render y las actualizaciones del cliente.
+Desde `1.15`, Meeko condensa los espacios en blanco de la plantilla como los pinta el navegador, así que el formato no cambia lo que se pinta: Prettier puede repartir una plantilla en varias líneas sin añadir saltos de línea al texto de un botón, a su nombre accesible ni a su HTML. La regla es la misma en el SSR, la hidratación y el render y las actualizaciones del cliente.
 
 Aquí, espacio en blanco es sólo el ASCII: espacio, tabulador, salto de línea, retorno de carro y salto de página. Un espacio de no separación (U+00A0 o `&nbsp;`), una referencia como `&#32;` y el valor de una expresión nunca se tocan.
 
-- **Texto que sólo tiene espacios.** Desaparece cuando es el primer o el último hijo de su padre (un elemento, el contenido de un componente, la raíz de `<template>`, un `<snippet>` o el `<template>` de un `if:when` o un `each:of`), cuando está junto a un comentario y cuando está entre dos elementos o componentes y contiene un salto de línea. Entre dos elementos en la misma línea (`<b>a</b> <i>b</i>`) queda en un solo espacio.
+- **Texto que sólo tiene espacios.** Desaparece cuando es el primer o el último hijo de su padre (un elemento, el contenido de un componente, la raíz de `<template>`, un `<snippet>` o el `<template>` de un `if:when` o un `each:of`), cuando está junto a un comentario y, si contiene un salto de línea, cuando está junto a un elemento de bloque (`<div>`, `<p>`, `<li>`, `<section>`, `<table>`…), donde el navegador no pinta ningún espacio. Entre dos elementos en línea (`<a>`, `<code>`, `<strong>`, `<span>`, `<button>`, `<img>`, un elemento personalizado o un componente) queda en un solo espacio, aunque lleve un salto de línea: es el espacio que pinta el navegador y el que respeta Prettier con `htmlWhitespaceSensitivity: 'css'`, que nunca escribe un espacio entre dos elementos en línea donde no lo había.
 - **Texto con contenido.** Cada racha de espacios queda en un solo espacio, salvo la racha con un salto de línea al principio o al final del contenido de su padre, que desaparece: `<span>\n\tGuardar\n</span>` pinta `<span>Guardar</span>`. El texto literal y el que rodea a las interpolaciones `{…}` siguen la misma regla; un comentario no cuenta como borde ni como contenido.
 - **`<pre>`, `<textarea>` y texto crudo.** El contenido de `<pre>`, `<listing>` y `<textarea>`, con todos sus descendientes, y el de `<script>`, `<style>`, `<title>` y el resto de elementos de texto crudo se conserva exactamente como está escrito.
 
@@ -287,16 +287,20 @@ Aquí, espacio en blanco es sólo el ASCII: espacio, tabulador, salto de línea,
 
 El párrafo pinta lo mismo que `<p>Hola, <strong>{user.name}</strong> ¿qué tal?</p>`, más el comentario: su texto es `Hola, Ada ¿qué tal?`.
 
-Para forzar un espacio entre dos elementos escritos en líneas distintas, escriba `{' '}`: el valor de una expresión no se condensa.
+Dos elementos en línea escritos en líneas distintas llevan un espacio entre ellos, como en HTML; para pegarlos, escríbalos juntos. Donde la plantilla no tiene espacio y lo quiere, escriba `{' '}`: el valor de una expresión no se condensa.
 
 ```html
 <template>
 	<p>
-		<strong>Total</strong>{' '}
+		<strong>Total</strong>
 		<span>{total} €</span>
 	</p>
+	<p><strong>Total</strong><span>{total} €</span></p>
+	<p><strong>Total</strong>{' '}<span>{total} €</span></p>
 </template>
 ```
+
+El primer párrafo y el tercero pintan `Total 12 €`; el segundo, `Total12 €`.
 
 `{' '}` garantiza al menos un espacio; la racha con el salto de línea que lo sigue también queda en un espacio, y el navegador muestra varios espacios seguidos como uno. Para un único espacio exacto, escriba los elementos en la misma línea (`<strong>Total</strong> <span>…</span>`). Use `<pre>` cuando el espacio sea contenido, como en un bloque de código.
 

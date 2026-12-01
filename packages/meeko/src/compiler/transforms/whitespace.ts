@@ -7,6 +7,88 @@ import type { TemplateNode } from '../parser/template'
  */
 const preservedElements = new Set(['pre', 'listing', 'textarea', 'title', 'script', 'style', 'xmp', 'iframe', 'noembed', 'noframes', 'noscript', 'plaintext'])
 
+/**
+ * Elements that the browser does not lay out inline by default (`display: block`, `list-item`, `table-*`, or
+ * nothing at all): a line break next to one of them is only formatting, because the browser paints no space
+ * there. The rest (`<a>`, `<code>`, `<span>`, `<button>`, `<img>`, custom elements and components) is inline,
+ * and a line break between two of them reads as the space the browser would paint. It is the knowledge
+ * Prettier uses with `htmlWhitespaceSensitivity: 'css'`.
+ */
+const blockElements = new Set([
+	'address',
+	'area',
+	'article',
+	'aside',
+	'base',
+	'blockquote',
+	'body',
+	'caption',
+	'center',
+	'col',
+	'colgroup',
+	'datalist',
+	'dd',
+	'details',
+	'dialog',
+	'dir',
+	'div',
+	'dl',
+	'dt',
+	'fieldset',
+	'figcaption',
+	'figure',
+	'footer',
+	'form',
+	'frameset',
+	'h1',
+	'h2',
+	'h3',
+	'h4',
+	'h5',
+	'h6',
+	'head',
+	'header',
+	'hgroup',
+	'hr',
+	'html',
+	'legend',
+	'li',
+	'link',
+	'listing',
+	'main',
+	'menu',
+	'meta',
+	'nav',
+	'noscript',
+	'ol',
+	'optgroup',
+	'option',
+	'p',
+	'param',
+	'plaintext',
+	'pre',
+	'script',
+	'search',
+	'section',
+	'source',
+	'style',
+	'summary',
+	'table',
+	'tbody',
+	'td',
+	'tfoot',
+	'th',
+	'thead',
+	'title',
+	'tr',
+	'track',
+	'ul',
+	'xmp',
+])
+
+/** Whether a node is an HTML element the browser does not lay out inline; components and custom elements are inline. */
+const isBlock = (node: TemplateNode): boolean => node.componentName === undefined && node.tagName !== undefined && blockElements.has(node.tagName)
+
 /** ASCII whitespace of HTML: never U+00A0, which `\s` would match. */
 const whitespaceOnly = /^[\t\n\f\r ]*$/
 const whitespaceRun = /[\t\n\f\r ]+/g
@@ -38,12 +120,13 @@ function isWhitespaceText(node: TemplateNode, source: string): boolean {
 }
 
 /**
- * Condensa el espacio en blanco de la plantilla desde 1.15, como `whitespace: 'condense'` de Vue,
- * para que formatearla no cambie lo que pinta (SSR, hidratación y render del cliente):
+ * Condensa el espacio en blanco de la plantilla desde 1.15, como lo pinta el navegador, para que
+ * formatearla no cambie lo que pinta (SSR, hidratación y render del cliente):
  *
  * - Un texto de sólo espacios desaparece al principio o al final del contenido de su padre, junto a
- *   un comentario o entre dos etiquetas si lleva un salto de línea; entre dos etiquetas en la misma
- *   línea queda en un espacio.
+ *   un comentario o, si lleva un salto de línea, junto a un elemento de bloque (`<div>`, `<li>`, `<p>`…).
+ *   Entre dos elementos en línea (`<code>`, `<a>`, `<span>`, componentes) queda en un espacio, como lo
+ *   pinta el navegador, aunque lleve un salto de línea.
  * - Un texto con contenido marca `condense`: el compilador deja cada racha de espacios en uno y
  *   quita la que lleva un salto de línea en el borde del contenido de su padre.
  *
@@ -76,7 +159,9 @@ function condenseChildren(children: readonly TemplateNode[], source: string, com
 		// Two whitespace texts that only a `<snippet>` separated read as one: the first decides.
 		let next = content[index + 1]
 		for (let after = index + 2; next !== undefined && isWhitespaceText(next, source); after++) next = content[after]
-		const remove = previous === undefined || next === undefined || isWhitespaceText(previous, source) || previous.nodeName === '#comment' || next.nodeName === '#comment' || (previous.tagName !== undefined && next.tagName !== undefined && /[\n\r]/.test(raw))
+		// Between two inline elements a line break is the space the browser paints, as a space on the same line: it stays.
+		const breakNextToBlock = /[\n\r]/.test(raw) && (isBlock(previous ?? node) || isBlock(next ?? node))
+		const remove = previous === undefined || next === undefined || isWhitespaceText(previous, source) || previous.nodeName === '#comment' || next.nodeName === '#comment' || breakNextToBlock
 		if (remove) removed.add(node)
 		else node.condense = { start: false, end: false }
 	}

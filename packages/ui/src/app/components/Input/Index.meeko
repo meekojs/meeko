@@ -53,8 +53,7 @@
 	})
 </script>
 
-<template>
-	<input
+<template><input
 		if:when="!revealable.value"
 		model="value.value"
 		bind:spellcheck="spellcheck === undefined ? undefined : String(spellcheck)"
@@ -65,12 +64,10 @@
 		bind:aria-describedby="ariaDescribedBy.value"
 		bind:class="inputClass.value"
 		bind="rest"
-	/>
-	<span
+	/><span
 		if:when="revealable.value"
 		bind:class="revealClasses.value.base()"
-	>
-		<input
+		><input
 			model="value.value"
 			bind:spellcheck="spellcheck === undefined ? undefined : String(spellcheck)"
 			bind:type="shown.value ? 'text' : 'password'"
@@ -79,9 +76,7 @@
 			bind:aria-invalid="ariaInvalid.value"
 			bind:aria-describedby="ariaDescribedBy.value"
 			bind:class="fieldClass(true)"
-			bind="rest"
-		/>
-		<button
+			bind="rest" /><button
 			type="button"
 			bind:class="toggleClass.value"
 			bind:aria-label="toggleLabel.value"
@@ -89,8 +84,5 @@
 			bind:aria-controls="controlId.value"
 			bind:disabled="rest.disabled"
 			on:click="toggle"
-		>
-			<Icon bind:path="shown.value ? icons.eyeOff : icons.eye" />
-		</button>
-	</span>
-</template>
+			><Icon bind:path="shown.value ? icons.eyeOff : icons.eye" /></button
+	></span></template>
