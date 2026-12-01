@@ -1,16 +1,17 @@
 import type { ReadonlySignal, Signal } from '../../core/reactivity'
-import type { FormAction } from '../../framework'
+import type { FormAction, GeneratedFormActions } from '../../framework'
 import type { ValidationIssue } from '../../shared/clients'
 import type { FormFlash } from '../../shared/form-flash'
 
 import { batch, computed, effect, findContext, signal, untrack } from '../../core/reactivity'
-import { ClientError } from '../../shared/clients'
+import { ClientError, requestApi } from '../../shared/clients'
 import { actionPathname, formStateKey, parseFormFlash } from '../../shared/form-flash'
 /**
  * `useForm`: render-scoped form state for SSR and hydration. One writable signal per field, client
  * validation with a Standard Schema, the server's `400` issues mapped onto the same fields, a
  * form-level message, `pending`, `dirty`, `reset` and `load`.
  */
+import { createBrowserClientOptions } from '../runtime/browser-clients'
 import { componentErrorReporter } from '../runtime/component-errors'
 import { formFlashKey } from '../runtime/form-flash'
 import { setupPhase, whenMounted } from '../runtime/lifecycle'
@@ -188,6 +189,22 @@ export interface Form<Values, Result> {
 	 * @since 1.7.0
 	 */
 	readonly csrfToken: string | undefined
+	/**
+	 * Atributos para `<form bind="form.formAttrs.value">` de un formulario que funciona también sin
+	 * JavaScript. Con `action`: `method: "post"`, `action` (la ruta tal como se declaró) y
+	 * `enctype: "multipart/form-data"`, siempre, porque el servidor lee el formulario multipart en
+	 * cualquier ruta con `form` y omite los `<input type="file">` vacíos. Con `schema`: `novalidate`,
+	 * para que las burbujas nativas del navegador no tapen los mensajes del schema. Sin `action` ni
+	 * `schema`, un objeto vacío. Nunca lleva manejadores de eventos: `on:submit` se escribe a mano.
+	 * @since 1.15.0
+	 * @example
+	 * ```html
+	 * <form bind="form.formAttrs.value" on:submit="form.submit">
+	 *   <input type="hidden" name="_csrf" bind:value="form.csrfToken">
+	 * </form>
+	 * ```
+	 */
+	readonly formAttrs: ReadonlySignal<{ readonly method?: 'post'; readonly action?: string; readonly enctype?: 'multipart/form-data'; readonly novalidate?: true }>
 }
 
 /**
@@ -369,11 +386,10 @@ export interface FormField<Value> {
 	readonly setError: (message?: string) => void
 }
 
-interface FormOptions<Values, Output, Result> {
+/** Lo que comparten las opciones con `submit` propio y las que lo omiten, sin `submit` ni `action`. */
+interface FormBaseOptions<Values, Result> {
 	/** Valor inicial de cada campo. Con schema, uno por cada clave de su entrada. */
 	readonly initial: Values
-	/** Envía los datos válidos (la salida del schema) y devuelve el resultado, o rechaza. */
-	readonly submit: (values: Output) => Result | PromiseLike<Result>
 	/**
 	 * Texto de `error` para un fallo sin issues de validación, como un `ClientError` `409` o un fallo
 	 * de red. Por defecto, su `message` (el `code` en un `ClientError`).
@@ -395,17 +411,6 @@ interface FormOptions<Values, Output, Result> {
 	 */
 	readonly focusInvalid?: boolean
 	/**
-	 * Ruta del endpoint de API con `form` al que el `<form method="post">` se envía sin JavaScript,
-	 * como `"/api/feedback"`. Cuando el navegador vuelve de ese envío, el SSR pinta su resultado:
-	 * `errors`, `error` y `failure` de un error, o `submitted` de un envío correcto, y los valores de
-	 * los campos que el endpoint lista en `form.echo` (por defecto ninguno: los demás campos parten
-	 * de `initial`). La hidratación los conserva. Desde 1.15 se tipa con las rutas de API que
-	 * declaran `form` ({@link FormAction}): el editor la completa y `meeko check` rechaza una ruta
-	 * que no existe o que no acepta formularios nativos.
-	 * @since 1.7.0
-	 */
-	readonly action?: FormAction
-	/**
 	 * Cuándo muestra el navegador los mensajes del schema de un campo que aún no tiene ninguno:
 	 *
 	 * - `'submit'` (por defecto): nunca antes del primer envío.
@@ -419,6 +424,51 @@ interface FormOptions<Values, Output, Result> {
 	 */
 	readonly validateOn?: 'submit' | 'blur' | 'change'
 }
+
+interface FormOptions<Values, Output, Result> extends FormBaseOptions<Values, Result> {
+	/** Envía los datos válidos (la salida del schema) y devuelve el resultado, o rechaza. */
+	readonly submit: (values: Output) => Result | PromiseLike<Result>
+	/**
+	 * Ruta del endpoint de API con `form` al que el `<form method="post">` se envía sin JavaScript,
+	 * como `"/api/feedback"`. Cuando el navegador vuelve de ese envío, el SSR pinta su resultado:
+	 * `errors`, `error` y `failure` de un error, o `submitted` de un envío correcto, y los valores de
+	 * los campos que el endpoint lista en `form.echo` (por defecto ninguno: los demás campos parten
+	 * de `initial`). La hidratación los conserva. Desde 1.15 se tipa con las rutas de API que
+	 * declaran `form` ({@link FormAction}): el editor la completa y `meeko check` rechaza una ruta
+	 * que no existe o que no acepta formularios nativos.
+	 * @since 1.7.0
+	 */
+	readonly action?: FormAction
+}
+
+/** Las opciones de un formulario con `action` y sin `submit`, que envía la ruta por defecto. */
+interface ActionFormOptions<Values, Action extends FormAction> extends FormBaseOptions<Values, DefaultResult<Action>> {
+	/**
+	 * Ruta del endpoint de API con `form`, como en un formulario con `submit`. Sin `submit`, también
+	 * es adonde el envío con JavaScript manda `POST` con la salida del schema (o los valores, sin
+	 * schema) como cuerpo JSON y la cabecera CSRF; el resultado se tipa con el de esa ruta. Una ruta
+	 * con `contentType: "response"` exige `submit`.
+	 * @since 1.7.0
+	 */
+	readonly action: Action
+	/** Se omite: el envío por defecto es un `POST` JSON a `action`. Desde 1.15. */
+	readonly submit?: undefined
+}
+
+/** A route of `GeneratedFormActions` with each `[param]` or `[...rest]` as `${string}`. */
+type ActionPattern<K extends string> = K extends `${infer Head}[${string}]${infer Tail}` ? `${Head}${string}${ActionPattern<Tail>}` : K
+/** The generated routes that the concrete `action` (with or without a query) matches. */
+type MatchingRoutes<A extends string> = { [K in keyof GeneratedFormActions & string]: A extends ActionPattern<K> | `${ActionPattern<K>}?${string}` ? K : never }[keyof GeneratedFormActions & string]
+type StaticRoute<K> = K extends `${string}[${string}` ? never : K
+/** The route an `action` stands for: a static one wins over a dynamic one that also matches. */
+type RouteOf<A> = A extends string ? ([StaticRoute<MatchingRoutes<A>>] extends [never] ? MatchingRoutes<A> : StaticRoute<MatchingRoutes<A>>) : never
+type RouteResult<K> = K extends keyof GeneratedFormActions ? (GeneratedFormActions[K] extends { readonly result: infer R } ? R : unknown) : never
+/** What the default `submit` resolves with: the `result` of the route the `action` matches. */
+type DefaultResult<A> = [keyof GeneratedFormActions] extends [never] ? unknown : [RouteOf<A>] extends [never] ? unknown : RouteResult<RouteOf<A>>
+/** Whether the route answers with a `Response`, which the default `submit` (it reads JSON) cannot return. */
+type ReturnsResponse<A> = [keyof GeneratedFormActions] extends [never] ? false : 0 extends 1 & DefaultResult<A> ? false : [Extract<DefaultResult<A>, Response>] extends [never] ? false : true
+/** A route that answers with a `Response` makes `submit` mandatory: it becomes a required `never`. */
+type DefaultSubmitGuard<A> = ReturnsResponse<A> extends true ? { readonly submit: never } : unknown
 
 /**
  * Crea el estado de un formulario: una señal por campo para `model`, validación con un Standard
@@ -489,7 +539,51 @@ export function useForm<S extends FormSchema<object, unknown>, Result = unknown>
  * ```
  */
 export function useForm<Values extends object, Result = unknown>(options: FormOptions<Values, Values, Result> & { readonly schema?: undefined }): Form<Values, Result>
-export function useForm(options: FormOptions<Record<string, unknown>, unknown, unknown> & { readonly schema?: FormSchema | undefined }): Form<Record<string, unknown>, unknown> {
+/**
+ * Crea el estado de un formulario con `schema` que no escribe `submit`: con `action`, el envío por
+ * defecto manda la salida del schema como cuerpo JSON de un `POST` a esa ruta, con la cabecera CSRF,
+ * y lleva a los campos los `issues` de su `400`. El tipo del resultado sale de la ruta que `action`
+ * nombra en `GeneratedFormActions`; `unknown` sin tipos generados. Una ruta con
+ * `contentType: "response"` exige `submit`, porque el envío por defecto sólo lee JSON.
+ *
+ * @param options `schema`, `initial`, `action` y, opcionales, `errorMessage`, `onSuccess`, `focusInvalid` y `validateOn`.
+ * @returns El {@link Form}; con `schema` o `action`, su `formAttrs` sirve para `<form bind="form.formAttrs.value">`.
+ * @since 1.15.0
+ * @example
+ * ```html
+ * <script lang="ts">
+ * const form = useForm({ schema: feedbackInput, initial: { comment: "" }, action: "/api/feedback" });
+ * </script>
+ * <template>
+ *   <form bind="form.formAttrs.value" on:submit="form.submit">
+ *     <input type="hidden" name="_csrf" bind:value="form.csrfToken">
+ *     <input name="comment" model="form.fields.comment">
+ *   </form>
+ * </template>
+ * ```
+ */
+export function useForm<S extends FormSchema<object, unknown>, Action extends FormAction>(
+	options: ActionFormOptions<Complete<SchemaInput<S>>, Action> &
+		DefaultSubmitGuard<Action> & {
+			/** Standard Schema que valida los campos antes del envío, como un `v.object(...)` de Valibot. */
+			readonly schema: S
+		},
+): Form<Complete<SchemaInput<S>>, DefaultResult<Action>>
+/**
+ * Crea el estado de un formulario sin schema ni `submit`: con `action`, el envío por defecto manda
+ * los valores de los campos como cuerpo JSON de un `POST` a esa ruta, con la cabecera CSRF, y sólo
+ * valida el servidor.
+ *
+ * @param options `initial`, `action` y, opcionales, `errorMessage`, `onSuccess`, `focusInvalid` y `validateOn`.
+ * @returns El {@link Form}.
+ * @since 1.15.0
+ * @example
+ * ```ts
+ * const form = useForm({ initial: { email: "" }, action: "/api/newsletter" });
+ * ```
+ */
+export function useForm<Values extends object, Action extends FormAction>(options: ActionFormOptions<Values, Action> & DefaultSubmitGuard<Action> & { readonly schema?: undefined }): Form<Values, DefaultResult<Action>>
+export function useForm(options: Omit<FormOptions<Record<string, unknown>, unknown, unknown>, 'submit' | 'action'> & { readonly submit?: ((values: unknown) => unknown) | undefined; readonly action?: string | undefined; readonly schema?: FormSchema | undefined }): Form<Record<string, unknown>, unknown> {
 	const { schema, initial } = options
 	const validateOn = options.validateOn ?? 'submit'
 	const keys = Object.keys(initial)
@@ -789,6 +883,13 @@ export function useForm(options: FormOptions<Record<string, unknown>, unknown, u
 		failure: cause,
 	})
 
+	/** Calls the `submit` option, or posts the data to `action` as JSON when there is none. */
+	const send = (output: unknown): unknown => {
+		if (options.submit) return options.submit(output)
+		if (options.action === undefined) throw new TypeError('useForm(): `submit` is required when there is no `action`')
+		return postJson(options.action, output)
+	}
+
 	const run = async (): Promise<FormSubmission<unknown>> => {
 		const started = ++epoch
 		// A submission that reaches validation counts, and every field is touched from then on.
@@ -841,7 +942,7 @@ export function useForm(options: FormOptions<Record<string, unknown>, unknown, u
 		})
 		let value: unknown
 		try {
-			value = await options.submit(output)
+			value = await send(output)
 		} catch (cause) {
 			if (started !== epoch) return skipped
 			if (showFailure(cause)) return invalid(toError(cause))
@@ -1050,7 +1151,10 @@ export function useForm(options: FormOptions<Record<string, unknown>, unknown, u
 		})
 	}
 
-	const form = { fields, errors, error, failure, pending, submitted, dirty, touched, submitCount, validating, submitting, submit, validate, setErrors, reset, load, trySubmit, commit, field, csrfToken: native.csrfToken } as unknown as Form<Record<string, unknown>, unknown>
+	// A native submission needs the route, the verb and multipart (the server reads it on any `form` route).
+	const attrs = Object.freeze({ ...(options.action === undefined ? {} : { method: 'post' as const, action: options.action, enctype: 'multipart/form-data' as const }), ...(schema ? { novalidate: true as const } : {}) })
+	const formAttrs = computed(() => attrs)
+	const form = { fields, errors, error, failure, pending, submitted, dirty, touched, submitCount, validating, submitting, submit, validate, setErrors, reset, load, trySubmit, commit, field, csrfToken: native.csrfToken, formAttrs } as unknown as Form<Record<string, unknown>, unknown>
 	if (flash) {
 		// The native submission was validated by the server, as one with JavaScript is by the browser.
 		submitCount.value = 1
@@ -1110,6 +1214,24 @@ function nativeForm(action: string | undefined): { readonly flash: FormFlash | u
 	// Once shown, a later mount of the form (another navigation to the page) starts from `initial`.
 	if (flash && state && setupPhase() === 'mount') state.value = null
 	return { flash, csrfToken }
+}
+
+/**
+ * The default `submit` of a form with `action`: a JSON `POST` with the browser's CSRF token, which
+ * rejects with a `ClientError` (its `issues` reach the fields) like the generated `api` client. The
+ * query of the action travels as such, so that `[x]` in it is not read as a route parameter.
+ */
+function postJson(action: string, body: unknown): Promise<unknown> {
+	const search = action.indexOf('?')
+	const hash = action.indexOf('#')
+	const query: Record<string, string | string[]> = {}
+	if (search !== -1 && (hash === -1 || search < hash)) {
+		for (const [key, value] of new URLSearchParams(action.slice(search + 1, hash === -1 ? undefined : hash))) {
+			const current = query[key]
+			query[key] = current === undefined ? value : Array.isArray(current) ? [...current, value] : [current, value]
+		}
+	}
+	return requestApi({ clientKey: 'form', pathname: actionPathname(action), method: 'POST' }, { body, query }, createBrowserClientOptions())
 }
 
 const skipped: FormSubmission<never> = Object.freeze({ ok: false, reason: 'skipped' })

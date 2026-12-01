@@ -128,7 +128,7 @@ En el servidor de lenguaje (`packages/meeko/src/language-server/app-index.ts`, `
 </form>
 ```
 
-- `form.formAttrs`: `ReadonlySignal` con `method: 'post'` y `action` (con `action`), `novalidate` (con `schema`) y `enctype: 'multipart/form-data'` (si la ruta declara `files: true`, que el generador también lee).
+- `form.formAttrs`: `ReadonlySignal` con `method: 'post'`, `action` y, **siempre**, `enctype: 'multipart/form-data'` (con `action`), y `novalidate` (con `schema`). `useForm` no sabe en ejecución qué rutas aceptan archivos, y el servidor lee `multipart/form-data` en cualquier ruta con `form` (un campo de archivo vacío se ignora), así que funciona con y sin archivos; `files` de `GeneratedFormActions` queda para los tipos y `MEEK149`.
 - `submit` pasa a ser opcional cuando hay `action`: por defecto envía la salida del schema como `body` a esa ruta con `requestApi` (`shared/clients.ts`) y `createBrowserClientOptions()` (`app/runtime/browser-clients.ts`), que ya ponen la cabecera CSRF y lanzan `ClientError` con `issues`. El tipo del resultado sale de `GeneratedFormActions[action]['result']`. Sin `action` ni `submit` es un error de tipos.
 - El `_csrf` sigue escrito a mano, porque `bind` no añade hijos; lo vigila `MEEK148`.
 
@@ -229,7 +229,7 @@ Un commit por paso, con sus pruebas, su documentación (es y en), su entrada de 
 
 1. **`action` tipado.** Generador (`form` y `files` de cada ruta, `GeneratedFormActions`, `FormAction`) y tipo de `useForm`. Pruebas: generación con rutas estáticas, dinámicas, sin `form` y con `GET`; `meeko check` acepta y rechaza `action`. **Hecho.** Las declaraciones generadas entran en el proyecto `app` (`generatedIncludes` de `framework/type-declarations.ts`), no en el `server`: allí `action` sigue aceptando `string`. Con rutas generadas, un `action` de tipo `string` (no literal) pasa a ser un error de tipos.
 2. **Fase 1 de composables.** `useField`, estado por campo, `validateOn`, `focusout`, `validate`, `setErrors`, `submitCount`, `validating`/`submitting`. Pruebas: SSR, hidratación (IDs y estado vacío), actualizaciones en cada modo, flash nativa, liberación del listener al desmontar y dos formularios en la misma página. **Hecho.** `useField` es `form.field` con la comprobación del formulario: el objeto de campo ya lo lleva todo, sin acceso interno.
-3. **`form.formAttrs` y `submit` por defecto.** Pruebas: atributos con y sin schema y archivos; envío por defecto con CSRF, `400` con issues y `409`.
+3. **`form.formAttrs` y `submit` por defecto.** Pruebas: atributos con y sin schema y archivos; envío por defecto con CSRF, `400` con issues y `409`. **Hecho.** La query de `action` va aparte a `requestApi` (un `[` en ella se leería como parámetro de ruta); `submit` sigue siendo obligatorio en las rutas `contentType: "response"`.
 4. **Diagnósticos `MEEK146`–`MEEK150` y editor.** Pruebas: cada código con su caso positivo y negativo, cada acción rápida, hover y definición de `action`.
 5. **Fase 2.** Lente de rutas anidadas → `useFieldArray` → `formObject` anidado. Pruebas: cada operación del array con errores, `touched` y `dirty` siguiendo a su fila; claves e IDs iguales en SSR e hidratación; `key`; límites y `__proto__` del servidor; envío nativo anidado de ida y vuelta.
 
@@ -247,3 +247,4 @@ Asignación de agentes (según `CLAUDE.md`): pasos 1, 2, 3 y 5 con Sonnet y esfu
 | 2026-12-01 | Fase 2: lente sobre la señal de primer nivel; estado de fila por clave; nombres con puntos en el servidor con límites.                 |
 | 2026-12-01 | Fuera de la fase 2: arrays dentro de filas y `echo` anidado.                                                                           |
 | 2026-12-01 | Paso 2: IDs de opciones con `__`, `pending` sin cambios, validar al salir también en `'change'`, `submitCount` a 0 con `reset`/`load`. |
+| 2026-12-01 | Paso 3: `formAttrs` lleva siempre `multipart/form-data` con `action`; el resultado del `submit` por defecto se deduce de la ruta.      |
