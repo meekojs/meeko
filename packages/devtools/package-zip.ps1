@@ -27,9 +27,13 @@ $files = @(
   'panel.js',
   'panel.css',
   'protocol.js',
-  'meeko-logo.png',
-  'README.md'
+  'icons/icon-16.png',
+  'icons/icon-32.png',
+  'icons/icon-48.png',
+  'icons/icon-128.png'
 )
+# El ZIP para cargar a mano lleva las instrucciones; el de la tienda sólo lo que Chrome ejecuta.
+if (-not $RootLayout) { $files += 'README.md' }
 foreach ($file in $files) {
   if (-not (Test-Path -LiteralPath (Join-Path $extensionRoot $file) -PathType Leaf)) {
     throw "Falta un archivo de la extensión: $file"

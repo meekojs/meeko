@@ -139,7 +139,7 @@ Alta en Open VSX:
 Alta:
 
 1. Registra la cuenta de desarrollador en el [panel de Chrome Web Store](https://chrome.google.com/webstore/devconsole) y paga la cuota única de registro.
-2. La API sólo actualiza elementos existentes: la primera versión se sube a mano desde el panel con el ZIP de `package-zip.ps1 -RootLayout`, completando la ficha, la política de privacidad y las justificaciones de permisos. El ID que asigna la tienda es `CHROME_EXTENSION_ID`.
+2. La API sólo actualiza elementos existentes: la primera versión se sube a mano desde el panel con el ZIP de `package-zip.ps1 -RootLayout`, completando la ficha con los textos, capturas y respuestas de [`packages/devtools/store/CHROMEWEBSTORE.md`](../packages/devtools/store/CHROMEWEBSTORE.md) y la política de privacidad de [devtools.md](devtools.md#privacidad). El ID que asigna la tienda es `CHROME_EXTENSION_ID`.
 3. En [Google Cloud Console](https://console.cloud.google.com/), crea un proyecto y habilita **Chrome Web Store API**.
 4. Configura la pantalla de consentimiento OAuth como **External** y publícala en producción. Si queda en modo de prueba, Google caduca el refresh token a los siete días.
 5. En **Credentials → Create credentials → OAuth client ID**, crea un cliente **Web application** con `https://developers.google.com/oauthplayground` como URI de redirección autorizada. Obtendrás `CHROME_CLIENT_ID` y `CHROME_CLIENT_SECRET`.

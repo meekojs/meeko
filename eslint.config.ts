@@ -217,6 +217,7 @@ export default defineEslint(
 		name: 'meeko/browser-automation',
 		files: [
 			'packages/devtools/tests/**',
+			'packages/devtools/scripts/store-assets.mjs',
 			'packages/meeko/tests/fullstack-browser.mjs',
 			'packages/meeko/benchmarks/stability-baseline.mjs',
 		],
