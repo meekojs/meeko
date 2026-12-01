@@ -77,7 +77,7 @@ function decodeRecord<T>(value: string, id: string): SessionRecord<T> {
 	if (candidate.id !== id || typeof candidate.csrfToken !== 'string' || !Object.hasOwn(candidate, 'data') || typeof candidate.createdAt !== 'number' || typeof candidate.expiresAt !== 'number' || !Number.isFinite(candidate.createdAt) || !Number.isFinite(candidate.expiresAt) || (candidate.familyId !== undefined && (typeof candidate.familyId !== 'string' || candidate.familyId.length === 0))) {
 		throw new Error('Corrupt session record')
 	}
-	if ((candidate.subject !== undefined && !isValidSessionSubject(candidate.subject)) || (candidate.lastSeenAt !== undefined && (typeof candidate.lastSeenAt !== 'number' || !Number.isFinite(candidate.lastSeenAt))) || (candidate.idleMs !== undefined && (typeof candidate.idleMs !== 'number' || !Number.isSafeInteger(candidate.idleMs) || candidate.idleMs <= 0)) || (candidate.userAgent !== undefined && typeof candidate.userAgent !== 'string')) {
+	if ((candidate.subject !== undefined && !isValidSessionSubject(candidate.subject)) || (candidate.lastSeenAt !== undefined && (typeof candidate.lastSeenAt !== 'number' || !Number.isFinite(candidate.lastSeenAt))) || (candidate.idleMs !== undefined && (typeof candidate.idleMs !== 'number' || !Number.isSafeInteger(candidate.idleMs) || candidate.idleMs <= 0)) || (candidate.userAgent !== undefined && typeof candidate.userAgent !== 'string') || (candidate.signedInAt !== undefined && (typeof candidate.signedInAt !== 'number' || !Number.isFinite(candidate.signedInAt)))) {
 		throw new Error('Corrupt session record')
 	}
 	return candidate as SessionRecord<T>
@@ -370,6 +370,13 @@ export interface SqlSessionRow {
 	idleMs?: number | null
 	/** `User-Agent` recortado de la petición que creó la sesión, columna `user_agent` (desde `1.15`). */
 	userAgent?: string | null
+	/**
+	 * Inicio de sesión, columna `signed_in_at` (desde `1.15`), que la rotación conserva a diferencia de
+	 * `created_at`. Opcional: un driver sin la columna lo ignora al escribir y no lo devuelve al leer,
+	 * y la sesión toma `createdAt` en su lugar. Con la columna, `read`, `write`, `replace` y
+	 * `listBySubject` deben transferirlo.
+	 */
+	signedInAt?: number | null
 }
 
 /**
@@ -695,6 +702,7 @@ export class SqlSessionStore<T = unknown> implements SessionStore<T> {
 		// SQL clients may return bigint columns as strings or BigInt.
 		const lastSeenAt = row.lastSeenAt === null || row.lastSeenAt === undefined ? undefined : Number(row.lastSeenAt)
 		const idleMs = row.idleMs === null || row.idleMs === undefined ? undefined : Number(row.idleMs)
+		const signedInAt = row.signedInAt === null || row.signedInAt === undefined ? undefined : Number(row.signedInAt)
 		return decodeRecord<T>(
 			serializeJson({
 				id: row.id,
@@ -708,6 +716,7 @@ export class SqlSessionStore<T = unknown> implements SessionStore<T> {
 				...(lastSeenAt === undefined ? {} : { lastSeenAt }),
 				...(idleMs === undefined ? {} : { idleMs }),
 				...(row.userAgent === null || row.userAgent === undefined ? {} : { userAgent: row.userAgent }),
+				...(signedInAt === undefined ? {} : { signedInAt }),
 			}),
 			id,
 		)
@@ -725,6 +734,7 @@ export class SqlSessionStore<T = unknown> implements SessionStore<T> {
 			lastSeenAt: record.lastSeenAt ?? null,
 			idleMs: record.idleMs ?? null,
 			userAgent: record.userAgent ?? null,
+			signedInAt: record.signedInAt ?? null,
 		}
 	}
 	async get(id: string): Promise<SessionRecord<T> | undefined> {

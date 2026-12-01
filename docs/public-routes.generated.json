@@ -4,12 +4,12 @@
 			"es",
 			"en"
 		],
-		"routes": 1702,
+		"routes": 1704,
 		"guideSources": 64,
 		"curatedSymbols": 204,
-		"generatedSymbols": 741,
+		"generatedSymbols": 742,
 		"sharedSymbols": 164,
-		"distinctReferenceDestinations": 781
+		"distinctReferenceDestinations": 782
 	},
 	"routes": [
 		{
@@ -1284,6 +1284,7 @@
 				"datos-que-un-store-puede-guardar",
 				"sesiones-de-un-usuario",
 				"límite-de-sesiones-por-usuario",
+				"comprobar-el-store-al-arrancar",
 				"sesiones-de-un-usuario-en-sql",
 				"cierre-por-inactividad",
 				"origin-en-mutaciones-anónimas",
@@ -1534,6 +1535,7 @@
 			"links": [
 				"/docs/framework",
 				"/docs/framework-auth#cierre-por-inactividad",
+				"/docs/framework-auth#comprobar-el-store-al-arrancar",
 				"/docs/framework-auth#l%C3%ADmite-de-peticiones-ratelimit",
 				"/docs/framework-auth#l%C3%ADmite-de-sesiones-por-usuario",
 				"/docs/framework-auth#rate-limit-en-sql",
@@ -14599,6 +14601,19 @@
 			"anchors": []
 		},
 		{
+			"path": "/docs/reference/sessioncapability",
+			"kind": "generated-reference",
+			"audience": "expert",
+			"source": "packages/meeko/src/server/runtime/sessions.ts",
+			"locale": "es",
+			"translation": "original",
+			"status": "current",
+			"title": "SessionCapability · Referencia de Meeko · Meeko",
+			"purpose": "Capacidad del store que una aplicación declara en SessionOptions.requires (desde 1.15), para que new SessionManager() compruebe al arrancar que el store la tiene y no falle en el primer inicio de sesión.",
+			"links": [],
+			"anchors": []
+		},
+		{
 			"path": "/docs/reference/sessioncreateoptions",
 			"kind": "generated-reference",
 			"audience": "expert",
@@ -14706,6 +14721,7 @@
 				"/docs/framework#sesiones-sin-configuración",
 				"/docs/framework#sesiones-y-seguridad",
 				"/docs/framework-auth#cierre-por-inactividad",
+				"/docs/framework-auth#comprobar-el-store-al-arrancar",
 				"/docs/framework-auth#sesiones-de-un-usuario",
 				"/docs/reference/createserverapp",
 				"/docs/reference/defineserverruntime",
@@ -14713,6 +14729,7 @@
 				"/docs/reference/memorysessionstore",
 				"/docs/reference/ratelimithit",
 				"/docs/reference/redissessionstore",
+				"/docs/reference/sessioncapability",
 				"/docs/reference/sessionhandle",
 				"/docs/reference/sessioninfo",
 				"/docs/reference/sessionoptions",
@@ -14738,6 +14755,7 @@
 				"un-store-en-memoria-en-producción",
 				"producción-sin-sessions-ni-meeko_redis_url",
 				"samesitenone-o-__host--sin-secure",
+				"un-store-sin-las-sesiones-de-un-usuario",
 				"una-duración-que-no-es-un-entero",
 				"notas",
 				"relacionado"
@@ -19871,6 +19889,7 @@
 				"data-a-store-can-save",
 				"a-users-sessions",
 				"session-limit-per-user",
+				"checking-the-store-at-startup",
 				"a-users-sessions-in-sql",
 				"idle-timeout",
 				"origin-in-anonymous-mutations",
@@ -20120,6 +20139,7 @@
 			"links": [
 				"/en/docs/framework",
 				"/en/docs/framework-auth#a-users-sessions",
+				"/en/docs/framework-auth#checking-the-store-at-startup",
 				"/en/docs/framework-auth#idle-timeout",
 				"/en/docs/framework-auth#rate-limiting-ratelimit",
 				"/en/docs/framework-auth#revocation-during-a-request",
@@ -33111,6 +33131,19 @@
 			"anchors": []
 		},
 		{
+			"path": "/en/docs/reference/sessioncapability",
+			"kind": "generated-reference",
+			"audience": "expert",
+			"source": "packages/meeko/src/server/runtime/sessions.ts",
+			"locale": "en",
+			"translation": "missing",
+			"status": "current",
+			"title": "SessionCapability · Meeko reference · Meeko",
+			"purpose": "Capacidad del store que una aplicación declara en SessionOptions.requires (desde 1.15), para que new SessionManager() compruebe al arrancar que el store la tiene y no falle en el primer inicio de sesión.",
+			"links": [],
+			"anchors": []
+		},
+		{
 			"path": "/en/docs/reference/sessioncreateoptions",
 			"kind": "generated-reference",
 			"audience": "expert",
@@ -33213,6 +33246,7 @@
 				"/en/docs/framework",
 				"/en/docs/framework#sessions-without-configuration",
 				"/en/docs/framework-auth#a-users-sessions",
+				"/en/docs/framework-auth#checking-the-store-at-startup",
 				"/en/docs/framework-auth#idle-timeout",
 				"/en/docs/reference/createserverapp",
 				"/en/docs/reference/defineserverruntime",
@@ -33220,6 +33254,7 @@
 				"/en/docs/reference/memorysessionstore",
 				"/en/docs/reference/ratelimithit",
 				"/en/docs/reference/redissessionstore",
+				"/en/docs/reference/sessioncapability",
 				"/en/docs/reference/sessionhandle",
 				"/en/docs/reference/sessioninfo",
 				"/en/docs/reference/sessionoptions",
@@ -33245,6 +33280,7 @@
 				"an-in-memory-store-in-production",
 				"production-without-sessions-or-meeko_redis_url",
 				"samesitenone-or-__host--without-secure",
+				"a-store-without-a-users-sessions",
 				"a-non-integer-lifetime",
 				"notes",
 				"related"

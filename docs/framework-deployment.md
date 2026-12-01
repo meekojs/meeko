@@ -419,7 +419,8 @@ CREATE TABLE IF NOT EXISTS "meeko_sessions" (
   subject_id TEXT,
   last_seen_at INTEGER,
   idle_ms INTEGER,
-  user_agent TEXT
+  user_agent TEXT,
+  signed_in_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS "meeko_sessions_expires_at" ON "meeko_sessions" (expires_at);
 CREATE INDEX IF NOT EXISTS "meeko_sessions_subject_id" ON "meeko_sessions" (subject_id);
@@ -442,7 +443,7 @@ La clave es el SHA-256 en base64url (43 caracteres), y cada petición limitada e
 
 #### Sesiones de un usuario en D1
 
-Desde `1.15`, `D1SessionDriver(db, { userSessions: true })` implementa también `listBySubject`, `revokeSubject`, `trimSubject` y `touch`, de modo que `SqlSessionStore` admite `create(data, { subject })`, `listSessions`, `revokeOthers`, `revokeAll`, `revokeSession` y `SessionManager.revokeSubject` (véase [Sesiones de un usuario](framework-auth.md#sesiones-de-un-usuario)), y el [cierre por inactividad](framework-auth.md#cierre-por-inactividad). Es opcional porque necesita cuatro columnas: sin la opción, el driver usa las sentencias de siempre, ignora esas columnas aunque existan, y usar esas funciones es un error de configuración.
+Desde `1.15`, `D1SessionDriver(db, { userSessions: true })` implementa también `listBySubject`, `revokeSubject`, `trimSubject` y `touch`, de modo que `SqlSessionStore` admite `create(data, { subject })`, `listSessions`, `revokeOthers`, `revokeAll`, `revokeSession` y `SessionManager.revokeSubject` (véase [Sesiones de un usuario](framework-auth.md#sesiones-de-un-usuario)), y el [cierre por inactividad](framework-auth.md#cierre-por-inactividad). Es opcional porque necesita cinco columnas: sin la opción, el driver usa las sentencias de siempre, ignora esas columnas aunque existan, y usar esas funciones es un error de configuración.
 
 Una tabla creada con `schema()` desde `1.15` ya tiene las columnas. Una tabla anterior se migra con `D1SessionDriver.userSessionsMigration(table?)`, una sola vez y antes de desplegar con `userSessions: true`:
 
@@ -451,10 +452,13 @@ ALTER TABLE "meeko_sessions" ADD COLUMN subject_id TEXT;
 ALTER TABLE "meeko_sessions" ADD COLUMN last_seen_at INTEGER;
 ALTER TABLE "meeko_sessions" ADD COLUMN idle_ms INTEGER;
 ALTER TABLE "meeko_sessions" ADD COLUMN user_agent TEXT;
+ALTER TABLE "meeko_sessions" ADD COLUMN signed_in_at INTEGER;
 CREATE INDEX IF NOT EXISTS "meeko_sessions_subject_id" ON "meeko_sessions" (subject_id);
 ```
 
-Las filas existentes siguen siendo sesiones válidas, sin usuario; una de ellas que inicia sesión con `subject` conserva su familia y entra en el índice. Cada operación es una única sentencia, que D1 ejecuta de forma atómica:
+SQLite no tiene `ADD COLUMN IF NOT EXISTS` y repetir una columna hace fallar la migración, así que cada sentencia va en su propia línea: a una tabla que ya tenga algunas de las columnas (por ejemplo, todas salvo `signed_in_at`) le basta una migración con las líneas de las que faltan. Sin todas las columnas, cada lectura con `userSessions: true` falla, así que migre antes de desplegar. Con `requires: ['subjects', 'idle']` en el `SessionManager`, olvidar `userSessions: true` detiene el arranque en lugar del primer inicio de sesión (véase [Comprobar el store al arrancar](framework-auth.md#comprobar-el-store-al-arrancar)).
+
+Las filas existentes siguen siendo sesiones válidas, sin usuario y con `created_at` como inicio de sesión (`SessionInfo.signedInAt`) hasta su primera rotación; una de ellas que inicia sesión con `subject` conserva su familia, entra en el índice y guarda ese inicio de sesión. Cada operación es una única sentencia, que D1 ejecuta de forma atómica:
 
 - `revokeSubject` es `DELETE … WHERE subject_id = ? AND family_id IS NOT ? RETURNING family_id`: una rotación o un inicio de sesión del mismo usuario ocurre entero antes (y se borra) o después (y sobrevive). Necesita `all()` en las sentencias del binding, que D1 tiene; un `D1DatabaseLike` propio sin él falla con un `TypeError` claro.
 - `trimSubject` aplica el [límite de sesiones por usuario](framework-auth.md#límite-de-sesiones-por-usuario) con un único `DELETE … RETURNING family_id` que borra las filas vivas más allá de las `max` de actividad más reciente, nunca la del inicio de sesión en curso.

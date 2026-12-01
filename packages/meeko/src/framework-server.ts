@@ -21,7 +21,7 @@ export type { CookieOptions, RequestCookie, RequestCookies, ResponseHeaders } fr
 export { createServerClientOptions } from './server/runtime/auto-clients'
 export { MemorySessionStore, SessionHandle, SessionManager } from './server/runtime/sessions'
 export { SessionSecurityError } from './server/errors'
-export type { MeekoSession, SessionCreateOptions, SessionData, SessionInfo, SessionOptions, SessionRecord, SessionRevokeSubjectOptions, SessionStore } from './server/runtime/sessions'
+export type { MeekoSession, SessionCapability, SessionCreateOptions, SessionData, SessionInfo, SessionOptions, SessionRecord, SessionRevokeSubjectOptions, SessionStore } from './server/runtime/sessions'
 export { RedisSessionStore, SqlSessionStore } from './server/runtime/session-stores'
 export type { RedisSessionClient, RedisSessionStoreOptions, SqlRateLimitRow, SqlSessionDriver, SqlSessionRow, SqlSessionStoreOptions } from './server/runtime/session-stores'
 export { ApiError, SessionRevokedError } from './server/errors'

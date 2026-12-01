@@ -16,7 +16,8 @@ export const sqliteSessionSchema = `CREATE TABLE IF NOT EXISTS sessions (
   subject_id TEXT,
   last_seen_at INTEGER,
   idle_ms INTEGER,
-  user_agent TEXT
+  user_agent TEXT,
+  signed_in_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS sessions_expires_at ON sessions (expires_at);
 CREATE INDEX IF NOT EXISTS sessions_subject_id ON sessions (subject_id);`
@@ -32,21 +33,22 @@ interface Row {
 	last_seen_at: number | null
 	idle_ms: number | null
 	user_agent: string | null
+	signed_in_at: number | null
 }
 
-const columns = 'id, family_id, csrf_token, data_json, created_at, expires_at, subject_id, last_seen_at, idle_ms, user_agent'
+const columns = 'id, family_id, csrf_token, data_json, created_at, expires_at, subject_id, last_seen_at, idle_ms, user_agent, signed_in_at'
 
 function rowOf(value: unknown): SqlSessionRow | undefined {
 	if (!value) return undefined
 	const row = value as Row
-	return { id: row.id, familyId: row.family_id, csrfToken: row.csrf_token, dataJson: row.data_json, createdAt: row.created_at, expiresAt: row.expires_at, subjectId: row.subject_id, lastSeenAt: row.last_seen_at, idleMs: row.idle_ms, userAgent: row.user_agent }
+	return { id: row.id, familyId: row.family_id, csrfToken: row.csrf_token, dataJson: row.data_json, createdAt: row.created_at, expiresAt: row.expires_at, subjectId: row.subject_id, lastSeenAt: row.last_seen_at, idleMs: row.idle_ms, userAgent: row.user_agent, signedInAt: row.signed_in_at }
 }
 
 /** Creates the table in `db` and returns its driver. */
 export function sqliteSessionDriver(db: DatabaseSync): SqlSessionDriver {
 	db.exec(sqliteSessionSchema)
-	const insert = db.prepare(`INSERT INTO sessions (${columns}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-	const values = (row: SqlSessionRow) => [row.id, row.familyId, row.csrfToken, row.dataJson, row.createdAt, row.expiresAt, row.subjectId ?? null, row.lastSeenAt ?? null, row.idleMs ?? null, row.userAgent ?? null] as const
+	const insert = db.prepare(`INSERT INTO sessions (${columns}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+	const values = (row: SqlSessionRow) => [row.id, row.familyId, row.csrfToken, row.dataJson, row.createdAt, row.expiresAt, row.subjectId ?? null, row.lastSeenAt ?? null, row.idleMs ?? null, row.userAgent ?? null, row.signedInAt ?? null] as const
 	return {
 		async read(id) {
 			return rowOf(db.prepare(`SELECT ${columns} FROM sessions WHERE id = ?`).get(id))
@@ -59,7 +61,7 @@ export function sqliteSessionDriver(db: DatabaseSync): SqlSessionDriver {
 		},
 		async replace(previousId, row, now) {
 			// One statement: the family keeps its row, and takes a subject only when it has none.
-			const result = db.prepare('UPDATE sessions SET id = ?, csrf_token = ?, data_json = ?, created_at = ?, expires_at = ?, subject_id = ?, last_seen_at = ?, idle_ms = ?, user_agent = ? WHERE id = ? AND family_id = ? AND expires_at > ? AND (subject_id IS NULL OR subject_id IS ?)').run(row.id, row.csrfToken, row.dataJson, row.createdAt, row.expiresAt, row.subjectId ?? null, row.lastSeenAt ?? null, row.idleMs ?? null, row.userAgent ?? null, previousId, row.familyId, now, row.subjectId ?? null)
+			const result = db.prepare('UPDATE sessions SET id = ?, csrf_token = ?, data_json = ?, created_at = ?, expires_at = ?, subject_id = ?, last_seen_at = ?, idle_ms = ?, user_agent = ?, signed_in_at = ? WHERE id = ? AND family_id = ? AND expires_at > ? AND (subject_id IS NULL OR subject_id IS ?)').run(row.id, row.csrfToken, row.dataJson, row.createdAt, row.expiresAt, row.subjectId ?? null, row.lastSeenAt ?? null, row.idleMs ?? null, row.userAgent ?? null, row.signedInAt ?? null, previousId, row.familyId, now, row.subjectId ?? null)
 			return result.changes === 1
 		},
 		async revokeFamily(familyId) {

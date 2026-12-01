@@ -68,10 +68,17 @@ export interface SessionRecord<T = unknown> {
 	csrfToken: string
 	/** Datos de la aplicación. */
 	data: T
-	/** Fecha de creación, en milisegundos desde la época. */
+	/** Emisión de este ID (creación o última rotación), en milisegundos desde la época. */
 	createdAt: number
 	/** Fecha de caducidad, en milisegundos desde la época. */
 	expiresAt: number
+	/**
+	 * Inicio de sesión, en milisegundos desde la época: lo fija cada `create()` y lo conservan
+	 * `rotate()` y `revokeOthers()`, a diferencia de `createdAt`. Un registro anterior a `1.15` no lo
+	 * tiene: se toma `createdAt`, y la primera rotación lo guarda así.
+	 * @since 1.15.0
+	 */
+	signedInAt?: number
 	/**
 	 * Duración propia de la sesión en milisegundos, fijada con `create(data, { ttlMs })`; `rotate()`
 	 * la conserva. Sin ella, la sesión usa `SessionManager.ttlMs`.
@@ -132,6 +139,11 @@ export interface SessionInfo {
 	readonly id: string
 	/** Emisión del ID actual (creación o última rotación), en milisegundos desde la época. */
 	readonly createdAt: number
+	/**
+	 * Inicio de sesión, en milisegundos desde la época: a diferencia de `createdAt`, la rotación lo
+	 * conserva. En las sesiones guardadas sin él (anteriores a `1.15`), `createdAt`.
+	 */
+	readonly signedInAt: number
 	/** Última actividad registrada; `createdAt` si no hay ninguna. */
 	readonly lastSeenAt: number
 	/** Caducidad absoluta, en milisegundos desde la época. */
@@ -279,6 +291,11 @@ function familyOf(record: SessionRecord<unknown>): string {
 	return record.familyId ?? record.id
 }
 
+/** When the user signed in: `signedInAt`, or the last emission for records stored without it. */
+function signedInOf(record: SessionRecord<unknown>): number {
+	return typeof record.signedInAt === 'number' && Number.isFinite(record.signedInAt) ? record.signedInAt : record.createdAt
+}
+
 function lastSeenOf(record: SessionRecord<unknown>): number {
 	return typeof record.lastSeenAt === 'number' && Number.isFinite(record.lastSeenAt) ? record.lastSeenAt : record.createdAt
 }
@@ -296,12 +313,52 @@ function touchInterval(idleMs: number | undefined): number {
 	return idleMs === undefined ? 60_000 : Math.max(1, Math.min(Math.floor(idleMs / 10), 60_000))
 }
 
+/** What each capability of `SessionOptions.requires` needs from the store, and which stores offer it. */
+const capabilityNeeds: Readonly<Record<SessionCapability, { readonly methods: readonly ('listSubject' | 'revokeSubject' | 'touch')[]; readonly feature: string; readonly stores: string }>> = {
+	subjects: {
+		methods: ['listSubject', 'revokeSubject'],
+		feature: 'Sessions per subject need',
+		stores: 'MemorySessionStore, RedisSessionStore, or SqlSessionStore with a driver that implements listBySubject and revokeSubject (D1SessionDriver with userSessions: true)',
+	},
+	idle: {
+		methods: ['touch'],
+		feature: 'The session idle timeout needs',
+		stores: 'MemorySessionStore, RedisSessionStore, or SqlSessionStore with a driver that implements touch (D1SessionDriver with userSessions: true)',
+	},
+}
+
+/** The store methods that `capability` needs and `store` lacks. */
+function missingMethods(store: SessionStore<unknown>, capability: SessionCapability): string[] {
+	return capabilityNeeds[capability].methods.filter((method) => typeof store[method] !== 'function')
+}
+
+/** The configuration error of a store without `capability`, naming the methods it lacks and the stores that have them. */
+function unsupported(capability: SessionCapability, missing: readonly string[] = capabilityNeeds[capability].methods, declared = false): Error {
+	const { feature, methods, stores } = capabilityNeeds[capability]
+	const hint = declared ? `SessionManager declares requires: ['${capability}']` : `Declare requires: ['${capability}'] in SessionManager to check it at startup`
+	return new Error(`${feature} a SessionStore with ${methods.join(' and ')}, and this one lacks ${missing.join(' and ')}: use ${stores}. ${hint}.`)
+}
+
 function subjectsUnsupported(): Error {
-	return new Error('Sessions per subject need a SessionStore with listSubject and revokeSubject: MemorySessionStore, RedisSessionStore, or SqlSessionStore with a driver that implements listBySubject and revokeSubject')
+	return unsupported('subjects')
 }
 
 function idleUnsupported(): Error {
-	return new Error('The session idle timeout needs a SessionStore with touch: MemorySessionStore, RedisSessionStore, or SqlSessionStore with a driver that implements touch')
+	return unsupported('idle')
+}
+
+/**
+ * Fails at startup when the store lacks a capability the application declares in
+ * `SessionOptions.requires`, instead of at the first login that uses it.
+ */
+function assertCapabilities(store: SessionStore<unknown>, requires: readonly SessionCapability[] | undefined): void {
+	if (requires === undefined) return
+	if (!Array.isArray(requires)) throw new TypeError('SessionManager requires must be an array of capabilities: "subjects", "idle"')
+	for (const capability of requires) {
+		if (!Object.hasOwn(capabilityNeeds, capability)) throw new TypeError(`Unknown session capability in requires: ${JSON.stringify(capability)}; use "subjects" or "idle"`)
+		const missing = missingMethods(store, capability)
+		if (missing.length) throw unsupported(capability, missing, true)
+	}
 }
 
 /** @internal Whether `store` can index and revoke the sessions of a subject. */
@@ -309,21 +366,29 @@ export function supportsSubjects<T>(store: SessionStore<T>): store is SessionSto
 	return typeof store.listSubject === 'function' && typeof store.revokeSubject === 'function'
 }
 
-/** What a new record inherits besides its data: its own TTL and idle timeout, user and device. */
+/**
+ * What a new record inherits besides its data: its own TTL and idle timeout, user, device and
+ * sign-in time (a new sign-in when absent).
+ */
 interface RecordMeta {
 	readonly ttlMs?: number | undefined
 	readonly idleMs?: number | undefined
 	readonly subject?: string | undefined
 	readonly userAgent?: string | undefined
+	readonly signedInAt?: number | undefined
 }
 
-/** What rotation keeps: TTL and idle timeout (when valid; records before 1.2 have none), user and device. */
+/**
+ * What rotation keeps: TTL and idle timeout (when valid; records before 1.2 have none), user,
+ * device and sign-in time (the last emission for records stored without it).
+ */
 function inheritedMeta(record: SessionRecord<unknown>): RecordMeta {
 	return {
 		ttlMs: validTtl(record.ttlMs) ? record.ttlMs : undefined,
 		idleMs: validTtl(record.idleMs) ? record.idleMs : undefined,
 		subject: isValidSessionSubject(record.subject) ? record.subject : undefined,
 		userAgent: typeof record.userAgent === 'string' ? record.userAgent : undefined,
+		signedInAt: signedInOf(record),
 	}
 }
 
@@ -641,6 +706,30 @@ export class MemorySessionStore<T = unknown> implements SessionStore<T> {
 }
 
 /**
+ * Capacidad del store que una aplicación declara en `SessionOptions.requires` (desde `1.15`), para
+ * que `new SessionManager()` compruebe al arrancar que el store la tiene y no falle en el primer
+ * inicio de sesión.
+ *
+ * - `"subjects"`: sesiones de un usuario (`create(data, { subject })`, `listSessions`,
+ *   `revokeOthers`, `revokeAll`, `revokeSession`, `SessionManager.revokeSubject`); exige
+ *   `listSubject` y `revokeSubject`.
+ * - `"idle"`: cierre por inactividad de algunas sesiones (`create(data, { idleMs })`); exige `touch`.
+ *   `SessionOptions.idleMs` ya lo comprueba al construirse.
+ *
+ * @since 1.15.0
+ * @example
+ * ```ts
+ * import { SessionManager } from "@meekojs/meeko/server";
+ * import type { SessionCapability } from "@meekojs/meeko/server";
+ *
+ * const requires: SessionCapability[] = ["subjects", "idle"];
+ * const sessions = new SessionManager({ store, production: true, requires });
+ * ```
+ * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth.md#comprobar-el-store-al-arrancar
+ */
+export type SessionCapability = 'subjects' | 'idle'
+
+/**
  * Opciones de {@link SessionManager}.
  *
  * @typeParam T Datos de la aplicación en la sesión.
@@ -675,6 +764,14 @@ export interface SessionOptions<T> {
 	 * para una sesión. Exige un store con `touch`.
 	 */
 	idleMs?: number
+	/**
+	 * Capacidades del store que la aplicación usa (desde `1.15`): `"subjects"` (sesiones de un
+	 * usuario) e `"idle"` (cierre por inactividad). El constructor comprueba que el store tiene sus
+	 * métodos y, si no, lanza un error de configuración que nombra los que faltan y los stores que los
+	 * tienen, en vez de fallar en el primer inicio de sesión. Sin declararlas, el primer
+	 * `create(data, { subject })` o `create(data, { idleMs })` falla igual, con el mismo mensaje.
+	 */
+	requires?: readonly SessionCapability[]
 	/**
 	 * Sesiones activas como mucho por usuario (`create(data, { subject })`), un entero positivo
 	 * (desde `1.15`); 50 por defecto. Al iniciar sesión por encima del límite se revocan las de
@@ -1129,6 +1226,7 @@ export class SessionHandle<T = SessionData> {
 			data,
 			createdAt: now,
 			expiresAt: now + lifetime,
+			signedInAt: meta.signedInAt ?? now,
 			...(meta.ttlMs === undefined ? {} : { ttlMs: meta.ttlMs }),
 			...(meta.subject === undefined ? {} : { subject: meta.subject }),
 			...(tracked ? { lastSeenAt: now } : {}),
@@ -1221,9 +1319,11 @@ export class SessionManager<T = unknown> {
 	 * @param options Store, modo producción y política de la cookie.
 	 * @throws {Error} En producción con un store no persistente o sin `replace` y `revokeFamily`, o con
 	 * una combinación de cookie inválida (`SameSite=None` o `__Host-` sin `Secure`).
-	 * @throws {Error} Con `idleMs` y un store sin `touch`.
+	 * @throws {Error} Con `idleMs` y un store sin `touch`, o si el store no tiene los métodos de una
+	 * capacidad de `requires`.
 	 * @throws {RangeError} Si `ttlMs`, `idleMs` o `maxSessionsPerSubject` no es un entero positivo.
-	 * @throws {TypeError} Si el nombre de la cookie no es válido.
+	 * @throws {TypeError} Si el nombre de la cookie no es válido, o si `requires` no es una lista de
+	 * capacidades conocidas.
 	 */
 	constructor(options: SessionOptions<T>) {
 		if (options.production && (options.store.persistent !== true || !options.store.replace || !options.store.revokeFamily)) throw new Error('Persistent session storage with atomic rotation and family revocation is required in production')
@@ -1234,6 +1334,7 @@ export class SessionManager<T = unknown> {
 		this.idleMs = options.idleMs
 		// Without touch, activity is never recorded and every session would close idleMs after login.
 		if (this.idleMs !== undefined && typeof this.store.touch !== 'function') throw idleUnsupported()
+		assertCapabilities(this.store, options.requires)
 		this.secure = options.secure ?? true
 		this.sameSite = options.sameSite ?? 'Lax'
 		if (this.sameSite === 'None' && !this.secure) throw new Error('SameSite=None requires Secure')
@@ -1346,6 +1447,7 @@ export class SessionManager<T = unknown> {
 			records.map(async (record): Promise<SessionInfo> => ({
 				id: await publicSessionId(familyOf(record)),
 				createdAt: record.createdAt,
+				signedInAt: signedInOf(record),
 				lastSeenAt: lastSeenOf(record),
 				expiresAt: record.expiresAt,
 				...(typeof record.userAgent === 'string' ? { userAgent: record.userAgent } : {}),

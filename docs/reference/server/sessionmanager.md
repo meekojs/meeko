@@ -11,6 +11,7 @@ types:
   - "@meekojs/meeko/server#SessionRecord"
   - "@meekojs/meeko/server#SessionInfo"
   - "@meekojs/meeko/server#SessionRevokeSubjectOptions"
+  - "@meekojs/meeko/server#SessionCapability"
 related:
   - "@meekojs/meeko/server#SessionHandle"
   - "@meekojs/meeko/server#MemorySessionStore"
@@ -23,6 +24,7 @@ related:
   - docs/framework.md#autenticación
   - docs/framework-auth.md#sesiones-de-un-usuario
   - docs/framework-auth.md#cierre-por-inactividad
+  - docs/framework-auth.md#comprobar-el-store-al-arrancar
 ---
 
 `SessionManager` es el gestor de sesiones de una aplicación de Meeko. Guarda las sesiones en un `SessionStore` y las identifica con una cookie opaca (`__Host-meeko.sid` por defecto) `HttpOnly`, host-only, `Secure` y `SameSite=Lax`. En cada petición, `load` lee la cookie y devuelve el `SessionHandle` que llega a páginas, API, RPC y Socket como `context.session`; en las mutaciones con cookie, `assertMutationAllowed` comprueba `Origin` y el token `x-meeko-csrf`.
@@ -57,17 +59,18 @@ export default defineServerRuntime(async ({ env, production, prerendering }) => 
 
 `new SessionManager(options)` recibe un objeto `SessionOptions<T>`:
 
-| Opción                  | Tipo                          | Por defecto                                        | Descripción                                                                                                                                                                                         |
-| ----------------------- | ----------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `store`                 | `SessionStore<T>`             | obligatorio                                        | Dónde viven las sesiones: `MemorySessionStore`, `RedisSessionStore`, `SqlSessionStore` o uno propio.                                                                                                |
-| `production`            | `boolean`                     | `false`                                            | Exige un store con `persistent: true`, `replace` y `revokeFamily`; si no, el constructor lanza. Desactiva además los avisos de desarrollo.                                                          |
-| `ttlMs`                 | `number`                      | `604800000` (7 días)                               | Duración por defecto de cada sesión, un entero positivo de milisegundos. `session.create(data, { ttlMs })` la sustituye para una sesión.                                                            |
-| `idleMs`                | `number`                      | desactivado                                        | Desde `1.15`. Inactividad máxima en milisegundos: una sesión sin actividad durante ese tiempo se cierra. Exige un store con `touch`. Las entregas de Socket del servidor no cuentan como actividad. |
-| `maxSessionsPerSubject` | `number`                      | `50`                                               | Desde `1.15`. Sesiones activas como mucho por usuario, un entero positivo. Un inicio de sesión por encima revoca las de actividad más antigua.                                                      |
-| `secure`                | `boolean`                     | `true`                                             | Atributo `Secure` de la cookie. Sin él, el nombre por defecto pasa a `meeko.sid`.                                                                                                                   |
-| `sameSite`              | `"Lax" \| "Strict" \| "None"` | `"Lax"`                                            | Atributo `SameSite`. `"None"` exige `secure`.                                                                                                                                                       |
-| `cookieName`            | `string`                      | `"__Host-meeko.sid"`, o `"meeko.sid"` sin `secure` | Nombre de la cookie: letras, dígitos, `_`, `.` y `-`. Un nombre `__Host-…` exige `secure`.                                                                                                          |
-| `allowedOrigins`        | `readonly string[]`           | `[]`                                               | Orígenes, además del propio, aceptados en las mutaciones de API y RPC (desde `1.8`, también sin sesión), en los formularios nativos y en `session.create()`.                                        |
+| Opción                  | Tipo                           | Por defecto                                        | Descripción                                                                                                                                                                                                                                      |
+| ----------------------- | ------------------------------ | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `store`                 | `SessionStore<T>`              | obligatorio                                        | Dónde viven las sesiones: `MemorySessionStore`, `RedisSessionStore`, `SqlSessionStore` o uno propio.                                                                                                                                             |
+| `production`            | `boolean`                      | `false`                                            | Exige un store con `persistent: true`, `replace` y `revokeFamily`; si no, el constructor lanza. Desactiva además los avisos de desarrollo.                                                                                                       |
+| `ttlMs`                 | `number`                       | `604800000` (7 días)                               | Duración por defecto de cada sesión, un entero positivo de milisegundos. `session.create(data, { ttlMs })` la sustituye para una sesión.                                                                                                         |
+| `idleMs`                | `number`                       | desactivado                                        | Desde `1.15`. Inactividad máxima en milisegundos: una sesión sin actividad durante ese tiempo se cierra. Exige un store con `touch`. Las entregas de Socket del servidor no cuentan como actividad.                                              |
+| `maxSessionsPerSubject` | `number`                       | `50`                                               | Desde `1.15`. Sesiones activas como mucho por usuario, un entero positivo. Un inicio de sesión por encima revoca las de actividad más antigua.                                                                                                   |
+| `requires`              | `readonly SessionCapability[]` | ninguna                                            | Desde `1.15`. Capacidades del store que usa la aplicación: `"subjects"` (exige `listSubject` y `revokeSubject`) e `"idle"` (exige `touch`). El constructor lanza si al store le falta alguna, nombrando los métodos y los stores que los tienen. |
+| `secure`                | `boolean`                      | `true`                                             | Atributo `Secure` de la cookie. Sin él, el nombre por defecto pasa a `meeko.sid`.                                                                                                                                                                |
+| `sameSite`              | `"Lax" \| "Strict" \| "None"`  | `"Lax"`                                            | Atributo `SameSite`. `"None"` exige `secure`.                                                                                                                                                                                                    |
+| `cookieName`            | `string`                       | `"__Host-meeko.sid"`, o `"meeko.sid"` sin `secure` | Nombre de la cookie: letras, dígitos, `_`, `.` y `-`. Un nombre `__Host-…` exige `secure`.                                                                                                                                                       |
+| `allowedOrigins`        | `readonly string[]`            | `[]`                                               | Orígenes, además del propio, aceptados en las mutaciones de API y RPC (desde `1.8`, también sin sesión), en los formularios nativos y en `session.create()`.                                                                                     |
 
 ## Valor devuelto
 
@@ -84,7 +87,7 @@ Una instancia con estos miembros:
 | `load(request)`                                      | `Promise<SessionHandle<T>>` | Lee la cookie de la petición y devuelve su handle, sin sesión si falta, no es válida o caducó. La primera llamada se suscribe a las revocaciones del store y espera la confirmación; si falla, rechaza y la siguiente lo reintenta.                                      |
 | `assertMutationAllowed(request, session, mutating?)` | `void`                      | En una mutación con sesión, comprueba que `Origin` sea el propio o uno de `allowedOrigins` y que `x-meeko-csrf` sea el token de la sesión. Lanza `SessionSecurityError` con `INVALID_ORIGIN` o `INVALID_CSRF`. Sin sesión, o en `GET`, `HEAD` y `OPTIONS`, no hace nada. |
 | `serializeCookie(value, ttlMs)`                      | `string`                    | La cabecera `Set-Cookie` con la política del gestor; `ttlMs` `0` la borra.                                                                                                                                                                                               |
-| `listSessions(subject)`                              | `Promise<SessionInfo[]>`    | Desde `1.15`. Las sesiones activas de un usuario, de la actividad más reciente a la más antigua y como mucho `maxSessionsPerSubject`, sin caducadas ni inactivas.                                                                                                        |
+| `listSessions(subject)`                              | `Promise<SessionInfo[]>`    | Desde `1.15`. Las sesiones activas de un usuario, de la actividad más reciente a la más antigua y como mucho `maxSessionsPerSubject`, sin caducadas ni inactivas. Cada una con `signedInAt`, el inicio de sesión, que la rotación conserva.                              |
 | `revokeSubject(subject, { except? })`                | `Promise<number>`           | Desde `1.15`. Revoca de forma atómica todas las sesiones de un usuario, salvo la familia `except`, con sus peticiones en curso y sus sockets, también en las demás instancias si el store notifica. Devuelve cuántas revocó.                                             |
 | `revokeSession(subject, publicId)`                   | `Promise<boolean>`          | Desde `1.15`. Revoca la sesión `publicId` (un `SessionInfo.id`) si es de ese usuario; `false` si no, o si el ID no tiene el formato esperado.                                                                                                                            |
 | `rateLimit(key, windowMs)`                           | `Promise<RateLimitHit>`     | Desde `1.2`. Cuenta una petición en la ventana fija `key` con `store.rateLimit`, o en la memoria de la instancia si el store no lo tiene.                                                                                                                                |
@@ -218,6 +221,20 @@ El constructor lanza `Error: SameSite=None requires Secure`. Con `cookieName: "_
 
 ```ts good
 new SessionManager({ store, sameSite: "None", secure: true });
+```
+
+### Un store sin las sesiones de un usuario
+
+```ts bad
+new SessionManager({ store: new SqlSessionStore(driverSinListBySubject), production: true, requires: ["subjects"] });
+```
+
+El constructor lanza `Error: Sessions per subject need a SessionStore with listSubject and revokeSubject, and this one lacks listSubject and revokeSubject: use MemorySessionStore, RedisSessionStore, or SqlSessionStore with a driver that implements listBySubject and revokeSubject…`. Sin `requires`, el mismo error llega en el primer `create(data, { subject })`: declárelo para verlo al arrancar.
+
+<!-- no-check -->
+
+```ts good
+new SessionManager({ store: new SqlSessionStore(new D1SessionDriver(env.DB, { userSessions: true })), production: true, requires: ["subjects", "idle"] });
 ```
 
 ### Una duración que no es un entero

@@ -47,12 +47,12 @@ export default defineServerRuntime<Env>(({ env, production, prerendering }) => {
 
 `new D1SessionDriver(db, options?)`:
 
-| Parameter                | Type             | Default            | Description                                                                                                                                                                          |
-| ------------------------ | ---------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `db`                     | `D1DatabaseLike` | required           | The D1 binding (`env.DB`).                                                                                                                                                           |
-| `options.table`          | `string`         | `"meeko_sessions"` | Session table, created with `D1SessionDriver.schema(table)`.                                                                                                                         |
-| `options.rateLimitTable` | `string`         | none               | Since `1.7`. Counter table, created with `D1SessionDriver.rateLimitSchema(table)`. Without it, the driver has no `rateLimit`.                                                        |
-| `options.userSessions`   | `boolean`        | `false`            | Since `1.15`. The table has the `subject_id`, `last_seen_at`, `idle_ms` and `user_agent` columns; the driver implements `listBySubject`, `revokeSubject`, `trimSubject` and `touch`. |
+| Parameter                | Type             | Default            | Description                                                                                                                                                                                          |
+| ------------------------ | ---------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `db`                     | `D1DatabaseLike` | required           | The D1 binding (`env.DB`).                                                                                                                                                                           |
+| `options.table`          | `string`         | `"meeko_sessions"` | Session table, created with `D1SessionDriver.schema(table)`.                                                                                                                                         |
+| `options.rateLimitTable` | `string`         | none               | Since `1.7`. Counter table, created with `D1SessionDriver.rateLimitSchema(table)`. Without it, the driver has no `rateLimit`.                                                                        |
+| `options.userSessions`   | `boolean`        | `false`            | Since `1.15`. The table has the `subject_id`, `last_seen_at`, `idle_ms`, `user_agent` and `signed_in_at` columns; the driver implements `listBySubject`, `revokeSubject`, `trimSubject` and `touch`. |
 
 Table names are SQL identifiers: a letter or `_` followed by letters, digits or `_`, up to 63 characters.
 
@@ -78,7 +78,8 @@ CREATE TABLE IF NOT EXISTS "meeko_sessions" (
   subject_id TEXT,
   last_seen_at INTEGER,
   idle_ms INTEGER,
-  user_agent TEXT
+  user_agent TEXT,
+  signed_in_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS "meeko_sessions_expires_at" ON "meeko_sessions" (expires_at);
 CREATE INDEX IF NOT EXISTS "meeko_sessions_subject_id" ON "meeko_sessions" (subject_id);
@@ -128,10 +129,10 @@ npx wrangler d1 migrations apply mi-app --remote
 
 ```ts
 const store = new SqlSessionStore(new D1SessionDriver(env.DB, { userSessions: true }));
-const sessions = new SessionManager({ store, production, idleMs: 30 * 60 * 1000 });
+const sessions = new SessionManager({ store, production, idleMs: 30 * 60 * 1000, requires: ["subjects", "idle"] });
 ```
 
-Deploy `userSessions: true` only after migrating: without the columns, every read fails. Existing rows remain valid sessions, without a user.
+Deploy `userSessions: true` only after migrating: without the columns, every read fails. Each `ALTER TABLE` is on its own line: a table that already has some columns, for example all but `signed_in_at`, only needs a migration with the lines of the missing ones. Existing rows remain valid sessions, without a user and with `created_at` as the sign-in (`SessionInfo.signedInAt`) until their first rotation. `requires` makes forgetting `userSessions: true` stop the startup.
 
 ### Cleanup with a Cron Trigger
 

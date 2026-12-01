@@ -70,6 +70,55 @@ for (const [name, makeStore] of stores()) {
 		await sessions.close()
 	})
 
+	test(`${name}: signedInAt is the sign-in, kept by rotation and revokeOthers and reset by a new login`, async (t) => {
+		t.mock.timers.enable({ apis: ['Date'], now: 1_800_000_000_000 })
+		const sessions = new SessionManager({ store: makeStore(), secure: false })
+		const created = await signIn(sessions, 'user-1')
+		assert.equal(created.signedInAt, created.createdAt)
+		t.mock.timers.tick(60_000)
+		const rotated = await (await sessions.load(withCookie(sessions, created.id))).rotate()
+		assert.equal(rotated.createdAt, created.createdAt + 60_000, 'rotation issues a new id')
+		assert.equal(rotated.signedInAt, created.signedInAt, 'but keeps the sign-in')
+		t.mock.timers.tick(60_000)
+		const other = await signIn(sessions, 'user-1', 'Phone')
+		assert.equal(await (await sessions.load(withCookie(sessions, rotated.id))).revokeOthers(), 1)
+		const [kept] = await sessions.listSessions('user-1')
+		assert.equal(kept?.signedInAt, created.signedInAt, 'revokeOthers rotates and keeps it too')
+		assert.equal(kept?.createdAt, created.createdAt + 120_000)
+		assert.ok(other.signedInAt! > created.signedInAt!)
+		// A new login is a new sign-in.
+		t.mock.timers.tick(60_000)
+		const relogin = await signIn(sessions, 'user-1')
+		assert.equal(relogin.signedInAt, created.signedInAt! + 180_000)
+		const reread = await sessions.load(withCookie(sessions, relogin.id))
+		assert.equal(reread.current?.signedInAt, relogin.signedInAt, 'the store persists it')
+		// create() over a session of the same user keeps the family, but signs in again.
+		t.mock.timers.tick(1_000)
+		const again = await reread.create({ user: 'ada' }, { subject: 'user-1' })
+		assert.equal(again.familyId, relogin.familyId)
+		assert.equal(again.signedInAt, relogin.signedInAt! + 1_000)
+		await sessions.close()
+	})
+
+	test(`${name}: a record stored without signedInAt falls back to createdAt, and its first rotation keeps that`, async (t) => {
+		t.mock.timers.enable({ apis: ['Date'], now: 1_800_000_000_000 })
+		const store = makeStore()
+		const sessions = new SessionManager({ store, secure: false })
+		const now = Date.now()
+		const id = 'L'.repeat(43)
+		// As a store wrote it before signedInAt existed.
+		await store.set({ id, familyId: 'legacy-family', csrfToken: 'csrf', data: { user: 'ada' }, createdAt: now - 1_000, expiresAt: now + 60_000, subject: 'user-1', lastSeenAt: now - 1_000 })
+		const handle = await sessions.load(withCookie(sessions, id))
+		assert.equal(handle.current?.signedInAt, undefined)
+		const [info] = await sessions.listSessions('user-1')
+		assert.equal(info?.signedInAt, now - 1_000)
+		t.mock.timers.tick(5_000)
+		const rotated = await handle.rotate()
+		assert.equal(rotated.signedInAt, now - 1_000)
+		assert.equal((await sessions.load(withCookie(sessions, rotated.id))).current?.signedInAt, now - 1_000)
+		await sessions.close()
+	})
+
 	test(`${name}: listSessions exposes a public id, never the family or the session id`, async () => {
 		const sessions = new SessionManager({ store: makeStore(), secure: false })
 		const phone = await signIn(sessions, 'user-1', 'Phone')
@@ -80,7 +129,7 @@ for (const [name, makeStore] of stores()) {
 		for (const info of listed) {
 			assert.match(info.id, /^[A-Za-z0-9_-]{22}$/)
 			assert.equal(info.current, false)
-			assert.equal(Object.keys(info).sort().join(), 'createdAt,current,expiresAt,id,lastSeenAt,userAgent')
+			assert.equal(Object.keys(info).sort().join(), 'createdAt,current,expiresAt,id,lastSeenAt,signedInAt,userAgent')
 		}
 		const serialized = JSON.stringify(listed)
 		for (const secret of [phone.id, phone.familyId!, phone.csrfToken, laptop.id, laptop.familyId!]) assert.ok(!serialized.includes(secret))
@@ -250,6 +299,57 @@ test('the subject methods of the handle need a session created with a subject', 
 	await plain.create({ user: 'ada' })
 	for (const call of [() => plain.listSessions(), () => plain.revokeOthers(), () => plain.revokeAll(), () => plain.revokeSession('a'.repeat(22))]) await assert.rejects(call(), /needs a session created with a subject/)
 	assert.ok(plain.current, 'the failed calls leave the session alone')
+})
+
+test('Redis keeps signedInAt in the raw record through touch and rotation', async (t) => {
+	t.mock.timers.enable({ apis: ['Date'], now: 1_800_000_000_000 })
+	const server = new FakeRedisServer()
+	const sessions = new SessionManager({ store: new RedisSessionStore(fakeRedisClient(server), { prefix: 'meeko:signed:' }), secure: false })
+	const created = await signIn(sessions, 'user-1')
+	const signedIn = (id: string) => (JSON.parse(server.read(`meeko:signed:${id}`) ?? '{}') as { signedInAt?: number; lastSeenAt?: number }).signedInAt
+	assert.equal(signedIn(created.id), created.signedInAt)
+	t.mock.timers.tick(61_000)
+	// The read records activity: the record is re-encoded on the server, never by Lua.
+	const handle = await sessions.load(withCookie(sessions, created.id))
+	assert.equal(handle.current?.lastSeenAt, created.createdAt + 61_000)
+	assert.equal(signedIn(created.id), created.signedInAt)
+	const rotated = await handle.rotate()
+	assert.equal(signedIn(rotated.id), created.signedInAt)
+	await sessions.close()
+})
+
+test('requires checks the capabilities of the store at startup and names what is missing', async () => {
+	const { listSubject: _list, revokeSubject: _revoke, trimSubject: _trim, touch: _touch, ...bare } = new MemorySessionStore()
+	const inner = new MemorySessionStore()
+	// A store from before 1.15: everything but the subject methods and touch.
+	const legacy: SessionStore<unknown> = { ...bare, persistent: true, get: (id) => inner.get(id), set: (record) => inner.set(record), delete: (id) => inner.delete(id), replace: (previousId, record) => inner.replace(previousId, record), revokeFamily: (familyId) => inner.revokeFamily(familyId) }
+	for (const production of [true, false]) {
+		assert.throws(
+			() => new SessionManager({ store: legacy, production, requires: ['subjects'] }),
+			(error: Error) => /lacks listSubject and revokeSubject/.test(error.message) && /RedisSessionStore/.test(error.message) && /declares requires: \['subjects'\]/.test(error.message),
+		)
+		assert.throws(() => new SessionManager({ store: legacy, production, requires: ['idle'] }), /idle timeout needs a SessionStore with touch, and this one lacks touch: use MemorySessionStore/)
+		// Without requires the manager starts, and the first use fails as loudly, with a hint at requires.
+		const sessions = new SessionManager({ store: legacy, production, secure: false, requires: [] })
+		await assert.rejects((await sessions.load(anonymous())).create({}, { subject: 'user-1' }), /Declare requires: \['subjects'\] in SessionManager/)
+		await assert.rejects((await sessions.load(anonymous())).create({}, { idleMs: 60_000 }), /Declare requires: \['idle'\] in SessionManager/)
+	}
+	// Only the missing method is named.
+	assert.throws(() => new SessionManager({ store: { ...legacy, listSubject: async () => [] }, requires: ['subjects'] }), /this one lacks revokeSubject: use/)
+	// A typo or a value that is not a list fails at startup too.
+	assert.throws(() => new SessionManager({ store: new MemorySessionStore(), requires: ['subject' as never] }), /Unknown session capability in requires: "subject"/)
+	assert.throws(() => new SessionManager({ store: new MemorySessionStore(), requires: 'subjects' as never }), TypeError)
+	// SqlSessionStore exposes the methods only when its driver implements them.
+	const db = new DatabaseSync(':memory:')
+	const { listBySubject: _l, revokeSubject: _r, trimSubject: _t, touch: _x, ...plain } = sqliteSessionDriver(db)
+	assert.throws(() => new SessionManager({ store: new SqlSessionStore(plain as SqlSessionDriver), production: true, requires: ['subjects', 'idle'] }), /listBySubject and revokeSubject/)
+	assert.throws(() => new SessionManager({ store: new SqlSessionStore({ ...plain, listBySubject: async () => [], revokeSubject: async () => [] } as SqlSessionDriver), production: true, requires: ['subjects', 'idle'] }), /lacks touch/)
+	for (const [, makeStore] of stores()) {
+		const store = makeStore()
+		const sessions = new SessionManager({ store, secure: false, requires: ['subjects', 'idle'] })
+		assert.equal((await signIn(sessions, 'user-1')).subject, 'user-1')
+		await sessions.close()
+	}
 })
 
 test('a store without subject support fails loudly on every subject feature and keeps working otherwise', async () => {

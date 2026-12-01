@@ -177,6 +177,8 @@ export interface AuthSession {
 	readonly id: string
 	/** Emisión del ID actual de la sesión (inicio de sesión o última rotación), en milisegundos desde la época. */
 	readonly createdAt: number
+	/** Inicio de sesión, en milisegundos desde la época: la rotación del ID lo conserva (`createdAt` en sesiones anteriores a `1.15`). */
+	readonly signedInAt: number
 	/** Última actividad registrada, en milisegundos desde la época; el servidor la anota como mucho una vez por minuto. */
 	readonly lastSeenAt: number
 	/** Instante en que caduca de forma absoluta, en milisegundos desde la época. */
@@ -278,9 +280,10 @@ export function readAuthSessions(value: unknown): AuthSession[] | undefined {
 	for (const item of value as unknown[]) {
 		if (!isPlainObject(item) || typeof item.id !== 'string' || typeof item.current !== 'boolean') return undefined
 		const { createdAt, lastSeenAt, expiresAt, userAgent } = item
-		if (typeof createdAt !== 'number' || typeof lastSeenAt !== 'number' || typeof expiresAt !== 'number') return undefined
+		const signedInAt = item.signedInAt ?? createdAt
+		if (typeof createdAt !== 'number' || typeof signedInAt !== 'number' || typeof lastSeenAt !== 'number' || typeof expiresAt !== 'number') return undefined
 		if (userAgent !== undefined && typeof userAgent !== 'string') return undefined
-		sessions.push(Object.freeze({ id: item.id, createdAt, lastSeenAt, expiresAt, ...(userAgent === undefined ? {} : { userAgent }), current: item.current }))
+		sessions.push(Object.freeze({ id: item.id, createdAt, signedInAt, lastSeenAt, expiresAt, ...(userAgent === undefined ? {} : { userAgent }), current: item.current }))
 	}
 	return sessions
 }

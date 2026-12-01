@@ -319,6 +319,7 @@ Each revoked session follows the path of `revoke()`: it is deleted from the stor
 
 - `id`: a public identifier of 22 base64url characters, stable across rotation. It is a SHA-256 digest of the family, not the family: the `familyId` never leaves the server, because it is the key of the store's indexes and of the revocation channel, and knowing the `id` does not allow authenticating or deducing it. It does not show the cookie ID, the CSRF token or the session data.
 - `createdAt` (when the current ID was issued: the login or the last rotation), `lastSeenAt` (the last recorded activity; `createdAt` if there is none) and `expiresAt`.
+- `signedInAt`: the sign-in, what a "Devices" screen shows as "Signed in". Every `create()` sets it and `rotate()` and `revokeOthers()` keep it, unlike `createdAt`. A session stored without it (before `1.15`, or by a SQL driver without the `signed_in_at` column) takes `createdAt`, and its first rotation stores it that way.
 - `userAgent`: the `User-Agent` header of the request that created the session, without control characters and trimmed to 256 characters, to recognize the device. It is saved only in sessions with `subject`. **Meeko does not save the IP**: it is more sensitive personal data and almost never helps recognize a device; if you need it, save it in `data`, knowing that it becomes part of the personal data the application processes.
 
 A «Connected devices» screen:
@@ -394,17 +395,46 @@ The limit bounds what a loop of logins with a stolen password can accumulate: th
 - **`SqlSessionStore`**: with the driver's optional methods `listBySubject` and `revokeSubject` (see [A user's sessions in SQL](#a-users-sessions-in-sql)); the atomicity is that of the `revokeSubject` statement. It does not notify other instances, which detect the revocation when they re-read the session.
 - **D1**: `D1SessionDriver` with `userSessions: true` (see [A user's sessions in D1](framework-deployment.md#a-users-sessions-in-d1)).
 
-A store without those methods (a custom `SessionStore` from before `1.15`, or a SQL driver without `listBySubject` and `revokeSubject`) keeps working for everything else, but `create(data, { subject })`, in development and in production, and any other function in this section throw a configuration error before touching the store: a session with a user that `revokeSubject` could not reach is never created. A custom `SessionStore` implements them with `listSubject(subject)`, which returns the user's active records, and `revokeSubject(subject, exceptFamilyId?)`, which returns the revoked `familyId`s, must be atomic against `set` and `replace` and must notify each family like `revokeFamily`. It can also implement `trimSubject(subject, max, keepFamilyId)`, which atomically revokes the sessions with the oldest activity until `max` remain and returns their `familyId`s, for the [session limit per user](#session-limit-per-user).
+A store without those methods (a custom `SessionStore` from before `1.15`, or a SQL driver without `listBySubject` and `revokeSubject`) keeps working for everything else, but `create(data, { subject })`, in development and in production, and any other function in this section throw a configuration error before touching the store: a session with a user that `revokeSubject` could not reach is never created. For that error to appear at startup rather than at the first login, declare `requires: ['subjects']` (see [Checking the store at startup](#checking-the-store-at-startup)). A custom `SessionStore` implements them with `listSubject(subject)`, which returns the user's active records, and `revokeSubject(subject, exceptFamilyId?)`, which returns the revoked `familyId`s, must be atomic against `set` and `replace` and must notify each family like `revokeFamily`. It can also implement `trimSubject(subject, max, keepFamilyId)`, which atomically revokes the sessions with the oldest activity until `max` remain and returns their `familyId`s, for the [session limit per user](#session-limit-per-user).
+
+#### Checking the store at startup
+
+Since `1.15`, `SessionManager({ requires })` declares the store capabilities the application uses, and the constructor checks them. A store that lacks them stops the startup with a configuration error that names the missing methods and the stores that have them, instead of failing at the first login in production.
+
+| Capability   | Requires from the store           | For                                                                                              |
+| ------------ | --------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `"subjects"` | `listSubject` and `revokeSubject` | `create(data, { subject })` and the rest of this section.                                        |
+| `"idle"`     | `touch`                           | `create(data, { idleMs })`. `SessionManager({ idleMs })` already checks it without declaring it. |
+
+```ts
+// server/runtime.ts (fragmento)
+sessions: new SessionManager({ store: new SqlSessionStore(driver), production, requires: ['subjects', 'idle'] }),
+```
+
+An unknown value, such as `'subject'`, also stops the startup. Without `requires` nothing changes: the first `create(data, { subject })` or `create(data, { idleMs })` on a store without those methods fails the same way, before touching the store, with a message that suggests declaring it. Sessions without configuration (memory in development, Redis with `MEEKO_REDIS_URL`) always have both capabilities.
+
+`requires` checks that the store has the methods, not that the database has the columns the driver's statements use: `SqlSessionStore` cannot see that schema. Check it in the factory of `server/runtime.ts`, which can be asynchronous, before returning the manager:
+
+```ts
+// server/runtime.ts (fragmento), con node-postgres.
+const required = ['subject_id', 'last_seen_at', 'idle_ms', 'user_agent']
+const { rows } = await pool.query<{ column_name: string }>("SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'meeko_sessions'")
+const missing = required.filter((column) => !rows.some((row) => row.column_name === column))
+if (missing.length) throw new Error(`A meeko_sessions le faltan las columnas ${missing.join(', ')}: aplique la migración antes de arrancar`)
+```
+
+`SqlSessionDriver` has no check method that `SessionManager` calls for you, on purpose: the constructor is synchronous and the manager has no other startup moment, so the check would end up in the first request, which is exactly the late failure to avoid. The factory of `server/runtime.ts` is already where the application opens the connection and decides how long to wait and whether a database that cannot be reached yet stops the startup. The repository's dashboard follows this pattern with `dashboardSessionSchemaProblem()` (`packages/docs-content/src/db/sessions.ts`) and a 15-second wait limit.
 
 #### A user's sessions in SQL
 
-Since `1.15`, `SqlSessionDriver` supports three optional methods and four new columns, which `SqlSessionRow` carries as `subjectId`, `lastSeenAt`, `idleMs` and `userAgent` (`null` when empty). `read`, `write` and `replace` must transfer them; `replace` must give a `subject_id` only to a row that did not have one. Earlier rows, with empty columns, remain valid sessions without a user. Migration in PostgreSQL:
+Since `1.15`, `SqlSessionDriver` supports four optional methods and five new columns, which `SqlSessionRow` carries as `subjectId`, `lastSeenAt`, `idleMs`, `userAgent` and `signedInAt` (`null` when empty). `read`, `write`, `replace` and `listBySubject` must transfer them; `replace` must give a `subject_id` only to a row that did not have one. Earlier rows, with empty columns, remain valid sessions without a user. `signed_in_at` is optional: a driver that neither reads nor writes it keeps working, and [`SessionInfo.signedInAt`](#a-users-sessions) then takes `createdAt`, which every rotation changes. Migration in PostgreSQL:
 
 ```sql
 ALTER TABLE meeko_sessions ADD COLUMN subject_id text;
 ALTER TABLE meeko_sessions ADD COLUMN last_seen_at bigint;
 ALTER TABLE meeko_sessions ADD COLUMN idle_ms bigint;
 ALTER TABLE meeko_sessions ADD COLUMN user_agent text;
+ALTER TABLE meeko_sessions ADD COLUMN signed_in_at bigint;
 CREATE INDEX meeko_sessions_subject_id ON meeko_sessions (subject_id);
 
 -- listBySubject: $1 = subjectId, $2 = now.
@@ -425,8 +455,8 @@ UPDATE meeko_sessions SET last_seen_at = GREATEST(COALESCE(last_seen_at, 0), $2)
 
 -- replace, en una sola sentencia: la familia conserva su fila y sólo recibe usuario si no tenía.
 UPDATE meeko_sessions SET id = $1, csrf_token = $2, data_json = $3, created_at = $4, expires_at = $5,
-  subject_id = $6, last_seen_at = $7, idle_ms = $8, user_agent = $9
-WHERE id = $10 AND family_id = $11 AND expires_at > $12 AND (subject_id IS NULL OR subject_id = $6);
+  subject_id = $6, last_seen_at = $7, idle_ms = $8, user_agent = $9, signed_in_at = $10
+WHERE id = $11 AND family_id = $12 AND expires_at > $13 AND (subject_id IS NULL OR subject_id = $6);
 ```
 
 In SQLite, the same columns with `TEXT` and `INTEGER`; `family_id IS NOT ?` instead of `IS DISTINCT FROM`, `MAX(…)` instead of `GREATEST(…)` and, in `trimSubject`, `family_id IS ?2` in the `ORDER BY` and `LIMIT -1 OFFSET ?3` (`RETURNING` exists since SQLite 3.35). `listBySubject` and `revokeSubject` go together: a driver with only one of them fails when constructing `SqlSessionStore`. `trimSubject` is optional and requires both; without it, the [session limit per user](#session-limit-per-user) is applied without atomicity. `touch` is independent and is required by [idle timeout](#idle-timeout). The driver in `tests/fixtures/fullstack-consumer/server/runtime.ts` is an executable example with real SQLite that migrates an earlier table.
@@ -448,7 +478,7 @@ await context.session.create({ userId: user.id, role: 'admin' }, { subject: user
 - **Expiration.** When `SessionManager.load` reads a session that has `idleMs` or more without activity, it treats it as expired: it revokes its family (it is deleted from the store and the in-flight requests and sockets of that family are aborted, as with `revoke()`), the request is left without a session and no cookie is written. The absolute duration still rules: an active session expires anyway at `expiresAt`.
 - **Activity.** Each request that loads the session counts as activity, and so does each event the browser sends over a [Socket](framework.md#websocket). What the server initiates does not count: server-to-browser Socket deliveries (broadcasts and `emit`) re-read the session to check it, but do not record activity, so an open tab that only receives messages does not keep an inactive session alive; once `idleMs` is reached, the next delivery revokes the family and closes the socket with `1008`. To avoid writing to the store on every request, `lastSeenAt` is updated at most once per `min(idleMs / 10, 1 minute)`; because of that, a session can be closed after 90 % of `idleMs` of real inactivity. Sessions with `subject` also record their activity without `idleMs`, at most once a minute, for `SessionInfo.lastSeenAt`; the rest write nothing new.
 - **Failures.** If the store fails when recording the activity, the request fails (_fail closed_) instead of continuing with a session that may have expired. If the session no longer exists when recording it (another instance revoked it), the request is left without a session.
-- **Stores.** It requires `touch` on the store: `SessionManager({ idleMs })` with a store without `touch` fails when constructed, and `create(data, { idleMs })` rejects before writing. `MemorySessionStore` keeps it in memory. `RedisSessionStore` updates `lastSeenAt` with an atomic compare-and-swap on the record (the Lua script does not re-encode the JSON) and shortens the expiration of the session and its family index to `min(remaining absolute expiration, idleMs)`, so Redis deletes the inactive session by itself; a session with its own `idleMs` is born with that expiration already. When it expires in Redis there is no notification to the other instances, but the session no longer exists on the next read. `SqlSessionStore` uses the driver's optional `touch` method (see [A user's sessions in SQL](#a-users-sessions-in-sql)), and `D1SessionDriver` implements it with `userSessions: true`. SQL and D1 do not delete rows by themselves: an inactive session occupies its row until it is read or until the periodic cleanup (`deleteExpired(now, idleMs)` in D1).
+- **Stores.** It requires `touch` on the store: `SessionManager({ idleMs })` with a store without `touch` fails when constructed, and `create(data, { idleMs })` rejects before writing; if only some sessions carry `idleMs`, declare `requires: ['idle']` so the failure also arrives at startup (see [Checking the store at startup](#checking-the-store-at-startup)). `MemorySessionStore` keeps it in memory. `RedisSessionStore` updates `lastSeenAt` with an atomic compare-and-swap on the record (the Lua script does not re-encode the JSON) and shortens the expiration of the session and its family index to `min(remaining absolute expiration, idleMs)`, so Redis deletes the inactive session by itself; a session with its own `idleMs` is born with that expiration already. When it expires in Redis there is no notification to the other instances, but the session no longer exists on the next read. `SqlSessionStore` uses the driver's optional `touch` method (see [A user's sessions in SQL](#a-users-sessions-in-sql)), and `D1SessionDriver` implements it with `userSessions: true`. SQL and D1 do not delete rows by themselves: an inactive session occupies its row until it is read or until the periodic cleanup (`deleteExpired(now, idleMs)` in D1).
 
 ### Origin in anonymous mutations
 

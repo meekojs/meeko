@@ -1212,7 +1212,7 @@ test("GET /_meeko/session/devices lists only the user's sessions, without ids th
 		assert.equal(list.length, 2)
 		assert.deepEqual(list.map((session) => session.current).sort(), [false, true])
 		assert.deepEqual(list.map((session) => session.userAgent).sort(), ['Firefox on Linux', 'Safari on iPhone'])
-		for (const session of list) assert.deepEqual(Object.keys(session).sort(), ['createdAt', 'current', 'expiresAt', 'id', 'lastSeenAt', 'userAgent'])
+		for (const session of list) assert.deepEqual(Object.keys(session).sort(), ['createdAt', 'current', 'expiresAt', 'id', 'lastSeenAt', 'signedInAt', 'userAgent'])
 		// Nothing that authenticates: not the cookies, not the CSRF tokens, not the session data.
 		for (const secret of [mine, phone, grace].flatMap((account) => [account.cookie.split('=')[1]!, account.token]).concat(['hunter2', 'secret'])) assert.ok(!text.includes(secret), secret)
 		assert.equal(list.find((session) => session.current)!.id, await publicId(app, mine))

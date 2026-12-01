@@ -423,7 +423,8 @@ CREATE TABLE IF NOT EXISTS "meeko_sessions" (
   subject_id TEXT,
   last_seen_at INTEGER,
   idle_ms INTEGER,
-  user_agent TEXT
+  user_agent TEXT,
+  signed_in_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS "meeko_sessions_expires_at" ON "meeko_sessions" (expires_at);
 CREATE INDEX IF NOT EXISTS "meeko_sessions_subject_id" ON "meeko_sessions" (subject_id);
@@ -446,7 +447,7 @@ The key is the SHA-256 in base64url (43 characters), and each rate-limited reque
 
 #### A user's sessions in D1
 
-Since `1.15`, `D1SessionDriver(db, { userSessions: true })` also implements `listBySubject`, `revokeSubject`, `trimSubject` and `touch`, so `SqlSessionStore` supports `create(data, { subject })`, `listSessions`, `revokeOthers`, `revokeAll`, `revokeSession` and `SessionManager.revokeSubject` (see [A user's sessions](framework-auth.md#a-users-sessions)), and [idle timeout](framework-auth.md#idle-timeout). It is optional because it needs four columns: without the option, the driver uses the usual statements, ignores those columns even if they exist, and using those functions is a configuration error.
+Since `1.15`, `D1SessionDriver(db, { userSessions: true })` also implements `listBySubject`, `revokeSubject`, `trimSubject` and `touch`, so `SqlSessionStore` supports `create(data, { subject })`, `listSessions`, `revokeOthers`, `revokeAll`, `revokeSession` and `SessionManager.revokeSubject` (see [A user's sessions](framework-auth.md#a-users-sessions)), and [idle timeout](framework-auth.md#idle-timeout). It is optional because it needs five columns: without the option, the driver uses the usual statements, ignores those columns even if they exist, and using those functions is a configuration error.
 
 A table created with `schema()` since `1.15` already has the columns. An earlier table is migrated with `D1SessionDriver.userSessionsMigration(table?)`, once and before deploying with `userSessions: true`:
 
@@ -455,10 +456,13 @@ ALTER TABLE "meeko_sessions" ADD COLUMN subject_id TEXT;
 ALTER TABLE "meeko_sessions" ADD COLUMN last_seen_at INTEGER;
 ALTER TABLE "meeko_sessions" ADD COLUMN idle_ms INTEGER;
 ALTER TABLE "meeko_sessions" ADD COLUMN user_agent TEXT;
+ALTER TABLE "meeko_sessions" ADD COLUMN signed_in_at INTEGER;
 CREATE INDEX IF NOT EXISTS "meeko_sessions_subject_id" ON "meeko_sessions" (subject_id);
 ```
 
-Existing rows remain valid sessions, without a user; one of them that signs in with `subject` keeps its family and enters the index. Each operation is a single statement, which D1 runs atomically:
+SQLite has no `ADD COLUMN IF NOT EXISTS` and repeating a column makes the migration fail, so each statement is on its own line: a table that already has some of the columns (for example, all but `signed_in_at`) only needs a migration with the lines of the missing ones. Without all the columns, every read with `userSessions: true` fails, so migrate before deploying. With `requires: ['subjects', 'idle']` in the `SessionManager`, forgetting `userSessions: true` stops the startup instead of the first login (see [Checking the store at startup](framework-auth.md#checking-the-store-at-startup)).
+
+Existing rows remain valid sessions, without a user and with `created_at` as the sign-in (`SessionInfo.signedInAt`) until their first rotation; one of them that signs in with `subject` keeps its family, enters the index and stores that sign-in. Each operation is a single statement, which D1 runs atomically:
 
 - `revokeSubject` is `DELETE … WHERE subject_id = ? AND family_id IS NOT ? RETURNING family_id`: a rotation or a login by the same user happens entirely before (and is deleted) or after (and survives). It needs `all()` on the binding's statements, which D1 has; a custom `D1DatabaseLike` without it fails with a clear `TypeError`.
 - `trimSubject` applies the [session limit per user](framework-auth.md#session-limit-per-user) with a single `DELETE … RETURNING family_id` that deletes the live rows beyond the `max` with the most recent activity, never the login in progress.

@@ -74,6 +74,47 @@ test('D1 userSessionsMigration upgrades an existing table and its rows stay vali
 	const upgraded = await legacy.create({ user: 'ada' }, { subject: 'user-1' })
 	assert.equal(upgraded.familyId, 'old-family')
 	assert.equal((await sessions.listSessions('user-1')).length, 1)
+	assert.equal((db.sqlite.prepare('SELECT signed_in_at FROM meeko_sessions WHERE id = ?').get(upgraded.id) as { signed_in_at: number }).signed_in_at, upgraded.signedInAt)
+})
+
+test('D1 userSessions keeps signed_in_at through rotation, resets it on a new login and falls back to created_at', async (t) => {
+	t.mock.timers.enable({ apis: ['Date'], now: 1_800_000_000_000 })
+	const db = sqliteD1()
+	db.sqlite.exec(D1SessionDriver.schema())
+	assert.match(D1SessionDriver.schema(), /signed_in_at INTEGER\n\);/)
+	assert.match(D1SessionDriver.userSessionsMigration(), /ALTER TABLE "meeko_sessions" ADD COLUMN signed_in_at INTEGER;/)
+	const sessions = new SessionManager({ store: new SqlSessionStore(new D1SessionDriver(db, { userSessions: true })), production: true, secure: false, requires: ['subjects', 'idle'] })
+	const signedIn = (id: string) => (db.sqlite.prepare('SELECT signed_in_at FROM meeko_sessions WHERE id = ?').get(id) as { signed_in_at: number | null } | undefined)?.signed_in_at
+	const created = await signIn(sessions, 'user-1')
+	assert.equal(signedIn(created.id), created.createdAt)
+	t.mock.timers.tick(90_000)
+	const rotated = await (await sessions.load(withCookie(sessions, created.id))).rotate()
+	assert.equal(signedIn(rotated.id), created.createdAt)
+	const [info] = await sessions.listSessions('user-1')
+	assert.deepEqual([info?.signedInAt, info?.createdAt], [created.createdAt, created.createdAt + 90_000])
+	t.mock.timers.tick(1_000)
+	const again = await (await sessions.load(withCookie(sessions, rotated.id))).create({ user: 'ada' }, { subject: 'user-1' })
+	assert.equal(signedIn(again.id), created.createdAt + 91_000, 'a new login resets it')
+	// A row written without it (by a version before 1.15): created_at stands in, and rotation stores it.
+	const now = Date.now()
+	db.sqlite.prepare('INSERT INTO meeko_sessions (id, family_id, csrf_token, data_json, created_at, expires_at, subject_id, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run('b'.repeat(43), 'legacy', 'c', '{}', now - 5_000, now + 60_000, 'user-2', now - 5_000)
+	assert.equal((await sessions.listSessions('user-2'))[0]?.signedInAt, now - 5_000)
+	const legacy = await (await sessions.load(withCookie(sessions, 'b'.repeat(43)))).rotate()
+	assert.equal(signedIn(legacy.id), now - 5_000)
+})
+
+test('D1 a table with the other userSessions columns only needs the signed_in_at line of the migration', async () => {
+	const db = sqliteD1()
+	db.sqlite.exec('CREATE TABLE meeko_sessions (id TEXT PRIMARY KEY NOT NULL, family_id TEXT NOT NULL UNIQUE, csrf_token TEXT NOT NULL, data_json TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, subject_id TEXT, last_seen_at INTEGER, idle_ms INTEGER, user_agent TEXT)')
+	const driver = new D1SessionDriver(db, { userSessions: true })
+	await assert.rejects(driver.read('x'), /signed_in_at/, 'without the column every read fails')
+	const line = D1SessionDriver.userSessionsMigration()
+		.split('\n')
+		.find((statement) => statement.includes('signed_in_at'))!
+	db.sqlite.exec(line)
+	const sessions = new SessionManager({ store: new SqlSessionStore(driver), production: true, secure: false })
+	const record = await signIn(sessions, 'user-1')
+	assert.equal((await sessions.listSessions('user-1'))[0]?.signedInAt, record.signedInAt)
 })
 
 test('D1 userSessions lists, touches and revokes the sessions of a user atomically', async () => {

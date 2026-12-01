@@ -59,11 +59,11 @@ export default defineServerRuntime(({ production, prerendering }) => ({
 | `driver.close()`                                        | `Promise<void>`                       | none     | Closes the connection; only called with `closeDriver`.                                                                                                                                                                                                                                              |
 | `options.closeDriver`                                   | `boolean`                             | `false`  | Closes the driver when the store closes.                                                                                                                                                                                                                                                            |
 
-A row (`SqlSessionRow`) has `id`, `familyId`, `csrfToken`, `dataJson`, `createdAt` and `expiresAt` (milliseconds since the epoch) and, since `1.15`, `subjectId`, `lastSeenAt`, `idleMs` and `userAgent`, `null` when empty. A driver with `listBySubject` or `touch` must read and write them in `read`, `write` and `replace`.
+A row (`SqlSessionRow`) has `id`, `familyId`, `csrfToken`, `dataJson`, `createdAt` and `expiresAt` (milliseconds since the epoch) and, since `1.15`, `subjectId`, `lastSeenAt`, `idleMs`, `userAgent` and `signedInAt`, `null` when empty. A driver with `listBySubject` or `touch` must read and write them in `read`, `write` and `replace`. `signedInAt` (column `signed_in_at`, the sign-in that rotation keeps) is optional: without it, `SessionInfo.signedInAt` takes `createdAt`.
 
 ## Return value
 
-A persistent `SessionStore` (`persistent: true`) with `replace` and `revokeFamily`, `rateLimit` only if the driver implements it and, since `1.15`, `listSubject` and `revokeSubject` only if the driver implements `listBySubject` and `revokeSubject`, `trimSubject` only if it also implements `trimSubject`, and `touch` only if it implements `touch`. Without them, `create(data, { subject })` and `SessionManager({ idleMs })` fail with a configuration error. It has no `subscribeRevocations`: SQL does not notify other instances of revocations.
+A persistent `SessionStore` (`persistent: true`) with `replace` and `revokeFamily`, `rateLimit` only if the driver implements it and, since `1.15`, `listSubject` and `revokeSubject` only if the driver implements `listBySubject` and `revokeSubject`, `trimSubject` only if it also implements `trimSubject`, and `touch` only if it implements `touch`. Without them, `create(data, { subject })` and `SessionManager({ idleMs })` fail with a configuration error; `SessionManager({ requires: ["subjects", "idle"] })` checks it at startup. It has no `subscribeRevocations`: SQL does not notify other instances of revocations.
 
 ## Examples
 
@@ -137,7 +137,7 @@ CREATE INDEX meeko_sessions_subject_id ON meeko_sessions (subject_id);
 
 ```ts
 const driver: SqlSessionDriver = {
-  ...sessionDriver(pool), // read, write y replace transfieren también subjectId, lastSeenAt, idleMs y userAgent
+  ...sessionDriver(pool), // read, write y replace transfieren también subjectId, lastSeenAt, idleMs, userAgent y signedInAt
   async listBySubject(subjectId, now) {
     const { rows } = await pool.query("SELECT * FROM meeko_sessions WHERE subject_id = $1 AND expires_at > $2", [subjectId, now]);
     return rows.map(row);

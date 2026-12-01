@@ -82,6 +82,53 @@ describe('dashboard sessions', { skip: url ? false : 'DATABASE_URL is not set' }
 		await manager.revokeSubject('grace')
 	})
 
+	test('signed_in_at (008) keeps the sign-in through rotations and a new login resets it', async () => {
+		const manager = newManager()
+		const signedIn = async (id: string) => (await db.query<{ signed_in_at: string | null }>('SELECT signed_in_at FROM dashboard_sessions WHERE id = $1', [id])).rows[0]?.signed_in_at
+		const record = await (await manager.load(request())).create({ user: 'ada' }, { subject: 'ada' })
+		assert.equal(Number(await signedIn(record.id)), record.signedInAt)
+		await new Promise((done) => setTimeout(done, 5))
+		const rotated = await (await manager.load(request(record.id))).rotate()
+		assert.ok(rotated.createdAt > record.createdAt)
+		assert.equal(Number(await signedIn(rotated.id)), record.signedInAt)
+		const [info] = await manager.listSessions('ada')
+		assert.deepEqual([info?.signedInAt, info?.createdAt], [record.signedInAt, rotated.createdAt])
+		await new Promise((done) => setTimeout(done, 5))
+		const again = await (await manager.load(request(rotated.id))).create({ user: 'ada' }, { subject: 'ada' })
+		assert.ok(Number(await signedIn(again.id)) > record.signedInAt!, 'a new login resets it')
+		// A row from before 008 (NULL): created_at stands in, and its rotation stores it.
+		await db.query('UPDATE dashboard_sessions SET signed_in_at = NULL WHERE id = $1', [again.id])
+		assert.equal((await manager.listSessions('ada'))[0]?.signedInAt, again.createdAt)
+		const legacy = await (await manager.load(request(again.id))).rotate()
+		assert.equal(Number(await signedIn(legacy.id)), again.createdAt)
+		await manager.revokeSubject('ada')
+	})
+
+	test('without migration 008 the driver works and signedInAt falls back to created_at', async () => {
+		const bare = `${schema}_no008`
+		await admin.query(`CREATE SCHEMA ${bare}`)
+		const other = createDatabase({ connectionString: url!, searchPath: bare })
+		try {
+			await migrate(other)
+			await other.query('ALTER TABLE dashboard_sessions DROP COLUMN signed_in_at')
+			const manager = new SessionManager<{ user: string }>({ store: new SqlSessionStore<{ user: string }>(dashboardSessionDriver(other)), production: true, requires: ['subjects', 'idle'] })
+			const record = await (await manager.load(request())).create({ user: 'ada' }, { subject: 'ada' })
+			await new Promise((done) => setTimeout(done, 5))
+			const rotated = await (await manager.load(request(record.id))).rotate()
+			const [info] = await manager.listSessions('ada')
+			assert.equal(info?.signedInAt, rotated.createdAt, 'without the column, the last issue')
+			assert.equal(await dashboardSessionSchemaProblem(other), undefined, '008 is not required to start')
+			// Once applied, a new driver (a restart) stores it.
+			await other.query('ALTER TABLE dashboard_sessions ADD COLUMN signed_in_at bigint')
+			const restarted = new SessionManager<{ user: string }>({ store: new SqlSessionStore<{ user: string }>(dashboardSessionDriver(other)), production: true })
+			const next = await (await restarted.load(request(rotated.id))).rotate()
+			assert.equal(Number((await other.query<{ signed_in_at: string }>('SELECT signed_in_at FROM dashboard_sessions WHERE id = $1', [next.id])).rows[0]?.signed_in_at), rotated.createdAt)
+		} finally {
+			await other.end()
+			await admin.query(`DROP SCHEMA IF EXISTS ${bare} CASCADE`)
+		}
+	})
+
 	test('the sessions of a user are listed and revoked together, without touching another user', async () => {
 		const manager = newManager()
 		const open = async (user: string, agent: string) => (await (await manager.load(request(undefined, agent))).create({ user }, { subject: user })).id

@@ -1149,9 +1149,9 @@ export interface D1SessionDriverOptions {
 	 */
 	readonly rateLimitTable?: string
 	/**
-	 * La tabla tiene las columnas `subject_id`, `last_seen_at`, `idle_ms` y `user_agent` (desde
-	 * `1.15`): las de `D1SessionDriver.schema()`, o las que añade `D1SessionDriver.userSessionsMigration()`
-	 * a una tabla anterior. Con ella, el driver implementa `listBySubject`, `revokeSubject`,
+	 * La tabla tiene las columnas `subject_id`, `last_seen_at`, `idle_ms`, `user_agent` y
+	 * `signed_in_at` (desde `1.15`): las de `D1SessionDriver.schema()`, o las que añade
+	 * `D1SessionDriver.userSessionsMigration()` a una tabla anterior. Con ella, el driver implementa `listBySubject`, `revokeSubject`,
 	 * `trimSubject` y `touch`, de modo que admite `create(data, { subject })`, la gestión y el límite
 	 * de las sesiones de un usuario y el cierre por inactividad. Sin ella, el driver no cambia y usar
 	 * esas funciones es un error de configuración.
@@ -1170,6 +1170,7 @@ interface D1SessionRow {
 	last_seen_at?: number | null
 	idle_ms?: number | null
 	user_agent?: string | null
+	signed_in_at?: number | null
 }
 
 function sessionRowOf(row: D1SessionRow): SqlSessionRow {
@@ -1184,6 +1185,7 @@ function sessionRowOf(row: D1SessionRow): SqlSessionRow {
 		...(row.last_seen_at === undefined ? {} : { lastSeenAt: row.last_seen_at === null ? null : Number(row.last_seen_at) }),
 		...(row.idle_ms === undefined ? {} : { idleMs: row.idle_ms === null ? null : Number(row.idle_ms) }),
 		...(row.user_agent === undefined ? {} : { userAgent: row.user_agent }),
+		...(row.signed_in_at === undefined ? {} : { signedInAt: row.signed_in_at === null ? null : Number(row.signed_in_at) }),
 	}
 }
 
@@ -1244,8 +1246,9 @@ export class D1SessionDriver implements SqlSessionDriver {
 
 	/**
 	 * Esquema de referencia de la tabla; aplíquelo con una migración de D1 antes de desplegar. Desde
-	 * `1.15` incluye las columnas de la opción `userSessions` (`subject_id`, `last_seen_at`, `idle_ms`
-	 * y `user_agent`) y el índice de `subject_id`; sin la opción, el driver las deja vacías.
+	 * `1.15` incluye las columnas de la opción `userSessions` (`subject_id`, `last_seen_at`, `idle_ms`,
+	 * `user_agent` y `signed_in_at`) y el índice de `subject_id`; sin la opción, el driver las deja
+	 * vacías.
 	 * @throws {TypeError} Si el nombre de la tabla no es válido.
 	 */
 	static schema(table?: string): string {
@@ -1260,7 +1263,8 @@ export class D1SessionDriver implements SqlSessionDriver {
   subject_id TEXT,
   last_seen_at INTEGER,
   idle_ms INTEGER,
-  user_agent TEXT
+  user_agent TEXT,
+  signed_in_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS "${name}_expires_at" ON "${name}" (expires_at);
 CREATE INDEX IF NOT EXISTS "${name}_subject_id" ON "${name}" (subject_id);
@@ -1269,9 +1273,11 @@ CREATE INDEX IF NOT EXISTS "${name}_subject_id" ON "${name}" (subject_id);
 
 	/**
 	 * Migración de una tabla creada antes de `1.15` con `D1SessionDriver.schema()`: añade las
-	 * columnas `subject_id`, `last_seen_at`, `idle_ms` y `user_agent` y el índice de `subject_id` que
-	 * necesita la opción `userSessions`. Aplíquela una sola vez, en una migración de D1, antes de
-	 * desplegar con `userSessions: true`; las filas existentes siguen siendo válidas, sin usuario.
+	 * columnas `subject_id`, `last_seen_at`, `idle_ms`, `user_agent` y `signed_in_at` y el índice de
+	 * `subject_id` que necesita la opción `userSessions`. Aplíquela una sola vez, en una migración de
+	 * D1, antes de desplegar con `userSessions: true`; las filas existentes siguen siendo válidas, sin
+	 * usuario y con `createdAt` como inicio de sesión. Cada sentencia va en su propia línea: a una
+	 * tabla que ya tenga algunas columnas le basta con las líneas de las que faltan.
 	 *
 	 * @param table Nombre de la tabla; por defecto, `meeko_sessions`.
 	 * @returns Las sentencias `ALTER TABLE` y `CREATE INDEX`.
@@ -1291,6 +1297,7 @@ CREATE INDEX IF NOT EXISTS "${name}_subject_id" ON "${name}" (subject_id);
 ALTER TABLE "${name}" ADD COLUMN last_seen_at INTEGER;
 ALTER TABLE "${name}" ADD COLUMN idle_ms INTEGER;
 ALTER TABLE "${name}" ADD COLUMN user_agent TEXT;
+ALTER TABLE "${name}" ADD COLUMN signed_in_at INTEGER;
 CREATE INDEX IF NOT EXISTS "${name}_subject_id" ON "${name}" (subject_id);
 `
 	}
@@ -1376,7 +1383,7 @@ CREATE INDEX IF NOT EXISTS "${name}_window_ends_at" ON "${name}" (window_ends_at
 	}
 
 	private columns(): string {
-		return this.userSessions ? 'id, family_id, csrf_token, data_json, created_at, expires_at, subject_id, last_seen_at, idle_ms, user_agent' : 'id, family_id, csrf_token, data_json, created_at, expires_at'
+		return this.userSessions ? 'id, family_id, csrf_token, data_json, created_at, expires_at, subject_id, last_seen_at, idle_ms, user_agent, signed_in_at' : 'id, family_id, csrf_token, data_json, created_at, expires_at'
 	}
 
 	private async all<R>(statement: D1PreparedStatementLike): Promise<R[]> {
@@ -1395,8 +1402,8 @@ CREATE INDEX IF NOT EXISTS "${name}_window_ends_at" ON "${name}" (window_ends_at
 		// A second id in an active family violates UNIQUE(family_id) and fails.
 		const result = this.userSessions
 			? await this.db
-					.prepare(`INSERT INTO "${this.table}" (id, family_id, csrf_token, data_json, created_at, expires_at, subject_id, last_seen_at, idle_ms, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ` + `ON CONFLICT(id) DO UPDATE SET csrf_token = excluded.csrf_token, data_json = excluded.data_json, expires_at = excluded.expires_at, subject_id = excluded.subject_id, last_seen_at = excluded.last_seen_at, idle_ms = excluded.idle_ms, user_agent = excluded.user_agent ` + `WHERE "${this.table}".family_id = excluded.family_id`)
-					.bind(row.id, row.familyId, row.csrfToken, row.dataJson, row.createdAt, row.expiresAt, row.subjectId ?? null, row.lastSeenAt ?? null, row.idleMs ?? null, row.userAgent ?? null)
+					.prepare(`INSERT INTO "${this.table}" (id, family_id, csrf_token, data_json, created_at, expires_at, subject_id, last_seen_at, idle_ms, user_agent, signed_in_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ` + `ON CONFLICT(id) DO UPDATE SET csrf_token = excluded.csrf_token, data_json = excluded.data_json, expires_at = excluded.expires_at, subject_id = excluded.subject_id, last_seen_at = excluded.last_seen_at, idle_ms = excluded.idle_ms, user_agent = excluded.user_agent, signed_in_at = excluded.signed_in_at ` + `WHERE "${this.table}".family_id = excluded.family_id`)
+					.bind(row.id, row.familyId, row.csrfToken, row.dataJson, row.createdAt, row.expiresAt, row.subjectId ?? null, row.lastSeenAt ?? null, row.idleMs ?? null, row.userAgent ?? null, row.signedInAt ?? null)
 					.run()
 			: await this.db
 					.prepare(`INSERT INTO "${this.table}" (id, family_id, csrf_token, data_json, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?) ` + `ON CONFLICT(id) DO UPDATE SET csrf_token = excluded.csrf_token, data_json = excluded.data_json, expires_at = excluded.expires_at ` + `WHERE "${this.table}".family_id = excluded.family_id`)
@@ -1413,8 +1420,8 @@ CREATE INDEX IF NOT EXISTS "${name}_window_ends_at" ON "${name}" (window_ends_at
 		if (this.userSessions) {
 			// A family takes a subject only when it has none; SessionHandle starts a new family otherwise.
 			const result = await this.db
-				.prepare(`UPDATE "${this.table}" SET id = ?, csrf_token = ?, data_json = ?, created_at = ?, expires_at = ?, subject_id = ?, last_seen_at = ?, idle_ms = ?, user_agent = ? WHERE id = ? AND family_id = ? AND expires_at > ? AND (subject_id IS NULL OR subject_id IS ?)`)
-				.bind(row.id, row.csrfToken, row.dataJson, row.createdAt, row.expiresAt, row.subjectId ?? null, row.lastSeenAt ?? null, row.idleMs ?? null, row.userAgent ?? null, previousId, row.familyId, now, row.subjectId ?? null)
+				.prepare(`UPDATE "${this.table}" SET id = ?, csrf_token = ?, data_json = ?, created_at = ?, expires_at = ?, subject_id = ?, last_seen_at = ?, idle_ms = ?, user_agent = ?, signed_in_at = ? WHERE id = ? AND family_id = ? AND expires_at > ? AND (subject_id IS NULL OR subject_id IS ?)`)
+				.bind(row.id, row.csrfToken, row.dataJson, row.createdAt, row.expiresAt, row.subjectId ?? null, row.lastSeenAt ?? null, row.idleMs ?? null, row.userAgent ?? null, row.signedInAt ?? null, previousId, row.familyId, now, row.subjectId ?? null)
 				.run()
 			return result.meta.changes === 1
 		}

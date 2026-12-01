@@ -47,7 +47,7 @@ test('the package ships 001_docs unchanged and the dashboard tables in 002', () 
 	const migrations = packageMigrations()
 	assert.deepEqual(
 		migrations.map(({ version, name }) => `${version}_${name}`),
-		['1_docs', '2_dashboard', '3_metrics', '4_moderation_versions', '5_dashboard_auth', '6_locales', '7_dashboard_session_users'],
+		['1_docs', '2_dashboard', '3_metrics', '4_moderation_versions', '5_dashboard_auth', '6_locales', '7_dashboard_session_users', '8_dashboard_session_signed_in'],
 	)
 	assert.match(migrations[0]!.sql, /CREATE TABLE IF NOT EXISTS docs_snapshots/)
 	for (const table of ['docs_sources', 'docs_revisions', 'docs_moderation', 'docs_announcements', 'docs_feedback', 'docs_page_views', 'docs_searches']) {
@@ -106,4 +106,11 @@ test('007 adds the owner, the own inactivity limit and the device of a session, 
 	// The sessions of migration 005 stay valid: nothing is deleted or rewritten, the columns are nullable.
 	assert.doesNotMatch(users.sql, /\b(?:DROP|TRUNCATE|DELETE\s+FROM|UPDATE\s+\w+\s+SET|ALTER\s+COLUMN)\b/i, 'the sessions migration is additive')
 	assert.doesNotMatch(users.sql, /ADD COLUMN[^;]*NOT NULL/i, 'its new columns are nullable')
+})
+
+test('008 adds when a session signed in, optional and without rewriting rows', () => {
+	const signedIn = packageMigrations()[7]!
+	assert.match(signedIn.sql, /ALTER TABLE dashboard_sessions ADD COLUMN IF NOT EXISTS signed_in_at bigint/)
+	assert.doesNotMatch(signedIn.sql, /\b(?:DROP|TRUNCATE|DELETE\s+FROM|UPDATE\s+\w+\s+SET|ALTER\s+COLUMN)\b/i, 'the migration is additive')
+	assert.doesNotMatch(signedIn.sql, /ADD COLUMN[^;]*NOT NULL/i, 'its column is nullable')
 })
