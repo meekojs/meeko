@@ -25,6 +25,7 @@ import { footerTheme, headerTheme } from './app/theme/components/header'
 import { hintTheme } from './app/theme/components/hint'
 import { iconButtonTheme } from './app/theme/components/icon-button'
 import { inputTheme } from './app/theme/components/input'
+import { layoutDefaultTheme } from './app/theme/components/layout-default'
 import { localeSuggestionTheme, localeSwitcherTheme } from './app/theme/components/locale'
 import { markdownEditorTheme } from './app/theme/components/markdown-editor'
 import { menuTheme } from './app/theme/components/menu'
@@ -101,6 +102,7 @@ const components = {
 	hint: { look: hintTheme },
 	iconButton: { look: iconButtonTheme, variants: buttonChoices },
 	input: { look: inputTheme, variants: inputChoices },
+	layoutDefault: { look: layoutDefaultTheme },
 	link: action,
 	linkCard: { look: linkCardTheme, variants: ['variant', 'color', 'radius', 'elevation'] },
 	localeSuggestion: { look: localeSuggestionTheme },

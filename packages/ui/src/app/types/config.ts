@@ -22,6 +22,7 @@ import type { footerTheme, headerTheme } from '../theme/components/header'
 import type { hintTheme } from '../theme/components/hint'
 import type { iconButtonTheme } from '../theme/components/icon-button'
 import type { inputTheme } from '../theme/components/input'
+import type { layoutDefaultTheme } from '../theme/components/layout-default'
 import type { localeSuggestionTheme, localeSwitcherTheme } from '../theme/components/locale'
 import type { markdownEditorTheme } from '../theme/components/markdown-editor'
 import type { menuTheme } from '../theme/components/menu'
@@ -193,6 +194,8 @@ export interface UIDefaults {
 	readonly iconButton?: UIComponentDefaults<typeof iconButtonTheme, Pick<VariantProps<typeof iconButtonTheme>, UIActionChoices>>
 	/** `UIInput`: `class` llega al `<input>`, y `variant`, `color`, `size` y `radius` son sus valores de base. */
 	readonly input?: UIComponentDefaults<typeof inputTheme, Pick<VariantProps<typeof inputTheme>, UIActionChoices>>
+	/** `UILayoutDefault`, desde `1.15`. */
+	readonly layoutDefault?: UIComponentDefaults<typeof layoutDefaultTheme>
 	readonly link?: UIActionDefaults
 	/** `UILinkCard`: `variant`, `color`, `radius` y `elevation` son valores de base de su receta (`linkCardTheme`). */
 	readonly linkCard?: UIComponentDefaults<typeof linkCardTheme, Pick<VariantProps<typeof linkCardTheme>, UILinkCardChoices>>

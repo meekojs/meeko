@@ -1,0 +1,52 @@
+<script lang="ts">
+	// <UILayoutDefault>: the shell of an application, as wide as the window. The zones are <div>: their content
+	// (<UIHeader>, <UIFooter>) brings its own <header> and <footer>, which cannot nest.
+	import type { UILayoutDefaultProps } from '../../types/navigation'
+
+	import { layoutDefaultTheme } from '../../theme/components/layout-default'
+	import { uiTheme } from '../../utils/defaults'
+	import { uiMessages } from '../../utils/messages'
+
+	const { mainId = 'contenido', mainLang, skipLabel, ui: ownUi, class: ownClass, ...rest } = defineProps<UILayoutDefaultProps>()
+
+	const theme = uiTheme('layoutDefault', () => ({ class: ownClass, ui: ownUi }))
+
+	const snippets = defineSnippets<{ header?: []; default: []; footer?: [] }>()
+
+	const text = uiMessages().page
+	const classes = layoutDefaultTheme()
+</script>
+
+<template>
+	<div
+		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
+		bind="rest"
+	>
+		<a
+			bind:class="classes.skip({ class: theme.ui.skip })"
+			bind:href="'#' + mainId"
+		>
+			{skipLabel ?? text.skip}
+		</a>
+		<div
+			if:when="snippets.header"
+			bind:class="classes.header({ class: theme.ui.header })"
+		>
+			<render snippet="snippets.header" />
+		</div>
+		<main
+			tabindex="-1"
+			bind:class="classes.main({ class: theme.ui.main })"
+			bind:id="mainId"
+			bind:lang="mainLang"
+		>
+			<render snippet="snippets.default" />
+		</main>
+		<div
+			if:when="snippets.footer"
+			bind:class="classes.footer({ class: theme.ui.footer })"
+		>
+			<render snippet="snippets.footer" />
+		</div>
+	</div>
+</template>

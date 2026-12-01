@@ -63,7 +63,7 @@ El módulo `@meekojs/ui` pertenece al ecosistema Meeko y tiene versión propia.
 
 ## Componentes por categoría
 
-- **Estructura:** `UIContainer`, `UIPage`, `UIPageHeader`, `UIHeader` y `UIFooter`.
+- **Estructura:** `UIContainer`, `UILayoutDefault`, `UIPage`, `UIPageHeader`, `UIHeader` y `UIFooter`.
 - **Acciones:** `UIButton`, `UIIconButton`, `UICopyButton`, `UILink`, `UILinkCard`, `UIBadge` y `UIThemeToggle`.
 - **Formularios:** `UIField`, `UIInput`, `UITextarea`, `UICheckbox`, `UIRadioGroup`, `UISwitch`, `UISlider`, `UISelect` y `UICombobox`, que aceptan `bind:field="form.field('x')"` de `useForm` (véase [Campos de `useForm`](ui-api.md#campos-de-useform-bindfield)). `UIMarkdownEditor`, en su propio módulo `@meekojs/ui/editor`.
 - **Navegación:** `UINavigationTree`, `UINavigationTabs`, `UITabs`, `UIBreadcrumb`, `UIPageNavigation`, `UIPagination`, `UITableOfContents`, `UILocaleSwitcher` y `UILocaleSuggestion`.
