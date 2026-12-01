@@ -1,2 +1,15 @@
-// Placeholder: filled by its own task. See src/auth.ts.
-export {}
+// WebAuthn Level 3 (passkeys) for the relying party: options, single-use challenges and the
+// registration and authentication ceremonies, with Web Crypto and a strict CBOR decoder only.
+export type { WebAuthnAuthenticationResponseJSON, WebAuthnCreationOptionsJSON, WebAuthnCredentialDescriptorJSON, WebAuthnHint, WebAuthnJsonValue, WebAuthnRegistrationResponseJSON, WebAuthnRequestOptionsJSON, WebAuthnTransport, WebAuthnUserVerification } from './client/webauthn-json'
+export { MemoryWebAuthnChallengeStore, RedisWebAuthnChallengeStore, WebAuthnChallenges } from './webauthn/challenges'
+export type { ConsumedWebAuthnChallenge, MemoryWebAuthnChallengeStoreOptions, RedisWebAuthnChallengeStoreOptions, WebAuthnCeremony, WebAuthnChallengesOptions, WebAuthnChallengeStore } from './webauthn/challenges'
+export type { WebAuthnAlgorithm } from './webauthn/cose'
+export { WebAuthnError } from './webauthn/errors'
+export type { WebAuthnErrorCode } from './webauthn/errors'
+export { createAuthenticationOptions, createRegistrationOptions, createWebAuthnUserHandle } from './webauthn/options'
+export type { WebAuthnAuthenticationOptionsInput, WebAuthnCredentialReference, WebAuthnRegistrationOptionsInput } from './webauthn/options'
+export { defineWebAuthnRelyingParty } from './webauthn/relying-party'
+export type { WebAuthnRelyingParty, WebAuthnRelyingPartyOptions } from './webauthn/relying-party'
+export { webAuthnAuthenticationResponse, webAuthnRegistrationResponse } from './webauthn/schemas'
+export { readWebAuthnCredentialId, verifyAuthentication, verifyRegistration } from './webauthn/verify'
+export type { WebAuthnAuthenticationInput, WebAuthnAuthenticationResult, WebAuthnCredential, WebAuthnRegistrationInput, WebAuthnRegistrationResult, WebAuthnStoredCredential } from './webauthn/verify'
