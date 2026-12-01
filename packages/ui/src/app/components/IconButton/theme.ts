@@ -5,7 +5,7 @@
 import type { ThemeVariants } from '../../utils/theme'
 
 import { appearance } from '../../theme/base/appearance'
-import { buttonBase, controlBorder, pressedSoft, pressedSolid } from '../../theme/base/button'
+import { buttonBase, controlBorder, outlineFocusBorder, pressedSoft, pressedSolid } from '../../theme/base/button'
 import { defineTheme } from '../../utils/theme'
 
 /** Los tratamientos de un botón salvo `link`: un icono no tiene texto que subrayar. */
@@ -46,6 +46,7 @@ export const iconButtonTheme = defineTheme({
 	compoundVariants: [
 		...selection.compoundVariants,
 		{ ...controlBorder, class: { base: controlBorder.class } },
+		{ ...outlineFocusBorder, class: { base: outlineFocusBorder.class } },
 		// The line height of every size; a `text-*` of the consumer keeps it (see `themeMergeConfig`).
 		{ size: ['xs', 'sm', 'md', 'lg', 'xl'], class: { base: 'leading-tight' } },
 		// Pressed: a deeper solid, or the soft background of the color with its border (see ../Button/theme.ts).

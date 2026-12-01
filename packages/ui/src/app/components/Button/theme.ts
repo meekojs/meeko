@@ -8,7 +8,7 @@
 import type { ThemeVariants } from '../../utils/theme'
 
 import { appearance } from '../../theme/base/appearance'
-import { buttonBase, controlBorder, pressedSoft, pressedSolid } from '../../theme/base/button'
+import { buttonBase, controlBorder, outlineFocusBorder, pressedSoft, pressedSolid } from '../../theme/base/button'
 import { defineTheme } from '../../utils/theme'
 
 /** Tratamientos que admite un botón: los del catálogo salvo `plain`, que no pinta, y `glass`. */
@@ -72,6 +72,7 @@ export const buttonTheme = defineTheme({
 	compoundVariants: [
 		...selection.compoundVariants,
 		controlBorder,
+		outlineFocusBorder,
 		lineHeight,
 		...iconOnlySizes,
 		...pressedSolid.map((pressed) => ({ ...pressed, variant: 'solid' as const })),

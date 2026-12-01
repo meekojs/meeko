@@ -24,6 +24,12 @@ export const buttonBase = [
 export const controlBorder = { variant: 'outline', color: 'neutral', class: 'border-control-border not-disabled:hover:border-control-border' } as const
 
 /**
+ * With the focus, an outline button of any color turns its border `--ui-color-ring`, as a field does: on a dark
+ * background the halo of the ring alone is faint. `not-disabled:` makes it win over the hover border.
+ */
+export const outlineFocusBorder = { variant: 'outline', class: 'focus-visible:not-disabled:border-ring' } as const
+
+/**
  * The pressed state of a toggle (`pressed`, read from `aria-pressed`, so it needs no class of its own), shared
  * with <UIIconButton>: a deeper solid. Each recipe adds its own `variant` and slot.
  */
