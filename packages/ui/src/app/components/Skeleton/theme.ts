@@ -19,7 +19,7 @@ export const skeletonTheme = defineTheme({
 		base: 'grid gap-3',
 		/** A bar that pulses, with the keyframes `ui-skeleton-pulse` of feedback.css. */
 		line: [
-			'h-4 rounded-sm bg-control-active',
+			'h-4 rounded-sm bg-ui-control-active',
 			'animate-[ui-skeleton-pulse_var(--ui-skeleton-duration)_var(--ui-ease-in-out)_infinite_alternate] motion-reduce:animate-none',
 		],
 	},

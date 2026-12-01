@@ -1,8 +1,9 @@
 // The look of <UICheckbox>, and what it shares with <UISwitch> (../Switch/theme.ts), <UIRadioGroup> (../RadioGroup/theme.ts) and
 // <UISegmentedControl> (../SegmentedControl/theme.ts): a label that holds a native input and its text. The browser's own
-// box has a border of its own colour, and only --ui-color-control-border reaches 3:1 in both themes: the inputs
-// drop their appearance and draw the box, except in forced colours, where the native control keeps every state
-// visible. Each property is set by one part only.
+// box has a border of its own colour, and only the strong border of the context (--ui-border-strong) reaches 3:1
+// on its surface: the inputs drop their appearance and draw the box, filled with the accent of the context
+// (--ui-accent-*, inverted on a solid colored surface) when checked, except in forced colours, where the native
+// control keeps every state visible. Each property is set by one part only.
 import type { ThemeVariants } from '../../utils/theme'
 
 import { choiceBox, choiceBoxBorder, choiceInput, choiceLabel, choiceRow, choiceText } from '../../theme/base/choice'
@@ -13,7 +14,7 @@ const tick = 'rounded-xs checked:before:size-3 checked:before:[clip-path:polygon
 
 /**
  * Receta de `UICheckbox`, con los slots `base` (el `<label>`), `input`, `content` y `description`. No tiene
- * variantes: la casilla marcada lleva el color primario y una inválida, el borde de peligro.
+ * variantes: la casilla marcada lleva el acento de su superficie (el color primario en la página) y una inválida, el borde de peligro.
  *
  * @example
  * ```ts

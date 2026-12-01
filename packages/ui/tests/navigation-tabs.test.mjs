@@ -68,6 +68,6 @@ test('a counter without badgeColor takes the color of ui.defaults.badge, and bad
 
 test('without ui.defaults a counter without badgeColor is neutral, the default of UIBadge', async (context) => {
 	const [own] = badges(await render(context, template))
-	// The neutral soft badge reads the semantic tokens of the page.
-	assert.ok(own.includes('bg-control') && own.includes('text-text-soft'), own.join(' '))
+	// The neutral soft badge reads the context: the page is the semantic tokens.
+	assert.ok(own.includes('bg-ui-control') && own.includes('text-ui-muted'), own.join(' '))
 })

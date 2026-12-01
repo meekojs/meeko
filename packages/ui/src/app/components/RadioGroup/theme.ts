@@ -9,20 +9,21 @@ import { defineTheme } from '../../utils/theme'
 const dot = 'rounded-full checked:before:size-1.5 checked:before:rounded-full'
 
 /** The <fieldset> of a group of radios: no frame of its own, and dimmed when disabled. */
-export const radioFieldset = 'm-0 min-w-0 p-0 [border:0] font-sans text-text disabled:cursor-not-allowed disabled:opacity-(--ui-opacity-disabled)'
+export const radioFieldset = 'm-0 min-w-0 p-0 [border:0] font-sans text-ui-foreground disabled:cursor-not-allowed disabled:opacity-(--ui-opacity-disabled)'
 
 /** The visible <legend> of a group. */
 export const radioLegend = 'mb-2 p-0 text-sm/[inherit] font-medium'
 
 /** The track of a segmented control: a framed row whose segments are the labels. */
-export const segmentTrack = 'gap-0.5 rounded-lg border-(length:--ui-border-width) border-solid border-control-border bg-control p-0.5'
+export const segmentTrack = 'gap-0.5 rounded-lg border-(length:--ui-border-width) border-solid border-ui-border-strong bg-ui-control p-0.5'
 
 /** A segment: the label of a radio, filled when checked. Its height and its text come from its size. */
 export const segment = [
 	'relative rounded-md',
 	'transition-[background-color,color] duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none motion-reduce:duration-0',
-	'[&:hover:not(:has(:disabled,:checked))]:bg-control-hover has-checked:bg-primary-soft has-checked:font-semibold has-checked:text-primary-text',
-	'has-focus-visible:outline-(length:--ui-focus-ring-width) has-focus-visible:outline-(color:--ui-focus-ring-color) has-focus-visible:outline-solid',
+	'[&:hover:not(:has(:disabled,:checked))]:bg-ui-control-hover has-checked:bg-ui-accent-soft has-checked:font-semibold has-checked:text-ui-accent-text',
+	// The ring of `focusRing` (theme/base/focus.ts), on the label that holds the focused input.
+	'has-focus-visible:outline-(length:--ui-focus-ring-width) has-focus-visible:outline-solid has-focus-visible:outline-ui-focus/25 contrast-more:has-focus-visible:outline-ui-focus',
 ]
 
 /** The input covers its segment, unseen: the label is the segment. */

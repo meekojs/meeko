@@ -1,7 +1,8 @@
 // The look of <UIAvatar>: a square box of the size of `--ui-avatar-size-*`, painted by the pair of `variant` and
-// `color` of the shared catalog (`appearance()`) and rounded by `radius`. An avatar is not a control, so it drops
-// the pointer states of the catalog. The image fills and clips it; the initials and the glyph are centered.
-// `defineTheme` merges the classes with Tailwind Merge, so the `class` of the consumer wins over the one of the recipe.
+// `color` of the shared catalog (`appearance()`) and rounded by `radius`; `color="auto"` is the accent of the surface
+// it is on. An avatar is not a control, so it drops the pointer states of the catalog, and it is a small chip, not a
+// surface: it consumes the context of its parent and never declares one. The image fills and clips it; the
+// initials and the glyph are centered. `defineTheme` merges the classes with Tailwind Merge, so the `class` of the consumer wins over the one of the recipe.
 import type { ThemeVariants } from '../../utils/theme'
 
 import { appearance } from '../../theme/base/appearance'
@@ -54,7 +55,7 @@ export type AvatarThemeProps = ThemeVariants<typeof avatarTheme>
 
 /** Tratamiento visual de un avatar: `soft`, `solid`, `surface` u `outline`. */
 export type UIAvatarVariant = NonNullable<AvatarThemeProps['variant']>
-/** Color semántico de un avatar: `primary`, `secondary`, `neutral`, `success`, `info`, `warning` o `danger`. */
+/** Color de un avatar: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`, el acento de la superficie en la que está. */
 export type UIAvatarColor = NonNullable<AvatarThemeProps['color']>
 /** Radio de un avatar, de `none` a `full`: `full` es un círculo. */
 export type UIAvatarRadius = NonNullable<AvatarThemeProps['radius']>

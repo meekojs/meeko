@@ -75,10 +75,10 @@ test('UIStat without the props of a key figure keeps its markup and its classes'
 	assert.deepEqual(
 		{ base: stat().base(), label: stat().label(), value: stat().value(), detail: stat().detail() },
 		{
-			base: 'm-0 grid min-w-0 font-sans text-md leading-normal font-regular text-text [overflow-wrap:anywhere] content-start gap-1',
-			label: 'text-sm/[inherit] text-text-soft',
+			base: 'm-0 grid min-w-0 font-sans text-md leading-normal font-regular text-ui-foreground [overflow-wrap:anywhere] content-start gap-1',
+			label: 'text-sm/[inherit] text-ui-muted',
 			value: 'm-0 tabular-nums text-2xl/[inherit] font-semibold tracking-tight',
-			detail: 'm-0 tabular-nums text-sm/[inherit] text-text-soft',
+			detail: 'm-0 tabular-nums text-sm/[inherit] text-ui-muted',
 		},
 	)
 	const html = await render(context, '<UIStat label="Visitas" bind:value="1400" detail="Esta semana" />')
@@ -94,7 +94,7 @@ test('UIStat with a change formats it in the locale, with its arrow, its tone an
 	assert.ok(!root.classes.includes('grid-cols-[minmax(0,1fr)_auto]'), 'one column without a trend')
 	const [, change] = definitions(html)
 	assert.ok(change.classes.includes('text-sm/[inherit]'))
-	assert.match(change.content, /<span class="[^"]*text-success-11[^"]*">/, 'up is good by default')
+	assert.match(change.content, /<span class="(?=[^"]*\btone-success\b)[^"]*\btext-tone-11\b[^"]*">/, 'up is good by default')
 	assert.match(change.content, new RegExp(`<path d="${icons.arrowUp}"`))
 	assert.match(change.content, /<span aria-hidden="true">\+12,5\u00a0%<\/span>/)
 	assert.match(change.content, /<span class="sr-only">Sube 12,5\u00a0%<\/span>/)
@@ -102,14 +102,14 @@ test('UIStat with a change formats it in the locale, with its arrow, its tone an
 
 	// Down is bad, unless down is good; zero is neutral, with the arrow to the end of the line.
 	const down = await render(context, '<UIStat label="Conversión" value="3 %" bind:change="-3" />')
-	assert.match(down, /text-danger-11/)
+	assert.match(down, /tone-danger[^"]*text-tone-11/)
 	assert.match(down, new RegExp(`<path d="${icons.arrowDown}"`))
 	assert.match(down, /<span aria-hidden="true">-3\u00a0%<\/span><span class="sr-only">Baja 3\u00a0%<\/span>/)
 	const faster = await render(context, '<UIStat label="Tiempo de respuesta" value="180 ms" bind:change="-12" good="down" changeFormat="number" />')
-	assert.match(faster, /text-success-11/)
+	assert.match(faster, /tone-success[^"]*text-tone-11/)
 	assert.match(faster, /<span aria-hidden="true">-12<\/span><span class="sr-only">Baja 12<\/span>/)
 	const flat = await render(context, '<UIStat label="Errores" value="0" bind:change="0" />')
-	assert.match(flat, /<span class="[^"]*text-text[ "]/)
+	assert.match(flat, /<span class="[^"]*text-ui-foreground[ "]/)
 	assert.match(flat, new RegExp(`<svg[^>]*class="[^"]*rtl:\\[scale:-1_1\\][^"]*"[^>]*><path d="${icons.arrowEnd}"`))
 	assert.match(flat, /<span aria-hidden="true">0\u00a0%<\/span><span class="sr-only">Sin cambios<\/span>/)
 
@@ -120,10 +120,10 @@ test('UIStat with a change formats it in the locale, with its arrow, its tone an
 
 test('UIStat takes a change already formatted, whose sign gives the direction, and changeDirection when it does not', async (context) => {
 	const html = await render(context, '<UIStat label="Pedidos" value="320" change="−8 pedidos" />')
-	assert.match(html, /text-danger-11/)
+	assert.match(html, /tone-danger[^"]*text-tone-11/)
 	assert.match(html, /<span aria-hidden="true">−8 pedidos<\/span><span class="sr-only">Baja 8 pedidos<\/span>/)
 	const unsigned = await render(context, '<UIStat label="Puesto" value="3.º" change="2 puestos" changeDirection="down" good="down" />')
-	assert.match(unsigned, /text-success-11/)
+	assert.match(unsigned, /tone-success[^"]*text-tone-11/)
 	assert.match(unsigned, /<span class="sr-only">Baja 2 puestos<\/span>/)
 })
 
@@ -156,13 +156,13 @@ test('UIStat draws its trend with a sparkline beside the value, in the tone of t
 	assert.ok(trend.classes.includes('col-[2]') && trend.classes.includes('w-(--ui-stat-trend-width)'))
 	assert.ok(trend.classes.includes('@max-stat-narrow:col-span-full'), 'below the narrow size of the container, a row of its own')
 	const svg = element(html, 'svg role="img"')
-	assert.ok(svg.classes.includes('text-danger-11'), 'the color of the change')
+	assert.ok(svg.classes.includes('tone-danger') && svg.classes.includes('text-tone-11'), 'the color of the change')
 	assert.equal(svg.attributes['aria-label'], 'Tendencia: mínimo 3, máximo 8, último 8')
 	assert.match(html, /<path d="M[^"]+Z" class="[^"]*fill-current/, 'the area under the line')
 	assert.ok(element(html, 'dd').classes.includes('@max-stat-narrow:text-xl/[inherit]'), 'a smaller value in compact mode')
 	// Without a change, the accent; with trendLabel, a name of its own.
 	const accent = await render(context, '<UIStat label="Visitas" bind:value="1400" bind:trend="[1, 2]" trendLabel="Visitas de la semana, al alza" />')
-	assert.ok(element(accent, 'svg role="img"').classes.includes('text-primary-11'))
+	assert.ok(element(accent, 'svg role="img"').classes.includes('tone-primary') && element(accent, 'svg role="img"').classes.includes('text-tone-11'))
 	assert.equal(element(accent, 'svg role="img"').attributes['aria-label'], 'Visitas de la semana, al alza')
 })
 
@@ -183,7 +183,7 @@ test('UISparkline is an image named by a summary of its series, as wide as its c
 
 	const custom = await render(context, '<UISparkline bind:values="[]" label="Sin visitas todavía" color="success" area class="mine" bind:ui="{ line: \'my-line\' }" />')
 	assert.equal(element(custom, 'svg').attributes['aria-label'], 'Sin visitas todavía')
-	assert.ok(element(custom, 'svg').classes.includes('text-success-11') && element(custom, 'svg').classes.includes('mine'))
+	assert.ok(element(custom, 'svg').classes.includes('tone-success') && element(custom, 'svg').classes.includes('text-tone-11') && element(custom, 'svg').classes.includes('mine'))
 	assert.doesNotMatch(custom, /<path/, 'no paths without values')
 	assert.equal(element(await render(context, '<UISparkline bind:values="[]" />'), 'svg').attributes['aria-label'], 'Sin datos')
 	const styled = await render(context, '<UISparkline bind:values="[1, 2]" area bind:ui="{ line: \'my-line\' }" />', { defaults: { sparkline: { class: 'app-spark', ui: { area: 'app-area' } } } })

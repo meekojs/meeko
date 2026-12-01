@@ -23,7 +23,7 @@ import { defineTheme } from '../../utils/theme'
  */
 export const dateRangeTheme = defineTheme({
 	slots: {
-		base: 'm-0 grid min-w-0 gap-3 [border:0] p-0 font-sans text-text',
+		base: 'm-0 grid min-w-0 gap-3 [border:0] p-0 font-sans text-ui-foreground',
 		legend: 'mb-2 p-0 text-sm/[inherit] font-medium',
 		presets: 'flex flex-wrap gap-2',
 		preset: '',
@@ -31,7 +31,7 @@ export const dateRangeTheme = defineTheme({
 		field: 'grid min-w-0 flex-[1_1_10rem] gap-1.5',
 		fieldLabel: 'text-sm/[inherit] font-medium',
 		input: '',
-		error: 'm-0 text-sm/[inherit] text-danger-text',
+		error: 'tone-danger m-0 text-sm/[inherit] text-tone-11',
 	},
 })
 

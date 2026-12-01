@@ -33,8 +33,9 @@ export type UIInputProps = Omit<ElementAttributes<'input'>, 'type' | 'value' | '
 			 */
 			variant?: UIInputVariant
 			/**
-			 * Color semántico del fondo y del texto: `primary`, `secondary`, `neutral`, `success`, `info`, `warning` o
-			 * `danger`; `"neutral"` por defecto. El borde sigue siendo el de los controles.
+			 * Color del fondo y del texto: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o
+			 * `auto`, el acento de la superficie en la que está el campo; `"neutral"` por defecto. El borde sigue siendo
+			 * el de los controles de su contexto.
 			 */
 			color?: UIInputColor
 			/**

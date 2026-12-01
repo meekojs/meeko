@@ -6,11 +6,11 @@ import type { ThemeVariants } from '../../utils/theme'
 import { focusRing } from '../../theme/base/focus'
 import { defineTheme } from '../../utils/theme'
 
-/** A <dl> in the text of the page. */
-export const dataList = 'm-0 grid min-w-0 font-sans text-md leading-normal font-regular text-text [overflow-wrap:anywhere]'
+/** A <dl> in the text of its context. */
+export const dataList = 'm-0 grid min-w-0 font-sans text-md leading-normal font-regular text-ui-foreground [overflow-wrap:anywhere]'
 
 /** The term of a <dl>. */
-export const dataTerm = 'text-sm/[inherit] text-text-soft'
+export const dataTerm = 'text-sm/[inherit] text-ui-muted'
 
 /** A value, and its figures in columns. */
 export const dataValue = 'm-0 tabular-nums'
@@ -41,14 +41,14 @@ export const statTheme = defineTheme({
 		value: [dataValue, 'text-2xl/[inherit] font-semibold tracking-tight'],
 		detail: dataDetail,
 		/** The change and its period, on one line that wraps. */
-		change: 'm-0 flex flex-wrap items-baseline gap-x-1.5 text-sm/[inherit] text-text-soft',
+		change: 'm-0 flex flex-wrap items-baseline gap-x-1.5 text-sm/[inherit] text-ui-muted',
 		/** The arrow and the signed change, in the colour of its direction. */
 		delta: 'inline-flex items-center gap-0.5 self-center font-medium tabular-nums',
 		icon: '',
 		period: '',
 		trend: 'm-0 min-w-0',
 		action: 'm-0 text-sm/[inherit]',
-		link: ['rounded-xs font-medium text-primary-11 underline decoration-current underline-offset-(--ui-underline-offset) hover:text-text', focusRing],
+		link: ['rounded-xs font-medium text-ui-accent-text underline decoration-current underline-offset-(--ui-underline-offset) hover:text-ui-foreground', focusRing],
 	},
 	variants: {
 		/**
@@ -82,11 +82,14 @@ export const statTheme = defineTheme({
 				action: 'col-span-full',
 			},
 		},
-		/** Good, bad or neither: the direction of the change against the one that is good. */
+		/**
+		 * Good, bad or neither: the direction of the change against the one that is good. It carries a meaning, so the
+		 * good and the bad keep their own tone (`tone-success`, `tone-danger`) on any surface; the neutral one is the text.
+		 */
 		color: {
-			neutral: { delta: 'text-text' },
-			success: { delta: 'text-success-11' },
-			danger: { delta: 'text-danger-11' },
+			neutral: { delta: 'text-ui-foreground' },
+			success: { delta: 'tone-success text-tone-11' },
+			danger: { delta: 'tone-danger text-tone-11' },
 		},
 		/** The arrow of a flat change points to the end of the line, in either direction of the text. */
 		direction: {

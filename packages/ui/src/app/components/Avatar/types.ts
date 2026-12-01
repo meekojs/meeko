@@ -38,7 +38,7 @@ export type UIAvatarProps = UIThemeProps<
 		size?: UIAvatarSize
 		/** Tratamiento visual: `soft`, `solid`, `surface` u `outline`; `"soft"` por defecto. */
 		variant?: UIAvatarVariant
-		/** Color semántico: `primary`, `secondary`, `neutral`, `success`, `info`, `warning` o `danger`; `"primary"` por defecto. */
+		/** Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto` (el acento de la superficie en la que está); `"primary"` por defecto. */
 		color?: UIAvatarColor
 		/** Radio de la caja, de `none` a `full`; `"full"` (un círculo) por defecto. */
 		radius?: UIAvatarRadius

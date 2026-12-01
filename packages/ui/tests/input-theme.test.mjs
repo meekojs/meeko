@@ -7,14 +7,18 @@ import { compile } from '../../meeko/dist/compiler.js'
 import { createRoot, provide } from '../../meeko/dist/index.js'
 import { checkboxTheme } from '../dist/app/components/Checkbox/theme.js'
 import { comboboxTheme } from '../dist/app/components/Combobox/theme.js'
+import { dateRangeTheme } from '../dist/app/components/DateRange/theme.js'
 import { fieldTheme } from '../dist/app/components/Field/theme.js'
 import { inputControlTheme, inputRevealTheme, inputTheme } from '../dist/app/components/Input/theme.js'
 import { radioGroupTheme } from '../dist/app/components/RadioGroup/theme.js'
 import { segmentedControlTheme } from '../dist/app/components/SegmentedControl/theme.js'
 import { selectTheme } from '../dist/app/components/Select/theme.js'
+import { skeletonTheme } from '../dist/app/components/Skeleton/theme.js'
 import { sliderTheme } from '../dist/app/components/Slider/theme.js'
+import { statTheme } from '../dist/app/components/Stat/theme.js'
 import { switchTheme } from '../dist/app/components/Switch/theme.js'
 import { textareaTheme } from '../dist/app/components/Textarea/theme.js'
+import { themeToggleTheme } from '../dist/app/components/ThemeToggle/theme.js'
 import { variants as catalog } from '../dist/app/theme/base/variants.js'
 import { uiDefaultsKey } from '../dist/app/utils/defaults.js'
 import { validateDefaults } from '../dist/defaults.js'
@@ -77,7 +81,7 @@ const before = {
 }
 
 const treatments = ['outline', 'surface', 'soft', 'ghost']
-const colors = ['primary', 'secondary', 'neutral', 'success', 'info', 'warning', 'danger']
+const colors = ['primary', 'secondary', 'neutral', 'success', 'info', 'warning', 'danger', 'auto']
 
 test('without props UIInput, UITextarea and the trigger of a select keep the look they had before the migration', async (context) => {
 	const html = await render(context, '<UIInput name="q" /><UITextarea name="t" />')
@@ -195,7 +199,7 @@ test('the class of the instance is merged with Tailwind Merge and wins over the 
 	// The recipes with slots merge the class of each slot too.
 	const slotted = [
 		[checkboxTheme().input({ class: 'size-6' }), 'size-6', 'size-4'],
-		[switchTheme().input({ class: 'bg-red-500' }), 'bg-red-500', 'bg-control'],
+		[switchTheme().input({ class: 'bg-red-500' }), 'bg-red-500', 'bg-ui-control'],
 		[radioGroupTheme().options({ class: 'gap-6' }), 'gap-6', 'gap-2'],
 		[segmentedControlTheme().options({ class: 'rounded-none' }), 'rounded-none', 'rounded-lg'],
 		[fieldTheme().label({ class: 'text-lg' }), 'text-lg', 'text-sm/[inherit]'],
@@ -227,4 +231,47 @@ test('the removed appearance prop neither changes the look nor reaches the eleme
 	const html = await render(context, `<UIInput name="a" /><UIInput name="b" bind:appearance="{ variant: 'soft', color: 'danger', size: 'lg' }" />`)
 	const [plain, legacy] = classesOf(html, 'input')
 	assert.deepEqual(legacy, plain, 'appearance adds no class: the look is variant, color, size and radius')
+})
+
+test('the controls paint with the colors of their context, and none of the utilities of the old palette is left', () => {
+	const slots = (recipe, props) => Object.values(recipe(props)).flatMap((slot) => (typeof slot === 'function' ? slot().split(' ') : []))
+	const all = [
+		...inputTheme().split(' '),
+		...inputControlTheme().split(' '),
+		...textareaTheme().split(' '),
+		...inputRevealTheme().toggle().split(' '),
+		...slots(checkboxTheme),
+		...slots(switchTheme),
+		...slots(radioGroupTheme),
+		...slots(radioGroupTheme, { layout: 'segmented' }),
+		...slots(segmentedControlTheme),
+		...slots(sliderTheme),
+		...slots(dateRangeTheme),
+		...slots(themeToggleTheme),
+		...slots(themeToggleTheme, { mode: 'select' }),
+		...slots(fieldTheme),
+		...slots(skeletonTheme),
+		...slots(statTheme, { color: 'success' }),
+		...slots(statTheme, { color: 'danger' }),
+		...slots(markdownEditorTheme),
+	]
+	const old = /^(?:[a-z-]+:)*(?:\[[^\]]+\]:)?(?:text|bg|border|outline|accent)-(?:text|text-soft|border|border-strong|control-border|control|control-hover|control-active|surface|surface-raised|bg|primary|primary-soft|primary-soft-hover|primary-border|primary-text|primary-contrast|ring|(?:success|danger|warning|info)-(?:text|soft|\d+))(?:\/\d+)?$/
+	assert.deepEqual(
+		all.filter((name) => old.test(name) || name.includes('--ui-focus-ring-color') || name.includes('--ui-color-')),
+		[],
+	)
+	// A checked control, the thumb and the filled track read the accent of the context: inverted on a solid colored surface.
+	const checkbox = checkboxTheme().input().split(' ')
+	for (const name of ['checked:bg-ui-accent', 'checked:before:bg-ui-accent-foreground', 'checked:border-ui-accent', 'border-ui-border-strong']) assert.ok(checkbox.includes(name), name)
+	const track = switchTheme().input().split(' ')
+	for (const name of ['checked:bg-ui-accent', 'checked:border-ui-accent', 'checked:before:bg-ui-accent-foreground', 'before:bg-ui-muted', 'bg-ui-control']) assert.ok(track.includes(name), name)
+	const segment = radioGroupTheme({ layout: 'segmented' }).option().split(' ')
+	for (const name of ['has-checked:bg-ui-accent-soft', 'has-checked:text-ui-accent-text', 'has-focus-visible:outline-ui-focus/25']) assert.ok(segment.includes(name), name)
+	assert.ok(radioGroupTheme({ layout: 'segmented' }).options().split(' ').includes('border-ui-border-strong'))
+	const range = sliderTheme().input()
+	for (const name of ['accent-ui-accent', '[&::-webkit-slider-thumb]:bg-ui-accent-foreground', '[&::-moz-range-progress]:bg-ui-accent', '[&::-moz-range-track]:bg-ui-border-strong', 'focus-visible:outline-ui-focus/25']) assert.ok(range.includes(name), name)
+	assert.ok(range.includes('var(--ui-accent-9)_var(--slider-fill,0%),var(--ui-border-strong)'), 'the filled part of the track')
+	// The change of a stat keeps its meaning on any surface: the tone of its direction, not a color of the context.
+	assert.ok(statTheme({ color: 'success' }).delta().includes('tone-success') && statTheme({ color: 'danger' }).delta().includes('tone-danger'))
+	assert.ok(statTheme().delta().includes('text-ui-foreground'), 'no change is the text')
 })

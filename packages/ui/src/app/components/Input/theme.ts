@@ -1,9 +1,10 @@
 // The look of a text field: <UIInput> and, through `inputControlTheme`, the trigger of <UISelect> and <UICombobox>;
 // <UITextarea> lives in ../Textarea/theme.ts. A field is a form control: whatever its color, its border is the one of the
-// controls, `--ui-color-control-border`, with a contrast of 3:1 on every surface (tests/tokens.test.mjs), and an
-// invalid field (`aria-invalid="true"`) turns it to the danger color. The pair of `variant` and `color` of the
-// catalog (`appearance()`) paints the background, the text and the background under the pointer; a neutral
-// outline, the default, is the field of always: the background and the text of the controls. Each property is set
+// controls of its context, `--ui-border-strong`, with a contrast of 3:1 on its surface, and an invalid field
+// (`aria-invalid="true"`) turns it to the danger color. The pair of `variant` and `color` of the catalog
+// (`appearance()`) paints the background, the text and the background under the pointer; `color="auto"` is the
+// accent of the surface the field is on. A neutral outline, the default, is the field of always: the background and
+// the text of the controls of its context, so inside a colored surface it takes that surface's colors. Each property is set
 // by one part only: the height and the inline padding live in `size`, and the end padding makes room for the
 // button of `reveal`, or for the clear button of a `clearable` trigger. `defineTheme` merges the classes with
 // Tailwind Merge, so the `class` of the consumer wins over the one of the recipe.
@@ -11,6 +12,7 @@ import type { ThemeVariants } from '../../utils/theme'
 
 import { appearance } from '../../theme/base/appearance'
 import { fieldBox, fieldDisabled, fieldEnd, fieldLook, fieldStart, fieldStructure } from '../../theme/base/field'
+import { focusRingInset } from '../../theme/base/focus'
 import { defineTheme } from '../../utils/theme'
 
 /** Tratamientos que admite un campo: con borde (`outline`), con fondo tenue (`surface`, `soft`) o subrayado (`ghost`). */
@@ -97,7 +99,7 @@ export type InputThemeProps = ThemeVariants<typeof inputTheme>
 /** Tratamiento visual de un campo: `outline`, `surface`, `soft` o `ghost`. */
 export type UIInputVariant = NonNullable<InputThemeProps['variant']>
 
-/** Color semántico de un campo: `primary`, `secondary`, `neutral`, `success`, `info`, `warning` o `danger`. */
+/** Color de un campo: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`, el acento de la superficie en la que está. */
 export type UIInputColor = NonNullable<InputThemeProps['color']>
 
 /** Tamaño de un campo, de `xs` a `xl`, sobre los tokens `--ui-control-*`. */
@@ -117,8 +119,8 @@ export const inputRevealTheme = defineTheme({
 		base: 'relative block w-full',
 		toggle: [
 			'absolute inset-y-0 end-0 inline-flex cursor-pointer items-center justify-center',
-			'rounded-md [border:0] bg-transparent p-0 text-text-soft not-disabled:hover:text-text',
-			'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-(color:--ui-focus-ring-color) focus-visible:-outline-offset-(--ui-focus-ring-width) focus-visible:outline-solid',
+			'rounded-md [border:0] bg-transparent p-0 text-ui-muted not-disabled:hover:text-ui-foreground',
+			focusRingInset,
 			fieldDisabled,
 		],
 	},

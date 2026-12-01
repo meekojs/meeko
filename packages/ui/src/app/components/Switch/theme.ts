@@ -7,7 +7,7 @@ import { defineTheme } from '../../utils/theme'
 
 /**
  * Receta de `UISwitch`, con los slots `base` (el `<label>`), `input` (la pista), `content` y `description`. No
- * tiene variantes: activado, la pista lleva el color primario; inválido, el borde de peligro, también activado.
+ * tiene variantes: activado, la pista lleva el acento de su superficie (el color primario en la página); inválido, el borde de peligro, también activado.
  *
  * @example
  * ```ts
@@ -23,9 +23,9 @@ export const switchTheme = defineTheme({
 			...choiceInput,
 			'h-(--ui-switch-height) w-(--ui-switch-width) rounded-full',
 			// Unlike the box, an invalid switch keeps the danger border when checked.
-			'border-(length:--ui-border-width) border-solid border-control-border checked:border-primary aria-[invalid=true]:border-danger',
-			'bg-control group-hover:not-disabled:not-checked:bg-control-hover checked:bg-primary',
-			'before:m-0.5 before:block before:size-(--ui-switch-thumb) before:rounded-full before:bg-text-soft checked:before:bg-primary-contrast',
+			'border-(length:--ui-border-width) border-solid border-ui-border-strong checked:border-ui-accent aria-[invalid=true]:border-danger',
+			'bg-ui-control group-hover:not-disabled:not-checked:bg-ui-control-hover checked:bg-ui-accent',
+			'before:m-0.5 before:block before:size-(--ui-switch-thumb) before:rounded-full before:bg-ui-muted checked:before:bg-ui-accent-foreground',
 			'checked:before:[translate:var(--ui-switch-travel)] [&:dir(rtl)]:checked:before:[translate:calc(-1*var(--ui-switch-travel))]',
 			'before:transition-[translate] before:duration-(--ui-duration-fast) before:ease-out motion-reduce:before:transition-none motion-reduce:before:duration-0',
 		],

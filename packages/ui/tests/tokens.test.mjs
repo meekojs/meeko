@@ -108,12 +108,12 @@ test('every form control draws its border from --ui-color-control-border, not fr
 	assert.match(await recipe('button'), /controlBorder = \{ variant: 'outline', color: 'neutral', class: 'border-ui-border-strong /)
 	// The box of a checkbox or a radio, the track of a switch and the frame of a segmented group.
 	assert.match(await recipe('checkbox'), /const choiceBoxBorder = '[^']*border-solid border-ui-border-strong /)
-	assert.match(await recipe('switch'), /'border-\(length:--ui-border-width\) border-solid border-control-border checked:border-primary aria-\[invalid=true\]:border-danger'/)
-	assert.match(await recipe('radio-group'), /const segmentTrack = '[^']*border-solid border-control-border /)
+	assert.match(await recipe('switch'), /'border-\(length:--ui-border-width\) border-solid border-ui-border-strong checked:border-ui-accent aria-\[invalid=true\]:border-danger'/)
+	assert.match(await recipe('radio-group'), /const segmentTrack = '[^']*border-solid border-ui-border-strong /)
 	// The track of a slider, in WebKit and Blink and in Firefox.
 	const slider = await recipe('slider')
-	assert.match(slider, /\[&::-webkit-slider-runnable-track\]:\[background:[^\]]*var\(--ui-color-control-border\)/)
-	assert.match(slider, /\[&::-moz-range-track\]:bg-control-border/)
+	assert.match(slider, /\[&::-webkit-slider-runnable-track\]:\[background:[^\]]*var\(--ui-border-strong\)/)
+	assert.match(slider, /\[&::-moz-range-track\]:bg-ui-border-strong/)
 })
 
 /** The value of a token that points to a step, in a theme: `--ui-color-text` becomes a hex. */

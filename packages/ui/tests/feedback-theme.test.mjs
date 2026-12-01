@@ -20,12 +20,13 @@ const still = (color, variant) => [
 const classes = (value) => value.split(' ')
 
 test('every pair of variant and color of UIBadge and UIAvatar paints with the catalog, without the pointer states', () => {
+	// `auto` is a color like the others: the tone of the accent of the surface the chip is on, which it does not establish.
 	for (const [recipe, variants] of [
 		[badgeTheme, ['soft', 'solid', 'surface', 'outline']],
 		[avatarTheme, ['soft', 'solid', 'surface', 'outline']],
 	]) {
 		for (const variant of variants) {
-			for (const color of colors) {
+			for (const color of [...colors, 'auto']) {
 				if (recipe === badgeTheme && variant === 'soft' && color === 'neutral') continue
 				const base = classes(recipe({ variant, color }).base())
 				for (const name of still(color, variant)) assert.ok(base.includes(name), `${variant} ${color}: ${name} in ${base.join(' ')}`)
@@ -35,9 +36,9 @@ test('every pair of variant and color of UIBadge and UIAvatar paints with the ca
 	}
 })
 
-test('UIBadge is a neutral soft pill by default, with the semantic tokens and the border it always had', () => {
+test('UIBadge is a neutral soft pill by default, with the tokens of its context and the border it always had', () => {
 	const base = classes(badgeTheme().base())
-	for (const name of ['border-border', 'bg-control', 'text-text-soft', 'rounded-full', 'text-xs', 'leading-snug']) assert.ok(base.includes(name), name)
+	for (const name of ['border-ui-border', 'bg-ui-control', 'text-ui-muted', 'rounded-full', 'text-xs', 'leading-snug']) assert.ok(base.includes(name), name)
 	for (const name of ['border-transparent', 'bg-tone-3', 'text-tone-11']) assert.ok(!base.includes(name), `${name} gives way to the semantic tokens`)
 	// The old tones are the soft pairs: `accent` is primary.
 	assert.deepEqual(
@@ -81,9 +82,15 @@ test('UIAlert and UIToast are soft by default, with the border of step 7, and ne
 	assert.ok(classes(alertTheme({ variant: 'solid', color: 'danger' }).dismiss()).includes('hover:bg-gray-a4'), 'the close button of a solid keeps its contrast')
 })
 
-test('UISparkline paints step 11 of its color, the soft text when neutral, and the current color without one', () => {
-	for (const color of colors.filter((name) => name !== 'neutral')) assert.ok(classes(sparklineTheme({ color }).base()).includes(`text-${color}-11`), color)
-	assert.ok(classes(sparklineTheme({ color: 'neutral' }).base()).includes('text-text-soft'))
+test('UISparkline paints step 11 of the tone of its color, the muted text when neutral, and the current color without one', () => {
+	for (const color of colors.filter((name) => name !== 'neutral')) {
+		const base = classes(sparklineTheme({ color }).base())
+		assert.ok(base.includes(`tone-${color}`) && base.includes('text-tone-11'), color)
+	}
+	assert.ok(classes(sparklineTheme({ color: 'neutral' }).base()).includes('text-ui-muted'))
+	// `auto` is the accent of the surface the line is on.
+	const auto = classes(sparklineTheme({ color: 'auto' }).base())
+	assert.ok(auto.includes('tone-auto') && auto.includes('text-tone-11'), 'auto')
 	assert.ok(
 		!sparklineTheme()
 			.base()

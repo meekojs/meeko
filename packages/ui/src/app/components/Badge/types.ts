@@ -16,7 +16,7 @@ export type UIBadgeProps = UIThemeProps<
 	{
 		/** Tratamiento visual: `soft`, `solid`, `surface` u `outline`; `"soft"` por defecto. */
 		variant?: UIBadgeVariant
-		/** Color semántico: `primary`, `secondary`, `neutral`, `success`, `info`, `warning` o `danger`; `"neutral"` por defecto. */
+		/** Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto` (el acento de la superficie en la que está); `"neutral"` por defecto. */
 		color?: UIBadgeColor
 		/** Radio del contorno, de `none` a `full`; `"full"` por defecto. */
 		radius?: UIBadgeRadius

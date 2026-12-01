@@ -7,24 +7,26 @@
  * changes them, without classic.css or classic-dark.css.
  */
 .ui-markdown-editor {
-	--crepe-color-background: var(--ui-color-bg);
-	--crepe-color-on-background: var(--ui-color-text);
-	--crepe-color-surface: var(--ui-color-surface-raised);
-	--crepe-color-surface-low: var(--ui-color-control);
-	--crepe-color-on-surface: var(--ui-color-text);
-	--crepe-color-on-surface-variant: var(--ui-color-text-soft);
-	/* Crepe paints text and icons with it, so it needs the contrast of the soft text. */
-	--crepe-color-outline: var(--ui-color-text-soft);
-	--crepe-color-primary: var(--ui-color-primary-text);
-	--crepe-color-secondary: var(--ui-color-primary-soft);
-	--crepe-color-on-secondary: var(--ui-color-primary-text);
-	--crepe-color-inverse: var(--ui-color-text);
-	--crepe-color-on-inverse: var(--ui-color-bg);
-	--crepe-color-inline-code: var(--ui-color-text);
+	/* The colors of the context (surfaces.css): the editor follows the surface it is on, a card, a colored panel or the page. */
+	--crepe-color-background: var(--ui-surface);
+	--crepe-color-on-background: var(--ui-foreground);
+	--crepe-color-surface: var(--ui-surface);
+	--crepe-color-surface-low: var(--ui-control);
+	--crepe-color-on-surface: var(--ui-foreground);
+	--crepe-color-on-surface-variant: var(--ui-foreground-muted);
+	/* Crepe paints text and icons with it, so it needs the contrast of the muted text. */
+	--crepe-color-outline: var(--ui-foreground-muted);
+	--crepe-color-primary: var(--ui-accent-11);
+	--crepe-color-secondary: var(--ui-accent-3);
+	--crepe-color-on-secondary: var(--ui-accent-11);
+	--crepe-color-inverse: var(--ui-foreground);
+	--crepe-color-on-inverse: var(--ui-surface);
+	--crepe-color-inline-code: var(--ui-foreground);
+	/* An error is red whatever the surface, so it is not a color of the context. */
 	--crepe-color-error: var(--ui-color-danger-text);
-	--crepe-color-hover: var(--ui-color-control-hover);
-	--crepe-color-selected: var(--ui-color-selection);
-	--crepe-color-inline-area: var(--ui-color-control-hover);
+	--crepe-color-hover: var(--ui-hover);
+	--crepe-color-selected: var(--ui-accent-5);
+	--crepe-color-inline-area: var(--ui-control-hover);
 	--crepe-base-font-size: var(--ui-font-size-lg);
 	--crepe-font-title: var(--ui-font-sans);
 	--crepe-font-default: var(--ui-font-sans);
@@ -33,6 +35,31 @@
 	--crepe-shadow-2: var(--ui-shadow-md);
 	/* The height of the surface (MarkdownEditor/theme), from the first paint. */
 	--ui-editor-surface-height: var(--ui-markdown-editor-height, calc(var(--ui-space-24) * 5));
+}
+
+/*
+ * What floats over the text, and the block of code, are neutral raised panels, as the popovers of the components:
+ * they paint with the semantic colors of the page (the surface-raised one, a step above it in the dark theme) and
+ * not with those of the colored surface the editor may be on, so their text keeps its contrast there. The code of
+ * a block has its own tokens too (editor/crepe.ts).
+ */
+.ui-markdown-editor .milkdown :is(.milkdown-toolbar, .milkdown-slash-menu, .milkdown-link-preview > .link-preview, .milkdown-link-edit > .link-edit, .language-picker > .list-wrapper, .milkdown-code-block) {
+	--crepe-color-background: var(--ui-color-bg);
+	--crepe-color-on-background: var(--ui-color-text);
+	--crepe-color-surface: var(--ui-color-surface-raised);
+	--crepe-color-surface-low: var(--ui-color-control);
+	--crepe-color-on-surface: var(--ui-color-text);
+	--crepe-color-on-surface-variant: var(--ui-color-text-soft);
+	--crepe-color-outline: var(--ui-color-text-soft);
+	--crepe-color-primary: var(--ui-color-primary-text);
+	--crepe-color-secondary: var(--ui-color-primary-soft);
+	--crepe-color-on-secondary: var(--ui-color-primary-text);
+	--crepe-color-inverse: var(--ui-color-text);
+	--crepe-color-on-inverse: var(--ui-color-bg);
+	--crepe-color-inline-code: var(--ui-color-text);
+	--crepe-color-hover: var(--ui-color-control-hover);
+	--crepe-color-selected: var(--ui-color-selection);
+	--crepe-color-inline-area: var(--ui-color-control-hover);
 }
 
 /* Crepe -------------------------------------------------------------------------------------- */
@@ -97,7 +124,7 @@
 .ui-markdown-editor .milkdown .cm-content {
 	font-variant-ligatures: none;
 }
-/* What floats over the text has the edge of a popover: in dark a shadow alone does not separate it. */
+/* What floats over the text has the edge of a popover: in dark a shadow alone does not separate it. Neutral panels: the border is the semantic one. */
 .ui-markdown-editor .milkdown :is(.milkdown-toolbar, .milkdown-slash-menu, .milkdown-link-preview > .link-preview, .milkdown-link-edit > .link-edit, .language-picker > .list-wrapper) {
 	outline: var(--ui-border-width) solid var(--ui-color-border);
 	outline-offset: calc(var(--ui-border-width) * -1);
@@ -114,7 +141,7 @@
 }
 /* The HTML of a document is shown as data, not as the text of the author. */
 .ui-markdown-editor .milkdown span[data-type='html'] {
-	color: var(--ui-color-text-soft);
+	color: var(--ui-foreground-muted);
 	font-size: var(--ui-font-size-sm);
 	font-family: var(--crepe-font-code);
 }

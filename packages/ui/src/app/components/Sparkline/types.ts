@@ -21,7 +21,7 @@ export type UISparklineProps = UIThemeProps<
 		values: readonly number[]
 		/** Rellena el área bajo la línea, en el mismo color con poca opacidad. */
 		area?: boolean
-		/** Color semántico de la línea, el paso 11 de su escala (`neutral`, el texto suave); sin él, `currentColor`. */
+		/** Color de la línea, el paso 11 de su escala (`neutral`, el texto suave; `auto`, el acento de la superficie en la que está); sin él, `currentColor`. */
 		color?: UISparklineColor
 		/** Mínimo del eje vertical, como `0`; por defecto, el menor valor. */
 		min?: number

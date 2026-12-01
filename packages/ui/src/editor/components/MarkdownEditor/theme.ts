@@ -20,34 +20,34 @@ import { defineTheme } from '../../../app/utils/theme'
  */
 export const markdownEditorTheme = defineTheme({
 	slots: {
-		base: 'flex min-w-0 flex-col gap-2 font-sans text-text',
+		base: 'flex min-w-0 flex-col gap-2 font-sans text-ui-foreground',
 		bar: 'flex min-h-(--ui-control-height-md) flex-wrap items-center gap-x-3 gap-y-2',
 		label: 'text-md leading-snug font-medium',
-		tools: 'flex items-center gap-2 text-xs/[inherit] text-text-soft',
-		modes: 'ms-auto inline-flex gap-0.5 rounded-md bg-control p-0.5',
+		tools: 'flex items-center gap-2 text-xs/[inherit] text-ui-muted',
+		modes: 'ms-auto inline-flex gap-0.5 rounded-md bg-ui-control p-0.5',
 		mode: [
 			'min-h-[calc(var(--ui-control-height-sm)-var(--ui-space-1))] cursor-pointer rounded-sm [border:0] px-2 py-0',
-			'bg-transparent text-text-soft hover:text-text aria-pressed:bg-bg aria-pressed:text-text',
+			'bg-transparent text-ui-muted hover:text-ui-foreground aria-pressed:bg-ui-surface aria-pressed:text-ui-foreground',
 			'[font-family:inherit] text-xs/[inherit] font-medium',
 			'transition-[background-color,color] duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none motion-reduce:duration-0',
 			focusRing,
 		],
-		notice: 'm-0 rounded-md bg-warning-soft px-3 py-2 text-sm/[inherit] text-warning-text',
+		notice: 'tone-warning m-0 rounded-md bg-tone-3 px-3 py-2 text-sm/[inherit] text-tone-11',
 		// The height is set from the first paint: the marker, Crepe and the text area scroll inside it. Its value,
 		// with the public --ui-markdown-editor-height, lives in markdown-editor.css: the sheet of every app holds
 		// these classes, and nothing in it names the editor.
 		surface: [
 			'relative box-border h-(--ui-editor-surface-height) overflow-hidden',
-			'rounded-lg border-(length:--ui-border-width) border-border-strong bg-bg',
-			'focus-within:outline-(length:--ui-focus-ring-width) focus-within:outline-solid focus-within:outline-(color:--ui-focus-ring-color) focus-within:outline-offset-(--ui-focus-ring-offset)',
+			'rounded-lg border-(length:--ui-border-width) border-ui-border-strong bg-ui-surface',
+			'focus-within:outline-(length:--ui-focus-ring-width) focus-within:outline-solid focus-within:outline-ui-focus/25 contrast-more:focus-within:outline-ui-focus focus-within:outline-offset-(--ui-focus-ring-offset)',
 		],
 		marker: 'grid content-start gap-3 p-6',
-		markerText: 'text-sm/[inherit] text-text-soft',
-		markerLine: 'h-3 rounded-xs bg-control',
+		markerText: 'text-sm/[inherit] text-ui-muted',
+		markerLine: 'h-3 rounded-xs bg-ui-control',
 		host: 'h-full overflow-auto overscroll-contain',
 		code: [
-			'box-border block size-full resize-none [border:0] bg-bg p-4 outline-0',
-			'font-mono text-sm leading-relaxed text-text [font-variant-ligatures:none] [tab-size:2]',
+			'box-border block size-full resize-none [border:0] bg-ui-surface p-4 outline-0',
+			'font-mono text-sm leading-relaxed text-ui-foreground [font-variant-ligatures:none] [tab-size:2]',
 		],
 	},
 })
