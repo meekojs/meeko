@@ -1,45 +1,55 @@
 <script lang="ts">
-	import { examples } from '../../utils/examples'
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
 </script>
 
 <template>
 	<DocsPage
-		title="View Transitions"
-		description="Conecta una superficie de lista y detalle con la API nativa del navegador."
+		bind:title="t('transitions.title')"
+		bind:description="t('transitions.description')"
+		bind:locale="locale"
 	>
-		<p>Al abrir el proyecto, su card se transforma en la vista de detalle mediante la API nativa del navegador.</p>
+		<p>{t('transitions.intro')}</p>
 		<div class="docs-grid">
 			<UICard
-				title="Proyecto Aurora"
-				description="Sitio web del equipo"
 				class="view-transition-demo-project"
+				bind:title="t('transitions.project.title')"
+				bind:description="t('transitions.project.description')"
 			>
-				<p>Una misma superficie, dos vistas. La navegación conserva la identidad visual del proyecto.</p>
+				<p>{t('transitions.project.summary')}</p>
 				<snippet name="footer">
 					<UILink
 						to="/transitions/project"
 						variant="outline"
 						color="neutral"
 					>
-						Ver proyecto
+						{t('transitions.project.open')}
 					</UILink>
 				</snippet>
 			</UICard>
 		</div>
 		<p>
-			También puedes
-			<MeekoLink
-				to="/transitions/project"
-				data-meeko-view-transition="false"
-			>
-				abrir sin transición</MeekoLink
-			>.
+			<I18nT key="transitions.without">
+				<snippet
+					name="link"
+					params="text"
+				>
+					<MeekoLink
+						to="/transitions/project"
+						data-meeko-view-transition="false"
+					>
+						{text}
+					</MeekoLink>
+				</snippet>
+			</I18nT>
 		</p>
-		<h2>Configuración</h2>
-		<p>Esta función pertenece al framework, no al módulo UI. Requiere soporte del navegador y respeta movimiento reducido; la navegación sigue funcionando cuando no puede animarse.</p>
+		<h2>{t('transitions.configuration')}</h2>
+		<p>{t('transitions.framework')}</p>
 		<DocsCode
-			label="Configuración, CSS y enlace"
-			bind:code="examples.transitions"
+			bind:code="code.transitions"
+			bind:label="t('transitions.codeLabel')"
 		/>
 	</DocsPage>
 </template>

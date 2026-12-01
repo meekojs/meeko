@@ -1,0 +1,38 @@
+{
+	"name": {
+		"es": "Nombre común; sin él, el de `field` o uno generado.",
+		"en": "Common name; without it, the one of `field` or a generated one."
+	},
+	"legend": {
+		"es": "Etiqueta del grupo.",
+		"en": "Label of the group."
+	},
+	"options": {
+		"es": "Opciones en orden de lectura.",
+		"en": "Options in reading order."
+	},
+	"required": {
+		"es": "Selección obligatoria.",
+		"en": "Required selection."
+	},
+	"field": {
+		"es": "El campo de `useForm` (`form.field('x')`): su señal sustituye al modelo, y da el `name` de los radios (salvo con `name`), su `aria-invalid` y el `aria-describedby` del `<fieldset>`.",
+		"en": "The `useForm` field (`form.field('x')`): its signal replaces the model, and it gives the `name` of the radios (except with `name`), its `aria-invalid` and the `aria-describedby` of the `<fieldset>`."
+	},
+	"layout": {
+		"es": "Disposición: una lista de radios (`default`, por defecto) o un control segmentado (`segmented`).",
+		"en": "Layout: a list of radios (`default`, the default) or a segmented control (`segmented`)."
+	},
+	"class": {
+		"es": "Clases adicionales del `<fieldset>`; equivale a `ui.base`.",
+		"en": "Additional classes of the `<fieldset>`; the same as `ui.base`."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `base`, `legend`, `options`, `option`, `input`.",
+		"en": "Additional classes of each slot: `base`, `legend`, `options`, `option`, `input`."
+	},
+	"atributos": {
+		"es": "Los demás atributos, como `lang` o `dir`, llegan a la raíz.",
+		"en": "The other attributes, such as `lang` or `dir`, reach the root."
+	}
+}

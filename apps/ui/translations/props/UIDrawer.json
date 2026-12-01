@@ -1,0 +1,34 @@
+{
+	"title": {
+		"es": "Título visible y nombre accesible del panel.",
+		"en": "Visible title and accessible name of the panel."
+	},
+	"id": {
+		"es": "`id` del `<dialog>`; por defecto, uno generado.",
+		"en": "`id` of the `<dialog>`; a generated one by default."
+	},
+	"side": {
+		"es": "Lado por el que entra; `\"start\"` por defecto.",
+		"en": "Side it enters from; `\"start\"` by default."
+	},
+	"triggerLabel": {
+		"es": "Texto del botón que abre el panel.",
+		"en": "Text of the button that opens the panel."
+	},
+	"closeLabel": {
+		"es": "`aria-label` del botón de cierre.",
+		"en": "`aria-label` of the close button."
+	},
+	"closedBy": {
+		"es": "Cómo se cierra el panel; `\"any\"` por defecto.",
+		"en": "How the panel closes; `\"any\"` by default."
+	},
+	"closeOnNavigate": {
+		"es": "Seguir un enlace del panel lo cierra; `true` por defecto.",
+		"en": "Following a link of the panel closes it; `true` by default."
+	},
+	"class": {
+		"es": "Clases adicionales del `<dialog>`; equivale a `ui.base`.",
+		"en": "Additional classes of the `<dialog>`; the same as `ui.base`."
+	}
+}

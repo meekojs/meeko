@@ -1,0 +1,46 @@
+{
+	"title": {
+		"es": "Título de la sección.",
+		"en": "Title of the section."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	},
+	"description": {
+		"es": "Descripción de la sección.",
+		"en": "Description of the section."
+	},
+	"color": {
+		"es": "Color semántico: `primary`, `secondary`, `neutral`, `success`, `info`, `warning` o `danger`; `\"neutral\"` por defecto.",
+		"en": "Semantic color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning` or `danger`; `\"neutral\"` by default."
+	},
+	"variant": {
+		"es": "Tratamiento visual: `surface`, `outline`, `soft`, `subtle`, `solid`, `glass` o `plain`; `\"surface\"` por defecto. `plain` no pinta fondo, borde ni color.",
+		"en": "Visual treatment: `surface`, `outline`, `soft`, `subtle`, `solid`, `glass` or `plain`; `\"surface\"` by default. `plain` paints no background, border or color."
+	},
+	"radius": {
+		"es": "Radio del contorno, de `none` a `full`; `\"lg\"` por defecto.",
+		"en": "Radius of the outline, from `none` to `full`; `\"lg\"` by default."
+	},
+	"elevation": {
+		"es": "Sombra, de `none` a `2xl`; sin ella, ninguna.",
+		"en": "Shadow, from `none` to `2xl`; none without it."
+	},
+	"density": {
+		"es": "Espacio predeterminado entre el contenido y el borde.",
+		"en": "Default space between the content and the edge."
+	},
+	"padding": {
+		"es": "Padding explícito; gana sobre density.",
+		"en": "Explicit padding; wins over density."
+	},
+	"actionsWrap": {
+		"es": "Dónde van las acciones del snippet `actions` respecto al título: `inline` (por defecto) a su lado, `below` siempre debajo y `auto` debajo cuando la cabecera es más estrecha que el tamaño de contenedor `card-narrow` del tema (24rem). Es CSS puro, con una container query sobre la cabecera, así que no salta al hidratar, y el orden del DOM no cambia: título, descripción y acciones. Con `auto` la cabecera no aporta ancho intrínseco a la card. Admite `ui.defaults.card.actionsWrap`.",
+		"en": "Where the actions of the `actions` snippet go relative to the title: `inline` (default) beside it, `below` always underneath and `auto` underneath when the header is narrower than the `card-narrow` container size of the theme (24rem). It is pure CSS, with a container query on the header, so it does not jump on hydration, and the DOM order does not change: title, description and actions. With `auto` the header adds no intrinsic width to the card. Supports `ui.defaults.card.actionsWrap`."
+	},
+	"headingId": {
+		"es": "`id` del título, que también recibe `tabindex=\"-1\"`: sirve para llevarle el foco desde código.",
+		"en": "`id` of the title, which also gets `tabindex=\"-1\"`: it lets you move focus to it from code."
+	}
+}

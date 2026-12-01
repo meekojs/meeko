@@ -95,4 +95,13 @@ export type UIButtonProps = ((UIButtonAnchorProps & UIToggleLinkState) | (UIButt
 		readonly iconOnly?: boolean
 		/** Nombre accesible, necesario para iconOnly. */
 		readonly ariaLabel?: string
-	} & ({ readonly iconOnly?: false; readonly ariaLabel?: string } | { readonly iconOnly?: boolean; readonly ariaLabel: string } | { readonly iconOnly?: boolean; readonly 'aria-label': string; readonly ariaLabel?: string })
+	} & (
+		| { readonly iconOnly?: false; readonly ariaLabel?: string }
+		| { readonly iconOnly?: boolean; readonly ariaLabel: string }
+		| {
+				/** Nombre accesible, alternativa a `ariaLabel`. */
+				readonly 'aria-label': string
+				readonly iconOnly?: boolean
+				readonly ariaLabel?: string
+		  }
+	)

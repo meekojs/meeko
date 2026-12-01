@@ -1,0 +1,42 @@
+{
+	"label": {
+		"es": "Etiqueta visible.",
+		"en": "Visible label."
+	},
+	"description": {
+		"es": "Descripción del campo.",
+		"en": "Description of the field."
+	},
+	"hint": {
+		"es": "Ayuda adicional, conservada al mostrar un error.",
+		"en": "Additional help, kept when an error is shown."
+	},
+	"counter": {
+		"es": "Contador presentado por la aplicación.",
+		"en": "Counter painted by the application."
+	},
+	"error": {
+		"es": "Mensaje de validación; gana al de `field`.",
+		"en": "Validation message; it wins over the one of `field`."
+	},
+	"required": {
+		"es": "Indicación visual de obligatoriedad.",
+		"en": "Visual indication that the field is required."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	},
+	"id": {
+		"es": "ID del control. ID del control; sin él, el de `field`.",
+		"en": "ID of the control. ID of the control; without it, the one of `field`."
+	},
+	"field": {
+		"es": "El campo de `useForm` (`form.field('x')`): su `id`, si no hay `id`, y su mensaje de error, si no hay `error`.",
+		"en": "The `useForm` field (`form.field('x')`): its `id`, if there is no `id`, and its error message, if there is no `error`."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `base`, `label`, `description`, `error`, `meta`, `hint`, `counter`.",
+		"en": "Additional classes of each slot: `base`, `label`, `description`, `error`, `meta`, `hint`, `counter`."
+	}
+}

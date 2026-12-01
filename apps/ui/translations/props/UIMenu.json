@@ -1,0 +1,50 @@
+{
+	"items": {
+		"es": "Ítems y separadores, en orden; los del snippet `default` van detrás.",
+		"en": "Items and separators, in order; those of the `default` snippet go after them."
+	},
+	"triggerLabel": {
+		"es": "Texto del botón disparador, seguido de un chevron.",
+		"en": "Text of the trigger button, followed by a chevron."
+	},
+	"ariaLabel": {
+		"es": "Nombre accesible del disparador. Sin `triggerLabel` ni snippet `trigger`, por defecto el texto `menu.trigger` de los mensajes («Más acciones»).",
+		"en": "Accessible name of the trigger. Without `triggerLabel` or a `trigger` snippet, by default the `menu.trigger` text of the messages (“More actions”)."
+	},
+	"label": {
+		"es": "`aria-label` de la lista. Sin ella, el menú se nombra con su disparador.",
+		"en": "`aria-label` of the list. Without it, the menu is named by its trigger."
+	},
+	"variant": {
+		"es": "Tratamiento del disparador, el de `<UIButton>`: `\"surface\"` por defecto, `\"ghost\"` en el de sólo icono.",
+		"en": "Look of the trigger, that of `<UIButton>`: `\"surface\"` by default, `\"ghost\"` on the icon-only one."
+	},
+	"color": {
+		"es": "Color del disparador, el de `<UIButton>`; `\"neutral\"` por defecto.",
+		"en": "Color of the trigger, that of `<UIButton>`; `\"neutral\"` by default."
+	},
+	"size": {
+		"es": "Tamaño del disparador; `\"md\"` por defecto.",
+		"en": "Size of the trigger; `\"md\"` by default."
+	},
+	"disabled": {
+		"es": "Desactiva el disparador.",
+		"en": "Disables the trigger."
+	},
+	"placement": {
+		"es": "Dónde se abre respecto al disparador; `\"bottom-start\"` por defecto.",
+		"en": "Where it opens relative to the trigger; `\"bottom-start\"` by default."
+	},
+	"offset": {
+		"es": "Separación en píxeles entre el disparador y la lista; `4` por defecto.",
+		"en": "Distance in pixels between the trigger and the list; `4` by default."
+	},
+	"triggerId": {
+		"es": "`id` del disparador; por defecto, uno de `useId`. Con el snippet `anchor`, el `id` que lleva.",
+		"en": "`id` of the trigger; by default, one from `useId`. With the `anchor` snippet, the `id` it carries."
+	},
+	"class": {
+		"es": "Clases adicionales de la lista, el elemento con `popover`; equivale a `ui.base`.",
+		"en": "Additional classes of the list, the element with `popover`; the same as `ui.base`."
+	}
+}

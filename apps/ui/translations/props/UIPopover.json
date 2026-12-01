@@ -1,0 +1,46 @@
+{
+	"mode": {
+		"es": "`\"auto\"` (por defecto), `\"manual\"` o `\"hint\"`; véase {@link PopoverMode}.",
+		"en": "`\"auto\"` (the default), `\"manual\"` or `\"hint\"`; see {@link PopoverMode}."
+	},
+	"placement": {
+		"es": "Dónde se abre respecto al disparador; `\"bottom-start\"` por defecto.",
+		"en": "Where it opens relative to the trigger; `\"bottom-start\"` by default."
+	},
+	"offset": {
+		"es": "Separación en píxeles entre el disparador y el contenido; `0` por defecto.",
+		"en": "Distance in pixels between the trigger and the content; `0` by default."
+	},
+	"role": {
+		"es": "Patrón ARIA del contenido; con `mode=\"hint\"`, `\"tooltip\"` por defecto.",
+		"en": "ARIA pattern of the content; with `mode=\"hint\"`, `\"tooltip\"` by default."
+	},
+	"label": {
+		"es": "`aria-label` del contenido. Sin ella, un menú o un diálogo se nombran con el disparador.",
+		"en": "`aria-label` of the content. Without it, a menu or a dialog is named by the trigger."
+	},
+	"class": {
+		"es": "Clases del contenido, el elemento con `popover`.",
+		"en": "Classes of the content, the element with `popover`."
+	},
+	"triggerClass": {
+		"es": "Clases del `<button>` disparador que pinta Meeko.",
+		"en": "Classes of the trigger `<button>` that Meeko paints."
+	},
+	"triggerId": {
+		"es": "`id` del disparador; por defecto, uno de `useId`. Con un disparador propio, el `id` que lleva.",
+		"en": "`id` of the trigger; by default, one from `useId`. With a trigger of your own, the `id` it carries."
+	},
+	"matchWidth": {
+		"es": "Con `true`, el contenido mide al menos lo que el disparador (`anchor-size(width)`).",
+		"en": "With `true`, the content is at least as wide as the trigger (`anchor-size(width)`)."
+	},
+	"delay": {
+		"es": "Con `mode=\"hint\"`, milisegundos que el puntero espera sobre el disparador antes de abrir; `300` por defecto.",
+		"en": "With `mode=\"hint\"`, milliseconds the pointer waits over the trigger before opening; `300` by default."
+	},
+	"closeDelay": {
+		"es": "Con `mode=\"hint\"`, milisegundos antes de cerrar al salir el puntero; `150` por defecto.",
+		"en": "With `mode=\"hint\"`, milliseconds before closing when the pointer leaves; `150` by default."
+	}
+}

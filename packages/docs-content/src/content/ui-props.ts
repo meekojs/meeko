@@ -27,16 +27,21 @@ export interface UIPropRow {
 export type UIPropLocale = 'en' | 'es'
 
 /** A row as read from the sources: a prop, the slots of `ui`, or the attributes the root receives. */
-type SourceRow = (UIPropRow & { readonly kind: 'prop'; readonly required: boolean }) | { readonly kind: 'ui'; readonly slots: readonly string[] } | { readonly kind: 'attributes' }
+type SourceRow = (UIPropRow & { readonly kind: 'prop'; readonly required: boolean }) | { readonly kind: 'model'; readonly name: string; readonly type: string; readonly default?: string } | { readonly kind: 'ui'; readonly slots: readonly string[] } | { readonly kind: 'attributes' }
 
 /** The English text of each prop description, with the Spanish it was translated from: `UIPage.layout`. */
 export type UIPropTranslations = Readonly<Record<string, Readonly<Record<string, { readonly es: string; readonly en: string }>>>>
 
-/** The tables in every language, and the descriptions whose English is missing or was written for another text. */
+/**
+ * The tables in every language; the descriptions whose English is missing or was written for another text; and
+ * the props that come from a variant of the recipe without a declaration of their own (`VariantProps` gives them
+ * no JSDoc, so neither the editor nor the table could describe them).
+ */
 export interface UIPropTables {
 	readonly tables: Readonly<Record<UIPropLocale, Readonly<Record<string, readonly UIPropRow[]>>>>
 	readonly missing: readonly string[]
 	readonly outdated: readonly string[]
+	readonly undeclared: readonly string[]
 }
 
 /** The components that have no props, so no table: `<UIApp>` only hosts the modals. */
@@ -65,14 +70,16 @@ export function readUIPropTranslations(): UIPropTranslations {
 const uiFolder = 'packages/ui'
 
 /** The rows the generator writes itself, in each language. */
-const generatedText: Record<UIPropLocale, { required: string; slots: (names: string) => string; attributes: UIPropRow }> = {
+const generatedText: Record<UIPropLocale, { required: string; model: (binding: string) => string; slots: (names: string) => string; attributes: UIPropRow }> = {
 	es: {
 		required: 'Obligatoria.',
+		model: (binding) => `Modelo: enlaza una señal con \`${binding}\`.`,
 		slots: (names) => `Clases adicionales de cada slot: ${names}.`,
 		attributes: { name: 'atributos', type: 'HTML', description: 'Los demás atributos, como `lang` o `dir`, llegan a la raíz.' },
 	},
 	en: {
 		required: 'Required.',
+		model: (binding) => `Model: bind a signal with \`${binding}\`.`,
 		slots: (names) => `Additional classes of each slot: ${names}.`,
 		attributes: { name: 'attributes', type: 'HTML', description: 'The other attributes, such as `lang` or `dir`, reach the root.' },
 	},
@@ -121,6 +128,26 @@ function propDefaults(ts: typeof TS, file: string): Map<string, string> {
 	return defaults
 }
 
+/** The models of a component, `defineModel<T>(name?, { default })`: `model` binds the unnamed one, `model:name` the others. */
+function componentModels(ts: typeof TS, file: string): SourceRow[] {
+	const script = /<script\b[^>]*lang="ts"[^>]*>([\s\S]*?)<\/script>/.exec(readFileSync(file, 'utf8'))?.[1] ?? ''
+	const source = ts.createSourceFile(file, script, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
+	const models: SourceRow[] = []
+	const visit = (node: TS.Node): void => {
+		if (ts.isCallExpression(node) && node.expression.getText() === 'defineModel') {
+			const [first, second] = node.arguments
+			const name = first && ts.isStringLiteral(first) ? first.text : undefined
+			const options = [first, second].find((argument) => argument && ts.isObjectLiteralExpression(argument)) as TS.ObjectLiteralExpression | undefined
+			const initial = options?.properties.find((property): property is TS.PropertyAssignment => ts.isPropertyAssignment(property) && property.name.getText() === 'default')?.initializer
+			const value = initial === undefined ? undefined : ts.isStringLiteral(initial) ? initial.text : initial.getText().replace(/\s+as\s+.*$/, '')
+			models.push({ kind: 'model', name: name === undefined ? 'model' : `model:${name}`, type: node.typeArguments?.[0]?.getText() ?? 'unknown', ...(value === undefined ? {} : { default: value }) })
+		}
+		ts.forEachChild(node, visit)
+	}
+	visit(source)
+	return models
+}
+
 /**
  * A type as the table writes it: a union of literals spelled out (`docs | dashboard | landing`), and any other
  * type as its declaration writes it (`UIBrand`, `readonly UINavigationLink[]`), without the `undefined` of an
@@ -135,7 +162,7 @@ function typeText(ts: typeof TS, checker: TS.TypeChecker, type: TS.Type, declara
 }
 
 /** The rows of each component as its sources give them, in Spanish. */
-async function sourceRows(components: readonly string[]): Promise<Record<string, SourceRow[]>> {
+async function sourceRows(components: readonly string[], undeclared: string[]): Promise<Record<string, SourceRow[]>> {
 	const ts = (await import('@typescript/typescript6')).default
 	const root = repositoryRoot()
 	const parsed = ts.getParsedCommandLineOfConfigFile(
@@ -152,7 +179,7 @@ async function sourceRows(components: readonly string[]): Promise<Record<string,
 	const files = componentFiles(root)
 	// The props type of a component lives in the types.ts beside it (`UIContainerProps`, even if
 	// @meekojs/ui/runtime does not export it) or, for an older one, comes from the runtime entry.
-	const typeFiles = [...files.values()].map((file) => file.replace(/Index\.meeko$/, 'types.ts')).filter((file) => existsSync(file))
+	const typeFiles = [...files.values()].flatMap((file) => ['types.ts', 'theme.ts'].map((name) => file.replace(/Index\.meeko$/, name))).filter((file) => existsSync(file))
 	const entry = `${root}/${uiFolder}/src/runtime.ts`
 	const program = ts.createProgram([entry, ...typeFiles], { ...parsed.options, noEmit: true })
 	const checker = program.getTypeChecker()
@@ -170,12 +197,15 @@ async function sourceRows(components: readonly string[]): Promise<Record<string,
 		if (!symbol) throw new Error(`${component}: neither its types.ts nor @meekojs/ui/runtime export ${component}Props`)
 		const type = checker.getDeclaredTypeOfSymbol(symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol)
 		const defaults = propDefaults(ts, file)
+		// The variants of the recipes of the component: the properties of the `<Name>ThemeProps` of its theme.ts.
+		const variants = new Set([...exportsOf(file.replace(/Index\.meeko$/, 'theme.ts')).values()].filter((exported) => exported.name.endsWith('ThemeProps')).flatMap((exported) => checker.getPropertiesOfType(checker.getDeclaredTypeOfSymbol(exported)).map((variant) => variant.name)))
 		const rows: SourceRow[] = []
 		let attributes = false
 		for (const property of checker.getPropertiesOfType(type)) {
 			const declaration = (property.getDeclarations() ?? []).find(own)
 			if (!declaration) {
-				attributes = true
+				if (variants.has(property.name)) undeclared.push(`${component}.${property.name}`)
+				else attributes = true
 				continue
 			}
 			const propertyType = checker.getTypeOfSymbol(property)
@@ -192,7 +222,12 @@ async function sourceRows(components: readonly string[]): Promise<Record<string,
 			const value = defaults.get(property.name)
 			rows.push({
 				kind: 'prop',
-				required: !(property.flags & ts.SymbolFlags.Optional),
+				// Required only if every alternative of a union asks for it: `aria-label` of <UIButton> is required in
+				// one (an icon button without `ariaLabel`), not in the others.
+				required: (type.isUnion() ? type.types : [type]).every((member) => {
+					const own = checker.getPropertyOfType(member, property.name)
+					return own !== undefined && !(own.flags & ts.SymbolFlags.Optional)
+				}),
 				name: property.name,
 				type: typeText(ts, checker, propertyType, declaration),
 				description: ts.displayPartsToString(property.getDocumentationComment(checker)).replace(/\s+/g, ' ').trim(),
@@ -200,6 +235,9 @@ async function sourceRows(components: readonly string[]): Promise<Record<string,
 				...(since ? { since } : {}),
 			})
 		}
+		// The models go after the props and before `ui`, which the props loop added last.
+		const at = rows.findIndex((row) => row.kind === 'ui')
+		rows.splice(at === -1 ? rows.length : at, 0, ...componentModels(ts, file))
 		if (attributes) rows.push({ kind: 'attributes' })
 		tables[component] = rows
 	}
@@ -213,7 +251,8 @@ async function sourceRows(components: readonly string[]): Promise<Record<string,
  * English table: ui-props.test.ts rejects both.
  */
 export async function uiPropTables(components: readonly string[], translations: UIPropTranslations): Promise<UIPropTables> {
-	const sources = await sourceRows(components)
+	const undeclared: string[] = []
+	const sources = await sourceRows(components, undeclared)
 	const missing: string[] = []
 	const outdated: string[] = []
 	const tables = { es: {}, en: {} } as Record<UIPropLocale, Record<string, UIPropRow[]>>
@@ -221,6 +260,7 @@ export async function uiPropTables(components: readonly string[], translations: 
 		for (const [component, rows] of Object.entries(sources)) {
 			tables[locale][component] = rows.map((row): UIPropRow => {
 				if (row.kind === 'attributes') return generatedText[locale].attributes
+				if (row.kind === 'model') return { name: row.name, type: row.type, description: generatedText[locale].model(row.name), ...(row.default === undefined ? {} : { default: row.default }) }
 				if (row.kind === 'ui') return { name: 'ui', type: `{ ${row.slots.map((slot) => `${slot}?`).join(', ')} }`, description: generatedText[locale].slots(row.slots.map((slot) => `\`${slot}\``).join(', ')) }
 				const { kind: _kind, required, ...prop } = row
 				const translation = translations[component]?.[prop.name]
@@ -232,7 +272,7 @@ export async function uiPropTables(components: readonly string[], translations: 
 			})
 		}
 	}
-	return { tables, missing, outdated }
+	return { tables, missing, outdated, undeclared }
 }
 
 /** A string as a single-quoted TypeScript literal. */

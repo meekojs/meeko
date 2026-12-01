@@ -1,0 +1,34 @@
+{
+	"label": {
+		"es": "Etiqueta visible y accesible.",
+		"en": "Visible and accessible label."
+	},
+	"description": {
+		"es": "Ayuda asociada al control.",
+		"en": "Help associated with the control."
+	},
+	"invalid": {
+		"es": "Estado de validación.",
+		"en": "Validation state."
+	},
+	"describedBy": {
+		"es": "Identificadores de ayuda adicionales.",
+		"en": "Additional help identifiers."
+	},
+	"field": {
+		"es": "El campo de `useForm` (`form.field('x')`): su señal sustituye al modelo, y da el `id`, el `name`, `aria-invalid` y `aria-describedby` que no lleguen por props. Admite el campo de una clave opcional (`boolean | undefined`), que se pinta desmarcado mientras vale `undefined`.",
+		"en": "The `useForm` field (`form.field('x')`): its signal replaces the model, and it gives the `id`, the `name`, `aria-invalid` and `aria-describedby` that do not arrive through props. It accepts the field of an optional key (`boolean | undefined`), which is painted unchecked while it is `undefined`."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz (`<label>`); equivale a `ui.base`.",
+		"en": "Additional classes of the root element (`<label>`); the same as `ui.base`."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `content`, `description`, `base`, `input`.",
+		"en": "Additional classes of each slot: `content`, `description`, `base`, `input`."
+	},
+	"atributos": {
+		"es": "Los demás atributos, como `lang` o `dir`, llegan a la raíz.",
+		"en": "The other attributes, such as `lang` or `dir`, reach the root."
+	}
+}

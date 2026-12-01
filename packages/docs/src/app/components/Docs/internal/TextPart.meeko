@@ -1,22 +1,33 @@
 <script lang="ts">
+	import { useI18n } from '@meekojs/i18n'
+
 	// A part of a <DocsText> sentence: plain text, an inline element or a link, with no whitespace of its own.
-	const props = defineProps<{ tag?: string | undefined; text: string; href?: RouteId | `https://${string}` | undefined }>()
+	import type { DocsTextLink } from './text-link'
+
+	const props = defineProps<{ tag?: string | undefined; text: string; href?: DocsTextLink | undefined }>()
+
+	const i18n = useI18n()
 
 	const inline = ['code', 'strong', 'em', 'kbd'] as const
 	// The element of an inline tag, narrowed to the ones it paints: `is` takes only known tags.
 	const element = (tag: string | undefined) => inline.find((name) => name === tag)
-	const external = (href: string) => href.startsWith('https://')
-	// What <MeekoLink> takes: the URLs go to a plain <a>.
-	const route = (href: RouteId | `https://${string}` | undefined) => href as RouteId
+	// A route without anchor goes to <MeekoLink>; the rest to a plain <a>: <MeekoLink> takes no anchor.
+	const isRoute = (href: string) => href.startsWith('/') && !href.includes('#')
+	const route = (href: DocsTextLink | undefined) => href as RouteId
+	// A route with an anchor, localized as <MeekoLink> would (`/en/theming#messages`); an anchor or a URL, as it is.
+	const plainHref = (href: string) => {
+		const at = href.indexOf('#')
+		return href.startsWith('/') && at > 0 ? `${i18n.localePath(href.slice(0, at))}${href.slice(at)}` : href
+	}
 </script>
 
 <template><MeekoLink
-		if:when="props.href !== undefined && !external(props.href)"
+		if:when="props.href !== undefined && isRoute(props.href)"
 		bind:to="route(props.href)"
 		>{props.text}</MeekoLink
 	><a
-		if:when="props.href !== undefined && external(props.href)"
-		bind:href="props.href"
+		if:when="props.href !== undefined && !isRoute(props.href)"
+		bind:href="plainHref(props.href)"
 		>{props.text}</a
 	><component
 		if:when="props.href === undefined && element(props.tag)"

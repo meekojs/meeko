@@ -1,0 +1,30 @@
+{
+	"groups": {
+		"es": "Grupos de enlaces.",
+		"en": "Groups of links."
+	},
+	"current": {
+		"es": "Ruta actual, para marcar el enlace con `aria-current=\"page\"`.",
+		"en": "Current route, to mark the link with `aria-current=\"page\"`."
+	},
+	"label": {
+		"es": "`aria-label` de la navegación.",
+		"en": "`aria-label` of the navigation."
+	},
+	"collapsible": {
+		"es": "Los grupos se pliegan; `true` por defecto.",
+		"en": "The groups fold; `true` by default."
+	},
+	"featuredLabel": {
+		"es": "Etiqueta de un enlace con `featured`.",
+		"en": "Label of a link with `featured`."
+	},
+	"emptyText": {
+		"es": "Mensaje sin grupos; el snippet `empty` lo sustituye.",
+		"en": "Message without groups; the `empty` snippet replaces it."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	}
+}

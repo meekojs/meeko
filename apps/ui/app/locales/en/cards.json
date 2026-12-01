@@ -1,0 +1,51 @@
+{
+	"cards": {
+		"title": "Card",
+		"description": "Group content with variants, a header and optional actions.",
+		"props": "{name} props",
+		"usage": {
+			"title": "Usage and snippets",
+			"intro": "The header can come from <code>title</code> and <code>description</code> or from the <code>header</code> snippet, which takes priority. <code>default</code> holds the body and <code>footer</code> the actions."
+		},
+		"appearance": {
+			"title": "Appearance",
+			"intro": "The look combines a treatment, <code>variant</code> (<code>surface</code>, <code>outline</code>, <code>soft</code>, <code>subtle</code>, <code>solid</code>, <code>glass</code> or <code>plain</code>), with a semantic color, <code>color</code> (<code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>, <code>warning</code> or <code>danger</code>). Without them it is <code>surface</code> and <code>neutral</code>. <code>radius</code> goes from <code>none</code> to <code>full</code> (<code>lg</code> by default) and <code>elevation</code> adds a shadow. It is the <code>cardTheme</code> recipe of <code>@meekojs/ui/theme</code>: your <code>class</code> is merged with Tailwind Merge and wins over the utility of the recipe that sets the same property."
+		},
+		"content": "The <code>default</code> snippet is required. <code>header</code> and <code>footer</code> are optional. The component uses a section with an accessible name when a title is given.",
+		"actions": {
+			"title": "Header actions",
+			"intro": "The <code>actions</code> snippet goes next to the title. With <code>actionsWrap=\"auto\"</code> the actions move under the title when the card is narrow, even on a wide window; <code>below</code> always puts them underneath and <code>inline</code>, the default, always beside it. It is pure CSS and the DOM order does not change."
+		},
+		"demo": {
+			"variant": "Variant",
+			"workspace": "Your workspace",
+			"workspaceText": "A card controlled by props, with reactive content.",
+			"saved": "Saved changes: {count}",
+			"save": "Save change",
+			"surface": "The default surface, with a border.",
+			"surfaceBody": "Project details and related content.",
+			"soft": "A subtle background, without a visible border.",
+			"softBody": "Supporting information within a view.",
+			"solid": "The accent color to highlight content.",
+			"solidBody": "A relevant message for the team.",
+			"elevation": "A surface raised with a shadow.",
+			"elevationBody": "Content that needs to stand out from the background.",
+			"header": "Custom header",
+			"snippets": "Snippets keep the content and actions of your application.",
+			"minimal": "You can also use only the body, without a header or footer.",
+			"weekly": "Weekly summary",
+			"projects": "3 projects updated",
+			"orders": "Orders",
+			"ordersText": "The last 30 days.",
+			"invoices": "Invoices",
+			"invoicesText": "Awaiting payment.",
+			"customers": "Customers",
+			"customersText": "New this week.",
+			"export": "Export",
+			"newOrder": "New order",
+			"roomy": "With room, the actions stay next to the title.",
+			"auto": "With auto, they move under the title if the card gets narrow.",
+			"below": "With below, always under the title."
+		}
+	}
+}

@@ -1,0 +1,22 @@
+{
+	"text": {
+		"es": "El texto de la ayuda; o el snippet `default`, para un contenido con formato.",
+		"en": "The text of the help; or the `default` snippet, for formatted content."
+	},
+	"label": {
+		"es": "Nombre accesible del botón; por defecto, el texto `hint.label` de los mensajes de UI.",
+		"en": "Accessible name of the button; by default, the `hint.label` text of the UI messages."
+	},
+	"placement": {
+		"es": "Dónde se abre la ayuda respecto al icono; `\"top\"` por defecto.",
+		"en": "Where the help opens relative to the icon; `\"top\"` by default."
+	},
+	"id": {
+		"es": "`id` del botón; por defecto, uno de `useId`.",
+		"en": "`id` of the button; by default, one from `useId`."
+	},
+	"class": {
+		"es": "Clases adicionales del botón; equivale a `ui.base`.",
+		"en": "Additional classes of the button; the same as `ui.base`."
+	}
+}

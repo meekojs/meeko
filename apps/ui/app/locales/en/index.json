@@ -1,0 +1,37 @@
+{
+	"index": {
+		"title": "Your interface. In the language of Meeko.",
+		"description": "Typed components to go from signals to a complete interface. Rendered on the server and adapted to your brand.",
+		"start": "Start building",
+		"components": "See components",
+		"showcase": {
+			"title": "Real components. From the first render.",
+			"intro": "This site uses the same package you install in your application. Try a control, switch the theme and take the example to your project."
+		},
+		"identity": {
+			"title": "One foundation, your own identity",
+			"intro": "Use semantic tokens to connect colors, surfaces and focus with your CSS variables. Defaults are configured per application; each component can override them with its props."
+		},
+		"cards": {
+			"theming": {
+				"title": "Theming and customization",
+				"description": "Light, dark and the colors your site already has."
+			},
+			"modals": {
+				"title": "Complete interactions",
+				"description": "Modals with results, focus and nested stacks."
+			}
+		},
+		"demo": {
+			"projectName": "Project Aurora",
+			"title": "Your next project",
+			"description": "A small example with signals and snippets.",
+			"label": "Project name",
+			"saved": "Changes saved in this example.",
+			"edit": "Edit the name and save the change.",
+			"save": "Save project",
+			"badgeSaved": "Saved",
+			"badgeDraft": "Draft"
+		}
+	}
+}

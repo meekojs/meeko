@@ -3,7 +3,7 @@ import type { UIThemeProps } from '../../types/theme'
 import type { icons } from '../../utils/icons'
 import type { UIButtonAnchorProps, UIButtonNativeProps, UIButtonRouteProps, UIToggleLinkState, UIToggleState } from '../Button/types'
 import type { PopoverPlacement } from '../Popover/types'
-import type { iconButtonTheme } from './theme'
+import type { iconButtonTheme, IconButtonThemeProps } from './theme'
 
 /**
  * Nombre de un icono propio del paquete para `<UIIconButton icon>`: los trazos que pintan sus componentes, en
@@ -39,9 +39,29 @@ export type UIIconName = keyof typeof icons
  * <UIIconButton label="Eliminar" color="danger" bind:loading="removing.value" icon="close" />
  * ```
  */
+/**
+ * El aspecto de `<UIIconButton>`, que `<UICopyButton>` comparte: los valores de su receta (`iconButtonTheme`),
+ * declarados para que el editor y la documentación los describan.
+ *
+ * @since 1.15.0
+ */
+export interface UIIconButtonAppearance {
+	/** Tratamiento visual: `solid`, `soft`, `surface`, `outline`, `subtle` o `ghost`; `"ghost"` por defecto. */
+	readonly variant?: IconButtonThemeProps['variant']
+	/** Color semántico: `primary`, `secondary`, `neutral`, `success`, `info`, `warning` o `danger`; `"neutral"` por defecto. */
+	readonly color?: IconButtonThemeProps['color']
+	/** Tamaño del control, de `xs` a `xl`; `"md"` por defecto. */
+	readonly size?: IconButtonThemeProps['size']
+	/** Radio del contorno, de `none` a `full`; `"md"` por defecto. */
+	readonly radius?: IconButtonThemeProps['radius']
+}
+
 export type UIIconButtonProps = ((UIButtonAnchorProps & UIToggleLinkState) | (UIButtonNativeProps & UIToggleState) | (UIButtonRouteProps & UIToggleLinkState)) &
 	Omit<UIForwardedAttributes, 'aria-label' | 'title'> &
-	UIThemeProps<
+	UIIconButtonAppearance & {
+		/** Sombra, de `none` a `2xl`. */
+		readonly elevation?: IconButtonThemeProps['elevation']
+	} & UIThemeProps<
 		typeof iconButtonTheme,
 		{
 			/** Nombre accesible del botón y texto de su tooltip. Obligatorio: el icono no se lee. */

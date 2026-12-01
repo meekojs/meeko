@@ -1,0 +1,71 @@
+{
+	"select": {
+		"title": "Select",
+		"description": "Choose one option from a list with UISelect or, to search or choose several, with UICombobox.",
+		"props": "{name} props",
+		"intro": "<code>UISelect</code> is a button that opens a list of its own, with the select-only combobox pattern: it looks and behaves the same in every browser, with the tokens of UI, and a hidden field sends its value with the form. <code>UICombobox</code> adds to that same list what a simple choice does not need: searching, filtering on a server and choosing several options. The type of the model is inferred from <code>options</code>.",
+		"plans": {
+			"personal": "Personal",
+			"team": "Team",
+			"business": "Business",
+			"education": "Education"
+		},
+		"topics": {
+			"accessibility": "Accessibility",
+			"design": "Design",
+			"docs": "Documentation",
+			"performance": "Performance",
+			"testing": "Testing",
+			"security": "Security"
+		},
+		"teams": {
+			"design": "Design",
+			"engineering": "Engineering"
+		},
+		"roles": {
+			"artDirector": "Art director",
+			"productDesigner": "Product designer",
+			"developer": "Developer",
+			"vacation": "On vacation",
+			"quality": "Quality lead"
+		},
+		"usage": {
+			"title": "One option in a form",
+			"intro": "With <code>name</code>, a native form sends the value without extra code. Open the list with <code>Enter</code>, <code>Space</code>, the arrows or a click; move with the arrows, <code>Home</code> and <code>End</code>, or type to jump to the option that starts with that text, and choose with <code>Enter</code> or <code>Space</code>. <code>Esc</code> and <code>Tab</code> close without choosing. The focus never leaves the trigger: <code>aria-activedescendant</code> walks the list.",
+			"alert": "With <code>required</code>, a form without a value is not sent: the trigger receives the focus and <code>aria-invalid</code>, without the browser message. Write a visible message too with <code>UIField</code>, as in the example. With <code>useForm</code>, pass <code>bind:field=\"form.field('plan')\"</code> and the field brings the id, the name, the value and the error state."
+		},
+		"demo": {
+			"initial": "Choose a plan and up to two topics.",
+			"planRequired": "Choose a plan to continue.",
+			"sent": "Sent in this example:",
+			"plan": "Plan",
+			"planPlaceholder": "Choose a plan",
+			"topics": "Topics",
+			"topicsHint": "Up to two topics. The search ignores accents and case.",
+			"topicsPlaceholder": "Search for a topic",
+			"submit": "Send selection",
+			"owner": "Owner",
+			"ownerPlaceholder": "Assign a person",
+			"ownerOf": "{name} owns {team}.",
+			"noOwner": "No owner assigned."
+		},
+		"behavior": {
+			"title": "List, form and loading",
+			"list": "The list is a <code>role=\"listbox\"</code> inside a <popover>UIPopover</popover>, with an animated entrance that respects <code>prefers-reduced-motion</code>. Its options are created the first time it opens and kept afterwards: a closed list sends no options in the HTML of the server. The trigger opens its popover with <code>popovertarget</code> before the JavaScript arrives, and the options appear on hydration; without JavaScript nothing can be chosen, but the form sends the value the page was served with.",
+			"value": "A value that is no longer in <code>options</code> stays in the model, in the trigger and in the form. Without a value, the form sends the name with an empty text. A <code>reset</code> of the form takes the select back to the value it was mounted with and emits <code>change</code>."
+		},
+		"objects": {
+			"title": "Objects, groups and custom options",
+			"intro": "Options can be objects. <code>by</code> decides how they are compared, <code>labelBy</code> which text is shown and searched, <code>groupBy</code> adds a heading per group and an option with <code>disabled: true</code> cannot be chosen: the keyboard skips it. The <code>option</code> and <code>value</code> snippets receive the option with its type, and <code>group</code>, the name of the group; the three paint the same in every browser. The chosen option carries a mark at its end."
+		},
+		"api": {
+			"title": "UISelect API",
+			"snippets": "It accepts the <code>option</code>, <code>value</code> and <code>group</code> snippets, and the <code>change</code> event. <code>multiple</code>, <code>searchable</code>, <code>filter</code> and <code>max</code> are a type error that points to <code>UICombobox</code>."
+		},
+		"combobox": {
+			"intro": "The same list on top of <popover>UIPopover</popover>, with a search field as its trigger: use it if you need <code>searchable</code>, <code>filter</code>, <code>multiple</code> or <code>max</code>. The Topics field of the first example is a <code>UICombobox</code>. With <code>multiple</code>, each option toggles, the list stays open and the model is an array; <code>max</code> disables the rest at the limit.",
+			"filter": "To search on a server, pass a <code>filter</code> function that returns a promise and uses its <code>AbortSignal</code>. Without results it shows <code>empty</code>: by default, <code>No results</code>.",
+			"rest": "It shares almost all of its props with <code>UISelect</code>. It also accepts the <code>empty</code> and <code>loading</code> snippets. The types <code>UISelectProps</code>, <code>UIComboboxProps</code>, <code>SelectModel</code> and <code>ComboboxFilter</code> are exported from <code>@meekojs/ui/runtime</code>."
+		}
+	}
+}

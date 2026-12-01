@@ -1,0 +1,93 @@
+{
+	"theming": {
+		"title": "Theming and customization",
+		"description": "One source of design: --ui-* tokens for color, size and shape, which you can connect to your brand.",
+		"props": "{name} props",
+		"scale": "{name} scale, from step 1 to 12",
+		"appearance": {
+			"title": "Appearance engine",
+			"intro": "Each component chooses its look with the <code>variant</code> (the treatment) and <code>color</code> (the semantic color) props, plus <code>size</code>, <code>radius</code> and <code>elevation</code> where they apply: <code>UIButton</code>, <code>UICard</code>, <code>UIBadge</code>, <code>UIInput</code>, <code>UIAvatar</code>, <code>UIAlert</code> and <code>UIToast</code>, among others. Their recipes (<code>buttonTheme</code>, <code>badgeTheme</code>, <code>inputTheme</code>…) are exported from <code>@meekojs/ui/theme</code>. To make your own, import <code>appearance()</code> from there and spread its result into <code>defineTheme()</code>."
+		},
+		"theme": {
+			"title": "Light, dark and system",
+			"intro": "<code>theme</code> belongs to the framework. It stores the preference and applies <code>data-theme</code> before the first paint. <toggle>UIThemeToggle</toggle> lets readers change it, also without JavaScript. Tokens change by themselves: do not write rules per theme."
+		},
+		"palette": {
+			"title": "The palette",
+			"intro": "Each scale has 12 steps: 1 and 2 for backgrounds, 3 to 5 for controls, 6 to 8 for borders, 9 and 10 for solids, 11 and 12 for text. The background is pure white in light and pure black in dark. Violet is for the main action, the focus, the selection and what is active: if everything is violet, nothing stands out."
+		},
+		"tokens": {
+			"title": "Usage tokens",
+			"intro": "Read the usage token, not the step: <code>--ui-color-border</code>, not <code>--ui-color-surface-6</code>. No loose hex, size or font: if you miss something, it is added to UI. The whole contract is in <code>packages/ui/DESIGN.md</code>.",
+			"caption": "Main tokens",
+			"color": "color",
+			"time": "time",
+			"bg": "Background of the page and quiet bands.",
+			"surface": "Card, panel and table; popover and modal.",
+			"control": "Background of a control and its states.",
+			"text": "Text and secondary text.",
+			"border": "Separators, quiet borders and the border of a field at 3:1 or more.",
+			"primary": "Main action and the text on it.",
+			"primarySoft": "A quiet active background, with its text and its border. Badge, Alert, Toast and Avatar paint with the steps -3, -11 and -7 of the scale.",
+			"danger": "Info, success and warning have the same shape.",
+			"fontSize": "Text sizes: reading at lg, controls at md, titles from 2xl up.",
+			"space": "Space in steps of 0.25rem and radii from xs to xl.",
+			"controlHeight": "Heights of the controls, which grow by themselves with a touch pointer.",
+			"duration": "Motion: fast for color, base and slow for a panel."
+		},
+		"fluid": {
+			"title": "Fluid scale",
+			"intro": "The interface grows with the screen in one place, the global base: 16 px up to 1440, 18 px at 2560 and 21 px at 3840, always from the font size of the browser. Every token is in <code>rem</code>, so they grow together. What is written in <code>px</code> does not grow. <code>ui: { base: false }</code> removes the base, and the scale with it."
+		},
+		"brand": {
+			"title": "Your brand",
+			"intro": "The tokens of UI come with <code>@import '@meekojs/ui'</code> in your <code>app/styles/main.css</code>, and the rules you write after the imports win: override the steps of a scale and everything that reads them changes with them.",
+			"semanticTitle": "Change a semantic color",
+			"semantic": "Each semantic color (<code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>, <code>warning</code> and <code>danger</code>) reads the twelve steps of its scale, <code>--ui-color-primary-1</code> to <code>-12</code>, and its contrast text, <code>--ui-color-primary-contrast</code>. To make it read another scale, point those steps at it. The optional entry <code>@meekojs/ui/hues</code> brings the scales of Radix Colors, light and dark, as <code>--color-crimson-1</code> to <code>-12</code> and <code>--color-crimson-contrast</code>. The <code>:root[data-theme]</code> selector makes the rule also win over the steps of UI's dark theme; the Radix scales already follow the theme.",
+			"uiTokens": "If your site already has its variables, <code>ui.tokens</code> accepts CSS values or references to them, and each key assigns its <code>--ui-*</code> tokens.",
+			"keysCaption": "Keys of ui.tokens",
+			"primary": "--ui-color-primary and step 9 of its scale, its hover and step 10, and the text on it.",
+			"accent": "Backgrounds and text of active states: --ui-color-primary-soft and -text, and steps 3 and 11.",
+			"surface": "Surfaces and controls, and their states.",
+			"text": "Main and secondary text.",
+			"border": "Separators and outlines.",
+			"focus": "Keyboard focus and errors: danger also sets steps 9 and 11 of its scale.",
+			"font": "Font family and base radius.",
+			"controlSize": "Dimensions of the actions.",
+			"controlText": "Weight and text size of the actions."
+		},
+		"classes": {
+			"title": "Classes of each component",
+			"intro": "The components are painted with Tailwind 4 classes, without a prefix, which your application compiles together with its own in <code>app/styles/main.css</code>. Those classes read the tokens, so everything above also changes the components. To adjust a particular one, <code>class</code> reaches its root element and the <code>ui</code> prop adds classes to each part, by the name of its slot; <code>class</code> is the same as <code>ui.base</code>. The slot names are in the props type of each component, and the editor completes them. <code>UIButton</code>, <code>UILink</code>, <code>UIIconButton</code>, <code>UICopyButton</code>, <code>UICard</code> and <code>UILinkCard</code> merge <code>class</code> with Tailwind Merge: your utility replaces the recipe's one that sets the same property.",
+			"layers": "In the rest, your classes are added to those of the component, without removing any. The styles of UI follow Tailwind's layers: the global base goes in <code>ui-base</code>, right above the preflight; what is written by hand, in <code>components</code>, and the utilities, in <code>utilities</code>, next to yours. Any unlayered rule of your application wins over all of them, whatever its specificity. So does a rule on an element, such as <code>a { color: … }</code>: scope it to your content if you do not want to change the UI links.",
+			"migrationTitle": "From the meeko-ui-* classes",
+			"migration": "The <code>.meeko-ui-*</code> classes of the components and the <code>data-*</code> attributes that only served for styling no longer exist: a rule that selected them stops applying without any error. Give the component a name of your own with <code>class</code> or <code>ui</code> and change the selector to that name. If the rule depended on a variant, such as <code>[data-variant='outline']</code>, put the class where you use that variant. The attributes that JavaScript reads (<code>data-meeko-*</code>) and ARIA are still there.",
+			"equivalentsCaption": "Most common equivalents",
+			"button": "UIButton and UILink: the variant and color props (and size, radius) and your class.",
+			"badge": "UIBadge.",
+			"input": "UIInput and UITextarea.",
+			"field": "UIField; also ui.meta and ui.counter.",
+			"choice": "UICheckbox and UISwitch; the control is ui.input.",
+			"card": "UICard; class is ui.base.",
+			"table": "UITable; also ui.cell, ui.headerCell, ui.bodyRow. Replaces --table-border, --table-background and --table-hover.",
+			"modal": "UIModal; class is ui.base, the <dialog>.",
+			"alert": "UIAlert; the variant and color props replace data-tone.",
+			"page": "UIPage.",
+			"header": "UIHeader.",
+			"command": "UICommandPalette; the active row has aria-selected.",
+			"tooltip": "UITooltip and UIPopover.",
+			"obsolete": "<code>MeekoSelect</code>, <code>MeekoPopover</code> and <code>MeekoThemeToggle</code>, deprecated in the core, no longer get their look from UI: use <code>UISelect</code>, <code>UIPopover</code> and <toggle>UIThemeToggle</toggle>. The <code>meeko-ui-prose</code> class, which dresses Markdown on any element, and the <code>meeko-ui-sr-only</code> utility stay public API, since they do not depend on Tailwind's classes."
+		},
+		"defaults": {
+			"title": "Default values",
+			"intro": "<code>ui.defaults</code> gives every instance of a component the same classes. The key is its name without the prefix, in camelCase, such as <code>card</code>, <code>table</code>, <code>descriptionList</code>…; every component that accepts <code>class</code> or <code>ui</code> accepts both here. They add up to those of each instance: first those of the component, then those of <code>ui.defaults</code> and last those of the instance. Without class merging, the cascade decides a conflict: your unlayered CSS wins.",
+			"variants": "A few variants also accept a base value: <code>variant</code>, <code>color</code>, <code>size</code> and <code>radius</code> in <code>button</code>, <code>link</code>, <code>iconButton</code> and <code>copyButton</code>; <code>variant</code>, <code>color</code>, <code>radius</code>, <code>elevation</code>, <code>padding</code> and <code>density</code> in <code>card</code>, and <code>density</code> in <code>table</code>. The explicit prop of the instance always wins. Defaults are validated when the module loads and isolated per application and SSR request."
+		},
+		"messages": {
+			"title": "Texts and languages",
+			"intro": "The few texts components paint on their own (the close button of <code>UIModal</code>, the empty state of <code>UITable</code> and <code>UICombobox</code>, the names of <code>UIThemeToggle</code>) come in Spanish and English. With <code>@meekojs/i18n</code> they follow the language of the document, without any configuration. Without that module, <code>ui.locale</code> chooses the language; Spanish by default. <code>ui.messages</code> overrides texts or adds other languages.",
+			"priority": "A prop or a snippet of the component always win over these texts. What a language lacks comes from its base language (<code>pt</code> for <code>pt-BR</code>), from <code>ui.locale</code> and, last, from Spanish. The server and the client choose the same text, so hydration changes nothing.",
+			"types": "The types <code>UIOptions</code>, <code>UITokens</code> and <code>UIDefaults</code> are exported from <code>@meekojs/ui</code>."
+		}
+	}
+}

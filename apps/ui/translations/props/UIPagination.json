@@ -1,0 +1,66 @@
+{
+	"shown": {
+		"es": "Elementos visibles.",
+		"en": "Visible items."
+	},
+	"total": {
+		"es": "Total de elementos.",
+		"en": "Total items."
+	},
+	"countText": {
+		"es": "Texto del recuento, ya formateado; gana sobre `shown` y `total`.",
+		"en": "Text of the count, already formatted; it wins over `shown` and `total`."
+	},
+	"hasMore": {
+		"es": "Hay más que cargar; por defecto, si `shown` es menor que `total`.",
+		"en": "There is more to load; by default, whether `shown` is less than `total`."
+	},
+	"busy": {
+		"es": "Hay una carga en curso: la acción (o, en el modo numerado, cada página y control) se anuncia ocupada con `aria-disabled`, conserva el foco e ignora los clics.",
+		"en": "A load is in progress: the action (or, in the numbered mode, each page and control) is announced as busy with `aria-disabled`, keeps the focus and ignores clicks."
+	},
+	"moreLink": {
+		"es": "Destino de la acción, si es un enlace.",
+		"en": "Target of the action, if it is a link."
+	},
+	"loadMoreLabel": {
+		"es": "Texto de la acción.",
+		"en": "Text of the action."
+	},
+	"loadingLabel": {
+		"es": "Texto de la acción con `busy`.",
+		"en": "Text of the action with `busy`."
+	},
+	"pageCount": {
+		"es": "Número de páginas; activa el modo numerado. Sin él, con `pageSize`, se calcula de `total`.",
+		"en": "Number of pages; turns on the numbered mode. Without it, with `pageSize`, it is computed from `total`."
+	},
+	"pageSize": {
+		"es": "Elementos por página; activa el modo numerado. Con `total`, da el número de páginas y el recuento «11–20 de 57».",
+		"en": "Items per page; turns on the numbered mode. With `total`, it gives the number of pages and the count “11–20 of 57”."
+	},
+	"siblings": {
+		"es": "Modo numerado: páginas vecinas de la actual a cada lado, antes de una elipsis. Por defecto, `1`.",
+		"en": "Numbered mode: pages next to the current one on each side, before an ellipsis. `1` by default."
+	},
+	"edges": {
+		"es": "Modo numerado: añade los controles de la primera y la última página.",
+		"en": "Numbered mode: adds the controls for the first and the last page."
+	},
+	"pageLink": {
+		"es": "Modo numerado: el destino de cada página. Con él, las páginas son enlaces (`href` o `to` con `params` y `search`), que navegan sin JavaScript; sin él, son botones que cambian el modelo `page`.",
+		"en": "Numbered mode: the target of each page. With it, the pages are links (`href` or `to` with `params` and `search`), which navigate without JavaScript; without it, they are buttons that change the `page` model."
+	},
+	"disabled": {
+		"es": "Modo numerado: deshabilita las páginas y los controles.",
+		"en": "Numbered mode: disables the pages and the controls."
+	},
+	"label": {
+		"es": "`aria-label` de la navegación.",
+		"en": "`aria-label` of the navigation."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	}
+}

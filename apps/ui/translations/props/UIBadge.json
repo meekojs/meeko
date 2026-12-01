@@ -1,0 +1,22 @@
+{
+	"variant": {
+		"es": "Tratamiento visual: `soft`, `solid`, `surface` u `outline`; `\"soft\"` por defecto.",
+		"en": "Visual treatment: `soft`, `solid`, `surface` or `outline`; `\"soft\"` by default."
+	},
+	"color": {
+		"es": "Color semántico: `primary`, `secondary`, `neutral`, `success`, `info`, `warning` o `danger`; `\"neutral\"` por defecto.",
+		"en": "Semantic color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning` or `danger`; `\"neutral\"` by default."
+	},
+	"radius": {
+		"es": "Radio del contorno, de `none` a `full`; `\"full\"` por defecto.",
+		"en": "Radius of the outline, from `none` to `full`; `\"full\"` by default."
+	},
+	"dot": {
+		"es": "Indicador circular decorativo.",
+		"en": "Decorative circular indicator."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	}
+}

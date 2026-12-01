@@ -1,41 +1,33 @@
 <script lang="ts">
-	import { examples } from '../utils/examples'
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const props = uiComponentProps[locale]
 
-	const action = signal('Ninguna acción todavía.')
+	const action = signal(t('popover.menu.none'))
 	const filtersOpen = signal(false)
 	const published = signal(true)
 	const drafts = signal(false)
-	const filters = signal('Mostrando proyectos publicados.')
+	const filters = signal(t('popover.dialog.showPublished'))
 	function applyFilters() {
-		const shown = [published.value ? 'publicados' : '', drafts.value ? 'borradores' : ''].filter(Boolean)
-		filters.value = shown.length ? 'Mostrando proyectos ' + shown.join(' y ') + '.' : 'Sin filtros: no se muestra ningún proyecto.'
+		filters.value = published.value ? (drafts.value ? t('popover.dialog.showBoth') : t('popover.dialog.showPublished')) : drafts.value ? t('popover.dialog.showDrafts') : t('popover.dialog.showNone')
 		filtersOpen.value = false
 	}
 </script>
 
 <template>
 	<DocsPage
-		title="Popover"
-		description="Menús, diálogos ligeros y tooltips anclados a su disparador, con teclado y capa superior nativa."
+		bind:title="t('popover.title')"
+		bind:description="t('popover.description')"
+		bind:locale="locale"
 	>
 		<p>
-			<code>UIPopover</code>
-			coloca su contenido en la capa superior del navegador con el atributo
-			<code>popover</code>
-			y lo ancla al disparador con CSS anchor positioning, sin JavaScript. Si no cabe, se coloca al otro lado con
-			<code>position-try-fallbacks</code>. Un navegador sin anclaje lo abre sin anclar: sigue funcionando.
+			<DocsText key="popover.intro" />
 		</p>
-		<h2 id="menu">Menú de acciones</h2>
+		<h2 id="menu">{t('popover.menu.title')}</h2>
 		<p>
-			Con
-			<code>role="menu"</code>, los hijos con
-			<code>role="menuitem"</code>
-			se recorren con las flechas,
-			<code>Inicio</code>,
-			<code>Fin</code>
-			y la primera letra de cada acción.
-			<code>Esc</code>
-			cierra el menú y devuelve el foco al disparador.
+			<DocsText key="popover.menu.intro" />
 		</p>
 		<DocsPreview>
 			<UIPopover
@@ -43,30 +35,30 @@
 				placement="bottom-start"
 				bind:offset="6"
 			>
-				<snippet name="trigger">Acciones del proyecto</snippet>
+				<snippet name="trigger">{t('popover.menu.trigger')}</snippet>
 				<UIButton
 					variant="ghost"
 					color="neutral"
 					role="menuitem"
-					on:click="() => (action.value = 'Proyecto renombrado.')"
+					on:click="() => (action.value = t('popover.menu.renamed'))"
 				>
-					Renombrar
+					{t('popover.menu.rename')}
 				</UIButton>
 				<UIButton
 					variant="ghost"
 					color="neutral"
 					role="menuitem"
-					on:click="() => (action.value = 'Proyecto duplicado.')"
+					on:click="() => (action.value = t('popover.menu.duplicated'))"
 				>
-					Duplicar
+					{t('popover.menu.duplicate')}
 				</UIButton>
 				<UIButton
 					variant="ghost"
 					color="neutral"
 					role="menuitem"
-					on:click="() => (action.value = 'Proyecto archivado.')"
+					on:click="() => (action.value = t('popover.menu.archived'))"
 				>
-					Archivar
+					{t('popover.menu.archive')}
 				</UIButton>
 			</UIPopover>
 			<p
@@ -77,43 +69,43 @@
 				{action.value}
 			</p>
 		</DocsPreview>
-		<DocsCode bind:code="examples.popoverMenu" />
-		<h2 id="dialog">Diálogo ligero</h2>
+		<DocsCode bind:code="code.popoverMenu" />
+		<h2 id="dialog">{t('popover.dialog.title')}</h2>
 		<p>
-			Con
-			<code>role="dialog"</code>
-			el foco entra en el contenido al abrirse. Úsalo para controles breves que no necesitan bloquear la página; para una tarea que exige atención, usa
-			<a href="/modals">Modal</a>. El modelo controla la apertura desde código.
+			<DocsText
+				key="popover.dialog.intro"
+				bind:links="{ modal: '/modals' }"
+			/>
 		</p>
 		<DocsPreview>
 			<UIPopover
 				role="dialog"
-				label="Filtrar proyectos"
 				model="filtersOpen"
+				bind:label="t('popover.dialog.label')"
 				bind:offset="6"
 			>
-				<snippet name="trigger">Filtrar</snippet>
+				<snippet name="trigger">{t('popover.dialog.trigger')}</snippet>
 				<div class="docs-stack">
 					<div
 						class="docs-stack"
 						data-dense
 						role="group"
-						aria-label="Estado"
+						bind:aria-label="t('popover.dialog.group')"
 					>
 						<UICheckbox
-							label="Publicados"
 							model="published"
+							bind:label="t('popover.dialog.published')"
 						/>
 						<UICheckbox
-							label="Borradores"
 							model="drafts"
+							bind:label="t('popover.dialog.drafts')"
 						/>
 					</div>
 					<UIButton
 						size="sm"
 						on:click="applyFilters"
 					>
-						Aplicar filtros
+						{t('popover.dialog.apply')}
 					</UIButton>
 				</div>
 			</UIPopover>
@@ -125,78 +117,36 @@
 				{filters.value}
 			</p>
 		</DocsPreview>
-		<DocsCode bind:code="examples.popoverDialog" />
-		<h2 id="tooltip">Tooltip</h2>
+		<DocsCode bind:code="code.popoverDialog" />
+		<h2 id="tooltip">{t('popover.tooltip.title')}</h2>
 		<p>
-			Con
-			<code>mode="hint"</code>
-			el contenido es un tooltip: se abre al pasar el puntero, tras
-			<code>delay</code>, o al enfocar el disparador, y nunca recibe el foco. El disparador lo referencia con <code>aria-describedby</code>. Escribe en él información complementaria, nunca la única explicación de una acción.
-			<code>UITooltip</code>
-			es esta misma variante con el aspecto de un tooltip, y es la que usa este ejemplo; véase
-			<a href="/overlays">Superposiciones</a>.
+			<DocsText
+				key="popover.tooltip.intro"
+				bind:links="{ overlays: '/overlays' }"
+			/>
 		</p>
 		<p>
-			Un botón activo o un enlace con
-			<code>href</code>
-			llevan
-			<code>interestfor</code>: donde el navegador tiene Interest Invokers (Chromium 142 o posterior; Firefox y Safari aún no), es él quien abre y cierra el tooltip, sin temporizadores de JavaScript. En cualquier otro caso lo hace UIPopover, y <code>delay</code>, <code>closeDelay</code>, el modelo,
-			<code>Esc</code>
-			y el toque funcionan igual. En el camino nativo, al perder el foco se cierra tras
-			<code>closeDelay</code>, no al instante.
+			<DocsText key="popover.tooltip.native" />
 		</p>
 		<DocsPreview>
 			<UITooltip bind:offset="6">
-				<snippet name="trigger">Estado: borrador</snippet>
-				Sólo tu equipo puede verlo hasta que lo publiques.
+				<snippet name="trigger">{t('popover.tooltip.trigger')}</snippet>
+				{t('popover.tooltip.text')}
 			</UITooltip>
 		</DocsPreview>
-		<DocsCode bind:code="examples.popoverTooltip" />
-		<h2 id="anchor">Un disparador propio</h2>
+		<DocsCode bind:code="code.popoverTooltip" />
+		<h2 id="anchor">{t('popover.anchor.title')}</h2>
 		<p>
-			El snippet
-			<code>anchor</code>
-			sustituye el botón que pinta UI. Recibe los atributos del disparador para aplicarlos con
-			<code>bind="trigger"</code>; UIPopover lo encuentra por su
-			<code>id</code>
-			y le añade el teclado y el anclaje.
+			<DocsText key="popover.anchor.intro" />
 		</p>
-		<DocsCode bind:code="examples.popoverAnchor" />
+		<DocsCode bind:code="code.popoverAnchor" />
 		<h2 id="api">API</h2>
 		<DocsApi
-			caption="Propiedades de UIPopover"
-			bind:rows="[
-				{ name: 'model', type: 'Signal<boolean>', default: 'false', description: 'Apertura del contenido, de doble vía.' },
-				{ name: 'mode', type: 'auto | manual | hint', default: 'auto', description: 'auto se cierra al pulsar fuera y con Esc; manual sólo desde el disparador, Esc o el modelo; hint es un tooltip.' },
-				{ name: 'role', type: 'menu | dialog | tooltip', description: 'Patrón ARIA del contenido. Con mode=hint, tooltip por defecto.' },
-				{ name: 'placement', type: 'top | bottom | left | right, con -start o -end', default: 'bottom-start', description: 'Lado y alineación respecto al disparador.' },
-				{ name: 'offset', type: 'number', default: '0', description: 'Separación en píxeles con el disparador.' },
-				{ name: 'label', type: 'string', description: 'Nombre accesible del contenido. Sin ella, un menú o un diálogo se nombran con el disparador.' },
-				{ name: 'matchWidth', type: 'boolean', default: 'false', description: 'El contenido mide al menos lo que el disparador.' },
-				{ name: 'delay / closeDelay', type: 'number', default: '300 / 150', description: 'Con mode=hint, milisegundos antes de abrir y de cerrar.' },
-				{ name: 'class / triggerClass', type: 'string', description: 'Clases del contenido y del botón disparador.' },
-				{ name: 'triggerId', type: 'string', description: 'id del disparador. Por defecto, uno estable entre SSR e hidratación.' },
-			]"
+			bind:caption="t('popover.props', { name: 'UIPopover' })"
+			bind:rows="props.UIPopover"
 		/>
 		<p>
-			Admite los snippets
-			<code>default</code>,
-			<code>trigger</code>
-			y
-			<code>anchor</code>. El evento
-			<code>toggle</code>
-			recibe un objeto con
-			<code>open</code>
-			cada vez que el contenido se abre o se cierra. Con una
-			<code>ref:</code>, el componente expone <code>show()</code>,
-			<code>hide()</code>
-			y
-			<code>toggle()</code>. Los tipos <code>UIPopoverProps</code>,
-			<code>PopoverPlacement</code>
-			y
-			<code>PopoverTrigger</code>
-			se exportan desde
-			<code>@meekojs/ui/runtime</code>.
+			<DocsText key="popover.api.snippets" />
 		</p>
 	</DocsPage>
 </template>

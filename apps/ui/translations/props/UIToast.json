@@ -1,0 +1,30 @@
+{
+	"text": {
+		"es": "Mensaje de la notificación.",
+		"en": "Message of the notification."
+	},
+	"actions": {
+		"es": "Acciones opcionales del aviso.",
+		"en": "Optional actions of the notice."
+	},
+	"variant": {
+		"es": "Tratamiento visual: `soft`, `surface`, `outline` o `solid`; `\"soft\"` por defecto.",
+		"en": "Visual treatment: `soft`, `surface`, `outline` or `solid`; `\"soft\"` by default."
+	},
+	"color": {
+		"es": "Color semántico; `\"neutral\"` por defecto. `danger` se anuncia con `role=\"alert\"`.",
+		"en": "Semantic color; `\"neutral\"` by default. `danger` is announced with `role=\"alert\"`."
+	},
+	"duration": {
+		"es": "Milisegundos hasta cerrar; cero conserva el aviso. Se pausa con hover o foco.",
+		"en": "Milliseconds until it closes; zero keeps the notice. It pauses on hover or focus."
+	},
+	"closeLabel": {
+		"es": "Nombre accesible del cierre.",
+		"en": "Accessible name of the close button."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `base`, `content`, `message`, `actions`, `dismiss`.",
+		"en": "Additional classes of each slot: `base`, `content`, `message`, `actions`, `dismiss`."
+	}
+}

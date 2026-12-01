@@ -92,7 +92,7 @@ export type ModalDismissReason = 'escape' | 'backdrop' | 'button' | 'native'
 export type UIModalProps = UIThemeProps<
 	typeof modalTheme,
 	{
-		/** Obligatoria. Nombre accesible del diálogo. */
+		/** Nombre accesible del diálogo. */
 		title: string
 		/** Descripción asociada mediante `aria-describedby`. */
 		description?: string

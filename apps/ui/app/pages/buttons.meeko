@@ -1,25 +1,32 @@
 <script lang="ts">
-	import { examples } from '../utils/examples'
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const props = uiComponentProps[locale]
 	const count = signal(0)
 	const actions = signal(0)
 	const iconClicks = signal(0)
 	const pinned = signal(false)
 	const copies = signal(0)
+	const kindValues = { anchor: '<a>', button: '<button type="button">' }
+	const iconValues = { path: '<path>', svg: '<svg aria-hidden="true">' }
 </script>
 
 <template>
 	<DocsPage
-		title="Button"
-		description="Ejecuta una acción, abre una URL o navega a una ruta con una sola API visual."
+		bind:title="t('buttons.title')"
+		bind:description="t('buttons.description')"
+		bind:locale="locale"
 	>
-		<h2 id="usage">Uso</h2>
+		<h2 id="usage">{t('buttons.usage.title')}</h2>
 		<DocsPreview>
-			<UIButton on:click="() => count.value++">Guardar cambio</UIButton>
+			<UIButton on:click="() => count.value++">{t('buttons.demo.save')}</UIButton>
 			<UIButton
 				variant="surface"
 				color="neutral"
 			>
-				Secundario
+				{t('buttons.demo.secondary')}
 			</UIButton>
 			<UIButton
 				variant="outline"
@@ -34,45 +41,11 @@
 				Ghost
 			</UIButton>
 		</DocsPreview>
-		<p role="status">Cambios en este ejemplo: {count.value}</p>
-		<DocsCode bind:code="examples.button" />
-		<h2 id="appearance">Apariencia</h2>
+		<p role="status">{t('buttons.usage.changes', { count: count.value })}</p>
+		<DocsCode bind:code="code.button" />
+		<h2 id="appearance">{t('buttons.appearance.title')}</h2>
 		<p>
-			El aspecto combina un tratamiento,
-			<code>variant</code>
-			(<code>solid</code>,
-			<code>soft</code>, <code>surface</code>, <code>outline</code>, <code>subtle</code>,
-			<code>ghost</code>
-			o
-			<code>link</code>), con un color semántico,
-			<code>color</code>
-			(<code>primary</code>,
-			<code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>,
-			<code>warning</code>
-			o
-			<code>danger</code>). Sin ellos es
-			<code>solid</code>
-			y
-			<code>primary</code>.
-			<code>size</code>
-			va de
-			<code>xs</code>
-			a
-			<code>xl</code>,
-			<code>radius</code>
-			de
-			<code>none</code>
-			a
-			<code>full</code>, y
-			<code>width="full"</code>
-			y
-			<code>elevation</code>
-			completan el catálogo. Es la receta
-			<code>buttonTheme</code>
-			de
-			<code>@meekojs/ui/theme</code>: tu
-			<code>class</code>
-			se fusiona con Tailwind Merge y gana a la utilidad de la receta que fija la misma propiedad.
+			<DocsText key="buttons.appearance.intro" />
 		</p>
 		<DocsPreview>
 			<UIButton
@@ -82,14 +55,14 @@
 				radius="full"
 				elevation="sm"
 			>
-				Guardar
+				{t('buttons.demo.saveShort')}
 			</UIButton>
 			<UIButton
 				variant="soft"
 				color="success"
 				size="sm"
 			>
-				Publicar
+				{t('buttons.demo.publish')}
 			</UIButton>
 			<UIButton
 				variant="outline"
@@ -110,15 +83,13 @@
 				link
 			</UIButton>
 		</DocsPreview>
-		<DocsCode bind:code="examples.buttonAppearance" />
-		<h2 id="kinds">Ruta, enlace o botón</h2>
+		<DocsCode bind:code="code.buttonAppearance" />
+		<h2 id="kinds">{t('buttons.kinds.title')}</h2>
 		<p>
-			<code>UIButton</code>
-			pinta el elemento que corresponde a lo que hace, con el mismo aspecto: con
-			<code>to</code>, un enlace a una ruta de la aplicación que navega sin recargar; con <code>href</code>, un
-			<code>&lt;a&gt;</code>
-			a cualquier URL; sin ninguno, un
-			<code>&lt;button type="button"&gt;</code>.
+			<DocsText
+				key="buttons.kinds.intro"
+				bind:values="kindValues"
+			/>
 		</p>
 		<DocsPreview id="button-kinds">
 			<UIButton
@@ -126,7 +97,7 @@
 				to="/links"
 				on:click="() => actions.value++"
 			>
-				Ver enlaces
+				{t('buttons.demo.seeLinks')}
 			</UIButton>
 			<UIButton
 				id="button-kind-anchor"
@@ -140,169 +111,109 @@
 				id="button-kind-button"
 				on:click="() => actions.value++"
 			>
-				Acción
+				{t('buttons.demo.action')}
 			</UIButton>
 		</DocsPreview>
 		<p
 			id="button-kinds-status"
 			role="status"
 		>
-			Clics en estos tres: {actions.value}
+			{t('buttons.kinds.clicks', { count: actions.value })}
 		</p>
-		<DocsCode bind:code="examples.buttonKinds" />
+		<DocsCode bind:code="code.buttonKinds" />
 		<p>
-			Las combinaciones sin sentido son errores de tipos en
-			<code>meeko check</code>
-			y en el editor:
-			<code>to</code>
-			con
-			<code>href</code>,
-			<code>type</code>
-			o
-			<code>disabled</code>
-			en un enlace,
-			<code>target</code>
-			en un botón, una ruta que no existe o una ruta dinámica sin
-			<code>params</code>. Un enlace no se puede deshabilitar: no tiene un estado nativo y
-			<code>aria-disabled</code>
-			sin quitar
-			<code>href</code>
-			seguiría navegando. Si la acción no está disponible, no pintes el enlace o usa un botón con
-			<code>disabled</code>.
+			<DocsText key="buttons.kinds.errors" />
 		</p>
-		<h2 id="sizes">Tamaños y estados</h2>
+		<h2 id="sizes">{t('buttons.sizes.title')}</h2>
 		<DocsPreview>
-			<UIButton size="xs">Mínimo</UIButton>
-			<UIButton size="sm">Pequeño</UIButton>
-			<UIButton size="md">Mediano</UIButton>
-			<UIButton size="lg">Grande</UIButton>
-			<UIButton size="xl">Enorme</UIButton>
+			<UIButton size="xs">{t('buttons.demo.xs')}</UIButton>
+			<UIButton size="sm">{t('buttons.demo.sm')}</UIButton>
+			<UIButton size="md">{t('buttons.demo.md')}</UIButton>
+			<UIButton size="lg">{t('buttons.demo.lg')}</UIButton>
+			<UIButton size="xl">{t('buttons.demo.xl')}</UIButton>
 			<UIButton
 				radius="full"
 				variant="outline"
 				color="neutral"
 			>
-				Redondo
+				{t('buttons.demo.round')}
 			</UIButton>
-			<UIButton disabled>No disponible</UIButton>
+			<UIButton disabled>{t('buttons.demo.unavailable')}</UIButton>
 		</DocsPreview>
-		<h2 id="tone">Peligro, carga e icono</h2>
+		<h2 id="tone">{t('buttons.tone.title')}</h2>
 		<p>
-			<code>color="danger"</code>
-			marca una acción destructiva, con cualquier variante.
-			<code>loading</code>
-			conserva el texto, añade el spinner, anuncia
-			<code>aria-busy</code>
-			e impide activarla sin quitarle el foco. Con
-			<code>iconOnly</code>, el botón es cuadrado: da siempre su nombre con <code>ariaLabel</code>.
+			<DocsText key="buttons.tone.intro" />
 		</p>
 		<DocsPreview>
-			<UIButton color="danger">Eliminar</UIButton>
+			<UIButton color="danger">{t('buttons.demo.delete')}</UIButton>
 			<UIButton
 				color="danger"
 				variant="outline"
 			>
-				Revocar
+				{t('buttons.demo.revoke')}
 			</UIButton>
-			<UIButton bind:loading="true">Guardando</UIButton>
+			<UIButton bind:loading="true">{t('buttons.demo.saving')}</UIButton>
 			<UIButton
 				iconOnly
-				ariaLabel="Eliminar"
 				variant="outline"
 				color="neutral"
+				bind:ariaLabel="t('buttons.demo.delete')"
 			>
 				<UIIcon name="lucide:trash-2" />
 			</UIButton>
 		</DocsPreview>
-		<DocsCode bind:code="examples.buttonStates" />
+		<DocsCode bind:code="code.buttonStates" />
 		<DocsApi
-			bind:rows="[
-				{ name: 'to', type: 'RouteId', description: 'Ruta de la aplicación. Pinta un enlace que navega sin recargar. Excluye href, type y disabled.' },
-				{ name: 'params / search', type: 'parámetros de la ruta / objeto', description: 'Con to: los parámetros de una ruta dinámica (obligatorios en ella) y la query string.' },
-				{ name: 'href', type: 'string', description: 'Cualquier URL. Pinta un <a>. Excluye to, type y disabled.' },
-				{ name: 'target / rel / download', type: 'string', description: 'Con href. Para _blank se añade noopener noreferrer cuando rel no está definido.' },
-				{ name: 'type', type: 'button | submit | reset', default: 'button', description: 'Sin to ni href. Comportamiento nativo en formularios.' },
-				{ name: 'disabled', type: 'boolean', default: 'false', description: 'Sin to ni href. Desactiva el botón nativo.' },
-				{ name: 'variant', type: 'solid | soft | surface | outline | subtle | ghost | link', default: 'solid', description: 'Tratamiento visual de la acción.' },
-				{ name: 'color', type: 'primary | secondary | neutral | success | info | warning | danger', default: 'primary', description: 'Color semántico; danger marca una acción destructiva.' },
-				{ name: 'size', type: 'xs | sm | md | lg | xl', default: 'md', description: 'Tamaño del control.' },
-				{ name: 'radius', type: 'none | xs | sm | md | lg | xl | 2xl | 3xl | full', default: 'md', description: 'Radio del contorno.' },
-				{ name: 'width / elevation', type: 'auto | full / none … 2xl', description: 'Ancho del contenido o del contenedor, y sombra.' },
-				{ name: 'loading', type: 'boolean', default: 'false', description: 'Añade el spinner, anuncia aria-busy e impide activarla sin quitarle el foco.' },
-				{ name: 'iconOnly / ariaLabel', type: 'boolean / string', default: 'false', description: 'Botón cuadrado con un icono; ariaLabel le da su nombre accesible.' },
-				{ name: 'name / value / form', type: 'string', description: 'Sin to ni href. Los atributos nativos de un botón de envío.' },
-				{ name: 'class', type: 'string', description: 'Clases adicionales, fusionadas con Tailwind Merge: ganan a las de la receta.' },
-				{ name: 'id / title / aria-* / data-*', type: 'atributos HTML', description: 'Llegan tal cual al elemento.' },
-			]"
+			bind:caption="t('buttons.props', { name: 'UIButton' })"
+			bind:rows="props.UIButton"
 		/>
-		<h2 id="events">Eventos y contenido</h2>
+		<h2 id="events">{t('buttons.events.title')}</h2>
 		<p>
-			<code>on:click</code>
-			recibe el evento de ratón en las tres formas; en un enlace,
-			<code>event.preventDefault()</code>
-			cancela la navegación. El snippet
-			<code>default</code>
-			es obligatorio. Para una acción asíncrona, enlaza
-			<code>loading</code>
-			a tu señal.
+			<DocsText key="buttons.events.intro" />
 		</p>
 		<p>
-			Para un enlace con su propia jerarquía visual y los defaults de
-			<code>ui.defaults.link</code>, usa <a href="/links">UILink</a>.
+			<DocsText
+				key="buttons.events.link"
+				bind:links="{ link: '/links' }"
+			/>
 		</p>
 		<h2 id="icon-button">UIIconButton</h2>
 		<p>
-			Una acción de sólo icono con las tres formas de
-			<code>UIButton</code>
-			(<code>to</code>,
-			<code>href</code>
-			o un botón) y su mismo aspecto (<code>variant</code>, salvo
-			<code>link</code>, <code>color</code>, <code>size</code>,
-			<code>radius</code>
-			y
-			<code>elevation</code>), cuadrada y
-			<code>ghost</code>
-			y
-			<code>neutral</code>
-			por defecto.
-			<code>label</code>
-			es obligatorio: es su nombre accesible y el texto de su tooltip, que no se anuncia otra vez como descripción. El icono es
-			<code>icon</code>, el nombre de un icono del paquete o el trazo de un
-			<code>&lt;path&gt;</code>
-			de 16 por 16, o un
-			<code>&lt;svg aria-hidden="true"&gt;</code>
-			propio en el snippet. Es contenido de frase: vale dentro de un párrafo o de una barra de herramientas.
+			<DocsText
+				key="buttons.iconButton.intro"
+				bind:values="iconValues"
+			/>
 		</p>
 		<DocsPreview id="icon-buttons">
 			<UIIconButton
 				id="icon-button-menu"
-				label="Abrir el menú"
 				icon="menu"
+				bind:label="t('buttons.demo.openMenu')"
 			/>
 			<UIIconButton
-				label="Cerrar"
 				icon="close"
 				variant="outline"
+				bind:label="t('buttons.demo.close')"
 			/>
 			<UIIconButton
-				label="Confirmar"
 				icon="check"
 				variant="solid"
 				color="primary"
+				bind:label="t('buttons.demo.confirm')"
 				on:click="() => iconClicks.value++"
 			/>
 			<UIIconButton
-				label="Idiomas"
 				icon="globe"
 				variant="surface"
 				radius="full"
+				bind:label="t('buttons.demo.languages')"
 			/>
 			<UIIconButton
-				label="Ver enlaces"
 				icon="arrowEnd"
 				to="/links"
+				bind:label="t('buttons.demo.seeLinks')"
 			/>
-			<UIIconButton label="Eliminar">
+			<UIIconButton bind:label="t('buttons.demo.delete')">
 				<UIIcon name="lucide:trash-2" />
 			</UIIconButton>
 		</DocsPreview>
@@ -310,101 +221,69 @@
 			id="icon-button-status"
 			role="status"
 		>
-			Confirmaciones: {iconClicks.value}
+			{t('buttons.iconButton.confirmations', { count: iconClicks.value })}
 		</p>
-		<DocsCode bind:code="examples.iconButton" />
-		<h3 id="icon-button-states">Conmutador, peligro, carga y tamaños</h3>
+		<DocsCode bind:code="code.iconButton" />
+		<h3 id="icon-button-states">{t('buttons.iconButton.statesTitle')}</h3>
 		<p>
-			Con
-			<code>pressed</code>, un botón es un conmutador: pinta
-			<code>aria-pressed</code>
-			y el aspecto de activo. Un enlace no lo admite.
-			<code>tooltip="false"</code>
-			quita el tooltip cuando el contexto ya explica la acción; el nombre sigue siendo
-			<code>label</code>.
+			<DocsText key="buttons.iconButton.states" />
 		</p>
 		<DocsPreview id="icon-button-states-preview">
 			<UIIconButton
 				id="icon-button-pin"
-				label="Fijar el panel"
 				icon="check"
 				variant="outline"
+				bind:label="t('buttons.demo.pin')"
 				bind:pressed="pinned.value"
 				on:click="() => (pinned.value = !pinned.value)"
 			/>
 			<UIIconButton
-				label="Borrar"
 				icon="close"
 				color="danger"
+				bind:label="t('buttons.demo.remove')"
 			/>
 			<UIIconButton
-				label="Borrar todo"
 				icon="close"
 				color="danger"
 				variant="solid"
+				bind:label="t('buttons.demo.removeAll')"
 			/>
 			<UIIconButton
-				label="Guardando"
 				icon="check"
 				variant="surface"
+				bind:label="t('buttons.demo.savingShort')"
 				bind:loading="true"
 			/>
 			<UIIconButton
-				label="Archivar (no disponible)"
 				icon="check"
 				variant="surface"
 				disabled
+				bind:label="t('buttons.demo.archive')"
 			/>
 			<UIIconButton
-				label="Pequeño"
 				icon="menu"
 				size="sm"
+				bind:label="t('buttons.demo.small')"
 			/>
 			<UIIconButton
-				label="Grande"
 				icon="menu"
 				size="lg"
+				bind:label="t('buttons.demo.large')"
 			/>
 			<UIIconButton
-				label="Sin tooltip"
 				icon="menu"
+				bind:label="t('buttons.demo.noTooltip')"
 				bind:tooltip="false"
 			/>
 		</DocsPreview>
-		<DocsCode bind:code="examples.iconButtonStates" />
+		<DocsCode bind:code="code.iconButtonStates" />
 		<DocsApi
-			caption="Propiedades de UIIconButton"
-			bind:rows="[
-				{ name: 'label', type: 'string', description: 'Obligatoria. Nombre accesible y texto del tooltip.' },
-				{ name: 'icon', type: 'UIIconName | string', description: 'Un icono del paquete (close, menu, check, info…) o el trazo d de un path de 16 por 16. Sin ella, el snippet default.' },
-				{ name: 'tooltip', type: 'boolean', default: 'true', description: 'Con false, sin tooltip.' },
-				{ name: 'placement', type: 'PopoverPlacement', default: 'top', description: 'Dónde se abre el tooltip.' },
-				{ name: 'pressed', type: 'boolean', description: 'Sin to ni href. Conmutador: pinta aria-pressed y el aspecto de activo.' },
-				{ name: 'to / params / search / href / target / rel / download', type: 'como UIButton', description: 'Una ruta o un enlace.' },
-				{ name: 'type / disabled', type: 'button | submit | reset / boolean', default: 'button / false', description: 'Sin to ni href. El botón nativo.' },
-				{ name: 'variant', type: 'solid | soft | surface | outline | subtle | ghost', default: 'ghost', description: 'Tratamiento visual.' },
-				{ name: 'color', type: 'primary | secondary | neutral | success | info | warning | danger', default: 'neutral', description: 'Color semántico; danger marca una acción destructiva.' },
-				{ name: 'size / radius / elevation', type: 'xs … xl / none … full / none … 2xl', default: 'md / md', description: 'Tamaño, radio del contorno y sombra.' },
-				{ name: 'loading', type: 'boolean', default: 'false', description: 'Cambia el icono por el spinner, anuncia aria-busy y bloquea la activación.' },
-				{ name: 'class / ui', type: 'string / { base, icon, tooltip }', description: 'Clases del botón y de sus partes.' },
-			]"
+			bind:caption="t('buttons.props', { name: 'UIIconButton' })"
+			bind:rows="props.UIIconButton"
 		/>
 		<h2 id="copy-button">UICopyButton</h2>
 		<p>
-			Copia
-			<code>value</code>
-			al portapapeles. Con texto tiene el aspecto de
-			<code>UIButton</code>
-			(<code>surface</code>
-			y
-			<code>neutral</code>
-			por defecto) y su texto pasa a «Copiado» durante un instante; con
-			<code>iconOnly</code>, el de <code>UIIconButton</code>, con su tooltip, y el icono pasa a una marca. El resultado se anuncia en una región
-			<code>role="status"</code>
-			y llega con los eventos
-			<code>copy</code>
-			y
-			<code>copyError</code>. Sin JavaScript no puede copiar: espera oculto, sin mover nada, hasta que la página se hidrata.
+			<DocsText key="buttons.copyButton.intro" />
 		</p>
 		<DocsPreview id="copy-buttons">
 			<UICopyButton
@@ -414,15 +293,15 @@
 			/>
 			<UICopyButton
 				value="https://ui.meekojs.com"
-				label="Copiar enlace"
 				variant="outline"
 				size="sm"
+				bind:label="t('buttons.demo.copyLink')"
 			/>
 			<UICopyButton
 				id="copy-button-icon"
 				value="sk_test_4f8a"
 				iconOnly
-				label="Copiar el token"
+				bind:label="t('buttons.demo.copyToken')"
 				on:copy="() => copies.value++"
 			/>
 		</DocsPreview>
@@ -430,35 +309,22 @@
 			id="copy-button-status"
 			role="status"
 		>
-			Copias en este ejemplo: {copies.value}
+			{t('buttons.copyButton.copies', { count: copies.value })}
 		</p>
-		<DocsCode bind:code="examples.copyButton" />
+		<DocsCode bind:code="code.copyButton" />
 		<p>
-			Los textos salen de los mensajes
-			<code>copyButton.copy</code>,
-			<code>copyButton.copied</code>
-			y
-			<code>copyButton.failed</code>
-			(véase <a href="/theming#messages">Textos e idiomas</a>), y las props ganan sobre ellos. Sobre un fondo sólido el texto conserva su color; en las demás variantes, el resultado se colorea con sus tokens:
+			<DocsText
+				key="buttons.copyButton.messages"
+				bind:links="{ theming: '/theming#messages' }"
+			/>
 		</p>
 		<DocsCode
 			label="CSS"
-			bind:code="examples.copyButtonTokens"
+			bind:code="code.copyButtonTokens"
 		/>
 		<DocsApi
-			caption="Propiedades de UICopyButton"
-			bind:rows="[
-				{ name: 'value', type: 'string', description: 'Obligatoria. El texto que se copia.' },
-				{ name: 'label', type: 'string', default: 'Copiar', description: 'Texto del botón; con iconOnly, su nombre accesible y su tooltip.' },
-				{ name: 'copiedLabel / failedLabel', type: 'string', default: 'Copiado / No se pudo copiar', description: 'Texto y aviso del resultado.' },
-				{ name: 'iconOnly', type: 'boolean', default: 'false', description: 'Sólo icono, con el aspecto de UIIconButton.' },
-				{ name: 'tooltip / placement', type: 'boolean / PopoverPlacement', default: 'true / top', description: 'Con iconOnly, el tooltip.' },
-				{ name: 'variant', type: 'solid | soft | surface | outline | subtle | ghost', default: 'surface; ghost con iconOnly', description: 'Tratamiento visual.' },
-				{ name: 'color / size / radius', type: 'primary … danger / xs … xl / none … full', default: 'neutral / md / md', description: 'Color semántico, tamaño y radio.' },
-				{ name: 'disabled', type: 'boolean', default: 'false', description: 'Desactiva el botón nativo.' },
-				{ name: 'on:copy / on:copyError', type: '(value: string) / (error: unknown)', description: 'Tras copiar, con el texto copiado, o si la copia falla.' },
-				{ name: 'class / ui', type: 'string / { base, status }', description: 'Clases del botón y del aviso para lectores de pantalla.' },
-			]"
+			bind:caption="t('buttons.props', { name: 'UICopyButton' })"
+			bind:rows="props.UICopyButton"
 		/>
 	</DocsPage>
 </template>

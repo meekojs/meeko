@@ -1,0 +1,45 @@
+{
+	"feedback": {
+		"title": "Avisos",
+		"description": "Alert, Toast, Empty y Skeleton: lo que la interfaz dice cuando algo pasa, falta o aún no ha llegado.",
+		"props": "Propiedades de {name}",
+		"messages": "Los textos por defecto están en <code>ui.messages.<idioma>.feedback</code> (véase <theming>Temas</theming>). Los tipos <code>UIAlertProps</code>, <code>UIToastProps</code>, <code>UIToastContext</code>, <code>UIEmptyProps</code> y <code>UISkeletonProps</code> se exportan desde <code>@meekojs/ui/runtime</code>.",
+		"alert": {
+			"intro": "Un aviso dentro de la página: <code>variant</code> elige el tratamiento y <code>color</code>, su significado. <code>danger</code> usa <code>role=\"alert\"</code>; los demás, <code>note</code>. Elige <code>status</code> para anunciar un cambio, o <code>none</code> si ya está dentro de una región viva.",
+			"infoTitle": "Versión nueva",
+			"infoText": "UI 1.8 usa los tokens --ui-*.",
+			"successTitle": "Cambios guardados",
+			"successText": "Ya están publicados.",
+			"warningTitle": "Traducción pendiente",
+			"warningText": "Esta página aún no está en inglés.",
+			"dangerTitle": "No se pudo publicar",
+			"dangerText": "La base de datos no responde.",
+			"retry": "Reintentar",
+			"show": "Volver a mostrar el aviso",
+			"snippets": "Admite los snippets <code>default</code>, <code>icon</code> y <code>actions</code>, y el evento <code>dismiss</code>."
+		},
+		"toast": {
+			"intro": "Un aviso breve que flota sobre la página. Es un <code>popover</code> manual: no toma el foco. <code>useToast()</code> se autoimporta y añade avisos desde una acción del cliente, nunca durante SSR. Hace falta <app>UIApp</app> en la raíz.",
+			"saved": "Cambios guardados",
+			"failed": "No se pudo publicar",
+			"notifySave": "Avisar del guardado",
+			"notifyError": "Avisar de un error",
+			"closeAll": "Cerrar todos",
+			"propsCaption": "Opciones de toast.add y propiedades de UIToast",
+			"api": "<code>add</code> devuelve un id para <code>remove(id)</code>; <code>clear()</code> cierra todos. También puede usarse <code>UIToast</code> de forma declarativa, con el evento <code>dismiss</code>."
+		},
+		"empty": {
+			"intro": "Lo que se muestra cuando no hay nada. <code>inline</code> para una lista, <code>panel</code> para una vista entera.",
+			"title": "Sin proyectos",
+			"description": "Crea el primero para empezar.",
+			"create": "Crear proyecto",
+			"noMatch": "Ningún filtro coincide.",
+			"snippets": "Admite los snippets <code>default</code> y <code>actions</code>."
+		},
+		"skeleton": {
+			"intro": "La forma del contenido mientras llega. Anuncia la carga una sola vez y respeta el movimiento reducido.",
+			"loading": "Cargando",
+			"arrived": "Ya ha llegado el contenido."
+		}
+	}
+}

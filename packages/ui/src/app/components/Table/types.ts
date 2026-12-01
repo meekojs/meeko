@@ -37,7 +37,7 @@ export type UITableProps<T extends object> = Omit<
 		}
 	>,
 	// Each column decides them.
-	'numeric' | 'rowHeader'
+	'numeric' | 'rowHeader' | 'nowrap'
 >
 
 /** Valor de presentación de una celda; null y undefined se muestran vacíos. */

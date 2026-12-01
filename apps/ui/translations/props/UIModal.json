@@ -1,0 +1,34 @@
+{
+	"title": {
+		"es": "Nombre accesible del diálogo.",
+		"en": "Accessible name of the dialog."
+	},
+	"description": {
+		"es": "Descripción asociada mediante `aria-describedby`.",
+		"en": "Description associated through `aria-describedby`."
+	},
+	"size": {
+		"es": "Ancho máximo del diálogo; `md` por defecto.",
+		"en": "Maximum width of the dialog; `md` by default."
+	},
+	"closeOnEscape": {
+		"es": "Permite descartar con Escape; `true` por defecto.",
+		"en": "Allows dismissing with Escape; `true` by default."
+	},
+	"closeOnBackdrop": {
+		"es": "Permite descartar con un clic en el fondo; `true` por defecto.",
+		"en": "Allows dismissing with a click on the backdrop; `true` by default."
+	},
+	"closeButton": {
+		"es": "Muestra el botón de cierre; `true` por defecto.",
+		"en": "Shows the close button; `true` by default."
+	},
+	"closeLabel": {
+		"es": "Nombre accesible del botón de cierre; usa los mensajes de UI por defecto.",
+		"en": "Accessible name of the close button; uses the UI messages by default."
+	},
+	"class": {
+		"es": "Clases adicionales del `<dialog>`; equivale a `ui.base`.",
+		"en": "Additional classes of the `<dialog>`; the same as `ui.base`."
+	}
+}

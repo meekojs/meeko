@@ -1,0 +1,54 @@
+{
+	"menu": {
+		"title": "Menu",
+		"description": "An action menu with the Menu Button pattern: trigger, items from data, links, separators and full keyboard support.",
+		"props": "{name} props",
+		"intro": "<code>UIMenu</code> is a <popover>UIPopover</popover> with <code>role=\"menu\"</code>: the trigger carries <code>aria-haspopup=\"menu\"</code> and <code>aria-expanded</code>, the list opens in the top layer with the <code>popover</code> attribute, also without JavaScript, and it is anchored with CSS. The arrows move through the items, <code>Home</code> and <code>End</code> go to the ends, a letter jumps to the item that starts with it, <code>Esc</code> closes, <code>Tab</code> leaves and the focus returns to the trigger on closing.",
+		"actions": {
+			"title": "Actions, links and separators",
+			"intro": "Each item of <code>items</code> is an action, a <code>button</code> that calls <code>onSelect</code>, or a link with <code>href</code> or <code>to</code>, which navigates with MeekoLink. <code>{ separator: true }</code> draws a line between groups, <code>color: 'danger'</code> marks a destructive action and an item with <code>disabled</code> is shown, but the arrows skip it. The <code>select</code> event receives the chosen item.",
+			"trigger": "Project actions",
+			"none": "No action yet.",
+			"chosen": "Chosen: {label}.",
+			"rename": "Rename",
+			"duplicate": "Duplicate",
+			"seePopover": "See Popover",
+			"archive": "Archive",
+			"delete": "Delete"
+		},
+		"row": {
+			"title": "Row menu",
+			"intro": "Without <code>triggerLabel</code> or a <code>trigger</code> snippet, the trigger is an icon-only button with three dots, named “More actions” in the language of the document. Give it a name of its own with <code>ariaLabel</code> when there are several on the page.",
+			"none": "No row touched.",
+			"caption": "Files",
+			"file": "File",
+			"actions": "Actions",
+			"actionsOf": "Actions for {name}",
+			"report": "Quarterly report",
+			"budget": "Budget 2027",
+			"open": "Open",
+			"download": "Download",
+			"delete": "Delete",
+			"opened": "Opened: {name}.",
+			"downloaded": "Downloaded: {name}.",
+			"deleted": "Deleted: {name}."
+		},
+		"snippets": {
+			"title": "Custom trigger and items",
+			"intro": "The <code>trigger</code> snippet puts its content in the trigger button, and <code>anchor</code> replaces it with one of your own, as in UIPopover. The <code>item</code> snippet paints the inside of each item of <code>items</code>, and loose content is added at the end of the list: elements with <code>role=\"menuitem\"</code>, which get the same keyboard."
+		},
+		"item": {
+			"props": "Fields of an item (UIMenuItem)",
+			"route": "route",
+			"label": "Required. Visible text, also used to jump by typing.",
+			"onSelect": "Action when chosen. Excludes href and to.",
+			"href": "Destination of a link; to navigates with MeekoLink, with typed params and search.",
+			"value": "Free identifier, to recognize it in select.",
+			"color": "danger for a destructive action.",
+			"disabled": "Visible but not choosable.",
+			"icon": "Decorative SVG path, on a 16 by 16 grid.",
+			"shortcut": "Shortcut shown after the text; the application implements it."
+		},
+		"types": "The <code>select</code> event receives the item, after its <code>onSelect</code>. The types <code>UIMenuProps</code>, <code>UIMenuEntry</code>, <code>UIMenuItem</code> and <code>MenuSnippets</code> are exported from <code>@meekojs/ui/runtime</code>, and <code>ui.defaults.menu</code> accepts <code>class</code> and <code>ui</code>."
+	}
+}

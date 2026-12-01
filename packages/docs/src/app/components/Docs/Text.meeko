@@ -6,6 +6,8 @@
 
 	import { useI18n } from '@meekojs/i18n'
 
+	import type { DocsTextLink } from './internal/text-link'
+
 	import * as DocsTextPart from './internal/TextPart.meeko'
 
 	const props = defineProps<{
@@ -13,8 +15,11 @@
 		key: K
 		/** Valores de los parámetros del mensaje. */
 		values?: I18nMessageValues<K>
-		/** El destino de cada etiqueta de enlace del mensaje: una ruta de la app (`{ drawer: '/overlays' }`) o una URL. */
-		links?: Readonly<Record<string, RouteId | `https://${string}`>>
+		/**
+		 * El destino de cada etiqueta de enlace del mensaje: una ruta de la app (`{ drawer: '/overlays' }`), una ruta
+		 * con ancla (`'/theming#messages'`), un ancla de la propia página (`'#prose'`) o una URL.
+		 */
+		links?: Readonly<Record<string, DocsTextLink>>
 	}>()
 
 	const i18n = useI18n()

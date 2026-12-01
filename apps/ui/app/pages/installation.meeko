@@ -1,107 +1,89 @@
 <script lang="ts">
-	import { examples } from '../utils/examples'
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
 </script>
 
 <template>
 	<DocsPage
-		title="Instalación"
-		description="Activa el módulo, configura el host y empieza con tu primer componente."
+		bind:title="t('installation.title')"
+		bind:description="t('installation.description')"
+		bind:locale="locale"
 	>
-		<h2 id="requirements">Antes de empezar</h2>
+		<h2 id="requirements">{t('installation.requirements.title')}</h2>
 		<p>
-			Necesitas una aplicación Meeko, Node.js 24 o superior y Meeko compatible con el rango
-			<code>&gt;=1.8 &lt;2</code>. UI pertenece al ecosistema de Meeko y se distribuye como paquete independiente.
+			<DocsText key="installation.requirements.intro" />
 		</p>
-		<h2 id="install">Instala el paquete</h2>
+		<h2 id="install">{t('installation.install.title')}</h2>
 		<p>
-			Instala UI junto con
-			<code>tailwindcss</code>: tu aplicación compila los estilos de UI con su propio Tailwind 4.
+			<DocsText key="installation.install.intro" />
 		</p>
 		<DocsCode
 			label="Terminal"
-			bind:code="examples.install"
+			bind:code="code.install"
 		/>
-		<h2 id="module">Registra el módulo</h2>
+		<h2 id="module">{t('installation.module.title')}</h2>
 		<p>
-			Regístralo por su nombre: sus opciones van en la clave
-			<code>ui</code>, tipada sin importar nada. Los componentes se registran con el prefijo <code>UI</code>.
+			<DocsText key="installation.module.intro" />
 		</p>
 		<DocsCode
 			label="meeko.config.ts"
-			bind:code="examples.config"
+			bind:code="code.config"
 		/>
-		<h2 id="styles">Importa los estilos</h2>
+		<h2 id="styles">{t('installation.styles.title')}</h2>
 		<p>
-			Empieza
-			<code>app/styles/main.css</code>, la hoja global que Meeko carga sola, con Tailwind y la entrada CSS de UI. Se compilan en una sola pasada junto con tus clases: el tema de UI se suma al de Tailwind, así que conservas
-			<code>bg-red-500</code>
-			o
-			<code>md:</code>
-			y ganas
-			<code>bg-primary-9</code>,
-			<code>text-danger-11</code>
-			y el resto de pasos de los colores semánticos.
+			<DocsText key="installation.styles.intro" />
 		</p>
 		<DocsCode
 			label="app/styles/main.css"
-			bind:code="examples.styles"
+			bind:code="code.styles"
 		/>
 		<p>
-			El módulo registra
-			<code>@tailwindcss/vite</code>, salvo que tu aplicación ya lo registre, y sirve la fuente Inter: no tienes que añadir otro procesador ni copiar la fuente. Sin estos imports, los componentes no tienen estilos y
-			<code>meeko dev</code>
-			te avisa.
+			<DocsText key="installation.styles.module" />
 		</p>
 		<p>
-			Si quieres las 31 escalas de Radix Colors (<code>bg-crimson-9</code>…) y las combinaciones de tonos crudos, añade tras ellos la entrada opcional
-			<code>@meekojs/ui/hues</code>.
+			<DocsText key="installation.styles.hues" />
 		</p>
 		<DocsCode
 			label="app/styles/main.css"
-			bind:code="examples.hues"
+			bind:code="code.hues"
 		/>
-		<h3 id="preflight">Con o sin el preflight de Tailwind</h3>
+		<h3 id="preflight">{t('installation.preflight.title')}</h3>
 		<p>
-			<code>@import 'tailwindcss'</code>
-			trae el preflight, el reset de Tailwind: quita los márgenes de todos los elementos, las viñetas de las listas y el tamaño y el peso de los encabezados. Los componentes de UI no dependen de él, pero si tu aplicación no usaba Tailwind cambiará de aspecto. Para conservar el de antes, importa sólo el tema y las utilidades de Tailwind, en las capas de su propia entrada.
+			<DocsText key="installation.preflight.intro" />
 		</p>
 		<DocsCode
 			label="app/styles/main.css"
-			bind:code="examples.stylesWithoutPreflight"
+			bind:code="code.stylesWithoutPreflight"
 		/>
 		<p>
-			La base de UI sigue en su sitio, y
-			<code>ui.tokens</code>,
-			<code>@meekojs/ui/hues</code>
-			y el aviso de
-			<code>meeko dev</code>
-			funcionan igual con las dos formas.
+			<DocsText key="installation.preflight.base" />
 		</p>
-		<h2 id="host">Añade UIApp</h2>
+		<h2 id="host">{t('installation.host.title')}</h2>
 		<p>
-			Envuelve tu aplicación para alojar los modales abiertos mediante
-			<code>useModal()</code>. El plugin del módulo crea el manager y
-			<code>UIApp</code>
-			representa su pila.
+			<DocsText key="installation.host.intro" />
 		</p>
 		<DocsCode
 			label="app/app.meeko"
-			bind:code="examples.app"
+			bind:code="code.app"
 		/>
-		<h2 id="first-component">Usa un componente</h2>
+		<h2 id="first-component">{t('installation.first.title')}</h2>
 		<DocsPreview>
-			<UIButton>Guardar cambios</UIButton>
+			<UIButton>{t('installation.first.save')}</UIButton>
 			<UIButton
 				variant="outline"
-				color="neutral">Cancelar</UIButton>
+				color="neutral"
+				>{t('installation.first.cancel')}</UIButton
+			>
 		</DocsPreview>
-		<DocsCode bind:code="examples.button" />
-		<UIAlert color="info">Las señales, los macros y los componentes UI se descubren en tu aplicación. Los tipos que necesites explícitamente se importan desde los exports públicos del paquete.</UIAlert>
+		<DocsCode bind:code="code.button" />
+		<UIAlert color="info">{t('installation.first.alert')}</UIAlert>
 		<p>
-			Continúa con
-			<a href="/theming">temas y personalización</a>
-			o explora
-			<a href="/components">todos los componentes</a>.
+			<DocsText
+				key="installation.first.next"
+				bind:links="{ theming: '/theming', components: '/components' }"
+			/>
 		</p>
 	</DocsPage>
 </template>

@@ -1,0 +1,22 @@
+{
+	"title": {
+		"es": "Título; usa los mensajes de UI por defecto.",
+		"en": "Title; it uses the default UI messages."
+	},
+	"description": {
+		"es": "Ayuda para continuar.",
+		"en": "Help to continue."
+	},
+	"layout": {
+		"es": "Disposición: dentro del contenido (`inline`, por defecto) o como panel (`panel`).",
+		"en": "Layout: inside the content (`inline`, the default) or as a panel (`panel`)."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `base`, `title`, `description`, `actions`.",
+		"en": "Additional classes of each slot: `base`, `title`, `description`, `actions`."
+	}
+}

@@ -1,0 +1,91 @@
+{
+	"controls": {
+		"title": "Controles de formulario",
+		"description": "Textarea, Checkbox, RadioGroup, SegmentedControl, Switch y Slider: HTML nativo, con su teclado y su envío, y el aspecto de UI.",
+		"props": "Propiedades de {name}",
+		"intro": "Todos conservan el control nativo, así que el teclado, el foco y el envío de un formulario son los del navegador, también sin JavaScript. Sus modelos se enlazan con una señal: <code>model=\"field\"</code>.",
+		"types": "Los tipos <code>UITextareaProps</code>, <code>UICheckboxProps</code>, <code>UISwitchProps</code>, <code>UIRadioGroupProps</code>, <code>UISegmentedControlProps</code> y <code>UISliderProps</code> se exportan desde <code>@meekojs/ui/runtime</code>.",
+		"options": {
+			"days7": "7 días",
+			"days30": "30 días",
+			"days90": "90 días",
+			"today": "Hoy",
+			"week": "Esta semana",
+			"month": "Este mes",
+			"quarter": "Este trimestre",
+			"year": "Este año",
+			"all": "Todo el histórico"
+		},
+		"periods": {
+			"day": "Día",
+			"week": "Semana",
+			"month": "Mes",
+			"year": "Año"
+		},
+		"textarea": {
+			"intro": "Dentro de <field>UIField</field> recibe el id y la descripción, y el campo pinta el contador.",
+			"label": "Comentario",
+			"hint": "Opcional",
+			"placeholder": "Qué te gustaría contarnos"
+		},
+		"checkbox": {
+			"title": "UICheckbox y UISwitch",
+			"intro": "<code>UISwitch</code> tiene el mismo contrato que <code>UICheckbox</code>, con <code>role=\"switch\"</code>: úsalo para algo que se aplica al instante.",
+			"terms": "Acepto las condiciones",
+			"termsHint": "Puedes retirarlo más tarde.",
+			"notifications": "Notificaciones",
+			"accepted": "Condiciones aceptadas.",
+			"notAccepted": "Condiciones sin aceptar.",
+			"notificationsOn": "Notificaciones activas.",
+			"notificationsOff": "Notificaciones apagadas."
+		},
+		"radio": {
+			"intro": "Un <code>fieldset</code> con su <code>legend</code> y un radio nativo por opción: las flechas mueven la selección. <code>layout=\"segmented\"</code> lo pinta como un conmutador compacto.",
+			"legend": "Periodo",
+			"legendSegmented": "Periodo, segmentado"
+		},
+		"segmented": {
+			"intro": "Una selección única compacta, como el periodo de un gráfico: los mismos radios nativos de <code>UIRadioGroup</code> con el aspecto de un control segmentado, así que las flechas, el envío del formulario y <code>required</code> funcionan también sin JavaScript. Su altura total es la de un control de su tamaño, <code>sm</code> o <code>md</code>, y se alinea con un <code>UIButton</code> a su lado.",
+			"name": "Necesita un nombre: <code>legend</code>, que <code>hideLegend</code> deja sólo para los lectores de pantalla, o <code>ariaLabel</code>. Si las opciones no caben, el control se desplaza en horizontal dentro de su ancho: ninguna opción se parte y la página no se ensancha.",
+			"chartLegend": "Periodo del gráfico",
+			"rangeLegend": "Intervalo",
+			"status": "Mostrando los últimos {days} días.",
+			"radioGroup": "<code>UIRadioGroup layout=\"segmented\"</code> sigue disponible y se parte en varias líneas cuando no cabe; para un conmutador compacto, usa <code>UISegmentedControl</code>. Su <code>size</code> admite un valor por aplicación en <code>ui.defaults.segmentedControl</code>."
+		},
+		"slider": {
+			"intro": "Un <code>input type=\"range\"</code> con la etiqueta dentro de su <code>label</code>. La parte llena de la pista sigue al valor.",
+			"label": "Volumen",
+			"status": "Volumen: {volume}"
+		},
+		"native": {
+			"title": "Progreso, medidor y archivos",
+			"intro": "Sin componente: la base de UI da estilo a <code><progress></code>, <code><meter></code> y <code><input type=\"file\"></code> con los tokens, a especificidad cero (<code>:where()</code>, en la capa <code>ui-base</code>), así que cualquier regla tuya gana. Un <code><progress></code> sin <code>value</code> es indeterminado y se desplaza, salvo con <code>prefers-reduced-motion</code>. El color de un <code><meter></code> dice la región de su valor según <code>low</code>, <code>high</code> y <code>optimum</code>: óptima, intermedia o la peor. El botón de un campo de archivos se ve como un <code>UIButton</code> secundario. Con <code>ui: { base: false }</code> no se aplican.",
+			"upload": "Subida",
+			"loading": "Cargando",
+			"optimum": "Óptimo",
+			"middle": "Intermedio",
+			"worst": "El peor",
+			"photos": "Fotos",
+			"percent": "{value} %",
+			"tokens": "Cada elemento lee su familia de tokens, que parte de los globales: <code>--ui-progress-*</code>, <code>--ui-meter-*</code> y <code>--ui-file-*</code>.",
+			"tokensCaption": "Tokens de los elementos nativos"
+		},
+		"tokens": {
+			"length": "longitud",
+			"color": "color",
+			"percentageTime": "porcentaje / tiempo",
+			"lengthColor": "longitud / color",
+			"colorLength": "color / longitud",
+			"smControl": "los de un control sm",
+			"secondaryButton": "los de un UIButton secondary",
+			"progressSize": "Alto y esquinas de la barra.",
+			"progressColors": "Pista y barra.",
+			"progressIndeterminate": "Ancho (hasta 50 %) y vuelta de la barra indeterminada.",
+			"meterSize": "Alto, esquinas y pista.",
+			"meterColors": "Barra en la región óptima, intermedia y la peor.",
+			"fileText": "Nombre de los archivos y separación del botón.",
+			"fileButtonSize": "Tamaño del botón.",
+			"fileButtonColors": "Colores del botón."
+		}
+	}
+}

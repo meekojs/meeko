@@ -1,6 +1,9 @@
 <script lang="ts">
-	import { examples } from '../utils/examples'
-
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const props = uiComponentProps[locale]
 	const count = signal(0)
 	const variants = ['surface', 'outline', 'soft', 'subtle', 'solid', 'glass', 'plain'] as const
 	const colors = ['neutral', 'primary', 'secondary', 'success', 'info', 'warning', 'danger'] as const
@@ -10,13 +13,14 @@
 
 <template>
 	<DocsPage
-		title="Card"
-		description="Agrupa contenido con variantes, cabecera y acciones opcionales."
+		bind:title="t('cards.title')"
+		bind:description="t('cards.description')"
+		bind:locale="locale"
 	>
 		<div class="docs-actions">
 			<UIField
 				id="card-variant"
-				label="Variante"
+				bind:label="t('cards.demo.variant')"
 			>
 				<snippet
 					name="default"
@@ -50,174 +54,120 @@
 			</UIField>
 		</div>
 		<UICard
-			title="Tu espacio de trabajo"
-			description="Una card controlada por props, con contenido reactivo."
+			bind:title="t('cards.demo.workspace')"
+			bind:description="t('cards.demo.workspaceText')"
 			bind:variant="variant.value ?? 'surface'"
 			bind:color="color.value ?? 'neutral'"
 		>
-			<p role="status">Cambios guardados: {count.value}</p>
+			<p role="status">{t('cards.demo.saved', { count: count.value })}</p>
 			<snippet name="footer">
 				<UIButton
 					variant="surface"
 					color="neutral"
 					on:click="() => count.value++"
 				>
-					Guardar cambio
+					{t('cards.demo.save')}
 				</UIButton>
 			</snippet>
 		</UICard>
 		<div class="docs-grid">
 			<UICard
 				title="Surface"
-				description="La superficie por defecto, con borde."
+				bind:description="t('cards.demo.surface')"
 			>
-				<p>Detalles del proyecto y contenido relacionado.</p>
+				<p>{t('cards.demo.surfaceBody')}</p>
 			</UICard>
 			<UICard
 				title="Soft"
-				description="Un fondo tenue, sin borde visible."
 				variant="soft"
+				bind:description="t('cards.demo.soft')"
 			>
-				<p>Información complementaria dentro de una vista.</p>
+				<p>{t('cards.demo.softBody')}</p>
 			</UICard>
 			<UICard
 				title="Solid"
-				description="El color de acento para destacar contenido."
 				variant="solid"
 				color="primary"
+				bind:description="t('cards.demo.solid')"
 			>
-				<p>Un mensaje relevante para el equipo.</p>
+				<p>{t('cards.demo.solidBody')}</p>
 			</UICard>
 			<UICard
 				title="Elevation"
-				description="Una superficie elevada mediante sombra."
 				elevation="md"
+				bind:description="t('cards.demo.elevation')"
 			>
-				<p>Contenido que necesita distinguirse del fondo.</p>
+				<p>{t('cards.demo.elevationBody')}</p>
 			</UICard>
 		</div>
 		<div class="docs-grid">
 			<UICard class="card-demo-custom">
-				<snippet name="header"><h2>Cabecera personalizada</h2></snippet>
-				<p>Los snippets conservan el contenido y las acciones de tu aplicación.</p>
+				<snippet name="header">
+					<h2>{t('cards.demo.header')}</h2>
+				</snippet>
+				<p>{t('cards.demo.snippets')}</p>
 			</UICard>
-			<UICard class="card-demo-minimal"><p>También puedes utilizar sólo el cuerpo, sin cabecera ni pie.</p></UICard>
+			<UICard class="card-demo-minimal"
+				><p>{t('cards.demo.minimal')}</p></UICard
+			>
 		</div>
-		<h2 id="usage">Uso y snippets</h2>
-		<DocsCode bind:code="examples.card" />
+		<h2 id="usage">{t('cards.usage.title')}</h2>
+		<DocsCode bind:code="code.card" />
 		<p>
-			La cabecera puede venir de
-			<code>title</code>
-			y
-			<code>description</code>
-			o del snippet
-			<code>header</code>, que tiene prioridad.
-			<code>default</code>
-			contiene el cuerpo y
-			<code>footer</code>
-			las acciones.
+			<DocsText key="cards.usage.intro" />
 		</p>
-		<h2 id="appearance">Apariencia</h2>
+		<h2 id="appearance">{t('cards.appearance.title')}</h2>
 		<p>
-			El aspecto combina un tratamiento,
-			<code>variant</code>
-			(<code>surface</code>,
-			<code>outline</code>, <code>soft</code>, <code>subtle</code>, <code>solid</code>,
-			<code>glass</code>
-			o
-			<code>plain</code>), con un color semántico,
-			<code>color</code>
-			(<code>primary</code>,
-			<code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>,
-			<code>warning</code>
-			o
-			<code>danger</code>). Sin ellos es
-			<code>surface</code>
-			y
-			<code>neutral</code>.
-			<code>radius</code>
-			va de
-			<code>none</code>
-			a
-			<code>full</code>
-			(<code>lg</code>
-			por defecto) y
-			<code>elevation</code>
-			añade sombra. Es la receta
-			<code>cardTheme</code>
-			de
-			<code>@meekojs/ui/theme</code>: tu
-			<code>class</code>
-			se fusiona con Tailwind Merge y gana a la utilidad de la receta que fija la misma propiedad.
+			<DocsText key="cards.appearance.intro" />
 		</p>
 		<DocsPreview>
 			<UICard
-				title="Resumen semanal"
 				color="primary"
 				radius="xl"
 				elevation="md"
+				bind:title="t('cards.demo.weekly')"
 			>
-				3 proyectos actualizados
+				{t('cards.demo.projects')}
 			</UICard>
 			<UICard
 				title="outline"
 				variant="outline"
 				color="primary"
 			>
-				3 proyectos actualizados
+				{t('cards.demo.projects')}
 			</UICard>
 			<UICard
 				title="glass"
 				variant="glass"
 				color="primary"
 			>
-				3 proyectos actualizados
+				{t('cards.demo.projects')}
 			</UICard>
 			<UICard
 				title="plain"
 				variant="plain"
 				color="primary"
 			>
-				3 proyectos actualizados
+				{t('cards.demo.projects')}
 			</UICard>
 		</DocsPreview>
-		<DocsCode bind:code="examples.cardTheme" />
+		<DocsCode bind:code="code.cardTheme" />
 		<DocsApi
-			bind:rows="[
-				{ name: 'title / description', type: 'string', description: 'Texto opcional de la cabecera.' },
-				{ name: 'variant', type: 'surface | outline | soft | subtle | solid | glass | plain', default: 'surface', description: 'Tratamiento visual; plain no pinta fondo, borde ni color. Admite ui.defaults.card.' },
-				{ name: 'color', type: 'primary | secondary | neutral | success | info | warning | danger', default: 'neutral', description: 'Color semántico; admite ui.defaults.card.' },
-				{ name: 'radius / elevation', type: 'none … full / none … 2xl', default: 'lg / —', description: 'Radio del contorno y sombra; admiten ui.defaults.card.' },
-				{ name: 'padding / density', type: 'none | sm | md | lg / compact | normal | comfortable', default: 'md / normal', description: 'Espacio entre el contenido y el borde; padding gana sobre density.' },
-				{ name: 'actionsWrap', type: 'inline | below | auto', default: 'inline', description: 'Dónde van las acciones; auto las baja en una card estrecha y admite ui.defaults.card.' },
-				{ name: 'class', type: 'string', description: 'Clases adicionales, fusionadas con Tailwind Merge tras las de la receta.' },
-			]"
+			bind:caption="t('cards.props', { name: 'UICard' })"
+			bind:rows="props.UICard"
 		/>
 		<p>
-			El snippet
-			<code>default</code>
-			es obligatorio.
-			<code>header</code>
-			y
-			<code>footer</code>
-			son opcionales. El componente usa una sección con nombre accesible cuando se especifica un título.
+			<DocsText key="cards.content" />
 		</p>
-		<h2 id="actions">Acciones en la cabecera</h2>
+		<h2 id="actions">{t('cards.actions.title')}</h2>
 		<p>
-			El snippet
-			<code>actions</code>
-			va junto al título. Con
-			<code>actionsWrap="auto"</code>
-			las acciones bajan bajo el título cuando la card es estrecha, aunque la ventana sea ancha;
-			<code>below</code>
-			las pone siempre debajo e
-			<code>inline</code>, el valor por defecto, siempre al lado. Es CSS puro y el orden del DOM no cambia.
+			<DocsText key="cards.actions.intro" />
 		</p>
 		<UICard
-			title="Pedidos"
-			description="Los últimos 30 días."
 			actionsWrap="auto"
 			class="card-demo-actions"
+			bind:title="t('cards.demo.orders')"
+			bind:description="t('cards.demo.ordersText')"
 		>
 			<snippet name="actions">
 				<UIButton
@@ -225,17 +175,17 @@
 					color="neutral"
 					size="sm"
 				>
-					Exportar
+					{t('cards.demo.export')}
 				</UIButton>
-				<UIButton size="sm">Nuevo pedido</UIButton>
+				<UIButton size="sm">{t('cards.demo.newOrder')}</UIButton>
 			</snippet>
-			<p>Con espacio, las acciones quedan junto al título.</p>
+			<p>{t('cards.demo.roomy')}</p>
 		</UICard>
 		<div class="docs-grid">
 			<UICard
-				title="Facturas"
-				description="Pendientes de cobro."
 				actionsWrap="auto"
+				bind:title="t('cards.demo.invoices')"
+				bind:description="t('cards.demo.invoicesText')"
 			>
 				<snippet name="actions">
 					<UIButton
@@ -243,16 +193,16 @@
 						color="neutral"
 						size="sm"
 					>
-						Exportar
+						{t('cards.demo.export')}
 					</UIButton>
-					<UIButton size="sm">Nuevo pedido</UIButton>
+					<UIButton size="sm">{t('cards.demo.newOrder')}</UIButton>
 				</snippet>
-				<p>Con auto, bajan bajo el título si la card se estrecha.</p>
+				<p>{t('cards.demo.auto')}</p>
 			</UICard>
 			<UICard
-				title="Clientes"
-				description="Altas de esta semana."
 				actionsWrap="below"
+				bind:title="t('cards.demo.customers')"
+				bind:description="t('cards.demo.customersText')"
 			>
 				<snippet name="actions">
 					<UIButton
@@ -260,11 +210,11 @@
 						color="neutral"
 						size="sm"
 					>
-						Exportar
+						{t('cards.demo.export')}
 					</UIButton>
-					<UIButton size="sm">Nuevo pedido</UIButton>
+					<UIButton size="sm">{t('cards.demo.newOrder')}</UIButton>
 				</snippet>
-				<p>Con below, siempre bajo el título.</p>
+				<p>{t('cards.demo.below')}</p>
 			</UICard>
 		</div>
 	</DocsPage>

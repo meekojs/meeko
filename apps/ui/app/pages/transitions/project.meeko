@@ -1,7 +1,14 @@
+<script lang="ts">
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+</script>
+
 <template>
 	<DocsPage
-		title="Un proyecto, dos vistas"
-		description="La misma card conserva su identidad al navegar al detalle."
+		bind:title="t('transitions.detail.title')"
+		bind:description="t('transitions.detail.description')"
+		bind:locale="locale"
 	>
 		<div class="docs-actions">
 			<UILink
@@ -9,21 +16,21 @@
 				variant="ghost"
 				color="neutral"
 			>
-				Volver a proyectos
+				{t('transitions.detail.back')}
 			</UILink>
 		</div>
 		<UICard
-			title="Proyecto Aurora"
-			description="Sitio web del equipo"
 			class="view-transition-demo-project"
+			bind:title="t('transitions.project.title')"
+			bind:description="t('transitions.project.description')"
 		>
-			<p>Esta card comparte su nombre de transición con la de la lista. El navegador interpola su posición y tamaño al cambiar de página.</p>
+			<p>{t('transitions.project.detail')}</p>
 			<UIDescriptionList
 				bind:columns="3"
 				bind:items="[
-					{ label: 'Tipo', value: 'Sitio web' },
-					{ label: 'Estado', value: 'En desarrollo' },
-					{ label: 'Equipo', value: 'Meeko' },
+					{ label: t('transitions.project.type'), value: t('transitions.project.typeValue') },
+					{ label: t('transitions.project.status'), value: t('transitions.project.statusValue') },
+					{ label: t('transitions.project.team'), value: 'Meeko' },
 				]"
 			/>
 			<snippet name="footer">
@@ -32,17 +39,17 @@
 					variant="outline"
 					color="neutral"
 				>
-					Ver todos los proyectos
+					{t('transitions.detail.all')}
 				</UILink>
 			</snippet>
 		</UICard>
-		<p>Sin soporte del navegador o con movimiento reducido, la navegación funciona de forma normal.</p>
+		<p>{t('transitions.detail.fallback')}</p>
 		<p>
 			<MeekoLink
 				to="/transitions"
 				data-meeko-view-transition="false"
 			>
-				Volver sin transición
+				{t('transitions.detail.backWithout')}
 			</MeekoLink>
 		</p>
 	</DocsPage>

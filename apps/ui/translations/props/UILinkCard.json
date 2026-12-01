@@ -1,0 +1,62 @@
+{
+	"href": {
+		"es": "URL de destino.",
+		"en": "Destination URL."
+	},
+	"to": {
+		"es": "Ruta de la aplicación a la que navega con `<MeekoLink>`, tipada con las rutas del proyecto; sin `to`, `href`.",
+		"en": "Route of the application it navigates to with `<MeekoLink>`, typed with the routes of the project; without `to`, `href`."
+	},
+	"params": {
+		"es": "Parámetros de la ruta dinámica (`/users/[id]`); obligatorios cuando los tiene.",
+		"en": "Params of the dynamic route (`/users/[id]`); required when it has them."
+	},
+	"search": {
+		"es": "Parámetros de búsqueda de la ruta (`?tab=actividad`), tipados con los que declara.",
+		"en": "Search params of the route (`?tab=activity`), typed with the ones it declares."
+	},
+	"resolve": {
+		"es": "Si el `href` pasa por los resolvedores de enlaces de la aplicación, como el prefijo de idioma de `@meekojs/i18n`. `true` por defecto; `bind:resolve=\"false\"` deja el `href` de la ruta tal cual, como `<MeekoLink bind:resolve=\"false\">`.",
+		"en": "Whether the `href` goes through the link resolvers of the application, such as the language prefix of `@meekojs/i18n`. `true` by default; `bind:resolve=\"false\"` leaves the `href` of the route as it is, as in `<MeekoLink bind:resolve=\"false\">`."
+	},
+	"target": {
+		"es": "Dónde se abre el enlace. Con `\"_blank\"` y sin `rel`, añade `rel=\"noopener noreferrer\"`.",
+		"en": "Where the link opens. With `\"_blank\"` and no `rel`, it adds `rel=\"noopener noreferrer\"`."
+	},
+	"rel": {
+		"es": "Relación con el destino; gana sobre el valor por defecto de `target=\"_blank\"`.",
+		"en": "Relationship with the destination; wins over the default value of `target=\"_blank\"`."
+	},
+	"download": {
+		"es": "Descarga el destino, con el nombre de archivo indicado o el del servidor con `true`.",
+		"en": "Downloads the destination, with the given file name or the server's with `true`."
+	},
+	"variant": {
+		"es": "Tratamiento visual, como en `<UICard>`; `\"surface\"` por defecto.",
+		"en": "Visual treatment, as in `<UICard>`; `\"surface\"` by default."
+	},
+	"color": {
+		"es": "Color semántico, como en `<UICard>`; `\"neutral\"` por defecto.",
+		"en": "Semantic color, as in `<UICard>`; `\"neutral\"` by default."
+	},
+	"radius": {
+		"es": "Radio del contorno, de `none` a `full`; `\"lg\"` por defecto.",
+		"en": "Radius of the outline, from `none` to `full`; `\"lg\"` by default."
+	},
+	"elevation": {
+		"es": "Sombra, de `none` a `2xl`.",
+		"en": "Shadow, from `none` to `2xl`."
+	},
+	"title": {
+		"es": "Texto principal de la card.",
+		"en": "Main text of the card."
+	},
+	"description": {
+		"es": "Texto de apoyo, bajo el título.",
+		"en": "Supporting text, under the title."
+	},
+	"class": {
+		"es": "Clases adicionales del `<a>`; equivale a `ui.base`.",
+		"en": "Additional classes of the `<a>`; the same as `ui.base`."
+	}
+}

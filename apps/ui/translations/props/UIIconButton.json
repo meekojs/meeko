@@ -1,0 +1,94 @@
+{
+	"href": {
+		"es": "URL de destino; pinta un `<a>`.",
+		"en": "Destination URL; renders an `<a>`."
+	},
+	"to": {
+		"es": "Ruta de la aplicación a la que navega con `<MeekoLink>`, tipada con las rutas del proyecto; sin `to`, `href`.",
+		"en": "Route of the application it navigates to with `<MeekoLink>`, typed with the routes of the project; without `to`, `href`."
+	},
+	"params": {
+		"es": "Parámetros de la ruta dinámica (`/users/[id]`); obligatorios cuando los tiene.",
+		"en": "Params of the dynamic route (`/users/[id]`); required when it has them."
+	},
+	"search": {
+		"es": "Parámetros de búsqueda de la ruta (`?tab=actividad`), tipados con los que declara.",
+		"en": "Search params of the route (`?tab=activity`), typed with the ones it declares."
+	},
+	"resolve": {
+		"es": "Si el `href` pasa por los resolvedores de enlaces de la aplicación, como el prefijo de idioma de `@meekojs/i18n`. `true` por defecto; `bind:resolve=\"false\"` deja el `href` de la ruta tal cual, como `<MeekoLink bind:resolve=\"false\">`.",
+		"en": "Whether the `href` goes through the link resolvers of the application, such as the language prefix of `@meekojs/i18n`. `true` by default; `bind:resolve=\"false\"` leaves the `href` of the route as it is, as in `<MeekoLink bind:resolve=\"false\">`."
+	},
+	"type": {
+		"es": "Comportamiento en un formulario; `\"button\"` por defecto, así que nunca envía sin pedirlo.",
+		"en": "Behavior in a form; `\"button\"` by default, so it never submits unless asked."
+	},
+	"disabled": {
+		"es": "Desactiva el botón nativo: no recibe foco ni clics.",
+		"en": "Disables the native button: it receives neither focus nor clicks."
+	},
+	"target": {
+		"es": "Dónde se abre el enlace. Con `\"_blank\"` y sin `rel`, añade `rel=\"noopener noreferrer\"`.",
+		"en": "Where the link opens. With `\"_blank\"` and no `rel`, it adds `rel=\"noopener noreferrer\"`."
+	},
+	"rel": {
+		"es": "Relación con el destino; gana sobre el valor por defecto de `target=\"_blank\"`.",
+		"en": "Relationship with the destination; wins over the default value of `target=\"_blank\"`."
+	},
+	"download": {
+		"es": "Descarga el destino, con el nombre de archivo indicado o el del servidor con `true`.",
+		"en": "Downloads the destination, with the given file name or the server's with `true`."
+	},
+	"pressed": {
+		"es": "Estado de un conmutador: pinta `aria-pressed` (`\"true\"` o `\"false\"`) y el aspecto de activo. Sin ella, el botón no es un conmutador y no lleva `aria-pressed`.",
+		"en": "State of a toggle: renders `aria-pressed` (`\"true\"` or `\"false\"`) and the active look. Without it, the button is not a toggle and has no `aria-pressed`."
+	},
+	"label": {
+		"es": "Nombre accesible del botón y texto de su tooltip. Obligatorio: el icono no se lee.",
+		"en": "Accessible name of the button and text of its tooltip. Required: the icon is not read."
+	},
+	"aria-label": {
+		"es": "El nombre accesible es `label`.",
+		"en": "The accessible name is `label`."
+	},
+	"icon": {
+		"es": "Nombre de un icono del paquete o trazo `d` de un `<path>` de 16 por 16; sin ella, el snippet `default`.",
+		"en": "Name of an icon of the package or `d` stroke of a 16 by 16 `<path>`; without it, the `default` snippet."
+	},
+	"tooltip": {
+		"es": "Con `false`, sin tooltip: el nombre accesible sigue siendo `label`. `true` por defecto.",
+		"en": "With `false`, no tooltip: the accessible name is still `label`. `true` by default."
+	},
+	"placement": {
+		"es": "Dónde se abre el tooltip; `\"top\"` por defecto.",
+		"en": "Where the tooltip opens; `\"top\"` by default."
+	},
+	"loading": {
+		"es": "Ocupado: cambia el icono por el spinner, anuncia `aria-busy` y bloquea la activación sin quitarle el foco.",
+		"en": "Busy: swaps the icon for the spinner, announces `aria-busy` and blocks the action without taking its focus."
+	},
+	"class": {
+		"es": "Clases adicionales del botón o del enlace; equivale a `ui.base`.",
+		"en": "Additional classes of the button or the link; the same as `ui.base`."
+	},
+	"variant": {
+		"es": "Tratamiento visual: `solid`, `soft`, `surface`, `outline`, `subtle` o `ghost`; `\"ghost\"` por defecto.",
+		"en": "Visual treatment: `solid`, `soft`, `surface`, `outline`, `subtle` or `ghost`; `\"ghost\"` by default."
+	},
+	"color": {
+		"es": "Color semántico: `primary`, `secondary`, `neutral`, `success`, `info`, `warning` o `danger`; `\"neutral\"` por defecto.",
+		"en": "Semantic color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning` or `danger`; `\"neutral\"` by default."
+	},
+	"size": {
+		"es": "Tamaño del control, de `xs` a `xl`; `\"md\"` por defecto.",
+		"en": "Size of the control, from `xs` to `xl`; `\"md\"` by default."
+	},
+	"radius": {
+		"es": "Radio del contorno, de `none` a `full`; `\"md\"` por defecto.",
+		"en": "Radius of the outline, from `none` to `full`; `\"md\"` by default."
+	},
+	"elevation": {
+		"es": "Sombra, de `none` a `2xl`.",
+		"en": "Shadow, from `none` to `2xl`."
+	}
+}

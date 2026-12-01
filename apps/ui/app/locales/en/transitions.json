@@ -1,0 +1,31 @@
+{
+	"transitions": {
+		"title": "View Transitions",
+		"description": "Connect a list surface and a detail surface with the browser's native API.",
+		"intro": "When you open the project, its card turns into the detail view through the browser's native API.",
+		"without": "You can also <link>open it without a transition</link>.",
+		"configuration": "Configuration",
+		"framework": "This feature belongs to the framework, not to the UI module. It needs browser support and respects reduced motion; navigation keeps working when it cannot animate.",
+		"codeLabel": "Configuration, CSS and link",
+		"project": {
+			"title": "Project Aurora",
+			"description": "The team's website",
+			"summary": "One surface, two views. The navigation keeps the visual identity of the project.",
+			"open": "See project",
+			"detail": "This card shares its transition name with the one in the list. The browser interpolates its position and size when the page changes.",
+			"type": "Type",
+			"typeValue": "Website",
+			"status": "Status",
+			"statusValue": "In development",
+			"team": "Team"
+		},
+		"detail": {
+			"title": "One project, two views",
+			"description": "The same card keeps its identity when navigating to the detail.",
+			"back": "Back to projects",
+			"all": "See all projects",
+			"fallback": "Without browser support or with reduced motion, navigation works as usual.",
+			"backWithout": "Back without a transition"
+		}
+	}
+}

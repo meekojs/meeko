@@ -1,23 +1,38 @@
 <script lang="ts">
 	import type { UIContainerSize } from '@meekojs/ui'
 
-	import { examples } from '../utils/examples'
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const props = uiComponentProps[locale]
 
 	const sizes = ['sm', 'md', 'lg', 'xl', '2xl', '3xl', '4k', 'full'] as const
 	const size = signal<UIContainerSize | null>('xl')
+	const sizeRows = [
+		{ name: 'sm', type: '40rem', description: t('container.sizes.sm') },
+		{ name: 'md', type: '48rem', description: t('container.sizes.md') },
+		{ name: 'lg', type: '64rem', description: t('container.sizes.lg') },
+		{ name: 'xl', type: '80rem', description: t('container.sizes.xl') },
+		{ name: '2xl', type: '96rem', description: t('container.sizes.xxl') },
+		{ name: '3xl', type: '120rem', description: t('container.sizes.xxxl') },
+		{ name: '4k', type: '240rem', description: t('container.sizes.fourK') },
+		{ name: 'full', type: 'none', description: t('container.sizes.full') },
+	]
 </script>
 
 <template>
 	<DocsPage
-		title="Container"
-		description="Centra tu contenido y adapta su ancho desde el móvil hasta pantallas 4K."
+		bind:title="t('container.title')"
+		bind:description="t('container.description')"
+		bind:locale="locale"
 	>
-		<h2 id="usage">Un ancho para cada contenido</h2>
-		<p>Container ocupa el ancho disponible de su padre hasta el límite elegido. No aumenta la tipografía ni estira las columnas: controla el espacio de la composición.</p>
+		<h2 id="usage">{t('container.usage.title')}</h2>
+		<p>{t('container.usage.intro')}</p>
 		<div class="docs-actions">
 			<UIField
 				id="container-size"
-				label="Ancho máximo"
+				bind:label="t('container.demo.maxWidth')"
 			>
 				<snippet
 					name="default"
@@ -36,79 +51,49 @@
 		<div class="docs-grid">
 			<UIContainer
 				as="section"
-				ariaLabel="Vista previa del contenedor"
 				class="container-example"
+				bind:ariaLabel="t('container.demo.preview')"
 				bind:size="size.value ?? 'xl'"
 			>
 				<UICard
-					title="Un espacio para tu interfaz"
 					variant="soft"
+					bind:title="t('container.demo.title')"
 				>
-					<p>El contenedor usa size={size.value ?? 'xl'} y gutter=md.</p>
+					<p>{t('container.demo.uses', { size: size.value ?? 'xl' })}</p>
 				</UICard>
 			</UIContainer>
 		</div>
 		<p>
-			La vista previa está limitada por esta columna de documentación. En tu aplicación,
-			<code>4k</code>
-			permite un ancho exterior de hasta
-			<code>240rem</code>: 3840 píxeles CSS con una fuente raíz de 16px.
+			<DocsText key="container.usage.preview" />
 		</p>
-		<DocsCode bind:code="examples.container" />
-		<h2 id="sizes">Anchos máximos</h2>
+		<DocsCode bind:code="code.container" />
+		<h2 id="sizes">{t('container.sizes.title')}</h2>
 		<DocsApi
-			caption="Tamaños del contenedor"
-			bind:rows="[
-				{ name: 'sm', type: '40rem', description: '640px. Formularios y contenido compacto.' },
-				{ name: 'md', type: '48rem', description: '768px. Lectura y configuración.' },
-				{ name: 'lg', type: '64rem', description: '1024px. Contenido de una aplicación.' },
-				{ name: 'xl', type: '80rem', description: '1280px. Valor por defecto.' },
-				{ name: '2xl', type: '96rem', description: '1536px. Paneles amplios.' },
-				{ name: '3xl', type: '120rem', description: '1920px. Vistas de escritorio grandes.' },
-				{ name: '4k', type: '240rem', description: '3840px. Superficies de trabajo en 4K.' },
-				{ name: 'full', type: 'none', description: 'Sin límite: ocupa el ancho disponible del padre.' },
-			]"
+			bind:caption="t('container.sizes.caption')"
+			bind:rows="sizeRows"
 		/>
-		<p>Las equivalencias en píxeles usan una raíz de 16px. El comportamiento depende del viewport CSS, no de la resolución física del monitor. En pantallas mayores que el máximo, el contenido sigue centrado.</p>
-		<h2 id="gutters">Espacio lateral adaptable</h2>
+		<p>{t('container.sizes.note')}</p>
+		<h2 id="gutters">{t('container.gutters.title')}</h2>
 		<p>
-			<code>gutter</code>
-			añade padding lógico a ambos lados, incluido en el ancho exterior. El valor
-			<code>md</code>
-			crece entre 16 y 64px;
-			<code>sm</code>, entre 12 y 24px; <code>lg</code>, entre 24 y 96px. Usa
-			<code>none</code>
-			cuando el padre ya aporta ese espacio.
+			<DocsText key="container.gutters.intro" />
 		</p>
-		<DocsCode bind:code="examples.containerNested" />
-		<UIAlert color="info">Un contenedor 4K no obliga a que todo el texto mida 3840px. Combina una superficie amplia con contenedores menores para lectura, formularios y detalles.</UIAlert>
+		<DocsCode bind:code="code.containerNested" />
+		<UIAlert color="info">{t('container.gutters.alert')}</UIAlert>
 		<h2 id="api">API</h2>
 		<DocsApi
-			bind:rows="[
-				{ name: 'size', type: 'UIContainerSize', default: 'xl', description: 'Ancho máximo. sm, md, lg, xl, 2xl, 3xl, 4k o full.' },
-				{ name: 'gutter', type: 'none | sm | md | lg', default: 'md', description: 'Padding lateral fluido con soporte de dirección RTL.' },
-				{ name: 'as', type: 'UIContainerTag', default: 'div', description: 'div, section, main, article, header, footer, nav o aside.' },
-				{ name: 'id / ariaLabel / class', type: 'string', description: 'Identidad, nombre accesible y clases adicionales.' },
-			]"
+			bind:caption="t('container.props', { name: 'UIContainer' })"
+			bind:rows="props.UIContainer"
 		/>
 		<p>
-			Requiere el snippet
-			<code>default</code>. No añade roles, encabezados ni comportamiento interactivo. Elige
-			<code>as</code>
-			según la semántica del contenido; no anides otro
-			<code>main</code>
-			dentro del principal.
+			<DocsText key="container.api.intro" />
 		</p>
-		<h2 id="customize">Personalización</h2>
+		<h2 id="customize">{t('container.customize.title')}</h2>
 		<p>
-			Usa una clase para sobrescribir
-			<code>--ui-container-max-width</code>
-			o
-			<code>--ui-container-gutter</code>. El contenedor no oculta contenido que desborde: las tablas y los bloques de código deben gestionar su propio scroll.
+			<DocsText key="container.customize.intro" />
 		</p>
 		<DocsCode
 			label="app/styles/main.css"
-			bind:code="examples.containerCss"
+			bind:code="code.containerCss"
 		/>
 	</DocsPage>
 </template>

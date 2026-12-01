@@ -1,5 +1,9 @@
 <script lang="ts">
-	import { examples } from '../utils/examples'
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const props = uiComponentProps[locale]
 
 	const drawer = signal(false)
 	const drafts = signal(false)
@@ -15,176 +19,112 @@
 
 <template>
 	<DocsPage
-		title="Superposiciones"
-		description="Drawer, Tooltip, Hint y CommandPalette, sobre dialog y popover nativos."
+		bind:title="t('overlays.title')"
+		bind:description="t('overlays.description')"
+		bind:locale="locale"
 	>
 		<p>
-			Para un diálogo con resultado, usa
-			<a href="/modals">Modal</a>; para un menú o un diálogo ligero, <a href="/popover">Popover</a>. Todos usan la capa superior del navegador, y salen con una View Transition donde existe.
+			<DocsText
+				key="overlays.intro"
+				bind:links="{ modal: '/modals', popover: '/popover' }"
+			/>
 		</p>
 		<h2 id="drawer">UIDrawer</h2>
 		<p>
-			Un panel lateral. Es un
-			<code>dialog</code>
-			modal con
-			<code>command</code>,
-			<code>commandfor</code>
-			y
-			<code>closedby</code>: abre, cierra y devuelve el foco sin JavaScript en los navegadores que los admiten; donde no, lo hace al hidratar. Al seguir un enlace de dentro se cierra al instante, porque la navegación ya es la transición.
+			<DocsText key="overlays.drawer.intro" />
 		</p>
 		<DocsPreview>
 			<UIDrawer
-				title="Filtros"
-				triggerLabel="Abrir filtros"
 				side="end"
 				model="drawer"
+				bind:title="t('overlays.drawer.demoTitle')"
+				bind:triggerLabel="t('overlays.drawer.trigger')"
 			>
 				<UICheckbox
-					label="Incluir borradores"
 					model="drafts"
+					bind:label="t('overlays.drawer.drafts')"
 				/>
 				<snippet name="footer">
-					<UIButton on:click="() => (drawer.value = false)">Aplicar</UIButton>
+					<UIButton on:click="() => (drawer.value = false)">{t('overlays.drawer.apply')}</UIButton>
 				</snippet>
 			</UIDrawer>
 		</DocsPreview>
-		<DocsCode bind:code="examples.drawer" />
+		<DocsCode bind:code="code.drawer" />
 		<DocsApi
-			caption="Propiedades de UIDrawer"
-			bind:rows="[
-				{ name: 'title', type: 'string', description: 'Obligatoria. Nombre del diálogo.' },
-				{ name: 'model', type: 'Signal<boolean>', default: 'false', description: 'Apertura, de doble vía.' },
-				{ name: 'side', type: 'start | end', default: 'start', description: 'Lado por el que entra.' },
-				{ name: 'triggerLabel / closeLabel', type: 'string', description: 'Texto del disparador y nombre accesible del cierre.' },
-				{ name: 'closedBy', type: 'any | closerequest | none', default: 'any', description: 'Qué lo cierra, además de su botón: el fondo y Esc, sólo Esc o nada.' },
-				{ name: 'closeOnNavigate', type: 'boolean', default: 'true', description: 'Se cierra al seguir un enlace.' },
-				{ name: 'id / class', type: 'string', description: 'Identidad y clases.' },
-			]"
+			bind:caption="t('overlays.props', { name: 'UIDrawer' })"
+			bind:rows="props.UIDrawer"
 		/>
 		<p>
-			Admite los snippets
-			<code>default</code>,
-			<code>footer</code>
-			y
-			<code>trigger(id)</code>, y el evento <code>close</code>.
+			<DocsText key="overlays.drawer.snippets" />
 		</p>
 		<h2 id="tooltip">UITooltip</h2>
 		<p>
-			Un
-			<a href="/popover">UIPopover</a>
-			con
-			<code>mode="hint"</code>
-			y el aspecto de un tooltip: se abre con el puntero o el foco, nunca toma el foco, y el disparador lo referencia con
-			<code>aria-describedby</code>. Escribe en él información complementaria. Donde el navegador tiene Interest Invokers, es él quien lo abre y lo cierra, sin temporizadores de JavaScript. En táctil no es fiable: según el navegador aparece al tocar, sólo mientras se mantiene pulsado o no aparece.
+			<DocsText
+				key="overlays.tooltip.intro"
+				bind:links="{ popover: '/popover' }"
+			/>
 		</p>
 		<DocsPreview>
-			<UITooltip text="Se publica al guardar">
-				<snippet name="trigger">¿Cuándo se publica?</snippet>
+			<UITooltip bind:text="t('overlays.tooltip.text')">
+				<snippet name="trigger">{t('overlays.tooltip.trigger')}</snippet>
 			</UITooltip>
 		</DocsPreview>
-		<DocsCode bind:code="examples.tooltip" />
+		<DocsCode bind:code="code.tooltip" />
 		<DocsApi
-			caption="Propiedades de UITooltip"
-			bind:rows="[
-				{ name: 'text', type: 'string', description: 'El texto; para algo más, el snippet default.' },
-				{ name: 'placement', type: 'PopoverPlacement', default: 'top', description: 'Lado y alineación.' },
-				{ name: 'offset', type: 'number', default: '6', description: 'Separación en píxeles.' },
-				{ name: 'delay / closeDelay', type: 'number', default: '300 / 150', description: 'Milisegundos antes de abrir y de cerrar.' },
-				{ name: 'class / triggerClass / triggerId', type: 'string', description: 'Clases del contenido y del disparador, e id del disparador.' },
-			]"
+			bind:caption="t('overlays.props', { name: 'UITooltip' })"
+			bind:rows="props.UITooltip"
 		/>
 		<p>
-			Admite los snippets
-			<code>default</code>,
-			<code>trigger</code>
-			y
-			<code>anchor(trigger)</code>, para un disparador propio.
+			<DocsText key="overlays.tooltip.snippets" />
 		</p>
 		<h2 id="hint">UIHint</h2>
 		<p>
-			Un icono de información con una ayuda en un
-			<code>UITooltip</code>, para ponerlo junto a un texto o dentro de un encabezado. Toma el tamaño y el color del texto que lo rodea, se alcanza con el teclado y es contenido de frase. Es un botón que se nombra con
-			<code>label</code>
-			(«Más información» por defecto, en el idioma del documento) y se describe con la ayuda; la ayuda se abre con el puntero, con el foco y al pulsarlo.
+			<DocsText key="overlays.hint.intro" />
 		</p>
 		<DocsPreview id="hint-preview">
 			<div>
 				<h3 id="hint-revenue">
-					Ingresos
-					<UIHint text="Importe cobrado, sin impuestos ni devoluciones." />
+					{t('overlays.hint.revenue')}
+					<UIHint bind:text="t('overlays.hint.revenueText')" />
 				</h3>
 				<p>
-					Margen bruto
+					{t('overlays.hint.margin')}
 					<UIHint
 						id="hint-margin"
-						label="Qué es el margen"
 						placement="bottom"
+						bind:label="t('overlays.hint.marginLabel')"
 					>
-						Ingresos menos los
-						<em>costes directos</em>
+						<DocsText key="overlays.hint.marginText" />
 					</UIHint>
 				</p>
 			</div>
 		</DocsPreview>
-		<DocsCode bind:code="examples.hint" />
+		<DocsCode bind:code="code.hint" />
 		<DocsApi
-			caption="Propiedades de UIHint"
-			bind:rows="[
-				{ name: 'text', type: 'string', description: 'La ayuda; para un contenido con formato, el snippet default.' },
-				{ name: 'label', type: 'string', default: 'Más información', description: 'Nombre accesible del botón; el valor por defecto sigue el idioma del documento.' },
-				{ name: 'placement', type: 'PopoverPlacement', default: 'top', description: 'Dónde se abre la ayuda.' },
-				{ name: 'id / class / ui', type: 'string / string / { base, icon, tooltip }', description: 'Identidad del botón y clases de sus partes.' },
-			]"
+			bind:caption="t('overlays.props', { name: 'UIHint' })"
+			bind:rows="props.UIHint"
 		/>
 		<h2 id="command-palette">UICommandPalette</h2>
 		<p>
-			No busca: lee
-			<code>query</code>
-			en tu código, busca donde quieras (Pagefind, un servidor o una lista local) y pásale
-			<code>results</code>
-			y
-			<code>status</code>. Se abre con su botón o con
-			<code>Ctrl</code>
-			y
-			<code>K</code>, y las flechas recorren los resultados sin sacar el foco del campo.
+			<DocsText key="overlays.palette.intro" />
 		</p>
 		<DocsPreview>
 			<UICommandPalette
-				label="Buscar en esta página"
 				hrefBy="url"
 				labelBy="title"
 				model:query="query"
+				bind:label="t('overlays.palette.label')"
 				bind:results="results.value"
 				bind:status="results.value.length ? 'ready' : 'empty'"
 			/>
 		</DocsPreview>
-		<DocsCode bind:code="examples.commandPalette" />
+		<DocsCode bind:code="code.commandPalette" />
 		<DocsApi
-			caption="Propiedades de UICommandPalette"
-			bind:rows="[
-				{ name: 'results', type: 'readonly T[]', description: 'Obligatoria. Lo que se muestra.' },
-				{ name: 'status', type: 'idle | loading | ready | empty | unavailable', default: 'ready', description: 'Lo que anuncia la región de estado.' },
-				{ name: 'model / model:query / model:active', type: 'Signal', description: 'Apertura, texto buscado y resultado activo.' },
-				{ name: 'labelBy / hrefBy / childrenBy', type: 'clave o función', description: 'Etiqueta, destino y resultados anidados.' },
-				{ name: 'label / inputLabel / placeholder / closeLabel', type: 'string', description: 'Textos. Los valores por defecto siguen el idioma del documento.' },
-				{ name: 'trigger / shortcut', type: 'boolean', default: 'true', description: 'Pinta su botón y atiende el atajo.' },
-				{ name: 'inputId / inputName / class / triggerClass', type: 'string', description: 'Identidad del campo y clases.' },
-			]"
+			bind:caption="t('overlays.props', { name: 'UICommandPalette' })"
+			bind:rows="props.UICommandPalette"
 		/>
 		<p>
-			Admite los snippets
-			<code>item(item, state)</code>,
-			<code>trigger(modifier)</code>
-			y
-			<code>status(status, query)</code>, y los eventos <code>open</code>,
-			<code>close</code>
-			y
-			<code>choose</code>. Los tipos <code>UIDrawerProps</code>,
-			<code>UITooltipProps</code>
-			y
-			<code>UICommandPaletteProps</code>
-			se exportan desde
-			<code>@meekojs/ui/runtime</code>.
+			<DocsText key="overlays.palette.snippets" />
 		</p>
 	</DocsPage>
 </template>

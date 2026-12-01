@@ -1,0 +1,34 @@
+{
+	"values": {
+		"es": "Valores en orden, del más antiguo al más reciente; los que no son números finitos se omiten.",
+		"en": "Values in order, from the oldest to the most recent; those that are not finite numbers are skipped."
+	},
+	"area": {
+		"es": "Rellena el área bajo la línea, en el mismo color con poca opacidad.",
+		"en": "Fills the area under the line, in the same color with low opacity."
+	},
+	"color": {
+		"es": "Color semántico de la línea, el paso 11 de su escala (`neutral`, el texto suave); sin él, `currentColor`.",
+		"en": "Semantic color of the line, step 11 of its scale (`neutral`, the soft text); without it, `currentColor`."
+	},
+	"min": {
+		"es": "Mínimo del eje vertical, como `0`; por defecto, el menor valor.",
+		"en": "Minimum of the vertical axis, such as `0`; by default, the lowest value."
+	},
+	"max": {
+		"es": "Máximo del eje vertical; por defecto, el mayor valor.",
+		"en": "Maximum of the vertical axis; by default, the highest value."
+	},
+	"label": {
+		"es": "Nombre accesible; por defecto, el resumen del mensaje `sparkline.label`.",
+		"en": "Accessible name; by default, the summary of the `sparkline.label` message."
+	},
+	"format": {
+		"es": "Formato de los números del resumen, como `{ style: 'currency', currency: 'EUR' }`.",
+		"en": "Format of the numbers of the summary, such as `{ style: 'currency', currency: 'EUR' }`."
+	},
+	"class": {
+		"es": "Clases adicionales del `<svg>`; equivale a `ui.base`.",
+		"en": "Additional classes of the `<svg>`; the same as `ui.base`."
+	}
+}

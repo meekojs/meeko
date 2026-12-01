@@ -1,5 +1,6 @@
 import type { UIForwardedAttributes } from '../../types/action'
 import type { UIThemeProps } from '../../types/theme'
+import type { UIIconButtonAppearance } from '../IconButton/types'
 import type { PopoverPlacement } from '../Popover/types'
 import type { copyButtonTheme } from './theme'
 
@@ -21,10 +22,13 @@ import type { copyButtonTheme } from './theme'
  * ```
  */
 export type UICopyButtonProps = Omit<UIForwardedAttributes, 'aria-label' | 'title'> &
-	UIThemeProps<
+	Omit<UIIconButtonAppearance, 'variant'> & {
+		/** Tratamiento visual, como el de `<UIIconButton>`; `"surface"` por defecto, `"ghost"` con `iconOnly`. Sin `solid` con `iconOnly`. */
+		readonly variant?: UIIconButtonAppearance['variant']
+	} & UIThemeProps<
 		typeof copyButtonTheme,
 		{
-			/** Obligatoria. El texto que se copia. */
+			/** El texto que se copia. */
 			readonly value: string
 			/** Texto del botón y, con `iconOnly`, su nombre accesible y su tooltip; por defecto, `copyButton.copy`. */
 			readonly label?: string

@@ -1,0 +1,14 @@
+{
+	"as": {
+		"es": "Etiqueta raíz; `\"div\"` por defecto.",
+		"en": "Root tag; `\"div\"` by default."
+	},
+	"html": {
+		"es": "HTML de confianza; sin él, se pinta el snippet `default`.",
+		"en": "Trusted HTML; without it, the `default` snippet is painted."
+	},
+	"class": {
+		"es": "Clases adicionales, tras la del componente.",
+		"en": "Additional classes, after that of the component."
+	}
+}

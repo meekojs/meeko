@@ -1,0 +1,44 @@
+{
+	"components": {
+		"title": "Components",
+		"description": "Find each component by its task. Every guide includes examples, code and an API reference.",
+		"featured": "Featured",
+		"deprecated": "The core tags <code>MeekoSelect</code>, <code>MeekoPopover</code> and <code>MeekoThemeToggle</code> are deprecated since Meeko 1.8 and will be removed in 2.0. Replace them with <code>UISelect</code> or <code>UICombobox</code>, <code>UIPopover</code> and <code>UIThemeToggle</code>.",
+		"actions": {
+			"title": "Actions and navigation",
+			"buttons": { "name": "Button", "description": "Actions with variants, sizes and states; IconButton and CopyButton." },
+			"links": { "name": "Link and LinkCard", "description": "Real links and navigation surfaces." },
+			"badges": { "name": "Badge", "description": "Metadata and states without interaction." },
+			"themeToggle": { "name": "ThemeToggle", "description": "Light, dark or system theme, also without JavaScript." },
+			"navigation": { "name": "Navigation", "description": "NavigationTree, NavigationTabs, Tabs, Breadcrumb, PageNavigation, Pagination, TableOfContents and language switcher." }
+		},
+		"structure": {
+			"title": "Structure",
+			"container": { "name": "Container", "description": "Fluid widths, side spacing and surfaces up to 4K." },
+			"page": { "name": "Page structure", "description": "Page, PageHeader, Header and Footer." }
+		},
+		"forms": {
+			"title": "Forms",
+			"forms": { "name": "Field and Input", "description": "Labels, text models and error messages." },
+			"controls": { "name": "Form controls", "description": "Textarea, Checkbox, RadioGroup, SegmentedControl, Switch, Slider, and native progress, meter and files." },
+			"select": { "name": "Select and Combobox", "description": "One or several typed options, with search and form submission." },
+			"editor": { "name": "Markdown editor", "description": "Visual and code editing, with block-level saving." }
+		},
+		"data": {
+			"title": "Data and feedback",
+			"cards": { "name": "Card", "description": "Content with a header, body and actions." },
+			"tables": { "name": "Table", "description": "Rows and columns correlated by TypeScript." },
+			"content": { "name": "Data and content", "description": "Stat, DescriptionList, Disclosure, Diff, CodeBlock and Prose." },
+			"feedback": { "name": "Feedback", "description": "Alert, Toast, Empty and Skeleton." },
+			"icons": { "name": "Icon", "description": "Iconify icons and your own SVGs, inlined at build time." }
+		},
+		"overlays": {
+			"title": "Overlays",
+			"modals": { "name": "Modal", "description": "Declarative or programmatic, with confirmations and nesting support." },
+			"popover": { "name": "Popover", "description": "Menus, lightweight dialogs and tooltips anchored to their trigger." },
+			"menu": { "name": "Menu", "description": "Action menu with links, separators and full keyboard support." },
+			"overlays": { "name": "Overlays", "description": "Drawer, Tooltip and CommandPalette." },
+			"app": { "name": "App", "description": "The host of programmatic modals." }
+		}
+	}
+}

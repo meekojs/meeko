@@ -1,0 +1,46 @@
+{
+	"name": {
+		"es": "Nombre común de los radios en el formulario; sin él, el de `field` o uno generado.",
+		"en": "Common name of the radios in the form; without it, the one of `field` or a generated one."
+	},
+	"options": {
+		"es": "Opciones en orden de lectura.",
+		"en": "Options in reading order."
+	},
+	"required": {
+		"es": "Selección obligatoria.",
+		"en": "Required selection."
+	},
+	"field": {
+		"es": "El campo de `useForm` (`form.field('x')`): su señal sustituye al modelo, y da el `name` de los radios (salvo con `name`), su `aria-invalid` y el `aria-describedby` del `<fieldset>`.",
+		"en": "The `useForm` field (`form.field('x')`): its signal replaces the model, and it gives the `name` of the radios (except with `name`), its `aria-invalid` and the `aria-describedby` of the `<fieldset>`."
+	},
+	"size": {
+		"es": "Altura y texto, los de un control de ese tamaño; `\"md\"` por defecto.",
+		"en": "Height and text, those of a control of that size; `\"md\"` by default."
+	},
+	"class": {
+		"es": "Clases adicionales del `<fieldset>`; equivale a `ui.base`.",
+		"en": "Additional classes of the `<fieldset>`; the same as `ui.base`."
+	},
+	"hideLegend": {
+		"es": "Oculta la leyenda a la vista sin quitársela a los lectores de pantalla; `false` por defecto.",
+		"en": "Hides the legend from sight without taking it from screen readers; `false` by default."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `base`, `legend`, `options`, `option`, `input`.",
+		"en": "Additional classes of each slot: `base`, `legend`, `options`, `option`, `input`."
+	},
+	"legend": {
+		"es": "Leyenda del grupo, su nombre accesible. Con `hideLegend`, sólo la leen los lectores de pantalla.",
+		"en": "Legend of the group, its accessible name. With `hideLegend`, only screen readers read it."
+	},
+	"ariaLabel": {
+		"es": "Nombre accesible del grupo cuando no tiene leyenda: el `aria-label` del `<fieldset>`.",
+		"en": "Accessible name of the group when it has no legend: the `aria-label` of the `<fieldset>`."
+	},
+	"atributos": {
+		"es": "Los demás atributos, como `lang` o `dir`, llegan a la raíz.",
+		"en": "The other attributes, such as `lang` or `dir`, reach the root."
+	}
+}

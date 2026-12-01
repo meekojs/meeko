@@ -1,0 +1,26 @@
+{
+	"previous": {
+		"es": "Página anterior.",
+		"en": "Previous page."
+	},
+	"next": {
+		"es": "Página siguiente.",
+		"en": "Next page."
+	},
+	"label": {
+		"es": "`aria-label` de la navegación.",
+		"en": "`aria-label` of the navigation."
+	},
+	"previousLabel": {
+		"es": "Texto sobre el enlace anterior.",
+		"en": "Text above the previous link."
+	},
+	"nextLabel": {
+		"es": "Texto sobre el enlace siguiente.",
+		"en": "Text above the next link."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	}
+}

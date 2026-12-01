@@ -1,5 +1,5 @@
 <script lang="ts">
-	// One page in every language: its texts come from the `structure` catalog, its props tables from the JSDoc of
+	// One page in every language: its texts come from the `page` namespace, its props tables from the JSDoc of
 	// the components (uiComponentProps) and the comments of its examples follow the language too.
 	const i18n = useI18n()
 	const { t } = i18n

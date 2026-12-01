@@ -1,0 +1,54 @@
+{
+	"value": {
+		"es": "El texto que se copia.",
+		"en": "The text that is copied."
+	},
+	"label": {
+		"es": "Texto del botón y, con `iconOnly`, su nombre accesible y su tooltip; por defecto, `copyButton.copy`.",
+		"en": "Text of the button and, with `iconOnly`, its accessible name and its tooltip; `copyButton.copy` by default."
+	},
+	"copiedLabel": {
+		"es": "Texto y aviso tras copiar; por defecto, `copyButton.copied`.",
+		"en": "Text and announcement after copying; `copyButton.copied` by default."
+	},
+	"failedLabel": {
+		"es": "Texto y aviso si la copia falla; por defecto, `copyButton.failed`.",
+		"en": "Text and announcement if the copy fails; `copyButton.failed` by default."
+	},
+	"iconOnly": {
+		"es": "Sólo icono, con el aspecto de `<UIIconButton>`.",
+		"en": "Icon only, with the look of `<UIIconButton>`."
+	},
+	"tooltip": {
+		"es": "Con `iconOnly` y `false`, sin tooltip. `true` por defecto.",
+		"en": "With `iconOnly` and `false`, no tooltip. `true` by default."
+	},
+	"placement": {
+		"es": "Con `iconOnly`, dónde se abre el tooltip; `\"top\"` por defecto.",
+		"en": "With `iconOnly`, where the tooltip opens; `\"top\"` by default."
+	},
+	"disabled": {
+		"es": "Desactiva el botón nativo.",
+		"en": "Disables the native button."
+	},
+	"class": {
+		"es": "Clases adicionales del botón; equivale a `ui.base`.",
+		"en": "Additional classes of the button; the same as `ui.base`."
+	},
+	"variant": {
+		"es": "Tratamiento visual, como el de `<UIIconButton>`; `\"surface\"` por defecto, `\"ghost\"` con `iconOnly`. Sin `solid` con `iconOnly`.",
+		"en": "Visual treatment, as in `<UIIconButton>`; `\"surface\"` by default, `\"ghost\"` with `iconOnly`. No `solid` with `iconOnly`."
+	},
+	"color": {
+		"es": "Color semántico: `primary`, `secondary`, `neutral`, `success`, `info`, `warning` o `danger`; `\"neutral\"` por defecto.",
+		"en": "Semantic color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning` or `danger`; `\"neutral\"` by default."
+	},
+	"size": {
+		"es": "Tamaño del control, de `xs` a `xl`; `\"md\"` por defecto.",
+		"en": "Size of the control, from `xs` to `xl`; `\"md\"` by default."
+	},
+	"radius": {
+		"es": "Radio del contorno, de `none` a `full`; `\"md\"` por defecto.",
+		"en": "Radius of the outline, from `none` to `full`; `\"md\"` by default."
+	}
+}

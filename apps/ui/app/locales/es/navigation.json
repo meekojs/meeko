@@ -1,0 +1,78 @@
+{
+	"navigation": {
+		"title": "Navegación",
+		"description": "Árbol, pestañas, migas, paginación, índice e idioma: enlaces reales, que funcionan sin hidratar.",
+		"props": "Propiedades de {name}",
+		"intro": "Todo enlace de una lista acepta <code>href</code> (cualquier URL) o <code>to</code> (una ruta con <code>params</code> y <code>search</code> tipados), además de <code>target</code>, <code>rel</code>, <code>download</code>, <code>hreflang</code>, <code>lang</code> y <code>title</code>. Con <code>to</code> navega sin recargar, se localiza con <code>@meekojs/i18n</code> y <code>aria-current</code> lo decide la ruta activa. Con <code>href</code>, es el actual si coincide con la prop <code>current</code>.",
+		"tree": {
+			"intro": "La navegación lateral de esta guía. Cada grupo se pliega con un <code>details</code>, y en el grupo actual siempre se ve el enlace actual.",
+			"snippets": "Admite los snippets <code>item(item, current)</code>, <code>icon(entry)</code> y <code>empty</code>.",
+			"label": "Árbol de ejemplo",
+			"featured": "Destacado",
+			"start": "Primeros pasos",
+			"install": "Instalación",
+			"themes": "Temas",
+			"components": "Componentes"
+		},
+		"tabs": {
+			"title": "UINavigationTabs y UITabs",
+			"intro": "<code>UINavigationTabs</code> son enlaces entre páginas, no un <code>tablist</code>: el indicador sigue al actual con posicionamiento por ancla. <code>UITabs</code> son paneles de una misma página, con el patrón ARIA de pestañas: las flechas cambian de panel, y el elegido se ve antes de hidratar.",
+			"snippets": "Admite los snippets <code>panel-<valor></code>, <code>panel(item)</code> y <code>tab(item)</code>, y el evento <code>change</code>.",
+			"navLabel": "Secciones de ejemplo",
+			"metrics": "Métricas",
+			"moderation": "Moderación",
+			"tabsLabel": "Ajustes de ejemplo",
+			"account": "Cuenta",
+			"team": "Equipo",
+			"accountPanel": "Los datos de tu cuenta.",
+			"teamPanel": "Las personas de tu equipo."
+		},
+		"pagers": {
+			"title": "UIBreadcrumb, UIPageNavigation y UIPagination",
+			"intro": "El último elemento de <code>UIBreadcrumb</code> es la página actual, y sin destino es texto. <code>UIPageNavigation</code> enlaza la página anterior y la siguiente. <code>UIPagination</code> cuenta lo mostrado y carga más: con <code>moreLink</code> es un enlace que funciona sin JavaScript. Con <code>pageCount</code> o <code>pageSize</code> pasa al modo numerado: página anterior y siguiente, los números con elipsis y la página actual en <code>model:page</code>; con <code>pageLink</code>, cada página es un enlace.",
+			"snippets": "Admite el snippet <code>default</code> y los eventos <code>loadMore</code> y <code>change(page)</code>, éste en el modo numerado.",
+			"breadcrumbLabel": "Migas de ejemplo",
+			"home": "Inicio",
+			"guides": "Guías",
+			"current": "Navegación",
+			"pagesLabel": "Páginas de ejemplo",
+			"previous": "Modal",
+			"next": "Popover",
+			"paginationLabel": "Paginación de ejemplo",
+			"numberedLabel": "Paginación numerada de ejemplo"
+		},
+		"toc": {
+			"intro": "Pinta la entrada activa con <code>scroll-target-group</code>, sin script, donde existe. Un <code>IntersectionObserver</code> mínimo mantiene <code>aria-current=\"location\"</code> en todos los navegadores. Usa <code>layout=\"aside\"</code> en la columna y <code>layout=\"collapsible\"</code> en el contenido: <code>UIPage</code> muestra cada uno sólo cuando corresponde.",
+			"label": "Índice de ejemplo",
+			"tabs": "UINavigationTabs y UITabs",
+			"pagers": "Migas y paginación"
+		},
+		"locale": {
+			"title": "UILocaleSwitcher y UILocaleSuggestion",
+			"intro": "Son presentación: reciben los destinos ya calculados y no leen rutas ni cookies. Con menos de dos idiomas, el selector no pinta nada. La sugerencia va escrita en el idioma que ofrece y el botón <code>stay</code>, en el actual; la aplicación decide cuándo mostrarla, tras montar, y qué guarda.",
+			"label": "Idioma de ejemplo",
+			"show": "Mostrar la sugerencia",
+			"suggestionLabel": "Sugerencia de ejemplo",
+			"message": "This page is also in English.",
+			"go": "Read this page in English",
+			"stay": "Seguir en español"
+		},
+		"progress": {
+			"title": "Barra de progreso de navegación",
+			"intro": "Mientras el router navega, <code><html></code> lleva <code>data-navigating</code>, y la hoja de UI pinta una barra fina arriba, sólo con CSS. Espera <code>--ui-navigation-progress-delay</code> (120 ms), así que una navegación rápida nunca la muestra; avanza hacia el final durante <code>--ui-navigation-progress-duration</code> y, al terminar, se completa y se desvanece. Con <code>prefers-reduced-motion</code> aparece entera, sin moverse. Viene con el módulo: no hay nada que activar.",
+			"simulate": "Simular una navegación lenta",
+			"adjust": "Se ajusta con sus tokens, y se quita con un alto de <code>0</code>:",
+			"tokens": "Tokens de la barra de navegación",
+			"length": "longitud",
+			"color": "color",
+			"time": "tiempo",
+			"number": "número",
+			"height": "Alto de la barra; 0 la quita.",
+			"colorText": "Color de la barra.",
+			"delay": "Espera antes de mostrarse.",
+			"duration": "Lo que tarda en acercarse al final.",
+			"layer": "Capa, sobre la cabecera fija y los paneles flotantes."
+		},
+		"types": "Los tipos <code>UINavigationTreeProps</code>, <code>UINavigationTabsProps</code>, <code>UITabsProps</code>, <code>UIBreadcrumbProps</code>, <code>UIPageNavigationProps</code>, <code>UIPaginationProps</code>, <code>UITableOfContentsProps</code>, <code>UILocaleSwitcherProps</code> y <code>UILocaleSuggestionProps</code> se exportan desde <code>@meekojs/ui/runtime</code>."
+	}
+}

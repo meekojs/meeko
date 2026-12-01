@@ -1,0 +1,22 @@
+{
+	"entries": {
+		"es": "Entradas, en el orden de la página.",
+		"en": "Entries, in the order of the page."
+	},
+	"active": {
+		"es": "`id` de la entrada activa, si la controla la aplicación; desactiva el seguimiento del scroll.",
+		"en": "`id` of the active entry, if the application controls it; turns off scroll tracking."
+	},
+	"layout": {
+		"es": "Vista; `\"aside\"` por defecto.",
+		"en": "View; `\"aside\"` by default."
+	},
+	"label": {
+		"es": "Título y `aria-label`.",
+		"en": "Title and `aria-label`."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz: el `<nav>` (`ui.base`) o, en la vista `collapsible`, el `<details>` (`ui.collapsible`).",
+		"en": "Additional classes of the root element: the `<nav>` (`ui.base`) or, in the `collapsible` view, the `<details>` (`ui.collapsible`)."
+	}
+}
