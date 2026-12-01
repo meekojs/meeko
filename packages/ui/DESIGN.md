@@ -38,6 +38,7 @@ Pasos de cada escala: 1-2 fondos, 3-5 controles, 6-8 bordes, 9-10 sólidos, 11-1
 | Código en prosa y bloques         | `--ui-color-code-soft`, `-header`, `-border`, `-text`                   | cyan 3, 2, 6, 12      |
 | Foco                              | `--ui-focus-ring`: halo de 3px de `--ui-color-ring` al 25 %, pegado     | primary 9             |
 | Selección de texto                | `--ui-color-selection`                                                  | primary 5             |
+| Campo autorrellenado              | `--ui-color-autofill`, bajo el texto del campo                          | primary 2             |
 | Fondo de un modal abierto         | `--ui-color-overlay`                                                    | negro al 50 %         |
 
 **Estados:** `info`, `success`, `warning` y `danger` tienen la misma forma. Ejemplo con `danger`: `--ui-color-danger` (sólido, borde de un campo inválido), `-hover`, `-soft` (fondo), `-border` y `-text` (texto de error).

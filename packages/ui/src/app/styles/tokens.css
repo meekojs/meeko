@@ -31,6 +31,7 @@
 	/* Browser surfaces */
 	--ui-color-ring: var(--ui-color-primary-9);
 	--ui-color-selection: var(--ui-color-primary-5);
+	--ui-color-autofill: var(--ui-color-primary-2);
 
 	/* Primary: --ui-color-primary-contrast comes with the other scales, below */
 	--ui-color-primary: var(--ui-color-primary-9);

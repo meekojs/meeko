@@ -40,6 +40,7 @@
 	--color-text-soft: var(--ui-color-text-soft);
 	--color-ring: var(--ui-color-ring);
 	--color-selection: var(--ui-color-selection);
+	--color-autofill: var(--ui-color-autofill);
 	--color-primary: var(--ui-color-primary);
 	--color-primary-hover: var(--ui-color-primary-hover);
 	--color-primary-active: var(--ui-color-primary-active);

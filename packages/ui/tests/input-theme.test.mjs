@@ -66,8 +66,8 @@ const before = {
 		'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-(color:--ui-focus-ring-color) focus-visible:outline-offset-(--ui-focus-ring-offset) focus-visible:outline-solid',
 		// The focus turns the border the solid color of the ring, as in Nuxt UI.
 		'focus-visible:not-aria-[invalid=true]:border-ring',
-		// The autofill of the browser keeps the colors of the field.
-		'autofill:[transition:background-color_600000s_step-end,color_600000s_step-end]',
+		// The autofill of the browser: the field takes the tint of the theme and its text.
+		'autofill:shadow-[inset_0_0_0_100vmax_var(--ui-color-autofill)] autofill:[-webkit-text-fill-color:var(--ui-color-text)] autofill:caret-text',
 		'rounded-md border-solid border-control-border bg-control not-disabled:hover:bg-control-hover text-text placeholder:text-text-soft',
 	].join(' '),
 	disabled: 'disabled:cursor-not-allowed disabled:opacity-(--ui-opacity-disabled)',

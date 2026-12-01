@@ -7,9 +7,11 @@ export const fieldStructure = [
 	'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-(color:--ui-focus-ring-color) focus-visible:outline-offset-(--ui-focus-ring-offset) focus-visible:outline-solid',
 	// With the focus the border takes the solid color of the ring, unless the field is invalid.
 	'focus-visible:not-aria-[invalid=true]:border-ring',
-	// The browser paints an autofilled field with its own background and text, `!important` in its stylesheet, so
-	// they cannot be overridden: their transition never ends, and the field keeps the colors of its variant and theme.
-	'autofill:[transition:background-color_600000s_step-end,color_600000s_step-end]',
+	// The browser paints an autofilled field with its own background and text color, `!important` in its stylesheet,
+	// so they cannot be overridden. An inset shadow, which paints over the background, tints the field with
+	// `--ui-color-autofill` (primary 2), and the text and the caret are painted with `--ui-color-text` through
+	// `-webkit-text-fill-color`, which the browser does not force. Both follow a change of theme at once.
+	'autofill:shadow-[inset_0_0_0_100vmax_var(--ui-color-autofill)] autofill:[-webkit-text-fill-color:var(--ui-color-text)] autofill:caret-text',
 ]
 
 /** The field of always: the structure on the background of the controls, which the pointer darkens. */
