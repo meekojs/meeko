@@ -15,10 +15,12 @@ export default defineMeekoConfig({
 	i18n: {
 		...docsLocaleDefaults(),
 		catalogs: {
-			es: { common: 'app/locales/es/common.json', ...docsShellCatalog('es') },
-			en: { common: 'app/locales/en/common.json', ...docsShellCatalog('en') },
+			es: { common: 'app/locales/es/common.json', structure: 'app/locales/es/structure.json', ...docsShellCatalog('es') },
+			en: { common: 'app/locales/en/common.json', structure: 'app/locales/en/structure.json', ...docsShellCatalog('en') },
 		},
 		// El Shell se pinta en todas las rutas, también en la de error: su catálogo se carga siempre.
 		global: ['shell'],
+		// Los textos de cada página, en los dos idiomas, sólo en su ruta (y en su versión /en/…).
+		routes: { '/page': ['structure'] },
 	},
 })

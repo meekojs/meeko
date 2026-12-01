@@ -7,9 +7,11 @@ import { repositoryRoot } from './repository'
 /*
  * The props of the components of `@meekojs/ui`, read from their sources with the TypeScript checker: the
  * type, the description and the version come from the JSDoc of `UI<Name>Props` (the same text the editor
- * shows), and the default from the destructuring of `defineProps` in the component. The site of UI shows
- * them with <DocsApi>; scripts/ui-props.ts writes them to apps/ui before its dev, build and check, so that no
- * table is written by hand.
+ * shows), and the default from `defineProps` in the component. The JSDoc is in Spanish; the English text of
+ * each description lives in apps/ui/translations/ui-props.en.json next to the Spanish it translates, so a
+ * changed JSDoc shows as an outdated translation. The site of UI shows the tables with <DocsApi>;
+ * scripts/ui-props.ts writes them to apps/ui before its dev, build and check, so that no table is written
+ * by hand.
  */
 
 /** A row of the props table of a component, the shape <DocsApi> takes. */
@@ -21,7 +23,46 @@ export interface UIPropRow {
 	readonly since?: string
 }
 
+/** The languages of the site of UI: Spanish, from the JSDoc, and English, from the translations. */
+export type UIPropLocale = 'en' | 'es'
+
+/** A row as read from the sources: a prop, the slots of `ui`, or the attributes the root receives. */
+type SourceRow = (UIPropRow & { readonly kind: 'prop'; readonly required: boolean }) | { readonly kind: 'ui'; readonly slots: readonly string[] } | { readonly kind: 'attributes' }
+
+/** The English text of each prop description, with the Spanish it was translated from: `UIPage.layout`. */
+export type UIPropTranslations = Readonly<Record<string, Readonly<Record<string, { readonly es: string; readonly en: string }>>>>
+
+/** The tables in every language, and the descriptions whose English is missing or was written for another text. */
+export interface UIPropTables {
+	readonly tables: Readonly<Record<UIPropLocale, Readonly<Record<string, readonly UIPropRow[]>>>>
+	readonly missing: readonly string[]
+	readonly outdated: readonly string[]
+}
+
+/** The components whose props table the site of UI generates; the others still write theirs by hand. */
+export const documentedComponents: readonly string[] = ['UIFooter', 'UIHeader', 'UILayoutDefault', 'UIPage', 'UIPageHeader']
+
+/** Where scripts/ui-props.ts writes the tables, from the repository root; ignored by git, like every `*.generated.ts`. */
+export const uiPropsModulePath = 'apps/ui/app/utils/ui-props.generated.ts'
+
+/** The English descriptions, from the repository root. */
+export const uiPropsTranslationsPath = 'apps/ui/translations/ui-props.en.json'
+
 const uiFolder = 'packages/ui'
+
+/** The rows the generator writes itself, in each language. */
+const generatedText: Record<UIPropLocale, { required: string; slots: (names: string) => string; attributes: UIPropRow }> = {
+	es: {
+		required: 'Obligatoria.',
+		slots: (names) => `Clases adicionales de cada slot: ${names}.`,
+		attributes: { name: 'atributos', type: 'HTML', description: 'Los demás atributos, como `lang` o `dir`, llegan a la raíz.' },
+	},
+	en: {
+		required: 'Required.',
+		slots: (names) => `Additional classes of each slot: ${names}.`,
+		attributes: { name: 'attributes', type: 'HTML', description: 'The other attributes, such as `lang` or `dir`, reach the root.' },
+	},
+}
 
 /**
  * The file of each component by its name, as the module of UI names them: `Page/Index.meeko` is `UIPage` and
@@ -38,17 +79,24 @@ function componentFiles(root: string): Map<string, string> {
 	return files
 }
 
-/** The defaults of `const { a = 'x', … } = defineProps<…>()` in the `<script>` of a component, as source text. */
+/**
+ * The defaults that the `<script>` of a component gives its props, as source text: in the destructuring,
+ * `const { a = 'x' } = defineProps<…>()`, or in the argument, `defineProps<…>({ a: 'x' })`.
+ */
 function propDefaults(ts: typeof TS, file: string): Map<string, string> {
 	const script = /<script\b[^>]*lang="ts"[^>]*>([\s\S]*?)<\/script>/.exec(readFileSync(file, 'utf8'))?.[1] ?? ''
 	const source = ts.createSourceFile(file, script, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
 	const defaults = new Map<string, string>()
+	const text = (node: TS.Expression): string => (ts.isStringLiteral(node) ? node.text : node.getText())
 	const visit = (node: TS.Node): void => {
-		if (ts.isVariableDeclaration(node) && ts.isObjectBindingPattern(node.name) && node.initializer && ts.isCallExpression(node.initializer) && node.initializer.expression.getText() === 'defineProps') {
-			for (const element of node.name.elements) {
-				if (!element.initializer) continue
-				const name = (element.propertyName ?? element.name).getText()
-				defaults.set(name, ts.isStringLiteral(element.initializer) ? element.initializer.text : element.initializer.getText())
+		if (ts.isCallExpression(node) && node.expression.getText() === 'defineProps') {
+			const [argument] = node.arguments
+			if (argument && ts.isObjectLiteralExpression(argument)) {
+				for (const property of argument.properties) if (ts.isPropertyAssignment(property)) defaults.set(property.name.getText(), text(property.initializer))
+			}
+			const declaration = node.parent
+			if (ts.isVariableDeclaration(declaration) && ts.isObjectBindingPattern(declaration.name)) {
+				for (const element of declaration.name.elements) if (element.initializer) defaults.set((element.propertyName ?? element.name).getText(), text(element.initializer))
 			}
 		}
 		ts.forEachChild(node, visit)
@@ -57,20 +105,21 @@ function propDefaults(ts: typeof TS, file: string): Map<string, string> {
 	return defaults
 }
 
-/** A type as the table writes it: a union of literals as `a | b`, without the `undefined` of an optional prop. */
-function typeText(ts: typeof TS, checker: TS.TypeChecker, type: TS.Type): string {
+/**
+ * A type as the table writes it: a union of literals spelled out (`docs | dashboard | landing`), and any other
+ * type as its declaration writes it (`UIBrand`, `readonly UINavigationLink[]`), without the `undefined` of an
+ * optional prop.
+ */
+function typeText(ts: typeof TS, checker: TS.TypeChecker, type: TS.Type, declaration: TS.Declaration | undefined): string {
 	const members = (type.isUnion() ? type.types : [type]).filter((member) => !(member.flags & ts.TypeFlags.Undefined))
 	if (members.length && members.every((member) => member.isStringLiteral())) return members.map((member) => (member as TS.StringLiteralType).value).join(' | ')
 	if (members.length && members.every((member) => member.flags & ts.TypeFlags.BooleanLiteral)) return 'boolean'
-	return members.map((member) => checker.typeToString(member, undefined, ts.TypeFormatFlags.NoTruncation)).join(' | ')
+	const written = declaration && ts.isPropertySignature(declaration) ? declaration.type?.getText().replace(/\s*\|\s*undefined$/, '') : undefined
+	return written ?? members.map((member) => checker.typeToString(member, undefined, ts.TypeFormatFlags.NoTruncation)).join(' | ')
 }
 
-/**
- * The props table of each component: the props that `@meekojs/ui` declares, in the order of its type, then
- * `ui` with the names of its slots and one row for the attributes the root receives. A prop without JSDoc has
- * an empty description: ui-props.test.ts rejects it.
- */
-export async function uiPropRows(components: readonly string[]): Promise<Record<string, UIPropRow[]>> {
+/** The rows of each component as its sources give them, in Spanish. */
+async function sourceRows(components: readonly string[]): Promise<Record<string, SourceRow[]>> {
 	const ts = (await import('@typescript/typescript6')).default
 	const root = repositoryRoot()
 	const parsed = ts.getParsedCommandLineOfConfigFile(
@@ -92,7 +141,7 @@ export async function uiPropRows(components: readonly string[]): Promise<Record<
 	const exports = new Map(checker.getExportsOfModule(module).map((symbol) => [symbol.name, symbol]))
 	const own = (declaration: TS.Declaration): boolean => declaration.getSourceFile().fileName.replaceAll('\\', '/').startsWith(`${root}/${uiFolder}/src/`)
 	const files = componentFiles(root)
-	const tables: Record<string, UIPropRow[]> = {}
+	const tables: Record<string, SourceRow[]> = {}
 	for (const component of components) {
 		const symbol = exports.get(`${component}Props`)
 		if (!symbol) throw new Error(`@meekojs/ui/runtime does not export ${component}Props`)
@@ -100,18 +149,17 @@ export async function uiPropRows(components: readonly string[]): Promise<Record<
 		const file = files.get(component)
 		if (!file) throw new Error(`${component}: no Index.meeko in ${uiFolder}/src/app/components`)
 		const defaults = propDefaults(ts, file)
-		const rows: UIPropRow[] = []
+		const rows: SourceRow[] = []
 		let attributes = false
 		for (const property of checker.getPropertiesOfType(type)) {
-			const declarations = property.getDeclarations() ?? []
-			if (!declarations.some(own)) {
+			const declaration = (property.getDeclarations() ?? []).find(own)
+			if (!declaration) {
 				attributes = true
 				continue
 			}
 			const propertyType = checker.getTypeOfSymbol(property)
 			if (property.name === 'ui') {
-				const slots = checker.getPropertiesOfType(checker.getNonNullableType(propertyType)).map((slot) => slot.name)
-				rows.push({ name: 'ui', type: `{ ${slots.map((slot) => `${slot}?`).join(', ')} }`, description: `Clases adicionales de cada slot: ${slots.map((slot) => `\`${slot}\``).join(', ')}.` })
+				rows.push({ kind: 'ui', slots: checker.getPropertiesOfType(checker.getNonNullableType(propertyType)).map((slot) => slot.name) })
 				continue
 			}
 			const since = property
@@ -122,30 +170,55 @@ export async function uiPropRows(components: readonly string[]): Promise<Record<
 				.trim()
 			const value = defaults.get(property.name)
 			rows.push({
+				kind: 'prop',
+				required: !(property.flags & ts.SymbolFlags.Optional),
 				name: property.name,
-				type: typeText(ts, checker, propertyType),
+				type: typeText(ts, checker, propertyType, declaration),
 				description: ts.displayPartsToString(property.getDocumentationComment(checker)).replace(/\s+/g, ' ').trim(),
 				...(value === undefined ? {} : { default: value }),
 				...(since ? { since } : {}),
 			})
 		}
-		if (attributes) rows.push({ name: 'atributos', type: 'HTML', description: 'Los demás atributos, como `lang` o `dir`, llegan a la raíz.' })
+		if (attributes) rows.push({ kind: 'attributes' })
 		tables[component] = rows
 	}
 	return tables
 }
 
-/** The components whose props table the site of UI generates; the others still write theirs by hand. */
-export const documentedComponents: readonly string[] = ['UILayoutDefault', 'UIPage']
-
-/** Where scripts/ui-props.ts writes the tables, from the repository root; ignored by git, like every `*.generated.ts`. */
-export const uiPropsModulePath = 'apps/ui/app/utils/ui-props.generated.ts'
+/**
+ * The props table of each component in Spanish and English: the props that `@meekojs/ui` declares, in the order
+ * of its type, then `ui` with the names of its slots and one row for the attributes the root receives. A prop
+ * without JSDoc has an empty description, and one without a current translation keeps its Spanish text in the
+ * English table: ui-props.test.ts rejects both.
+ */
+export async function uiPropTables(components: readonly string[], translations: UIPropTranslations): Promise<UIPropTables> {
+	const sources = await sourceRows(components)
+	const missing: string[] = []
+	const outdated: string[] = []
+	const tables = { es: {}, en: {} } as Record<UIPropLocale, Record<string, UIPropRow[]>>
+	for (const locale of ['es', 'en'] as const) {
+		for (const [component, rows] of Object.entries(sources)) {
+			tables[locale][component] = rows.map((row): UIPropRow => {
+				if (row.kind === 'attributes') return generatedText[locale].attributes
+				if (row.kind === 'ui') return { name: 'ui', type: `{ ${row.slots.map((slot) => `${slot}?`).join(', ')} }`, description: generatedText[locale].slots(row.slots.map((slot) => `\`${slot}\``).join(', ')) }
+				const { kind: _kind, required, ...prop } = row
+				const translation = translations[component]?.[prop.name]
+				if (locale === 'en' && !translation) missing.push(`${component}.${prop.name}`)
+				else if (locale === 'en' && translation!.es !== prop.description) outdated.push(`${component}.${prop.name}`)
+				// A required prop says so: the table has no column for it.
+				const description = locale === 'en' ? (translation?.en ?? prop.description) : prop.description
+				return { ...prop, description: required ? `${generatedText[locale].required} ${description}` : description }
+			})
+		}
+	}
+	return { tables, missing, outdated }
+}
 
 /** A string as a single-quoted TypeScript literal. */
 const quote = (text: string): string => `'${text.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'`
 
 /** The module with the tables, formatted as Prettier and Perfectionist leave it: keys in order, one row per line. */
-export function uiPropsModule(tables: Readonly<Record<string, readonly UIPropRow[]>>): string {
+export function uiPropsModule(tables: UIPropTables['tables']): string {
 	const rows = (list: readonly UIPropRow[]): string =>
 		list
 			.map((row) => {
@@ -153,16 +226,18 @@ export function uiPropsModule(tables: Readonly<Record<string, readonly UIPropRow
 					.filter(([, value]) => value !== undefined)
 					.sort(([a], [b]) => a.localeCompare(b))
 					.map(([key, value]) => `${key}: ${quote(String(value))}`)
-				return `\t\t{ ${fields.join(', ')} },\n`
+				return `\t\t\t{ ${fields.join(', ')} },\n`
 			})
 			.join('')
-	const components = Object.keys(tables)
-		.sort((a, b) => a.localeCompare(b))
-		.map((name) => `\t${name}: [\n${rows(tables[name]!)}\t],\n`)
-		.join('')
+	const locale = (name: UIPropLocale): string =>
+		`\t${name}: {\n${Object.keys(tables[name])
+			.sort((a, b) => a.localeCompare(b))
+			.map((component) => `\t\t${component}: [\n${rows(tables[name][component]!)}\t\t],\n`)
+			.join('')}\t},\n`
 	return [
-		'// Generado a partir del JSDoc de @meekojs/ui por `pnpm -F meeko-docs-content ui-props`, que ejecutan dev, build y',
-		'// check de apps/ui; git lo ignora. Para cambiar una tabla, cambia el JSDoc de las props del componente (su types.ts).',
-		`export const uiComponentProps = {\n${components}} as const\n`,
+		'// Generado a partir del JSDoc de @meekojs/ui y de apps/ui/translations por `pnpm -F meeko-docs-content ui-props`, que',
+		'// ejecutan dev, build y check de apps/ui; git lo ignora. Para cambiar una tabla, cambia el JSDoc de las props del',
+		'// componente (su types.ts) y su traducción.',
+		`export const uiComponentProps = {\n${locale('en')}${locale('es')}} as const\n`,
 	].join('\n')
 }

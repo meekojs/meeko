@@ -1,0 +1,36 @@
+{
+	"structure": {
+		"title": "Page structure",
+		"description": "Page, LayoutDefault, PageHeader, Header and Footer: the frame of a site, with native HTML and a single main.",
+		"props": "{name} props",
+		"page": {
+			"intro": "It paints a single focusable <code>main</code> and the link that skips to it, and keeps <code>sidebar</code> and <code>aside</code> in fixed columns while scrolling. At 75rem it hides <code>aside</code> and at 54rem it hides <code>sidebar</code> and shows <code>bar</code>, where the <drawer>UIDrawer</drawer> goes. This very guide is its example: a <code>UIPage</code> cannot be nested, because a page has only one <code>main</code>.",
+			"snippets": "Its snippets are <code>default</code>, <code>header</code>, <code>notices</code>, <code>bar</code>, <code>sidebar</code>, <code>aside</code> and <code>footer</code>. <code>notices</code> goes under the header, with the width of the page, and takes no room when its content paints nothing."
+		},
+		"layoutDefault": {
+			"intro": "The frame of an application as wide as the window: the header, a single focusable <code>main</code> with its skip link and the footer, which stays at the bottom even on a short page. Unlike <code>UIPage</code> it has no columns or maximum width: each page decides the width of its content. The <code>header</code> and <code>footer</code> zones add no landmark of their own: the <code>UIHeader</code> and <code>UIFooter</code> inside them do."
+		},
+		"pageHeader": {
+			"intro": "The title of a page, with its description, breadcrumb and actions. It is the only <code>h1</code>: the one of this guide is one.",
+			"snippets": "It accepts the <code>title</code>, <code>breadcrumb</code>, <code>actions</code> and <code>default</code> snippets."
+		},
+		"header": {
+			"title": "UIHeader and UIFooter",
+			"intro": "The header has a fixed height, <code>--ui-header-height</code>. On narrow screens its links move to a menu with <code>popover</code>, which floats and does not move the page. A <code>brand</code> image declares <code>width</code> and <code>height</code> to reserve its space.",
+			"snippets": "It accepts the <code>brand</code>, <code>nav</code>, <code>actions</code> and <code>menu</code> snippets."
+		},
+		"footer": {
+			"snippets": "It accepts the <code>brand</code>, <code>about</code>, <code>actions</code> and <code>legal</code> snippets. The types <code>UIPageProps</code>, <code>UILayoutDefaultProps</code>, <code>UIPageHeaderProps</code>, <code>UIHeaderProps</code>, <code>UIFooterProps</code> and <code>UIBrand</code> are exported from <code>@meekojs/ui/runtime</code>."
+		},
+		"demo": {
+			"header": "Sample header",
+			"menu": "Sample menu",
+			"guide": "Guide",
+			"signIn": "Sign in",
+			"footer": "Sample footer",
+			"tagline": "Typed components for Meeko.",
+			"product": "Product",
+			"community": "Community"
+		}
+	}
+}

@@ -1,0 +1,36 @@
+{
+	"structure": {
+		"title": "Estructura de página",
+		"description": "Page, LayoutDefault, PageHeader, Header y Footer: el armazón de una web, con HTML nativo y un único main.",
+		"props": "Propiedades de {name}",
+		"page": {
+			"intro": "Pinta un único <code>main</code> enfocable y el enlace para saltar a él, y coloca <code>sidebar</code> y <code>aside</code> en columnas fijas al desplazarse. A 75rem oculta <code>aside</code> y a 54rem oculta <code>sidebar</code> y muestra <code>bar</code>, donde va el <drawer>UIDrawer</drawer>. Esta misma guía es su ejemplo: un <code>UIPage</code> no se puede anidar, porque una página sólo tiene un <code>main</code>.",
+			"snippets": "Sus snippets son <code>default</code>, <code>header</code>, <code>notices</code>, <code>bar</code>, <code>sidebar</code>, <code>aside</code> y <code>footer</code>. <code>notices</code> va bajo la cabecera, con el ancho de la página, y no ocupa sitio si su contenido no pinta nada."
+		},
+		"layoutDefault": {
+			"intro": "El armazón de una aplicación a todo el ancho de la ventana: la cabecera, un único <code>main</code> enfocable con su enlace para saltar y el pie, que queda abajo aunque la página sea corta. A diferencia de <code>UIPage</code> no tiene columnas ni ancho máximo: cada página decide el de su contenido. Las zonas <code>header</code> y <code>footer</code> no ponen landmark propio: lo ponen el <code>UIHeader</code> y el <code>UIFooter</code> que van dentro."
+		},
+		"pageHeader": {
+			"intro": "El título de una página, con su descripción, sus migas y sus acciones. Es el único <code>h1</code>: el de esta guía es uno.",
+			"snippets": "Admite los snippets <code>title</code>, <code>breadcrumb</code>, <code>actions</code> y <code>default</code>."
+		},
+		"header": {
+			"title": "UIHeader y UIFooter",
+			"intro": "La cabecera tiene una altura fija, <code>--ui-header-height</code>. En pantallas estrechas sus enlaces pasan a un menú con <code>popover</code>, que flota y no mueve la página. Una imagen de <code>brand</code> declara <code>width</code> y <code>height</code> para reservar su espacio.",
+			"snippets": "Admite los snippets <code>brand</code>, <code>nav</code>, <code>actions</code> y <code>menu</code>."
+		},
+		"footer": {
+			"snippets": "Admite los snippets <code>brand</code>, <code>about</code>, <code>actions</code> y <code>legal</code>. Los tipos <code>UIPageProps</code>, <code>UILayoutDefaultProps</code>, <code>UIPageHeaderProps</code>, <code>UIHeaderProps</code>, <code>UIFooterProps</code> y <code>UIBrand</code> se exportan desde <code>@meekojs/ui/runtime</code>."
+		},
+		"demo": {
+			"header": "Cabecera de ejemplo",
+			"menu": "Menú de ejemplo",
+			"guide": "Guía",
+			"signIn": "Entrar",
+			"footer": "Pie de ejemplo",
+			"tagline": "Componentes tipados para Meeko.",
+			"product": "Producto",
+			"community": "Comunidad"
+		}
+	}
+}
