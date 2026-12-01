@@ -35,13 +35,13 @@ export interface NativeFormDeclaration {
 }
 
 /** A field variable of the script: `const f = useField(X, 'k')` or `X.field('k')`. */
-interface FieldVariable {
+export interface FieldVariable {
 	readonly form: string
 	readonly key: string
 }
 
 /** What the script declares, read statically. */
-interface ScriptFacts {
+export interface ScriptFacts {
 	readonly forms: ReadonlyMap<string, NativeFormDeclaration>
 	readonly fields: ReadonlyMap<string, FieldVariable>
 	/** Top-level functions and the forms whose `submit`/`trySubmit` they call. */
@@ -86,7 +86,7 @@ export interface NativeFormAnalysis {
 
 const emptyAnalysis: NativeFormAnalysis = { findings: [], files: [], actions: [], forms: new Map(), fieldVariable: () => undefined }
 
-function unwrap(node: ts.Expression): ts.Expression {
+export function unwrap(node: ts.Expression): ts.Expression {
 	let current = node
 	while (ts.isParenthesizedExpression(current) || ts.isAsExpression(current) || ts.isSatisfiesExpression(current) || ts.isNonNullExpression(current)) current = current.expression
 	return current
@@ -97,7 +97,7 @@ function propertyName(name: ts.PropertyName | undefined): string | undefined {
 }
 
 /** `useForm` and `useField` are Meeko's: not declared in the script nor imported from another package. */
-function meekoComposable(file: ts.SourceFile, name: string): boolean {
+export function meekoComposable(file: ts.SourceFile, name: string): boolean {
 	for (const statement of file.statements) {
 		if (ts.isImportDeclaration(statement) && statement.importClause && ts.isStringLiteral(statement.moduleSpecifier)) {
 			const clause = statement.importClause
@@ -143,7 +143,7 @@ function formDeclaration(name: string, call: ts.CallExpression, file: ts.SourceF
 }
 
 /** `useField(X, 'k')` or `X.field('k')`, for a known form `X`. */
-function fieldCall(expression: ts.Expression, forms: ReadonlyMap<string, NativeFormDeclaration>, useField: boolean): FieldVariable | undefined {
+export function fieldCall(expression: ts.Expression, forms: ReadonlyMap<string, NativeFormDeclaration>, useField: boolean): FieldVariable | undefined {
 	const call = unwrap(expression)
 	if (!ts.isCallExpression(call)) return undefined
 	const callee = call.expression
@@ -176,7 +176,7 @@ function submittedForms(node: ts.Node, forms: ReadonlyMap<string, NativeFormDecl
 	return found
 }
 
-function scriptFacts(content: string, filename: string): ScriptFacts {
+export function scriptFacts(content: string, filename: string): ScriptFacts {
 	const file = ts.createSourceFile(filename, content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
 	const forms = new Map<string, NativeFormDeclaration>()
 	const fields = new Map<string, FieldVariable>()
@@ -207,7 +207,7 @@ function scriptFacts(content: string, filename: string): ScriptFacts {
 }
 
 /** The expression of an attribute value, or `undefined` if it is not one. */
-function expression(text: string): ts.Expression | undefined {
+export function expression(text: string): ts.Expression | undefined {
 	const file = ts.createSourceFile('expression.ts', `(${text}\n)`, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
 	const statement = file.statements[0]
 	if (file.statements.length !== 1 || !statement || !ts.isExpressionStatement(statement) || (file as unknown as { parseDiagnostics?: unknown[] }).parseDiagnostics?.length) return undefined
@@ -220,7 +220,7 @@ function formMember(node: ts.Expression, facts: ScriptFacts, member: string): st
 }
 
 /** The form of a `<form>`'s `on:submit`, or `undefined` if it is none or not only one. */
-function submitForm(value: string, facts: ScriptFacts): string | undefined {
+export function submitForm(value: string, facts: ScriptFacts): string | undefined {
 	const node = expression(value)
 	if (!node) return undefined
 	const direct = formMember(node, facts, 'submit') ?? formMember(node, facts, 'trySubmit')
@@ -245,7 +245,7 @@ function submitForm(value: string, facts: ScriptFacts): string | undefined {
 }
 
 /** A field of a known form that `model` binds: `X.fields.k`, `X.fields['k']`, `f.value` or `X.field('k').value`. */
-function modelField(value: string, facts: ScriptFacts): (FieldVariable & { variable?: string }) | undefined {
+export function modelField(value: string, facts: ScriptFacts): (FieldVariable & { variable?: string }) | undefined {
 	const node = expression(value)
 	if (!node) return undefined
 	if ((ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === 'fields' && ts.isIdentifier(node.expression.expression) && facts.forms.has(node.expression.expression.text)) {
@@ -263,12 +263,12 @@ function modelField(value: string, facts: ScriptFacts): (FieldVariable & { varia
 	return undefined
 }
 
-const attribute = (element: TemplateNode, name: string): TemplateAttribute | undefined => element.attrs?.find((candidate) => candidate.name === name)
+export const attribute = (element: TemplateNode, name: string): TemplateAttribute | undefined => element.attrs?.find((candidate) => candidate.name === name)
 
 const children = (element: TemplateNode): TemplateNode[] => [...(element.childNodes ?? []), ...(element.content?.childNodes ?? [])]
 
 /** An HTML element written in the template, not a component nor one of Meeko's own tags. */
-function htmlElement(node: TemplateNode, tag?: string): boolean {
+export function htmlElement(node: TemplateNode, tag?: string): boolean {
 	if (node.tagName === undefined || node.componentName !== undefined) return false
 	if (node.namespaceURI !== undefined && node.namespaceURI !== 'http://www.w3.org/1999/xhtml') return false
 	return tag === undefined || node.tagName === tag
@@ -291,7 +291,7 @@ function placedDescendants(root: TemplateNode, found: TemplateNode[] = []): Temp
 }
 
 /** Every element of the tree, depth first. */
-function allElements(root: TemplateNode, found: TemplateNode[] = []): TemplateNode[] {
+export function allElements(root: TemplateNode, found: TemplateNode[] = []): TemplateNode[] {
 	for (const child of children(root)) {
 		if (child.tagName === undefined) continue
 		found.push(child)
@@ -311,7 +311,7 @@ function fieldComponent(element: TemplateNode): boolean {
  * Whether the form contains a `<input name="_csrf">`; `undefined` when its content is not fully
  * known (a component, `<render>`, `html`, an input whose name is dynamic).
  */
-function hasCsrfInput(form: TemplateNode): boolean | undefined {
+export function hasCsrfInput(form: TemplateNode): boolean | undefined {
 	let opaque = false
 	for (const element of allElements(form)) {
 		if (element.tagName === 'input' && htmlElement(element) && attribute(element, 'name')?.value === '_csrf') return true
@@ -325,7 +325,7 @@ function hasCsrfInput(form: TemplateNode): boolean | undefined {
 }
 
 /** Line indentation before `offset`. */
-function lineIndent(source: string, offset: number): string {
+export function lineIndent(source: string, offset: number): string {
 	const lineStart = Math.max(source.lastIndexOf('\n', offset - 1) + 1, 0)
 	return /^[ \t]*/.exec(source.slice(lineStart, offset))![0]
 }
@@ -603,7 +603,7 @@ export function formActionAttributeAt(source: string, filename: string, offset: 
 }
 
 /** One indentation step of the template: a tab, or the spaces the file uses. */
-function indentUnit(source: string, indent: string): string {
+export function indentUnit(source: string, indent: string): string {
 	if (indent.includes('\t') || /^\t/m.test(source)) return '\t'
 	return /^( {2,4})\S/m.exec(source)?.[1] ?? '  '
 }

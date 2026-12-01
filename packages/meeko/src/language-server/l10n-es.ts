@@ -420,5 +420,10 @@ export const spanishMessages: Readonly<Record<string, string>> = {
 	'- echo: none': '- echo: ninguno',
 	'- redirect: declared': '- redirect: declarado',
 	'- form: not declared, so the route does not accept a native form': '- form: no declarado, así que la ruta no acepta un formulario nativo',
+	// generate-fields.ts
+	'Generate fields from the schema': 'Generar campos desde el schema',
+	Submit: 'Enviar',
+	Remove: 'Quitar',
+	Add: 'Añadir',
 	// <end>
 }

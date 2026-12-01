@@ -30,6 +30,7 @@ import { builtinTag, builtinTags } from './builtin-tags'
 import { builtinTagDefinition, builtinTagHover } from './builtins'
 import { componentSummary, componentSummaryMarkdown, documentationMarkdown, memberDocumentation, propSignature, tagSummary } from './components'
 import { bindAttributeCompletion, domEventCompletion, dynamicTagAttributeCompletion, dynamicTagHover, dynamicTags, htmlAttributeCompletion, nativeTagName, specialTemplateDocumentation, tagAt } from './embedded'
+import { generateFieldsActions } from './generate-fields'
 import { appTargetDefinition, appTargetHover, componentFile, componentMarkdown, componentModuleAt, componentTagName, componentTypeAt, formActionDefinition, formActionHover, reactiveHover } from './insights'
 import { localized, t } from './l10n'
 import { locationOf, sourceRange, toRange } from './locations'
@@ -1947,7 +1948,8 @@ function overlaps(left: Range, right: Range): boolean {
 
 /**
  * Correcciones rápidas: imports de TypeScript, autoimports ambiguos, `params` en rutas estáticas y
- * `each:key` en listas; y la refactorización de un sidecar `x.route.ts` a `<script server>`.
+ * `each:key` en listas; la refactorización de un sidecar `x.route.ts` a `<script server>` y «Generar
+ * campos desde el schema» sobre un `useForm`.
  */
 export function codeActions(context: FeatureContext, range: Range, diagnostics: readonly Diagnostic[], capabilities: EditCapabilities = {}, only?: readonly string[]): CodeAction[] {
 	const { document } = context
@@ -1987,6 +1989,7 @@ export function codeActions(context: FeatureContext, range: Range, diagnostics: 
 	}
 	actions.push(...eachKeyActions(context, range))
 	actions.push(...sidecarActions(context, range, capabilities, only))
+	actions.push(...generateFieldsActions(context, range))
 	if (!only?.length) return actions
 	// A client that asks for some kinds only gets those and their subkinds.
 	return actions.filter((action) => action.kind !== undefined && only.some((kind) => action.kind === kind || action.kind!.startsWith(`${kind}.`)))
