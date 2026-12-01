@@ -65,6 +65,14 @@
 			"types": "./dist/password.d.ts",
 			"default": "./dist/password.js"
 		},
+		"./auth": {
+			"types": "./dist/auth.d.ts",
+			"default": "./dist/auth.js"
+		},
+		"./auth/client": {
+			"types": "./dist/auth-client.d.ts",
+			"default": "./dist/auth-client.js"
+		},
 		"./bun": {
 			"types": "./dist/bun.d.ts",
 			"default": "./dist/bun.js"

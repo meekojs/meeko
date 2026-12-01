@@ -17,6 +17,8 @@ const entries: Readonly<Record<string, string>> = {
 	'./server': 'src/framework-server.ts',
 	'./node': 'src/node.ts',
 	'./password': 'src/password.ts',
+	'./auth': 'src/auth.ts',
+	'./auth/client': 'src/auth-client.ts',
 	'./bun': 'src/bun.ts',
 	'./deno': 'src/deno.ts',
 	'./cloudflare': 'src/cloudflare.ts',
