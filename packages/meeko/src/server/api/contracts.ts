@@ -57,6 +57,13 @@ export interface ApiFormOptions<Result = unknown, S = unknown> {
 	/** Tamaño máximo del cuerpo en bytes; por defecto 1 MiB, como el JSON. Por encima, `BODY_TOO_LARGE`. */
 	readonly maxBytes?: number
 	/**
+	 * Índice máximo de un nombre anidado como `items.1.name` (desde `1.15`); por defecto `1000`. Un
+	 * índice mayor, o un array con huecos, responde `400 INVALID_FORM`. Debe ser un entero positivo
+	 * seguro; si no, `500 INVALID_FORM_OPTIONS`.
+	 * @since 1.15.0
+	 */
+	readonly maxIndex?: number
+	/**
 	 * Con `true`, un `multipart/form-data` puede traer archivos, que llegan al schema de `body` como
 	 * `File`. Sin él, un archivo responde `FILES_NOT_ALLOWED` (`400`).
 	 */

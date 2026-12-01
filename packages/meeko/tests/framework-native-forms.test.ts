@@ -54,6 +54,28 @@ const asyncInput: Schema<{ rating: number }> = {
 	},
 }
 
+type Order = { customer: string; address: { city: string }; items: { name: string; qty: number }[] }
+/** A nested schema written by hand: an object, and an array of rows with a typed number. */
+const orderInput: Schema<unknown, Order> = {
+	'~standard': {
+		version: 1,
+		validate(value) {
+			const input = (value ?? {}) as { customer?: unknown; address?: { city?: unknown }; items?: { name?: unknown; qty?: unknown }[] }
+			const issues: Issue[] = []
+			if (typeof input.customer !== 'string' || !input.customer) issues.push({ message: 'Falta el cliente.', path: [{ key: 'customer' }] })
+			if (typeof input.address?.city !== 'string' || !input.address.city) issues.push({ message: 'Falta la ciudad.', path: [{ key: 'address' }, { key: 'city' }] })
+			if (!Array.isArray(input.items) || !input.items.length) issues.push({ message: 'Añade una línea.', path: [{ key: 'items' }] })
+			else
+				input.items.forEach((item, index) => {
+					if (typeof item?.name !== 'string' || !item.name) issues.push({ message: 'Falta el nombre.', path: [{ key: 'items' }, { key: index }, { key: 'name' }] })
+					if (typeof item?.qty !== 'number') issues.push({ message: 'Una cantidad.', path: [{ key: 'items' }, { key: index }, { key: 'qty' }] })
+				})
+			if (issues.length) return { issues }
+			return { value: value as Order }
+		},
+	},
+}
+
 const origin = 'http://local.test'
 const received: unknown[] = []
 
@@ -72,6 +94,10 @@ const manifest: AppManifest = {
 			{ kind: 'api', file: '/server/api/login.post.ts', pathname: '/api/login', method: 'POST', clientKey: 'login' },
 			{ kind: 'api', file: '/server/api/limited.post.ts', pathname: '/api/limited', method: 'POST', clientKey: 'limited' },
 			{ kind: 'api', file: '/server/api/checked.post.ts', pathname: '/api/checked', method: 'POST', clientKey: 'checked' },
+			{ kind: 'api', file: '/server/api/order.post.ts', pathname: '/api/order', method: 'POST', clientKey: 'order' },
+			{ kind: 'api', file: '/server/api/small.post.ts', pathname: '/api/small', method: 'POST', clientKey: 'small' },
+			{ kind: 'api', file: '/server/api/zero.post.ts', pathname: '/api/zero', method: 'POST', clientKey: 'zero' },
+			{ kind: 'api', file: '/server/api/fraction.post.ts', pathname: '/api/fraction', method: 'POST', clientKey: 'fraction' },
 		],
 		rpc: [],
 	},
@@ -151,6 +177,19 @@ const modules: Record<string, unknown> = {
 			handler: () => {},
 		}),
 	},
+	'/server/api/order.post.ts': {
+		default: defineApiRoute({
+			body: orderInput,
+			status: 204,
+			form: { echo: ['customer'] },
+			handler: ({ body }) => {
+				received.push(body)
+			},
+		}),
+	},
+	'/server/api/small.post.ts': { default: defineApiRoute({ body: orderInput, status: 204, form: { maxIndex: 1 }, handler: () => {} }) },
+	'/server/api/zero.post.ts': { default: defineApiRoute({ body: orderInput, status: 204, form: { maxIndex: 0 }, handler: () => {} }) },
+	'/server/api/fraction.post.ts': { default: defineApiRoute({ body: orderInput, status: 204, form: { maxIndex: 1.5 }, handler: () => {} }) },
 	'/server/api/checked.post.ts': {
 		default: defineApiRoute({
 			body: asyncInput,
@@ -436,5 +475,95 @@ test('JSON is unchanged, and a route without form still answers 415 to a form', 
 	const multipart = new FormData()
 	multipart.set('page', '/docs')
 	assert.equal((await server.fetch(post('/api/plain', multipart))).status, 415)
+	await server.close()
+})
+
+const validOrder = 'customer=Ada&address.city=Lima&items.0.name=Pan&items.0.qty=2&items.1.name=Vino&items.1.qty=1.5'
+
+test('dotted names reach the handler as the nested object the schema expects, with the numbers of the second pass', async () => {
+	received.length = 0
+	const server = await app()
+	const response = await server.fetch(post('/api/order', `${validOrder}&return=%2Fdocs`))
+	assert.equal(response.status, 303)
+	assert.equal(response.headers.get('location'), '/docs')
+	assert.equal(flashOf(flashCookie(response)).ok, true)
+	assert.deepEqual(JSON.parse(JSON.stringify(received)), [
+		{
+			customer: 'Ada',
+			address: { city: 'Lima' },
+			items: [
+				{ name: 'Pan', qty: 2 },
+				{ name: 'Vino', qty: 1.5 },
+			],
+		},
+	])
+	const multipart = new FormData()
+	for (const [name, value] of new URLSearchParams(validOrder)) multipart.append(name, value)
+	received.length = 0
+	assert.equal(flashOf(flashCookie(await server.fetch(post('/api/order', multipart)))).ok, true)
+	assert.equal(received.length, 1)
+	await server.close()
+})
+
+test('a nested field whose conversion still fails keeps the messages of its text, by path', async () => {
+	received.length = 0
+	const server = await app()
+	const response = await server.fetch(post('/api/order', 'customer=Ada&address.city=Lima&items.0.name=Pan&items.0.qty=muchas&items.1.name=Vino&items.1.qty=2&return=%2Fdocs'))
+	const flash = flashOf(flashCookie(response))
+	assert.equal(flash.code, 'INVALID_BODY')
+	assert.deepEqual(flash.issues, [{ path: 'items.0.qty', message: 'Una cantidad.' }])
+	assert.deepEqual(flash.values, { customer: 'Ada' }, 'echo is top-level only')
+	assert.equal(received.length, 0)
+	await server.close()
+})
+
+test('a structure that cannot be built answers 400 INVALID_FORM through the flash and a 303 back to return', async () => {
+	received.length = 0
+	const server = await app()
+	const cases: Record<string, string> = {
+		gap: 'customer=Ada&address.city=Lima&items.0.name=Pan&items.2.name=Vino',
+		'index over the default': 'customer=Ada&items.1001.name=Pan',
+		'too deep': 'customer=Ada&a.b.c.d.e=1',
+		'object and array': 'customer=Ada&items.0.name=Pan&items.x=1',
+		'field and container': 'customer=Ada&address=Lima&address.city=Lima',
+		'container and field': 'customer=Ada&address.city=Lima&address=Lima',
+		'list and container': 'customer=Ada&items[]=1&items.0.name=Pan',
+	}
+	for (const [label, body] of Object.entries(cases)) {
+		// `return` comes last: the 303 still goes back to it.
+		const response = await server.fetch(post('/api/order', `${body}&return=%2Fdocs%3Ffrom%3D${encodeURIComponent(label)}`))
+		assert.equal(response.status, 303, label)
+		assert.equal(response.headers.get('location'), `/docs?from=${encodeURIComponent(label)}`, label)
+		const flash = flashOf(flashCookie(response))
+		assert.equal(flash.code, 'INVALID_FORM', label)
+		assert.equal(flash.status, 400, label)
+	}
+	assert.equal(received.length, 0)
+	await server.close()
+})
+
+test('form.maxIndex lowers or raises the highest index; an invalid one is a server fault', async () => {
+	const server = await app()
+	const rows = (last: number): string => `customer=Ada&address.city=Lima&${Array.from({ length: last + 1 }, (_, index) => `items.${index}.name=n&items.${index}.qty=1`).join('&')}`
+	assert.equal(flashOf(flashCookie(await server.fetch(post('/api/small', `${rows(1)}&return=%2Fdocs`)))).ok, true)
+	assert.equal(flashOf(flashCookie(await server.fetch(post('/api/small', `${rows(2)}&return=%2Fdocs`)))).code, 'INVALID_FORM')
+	assert.equal(flashOf(flashCookie(await server.fetch(post('/api/order', `${rows(1000)}&return=%2Fdocs`)))).ok, true, 'the default allows index 1000')
+	for (const path of ['/api/zero', '/api/fraction']) {
+		const response = await server.fetch(post(path, `${rows(0)}&return=%2Fdocs`))
+		assert.equal(response.status, 303)
+		const flash = flashOf(flashCookie(response))
+		assert.equal(flash.code, 'INVALID_FORM_OPTIONS', path)
+		assert.equal(flash.status, 500, path)
+	}
+	await server.close()
+})
+
+test('a reserved segment at any depth is ignored and never reaches a prototype', async () => {
+	received.length = 0
+	const server = await app()
+	const response = await server.fetch(post('/api/order', `${validOrder}&__proto__.polluted=1&address.__proto__.polluted=1&items.0.constructor.prototype.polluted=1&constructor.prototype.polluted=1&return=%2Fdocs`))
+	assert.equal(flashOf(flashCookie(response)).ok, true)
+	assert.equal(({} as Record<string, unknown>).polluted, undefined)
+	assert.equal(Object.hasOwn(Object.prototype, 'polluted'), false)
 	await server.close()
 })

@@ -209,6 +209,8 @@ function useFieldArray<Values, Result, P extends ArrayPaths<Values>>(form: Form<
 
 `MEEK146` compara también las rutas anidadas, y el `name` de `attrs` es la ruta con puntos.
 
+**Hecho (5c).** `formObject` lanza `InvalidFormError` (un `ApiError` `INVALID_FORM` que conserva `return`, para volver a la página del formulario). Un segmento vacío se ignora, como un nombre vacío. Un campo de archivo vacío en `items.0.file` crea la fila `items[0] = {}`.
+
 ## Fuera de alcance (por ahora)
 
 - Arrays dentro de filas (`sections.0.items`).
