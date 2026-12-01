@@ -2,6 +2,22 @@
 
 Esta guía desarrolla [la visión general del framework](framework.md).
 
+## Mapa de la autenticación
+
+La autenticación de Meeko se construye por capas: cada una se apoya en la anterior y se puede usar sin las siguientes.
+
+| Capa                                                                   | Qué resuelve                                                                                                                                                                                                                   | Guía                                                         |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
+| **1. Sesiones** (`@meekojs/meeko/server`)                              | La cookie opaca, los stores, `rateLimit`, las contraseñas (`@meekojs/meeko/password`) y, desde `1.15`, las sesiones de un usuario: listarlas, revocarlas, cerrarlas por inactividad y limitar cuántas puede tener (esta guía). | Esta página                                                  |
+| **2. `useAuth()`**                                                     | El usuario y las acciones de sesión en los componentes: mostrar quién es, cerrar sesión (también en los demás dispositivos), «Dispositivos conectados», `getAuth()` y `requireUser()` en el servidor.                          | [La sesión en los componentes](framework-auth-composable.md) |
+| **3. Cuentas y MFA** (`@meekojs/meeko/auth`)                           | Tokens de un solo uso (restablecer la contraseña, enlaces mágicos, verificación de correo), TOTP, códigos de recuperación y `LoginGuard`, la guarda de inicio de sesión.                                                       | [Cuentas, MFA y recuperación](framework-auth-accounts.md)    |
+| **4. OAuth 2 y OpenID Connect** (`@meekojs/meeko/auth`)                | «Entrar con Google, Microsoft o GitHub» y cualquier proveedor OIDC: `createOAuthClient`, con PKCE y los ID tokens verificados.                                                                                                 | [OAuth 2 y OpenID Connect](framework-auth-oauth.md)          |
+| **5. Passkeys** (`@meekojs/meeko/auth` y `@meekojs/meeko/auth/client`) | WebAuthn: el servidor verifica y el navegador registra y usa la passkey.                                                                                                                                                       | [Passkeys (WebAuthn)](framework-auth-passkeys.md)            |
+
+Todos los inicios de sesión terminan igual: la aplicación decide quién es el usuario y llama a `context.session.create(data, { subject: user.id })`. El `subject` es lo que une las capas: con él, `useAuth()` puede enseñar los dispositivos, y un cambio de contraseña, un restablecimiento o un administrador pueden cerrar todas las sesiones del usuario con `revokeAll()`, `revokeOthers()` o `SessionManager.revokeSubject` (véase [Sesiones de un usuario](#sesiones-de-un-usuario)). Un restablecimiento de contraseña, un segundo factor, un inicio de sesión con OAuth y una passkey comparten esas dos piezas: la sesión y, donde hay un secreto que se puede adivinar, `rateLimit` y `LoginGuard`.
+
+`@meekojs/meeko/auth` es código de servidor portable (Web APIs y Web Crypto: Node, Bun, Deno y Cloudflare Workers) y no se importa en un componente: `meeko check` avisa con `MEEK109`. `@meekojs/meeko/auth/client` es la parte del navegador de las passkeys y nunca importa código de servidor. Con el adaptador `static`, `useAuth()`, `getAuth()` y `requireUser()` fallan con `MEEK143`, porque no hay servidor que lea la sesión.
+
 ## Autenticación
 
 Desde `1.2`, Meeko se ocupa de las piezas delicadas de un inicio de sesión: cookie opaca `HttpOnly`, `Secure` y host-only, sesiones en Redis entre instancias con revocación, Origin y CSRF, contraseñas con scrypt, límite de intentos y tipos de la sesión. La aplicación sólo decide quién puede entrar. Un panel privado para una cuenta queda así:

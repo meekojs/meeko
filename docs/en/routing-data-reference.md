@@ -1,5 +1,5 @@
 ---
-source-hash: a26a04f0f754c26158ebb6e5cc0804174e1bcc58f187cc25ba338aaddb925cfa
+source-hash: aaaaca39c2af408db381a614cd5fafa1724f0b8c30112dd230582f7e26371b9a
 ---
 
 # Data and rendering: technical details
@@ -133,7 +133,7 @@ A component's `<script>` and template run in SSR and in the browser; `<script se
 | Auto-imports from `server/utils`, `imports.serverDirs` and `*.server.ts` files in any auto-import folder (including `imports.appDirs`) | Yes                                      | No: `MEEK108`. Request data with `useApi` or `useRpcQuery`           | Yes                  | Yes                     |
 | Imports from `server/` and `*.server.*` modules                                                                                        | Yes                                      | No: `MEEK108`; `import type` is allowed                              | Yes                  | Yes                     |
 | Value imports from `@meekojs/meeko/server` and `/cloudflare`                                                                           | Yes                                      | No: `MEEK108`; `import type` is allowed                              | Yes                  | Yes                     |
-| Value imports from `@meekojs/meeko/node`, `/bun`, `/deno`, `/password` and `/build`                                                    | Yes                                      | `MEEK109` warning, error in `2.0`; `import type` is allowed          | Yes                  | Yes                     |
+| Value imports from `@meekojs/meeko/node`, `/bun`, `/deno`, `/password`, `/auth` and `/build`                                           | Yes                                      | `MEEK109` warning, error in `2.0`; `import type` is allowed          | Yes                  | Yes                     |
 | `defineProps`, `defineEmits`, `defineExpose`, `defineModel`, `defineSnippets`, `useElementRef`, `onMounted`                            | No: `MEEK108`                            | Yes                                                                  | No                   | No                      |
 
 Since `1.6`, [server route middleware](routing-middleware.md#server-route-middleware) (`app/middleware/*.server.ts`) is server code like `server/`: it uses `redirect()` and `notFound()` while running, like top-level `<script server>` code, and `defineServerRouteMiddleware` is auto-imported there; in a component's `<script>` or template it produces `MEEK108`.

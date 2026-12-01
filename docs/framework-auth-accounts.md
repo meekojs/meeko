@@ -42,6 +42,7 @@ export default defineServerRuntime(async ({ env, production, prerendering }) => 
 		production: live,
 	})
 	const auth = {
+		sessions,
 		// Producción rechaza el store en memoria, como hace SessionManager.
 		tokens: new OneTimeTokens({ store: redis ? new RedisOneTimeTokenStore(redis, { prefix: 'app:prod:' }) : new MemoryOneTimeTokenStore(), production: live }),
 		login: new LoginGuard({ counter: sessions }),
@@ -240,7 +241,7 @@ export default defineApiRoute({
 </template>
 ```
 
-**4. Canjear** en el `POST`. El schema valida la contraseña antes del handler, así que una contraseña que no cumple la política no gasta el token. Tras guardarla, `revokeSubject` invalida los demás enlaces de la cuenta (otro restablecimiento, un enlace mágico):
+**4. Canjear** en el `POST`. El schema valida la contraseña antes del handler, así que una contraseña que no cumple la política no gasta el token. Tras guardarla, `tokens.revokeSubject` invalida los demás enlaces de la cuenta (otro restablecimiento, un enlace mágico) y `sessions.revokeSubject` cierra todas las sesiones abiertas de la cuenta:
 
 ```ts
 // server/api/auth/password-reset/confirm.post.ts
@@ -255,17 +256,19 @@ export default defineApiRoute({
 	rateLimit: { limit: 10, window: '15m' },
 	form: { redirect: () => '/login?reset=1' },
 	handler: async ({ body, context }) => {
-		const { tokens } = context.services.auth
+		const { sessions, tokens } = context.services.auth
 		const grant = await tokens.consume(body.token, { purpose: 'password-reset' })
 		if (!grant) throw new ApiError('INVALID_TOKEN', 400)
 		await setPassword(grant.subject, await hashPassword(body.password))
 		await tokens.revokeSubject(grant.subject)
+		// Quien conocía la contraseña anterior puede tener sesiones abiertas: se cierran todas.
+		await sessions.revokeSubject(grant.subject)
 		return { ok: true as const }
 	},
 })
 ```
 
-Un campo cuyo nombre contiene `token` o `password` nunca vuelve en la cookie del formulario nativo, aunque lo liste `form.echo`. Meeko no indexa las sesiones por usuario, así que cerrar las sesiones abiertas de la cuenta tras el cambio es cosa de la aplicación: por ejemplo, guarde en el usuario la fecha del cambio y compárela en `isAuthenticated` con la de creación de la sesión (`session.current.createdAt`).
+Un campo cuyo nombre contiene `token` o `password` nunca vuelve en la cookie del formulario nativo, aunque lo liste `form.echo`. Para que `sessions.revokeSubject` las encuentre, las sesiones completas se crean con `{ subject: user.id }` (véase [Sesiones de un usuario](framework-auth.md#sesiones-de-un-usuario)); la sesión parcial del segundo factor no lleva `subject`, así que no aparece en `listSessions()` ni cuenta para el límite, y caduca en minutos. Si el usuario cambia la contraseña con la sesión abierta, use `context.session.revokeOthers()`, que además rota la actual.
 
 ### Por qué no se canjea en el GET
 
@@ -296,7 +299,7 @@ export default defineApiRoute({
 			await context.session.create({ user: user.id, stage: 'mfa' }, { ttlMs: 5 * 60 * 1000 })
 			return { next: 'mfa' as const }
 		}
-		await context.session.create({ user: user.id, stage: 'full' })
+		await context.session.create({ user: user.id, stage: 'full' }, { subject: user.id })
 		return { next: 'home' as const }
 	},
 })
@@ -414,8 +417,8 @@ export default defineApiRoute({
 		// En una transacción: totp_secret = pendiente, totp_pending_secret = NULL,
 		// totp_last_step = match.step y los resúmenes de los códigos de recuperación.
 		await enableTotp(userId, { secret, lastStep: match.step, recoveryDigests: digests })
-		// La seguridad de la cuenta cambió: ID y token CSRF nuevos.
-		await context.session.create({ user: userId, stage: 'full' })
+		// La seguridad de la cuenta cambió: ID y token CSRF nuevos para esta sesión y fuera las demás.
+		await context.session.revokeOthers()
 		context.responseHeaders.set('cache-control', 'no-store')
 		return { recoveryCodes: [...codes] }
 	},
@@ -453,7 +456,7 @@ export default defineApiRoute({
 			await context.session.create({ user: user.id, stage: 'mfa' }, { ttlMs: 5 * 60 * 1000 })
 			return { next: 'mfa' as const }
 		}
-		await context.session.create({ user: user.id, stage: 'full' })
+		await context.session.create({ user: user.id, stage: 'full' }, { subject: user.id })
 		return { next: 'home' as const }
 	},
 })
@@ -483,7 +486,7 @@ export default defineApiRoute({
 			// UPDATE users SET totp_last_step = $2 WHERE id = $1 AND (totp_last_step IS NULL OR totp_last_step < $2)
 			return match !== undefined && (await advanceTotpStep(userId, match.step))
 		})
-		await context.session.create({ user: userId, stage: 'full' })
+		await context.session.create({ user: userId, stage: 'full' }, { subject: userId })
 		return { ok: true as const }
 	},
 })
@@ -536,7 +539,7 @@ export default defineApiRoute({
 			// DELETE … WHERE user_id = $1 AND digest = $2: sólo la petición que lo borra gana.
 			return index !== undefined && (await deleteRecoveryCode(userId, digests[index]!))
 		})
-		await context.session.create({ user: userId, stage: 'full' })
+		await context.session.create({ user: userId, stage: 'full' }, { subject: userId })
 		return { ok: true as const }
 	},
 })
@@ -766,7 +769,8 @@ DELETE FROM user_recovery_codes WHERE user_id = $1 AND digest = $2;
 - [ ] El `GET` del enlace nunca canjea: muestra un formulario, y el `POST` canjea.
 - [ ] Las páginas de enlace responden con `Referrer-Policy: same-origin` (nunca `no-referrer` si usan formularios nativos) y `cache-control: no-store`, sin recursos de terceros.
 - [ ] Pedir un enlace responde igual y en el mismo tiempo exista o no la cuenta, con `rateLimit`; el trabajo va en `waitUntil`.
-- [ ] Un enlace nuevo y un cambio de contraseña llaman a `revokeSubject`.
+- [ ] Un enlace nuevo y un cambio de contraseña llaman a `tokens.revokeSubject`; un restablecimiento, a `sessions.revokeSubject`, y un cambio con sesión abierta, a `session.revokeOthers()`.
+- [ ] Las sesiones completas se crean con `{ subject }`; la parcial del segundo factor, sin él y con `ttlMs` de minutos.
 - [ ] Ni los tokens, ni los secretos TOTP, ni los URI `otpauth://`, ni los códigos de recuperación aparecen en registros, errores, analítica o `form.echo`.
 - [ ] Los secretos TOTP se cifran en reposo con una clave fuera de la base de datos.
 - [ ] El alta de TOTP confirma un primer código antes de activar el secreto y guarda su `step`.

@@ -17,6 +17,8 @@ related:
   - docs/framework.md#sesiones-sin-configuración
   - docs/framework.md#redis-mediante-la-api-rest-de-upstash
   - docs/framework.md#límite-de-peticiones-ratelimit
+  - docs/framework-auth.md#sesiones-de-un-usuario
+  - docs/framework-auth.md#cierre-por-inactividad
 source-hash: 84fa0a9203bfe86b904aebe186210065ff647ebb5b9dc16de677c7612ff31081
 ---
 
@@ -59,14 +61,15 @@ export default defineServerRuntime(async ({ env, production, prerendering }) => 
 
 ## Return value
 
-A persistent `SessionStore` (`persistent: true`) with `replace`, `revokeFamily` and `rateLimit`, and `subscribeRevocations` only if given a `subscriber`. Keys it writes:
+A persistent `SessionStore` (`persistent: true`) with `replace`, `revokeFamily` and `rateLimit`, since `1.15` `listSubject`, `revokeSubject`, `trimSubject` and `touch`, and `subscribeRevocations` only if given a `subscriber`. Keys it writes:
 
-| Key                           | Content                                                                                                              |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `<prefix><id>`                | The session record in JSON, with `PX` equal to its remaining lifetime.                                               |
-| `<prefix>family:<familyId>`   | The family's active ID, with the same `PX`.                                                                          |
-| `<prefix>ratelimit:<resumen>` | The counter for a `rateLimit` window; the key is a SHA-256 of the route and subject, never the plain-text IP.        |
-| `<prefix>revoked`             | Pub/sub channel where `revokeFamily` publishes the `familyId` in the same atomic operation that deletes the session. |
+| Key                           | Content                                                                                                                                                     |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<prefix><id>`                | The session record in JSON, with `PX` equal to its remaining lifetime.                                                                                      |
+| `<prefix>family:<familyId>`   | The family's active ID, with the same `PX`.                                                                                                                 |
+| `<prefix>subject:<digest>`    | Since `1.15`. A set with a user's `familyId`s; the key is the SHA-256 of the `subject`, never the plain-text user. It lives as long as its longest session. |
+| `<prefix>ratelimit:<resumen>` | The counter for a `rateLimit` window; the key is a SHA-256 of the route and subject, never the plain-text IP.                                               |
+| `<prefix>revoked`             | Pub/sub channel where `revokeFamily` publishes the `familyId` in the same atomic operation that deletes the session.                                        |
 
 ## Examples
 
@@ -198,4 +201,6 @@ npm install redis && npm run build && MEEKO_REDIS_URL=rediss://… npm start
 - **Old records.** Records without `familyId` (from before family revocation) remain readable and receive a family on their first rotation.
 - **Forgeable notifications.** Anyone with `PUBLISH` permission on Redis can publish a `familyId` to `<prefix>revoked`: it does not grant access, but aborts requests and closes that family's sockets. Restrict that channel with ACLs.
 - **Disconnected subscriber.** Redis pub/sub does not store messages: a revocation published while an instance's `subscriber` is down does not reach it. Deletion is atomic, however, so the next read detects it; use `session.verify()` before irreversible effects.
+- **A user's sessions.** The creation and rotation scripts add the family to the user's index in the same operation and remove the families that already ended from a sample of 16, to bound the work of each write; `revokeSubject` deletes all the user's sessions and publishes each family to `<prefix>revoked` in a single script, atomic against concurrent logins and rotations. A record that Lua's JSON decoder cannot read (a lone _surrogate_ escape or more than 1000 levels) is revoked anyway (_fail closed_), and is never removed from the index without revoking it. `trimSubject` applies `maxSessionsPerSubject` in another single script, which revokes an unreadable record first and then those with the oldest activity. The scripts use several keys without _hash tags_: it does not support Redis Cluster.
+- **Inactivity.** `touch` saves `lastSeenAt` with a compare-and-swap on the JSON (Lua does not re-encode it) and shortens the `PX` of the session and its family to `min(remaining life, idleMs)`: Redis deletes an inactive session by itself, with no notification to the other instances.
 - **Shutdown.** The store does not close the client except with `closeClient`; close `client` and `subscriber` in `close` in `server/runtime.ts`.

@@ -242,7 +242,7 @@ export default defineApiRoute({
 			throw error
 		}
 		await pool.query('UPDATE webauthn_credentials SET sign_count = $2, backup_state = $3, last_used_at = now() WHERE id = $1', [stored.id, result.signCount, result.backupState])
-		await context.session.create({ userId: String(stored.user_id), authenticatedAt: Date.now() })
+		await context.session.create({ userId: String(stored.user_id), authenticatedAt: Date.now() }, { subject: String(stored.user_id) })
 		return { ok: true as const }
 	},
 })
@@ -250,7 +250,7 @@ export default defineApiRoute({
 
 - **Contador.** Si el contador guardado o el recibido no son `0`, el recibido debe ser mayor; si no, `401 WEBAUTHN_COUNTER_REGRESSION`, siempre después de comprobar la firma. Muchas passkeys sincronizadas envían siempre `0`, y eso se acepta. Guarde el contador nuevo antes de crear la sesión.
 - **_User handle_.** `requireUserHandle: true` porque las opciones no tenían `allowCredentials`: toda credencial descubrible lo envía, y debe ser el del dueño de la fila.
-- **Sesión.** `session.create()` cambia el ID de la sesión y comprueba Origin, como en un inicio de sesión con contraseña. `rateLimit` frena la fuerza bruta, aunque una firma no se puede adivinar.
+- **Sesión.** `session.create()` cambia el ID de la sesión y comprueba Origin, como en un inicio de sesión con contraseña. `{ subject }` asocia la sesión al usuario, para listarla en «Dispositivos conectados» y cerrarla con `revokeAll()`, `revokeOthers()` o `SessionManager.revokeSubject` (véase [Sesiones de un usuario](framework-auth.md#sesiones-de-un-usuario)). `rateLimit` frena la fuerza bruta, aunque una firma no se puede adivinar; no hace falta una `LoginGuard`, que protege secretos que se pueden adivinar, como una contraseña o un código (véase [Guarda de inicio de sesión](framework-auth-accounts.md#guarda-de-inicio-de-sesión)).
 
 ## 4. Las páginas
 
@@ -396,7 +396,7 @@ export function requireRecentAuthentication(context: RequestContext) {
 }
 ```
 
-La reautenticación es otro inicio de sesión restringido a la cuenta actual: opciones con `allowCredentials` de sus passkeys y `userVerification: "required"`, `verifyAuthentication` con `requireUserVerification` (el valor por defecto) y, al terminar, `context.session.create({ ...data, authenticatedAt: Date.now() })`, que rota el ID de la sesión. Compruebe además que la credencial usada es de `data.userId`. Para una cuenta sin passkeys, pida la contraseña y compruébela con `verifyPassword`.
+La reautenticación es otro inicio de sesión restringido a la cuenta actual: opciones con `allowCredentials` de sus passkeys y `userVerification: "required"`, `verifyAuthentication` con `requireUserVerification` (el valor por defecto) y, al terminar, `context.session.create({ ...data, authenticatedAt: Date.now() }, { subject: data.userId })`, que rota el ID de la sesión (sin `subject`, un `create()` sobre una sesión que lo tenía revoca su familia). Compruebe además que la credencial usada es de `data.userId`. Para una cuenta sin passkeys, pida la contraseña y compruébela con `verifyPassword`.
 
 ### Quitar una passkey
 
@@ -427,11 +427,11 @@ La condición `user_id = $2` impide borrar la passkey de otra cuenta. Después, 
 
 Si el usuario pierde todas sus passkeys (un único dispositivo sin sincronización, una cuenta del gestor de passkeys perdida), necesita otra forma de entrar que no sea más débil que la passkey:
 
-- **Códigos de recuperación** de un solo uso, generados al registrar la primera passkey y guardados con hash.
-- **Un enlace de un solo uso** al correo verificado, con caducidad corta, que sólo permite registrar una passkey nueva tras reautenticar por otra vía, nunca entrar sin más.
+- **Códigos de recuperación** de un solo uso, generados al registrar la primera passkey y guardados con hash: `generateRecoveryCodes()` y `verifyRecoveryCode()` (véase [Códigos de recuperación](framework-auth-accounts.md#códigos-de-recuperación)).
+- **Un enlace de un solo uso** al correo verificado, con caducidad corta, que sólo permite registrar una passkey nueva tras reautenticar por otra vía, nunca entrar sin más: `OneTimeTokens` con su propio `purpose` (véase [Tokens de un solo uso](framework-auth-accounts.md#tokens-de-un-solo-uso)). Los dos caminos de recuperación van con `LoginGuard` y `rateLimit`, porque son secretos que se pueden adivinar.
 - **Varias passkeys:** anime a registrar una segunda (otro dispositivo o una llave física) y muestre en los ajustes cuántas hay y cuándo se usó cada una.
 
-Tras una recuperación, avise al usuario por correo y revoque las demás sesiones.
+Tras una recuperación, avise al usuario por correo y revoque las demás sesiones con `context.session.revokeOthers()` o, si la recuperación no tiene sesión, con `sessions.revokeSubject(userId)`.
 
 ## Qué comprueba Meeko
 

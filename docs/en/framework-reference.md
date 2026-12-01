@@ -1,5 +1,5 @@
 ---
-source-hash: 26ce36958f3c3c1db84ab13b70d65ce61e635d93b46f52c3f86f426483cfe949
+source-hash: 9dc38f5e564a04fc5499b35c8d75157709d160c49cc97438835cf74f428b71c7
 ---
 
 # Runtimes, compatibility and limits
@@ -13,6 +13,8 @@ Meeko keeps the standalone engine in `@meekojs/meeko`. Application mode uses `@m
 - `@meekojs/meeko/server`: portable application core (`createServerApp`, `defineServerRuntime`, API/RPC contracts, sessions, middleware, Socket, `createSocketUpgradeHandler`, OpenAPI and, since `1.3`, `contentSecurityPolicy`). It only uses Web APIs and `node:async_hooks`; it does not load TypeScript, Vite, `ws` or the filesystem.
 - `@meekojs/meeko/node`: Node adapter (`serveNode`, `toNodeListener`, `createNodeAssetReader`, `attachNodeWebSocketServer` and `createNodeSocketUpgradeHandler`).
 - `@meekojs/meeko/password` (since `1.2`): `hashPassword`, `verifyPassword` and `needsRehash` with scrypt; it requires `node:crypto`, so it works in Node, Bun and Deno, but not Workers (see [Passwords](framework-auth.md#passwords)).
+- `@meekojs/meeko/auth` (since `1.15`): portable user accounts, using only Web APIs and Web Crypto, so it works on Node, Bun, Deno and Workers: `OneTimeTokens` and its stores, TOTP, recovery codes, `LoginGuard`, OAuth 2 and OpenID Connect (`createOAuthClient`) and the server side of WebAuthn (see [Accounts, MFA and recovery](framework-auth-accounts.md)). It is server code: importing it in a component warns with `MEEK109`.
+- `@meekojs/meeko/auth/client` (since `1.15`): the browser code for passkeys (`registerPasskey`, `authenticateWithPasskey`, `isPasskeySupported`, `isConditionalMediationAvailable`, `isPlatformAuthenticatorAvailable`, `PasskeyError` and the Signal API signals); it never imports server code (see [Passkeys](framework-auth-passkeys.md)).
 - `@meekojs/meeko/bun`: Bun adapter (`createBunServer` and `createBunAssetReader`).
 - `@meekojs/meeko/deno`: Deno adapter (`serveDeno` and `createDenoAssetReader`).
 - `@meekojs/meeko/cloudflare`: Cloudflare Workers adapter (`createWorker`, `createSocketRoomClass`, `DurableObjectSocketPubSub`, `D1SessionDriver`, `createCloudflareAssetReader` and `createCloudflarePrerenderSource`).

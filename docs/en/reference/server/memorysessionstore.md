@@ -41,14 +41,15 @@ This runtime starts in `meeko dev` and during prerendering, and intentionally fa
 
 A `SessionStore<T>` with:
 
-| Member                     | Value                                                                                                                                     |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `persistent`               | `false`                                                                                                                                   |
-| `developmentOnly`          | `true`                                                                                                                                    |
-| `get`, `set`, `delete`     | In-memory reads and writes. `get` deletes and skips an expired session or one no longer active in its family.                             |
-| `replace`, `revokeFamily`  | Atomic within the process. `revokeFamily` notifies `SessionManager` instances in the same process subscribed with `subscribeRevocations`. |
-| `rateLimit(key, windowMs)` | In-memory fixed window; expired windows are released automatically.                                                                       |
-| `close()`                  | Clears sessions, families and counters.                                                                                                   |
+| Member                                                 | Value                                                                                                                                                     |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `persistent`                                           | `false`                                                                                                                                                   |
+| `developmentOnly`                                      | `true`                                                                                                                                                    |
+| `get`, `set`, `delete`                                 | In-memory reads and writes. `get` deletes and skips an expired session or one no longer active in its family.                                             |
+| `replace`, `revokeFamily`                              | Atomic within the process. `revokeFamily` notifies `SessionManager` instances in the same process subscribed with `subscribeRevocations`.                 |
+| `rateLimit(key, windowMs)`                             | In-memory fixed window; expired windows are released automatically.                                                                                       |
+| `listSubject`, `revokeSubject`, `trimSubject`, `touch` | Since `1.15`. In-memory per-user index and activity, atomic within the process; `revokeSubject` and `trimSubject` notify each family like `revokeFamily`. |
+| `close()`                                              | Clears sessions, families, user indexes and counters.                                                                                                     |
 
 ## Examples
 

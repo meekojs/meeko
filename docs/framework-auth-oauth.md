@@ -198,7 +198,7 @@ export default defineApiRoute({
 		try {
 			const result = await oauth.callback(context, params.provider)
 			const user = await findOrCreateUser(result.profile)
-			await context.session.create({ userId: user.id })
+			await context.session.create({ userId: user.id }, { subject: user.id })
 			return result.redirect()
 		} catch (error) {
 			if (!(error instanceof OAuthError)) throw error
@@ -216,6 +216,7 @@ Y el enlace, una navegación normal (no `api.*`, porque la respuesta es una redi
 ```
 
 - **`next`** sale de `?next=` (o de `login(context, provider, { next })`) y debe ser una ruta de este origen: empieza por una sola `/`, sin `\` ni caracteres de control, y sigue en el mismo origen al resolverla, como mucho 512 caracteres. Una URL absoluta (también una de este origen), `//otro.example`, `/\otro.example` o `/.//otro.example` se sustituyen por `defaultNext`. Se valida en el login y otra vez en el callback.
+- **`{ subject: user.id }`** asocia la sesión al usuario (el ID de su cuenta, no el `sub` del proveedor, que sólo identifica la identidad externa): sin él no hay «Dispositivos conectados» ni `revokeAll()`, `revokeOthers()` o `SessionManager.revokeSubject` (véase [Sesiones de un usuario](framework-auth.md#sesiones-de-un-usuario)). Con [`useAuth()`](framework-auth-composable.md), `logout()` cierra la sesión de Meeko y `logout({ everywhere: true })` todas las del usuario.
 - **El callback es un `GET`.** Meeko no comprueba `Origin` en un `GET` (la navegación desde el proveedor no lo lleva); el `state` ligado a la cookie es la protección frente al CSRF y al _login CSRF_. `context.session.create()` funciona en un `GET` y rota el ID de la sesión.
 - **La cookie se borra en cualquier caso**, también si el callback falla, y la respuesta lleva `Cache-Control: no-store` y `Referrer-Policy: no-referrer`, también la de error.
 - **Sin `try/catch`**, un `OAuthError` responde su estado con `{ code }`, como cualquier `ApiError`; con él, la aplicación elige la página de error. Registre `code`, `reason` y `providerError`: no contienen tokens.
@@ -391,7 +392,7 @@ Los `reason` de `OAUTH_INVALID_ID_TOKEN` son `malformed`, `type`, `algorithm`, `
 - [ ] Los secretos de cliente viven en el entorno (o en `wrangler secret`), nunca en el código ni en `shared/`.
 - [ ] Las cuentas se buscan por `(profile.issuer, profile.subject)`; el correo sólo enlaza si `emailVerified` es `true`.
 - [ ] Con Entra ID multiinquilino, `allowedTenants` limita las organizaciones; con Google Workspace, `hostedDomain`.
-- [ ] El callback crea la sesión con `context.session.create()` (que rota el ID) y vuelve con `result.redirect()`.
+- [ ] El callback crea la sesión con `context.session.create(data, { subject: user.id })` (que rota el ID) y vuelve con `result.redirect()`.
 - [ ] Los errores se registran por `code`, `reason` y `providerError`, nunca con los tokens.
 - [ ] Si guarda refresh tokens, están cifrados en reposo y se revocan al desvincular la cuenta.
 - [ ] Las rutas de login y callback tienen `rateLimit`.

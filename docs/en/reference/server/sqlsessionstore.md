@@ -17,6 +17,8 @@ related:
   - docs/framework.md#sesiones-y-seguridad
   - docs/framework.md#rate-limit-en-sql
   - docs/framework.md#límite-de-peticiones-ratelimit
+  - docs/framework-auth.md#sesiones-de-un-usuario-en-sql
+  - docs/framework-auth.md#cierre-por-inactividad
 source-hash: 93871d96977421d6d20b9d156841c178aafcb89cc2305106cd5796942f6d569b
 ---
 
@@ -42,22 +44,26 @@ export default defineServerRuntime(({ production, prerendering }) => ({
 
 `new SqlSessionStore(driver, options?)`:
 
-| Parameter                              | Type                                  | Default  | Description                                                                                                                    |
-| -------------------------------------- | ------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `driver.read(id)`                      | `Promise<SqlSessionRow \| undefined>` | required | The row with that ID.                                                                                                          |
-| `driver.write(row)`                    | `Promise<void>`                       | required | Inserts or updates by ID; must enforce a single active ID per family (unique index on `family_id`).                            |
-| `driver.remove(id)`                    | `Promise<void>`                       | required | Deletes the row.                                                                                                               |
-| `driver.replace(previousId, row, now)` | `Promise<boolean>`                    | required | In a transaction, replaces a nonexpired row (`expires_at > now`) from the same family; `false` if it does not exist.           |
-| `driver.revokeFamily(familyId)`        | `Promise<void>`                       | required | Deletes the family's active row in one atomic operation.                                                                       |
-| `driver.rateLimit(key, windowMs, now)` | `Promise<SqlRateLimitRow>`            | none     | Since `1.7`. Counts one request in the fixed window for `key` with one atomic statement and returns `{ count, windowEndsAt }`. |
-| `driver.close()`                       | `Promise<void>`                       | none     | Closes the connection; only called with `closeDriver`.                                                                         |
-| `options.closeDriver`                  | `boolean`                             | `false`  | Closes the driver when the store closes.                                                                                       |
+| Parameter                                               | Type                                  | Default  | Description                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------- | ------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `driver.read(id)`                                       | `Promise<SqlSessionRow \| undefined>` | required | The row with that ID.                                                                                                                                                                                                                                                                               |
+| `driver.write(row)`                                     | `Promise<void>`                       | required | Inserts or updates by ID; must enforce a single active ID per family (unique index on `family_id`).                                                                                                                                                                                                 |
+| `driver.remove(id)`                                     | `Promise<void>`                       | required | Deletes the row.                                                                                                                                                                                                                                                                                    |
+| `driver.replace(previousId, row, now)`                  | `Promise<boolean>`                    | required | In a transaction, replaces a nonexpired row (`expires_at > now`) from the same family; `false` if it does not exist.                                                                                                                                                                                |
+| `driver.revokeFamily(familyId)`                         | `Promise<void>`                       | required | Deletes the family's active row in one atomic operation.                                                                                                                                                                                                                                            |
+| `driver.rateLimit(key, windowMs, now)`                  | `Promise<SqlRateLimitRow>`            | none     | Since `1.7`. Counts one request in the fixed window for `key` with one atomic statement and returns `{ count, windowEndsAt }`.                                                                                                                                                                      |
+| `driver.listBySubject(subjectId, now)`                  | `Promise<SqlSessionRow[]>`            | none     | Since `1.15`, together with `revokeSubject`. A user's unexpired rows (`subject_id = ? AND expires_at > now`).                                                                                                                                                                                       |
+| `driver.revokeSubject(subjectId, exceptFamilyId)`       | `Promise<string[]>`                   | none     | Since `1.15`. Deletes the user's rows in a single atomic statement, except one family, and returns the deleted `family_id`s.                                                                                                                                                                        |
+| `driver.trimSubject(subjectId, max, keepFamilyId, now)` | `Promise<string[]>`                   | none     | Since `1.15`, with `listBySubject` and `revokeSubject`. Deletes in a single statement the user's live rows beyond the `max` with the most recent activity, never the `keepFamilyId` family, and returns the deleted `family_id`s. Without it, `maxSessionsPerSubject` is applied without atomicity. |
+| `driver.touch(id, lastSeenAt, now)`                     | `Promise<boolean>`                    | none     | Since `1.15`. Saves `last_seen_at` without moving it backwards; `false` if the row no longer exists or expired. Required by `idleMs`.                                                                                                                                                               |
+| `driver.close()`                                        | `Promise<void>`                       | none     | Closes the connection; only called with `closeDriver`.                                                                                                                                                                                                                                              |
+| `options.closeDriver`                                   | `boolean`                             | `false`  | Closes the driver when the store closes.                                                                                                                                                                                                                                                            |
 
-A row (`SqlSessionRow`) has `id`, `familyId`, `csrfToken`, `dataJson`, `createdAt` and `expiresAt` (milliseconds since the epoch).
+A row (`SqlSessionRow`) has `id`, `familyId`, `csrfToken`, `dataJson`, `createdAt` and `expiresAt` (milliseconds since the epoch) and, since `1.15`, `subjectId`, `lastSeenAt`, `idleMs` and `userAgent`, `null` when empty. A driver with `listBySubject` or `touch` must read and write them in `read`, `write` and `replace`.
 
 ## Return value
 
-A persistent `SessionStore` (`persistent: true`) with `replace` and `revokeFamily`, and `rateLimit` only if the driver implements it. It has no `subscribeRevocations`: SQL does not notify other instances of revocations.
+A persistent `SessionStore` (`persistent: true`) with `replace` and `revokeFamily`, `rateLimit` only if the driver implements it and, since `1.15`, `listSubject` and `revokeSubject` only if the driver implements `listBySubject` and `revokeSubject`, `trimSubject` only if it also implements `trimSubject`, and `touch` only if it implements `touch`. Without them, `create(data, { subject })` and `SessionManager({ idleMs })` fail with a configuration error. It has no `subscribeRevocations`: SQL does not notify other instances of revocations.
 
 ## Examples
 
@@ -116,6 +122,54 @@ export const sessionDriver = (db: pg.Pool): SqlSessionDriver => ({
 ```
 
 A single `UPDATE … WHERE id AND family_id AND expires_at > now` is already atomic: it does not need an explicit transaction.
+
+### A user's sessions and inactivity in PostgreSQL (since 1.15)
+
+```sql
+ALTER TABLE meeko_sessions ADD COLUMN subject_id text;
+ALTER TABLE meeko_sessions ADD COLUMN last_seen_at bigint;
+ALTER TABLE meeko_sessions ADD COLUMN idle_ms bigint;
+ALTER TABLE meeko_sessions ADD COLUMN user_agent text;
+CREATE INDEX meeko_sessions_subject_id ON meeko_sessions (subject_id);
+```
+
+<!-- no-check -->
+
+```ts
+const driver: SqlSessionDriver = {
+  ...sessionDriver(pool), // read, write y replace transfieren también subjectId, lastSeenAt, idleMs y userAgent
+  async listBySubject(subjectId, now) {
+    const { rows } = await pool.query("SELECT * FROM meeko_sessions WHERE subject_id = $1 AND expires_at > $2", [subjectId, now]);
+    return rows.map(row);
+  },
+  async revokeSubject(subjectId, exceptFamilyId) {
+    const { rows } = await pool.query<{ family_id: string }>(
+      "DELETE FROM meeko_sessions WHERE subject_id = $1 AND family_id IS DISTINCT FROM $2 RETURNING family_id",
+      [subjectId, exceptFamilyId ?? null],
+    );
+    return rows.map((r) => r.family_id);
+  },
+  async trimSubject(subjectId, max, keepFamilyId, now) {
+    const { rows } = await pool.query<{ family_id: string }>(
+      `DELETE FROM meeko_sessions WHERE subject_id = $1 AND family_id <> $2 AND family_id IN (
+         SELECT family_id FROM meeko_sessions WHERE subject_id = $1 AND expires_at > $4
+         ORDER BY (family_id = $2) DESC, COALESCE(last_seen_at, created_at) DESC, created_at DESC OFFSET $3
+       ) RETURNING family_id`,
+      [subjectId, keepFamilyId, max, now],
+    );
+    return rows.map((r) => r.family_id);
+  },
+  async touch(id, lastSeenAt, now) {
+    const { rowCount } = await pool.query(
+      "UPDATE meeko_sessions SET last_seen_at = GREATEST(COALESCE(last_seen_at, 0), $2) WHERE id = $1 AND expires_at > $3",
+      [id, lastSeenAt, now],
+    );
+    return rowCount === 1;
+  },
+};
+```
+
+Each method is a single atomic statement: a login or rotation by the user happens entirely before `revokeSubject` (and is deleted) or after it. `replace` must give a `subject_id` only to a row that did not have one (`AND (subject_id IS NULL OR subject_id = $6)`). SQL does not notify revocations: the other instances detect them when they re-read the session.
 
 ### `rateLimit` counters in PostgreSQL (since 1.7)
 

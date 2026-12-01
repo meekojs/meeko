@@ -45,7 +45,7 @@ Since `1.3`, the `static` adapter writes a site without a server to `.meeko/outp
 
 Static hosting does not negotiate `Accept`, so this build's client does not request pages with `Accept: application/meeko+json`: it reads the `index.meeko.json` file from the page's folder (`/docs/api/index.meeko.json`, without the query string). Client navigation therefore works with any hosting that serves files; other adapters still negotiate `Accept`. `404.html` hydrates at any URL, including one matching a dynamic route whose page was not prerendered (`/docs/[slug]` with an unknown `slug`), and supports client navigation from it; a route whose payload does not exist displays the error page without reloading. Hosting services serve `404.html` for nonexistent URLs (in nginx, `error_page 404 /404.html;`).
 
-Pages must use `render: "prerender"`, with `prerenderEntries` on dynamic routes, or, since `1.15`, `render: "client"`. Before compiling anything, the build fails with a list of everything needing a server: `"ssr"` or `"stream"` pages, API endpoints, RPC procedures, Socket channels, `server/middleware` middleware and modules' server handlers. Since `1.15` that error is the `MEEK143` diagnostic (`MEEK143: El adaptador static genera un sitio sin servidor…`), and `meeko check` with `server.adapter: "static"` reports it too, one per file. Route middleware (`app/middleware`) runs during prerendering and client navigation, but not on a prerendered page's first load; the build warns about this. `server/runtime.ts` only runs during prerendering. A `public/` file conflicting with a generated file (`404.html`, `sitemap.xml`, `robots.txt`, `_headers`, `_redirects`, `_meeko/headers.conf`, `_meeko/fallback.conf`, a page's `index.html` or a shell's) is an error.
+Pages must use `render: "prerender"`, with `prerenderEntries` on dynamic routes, or, since `1.15`, `render: "client"`. Before compiling anything, the build fails with a list of everything needing a server: `"ssr"` or `"stream"` pages, API endpoints, RPC procedures, Socket channels, `server/middleware` middleware and modules' server handlers and, since `1.15`, calls to `useAuth()`, `getAuth()` and `requireUser()` in `app/` (they read a request's session; see [The session in components](framework-auth-composable.md#cache-and-pages-generated-at-build-time)). Since `1.15` that error is the `MEEK143` diagnostic (`MEEK143: El adaptador static genera un sitio sin servidor…`), and `meeko check` with `server.adapter: "static"` reports it too, one per file. Route middleware (`app/middleware`) runs during prerendering and client navigation, but not on a prerendered page's first load; the build warns about this. `server/runtime.ts` only runs during prerendering. A `public/` file conflicting with a generated file (`404.html`, `sitemap.xml`, `robots.txt`, `_headers`, `_redirects`, `_meeko/headers.conf`, `_meeko/fallback.conf`, a page's `index.html` or a shell's) is an error.
 
 With `adapter: "static"`, `server` accepts:
 
@@ -410,7 +410,7 @@ export default defineServerRuntime<Env>(({ env, production, prerendering }) => {
 
 #### Sessions in D1
 
-`D1SessionDriver(db, { table? })` implements `SqlSessionDriver` for `SqlSessionStore`. `replace` is a single `UPDATE … WHERE id = ? AND family_id = ? AND expires_at > ?` checking that exactly one row changed; `revokeFamily` is a `DELETE … WHERE family_id = ?`. `UNIQUE(family_id)` prevents a second active ID in the same family. `D1SessionDriver.schema(table?)` returns the reference schema (with default table `meeko_sessions`):
+`D1SessionDriver(db, { table? })` implements `SqlSessionDriver` for `SqlSessionStore`. `replace` is a single `UPDATE … WHERE id = ? AND family_id = ? AND expires_at > ?` checking that exactly one row changed; `revokeFamily` is a `DELETE … WHERE family_id = ?`. `UNIQUE(family_id)` prevents a second active ID in the same family. `D1SessionDriver.schema(table?)` returns the reference schema (with default table `meeko_sessions`); since `1.15` it includes the columns of [a user's sessions](#a-users-sessions-in-d1):
 
 ```sql
 CREATE TABLE IF NOT EXISTS "meeko_sessions" (
@@ -419,9 +419,14 @@ CREATE TABLE IF NOT EXISTS "meeko_sessions" (
   csrf_token TEXT NOT NULL,
   data_json TEXT NOT NULL,
   created_at INTEGER NOT NULL,
-  expires_at INTEGER NOT NULL
+  expires_at INTEGER NOT NULL,
+  subject_id TEXT,
+  last_seen_at INTEGER,
+  idle_ms INTEGER,
+  user_agent TEXT
 );
 CREATE INDEX IF NOT EXISTS "meeko_sessions_expires_at" ON "meeko_sessions" (expires_at);
+CREATE INDEX IF NOT EXISTS "meeko_sessions_subject_id" ON "meeko_sessions" (subject_id);
 ```
 
 Apply it as a D1 migration before deploying: `npx wrangler d1 migrations create <base> meeko_sessions`, copy the SQL into the created file and run `npx wrangler d1 migrations apply <base> --remote` (or `--local` for `wrangler dev`). Expired rows are deleted on read; to clean up the rest, call `driver.deleteExpired()` from a Cron Trigger. D1 does not notify other isolates of revocation: an open connection in another isolate detects revocation when rereading the session on its next event (see [Revocation during a request](framework-auth.md#revocation-during-a-request)).
@@ -438,6 +443,35 @@ CREATE INDEX IF NOT EXISTS "meeko_rate_limits_window_ends_at" ON "meeko_rate_lim
 ```
 
 The key is the SHA-256 in base64url (43 characters), and each rate-limited request is a single `INSERT … ON CONFLICT(key) DO UPDATE … RETURNING`. With `rateLimitTable`, `deleteExpired()` also deletes counters whose window ended and returns the total number of deleted rows.
+
+#### A user's sessions in D1
+
+Since `1.15`, `D1SessionDriver(db, { userSessions: true })` also implements `listBySubject`, `revokeSubject`, `trimSubject` and `touch`, so `SqlSessionStore` supports `create(data, { subject })`, `listSessions`, `revokeOthers`, `revokeAll`, `revokeSession` and `SessionManager.revokeSubject` (see [A user's sessions](framework-auth.md#a-users-sessions)), and [idle timeout](framework-auth.md#idle-timeout). It is optional because it needs four columns: without the option, the driver uses the usual statements, ignores those columns even if they exist, and using those functions is a configuration error.
+
+A table created with `schema()` since `1.15` already has the columns. An earlier table is migrated with `D1SessionDriver.userSessionsMigration(table?)`, once and before deploying with `userSessions: true`:
+
+```sql
+ALTER TABLE "meeko_sessions" ADD COLUMN subject_id TEXT;
+ALTER TABLE "meeko_sessions" ADD COLUMN last_seen_at INTEGER;
+ALTER TABLE "meeko_sessions" ADD COLUMN idle_ms INTEGER;
+ALTER TABLE "meeko_sessions" ADD COLUMN user_agent TEXT;
+CREATE INDEX IF NOT EXISTS "meeko_sessions_subject_id" ON "meeko_sessions" (subject_id);
+```
+
+Existing rows remain valid sessions, without a user; one of them that signs in with `subject` keeps its family and enters the index. Each operation is a single statement, which D1 runs atomically:
+
+- `revokeSubject` is `DELETE … WHERE subject_id = ? AND family_id IS NOT ? RETURNING family_id`: a rotation or a login by the same user happens entirely before (and is deleted) or after (and survives). It needs `all()` on the binding's statements, which D1 has; a custom `D1DatabaseLike` without it fails with a clear `TypeError`.
+- `trimSubject` applies the [session limit per user](framework-auth.md#session-limit-per-user) with a single `DELETE … RETURNING family_id` that deletes the live rows beyond the `max` with the most recent activity, never the login in progress.
+- `touch` is `UPDATE … SET last_seen_at = MAX(COALESCE(last_seen_at, 0), ?) WHERE id = ? AND expires_at > ?`: activity never goes backwards.
+- `replace` only gives a `subject_id` to a family that did not have one (`subject_id IS NULL OR subject_id IS ?`).
+
+D1 does not expire rows by itself: `deleteExpired(now?, idleMs?)` also deletes, with `userSessions`, inactive sessions, those with their own `idle_ms` and, if the application's `idleMs` is passed, the others (by `last_seen_at`, or `created_at` if missing). Between two cleanups, an inactive session occupies its row, but Meeko rejects it and revokes its family as soon as it reads it.
+
+```ts
+// En el handler de un Cron Trigger, con el mismo idleMs que el SessionManager:
+const driver = new D1SessionDriver(env.DB, { userSessions: true, rateLimitTable: 'meeko_rate_limits' })
+ctx.waitUntil(driver.deleteExpired(Date.now(), 30 * 60_000))
+```
 
 #### Redis through the Upstash REST API
 
