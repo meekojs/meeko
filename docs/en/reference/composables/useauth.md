@@ -27,7 +27,7 @@ related:
   - docs/framework-auth-composable.md#caché-y-páginas-generadas-en-el-build
   - docs/framework-auth.md#autenticación-externa
   - docs/framework-auth.md#sesiones-de-un-usuario
-source-hash: df96bccf51128653019b871072242aa021e40f3c15ae24fa47f11caf38a2299b
+source-hash: 091f25496e021d5bbbb92275d3fbc8e912f9a063cc6cb5e1e3610baef77919f3
 ---
 
 `useAuth()` gives components the state of the user's session: `user`, the public projection the application declares in `server/runtime.ts` (or `null`), `loggedIn`, `pending` and `csrfToken`, and five actions: `logout(options?)`, which closes the session on the server and in every tab (with `everywhere: true`, also on the user's other devices), `refresh()`, which reads it again, `logoutOthers()`, which closes the user's other sessions and keeps this browser's, and `sessions()` and `revokeSession(id)`, which list and revoke their devices. It works with Meeko sessions and with custom authentication (`sessions: false` with `isAuthenticated`).
@@ -124,7 +124,6 @@ An `AuthState`, shared by the whole application:
 | `logoutOthers()`              | `Promise<number \| undefined>`        | `POST /_meeko/session/logout` with `scope=others`: closes the user's other sessions and keeps this one, without reloading. It rotates this session's ID and CSRF token: `csrfToken` is updated and the other tabs read it. It resolves how many it closed (`undefined` with `sessions: false`). |
 | `sessions()`                  | `Promise<readonly AuthSession[]>`     | `GET /_meeko/session/devices`: the user's open sessions, from the most recent activity to the oldest, with `current: true` on this browser's.                                                                                                                                                   |
 | `revokeSession(id, options?)` | `Promise<boolean>`                    | `POST /_meeko/session/devices/revoke`: `true` if it revoked the session, `false` if the `id` is not an open session of the user (`404 SESSION_NOT_FOUND`; also if it belongs to another user). With this browser's `id`, it acts like `logout()`.                                               |
-|                               |
 
 `getAuth()` returns a promise of `{ loggedIn, user }`, the request's same state. `requireUser()` returns the user, or redirects to `auth.loginPath` with `next`, the request's path and query: `/login?next=%2Fpanel%3Ftab%3D2`.
 

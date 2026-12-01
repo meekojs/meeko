@@ -123,7 +123,6 @@ Un `AuthState`, compartido por toda la aplicación:
 | `logoutOthers()`              | `Promise<number \| undefined>`        | `POST /_meeko/session/logout` con `scope=others`: cierra las demás sesiones del usuario y conserva ésta, sin recargar. Rota el ID y el token CSRF de esta sesión: `csrfToken` se actualiza y las demás pestañas lo leen. Resuelve cuántas cerró (`undefined` con `sessions: false`). |
 | `sessions()`                  | `Promise<readonly AuthSession[]>`     | `GET /_meeko/session/devices`: las sesiones abiertas del usuario, de la actividad más reciente a la más antigua, con `current: true` en la de este navegador.                                                                                                                        |
 | `revokeSession(id, options?)` | `Promise<boolean>`                    | `POST /_meeko/session/devices/revoke`: `true` si revocó la sesión, `false` si el `id` no es una sesión abierta del usuario (`404 SESSION_NOT_FOUND`; también si es de otro usuario). Con el `id` de este navegador actúa como `logout()`.                                            |
-|                               |
 
 `getAuth()` devuelve una promesa de `{ loggedIn, user }`, el mismo estado de la petición. `requireUser()` devuelve el usuario, o redirige a `auth.loginPath` con `next`, la ruta y la consulta de la petición: `/login?next=%2Fpanel%3Ftab%3D2`.
 
