@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { alertTheme } from '../dist/app/components/Alert/theme.js'
+import { avatarTheme } from '../dist/app/components/Avatar/theme.js'
+import { badgeTheme } from '../dist/app/components/Badge/theme.js'
+import { menuTheme } from '../dist/app/components/Menu/theme.js'
+import { sparklineTheme } from '../dist/app/components/Sparkline/theme.js'
+import { toastTheme } from '../dist/app/components/Toast/theme.js'
 import { colorCompoundVariants } from '../dist/app/theme/base/colors.js'
-import { alertTheme } from '../dist/app/theme/components/alert.js'
-import { avatarTheme } from '../dist/app/theme/components/avatar.js'
-import { badgeTheme } from '../dist/app/theme/components/badge.js'
-import { menuTheme } from '../dist/app/theme/components/menu.js'
-import { sparklineTheme } from '../dist/app/theme/components/sparkline.js'
-import { toastTheme } from '../dist/app/theme/components/toast.js'
 
 const colors = ['primary', 'secondary', 'neutral', 'success', 'info', 'warning', 'danger']
 

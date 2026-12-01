@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import test from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { routeKey } from '../../meeko/dist/app/runtime/navigation.js'
 import { compile } from '../../meeko/dist/compiler.js'
 import { createRoot, provide } from '../../meeko/dist/index.js'
+import { buttonTheme } from '../dist/app/components/Button/theme.js'
 import { colorCompoundVariants } from '../dist/app/theme/base/colors.js'
-import { buttonTheme } from '../dist/app/theme/components/button.js'
 import { uiDefaultsKey } from '../dist/app/utils/defaults.js'
+import { readComponent, relink } from './helpers/ui-source.mjs'
 
 const components = ['Button', 'Link']
 
@@ -23,11 +24,10 @@ async function render(context, template, defaults) {
 		const code = compile(source, `${directory}/${file}.meeko`)
 			.code.replaceAll('from "@meekojs/meeko/internal"', `from ${runtime('internal.js')}`)
 			.replaceAll('from "@meekojs/meeko"', `from ${runtime('index.js')}`)
-			.replace(/from ["']\.\/(\w+)\.meeko["']/g, 'from "./$1.ts"')
-			.replace(/from ["'](?:\.\.\/)+(utils|theme(?:\/components)?)\/([\w-]+)["']/g, (_, folder, utility) => `from ${JSON.stringify(new URL(`../dist/app/${folder}/${utility}.js`, import.meta.url).href)}`)
+			.replace(/from ["'](\.[^"']*)["']/g, (_, specifier) => relink(specifier, file))
 		await writeFile(`${directory}/${file}.ts`, code)
 	}
-	for (const name of components) await write(name, await readFile(new URL(`../src/app/components/${name}.meeko`, import.meta.url), 'utf8'))
+	for (const name of components) await write(name, await readComponent(name))
 	const imports = components.map((name) => `import * as UI${name} from "./${name}.meeko"`).join('; ')
 	await write('Page', `<script lang="ts">${imports}</script><template>${template}</template>`)
 	const page = await import(pathToFileURL(`${directory}/Page.ts`).href)

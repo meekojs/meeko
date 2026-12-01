@@ -22,7 +22,7 @@ export type UIVariantSlots<T extends (...args: never[]) => unknown> = OmitUndefi
  * @since 1.10.0
  * @example
  * ```ts
- * import { badgeTheme } from '../theme/components/badge'
+ * import { badgeTheme } from '../components/Badge/theme'
  *
  * export type UIBadgeProps = UIThemeProps<typeof badgeTheme, { dot?: boolean; class?: string }>
  * ```

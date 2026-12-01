@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { routeKey } from '../../meeko/dist/app/runtime/navigation.js'
 import { compile } from '../../meeko/dist/compiler.js'
 import { createRoot, provide } from '../../meeko/dist/index.js'
+import { readComponent, relink } from './helpers/ui-source.mjs'
 
 /** Compile a real component and consumer with the same runtime instance. */
 async function render(context, name, template) {
@@ -19,29 +20,32 @@ async function render(context, name, template) {
 		const code = compile(source, `${directory}/${file}.meeko`)
 			.code.replaceAll('from "@meekojs/meeko/internal"', `from ${runtime('internal.js')}`)
 			.replaceAll('from "@meekojs/meeko"', `from ${runtime('index.js')}`)
-			.replace(/from ["']\.\/(\w+)\.meeko["']/g, 'from "./$1.ts"')
-			.replace(/from ["'](?:\.\.\/)+(utils|theme(?:\/components)?)\/([\w-]+)["']/g, (_, folder, utility) => `from ${JSON.stringify(new URL(`../dist/app/${folder}/${utility}.js`, import.meta.url).href)}`)
-			.replace(/from ["']\.\/internal\/Icon\.meeko["']/g, 'from "./Icon.ts"')
+			.replace(/from ["'](\.[^"']*)["']/g, (_, specifier) => relink(specifier, file))
 		await writeFile(`${directory}/${file}.ts`, code)
 	}
-	let source = await readFile(new URL(`../src/app/components/${name}.meeko`, import.meta.url), 'utf8')
+	let source = await readComponent(name)
 	if (name === 'Card' || name === 'Table') source = source.replace('<script lang="ts"', '<script lang="ts"').replace(/(<script[^>]*>)/, '$1\nimport { useId } from "@meekojs/meeko"')
 	// onMounted is an auto-import of the app; this compilation has no app, so it imports it.
 	if (name === 'TableOfContents') source = source.replace(/(<script[^>]*>)/, '$1\nimport { onMounted } from "@meekojs/meeko"')
-	if (source.includes('./internal/Icon.meeko')) await write('Icon', await readFile(new URL('../src/app/components/internal/Icon.meeko', import.meta.url), 'utf8'))
 	// The components it renders, and theirs: the <UISparkline> and the <UIHint> of <UIStat>, whose <UITooltip> renders a <UIPopover>.
-	const siblings = new Set()
-	const addSiblings = async (code) => {
-		for (const [, sibling] of code.matchAll(/from ["']\.\/(\w+)\.meeko["']/g)) {
-			if (sibling === name || siblings.has(sibling)) continue
-			siblings.add(sibling)
-			const own = await readFile(new URL(`../src/app/components/${sibling}.meeko`, import.meta.url), 'utf8')
-			if (own.includes('./internal/Icon.meeko')) await write('Icon', await readFile(new URL('../src/app/components/internal/Icon.meeko', import.meta.url), 'utf8'))
+	const copies = new Set([name])
+	const addCopies = async (code) => {
+		for (const [, internal] of code.matchAll(/from ["']\.\.\/internal\/(\w+)\.meeko["']/g)) {
+			if (copies.has(internal)) continue
+			copies.add(internal)
+			const own = await readComponent(internal)
+			await write(internal, own)
+			await addCopies(own)
+		}
+		for (const [, sibling] of code.matchAll(/from ["']\.\.\/(\w+)\/Index\.meeko["']/g)) {
+			if (copies.has(sibling)) continue
+			copies.add(sibling)
+			const own = await readComponent(sibling)
 			await write(sibling, own)
-			await addSiblings(own)
+			await addCopies(own)
 		}
 	}
-	await addSiblings(source)
+	await addCopies(source)
 	const componentFile = basename(name)
 	await write(componentFile, source)
 	await write('Page', `<script lang="ts">import { signal } from "@meekojs/meeko"; import * as Component from "./${componentFile}.meeko"</script><template>${template}</template>`)
@@ -162,14 +166,14 @@ test('no native control links its value by hand: model is what takes what was ed
 	const handmade = []
 	for (const folder of ['../src/app/components/', '../src/editor/components/']) {
 		const directory = new URL(folder, import.meta.url)
-		for (const file of await readdir(directory)) {
+		for (const file of await readdir(directory, { recursive: true })) {
 			if (!file.endsWith('.meeko')) continue
 			const source = await readFile(new URL(file, directory), 'utf8')
 			for (const [tag] of source.matchAll(/<(?:input|textarea|select)\b(?:[^"'>]|"[^"]*"|'[^']*')*>/g)) {
-				if (/\sbind:(?:value|checked)=/.test(tag) && /\son:(?:input|change)=/.test(tag)) handmade.push(file)
+				if (/\sbind:(?:value|checked)=/.test(tag) && /\son:(?:input|change)=/.test(tag)) handmade.push(file.replaceAll('\\', '/'))
 			}
 		}
 	}
 	// The search of UICombobox is no model: its text is a query, and its mount adopts what was typed early.
-	assert.deepEqual(handmade, ['Combobox.meeko'])
+	assert.deepEqual(handmade, ['Combobox/Index.meeko'])
 })

@@ -13,7 +13,7 @@
 @import './theme-toggle.css';
 @import './feedback.css';
 
-/* The spinner of theme/components/button: a busy button turns it, so it stays when the rest of the button left. */
+/* The spinner of Button/theme: a busy button turns it, so it stays when the rest of the button left. */
 @keyframes meeko-ui-spin {
 	to {
 		rotate: 1turn;

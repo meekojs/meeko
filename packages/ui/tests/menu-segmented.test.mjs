@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { dirname, relative } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -8,11 +8,12 @@ import { routeKey } from '../../meeko/dist/app/runtime/navigation.js'
 import { checkSource } from '../../meeko/dist/check.js'
 import { compile } from '../../meeko/dist/compiler.js'
 import { createRoot, provide } from '../../meeko/dist/index.js'
-import { radioGroupTheme as radioGroup } from '../dist/app/theme/components/radio-group.js'
-import { segmentedControlTheme as segmentedControl } from '../dist/app/theme/components/segmented-control.js'
+import { radioGroupTheme as radioGroup } from '../dist/app/components/RadioGroup/theme.js'
+import { segmentedControlTheme as segmentedControl } from '../dist/app/components/SegmentedControl/theme.js'
 import { uiDefaultsKey } from '../dist/app/utils/defaults.js'
 import { builtinMessages } from '../dist/app/utils/messages.js'
 import { validateDefaults } from '../dist/defaults.js'
+import { readComponent, relink } from './helpers/ui-source.mjs'
 
 const components = ['Popover', 'Menu', 'SegmentedControl', 'RadioGroup']
 
@@ -27,14 +28,12 @@ async function render(context, template, defaults) {
 		const code = compile(source, `${directory}/${file}.meeko`)
 			.code.replaceAll('from "@meekojs/meeko/internal"', `from ${runtime('internal.js')}`)
 			.replaceAll('from "@meekojs/meeko"', `from ${runtime('index.js')}`)
-			.replace(/from ["']\.\/internal\/Icon\.meeko["']/g, 'from "./Icon.ts"')
-			.replace(/from ["']\.\/(\w+)\.meeko["']/g, 'from "./$1.ts"')
-			.replace(/from ["'](?:\.\.\/)+(utils|theme(?:\/components)?)\/([\w-]+)["']/g, (_, folder, utility) => `from ${JSON.stringify(new URL(`../dist/app/${folder}/${utility}.js`, import.meta.url).href)}`)
+			.replace(/from ["'](\.[^"']*)["']/g, (_, specifier) => relink(specifier, file))
 		await writeFile(`${directory}/${file}.ts`, code)
 	}
-	await write('Icon', await readFile(new URL('../src/app/components/internal/Icon.meeko', import.meta.url), 'utf8'))
+	await write('Icon', await readComponent('Icon'))
 	for (const name of components) {
-		const source = await readFile(new URL(`../src/app/components/${name}.meeko`, import.meta.url), 'utf8')
+		const source = await readComponent(name)
 		// useId is an auto-import of the app; this compilation has no app, so it imports it.
 		await write(name, source.includes('useId') && !/import \{[^}]*useId/.test(source) ? source.replace(/(<script[^>]*>)/, '$1\nimport { useId } from "@meekojs/meeko"') : source)
 	}
@@ -209,7 +208,7 @@ test('UIMenu and UISegmentedControl type their props, items, events and snippets
 	const directory = await mkdtemp(parent + 'menu-types-')
 	context.after(() => rm(directory, { recursive: true, force: true }))
 	const filename = directory + '/Consumer.meeko'
-	const component = (name) => relative(dirname(filename), fileURLToPath(new URL(`../dist/app/components/${name}.meeko`, import.meta.url))).replaceAll('\\', '/')
+	const component = (name) => relative(dirname(filename), fileURLToPath(new URL(`../dist/app/components/${name}/Index.meeko`, import.meta.url))).replaceAll('\\', '/')
 	const source = `<script lang="ts">
 import { signal } from '@meekojs/meeko';
 import * as UIMenu from '${component('Menu')}';

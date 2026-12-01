@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { cp, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, relative } from 'node:path'
 import { promisify } from 'node:util'
@@ -51,7 +52,17 @@ export async function copyComponents(root, folders, cli) {
 		await clean()
 		try {
 			await mkdir(dirname(target), { recursive: true })
-			await cp(join(root, 'src', ...folder), building, { recursive: true, filter: (file) => !file.endsWith('.d.meeko.ts') })
+			// A `.ts` of a component's folder, such as its theme or its types, that the package built into `dist` stays that build.
+			const source = join(root, 'src', ...folder)
+			const isBuilt = (file) => /(?<!\.d)\.ts$/.test(file) && existsSync(join(target, relative(source, file).replace(/\.ts$/, '.js')))
+			await cp(source, building, { recursive: true, filter: (file) => !file.endsWith('.d.meeko.ts') && !isBuilt(file) })
+			// What the package built beside the components stays, and the components import it: a declaration is generated against it.
+			for (const file of await filesIn(target)) {
+				const name = relative(target, file)
+				if (!/\.(?:js(?:\.map)?|d\.ts)$/.test(name) || !existsSync(join(source, name.replace(/\.(?:js(?:\.map)?|d\.ts)$/, '.ts')))) continue
+				await mkdir(dirname(join(building, name)), { recursive: true })
+				await cp(file, join(building, name))
+			}
 			const sources = (await filesIn(building)).filter((file) => file.endsWith('.meeko'))
 			for (const file of sources) {
 				const { stdout } = await run(process.execPath, [cli, 'types', file], { cwd: root, windowsHide: true })

@@ -8,6 +8,8 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { compile } from 'tailwindcss'
 
+import { readComponent } from './helpers/ui-source.mjs'
+
 const styles = new URL('../src/app/styles/', import.meta.url)
 const components = new URL('../src/app/components/', import.meta.url)
 const read = (name) => readFile(new URL(name, styles), 'utf8')
@@ -82,8 +84,10 @@ test('form control borders reach 3:1 against every background and control state 
 })
 
 test('every form control draws its border from --ui-color-control-border, not from a decorative border', async () => {
-	const recipe = (name) => readFile(new URL(`../src/app/theme/components/${name}.ts`, import.meta.url), 'utf8')
-	const component = (name) => readFile(new URL(`../src/app/components/${name}.meeko`, import.meta.url), 'utf8')
+	// A recipe is the `theme.ts` of its component, with the classes it shares in `theme/base/`.
+	const files = { input: ['components/Input/theme.ts', 'theme/base/field.ts'], textarea: ['components/Textarea/theme.ts'], button: ['theme/base/button.ts'], checkbox: ['theme/base/choice.ts'], switch: ['components/Switch/theme.ts'], 'radio-group': ['components/RadioGroup/theme.ts'], slider: ['components/Slider/theme.ts'] }
+	const recipe = async (name) => (await Promise.all(files[name].map((file) => readFile(new URL(`../src/app/${file}`, import.meta.url), 'utf8')))).join('\n')
+	const component = (name) => readComponent(name)
 	// The recipes are on Tailwind: the border is the color control-border of theme.css.
 	assert.match(await read('theme.css'), /--color-control-border: var\(--ui-color-control-border\);/)
 	// <UIInput>, <UITextarea> and, through `inputControlTheme`, the trigger of <UISelect> and <UICombobox>. Whatever
@@ -94,10 +98,10 @@ test('every form control draws its border from --ui-color-control-border, not fr
 	assert.match(await recipe('textarea'), /fieldLook/)
 	for (const name of ['Select', 'Combobox']) {
 		const source = await component(name)
-		assert.match(source, /import \{ inputControlTheme \} from '\.\.\/theme\/components\/input'/, name)
+		assert.match(source, /import \{ inputControlTheme \} from '\.\.\/Input\/theme'/, name)
 		assert.match(source, /const triggerClass = computed\(\(\) => inputControlTheme\(/, name)
 	}
-	// A neutral outline button (theme/components/button), and through it the one of <UIIconButton>.
+	// A neutral outline button (theme/base/button), and through it the one of <UIIconButton>.
 	assert.match(await recipe('button'), /controlBorder = \{ variant: 'outline', color: 'neutral', class: 'border-control-border /)
 	// The box of a checkbox or a radio, the track of a switch and the frame of a segmented group.
 	assert.match(await recipe('checkbox'), /const choiceBoxBorder = '[^']*border-solid border-control-border /)
@@ -230,16 +234,17 @@ async function componentSheets() {
 test('component sheets and components have no colour, size, time or weight outside the tokens', async () => {
 	const sheets = await componentSheets()
 	assert.ok(sheets.length >= 7)
-	const meeko = (await readdir(components, { recursive: true })).filter((name) => name.endsWith('.meeko'))
-	// The recipes of the theme and the classes they share.
-	const recipes = await Promise.all(
-		['../src/app/theme/base/', '../src/app/theme/components/'].map(async (path) => {
-			const folder = new URL(path, import.meta.url)
-			const names = (await readdir(folder)).filter((name) => name.endsWith('.ts'))
-			return Promise.all(names.map(async (name) => [name, await readFile(new URL(name, folder), 'utf8')]))
-		}),
-	)
-	const sources = [...sheets, ...(await Promise.all(meeko.map(async (name) => [name, await readFile(new URL(name.replaceAll('\\', '/'), components), 'utf8')]))), ...recipes.flat()]
+	const files = await readdir(components, { recursive: true })
+	const meeko = files.filter((name) => name.endsWith('.meeko'))
+	// The recipes of the theme, those of each component beside it, and the classes they share.
+	const base = new URL('../src/app/theme/base/', import.meta.url)
+	const editor = new URL('../src/editor/components/', import.meta.url)
+	const recipes = [
+		...(await Promise.all((await readdir(base)).filter((name) => name.endsWith('.ts')).map(async (name) => [`base/${name}`, await readFile(new URL(name, base), 'utf8')]))),
+		...(await Promise.all(files.filter((name) => name.endsWith('theme.ts')).map(async (name) => [name, await readFile(new URL(name.replaceAll('\\', '/'), components), 'utf8')]))),
+		...(await Promise.all((await readdir(editor, { recursive: true })).filter((name) => name.endsWith('theme.ts')).map(async (name) => [`editor/${name}`, await readFile(new URL(name.replaceAll('\\', '/'), editor), 'utf8')]))),
+	]
+	const sources = [...sheets, ...(await Promise.all(meeko.map(async (name) => [name, await readFile(new URL(name.replaceAll('\\', '/'), components), 'utf8')]))), ...recipes]
 	for (const [name, css] of sources) {
 		assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b(?![\w-])(?=[\s;,)])/, `${name}: a hex colour`)
 		assert.doesNotMatch(css, /\brgba?\(|\bhsla?\(|\boklch\(/, `${name}: a colour function`)
@@ -249,8 +254,9 @@ test('component sheets and components have no colour, size, time or weight outsi
 })
 
 test('what must differ from a surface does not rest on --ui-color-control, which ui.tokens.surface also sets', async () => {
-	const { cardTheme, linkCardTheme } = await import('../dist/app/theme/components/card.js')
-	const { tableTheme: table } = await import('../dist/app/theme/components/table.js')
+	const { cardTheme } = await import('../dist/app/components/Card/theme.js')
+	const { linkCardTheme } = await import('../dist/app/components/LinkCard/theme.js')
+	const { tableTheme: table } = await import('../dist/app/components/Table/theme.js')
 	assert.match(cardTheme({ variant: 'soft' }).base(), /(^| )bg-control-hover( |$)/)
 	assert.match(linkCardTheme().base(), /(^| )not-disabled:hover:bg-control-hover( |$)/)
 	assert.match(table().bodyRow(), /(^| )hover:bg-control-hover( |$)/)
@@ -265,7 +271,7 @@ test('nothing mentions the removed --meeko-ui-* variables', async () => {
 
 test('the frame of the page does not depend on how long the page is', async () => {
 	assert.match(await read('base.css'), /:root \{[^}]*scrollbar-gutter: stable/, 'a short page and a long one keep the header in place')
-	const { pageTheme: page } = await import('../dist/app/theme/components/page.js')
+	const { pageTheme: page } = await import('../dist/app/components/Page/theme.js')
 	const classes = page()
 	for (const slot of ['sidebar', 'aside']) assert.match(classes[slot](), /\[scrollbar-gutter:stable\]/, `the ${slot} is as wide with a long navigation as with a short one`)
 	const shadows = classes

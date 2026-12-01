@@ -160,7 +160,7 @@ export default defineEslint(
 		// directives, so the exception lives here.
 		name: 'meeko/markup-contract-templates',
 		files: [
-			'packages/ui/src/app/components/{Popover,Select,ThemeToggle}.meeko',
+			'packages/ui/src/app/components/{Popover,Select,ThemeToggle}/Index.meeko',
 			'packages/meeko/src/app/components/{MeekoPopover,MeekoSelect,MeekoThemeToggle}/*.meeko',
 		],
 		rules: { 'meeko/attributes-order': 'off' },

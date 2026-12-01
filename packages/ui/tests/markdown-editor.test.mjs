@@ -124,12 +124,12 @@ test('UIMarkdownEditor belongs to its own module: the main one does not register
 	// A build registers the compiled components; `meeko dev` in the workspace, the sources, with their declarations.
 	setup(true)
 	assert.match(directories[0][0], /\/src\/editor\/components\/?$/)
-	assert.deepEqual(directories[0][1], { prefix: 'UI', generateTypesInDev: true })
+	assert.deepEqual(directories[0][1], { prefix: 'UI', exclude: ['**/internal/**'], generateTypesInDev: true })
 	directories.length = 0
 	plugins.length = 0
 	setup(false)
 	assert.match(directories[0][0], /\/dist\/editor\/components\/?$/)
-	assert.deepEqual(directories[0][1], { prefix: 'UI', generateTypesInDev: false })
+	assert.deepEqual(directories[0][1], { prefix: 'UI', exclude: ['**/internal/**'], generateTypesInDev: false })
 	assert.match(stylesheets[0], /\/src\/app\/styles\/markdown-editor\.css$/)
 	const { define, optimizeDeps } = plugins[0].config()
 	assert.equal(define.__VUE_OPTIONS_API__, 'false')
@@ -143,7 +143,7 @@ test('only the chunk of the editor imports Crepe, and only with import() from th
 	for (const file of files) if (/from "@(?:milkdown|codemirror|lezer)\/|import "@milkdown\//.test(await readFile(join(dist, file), 'utf8'))) importers.push(file)
 	assert.deepEqual(importers, ['editor/crepe.js'])
 	assert.match(await readFile(join(dist, 'editor/load.js'), 'utf8'), /import\.meta\.env\.SSR \? null : \(\) => import\("\.\/crepe\.js"\)/)
-	assert.doesNotMatch(await readFile(join(dist, 'editor/components/MarkdownEditor.meeko'), 'utf8'), /^\s*import (?!type ).*crepe['"]|import\(['"][^'"]*crepe/m)
+	assert.doesNotMatch(await readFile(join(dist, 'editor/components/MarkdownEditor/Index.meeko'), 'utf8'), /^\s*import (?!type ).*crepe['"]|import\(['"][^'"]*crepe/m)
 	assert.doesNotMatch(await readFile(join(dist, 'editor/index.js'), 'utf8'), /crepe|milkdown/)
 })
 

@@ -2,7 +2,7 @@ import type { Signal } from '@meekojs/meeko'
 
 import { effect } from '@meekojs/meeko'
 
-import type { ModalDismissReason } from '../types/modal'
+import type { ModalDismissReason } from '../components/Modal/types'
 
 import { withViewTransition } from './view-transition'
 

@@ -2,7 +2,7 @@ import type { Signal } from '@meekojs/meeko'
 
 import { computed, effect, signal, untrack } from '@meekojs/meeko'
 
-import type { CommandPaletteStatus, UICommandPaletteProps } from '../types/command-palette'
+import type { CommandPaletteStatus, UICommandPaletteProps } from '../components/CommandPalette/types'
 
 import { mountModalDialog } from './modal-dialog'
 import { selectLabel } from './select-options'

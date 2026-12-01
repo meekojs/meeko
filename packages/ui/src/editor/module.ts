@@ -52,7 +52,7 @@ export default defineMeekoModule({
 	setup(_options, meeko) {
 		const source = new URL('../../src/editor/components', import.meta.url)
 		const useSource = meeko.dev && existsSync(source)
-		meeko.addComponentsDir(useSource ? source : new URL('./components', import.meta.url), { prefix: 'UI', generateTypesInDev: useSource })
+		meeko.addComponentsDir(useSource ? source : new URL('./components', import.meta.url), { prefix: 'UI', exclude: ['**/internal/**'], generateTypesInDev: useSource })
 		// The theme and the shell, without Crepe: they keep the marker of the first paint in its place.
 		meeko.addStylesheet(new URL('../../src/app/styles/markdown-editor.css', import.meta.url))
 		meeko.addVitePlugin({

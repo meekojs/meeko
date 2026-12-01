@@ -63,7 +63,7 @@ export default defineMeekoModule<UIOptions>({
 
 		meeko.addComponentsDir(new URL('components', app), {
 			prefix: 'UI',
-			exclude: ['internal/**'],
+			exclude: ['**/internal/**'],
 			generateTypesInDev: useSource,
 		})
 

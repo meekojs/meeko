@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import test from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -8,6 +8,7 @@ import { compile } from '../../meeko/dist/compiler.js'
 import { createRoot, provide } from '../../meeko/dist/index.js'
 import { uiDefaultsKey } from '../dist/app/utils/defaults.js'
 import { validateDefaults } from '../dist/defaults.js'
+import { readComponent, relink } from './helpers/ui-source.mjs'
 
 /** Compiles UINavigationTabs, with its badge and its link, and a page that uses it, and renders it in SSR with `ui.defaults`. */
 async function render(context, template, defaults) {
@@ -20,16 +21,14 @@ async function render(context, template, defaults) {
 		const code = compile(source, `${directory}/${file}.meeko`)
 			.code.replaceAll('from "@meekojs/meeko/internal"', `from ${runtime('internal.js')}`)
 			.replaceAll('from "@meekojs/meeko"', `from ${runtime('index.js')}`)
-			.replace(/from ["']\.\/internal\/ItemLink\.meeko["']/g, 'from "./ItemLink.ts"')
-			.replace(/from ["']\.\/(\w+)\.meeko["']/g, 'from "./$1.ts"')
-			.replace(/from ["'](?:\.\.\/)+(types|utils|theme(?:\/components)?)\/([\w-]+)["']/g, (_, folder, utility) => `from ${JSON.stringify(new URL(`../dist/app/${folder}/${utility}.js`, import.meta.url).href)}`)
+			.replace(/from ["'](\.[^"']*)["']/g, (_, specifier) => relink(specifier, file))
 		await writeFile(`${directory}/${file}.ts`, code)
 	}
-	await write('ItemLink', await readFile(new URL('../src/app/components/internal/ItemLink.meeko', import.meta.url), 'utf8'))
+	await write('ItemLink', await readComponent('ItemLink'))
 	// onMounted is an auto-import of the app; this compilation has no app, so it imports it.
 	const autoImports = (source) => source.replace(/(<script[^>]*>)/, '$1\nimport { onMounted } from "@meekojs/meeko"')
-	await write('Badge', await readFile(new URL('../src/app/components/Badge.meeko', import.meta.url), 'utf8'))
-	await write('NavigationTabs', autoImports(await readFile(new URL('../src/app/components/NavigationTabs.meeko', import.meta.url), 'utf8')))
+	await write('Badge', await readComponent('Badge'))
+	await write('NavigationTabs', autoImports(await readComponent('NavigationTabs')))
 	await write('Page', `<script lang="ts">import * as UINavigationTabs from "./NavigationTabs.meeko"</script><template>${template}</template>`)
 	const page = await import(pathToFileURL(`${directory}/Page.ts`).href)
 	return createRoot(() => {

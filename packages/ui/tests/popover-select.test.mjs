@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
-import { popoverTheme as popover } from '../dist/app/theme/components/popover.js'
+import { popoverTheme as popover } from '../dist/app/components/Popover/theme.js'
 import { createCombobox, defaultComboboxFilter, toggleSelection } from '../dist/app/utils/combobox.js'
 import { createPopover, interestDelay, interestSource, listKeyTarget, normalizeText, popoverPlacement, typeaheadIndex, watchTriggerId } from '../dist/app/utils/popover.js'
 import { groupOptions, sameOption, selectDisabled, selectLabel, selectValue } from '../dist/app/utils/select-options.js'

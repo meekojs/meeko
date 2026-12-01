@@ -144,7 +144,7 @@ const expected = new Set(
 	}),
 )
 for (const file of await filesIn(outdir)) {
-	if (/\.(?:js(?:\.map)?|d\.ts)$/.test(file) && !file.includes(`${sep}components${sep}`) && !expected.has(file)) await rm(file)
+	if (/\.(?:js(?:\.map)?|d\.ts)$/.test(file) && !expected.has(file)) await rm(file)
 }
 await pruneEmptyDirectories(outdir)
 console.log(`Built ${sources.length} ESM modules and declarations in ${relative(process.cwd(), outdir) || 'dist'}`)

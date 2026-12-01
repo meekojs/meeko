@@ -1,0 +1,67 @@
+import type { ThemeVariants } from '../../utils/theme'
+
+import { focusRingInset } from '../../theme/base/focus'
+import { defineTheme } from '../../utils/theme'
+
+/** No transition when the reader asks for less motion. */
+const still = 'motion-reduce:transition-none motion-reduce:duration-0'
+
+/**
+ * The look of <UINavigationTabs>, by its `layout`. `underline`: a row whose indicator follows the current link with CSS
+ * anchor positioning, and where that is missing the link marks itself; `position` makes the row the box of
+ * the indicator, which scrolls with it. `segmented`: the look of a segmented <UIRadioGroup>, without the
+ * indicator.
+ */
+export const navigationTabsTheme = defineTheme({
+	slots: {
+		base: 'group/tabs relative overflow-x-auto font-sans [anchor-scope:--tabs-current] [scrollbar-width:none]',
+		link: [
+			'flex flex-none items-center gap-2 font-control text-control-md whitespace-nowrap no-underline decoration-current',
+			'text-text-soft hover:not-[[aria-current]]:text-text',
+			still,
+			focusRingInset,
+		],
+		indicator: 'hidden',
+	},
+	variants: {
+		layout: {
+			underline: {
+				base: 'flex gap-1 border-b-(length:--ui-border-width) border-b-border',
+				link: [
+					'min-h-(--ui-control-height-lg) rounded-t-md rounded-b-none p-(--ui-control-padding-md) transition-[color] duration-(--ui-duration-fast) ease-[ease]',
+					'[&[aria-current]]:text-text',
+					'[&[aria-current]]:[box-shadow:inset_0_calc(var(--ui-tabs-indicator-height)*-1)_var(--ui-color-primary)]',
+					'supports-[anchor-name:--tabs-current]:[&[aria-current]]:[anchor-name:--tabs-current] supports-[anchor-name:--tabs-current]:[&[aria-current]]:[box-shadow:none]',
+				],
+				indicator: [
+					'supports-[anchor-name:--tabs-current]:group-has-[a[aria-current]]/tabs:block',
+					'supports-[anchor-name:--tabs-current]:absolute supports-[anchor-name:--tabs-current]:[position-anchor:--tabs-current]',
+					'supports-[anchor-name:--tabs-current]:top-[calc(anchor(bottom)-var(--ui-tabs-indicator-height))] supports-[anchor-name:--tabs-current]:left-[anchor(left)]',
+					'supports-[anchor-name:--tabs-current]:w-[anchor-size(width)] supports-[anchor-name:--tabs-current]:h-(--ui-tabs-indicator-height)',
+					'supports-[anchor-name:--tabs-current]:bg-primary supports-[anchor-name:--tabs-current]:pointer-events-none',
+					'supports-[anchor-name:--tabs-current]:transition-[left,width] supports-[anchor-name:--tabs-current]:duration-(--ui-duration-base) supports-[anchor-name:--tabs-current]:ease-out',
+					// A navigation moves it with its View Transition, also when each page mounts its own tabs: the
+					// `left` transition would still be at the old place when the new page is captured.
+					'supports-[anchor-name:--tabs-current]:[html:active-view-transition-type(meeko-route)_&]:group-has-[a[aria-current]]/tabs:[view-transition-name:ui-navigation-tabs-indicator]',
+					'supports-[anchor-name:--tabs-current]:[html:active-view-transition-type(meeko-route)_&]:group-has-[a[aria-current]]/tabs:transition-none',
+					still,
+				],
+			},
+			segmented: {
+				base: 'inline-flex max-w-full gap-0.5 rounded-lg border-(length:--ui-border-width) border-control-border bg-control p-0.5',
+				link: [
+					'min-h-(--ui-control-height-sm) rounded-md px-3 py-0',
+					'transition-[background-color,color] duration-(--ui-duration-fast) ease-[ease]',
+					'hover:not-[[aria-current]]:bg-control-hover',
+					'[&[aria-current]]:bg-primary-soft [&[aria-current]]:font-semibold [&[aria-current]]:text-primary-text',
+				],
+			},
+		},
+	},
+	defaultVariants: {
+		layout: 'underline',
+	},
+})
+
+/** Variantes de la receta `navigationTabsTheme`, derivadas de ella. */
+export type NavigationTabsThemeProps = ThemeVariants<typeof navigationTabsTheme>

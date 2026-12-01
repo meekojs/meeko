@@ -1,0 +1,62 @@
+import type { UIForwardedAttributes } from '../../types/action'
+import type { UIThemeProps } from '../../types/theme'
+import type { icons } from '../../utils/icons'
+import type { UIButtonAnchorProps, UIButtonNativeProps, UIButtonRouteProps, UIToggleLinkState, UIToggleState } from '../Button/types'
+import type { PopoverPlacement } from '../Popover/types'
+import type { iconButtonTheme } from './theme'
+
+/**
+ * Nombre de un icono propio del paquete para `<UIIconButton icon>`: los trazos que pintan sus componentes, en
+ * una rejilla de 16 por 16 (`close`, `menu`, `check`, `info`…).
+ *
+ * @since 1.10.0
+ * @example
+ * ```ts
+ * const icon: UIIconName = 'close'
+ * ```
+ */
+export type UIIconName = keyof typeof icons
+
+/**
+ * Props de `<UIIconButton>`, una acción de sólo icono con las tres formas de `<UIButton>`: con `to` navega a
+ * una ruta de la aplicación, con `href` es un `<a>` y sin ninguno es un `<button>` (`type`, `disabled` y, para
+ * un conmutador, `pressed`). `label` es obligatorio: es su nombre accesible (`aria-label`) y el texto de su
+ * tooltip, que no se anuncia como descripción para no leerlo dos veces; `tooltip="false"` lo quita cuando el
+ * contexto ya explica la acción. El icono es `icon`, el nombre de un icono del paquete ({@link UIIconName}) o el
+ * trazo `d` de un `<path>` en una rejilla de 16 por 16, o el snippet `default`, con un `<svg aria-hidden="true">`
+ * propio. Tiene los `variant`, `color`, `size`, `radius` y `elevation` de `<UIButton>` (receta `iconButtonTheme`) y,
+ * sin ellos, es `ghost` y `neutral`. Es contenido de frase: vale dentro de un párrafo o de un encabezado. `ui`
+ * añade clases a sus slots: `base` (el botón o el enlace; equivale a `class`), `icon` y `tooltip`.
+ *
+ * @since 1.10.0
+ * @example
+ * ```html
+ * <UIIconButton label="Cerrar" icon="close" on:click="close" />
+ * <UIIconButton label="Fijar" bind:pressed="pinned.value" on:click="() => (pinned.value = !pinned.value)">
+ *   <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12" /></svg>
+ * </UIIconButton>
+ * <UIIconButton label="Ajustes" to="/settings" variant="outline" size="sm" />
+ * <UIIconButton label="Eliminar" color="danger" bind:loading="removing.value" icon="close" />
+ * ```
+ */
+export type UIIconButtonProps = ((UIButtonAnchorProps & UIToggleLinkState) | (UIButtonNativeProps & UIToggleState) | (UIButtonRouteProps & UIToggleLinkState)) &
+	Omit<UIForwardedAttributes, 'aria-label' | 'title'> &
+	UIThemeProps<
+		typeof iconButtonTheme,
+		{
+			/** Nombre accesible del botón y texto de su tooltip. Obligatorio: el icono no se lee. */
+			readonly label: string
+			/** El nombre accesible es `label`. */
+			readonly 'aria-label'?: never
+			/** Nombre de un icono del paquete o trazo `d` de un `<path>` de 16 por 16; sin ella, el snippet `default`. */
+			readonly icon?: UIIconName | (string & {})
+			/** Con `false`, sin tooltip: el nombre accesible sigue siendo `label`. `true` por defecto. */
+			readonly tooltip?: boolean
+			/** Dónde se abre el tooltip; `"top"` por defecto. */
+			readonly placement?: PopoverPlacement
+			/** Ocupado: cambia el icono por el spinner, anuncia `aria-busy` y bloquea la activación sin quitarle el foco. */
+			readonly loading?: boolean
+			/** Clases adicionales del botón o del enlace; equivale a `ui.base`. */
+			readonly class?: string
+		}
+	>

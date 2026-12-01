@@ -1,8 +1,8 @@
 import type { UIDefaults } from '@meekojs/ui'
 import type { HintSnippets, UIHintProps, UIIconButtonProps, UIIconName } from '@meekojs/ui/runtime'
 
-import type { ComponentProps as HintProps } from '../../dist/app/components/Hint.d.meeko.ts'
-import type { ComponentProps as IconButtonProps } from '../../dist/app/components/IconButton.d.meeko.ts'
+import type { ComponentProps as HintProps } from '../../dist/app/components/Hint/Index.d.meeko.ts'
+import type { ComponentProps as IconButtonProps } from '../../dist/app/components/IconButton/Index.d.meeko.ts'
 
 declare module '@meekojs/meeko/framework' {
 	interface GeneratedRoutes {

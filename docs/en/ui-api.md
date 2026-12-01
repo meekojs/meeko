@@ -886,13 +886,17 @@ The sources of the module's application are organized like this:
 src/
   app/
     components/
-      internal/
-        ModalInstance.meeko
+      App/
+        Index.meeko
+        internal/
+          ModalInstance.meeko
+      Modal/
+        Index.meeko
+        theme.ts
+        types.ts
     composables/
       useModal.ts
     plugins/
-      modal.ts
-    types/
       modal.ts
     utils/
       modal-dialog.ts

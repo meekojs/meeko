@@ -2,7 +2,7 @@
 	// The link of every list of the package: an <a> with `href`, or a route with <MeekoLink> with `to`.
 	import { computed } from '@meekojs/meeko'
 
-	import type { UIForwardedAttributes } from '../../types/button'
+	import type { UIForwardedAttributes } from '../../types/action'
 	import type { UILinkTarget } from '../../types/navigation'
 
 	type Props = UIForwardedAttributes & {

@@ -2,7 +2,8 @@ import { parseSfc, parseTemplate } from '@meekojs/meeko/parse'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
+
+import { componentFile } from './helpers/ui-source.mjs'
 
 // The compiler keeps whitespace-only text between tags as text nodes. In these components that
 // text would change the accessible name of the buttons, the textContent of the options (typeahead)
@@ -35,7 +36,7 @@ function* textNodes(node, parent = 'template') {
 
 for (const name of components) {
 	test(`${name}.meeko has no whitespace between the tags of its template`, async () => {
-		const file = fileURLToPath(new URL(`../src/app/components/${name}.meeko`, import.meta.url))
+		const file = componentFile(name)
 		const source = await readFile(file, 'utf8')
 		const sfc = parseSfc(source, file)
 		assert.ok(sfc.template, `${name}.meeko has no <template>`)

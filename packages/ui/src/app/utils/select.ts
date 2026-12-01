@@ -8,8 +8,8 @@ import type { Signal } from '@meekojs/meeko'
  */
 import { computed, untrack } from '@meekojs/meeko'
 
-import type { ComboboxSettings } from '../types/combobox'
-import type { SelectEntry, SelectOptionState, SelectSettings } from '../types/select'
+import type { ComboboxSettings } from '../components/Combobox/types'
+import type { SelectEntry, SelectOptionState, SelectSettings } from '../components/Select/types'
 
 import { createCombobox } from './combobox'
 

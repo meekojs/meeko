@@ -5,7 +5,7 @@
 Meeko es un monorepo pnpm. Instala dependencias desde la raíz y conserva el único `pnpm-lock.yaml`.
 
 - `packages/meeko/src/`: compilador, runtime SSR/hidratación, framework, CLI y servidor de lenguaje; pruebas en `packages/meeko/tests/`.
-- `packages/ui/src/app/`: componentes `.meeko` y estilos CSS; `packages/i18n/`: internacionalización.
+- `packages/ui/src/app/`: componentes `.meeko`, cada uno en su carpeta con su `theme.ts` y `types.ts`, y estilos CSS; `packages/i18n/`: internacionalización.
 - `packages/eslint-plugin/` y `packages/prettier-plugin/`: herramientas compartidas.
 - `packages/vscode/` y `packages/devtools/`: extensiones de editor y navegador.
 - `apps/meeko/`, `apps/ui/`, `apps/i18n/`: webs públicas del framework, UI e i18n; `packages/docs/` es su base documental privada compartida para UI e i18n.

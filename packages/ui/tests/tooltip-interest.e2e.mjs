@@ -145,7 +145,7 @@ const hover = async (tab, locator) => {
 /**
  * Resolves once the content has no running animation and has not moved for a few frames. WebKit used to replay
  * the entrance of a content with `position-try-fallbacks` one frame after it ended (see `enters once` below, and
- * ../src/app/theme/components/popover.ts), so a box measured then was up to the 4px of the entrance away from its
+ * ../src/app/components/Popover/theme.ts), so a box measured then was up to the 4px of the entrance away from its
  * place; the wait for the position to stay still is kept so that no measurement depends on that.
  */
 const settled = (tip) =>

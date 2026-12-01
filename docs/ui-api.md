@@ -984,13 +984,17 @@ Las fuentes de la aplicación del módulo se organizan así:
 src/
   app/
     components/
-      internal/
-        ModalInstance.meeko
+      App/
+        Index.meeko
+        internal/
+          ModalInstance.meeko
+      Modal/
+        Index.meeko
+        theme.ts
+        types.ts
     composables/
       useModal.ts
     plugins/
-      modal.ts
-    types/
       modal.ts
     utils/
       modal-dialog.ts

@@ -2,7 +2,7 @@ import type { PluginApp } from '@meekojs/meeko/framework'
 
 import { createContext, inject, onCleanup, signal } from '@meekojs/meeko'
 
-import type { UIToastContext, UIToastEntry, UIToastProps } from '../types/feedback'
+import type { UIToastContext, UIToastEntry, UIToastProps } from '../components/Toast/types'
 
 const toastKey = createContext<UIToastContext>('@meekojs/ui/toast')
 

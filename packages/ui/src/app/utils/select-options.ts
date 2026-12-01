@@ -1,4 +1,4 @@
-import type { SelectEntry, SelectGroup, SelectOptionSettings } from '../types/select'
+import type { SelectEntry, SelectGroup, SelectOptionSettings } from '../components/Select/types'
 
 /** A value of the record of an object option, or `undefined`. */
 function field(option: unknown, key: string): unknown {

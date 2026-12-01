@@ -1,15 +1,17 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import test from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { routeKey } from '../../meeko/dist/app/runtime/navigation.js'
 import { compile } from '../../meeko/dist/compiler.js'
 import { createRoot, provide } from '../../meeko/dist/index.js'
+import { cardTheme } from '../dist/app/components/Card/theme.js'
+import { linkCardTheme } from '../dist/app/components/LinkCard/theme.js'
 import { colorCompoundVariants } from '../dist/app/theme/base/colors.js'
-import { cardTheme, linkCardTheme } from '../dist/app/theme/components/card.js'
 import { cardTheme as exported, linkCardTheme as exportedLink } from '../dist/app/theme/index.js'
 import { uiDefaultsKey } from '../dist/app/utils/defaults.js'
+import { readComponent, relink } from './helpers/ui-source.mjs'
 
 const components = ['Card', 'LinkCard']
 
@@ -24,12 +26,11 @@ async function render(context, template, defaults) {
 		const code = compile(source, `${directory}/${file}.meeko`)
 			.code.replaceAll('from "@meekojs/meeko/internal"', `from ${runtime('internal.js')}`)
 			.replaceAll('from "@meekojs/meeko"', `from ${runtime('index.js')}`)
-			.replace(/from ["']\.\/(\w+)\.meeko["']/g, 'from "./$1.ts"')
-			.replace(/from ["'](?:\.\.\/)+(utils|theme(?:\/components)?)\/([\w-]+)["']/g, (_, folder, utility) => `from ${JSON.stringify(new URL(`../dist/app/${folder}/${utility}.js`, import.meta.url).href)}`)
+			.replace(/from ["'](\.[^"']*)["']/g, (_, specifier) => relink(specifier, file))
 		await writeFile(`${directory}/${file}.ts`, code)
 	}
 	for (const name of components) {
-		const source = await readFile(new URL(`../src/app/components/${name}.meeko`, import.meta.url), 'utf8')
+		const source = await readComponent(name)
 		// useId is an auto-import of the app; this compilation has no app, so it imports it.
 		await write(name, source.includes('useId()') && !/import \{[^}]*\buseId\b/.test(source) ? source.replace(/(<script[^>]*>)/, '$1\nimport { useId } from "@meekojs/meeko"') : source)
 	}

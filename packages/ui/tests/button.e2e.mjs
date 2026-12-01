@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { buttonTheme } from '../dist/app/theme/components/button.js'
+import { buttonTheme } from '../dist/app/components/Button/theme.js'
 import { startDemo } from './helpers/demo.mjs'
 
 /** The opening tag of the element with the given id in the HTML. */
@@ -47,7 +47,7 @@ test('UIButton renders a route, a link or a button with the same look, roles, fo
 	const route = attributes(openingTag(html, 'button-kind-route'))
 	assert.match(openingTag(html, 'button-kind-route'), /^<a\b/)
 	assert.equal(route.href, '/links')
-	// The three take the default look of theme/components/button: solid, primary, md and radius md, and nothing else.
+	// The three take the default look of Button/theme: solid, primary, md and radius md, and nothing else.
 	assert.equal(route.class, buttonTheme())
 	for (const name of ['data-variant', 'data-size', 'data-shape']) assert.ok(!(name in route), `the route has no ${name}`)
 	for (const name of ['type', 'disabled', 'target', 'rel']) assert.ok(!(name in route), `the route has no ${name}`)

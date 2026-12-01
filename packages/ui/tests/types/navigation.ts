@@ -1,10 +1,10 @@
 import type { UIBreadcrumbItem, UICodeBlockProps, UIDrawerProps, UILinkTarget, UILocaleItem, UINavigationLink, UINavigationTreeGroup, UIPageProps, UIPaginationProps, UIProseProps, UITableOfContentsEntry, UITableOfContentsLayout } from '@meekojs/ui/runtime'
 
-import type { ComponentProps as BreadcrumbProps } from '../../dist/app/components/Breadcrumb.d.meeko.ts'
-import type { ComponentProps as CodeBlockProps } from '../../dist/app/components/CodeBlock.d.meeko.ts'
-import type { ComponentProps as DrawerProps } from '../../dist/app/components/Drawer.d.meeko.ts'
-import type { ComponentProps as HeaderProps } from '../../dist/app/components/Header.d.meeko.ts'
-import type { ComponentProps as PaginationProps } from '../../dist/app/components/Pagination.d.meeko.ts'
+import type { ComponentProps as BreadcrumbProps } from '../../dist/app/components/Breadcrumb/Index.d.meeko.ts'
+import type { ComponentProps as CodeBlockProps } from '../../dist/app/components/CodeBlock/Index.d.meeko.ts'
+import type { ComponentProps as DrawerProps } from '../../dist/app/components/Drawer/Index.d.meeko.ts'
+import type { ComponentProps as HeaderProps } from '../../dist/app/components/Header/Index.d.meeko.ts'
+import type { ComponentProps as PaginationProps } from '../../dist/app/components/Pagination/Index.d.meeko.ts'
 
 // The routes of an application, as `.meeko/types/routes.d.ts` declares them.
 declare module '@meekojs/meeko/framework' {

@@ -5,20 +5,21 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { compile } from '../../meeko/dist/compiler.js'
 import { createRoot, provide } from '../../meeko/dist/index.js'
+import { checkboxTheme } from '../dist/app/components/Checkbox/theme.js'
+import { comboboxTheme } from '../dist/app/components/Combobox/theme.js'
+import { fieldTheme } from '../dist/app/components/Field/theme.js'
+import { inputControlTheme, inputRevealTheme, inputTheme } from '../dist/app/components/Input/theme.js'
+import { radioGroupTheme } from '../dist/app/components/RadioGroup/theme.js'
+import { segmentedControlTheme } from '../dist/app/components/SegmentedControl/theme.js'
+import { selectTheme } from '../dist/app/components/Select/theme.js'
+import { sliderTheme } from '../dist/app/components/Slider/theme.js'
+import { switchTheme } from '../dist/app/components/Switch/theme.js'
+import { textareaTheme } from '../dist/app/components/Textarea/theme.js'
 import { colorCompoundVariants } from '../dist/app/theme/base/colors.js'
-import { checkboxTheme } from '../dist/app/theme/components/checkbox.js'
-import { comboboxTheme } from '../dist/app/theme/components/combobox.js'
-import { fieldTheme } from '../dist/app/theme/components/field.js'
-import { inputControlTheme, inputRevealTheme, inputTheme } from '../dist/app/theme/components/input.js'
-import { markdownEditorTheme } from '../dist/app/theme/components/markdown-editor.js'
-import { radioGroupTheme } from '../dist/app/theme/components/radio-group.js'
-import { segmentedControlTheme } from '../dist/app/theme/components/segmented-control.js'
-import { selectTheme } from '../dist/app/theme/components/select.js'
-import { sliderTheme } from '../dist/app/theme/components/slider.js'
-import { switchTheme } from '../dist/app/theme/components/switch.js'
-import { textareaTheme } from '../dist/app/theme/components/textarea.js'
 import { uiDefaultsKey } from '../dist/app/utils/defaults.js'
 import { validateDefaults } from '../dist/defaults.js'
+import { markdownEditorTheme } from '../dist/editor/components/MarkdownEditor/theme.js'
+import { readComponent, relink } from './helpers/ui-source.mjs'
 
 const components = ['Input', 'Textarea']
 
@@ -33,13 +34,11 @@ async function render(context, template, defaults) {
 		const code = compile(source, `${directory}/${file}.meeko`)
 			.code.replaceAll('from "@meekojs/meeko/internal"', `from ${runtime('internal.js')}`)
 			.replaceAll('from "@meekojs/meeko"', `from ${runtime('index.js')}`)
-			.replace(/from ["']\.\/(\w+)\.meeko["']/g, 'from "./$1.ts"')
-			.replace(/from ["'](?:\.\.\/)+(utils|theme(?:\/components)?)\/([\w-]+)["']/g, (_, folder, utility) => `from ${JSON.stringify(new URL(`../dist/app/${folder}/${utility}.js`, import.meta.url).href)}`)
-			.replace(/from ["']\.\/internal\/Icon\.meeko["']/g, 'from "./Icon.ts"')
+			.replace(/from ["'](\.[^"']*)["']/g, (_, specifier) => relink(specifier, file))
 		await writeFile(`${directory}/${file}.ts`, code)
 	}
-	await write('Icon', await readFile(new URL('../src/app/components/internal/Icon.meeko', import.meta.url), 'utf8'))
-	for (const name of components) await write(name, await readFile(new URL(`../src/app/components/${name}.meeko`, import.meta.url), 'utf8'))
+	await write('Icon', await readComponent('Icon'))
+	for (const name of components) await write(name, await readComponent(name))
 	const imports = components.map((name) => `import * as UI${name} from "./${name}.meeko"`).join('; ')
 	await write('Page', `<script lang="ts">${imports}</script><template>${template}</template>`)
 	const page = await import(pathToFileURL(`${directory}/Page.ts`).href)

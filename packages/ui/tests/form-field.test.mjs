@@ -3,7 +3,7 @@
 // whose errors and values come from the flash of a native submission, as the server publishes it while it renders.
 // The browser part (typing writes the field's signal) is the `model` of the native control, the same as without UI.
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rm, symlink, unlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, symlink, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -13,6 +13,7 @@ import { compile } from '../../meeko/dist/compiler.js'
 import { checkApp } from '../../meeko/dist/framework/check-app.js'
 import { prepareFrameworkTypes } from '../../meeko/dist/framework/check-project.js'
 import { createRoot, provide } from '../../meeko/dist/index.js'
+import { readComponent, relink } from './helpers/ui-source.mjs'
 
 const components = ['Field', 'Input', 'Textarea', 'Checkbox', 'Switch', 'RadioGroup', 'SegmentedControl', 'Slider']
 
@@ -49,13 +50,11 @@ async function render(context, template) {
 			.code.replaceAll('from "@meekojs/meeko/internal"', `from ${runtime('internal.js')}`)
 			.replaceAll('from "@meekojs/meeko/framework"', `from ${runtime('app/composables/useForm.js')}`)
 			.replaceAll('from "@meekojs/meeko"', `from ${runtime('index.js')}`)
-			.replace(/from ["']\.\/internal\/Icon\.meeko["']/g, 'from "./Icon.ts"')
-			.replace(/from ["']\.\/(\w+)\.meeko["']/g, 'from "./$1.ts"')
-			.replace(/from ["'](?:\.\.\/)+(utils|theme(?:\/components)?)\/([\w-]+)["']/g, (_, folder, utility) => `from ${JSON.stringify(new URL(`../dist/app/${folder}/${utility}.js`, import.meta.url).href)}`)
+			.replace(/from ["'](\.[^"']*)["']/g, (_, specifier) => relink(specifier, file))
 		await writeFile(`${directory}/${file}.ts`, code)
 	}
-	await write('Icon', await readFile(new URL('../src/app/components/internal/Icon.meeko', import.meta.url), 'utf8'))
-	for (const name of components) await write(name, await readFile(new URL(`../src/app/components/${name}.meeko`, import.meta.url), 'utf8'))
+	await write('Icon', await readComponent('Icon'))
+	for (const name of components) await write(name, await readComponent(name))
 	const imports = components.map((name) => `import * as UI${name} from "./${name}.meeko"`).join('; ')
 	await write('Page', `<script lang="ts">${imports};${script}</script><template>${template}</template>`)
 	const page = await import(pathToFileURL(`${directory}/Page.ts`).href)

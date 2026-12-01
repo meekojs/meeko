@@ -1,12 +1,21 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { containerTheme } from '../dist/app/theme/components/container.js'
-import { brandTheme, footerTheme, headerTheme } from '../dist/app/theme/components/header.js'
-import { localeSuggestionTheme, localeSwitcherTheme } from '../dist/app/theme/components/locale.js'
-import { breadcrumbTheme, navigationTabsTheme, navigationTreeTheme, pageNavigationTheme, paginationTheme, tableOfContentsLinkTheme, tableOfContentsTheme } from '../dist/app/theme/components/navigation.js'
-import { pageColumnsTheme, pageHeaderTheme, pageTheme } from '../dist/app/theme/components/page.js'
-import { themeToggleTheme } from '../dist/app/theme/components/theme-toggle.js'
+import { breadcrumbTheme } from '../dist/app/components/Breadcrumb/theme.js'
+import { containerTheme } from '../dist/app/components/Container/theme.js'
+import { footerTheme } from '../dist/app/components/Footer/theme.js'
+import { headerTheme } from '../dist/app/components/Header/theme.js'
+import { localeSuggestionTheme } from '../dist/app/components/LocaleSuggestion/theme.js'
+import { localeSwitcherTheme } from '../dist/app/components/LocaleSwitcher/theme.js'
+import { navigationTabsTheme } from '../dist/app/components/NavigationTabs/theme.js'
+import { navigationTreeTheme } from '../dist/app/components/NavigationTree/theme.js'
+import { pageColumnsTheme, pageTheme } from '../dist/app/components/Page/theme.js'
+import { pageHeaderTheme } from '../dist/app/components/PageHeader/theme.js'
+import { pageNavigationTheme } from '../dist/app/components/PageNavigation/theme.js'
+import { paginationTheme } from '../dist/app/components/Pagination/theme.js'
+import { tableOfContentsLinkTheme, tableOfContentsTheme } from '../dist/app/components/TableOfContents/theme.js'
+import { themeToggleTheme } from '../dist/app/components/ThemeToggle/theme.js'
+import { brandTheme } from '../dist/app/theme/base/brand.js'
 
 const has = (classes, ...names) => {
 	const list = classes.split(' ')

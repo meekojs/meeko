@@ -1,5 +1,5 @@
 /*
- * <UIPopover>: what its classes (../theme/components/popover.ts) cannot reach. The items of a menu are the app's
+ * <UIPopover>: what its classes (../components/Popover/theme.ts) cannot reach. The items of a menu are the app's
  * markup, a native <button> or <a>, or a <UIButton variant="ghost">, and the trigger of a tooltip that the
  * browser opens by itself can be any element of the app.
  */
@@ -41,7 +41,7 @@
 }
 
 /* The entrance of the content of <UIPopover> in WebKit: from where it slides in (--popover-from,
-   theme/components/popover.ts) to its place. Elsewhere it is a transition with @starting-style, which WebKit repeats
+   Popover/theme.ts) to its place. Elsewhere it is a transition with @starting-style, which WebKit repeats
    one frame after it ends in a content with `position-try-fallbacks`, and the fade is seen twice. */
 @keyframes ui-popover-in {
 	from {

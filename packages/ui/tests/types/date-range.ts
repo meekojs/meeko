@@ -1,7 +1,7 @@
 import type { UIDefaults } from '@meekojs/ui'
 import type { UIDateRangeIssue, UIDateRangePreset, UIDateRangeProps, UIDateRangeValue } from '@meekojs/ui/runtime'
 
-import type { ComponentEmits, ComponentModels, ComponentProps } from '../../dist/app/components/DateRange.d.meeko.ts'
+import type { ComponentEmits, ComponentModels, ComponentProps } from '../../dist/app/components/DateRange/Index.d.meeko.ts'
 
 // The public type and the props of the compiled component accept the same thing.
 const dateRange = (props: ComponentProps & UIDateRangeProps): void => void props

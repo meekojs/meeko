@@ -8,8 +8,8 @@ import type { Signal } from '@meekojs/meeko'
  */
 import { computed, effect, onCleanup, signal, untrack } from '@meekojs/meeko'
 
-import type { ComboboxOptionState, ComboboxSettings } from '../types/combobox'
-import type { SelectEntry } from '../types/select'
+import type { ComboboxOptionState, ComboboxSettings } from '../components/Combobox/types'
+import type { SelectEntry } from '../components/Select/types'
 
 import { createTypeahead, listKeyTarget, normalizeText, typeaheadIndex, typeaheadKey } from './popover'
 import { groupOptions, sameOption, selectLabel, selectValue } from './select-options'

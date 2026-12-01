@@ -17,7 +17,7 @@ test('UI registers public components and composables without leaking private glo
 	assert.ok(components.some(({ name }) => name === 'UITable'))
 	assert.ok(components.some(({ name }) => name === 'UICard'))
 	assert.ok(components.some(({ name }) => name === 'UIContainer'))
-	// A component in a subfolder takes its folder in the name: Layout/Default.meeko is UILayoutDefault.
+	// A component in a subfolder takes its folder in the name: Layout/Default/Index.meeko is UILayoutDefault.
 	assert.ok(components.some(({ name }) => name === 'UILayoutDefault'))
 	assert.ok(components.some(({ name }) => name === 'UILink'))
 	assert.ok(components.some(({ name }) => name === 'UILinkCard'))
@@ -34,13 +34,15 @@ test('UI registers public components and composables without leaking private glo
 	assert.ok(components.some(({ name }) => name === 'UISparkline'))
 	assert.ok(components.some(({ name }) => name === 'UIAvatar'))
 	assert.ok(!components.some(({ name }) => name === 'UIInternalModalInstance' || name === 'UIModalInstance'))
+	// Nothing of an `internal/` folder, whatever its depth, is registered: neither the shared ones nor those of a component.
+	assert.ok(!components.some(({ name }) => name.includes('Internal')))
 	const entries = await discoverAutoImports(root)
 	const fromUi = entries.filter((entry) => entry.file === '@meekojs/ui/runtime')
 	assert.deepEqual(fromUi.map(({ name }) => name).sort(), ['useModal', 'useModalInstance', 'useScrollLock', 'useToast'])
 	assert.ok(!entries.some(({ name }) => name.startsWith('UIInternalModalInstance') || name.startsWith('UIModalInstance')))
 	assert.deepEqual(Object.keys(runtime).sort(), ['copyText', 'useModal', 'useModalInstance', 'useScrollLock', 'useToast', 'withViewTransition'])
-	await access(new URL('../dist/app/components/internal/ModalInstance.meeko', import.meta.url))
-	await access(new URL('../dist/app/components/internal/ModalInstance.d.meeko.ts', import.meta.url))
+	await access(new URL('../dist/app/components/App/internal/ModalInstance.meeko', import.meta.url))
+	await access(new URL('../dist/app/components/App/internal/ModalInstance.d.meeko.ts', import.meta.url))
 })
 
 test('UI registers a static app plugin and only aliases the consumer component registry', async () => {

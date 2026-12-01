@@ -81,7 +81,7 @@ test('UIInput, UISelect and UIModal take their model by prop and event, without 
 })
 
 test('the published declarations of UI know the prop and the event of a model', async () => {
-	const declaration = await readFile(new URL('../dist/app/components/Input.d.meeko.ts', import.meta.url), 'utf8')
+	const declaration = await readFile(new URL('../dist/app/components/Input/Index.d.meeko.ts', import.meta.url), 'utf8')
 	assert.match(declaration, /modelValue\?: __MeekoModels\["default"\] \| undefined/)
 	assert.match(declaration, /"update:modelValue": \[next: __MeekoModels\["default"\]\]/)
 })
