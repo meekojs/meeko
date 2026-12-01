@@ -2,7 +2,7 @@
 
 Protege el sistema de color contextual de [`@meekojs/ui`](../../../ui/README.md) en las clases de las recetas (`theme.ts`, `theme/base/*`) y de las plantillas `.meeko`. Cada superficie declara los colores que heredan sus descendientes (`ui-*`) y cada control declara su tono (`tone-*`): una clase que pinta con un nombre antiguo, un paso suelto de la paleta o un color fijo se ve bien sobre la página y mal sobre una superficie de color o en el tema oscuro.
 
-La regla lee, en archivos `.ts`, `.js` y `.meeko`, los literales de texto, las plantillas de texto (sólo las partes fijas), las claves de objeto y los arrays, es decir, todo lo que puede ser una lista de clases, y en las plantillas `.meeko` también `class`, `bind:class` y cualquier atributo que termine en `class`/`Class` (`inputClass`). Una clase se analiza sin sus variantes (`hover:`, `not-disabled:hover:`, `[&_svg]:`, `data-[x=1]:`), sin `!`, sin signo negativo y sin opacidad (`/50`). Las clases que rodean una interpolación (`bg-${x}-9`) no se leen.
+La regla lee, en archivos `.ts`, `.js` y `.meeko`, los literales de texto, las plantillas de texto (sólo las partes fijas), las claves de objeto y los arrays, es decir, todo lo que puede ser una lista de clases, y en las plantillas `.meeko` también `class`, `bind:class` cualquier atributo que termine en `class`/`Class` (`inputClass`) y `ui`/`bind:ui`, las clases de los slots de un componente (`bind:ui="{ base: '…' }"`). Una clase se analiza sin sus variantes (`hover:`, `not-disabled:hover:`, `[&_svg]:`, `data-[x=1]:`), sin `!`, sin signo negativo y sin opacidad (`/50`). Las clases que rodean una interpolación (`bg-${x}-9`) no se leen.
 
 ## Comprobaciones
 

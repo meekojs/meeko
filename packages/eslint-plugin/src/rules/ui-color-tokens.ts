@@ -143,16 +143,18 @@ export default ESLintUtils.RuleCreator((name) => `https://github.com/meekojs/mee
 		/** Check the class tokens of `text`; `raw` is how it was written and sits at `offset` in the file. */
 		function check(text: string, raw: string, offset: number, fallback: TSESTree.SourceLocation | { start: TSESTree.Position; end: TSESTree.Position } | undefined, partial: { start: boolean; end: boolean }) {
 			const tokens = [...text.matchAll(/\S+/gu)]
-			let cursor = 0
+			// Where each token is written: at its own offset when the source is the text as it is; otherwise the token in
+			// the same position of `raw`, when an escape elsewhere leaves it the same. Searching for the text could land
+			// inside an earlier class (`peer-text-text text-text`).
+			const written = raw === text ? tokens : [...raw.matchAll(/\S+/gu)]
 			tokens.forEach((entry, position) => {
 				const token = entry[0]
 				// A token that touches an interpolation is only a fragment of the class.
 				if ((position === 0 && partial.start && entry.index === 0) || (position === tokens.length - 1 && partial.end && entry.index + token.length === text.length)) return
 				const finding = analyze(token, enabled)
 				if (!finding || isAllowed(token, finding)) return
-				const found = raw.indexOf(token, cursor)
-				if (found >= 0) cursor = found + token.length
-				const start = found >= 0 ? offset + found : undefined
+				const same = written.length === tokens.length && written[position]?.[0] === token ? written[position] : undefined
+				const start = same ? offset + same.index : undefined
 				if (start !== undefined) {
 					if (seen.has(start)) return
 					seen.add(start)
@@ -201,7 +203,8 @@ export default ESLintUtils.RuleCreator((name) => `https://github.com/meekojs/mee
 		}
 
 		function checkAttribute(attribute: TemplateAttribute) {
-			if (!/^(?:bind:)?[\w-]*[cC]lass$/u.test(attribute.name) || !attribute.value) return
+			// `class`, `inputClass`… and `ui`, the classes of the slots of a component (`bind:ui="{ base: '…' }"`).
+			if (!/^(?:bind:)?(?:[\w-]*[cC]lass|ui)$/u.test(attribute.name) || !attribute.value) return
 			const attributeText = source.slice(attribute.start, attribute.end)
 			const equals = attributeText.indexOf('=')
 			if (equals < 0) return

@@ -116,6 +116,31 @@ tester.run('ui-color-tokens', plugin.rules['ui-color-tokens'], {
 			errors: [{ messageId: 'removed' }, { messageId: 'palette' }, { messageId: 'literal' }],
 		},
 		{
+			code: "export const a = 'peer-text-text text-text'",
+			output: "export const a = 'peer-text-text text-ui-foreground'",
+			errors: [{ messageId: 'removed', column: 34, endColumn: 43 }],
+			name: 'the fix goes on the token itself, not on the same text inside an earlier class',
+		},
+		{
+			code: "export const a = 'x\\'y-text-text text-text border-border'",
+			output: "export const a = 'x\\'y-text-text text-ui-foreground border-ui-border'",
+			errors: [{ messageId: 'removed', column: 34, endColumn: 43 }, { messageId: 'removed' }],
+			name: 'an escape in another class does not move the fix',
+		},
+		{
+			code: '<template><p class="group-text-text text-text">a</p></template>',
+			languageOptions: meeko,
+			output: '<template><p class="group-text-text text-ui-foreground">a</p></template>',
+			errors: [{ messageId: 'removed', column: 37 }],
+		},
+		{
+			code: '<template><UICard bind:ui="{ base: \'text-text\', header: `bg-primary-3 ${x}` }" ui="border-border" /></template>',
+			languageOptions: meeko,
+			output: '<template><UICard bind:ui="{ base: \'text-ui-foreground\', header: `bg-primary-3 ${x}` }" ui="border-ui-border" /></template>',
+			errors: [{ messageId: 'removed' }, { messageId: 'palette' }, { messageId: 'removed' }],
+			name: 'the classes of the slots of a component (ui) are read too',
+		},
+		{
 			code: '<script lang="ts">const base = "text-text"</script><template><p class="bg-white">a</p></template>',
 			languageOptions: meeko,
 			output: '<script lang="ts">const base = "text-ui-foreground"</script><template><p class="bg-white">a</p></template>',
