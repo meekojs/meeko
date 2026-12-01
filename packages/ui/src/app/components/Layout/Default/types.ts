@@ -29,7 +29,7 @@ export type UILayoutDefaultProps = Omit<ElementAttributes<'div'>, 'class'> &
 			readonly mainId?: string
 			/** Idioma del contenido de `<main>`, cuando no es el del documento. */
 			readonly mainLang?: string
-			/** Texto del enlace para saltar al contenido. */
+			/** Texto del enlace para saltar al contenido; por defecto, el de `ui.messages` en el idioma del documento. */
 			readonly skipLabel?: string
 			/** Clases adicionales del elemento raíz; equivale a `ui.base`. */
 			readonly class?: string

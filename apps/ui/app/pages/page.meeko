@@ -28,13 +28,7 @@
 		<DocsCode bind:code="examples.page" />
 		<DocsApi
 			caption="Propiedades de UIPage"
-			bind:rows="[
-				{ name: 'layout', type: 'docs | dashboard | landing', default: 'docs', description: 'Reparto de las columnas.' },
-				{ name: 'mainId', type: 'string', default: 'contenido', description: 'id del main, destino del enlace de salto.' },
-				{ name: 'mainLang', type: 'string', description: 'lang del main, si su contenido está en otro idioma.' },
-				{ name: 'skipLabel', type: 'string', description: 'Texto del enlace de salto. El valor por defecto sigue el idioma del documento.' },
-				{ name: 'class / lang / dir', type: 'atributos HTML', description: 'Llegan a la raíz.' },
-			]"
+			bind:rows="uiComponentProps.UIPage"
 		/>
 		<p>
 			Sus snippets son
@@ -45,6 +39,27 @@
 			<code>notices</code>
 			va bajo la cabecera, con el ancho de la página, y no ocupa sitio si su contenido no pinta nada.
 		</p>
+		<h2 id="layout-default">UILayoutDefault</h2>
+		<p>
+			El armazón de una aplicación a todo el ancho de la ventana: la cabecera, un único
+			<code>main</code>
+			enfocable con su enlace para saltar y el pie, que queda abajo aunque la página sea corta. A diferencia de
+			<code>UIPage</code>
+			no tiene columnas ni ancho máximo: cada página decide el de su contenido. Las zonas
+			<code>header</code>
+			y
+			<code>footer</code>
+			no ponen landmark propio: lo ponen el
+			<code>UIHeader</code>
+			y el
+			<code>UIFooter</code>
+			que van dentro.
+		</p>
+		<DocsCode bind:code="examples.layoutDefault" />
+		<DocsApi
+			caption="Propiedades de UILayoutDefault"
+			bind:rows="uiComponentProps.UILayoutDefault"
+		/>
 		<h2 id="page-header">UIPageHeader</h2>
 		<p>
 			El título de una página, con su descripción, sus migas y sus acciones. Es el único

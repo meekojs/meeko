@@ -36,13 +36,13 @@ export type UIPageProps = Omit<ElementAttributes<'div'>, 'class'> &
 	UIThemeProps<
 		typeof pageTheme,
 		{
-			/** Disposición; `"docs"` por defecto. */
+			/** Reparto de las columnas: `docs`, `dashboard` o `landing`. */
 			readonly layout?: UIPageLayout
 			/** `id` del `<main>`, destino del enlace para saltar; `"contenido"` por defecto. */
 			readonly mainId?: string
 			/** Idioma del contenido de `<main>`, cuando no es el del documento. */
 			readonly mainLang?: string
-			/** Texto del enlace para saltar al contenido. */
+			/** Texto del enlace para saltar al contenido; por defecto, el de `ui.messages` en el idioma del documento. */
 			readonly skipLabel?: string
 			/** Clases adicionales del elemento raíz; equivale a `ui.base`. */
 			readonly class?: string

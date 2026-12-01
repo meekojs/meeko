@@ -668,6 +668,12 @@ async function remove() {
   <UIPageNavigation bind:next="{ label: 'Rutas', to: '/routes' }" />
   <snippet name="footer"><UIFooter bind:brand="brand" /></snippet>
 </UIPage>`,
+	layoutDefault: `<!-- app/layouts/default.meeko -->
+<UILayoutDefault>
+  <snippet name="header"><UIHeader bind:brand="brand" bind:items="items" /></snippet>
+  <MeekoOutlet />
+  <snippet name="footer"><UIFooter bind:brand="brand" /></snippet>
+</UILayoutDefault>`,
 	header: `<UIHeader bind:sticky="false" bind:brand="{ name: 'Meeko', href: '/' }"
   bind:items="[{ label: 'Guía', href: '/guide' }, { label: 'API', href: '/api' }]" current="/guide">
   <snippet name="actions"><UIButton size="sm">Entrar</UIButton></snippet>
