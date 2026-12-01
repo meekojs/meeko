@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 
@@ -87,4 +87,23 @@ test("meeko check types layoutProps, +group.ts and useLayout() against each page
 		warnings.map((warning) => [warning.code, warning.severity, warning.filename.endsWith(join('components', '+group.ts'))]),
 		[['MEEK115', 'warning', true]],
 	)
+	await rm(join(root, 'app', 'components', '+group.ts'))
+
+	// Since 1.15 a layout claims pages with defineLayout: useLayout() of a claimed page is typed with it.
+	await put(root, 'app/layouts/dashboard.meeko', dashboard.replace('<script lang="ts">\n', '<script lang="ts">\ndefineLayout({ pages: ["claimed/**", "missing/**"] });\n'))
+	await put(root, 'app/pages/claimed/index.meeko', connections('{}', 'layout.set({ showAlert: 1 });'))
+	await rejects(/claimed[\\/]index\.meeko[\s\S]*not assignable/, 'claimed useLayout')
+	await put(root, 'app/pages/claimed/index.meeko', connections('{}'))
+	const declarationsWithClaims = await readFile(join(root, '.meeko', 'types', 'routes.d.ts'), 'utf8')
+	assert.match(declarationsWithClaims, /"\/claimed": "dashboard";/)
+	// A pattern that matches no page is a warning (MEEK145), at the pattern.
+	const claimWarnings = await checkFrameworkProject(root)
+	assert.deepEqual(
+		claimWarnings.map((warning) => [warning.code, warning.severity, warning.filename.endsWith(join('layouts', 'dashboard.meeko')), warning.location.line]),
+		[['MEEK145', 'warning', true, 2]],
+	)
+	assert.match(claimWarnings[0]!.message, /"missing\/\*\*"/)
+	// defineLayout outside a named layout is MEEK144.
+	await put(root, 'app/pages/claimed/index.meeko', '<script lang="ts">\ndefineLayout({ pages: ["claimed/**"] });\n</script>\n<template><p>x</p></template>\n')
+	await rejects(/claimed[\\/]index\.meeko:2:1 MEEK144: defineLayout sólo se admite en un layout con nombre de app\/layouts/, 'misplaced defineLayout')
 })

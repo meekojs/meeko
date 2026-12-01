@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 
 import type { ServerScript } from '../compiler/transforms/server-script'
+import type { LayoutClaim } from './layout-pages'
 import type { StaticGroupOptions } from './routes-discovery'
 
 import { routeBlockTypeFile } from '../compiler/codegen/route-block-types'
@@ -10,7 +11,8 @@ import { readServerScript } from '../compiler/codegen/server-script'
 import { MeekoCompileError } from '../compiler/parser/sfc'
 import { routeBlockFile, routeBlockSource } from '../compiler/transforms/route-block'
 import { configuredModuleLayouts, discoverConfiguredRoutes } from './config'
-import { discoverErrorPage, extractGroupOptions, extractRouteOptions } from './routes-discovery'
+import { discoverLayoutClaims, layoutPagePath, layoutPagesClaim } from './layout-pages'
+import { discoverErrorPage, discoverLayouts, extractGroupOptions, extractRouteOptions } from './routes-discovery'
 
 function importPath(from: string, target: string): string {
 	const path = relative(dirname(from), target).replaceAll('\\', '/')
@@ -104,6 +106,13 @@ export async function generatePageContracts(projectRoot: string): Promise<string
 		}
 		return groupOptions.get(file)
 	}
+	// Since 1.15 the layout that claims a page with defineLayout, from its source's app/layouts.
+	const sourceClaims = new Map<string, Promise<readonly LayoutClaim[]>>()
+	const claimsOf = (sourceRoot: string): Promise<readonly LayoutClaim[]> => {
+		let claims = sourceClaims.get(sourceRoot)
+		if (!claims) sourceClaims.set(sourceRoot, (claims = discoverLayouts(sourceRoot).then(discoverLayoutClaims)))
+		return claims
+	}
 	const layoutChecks = new Set<string>()
 	const layouts = new Set<string>()
 	const errors = new Set<string>()
@@ -136,7 +145,8 @@ export async function generatePageContracts(projectRoot: string): Promise<string
 		const pagesRoot = route.file.slice(0, route.file.lastIndexOf(marker) + marker.length - 1)
 		const folders = [pagesRoot]
 		for (const segment of relative(pagesRoot, dirname(route.file)).split(sep).filter(Boolean)) folders.push(join(folders.at(-1)!, segment))
-		let current: string | false = 'default'
+		const pagePath = layoutPagePath(pagesRoot, route.file)
+		let current: string | false = (await claimsOf(dirname(dirname(pagesRoot)))).find((claim) => layoutPagesClaim(claim.pages, pagePath))?.name ?? 'default'
 		let contributing: Array<{ file: string; props: Readonly<Record<string, unknown>> }> = []
 		for (const folder of folders) {
 			const groupFile = join(folder, '+group.ts')

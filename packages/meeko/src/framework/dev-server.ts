@@ -30,7 +30,7 @@ import { recordEditorBridgeOff } from './dev-lock'
 import { devHmrHost, devPortInUse, resolveDevPorts } from './dev-port'
 import { startPortless } from './dev-portless'
 import { createDevServerLogs } from './dev-server-logs'
-import { createDevAppReloader, hotFileKey, isDiscoverySource, isRouteOptionsSource, keepServerModules, onServerGraphReset, reachesEagerModule, routeOptionsKey } from './dev-watch'
+import { createDevAppReloader, hotFileKey, isDiscoverySource, isLayoutClaimSource, isRouteOptionsSource, keepServerModules, layoutClaimKey, onServerGraphReset, reachesEagerModule, routeOptionsKey } from './dev-watch'
 import { editorBridgeHost, editorBridgeOffReason, startEditorBridge } from './editor-bridge'
 import { setModuleDevelopmentMode } from './module-loader'
 import { publicFileContents } from './module-public-files'
@@ -411,8 +411,7 @@ export async function startDevelopment(root: string): Promise<Server> {
 			return routeOptionsKey(await discoverConfiguredRoutes(root), [...middleware.global, ...middleware.serverGlobal])
 		}
 		let routeOptions = await currentOptions()
-		onOptionsChange = (file) => {
-			if (!isRouteOptionsSource(resolve(file), sourceRoots)) return
+		const onRouteOptionsChange = (): void => {
 			void currentOptions().then(
 				(next) => {
 					if (next === routeOptions) return
@@ -421,6 +420,32 @@ export async function startDevelopment(root: string): Promise<Server> {
 				},
 				() => reloader.rebuild(),
 			)
+		}
+		// Since 1.15 a layout of app/layouts may claim pages with defineLayout. Its other edits leave
+		// the routes as they are, so they are discovered again only when what it claims changes.
+		const layoutClaims = new Map<string, string>()
+		const claimsChanged = async (file: string): Promise<boolean> => {
+			let source: string
+			try {
+				source = await readFile(file, 'utf8')
+			} catch {
+				return true
+			}
+			const key = layoutClaimKey(file, source)
+			const previous = layoutClaims.get(file)
+			layoutClaims.set(file, key)
+			return previous !== key
+		}
+		onOptionsChange = (file) => {
+			const changed = resolve(file)
+			if (isLayoutClaimSource(changed, sourceRoots)) {
+				void claimsChanged(changed).then((changedClaims) => {
+					if (changedClaims) onRouteOptionsChange()
+				})
+				return
+			}
+			if (!isRouteOptionsSource(changed, sourceRoots)) return
+			onRouteOptionsChange()
 		}
 		onRestart = (start) => {
 			const restarted = reloader.restart(start)

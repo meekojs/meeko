@@ -220,7 +220,7 @@
 			"translation": "original",
 			"status": "current",
 			"title": "Cambios de Meeko · Meeko",
-			"purpose": "earlyHead envía el inicio del documento antes del loader. En una página render: \"stream\", definePage({ render: \"stream\", earlyHead: true }) fija el estado y…",
+			"purpose": "Un layout declara las páginas que envuelve con defineLayout. En el <script lang=\"ts\"> de un layout con nombre de app/layouts, defineLayout({ pages…",
 			"links": [
 				"/docs/api#atributos-en-bloque-con-bind",
 				"/docs/api#atributos-seg%C3%BAn-la-etiqueta",
@@ -15510,6 +15510,7 @@
 			"title": "Layouts · Meeko",
 			"purpose": "Un layout conserva la estructura compartida mientras cambia la página. Pinta su contenido con <MeekoOutlet />. Para ejemplos de navegación, consulta Navegación.",
 			"links": [
+				"/docs/routing-layouts-reference#el-layout-declara-sus-p%C3%A1ginas-definelayout",
 				"/docs/routing-layouts-reference#layouts-con-nombre",
 				"/docs/routing-layouts-reference#layouts-de-layers-y-m%C3%B3dulos",
 				"/docs/routing-layouts-reference#opciones-por-carpeta-groupts",
@@ -15519,6 +15520,7 @@
 			"anchors": [
 				"layouts",
 				"layouts-con-nombre",
+				"el-layout-declara-sus-páginas-definelayout",
 				"opciones-por-carpeta-groupts",
 				"layouts-de-layers-y-módulos",
 				"props-del-layout-desde-la-página"
@@ -15542,6 +15544,7 @@
 			"anchors": [
 				"layouts-detalles-técnicos",
 				"layouts-con-nombre",
+				"el-layout-declara-sus-páginas-definelayout",
 				"opciones-por-carpeta-groupts",
 				"layouts-de-layers-y-módulos",
 				"props-del-layout-desde-la-página"
@@ -15771,6 +15774,7 @@
 				"/docs/migration-1.8#origin-en-todas-las-mutaciones",
 				"/docs/migration-1.8#tipos-de-un-componente",
 				"/docs/routing-data-reference#enviar-el-head-antes-del-loader-earlyhead",
+				"/docs/routing-layouts-reference#el-layout-declara-sus-p%C3%A1ginas-definelayout",
 				"/docs/routing-middleware-reference#middleware-con-nombre",
 				"/docs/routing-navigation-reference",
 				"/docs/ui-api#clases-por-slot"
@@ -16145,7 +16149,7 @@
 			"translation": "missing",
 			"status": "current",
 			"title": "Cambios de Meeko · Meeko",
-			"purpose": "earlyHead envía el inicio del documento antes del loader. En una página render: \"stream\", definePage({ render: \"stream\", earlyHead: true }) fija el estado y…",
+			"purpose": "Un layout declara las páginas que envuelve con defineLayout. En el <script lang=\"ts\"> de un layout con nombre de app/layouts, defineLayout({ pages…",
 			"links": [
 				"/en/docs/api#a-button-that-is-a-route-link-or-button",
 				"/en/docs/api#attribute-values",
@@ -31292,11 +31296,13 @@
 				"/en/docs/routing-layouts-reference#layouts-from-layers-and-modules",
 				"/en/docs/routing-layouts-reference#named-layouts",
 				"/en/docs/routing-layouts-reference#per-folder-options-groupts",
+				"/en/docs/routing-layouts-reference#the-layout-declares-its-pages-definelayout",
 				"/en/docs/routing-navigation"
 			],
 			"anchors": [
 				"layouts",
 				"named-layouts",
+				"the-layout-declares-its-pages-definelayout",
 				"per-folder-options-groupts",
 				"layouts-from-layers-and-modules",
 				"layout-props-from-the-page"
@@ -31320,6 +31326,7 @@
 			"anchors": [
 				"layouts-technical-details",
 				"named-layouts",
+				"the-layout-declares-its-pages-definelayout",
 				"per-folder-options-groupts",
 				"layouts-from-layers-and-modules",
 				"layout-props-from-the-page"
@@ -31548,6 +31555,7 @@
 				"/en/docs/migration-1.8#modules-by-name",
 				"/en/docs/migration-1.8#origin-in-all-mutations",
 				"/en/docs/routing-data-reference#sending-the-head-before-the-loader-earlyhead",
+				"/en/docs/routing-layouts-reference#the-layout-declares-its-pages-definelayout",
 				"/en/docs/routing-middleware-reference#named-middleware",
 				"/en/docs/routing-navigation-reference",
 				"/en/docs/ui-api#classes-per-slot"

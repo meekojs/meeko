@@ -22,6 +22,7 @@ import type { ScopeCandidate, ScopeTargets } from './compiler/transforms/scope-t
 
 import { analyzeEmits, emitNames, EmitsError } from './app/definitions/define-emits'
 import { analyzeExpose, ExposeError } from './app/definitions/define-expose'
+import { analyzeLayoutMacro, LayoutMacroError, layoutMacroOptionsType } from './app/definitions/define-layout'
 import { analyzeModels, ModelError } from './app/definitions/define-model'
 import { analyzePropsDeclaration, analyzePropsPattern, componentDefaultsType, definePropsCall, definePropsInitializer, nonstandardLocalPropsInterface, propsDefaultLiteralTypes, propsDefaultsConstants, PropsDefaultsError, propsDefaultTexts } from './app/definitions/define-props'
 import { analyzeSnippets, SnippetsError, snippetTypeParts } from './app/definitions/define-snippets'
@@ -2494,6 +2495,15 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 		if (!(error instanceof ModelError) && !(error instanceof SnippetsError)) throw error
 		throw compileError(source, filename, error.code, error.message, section.contentStart + error.node.getStart(file))
 	}
+	// defineLayout (1.15) is read by route discovery without running the script: it compiles to
+	// nothing, and only `meeko check` keeps the call, to type its options.
+	let layoutStatements: ReadonlySet<ts.Statement>
+	try {
+		layoutStatements = new Set(section.content.includes('defineLayout') ? analyzeLayoutMacro(file) : [])
+	} catch (error) {
+		if (!(error instanceof LayoutMacroError)) throw error
+		throw compileError(source, filename, error.code, error.message, section.contentStart + error.node.getStart(file))
+	}
 	const models: ScriptParts['models'] = []
 	let snippets: ScriptParts['snippets']
 	/** Replaces a macro declaration, mapped to its whole statement. */
@@ -2657,6 +2667,13 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 		}
 		if (exportsValue(statement)) {
 			throw compileError(source, filename, 'MEEK018', `Export de nivel superior no admitido en el script: ${unsupportedStatementHint(statement)}`, section.contentStart + statement.getStart(file))
+		}
+		if (layoutStatements.has(statement)) {
+			if (narrow) {
+				if (!types.includes(layoutMacroDeclaration)) types.push(layoutMacroDeclaration)
+				setup.push(setupStatement(statement))
+			}
+			continue
 		}
 		if (index >= split) {
 			// From the first browser await on, statements run in the browser after the component mounts.
@@ -2853,6 +2870,9 @@ function unsupportedStatementHint(statement: ts.Statement): string {
 	if (ts.isBreakOrContinueStatement(statement)) return 'break y continue sólo funcionan dentro de un bucle, de un switch o de una sentencia etiquetada'
 	return 'usa declaraciones, funciones, expresiones, if, bucles, try, switch o bloques'
 }
+
+/** Declaration that types `defineLayout` in the module that `meeko check` reads. */
+const layoutMacroDeclaration = `declare function defineLayout(options: ${layoutMacroOptionsType}): void;`
 
 /** Name of the compiler macro a statement calls: defineProps, defineEmits, defineExpose, defineModel or defineSnippets. */
 function macroCall(statement: ts.Statement, file: ts.SourceFile, emits: EmitsDeclaration | undefined, expose: ExposeDeclaration | undefined, models: readonly ModelDeclaration[], snippets: SnippetsDeclaration | undefined): string | undefined {

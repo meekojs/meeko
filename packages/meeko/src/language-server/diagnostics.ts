@@ -91,13 +91,14 @@ function attributeInTag(source: string, offset: number, name: string): [number, 
 /**
  * MEEK044: `<script server>` fuera de una página de `app/pages` de alguna raíz configurada.
  * MEEK100: `generic` en una página, un layout, `app.meeko` o una página de error.
+ * MEEK144: `defineLayout` fuera de un layout con nombre de `app/layouts` distinto de `default`.
  */
 function placementDiagnostic(project: MeekoProject, source: string, filename: string): CompileDiagnostic | undefined {
 	try {
 		assertRouteBlockPlacement(source, filename, project.sourceRoots())
 	} catch (error) {
 		// Other structural errors come from `meeko check` itself.
-		if (error instanceof MeekoCompileError) return error.diagnostic.code === 'MEEK044' || error.diagnostic.code === 'MEEK100' ? error.diagnostic : undefined
+		if (error instanceof MeekoCompileError) return error.diagnostic.code === 'MEEK044' || error.diagnostic.code === 'MEEK100' || error.diagnostic.code === 'MEEK144' ? error.diagnostic : undefined
 		throw error
 	}
 	return undefined

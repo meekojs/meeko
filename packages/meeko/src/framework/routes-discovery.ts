@@ -5,8 +5,10 @@ import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import type { PageRender } from '../app/definitions/define-page'
 import type { ErrorPageRecord, RouteRecord } from '../app/runtime/router'
 
+import { layoutNamePattern } from '../app/definitions/define-layout'
 import { createRouteManifest } from '../app/runtime/router'
 import { routeBlockId, tryRouteBlockSource } from '../compiler/transforms/route-block'
+import { discoverLayoutClaims, layoutPagePath, layoutPagesClaim } from './layout-pages'
 import { discoverRouteMiddleware, globalMiddlewareNames, isServerRouteMiddleware, routeMiddlewareNamePattern } from './route-middleware-discovery'
 
 async function isFile(path: string, follow = true): Promise<boolean> {
@@ -448,9 +450,6 @@ export function extractGroupOptions(file: string, source: string): StaticGroupOp
 	return { ...(layout === undefined ? {} : { layout }), ...(layoutProps ? { layoutProps } : {}), ...(middleware === undefined ? {} : { middleware }) }
 }
 
-/** Names of named layouts: the path under `app/layouts` without `.meeko`, with `/` between folders. */
-const layoutNamePattern = /^[A-Za-z0-9][\w-]*(?:\/[A-Za-z0-9][\w-]*)*$/
-
 /**
  * Descubre los layouts con nombre de `app/layouts` de un proyecto, layer o módulo: cada
  * `app/layouts/<nombre>.meeko`, también en subcarpetas (`app/layouts/admin/panel.meeko` es
@@ -559,7 +558,8 @@ const groupFile = '+group.ts'
  * el navegador.
  *
  * Los layouts de una página van de fuera hacia dentro: `app/app.meeko`, el layout con nombre que
- * elige (o hereda de sus `+group.ts`, o `default`) y los `+layout.meeko` de sus carpetas. Desde
+ * elige (o hereda de sus `+group.ts`, o, desde `1.15`, el layout de `app/layouts` de la fuente que la
+ * reclama con `defineLayout({ pages })`, o `default`) y los `+layout.meeko` de sus carpetas. Desde
  * `1.6`, el `middleware` de sus `+group.ts` y de la página se resuelve, de fuera hacia dentro y sin
  * repetir, contra los middleware con nombre de `app/middleware` del proyecto (el de `shell`, si se
  * pasa) y, desde `1.15`, de los layers de `middlewareLayers`: los isomórficos van a `middleware` y los de servidor (`*.server.ts`), a `serverMiddleware`,
@@ -573,7 +573,8 @@ const groupFile = '+group.ts'
  * @throws {Error} Si hay dos layouts o páginas de error raíz, una página declara sus opciones dos
  * veces, `render` o `layout` no son literales válidos, un layout no existe o dos rutas colisionan;
  * desde `1.6`, también si un middleware no existe o es global, o si una página `render: "client"` o
- * `"prerender"` pide un middleware de ruta de servidor (`*.server.ts`).
+ * `"prerender"` pide un middleware de ruta de servidor (`*.server.ts`); desde `1.15`, si un
+ * `defineLayout` no es literal, está en `default` o dos layouts reclaman la misma página.
  * @example
  * ```ts
  * import { discoverRoutes } from "@meekojs/meeko/build";
@@ -589,6 +590,8 @@ export async function discoverRoutes(projectRoot: string, options: DiscoverRoute
 	// The project's files win over the source's files of the same role, as in a single application.
 	const shellApp = shell?.appShell ?? (hasAppShell ? appShell : undefined)
 	const own = await discoverLayouts(projectRoot)
+	// Since 1.15 a named layout of the source's own app/layouts may claim its pages with defineLayout.
+	const claims = await discoverLayoutClaims(own)
 	const projectLayouts = shell?.layouts ?? own
 	const others = options.layouts ?? {}
 	// `default` comes from the project, then from the source itself (unless the project's
@@ -690,11 +693,19 @@ export async function discoverRoutes(projectRoot: string, options: DiscoverRoute
 		if (routeOptions.render === 'prerender' && read?.prerenderEntries === false && dynamicRoute(id)) {
 			throw new Error(`${optionsFile ?? file}: Dynamic prerender route ${id} requires prerenderEntries`)
 		}
+		// Since 1.15 the layout that claims the page with defineLayout is where the cascade starts,
+		// instead of default. Two layouts claiming it is an error, even if the page chooses another.
+		const pagePath = layoutPagePath(pagesRoot, file)
+		const claimed = claims.filter((claim) => layoutPagesClaim(claim.pages, pagePath))
+		if (claimed.length > 1) {
+			throw new Error(`${file}: la reclaman con defineLayout dos layouts, ${claimed[0]!.file} y ${claimed[1]!.file}; deja la página en el pages de uno solo, por ejemplo con "!${pagePath}" en el otro`)
+		}
+		const claim = claimed[0]
 		// The layout cascades from the outermost +group.ts to the page. Props inherited for one layout
 		// do not reach another: choosing a different layout starts with its own props.
-		let layoutName: string | false = 'default'
-		let explicit = false
-		let chosenIn = file
+		let layoutName: string | false = claim?.name ?? 'default'
+		let explicit = claim !== undefined
+		let chosenIn = claim?.file ?? file
 		let props: Record<string, unknown> = {}
 		const choose = (layout: string | false | undefined, origin: string): void => {
 			if (layout === undefined) return

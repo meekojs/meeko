@@ -1017,6 +1017,23 @@ const text = "widget";
 		await client.waitForDiagnostics(page, (items) => !items.some((item) => item.code === 'MEEK043'))
 	})
 
+	test('defineLayout is typed and documented in a named layout, and MEEK144 elsewhere', async () => {
+		const layout = '<script lang="ts">\ndefineLayout({ pages: ["(dashboard)/**"] });\n</script>\n<template><MeekoOutlet /></template>\n'
+		await mkdir(file('app/layouts'), { recursive: true })
+		await writeFile(file('app/layouts/dashboard.meeko'), layout)
+		const uri = await client.open(file('app/layouts/dashboard.meeko'), layout.replace('"(dashboard)/**"', '1'))
+		const typed = await client.waitForDiagnostics(uri, (items) => items.some((item) => item.code === 'TS2322'))
+		assert.equal(client.document(uri).getText(typed.find((item) => item.code === 'TS2322')!.range), '1')
+		await client.change(uri, layout)
+		await client.waitForDiagnostics(uri, (items) => items.length === 0)
+		const hover = await client.connection.sendRequest(HoverRequest.type, { textDocument: { uri }, position: client.position(uri, 'defineLayout', 2) })
+		assert.match((hover?.contents as MarkupContent).value, /declara las páginas que envuelve/)
+
+		const widget = await client.open(file('app/components/Shell.meeko'), layout)
+		const misplaced = await client.waitForDiagnostics(widget, (items) => items.some((item) => item.code === 'MEEK144'))
+		assert.equal(client.document(widget).getText(misplaced.find((item) => item.code === 'MEEK144')!.range), 'defineLayout')
+	})
+
 	test('formatting indents script, server block, template and style only with indentSections', async () => {
 		const source = '<script server lang="ts">\nexport const route={load:()=>({ ok:true })};\n</script>\n<script lang="ts">\nconst count=signal(0);\n</script>\n<template>\n<section>\n<button  class="counter">{count.value}</button>\n<pre>a\n  b</pre>\n</section>\n</template>\n<style>.counter{color:red;}</style>\n'
 		const formatOnce = async (format: Client, uri: string, text: string): Promise<string> => {

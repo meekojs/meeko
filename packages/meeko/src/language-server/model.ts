@@ -14,6 +14,7 @@ import type { BuiltinTag } from './builtin-tags'
 import { apiDocs, jsdoc } from '../app/definitions/compiler-docs'
 import { defineEmitsDocs } from '../app/definitions/define-emits'
 import { defineExposeDocs } from '../app/definitions/define-expose'
+import { defineLayoutDocs, layoutMacroOptionsType } from '../app/definitions/define-layout'
 import { defineModelDocs } from '../app/definitions/define-model'
 import { definePropsDocs } from '../app/definitions/define-props'
 import { analyzePropsDefaults, componentDefaultsType, propsDefaultLiteralTypes, PropsDefaultsError, propsDefaultTexts } from '../app/definitions/define-props'
@@ -323,6 +324,7 @@ const macroDocs = {
 	defineExpose: defineExposeDocs,
 	defineModel: defineModelDocs,
 	defineSnippets: defineSnippetsDocs,
+	defineLayout: defineLayoutDocs,
 	useElementRef: useElementRefDocs,
 } as const
 
@@ -478,6 +480,8 @@ export function createVirtualComponent(source: string, filename: string, options
 		code += 'type __MeekoSnippetMap<T> = { [K in keyof T]: import("@meekojs/meeko").Snippet<__MeekoSnippetParameters<T[K]>> };\n'
 		code += `${macroDocs.defineSnippets}\ndeclare function defineSnippets<T extends { readonly [name: string]: readonly unknown[] | import("@meekojs/meeko").Snippet<never> | undefined } | { [K in keyof T]: readonly unknown[] | import("@meekojs/meeko").Snippet<never> }>(): __MeekoSnippetMap<T>;\n`
 	}
+	// defineLayout (1.15) of a named layout, offered in app/layouts; the compiler reports it anywhere else (MEEK144).
+	if (/\bdefineLayout\b/.test(document.script.content) || /[\\/]app[\\/]layouts[\\/]/.test(filename)) code += `${macroDocs.defineLayout}\ndeclare function defineLayout(options: ${layoutMacroOptionsType}): void;\n`
 	// An unmapped copy of the defineExpose call names the exposed type; the script stays verbatim.
 	if (exposeCall) code += `const __meeko_exposed = ${exposeCall.getText(scriptFile)};\n`
 	// Exports of the page's top-level server code are plain read-only values in the script and

@@ -15,6 +15,8 @@ import { componentTypeDeclarationMarker, componentTypesPath, generateTypes } fro
 import { checkAliasScopes, resolveProjectAliases } from './aliases'
 import { loadConfiguredModules, resolveConfigSources } from './config'
 import { unusedInvalidations } from './data-keys-check'
+import { unmatchedLayoutPages } from './layout-pages'
+import { discoverLayouts } from './routes-discovery'
 
 const componentTypesManifest = 'component-types.json'
 const componentTypeSuffix = '.d.meeko.ts'
@@ -300,6 +302,8 @@ export async function checkApp(projectRoot: string): Promise<CompileDiagnostic[]
 		diagnostics.push(...(placement ? [placement] : (checked.get(resolve(file)) ?? [])))
 	}
 	diagnostics.push(...(await strayGroupFiles(sourceRoots)))
+	// MEEK145: a pattern of defineLayout({ pages }) that matches no page of its source.
+	diagnostics.push(...(await unmatchedLayoutPages(await Promise.all(sourceRoots.map(async (root) => ({ root, layouts: await discoverLayouts(root) }))))))
 	// MEEK141: a write that invalidates a key no read depends on.
 	diagnostics.push(...(await unusedInvalidations(projectRoot, sourceRoots)))
 	// `#server/` in app/ or shared/ and `@/` in shared/: TypeScript alone would only say the module does not exist.

@@ -1,5 +1,7 @@
+import ts from '@typescript/typescript6'
 import { basename, relative, sep } from 'node:path'
 
+import { firstLayoutMacroReference, layoutMacroCode, layoutMacroPlacementError } from '../../app/definitions/define-layout'
 import { sectionAttribute } from '../generic'
 import { compileError, MeekoCompileError, parseSfc } from '../parser/sfc'
 
@@ -60,16 +62,28 @@ function isShellFile(file: string, sourceRoots: readonly string[]): boolean {
 	})
 }
 
+/** Paths of `file` relative to each source root that contains it (a layer may be inside the project), with `/`. */
+function sourcePaths(file: string, sourceRoots: readonly string[]): string[] {
+	return sourceRoots.map((root) => relative(root, file).replaceAll('\\', '/')).filter((path) => path !== '' && path !== '..' && !path.startsWith('../') && !/^[A-Za-z]:/.test(path) && !path.startsWith('/'))
+}
+
 /**
  * Rechaza `<script server>` fuera de una página, donde se ignorarían sus opciones de ruta (MEEK044),
- * y `generic` en una página, un layout, `app.meeko` o una página de error (MEEK100): Meeko les pasa
- * sus props y no puede elegir sus argumentos de tipo.
+ * `generic` en una página, un layout, `app.meeko` o una página de error (MEEK100): Meeko les pasa
+ * sus props y no puede elegir sus argumentos de tipo, y, desde `1.15`, `defineLayout` fuera de un
+ * layout con nombre de `app/layouts` distinto de `default` (MEEK144).
  */
 export function assertRouteBlockPlacement(source: string, filename: string, sourceRoots: readonly string[]): void {
 	const usesServer = source.includes('server')
 	const usesGeneric = source.includes('generic')
-	if (!usesServer && !usesGeneric) return
+	const usesLayout = source.includes('defineLayout')
+	if (!usesServer && !usesGeneric && !usesLayout) return
 	const document = parseSfc(source, filename)
+	if (usesLayout) {
+		const misplaced = layoutMacroPlacementError(sourcePaths(filename, sourceRoots))
+		const reference = misplaced ? firstLayoutMacroReference(ts.createSourceFile(filename, document.script.content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)) : undefined
+		if (misplaced && reference) throw compileError(source, filename, layoutMacroCode, misplaced, document.script.contentStart + reference.getStart())
+	}
 	if (document.server && !isPageFile(filename, sourceRoots)) {
 		throw compileError(source, filename, 'MEEK044', '<script server> declara opciones de ruta y sólo se admite en las páginas de app/pages', document.server.start)
 	}

@@ -19,7 +19,7 @@ La página elige su layout en sus opciones de ruta, en `<script server>` o en el
 <template><h1>Conexiones</h1></template>
 ```
 
-- **Sin `layout`**, la página usa el que heredan sus carpetas de sus [`+group.ts`](#opciones-por-carpeta-groupts) o, si no hay, `default`, como hasta `1.4`.
+- **Sin `layout`**, la página usa el que heredan sus carpetas de sus [`+group.ts`](#opciones-por-carpeta-groupts); si no hay, desde `1.15`, el layout que la reclama con [`defineLayout`](#el-layout-declara-sus-páginas-definelayout) y, si ninguno la reclama, `default`, como hasta `1.4`.
 - **`layout: false`** quita el layout con nombre: quedan `app/app.meeko` y los `+layout.meeko` de sus carpetas.
 - **Un literal.** Como `render`, `meeko build` lee `layout` sin ejecutar el archivo: debe ser un texto literal o `false` dentro de `definePage({ ... })`. Un valor calculado da `layout debe ser un literal de texto…` con el archivo. Un nombre que no existe detiene `meeko dev`, `meeko build` y `meeko check`: `el layout "nowhere" no existe; crea app/layouts/nowhere.meeko (layouts disponibles: …)`. En los tipos, `layout` es la unión de los layouts de la aplicación, con completado en el editor; el hover del nombre muestra su archivo y sus páginas, y Ctrl+clic lo abre.
 - **Orden de anidamiento.** `app/app.meeko` → el layout con nombre → los `+layout.meeko` de las carpetas y grupos, de fuera hacia dentro → la página. Los grupos `(group)` y los `+layout.meeko` funcionan igual que antes, dentro del layout con nombre. Sigue siendo un error tener a la vez `app/pages/+layout.meeko` y `app/layouts/default.meeko`; un `app/pages/+layout.meeko` sin `default` se anida dentro del layout con nombre que elija la página.
@@ -35,9 +35,36 @@ app/app.meeko
 
 **Página de error.** Una página que falla en el navegador (su loader, `notFound()` o un dato) muestra su `+error.meeko` o `app/error.meeko` dentro de sus propios layouts, el layout con nombre incluido, con las props de sus `+group.ts` y sin las de la página. La `404` de una URL sin ruta usa el layout `default` (si existe), con sus valores por defecto. Desde `1.8`, una página que responde `404` en el servidor (`notFound()` o un `ApiError` con ese estado) da el mismo documento, que se hidrata; con un `+error.meeko` más cercano, éste va dentro de los layouts de la página, sin hidratar. Si un layout falla al pintarlo, o el error es otro, el documento de error no tiene layouts, porque un layout puede ser lo que ha fallado.
 
+### El layout declara sus páginas: `defineLayout`
+
+Desde `1.15`, un layout con nombre puede declarar las páginas que envuelve con la macro `defineLayout`, en su `<script lang="ts">`. Se autoimporta como `defineProps`, Meeko la lee sin ejecutar el componente y el compilador la quita: no queda nada de ella en el código del cliente ni en el de SSR.
+
+```html
+<!-- app/layouts/dashboard.meeko -->
+<script lang="ts">
+	defineLayout({ pages: ['(dashboard)/**', 'settings/**', '!settings/public'] })
+	const props = defineProps<{ title?: string }>()
+</script>
+<template>
+	<aside>{props.title}</aside>
+	<MeekoOutlet />
+</template>
+```
+
+- **Patrones.** Cada patrón de `pages` se compara con la ruta del archivo de la página dentro de `app/pages` de su fuente, con `/` y sin `.meeko`: `(dashboard)/reports/index`, `settings/team/[id]`. `*` vale cualquier texto dentro de un segmento (`reports/*` es `reports/monthly`, no `reports/monthly/index`) y `**` cualquier número de segmentos, también ninguno (`settings/**` es `settings`, `settings/index` y `settings/a/b`). Las carpetas de grupo `(nombre)`, los segmentos dinámicos `[id]` y el resto de caracteres se escriben tal cual. Los archivos `+layout.meeko` y `+error.meeko` no son páginas.
+- **Exclusiones.** Un patrón que empieza por `!` excluye: una página es del layout si coincide con algún patrón positivo y con ninguno de exclusión, en cualquier orden.
+- **Precedencia.** De mayor a menor: el `layout` de la propia página (`definePage`, en `<script server>` o en el sidecar), el `layout` de sus `+group.ts`, el layout que la reclama con `defineLayout` y `default`. El layout reclamado es el punto de partida de la cascada de los `+group.ts`, así que sus `layoutProps` se combinan sobre él igual que sobre `default`, un grupo que elige el mismo layout conserva las props heredadas y `layout: false` lo quita.
+- **Conflictos.** Dos layouts que reclaman la misma página detienen el descubrimiento con la página y los dos layouts (`la reclaman con defineLayout dos layouts, …/auth.meeko y …/dashboard.meeko`), aunque la página elija su propio layout: la configuración es ambigua. Excluya la página en uno de ellos con `!`.
+- **`default`.** `defineLayout` en `app/layouts/default.meeko` es un error: `default` ya envuelve todas las páginas que no eligen otro layout.
+- **Literales.** Como `+group.ts`, `defineLayout` se lee sin ejecutar el archivo: debe ser una sentencia propia de nivel superior, una sola vez, con un objeto literal cuya única opción es `pages`, un array literal de textos. Una variable, un spread, una opción desconocida, un patrón con `/` al principio, `..` o `.meeko`, o dos llamadas detienen `meeko dev`, `meeko build` y `meeko check` con el archivo del layout.
+- **Layers y módulos.** Los layouts de `app/layouts` de una fuente (el proyecto o un layer) sólo reclaman las páginas de su propio `app/pages`. Si el proyecto tiene un layout con el mismo nombre que el de un layer, las páginas que reclama el del layer se envuelven con el del proyecto, según la [precedencia de nombres](#layouts-de-layers-y-módulos). Los layouts que añade un módulo con `meeko.addLayout` no reclaman páginas.
+- **`meeko dev`.** Cambiar `pages` en un layout vuelve a descubrir las rutas, como crear o borrar un `+group.ts`; editar el resto del layout no.
+- **Diagnósticos.** `defineLayout` fuera de un layout con nombre de `app/layouts` (una página, un componente, un `+layout.meeko`, `app/app.meeko`, `app/error.meeko`, un layout de `meeko.addLayout`), en `default` o dentro de una función o una condición es el error `MEEK144` en la compilación, `meeko check` y el editor. Un patrón positivo que no coincide con ninguna página es el aviso `MEEK145` de `meeko check`, no un error, para que borrar una página con `meeko dev` en marcha no lo detenga.
+- **Tipos y editor.** `defineLayout` se tipa en el editor y en `meeko check`, con su documentación en el hover. Las páginas reclamadas tipan `useLayout()` y comprueban sus `layoutProps` contra el layout reclamado, y el hover y la lente de la página muestran ese layout.
+
 ### Opciones por carpeta: `+group.ts`
 
-Para no repetir `layout` en cada página, un `+group.ts` en cualquier carpeta de `app/pages` (un grupo `(dashboard)` o una carpeta normal) declara las opciones de su carpeta y sus subcarpetas. `defineGroup` se autoimporta:
+Para no repetir `layout` en cada página, además de [`defineLayout`](#el-layout-declara-sus-páginas-definelayout) en el propio layout, un `+group.ts` en cualquier carpeta de `app/pages` (un grupo `(dashboard)` o una carpeta normal) declara las opciones de su carpeta y sus subcarpetas. `defineGroup` se autoimporta:
 
 ```ts
 // app/pages/(dashboard)/+group.ts
