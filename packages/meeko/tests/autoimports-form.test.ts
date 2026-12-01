@@ -14,11 +14,12 @@ test('useForm and its public types belong to component scripts and app modules',
 		await writeFile(join(root, 'package.json'), '{"private":true,"type":"module"}')
 		const registry = await discoverAutoImports(root)
 		const page = join(root, 'app', 'pages', 'contact.meeko')
-		const source = '<script lang="ts">const form = useForm({ initial: { name: "" }, submit: async () => {} }); type Field = FormField<string>; type State = Form<{ name: string }, void>; type Result = FormSubmission<void>;</script><template><p>{form.fields.name}</p></template>'
+		const source = '<script lang="ts">const form = useForm({ initial: { name: "" }, submit: async () => {} }); type Field = FormField<string>; type State = Form<{ name: string }, void>; type Result = FormSubmission<void>; type Rows = FieldArray<string>; type Row = FieldRow<string>; const rows = useFieldArray(useForm({ initial: { tags: ["a"] }, submit: async () => {} }), "tags");</script><template><p>{form.fields.name}</p></template>'
 		for (const target of ['client', 'server'] as const) {
 			const compiled = await compileWithAutoImports(source, page, {}, target, registry)
 			assert.match(compiled.code, /import \{ useForm as useForm \} from "@meekojs\/meeko\/framework"/)
-			for (const name of ['Form', 'FormField', 'FormSubmission']) {
+			assert.match(compiled.code, /import \{ useFieldArray as useFieldArray \} from "@meekojs\/meeko\/framework"/)
+			for (const name of ['Form', 'FormField', 'FormSubmission', 'FieldArray', 'FieldRow']) {
 				assert.match(compiled.code, new RegExp(`import type \\{ ${name} as ${name} \\} from "@meekojs/meeko/framework"`))
 			}
 		}
@@ -42,13 +43,16 @@ test('useForm and its public types belong to component scripts and app modules',
 		const server = await readFile(declarations.server, 'utf8')
 		const shared = await readFile(declarations.shared, 'utf8')
 		assert.match(client, /const useForm: typeof import\("@meekojs\/meeko\/framework"\)\["useForm"\]/)
-		for (const name of ['Form', 'FormField', 'FormSubmission']) {
+		for (const name of ['Form', 'FormField', 'FormSubmission', 'FieldArray', 'FieldRow']) {
 			assert.match(client, new RegExp(`type ${name}<[^>]+> = import\\("@meekojs/meeko/framework"\\)\\.${name}<[^>]+>;`))
 			assert.doesNotMatch(server, new RegExp(`\\b${name}\\b`))
 			assert.doesNotMatch(shared, new RegExp(`\\b${name}\\b`))
 		}
+		assert.match(client, /const useFieldArray: typeof import\("@meekojs\/meeko\/framework"\)\["useFieldArray"\]/)
 		assert.doesNotMatch(server, /\buseForm\b/)
 		assert.doesNotMatch(shared, /\buseForm\b/)
+		assert.doesNotMatch(server, /\buseFieldArray\b/)
+		assert.doesNotMatch(shared, /\buseFieldArray\b/)
 	} finally {
 		await rm(root, { recursive: true, force: true })
 	}

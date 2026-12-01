@@ -3,7 +3,7 @@ import type { FormAction, GeneratedFormActions } from '../../framework'
 import type { ValidationIssue } from '../../shared/clients'
 import type { FormFlash } from '../../shared/form-flash'
 
-import { batch, computed, effect, findContext, isDevelopment, lensSignal, signal, untrack } from '../../core/reactivity'
+import { batch, computed, createRoot, currentEffectOwner, effect, findContext, isDevelopment, lensSignal, signal, switchOwner, untrack } from '../../core/reactivity'
 import { ClientError, requestApi } from '../../shared/clients'
 import { actionPathname, formStateKey, parseFormFlash } from '../../shared/form-flash'
 /**
@@ -54,6 +54,19 @@ type Step<T, K extends string> = T extends null | undefined ? undefined : T exte
  * optional parent it includes `undefined`. `Path` is one of the {@link Paths} of the form.
  */
 export type PathValue<T, Path extends string> = Path extends `${infer Head}.${infer Rest}` ? PathValue<Step<T, Head>, Rest> : Step<T, Path>
+
+/**
+ * The paths of `T` whose value is an array and which cross no array index: `'items'` and
+ * `'order.items'` for `{ order: { items: Item[] } }`, but not `'items.0.tags'`. They are the ones
+ * {@link useFieldArray} accepts, down to the same depth as {@link Paths}.
+ */
+export type ArrayPaths<T, Depth extends number = 4> = [Depth] extends [never] ? never : T extends Leaf ? never : T extends readonly unknown[] ? never : T extends object ? { [K in keyof T & string]-?: ([NonNullable<T[K]>] extends [readonly unknown[]] ? K : never) | `${K}.${ArrayPaths<NonNullable<T[K]>, Previous[Depth]>}` }[keyof T & string] : never
+
+/** The element type of the array at `Path` in `T`. */
+export type ArrayItem<T, Path extends string> = NonNullable<PathValue<T, Path>> extends readonly (infer Item)[] ? Item : never
+
+/** The paths inside one array item that {@link FieldRow.field} accepts: properties of the item, not elements of another array. */
+export type RowPaths<T, Depth extends number = 3> = [Depth] extends [never] ? never : T extends Leaf ? never : T extends readonly unknown[] ? never : T extends object ? { [K in keyof T & string]-?: K | `${K}.${RowPaths<NonNullable<T[K]>, Previous[Depth]>}` }[keyof T & string] : never
 
 /**
  * Estado de un formulario que devuelve {@link useForm}. `fields` son señales escribibles, una por
@@ -401,6 +414,95 @@ export interface FormField<Value> {
 	 * ```
 	 */
 	readonly setError: (message?: string) => void
+}
+
+/**
+ * Una fila de un {@link FieldArray}: un objeto estable por clave, que sigue a su fila cuando se
+ * mueve en el array. Sus campos (`field(sub)`) llevan mensajes, `touched` y `dirty` de esa fila, y
+ * se liberan cuando la fila se quita.
+ *
+ * @typeParam Item Tipo del elemento del array.
+ * @since 1.15.0
+ * @example
+ * ```html
+ * <fieldset each:of="items.rows.value" each:as="row" each:key="row.key">
+ *   <input model="row.field('name').value" bind="row.field('name').attrs.value">
+ *   <button type="button" on:click="row.remove">Quitar</button>
+ * </fieldset>
+ * ```
+ */
+export interface FieldRow<Item> {
+	/** Clave estable de la fila: `r0`, `r1`… o, con la opción `key` del array, la del elemento. Para `each:key`. */
+	readonly key: string
+	/** Posición actual de la fila en el array: cambia al mover, insertar o quitar otras filas. */
+	readonly index: ReadonlySignal<number>
+	/** Lente del elemento (una señal escribible, para `model`): lee y escribe el elemento que ocupa la fila ahora. */
+	readonly value: Signal<Item>
+	/**
+	 * El {@link FormField} de una subruta del elemento (`'name'`, `'address.city'`; no de otro array
+	 * dentro de la fila). Devuelve siempre el mismo objeto para la misma fila y subruta. Su `id` es
+	 * estable al reordenar (`<formId>-<array>-_R<clave>-<subruta>`), su `name` lleva el índice
+	 * (`items.0.name`) y cambia con él (léelo dentro de la plantilla, o con `attrs`, para que lo siga),
+	 * y sus mensajes, `touched` y `dirty` son los de la fila. `dirty` compara con la fila de la misma
+	 * clave en la referencia. Tras quitar la fila, el campo ya no escribe ni se actualiza.
+	 */
+	readonly field: <S extends RowPaths<Item>>(sub: S) => FormField<PathValue<Item, S>>
+	/** Quita esta fila del array (como `remove(index)`, pero siguiéndola aunque se haya movido). */
+	readonly remove: () => void
+	/** Primer mensaje de la fila o de cualquiera de sus campos (también uno de un `v.check` sobre el elemento), o `undefined`. */
+	readonly error: ReadonlySignal<string | undefined>
+	/** Todos los mensajes de la fila y de lo que hay bajo ella. */
+	readonly errors: ReadonlySignal<readonly string[]>
+	/** `true` si algún campo de la fila está `touched`. */
+	readonly touched: ReadonlySignal<boolean>
+	/** `true` si la fila difiere de la fila de la misma clave en la referencia (una fila nueva lo está). */
+	readonly dirty: ReadonlySignal<boolean>
+}
+
+/**
+ * Un array de filas de un {@link Form}, como lo devuelve {@link useFieldArray}: sus operaciones
+ * (`push`, `remove`, `move`…) y las filas estables que se pintan con `each`. Cada operación escribe
+ * un array nuevo y lleva con cada fila sus mensajes (del schema y del servidor), `touched` y `dirty`.
+ *
+ * @typeParam Item Tipo del elemento del array.
+ * @since 1.15.0
+ * @example
+ * ```ts
+ * const items = useFieldArray(form, "items");
+ * items.push({ name: "" });
+ * items.move(0, items.length.value - 1);
+ * items.remove(1);
+ * ```
+ */
+export interface FieldArray<Item> {
+	/** Las filas actuales, para `each:of="items.rows.value" each:key="row.key"`. */
+	readonly rows: ReadonlySignal<readonly FieldRow<Item>[]>
+	/** Número de filas. */
+	readonly length: ReadonlySignal<number>
+	/** Añade un elemento al final. */
+	readonly push: (item: Item) => void
+	/** Añade un elemento al principio. */
+	readonly prepend: (item: Item) => void
+	/** Inserta un elemento en `index` (de `0` a `length`). Un índice fuera de rango lanza un `RangeError` en desarrollo y no hace nada. */
+	readonly insert: (index: number, item: Item) => void
+	/** Quita la fila de `index`, o las de varios índices. Un índice fuera de rango lanza un `RangeError` en desarrollo y se ignora. */
+	readonly remove: (index: number | readonly number[]) => void
+	/** Mueve la fila de `from` para que quede en `to`. */
+	readonly move: (from: number, to: number) => void
+	/** Intercambia las filas de `a` y `b`. */
+	readonly swap: (a: number, b: number) => void
+	/** Sustituye el elemento de `index`: la fila conserva su clave, y sus mensajes se vuelven a validar si cambió su valor. */
+	readonly update: (index: number, item: Item) => void
+	/** Sustituye todos los elementos. Sin la opción `key`, todas las filas son nuevas; con ella, siguen siendo las de su clave. */
+	readonly replace: (items: readonly Item[]) => void
+	/** Primer mensaje que lleva la ruta del propio array (como «al menos un elemento»), o `undefined`. */
+	readonly error: ReadonlySignal<string | undefined>
+	/** Todos los mensajes cuya ruta es exactamente la del array; los de sus filas son de cada fila. */
+	readonly errors: ReadonlySignal<readonly string[]>
+	/** `true` si el array, o algún campo de una fila, está `touched`. */
+	readonly touched: ReadonlySignal<boolean>
+	/** `true` si el array difiere de su referencia: también cuando sólo cambió el orden. */
+	readonly dirty: ReadonlySignal<boolean>
 }
 
 /** Lo que comparten las opciones con `submit` propio y las que lo omiten, sin `submit` ni `action`. */
@@ -807,7 +909,7 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 	 * nothing more. Otherwise, a field without an error never gets one before the next submission
 	 * or blur.
 	 */
-	const revalidate = (key: string, before: unknown, after: unknown): void => {
+	const revalidate = (key: string, before: unknown, after: unknown, forced: Iterable<string> = noSegments): void => {
 		const candidates = new Set<string>()
 		for (const path of Object.keys(untrack(() => store.value))) if (belongsTo(path, key)) candidates.add(path)
 		if (validateOn === 'change') for (const path of untrack(() => touchedPaths.value)) if (belongsTo(path, key)) candidates.add(path)
@@ -819,8 +921,16 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 			const rest = path.slice(key.length + 1).split('.')
 			if (!sameValue(valueAtPath(before, rest), valueAtPath(after, rest))) changed.add(path)
 		}
+		for (const path of forced) changed.add(path)
 		schedule()
 	}
+
+	// The array operations that wrote a top-level key and whose change `revalidate` must read against
+	// the rows aligned with the new ones (see `useFieldArray`), not against the old indexes.
+	const arrayWrites = new Map<string, { readonly before: unknown; readonly forced: readonly string[] }>()
+	// The field arrays made so far: what `reset`, `load` and `commit` tell them about their new reference.
+	const arrayCache = new Map<string, FieldArray<unknown>>()
+	const arrayHooks = new Set<ArrayHooks>()
 
 	for (const key of keys) {
 		let first = true
@@ -834,6 +944,14 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 			}
 			const before = previous
 			previous = next
+			const array = arrayWrites.get(key)
+			if (array) {
+				// An operation of a field array: its rows moved with their state, so only what changed
+				// in place (an updated item, the array itself) counts as a change.
+				arrayWrites.delete(key)
+				untrack(() => revalidate(key, array.before, next, array.forced))
+				return
+			}
 			untrack(() => revalidate(key, before, next))
 		})
 	}
@@ -1080,6 +1198,11 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 			submitted.value = false
 			baseline.value = restored
 			for (const key of keys) fields[key]!.value = restored[key]
+			// A row of a field array that has no `key` is a new row after a reset.
+			for (const hook of arrayHooks) {
+				hook.renew()
+				hook.rebase()
+			}
 		})
 	}
 
@@ -1100,6 +1223,10 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 			submitted.value = false
 			baseline.value = copyValues(loaded)
 			for (const key of keys) fields[key]!.value = loaded[key]
+			for (const hook of arrayHooks) {
+				if (Object.hasOwn(next, hook.root)) hook.renew()
+				hook.rebase()
+			}
 		})
 	}
 
@@ -1108,68 +1235,72 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 			if (next) for (const key of keys) if (Object.hasOwn(next, key)) fields[key]!.value = next[key]
 		})
 		baseline.value = copyValues(values())
+		for (const hook of arrayHooks) {
+			if (next && Object.hasOwn(next, hook.root)) hook.reconcile()
+			hook.rebase()
+		}
 	}
 
 	const fieldCache = new Map<string, FormField<unknown>>()
-	// The `id` of each field created so far; its radio options add `__` and their own segment.
-	const fieldIds = new Map<string, string>()
+	// The `id` of each field created so far, and the path it names now (a row of a field array
+	// resolves its own, which follows the row); its radio options add `__` and their own segment.
+	const fieldIds = new Map<string, string | (() => string | undefined)>()
+	const pathOfId = (entry: string | (() => string | undefined)): string | undefined => (typeof entry === 'function' ? entry() : entry)
 	const fieldOfId = (id: string): string | undefined => {
 		const exact = fieldIds.get(id)
-		if (exact !== undefined) return exact
+		if (exact !== undefined) return pathOfId(exact)
 		// A field's ID never holds `__`, so the one that ends at a `__` is exactly the field's.
 		for (let at = id.indexOf('__'); at !== -1; at = id.indexOf('__', at + 1)) {
-			const key = fieldIds.get(id.slice(0, at))
-			if (key !== undefined) return key
+			const entry = fieldIds.get(id.slice(0, at))
+			if (entry !== undefined) return pathOfId(entry)
 		}
 		return undefined
 	}
-	const field = (name: string): FormField<unknown> => {
-		let entry = fieldCache.get(name)
-		if (entry) return entry
-		// A top-level key is the field itself, whatever its name; any other path starts at one.
-		const root = fieldSet.has(name) ? name : rootOf(name)
-		if (!fieldSet.has(root)) throw new TypeError(`useForm(): the form has no field "${name}"`)
-		const rest = name === root ? noSegments : name.slice(root.length + 1).split('.')
-		if (rest.some((segment) => segment === '' || segment === '__proto__')) throw new TypeError(`useForm(): "${name}" is not a field path`)
+
+	const buildField = (spec: FieldSpec): FormField<unknown> => {
+		const { root, id, name: pathOf } = spec
 		const rootSignal = fields[root]!
+		const alive = spec.row?.alive ?? (() => true)
 		let value: Signal<unknown> = rootSignal
-		if (rest.length > 0) {
+		if (spec.row || spec.segments().length > 0) {
 			// A lens: it reads the path through a computed, which only notifies when that value changes,
 			// and writes a copy of the top-level value that duplicates only the levels along the path.
-			const read = computed(() => valueAtPath(rootSignal.value, rest))
+			const read = computed(() => valueAtPath(rootSignal.value, spec.segments()))
 			value = lensSignal(
 				() => read.value,
 				(next) => {
+					if (!alive()) return
+					const segments = untrack(() => spec.segments())
 					const current = untrack(() => rootSignal.value)
-					if (Object.is(valueAtPath(current, rest), next)) return
-					const written = writeAtPath(current, rest, 0, next, name)
+					if (Object.is(valueAtPath(current, segments), next)) return
+					const written = writeAtPath(current, segments, 0, next, untrack(pathOf))
 					if (written !== refused) rootSignal.value = written
 				},
 			)
 		}
 		const readValue = (): unknown => value.value
-		const baselineValue = (): unknown => valueAtPath(baseline.value[root], rest)
-		const id = `${formId}-${idSegment(name)}`
 		const errorId = `${id}-error`
 		const fieldError = computed(() => {
 			const current = errors.value
+			const name = pathOf()
 			if (Object.hasOwn(current, name)) return current[name]
 			for (const [path, message] of Object.entries(current)) if (belongsTo(path, name)) return message
 			return undefined
 		})
 		const fieldInvalid = computed(() => fieldError.value !== undefined)
 		const fieldMessages = computed(() => {
+			const name = pathOf()
 			const messages: string[] = []
 			for (const [path, list] of Object.entries(store.value)) if (belongsTo(path, name)) messages.push(...list)
 			return messages.length === 0 ? noStrings : Object.freeze(messages)
 		})
 		// A control that reads these attributes names its own error: no handler ever travels in them.
 		const attrs = computed(() => {
-			const base = { id, name }
+			const base = { id, name: pathOf() }
 			return Object.freeze(fieldInvalid.value ? { ...base, 'aria-invalid': 'true' as const, 'aria-describedby': errorId } : base)
 		})
-		entry = Object.freeze({
-			name,
+		const entry = {
+			name: spec.row ? undefined : pathOf(),
 			id,
 			errorId,
 			hintId: `${id}-hint`,
@@ -1178,30 +1309,412 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 			invalid: fieldInvalid,
 			describedBy: computed(() => (fieldInvalid.value ? errorId : undefined)),
 			errors: fieldMessages,
-			touched: computed(() => touchedReach.value.has(name)),
-			dirty: computed(() => !sameValue(readValue(), baselineValue())),
-			validating: computed(() => runs.value.some((entry) => entry.all || [...entry.fields].some((scope) => belongsTo(scope, name) || belongsTo(name, scope)))),
+			touched: computed(() => touchedReach.value.has(pathOf())),
+			dirty: computed(() => !sameValue(readValue(), spec.baseline())),
+			validating: computed(() => {
+				const name = pathOf()
+				return runs.value.some((run) => run.all || [...run.fields].some((scope) => belongsTo(scope, name) || belongsTo(name, scope)))
+			}),
 			attrs,
 			optionAttrs: (value: string | number | boolean): { readonly id: string; readonly name: string; readonly value: string; readonly 'aria-invalid'?: 'true' } => {
 				const text = String(value)
-				const base = { id: `${id}__${idSegment(text)}`, name, value: text }
+				const base = { id: `${id}__${idSegment(text)}`, name: pathOf(), value: text }
 				return Object.freeze(fieldInvalid.value ? { ...base, 'aria-invalid': 'true' as const } : base)
 			},
-			blur: () => blurField(name),
-			validate: () => validateField(name),
-			reset: () =>
+			blur: () => {
+				if (alive()) blurField(untrack(pathOf))
+			},
+			validate: () => (alive() ? validateField(untrack(pathOf)) : Promise.resolve(false)),
+			reset: () => {
+				if (!alive()) return
+				const restorable = spec.row?.hasBaseline() !== false
 				resetField(
-					name,
+					untrack(pathOf),
 					(next) => {
-						value.value = next
+						if (restorable) value.value = next
 					},
-					() => baselineValue(),
-				),
-			setError: (message?: string) => setFieldError(name, message),
-		})
+					() => spec.baseline(),
+				)
+			},
+			setError: (message?: string) => {
+				if (alive()) setFieldError(untrack(pathOf), message)
+			},
+		}
+		// A row's `name` is index-based and moves with the row: a getter, so that reading it in a binding follows it.
+		if (spec.row) Object.defineProperty(entry, 'name', { get: pathOf, enumerable: true })
+		return Object.freeze(entry) as unknown as FormField<unknown>
+	}
+
+	const field = (name: string): FormField<unknown> => {
+		let entry = fieldCache.get(name)
+		if (entry) return entry
+		// A top-level key is the field itself, whatever its name; any other path starts at one.
+		const root = fieldSet.has(name) ? name : rootOf(name)
+		if (!fieldSet.has(root)) throw new TypeError(`useForm(): the form has no field "${name}"`)
+		const rest = name === root ? noSegments : name.slice(root.length + 1).split('.')
+		if (rest.some((segment) => segment === '' || segment === '__proto__')) throw new TypeError(`useForm(): "${name}" is not a field path`)
+		const id = `${formId}-${idSegment(name)}`
+		entry = buildField({ root, id, name: () => name, segments: () => rest, baseline: () => valueAtPath(baseline.value[root], rest) })
 		fieldIds.set(id, name)
 		fieldCache.set(name, entry)
 		return entry
+	}
+
+	/**
+	 * The field array of `path`, for `useFieldArray`. Every operation rewrites the whole array, so it
+	 * first moves the per-path state (messages, server marks, `touched`, pending changes) to the rows'
+	 * new indexes, in the same batch as the write, and tells the change tracking to compare each row
+	 * with itself rather than with whatever sat at its index before.
+	 */
+	const createArray = (path: string, options?: { readonly key?: (item: never) => string | number }): FieldArray<unknown> => {
+		const known = arrayCache.get(path)
+		if (known) return known
+		const arrayField = field(path)
+		const root = fieldSet.has(path) ? path : rootOf(path)
+		const rest = path === root ? noSegments : path.slice(root.length + 1).split('.')
+		if (rest.some((segment) => arrayIndex(segment) !== undefined)) throw new TypeError(`useFieldArray(): "${path}" goes through an array index; an array inside a row is not supported`)
+		const lens = arrayField.value as Signal<unknown>
+		const keyOf = options?.key as ((item: unknown) => string | number) | undefined
+		// Rows live in roots of their own, under the one that created the array: neither the effect nor
+		// the binding that happens to ask for a row's field owns it.
+		const owner = currentEffectOwner()
+		let counter = 0
+		let keys: string[] = []
+		const records = new Map<string, RowRecord>()
+		const rowsSignal = signal<readonly FieldRow<unknown>[]>(noRows)
+		// The key of each row of the reference: `dirty` compares a row with the one of its own key.
+		const baselineKeys = signal<readonly string[]>(noStrings)
+
+		const itemsNow = (): readonly unknown[] => {
+			const current = untrack(() => lens.value)
+			if (current === undefined || current === null) return noItems
+			if (!Array.isArray(current)) throw new TypeError(`useFieldArray(form, "${path}"): the value is not an array`)
+			return current
+		}
+		const fresh = (): string => `r${counter++}`
+		/** The keys of `items` from the `key` option; a repeated key is a mistake that fails in development. */
+		const deriveKeys = (items: readonly unknown[]): string[] => {
+			const found: string[] = []
+			const seen = new Set<string>()
+			for (const [index, item] of items.entries()) {
+				let key = String(keyOf!(item))
+				if (seen.has(key)) {
+					if (isDevelopment()) throw new TypeError(`useFieldArray(form, "${path}"): the key "${key}" is repeated (rows ${found.indexOf(key)} and ${index}); \`key\` must be unique`)
+					key = `${key}~${index}`
+				}
+				seen.add(key)
+				found.push(key)
+			}
+			return found
+		}
+
+		const baselineOfRow = (key: string, sub: readonly string[]): unknown => {
+			const at = baselineKeys.value.indexOf(key)
+			if (at < 0) return undefined
+			const list = valueAtPath(baseline.value[root], rest)
+			return valueAtPath(Array.isArray(list) ? list[at] : undefined, sub)
+		}
+
+		/** The field of a row for `sub` (`''` is the row itself), cached by row and subpath. */
+		const rowField = (record: RowRecord, sub: string): FormField<unknown> => {
+			const cached = record.fields.get(sub)
+			if (cached) return cached
+			const segments = sub === '' ? noSegments : sub.split('.')
+			if (segments.some((segment) => segment === '' || segment === '__proto__')) throw new TypeError(`useFieldArray(form, "${path}"): "${sub}" is not a field path of a row`)
+			// `_R` cannot start any other field's segment (an escape is `_` and a lower-case code), and the
+			// key holds no `-`, so the ID of a row never repeats the one of a plain path or of another row.
+			const id = `${formId}-${idSegment(path)}-_R${idSegment(record.key).replaceAll('-', '_19')}${sub === '' ? '' : `-${idSegment(sub)}`}`
+			const spec: FieldSpec = {
+				root,
+				id,
+				name: () => `${path}.${record.index.value}${sub === '' ? '' : `.${sub}`}`,
+				segments: () => [...rest, String(record.index.value), ...segments],
+				baseline: () => baselineOfRow(record.key, segments),
+				row: { alive: () => !record.disposed, hasBaseline: () => untrack(() => baselineKeys.value).includes(record.key) },
+			}
+			if (record.disposed) {
+				// A row that was removed answers from what it last held, and owns nothing.
+				let snapshot!: FormField<unknown>
+				createRoot((release) => {
+					snapshot = untrack(() => buildField(spec))
+					release()
+				})
+				return snapshot
+			}
+			const restore = switchOwner(record.owner)
+			let entry: FormField<unknown>
+			try {
+				entry = buildField(spec)
+			} finally {
+				restore()
+			}
+			record.fields.set(sub, entry)
+			record.ids.push(id)
+			fieldIds.set(id, () => (record.disposed ? undefined : untrack(spec.name)))
+			return entry
+		}
+
+		const createRecord = (key: string, index: number): RowRecord => {
+			const record: RowRecord = { key, index: signal(index), fields: new Map(), ids: [], disposed: false, row: undefined as unknown as FieldRow<unknown>, owner: undefined, release: () => {} }
+			const restore = switchOwner(owner)
+			try {
+				createRoot((release) => {
+					record.release = release
+					record.owner = currentEffectOwner()
+					const whole = rowField(record, '')
+					record.row = Object.freeze({
+						key,
+						index: computed(() => record.index.value),
+						value: whole.value,
+						field: (sub: string) => rowField(record, sub),
+						remove: () => removeKey(key),
+						error: whole.error,
+						errors: whole.errors,
+						touched: whole.touched,
+						dirty: whole.dirty,
+					}) as unknown as FieldRow<unknown>
+				})
+			} finally {
+				restore()
+			}
+			return record
+		}
+
+		const disposeRecord = (record: RowRecord): void => {
+			record.disposed = true
+			for (const id of record.ids) fieldIds.delete(id)
+			try {
+				record.release()
+			} catch (releaseError) {
+				report(releaseError)
+			}
+		}
+
+		/** Makes `next` the keys of the rows: new rows get a record, the ones that left are released. */
+		const setKeys = (next: readonly string[]): void => {
+			if (next.length === keys.length && next.every((key, index) => key === keys[index])) return
+			const staying = new Set(next)
+			for (const [key, record] of records) {
+				if (staying.has(key)) continue
+				disposeRecord(record)
+				records.delete(key)
+			}
+			for (const [index, key] of next.entries()) {
+				const record = records.get(key)
+				if (!record) records.set(key, createRecord(key, index))
+				else if (untrack(() => record.index.value) !== index) record.index.value = index
+			}
+			keys = next.slice()
+			rowsSignal.value = Object.freeze(next.map((key) => records.get(key)!.row))
+		}
+
+		/** A write that did not come from an operation: the keys follow the items by position, or by `key`. */
+		const reconcileItems = (items: readonly unknown[]): void => {
+			setKeys(keyOf ? deriveKeys(items) : items.map((_, index) => keys[index] ?? fresh()))
+		}
+
+		/** Moves the state under `${path}.<index>` to the new index of each row; a row that left loses its state. */
+		const remapRows = (from: readonly string[], to: readonly string[]): void => {
+			const target = new Map<string, number>()
+			for (const [index, key] of to.entries()) target.set(key, index)
+			const moved = from.map((key) => target.get(key))
+			if (from.length === to.length && moved.every((now, index) => now === index)) return
+			const prefix = `${path}.`
+			const remap = (candidate: string): string | undefined => {
+				if (!candidate.startsWith(prefix)) return candidate
+				const tail = candidate.slice(prefix.length)
+				const dot = tail.indexOf('.')
+				const old = arrayIndex(dot === -1 ? tail : tail.slice(0, dot))
+				if (old === undefined || old >= moved.length) return candidate
+				const now = moved[old]
+				if (now === undefined) return undefined
+				return now === old ? candidate : `${prefix}${now}${dot === -1 ? '' : tail.slice(dot)}`
+			}
+			let moves = false
+			const messages: Record<string, readonly string[]> = Object.create(null)
+			for (const [at, list] of Object.entries(untrack(() => store.value))) {
+				const now = remap(at)
+				if (now !== at) moves = true
+				if (now !== undefined) messages[now] = list
+			}
+			if (moves) store.value = Object.keys(messages).length === 0 ? noMessages : Object.freeze(messages)
+			for (const scopes of [serverPaths, changed, blurred]) {
+				const mapped = [...scopes].map(remap)
+				scopes.clear()
+				for (const now of mapped) if (now !== undefined) scopes.add(now)
+			}
+			const touchedNow = untrack(() => touchedPaths.value)
+			const touchedMapped = new Set<string>()
+			let touchedMoves = false
+			for (const at of touchedNow) {
+				const now = remap(at)
+				if (now !== at) touchedMoves = true
+				if (now !== undefined) touchedMapped.add(now)
+			}
+			if (touchedMoves) touchedPaths.value = touchedMapped.size === 0 ? noPaths : touchedMapped
+		}
+
+		/** Writes the new items and keys, with the state of every row that stays following it, as one change. */
+		const apply = (nextItems: unknown[], nextKeys: string[]): void => {
+			const previousItems = itemsNow()
+			const previousKeys = keys
+			const previousRoot = untrack(() => fields[root]!.value)
+			batch(() => {
+				remapRows(previousKeys, nextKeys)
+				// What a validation still running would apply refers to the old indexes.
+				revision++
+				const origin = new Map<string, number>()
+				for (const [index, key] of previousKeys.entries()) origin.set(key, index)
+				const aligned = nextKeys.map((key) => {
+					const at = origin.get(key)
+					return at === undefined ? undefined : previousItems[at]
+				})
+				let before: unknown = aligned
+				if (rest.length > 0) {
+					const written = writeAtPath(previousRoot, rest, 0, aligned, path)
+					before = written === refused ? previousRoot : written
+				}
+				// The array is a change of its own, whatever order its rows end in: it revalidates its message.
+				arrayWrites.set(root, { before, forced: untrack(() => Object.hasOwn(store.value, path)) ? [path] : noSegments })
+				setKeys(nextKeys)
+				try {
+					lens.value = nextItems
+				} finally {
+					if (
+						Object.is(
+							untrack(() => fields[root]!.value),
+							previousRoot,
+						)
+					)
+						arrayWrites.delete(root)
+				}
+			})
+		}
+
+		/** Applies `items`, where `origins[i]` is the old index of the row now at `i`, or `-1` for a new row. */
+		const run = (items: readonly unknown[], origins: readonly number[]): void => {
+			const nextKeys = keyOf ? deriveKeys(items) : origins.map((origin) => (origin >= 0 ? keys[origin]! : fresh()))
+			apply(items.slice(), nextKeys)
+		}
+		/** The current items, with the keys brought up to date with them. */
+		const current = (): readonly unknown[] => {
+			const items = itemsNow()
+			reconcileItems(items)
+			return items
+		}
+		const identity = (length: number): number[] => Array.from({ length }, (_, index) => index)
+		const inRange = (operation: string, index: unknown, max: number): index is number => {
+			if (typeof index === 'number' && Number.isInteger(index) && index >= 0 && index <= max) return true
+			if (isDevelopment()) throw new RangeError(`useFieldArray(form, "${path}").${operation}(): the index ${String(index)} is out of range (0 to ${max})`)
+			return false
+		}
+		const removeAt = (target: number | readonly number[]): void => {
+			const items = current()
+			const doomed = new Set<number>()
+			for (const index of typeof target === 'number' ? [target] : target) if (inRange('remove', index, items.length - 1)) doomed.add(index)
+			if (doomed.size === 0) return
+			const kept = identity(items.length).filter((index) => !doomed.has(index))
+			run(
+				kept.map((index) => items[index]),
+				kept,
+			)
+		}
+		const removeKey = (key: string): void => {
+			current()
+			const at = keys.indexOf(key)
+			if (at >= 0) removeAt(at)
+		}
+
+		const arrayMessages = computed(() => store.value[path] ?? noStrings)
+		const array = Object.freeze({
+			rows: rowsSignal,
+			length: computed(() => rowsSignal.value.length),
+			push: (item: unknown): void => {
+				const items = current()
+				run([...items, item], [...identity(items.length), -1])
+			},
+			prepend: (item: unknown): void => {
+				const items = current()
+				run([item, ...items], [-1, ...identity(items.length)])
+			},
+			insert: (index: number, item: unknown): void => {
+				const items = current()
+				if (!inRange('insert', index, items.length)) return
+				const origins = identity(items.length)
+				origins.splice(index, 0, -1)
+				run([...items.slice(0, index), item, ...items.slice(index)], origins)
+			},
+			remove: removeAt,
+			move: (from: number, to: number): void => {
+				const items = current()
+				if (!inRange('move', from, items.length - 1) || !inRange('move', to, items.length - 1) || from === to) return
+				const origins = identity(items.length)
+				origins.splice(to, 0, ...origins.splice(from, 1))
+				run(
+					origins.map((origin) => items[origin]),
+					origins,
+				)
+			},
+			swap: (a: number, b: number): void => {
+				const items = current()
+				if (!inRange('swap', a, items.length - 1) || !inRange('swap', b, items.length - 1) || a === b) return
+				const origins = identity(items.length)
+				origins[a] = b
+				origins[b] = a
+				run(
+					origins.map((origin) => items[origin]),
+					origins,
+				)
+			},
+			update: (index: number, item: unknown): void => {
+				const items = current()
+				if (!inRange('update', index, items.length - 1)) return
+				run(
+					items.map((existing, at) => (at === index ? item : existing)),
+					identity(items.length),
+				)
+			},
+			replace: (items: readonly unknown[]): void => {
+				if (!Array.isArray(items)) throw new TypeError(`useFieldArray(form, "${path}").replace(): expects an array`)
+				current()
+				run(
+					items,
+					items.map(() => -1),
+				)
+			},
+			error: computed(() => arrayMessages.value[0]),
+			errors: arrayMessages,
+			touched: arrayField.touched,
+			dirty: arrayField.dirty,
+		}) as unknown as FieldArray<unknown>
+
+		// The rows that exist now, with the keys of the reference, which are the same ones by position.
+		reconcileItems(itemsNow())
+		const base = valueAtPath(
+			untrack(() => baseline.value[root]),
+			rest,
+		)
+		const baseItems: readonly unknown[] = Array.isArray(base) ? base : noItems
+		baselineKeys.value = keyOf ? deriveKeys(baseItems) : baseItems.map((_, index) => keys[index] ?? `b${index}`)
+		// A write that does not go through the operations (`form.fields.items.value = …`) moves nothing:
+		// the keys stay with their position, and the state with its index.
+		effect(() => {
+			const value = lens.value
+			untrack(() => reconcileItems(Array.isArray(value) ? value : noItems))
+		})
+		arrayHooks.add({
+			root,
+			reconcile: () => reconcileItems(itemsNow()),
+			renew: () => {
+				const items = itemsNow()
+				setKeys(keyOf ? deriveKeys(items) : items.map(() => fresh()))
+			},
+			rebase: () => {
+				baselineKeys.value = keys.slice()
+			},
+		})
+		arrayCache.set(path, array)
+		return array
 	}
 
 	// In the browser, while the component that made the form is mounted, a control that loses the
@@ -1289,6 +1802,7 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 			}
 		}
 	}
+	arrayFactories.set(form, (path, options) => createArray(path, options))
 	return form
 }
 
@@ -1365,6 +1879,58 @@ type Messages = Readonly<Record<string, readonly string[]>>
 const noMessages: Messages = Object.freeze(Object.create(null) as Record<string, readonly string[]>)
 const noStrings: readonly string[] = Object.freeze([])
 const noFields: ReadonlySet<string> = new Set()
+
+/** What `reset`, `load` and `commit` ask of each field array of a form. */
+interface ArrayHooks {
+	readonly root: string
+	/** Keys that follow the items after a write that is not an operation. */
+	readonly reconcile: () => void
+	/** The rows after the array was replaced: fresh keys, or the ones of the `key` option. */
+	readonly renew: () => void
+	/** The current rows are now the reference rows. */
+	readonly rebase: () => void
+}
+
+/** A row of a field array: its key, its index, the fields built for it and the root that owns them. */
+interface RowRecord {
+	readonly key: string
+	readonly index: Signal<number>
+	readonly fields: Map<string, FormField<unknown>>
+	readonly ids: string[]
+	row: FieldRow<unknown>
+	owner: object | undefined
+	release: () => void
+	disposed: boolean
+}
+
+const noItems: readonly unknown[] = Object.freeze([])
+const noRows: readonly FieldRow<unknown>[] = Object.freeze([])
+/** The field array factory of each form, which `useFieldArray` reaches without a public method on `Form`. */
+const arrayFactories = new WeakMap<object, (path: string, options?: { readonly key?: (item: never) => string | number }) => FieldArray<unknown>>()
+
+/**
+ * The field array of `path` in `form`, always the same object for the same path. Internal: the
+ * public entry point is `useFieldArray`.
+ */
+export function fieldArrayOf<Item>(form: unknown, path: string, options?: { readonly key?: (item: Item) => string | number }): FieldArray<Item> {
+	const factory = form !== null && typeof form === 'object' ? arrayFactories.get(form) : undefined
+	if (!factory) throw new TypeError('useFieldArray() expects the form that useForm() returns')
+	return factory(path, options as { readonly key?: (item: never) => string | number } | undefined) as FieldArray<Item>
+}
+
+/** What a field is made of: where it lives now (a constant path, or a row that moves) and its reference. */
+interface FieldSpec {
+	readonly root: string
+	readonly id: string
+	/** The dotted path now; a row reads its index, so what depends on it follows the row. */
+	readonly name: () => string
+	/** The path below the top-level key, now. */
+	readonly segments: () => readonly string[]
+	/** The reference value (`initial`, `load` or `commit`). */
+	readonly baseline: () => unknown
+	/** A row of a field array: `name` is a getter, and a row that was removed neither writes nor answers. */
+	readonly row?: { readonly alive: () => boolean; readonly hasBaseline: () => boolean }
+}
 
 /** An asynchronous validation in flight: the whole form, or only some of its fields. */
 interface ValidationRun {

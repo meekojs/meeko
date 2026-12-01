@@ -76,6 +76,8 @@ const publicTypeParameters: Readonly<Record<string, Readonly<Record<string, { pa
 		Form: { parameters: 'Values, Result', arguments: 'Values, Result' },
 		FormField: { parameters: 'Value', arguments: 'Value' },
 		FormSubmission: { parameters: 'Result', arguments: 'Result' },
+		FieldArray: { parameters: 'Item', arguments: 'Item' },
+		FieldRow: { parameters: 'Item', arguments: 'Item' },
 	},
 	'@meekojs/meeko': {
 		ElementAttributes: {

@@ -1398,6 +1398,87 @@ useField(form, 'address.city').value.value = 'Cusco' // el mensaje de address.zi
 useField(form, 'address.zip').value.value = '15002' // y ahora desaparece
 ```
 
+#### Filas de un array: `useFieldArray`
+
+Desde `1.15`, `useFieldArray(form, path)` da las operaciones y las filas de un array del formulario: añadir, quitar, mover y pintar cada fila con `each`, con sus mensajes, `touched` y `dirty` siguiendo a su fila. Se autoimporta junto a `useField`, recibe el formulario explícito y devuelve siempre el mismo objeto para la misma ruta. Sus tipos son `FieldArray<Item>` y `FieldRow<Item>` (también autoimportados).
+
+```html
+<!-- app/pages/order.meeko -->
+<script lang="ts">
+	import * as v from 'valibot'
+	const form = useForm({
+		schema: v.object({
+			items: v.pipe(v.array(v.object({ name: v.pipe(v.string(), v.minLength(1, 'Escribe un nombre.')) })), v.minLength(1, 'Añade al menos un elemento.')),
+		}),
+		initial: { items: [{ name: '' }] },
+		submit: (values) => api.orders.post({ body: values }),
+	})
+	const items = useFieldArray(form, 'items')
+</script>
+<template>
+	<form
+		on:submit="form.submit"
+		novalidate
+	>
+		<p if:when="items.error.value">{items.error.value}</p>
+		<fieldset
+			each:of="items.rows.value"
+			each:as="row"
+			each:key="row.key"
+		>
+			<input
+				model="row.field('name').value"
+				bind="row.field('name').attrs.value"
+			/>
+			<p if:when="row.field('name').error.value">{row.field('name').error.value}</p>
+			<button
+				type="button"
+				on:click="row.remove"
+			>
+				Quitar
+			</button>
+		</fieldset>
+		<button
+			type="button"
+			on:click="() => items.push({ name: '' })"
+		>
+			Añadir
+		</button>
+	</form>
+</template>
+```
+
+| Miembro de `FieldArray<Item>`                        | Qué es                                                                                                                                    |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `rows`                                               | `ReadonlySignal<readonly FieldRow<Item>[]>`: las filas actuales, para `each:of="items.rows.value" each:key="row.key"`.                    |
+| `length`                                             | Señal con el número de filas.                                                                                                             |
+| `push(item)`, `prepend(item)`, `insert(index, item)` | Añaden un elemento al final, al principio o en `index` (de `0` a `length`).                                                               |
+| `remove(index \| index[])`                           | Quita una fila o varias.                                                                                                                  |
+| `move(from, to)`, `swap(a, b)`                       | Mueve una fila a una posición o intercambia dos.                                                                                          |
+| `update(index, item)`                                | Sustituye un elemento: la fila conserva su clave.                                                                                         |
+| `replace(items)`                                     | Sustituye todos los elementos.                                                                                                            |
+| `error`, `errors`                                    | El primer mensaje (y todos) cuya ruta es exactamente la del array, como «Añade al menos un elemento.». Los de sus filas son de cada fila. |
+| `touched`, `dirty`                                   | `touched`: el array o algún campo de una fila lo está. `dirty`: el array difiere de su referencia, también si sólo cambió el orden.       |
+
+Cada operación escribe un array nuevo, y un índice fuera de rango lanza un `RangeError` en desarrollo y se ignora en producción. Cada `FieldRow<Item>` es un objeto estable por clave:
+
+| Miembro de `FieldRow<Item>`           | Qué es                                                                                                                                                                            |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `key`                                 | La clave de la fila (cadena), para `each:key`.                                                                                                                                    |
+| `index`                               | `ReadonlySignal<number>`: su posición actual.                                                                                                                                     |
+| `value`                               | Lente del elemento (una señal escribible), para `model`.                                                                                                                          |
+| `field(sub)`                          | El `FormField` de una subruta del elemento (`'name'`, `'address.city'`), tipada contra `Item` y siempre el mismo objeto para la misma fila y subruta.                             |
+| `remove()`                            | Quita esta fila, donde esté ahora.                                                                                                                                                |
+| `error`, `errors`, `touched`, `dirty` | Lo mismo que un campo para la fila entera: el primer mensaje (y todos) de la fila o de sus campos, si alguno está `touched` y si difiere de la fila de su clave en la referencia. |
+
+- **El estado sigue a la fila, no al índice.** Los mensajes (del schema, de un `400` del servidor o de `setError`), `touched` y las marcas del servidor de `items.<i>` se llevan a su nuevo índice con cada operación, en el mismo lote que escribe el array, así que mover, intercambiar, insertar o quitar otras filas no borra ni cambia de fila ningún mensaje. Quitar una fila descarta su estado y libera sus campos (sus `computed` viven en una raíz propia). Los `issues` que llegan después, por índice (`items.2.name` de un `400`, del schema o de `setErrors`), van a la fila que ocupa ese índice entonces. Una escritura que no pasa por las operaciones (`form.fields.items.value = [...]`) no mueve estado: las claves siguen a la posición.
+- **Claves deterministas.** Las filas que existen cuando se crea el array reciben `r0`, `r1`… en orden, las mismas en SSR y al hidratar, y las nuevas siguen el contador. `reset()`, `load()` y `replace()` crean filas nuevas con claves nuevas.
+- **`key`: filas con su propio identificador.** `useFieldArray(form, 'items', { key: (item) => item.id })` usa `String(key(item))` como clave de fila (debe ser única: una repetida lanza un `TypeError` en desarrollo). Con ella, las filas conservan su identidad (y su estado, si su valor no cambió) tras `replace`, `load` y `reset`.
+- **IDs y `name`.** El `id` de un campo de fila depende de la clave y no cambia al reordenar: `${id del formulario}-${array}-_R${clave}-${subruta}`, con la ruta y la subruta codificadas como las de `useField`. El `_R` no puede abrir ningún otro segmento, así que no coincide con el de un campo normal ni de otra fila, y no hay `__` (reservado a las opciones). Así el `<label for>` y el foco sobreviven a `move`, y el `focusout` automático lo lleva a la ruta actual de la fila. El `name` de `attrs` lleva el índice (`items.0.name`), porque el envío nativo necesita el orden, y se actualiza al mover la fila: léelo con `attrs.value` dentro de la plantilla.
+- **`dirty` por clave.** La fila se compara con la fila de la misma clave en la referencia (`initial`, `load` o `commit`): moverla no la marca como modificada, y una fila nueva sí lo está. El array se compara entero, así que cambiar el orden lo marca. `reset()` de un campo de fila lo restaura desde la fila de su clave; si la fila no existe en la referencia, sólo borra su estado.
+- **Un array con error lo revalida.** Si el array muestra un mensaje propio (por ejemplo, «Añade al menos un elemento.»), cada operación lo revalida con las reglas de un cambio, aunque sólo cambiara el orden. Con `validateOn: 'change'`, una operación cuenta como cambio sólo para las filas cuyo valor cambió.
+- **Límites.** `path` es una ruta (de primer nivel o anidada, como `order.items`) cuyo valor es un array y que no cruza ningún índice: `useFieldArray(form, 'items.0.tags')` es un error de tipos (los arrays dentro de filas no se admiten), igual que una ruta que no es un array. `row.field('nope')` es un error de tipos, y `sub` no puede entrar en otro array. Un valor `undefined` o `null` cuenta como un array vacío. El `echo` de la flash de un envío nativo sigue limitado a las claves de primer nivel.
+
 #### Componentes de campo: `FormField`
 
 Desde `1.5`, `form.field(name)` devuelve lo que un componente de campo necesita, sin recibir el formulario entero: un `FormField<Value>` tipado por la clave del campo (`form.field("nmae")` es un error de tipos). Devuelve siempre el mismo objeto para el mismo campo, así que se puede pasar como prop en la plantilla.

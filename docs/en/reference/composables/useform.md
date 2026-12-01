@@ -6,10 +6,13 @@ description: Component form state, with one signal per field, Standard Schema va
 symbols:
   - "@meekojs/meeko/framework#useForm"
   - "@meekojs/meeko/framework#useField"
+  - "@meekojs/meeko/framework#useFieldArray"
 types:
   - "@meekojs/meeko/framework#Form"
   - "@meekojs/meeko/framework#FormSubmission"
   - "@meekojs/meeko/framework#FormField"
+  - "@meekojs/meeko/framework#FieldArray"
+  - "@meekojs/meeko/framework#FieldRow"
 related:
   - "@meekojs/meeko/framework#ClientError"
   - "@meekojs/meeko/server#ApiError"
@@ -130,6 +133,29 @@ const email = useField(form, "email");
 ```
 
 The details (the three `validateOn` modes, the automatic `focusout`, `optionAttrs`, nested paths and SSR state) are in [Field state: `useField`](/en/docs/framework-api#field-state-usefield).
+
+## Array rows with `useFieldArray`
+
+Since `1.15`, `useFieldArray(form, path)` returns a `FieldArray<Item>` for a form path whose value is an array (`"items"`, `"order.items"`; not a path that crosses an index): `rows` (the rows, for `each:of` and `each:key="row.key"`), `length`, the operations `push`, `prepend`, `insert(index, item)`, `remove(index | index[])`, `move(from, to)`, `swap(a, b)`, `update(index, item)` and `replace(items)`, and the array's own state (`error`, `errors`, `touched`, `dirty`). Each `FieldRow<Item>` has `key`, `index` (a signal), `value` (a lens of the item), `field(sub)` (a `FormField` of a subpath of the item) and `remove()`. Messages, `touched` and `dirty` follow their row when rows are moved, inserted or removed; keys are `r0`, `r1`… (the same in SSR and when hydrating) or, with `{ key: (item) => item.id }`, the item's own.
+
+```html
+<script lang="ts">
+const form = useForm({ initial: { items: [{ name: "" }] }, submit: (values) => api.orders.post({ body: values }) });
+const items = useFieldArray(form, "items");
+</script>
+
+<template>
+  <form on:submit="form.submit">
+    <fieldset each:of="items.rows.value" each:as="row" each:key="row.key">
+      <input model="row.field('name').value" bind="row.field('name').attrs.value">
+      <button type="button" on:click="row.remove">Remove</button>
+    </fieldset>
+    <button type="button" on:click="() => items.push({ name: '' })">Add</button>
+  </form>
+</template>
+```
+
+The details (per-row state, keys, IDs versus `name`, `dirty` by key and limits) are in [Array rows: `useFieldArray`](/en/docs/framework-api#array-rows-usefieldarray).
 
 ## Examples
 

@@ -1402,6 +1402,87 @@ useField(form, 'address.city').value.value = 'Cusco' // the message of address.z
 useField(form, 'address.zip').value.value = '15002' // and now it goes
 ```
 
+#### Array rows: `useFieldArray`
+
+Since `1.15`, `useFieldArray(form, path)` gives the operations and the rows of an array of the form: add, remove, move and render each row with `each`, with its messages, `touched` and `dirty` following the row. It is auto-imported next to `useField`, takes the form explicitly and always returns the same object for the same path. Its types are `FieldArray<Item>` and `FieldRow<Item>` (also auto-imported).
+
+```html
+<!-- app/pages/order.meeko -->
+<script lang="ts">
+	import * as v from 'valibot'
+	const form = useForm({
+		schema: v.object({
+			items: v.pipe(v.array(v.object({ name: v.pipe(v.string(), v.minLength(1, 'Enter a name.')) })), v.minLength(1, 'Add at least one item.')),
+		}),
+		initial: { items: [{ name: '' }] },
+		submit: (values) => api.orders.post({ body: values }),
+	})
+	const items = useFieldArray(form, 'items')
+</script>
+<template>
+	<form
+		on:submit="form.submit"
+		novalidate
+	>
+		<p if:when="items.error.value">{items.error.value}</p>
+		<fieldset
+			each:of="items.rows.value"
+			each:as="row"
+			each:key="row.key"
+		>
+			<input
+				model="row.field('name').value"
+				bind="row.field('name').attrs.value"
+			/>
+			<p if:when="row.field('name').error.value">{row.field('name').error.value}</p>
+			<button
+				type="button"
+				on:click="row.remove"
+			>
+				Remove
+			</button>
+		</fieldset>
+		<button
+			type="button"
+			on:click="() => items.push({ name: '' })"
+		>
+			Add
+		</button>
+	</form>
+</template>
+```
+
+| `FieldArray<Item>` member                            | What it is                                                                                                                               |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `rows`                                               | `ReadonlySignal<readonly FieldRow<Item>[]>`: the current rows, for `each:of="items.rows.value" each:key="row.key"`.                      |
+| `length`                                             | Signal with the number of rows.                                                                                                          |
+| `push(item)`, `prepend(item)`, `insert(index, item)` | Add an item at the end, at the start or at `index` (from `0` to `length`).                                                               |
+| `remove(index \| index[])`                           | Removes one row or several.                                                                                                              |
+| `move(from, to)`, `swap(a, b)`                       | Moves a row to a position, or swaps two.                                                                                                 |
+| `update(index, item)`                                | Replaces an item: the row keeps its key.                                                                                                 |
+| `replace(items)`                                     | Replaces every item.                                                                                                                     |
+| `error`, `errors`                                    | The first message (and all of them) whose path is exactly the array's, such as "Add at least one item.". Their rows' belong to each row. |
+| `touched`, `dirty`                                   | `touched`: the array or a field of a row is. `dirty`: the array differs from its reference, also when only the order changed.            |
+
+Each operation writes a new array, and an index out of range throws a `RangeError` in development and is ignored in production. Each `FieldRow<Item>` is one stable object per key:
+
+| `FieldRow<Item>` member               | What it is                                                                                                                                                                                            |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `key`                                 | The row's key (a string), for `each:key`.                                                                                                                                                             |
+| `index`                               | `ReadonlySignal<number>`: its current position.                                                                                                                                                       |
+| `value`                               | A lens of the item (a writable signal), for `model`.                                                                                                                                                  |
+| `field(sub)`                          | The `FormField` of a subpath of the item (`'name'`, `'address.city'`), typed against `Item` and always the same object for the same row and subpath.                                                  |
+| `remove()`                            | Removes this row, wherever it is now.                                                                                                                                                                 |
+| `error`, `errors`, `touched`, `dirty` | What a field has, for the whole row: the first message (and all of them) of the row or its fields, whether any of them is `touched`, and whether it differs from the row of its key in the reference. |
+
+- **State follows the row, not the index.** Messages (from the schema, a server `400` or `setError`), `touched` and the server marks of `items.<i>` move to their new index with every operation, in the same batch that writes the array, so moving, swapping, inserting or removing other rows never clears a message or hands it to another row. Removing a row drops its state and releases its fields (their `computed` live in a root of their own). Issues that arrive later by index (`items.2.name` from a `400`, the schema or `setErrors`) go to the row at that index then. A write that does not go through the operations (`form.fields.items.value = [...]`) moves no state: keys follow the position.
+- **Deterministic keys.** The rows that exist when the array is created get `r0`, `r1`… in order, the same in SSR and when hydrating, and new rows continue the counter. `reset()`, `load()` and `replace()` create new rows with new keys.
+- **`key`: rows with their own id.** `useFieldArray(form, 'items', { key: (item) => item.id })` uses `String(key(item))` as the row key (it must be unique: a repeated one throws a `TypeError` in development). With it, rows keep their identity (and their state, if their value did not change) across `replace`, `load` and `reset`.
+- **IDs and `name`.** A row field's `id` depends on the key and does not change when rows are reordered: `${form id}-${array}-_R${key}-${subpath}`, with the path and subpath encoded like `useField`'s. `_R` cannot open any other segment, so the id never matches a plain field's or another row's, and holds no `__` (reserved for options). So `<label for>` and focus survive `move`, and the automatic `focusout` leads it to the row's current path. The `name` in `attrs` carries the index (`items.0.name`), because the native submission needs the order, and it updates when the row moves: read it through `attrs.value` inside the template.
+- **`dirty` by key.** A row is compared with the row of the same key in the reference (`initial`, `load` or `commit`): moving it does not mark it as modified, and a new row is. The array is compared whole, so a change of order marks it. A row field's `reset()` restores it from the row of its key; if the row is not in the reference, it only clears its state.
+- **An array with an error revalidates it.** If the array shows a message of its own (for example, "Add at least one item."), every operation revalidates it with the rules of a change, even when only the order changed. With `validateOn: 'change'`, an operation counts as a change only for the rows whose value changed.
+- **Limits.** `path` is a path (top-level or nested, like `order.items`) whose value is an array and that crosses no index: `useFieldArray(form, 'items.0.tags')` is a type error (arrays inside rows are not supported), and so is a path that is not an array. `row.field('nope')` is a type error, and `sub` cannot enter another array. An `undefined` or `null` value counts as an empty array. The `echo` of a native submission's flash stays limited to top-level keys.
+
 #### Field components: `FormField`
 
 Since `1.5`, `form.field(name)` returns what a field component needs, without receiving the entire form: a `FormField<Value>` typed by the field key (`form.field("nmae")` is a type error). It always returns the same object for the same field, so you can pass it as a prop in the template.
