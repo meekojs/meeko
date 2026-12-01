@@ -43,7 +43,7 @@ La base recomendada de JavaScript también se aplica a los scripts de los lengua
 
 Se excluyen por defecto `**/node_modules/**`, `**/dist/**`, `**/.meeko/**`, `**/*.d.meeko.ts` y `**/*.generated.ts`. `ignores` añade patrones a esa lista. No se ignoran los componentes `*.meeko`.
 
-Las reglas personalizadas se aplican por ámbito: las del núcleo a los lenguajes habilitados, las `@typescript-eslint/*` a TS y/o Meeko, y las `meeko/*` a los componentes, salvo `meeko/rules-of-composables`, que se aplica a todos los lenguajes habilitados. El namespace `perfectionist/*` se admite salvo con `perfectionist: false`, y `unused-imports/*` requiere `unusedImports: true`; ambos se aplican a los lenguajes habilitados. Seleccionar una regla de un namespace desactivado produce un error; desactivar todos los lenguajes también produce un error. `typescript: false` permite incorporar tu propio preset TypeScript mientras mantienes Meeko.
+Las reglas personalizadas se aplican por ámbito: las del núcleo a los lenguajes habilitados, las `@typescript-eslint/*` a TS y/o Meeko, y las `meeko/*` a los componentes, salvo `meeko/rules-of-composables` y `meeko/ui-color-tokens`, que se aplican a todos los lenguajes habilitados. El namespace `perfectionist/*` se admite salvo con `perfectionist: false`, y `unused-imports/*` requiere `unusedImports: true`; ambos se aplican a los lenguajes habilitados. Seleccionar una regla de un namespace desactivado produce un error; desactivar todos los lenguajes también produce un error. `typescript: false` permite incorporar tu propio preset TypeScript mientras mantienes Meeko.
 
 Los nombres y las opciones de reglas están tipados: una regla desconocida, un nivel inválido o `['error', { allow: true }]` en una regla Meeko sin opciones fallan al comprobar `eslint.config.ts`. Los tipos del núcleo vienen de la API pública de ESLint. Los tipos TypeScript-ESLint son un snapshot reproducible de los `meta.schema` públicos de la versión fijada, generado mediante `pnpm types:generate`. Representan la forma, claves y enums del esquema; límites numéricos, expresiones regulares y combinaciones semánticas se validan por ESLint en ejecución. Perfectionist publica tipos de opciones precisos desde su entrada pública y el helper los reutiliza directamente. Las opciones de unused-imports reutilizan el snapshot de `no-unused-vars`; las pruebas comprueban que ambos esquemas públicos siguen siendo idénticos. El generador no forma parte del código que carga el consumidor.
 
@@ -296,15 +296,16 @@ Los imports y locales del bloque servidor permanecen en su ámbito. Una referenc
 
 ## Reglas propias
 
-| Regla                                                                                            | Nivel recomendado | Corrección                                   |
-| ------------------------------------------------------------------------------------------------ | ----------------- | -------------------------------------------- |
-| [`meeko/button-has-type`](../packages/eslint-plugin/docs/rules/button-has-type.md)               | warning           | Suggestions para elegir `button` o `submit`. |
-| [`meeko/html-self-closing`](../packages/eslint-plugin/docs/rules/html-self-closing.md)           | optativo          | Autofix de `<div></div>` a `<div />`.        |
-| [`meeko/no-autofocus`](../packages/eslint-plugin/docs/rules/no-autofocus.md)                     | warning           | Suggestion para quitar el atributo.          |
-| [`meeko/order-macros`](../packages/eslint-plugin/docs/rules/order-macros.md)                     | optativo          | Autofix conservador de macros consecutivas.  |
-| [`meeko/order-sections`](../packages/eslint-plugin/docs/rules/order-sections.md)                 | optativo          | Orden de secciones del componente.           |
-| [`meeko/prefer-static-bindings`](../packages/eslint-plugin/docs/rules/prefer-static-bindings.md) | optativo          | Simplifica bindings literales equivalentes.  |
-| [`meeko/prefer-ui-components`](../packages/eslint-plugin/docs/rules/prefer-ui-components.md)     | optativo          | Sin corrección: indica el componente de UI.  |
+| Regla                                                                                            | Nivel recomendado | Corrección                                                      |
+| ------------------------------------------------------------------------------------------------ | ----------------- | --------------------------------------------------------------- |
+| [`meeko/button-has-type`](../packages/eslint-plugin/docs/rules/button-has-type.md)               | warning           | Suggestions para elegir `button` o `submit`.                    |
+| [`meeko/html-self-closing`](../packages/eslint-plugin/docs/rules/html-self-closing.md)           | optativo          | Autofix de `<div></div>` a `<div />`.                           |
+| [`meeko/no-autofocus`](../packages/eslint-plugin/docs/rules/no-autofocus.md)                     | warning           | Suggestion para quitar el atributo.                             |
+| [`meeko/order-macros`](../packages/eslint-plugin/docs/rules/order-macros.md)                     | optativo          | Autofix conservador de macros consecutivas.                     |
+| [`meeko/order-sections`](../packages/eslint-plugin/docs/rules/order-sections.md)                 | optativo          | Orden de secciones del componente.                              |
+| [`meeko/prefer-static-bindings`](../packages/eslint-plugin/docs/rules/prefer-static-bindings.md) | optativo          | Simplifica bindings literales equivalentes.                     |
+| [`meeko/prefer-ui-components`](../packages/eslint-plugin/docs/rules/prefer-ui-components.md)     | optativo          | Sin corrección: indica el componente de UI.                     |
+| [`meeko/ui-color-tokens`](../packages/eslint-plugin/docs/rules/ui-color-tokens.md)               | optativo          | Autofix de los nombres de color antiguos con equivalente único. |
 
 Las suggestions de `button-has-type` y `no-autofocus` requieren una elección explícita: no cambian el comportamiento de un formulario o el foco mediante `eslint --fix`.
 
