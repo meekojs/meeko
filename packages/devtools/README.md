@@ -27,6 +27,7 @@ El resultado aparece en `packages/devtools/artifacts/meeko-devtools-1.0.0.zip`, 
 - La línea de tiempo muestra el componente, el archivo `.meeko`, la señal y el valor posterior. Permite filtrar sólo señales o la instancia seleccionada. Pulsa un evento para volver a una instancia que siga activa. Los eventos conservan su origen después del desmontaje.
 - Cada evento de señal indica qué la escribió: «Escrita en `archivo:línea:columna`» para una asignación `.value` del archivo `.meeko` (script o handler `on:`) o «Escrita desde DevTools» para una edición. Al desplegarlo se ven las lecturas que dependían de ella, con línea, columna y tipo: texto, atributo, `computed`, condición (`if:when`), lista (`each:of`) o prop de un componente hijo.
 - Permite seleccionar una instancia, resaltar su DOM y activar o desactivar su breakpoint.
+- **Meeko Color** (panel lateral de Elements): mide el contraste del elemento seleccionado (`$0`) y se actualiza al cambiar la selección, sin sondeo. Muestra el texto y el fondo efectivo (se recorren los ascendientes, se componen los fondos translúcidos y un canvas resuelve `color-mix()`, `oklab()` y `light-dark()` a sRGB), la razón WCAG 2 con su veredicto para 4,5:1, 3:1 (AA texto grande y componentes) y 7:1, la superficie `ui-surface*` más cercana con su `--ui-surface`, el tono `tone-*` con `--ui-tone-9/11/contrast`, el anillo de foco y los tokens del contexto (`--ui-foreground`, `--ui-foreground-muted`, `--ui-border-strong`, `--ui-accent-9/11`, `--ui-focus`) con muestras y su razón sobre la superficie. En una página sin `@meekojs/ui` sólo mide el texto. Un fondo con imagen o degradado se avisa como aproximado; la opacidad y los filtros no se tienen en cuenta. Véase [Color y contraste](../../docs/devtools.md#color-y-contraste).
 - Soporta navegación por teclado en la lista con flechas arriba y abajo.
 - Usa los colores de Meeko, los mismos que el panel dentro de la página (`devtools: true` en `meeko.config.ts`), y sigue el tema claro u oscuro de Chrome DevTools.
 
@@ -49,7 +50,7 @@ pnpm run devtools:check
 pnpm -F meeko-devtools-extension run test:installed
 ```
 
-`devtools:check` ejecuta `protocol.test.js`, `protocol-types.test.js` y `layout.test.js`, y después `tsc` con `checkJs` sobre la extensión.
+`devtools:check` ejecuta `protocol.test.js`, `protocol-types.test.js`, `layout.test.js` y `color.test.js` (la lógica pura de contraste, el recolector de la página con un DOM simulado y, si hay Chrome y `playwright-core`, el panel lateral contra una página real con `$0`, el cambio de selección y la ausencia de sondeo), y después `tsc` con `checkJs` sobre la extensión.
 
 Los tipos del protocolo no se escriben a mano en la extensión. `types/protocol.d.ts` se genera desde `packages/meeko/src/devtools-protocol.ts`, y `protocol.js` y `panel.js` los importan mediante JSDoc. Después de cambiar el protocolo, regenera la copia con:
 

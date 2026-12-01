@@ -79,6 +79,7 @@ These events do not include the resolved URL, query, fragment, parameters, heade
    - review the instance's `useForm` forms under **Formularios** (forms; see [Forms](#forms));
    - use **Resaltar** to locate the instance on the page;
    - enable the breakpoint and trigger a signal update.
+4. In the **Elements** panel, the **Meeko Color** sidebar pane measures the contrast of the selected element (see [Color and contrast](#color-and-contrast)).
 
 The extension queries the inspected page's hook. It needs no account, remote service, host permissions or content scripts. It uses the same colors as the in-page panel and follows Chrome DevTools' light or dark theme. Its version (`1.0.0`) is independent of the npm package version; installation, packaging and tests are described in [`packages/devtools/README.md`](../../packages/devtools/README.md).
 
@@ -155,6 +156,17 @@ Since `1.15`, every `useForm` that runs inside a hydrated component appears unde
 Changes to a form notify subscribers like a signal's, batched into one task, so typing in a field does not repaint the panel more than once. Values are bounded copies with the same limits as the rest of the snapshot; messages, paths and keys are limited to 200 entries and 500 characters per text.
 
 It works only in development: `useForm` registers the form with the component that created it when that component hydrates in the browser, and unregisters it when the component unmounts. A form created outside a component or in a render that only produces HTML (SSR) is not registered. A production build includes none of this registry.
+
+## Color and contrast
+
+The Chrome extension adds a **Meeko Color** sidebar pane to the **Elements** panel with the contrast of the selected element (`$0`). It only exists in the extension: it does not read the hook or need `devtools: true`, because it measures computed styles, and it works on any page. It updates when the selection changes in Elements (or with **Actualizar**, refresh, for example after switching theme); it does not poll the page or observe its DOM. It shows:
+
+- **Text contrast** (**Contraste del texto**): the text color and the effective background (ancestors are walked and translucent backgrounds composited; `color-mix()`, `oklab()` and `light-dark()` are resolved to sRGB with a canvas), the WCAG 2 ratio and its verdict for AA normal text (4.5:1), AA large text and UI components (3:1) and AAA (7:1). Large text is 24 px or more, or 18.66 px bold; the level that applies to the element is highlighted. The ratio is rounded down: 4.49 does not meet 4.5.
+- **Surface** (**Superficie**): the nearest `ui-surface*` class (`ui-surface-solid`, `-soft`, `-subtle`, `-neutral`, `-raised` or `ui-surface`), which element it is and its `--ui-surface`. Without a surface of its own it reports the page.
+- **Tone** (**Tono**): the nearest `tone-*` class and its `--ui-tone-9`, `--ui-tone-11` and `--ui-tone-contrast`, with their ratios: the tone's fill and text on the surface, and `tone-contrast` on `tone-9`.
+- **Context** (**Contexto**): `--ui-foreground` (4.5:1), `--ui-foreground-muted` (4.5:1), `--ui-border-strong` (3:1), `--ui-accent-9` (3:1), `--ui-accent-11` (4.5:1) and the focus ring `--ui-focus` (3:1), each with a swatch and its ratio on the surface, plus the element's current outline if it has one.
+
+A page without `@meekojs/ui` (no `--ui-surface`) shows only the text part. Limits: a background with an image or gradient does not resolve to a color and the pane warns that the measurement is approximate; element opacity and filters are not taken into account; text over another overlapping element is not detected; and `light-dark()` inside a custom property is resolved with the element's color scheme.
 
 ## Editor bridge
 

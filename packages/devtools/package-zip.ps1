@@ -26,6 +26,10 @@ $files = @(
   'panel.html',
   'panel.js',
   'panel.css',
+  'color.html',
+  'color.js',
+  'color-panel.js',
+  'color.css',
   'protocol.js',
   'meeko-logo.png',
   'README.md'

@@ -75,6 +75,7 @@ Estos eventos no incluyen la URL resuelta, query, fragmento, parámetros, cabece
    - revisa los formularios de `useForm` de la instancia en **Formularios** (véase [Formularios](#formularios));
    - usa **Resaltar** para ubicar la instancia en la página;
    - activa el punto de parada y provoca una actualización de su señal.
+4. En el panel **Elements**, el panel lateral **Meeko Color** mide el contraste del elemento seleccionado (véase [Color y contraste](#color-y-contraste)).
 
 La extensión consulta el hook de la página inspeccionada. No necesita cuenta, servicio remoto, permisos de host ni scripts de contenido. Usa los mismos colores que el panel dentro de la página y sigue el tema claro u oscuro de Chrome DevTools. Su versión (`1.0.0`) es independiente de la del paquete npm; la instalación, el empaquetado y las pruebas se describen en [`packages/devtools/README.md`](../packages/devtools/README.md).
 
@@ -151,6 +152,17 @@ Desde `1.15`, cada `useForm` que se ejecuta dentro de un componente hidratado ap
 Los cambios de un formulario avisan a los suscriptores como los de una señal, agrupados en una tarea, así que escribir en un campo no repinta el panel más de una vez. Los valores son copias acotadas, con los mismos límites que el resto de la captura; los mensajes, rutas y claves se acotan a 200 entradas y 500 caracteres por texto.
 
 Funciona sólo en desarrollo: `useForm` registra el formulario en el componente que lo creó cuando el componente se hidrata en el navegador y lo da de baja al desmontarse. Un formulario creado fuera de un componente o en un render que sólo produce HTML (SSR) no se registra. Un build de producción no incluye nada de este registro.
+
+## Color y contraste
+
+La extensión de Chrome añade al panel **Elements** un panel lateral, **Meeko Color**, con el contraste del elemento seleccionado (`$0`). Sólo existe en la extensión: no lee el hook ni necesita `devtools: true`, porque mide estilos calculados, y funciona en cualquier página. Se actualiza al cambiar la selección en Elements (o con **Actualizar**, por ejemplo tras cambiar el tema); no sondea la página ni observa su DOM. Muestra:
+
+- **Contraste del texto**: el color de texto y el fondo efectivo (se recorren los ascendientes y se componen los fondos translúcidos; `color-mix()`, `oklab()` y `light-dark()` se resuelven a sRGB con un canvas), la razón WCAG 2 y su veredicto para AA texto normal (4,5:1), AA texto grande y componentes de interfaz (3:1) y AAA (7:1). El texto grande es el de 24 px o más, o 18,66 px en negrita; el nivel que le corresponde al elemento aparece resaltado. La razón se redondea hacia abajo: 4,49 no cumple 4,5.
+- **Superficie**: la clase `ui-surface*` más cercana (`ui-surface-solid`, `-soft`, `-subtle`, `-neutral`, `-raised` o `ui-surface`), qué elemento es y su `--ui-surface`. Sin superficie propia indica la página.
+- **Tono**: la clase `tone-*` más cercana y sus `--ui-tone-9`, `--ui-tone-11` y `--ui-tone-contrast`, con su razón: el relleno y el texto del tono sobre la superficie, y `tone-contrast` sobre `tone-9`.
+- **Contexto**: `--ui-foreground` (4,5:1), `--ui-foreground-muted` (4,5:1), `--ui-border-strong` (3:1), `--ui-accent-9` (3:1), `--ui-accent-11` (4,5:1) y el anillo de foco `--ui-focus` (3:1), cada uno con su muestra y su razón sobre la superficie, y el contorno que el elemento tiene en ese momento si lo hay.
+
+Una página sin `@meekojs/ui` (sin `--ui-surface`) sólo muestra la parte del texto. Límites: un fondo con imagen o degradado no se resuelve a un color y se avisa de que la medición es aproximada; la opacidad del elemento y los filtros no se tienen en cuenta; un color de texto sobre otro elemento superpuesto no se detecta; y `light-dark()` dentro de una propiedad personalizada se resuelve con el esquema de color del elemento.
 
 ## Puente del editor
 

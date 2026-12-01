@@ -13,3 +13,9 @@ chrome.devtools.panels.create('Meeko', 'meeko-logo.png', 'panel.html', (panel) =
 		panelWindow?.postMessage({ source: 'meeko-devtools', visible: false }, panelWindow.location.origin)
 	})
 })
+
+// Contraste del elemento seleccionado: un panel lateral de Elements que se actualiza al cambiar la selección.
+chrome.devtools.panels.elements.createSidebarPane('Meeko Color', (sidebar) => {
+	document.documentElement.dataset.meekoColorSidebarRegistered = 'true'
+	sidebar.setPage('color.html')
+})
