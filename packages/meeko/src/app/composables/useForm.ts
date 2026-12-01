@@ -13,6 +13,7 @@ import { actionPathname, formStateKey, parseFormFlash } from '../../shared/form-
  */
 import { createBrowserClientOptions } from '../runtime/browser-clients'
 import { componentErrorReporter } from '../runtime/component-errors'
+import { createDevtoolsFormWatch, devtoolsOutcome } from '../runtime/devtools-forms'
 import { formFlashKey } from '../runtime/form-flash'
 import { setupPhase, whenMounted } from '../runtime/lifecycle'
 import { findState } from '../runtime/state'
@@ -767,6 +768,9 @@ export function useForm<S extends FormSchema<object, unknown>, Action extends Fo
 export function useForm<Values extends object, Action extends FormAction>(options: ActionFormOptions<Values, Action> & DefaultSubmitGuard<Action> & { readonly schema?: undefined }): Form<Values, DefaultResult<Action>>
 export function useForm(options: Omit<FormOptions<Record<string, unknown>, unknown, unknown>, 'submit' | 'action'> & { readonly submit?: ((values: unknown) => unknown) | undefined; readonly action?: string | undefined; readonly schema?: FormSchema | undefined }): Form<Record<string, unknown>, unknown> {
 	const { schema, initial } = options
+	// Meeko DevTools follows the form in development only. `import.meta.env?.DEV` is the exact text a
+	// bundler replaces, so a production build drops the watch, every `watch?.` call and its module.
+	const watch = ((import.meta as { env?: { DEV?: boolean } }).env?.DEV ?? isDevelopment()) ? createDevtoolsFormWatch() : undefined
 	const validateOn = options.validateOn ?? 'submit'
 	// The configured mode of each path of `fieldValidateOn`; anything else is not a mode.
 	const fieldModes = new Map<string, ValidateMode>()
@@ -1241,6 +1245,7 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 				submitting.value = false
 			})
 		}
+		watch?.outcome(devtoolsOutcome(outcome))
 		if (options.focusInvalid && !outcome.ok && outcome.reason === 'invalid') focusFirstInvalid(container ?? null)
 		return outcome
 	}
@@ -1268,6 +1273,7 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 			store.value = noMessages
 			touchedPaths.value = noPaths
 			submitCount.value = 0
+			watch?.outcome(null)
 			error.value = null
 			failure.value = null
 			submitted.value = false
@@ -1293,6 +1299,7 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 			store.value = noMessages
 			touchedPaths.value = noPaths
 			submitCount.value = 0
+			watch?.outcome(null)
 			error.value = null
 			failure.value = null
 			submitted.value = false
@@ -1817,11 +1824,13 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 			},
 		}
 		arrayHooks.add(hook)
+		const unwatch = watch?.addArray({ path: place.path, rows: () => rowsSignal.value })
 		return {
 			array,
 			dispose: () => {
 				if (disposed) return
 				disposed = true
+				unwatch?.()
 				stop()
 				arrayHooks.delete(hook)
 				for (const record of records.values()) disposeRecord(record)
@@ -1929,6 +1938,74 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 		}
 	}
 	arrayFactories.set(form, (path, options) => createArray(path, options))
+	if (watch) {
+		watch.attach({
+			form,
+			track: () => {
+				for (const key of keys) void fields[key]!.value
+				void store.value
+				void error.value
+				void touchedPaths.value
+				void baseline.value
+				void submitCount.value
+				void pending.value
+				void submitting.value
+				void submitted.value
+				void runs.value
+				void watch.lastOutcome.value
+				for (const info of watch.arrays()) void info.rows()
+			},
+			read: () =>
+				untrack(() => {
+					const current = values()
+					const base = baseline.value
+					// Each path that differs from the reference by position; the rows of a field array by key.
+					const differing = new Set<string>()
+					for (const key of keys) {
+						const found = [key]
+						collectPaths(current[key], key, 1, found)
+						collectPaths(base[key], key, 1, found)
+						for (const path of found) {
+							const rest = path === key ? noSegments : path.slice(key.length + 1).split('.')
+							if (!sameValue(valueAtPath(current[key], rest), valueAtPath(base[key], rest))) differing.add(path)
+						}
+					}
+					const arrays: Record<string, string[]> = Object.create(null)
+					for (const info of [...watch.arrays()].sort((left, right) => left.path().length - right.path().length)) {
+						const path = info.path()
+						const rows = info.rows()
+						arrays[path] = rows.map((row) => row.key)
+						for (const candidate of [...differing]) if (candidate.startsWith(`${path}.`)) differing.delete(candidate)
+						for (const row of rows) if (row.dirty.value) differing.add(`${path}.${row.index.value}`)
+					}
+					const messages: Record<string, readonly string[]> = Object.create(null)
+					for (const [path, list] of Object.entries(store.value)) messages[path] = list
+					const modes: Record<string, ValidateMode> = Object.create(null)
+					for (const [path, mode] of fieldModes) modes[path] = mode
+					return {
+						values: current,
+						messages,
+						error: error.value,
+						touched: [...touchedPaths.value].sort(),
+						dirty: [...differing].sort(),
+						submitCount: submitCount.value,
+						validating: validating.value,
+						submitting: submitting.value,
+						pending: pending.value,
+						submitted: submitted.value,
+						lastOutcome: watch.lastOutcome.value,
+						validateOn,
+						fieldValidateOn: modes,
+						action: options.action,
+						arrays,
+					}
+				}),
+			validate: () => {
+				void validate()
+			},
+			reset: () => reset(),
+		})
+	}
 	return form
 }
 

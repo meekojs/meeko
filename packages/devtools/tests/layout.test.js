@@ -51,7 +51,39 @@ test('el panel permanece legible y sin desbordamiento horizontal en DevTools est
 			const page = await browser.newPage({ viewport: { width, height: 740 } })
 			await page.addInitScript(() => {
 				const instances = [
-					{ id: 'meeko-1', componentId: 'counter', name: 'Counter', file: '/src/Counter.meeko', props: { caption: 'Un valor largo para validar que las propiedades no ensanchan el panel' }, signals: { count: 1 }, parentId: null, childIds: ['meeko-2'], status: 'mounted', breakpoint: false },
+					{
+						id: 'meeko-1',
+						componentId: 'counter',
+						name: 'Counter',
+						file: '/src/Counter.meeko',
+						props: { caption: 'Un valor largo para validar que las propiedades no ensanchan el panel' },
+						signals: { count: 1 },
+						parentId: null,
+						childIds: ['meeko-2'],
+						status: 'mounted',
+						breakpoint: false,
+						forms: [
+							{
+								id: 'form-1',
+								label: 'contactoConUnNombreMuyLargoParaProbarElAncho',
+								values: { name: 'Ana', email: 'sin-arroba', items: [{ label: 'uno' }] },
+								messages: { email: ['Falta la arroba.', 'Falta el punto.'] },
+								error: null,
+								touched: ['email'],
+								dirty: ['email', 'name'],
+								submitCount: 1,
+								validating: false,
+								submitting: false,
+								pending: false,
+								submitted: false,
+								lastOutcome: { status: 'invalid', message: 'Revisa los datos.' },
+								validateOn: 'blur',
+								fieldValidateOn: { email: 'change' },
+								action: '/contact',
+								arrays: { items: ['r0'] },
+							},
+						],
+					},
 					{ id: 'meeko-2', componentId: 'counter', name: 'Counter', file: '/src/Counter.meeko', props: {}, signals: { count: 2 }, parentId: 'meeko-1', childIds: [], status: 'mounted', breakpoint: false },
 				]
 				let selectedId = 'meeko-1'
@@ -79,6 +111,23 @@ test('el panel permanece legible y sin desbordamiento horizontal en DevTools est
 						selectedId = id
 					},
 					highlight: () => {},
+					validateForm: (id, formId) => {
+						const form = instances.find((item) => item.id === id)?.forms?.find((item) => item.id === formId)
+						if (!form) return { ok: false, error: 'Unknown form' }
+						form.messages = { name: ['Escribe un nombre.'], ...form.messages }
+						form.touched = ['email', 'name']
+						return { ok: true }
+					},
+					resetForm: (id, formId) => {
+						const form = instances.find((item) => item.id === id)?.forms?.find((item) => item.id === formId)
+						if (!form) return { ok: false, error: 'Unknown form' }
+						form.messages = {}
+						form.touched = []
+						form.dirty = []
+						form.lastOutcome = null
+						form.submitCount = 0
+						return { ok: true }
+					},
 					setBreakpoint: (id, enabled) => {
 						const instance = instances.find((item) => item.id === id)
 						if (instance) instance.breakpoint = enabled
@@ -138,6 +187,26 @@ test('el panel permanece legible y sin desbordamiento horizontal en DevTools est
 			await page.locator('#edit-message', { hasText: 'Señal count actualizada.' }).waitFor()
 			assert.match(await page.locator('#signals-value').innerText(), /"total": 5/)
 			await page.locator('#event-list .event-write', { hasText: 'Escrita desde DevTools' }).waitFor()
+			// The forms of `useForm`: values tree with marks, every message by path, counters, flags and commands.
+			assert.equal(await page.locator('#forms-section').isVisible(), true)
+			assert.equal(await page.locator('#form-count').textContent(), '1')
+			const card = page.locator('.form-card')
+			assert.match(await card.locator('.form-head h4').innerText(), /^contactoConUnNombre/)
+			assert.match(await card.locator('.form-facts').innerText(), /Envíos\s+1/)
+			assert.match(await card.locator('.form-facts').innerText(), /Último resultado\s+Datos no válidos: Revisa los datos\./)
+			assert.match(await card.locator('.form-facts').innerText(), /Validación\s+al salir del campo/)
+			assert.match(await card.locator('.form-facts').innerText(), /Por campo\s+email: al cambiar/)
+			assert.match(await card.locator('.form-facts').innerText(), /Filas de items\s+r0/)
+			assert.match(await card.locator('.form-messages').innerText(), /email\s+Falta la arroba\. · Falta el punto\./)
+			assert.equal(await card.locator('.form-tree li.has-message').count(), 1)
+			assert.match(await card.locator('.form-tree li[data-path="email"]').first().innerText(), /email: "sin-arroba".*mensaje.*tocado.*cambiado/s)
+			await card.getByRole('button', { name: 'Validar el formulario' }).click()
+			await card.locator('.form-note', { hasText: 'Validación iniciada.' }).waitFor()
+			await card.locator('.form-messages', { hasText: 'Escribe un nombre.' }).waitFor()
+			assert.equal(await card.locator('.form-tree li.has-message').count(), 2)
+			await card.getByRole('button', { name: 'Restablecer el formulario' }).click()
+			await card.locator('.form-messages', { hasText: 'Sin mensajes.' }).waitFor()
+			assert.match(await card.locator('.form-facts').innerText(), /Último resultado\s+Sin envíos/)
 			const layout = await page.evaluate(() => ({
 				viewport: window.innerWidth,
 				document: document.documentElement.scrollWidth,

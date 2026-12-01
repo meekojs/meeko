@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { commandExpression, groupInstances, normalizeCommandResult, normalizeSnapshot, parseSignalValue, protocolMismatch, readKindLabel, snapshotExpression, SUPPORTED_PROTOCOL_VERSION, writeLabel } from '../protocol.js'
+import { commandExpression, formModeLabel, formOutcomeLabel, groupInstances, normalizeCommandResult, normalizeSnapshot, parseSignalValue, protocolMismatch, readKindLabel, snapshotExpression, SUPPORTED_PROTOCOL_VERSION, writeLabel } from '../protocol.js'
 
 /** Evalúa una expresión del puente contra un `window` simulado, como haría `inspectedWindow.eval`. */
 function evaluateWith(bridge, expression) {
@@ -184,4 +184,156 @@ test('agrupa instancias del mismo componente', () => {
 			['Counter', 2],
 		],
 	)
+})
+
+/** Una instancia con un formulario completo, como la envía un runtime 1.15. */
+function formInstance(form = {}) {
+	return {
+		id: 'meeko-1',
+		name: 'Signup',
+		componentId: 'signup',
+		file: '/Signup.meeko',
+		props: {},
+		signals: {},
+		parentId: null,
+		childIds: [],
+		status: 'hydrated',
+		breakpoint: false,
+		forms: [
+			{
+				id: 'form-1',
+				label: 'form',
+				values: { email: 'a', items: [{ name: '' }] },
+				messages: { email: ['Falta la arroba.', 'Falta el punto.'], 'items.0.name': ['Obligatorio'] },
+				error: null,
+				touched: ['email'],
+				dirty: ['email'],
+				submitCount: 2,
+				validating: false,
+				submitting: true,
+				pending: true,
+				submitted: false,
+				lastOutcome: { status: 'invalid', message: 'Revisa los datos.' },
+				validateOn: 'blur',
+				fieldValidateOn: { email: 'change' },
+				action: '/signup',
+				arrays: { items: ['r0'] },
+				...form,
+			},
+		],
+	}
+}
+
+test('normaliza los formularios de una instancia y deja pasar los de un runtime que los trae', () => {
+	const snapshot = normalizeSnapshot({ protocolVersion: 1, instances: [formInstance()], events: [], selectedId: null })
+	const [form] = snapshot?.instances[0]?.forms ?? []
+	assert.ok(form)
+	assert.deepEqual(
+		{ ...form, messages: { ...form.messages }, fieldValidateOn: { ...form.fieldValidateOn }, arrays: { ...form.arrays } },
+		{
+			id: 'form-1',
+			label: 'form',
+			values: { email: 'a', items: [{ name: '' }] },
+			messages: { email: ['Falta la arroba.', 'Falta el punto.'], 'items.0.name': ['Obligatorio'] },
+			error: null,
+			touched: ['email'],
+			dirty: ['email'],
+			submitCount: 2,
+			validating: false,
+			submitting: true,
+			pending: true,
+			submitted: false,
+			lastOutcome: { status: 'invalid', message: 'Revisa los datos.' },
+			validateOn: 'blur',
+			fieldValidateOn: { email: 'change' },
+			arrays: { items: ['r0'] },
+			action: '/signup',
+		},
+	)
+})
+
+test('un runtime sin formularios (anterior a 1.15) o con datos corruptos no rompe la captura', () => {
+	const old = normalizeSnapshot({
+		protocolVersion: 1,
+		instances: [
+			{ ...formInstance(), forms: undefined },
+			{ ...formInstance(), id: 'meeko-2', forms: [] },
+			{ ...formInstance(), id: 'meeko-3', forms: 'no' },
+		],
+		events: [],
+		selectedId: null,
+	})
+	assert.deepEqual(
+		old?.instances.map((instance) => instance.forms),
+		[undefined, undefined, undefined],
+	)
+	assert.equal('forms' in (old?.instances[0] ?? {}), false, 'la propiedad queda ausente y no como undefined')
+	const hostile = normalizeSnapshot({
+		protocolVersion: 1,
+		events: [],
+		instances: [
+			formInstance({
+				label: 4,
+				validateOn: 'always',
+				fieldValidateOn: { a: 'blur', b: 'nunca' },
+				lastOutcome: { status: 'explotó' },
+				submitCount: -3,
+				touched: ['ok', 7],
+				messages: { __proto__: 'x', email: 'no es una lista', 'a.b': ['x'.repeat(2000)] },
+				submitting: 'yes',
+			}),
+			{ ...formInstance(), id: 'meeko-4', forms: [null, 3, { label: 'sin id' }] },
+		],
+	})
+	const [form] = hostile?.instances[0]?.forms ?? []
+	assert.ok(form)
+	assert.equal(form.label, 'form-1', 'sin etiqueta válida usa el ID')
+	assert.equal(form.validateOn, 'submit')
+	assert.deepEqual({ ...form.fieldValidateOn }, { a: 'blur' })
+	assert.equal(form.lastOutcome, null)
+	assert.equal(form.submitCount, 0)
+	assert.deepEqual(form.touched, ['ok'])
+	assert.equal(form.submitting, false)
+	assert.deepEqual({ ...form.messages }.email, [])
+	assert.equal(form.messages['a.b']?.[0]?.length, 500, 'un mensaje enorme se acota')
+	assert.equal(Object.getPrototypeOf(form.messages), null, 'una ruta llamada __proto__ no toca el prototipo')
+	assert.equal(hostile?.instances[1]?.forms, undefined)
+})
+
+test('validateForm y resetForm forman parte de la lista cerrada y fallan con limpieza si el runtime no los tiene', () => {
+	const calls = []
+	const bridge = {
+		protocolVersion: 1,
+		validateForm(instanceId, formId) {
+			calls.push(['validate', instanceId, formId])
+			return formId === 'form-1' ? { ok: true } : { ok: false, error: 'Unknown form' }
+		},
+		resetForm(instanceId, formId) {
+			calls.push(['reset', instanceId, formId])
+			return { ok: true }
+		},
+	}
+	const hostile = "x'); window.evil(); //"
+	assert.deepEqual(evaluateWith(bridge, commandExpression('validateForm', ['meeko-1', 'form-1'])), { ok: true })
+	assert.deepEqual(evaluateWith(bridge, commandExpression('validateForm', ['meeko-1', 'form-9'])), { ok: false, error: 'Unknown form' })
+	assert.deepEqual(evaluateWith(bridge, commandExpression('resetForm', [hostile, 'form-1'])), { ok: true })
+	assert.deepEqual(calls, [
+		['validate', 'meeko-1', 'form-1'],
+		['validate', 'meeko-1', 'form-9'],
+		['reset', hostile, 'form-1'],
+	])
+	// Un runtime anterior a 1.15 no tiene las órdenes: el resultado es un rechazo, no una excepción.
+	assert.deepEqual(evaluateWith({ protocolVersion: 1, setSignal: () => ({ ok: true }) }, commandExpression('resetForm', ['meeko-1', 'form-1'])), { ok: false, error: 'Meeko DevTools unavailable' })
+	assert.throws(() => commandExpression('validate', []), TypeError)
+})
+
+test('describe en español el modo y el resultado del último envío', () => {
+	assert.equal(formModeLabel('submit'), 'al enviar')
+	assert.equal(formModeLabel('blur'), 'al salir del campo')
+	assert.equal(formModeLabel('change'), 'al cambiar')
+	assert.equal(formOutcomeLabel(null), 'Sin envíos')
+	assert.equal(formOutcomeLabel({ status: 'ok' }), 'Correcto')
+	assert.equal(formOutcomeLabel({ status: 'invalid', message: 'Revisa' }), 'Datos no válidos: Revisa')
+	assert.equal(formOutcomeLabel({ status: 'error' }), 'Error')
+	assert.equal(formOutcomeLabel({ status: 'skipped' }), 'Omitido')
 })

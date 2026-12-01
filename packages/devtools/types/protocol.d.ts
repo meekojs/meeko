@@ -144,6 +144,101 @@ export interface DevtoolsSignalSite {
     column: number;
 }
 /**
+ * Modo de validación de un formulario o de un campo. Puede ganar miembros en un minor: un `switch`
+ * exhaustivo necesita rama por defecto.
+ *
+ * @example
+ * ```ts
+ * import type { DevtoolsFormMode } from "@meekojs/meeko";
+ *
+ * const label = (mode: DevtoolsFormMode): string => (mode === "submit" ? "al enviar" : mode === "blur" ? "al salir" : "al cambiar");
+ * ```
+ * @since 1.15.0
+ * @see https://github.com/meekojs/meeko/blob/main/docs/devtools.md#formularios
+ */
+export type DevtoolsFormMode = 'submit' | 'blur' | 'change';
+/**
+ * Cómo terminó el último envío de un formulario. Puede ganar miembros en un minor: un `switch`
+ * exhaustivo necesita rama por defecto.
+ *
+ * @example
+ * ```ts
+ * import type { DevtoolsFormOutcomeStatus } from "@meekojs/meeko";
+ *
+ * const failed = (status: DevtoolsFormOutcomeStatus): boolean => status === "invalid" || status === "error";
+ * ```
+ * @since 1.15.0
+ * @see https://github.com/meekojs/meeko/blob/main/docs/devtools.md#formularios
+ */
+export type DevtoolsFormOutcomeStatus = 'ok' | 'invalid' | 'error' | 'skipped';
+/**
+ * Resultado del último envío de un formulario, sin el error original ni el valor devuelto por `submit`.
+ *
+ * @example
+ * ```ts
+ * import type { DevtoolsFormOutcome } from "@meekojs/meeko";
+ *
+ * const describe = (outcome: DevtoolsFormOutcome): string => (outcome.message ? `${outcome.status}: ${outcome.message}` : outcome.status);
+ * ```
+ * @since 1.15.0
+ * @see https://github.com/meekojs/meeko/blob/main/docs/devtools.md#formularios
+ */
+export interface DevtoolsFormOutcome {
+    /** Cómo terminó el envío. */
+    status: DevtoolsFormOutcomeStatus;
+    /** Mensaje del formulario (`form.error`) con que terminó, acotado en longitud; sin él, ausente. */
+    message?: string;
+}
+/**
+ * Estado serializable de un formulario creado con `useForm` dentro de un componente hidratado.
+ * Sólo existe en desarrollo y las capturas lo incluyen en `DevtoolsInstance.forms`.
+ *
+ * @example
+ * ```ts
+ * import type { DevtoolsForm } from "@meekojs/meeko";
+ *
+ * const invalid = (form: DevtoolsForm): string[] => Object.keys(form.messages);
+ * ```
+ * @since 1.15.0
+ * @see https://github.com/meekojs/meeko/blob/main/docs/devtools.md#formularios
+ */
+export interface DevtoolsForm {
+    /** ID del formulario (`form-N`), estable mientras vive y único dentro de su instancia. */
+    id: string;
+    /** Nombre de la variable que guarda el formulario en el script del componente o, si no se conoce, `form N`. */
+    label: string;
+    /** Copia serializable de los valores actuales, con los mismos límites que una captura. */
+    values: DevtoolsValue;
+    /** Todos los mensajes por ruta (`"email"`, `"items.0.name"`), en el orden en que los dieron el schema o el servidor. */
+    messages: Record<string, string[]>;
+    /** Mensaje del formulario completo (`form.error`), o `null`. */
+    error: string | null;
+    /** Rutas `touched`, ordenadas. */
+    touched: string[];
+    /** Rutas que difieren de los valores iniciales, ordenadas; las filas de un array se comparan por su clave. */
+    dirty: string[];
+    /** Envíos que llegaron a validar. */
+    submitCount: number;
+    /** Hay una validación asíncrona en curso. */
+    validating: boolean;
+    /** Se está ejecutando `submit`. */
+    submitting: boolean;
+    /** Hay un envío en curso (validación asíncrona del schema o `submit`). */
+    pending: boolean;
+    /** El último envío terminó bien. */
+    submitted: boolean;
+    /** Resultado del último envío de esta sesión, o `null` si no hubo ninguno o un `reset` o `load` lo descartó. */
+    lastOutcome: DevtoolsFormOutcome | null;
+    /** Modo de validación del formulario. */
+    validateOn: DevtoolsFormMode;
+    /** Modo de validación de las rutas configuradas con `fieldValidateOn`; vacío sin esa opción. */
+    fieldValidateOn: Record<string, DevtoolsFormMode>;
+    /** Ruta de `action` del formulario nativo, si la declaró. */
+    action?: string;
+    /** Claves de las filas de cada array de campos (`useFieldArray`, `row.array`) por ruta actual. */
+    arrays: Record<string, string[]>;
+}
+/**
  * Estado serializable de una instancia hidratada: props, señales y posición en el árbol.
  *
  * @example
@@ -173,6 +268,12 @@ export interface DevtoolsInstance {
      * @since 1.1.0
      */
     signalSites?: Record<string, DevtoolsSignalSite>;
+    /**
+     * Los formularios de `useForm` de la instancia, en orden de creación; ausente en un runtime
+     * anterior a 1.15 o sin ninguno. Un panel antiguo lo ignora.
+     * @since 1.15.0
+     */
+    forms?: DevtoolsForm[];
     /** Instancia padre, o `null` en una raíz. */
     parentId: string | null;
     /** Instancias hijas en orden. */
@@ -325,4 +426,17 @@ export interface DevtoolsHook {
     setBreakpoint(id: string, enabled: boolean): void;
     /** Sustituye el valor de una señal editable de una instancia activa. Sólo existe en desarrollo. */
     setSignal(instanceId: string, name: string, value: DevtoolsValue): DevtoolsCommandResult;
+    /**
+     * Valida un formulario de una instancia activa como `form.validate()`: muestra los mensajes del
+     * schema y marca todos los campos `touched`. El resultado sólo confirma que la validación se
+     * inició; los mensajes llegan con la siguiente captura. Sólo existe en desarrollo y desde 1.15.
+     * @since 1.15.0
+     */
+    validateForm?(instanceId: string, formId: string): DevtoolsCommandResult;
+    /**
+     * Restablece un formulario de una instancia activa como `form.reset()`: vuelve a los valores
+     * iniciales y borra mensajes, `touched` y el estado del envío. Sólo existe en desarrollo y desde 1.15.
+     * @since 1.15.0
+     */
+    resetForm?(instanceId: string, formId: string): DevtoolsCommandResult;
 }

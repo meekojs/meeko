@@ -1385,6 +1385,8 @@ useField(form, 'email').setError(undefined)
 
 **SSR and hydration.** The new state (`touched`, `submitCount`, `validating`…) belongs to the browser: it starts empty in SSR and on hydration, and does not travel in the payload. With the result of a native submission (`action`), fields with messages start `touched` and `submitCount` is `1`, in SSR and on hydration, to render the same as after a submission with JavaScript.
 
+**DevTools.** Since `1.15`, in development, the [Meeko DevTools](devtools.md#forms) panels show every `useForm` of a hydrated component: values, every message by path, `touched` and `dirty` by path, `submitCount`, `validating`, `submitting`, the last outcome, `validateOn` and `fieldValidateOn`, and the **Validar** (validate) and **Restablecer** (reset) buttons (`form.validate()` and `form.reset()`). A production build includes none of this.
+
 **Nested paths.** Since `1.15`, `useField(form, path)` and `form.field(path)` accept any dotted path of `initial`, up to four levels below the top-level key: `"address.city"`, `"address.geo.lat"`, `"items.0.name"`. The path is checked against the type (`useField(form, "address.nope")` is a type error) and the value type follows it (`FormField<string>` for `address.city`; below an optional parent, `string | undefined`). A top-level key behaves exactly as it always has, and every path always returns the same object.
 
 ```html

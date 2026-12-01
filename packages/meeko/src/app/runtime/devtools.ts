@@ -1,14 +1,15 @@
-import type { DevtoolsActivity, DevtoolsAssignmentSite, DevtoolsCommandResult, DevtoolsEvent, DevtoolsHook, DevtoolsInstance, DevtoolsProtocolVersion, DevtoolsReadSite, DevtoolsSignalSite, DevtoolsValue, DevtoolsWriteSite } from '../../core/devtools-protocol'
+import type { DevtoolsActivity, DevtoolsAssignmentSite, DevtoolsCommandResult, DevtoolsEvent, DevtoolsForm, DevtoolsHook, DevtoolsInstance, DevtoolsProtocolVersion, DevtoolsReadSite, DevtoolsSignalSite, DevtoolsValue, DevtoolsWriteSite } from '../../core/devtools-protocol'
 import type { Signal } from '../../core/reactivity'
 import type { DomScope } from './renderer'
 
 import { logClientError, observeCallback } from '../../core/error-observer'
 import { currentEffectOwner, effect, isWritableSignal, signalReadSites, untrack } from '../../core/reactivity'
 import { installDevtoolsActivitySink } from './devtools-activity'
+import { devtoolsFormOf, devtoolsFormsOf, onDevtoolsFormsChange } from './devtools-forms'
 import { borrowedKey } from './models'
 import { isReactiveProps, trackProps } from './props'
 
-export type { DevtoolsActivity, DevtoolsAssignmentSite, DevtoolsCommandResult, DevtoolsEditSite, DevtoolsEvent, DevtoolsEventKind, DevtoolsHook, DevtoolsInstance, DevtoolsProtocolVersion, DevtoolsReadKind, DevtoolsReadSite, DevtoolsSignalSite, DevtoolsSnapshot, DevtoolsValue, DevtoolsWriteSite } from '../../core/devtools-protocol'
+export type { DevtoolsActivity, DevtoolsAssignmentSite, DevtoolsCommandResult, DevtoolsEditSite, DevtoolsEvent, DevtoolsEventKind, DevtoolsForm, DevtoolsFormMode, DevtoolsFormOutcome, DevtoolsFormOutcomeStatus, DevtoolsHook, DevtoolsInstance, DevtoolsProtocolVersion, DevtoolsReadKind, DevtoolsReadSite, DevtoolsSignalSite, DevtoolsSnapshot, DevtoolsValue, DevtoolsWriteSite } from '../../core/devtools-protocol'
 
 /** Versión del protocolo que implementa este runtime. */
 export const DEVTOOLS_PROTOCOL_VERSION: DevtoolsProtocolVersion = 1
@@ -293,6 +294,50 @@ function removeHighlight(): void {
 	highlightedId = null
 }
 
+/** Longitud máxima del texto de un mensaje de formulario y número máximo de rutas con mensajes o marcas. */
+const formTextLimit = 500
+const formPathLimit = 200
+
+/** Copia los formularios de `useForm` de la instancia, o `undefined` si no tiene ninguno. */
+function snapshotForms(entry: ActiveInstance): DevtoolsForm[] | undefined {
+	const forms = devtoolsFormsOf(entry.owner)
+	if (forms.length === 0) return undefined
+	const names = Object.entries(entry.bindings)
+	return forms.map((form, index) => {
+		const state = form.source.read()
+		const messages: Record<string, string[]> = Object.create(null) as Record<string, string[]>
+		for (const [path, list] of Object.entries(state.messages).slice(0, formPathLimit)) messages[path] = list.slice(0, formPathLimit).map((message) => (message.length > formTextLimit ? `${message.slice(0, formTextLimit)}…` : message))
+		const modes: Record<string, DevtoolsForm['validateOn']> = Object.create(null) as Record<string, DevtoolsForm['validateOn']>
+		for (const [path, mode] of Object.entries(state.fieldValidateOn).slice(0, formPathLimit)) modes[path] = mode
+		const arrays: Record<string, string[]> = Object.create(null) as Record<string, string[]>
+		for (const [path, keys] of Object.entries(state.arrays).slice(0, formPathLimit)) arrays[path] = keys.slice(0, formPathLimit)
+		const result: DevtoolsForm = {
+			id: form.id,
+			label: names.find(([, value]) => value === form.source.form)?.[0] ?? `form ${index + 1}`,
+			values: safeValue(state.values),
+			messages,
+			error: state.error === null ? null : safeText(state.error),
+			touched: state.touched.slice(0, formPathLimit),
+			dirty: state.dirty.slice(0, formPathLimit),
+			submitCount: state.submitCount,
+			validating: state.validating,
+			submitting: state.submitting,
+			pending: state.pending,
+			submitted: state.submitted,
+			lastOutcome: state.lastOutcome === null ? null : { ...state.lastOutcome },
+			validateOn: state.validateOn,
+			fieldValidateOn: modes,
+			arrays,
+		}
+		if (state.action !== undefined) result.action = safeText(state.action)
+		return result
+	})
+}
+
+function safeText(text: string): string {
+	return text.length > formTextLimit ? `${text.slice(0, formTextLimit)}…` : text
+}
+
 function siteOf(entry: DevtoolsRegistration, name: string): DevtoolsSignalSite | undefined {
 	const site = entry.sites && Object.hasOwn(entry.sites, name) ? entry.sites[name] : undefined
 	return site ? { file: entry.file, line: site.line, column: site.column } : undefined
@@ -316,6 +361,7 @@ const hook: DevtoolsHook = {
 						sited = true
 					}
 				}
+				const forms = snapshotForms(entry)
 				instances.push({
 					id: entry.id,
 					componentId: entry.componentId,
@@ -324,6 +370,7 @@ const hook: DevtoolsHook = {
 					props: safeValue(entry.props),
 					signals,
 					...(sited ? { signalSites } : {}),
+					...(forms ? { forms } : {}),
 					parentId: parentOf(entry)?.id ?? null,
 					childIds: [],
 					status: 'hydrated',
@@ -405,6 +452,23 @@ const hook: DevtoolsHook = {
 		}
 		return { ok: true }
 	},
+	validateForm: (instanceId, formId) => formCommand(instanceId, formId, 'validate'),
+	resetForm: (instanceId, formId) => formCommand(instanceId, formId, 'reset'),
+}
+
+/** Aplica una orden a un formulario de una instancia activa; un ID desconocido es un rechazo, no una excepción. */
+function formCommand(instanceId: unknown, formId: unknown, action: 'validate' | 'reset'): DevtoolsCommandResult {
+	if (typeof instanceId !== 'string' || typeof formId !== 'string') return { ok: false, error: 'Instance ID and form ID must be strings' }
+	const entry = active.get(instanceId)
+	if (!entry) return { ok: false, error: `Unknown Meeko instance: ${instanceId}` }
+	const form = devtoolsFormOf(entry.owner, formId)
+	if (!form) return { ok: false, error: `${entry.name} has no form ${JSON.stringify(formId)}` }
+	try {
+		form.source[action]()
+	} catch (error) {
+		return { ok: false, error: `Form ${action} failed: ${error instanceof Error ? error.message : String(error)}` }
+	}
+	return { ok: true }
 }
 
 /** Binding de una instancia activa que apunta a una señal editable. */
@@ -449,6 +513,8 @@ function unregister(entry: ActiveInstance): void {
 	if (highlightedId === entry.id) removeHighlight()
 	record('unmount', entry.id, undefined, undefined, entry)
 }
+
+onDevtoolsFormsChange(notify)
 
 /** Registra señales y ámbito de una instancia hidratada en Vite desarrollo. */
 export function registerDevtoolsInstance(input: DevtoolsRegistration): () => void {

@@ -1381,6 +1381,8 @@ useField(form, 'email').setError(undefined)
 
 **SSR e hidratación.** El estado nuevo (`touched`, `submitCount`, `validating`…) es del navegador: empieza vacío en SSR y al hidratar, y no viaja en el payload. Con el resultado de un envío nativo (`action`), los campos con mensajes empiezan `touched` y `submitCount` vale `1`, en SSR y al hidratar, para pintar lo mismo que tras un envío con JavaScript.
 
+**DevTools.** Desde `1.15`, en desarrollo, los paneles de [Meeko DevTools](devtools.md#formularios) muestran cada `useForm` de un componente hidratado: valores, todos los mensajes por ruta, `touched` y `dirty` por ruta, `submitCount`, `validating`, `submitting`, el último resultado, `validateOn` y `fieldValidateOn`, y los botones **Validar** y **Restablecer** (`form.validate()` y `form.reset()`). Un build de producción no incluye nada de esto.
+
 **Rutas anidadas.** Desde `1.15`, `useField(form, path)` y `form.field(path)` aceptan cualquier ruta de `initial` con puntos, hasta cuatro niveles bajo la clave de primer nivel: `"address.city"`, `"address.geo.lat"`, `"items.0.name"`. La ruta se comprueba contra el tipo (`useField(form, "address.nope")` es un error de tipos) y el tipo del valor sale de ella (`FormField<string>` para `address.city`; con un padre opcional, `string | undefined`). Una clave de primer nivel se comporta exactamente como siempre, y cada ruta devuelve siempre el mismo objeto.
 
 ```html

@@ -1,0 +1,37 @@
+<script lang="ts">
+import { useField, useFieldArray, useForm } from "@meekojs/meeko/framework";
+
+const rules = {
+  "~standard": {
+    version: 1,
+    vendor: "test",
+    validate(input: { name: string; email: string; items: Array<{ label: string }> }) {
+      const issues: Array<{ message: string; path: Array<{ key: string } | number> }> = [];
+      if (!input.name) issues.push({ message: "Escribe un nombre.", path: [{ key: "name" }] });
+      if (!input.email.includes("@")) issues.push({ message: "Falta la arroba.", path: [{ key: "email" }] });
+      if (!input.email.includes(".")) issues.push({ message: "Falta el punto.", path: [{ key: "email" }] });
+      return issues.length > 0 ? { issues } : { value: input };
+    },
+  },
+};
+
+const contact = useForm({
+  schema: rules as never,
+  initial: { name: "", email: "", items: [{ label: "uno" }] },
+  submit: (): string => "saved",
+  validateOn: "blur",
+  fieldValidateOn: { email: "change" },
+  action: "/contact",
+});
+const name = useField(contact, "name");
+const items = useFieldArray(contact, "items");
+const search = useForm({ initial: { query: "" }, submit: (): string => "searched" });
+</script>
+
+<template>
+  <form on:submit="contact.submit">
+    <input bind:id="name.id" bind:name="name.name" model="name.value">
+    <p if:when="name.error.value">{name.error.value}</p>
+    <input model="search.fields.query">
+  </form>
+</template>
