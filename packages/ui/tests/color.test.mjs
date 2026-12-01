@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
-import { adapt, adaptScale, brandScale, contrast, contrastText, fromOklch, isColorLiteral, luminance, minimums, normalizeColor, paletteSurfaces, parseColor, scaleSteps, stepOf, toHex, toOklch } from '../dist/color/index.js'
+import { adapt, adaptations, adaptScale, brandScale, contrast, contrastText, fromOklch, isColorLiteral, luminance, minimums, normalizeColor, paletteSurfaces, parseColor, scaleSteps, stepOf, toHex, toOklch } from '../dist/color/index.js'
 import { defaultAdaptations, defaultPalette } from '../dist/color/palette.js'
 import { tokenStyles, validateOptions } from '../dist/options.js'
 import { generate } from '../scripts/build-adapted.mjs'
@@ -142,6 +142,35 @@ test('a brand scale anchors step 9 on the color and reaches the documented minim
 	assert.ok(toOklch(brandScale('#2563eb', 'dark').steps[0]).l < 0.25)
 })
 
+/** Every documented minimum that the steps of `scale`, adapted with `changed`, miss on `background`. */
+function failedMinimums(scale, changed, background) {
+	const value = (step) => changed[step] ?? stepOf(scale, step)
+	const failed = []
+	const check = (what, ratio, minimum) => ratio < minimum && failed.push(`${what} ${ratio.toFixed(2)} < ${minimum}`)
+	for (const step of ['11', '12']) check(step, contrast(value(step), background), minimums.text)
+	for (const step of ['7', '8']) check(step, contrast(value(step), background), minimums.border)
+	// The solid and its hover, 3:1 on the surface, each with its text at 4.5:1 on it.
+	for (const step of ['9', '10']) check(step, contrast(value(step), background), minimums.solid)
+	check('contrast on 9', contrast(value('contrast'), value('9')), minimums.text)
+	check('contrast-hover on 10', contrast(value('contrast-hover'), value('10')), minimums.text)
+	if (changed['11']) {
+		for (const fill of ['1', '2', '3', '4', '5']) check(`11 on ${fill}`, contrast(value('11'), value(fill)), minimums.text)
+		check('6', contrast(value('6'), background), minimums.decoration)
+	}
+	return failed
+}
+
+/** A seeded generator (mulberry32): the same random trials on every run. */
+function random(seed) {
+	let state = seed >>> 0
+	return () => {
+		state = (state + 0x6d2b79f5) >>> 0
+		let value = Math.imul(state ^ (state >>> 15), 1 | state)
+		value = (value + Math.imul(value ^ (value >>> 7), 61 | value)) ^ value
+		return ((value ^ (value >>> 14)) >>> 0) / 4294967296
+	}
+}
+
 test('the steps adapted to a surface reach their minimums there, and the fills stay under the text that moved', () => {
 	for (const theme of ['light', 'dark'])
 		for (const surface of paletteSurfaces) {
@@ -149,19 +178,37 @@ test('the steps adapted to a surface reach their minimums there, and the fills s
 			for (const [color, scale] of Object.entries(defaultPalette[theme].scales)) {
 				const changed = adaptScale(scale, background)
 				assert.deepEqual(changed, defaultAdaptations[theme][surface.id][color] ?? {}, `${theme} ${color} on ${surface.id}: the committed adaptation`)
-				const value = (step) => changed[step] ?? stepOf(scale, step)
 				const name = `${theme} ${color} on ${surface.id}`
-				for (const step of ['11', '12']) assert.ok(contrast(value(step), background) >= minimums.text, `${name}: ${step}`)
-				for (const step of ['7', '8']) assert.ok(contrast(value(step), background) >= minimums.border, `${name}: ${step}`)
-				assert.ok(contrast(value('9'), background) >= minimums.solid, `${name}: 9`)
-				assert.ok(contrast(value('contrast'), value('9')) >= 4.5, `${name}: the text of the solid`)
-				if (changed['9']) assert.ok(contrast(value('contrast-hover'), value('10')) >= 4.5, `${name}: the text of the hovered solid`)
-				if (changed['11']) for (const fill of ['2', '3', '4', '5']) assert.ok(contrast(value('11'), value(fill)) >= 4.5, `${name}: 11 on ${fill}`)
+				assert.deepEqual(failedMinimums(scale, changed, background), [], name)
 				// Only what does not reach its minimum changes.
 				for (const step of ['11', '12']) if (contrast(stepOf(scale, step), background) >= minimums.text) assert.equal(changed[step], undefined, `${name}: ${step} already passed`)
 				if (contrast(stepOf(scale, '9'), background) >= minimums.solid) assert.equal(changed['9'], undefined, `${name}: 9 already passed`)
 			}
 		}
+})
+
+test('with a brand scale in any color, every adapted step reaches its documented minimum on every semantic surface', () => {
+	const next = random(20_261_201)
+	const brandable = ['primary', 'secondary', 'success', 'info', 'warning', 'danger']
+	const failed = []
+	for (let trial = 0; trial < 60; trial++) {
+		const brand = toHex({ r: next(), g: next(), b: next() })
+		const color = brandable[Math.floor(next() * brandable.length)]
+		for (const theme of ['light', 'dark']) {
+			const palette = { ...defaultPalette[theme], scales: { ...defaultPalette[theme].scales, [color]: brandScale(brand, theme) } }
+			// What ui.tokens recomputes: the brand on every surface, and every color on the surfaces of the brand.
+			const surfaces = paletteSurfaces.filter((surface) => surface.tone === color).map((surface) => surface.id)
+			const adapted = adaptations(palette, { colors: [color], surfaces })
+			for (const surface of paletteSurfaces) {
+				const background = surface.background(palette)
+				for (const [other, scale] of Object.entries(palette.scales)) {
+					if (other !== color && !surfaces.includes(surface.id)) continue
+					for (const miss of failedMinimums(scale, adapted[surface.id][other] ?? {}, background)) failed.push(`${brand} as ${color}, ${theme}: ${other} on ${surface.id}: ${miss}`)
+				}
+			}
+		}
+	}
+	assert.deepEqual(failed, [])
 })
 
 test('adapted.css and src/color/palette.ts are what the generator writes from palette.css and tokens.css', async () => {

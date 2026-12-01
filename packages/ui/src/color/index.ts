@@ -347,7 +347,8 @@ export const minimums = { text: 4.5, border: 3, solid: 3, decoration: 1.5 } as c
  * - el texto, 11 (en reposo) y 12 (bajo el puntero de `link`), a 4,5:1 sobre la superficie;
  * - los bordes 7 y 8 a 3:1 sobre ella;
  * - el sólido 9 a 3:1 sobre ella, con su texto (`contrast`) a 4,5:1 sobre él: se conserva el de la escala si llega
- *   y si no, blanco o negro; el 10 se mueve con el 9 y su texto igual;
+ *   y si no, blanco o negro; el 10 (el sólido bajo el puntero) se mueve con el 9 y llega por su cuenta a 3:1 sobre
+ *   la superficie, aunque el 9 no cambie, con su texto (`contrast-hover`) a 4,5:1 sobre él;
  * - si el texto cambia, los rellenos 1 a 5 (fondo de `soft`, `surface`, `subtle` y del hover de `ghost` y
  *   `outline`) se adaptan a 4,5:1 frente al texto nuevo, que se escribe encima, y el borde decorativo 6 a 1,5:1
  *   sobre la superficie.
@@ -369,13 +370,15 @@ export function adaptScale(scale: Scale, surface: string): Partial<Record<ScaleS
 	if (solid !== stepOf(scale, '9')) {
 		set('9', solid)
 		set('contrast', textOn(solid, scale.contrast))
-		// The hover moves as far as the solid did, and reaches the minimum too.
-		const shift = toOklch(solid).l - toOklch(stepOf(scale, '9')).l
-		const before = toOklch(stepOf(scale, '10'))
-		const hover = adapt(hexOf({ ...before, l: clamp(before.l + shift) }), surface, minimums.solid) ?? solid
-		set('10', hover)
-		set('contrast-hover', textOn(hover, scale.contrastHover))
 	}
+	// The hover moves as far as the solid did and then reaches the minimum on its own: a hover darker or lighter than
+	// its solid can miss it where the solid does not. Its text pairs with it, apart from the text of the solid.
+	const shift = toOklch(solid).l - toOklch(stepOf(scale, '9')).l
+	const before = toOklch(stepOf(scale, '10'))
+	const moved = shift === 0 ? stepOf(scale, '10') : hexOf({ ...before, l: clamp(before.l + shift) })
+	const hover = adapt(moved, surface, minimums.solid) ?? moved
+	set('10', hover)
+	set('contrast-hover', textOn(hover, scale.contrastHover))
 	return result
 }
 
