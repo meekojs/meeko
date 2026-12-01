@@ -148,6 +148,15 @@ export default defineEslint(
 		rules: { 'no-console': ['error', { allow: ['warn', 'error'] }] },
 	},
 	{
+		// The recipes and templates of UI paint with the colors of the context (`ui-*`) and the tone of the element
+		// (`tone-*`), so that a control looks right on the page, on a colored surface and in the dark theme. The
+		// rule is opt-in: it covers the package and the site that documents it (which must not teach the old names),
+		// not the other applications, which may write their own colors.
+		name: 'meeko/ui-color-tokens',
+		files: ['packages/ui/src/**/*.{ts,meeko}', 'apps/ui/**/*.{ts,meeko}'],
+		rules: { 'meeko/ui-color-tokens': 'error' },
+	},
+	{
 		name: 'meeko/ui-templates',
 		files: ['packages/ui/**/*.meeko', 'apps/ui/**/*.meeko', 'apps/i18n/**/*.meeko', 'packages/docs/**/*.meeko'],
 		rules: { 'meeko/button-has-type': 'error', 'meeko/no-autofocus': 'error' },
