@@ -608,7 +608,9 @@ test('sessions of a subject are indexed, listed, touched and revoked atomically 
 		const racing = [...existing.map(async (record) => (await instanceA.load(cookie(instanceA, record.id))).rotate()), ...Array.from({ length: 5 }, async () => (await instanceA.load(new Request(origin))).create({}, { subject: 'user-3' }))]
 		const revoked = instanceB.revokeSubject('user-3')
 		const settled = await Promise.allSettled(racing)
-		for (const result of settled) if (result.status === 'rejected') assert.match(String(result.reason), /expired or been revoked/)
+		// A rotation fails either at `replace` (revoked after its load) or before it, when its load
+		// already found the session revoked and the handle has nothing to rotate.
+		for (const result of settled) if (result.status === 'rejected') assert.match(String(result.reason), /expired or been revoked|No active session to rotate/)
 		assert.equal((await revoked) + (await instanceA.listSessions('user-3')).length, 10)
 
 		const all = await instanceA.load(cookie(instanceA, handle.current!.id))
