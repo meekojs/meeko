@@ -79,6 +79,17 @@ Estos eventos no incluyen la URL resuelta, query, fragmento, parámetros, cabece
 
 La extensión consulta el hook de la página inspeccionada. No necesita cuenta, servicio remoto, permisos de host ni scripts de contenido. Usa los mismos colores que el panel dentro de la página y sigue el tema claro u oscuro de Chrome DevTools. Su versión (`1.0.0`) es independiente de la del paquete npm; la instalación, el empaquetado y las pruebas se describen en [`packages/devtools/README.md`](../packages/devtools/README.md).
 
+### Privacidad
+
+Política de privacidad de la extensión Meeko DevTools para Chrome. Última actualización: 30 de noviembre de 2026.
+
+- **Datos recogidos: ninguno.** La extensión no recoge, guarda ni transmite datos personales, historial de navegación ni contenido de las páginas.
+- **Qué lee y cuándo.** Sólo con las herramientas de desarrollo abiertas, la pestaña **Meeko** lee de la página inspeccionada el estado que expone el runtime de desarrollo de Meeko: componentes, props, señales y eventos. Esos valores se muestran en el panel, permanecen en su memoria y se descartan al cerrarlo.
+- **Sin permisos.** No pide permisos de Chrome ni acceso a sitios, y no tiene scripts de contenido ni procesos en segundo plano. En una página que no usa Meeko en desarrollo no lee nada.
+- **Sin red ni terceros.** No hace peticiones de red, no usa cookies, analítica ni servicios externos, y no ejecuta código descargado. Nada se comparte ni se vende.
+- **Cambios.** Si una versión futura cambiara alguna de estas prácticas, esta sección se actualizará antes de publicarla.
+- **Contacto.** Las dudas sobre privacidad se atienden en las [incidencias del repositorio](https://github.com/meekojs/meeko/issues).
+
 ## Protocolo
 
 El hook y cada captura declaran `protocolVersion: 1`. Los tipos públicos se exportan desde `@meekojs/meeko`:

@@ -16,7 +16,7 @@ Para crear un ZIP con sólo los archivos necesarios de la extensión desde la ra
 pwsh -NoProfile -File packages/devtools/package-zip.ps1
 ```
 
-El resultado aparece en `packages/devtools/artifacts/meeko-devtools-1.0.0.zip`, contiene la carpeta `meeko-devtools/` y muestra su SHA-256. Para escribirlo fuera del repositorio, pasa `-OutputPath <ruta>.zip`. El empaquetador rechaza un nombre de archivo ya existente para evitar reemplazos accidentales. Con `-RootLayout` los archivos quedan en la raíz del ZIP, sin la carpeta `meeko-devtools/`, como exige Chrome Web Store; la publicación en la tienda sólo ocurre al subir una etiqueta `devtools-v<versión>` (ver [docs/releasing.md](../../docs/releasing.md)). El ZIP no incluye pruebas, scripts, `tsconfig.json` ni las declaraciones de tipos. La versión de esta extensión es independiente de la versión del paquete npm.
+El resultado aparece en `packages/devtools/artifacts/meeko-devtools-1.0.0.zip`, contiene la carpeta `meeko-devtools/` y muestra su SHA-256. Para escribirlo fuera del repositorio, pasa `-OutputPath <ruta>.zip`. El empaquetador rechaza un nombre de archivo ya existente para evitar reemplazos accidentales. Con `-RootLayout` los archivos quedan en la raíz del ZIP, sin la carpeta `meeko-devtools/` ni este README, como exige Chrome Web Store; la publicación en la tienda sólo ocurre al subir una etiqueta `devtools-v<versión>` (ver [docs/releasing.md](../../docs/releasing.md)). El ZIP no incluye pruebas, scripts, `tsconfig.json` ni las declaraciones de tipos. La versión de esta extensión es independiente de la versión del paquete npm.
 
 ## Funciones
 
@@ -50,7 +50,7 @@ pnpm run devtools:check
 pnpm -F meeko-devtools-extension run test:installed
 ```
 
-`devtools:check` ejecuta `protocol.test.js`, `protocol-types.test.js`, `layout.test.js` y `color.test.js` (la lógica pura de contraste, el recolector de la página con un DOM simulado y, si hay Chrome y `playwright-core`, el panel lateral contra una página real con `$0`, el cambio de selección y la ausencia de sondeo), y después `tsc` con `checkJs` sobre la extensión.
+`devtools:check` ejecuta `protocol.test.js`, `protocol-types.test.js`, `package.test.js`, `layout.test.js` y `color.test.js` (la lógica pura de contraste, el recolector de la página con un DOM simulado y, si hay Chrome y `playwright-core`, el panel lateral contra una página real con `$0`, el cambio de selección y la ausencia de sondeo), y después `tsc` con `checkJs` sobre la extensión.
 
 Los tipos del protocolo no se escriben a mano en la extensión. `types/protocol.d.ts` se genera desde `packages/meeko/src/devtools-protocol.ts`, y `protocol.js` y `panel.js` los importan mediante JSDoc. Después de cambiar el protocolo, regenera la copia con:
 
@@ -68,10 +68,16 @@ Después de modificar un archivo de la extensión, usa **Recargar** en `chrome:/
 
 ## Publicación en la Chrome Web Store (pendiente)
 
-La extensión todavía no está publicada: se instala descomprimida desde esta carpeta o desde el zip de `package:zip`. Para publicarla haría falta, sin que nada de esto esté hecho:
+La extensión todavía no está publicada: se instala descomprimida desde esta carpeta o desde el zip de `package:zip`. El paquete y la ficha ya están preparados:
 
-- **Cuenta de desarrollador** de la Chrome Web Store (pago único de registro) a nombre del proyecto, con verificación de correo y, si se publica como organización, del dominio.
-- **Iconos y recursos de la ficha.** `manifest.json` sólo declara un icono de 128 px a partir de `meeko-logo.png` (1,2 MB): faltan versiones de 16, 32 y 48 px optimizadas, al menos una captura de 1280×800 o 640×400 y la imagen promocional pequeña (440×280).
-- **Política de privacidad y declaración de datos.** La extensión no recoge ni envía datos fuera del navegador ni pide permisos de host; la ficha debe decirlo en el formulario de prácticas de privacidad y enlazar una política publicada (por ejemplo, en meekojs.com).
-- **Empaquetado y versión.** Generar el zip con `pnpm -F meeko-devtools-extension package:zip`, comprobar que sólo contiene los archivos de la extensión, subir la versión de `manifest.json` en cada envío y pasar la revisión de Google. La versión de la extensión sigue siendo independiente de la de `@meekojs/meeko`.
-- **Mantenimiento.** Decidir quién publica las actualizaciones y cómo se coordinan con el protocolo DevTools (una versión nueva del protocolo exige publicar la extensión a la vez).
+- **Iconos.** `icons/` contiene el logotipo a 16, 32, 48 y 128 px, declarados en `manifest.json`.
+- **Ficha.** [`store/CHROMEWEBSTORE.md`](store/CHROMEWEBSTORE.md) reúne los textos, el propósito único, las respuestas del formulario de privacidad y la lista de comprobación previa a cada envío. `store/` guarda tres capturas de 1280×800 y la imagen promocional de 440×280. Nada de `store/` entra en el ZIP.
+- **Política de privacidad.** Es la sección [Privacidad](../../docs/devtools.md#privacidad) de la documentación, pública en `https://meekojs.com/docs/devtools#privacidad` cuando el sitio se despliega con ella.
+- **Regenerar los gráficos.** `pnpm -F meeko-devtools-extension run store:assets` vuelve a crear iconos, capturas e imagen promocional con Chrome (`MEEKO_CHROME` para indicar su ruta). Repítelo cuando cambie la interfaz del panel.
+- **Comprobación.** `tests/package.test.js`, incluido en `devtools:check`, verifica los límites del manifiesto, que no declara permisos, el tamaño real de iconos y capturas, y que el ZIP contiene todo lo que la extensión carga y nada de desarrollo.
+
+Falta lo que depende del mantenedor:
+
+- **Cuenta de desarrollador** de la Chrome Web Store (pago único de registro), con el nombre del publicador y un correo de contacto atendido.
+- **Primer envío a mano** desde el panel con el ZIP de `package-zip.ps1 -RootLayout`; la API sólo actualiza elementos que ya existen. Los pasos y los secretos del workflow están en [docs/releasing.md](../../docs/releasing.md#chrome-web-store).
+- **Mantenimiento.** Una versión nueva del protocolo DevTools exige publicar la extensión a la vez.

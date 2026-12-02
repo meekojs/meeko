@@ -12,7 +12,7 @@ const files = new Map([
 	['/panel.js', ['panel.js', 'text/javascript']],
 	['/protocol.js', ['protocol.js', 'text/javascript']],
 	['/panel.css', ['panel.css', 'text/css']],
-	['/meeko-logo.png', ['meeko-logo.png', 'image/png']],
+	['/icons/icon-48.png', ['icons/icon-48.png', 'image/png']],
 ])
 
 /** Sirve únicamente los archivos del panel durante la prueba visual local. */

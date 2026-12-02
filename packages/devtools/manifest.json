@@ -3,8 +3,12 @@
 	"name": "Meeko DevTools",
 	"version": "1.0.0",
 	"description": "Inspecciona componentes, señales y eventos de Meeko en desarrollo.",
+	"homepage_url": "https://meekojs.com/docs/devtools",
 	"devtools_page": "devtools.html",
 	"icons": {
-		"128": "meeko-logo.png"
+		"16": "icons/icon-16.png",
+		"32": "icons/icon-32.png",
+		"48": "icons/icon-48.png",
+		"128": "icons/icon-128.png"
 	}
 }

@@ -1,5 +1,5 @@
 ---
-source-hash: 200a5b5b03891b2acbd6f2579f1b96c36685108442dc022666d9bb2454c27436
+source-hash: 074bd06fdc5fa107cbadc6348c8c32695ff4acc9fde7b8da5dbc26cb7273e1ec
 ---
 
 # Meeko DevTools
@@ -82,6 +82,17 @@ These events do not include the resolved URL, query, fragment, parameters, heade
 4. In the **Elements** panel, the **Meeko Color** sidebar pane measures the contrast of the selected element (see [Color and contrast](#color-and-contrast)).
 
 The extension queries the inspected page's hook. It needs no account, remote service, host permissions or content scripts. It uses the same colors as the in-page panel and follows Chrome DevTools' light or dark theme. Its version (`1.0.0`) is independent of the npm package version; installation, packaging and tests are described in [`packages/devtools/README.md`](../../packages/devtools/README.md).
+
+### Privacy
+
+Privacy policy of the Meeko DevTools extension for Chrome. Last updated: November 30, 2026.
+
+- **Data collected: none.** The extension does not collect, store or transmit personal data, browsing history or page content.
+- **What it reads and when.** Only while the developer tools are open, the **Meeko** tab reads from the inspected page the state exposed by Meeko's development runtime: components, props, signals and events. Those values are shown in the panel, stay in its memory and are discarded when it closes.
+- **No permissions.** It requests no Chrome permissions or site access, and has no content scripts or background processes. On a page that does not use Meeko in development it reads nothing.
+- **No network or third parties.** It makes no network requests, uses no cookies, analytics or external services, and runs no downloaded code. Nothing is shared or sold.
+- **Changes.** If a future version changed any of these practices, this section will be updated before it is published.
+- **Contact.** Privacy questions are handled in the [repository issues](https://github.com/meekojs/meeko/issues).
 
 ## Protocol
 

@@ -1,7 +1,7 @@
 // @ts-check
 
 /** Registra el panel propio y suspende el sondeo cuando deja de estar visible. */
-chrome.devtools.panels.create('Meeko', 'meeko-logo.png', 'panel.html', (panel) => {
+chrome.devtools.panels.create('Meeko', 'icons/icon-16.png', 'panel.html', (panel) => {
 	document.documentElement.dataset.meekoPanelRegistered = 'true'
 	/** @type {Window | undefined} */
 	let panelWindow
