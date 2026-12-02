@@ -418,37 +418,23 @@ export default defineMeekoConfig({
     },
   },
 })`,
-	themeCss: `/* app/styles/main.css: tu marca, sobre los pasos de cada escala */
+	themeCss: `/* app/styles/main.css: tu marca, el paso 9 de cada tema */
 :root {
   --ui-color-primary-9: #0a7cff;
-  --ui-color-primary-10: #0067d6;
   --ui-radius-md: 0.5rem;
 }
 :root[data-theme='dark'] {
   --ui-color-primary-9: #3b96ff;
-  --ui-color-primary-10: #66adff;
 }`,
-	themeColor: `/* app/styles/main.css: primary pasa a leer la escala crimson */
+	themeColor: `/* app/styles/main.css: primary toma el paso 9 de crimson; su escala se deriva de él */
 @import 'tailwindcss';
 @import '@meekojs/ui';
 @import '@meekojs/ui/hues';
 
-/* Con [data-theme] gana también a los pasos del tema oscuro de UI */
+/* Con [data-theme] gana también al paso 9 del tema oscuro de UI */
 :root,
 :root[data-theme] {
-  --ui-color-primary-1: var(--color-crimson-1);
-  --ui-color-primary-2: var(--color-crimson-2);
-  --ui-color-primary-3: var(--color-crimson-3);
-  --ui-color-primary-4: var(--color-crimson-4);
-  --ui-color-primary-5: var(--color-crimson-5);
-  --ui-color-primary-6: var(--color-crimson-6);
-  --ui-color-primary-7: var(--color-crimson-7);
-  --ui-color-primary-8: var(--color-crimson-8);
   --ui-color-primary-9: var(--color-crimson-9);
-  --ui-color-primary-10: var(--color-crimson-10);
-  --ui-color-primary-11: var(--color-crimson-11);
-  --ui-color-primary-12: var(--color-crimson-12);
-  --ui-color-primary-contrast: var(--color-crimson-contrast);
 }`,
 	themeUse: `.release-note {
   border: var(--ui-border-width) solid var(--ui-color-border);
