@@ -1,7 +1,11 @@
 // Shared workspace rules, including .meeko scripts and templates.
-import { defineEslint } from '@meekojs/eslint-plugin'
 import turboConfig from 'eslint-config-turbo/flat'
 import globals from 'globals'
+
+// By path and not as a dependency of the root package: Turborepo puts the sources of the internal packages the root
+// depends on (and, through the plugin, @meekojs/meeko) into the global hash, so any change to the core would miss
+// the cache of every task. `lint` already depends on `@meekojs/eslint-plugin#build`.
+import { defineEslint } from './packages/eslint-plugin/dist/index.js'
 
 export default defineEslint(
 	{

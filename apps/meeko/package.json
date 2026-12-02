@@ -4,8 +4,8 @@
 	"type": "module",
 	"scripts": {
 		"assets": "node scripts/assets.mjs",
-		"build": "pnpm -F meeko-docs run build && node scripts/assets.mjs && meeko build .",
-		"check": "pnpm -F meeko-docs-content run check && pnpm -F meeko-docs run build && meeko check .",
+		"build": "node scripts/assets.mjs && meeko build .",
+		"check": "pnpm -F meeko-docs-content run check && meeko check .",
 		"db:migrate": "node scripts/migrate-docs.mjs",
 		"dev": "node scripts/assets.mjs && meeko dev .",
 		"docs:import": "node scripts/import-docs.mjs",

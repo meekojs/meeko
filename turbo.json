@@ -52,7 +52,7 @@
 		},
 		"dev": {
 			"dependsOn": ["^build"],
-			"passThroughEnv": ["DASHBOARD_*", "SITE_CANONICAL_ORIGIN"],
+			"passThroughEnv": ["DASHBOARD_*", "DATABASE_URL", "MEEKO_*", "NODE_EXTRA_CA_CERTS", "PORT", "PORTLESS", "PORTLESS_*", "SITE_CANONICAL_ORIGIN"],
 			"persistent": true,
 			"cache": false
 		}

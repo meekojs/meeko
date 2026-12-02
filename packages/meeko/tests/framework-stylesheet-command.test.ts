@@ -135,6 +135,23 @@ test('meeko styles writes the processed global stylesheet without a server', { t
 	assert.equal(await readFile(file, 'utf8'), contents)
 })
 
+test('meeko styles opens no WebSocket, so several run at once without a port clash', { timeout: 120_000 }, async (context) => {
+	const root = await stylesProject(context)
+	// Vite's HMR WebSocket of a middleware-mode server defaults to 24678; `hmr: false` alone still opened it, and
+	// `pnpm -r exec meeko styles` in parallel printed "Port 24678 is already in use". Hold it while the command runs.
+	const holder = createServer()
+	const held = await new Promise<boolean>((done) => {
+		holder.once('error', () => done(false))
+		holder.listen(24678, () => done(true))
+	})
+	context.after(() => (held ? new Promise<void>((done) => holder.close(() => done())) : undefined))
+
+	const result = await meeko(root, ['styles', '.'])
+	assert.equal(result.code, 0, result.stderr)
+	assert.equal(result.stderr, '', 'no WebSocket server tried to listen')
+	assert.match(await readFile(join(root, globalStylesheetSnapshotFile), 'utf8'), /\.injected-by-plugin \{/)
+})
+
 test('meeko styles writes nothing without stylesheets and removes a stale snapshot', { timeout: 120_000 }, async (context) => {
 	const root = await stylesProject(context)
 	await rm(join(root, 'app/styles'), { recursive: true })

@@ -1,7 +1,9 @@
 import { defineConfig } from 'tsdown'
 
 // Shared by the packages whose `build` runs `tsdown -c ../../tsdown.config.ts`: it builds the
-// package of the working directory, one ESM module per source module, with its declarations.
+// package of the working directory, one ESM module per source module, with its declarations. tsdown
+// is a dependency of the root package: it resolves the TypeScript 6 API of the root (`catalog:typescript6`)
+// for the declarations, which TypeScript 7 of @meekojs/prettier-plugin would emit with the deprecated `tsgo`.
 export default defineConfig({
 	cwd: process.cwd(),
 	entry: ['src/**/*.ts'],

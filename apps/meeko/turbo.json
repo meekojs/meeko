@@ -1,0 +1,10 @@
+{
+	"extends": ["//"],
+	"tasks": {
+		"test": {
+			// The reference tests read the documentation and highlight its code with the TextMate
+			// grammar of the VS Code extension, neither of which belongs to this app's dependencies.
+			"inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/docs/**", "$TURBO_ROOT$/packages/vscode/syntaxes/meeko.tmLanguage.json"]
+		}
+	}
+}

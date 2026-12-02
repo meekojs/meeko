@@ -1,9 +1,14 @@
-import type { MeekoPrettierOptions } from '@meekojs/prettier-plugin'
-
+import { fileURLToPath } from 'node:url'
 import { type Config } from 'prettier'
 
+import type { MeekoPrettierOptions } from './packages/prettier-plugin/dist/index.js'
+
+// By path and not as a dependency of the root package, like the ESLint plugin in eslint.config.ts: the sources of
+// the internal packages the root depends on go into Turborepo's global hash. `pnpm tooling:build` builds it.
+const meekoPlugin = fileURLToPath(new URL('./packages/prettier-plugin/dist/index.js', import.meta.url))
+
 const config: Config & MeekoPrettierOptions & { cssDeclarationSorterKeepOverrides: boolean; cssDeclarationSorterOrder: 'concentric-css' } = {
-	plugins: ['@meekojs/prettier-plugin', 'prettier-plugin-css-order', 'prettier-plugin-packagejson'],
+	plugins: [meekoPlugin, 'prettier-plugin-css-order', 'prettier-plugin-packagejson'],
 	cssDeclarationSorterKeepOverrides: false,
 	cssDeclarationSorterOrder: 'concentric-css',
 	endOfLine: 'auto',

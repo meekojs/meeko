@@ -39,6 +39,7 @@
 		"package:smoke": "pnpm -F @meekojs/meeko run package:smoke",
 		"package:workspace-smoke": "node scripts/package-workspace-smoke.mjs",
 		"pilot:e2e": "pnpm -F @meekojs/meeko run pilot:e2e",
+		"styles": "pnpm -r --filter \"./apps/*\" exec meeko styles .",
 		"test": "pnpm -F @meekojs/meeko run test",
 		"test:build": "node --test scripts/build-package.test.mjs",
 		"test:changed": "node scripts/test-changed.mjs",
@@ -52,8 +53,6 @@
 		"vscode:test": "pnpm -F meeko-language run test"
 	},
 	"devDependencies": {
-		"@meekojs/eslint-plugin": "workspace:*",
-		"@meekojs/prettier-plugin": "workspace:*",
 		"esbuild": "catalog:",
 		"eslint": "catalog:",
 		"eslint-config-turbo": "catalog:",
