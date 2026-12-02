@@ -25,7 +25,7 @@ export const configTypesPath = '.meeko/types/config.d.ts'
  */
 export const moduleTemplatesIndexPath = '.meeko/types/modules.d.ts'
 
-/** Project-relative path of the TypeScript project of `meeko.config.ts` for the editor. */
+/** Ruta del proyecto TypeScript que usa el editor para los archivos de la raíz. */
 export const configTsconfigPath = '.meeko/tsconfig.config.json'
 
 /** The string entries of `modules`, also those of a `[name, options]` entry. */
@@ -89,7 +89,7 @@ export function configTypesSource(projectRoot: string, config: MeekoConfig): str
 	].join('\n')
 }
 
-/** The TypeScript project of `meeko.config.ts`, as `meeko check` checks it. */
+/** Proyecto del editor para la configuración de Meeko y otros archivos TypeScript de la raíz. */
 export function configTsconfigSource(): string {
 	return (
 		JSON.stringify(
@@ -105,7 +105,7 @@ export function configTsconfigSource(): string {
 					skipLibCheck: true,
 					allowImportingTsExtensions: true,
 				},
-				include: ['../meeko.config.ts', '../meeko.config.mts', 'types/config.d.ts', 'types/modules.d.ts'],
+				include: ['../*.ts', '../*.mts', '../*.cts', 'types/config.d.ts', 'types/modules.d.ts'],
 			},
 			null,
 			2,
