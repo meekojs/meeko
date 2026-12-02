@@ -29,9 +29,9 @@ C:\proyectos\contador\.meeko\types\src\App.d.meeko.ts
 
 ## Parámetros
 
-| Parámetro            | Tipo | Por defecto | Descripción                                                                                                                                          |
-| -------------------- | ---- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `<componente.meeko>` | ruta | obligatorio | El componente de entrada. El proyecto es la carpeta más cercana con `package.json` o `meeko.config.*`; sus aliases de ruta se aplican a los imports. |
+| Parámetro               | Tipo  | Por defecto | Descripción                                                                                                                                                                                     |
+| ----------------------- | ----- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<componente.meeko>...` | rutas | obligatorio | Uno o más componentes de entrada (varios, desde `1.15`). El proyecto de cada uno es la carpeta más cercana con `package.json` o `meeko.config.*`; sus aliases de ruta se aplican a los imports. |
 
 ## Resultado
 
@@ -82,17 +82,16 @@ Sin las declaraciones, `./App.meeko` no tiene tipos y `tsc` no detecta que `App.
 ### Varios componentes de entrada
 
 ```sh
-meeko types src/App.meeko
-meeko types src/Admin.meeko
+meeko types src/App.meeko src/Admin.meeko
 ```
 
-Cada llamada genera el grafo de su componente; un componente compartido se reescribe con el mismo contenido.
+Desde `1.15`, una sola llamada declara el grafo de cada componente, en orden: imprime la declaración de cada uno antes que las de los componentes que importa. Es mucho más rápida que una llamada por componente, porque TypeScript se carga una vez y los componentes de un proyecto se comprueban con un solo programa; así declaran sus componentes los paquetes de este repositorio al construirse. Antes de `1.15` hacía falta una llamada por componente, y un componente compartido se reescribía con el mismo contenido.
 
 ## Errores comunes
 
 ### Un componente con errores
 
-Antes de generar, `meeko types` comprueba el componente de entrada como `meeko check`: con un error de sintaxis o de tipos no escribe nada.
+Antes de generar, `meeko types` comprueba cada componente de entrada como `meeko check`: con un error de sintaxis o de tipos no escribe su declaración. Con varios componentes, los demás se declaran igualmente y el código de salida es `1`.
 
 ```html bad
 <!-- src/App.meeko -->
@@ -131,4 +130,4 @@ meeko types src/App.meeko
 - **Dónde.** Siempre bajo `.meeko/types/` del proyecto, nunca junto a las fuentes. `.meeko/` va en el `.gitignore`: regenera las declaraciones en CI antes de `tsc`.
 - **Huérfanos.** En una aplicación del framework, las declaraciones generadas se registran en `.meeko/manifests/component-types.json` y `meeko check` borra sólo las administradas cuyo componente ya no existe; `meeko types` no borra nada.
 - **Componentes de `server/`.** Un `.meeko` bajo `server/` se compila con los autoimports del servidor; el resto, con los del cliente.
-- **Rendimiento.** Comprueba sólo el componente de entrada con un `tsc` y después compila cada componente del grafo y emite su declaración sin más comprobaciones.
+- **Rendimiento.** Comprueba sólo los componentes de entrada, con un programa de TypeScript por proyecto y destino (cliente o servidor), y después compila cada componente del grafo y emite su declaración sin más comprobaciones. Un error de un componente importado o de un módulo `.ts` se informa una vez, en el primer componente de entrada que lo alcanza.

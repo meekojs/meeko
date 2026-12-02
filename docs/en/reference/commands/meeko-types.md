@@ -11,7 +11,7 @@ related:
   - "cli:routes"
   - "cli:init"
   - docs/api.md#herramientas
-source-hash: b600219314dcbac04a9c9353aacd9c8a259e7a9f83d9eecf80cc80df8e83f082
+source-hash: d45de7bebd82e27629e20ce39ef9119b6b3d01373be3f49690f0d87bff00e176
 ---
 
 `meeko types` writes the type declaration of a `.meeko` component (its props, events, models, snippets and exposed values) and recursively of each `.meeko` it imports through relative imports or path aliases. Declarations go in `.meeko/types/`, with the same project-relative path and the `.d.meeko.ts` extension; never alongside sources. It prints the path of each declaration written.
@@ -30,9 +30,9 @@ C:\proyectos\contador\.meeko\types\src\App.d.meeko.ts
 
 ## Parameters
 
-| Parameter            | Type | Default  | Description                                                                                                                        |
-| -------------------- | ---- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `<componente.meeko>` | path | required | The entry component. The project is the nearest folder with `package.json` or `meeko.config.*`; its path aliases apply to imports. |
+| Parameter               | Type  | Default  | Description                                                                                                                                                                     |
+| ----------------------- | ----- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<componente.meeko>...` | paths | required | One or more entry components (several, since `1.15`). The project of each one is the nearest folder with `package.json` or `meeko.config.*`; its path aliases apply to imports. |
 
 ## Result
 
@@ -83,17 +83,16 @@ Without declarations, `./App.meeko` has no types and `tsc` does not detect that 
 ### Multiple entry components
 
 ```sh
-meeko types src/App.meeko
-meeko types src/Admin.meeko
+meeko types src/App.meeko src/Admin.meeko
 ```
 
-Each call generates its component's graph; a shared component is rewritten with the same content.
+Since `1.15`, one call declares the graph of each component, in order: it prints the declaration of each one before those of the components it imports. It is much faster than one call per component, because TypeScript loads once and the components of a project are checked with a single program; this is how the packages of this repository declare their components when they build. Before `1.15` it took one call per component, and a shared component was rewritten with the same content.
 
 ## Common mistakes
 
 ### A component with errors
 
-Before generating, `meeko types` checks the entry component like `meeko check`: with a syntax or type error, it writes nothing.
+Before generating, `meeko types` checks each entry component like `meeko check`: with a syntax or type error, it does not write its declaration. With several components, the others are still declared and the exit code is `1`.
 
 ```html bad
 <!-- src/App.meeko -->
@@ -132,4 +131,4 @@ meeko types src/App.meeko
 - **Location.** Always under the project's `.meeko/types/`, never alongside sources. Put `.meeko/` in `.gitignore`: regenerate declarations in CI before `tsc`.
 - **Orphans.** In a framework application, generated declarations are recorded in `.meeko/manifests/component-types.json` and `meeko check` deletes only managed declarations whose component no longer exists; `meeko types` deletes nothing.
 - **Components in `server/`.** A `.meeko` under `server/` is compiled with server auto-imports; the rest use client auto-imports.
-- **Performance.** It checks only the entry component with a `tsc` invocation, then compiles each component in the graph and emits its declaration without further checks.
+- **Performance.** It checks only the entry components, with one TypeScript program per project and target (client or server), then compiles each component in the graph and emits its declaration without further checks. An error in an imported component or in a `.ts` module is reported once, in the first entry component that reaches it.

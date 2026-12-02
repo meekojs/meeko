@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { mkdir, readdir, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 
@@ -128,4 +128,29 @@ test("meeko types writes the declaration with the file's own letter case on a ca
 	assert.equal(result.status, 0, result.stderr)
 	assert.equal(result.stdout, `${join(root, '.meeko', 'types', 'src', 'Greeting.d.meeko.ts')}\n`)
 	assert.ok((await readdir(join(root, '.meeko', 'types', 'src'))).includes('Greeting.d.meeko.ts'))
+})
+
+test('meeko types declares several components in one process, as one call each would, and goes on past one with errors', async (context) => {
+	const root = await tempProject(context, 'cli-types-batch')
+	await writeFile(join(root, 'package.json'), `${JSON.stringify({ private: true, type: 'module' })}\n`)
+	await linkRepositoryPackages(root)
+	await mkdir(join(root, 'src'), { recursive: true })
+	const file = (name: string) => join(root, 'src', `${name}.meeko`)
+	const declaration = (name: string) => join(root, '.meeko', 'types', 'src', `${name}.d.meeko.ts`)
+	await writeFile(file('Child'), '<script lang="ts">\nconst props = defineProps<{ label: string }>()\n</script>\n\n<template><p>{props.label}</p></template>\n')
+	await writeFile(file('Parent'), '<script lang="ts">\nimport * as Child from "./Child.meeko"\n</script>\n\n<template><Child label="Hola" /></template>\n')
+	await writeFile(file('Broken'), '<script lang="ts">\nconst count: number = "uno"\n</script>\n\n<template><p>{count}</p></template>\n')
+
+	const batch = cli('types', file('Parent'), file('Broken'), file('Child'))
+	assert.equal(batch.status, 1, 'a component with errors fails the command')
+	assert.match(batch.stderr, /Broken\.meeko/)
+	const printed = batch.stdout.trim().split(/\r?\n/)
+	assert.ok(!printed.includes(declaration('Broken')), batch.stdout)
+	// The declaration of each component first, then those of the components it imports.
+	assert.deepEqual(printed, [declaration('Parent'), declaration('Child'), declaration('Child')])
+	const together = await Promise.all(['Parent', 'Child'].map((name) => readFile(declaration(name), 'utf8')))
+
+	await rm(join(root, '.meeko'), { recursive: true, force: true })
+	for (const name of ['Parent', 'Child']) assert.equal(cli('types', file(name)).status, 0)
+	assert.deepEqual(await Promise.all(['Parent', 'Child'].map((name) => readFile(declaration(name), 'utf8'))), together, 'the same declarations as one process per component')
 })

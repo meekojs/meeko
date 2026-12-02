@@ -10,22 +10,28 @@ const { copyComponents } = (await import(pathToFileURL(resolve('../../scripts/co
 	copyComponents(root: string, folders: ReadonlyArray<readonly [string, string]>, cli: string): Promise<void>
 }
 
-/** A package with a stand-in for `meeko types`, which fails for a file named `Broken.meeko`. */
+/**
+ * A package with a stand-in for `meeko types`, which fails for a file named `Broken.meeko`. Like the
+ * real one, it takes several components, writes each declaration under `.meeko/types` at the path of
+ * the component from the project root, prints it and goes on past a failure, ending with code 1. It
+ * appends one line to `calls.log` per process.
+ */
 async function fixture(context: { after(fn: () => Promise<void>): void }): Promise<{ root: string; cli: string; target: string; source: string }> {
 	const root = await mkdtemp(join(tmpdir(), 'meeko-copy-components-'))
 	context.after(() => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }))
 	const cli = join(root, 'fake-cli.mjs')
 	await writeFile(
 		cli,
-		`import { mkdirSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
-const file = process.argv[3];
-if (basename(file) === "Broken.meeko") process.exit(1);
-const directory = join(process.cwd(), "generated");
-mkdirSync(directory, { recursive: true });
-const output = join(directory, basename(file).replace(/\\.meeko$/, ".d.meeko.ts"));
-writeFileSync(output, "export type Name = " + JSON.stringify(basename(file)) + ";\\n");
-console.log(output);
+		`import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, relative } from "node:path";
+appendFileSync(join(process.cwd(), "calls.log"), process.argv.slice(3).length + "\\n");
+for (const file of process.argv.slice(3)) {
+  if (basename(file) === "Broken.meeko") { process.exitCode = 1; continue; }
+  const output = join(process.cwd(), ".meeko", "types", relative(process.cwd(), file)).replace(/\\.meeko$/, ".d.meeko.ts");
+  mkdirSync(dirname(output), { recursive: true });
+  writeFileSync(output, "export type Name = " + JSON.stringify(basename(file)) + ";\\n");
+  console.log(output);
+}
 `,
 	)
 	const source = join(root, 'src', 'app', 'components')
@@ -51,7 +57,10 @@ test('copyComponents publishes each component with its declaration, also with a 
 	const { root, cli, source, target } = await fixture(context)
 	await copyComponents(root, [['app', 'components']], cli)
 	assert.deepEqual(await listing(target), ['Card.d.meeko.ts', 'Card.meeko', 'Group/Item.d.meeko.ts', 'Group/Item.meeko', 'helper.ts'])
+	assert.equal(await readFile(join(target, 'Group', 'Item.d.meeko.ts'), 'utf8'), 'export type Name = "Item.meeko";\n', 'each component gets its own declaration')
 	assert.deepEqual(await readdir(join(root, 'dist', 'app')), ['components'], 'no folder of the build remains')
+	// Loading the CLI and TypeScript was most of the build: one process declares every component.
+	assert.equal(await readFile(join(root, 'calls.log'), 'utf8'), '2\n')
 
 	const events: string[] = []
 	const watcher = watch(join(root, 'dist'), { recursive: true }, (_event, name) => {
