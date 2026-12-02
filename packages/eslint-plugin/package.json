@@ -56,8 +56,7 @@
 	"devDependencies": {
 		"@meekojs/meeko": "workspace:*",
 		"@types/node": "catalog:",
-		"eslint": "catalog:",
-		"tsdown": "catalog:"
+		"eslint": "catalog:"
 	},
 	"peerDependencies": {
 		"@meekojs/meeko": ">=1.8 <2",
