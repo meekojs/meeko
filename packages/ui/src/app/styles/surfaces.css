@@ -16,7 +16,7 @@
  *   --ui-focus                         the focus ring (3:1 on the surface)
  *   --ui-accent-1…12, -contrast(-hover)    the scale of the accent: what `color="auto"` paints with
  *   --ui-autofill                      the tint of a field the browser filled in
- *   --ui-invalid                       the border of an invalid control (3:1): danger, adapted to the surface
+ *   --ui-invalid                       the border of an invalid control (3:1): danger, mixed towards the text on a colored surface
  *
  * A text with a meaning (the change of a <UIStat>, the error of a field) is a semantic tone, `tone-danger text-tone-11`:
  * a tone mixes its color with the background and the text of its context (tones.css), so it reacts to the surface.

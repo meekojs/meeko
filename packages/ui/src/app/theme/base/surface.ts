@@ -2,9 +2,10 @@
 // `color`, `auto` among them. Its root declares a tone and only paints itself with it (`ui-paint-*`); the elements
 // inside it declare the context of the same family from the tone they inherit (`ui-context-*`). On one element,
 // `tone-auto` (the accent of the parent) and a family that declares the accent of the content would be a cycle.
-import type { SurfaceFamily } from '../../../color'
-
 import { variants } from './variants'
+
+/** A family of colored surface: the solid, soft and subtle ones of styles/surfaces.css. */
+type SurfaceFamily = 'solid' | 'soft' | 'subtle'
 
 /**
  * The colors that paint a colored soft or subtle surface: those of the catalog but `neutral`, whose soft and subtle

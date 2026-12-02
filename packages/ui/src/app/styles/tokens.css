@@ -277,7 +277,7 @@
 	/*
 	 * <UICopyButton>: --ui-copy-button-copied-color and --ui-copy-button-failed-color, the color of the result of a
 	 * copy where its text is not on a solid, are not declared here: unset, the button takes the tone of the result
-	 * (success or danger) as its surface adapts it (a token of :root that read it would freeze the colors of the page).
+	 * (success or danger) as its surface paints it (a token of :root that read it would freeze the colors of the page).
 	 */
 	/* <progress>: its height, corners, track and bar; the indeterminate one moves a bar of this width (up to 50%) in this time */
 	--ui-progress-height: var(--ui-space-2);

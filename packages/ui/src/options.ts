@@ -1,6 +1,5 @@
 import type { UIDefaults, UIOptions, UITokens } from './app/types/config'
 import type { UIMessageOverrides, UIMessages, UIMessagesConfig } from './app/types/messages'
-import type { ScaleStep, SemanticColor } from './color'
 
 import { builtinMessages, canonicalLocale } from './app/utils/messages'
 import { isColorLiteral, parseColor } from './color'
@@ -41,17 +40,8 @@ const tokenNames = {
 	accentText: ['--ui-color-primary-text', '--ui-color-primary-11'],
 } satisfies Record<keyof UITokens, readonly string[]>
 
-/** The tokens that take a brand color: a literal one becomes the whole scale of that color. */
-const scaleTokens = { primary: 'primary', secondary: 'secondary', success: 'success', info: 'info', warning: 'warning', danger: 'danger' } as const satisfies Partial<Record<keyof UITokens, SemanticColor>>
-
-/** The tokens that set one step of a scale, which the adapted colors of that scale must follow. */
-const stepTokens = { primaryHover: ['primary', '10'], onPrimary: ['primary', 'contrast'], accentSoft: ['primary', '3'], accentText: ['primary', '11'] } as const satisfies Partial<Record<keyof UITokens, readonly [SemanticColor, ScaleStep]>>
-
-/** The token that sets the fill of a neutral soft card, the background of the surface `control-hover`. */
-const controlHoverToken = 'surfaceHover'
-
-/** The tokens whose literal colors the library reads, so a literal written wrong is an error when the module loads. */
-const colorKeys = new Set<string>([...Object.keys(scaleTokens), ...Object.keys(stepTokens), controlHoverToken, 'ring'])
+/** The tokens of a color, whose literal values the library reads: a literal written wrong is an error when the module loads. */
+const colorKeys = new Set<string>(['primary', 'secondary', 'success', 'info', 'warning', 'danger', 'primaryHover', 'onPrimary', 'accentSoft', 'accentText', 'surfaceHover', 'ring'])
 
 function object(value: unknown, name: string): asserts value is Record<string, unknown> {
 	if (!value || typeof value !== 'object' || Array.isArray(value)) throw new TypeError(`ui: ${name} must be an object`)
