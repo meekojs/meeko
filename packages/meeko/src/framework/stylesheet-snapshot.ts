@@ -57,10 +57,13 @@ export async function writeGlobalStylesheetSnapshot(projectRoot: string, report:
 							},
 						],
 						ssr: { external: ['@meekojs/meeko'] },
-						// Only the transform of the stylesheets is used: nothing listens, watches or pre-bundles.
+						// Only the transform of the stylesheets is used: nothing listens, watches or pre-bundles. `hmr: false`
+						// does not stop a middleware-mode server from opening its WebSocket on 24678: `ws: false` does, so
+						// several `meeko styles` can run at once.
 						server: {
 							middlewareMode: true,
 							hmr: false,
+							ws: false,
 							watch: null,
 							...(modules.ownedDirectories.length ? { fs: { allow: [searchForWorkspaceRoot(root), ...modules.ownedDirectories] } } : {}),
 						},
