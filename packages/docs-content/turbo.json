@@ -7,6 +7,7 @@
 			// manifest and tsconfig of @meekojs/ui and the prop translations of apps/ui (ui-props);
 			// the TextMate grammar of the extension (code highlighting); and the files that the
 			// documentation links to, whose existence the link checks read.
+			// tests/turbo-inputs.test.ts fails when the link check reads a file these inputs miss.
 			"inputs": [
 				"$TURBO_DEFAULT$",
 				"$TURBO_ROOT$/docs/**",
