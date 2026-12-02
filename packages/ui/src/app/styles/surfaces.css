@@ -74,13 +74,17 @@
 	--ui-accent-contrast: var(--ui-color-primary-contrast);
 	--ui-accent-contrast-hover: var(--ui-color-primary-contrast-hover);
 	--ui-invalid: var(--ui-color-danger);
-	/* The tones inside mix with the background (tones.css); a solid context around does not reach them. */
-	--ui-tone-line: initial;
-	--ui-line-6: initial;
-	--ui-line-7: initial;
-	--ui-line-8: initial;
-	--ui-text-11: initial;
-	--ui-text-12: initial;
+	/* The tones inside mix their color with this background and text (tones.css): nothing of a colored surface around. */
+	--ui-tone-on-1: initial;
+	--ui-tone-on-2: initial;
+	--ui-tone-on-3: initial;
+	--ui-tone-on-4: initial;
+	--ui-tone-on-5: initial;
+	--ui-tone-on-6: initial;
+	--ui-tone-on-7: initial;
+	--ui-tone-on-8: initial;
+	--ui-tone-on-11: initial;
+	--ui-tone-on-12: initial;
 	--ui-solid-9: initial;
 }
 
@@ -124,16 +128,9 @@
 	--ui-selected: color-mix(in oklab, var(--ui-surface-shade) 24%, var(--ui-tone-9));
 	--ui-focus: var(--ui-tone-contrast);
 	/* Danger towards the text: on a red solid it is a lighter or darker red. */
-	--ui-invalid: color-mix(in oklab, var(--ui-color-danger-9) 35%, var(--ui-foreground));
-	/* The tones inside draw their borders towards the text and keep a small share of their color in their text. */
-	--ui-tone-line: var(--ui-foreground);
-	--ui-line-6: 60%;
-	--ui-line-7: 25%;
-	--ui-line-8: 15%;
-	--ui-text-11: 6%;
-	--ui-text-12: 3%;
-	/* A solid of another color moves halfway towards the text, so its edge stands out from this one. */
-	--ui-solid-9: 50%;
+	--ui-invalid: color-mix(in oklab, var(--ui-color-danger-9) 20%, var(--ui-foreground));
+	/* A solid of another color moves most of the way towards the text, so its edge stands out from this one. */
+	--ui-solid-9: 33%;
 	--ui-accent-1: color-mix(in oklab, var(--ui-surface-shade) 5%, var(--ui-tone-9));
 	--ui-accent-2: color-mix(in oklab, var(--ui-surface-shade) 10%, var(--ui-tone-9));
 	--ui-accent-3: color-mix(in oklab, var(--ui-surface-shade) 15%, var(--ui-tone-9));
@@ -196,14 +193,7 @@
 	--ui-border: var(--ui-tone-6);
 	--ui-border-strong: var(--ui-tone-11);
 	--ui-focus: var(--ui-tone-11);
-	--ui-invalid: var(--ui-color-danger-9);
-	/* On a tinted fill the borders need more of their color and the text less, to keep 3:1 and 4.5:1. */
-	--ui-tone-line: initial;
-	--ui-line-6: initial;
-	--ui-line-7: 80%;
-	--ui-line-8: 92%;
-	--ui-text-11: calc(55% - var(--ui-dark, 0) * 20%);
-	--ui-text-12: calc(25% - var(--ui-dark, 0) * 20%);
+	--ui-invalid: color-mix(in oklab, var(--ui-color-danger-9) 65%, var(--ui-foreground));
 	--ui-solid-9: initial;
 	--ui-accent-9: var(--ui-tone-9);
 	--ui-accent-10: var(--ui-tone-10);
@@ -253,6 +243,30 @@
 	--ui-accent-6: var(--ui-tone-6);
 	--ui-accent-7: var(--ui-tone-7);
 	--ui-accent-8: var(--ui-tone-8);
+}
+
+/*
+ * Inside a colored surface an explicit color (a tone, tones.css) is the context: its fills, borders and text are those
+ * of the surface, so they have the contrast of the surface. It loses its hue, except on its solid (step 9, with
+ * contrast-color() text), which a solid surface moves most of the way towards its text.
+ */
+.ui-surface,
+.ui-surface-solid,
+.ui-surface-soft,
+.ui-surface-subtle,
+.ui-context-solid,
+.ui-context-soft,
+.ui-context-subtle {
+	--ui-tone-on-1: var(--ui-surface);
+	--ui-tone-on-2: var(--ui-panel);
+	--ui-tone-on-3: var(--ui-control);
+	--ui-tone-on-4: var(--ui-control-hover);
+	--ui-tone-on-5: var(--ui-control-active);
+	--ui-tone-on-6: var(--ui-border);
+	--ui-tone-on-7: var(--ui-border-strong);
+	--ui-tone-on-8: var(--ui-border-strong);
+	--ui-tone-on-11: var(--ui-foreground);
+	--ui-tone-on-12: var(--ui-foreground);
 }
 
 /*
