@@ -19,7 +19,7 @@ related:
   - docs/framework.md#límite-de-peticiones-ratelimit
   - docs/framework-auth.md#sesiones-de-un-usuario
   - docs/framework-auth.md#cierre-por-inactividad
-source-hash: 84fa0a9203bfe86b904aebe186210065ff647ebb5b9dc16de677c7612ff31081
+source-hash: 548b24733c8deacb47e3b6222b77e71927acfe54e1e745ebe23ac5bb2eba50f7
 ---
 
 `RedisSessionStore` stores each session in Redis with its expiration (`PX`) and a per-family index locating the active session. `set`, `replace`, `revokeFamily` and `rateLimit` are atomic Lua scripts, so multiple instances share sessions, revocations and limits without races. With a `subscriber`, it receives revocations published by any instance and immediately aborts that family's requests and sockets.

@@ -21,7 +21,7 @@ related:
   - docs/framework-auth.md#cierre-por-inactividad
   - docs/framework.md#origin-en-mutaciones-anónimas
   - docs/framework.md#revocación-durante-una-petición
-source-hash: 672a4cc70edbe81a6f73484ab2bcbd2a81de412eb0ea30667ae466f2fd3681ae
+source-hash: 831254a05ac839e1568aba345e63359d1eaf48f17271c767b4608fd39e49c37c
 ---
 
 `SessionHandle` is a request's session. Do not construct it manually: `SessionManager.load` creates it for each request and it reaches API and RPC handlers as `context.session`, pages' `<script server>` (`usePage().context.session`), server route middleware (`session`) and Socket channels. `current` is the active session if the request carries a valid one; `create`, `rotate` and `revoke` change it and prepare the response cookie.

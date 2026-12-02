@@ -16,7 +16,7 @@ related:
   - docs/framework.md#rate-limit-en-sql
   - docs/framework-deployment.md#sesiones-de-un-usuario-en-d1
   - docs/framework.md#cloudflare-workers
-source-hash: 9c8513aa76e3654d8d462de4481b1f96783ecc9e14b84c175814722d21fe90a3
+source-hash: f5ec99efd31f151b0f535e560b334241cf47cc0bc615317ddba4b57807e09a86
 ---
 
 `D1SessionDriver(db, options)` implements `SqlSessionDriver` over a D1 binding, for use with `SqlSessionStore`. Each operation is a single statement: `replace` is an `UPDATE … WHERE id = ? AND family_id = ? AND expires_at > ?` requiring exactly one changed row, `revokeFamily` is a `DELETE … WHERE family_id = ?`, and `UNIQUE(family_id)` prevents a second active ID in a family.

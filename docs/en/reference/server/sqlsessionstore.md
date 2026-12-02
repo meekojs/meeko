@@ -19,7 +19,7 @@ related:
   - docs/framework.md#límite-de-peticiones-ratelimit
   - docs/framework-auth.md#sesiones-de-un-usuario-en-sql
   - docs/framework-auth.md#cierre-por-inactividad
-source-hash: 93871d96977421d6d20b9d156841c178aafcb89cc2305106cd5796942f6d569b
+source-hash: a513feb6989e61e4c26e8342c2a9de8ae2e5121afed51e4b9e58b88f84c001b6
 ---
 
 `SqlSessionStore` stores sessions in a SQL table without depending on any library or engine: the application supplies a `SqlSessionDriver` with its statements and Meeko handles the rest (serializing data, checking expiration, deriving each session's own lifetime as `expiresAt - createdAt`). `replace` and `revokeFamily` must be atomic; the constructor rejects a driver without them.

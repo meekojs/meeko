@@ -25,7 +25,7 @@ related:
   - docs/framework-auth.md#sesiones-de-un-usuario
   - docs/framework-auth.md#cierre-por-inactividad
   - docs/framework-auth.md#comprobar-el-store-al-arrancar
-source-hash: 008fde6a4a42514f7ee9e2a40e19f20baebd3e03a87779fb49ae7ed08f5916a3
+source-hash: 1ed5f7bbf2dfaace748f69ecae1aa0039f844e3b5494b7788e5cca09101be283
 ---
 
 `SessionManager` is a Meeko application's session manager. It stores sessions in a `SessionStore` and identifies them through an opaque `HttpOnly`, host-only, `Secure`, `SameSite=Lax` cookie (`__Host-meeko.sid` by default). On each request, `load` reads the cookie and returns the `SessionHandle` passed to pages, API, RPC and Socket as `context.session`; on mutations with a cookie, `assertMutationAllowed` checks `Origin` and the `x-meeko-csrf` token.

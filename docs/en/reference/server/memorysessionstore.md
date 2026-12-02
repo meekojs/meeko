@@ -13,7 +13,7 @@ related:
   - "@meekojs/meeko/server#SqlSessionStore"
   - docs/framework.md#sesiones-sin-configuración
   - docs/framework.md#sesiones-y-seguridad
-source-hash: 488c8d05fa2a4825985e32901bc671c1778f56da99f57b17493f703e1e5670bb
+source-hash: 09624b83231137960222c1547a1ab54eee663f19473d39ba561c85e66fe4aefe
 ---
 
 `MemorySessionStore` stores sessions in a process-local `Map`. It implements the full `SessionStore` contract (atomic `replace` and `revokeFamily`, `subscribeRevocations` between managers in the same process and in-memory `rateLimit`), but declares `persistent: false` and `developmentOnly: true`: restarting loses all sessions and two instances do not share them. `SessionManager({ production: true })` rejects it.
