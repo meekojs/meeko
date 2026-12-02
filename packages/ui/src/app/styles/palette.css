@@ -22,6 +22,9 @@
 	--ui-color-secondary-9: #b63997;
 	--ui-color-info-9: #2478f5;
 	--ui-color-success-9: #2a9a62;
+	/* A vivid amber with black text, as in Radix, chosen on purpose: its solid and a checked control reach only about
+	   1.6:1 against light backgrounds (WCAG asks 3:1 of a control), in exchange for tints that look yellow. A darker
+	   gold (#8b6600, white text) reaches 3:1 but its tints are beige. */
 	--ui-color-warning-9: #ffc53d;
 	--ui-color-danger-9: #cf2c4d;
 	/* The code (tokens.css) and the syntax of the editor. */
