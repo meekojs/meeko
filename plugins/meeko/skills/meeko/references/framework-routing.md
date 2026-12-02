@@ -1,6 +1,6 @@
 # Meeko Framework: routing, data, layouts, middleware
 
-Meeko 1.9 application mode (`@meekojs/meeko/framework`). Pages are `.meeko` files under `app/pages`; the
+Meeko 1.14 application mode (`@meekojs/meeko/framework`). Pages are `.meeko` files under `app/pages`; the
 server renders them (SSR by default), the browser hydrates, and later navigations are client-side using
 the same route manifest. Component syntax (`signal`, `bind:`, `on:`, `if:when`, `each:of`, `model`) is
 covered elsewhere; this file covers the app layer.
@@ -126,8 +126,8 @@ runs per request, and only its `export const`/`export let` values reach the comp
 <template><h1>{props.data.name}</h1></template>
 ```
 
-`usePage()` returns `{ url: URL, params, search, request: Request, context: RequestContext, signal }`.
-`context` has `session`, `services`, `platform`, `state`, `requestId`, `clientAddress`. Without schemas
+`usePage()` returns `{ url: URL, params, search, request: Request, context: RequestContext, signal, depends }` (`depends` since 1.10, see "Reloading page data").
+`context` has `session`, `services`, `platform`, `state`, `requestId`, `clientAddress`, `cookies` and `responseHeaders` (see framework-server.md). Without schemas
 `params` is `Readonly<Record<string,string>>` and `search` values are `string | string[]`.
 
 Alternative: put `export const route = definePage({...})` in `users/[id].route.ts` (sidecar). A sidecar
@@ -200,14 +200,15 @@ Route options are evaluated once per module and **cannot read variables declared
 
 ## Errors
 
-| Situation                                  | Do this                                                                     |
-| ------------------------------------------ | --------------------------------------------------------------------------- |
-| Missing resource in top-level code         | `if (!row) notFound()` → 404, nearest `+error.meeko` else `app/error.meeko` |
-| Redirect in top-level code                 | `redirect(url, status?)` — status `301\|302\|303\|307\|308`, default 302    |
-| Missing resource / other error in `load`   | `throw new ApiError('NOT_FOUND', 404)` (any code/status)                    |
-| Redirect in `load` / isomorphic middleware | `return Response.redirect(new URL('/x', url), 302)`                         |
-| Bad URL params/search                      | Declare schemas; Meeko answers 400 automatically                            |
-| Unmatched URL                              | `app/error.meeko` rendered with `{ status: 404, message: 'NOT_FOUND' }`     |
+| Situation                                  | Do this                                                                                   |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| Missing resource in top-level code         | `if (!row) notFound()` → 404, nearest `+error.meeko` else `app/error.meeko`               |
+| Redirect in top-level code                 | `redirect(url, status?)` — status `301\|302\|303\|307\|308`, default 302                  |
+| Missing resource / other error in `load`   | `throw new ApiError('NOT_FOUND', 404)` (any code/status)                                  |
+| Redirect in `load` / isomorphic middleware | `return Response.redirect(new URL('/x', url), 302)`                                       |
+| Bad URL params/search                      | Declare schemas; Meeko answers 400 automatically                                          |
+| Unmatched URL                              | `app/error.meeko` rendered with `{ status: 404, message: 'NOT_FOUND' }`                   |
+| No `app/error.meeko` at all (since 1.10)   | Framework default page: status code, fixed text, link home; never shows the error message |
 
 ```html
 <!-- app/error.meeko  or  app/pages/<folder>/+error.meeko -->
@@ -344,13 +345,35 @@ export default defineRouteMiddleware(({ url, match, phase, request, signal }) =>
   Active link gets `aria-current="page"`; `match="prefix"` adds `"true"` on descendants (`/` is exact only).
 - `href(id, { params?, search? })` builds an encoded same-origin path; works in components, server code,
   middleware. `search` omits `null`/`undefined`. `[id]` values cannot contain `/` (use `[...slug]`).
-- There is **no `navigate()` for components**. Navigate with links; after an action use
-  `location.assign(href(...))`, or redirect server-side. (`app.navigate()` exists only on the
-  `mountClientApp` instance of a custom host.)
+- **`navigate(target, { replace?, viewTransition? })`** (since 1.10, auto-imported in browser code of `app/`):
+  same typed target as `<MeekoLink>` (`{ to: '/users/[id]', params: { id }, search?, hash? }`, `meeko check` flags
+  unknown routes/missing params) or a URL string. It goes through the router (middleware, data, `pending`, history,
+  View Transitions) instead of reloading like `location.assign`, works in handlers and after `await`, and returns
+  `Promise<boolean>` (`false` = cancelled or loaded as a document, e.g. other origin). Browser only: on the server it
+  throws, use `redirect()`. Before 1.10 there is no `navigate()`: use a link or `location.assign(href(...))`.
+- **`useSearchParam(name, initial, { schema?, history? })`** (since 1.10): editable signal bound to a query parameter of
+  the committed route. Writing navigates to the same URL with the parameter changed (keeps other params and hash,
+  re-runs page data; `history: 'push'` adds an entry, default replaces). A value equal to `initial`, `null` or
+  `undefined` removes the parameter; invalid or missing URL values read as `initial`. Read-only in SSR. The schema is a
+  synchronous Standard Schema (e.g. `v.pipe(v.string(), v.toNumber())`). Do not write it on every keystroke of a text
+  field (the page remounts and loses focus): write on submit or `on:change`.
+  ```html
+  <script lang="ts">
+  	const tab = useSearchParam('tab', 'profile')
+  </script>
+  <button on:click="() => (tab.value = 'activity')">Activity</button>
+  ```
 - `useRoute()` → signals `url`, `path`, `id`, `params`, `search` (+ `isActive(to, { params?, prefix? })`
   returning `'page' | 'true' | false`). Reflects the **committed** route. Call it in setup, not inside
   event handlers/timers (throws there). Params are `unknown`-ish: prefer page exports/props for typed data.
-- `useNavigation()` → `{ pending }` signal (always `false` in SSR). Only state, no methods.
+- `useNavigation()` → `{ pending }` signal (always `false` in SSR). Only state, no methods. Since 1.10 CSS can use
+  `html[data-navigating]` and, on the clicked link, `a[data-pending]` (never in server HTML): no component needed for a progress bar.
+- Link prefetch is automatic: hovering (65 ms), focusing or touching an internal link downloads its page and layout code
+  (no loaders; skipped with `Save-Data`/2G). `data-meeko-prefetch="false"` opts out; `data-meeko-prefetch="data"`
+  (1.14) also prefetches the loader data (single use, 10 s, dropped on invalidation, writes, form submit, CSRF change or
+  other navigation; not for `render: 'client'` routes). Details in [components-advanced](components-advanced.md#meekolink--typed-route-link).
+- The HTML of every route also preloads its page, layout and component chunks (since 1.13, a `<script data-meeko-preload>`
+  injects the links); do not add manual `modulepreload` for them.
 - Fragment-only changes do not refetch data; back/forward restore window scroll.
 - View transitions: `defineMeekoConfig({ viewTransitions: true })`; style with native
   `::view-transition-*` CSS in `app/styles/main.css`.
@@ -369,12 +392,33 @@ export default defineRouteMiddleware(({ url, match, phase, request, signal }) =>
 </template>
 ```
 
+## Reloading page data
+
+Since 1.10 a write can refresh the visible page without remounting it. Reads have keys (`useRpcQuery('orders.list')` →
+`"orders.list"`; `useApi('/api/orders/[id]')` → `"orders"`; extra keys with the `keys` option) and writes declare
+`invalidates` (see [framework-server.md](framework-server.md#data-keys-and-invalidation)). A page loader declares its own
+keys with `depends`; when one matches, the browser re-runs the loader and `props.data`/exports change in place (focus and
+state kept):
+
+```html
+<script server lang="ts">
+	const { params, depends } = usePage()
+	depends(`orders.${params.id}`)               // in definePage({ load }) it is in the load context
+	export const order = await db.orders.find(params.id)
+</script>
+```
+
+Keys are dot-hierarchical (`"orders"` covers `"orders.42"`, not the reverse). A loader without `depends` is not re-run by keys.
+`useRoute().refresh()` re-runs the loader and reloads every mounted `useApi`/`useRpcQuery` (a "Refresh" button).
+`invalidate('orders')` (browser, auto-imported) invalidates from a socket message.
+
 ## Head
 
 Page head precedence: `export const head` / `route.head` > `useHead`/`useSeoMeta` > `document` in
 `meeko.config.ts`. In components/layouts, `useHead({ title, meta: [...] })` is auto-imported (object,
-getter or signal). In `<script server>` top level, `useHead`/`useSeoMeta` work; in 1.9 they **must be imported** (auto-import fixed after 1.9):
-`import { useHead } from '@meekojs/meeko/framework'`. `titleTemplate` must be a string there.
+getter or signal). In `<script server>` top level, `useHead`/`useSeoMeta` are auto-imported too and add to the route head
+(the highest precedence); an explicit `import { useHead } from '@meekojs/meeko/framework'` is also valid.
+`titleTemplate` must be a string there.
 
 ## Where identifiers are available
 
@@ -386,8 +430,9 @@ getter or signal). In `<script server>` top level, `useHead`/`useSeoMeta` work; 
 | `onMounted`                                                                                                                | auto                                              | no (`MEEK108`)                                                           | —                                      | —                                                                       |
 | `definePage` (`/framework`)                                                                                                | `MEEK109` (no effect)                             | auto                                                                     | —                                      | —                                                                       |
 | `usePage redirect notFound` (`/framework`)                                                                                 | **no** (`MEEK073`)                                | auto, top level of `<script server>` only (not in `load`/`head`/sidecar) | no                                     | import `redirect`/`notFound` explicitly; `usePage` not needed (ctx arg) |
+| `navigate useSearchParam invalidate` (`@meekojs/meeko/framework`, since 1.10)                                              | auto (browser code of `app/`)                     | no                                                                       | no                                     | no                                                                      |
 | `href useRoute useNavigation useState defineGroup defineRouteMiddleware definePlugin`                                      | auto                                              | auto (`href` is the useful one)                                          | auto (`href`, `defineRouteMiddleware`) | auto (`href`)                                                           |
-| `useHead useSeoMeta useLayout useForm useStorage useTheme ClientError isClientError`                                       | auto                                              | **import** (`useHead`/`useSeoMeta` only; others don't belong)            | no                                     | no                                                                      |
+| `useHead useSeoMeta useLayout useForm useStorage useTheme ClientError isClientError`                                       | auto                                              | auto (`useHead`/`useSeoMeta` only; others don't belong)                  | no                                     | no                                                                      |
 | `defer`                                                                                                                    | **import** (`import type { Deferred }` for props) | auto (in `client` sidecar: import)                                       | —                                      | auto                                                                    |
 | `ApiError defineApiRoute defineRpc defineServerMiddleware defineServerRuntime defineSocketChannel` (`/server`)             | no (`MEEK108`)                                    | auto                                                                     | no                                     | auto                                                                    |
 | `defineServerRouteMiddleware`                                                                                              | no                                                | —                                                                        | no (wrong file kind)                   | auto                                                                    |

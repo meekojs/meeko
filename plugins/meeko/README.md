@@ -42,4 +42,4 @@ The skill is a plain folder: `skills/meeko/` with `SKILL.md` and `references/`. 
 
 ## Maintenance
 
-The skill targets `@meekojs/meeko` 1.9 and is distilled from `docs/en`. When a release changes public syntax or APIs, update the matching reference and bump `version` in `.claude-plugin/plugin.json` alongside the core package.
+The skill targets `@meekojs/meeko` 1.14 and is distilled from `docs/en`. When a release changes public syntax or APIs, update the matching reference and bump `version` in `.claude-plugin/plugin.json` alongside the core package.

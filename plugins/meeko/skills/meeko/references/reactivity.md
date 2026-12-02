@@ -1,13 +1,13 @@
 # Reactivity, lifecycle and state composables
 
-Meeko 1.9. Fine-grained signals, no virtual DOM: the compiled template updates exactly the node/attribute that read a signal.
+Meeko 1.14. Fine-grained signals, no virtual DOM: the compiled template updates exactly the node/attribute that read a signal.
 
 ## Imports
 
-| From                       | Exports                                                                                                                                                                                                                                                                                            |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@meekojs/meeko`           | `signal`, `computed`, `effect`, `batch`, `untrack`, `createRoot`, `onCleanup`, `onMounted`, `createContext`, `provide`, `inject`, `provideErrorHandler`, `useId`, `createId`, `serializeJson`, `trustHtml`; types `Signal`, `ReadonlySignal`, `ContextKey`, `ErrorSource`, `ComponentErrorHandler` |
-| `@meekojs/meeko/framework` | `useState`, `useStorage`, `useHead`, `useSeoMeta`, `useTheme` (+ types `StorageOptions`, `HeadInput`, `SeoMetaInput`, `ThemeState`)                                                                                                                                                                |
+| From                       | Exports                                                                                                                                                                                                                                                                                                          |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@meekojs/meeko`           | `signal`, `computed`, `effect`, `batch`, `untrack`, `createRoot`, `onCleanup`, `onMounted`, `createContext`, `provide`, `inject`, `provideErrorHandler`, `useId`, `createId`, `serializeJson`, `trustHtml`; types `Signal`, `ReadonlySignal`, `ClassValue`, `ContextKey`, `ErrorSource`, `ComponentErrorHandler` |
+| `@meekojs/meeko/framework` | `useState`, `useStorage`, `useHead`, `useSeoMeta`, `useTheme` (+ types `StorageOptions`, `HeadInput`, `SeoMetaInput`, `ThemeState`)                                                                                                                                                                              |
 
 In a framework app (`app/`), all of these are **auto-imported** in `.meeko` files and app modules; a project export with the same name wins. Explicit imports also work.
 
