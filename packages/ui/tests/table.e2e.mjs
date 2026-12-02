@@ -7,7 +7,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 
-import { chooseOption } from './helpers/demo.mjs'
+import { chooseOption, prepareDemo } from './helpers/demo.mjs'
 
 const demo = fileURLToPath(new URL('../../../apps/ui/', import.meta.url))
 const output = fileURLToPath(new URL('../.meeko/', import.meta.url))
@@ -30,6 +30,7 @@ test('UITable keeps sections, reactive rows and accessible table semantics in na
 	const httpPort = await port(),
 		hmrPort = await port()
 	const cli = fileURLToPath(new URL('../../meeko/dist/cli.js', import.meta.url))
+	await prepareDemo()
 	const server = spawn(process.execPath, [cli, 'dev', demo], { cwd: demo, env: { ...process.env, PORT: String(httpPort), MEEKO_HMR_PORT: String(hmrPort), MEEKO_EDITOR_BRIDGE: '0' }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
 	let logs = ''
 	server.stdout.on('data', (chunk) => {

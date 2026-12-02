@@ -4,10 +4,12 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 
 import { startDevServer } from '../../../scripts/test-support/dev-server.ts'
+import { prepareDemo } from './helpers/demo.mjs'
 
 test('the appearance playground hydrates, copies its recipe and follows the theme', { timeout: 90_000 }, async (context) => {
 	const root = fileURLToPath(new URL('../../../apps/ui/', import.meta.url))
 	const cli = fileURLToPath(new URL('../../meeko/dist/cli.js', import.meta.url))
+	await prepareDemo()
 	const { origin, stop } = await startDevServer({ root, cli, path: '/theming', startupTimeout: 45_000 })
 	context.after(stop)
 	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
