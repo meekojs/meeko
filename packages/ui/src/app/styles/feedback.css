@@ -1,24 +1,5 @@
-/*
- * What the messages cannot say with utilities (Alert/theme.ts and Toast/theme.ts): the pseudo-elements of the View
- * Transition that closes a toast, which belong to the document, and the keyframes.
- */
+/* The keyframes of the feedback components that their recipes name (Sparkline/theme.ts and Skeleton/theme.ts). */
 
-/* A toast closes by itself at any moment, so its exit must not cost the click that lands on the page. */
-html:active-view-transition-type(ui-toast-close)::view-transition {
-	pointer-events: none;
-}
-html:active-view-transition-type(ui-toast-close)::view-transition-group(root) {
-	animation-duration: var(--ui-duration-base);
-}
-html:active-view-transition-type(ui-toast-close)::view-transition-old(ui-toast) {
-	animation: ui-toast-out var(--ui-duration-base) var(--ui-ease-in) both;
-}
-@keyframes ui-toast-out {
-	to {
-		transform: translateY(var(--ui-space-2));
-		opacity: var(--ui-opacity-hidden);
-	}
-}
 /* <UISparkline> uncovers its series once, from the start of the time axis (the left of its box). */
 @keyframes ui-sparkline-draw {
 	from {

@@ -1,6 +1,6 @@
 // The look of <UIDrawer>: a native modal <dialog> against one edge of the screen. Closed, the UA hides it;
 // it enters by sliding from its edge with @starting-style, and leaves with the View Transition of <UIModal>
-// (navigation.css). Each property is set by one part only.
+// (view-transitions.css). Each property is set by one part only.
 import type { ThemeVariants } from '../../utils/theme'
 
 import { focusRing } from '../../theme/base/focus'

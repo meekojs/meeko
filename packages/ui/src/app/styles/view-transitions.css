@@ -1,0 +1,95 @@
+/*
+ * The View Transitions of UI: the pseudo-elements of the document (`::view-transition-*`), which no component
+ * can reach with its utilities, and their keyframes. Each component names its elements only during its own type
+ * (`html:active-view-transition-type(<type>)`, in its theme.ts), so a rule here applies to its transition and to no
+ * other. With `prefers-reduced-motion: reduce` there is no transition to style: utils/view-transition.ts, and the
+ * router for `meeko-route`, apply the change without one. The rules keep the order they had in the sheets of each
+ * component, in the layer components (components.css).
+ */
+
+/*
+ * <UIModal> (Modal/theme.ts): its exit. Modal/theme names the closing dialog `ui-modal` only during this type, and
+ * <UICommandPalette> shares it.
+ */
+html:active-view-transition-type(ui-modal-close)::view-transition-group(root) {
+	animation-duration: var(--ui-duration-base);
+}
+html:active-view-transition-type(ui-modal-close)::view-transition-old(ui-modal) {
+	animation: ui-modal-out var(--ui-duration-base) var(--ui-ease-in) both;
+}
+@keyframes ui-modal-out {
+	to {
+		transform: translateY(var(--ui-space-3)) scale(calc(1 - var(--ui-modal-stack-scale)));
+		opacity: var(--ui-opacity-hidden);
+	}
+}
+
+/* <UIDrawer> leaves with the View Transition of <UIModal>: Drawer/theme.ts names the panel by the edge it
+   leaves through, only during this type. No `display` or `overlay allow-discrete`: they would keep it in
+   the new capture. */
+html:active-view-transition-type(ui-modal-close)::view-transition-old(ui-drawer-left) {
+	animation: ui-drawer-out-left var(--ui-duration-base) var(--ui-ease-in) both;
+}
+html:active-view-transition-type(ui-modal-close)::view-transition-old(ui-drawer-right) {
+	animation: ui-drawer-out-right var(--ui-duration-base) var(--ui-ease-in) both;
+}
+@keyframes ui-drawer-out-left {
+	to {
+		transform: translateX(-100%);
+	}
+}
+@keyframes ui-drawer-out-right {
+	to {
+		transform: translateX(100%);
+	}
+}
+
+/* The indicator of <UINavigationTabs> (NavigationTabs/theme.ts) moves with the View Transition of a navigation. */
+@supports (anchor-name: --tabs-current) {
+	html:active-view-transition-type(meeko-route)::view-transition-group(ui-navigation-tabs-indicator) {
+		animation-duration: var(--ui-duration-slow);
+		animation-timing-function: var(--ui-ease-out);
+	}
+}
+
+/*
+ * <UITabs> (Tabs/theme.ts): a change of tab. Only the indicator moves, and Tabs/theme names it only in the group
+ * that changed; the rest of the page does not animate.
+ */
+html:active-view-transition-type(ui-tab)::view-transition-group(ui-tabs-indicator) {
+	animation-duration: var(--ui-duration-slow);
+	animation-timing-function: var(--ui-ease-out);
+}
+html:active-view-transition-type(ui-tab)::view-transition-group(root) {
+	animation: none;
+}
+html:active-view-transition-type(ui-tab)::view-transition-old(root) {
+	display: none;
+}
+html:active-view-transition-type(ui-tab)::view-transition-new(root) {
+	animation: none;
+}
+
+/* <UIThemeToggle>: the whole page fades between themes, with the browser's own crossfade of the root. */
+html:active-view-transition-type(ui-theme)::view-transition-group(root) {
+	animation-duration: var(--ui-duration-slow);
+	animation-timing-function: var(--ui-ease-out);
+}
+
+/* <UIToast> (Toast/theme.ts): its exit. A toast closes by itself at any moment, so its exit must not cost the click
+   that lands on the page. */
+html:active-view-transition-type(ui-toast-close)::view-transition {
+	pointer-events: none;
+}
+html:active-view-transition-type(ui-toast-close)::view-transition-group(root) {
+	animation-duration: var(--ui-duration-base);
+}
+html:active-view-transition-type(ui-toast-close)::view-transition-old(ui-toast) {
+	animation: ui-toast-out var(--ui-duration-base) var(--ui-ease-in) both;
+}
+@keyframes ui-toast-out {
+	to {
+		transform: translateY(var(--ui-space-2));
+		opacity: var(--ui-opacity-hidden);
+	}
+}

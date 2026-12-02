@@ -1,5 +1,5 @@
 // The look of <UITabs>: a row of tabs over a line, with an indicator under the chosen one, and its panels.
-// The ring is inside, since the row clips its overflow. What stays in tabs.css: the pseudo-elements of the
+// The ring is inside, since the row clips its overflow. What stays in view-transitions.css: the pseudo-elements of the
 // View Transition that moves the indicator, which belong to the document. Each property is set by one part only.
 import type { ThemeVariants } from '../../utils/theme'
 

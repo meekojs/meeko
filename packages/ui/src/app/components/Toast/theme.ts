@@ -1,7 +1,7 @@
 // The look of <UIToast> and of the host of the toasts in <UIApp>: the box, the actions and the close button of
 // <UIAlert> (../../theme/base/message.ts), raised and in the corner. A toast with a background is a surface, as an
 // alert (painted on its root, declared on its content and its close button); the neutral one is the raised surface. It is painted in <UIApp>, so its context is the one of the app and
-// not the one of the place where `useToast().add()` was called. What stays in feedback.css: the pseudo-elements of the View
+// not the one of the place where `useToast().add()` was called. What stays in view-transitions.css: the pseudo-elements of the View
 // Transition that closes a toast, which belong to the document, and the keyframes.
 import type { ThemeVariants } from '../../utils/theme'
 
@@ -29,7 +29,7 @@ export const toastTheme = defineTheme({
 			'motion-reduce:transition-none motion-reduce:duration-0',
 			// A manual popover: closed, it is not painted, whatever `display` the box has.
 			'[&[popover]:not(:popover-open)]:hidden',
-			// Its exit is a View Transition with a name only during its own type (feedback.css).
+			// Its exit is a View Transition with a name only during its own type (view-transitions.css).
 			'[html:active-view-transition-type(ui-toast-close)_&[data-meeko-ui-toast-state=closing]]:[view-transition-name:ui-toast]',
 		],
 		content: 'min-w-0 flex-1',

@@ -65,8 +65,23 @@ const runtimeSurface = { ink: 'var(--ui-adapt-ink)', shade: 'var(--ui-adapt-shad
 const semanticTones = semanticColors.map((color) => `.tone-${color}`).join(', ')
 const families = Object.keys(surfaceFamilies)
 
-/** The rules of the surfaces of `families` whose tone is not semantic, and the custom one with the solid family. */
-const runtimeSelectors = (list) => [...(list.includes('solid') ? ['.ui-surface'] : []), ...list.flatMap((family) => [`.ui-surface-${family}:not(${semanticTones})`, `.ui-paint-${family}:not(${semanticTones})`])]
+/**
+ * The rules of the surfaces of `families` whose tone is not semantic, and the custom one with the solid family. The
+ * surfaces and paints share one `:is()`: it takes the specificity of its most specific argument, so the selector keeps
+ * that of `.ui-surface-solid:not(…)` and the cascade does not change, with the list of tones written once.
+ */
+const runtimeSelectors = (list) => [...(list.includes('solid') ? ['.ui-surface'] : []), `:is(${list.flatMap((family) => [`.ui-surface-${family}`, `.ui-paint-${family}`]).join(', ')}):not(${semanticTones})`]
+
+/**
+ * The fallback steps with one value in every family (the text, 11 and 12, is the ink): each color points at that value
+ * directly, with no `--ui-adapt-runtime-<step>` of its own in each family. The value is resolved on the same element.
+ */
+const sharedRuntime = Object.fromEntries(
+	runtimeSteps
+		.map((step) => [step, [...new Set(families.map((family) => runtimeStep(family, step, runtimeSurface)))]])
+		.filter(([, values]) => values.length === 1)
+		.map(([step, [value]]) => [step, value]),
+)
 
 /** The content of adapted.css and of src/color/palette.ts, from the palette of each theme. */
 export function generate(palette = readPalette()) {
@@ -125,7 +140,7 @@ ${indent(
 	/* The surfaces only known in the browser: the surface itself, its foreground (ink) and its shaded fills. */
 ${indent(runtimeSelectors(families)).join(',\n')} {
 ${indent(
-	semanticColors.flatMap((color) => runtimeSteps.map((step) => `${adaptedVariable(color, step)}: var(--ui-adapt-runtime-${step});`)),
+	semanticColors.flatMap((color) => runtimeSteps.map((step) => `${adaptedVariable(color, step)}: ${sharedRuntime[step] ?? `var(--ui-adapt-runtime-${step})`};`)),
 	2,
 ).join('\n')}
 		--ui-adapt-invalid: var(--ui-adapt-ink);
@@ -133,7 +148,7 @@ ${indent(
 
 ${families
 	.map((family) => {
-		return [`${indent(runtimeSelectors([family])).join(',\n')} {`, `\t\t--ui-adapt-ink: ${runtimeInk[family]};`, ...(family === 'solid' ? ['\t\t/* Without relative color, the shade is the text, as the fields of a solid surface. */', '\t\t--ui-adapt-shade: var(--ui-tone-contrast);'] : []), ...runtimeSteps.map((step) => `\t\t--ui-adapt-runtime-${step}: ${runtimeStep(family, step, runtimeSurface)};`), '\t}'].join('\n')
+		return [`${indent(runtimeSelectors([family])).join(',\n')} {`, `\t\t--ui-adapt-ink: ${runtimeInk[family]};`, ...(family === 'solid' ? ['\t\t/* Without relative color, the shade is the text, as the fields of a solid surface. */', '\t\t--ui-adapt-shade: var(--ui-tone-contrast);'] : []), ...runtimeSteps.filter((step) => !(step in sharedRuntime)).map((step) => `\t\t--ui-adapt-runtime-${step}: ${runtimeStep(family, step, runtimeSurface)};`), '\t}'].join('\n')
 	})
 	.join('\n\n')}
 
