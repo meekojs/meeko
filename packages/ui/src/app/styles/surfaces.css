@@ -19,7 +19,7 @@
  *   --ui-invalid                       the border of an invalid control (3:1): danger, adapted to the surface
  *
  * A text with a meaning (the change of a <UIStat>, the error of a field) is a semantic tone, `tone-danger text-tone-11`:
- * on a colored surface its steps are adapted to it (adapted.css), so it keeps its hue and reaches its minimum.
+ * a tone mixes its color with the background and the text of its context (tones.css), so it reacts to the surface.
  *
  * Besides the tokens, every surface sets `accent-color` and `caret-color`, so that a native control or the caret
  * inside a nested surface follows it; and a theme inside another (`[data-theme]` that is not the root) is painted, so
@@ -73,8 +73,15 @@
 	--ui-accent-12: var(--ui-color-primary-12);
 	--ui-accent-contrast: var(--ui-color-primary-contrast);
 	--ui-accent-contrast-hover: var(--ui-color-primary-contrast-hover);
-	/* Danger, or on a fill where it does not reach 3:1 (the neutral soft card), danger adapted to it (adapted.css). */
-	--ui-invalid: var(--ui-adapt-danger-9, var(--ui-color-danger));
+	--ui-invalid: var(--ui-color-danger);
+	/* The tones inside mix with the background (tones.css); a solid context around does not reach them. */
+	--ui-tone-line: initial;
+	--ui-line-6: initial;
+	--ui-line-7: initial;
+	--ui-line-8: initial;
+	--ui-text-11: initial;
+	--ui-text-12: initial;
+	--ui-solid-9: initial;
 }
 
 /* The neutral surface is already step 2: its panel is the next one, the step of a control. */
@@ -94,9 +101,7 @@
  * --ui-surface-shade: away from the text where the pair is tight, so the text on a fill has more contrast than on
  * the surface, and towards it where the surface is so dark or so light that there is plenty (a fill darker than
  * near-black would not be seen). Its accent is inverted: `color="auto"` paints a solid with the contrast color and
- * writes on it with the solid. The border of an invalid control (--ui-invalid) is step 9 of danger adapted to the
- * surface (adapted.css): on a red solid it is a lighter or darker red that reaches 3:1, and on a surface only known in
- * the browser (--ui-adapt-invalid), its text.
+ * writes on it with the solid. The border of an invalid control (--ui-invalid) is danger mixed towards the text.
  */
 .ui-surface-solid,
 .ui-surface,
@@ -118,7 +123,17 @@
 	--ui-active: color-mix(in oklab, var(--ui-surface-shade) 18%, var(--ui-tone-9));
 	--ui-selected: color-mix(in oklab, var(--ui-surface-shade) 24%, var(--ui-tone-9));
 	--ui-focus: var(--ui-tone-contrast);
-	--ui-invalid: var(--ui-adapt-invalid, var(--ui-adapt-danger-9, var(--ui-color-danger-9)));
+	/* Danger towards the text: on a red solid it is a lighter or darker red. */
+	--ui-invalid: color-mix(in oklab, var(--ui-color-danger-9) 35%, var(--ui-foreground));
+	/* The tones inside draw their borders towards the text and keep a small share of their color in their text. */
+	--ui-tone-line: var(--ui-foreground);
+	--ui-line-6: 60%;
+	--ui-line-7: 25%;
+	--ui-line-8: 15%;
+	--ui-text-11: 6%;
+	--ui-text-12: 3%;
+	/* A solid of another color moves halfway towards the text, so its edge stands out from this one. */
+	--ui-solid-9: 50%;
 	--ui-accent-1: color-mix(in oklab, var(--ui-surface-shade) 5%, var(--ui-tone-9));
 	--ui-accent-2: color-mix(in oklab, var(--ui-surface-shade) 10%, var(--ui-tone-9));
 	--ui-accent-3: color-mix(in oklab, var(--ui-surface-shade) 15%, var(--ui-tone-9));
@@ -181,7 +196,15 @@
 	--ui-border: var(--ui-tone-6);
 	--ui-border-strong: var(--ui-tone-11);
 	--ui-focus: var(--ui-tone-11);
-	--ui-invalid: var(--ui-adapt-invalid, var(--ui-adapt-danger-9, var(--ui-color-danger-9)));
+	--ui-invalid: var(--ui-color-danger-9);
+	/* On a tinted fill the borders need more of their color and the text less, to keep 3:1 and 4.5:1. */
+	--ui-tone-line: initial;
+	--ui-line-6: initial;
+	--ui-line-7: 80%;
+	--ui-line-8: 92%;
+	--ui-text-11: calc(55% - var(--ui-dark, 0) * 20%);
+	--ui-text-12: calc(25% - var(--ui-dark, 0) * 20%);
+	--ui-solid-9: initial;
 	--ui-accent-9: var(--ui-tone-9);
 	--ui-accent-10: var(--ui-tone-10);
 	--ui-accent-11: color-mix(in oklab, var(--ui-tone-11) 65%, var(--ui-tone-12));

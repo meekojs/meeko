@@ -453,24 +453,24 @@
 	}
 	@keyframes flash-a {
 		from {
-			background-color: var(--ui-color-pink-3);
+			background-color: var(--ui-color-secondary-3);
 		}
 	}
 	@keyframes flash-b {
 		from {
-			background-color: var(--ui-color-pink-3);
+			background-color: var(--ui-color-secondary-3);
 		}
 	}
 	@keyframes nose-a {
 		from,
 		30% {
-			color: var(--ui-color-pink-9);
+			color: var(--ui-color-secondary-9);
 		}
 	}
 	@keyframes nose-b {
 		from,
 		30% {
-			color: var(--ui-color-pink-9);
+			color: var(--ui-color-secondary-9);
 		}
 	}
 	.timeline {
