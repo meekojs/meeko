@@ -3,11 +3,13 @@
  * the neutral scale) and step 9 of each semantic color, its source. Everything else derives from them in the browser,
  * so changing a source (`--ui-color-primary-9`, or `primary` in `ui.tokens`) changes its whole scale.
  *
- * A step of a color is its source mixed in OKLab: the fills and borders (1-8) with the background, the text (11, 12)
- * with the text, and the hover of the solid (10) away from the text of the solid, so the text keeps its contrast. The
- * text of the solid is contrast-color(): white or black, the one with more contrast. A neutral step is the text mixed
- * into the background. The shares (--ui-mix-*) are per theme: fitted to the Radix scales the package had, with the
- * text of a light theme darker than Radix so that step 11 reads at 4.5:1 on the fills 3-5.
+ * A step of a color is its source mixed with the background for the fills and borders (1-8), in OKLCH so that a pale
+ * tint keeps the hue of its source (a conversion from OKLab drops the hue of a color with so little chroma), with its
+ * chroma raised (--ui-tint-chroma) so that a tint keeps its color; and the hover of the solid (10) away from the text of the
+ * solid, so the text keeps its contrast. The text (11, 12) is the source at a fixed OKLCH lightness per theme
+ * (--ui-text-l-*): its contrast hardly depends on the hue, so it reads at 4.5:1 on the fills 1-5 whatever the source.
+ * The text of the solid is contrast-color(): white or black, the one with more contrast. A neutral step is the text
+ * mixed into the background. The shares (--ui-mix-*) are per theme, fitted to the Radix scales the package had.
  *
  * The tones (tones.css) use the same mixes with the background and the text of their context instead of the page's,
  * so an explicit color inside a colored surface reacts to it.
@@ -19,8 +21,8 @@
 	--ui-color-primary-9: #673cdd;
 	--ui-color-secondary-9: #b63997;
 	--ui-color-info-9: #2478f5;
-	--ui-color-success-9: #089158;
-	--ui-color-warning-9: #8b6600;
+	--ui-color-success-9: #2a9a62;
+	--ui-color-warning-9: #ffc53d;
 	--ui-color-danger-9: #cf2c4d;
 	/* The code (tokens.css) and the syntax of the editor. */
 	--ui-color-cyan-9: #008fa6;
@@ -35,8 +37,9 @@
 	--ui-mix-7: 53.5%;
 	--ui-mix-8: 71.2%;
 	--ui-mix-10: 88%;
-	--ui-mix-11: 65%;
-	--ui-mix-12: 37.5%;
+	--ui-tint-chroma: 2;
+	--ui-text-l-11: 0.48;
+	--ui-text-l-12: 0.3;
 	--ui-mix-neutral-2: 2.4%;
 	--ui-mix-neutral-3: 5.2%;
 	--ui-mix-neutral-4: 7.2%;
@@ -71,8 +74,9 @@
 	--ui-mix-7: 71.4%;
 	--ui-mix-8: 84.6%;
 	--ui-mix-10: 85%;
-	--ui-mix-11: 56%;
-	--ui-mix-12: 8%;
+	--ui-tint-chroma: 1.05;
+	--ui-text-l-11: 0.84;
+	--ui-text-l-12: 0.93;
 	--ui-mix-neutral-2: 19%;
 	--ui-mix-neutral-3: 22.9%;
 	--ui-mix-neutral-4: 26.1%;
@@ -114,89 +118,89 @@
 	--ui-color-neutral-12: var(--ui-color-surface-12);
 	--ui-color-neutral-contrast: var(--ui-color-surface-contrast);
 	--ui-color-neutral-contrast-hover: var(--ui-color-surface-contrast);
-	--ui-color-primary-1: color-mix(in oklab, var(--ui-color-primary-9) var(--ui-mix-1), var(--ui-color-surface-1));
-	--ui-color-primary-2: color-mix(in oklab, var(--ui-color-primary-9) var(--ui-mix-2), var(--ui-color-surface-1));
-	--ui-color-primary-3: color-mix(in oklab, var(--ui-color-primary-9) var(--ui-mix-3), var(--ui-color-surface-1));
-	--ui-color-primary-4: color-mix(in oklab, var(--ui-color-primary-9) var(--ui-mix-4), var(--ui-color-surface-1));
-	--ui-color-primary-5: color-mix(in oklab, var(--ui-color-primary-9) var(--ui-mix-5), var(--ui-color-surface-1));
-	--ui-color-primary-6: color-mix(in oklab, var(--ui-color-primary-9) var(--ui-mix-6), var(--ui-color-surface-1));
-	--ui-color-primary-7: color-mix(in oklab, var(--ui-color-primary-9) var(--ui-mix-7), var(--ui-color-surface-1));
-	--ui-color-primary-8: color-mix(in oklab, var(--ui-color-primary-9) var(--ui-mix-8), var(--ui-color-surface-1));
+	--ui-color-primary-1: oklch(from color-mix(in oklch, var(--ui-color-primary-9) var(--ui-mix-1), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-primary-2: oklch(from color-mix(in oklch, var(--ui-color-primary-9) var(--ui-mix-2), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-primary-3: oklch(from color-mix(in oklch, var(--ui-color-primary-9) var(--ui-mix-3), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-primary-4: oklch(from color-mix(in oklch, var(--ui-color-primary-9) var(--ui-mix-4), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-primary-5: oklch(from color-mix(in oklch, var(--ui-color-primary-9) var(--ui-mix-5), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-primary-6: oklch(from color-mix(in oklch, var(--ui-color-primary-9) var(--ui-mix-6), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-primary-7: oklch(from color-mix(in oklch, var(--ui-color-primary-9) var(--ui-mix-7), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-primary-8: oklch(from color-mix(in oklch, var(--ui-color-primary-9) var(--ui-mix-8), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
 	--ui-color-primary-10: color-mix(in oklab, var(--ui-color-primary-9) var(--ui-mix-10), oklch(from var(--ui-color-primary-contrast) calc(1 - l) 0 0));
-	--ui-color-primary-11: color-mix(in oklab, var(--ui-color-primary-9) var(--ui-mix-11), var(--ui-color-surface-12));
-	--ui-color-primary-12: color-mix(in oklab, var(--ui-color-primary-9) var(--ui-mix-12), var(--ui-color-surface-12));
+	--ui-color-primary-11: oklch(from var(--ui-color-primary-9) var(--ui-text-l-11) c h);
+	--ui-color-primary-12: oklch(from var(--ui-color-primary-9) var(--ui-text-l-12) c h);
 	--ui-color-primary-contrast: contrast-color(var(--ui-color-primary-9));
 	--ui-color-primary-contrast-hover: var(--ui-color-primary-contrast);
-	--ui-color-secondary-1: color-mix(in oklab, var(--ui-color-secondary-9) var(--ui-mix-1), var(--ui-color-surface-1));
-	--ui-color-secondary-2: color-mix(in oklab, var(--ui-color-secondary-9) var(--ui-mix-2), var(--ui-color-surface-1));
-	--ui-color-secondary-3: color-mix(in oklab, var(--ui-color-secondary-9) var(--ui-mix-3), var(--ui-color-surface-1));
-	--ui-color-secondary-4: color-mix(in oklab, var(--ui-color-secondary-9) var(--ui-mix-4), var(--ui-color-surface-1));
-	--ui-color-secondary-5: color-mix(in oklab, var(--ui-color-secondary-9) var(--ui-mix-5), var(--ui-color-surface-1));
-	--ui-color-secondary-6: color-mix(in oklab, var(--ui-color-secondary-9) var(--ui-mix-6), var(--ui-color-surface-1));
-	--ui-color-secondary-7: color-mix(in oklab, var(--ui-color-secondary-9) var(--ui-mix-7), var(--ui-color-surface-1));
-	--ui-color-secondary-8: color-mix(in oklab, var(--ui-color-secondary-9) var(--ui-mix-8), var(--ui-color-surface-1));
+	--ui-color-secondary-1: oklch(from color-mix(in oklch, var(--ui-color-secondary-9) var(--ui-mix-1), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-secondary-2: oklch(from color-mix(in oklch, var(--ui-color-secondary-9) var(--ui-mix-2), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-secondary-3: oklch(from color-mix(in oklch, var(--ui-color-secondary-9) var(--ui-mix-3), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-secondary-4: oklch(from color-mix(in oklch, var(--ui-color-secondary-9) var(--ui-mix-4), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-secondary-5: oklch(from color-mix(in oklch, var(--ui-color-secondary-9) var(--ui-mix-5), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-secondary-6: oklch(from color-mix(in oklch, var(--ui-color-secondary-9) var(--ui-mix-6), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-secondary-7: oklch(from color-mix(in oklch, var(--ui-color-secondary-9) var(--ui-mix-7), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-secondary-8: oklch(from color-mix(in oklch, var(--ui-color-secondary-9) var(--ui-mix-8), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
 	--ui-color-secondary-10: color-mix(in oklab, var(--ui-color-secondary-9) var(--ui-mix-10), oklch(from var(--ui-color-secondary-contrast) calc(1 - l) 0 0));
-	--ui-color-secondary-11: color-mix(in oklab, var(--ui-color-secondary-9) var(--ui-mix-11), var(--ui-color-surface-12));
-	--ui-color-secondary-12: color-mix(in oklab, var(--ui-color-secondary-9) var(--ui-mix-12), var(--ui-color-surface-12));
+	--ui-color-secondary-11: oklch(from var(--ui-color-secondary-9) var(--ui-text-l-11) c h);
+	--ui-color-secondary-12: oklch(from var(--ui-color-secondary-9) var(--ui-text-l-12) c h);
 	--ui-color-secondary-contrast: contrast-color(var(--ui-color-secondary-9));
 	--ui-color-secondary-contrast-hover: var(--ui-color-secondary-contrast);
-	--ui-color-info-1: color-mix(in oklab, var(--ui-color-info-9) var(--ui-mix-1), var(--ui-color-surface-1));
-	--ui-color-info-2: color-mix(in oklab, var(--ui-color-info-9) var(--ui-mix-2), var(--ui-color-surface-1));
-	--ui-color-info-3: color-mix(in oklab, var(--ui-color-info-9) var(--ui-mix-3), var(--ui-color-surface-1));
-	--ui-color-info-4: color-mix(in oklab, var(--ui-color-info-9) var(--ui-mix-4), var(--ui-color-surface-1));
-	--ui-color-info-5: color-mix(in oklab, var(--ui-color-info-9) var(--ui-mix-5), var(--ui-color-surface-1));
-	--ui-color-info-6: color-mix(in oklab, var(--ui-color-info-9) var(--ui-mix-6), var(--ui-color-surface-1));
-	--ui-color-info-7: color-mix(in oklab, var(--ui-color-info-9) var(--ui-mix-7), var(--ui-color-surface-1));
-	--ui-color-info-8: color-mix(in oklab, var(--ui-color-info-9) var(--ui-mix-8), var(--ui-color-surface-1));
+	--ui-color-info-1: oklch(from color-mix(in oklch, var(--ui-color-info-9) var(--ui-mix-1), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-info-2: oklch(from color-mix(in oklch, var(--ui-color-info-9) var(--ui-mix-2), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-info-3: oklch(from color-mix(in oklch, var(--ui-color-info-9) var(--ui-mix-3), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-info-4: oklch(from color-mix(in oklch, var(--ui-color-info-9) var(--ui-mix-4), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-info-5: oklch(from color-mix(in oklch, var(--ui-color-info-9) var(--ui-mix-5), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-info-6: oklch(from color-mix(in oklch, var(--ui-color-info-9) var(--ui-mix-6), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-info-7: oklch(from color-mix(in oklch, var(--ui-color-info-9) var(--ui-mix-7), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-info-8: oklch(from color-mix(in oklch, var(--ui-color-info-9) var(--ui-mix-8), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
 	--ui-color-info-10: color-mix(in oklab, var(--ui-color-info-9) var(--ui-mix-10), oklch(from var(--ui-color-info-contrast) calc(1 - l) 0 0));
-	--ui-color-info-11: color-mix(in oklab, var(--ui-color-info-9) var(--ui-mix-11), var(--ui-color-surface-12));
-	--ui-color-info-12: color-mix(in oklab, var(--ui-color-info-9) var(--ui-mix-12), var(--ui-color-surface-12));
+	--ui-color-info-11: oklch(from var(--ui-color-info-9) var(--ui-text-l-11) c h);
+	--ui-color-info-12: oklch(from var(--ui-color-info-9) var(--ui-text-l-12) c h);
 	--ui-color-info-contrast: contrast-color(var(--ui-color-info-9));
 	--ui-color-info-contrast-hover: var(--ui-color-info-contrast);
-	--ui-color-success-1: color-mix(in oklab, var(--ui-color-success-9) var(--ui-mix-1), var(--ui-color-surface-1));
-	--ui-color-success-2: color-mix(in oklab, var(--ui-color-success-9) var(--ui-mix-2), var(--ui-color-surface-1));
-	--ui-color-success-3: color-mix(in oklab, var(--ui-color-success-9) var(--ui-mix-3), var(--ui-color-surface-1));
-	--ui-color-success-4: color-mix(in oklab, var(--ui-color-success-9) var(--ui-mix-4), var(--ui-color-surface-1));
-	--ui-color-success-5: color-mix(in oklab, var(--ui-color-success-9) var(--ui-mix-5), var(--ui-color-surface-1));
-	--ui-color-success-6: color-mix(in oklab, var(--ui-color-success-9) var(--ui-mix-6), var(--ui-color-surface-1));
-	--ui-color-success-7: color-mix(in oklab, var(--ui-color-success-9) var(--ui-mix-7), var(--ui-color-surface-1));
-	--ui-color-success-8: color-mix(in oklab, var(--ui-color-success-9) var(--ui-mix-8), var(--ui-color-surface-1));
+	--ui-color-success-1: oklch(from color-mix(in oklch, var(--ui-color-success-9) var(--ui-mix-1), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-success-2: oklch(from color-mix(in oklch, var(--ui-color-success-9) var(--ui-mix-2), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-success-3: oklch(from color-mix(in oklch, var(--ui-color-success-9) var(--ui-mix-3), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-success-4: oklch(from color-mix(in oklch, var(--ui-color-success-9) var(--ui-mix-4), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-success-5: oklch(from color-mix(in oklch, var(--ui-color-success-9) var(--ui-mix-5), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-success-6: oklch(from color-mix(in oklch, var(--ui-color-success-9) var(--ui-mix-6), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-success-7: oklch(from color-mix(in oklch, var(--ui-color-success-9) var(--ui-mix-7), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-success-8: oklch(from color-mix(in oklch, var(--ui-color-success-9) var(--ui-mix-8), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
 	--ui-color-success-10: color-mix(in oklab, var(--ui-color-success-9) var(--ui-mix-10), oklch(from var(--ui-color-success-contrast) calc(1 - l) 0 0));
-	--ui-color-success-11: color-mix(in oklab, var(--ui-color-success-9) var(--ui-mix-11), var(--ui-color-surface-12));
-	--ui-color-success-12: color-mix(in oklab, var(--ui-color-success-9) var(--ui-mix-12), var(--ui-color-surface-12));
+	--ui-color-success-11: oklch(from var(--ui-color-success-9) var(--ui-text-l-11) c h);
+	--ui-color-success-12: oklch(from var(--ui-color-success-9) var(--ui-text-l-12) c h);
 	--ui-color-success-contrast: contrast-color(var(--ui-color-success-9));
 	--ui-color-success-contrast-hover: var(--ui-color-success-contrast);
-	--ui-color-warning-1: color-mix(in oklab, var(--ui-color-warning-9) var(--ui-mix-1), var(--ui-color-surface-1));
-	--ui-color-warning-2: color-mix(in oklab, var(--ui-color-warning-9) var(--ui-mix-2), var(--ui-color-surface-1));
-	--ui-color-warning-3: color-mix(in oklab, var(--ui-color-warning-9) var(--ui-mix-3), var(--ui-color-surface-1));
-	--ui-color-warning-4: color-mix(in oklab, var(--ui-color-warning-9) var(--ui-mix-4), var(--ui-color-surface-1));
-	--ui-color-warning-5: color-mix(in oklab, var(--ui-color-warning-9) var(--ui-mix-5), var(--ui-color-surface-1));
-	--ui-color-warning-6: color-mix(in oklab, var(--ui-color-warning-9) var(--ui-mix-6), var(--ui-color-surface-1));
-	--ui-color-warning-7: color-mix(in oklab, var(--ui-color-warning-9) var(--ui-mix-7), var(--ui-color-surface-1));
-	--ui-color-warning-8: color-mix(in oklab, var(--ui-color-warning-9) var(--ui-mix-8), var(--ui-color-surface-1));
+	--ui-color-warning-1: oklch(from color-mix(in oklch, var(--ui-color-warning-9) var(--ui-mix-1), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-warning-2: oklch(from color-mix(in oklch, var(--ui-color-warning-9) var(--ui-mix-2), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-warning-3: oklch(from color-mix(in oklch, var(--ui-color-warning-9) var(--ui-mix-3), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-warning-4: oklch(from color-mix(in oklch, var(--ui-color-warning-9) var(--ui-mix-4), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-warning-5: oklch(from color-mix(in oklch, var(--ui-color-warning-9) var(--ui-mix-5), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-warning-6: oklch(from color-mix(in oklch, var(--ui-color-warning-9) var(--ui-mix-6), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-warning-7: oklch(from color-mix(in oklch, var(--ui-color-warning-9) var(--ui-mix-7), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-warning-8: oklch(from color-mix(in oklch, var(--ui-color-warning-9) var(--ui-mix-8), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
 	--ui-color-warning-10: color-mix(in oklab, var(--ui-color-warning-9) var(--ui-mix-10), oklch(from var(--ui-color-warning-contrast) calc(1 - l) 0 0));
-	--ui-color-warning-11: color-mix(in oklab, var(--ui-color-warning-9) var(--ui-mix-11), var(--ui-color-surface-12));
-	--ui-color-warning-12: color-mix(in oklab, var(--ui-color-warning-9) var(--ui-mix-12), var(--ui-color-surface-12));
+	--ui-color-warning-11: oklch(from var(--ui-color-warning-9) var(--ui-text-l-11) c h);
+	--ui-color-warning-12: oklch(from var(--ui-color-warning-9) var(--ui-text-l-12) c h);
 	--ui-color-warning-contrast: contrast-color(var(--ui-color-warning-9));
 	--ui-color-warning-contrast-hover: var(--ui-color-warning-contrast);
-	--ui-color-danger-1: color-mix(in oklab, var(--ui-color-danger-9) var(--ui-mix-1), var(--ui-color-surface-1));
-	--ui-color-danger-2: color-mix(in oklab, var(--ui-color-danger-9) var(--ui-mix-2), var(--ui-color-surface-1));
-	--ui-color-danger-3: color-mix(in oklab, var(--ui-color-danger-9) var(--ui-mix-3), var(--ui-color-surface-1));
-	--ui-color-danger-4: color-mix(in oklab, var(--ui-color-danger-9) var(--ui-mix-4), var(--ui-color-surface-1));
-	--ui-color-danger-5: color-mix(in oklab, var(--ui-color-danger-9) var(--ui-mix-5), var(--ui-color-surface-1));
-	--ui-color-danger-6: color-mix(in oklab, var(--ui-color-danger-9) var(--ui-mix-6), var(--ui-color-surface-1));
-	--ui-color-danger-7: color-mix(in oklab, var(--ui-color-danger-9) var(--ui-mix-7), var(--ui-color-surface-1));
-	--ui-color-danger-8: color-mix(in oklab, var(--ui-color-danger-9) var(--ui-mix-8), var(--ui-color-surface-1));
+	--ui-color-danger-1: oklch(from color-mix(in oklch, var(--ui-color-danger-9) var(--ui-mix-1), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-danger-2: oklch(from color-mix(in oklch, var(--ui-color-danger-9) var(--ui-mix-2), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-danger-3: oklch(from color-mix(in oklch, var(--ui-color-danger-9) var(--ui-mix-3), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-danger-4: oklch(from color-mix(in oklch, var(--ui-color-danger-9) var(--ui-mix-4), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-danger-5: oklch(from color-mix(in oklch, var(--ui-color-danger-9) var(--ui-mix-5), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-danger-6: oklch(from color-mix(in oklch, var(--ui-color-danger-9) var(--ui-mix-6), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-danger-7: oklch(from color-mix(in oklch, var(--ui-color-danger-9) var(--ui-mix-7), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-danger-8: oklch(from color-mix(in oklch, var(--ui-color-danger-9) var(--ui-mix-8), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
 	--ui-color-danger-10: color-mix(in oklab, var(--ui-color-danger-9) var(--ui-mix-10), oklch(from var(--ui-color-danger-contrast) calc(1 - l) 0 0));
-	--ui-color-danger-11: color-mix(in oklab, var(--ui-color-danger-9) var(--ui-mix-11), var(--ui-color-surface-12));
-	--ui-color-danger-12: color-mix(in oklab, var(--ui-color-danger-9) var(--ui-mix-12), var(--ui-color-surface-12));
+	--ui-color-danger-11: oklch(from var(--ui-color-danger-9) var(--ui-text-l-11) c h);
+	--ui-color-danger-12: oklch(from var(--ui-color-danger-9) var(--ui-text-l-12) c h);
 	--ui-color-danger-contrast: contrast-color(var(--ui-color-danger-9));
 	--ui-color-danger-contrast-hover: var(--ui-color-danger-contrast);
 	/* Only the steps of cyan and orange that the code and the editor read. */
-	--ui-color-cyan-2: color-mix(in oklab, var(--ui-color-cyan-9) var(--ui-mix-2), var(--ui-color-surface-1));
-	--ui-color-cyan-3: color-mix(in oklab, var(--ui-color-cyan-9) var(--ui-mix-3), var(--ui-color-surface-1));
-	--ui-color-cyan-6: color-mix(in oklab, var(--ui-color-cyan-9) var(--ui-mix-6), var(--ui-color-surface-1));
-	--ui-color-cyan-11: color-mix(in oklab, var(--ui-color-cyan-9) var(--ui-mix-11), var(--ui-color-surface-12));
-	--ui-color-cyan-12: color-mix(in oklab, var(--ui-color-cyan-9) var(--ui-mix-12), var(--ui-color-surface-12));
-	--ui-color-orange-11: color-mix(in oklab, var(--ui-color-orange-9) var(--ui-mix-11), var(--ui-color-surface-12));
+	--ui-color-cyan-2: oklch(from color-mix(in oklch, var(--ui-color-cyan-9) var(--ui-mix-2), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-cyan-3: oklch(from color-mix(in oklch, var(--ui-color-cyan-9) var(--ui-mix-3), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-cyan-6: oklch(from color-mix(in oklch, var(--ui-color-cyan-9) var(--ui-mix-6), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-color-cyan-11: oklch(from var(--ui-color-cyan-9) var(--ui-text-l-11) c h);
+	--ui-color-cyan-12: oklch(from var(--ui-color-cyan-9) var(--ui-text-l-12) c h);
+	--ui-color-orange-11: oklch(from var(--ui-color-orange-9) var(--ui-text-l-11) c h);
 }

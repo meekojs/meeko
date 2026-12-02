@@ -4,8 +4,8 @@
  * `bg-tone-9 text-tone-contrast not-disabled:hover:bg-tone-10` (theme.css names them) and `color` chooses the class:
  * `tone-primary`, `tone-auto`… The raw hues of Radix have theirs in hues.css (`@meekojs/ui/hues`).
  *
- * A tone is one color, its source (step 9), mixed as in palette.css with the --ui-surface and --ui-foreground of the
- * nearest surface: on the page and the neutral surfaces it is the palette. Inside a colored surface it takes the
+ * A tone is one color, its source (step 9), derived as in palette.css with the --ui-surface of the nearest surface:
+ * on the page and the neutral surfaces it is the palette. Inside a colored surface it takes the
  * fills, borders and text of the surface (--ui-tone-on-*, surfaces.css) and keeps its hue only on its solid. The
  * neutral tone is the context itself: its fields, borders and texts.
  *
@@ -51,16 +51,16 @@
 .tone-danger,
 .tone-custom,
 .ui-surface {
-	--ui-tone-1: var(--ui-tone-on-1, color-mix(in oklab, var(--ui-tone-9) var(--ui-mix-1), var(--ui-surface)));
-	--ui-tone-2: var(--ui-tone-on-2, color-mix(in oklab, var(--ui-tone-9) var(--ui-mix-2), var(--ui-surface)));
-	--ui-tone-3: var(--ui-tone-on-3, color-mix(in oklab, var(--ui-tone-9) var(--ui-mix-3), var(--ui-surface)));
-	--ui-tone-4: var(--ui-tone-on-4, color-mix(in oklab, var(--ui-tone-9) var(--ui-mix-4), var(--ui-surface)));
-	--ui-tone-5: var(--ui-tone-on-5, color-mix(in oklab, var(--ui-tone-9) var(--ui-mix-5), var(--ui-surface)));
-	--ui-tone-6: var(--ui-tone-on-6, color-mix(in oklab, var(--ui-tone-9) var(--ui-mix-6), var(--ui-surface)));
-	--ui-tone-7: var(--ui-tone-on-7, color-mix(in oklab, var(--ui-tone-9) var(--ui-mix-7), var(--ui-surface)));
-	--ui-tone-8: var(--ui-tone-on-8, color-mix(in oklab, var(--ui-tone-9) var(--ui-mix-8), var(--ui-surface)));
-	--ui-tone-11: var(--ui-tone-on-11, color-mix(in oklab, var(--ui-tone-9) var(--ui-mix-11), var(--ui-foreground)));
-	--ui-tone-12: var(--ui-tone-on-12, color-mix(in oklab, var(--ui-tone-9) var(--ui-mix-12), var(--ui-foreground)));
+	--ui-tone-1: var(--ui-tone-on-1, oklch(from color-mix(in oklch, var(--ui-tone-9) var(--ui-mix-1), var(--ui-surface)) l calc(c * var(--ui-tint-chroma)) h));
+	--ui-tone-2: var(--ui-tone-on-2, oklch(from color-mix(in oklch, var(--ui-tone-9) var(--ui-mix-2), var(--ui-surface)) l calc(c * var(--ui-tint-chroma)) h));
+	--ui-tone-3: var(--ui-tone-on-3, oklch(from color-mix(in oklch, var(--ui-tone-9) var(--ui-mix-3), var(--ui-surface)) l calc(c * var(--ui-tint-chroma)) h));
+	--ui-tone-4: var(--ui-tone-on-4, oklch(from color-mix(in oklch, var(--ui-tone-9) var(--ui-mix-4), var(--ui-surface)) l calc(c * var(--ui-tint-chroma)) h));
+	--ui-tone-5: var(--ui-tone-on-5, oklch(from color-mix(in oklch, var(--ui-tone-9) var(--ui-mix-5), var(--ui-surface)) l calc(c * var(--ui-tint-chroma)) h));
+	--ui-tone-6: var(--ui-tone-on-6, oklch(from color-mix(in oklch, var(--ui-tone-9) var(--ui-mix-6), var(--ui-surface)) l calc(c * var(--ui-tint-chroma)) h));
+	--ui-tone-7: var(--ui-tone-on-7, oklch(from color-mix(in oklch, var(--ui-tone-9) var(--ui-mix-7), var(--ui-surface)) l calc(c * var(--ui-tint-chroma)) h));
+	--ui-tone-8: var(--ui-tone-on-8, oklch(from color-mix(in oklch, var(--ui-tone-9) var(--ui-mix-8), var(--ui-surface)) l calc(c * var(--ui-tint-chroma)) h));
+	--ui-tone-11: var(--ui-tone-on-11, oklch(from var(--ui-tone-9) var(--ui-text-l-11) c h));
+	--ui-tone-12: var(--ui-tone-on-12, oklch(from var(--ui-tone-9) var(--ui-text-l-12) c h));
 	--ui-tone-9: color-mix(in oklab, var(--ui-tone-source, var(--ui-color-primary-9)) var(--ui-solid-9, 100%), var(--ui-foreground));
 	/* The hover of the solid moves away from its text, so the text keeps its contrast. */
 	--ui-tone-10: color-mix(in oklab, var(--ui-tone-9) var(--ui-mix-10), oklch(from var(--ui-tone-contrast) calc(1 - l) 0 0));
@@ -71,16 +71,16 @@
 /* A tone on its own surface, or painting one (ui-paint-*, surfaces.css): the palette of the page. */
 :is(.tone-primary, .tone-secondary, .tone-success, .tone-info, .tone-warning, .tone-danger, .tone-custom, .ui-surface):is(.ui-surface, .ui-surface-solid, .ui-surface-soft, .ui-surface-subtle, .ui-paint-solid, .ui-paint-soft, .ui-paint-subtle) {
 	--ui-tone-9: var(--ui-tone-source, var(--ui-color-primary-9));
-	--ui-tone-1: color-mix(in oklab, var(--ui-tone-9) var(--ui-mix-1), var(--ui-color-surface-1));
-	--ui-tone-2: color-mix(in oklab, var(--ui-tone-9) var(--ui-mix-2), var(--ui-color-surface-1));
-	--ui-tone-3: color-mix(in oklab, var(--ui-tone-9) var(--ui-mix-3), var(--ui-color-surface-1));
-	--ui-tone-4: color-mix(in oklab, var(--ui-tone-9) var(--ui-mix-4), var(--ui-color-surface-1));
-	--ui-tone-5: color-mix(in oklab, var(--ui-tone-9) var(--ui-mix-5), var(--ui-color-surface-1));
-	--ui-tone-6: color-mix(in oklab, var(--ui-tone-9) var(--ui-mix-6), var(--ui-color-surface-1));
-	--ui-tone-7: color-mix(in oklab, var(--ui-tone-9) var(--ui-mix-7), var(--ui-color-surface-1));
-	--ui-tone-8: color-mix(in oklab, var(--ui-tone-9) var(--ui-mix-8), var(--ui-color-surface-1));
-	--ui-tone-11: color-mix(in oklab, var(--ui-tone-9) var(--ui-mix-11), var(--ui-color-surface-12));
-	--ui-tone-12: color-mix(in oklab, var(--ui-tone-9) var(--ui-mix-12), var(--ui-color-surface-12));
+	--ui-tone-1: oklch(from color-mix(in oklch, var(--ui-tone-9) var(--ui-mix-1), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-tone-2: oklch(from color-mix(in oklch, var(--ui-tone-9) var(--ui-mix-2), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-tone-3: oklch(from color-mix(in oklch, var(--ui-tone-9) var(--ui-mix-3), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-tone-4: oklch(from color-mix(in oklch, var(--ui-tone-9) var(--ui-mix-4), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-tone-5: oklch(from color-mix(in oklch, var(--ui-tone-9) var(--ui-mix-5), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-tone-6: oklch(from color-mix(in oklch, var(--ui-tone-9) var(--ui-mix-6), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-tone-7: oklch(from color-mix(in oklch, var(--ui-tone-9) var(--ui-mix-7), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-tone-8: oklch(from color-mix(in oklch, var(--ui-tone-9) var(--ui-mix-8), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-tone-11: oklch(from var(--ui-tone-9) var(--ui-text-l-11) c h);
+	--ui-tone-12: oklch(from var(--ui-tone-9) var(--ui-text-l-12) c h);
 }
 
 /* Neutral is the context: its fields, its borders and its texts, and a solid of gray between its background and text. */
