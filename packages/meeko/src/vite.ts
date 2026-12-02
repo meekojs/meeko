@@ -135,7 +135,8 @@ function autoimportedSpecifiers(prefix: string): Map<string, string[]> {
  * ```
  * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#herramientas
  */
-export function meeko(): Plugin {
+export function meeko(options: { /** @internal La CLI ya generó las declaraciones de los componentes de la aplicación. */ readonly appTypesPrepared?: boolean } = {}): Plugin {
+	let appTypesPrepared = options.appTypesPrepared ?? false
 	let isDev = false
 	let ssrBuild = false
 	let workerBuild = false
@@ -181,7 +182,7 @@ export function meeko(): Plugin {
 	// Vite may report an add, unlink and change in the same burst. Never write the generated
 	// loader concurrently: its file must describe one complete discovery before invalidation.
 	let registryUpdate: Promise<unknown> = Promise.resolve()
-	const refreshComponentRegistry = (editedFile?: string): Promise<string | undefined> => {
+	const refreshComponentRegistry = (editedFile?: string, reuseAppTypes = false): Promise<string | undefined> => {
 		const update = registryUpdate.then(async () => {
 			const options = { onError: (file: string, error: unknown) => console.error(`[meeko] Cannot update types for ${file}:`, error) }
 			if (editedFile && registeredComponentFiles.has(normalizePath(resolve(editedFile)))) {
@@ -197,7 +198,7 @@ export function meeko(): Plugin {
 			const registry = await generateComponentRegistry(root)
 			// components.d.ts goes last: it imports the declarations of the project's components, which
 			// generateAppTypes writes under .meeko/types, so it never names one that does not exist yet.
-			await generateAppTypes(root, options)
+			if (!reuseAppTypes) await generateAppTypes(root, options)
 			await generateComponentRegistryTypes(root, options)
 			registeredComponentFiles = new Set((await discoverComponents(root)).map(({ file }) => normalizePath(resolve(file))))
 			return registry
@@ -594,7 +595,10 @@ export function meeko(): Plugin {
 					...['ts', 'mts', 'js', 'mjs'].map((extension) => join(root, `meeko.config.${extension}`)),
 				]),
 			])
-			await refreshComponentRegistry()
+			// Sólo el primer arranque puede reutilizar las declaraciones que acaba de preparar la CLI.
+			const reuseAppTypes = appTypesPrepared
+			appTypesPrepared = false
+			await refreshComponentRegistry(undefined, reuseAppTypes)
 		},
 		async handleHotUpdate({ file, modules, server }) {
 			resetAutoImportRegistry()

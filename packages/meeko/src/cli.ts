@@ -15,6 +15,7 @@ import { cleanProject, formatCleanResult } from './framework/clean'
 import { loadMeekoConfig } from './framework/config'
 import { findLinkedMeeko, findLinkedPackages, isSupervisedDevelopment, linkWatchEnabled, runSupervisedDevelopment, superviseDevelopment, warnLinkedMeekoRebuilds } from './framework/dev-link'
 import { claimDevelopmentProject } from './framework/dev-lock'
+import { startDevelopment } from './framework/dev-server'
 import { loadProjectEnv, resolveEnvFileArguments } from './framework/env-file'
 import { initFrameworkProject } from './framework/init'
 import { setModuleDevelopmentMode, warnLegacyLayerEntries } from './framework/module-loader'
@@ -238,7 +239,7 @@ if (problem !== undefined) {
 					setModuleDevelopmentMode(true)
 					warnLegacyLayerEntries(root, await loadCheckedMeekoConfig(root))
 					await prepareFrameworkTypes(root)
-					return startProject(root, false)
+					return startDevelopment(root, { appTypesPrepared: true })
 				}
 				if (linked && linkWatchEnabled()) process.exitCode = await superviseDevelopment(linked, { related: findLinkedPackages(resolve(root)) })
 				else if (supervised) await runSupervisedDevelopment(start, stopDevelopmentServer, developmentServerPorts)

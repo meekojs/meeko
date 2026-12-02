@@ -95,7 +95,7 @@ async function readPackageName(root: string): Promise<string | undefined> {
 	}
 }
 
-export async function startDevelopment(root: string): Promise<Server> {
+export async function startDevelopment(root: string, options: { readonly appTypesPrepared?: boolean } = {}): Promise<Server> {
 	assertNoLegacySessionFile(root)
 	// Every module resolution of this process (Vite plugin, autoimports, discovery) runs with dev: true.
 	setModuleDevelopmentMode(true)
@@ -171,7 +171,7 @@ export async function startDevelopment(root: string): Promise<Server> {
 					root,
 					configFile: false,
 					plugins: [
-						meeko(),
+						meeko(options),
 						stylesheetSnapshot.plugin,
 						...(serverLogs ? [serverLogs.plugin] : []),
 						...(devtools.panel ? [devtoolsPanelPlugin(devtools)] : []),

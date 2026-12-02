@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
+import { EventEmitter } from 'node:events'
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import test from 'node:test'
 
 import { generateAppTypeForFile, generateAppTypes } from '../src/framework/check-app.ts'
+import { meeko } from '../src/vite.ts'
 import { linkRepositoryPackages, tempProject } from './helpers/temp-project.ts'
 
 test('a component edit generates only its declaration and records newly imported components', async (context) => {
@@ -40,4 +42,36 @@ test('a component edit generates only its declaration and records newly imported
 	await writeFile(edited, '<template><p>edited</p></template>\n')
 	await generateAppTypes(root, { onError: () => undefined })
 	await assert.rejects(readFile(fragmentType, 'utf8'), /ENOENT/)
+})
+
+test('Vite reuses declarations prepared by the CLI once and generates them again on edits and restarts', async (context) => {
+	const root = await tempProject(context, 'prepared-component-types')
+	await linkRepositoryPackages(root)
+	await writeFile(join(root, 'package.json'), '{"private":true,"type":"module"}\n')
+	await writeFile(join(root, 'meeko.config.ts'), 'export default {};\n')
+	const file = join(root, 'app', 'components', 'Example.meeko')
+	const declaration = join(root, '.meeko', 'types', 'app', 'components', 'Example.d.meeko.ts')
+	await mkdir(join(root, 'app', 'components'), { recursive: true })
+	await writeFile(file, '<template><p>Example</p></template>\n')
+	await generateAppTypes(root)
+	const marker = '// Prepared by the CLI\n'
+	await writeFile(declaration, (await readFile(declaration, 'utf8')) + marker)
+
+	const plugin = meeko({ appTypesPrepared: true })
+	const configureServer = plugin.configureServer as (server: unknown) => Promise<void>
+	const hotUpdate = plugin.handleHotUpdate as (context: unknown) => Promise<unknown>
+	const watcher = () => Object.assign(new EventEmitter(), { add: () => undefined })
+	const server = { watcher: watcher(), config: { logger: { error: assert.fail } } }
+	;(plugin.configResolved as (config: unknown) => void)({ command: 'serve', build: {}, root })
+	await configureServer(server)
+	assert.ok((await readFile(declaration, 'utf8')).endsWith(marker))
+
+	await writeFile(file, '<script lang="ts">const props = defineProps<{ label: string }>();</script>\n<template><p>{props.label}</p></template>\n')
+	server.watcher.emit('change', file)
+	await hotUpdate({ file, modules: [], server })
+	assert.match(await readFile(declaration, 'utf8'), /label: string/)
+
+	await writeFile(file, '<script lang="ts">const props = defineProps<{ count: number }>();</script>\n<template><p>{props.count}</p></template>\n')
+	await configureServer({ ...server, watcher: watcher() })
+	assert.match(await readFile(declaration, 'utf8'), /count: number/)
 })
