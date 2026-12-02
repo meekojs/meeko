@@ -32,16 +32,29 @@ type SourceRow = (UIPropRow & { readonly kind: 'prop'; readonly required: boolea
 /** The English text of each prop description, with the Spanish it was translated from: `UIPage.layout`. */
 export type UIPropTranslations = Readonly<Record<string, Readonly<Record<string, { readonly es: string; readonly en: string }>>>>
 
+/** A snippet or an event of a component, with the names of its parameters: `item(item, current)`, `close`. */
+export interface UIComponentMember {
+	readonly name: string
+	readonly params: readonly string[]
+}
+
+/** The snippets and the events of a component, as its `defineSnippets` and `defineEmits` declare them. */
+export interface UIComponentMembers {
+	readonly snippets: readonly UIComponentMember[]
+	readonly events: readonly UIComponentMember[]
+}
+
 /**
  * The tables in every language; the descriptions whose English is missing or was written for another text; and
  * the props that come from a variant of the recipe without a declaration of their own (`VariantProps` gives them
- * no JSDoc, so neither the editor nor the table could describe them).
+ * no JSDoc, so neither the editor nor the table could describe them); and the snippets and events of each one.
  */
 export interface UIPropTables {
 	readonly tables: Readonly<Record<UIPropLocale, Readonly<Record<string, readonly UIPropRow[]>>>>
 	readonly missing: readonly string[]
 	readonly outdated: readonly string[]
 	readonly undeclared: readonly string[]
+	readonly members: Readonly<Record<string, UIComponentMembers>>
 }
 
 /** The components that have no props, so no table: `<UIApp>` only hosts the modals. */
@@ -148,6 +161,59 @@ function componentModels(ts: typeof TS, file: string): SourceRow[] {
 	return models
 }
 
+/** The `<script lang="ts">` of a component, which the program loads as `Index.meeko.ts` beside it. */
+const componentScript = (file: string): string => /<script\b[^>]*lang="ts"[^>]*>([\s\S]*?)<\/script>/.exec(readFileSync(file, 'utf8'))?.[1] ?? ''
+
+/**
+ * The members of the type that `defineSnippets<…>()` or `defineEmits<…>()` receive in the `<script>` of a
+ * component, loaded in the program as `Index.meeko.ts` so that its imports resolve: written inline
+ * (`{ close: []; change: [page: number] }`, also intersections and one per key, `cell-<key>`) or a type the
+ * checker resolves (`TooltipSnippets`, `ThemeToggleSnippets` of the core). A string index, one per name, is
+ * `<key>`.
+ */
+function componentMembers(ts: typeof TS, checker: TS.TypeChecker, source: TS.SourceFile | undefined, macro: string): UIComponentMember[] {
+	let argument: TS.TypeNode | undefined
+	const visit = (node: TS.Node): void => {
+		if (ts.isCallExpression(node) && node.expression.getText() === macro) argument ??= node.typeArguments?.[0]
+		ts.forEachChild(node, visit)
+	}
+	if (source) visit(source)
+	if (!argument) return []
+	const params = (node: TS.TypeNode | undefined): string[] => (node && ts.isTupleTypeNode(node) ? node.elements.map((element) => (ts.isNamedTupleMember(element) ? element.name.text : element.getText())) : [])
+	const written = (node: TS.TypeNode): UIComponentMember[] | undefined => {
+		if (ts.isTypeLiteralNode(node)) return node.members.filter(ts.isPropertySignature).map((member) => ({ name: member.name.getText(), params: params(member.type) }))
+		if (ts.isIntersectionTypeNode(node)) {
+			const parts = node.types.map(written)
+			return parts.every(Boolean) ? parts.flatMap((part) => part!) : undefined
+		}
+		// One per key, `[K in keyof T as \`cell-${K}\`]`: written as the pattern of its name, `cell-<key>`.
+		if (ts.isMappedTypeNode(node))
+			return [
+				{
+					name: node.nameType
+						? node.nameType
+								.getText()
+								.replace(/^`|`$/g, '')
+								.replace(/\$\{\w+\}/g, '<key>')
+						: '<key>',
+					params: params(node.type),
+				},
+			]
+		return undefined
+	}
+	const inline = written(argument)
+	if (inline) return inline
+	const tupleParams = (type: TS.Type): string[] => {
+		const tuple = checker.getNonNullableType(type)
+		const labels = checker.isTupleType(tuple) ? (tuple as TS.TupleTypeReference).target.labeledElementDeclarations : undefined
+		return (labels ?? []).map((label) => (label ? label.name.getText() : '')).filter(Boolean)
+	}
+	const type = checker.getTypeFromTypeNode(argument)
+	const members = checker.getPropertiesOfType(type).map((property) => ({ name: property.name, params: tupleParams(checker.getTypeOfSymbol(property)) }))
+	for (const index of checker.getIndexInfosOfType(type)) members.push({ name: '<key>', params: tupleParams(index.type) })
+	return members
+}
+
 /**
  * A type as the table writes it: a union of literals spelled out (`docs | dashboard | landing`), and any other
  * type as its declaration writes it (`UIBrand`, `readonly UINavigationLink[]`), without the `undefined` of an
@@ -162,7 +228,7 @@ function typeText(ts: typeof TS, checker: TS.TypeChecker, type: TS.Type, declara
 }
 
 /** The rows of each component as its sources give them, in Spanish. */
-async function sourceRows(components: readonly string[], undeclared: string[]): Promise<Record<string, SourceRow[]>> {
+async function sourceRows(components: readonly string[], undeclared: string[], members: Record<string, UIComponentMembers>): Promise<Record<string, SourceRow[]>> {
 	const ts = (await import('@typescript/typescript6')).default
 	const root = repositoryRoot()
 	const parsed = ts.getParsedCommandLineOfConfigFile(
@@ -181,7 +247,14 @@ async function sourceRows(components: readonly string[], undeclared: string[]): 
 	// @meekojs/ui/runtime does not export it) or, for an older one, comes from the runtime entry.
 	const typeFiles = [...files.values()].flatMap((file) => ['types.ts', 'theme.ts'].map((name) => file.replace(/Index\.meeko$/, name))).filter((file) => existsSync(file))
 	const entry = `${root}/${uiFolder}/src/runtime.ts`
-	const program = ts.createProgram([entry, ...typeFiles], { ...parsed.options, noEmit: true })
+	// The script of each component, as a TypeScript file beside it: its imports resolve as in the editor.
+	const scripts = new Map([...files.values()].map((file) => [`${file}.ts`, componentScript(file)]))
+	const host = ts.createCompilerHost({ ...parsed.options, noEmit: true })
+	const { fileExists, getSourceFile, readFile } = host
+	host.fileExists = (name) => scripts.has(name) || fileExists.call(host, name)
+	host.readFile = (name) => scripts.get(name) ?? readFile.call(host, name)
+	host.getSourceFile = (name, language, ...rest) => (scripts.has(name) ? ts.createSourceFile(name, scripts.get(name)!, language, true, ts.ScriptKind.TS) : getSourceFile.call(host, name, language, ...rest))
+	const program = ts.createProgram([entry, ...typeFiles, ...scripts.keys()], { ...parsed.options, noEmit: true }, host)
 	const checker = program.getTypeChecker()
 	const exportsOf = (file: string): Map<string, TS.Symbol> => {
 		const module = program.getSourceFile(file) && checker.getSymbolAtLocation(program.getSourceFile(file)!)
@@ -197,6 +270,8 @@ async function sourceRows(components: readonly string[], undeclared: string[]): 
 		if (!symbol) throw new Error(`${component}: neither its types.ts nor @meekojs/ui/runtime export ${component}Props`)
 		const type = checker.getDeclaredTypeOfSymbol(symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol)
 		const defaults = propDefaults(ts, file)
+		const script = program.getSourceFile(`${file}.ts`)
+		members[component] = { snippets: componentMembers(ts, checker, script, 'defineSnippets'), events: componentMembers(ts, checker, script, 'defineEmits') }
 		// The variants of the recipes of the component: the properties of the `<Name>ThemeProps` of its theme.ts.
 		const variants = new Set([...exportsOf(file.replace(/Index\.meeko$/, 'theme.ts')).values()].filter((exported) => exported.name.endsWith('ThemeProps')).flatMap((exported) => checker.getPropertiesOfType(checker.getDeclaredTypeOfSymbol(exported)).map((variant) => variant.name)))
 		const rows: SourceRow[] = []
@@ -252,7 +327,8 @@ async function sourceRows(components: readonly string[], undeclared: string[]): 
  */
 export async function uiPropTables(components: readonly string[], translations: UIPropTranslations): Promise<UIPropTables> {
 	const undeclared: string[] = []
-	const sources = await sourceRows(components, undeclared)
+	const members: Record<string, UIComponentMembers> = {}
+	const sources = await sourceRows(components, undeclared, members)
 	const missing: string[] = []
 	const outdated: string[] = []
 	const tables = { es: {}, en: {} } as Record<UIPropLocale, Record<string, UIPropRow[]>>
@@ -272,7 +348,7 @@ export async function uiPropTables(components: readonly string[], translations: 
 			})
 		}
 	}
-	return { tables, missing, outdated, undeclared }
+	return { tables, missing, outdated, undeclared, members }
 }
 
 /** A string as a single-quoted TypeScript literal. */
@@ -301,4 +377,80 @@ export function uiPropsModule(tables: UIPropTables['tables']): string {
 		'// componente (su types.ts) y su traducción.',
 		`export const uiComponentProps = {\n${locale('en')}${locale('es')}} as const\n`,
 	].join('\n')
+}
+
+/** The guides that carry the reference of every component, by language. */
+export const uiApiGuides: Readonly<Record<UIPropLocale, string>> = { es: 'docs/ui-api.md', en: 'docs/en/ui-api.md' }
+
+const referenceStart = '<!-- ui-props:start -->'
+const referenceEnd = '<!-- ui-props:end -->'
+
+const referenceText: Record<UIPropLocale, { note: string; heading: (component: string) => string; header: readonly string[]; snippets: string; events: string }> = {
+	es: {
+		note: '<!-- Generado por `pnpm -F meeko-docs-content ui-props` desde el JSDoc de @meekojs/ui: no lo edites a mano. -->',
+		heading: (component) => `### Props de ${component}`,
+		header: ['Prop', 'Tipo', 'Por defecto', 'Descripción'],
+		snippets: 'Snippets',
+		events: 'Eventos',
+	},
+	en: {
+		note: '<!-- Generated by `pnpm -F meeko-docs-content ui-props` from the JSDoc of @meekojs/ui: do not edit it by hand. -->',
+		heading: (component) => `### ${component} props`,
+		header: ['Prop', 'Type', 'Default', 'Description'],
+		snippets: 'Snippets',
+		events: 'Events',
+	},
+}
+
+/** A table cell: the pipe escaped, as GitHub Markdown asks inside a table, also in code. */
+const cell = (text: string): string => text.replaceAll('|', '\\|')
+/** Inline code that may hold a backtick, as a template literal type does. */
+const code = (text: string): string => (text.includes('`') ? `\`\` ${text} \`\`` : `\`${text}\``)
+const member = (entry: UIComponentMember): string => code(entry.params.length ? `${entry.name}(${entry.params.join(', ')})` : entry.name)
+
+/**
+ * The reference of every component in one language, the block between the `ui-props` markers of its guide: a
+ * table of props and models (type, default and description), then its snippets and events.
+ */
+export function uiApiReference(tables: UIPropTables['tables'], members: UIPropTables['members'], locale: UIPropLocale): string {
+	const text = referenceText[locale]
+	const sections = Object.keys(tables[locale])
+		.sort((a, b) => a.localeCompare(b))
+		.map((component) => {
+			const rows = tables[locale][component]!.map((row) => `| ${[code(row.name), code(row.type), row.default === undefined ? '' : code(row.default), row.description].map(cell).join(' | ')} |`)
+			const { snippets = [], events = [] } = members[component] ?? {}
+			const lines = [snippets.length ? `${text.snippets}: ${snippets.map(member).join(', ')}.` : '', events.length ? `${text.events}: ${events.map(member).join(', ')}.` : ''].filter(Boolean)
+			return [text.heading(component), '', `| ${text.header.join(' | ')} |`, `| ${text.header.map(() => '---').join(' | ')} |`, ...rows, ...(lines.length ? ['', lines.join(' ')] : [])].join('\n')
+		})
+	return [referenceStart, text.note, '', sections.join('\n\n'), '', referenceEnd].join('\n')
+}
+
+/** The guide with its generated block replaced; the markers must already be there. */
+export function withUIApiReference(markdown: string, reference: string, guide: string): string {
+	const start = markdown.indexOf(referenceStart)
+	const end = markdown.indexOf(referenceEnd)
+	if (start === -1 || end < start) throw new Error(`${guide} has no ${referenceStart} … ${referenceEnd} block`)
+	return markdown.slice(0, start) + reference + markdown.slice(end + referenceEnd.length)
+}
+
+/** The generated block of a guide, as Prettier left it or as generated. */
+export function uiApiReferenceBlock(markdown: string): string {
+	const start = markdown.indexOf(referenceStart)
+	const end = markdown.indexOf(referenceEnd)
+	return start === -1 || end < start ? '' : markdown.slice(start, end + referenceEnd.length)
+}
+
+/** Markdown without what Prettier changes in a table: the padding of its cells and the length of its rule. */
+export function withoutTablePadding(markdown: string): string {
+	return markdown
+		.split('\n')
+		.map((line) =>
+			line.startsWith('|')
+				? line
+						.split(/(?<!\\)\|/)
+						.map((part) => (/^\s*:?-+:?\s*$/.test(part) ? '---' : part.trim()))
+						.join('|')
+				: line.trimEnd(),
+		)
+		.join('\n')
 }

@@ -48,8 +48,8 @@
 		"en": "Visual treatment: `solid`, `soft`, `surface`, `outline`, `subtle`, `ghost` or `link`; `\"solid\"` by default."
 	},
 	"color": {
-		"es": "Color semántico: `primary`, `secondary`, `neutral`, `success`, `info`, `warning` o `danger`; `\"primary\"` por defecto.",
-		"en": "Semantic color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning` or `danger`; `\"primary\"` by default."
+		"es": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`; `\"primary\"` por defecto. `auto` es el acento de la superficie en la que está: el primario en la página y en una card neutra, el color de contraste sobre una card sólida (un botón claro sobre una card violeta) y la escala de una card suave.",
+		"en": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` or `auto`; `\"primary\"` by default. `auto` is the accent of the surface it is on: the primary on the page and on a neutral card, the contrast color on a solid card (a light button on a violet card) and the scale of a soft card."
 	},
 	"size": {
 		"es": "Tamaño del control, de `xs` a `xl`; `\"md\"` por defecto.",

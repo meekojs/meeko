@@ -42,5 +42,9 @@
 	"hideHeader": {
 		"es": "Oculta la fila de cabeceras.",
 		"en": "Hides the row of headers."
+	},
+	"surface": {
+		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): la tabla es un sólido de ese color, con el texto que más contraste le da. Sustituye a la superficie neutra. Va en `--ui-surface-source`, con la clase `ui-surface`.",
+		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`): the table is a solid of that color, with the text that contrasts with it most. It replaces the neutral surface. It goes in `--ui-surface-source`, with the `ui-surface` class."
 	}
 }

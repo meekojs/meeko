@@ -102,5 +102,9 @@
 	"ui": {
 		"es": "Clases adicionales de cada slot: `trigger`, `value`, `placeholder`, `chevron`, `groupLabel`, `option`, `indicator`, `base`, `list`, `group`, `clear`.",
 		"en": "Additional classes of each slot: `trigger`, `value`, `placeholder`, `chevron`, `groupLabel`, `option`, `indicator`, `base`, `list`, `group`, `clear`."
+	},
+	"surface": {
+		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`) en lugar de la superficie elevada de la caja de la lista, el contenido del `<UIPopover>`. Va en `--ui-surface-source`.",
+		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`) instead of the raised surface of the list box, the content of the `<UIPopover>`. It goes in `--ui-surface-source`."
 	}
 }

@@ -18,5 +18,9 @@
 	"ui": {
 		"es": "Clases adicionales de cada slot: `base`, `title`, `description`, `actions`.",
 		"en": "Additional classes of each slot: `base`, `title`, `description`, `actions`."
+	},
+	"surface": {
+		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): el estado vacío es un sólido de ese color, con el texto que más contraste le da, también con `layout=\"inline\"`. Va en `--ui-surface-source`, con la clase `ui-surface`. `layout=\"panel\"` es una superficie neutra.",
+		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`): the empty state is a solid of that color, with the text that contrasts with it most, also with `layout=\"inline\"`. It goes in `--ui-surface-source`, with the `ui-surface` class. `layout=\"panel\"` is a neutral surface."
 	}
 }

@@ -12,8 +12,8 @@
 		"en": "Description of the section."
 	},
 	"color": {
-		"es": "Color semántico: `primary`, `secondary`, `neutral`, `success`, `info`, `warning` o `danger`; `\"neutral\"` por defecto.",
-		"en": "Semantic color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning` or `danger`; `\"neutral\"` by default."
+		"es": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`, el acento de la superficie en la que está; `\"neutral\"` por defecto.",
+		"en": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` or `auto`, the accent of the surface it is on; `\"neutral\"` by default."
 	},
 	"variant": {
 		"es": "Tratamiento visual: `surface`, `outline`, `soft`, `subtle`, `solid`, `glass` o `plain`; `\"surface\"` por defecto. `plain` no pinta fondo, borde ni color.",
@@ -42,5 +42,9 @@
 	"headingId": {
 		"es": "`id` del título, que también recibe `tabindex=\"-1\"`: sirve para llevarle el foco desde código.",
 		"en": "`id` of the title, which also gets `tabindex=\"-1\"`: it lets you move focus to it from code."
+	},
+	"surface": {
+		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): la card es un sólido de ese color, con el texto que más contraste le da, y su contenido toma colores derivados de él. Gana a `variant` y `color`, que no pintan el fondo. Va en `--ui-surface-source`: la card se pinta como `variant=\"solid\"` con el tono `tone-custom`. En un contenedor propio, la clase `ui-surface` con la misma variable.",
+		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`): the card is a solid of that color, with the text that contrasts with it most, and its content takes colors derived from it. It wins over `variant` and `color`, which do not paint the background. It goes in `--ui-surface-source`: the card paints as `variant=\"solid\"` with the `tone-custom` tone. In a container of your own, the `ui-surface` class with the same variable."
 	}
 }

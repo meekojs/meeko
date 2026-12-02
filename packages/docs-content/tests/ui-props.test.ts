@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import test from 'node:test'
 
-import { documentedComponents, readUIPropTranslations, uiPropsModule, uiPropsModulePath, uiPropsTranslationsPath, uiPropTables } from '../src/content/ui-props'
+import { repositoryRoot } from '../src/content/repository'
+import { documentedComponents, readUIPropTranslations, uiApiGuides, uiApiReference, uiApiReferenceBlock, uiPropsModule, uiPropsModulePath, uiPropsTranslationsPath, uiPropTables, withoutTablePadding } from '../src/content/ui-props'
 
 const components = documentedComponents()
 const translations = readUIPropTranslations()
-const { tables, missing, outdated, undeclared } = await uiPropTables(components, translations)
+const { tables, missing, outdated, undeclared, members } = await uiPropTables(components, translations)
 
 test('every variant of a recipe that a component takes as a prop is declared with JSDoc', () => {
 	assert.deepEqual(undeclared, [], 'declare them in the types.ts of their component, with JSDoc, as UIActionAppearance does')
@@ -62,4 +65,25 @@ test('a table lists the models of the component and marks only the props every a
 	const ariaLabel = tables.es.UIButton!.find((row) => row.name === 'aria-label')
 	assert.ok(ariaLabel && !ariaLabel.description.startsWith('Obligatoria'), 'aria-label is required in one alternative of UIButtonProps only')
 	assert.ok(tables.es.UICopyButton!.find((row) => row.name === 'value')?.description.startsWith('Obligatoria.'))
+})
+
+test('the reference of docs/ui-api.md, in Spanish and English, is the one the JSDoc gives today', () => {
+	for (const [locale, guide] of Object.entries(uiApiGuides) as ['en' | 'es', string][]) {
+		const block = uiApiReferenceBlock(readFileSync(join(repositoryRoot(), guide), 'utf8'))
+		assert.ok(block, `${guide} has its <!-- ui-props:start --> … <!-- ui-props:end --> block`)
+		assert.equal(withoutTablePadding(block), withoutTablePadding(uiApiReference(tables, members, locale)), `${guide} is out of date: run pnpm -F meeko-docs-content ui-props`)
+	}
+})
+
+test('the reference lists the snippets and events of each component, also those a named type declares', () => {
+	const names = (component: string, kind: 'events' | 'snippets') => members[component]![kind].map((entry) => (entry.params.length ? `${entry.name}(${entry.params.join(', ')})` : entry.name))
+	assert.deepEqual(names('UIDrawer', 'snippets'), ['default', 'footer', 'trigger(id)'], 'written inline')
+	assert.deepEqual(names('UIPagination', 'events'), ['loadMore', 'change(page)'])
+	assert.ok(names('UITooltip', 'snippets').includes('anchor(trigger)'), 'TooltipSnippets, a type of its types.ts')
+	assert.ok(names('UITable', 'snippets').includes('cell-<key>(row, value)'), 'one per key of the row, from a mapped type')
+	assert.deepEqual(names('UIThemeToggle', 'snippets'), ['<key>'], 'one per theme, from a type of the core')
+	const reference = uiApiReference(tables, members, 'es')
+	assert.match(reference, /### Props de UIPage\n\n\| Prop \| Tipo \| Por defecto \| Descripción \|/)
+	assert.match(reference, /\| `layout` \| `docs \\\| dashboard \\\| landing` \| `docs` \|/, 'a pipe of a type is escaped in the table')
+	assert.match(reference, /Snippets: `default`, `header`, `notices`/)
 })

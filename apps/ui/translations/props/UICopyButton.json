@@ -40,8 +40,8 @@
 		"en": "Visual treatment, as in `<UIIconButton>`; `\"surface\"` by default, `\"ghost\"` with `iconOnly`. No `solid` with `iconOnly`."
 	},
 	"color": {
-		"es": "Color semántico: `primary`, `secondary`, `neutral`, `success`, `info`, `warning` o `danger`; `\"neutral\"` por defecto.",
-		"en": "Semantic color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning` or `danger`; `\"neutral\"` by default."
+		"es": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`, el acento de la superficie en la que está, como en `<UIButton>`; `\"neutral\"` por defecto.",
+		"en": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` or `auto`, the accent of the surface it is on, as in `<UIButton>`; `\"neutral\"` by default."
 	},
 	"size": {
 		"es": "Tamaño del control, de `xs` a `xl`; `\"md\"` por defecto.",

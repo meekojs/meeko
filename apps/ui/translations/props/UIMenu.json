@@ -46,5 +46,9 @@
 	"class": {
 		"es": "Clases adicionales de la lista, el elemento con `popover`; equivale a `ui.base`.",
 		"en": "Additional classes of the list, the element with `popover`; the same as `ui.base`."
+	},
+	"surface": {
+		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`) en lugar de la superficie elevada de la lista. Va en `--ui-surface-source`; véase `UIPopover`. Los ítems `danger` y `auto` toman la escala del tono, que no cambia con ella: úsala con `neutral`.",
+		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`) instead of the raised surface of the list. It goes in `--ui-surface-source`; see `UIPopover`. The `danger` and `auto` items take the scale of their tone, which does not change with it: use it with `neutral`."
 	}
 }

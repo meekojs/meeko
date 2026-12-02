@@ -12,8 +12,8 @@
 		"en": "Visual treatment: `outline` (the usual field), `surface`, `soft` or `ghost` (only the bottom line); `\"outline\"` by default."
 	},
 	"color": {
-		"es": "Color semántico del fondo y del texto: `primary`, `secondary`, `neutral`, `success`, `info`, `warning` o `danger`; `\"neutral\"` por defecto. El borde sigue siendo el de los controles.",
-		"en": "Semantic color of the background and the text: `primary`, `secondary`, `neutral`, `success`, `info`, `warning` or `danger`; `\"neutral\"` by default. The border stays the one of the controls."
+		"es": "Color del fondo y del texto: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`, el acento de la superficie en la que está el campo; `\"neutral\"` por defecto. El borde sigue siendo el de los controles de su contexto.",
+		"en": "Color of the background and the text: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` or `auto`, the accent of the surface the field is on; `\"neutral\"` by default. The border is still the one of the controls of its context."
 	},
 	"radius": {
 		"es": "Radio del contorno, de `none` a `full`; `\"md\"` por defecto.",

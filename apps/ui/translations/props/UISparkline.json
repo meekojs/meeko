@@ -8,8 +8,8 @@
 		"en": "Fills the area under the line, in the same color with low opacity."
 	},
 	"color": {
-		"es": "Color semántico de la línea, el paso 11 de su escala (`neutral`, el texto suave); sin él, `currentColor`.",
-		"en": "Semantic color of the line, step 11 of its scale (`neutral`, the soft text); without it, `currentColor`."
+		"es": "Color de la línea, el paso 11 de su escala (`neutral`, el texto suave; `auto`, el acento de la superficie en la que está); sin él, `currentColor`.",
+		"en": "Color of the line, step 11 of its scale (`neutral`, the soft text; `auto`, the accent of the surface it is on); without it, `currentColor`."
 	},
 	"min": {
 		"es": "Mínimo del eje vertical, como `0`; por defecto, el menor valor.",

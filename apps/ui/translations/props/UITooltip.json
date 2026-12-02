@@ -30,5 +30,9 @@
 	"triggerId": {
 		"es": "`id` del disparador; por defecto, uno de `useId`.",
 		"en": "`id` of the trigger; by default, one from `useId`."
+	},
+	"surface": {
+		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`) en lugar de la superficie elevada del tooltip. Va en `--ui-surface-source`; véase `UIPopover`.",
+		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`) instead of the raised surface of the tooltip. It goes in `--ui-surface-source`; see `UIPopover`."
 	}
 }
