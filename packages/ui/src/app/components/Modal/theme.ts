@@ -1,5 +1,5 @@
 // The look of <UIModal>: a native modal <dialog> in the middle of the screen. It enters with @starting-style
-// and leaves with a View Transition (modal.css keeps its pseudo-elements and keyframes). utils/modal-dialog
+// and leaves with a View Transition (view-transitions.css keeps its pseudo-elements and keyframes). utils/modal-dialog
 // writes the stack: `--ui-modal-depth`, `data-meeko-ui-modal-top`, `-behind` and `-state`. Each property is set
 // by one part only.
 import type { ThemeVariants } from '../../utils/theme'

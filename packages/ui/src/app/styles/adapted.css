@@ -1800,12 +1800,7 @@
 
 	/* The surfaces only known in the browser: the surface itself, its foreground (ink) and its shaded fills. */
 	.ui-surface,
-	.ui-surface-solid:not(.tone-primary, .tone-secondary, .tone-neutral, .tone-success, .tone-info, .tone-warning, .tone-danger),
-	.ui-paint-solid:not(.tone-primary, .tone-secondary, .tone-neutral, .tone-success, .tone-info, .tone-warning, .tone-danger),
-	.ui-surface-soft:not(.tone-primary, .tone-secondary, .tone-neutral, .tone-success, .tone-info, .tone-warning, .tone-danger),
-	.ui-paint-soft:not(.tone-primary, .tone-secondary, .tone-neutral, .tone-success, .tone-info, .tone-warning, .tone-danger),
-	.ui-surface-subtle:not(.tone-primary, .tone-secondary, .tone-neutral, .tone-success, .tone-info, .tone-warning, .tone-danger),
-	.ui-paint-subtle:not(.tone-primary, .tone-secondary, .tone-neutral, .tone-success, .tone-info, .tone-warning, .tone-danger) {
+	:is(.ui-surface-solid, .ui-paint-solid, .ui-surface-soft, .ui-paint-soft, .ui-surface-subtle, .ui-paint-subtle):not(.tone-primary, .tone-secondary, .tone-neutral, .tone-success, .tone-info, .tone-warning, .tone-danger) {
 		--ui-adapt-primary-1: var(--ui-adapt-runtime-1);
 		--ui-adapt-primary-2: var(--ui-adapt-runtime-2);
 		--ui-adapt-primary-3: var(--ui-adapt-runtime-3);
@@ -1814,8 +1809,8 @@
 		--ui-adapt-primary-6: var(--ui-adapt-runtime-6);
 		--ui-adapt-primary-7: var(--ui-adapt-runtime-7);
 		--ui-adapt-primary-8: var(--ui-adapt-runtime-8);
-		--ui-adapt-primary-11: var(--ui-adapt-runtime-11);
-		--ui-adapt-primary-12: var(--ui-adapt-runtime-12);
+		--ui-adapt-primary-11: var(--ui-adapt-ink);
+		--ui-adapt-primary-12: var(--ui-adapt-ink);
 		--ui-adapt-secondary-1: var(--ui-adapt-runtime-1);
 		--ui-adapt-secondary-2: var(--ui-adapt-runtime-2);
 		--ui-adapt-secondary-3: var(--ui-adapt-runtime-3);
@@ -1824,8 +1819,8 @@
 		--ui-adapt-secondary-6: var(--ui-adapt-runtime-6);
 		--ui-adapt-secondary-7: var(--ui-adapt-runtime-7);
 		--ui-adapt-secondary-8: var(--ui-adapt-runtime-8);
-		--ui-adapt-secondary-11: var(--ui-adapt-runtime-11);
-		--ui-adapt-secondary-12: var(--ui-adapt-runtime-12);
+		--ui-adapt-secondary-11: var(--ui-adapt-ink);
+		--ui-adapt-secondary-12: var(--ui-adapt-ink);
 		--ui-adapt-neutral-1: var(--ui-adapt-runtime-1);
 		--ui-adapt-neutral-2: var(--ui-adapt-runtime-2);
 		--ui-adapt-neutral-3: var(--ui-adapt-runtime-3);
@@ -1834,8 +1829,8 @@
 		--ui-adapt-neutral-6: var(--ui-adapt-runtime-6);
 		--ui-adapt-neutral-7: var(--ui-adapt-runtime-7);
 		--ui-adapt-neutral-8: var(--ui-adapt-runtime-8);
-		--ui-adapt-neutral-11: var(--ui-adapt-runtime-11);
-		--ui-adapt-neutral-12: var(--ui-adapt-runtime-12);
+		--ui-adapt-neutral-11: var(--ui-adapt-ink);
+		--ui-adapt-neutral-12: var(--ui-adapt-ink);
 		--ui-adapt-success-1: var(--ui-adapt-runtime-1);
 		--ui-adapt-success-2: var(--ui-adapt-runtime-2);
 		--ui-adapt-success-3: var(--ui-adapt-runtime-3);
@@ -1844,8 +1839,8 @@
 		--ui-adapt-success-6: var(--ui-adapt-runtime-6);
 		--ui-adapt-success-7: var(--ui-adapt-runtime-7);
 		--ui-adapt-success-8: var(--ui-adapt-runtime-8);
-		--ui-adapt-success-11: var(--ui-adapt-runtime-11);
-		--ui-adapt-success-12: var(--ui-adapt-runtime-12);
+		--ui-adapt-success-11: var(--ui-adapt-ink);
+		--ui-adapt-success-12: var(--ui-adapt-ink);
 		--ui-adapt-info-1: var(--ui-adapt-runtime-1);
 		--ui-adapt-info-2: var(--ui-adapt-runtime-2);
 		--ui-adapt-info-3: var(--ui-adapt-runtime-3);
@@ -1854,8 +1849,8 @@
 		--ui-adapt-info-6: var(--ui-adapt-runtime-6);
 		--ui-adapt-info-7: var(--ui-adapt-runtime-7);
 		--ui-adapt-info-8: var(--ui-adapt-runtime-8);
-		--ui-adapt-info-11: var(--ui-adapt-runtime-11);
-		--ui-adapt-info-12: var(--ui-adapt-runtime-12);
+		--ui-adapt-info-11: var(--ui-adapt-ink);
+		--ui-adapt-info-12: var(--ui-adapt-ink);
 		--ui-adapt-warning-1: var(--ui-adapt-runtime-1);
 		--ui-adapt-warning-2: var(--ui-adapt-runtime-2);
 		--ui-adapt-warning-3: var(--ui-adapt-runtime-3);
@@ -1864,8 +1859,8 @@
 		--ui-adapt-warning-6: var(--ui-adapt-runtime-6);
 		--ui-adapt-warning-7: var(--ui-adapt-runtime-7);
 		--ui-adapt-warning-8: var(--ui-adapt-runtime-8);
-		--ui-adapt-warning-11: var(--ui-adapt-runtime-11);
-		--ui-adapt-warning-12: var(--ui-adapt-runtime-12);
+		--ui-adapt-warning-11: var(--ui-adapt-ink);
+		--ui-adapt-warning-12: var(--ui-adapt-ink);
 		--ui-adapt-danger-1: var(--ui-adapt-runtime-1);
 		--ui-adapt-danger-2: var(--ui-adapt-runtime-2);
 		--ui-adapt-danger-3: var(--ui-adapt-runtime-3);
@@ -1874,14 +1869,13 @@
 		--ui-adapt-danger-6: var(--ui-adapt-runtime-6);
 		--ui-adapt-danger-7: var(--ui-adapt-runtime-7);
 		--ui-adapt-danger-8: var(--ui-adapt-runtime-8);
-		--ui-adapt-danger-11: var(--ui-adapt-runtime-11);
-		--ui-adapt-danger-12: var(--ui-adapt-runtime-12);
+		--ui-adapt-danger-11: var(--ui-adapt-ink);
+		--ui-adapt-danger-12: var(--ui-adapt-ink);
 		--ui-adapt-invalid: var(--ui-adapt-ink);
 	}
 
 	.ui-surface,
-	.ui-surface-solid:not(.tone-primary, .tone-secondary, .tone-neutral, .tone-success, .tone-info, .tone-warning, .tone-danger),
-	.ui-paint-solid:not(.tone-primary, .tone-secondary, .tone-neutral, .tone-success, .tone-info, .tone-warning, .tone-danger) {
+	:is(.ui-surface-solid, .ui-paint-solid):not(.tone-primary, .tone-secondary, .tone-neutral, .tone-success, .tone-info, .tone-warning, .tone-danger) {
 		--ui-adapt-ink: var(--ui-tone-contrast);
 		/* Without relative color, the shade is the text, as the fields of a solid surface. */
 		--ui-adapt-shade: var(--ui-tone-contrast);
@@ -1893,12 +1887,9 @@
 		--ui-adapt-runtime-6: color-mix(in oklab, var(--ui-adapt-ink) 30%, var(--ui-tone-9));
 		--ui-adapt-runtime-7: color-mix(in oklab, var(--ui-adapt-ink) 75%, var(--ui-tone-9));
 		--ui-adapt-runtime-8: color-mix(in oklab, var(--ui-adapt-ink) 75%, var(--ui-tone-9));
-		--ui-adapt-runtime-11: var(--ui-adapt-ink);
-		--ui-adapt-runtime-12: var(--ui-adapt-ink);
 	}
 
-	.ui-surface-soft:not(.tone-primary, .tone-secondary, .tone-neutral, .tone-success, .tone-info, .tone-warning, .tone-danger),
-	.ui-paint-soft:not(.tone-primary, .tone-secondary, .tone-neutral, .tone-success, .tone-info, .tone-warning, .tone-danger) {
+	:is(.ui-surface-soft, .ui-paint-soft):not(.tone-primary, .tone-secondary, .tone-neutral, .tone-success, .tone-info, .tone-warning, .tone-danger) {
 		--ui-adapt-ink: var(--ui-tone-12);
 		--ui-adapt-runtime-1: var(--ui-tone-2);
 		--ui-adapt-runtime-2: var(--ui-tone-4);
@@ -1908,12 +1899,9 @@
 		--ui-adapt-runtime-6: var(--ui-tone-6);
 		--ui-adapt-runtime-7: var(--ui-tone-11);
 		--ui-adapt-runtime-8: var(--ui-tone-11);
-		--ui-adapt-runtime-11: var(--ui-adapt-ink);
-		--ui-adapt-runtime-12: var(--ui-adapt-ink);
 	}
 
-	.ui-surface-subtle:not(.tone-primary, .tone-secondary, .tone-neutral, .tone-success, .tone-info, .tone-warning, .tone-danger),
-	.ui-paint-subtle:not(.tone-primary, .tone-secondary, .tone-neutral, .tone-success, .tone-info, .tone-warning, .tone-danger) {
+	:is(.ui-surface-subtle, .ui-paint-subtle):not(.tone-primary, .tone-secondary, .tone-neutral, .tone-success, .tone-info, .tone-warning, .tone-danger) {
 		--ui-adapt-ink: var(--ui-tone-12);
 		--ui-adapt-runtime-1: var(--ui-tone-1);
 		--ui-adapt-runtime-2: var(--ui-tone-3);
@@ -1923,15 +1911,12 @@
 		--ui-adapt-runtime-6: var(--ui-tone-6);
 		--ui-adapt-runtime-7: var(--ui-tone-11);
 		--ui-adapt-runtime-8: var(--ui-tone-11);
-		--ui-adapt-runtime-11: var(--ui-adapt-ink);
-		--ui-adapt-runtime-12: var(--ui-adapt-ink);
 	}
 
 	/* The shade of a solid one: away from its text where the pair is tight, as --ui-surface-shade (surfaces.css). */
 	@supports (color: oklch(from red l c h)) {
 		.ui-surface,
-		.ui-surface-solid:not(.tone-primary, .tone-secondary, .tone-neutral, .tone-success, .tone-info, .tone-warning, .tone-danger),
-		.ui-paint-solid:not(.tone-primary, .tone-secondary, .tone-neutral, .tone-success, .tone-info, .tone-warning, .tone-danger) {
+		:is(.ui-surface-solid, .ui-paint-solid):not(.tone-primary, .tone-secondary, .tone-neutral, .tone-success, .tone-info, .tone-warning, .tone-danger) {
 			--ui-adapt-side: oklch(from color-mix(in oklab, var(--ui-tone-9) 50%, oklch(from var(--ui-tone-contrast) calc(1 - l) 0 0)) clamp(0, (l - 0.5) * 10000, 1) 0 0);
 			--ui-adapt-shade: oklch(from color-mix(in oklab, var(--ui-tone-9) 50%, var(--ui-adapt-side)) calc(clamp(0, (0.2 - l) * 10000, 1) + clamp(0, (l - 0.5) * 10000, 1) - clamp(0, (l - 0.9) * 10000, 1)) 0 0);
 		}

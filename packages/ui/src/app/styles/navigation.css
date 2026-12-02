@@ -1,38 +1,4 @@
 /*
- * What the navigation cannot say with utilities: the pseudo-elements of a View Transition, which belong to
- * the document and not to a component, and their keyframes. The components are in Header/theme.ts,
- * NavigationTree/theme.ts, Drawer/theme.ts and LocaleSwitcher/theme.ts.
- */
-
-/* <UIDrawer> leaves with the View Transition of <UIModal>: Drawer/theme.ts names the panel by the edge it
-   leaves through, only during this type. No `display` or `overlay allow-discrete`: they would keep it in
-   the new capture. */
-html:active-view-transition-type(ui-modal-close)::view-transition-old(ui-drawer-left) {
-	animation: ui-drawer-out-left var(--ui-duration-base) var(--ui-ease-in) both;
-}
-html:active-view-transition-type(ui-modal-close)::view-transition-old(ui-drawer-right) {
-	animation: ui-drawer-out-right var(--ui-duration-base) var(--ui-ease-in) both;
-}
-@keyframes ui-drawer-out-left {
-	to {
-		transform: translateX(-100%);
-	}
-}
-@keyframes ui-drawer-out-right {
-	to {
-		transform: translateX(100%);
-	}
-}
-
-/* The indicator of <UINavigationTabs> moves with the View Transition of a navigation. */
-@supports (anchor-name: --tabs-current) {
-	html:active-view-transition-type(meeko-route)::view-transition-group(ui-navigation-tabs-indicator) {
-		animation-duration: var(--ui-duration-slow);
-		animation-timing-function: var(--ui-ease-out);
-	}
-}
-
-/*
  * The navigation progress bar: while the router navigates, <html> has `data-navigating`. The bar waits for
  * `--ui-navigation-progress-delay`, so a fast navigation never shows it, crawls towards the end for
  * `--ui-navigation-progress-duration` and, when the attribute goes, fills the track and fades. It is always

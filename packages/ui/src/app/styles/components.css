@@ -1,16 +1,29 @@
 /*
- * The rules of the components that are not on Tailwind yet. main.css imports this file in the layer
- * components, under the utilities: a Tailwind utility wins over these rules whatever their specificity, and
- * any unlayered rule of the app wins over both.
+ * The hand-written rules of UI, under every utility: main.css imports this file in the layer components, so a
+ * Tailwind utility wins over these rules whatever their specificity, and any unlayered rule of the app wins over both.
+ *
+ * The look of each component lives in its recipe, the theme.ts beside it (and the shared ones in ../theme/base):
+ * Tailwind classes, its variants and its states, which Tailwind compiles in the same pass as the app. What stays
+ * here is what a class on the element of a component cannot reach:
+ *
+ * - global rules: the pseudo-elements of the document for the View Transitions (view-transitions.css), the progress
+ *   bar of a navigation on :root (navigation.css), and the keyframes that the recipes name (feedback.css and
+ *   meeko-ui-spin below);
+ * - HTML that no component writes: the Markdown of `meeko-ui-prose` (prose.css) and its code blocks (code.css),
+ *   which the iframe of the dashboard also reads on their own (`@meekojs/ui/styles/prose.css` and `code.css`); the
+ *   items of a menu and the trigger of a tooltip, markup of the app (popover.css); and `meeko-ui-sr-only`, the public
+ *   class for the app's own markup (utilities.css).
+ *
+ * The other sheets go apart: base.css (the base of the page, optional with `ui.base: false`) and markdown-editor.css
+ * (the editor, with `@meekojs/ui/editor`) are added by their modules, and hues.css is the optional entry
+ * `@meekojs/ui/hues`.
  */
 @import './utilities.css';
-@import './modal.css';
+@import './view-transitions.css';
 @import './navigation.css';
 @import './code.css';
 @import './prose.css';
 @import './popover.css';
-@import './tabs.css';
-@import './theme-toggle.css';
 @import './feedback.css';
 
 /* The spinner of Button/theme: a busy button turns it, so it stays when the rest of the button left. */
