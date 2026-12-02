@@ -49,6 +49,7 @@
 		"@meekojs/meeko": "workspace:*",
 		"@types/node": "catalog:",
 		"prettier": "catalog:",
+		"tsdown": "catalog:",
 		"typescript": "catalog:",
 		"vite": "catalog:"
 	},

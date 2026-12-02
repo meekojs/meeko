@@ -52,8 +52,6 @@
 		"vscode:test": "pnpm -F meeko-language run test"
 	},
 	"devDependencies": {
-		"@meekojs/eslint-plugin": "workspace:*",
-		"@meekojs/prettier-plugin": "workspace:*",
 		"esbuild": "catalog:",
 		"eslint": "catalog:",
 		"eslint-config-turbo": "catalog:",
@@ -63,7 +61,6 @@
 		"prettier": "catalog:",
 		"prettier-plugin-css-order": "catalog:",
 		"prettier-plugin-packagejson": "catalog:",
-		"tsdown": "catalog:",
 		"turbo": "catalog:",
 		"typescript": "catalog:typescript6"
 	},

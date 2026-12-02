@@ -3,7 +3,7 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"assets": "pnpm -F meeko-docs run build && node ../../packages/docs/scripts/assets.mjs",
+		"assets": "node ../../packages/docs/scripts/assets.mjs",
 		"build": "pnpm run assets && meeko build .",
 		"check": "pnpm run assets && meeko check .",
 		"dev": "node ../../packages/docs/scripts/assets.mjs && meeko dev .",
