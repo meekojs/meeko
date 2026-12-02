@@ -67,28 +67,28 @@ La guía interactiva, con el contraste de cada muestra, está en la web de UI (`
 
 ### Semánticos
 
-| Para                              | Token                                                                                                      | Paso                  |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------- |
-| Fondo de la página                | `--ui-color-bg`                                                                                            | surface 1             |
-| Banda o zona discreta             | `--ui-color-bg-subtle`                                                                                     | surface 2             |
-| Card, panel, tabla                | `--ui-color-surface`                                                                                       | surface 2             |
-| Popover, modal                    | `--ui-color-surface-raised`                                                                                | 1 claro, 3 oscuro     |
-| Fondo de control                  | `--ui-color-control`, `-hover`, `-active`                                                                  | surface 3, 4, 5       |
-| Separador, borde de card          | `--ui-color-border`                                                                                        | surface 6             |
-| Borde de control de formulario    | `--ui-color-control-border`, con 3:1 o más                                                                 | surface 9, 10 oscuro  |
-| Borde discreto de un panel        | `--ui-color-border-strong`                                                                                 | surface 8             |
-| Borde de un control de formulario | `--ui-color-control-border` (3:1 o más)                                                                    | surface 9, 10 oscuro  |
-| Texto                             | `--ui-color-text`                                                                                          | surface 12            |
-| Texto suave y placeholder         | `--ui-color-text-soft`                                                                                     | surface 11            |
-| Acción principal                  | `--ui-color-primary`, `-hover`, `-active`                                                                  | primary 9, 10, mezcla |
-| Texto sobre la acción             | `--ui-color-primary-contrast`, `-contrast-hover`                                                           | contrast-color()      |
-| Fondo activo discreto             | `--ui-color-primary-soft`, `-soft-hover`, con `--ui-color-primary-text`                                    | primary 3, 4, 11      |
-| Borde violeta                     | `--ui-color-primary-border`                                                                                | primary 7             |
-| Código en prosa y bloques         | `--ui-color-code-soft`, `-header`, `-border`, `-text`                                                      | cyan 3, 2, 6, 12      |
-| Foco                              | `--ui-focus-ring`: línea de 2px de `--ui-color-ring`, pegada, y `--ui-focus-halo`: halo de 2px más al 25 % | primary 9             |
-| Selección de texto                | `--ui-color-selection`                                                                                     | primary 5             |
-| Campo autorrellenado              | `--ui-autofill` del contexto (`--ui-accent-2`), bajo el texto del campo                                    | primary 2             |
-| Fondo de un modal abierto         | `--ui-color-overlay`                                                                                       | negro al 50 %         |
+| Para                              | Token                                                                                                      | Paso                                                    |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Fondo de la página                | `--ui-color-bg`                                                                                            | surface 1                                               |
+| Banda o zona discreta             | `--ui-color-bg-subtle`                                                                                     | surface 2                                               |
+| Card, panel, tabla                | `--ui-color-surface`                                                                                       | surface 2                                               |
+| Popover, modal                    | `--ui-color-surface-raised`                                                                                | 1 claro, 3 oscuro                                       |
+| Fondo de control                  | `--ui-color-control`, `-hover`, `-active`                                                                  | surface 3, 4, 5                                         |
+| Separador, borde de card          | `--ui-color-border`                                                                                        | surface 6                                               |
+| Borde de control de formulario    | `--ui-color-control-border`, con 3:1 o más                                                                 | surface 9, 10 oscuro                                    |
+| Borde discreto de un panel        | `--ui-color-border-strong`                                                                                 | surface 8                                               |
+| Borde de un control de formulario | `--ui-color-control-border` (3:1 o más)                                                                    | surface 9, 10 oscuro                                    |
+| Texto                             | `--ui-color-text`                                                                                          | surface 12                                              |
+| Texto suave y placeholder         | `--ui-color-text-soft`                                                                                     | surface 11                                              |
+| Acción principal                  | `--ui-color-primary`, `-hover`, `-active`                                                                  | primary 9, 10, mezcla                                   |
+| Texto sobre la acción             | `--ui-color-primary-contrast`, `-contrast-hover`                                                           | contrast-color()                                        |
+| Fondo activo discreto             | `--ui-color-primary-soft`, `-soft-hover`, con `--ui-color-primary-text`                                    | primary 3, 4, 11                                        |
+| Borde violeta                     | `--ui-color-primary-border`                                                                                | primary 7                                               |
+| Código en prosa y bloques         | `--ui-color-code-soft`, `-header`, `-border`, `-text`                                                      | cyan 3, 2, 6, 12                                        |
+| Foco                              | `--ui-focus-ring`: línea de 2px de `--ui-color-ring`, pegada, y `--ui-focus-halo`: halo de 2px más al 25 % | primary 9 (oscurecido hasta 3:1 en claro), 11 en oscuro |
+| Selección de texto                | `--ui-color-selection`                                                                                     | primary 5                                               |
+| Campo autorrellenado              | `--ui-autofill` del contexto (`--ui-accent-2`), bajo el texto del campo                                    | primary 2                                               |
+| Fondo de un modal abierto         | `--ui-color-overlay`                                                                                       | negro al 50 %                                           |
 
 **Estados:** `info`, `success`, `warning` y `danger` tienen la misma forma. Ejemplo con `danger`: `--ui-color-danger` (sólido, borde de un campo inválido), `-hover`, `-soft` (fondo), `-border` y `-text` (texto de error).
 

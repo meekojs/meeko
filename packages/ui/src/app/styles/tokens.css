@@ -39,7 +39,8 @@
 	--ui-color-text-soft: var(--ui-color-surface-11);
 
 	/* Browser surfaces */
-	--ui-color-ring: var(--ui-color-primary-9);
+	/* Step 9 of primary, darkened where a light brand would not reach 3:1 on the page. */
+	--ui-color-ring: oklch(from var(--ui-color-primary-9) min(l, 0.62) c h);
 	--ui-color-selection: var(--ui-color-primary-5);
 
 	/* Primary: --ui-color-primary-contrast comes with the other scales, below */
