@@ -81,7 +81,9 @@ function resolve(theme, name) {
 	const source = sources[theme][`--ui-color-${scale}-9`]
 	if (step === '9') return source
 	assert.ok(step === '11' || step === '12', `${name}: step ${step} is only known in a browser`)
-	return toHex(fromOklch({ ...toOklch(source), l: Number(sources[theme][`--ui-text-l-${step}`]) }))
+	const color = toOklch(source)
+	const cap = Number(sources[theme][`--ui-text-c-${step}`])
+	return toHex(fromOklch({ ...color, l: Number(sources[theme][`--ui-text-l-${step}`]), c: Number.isFinite(cap) ? Math.min(color.c, cap) : color.c }))
 }
 
 test('the rules of the prose scope are written from :scope: a class would be read as a nested prose', async () => {
@@ -133,6 +135,9 @@ test('each theme declares only the sources: the background, the text, step 9 of 
 		'--ui-tint-chroma',
 		'--ui-text-l-11',
 		'--ui-text-l-12',
+		'--ui-tint-l',
+		'--ui-text-c-11',
+		'--ui-text-c-12',
 		...steps.map((step) => `--ui-color-gray-a${step}`),
 	].sort()
 	for (const theme of ['light', 'dark']) {
@@ -152,6 +157,11 @@ test('each theme declares only the sources: the background, the text, step 9 of 
 		// The text of a color is the source at a fixed OKLCH lightness: dark text in light, light text in dark.
 		for (const name of ['--ui-text-l-11', '--ui-text-l-12']) assert.ok(Number(declared[name]) > 0 && Number(declared[name]) < 1, `${theme} ${name}`)
 		assert.ok(Number(declared['--ui-text-l-12']) < Number(declared['--ui-text-l-11']) === (theme === 'light'), `${theme}: step 12 is the farthest from the background`)
+		// On black the tints mix the source at one lightness and the text keeps the chroma that fits in sRGB; light leaves both unset.
+		for (const name of ['--ui-tint-l', '--ui-text-c-11', '--ui-text-c-12']) {
+			if (theme === 'light') assert.equal(declared[name], 'initial', `light ${name}`)
+			else assert.ok(Number(declared[name]) > 0 && Number(declared[name]) < 1, `dark ${name}`)
+		}
 	}
 	assert.equal(sources.light['--ui-color-surface-1'], WHITE)
 	assert.equal(sources.dark['--ui-color-surface-1'], BLACK)
@@ -164,10 +174,10 @@ test('every other step is derived in CSS from the sources, once for every theme'
 	const expected = {}
 	for (const color of semantic) {
 		const source = `var(--ui-color-${color}-9)`
-		for (const step of steps.slice(0, 8)) expected[`--ui-color-${color}-${step}`] = `oklch(from color-mix(in oklch, ${source} var(--ui-mix-${step}), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h)`
+		for (const step of steps.slice(0, 8)) expected[`--ui-color-${color}-${step}`] = `oklch(from color-mix(in oklch, oklch(from ${source} var(--ui-tint-l, l) c h) var(--ui-mix-${step}), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h)`
 		// The hover of the solid moves away from the text of the solid, so the text keeps its contrast.
 		expected[`--ui-color-${color}-10`] = `color-mix(in oklab, ${source} var(--ui-mix-10), oklch(from var(--ui-color-${color}-contrast) calc(1 - l) 0 0))`
-		for (const step of [11, 12]) expected[`--ui-color-${color}-${step}`] = `oklch(from ${source} var(--ui-text-l-${step}) c h)`
+		for (const step of [11, 12]) expected[`--ui-color-${color}-${step}`] = `oklch(from ${source} var(--ui-text-l-${step}) min(c, var(--ui-text-c-${step}, 1)) h)`
 		expected[`--ui-color-${color}-contrast`] = `contrast-color(${source})`
 		expected[`--ui-color-${color}-contrast-hover`] = `var(--ui-color-${color}-contrast)`
 	}
@@ -176,7 +186,7 @@ test('every other step is derived in CSS from the sources, once for every theme'
 		['cyan', [2, 3, 6, 11, 12]],
 		['orange', [11]],
 	])
-		for (const step of list) expected[`--ui-color-${color}-${step}`] = step >= 11 ? `oklch(from var(--ui-color-${color}-9) var(--ui-text-l-${step}) c h)` : `oklch(from color-mix(in oklch, var(--ui-color-${color}-9) var(--ui-mix-${step}), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h)`
+		for (const step of list) expected[`--ui-color-${color}-${step}`] = step >= 11 ? `oklch(from var(--ui-color-${color}-9) var(--ui-text-l-${step}) min(c, var(--ui-text-c-${step}, 1)) h)` : `oklch(from color-mix(in oklch, oklch(from var(--ui-color-${color}-9) var(--ui-tint-l, l) c h) var(--ui-mix-${step}), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h)`
 	// The neutral scale mixes the text into the background; the scale of neutral is the one of the surface.
 	for (const step of steps.slice(1, 11)) expected[`--ui-color-surface-${step}`] = `color-mix(in oklab, var(--ui-color-surface-12) var(--ui-mix-neutral-${step}), var(--ui-color-surface-1))`
 	expected['--ui-color-surface-contrast'] = 'contrast-color(var(--ui-color-surface-9))'
@@ -755,8 +765,8 @@ test('a tone is its source, and one generic rule derives its scale from the back
 	}
 	// The fills and the borders (1-8) mix step 9 of the tone into the background of its context, and the text (11, 12) is
 	// the source at a fixed lightness: or they are what the surface around gives them (--ui-tone-on-N, surfaces.css).
-	for (const step of steps.slice(0, 8)) assert.equal(generic[`--ui-tone-${step}`], `var(--ui-tone-on-${step}, oklch(from color-mix(in oklch, var(--ui-tone-9) var(--ui-mix-${step}), var(--ui-surface)) l calc(c * var(--ui-tint-chroma)) h))`, `step ${step}`)
-	for (const step of [11, 12]) assert.equal(generic[`--ui-tone-${step}`], `var(--ui-tone-on-${step}, oklch(from var(--ui-tone-9) var(--ui-text-l-${step}) c h))`, `step ${step}`)
+	for (const step of steps.slice(0, 8)) assert.equal(generic[`--ui-tone-${step}`], `var(--ui-tone-on-${step}, oklch(from color-mix(in oklch, oklch(from var(--ui-tone-9) var(--ui-tint-l, l) c h) var(--ui-mix-${step}), var(--ui-surface)) l calc(c * var(--ui-tint-chroma)) h))`, `step ${step}`)
+	for (const step of [11, 12]) assert.equal(generic[`--ui-tone-${step}`], `var(--ui-tone-on-${step}, oklch(from var(--ui-tone-9) var(--ui-text-l-${step}) min(c, var(--ui-text-c-${step}, 1)) h))`, `step ${step}`)
 	// The solid is the source, moved towards the text of the context where a surface asks for it (--ui-solid-9); the hover
 	// moves away from the text of the solid; the text of the solid is contrast-color().
 	assert.equal(generic['--ui-tone-9'], 'color-mix(in oklab, var(--ui-tone-source, var(--ui-color-primary-9)) var(--ui-solid-9, 100%), var(--ui-foreground))')
@@ -768,8 +778,8 @@ test('a tone is its source, and one generic rule derives its scale from the back
 	assert.ok(own, 'the rule of a tone on its own surface')
 	const page = declarations(own[1])
 	assert.equal(page['--ui-tone-9'], 'var(--ui-tone-source, var(--ui-color-primary-9))')
-	for (const step of steps.slice(0, 8)) assert.equal(page[`--ui-tone-${step}`], `oklch(from color-mix(in oklch, var(--ui-tone-9) var(--ui-mix-${step}), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h)`, `page step ${step}`)
-	for (const step of [11, 12]) assert.equal(page[`--ui-tone-${step}`], `oklch(from var(--ui-tone-9) var(--ui-text-l-${step}) c h)`, `page step ${step}`)
+	for (const step of steps.slice(0, 8)) assert.equal(page[`--ui-tone-${step}`], `oklch(from color-mix(in oklch, oklch(from var(--ui-tone-9) var(--ui-tint-l, l) c h) var(--ui-mix-${step}), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h)`, `page step ${step}`)
+	for (const step of [11, 12]) assert.equal(page[`--ui-tone-${step}`], `oklch(from var(--ui-tone-9) var(--ui-text-l-${step}) min(c, var(--ui-text-c-${step}, 1)) h)`, `page step ${step}`)
 	// Neutral is the context: the fields, borders and texts of its surface, and the neutral scale on its own surface.
 	const neutral = rulesOf(flat, '.tone-neutral')
 	assert.deepEqual(

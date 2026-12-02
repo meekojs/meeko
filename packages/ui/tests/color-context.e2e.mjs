@@ -431,30 +431,6 @@ const exceptions = [
 		floor: 4,
 		why: 'On a soft surface the text of the context is under 4.5:1 on its fill 5 (the pressed fill) in some colors: the pending issue of the soft surfaces, here in light.',
 	},
-	{
-		id: 'soft-fill-dark',
-		theme: 'dark',
-		surface: /^(?:soft-|subtle-warning$|nest-warning-soft$)/,
-		check: /^explicit:[a-z]+-11-on-[45]$/,
-		floor: 3.2,
-		why: 'Pending, known: in the dark theme the text on the fills 4 and 5 of the soft surfaces (the hovered and pressed ones) does not reach 4.5:1 in every color.',
-	},
-	{
-		id: 'primary-solid-on-soft-dark',
-		theme: 'dark',
-		surface: /^soft-(?:secondary|success|warning)$/,
-		check: /^explicit:primary-solid:edge$/,
-		floor: 2.2,
-		why: 'Pending, known: in the dark theme the edge of a solid primary button on some soft surfaces is under 3:1.',
-	},
-	{
-		id: 'soft-danger-on-raised-dark',
-		theme: 'dark',
-		surface: /^raised$/,
-		check: /^button:explicit-soft$/,
-		floor: 4.4,
-		why: 'The soft danger button is the palette on a neutral surface: its text on its fill is 4.48:1 on the raised one in dark, two hundredths under 4.5:1.',
-	},
 ]
 
 /**
@@ -1231,13 +1207,10 @@ test('a brand color in ui.tokens is step 9 and the browser derives the whole sca
 					assert.equal(hex(blocks.page.colors.primary.tones['9']), brand)
 					assert.ok(contrast(hex(palette.primary.contrast), brand) >= 4.5, 'the text of the solid')
 					// The rest of the scale follows it: every step with color has the hue of the brand, and the scale of another color does not move.
-					// Known drift: in the dark theme the text of a vivid blue (11 and 12, at OKLCH lightness 0.84 and 0.93) is outside sRGB, and
-					// the three engines map it into the gamut towards cyan (245 and 224 degrees for a brand of 263): a color of the page, not a
-					// contrast problem, so they only have to stay in the blue-cyan half and keep some chroma.
-					const drifted = (step) => theme === 'dark' && (step === '11' || step === '12')
+					// The text of the dark theme keeps only the chroma that fits in sRGB at its lightness (palette.css), so a vivid brand does
+					// not drift towards cyan when the browser maps it into the gamut.
 					for (const step of ['3', '4', '5', '6', '7', '8', '10', '11', '12']) {
-						const gap = hueGap(hueOf(palette.primary[step]), hue)
-						assert.ok(drifted(step) ? gap < 45 && toOklch(hex(palette.primary[step])).c > 0.05 : gap < 20, `${theme} step ${step} has hue ${hueOf(palette.primary[step]).toFixed(0)}, not ${hue.toFixed(0)}`)
+						assert.ok(hueGap(hueOf(palette.primary[step]), hue) < 20, `${theme} step ${step} has hue ${hueOf(palette.primary[step]).toFixed(0)}, not ${hue.toFixed(0)}`)
 					}
 					t.diagnostic(`${engine} ${theme} hue of the brand scale: ${['3', '5', '8', '10', '11', '12'].map((step) => `${step}:${hueOf(palette.primary[step]).toFixed(0)}`).join(' ')}`)
 					assert.ok(hueGap(hueOf(palette.danger['9']), hue) > 60, 'danger is still red')
