@@ -820,11 +820,11 @@ test('each inside each renders the child rows in SSR, hydrates with the same key
 
 		const browser = new HappyWindow({ url: 'https://example.test/' })
 		browser.document.write(html)
-		const root = browser.document.getElementById('app')!
+		const root = browser.document.getElementById('app')! as unknown as Element
 		const reported: unknown[] = []
 		const app = await mountClientApp({
 			routes,
-			root: root as unknown as Element,
+			root,
 			payload: browser.document.getElementById('meeko-payload')!.textContent!,
 			loadPage: async () => page,
 			browser: browser as unknown as Window,
@@ -836,11 +836,11 @@ test('each inside each renders the child rows in SSR, hydrates with the same key
 		const query = (selector: string) => root.querySelector(selector)!
 		const metas = (): string[] => all('.meta').map((element) => element.textContent!)
 		const click = (element: Element): void => {
-			element.dispatchEvent(new browser.Event('click', { bubbles: true }))
+			element.dispatchEvent(new browser.Event('click', { bubbles: true }) as unknown as Event)
 		}
 		const type = (element: Element, value: string): void => {
 			;(element as unknown as HTMLInputElement).value = value
-			element.dispatchEvent(new browser.Event('input', { bubbles: true }))
+			element.dispatchEvent(new browser.Event('input', { bubbles: true }) as unknown as Event)
 		}
 		assert.deepEqual(metas(), serverMeta, 'hydration keeps the keys, the indexes and the IDs of SSR')
 		assert.deepEqual(

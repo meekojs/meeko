@@ -127,12 +127,14 @@ const docsPage = {
 	},
 }
 
+/** `address.street` is not in the schema: `initial` keeps it, and the values that come back are placed over it. A variable, because a literal would fail the excess property check. */
+const nestedInitial = { customer: '', address: { city: '', street: 'Sol' }, items: [{ name: '', qty: 1 }] }
 /** A form with nested fields: the values that come back are placed at their paths over `initial`. */
 const nestedPage = {
 	renderWithState() {
 		const form = useForm({
 			schema: orderInput as Schema<Partial<Order>, Order>,
-			initial: { customer: '', address: { city: '', street: 'Sol' }, items: [{ name: '', qty: 1 }] },
+			initial: nestedInitial,
 			action: '/api/nested',
 			submit: async () => undefined,
 		})
@@ -603,7 +605,6 @@ test('a reserved segment at any depth is ignored and never reaches a prototype',
 const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 
 const nestedBody = 'customer=Ada&address.city=Lima&address.token=zz&items.0.name=Pan&items.0.qty=muchas&items.1.name=Vino&items.1.qty=2&return=%2Fnested'
-const nestedInitial = { customer: '', address: { city: '', street: 'Sol' }, items: [{ name: '', qty: 1 }] }
 
 test('a nested echo travels as a nested object and the form shows it at its paths, in SSR and in hydration, with the same row keys', async () => {
 	received.length = 0

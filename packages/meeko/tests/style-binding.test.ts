@@ -1,3 +1,5 @@
+import type { Element as HappyElement } from 'happy-dom'
+
 import { Window } from 'happy-dom'
 import assert from 'node:assert/strict'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
@@ -29,8 +31,8 @@ async function load(name: string, source: string): Promise<{ component: RuntimeM
 }
 
 /** The inline declarations of `element` among `names` that have a value, as the DOM keeps them. */
-function declared(element: Element, names: readonly string[]): string {
-	const style = (element as unknown as HTMLElement).style
+function declared(element: object, names: readonly string[]): string {
+	const style = (element as HTMLElement).style
 	return names
 		.filter((name) => style.getPropertyValue(name))
 		.map((name) => `${name}: ${style.getPropertyValue(name)}`)
@@ -71,7 +73,7 @@ test('bind:style updates property by property through CSSOM and keeps the proper
 		const root = window.document.createElement('main')
 		root.innerHTML = rendered.html
 		const release = component.hydrate(root as unknown as Element, {}, rendered.state)
-		const at = (key: string): Element => root.querySelector(key === 'tag' ? '.tag' : `[k='${key}']`)!
+		const at = (key: string): HappyElement => root.querySelector(key === 'tag' ? '.tag' : `[k='${key}']`)!
 		const click = (id: string): void => (root.querySelector(`#${id}`) as unknown as HTMLElement).click()
 		// Another script writes on the same elements, as a popover writes its offset.
 		for (const key of ['text', 'object', 'joined', 'spread', 'tag']) (at(key) as unknown as HTMLElement).style.setProperty('--imperative', '1')
