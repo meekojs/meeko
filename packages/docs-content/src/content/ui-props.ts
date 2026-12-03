@@ -227,10 +227,19 @@ function typeText(ts: typeof TS, checker: TS.TypeChecker, type: TS.Type, declara
 	return written ?? members.map((member) => checker.typeToString(member, undefined, ts.TypeFormatFlags.NoTruncation)).join(' | ')
 }
 
+/**
+ * Whether a file of the TypeScript program is a source of `@meekojs/ui`. TypeScript names its files with `/`, also on
+ * Windows, where the root of the repository comes with `\`: both are compared with `/`.
+ */
+export function isUISource(fileName: string, root: string): boolean {
+	return fileName.replaceAll('\\', '/').startsWith(`${root.replaceAll('\\', '/')}/${uiFolder}/src/`)
+}
+
 /** The rows of each component as its sources give them, in Spanish. */
 async function sourceRows(components: readonly string[], undeclared: string[], members: Record<string, UIComponentMembers>): Promise<Record<string, SourceRow[]>> {
 	const ts = (await import('@typescript/typescript6')).default
-	const root = repositoryRoot()
+	// With `/`, as TypeScript names the files it asks the host for: the scripts of the components are found by that name.
+	const root = repositoryRoot().replaceAll('\\', '/')
 	const parsed = ts.getParsedCommandLineOfConfigFile(
 		`${root}/${uiFolder}/tsconfig.json`,
 		{},
@@ -261,7 +270,7 @@ async function sourceRows(components: readonly string[], undeclared: string[], m
 		return new Map(module ? checker.getExportsOfModule(module).map((symbol) => [symbol.name, symbol]) : [])
 	}
 	const runtime = exportsOf(entry)
-	const own = (declaration: TS.Declaration): boolean => declaration.getSourceFile().fileName.replaceAll('\\', '/').startsWith(`${root}/${uiFolder}/src/`)
+	const own = (declaration: TS.Declaration): boolean => isUISource(declaration.getSourceFile().fileName, root)
 	const tables: Record<string, SourceRow[]> = {}
 	for (const component of components) {
 		const file = files.get(component)

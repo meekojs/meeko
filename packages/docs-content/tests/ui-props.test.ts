@@ -4,11 +4,19 @@ import { join } from 'node:path'
 import test from 'node:test'
 
 import { repositoryRoot } from '../src/content/repository'
-import { documentedComponents, readUIPropTranslations, uiApiGuides, uiApiReference, uiApiReferenceBlock, uiPropsModule, uiPropsModulePath, uiPropsTranslationsPath, uiPropTables, withoutTablePadding } from '../src/content/ui-props'
+import { documentedComponents, isUISource, readUIPropTranslations, uiApiGuides, uiApiReference, uiApiReferenceBlock, uiPropsModule, uiPropsModulePath, uiPropsTranslationsPath, uiPropTables, withoutTablePadding } from '../src/content/ui-props'
 
 const components = documentedComponents()
 const translations = readUIPropTranslations()
 const { tables, missing, outdated, undeclared, members } = await uiPropTables(components, translations)
+
+test('a source of UI is recognized with the separators of Windows too', () => {
+	// TypeScript names its files with `/` on every system; the root of the repository comes with `\\` on Windows.
+	assert.ok(isUISource('D:/a/meeko/meeko/packages/ui/src/app/components/Alert/types.ts', 'D:\\a\\meeko\\meeko'))
+	assert.ok(isUISource('/home/me/meeko/packages/ui/src/app/components/Alert/types.ts', '/home/me/meeko'))
+	assert.ok(!isUISource('D:/a/meeko/meeko/node_modules/@meekojs/ui/src/app/components/Alert/types.ts', 'D:\\a\\meeko\\meeko'))
+	assert.ok(!isUISource('D:/a/meeko/meeko/packages/ui/dist/index.d.ts', 'D:\\a\\meeko\\meeko'))
+})
 
 test('every variant of a recipe that a component takes as a prop is declared with JSDoc', () => {
 	assert.deepEqual(undeclared, [], 'declare them in the types.ts of their component, with JSDoc, as UIActionAppearance does')
