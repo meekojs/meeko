@@ -39,8 +39,8 @@ async function load(components: Record<string, string>, entry: string): Promise<
  * The inline declarations of `element` among `names`, as the DOM keeps them: after hydration,
  * `bind:style` writes through CSSOM, which normalizes the attribute text (`0` is `0px`).
  */
-function declared(element: Element, names: readonly string[]): string {
-	const style = (element as unknown as HTMLElement).style
+function declared(element: object, names: readonly string[]): string {
+	const style = (element as HTMLElement).style
 	return names
 		.filter((name) => style.getPropertyValue(name))
 		.map((name) => `${name}: ${style.getPropertyValue(name)}`)

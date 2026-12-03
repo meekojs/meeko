@@ -347,7 +347,7 @@ test('the ID of a row field follows its key, never repeats another field and is 
 		assert.ok(!second.field('meta.code').id.includes('__'))
 		assert.equal(second.field('meta.code').id, id.replace(/name$/, 'meta_1acode'))
 		const plain = [form.field('items.1.name').id, form.field('items-r0-name').id, useField(form, 'items').id]
-		const rowIds = [first, second, third].flatMap((row) => [row.field('name').id, row.field('meta.code').id, row.field('').id])
+		const rowIds = [first, second, third].flatMap((row) => [row.field('name').id, row.field('meta.code').id, (row.field as (sub: string) => { readonly id: string })('').id])
 		const every = [...plain, ...rowIds]
 		assert.equal(new Set(every).size, every.length, `no two fields share an ID: ${every.join(' ')}`)
 		assert.ok(!rowIds.includes(form.field('items-r0-name').id), 'a top-level key that spells a row ID does not collide with it')
@@ -664,7 +664,7 @@ test('a row field is the same object for the same row and subpath, and its value
 	assert.throws(() => (row.field as (sub: string) => unknown)('a..b'), TypeError)
 	assert.throws(() => (row.field as (sub: string) => unknown)('__proto__'), TypeError)
 	// The fields of a row are made once the row asks for them: no work for the ones nobody uses.
-	assert.equal(row.field('').value, row.value)
+	assert.equal((row.field as (sub: string) => { readonly value: unknown })('').value, row.value)
 })
 
 const fileUrl = (path: string): string => pathToFileURL(resolve(path)).href
@@ -716,11 +716,11 @@ test('each:key="row.key" renders the rows in SSR, hydrates with the same keys an
 
 		const browser = new HappyWindow({ url: 'https://example.test/' })
 		browser.document.write(html)
-		const root = browser.document.getElementById('app')!
+		const root = browser.document.getElementById('app')! as unknown as Element
 		const reported: unknown[] = []
 		const app = await mountClientApp({
 			routes,
-			root: root as unknown as Element,
+			root,
 			payload: browser.document.getElementById('meeko-payload')!.textContent!,
 			loadPage: async () => page,
 			browser: browser as unknown as Window,
@@ -732,11 +732,11 @@ test('each:key="row.key" renders the rows in SSR, hydrates with the same keys an
 		const query = (selector: string) => root.querySelector(selector)!
 		const metas = (): string[] => all('.meta').map((element) => element.textContent!)
 		const click = (element: Element): void => {
-			element.dispatchEvent(new browser.Event('click', { bubbles: true }))
+			element.dispatchEvent(new browser.Event('click', { bubbles: true }) as unknown as Event)
 		}
 		const type = (element: Element, value: string): void => {
 			;(element as unknown as HTMLInputElement).value = value
-			element.dispatchEvent(new browser.Event('input', { bubbles: true }))
+			element.dispatchEvent(new browser.Event('input', { bubbles: true }) as unknown as Event)
 		}
 		assert.deepEqual(metas(), serverMeta, 'hydration keeps the keys, the indexes and the IDs of SSR')
 		assert.deepEqual(

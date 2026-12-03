@@ -1,5 +1,5 @@
 import { build as esbuild } from 'esbuild'
-import { Window } from 'happy-dom'
+import { Window as HappyWindow } from 'happy-dom'
 import assert from 'node:assert/strict'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url'
 import { build as viteBuild } from 'vite'
 
 import type { DevtoolsForm, DevtoolsHook, DevtoolsInstance } from '../src/app/runtime/devtools.ts'
+import type { FieldArray, Form } from '../src/framework.ts'
 
 import { provideBrowserWindow } from '../src/app/composables/useStorage.ts'
 import { devtoolsFormsOf } from '../src/app/runtime/devtools-forms.ts'
@@ -41,8 +42,8 @@ async function loadFixture(): Promise<{ component: CompiledFixture; cleanup: () 
 }
 
 /** Ejecuta una prueba con las clases DOM globales de un navegador y `NODE_ENV=development`. */
-async function inDevelopmentBrowser<T>(run: (browser: Window) => T | Promise<T>): Promise<T> {
-	const browser = new Window()
+async function inDevelopmentBrowser<T>(run: (browser: HappyWindow) => T | Promise<T>): Promise<T> {
+	const browser = new HappyWindow()
 	const names = ['window', 'Node'] as const
 	const previous = names.map((name) => ({ name, value: Reflect.get(globalThis, name), present: Reflect.has(globalThis, name) }))
 	const nodeEnv = process.env.NODE_ENV
@@ -66,11 +67,11 @@ const flush = async (): Promise<void> => {
 	for (let index = 0; index < 5; index++) await new Promise((resolve) => setTimeout(resolve, 0))
 }
 
-function hookOf(browser: Window): DevtoolsHook {
+function hookOf(browser: HappyWindow): DevtoolsHook {
 	return Reflect.get(browser, '__MEEKO_DEVTOOLS__') as DevtoolsHook
 }
 
-function formsOf(browser: Window, name = 'Forms'): { instance: DevtoolsInstance; forms: DevtoolsForm[] } {
+function formsOf(browser: HappyWindow, name = 'Forms'): { instance: DevtoolsInstance; forms: DevtoolsForm[] } {
 	const instance = hookOf(browser)
 		.snapshot()
 		.instances.find((candidate) => candidate.name === name)
@@ -135,7 +136,7 @@ test('los cambios de valores, mensajes, touched, dirty y envío llegan a la capt
 			})
 			const input = browser.document.querySelector('input') as unknown as HTMLInputElement
 			input.value = 'Ana'
-			input.dispatchEvent(new browser.Event('input', { bubbles: true }))
+			input.dispatchEvent(new browser.Event('input', { bubbles: true }) as unknown as Event)
 			await flush()
 			assert.ok(notices >= 1, 'escribir en un campo avisa a DevTools')
 			assert.ok(notices < 5, 'varios cambios de un mismo envío se agrupan')
@@ -143,9 +144,9 @@ test('los cambios de valores, mensajes, touched, dirty y envío llegan a la capt
 			assert.deepEqual(contact.values, { name: 'Ana', email: '', items: [{ label: 'uno' }] })
 			assert.deepEqual(contact.dirty, ['name'])
 			// Un envío con datos inválidos deja todos los mensajes por ruta, touched y el resultado.
-			input.dispatchEvent(new browser.Event('focusout', { bubbles: true }))
+			input.dispatchEvent(new browser.Event('focusout', { bubbles: true }) as unknown as Event)
 			const response = browser.document.querySelector('form') as unknown as HTMLFormElement
-			response.dispatchEvent(new browser.Event('submit', { bubbles: true, cancelable: true }))
+			response.dispatchEvent(new browser.Event('submit', { bubbles: true, cancelable: true }) as unknown as Event)
 			await flush()
 			contact = plain(formsOf(browser).forms[0]!)
 			assert.deepEqual(contact.messages, { email: ['Falta la arroba.', 'Falta el punto.'] })
@@ -207,7 +208,7 @@ test('validateForm y resetForm actúan sobre el formulario indicado y rechazan s
 test('el formulario se da de baja al desmontar su componente y un render sin navegador no registra nada', async () => {
 	await inDevelopmentBrowser((browser) => {
 		let owner: object | undefined
-		let form!: ReturnType<typeof useForm<{ title: string }>>
+		let form!: Form<{ title: string }, string>
 		let mountedForms = 0
 		const unmount = createRoot((release) => {
 			provideBrowserWindow(browser as unknown as Window)
@@ -261,8 +262,8 @@ test('las filas de un array de campos aparecen por clave y las filas cambiadas m
 		const root = browser.document.createElement('main')
 		browser.document.body.appendChild(root)
 		let release!: () => void
-		let form!: ReturnType<typeof useForm<{ items: Array<{ label: string }>; note: string }>>
-		let rows!: ReturnType<typeof useFieldArray<{ label: string }>>
+		let form!: Form<{ items: Array<{ label: string }>; note: string }, string>
+		let rows!: FieldArray<{ label: string }, 1>
 		createRoot((dispose) => {
 			release = dispose
 			provideBrowserWindow(browser as unknown as Window)
@@ -324,7 +325,7 @@ test('el panel integrado pinta los formularios del runtime real y sus botones ll
 			hook.select(formsOf(browser).instance.id)
 			const panel = mountDevtoolsPanel({ container: browser.document.body as unknown as Element })
 			try {
-				const shadow = browser.document.querySelector('[data-meeko-devtools-panel]')!.shadowRoot!
+				const shadow = browser.document.querySelector('[data-meeko-devtools-panel]')!.shadowRoot! as unknown as ShadowRoot
 				assert.deepEqual(
 					[...shadow.querySelectorAll('.form-card h4')].map((title) => title.textContent),
 					['contact', 'search'],
