@@ -1,0 +1,162 @@
+<script lang="ts">
+	import { datePickerEnglishExamples as englishExamples, datePickerExamples as examples } from '../../utils/examples/date-picker'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+
+	const birthday = signal('')
+	const delivery = signal('')
+	const trip = signal('')
+	const sent = signal(t('datePicker.form.initial'))
+	const weekend = (day: string): boolean => [0, 6].includes(new Date(day + 'T00:00:00Z').getUTCDay())
+
+	function send(event: SubmitEvent) {
+		event.preventDefault()
+		const data = new FormData(event.currentTarget as HTMLFormElement)
+		sent.value = t('datePicker.form.sent', { value: String(data.get('trip') ?? '') })
+	}
+</script>
+
+<template>
+	<ComponentPage
+		component="UIDatePicker"
+		bind:title="t('datePicker.title')"
+		bind:description="t('datePicker.description')"
+		bind:related="[
+			{ href: '/components/calendar', label: 'Calendar' },
+			{ href: '/components/date-range', label: 'DateRange' },
+			{ href: '/components/field', label: 'Field' },
+			{ href: '/components/input', label: 'Input' },
+			{ href: '/components/popover', label: 'Popover' },
+		]"
+	>
+		<p>
+			<DocsText
+				key="datePicker.intro"
+				bind:links="{ calendar: '/components/calendar', input: '/components/input' }"
+			/>
+		</p>
+		<h2 id="usage">{t('datePicker.usage.title')}</h2>
+		<p>
+			<DocsText key="datePicker.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIField
+				id="birthday"
+				bind:label="t('datePicker.birthday')"
+				bind:hint="t('datePicker.birthdayHint')"
+			>
+				<snippet
+					name="default"
+					params="id, describedBy"
+				>
+					<UIDatePicker
+						name="birthday"
+						max="2026-12-31"
+						model="birthday"
+						bind:id="id"
+						bind:describedBy="describedBy"
+					/>
+				</snippet>
+			</UIField>
+			<p
+				id="date-picker-status"
+				class="docs-status"
+				role="status"
+			>
+				{birthday.value ? t('datePicker.chosen', { date: birthday.value }) : t('datePicker.none')}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.datePicker" />
+		<h2 id="limits">{t('datePicker.limits.title')}</h2>
+		<p>
+			<DocsText key="datePicker.limits.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIField
+				id="delivery"
+				bind:label="t('datePicker.delivery')"
+				bind:hint="t('datePicker.deliveryHint')"
+			>
+				<snippet
+					name="default"
+					params="id, describedBy"
+				>
+					<UIDatePicker
+						name="delivery"
+						today="2026-12-04"
+						min="2026-12-04"
+						max="2027-02-28"
+						model="delivery"
+						bind:id="id"
+						bind:describedBy="describedBy"
+						bind:isDisabled="weekend"
+						bind:numberOfMonths="2"
+					/>
+				</snippet>
+			</UIField>
+		</DocsPreview>
+		<DocsCode bind:code="code.limits" />
+		<h2 id="form">{t('datePicker.form.title')}</h2>
+		<p>
+			<DocsText key="datePicker.form.text" />
+		</p>
+		<DocsPreview>
+			<form
+				id="date-picker-form"
+				class="docs-stack"
+				on:submit="send"
+			>
+				<UIField
+					id="trip"
+					required
+					bind:label="t('datePicker.trip')"
+				>
+					<snippet
+						name="default"
+						params="id, describedBy"
+					>
+						<UIDatePicker
+							name="trip"
+							required
+							model="trip"
+							bind:id="id"
+							bind:describedBy="describedBy"
+						/>
+					</snippet>
+				</UIField>
+				<UIButton type="submit">{t('datePicker.form.submit')}</UIButton>
+				<p
+					id="date-picker-sent"
+					class="docs-status"
+					role="status"
+				>
+					{sent.value}
+				</p>
+			</form>
+		</DocsPreview>
+		<DocsCode bind:code="code.form" />
+		<h2 id="use-form">{t('datePicker.useForm.title')}</h2>
+		<p>
+			<DocsText key="datePicker.useForm.text" />
+		</p>
+		<DocsCode bind:code="code.useForm" />
+		<h2 id="range">{t('datePicker.rangeTitle')}</h2>
+		<p>
+			<DocsText
+				key="datePicker.range"
+				bind:links="{ dateRange: '/components/date-range', calendar: '/components/calendar' }"
+			/>
+		</p>
+		<h2 id="design">{t('datePicker.design.title')}</h2>
+		<p>
+			<DocsText key="datePicker.design.text" />
+		</p>
+		<h2 id="accessibility">{t('datePicker.a11y.title')}</h2>
+		<p>
+			<DocsText key="datePicker.a11y.text" />
+		</p>
+	</ComponentPage>
+</template>

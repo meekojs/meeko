@@ -1,0 +1,140 @@
+<script lang="ts">
+	import { calendarEnglishExamples as englishExamples, calendarExamples as examples } from '../../utils/examples/calendar'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+
+	const date = signal('')
+	const period = signal({ from: '', to: '' })
+	const days = signal<string[]>([])
+	const limited = signal('')
+	const month = signal('2026-12')
+	const applied = signal('')
+	const weekend = (day: string): boolean => [0, 6].includes(new Date(day + 'T00:00:00Z').getUTCDay())
+</script>
+
+<template>
+	<ComponentPage
+		component="UICalendar"
+		bind:title="t('calendar.title')"
+		bind:description="t('calendar.description')"
+		bind:related="[
+			{ href: '/components/date-picker', label: 'DatePicker' },
+			{ href: '/components/date-range', label: 'DateRange' },
+			{ href: '/components/input', label: 'Input' },
+			{ href: '/components/popover', label: 'Popover' },
+		]"
+	>
+		<p>
+			<DocsText
+				key="calendar.intro"
+				bind:links="{ datePicker: '/components/date-picker' }"
+			/>
+		</p>
+		<h2 id="usage">{t('calendar.usage.title')}</h2>
+		<p>
+			<DocsText key="calendar.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UICalendar
+				id="calendar-single"
+				model:value="date"
+				bind:label="t('calendar.label')"
+			/>
+			<p
+				id="calendar-single-status"
+				class="docs-status"
+				role="status"
+			>
+				{date.value ? t('calendar.chosen', { date: date.value }) : t('calendar.none')}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.calendar" />
+		<h2 id="range">{t('calendar.range.title')}</h2>
+		<p>
+			<DocsText
+				key="calendar.range.text"
+				bind:links="{ dateRange: '/components/date-range' }"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<UICalendar
+				id="calendar-range"
+				mode="range"
+				model:value="period"
+				bind:numberOfMonths="2"
+				bind:maxDays="14"
+				bind:label="t('calendar.rangeLabel')"
+				on:change="(value) => (applied.value = value.from + ' → ' + value.to)"
+			/>
+			<p
+				id="calendar-range-status"
+				class="docs-status"
+				role="status"
+			>
+				{applied.value ? t('calendar.applied', { range: applied.value }) : t('calendar.noRange')}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.range" />
+		<h2 id="multiple">{t('calendar.multiple.title')}</h2>
+		<p>
+			<DocsText key="calendar.multiple.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UICalendar
+				id="calendar-multiple"
+				mode="multiple"
+				model:value="days"
+				bind:isDisabled="weekend"
+				bind:label="t('calendar.multipleLabel')"
+			/>
+			<p
+				id="calendar-multiple-status"
+				class="docs-status"
+				role="status"
+			>
+				{t('calendar.count', { count: days.value.length })}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.multiple" />
+		<h2 id="month">{t('calendar.month.title')}</h2>
+		<p>
+			<DocsText key="calendar.month.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UICalendar
+				id="calendar-month"
+				today="2026-12-04"
+				min="2026-11-15"
+				max="2027-01-20"
+				model:month="month"
+				model:value="limited"
+				bind:label="t('calendar.monthLabel')"
+			/>
+			<p
+				id="calendar-month-status"
+				class="docs-status"
+				role="status"
+			>
+				{t('calendar.visible', { month: month.value })}
+			</p>
+			<UIButton
+				id="calendar-january"
+				variant="outline"
+				on:click="() => (month.value = '2027-01')"
+				>{t('calendar.january')}</UIButton
+			>
+		</DocsPreview>
+		<DocsCode bind:code="code.month" />
+		<h2 id="locale">{t('calendar.locale.title')}</h2>
+		<p>
+			<DocsText key="calendar.locale.text" />
+		</p>
+		<h2 id="accessibility">{t('calendar.a11y.title')}</h2>
+		<p>
+			<DocsText key="calendar.a11y.text" />
+		</p>
+	</ComponentPage>
+</template>

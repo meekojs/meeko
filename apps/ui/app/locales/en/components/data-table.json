@@ -1,0 +1,56 @@
+{
+	"dataTable": {
+		"title": "DataTable",
+		"description": "Data table with sorting, filtering, row selection, pagination and hideable columns, in the browser or with the server.",
+		"intro": "A <table>Table</table> with what a data table needs: it sorts by column, filters by text, checks rows, paginates with <pagination>Pagination</pagination> and lets you hide columns. Each state is a model (<code>sort</code>, <code>filter</code>, <code>selected</code>, <code>page</code> and <code>hidden</code>), and the rows of the page are derived from them: filter first, then sort, and last cut the page. Without JavaScript it paints the first page, already sorted by the initial <code>sort</code>.",
+		"types": "The types <code>UIDataTableProps</code>, <code>DataTableColumn</code>, <code>DataTableSort</code>, <code>DataTableRowId</code> and <code>DataTableSortValue</code> are exported from <code>@meekojs/ui/runtime</code>.",
+		"usage": {
+			"title": "Usage",
+			"text": "The columns are those of <table>Table</table> with <code>header</code> instead of <code>label</code>: <code>sortable</code> turns the header into a button, <code>hideable</code> adds it to the columns menu and <code>accessor</code> gives the value to sort by, if it is not the one of the property. <code>filterable</code> paints the search field, which ignores case and accents and asks for every word, and <code>selectable</code> adds a checkbox per row and another one, in the header, for the rows of the page. The sort goes through ascending, descending and no order, and starts over.",
+			"caption": "Team",
+			"status": "Sort: {sort}. Filter: {filter}. Selected: {selected}.",
+			"none": "none",
+			"empty": "none"
+		},
+		"snippets": {
+			"title": "Cells, actions and toolbar",
+			"text": "The snippets are those of <table>Table</table>: <code>{cellName}</code> and <code>{headerName}</code> paint the cell or the header of a column, with the value of the type of that property, and <code>cell</code> and <code>header</code> those of any. <code>actions</code> adds a last column with the actions of each row, and <code>toolbar</code> puts your controls next to the filter and the columns menu.",
+			"caption": "Projects",
+			"add": "New project",
+			"open": "Open {name}"
+		},
+		"manual": {
+			"title": "With the server",
+			"text": "With <code>manual</code> the table does not sort, filter or paginate: it paints <code>rows</code> as they arrive, uses <code>total</code> for the count and the pages, and only changes the models, so that your code asks for the query that matches. <code>loading</code> announces it as busy, and the filter waits 300 ms after the last key (<code>filterDelay</code>) so as not to ask for a query per letter. Here the \"server\" is a function with a pause, but the rows arrive just as from an API.",
+			"caption": "Directory paginated from the server"
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "It is a real table: <code>caption</code> names it and each sortable header carries <code>aria-sort</code> (<code>ascending</code>, <code>descending</code> or <code>none</code>) and is a button, so it works with <kbd>Tab</kbd>, <kbd>Enter</kbd> and <kbd>Space</kbd>. Each row checkbox is called \"Select\" plus the text of its first column (<code>rowLabel</code> changes it), the one of the header is \"Select all rows\" and is indeterminate if only some are checked, and a checked row carries <code>aria-selected</code>, besides its color. The count of selected rows and the one of rows are text, and the columns menu is a named group of checkboxes that does not let you hide the last one."
+		},
+		"demo": {
+			"name": "Name",
+			"role": "Role",
+			"city": "City",
+			"age": "Age",
+			"status": "Status",
+			"roles": {
+				"design": "Design",
+				"engineering": "Engineering",
+				"product": "Product",
+				"support": "Support"
+			},
+			"states": {
+				"active": "Active",
+				"paused": "Paused",
+				"done": "Closed"
+			},
+			"project": "Project",
+			"filter": "Filter people",
+			"filterProjects": "Filter projects",
+			"filterDirectory": "Search the directory",
+			"loading": "Loading…",
+			"total": "{count} people on the server"
+		}
+	}
+}

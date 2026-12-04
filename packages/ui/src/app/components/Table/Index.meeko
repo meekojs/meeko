@@ -21,6 +21,10 @@
 			footer?: [column: TableColumn<T>, rows: readonly T[]]
 			empty?: []
 			caption?: []
+			headerStart?: []
+			headerEnd?: []
+			rowStart?: [row: T, index: number]
+			rowEnd?: [row: T, index: number]
 		}
 	>()
 
@@ -42,7 +46,12 @@
 	/** The variants that the whole table shares. */
 	const variants = () => ({ layout: props.layout, density: props.density ?? theme.defaults?.density ?? 'normal', hideCaption: Boolean(props.hideCaption) })
 	// The columns of the grid layout: each one as wide as its `minWidth`, or --ui-table-column-min, and sharing the rest.
-	const gridTemplate = () => (props.columns.some((column) => column.minWidth) ? props.columns.map((column) => 'minmax(' + (column.minWidth ?? 'var(--ui-table-column-min)') + ', 1fr)').join(' ') : 'repeat(' + Math.max(1, props.columns.length) + ', minmax(var(--ui-table-column-min), 1fr))')
+	// A cell of an edge (`rowStart`, `rowEnd`) is as wide as its content.
+	const edgeStart = () => Boolean(snippets.headerStart || snippets.rowStart)
+	const edgeEnd = () => Boolean(snippets.headerEnd || snippets.rowEnd)
+	const dataTemplate = () => (props.columns.some((column) => column.minWidth) ? props.columns.map((column) => 'minmax(' + (column.minWidth ?? 'var(--ui-table-column-min)') + ', 1fr)').join(' ') : 'repeat(' + Math.max(1, props.columns.length) + ', minmax(var(--ui-table-column-min), 1fr))')
+	const gridTemplate = () => (edgeStart() ? 'auto ' : '') + dataTemplate() + (edgeEnd() ? ' auto' : '')
+	const edges = () => (edgeStart() ? 1 : 0) + (edgeEnd() ? 1 : 0)
 
 	function keyOf(row: T): string | number {
 		return typeof props.rowKey === 'function' ? props.rowKey(row) : (row[props.rowKey] as string | number)
@@ -96,11 +105,20 @@
 					bind:class="classes.row({ ...variants(), class: theme.ui.row }) || undefined"
 				>
 					<th
+						if:when="snippets.headerStart"
+						role="columnheader"
+						scope="col"
+						bind:class="classes.headerCell({ ...variants(), edge: true, class: theme.ui.headerCell })"
+					>
+						<render snippet="snippets.headerStart" />
+					</th>
+					<th
 						each:of="props.columns"
 						each:as="column"
 						each:key="column.key"
 						role="columnheader"
 						scope="col"
+						bind:aria-sort="props.columnSort?.(column)"
 						bind:style="column.minWidth ? 'min-inline-size: ' + column.minWidth : undefined"
 						bind:class="classes.headerCell({ ...variants(), numeric: Boolean(column.numeric), class: theme.ui.headerCell })"
 					>
@@ -116,6 +134,14 @@
 						/>
 						<span if:when="!columnHeader(column) && !snippets.header">{column.label}</span>
 					</th>
+					<th
+						if:when="snippets.headerEnd"
+						role="columnheader"
+						scope="col"
+						bind:class="classes.headerCell({ ...variants(), edge: true, class: theme.ui.headerCell })"
+					>
+						<render snippet="snippets.headerEnd" />
+					</th>
 				</tr>
 			</thead>
 			<tbody
@@ -128,8 +154,19 @@
 					each:index="_index"
 					each:key="keyOf(row)"
 					role="row"
+					bind:aria-selected="props.rowSelected ? String(props.rowSelected(row)) : undefined"
 					bind:class="classes.bodyRow({ ...variants(), class: theme.ui.bodyRow })"
 				>
+					<td
+						if:when="snippets.rowStart"
+						role="cell"
+						bind:class="classes.cell({ ...variants(), edge: true, class: theme.ui.cell })"
+					>
+						<render
+							snippet="snippets.rowStart"
+							args="row, _index"
+						/>
+					</td>
 					<component
 						each:of="props.columns"
 						each:as="column"
@@ -151,6 +188,16 @@
 						/>
 						<span if:when="!columnCell(column) && !snippets.cell">{cellText(row, column)}</span>
 					</component>
+					<td
+						if:when="snippets.rowEnd"
+						role="cell"
+						bind:class="classes.cell({ ...variants(), edge: true, class: theme.ui.cell })"
+					>
+						<render
+							snippet="snippets.rowEnd"
+							args="row, _index"
+						/>
+					</td>
 				</tr>
 				<tr
 					if:when="props.rows.length === 0"
@@ -160,7 +207,7 @@
 					<td
 						role="cell"
 						bind:class="classes.cell({ ...variants(), class: [classes.empty({ ...variants() }), theme.ui.cell, theme.ui.empty] })"
-						bind:colspan="Math.max(1, props.columns.length)"
+						bind:colspan="Math.max(1, props.columns.length) + edges()"
 					>
 						<render
 							if:when="snippets.empty"
@@ -180,6 +227,11 @@
 					bind:class="classes.row({ ...variants(), class: theme.ui.row }) || undefined"
 				>
 					<td
+						if:when="edgeStart()"
+						role="cell"
+						bind:class="classes.footerCell({ ...variants(), edge: true, class: theme.ui.footerCell })"
+					/>
+					<td
 						each:of="props.columns"
 						each:as="column"
 						each:key="column.key"
@@ -193,6 +245,11 @@
 						/>
 						<span if:when="!snippets.footer">{footerText(column)}</span>
 					</td>
+					<td
+						if:when="edgeEnd()"
+						role="cell"
+						bind:class="classes.footerCell({ ...variants(), edge: true, class: theme.ui.footerCell })"
+					/>
 				</tr>
 			</tfoot>
 		</table>

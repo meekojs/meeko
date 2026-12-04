@@ -7,6 +7,15 @@ import { compile } from '../../../meeko/dist/compiler.js'
 import { createRoot, provide } from '../../../meeko/dist/index.js'
 import { readComponent, relink } from './ui-source.mjs'
 
+/** The functions of the runtime that an app imports by itself, and that a component of the package may use without importing. */
+const autoImports = ['useId', 'onMounted', 'onUnmounted']
+
+/** This compilation has no app that imports them, so the component imports the ones it uses and does not import. */
+function withAutoImports(source) {
+	const missing = autoImports.filter((name) => new RegExp(`\\b${name}\\(`).test(source) && !new RegExp(`import \\{[^}]*\\b${name}\\b[^}]*\\} from ['"]@meekojs/meeko['"]`).test(source))
+	return missing.length ? source.replace(/(<script[^>]*>)/, `$1\nimport { ${missing.join(', ')} } from "@meekojs/meeko"`) : source
+}
+
 /**
  * Compiles a real component of the package, and the page of a test that uses it, with the same runtime instance, and
  * renders the page to a string: the SSR of the component without an application. `name` is the component as
@@ -37,7 +46,7 @@ export async function renderComponent(context, name, template, { also = [], scri
 		if (copies.has(copy)) return
 		copies.add(copy)
 		const source = await readComponent(copy)
-		await write(basename(copy), source)
+		await write(basename(copy), withAutoImports(source))
 		for (const [, internal] of source.matchAll(/from ["']\.\.\/internal\/(\w+)\.meeko["']/g)) await addCopy(internal)
 		for (const [, sibling] of source.matchAll(/from ["']\.\.\/(\w+)\/Index\.meeko["']/g)) await addCopy(sibling)
 	}

@@ -4,6 +4,8 @@ export const icons = {
 	arrowEnd: 'M3 8h10M9 4l4 4-4 4',
 	arrowStart: 'M13 8H3M7 4 3 8l4 4',
 	arrowUp: 'M8 13V3M4 7l4-4 4 4',
+	/** Una hoja de calendario con sus dos anillas: el botón de <UIDatePicker> que abre el calendario. */
+	calendar: 'M3.75 3.5h8.5a1 1 0 0 1 1 1v8.25a1 1 0 0 1-1 1h-8.5a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1ZM2.75 6.75h10.5M5.5 2v2.5M10.5 2v2.5',
 	check: 'm3.5 8.5 3 3 6-7',
 	chevron: 'm5.5 6.5 2.5 2.5 2.5-2.5',
 	/** Un ángulo hacia el final de la línea: la página siguiente de <UIPagination>. */
@@ -15,6 +17,8 @@ export const icons = {
 	/** Dos ángulos hacia el principio de la línea: la primera página de <UIPagination>. */
 	chevronsStart: 'M8 4 4 8l4 4M12 4 8 8l4 4',
 	close: 'm4.5 4.5 7 7M11.5 4.5l-7 7',
+	/** Una tabla de tres columnas: el botón que elige las columnas visibles de <UIDataTable>. */
+	columns: 'M2.75 2.75h10.5a.75.75 0 0 1 .75.75v9a.75.75 0 0 1-.75.75H2.75A.75.75 0 0 1 2 12.5v-9a.75.75 0 0 1 .75-.75ZM6 2.75v10.5M10 2.75v10.5',
 	/** Two sheets, one over the other: the action of <UICopyButton>. */
 	copy: 'M6.25 5.75h6a.75.75 0 0 1 .75.75v6.75a.75.75 0 0 1-.75.75h-6a.75.75 0 0 1-.75-.75V6.5a.75.75 0 0 1 .75-.75ZM3 10.25v-6.5a.75.75 0 0 1 .75-.75h6.5',
 	/** Three dots in a row, the trigger of a menu of actions: each one a circle as small as its stroke. */
@@ -26,8 +30,12 @@ export const icons = {
 	globe: 'M8 14.25A6.25 6.25 0 1 0 8 1.75a6.25 6.25 0 0 0 0 12.5ZM1.75 8h12.5M8 1.75c1.6 1.7 2.4 3.8 2.4 6.25S9.6 12.55 8 14.25C6.4 12.55 5.6 10.45 5.6 8S6.4 3.45 8 1.75Z',
 	info: 'M8 14.25A6.25 6.25 0 1 0 8 1.75a6.25 6.25 0 0 0 0 12.5ZM8 7.25v4M8 4.75v.01',
 	menu: 'M2.5 4.5h11M2.5 8h11M2.5 11.5h11',
+	/** Una página con una columna a su inicio: el botón que pliega y despliega <UISidebar>. */
+	panelStart: 'M3.25 2.75h9.5a.75.75 0 0 1 .75.75v9a.75.75 0 0 1-.75.75h-9.5a.75.75 0 0 1-.75-.75v-9a.75.75 0 0 1 .75-.75ZM6.25 2.75v10.5',
 	/** Una cabeza y unos hombros: el <UIAvatar> sin imagen ni nombre. */
 	person: 'M8 8.25a2.75 2.75 0 1 0 0-5.5 2.75 2.75 0 0 0 0 5.5ZM2.75 14c.6-2.6 2.7-4.25 5.25-4.25s4.65 1.65 5.25 4.25',
+	/** Un ángulo hacia arriba y otro hacia abajo: la columna de <UIDataTable> que se puede ordenar y aún no lo está. */
+	sortBoth: 'm5.5 6 2.5-2.5L10.5 6M5.5 10 8 12.5 10.5 10',
 	themeDark: 'M13.5 9.7A5.6 5.6 0 0 1 6.3 2.5a5.6 5.6 0 1 0 7.2 7.2Z',
 	themeLight: 'M8 5.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6ZM8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1',
 	themeSystem: 'M3.2 2.8h9.6a1.4 1.4 0 0 1 1.4 1.4v5.6a1.4 1.4 0 0 1-1.4 1.4H3.2a1.4 1.4 0 0 1-1.4-1.4V4.2a1.4 1.4 0 0 1 1.4-1.4ZM5.5 13.8h5M8 11.2v2.6',

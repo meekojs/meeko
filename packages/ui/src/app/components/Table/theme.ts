@@ -11,7 +11,7 @@ import { defineTheme } from '../../utils/theme'
 const rowLine = '[border-bottom:var(--ui-border-width)_solid_var(--ui-border)]'
 
 /**
- * Receta de `UITable`: `layout`, `density`, `hideCaption`, `numeric`, `nowrap` y `rowHeader`, con los slots `base`
+ * Receta de `UITable`: `layout`, `density`, `hideCaption`, `numeric`, `nowrap`, `edge` y `rowHeader`, con los slots `base`
  * (el contenedor que desplaza), `table`, `caption`, `section`, `row`, `bodyRow`, `headerCell`, `cell`, `empty` y
  * `footerCell`. Sin ellas es una tabla nativa de densidad `normal`.
  *
@@ -40,7 +40,8 @@ export const tableTheme = defineTheme({
 		caption: 'text-ui-muted [text-align:inherit]',
 		section: '',
 		row: '',
-		bodyRow: 'hover:bg-ui-hover',
+		// A selected row (`aria-selected`, from `rowSelected`) takes the soft accent, the one of a chosen item.
+		bodyRow: 'hover:bg-ui-hover aria-selected:bg-ui-accent-soft aria-selected:hover:bg-ui-accent-soft',
 		headerCell: ['align-middle font-medium whitespace-nowrap text-ui-muted', rowLine],
 		cell: ['align-middle [tr:last-child>&]:[border-bottom:0]', rowLine],
 		// The one cell that says the table has no rows.
@@ -83,6 +84,11 @@ export const tableTheme = defineTheme({
 			true: { cell: 'whitespace-nowrap', footerCell: 'whitespace-nowrap' },
 			false: '',
 		},
+		/** An extra cell at an edge of the row (`rowStart`, `rowEnd`): as narrow as its content, a checkbox or a menu. */
+		edge: {
+			true: { headerCell: 'w-px', cell: 'w-px', footerCell: 'w-px' },
+			false: '',
+		},
 		/** A header of a row, in the body: it keeps the color of the text. */
 		rowHeader: {
 			true: { cell: 'font-medium text-ui-foreground' },
@@ -95,6 +101,7 @@ export const tableTheme = defineTheme({
 		hideCaption: false,
 		numeric: false,
 		nowrap: false,
+		edge: false,
 		rowHeader: false,
 	},
 })

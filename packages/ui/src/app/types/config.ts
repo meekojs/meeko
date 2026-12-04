@@ -9,8 +9,10 @@ import type { badgeTheme } from '../components/Badge/theme'
 import type { breadcrumbTheme } from '../components/Breadcrumb/theme'
 import type { buttonTheme } from '../components/Button/theme'
 import type { buttonGroupTheme } from '../components/ButtonGroup/theme'
+import type { calendarTheme } from '../components/Calendar/theme'
 import type { cardTheme } from '../components/Card/theme'
 import type { carouselTheme } from '../components/Carousel/theme'
+import type { chartTheme } from '../components/Chart/theme'
 import type { checkboxTheme } from '../components/Checkbox/theme'
 import type { codeBlockTheme } from '../components/CodeBlock/theme'
 import type { comboboxTheme } from '../components/Combobox/theme'
@@ -18,6 +20,8 @@ import type { commandPaletteTheme } from '../components/CommandPalette/theme'
 import type { containerTheme } from '../components/Container/theme'
 import type { contextMenuTheme } from '../components/ContextMenu/theme'
 import type { copyButtonTheme } from '../components/CopyButton/theme'
+import type { dataTableTheme } from '../components/DataTable/theme'
+import type { datePickerTheme } from '../components/DatePicker/theme'
 import type { dateRangeTheme } from '../components/DateRange/theme'
 import type { descriptionListTheme } from '../components/DescriptionList/theme'
 import type { diffTheme } from '../components/Diff/theme'
@@ -56,6 +60,7 @@ import type { scrollAreaTheme } from '../components/ScrollArea/theme'
 import type { segmentedControlTheme } from '../components/SegmentedControl/theme'
 import type { selectTheme } from '../components/Select/theme'
 import type { separatorTheme } from '../components/Separator/theme'
+import type { sidebarTheme } from '../components/Sidebar/theme'
 import type { skeletonTheme } from '../components/Skeleton/theme'
 import type { sliderTheme } from '../components/Slider/theme'
 import type { sparklineTheme } from '../components/Sparkline/theme'
@@ -182,6 +187,12 @@ export interface UIDefaults {
 	 * @since 1.15.0
 	 */
 	readonly buttonGroup?: UIComponentDefaults<typeof buttonGroupTheme>
+	/**
+	 * `UICalendar`: `class` llega al elemento raíz, como la prop de la instancia.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly calendar?: UIComponentDefaults<typeof calendarTheme>
 	/** `UICard`: `variant`, `color`, `radius`, `elevation` y `padding` son valores de base de su receta (`cardTheme`). */
 	readonly card?: UIComponentDefaults<
 		typeof cardTheme,
@@ -202,6 +213,12 @@ export interface UIDefaults {
 	 * @since 1.15.0
 	 */
 	readonly carousel?: UIComponentDefaults<typeof carouselTheme, Pick<VariantProps<typeof carouselTheme>, 'orientation'>>
+	/**
+	 * `UIChart`: `class` llega al `<figure>`, `ui` a sus slots y `size` es su valor de base.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly chart?: UIComponentDefaults<typeof chartTheme, Pick<VariantProps<typeof chartTheme>, 'size'>>
 	readonly checkbox?: UIComponentDefaults<typeof checkboxTheme>
 	readonly codeBlock?: UIComponentDefaults<typeof codeBlockTheme>
 	readonly combobox?: UIComponentDefaults<typeof comboboxTheme>
@@ -219,6 +236,18 @@ export interface UIDefaults {
 	 * @since 1.10.0
 	 */
 	readonly copyButton?: UIComponentDefaults<typeof copyButtonTheme, Pick<VariantProps<typeof copyButtonTheme>, UIActionChoices>>
+	/**
+	 * `UIDatePicker`: `class` llega al `<input>`, `ui` a sus slots (`base`, `input`, `trigger` y `popover`) y `size` es su valor de base; el resto del aspecto del campo (`variant`, `color` y `radius`) sale de `ui.defaults.input`.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly datePicker?: UIComponentDefaults<typeof datePickerTheme, Pick<VariantProps<typeof datePickerTheme>, 'size'>>
+	/**
+	 * `UIDataTable`: `class` llega al elemento raíz, como la prop de la instancia.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly dataTable?: UIComponentDefaults<typeof dataTableTheme>
 	/**
 	 * `UIDateRange`: `class` llega al `<fieldset>`, como la prop de la instancia.
 	 *
@@ -338,6 +367,7 @@ export interface UIDefaults {
 	readonly segmentedControl?: UIComponentDefaults<typeof segmentedControlTheme, Pick<VariantProps<typeof segmentedControlTheme>, 'size'>>
 	readonly select?: UIComponentDefaults<typeof selectTheme>
 	readonly separator?: UIComponentDefaults<typeof separatorTheme>
+	readonly sidebar?: UIComponentDefaults<typeof sidebarTheme>
 	readonly skeleton?: UIComponentDefaults<typeof skeletonTheme>
 	readonly slider?: UIComponentDefaults<typeof sliderTheme>
 	/**

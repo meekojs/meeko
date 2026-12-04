@@ -214,6 +214,10 @@
 	--ui-page-sidebar-width: 15rem;
 	--ui-page-aside-width: 13.5rem;
 	--ui-drawer-width: 19rem;
+	/* <UISidebar>: the width of the panel and of its rail of icons; `--ui-sidebar-top` is where it starts under a header (0 by default, the header of <UILayoutDefault>). */
+	--ui-sidebar-width: 16rem;
+	--ui-sidebar-width-icon: 3.5rem;
+	--ui-sidebar-top: 0px;
 	/* The gutter of the scrollbar of the document: the module measures it inline on <html>; without JavaScript, none. */
 	--ui-scrollbar-gutter: 0px;
 	--ui-prose-width: var(--ui-container-lg);
@@ -303,6 +307,54 @@
 	--ui-sparkline-area-opacity: 0.14;
 	--ui-sparkline-duration: 600ms;
 	/*
+	 * <UIChart>: the height of its plot by size, the widest a bar gets and the radius of the end of its value, the gap of
+	 * the surface between touching marks, the line, its markers and the ring of the surface around them (strokes in
+	 * pixels that do not scale), the wash of an area, the dimmed series while the legend points at another one, the
+	 * dashes that tell the lines apart without color, the widest label of a category beside the plot and the entrance.
+	 */
+	--ui-chart-height-sm: 10rem;
+	--ui-chart-height-md: 16rem;
+	--ui-chart-height-lg: 22rem;
+	--ui-chart-bar-max-width: 1.5rem;
+	--ui-chart-bar-radius: var(--ui-radius-sm);
+	--ui-chart-gap: 2px;
+	--ui-chart-stroke-width: 2;
+	--ui-chart-marker-size: 7;
+	--ui-chart-marker-active-size: 11;
+	--ui-chart-marker-ring: 11;
+	--ui-chart-marker-active-ring: 15;
+	--ui-chart-area-opacity: 0.16;
+	--ui-chart-dim-opacity: 0.2;
+	--ui-chart-dash-2: 7 4;
+	--ui-chart-dash-3: 0 5;
+	--ui-chart-dash-4: 12 4 0 4;
+	--ui-chart-category-width: 9rem;
+	--ui-chart-duration: 600ms;
+	/*
+	 * The categorical palette of <UIChart>: step 9 of each color at a lightness that keeps 3:1 on the page in each theme
+	 * (the light amber becomes a gold), in an order where neighbours stay apart with protanopia and deuteranopia
+	 * (OKLab ΔE ≥ 13 between consecutive ones in both themes). The status colors and the violet of the actions go last.
+	 */
+	--ui-chart-lightness-min: 0.45;
+	--ui-chart-lightness-max: 0.6;
+	--ui-chart-primary: oklch(from var(--ui-color-primary-9) clamp(var(--ui-chart-lightness-min), l, var(--ui-chart-lightness-max)) c h);
+	--ui-chart-secondary: oklch(from var(--ui-color-secondary-9) clamp(var(--ui-chart-lightness-min), l, var(--ui-chart-lightness-max)) c h);
+	--ui-chart-info: oklch(from var(--ui-color-info-9) clamp(var(--ui-chart-lightness-min), l, var(--ui-chart-lightness-max)) c h);
+	--ui-chart-success: oklch(from var(--ui-color-success-9) clamp(var(--ui-chart-lightness-min), l, var(--ui-chart-lightness-max)) c h);
+	--ui-chart-warning: oklch(from var(--ui-color-warning-9) clamp(var(--ui-chart-lightness-min), l, var(--ui-chart-lightness-max)) c h);
+	--ui-chart-danger: oklch(from var(--ui-color-danger-9) clamp(var(--ui-chart-lightness-min), l, var(--ui-chart-lightness-max)) c h);
+	--ui-chart-cyan: oklch(from var(--ui-color-cyan-9) clamp(var(--ui-chart-lightness-min), l, var(--ui-chart-lightness-max)) c h);
+	--ui-chart-orange: oklch(from var(--ui-color-orange-9) clamp(var(--ui-chart-lightness-min), l, var(--ui-chart-lightness-max)) c h);
+	--ui-chart-neutral: var(--ui-color-surface-9);
+	--ui-chart-1: var(--ui-chart-info);
+	--ui-chart-2: var(--ui-chart-orange);
+	--ui-chart-3: var(--ui-chart-secondary);
+	--ui-chart-4: var(--ui-chart-warning);
+	--ui-chart-5: var(--ui-chart-cyan);
+	--ui-chart-6: var(--ui-chart-danger);
+	--ui-chart-7: var(--ui-chart-primary);
+	--ui-chart-8: var(--ui-chart-success);
+	/*
 	 * <UICopyButton>: --ui-copy-button-copied-color and --ui-copy-button-failed-color, the color of the result of a
 	 * copy where its text is not on a solid, are not declared here: unset, the button takes the tone of the result
 	 * (success or danger) as its surface paints it (a token of :root that read it would freeze the colors of the page).
@@ -347,6 +399,9 @@
 [data-theme='dark'] {
 	--ui-dark: 1;
 	--ui-color-ring: var(--ui-color-primary-11);
+	/* The categorical palette of <UIChart> on black: lighter, inside the band where every color keeps 3:1. */
+	--ui-chart-lightness-min: 0.6;
+	--ui-chart-lightness-max: 0.69;
 	/* On pure black, panels rise by getting lighter; shadows only separate what overlaps. */
 	--ui-color-surface-raised: var(--ui-color-surface-3);
 	--ui-color-control-border: var(--ui-color-surface-10);

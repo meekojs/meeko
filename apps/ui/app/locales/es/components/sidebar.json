@@ -1,0 +1,51 @@
+{
+	"sidebar": {
+		"title": "Sidebar",
+		"description": "Barra lateral de aplicación: plegable a una columna de iconos, con grupos de ítems y un panel en las pantallas estrechas.",
+		"intro": "El panel de navegación de una aplicación: una cabecera, una zona que se desplaza con los grupos de ítems y un pie. Ancha, es una columna que se queda bajo la cabecera; plegada, es una columna de iconos con el texto de cada ítem en un <tooltip>Tooltip</tooltip>, o desaparece. Bajo el punto de ruptura <code>sidebar</code> el panel pasa a un <drawer>Drawer</drawer>, que un botón abre sin JavaScript.",
+		"types": "Los tipos <code>UISidebarProps</code>, <code>UISidebarGroup</code>, <code>UISidebarItem</code>, <code>UISidebarAction</code>, <code>UISidebarCollapsible</code> y <code>UISidebarSnippets</code> se exportan desde <code>@meekojs/ui/runtime</code>.",
+		"usage": {
+			"title": "Uso",
+			"text": "<code>groups</code> son los grupos, cada uno con un <code>title</code> opcional (que nombra su lista) y sus <code>items</code>. Un ítem con <code>href</code> es un enlace, y con <code>to</code> una ruta de la aplicación, con <code>params</code> y <code>search</code> tipados; <code>aria-current=\"page\"</code> lo lleva el de la página actual, que sale de <code>current</code> o, en las rutas, de la ruta activa, y un ítem con <code>current</code> lo decide por sí mismo. Sin destino es un botón que llama a <code>onSelect</code>. Un <code>icon</code> es un trazo SVG de una rejilla de 16 por 16, y <code>badge</code> y <code>action</code> ponen un recuento y un botón al final de la fila. El estado es el modelo <code>collapsed</code>, y los snippets <code>header</code>, <code>default</code> y <code>footer</code> reciben si la barra está plegada.",
+			"label": "Principal",
+			"brand": "Meeko",
+			"user": "Ana Pérez",
+			"role": "Administradora",
+			"content": "Contenido de la página",
+			"folded": "Plegada: {value}.",
+			"yes": "sí",
+			"no": "no",
+			"toggle": "Plegar o desplegar",
+			"shortcut": "También con <kbd>Ctrl</kbd> + <kbd>B</kbd> (<kbd>Cmd</kbd> + <kbd>B</kbd> en Mac), porque lleva <code>shortcut</code>."
+		},
+		"collapsible": {
+			"title": "Cómo se pliega",
+			"text": "<code>collapsible</code> es <code>icon</code> (por defecto), que deja una columna de iconos, o <code>offcanvas</code>, que oculta el panel del todo y lo saca del orden del tabulador; con <code>none</code> no se pliega y no tiene botón. Un ítem sin icono enseña su inicial en la columna. Como el panel plegado del todo no tiene botón, abre y cierra con el modelo <code>collapsed</code> o con <code>shortcut</code>. <code>side=\"end\"</code> la pone al final de la fila, también en su panel de las pantallas estrechas.",
+			"toggle": "Mostrar u ocultar",
+			"content": "Esta barra va al final y se oculta del todo."
+		},
+		"layout": {
+			"title": "En el armazón de la aplicación",
+			"text": "<layout>UILayoutDefault</layout> tiene una zona <code>sidebar</code> opcional: la barra y el <code>main</code> forman una fila bajo la cabecera, la barra se queda pegada a ella (<code>--ui-sidebar-top</code>) y lo que cambia al plegarla es su ancho, así que el contenido ocupa el hueco. En una pantalla estrecha se apilan y la barra es sólo el botón del panel."
+		},
+		"persist": {
+			"title": "Recordar el estado",
+			"text": "Con <code>persist</code> la barra guarda el estado en una cookie (<code>ui-sidebar</code>, o el nombre que se pase) con el valor <code>collapsed</code> o <code>expanded</code>. Si el servidor no la lee, la barra la aplica al montarse, y se ve un cambio; para que el HTML ya llegue bien, la página la lee en la petición y la pasa al modelo. Esta página lo hace con la cookie <code>ui-sidebar-demo</code>: pliega la barra de arriba y recarga."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "La barra es una <code>nav</code> con nombre (<code>label</code>), y cada grupo con título es una lista que lo usa como nombre. El botón que la pliega lleva <code>aria-expanded</code>, <code>aria-controls</code> y, con <code>shortcut</code>, <code>aria-keyshortcuts</code>; su nombre cambia entre plegar y desplegar. En la columna de iconos el texto de cada ítem sigue en el documento para los lectores de pantalla y es el contenido de su tooltip, que sale también con el foco del teclado, y el recuento y la acción del ítem se ocultan. Plegada del todo, el panel sale del orden del tabulador. En una pantalla estrecha el panel es un diálogo modal, con el foco atrapado y devuelto al botón que lo abrió, y se cierra solo si la ventana crece."
+		},
+		"demo": {
+			"home": "Inicio",
+			"projects": "Proyectos",
+			"team": "Equipo",
+			"inbox": "Bandeja",
+			"settings": "Ajustes",
+			"signOut": "Cerrar sesión",
+			"workspace": "Espacio de trabajo",
+			"account": "Cuenta",
+			"newProject": "Nuevo proyecto"
+		}
+	}
+}

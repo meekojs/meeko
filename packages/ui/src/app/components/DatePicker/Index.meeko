@@ -1,0 +1,151 @@
+<script lang="ts">
+	// <UIDatePicker>: a native <input type="date"> and, at its end, a button that opens a <UICalendar> in a <UIPopover>.
+	// The field is the platform's: it submits with `name`, validates `min`, `max` and `required`, works without JavaScript
+	// and, with a coarse pointer, keeps the picker of the system, so there the button does not exist. With any other pointer
+	// the button waits invisible until the script arrives (before that it could do nothing), and then the indicator of the
+	// browser's own picker gives way to it. The popover is the dialog pattern: the focus enters the calendar, Esc closes it
+	// and gives the focus back to the button, and so does choosing a date, which is written to the field.
+	import { computed, onMounted, signal } from '@meekojs/meeko'
+
+	import type { PopoverToggleEvent } from '../Popover/types'
+	import type { UIDatePickerProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { icons } from '../../utils/icons'
+	import { uiMessages } from '../../utils/messages'
+	import * as Calendar from '../Calendar/Index.meeko'
+	import { inputNumeric, inputRevealTheme, inputTheme } from '../Input/theme'
+	import * as Icon from '../internal/Icon.meeko'
+	import * as Popover from '../Popover/Index.meeko'
+	import { datePickerNativePicker, datePickerTheme, datePickerWaiting } from './theme'
+
+	const { variant, color, size, radius, invalid, describedBy, field, today, isDisabled, numberOfMonths, firstDay, placement, openLabel, calendarLabel, class: ownClass, ui, ...rest } = defineProps<UIDatePickerProps>()
+
+	const theme = uiTheme('datePicker', () => ({ class: ownClass, ui }))
+	// A date picker is a text field: it takes its look from the defaults of <UIInput>.
+	const look = uiTheme('input', () => ({}))
+
+	const emit = defineEmits<{ change: [value: string] }>()
+
+	const model = defineModel<string>({ default: '' })
+
+	const text = uiMessages().datePicker
+
+	// With `field` (useForm's form.field('x')), its signal replaces the model, and its id, name, aria-invalid and
+	// aria-describedby fill in whatever the props do not give.
+	const value = computed(() => field?.value ?? model)
+	const controlId = computed(() => rest.id ?? field?.id)
+	const ariaInvalid = computed(() => (invalid === true || field?.invalid.value === true ? 'true' : undefined))
+	const ariaDescribedBy = computed(() => describedBy ?? rest['aria-describedby'] ?? field?.describedBy.value)
+
+	const box = useElementRef('box')
+
+	const open = signal(false)
+	const month = signal('')
+	const ready = signal(false)
+	onMounted(() => {
+		ready.value = true
+	})
+
+	const fieldSize = computed(() => size ?? look.defaults?.size ?? 'md')
+	const classes = computed(() => datePickerTheme({ size: fieldSize.value }))
+	const revealClasses = computed(() => inputRevealTheme({ size: fieldSize.value }))
+	const inputClass = computed(() =>
+		inputTheme({
+			variant: variant ?? look.defaults?.variant,
+			color: color ?? look.defaults?.color,
+			size: fieldSize.value,
+			radius: radius ?? look.defaults?.radius,
+			class: [inputNumeric, classes.value.input({ class: theme.ui.input }), ready.value ? datePickerNativePicker : undefined, theme.class].filter(Boolean).join(' '),
+		}),
+	)
+	const triggerClass = computed(() => revealClasses.value.toggle({ class: [classes.value.trigger({ class: theme.ui.trigger }), ready.value ? undefined : datePickerWaiting] }))
+
+	/** Whether the field can be changed from the calendar. */
+	const locked = computed(() => rest.disabled === true || rest.readonly === true)
+
+	const bound = (date: unknown): string | undefined => (typeof date === 'string' && date !== '' ? date : undefined)
+
+	/** The calendar opens on the month of the field's date, whatever month it was left on. */
+	function toggled(event: PopoverToggleEvent): void {
+		if (event.open) month.value = ''
+	}
+
+	/** A date chosen in the calendar: it is the field's value now; the popover closes and the button gets the focus back. */
+	function picked(date: string): void {
+		emit('change', date)
+		// The content closes itself, not through the model: the model follows the `toggle` event of the browser, which
+		// arrives after the opening, so a date chosen right away would find the model still closed and leave it open.
+		const content = box.value?.querySelector<HTMLElement>('[data-meeko-popover]')
+		try {
+			if (content?.matches(':popover-open')) content.hidePopover()
+		} catch {
+			// Already closed, or a browser without the popover API.
+		}
+		open.value = false
+		box.value?.querySelector<HTMLElement>('button[data-date-picker-trigger]')?.focus()
+	}
+
+	/** A date typed in the field. */
+	function typed(): void {
+		emit('change', value.value.value)
+	}
+</script>
+
+<template>
+	<span
+		ref:box
+		bind:class="classes.value.base({ class: theme.ui.base })"
+		><input
+			type="date"
+			model="value.value"
+			bind:id="controlId.value"
+			bind:name="rest.name ?? field?.name"
+			bind:aria-invalid="ariaInvalid.value"
+			bind:aria-describedby="ariaDescribedBy.value"
+			bind:class="inputClass.value"
+			bind="rest"
+			on:change="typed"
+		/><Popover
+			role="dialog"
+			model="open"
+			bind:label="calendarLabel ?? text.calendar"
+			bind:placement="placement ?? 'bottom-end'"
+			bind:offset="4"
+			bind:class="classes.value.popover({ class: theme.ui.popover })"
+			on:toggle="toggled"
+			><snippet
+				name="anchor"
+				params="trigger"
+			>
+				<button
+					type="button"
+					data-date-picker-trigger
+					bind:id="trigger.id"
+					bind:popovertarget="trigger.popovertarget"
+					bind:aria-controls="trigger['aria-controls']"
+					bind:aria-expanded="trigger['aria-expanded']"
+					bind:aria-haspopup="trigger['aria-haspopup']"
+					bind:aria-label="openLabel ?? text.open"
+					bind:disabled="locked.value"
+					bind:class="triggerClass.value"
+					><Icon bind:path="icons.calendar"
+				/></button>
+			</snippet>
+			<Calendar
+				required
+				autofocus
+				model:value="value.value"
+				model:month="month"
+				bind:today="today"
+				bind:min="bound(rest.min)"
+				bind:max="bound(rest.max)"
+				bind:isDisabled="isDisabled"
+				bind:numberOfMonths="numberOfMonths"
+				bind:firstDay="firstDay"
+				bind:label="calendarLabel ?? text.calendar"
+				on:change="picked"
+			/>
+		</Popover>
+	</span>
+</template>

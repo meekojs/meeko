@@ -1,0 +1,43 @@
+{
+	"datePicker": {
+		"title": "DatePicker",
+		"description": "Campo de fecha nativo con un calendario propio en un popover.",
+		"intro": "Un campo de fecha con calendario desplegable. Es un <code>input type=\"date\"</code> nativo, así que se envía con <code>name</code>, valida <code>min</code>, <code>max</code> y <code>required</code>, y funciona sin JavaScript, más un botón al final que abre un <calendar>UICalendar</calendar> en un <code>UIPopover</code>. Se usa como <input>UIInput</input>, con <code>model</code>, <code>UIField</code> y <code>useForm</code>.",
+		"usage": {
+			"title": "Uso",
+			"text": "El valor es un texto <code>YYYY-MM-DD</code> (o <code>''</code>), el mismo formato que <code>UICalendar</code> y <code>UIDateRange</code>. Elegir una fecha en el calendario la escribe en el campo, cierra el popover y devuelve el foco al botón; también se puede escribir en el campo. Pulsa el botón del calendario, recórrelo con las flechas y elige con <code>Intro</code>; <code>Esc</code> lo cierra."
+		},
+		"birthday": "Fecha de nacimiento",
+		"birthdayHint": "Escríbela o elígela en el calendario.",
+		"chosen": "Fecha elegida: {date}",
+		"none": "Ninguna fecha elegida.",
+		"limits": {
+			"title": "Límites y dos meses",
+			"text": "<code>min</code> y <code>max</code> son los atributos nativos del campo, que los valida, y el calendario deshabilita las fechas de fuera. <code>isDisabled</code> recibe cada fecha y quita las que el calendario no deja elegir (aquí, los fines de semana; el campo nativo las aceptaría si se escribieran). <code>numberOfMonths=\"2\"</code> pinta dos meses y <code>today</code> fija «hoy» para que el calendario abra en el mismo mes en el servidor y en el navegador."
+		},
+		"delivery": "Entrega",
+		"deliveryHint": "De lunes a viernes, hasta febrero",
+		"form": {
+			"title": "En un formulario",
+			"text": "Sin JavaScript el campo se envía y se valida como cualquier <code>input type=\"date\"</code>: aquí es obligatorio, y el navegador avisa si está vacío. Con JavaScript, el botón y el calendario se suman a eso.",
+			"submit": "Enviar",
+			"initial": "Aún no se ha enviado.",
+			"sent": "Enviado: trip={value}"
+		},
+		"trip": "Fecha del viaje",
+		"useForm": {
+			"title": "Con useForm",
+			"text": "<code>bind:field</code> funciona como en <code>UIInput</code>: el campo de <code>useForm</code> pone el <code>id</code>, el <code>name</code>, el valor, <code>aria-invalid</code> y <code>aria-describedby</code>, y <code>UIField</code> muestra su error."
+		},
+		"rangeTitle": "Rangos",
+		"range": "<code>UIDatePicker</code> elige una fecha. Para un rango, usa <dateRange>UIDateRange</dateRange> (dos campos nativos con atajos y validación) o <calendar>UICalendar</calendar> con <code>mode=\"range\"</code>, que comparten el tipo <code>UIDateRangeValue</code>.",
+		"design": {
+			"title": "Por qué un campo nativo",
+			"text": "La plataforma va primero: el <code>input type=\"date\"</code> es lo que se envía, valida y se rellena sin JavaScript, y en un teléfono (puntero grueso) el botón desaparece y el campo abre el selector del sistema, que allí es el mejor. Con un puntero preciso, una vez cargado el script, el botón sustituye al indicador del selector del navegador y abre el calendario de UI, que sí sigue el tema, el idioma y los límites. El calendario se monta en el popover, con el foco dentro y <code>Esc</code> para salir."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "El campo conserva su etiqueta y sus segmentos nativos, con su propio teclado. El botón se llama «Elegir fecha» (<code>datePicker.open</code> en <code>ui.messages</code> u <code>openLabel</code>), tiene <code>aria-haspopup=\"dialog\"</code> y <code>aria-expanded</code>, y abre un diálogo con nombre. El foco entra en la fecha elegida, la de hoy o la primera del mes; <code>Esc</code> y elegir una fecha devuelven el foco al botón. El resto del teclado es el de <calendar>UICalendar</calendar>."
+		}
+	}
+}

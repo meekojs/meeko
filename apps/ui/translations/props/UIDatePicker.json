@@ -1,0 +1,66 @@
+{
+	"size": {
+		"es": "Alto del campo y ancho del botón, de `xs` a `xl`; `\"md\"` por defecto.",
+		"en": "Height of the field and width of the button, from `xs` to `xl`; `\"md\"` by default."
+	},
+	"variant": {
+		"es": "Tratamiento visual del campo: `outline` (por defecto), `surface`, `soft` o `ghost`, como en `<UIInput>`.",
+		"en": "Visual treatment of the field: `outline` (default), `surface`, `soft` or `ghost`, as in `<UIInput>`."
+	},
+	"color": {
+		"es": "Color del campo, como en `<UIInput>`; `\"neutral\"` por defecto.",
+		"en": "Color of the field, as in `<UIInput>`; `\"neutral\"` by default."
+	},
+	"radius": {
+		"es": "Radio del contorno, de `none` a `full`; `\"md\"` por defecto.",
+		"en": "Radius of the outline, from `none` to `full`; `\"md\"` by default."
+	},
+	"invalid": {
+		"es": "Marca el campo como inválido.",
+		"en": "Marks the field as invalid."
+	},
+	"describedBy": {
+		"es": "Identificadores de los mensajes de ayuda.",
+		"en": "Identifiers of the help messages."
+	},
+	"field": {
+		"es": "El campo de `useForm` (`form.field('x')`): su señal sustituye al modelo, y da el `id`, el `name`, `aria-invalid` y `aria-describedby` que no lleguen por props.",
+		"en": "The `useForm` field (`form.field('x')`): its signal replaces the model, and it gives the `id`, the `name`, `aria-invalid` and `aria-describedby` that do not come through props."
+	},
+	"today": {
+		"es": "«Hoy» (`YYYY-MM-DD`) del calendario: la fecha con `aria-current=\"date\"` y el mes en que se abre si el campo está vacío. Pásalo desde el servidor si quieres el mismo día en el HTML; sin él, el calendario usa la fecha local al montar.",
+		"en": "“Today” (`YYYY-MM-DD`) of the calendar: the date with `aria-current=\"date\"` and the month it opens on if the field is empty. Pass it from the server if you want the same day in the HTML; without it, the calendar uses the local date once mounted."
+	},
+	"isDisabled": {
+		"es": "Fechas que el calendario no deja elegir, además de las de `min` y `max`: recibe `YYYY-MM-DD`. El campo nativo las acepta si se escriben.",
+		"en": "Dates that the calendar does not let you choose, besides those of `min` and `max`: it receives `YYYY-MM-DD`. The native field accepts them if they are typed."
+	},
+	"numberOfMonths": {
+		"es": "Meses que muestra el calendario, uno o dos; `1` por defecto.",
+		"en": "Months shown by the calendar, one or two; `1` by default."
+	},
+	"firstDay": {
+		"es": "Primer día de la semana del calendario, de `1` (lunes) a `7` (domingo); por defecto, el del idioma.",
+		"en": "First day of the week of the calendar, from `1` (Monday) to `7` (Sunday); by default, the one of the language."
+	},
+	"placement": {
+		"es": "Dónde se abre el calendario respecto al botón; `\"bottom-end\"` por defecto.",
+		"en": "Where the calendar opens relative to the button; `\"bottom-end\"` by default."
+	},
+	"openLabel": {
+		"es": "Nombre accesible del botón que abre el calendario; por defecto, el mensaje `datePicker.open`.",
+		"en": "Accessible name of the button that opens the calendar; by default, the `datePicker.open` message."
+	},
+	"calendarLabel": {
+		"es": "Nombre accesible del calendario del popover; por defecto, el mensaje `datePicker.calendar`.",
+		"en": "Accessible name of the calendar in the popover; by default, the `datePicker.calendar` message."
+	},
+	"class": {
+		"es": "Clases adicionales del `<input>`; equivale a `ui.input`.",
+		"en": "Additional classes of the `<input>`; equivalent to `ui.input`."
+	},
+	"atributos": {
+		"es": "Los demás atributos, como `lang` o `dir`, llegan a la raíz.",
+		"en": "The other attributes, such as `lang` or `dir`, reach the root."
+	}
+}

@@ -1,0 +1,43 @@
+{
+	"datePicker": {
+		"title": "DatePicker",
+		"description": "Native date field with a calendar of its own in a popover.",
+		"intro": "A date field with a dropdown calendar. It is a native <code>input type=\"date\"</code>, so it submits with <code>name</code>, validates <code>min</code>, <code>max</code> and <code>required</code>, and works without JavaScript, plus a button at its end that opens a <calendar>UICalendar</calendar> in a <code>UIPopover</code>. It is used like <input>UIInput</input>, with <code>model</code>, <code>UIField</code> and <code>useForm</code>.",
+		"usage": {
+			"title": "Usage",
+			"text": "The value is a <code>YYYY-MM-DD</code> text (or <code>''</code>), the same format as <code>UICalendar</code> and <code>UIDateRange</code>. Choosing a date in the calendar writes it in the field, closes the popover and gives the focus back to the button; you can also type in the field. Press the calendar button, move through it with the arrows and choose with <code>Enter</code>; <code>Esc</code> closes it."
+		},
+		"birthday": "Date of birth",
+		"birthdayHint": "Type it or choose it in the calendar.",
+		"chosen": "Chosen date: {date}",
+		"none": "No date chosen.",
+		"limits": {
+			"title": "Limits and two months",
+			"text": "<code>min</code> and <code>max</code> are the native attributes of the field, which validates them, and the calendar disables the dates outside them. <code>isDisabled</code> receives each date and removes those the calendar does not let you choose (here, weekends; the native field would accept them if typed). <code>numberOfMonths=\"2\"</code> paints two months and <code>today</code> sets “today” so the calendar opens on the same month on the server and in the browser."
+		},
+		"delivery": "Delivery",
+		"deliveryHint": "Monday to Friday, until February",
+		"form": {
+			"title": "In a form",
+			"text": "Without JavaScript the field submits and validates like any <code>input type=\"date\"</code>: here it is required, and the browser warns if it is empty. With JavaScript, the button and the calendar are added to that.",
+			"submit": "Send",
+			"initial": "Not sent yet.",
+			"sent": "Sent: trip={value}"
+		},
+		"trip": "Trip date",
+		"useForm": {
+			"title": "With useForm",
+			"text": "<code>bind:field</code> works as in <code>UIInput</code>: the <code>useForm</code> field sets the <code>id</code>, the <code>name</code>, the value, <code>aria-invalid</code> and <code>aria-describedby</code>, and <code>UIField</code> shows its error."
+		},
+		"rangeTitle": "Ranges",
+		"range": "<code>UIDatePicker</code> chooses one date. For a range, use <dateRange>UIDateRange</dateRange> (two native fields with shortcuts and validation) or <calendar>UICalendar</calendar> with <code>mode=\"range\"</code>, which share the <code>UIDateRangeValue</code> type.",
+		"design": {
+			"title": "Why a native field",
+			"text": "The platform comes first: the <code>input type=\"date\"</code> is what is submitted, validated and filled in without JavaScript, and on a phone (coarse pointer) the button goes away and the field opens the picker of the system, which is the best one there. With a precise pointer, once the script has loaded, the button replaces the indicator of the browser's own picker and opens the UI calendar, which does follow the theme, the language and the limits. The calendar sits in the popover, with the focus inside and <code>Esc</code> to leave."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "The field keeps its label and its native segments, with their own keyboard. The button is named “Choose date” (<code>datePicker.open</code> in <code>ui.messages</code> or <code>openLabel</code>), has <code>aria-haspopup=\"dialog\"</code> and <code>aria-expanded</code>, and opens a named dialog. The focus enters the chosen date, today's or the first of the month; <code>Esc</code> and choosing a date give the focus back to the button. The rest of the keyboard is that of <calendar>UICalendar</calendar>."
+		}
+	}
+}

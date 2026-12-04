@@ -1,0 +1,74 @@
+{
+	"mode": {
+		"es": "`single` (una fecha, por defecto), `range` (inicio y final) o `multiple` (cualquier número). Decide el tipo del modelo `value`.",
+		"en": "`single` (one date, the default), `range` (start and end) or `multiple` (any number). It decides the type of the `value` model."
+	},
+	"required": {
+		"es": "Con `single` o `multiple`, elegir de nuevo una fecha elegida no la suelta: siempre queda una.",
+		"en": "With `single` or `multiple`, choosing a chosen date again does not release it: one always stays."
+	},
+	"min": {
+		"es": "Primera fecha que se puede elegir (`YYYY-MM-DD`); las anteriores quedan con `aria-disabled` y el botón del mes anterior se detiene.",
+		"en": "First date that can be chosen (`YYYY-MM-DD`); the earlier ones get `aria-disabled` and the button of the previous month stops."
+	},
+	"max": {
+		"es": "Última fecha que se puede elegir (`YYYY-MM-DD`).",
+		"en": "Last date that can be chosen (`YYYY-MM-DD`)."
+	},
+	"maxDays": {
+		"es": "Con `range`, los días que puede tener el rango, contando el primero y el último; un segundo clic que lo supere empieza un rango nuevo.",
+		"en": "With `range`, the days the range can have, counting the first and the last; a second click that exceeds it starts a new range."
+	},
+	"isDisabled": {
+		"es": "Fechas que no se pueden elegir además de las de `min` y `max`: recibe `YYYY-MM-DD`. Siguen siendo parada del teclado, con `aria-disabled`.",
+		"en": "Dates that cannot be chosen besides those of `min` and `max`: it receives `YYYY-MM-DD`. They are still a stop of the keyboard, with `aria-disabled`."
+	},
+	"today": {
+		"es": "«Hoy» (`YYYY-MM-DD`): la fecha que lleva `aria-current=\"date\"` y el mes inicial cuando no hay otro. Pásalo desde el servidor para que el HTML ya traiga el mes. Sin él, el componente nunca lee el reloj al pintar: sin mes ni fecha elegida pinta la rejilla sin fechas (`aria-busy`) y, al montar, usa la fecha local del navegador.",
+		"en": "“Today” (`YYYY-MM-DD`): the date that carries `aria-current=\"date\"` and the initial month when there is no other. Pass it from the server so the HTML already has the month. Without it, the component never reads the clock while rendering: with no month and no chosen date it paints the grid without dates (`aria-busy`) and, once mounted, uses the local date of the browser."
+	},
+	"numberOfMonths": {
+		"es": "Meses que se ven a la vez, uno o dos; `1` por defecto.",
+		"en": "Months shown at once, one or two; `1` by default."
+	},
+	"firstDay": {
+		"es": "Primer día de la semana, de `1` (lunes) a `7` (domingo). Por defecto, el del idioma del documento (`Intl.Locale#getWeekInfo`).",
+		"en": "First day of the week, from `1` (Monday) to `7` (Sunday). By default, the one of the language of the document (`Intl.Locale#getWeekInfo`)."
+	},
+	"outsideDays": {
+		"es": "Muestra las fechas de los meses vecinos en las semanas de los bordes. Por defecto sí con un mes y no con dos.",
+		"en": "Shows the dates of the neighboring months in the weeks at the edges. By default yes with one month and no with two."
+	},
+	"fixedWeeks": {
+		"es": "Siempre seis semanas por mes, para que el alto no cambie al pasar de mes; `true` por defecto.",
+		"en": "Always six weeks per month, so the height does not change when going from one month to another; `true` by default."
+	},
+	"disabled": {
+		"es": "Desactiva el calendario: no se elige nada ni se cambia de mes.",
+		"en": "Disables the calendar: nothing is chosen and the month does not change."
+	},
+	"label": {
+		"es": "Nombre accesible del calendario (`aria-label` del grupo); por defecto, el mensaje `calendar.label`.",
+		"en": "Accessible name of the calendar (`aria-label` of the group); by default, the `calendar.label` message."
+	},
+	"labelledBy": {
+		"es": "`id` de un título visible que nombra al calendario (`aria-labelledby`), en lugar de `label`.",
+		"en": "`id` of a visible title that names the calendar (`aria-labelledby`), instead of `label`."
+	},
+	"id": {
+		"es": "`id` del elemento raíz.",
+		"en": "`id` of the root element."
+	},
+	"autofocus": {
+		"es": "Marca la fecha que es parada de `Tab` con `autofocus`: el foco entra en ella cuando el calendario se muestra en un popover o un diálogo, como hace `<UIDatePicker>`.",
+		"en": "Marks the date that is the stop of `Tab` with `autofocus`: the focus enters it when the calendar is shown in a popover or a dialog, as `<UIDatePicker>` does."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; equivalent to `ui.base`."
+	},
+	"atributos": {
+		"es": "Los demás atributos, como `lang` o `dir`, llegan a la raíz.",
+		"en": "The other attributes, such as `lang` or `dir`, reach the root."
+	}
+}

@@ -1,0 +1,94 @@
+{
+	"rows": {
+		"es": "Filas de datos; con `manual`, sólo las de la página actual.",
+		"en": "Data rows; with `manual`, only those of the current page."
+	},
+	"columns": {
+		"es": "Columnas correlacionadas con la fila.",
+		"en": "Columns correlated with the row."
+	},
+	"rowKey": {
+		"es": "Identidad estable de cada fila: una propiedad string o number, o una función. Es el id del modelo `selected`.",
+		"en": "Stable identity of each row: a string or number property, or a function. It is the id of the `selected` model."
+	},
+	"caption": {
+		"es": "Nombre visible y accesible de la tabla.",
+		"en": "Visible and accessible name of the table."
+	},
+	"hideCaption": {
+		"es": "Oculta el título a la vista, cuando un encabezado ya lo dice; sigue nombrando la tabla.",
+		"en": "Hides the title from view, when a heading already says it; it still names the table."
+	},
+	"density": {
+		"es": "Densidad de las celdas, como en `<UITable>`.",
+		"en": "Density of the cells, as in `<UITable>`."
+	},
+	"layout": {
+		"es": "Distribución nativa o en cuadrícula, como en `<UITable>`.",
+		"en": "Native or grid layout, as in `<UITable>`."
+	},
+	"emptyText": {
+		"es": "Texto sin filas; con un filtro activo, por defecto, el de «ningún resultado».",
+		"en": "Text without rows; with an active filter, by default, the one of \"no results\"."
+	},
+	"surface": {
+		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`) para la tabla; véase `UITable`.",
+		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`) for the table; see `UITable`."
+	},
+	"pageSize": {
+		"es": "Filas por página; `10` por defecto.",
+		"en": "Rows per page; `10` by default."
+	},
+	"paginate": {
+		"es": "Pagina las filas; `true` por defecto. Con `false`, la tabla pinta todas y no hay pie de páginas.",
+		"en": "Paginates the rows; `true` by default. With `false`, the table paints all of them and has no footer of pages."
+	},
+	"selectable": {
+		"es": "Añade una casilla por fila y la casilla de la cabecera, que marca las filas de la página; el modelo es `selected`.",
+		"en": "Adds a checkbox per row and the one of the header, which checks the rows of the page; the model is `selected`."
+	},
+	"filterable": {
+		"es": "Pinta un campo de búsqueda sobre la tabla, ligado al modelo `filter`. Sin él, ata tu propio campo al modelo.",
+		"en": "Paints a search field over the table, bound to the `filter` model. Without it, bind your own field to the model."
+	},
+	"filterLabel": {
+		"es": "Nombre accesible del campo de filtro integrado.",
+		"en": "Accessible name of the built-in filter field."
+	},
+	"filterPlaceholder": {
+		"es": "Texto de ayuda del campo de filtro integrado.",
+		"en": "Help text of the built-in filter field."
+	},
+	"filterDelay": {
+		"es": "Milisegundos que espera el campo integrado, tras la última tecla, antes de cambiar el modelo `filter`: `0` por defecto y `300` con `manual`, para no pedir una consulta por letra.",
+		"en": "Milliseconds that the built-in field waits, after the last key, before changing the `filter` model: `0` by default and `300` with `manual`, so as not to ask for a query per letter."
+	},
+	"manual": {
+		"es": "Modo servidor: la tabla no ordena, filtra ni pagina, sólo emite los modelos y pinta `rows` como llegan.",
+		"en": "Server mode: the table does not sort, filter or paginate, it only emits the models and paints `rows` as they arrive."
+	},
+	"total": {
+		"es": "Con `manual`, el total de filas para el recuento y el número de páginas; por defecto, `rows.length`.",
+		"en": "With `manual`, the total of rows for the count and the number of pages; by default, `rows.length`."
+	},
+	"loading": {
+		"es": "Hay una carga en curso (con `manual`): la tabla se anuncia ocupada y la paginación ignora los clics.",
+		"en": "A load is in progress (with `manual`): the table announces itself busy and the pagination ignores clicks."
+	},
+	"rowLabel": {
+		"es": "El nombre de una fila en el de su casilla («Seleccionar Ana»); por defecto, el texto de su primera columna visible.",
+		"en": "The name of a row in the one of its checkbox (\"Select Ana\"); by default, the text of its first visible column."
+	},
+	"actionsLabel": {
+		"es": "Cabecera, sólo para lectores de pantalla, de la columna del snippet `actions`.",
+		"en": "Header, for screen readers only, of the column of the `actions` snippet."
+	},
+	"columnsLabel": {
+		"es": "Texto del botón del menú de columnas.",
+		"en": "Text of the button of the columns menu."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	}
+}

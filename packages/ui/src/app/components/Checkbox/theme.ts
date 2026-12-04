@@ -10,7 +10,7 @@ import { choiceBox, choiceBoxBorder, choiceInput, choiceLabel, choiceRow, choice
 import { defineTheme } from '../../utils/theme'
 
 /** The tick of a checkbox. */
-const tick = 'rounded-xs checked:before:size-3 checked:before:[clip-path:polygon(14%_52%,0_66%,38%_100%,100%_20%,85%_6%,36%_72%)]'
+export const tick = 'rounded-xs checked:before:size-3 checked:before:[clip-path:polygon(14%_52%,0_66%,38%_100%,100%_20%,85%_6%,36%_72%)]'
 
 /**
  * Receta de `UICheckbox`, con los slots `base` (el `<label>`), `input`, `content` y `description`. No tiene

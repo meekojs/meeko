@@ -1,0 +1,208 @@
+<script lang="ts">
+	import { chartEnglishExamples, chartExamples } from '../../utils/examples/chart'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? chartEnglishExamples : chartExamples
+	const related = [
+		{ href: '/components/sparkline', label: 'Sparkline' },
+		{ href: '/components/stat', label: 'Stat' },
+		{ href: '/components/table', label: 'Table' },
+	] as const
+
+	const months = locale === 'en' ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'] : ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun']
+	const sales = [
+		{ revenue: 12400, costs: 8100, online: 5200, store: 4800, wholesale: 2400 },
+		{ revenue: 13900, costs: 8600, online: 6100, store: 4900, wholesale: 2900 },
+		{ revenue: 15200, costs: 9900, online: 7000, store: 5100, wholesale: 3100 },
+		{ revenue: 14100, costs: 9300, online: 6600, store: 4700, wholesale: 2800 },
+		{ revenue: 17800, costs: 10400, online: 8900, store: 5300, wholesale: 3600 },
+		{ revenue: 19300, costs: 11200, online: 9800, store: 5600, wholesale: 3900 },
+	].map((row, index) => ({ month: months[index]!, ...row }))
+	const regions = new Intl.DisplayNames(locale, { type: 'region' })
+	const visits = [
+		{ code: 'ES', visits: 48200 },
+		{ code: 'MX', visits: 36900 },
+		{ code: 'AR', visits: 21400 },
+		{ code: 'CO', visits: 18800 },
+		{ code: 'CL', visits: 11300 },
+		{ code: 'PE', visits: 9600 },
+	].map((row) => ({ country: regions.of(row.code) ?? row.code, visits: row.visits }))
+	const web = [820, 932, 901, 934, 1290, 1330, 1320, 1180, 1250, 1410, 1380, 1520, 1610, 1490]
+	const app = [410, 480, 455, 520, 610, 640, 700, 690, 720, 760, 800, 790, 860, 910]
+	const days = web.map((value, index) => ({ day: new Date(Date.UTC(2026, 10, 2 + index)), web: value, app: app[index]! }))
+	const browsers = [
+		{ browser: 'Chrome', share: 61 },
+		{ browser: 'Safari', share: 21 },
+		{ browser: 'Edge', share: 9 },
+		{ browser: 'Firefox', share: 6 },
+		{ browser: 'Samsung Internet', share: 3 },
+	]
+	const balance = [
+		{ income: 9200, expenses: 7400 },
+		{ income: 8800, expenses: 9100 },
+		{ income: 10400, expenses: 8300 },
+		{ income: 11900, expenses: 9900 },
+		{ income: 10100, expenses: 10600 },
+		{ income: 12800, expenses: 9700 },
+	].map((row, index) => ({ month: months[index]!, ...row }))
+	const currency = { style: 'currency', currency: 'EUR', notation: 'compact' } as const
+	const dayFormat = { month: 'short', day: 'numeric' } as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UIChart"
+		bind:title="t('chart.title')"
+		bind:description="t('chart.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="chart.intro"
+				bind:links="{ sparkline: '/components/sparkline' }"
+			/>
+		</p>
+		<h2 id="usage">{t('chart.usage.title')}</h2>
+		<p>
+			<DocsText key="chart.usage.text" />
+		</p>
+		<DocsPreview
+			id="chart-bars"
+			layout="stack"
+		>
+			<UIChart
+				x="month"
+				bind:data="sales"
+				bind:series="[
+					{ key: 'revenue', label: t('chart.demo.revenue') },
+					{ key: 'costs', label: t('chart.demo.costs') },
+				]"
+				bind:valueFormat="currency"
+				bind:xLabel="t('chart.demo.month')"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.bar" />
+		<h2 id="bars">{t('chart.bars.title')}</h2>
+		<p>
+			<DocsText key="chart.bars.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIChart
+				stacked
+				x="month"
+				bind:data="sales"
+				bind:series="[
+					{ key: 'online', label: t('chart.demo.online') },
+					{ key: 'store', label: t('chart.demo.store') },
+					{ key: 'wholesale', label: t('chart.demo.wholesale') },
+				]"
+				bind:valueFormat="currency"
+				bind:xLabel="t('chart.demo.month')"
+			/>
+			<UIChart
+				orientation="horizontal"
+				x="country"
+				size="sm"
+				bind:data="visits"
+				bind:series="[{ key: 'visits', label: t('chart.demo.visits') }]"
+				bind:valueFormat="{ notation: 'compact' }"
+				bind:xLabel="t('chart.demo.country')"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.stacked" />
+		<h2 id="lines">{t('chart.lines.title')}</h2>
+		<p>
+			<DocsText key="chart.lines.text" />
+		</p>
+		<DocsPreview
+			id="chart-lines"
+			layout="stack"
+		>
+			<UIChart
+				type="line"
+				x="day"
+				bind:data="days"
+				bind:series="[
+					{ key: 'web', label: 'Web' },
+					{ key: 'app', label: 'App' },
+				]"
+				bind:xFormat="dayFormat"
+			/>
+			<UIChart
+				stacked
+				type="area"
+				x="day"
+				bind:data="days"
+				bind:series="[
+					{ key: 'web', label: 'Web' },
+					{ key: 'app', label: 'App' },
+				]"
+				bind:xFormat="dayFormat"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.line" />
+		<h2 id="pie">{t('chart.pie.title')}</h2>
+		<p>
+			<DocsText key="chart.pie.text" />
+		</p>
+		<DocsPreview>
+			<UIChart
+				type="pie"
+				x="browser"
+				size="sm"
+				bind:data="browsers"
+				bind:series="[{ key: 'share', label: t('chart.demo.users') }]"
+				bind:xLabel="t('chart.demo.browser')"
+			/>
+			<UIChart
+				donut
+				type="pie"
+				x="browser"
+				size="sm"
+				bind:data="browsers"
+				bind:series="[{ key: 'share', label: t('chart.demo.users') }]"
+				bind:xLabel="t('chart.demo.browser')"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.pie" />
+		<h2 id="axes">{t('chart.axes.title')}</h2>
+		<p>
+			<DocsText key="chart.axes.text" />
+		</p>
+		<h2 id="colors">{t('chart.colors.title')}</h2>
+		<p>
+			<DocsText key="chart.colors.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIChart
+				type="line"
+				x="month"
+				size="sm"
+				bind:data="balance"
+				bind:series="[
+					{ key: 'income', label: t('chart.demo.income'), color: 'success' },
+					{ key: 'expenses', label: t('chart.demo.expenses'), color: 'danger' },
+				]"
+				bind:valueFormat="currency"
+				bind:xLabel="t('chart.demo.month')"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.color" />
+		<p>
+			<DocsText key="chart.colors.tokens" />
+		</p>
+		<DocsCode bind:code="code.tokens" />
+		<h2 id="accessibility">{t('chart.a11y.title')}</h2>
+		<p>
+			<DocsText key="chart.a11y.text" />
+		</p>
+		<p>
+			<DocsText
+				key="chart.a11y.messages"
+				bind:links="{ theming: '/theming' }"
+			/>
+		</p>
+	</ComponentPage>
+</template>

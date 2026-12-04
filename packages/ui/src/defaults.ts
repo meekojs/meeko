@@ -11,8 +11,10 @@ import { badgeTheme } from './app/components/Badge/theme'
 import { breadcrumbTheme } from './app/components/Breadcrumb/theme'
 import { buttonTheme } from './app/components/Button/theme'
 import { buttonGroupTheme } from './app/components/ButtonGroup/theme'
+import { calendarTheme } from './app/components/Calendar/theme'
 import { cardTheme } from './app/components/Card/theme'
 import { carouselTheme } from './app/components/Carousel/theme'
+import { chartTheme } from './app/components/Chart/theme'
 import { checkboxTheme } from './app/components/Checkbox/theme'
 import { codeBlockTheme } from './app/components/CodeBlock/theme'
 import { comboboxTheme } from './app/components/Combobox/theme'
@@ -20,6 +22,8 @@ import { commandPaletteTheme } from './app/components/CommandPalette/theme'
 import { containerTheme } from './app/components/Container/theme'
 import { contextMenuTheme } from './app/components/ContextMenu/theme'
 import { copyButtonTheme } from './app/components/CopyButton/theme'
+import { dataTableTheme } from './app/components/DataTable/theme'
+import { datePickerTheme } from './app/components/DatePicker/theme'
 import { dateRangeTheme } from './app/components/DateRange/theme'
 import { descriptionListTheme } from './app/components/DescriptionList/theme'
 import { diffTheme } from './app/components/Diff/theme'
@@ -58,6 +62,7 @@ import { scrollAreaTheme } from './app/components/ScrollArea/theme'
 import { segmentedControlTheme } from './app/components/SegmentedControl/theme'
 import { selectTheme } from './app/components/Select/theme'
 import { separatorTheme } from './app/components/Separator/theme'
+import { sidebarTheme } from './app/components/Sidebar/theme'
 import { skeletonTheme } from './app/components/Skeleton/theme'
 import { sliderTheme } from './app/components/Slider/theme'
 import { sparklineTheme } from './app/components/Sparkline/theme'
@@ -114,8 +119,10 @@ const components = {
 	breadcrumb: { look: breadcrumbTheme },
 	button: action,
 	buttonGroup: { look: buttonGroupTheme },
+	calendar: { look: calendarTheme },
 	card: { look: cardTheme, variants: ['variant', 'color', 'radius', 'elevation', 'padding', 'actionsWrap'], props: { density: ['compact', 'normal', 'comfortable'] } },
 	carousel: { look: carouselTheme, variants: ['orientation'] },
+	chart: { look: chartTheme, variants: ['size'] },
 	checkbox: { look: checkboxTheme },
 	codeBlock: { look: codeBlockTheme },
 	combobox: { look: comboboxTheme },
@@ -123,6 +130,8 @@ const components = {
 	container: { look: containerTheme },
 	contextMenu: { look: contextMenuTheme },
 	copyButton: { look: copyButtonTheme, variants: buttonChoices },
+	datePicker: { look: datePickerTheme, variants: ['size'] },
+	dataTable: { look: dataTableTheme },
 	dateRange: { look: dateRangeTheme },
 	descriptionList: { look: descriptionListTheme },
 	diff: { look: diffTheme },
@@ -165,6 +174,7 @@ const components = {
 	segmentedControl: { look: segmentedControlTheme, variants: ['size'] },
 	select: { look: selectTheme },
 	separator: { look: separatorTheme },
+	sidebar: { look: sidebarTheme },
 	skeleton: { look: skeletonTheme },
 	slider: { look: sliderTheme },
 	sparkline: { look: sparklineTheme },

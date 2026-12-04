@@ -1,0 +1,93 @@
+<script lang="ts">
+	// The control of an item of <UISidebar>: a link (an <a>, or <MeekoLink> with `to`) or, without a destination, a button.
+	// It is a component of its own so that the rail can hand it to a <UITooltip> as its trigger (`trigger`) and
+	// the expanded bar can paint it alone, with a single description of its attributes.
+	import { computed } from '@meekojs/meeko'
+
+	import type { UILinkTarget } from '../../types/navigation'
+	import type { PopoverTrigger } from '../Popover/types'
+	import type { UISidebarItem } from '../Sidebar/types'
+
+	import { isCurrentLink, linkTarget } from '../../utils/navigation'
+	import { sidebarTheme } from '../Sidebar/theme'
+	import * as Icon from './Icon.meeko'
+
+	const props = defineProps<{
+		item: UISidebarItem
+		current?: string
+		rail?: boolean
+		trigger?: PopoverTrigger
+		ui?: Readonly<Record<string, string | undefined>>
+	}>()
+
+	const snippets = defineSnippets<{ item?: [item: UISidebarItem, current: boolean] }>()
+
+	// The rail is the collapsed state of the recipe: its compound variants hide the text and the badge.
+	const classes = (): ReturnType<typeof sidebarTheme> => sidebarTheme({ collapsed: props.rail === true })
+
+	const linked = (): boolean => target.value.to !== undefined || target.value.href !== undefined
+	/** The item as a destination: the part of the union that a link has. */
+	const target = computed(() => linkTarget(props.item as UILinkTarget & { readonly current?: boolean | undefined }))
+	// An explicit `current` wins; a route is left to <MeekoLink>, which follows the active one; an <a> compares its `href`.
+	const isCurrent = (): boolean => props.item.current ?? (target.value.to === undefined && isCurrentLink(props.item, props.current))
+	const rel = (): string | undefined => target.value.rel ?? (target.value.target === '_blank' ? 'noopener noreferrer' : undefined)
+	const ariaCurrent = (): 'page' | undefined => {
+		if (props.item.current !== undefined) return props.item.current ? 'page' : undefined
+		return target.value.to === undefined && linked() && isCurrent() ? 'page' : undefined
+	}
+	const initial = (): string => Array.from(props.item.label.trim())[0] ?? ''
+
+	function select(): void {
+		if (!linked()) (props.item as { readonly onSelect?: (item: UISidebarItem) => void }).onSelect?.(props.item)
+	}
+</script>
+
+<template>
+	<component
+		is="target.value.to !== undefined ? 'MeekoLink' : linked() ? 'a' : 'button'"
+		bind:type="linked() ? undefined : 'button'"
+		bind:to="target.value.to"
+		bind:params="target.value.params"
+		bind:search="target.value.search"
+		bind:resolve="target.value.resolve"
+		bind:match="target.value.match"
+		bind:href="target.value.href"
+		bind:target="target.value.target"
+		bind:rel="rel()"
+		bind:download="target.value.download"
+		bind:hreflang="target.value.hreflang"
+		bind:lang="target.value.lang"
+		bind:title="target.value.title"
+		bind:id="props.trigger?.id"
+		bind:aria-describedby="props.trigger?.['aria-describedby']"
+		bind:interestfor="props.trigger?.interestfor"
+		bind:aria-current="ariaCurrent()"
+		bind:class="classes().link({ class: [props.item.action && !props.rail ? 'pe-8' : undefined, props.ui?.link] })"
+		on:click="select"
+	>
+		<render
+			if:when="snippets.item"
+			snippet="snippets.item"
+			args="props.item, isCurrent()"
+		/>
+		<template if:when="!snippets.item">
+			<Icon
+				if:when="props.item.icon"
+				bind:path="props.item.icon ?? ''"
+				bind:class="classes().icon({ class: props.ui?.icon })"
+			/>
+			<span
+				if:when="!props.item.icon && props.rail"
+				aria-hidden="true"
+				bind:class="classes().initial({ class: props.ui?.initial })"
+				>{initial()}</span
+			>
+			<span bind:class="classes().label({ class: props.ui?.label })">{props.item.label}</span>
+			<span
+				if:when="props.item.badge !== undefined"
+				bind:class="classes().badge({ class: props.ui?.badge })"
+				>{props.item.badge}</span
+			>
+		</template>
+	</component>
+</template>

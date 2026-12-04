@@ -1,0 +1,56 @@
+{
+	"dataTable": {
+		"title": "DataTable",
+		"description": "Tabla de datos con orden, filtro, selección de filas, paginación y columnas ocultables, en el navegador o con el servidor.",
+		"intro": "Una <table>Table</table> con lo que pide una tabla de datos: ordena por columna, filtra por texto, marca filas, pagina con <pagination>Pagination</pagination> y deja ocultar columnas. Cada estado es un modelo (<code>sort</code>, <code>filter</code>, <code>selected</code>, <code>page</code> y <code>hidden</code>), y las filas de la página se derivan de ellos: filtra, luego ordena y por último corta la página. Sin JavaScript pinta la primera página, ya ordenada por el <code>sort</code> inicial.",
+		"types": "Los tipos <code>UIDataTableProps</code>, <code>DataTableColumn</code>, <code>DataTableSort</code>, <code>DataTableRowId</code> y <code>DataTableSortValue</code> se exportan desde <code>@meekojs/ui/runtime</code>.",
+		"usage": {
+			"title": "Uso",
+			"text": "Las columnas son las de <table>Table</table> con <code>header</code> en lugar de <code>label</code>: <code>sortable</code> convierte la cabecera en un botón, <code>hideable</code> la añade al menú de columnas y <code>accessor</code> da el valor por el que se ordena, si no es el de la propiedad. <code>filterable</code> pinta el campo de búsqueda, que ignora mayúsculas y acentos y pide todas las palabras, y <code>selectable</code> añade una casilla por fila y otra, en la cabecera, para las filas de la página. El orden recorre ascendente, descendente y sin orden, y volver a empezar.",
+			"caption": "Equipo",
+			"status": "Orden: {sort}. Filtro: {filter}. Seleccionadas: {selected}.",
+			"none": "ninguno",
+			"empty": "ninguna"
+		},
+		"snippets": {
+			"title": "Celdas, acciones y barra",
+			"text": "Los snippets son los de <table>Table</table>: <code>{cellName}</code> y <code>{headerName}</code> pintan la celda o la cabecera de una columna, con el valor del tipo de esa propiedad, y <code>cell</code> y <code>header</code> las de cualquiera. <code>actions</code> añade una última columna con las acciones de cada fila, y <code>toolbar</code> pone tus controles junto al filtro y al menú de columnas.",
+			"caption": "Proyectos",
+			"add": "Nuevo proyecto",
+			"open": "Abrir {name}"
+		},
+		"manual": {
+			"title": "Con el servidor",
+			"text": "Con <code>manual</code> la tabla no ordena, filtra ni pagina: pinta <code>rows</code> como llegan, usa <code>total</code> para el recuento y las páginas, y sólo cambia los modelos, para que tu código pida la consulta que corresponda. <code>loading</code> la anuncia como ocupada, y el filtro espera 300 ms tras la última tecla (<code>filterDelay</code>) para no pedir una consulta por letra. Aquí el «servidor» es una función con una pausa, pero las filas llegan igual que de una API.",
+			"caption": "Directorio paginado desde el servidor"
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Es una tabla de verdad: <code>caption</code> la nombra y cada cabecera ordenable lleva <code>aria-sort</code> (<code>ascending</code>, <code>descending</code> o <code>none</code>) y es un botón, así que se maneja con <kbd>Tab</kbd>, <kbd>Enter</kbd> y <kbd>Espacio</kbd>. Cada casilla de fila se llama «Seleccionar» y el texto de su primera columna (<code>rowLabel</code> lo cambia), la de la cabecera es «Seleccionar todas las filas» y queda indeterminada si sólo hay algunas marcadas, y la fila marcada lleva <code>aria-selected</code>, además de su color. El recuento de seleccionadas y el de filas son texto, y el menú de columnas es un grupo de casillas con nombre, que no deja ocultar la última."
+		},
+		"demo": {
+			"name": "Nombre",
+			"role": "Puesto",
+			"city": "Ciudad",
+			"age": "Edad",
+			"status": "Estado",
+			"roles": {
+				"design": "Diseño",
+				"engineering": "Ingeniería",
+				"product": "Producto",
+				"support": "Soporte"
+			},
+			"states": {
+				"active": "Activo",
+				"paused": "En pausa",
+				"done": "Cerrado"
+			},
+			"project": "Proyecto",
+			"filter": "Filtrar personas",
+			"filterProjects": "Filtrar proyectos",
+			"filterDirectory": "Buscar en el directorio",
+			"loading": "Cargando…",
+			"total": "{count} personas en el servidor"
+		}
+	}
+}

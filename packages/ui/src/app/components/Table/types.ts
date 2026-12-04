@@ -33,6 +33,22 @@ export type UITableProps<T extends object> = Omit<
 			/** Texto sin filas. */
 			emptyText?: string
 			/**
+			 * Dice si una fila está seleccionada: la fila lleva `aria-selected` (`true` o `false`) y, seleccionada, el
+			 * fondo del acento. Sin ella, ninguna fila lo lleva.
+			 *
+			 * @since 1.15.0
+			 * @example `<UITable bind:rowSelected="(row) => chosen.value.includes(row.id)" … />`
+			 */
+			rowSelected?: (row: T) => boolean
+			/**
+			 * El orden de una columna, para el `aria-sort` de su `<th>`: `ascending`, `descending`, `none` si se puede
+			 * ordenar y aún no lo está, o `undefined` si no se ordena. La tabla no ordena nada: lo hace quien la usa.
+			 *
+			 * @since 1.15.0
+			 * @example `<UITable bind:columnSort="(column) => column.key === sort.key ? 'ascending' : 'none'" … />`
+			 */
+			columnSort?: (column: TableColumn<T>) => 'ascending' | 'descending' | 'none' | undefined
+			/**
 			 * Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): la tabla es un
 			 * sólido de ese color, con el texto que más contraste le da. Sustituye a la superficie neutra. Va en
 			 * `--ui-surface-source`, con la clase `ui-surface`.
@@ -45,8 +61,8 @@ export type UITableProps<T extends object> = Omit<
 			class?: string
 		}
 	>,
-	// Each column decides them.
-	'numeric' | 'rowHeader' | 'nowrap'
+	// Each column decides them, and the table the one of its edges.
+	'numeric' | 'rowHeader' | 'nowrap' | 'edge'
 >
 
 /** Valor de presentación de una celda; null y undefined se muestran vacíos. */

@@ -333,6 +333,35 @@ export interface UIMessages {
 		readonly empty: string
 	}
 	/**
+	 * `<UIChart>`.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly chart: {
+		/** Nombre del tipo de un gráfico de barras, en el resumen accesible. */
+		readonly bar: string
+		/** Nombre del tipo de un gráfico de líneas. */
+		readonly line: string
+		/** Nombre del tipo de un gráfico de áreas. */
+		readonly area: string
+		/** Nombre del tipo de un gráfico circular. */
+		readonly pie: string
+		/** Nombre del tipo de un gráfico de anillo (`donut`). */
+		readonly donut: string
+		/** Resumen accesible, si no se pasa `label`: `{type}`, `{series}` (sus nombres), `{count}` (las categorías), `{min}` y `{max}`, ya formateados. */
+		readonly summary: string
+		/** Resumen accesible de un gráfico circular: `{type}`, `{series}`, `{count}` (las partes) y `{total}`, ya formateados. */
+		readonly pieSummary: string
+		/** Nombre accesible de un gráfico sin datos. */
+		readonly empty: string
+		/** Texto que despliega la tabla de los datos. */
+		readonly data: string
+		/** Cabecera de la columna de las categorías en la tabla, si no se pasa `xLabel`. */
+		readonly category: string
+		/** Cabecera de la columna del porcentaje de cada parte de un gráfico circular, y su fila en el tooltip. */
+		readonly share: string
+	}
+	/**
 	 * `<UICopyButton>`.
 	 *
 	 * @since 1.10.0
@@ -418,6 +447,68 @@ export interface UIMessages {
 		readonly indicators: string
 		/** Nombre accesible de cada indicador; `{slide}` es el número de la diapositiva a la que lleva. */
 		readonly goTo: string
+	}
+	/**
+	 * Textos de `<UICalendar>`.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly calendar: {
+		/** `aria-label` del calendario sin `label` ni `labelledBy`. */
+		readonly label: string
+		/** Nombre del botón que muestra el mes anterior. */
+		readonly previousMonth: string
+		/** Nombre del botón que muestra el mes siguiente. */
+		readonly nextMonth: string
+	}
+	/**
+	 * Textos de `<UIDatePicker>`.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly datePicker: {
+		/** Nombre del botón que abre el calendario, si no se pasa `openLabel`. */
+		readonly open: string
+		/** `aria-label` del calendario del popover, si no se pasa `calendarLabel`. */
+		readonly calendar: string
+	}
+	/**
+	 * `<UIDataTable>`.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly dataTable: {
+		/** Nombre accesible del campo de filtro integrado, si no se pasa `filterLabel`. */
+		readonly filter: string
+		/** Texto de ayuda del campo de filtro integrado, si no se pasa `filterPlaceholder`. */
+		readonly filterPlaceholder: string
+		/** Texto del botón de columnas y nombre de su grupo de casillas. */
+		readonly columns: string
+		/** Nombre de la casilla de la cabecera, que marca o desmarca las filas de la página. */
+		readonly selectAll: string
+		/** Nombre de la casilla de cada fila; `{row}` es el texto de su primera columna o el de `rowLabel`. */
+		readonly selectRow: string
+		/** Recuento de filas marcadas; `{selected}` y `{total}` son los números ya formateados. */
+		readonly selected: string
+		/** Texto, sólo para lectores de pantalla, de la cabecera de la columna de `actions`. */
+		readonly actions: string
+		/** Texto sin filas cuando hay un filtro, si no se pasa `emptyText` ni el snippet `empty`. */
+		readonly noResults: string
+	}
+	/**
+	 * `<UISidebar>`.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly sidebar: {
+		/** `aria-label` de la barra, si no se pasa `label`. */
+		readonly label: string
+		/** Nombre del botón que abre la barra en una pantalla estrecha, si no se pasa `openLabel`. */
+		readonly open: string
+		/** Nombre del botón que pliega la barra, si no se pasa `collapseLabel`. */
+		readonly collapse: string
+		/** Nombre del botón que despliega la barra, si no se pasa `expandLabel`. */
+		readonly expand: string
 	}
 }
 

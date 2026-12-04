@@ -1,0 +1,58 @@
+{
+	"label": {
+		"es": "`aria-label` de la navegación; por defecto, el texto `sidebar.label` de los mensajes.",
+		"en": "`aria-label` of the navigation; by default, the `sidebar.label` text of the messages."
+	},
+	"title": {
+		"es": "Título del panel de las pantallas estrechas; por defecto, `label`.",
+		"en": "Title of the panel of narrow screens; by default, `label`."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	},
+	"id": {
+		"es": "`id` del panel; por defecto, uno generado. Es el `aria-controls` del botón que la pliega.",
+		"en": "`id` of the panel; by default, a generated one. It is the `aria-controls` of the button that folds it."
+	},
+	"current": {
+		"es": "Ruta o URL de la página actual, para los ítems con `href` que no llevan `current`; los de `to` siguen a la ruta activa.",
+		"en": "Route or URL of the current page, for the items with `href` that carry no `current`; those with `to` follow the active route."
+	},
+	"surface": {
+		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): la barra y su panel de las pantallas estrechas son un sólido de ese color. Va en `--ui-surface-source`, con la clase `ui-surface`.",
+		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`): the bar and its panel of narrow screens are a solid of that color. It goes in `--ui-surface-source`, with the class `ui-surface`."
+	},
+	"side": {
+		"es": "Lado en que está la barra: `\"start\"` (por defecto) o `\"end\"`; es también el del panel de las pantallas estrechas.",
+		"en": "Side where the bar is: `\"start\"` (default) or `\"end\"`; it is also the one of the panel of narrow screens."
+	},
+	"groups": {
+		"es": "Grupos de ítems, en orden.",
+		"en": "Groups of items, in order."
+	},
+	"shortcut": {
+		"es": "Atajo de teclado que la pliega y despliega (en una pantalla estrecha, abre y cierra el panel): `true` es `Ctrl`/`Cmd` + `B`, y una letra es `Ctrl`/`Cmd` + esa letra. No actúa dentro de un elemento `contenteditable`, que usa esas teclas.",
+		"en": "Keyboard shortcut that folds and unfolds it (on a narrow screen, it opens and closes the panel): `true` is `Ctrl`/`Cmd` + `B`, and a letter is `Ctrl`/`Cmd` + that letter. It does nothing inside a `contenteditable` element, which uses those keys."
+	},
+	"collapsible": {
+		"es": "Cómo se pliega: `\"icon\"` (por defecto), `\"offcanvas\"` o `\"none\"`.",
+		"en": "How it folds: `\"icon\"` (default), `\"offcanvas\"` or `\"none\"`."
+	},
+	"persist": {
+		"es": "Guarda el estado plegado en una cookie al cambiarlo, con el nombre que se pase o, con `true`, `ui-sidebar`; su valor es `collapsed` o `expanded`. Para que el servidor pinte la barra bien, léela en la petición y pásala al modelo `collapsed`. Si no, la barra la lee al montarse, y se ve un cambio.",
+		"en": "Saves the folded state in a cookie when it changes, with the name given or, with `true`, `ui-sidebar`; its value is `collapsed` or `expanded`. For the server to paint the bar right, read it in the request and pass it to the `collapsed` model. Otherwise the bar reads it when it mounts, and a change is seen."
+	},
+	"openLabel": {
+		"es": "Texto del botón que abre el panel en una pantalla estrecha.",
+		"en": "Text of the button that opens the panel on a narrow screen."
+	},
+	"collapseLabel": {
+		"es": "Nombre del botón que pliega la barra.",
+		"en": "Name of the button that folds the bar."
+	},
+	"expandLabel": {
+		"es": "Nombre del botón que despliega la barra.",
+		"en": "Name of the button that unfolds the bar."
+	}
+}
