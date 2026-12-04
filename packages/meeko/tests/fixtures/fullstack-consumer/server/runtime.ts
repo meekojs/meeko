@@ -19,7 +19,7 @@ function createSessionManager(production: boolean) {
   db.exec("UPDATE sessions SET familyId = id WHERE familyId IS NULL");
   db.exec("CREATE UNIQUE INDEX IF NOT EXISTS sessions_family ON sessions(familyId)");
   // Since 1.15: the user of each session, its activity, its own idle timeout, its device and when it signed in.
-  for (const [name, type] of [["subjectId", "TEXT"], ["lastSeenAt", "INTEGER"], ["idleMs", "INTEGER"], ["userAgent", "TEXT"], ["signedInAt", "INTEGER"]]) {
+  for (const [name, type] of [["subjectId", "TEXT"], ["lastSeenAt", "INTEGER"], ["idleMs", "INTEGER"], ["userAgent", "TEXT"], ["signedInAt", "INTEGER"]] as const) {
     if (!existing.has(name)) db.exec(`ALTER TABLE sessions ADD COLUMN ${name} ${type}`);
   }
   db.exec("CREATE INDEX IF NOT EXISTS sessions_subject ON sessions(subjectId)");
