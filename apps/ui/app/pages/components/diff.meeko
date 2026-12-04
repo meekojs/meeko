@@ -35,8 +35,8 @@
 			/>
 		</p>
 		<UIDiff
-			bind:label="t('diff.demo.none')"
 			diff=""
+			bind:label="t('diff.demo.none')"
 		/>
 		<h2 id="accessibility">{t('diff.accessibility.title')}</h2>
 		<p>

@@ -196,10 +196,10 @@ export default defineEslint(
 		rules: { 'meeko/prefer-ui-components': 'off' },
 	},
 	{
-		// The native-elements demo of the controls page styles a native <input type="file"> and shows that
-		// same markup in its code block: a <UIInput> would no longer be the element the demo is about.
+		// The page of the native elements styles a native <input type="file"> and shows that same markup in
+		// its code block: a <UIInput> would no longer be the element the demo is about.
 		name: 'meeko/native-elements-demo',
-		files: ['apps/ui/app/pages/controls.meeko', 'apps/ui/app/pages/en/controls.meeko'],
+		files: ['apps/ui/app/pages/native-elements.meeko'],
 		rules: { 'meeko/prefer-ui-components': 'off' },
 	},
 	{

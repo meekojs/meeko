@@ -177,7 +177,8 @@ test('startPortless reports a running proxy, also when portless started meeko de
 	const warnings: string[] = []
 	const session = await startPortless({ ...base, option: true, env: {}, platform: 'linux', listening: async () => true, warn: (message) => warnings.push(message), run: fakeRunner({ get: ok('https://site.localhost') }, []) })
 	assert.equal(session?.proxyRunning, true)
-	assert.deepEqual(warnings, [])
+	// Not deepEqual with []: its assertion signature would narrow `warnings` to never[] for the call below.
+	assert.equal(warnings.length, 0, warnings.join('\n'))
 	const inherited = await startPortless({ ...base, option: true, env: { PORTLESS_URL: 'https://site.localhost' }, warn: (message) => warnings.push(message) })
 	assert.equal(inherited?.proxyRunning, true)
 })

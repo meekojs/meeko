@@ -66,9 +66,5 @@
 	"class": {
 		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
 		"en": "Additional classes of the root element; equivalent to `ui.base`."
-	},
-	"atributos": {
-		"es": "Los demás atributos, como `lang` o `dir`, llegan a la raíz.",
-		"en": "The other attributes, such as `lang` or `dir`, reach the root."
 	}
 }

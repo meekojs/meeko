@@ -51,8 +51,8 @@
 			<UICheckbox
 				name="confirmed"
 				value="yes"
-				model="confirmed"
 				describedBy="confirmed-error"
+				model="confirmed"
 				bind:label="t('checkbox.terms')"
 				bind:invalid="!confirmed.value"
 			/>

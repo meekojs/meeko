@@ -36,6 +36,13 @@
 	const range = signal<readonly [number, number]>([0, 0])
 	onMounted(() => {
 		ready.value = true
+		// What was typed or autofilled before hydration is the code: the model takes it, cleaned as if it were typed now.
+		const input = root.value?.querySelector('input')
+		if (input && input.value !== text.value) {
+			const clean = otpClean(input.value, accepts.value, total.value)
+			input.value = clean
+			commit(clean)
+		}
 	})
 
 	const isInvalid = computed(() => invalid === true || field?.invalid.value === true)

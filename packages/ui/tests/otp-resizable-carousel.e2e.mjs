@@ -382,6 +382,8 @@ test(`UIInputOTP, UIResizable and UICarousel in ${browserName}`, { timeout: 420_
 			[`#${id}`, index, axis],
 		)
 	const current = (tab, id) => tab.evaluate((selector) => [...globalThis.document.querySelectorAll(`${selector} [aria-current="true"]`)].map((dot) => dot.getAttribute('aria-label')), `#${id}`)
+	// The dots follow the scroll when it settles, a task after the viewport reaches its place: a slow machine sees the gap.
+	const settledOn = (tab, id, label) => tab.waitForFunction(([selector, name]) => globalThis.document.querySelector(`${selector} [aria-current="true"]`)?.getAttribute('aria-label') === name, [`#${id}`, label], { timeout: 5000 }).catch(() => {})
 
 	await t.test('the buttons scroll one slide, are disabled at the ends and the focus never gets lost', async () => {
 		const { context, errors, tab } = await visit(browser, origin, '/carousel')
@@ -397,6 +399,7 @@ test(`UIInputOTP, UIResizable and UICarousel in ${browserName}`, { timeout: 420_
 		await next.click()
 		const second = await slideStart(tab, 'one', 1)
 		await tab.waitForFunction(([selector, left]) => Math.abs(globalThis.document.querySelector(`${selector} [data-carousel-viewport]`).scrollLeft - left) <= 1, ['#one', second])
+		await settledOn(tab, 'one', 'Ir a la diapositiva 2')
 		assert.deepEqual(await current(tab, 'one'), ['Ir a la diapositiva 2'])
 		assert.equal(await previous.isDisabled(), false)
 		await previous.click()
@@ -405,12 +408,14 @@ test(`UIInputOTP, UIResizable and UICarousel in ${browserName}`, { timeout: 420_
 		await next.focus()
 		for (let index = 0; index < 7; index += 1) await next.click()
 		await tab.waitForFunction(() => globalThis.document.querySelector('#one [data-carousel-button="next"]').disabled)
+		await settledOn(tab, 'one', 'Ir a la diapositiva 8')
 		assert.deepEqual(await current(tab, 'one'), ['Ir a la diapositiva 8'])
 		assert.equal(await tab.evaluate(() => globalThis.document.activeElement?.getAttribute('data-carousel-button')), 'previous', 'the focus went to the other button')
 		// A dot goes straight to its slide.
 		await tab.locator('#one').getByRole('button', { name: 'Ir a la diapositiva 4' }).click()
 		const fourth = await slideStart(tab, 'one', 3)
 		await tab.waitForFunction(([selector, left]) => Math.abs(globalThis.document.querySelector(`${selector} [data-carousel-viewport]`).scrollLeft - left) <= 1, ['#one', fourth])
+		await settledOn(tab, 'one', 'Ir a la diapositiva 4')
 		assert.deepEqual(await current(tab, 'one'), ['Ir a la diapositiva 4'])
 		assert.deepEqual(errors, [])
 		await context.close()

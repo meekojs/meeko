@@ -3,10 +3,15 @@ import { Linter, RuleTester } from 'eslint'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { format } from 'prettier'
 
 import plugin, { defineEslint } from '../dist/index.js'
 import parser from '../dist/parser.js'
+
+// By path, like the root Prettier config: the root does not depend on the plugin, and Prettier resolves a package name from
+// the working directory. `pnpm tooling:build` (or the build of the workspace) builds it.
+const meekoPrettierPlugin = fileURLToPath(new URL('../../prettier-plugin/dist/index.js', import.meta.url))
 
 const rule = plugin.rules['html-self-closing']
 const tester = new RuleTester({ languageOptions: { parser } })
@@ -115,7 +120,7 @@ test('fixes converge with attributes-order, static bindings and the Meeko Pretti
 	for (const input of inputs) {
 		const fixed = linter.verifyAndFix(script + input, config, { filename: 'Example.meeko' })
 		assert.deepEqual(fixed.messages, [])
-		const options = { filepath: 'Example.meeko', plugins: ['@meekojs/prettier-plugin'], singleAttributePerLine: true, useTabs: true }
+		const options = { filepath: 'Example.meeko', plugins: [meekoPrettierPlugin], singleAttributePerLine: true, useTabs: true }
 		const formatted = await format(fixed.output, options)
 		const again = linter.verifyAndFix(formatted, config, { filename: 'Example.meeko' })
 		assert.equal(again.fixed, false)
@@ -127,7 +132,7 @@ test('fixes converge with attributes-order, static bindings and the Meeko Pretti
 })
 
 test('Prettier keeps both forms, so the rule decides', async () => {
-	const options = { filepath: 'Example.meeko', plugins: ['@meekojs/prettier-plugin'] }
+	const options = { filepath: 'Example.meeko', plugins: [meekoPrettierPlugin] }
 	const source = `${script}<template>\n\t<div />\n\t<span></span>\n\t<input />\n</template>\n`
 	const formatted = await format(source, { ...options, useTabs: true })
 	assert.match(formatted, /<div \/>/)
