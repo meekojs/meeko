@@ -62,6 +62,8 @@
 
 	/** Where the reader is, as of the last scroll: at the end (within a few pixels) or away from it. */
 	let pinned = true
+	/** The `scrollHeight` of the box when the layout last settled. */
+	let knownHeight = 0
 	/** The first message in view and how far it is from the top of the box, to put it back after the layout moves it. */
 	let anchor: { readonly element: Element; readonly offset: number } | undefined
 	const timers = new Set<ReturnType<typeof setTimeout>>()
@@ -92,7 +94,11 @@
 	function sync(): void {
 		const box = scroller.value
 		if (!box) return
-		const now = messageScrollerAtEnd(messageScrollerDistance(box, reversed.value))
+		// Firefox sends the `scroll` event of a smooth scroll after the frame in which the box reached its end: if a message
+		// arrived meanwhile the box is longer, and the reader who got to the end would look like one who went away. The
+		// height that the last settling saw says where the scroll was going.
+		const grown = !reversed.value && knownHeight < box.scrollHeight
+		const now = messageScrollerAtEnd(messageScrollerDistance(box, reversed.value)) || (grown && messageScrollerAtEnd(messageScrollerDistance({ scrollTop: box.scrollTop, scrollHeight: knownHeight, clientHeight: box.clientHeight }, false)))
 		pinned = now
 		if (atEnd.value !== now) atEnd.value = now
 		if (now && unread.value !== 0) unread.value = 0
@@ -109,6 +115,7 @@
 			const shift = messageScrollerShift(anchor.offset, anchor.element.getBoundingClientRect().top - box.getBoundingClientRect().top)
 			if (shift !== 0) box.scrollTop += shift
 		}
+		knownHeight = box.scrollHeight
 		record()
 	}
 
@@ -163,6 +170,7 @@
 		const view = box.ownerDocument.defaultView
 		if (!view) return
 		ready.value = true
+		knownHeight = box.scrollHeight
 		pinned = messageScrollerAtEnd(messageScrollerDistance(box, reversed.value))
 		if (atEnd.value !== pinned) atEnd.value = pinned
 		record()

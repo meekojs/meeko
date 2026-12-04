@@ -2,8 +2,8 @@
 // formulario, y un <UIAvatar> cuya imagen no carga pasa a las iniciales, también si falló antes de hidratar.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chromium } from 'playwright-core'
 
+import { launchBrowser } from './helpers/browser.mjs'
 import { startForms } from './helpers/forms-app.mjs'
 
 const page = `<script lang="ts">
@@ -25,7 +25,7 @@ const sent = signal(0)
 
 test('reveal toggles the type and aria-pressed without submitting, and a broken avatar falls back to its initials', { timeout: 180_000 }, async (context) => {
 	const { origin } = await startForms(context, { port: 4731, page })
-	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+	const browser = await launchBrowser()
 	context.after(() => browser.close())
 	const tab = await browser.newPage()
 	const errors = []

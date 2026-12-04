@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chromium } from 'playwright-core'
 
+import { launchBrowser } from './helpers/browser.mjs'
 import { createNativeApp } from './helpers/native-app.mjs'
 
 const route = "import { definePage } from '@meekojs/meeko/framework'\nexport const route = definePage({ render: 'prerender' })\n"
@@ -54,7 +54,7 @@ const segmentedPage = `<script lang="ts">
 </template>
 `
 
-const launch = () => chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+const launch = () => launchBrowser()
 
 async function visit(browser, origin, path, options = {}) {
 	const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...options })

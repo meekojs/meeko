@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chromium } from 'playwright-core'
 
+import { launchBrowser } from './helpers/browser.mjs'
 import { startDemo } from './helpers/demo.mjs'
 
 // 82% of the browser's 16px plus 0.2vw, between 100% and 137.5%.
@@ -99,7 +99,7 @@ test('a page title is 3xl with tight tracking at every width, in UIPageHeader an
 
 test("the scale starts from the reader's font size, on every screen", { timeout: 180_000 }, async (context) => {
 	const { origin } = await startDemo(context)
-	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true, args: ['--blink-settings=defaultFontSize=20'] })
+	const browser = await launchBrowser({ args: ['--blink-settings=defaultFontSize=20'] })
 	context.after(() => browser.close())
 	const page = await browser.newPage()
 	for (const [width, height, root] of [

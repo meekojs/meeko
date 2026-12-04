@@ -53,7 +53,9 @@
 	}
 
 	function onClose(): void {
-		open.value = false
+		// The `close` event comes in a task of its own: if the drawer was opened again in between (the shortcut of the
+		// sidebar right after Escape), it belongs to the closing before, and the new opening stays.
+		if (!dialog.value?.open) open.value = false
 		emit('close')
 	}
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chromium } from 'playwright-core'
 
+import { browserName, launchBrowser } from './helpers/browser.mjs'
 import { createNativeApp } from './helpers/native-app.mjs'
 
 const route = "import { definePage } from '@meekojs/meeko/framework'\nexport const route = definePage({ render: 'prerender' })\n"
@@ -54,7 +54,7 @@ const page = `<script lang="ts">
 
 const pages = { 'app/pages/context.meeko': page, 'app/pages/context.route.ts': route }
 
-const launch = () => chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+const launch = () => launchBrowser()
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
 
@@ -108,7 +108,7 @@ const settled = (tab, index = 0) =>
 		}
 	}, index)
 
-test('UIContextMenu in Chromium', { timeout: 240_000 }, async (t) => {
+test(`UIContextMenu in ${browserName}`, { timeout: 240_000 }, async (t) => {
 	const { origin } = await createNativeApp(t, pages)
 	const browser = await launch()
 	t.after(() => browser.close())
@@ -325,6 +325,8 @@ test('UIContextMenu in Chromium', { timeout: 240_000 }, async (t) => {
 			assert.equal(await menuOpen(tab, 2), true)
 			assert.equal(await menuOpen(tab, 0), false)
 			await tab.keyboard.press('Escape')
+			// The model learns of the closing in a task of its own, and the focus goes back after it.
+			await tab.waitForFunction(() => globalThis.document.activeElement?.id === 'custom', null, { timeout: 5000 }).catch(() => {})
 			assert.equal(await focusedId(tab), 'custom')
 			assert.deepEqual(errors, [])
 		} finally {

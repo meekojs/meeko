@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chromium } from 'playwright-core'
 
+import { browserName, launchBrowser } from './helpers/browser.mjs'
 import { createNativeApp } from './helpers/native-app.mjs'
 
 const route = "import { definePage } from '@meekojs/meeko/framework'\nexport const route = definePage({ render: 'prerender' })\n"
@@ -31,7 +31,7 @@ const itemsPage = `<script lang="ts">
 </template>
 `
 
-const launch = () => chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+const launch = () => launchBrowser()
 
 async function visit(browser, origin, path) {
 	const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
@@ -50,7 +50,7 @@ async function visit(browser, origin, path) {
 	return { context, errors, tab }
 }
 
-test('UIItem and UIScrollArea in Chromium', { timeout: 240_000 }, async (t) => {
+test(`UIItem and UIScrollArea in ${browserName}`, { timeout: 240_000 }, async (t) => {
 	const { origin } = await createNativeApp(t, { 'app/pages/items.meeko': itemsPage, 'app/pages/items.route.ts': route })
 	const browser = await launch()
 	t.after(() => browser.close())
@@ -91,9 +91,12 @@ test('UIItem and UIScrollArea in Chromium', { timeout: 240_000 }, async (t) => {
 		assert.equal(await region.getAttribute('tabindex'), '0')
 		const style = await region.evaluate((element) => {
 			const computed = globalThis.getComputedStyle(element)
-			return { thin: computed.scrollbarWidth, contain: computed.overscrollBehaviorY, overflowY: computed.overflowY, max: computed.maxHeight, scrollable: element.scrollHeight > element.clientHeight }
+			return { thin: computed.scrollbarWidth, color: computed.scrollbarColor, contain: computed.overscrollBehaviorY, overflowY: computed.overflowY, max: computed.maxHeight, scrollable: element.scrollHeight > element.clientHeight }
 		})
-		assert.equal(style.thin, 'thin')
+		// The headless Firefox of Playwright draws no classic bar and computes every `scrollbar-width` as `none`, thin or not:
+		// there the colors of the bar, which the same class sets, say that the theme reached the box.
+		if (browserName === 'firefox') assert.notEqual(style.color, 'auto')
+		else assert.equal(style.thin, 'thin')
 		assert.equal(style.contain, 'contain')
 		assert.equal(style.overflowY, 'auto')
 		assert.equal(style.scrollable, true)

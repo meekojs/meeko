@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chromium } from 'playwright-core'
 
+import { browserName, launchBrowser } from './helpers/browser.mjs'
 import { createNativeApp } from './helpers/native-app.mjs'
 
 const route = "import { definePage } from '@meekojs/meeko/framework'\nexport const route = definePage({ render: 'prerender' })\n"
@@ -82,7 +82,7 @@ const dataTablePage = `<script lang="ts">
 </template>
 `
 
-const launch = () => chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+const launch = () => launchBrowser()
 
 async function visit(browser, origin, path, options = {}) {
 	const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...options })
@@ -101,7 +101,7 @@ async function visit(browser, origin, path, options = {}) {
 const names = (tab, section) => tab.evaluate((id) => [...globalThis.document.querySelectorAll(`#${id} tbody tr`)].map((row) => [...row.querySelectorAll('th, td')].map((cell) => cell.textContent.trim()).find((text) => text !== '')), section)
 const sortState = (tab, header) => tab.locator('#local thead th', { hasText: header }).getAttribute('aria-sort')
 
-test('UIDataTable in Chromium', { timeout: 240_000 }, async (t) => {
+test(`UIDataTable in ${browserName}`, { timeout: 240_000 }, async (t) => {
 	const { origin } = await createNativeApp(t, { 'app/pages/data-table.meeko': dataTablePage, 'app/pages/data-table.route.ts': route })
 	const browser = await launch()
 	t.after(() => browser.close())

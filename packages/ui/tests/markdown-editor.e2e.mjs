@@ -14,8 +14,8 @@ import { dirname, extname, join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gzipSync } from 'node:zlib'
-import { chromium } from 'playwright-core'
 
+import { launchBrowser } from './helpers/browser.mjs'
 import { assertOneBlockChanged, documents, readDocument } from './helpers/markdown-docs.mjs'
 
 const packageRoot = fileURLToPath(new URL('../', import.meta.url))
@@ -79,7 +79,7 @@ async function serveChunk(context) {
 
 test('Crepe with the recipe: documents without an edit, real keys in the hard blocks, and the weight of the chunk', { timeout: 420_000 }, async (context) => {
 	const { origin, out } = await serveChunk(context)
-	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+	const browser = await launchBrowser()
 	context.after(() => browser.close())
 	const page = await browser.newPage({ viewport: { width: 1200, height: 900 } })
 	const errors = []
@@ -369,7 +369,7 @@ test('the component: SSR marker, one load, readonly, disabled, a text from outsi
 	assert.doesNotMatch(html, /class="milkdown|ProseMirror/, 'and not Crepe')
 	assert.doesNotMatch(html, /crepe[^"]*\.(?:js|css)/, 'nor does it ask for its chunk')
 
-	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+	const browser = await launchBrowser()
 	context.after(() => browser.close())
 	const browserPage = await browser.newPage({ viewport: { width: 1200, height: 800 } })
 	const errors = []

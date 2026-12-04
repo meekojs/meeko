@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chromium } from 'playwright-core'
 
+import { browserName, launchBrowser } from './helpers/browser.mjs'
 import { createNativeApp } from './helpers/native-app.mjs'
 
 const route = "import { definePage } from '@meekojs/meeko/framework'\nexport const route = definePage({ render: 'prerender' })\n"
@@ -25,9 +25,9 @@ const page = `<script lang="ts">
 </template>
 `
 
-const launch = () => chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+const launch = () => launchBrowser()
 
-test('UIBubble and UIMessage in Chromium', { timeout: 240_000 }, async (t) => {
+test(`UIBubble and UIMessage in ${browserName}`, { timeout: 240_000 }, async (t) => {
 	const { origin } = await createNativeApp(t, { 'app/pages/chat.meeko': page, 'app/pages/chat.route.ts': route })
 	const browser = await launch()
 	t.after(() => browser.close())

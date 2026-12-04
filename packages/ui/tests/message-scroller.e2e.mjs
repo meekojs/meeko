@@ -4,8 +4,8 @@
 // and jumps to a message.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chromium } from 'playwright-core'
 
+import { browserName, launchBrowser } from './helpers/browser.mjs'
 import { createNativeApp } from './helpers/native-app.mjs'
 
 const route = "import { definePage } from '@meekojs/meeko/framework'\nexport const route = definePage({ render: 'prerender' })\n"
@@ -76,7 +76,7 @@ const page = (position) => `<script lang="ts">
 </template>
 `
 
-const launch = () => chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+const launch = () => launchBrowser()
 
 async function visit(browser, origin, path, options = {}) {
 	const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...options })
@@ -109,7 +109,7 @@ const wait = (tab, expected) => tab.waitForFunction((text) => globalThis.documen
 const box = (tab) => tab.locator('#chat [role="log"]')
 const button = (tab) => tab.locator('#chat [data-message-scroller-end]')
 
-test('UIMessageScroller in Chromium', { timeout: 420_000 }, async (t) => {
+test(`UIMessageScroller in ${browserName}`, { timeout: 420_000 }, async (t) => {
 	const { origin } = await createNativeApp(t, {
 		'app/pages/end.meeko': page('end'),
 		'app/pages/end.route.ts': route,

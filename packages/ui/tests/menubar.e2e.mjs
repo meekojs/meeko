@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { evaluateEach } from './helpers/browser.mjs'
 import { startDemo } from './helpers/demo.mjs'
 
 /** The text of the element that holds the focus, once it starts with `text`. */
@@ -186,13 +187,7 @@ test('UIMenubar opens without JavaScript, and hydrated it has the keyboard, the 
 	assert.equal(await modelStatus.textContent(), 'Cuadrícula: no. Reglas: no. Zoom: 200 %.')
 	await page.keyboard.press('ArrowDown')
 	await focusedOn(page, 'Cuadrícula')
-	assert.deepEqual(
-		await page
-			.getByRole('group', { name: 'Zoom' })
-			.getByRole('menuitemradio')
-			.evaluateAll((elements) => elements.map((element) => `${element.textContent.trim()}:${element.getAttribute('aria-checked')}`)),
-		['100 %:false', '150 %:false', '200 %:true'],
-	)
+	assert.deepEqual(await evaluateEach(page.getByRole('group', { name: 'Zoom' }).getByRole('menuitemradio'), (element) => `${element.textContent.trim()}:${element.getAttribute('aria-checked')}`), ['100 %:false', '150 %:false', '200 %:true'])
 
 	assert.deepEqual(errors, [])
 

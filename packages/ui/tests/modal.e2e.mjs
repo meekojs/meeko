@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright-core'
 
 import { startDevServer } from '../../../scripts/test-support/dev-server.ts'
+import { launchBrowser } from './helpers/browser.mjs'
 import { prepareDemo } from './helpers/demo.mjs'
 
 const demo = fileURLToPath(new URL('../../../apps/ui/', import.meta.url))
@@ -23,7 +23,7 @@ test('modals hydrate, stack, settle, restore focus and work on mobile', { timeou
 	await prepareDemo()
 	const { origin, stop } = await startDevServer({ root: demo, cli, path: '/components/modal', startupTimeout: 30_000 })
 	context.after(stop)
-	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+	const browser = await launchBrowser()
 	context.after(() => browser.close())
 	const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
 	const failures = []

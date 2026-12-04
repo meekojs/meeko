@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chromium } from 'playwright-core'
 
+import { browserName, launchBrowser } from './helpers/browser.mjs'
 import { createNativeApp } from './helpers/native-app.mjs'
 
 // The page reads the cookie of `persist` in the request, as the guide of the sidebar says, so that its HTML has the state right.
@@ -52,7 +52,7 @@ const sidebarPage = `<script server lang="ts">
 </template>
 `
 
-const launch = () => chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+const launch = () => launchBrowser()
 
 async function visit(browser, origin, path, options = {}) {
 	const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...options })
@@ -72,7 +72,7 @@ const side = (tab, index = 0) => tab.locator('[data-side]').nth(index)
 const width = (tab, index = 0) => side(tab, index).evaluate((element) => Math.round(element.getBoundingClientRect().width))
 const folded = (tab) => side(tab).getAttribute('data-state')
 
-test('UISidebar in Chromium', { timeout: 240_000 }, async (t) => {
+test(`UISidebar in ${browserName}`, { timeout: 240_000 }, async (t) => {
 	const { origin } = await createNativeApp(t, { 'app/pages/sidebar.meeko': sidebarPage })
 	const browser = await launch()
 	t.after(() => browser.close())
@@ -210,6 +210,10 @@ test('UISidebar in Chromium', { timeout: 240_000 }, async (t) => {
 		await tab.keyboard.press('Control+b')
 		await dialog.waitFor({ state: 'visible' })
 		assert.equal(await folded(tab), 'expanded')
+		// The `close` of the closing before arrives in a task of its own, maybe after the new opening: it must not close it again.
+		await dialog.evaluate((element) => element.dispatchEvent(new globalThis.Event('close')))
+		await tab.waitForTimeout(400)
+		assert.equal(await dialog.evaluate((element) => element.open), true, 'a late close event does not close the drawer that opened again')
 		assert.deepEqual(errors, [])
 		await context.close()
 	})

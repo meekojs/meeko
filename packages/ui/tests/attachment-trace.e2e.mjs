@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chromium } from 'playwright-core'
 
+import { browserName, launchBrowser } from './helpers/browser.mjs'
 import { createNativeApp } from './helpers/native-app.mjs'
 
 const route = "import { definePage } from '@meekojs/meeko/framework'\nexport const route = definePage({ render: 'prerender' })\n"
@@ -70,7 +70,7 @@ const page = `<script lang="ts">
 </template>
 `
 
-const launch = () => chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+const launch = () => launchBrowser()
 
 async function visit(browser, origin, path) {
 	const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
@@ -89,7 +89,7 @@ async function visit(browser, origin, path) {
 	return { context, errors, tab }
 }
 
-test('UIAttachment and UITrace in Chromium', { timeout: 240_000 }, async (t) => {
+test(`UIAttachment and UITrace in ${browserName}`, { timeout: 240_000 }, async (t) => {
 	const { origin } = await createNativeApp(t, { 'app/pages/conversation.meeko': page, 'app/pages/conversation.route.ts': route })
 	const browser = await launch()
 	t.after(() => browser.close())

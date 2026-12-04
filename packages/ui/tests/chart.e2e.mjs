@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chromium, firefox, webkit } from 'playwright-core'
 
+import { browserName as engine, launchBrowser as launch } from './helpers/browser.mjs'
 import { createNativeApp } from './helpers/native-app.mjs'
 
 const route = "import { definePage } from '@meekojs/meeko/framework'\nexport const route = definePage({ render: 'prerender' })\n"
@@ -32,15 +32,6 @@ const chartPage = `<script lang="ts">
 	</main>
 </template>
 `
-
-// The engine of the run: Chromium by default, or `MEEKO_BROWSER=firefox` / `MEEKO_BROWSER=webkit`.
-const engine = process.env.MEEKO_BROWSER ?? 'chromium'
-const launch = () => {
-	if (engine === 'firefox') return firefox.launch({ headless: true })
-	if (engine === 'webkit') return webkit.launch({ headless: true })
-	assert.equal(engine, 'chromium', `unknown MEEKO_BROWSER ${engine}`)
-	return chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
-}
 
 async function visit(browser, origin, path) {
 	const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })

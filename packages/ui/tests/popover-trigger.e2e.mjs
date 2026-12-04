@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chromium, firefox, webkit } from 'playwright-core'
+import { firefox, webkit } from 'playwright-core'
 
+import { launchChromium } from './helpers/browser.mjs'
 import { createNativeApp } from './helpers/native-app.mjs'
 
 /** Firefox and WebKit run only when their Playwright builds are installed; Chrome always runs. */
 const engines = {
-	chrome: () => chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true }),
+	chrome: () => launchChromium(),
 	firefox: () => firefox.launch({ headless: true }),
 	webkit: () => webkit.launch({ headless: true }),
 }

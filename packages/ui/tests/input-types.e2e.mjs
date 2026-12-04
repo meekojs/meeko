@@ -1,8 +1,8 @@
 // <UIInput type="number" | "time" | "month">: the model is the text of the control, before and after hydrating.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chromium } from 'playwright-core'
 
+import { launchBrowser } from './helpers/browser.mjs'
 import { startForms } from './helpers/forms-app.mjs'
 
 const page = `<script lang="ts">
@@ -25,7 +25,7 @@ const period = signal('2026-11')
 
 test('UIInput number, time and month keep the text of the control in the model, before and after hydration', { timeout: 180_000 }, async (context) => {
 	const { origin } = await startForms(context, { port: 4733, page })
-	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+	const browser = await launchBrowser()
 	context.after(() => browser.close())
 	const tab = await browser.newPage()
 	const errors = []
@@ -84,7 +84,7 @@ const sizes = `<template>
 
 test('UIInput of each size is as tall as its control height token and as a UIButton of the same size', { timeout: 180_000 }, async (context) => {
 	const { origin } = await startForms(context, { port: 4734, page: sizes })
-	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+	const browser = await launchBrowser()
 	context.after(() => browser.close())
 	const tab = await browser.newPage()
 	await tab.goto(origin)
@@ -105,7 +105,7 @@ test('UIInput of each size is as tall as its control height token and as a UIBut
 
 test('UIInput xs and sm keep 12px and 14px with a fine pointer and use 16px with a coarse one, with the reveal button aligned', { timeout: 180_000 }, async (context) => {
 	const { origin } = await startForms(context, { port: 4735, page: sizes })
-	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+	const browser = await launchBrowser()
 	context.after(() => browser.close())
 	const measure = async (tab) => {
 		const font = (label) => tab.getByLabel(label).evaluate((element) => Number.parseFloat(globalThis.getComputedStyle(element).fontSize))

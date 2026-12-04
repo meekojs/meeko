@@ -71,11 +71,46 @@
 		open.value = false
 	}
 
+	/**
+	 * Where `contextmenu` comes with the button still down (Linux, macOS), Firefox light-dismisses the list when the
+	 * button goes up, as if the click had landed outside it, and WebKit does it when one list replaces another. If the
+	 * list is closed once the gesture ends, it opens again at the same place; Chromium keeps it open and nothing happens.
+	 */
+	function reopenAfterRelease(x: number, y: number): void {
+		const document = zone.value?.ownerDocument
+		const view = document?.defaultView
+		if (!document || !view) return
+		// A key or another press before the check is the user's own: Escape closed the list, and it stays closed.
+		let acted = false
+		const act = (): void => {
+			acted = true
+		}
+		const again = (): void => {
+			document.removeEventListener('pointerup', again, true)
+			document.removeEventListener('pointercancel', again, true)
+			document.addEventListener('keydown', act, true)
+			document.addEventListener('pointerdown', act, true)
+			// After the event: the browser closes the list before dispatching it, and the model learns of it in a later task.
+			view.setTimeout(() => {
+				document.removeEventListener('keydown', act, true)
+				document.removeEventListener('pointerdown', act, true)
+				const menuId = document.getElementById(anchorId)?.getAttribute('data-menu')
+				const list = menuId ? document.getElementById(menuId) : null
+				if (acted || !list || list.matches(':popover-open') || props.disabled) return
+				open.value = false
+				openAt(x, y)
+			}, 0)
+		}
+		document.addEventListener('pointerup', again, true)
+		document.addEventListener('pointercancel', again, true)
+	}
+
 	/** The right click, and the keys that the browser turns into it: the menu goes where the pointer is. */
 	function onContextMenu(event: MouseEvent): void {
 		if (props.disabled || event.defaultPrevented || (event.target as Element).closest?.(editable)) return
 		event.preventDefault()
 		openAt(event.clientX, event.clientY)
+		if (event.buttons !== 0) reopenAfterRelease(event.clientX, event.clientY)
 	}
 
 	/** The Menu key and Shift+F10: the menu goes to the element that has the focus, where there is no pointer. */
@@ -100,8 +135,11 @@
 			const now = open.value
 			untrack(() => {
 				// The popover gives the focus back to what had it, and nothing had it when the click was on the zone.
+				// Firefox leaves it on the item that was hidden until its next focus fix-up: that one is not a place either.
 				const active = document.activeElement
-				if (wasOpen && !now && (!active || active === document.body)) returnTo?.focus({ preventScroll: true })
+				const menuId = document.getElementById(anchorId)?.getAttribute('data-menu')
+				const list = menuId ? document.getElementById(menuId) : null
+				if (wasOpen && !now && (!active || active === document.body || list?.contains(active))) returnTo?.focus({ preventScroll: true })
 				wasOpen = now
 			})
 		})

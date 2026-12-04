@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright-core'
 
 import { startDevServer } from '../../../scripts/test-support/dev-server.ts'
+import { launchBrowser } from './helpers/browser.mjs'
 import { prepareDemo } from './helpers/demo.mjs'
 
 test('the appearance playground hydrates, copies its recipe and follows the theme', { timeout: 90_000 }, async (context) => {
@@ -12,7 +12,7 @@ test('the appearance playground hydrates, copies its recipe and follows the them
 	await prepareDemo()
 	const { origin, stop } = await startDevServer({ root, cli, path: '/theming', startupTimeout: 45_000 })
 	context.after(stop)
-	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+	const browser = await launchBrowser()
 	context.after(() => browser.close())
 
 	const ssr = await browser.newPage({ javaScriptEnabled: false, colorScheme: 'light' })

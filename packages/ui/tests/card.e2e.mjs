@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright-core'
 
 import { startDevServer } from '../../../scripts/test-support/dev-server.ts'
+import { launchBrowser } from './helpers/browser.mjs'
 import { chooseOption, prepareDemo } from './helpers/demo.mjs'
 
 const demo = fileURLToPath(new URL('../../../apps/ui/', import.meta.url))
@@ -15,7 +15,7 @@ test('UICard hydrates snippets, changes variant and color and supports both them
 	await prepareDemo()
 	const { origin, stop } = await startDevServer({ root: demo, cli, path: '/components/card', startupTimeout: 30_000 })
 	context.after(stop)
-	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+	const browser = await launchBrowser()
 	context.after(() => browser.close())
 	const ssr = await browser.newPage({ javaScriptEnabled: false })
 	await ssr.goto(`${origin}/components/card`)
@@ -111,7 +111,7 @@ test('UICard actionsWrap="auto" moves the actions under the title in a narrow ca
 	await prepareDemo()
 	const { origin, stop } = await startDevServer({ root: demo, cli, path: '/components/card', startupTimeout: 30_000 })
 	context.after(stop)
-	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+	const browser = await launchBrowser()
 	context.after(() => browser.close())
 	const beside = (layout) => layout.actions.left >= layout.title.right && layout.actions.top < layout.title.bottom
 	const below = (layout) => layout.actions.top >= layout.description.bottom && Math.abs(layout.actions.left - layout.title.left) < 1

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chromium } from 'playwright-core'
 
+import { browserName, launchBrowser } from './helpers/browser.mjs'
 import { createNativeApp } from './helpers/native-app.mjs'
 
 const route = "import { definePage } from '@meekojs/meeko/framework'\nexport const route = definePage({ render: 'prerender' })\n"
@@ -48,7 +48,7 @@ const page = `<script lang="ts">
 
 const pages = { 'app/pages/cards.meeko': page, 'app/pages/cards.route.ts': route }
 
-const launch = () => chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+const launch = () => launchBrowser()
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
 
@@ -216,7 +216,7 @@ async function touching(tab, errors) {
 	assert.deepEqual(errors, [])
 }
 
-test('UIHoverCard in Chromium', { timeout: 240_000 }, async (t) => {
+test(`UIHoverCard in ${browserName}`, { timeout: 240_000 }, async (t) => {
 	const { origin } = await createNativeApp(t, pages)
 	const browser = await launch()
 	t.after(() => browser.close())

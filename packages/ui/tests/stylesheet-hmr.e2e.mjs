@@ -3,10 +3,10 @@ import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright-core'
 
 import { startDevServer } from '../../../scripts/test-support/dev-server.ts'
 import { createFixture } from '../../../scripts/test-support/fixture.ts'
+import { launchBrowser } from './helpers/browser.mjs'
 
 const packageRoot = fileURLToPath(new URL('..', import.meta.url))
 /** How development links a stylesheet of the package: `/@fs/` and its real path, with a final `/`. */
@@ -132,7 +132,7 @@ for (const tokens of [undefined, { primary: 'rgb(10, 120, 30)' }]) {
 	const expected = { button: tokens ? 'rgb(10, 120, 30)' : 'rgb(103, 60, 221)', theme: 'rgb(7, 77, 7)' }
 	test(`module stylesheets stay applied through CSS hot updates ${tokens ? 'with' : 'without'} ui.tokens`, { timeout: 240_000 }, async (t) => {
 		const { root, origin } = await app(t, { tokens })
-		const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+		const browser = await launchBrowser()
 		t.after(() => browser.close())
 		const { tab, errors } = await open(browser, origin, expected)
 		assert.equal(await computed(tab, '#action', 'backgroundColor'), expected.button, 'the first paint has the stylesheet of @meekojs/ui')

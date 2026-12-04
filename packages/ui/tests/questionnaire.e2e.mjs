@@ -3,8 +3,8 @@
 // to the heading of the new question, announces the progress, skips, goes back, and ends in an editable summary.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chromium } from 'playwright-core'
 
+import { browserName, launchBrowser } from './helpers/browser.mjs'
 import { createNativeApp } from './helpers/native-app.mjs'
 
 const route = "import { definePage } from '@meekojs/meeko/framework'\nexport const route = definePage({ render: 'prerender' })\n"
@@ -40,7 +40,7 @@ const page = (attributes) => `<script lang="ts">
 </template>
 `
 
-const launch = () => chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+const launch = () => launchBrowser()
 
 async function visit(browser, origin, path, options = {}) {
 	const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...options })
@@ -76,7 +76,7 @@ const status = (tab) =>
 const next = (tab) => tab.getByRole('button', { name: 'Siguiente' })
 const answers = (tab) => tab.locator('#answers').textContent()
 
-test('UIQuestionnaire in Chromium', { timeout: 420_000 }, async (t) => {
+test(`UIQuestionnaire in ${browserName}`, { timeout: 420_000 }, async (t) => {
 	const { origin } = await createNativeApp(t, {
 		'app/pages/plain.meeko': page(''),
 		'app/pages/plain.route.ts': route,

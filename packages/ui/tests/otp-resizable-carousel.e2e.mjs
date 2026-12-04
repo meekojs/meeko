@@ -2,8 +2,8 @@
 // buttons of a carousel that scrolls with CSS scroll-snap. The same pages without JavaScript show what the platform alone does.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chromium } from 'playwright-core'
 
+import { browserName, isChromium, launchBrowser } from './helpers/browser.mjs'
 import { createNativeApp } from './helpers/native-app.mjs'
 
 const route = "import { definePage } from '@meekojs/meeko/framework'\nexport const route = definePage({ render: 'prerender' })\n"
@@ -101,7 +101,25 @@ const carouselPage = `<script lang="ts">
 </template>
 `
 
-const launch = () => chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+const launch = () => launchBrowser()
+
+/**
+ * Pastes a text into the focused input. Chromium has the clipboard permissions and gets the real paste; Firefox and WebKit
+ * refuse them in Playwright, so they get the `paste` event with the text in its `clipboardData`, which is what the handler reads.
+ */
+async function paste(tab, text) {
+	if (isChromium) {
+		await tab.evaluate((value) => globalThis.navigator.clipboard.writeText(value), text)
+		await tab.keyboard.press('Control+V')
+		return
+	}
+	await tab.evaluate((value) => {
+		// Firefox ignores the `clipboardData` of the constructor and gives the event its own: the text goes into that one.
+		const event = new globalThis.ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: new globalThis.DataTransfer() })
+		event.clipboardData.setData('text/plain', value)
+		globalThis.document.activeElement.dispatchEvent(event)
+	}, text)
+}
 
 async function visit(browser, origin, path, options = {}) {
 	const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...options })
@@ -116,7 +134,7 @@ async function visit(browser, origin, path, options = {}) {
 	return { context, errors, tab }
 }
 
-test('UIInputOTP, UIResizable and UICarousel in Chromium', { timeout: 420_000 }, async (t) => {
+test(`UIInputOTP, UIResizable and UICarousel in ${browserName}`, { timeout: 420_000 }, async (t) => {
 	const { origin } = await createNativeApp(t, {
 		'app/pages/otp.meeko': otpPage,
 		'app/pages/otp.route.ts': route,
@@ -137,7 +155,7 @@ test('UIInputOTP, UIResizable and UICarousel in Chromium', { timeout: 420_000 },
 		}, `#${id}`)
 
 	await t.test('a pasted code, with a dash and spaces, fills the boxes of the single real input and says when it is complete', async () => {
-		const { context, errors, tab } = await visit(browser, origin, '/otp', { permissions: ['clipboard-read', 'clipboard-write'] })
+		const { context, errors, tab } = await visit(browser, origin, '/otp', isChromium ? { permissions: ['clipboard-read', 'clipboard-write'] } : {})
 		assert.equal(await tab.locator('input').count(), 2 + 0, 'one input per code, never one per box')
 		const input = tab.locator('#otp')
 		assert.equal(await input.getAttribute('autocomplete'), 'one-time-code')
@@ -145,23 +163,20 @@ test('UIInputOTP, UIResizable and UICarousel in Chromium', { timeout: 420_000 },
 		assert.equal(await tab.evaluate(() => globalThis.document.querySelector('label[for="otp"]')?.textContent?.trim()), 'Código de verificación', 'the label of UIField names the real input')
 		assert.equal(await tab.evaluate(() => globalThis.getComputedStyle(globalThis.document.querySelector('#otp')).opacity), '0', 'hydrated: the input is transparent over the boxes')
 		await input.focus()
-		await tab.evaluate(() => globalThis.navigator.clipboard.writeText(' 123-456 '))
-		await tab.keyboard.press('Control+V')
+		await paste(tab, ' 123-456 ')
 		await tab.waitForFunction(() => globalThis.document.querySelector('#value')?.textContent === '123456')
 		assert.equal(await input.inputValue(), '123456', 'the dash did not eat a digit')
 		assert.deepEqual(await boxes(tab, 'otp'), { text: '123456', active: 5, selected: 0, caret: false }, 'a full code keeps the ring on its last box')
 		assert.equal(await tab.locator('#done').textContent(), '123456', 'complete was emitted once')
 		// Pasting something else over a full code replaces it.
-		await tab.evaluate(() => globalThis.navigator.clipboard.writeText('987654'))
-		await tab.keyboard.press('Control+V')
+		await paste(tab, '987654')
 		await tab.waitForFunction(() => globalThis.document.querySelector('#value')?.textContent === '987654')
 		assert.equal(await tab.locator('#done').textContent(), '123456,987654')
 		// What does not belong in a numeric code is dropped.
 		await tab.locator('#clear').click()
 		await tab.waitForFunction(() => globalThis.document.querySelector('#otp').value === '')
-		await tab.evaluate(() => globalThis.navigator.clipboard.writeText('ab12'))
 		await input.focus()
-		await tab.keyboard.press('Control+V')
+		await paste(tab, 'ab12')
 		await tab.waitForFunction(() => globalThis.document.querySelector('#value')?.textContent === '12')
 		assert.equal(await input.inputValue(), '12')
 		assert.deepEqual(errors, [])
