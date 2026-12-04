@@ -923,29 +923,51 @@ export function setModuleDevelopmentMode(dev: boolean): void {
 	developmentMode = dev
 }
 
-const resolutions = new WeakMap<object, Map<string, Promise<ResolvedModules>>>()
+const resolutions = new WeakMap<object, Map<string, { readonly generation: number; readonly pending: Promise<ResolvedModules> }>>()
+/** The pass of each project root whose module runs are current; see {@link refreshMeekoModules}. */
+const generations = new Map<string, number>()
 
 /**
- * Runs the modules of an executed configuration once per configuration object, project and
- * mode, and returns what they added. A configuration file that changes is a new object
- * (`loadMeekoConfig` imports it again), so its modules run again.
+ * Starts a new pass of the modules of `projectRoot` in this process: the next
+ * {@link resolveMeekoModules} runs them again instead of returning an earlier run.
+ *
+ * A setup reads more than `meeko.config.ts` (the catalogs of @meekojs/i18n, for example) and the
+ * configuration object only changes with that file, so a process that prepares the project more
+ * than once (the editor, a test, a script that checks twice) would otherwise write the type
+ * templates of its first run over the current ones. Call it before preparing `.meeko/types`, never
+ * between the readers of one pass (a build calls the hooks of the run it started with).
+ */
+export function refreshMeekoModules(projectRoot: string): void {
+	const root = resolve(projectRoot)
+	generations.set(root, (generations.get(root) ?? 0) + 1)
+}
+
+/**
+ * Runs the modules of an executed configuration once per configuration object, project, mode and
+ * pass ({@link refreshMeekoModules}), and returns what they added. A configuration file that
+ * changes is a new object (`loadMeekoConfig` imports it again), so its modules run again.
  */
 export function resolveMeekoModules(projectRoot: string, config: MeekoConfig, options: { readonly dev?: boolean } = {}): Promise<ResolvedModules> {
 	const root = resolve(projectRoot)
 	const dev = options.dev ?? developmentMode
+	const generation = generations.get(root) ?? 0
 	let byKey = resolutions.get(config)
 	if (!byKey) {
 		byKey = new Map()
 		resolutions.set(config, byKey)
 	}
 	const key = `${dev ? 'dev' : 'build'}\0${root}`
-	let pending = byKey.get(key)
+	const cached = byKey.get(key)
+	// A run of an earlier pass is replaced, not kept beside the new one.
+	let pending = cached?.generation === generation ? cached.pending : undefined
 	if (!pending) {
-		pending = runModules(root, config, dev)
-		byKey.set(key, pending)
+		const run = runModules(root, config, dev)
+		pending = run
+		const entry = { generation, pending: run }
+		byKey.set(key, entry)
 		// A failed setup is retried by the next caller, after the cause is fixed.
-		pending.catch(() => {
-			if (byKey.get(key) === pending) byKey.delete(key)
+		run.catch(() => {
+			if (byKey.get(key) === entry) byKey.delete(key)
 		})
 	}
 	return pending
