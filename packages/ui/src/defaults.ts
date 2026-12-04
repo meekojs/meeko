@@ -3,11 +3,14 @@
 // read the validated defaults, never this table, so the browser does not get every variant.
 import type { UIDefaults } from './app/types/config'
 
+import { accordionTheme } from './app/components/Accordion/theme'
 import { alertTheme } from './app/components/Alert/theme'
+import { aspectRatioTheme } from './app/components/AspectRatio/theme'
 import { avatarTheme } from './app/components/Avatar/theme'
 import { badgeTheme } from './app/components/Badge/theme'
 import { breadcrumbTheme } from './app/components/Breadcrumb/theme'
 import { buttonTheme } from './app/components/Button/theme'
+import { buttonGroupTheme } from './app/components/ButtonGroup/theme'
 import { cardTheme } from './app/components/Card/theme'
 import { checkboxTheme } from './app/components/Checkbox/theme'
 import { codeBlockTheme } from './app/components/CodeBlock/theme'
@@ -27,6 +30,10 @@ import { headerTheme } from './app/components/Header/theme'
 import { hintTheme } from './app/components/Hint/theme'
 import { iconButtonTheme } from './app/components/IconButton/theme'
 import { inputTheme } from './app/components/Input/theme'
+import { inputGroupTheme } from './app/components/InputGroup/theme'
+import { itemGroupTheme } from './app/components/Item/Group/theme'
+import { itemTheme } from './app/components/Item/theme'
+import { kbdTheme } from './app/components/Kbd/theme'
 import { layoutDefaultTheme } from './app/components/Layout/Default/theme'
 import { linkCardTheme } from './app/components/LinkCard/theme'
 import { localeSuggestionTheme } from './app/components/LocaleSuggestion/theme'
@@ -40,11 +47,14 @@ import { pageHeaderTheme } from './app/components/PageHeader/theme'
 import { pageNavigationTheme } from './app/components/PageNavigation/theme'
 import { paginationTheme } from './app/components/Pagination/theme'
 import { radioGroupTheme } from './app/components/RadioGroup/theme'
+import { scrollAreaTheme } from './app/components/ScrollArea/theme'
 import { segmentedControlTheme } from './app/components/SegmentedControl/theme'
 import { selectTheme } from './app/components/Select/theme'
+import { separatorTheme } from './app/components/Separator/theme'
 import { skeletonTheme } from './app/components/Skeleton/theme'
 import { sliderTheme } from './app/components/Slider/theme'
 import { sparklineTheme } from './app/components/Sparkline/theme'
+import { spinnerTheme } from './app/components/Spinner/theme'
 import { statTheme } from './app/components/Stat/theme'
 import { switchTheme } from './app/components/Switch/theme'
 import { tableTheme } from './app/components/Table/theme'
@@ -53,6 +63,8 @@ import { tabsTheme } from './app/components/Tabs/theme'
 import { textareaTheme } from './app/components/Textarea/theme'
 import { themeToggleTheme } from './app/components/ThemeToggle/theme'
 import { toastTheme } from './app/components/Toast/theme'
+import { toggleTheme } from './app/components/Toggle/theme'
+import { toggleGroupTheme } from './app/components/ToggleGroup/theme'
 import { markdownEditorTheme } from './editor/components/MarkdownEditor/theme'
 
 /** The part of a tv() that the validation reads. */
@@ -87,11 +99,14 @@ const action = { look: buttonTheme, variants: buttonChoices } as const
 const inputChoices = buttonChoices
 
 const components = {
+	accordion: { look: accordionTheme, variants: ['layout'] },
 	alert: { look: alertTheme },
+	aspectRatio: { look: aspectRatioTheme, variants: ['radius'] },
 	avatar: { look: avatarTheme, variants: ['size', 'variant', 'color', 'radius'] },
 	badge: { look: badgeTheme, variants: ['variant', 'color', 'radius'] },
 	breadcrumb: { look: breadcrumbTheme },
 	button: action,
+	buttonGroup: { look: buttonGroupTheme },
 	card: { look: cardTheme, variants: ['variant', 'color', 'radius', 'elevation', 'padding', 'actionsWrap'], props: { density: ['compact', 'normal', 'comfortable'] } },
 	checkbox: { look: checkboxTheme },
 	codeBlock: { look: codeBlockTheme },
@@ -110,7 +125,11 @@ const components = {
 	header: { look: headerTheme },
 	hint: { look: hintTheme },
 	iconButton: { look: iconButtonTheme, variants: buttonChoices },
+	inputGroup: { look: inputGroupTheme },
 	input: { look: inputTheme, variants: inputChoices },
+	kbd: { look: kbdTheme, variants: ['size'] },
+	item: { look: itemTheme, variants: ['variant', 'size'] },
+	itemGroup: { look: itemGroupTheme, variants: ['layout'] },
 	layoutDefault: { look: layoutDefaultTheme },
 	link: action,
 	linkCard: { look: linkCardTheme, variants: ['variant', 'color', 'radius', 'elevation'] },
@@ -128,11 +147,14 @@ const components = {
 	popover: {},
 	prose: {},
 	radioGroup: { look: radioGroupTheme },
+	scrollArea: { look: scrollAreaTheme, variants: ['orientation', 'maxHeight'] },
 	segmentedControl: { look: segmentedControlTheme, variants: ['size'] },
 	select: { look: selectTheme },
+	separator: { look: separatorTheme },
 	skeleton: { look: skeletonTheme },
 	slider: { look: sliderTheme },
 	sparkline: { look: sparklineTheme },
+	spinner: { look: spinnerTheme, variants: ['size', 'color'] },
 	stat: { look: statTheme },
 	switch: { look: switchTheme },
 	table: { look: tableTheme, variants: ['density'] },
@@ -141,6 +163,8 @@ const components = {
 	textarea: { look: textareaTheme },
 	themeToggle: { look: themeToggleTheme },
 	toast: { look: toastTheme, noClass: true },
+	toggle: { look: toggleTheme, variants: buttonChoices },
+	toggleGroup: { look: toggleGroupTheme, variants: buttonChoices },
 	tooltip: {},
 } satisfies { readonly [K in keyof Required<UIDefaults>]: Entry & Choices<K> }
 

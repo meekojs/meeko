@@ -1,0 +1,27 @@
+{
+	"toggle": {
+		"title": "Toggle",
+		"description": "Botón de dos estados, pulsado o suelto, con modelo booleano.",
+		"intro": "Un botón de dos estados: <code>button</code> con <code>aria-pressed</code> cuyo estado es el modelo <code>pressed</code> (<code>model:pressed=\"bold\"</code>). Es para una opción que se activa y se desactiva sobre algo que ya está ahí, como la negrita de un texto o un filtro; un ajuste que se aplica al instante es un <switch>UISwitch</switch>, y una opción de un formulario, una casilla. Tiene el aspecto de un <button>UIButton</button> (<code>variant</code>, <code>color</code>, <code>size</code> y <code>radius</code>), discreto por defecto: <code>ghost</code> y <code>neutral</code>, y pulsado toma el acento de la superficie. Para varios seguidos, <toggleGroup>UIToggleGroup</toggleGroup>.",
+		"usage": {
+			"title": "Uso",
+			"bold": "Negrita",
+			"star": "Favorito",
+			"on": "sí",
+			"off": "no",
+			"status": "Negrita: {bold}. Favorito: {star}."
+		},
+		"appearance": {
+			"title": "Aspecto, tamaños y color",
+			"text": "El aspecto es el de un botón, con su misma receta: el estado pulsado se lee de <code>aria-pressed</code>, así que no hay clases que cambiar. Las cuatro variantes siguientes comparten un mismo modelo para verlas pulsadas y sueltas a la vez; <code>solid</code> pulsado oscurece su fondo en lugar de pintar el suave.",
+			"small": "Pequeño",
+			"danger": "Me gusta",
+			"disabled": "Deshabilitado"
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Es un <code>button</code> nativo: se enfoca con <code>Tab</code> y se activa con <code>Espacio</code> o <code>Intro</code>. <code>aria-pressed</code> anuncia el estado («pulsado», «no pulsado»), así que el nombre no debe cambiar al activarlo: «Negrita», no «Quitar negrita». Antes de hidratar ya pinta el <code>aria-pressed</code> correcto, pero sin JavaScript no puede cambiar. Con sólo un icono (<code>iconOnly</code>) <code>ariaLabel</code> es obligatorio, y el icono lleva <code>aria-hidden</code>."
+		},
+		"types": "Los tipos <code>UIToggleProps</code> y <code>UIToggleVariant</code> se exportan desde <code>@meekojs/ui/runtime</code>, y la receta <code>toggleTheme</code>, desde <code>@meekojs/ui/theme</code>. Sus valores por aplicación están en <code>ui.defaults.toggle</code>."
+	}
+}

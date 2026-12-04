@@ -1,0 +1,95 @@
+<script lang="ts">
+	import { kbdEnglishExamples, kbdExamples } from '../../utils/examples/kbd'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? kbdEnglishExamples : kbdExamples
+	const related = [
+		{ href: '/components/command-palette', label: 'CommandPalette' },
+		{ href: '/components/menu', label: 'Menu' },
+		{ href: '/components/tooltip', label: 'Tooltip' },
+	] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UIKbd"
+		bind:title="t('kbd.title')"
+		bind:description="t('kbd.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText key="kbd.intro" />
+		</p>
+		<h2 id="usage">{t('kbd.usage.title')}</h2>
+		<DocsPreview layout="stack">
+			<p>
+				{t('kbd.usage.press')}
+				<UIKbd>
+					<snippet name="default">Esc</snippet>
+				</UIKbd>
+				{t('kbd.usage.close')}
+			</p>
+			<p>
+				{t('kbd.usage.open')}
+				<UIKbd bind:keys="['Ctrl', 'K']" />
+				{t('kbd.usage.search')}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.kbd" />
+		<h2 id="combination">{t('kbd.combination.title')}</h2>
+		<p>
+			<DocsText key="kbd.combination.intro" />
+		</p>
+		<DocsPreview>
+			<UIKbd bind:keys="['⌘', 'K']" />
+			<UIKbd bind:keys="['Ctrl', 'Shift', 'P']" />
+			<UIKbd
+				bind:keys="['g', 'i']"
+				bind:separator="t('kbd.combination.then')"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.combination" />
+		<h2 id="sizes">{t('kbd.sizes.title')}</h2>
+		<p>
+			<DocsText key="kbd.sizes.intro" />
+		</p>
+		<DocsPreview>
+			<UIKbd
+				size="sm"
+				bind:keys="['Ctrl', 'S']"
+			/>
+			<UIKbd bind:keys="['Ctrl', 'S']" />
+		</DocsPreview>
+		<h2 id="context">{t('kbd.context.title')}</h2>
+		<p>
+			<DocsText key="kbd.context.intro" />
+		</p>
+		<DocsPreview>
+			<UIButton
+				variant="outline"
+				color="neutral"
+			>
+				{t('kbd.context.search')}
+				<UIKbd
+					size="sm"
+					bind:keys="['⌘', 'K']"
+				/>
+			</UIButton>
+			<UITooltip>
+				<snippet name="trigger">{t('kbd.context.trigger')}</snippet>
+				{t('kbd.context.save')}
+				<UIKbd
+					size="sm"
+					bind:keys="['Ctrl', 'S']"
+				/>
+			</UITooltip>
+		</DocsPreview>
+		<DocsCode bind:code="code.context" />
+		<h2 id="accessibility">{t('kbd.a11y.title')}</h2>
+		<p>
+			<DocsText key="kbd.a11y.text" />
+		</p>
+	</ComponentPage>
+</template>

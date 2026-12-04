@@ -1,0 +1,33 @@
+<script lang="ts">
+	// <UISpinner>: the ring of a busy button, on its own. A `role="status"` named by `label` (by default the
+	// `feedback.loading` message), or `aria-hidden` with `decorative`. Its look is Spinner/theme.
+	import { computed } from '@meekojs/meeko'
+
+	import type { UISpinnerProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { uiMessages } from '../../utils/messages'
+	import { spinnerTheme } from './theme'
+
+	const props = defineProps<UISpinnerProps>()
+
+	const theme = uiTheme('spinner', () => props)
+
+	const text = uiMessages().feedback
+
+	const classes = computed(() =>
+		spinnerTheme({
+			size: props.size ?? theme.defaults?.size,
+			color: props.color ?? theme.defaults?.color,
+		}),
+	)
+</script>
+
+<template>
+	<span
+		bind:role="props.decorative ? undefined : 'status'"
+		bind:aria-label="props.decorative ? undefined : (props.label ?? text.loading)"
+		bind:aria-hidden="props.decorative ? 'true' : undefined"
+		bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
+	/>
+</template>

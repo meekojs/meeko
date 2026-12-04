@@ -21,6 +21,7 @@
 	<details
 		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
 		bind:open="props.open"
+		bind:name="props.name"
 	>
 		<summary bind:class="classes.summary({ class: theme.ui.summary })">
 			{props.summary}

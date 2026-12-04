@@ -1,0 +1,142 @@
+<script lang="ts">
+	import { toggleGroupEnglishExamples, toggleGroupExamples } from '../../utils/examples/toggle-group'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? toggleGroupEnglishExamples : toggleGroupExamples
+
+	const align = signal<string | undefined>('left')
+	const alignItems = [
+		{ value: 'left', label: t('toggleGroup.align.left'), icon: 'M2.5 4.5h11M2.5 8h7M2.5 11.5h9' },
+		{ value: 'center', label: t('toggleGroup.align.center'), icon: 'M2.5 4.5h11M4.5 8h7M3.5 11.5h9' },
+		{ value: 'right', label: t('toggleGroup.align.right'), icon: 'M2.5 4.5h11M6.5 8h7M4.5 11.5h9' },
+	]
+	const formats = signal<string[]>(['bold'])
+	const formatItems = [
+		{ value: 'bold', label: t('toggleGroup.formats.bold') },
+		{ value: 'italic', label: t('toggleGroup.formats.italic') },
+		{ value: 'underline', label: t('toggleGroup.formats.underline') },
+		{ value: 'strike', label: t('toggleGroup.formats.strike'), disabled: true },
+	]
+	const view = signal<string | undefined>('list')
+	const viewItems = [
+		{ value: 'list', label: t('toggleGroup.view.list') },
+		{ value: 'grid', label: t('toggleGroup.view.grid') },
+		{ value: 'board', label: t('toggleGroup.view.board') },
+	]
+	const tone = signal<string | undefined>('soft')
+	const toneItems = [
+		{ value: 'soft', label: 'soft' },
+		{ value: 'solid', label: 'solid' },
+	]
+	const related = [
+		{ href: '/components/toggle', label: 'Toggle' },
+		{ href: '/components/segmented-control', label: 'SegmentedControl' },
+		{ href: '/components/button-group', label: 'ButtonGroup' },
+		{ href: '/components/tabs', label: 'Tabs' },
+	] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UIToggleGroup"
+		bind:title="t('toggleGroup.title')"
+		bind:description="t('toggleGroup.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="toggleGroup.intro"
+				bind:links="{ toggle: '/components/toggle', segmented: '/components/segmented-control' }"
+			/>
+		</p>
+		<h2 id="single">{t('toggleGroup.single.title')}</h2>
+		<p>
+			<DocsText key="toggleGroup.single.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIToggleGroup
+				id="toggle-group-align"
+				iconOnly
+				model:value="align"
+				bind:label="t('toggleGroup.align.label')"
+				bind:items="alignItems"
+			/>
+			<p
+				id="toggle-group-align-status"
+				class="docs-status"
+				role="status"
+			>
+				{t('toggleGroup.single.status', { value: align.value ?? t('toggleGroup.single.none') })}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.single" />
+		<h2 id="multiple">{t('toggleGroup.multiple.title')}</h2>
+		<p>
+			<DocsText key="toggleGroup.multiple.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIToggleGroup
+				id="toggle-group-formats"
+				type="multiple"
+				model:value="formats"
+				bind:label="t('toggleGroup.formats.label')"
+				bind:items="formatItems"
+			/>
+			<p
+				id="toggle-group-formats-status"
+				class="docs-status"
+				role="status"
+			>
+				{t('toggleGroup.multiple.status', { count: formats.value.length })}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.multiple" />
+		<h2 id="appearance">{t('toggleGroup.appearance.title')}</h2>
+		<p>
+			<DocsText key="toggleGroup.appearance.text" />
+		</p>
+		<DocsPreview>
+			<UIToggleGroup
+				id="toggle-group-view"
+				required
+				orientation="vertical"
+				size="sm"
+				model:value="view"
+				bind:label="t('toggleGroup.view.label')"
+				bind:items="viewItems"
+			/>
+			<UIToggleGroup
+				variant="soft"
+				color="primary"
+				radius="full"
+				model:value="tone"
+				bind:label="t('toggleGroup.appearance.tone')"
+				bind:items="toneItems"
+			/>
+			<UIToggleGroup
+				variant="ghost"
+				disabled
+				model:value="tone"
+				bind:label="t('toggleGroup.appearance.disabled')"
+				bind:items="toneItems"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.appearance" />
+		<h2 id="segmented">{t('toggleGroup.versus.title')}</h2>
+		<p>
+			<DocsText
+				key="toggleGroup.versus.text"
+				bind:links="{ segmented: '/components/segmented-control', tabs: '/components/tabs' }"
+			/>
+		</p>
+		<h2 id="accessibility">{t('toggleGroup.a11y.title')}</h2>
+		<p>
+			<DocsText key="toggleGroup.a11y.text" />
+		</p>
+		<p>
+			<DocsText key="toggleGroup.types" />
+		</p>
+	</ComponentPage>
+</template>

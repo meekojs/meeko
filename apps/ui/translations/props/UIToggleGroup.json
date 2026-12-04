@@ -1,0 +1,62 @@
+{
+	"items": {
+		"es": "Los conmutadores, en orden.",
+		"en": "The toggles, in order."
+	},
+	"type": {
+		"es": "`single` (uno como máximo, por defecto) o `multiple` (cualquier número). Decide el tipo del modelo.",
+		"en": "`single` (at most one, the default) or `multiple` (any number). It decides the type of the model."
+	},
+	"required": {
+		"es": "Con `type=\"single\"`, pulsar el elegido no lo suelta: siempre queda uno elegido tras la primera elección.",
+		"en": "With `type=\"single\"`, pressing the chosen one does not release it: one always stays chosen after the first choice."
+	},
+	"orientation": {
+		"es": "Dirección del grupo y de las flechas del teclado: `horizontal` (por defecto) o `vertical`.",
+		"en": "Direction of the group and of the arrow keys: `horizontal` (the default) or `vertical`."
+	},
+	"disabled": {
+		"es": "Desactiva todos los conmutadores.",
+		"en": "Disables every toggle."
+	},
+	"iconOnly": {
+		"es": "Muestra sólo el icono de los ítems que lo tienen: su `label` es su nombre accesible.",
+		"en": "Shows only the icon of the items that have one: their `label` is their accessible name."
+	},
+	"variant": {
+		"es": "Tratamiento visual de los conmutadores; `\"outline\"` por defecto.",
+		"en": "Visual treatment of the toggles; `\"outline\"` by default."
+	},
+	"color": {
+		"es": "Color de los conmutadores; `\"neutral\"` por defecto, que pulsado toma el acento de la superficie.",
+		"en": "Color of the toggles; `\"neutral\"` by default, which when pressed takes the accent of the surface."
+	},
+	"size": {
+		"es": "Tamaño de los conmutadores, de `xs` a `xl`; `\"md\"` por defecto.",
+		"en": "Size of the toggles, from `xs` to `xl`; `\"md\"` by default."
+	},
+	"radius": {
+		"es": "Radio de los extremos del grupo, de `none` a `full`; `\"md\"` por defecto.",
+		"en": "Radius of the ends of the group, from `none` to `full`; `\"md\"` by default."
+	},
+	"id": {
+		"es": "`id` del elemento raíz.",
+		"en": "`id` of the root element."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `base`, `item`, `icon`.",
+		"en": "Additional classes of each slot: `base`, `item`, `icon`."
+	},
+	"label": {
+		"es": "Nombre accesible del grupo: su `aria-label`.",
+		"en": "Accessible name of the group: its `aria-label`."
+	},
+	"labelledBy": {
+		"es": "`id` de un título visible que nombra al grupo: su `aria-labelledby`.",
+		"en": "`id` of a visible title that names the group: its `aria-labelledby`."
+	}
+}

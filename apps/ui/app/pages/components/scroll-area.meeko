@@ -1,0 +1,103 @@
+<script lang="ts">
+	import { scrollAreaEnglishExamples as englishExamples, scrollAreaExamples as examples } from '../../utils/examples/scroll-area'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const related = [
+		{ href: '/components/table', label: 'Table' },
+		{ href: '/components/code-block', label: 'CodeBlock' },
+		{ href: '/components/card', label: 'Card' },
+		{ href: '/components/popover', label: 'Popover' },
+	] as const
+
+	const entries = Array.from({ length: 24 }, (_, index) => t('scrollArea.demo.entry', { number: String(24 - index) }))
+	const heights = ['sm', 'md', 'lg'] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UIScrollArea"
+		bind:title="t('scrollArea.title')"
+		bind:description="t('scrollArea.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText key="scrollArea.intro" />
+		</p>
+		<h2 id="usage">{t('scrollArea.usage.title')}</h2>
+		<p>
+			<DocsText key="scrollArea.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIScrollArea
+				maxHeight="md"
+				class="rounded-md border border-ui-border p-3"
+				bind:label="t('scrollArea.demo.label')"
+			>
+				<p
+					each:of="entries"
+					each:as="entry"
+					each:key="entry"
+				>
+					{entry}
+				</p>
+			</UIScrollArea>
+		</DocsPreview>
+		<DocsCode bind:code="code.scrollArea" />
+		<h2 id="orientation">{t('scrollArea.orientation.title')}</h2>
+		<p>
+			<DocsText key="scrollArea.orientation.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIScrollArea
+				orientation="horizontal"
+				class="rounded-md border border-ui-border"
+				bind:label="t('scrollArea.demo.wideLabel')"
+			>
+				<p
+					class="p-3"
+					style="inline-size: 60rem"
+				>
+					{t('scrollArea.demo.wide')}
+				</p>
+			</UIScrollArea>
+		</DocsPreview>
+		<DocsCode bind:code="code.horizontal" />
+		<h2 id="height">{t('scrollArea.height.title')}</h2>
+		<p>
+			<DocsText key="scrollArea.height.text" />
+		</p>
+		<DocsPreview>
+			<UIScrollArea
+				each:of="heights"
+				each:as="height"
+				each:key="height"
+				class="w-40 rounded-md border border-ui-border p-3"
+				bind:maxHeight="height"
+				bind:label="height"
+			>
+				<p
+					each:of="entries"
+					each:as="entry"
+					each:key="entry"
+				>
+					{entry}
+				</p>
+			</UIScrollArea>
+		</DocsPreview>
+		<h2 id="scrollbar">{t('scrollArea.scrollbar.title')}</h2>
+		<p>
+			<DocsText key="scrollArea.scrollbar.text" />
+		</p>
+		<DocsCode bind:code="code.tokens" />
+		<h2 id="accessibility">{t('scrollArea.a11y.title')}</h2>
+		<p>
+			<DocsText key="scrollArea.a11y.text" />
+		</p>
+		<p>
+			<DocsText key="scrollArea.types" />
+		</p>
+	</ComponentPage>
+</template>

@@ -1,0 +1,292 @@
+<script lang="ts">
+	/* eslint-disable meeko/prefer-ui-components -- El ejemplo del estado con un <select> nativo es justamente el que muestra que el grupo envuelve también ese control. */
+	import { inputGroupEnglishExamples, inputGroupExamples } from '../../utils/examples/input-group'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? inputGroupEnglishExamples : inputGroupExamples
+
+	const site = signal('meekojs.com')
+	const price = signal('49')
+	const query = signal('')
+	const password = signal('')
+	const message = signal('')
+	const link = signal('https://meekojs.com/ui')
+	const country = signal('es')
+	const related = [
+		{ href: '/components/field', label: 'Field' },
+		{ href: '/components/input', label: 'Input' },
+		{ href: '/components/textarea', label: 'Textarea' },
+		{ href: '/components/button-group', label: 'ButtonGroup' },
+	] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UIInputGroup"
+		bind:title="t('inputGroup.title')"
+		bind:description="t('inputGroup.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="inputGroup.intro"
+				bind:links="{ input: '/components/input', textarea: '/components/textarea', field: '/components/field' }"
+			/>
+		</p>
+		<h2 id="text">{t('inputGroup.text.title')}</h2>
+		<p>
+			<DocsText key="inputGroup.text.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIField
+				id="group-site"
+				bind:label="t('inputGroup.text.site')"
+			>
+				<snippet
+					name="default"
+					params="id"
+				>
+					<UIInputGroup>
+						<snippet name="start"><span id="group-site-prefix">https://</span></snippet>
+						<UIInput
+							name="site"
+							describedBy="group-site-prefix"
+							model="site"
+							bind:id="id"
+						/>
+						<snippet name="end"><span>.com</span></snippet>
+					</UIInputGroup>
+				</snippet>
+			</UIField>
+			<UIField
+				id="group-price"
+				bind:label="t('inputGroup.text.price')"
+			>
+				<snippet
+					name="default"
+					params="id"
+				>
+					<UIInputGroup class="max-w-xs">
+						<snippet name="start"><span aria-hidden="true">€</span></snippet>
+						<UIInput
+							type="number"
+							name="price"
+							describedBy="group-price-unit"
+							model="price"
+							bind:id="id"
+						/>
+						<snippet name="end"><span id="group-price-unit">EUR</span></snippet>
+					</UIInputGroup>
+				</snippet>
+			</UIField>
+		</DocsPreview>
+		<DocsCode bind:code="code.text" />
+		<h2 id="actions">{t('inputGroup.actions.title')}</h2>
+		<p>
+			<DocsText
+				key="inputGroup.actions.text"
+				bind:links="{ iconButton: '/components/icon-button', copyButton: '/components/copy-button' }"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<UIField
+				id="group-search"
+				bind:label="t('inputGroup.actions.search')"
+			>
+				<snippet
+					name="default"
+					params="id"
+				>
+					<UIInputGroup>
+						<snippet name="start"><UIIcon name="lucide:search" /></snippet>
+						<UIInput
+							type="search"
+							name="q"
+							model="query"
+							bind:id="id"
+							bind:placeholder="t('inputGroup.actions.placeholder')"
+						/>
+						<snippet name="end">
+							<UIButton
+								size="xs"
+								bind:disabled="query.value === ''"
+							>
+								{t('inputGroup.actions.submit')}
+							</UIButton>
+						</snippet>
+					</UIInputGroup>
+				</snippet>
+			</UIField>
+			<UIField
+				id="group-link"
+				bind:label="t('inputGroup.actions.link')"
+			>
+				<snippet
+					name="default"
+					params="id"
+				>
+					<UIInputGroup>
+						<UIInput
+							readonly
+							model="link"
+							bind:id="id"
+						/>
+						<snippet name="end">
+							<UICopyButton
+								iconOnly
+								size="xs"
+								bind:value="link.value"
+								bind:label="t('inputGroup.actions.copy')"
+							/>
+						</snippet>
+					</UIInputGroup>
+				</snippet>
+			</UIField>
+			<UIField
+				id="group-password"
+				bind:label="t('inputGroup.actions.password')"
+			>
+				<snippet
+					name="default"
+					params="id"
+				>
+					<UIInputGroup>
+						<snippet name="start"><UIIcon name="lucide:lock" /></snippet>
+						<UIInput
+							reveal
+							type="password"
+							name="password"
+							autocomplete="new-password"
+							model="password"
+							bind:id="id"
+						/>
+					</UIInputGroup>
+				</snippet>
+			</UIField>
+		</DocsPreview>
+		<DocsCode bind:code="code.actions" />
+		<h2 id="rows">{t('inputGroup.rows.title')}</h2>
+		<p>
+			<DocsText key="inputGroup.rows.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIField
+				id="group-message"
+				bind:label="t('inputGroup.rows.message')"
+				bind:counter="message.value.length + '/280'"
+			>
+				<snippet
+					name="default"
+					params="id, describedBy"
+				>
+					<UIInputGroup>
+						<snippet name="top">
+							<span>{t('inputGroup.rows.top')}</span>
+						</snippet>
+						<UITextarea
+							model="message"
+							bind:id="id"
+							bind:describedBy="describedBy"
+							bind:maxlength="280"
+						/>
+						<snippet name="bottom">
+							<UIIconButton
+								size="sm"
+								icon="check"
+								bind:label="t('inputGroup.rows.attach')"
+							/>
+							<UIButton
+								size="sm"
+								class="ms-auto"
+								bind:disabled="message.value === ''"
+							>
+								{t('inputGroup.rows.send')}
+							</UIButton>
+						</snippet>
+					</UIInputGroup>
+				</snippet>
+			</UIField>
+		</DocsPreview>
+		<DocsCode bind:code="code.rows" />
+		<h2 id="states">{t('inputGroup.states.title')}</h2>
+		<p>
+			<DocsText key="inputGroup.states.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIField
+				id="group-invalid"
+				bind:label="t('inputGroup.states.invalid')"
+				bind:error="t('inputGroup.states.error')"
+			>
+				<snippet
+					name="default"
+					params="id, describedBy"
+				>
+					<UIInputGroup size="sm">
+						<snippet name="start"><span id="group-invalid-prefix">https://</span></snippet>
+						<UIInput
+							size="sm"
+							name="invalid"
+							invalid
+							bind:id="id"
+							bind:describedBy="describedBy"
+						/>
+					</UIInputGroup>
+				</snippet>
+			</UIField>
+			<UIField
+				id="group-disabled"
+				bind:label="t('inputGroup.states.disabled')"
+			>
+				<snippet
+					name="default"
+					params="id"
+				>
+					<UIInputGroup>
+						<snippet name="start"><UIIcon name="lucide:lock" /></snippet>
+						<UIInput
+							disabled
+							name="disabled"
+							bind:id="id"
+						/>
+					</UIInputGroup>
+				</snippet>
+			</UIField>
+			<UIField
+				id="group-country"
+				bind:label="t('inputGroup.states.country')"
+			>
+				<snippet
+					name="default"
+					params="id"
+				>
+					<UIInputGroup class="max-w-xs">
+						<snippet name="start"><UIIcon name="lucide:globe" /></snippet>
+						<select
+							name="country"
+							model="country"
+							bind:id="id"
+						>
+							<option value="es">{t('inputGroup.states.spain')}</option>
+							<option value="mx">{t('inputGroup.states.mexico')}</option>
+							<option value="ar">{t('inputGroup.states.argentina')}</option>
+						</select>
+					</UIInputGroup>
+				</snippet>
+			</UIField>
+		</DocsPreview>
+		<DocsCode bind:code="code.states" />
+		<h2 id="accessibility">{t('inputGroup.a11y.title')}</h2>
+		<p>
+			<DocsText
+				key="inputGroup.a11y.text"
+				bind:links="{ buttonGroup: '/components/button-group' }"
+			/>
+		</p>
+		<p>
+			<DocsText key="inputGroup.types" />
+		</p>
+	</ComponentPage>
+</template>

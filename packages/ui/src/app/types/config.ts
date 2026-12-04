@@ -1,11 +1,14 @@
 import type { VariantProps } from 'tailwind-variants/lite'
 
 import type { markdownEditorTheme } from '../../editor/components/MarkdownEditor/theme'
+import type { accordionTheme } from '../components/Accordion/theme'
 import type { alertTheme } from '../components/Alert/theme'
+import type { aspectRatioTheme } from '../components/AspectRatio/theme'
 import type { avatarTheme } from '../components/Avatar/theme'
 import type { badgeTheme } from '../components/Badge/theme'
 import type { breadcrumbTheme } from '../components/Breadcrumb/theme'
 import type { buttonTheme } from '../components/Button/theme'
+import type { buttonGroupTheme } from '../components/ButtonGroup/theme'
 import type { cardTheme } from '../components/Card/theme'
 import type { checkboxTheme } from '../components/Checkbox/theme'
 import type { codeBlockTheme } from '../components/CodeBlock/theme'
@@ -25,6 +28,10 @@ import type { headerTheme } from '../components/Header/theme'
 import type { hintTheme } from '../components/Hint/theme'
 import type { iconButtonTheme } from '../components/IconButton/theme'
 import type { inputTheme } from '../components/Input/theme'
+import type { inputGroupTheme } from '../components/InputGroup/theme'
+import type { itemGroupTheme } from '../components/Item/Group/theme'
+import type { itemTheme } from '../components/Item/theme'
+import type { kbdTheme } from '../components/Kbd/theme'
 import type { layoutDefaultTheme } from '../components/Layout/Default/theme'
 import type { linkCardTheme } from '../components/LinkCard/theme'
 import type { localeSuggestionTheme } from '../components/LocaleSuggestion/theme'
@@ -38,11 +45,14 @@ import type { pageHeaderTheme } from '../components/PageHeader/theme'
 import type { pageNavigationTheme } from '../components/PageNavigation/theme'
 import type { paginationTheme } from '../components/Pagination/theme'
 import type { radioGroupTheme } from '../components/RadioGroup/theme'
+import type { scrollAreaTheme } from '../components/ScrollArea/theme'
 import type { segmentedControlTheme } from '../components/SegmentedControl/theme'
 import type { selectTheme } from '../components/Select/theme'
+import type { separatorTheme } from '../components/Separator/theme'
 import type { skeletonTheme } from '../components/Skeleton/theme'
 import type { sliderTheme } from '../components/Slider/theme'
 import type { sparklineTheme } from '../components/Sparkline/theme'
+import type { spinnerTheme } from '../components/Spinner/theme'
 import type { statTheme } from '../components/Stat/theme'
 import type { switchTheme } from '../components/Switch/theme'
 import type { tableTheme } from '../components/Table/theme'
@@ -51,6 +61,8 @@ import type { tabsTheme } from '../components/Tabs/theme'
 import type { textareaTheme } from '../components/Textarea/theme'
 import type { themeToggleTheme } from '../components/ThemeToggle/theme'
 import type { toastTheme } from '../components/Toast/theme'
+import type { toggleTheme } from '../components/Toggle/theme'
+import type { toggleGroupTheme } from '../components/ToggleGroup/theme'
 import type { UIDensity } from './forms'
 import type { UIMessageOverrides } from './messages'
 import type { UIVariantSlots } from './theme'
@@ -134,7 +146,14 @@ type UIActionDefaults = UIComponentDefaults<typeof buttonTheme, Pick<VariantProp
  * ```
  */
 export interface UIDefaults {
+	/**
+	 * `UIAccordion`: `class` llega al elemento raíz, y `layout` (`divided` o `card`) es su valor de base.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly accordion?: UIComponentDefaults<typeof accordionTheme, Pick<VariantProps<typeof accordionTheme>, 'layout'>>
 	readonly alert?: UIComponentDefaults<typeof alertTheme>
+	readonly aspectRatio?: UIComponentDefaults<typeof aspectRatioTheme, Pick<VariantProps<typeof aspectRatioTheme>, 'radius'>>
 	/**
 	 * `UIAvatar`: `class` llega a la caja, y `size`, `variant`, `color` y `radius` son sus valores de base.
 	 *
@@ -150,6 +169,12 @@ export interface UIDefaults {
 	readonly badge?: UIComponentDefaults<typeof badgeTheme, Pick<VariantProps<typeof badgeTheme>, 'color' | 'radius' | 'variant'>>
 	readonly breadcrumb?: UIComponentDefaults<typeof breadcrumbTheme>
 	readonly button?: UIActionDefaults
+	/**
+	 * `UIButtonGroup`: `class` llega al `role="group"`, como la prop de la instancia.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly buttonGroup?: UIComponentDefaults<typeof buttonGroupTheme>
 	/** `UICard`: `variant`, `color`, `radius`, `elevation` y `padding` son valores de base de su receta (`cardTheme`). */
 	readonly card?: UIComponentDefaults<
 		typeof cardTheme,
@@ -203,6 +228,25 @@ export interface UIDefaults {
 	readonly iconButton?: UIComponentDefaults<typeof iconButtonTheme, Pick<VariantProps<typeof iconButtonTheme>, UIActionChoices>>
 	/** `UIInput`: `class` llega al `<input>`, y `variant`, `color`, `size` y `radius` son sus valores de base. */
 	readonly input?: UIComponentDefaults<typeof inputTheme, Pick<VariantProps<typeof inputTheme>, UIActionChoices>>
+	/**
+	 * `UIInputGroup`: `class` llega a la caja del campo, y `ui` a sus slots (`base`, `top`, `start`, `control`, `end` y `bottom`).
+	 *
+	 * @since 1.15.0
+	 */
+	readonly inputGroup?: UIComponentDefaults<typeof inputGroupTheme>
+	/**
+	 * `UIItem`: `class` llega a la fila, y `variant` y `size` son sus valores de base.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly item?: UIComponentDefaults<typeof itemTheme, Pick<VariantProps<typeof itemTheme>, 'size' | 'variant'>>
+	/**
+	 * `UIItemGroup`: `class` llega al `<ul>`, y `layout` (`divided`, `card` o `spaced`) es su valor de base.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly itemGroup?: UIComponentDefaults<typeof itemGroupTheme, Pick<VariantProps<typeof itemGroupTheme>, 'layout'>>
+	readonly kbd?: UIComponentDefaults<typeof kbdTheme, Pick<VariantProps<typeof kbdTheme>, 'size'>>
 	/** `UILayoutDefault`, desde `1.15`. */
 	readonly layoutDefault?: UIComponentDefaults<typeof layoutDefaultTheme>
 	readonly link?: UIActionDefaults
@@ -230,12 +274,19 @@ export interface UIDefaults {
 	readonly prose?: UIComponentDefaults
 	readonly radioGroup?: UIComponentDefaults<typeof radioGroupTheme>
 	/**
+	 * `UIScrollArea`: `class` llega a la caja, y `orientation` y `maxHeight` son sus valores de base.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly scrollArea?: UIComponentDefaults<typeof scrollAreaTheme, Pick<VariantProps<typeof scrollAreaTheme>, 'maxHeight' | 'orientation'>>
+	/**
 	 * `size` de base; la prop de la instancia gana sobre él.
 	 *
 	 * @since 1.10.0
 	 */
 	readonly segmentedControl?: UIComponentDefaults<typeof segmentedControlTheme, Pick<VariantProps<typeof segmentedControlTheme>, 'size'>>
 	readonly select?: UIComponentDefaults<typeof selectTheme>
+	readonly separator?: UIComponentDefaults<typeof separatorTheme>
 	readonly skeleton?: UIComponentDefaults<typeof skeletonTheme>
 	readonly slider?: UIComponentDefaults<typeof sliderTheme>
 	/**
@@ -244,6 +295,7 @@ export interface UIDefaults {
 	 * @since 1.10.0
 	 */
 	readonly sparkline?: UIComponentDefaults<typeof sparklineTheme>
+	readonly spinner?: UIComponentDefaults<typeof spinnerTheme, Pick<VariantProps<typeof spinnerTheme>, 'color' | 'size'>>
 	readonly stat?: UIComponentDefaults<typeof statTheme>
 	readonly switch?: UIComponentDefaults<typeof switchTheme>
 	/** `class` llega a la `<table>`, como la prop de la instancia; el contenedor es `ui.base`. */
@@ -254,6 +306,19 @@ export interface UIDefaults {
 	readonly themeToggle?: UIComponentDefaults<typeof themeToggleTheme>
 	/** Sólo `ui`: un `UIToast` no recibe `class`. También se aplica a los avisos de `useToast()`. */
 	readonly toast?: Omit<UIComponentDefaults<typeof toastTheme>, 'class'>
+	/**
+	 * `UIToggle`: `class` llega al botón, y `variant`, `color`, `size` y `radius` son sus valores de base.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly toggle?: UIComponentDefaults<typeof toggleTheme, Pick<VariantProps<typeof toggleTheme>, UIActionChoices>>
+	/**
+	 * `UIToggleGroup`: `class` llega al `role="group"`, `ui` a sus slots (`base`, `item` e `icon`), y `variant`, `color`,
+	 * `size` y `radius` son sus valores de base.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly toggleGroup?: UIComponentDefaults<typeof toggleGroupTheme, Pick<VariantProps<typeof toggleGroupTheme>, UIActionChoices>>
 	readonly tooltip?: UIComponentDefaults
 }
 

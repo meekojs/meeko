@@ -1,0 +1,26 @@
+{
+	"size": {
+		"es": "Lado, de `--ui-spinner-size-sm`, `-md` o `-lg`; `\"md\"` por defecto.",
+		"en": "Side, from `--ui-spinner-size-sm`, `-md` or `-lg`; `\"md\"` by default."
+	},
+	"color": {
+		"es": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto` (el acento de la superficie en la que está). Sin él hereda el color del texto.",
+		"en": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` or `auto` (the accent of the surface it is on). Without it, it inherits the text color."
+	},
+	"label": {
+		"es": "Nombre accesible; usa los mensajes de UI por defecto («Cargando»).",
+		"en": "Accessible name; it uses the default UI messages (“Loading”)."
+	},
+	"decorative": {
+		"es": "Lo oculta a los lectores de pantalla (`aria-hidden`), dentro de un contenedor que ya anuncia la carga.",
+		"en": "Hides it from screen readers (`aria-hidden`), inside a container that already announces the loading."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `base`.",
+		"en": "Additional classes of each slot: `base`."
+	}
+}

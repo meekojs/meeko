@@ -1,0 +1,54 @@
+<script lang="ts">
+	// <UIInputGroup>: a field with complements. The box is the field (InputGroup/theme): it paints the border, the
+	// background and the focus ring, and the control inside it, which does not know it is in a group, gives up its own. The
+	// label comes from the <UIField> that wraps it, which points at the id of the control.
+	import { computed } from '@meekojs/meeko'
+
+	import type { UIInputGroupProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { inputGroupAfterStart, inputGroupTheme } from './theme'
+
+	const { size, radius, class: ownClass, ui: ownUi, ...rest } = defineProps<UIInputGroupProps>()
+
+	const theme = uiTheme('inputGroup', () => ({ class: ownClass, ui: ownUi }))
+
+	const snippets = defineSnippets<{ default: []; start?: []; end?: []; top?: []; bottom?: [] }>()
+
+	const classes = computed(() => inputGroupTheme({ size, radius }))
+</script>
+
+<template>
+	<div
+		bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
+		bind="rest"
+	>
+		<div
+			if:when="snippets.top"
+			bind:class="classes.value.top({ class: theme.ui.top })"
+		>
+			<render snippet="snippets.top" />
+		</div>
+		<div
+			if:when="snippets.start"
+			bind:class="classes.value.start({ class: theme.ui.start })"
+		>
+			<render snippet="snippets.start" />
+		</div>
+		<div bind:class="classes.value.control({ class: [snippets.start ? inputGroupAfterStart : undefined, theme.ui.control] })">
+			<render snippet="snippets.default" />
+		</div>
+		<div
+			if:when="snippets.end"
+			bind:class="classes.value.end({ class: theme.ui.end })"
+		>
+			<render snippet="snippets.end" />
+		</div>
+		<div
+			if:when="snippets.bottom"
+			bind:class="classes.value.bottom({ class: theme.ui.bottom })"
+		>
+			<render snippet="snippets.bottom" />
+		</div>
+	</div>
+</template>

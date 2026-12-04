@@ -1,0 +1,69 @@
+<script lang="ts">
+	import { spinnerEnglishExamples, spinnerExamples } from '../../utils/examples/spinner'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? spinnerEnglishExamples : spinnerExamples
+	const related = [
+		{ href: '/components/button', label: 'Button' },
+		{ href: '/components/skeleton', label: 'Skeleton' },
+		{ href: '/components/empty', label: 'Empty' },
+	] as const
+	const sizes = ['sm', 'md', 'lg'] as const
+	const colors = ['primary', 'secondary', 'neutral', 'success', 'info', 'warning', 'danger'] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UISpinner"
+		bind:title="t('spinner.title')"
+		bind:description="t('spinner.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText key="spinner.intro" />
+		</p>
+		<h2 id="usage">{t('spinner.usage.title')}</h2>
+		<DocsPreview>
+			<UISpinner />
+			<p class="docs-status">
+				<UISpinner
+					size="sm"
+					decorative
+				/>
+				{t('spinner.usage.saving')}
+			</p>
+			<UIButton loading>{t('spinner.usage.button')}</UIButton>
+		</DocsPreview>
+		<DocsCode bind:code="code.spinner" />
+		<p>
+			<DocsText key="spinner.usage.text" />
+		</p>
+		<h2 id="appearance">{t('spinner.appearance.title')}</h2>
+		<p>
+			<DocsText key="spinner.appearance.intro" />
+		</p>
+		<DocsPreview>
+			<UISpinner
+				each:of="sizes"
+				each:as="size"
+				each:key="size"
+				bind:size="size"
+			/>
+		</DocsPreview>
+		<DocsPreview>
+			<UISpinner
+				each:of="colors"
+				each:as="color"
+				each:key="color"
+				bind:color="color"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.appearance" />
+		<h2 id="accessibility">{t('spinner.a11y.title')}</h2>
+		<p>
+			<DocsText key="spinner.a11y.text" />
+		</p>
+	</ComponentPage>
+</template>

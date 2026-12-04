@@ -1,0 +1,22 @@
+{
+	"orientation": {
+		"es": "Dirección de la línea: `horizontal` (ocupa el ancho) o `vertical` (ocupa el alto del contenedor flexible); `\"horizontal\"` por defecto.",
+		"en": "Direction of the line: `horizontal` (takes the width) or `vertical` (takes the height of the flex container); `\"horizontal\"` by default."
+	},
+	"decorative": {
+		"es": "Si es `true` (por defecto) no se expone a los lectores de pantalla; con `false` es un `role=\"separator\"`.",
+		"en": "If `true` (the default) it is not exposed to screen readers; with `false` it is a `role=\"separator\"`."
+	},
+	"label": {
+		"es": "Texto centrado entre las dos líneas. El snippet por defecto lo sustituye.",
+		"en": "Text centered between the two lines. The default snippet replaces it."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `base`, `label`.",
+		"en": "Additional classes of each slot: `base`, `label`."
+	}
+}

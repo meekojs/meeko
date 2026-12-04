@@ -1,0 +1,51 @@
+{
+	"buttonGroup": {
+		"title": "ButtonGroup",
+		"description": "Une botones, campos y disparadores de menú en una sola pieza, con un borde compartido.",
+		"intro": "Un <code>role=\"group\"</code> que une a sus hijos como una sola pieza: <button>UIButton</button>, <iconButton>UIIconButton</iconButton>, <copyButton>UICopyButton</copyButton>, el disparador de un <menu>UIMenu</menu> o de un <code>UIPopover</code>, un <input>UIInput</input> o cualquier <code>button</code> o <code>input</code>. Les quita el radio de los lados que se tocan, los solapa un píxel para que compartan un solo borde y sube por encima de sus vecinos al que tiene el foco o el puntero. Los hijos no saben que están en un grupo: conservan su <code>variant</code>, <code>color</code> y <code>size</code>, así que el grupo no los repite.",
+		"usage": {
+			"title": "Uso",
+			"label": "Paginación",
+			"previous": "Anterior",
+			"next": "Siguiente",
+			"status": "Página {page} de 5."
+		},
+		"split": {
+			"title": "Botón partido",
+			"text": "Un <code>UIButton</code> y un <code>UIMenu</code> de sólo icono forman un botón partido: la acción principal y un menú con las demás. Los tratamientos sin borde propio (<code>solid</code>, <code>soft</code>, <code>subtle</code>, <code>ghost</code>) quedarían fundidos en una sola caja: <code>divided</code> dibuja entre ellos una línea del color del texto al 25 %. Un menú o un tooltip flotante es hermano de su disparador, pero no cuenta como hijo.",
+			"label": "Publicar",
+			"publish": "Publicar",
+			"more": "Más opciones",
+			"draft": "Guardar como borrador",
+			"schedule": "Programar",
+			"discard": "Descartar"
+		},
+		"fields": {
+			"title": "Campos y copia",
+			"text": "Un <code>UIInput</code> ocupa el ancho que dejan los botones, y su borde de foco queda por encima del de sus vecinos. Sirve para un buscador o para un valor de sólo lectura con su <code>UICopyButton</code>. Para un campo con texto, iconos o botones <em>dentro</em> de su caja, <code>UIInputGroup</code>.",
+			"search": "Buscar",
+			"placeholder": "Buscar…",
+			"submit": "Buscar",
+			"status": "Búsqueda: «{query}».",
+			"command": "Comando de instalación",
+			"copy": "Copiar el comando"
+		},
+		"vertical": {
+			"title": "Vertical",
+			"text": "Con <code>orientation=\"vertical\"</code> los hijos se apilan, con el radio sólo arriba y abajo.",
+			"label": "Posición",
+			"top": "Arriba",
+			"middle": "En medio",
+			"bottom": "Abajo"
+		},
+		"limits": {
+			"title": "Qué puede ir dentro",
+			"text": "Sólo los hijos directos que son un botón o un campo. Un <code>UISelect</code> o un <code>UICombobox</code> no se pueden unir: su raíz es una caja que contiene el disparador, no el botón. Para un campo con complementos, <inputGroup>UIInputGroup</inputGroup>; para botones que se pulsan y se sueltan, <toggleGroup>UIToggleGroup</toggleGroup>. No hay pieza de texto ni de separador: <code>divided</code> cubre el separador, y un texto junto a un campo es un complemento de <code>UIInputGroup</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "El grupo es un <code>role=\"group\"</code>: <code>label</code> o <code>labelledBy</code> le dan nombre cuando el conjunto significa algo («Paginación»), y un grupo meramente visual no lo necesita. El orden de <code>Tab</code> es el del documento y cada hijo conserva su nombre, su foco y su teclado: el grupo sólo cambia su aspecto. Como el borde de foco queda por encima de los vecinos, nunca lo tapa un hijo contiguo."
+		},
+		"types": "El tipo <code>UIButtonGroupProps</code> se exporta desde <code>@meekojs/ui/runtime</code> y la receta <code>buttonGroupTheme</code>, desde <code>@meekojs/ui/theme</code>. Su <code>class</code> por aplicación está en <code>ui.defaults.buttonGroup</code>."
+	}
+}

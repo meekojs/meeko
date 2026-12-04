@@ -2045,6 +2045,21 @@ Las props, los modelos, los snippets y los eventos de cada componente, generados
 <!-- ui-props:start -->
 <!-- Generado por `pnpm -F meeko-docs-content ui-props` desde el JSDoc de @meekojs/ui: no lo edites a mano. -->
 
+### Props de UIAccordion
+
+| Prop           | Tipo                                               | Por defecto | Descripción                                                                                                                                                                                                                              |
+| -------------- | -------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items`        | `readonly UIAccordionItem[]`                       |             | Obligatoria. Las secciones, en orden.                                                                                                                                                                                                    |
+| `multiple`     | `Multiple`                                         |             | Varias secciones abiertas a la vez; el modelo `open` pasa a ser la lista de las abiertas. Exclusivo por defecto.                                                                                                                         |
+| `layout`       | `divided \| card`                                  |             | Disposición: `divided`, filas separadas por líneas, o `card`, dentro de una caja con borde; `"divided"` por defecto.                                                                                                                     |
+| `headingLevel` | `2 \| 3 \| 4 \| 5 \| 6`                            |             | Nivel del encabezado (`2` a `6`) que envuelve el título dentro del `<summary>`, para que cada sección aparezca en la lista de encabezados. Sin él, el título es texto: elige el nivel que sigue al de la sección donde está el acordeón. |
+| `class`        | `string`                                           |             | Clases adicionales del elemento raíz; equivale a `ui.base`.                                                                                                                                                                              |
+| `model:open`   | `AccordionModel<Multiple>`                         | `null`      | Modelo: enlaza una señal con `model:open`.                                                                                                                                                                                               |
+| `ui`           | `{ base?, item?, summary?, title?, icon?, body? }` |             | Clases adicionales de cada slot: `base`, `item`, `summary`, `title`, `icon`, `body`.                                                                                                                                                     |
+| `atributos`    | `HTML`                                             |             | Los demás atributos, como `lang` o `dir`, llegan a la raíz.                                                                                                                                                                              |
+
+Snippets: `item(item)`, `title(item)`.
+
 ### Props de UIAlert
 
 | Prop          | Tipo                                                                              | Por defecto | Descripción                                                                                                                                                                                                                                                                                                             |
@@ -2063,6 +2078,17 @@ Las props, los modelos, los snippets y los eventos de cada componente, generados
 | `atributos`   | `HTML`                                                                            |             | Los demás atributos, como `lang` o `dir`, llegan a la raíz.                                                                                                                                                                                                                                                             |
 
 Snippets: `default`, `icon`, `actions`. Eventos: `dismiss`.
+
+### Props de UIAspectRatio
+
+| Prop     | Tipo                                                       | Por defecto | Descripción                                                                                  |
+| -------- | ---------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------- |
+| `ratio`  | `` number \| `${number}/${number}` ``                      |             | Proporción ancho/alto, como número (`1.5`) o como fracción (`"16/9"`); `"16/9"` por defecto. |
+| `radius` | `none \| xs \| sm \| md \| lg \| xl \| 2xl \| 3xl \| full` |             | Radio de la caja, de `none` a `full`; `"none"` por defecto.                                  |
+| `class`  | `string`                                                   |             | Clases adicionales del elemento raíz; equivale a `ui.base`.                                  |
+| `ui`     | `{ base? }`                                                |             | Clases adicionales de cada slot: `base`.                                                     |
+
+Snippets: `default`.
 
 ### Props de UIAvatar
 
@@ -2133,6 +2159,19 @@ Snippets: `default`.
 
 Snippets: `default`. Eventos: `click(event)`.
 
+### Props de UIButtonGroup
+
+| Prop          | Tipo                     | Por defecto | Descripción                                                                                       |
+| ------------- | ------------------------ | ----------- | ------------------------------------------------------------------------------------------------- |
+| `label`       | `string`                 |             | Nombre accesible del grupo: su `aria-label`.                                                      |
+| `labelledBy`  | `string`                 |             | `id` de un título visible que nombra al grupo: su `aria-labelledby`.                              |
+| `orientation` | `horizontal \| vertical` |             | Dirección: `horizontal` (por defecto) o `vertical`.                                               |
+| `divided`     | `boolean`                |             | Dibuja una línea entre los hijos que no tienen borde propio (`solid`, `soft`, `subtle`, `ghost`). |
+| `class`       | `string`                 |             | Clases adicionales del elemento raíz, fusionadas tras las de la receta: ganan en un conflicto.    |
+| `atributos`   | `HTML`                   |             | Los demás atributos, como `lang` o `dir`, llegan a la raíz.                                       |
+
+Snippets: `default`.
+
 ### Props de UICard
 
 | Prop          | Tipo                                                                              | Por defecto | Descripción                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -2141,12 +2180,12 @@ Snippets: `default`. Eventos: `click(event)`.
 | `class`       | `string`                                                                          |             | Clases adicionales del elemento raíz; equivale a `ui.base`.                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `description` | `string`                                                                          |             | Descripción de la sección.                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `color`       | `primary \| secondary \| neutral \| success \| info \| warning \| danger \| auto` |             | Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`, el acento de la superficie en la que está; `"neutral"` por defecto.                                                                                                                                                                                                                                                                                                                                   |
+| `ui`          | `{ base?, header?, title?, description?, actions?, body?, footer? }`              |             | Clases adicionales de cada slot: `base`, `header`, `title`, `description`, `actions`, `body`, `footer`.                                                                                                                                                                                                                                                                                                                                                                                          |
 | `variant`     | `soft \| surface \| outline \| solid \| subtle \| plain \| glass`                 |             | Tratamiento visual: `surface`, `outline`, `soft`, `subtle`, `solid`, `glass` o `plain`; `"surface"` por defecto. `plain` no pinta fondo, borde ni color.                                                                                                                                                                                                                                                                                                                                         |
 | `radius`      | `none \| xs \| sm \| md \| lg \| xl \| 2xl \| 3xl \| full`                        |             | Radio del contorno, de `none` a `full`; `"lg"` por defecto.                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `elevation`   | `none \| xs \| sm \| md \| lg \| xl \| 2xl`                                       |             | Sombra, de `none` a `2xl`; sin ella, ninguna.                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `density`     | `compact \| normal \| comfortable`                                                |             | Espacio predeterminado entre el contenido y el borde.                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `surface`     | `string`                                                                          |             | Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): la card es un sólido de ese color, con el texto que más contraste le da, y su contenido toma colores derivados de él. Gana a `variant` y `color`, que no pintan el fondo. Va en `--ui-surface-source`: la card se pinta como `variant="solid"` con el tono `tone-custom`. En un contenedor propio, la clase `ui-surface` con la misma variable.                                                         |
-| `ui`          | `{ base?, header?, title?, description?, actions?, body?, footer? }`              |             | Clases adicionales de cada slot: `base`, `header`, `title`, `description`, `actions`, `body`, `footer`.                                                                                                                                                                                                                                                                                                                                                                                          |
 | `padding`     | `none \| sm \| md \| lg`                                                          |             | Padding explícito; gana sobre density.                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `actionsWrap` | `auto \| inline \| below`                                                         |             | Dónde van las acciones del snippet `actions` respecto al título: `inline` (por defecto) a su lado, `below` siempre debajo y `auto` debajo cuando la cabecera es más estrecha que el tamaño de contenedor `card-narrow` del tema (24rem). Es CSS puro, con una container query sobre la cabecera, así que no salta al hidratar, y el orden del DOM no cambia: título, descripción y acciones. Con `auto` la cabecera no aporta ancho intrínseco a la card. Admite `ui.defaults.card.actionsWrap`. |
 | `headingId`   | `string`                                                                          |             | `id` del título, que también recibe `tabindex="-1"`: sirve para llevarle el foco desde código.                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -2338,12 +2377,13 @@ Eventos: `change(range)`.
 
 ### Props de UIDisclosure
 
-| Prop      | Tipo                         | Por defecto | Descripción                                                 |
-| --------- | ---------------------------- | ----------- | ----------------------------------------------------------- |
-| `summary` | `string`                     |             | Obligatoria. Texto del elemento que lo abre.                |
-| `open`    | `boolean`                    |             | Abierto; el lector puede cambiarlo después.                 |
-| `class`   | `string`                     |             | Clases adicionales del elemento raíz; equivale a `ui.base`. |
-| `ui`      | `{ base?, summary?, body? }` |             | Clases adicionales de cada slot: `base`, `summary`, `body`. |
+| Prop      | Tipo                         | Por defecto | Descripción                                                                                                                                                                                                          |
+| --------- | ---------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `summary` | `string`                     |             | Obligatoria. Texto del elemento que lo abre.                                                                                                                                                                         |
+| `open`    | `boolean`                    |             | Abierto; el lector puede cambiarlo después.                                                                                                                                                                          |
+| `name`    | `string`                     |             | Nombre del grupo exclusivo del `<details>` nativo: al abrir uno, el navegador cierra los demás con el mismo `name` de la página, sin JavaScript. Sirve para componer a mano un acordeón; `<UIAccordion>` ya lo hace. |
+| `class`   | `string`                     |             | Clases adicionales del elemento raíz; equivale a `ui.base`.                                                                                                                                                          |
+| `ui`      | `{ base?, summary?, body? }` |             | Clases adicionales de cada slot: `base`, `summary`, `body`.                                                                                                                                                          |
 
 Snippets: `default`.
 
@@ -2490,6 +2530,63 @@ Snippets: `default`. Eventos: `click(event)`.
 | `class`       | `string`                                                                                                 |             | Clases adicionales del `<input>`.                                                                                                                                                                                                                                                               |
 | `model`       | `string`                                                                                                 | ``          | Modelo: enlaza una señal con `model`.                                                                                                                                                                                                                                                           |
 | `atributos`   | `HTML`                                                                                                   |             | Los demás atributos, como `lang` o `dir`, llegan a la raíz.                                                                                                                                                                                                                                     |
+
+### Props de UIInputGroup
+
+| Prop        | Tipo                                                       | Por defecto | Descripción                                                                                 |
+| ----------- | ---------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------- |
+| `size`      | `xs \| sm \| md \| lg \| xl`                               |             | Tamaño de los complementos, de `xs` a `xl`; `"md"` por defecto. Usa el mismo en el control. |
+| `radius`    | `none \| xs \| sm \| md \| lg \| xl \| 2xl \| 3xl \| full` |             | Radio del contorno, de `none` a `full`; `"md"` por defecto.                                 |
+| `class`     | `string`                                                   |             | Clases adicionales del elemento raíz; equivale a `ui.base`.                                 |
+| `ui`        | `{ base?, top?, start?, control?, end?, bottom? }`         |             | Clases adicionales de cada slot: `base`, `top`, `start`, `control`, `end`, `bottom`.        |
+| `atributos` | `HTML`                                                     |             | Los demás atributos, como `lang` o `dir`, llegan a la raíz.                                 |
+
+Snippets: `default`, `start`, `end`, `top`, `bottom`.
+
+### Props de UIItem
+
+| Prop          | Tipo                                                                         | Por defecto | Descripción                                                                                                                                                                                                                               |
+| ------------- | ---------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `href`        | `string`                                                                     |             | URL de destino.                                                                                                                                                                                                                           |
+| `to`          | `never`                                                                      |             | Ruta de la aplicación a la que navega con `<MeekoLink>`, tipada con las rutas del proyecto; sin `to`, `href`.                                                                                                                             |
+| `params`      | `never`                                                                      |             | Parámetros de la ruta dinámica (`/users/[id]`); obligatorios cuando los tiene.                                                                                                                                                            |
+| `search`      | `never`                                                                      |             | Parámetros de búsqueda de la ruta (`?tab=actividad`), tipados con los que declara.                                                                                                                                                        |
+| `resolve`     | `boolean`                                                                    |             | Si el `href` pasa por los resolvedores de enlaces de la aplicación, como el prefijo de idioma de `@meekojs/i18n`. `true` por defecto; `bind:resolve="false"` deja el `href` de la ruta tal cual, como `<MeekoLink bind:resolve="false">`. |
+| `target`      | `_self \| _blank \| _parent \| _top`                                         |             | Dónde se abre el enlace. Con `"_blank"` y sin `rel`, añade `rel="noopener noreferrer"`.                                                                                                                                                   |
+| `rel`         | `string`                                                                     |             | Relación con el destino; gana sobre el valor por defecto de `target="_blank"`.                                                                                                                                                            |
+| `download`    | `string \| boolean`                                                          |             | Descarga el destino, con el nombre de archivo indicado o el del servidor con `true`.                                                                                                                                                      |
+| `title`       | `string`                                                                     |             | Obligatoria. Texto principal de la fila; con `href` o `to`, el del enlace.                                                                                                                                                                |
+| `description` | `string`                                                                     |             | Texto de apoyo, bajo el título.                                                                                                                                                                                                           |
+| `variant`     | `muted \| default \| outline`                                                |             | Tratamiento: `default`, sin fondo ni borde, `outline`, con borde, o `muted`, con un fondo discreto; `"default"` por defecto.                                                                                                              |
+| `size`        | `sm \| md`                                                                   |             | Tamaño: `sm` (compacto) o `md`; `"md"` por defecto.                                                                                                                                                                                       |
+| `as`          | `div \| li`                                                                  |             | Elemento de la fila: `div` o `li`; `"div"` por defecto. Dentro de un `<UIItemGroup>` o de un `<ul>` propio, `li`.                                                                                                                         |
+| `class`       | `string`                                                                     |             | Clases adicionales de la fila; equivale a `ui.base`.                                                                                                                                                                                      |
+| `ui`          | `{ base?, media?, content?, title?, link?, description?, extra?, actions? }` |             | Clases adicionales de cada slot: `base`, `media`, `content`, `title`, `link`, `description`, `extra`, `actions`.                                                                                                                          |
+| `atributos`   | `HTML`                                                                       |             | Los demás atributos, como `lang` o `dir`, llegan a la raíz.                                                                                                                                                                               |
+
+Snippets: `media`, `default`, `actions`.
+
+### Props de UIItemGroup
+
+| Prop        | Tipo                        | Por defecto | Descripción                                                                                                                                  |
+| ----------- | --------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `layout`    | `divided \| card \| spaced` |             | Disposición: `divided`, filas separadas por líneas, `card`, dentro de una caja con borde, o `spaced`, con un hueco; `"divided"` por defecto. |
+| `class`     | `string`                    |             | Clases adicionales del `<ul>`.                                                                                                               |
+| `atributos` | `HTML`                      |             | Los demás atributos, como `lang` o `dir`, llegan a la raíz.                                                                                  |
+
+Snippets: `default`.
+
+### Props de UIKbd
+
+| Prop        | Tipo                          | Por defecto | Descripción                                                                                 |
+| ----------- | ----------------------------- | ----------- | ------------------------------------------------------------------------------------------- |
+| `class`     | `string`                      |             | Clases adicionales del elemento raíz; equivale a `ui.base`.                                 |
+| `size`      | `sm \| md`                    |             | Tamaño del texto: `sm` o `md`; `"md"` por defecto.                                          |
+| `keys`      | `readonly string[]`           |             | Las teclas de una combinación, por ejemplo `['⌘', 'K']`. Sustituyen al snippet por defecto. |
+| `ui`        | `{ base?, key?, separator? }` |             | Clases adicionales de cada slot: `base`, `key`, `separator`.                                |
+| `separator` | `string`                      |             | Texto entre las teclas de una combinación; `"+"` por defecto.                               |
+
+Snippets: `default`.
 
 ### Props de UILayoutDefault
 
@@ -2773,6 +2870,18 @@ Snippets: `default`.
 | `ui`        | `{ base?, legend?, options?, option?, input? }` |             | Clases adicionales de cada slot: `base`, `legend`, `options`, `option`, `input`.                                                                                                      |
 | `atributos` | `HTML`                                          |             | Los demás atributos, como `lang` o `dir`, llegan a la raíz.                                                                                                                           |
 
+### Props de UIScrollArea
+
+| Prop          | Tipo                             | Por defecto | Descripción                                                                                                                                                            |
+| ------------- | -------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`       | `string`                         |             | Nombre de la región desplazable: la convierte en `role="region"` con `tabindex="0"` para que el teclado la alcance. Úsalo cuando el contenido no tenga nada enfocable. |
+| `orientation` | `horizontal \| vertical \| both` |             | Eje en que desplaza: `vertical`, `horizontal` o `both`; `"vertical"` por defecto.                                                                                      |
+| `maxHeight`   | `none \| sm \| md \| lg \| xl`   |             | Alto máximo de la escala de tokens: `sm`, `md`, `lg`, `xl` o `none`, sin máximo; `"none"` por defecto, y entonces el alto lo da una clase o el contenedor.             |
+| `class`       | `string`                         |             | Clases adicionales del `<div>`: el borde, el radio o un alto propio.                                                                                                   |
+| `atributos`   | `HTML`                           |             | Los demás atributos, como `lang` o `dir`, llegan a la raíz.                                                                                                            |
+
+Snippets: `default`.
+
 ### Props de UISegmentedControl
 
 | Prop         | Tipo                                            | Por defecto | Descripción                                                                                                                                                                           |
@@ -2825,6 +2934,18 @@ Snippets: `default`.
 
 Snippets: `option(option, state)`, `value(option)`, `group(name)`. Eventos: `change(value)`.
 
+### Props de UISeparator
+
+| Prop          | Tipo                     | Por defecto | Descripción                                                                                                                            |
+| ------------- | ------------------------ | ----------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`       | `string`                 |             | Texto centrado entre las dos líneas. El snippet por defecto lo sustituye.                                                              |
+| `class`       | `string`                 |             | Clases adicionales del elemento raíz; equivale a `ui.base`.                                                                            |
+| `orientation` | `horizontal \| vertical` |             | Dirección de la línea: `horizontal` (ocupa el ancho) o `vertical` (ocupa el alto del contenedor flexible); `"horizontal"` por defecto. |
+| `ui`          | `{ base?, label? }`      |             | Clases adicionales de cada slot: `base`, `label`.                                                                                      |
+| `decorative`  | `boolean`                |             | Si es `true` (por defecto) no se expone a los lectores de pantalla; con `false` es un `role="separator"`.                              |
+
+Snippets: `default`.
+
 ### Props de UISkeleton
 
 | Prop     | Tipo                                       | Por defecto | Descripción                                                 |
@@ -2859,6 +2980,17 @@ Snippets: `option(option, state)`, `value(option)`, `group(name)`. Eventos: `cha
 | `format` | `Intl.NumberFormatOptions`                                                        |             | Formato de los números del resumen, como `{ style: 'currency', currency: 'EUR' }`.                                                                 |
 | `class`  | `string`                                                                          |             | Clases adicionales del `<svg>`; equivale a `ui.base`.                                                                                              |
 | `ui`     | `{ base?, area?, line? }`                                                         |             | Clases adicionales de cada slot: `base`, `area`, `line`.                                                                                           |
+
+### Props de UISpinner
+
+| Prop         | Tipo                                                                              | Por defecto | Descripción                                                                                                                                                              |
+| ------------ | --------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `size`       | `sm \| md \| lg`                                                                  |             | Lado, de `--ui-spinner-size-sm`, `-md` o `-lg`; `"md"` por defecto.                                                                                                      |
+| `color`      | `primary \| secondary \| neutral \| success \| info \| warning \| danger \| auto` |             | Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto` (el acento de la superficie en la que está). Sin él hereda el color del texto. |
+| `label`      | `string`                                                                          |             | Nombre accesible; usa los mensajes de UI por defecto («Cargando»).                                                                                                       |
+| `decorative` | `boolean`                                                                         |             | Lo oculta a los lectores de pantalla (`aria-hidden`), dentro de un contenedor que ya anuncia la carga.                                                                   |
+| `class`      | `string`                                                                          |             | Clases adicionales del elemento raíz; equivale a `ui.base`.                                                                                                              |
+| `ui`         | `{ base? }`                                                                       |             | Clases adicionales de cada slot: `base`.                                                                                                                                 |
 
 ### Props de UIStat
 
@@ -2909,12 +3041,12 @@ Snippets: `label`, `value`, `detail`.
 | `caption`     | `string`                                                                                         |             | Nombre visible y accesible de la tabla.                                                                                                                                                                                                                      |
 | `class`       | `string`                                                                                         |             | Clases adicionales de la `<table>`; las del contenedor que la desplaza van en `ui.base`.                                                                                                                                                                     |
 | `rows`        | `readonly T[]`                                                                                   |             | Obligatoria. Filas de datos.                                                                                                                                                                                                                                 |
+| `layout`      | `native \| grid`                                                                                 | `native`    | Layout nativo o subgrid progresivo.                                                                                                                                                                                                                          |
+| `ui`          | `{ base?, table?, caption?, section?, row?, bodyRow?, headerCell?, cell?, empty?, footerCell? }` |             | Clases adicionales de cada slot: `base`, `table`, `caption`, `section`, `row`, `bodyRow`, `headerCell`, `cell`, `empty`, `footerCell`.                                                                                                                       |
 | `density`     | `compact \| normal \| comfortable`                                                               |             | Densidad de celdas.                                                                                                                                                                                                                                          |
 | `surface`     | `string`                                                                                         |             | Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): la tabla es un sólido de ese color, con el texto que más contraste le da. Sustituye a la superficie neutra. Va en `--ui-surface-source`, con la clase `ui-surface`. |
-| `ui`          | `{ base?, table?, caption?, section?, row?, bodyRow?, headerCell?, cell?, empty?, footerCell? }` |             | Clases adicionales de cada slot: `base`, `table`, `caption`, `section`, `row`, `bodyRow`, `headerCell`, `cell`, `empty`, `footerCell`.                                                                                                                       |
 | `columns`     | `readonly TableColumn<T>[]`                                                                      |             | Obligatoria. Columnas correlacionadas con la fila.                                                                                                                                                                                                           |
 | `emptyText`   | `string`                                                                                         |             | Texto sin filas.                                                                                                                                                                                                                                             |
-| `layout`      | `native \| grid`                                                                                 | `native`    | Layout nativo o subgrid progresivo.                                                                                                                                                                                                                          |
 | `hideCaption` | `boolean`                                                                                        |             | Oculta el título a la vista, cuando un encabezado ya lo dice; sigue nombrando la tabla y su región.                                                                                                                                                          |
 | `rowKey`      | `TableRowKey<T>`                                                                                 |             | Obligatoria. Identidad estable de cada fila.                                                                                                                                                                                                                 |
 | `gridColumns` | `string`                                                                                         |             | Plantilla de columnas para el layout grid.                                                                                                                                                                                                                   |
@@ -2987,6 +3119,48 @@ Snippets: `<key>`.
 | `ui`         | `{ base?, content?, message?, actions?, dismiss? }`                               |             | Clases adicionales de cada slot: `base`, `content`, `message`, `actions`, `dismiss`.                                                                                                                                                                                                                          |
 
 Snippets: `actions`. Eventos: `dismiss`.
+
+### Props de UIToggle
+
+| Prop            | Tipo                                                                              | Por defecto | Descripción                                                                                                                                                                                                                   |
+| --------------- | --------------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variant`       | `link \| soft \| surface \| outline \| solid \| ghost \| subtle`                  |             | Tratamiento visual: `solid`, `soft`, `surface`, `outline`, `subtle`, `ghost` o `link`; `"ghost"` por defecto.                                                                                                                 |
+| `color`         | `primary \| secondary \| neutral \| success \| info \| warning \| danger \| auto` |             | Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`, el acento de la superficie en la que está; `"neutral"` por defecto. Pulsado, un conmutador neutro toma el acento de su superficie. |
+| `size`          | `xs \| sm \| md \| lg \| xl`                                                      |             | Tamaño del control, de `xs` a `xl`; `"md"` por defecto.                                                                                                                                                                       |
+| `radius`        | `none \| xs \| sm \| md \| lg \| xl \| 2xl \| 3xl \| full`                        |             | Radio del contorno, de `none` a `full`; `"md"` por defecto.                                                                                                                                                                   |
+| `width`         | `auto \| full`                                                                    |             | Ancho: `auto` (el de su contenido) o `full` (el de su contenedor).                                                                                                                                                            |
+| `elevation`     | `none \| xs \| sm \| md \| lg \| xl \| 2xl`                                       |             | Sombra, de `none` a `2xl`.                                                                                                                                                                                                    |
+| `disabled`      | `boolean`                                                                         | `false`     | Desactiva el botón: no recibe foco ni clics y no cambia.                                                                                                                                                                      |
+| `class`         | `string`                                                                          |             | Clases adicionales del botón, fusionadas tras las de la receta: ganan en un conflicto.                                                                                                                                        |
+| `iconOnly`      | `boolean`                                                                         |             | Contenido sólo de icono: un cuadrado del alto de su tamaño, que requiere un nombre accesible (`ariaLabel`).                                                                                                                   |
+| `ariaLabel`     | `string`                                                                          |             | Nombre accesible; obligatorio con `iconOnly`, y sin él, el texto del botón.                                                                                                                                                   |
+| `model:pressed` | `boolean`                                                                         | `false`     | Modelo: enlaza una señal con `model:pressed`.                                                                                                                                                                                 |
+| `atributos`     | `HTML`                                                                            |             | Los demás atributos, como `lang` o `dir`, llegan a la raíz.                                                                                                                                                                   |
+
+Snippets: `default`. Eventos: `change(pressed)`, `click(event)`.
+
+### Props de UIToggleGroup
+
+| Prop          | Tipo                                                                              | Por defecto | Descripción                                                                                              |
+| ------------- | --------------------------------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------- |
+| `items`       | `readonly UIToggleGroupItem<Value>[]`                                             |             | Obligatoria. Los conmutadores, en orden.                                                                 |
+| `type`        | `Type`                                                                            |             | `single` (uno como máximo, por defecto) o `multiple` (cualquier número). Decide el tipo del modelo.      |
+| `required`    | `boolean`                                                                         |             | Con `type="single"`, pulsar el elegido no lo suelta: siempre queda uno elegido tras la primera elección. |
+| `orientation` | `horizontal \| vertical`                                                          |             | Dirección del grupo y de las flechas del teclado: `horizontal` (por defecto) o `vertical`.               |
+| `disabled`    | `boolean`                                                                         |             | Desactiva todos los conmutadores.                                                                        |
+| `iconOnly`    | `boolean`                                                                         |             | Muestra sólo el icono de los ítems que lo tienen: su `label` es su nombre accesible.                     |
+| `variant`     | `link \| soft \| surface \| outline \| solid \| ghost \| subtle`                  |             | Tratamiento visual de los conmutadores; `"outline"` por defecto.                                         |
+| `color`       | `primary \| secondary \| neutral \| success \| info \| warning \| danger \| auto` |             | Color de los conmutadores; `"neutral"` por defecto, que pulsado toma el acento de la superficie.         |
+| `size`        | `xs \| sm \| md \| lg \| xl`                                                      |             | Tamaño de los conmutadores, de `xs` a `xl`; `"md"` por defecto.                                          |
+| `radius`      | `none \| xs \| sm \| md \| lg \| xl \| 2xl \| 3xl \| full`                        |             | Radio de los extremos del grupo, de `none` a `full`; `"md"` por defecto.                                 |
+| `id`          | `string`                                                                          |             | `id` del elemento raíz.                                                                                  |
+| `class`       | `string`                                                                          |             | Clases adicionales del elemento raíz; equivale a `ui.base`.                                              |
+| `model:value` | `ToggleGroupModel<Value, Type>`                                                   | `undefined` | Modelo: enlaza una señal con `model:value`.                                                              |
+| `ui`          | `{ base?, item?, icon? }`                                                         |             | Clases adicionales de cada slot: `base`, `item`, `icon`.                                                 |
+| `label`       | `string`                                                                          |             | Nombre accesible del grupo: su `aria-label`.                                                             |
+| `labelledBy`  | `never`                                                                           |             | `id` de un título visible que nombra al grupo: su `aria-labelledby`.                                     |
+
+Snippets: `item(item, pressed)`. Eventos: `change(value)`.
 
 ### Props de UITooltip
 

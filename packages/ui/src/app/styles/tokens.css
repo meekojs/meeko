@@ -222,6 +222,11 @@
 	--ui-toc-max-height: 50dvh;
 	--ui-code-max-height: 36rem;
 	--ui-log-max-height: 20rem;
+	/* <UIScrollArea>: the heights that its `maxHeight` offers; the thumb (`--ui-scroll-area-thumb`) and the track (`--ui-scroll-area-track`) are optional and, unset, are the strong border of the context and none */
+	--ui-scroll-area-max-height-sm: 10rem;
+	--ui-scroll-area-max-height-md: 16rem;
+	--ui-scroll-area-max-height-lg: 24rem;
+	--ui-scroll-area-max-height-xl: 36rem;
 	--ui-floating-panel-width: 23rem;
 	--ui-tabs-indicator-height: 2px;
 	--ui-landing-title-size: clamp(var(--ui-font-size-4xl), 6vw, var(--ui-font-size-6xl));
@@ -252,6 +257,10 @@
 	--ui-skeleton-width-long: 80%;
 	--ui-skeleton-width-short: 50%;
 	--ui-skeleton-duration: 1.5s;
+	--ui-kbd-min-width: 1.5em;
+	--ui-spinner-size-sm: var(--ui-icon-size-sm);
+	--ui-spinner-size-md: var(--ui-icon-size);
+	--ui-spinner-size-lg: 1.5rem;
 	--ui-switch-width: 2.25rem;
 	--ui-switch-height: 1.25rem;
 	--ui-switch-thumb: 0.875rem;
@@ -267,6 +276,9 @@
 	--ui-avatar-font-size-sm: var(--ui-font-size-xs);
 	--ui-avatar-font-size-md: var(--ui-font-size-sm);
 	--ui-avatar-font-size-lg: var(--ui-font-size-lg);
+	/* <UIItem>: the side of the box of its medium (an icon, an avatar or an image), by size */
+	--ui-item-media-size-sm: 2rem;
+	--ui-item-media-size-md: 2.5rem;
 	/* A key figure of <UIStat>: the width it takes where its content gives none, and that of its sparkline beside the value */
 	--ui-stat-intrinsic-width: 12rem;
 	--ui-stat-trend-width: 7rem;

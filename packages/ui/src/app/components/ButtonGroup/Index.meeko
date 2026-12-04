@@ -1,0 +1,30 @@
+<script lang="ts">
+	// <UIButtonGroup>: a `role="group"` that joins its children as one piece. It paints nothing of its own: the rules of
+	// ButtonGroup/theme (theme/base/group.ts) reach the children, which do not know they are in a group.
+	import { computed } from '@meekojs/meeko'
+
+	import type { UIButtonGroupProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { buttonGroupTheme } from './theme'
+
+	const { label, labelledBy, orientation, divided, class: ownClass, ...rest } = defineProps<UIButtonGroupProps>()
+
+	const theme = uiTheme('buttonGroup', () => ({ class: ownClass }))
+
+	const snippets = defineSnippets<{ default: [] }>()
+
+	const classes = computed(() => buttonGroupTheme({ orientation, divided: Boolean(divided), class: theme.class }))
+</script>
+
+<template>
+	<div
+		role="group"
+		bind:aria-label="label"
+		bind:aria-labelledby="labelledBy"
+		bind:class="classes.value"
+		bind="rest"
+	>
+		<render snippet="snippets.default" />
+	</div>
+</template>

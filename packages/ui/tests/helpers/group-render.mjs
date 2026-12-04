@@ -1,0 +1,60 @@
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+import { routeKey } from '../../../meeko/dist/app/runtime/navigation.js'
+import { compile } from '../../../meeko/dist/compiler.js'
+import { createRoot, provide } from '../../../meeko/dist/index.js'
+import { uiDefaultsKey } from '../../dist/app/utils/defaults.js'
+import { readComponent, relink } from './ui-source.mjs'
+
+/**
+ * Compiles the real components and a page with `template` (and the `script` it needs), and renders it in SSR with the
+ * `defaults` of `ui.defaults` if given. `components` are the names of the components the page uses, `Icon` and the
+ * rest of what they import included: `Toggle` is `UIToggle` on the page.
+ */
+export async function renderGroup(context, components, template, { defaults, script = '' } = {}) {
+	const parent = fileURLToPath(new URL('../../.meeko/', import.meta.url))
+	await mkdir(parent, { recursive: true })
+	const directory = await mkdtemp(parent + 'group-render-')
+	context.after(() => rm(directory, { recursive: true, force: true }))
+	const runtime = (path) => JSON.stringify(new URL(`../../../meeko/dist/${path}`, import.meta.url).href)
+	const write = async (file, source) => {
+		const code = compile(source, `${directory}/${file}.meeko`)
+			.code.replaceAll('from "@meekojs/meeko/internal"', `from ${runtime('internal.js')}`)
+			.replaceAll('from "@meekojs/meeko"', `from ${runtime('index.js')}`)
+			.replace(/from ["'](\.[^"']*)["']/g, (_, specifier) => relink(specifier, file))
+		await writeFile(`${directory}/${file}.ts`, code)
+	}
+	for (const name of new Set(['Icon', ...components])) {
+		const source = await readComponent(name)
+		// useId is an auto-import of the app; this compilation has no app, so it imports it.
+		await write(name, source.includes('useId') && !/import \{[^}]*useId/.test(source) ? source.replace(/(<script[^>]*>)/, '$1\nimport { useId } from "@meekojs/meeko"') : source)
+	}
+	const imports = components.map((name) => `import * as UI${name} from "./${name}.meeko"`).join('; ')
+	await write('Page', `<script lang="ts">import { signal } from "@meekojs/meeko"; ${imports}; ${script}</script><template>${template}</template>`)
+	const page = await import(pathToFileURL(`${directory}/Page.ts`).href)
+	return createRoot(() => {
+		provide(routeKey, {})
+		if (defaults) provide(uiDefaultsKey, defaults)
+		return page
+			.renderToString({})
+			.replace(/<!--.*?-->/g, '')
+			.replace(/ data-meeko="\d+"/g, '')
+	})
+}
+
+/** The opening tags of the elements whose markup matches. */
+export const tags = (html, pattern) => [...html.matchAll(/<[a-z][^>]*>/g)].map(([value]) => value).filter((value) => pattern.test(value))
+
+/** The first opening tag that matches, or a failure. */
+export function tag(html, pattern) {
+	const found = tags(html, pattern)[0]
+	if (!found) throw new Error(`no tag matches ${pattern} in ${html}`)
+	return found
+}
+
+/** The value of an attribute of an opening tag. */
+export const attribute = (markup, name) => new RegExp(`\\s${name}="([^"]*)"`).exec(markup)?.[1]
+
+/** The classes of an opening tag. */
+export const classes = (markup) => (attribute(markup, 'class') ?? '').split(' ')

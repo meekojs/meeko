@@ -1,0 +1,19 @@
+{
+	"aspectRatio": {
+		"title": "AspectRatio",
+		"description": "Caja con una proporción fija.",
+		"intro": "Una caja cuyo alto sigue a su ancho con el <code>aspect-ratio</code> de CSS. La imagen, el vídeo o el iframe que lleva dentro llena la caja y se recorta con <code>object-fit: cover</code>, sin deformarse. No usa JavaScript, así que la caja reserva su espacio antes de que cargue el contenido y la página no se mueve.",
+		"alt": "Un anillo blanco sobre un degradado violeta y turquesa",
+		"usage": {
+			"title": "Uso"
+		},
+		"ratio": {
+			"title": "Proporción y radio",
+			"intro": "<code>ratio</code> es un número (<code>1.5</code>) o una fracción (<code>\"16/9\"</code>, el valor por defecto). <code>radius</code>, de <code>none</code> (por defecto) a <code>full</code>, redondea las esquinas de la caja y recorta el contenido a ellas. El ancho es el de su contenedor: limítalo con una clase (<code>max-w-md</code>, <code>w-40</code>…). Es la receta <code>aspectRatioTheme</code> de <code>@meekojs/ui/theme</code>, y <code>ui</code> añade clases a su slot <code>base</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "La caja no añade roles ni nombres: la accesibilidad es la del contenido que lleva. Da a cada <code>img</code> un <code>alt</code> que diga qué muestra (vacío si es decorativo) y a cada <code>iframe</code> un <code>title</code>."
+		}
+	}
+}

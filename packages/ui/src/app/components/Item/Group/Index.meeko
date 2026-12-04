@@ -1,0 +1,29 @@
+<script lang="ts">
+	// <UIItemGroup>: the list of <UIItem> rows, a <ul role="list"> (Safari drops the list of a styled one without it).
+	// Its rows are <li>: each <UIItem> inside it takes `as="li"`. A context would not reach them: what a component
+	// puts in a snippet is created where the page declares it, not inside the group.
+	import { computed } from '@meekojs/meeko'
+
+	import type { UIItemGroupProps } from './types'
+
+	import { uiTheme } from '../../../utils/defaults'
+	import { itemGroupTheme } from './theme'
+
+	const { layout, class: ownClass, ...rest } = defineProps<UIItemGroupProps>()
+
+	const theme = uiTheme('itemGroup', () => ({ class: ownClass }))
+
+	const snippets = defineSnippets<{ default: [] }>()
+
+	const classes = computed(() => itemGroupTheme({ layout: layout ?? theme.defaults?.layout, class: theme.class }))
+</script>
+
+<template>
+	<ul
+		role="list"
+		bind:class="classes.value"
+		bind="rest"
+	>
+		<render snippet="snippets.default" />
+	</ul>
+</template>

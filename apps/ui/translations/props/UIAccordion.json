@@ -1,0 +1,22 @@
+{
+	"items": {
+		"es": "Las secciones, en orden.",
+		"en": "The sections, in order."
+	},
+	"multiple": {
+		"es": "Varias secciones abiertas a la vez; el modelo `open` pasa a ser la lista de las abiertas. Exclusivo por defecto.",
+		"en": "Several sections open at once; the `open` model becomes the list of the open ones. Exclusive by default."
+	},
+	"layout": {
+		"es": "Disposición: `divided`, filas separadas por líneas, o `card`, dentro de una caja con borde; `\"divided\"` por defecto.",
+		"en": "Layout: `divided`, rows separated by lines, or `card`, inside a box with a border; `\"divided\"` by default."
+	},
+	"headingLevel": {
+		"es": "Nivel del encabezado (`2` a `6`) que envuelve el título dentro del `<summary>`, para que cada sección aparezca en la lista de encabezados. Sin él, el título es texto: elige el nivel que sigue al de la sección donde está el acordeón.",
+		"en": "Level of the heading (`2` to `6`) that wraps the title inside the `<summary>`, so that each section appears in the list of headings. Without it the title is text: choose the level that follows the one of the section where the accordion is."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	}
+}

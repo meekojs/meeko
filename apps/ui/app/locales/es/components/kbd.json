@@ -1,0 +1,34 @@
+{
+	"kbd": {
+		"title": "Kbd",
+		"description": "Tecla o combinación de teclas.",
+		"intro": "Una tecla o una combinación con la semántica de <code>kbd</code>, para mostrar atajos de teclado dentro de un texto, un botón o un tooltip. Tiene la caja de la tecla de <code>UICommandPalette</code>: un panel de la superficie en la que está, así que se ve bien en claro, en oscuro y sobre colores.",
+		"usage": {
+			"title": "Uso",
+			"press": "Pulsa",
+			"close": "para cerrar el diálogo.",
+			"open": "Abre la búsqueda con",
+			"search": "desde cualquier página."
+		},
+		"combination": {
+			"title": "Combinaciones",
+			"intro": "Con <code>keys</code> pinta un <code>kbd</code> que contiene un <code>kbd</code> por tecla, que es la forma que describe la especificación de HTML para una combinación, y un separador visual entre ellas. <code>separator</code> cambia el <code>+</code> por otro texto.",
+			"then": "luego"
+		},
+		"sizes": {
+			"title": "Tamaño",
+			"intro": "<code>size</code> es <code>sm</code> o <code>md</code> (por defecto). Es la receta <code>kbdTheme</code> de <code>@meekojs/ui/theme</code>, y <code>ui</code> añade clases a sus slots <code>base</code>, <code>key</code> y <code>separator</code>."
+		},
+		"context": {
+			"title": "En un botón y en un tooltip",
+			"intro": "No declara colores propios: lee el panel, el borde y el texto atenuado de la superficie en la que está, así que sigue a un botón, a un tooltip o a una card de color.",
+			"search": "Buscar",
+			"trigger": "Guardar",
+			"save": "Guarda los cambios"
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Los lectores de pantalla leen las teclas de una combinación una tras otra. El separador está oculto (<code>aria-hidden</code>), así que no se lee «más». Una tecla que sólo se distingue por un símbolo, como <code>⌘</code>, merece un texto cercano que la nombre. Mostrar un atajo no lo activa: es tu aplicación la que lo escucha."
+		}
+	}
+}

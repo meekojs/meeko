@@ -1,0 +1,34 @@
+{
+	"scrollArea": {
+		"title": "ScrollArea",
+		"description": "A box that scrolls, with a thin scrollbar from the theme.",
+		"intro": "A box that scrolls its content with the native scrollbar of the browser, thin and with the colors of the theme (<code>scrollbar-width: thin</code> and <code>scrollbar-color</code>), without a fake scrollbar made with JavaScript: it keeps the keyboard, touch and screen readers. It does not pass the scroll on to the page when it reaches an end (<code>overscroll-behavior: contain</code>).",
+		"types": "The type <code>UIScrollAreaProps</code> is exported from <code>@meekojs/ui/runtime</code>.",
+		"usage": {
+			"title": "Usage",
+			"text": "It needs a height to scroll: <code>maxHeight</code> (<code>sm</code>, <code>md</code>, <code>lg</code> or <code>xl</code>, the scale of the tokens), a class such as <code>h-64</code> or the height of its container. The border, the radius and the padding are classes of yours: the box paints nothing else."
+		},
+		"orientation": {
+			"title": "Orientation",
+			"text": "<code>orientation</code> is <code>vertical</code> (the default), <code>horizontal</code> or <code>both</code>. The horizontal one scrolls inside its width, so it fits a wide table or a block of code that must not widen the page."
+		},
+		"height": {
+			"title": "Heights",
+			"text": "<code>maxHeight</code> reads <code>--ui-scroll-area-max-height-sm</code>, <code>-md</code>, <code>-lg</code> and <code>-xl</code> (10, 16, 24 and 36 rem). Without it, the box does not limit its height."
+		},
+		"scrollbar": {
+			"title": "The scrollbar",
+			"text": "The thumb is <code>--ui-scroll-area-thumb</code> and the track is <code>--ui-scroll-area-track</code>; without them, the strong border of the surface it is on and no track. They are optional tokens: declare them on the box or on any ancestor. The recipe is <code>scrollAreaTheme</code> of <code>@meekojs/ui/theme</code>. The scrollbar of the page is still set by the UI base."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "A long text with nothing focusable cannot be scrolled with the keyboard in every browser. With <code>label</code> (or <code>aria-labelledby</code>) the box is a named region (<code>role=\"region\"</code>) and joins the tab order (<code>tabindex=\"0\"</code>): the arrows, <kbd>Page Up</kbd>, <kbd>Page Down</kbd>, <kbd>Home</kbd> and <kbd>End</kbd> scroll it, and the focus shows with the ring of the theme. If the content already has links or controls, the focus reaches them, scrolls what is needed and the name is not needed; do not add it out of habit, because every named region is one more landmark."
+		},
+		"demo": {
+			"label": "Changelog",
+			"entry": "Version 1.{number}: stability and accessibility improvements.",
+			"wideLabel": "Wide text",
+			"wide": "A line wider than its box: it scrolls sideways without widening the page or breaking the text into several lines."
+		}
+	}
+}

@@ -1,0 +1,41 @@
+{
+	"accordion": {
+		"title": "Accordion",
+		"description": "Secciones plegables, con una abierta o varias a la vez.",
+		"intro": "Varias secciones plegables, cada una un <code>details</code> nativo: se abren con el teclado y sin JavaScript, y su contenido está en el documento aunque esté plegado. Tiene el aspecto de <disclosure>UIDisclosure</disclosure> y, por defecto, es exclusivo: al abrir una sección, el navegador cierra la que estaba abierta.",
+		"types": "Los tipos <code>UIAccordionProps</code>, <code>UIAccordionItem</code>, <code>AccordionModel</code> y <code>AccordionSnippets</code> se exportan desde <code>@meekojs/ui/runtime</code>.",
+		"usage": {
+			"title": "Uso",
+			"text": "<code>items</code> son las secciones (<code>value</code>, <code>title</code> y, si hace falta, <code>disabled</code>) y el snippet <code>item</code> recibe cada una y pinta su contenido. El modelo <code>model:open</code> es el <code>value</code> de la sección abierta o <code>null</code> si todas están cerradas, y sigue al evento <code>toggle</code> de cada <code>details</code>: también lo cambia el lector sin que tu código haga nada, y asignarlo desde el código abre la sección.",
+			"status": "Abierta: {value}.",
+			"none": "ninguna"
+		},
+		"multiple": {
+			"title": "Varias abiertas",
+			"text": "Con <code>multiple</code> cada sección es independiente y el modelo pasa a ser la lista de los <code>value</code> abiertos. Sin él, todos los <code>details</code> comparten el atributo <code>name</code>, así que el acordeón exclusivo lo resuelve el navegador, también sin JavaScript.",
+			"status": "Secciones abiertas: {count}."
+		},
+		"layout": {
+			"title": "Disposición",
+			"text": "<code>layout</code> es <code>divided</code>, filas separadas por líneas (por defecto), o <code>card</code>, las mismas filas dentro de una caja con borde. <code>headingLevel</code> envuelve cada título en un encabezado del nivel que le toque, para que las secciones aparezcan en la lista de encabezados de la página, y el snippet <code>title</code> sustituye el texto de un título. Es la receta <code>accordionTheme</code> de <code>@meekojs/ui/theme</code>, y <code>ui</code> añade clases a sus slots: <code>base</code>, <code>item</code>, <code>summary</code>, <code>title</code>, <code>icon</code> y <code>body</code>."
+		},
+		"byHand": {
+			"title": "Componerlo a mano",
+			"text": "Para un acordeón con contenido propio en cada sección, <code>UIDisclosure</code> acepta <code>name</code>: los que lo comparten forman el mismo grupo exclusivo nativo. Para ver cómo es una sola sección, véase <disclosure>Disclosure</disclosure>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Cada título es el <code>summary</code> de su <code>details</code>: el navegador da el rol, el foco y el estado (expandido o plegado), y se maneja con <kbd>Tab</kbd>, <kbd>Enter</kbd> y <kbd>Espacio</kbd>. Una sección <code>disabled</code> sale del orden del tabulador, se marca con <code>aria-disabled</code> y no se abre. Escribe títulos que digan lo que hay dentro. Con <code>headingLevel</code> el título es un encabezado dentro del resumen, que el HTML permite; elige el nivel que sigue al de la sección donde está el acordeón. El foco se dibuja hacia dentro de la fila, para que no lo recorte la fila vecina."
+		},
+		"demo": {
+			"shipping": "Envíos",
+			"shippingBody": "Enviamos en 24 o 48 horas a toda la península. El envío es gratuito a partir de 50 €.",
+			"returns": "Devoluciones",
+			"returnsBody": "Tienes 30 días para devolver un pedido sin dar explicaciones; te lo recogemos en casa.",
+			"payments": "Pagos",
+			"paymentsBody": "Aceptamos tarjeta, transferencia y pago a plazos sin intereses en pedidos de más de 100 €.",
+			"gifts": "Regalos",
+			"giftsBody": "Esta sección está deshabilitada."
+		}
+	}
+}

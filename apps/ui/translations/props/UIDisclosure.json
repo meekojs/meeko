@@ -7,6 +7,10 @@
 		"es": "Abierto; el lector puede cambiarlo después.",
 		"en": "Open; the reader can change it afterwards."
 	},
+	"name": {
+		"es": "Nombre del grupo exclusivo del `<details>` nativo: al abrir uno, el navegador cierra los demás con el mismo `name` de la página, sin JavaScript. Sirve para componer a mano un acordeón; `<UIAccordion>` ya lo hace.",
+		"en": "Name of the exclusive group of the native `<details>`: when one opens, the browser closes the others with the same `name` on the page, without JavaScript. It is for composing an accordion by hand; `<UIAccordion>` already does it."
+	},
 	"class": {
 		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
 		"en": "Additional classes of the root element; the same as `ui.base`."

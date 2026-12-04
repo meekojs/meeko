@@ -1,0 +1,18 @@
+{
+	"size": {
+		"es": "Tamaño de los complementos, de `xs` a `xl`; `\"md\"` por defecto. Usa el mismo en el control.",
+		"en": "Size of the complements, from `xs` to `xl`; `\"md\"` by default. Use the same on the control."
+	},
+	"radius": {
+		"es": "Radio del contorno, de `none` a `full`; `\"md\"` por defecto.",
+		"en": "Radius of the outline, from `none` to `full`; `\"md\"` by default."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `base`, `top`, `start`, `control`, `end`, `bottom`.",
+		"en": "Additional classes of each slot: `base`, `top`, `start`, `control`, `end`, `bottom`."
+	}
+}

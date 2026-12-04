@@ -1,0 +1,47 @@
+{
+	"inputGroup": {
+		"title": "InputGroup",
+		"description": "Un campo con texto, iconos o botones antes y después de su control.",
+		"intro": "Un campo con complementos: el texto «https://», un «€», un icono o un botón pequeño antes o después del control. <input>UIInput</input> no tiene prefijo ni sufijo, sólo el botón de <code>reveal</code> de una contraseña, así que <code>UIInputGroup</code> es la pieza que los pone. El grupo <em>es</em> el campo: pinta el borde, el fondo, el anillo del foco, el borde inválido y el estado deshabilitado, y el control de dentro (<code>UIInput</code>, <textarea>UITextarea</textarea>, un <code>select</code> nativo o el disparador de <code>UISelect</code>) deja los suyos sin saber que está en un grupo. La etiqueta, la ayuda y el error siguen llegando del <field>UIField</field> que lo envuelve.",
+		"text": {
+			"title": "Texto antes y después",
+			"text": "El snippet <code>start</code> va antes del control y <code>end</code>, después; el control es el contenido por defecto. Un texto es contenido tal cual, sin un componente propio.",
+			"site": "Sitio web",
+			"price": "Precio"
+		},
+		"actions": {
+			"title": "Iconos y botones",
+			"text": "Un icono, un <code>UIButton</code> o <iconButton>UIIconButton</iconButton> pequeño o un <copyButton>UICopyButton</copyButton> caben en un complemento: el grupo les deja su propio anillo de foco. Funciona también con <code>reveal</code>, el botón que muestra la contraseña.",
+			"search": "Buscar",
+			"placeholder": "Buscar en la guía…",
+			"submit": "Buscar",
+			"link": "Enlace para compartir",
+			"copy": "Copiar el enlace",
+			"password": "Contraseña"
+		},
+		"rows": {
+			"title": "Filas arriba y abajo",
+			"text": "Los snippets <code>top</code> y <code>bottom</code> añaden una fila de todo el ancho encima o debajo del control: la barra de acciones de un <code>UITextarea</code>.",
+			"message": "Mensaje",
+			"top": "Para: todo el equipo",
+			"attach": "Adjuntar un archivo",
+			"send": "Enviar"
+		},
+		"states": {
+			"title": "Estados y tamaños",
+			"text": "El grupo lee el estado de su control: <code>aria-invalid=\"true\"</code> pinta el borde de error, un control deshabilitado atenúa el grupo, el autorrelleno lo tiñe y el foco de teclado dibuja la línea y el halo de un campo (no los de un botón de un complemento, que tiene los suyos). <code>size</code> es el de los complementos: pon el mismo en el control, porque el grupo no cambia su altura. Un <code>select</code> nativo también es un control del grupo.",
+			"invalid": "Sitio web",
+			"error": "Escribe un dominio válido.",
+			"disabled": "Cuenta bloqueada",
+			"country": "País",
+			"spain": "España",
+			"mexico": "México",
+			"argentina": "Argentina"
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "El grupo no cambia el nombre accesible: lo da la <code>label</code> del <code>UIField</code>, que apunta al <code>id</code> del control. El texto de un complemento no forma parte de ese nombre; para que un lector de pantalla lo diga al entrar en el campo («https://»), dale un <code>id</code> y pásalo en <code>describedBy</code> del control, como en el primer ejemplo. Un icono decorativo lleva <code>aria-hidden=\"true\"</code> (los de <code>UIIcon</code> ya lo llevan) y un botón necesita su nombre. No es un <code>role=\"group\"</code>: el grupo es una caja, no un conjunto con nombre propio. Para pegar botones y campos en una fila sin caja común, <buttonGroup>UIButtonGroup</buttonGroup>."
+		},
+		"types": "Los tipos <code>UIInputGroupProps</code> e <code>InputGroupSnippets</code> se exportan desde <code>@meekojs/ui/runtime</code> y la receta <code>inputGroupTheme</code>, desde <code>@meekojs/ui/theme</code>. Su <code>class</code> y sus slots por aplicación están en <code>ui.defaults.inputGroup</code>."
+	}
+}

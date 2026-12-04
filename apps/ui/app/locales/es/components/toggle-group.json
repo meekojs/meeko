@@ -1,0 +1,52 @@
+{
+	"toggleGroup": {
+		"title": "ToggleGroup",
+		"description": "Grupo de botones de dos estados pegados como una sola pieza, de selección única o múltiple, con teclado de barra de herramientas.",
+		"intro": "Varios <toggle>UIToggle</toggle> pegados como una sola pieza: un <code>role=\"group\"</code> de botones con <code>aria-pressed</code>. Con <code>type=\"single\"</code> (por defecto) hay uno pulsado como máximo; con <code>type=\"multiple\"</code>, cualquier número. El modelo es <code>model:value</code>: el valor pulsado (o <code>undefined</code>) en el primer caso y la lista de valores en el segundo, y <code>change</code> lanza el modelo nuevo. Cada uno de <code>items</code> tiene <code>value</code>, <code>label</code> y, opcionales, <code>icon</code> y <code>disabled</code>. Sirve para una barra de herramientas o un filtro; no es un campo de formulario: no tiene <code>name</code> ni se envía.",
+		"single": {
+			"title": "Selección única",
+			"text": "Pulsar el elegido lo suelta, así que el grupo puede quedar vacío; con <code>required</code> siempre queda uno elegido. Con <code>iconOnly</code> los ítems con icono muestran sólo el icono y su <code>label</code> es su nombre accesible. El icono es el nombre de uno del paquete o el trazo <code>d</code> de un <code>path</code> de 16 por 16.",
+			"status": "Alineación: {value}.",
+			"none": "ninguna"
+		},
+		"multiple": {
+			"title": "Selección múltiple",
+			"text": "El modelo es la lista de valores pulsados, siempre en el orden de <code>items</code>. Un ítem <code>disabled</code> no se pulsa y las flechas lo saltan.",
+			"status": "Formatos activos: {count}."
+		},
+		"appearance": {
+			"title": "Aspecto, tamaño y orientación",
+			"text": "Cada ítem se pinta con la receta de <code>UIToggle</code>: <code>variant</code> (<code>outline</code> por defecto), <code>color</code>, <code>size</code> y <code>radius</code>. Los ítems quedan pegados, con un solo borde entre dos y el radio sólo en los extremos. Con <code>orientation=\"vertical\"</code> se apilan y las flechas son las de arriba y abajo.",
+			"tone": "Tono",
+			"disabled": "Deshabilitado"
+		},
+		"align": {
+			"label": "Alineación",
+			"left": "Izquierda",
+			"center": "Centro",
+			"right": "Derecha"
+		},
+		"formats": {
+			"label": "Formato del texto",
+			"bold": "Negrita",
+			"italic": "Cursiva",
+			"underline": "Subrayado",
+			"strike": "Tachado"
+		},
+		"view": {
+			"label": "Vista",
+			"list": "Lista",
+			"grid": "Cuadrícula",
+			"board": "Tablero"
+		},
+		"versus": {
+			"title": "ToggleGroup, SegmentedControl o Tabs",
+			"text": "<segmented>UISegmentedControl</segmented> es un campo de formulario de selección única sobre radios nativos: se envía con <code>name</code>, valida con <code>required</code> y funciona sin JavaScript. <code>UIToggleGroup</code> es una barra de herramientas de botones: admite selección múltiple, que se suelte la opción, iconos y una orientación vertical, pero necesita JavaScript para cambiar y no se envía. Si lo que cambia es un panel de la página, son <tabs>UITabs</tabs>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "El grupo es un <code>role=\"group\"</code> con nombre (<code>label</code> o <code>labelledBy</code>, uno de los dos es obligatorio) y cada ítem, un <code>button</code> con <code>aria-pressed</code>. Sigue el patrón de una barra de herramientas: <code>Tab</code> entra al grupo en un solo ítem (el último enfocado, o el pulsado, o el primero) y sale al siguiente <code>Tab</code>; las flechas de su orientación (con <code>dir=\"rtl\"</code> las horizontales se invierten), <code>Inicio</code> y <code>Fin</code> mueven el foco saltando los deshabilitados, y <code>Espacio</code> o <code>Intro</code> pulsan. Antes de hidratar todos los ítems entran en el orden de <code>Tab</code>, porque aún no se puede cambiar nada."
+		},
+		"types": "Los tipos <code>UIToggleGroupProps</code>, <code>UIToggleGroupItem</code> y <code>ToggleGroupModel</code> se exportan desde <code>@meekojs/ui/runtime</code>. Sus valores por aplicación están en <code>ui.defaults.toggleGroup</code>."
+	}
+}

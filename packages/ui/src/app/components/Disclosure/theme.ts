@@ -2,6 +2,7 @@
 // the navigation.
 import type { ThemeVariants } from '../../utils/theme'
 
+import { disclosureSummary } from '../../theme/base/disclosure'
 import { focusRing } from '../../theme/base/focus'
 import { defineTheme } from '../../utils/theme'
 
@@ -19,13 +20,7 @@ export const disclosureTheme = defineTheme({
 	slots: {
 		base: '',
 		/** The summary, without the marker of the browser: the chevron of ../../theme/base/chevron.ts takes its place. */
-		summary: [
-			'inline-flex cursor-pointer list-none items-center gap-1 rounded-sm',
-			'text-md text-ui-muted hover:text-ui-foreground [&::-webkit-details-marker]:hidden',
-			'transition-[color] duration-(--ui-duration-fast) ease-[ease]',
-			'motion-reduce:transition-none motion-reduce:duration-0',
-			focusRing,
-		],
+		summary: ['inline-flex', disclosureSummary, focusRing],
 		body: 'pt-3',
 	},
 })

@@ -1,0 +1,44 @@
+<script lang="ts">
+	// <UISeparator>: a line, horizontal or vertical, with an optional centered text. Decorative by default
+	// (`role="none"`); with `bind:decorative="false"` it is a `role="separator"` with `aria-orientation`, and a label
+	// becomes its `aria-label`, since the children of a separator are presentational. Its look is Separator/theme.
+	import { computed } from '@meekojs/meeko'
+
+	import type { SeparatorSnippets, UISeparatorProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { separatorTheme } from './theme'
+
+	const props = defineProps<UISeparatorProps>()
+
+	const theme = uiTheme('separator', () => props)
+
+	const snippets = defineSnippets<SeparatorSnippets>()
+
+	const decorative = computed(() => props.decorative !== false)
+	const labeled = computed(() => Boolean(props.label) || Boolean(snippets.default))
+	const classes = computed(() =>
+		separatorTheme({
+			orientation: props.orientation,
+			labeled: labeled.value,
+		}),
+	)
+</script>
+
+<template>
+	<div
+		bind:role="decorative.value ? 'none' : 'separator'"
+		bind:aria-orientation="decorative.value ? undefined : (props.orientation ?? 'horizontal')"
+		bind:aria-label="decorative.value ? undefined : props.label"
+		bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
+	>
+		<span
+			if:when="labeled.value"
+			bind:class="classes.value.label({ class: theme.ui.label })"
+			><template if:when="!snippets.default">{props.label}</template
+			><render
+				if:when="snippets.default"
+				snippet="snippets.default"
+		/></span>
+	</div>
+</template>

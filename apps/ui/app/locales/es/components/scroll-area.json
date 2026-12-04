@@ -1,0 +1,34 @@
+{
+	"scrollArea": {
+		"title": "ScrollArea",
+		"description": "Caja con desplazamiento y una barra fina del tema.",
+		"intro": "Una caja que desplaza su contenido con la barra nativa del navegador, fina y con los colores del tema (<code>scrollbar-width: thin</code> y <code>scrollbar-color</code>), sin una barra falsa hecha con JavaScript: conserva el teclado, el tacto y los lectores de pantalla. No pasa el desplazamiento a la página cuando llega a un extremo (<code>overscroll-behavior: contain</code>).",
+		"types": "El tipo <code>UIScrollAreaProps</code> se exporta desde <code>@meekojs/ui/runtime</code>.",
+		"usage": {
+			"title": "Uso",
+			"text": "Necesita un alto para desplazar: <code>maxHeight</code> (<code>sm</code>, <code>md</code>, <code>lg</code> o <code>xl</code>, la escala de los tokens), una clase como <code>h-64</code> o el alto de su contenedor. El borde, el radio y el relleno son clases tuyas: la caja no pinta nada más."
+		},
+		"orientation": {
+			"title": "Orientación",
+			"text": "<code>orientation</code> es <code>vertical</code> (por defecto), <code>horizontal</code> o <code>both</code>. La horizontal desplaza dentro de su ancho, así que sirve para una tabla ancha o un bloque de código que no debe ensanchar la página."
+		},
+		"height": {
+			"title": "Alturas",
+			"text": "<code>maxHeight</code> lee <code>--ui-scroll-area-max-height-sm</code>, <code>-md</code>, <code>-lg</code> y <code>-xl</code> (10, 16, 24 y 36 rem). Sin él, la caja no limita su alto."
+		},
+		"scrollbar": {
+			"title": "La barra",
+			"text": "El pulgar es <code>--ui-scroll-area-thumb</code> y la pista, <code>--ui-scroll-area-track</code>; sin ellos, el borde fuerte de la superficie en la que está y ninguna pista. Son tokens opcionales: se declaran en la caja o en cualquier ancestro. La receta es la <code>scrollAreaTheme</code> de <code>@meekojs/ui/theme</code>. La barra de la página la sigue marcando la base de UI."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Un texto largo sin nada enfocable no se puede desplazar con el teclado en todos los navegadores. Con <code>label</code> (o <code>aria-labelledby</code>) la caja es una región con nombre (<code>role=\"region\"</code>) y entra en el orden del tabulador (<code>tabindex=\"0\"</code>): las flechas, <kbd>Re Pág</kbd>, <kbd>Av Pág</kbd>, <kbd>Inicio</kbd> y <kbd>Fin</kbd> la desplazan, y el foco se ve con el anillo del tema. Si el contenido ya tiene enlaces o controles, el foco llega a través de ellos, desplaza lo necesario y el nombre sobra; no lo pongas por costumbre, porque cada región con nombre es un punto de referencia más."
+		},
+		"demo": {
+			"label": "Registro de cambios",
+			"entry": "Versión 1.{number}: mejoras de estabilidad y de accesibilidad.",
+			"wideLabel": "Texto ancho",
+			"wide": "Una línea más ancha que su caja: se desplaza hacia los lados sin ensanchar la página ni partir el texto en varias líneas."
+		}
+	}
+}

@@ -1,0 +1,43 @@
+{
+	"item": {
+		"title": "Item",
+		"description": "A row of content with a medium, a title, a description and actions.",
+		"intro": "A row of content: a medium (an icon, a <avatar>UIAvatar</avatar> or an image), a title with its description and some actions. It is the piece of a list of people, files or settings; if you are after a linked card, see <linkCard>LinkCard</linkCard>.",
+		"types": "The types <code>UIItemProps</code>, <code>ItemSnippets</code> and <code>UIItemGroupProps</code> are exported from <code>@meekojs/ui/runtime</code>.",
+		"usage": {
+			"title": "Usage",
+			"text": "<code>title</code> and <code>description</code> are props. The snippets are <code>media</code>, at the start; <code>default</code>, free content under the description, and <code>actions</code>, at the end. Without a medium or actions, the row is just the text."
+		},
+		"appearance": {
+			"title": "Treatment and size",
+			"text": "<code>variant</code> is <code>default</code>, with no background or border; <code>outline</code>, with a border, or <code>muted</code>, with a quiet background. <code>size</code> is <code>md</code> (the default) or <code>sm</code>, compact. All of them have a transparent border, so changing the treatment does not move the content. It is the <code>itemTheme</code> recipe of <code>@meekojs/ui/theme</code>, and <code>ui</code> adds classes to its slots: <code>base</code>, <code>media</code>, <code>content</code>, <code>title</code>, <code>link</code>, <code>description</code>, <code>extra</code> and <code>actions</code>. The side of the medium comes from <code>--ui-item-media-size-sm</code> and <code>-md</code>."
+		},
+		"link": {
+			"title": "A row that is a link",
+			"text": "With <code>href</code> or <code>to</code> (a route of the application, with typed <code>params</code> and <code>search</code>), the whole row is a link: the title is the <code>a</code> and it stretches over the whole row with a pseudo-element, the stretched link pattern. So its accessible name is only the title, not all the text of the row, and the actions and the free content, which sit above it, stay clickable without nesting a control inside a link. Under the pointer the row changes its background, and the focus is drawn around the whole row."
+		},
+		"group": {
+			"title": "A list of rows",
+			"text": "<code>UIItemGroup</code> is a <code>ul</code> with <code>role=\"list\"</code> and its rows are <code>UIItem as=\"li\"</code>: what a page puts inside a component is created where the page writes it, so the list cannot tell the row to be a <code>li</code>. <code>layout</code> is <code>divided</code> (the default), with a line between rows; <code>card</code>, those rows inside a box with a border, or <code>spaced</code>, with a gap and each row with its own <code>variant</code>. In <code>divided</code> and <code>card</code> the rows lose their rounded corners, which they read from <code>--ui-item-radius</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "A linked row has a single link, with the title as its name; the description is not part of it, so if two rows look alike, write titles that tell them apart. A decorative medium (an icon, an avatar next to its name) should be hidden from screen readers: <code>UIAvatar</code> with its <code>decorative</code> prop. Inside a list, name the group with <code>aria-label</code> or <code>aria-labelledby</code>."
+		},
+		"demo": {
+			"ana": "Ana Pérez",
+			"anaRole": "Design",
+			"luis": "Luis Gómez",
+			"luisRole": "Engineering",
+			"invite": "Invite",
+			"invited": "Invited",
+			"report": "Quarterly report",
+			"reportMeta": "PDF · 2.4 MB",
+			"small": "Compact report",
+			"smallMeta": "Size sm",
+			"linkTitle": "Avatar",
+			"linkDescription": "The whole row leads to the page of the component.",
+			"action": "Action"
+		}
+	}
+}
