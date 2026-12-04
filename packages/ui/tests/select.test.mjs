@@ -8,12 +8,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { compile } from '../../meeko/dist/compiler.js'
 import { createRoot, provide, signal } from '../../meeko/dist/index.js'
-import { comboboxTheme } from '../dist/app/theme/components/combobox.js'
-import { inputControlTheme } from '../dist/app/theme/components/input.js'
-import { selectTheme } from '../dist/app/theme/components/select.js'
+import { comboboxTheme } from '../dist/app/components/Combobox/theme.js'
+import { inputControlTheme } from '../dist/app/components/Input/theme.js'
+import { selectTheme } from '../dist/app/components/Select/theme.js'
 import { uiDefaultsKey } from '../dist/app/utils/defaults.js'
 import { createSelect } from '../dist/app/utils/select.js'
 import { validateDefaults } from '../dist/defaults.js'
+import { readComponent, relink } from './helpers/ui-source.mjs'
 
 const components = ['Popover', 'Select']
 
@@ -34,13 +35,11 @@ async function render(context, template, defaults) {
 		const code = compile(source, `${directory}/${file}.meeko`)
 			.code.replaceAll('from "@meekojs/meeko/internal"', `from ${runtime('internal.js')}`)
 			.replaceAll('from "@meekojs/meeko"', `from ${runtime('index.js')}`)
-			.replace(/from ["']\.\/internal\/Icon\.meeko["']/g, 'from "./Icon.ts"')
-			.replace(/from ["']\.\/(\w+)\.meeko["']/g, 'from "./$1.ts"')
-			.replace(/from ["'](?:\.\.\/)+(utils|theme(?:\/components)?)\/([\w-]+)["']/g, (_, folder, utility) => `from ${JSON.stringify(new URL(`../dist/app/${folder}/${utility}.js`, import.meta.url).href)}`)
+			.replace(/from ["'](\.[^"']*)["']/g, (_, specifier) => relink(specifier, file))
 		await writeFile(`${directory}/${file}.ts`, code)
 	}
-	await write('Icon', await readFile(new URL('../src/app/components/internal/Icon.meeko', import.meta.url), 'utf8'))
-	for (const name of components) await write(name, await readFile(new URL(`../src/app/components/${name}.meeko`, import.meta.url), 'utf8'))
+	await write('Icon', await readComponent('Icon'))
+	for (const name of components) await write(name, await readComponent(name))
 	const imports = components.map((name) => `import * as UI${name} from "./${name}.meeko"`).join('; ')
 	await write('Page', `<script lang="ts">${imports};${script}</script><template>${template}</template>`)
 	const page = await import(pathToFileURL(`${directory}/Page.ts`).href)
@@ -50,7 +49,8 @@ async function render(context, template, defaults) {
 	})
 }
 
-const withoutComments = (html) => html.replace(/<!--.*?-->/g, '')
+/** Without the hydration comments and the `data-meeko` index of the elements, which are not part of what these tests check. */
+const withoutComments = (html) => html.replace(/<!--.*?-->/g, '').replace(/ data-meeko="\d+"/g, '')
 /** The opening tags of the elements whose attributes match. */
 const tags = (html, pattern) => [...html.matchAll(/<[a-z][^>]*>/g)].map(([value]) => value).filter((value) => pattern.test(value))
 const tag = (html, pattern) => {
@@ -192,13 +192,13 @@ test('the trigger is a field, and class, ui and ui.defaults reach every part', a
 	// The look of a field, as <UIInput>, with what a button adds.
 	for (const name of inputControlTheme({ clearable: true })
 		.split(' ')
-		.filter((name) => name !== 'block' && name !== 'bg-control'))
+		.filter((name) => name !== 'block' && name !== 'bg-ui-control'))
 		assert.ok(trigger.includes(name), name)
 	for (const name of ['flex', 'items-center', 'justify-between', 'cursor-pointer', 'text-start', 'app-trigger', 'my-trigger', 'bg-red-500']) assert.ok(trigger.includes(name), name)
-	assert.ok(!trigger.includes('bg-control') && !trigger.includes('block'), 'the class of the consumer wins over the recipe')
+	assert.ok(!trigger.includes('bg-ui-control') && !trigger.includes('block'), 'the class of the consumer wins over the recipe')
 	assert.ok(classes(tag(html, /data-meeko-select-value/)).includes('my-value'))
 	assert.ok(classes(tag(html, /data-meeko-select-placeholder/)).includes('my-placeholder'))
-	assert.ok(classes(tag(html, /data-meeko-select-placeholder/)).includes('text-text-soft'))
+	assert.ok(classes(tag(html, /data-meeko-select-placeholder/)).includes('text-ui-placeholder'))
 	const chevron = classes(tag(html, /<svg/))
 	for (const name of ['app-chevron', 'my-chevron', 'in-aria-expanded:rotate-180', 'transition-[rotate]', 'motion-reduce:transition-none']) assert.ok(chevron.includes(name), name)
 	assert.ok(classes(tag(html, /role="listbox"/)).includes('my-listbox'))
@@ -212,7 +212,7 @@ test('the trigger is a field, and class, ui and ui.defaults reach every part', a
 	assert.ok(selectTheme().indicator().split(' ').includes('ms-auto'))
 	assert.ok(selectTheme({ disabled: true }).base().includes('opacity-(--ui-opacity-disabled)'))
 	// Nothing left of the native select.
-	const recipe = await readFile(new URL('../src/app/theme/components/select.ts', import.meta.url), 'utf8')
+	const recipe = await readFile(new URL('../src/app/components/Select/theme.ts', import.meta.url), 'utf8')
 	assert.doesNotMatch(recipe, /base-select|supports-\[/)
 	assert.doesNotMatch(await readFile(new URL('../src/app/styles/components.css', import.meta.url), 'utf8'), /select\.css/)
 })

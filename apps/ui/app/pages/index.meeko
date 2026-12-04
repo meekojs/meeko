@@ -1,36 +1,40 @@
 <script lang="ts">
-	import { examples } from '../utils/examples'
-	const project = signal('Proyecto Aurora')
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const project = signal(t('index.demo.projectName'))
 	const saved = signal(false)
 </script>
 
 <template>
 	<DocsPage
-		title="Tu interfaz. Con el lenguaje de Meeko."
-		description="Componentes tipados para pasar de las señales a una interfaz completa. Renderizada en el servidor y adaptada a tu marca."
 		landing
+		bind:title="t('index.title')"
+		bind:description="t('index.description')"
+		bind:locale="locale"
 	>
 		<div class="docs-actions">
-			<UILink href="/installation">Empezar a construir</UILink>
+			<UILink to="/installation">{t('index.start')}</UILink>
 			<UILink
-				href="/components"
+				to="/components"
 				variant="outline"
 				color="neutral"
 			>
-				Ver componentes
+				{t('index.components')}
 			</UILink>
 		</div>
 		<div class="docs-showcase">
 			<div>
-				<h2>Componentes reales. Desde el primer render.</h2>
-				<p>Esta web usa el mismo paquete que instalas en tu aplicación. Prueba un control, cambia el tema y lleva el ejemplo a tu proyecto.</p>
+				<h2>{t('index.showcase.title')}</h2>
+				<p>{t('index.showcase.intro')}</p>
 				<UICard
-					title="Tu próximo proyecto"
-					description="Un pequeño ejemplo con señales y snippets."
+					bind:title="t('index.demo.title')"
+					bind:description="t('index.demo.description')"
 				>
 					<UIField
 						id="project-name"
-						label="Nombre del proyecto"
+						bind:label="t('index.demo.label')"
 					>
 						<snippet
 							name="default"
@@ -43,27 +47,27 @@
 							/>
 						</snippet>
 					</UIField>
-					<p role="status">{saved.value ? 'Cambios guardados en este ejemplo.' : 'Edita el nombre y guarda el cambio.'}</p>
+					<p role="status">{saved.value ? t('index.demo.saved') : t('index.demo.edit')}</p>
 					<snippet name="footer">
-						<UIButton on:click="() => (saved.value = true)">Guardar proyecto</UIButton>
-						<UIBadge bind:color="saved.value ? 'primary' : 'neutral'">{saved.value ? 'Guardado' : 'Borrador'}</UIBadge>
+						<UIButton on:click="() => (saved.value = true)">{t('index.demo.save')}</UIButton>
+						<UIBadge bind:color="saved.value ? 'primary' : 'neutral'">{saved.value ? t('index.demo.badgeSaved') : t('index.demo.badgeDraft')}</UIBadge>
 					</snippet>
 				</UICard>
 			</div>
-			<DocsCode bind:code="examples.card" />
+			<DocsCode bind:code="code.card" />
 		</div>
-		<h2>Una base, tu propia identidad</h2>
-		<p>Usa tokens semánticos para conectar colores, superficies y foco con tus variables CSS. Los valores por defecto se configuran por aplicación; cada componente puede sobrescribirlos con sus props.</p>
+		<h2>{t('index.identity.title')}</h2>
+		<p>{t('index.identity.intro')}</p>
 		<div class="docs-grid">
 			<UILinkCard
 				to="/theming"
-				title="Temas y personalización"
-				description="Claro, oscuro y los colores que ya tiene tu web."
+				bind:title="t('index.cards.theming.title')"
+				bind:description="t('index.cards.theming.description')"
 			/>
 			<UILinkCard
 				to="/modals"
-				title="Interacciones completas"
-				description="Modales con resultados, foco y pilas anidadas."
+				bind:title="t('index.cards.modals.title')"
+				bind:description="t('index.cards.modals.description')"
 			/>
 		</div>
 	</DocsPage>

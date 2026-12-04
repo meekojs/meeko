@@ -1,0 +1,110 @@
+{
+	"field": {
+		"es": "El campo de `useForm` (`form.field('x')`): su `id`, su `name`, su valor, `aria-invalid` y `aria-describedby`.",
+		"en": "The `useForm` field (`form.field('x')`): its `id`, its `name`, its value, `aria-invalid` and `aria-describedby`."
+	},
+	"multiple": {
+		"es": "No existe aquí: usa `<UICombobox multiple>`.",
+		"en": "It does not exist here: use `<UICombobox multiple>`."
+	},
+	"searchable": {
+		"es": "No existe aquí: usa `<UICombobox searchable>`.",
+		"en": "It does not exist here: use `<UICombobox searchable>`."
+	},
+	"filter": {
+		"es": "No existe aquí: usa `<UICombobox filter>`.",
+		"en": "It does not exist here: use `<UICombobox filter>`."
+	},
+	"max": {
+		"es": "No existe aquí: usa `<UICombobox multiple max>`.",
+		"en": "It does not exist here: use `<UICombobox multiple max>`."
+	},
+	"loading": {
+		"es": "No existe aquí: el estado de carga es de `<UICombobox filter>`.",
+		"en": "It does not exist here: the loading state belongs to `<UICombobox filter>`."
+	},
+	"options": {
+		"es": "Las opciones, primitivos u objetos. Es reactiva: una lista nueva actualiza la lista abierta.",
+		"en": "The options, primitives or objects. It is reactive: a new list updates the open list."
+	},
+	"by": {
+		"es": "Cómo se comparan las opciones con el valor: una clave (`by=\"id\"`) o una función; por defecto, `Object.is`.",
+		"en": "How options are compared with the value: a key (`by=\"id\"`) or a function; `Object.is` by default."
+	},
+	"labelBy": {
+		"es": "Etiqueta de cada opción: una clave o una función; por defecto, el texto del primitivo o `label`/`name` del objeto.",
+		"en": "Label of each option: a key or a function; by default, the text of the primitive or the `label`/`name` of the object."
+	},
+	"disabledBy": {
+		"es": "Qué opciones están deshabilitadas: una clave o una función; por defecto, las que tienen `disabled: true`.",
+		"en": "Which options are disabled: a key or a function; by default, those with `disabled: true`."
+	},
+	"groupBy": {
+		"es": "Grupo de cada opción, con un encabezado por grupo: una clave (`groupBy=\"category\"`) o una función.",
+		"en": "Group of each option, with a heading per group: a key (`groupBy=\"category\"`) or a function."
+	},
+	"placeholder": {
+		"es": "Texto del disparador sin valor elegido.",
+		"en": "Text of the trigger when no value is chosen."
+	},
+	"name": {
+		"es": "`name` con el que se envía al `<form>`.",
+		"en": "`name` with which it is sent to the `<form>`."
+	},
+	"required": {
+		"es": "Exige un valor al enviar el `<form>`.",
+		"en": "Requires a value when the `<form>` is submitted."
+	},
+	"disabled": {
+		"es": "Deshabilita el control; no se envía con el `<form>`.",
+		"en": "Disables the control; it is not sent with the `<form>`."
+	},
+	"clearable": {
+		"es": "Añade un botón junto al disparador que quita la selección y devuelve el foco al disparador. Sólo se muestra mientras hay algo elegido.",
+		"en": "Adds a button next to the trigger that clears the selection and returns focus to the trigger. It only shows while something is chosen."
+	},
+	"clearLabel": {
+		"es": "`aria-label` del botón de `clearable`; por defecto, `select.clear` de `ui.messages` («Quitar selección» en español).",
+		"en": "`aria-label` of the `clearable` button; by default, `select.clear` of `ui.messages` (“Clear selection” in English)."
+	},
+	"id": {
+		"es": "`id` del disparador, para un `<label for>`; por defecto, el del campo o uno de `useId`.",
+		"en": "`id` of the trigger, for a `<label for>`; by default, the one of the field or one from `useId`."
+	},
+	"label": {
+		"es": "`aria-label` del disparador y de la lista, sin `<label>`.",
+		"en": "`aria-label` of the trigger and the list, without a `<label>`."
+	},
+	"describedBy": {
+		"es": "`aria-describedby` del disparador.",
+		"en": "`aria-describedby` of the trigger."
+	},
+	"invalid": {
+		"es": "Marca el disparador con `aria-invalid=\"true\"`.",
+		"en": "Marks the trigger with `aria-invalid=\"true\"`."
+	},
+	"class": {
+		"es": "Clases del elemento raíz.",
+		"en": "Classes of the root element."
+	},
+	"listClass": {
+		"es": "Clases de la caja flotante de la lista, el contenido del `<UIPopover>`.",
+		"en": "Classes of the floating box of the list, the content of the `<UIPopover>`."
+	},
+	"placement": {
+		"es": "Dónde se abre la lista; `\"bottom-start\"` por defecto.",
+		"en": "Where the list opens; `\"bottom-start\"` by default."
+	},
+	"offset": {
+		"es": "Separación en píxeles entre el disparador y la lista; por defecto, 4 en `<UISelect>` y 0 en `<UICombobox>`.",
+		"en": "Gap in pixels between the trigger and the list; by default, 4 in `<UISelect>` and 0 in `<UICombobox>`."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `trigger`, `value`, `placeholder`, `chevron`, `groupLabel`, `option`, `indicator`, `base`, `list`, `group`, `clear`.",
+		"en": "Additional classes of each slot: `trigger`, `value`, `placeholder`, `chevron`, `groupLabel`, `option`, `indicator`, `base`, `list`, `group`, `clear`."
+	},
+	"surface": {
+		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`) en lugar de la superficie elevada de la caja de la lista, el contenido del `<UIPopover>`. Va en `--ui-surface-source`.",
+		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`) instead of the raised surface of the list box, the content of the `<UIPopover>`. It goes in `--ui-surface-source`."
+	}
+}

@@ -56,6 +56,8 @@ En `client`, el loader viaja al navegador y no puede usar secretos ni servicios 
 
 Usa `defer()` para datos secundarios que pueden llegar después del HTML inicial. Mantén en los datos críticos lo que decide redirecciones, cabeceras o contenido que debe indexarse. Un proxy que almacena toda la respuesta puede anular la ventaja del streaming. [Ver protocolo, cancelación y proxies](routing-data-reference.md#streaming-ssr-render-stream).
 
+Desde `1.15`, `earlyHead: true` envía el inicio del `<head>` (hojas de estilo y precarga de módulos) antes de ejecutar el loader, a cambio de fijar antes el estado `200` y las cabeceras. [Ver qué cambia en redirecciones y errores](routing-data-reference.md#enviar-el-head-antes-del-loader-earlyhead).
+
 ## Caché de páginas SSR
 
 `definePage({ cache })` permite revalidar páginas públicas con `etag` y, si conviene, guardar el render en memoria. Sólo se aplica a respuestas aptas para caché; las peticiones con sesión o `Authorization` no reutilizan esa copia. Si el HTML depende de cookies propias, inclúyelas en la versión o evita la caché. [Ver opciones y exclusiones](routing-data-reference.md#caché-de-páginas-ssr).

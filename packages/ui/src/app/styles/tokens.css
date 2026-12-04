@@ -3,8 +3,18 @@
  * var(--ui-*). packages/ui/DESIGN.md says which one to use for what.
  *
  * Steps follow the Radix convention: 1-2 backgrounds, 3-5 controls, 6-8 borders, 9-10 solids, 11-12 text.
+ *
+ * A token that reads another one with var() takes its value on the element that declares it, and the elements
+ * inside inherit that value already resolved. So the tokens go on :root and on any element with data-theme too:
+ * a [data-theme='dark'] inside a light page resolves them again with the dark palette (palette.css). A rule of
+ * the app that redefines a token for a theme inside another is written `:root, [data-theme]`. The colors of the
+ * context (`--ui-foreground`, `--ui-focus`, `--ui-accent-*`…), which every surface declares again, are in
+ * surfaces.css.
  */
-:root {
+:root,
+[data-theme] {
+	/* 1 in the dark theme: a rule of a context that picks a step by theme mixes 100 % of one of them (surfaces.css). */
+	--ui-dark: 0;
 	/* Backgrounds */
 	--ui-color-bg: var(--ui-color-surface-1);
 	--ui-color-bg-subtle: var(--ui-color-surface-2);
@@ -29,13 +39,12 @@
 	--ui-color-text-soft: var(--ui-color-surface-11);
 
 	/* Browser surfaces */
-	--ui-color-focus: var(--ui-color-primary-9);
+	--ui-color-ring: var(--ui-color-primary-9);
 	--ui-color-selection: var(--ui-color-primary-5);
 
 	/* Primary: --ui-color-primary-contrast comes with the other scales, below */
 	--ui-color-primary: var(--ui-color-primary-9);
 	--ui-color-primary-hover: var(--ui-color-primary-10);
-	--ui-color-primary-active: color-mix(in oklab, var(--ui-color-primary) 50%, var(--ui-color-primary-hover));
 	--ui-color-primary-soft: var(--ui-color-primary-3);
 	--ui-color-primary-soft-hover: var(--ui-color-primary-4);
 	--ui-color-primary-border: var(--ui-color-primary-7);
@@ -86,6 +95,7 @@
 	--ui-color-secondary-11: var(--ui-color-pink-11);
 	--ui-color-secondary-12: var(--ui-color-pink-12);
 	--ui-color-secondary-contrast: var(--ui-color-pink-contrast);
+	--ui-color-secondary-contrast-hover: var(--ui-color-pink-contrast-hover);
 	--ui-color-neutral-1: var(--ui-color-surface-1);
 	--ui-color-neutral-2: var(--ui-color-surface-2);
 	--ui-color-neutral-3: var(--ui-color-surface-3);
@@ -99,6 +109,7 @@
 	--ui-color-neutral-11: var(--ui-color-surface-11);
 	--ui-color-neutral-12: var(--ui-color-surface-12);
 	--ui-color-neutral-contrast: var(--ui-color-surface-contrast);
+	--ui-color-neutral-contrast-hover: var(--ui-color-surface-contrast-hover);
 
 	/*
 	 * Text on a solid: white when it reaches 4.5:1, black otherwise. Light step 10 is darker than 9,
@@ -116,10 +127,6 @@
 	--ui-color-warning-contrast-hover: #ffffff;
 	--ui-color-danger-contrast: #ffffff;
 	--ui-color-danger-contrast-hover: #ffffff;
-	--ui-color-cyan-contrast: #000000;
-	--ui-color-cyan-contrast-hover: #ffffff;
-	--ui-color-orange-contrast: #ffffff;
-	--ui-color-orange-contrast-hover: #ffffff;
 	--ui-color-pink-contrast: #ffffff;
 	--ui-color-pink-contrast-hover: #ffffff;
 
@@ -182,9 +189,18 @@
 	--ui-radius-3xl: 1.5rem;
 	--ui-radius-full: 999px;
 	--ui-border-width: 1px;
+	/*
+	 * The focus indicator: a solid line of the focus color of the context (--ui-focus, --ui-color-ring on the page,
+	 * 3:1 on its surface), 2px wide and stuck to the element, and outside it a halo of that color at 25 %, 2px more; a
+	 * field also turns its border that color. The spreads are those of the halo, measured from the edge of the element
+	 * (outward) or from inside its border (inward), under the line. The colors and the shorthands --ui-focus-ring and
+	 * --ui-focus-halo are of the context, in surfaces.css.
+	 */
 	--ui-focus-ring-width: 2px;
-	--ui-focus-ring-offset: 2px;
-	--ui-focus-ring: var(--ui-focus-ring-width) solid var(--ui-color-focus);
+	--ui-focus-ring-offset: 0px;
+	--ui-focus-halo-width: 2px;
+	--ui-focus-halo-spread: calc(var(--ui-focus-ring-offset) + var(--ui-focus-ring-width) + var(--ui-focus-halo-width));
+	--ui-focus-halo-spread-inset: calc(var(--ui-focus-ring-width) + var(--ui-focus-halo-width));
 
 	/* Controls: touch screens get taller ones and a text size that does not make iOS zoom in */
 	--ui-control-height-xs: 1.5rem;
@@ -262,7 +278,6 @@
 	--ui-landing-title-size: clamp(var(--ui-font-size-4xl), 6vw, var(--ui-font-size-6xl));
 	--ui-page-title-size: var(--ui-font-size-3xl);
 	--ui-page-title-tracking: var(--ui-tracking-tight);
-	--ui-option-active-ring: inset 0 0 0 var(--ui-border-width) var(--ui-color-focus);
 	--ui-brand-image-height: 1.75rem;
 	--ui-icon-size: 1rem;
 	--ui-icon-size-sm: 0.8125rem;
@@ -311,9 +326,11 @@
 	--ui-sparkline-stroke-width: 1.5;
 	--ui-sparkline-area-opacity: 0.14;
 	--ui-sparkline-duration: 600ms;
-	/* <UICopyButton>: the color of the result of a copy, where its text is not on a solid */
-	--ui-copy-button-copied-color: var(--ui-color-success-text);
-	--ui-copy-button-failed-color: var(--ui-color-danger-text);
+	/*
+	 * <UICopyButton>: --ui-copy-button-copied-color and --ui-copy-button-failed-color, the color of the result of a
+	 * copy where its text is not on a solid, are not declared here: unset, the button takes the tone of the result
+	 * (success or danger) as its surface adapts it (a token of :root that read it would freeze the colors of the page).
+	 */
 	/* <progress>: its height, corners, track and bar; the indeterminate one moves a bar of this width (up to 50%) in this time */
 	--ui-progress-height: var(--ui-space-2);
 	--ui-progress-radius: var(--ui-radius-full);
@@ -350,8 +367,10 @@
 	--ui-z-progress: 40;
 }
 
-:root[data-theme='dark'] {
-	--ui-color-focus: var(--ui-color-primary-11);
+:root[data-theme='dark'],
+[data-theme='dark'] {
+	--ui-dark: 1;
+	--ui-color-ring: var(--ui-color-primary-11);
 	/* On pure black, panels rise by getting lighter; shadows only separate what overlaps. */
 	--ui-color-surface-raised: var(--ui-color-surface-3);
 	--ui-color-control-border: var(--ui-color-surface-10);
@@ -374,16 +393,22 @@
 	--ui-color-warning-contrast-hover: #000000;
 	--ui-color-danger-contrast: #000000;
 	--ui-color-danger-contrast-hover: #000000;
-	--ui-color-cyan-contrast: #000000;
-	--ui-color-cyan-contrast-hover: #000000;
-	--ui-color-orange-contrast: #000000;
-	--ui-color-orange-contrast-hover: #000000;
 	--ui-color-pink-contrast: #000000;
 	--ui-color-pink-contrast-hover: #000000;
 }
 
+/* A theme inside another tells the browser too: its scrollbars and native controls (the page's is in base.css). */
+[data-theme='light']:not(:root) {
+	color-scheme: light;
+}
+
+[data-theme='dark']:not(:root) {
+	color-scheme: dark;
+}
+
 @media (pointer: coarse) {
-	:root {
+	:root,
+	[data-theme] {
 		--ui-control-height-xs: 2rem;
 		--ui-control-height-sm: 2.25rem;
 		--ui-control-height-md: 2.5rem;

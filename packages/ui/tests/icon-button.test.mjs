@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import test from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -10,6 +10,7 @@ import { createRoot, provide } from '../../meeko/dist/index.js'
 import { uiDefaultsKey } from '../dist/app/utils/defaults.js'
 import { icons } from '../dist/app/utils/icons.js'
 import { validateDefaults } from '../dist/defaults.js'
+import { readComponent, relink } from './helpers/ui-source.mjs'
 
 const components = ['Popover', 'Tooltip', 'IconButton', 'Hint', 'Button']
 const i18nKey = Symbol.for('meeko.i18n')
@@ -25,13 +26,11 @@ async function render(context, template, { defaults, locale } = {}) {
 		const code = compile(source, `${directory}/${file}.meeko`)
 			.code.replaceAll('from "@meekojs/meeko/internal"', `from ${runtime('internal.js')}`)
 			.replaceAll('from "@meekojs/meeko"', `from ${runtime('index.js')}`)
-			.replace(/from ["']\.\/(\w+)\.meeko["']/g, 'from "./$1.ts"')
-			.replace(/from ["'](?:\.\.\/)+(utils|theme(?:\/components)?)\/([\w-]+)["']/g, (_, folder, utility) => `from ${JSON.stringify(new URL(`../dist/app/${folder}/${utility}.js`, import.meta.url).href)}`)
-			.replace(/from ["']\.\/internal\/Icon\.meeko["']/g, 'from "./Icon.ts"')
+			.replace(/from ["'](\.[^"']*)["']/g, (_, specifier) => relink(specifier, file))
 		await writeFile(`${directory}/${file}.ts`, code)
 	}
-	await write('Icon', await readFile(new URL('../src/app/components/internal/Icon.meeko', import.meta.url), 'utf8'))
-	for (const name of components) await write(name, await readFile(new URL(`../src/app/components/${name}.meeko`, import.meta.url), 'utf8'))
+	await write('Icon', await readComponent('Icon'))
+	for (const name of components) await write(name, await readComponent(name))
 	const imports = components.map((name) => `import * as UI${name} from "./${name}.meeko"`).join('; ')
 	await write('Page', `<script lang="ts">${imports}</script><template>${template}</template>`)
 	const page = await import(pathToFileURL(`${directory}/Page.ts`).href)
@@ -67,7 +66,7 @@ test('UIIconButton is a <button> named by its label, with its icon and a tooltip
 	// The icon of the package, hidden from the accessibility tree.
 	assert.match(html, new RegExp(`<svg[^>]*aria-hidden="true"[^>]*>\\s*<path d="${icons.close}"`))
 	// Neutral ghost by default, square, of the size md, with the primary accent when pressed.
-	for (const name of ['bg-transparent', 'border-transparent', 'text-neutral-11', 'p-0', 'rounded-md', 'min-w-(--ui-control-height-md)', 'min-h-(--ui-control-height-md)', 'leading-tight', 'aria-pressed:bg-primary-3']) assert.ok(button.classes.includes(name), name)
+	for (const name of ['bg-transparent', 'border-transparent', 'text-tone-11', 'tone-neutral', 'p-0', 'rounded-md', 'min-w-(--ui-control-height-md)', 'min-h-(--ui-control-height-md)', 'leading-tight', 'aria-pressed:bg-ui-accent-soft']) assert.ok(button.classes.includes(name), name)
 	assert.ok(!button.classes.some((name) => name.startsWith('p-(')), 'no padding of a button with text')
 	assert.doesNotMatch(html, /undefined/)
 })
@@ -75,10 +74,10 @@ test('UIIconButton is a <button> named by its label, with its icon and a tooltip
 test('UIIconButton variant, color, size and radius are those of UIButton', async (context) => {
 	const html = await render(context, '<UIIconButton label="Borrar" icon="close" variant="solid" color="danger" size="lg" radius="full" />')
 	const { classes } = element(html, 'button')
-	for (const name of ['bg-danger-9', 'text-danger-contrast', 'min-w-(--ui-control-height-lg)', 'min-h-(--ui-control-height-lg)', 'rounded-full', 'aria-pressed:bg-danger-10']) assert.ok(classes.includes(name), name)
-	for (const name of ['bg-transparent', 'rounded-md', 'aria-pressed:bg-primary-3']) assert.ok(!classes.includes(name), name)
+	for (const name of ['bg-tone-9', 'text-tone-contrast', 'tone-danger', 'min-w-(--ui-control-height-lg)', 'min-h-(--ui-control-height-lg)', 'rounded-full', 'aria-pressed:bg-tone-10']) assert.ok(classes.includes(name), name)
+	for (const name of ['bg-transparent', 'rounded-md', 'aria-pressed:bg-ui-accent-soft']) assert.ok(!classes.includes(name), name)
 	const soft = element(await render(context, '<UIIconButton label="Avisar" icon="info" variant="soft" color="warning" size="xs" />'), 'button')
-	for (const name of ['bg-warning-3', 'text-warning-11', 'min-w-(--ui-control-height-xs)', 'aria-pressed:bg-warning-3', 'aria-pressed:border-warning-7']) assert.ok(soft.classes.includes(name), name)
+	for (const name of ['bg-tone-3', 'text-tone-11', 'tone-warning', 'min-w-(--ui-control-height-xs)', 'aria-pressed:bg-tone-3', 'aria-pressed:border-tone-7']) assert.ok(soft.classes.includes(name), name)
 })
 
 test('UIButton pressed is aria-pressed of a toggle with text, with the pressed look, and a link never takes it', async (context) => {
@@ -87,9 +86,9 @@ test('UIButton pressed is aria-pressed of a toggle with text, with the pressed l
 	assert.match(on, /aria-pressed="true"/)
 	assert.match(off, /aria-pressed="false"/)
 	assert.doesNotMatch(plain, /\saria-pressed=/, 'not a toggle without pressed')
-	// The pressed look is read from aria-pressed: the same classes as <UIIconButton>.
-	for (const name of ['aria-pressed:bg-primary-3', 'aria-pressed:border-primary-7', 'aria-pressed:not-disabled:hover:border-primary-7']) assert.ok(on.includes(name), `${name} in ${on}`)
-	assert.ok(plain.includes('aria-pressed:bg-primary-10'), 'a solid toggle takes a deeper solid')
+	// The pressed look is read from aria-pressed: the same classes as <UIIconButton>, on the tone of the button.
+	for (const name of ['tone-primary', 'aria-pressed:bg-tone-3', 'aria-pressed:border-tone-7', 'aria-pressed:not-disabled:hover:border-tone-7']) assert.ok(on.includes(name), `${name} in ${on}`)
+	assert.ok(plain.includes('aria-pressed:bg-tone-10'), 'a solid toggle takes a deeper solid')
 	const link = await render(context, '<UIButton href="/docs">Docs</UIButton>')
 	assert.equal(element(link, 'a').attributes['aria-pressed'], undefined)
 })
@@ -113,9 +112,9 @@ test('UIIconButton pressed keeps the accent border under the pointer, also in ou
 	const html = await render(context, '<UIIconButton label="A" icon="check" variant="outline" bind:pressed="true" /><UIIconButton label="B" icon="check" variant="surface" color="danger" bind:pressed="true" />')
 	const [outline, surface] = [...html.matchAll(/<button[^>]*class="([^"]*)"/g)].map(([, value]) => value.split(' '))
 	// `not-disabled:hover:border-*` of the catalog is more specific than `aria-pressed:border-*`: the pressed hover sets it again.
-	assert.ok(outline.includes('not-disabled:hover:border-control-border') && outline.includes('aria-pressed:border-primary-7'))
-	assert.ok(outline.includes('aria-pressed:not-disabled:hover:border-primary-7'), outline.join(' '))
-	assert.ok(surface.includes('not-disabled:hover:border-danger-7') && surface.includes('aria-pressed:not-disabled:hover:border-danger-7'), surface.join(' '))
+	assert.ok(outline.includes('not-disabled:hover:border-ui-border-strong') && outline.includes('aria-pressed:border-ui-accent-border'))
+	assert.ok(outline.includes('aria-pressed:not-disabled:hover:border-ui-accent-border'), outline.join(' '))
+	assert.ok(surface.includes('not-disabled:hover:border-tone-7') && surface.includes('aria-pressed:not-disabled:hover:border-tone-7') && surface.includes('tone-danger'), surface.join(' '))
 })
 
 test('UIIconButton keeps the line height of the recipe with a font size of the instance', async (context) => {
@@ -154,11 +153,11 @@ test('UIIconButton takes class, ui and the variants of ui.defaults.iconButton; t
 	validateDefaults(defaults)
 	const html = await render(context, '<UIIconButton label="Uno" icon="close" /><UIIconButton label="Dos" icon="close" variant="surface" class="mine" bind:ui="{ base: \'my-base\', icon: \'my-glyph\' }" />', { defaults })
 	const [first, second] = [...html.matchAll(/<button[^>]*class="([^"]*)"/g)].map(([, value]) => value.split(' '))
-	assert.ok(first.includes('border-control-border'), 'outline of ui.defaults')
+	assert.ok(first.includes('border-ui-border-strong'), 'outline of ui.defaults')
 	assert.ok(first.includes('min-w-(--ui-control-height-sm)'), 'size of ui.defaults')
 	assert.ok(first.includes('app-icon'))
-	assert.ok(second.includes('bg-neutral-2'), 'the variant of the instance wins')
-	assert.ok(!second.includes('border-control-border'))
+	assert.ok(second.includes('bg-tone-2'), 'the variant of the instance wins')
+	assert.ok(!second.includes('border-ui-border-strong'))
 	// As in every component: the slot base first, then the class of ui.defaults and the one of the instance.
 	assert.ok(second.includes('my-base'))
 	assert.ok(second.indexOf('app-icon') < second.indexOf('mine'), second.join(' '))
@@ -182,7 +181,7 @@ test('UIHint is a button named by the UI texts and described by its help, of the
 	assert.equal(button.attributes.type, 'button')
 	assert.match(html, /role="tooltip"[^>]*>Sin impuestos ni devoluciones\.<\/span>/)
 	assert.match(html, new RegExp(`<svg[^>]*class="[^"]*size-\\(--ui-icon-size-text\\)[^"]*"[^>]*>\\s*<path d="${icons.info.replace(/\./g, '\\.')}"`))
-	for (const name of ['align-(--ui-icon-text-align)', 'cursor-help', 'text-text-soft', 'before:-inset-(--ui-hint-hit-area)']) assert.ok(button.classes.includes(name), name)
+	for (const name of ['align-(--ui-icon-text-align)', 'cursor-help', 'text-ui-muted', 'before:-inset-(--ui-hint-hit-area)']) assert.ok(button.classes.includes(name), name)
 	// Phrasing content: the heading keeps the button and the tooltip inside it.
 	assert.match(html, /^<h2>Ingresos <button[^>]*>[\s\S]*<\/button><span[^>]*>[^<]*<\/span><\/h2>$/)
 })

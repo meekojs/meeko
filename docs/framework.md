@@ -56,6 +56,10 @@ Para empezar con las rutas, sigue [Routing](routing.md) y sus guías de páginas
 - [Conexiones, contratos y broadcast](framework-websocket.md)
 - [Runtime, servicios y tratamiento de errores](framework-server.md)
 - [Autenticación, contraseñas, sesiones y seguridad](framework-auth.md)
+- [La sesión en los componentes: `useAuth`](framework-auth-composable.md)
+- [Cuentas, MFA y recuperación](framework-auth-accounts.md)
+- [OAuth 2 y OpenID Connect](framework-auth-oauth.md)
+- [Passkeys (WebAuthn)](framework-auth-passkeys.md)
 - [Build, adaptadores, despliegue y rendimiento](framework-deployment.md)
 - [Subrutas, destinos, compatibilidad y límites](framework-reference.md)
 

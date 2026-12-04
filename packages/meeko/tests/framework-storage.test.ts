@@ -166,8 +166,8 @@ test('SSR and hydration use the initial value; the stored value arrives after hy
 		})
 		// The server never reads the storage: the HTML and the payload have the initial values.
 		assert.doesNotMatch(html, /class="open"/)
-		assert.match(html, /<p class="lines"><\/p>/)
-		assert.match(html, /<span class="badge">0<\/span>/)
+		assert.match(html, /<p class="lines"(?: data-meeko="\d+")?><\/p>/)
+		assert.match(html, /<span class="badge"(?: data-meeko="\d+")?>0<\/span>/)
 		// The page state of the payload leaves the stored signals out: the browser storage is their source.
 		const payload = JSON.parse(browser.document.getElementById('meeko-payload')!.textContent!) as { state: Record<string, unknown> }
 		assert.deepEqual(

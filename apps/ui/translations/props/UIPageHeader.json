@@ -1,0 +1,22 @@
+{
+	"title": {
+		"es": "Título de la página; puede sustituirse por el snippet `title`.",
+		"en": "Title of the page; the `title` snippet can replace it."
+	},
+	"headingId": {
+		"es": "Identificador del título, para enlazarlo con aria-labelledby.",
+		"en": "Identifier of the title, to reference it with aria-labelledby."
+	},
+	"description": {
+		"es": "Texto bajo el título.",
+		"en": "Text under the title."
+	},
+	"layout": {
+		"es": "Disposición de la página, que fija el tamaño del título y el borde; `\"docs\"` por defecto.",
+		"en": "Layout of the page, which sets the size of the title and the border; `\"docs\"` by default."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	}
+}

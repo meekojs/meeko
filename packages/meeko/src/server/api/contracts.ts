@@ -37,10 +37,6 @@ type ApiFormResult<R, T> = [T] extends [204] ? undefined : R extends Schema ? Ou
  * @example
  * ```ts
  * // server/api/feedback.post.ts
- * import { defineApiRoute } from "@meekojs/meeko/server";
- * import { feedbackInput, feedbackSaved } from "../../shared/schemas/feedback.js";
- * import { saveFeedback } from "../utils/feedback.js";
- *
  * export default defineApiRoute({
  *   body: feedbackInput,
  *   response: feedbackSaved,
@@ -61,6 +57,13 @@ export interface ApiFormOptions<Result = unknown, S = unknown> {
 	/** Tamaño máximo del cuerpo en bytes; por defecto 1 MiB, como el JSON. Por encima, `BODY_TOO_LARGE`. */
 	readonly maxBytes?: number
 	/**
+	 * Índice máximo de un nombre anidado como `items.1.name` (desde `1.15`); por defecto `1000`. Un
+	 * índice mayor, o un array con huecos, responde `400 INVALID_FORM`. Debe ser un entero positivo
+	 * seguro; si no, `500 INVALID_FORM_OPTIONS`.
+	 * @since 1.15.0
+	 */
+	readonly maxIndex?: number
+	/**
 	 * Con `true`, un `multipart/form-data` puede traer archivos, que llegan al schema de `body` como
 	 * `File`. Sin él, un archivo responde `FILES_NOT_ALLOWED` (`400`).
 	 */
@@ -72,6 +75,15 @@ export interface ApiFormOptions<Result = unknown, S = unknown> {
 	 * el HTML de la página, así que no incluyas contraseñas, números de tarjeta ni otros datos
 	 * sensibles; aun así, los nombres que parecen credenciales (`password`, `token`, `secret`, `cvc`…)
 	 * nunca se devuelven. Sólo vuelven texto, números y booleanos, nunca archivos.
+	 *
+	 * Una entrada puede ser una ruta con puntos (`"address.city"`, `"items"`): vuelve el valor de esa
+	 * ruta, en el mismo lugar de un objeto anidado, si sólo contiene texto, números y booleanos (en
+	 * objetos y arrays, hasta 5 niveles) y ningún segmento de la ruta ni clave interior parece una
+	 * credencial; si no, la entrada se omite. Un array vuelve entero (`"items"`); una ruta que pasa
+	 * por un índice (`"items.0.name"`) sólo rellena esa fila si `initial` ya la tiene. Si la cookie no
+	 * cabe (unos 4 KiB), se descartan las entradas desde la última y después los `issues`.
+	 *
+	 * @since 1.15.0 Rutas con puntos y valores anidados.
 	 */
 	readonly echo?: readonly string[]
 }

@@ -8,9 +8,26 @@ Crea `app/layouts/dashboard.meeko` y elígelo con `definePage({ layout: 'dashboa
 
 El orden es `app/app.meeko` → layout con nombre → `+layout.meeko` anidados → página. Al navegar, los layouts compartidos conservan su estado. [Ver nombres, precedencia y diagnóstico](routing-layouts-reference.md#layouts-con-nombre).
 
+### El layout declara sus páginas: `defineLayout`
+
+Desde `1.15`, para aplicar un layout a muchas páginas basta con declararlas en el propio layout, sin tocar cada página:
+
+```html
+<!-- app/layouts/dashboard.meeko -->
+<script lang="ts">
+	defineLayout({ pages: ['(dashboard)/**', 'settings/**', '!settings/public'] })
+</script>
+<template>
+	<aside>…</aside>
+	<MeekoOutlet />
+</template>
+```
+
+Cada patrón se compara con la ruta de la página dentro de `app/pages`, sin `.meeko`; `**` abarca subcarpetas y `!` excluye. La página y sus `+group.ts` pueden elegir otro layout. [Ver patrones, precedencia y errores](routing-layouts-reference.md#el-layout-declara-sus-páginas-definelayout).
+
 ### Opciones por carpeta: `+group.ts`
 
-Un grupo aplica un layout a sus páginas sin añadir un segmento a la URL:
+Un grupo también aplica un layout a sus páginas sin añadir un segmento a la URL. Úsalo cuando la carpeta necesita además `layoutProps` o `middleware`:
 
 ```ts
 // app/pages/(dashboard)/+group.ts

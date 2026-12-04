@@ -1,0 +1,30 @@
+{
+	"brand": {
+		"es": "Marca; el snippet `brand` la sustituye.",
+		"en": "The brand; the `brand` snippet replaces it."
+	},
+	"description": {
+		"es": "Texto bajo la marca; el snippet `about` lo sustituye.",
+		"en": "Text under the brand; the `about` snippet replaces it."
+	},
+	"groups": {
+		"es": "Columnas de enlaces.",
+		"en": "Columns of links."
+	},
+	"items": {
+		"es": "Fila de enlaces, sin columnas.",
+		"en": "A row of links, without columns."
+	},
+	"label": {
+		"es": "`aria-label` de la navegación.",
+		"en": "`aria-label` of the navigation."
+	},
+	"size": {
+		"es": "Ancho máximo del contenido, como en `<UIContainer>`; `\"2xl\"` por defecto, el de `<UIPage>`.",
+		"en": "Maximum width of the content, as in `<UIContainer>`; `\"2xl\"` by default, the one of `<UIPage>`."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	}
+}

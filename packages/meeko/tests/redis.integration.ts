@@ -564,3 +564,108 @@ test('rateLimit counts in real Redis across instances and expires with its windo
 		await admin.quit()
 	}
 })
+
+test('sessions of a subject are indexed, listed, touched and revoked atomically across instances on real Redis', { skip: !url, timeout: 30_000 }, async () => {
+	if (!url) throw new Error('MEEKO_REDIS_URL is required')
+	const prefix = `meeko:test:${randomUUID()}:`
+	const admin = await connectedClient(url)
+	const subscriber = admin.duplicate()
+	await subscriber.connect()
+	const origin = 'http://localhost'
+	const cookie = (manager: SessionManager<unknown>, id: string) => new Request(`${origin}/`, { headers: { origin, cookie: `${manager.cookieName}=${id}` } })
+	try {
+		const instanceA = new SessionManager({ store: new RedisSessionStore(admin, { prefix }), production: true, secure: false, idleMs: 60_000 })
+		const instanceB = new SessionManager({ store: new RedisSessionStore(admin, { prefix, subscriber }), production: true, secure: false })
+		const visitor = await instanceA.load(new Request(origin))
+		const cart = await visitor.create({ cart: [], precise: 0.1234567890123456 })
+		const laptop = await visitor.create({ user: 'ada', empty: [] }, { subject: 'user-1' })
+		assert.equal(laptop.familyId, cart.familyId, 'an anonymous family keeps its id when it signs in')
+		const phone = await (await instanceA.load(new Request(origin))).create({ user: 'ada' }, { subject: 'user-1' })
+		await (await instanceA.load(new Request(origin))).create({ user: 'bob' }, { subject: 'user-2' })
+		const indexes = await admin.keys(`${prefix}subject:*`)
+		assert.equal(indexes.length, 2)
+		assert.ok((await admin.pTTL(indexes[0]!)) > 0)
+		assert.equal((await instanceB.listSessions('user-1')).length, 2)
+
+		// Touch keeps the JSON as written apart from lastSeenAt, and shortens the keys to the idle timeout.
+		const store = instanceA.store as RedisSessionStore<unknown>
+		assert.equal(await store.touch(laptop.id, Date.now(), 60_000), true)
+		const raw = JSON.parse((await admin.get(`${prefix}${laptop.id}`))!) as SessionRecord<unknown>
+		assert.deepEqual(raw.data, { user: 'ada', empty: [] })
+		assert.ok((await admin.pTTL(`${prefix}${laptop.id}`)) <= 60_000)
+		assert.ok((await admin.pTTL(`${prefix}family:${laptop.familyId}`)) <= 60_000)
+
+		// revokeOthers on A aborts the phone's request on B through the published revocation.
+		const onB = await instanceB.load(cookie(instanceB, phone.id))
+		const handle = await instanceA.load(cookie(instanceA, laptop.id))
+		assert.equal(await handle.revokeOthers(), 1)
+		await new Promise<void>((resolve) => (onB.signal.aborted ? resolve() : onB.signal.addEventListener('abort', () => resolve(), { once: true })))
+		assert.ok(onB.signal.reason instanceof SessionRevokedError)
+		assert.equal((await instanceB.load(cookie(instanceB, phone.id))).current, undefined)
+
+		// Logins and rotations racing revokeSubject: every family ends up revoked or listed.
+		const existing = await Promise.all(Array.from({ length: 5 }, async () => (await instanceA.load(new Request(origin))).create({}, { subject: 'user-3' })))
+		const racing = [...existing.map(async (record) => (await instanceA.load(cookie(instanceA, record.id))).rotate()), ...Array.from({ length: 5 }, async () => (await instanceA.load(new Request(origin))).create({}, { subject: 'user-3' }))]
+		const revoked = instanceB.revokeSubject('user-3')
+		const settled = await Promise.allSettled(racing)
+		// A rotation fails either at `replace` (revoked after its load) or before it, when its load
+		// already found the session revoked and the handle has nothing to rotate.
+		for (const result of settled) if (result.status === 'rejected') assert.match(String(result.reason), /expired or been revoked|No active session to rotate/)
+		assert.equal((await revoked) + (await instanceA.listSessions('user-3')).length, 10)
+
+		const all = await instanceA.load(cookie(instanceA, handle.current!.id))
+		assert.equal(await all.revokeAll(), 1)
+		assert.deepEqual(await instanceA.listSessions('user-1'), [])
+		await instanceA.close()
+		await instanceB.close()
+	} finally {
+		await deletePrefix(admin, prefix)
+		await subscriber.quit()
+		await admin.quit()
+	}
+})
+
+test('Lua fails closed on records cjson cannot decode, and the subject cap evicts the oldest on real Redis', { skip: !url, timeout: 30_000 }, async () => {
+	if (!url) throw new Error('MEEKO_REDIS_URL is required')
+	const prefix = `meeko:test:${randomUUID()}:`
+	const admin = await connectedClient(url)
+	const subscriber = admin.duplicate()
+	await subscriber.connect()
+	const origin = 'http://localhost'
+	const signIn = async (manager: SessionManager<unknown>, subject: string) => (await manager.load(new Request(origin))).create({ user: subject }, { subject })
+	/** Rewrites a stored record as one written before the check: valid JSON that lua-cjson refuses. */
+	const corrupt = async (id: string, injected: string) => {
+		const raw = (await admin.get(`${prefix}${id}`))!
+		await admin.set(`${prefix}${id}`, raw.replace('"data":{', `"data":{${injected}`), { PX: 3_600_000 })
+	}
+	try {
+		const published: string[] = []
+		await subscriber.subscribe(`${prefix}revoked`, (message) => published.push(message))
+		const sessions = new SessionManager({ store: new RedisSessionStore(admin, { prefix, subscriber }), production: true, secure: false, maxSessionsPerSubject: 3 })
+		const good = await signIn(sessions, 'user-1')
+		const surrogate = await signIn(sessions, 'user-1')
+		const deep = await signIn(sessions, 'user-1')
+		await corrupt(surrogate.id, '"name":"\\ud800",')
+		await corrupt(deep.id, `"deep":${'['.repeat(1001)}${']'.repeat(1001)},`)
+		// The listing keeps them (the server decodes them), and revokeSubject revokes and publishes them.
+		assert.equal((await sessions.listSessions('user-1')).length, 3)
+		assert.equal(await sessions.revokeSubject('user-1', { except: good.familyId! }), 2)
+		assert.equal(await admin.exists([`${prefix}${surrogate.id}`, `${prefix}${deep.id}`, `${prefix}family:${surrogate.familyId}`, `${prefix}family:${deep.familyId}`]), 0)
+		await new Promise((resolve) => setTimeout(resolve, 100))
+		assert.ok(published.includes(surrogate.familyId!) && published.includes(deep.familyId!))
+		// Over the cap, the trim script evicts the unreadable record first, then the least recently active.
+		const second = await signIn(sessions, 'user-1')
+		const third = await signIn(sessions, 'user-1')
+		await corrupt(second.id, '"name":"\\udc00",')
+		const fourth = await signIn(sessions, 'user-1')
+		assert.equal(await admin.exists(`${prefix}${second.id}`), 0)
+		const left = await sessions.listSessions('user-1')
+		assert.equal(left.length, 3)
+		for (const kept of [good, third, fourth]) assert.ok((await sessions.load(new Request(origin, { headers: { cookie: `${sessions.cookieName}=${kept.id}` } }))).current)
+		await sessions.close()
+	} finally {
+		await deletePrefix(admin, prefix)
+		await subscriber.quit()
+		await admin.quit()
+	}
+})

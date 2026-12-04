@@ -1,0 +1,32 @@
+<script server lang="ts">
+import { definePage } from "@meekojs/meeko/framework";
+
+// `?delay=` (milliseconds, at most 5 s) holds the loader back, so the suite can
+// tell a document whose start went out before the loader from a buffered one.
+export const route = definePage({
+  render: "stream",
+  earlyHead: true,
+  load: async ({ search }) => {
+    const requested = Number(Array.isArray(search.delay) ? search.delay[0] : search.delay ?? 0);
+    const delay = Number.isFinite(requested) ? Math.min(Math.max(requested, 0), 5_000) : 0;
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    return { title: "Early conformance" };
+  },
+  head: ({ data }) => ({ title: data.title }),
+});
+</script>
+
+<script lang="ts">
+export interface Props {
+  params: Record<string, string>;
+  search: Record<string, string | string[]>;
+  data: { title: string };
+}
+const props = defineProps<Props>();
+</script>
+
+<template>
+  <section>
+    <h1 id="early-title">{props.data.title}</h1>
+  </section>
+</template>

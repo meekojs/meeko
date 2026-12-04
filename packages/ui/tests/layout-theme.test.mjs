@@ -1,12 +1,26 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
-import { containerTheme } from '../dist/app/theme/components/container.js'
-import { brandTheme, footerTheme, headerTheme } from '../dist/app/theme/components/header.js'
-import { localeSuggestionTheme, localeSwitcherTheme } from '../dist/app/theme/components/locale.js'
-import { breadcrumbTheme, navigationTabsTheme, navigationTreeTheme, pageNavigationTheme, paginationTheme, tableOfContentsLinkTheme, tableOfContentsTheme } from '../dist/app/theme/components/navigation.js'
-import { pageColumnsTheme, pageHeaderTheme, pageTheme } from '../dist/app/theme/components/page.js'
-import { themeToggleTheme } from '../dist/app/theme/components/theme-toggle.js'
+import { breadcrumbTheme } from '../dist/app/components/Breadcrumb/theme.js'
+import { customSurface } from '../dist/app/components/Card/theme.js'
+import { codeBlockCopy, codeBlockTheme, codeBlockTone } from '../dist/app/components/CodeBlock/theme.js'
+import { containerTheme } from '../dist/app/components/Container/theme.js'
+import { diffLine, diffTheme } from '../dist/app/components/Diff/theme.js'
+import { footerTheme } from '../dist/app/components/Footer/theme.js'
+import { headerTheme } from '../dist/app/components/Header/theme.js'
+import { localeSuggestionTheme } from '../dist/app/components/LocaleSuggestion/theme.js'
+import { localeSwitcherTheme } from '../dist/app/components/LocaleSwitcher/theme.js'
+import { navigationTabsTheme } from '../dist/app/components/NavigationTabs/theme.js'
+import { navigationTreeTheme } from '../dist/app/components/NavigationTree/theme.js'
+import { pageColumnsTheme, pageTheme } from '../dist/app/components/Page/theme.js'
+import { pageHeaderTheme } from '../dist/app/components/PageHeader/theme.js'
+import { pageNavigationTheme } from '../dist/app/components/PageNavigation/theme.js'
+import { paginationTheme } from '../dist/app/components/Pagination/theme.js'
+import { tableOfContentsLinkTheme, tableOfContentsTheme } from '../dist/app/components/TableOfContents/theme.js'
+import { tabsTheme } from '../dist/app/components/Tabs/theme.js'
+import { themeToggleTheme } from '../dist/app/components/ThemeToggle/theme.js'
+import { brandTheme } from '../dist/app/theme/base/brand.js'
 
 const has = (classes, ...names) => {
 	const list = classes.split(' ')
@@ -22,32 +36,88 @@ test('containerTheme keeps its base, size and gutter, and the class of the consu
 })
 
 test('header recipes keep their slots and merge the class of the consumer', () => {
-	has(headerTheme().base(), 'border-b-border', 'bg-bg', 'text-text')
+	has(headerTheme().base(), 'border-b-ui-border', 'bg-ui-surface', 'text-ui-foreground')
 	has(headerTheme().bar(), 'flex', 'h-(--ui-header-height)')
 	assert.ok(headerTheme({ sticky: true }).base().split(' ').includes('sticky'))
 	assert.ok(!headerTheme({ sticky: false }).base().split(' ').includes('sticky'))
-	assert.ok(!headerTheme().base({ class: 'bg-red-500' }).includes('bg-bg'))
+	assert.ok(!headerTheme().base({ class: 'bg-red-500' }).includes('bg-ui-surface'))
 	has(headerTheme().base({ class: 'bg-red-500' }), 'bg-red-500')
-	has(footerTheme().base(), 'border-t-border', 'text-text-soft')
+	has(footerTheme().base(), 'border-t-ui-border', 'text-ui-muted')
 	has(footerTheme().inner(), 'grid', 'py-10')
 	assert.ok(!footerTheme().inner({ class: 'py-2' }).includes('py-10'))
-	has(brandTheme().base(), 'inline-flex', 'text-text')
+	has(brandTheme().base(), 'inline-flex', 'text-ui-foreground')
 	has(brandTheme({ yields: true }).name(), 'max-phone:hidden')
 	assert.ok(!brandTheme().name().includes('max-phone:hidden'))
 })
 
 test('navigation recipes keep their base classes and merge the class of the consumer', () => {
-	has(navigationTreeTheme().base(), 'grid', 'text-text-soft')
-	has(navigationTabsTheme().base(), 'group/tabs', 'border-b-border')
-	has(navigationTabsTheme({ layout: 'segmented' }).base(), 'rounded-lg', 'bg-control')
+	has(navigationTreeTheme().base(), 'grid', 'text-ui-muted')
+	has(navigationTabsTheme().base(), 'group/tabs', 'border-b-ui-border')
+	has(navigationTabsTheme({ layout: 'segmented' }).base(), 'rounded-lg', 'bg-ui-control', 'border-ui-border-strong')
 	has(breadcrumbTheme().list(), 'flex', 'list-none')
 	has(pageNavigationTheme().base(), 'grid-cols-2')
 	has(paginationTheme().base(), 'justify-between')
-	has(tableOfContentsTheme().base(), 'text-md', 'text-text-soft')
+	has(tableOfContentsTheme().base(), 'text-md', 'text-ui-muted')
 	has(tableOfContentsLinkTheme({ nested: 1 }), 'ps-6')
-	assert.ok(!navigationTreeTheme().base({ class: 'text-red-500' }).includes('text-text-soft'))
+	assert.ok(!navigationTreeTheme().base({ class: 'text-red-500' }).includes('text-ui-muted'))
 	has(navigationTreeTheme().base({ class: 'text-red-500' }), 'text-red-500')
 	assert.ok(!paginationTheme().base({ class: 'gap-x-1' }).includes('gap-x-4'))
+})
+
+test('navigation links read the context: hover and selected from it, the accent for the current one', () => {
+	const tree = navigationTreeTheme().link().split(' ')
+	for (const name of ['hover:bg-ui-hover', 'hover:text-ui-foreground', '[&[aria-current]]:bg-ui-accent-soft', '[&[aria-current]]:text-ui-accent-text']) assert.ok(tree.includes(name), name)
+	const link = headerTheme().link().split(' ')
+	for (const name of ['text-ui-muted', 'hover:bg-ui-hover', '[&[aria-current]]:bg-ui-selected', 'focus-visible:outline-ui-focus', 'focus-visible:ring-ui-focus/25']) assert.ok(link.includes(name), name)
+	const segmented = navigationTabsTheme({ layout: 'segmented' }).link().split(' ')
+	for (const name of ['hover:not-[[aria-current]]:bg-ui-control-hover', '[&[aria-current]]:bg-ui-accent-soft', '[&[aria-current]]:text-ui-accent-text']) assert.ok(segmented.includes(name), name)
+	const underline = navigationTabsTheme().link().split(' ')
+	assert.ok(underline.includes('[&[aria-current]]:[box-shadow:inset_0_calc(var(--ui-tabs-indicator-height)*-1)_var(--ui-accent-9)]'), 'the indicator is the accent of the context')
+	assert.ok(navigationTabsTheme().indicator().includes('supports-[anchor-name:--tabs-current]:bg-ui-accent'))
+	assert.ok(tabsTheme().indicator().split(' ').includes('bg-ui-accent'))
+	assert.ok(tableOfContentsLinkTheme().split(' ').includes('aria-[current=location]:border-s-ui-accent'))
+})
+
+test('header: the bar paints the surface of its context, the menu is a raised surface, and surface replaces both', () => {
+	const bar = headerTheme().base().split(' ')
+	assert.ok(bar.includes('bg-ui-surface') && !bar.some((name) => name.startsWith('ui-surface')), 'the bar needs no class of surface: the context is the page')
+	const menu = headerTheme().menu().split(' ')
+	for (const name of ['ui-surface-raised', 'bg-ui-surface', 'text-ui-foreground', 'border-b-ui-border']) assert.ok(menu.includes(name), name)
+	const custom = headerTheme().menu({ class: customSurface }).split(' ')
+	assert.ok(custom.includes('ui-surface') && !custom.includes('ui-surface-raised'), 'a custom surface replaces the raised one')
+	assert.ok(headerTheme().base({ class: customSurface }).split(' ').includes('ui-surface'))
+	const toggle = headerTheme().toggle().split(' ')
+	for (const name of ['border-ui-border', 'text-ui-foreground', 'hover:bg-ui-hover']) assert.ok(toggle.includes(name), name)
+})
+
+test('code blocks and diffs are neutral surfaces of their own, and their verdicts are tones', () => {
+	for (const classes of [codeBlockTheme().base(), diffTheme().base()]) {
+		const names = classes.split(' ')
+		for (const name of ['ui-surface-neutral', 'bg-ui-surface']) assert.ok(names.includes(name), name)
+	}
+	assert.ok(codeBlockTheme().code().split(' ').includes('text-ui-foreground'))
+	assert.ok(codeBlockTheme().copy().split(' ').includes('hover:bg-ui-hover'))
+	assert.deepEqual(codeBlockTone.good, { base: 'tone-success border-tone-7', head: 'border-tone-7 bg-tone-3 text-tone-11', label: 'text-inherit' })
+	assert.deepEqual(codeBlockTone.bad.base, 'tone-danger border-tone-7')
+	assert.deepEqual(codeBlockTone.none.head, 'border-b-code-border bg-code-header text-ui-muted', 'the code palette stays: it has its own pairs')
+	assert.equal(codeBlockCopy.done, 'tone-success text-tone-11')
+	assert.equal(diffLine.add, 'tone-success bg-tone-3 text-ui-foreground')
+	assert.equal(diffLine.remove, 'tone-danger bg-tone-3 text-ui-foreground')
+	assert.equal(diffLine.hunk, 'bg-ui-accent-soft text-ui-accent-text')
+})
+
+test('no recipe of the layout and navigation components keeps a color of the old catalog', async () => {
+	const old = /(?:text|bg|border(?:-[xyselrtb])?|outline|ring)-(?:text|text-soft|bg|bg-subtle|surface|surface-raised|border|border-strong|control|control-hover|control-active|control-border|ring|primary|primary-soft|primary-text)(?![\w-])|--ui-focus-ring-color|--ui-color-(?:text|border\)|primary|control)/
+	const themes = ['Header', 'Footer', 'Page', 'Layout/Default', 'Container', 'Tabs', 'NavigationTabs', 'NavigationTree', 'TableOfContents', 'Breadcrumb', 'Pagination', 'PageHeader', 'PageNavigation', 'Disclosure', 'DescriptionList', 'CodeBlock', 'Diff']
+	for (const name of themes) {
+		const source = await readFile(new URL(`../src/app/components/${name}/theme.ts`, import.meta.url), 'utf8')
+		// The comments explain the old names, and the scrollbar of the page chrome (Page/theme.ts) keeps its semantic border on purpose.
+		const code = source
+			.replace(/\/\/.*$/gm, '')
+			.replace(/\/\*[\s\S]*?\*\//g, '')
+			.replaceAll('[scrollbar-color:var(--ui-color-border-strong)_transparent]', '')
+		assert.doesNotMatch(code, old, `${name}/theme.ts`)
+	}
 })
 
 test('page recipes follow the layout and the columns of the body', () => {
@@ -57,17 +127,17 @@ test('page recipes follow the layout and the columns of the body', () => {
 	assert.ok(!pageTheme().body({ class: 'gap-2' }).includes('gap-12'))
 	has(pageColumnsTheme(), 'grid-cols-[minmax(0,1fr)]')
 	has(pageColumnsTheme({ sidebar: true, aside: false }), 'grid-cols-[var(--ui-page-sidebar-width)_minmax(0,1fr)]')
-	has(pageHeaderTheme().title(), 'text-text')
+	has(pageHeaderTheme().title(), 'text-ui-foreground')
 	has(pageHeaderTheme({ layout: 'landing' }).title(), 'font-bold', 'tracking-display')
 	assert.ok(!pageHeaderTheme().base({ class: 'mb-0' }).includes('mb-10'))
 })
 
 test('locale and theme toggle recipes keep their base and merge the class of the consumer', () => {
-	has(localeSwitcherTheme().base(), 'inline-flex', 'border-border')
-	has(localeSuggestionTheme().base(), 'fixed', 'bg-surface-raised')
-	assert.ok(!localeSuggestionTheme().base({ class: 'bg-red-500' }).includes('bg-surface-raised'))
-	has(themeToggleTheme().button(), 'min-h-(--ui-control-height-md)', 'bg-control')
+	has(localeSwitcherTheme().base(), 'inline-flex', 'border-ui-border')
+	has(localeSuggestionTheme().base(), 'fixed', 'ui-surface-raised', 'bg-ui-surface')
+	assert.ok(!localeSuggestionTheme().base({ class: 'bg-red-500' }).split(' ').includes('bg-ui-surface'))
+	has(themeToggleTheme().button(), 'min-h-(--ui-control-height-md)', 'bg-ui-control')
 	has(themeToggleTheme({ mode: 'select' }).button(), 'min-h-(--ui-control-height-sm)', 'bg-transparent')
-	assert.ok(!themeToggleTheme().button({ class: 'bg-red-500' }).split(' ').includes('bg-control'))
+	assert.ok(!themeToggleTheme().button({ class: 'bg-red-500' }).split(' ').includes('bg-ui-control'))
 	has(themeToggleTheme().button({ class: 'bg-red-500' }), 'bg-red-500')
 })

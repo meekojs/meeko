@@ -7,6 +7,7 @@
 		"check": "node --test tests/*.test.js && tsc -p tsconfig.json --noEmit",
 		"lint": "eslint .",
 		"package:zip": "pwsh -NoProfile -File package-zip.ps1",
+		"store:assets": "node scripts/store-assets.mjs",
 		"test:installed": "node --test tests/installed.e2e.js",
 		"types": "node scripts/protocol-types.mjs --write"
 	},

@@ -1,0 +1,22 @@
+{
+	"diff": {
+		"es": "El diff unificado, tal cual.",
+		"en": "The unified diff, as it is."
+	},
+	"label": {
+		"es": "Nombre accesible del bloque.",
+		"en": "Accessible name of the block."
+	},
+	"emptyText": {
+		"es": "Mensaje sin cambios.",
+		"en": "Message without changes."
+	},
+	"lineLabels": {
+		"es": "Texto para lectores de pantalla ante cada tipo de línea.",
+		"en": "Text for screen readers for each type of line."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz, el `<pre>` o el mensaje sin cambios; equivale a `ui.base`.",
+		"en": "Additional classes of the root element, the `<pre>` or the message without changes; the same as `ui.base`."
+	}
+}

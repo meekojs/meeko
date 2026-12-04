@@ -234,9 +234,23 @@ test('fallback links and related guide sections exist', async () => {
 	}
 })
 
+// The examples are files of a Framework app: they use these names without importing them, as an
+// application does, because Meeko auto-imports them (packages/meeko/src/autoimports/registry.ts).
+const frameworkAutoImports = {
+	'@meekojs/meeko/server': ['defineApiRoute', 'defineRpc', 'defineServerMiddleware', 'defineSocketChannel', 'defineServerRuntime', 'ApiError'],
+	'@meekojs/meeko/framework': ['defer', 'defineServerRouteMiddleware', 'ClientError', 'isClientError'],
+}
+const autoImportedClasses = new Set(['ApiError', 'ClientError'])
+
+test('the names the examples use without importing them are auto-imported', async () => {
+	const names = await reference.autoImportNames()
+	for (const name of Object.values(frameworkAutoImports).flat()) assert.ok(names.has(name), `${name} is no longer auto-imported: remove it from frameworkAutoImports`)
+})
+
 test('the ts examples of the pages compile against @meekojs/meeko', async () => {
 	const ts = require('@typescript/typescript6')
-	const files = new Map()
+	const declarations = Object.entries(frameworkAutoImports).flatMap(([specifier, names]) => names.flatMap((name) => [`\tconst ${name}: typeof import('${specifier}').${name}`, ...(autoImportedClasses.has(name) ? [`\ttype ${name} = import('${specifier}').${name}`] : [])]))
+	const files = new Map([[join(site, '.reference-examples', 'autoimports.d.ts').replaceAll('\\', '/'), `declare global {\n${declarations.join('\n')}\n}\nexport {}\n`]])
 	for (const { page } of await pagesWithEntries()) {
 		const lines = page.body.split('\n')
 		let fence = null
@@ -265,7 +279,7 @@ test('the ts examples of the pages compile against @meekojs/meeko', async () => 
 			code.push(line)
 		}
 	}
-	if (!files.size) return
+	if (files.size === 1) return
 	const options = {
 		target: ts.ScriptTarget.ES2022,
 		module: ts.ModuleKind.ESNext,

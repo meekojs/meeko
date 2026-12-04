@@ -8,12 +8,16 @@ Este plan conserva propuestas de la serie 1.x y el historial de la primera versi
 
 Todas estas ampliaciones son aditivas. Pueden llegar en un minor sin romper aplicaciones existentes.
 
-- **Enviar el HTML antes del loader.** Hoy una página `"stream"` espera al loader crítico antes del primer byte. La ampliación enviaría antes el inicio del documento (`<head>`, estilos y entrada cliente).
-- **Shell SPA puramente estático.** Una aplicación cuyas páginas son todas `render: "client"` podría servirse como archivos estáticos, sin servidor que ejecute middleware ni layouts.
-- **Rendimiento de hidratación de listas.** La [comparativa con Vue](benchmarks.md#escenarios-ampliados-árbol-lista-y-navegación) muestra la hidratación de listas por encima de Vue, y también falta acelerar el montaje completo de vistas. Es trabajo de rendimiento: no cambia la API.
-- **Middleware de layers.** Hoy el descubrimiento de `app/middleware` y `server/middleware` se limita al proyecto raíz; desde `1.2`, un módulo puede añadir middleware de servidor con `meeko.addServerMiddleware`.
-- **Contenido inline en `<component>`.** Es una sintaxis para pasar contenido dentro de la etiqueta, como alternativa a una prop `Component<Props>`.
+- **Montaje completo de vistas.** La [comparativa con Vue](benchmarks.md#escenarios-ampliados-árbol-lista-y-navegación) muestra que montar una vista nueva al navegar sigue más lento que en Vue, porque Meeko renderiza HTML, lo analiza e hidrata en lugar de construir el DOM directamente. La hidratación de listas se aceleró en `1.15`, pero aún queda por encima de Vue. Es trabajo de rendimiento: no cambia la API.
 - **Extensiones en las tiendas.** Falta dar de alta las cuentas y secretos que necesitan los workflows ya preparados ([releasing.md](releasing.md#publicación-en-las-tiendas-de-extensiones)).
+
+## En preparación para 1.15
+
+- **Enviar el HTML antes del loader:** `earlyHead` en las páginas `render: "stream"` ([Datos de ruta](routing-data-reference.md)).
+- **Páginas `render: "client"` en el adaptador `static`**, con las reglas de reescritura de las rutas dinámicas ([Despliegue](framework-deployment.md)).
+- **Hidratación de listas** más rápida y con menos memoria ([benchmarks](benchmarks.md)).
+- **Middleware de layers** por convención de carpetas ([middleware](routing-middleware-reference.md)).
+- **Contenido en `<component is>`** tipado con `Component<Props, Snippets>`. El contenido entre las etiquetas ya existía desde `1.5`; faltaba poder tiparlo en una prop.
 
 ## Entregado en 1.0
 

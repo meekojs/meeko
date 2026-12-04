@@ -26,6 +26,16 @@ test('prefer-ui-components is off for consumers until a project turns it on, bec
 	assert.ok(messages(source, 'App.meeko', defineEslint({ rules: { [rule]: 'error' } })).some((message) => message.ruleId === rule))
 })
 
+test('ui-color-tokens is opt-in and reads TypeScript files and Meeko components', () => {
+	const rule = 'meeko/ui-color-tokens'
+	const on = defineEslint({ rules: { [rule]: 'error' } })
+	assert.deepEqual(messages("export const a = 'text-text'", 'theme.ts'), [])
+	assert.deepEqual(messages('<template><p class="text-text">a</p></template>', 'App.meeko'), [])
+	assert.ok(messages("export const a = 'text-text'", 'theme.ts', on).some((message) => message.ruleId === rule))
+	assert.ok(messages('<template><p class="text-text">a</p></template>', 'App.meeko', on).some((message) => message.ruleId === rule))
+	assert.ok(messages("export const a = 'text-text'", 'theme.ts', defineEslint({ meeko: false, rules: { [rule]: 'error' } })).some((message) => message.ruleId === rule))
+})
+
 test('rule namespaces are applied only to languages with registered plugins', () => {
 	const config = defineEslint({ rules: { 'meeko/button-has-type': 'error', '@typescript-eslint/no-explicit-any': 'off', 'no-debugger': 'off' } })
 	assert.deepEqual(messages('debugger;', 'app.js', config), [])

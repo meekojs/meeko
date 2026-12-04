@@ -1,5 +1,5 @@
 {
-	"source-hash": "8fe6e171f775b0ae15f7213efdd791bf86a71fa627ba1e6c55880b19abf87553",
+	"source-hash": "8f093dc2751197c18e1c8d6a0ba050299749ba84b545495b8f9a52b3da1bea86",
 	"groups": {
 		"components": {
 			"title": "Components",
@@ -24,7 +24,7 @@
 		"utils": {
 			"title": "Utilities",
 			"label": "utility",
-			"description": "Typed routes, redirects, API errors, generated clients, serialization, trusted HTML and passwords."
+			"description": "Typed routes, redirects, API errors, generated clients, serialization, trusted HTML, passwords and passkeys in the browser."
 		},
 		"syntax": {
 			"title": ".meeko syntax",
@@ -34,7 +34,7 @@
 		"server": {
 			"title": "Server",
 			"label": "server",
-			"description": "Sessions and their stores, security headers, OpenAPI, local calls, cross-instance Socket and process errors."
+			"description": "Sessions and their stores, accounts (one-time tokens, TOTP, OAuth and passkeys), security headers, OpenAPI, local calls, cross-instance Socket and process errors."
 		},
 		"adapters": {
 			"title": "Adapters",

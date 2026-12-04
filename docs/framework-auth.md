@@ -2,6 +2,22 @@
 
 Esta guía desarrolla [la visión general del framework](framework.md).
 
+## Mapa de la autenticación
+
+La autenticación de Meeko se construye por capas: cada una se apoya en la anterior y se puede usar sin las siguientes.
+
+| Capa                                                                   | Qué resuelve                                                                                                                                                                                                                   | Guía                                                         |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
+| **1. Sesiones** (`@meekojs/meeko/server`)                              | La cookie opaca, los stores, `rateLimit`, las contraseñas (`@meekojs/meeko/password`) y, desde `1.15`, las sesiones de un usuario: listarlas, revocarlas, cerrarlas por inactividad y limitar cuántas puede tener (esta guía). | Esta página                                                  |
+| **2. `useAuth()`**                                                     | El usuario y las acciones de sesión en los componentes: mostrar quién es, cerrar sesión (también en los demás dispositivos), «Dispositivos conectados», `getAuth()` y `requireUser()` en el servidor.                          | [La sesión en los componentes](framework-auth-composable.md) |
+| **3. Cuentas y MFA** (`@meekojs/meeko/auth`)                           | Tokens de un solo uso (restablecer la contraseña, enlaces mágicos, verificación de correo), TOTP, códigos de recuperación y `LoginGuard`, la guarda de inicio de sesión.                                                       | [Cuentas, MFA y recuperación](framework-auth-accounts.md)    |
+| **4. OAuth 2 y OpenID Connect** (`@meekojs/meeko/auth`)                | «Entrar con Google, Microsoft o GitHub» y cualquier proveedor OIDC: `createOAuthClient`, con PKCE y los ID tokens verificados.                                                                                                 | [OAuth 2 y OpenID Connect](framework-auth-oauth.md)          |
+| **5. Passkeys** (`@meekojs/meeko/auth` y `@meekojs/meeko/auth/client`) | WebAuthn: el servidor verifica y el navegador registra y usa la passkey.                                                                                                                                                       | [Passkeys (WebAuthn)](framework-auth-passkeys.md)            |
+
+Todos los inicios de sesión terminan igual: la aplicación decide quién es el usuario y llama a `context.session.create(data, { subject: user.id })`. El `subject` es lo que une las capas: con él, `useAuth()` puede enseñar los dispositivos, y un cambio de contraseña, un restablecimiento o un administrador pueden cerrar todas las sesiones del usuario con `revokeAll()`, `revokeOthers()` o `SessionManager.revokeSubject` (véase [Sesiones de un usuario](#sesiones-de-un-usuario)). Un restablecimiento de contraseña, un segundo factor, un inicio de sesión con OAuth y una passkey comparten esas dos piezas: la sesión y, donde hay un secreto que se puede adivinar, `rateLimit` y `LoginGuard`.
+
+`@meekojs/meeko/auth` es código de servidor portable (Web APIs y Web Crypto: Node, Bun, Deno y Cloudflare Workers) y no se importa en un componente: `meeko check` avisa con `MEEK109`. `@meekojs/meeko/auth/client` es la parte del navegador de las passkeys y nunca importa código de servidor. Con el adaptador `static`, `useAuth()`, `getAuth()` y `requireUser()` fallan con `MEEK143`, porque no hay servidor que lea la sesión.
+
 ## Autenticación
 
 Desde `1.2`, Meeko se ocupa de las piezas delicadas de un inicio de sesión: cookie opaca `HttpOnly`, `Secure` y host-only, sesiones en Redis entre instancias con revocación, Origin y CSRF, contraseñas con scrypt, límite de intentos y tipos de la sesión. La aplicación sólo decide quién puede entrar. Un panel privado para una cuenta queda así:
@@ -36,7 +52,6 @@ declare module '@meekojs/meeko/server' {
 ```ts
 // server/api/auth/login.post.ts
 import { verifyPassword } from '@meekojs/meeko/password'
-import { loginInput, okResult } from '../../../shared/schemas/auth.js'
 
 export default defineApiRoute({
 	body: loginInput,
@@ -63,7 +78,7 @@ export default defineApiRoute({
 })
 ```
 
-`verifyPassword` se ejecuta siempre, también con un usuario incorrecto, para que el tiempo de respuesta no revele cuál de los dos falló. `defineApiRoute` y `ApiError` se autoimportan en `server/`. Desde el navegador, `await api.auth.login.post({ body })` y `await api.auth.logout.post()`: el cliente envía Origin y el token CSRF.
+`verifyPassword` se ejecuta siempre, también con un usuario incorrecto, para que el tiempo de respuesta no revele cuál de los dos falló. `defineApiRoute` y `ApiError` se autoimportan en `server/`, y `loginInput` y `okResult`, exportados desde `shared/schemas/auth.ts`, en todo el proyecto: no los importe. Sólo `verifyPassword` necesita su import. Desde el navegador, `await api.auth.login.post({ body })` y `await api.auth.logout.post()`: el cliente envía Origin y el token CSRF.
 
 **4. Una página protegida:**
 
@@ -199,7 +214,7 @@ La IP del cliente tiene dos vías, con la misma política que `rateLimit`:
 
 ```ts
 // server/middleware/10-access-log.ts
-import { clientAddress, defineServerMiddleware } from '@meekojs/meeko/server'
+import { clientAddress } from '@meekojs/meeko/server'
 
 export default defineServerMiddleware(async (request, next) => {
 	// Tras Traefik con MEEKO_TRUST_PROXY=1, la del visitante y no la del proxy.
@@ -241,9 +256,9 @@ Si el servidor comparte red privada con clientes en los que no confía, limita `
 
 Las sesiones usan IDs opacos aleatorios en cookies `HttpOnly`, host-only, `Secure` por defecto y `SameSite=Lax` por defecto. Cada sesión nueva recibe también un `familyId` opaco que permanece al rotar su ID. `SessionHandle` permite crear, rotar y revocar; la rotación y la revocación de toda la familia requieren operaciones atómicas en el store. Así, un logout iniciado con un handle anterior invalida el ID activo aunque otra petición ya lo haya rotado. Las mutaciones autenticadas con cookie verifican Origin y `x-meeko-csrf`; desde `1.8`, las anónimas verifican Origin (véase [Origin en mutaciones anónimas](#origin-en-mutaciones-anónimas)). Las respuestas SSR y API entregan el token CSRF por meta o cabecera same-origin. La aplicación debe definir verificación de identidad y reglas de autorización; Meeko no guarda secretos de autenticación en el navegador.
 
-`MemorySessionStore` sirve sólo en desarrollo. `SessionManager({ production: true, store })` exige `persistent: true`, `replace` atómico y `revokeFamily`; una aplicación sin `MEEKO_REDIS_URL` ni `sessions` propias no arranca en producción. `RedisSessionStore` acepta un cliente compatible con `get`, `set` con `PX`, `del` y `eval`; usa un índice de familia con el TTL de la sesión activa. Use un prefijo propio por aplicación y entorno. Los registros Redis anteriores sin `familyId` siguen siendo legibles y adquieren una familia en la primera rotación. `SqlSessionStore` acepta un `SqlSessionDriver` con `read`, `write`, `remove`, `replace` transaccional, `revokeFamily`, `close` opcional y, desde `1.7`, `rateLimit` opcional (véase [Rate limit en SQL](#rate-limit-en-sql)). El ejemplo ejecutable en `tests/fixtures/fullstack-consumer/server/runtime.ts` usa SQLite real; el framework no depende de una librería SQL ni de un motor de base de datos concreto. `SessionManager.close()` libera el store cuando el host es propietario del recurso.
+`MemorySessionStore` sirve sólo en desarrollo. `SessionManager({ production: true, store })` exige `persistent: true`, `replace` atómico y `revokeFamily`; una aplicación sin `MEEKO_REDIS_URL` ni `sessions` propias no arranca en producción. `RedisSessionStore` acepta un cliente compatible con `get`, `set` con `PX`, `del` y `eval`; usa un índice de familia con el TTL de la sesión activa. Use un prefijo propio por aplicación y entorno. Los registros Redis anteriores sin `familyId` siguen siendo legibles y adquieren una familia en la primera rotación. `SqlSessionStore` acepta un `SqlSessionDriver` con `read`, `write`, `remove`, `replace` transaccional, `revokeFamily`, `close` opcional, desde `1.7`, `rateLimit` opcional (véase [Rate limit en SQL](#rate-limit-en-sql)) y, desde `1.15`, `listBySubject`, `revokeSubject`, `trimSubject` y `touch` opcionales (véase [Sesiones de un usuario en SQL](#sesiones-de-un-usuario-en-sql)). El ejemplo ejecutable en `tests/fixtures/fullstack-consumer/server/runtime.ts` usa SQLite real; el framework no depende de una librería SQL ni de un motor de base de datos concreto. `SessionManager.close()` libera el store cuando el host es propietario del recurso.
 
-Todo `SessionStore` persistente personalizado debe almacenar `familyId` y garantizar que `replace` y `revokeFamily` sean atómicos frente a peticiones concurrentes. Antes de actualizar, migre los registros existentes y los índices necesarios para localizar la sesión activa por familia. No despliegue el nuevo runtime sobre un store antiguo: en producción la construcción falla de forma deliberada cuando no puede garantizar rotación y revocación familiar seguras. Desde `1.2`, un store puede implementar además `rateLimit(key, windowMs)` para los contadores de [`rateLimit`](#límite-de-peticiones-ratelimit).
+Todo `SessionStore` persistente personalizado debe almacenar `familyId` y garantizar que `replace` y `revokeFamily` sean atómicos frente a peticiones concurrentes. Antes de actualizar, migre los registros existentes y los índices necesarios para localizar la sesión activa por familia. No despliegue el nuevo runtime sobre un store antiguo: en producción la construcción falla de forma deliberada cuando no puede garantizar rotación y revocación familiar seguras. Desde `1.2`, un store puede implementar además `rateLimit(key, windowMs)` para los contadores de [`rateLimit`](#límite-de-peticiones-ratelimit) y, desde `1.15`, `listSubject`, `revokeSubject`, `trimSubject` y `touch` para las [sesiones de un usuario](#sesiones-de-un-usuario) y el [cierre por inactividad](#cierre-por-inactividad); todos son opcionales y un store sin ellos sigue siendo válido.
 
 **Migración de drivers SQL existentes:** añada una columna de familia a la tabla (por ejemplo, `family_id`), rellene las filas existentes con `family_id = id` y cree un índice único sobre ella. `read` y `write` deben transferir `SqlSessionRow.familyId`; `replace` debe comprobar la misma familia y sustituir la fila en una transacción; `revokeFamily(familyId)` debe borrar la fila activa por familia. Migre el esquema antes de iniciar la nueva versión. Un driver antiguo sin `revokeFamily` falla al construir `SqlSessionStore`; no se admite silenciosamente en producción.
 
@@ -257,7 +272,7 @@ Desde `1.2`, una aplicación no necesita `server/runtime.ts` para tener sesiones
 - **Producción** en Node, Bun y Deno: con `MEEKO_REDIS_URL` (`redis://` o `rediss://`), Meeko importa el paquete `redis` del proyecto, conecta un cliente y un suscriptor dedicado (`client.duplicate()`) **antes de servir tráfico**, crea un `RedisSessionStore` con revocación entre instancias y cierra ambas conexiones al detenerse, después del `close` de la aplicación. Instale el paquete con `npm install redis`: el build sólo lo incluye si está instalado, y sin él el arranque falla con un mensaje que lo pide. Si la primera conexión falla, el arranque falla; si se corta después, el cliente reconecta y, mientras tanto, las peticiones que leen la sesión fallan en el acto en lugar de esperar (_fail closed_). Los mensajes nunca incluyen la URL, que lleva la contraseña.
 - **Producción sin `MEEKO_REDIS_URL`**: la aplicación no arranca, como hasta ahora. En Workers no hay TCP, así que `MEEKO_REDIS_URL` también detiene el arranque: declare un `SessionManager` con D1 o con Upstash (véase [Cloudflare Workers](framework-deployment.md#cloudflare-workers)).
 
-Las claves usan el prefijo de `MEEKO_REDIS_PREFIX` o, por defecto, `meeko:<name de package.json>:prod:`. `MEEKO_SESSION_TTL` (`30m`, `12h`, `7d`…; 7 días por defecto) y `MEEKO_SESSION_SAMESITE` (`Lax` por defecto, o `Strict`) ajustan esas sesiones, también en desarrollo; un valor no válido detiene el arranque. La cookie conserva los valores seguros: `__Host-meeko.sid`, `Secure`, `HttpOnly`, `Path=/` y sin `Domain` (host-only). Con unas `sessions` propias en `server/runtime.ts`, esas variables no se aplican y Meeko lo avisa una vez.
+Las claves usan el prefijo de `MEEKO_REDIS_PREFIX` o, por defecto, `meeko:<name de package.json>:prod:`. `MEEKO_SESSION_TTL` (`30m`, `12h`, `7d`…; 7 días por defecto), `MEEKO_SESSION_IDLE` (desde `1.15`, el [cierre por inactividad](#cierre-por-inactividad); desactivado por defecto) y `MEEKO_SESSION_SAMESITE` (`Lax` por defecto, o `Strict`) ajustan esas sesiones, también en desarrollo; un valor no válido detiene el arranque. La cookie conserva los valores seguros: `__Host-meeko.sid`, `Secure`, `HttpOnly`, `Path=/` y sin `Domain` (host-only). Con unas `sessions` propias en `server/runtime.ts`, esas variables no se aplican y Meeko lo avisa una vez.
 
 ### Duración de cada sesión
 
@@ -269,6 +284,197 @@ await context.session.create({ userId: user.id }, { ttlMs })
 ```
 
 Las sesiones creadas sin `ttlMs`, y los registros escritos antes de `1.2`, usan la duración del gestor también al rotar. `SqlSessionStore` no necesita una columna nueva: deduce la duración de cada fila como `expiresAt - createdAt`, así que una fila anterior conserva al rotar la duración con la que se creó. Un `SessionStore` propio debe conservar el campo `ttlMs` del registro si quiere que la duración sobreviva a la rotación; si lo pierde, la sesión rota con la duración del gestor.
+
+### Datos que un store puede guardar
+
+Desde `1.15`, `create()` y `rotate()` rechazan con `TypeError`, antes de tocar el store, unos datos (`data`) que un store persistente no podría leer de vuelta: un texto o una clave con un _surrogate_ suelto (Unicode mal formado, como `'\ud800'`) o más de 512 niveles de anidamiento. `JSON.stringify` escribe un surrogate suelto como el escape `"\ud800"`, que el decodificador JSON de Lua en Redis rechaza y que los drivers SQL sustituyen por U+FFFD; Redis rechaza además más de 1000 niveles. Los pares de surrogates (emojis y demás caracteres fuera del plano básico) son Unicode bien formado y se aceptan. El mensaje del error nunca repite el valor. Lo mismo vale para el `subject` (véase [Sesiones de un usuario](#sesiones-de-un-usuario)). Si un texto llega del usuario, normalícelo antes con `String.prototype.toWellFormed()`.
+
+### Sesiones de un usuario
+
+Desde `1.15`, una sesión puede pertenecer a un usuario: `context.session.create(data, { subject })` guarda con ella un texto opaco que lo identifica, como su ID en la base de datos (mejor que el correo, que puede cambiar). Es un texto de 1 a 256 caracteres sin caracteres de control ni _surrogates_ sueltos (Unicode bien formado); otro valor rechaza con `TypeError` sin tocar el store, y el mensaje nunca repite el valor. `rotate()` lo conserva. Con él, Meeko sabe qué sesiones son de cada usuario y puede listarlas y revocarlas todas a la vez:
+
+```ts
+// server/api/auth/login.post.ts (fragmento)
+await context.session.create({ userId: user.id, role: user.role }, { subject: user.id })
+```
+
+En el handle de la petición, para el usuario de la sesión actual:
+
+| Método                    | Resultado                                                                                                                                                                        |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `listSessions()`          | `SessionInfo[]` de sus sesiones activas, de la actividad más reciente a la más antigua y como mucho `maxSessionsPerSubject`, con `current: true` en la de la petición.           |
+| `revokeOthers()`          | Revoca todas las demás («cerrar sesión en los demás dispositivos») y **rota el ID y el token CSRF de la actual**. Devuelve cuántas revocó.                                       |
+| `revokeAll()`             | Revoca todas, también la actual («cerrar sesión en todos los dispositivos»), y vacía la cookie como `revoke()`. Devuelve cuántas revocó.                                         |
+| `revokeSession(publicId)` | Revoca una de sus sesiones por su `SessionInfo.id`, sólo si es suya; `false` si no lo es, si ya no existe o si el ID no tiene el formato esperado. Con la actual, es `revoke()`. |
+
+Sin sesión, o con una sesión creada sin `subject`, lanzan un error que lo explica. El `SessionManager` ofrece lo mismo por usuario, para un panel de administración, un webhook del proveedor de identidad o una tarea: `listSessions(subject)` (siempre con `current: false`), `revokeSubject(subject, { except? })`, donde `except` es el `familyId` de una sesión que se conserva, y `revokeSession(subject, publicId)`.
+
+Cada sesión revocada sigue el camino de `revoke()`: se borra del store, se abortan sus peticiones en curso (`context.signal`), se cierran sus sockets con `1008` y, con un store que notifica, también en las demás instancias (véase [Revocación durante una petición](#revocación-durante-una-petición)). La petición que llama nunca se aborta.
+
+`SessionInfo` es lo que se puede enseñar al usuario y devolver desde el navegador:
+
+- `id`: un identificador público de 22 caracteres base64url, estable al rotar. Es un resumen SHA-256 de la familia, no la familia: el `familyId` nunca sale del servidor, porque es la clave de los índices del store y del canal de revocaciones, y conocer el `id` no permite autenticarse ni deducirlo. No muestra el ID de la cookie, el token CSRF ni los datos de la sesión.
+- `createdAt` (la emisión del ID actual: el inicio de sesión o la última rotación), `lastSeenAt` (la última actividad registrada; `createdAt` si no hay ninguna) y `expiresAt`.
+- `signedInAt`: el inicio de sesión, lo que una pantalla «Dispositivos» muestra como «Inició sesión». Lo fija cada `create()` y lo conservan `rotate()` y `revokeOthers()`, a diferencia de `createdAt`. Una sesión guardada sin él (antes de `1.15`, o por un driver SQL sin la columna `signed_in_at`) toma `createdAt`, y su primera rotación lo guarda así.
+- `userAgent`: la cabecera `User-Agent` de la petición que creó la sesión, sin caracteres de control y recortada a 256 caracteres, para reconocer el dispositivo. Sólo se guarda en las sesiones con `subject`. **Meeko no guarda la IP**: es un dato personal más delicado y casi nunca ayuda a reconocer un dispositivo; si la necesita, guárdela en `data` sabiendo que pasa a formar parte de los datos personales que trata la aplicación.
+
+Una pantalla «Dispositivos conectados»:
+
+```ts
+// server/api/account/sessions.get.ts
+export default defineApiRoute({
+	auth: 'required',
+	handler: ({ context }) => context.session.listSessions(),
+})
+```
+
+```ts
+// server/api/account/sessions/revoke.post.ts
+export default defineApiRoute({
+	auth: 'required',
+	body: revokeSessionInput, // { id: string }
+	handler: async ({ body, context }) => {
+		if (!(await context.session.revokeSession(body.id))) throw new ApiError('SESSION_NOT_FOUND', 404)
+		return { ok: true as const }
+	},
+})
+```
+
+**Cerrar sesión en todos los dispositivos:**
+
+```ts
+// server/api/auth/logout-everywhere.post.ts
+export default defineApiRoute({
+	auth: 'required',
+	status: 204,
+	handler: async ({ context }) => {
+		await context.session.revokeAll()
+	},
+})
+```
+
+**Tras cambiar la contraseña**, revoque las demás sesiones, que pudo abrir quien conocía la anterior:
+
+```ts
+// server/api/account/password.post.ts
+export default defineApiRoute({
+	auth: 'required',
+	body: changePasswordInput,
+	rateLimit: { limit: 5, window: '15m' },
+	handler: async ({ body, context }) => {
+		const userId = context.session.current!.data.userId
+		await changePassword(userId, body.currentPassword, body.newPassword)
+		const closed = await context.session.revokeOthers()
+		return { ok: true as const, closed }
+	},
+})
+```
+
+`revokeOthers()` rota además la sesión actual porque «cerrar sesión en los demás dispositivos» se usa sobre todo cuando se sospecha de un robo: si alguien copió la cookie de este mismo navegador, comparte su familia y conservarla le dejaría dentro. Tras la rotación, el ID anterior deja de valer y la respuesta lleva la cookie y el token CSRF nuevos, como con `rotate()`. Si el cambio de contraseña llega por otro canal (un enlace de recuperación, un panel de administración), use `sessions.revokeSubject(userId)`.
+
+Un `create()` con un `subject` distinto del de la sesión actual (otro usuario inicia sesión en el mismo navegador sin cerrar la anterior) revoca la familia del usuario anterior y empieza una familia nueva, de modo que una familia nunca cambia de usuario y `revokeSession` puede confiar en que una sesión listada sigue siendo de ese usuario. Lo mismo ocurre con un `create()` sin `subject` sobre una sesión que lo tenía. Una sesión anónima (un carrito) que recibe usuario conserva su familia.
+
+#### Límite de sesiones por usuario
+
+Desde `1.15`, cada usuario tiene como mucho `SessionManager({ maxSessionsPerSubject })` sesiones activas: **50 por defecto**, un entero positivo. Cuando un inicio de sesión (`create(data, { subject })` que añade una familia al usuario) supera el límite, Meeko revoca las sesiones de **actividad más antigua** (`lastSeenAt`, o `createdAt` si no hay actividad), nunca la que acaba de crearse, y cada una sigue el camino de `revoke()`: se abortan sus peticiones y se cierran sus sockets, también en las demás instancias si el store notifica. Las rotaciones y `revokeOthers()` conservan la familia y no cuentan. `listSessions()` devuelve como mucho ese número.
+
+El límite acota lo que un bucle de inicios de sesión con una contraseña robada puede acumular: el índice del usuario en el store, el trabajo de cada escritura y el tamaño de la pantalla «Dispositivos conectados». 50 deja margen de sobra para los navegadores, móviles y aplicaciones de una persona; una cuenta de servicio que inicia sesión desde muchas máquinas puede necesitar más.
+
+- **`MemorySessionStore`** y **`RedisSessionStore`** lo aplican con una operación atómica (`trimSubject`; en Redis, un único script Lua), así que dos inicios de sesión simultáneos nunca dejan más del límite. Un registro que el Lua de Redis no puede decodificar se revoca el primero.
+- **`SqlSessionStore`** lo aplica con el método opcional `trimSubject` del driver, una sola sentencia (véase [Sesiones de un usuario en SQL](#sesiones-de-un-usuario-en-sql)); `D1SessionDriver` lo implementa con `userSessions: true`.
+- **Sin `trimSubject`** (un driver SQL o un `SessionStore` propio anterior), Meeko lo aplica tras el inicio de sesión con `listSubject` y `revokeFamily`. No es atómico: dos inicios de sesión simultáneos pueden dejar brevemente alguna sesión de más, que el siguiente inicio de sesión recorta; `listSessions()` nunca devuelve más del límite.
+
+**Stores y atomicidad.** `revokeSubject` es atómico frente a los inicios de sesión y las rotaciones concurrentes del mismo usuario en la medida que lo permite cada store: una rotación o un inicio de sesión ocurre entero antes de la revocación (y se revoca) o después (y sobrevive); nunca queda una sesión del usuario fuera del índice.
+
+- **`MemorySessionStore`**: un índice por usuario en memoria; cada operación es síncrona dentro del proceso, así que es atómica entre los gestores del mismo proceso que comparten el store, y avisa a todos.
+- **`RedisSessionStore`**: un conjunto `<prefix>subject:<SHA-256 del usuario>` con los `familyId` (el resumen evita que un ID o un correo aparezca en los nombres de las claves). Los scripts Lua de creación y rotación lo mantienen en la misma operación que la sesión, alargan su caducidad hasta la de la sesión más larga y quitan los miembros cuya familia ya terminó, de una muestra de 16 como mucho, para que el trabajo de cada escritura esté acotado; `listSubject` y el límite de sesiones recorren el índice entero. `revokeSubject` es un único script que borra cada sesión, su índice de familia y publica cada `familyId` en `<prefix>revoked`, como `revokeFamily`. Un registro que el decodificador JSON de Lua no puede leer (un escape de surrogate suelto o más de 1000 niveles, escrito antes de que Meeko los rechazara) se revoca igualmente (_fail closed_) y `listSubject` lo devuelve para que el servidor lo compruebe, en lugar de quitarlo del índice y dejar una sesión viva fuera del alcance de cualquier revocación. Como los demás scripts del store, usa varias claves sin _hash tags_, así que no admite Redis Cluster. Necesita Redis 5 o posterior (replicación de efectos en los scripts).
+- **`SqlSessionStore`**: con los métodos opcionales del driver `listBySubject` y `revokeSubject` (véase [Sesiones de un usuario en SQL](#sesiones-de-un-usuario-en-sql)); la atomicidad es la de la sentencia de `revokeSubject`. No notifica a otras instancias, que detectan la revocación al releer la sesión.
+- **D1**: `D1SessionDriver` con `userSessions: true` (véase [Sesiones de un usuario en D1](framework-deployment.md#sesiones-de-un-usuario-en-d1)).
+
+Un store sin esos métodos (un `SessionStore` propio anterior a `1.15`, o un driver SQL sin `listBySubject` y `revokeSubject`) sigue funcionando para todo lo demás, pero `create(data, { subject })`, en desarrollo y en producción, y cualquier otra función de esta sección lanzan un error de configuración antes de tocar el store: nunca se crea una sesión con usuario que `revokeSubject` no pudiera alcanzar. Para que ese error salga al arrancar y no en el primer inicio de sesión, declare `requires: ['subjects']` (véase [Comprobar el store al arrancar](#comprobar-el-store-al-arrancar)). Un `SessionStore` propio los implementa con `listSubject(subject)`, que devuelve los registros activos del usuario, y `revokeSubject(subject, exceptFamilyId?)`, que devuelve los `familyId` revocados, debe ser atómico frente a `set` y `replace` y debe notificar cada familia como `revokeFamily`. Puede implementar también `trimSubject(subject, max, keepFamilyId)`, que revoca de forma atómica las sesiones de actividad más antigua hasta dejar `max` y devuelve sus `familyId`, para el [límite de sesiones por usuario](#límite-de-sesiones-por-usuario).
+
+#### Comprobar el store al arrancar
+
+Desde `1.15`, `SessionManager({ requires })` declara las capacidades del store que usa la aplicación y el constructor las comprueba. Un store que no las tiene detiene el arranque con un error de configuración que nombra los métodos que le faltan y los stores que los tienen, en lugar de fallar en el primer inicio de sesión en producción.
+
+| Capacidad    | Exige del store                 | Para                                                                                     |
+| ------------ | ------------------------------- | ---------------------------------------------------------------------------------------- |
+| `"subjects"` | `listSubject` y `revokeSubject` | `create(data, { subject })` y el resto de esta sección.                                  |
+| `"idle"`     | `touch`                         | `create(data, { idleMs })`. `SessionManager({ idleMs })` ya lo comprueba sin declararlo. |
+
+```ts
+// server/runtime.ts (fragmento)
+sessions: new SessionManager({ store: new SqlSessionStore(driver), production, requires: ['subjects', 'idle'] }),
+```
+
+Un valor desconocido, como `'subject'`, también detiene el arranque. Sin `requires` nada cambia: el primer `create(data, { subject })` o `create(data, { idleMs })` sobre un store sin esos métodos falla igual, antes de tocar el store, con un mensaje que sugiere declararlo. Las sesiones sin configuración (memoria en desarrollo, Redis con `MEEKO_REDIS_URL`) tienen siempre las dos capacidades.
+
+`requires` comprueba que el store tiene los métodos, no que la base de datos tenga las columnas que usan las sentencias del driver: `SqlSessionStore` no puede ver ese esquema. Compruébelo en la fábrica de `server/runtime.ts`, que puede ser asíncrona, antes de devolver el gestor:
+
+```ts
+// server/runtime.ts (fragmento), con node-postgres.
+const required = ['subject_id', 'last_seen_at', 'idle_ms', 'user_agent']
+const { rows } = await pool.query<{ column_name: string }>("SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'meeko_sessions'")
+const missing = required.filter((column) => !rows.some((row) => row.column_name === column))
+if (missing.length) throw new Error(`A meeko_sessions le faltan las columnas ${missing.join(', ')}: aplique la migración antes de arrancar`)
+```
+
+`SqlSessionDriver` no tiene un método de comprobación que `SessionManager` llame por usted, a propósito: el constructor es síncrono y el gestor no tiene otro momento de arranque, así que la comprobación acabaría en la primera petición, que es justo el fallo tardío que se quiere evitar. La fábrica de `server/runtime.ts` ya es donde la aplicación abre la conexión y decide cuánto esperar y si una base de datos todavía inaccesible detiene el arranque. El dashboard del repositorio sigue este patrón con `dashboardSessionSchemaProblem()` (`packages/docs-content/src/db/sessions.ts`) y un límite de espera de 15 segundos.
+
+#### Sesiones de un usuario en SQL
+
+`SqlSessionDriver` admite desde `1.15` cuatro métodos opcionales y cinco columnas nuevas, que `SqlSessionRow` transporta como `subjectId`, `lastSeenAt`, `idleMs`, `userAgent` y `signedInAt` (`null` cuando están vacías). `read`, `write`, `replace` y `listBySubject` deben transferirlas; `replace` sólo debe dar un `subject_id` a una fila que no lo tenía. Las filas anteriores, con las columnas vacías, siguen siendo sesiones válidas sin usuario. `signed_in_at` es opcional: un driver que no la lee ni la escribe sigue funcionando, y [`SessionInfo.signedInAt`](#sesiones-de-un-usuario) toma entonces `createdAt`, que cada rotación cambia. Migración en PostgreSQL:
+
+```sql
+ALTER TABLE meeko_sessions ADD COLUMN subject_id text;
+ALTER TABLE meeko_sessions ADD COLUMN last_seen_at bigint;
+ALTER TABLE meeko_sessions ADD COLUMN idle_ms bigint;
+ALTER TABLE meeko_sessions ADD COLUMN user_agent text;
+ALTER TABLE meeko_sessions ADD COLUMN signed_in_at bigint;
+CREATE INDEX meeko_sessions_subject_id ON meeko_sessions (subject_id);
+
+-- listBySubject: $1 = subjectId, $2 = now.
+SELECT * FROM meeko_sessions WHERE subject_id = $1 AND expires_at > $2;
+
+-- revokeSubject, una sola sentencia atómica: $1 = subjectId, $2 = la familia que se conserva o NULL.
+DELETE FROM meeko_sessions WHERE subject_id = $1 AND family_id IS DISTINCT FROM $2 RETURNING family_id;
+
+-- trimSubject, una sola sentencia: $1 = subjectId, $2 = la familia del inicio de sesión, que nunca se
+-- borra, $3 = max, $4 = now. Borra las filas vivas más allá de las $3 de actividad más reciente.
+DELETE FROM meeko_sessions WHERE subject_id = $1 AND family_id <> $2 AND family_id IN (
+  SELECT family_id FROM meeko_sessions WHERE subject_id = $1 AND expires_at > $4
+  ORDER BY (family_id = $2) DESC, COALESCE(last_seen_at, created_at) DESC, created_at DESC OFFSET $3
+) RETURNING family_id;
+
+-- touch: $1 = id, $2 = lastSeenAt, $3 = now. La actividad nunca retrocede.
+UPDATE meeko_sessions SET last_seen_at = GREATEST(COALESCE(last_seen_at, 0), $2) WHERE id = $1 AND expires_at > $3;
+
+-- replace, en una sola sentencia: la familia conserva su fila y sólo recibe usuario si no tenía.
+UPDATE meeko_sessions SET id = $1, csrf_token = $2, data_json = $3, created_at = $4, expires_at = $5,
+  subject_id = $6, last_seen_at = $7, idle_ms = $8, user_agent = $9, signed_in_at = $10
+WHERE id = $11 AND family_id = $12 AND expires_at > $13 AND (subject_id IS NULL OR subject_id = $6);
+```
+
+En SQLite, las mismas columnas con `TEXT` e `INTEGER`; `family_id IS NOT ?` en lugar de `IS DISTINCT FROM`, `MAX(…)` en lugar de `GREATEST(…)` y, en `trimSubject`, `family_id IS ?2` en el `ORDER BY` y `LIMIT -1 OFFSET ?3` (`RETURNING` existe desde SQLite 3.35). `listBySubject` y `revokeSubject` van juntos: un driver con sólo uno de ellos falla al construir `SqlSessionStore`. `trimSubject` es opcional y exige los dos; sin él, el [límite de sesiones por usuario](#límite-de-sesiones-por-usuario) se aplica sin atomicidad. `touch` es independiente y lo exige el [cierre por inactividad](#cierre-por-inactividad). El driver de `tests/fixtures/fullstack-consumer/server/runtime.ts` es un ejemplo ejecutable con SQLite real que migra una tabla anterior.
+
+### Cierre por inactividad
+
+Desde `1.15`, además de su duración absoluta, una sesión puede cerrarse por inactividad: `SessionManager({ idleMs })` fija el tiempo máximo sin actividad para todas, y `context.session.create(data, { idleMs })` lo fija para una, que `rotate()` conserva, como `ttlMs`. Está desactivado por defecto, así que nada cambia sin la opción. En las sesiones sin configuración, `MEEKO_SESSION_IDLE` (`15m`, `30m`, `2h`…, con la sintaxis de `MEEKO_SESSION_TTL`) lo activa; un valor no válido detiene el arranque.
+
+```ts
+// server/runtime.ts (fragmento): 12 horas como máximo, y 30 minutos sin actividad.
+sessions: new SessionManager({ store, production, ttlMs: 12 * 60 * 60 * 1000, idleMs: 30 * 60 * 1000 }),
+```
+
+```ts
+// Una sesión de administración más estricta:
+await context.session.create({ userId: user.id, role: 'admin' }, { subject: user.id, idleMs: 10 * 60 * 1000 })
+```
+
+- **Caducidad.** Cuando `SessionManager.load` lee una sesión que lleva `idleMs` o más sin actividad, la trata como caducada: revoca su familia (se borra del store y se abortan las peticiones en curso y los sockets de esa familia, como con `revoke()`), la petición queda sin sesión y no se escribe ninguna cookie. La duración absoluta sigue mandando: una sesión activa caduca igualmente en `expiresAt`.
+- **Actividad.** Cada petición que carga la sesión cuenta como actividad, y también cada evento que el navegador envía por un [Socket](framework.md#websocket). Lo que inicia el servidor no cuenta: las entregas de Socket del servidor al navegador (broadcasts y `emit`) releen la sesión para comprobarla, pero no registran actividad, así que una pestaña abierta que sólo recibe mensajes no mantiene viva una sesión inactiva; al cumplirse `idleMs`, la siguiente entrega revoca la familia y cierra el socket con `1008`. Para no escribir en el store en cada petición, `lastSeenAt` se actualiza como mucho una vez por `min(idleMs / 10, 1 minuto)`; por eso una sesión puede cerrarse tras un 90 % de `idleMs` de inactividad real. Las sesiones con `subject` registran también su actividad sin `idleMs`, una vez por minuto como mucho, para `SessionInfo.lastSeenAt`; el resto no escribe nada nuevo.
+- **Fallos.** Si el store falla al registrar la actividad, la petición falla (_fail closed_) en lugar de seguir con una sesión que quizá caducó. Si la sesión ya no existe al registrarla (otra instancia la revocó), la petición queda sin sesión.
+- **Stores.** Exige `touch` en el store: `SessionManager({ idleMs })` con un store sin `touch` falla al construirse, y `create(data, { idleMs })` rechaza antes de escribir; si sólo algunas sesiones llevan `idleMs`, declare `requires: ['idle']` para que el fallo llegue también al arrancar (véase [Comprobar el store al arrancar](#comprobar-el-store-al-arrancar)). `MemorySessionStore` lo guarda en memoria. `RedisSessionStore` actualiza `lastSeenAt` con una comparación e intercambio atómica sobre el registro (el script Lua no vuelve a codificar el JSON) y acorta la caducidad de la sesión y de su índice de familia a `min(caducidad absoluta restante, idleMs)`, de modo que Redis borra por sí mismo la sesión inactiva; una sesión con su propio `idleMs` nace ya con esa caducidad. Al caducar en Redis no hay aviso a las demás instancias, pero la sesión ya no existe en la siguiente lectura. `SqlSessionStore` usa el método opcional `touch` del driver (véase [Sesiones de un usuario en SQL](#sesiones-de-un-usuario-en-sql)), y `D1SessionDriver` lo implementa con `userSessions: true`. SQL y D1 no borran filas por sí mismos: una sesión inactiva ocupa su fila hasta que se lee o hasta la limpieza periódica (`deleteExpired(now, idleMs)` en D1).
 
 ### Origin en mutaciones anónimas
 
@@ -367,7 +573,6 @@ Desde `1.10`, una aplicación que autentica con otro proveedor (Supabase Auth, A
 ```ts
 // server/runtime.ts
 import { createServerClient } from '@supabase/ssr'
-import { defineServerRuntime } from '@meekojs/meeko/server'
 
 export default defineServerRuntime(({ env }) => ({
 	sessions: false,

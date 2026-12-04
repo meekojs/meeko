@@ -47,6 +47,8 @@ Desde `1.10`, `bind:class` admite los valores de `clsx`: un texto o un número, 
 </article>
 ```
 
+Desde `1.15`, el SSR sigue escribiendo `style` como un atributo y la hidratación lo compara como texto, pero después Meeko aplica `bind:style`, y la clave `style` de `bind="obj"`, propiedad a propiedad por CSSOM, como Vue: en cada cambio compara las declaraciones anteriores con las nuevas, quita con `removeProperty` las que desaparecen y escribe con `setProperty`, con su `!important`, las que cambian. Una propiedad que otro código escribe en el mismo elemento (`element.style.setProperty('--offset', '8px')`) se conserva cuando el valor cambia, salvo que la expresión escriba esa misma propiedad; si no queda ninguna declaración en línea, el atributo desaparece. Con una CSP estricta (`style-src` sin `'unsafe-inline'`), el navegador conserva el atributo del SSR sin aplicarlo: al hidratar, si el elemento no tiene ninguna declaración, Meeko aplica las del valor por CSSOM, que la CSP no bloquea, así que los estilos dinámicos funcionan en cuanto la página se hidrata. Las declaraciones estáticas escritas junto a `bind:style` forman parte del mismo valor y también se aplican; un `style` estático sin `bind:style` sigue bloqueado. Hasta `1.14`, cada cambio reescribía el atributo entero: borraba las propiedades escritas por CSSOM y una CSP estricta lo bloqueaba.
+
 Antes de `1.8`, el SSR escribía `class` dos veces (`class="card" class="is-open"`): el navegador se quedaba con el primero y la hidratación fallaba con un desajuste.
 
 ## Atributos en bloque con `bind`

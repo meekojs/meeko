@@ -1,4 +1,4 @@
-import type { DevtoolsEvent, DevtoolsHook, DevtoolsInstance, DevtoolsProtocolVersion, DevtoolsReadSite, DevtoolsSnapshot, DevtoolsWriteSite } from '../app/runtime/devtools'
+import type { DevtoolsEvent, DevtoolsForm, DevtoolsFormMode, DevtoolsFormOutcome, DevtoolsHook, DevtoolsInstance, DevtoolsProtocolVersion, DevtoolsReadSite, DevtoolsSnapshot, DevtoolsValue, DevtoolsWriteSite } from '../app/runtime/devtools'
 
 import { meekoMark } from './logo'
 
@@ -164,6 +164,28 @@ code { font: 12px/1.45 var(--font-mono); color: var(--ink-soft); }
 .editor-message { margin: 0; min-height: 1.45em; }
 .editor-message[data-state="error"] { color: var(--danger); }
 .editor-message[data-state="ok"] { color: var(--success); }
+.forms { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.forms h3 { margin-top: 0; }
+.form-card { margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--code-bg); min-width: 0; }
+.form-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.form-head h4 { margin: 0; font: 600 12px/1.4 var(--font-mono); overflow-wrap: anywhere; color: var(--ink); }
+.form-head .form-actions { display: flex; gap: 6px; margin: 0 0 0 auto; }
+.form-note { min-height: 1.45em; margin: 4px 0 0; overflow-wrap: anywhere; }
+.form-note[data-state="error"] { color: var(--danger); }
+.form-note[data-state="ok"] { color: var(--success); }
+.form-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 10px; margin: 6px 0; }
+.form-facts dt { color: var(--muted); }
+.form-facts dd { margin: 0; font: 12px/1.45 var(--font-mono); overflow-wrap: anywhere; }
+.form-card h5 { margin: 8px 0 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.form-messages li { display: flex; flex-wrap: wrap; gap: 2px 8px; padding: 1px 0 1px 8px; border-left: 2px solid var(--danger); overflow-wrap: anywhere; }
+.form-tree ul { margin: 0 0 0 10px; padding-left: 8px; border-left: 1px solid var(--line-strong); }
+.form-tree li { margin: 0; padding: 1px 0; overflow-wrap: anywhere; }
+.form-tree li.has-message > .tree-line { padding-left: 6px; border-left: 2px solid var(--danger); background: rgb(240 180 106 / 0.12); }
+.tree-key { font: 600 12px/1.45 var(--font-mono); color: var(--ink); }
+.tree-kind { font: 12px/1.45 var(--font-mono); color: var(--muted); }
+.tree-tag { margin-left: 6px; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 999px; color: var(--muted); font-size: 10px; }
+.tree-tag[data-kind="message"] { border-color: var(--danger); color: var(--danger); }
+.tree-tag[data-kind="dirty"] { border-color: var(--accent-line); color: var(--accent-ink); }
 .status { padding: 7px 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 .pill { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--bg); color: var(--ink); box-shadow: var(--shadow); font-weight: 560; touch-action: none; }
 .pill:hover { background: var(--surface); border-color: var(--accent-line); }
@@ -250,6 +272,16 @@ function readKindLabel(read: DevtoolsReadSite): string {
 /** Texto del origen de una escritura conocida. */
 function writeLabel(write: DevtoolsWriteSite): string {
 	return write.kind === 'devtools' ? 'Escrita desde DevTools' : `Escrita en ${write.file}:${write.line}:${write.column}`
+}
+
+/** Cuándo valida un formulario o un campo, en palabras. */
+const formModes: Record<DevtoolsFormMode, string> = { submit: 'al enviar', blur: 'al salir del campo', change: 'al cambiar' }
+
+/** Resultado del último envío de un formulario, con su mensaje si lo hay. */
+function outcomeLabel(outcome: DevtoolsFormOutcome | null | undefined): string {
+	if (!outcome) return 'Sin envíos'
+	const statuses: Record<DevtoolsFormOutcome['status'], string> = { ok: 'Correcto', invalid: 'Datos no válidos', error: 'Error', skipped: 'Omitido' }
+	return `${statuses[outcome.status] ?? outcome.status}${outcome.message ? `: ${outcome.message}` : ''}`
 }
 
 /** Mensaje para un hook o captura con una versión de protocolo distinta de la admitida. */
@@ -451,6 +483,8 @@ export function mountDevtoolsPanel(options: DevtoolsPanelOptions = {}): Devtools
 		message: '',
 		state: '',
 	}
+	/** Último aviso de una orden de formulario por instancia y formulario; sobrevive a las reconstrucciones. */
+	const formNotes = new Map<string, { text: string; state: 'ok' | 'error' }>()
 	/** Id of the newest event seen with the panel open; the pill counts the ones after it. */
 	let seenEventId = -1
 
@@ -738,6 +772,7 @@ export function mountDevtoolsPanel(options: DevtoolsPanelOptions = {}): Devtools
 			actions.append(highlightButton, breakpointButton)
 			detailSection.append(actions, element(ownerDocument, 'h3', 'Props'), element(ownerDocument, 'pre', formatValue(selected.props)), element(ownerDocument, 'h3', 'Señales'), element(ownerDocument, 'pre', formatValue(selected.signals)))
 			appendEditor(selected)
+			appendForms(selected)
 		} else {
 			detailSection.append(element(ownerDocument, 'p', 'Selecciona una instancia para ver props y señales.'))
 		}
@@ -785,6 +820,121 @@ export function mountDevtoolsPanel(options: DevtoolsPanelOptions = {}): Devtools
 			eventsList.append(row)
 		}
 		restoreFocus(focusId, focusAction, focusSelection)
+	}
+
+	/** Añade a `line` una etiqueta con texto, para que la marca no dependa sólo del color. */
+	function addTag(line: HTMLElement, text: string, kind: 'message' | 'touched' | 'dirty'): void {
+		const tag = element(ownerDocument, 'span', text, 'tree-tag')
+		tag.dataset.kind = kind
+		line.append(tag)
+	}
+
+	/** Un nodo del árbol de valores de un formulario, con las marcas de su ruta. */
+	function valueNode(key: string, value: DevtoolsValue, path: string, form: DevtoolsForm, touched: ReadonlySet<string>, dirty: ReadonlySet<string>): HTMLLIElement {
+		const item = element(ownerDocument, 'li')
+		item.dataset.path = path
+		const line = element(ownerDocument, 'div', undefined, 'tree-line')
+		line.append(element(ownerDocument, 'span', key, 'tree-key'))
+		const branch = value !== null && typeof value === 'object'
+		if (branch) line.append(element(ownerDocument, 'span', Array.isArray(value) ? ` [${value.length}]` : ' {…}', 'tree-kind'))
+		else line.append(element(ownerDocument, 'span', ': ', 'tree-kind'), element(ownerDocument, 'code', typeof value === 'string' ? JSON.stringify(value) : String(value)))
+		if (Object.hasOwn(form.messages, path)) {
+			item.classList.add('has-message')
+			addTag(line, 'mensaje', 'message')
+		}
+		if (touched.has(path)) addTag(line, 'tocado', 'touched')
+		if (dirty.has(path)) addTag(line, 'cambiado', 'dirty')
+		item.append(line)
+		if (branch) {
+			const children = element(ownerDocument, 'ul')
+			for (const [childKey, child] of Object.entries(value)) children.append(valueNode(childKey, child, `${path}.${childKey}`, form, touched, dirty))
+			if (children.childElementCount > 0) item.append(children)
+		}
+		return item
+	}
+
+	/** Pasa una orden al formulario y deja su resultado junto a él. */
+	function formCommand(instance: DevtoolsInstance, form: DevtoolsForm, action: 'validateForm' | 'resetForm', done: string): void {
+		const key = `${instance.id}/${form.id}`
+		const run = hook?.[action]
+		let result: ReturnType<NonNullable<DevtoolsHook['validateForm']>>
+		try {
+			result = typeof run === 'function' ? run.call(hook, instance.id, form.id) : { ok: false, error: 'el runtime de la página no admite esta orden' }
+		} catch (error) {
+			result = { ok: false, error: error instanceof Error ? error.message : String(error) }
+		}
+		formNotes.set(key, result.ok ? { text: done, state: 'ok' } : { text: `No se pudo: ${result.error}`, state: 'error' })
+		render()
+	}
+
+	/** Los formularios de `useForm` de la instancia: valores con marcas, mensajes, contadores, banderas y órdenes. */
+	function appendForms(selected: DevtoolsInstance): void {
+		const forms = selected.forms
+		if (!forms || forms.length === 0) return
+		const section = element(ownerDocument, 'div', undefined, 'forms')
+		section.setAttribute('role', 'group')
+		section.setAttribute('aria-label', 'Formularios')
+		section.append(element(ownerDocument, 'h3', `Formularios (${forms.length})`))
+		for (const form of forms) {
+			const card = element(ownerDocument, 'article', undefined, 'form-card')
+			card.dataset.formId = form.id
+			card.setAttribute('aria-label', `Formulario ${form.label}`)
+			const head = element(ownerDocument, 'div', undefined, 'form-head')
+			const actions = element(ownerDocument, 'div', undefined, 'form-actions')
+			for (const [action, label, done] of [
+				['validateForm', 'Validar', 'Validación iniciada.'],
+				['resetForm', 'Restablecer', 'Formulario restablecido.'],
+			] as const) {
+				const button = element(ownerDocument, 'button', label)
+				button.type = 'button'
+				button.setAttribute('aria-label', `${label} el formulario ${form.label}`)
+				button.dataset.instanceId = selected.id
+				button.dataset.action = `${action}:${form.id}`
+				button.addEventListener('click', () => formCommand(selected, form, action, done))
+				actions.append(button)
+			}
+			head.append(element(ownerDocument, 'h4', form.label), element(ownerDocument, 'span', form.id, 'muted'), actions)
+			const note = formNotes.get(`${selected.id}/${form.id}`)
+			const message = element(ownerDocument, 'p', note?.text ?? '', 'form-note')
+			message.setAttribute('role', note?.state === 'error' ? 'alert' : 'status')
+			if (note) message.dataset.state = note.state
+			const yesNo = (flag: boolean): string => (flag ? 'sí' : 'no')
+			const fieldModes = Object.entries(form.fieldValidateOn)
+			const facts: Array<[string, string]> = [
+				['Envíos', String(form.submitCount)],
+				['Validando', yesNo(form.validating)],
+				['Enviando', yesNo(form.submitting)],
+				['Pendiente', yesNo(form.pending)],
+				['Enviado', yesNo(form.submitted)],
+				['Último resultado', outcomeLabel(form.lastOutcome)],
+				['Validación', formModes[form.validateOn] ?? form.validateOn],
+			]
+			if (fieldModes.length > 0) facts.push(['Por campo', fieldModes.map(([path, mode]) => `${path}: ${formModes[mode] ?? mode}`).join(' · ')])
+			if (form.action !== undefined) facts.push(['Acción', form.action])
+			for (const [path, keys] of Object.entries(form.arrays)) facts.push([`Filas de ${path}`, keys.join(', ') || '—'])
+			const list = element(ownerDocument, 'dl', undefined, 'form-facts')
+			for (const [name, text] of facts) list.append(element(ownerDocument, 'dt', name), element(ownerDocument, 'dd', text))
+			const messages = element(ownerDocument, 'ul', undefined, 'form-messages')
+			const addMessage = (path: string, texts: readonly string[]): void => {
+				const row = element(ownerDocument, 'li')
+				row.append(element(ownerDocument, 'code', path), element(ownerDocument, 'span', texts.join(' · ')))
+				messages.append(row)
+			}
+			if (form.error !== null) addMessage('(formulario)', [form.error])
+			for (const [path, texts] of Object.entries(form.messages)) addMessage(path || '(raíz)', texts)
+			if (messages.childElementCount === 0) messages.append(element(ownerDocument, 'li', 'Sin mensajes.', 'muted'))
+			const tree = element(ownerDocument, 'ul', undefined, 'form-tree')
+			const touched = new Set(form.touched)
+			const dirty = new Set(form.dirty)
+			const values = form.values
+			if (values !== null && typeof values === 'object' && !Array.isArray(values)) {
+				for (const [key, value] of Object.entries(values)) tree.append(valueNode(key, value, key, form, touched, dirty))
+			}
+			if (tree.childElementCount === 0) tree.append(element(ownerDocument, 'li', 'Sin campos.', 'muted'))
+			card.append(head, message, list, element(ownerDocument, 'h5', 'Mensajes'), messages, element(ownerDocument, 'h5', 'Valores'), tree)
+			section.append(card)
+		}
+		detailSection.append(section)
 	}
 
 	/** Editor JSON de las señales editables de la instancia seleccionada. */

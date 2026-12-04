@@ -36,6 +36,8 @@ test('package.json exports exactly the public subpaths', async () => {
 		'./server',
 		'./node',
 		'./password',
+		'./auth',
+		'./auth/client',
 		'./bun',
 		'./deno',
 		'./cloudflare',

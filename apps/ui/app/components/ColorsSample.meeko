@@ -1,0 +1,124 @@
+<script lang="ts">
+	// The content that /colors puts inside every surface: three levels of text and every Button treatment, once with
+	// `color="auto"` and once with an explicit color, each with its measured contrast. Nothing here knows which surface
+	// it is in: that is what the context is for.
+	import type { UIButtonColor, UIButtonVariant } from '@meekojs/ui/runtime'
+
+	const treatments: readonly UIButtonVariant[] = ['solid', 'soft', 'surface', 'outline', 'subtle', 'ghost', 'link']
+
+	const props = defineProps<{
+		/** Prefix of the ids that the page measures. */
+		scope: string
+		/** Contrast ratios by id, measured by the page. */
+		ratios: Record<string, number>
+		/** The explicit color of the second row of buttons. */
+		compare?: UIButtonColor | null
+		/** The treatments to show; every one by default. */
+		variants?: readonly UIButtonVariant[]
+	}>({ compare: 'primary' })
+
+	const { t } = useI18n()
+	const shown = computed(() => props.variants ?? treatments)
+</script>
+
+<template>
+	<div class="colors-sample">
+		<p>
+			<span bind:data-contrast="props.scope + '-foreground'">{t('colors.sample.foreground')}</span>
+			<ColorsRatio bind:value="props.ratios[props.scope + '-foreground']" />
+		</p>
+		<p>
+			<span
+				class="text-ui-muted"
+				bind:data-contrast="props.scope + '-muted'"
+				>{t('colors.sample.muted')}</span
+			>
+			<ColorsRatio bind:value="props.ratios[props.scope + '-muted']" />
+		</p>
+		<p>
+			<span
+				class="text-ui-subtle"
+				bind:data-contrast="props.scope + '-subtle'"
+				>{t('colors.sample.subtle')}</span
+			>
+			<ColorsRatio bind:value="props.ratios[props.scope + '-subtle']" />
+		</p>
+		<p class="colors-sample-row-label"><code>color="auto"</code></p>
+		<div class="colors-sample-row">
+			<div
+				each:of="shown.value"
+				each:as="variant"
+				each:key="variant"
+				class="colors-sample-cell"
+			>
+				<UIButton
+					size="sm"
+					color="auto"
+					bind:variant="variant"
+					bind:data-contrast="props.scope + '-auto-' + variant"
+					>{variant}</UIButton
+				>
+				<ColorsRatio bind:value="props.ratios[props.scope + '-auto-' + variant]" />
+			</div>
+		</div>
+		<p
+			if:when="props.compare"
+			class="colors-sample-row-label"
+		>
+			<code>color="{props.compare}"</code>
+		</p>
+		<div
+			if:when="props.compare"
+			class="colors-sample-row"
+		>
+			<div
+				each:of="shown.value"
+				each:as="variant"
+				each:key="variant"
+				class="colors-sample-cell"
+			>
+				<UIButton
+					size="sm"
+					bind:color="props.compare ?? 'primary'"
+					bind:variant="variant"
+					bind:data-contrast="props.scope + '-' + props.compare + '-' + variant"
+					>{variant}</UIButton
+				>
+				<ColorsRatio bind:value="props.ratios[props.scope + '-' + props.compare + '-' + variant]" />
+			</div>
+		</div>
+	</div>
+</template>
+
+<style>
+	.colors-sample {
+		display: grid;
+		gap: var(--ui-space-2);
+		min-width: 0;
+	}
+
+	.colors-sample p {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--ui-space-3);
+		margin: 0;
+	}
+
+	.colors-sample p.colors-sample-row-label {
+		margin-block-start: var(--ui-space-2);
+		font-size: var(--ui-font-size-xs);
+	}
+
+	.colors-sample-row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--ui-space-3);
+	}
+
+	.colors-sample-cell {
+		display: grid;
+		justify-items: start;
+		gap: var(--ui-space-1);
+	}
+</style>

@@ -40,7 +40,7 @@ async function check(files: Record<string, string>): Promise<{ status: number | 
 }
 
 const declared = `import { defineApiRoute, defineRpc, defineSocketChannel, SessionHandle } from "@meekojs/meeko/server";
-import type { RequestContext, Schema, SessionData } from "@meekojs/meeko/server";
+import type { RequestContext, Schema, SessionData, SessionInfo } from "@meekojs/meeko/server";
 import { usePage } from "@meekojs/meeko/framework";
 
 declare module "@meekojs/meeko/server" {
@@ -66,6 +66,18 @@ void context.session.create({ user: "ada", role: "owner" }, { ttlMs: 60_000 });
 void context.session.create({ user: "ada" });
 // @ts-expect-error role is not one of the literals
 void context.session.create({ user: "ada", role: "admin" });
+
+// Sessions of a user and idle timeout (1.15): a string subject, typed SessionInfo results.
+void context.session.create({ user: "ada", role: "owner" }, { subject: "user-1", idleMs: 600_000 });
+// @ts-expect-error the subject is a string
+void context.session.create({ user: "ada", role: "owner" }, { subject: 42 });
+const devices: Promise<SessionInfo[]> = context.session.listSessions();
+const others: Promise<number> = context.session.revokeOthers();
+const everywhere: Promise<number> = context.session.revokeAll();
+const one: Promise<boolean> = context.session.revokeSession("public-id");
+const subject: string | undefined = context.session.current?.subject;
+const lastSeenAt: number | undefined = context.session.current?.lastSeenAt;
+void devices; void others; void everywhere; void one; void subject; void lastSeenAt;
 
 // API: authorize, locals and the handler.
 export const api = defineApiRoute({

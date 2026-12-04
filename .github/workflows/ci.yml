@@ -149,6 +149,7 @@ jobs:
               - 'packages/meeko/src/**'
               - 'packages/meeko/tests/conformance/**'
               - 'packages/meeko/tests/helpers/**'
+              - 'packages/meeko/tests/auth-redis.integration.ts'
               - 'packages/meeko/tests/redis.integration.ts'
               - 'packages/meeko/tsconfig*.json'
             # La extensión empaqueta el servidor de lenguaje (importa casi todo `packages/meeko/src`) y
@@ -448,12 +449,12 @@ jobs:
         if: needs.changes.outputs.runtimes == 'true'
       - uses: ./.github/actions/setup-workspace
         if: needs.changes.outputs.runtimes == 'true'
-      - name: Redis real session integration
+      - name: Redis real session and auth integration
         if: needs.changes.outputs.runtimes == 'true'
         run: |
           mkdir -p .meeko/ci-logs
           set -o pipefail
-          pnpm -F @meekojs/meeko exec tsx --test tests/redis.integration.ts 2>&1 | tee .meeko/ci-logs/redis.log
+          pnpm -F @meekojs/meeko exec tsx --test tests/redis.integration.ts tests/auth-redis.integration.ts 2>&1 | tee .meeko/ci-logs/redis.log
         env:
           MEEKO_REDIS_URL: redis://127.0.0.1:6379
       - name: Redis diagnostic log on failure

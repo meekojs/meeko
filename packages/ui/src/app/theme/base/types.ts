@@ -6,7 +6,10 @@ export type Variants = typeof variants
 /** Propiedades que puede seleccionar una receta. */
 export type VariantKey = keyof Variants
 
-/** Color semántico: los que usan los componentes de `@meekojs/ui`. */
+/**
+ * Color de los componentes de `@meekojs/ui`: los semánticos y `auto`, el acento de la superficie en la que está el
+ * elemento (`primary` en la página y en las superficies neutras).
+ */
 export type AppearanceColor = Extract<keyof Variants['color'], string>
 /** Tono crudo de Radix Colors; solo se acepta si `appearance()` recibe la paleta `hues`. */
 export type Hue = (typeof hueNames)[number]
@@ -17,17 +20,12 @@ export type AppearanceSize = Extract<keyof Variants['size'], string>
 /** Radio del contorno. */
 export type AppearanceRadius = Extract<keyof Variants['radius'], string>
 
-/** Una pareja color × variante con sus clases literales completas. */
-export interface AppearanceCompound<C extends string = AppearanceColor | Hue> {
-	readonly color: C
-	readonly variant: Exclude<AppearanceVariant, 'plain'>
-	readonly class: string
-}
-
-/** Paleta opcional de tonos crudos que exporta `@meekojs/ui/theme/hues`. */
+/**
+ * Paleta opcional de tonos crudos que exporta `@meekojs/ui/theme/hues`: sus nombres. Cada uno añade la clase
+ * `tone-<nombre>`, que pinta la hoja `@meekojs/ui/hues`.
+ */
 export interface HuePalette {
 	readonly names: readonly Hue[]
-	readonly compoundVariants: readonly AppearanceCompound<Hue>[]
 }
 
 /** Segundo argumento de `appearance()`. */
@@ -43,8 +41,8 @@ export type HasHues<C> = C extends { readonly hues: HuePalette } ? true : false
 /** Slot elegido en la configuración, o `undefined`. */
 export type SlotOf<C> = C extends { readonly slot: infer S extends string } ? S : undefined
 
-/** Catálogo efectivo: con tonos crudos, `color` también admite los nombres de Radix. */
-type Catalog<H extends boolean> = Omit<Variants, 'color'> & { readonly color: { readonly [K in AppearanceColor | (H extends true ? Hue : never)]: '' } }
+/** Catálogo efectivo: con tonos crudos, `color` también admite los nombres de Radix, cada uno con su clase de tono. */
+type Catalog<H extends boolean> = Omit<Variants, 'color'> & { readonly color: Variants['color'] & (H extends true ? { readonly [K in Hue]: `tone-${K}` } : unknown) }
 
 /** Valores disponibles para una propiedad. */
 export type VariantValue<K extends VariantKey, H extends boolean = false> = Extract<keyof Catalog<H>[K], string>
@@ -66,16 +64,12 @@ export type SelectedVariants<T extends AppearanceOptions<H>, S = undefined, H ex
 	-readonly [K in keyof T & VariantKey as T[K] extends EnabledSelection ? K : never]: SelectedValues<K, T[K], S, H>
 }
 
-/** Valores elegidos para una propiedad, o `never` si no está habilitada. */
-type Chosen<T, K extends VariantKey, H extends boolean> = K extends keyof T ? (T[K] extends true ? VariantValue<K, H> : T[K] extends readonly (infer V)[] ? Extract<V, VariantValue<K, H>> : never) : never
-
-/** Compuestas color × variante que sobreviven al filtro; vacías si falta alguno de los dos ejes. */
-export type SelectedCompoundVariants<T, S = undefined, H extends boolean = false> = [Chosen<T, 'color', H>] extends [never] ? [] : [Exclude<Chosen<T, 'variant', H>, 'plain'>] extends [never] ? [] : { color: Chosen<T, 'color', H>; variant: Exclude<Chosen<T, 'variant', H>, 'plain'>; class: SlotClass<string, S> }[]
-
-/** Resultado de `appearance()`, listo para extenderse en `defineTheme()`. */
+/**
+ * Resultado de `appearance()`, listo para extenderse en `defineTheme()`. Sólo trae `variants`: el color y la variante
+ * pintan cada uno con sus clases, sin compuestas entre ellos.
+ */
 export interface Appearance<T extends AppearanceOptions<H>, S = undefined, H extends boolean = false> {
 	variants: SelectedVariants<T, S, H>
-	compoundVariants: SelectedCompoundVariants<T, S, H>
 }
 
 /** Props de una receta que habilita las propiedades principales del catálogo con sus colores semánticos. */

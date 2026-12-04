@@ -1,0 +1,79 @@
+<script lang="ts" generic="Value extends string">
+	// <UITabs>: panels of one page, with the ARIA tabs pattern. The panels only change `hidden`, so the
+	// chosen one is already visible before hydration.
+	import type { Snippet } from '@meekojs/meeko'
+
+	import { onMounted, useId } from '@meekojs/meeko'
+
+	import type { TabsSnippets, UITabsProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { createTabs } from '../../utils/tabs'
+	import { tabsTheme } from './theme'
+
+	const props = defineProps<UITabsProps<Value>>()
+
+	const theme = uiTheme('tabs', () => props)
+
+	const emit = defineEmits<{ change: [value: Value] }>()
+
+	const model = defineModel<Value | undefined>({ default: undefined })
+
+	const snippets = defineSnippets<TabsSnippets<Value>>()
+
+	const root = useElementRef('root')
+
+	// The template reads the panels by name, a string that their template-literal key cannot index.
+	const panels = snippets as unknown as Readonly<Record<string, Snippet | undefined>>
+
+	const tabs = createTabs<Value>(props, model, useId(), (value) => emit('change', value))
+	onMounted(() => tabs.mount(root.value))
+
+	const classes = tabsTheme()
+</script>
+
+<template><div
+		ref:root
+		bind:id="props.id"
+		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
+		><div
+			role="tablist"
+			bind:class="classes.list({ class: theme.ui.list })"
+			bind:aria-label="props.label"
+			bind:aria-labelledby="props.labelledBy"
+			on:keydown="tabs.keydown"
+			><button
+				each:of="props.items"
+				each:as="item"
+				each:key="item.value"
+				type="button"
+				role="tab"
+				bind:class="classes.tab({ class: theme.ui.tab })"
+				bind:id="tabs.tabId(item)"
+				bind:aria-controls="tabs.panelId(item)"
+				bind:aria-selected="tabs.selected.value === item.value ? 'true' : 'false'"
+				bind:tabindex="tabs.selected.value === item.value ? '0' : '-1'"
+				bind:disabled="item.disabled"
+				on:click="() => tabs.choose(item)"
+				><render
+					if:when="snippets.tab"
+					snippet="snippets.tab"
+					args="item" /><template if:when="!snippets.tab">{item.label}</template
+				><span bind:class="classes.indicator({ class: theme.ui.indicator })" /></button></div
+		><div
+			each:of="props.items"
+			each:as="item"
+			each:key="item.value"
+			role="tabpanel"
+			tabindex="0"
+			bind:class="classes.panel({ class: theme.ui.panel })"
+			bind:id="tabs.panelId(item)"
+			bind:aria-labelledby="tabs.tabId(item)"
+			bind:hidden="tabs.selected.value !== item.value"
+			><render
+				if:when="panels['panel-' + item.value]"
+				snippet="panels['panel-' + item.value]" /><render
+				if:when="!panels['panel-' + item.value] && snippets.panel"
+				snippet="snippets.panel"
+				args="item" /></div
+	></div></template>

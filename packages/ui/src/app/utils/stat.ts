@@ -1,7 +1,7 @@
 // The change of <UIStat>: its direction, the text on screen and the one a screen reader says. A number is
 // formatted with the locale of the document; a text comes formatted already, and its sign gives the direction.
 
-import type { UIStatDirection } from '../types/data'
+import type { UIStatDirection } from '../components/Stat/types'
 
 /** Where a value went: up, down or nowhere. */
 export type StatDirection = UIStatDirection

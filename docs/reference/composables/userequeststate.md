@@ -27,8 +27,7 @@ Al terminar la petición, el valor desaparece con ella: nunca se comparte entre 
 
 ```ts
 // server/rpc/users/get.ts
-import { defineRpc, useRequestState } from "@meekojs/meeko/server";
-import { userParams, userSchema } from "../../../shared/schemas/users.js";
+import { useRequestState } from "@meekojs/meeko/server";
 
 export default defineRpc({
   input: userParams,

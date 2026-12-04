@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { UIBrand } from '../../types/navigation'
 
-	import { brandTheme } from '../../theme/components/header'
+	import { brandTheme } from '../../theme/base/brand'
 	import { linkTarget } from '../../utils/navigation'
 	import * as ItemLink from './ItemLink.meeko'
 

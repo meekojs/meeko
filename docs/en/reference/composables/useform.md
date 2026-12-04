@@ -5,10 +5,14 @@ since: 1.2.0
 description: Component form state, with one signal per field, Standard Schema validation, server errors per field, submission and reset.
 symbols:
   - "@meekojs/meeko/framework#useForm"
+  - "@meekojs/meeko/framework#useField"
+  - "@meekojs/meeko/framework#useFieldArray"
 types:
   - "@meekojs/meeko/framework#Form"
   - "@meekojs/meeko/framework#FormSubmission"
   - "@meekojs/meeko/framework#FormField"
+  - "@meekojs/meeko/framework#FieldArray"
+  - "@meekojs/meeko/framework#FieldRow"
 related:
   - "@meekojs/meeko/framework#ClientError"
   - "@meekojs/meeko/server#ApiError"
@@ -18,7 +22,7 @@ related:
   - docs/framework.md#formularios-useform
   - docs/framework.md#errores-de-validación-en-formularios
   - docs/framework.md#formularios-sin-javascript-form
-source-hash: bef8a6c80d33b15a7c15e5fb3445fec263174683426f5bd77852744d33a3a09b
+source-hash: 4a5b5559e7db54d0e201258f431642e80c889f2777bb981f1e7d69f21341256c
 ---
 
 `useForm` brings together recurring form needs: a writable signal per field for `model`, validation with a [Standard Schema](https://standardschema.dev) (such as Valibot's) on submission, `issues` from a server `400` distributed by field, a whole-form message, `pending`, `submitted`, `dirty`, `reset`, `load` and `commit`. Call it at the top level of a component's `<script>`; it is auto-imported in framework applications.
@@ -61,36 +65,98 @@ const form = useForm({
 
 `useForm(options)` takes an object:
 
-| Option         | Type                                        | Default           | Description                                                                                                                                                                                                                                                                                                                                     |
-| -------------- | ------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `schema`       | Standard Schema v1                          | no schema         | Validates fields on submission. With a schema, fields have its **input** type and `submit` receives its **output** (a `v.transform` can convert text to a number). Without a schema, only the server validates.                                                                                                                                 |
-| `initial`      | `Values`                                    | required          | Each field's initial value. With a schema, one key per input key, including optional keys (with `undefined`). Must depend only on props, route data and state, because the browser reevaluates it during hydration.                                                                                                                             |
-| `submit`       | `(values) => Result \| PromiseLike<Result>` | required          | Sends valid data and returns the result, or rejects. Receives schema output, or field values without a schema.                                                                                                                                                                                                                                  |
-| `errorMessage` | `(failure: unknown) => string`              | `failure.message` | `error` text for a failure without `issues`, such as a `409` or network failure. For a `ClientError`, the default `message` is its `code`.                                                                                                                                                                                                      |
-| `onSuccess`    | `(result, form) => void`                    | none              | Since `1.5`. Runs after successful submission, with `submitted` already `true`. An error it throws goes to the component's error observer and does not change the submission result.                                                                                                                                                            |
-| `focusInvalid` | `boolean`                                   | `false`           | Since `1.5`. After a submission with field errors, focuses the first invalid control in the event's `<form>` once messages render.                                                                                                                                                                                                              |
-| `action`       | `string`                                    | none              | Since `1.7`. Endpoint path with `form` receiving the `<form method="post">` without JavaScript, such as `"/api/feedback"`. On return from submission, SSR renders its result: `errors`, `error` and `failure`, or `submitted`, and values of fields listed by the endpoint in `form.echo` (none by default: other fields start from `initial`). |
+| Option            | Type                                          | Default                    | Description                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ----------------- | --------------------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schema`          | Standard Schema v1                            | no schema                  | Validates fields on submission. With a schema, fields have its **input** type and `submit` receives its **output** (a `v.transform` can convert text to a number). Without a schema, only the server validates.                                                                                                                                                                                                                           |
+| `initial`         | `Values`                                      | required                   | Each field's initial value. With a schema, one key per input key, including optional keys (with `undefined`). Must depend only on props, route data and state, because the browser reevaluates it during hydration.                                                                                                                                                                                                                       |
+| `submit`          | `(values) => Result \| PromiseLike<Result>`   | without `action`: required | Sends valid data and returns the result, or rejects. Receives schema output, or field values without a schema. Since `1.15`, with `action` it is optional: when omitted, a JSON `POST` to that path with the CSRF header and the result typed by the route (`unknown` without generated types). Required without `action` and with a `contentType: "response"` route.                                                                     |
+| `errorMessage`    | `(failure: unknown) => string`                | `failure.message`          | `error` text for a failure without `issues`, such as a `409` or network failure. For a `ClientError`, the default `message` is its `code`.                                                                                                                                                                                                                                                                                                |
+| `onSuccess`       | `(result, form) => void`                      | none                       | Since `1.5`. Runs after successful submission, with `submitted` already `true`. An error it throws goes to the component's error observer and does not change the submission result.                                                                                                                                                                                                                                                      |
+| `focusInvalid`    | `boolean`                                     | `false`                    | Since `1.5`. After a submission with field errors, focuses the first invalid control in the event's `<form>` once messages render.                                                                                                                                                                                                                                                                                                        |
+| `action`          | `string`                                      | none                       | Since `1.7`. Endpoint path with `form` receiving the `<form method="post">` without JavaScript, such as `"/api/feedback"`. On return from submission, SSR renders its result: `errors`, `error` and `failure`, or `submitted`, and values of fields listed by the endpoint in `form.echo` (none by default: other fields start from `initial`; since `1.15`, an entry may be a dotted path and its value is placed there over `initial`). |
+| `validateOn`      | `"submit" \| "blur" \| "change"`              | `"submit"`                 | Since `1.15`. When the browser shows the schema messages of a field that has none yet: after the first submission, on leaving the field, or on every change of an already touched field. A field with an error is always revalidated on change.                                                                                                                                                                                           |
+| `fieldValidateOn` | `{ [path]?: "submit" \| "blur" \| "change" }` | none                       | Since `1.15`. Overrides `validateOn` for specific fields, by path (`"email"`, `"address.city"`, `"items"`). A field uses the mode of its own path, of its nearest configured ancestor, or `validateOn`: `items` applies to all its rows, also after `move`. A path that is not one of the form is a type error.                                                                                                                           |
 
 ## Return value
 
 A `Form<Values, Result>`. `fields` are writable signals; other signals are read-only and `csrfToken` is a string.
 
-| Property            | Type                                         | Description                                                                                                                                                                                                                     |
-| ------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fields`            | `{ [K in keyof Values]: Signal<Values[K]> }` | One signal per field, for `model` on `<input>`, `<textarea>` and `<select>`, and `model:nombre` on a component.                                                                                                                 |
-| `errors`            | `ReadonlySignal<{ [ruta]?: string }>`        | First message for each error path: `errors.value.name`, `errors.value["items.0.name"]`. A field without an error has no key.                                                                                                    |
-| `error`             | `ReadonlySignal<string \| null>`             | Whole-form message: an issue at path `""`, an issue for a field absent from the form or `errorMessage` text.                                                                                                                    |
-| `failure`           | `ReadonlySignal<Error \| null>`              | Original error from the latest failed submission, including a `400`'s `ClientError`.                                                                                                                                            |
-| `pending`           | `ReadonlySignal<boolean>`                    | `true` while an asynchronous schema validates or `submit` runs.                                                                                                                                                                 |
-| `submitted`         | `ReadonlySignal<boolean>`                    | `true` when the latest submission succeeded.                                                                                                                                                                                    |
-| `dirty`             | `ReadonlySignal<boolean>`                    | `true` if any field differs from initial values. Compares arrays, plain objects and dates by content.                                                                                                                           |
-| `submit(event?)`    | `Promise<Result \| undefined>`               | Submits. Resolves with your `submit`'s result, or `undefined` if data is invalid, submission fails or another is already in progress. Never rejects.                                                                            |
-| `trySubmit(event?)` | `Promise<FormSubmission<Result>>`            | Since `1.5`. Submits similarly, but resolves with the outcome: `{ ok: true, result }` or `{ ok: false, reason }` with `"invalid"`, `"error"` or `"skipped"`. Never rejects.                                                     |
-| `reset(values?)`    | `void`                                       | Returns to `initial`, even after `load` or `commit`. If given values, merges them with `initial` and takes the result as the `dirty` baseline. Accepts the native `reset` event. Clears errors and the latest submission state. |
-| `load(values)`      | `void`                                       | Merges a record with current values, takes the result as the `dirty` baseline and clears errors and the latest submission state. `reset()` still returns to `initial`.                                                          |
-| `commit(values?)`   | `void`                                       | Since `1.5`. Writes `values` and takes current values as the new `dirty` baseline: returns to `false`. Does not clear `submitted`, `errors`, `error` or `failure`.                                                              |
-| `field(name)`       | `FormField<Values[K]>`                       | Since `1.5`. Field pieces for a custom component: signal, message, `invalid`, `name` and IDs stable between SSR and hydration. Always returns the same object for the same field.                                               |
-| `csrfToken`         | `string \| undefined`                        | Since `1.7`. Session CSRF token for a native form's hidden `_csrf` field, or `undefined` without a session: in SSR, the request's token; in the browser, from the `meeko-csrf-token` meta tag. A string, not a signal.          |
+| Property            | Type                                                          | Description                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fields`            | `{ [K in keyof Values]: Signal<Values[K]> }`                  | One signal per field, for `model` on `<input>`, `<textarea>` and `<select>`, and `model:nombre` on a component.                                                                                                                                                                                                                                                                             |
+| `errors`            | `ReadonlySignal<{ [ruta]?: string }>`                         | First message for each error path: `errors.value.name`, `errors.value["items.0.name"]`. A field without an error has no key.                                                                                                                                                                                                                                                                |
+| `error`             | `ReadonlySignal<string \| null>`                              | Whole-form message: an issue at path `""`, an issue for a field absent from the form or `errorMessage` text.                                                                                                                                                                                                                                                                                |
+| `failure`           | `ReadonlySignal<Error \| null>`                               | Original error from the latest failed submission, including a `400`'s `ClientError`.                                                                                                                                                                                                                                                                                                        |
+| `pending`           | `ReadonlySignal<boolean>`                                     | `true` while `trySubmit` runs: the schema's asynchronous validation and `submit`. Typing in a field does not change it.                                                                                                                                                                                                                                                                     |
+| `submitted`         | `ReadonlySignal<boolean>`                                     | `true` when the latest submission succeeded.                                                                                                                                                                                                                                                                                                                                                |
+| `dirty`             | `ReadonlySignal<boolean>`                                     | `true` if any field differs from initial values. Compares arrays, plain objects and dates by content.                                                                                                                                                                                                                                                                                       |
+| `touched`           | `ReadonlySignal<boolean>`                                     | Since `1.15`. `true` if any field is `touched`: it lost focus, or there was a submission or a `validate()` call.                                                                                                                                                                                                                                                                            |
+| `submitCount`       | `ReadonlySignal<number>`                                      | Since `1.15`. How many submissions reached validation; `"skipped"` ones do not count.                                                                                                                                                                                                                                                                                                       |
+| `validating`        | `ReadonlySignal<boolean>`                                     | Since `1.15`. `true` while an asynchronous validation runs: a submission, a revalidation, `blur()` or `validate()`.                                                                                                                                                                                                                                                                         |
+| `submitting`        | `ReadonlySignal<boolean>`                                     | Since `1.15`. `true` while `submit` runs, without the validation.                                                                                                                                                                                                                                                                                                                           |
+| `submit(event?)`    | `Promise<Result \| undefined>`                                | Submits. Resolves with your `submit`'s result, or `undefined` if data is invalid, submission fails or another is already in progress. Never rejects.                                                                                                                                                                                                                                        |
+| `trySubmit(event?)` | `Promise<FormSubmission<Result>>`                             | Since `1.5`. Submits similarly, but resolves with the outcome: `{ ok: true, result }` or `{ ok: false, reason }` with `"invalid"`, `"error"` or `"skipped"`. Never rejects.                                                                                                                                                                                                                 |
+| `reset(values?)`    | `void`                                                        | Returns to `initial`, even after `load` or `commit`. If given values, merges them with `initial` and takes the result as the `dirty` baseline. Accepts the native `reset` event. Clears errors and the latest submission state.                                                                                                                                                             |
+| `load(values)`      | `void`                                                        | Merges a record with current values, takes the result as the `dirty` baseline and clears errors and the latest submission state. `reset()` still returns to `initial`.                                                                                                                                                                                                                      |
+| `commit(values?)`   | `void`                                                        | Since `1.5`. Writes `values` and takes current values as the new `dirty` baseline: returns to `false`. Does not clear `submitted`, `errors`, `error` or `failure`.                                                                                                                                                                                                                          |
+| `field(path)`       | `FormField<PathValue<Values, P>>`                             | Since `1.5`. A field's pieces for a custom component, with the state `1.15` added (`errors`, `touched`, `dirty`, `validating`, `attrs`, `blur()`, `validate()`, `reset()`, `setError()`). `path` is a top-level key or, since `1.15`, a nested path (`"address.city"`, `"items.0.name"`). Always returns the same object for the same path; `useField(form, path)` is the recommended form. |
+| `validate()`        | `Promise<boolean>`                                            | Since `1.15`. Validates the whole form without submitting, shows the messages, marks every field `touched` and resolves `true` if none remain.                                                                                                                                                                                                                                              |
+| `setErrors(issues)` | `void`                                                        | Since `1.15`. Replaces every message with `{ path, message }[]` or `{ [path]: message }`, like a `400`'s: only a change of its field removes them. `[]` or `{}` clears them.                                                                                                                                                                                                                |
+| `csrfToken`         | `string \| undefined`                                         | Since `1.7`. Session CSRF token for a native form's hidden `_csrf` field, or `undefined` without a session: in SSR, the request's token; in the browser, from the `meeko-csrf-token` meta tag. A string, not a signal.                                                                                                                                                                      |
+| `formAttrs`         | `ReadonlySignal<{ method?, action?, enctype?, novalidate? }>` | Since `1.15`. Attributes for `<form bind="form.formAttrs.value">`: with `action`, `method: "post"`, `action` and `enctype: "multipart/form-data"` (always: the server reads it on any route with `form`); with `schema`, `novalidate`. With neither, an empty object. Never carries event handlers.                                                                                         |
+
+## Field state with `useField`
+
+Since `1.15`, `useField(form, path)` returns the object of `form.field(path)` with the field's state: `errors` (all its messages), `touched`, `dirty`, `validating`, `attrs` (`id`, `name` and, with an error, `aria-invalid` and `aria-describedby`), `optionAttrs(value)` for a radio group, `blur()`, `validate()`, `reset()` and `setError(message)`. The path is checked against `initial` and the type of `value` follows it; it accepts nested paths (`useField(form, "address.city")`, up to four levels), whose `value` is a lens over the top-level signal and whose messages, `touched` and `dirty` are those of that path. With `validateOn: "blur"`, the browser marks a field `touched` and validates it when a control whose `id` is the field's (`attrs`) loses focus, with no handler to write.
+
+```html
+<!-- app/pages/newsletter.meeko -->
+<script lang="ts">
+import * as v from "valibot";
+
+const form = useForm({
+  schema: v.object({ email: v.pipe(v.string(), v.email("Enter a valid email.")) }),
+  initial: { email: "" },
+  validateOn: "blur",
+  submit: (values) => api.newsletter.post({ body: values }),
+});
+const email = useField(form, "email");
+</script>
+
+<template>
+  <form on:submit="form.submit" novalidate>
+    <label bind:for="email.id">Email</label>
+    <input type="email" model="email.value" bind="email.attrs.value">
+    <p if:when="email.error.value" bind:id="email.errorId">{email.error.value}</p>
+    <button bind:disabled="form.submitting.value">Subscribe</button>
+  </form>
+</template>
+```
+
+The details (the three `validateOn` modes, `fieldValidateOn`, the automatic `focusout`, `optionAttrs`, nested paths and SSR state) are in [Field state: `useField`](/en/docs/framework-api#field-state-usefield).
+
+## Array rows with `useFieldArray`
+
+Since `1.15`, `useFieldArray(form, path)` returns a `FieldArray<Item>` for a form path whose value is an array (`"items"`, `"order.items"`; not a path that crosses an index): `rows` (the rows, for `each:of` and `each:key="row.key"`), `length`, the operations `push`, `prepend`, `insert(index, item)`, `remove(index | index[])`, `move(from, to)`, `swap(a, b)`, `update(index, item)` and `replace(items)`, and the array's own state (`error`, `errors`, `touched`, `dirty`). Each `FieldRow<Item>` has `key`, `index` (a signal), `value` (a lens of the item), `field(sub)` (a `FormField` of a subpath of the item), `array(sub)` (the `FieldArray` of an array inside the item, which follows its row when rows are reordered) and `remove()`. Messages, `touched` and `dirty` follow their row when rows are moved, inserted or removed; keys are `r0`, `r1`… (the same in SSR and when hydrating) or, with `{ key: (item) => item.id }`, the item's own.
+
+```html
+<script lang="ts">
+const form = useForm({ initial: { items: [{ name: "" }] }, submit: (values) => api.orders.post({ body: values }) });
+const items = useFieldArray(form, "items");
+</script>
+
+<template>
+  <form on:submit="form.submit">
+    <fieldset each:of="items.rows.value" each:as="row" each:key="row.key">
+      <input model="row.field('name').value" bind="row.field('name').attrs.value">
+      <button type="button" on:click="row.remove">Remove</button>
+    </fieldset>
+    <button type="button" on:click="() => items.push({ name: '' })">Add</button>
+  </form>
+</template>
+```
+
+The details (per-row state, keys, IDs versus `name`, `dirty` by key and limits) are in [Array rows: `useFieldArray`](/en/docs/framework-api#array-rows-usefieldarray); arrays inside rows (`row.array`), in [Arrays inside rows](/en/docs/framework-api#arrays-inside-rows-rowarray).
 
 ## Examples
 
@@ -102,9 +168,6 @@ Without a browser schema, the server validates. The `400` response for input fai
 
 ```ts
 // server/api/signup.post.ts
-import { ApiError, defineApiRoute } from "@meekojs/meeko/server";
-import { signupInput, signupResult } from "../../shared/schemas/signup";
-
 export default defineApiRoute({
   body: signupInput,
   response: signupResult,
@@ -255,9 +318,6 @@ With `form` on the endpoint and `action` in `useForm`, the same form submits JSO
 
 ```ts
 // server/api/feedback.post.ts
-import { defineApiRoute } from "@meekojs/meeko/server";
-import { feedbackInput, feedbackSaved } from "../../shared/schemas/feedback.js";
-
 export default defineApiRoute({ body: feedbackInput, response: feedbackSaved, form: { echo: ["comment"] }, handler: ({ body }) => saveFeedback(body) });
 ```
 

@@ -1,0 +1,38 @@
+<script lang="ts" generic="K extends I18nMessageKey">
+	// <DocsText>: a sentence of a catalog with its inline markup, without a snippet per tag as <I18nT> asks.
+	// `code`, `strong`, `em` and `kbd` paint their element; a tag named in `links` is a link to that path,
+	// localized by <MeekoLink> (`/overlays` is `/en/overlays` in English); any other tag shows its text.
+	import type { I18nMessageKey, I18nMessageValues, I18nRichPart } from '@meekojs/i18n'
+
+	import { useI18n } from '@meekojs/i18n'
+
+	import type { DocsTextLink } from './internal/text-link'
+
+	import * as DocsTextPart from './internal/TextPart.meeko'
+
+	const props = defineProps<{
+		/** Clave del mensaje: `"Pinta un único <code>main</code> y <drawer>UIDrawer</drawer>."`. */
+		key: K
+		/** Valores de los parámetros del mensaje. */
+		values?: I18nMessageValues<K>
+		/**
+		 * El destino de cada etiqueta de enlace del mensaje: una ruta de la app (`{ drawer: '/overlays' }`), una ruta
+		 * con ancla (`'/theming#messages'`), un ancla de la propia página (`'#prose'`) o una URL.
+		 */
+		links?: Readonly<Record<string, DocsTextLink>>
+	}>()
+
+	const i18n = useI18n()
+	// The public signature correlates key and values; here the key is generic.
+	const rich = i18n.rich as (key: string, values?: unknown) => readonly I18nRichPart[]
+</script>
+
+<template><DocsTextPart
+		each:of="rich(props.key, props.values)"
+		each:as="part"
+		each:index="index"
+		each:key="index"
+		bind:href="part.tag === undefined ? undefined : props.links?.[part.tag]"
+		bind:tag="part.tag"
+		bind:text="part.text"
+	/></template>

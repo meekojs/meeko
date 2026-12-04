@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { dirname, relative } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { checkSource } from '../../meeko/dist/check.js'
+import { readComponent, relink } from './helpers/ui-source.mjs'
 
 test('table public types correlate row keys, column keys and formatter values', () => {
 	const tsc = fileURLToPath(new URL('../node_modules/typescript/bin/tsc', import.meta.url))
@@ -18,7 +19,7 @@ test('table infers rows in templates and checks props and snippet parameters', a
 	const directory = await mkdtemp(parent + 'table-types-')
 	context.after(() => rm(directory, { recursive: true, force: true }))
 	const filename = directory + '/Consumer.meeko'
-	const table = relative(dirname(filename), fileURLToPath(new URL('../dist/app/components/Table.meeko', import.meta.url))).replaceAll('\\', '/')
+	const table = relative(dirname(filename), fileURLToPath(new URL('../dist/app/components/Table/Index.meeko', import.meta.url))).replaceAll('\\', '/')
 	const source = `<script lang="ts">
 import * as UITable from '${table}';
 const rows = [{ id: 1, name: 'Ana', age: 20 }];
@@ -63,16 +64,18 @@ async function renderTablePage(context, pageSource) {
 		const code = compile(source, `${directory}/${name}.meeko`)
 			.code.replace(`from "@meekojs/meeko/internal"`, `from ${runtime('internal.js')}`)
 			.replaceAll(`from "@meekojs/meeko"`, `from ${runtime('index.js')}`)
-			.replace(`from "./Table.meeko"`, `from "./Table.ts"`)
-			.replace(/from ["'](?:\.\.\/)+(utils|theme(?:\/components)?)\/([\w-]+)["']/g, (_, folder, file) => `from ${JSON.stringify(new URL(`../dist/app/${folder}/${file}.js`, import.meta.url).href)}`)
+			.replace(/from ["'](\.[^"']*)["']/g, (_, specifier) => relink(specifier, name))
 		await writeFile(`${directory}/${name}.ts`, code)
 	}
-	const table = await readFile(new URL('../src/app/components/Table.meeko', import.meta.url), 'utf8')
+	const table = await readComponent('Table')
 	// useId is an auto-import of the app; this compilation has no app, so it imports it.
 	await write('Table', table.replace("import type { Snippet } from '@meekojs/meeko'", "import type { Snippet } from '@meekojs/meeko'\n\timport { useId } from '@meekojs/meeko'"))
 	await write('Page', pageSource)
 	const page = await import(pathToFileURL(`${directory}/Page.ts`).href)
-	return page.renderToString({}).replace(/<!--.*?-->/g, '')
+	return page
+		.renderToString({})
+		.replace(/<!--.*?-->/g, '')
+		.replace(/ data-meeko="\d+"/g, '')
 }
 
 test('table renders cell-<key> before cell, header-<key> before header, then the default text', async (context) => {

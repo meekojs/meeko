@@ -1,0 +1,30 @@
+{
+	"mode": {
+		"es": "`\"cycle\"` (por defecto), un botón que pasa al tema siguiente; `\"select\"`, un grupo de radios.",
+		"en": "`\"cycle\"` (the default), a button that moves to the next theme; `\"select\"`, a group of radios."
+	},
+	"themes": {
+		"es": "Elecciones y su orden; por defecto, los temas de la configuración y `\"system\"` si está activo.",
+		"en": "Choices and their order; by default, the themes of the configuration and `\"system\"` if enabled."
+	},
+	"labels": {
+		"es": "Nombres de cada elección; por defecto, los de `themeToggle.labels` en `ui.messages` y el nombre de los demás temas.",
+		"en": "Names of each choice; by default, those of `themeToggle.labels` in `ui.messages` and the name of the other themes."
+	},
+	"messages": {
+		"es": "Textos accesibles del botón y del grupo; ganan sobre los de `themeToggle` en `ui.messages`.",
+		"en": "Accessible texts of the button and the group; they win over those of `themeToggle` in `ui.messages`."
+	},
+	"icons": {
+		"es": "Con `mode=\"cycle\"`, pinta un icono de `light`, `dark` y `system` en lugar de su nombre, que sigue en el `aria-label`. Un snippet con el nombre de la elección gana sobre el icono, y otro tema muestra su nombre.",
+		"en": "With `mode=\"cycle\"`, paints an icon for `light`, `dark` and `system` instead of its name, which stays in the `aria-label`. A snippet named after the choice wins over the icon, and another theme shows its name."
+	},
+	"class": {
+		"es": "Clases del elemento raíz, el `<form>`.",
+		"en": "Classes of the root element, the `<form>`."
+	},
+	"id": {
+		"es": "`id` del elemento raíz, el `<form>`.",
+		"en": "`id` of the root element, the `<form>`."
+	}
+}

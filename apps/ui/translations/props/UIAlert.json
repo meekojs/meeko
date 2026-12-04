@@ -1,0 +1,50 @@
+{
+	"variant": {
+		"es": "Tratamiento visual: `soft`, `surface`, `outline` o `solid`; `\"soft\"` por defecto.",
+		"en": "Visual treatment: `soft`, `surface`, `outline` or `solid`; `\"soft\"` by default."
+	},
+	"color": {
+		"es": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`, el acento de la superficie en la que está; `\"neutral\"` por defecto.",
+		"en": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` or `auto`, the accent of the surface it is on; `\"neutral\"` by default."
+	},
+	"title": {
+		"es": "Título visible.",
+		"en": "Visible title."
+	},
+	"description": {
+		"es": "Contenido breve del aviso.",
+		"en": "Short content of the notice."
+	},
+	"icon": {
+		"es": "Snippet de icono decorativo, sin depender de una biblioteca.",
+		"en": "Decorative icon snippet, without depending on a library."
+	},
+	"dismiss": {
+		"es": "Permite cerrar el aviso y emite `dismiss`.",
+		"en": "Lets the notice be closed and emits `dismiss`."
+	},
+	"closeLabel": {
+		"es": "Nombre accesible del cierre; usa los mensajes de UI por defecto.",
+		"en": "Accessible name of the close button; it uses the default UI messages."
+	},
+	"role": {
+		"es": "Semántica; el color `danger` usa alert y los demás note por defecto. `none`, dentro de una región viva que ya existía.",
+		"en": "Semantics; the `danger` color uses alert and the others note by default. `none`, inside a live region that already existed."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `base`, `icon`, `content`, `title`, `description`, `actions`, `dismiss`.",
+		"en": "Additional classes of each slot: `base`, `icon`, `content`, `title`, `description`, `actions`, `dismiss`."
+	},
+	"atributos": {
+		"es": "Los demás atributos, como `lang` o `dir`, llegan a la raíz.",
+		"en": "The other attributes, such as `lang` or `dir`, reach the root."
+	},
+	"surface": {
+		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): el aviso es un sólido de ese color, con el texto que más contraste le da. Gana a `variant` y `color`, que no pintan el fondo. Va en `--ui-surface-source`: el aviso se pinta como `variant=\"solid\"` con el tono `tone-custom`.",
+		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`): the alert is a solid of that color, with the text that contrasts with it most. It wins over `variant` and `color`, which do not paint the background. It goes in `--ui-surface-source`: the alert paints as `variant=\"solid\"` with the `tone-custom` tone."
+	}
+}

@@ -1,40 +1,47 @@
 <script lang="ts">
-	import { examples } from '../utils/examples'
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const props = uiComponentProps[locale]
 </script>
 
 <template>
 	<DocsPage
-		title="Badge"
-		description="Describe estados y metadatos con etiquetas de texto."
+		bind:title="t('badges.title')"
+		bind:description="t('badges.description')"
+		bind:locale="locale"
 	>
-		<h2 id="usage">Uso</h2>
+		<h2 id="usage">{t('badges.usage.title')}</h2>
 		<DocsPreview>
-			<UIBadge>Información</UIBadge>
-			<UIBadge color="primary">Publicado</UIBadge>
+			<UIBadge>{t('badges.demo.information')}</UIBadge>
+			<UIBadge color="primary">{t('badges.demo.published')}</UIBadge>
 			<UIBadge color="info">Beta</UIBadge>
-			<UIBadge color="success">Activo</UIBadge>
+			<UIBadge color="success">{t('badges.demo.active')}</UIBadge>
 			<UIBadge
 				color="warning"
 				dot
 			>
-				Pendiente
+				{t('badges.demo.pending')}
 			</UIBadge>
-			<UIBadge color="danger">Revisar</UIBadge>
+			<UIBadge color="danger">{t('badges.demo.review')}</UIBadge>
 		</DocsPreview>
-		<DocsCode bind:code="examples.badge" />
-		<h2 id="appearance">Apariencia</h2>
+		<DocsCode bind:code="code.badge" />
+		<h2 id="appearance">{t('badges.appearance.title')}</h2>
 		<DocsPreview>
 			<UIBadge
 				variant="solid"
 				color="info"
-				radius="sm">Publicado</UIBadge>
+				radius="sm"
+				>{t('badges.demo.published')}</UIBadge
+			>
 			<UIBadge
 				dot
 				variant="outline"
 				color="warning"
 				radius="full"
 			>
-				Pendiente
+				{t('badges.demo.pending')}
 			</UIBadge>
 			<UIBadge
 				variant="soft"
@@ -43,22 +50,14 @@
 				variant="surface"
 				color="info">surface</UIBadge>
 		</DocsPreview>
-		<DocsCode bind:code="examples.badgeAppearance" />
+		<DocsCode bind:code="code.badgeAppearance" />
 		<DocsApi
-			bind:rows="[
-				{ name: 'variant', type: 'soft | solid | surface | outline', default: 'soft', description: 'Tratamiento visual de la etiqueta.' },
-				{ name: 'color', type: 'primary | secondary | neutral | success | info | warning | danger', default: 'neutral', description: 'Color semántico.' },
-				{ name: 'radius', type: 'none | xs | sm | md | lg | xl | 2xl | 3xl | full', default: 'full', description: 'Radio del contorno.' },
-				{ name: 'dot', type: 'boolean', default: 'false', description: 'Añade un punto de su color, decorativo.' },
-				{ name: 'class', type: 'string', description: 'Clases adicionales.' },
-			]"
+			bind:caption="t('badges.props', { name: 'UIBadge' })"
+			bind:rows="props.UIBadge"
 		/>
-		<h2 id="content">Contenido y accesibilidad</h2>
+		<h2 id="content">{t('badges.content.title')}</h2>
 		<p>
-			El snippet
-			<code>default</code>
-			es obligatorio. Badge se representa como un
-			<code>span</code>: no añade interacción, roles ni anuncios. Usa texto que explique el estado; el color no debe ser su único significado.
+			<DocsText key="badges.content.intro" />
 		</p>
 	</DocsPage>
 </template>

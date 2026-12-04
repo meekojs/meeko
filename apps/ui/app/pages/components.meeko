@@ -1,51 +1,55 @@
 <script lang="ts">
 	import { isFeaturedPath, isHiddenPath, useDocsModeration } from 'meeko-docs/state'
 
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+
 	const directory = [
 		{
-			title: 'Acciones y navegación',
+			title: t('components.actions.title'),
 			items: [
-				{ href: '/buttons', name: 'Button', description: 'Acciones con variantes, tamaños y estados; IconButton y CopyButton.' },
-				{ href: '/links', name: 'Link y LinkCard', description: 'Enlaces reales y superficies de navegación.' },
-				{ href: '/badges', name: 'Badge', description: 'Metadatos y estados sin interacción.' },
-				{ href: '/theme-toggle', name: 'ThemeToggle', description: 'Tema claro, oscuro o del sistema, también sin JavaScript.' },
-				{ href: '/navigation', name: 'Navegación', description: 'NavigationTree, NavigationTabs, Tabs, Breadcrumb, PageNavigation, Pagination, TableOfContents y selector de idioma.' },
+				{ href: '/buttons', name: t('components.actions.buttons.name'), description: t('components.actions.buttons.description') },
+				{ href: '/links', name: t('components.actions.links.name'), description: t('components.actions.links.description') },
+				{ href: '/badges', name: t('components.actions.badges.name'), description: t('components.actions.badges.description') },
+				{ href: '/theme-toggle', name: t('components.actions.themeToggle.name'), description: t('components.actions.themeToggle.description') },
+				{ href: '/navigation', name: t('components.actions.navigation.name'), description: t('components.actions.navigation.description') },
 			],
 		},
 		{
-			title: 'Estructura',
+			title: t('components.structure.title'),
 			items: [
-				{ href: '/container', name: 'Container', description: 'Anchos fluidos, espaciado lateral y superficies hasta 4K.' },
-				{ href: '/page', name: 'Estructura de página', description: 'Page, PageHeader, Header y Footer.' },
+				{ href: '/container', name: t('components.structure.container.name'), description: t('components.structure.container.description') },
+				{ href: '/page', name: t('components.structure.page.name'), description: t('components.structure.page.description') },
 			],
 		},
 		{
-			title: 'Formularios',
+			title: t('components.forms.title'),
 			items: [
-				{ href: '/forms', name: 'Field e Input', description: 'Etiquetas, modelos de texto y mensajes de error.' },
-				{ href: '/controls', name: 'Controles de formulario', description: 'Textarea, Checkbox, RadioGroup, SegmentedControl, Switch, Slider, y progress, meter y archivos nativos.' },
-				{ href: '/select', name: 'Select y Combobox', description: 'Una o varias opciones tipadas, con búsqueda y envío en formularios.' },
-				{ href: '/editor', name: 'Editor de Markdown', description: 'Edición visual y de código, con guardado por bloques.' },
+				{ href: '/forms', name: t('components.forms.forms.name'), description: t('components.forms.forms.description') },
+				{ href: '/controls', name: t('components.forms.controls.name'), description: t('components.forms.controls.description') },
+				{ href: '/select', name: t('components.forms.select.name'), description: t('components.forms.select.description') },
+				{ href: '/editor', name: t('components.forms.editor.name'), description: t('components.forms.editor.description') },
 			],
 		},
 		{
-			title: 'Datos y avisos',
+			title: t('components.data.title'),
 			items: [
-				{ href: '/cards', name: 'Card', description: 'Contenido con cabecera, cuerpo y acciones.' },
-				{ href: '/tables', name: 'Table', description: 'Filas y columnas correlacionadas por TypeScript.' },
-				{ href: '/content', name: 'Datos y contenido', description: 'Stat, DescriptionList, Disclosure, Diff, CodeBlock y Prose.' },
-				{ href: '/feedback', name: 'Avisos', description: 'Alert, Toast, Empty y Skeleton.' },
-				{ href: '/icons', name: 'Icon', description: 'Iconos de Iconify y SVG propios, incrustados al compilar.' },
+				{ href: '/cards', name: t('components.data.cards.name'), description: t('components.data.cards.description') },
+				{ href: '/tables', name: t('components.data.tables.name'), description: t('components.data.tables.description') },
+				{ href: '/content', name: t('components.data.content.name'), description: t('components.data.content.description') },
+				{ href: '/feedback', name: t('components.data.feedback.name'), description: t('components.data.feedback.description') },
+				{ href: '/icons', name: t('components.data.icons.name'), description: t('components.data.icons.description') },
 			],
 		},
 		{
-			title: 'Superposiciones',
+			title: t('components.overlays.title'),
 			items: [
-				{ href: '/modals', name: 'Modal', description: 'Declarativo o programático, con confirmaciones y soporte de anidación.' },
-				{ href: '/popover', name: 'Popover', description: 'Menús, diálogos ligeros y tooltips anclados a su disparador.' },
-				{ href: '/menu', name: 'Menu', description: 'Menú de acciones con enlaces, separadores y teclado completo.' },
-				{ href: '/overlays', name: 'Superposiciones', description: 'Drawer, Tooltip y CommandPalette.' },
-				{ href: '/app', name: 'App', description: 'El host de los modales programáticos.' },
+				{ href: '/modals', name: t('components.overlays.modals.name'), description: t('components.overlays.modals.description') },
+				{ href: '/popover', name: t('components.overlays.popover.name'), description: t('components.overlays.popover.description') },
+				{ href: '/menu', name: t('components.overlays.menu.name'), description: t('components.overlays.menu.description') },
+				{ href: '/overlays', name: t('components.overlays.overlays.name'), description: t('components.overlays.overlays.description') },
+				{ href: '/app', name: t('components.overlays.app.name'), description: t('components.overlays.app.description') },
 			],
 		},
 	] as const
@@ -57,8 +61,9 @@
 
 <template>
 	<DocsPage
-		title="Componentes"
-		description="Encuentra cada componente por su tarea. Cada guía incluye ejemplos, código y referencia de API."
+		bind:title="t('components.title')"
+		bind:description="t('components.description')"
+		bind:locale="locale"
 	>
 		<section
 			each:of="groups.value"
@@ -79,24 +84,13 @@
 						if:when="item.featured"
 						color="primary"
 					>
-						Destacado
+						{t('components.featured')}
 					</UIBadge>
 				</UILinkCard>
 			</div>
 		</section>
 		<UIAlert color="info">
-			Las etiquetas del núcleo
-			<code>MeekoSelect</code>,
-			<code>MeekoPopover</code>
-			y
-			<code>MeekoThemeToggle</code>
-			están obsoletas desde Meeko 1.8 y se retiran en 2.0. Sustitúyelas por
-			<code>UISelect</code>
-			o
-			<code>UICombobox</code>,
-			<code>UIPopover</code>
-			y
-			<code>UIThemeToggle</code>.
+			<DocsText key="components.deprecated" />
 		</UIAlert>
 	</DocsPage>
 </template>

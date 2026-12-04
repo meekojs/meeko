@@ -31,9 +31,6 @@ Se autoimporta, con dos caras:
 
 ```ts
 // server/api/orders/[id]/ready.post.ts: avisa a la sala de la cocina
-import { defineApiRoute } from "@meekojs/meeko/server";
-import { orderParams, orderSchema } from "../../../../shared/schemas/order";
-
 export default defineApiRoute({
   params: orderParams,
   response: orderSchema,

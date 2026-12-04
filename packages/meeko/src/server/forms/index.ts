@@ -9,7 +9,8 @@ import { formFlashKey } from '../../app/runtime/form-flash'
  * object, the conversion of its text guided by the route's schema, the destination of the `303`
  * and the single-use cookie that carries the outcome to the page the browser returns to.
  */
-import { actionPathname, formFlashCookies, parseFormFlash } from '../../shared/form-flash'
+import { actionPathname, formFlashCookies, maxFlashDepth, parseFormFlash } from '../../shared/form-flash'
+import { ApiError } from '../errors'
 import { encodeBase64Url } from '../runtime/base64url'
 import { cookieNamed } from '../runtime/cookies'
 import { currentRequest, sessionOf } from '../runtime/request-context'
@@ -17,6 +18,12 @@ import { themeReturnPath } from '../runtime/theme-endpoint'
 
 /** A field of a native form: text, a file (only when the route accepts them) or a list of them. */
 export type FormFieldValue = string | File | (string | File)[]
+
+/**
+ * A value of the object of a form: a field, or an object or array built from dotted names such as
+ * `address.city` and `items.0.name` (since 1.15).
+ */
+export type FormNode = FormFieldValue | FormNode[] | { [key: string]: FormNode }
 
 /** The two encodings of an HTML form; anything else is not a native form. */
 export function formEncoding(request: Request): 'urlencoded' | 'multipart' | undefined {
@@ -28,7 +35,7 @@ export function formEncoding(request: Request): 'urlencoded' | 'multipart' | und
 
 /** The fields of a native form, and the reserved `_csrf` and `return` fields apart. */
 export interface ParsedForm {
-	readonly fields: Record<string, FormFieldValue>
+	readonly fields: Record<string, FormNode>
 	readonly csrf: string | undefined
 	readonly returnTo: string | undefined
 	/** A file arrived for a route that does not accept files. */
@@ -37,15 +44,49 @@ export interface ParsedForm {
 
 const reservedKeys = new Set(['__proto__', 'constructor', 'prototype'])
 
+/** Segments of a dotted name at most; a deeper name is rejected. */
+export const maxFormDepth = 4
+
+/** The highest index of a dotted name unless `form.maxIndex` says another. */
+export const defaultMaxFormIndex = 1000
+
+const indexSegment = /^(0|[1-9]\d*)$/
+
+/** The objects and arrays `formObject` builds from dotted names; a list of a field is not one. */
+const formContainers = new WeakSet<object>()
+
+function isContainer(node: unknown): node is Record<string, unknown> | unknown[] {
+	return typeof node === 'object' && node !== null && formContainers.has(node)
+}
+
+/** The form has a name that cannot be built: too deep, too high an index, a gap or a mixed node. */
+export class InvalidFormError extends ApiError {
+	/** The `return` field of that form, so the `303` still goes back to its page. */
+	readonly returnTo: string | undefined
+
+	constructor(returnTo: string | undefined) {
+		super('INVALID_FORM', 400)
+		this.returnTo = returnTo
+	}
+}
+
 /**
- * Builds the object of a form: each name is a key; a repeated name or a name ending in `[]` is a
- * list. `_csrf` and `return` are taken apart. An empty file input (no file chosen) is left out.
+ * Builds the object of a form: a name is a key; a repeated name or a name ending in `[]` is a list.
+ * A name with dots (`address.city`, `items.0.name`, `items.1.tags[]`) is a path: a segment that is
+ * `0` or a number without leading zeros is an index of an array, any other an object key; the
+ * objects have no prototype. A name with more than {@link maxFormDepth} segments, an index over
+ * `maxIndex`, an array with a gap, a node used as object and as array or as field and as container
+ * throw an {@link InvalidFormError} (`400 INVALID_FORM`). A reserved segment (`__proto__`,
+ * `constructor`, `prototype`) or an empty one leaves the entry out, as a reserved or empty name
+ * always did. `_csrf` and `return` are taken apart. An empty file input (no file chosen) is left out.
  */
-export function formObject(entries: Iterable<[string, FormDataEntryValue]>, files: boolean): ParsedForm {
-	const fields: Record<string, FormFieldValue> = Object.create(null)
+export function formObject(entries: Iterable<[string, FormDataEntryValue]>, files: boolean, maxIndex: number = defaultMaxFormIndex): ParsedForm {
+	const fields: Record<string, FormNode> = Object.create(null)
+	const arrays: unknown[][] = []
 	let csrf: string | undefined
 	let returnTo: string | undefined
 	let rejectedFile = false
+	let invalid = false
 	for (const [rawName, value] of entries) {
 		if (rawName === '_csrf') {
 			if (csrf === undefined && typeof value === 'string') csrf = value
@@ -55,10 +96,41 @@ export function formObject(entries: Iterable<[string, FormDataEntryValue]>, file
 			if (returnTo === undefined && typeof value === 'string') returnTo = value
 			continue
 		}
+		// After the first structural error only `return` is still read, to know where to go back.
+		if (invalid) continue
 		const list = rawName.endsWith('[]')
 		const name = list ? rawName.slice(0, -2) : rawName
-		if (!name || reservedKeys.has(name)) continue
-		if (list && fields[name] === undefined) fields[name] = []
+		if (!name) continue
+		const segments = name.split('.')
+		if (segments.some((segment) => !segment || reservedKeys.has(segment))) continue
+		if (segments.length > maxFormDepth || segments.some((segment, depth) => depth > 0 && indexSegment.test(segment) && Number(segment) > maxIndex)) {
+			invalid = true
+			continue
+		}
+		let container: Record<string, unknown> | unknown[] = fields
+		for (let depth = 0; depth < segments.length - 1 && !invalid; depth++) {
+			const key = segments[depth]!
+			const wantsArray = indexSegment.test(segments[depth + 1]!)
+			let child = (container as Record<string, unknown>)[key]
+			if (child === undefined) {
+				child = wantsArray ? [] : Object.create(null)
+				formContainers.add(child as object)
+				if (wantsArray) arrays.push(child as unknown[])
+				;(container as Record<string, unknown>)[key] = child
+			} else if (!isContainer(child) || Array.isArray(child) !== wantsArray) {
+				invalid = true
+				continue
+			}
+			container = child as Record<string, unknown> | unknown[]
+		}
+		if (invalid) continue
+		const leaf = segments.at(-1)!
+		const slot = container as Record<string, unknown>
+		if (isContainer(slot[leaf])) {
+			invalid = true
+			continue
+		}
+		if (list && slot[leaf] === undefined) slot[leaf] = []
 		if (typeof value !== 'string') {
 			if (value.name === '' && value.size === 0) continue
 			if (!files) {
@@ -66,11 +138,14 @@ export function formObject(entries: Iterable<[string, FormDataEntryValue]>, file
 				continue
 			}
 		}
-		const previous = fields[name]
-		if (previous === undefined) fields[name] = value
+		const previous = slot[leaf]
+		if (previous === undefined) slot[leaf] = value
 		else if (Array.isArray(previous)) previous.push(value)
-		else fields[name] = [previous, value]
+		else slot[leaf] = [previous, value]
 	}
+	// An array of rows has every index from 0 to its length: a skipped one is a form nobody wrote.
+	if (!invalid) invalid = arrays.some((array) => Object.keys(array).length !== array.length)
+	if (invalid) throw new InvalidFormError(returnTo)
 	return { fields, csrf, returnTo, rejectedFile }
 }
 
@@ -102,31 +177,74 @@ function sameValue(left: unknown, right: unknown): boolean {
 	return Object.is(left, right)
 }
 
-/** The first key of an issue path joined with `.`; `""` for the whole form. */
-export function issueRoot(path: string): string {
-	const dot = path.indexOf('.')
-	return dot === -1 ? path : path.slice(0, dot)
-}
-
-/** What `planFormConversion` decided: the object of the second validation and its converted keys. */
+/** What `planFormConversion` decided: the object of the second validation and the paths it converted. */
 export interface FormConversion {
 	readonly value: Record<string, unknown>
+	/** The converted fields as paths joined with `.`: `rating`, `items.0.qty`. */
 	readonly converted: ReadonlySet<string>
 }
 
+function isFieldValue(node: unknown): node is FormFieldValue {
+	return typeof node === 'string' || (typeof node === 'object' && node !== null && !isContainer(node))
+}
+
+/** The converted field that holds `path` (the path itself or, for an item of a list, the list), if any. */
+export function convertedPrefix(path: string, converted: ReadonlySet<string>): string | undefined {
+	const segments = path.split('.')
+	for (let length = 1; length <= segments.length; length++) {
+		const prefix = segments.slice(0, length).join('.')
+		if (converted.has(prefix)) return prefix
+	}
+	return undefined
+}
+
 /**
- * The second attempt of a form the schema rejected as text: only the fields with an issue (`roots`)
- * that have a typed reading different from their text are converted. `undefined` if none has one.
+ * The second attempt of a form the schema rejected as text: only the fields (text, files, or lists
+ * of them) at the paths of the issues (`paths`, joined with `.`) that have a typed reading different
+ * from their text are converted; the objects and arrays on the way are copied, the rest is shared.
+ * An issue about a whole object or array, or a path that is not in the form, converts nothing.
+ * `undefined` if no field has a typed reading.
  */
-export function planFormConversion(fields: Record<string, FormFieldValue>, roots: Iterable<string>): FormConversion | undefined {
+export function planFormConversion(fields: Record<string, FormNode>, paths: Iterable<string>): FormConversion | undefined {
 	const value: Record<string, unknown> = Object.assign(Object.create(null), fields)
+	const copies = new Map<unknown, Record<string, unknown> | unknown[]>([[fields, value]])
 	const converted = new Set<string>()
-	for (const root of roots) {
-		if (!root || !Object.hasOwn(fields, root)) continue
-		const next = convertFormValue(fields[root]!)
-		if (sameValue(next, fields[root])) continue
-		value[root] = next
-		converted.add(root)
+	for (const path of paths) {
+		if (!path) continue
+		const segments = path.split('.')
+		const walked: (Record<string, unknown> | unknown[])[] = []
+		let node: unknown = fields
+		let length = 0
+		// Down to a field; an issue deeper than a list (`tags.1`) belongs to the list.
+		while (length < segments.length && (length === 0 || isContainer(node))) {
+			const segment = segments[length]!
+			if (!Object.hasOwn(node as object, segment)) {
+				node = undefined
+				break
+			}
+			walked.push(node as Record<string, unknown> | unknown[])
+			node = (node as Record<string, unknown>)[segment]
+			length++
+		}
+		if (!isFieldValue(node)) continue
+		const leafPath = segments.slice(0, length).join('.')
+		if (converted.has(leafPath)) continue
+		const next = convertFormValue(node)
+		if (sameValue(next, node)) continue
+		// Copy the containers from the root to the field's parent, once each.
+		let parent: Record<string, unknown> | unknown[] = value
+		for (let step = 1; step < length; step++) {
+			const original = walked[step]!
+			let copy = copies.get(original)
+			if (!copy) {
+				copy = Array.isArray(original) ? [...original] : Object.assign(Object.create(null), original)
+				copies.set(original, copy!)
+				;(parent as Record<string, unknown>)[segments[step - 1]!] = copy
+			}
+			parent = copy!
+		}
+		;(parent as Record<string, unknown>)[segments[length - 1]!] = next
+		converted.add(leafPath)
 	}
 	return converted.size ? { value, converted } : undefined
 }
@@ -134,17 +252,78 @@ export function planFormConversion(fields: Record<string, FormFieldValue>, roots
 /** Field names whose values never travel back to the page: credentials and card codes. */
 const secretName = /password|passcode|secret|token|cvc|cvv/i
 
+const invalidEcho: unique symbol = Symbol('meeko.invalid-echo')
+
+function isEchoObject(value: unknown): value is Record<string, unknown> {
+	if (value === null || typeof value !== 'object' || Array.isArray(value)) return false
+	const prototype = Object.getPrototypeOf(value) as unknown
+	return prototype === Object.prototype || prototype === null
+}
+
+/**
+ * A copy of the value of an echo entry that lies `depth` levels down: text, finite numbers and
+ * booleans, in arrays and objects of them. A file, any other value, a key that looks like a
+ * credential or a reserved one, or a level beyond what the flash keeps makes the whole entry `invalidEcho`.
+ */
+function echoNode(value: unknown, depth: number): unknown {
+	if (typeof value === 'string' || typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value))) return value
+	if (depth >= maxFlashDepth) return invalidEcho
+	if (Array.isArray(value)) {
+		const items: unknown[] = []
+		for (const item of value as unknown[]) {
+			const checked = echoNode(item, depth + 1)
+			if (checked === invalidEcho) return invalidEcho
+			items.push(checked)
+		}
+		return items
+	}
+	if (!isEchoObject(value)) return invalidEcho
+	const copy: Record<string, unknown> = Object.create(null)
+	for (const [key, entry] of Object.entries(value)) {
+		if (reservedKeys.has(key) || secretName.test(key)) return invalidEcho
+		const checked = echoNode(entry, depth + 1)
+		if (checked === invalidEcho) return invalidEcho
+		copy[key] = checked
+	}
+	return copy
+}
+
 /**
  * The values a failed submission shows again: only the fields of `form.echo`, as text, numbers and
- * booleans, never files nor names that look like credentials. Without `echo`, none.
+ * booleans, never files nor names that look like credentials. Without `echo`, none. Since 1.15 an
+ * entry may be a path with dots (`address.city`, `items`): its value is returned at the same path
+ * of a nested object, if it holds only text, numbers and booleans (in objects and arrays), no file
+ * and no name that looks like a credential at any level; otherwise the entry is skipped. An array is
+ * kept whole, and a path through an index of an array (`items.1.name`) keeps the index as a key.
  */
 export function echoValues(values: Readonly<Record<string, unknown>>, names: readonly string[]): Record<string, unknown> {
 	const result: Record<string, unknown> = Object.create(null)
-	for (const key of new Set(names)) {
-		if (!Object.hasOwn(values, key) || secretName.test(key)) continue
-		const value = values[key]
-		const scalar = (item: unknown): boolean => typeof item === 'string' || typeof item === 'boolean' || (typeof item === 'number' && Number.isFinite(item))
-		if (scalar(value) || (Array.isArray(value) && value.every(scalar))) result[key] = value
+	entries: for (const name of new Set(names)) {
+		const segments = name.split('.')
+		if (segments.length > maxFlashDepth || segments.some((segment) => !segment || reservedKeys.has(segment) || secretName.test(segment))) continue
+		// Down to the value, through objects and arrays of the submitted form.
+		let source: unknown = values
+		for (const segment of segments) {
+			if (Array.isArray(source)) {
+				if (!indexSegment.test(segment) || Number(segment) >= source.length) continue entries
+				source = source[Number(segment)]
+			} else if (isEchoObject(source) && Object.hasOwn(source, segment)) {
+				source = source[segment]
+			} else {
+				continue entries
+			}
+		}
+		const value = echoNode(source, segments.length)
+		if (value === invalidEcho) continue
+		let target = result
+		for (const segment of segments.slice(0, -1)) {
+			const existing = target[segment]
+			// A whole array already covers any of its rows.
+			if (Array.isArray(existing)) continue entries
+			if (existing === undefined) target[segment] = Object.create(null)
+			target = target[segment] as Record<string, unknown>
+		}
+		target[segments.at(-1)!] = value
 	}
 	return result
 }
@@ -197,18 +376,41 @@ function encodeFlash(flash: FormFlash, path: string): string {
 	return encodeBase64Url(new TextEncoder().encode(JSON.stringify({ v: 1, p: path, ...flash })))
 }
 
+/** A copy of `values` without its last leaf (arrays and scalars are leaves; an emptied object goes too). */
+function withoutLastValue(values: Record<string, unknown>): Record<string, unknown> {
+	const key = Object.keys(values).at(-1)
+	if (key === undefined) return values
+	const copy: Record<string, unknown> = Object.assign(Object.create(null), values)
+	const child = values[key]
+	if (isEchoObject(child)) {
+		const rest = withoutLastValue(child)
+		if (Object.keys(rest).length) {
+			copy[key] = rest
+			return copy
+		}
+	}
+	delete copy[key]
+	return copy
+}
+
 /**
- * `Set-Cookie` of the flash for the page at `location`. The values go first and then the issues
- * when the cookie would not fit; the code always fits.
+ * `Set-Cookie` of the flash for the page at `location`. When the cookie would not fit, the echoed
+ * values go from the last to the first (a path of `echo` at a time, so the first ones survive), and
+ * then the issues; the code always fits.
  */
 export function formFlashCookie(request: Request, flash: FormFlash, location: string): string {
 	const { name, secure } = cookieName(request)
 	const path = new URL(location, request.url).pathname
 	let current: FormFlash = flash
 	let value = encodeFlash(current, path)
-	if (value.length > maxCookieValue && current.values) {
-		const { values: _values, ...rest } = current
-		current = rest
+	while (value.length > maxCookieValue && current.values) {
+		const rest = withoutLastValue(current.values as Record<string, unknown>)
+		if (Object.keys(rest).length) {
+			current = { ...current, values: rest }
+		} else {
+			const { values: _values, ...others } = current
+			current = others
+		}
 		value = encodeFlash(current, path)
 	}
 	while (value.length > maxCookieValue && current.issues?.length) {

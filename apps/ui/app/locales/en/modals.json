@@ -1,0 +1,64 @@
+{
+	"modals": {
+		"title": "Modal",
+		"description": "Declarative or programmatic dialogs with results and nesting support.",
+		"props": "{name} props",
+		"noResult": "No answer yet.",
+		"open": "Open confirmation",
+		"openDeclarative": "Declarative modal",
+		"openLocked": "Protected close",
+		"message": "You can confirm, cancel or open another instance.",
+		"accepted": "Action confirmed.",
+		"cancelled": "Action cancelled.",
+		"failed": "The modal could not be loaded. Try again.",
+		"inComponent": "Inside a component",
+		"declarativeModal": {
+			"title": "A declarative modal",
+			"description": "Controlled with a signal and model.",
+			"name": "Name",
+			"placeholder": "Type your name",
+			"done": "Done"
+		},
+		"lockedModal": {
+			"title": "Protected close",
+			"description": "Escape and the backdrop are disabled.",
+			"body": "Use the explicit action to close this dialog.",
+			"finish": "Finish"
+		},
+		"declarative": {
+			"title": "Declarative modal",
+			"intro": "Control the visibility with a boolean signal and <code>model</code>. The example above also lets you try a dialog whose close requires an explicit action."
+		},
+		"programmatic": {
+			"title": "Open and wait for a result",
+			"intro": "You need <app>UIApp</app> at the root. Registry components whose name starts with <code>Modal</code> can be opened with typed props. A loading error rejects the promise; dismissing the dialog resolves <code>undefined</code>."
+		},
+		"confirm": {
+			"title": "Confirmation",
+			"intro": "<code>useModal().confirm()</code> asks for a decision with a <code>UIModal</code> of the package, without registering any component: a title, a description and two buttons, “Cancel” and “Confirm” by default (the <code>modal.cancel</code> and <code>modal.confirm</code> messages). It resolves <code>true</code> only with the accepting button, and <code>false</code> with cancel, Esc, the backdrop or the close button. Each call decides once. With <code>color</code> you choose the color of the accepting button (<code>primary</code> by default); with <code>color: 'danger'</code> the focus starts on “Cancel” and, with any other, on the accepting one. <code>UIApp</code> paints the dialog, so it inherits the context of the application and not that of the surface you called from; to carry another, pass <code>surface</code> (a CSS color).",
+			"undecided": "No decision yet.",
+			"publish": "Publish",
+			"deleteProject": "Delete the project",
+			"deleteTitle": "Delete the project?",
+			"deleteDescription": "Its files are deleted and it cannot be undone.",
+			"deleteLabel": "Delete",
+			"publishTitle": "Publish the changes?",
+			"publishDescription": "They show on the site in a few seconds.",
+			"publishLabel": "Publish",
+			"confirmed": "Confirmed.",
+			"rejected": "Refused.",
+			"options": "confirm() options",
+			"optionsDefault": "Confirm / Cancel",
+			"titleRow": "Required. Title and accessible name of the dialog.",
+			"descriptionRow": "Explains the decision; linked with aria-describedby.",
+			"labels": "Texts of the buttons. By default, the messages of the language of the document.",
+			"color": "Color of the accepting button; danger, for a destructive action, puts the focus on Cancel.",
+			"size": "Maximum width of the dialog."
+		},
+		"stack": {
+			"title": "Nested modals",
+			"intro": "Open the confirmation and then another modal to try the <code>lg</code>, <code>md</code> and <code>sm</code> sizes. Only the top one controls the backdrop and focus. The previous ones keep their state, stay blocked and recover focus and size when you come back. Motion is reduced when the user asks for it.",
+			"snippets": "It requires the <code>default</code> snippet and accepts <code>footer</code>. The <code>dismiss</code> event receives <code>escape</code>, <code>backdrop</code>, <code>button</code> or <code>native</code>. Do not use a modal for tasks that can be solved within the page."
+		}
+	}
+}

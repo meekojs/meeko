@@ -11,9 +11,8 @@ import type { DocumentConfig } from '../shared/head'
 import { serializeJson } from '../core/server'
 import { discoverServerManifest } from '../server/api/manifest-discovery'
 import { assetKey } from './asset-key'
-import { configuredModuleLayouts, discoverConfiguredRoutes, loadConfiguredModules, resolveConfigSources } from './config'
+import { configuredModuleLayouts, discoverConfiguredRouteMiddleware, discoverConfiguredRoutes, loadConfiguredModules, resolveConfigSources } from './config'
 import { importSpecifier, pluginMode, pluginName, resolvedDocument } from './module-loader'
-import { discoverRouteMiddleware } from './route-middleware-discovery'
 import { discoverErrorPage } from './routes-discovery'
 
 export const defaultErrorPageFile = '.meeko/generated/default-error.meeko'
@@ -170,14 +169,15 @@ export async function discoverAppManifest(projectRoot: string, client: ClientAss
 	const routes = portableRoutes(root, await discoverConfiguredRoutes(root), { sidecars: true })
 	const server = await discoverServerManifest(root)
 	const { config, modules: projectModules } = await loadConfiguredModules(root)
-	// Global isomorphic route middleware; each route lists its named middleware and its whole
-	// server route middleware chain (global and named).
-	const routeMiddleware = (await discoverRouteMiddleware(root)).global.map((file) => moduleKey(root, file))
-	// Module middleware runs first, in the order the modules add it.
-	const serverMiddleware = [
-		...projectModules.serverMiddleware.map((file) => importSpecifier(root, file)),
-		...(await scripts(resolve(root, 'server', 'middleware'), /\.(?:test|spec|d|client)\.ts$/)).map((file) => moduleKey(root, file)).sort(),
-	]
+	// Global isomorphic route middleware (the layers' first, then the project's); each route lists
+	// its named middleware and its whole server route middleware chain (global and named).
+	const routeMiddleware = (await discoverConfiguredRouteMiddleware(root, config)).global.map((file) => moduleKey(root, file))
+	// Module middleware runs first, in the order the modules add it; then server/middleware of each
+	// layer in the order of the sources (since 1.15) and, last, the project's.
+	const serverMiddleware = [...projectModules.serverMiddleware.map((file) => importSpecifier(root, file))]
+	for (const source of [...(await resolveConfigSources(root, config)).slice(1).map((entry) => entry.root), root]) {
+		serverMiddleware.push(...(await scripts(resolve(source, 'server', 'middleware'), /\.(?:test|spec|d|client)\.ts$/)).map((file) => moduleKey(root, file)).sort())
+	}
 	const serverHandlers = projectModules.serverHandlers.map(({ route, file }) => ({ route, file: importSpecifier(root, file) }))
 	const errorPage = await portableErrorPage(root)
 	const document = resolvedDocument(config, projectModules)
@@ -318,7 +318,7 @@ export async function clientSidecarsSource(projectRoot: string): Promise<string>
  */
 export async function clientMiddlewareSource(projectRoot: string): Promise<string> {
 	const root = resolve(projectRoot)
-	const global = (await discoverRouteMiddleware(root)).global.map((file) => moduleKey(root, file))
+	const global = (await discoverConfiguredRouteMiddleware(root)).global.map((file) => moduleKey(root, file))
 	const routes = portableRoutes(root, await discoverConfiguredRoutes(root), { sidecars: false })
 	const named = [...new Set(routes.flatMap((route) => route.middleware ?? []))].sort()
 	return [

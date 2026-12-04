@@ -15,6 +15,9 @@ const suites = [
 	'hydration-errors',
 	'lazy-load',
 	'link-prefetch-data',
+	'static-spa',
+	'component-is-content',
+	'style-binding',
 ]
 
 const requested = process.argv.slice(2)

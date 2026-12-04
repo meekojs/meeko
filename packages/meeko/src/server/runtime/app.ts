@@ -27,6 +27,7 @@ import { observeServerError, reportServerError } from '../errors'
 import { consumeFormFlash, formFlashPlugin, readFormFlash } from '../forms/index'
 import { composeServerMiddleware } from '../middleware/index'
 import { createSocketHub, withSocketHub } from '../socket/runtime'
+import { authEndpoint, isAuthEndpoint, registerServerAuth, resolveServerAuth } from './auth'
 import { ResponseState } from './cookies'
 import { contentSecurityPolicy, JSON_CONTENT_SECURITY_POLICY } from './csp'
 import { createContextDispatcher, createLocalServerFetch, loadSocketChannels } from './discovery'
@@ -333,9 +334,17 @@ export const renderPage: unique symbol = Symbol.for('meeko.server-app.render-pag
  */
 export const renderNotFound: unique symbol = Symbol.for('meeko.server-app.render-not-found') as never
 
+/**
+ * Renders the shell of the `render: "client"` route whose ID is the request's decoded pathname
+ * (`/users/[id]`): its layouts around the empty outlet, for any URL of the route on a static host.
+ * A failed render rejects like {@link renderPage}.
+ */
+export const renderClientShell: unique symbol = Symbol.for('meeko.server-app.render-client-shell') as never
+
 export type InternalServerApp = ServerApp & {
 	readonly [renderPage]: (request: Request) => Promise<Response>
 	readonly [renderNotFound]: (request: Request) => Promise<Response>
+	readonly [renderClientShell]: (request: Request) => Promise<Response>
 }
 
 function markup(value: DocumentMarkup | undefined, context: { readonly request: Request; readonly nonce: string | undefined }): string {
@@ -605,6 +614,9 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		return closing
 	}
 	try {
+		// `auth` of server/runtime.ts: what useAuth() and its endpoints know of the user. A build renders
+		// without a request that has a user, so its pages ask the browser to read the session.
+		registerServerAuth(sessions, resolveServerAuth(runtime.auth, options.prerendering === true))
 		const configuredOrigin = options.publicOrigin ?? runtime.publicOrigin
 		const publicOrigin = configuredOrigin ? normalizeOrigin(configuredOrigin) : undefined
 		const hostObserver: ServerErrorObserver = runtime.onError ?? defaultObserver(options.production)
@@ -700,6 +712,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		const pages = createPageHandler(servedPages)
 		const renderOnly = createPageHandler(pageOptions)
 		const notFoundOnly = createPageHandler({ ...pageOptions, notFoundOnly: true })
+		const clientShell = createPageHandler({ ...pageOptions, clientShell: true })
 		const serverMiddleware: ServerMiddleware[] = manifest.serverMiddleware.map((key) => async (request, next) => (await loadDefault<ServerMiddleware>(load, key, 'server middleware'))(request, next))
 		const serverHandlers = new Map((manifest.serverHandlers ?? []).map(({ route, file }) => [route, file]))
 		const decorated = composeServerMiddleware(serverMiddleware, async (request) => {
@@ -711,6 +724,8 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 				return response
 			}
 			if (pathname.startsWith('/api/') || pathname.startsWith('/_meeko/rpc/')) return endpoints(request)
+			// The endpoints of useAuth() under `/_meeko/session`, behind the server middleware like an API route.
+			if (isAuthEndpoint(pathname)) return authEndpoint(request, { sessions, createContext, onError: reportError })
 			// The page a native form returned to renders its outcome and deletes the single-use cookie; a
 			// cookie for another page is left alone. The served handler skips the stored prerender, the
 			// 304 and cache.memory for it (hasFormFlash) and keeps Meeko's CSP, with this response's nonce.
@@ -795,6 +810,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 			},
 			[renderPage]: (request) => renderForBuild(renderOnly, request, 200),
 			[renderNotFound]: (request) => renderForBuild(notFoundOnly, request, 404),
+			[renderClientShell]: (request) => renderForBuild(clientShell, request, 200),
 			manifest,
 			...(socket ? { socket } : {}),
 			...(publicOrigin ? { publicOrigin } : {}),

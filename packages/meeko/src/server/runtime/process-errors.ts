@@ -25,7 +25,6 @@ import { observeServerError } from '../errors'
  * @example
  * ```ts
  * // server/runtime.ts
- * import { defineServerRuntime } from "@meekojs/meeko/server";
  * import type { ProcessErrorPolicy } from "@meekojs/meeko/server";
  *
  * const processErrors: ProcessErrorPolicy = { unhandledRejection: "shutdown" };

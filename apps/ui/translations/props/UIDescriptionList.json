@@ -1,0 +1,14 @@
+{
+	"items": {
+		"es": "Datos en orden de lectura.",
+		"en": "Data in reading order."
+	},
+	"columns": {
+		"es": "Columnas en espacios amplios; una en móvil.",
+		"en": "Columns in wide spaces; one on mobile."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	}
+}

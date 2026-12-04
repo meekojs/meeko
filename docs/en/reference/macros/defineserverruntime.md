@@ -16,7 +16,7 @@ related:
   - docs/framework.md#runtime-de-servidor
   - docs/framework.md#tipos-de-los-servicios
   - docs/framework.md#sesiones-sin-configuración
-source-hash: 566cef715ba12f346ef17a240f0a077b840b0f03a90c9c52694c1c7b0f68f74c
+source-hash: 805daad397f5e4be3c0963fb9bc4920d216bb95663145a3c9e2ba9d5108844bf
 ---
 
 `defineServerRuntime(factory)` is the default export of `server/runtime.ts`: it declares application resources that live for the process's lifetime. Meeko calls the factory **once per process** with `{ env, production, platform, prerendering, root }` and uses its result: sessions, services available to each request as `context.services`, Socket policy, public origin, error observer and shutdown.
@@ -29,8 +29,7 @@ Since `1.7`, the type of `services` is inferred from this file: `context.service
 
 ```ts
 // server/runtime.ts
-import { defineServerRuntime, SessionManager } from "@meekojs/meeko/server";
-import { createDatabase } from "./utils/database";
+import { SessionManager } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(async ({ env, production, prerendering }) => {
   const db = await createDatabase(env.DATABASE_URL);
@@ -83,9 +82,6 @@ A function creates each request's services with the platform (for example, Worke
 
 ```ts
 // server/runtime.ts
-import { defineServerRuntime } from "@meekojs/meeko/server";
-import { createDatabase } from "./utils/database";
-
 export default defineServerRuntime(async ({ env }) => {
   const db = await createDatabase(env.DATABASE_URL);
   return {
@@ -103,9 +99,6 @@ Since `1.10`, with `sessions: false` the application authenticates with its prov
 
 ```ts
 // server/runtime.ts
-import { defineServerRuntime } from "@meekojs/meeko/server";
-import { createAuthClient } from "./utils/auth";
-
 export default defineServerRuntime(({ env }) => ({
   sessions: false,
   services: (request, { cookies }) => ({ auth: createAuthClient(env.AUTH_URL, cookies) }),
@@ -121,7 +114,7 @@ See [External authentication](../../framework-auth.md#external-authentication).
 
 ```ts
 // server/runtime.ts
-import { defineServerRuntime, RedisSessionStore, RedisSocketPubSub, SessionManager } from "@meekojs/meeko/server";
+import { RedisSessionStore, RedisSocketPubSub, SessionManager } from "@meekojs/meeko/server";
 import { createClient } from "redis";
 
 export default defineServerRuntime(async ({ env, production, prerendering }) => {
@@ -146,7 +139,6 @@ Since `1.8`, `root` identifies the project location in `meeko dev`, `meeko start
 ```ts
 // server/runtime.ts
 import { join } from 'node:path'
-import { defineServerRuntime } from '@meekojs/meeko/server'
 
 export default defineServerRuntime(({ root }) => {
 	if (!root) throw new Error('This server requires the project filesystem')

@@ -1,7 +1,7 @@
 import type { UIMessageOverrides, UIMessages, UIOptions } from '@meekojs/ui'
 import type { UILinkCardProps } from '@meekojs/ui/runtime'
 
-import type { ComponentProps as LinkCardProps } from '../../dist/app/components/LinkCard.d.meeko.ts'
+import type { ComponentProps as LinkCardProps } from '../../dist/app/components/LinkCard/Index.d.meeko.ts'
 
 // The routes of an application, as `.meeko/types/routes.d.ts` declares them.
 declare module '@meekojs/meeko/framework' {

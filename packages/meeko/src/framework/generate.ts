@@ -4,8 +4,7 @@ import { join, relative, resolve } from 'node:path'
 import type { ResolvedThemeConfig } from '../shared/theme'
 
 import { resolveThemeConfig } from '../shared/theme'
-import { discoverConfiguredLayouts, discoverConfiguredRoutes, loadMeekoConfig } from './config'
-import { discoverRouteMiddleware } from './route-middleware-discovery'
+import { discoverConfiguredLayouts, discoverConfiguredRouteMiddleware, discoverConfiguredRoutes, loadMeekoConfig } from './config'
 
 export interface GeneratedRouteFiles {
 	readonly types: string
@@ -72,8 +71,8 @@ export async function generateRoutes(projectRoot: string): Promise<GeneratedRout
 			return `    ${JSON.stringify(name)}: ${declared ? `import(${JSON.stringify(path.startsWith('.') ? path : `./${path}`)}).ComponentProps` : 'Record<string, unknown>'};`
 		})
 	const pageLayoutLines = routes.map((route) => `    ${JSON.stringify(route.id)}: ${route.layout ? JSON.stringify(route.layout.name) : 'false'};`)
-	// Named route middleware, which `middleware` of `definePage` and `defineGroup` names.
-	const middlewareLines = Object.entries((await discoverRouteMiddleware(root)).named)
+	// Named route middleware of the project and its layers, which `middleware` of `definePage` and `defineGroup` names.
+	const middlewareLines = Object.entries((await discoverConfiguredRouteMiddleware(root)).named)
 		.sort(([left], [right]) => left.localeCompare(right))
 		.map(([name, file]) => `    ${JSON.stringify(name)}: ${JSON.stringify(portable(root, file))};`)
 	const declarations = [
@@ -89,7 +88,7 @@ export async function generateRoutes(projectRoot: string): Promise<GeneratedRout
 		...pageLayoutLines,
 		'  }',
 		// Without named middleware, "#none" (never a middleware name) makes RouteMiddlewareName never.
-		'  // From app/middleware: defineRouteMiddleware(..., { global: false }), and defineServerRouteMiddleware in *.server.ts.',
+		'  // From app/middleware of the project and its layers: defineRouteMiddleware(..., { global: false }), and defineServerRouteMiddleware in *.server.ts.',
 		'  interface GeneratedRouteMiddleware {',
 		...(middlewareLines.length ? middlewareLines : ['    "#none": never;']),
 		'  }',

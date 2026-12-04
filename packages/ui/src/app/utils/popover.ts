@@ -12,7 +12,7 @@ import type { ReadonlySignal, Signal } from '@meekojs/meeko'
  */
 import { batch, computed, effect, untrack } from '@meekojs/meeko'
 
-import type { PopoverMode, PopoverPlacement, PopoverRole, PopoverTrigger, UIPopoverProps } from '../types/popover'
+import type { PopoverMode, PopoverPlacement, PopoverRole, PopoverTrigger, UIPopoverProps } from '../components/Popover/types'
 
 /** The placements that `popover.css` knows. */
 const placements: readonly PopoverPlacement[] = ['top', 'top-start', 'top-end', 'bottom', 'bottom-start', 'bottom-end', 'left', 'left-start', 'left-end', 'right', 'right-start', 'right-end']

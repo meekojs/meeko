@@ -1,0 +1,38 @@
+<script lang="ts">
+	// The live contrast of a sample (/colors): the number the page measures in the browser, or a dash until it has.
+	const props = defineProps<{ value?: number }>()
+
+	const { t } = useI18n()
+	const level = computed(() => (props.value === undefined ? undefined : contrastLevel(props.value)))
+	const labels = computed(() => ({ aaa: t('colors.level.aaa'), aa: t('colors.level.aa'), ui: t('colors.level.ui'), fail: t('colors.level.fail') }))
+</script>
+
+<template>
+	<output
+		class="colors-ratio"
+		bind:data-level="level.value"
+	>
+		<span>{props.value === undefined ? '–' : formatRatio(props.value)}</span>
+		<small if:when="level.value !== undefined">{labels.value[level.value ?? 'fail']}</small>
+	</output>
+</template>
+
+<style>
+	.colors-ratio {
+		display: inline-flex;
+		align-items: baseline;
+		gap: var(--ui-space-1);
+		font-size: var(--ui-font-size-xs);
+		font-family: var(--ui-font-mono);
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+
+	.colors-ratio small {
+		font-size: inherit;
+	}
+
+	.colors-ratio[data-level='fail'] small {
+		font-weight: var(--ui-font-weight-semibold);
+	}
+</style>

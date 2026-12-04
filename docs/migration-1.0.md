@@ -109,7 +109,7 @@ export function createSessionManager(production: boolean) {
 
 ```ts
 // Después: server/runtime.ts
-import { defineServerRuntime, SessionManager } from "@meekojs/meeko/server";
+import { SessionManager } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(({ env, production, prerendering }) => ({
   sessions: new SessionManager({ store: createStore(env, production && !prerendering), production: production && !prerendering }),

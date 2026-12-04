@@ -1,0 +1,14 @@
+{
+	"summary": {
+		"es": "Texto del elemento que lo abre.",
+		"en": "Text of the element that opens it."
+	},
+	"open": {
+		"es": "Abierto; el lector puede cambiarlo después.",
+		"en": "Open; the reader can change it afterwards."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	}
+}

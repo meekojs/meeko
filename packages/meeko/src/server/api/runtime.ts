@@ -1,19 +1,19 @@
 import type { ApiErrorIssue, ServerErrorObserver } from '../errors'
-import type { FormFieldValue, ParsedForm } from '../forms/index'
+import type { FormNode, ParsedForm } from '../forms/index'
 import type { RequestContext } from '../runtime/request-context'
 import type { OptionalOutput, Schema } from '../schema'
 
 import { serializeJson } from '../../core/server'
 import { defaultMaxBodyBytes, enforceRateLimit, errorResponse, finish, guard, readBounded, readJson, validate } from '../contract-runtime'
 import { ApiError, InvalidInputError, issuePath, maxPublicIssues, normalizeServerError, publicIssues, reportServerError, sentIssues } from '../errors'
-import { echoValues, formEncoding, formFlashCookie, formObject, formReturnPath, issueRoot, planFormConversion, sameOriginPath, seeOther } from '../forms/index'
+import { convertedPrefix, defaultMaxFormIndex, echoValues, formEncoding, formFlashCookie, formObject, formReturnPath, InvalidFormError, planFormConversion, sameOriginPath, seeOther } from '../forms/index'
 import { recordInvalidates } from '../invalidation'
 import { sessionOf } from '../runtime/request-context'
 import { isSessionOriginAllowed, type SessionManager } from '../runtime/sessions'
 import { type ApiFormOptions, type ApiRouteDefinition, type ApiSuccessStatus, successStatuses } from './contracts'
 
 /** The fields of a native form, with `_csrf` and `return` apart. */
-async function readForm(request: Request, encoding: 'urlencoded' | 'multipart', maxBytes: number, files: boolean): Promise<ParsedForm> {
+async function readForm(request: Request, encoding: 'urlencoded' | 'multipart', maxBytes: number, files: boolean, maxIndex: number): Promise<ParsedForm> {
 	// A declared length over the limit is refused before reading anything.
 	const declared = Number(request.headers.get('content-length') ?? '0')
 	if (Number.isFinite(declared) && declared > maxBytes) throw new ApiError('BODY_TOO_LARGE', 413)
@@ -28,15 +28,30 @@ async function readForm(request: Request, encoding: 'urlencoded' | 'multipart', 
 			throw new ApiError('INVALID_FORM', 400)
 		}
 	}
-	return formObject(entries, files)
+	return formObject(entries, files, maxIndex)
 }
 
 /**
  * Validates a form with the route's `body` schema: first its text; if the schema rejects some
- * fields, once more with the typed reading of those fields (`convertFormValue`). A field whose
- * conversion still fails keeps the messages of its text.
+ * fields, once more with the typed reading of those fields (`convertFormValue`), at the path each
+ * issue names: `rating`, `items.0.qty`. A field whose conversion still fails keeps the messages of
+ * its text.
  */
-async function validateForm(schema: Schema, fields: Record<string, FormFieldValue>): Promise<{ value: unknown } | { issues: ApiErrorIssue[]; echo: Record<string, unknown> }> {
+/**
+ * Puts back the text of the form at `segments` in `typed`, a copy of `fields` whose containers along
+ * the paths of converted fields are copies too, so writing there never touches `fields`.
+ */
+function restoreText(typed: Record<string, unknown>, fields: Record<string, FormNode>, segments: readonly string[]): void {
+	let target: unknown = typed
+	let source: unknown = fields
+	for (const segment of segments.slice(0, -1)) {
+		target = (target as Record<string, unknown>)[segment]
+		source = (source as Record<string, unknown>)[segment]
+	}
+	;(target as Record<string, unknown>)[segments.at(-1)!] = (source as Record<string, unknown>)[segments.at(-1)!]
+}
+
+async function validateForm(schema: Schema, fields: Record<string, FormNode>): Promise<{ value: unknown } | { issues: ApiErrorIssue[]; echo: Record<string, unknown> }> {
 	const pending = schema['~standard'].validate(fields)
 	// An asynchronous schema may have side effects (a lookup, a uniqueness check): it runs once, so
 	// its form fields get no second attempt with the typed reading of their text.
@@ -48,18 +63,27 @@ async function validateForm(schema: Schema, fields: Record<string, FormFieldValu
 		? undefined
 		: planFormConversion(
 				fields,
-				first.issues.map((issue) => issueRoot(issuePath((issue as { path?: unknown } | null)?.path))),
+				first.issues.map((issue) => issuePath((issue as { path?: unknown } | null)?.path)),
 			)
 	if (!plan) return { issues: firstIssues, echo: fields }
 	const second = await schema['~standard'].validate(plan.value)
 	if (!('issues' in second && second.issues)) return { value: (second as { value: unknown }).value }
-	const failing = new Set(second.issues.map((issue) => issueRoot(issuePath((issue as { path?: unknown } | null)?.path))))
+	// The converted fields the schema still rejects, and the issues that belong to one.
+	const failing = new Set<string>()
+	for (const issue of second.issues) {
+		const prefix = convertedPrefix(issuePath((issue as { path?: unknown } | null)?.path), plan.converted)
+		if (prefix !== undefined) failing.add(prefix)
+	}
 	const issues = [
-		...publicIssues(second.issues).filter((issue) => !plan.converted.has(issueRoot(issue.path))),
-		...firstIssues.filter((issue) => plan.converted.has(issueRoot(issue.path)) && failing.has(issueRoot(issue.path))),
+		...publicIssues(second.issues).filter((issue) => convertedPrefix(issue.path, plan.converted) === undefined),
+		...firstIssues.filter((issue) => {
+			const prefix = convertedPrefix(issue.path, plan.converted)
+			return prefix !== undefined && failing.has(prefix)
+		}),
 	].slice(0, maxPublicIssues)
-	const echo: Record<string, unknown> = {}
-	for (const [key, value] of Object.entries(fields)) echo[key] = plan.converted.has(key) && !failing.has(key) ? plan.value[key] : value
+	// A converted field comes back typed unless its conversion still fails, which keeps its text.
+	const echo = plan.value
+	for (const path of failing) restoreText(echo, fields, path.split('.'))
 	return { issues, echo }
 }
 
@@ -178,10 +202,12 @@ async function dispatchApiForm<P extends Schema | undefined, Q extends Schema | 
 		if (!exempt && !isSessionOriginAllowed(request, sessions)) throw new ApiError('INVALID_ORIGIN', 403)
 		const maxBytes = options.maxBytes ?? defaultMaxBodyBytes
 		if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) throw new ApiError('INVALID_FORM_OPTIONS', 500)
+		const maxIndex = options.maxIndex ?? defaultMaxFormIndex
+		if (!Number.isSafeInteger(maxIndex) || maxIndex <= 0) throw new ApiError('INVALID_FORM_OPTIONS', 500)
 		if (options.echo !== undefined && !(Array.isArray(options.echo) && options.echo.every((name) => typeof name === 'string'))) throw new ApiError('INVALID_FORM_OPTIONS', 500)
 		// A flood of submissions is limited before any body is read; the CSRF token is in the body.
 		if (definition.rateLimit) await enforceRateLimit(definition.rateLimit, context, sessions)
-		parsed = await readForm(request, encoding, maxBytes, options.files === true)
+		parsed = await readForm(request, encoding, maxBytes, options.files === true, maxIndex)
 		echo = parsed.fields
 		// Read after `return`, so the error goes back to the page of the form.
 		if (parsed.rejectedFile) throw new ApiError('FILES_NOT_ALLOWED', 400)
@@ -218,7 +244,7 @@ async function dispatchApiForm<P extends Schema | undefined, Q extends Schema | 
 		reportServerError(error, context.requestId, onError)
 		const known = normalizeServerError(error)
 		if (known.code === 'INVALID_ORIGIN' || known.code === 'INVALID_CSRF') return finish(errorResponse(error, context.requestId), context)
-		const location = formReturnPath(parsed?.returnTo, request)
+		const location = formReturnPath(parsed?.returnTo ?? (error instanceof InvalidFormError ? error.returnTo : undefined), request)
 		const issues = sentIssues(known)
 		const flash = {
 			action: url.pathname,

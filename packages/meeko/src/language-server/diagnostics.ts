@@ -19,10 +19,12 @@ import { interpolationClose } from '../compiler/parser/interpolation'
 import { MeekoCompileError, parseSfc } from '../compiler/parser/sfc'
 import { projectRoot } from '../compiler/project-root'
 import { assertRouteBlockPlacement } from '../compiler/transforms/route-block'
+import { handlerContract } from './app-index'
 import { configWarnings } from './config-diagnostics'
 import { documentationMarkdown, identifierRange, virtualDocuments } from './features'
 import { t } from './l10n'
 import { sourceRange } from './locations'
+import { formFilesRouteDiagnostics } from './native-forms'
 import { pathKey } from './project'
 
 /** Fin del token que empieza en `offset`; un carácter si no hay token reconocible. */
@@ -91,13 +93,14 @@ function attributeInTag(source: string, offset: number, name: string): [number, 
 /**
  * MEEK044: `<script server>` fuera de una página de `app/pages` de alguna raíz configurada.
  * MEEK100: `generic` en una página, un layout, `app.meeko` o una página de error.
+ * MEEK144: `defineLayout` fuera de un layout con nombre de `app/layouts` distinto de `default`.
  */
 function placementDiagnostic(project: MeekoProject, source: string, filename: string): CompileDiagnostic | undefined {
 	try {
 		assertRouteBlockPlacement(source, filename, project.sourceRoots())
 	} catch (error) {
 		// Other structural errors come from `meeko check` itself.
-		if (error instanceof MeekoCompileError) return error.diagnostic.code === 'MEEK044' || error.diagnostic.code === 'MEEK100' ? error.diagnostic : undefined
+		if (error instanceof MeekoCompileError) return error.diagnostic.code === 'MEEK044' || error.diagnostic.code === 'MEEK100' || error.diagnostic.code === 'MEEK144' ? error.diagnostic : undefined
 		throw error
 	}
 	return undefined
@@ -353,6 +356,20 @@ export async function componentDiagnostics(project: MeekoProject, document: Text
 	}
 	clearConfig(project, reportConfig, locate)
 	if (placement) found = [placement, ...found]
+	// MEEK149 of the routes: a file input of a form whose action does not accept files (as `meeko check`).
+	if (source.includes('useForm')) {
+		const index = await project.appIndex()
+		found = [
+			...found,
+			...formFilesRouteDiagnostics(
+				source,
+				filename,
+				index.api,
+				(file) => handlerContract(file, 'api')?.form,
+				(file) => relative(project.root, file).replaceAll('\\', '/'),
+			),
+		]
+	}
 	const typescript = current ? semanticDiagnostics(project, current) : []
 	const own = resolve(filename)
 	// The compiler emits template expressions for several render paths; report each error once.

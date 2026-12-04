@@ -3,9 +3,9 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"build": "pnpm -F meeko-docs run build && node ../../packages/docs/scripts/assets.mjs && meeko build .",
-		"check": "pnpm -F meeko-docs run build && meeko check .",
-		"dev": "node ../../packages/docs/scripts/assets.mjs && meeko dev .",
+		"build": "pnpm -F meeko-docs-content ui-props && pnpm -F meeko-docs run build && node ../../packages/docs/scripts/assets.mjs && meeko build .",
+		"check": "pnpm -F meeko-docs-content ui-props && pnpm -F meeko-docs run build && meeko check .",
+		"dev": "pnpm -F meeko-docs-content ui-props && node ../../packages/docs/scripts/assets.mjs && meeko dev .",
 		"lint": "eslint .",
 		"preview": "meeko preview .",
 		"start": "meeko start .",

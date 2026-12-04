@@ -8,7 +8,7 @@ import type { Schema } from '../schema'
 import { serializeJson } from '../../core/server'
 import { ApiError, normalizeServerError, observeErrorCallback, SessionRevokedError } from '../errors'
 import { buildRequestContext, type RequestContext } from '../runtime/request-context'
-import { devAllowedHosts, hasAuthenticator, isAllowedOrigin, isAuthenticated } from '../runtime/sessions'
+import { devAllowedHosts, hasAuthenticator, isAllowedOrigin, isAuthenticated, loadWithoutActivity } from '../runtime/sessions'
 
 type SchemaMap = Readonly<Record<string, Schema>>
 import type { SocketChannelDefinition } from './definitions'
@@ -236,7 +236,9 @@ export interface SocketHubOptions<TServices = unknown> {
 	 * Milisegundos durante los que las entregas reutilizan la última lectura de sesión del peer en
 	 * lugar de releer el store. Una revocación cierra el peer al momento mediante
 	 * `SessionHandle.signal`; `0` relee en cada entrega. La autorización se ejecuta en cada entrega.
-	 * Por defecto, 1000.
+	 * Por defecto, 1000. Desde `1.15`, esa relectura no cuenta como actividad: recibir mensajes no
+	 * mantiene viva una sesión con cierre por inactividad (`idleMs`), y al cumplirse cierra el peer.
+	 * Los eventos del navegador al servidor sí cuentan, como las peticiones HTTP.
 	 */
 	sessionRefreshMs?: number
 	/** Broker entre instancias; por defecto, `LocalSocketPubSub`. */
@@ -341,6 +343,15 @@ export function createSocketHub<TServices>(options: SocketHubOptions<TServices>)
 	const getDefinition = (name: string) => channelDefinition(options.channels[name])
 	/** A Socket context: its cookies and response headers can be read, never written. */
 	const socketContext = (request: Request, services: TServices, session: SessionHandle): RequestContext<TServices> => buildRequestContext(request, services, session, options.platform, { readOnly: true })
+	/**
+	 * Re-reads the session for a delivery without recording activity: the server, not the user, starts
+	 * it, so a tab that only receives broadcasts never slides the idle timeout. An idle session still
+	 * ends, which revokes its family and closes the peer.
+	 */
+	const reloadForDelivery = (request: Request): Promise<SessionHandle> => {
+		const sessions = options.sessions
+		return typeof sessions[loadWithoutActivity] === 'function' ? sessions[loadWithoutActivity](request) : sessions.load(request)
+	}
 	const authorizeHandshake = async (name: string, request: Request, roomId?: string) => {
 		const definition = getDefinition(name)
 		// In `meeko dev`, the sessions' manager also carries the hosts of `dev.allowedHosts`.
@@ -393,8 +404,7 @@ export function createSocketHub<TServices>(options: SocketHubOptions<TServices>)
 				if (!deliverySession.signal.aborted && now - deliverySessionAt < sessionRefreshMs && (expiresAt === undefined || expiresAt > now)) {
 					return Promise.resolve(deliverySession)
 				}
-				return (reloading ??= options.sessions
-					.load(request)
+				return (reloading ??= reloadForDelivery(request)
 					.then(remember)
 					.finally(() => {
 						reloading = undefined
@@ -545,7 +555,8 @@ export function createSocketHub<TServices>(options: SocketHubOptions<TServices>)
 					const schema = definition.clientToServer[event]
 					if (!schema) failAndClose(new ApiError('UNKNOWN_SOCKET_EVENT', 404), 1008, 'Unknown event')
 					const payload = await validate(schema, (envelope as { payload: unknown }).payload)
-					// Re-read storage and policy for every event, including after a session revocation.
+					// Re-read storage and policy for every event, including after a session revocation. An event
+					// the browser sends is activity, like an HTTP request: it records `lastSeenAt`.
 					const fresh = remember(await options.sessions.load(request))
 					const eventContext = socketContext(request, services, fresh)
 					if (definition.auth === 'required' && !(await isAuthenticated(eventContext, fresh, options.sessions))) failAndClose(new ApiError('UNAUTHENTICATED', 401), 1008, 'Session expired')
@@ -659,10 +670,6 @@ const ssrUnavailable = (): never => {
  * @example
  * ```ts
  * // server/api/orders/[id]/ready.post.ts, con el autoimport `socket` de servidor
- * import { defineApiRoute } from "@meekojs/meeko/server";
- * import { orderParams, orderSchema } from "../../../../shared/schemas/order.js";
- * import { markReady } from "../../../utils/orders.js";
- *
  * export default defineApiRoute({
  *   params: orderParams,
  *   response: orderSchema,

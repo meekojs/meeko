@@ -160,7 +160,7 @@ export function conformanceSuite(adapter: ConformanceAdapter, extra?: (suite: Co
 			const html = await response.text()
 			assert.match(html, /About conformance/)
 			// Text bindings carry hydration markers around the value.
-			assert.match(html, new RegExp(`<p id="platform">(?:<!--mt\\d+-->)?${platform}(?:<!--/m-->)?</p>`))
+			assert.match(html, new RegExp(`<p id="platform"(?: data-meeko="\\d+")?>(?:<!--mt\\d+-->)?${platform}(?:<!--/m-->)?</p>`))
 			// server.contentSecurityPolicy: a fresh nonce per SSR response in script-src, and none next to 'unsafe-inline'.
 			const csp = response.headers.get('content-security-policy') ?? ''
 			const nonce = /script-src 'self' 'nonce-([A-Za-z0-9_-]+)'/.exec(csp)?.[1]
@@ -480,6 +480,43 @@ export function conformanceSuite(adapter: ConformanceAdapter, extra?: (suite: Co
 			assert.ok(total >= delay - 50, `the response ended after ${total} ms, before the deferred value`)
 			assert.match(html, /<script type="module" async nonce="[^"]+" src="\/assets\/[^"]+\.js"><\/script>/)
 			assert.match(html, /<script type="application\/json" data-meeko-deferred="0">\{"deferred":0,"value":\{"text":"Deferred done"\}\}<\/script>/)
+			assert.ok(html.endsWith('</body></html>'))
+		})
+
+		it('sends the start of an earlyHead stream document before its loader resolves', async () => {
+			const delay = 1_500
+			const started = performance.now()
+			const response = await fetch(`${origin}/early?delay=${delay}`, { headers: { 'accept-encoding': 'identity' } })
+			assert.equal(response.status, 200, server.logs())
+			assert.equal(response.headers.get('cache-control'), 'no-store, no-transform')
+			const nonce = /'nonce-([^']+)'/.exec(response.headers.get('content-security-policy') ?? '')?.[1]
+			assert.ok(nonce, 'the policy of the early document carries its nonce')
+			const reader = response.body!.getReader()
+			const decoder = new TextDecoder()
+			let html = ''
+			let firstByte: number | undefined
+			let first = ''
+			while (true) {
+				const { done, value } = await reader.read()
+				if (done) break
+				const text = decoder.decode(value, { stream: true })
+				if (firstByte === undefined) {
+					firstByte = performance.now() - started
+					first = text
+				}
+				html += text
+			}
+			const total = performance.now() - started
+			assert.ok(firstByte !== undefined && firstByte < delay, `time to first byte ${firstByte} ms is not below the ${delay} ms loader`)
+			assert.ok(total >= delay - 50, `the response ended after ${total} ms, before the loader`)
+			assert.match(first, /^<!doctype html><html[^>]*><head><meta charset="utf-8">/)
+			assert.match(first, new RegExp(`<link rel="modulepreload" nonce="${nonce}" href="/assets/[^"]+\\.js">`))
+			assert.doesNotMatch(first, /<title>|<\/head>/)
+			assert.equal(html.match(/<title>/g)?.length, 1)
+			assert.match(html, /<title>Early conformance<\/title>/)
+			assert.match(html, /<h1 id="early-title"(?: data-meeko="\d+")?>(?:<!--[^>]*-->)?Early conformance/)
+			assert.equal(html.match(/rel="modulepreload"[^>]*href="\/assets\/entry-client-/g)?.length, 1, 'the entry is announced once')
+			assert.match(html, new RegExp(`<script type="module" async nonce="${nonce}" src="/assets/[^"]+\\.js"></script>`))
 			assert.ok(html.endsWith('</body></html>'))
 		})
 

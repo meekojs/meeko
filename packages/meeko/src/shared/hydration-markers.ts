@@ -10,7 +10,9 @@
  * apertura es `m`, la letra del tipo y el ID que el compilador da a la región en su plantilla:
  *
  * - `mc<id>`: un componente hijo, seguido de su estado en JSON cuando lo transfiere (`mc0{"n":1}`);
- * - `mt<id>`: un texto con una expresión;
+ * - `mt<id>`: un texto con una expresión, salvo que ese texto sea todo el contenido de su elemento
+ *   y tenga una sola expresión (`<li>{item.label}</li>`): entonces no lleva marcadores y la
+ *   hidratación lo encuentra por el `data-meeko` del elemento;
  * - `mi<id>`: una condición (también el hueco de `load:lazy`);
  * - `mf<id>`: una lista, y `mr<id><clave>` cada fila, con el token de su clave (`n…` o `s…`, de
  *   `keyToken` del runtime);

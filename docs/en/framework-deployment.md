@@ -1,5 +1,5 @@
 ---
-source-hash: b2082747c55ee2e47b85a4d05c2c9413e3ab4bd5519333889d724a485f4944a1
+source-hash: 5343b3b868bc099e30a1a32969a8013515bfe365485649910c3c8aded69f673f
 ---
 
 # Build and deploy
@@ -39,12 +39,13 @@ Since `1.3`, the `static` adapter writes a site without a server to `.meeko/outp
 
 - client assets and `public/`;
 - each prerendered page as `<ruta>/index.html` (`/docs/api` → `docs/api/index.html`, with segments decoded as the hosting expects) and its navigation payload `<ruta>/index.meeko.json`;
+- since `1.15`, the shell of each `render: "client"` page as `<route ID>/index.html` (`/settings` → `settings/index.html`, `/users/[id]` → `users/[id]/index.html`); see [`render: "client"` pages](#render-client-pages-on-a-static-site);
 - `404.html`, the `app/error.meeko` page with status `404` within its layouts (without `app/error.meeko` it is not generated and the build warns);
 - `sitemap.xml` and `robots.txt` if enabled, and the `headerFiles` header files.
 
 Static hosting does not negotiate `Accept`, so this build's client does not request pages with `Accept: application/meeko+json`: it reads the `index.meeko.json` file from the page's folder (`/docs/api/index.meeko.json`, without the query string). Client navigation therefore works with any hosting that serves files; other adapters still negotiate `Accept`. `404.html` hydrates at any URL, including one matching a dynamic route whose page was not prerendered (`/docs/[slug]` with an unknown `slug`), and supports client navigation from it; a route whose payload does not exist displays the error page without reloading. Hosting services serve `404.html` for nonexistent URLs (in nginx, `error_page 404 /404.html;`).
 
-All pages must use `render: "prerender"`, with `prerenderEntries` on dynamic routes. Before compiling anything, the build fails with a list of everything needing a server: `"ssr"`, `"stream"` or `"client"` pages, API endpoints, RPC procedures, Socket channels, `server/middleware` middleware and modules' server handlers. Route middleware (`app/middleware`) runs during prerendering and client navigation, but not on a page's first load; the build warns about this. `server/runtime.ts` only runs during prerendering. A `public/` file conflicting with a generated file (`404.html`, `sitemap.xml`, `robots.txt`, `_headers`, `_meeko/headers.conf` or a page's `index.html`) is an error.
+Pages must use `render: "prerender"`, with `prerenderEntries` on dynamic routes, or, since `1.15`, `render: "client"`. Before compiling anything, the build fails with a list of everything needing a server: `"ssr"` or `"stream"` pages, API endpoints, RPC procedures, Socket channels, `server/middleware` middleware and modules' server handlers and, since `1.15`, calls to `useAuth()`, `getAuth()` and `requireUser()` in `app/` (they read a request's session; see [The session in components](framework-auth-composable.md#cache-and-pages-generated-at-build-time)). Since `1.15` that error is the `MEEK143` diagnostic (`MEEK143: El adaptador static genera un sitio sin servidor…`), and `meeko check` with `server.adapter: "static"` reports it too, one per file. Route middleware (`app/middleware`) runs during prerendering and client navigation, but not on a prerendered page's first load; the build warns about this. `server/runtime.ts` only runs during prerendering. A `public/` file conflicting with a generated file (`404.html`, `sitemap.xml`, `robots.txt`, `_headers`, `_redirects`, `_meeko/headers.conf`, `_meeko/fallback.conf`, a page's `index.html` or a shell's) is an error.
 
 With `adapter: "static"`, `server` accepts:
 
@@ -78,7 +79,7 @@ export default defineMeekoConfig({
 - `headers`: other headers for all responses. `Content-Security-Policy` is not accepted here, because it would lose the hashes.
 - `headerFiles`: where these headers are written. By default, nowhere: static hosting does not read them from Meeko configuration, so each format is optional and explicit.
 - `img-src` with `data:`: a document without a custom icon has `<link rel="icon" href="data:,">`, so the browser does not request `/favicon.ico`. With `default-src 'self'` and without `data:` in `img-src`, the browser blocks that icon and logs a CSP violation in each page's console; nothing else breaks. Simply add `data:` to `img-src`, as in the example, or declare a custom icon (`document.head.link: [{ rel: 'icon', href: '/favicon.svg' }]`), which replaces Meeko's.
-  - `"_headers"` writes `/_headers`, the Netlify and Cloudflare Pages format, with a `/*` block for all routes. Those hosts read it without publishing it.
+  - `"_headers"` writes `/_headers`, the Netlify and Cloudflare Pages format, with a `/*` block for all routes. Those hosts read it without publishing it. Since `1.15`, with dynamic `render: "client"` routes, it also writes `/_redirects` (see [`render: "client"` pages](#render-client-pages-on-a-static-site)).
   - `"nginx"` writes `/_meeko/headers.conf`, one `add_header … always;` line per header, to include in each `location` (an `add_header` inside a `location` overrides those in `server`). The file is within the web root, so the configuration must hide `/_meeko/`:
 
 ```nginx
@@ -93,7 +94,46 @@ server {
 }
 ```
 
-These options are only read when `server.adapter` is `"static"`; using `meeko build --adapter static` with another configuration builds without them. `meeko preview` serves the folder as a host would (the file, the folder's `index.html` or `404.html` with status `404`, without publishing `_headers` or `_meeko/`) and applies CSP and `headers`, at `127.0.0.1:4173` unless `MEEKO_HOST` and `MEEKO_PORT` say otherwise. `meeko start` only serves the Node build. The build still uses Node and Vite, and prerendering uses an intermediate Node server in `.meeko/build/node/`, as in Bun.
+Since `1.15`, with dynamic `render: "client"` routes, `"nginx"` also writes `/_meeko/fallback.conf` (see [`render: "client"` pages](#render-client-pages-on-a-static-site)).
+
+These options are only read when `server.adapter` is `"static"`; using `meeko build --adapter static` with another configuration builds without them. `meeko preview` serves the folder as a host would (the file, the folder's `index.html`, since `1.15` the shell of a dynamic `render: "client"` route with the same rules as `_redirects`, or `404.html` with status `404`, without publishing `_headers`, `_redirects` or `_meeko/`) and applies CSP and `headers`, at `127.0.0.1:4173` unless `MEEKO_HOST` and `MEEKO_PORT` say otherwise. `meeko start` only serves the Node build. The build still uses Node and Vite, and prerendering uses an intermediate Node server in `.meeko/build/node/`, as in Bun.
+
+#### `render: "client"` pages on a static site
+
+Since `1.15`, the `static` adapter accepts `render: "client"` pages, so an application whose pages are all client pages is served as static files, without a server to run middleware or layouts. There is no new option: `server: { adapter: "static" }` is enough.
+
+- **One shell per route.** The build renders each `"client"` route once as its shell: `app/app.meeko` and the layouts around the empty outlet, as the server sends them, without parameters, without `search` and without running route middleware, which does not know the URL. It is written to the folder of the route ID: `/settings` to `settings/index.html` and `/users/[id]` to `users/[id]/index.html`, which serves all its URLs. There is no `index.meeko.json` payload: the loader and `head` run in the browser, as on any `"client"` page.
+- **In the browser.** The shell hydrates its layouts, runs route middleware (which a server already ran when the page was requested), validates the URL's `params` and `search` with the sidecar schemas, runs `load` and commits the page. If the host's rules send a URL of another route to a shell, the shell hydrates as its own route and the first navigation loads the URL's route.
+- **Dynamic routes.** The host must serve the shell for URLs that are not files. With `headerFiles`, the build writes the rules in router order: `"_headers"` adds `/_redirects` (Netlify, Cloudflare Pages), with a `200` rewrite per route; `"nginx"` adds `/_meeko/fallback.conf`, for the named `location` that `try_files` falls back to, with a rewrite per route and a `404` for the dynamic `"prerender"` routes the router tries first, so that a URL without a prerendered page does not get another route's shell. Routes without parameters need no rules.
+- **Which hosts are verified.** Checked against the official documentation, not against a real deployment. Netlify ([redirects](https://docs.netlify.com/manage/routing/redirects/rewrites-proxies/#shadowing)): a `200` rule does not replace a file that exists (unless it is `200!`), so prerendered pages and assets are still served as files; it supports the `404` status. Cloudflare Pages ([redirects](https://developers.cloudflare.com/pages/configuration/redirects/)): supports the `200` rewrite to a relative URL, applies the first matching rule and **does not support rewrites with another status**, so `_redirects` carries no `404` rules; its documentation does not say whether a `200` rule yields to an existing file or how it treats destinations with `%5B…%5D`, and that is unverified. For that reason, on those hosts a URL that the router would answer with the `404` of an earlier `"prerender"` route and that a later `"client"` rule also captures gets the shell of that `"client"` route, which hydrates and shows the `404` in the browser; `meeko preview` and nginx keep the exact `404`. Avoid dynamic `"client"` routes whose pattern overlaps dynamic `"prerender"` routes if you need the `404` status on the host.
+
+```text
+# _redirects
+/users/:id  /users/%5Bid%5D/index.html  200
+/files/*  /files/%5B...path%5D/index.html  200
+```
+
+```nginx
+server {
+  root /usr/share/nginx/html;
+  location / {
+    include /usr/share/nginx/html/_meeko/headers.conf;
+    try_files $uri $uri/index.html @meeko;
+  }
+  location @meeko {
+    include /usr/share/nginx/html/_meeko/headers.conf;
+    include /usr/share/nginx/html/_meeko/fallback.conf;   # rewrite "^/users/[^/]+/?$" "/users/[id]/index.html" break;
+  }
+  location ^~ /_meeko/ { internal; }
+  error_page 404 /404.html;
+}
+```
+
+A URL no rule rewrites still gets `404.html` with status `404`. A host without rewrites (GitHub Pages) serves `"client"` routes without parameters, but not dynamic ones loaded by URL: navigating to them from another page does work. A route whose ID cannot be written as an nginx rule (with `"`, `\`, `$`, `;`, braces or spaces) stops the build when `"nginx"` is requested.
+
+- **Prerender and client together.** They can live in the same application: each prerendered page is its `index.html` with its payload and each client page, its shell. Navigation works both ways without reloading: towards a prerendered page the client reads its `index.meeko.json`; towards a client page, it runs its sidecar.
+- **CSP.** Shells are `.html` files of the output, so `contentSecurityPolicy` carries the hashes of their inline scripts and styles, like those of prerendered pages and `404.html`.
+- **What does not exist.** Without a server there is no session, CSRF, API, RPC or Socket: a browser loader's data comes from an external service with `fetch`. Server route middleware (`*.server.ts`) does not run (the build warns), and the layout, plugin and `server/runtime.ts` code that runs on the server only does so while building the shell, as when prerendering.
 
 ### `sitemap.xml` and `robots.txt`
 
@@ -138,7 +178,6 @@ Since `1.8`, `sitemapXml(origin, urls)` from `@meekojs/meeko/framework` is the f
 ```ts
 // server/middleware/sitemap.ts
 import { sitemapXml } from '@meekojs/meeko/framework'
-import { defineServerMiddleware } from '@meekojs/meeko/server'
 
 export default defineServerMiddleware(async (request, next) => {
 	if (new URL(request.url).pathname !== '/sitemap.xml') return next(request)
@@ -349,7 +388,7 @@ In Workers, `env` in `server/runtime.ts` is the Worker's bindings object and `pl
 // server/runtime.ts
 import { D1SessionDriver, DurableObjectSocketPubSub } from '@meekojs/meeko/cloudflare'
 import type { D1DatabaseLike, DurableObjectNamespaceLike } from '@meekojs/meeko/cloudflare'
-import { defineServerRuntime, MemorySessionStore, SessionManager, SqlSessionStore } from '@meekojs/meeko/server'
+import { MemorySessionStore, SessionManager, SqlSessionStore } from '@meekojs/meeko/server'
 
 interface Env {
 	readonly DB?: D1DatabaseLike
@@ -371,7 +410,7 @@ export default defineServerRuntime<Env>(({ env, production, prerendering }) => {
 
 #### Sessions in D1
 
-`D1SessionDriver(db, { table? })` implements `SqlSessionDriver` for `SqlSessionStore`. `replace` is a single `UPDATE … WHERE id = ? AND family_id = ? AND expires_at > ?` checking that exactly one row changed; `revokeFamily` is a `DELETE … WHERE family_id = ?`. `UNIQUE(family_id)` prevents a second active ID in the same family. `D1SessionDriver.schema(table?)` returns the reference schema (with default table `meeko_sessions`):
+`D1SessionDriver(db, { table? })` implements `SqlSessionDriver` for `SqlSessionStore`. `replace` is a single `UPDATE … WHERE id = ? AND family_id = ? AND expires_at > ?` checking that exactly one row changed; `revokeFamily` is a `DELETE … WHERE family_id = ?`. `UNIQUE(family_id)` prevents a second active ID in the same family. `D1SessionDriver.schema(table?)` returns the reference schema (with default table `meeko_sessions`); since `1.15` it includes the columns of [a user's sessions](#a-users-sessions-in-d1):
 
 ```sql
 CREATE TABLE IF NOT EXISTS "meeko_sessions" (
@@ -380,9 +419,15 @@ CREATE TABLE IF NOT EXISTS "meeko_sessions" (
   csrf_token TEXT NOT NULL,
   data_json TEXT NOT NULL,
   created_at INTEGER NOT NULL,
-  expires_at INTEGER NOT NULL
+  expires_at INTEGER NOT NULL,
+  subject_id TEXT,
+  last_seen_at INTEGER,
+  idle_ms INTEGER,
+  user_agent TEXT,
+  signed_in_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS "meeko_sessions_expires_at" ON "meeko_sessions" (expires_at);
+CREATE INDEX IF NOT EXISTS "meeko_sessions_subject_id" ON "meeko_sessions" (subject_id);
 ```
 
 Apply it as a D1 migration before deploying: `npx wrangler d1 migrations create <base> meeko_sessions`, copy the SQL into the created file and run `npx wrangler d1 migrations apply <base> --remote` (or `--local` for `wrangler dev`). Expired rows are deleted on read; to clean up the rest, call `driver.deleteExpired()` from a Cron Trigger. D1 does not notify other isolates of revocation: an open connection in another isolate detects revocation when rereading the session on its next event (see [Revocation during a request](framework-auth.md#revocation-during-a-request)).
@@ -399,6 +444,38 @@ CREATE INDEX IF NOT EXISTS "meeko_rate_limits_window_ends_at" ON "meeko_rate_lim
 ```
 
 The key is the SHA-256 in base64url (43 characters), and each rate-limited request is a single `INSERT … ON CONFLICT(key) DO UPDATE … RETURNING`. With `rateLimitTable`, `deleteExpired()` also deletes counters whose window ended and returns the total number of deleted rows.
+
+#### A user's sessions in D1
+
+Since `1.15`, `D1SessionDriver(db, { userSessions: true })` also implements `listBySubject`, `revokeSubject`, `trimSubject` and `touch`, so `SqlSessionStore` supports `create(data, { subject })`, `listSessions`, `revokeOthers`, `revokeAll`, `revokeSession` and `SessionManager.revokeSubject` (see [A user's sessions](framework-auth.md#a-users-sessions)), and [idle timeout](framework-auth.md#idle-timeout). It is optional because it needs five columns: without the option, the driver uses the usual statements, ignores those columns even if they exist, and using those functions is a configuration error.
+
+A table created with `schema()` since `1.15` already has the columns. An earlier table is migrated with `D1SessionDriver.userSessionsMigration(table?)`, once and before deploying with `userSessions: true`:
+
+```sql
+ALTER TABLE "meeko_sessions" ADD COLUMN subject_id TEXT;
+ALTER TABLE "meeko_sessions" ADD COLUMN last_seen_at INTEGER;
+ALTER TABLE "meeko_sessions" ADD COLUMN idle_ms INTEGER;
+ALTER TABLE "meeko_sessions" ADD COLUMN user_agent TEXT;
+ALTER TABLE "meeko_sessions" ADD COLUMN signed_in_at INTEGER;
+CREATE INDEX IF NOT EXISTS "meeko_sessions_subject_id" ON "meeko_sessions" (subject_id);
+```
+
+SQLite has no `ADD COLUMN IF NOT EXISTS` and repeating a column makes the migration fail, so each statement is on its own line: a table that already has some of the columns (for example, all but `signed_in_at`) only needs a migration with the lines of the missing ones. Without all the columns, every read with `userSessions: true` fails, so migrate before deploying. With `requires: ['subjects', 'idle']` in the `SessionManager`, forgetting `userSessions: true` stops the startup instead of the first login (see [Checking the store at startup](framework-auth.md#checking-the-store-at-startup)).
+
+Existing rows remain valid sessions, without a user and with `created_at` as the sign-in (`SessionInfo.signedInAt`) until their first rotation; one of them that signs in with `subject` keeps its family, enters the index and stores that sign-in. Each operation is a single statement, which D1 runs atomically:
+
+- `revokeSubject` is `DELETE … WHERE subject_id = ? AND family_id IS NOT ? RETURNING family_id`: a rotation or a login by the same user happens entirely before (and is deleted) or after (and survives). It needs `all()` on the binding's statements, which D1 has; a custom `D1DatabaseLike` without it fails with a clear `TypeError`.
+- `trimSubject` applies the [session limit per user](framework-auth.md#session-limit-per-user) with a single `DELETE … RETURNING family_id` that deletes the live rows beyond the `max` with the most recent activity, never the login in progress.
+- `touch` is `UPDATE … SET last_seen_at = MAX(COALESCE(last_seen_at, 0), ?) WHERE id = ? AND expires_at > ?`: activity never goes backwards.
+- `replace` only gives a `subject_id` to a family that did not have one (`subject_id IS NULL OR subject_id IS ?`).
+
+D1 does not expire rows by itself: `deleteExpired(now?, idleMs?)` also deletes, with `userSessions`, inactive sessions, those with their own `idle_ms` and, if the application's `idleMs` is passed, the others (by `last_seen_at`, or `created_at` if missing). Between two cleanups, an inactive session occupies its row, but Meeko rejects it and revokes its family as soon as it reads it.
+
+```ts
+// En el handler de un Cron Trigger, con el mismo idleMs que el SessionManager:
+const driver = new D1SessionDriver(env.DB, { userSessions: true, rateLimitTable: 'meeko_rate_limits' })
+ctx.waitUntil(driver.deleteExpired(Date.now(), 30 * 60_000))
+```
 
 #### Redis through the Upstash REST API
 

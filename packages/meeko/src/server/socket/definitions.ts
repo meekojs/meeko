@@ -48,9 +48,6 @@ export interface SocketChannelDefinition<C extends SchemaMap, S extends SchemaMa
  * @example
  * ```ts
  * // server/socket/chat.ts
- * import { defineSocketChannel } from "@meekojs/meeko/server";
- * import { chatInput, chatMessage } from "../../shared/schemas/chat.js";
- *
  * export default defineSocketChannel({
  *   clientToServer: { message: chatInput },
  *   serverToClient: { message: chatMessage },

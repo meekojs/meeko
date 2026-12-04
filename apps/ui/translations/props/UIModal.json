@@ -1,0 +1,38 @@
+{
+	"title": {
+		"es": "Nombre accesible del diálogo.",
+		"en": "Accessible name of the dialog."
+	},
+	"description": {
+		"es": "Descripción asociada mediante `aria-describedby`.",
+		"en": "Description associated through `aria-describedby`."
+	},
+	"size": {
+		"es": "Ancho máximo del diálogo; `md` por defecto.",
+		"en": "Maximum width of the dialog; `md` by default."
+	},
+	"closeOnEscape": {
+		"es": "Permite descartar con Escape; `true` por defecto.",
+		"en": "Allows dismissing with Escape; `true` by default."
+	},
+	"closeOnBackdrop": {
+		"es": "Permite descartar con un clic en el fondo; `true` por defecto.",
+		"en": "Allows dismissing with a click on the backdrop; `true` by default."
+	},
+	"closeButton": {
+		"es": "Muestra el botón de cierre; `true` por defecto.",
+		"en": "Shows the close button; `true` by default."
+	},
+	"closeLabel": {
+		"es": "Nombre accesible del botón de cierre; usa los mensajes de UI por defecto.",
+		"en": "Accessible name of the close button; uses the UI messages by default."
+	},
+	"class": {
+		"es": "Clases adicionales del `<dialog>`; equivale a `ui.base`.",
+		"en": "Additional classes of the `<dialog>`; the same as `ui.base`."
+	},
+	"surface": {
+		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): el diálogo es un sólido de ese color, con el texto que más contraste le da, y lo que lleva dentro toma colores derivados de él, en lugar de los de la superficie elevada. Va en `--ui-surface-source`, con la clase `ui-surface`.",
+		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`): the dialog is a solid of that color, with the text that contrasts with it most, and what it holds takes colors derived from it, instead of those of the raised surface. It goes in `--ui-surface-source`, with the `ui-surface` class."
+	}
+}

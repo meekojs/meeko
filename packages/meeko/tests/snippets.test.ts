@@ -122,7 +122,7 @@ const show = signal(true);
   <snippet name="actions" params="close, label"><button type="button" class="action" on:click="() => { clicks.value++; close(); }">{label} {clicks.value}</button></snippet>
 </AppDialog></template><button type="button" class="change" on:click="() => message.value = 'Bye'">c</button><button type="button" class="hide" on:click="() => show.value = !show.value">h</button><span class="clicks">{clicks.value}</span></main></template>`
 
-test('the line breaks that format a <snippet> are not content: it can sit in the middle of a sentence', async () => {
+test('the whitespace that formats a <snippet> is not content: it can sit in the middle of a sentence', async () => {
 	const child = `<script lang="ts">const snippets = defineSnippets<{ code: [text: string]; spaced: []; loose?: [] }>();</script>
 <template><p id="sentence">con <render snippet="snippets.code" args="'.meeko'" />.</p><p id="spaced">a<render snippet="snippets.spaced" />b</p></template>`
 	const page = `<script lang="ts">import { signal } from "@meekojs/meeko"; import * as Child from "./Child.meeko"; const label = signal("uno");</script>
@@ -144,15 +144,15 @@ test('the line breaks that format a <snippet> are not content: it can sit in the
 		const rendered = component.renderWithState({})
 		root.innerHTML = rendered.html
 		const sentence = (): string => root.querySelector('#sentence')!.textContent!
-		// The comment keeps the first line break inside the snippet; the one after the element is gone.
-		assert.equal(sentence().replace(/^con \s*/, 'con '), 'con .meeko.')
-		assert.equal(root.querySelector('#spaced')!.textContent, 'a uno b', 'a space on the same line is content')
+		// Since 1.15 the whitespace next to the comment goes as well.
+		assert.equal(sentence(), 'con .meeko.')
+		assert.equal(root.querySelector('#spaced')!.textContent, 'aunob', 'since 1.15 whitespace at the edges of a snippet goes, also on the same line')
 		const code = root.querySelector('code')
 		const release = component.hydrate(root as unknown as Element, {}, rendered.state)
 		assert.equal(root.querySelector('code'), code, 'hydration finds the same nodes')
 		;(root.querySelector('#update') as unknown as HTMLButtonElement).click()
 		assert.equal(root.querySelector('code')!.getAttribute('title'), 'dos')
-		assert.equal(root.querySelector('#spaced')!.textContent, 'a dos b')
+		assert.equal(root.querySelector('#spaced')!.textContent, 'adosb')
 		release()
 	} finally {
 		await window.happyDOM.close()
@@ -161,10 +161,10 @@ test('the line breaks that format a <snippet> are not content: it can sit in the
 	const compact = (source: string): string => compile(`<script lang="ts">import * as Child from "./Child.meeko";</script><template><Child>${source}</Child></template>`, '/project/Page.meeko').code
 	assert.doesNotMatch(compact('<snippet name="a">\n\t<b>x</b>\n</snippet>'), /escapeHtml\("\\n\\t"\)/)
 	assert.doesNotMatch(compact('<snippet name="a">\r\n\t<b>x</b>\r\n</snippet>'), /\\r\\n/)
-	assert.match(compact('<snippet name="a"> <b>x</b> </snippet>'), /escapeHtml\(" "\)/)
+	assert.doesNotMatch(compact('<snippet name="a"> <b>x</b> </snippet>'), /escapeHtml\(" "\)/)
 })
 
-test('removing the formatting edges of a <snippet> leaves <pre>, spaces, &nbsp; and loose content exact', async () => {
+test('condensing the whitespace of a <snippet> leaves <pre> and &nbsp; exact', async () => {
 	const child = `<script lang="ts">const snippets = defineSnippets<{ code: []; nested: []; padded: []; spaced: []; nbsp: [] }>();</script>
 <template><div id="code"><render snippet="snippets.code" /></div><div id="nested"><render snippet="snippets.nested" /></div><div id="padded">a<render snippet="snippets.padded" />b</div><div id="spaced">a<render snippet="snippets.spaced" />b</div><div id="nbsp">a<render snippet="snippets.nbsp" />b</div></template>`
 	const page = `<script lang="ts">import { signal } from "@meekojs/meeko"; import * as Child from "./Child.meeko"; const label = signal("uno");</script>
@@ -192,8 +192,8 @@ test('removing the formatting edges of a <snippet> leaves <pre>, spaces, &nbsp; 
 		assert.equal(text('#code pre'), '  a\n\n    uno  ', 'a <pre> keeps every space and line break')
 		assert.equal(text('#nested pre'), '  x\n', 'also inside another element')
 		assert.equal(text('#padded'), 'a  y  b', 'only the formatting around the <pre> leaves')
-		assert.equal(text('#spaced'), 'a s\tb', 'whitespace without a line break is content')
-		assert.equal(text('#nbsp'), 'a\u00a0\nn\n\u00a0b', 'a non-breaking space is content, also next to a line break')
+		assert.equal(text('#spaced'), 'asb', 'whitespace at the edges of a snippet goes, also without a line break')
+		assert.equal(text('#nbsp'), 'a\u00a0 n \u00a0b', 'a non-breaking space is content; the line break next to it is one space')
 		const release = component.hydrate(root as unknown as Element, {}, rendered.state)
 		;(root.querySelector('#update') as unknown as HTMLButtonElement).click()
 		assert.equal(text('#code pre'), '  a\n\n    dos  ', 'the <pre> updates in place after hydration')
@@ -204,7 +204,7 @@ test('removing the formatting edges of a <snippet> leaves <pre>, spaces, &nbsp; 
 	}
 	const compact = (source: string): string => compile(`<script lang="ts">import * as Child from "./Child.meeko";</script><template><Child>${source}</Child></template>`, '/project/Page.meeko').code
 	assert.match(compact('<snippet name="a"><pre>\n\n\n</pre></snippet>'), /"<pre" \+ ">" \+ __meeko\.escapeHtml\("\\n\\n\\n"\) \+ "<\/pre>"/, 'a <pre> with line breaks alone keeps them')
-	assert.match(compact('\n  <b>x</b>\n'), /"default": __meeko\.snippet\(\(\) => __meeko\.escapeHtml\("\\n {2}"\) \+ "<b" \+ ">" \+ __meeko\.escapeHtml\("x"\) \+ "<\/b>" \+ __meeko\.escapeHtml\("\\n"\)\)/, 'loose content keeps its whitespace')
+	assert.match(compact('\n  <b>x</b>\n'), /"default": __meeko\.snippet\(\(\) => "<b" \+ ">" \+ __meeko\.escapeHtml\("x"\) \+ "<\/b>"\)/, 'the formatting around loose content goes too')
 })
 
 test('snippets compile into the child channel and <render> regions', () => {

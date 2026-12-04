@@ -17,6 +17,8 @@ related:
   - docs/framework.md#sesiones-y-seguridad
   - docs/framework.md#rate-limit-en-sql
   - docs/framework.md#límite-de-peticiones-ratelimit
+  - docs/framework-auth.md#sesiones-de-un-usuario-en-sql
+  - docs/framework-auth.md#cierre-por-inactividad
 ---
 
 `SqlSessionStore` guarda las sesiones en una tabla SQL sin depender de ninguna librería ni motor: la aplicación aporta un `SqlSessionDriver` con sus sentencias y Meeko se ocupa del resto (serializar los datos, comprobar la caducidad, deducir la duración propia de cada sesión como `expiresAt - createdAt`). `replace` y `revokeFamily` deben ser atómicos; el constructor rechaza un driver sin ellos.
@@ -29,8 +31,7 @@ Desde `1.7`, si el driver implementa `rateLimit(key, windowMs, now)`, los contad
 
 ```ts
 // server/runtime.ts
-import { defineServerRuntime, SessionManager, SqlSessionStore } from "@meekojs/meeko/server";
-import { pool, sessionDriver } from "./utils/database";
+import { SessionManager, SqlSessionStore } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(({ production, prerendering }) => ({
   sessions: new SessionManager({ store: new SqlSessionStore(sessionDriver(pool)), production: production && !prerendering }),
@@ -42,22 +43,26 @@ export default defineServerRuntime(({ production, prerendering }) => ({
 
 `new SqlSessionStore(driver, options?)`:
 
-| Parámetro                              | Tipo                                  | Por defecto | Descripción                                                                                                                       |
-| -------------------------------------- | ------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `driver.read(id)`                      | `Promise<SqlSessionRow \| undefined>` | obligatorio | La fila con ese ID.                                                                                                               |
-| `driver.write(row)`                    | `Promise<void>`                       | obligatorio | Inserta o actualiza por ID; debe imponer un único ID activo por familia (índice único en `family_id`).                            |
-| `driver.remove(id)`                    | `Promise<void>`                       | obligatorio | Borra la fila.                                                                                                                    |
-| `driver.replace(previousId, row, now)` | `Promise<boolean>`                    | obligatorio | En una transacción, sustituye una fila no caducada (`expires_at > now`) de la misma familia; `false` si no existe.                |
-| `driver.revokeFamily(familyId)`        | `Promise<void>`                       | obligatorio | Borra la fila activa de la familia en una operación atómica.                                                                      |
-| `driver.rateLimit(key, windowMs, now)` | `Promise<SqlRateLimitRow>`            | ninguno     | Desde `1.7`. Cuenta una petición en la ventana fija de `key` con una sola sentencia atómica y devuelve `{ count, windowEndsAt }`. |
-| `driver.close()`                       | `Promise<void>`                       | ninguno     | Cierra la conexión; sólo se llama con `closeDriver`.                                                                              |
-| `options.closeDriver`                  | `boolean`                             | `false`     | Cierra el driver al cerrar el store.                                                                                              |
+| Parámetro                                               | Tipo                                  | Por defecto | Descripción                                                                                                                                                                                                                                                                                   |
+| ------------------------------------------------------- | ------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `driver.read(id)`                                       | `Promise<SqlSessionRow \| undefined>` | obligatorio | La fila con ese ID.                                                                                                                                                                                                                                                                           |
+| `driver.write(row)`                                     | `Promise<void>`                       | obligatorio | Inserta o actualiza por ID; debe imponer un único ID activo por familia (índice único en `family_id`).                                                                                                                                                                                        |
+| `driver.remove(id)`                                     | `Promise<void>`                       | obligatorio | Borra la fila.                                                                                                                                                                                                                                                                                |
+| `driver.replace(previousId, row, now)`                  | `Promise<boolean>`                    | obligatorio | En una transacción, sustituye una fila no caducada (`expires_at > now`) de la misma familia; `false` si no existe.                                                                                                                                                                            |
+| `driver.revokeFamily(familyId)`                         | `Promise<void>`                       | obligatorio | Borra la fila activa de la familia en una operación atómica.                                                                                                                                                                                                                                  |
+| `driver.rateLimit(key, windowMs, now)`                  | `Promise<SqlRateLimitRow>`            | ninguno     | Desde `1.7`. Cuenta una petición en la ventana fija de `key` con una sola sentencia atómica y devuelve `{ count, windowEndsAt }`.                                                                                                                                                             |
+| `driver.listBySubject(subjectId, now)`                  | `Promise<SqlSessionRow[]>`            | ninguno     | Desde `1.15`, junto con `revokeSubject`. Las filas no caducadas de un usuario (`subject_id = ? AND expires_at > now`).                                                                                                                                                                        |
+| `driver.revokeSubject(subjectId, exceptFamilyId)`       | `Promise<string[]>`                   | ninguno     | Desde `1.15`. Borra en una sola sentencia atómica las filas del usuario, salvo una familia, y devuelve los `family_id` borrados.                                                                                                                                                              |
+| `driver.trimSubject(subjectId, max, keepFamilyId, now)` | `Promise<string[]>`                   | ninguno     | Desde `1.15`, con `listBySubject` y `revokeSubject`. Borra en una sola sentencia las filas vivas del usuario más allá de las `max` de actividad más reciente, nunca la familia `keepFamilyId`, y devuelve los `family_id` borrados. Sin él, `maxSessionsPerSubject` se aplica sin atomicidad. |
+| `driver.touch(id, lastSeenAt, now)`                     | `Promise<boolean>`                    | ninguno     | Desde `1.15`. Guarda `last_seen_at` sin hacerlo retroceder; `false` si la fila ya no existe o caducó. Lo exige `idleMs`.                                                                                                                                                                      |
+| `driver.close()`                                        | `Promise<void>`                       | ninguno     | Cierra la conexión; sólo se llama con `closeDriver`.                                                                                                                                                                                                                                          |
+| `options.closeDriver`                                   | `boolean`                             | `false`     | Cierra el driver al cerrar el store.                                                                                                                                                                                                                                                          |
 
-Una fila (`SqlSessionRow`) tiene `id`, `familyId`, `csrfToken`, `dataJson`, `createdAt` y `expiresAt` (milisegundos desde la época).
+Una fila (`SqlSessionRow`) tiene `id`, `familyId`, `csrfToken`, `dataJson`, `createdAt` y `expiresAt` (milisegundos desde la época) y, desde `1.15`, `subjectId`, `lastSeenAt`, `idleMs`, `userAgent` y `signedInAt`, `null` cuando están vacías. Un driver con `listBySubject` o `touch` debe leerlas y escribirlas en `read`, `write` y `replace`. `signedInAt` (columna `signed_in_at`, el inicio de sesión que la rotación conserva) es opcional: sin ella, `SessionInfo.signedInAt` toma `createdAt`.
 
 ## Valor devuelto
 
-Un `SessionStore` persistente (`persistent: true`) con `replace` y `revokeFamily`, y `rateLimit` sólo si el driver lo implementa. No tiene `subscribeRevocations`: SQL no notifica revocaciones a otras instancias.
+Un `SessionStore` persistente (`persistent: true`) con `replace` y `revokeFamily`, `rateLimit` sólo si el driver lo implementa y, desde `1.15`, `listSubject` y `revokeSubject` sólo si el driver implementa `listBySubject` y `revokeSubject`, `trimSubject` sólo si implementa además `trimSubject`, y `touch` sólo si implementa `touch`. Sin ellos, `create(data, { subject })` y `SessionManager({ idleMs })` fallan con un error de configuración; `SessionManager({ requires: ["subjects", "idle"] })` lo comprueba al arrancar. No tiene `subscribeRevocations`: SQL no notifica revocaciones a otras instancias.
 
 ## Ejemplos
 
@@ -116,6 +121,54 @@ export const sessionDriver = (db: pg.Pool): SqlSessionDriver => ({
 ```
 
 Un único `UPDATE … WHERE id AND family_id AND expires_at > now` ya es atómico: no necesita una transacción explícita.
+
+### Sesiones de un usuario e inactividad en PostgreSQL (desde 1.15)
+
+```sql
+ALTER TABLE meeko_sessions ADD COLUMN subject_id text;
+ALTER TABLE meeko_sessions ADD COLUMN last_seen_at bigint;
+ALTER TABLE meeko_sessions ADD COLUMN idle_ms bigint;
+ALTER TABLE meeko_sessions ADD COLUMN user_agent text;
+CREATE INDEX meeko_sessions_subject_id ON meeko_sessions (subject_id);
+```
+
+<!-- no-check -->
+
+```ts
+const driver: SqlSessionDriver = {
+  ...sessionDriver(pool), // read, write y replace transfieren también subjectId, lastSeenAt, idleMs, userAgent y signedInAt
+  async listBySubject(subjectId, now) {
+    const { rows } = await pool.query("SELECT * FROM meeko_sessions WHERE subject_id = $1 AND expires_at > $2", [subjectId, now]);
+    return rows.map(row);
+  },
+  async revokeSubject(subjectId, exceptFamilyId) {
+    const { rows } = await pool.query<{ family_id: string }>(
+      "DELETE FROM meeko_sessions WHERE subject_id = $1 AND family_id IS DISTINCT FROM $2 RETURNING family_id",
+      [subjectId, exceptFamilyId ?? null],
+    );
+    return rows.map((r) => r.family_id);
+  },
+  async trimSubject(subjectId, max, keepFamilyId, now) {
+    const { rows } = await pool.query<{ family_id: string }>(
+      `DELETE FROM meeko_sessions WHERE subject_id = $1 AND family_id <> $2 AND family_id IN (
+         SELECT family_id FROM meeko_sessions WHERE subject_id = $1 AND expires_at > $4
+         ORDER BY (family_id = $2) DESC, COALESCE(last_seen_at, created_at) DESC, created_at DESC OFFSET $3
+       ) RETURNING family_id`,
+      [subjectId, keepFamilyId, max, now],
+    );
+    return rows.map((r) => r.family_id);
+  },
+  async touch(id, lastSeenAt, now) {
+    const { rowCount } = await pool.query(
+      "UPDATE meeko_sessions SET last_seen_at = GREATEST(COALESCE(last_seen_at, 0), $2) WHERE id = $1 AND expires_at > $3",
+      [id, lastSeenAt, now],
+    );
+    return rowCount === 1;
+  },
+};
+```
+
+Cada método es una sola sentencia atómica: un inicio de sesión o una rotación del usuario ocurre entero antes de `revokeSubject` (y se borra) o después. `replace` debe dar un `subject_id` sólo a una fila que no lo tenía (`AND (subject_id IS NULL OR subject_id = $6)`). SQL no notifica revocaciones: las demás instancias las detectan al releer la sesión.
 
 ### Contadores de `rateLimit` en PostgreSQL (desde 1.7)
 

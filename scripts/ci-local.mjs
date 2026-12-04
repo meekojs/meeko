@@ -111,7 +111,7 @@ export const jobs = [
 	},
 	{
 		id: 'redis-integration',
-		steps: [{ name: 'sesiones reales en Redis', command: pnpm('-F', '@meekojs/meeko', 'exec', 'tsx', '--test', 'tests/redis.integration.ts'), needs: ['redis'] }],
+		steps: [{ name: 'sesiones y auth reales en Redis', command: pnpm('-F', '@meekojs/meeko', 'exec', 'tsx', '--test', 'tests/redis.integration.ts', 'tests/auth-redis.integration.ts'), needs: ['redis'] }],
 	},
 	{ id: 'bun', steps: [{ name: 'conformidad Bun', command: pnpm('run', 'conformance:bun'), env: () => ({ MEEKO_CONFORMANCE_REQUIRE: 'bun' }), needs: ['bun'] }] },
 	{ id: 'deno', steps: [{ name: 'conformidad Deno', command: pnpm('run', 'conformance:deno'), env: () => ({ MEEKO_CONFORMANCE_REQUIRE: 'deno' }), needs: ['deno'] }] },

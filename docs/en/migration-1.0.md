@@ -1,5 +1,5 @@
 ---
-source-hash: 961cba0ff895e86416bffbd3d1c70040863e3656deb9dcbe943af149b5369849
+source-hash: 950cc4c7ba3c7db544d666b32e66e83ca1e8f046af0c1ebca920e90601f44e87
 ---
 
 # Migrate from 0.1.0 to 1.0
@@ -113,7 +113,7 @@ export function createSessionManager(production: boolean) {
 
 ```ts
 // After: server/runtime.ts
-import { defineServerRuntime, SessionManager } from "@meekojs/meeko/server";
+import { SessionManager } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(({ env, production, prerendering }) => ({
   sessions: new SessionManager({ store: createStore(env, production && !prerendering), production: production && !prerendering }),

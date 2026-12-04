@@ -223,7 +223,7 @@ test('the new components type their props and snippets in a template', async (co
 	const directory = await mkdtemp(parent + 'native-types-')
 	context.after(() => rm(directory, { recursive: true, force: true }))
 	const filename = directory + '/Consumer.meeko'
-	const component = (name) => relative(dirname(filename), fileURLToPath(new URL(`../dist/app/components/${name}.meeko`, import.meta.url))).replaceAll('\\', '/')
+	const component = (name) => relative(dirname(filename), fileURLToPath(new URL(`../dist/app/components/${name}/Index.meeko`, import.meta.url))).replaceAll('\\', '/')
 	const source = `<script lang="ts">
 import { signal } from '@meekojs/meeko';
 import * as UITabs from '${component('Tabs')}';

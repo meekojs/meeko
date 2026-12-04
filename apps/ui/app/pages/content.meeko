@@ -1,5 +1,9 @@
 <script lang="ts">
-	import { examples } from '../utils/examples'
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const props = uiComponentProps[locale]
 
 	const revenue = [8.2, 9.1, 8.7, 10.4, 11.2, 10.9, 12.4]
 	const latency = [210, 205, 198, 201, 190, 186, 180]
@@ -8,37 +12,36 @@
 	const conversion = [2.6, 2.7, 2.6, 2.8, 2.9, 3, 3.1]
 
 	const details = [
-		{ label: 'Estado', value: 'Publicado', detail: 'Hoy' },
-		{ label: 'Autor', value: 'Equipo Meeko' },
-		{ label: 'Idiomas', value: 2, detail: 'es, en' },
+		{ label: t('content.demo.status'), value: t('content.demo.published'), detail: t('content.demo.today') },
+		{ label: t('content.demo.author'), value: t('content.demo.team') },
+		{ label: t('content.demo.languages'), value: 2, detail: 'es, en' },
 	]
 </script>
 
 <template>
 	<DocsPage
-		title="Datos y contenido"
-		description="Stat, Sparkline, DescriptionList, Disclosure, Diff, CodeBlock y Prose: cifras, detalles, cambios, código y texto largo."
+		bind:title="t('content.title')"
+		bind:description="t('content.description')"
+		bind:locale="locale"
 	>
-		<h2 id="stat">UIStat y UIDescriptionList</h2>
+		<h2 id="stat">{t('content.stat.title')}</h2>
 		<p>
-			Una cifra con su etiqueta, o varios pares etiqueta y valor. Las dos son una lista de definición (<code>dl</code>).
-			<code>UIDescriptionList</code>
-			se queda en una columna en móvil.
+			<DocsText key="content.stat.intro" />
 		</p>
 		<DocsPreview layout="stack">
 			<div class="docs-grid">
 				<UIStat
-					label="Visitas"
-					detail="Últimos 7 días"
+					bind:label="t('content.demo.views')"
+					bind:detail="t('content.demo.last7')"
 					bind:value="1280"
 				/>
 				<UIStat
-					label="Búsquedas"
+					bind:label="t('content.demo.searches')"
 					bind:value="96"
 				/>
 				<UIStat
-					label="Respuestas útiles"
 					value="92 %"
+					bind:label="t('content.demo.helpful')"
 				/>
 			</div>
 			<UIDescriptionList
@@ -46,33 +49,18 @@
 				bind:items="details"
 			/>
 		</DocsPreview>
-		<DocsCode bind:code="examples.stat" />
+		<DocsCode bind:code="code.stat" />
 		<DocsApi
-			caption="Propiedades de UIStat"
-			bind:rows="[
-				{ name: 'label', type: 'string', description: 'Obligatoria. Qué se mide.' },
-				{ name: 'value', type: 'string | number', description: 'Obligatoria. La cifra.' },
-				{ name: 'detail', type: 'string', description: 'Periodo o comparación.' },
-				{ name: 'class', type: 'string', description: 'Clases adicionales.' },
-			]"
+			bind:caption="t('content.props', { name: 'UIStat' })"
+			bind:rows="props.UIStat"
 		/>
 		<DocsApi
-			caption="Propiedades de UIDescriptionList"
-			bind:rows="[
-				{ name: 'items', type: 'readonly UIDescriptionItem[]', description: 'Obligatoria. label, value y detail.' },
-				{ name: 'columns', type: '1 | 2 | 3', default: '1', description: 'Columnas a partir del ancho de móvil.' },
-				{ name: 'class', type: 'string', description: 'Clases adicionales.' },
-			]"
+			bind:caption="t('content.props', { name: 'UIDescriptionList' })"
+			bind:rows="props.UIDescriptionList"
 		/>
-		<h2 id="kpi">UIStat como cifra clave y UISparkline</h2>
+		<h2 id="kpi">{t('content.kpi.title')}</h2>
 		<p>
-			Con
-			<code>change</code>, UIStat suma la variación con su flecha y su color (la subida es buena salvo con <code>good="down"</code>), el periodo, un sparkline con
-			<code>trend</code>
-			y un enlace al detalle con
-			<code>to</code>
-			o
-			<code>href</code>. Por debajo de 20rem de ancho de la propia cifra, no de la ventana, el sparkline baja y el valor se reduce.
+			<DocsText key="content.kpi.intro" />
 		</p>
 		<DocsPreview layout="stack">
 			<div
@@ -81,25 +69,25 @@
 				style="inline-size: 100%"
 			>
 				<UIStat
-					label="Ingresos"
-					value="12 400 €"
-					period="frente a los 30 días anteriores"
 					to="/tables"
+					bind:label="t('content.demo.revenue')"
+					bind:value="t('content.demo.revenueValue')"
+					bind:period="t('content.demo.revenuePeriod')"
 					bind:change="12.5"
 					bind:trend="revenue"
 				/>
 				<UIStat
-					label="Tiempo de respuesta"
 					value="180 ms"
 					good="down"
-					period="frente a la semana anterior"
+					bind:label="t('content.demo.response')"
+					bind:period="t('content.demo.responsePeriod')"
 					bind:change="-8"
 					bind:trend="latency"
 				/>
 				<UIStat
-					label="Tasa de error"
-					value="0,4 %"
-					period="frente a ayer"
+					bind:label="t('content.demo.errorRate')"
+					bind:value="t('content.demo.errorValue')"
+					bind:period="t('content.demo.errorPeriod')"
 					bind:change="0"
 					bind:trend="errors"
 				/>
@@ -109,24 +97,24 @@
 				style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--ui-space-4); inline-size: 100%"
 			>
 				<UIStat
-					label="Pedidos"
-					change="−8 pedidos"
-					period="este mes"
+					bind:label="t('content.demo.orders')"
+					bind:change="t('content.demo.ordersChange')"
+					bind:period="t('content.demo.ordersPeriod')"
 					bind:value="320"
 					bind:trend="orders"
 				/>
 				<UIStat
-					label="Conversión"
-					value="3,1 %"
 					changeFormat="number"
-					period="puntos"
+					bind:label="t('content.demo.conversion')"
+					bind:value="t('content.demo.conversionValue')"
+					bind:period="t('content.demo.conversionPeriod')"
 					bind:change="0.4"
 					bind:trend="conversion"
 				/>
 				<UIStat
-					label="Altas"
 					href="https://github.com/meekojs/meeko"
-					linkLabel="Ver las altas"
+					bind:label="t('content.demo.signups')"
+					bind:linkLabel="t('content.demo.signupsLink')"
 					bind:value="48"
 					bind:change="-3"
 				/>
@@ -135,7 +123,7 @@
 				id="sparkline-visits"
 				style="inline-size: 100%; max-inline-size: 20rem"
 			>
-				<p>Visitas de la semana</p>
+				<p>{t('content.demo.weekVisits')}</p>
 				<UISparkline
 					area
 					color="primary"
@@ -143,88 +131,40 @@
 				/>
 			</div>
 		</DocsPreview>
-		<DocsCode bind:code="examples.kpi" />
+		<DocsCode bind:code="code.kpi" />
 		<DocsApi
-			caption="Propiedades de cifra clave de UIStat"
-			bind:rows="[
-				{ name: 'change', type: 'number | string', description: 'Variación. Un número se formatea en el idioma del documento, con signo; un texto se pinta tal cual y su signo da la dirección.' },
-				{ name: 'changeFormat', type: `'percent' | 'number'`, default: `'percent'`, description: 'Cómo se formatea un change numérico: 12.5 es 12,5 % o 12,5.' },
-				{ name: 'changeDirection', type: `'up' | 'down' | 'flat'`, description: 'Dirección cuando el signo no la dice.' },
-				{ name: 'good', type: `'up' | 'down'`, default: `'up'`, description: 'Qué dirección es buena: da el color de éxito o de peligro.' },
-				{ name: 'period', type: 'string', description: 'Periodo de la comparación, tras la variación.' },
-				{ name: 'trend', type: 'readonly number[]', description: 'Serie de un UISparkline junto al valor.' },
-				{ name: 'trendLabel', type: 'string', description: 'Nombre accesible del sparkline; por defecto, mínimo, máximo y último.' },
-				{ name: 'to / href', type: 'UIRouteTarget | string', description: 'Enlace al detalle, con su propio texto: no toda la cifra.' },
-				{ name: 'linkLabel', type: 'string', default: `'Ver detalle'`, description: 'Texto del enlace; el de por defecto añade la etiqueta a su nombre accesible.' },
-			]"
-		/>
-		<DocsApi
-			caption="Propiedades de UISparkline"
-			bind:rows="[
-				{ name: 'values', type: 'readonly number[]', description: 'Obligatoria. La serie, de la más antigua a la más reciente.' },
-				{ name: 'area', type: 'boolean', default: 'false', description: 'Rellena el área bajo la línea.' },
-				{ name: 'color', type: `'primary' | 'secondary' | 'neutral' | 'success' | 'info' | 'warning' | 'danger'`, description: 'Color de la línea; sin él, currentColor.' },
-				{ name: 'min / max', type: 'number', description: 'Límites del eje vertical; por defecto, los de la serie.' },
-				{ name: 'label', type: 'string', description: 'Nombre accesible; por defecto, mínimo, máximo y último.' },
-				{ name: 'format', type: 'Intl.NumberFormatOptions', description: 'Formato de los números del resumen.' },
-				{ name: 'class', type: 'string', description: 'Clases adicionales del svg.' },
-			]"
+			bind:caption="t('content.props', { name: 'UISparkline' })"
+			bind:rows="props.UISparkline"
 		/>
 		<h2 id="disclosure">UIDisclosure</h2>
 		<p>
-			Un
-			<code>details</code>
-			nativo: se abre con el teclado y sin JavaScript.
+			<DocsText key="content.disclosure.intro" />
 		</p>
 		<DocsPreview layout="stack">
-			<UIDisclosure summary="Detalles técnicos">
-				<p>El contenido ya está en el HTML, así que el buscador de la página lo encuentra.</p>
+			<UIDisclosure bind:summary="t('content.demo.technical')">
+				<p>{t('content.demo.technicalBody')}</p>
 			</UIDisclosure>
 		</DocsPreview>
 		<DocsApi
-			caption="Propiedades de UIDisclosure"
-			bind:rows="[
-				{ name: 'summary', type: 'string', description: 'Obligatoria. El texto que abre y cierra.' },
-				{ name: 'open', type: 'boolean', default: 'false', description: 'Abierto desde el principio.' },
-				{ name: 'class', type: 'string', description: 'Clases adicionales.' },
-			]"
+			bind:caption="t('content.props', { name: 'UIDisclosure' })"
+			bind:rows="props.UIDisclosure"
 		/>
 		<h2 id="diff">UIDiff</h2>
 		<p>
-			Recibe un diff unificado y marca cada línea con
-			<code>data-kind</code>
-			(<code>add</code>,
-			<code>remove</code>, <code>hunk</code>, <code>file</code>, <code>context</code>) y un texto para lectores de pantalla: el color no es el único significado.
+			<DocsText key="content.diff.intro" />
 		</p>
 		<UIDiff
-			label="Cambios en la guía"
-			bind:diff="examples.diffSample"
+			bind:label="t('content.demo.changes')"
+			bind:diff="code.diffSample"
 		/>
-		<DocsCode bind:code="examples.diff" />
+		<DocsCode bind:code="code.diff" />
 		<DocsApi
-			caption="Propiedades de UIDiff"
-			bind:rows="[
-				{ name: 'diff', type: 'string', description: 'Obligatoria. El diff unificado.' },
-				{ name: 'label', type: 'string', description: 'Obligatoria. Nombre de la región.' },
-				{ name: 'emptyText', type: 'string', description: 'Lo que se muestra sin cambios.' },
-				{ name: 'lineLabels', type: 'Partial<Record<UIDiffLineKind, string>>', description: 'El texto que anuncia cada tipo de línea.' },
-				{ name: 'class', type: 'string', description: 'Clases adicionales.' },
-			]"
+			bind:caption="t('content.props', { name: 'UIDiff' })"
+			bind:rows="props.UIDiff"
 		/>
 		<h2 id="code-block">UICodeBlock</h2>
 		<p>
-			Código con su botón de copiar, oculto hasta hidratar porque es el único script. En
-			<code>html</code>
-			recibe un
-			<code>pre</code>
-			ya resaltado (Shiki con
-			<code>--shiki-light</code>
-			y
-			<code>--shiki-dark</code>) y en <code>code</code>, lo que se copia.
-			<code>mode="log"</code>
-			usa
-			<code>role="log"</code>
-			y parte las líneas.
+			<DocsText key="content.codeBlock.intro" />
 		</p>
 		<UICodeBlock
 			label="Terminal"
@@ -232,73 +172,51 @@
 		/>
 		<UICodeBlock
 			verdict="good"
-			verdictLabel="Bien"
 			lang="ts"
 			code="const count = signal(0)"
+			bind:verdictLabel="t('content.demo.good')"
 		/>
 		<UICodeBlock
 			verdict="bad"
-			verdictLabel="Mal"
 			lang="ts"
 			code="let count = 0"
+			bind:verdictLabel="t('content.demo.bad')"
 		/>
 		<UICodeBlock
 			mode="log"
-			label="Registro"
-			code="build: 47 módulos
-build: listo en 1,2 s"
+			bind:label="t('content.demo.log')"
+			bind:code="t('content.demo.logCode')"
 		/>
 		<DocsApi
-			caption="Propiedades de UICodeBlock"
-			bind:rows="[
-				{ name: 'code / html', type: 'string / TrustedHtml', description: 'Lo que se copia y, si lo hay, su versión resaltada.' },
-				{ name: 'label / lang', type: 'string', description: 'Nombre del bloque y lenguaje.' },
-				{ name: 'verdict / verdictLabel', type: 'good | bad / string', description: 'Marca un ejemplo como bueno o malo, con texto.' },
-				{ name: 'mode', type: 'code | log', default: 'code', description: 'Con log, role=log y sin botón de copiar salvo con copy.' },
-				{ name: 'copy', type: 'boolean', default: 'true con code', description: 'Muestra el botón de copiar.' },
-				{ name: 'copyLabel / copyAriaLabel / copiedLabel / copyFailedLabel', type: 'string', description: 'Textos del botón.' },
-				{ name: 'uiLang / labelLang', type: 'string', description: 'Idioma de los textos de la interfaz y de la etiqueta.' },
-				{ name: 'class', type: 'string', description: 'Clases adicionales.' },
-			]"
+			bind:caption="t('content.props', { name: 'UICodeBlock' })"
+			bind:rows="props.UICodeBlock"
 		/>
 		<h2 id="prose">UIProse</h2>
 		<p>
-			Viste Markdown renderizado o tu propio HTML. El texto mantiene una medida de lectura, mientras el código y las tablas pueden ocupar toda la columna. Un componente de UI dentro del texto conserva su aspecto. Todas estas guías van dentro de un
-			<code>UIProse</code>.
+			<DocsText key="content.prose.intro" />
 		</p>
 		<DocsPreview layout="stack">
 			<UIProse as="section">
-				<h3>Un título de sección</h3>
+				<h3>{t('content.demo.sectionTitle')}</h3>
 				<p>
-					Un párrafo con
-					<a href="#prose">un enlace</a>,
-					<strong>énfasis</strong>
-					y
-					<code>código</code>.
+					<DocsText
+						key="content.demo.paragraph"
+						bind:links="{ link: '#prose' }"
+					/>
 				</p>
 				<ul>
-					<li>Una lista</li>
-					<li>con dos elementos</li>
+					<li>{t('content.demo.listA')}</li>
+					<li>{t('content.demo.listB')}</li>
 				</ul>
 			</UIProse>
 		</DocsPreview>
 		<DocsApi
-			caption="Propiedades de UIProse"
-			bind:rows="[
-				{ name: 'as', type: 'div | article | section', default: 'div', description: 'Etiqueta de la raíz.' },
-				{ name: 'html', type: 'TrustedHtml', description: 'HTML ya renderizado y de confianza; sin él, el snippet default.' },
-				{ name: 'class', type: 'string', description: 'Clases adicionales. La clase meeko-ui-prose también sirve en cualquier elemento.' },
-			]"
+			bind:caption="t('content.props', { name: 'UIProse' })"
+			bind:rows="props.UIProse"
 		/>
-		<DocsCode bind:code="examples.codeBlock" />
+		<DocsCode bind:code="code.codeBlock" />
 		<p>
-			Los tipos
-			<code>UIStatProps</code>, <code>UIDescriptionListProps</code>, <code>UIDisclosureProps</code>, <code>UIDiffProps</code>,
-			<code>UICodeBlockProps</code>
-			y
-			<code>UIProseProps</code>
-			se exportan desde
-			<code>@meekojs/ui/runtime</code>.
+			<DocsText key="content.types" />
 		</p>
 	</DocsPage>
 </template>

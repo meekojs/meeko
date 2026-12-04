@@ -13,7 +13,7 @@ related:
   - "@meekojs/meeko/server#SqlSessionStore"
   - docs/framework.md#sesiones-sin-configuración
   - docs/framework.md#sesiones-y-seguridad
-source-hash: 5bba3375c568b925bc715b08a00f002adf3ff1c1af78d0faa40bdf6c9857926b
+source-hash: 09624b83231137960222c1547a1ab54eee663f19473d39ba561c85e66fe4aefe
 ---
 
 `MemorySessionStore` stores sessions in a process-local `Map`. It implements the full `SessionStore` contract (atomic `replace` and `revokeFamily`, `subscribeRevocations` between managers in the same process and in-memory `rateLimit`), but declares `persistent: false` and `developmentOnly: true`: restarting loses all sessions and two instances do not share them. `SessionManager({ production: true })` rejects it.
@@ -24,7 +24,7 @@ This is the store Meeko uses without configuration in `meeko dev` and during `me
 
 ```ts
 // server/runtime.ts
-import { defineServerRuntime, MemorySessionStore, SessionManager } from "@meekojs/meeko/server";
+import { MemorySessionStore, SessionManager } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(({ production, prerendering }) => ({
   sessions: new SessionManager({ store: new MemorySessionStore(), production: production && !prerendering }),
@@ -41,14 +41,15 @@ This runtime starts in `meeko dev` and during prerendering, and intentionally fa
 
 A `SessionStore<T>` with:
 
-| Member                     | Value                                                                                                                                     |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `persistent`               | `false`                                                                                                                                   |
-| `developmentOnly`          | `true`                                                                                                                                    |
-| `get`, `set`, `delete`     | In-memory reads and writes. `get` deletes and skips an expired session or one no longer active in its family.                             |
-| `replace`, `revokeFamily`  | Atomic within the process. `revokeFamily` notifies `SessionManager` instances in the same process subscribed with `subscribeRevocations`. |
-| `rateLimit(key, windowMs)` | In-memory fixed window; expired windows are released automatically.                                                                       |
-| `close()`                  | Clears sessions, families and counters.                                                                                                   |
+| Member                                                 | Value                                                                                                                                                     |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `persistent`                                           | `false`                                                                                                                                                   |
+| `developmentOnly`                                      | `true`                                                                                                                                                    |
+| `get`, `set`, `delete`                                 | In-memory reads and writes. `get` deletes and skips an expired session or one no longer active in its family.                                             |
+| `replace`, `revokeFamily`                              | Atomic within the process. `revokeFamily` notifies `SessionManager` instances in the same process subscribed with `subscribeRevocations`.                 |
+| `rateLimit(key, windowMs)`                             | In-memory fixed window; expired windows are released automatically.                                                                                       |
+| `listSubject`, `revokeSubject`, `trimSubject`, `touch` | Since `1.15`. In-memory per-user index and activity, atomic within the process; `revokeSubject` and `trimSubject` notify each family like `revokeFamily`. |
+| `close()`                                              | Clears sessions, families, user indexes and counters.                                                                                                     |
 
 ## Examples
 
@@ -59,7 +60,7 @@ A `SessionStore<T>` with:
 ```ts
 // server/runtime.ts
 import { createClient } from "redis";
-import { defineServerRuntime, MemorySessionStore, RedisSessionStore, SessionManager } from "@meekojs/meeko/server";
+import { MemorySessionStore, RedisSessionStore, SessionManager } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(async ({ env, production, prerendering }) => {
   if (!production || prerendering) return { sessions: new SessionManager({ store: new MemorySessionStore(), secure: false }) };

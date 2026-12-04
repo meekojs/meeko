@@ -65,8 +65,6 @@ El observador recibe el error, un `requestId` y, como tercer argumento, `{ kind,
 
 ```ts
 // server/runtime.ts
-import { defineServerRuntime } from "@meekojs/meeko/server";
-
 export default defineServerRuntime(() => ({
   processErrors: { unhandledRejection: "shutdown" },
   onError(error, requestId, info) {

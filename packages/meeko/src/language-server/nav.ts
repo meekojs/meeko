@@ -16,7 +16,7 @@ import { attributeValueStart, parseTemplate } from '../compiler/parser/template'
 import { appTargetAt } from './app-index'
 import { tagAt } from './embedded'
 import { snippetParameters, virtualDocuments } from './features'
-import { appTargetDefinition } from './insights'
+import { appTargetDefinition, formActionLinks } from './insights'
 import { t } from './l10n'
 import { sourceRange, toRange } from './locations'
 import { nodeAt } from './reactivity'
@@ -53,6 +53,18 @@ export function documentLinks(context: FeatureContext): DocumentLink[] {
 			ts.forEachChild(node, visit)
 		}
 		visit(file)
+	}
+	// The static `action="/api/…"` of a `<form>` of `useForm`, which is not in the virtual code.
+	for (const link of formActionLinks(context)) {
+		const key = `${link.start}:${link.end}`
+		if (seen.has(key)) continue
+		seen.add(key)
+		const line = link.location.range.start.line + 1
+		links.push({
+			range: toRange(context.document, link.start, link.end),
+			target: line > 1 ? `${link.location.uri}#L${line},${link.location.range.start.character + 1}` : link.location.uri,
+			tooltip: t('Open {0}', relative(context.project.root, fileURLToPath(link.location.uri)).replaceAll('\\', '/')),
+		})
 	}
 	return links
 }

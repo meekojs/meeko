@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { dirname, relative } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -8,11 +8,12 @@ import { routeKey } from '../../meeko/dist/app/runtime/navigation.js'
 import { checkSource } from '../../meeko/dist/check.js'
 import { compile } from '../../meeko/dist/compiler.js'
 import { createRoot, provide } from '../../meeko/dist/index.js'
-import { radioGroupTheme as radioGroup } from '../dist/app/theme/components/radio-group.js'
-import { segmentedControlTheme as segmentedControl } from '../dist/app/theme/components/segmented-control.js'
+import { radioGroupTheme as radioGroup } from '../dist/app/components/RadioGroup/theme.js'
+import { segmentedControlTheme as segmentedControl } from '../dist/app/components/SegmentedControl/theme.js'
 import { uiDefaultsKey } from '../dist/app/utils/defaults.js'
 import { builtinMessages } from '../dist/app/utils/messages.js'
 import { validateDefaults } from '../dist/defaults.js'
+import { readComponent, relink } from './helpers/ui-source.mjs'
 
 const components = ['Popover', 'Menu', 'SegmentedControl', 'RadioGroup']
 
@@ -27,14 +28,12 @@ async function render(context, template, defaults) {
 		const code = compile(source, `${directory}/${file}.meeko`)
 			.code.replaceAll('from "@meekojs/meeko/internal"', `from ${runtime('internal.js')}`)
 			.replaceAll('from "@meekojs/meeko"', `from ${runtime('index.js')}`)
-			.replace(/from ["']\.\/internal\/Icon\.meeko["']/g, 'from "./Icon.ts"')
-			.replace(/from ["']\.\/(\w+)\.meeko["']/g, 'from "./$1.ts"')
-			.replace(/from ["'](?:\.\.\/)+(utils|theme(?:\/components)?)\/([\w-]+)["']/g, (_, folder, utility) => `from ${JSON.stringify(new URL(`../dist/app/${folder}/${utility}.js`, import.meta.url).href)}`)
+			.replace(/from ["'](\.[^"']*)["']/g, (_, specifier) => relink(specifier, file))
 		await writeFile(`${directory}/${file}.ts`, code)
 	}
-	await write('Icon', await readFile(new URL('../src/app/components/internal/Icon.meeko', import.meta.url), 'utf8'))
+	await write('Icon', await readComponent('Icon'))
 	for (const name of components) {
-		const source = await readFile(new URL(`../src/app/components/${name}.meeko`, import.meta.url), 'utf8')
+		const source = await readComponent(name)
 		// useId is an auto-import of the app; this compilation has no app, so it imports it.
 		await write(name, source.includes('useId') && !/import \{[^}]*useId/.test(source) ? source.replace(/(<script[^>]*>)/, '$1\nimport { useId } from "@meekojs/meeko"') : source)
 	}
@@ -44,7 +43,10 @@ async function render(context, template, defaults) {
 	return createRoot(() => {
 		provide(routeKey, {})
 		if (defaults) provide(uiDefaultsKey, defaults)
-		return page.renderToString({}).replace(/<!--.*?-->/g, '')
+		return page
+			.renderToString({})
+			.replace(/<!--.*?-->/g, '')
+			.replace(/ data-meeko="\d+"/g, '')
 	})
 }
 
@@ -83,7 +85,7 @@ test('UIMenu renders the Menu Button pattern on the server: trigger, menu, items
 	assert.match(menu, /^<span/, 'the content is phrasing content, valid inside a <p>')
 	assert.equal(attribute(trigger, 'aria-label'), undefined, 'a trigger with text is named by its text')
 	assert.match(html, /<button[^>]*aria-haspopup="menu"[^>]*>Acciones\s*<svg[^>]*aria-hidden="true"/, 'the text and a chevron')
-	assert.ok(classes(trigger).includes('bg-neutral-2') && classes(trigger).includes('border-neutral-6'), 'a trigger with text is a neutral surface button')
+	assert.ok(classes(trigger).includes('bg-tone-2') && classes(trigger).includes('border-tone-6') && classes(trigger).includes('tone-neutral'), 'a trigger with text is a neutral surface button')
 
 	const menuitems = tags(html, /role="menuitem"/)
 	assert.equal(menuitems.length, 7, 'six items of the data and one of the snippet')
@@ -101,12 +103,12 @@ test('UIMenu renders the Menu Button pattern on the server: trigger, menu, items
 	assert.match(lost, /^<a/)
 	assert.equal(attribute(lost, 'href'), undefined, 'a disabled link goes nowhere')
 	assert.equal(attribute(lost, 'aria-disabled'), 'true')
-	assert.ok(classes(remove).includes('text-danger-11') && classes(remove).includes('not-aria-disabled:hover:bg-danger-3'), 'the danger color')
-	assert.ok(!classes(rename).includes('text-danger-11'))
+	assert.ok(classes(remove).includes('tone-danger') && classes(remove).includes('text-tone-11') && classes(remove).includes('not-aria-disabled:hover:bg-tone-3'), 'the danger color')
+	assert.ok(!classes(rename).includes('text-tone-11'))
 	assert.equal(own, '<button type="button" role="menuitem">', 'the items of the snippet go after those of the data')
 	const separator = tag(html, /role="separator"/)
 	assert.match(separator, /^<span/)
-	assert.ok(classes(separator).includes('bg-border'))
+	assert.ok(classes(separator).includes('bg-ui-border'))
 	assert.doesNotMatch(html, /undefined|\bto="/)
 })
 
@@ -118,7 +120,7 @@ test('UIMenu without a text or a trigger is an icon button named by the messages
 	assert.match(html, /aria-label="Más acciones"[^>]*>\s*<svg[^>]*>\s*<path d="M2\.75 8a/, 'the three dots')
 	assert.equal(attribute(named, 'aria-label'), 'Acciones de la fila')
 	assert.ok(classes(named).includes('min-h-(--ui-control-height-sm)'))
-	assert.ok(classes(named).includes('border-control-border'), 'the variant of the trigger')
+	assert.ok(classes(named).includes('border-ui-border-strong'), 'the variant of the trigger')
 	const menus = tags(html, /role="menu"/)
 	assert.ok(classes(menus[1]).includes('[position-area:bottom_span-left]'), 'placement')
 	assert.equal(attribute(custom, 'aria-label'), undefined, 'the content of the snippet names it')
@@ -206,7 +208,7 @@ test('UIMenu and UISegmentedControl type their props, items, events and snippets
 	const directory = await mkdtemp(parent + 'menu-types-')
 	context.after(() => rm(directory, { recursive: true, force: true }))
 	const filename = directory + '/Consumer.meeko'
-	const component = (name) => relative(dirname(filename), fileURLToPath(new URL(`../dist/app/components/${name}.meeko`, import.meta.url))).replaceAll('\\', '/')
+	const component = (name) => relative(dirname(filename), fileURLToPath(new URL(`../dist/app/components/${name}/Index.meeko`, import.meta.url))).replaceAll('\\', '/')
 	const source = `<script lang="ts">
 import { signal } from '@meekojs/meeko';
 import * as UIMenu from '${component('Menu')}';

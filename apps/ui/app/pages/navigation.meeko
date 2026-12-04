@@ -1,5 +1,9 @@
 <script lang="ts">
-	import { examples } from '../utils/examples'
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const props = uiComponentProps[locale]
 
 	const tab = signal<'account' | 'team'>('account')
 	const shown = signal(10)
@@ -7,8 +11,15 @@
 	const pageNumber = signal(4)
 	const suggesting = signal(false)
 	const locales = [
-		{ code: 'es', label: 'Español', href: '#locale', current: true },
-		{ code: 'en', label: 'English', href: '#locale' },
+		{ code: 'es', label: 'Español', href: '#locale', current: locale === 'es' },
+		{ code: 'en', label: 'English', href: '#locale', current: locale === 'en' },
+	]
+	const tokens = [
+		{ name: '--ui-navigation-progress-height', type: t('navigation.progress.length'), default: '0.125rem', description: t('navigation.progress.height') },
+		{ name: '--ui-navigation-progress-color', type: t('navigation.progress.color'), default: '--ui-color-primary', description: t('navigation.progress.colorText') },
+		{ name: '--ui-navigation-progress-delay', type: t('navigation.progress.time'), default: '--ui-duration-fast (120 ms)', description: t('navigation.progress.delay') },
+		{ name: '--ui-navigation-progress-duration', type: t('navigation.progress.time'), default: '8s', description: t('navigation.progress.duration') },
+		{ name: '--ui-z-progress', type: t('navigation.progress.number'), default: '40', description: t('navigation.progress.layer') },
 	]
 	async function more() {
 		busy.value = true
@@ -16,7 +27,7 @@
 		shown.value = Math.min(30, shown.value + 10)
 		busy.value = false
 	}
-	// Simula una navigación lenta: el router pone y quita este atributo en las navegaciones del cliente.
+	// Simula una navegación lenta: el router pone y quita este atributo en las navegaciones del cliente.
 	function simulateNavigation() {
 		const root = document.documentElement
 		root.setAttribute('data-navigating', '')
@@ -26,154 +37,99 @@
 
 <template>
 	<DocsPage
-		title="Navegación"
-		description="Árbol, pestañas, migas, paginación, índice e idioma: enlaces reales, que funcionan sin hidratar."
+		bind:title="t('navigation.title')"
+		bind:description="t('navigation.description')"
+		bind:locale="locale"
 	>
 		<p>
-			Todo enlace de una lista acepta
-			<code>href</code>
-			(cualquier URL) o
-			<code>to</code>
-			(una ruta con
-			<code>params</code>
-			y
-			<code>search</code>
-			tipados), además de
-			<code>target</code>, <code>rel</code>, <code>download</code>, <code>hreflang</code>,
-			<code>lang</code>
-			y
-			<code>title</code>. Con
-			<code>to</code>
-			navega sin recargar, se localiza con
-			<code>@meekojs/i18n</code>
-			y
-			<code>aria-current</code>
-			lo decide la ruta activa. Con
-			<code>href</code>, es el actual si coincide con la prop <code>current</code>.
+			<DocsText key="navigation.intro" />
 		</p>
 		<h2 id="tree">UINavigationTree</h2>
 		<p>
-			La navegación lateral de esta guía. Cada grupo se pliega con un
-			<code>details</code>, y en el grupo actual siempre se ve el enlace actual.
+			<DocsText key="navigation.tree.intro" />
 		</p>
 		<DocsPreview layout="stack">
 			<UINavigationTree
-				label="Árbol de ejemplo"
 				current="#install"
-				featuredLabel="Destacado"
+				bind:label="t('navigation.tree.label')"
+				bind:featuredLabel="t('navigation.tree.featured')"
 				bind:groups="[
 					{
-						title: 'Primeros pasos',
+						title: t('navigation.tree.start'),
 						items: [
-							{ label: 'Instalación', href: '#install' },
-							{ label: 'Temas', href: '#tree', featured: true },
+							{ label: t('navigation.tree.install'), href: '#install' },
+							{ label: t('navigation.tree.themes'), href: '#tree', featured: true },
 						],
 					},
-					{ title: 'Componentes', items: [{ label: 'UIButton', href: '#tree', code: true }] },
+					{ title: t('navigation.tree.components'), items: [{ label: 'UIButton', href: '#tree', code: true }] },
 				]"
 			/>
 		</DocsPreview>
-		<DocsCode bind:code="examples.navigationTree" />
+		<DocsCode bind:code="code.navigationTree" />
 		<DocsApi
-			caption="Propiedades de UINavigationTree"
-			bind:rows="[
-				{ name: 'groups', type: 'readonly UINavigationTreeGroup[]', description: 'Obligatoria. title, icon, open e items; cada enlace admite icon, code, featured y aliases.' },
-				{ name: 'current', type: 'string', description: 'El enlace actual, cuando van con href.' },
-				{ name: 'label', type: 'string', description: 'Nombre de la navegación.' },
-				{ name: 'collapsible', type: 'boolean', default: 'true', description: 'Los grupos se pliegan.' },
-				{ name: 'featuredLabel / emptyText', type: 'string', description: 'Etiqueta de un destacado y texto sin enlaces.' },
-				{ name: 'class', type: 'string', description: 'Clases adicionales.' },
-			]"
+			bind:caption="t('navigation.props', { name: 'UINavigationTree' })"
+			bind:rows="props.UINavigationTree"
 		/>
 		<p>
-			Admite los snippets
-			<code>item(item, current)</code>,
-			<code>icon(entry)</code>
-			y
-			<code>empty</code>.
+			<DocsText key="navigation.tree.snippets" />
 		</p>
-		<h2 id="tabs">UINavigationTabs y UITabs</h2>
+		<h2 id="tabs">{t('navigation.tabs.title')}</h2>
 		<p>
-			<code>UINavigationTabs</code>
-			son enlaces entre páginas, no un
-			<code>tablist</code>: el indicador sigue al actual con posicionamiento por ancla.
-			<code>UITabs</code>
-			son paneles de una misma página, con el patrón ARIA de pestañas: las flechas cambian de panel, y el elegido se ve antes de hidratar.
+			<DocsText key="navigation.tabs.intro" />
 		</p>
 		<DocsPreview layout="stack">
 			<UINavigationTabs
-				label="Secciones de ejemplo"
 				current="#tabs"
+				bind:label="t('navigation.tabs.navLabel')"
 				bind:items="[
-					{ label: 'Métricas', href: '#tabs' },
-					{ label: 'Moderación', href: '#tree' },
+					{ label: t('navigation.tabs.metrics'), href: '#tabs' },
+					{ label: t('navigation.tabs.moderation'), href: '#tree' },
 				]"
 			/>
 			<UITabs
-				label="Ajustes de ejemplo"
 				model="tab"
+				bind:label="t('navigation.tabs.tabsLabel')"
 				bind:items="[
-					{ value: 'account', label: 'Cuenta' },
-					{ value: 'team', label: 'Equipo' },
+					{ value: 'account', label: t('navigation.tabs.account') },
+					{ value: 'team', label: t('navigation.tabs.team') },
 				]"
 			>
-				<snippet name="panel-account">Los datos de tu cuenta.</snippet>
-				<snippet name="panel-team">Las personas de tu equipo.</snippet>
+				<snippet name="panel-account">{t('navigation.tabs.accountPanel')}</snippet>
+				<snippet name="panel-team">{t('navigation.tabs.teamPanel')}</snippet>
 			</UITabs>
 		</DocsPreview>
-		<DocsCode bind:code="examples.tabs" />
+		<DocsCode bind:code="code.tabs" />
 		<DocsApi
-			caption="Propiedades de UINavigationTabs"
-			bind:rows="[
-				{ name: 'items', type: 'readonly UINavigationLink[]', description: 'Obligatoria. Los enlaces.' },
-				{ name: 'current / label / class', type: 'string', description: 'Enlace actual, nombre de la navegación y clases.' },
-			]"
+			bind:caption="t('navigation.props', { name: 'UINavigationTabs' })"
+			bind:rows="props.UINavigationTabs"
 		/>
 		<DocsApi
-			caption="Propiedades de UITabs"
-			bind:rows="[
-				{ name: 'items', type: 'readonly UITabsItem[]', description: 'Obligatoria. value, label y disabled.' },
-				{ name: 'model', type: 'Signal<Value | undefined>', description: 'La pestaña elegida; por defecto, la primera.' },
-				{ name: 'label / labelledBy', type: 'string', description: 'Nombre accesible de la lista de pestañas.' },
-				{ name: 'id / class', type: 'string', description: 'Identidad y clases de la raíz.' },
-			]"
+			bind:caption="t('navigation.props', { name: 'UITabs' })"
+			bind:rows="props.UITabs"
 		/>
 		<p>
-			Admite los snippets
-			<code>panel-&lt;valor&gt;</code>,
-			<code>panel(item)</code>
-			y
-			<code>tab(item)</code>, y el evento <code>change</code>.
+			<DocsText key="navigation.tabs.snippets" />
 		</p>
-		<h2 id="pagers">UIBreadcrumb, UIPageNavigation y UIPagination</h2>
+		<h2 id="pagers">{t('navigation.pagers.title')}</h2>
 		<p>
-			El último elemento de
-			<code>UIBreadcrumb</code>
-			es la página actual, y sin destino es texto.
-			<code>UIPageNavigation</code>
-			enlaza la página anterior y la siguiente.
-			<code>UIPagination</code>
-			cuenta lo mostrado y carga más: con
-			<code>moreLink</code>
-			es un enlace que funciona sin JavaScript. Con
-			<code>pageCount</code>
-			o
-			<code>pageSize</code>
-			pasa al modo numerado: página anterior y siguiente, los números con elipsis y la página actual en
-			<code>model:page</code>; con <code>pageLink</code>, cada página es un enlace.
+			<DocsText key="navigation.pagers.intro" />
 		</p>
 		<DocsPreview layout="stack">
 			<UIBreadcrumb
-				label="Migas de ejemplo"
-				bind:items="[{ label: 'Inicio', href: '#pagers' }, { label: 'Guías', href: '#pagers' }, { label: 'Navegación' }]"
+				bind:label="t('navigation.pagers.breadcrumbLabel')"
+				bind:items="[
+					{ label: t('navigation.pagers.home'), href: '#pagers' },
+					{ label: t('navigation.pagers.guides'), href: '#pagers' },
+					{ label: t('navigation.pagers.current') },
+				]"
 			/>
 			<UIPageNavigation
-				label="Páginas de ejemplo"
-				bind:previous="{ label: 'Modal', to: '/modals' }"
-				bind:next="{ label: 'Popover', to: '/popover' }"
+				bind:label="t('navigation.pagers.pagesLabel')"
+				bind:previous="{ label: t('navigation.pagers.previous'), to: '/modals' }"
+				bind:next="{ label: t('navigation.pagers.next'), to: '/popover' }"
 			/>
 			<UIPagination
-				label="Paginación de ejemplo"
+				bind:label="t('navigation.pagers.paginationLabel')"
 				bind:shown="shown.value"
 				bind:total="30"
 				bind:hasMore="shown.value < 30"
@@ -181,90 +137,55 @@
 				on:loadMore="more"
 			/>
 			<UIPagination
-				label="Paginación numerada de ejemplo"
 				edges
 				model:page="pageNumber"
+				bind:label="t('navigation.pagers.numberedLabel')"
 				bind:total="137"
 				bind:pageSize="10"
 			/>
 		</DocsPreview>
-		<DocsCode bind:code="examples.pagers" />
+		<DocsCode bind:code="code.pagers" />
 		<DocsApi
-			caption="Propiedades de UIBreadcrumb y UIPageNavigation"
-			bind:rows="[
-				{ name: 'items', type: 'readonly UIBreadcrumbItem[]', description: 'UIBreadcrumb. Obligatoria. El último es la página actual.' },
-				{ name: 'previous / next', type: 'UINavigationLink', description: 'UIPageNavigation. Las páginas vecinas.' },
-				{ name: 'previousLabel / nextLabel', type: 'string', description: 'UIPageNavigation. El texto sobre cada enlace.' },
-				{ name: 'label / class', type: 'string', description: 'Nombre de la navegación y clases.' },
-			]"
+			bind:caption="t('navigation.props', { name: 'UIBreadcrumb' })"
+			bind:rows="props.UIBreadcrumb"
 		/>
 		<DocsApi
-			caption="Propiedades de UIPagination"
-			bind:rows="[
-				{ name: 'shown / total', type: 'number', description: 'Cuántos se muestran y cuántos hay.' },
-				{ name: 'countText', type: 'string', description: 'Sustituye la cuenta.' },
-				{ name: 'hasMore / busy', type: 'boolean', default: 'false', description: 'Si queda más y si está cargando.' },
-				{ name: 'moreLink', type: 'UILinkTarget', description: 'Un enlace en lugar del botón: funciona sin JavaScript.' },
-				{ name: 'loadMoreLabel / loadingLabel', type: 'string', description: 'Textos del botón.' },
-				{ name: 'page', type: 'number', default: '1', description: 'Modo numerado. La página actual; con model:page, el modelo que cambian los botones.' },
-				{ name: 'pageCount / pageSize', type: 'number', description: 'Activan el modo numerado. Sin pageCount, las páginas salen de total entre pageSize, con el recuento «11–20 de 57».' },
-				{ name: 'siblings', type: 'number', default: '1', description: 'Modo numerado. Páginas vecinas de la actual antes de una elipsis.' },
-				{ name: 'edges / disabled', type: 'boolean', default: 'false', description: 'Modo numerado. Añade la primera y la última página, o deshabilita todo.' },
-				{ name: 'pageLink', type: '(page: number) => UILinkTarget', description: 'Modo numerado. Las páginas son enlaces (href o to con search): funcionan sin JavaScript.' },
-				{ name: 'label / class', type: 'string', description: 'Nombre de la navegación y clases.' },
-			]"
+			bind:caption="t('navigation.props', { name: 'UIPageNavigation' })"
+			bind:rows="props.UIPageNavigation"
+		/>
+		<DocsApi
+			bind:caption="t('navigation.props', { name: 'UIPagination' })"
+			bind:rows="props.UIPagination"
 		/>
 		<p>
-			Admite el snippet
-			<code>default</code>
-			y los eventos
-			<code>loadMore</code>
-			y
-			<code>change(page)</code>, éste en el modo numerado.
+			<DocsText key="navigation.pagers.snippets" />
 		</p>
 		<h2 id="toc">UITableOfContents</h2>
 		<p>
-			Pinta la entrada activa con
-			<code>scroll-target-group</code>, sin script, donde existe. Un
-			<code>IntersectionObserver</code>
-			mínimo mantiene
-			<code>aria-current="location"</code>
-			en todos los navegadores. Usa
-			<code>layout="aside"</code>
-			en la columna y
-			<code>layout="collapsible"</code>
-			en el contenido:
-			<code>UIPage</code>
-			muestra cada uno sólo cuando corresponde.
+			<DocsText key="navigation.toc.intro" />
 		</p>
 		<DocsPreview layout="stack">
 			<UITableOfContents
-				label="Índice de ejemplo"
+				bind:label="t('navigation.toc.label')"
 				bind:entries="[
 					{ id: 'tree', text: 'UINavigationTree', level: 2 },
-					{ id: 'tabs', text: 'UINavigationTabs y UITabs', level: 2 },
-					{ id: 'pagers', text: 'Migas y paginación', level: 2 },
+					{ id: 'tabs', text: t('navigation.toc.tabs'), level: 2 },
+					{ id: 'pagers', text: t('navigation.toc.pagers'), level: 2 },
 				]"
 			/>
 		</DocsPreview>
-		<DocsCode bind:code="examples.toc" />
+		<DocsCode bind:code="code.toc" />
 		<DocsApi
-			caption="Propiedades de UITableOfContents"
-			bind:rows="[
-				{ name: 'entries', type: 'readonly UITableOfContentsEntry[]', description: 'Obligatoria. id, text y level.' },
-				{ name: 'active', type: 'string', description: 'Entrega a la aplicación el control de la entrada activa.' },
-				{ name: 'layout', type: 'aside | collapsible', default: 'aside', description: 'En la columna o plegable en el contenido.' },
-				{ name: 'label / class', type: 'string', description: 'Nombre de la navegación y clases.' },
-			]"
+			bind:caption="t('navigation.props', { name: 'UITableOfContents' })"
+			bind:rows="props.UITableOfContents"
 		/>
-		<h2 id="locale">UILocaleSwitcher y UILocaleSuggestion</h2>
+		<h2 id="locale">{t('navigation.locale.title')}</h2>
 		<p>
-			Son presentación: reciben los destinos ya calculados y no leen rutas ni cookies. Con menos de dos idiomas, el selector no pinta nada. La sugerencia va escrita en el idioma que ofrece y el botón
-			<code>stay</code>, en el actual; la aplicación decide cuándo mostrarla, tras montar, y qué guarda.
+			<DocsText key="navigation.locale.intro" />
 		</p>
 		<DocsPreview>
 			<UILocaleSwitcher
-				label="Idioma de ejemplo"
+				bind:label="t('navigation.locale.label')"
 				bind:items="locales"
 			/>
 			<UIButton
@@ -272,41 +193,31 @@
 				color="neutral"
 				on:click="() => (suggesting.value = true)"
 			>
-				Mostrar la sugerencia
+				{t('navigation.locale.show')}
 			</UIButton>
 		</DocsPreview>
 		<UILocaleSuggestion
 			if:when="suggesting.value"
-			label="Sugerencia de ejemplo"
-			suggested="en"
-			message="This page is also in English."
-			goLabel="Read this page in English"
-			stayLabel="Seguir en español"
+			bind:label="t('navigation.locale.suggestionLabel')"
+			bind:suggested="locale === 'en' ? 'es' : 'en'"
+			bind:message="t('navigation.locale.message')"
+			bind:goLabel="t('navigation.locale.go')"
+			bind:stayLabel="t('navigation.locale.stay')"
 			bind:items="locales"
 			on:stay="() => (suggesting.value = false)"
 		/>
-		<DocsCode bind:code="examples.locale" />
+		<DocsCode bind:code="code.locale" />
 		<DocsApi
-			caption="Propiedades de UILocaleSwitcher y UILocaleSuggestion"
-			bind:rows="[
-				{ name: 'items', type: 'readonly UILocaleItem[]', description: 'Obligatoria. code, label, href o to, y current.' },
-				{ name: 'suggested', type: 'string', description: 'UILocaleSuggestion. El código que ofrece.' },
-				{ name: 'message / goLabel / stayLabel', type: 'string', description: 'UILocaleSuggestion. Sus textos.' },
-				{ name: 'label / class', type: 'string', description: 'Nombre accesible y clases.' },
-			]"
+			bind:caption="t('navigation.props', { name: 'UILocaleSwitcher' })"
+			bind:rows="props.UILocaleSwitcher"
 		/>
-		<h2 id="progress">Barra de progreso de navegación</h2>
+		<DocsApi
+			bind:caption="t('navigation.props', { name: 'UILocaleSuggestion' })"
+			bind:rows="props.UILocaleSuggestion"
+		/>
+		<h2 id="progress">{t('navigation.progress.title')}</h2>
 		<p>
-			Mientras el router navega,
-			<code>&lt;html&gt;</code>
-			lleva
-			<code>data-navigating</code>, y la hoja de UI pinta una barra fina arriba, sólo con CSS. Espera
-			<code>--ui-navigation-progress-delay</code>
-			(120 ms), así que una navegación rápida nunca la muestra; avanza hacia el final durante
-			<code>--ui-navigation-progress-duration</code>
-			y, al terminar, se completa y se desvanece. Con
-			<code>prefers-reduced-motion</code>
-			aparece entera, sin moverse. Viene con el módulo: no hay nada que activar.
+			<DocsText key="navigation.progress.intro" />
 		</p>
 		<DocsPreview id="navigation-progress">
 			<UIButton
@@ -314,35 +225,22 @@
 				color="neutral"
 				on:click="simulateNavigation"
 			>
-				Simular una navigación lenta
+				{t('navigation.progress.simulate')}
 			</UIButton>
 		</DocsPreview>
 		<p>
-			Se ajusta con sus tokens, y se quita con un alto de
-			<code>0</code>:
+			<DocsText key="navigation.progress.adjust" />
 		</p>
 		<DocsCode
 			label="CSS"
-			bind:code="examples.navigationProgress"
+			bind:code="code.navigationProgress"
 		/>
 		<DocsApi
-			caption="Tokens de la barra de navegación"
-			bind:rows="[
-				{ name: '--ui-navigation-progress-height', type: 'longitud', default: '0.125rem', description: 'Alto de la barra; 0 la quita.' },
-				{ name: '--ui-navigation-progress-color', type: 'color', default: '--ui-color-primary', description: 'Color de la barra.' },
-				{ name: '--ui-navigation-progress-delay', type: 'tiempo', default: '--ui-duration-fast (120 ms)', description: 'Espera antes de mostrarse.' },
-				{ name: '--ui-navigation-progress-duration', type: 'tiempo', default: '8s', description: 'Lo que tarda en acercarse al final.' },
-				{ name: '--ui-z-progress', type: 'número', default: '40', description: 'Capa, sobre la cabecera fija y los paneles flotantes.' },
-			]"
+			bind:caption="t('navigation.progress.tokens')"
+			bind:rows="tokens"
 		/>
 		<p>
-			Los tipos
-			<code>UINavigationTreeProps</code>, <code>UINavigationTabsProps</code>, <code>UITabsProps</code>, <code>UIBreadcrumbProps</code>, <code>UIPageNavigationProps</code>, <code>UIPaginationProps</code>, <code>UITableOfContentsProps</code>,
-			<code>UILocaleSwitcherProps</code>
-			y
-			<code>UILocaleSuggestionProps</code>
-			se exportan desde
-			<code>@meekojs/ui/runtime</code>.
+			<DocsText key="navigation.types" />
 		</p>
 	</DocsPage>
 </template>

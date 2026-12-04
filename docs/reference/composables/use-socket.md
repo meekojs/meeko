@@ -107,9 +107,6 @@ const send = (text: string) => chat.emit("message", { text, roomId: "general" })
 
 ```ts
 // server/socket/room.ts
-import { defineSocketChannel } from "@meekojs/meeko/server";
-import { roomMessage } from "../../shared/schemas/room.js";
-
 export default defineSocketChannel({
   clientToServer: { message: roomMessage },
   serverToClient: { message: roomMessage },

@@ -1,7 +1,6 @@
 import ts from '@typescript/typescript6'
-import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 
 import type { AutoImport } from './autoimports/registry'
@@ -11,6 +10,7 @@ import { aliasCandidates } from './compiler/aliases'
 import { moduleSpecifiers, replaceModuleSpecifiers } from './compiler/import-graph'
 import { projectRoot } from './compiler/project-root'
 import { resolveProjectAliases } from './framework/aliases'
+import { writeFileAtomically } from './framework/atomic-write'
 
 /** Stable ownership marker for generated component declarations. */
 export const componentTypeDeclarationMarker = '// @meeko-generated component-declaration v1'
@@ -111,15 +111,8 @@ export async function generateTypes(source: string, filename: string, options: G
 		}
 		if (options.adjacent && previous !== undefined && !previous.startsWith(componentTypeDeclarationMarker)) continue
 		if (previous !== rewritten) {
-			if (options.adjacent) {
-				const temporary = `${output}.${randomUUID()}.tmp`
-				try {
-					await writeFile(temporary, rewritten, 'utf8')
-					await rename(temporary, output)
-				} finally {
-					await rm(temporary, { force: true })
-				}
-			} else await writeFile(output, rewritten, 'utf8')
+			if (options.adjacent) await writeFileAtomically(output, rewritten)
+			else await writeFile(output, rewritten, 'utf8')
 		}
 		outputs.push(output)
 	}

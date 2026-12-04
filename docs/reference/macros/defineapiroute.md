@@ -43,9 +43,6 @@ export const userSchema = v.object({ id: v.string(), name: v.string() });
 
 ```ts
 // server/api/users/[id].get.ts
-import { ApiError, defineApiRoute } from "@meekojs/meeko/server";
-import { userParams, userSchema } from "../../../shared/schemas/user";
-
 export default defineApiRoute({
   params: userParams,
   response: userSchema,
@@ -74,7 +71,7 @@ En la aplicación, `await api.users({ id: "7" }).get()` devuelve `{ id: string; 
 | `rateLimit`   | `{ limit, window, key? }`                                 | ninguno                                                                 | Desde `1.2`. Límite de peticiones por ventana; por encima, `429` con `Retry-After`. Sin `key`, cuenta por IP del cliente (`context.clientAddress`; tras Cloudflare Tunnel, `MEEKO_TRUST_PROXY=cloudflare`).                                                                                                  |
 | `locals`      | `(context) => L \| Promise<L>`                            | ninguno                                                                 | Desde `1.2`. Un valor por petición (el usuario actual) que el handler recibe tipado en `locals`. Decláralo antes de `handler`.                                                                                                                                                                               |
 | `contentType` | `"json" \| "response"`                                    | `"json"`                                                                | Con `"response"`, el handler devuelve su propio `Response` (un archivo, un CSV, un stream).                                                                                                                                                                                                                  |
-| `form`        | `true` o `{ redirect?, maxBytes?, files?, echo? }`        | sin formularios                                                         | Desde `1.7`. Acepta `application/x-www-form-urlencoded` y `multipart/form-data`, validados con `body`, y responde `303` a la página. `echo` lista los campos cuyo valor vuelve a la página tras un error; por defecto, ninguno. Véase abajo.                                                                 |
+| `form`        | `true` o `{ redirect?, maxBytes?, files?, echo? }`        | sin formularios                                                         | Desde `1.7`. Acepta `application/x-www-form-urlencoded` y `multipart/form-data`, validados con `body`, y responde `303` a la página. `echo` lista los campos cuyo valor vuelve a la página tras un error (desde `1.15`, también rutas con puntos como `address.city`); por defecto, ninguno. Véase abajo.    |
 | `invalidates` | lista de claves de datos                                  | ninguna                                                                 | Desde `1.10`. Claves de datos que cambia una respuesta correcta; viajan en `x-meeko-invalidate` y el navegador vuelve a pedir los datos montados que dependen de ellas.                                                                                                                                      |
 | `handler`     | `({ params, query, body, context, locals }) => resultado` | obligatorio                                                             | La lógica. `context` es el `RequestContext`: `session`, `services`, `platform`, `requestId`, `clientAddress`, `signal` y, desde `1.10`, `cookies` y `responseHeaders`. Desde `1.10`, `context.invalidate(...claves)` añade claves que dependen de la entrada a las de `invalidates`.                         |
 
@@ -100,9 +97,6 @@ La misma definición, con sus tipos inferidos. Es lo que el servidor ejecuta y d
 
 ```ts
 // server/api/orders/index.post.ts
-import { ApiError, defineApiRoute } from "@meekojs/meeko/server";
-import { newOrder, orderSchema } from "../../../shared/schemas/order";
-
 export default defineApiRoute({
   auth: "required",
   body: newOrder,
@@ -124,9 +118,6 @@ export default defineApiRoute({
 
 ```ts
 // server/api/orders/[id].delete.ts
-import { defineApiRoute } from "@meekojs/meeko/server";
-import { orderParams } from "../../../shared/schemas/order";
-
 export default defineApiRoute({
   params: orderParams,
   auth: "required",
@@ -145,9 +136,6 @@ Desde `1.5`, un `ApiError` con `issues` lleva el mensaje a un campo, que `useFor
 
 ```ts
 // server/api/signup.post.ts
-import { ApiError, defineApiRoute } from "@meekojs/meeko/server";
-import { signupInput, signupResult } from "../../shared/schemas/signup";
-
 export default defineApiRoute({
   origin: "required",
   body: signupInput,
@@ -172,9 +160,6 @@ Desde `1.7`, con `form`, el mismo endpoint atiende el envío nativo del navegado
 
 ```ts
 // server/api/feedback.post.ts
-import { defineApiRoute } from "@meekojs/meeko/server";
-import { feedbackInput, feedbackSaved } from "../../shared/schemas/feedback";
-
 export default defineApiRoute({
   body: feedbackInput,
   response: feedbackSaved,
@@ -218,9 +203,6 @@ Con JavaScript, `form.submit` cancela el envío nativo y manda JSON. Sin él, el
 
 ```ts
 // server/api/reports/[id].get.ts
-import { defineApiRoute } from "@meekojs/meeko/server";
-import { reportParams } from "../../../shared/schemas/report";
-
 export default defineApiRoute({
   params: reportParams,
   auth: "required",
@@ -239,8 +221,6 @@ Un webhook llega de otro servidor sin `Origin`, y desde `1.8` una mutación sin 
 
 ```ts
 // server/api/webhooks/payments.post.ts
-import { ApiError, defineApiRoute } from "@meekojs/meeko/server";
-
 export default defineApiRoute({
   origin: "none",
   contentType: "response",
@@ -286,7 +266,6 @@ export default defineApiRoute({ response: v.array(item), handler: () => [] });
 <!-- no-check -->
 
 ```ts good
-import { itemList } from "../../shared/schemas/items";
 export default defineApiRoute({ response: itemList, handler: () => [] });
 ```
 
@@ -356,6 +335,6 @@ const users = useApi("/api/users");
 - **Seguridad.** Valida siempre con schemas: la entrada nunca llega al handler sin pasar por ellos. `auth`, `authorize` y `locals` son las guardas del endpoint: el middleware de ruta no protege `server/api`, aunque sólo lo llamen páginas protegidas. Un error que no es `ApiError` nunca expone su mensaje.
 - **CSRF y Origin.** Con sesión, cada mutación exige el `Origin` permitido y el token CSRF (`x-meeko-csrf`, que el cliente generado envía solo). Un formulario nativo (`form`) exige `Origin` (desde `1.8`, salvo sin sesión con `origin: "none"`) y, con sesión, el campo `_csrf` (`form.csrfToken` de `useForm`); esos dos fallos responden `403` con JSON, sin `303`.
 - **SSR.** En el servidor, `api.*` despacha localmente por el mismo pipeline, con la sesión y los servicios de la petición original, sin salir a la red.
-- **Formularios (`1.7`).** Un nombre repetido o terminado en `[]` es una lista; `return` y `_csrf` no llegan al schema; una casilla sin marcar no envía nada (decláralo con `v.optional(v.boolean(), false)`). Los archivos necesitan `form.files: true` (si no, `400 FILES_NOT_ALLOWED`). La cookie sólo guarda los valores de `form.echo` (por defecto ninguno), nunca archivos ni campos cuyo nombre contiene `password`, `passcode`, `secret`, `token`, `cvc` o `cvv`: no pongas en `echo` números de tarjeta, PIN ni otros datos sensibles, porque vuelven en la cookie y en el HTML. Una página prerenderizada no lleva el token CSRF en su HTML: un usuario con sesión que la envía sin JavaScript recibe `403 INVALID_CSRF`, así que un formulario para usuarios con sesión va en una página `"ssr"`. Sin `form`, un formulario recibe `415 UNSUPPORTED_MEDIA_TYPE`. Con `form` y sin `body`, el handler recibe `body: undefined` y los campos del formulario se descartan sin aviso: sirve para un formulario de sólo un botón (cerrar sesión, borrar lo que dicen los `params`), así que no es un error; si el formulario tiene campos, declara su schema en `body`.
+- **Formularios (`1.7`).** Un nombre repetido o terminado en `[]` es una lista; `return` y `_csrf` no llegan al schema; una casilla sin marcar no envía nada (decláralo con `v.optional(v.boolean(), false)`). Los archivos necesitan `form.files: true` (si no, `400 FILES_NOT_ALLOWED`). La cookie sólo guarda los valores de `form.echo` (por defecto ninguno; desde `1.15`, las entradas pueden ser rutas con puntos como `address.city` o `items`, con valores anidados), nunca archivos ni campos, ni segmentos de una ruta, cuyo nombre contiene `password`, `passcode`, `secret`, `token`, `cvc` o `cvv`: no pongas en `echo` números de tarjeta, PIN ni otros datos sensibles, porque vuelven en la cookie y en el HTML. Una página prerenderizada no lleva el token CSRF en su HTML: un usuario con sesión que la envía sin JavaScript recibe `403 INVALID_CSRF`, así que un formulario para usuarios con sesión va en una página `"ssr"`. Sin `form`, un formulario recibe `415 UNSUPPORTED_MEDIA_TYPE`. Con `form` y sin `body`, el handler recibe `body: undefined` y los campos del formulario se descartan sin aviso: sirve para un formulario de sólo un botón (cerrar sesión, borrar lo que dicen los `params`), así que no es un error; si el formulario tiene campos, declara su schema en `body`.
 - **Rendimiento.** `rateLimit` cuenta en memoria por instancia salvo que el store de sesiones lo comparta (Redis o, desde `1.7`, SQL con `rateLimit` en el driver).
 - **OpenAPI.** `generateOpenApi` documenta el contrato JSON, con el estado declarado; no describe el cuerpo de formulario.

@@ -29,7 +29,7 @@ import { setLocale, t } from './l10n'
 import { codeLenses } from './lenses'
 import { documentLinks, inlayHints, linkRouteCompletion, workspaceSymbols } from './nav'
 import { MeekoProject, MeekoWorkspace, pathKey, staticClassProviders } from './project'
-import { cleanupActions, createComponentActions, doubleBraceActions, listItemActions, propsReadActions } from './quick-fixes'
+import { cleanupActions, createComponentActions, doubleBraceActions, listItemActions, nativeFormActions, propsReadActions } from './quick-fixes'
 import { teleportCompletion, teleportHover } from './teleport'
 import { executionZones } from './zones'
 
@@ -980,7 +980,7 @@ export function startLanguageServer(connection: Connection): void {
 		])
 		// A list without `each:as` and `{{ expr }}` do not compile: their fixes work on the text.
 		const document = documents.get(textDocument.uri)
-		const actions = [...(compiled ?? []), ...(document ? [...listItemActions(document, request.diagnostics), ...doubleBraceActions(document, request.diagnostics), ...cleanupActions(document, request.diagnostics)] : [])]
+		const actions = [...(compiled ?? []), ...(document ? [...listItemActions(document, request.diagnostics), ...doubleBraceActions(document, request.diagnostics), ...cleanupActions(document, request.diagnostics), ...nativeFormActions(document, request.diagnostics)] : [])]
 		const only = request.only
 		return only?.length ? actions.filter((action) => action.kind !== undefined && only.some((kind) => action.kind === kind || action.kind!.startsWith(`${kind}.`))) : actions
 	})

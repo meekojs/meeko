@@ -13,7 +13,7 @@ related:
   - "@meekojs/meeko#createRoot"
   - "@meekojs/meeko/framework#useState"
   - docs/api.md#ciclo-de-vida
-source-hash: 1f990aac561cacd6235f894cf3b46feb88c2f3778332e92b7413cb9251277e9b
+source-hash: 4900180a928d0ecc86c1430d4c23e3305a754aea06e48c893cd23ccf983a2a81
 ---
 
 `createContext<T>(description?)` creates the key a component uses to provide a value ([`provide`](/en/docs/reference/provide)) and its descendants use to read it ([`inject`](/en/docs/reference/inject)). The key is a new `Symbol`, so two contexts never collide even with the same description, and it carries the value's type `T`: `inject(clave)` returns `T` without conversions.
@@ -85,7 +85,6 @@ export const useToasts = (): Toasts => inject(toastsKey);
 ```html
 <!-- app/app.meeko -->
 <script lang="ts">
-import { provideToasts } from "./composables/toasts";
 provideToasts();
 </script>
 

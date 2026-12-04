@@ -20,7 +20,7 @@ test('UI validates finite token and default options and keeps CSS values within 
 		assert.throws(() => validateOptions(options), /ui:/)
 	}
 	assert.equal(tokenStyles(undefined), '')
-	assert.match(tokenStyles({ primary: 'var(--pill)' }), /:root, :root\[data-theme\]/)
+	assert.match(tokenStyles({ primary: 'var(--pill)' }), /:root, :root\[data-theme\], \[data-theme\] \{/)
 	assert.match(tokenStyles({ primary: 'var(--pill)' }), /--ui-color-primary: var\(--pill\);/)
 	assert.match(tokenStyles({ primary: 'var(--pill)', primaryHover: 'var(--pill-hover)' }), /--ui-color-primary-9: var\(--pill\);\n[^]*--ui-color-primary-10: var\(--pill-hover\);/, 'a solid button paints steps 9 and 10 of the scale')
 	assert.match(tokenStyles({ surface: 'var(--panel)' }), /--ui-color-control: var\(--panel\);/, 'an option that predates controls also paints them')
@@ -177,7 +177,7 @@ test('configured UI installs only a static defaults plugin and puts its tokens i
 	assert.equal(transform('body {}', '/consumer/app/styles/main.css'), undefined, 'a sheet that does not import UI')
 	assert.equal(transform("@import '@meekojs/ui';", '/consumer/app/components/Card.meeko?meeko&type=script'), undefined, 'only CSS')
 	const { code } = transform("@import 'tailwindcss';\n@import '@meekojs/ui';\n:root { --ui-color-primary: red; }\n", '/consumer/app/styles/main.css?direct')
-	assert.match(code, /@import '@meekojs\/ui';\n+:root, :root\[data-theme\] \{\n {2}--ui-color-primary: var\(--pill\);/)
+	assert.match(code, /@import '@meekojs\/ui';\n+:root, :root\[data-theme\], \[data-theme\] \{\n {2}--ui-color-primary: var\(--pill\);/)
 	assert.ok(code.indexOf('var(--pill)') < code.indexOf('--ui-color-primary: red'), 'the rules of the sheet itself still win')
 })
 
@@ -240,7 +240,7 @@ test('the tokens and the check of meeko dev follow the local imports of the shee
 	assert.deepEqual(warnings, [], 'main.css reaches UI through ui.css')
 	const transform = vite.find((plugin) => plugin.name === 'meeko-ui:tokens').transform.handler
 	const { code } = transform("@import 'tailwindcss';\n@import './ui.css';\n", join(root, 'app', 'styles', 'main.css') + '?direct')
-	assert.match(code, /@import '\.\/ui\.css';\n+:root, :root\[data-theme\] \{\n {2}--ui-color-primary: var\(--pill\);/)
+	assert.match(code, /@import '\.\/ui\.css';\n+:root, :root\[data-theme\], \[data-theme\] \{\n {2}--ui-color-primary: var\(--pill\);/)
 	await writeFile(join(root, 'app', 'styles', 'ui.css'), '.nothing {}\n')
 	await ui.setup({}, { rootDir: root, dev: true, addComponentsDir() {}, addStylesheet() {}, addAutoImports() {}, addPlugin() {}, addVitePlugin() {}, addPublicFile() {}, addHead() {}, warn: (message) => warnings.push(message) })
 	assert.match(warnings[0] ?? '', /no importa @meekojs\/ui/, 'and it still warns when nothing reaches UI')

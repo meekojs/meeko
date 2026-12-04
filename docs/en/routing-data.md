@@ -1,5 +1,5 @@
 ---
-source-hash: 96430c5a6e12cbc4dd8c6db73f96ae9f0eec8d6eda875068a0fb25b01c21d7ef
+source-hash: 230dc2a94c9bfb7ae635cb783b022e0c2c525bb1a3c6369f02b3752325914ace
 ---
 
 # Data and rendering
@@ -59,6 +59,8 @@ In `client`, the loader reaches the browser and cannot use secrets or server ser
 ## Streaming SSR (`render: "stream"`)
 
 Use `defer()` for secondary data that can arrive after the initial HTML. Keep decisions about redirects, headers and indexable content in critical data. A proxy that buffers the whole response can cancel the benefit of streaming. [See protocol, cancellation and proxies](routing-data-reference.md#streaming-ssr-render-stream).
+
+Since `1.15`, `earlyHead: true` sends the start of the `<head>` (stylesheets and module preloads) before running the loader, in exchange for fixing the `200` status and the headers earlier. [See what changes for redirects and errors](routing-data-reference.md#sending-the-head-before-the-loader-earlyhead).
 
 ## SSR page caching
 

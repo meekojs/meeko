@@ -127,15 +127,17 @@ function builtins(root: string): AutoImport[] {
 		{ name: 'useNavigation', imported: 'useNavigation', file: '@meekojs/meeko/framework', specifier: '@meekojs/meeko/framework', scope: 'shared', typeOnly: false, component: false },
 		...['useState', 'href', 'useRoute', 'definePage', 'defineGroup', 'defineRouteMiddleware', 'definePlugin'].map((name): AutoImport => ({ name, imported: name, file: '@meekojs/meeko/framework', specifier: '@meekojs/meeko/framework', scope: 'shared', typeOnly: false, component: false })),
 		// Form and storage run in app component setup on both SSR and hydration; no server/ or shared/ autoimport.
-		...['useForm', 'useStorage', 'useHead', 'useSeoMeta', 'useTheme', 'useLayout'].map((name): AutoImport => ({ name, imported: name, file: '@meekojs/meeko/framework', specifier: '@meekojs/meeko/framework', scope: 'app', typeOnly: false, component: false, browserCode: true })),
+		...['useForm', 'useField', 'useFieldArray', 'useStorage', 'useHead', 'useSeoMeta', 'useTheme', 'useLayout', 'useAuth'].map((name): AutoImport => ({ name, imported: name, file: '@meekojs/meeko/framework', specifier: '@meekojs/meeko/framework', scope: 'app', typeOnly: false, component: false, browserCode: true })),
 		// Since 1.10: programmatic navigation and search params as state, for browser code of app/.
 		...['navigate', 'useSearchParam'].map((name): AutoImport => ({ name, imported: name, file: '@meekojs/meeko/framework', specifier: '@meekojs/meeko/framework', scope: 'app', typeOnly: false, component: false, browserCode: true })),
-		...['Form', 'FormField', 'FormSubmission'].map((name): AutoImport => ({ name, imported: name, file: '@meekojs/meeko/framework', specifier: '@meekojs/meeko/framework', scope: 'app', typeOnly: true, component: false, browserCode: true })),
+		...['Form', 'FormField', 'FormSubmission', 'FieldArray', 'FieldRow'].map((name): AutoImport => ({ name, imported: name, file: '@meekojs/meeko/framework', specifier: '@meekojs/meeko/framework', scope: 'app', typeOnly: true, component: false, browserCode: true })),
 		{ name: 'ResolvedComponent', imported: 'ResolvedComponent', file: '@meekojs/meeko', specifier: '@meekojs/meeko', scope: 'app', typeOnly: true, component: false, browserCode: true },
 		// The definitions of server/ (contract discovery reads the call by name, not by its import).
 		...['defineApiRoute', 'defineRpc', 'defineServerMiddleware', 'defineSocketChannel', 'defineServerRuntime'].map((name): AutoImport => ({ name, imported: name, file: '@meekojs/meeko/server', specifier: '@meekojs/meeko/server', scope: 'server', typeOnly: false, component: false })),
 		// Since 1.7, for `<script server>` (also inside the route options), `*.route.ts` sidecars and server/.
 		{ name: 'defer', imported: 'defer', file: '@meekojs/meeko/framework', specifier: '@meekojs/meeko/framework', scope: 'server', typeOnly: false, component: false },
+		// Since 1.15, the user of the request in <script server>, server route middleware and server/.
+		...['getAuth', 'requireUser'].map((name): AutoImport => ({ name, imported: name, file: '@meekojs/meeko/framework', specifier: '@meekojs/meeko/framework', scope: 'server', typeOnly: false, component: false })),
 		// Since 1.6, for app/middleware/*.server.ts: route middleware that only runs on the server.
 		{ name: 'defineServerRouteMiddleware', imported: 'defineServerRouteMiddleware', file: '@meekojs/meeko/framework', specifier: '@meekojs/meeko/framework', scope: 'server', typeOnly: false, component: false },
 		{ name: 'ApiError', imported: 'ApiError', file: '@meekojs/meeko/server', specifier: '@meekojs/meeko/server', scope: 'server', typeOnly: false, component: false, alsoType: true },
@@ -168,7 +170,7 @@ function builtins(root: string): AutoImport[] {
  * the project's own export wins, instead of making the name ambiguous. `useApiMutation` comes from
  * the generated clients; the others, from `@meekojs/meeko/framework`.
  */
-const yieldingBuiltins: ReadonlySet<string> = new Set(['useRoute', 'useForm', 'useStorage', 'useApiMutation', 'useHead', 'useSeoMeta', 'useTheme', 'useId', 'createId', 'useLayout', 'defineGroup', 'defineServerRouteMiddleware', 'createRoot', 'useNavigation', 'navigate', 'useSearchParam', 'defer', 'ClientError', 'isClientError', 'invalidate', 'Form', 'FormField', 'FormSubmission', ...coreTypes, ...frameworkTypes])
+const yieldingBuiltins: ReadonlySet<string> = new Set(['useRoute', 'useForm', 'useField', 'useFieldArray', 'useStorage', 'useApiMutation', 'useHead', 'useSeoMeta', 'useTheme', 'useId', 'createId', 'useLayout', 'defineGroup', 'defineServerRouteMiddleware', 'createRoot', 'useNavigation', 'navigate', 'useSearchParam', 'defer', 'ClientError', 'isClientError', 'invalidate', 'useAuth', 'getAuth', 'requireUser', 'Form', 'FormField', 'FormSubmission', 'FieldArray', 'FieldRow', ...coreTypes, ...frameworkTypes])
 
 /** `api`, `rpc`, `socket`… of `.meeko/generated/clients.client.ts` or `clients.server.ts`. */
 export function isGeneratedClient(file: string): boolean {

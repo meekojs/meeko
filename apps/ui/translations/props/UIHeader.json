@@ -1,0 +1,38 @@
+{
+	"brand": {
+		"es": "Marca; el snippet `brand` la sustituye.",
+		"en": "The brand; the `brand` snippet replaces it."
+	},
+	"items": {
+		"es": "Enlaces principales; el snippet `nav` los sustituye en pantallas anchas.",
+		"en": "Main links; the `nav` snippet replaces them on wide screens."
+	},
+	"current": {
+		"es": "Ruta actual, para marcar el enlace con `aria-current=\"page\"`.",
+		"en": "Current path, to mark its link with `aria-current=\"page\"`."
+	},
+	"label": {
+		"es": "`aria-label` de la navegación.",
+		"en": "`aria-label` of the navigation."
+	},
+	"menuLabel": {
+		"es": "`aria-label` del botón del menú en pantallas estrechas.",
+		"en": "`aria-label` of the menu button on narrow screens."
+	},
+	"sticky": {
+		"es": "Se queda fija arriba al desplazarse; `true` por defecto.",
+		"en": "Stays fixed at the top while scrolling; `true` by default."
+	},
+	"size": {
+		"es": "Ancho máximo del contenido, como en `<UIContainer>`; `\"2xl\"` por defecto, el de `<UIPage>`.",
+		"en": "Maximum width of the content, as in `<UIContainer>`; `\"2xl\"` by default, the one of `<UIPage>`."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	},
+	"surface": {
+		"es": "Superficie de un color cualquiera (un color CSS: `#0f172a`, `oklch(…)`, `var(--marca)`): la barra y el menú pasan a ser un sólido de ese color, con el texto que más contraste le da, y sus enlaces, botones y campos toman colores derivados de él. Sin ella la barra pinta la superficie de su contexto (la de la página) y el menú es una superficie elevada. Va en `--ui-surface-source`, con la clase `ui-surface`.",
+		"en": "Surface of any color (a CSS color: `#0f172a`, `oklch(…)`, `var(--brand)`): the bar and the menu become a solid of that color, with the text that contrasts with it most, and their links, buttons and fields take colors derived from it. Without it the bar paints the surface of its context (the page's) and the menu is a raised surface. It goes in `--ui-surface-source`, with the `ui-surface` class."
+	}
+}

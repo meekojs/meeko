@@ -518,8 +518,6 @@ Para interceptar HTTP en el servidor antes del handler de página o API/RPC, col
 
 ```ts
 // server/middleware/10-request-header.ts
-import { defineServerMiddleware } from '@meekojs/meeko/server'
-
 export default defineServerMiddleware(async (request, next) => {
 	const response = await next()
 	const headers = new Headers(response.headers)
@@ -534,7 +532,7 @@ export default defineServerMiddleware(async (request, next) => {
 
 El middleware de servidor no tiene `RequestContext`: para la IP del cliente use `clientAddress(request)` (desde `1.7`), que aplica `MEEKO_TRUST_PROXY` como `context.clientAddress` y `rateLimit`; nunca lea `X-Forwarded-For` a mano (véase [IP del cliente tras un proxy](framework-auth.md#ip-del-cliente-tras-un-proxy)).
 
-Este pipeline envuelve páginas SSR y `/api` y `/_meeko/rpc`; los assets estáticos, el servidor de desarrollo Vite y los upgrades WebSocket tienen sus propios handlers. Los archivos `*.test.ts`, `*.spec.ts`, `*.d.ts` y `*.client.ts` se excluyen. El descubrimiento automático de middleware se limita por ahora al proyecto raíz: los layers aportan rutas, autoimports y plugins, pero sus carpetas `app/middleware` y `server/middleware` no participan. Un módulo añade middleware de servidor con `meeko.addServerMiddleware`, que se ejecuta antes que el del proyecto (véase [Módulos](framework-configuration.md#módulos)). Editar un archivo de middleware existente invalida módulos y recarga el navegador en desarrollo; al añadir o quitar uno, `meeko dev` recrea la aplicación sin reiniciar (véase [Configuración](framework-configuration.md#configuración)). `npm run check` comprueba los tipos en sus ámbitos respectivos.
+Este pipeline envuelve páginas SSR y `/api` y `/_meeko/rpc`; los assets estáticos, el servidor de desarrollo Vite y los upgrades WebSocket tienen sus propios handlers. Los archivos `*.test.ts`, `*.spec.ts`, `*.d.ts` y `*.client.ts` se excluyen. Desde `1.15`, el descubrimiento incluye el `server/middleware` de cada layer (y su `app/middleware`, para el middleware de ruta): los de los layers se ejecutan antes que los del proyecto, en el orden de las fuentes, y los archivos de cada carpeta por nombre (véase [Layers](framework-configuration.md#layers)). Un módulo añade middleware de servidor con `meeko.addServerMiddleware`, que se ejecuta antes que el de los layers y el del proyecto (véase [Módulos](framework-configuration.md#módulos)). Editar un archivo de middleware existente invalida módulos y recarga el navegador en desarrollo; al añadir o quitar uno, `meeko dev` recrea la aplicación sin reiniciar (véase [Configuración](framework-configuration.md#configuración)). `npm run check` comprueba los tipos en sus ámbitos respectivos.
 
 Los callbacks `onNavigationError` pueden devolver una promesa: si el observador falla, Meeko registra tanto el fallo del observador como el error de navegación original sin generar un rechazo sin manejar. Los observadores `onError` del servidor tampoco modifican la respuesta cuando lanzan o rechazan; el registro de respaldo incluye el `requestId` disponible y categorías de error, sin mensajes privados.
 

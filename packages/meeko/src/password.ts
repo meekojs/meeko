@@ -134,7 +134,6 @@ export async function hashPassword(password: string): Promise<string> {
  * @since 1.2.0
  * @example
  * ```ts
- * import { ApiError, defineApiRoute } from "@meekojs/meeko/server";
  * import { verifyPassword } from "@meekojs/meeko/password";
  *
  * export default defineApiRoute({

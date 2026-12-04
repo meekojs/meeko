@@ -1,0 +1,34 @@
+{
+	"label": {
+		"es": "Nombre accesible y etiqueta visible del editor.",
+		"en": "Accessible name and visible label of the editor."
+	},
+	"id": {
+		"es": "`id` del área de texto del modo código.",
+		"en": "`id` of the text area of the code mode."
+	},
+	"readonly": {
+		"es": "Se puede leer y seleccionar, pero no cambiar.",
+		"en": "It can be read and selected, but not changed."
+	},
+	"disabled": {
+		"es": "Como `readonly`, y además se ve deshabilitado.",
+		"en": "Like `readonly`, and it also looks disabled."
+	},
+	"describedBy": {
+		"es": "`id` del texto que describe el editor, como el de `<UIField>`.",
+		"en": "`id` of the text that describes the editor, like the one of `<UIField>`."
+	},
+	"placeholder": {
+		"es": "Texto del documento vacío, si no se quiere el de `ui.messages`.",
+		"en": "Text of the empty document, if you do not want the one of `ui.messages`."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `base`, `bar`, `label`, `tools`, `modes`, `mode`, `notice`, `surface`, `marker`, `markerText`, `markerLine`, `host`, `code`.",
+		"en": "Additional classes of each slot: `base`, `bar`, `label`, `tools`, `modes`, `mode`, `notice`, `surface`, `marker`, `markerText`, `markerLine`, `host`, `code`."
+	}
+}

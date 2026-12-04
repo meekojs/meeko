@@ -1,0 +1,45 @@
+{
+	"feedback": {
+		"title": "Feedback",
+		"description": "Alert, Toast, Empty and Skeleton: what the interface says when something happens, is missing or has not arrived yet.",
+		"props": "{name} props",
+		"messages": "The default texts are in <code>ui.messages.<language>.feedback</code> (see <theming>Theming</theming>). The types <code>UIAlertProps</code>, <code>UIToastProps</code>, <code>UIToastContext</code>, <code>UIEmptyProps</code> and <code>UISkeletonProps</code> are exported from <code>@meekojs/ui/runtime</code>.",
+		"alert": {
+			"intro": "A notice inside the page: <code>variant</code> chooses the treatment and <code>color</code>, its meaning. <code>danger</code> uses <code>role=\"alert\"</code>; the others, <code>note</code>. Choose <code>status</code> to announce a change, or <code>none</code> when it is already inside a live region.",
+			"infoTitle": "New version",
+			"infoText": "UI 1.8 uses the --ui-* tokens.",
+			"successTitle": "Changes saved",
+			"successText": "They are already published.",
+			"warningTitle": "Translation pending",
+			"warningText": "This page is not in English yet.",
+			"dangerTitle": "Could not publish",
+			"dangerText": "The database does not respond.",
+			"retry": "Retry",
+			"show": "Show the notice again",
+			"snippets": "It accepts the <code>default</code>, <code>icon</code> and <code>actions</code> snippets, and the <code>dismiss</code> event."
+		},
+		"toast": {
+			"intro": "A short notice floating over the page. It is a manual <code>popover</code>: it does not take the focus. <code>useToast()</code> is auto-imported and adds notices from a client action, never during SSR. It needs <app>UIApp</app> at the root.",
+			"saved": "Changes saved",
+			"failed": "Could not publish",
+			"notifySave": "Notify the save",
+			"notifyError": "Notify an error",
+			"closeAll": "Close all",
+			"propsCaption": "Options of toast.add and props of UIToast",
+			"api": "<code>add</code> returns an id for <code>remove(id)</code>; <code>clear()</code> closes them all. <code>UIToast</code> can also be used declaratively, with the <code>dismiss</code> event. <code>UIApp</code> paints the notice, not the place where you call <code>add()</code>: <code>color: 'auto'</code> resolves against the context of the application, not the surface it was called from. To carry a context, pass <code>surface</code> (a CSS color): the notice is a solid of that color."
+		},
+		"empty": {
+			"intro": "What shows when there is nothing. <code>inline</code> for a list, <code>panel</code> for a whole view.",
+			"title": "No projects",
+			"description": "Create the first one to start.",
+			"create": "Create project",
+			"noMatch": "No filter matches.",
+			"snippets": "It accepts the <code>default</code> and <code>actions</code> snippets."
+		},
+		"skeleton": {
+			"intro": "The shape of the content while it arrives. It announces the load once and respects reduced motion.",
+			"loading": "Loading",
+			"arrived": "The content has arrived."
+		}
+	}
+}

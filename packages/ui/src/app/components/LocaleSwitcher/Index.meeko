@@ -1,0 +1,42 @@
+<script lang="ts">
+	// <UILocaleSwitcher>: real links, so it works without JavaScript and crawlers follow them. The code is
+	// what shows; the name of the language is what a screen reader hears.
+	import type { UILinkTarget } from '../../types/navigation'
+	import type { UILocaleItem, UILocaleSwitcherProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { uiMessages } from '../../utils/messages'
+	import { linkTarget } from '../../utils/navigation'
+	import * as ItemLink from '../internal/ItemLink.meeko'
+	import { localeSwitcherTheme } from './theme'
+
+	const props = defineProps<UILocaleSwitcherProps>()
+
+	const theme = uiTheme('localeSwitcher', () => props)
+
+	const text = uiMessages().language
+
+	const target = (item: UILocaleItem): UILinkTarget => ({ ...linkTarget(item), hreflang: item.hreflang ?? item.code, lang: item.lang ?? item.code, title: item.title ?? item.label })
+
+	const classes = localeSwitcherTheme()
+</script>
+
+<template>
+	<nav
+		if:when="props.items.length > 1"
+		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
+		bind:aria-label="props.label ?? text.label"
+	>
+		<ItemLink
+			each:of="props.items"
+			each:as="item"
+			each:key="item.code"
+			bind:class="classes.link({ class: theme.ui.link })"
+			bind:link="target(item)"
+			bind:current="item.current ? 'page' : undefined"
+		>
+			<span aria-hidden="true">{item.code.toUpperCase()}</span>
+			<span class="sr-only">{item.label}</span>
+		</ItemLink>
+	</nav>
+</template>

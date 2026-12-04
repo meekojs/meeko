@@ -16,7 +16,7 @@ related:
   - "autoimport:useRpcMutation"
   - docs/framework.md#api-y-rpc
   - docs/framework.md#valores-por-petición-locals
-source-hash: 76faecfa7a6b5fd5555200dc73f047b79a9983538db07c8c7e9c826695796a30
+source-hash: 59e4b388598f085c188e8134cadb156bace2842c5f8730d6a707769cc6b7cacf
 ---
 
 `defineRpc` declares an RPC procedure: the default export of `server/rpc/<ruta>.ts`. `server/rpc/orders/create.ts` is the `orders.create` procedure, called with `POST /_meeko/rpc/orders/create` and, from the application, with `rpc.orders.create(input)`, `useRpcQuery` or `useRpcMutation`, with its schemas' types.
@@ -39,9 +39,6 @@ export const orderSchema = v.object({ id: v.string(), item: v.string(), qty: v.n
 
 ```ts
 // server/rpc/orders/create.ts
-import { defineRpc } from "@meekojs/meeko/server";
-import { newOrder, orderSchema } from "../../../shared/schemas/orders";
-
 export default defineRpc({
   input: newOrder,
   output: orderSchema,
@@ -80,9 +77,7 @@ Since `1.8`, every call requires an allowed `Origin` even without a session yet;
 
 ```ts
 // server/rpc/auth/login.ts
-import { ApiError, defineRpc } from "@meekojs/meeko/server";
 import { verifyPassword } from "@meekojs/meeko/password";
-import { loginInput, loginOutput } from "../../../shared/schemas/auth";
 
 export default defineRpc({
   input: loginInput,
@@ -104,9 +99,6 @@ export default defineRpc({
 
 ```ts
 // server/rpc/orders/list.ts
-import { defineRpc } from "@meekojs/meeko/server";
-import { orderFilter, orderList } from "../../../shared/schemas/orders";
-
 export default defineRpc({
   input: orderFilter,
   output: orderList,
@@ -135,9 +127,6 @@ const create = useRpcMutation("orders.create");
 
 ```ts
 // server/rpc/profile/update.ts
-import { ApiError, defineRpc } from "@meekojs/meeko/server";
-import { profileInput, profileOutput } from "../../../shared/schemas/profile";
-
 export default defineRpc({
   input: profileInput,
   output: profileOutput,

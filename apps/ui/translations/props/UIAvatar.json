@@ -1,0 +1,38 @@
+{
+	"name": {
+		"es": "Nombre de la persona: da las iniciales y el nombre accesible.",
+		"en": "Name of the person: gives the initials and the accessible name."
+	},
+	"src": {
+		"es": "URL de la imagen; su `alt` es el nombre accesible.",
+		"en": "URL of the image; its `alt` is the accessible name."
+	},
+	"size": {
+		"es": "Lado, de `--ui-avatar-size-sm`, `-md` o `-lg`; `\"md\"` por defecto.",
+		"en": "Side, from `--ui-avatar-size-sm`, `-md` or `-lg`; `\"md\"` by default."
+	},
+	"variant": {
+		"es": "Tratamiento visual: `soft`, `solid`, `surface` u `outline`; `\"soft\"` por defecto.",
+		"en": "Visual treatment: `soft`, `solid`, `surface` or `outline`; `\"soft\"` by default."
+	},
+	"color": {
+		"es": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto` (el acento de la superficie en la que está); `\"primary\"` por defecto.",
+		"en": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` or `auto` (the accent of the surface it is on); `\"primary\"` by default."
+	},
+	"radius": {
+		"es": "Radio de la caja, de `none` a `full`; `\"full\"` (un círculo) por defecto.",
+		"en": "Radius of the box, from `none` to `full`; `\"full\"` (a circle) by default."
+	},
+	"label": {
+		"es": "Nombre accesible en lugar de `name`, por ejemplo «Tu cuenta».",
+		"en": "Accessible name instead of `name`, for example \"Your account\"."
+	},
+	"decorative": {
+		"es": "Lo oculta a los lectores de pantalla (`aria-hidden`), dentro de un control que ya tiene nombre.",
+		"en": "Hides it from screen readers (`aria-hidden`), inside a control that already has a name."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	}
+}

@@ -10,6 +10,11 @@ export interface HydrationPayload {
 	/** The payload renders `app/error.meeko` for a URL without a route; props are `{ status, message }`. */
 	error: boolean
 	render: PageRender
+	/**
+	 * The shell of a `render: "client"` route that a static build serves under any URL of the route:
+	 * rendered without parameters, search nor route middleware, which the browser runs.
+	 */
+	shell: boolean
 	props: Record<string, unknown>
 	state: Record<string, unknown>
 	sharedState: Record<string, unknown>
@@ -78,6 +83,7 @@ export function readPayload(value: unknown): HydrationPayload {
 	}
 	const render = parsed.render ?? 'ssr'
 	if (typeof render !== 'string' || !pageRenders.includes(render) || (error && render !== 'ssr')) throw new TypeError('Invalid Meeko page render mode')
+	if (parsed.shell !== undefined && (parsed.shell !== true || render !== 'client')) throw new TypeError('Invalid Meeko client shell')
 	let head: PageHead
 	try {
 		head = payloadHead((parsed.head ?? {}) as PageHead)
@@ -88,6 +94,7 @@ export function readPayload(value: unknown): HydrationPayload {
 		route: error ? '' : (parsed.route as string),
 		error,
 		render: render as PageRender,
+		shell: parsed.shell === true,
 		props: parsed.props,
 		state: parsed.state,
 		sharedState: parsed.sharedState ?? {},

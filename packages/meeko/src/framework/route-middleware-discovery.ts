@@ -177,34 +177,31 @@ export function extractRouteMiddlewareOptions(file: string, source: string): { r
 }
 
 /**
- * Descubre el middleware de ruta de `app/middleware` de un proyecto, también en subcarpetas, sin
- * ejecutarlo. Un archivo es global, como hasta `1.5`, salvo que exporte
- * `defineRouteMiddleware(fn, { global: false })`: entonces es un middleware con nombre, que las rutas
- * eligen con `middleware` en `definePage` o en un `+group.ts`. El nombre es la ruta del archivo sin
- * `.ts` ni el prefijo numérico de orden de cada parte (`10-auth.ts` es `"auth"`,
- * `admin/20-role.ts` es `"admin/role"`). Los `*.server.ts` son middleware de ruta de servidor, con
- * `defineServerRouteMiddleware` y la misma regla de nombres (`auth.server.ts` es `"auth"`). Se
- * excluyen `*.test.ts`, `*.spec.ts`, `*.d.ts` y `*.client.ts`.
+ * Opciones de {@link discoverRouteMiddleware}.
  *
- * @param projectRoot Carpeta que contiene `app/middleware`.
- * @returns Los archivos globales isomórficos y de servidor en orden de ejecución, y los middleware
- * con nombre de las dos clases.
- * @throws {Error} Si las opciones de un archivo no son un objeto literal, un middleware con nombre
- * no tiene un nombre válido, dos archivos dan el mismo nombre y uno de ellos es con nombre
- * (también `auth.ts` y `auth.server.ts`), o un `*.server.ts` no exporta por defecto un
- * `defineServerRouteMiddleware(...)`.
- * @since 1.6.0
+ * @since 1.15.0
  * @example
  * ```ts
  * import { discoverRouteMiddleware } from "@meekojs/meeko/build";
+ * import type { RouteMiddlewareDiscoveryOptions } from "@meekojs/meeko/build";
  *
- * const { global, named } = await discoverRouteMiddleware(process.cwd());
- * console.log(global.length, Object.keys(named)); // 1 ["auth", "admin/role"]
+ * const options: RouteMiddlewareDiscoveryOptions = { layers: ["/srv/app/layers/base"] };
+ * const middleware = await discoverRouteMiddleware("/srv/app", options);
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#middleware-de-rutas-y-servidor
  */
-export async function discoverRouteMiddleware(projectRoot: string): Promise<RouteMiddlewareDiscovery> {
-	const directory = resolve(projectRoot, 'app', 'middleware')
+export interface RouteMiddlewareDiscoveryOptions {
+	/**
+	 * Carpetas absolutas de los layers cuyo `app/middleware` se descubre también, en el orden de las
+	 * fuentes del proyecto (`extends`, `layers`, carpetas de `modules` y layers de módulos). Se
+	 * ejecutan antes que el middleware del proyecto; un middleware con nombre del proyecto gana al de
+	 * un layer con el mismo nombre y, entre layers, gana el del primero.
+	 */
+	readonly layers?: readonly string[]
+}
+
+/** The middleware of one source folder (the project or a layer), with no knowledge of the others. */
+async function discoverSource(sourceRoot: string): Promise<RouteMiddlewareDiscovery> {
+	const directory = resolve(sourceRoot, 'app', 'middleware')
 	const entries = (await scripts(directory))
 		.map((file) => ({ file, path: relative(directory, file).split(sep).join('/') }))
 		// The order of their module keys, as the server ran them before 1.6.
@@ -234,15 +231,73 @@ export async function discoverRouteMiddleware(projectRoot: string): Promise<Rout
 }
 
 /**
- * The name of each global route middleware of `projectRoot`, isomorphic or server, for the error
- * of a route that lists one.
+ * Descubre el middleware de ruta de `app/middleware` de un proyecto, también en subcarpetas, sin
+ * ejecutarlo. Un archivo es global, como hasta `1.5`, salvo que exporte
+ * `defineRouteMiddleware(fn, { global: false })`: entonces es un middleware con nombre, que las rutas
+ * eligen con `middleware` en `definePage` o en un `+group.ts`. El nombre es la ruta del archivo sin
+ * `.ts` ni el prefijo numérico de orden de cada parte (`10-auth.ts` es `"auth"`,
+ * `admin/20-role.ts` es `"admin/role"`). Los `*.server.ts` son middleware de ruta de servidor, con
+ * `defineServerRouteMiddleware` y la misma regla de nombres (`auth.server.ts` es `"auth"`). Se
+ * excluyen `*.test.ts`, `*.spec.ts`, `*.d.ts` y `*.client.ts`.
+ *
+ * Desde `1.15`, con `options.layers` suma el `app/middleware` de cada layer con las mismas reglas.
+ * Los globales (isomórficos y de servidor) van en el orden de las fuentes, primero los de cada layer
+ * y al final los del proyecto, y dentro de cada fuente por la ruta del archivo; ninguno sustituye a
+ * otro, aunque tengan la misma ruta. Los middleware con nombre se resuelven al revés: gana el del
+ * proyecto y, entre layers, el del primero, sea o no de servidor.
+ *
+ * @param projectRoot Carpeta que contiene `app/middleware`.
+ * @param options Desde `1.15`, las carpetas de los layers.
+ * @returns Los archivos globales isomórficos y de servidor en orden de ejecución, y los middleware
+ * con nombre de las dos clases.
+ * @throws {Error} Si las opciones de un archivo no son un objeto literal, un middleware con nombre
+ * no tiene un nombre válido, dos archivos de la misma carpeta de fuente dan el mismo nombre y uno de
+ * ellos es con nombre (también `auth.ts` y `auth.server.ts`), o un `*.server.ts` no exporta por
+ * defecto un `defineServerRouteMiddleware(...)`.
+ * @since 1.6.0
+ * @example
+ * ```ts
+ * import { discoverRouteMiddleware } from "@meekojs/meeko/build";
+ *
+ * const { global, named } = await discoverRouteMiddleware(process.cwd());
+ * console.log(global.length, Object.keys(named)); // 1 ["auth", "admin/role"]
+ * ```
+ * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#middleware-de-rutas-y-servidor
  */
-export function globalMiddlewareNames(projectRoot: string, discovery: RouteMiddlewareDiscovery): ReadonlyMap<string, string> {
-	const directory = resolve(projectRoot, 'app', 'middleware')
+export async function discoverRouteMiddleware(projectRoot: string, options: RouteMiddlewareDiscoveryOptions = {}): Promise<RouteMiddlewareDiscovery> {
+	const root = resolve(projectRoot)
+	const project = await discoverSource(root)
+	const layerRoots = [...new Set((options.layers ?? []).map((layer) => resolve(layer)))].filter((layer) => layer !== root)
+	if (!layerRoots.length) return project
+	const layers: RouteMiddlewareDiscovery[] = []
+	for (const layer of layerRoots) layers.push(await discoverSource(layer))
+	// Execution order: the layers in the order of the sources, then the project.
+	const named: Record<string, string> = {}
+	// Resolution order: the project, then the layers; the first source with a name keeps it.
+	for (const source of [project, ...layers]) {
+		for (const [name, file] of Object.entries(source.named)) if (!Object.hasOwn(named, name)) named[name] = file
+	}
+	return {
+		global: [...layers.flatMap((source) => source.global), ...project.global],
+		serverGlobal: [...layers.flatMap((source) => source.serverGlobal), ...project.serverGlobal],
+		named,
+	}
+}
+
+/**
+ * The name of each global route middleware of `projectRoot` and of its `layers`, isomorphic or
+ * server, for the error of a route that lists one. Each name is relative to the `app/middleware`
+ * of the source that holds the file; the project's wins over a layer's.
+ */
+export function globalMiddlewareNames(projectRoot: string, discovery: RouteMiddlewareDiscovery, layers: readonly string[] = []): ReadonlyMap<string, string> {
+	const directories = [projectRoot, ...layers].map((root) => resolve(root, 'app', 'middleware'))
 	const names = new Map<string, string>()
-	for (const file of [...discovery.global, ...discovery.serverGlobal]) {
-		const name = middlewareName(relative(directory, file).split(sep).join('/'))
-		if (!names.has(name)) names.set(name, file)
+	for (const directory of directories) {
+		for (const file of [...discovery.global, ...discovery.serverGlobal]) {
+			if (!file.startsWith(`${directory}${sep}`)) continue
+			const name = middlewareName(relative(directory, file).split(sep).join('/'))
+			if (!names.has(name)) names.set(name, file)
+		}
 	}
 	return names
 }

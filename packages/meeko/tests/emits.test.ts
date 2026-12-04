@@ -229,7 +229,7 @@ test('aria-* and data-* props and a rest of props reach the element in SSR and h
 		const root = window.document.createElement('main')
 		const html = component.renderToString({})
 		// Before 1.8 the rest carried onPress and bind threw MEEK113.
-		assert.match(html, /<button class="forward" aria-label="Guardar cambios" data-kind="primary" data-meeko="\d+"><!--mt\d+-->Guardar</)
+		assert.match(html, /<button class="forward" aria-label="Guardar cambios" data-kind="primary" data-meeko="\d+">Guardar</)
 		root.innerHTML = html
 		const button = root.querySelector('button.forward')!
 		const release = component.hydrate(root as unknown as Element, {})

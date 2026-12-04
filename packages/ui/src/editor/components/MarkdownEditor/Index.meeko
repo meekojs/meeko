@@ -1,0 +1,193 @@
+<script lang="ts">
+	import type { MarkdownEditorHandle } from '../../crepe'
+	import type { UIMarkdownEditorMode, UIMarkdownEditorProps } from './types'
+
+	import { uiTheme } from '../../../app/utils/defaults'
+	import { uiMessages } from '../../../app/utils/messages'
+	import { loadMarkdownEditor } from '../../load'
+	import { markdownEditorDisabled, markdownEditorMarkerLines, markdownEditorTheme } from './theme'
+
+	const props = defineProps<UIMarkdownEditorProps>()
+
+	const theme = uiTheme('markdownEditor', () => props)
+
+	const classes = markdownEditorTheme()
+
+	const value = defineModel<string>({ default: '' })
+
+	const mode = defineModel<UIMarkdownEditorMode>('mode', { default: 'visual' })
+
+	const snippets = defineSnippets<{ tools?: [] }>()
+
+	const host = useElementRef('host')
+
+	const labelId = useId()
+	const messages = uiMessages().markdownEditor
+	const locked = computed(() => Boolean(props.readonly || props.disabled))
+
+	// `loading` also fills the first paint: the server never loads Crepe. The surface has its height
+	// before and after it, so nothing moves when the editor arrives.
+	const state = signal<'failed' | 'loading' | 'ready' | 'unsafe'>('loading')
+	const mounted = signal(false)
+
+	let handle: MarkdownEditorHandle | null = null
+	/** What Crepe holds: when the model differs, somebody else wrote it. */
+	let held = ''
+	let generation = 0
+
+	async function close() {
+		const previous = handle
+		handle = null
+		await previous?.destroy()
+	}
+
+	async function open(text: string) {
+		const current = ++generation
+		state.value = 'loading'
+		held = text
+		try {
+			await close()
+			const element = host.value
+			if (!element || !loadMarkdownEditor) return
+			const { createMarkdownEditor } = await loadMarkdownEditor()
+			if (current !== generation) return
+			const created = await createMarkdownEditor(element, text, {
+				readonly: untrack(() => locked.value),
+				labelledBy: labelId,
+				describedBy: props.describedBy,
+				placeholder: props.placeholder ?? messages.placeholder,
+				texts: messages,
+				onChange(markdown) {
+					held = markdown
+					value.value = markdown
+				},
+			})
+			if (current !== generation) return void (await created.destroy())
+			handle = created
+			if (created.canSplice) {
+				state.value = 'ready'
+				return
+			}
+			// Saving would rewrite blocks nobody touched: this text is only safe as text.
+			await close()
+			state.value = 'unsafe'
+			mode.value = 'code'
+		} catch (error) {
+			if (current !== generation) return
+			console.error(error)
+			state.value = 'failed'
+			mode.value = 'code'
+		}
+	}
+
+	// Leaving the field is what comes before a click on «save»: the text has to be up to date by then.
+	const flush = () => void handle?.flush()
+
+	onMounted(() => {
+		mounted.value = true
+	})
+
+	effect(() => {
+		if (!mounted.value) return
+		const text = value.value
+		const visual = mode.value === 'visual'
+		untrack(() => {
+			if (!visual) return flush()
+			// The first time, after a failure, or with a text that somebody else wrote: Crepe has no way
+			// of taking a new document that keeps the bytes of the old one, so it starts over.
+			if (generation === 0 || (!handle && state.value !== 'loading') || text !== held) void open(text)
+		})
+	})
+
+	effect(() => {
+		const value = locked.value
+		untrack(() => handle?.setReadonly(value))
+	})
+
+	onCleanup(() => {
+		generation++
+		void close()
+	})
+</script>
+
+<template>
+	<div
+		bind:class="classes.base({ class: ['ui-markdown-editor', props.disabled ? markdownEditorDisabled.base : undefined, theme.ui.base, theme.class] })"
+		bind:data-mode="mode.value"
+		bind:data-state="state.value"
+	>
+		<div bind:class="classes.bar({ class: theme.ui.bar })">
+			<span
+				bind:class="classes.label({ class: theme.ui.label })"
+				bind:id="labelId"
+				>{props.label}</span
+			>
+			<div
+				if:when="snippets.tools"
+				bind:class="classes.tools({ class: theme.ui.tools })"
+			>
+				<render snippet="snippets.tools" />
+			</div>
+			<div
+				role="group"
+				bind:class="classes.modes({ class: theme.ui.modes })"
+				bind:aria-label="messages.mode"
+			>
+				<button
+					type="button"
+					bind:class="classes.mode({ class: theme.ui.mode })"
+					bind:aria-pressed="mode.value === 'visual' ? 'true' : 'false'"
+					on:click="() => (mode.value = 'visual')"
+					>{messages.visual}</button
+				>
+				<button
+					type="button"
+					bind:class="classes.mode({ class: theme.ui.mode })"
+					bind:aria-pressed="mode.value === 'code' ? 'true' : 'false'"
+					on:click="() => (mode.value = 'code')"
+					>{messages.code}</button
+				>
+			</div>
+		</div>
+		<p
+			if:when="state.value === 'unsafe' || state.value === 'failed'"
+			role="status"
+			bind:class="classes.notice({ class: theme.ui.notice })"
+			>{state.value === 'unsafe' ? messages.unsafe : messages.failed}</p
+		>
+		<div bind:class="classes.surface({ class: [props.disabled ? markdownEditorDisabled.surface : undefined, theme.ui.surface] })">
+			<div
+				if:when="mode.value === 'visual' && state.value === 'loading'"
+				role="status"
+				bind:class="classes.marker({ class: theme.ui.marker })"
+			>
+				<span bind:class="classes.markerText({ class: theme.ui.markerText })">{messages.loading}</span>
+				<span
+					each:of="markdownEditorMarkerLines"
+					each:as="width"
+					each:key="width"
+					aria-hidden="true"
+					bind:class="classes.markerLine({ class: [width, theme.ui.markerLine] })"
+				/>
+			</div>
+			<div
+				ref:host
+				bind:class="classes.host({ class: theme.ui.host })"
+				bind:hidden="mode.value !== 'visual' || state.value === 'loading'"
+				on:focusout="flush"
+			/>
+			<textarea
+				if:when="mode.value === 'code'"
+				spellcheck="false"
+				autocapitalize="off"
+				model="value"
+				bind:class="classes.code({ class: theme.ui.code })"
+				bind:id="props.id"
+				bind:aria-labelledby="labelId"
+				bind:aria-describedby="props.describedBy"
+				bind:readonly="props.readonly"
+				bind:disabled="props.disabled"
+			/>
+		</div>
+	</div>
+</template>

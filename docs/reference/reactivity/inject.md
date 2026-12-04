@@ -23,7 +23,6 @@ Se exporta desde `@meekojs/meeko` y se autoimporta en las aplicaciones del frame
 ```html
 <!-- app/components/ThemeBadge.meeko -->
 <script lang="ts">
-import { themeKey } from "../composables/theme";
 const theme = inject(themeKey); // Signal<"light" | "dark">
 </script>
 
@@ -109,7 +108,6 @@ El render falla con `Error: Missing Meeko context: theme`. Publica el valor en u
 ```html good
 <!-- app/layouts/default.meeko -->
 <script lang="ts">
-import { themeKey } from "../composables/theme";
 provide(themeKey, signal<"light" | "dark">("light"));
 </script>
 ```

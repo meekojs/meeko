@@ -1,0 +1,50 @@
+{
+	"caption": {
+		"es": "Nombre visible y accesible de la tabla.",
+		"en": "Visible and accessible name of the table."
+	},
+	"class": {
+		"es": "Clases adicionales de la `<table>`; las del contenedor que la desplaza van en `ui.base`.",
+		"en": "Additional classes of the `<table>`; those of the container that scrolls it go in `ui.base`."
+	},
+	"rows": {
+		"es": "Filas de datos.",
+		"en": "Data rows."
+	},
+	"density": {
+		"es": "Densidad de celdas.",
+		"en": "Density of the cells."
+	},
+	"columns": {
+		"es": "Columnas correlacionadas con la fila.",
+		"en": "Columns correlated with the row."
+	},
+	"emptyText": {
+		"es": "Texto sin filas.",
+		"en": "Text without rows."
+	},
+	"layout": {
+		"es": "Layout nativo o subgrid progresivo.",
+		"en": "Native layout or progressive subgrid."
+	},
+	"hideCaption": {
+		"es": "Oculta el título a la vista, cuando un encabezado ya lo dice; sigue nombrando la tabla y su región.",
+		"en": "Hides the title from view, when a heading already says it; it still names the table and its region."
+	},
+	"rowKey": {
+		"es": "Identidad estable de cada fila.",
+		"en": "Stable identity of each row."
+	},
+	"gridColumns": {
+		"es": "Plantilla de columnas para el layout grid.",
+		"en": "Column template for the grid layout."
+	},
+	"hideHeader": {
+		"es": "Oculta la fila de cabeceras.",
+		"en": "Hides the row of headers."
+	},
+	"surface": {
+		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): la tabla es un sólido de ese color, con el texto que más contraste le da. Sustituye a la superficie neutra. Va en `--ui-surface-source`, con la clase `ui-surface`.",
+		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`): the table is a solid of that color, with the text that contrasts with it most. It replaces the neutral surface. It goes in `--ui-surface-source`, with the `ui-surface` class."
+	}
+}

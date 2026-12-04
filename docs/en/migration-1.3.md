@@ -1,5 +1,5 @@
 ---
-source-hash: efea4ba256aa40b85f4bac52eb357cc7c1c73e55570df46d26efa5a826a2ce6a
+source-hash: 1df0aec10cf70db82034b5e9dd4ae5bcd95a2ba542b7d9b9a275ef14c44e8e16
 ---
 
 # Upgrade from 1.2 to 1.3
@@ -79,7 +79,7 @@ See [Trusted HTML](api.md#trusted-html-trustedhtml-and-trusthtml).
 A component's `<script>` and template run in SSR and in the browser; `<script server>` and `*.route.ts` sidecars run only on the server. `meeko check`, `meeko build` (also the Vite plugin in `meeko dev`) and the editor now identify every API used where it does not exist, with a message stating where it is used:
 
 - **`MEEK108` error.** In `<script>` or the template: a server auto-import (`defineApiRoute`, `defineRpc`, `defineServerMiddleware`, `defineSocketChannel`, `defineServerRuntime`, `ApiError` or one from `server/utils`, `imports.serverDirs` or a `*.server.ts`), a value import from `@meekojs/meeko/server` or `/cloudflare`, or an import from `server/` or a `*.server.*` module. In `<script server>`: a component macro (`defineProps`, `defineEmits`, `defineExpose`, `defineModel`, `defineSnippets`, `useElementRef`) and `onMounted`. All of this already failed before `1.3` (the auto-import did not resolve in the browser bundle, `/server` and `/cloudflare` throw when loaded there, importing `server/` stopped `meeko build`); the error now arrives earlier, on its line. Request data with `useApi` or `useRpcQuery`, or move the code to `<script server>`.
-- **`MEEK109` warning.** In `<script>` or the template: `definePage`, which does not configure the route there, and value imports from `@meekojs/meeko/node`, `/bun`, `/deno`, `/password` or `/build`, whose functions only work on the server. That code compiles and loads, so it is a warning; it is deprecated and will be an error in `2.0`.
+- **`MEEK109` warning.** In `<script>` or the template: `definePage`, which does not configure the route there, and value imports from `@meekojs/meeko/node`, `/bun`, `/deno`, `/password`, `/auth` or `/build`, whose functions only work on the server. That code compiles and loads, so it is a warning; it is deprecated and will be an error in `2.0`.
 - `usePage`, `redirect` and `notFound` without imports in `<script>` produce `MEEK073`, as they already did when imported.
 
 `import type` remains allowed in all cases, and a component inside `server/` (an email template, for example) can use everything. The build and `meeko dev` only apply `MEEK108` to the browser bundle, so a component outside `server/` importing only server code still compiles; `meeko check` and the editor, which do not know the import graph, check it as browser code: place it in `server/` for them to accept it.

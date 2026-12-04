@@ -11,18 +11,28 @@
 /** @typedef {import('./types/protocol.js').DevtoolsSnapshot} DevtoolsSnapshot */
 /** @typedef {import('./types/protocol.js').DevtoolsValue} DevtoolsValue */
 /** @typedef {import('./types/protocol.js').DevtoolsCommandResult} DevtoolsCommandResult */
-/** @typedef {'select'|'highlight'|'setBreakpoint'|'setSignal'} DevtoolsCommand */
+/** @typedef {import('./types/protocol.js').DevtoolsForm} DevtoolsForm */
+/** @typedef {import('./types/protocol.js').DevtoolsFormMode} DevtoolsFormMode */
+/** @typedef {import('./types/protocol.js').DevtoolsFormOutcome} DevtoolsFormOutcome */
+/** @typedef {'select'|'highlight'|'setBreakpoint'|'setSignal'|'validateForm'|'resetForm'} DevtoolsCommand */
 
 /** Única versión del protocolo que entiende esta extensión. */
 /** @type {import('./types/protocol.js').DevtoolsProtocolVersion} */
 export const SUPPORTED_PROTOCOL_VERSION = 1
 
 /** @type {ReadonlySet<string>} */
-const commands = new Set(['select', 'highlight', 'setBreakpoint', 'setSignal'])
+const commands = new Set(['select', 'highlight', 'setBreakpoint', 'setSignal', 'validateForm', 'resetForm'])
 /** @type {ReadonlySet<string>} */
 const eventKinds = new Set(/** @type {DevtoolsEventKind[]} */ (['mount', 'unmount', 'signal', 'breakpoint', 'select', 'hmr', 'navigation', 'data']))
 /** @type {ReadonlySet<string>} */
 const readKinds = new Set(/** @type {DevtoolsReadKind[]} */ (['text', 'attribute', 'computed', 'if', 'each', 'prop']))
+/** @type {ReadonlySet<string>} */
+const formModes = new Set(/** @type {DevtoolsFormMode[]} */ (['submit', 'blur', 'change']))
+/** @type {ReadonlySet<string>} */
+const outcomeStatuses = new Set(['ok', 'invalid', 'error', 'skipped'])
+/** Límites de lo que el panel acepta de un formulario: un runtime defectuoso no debe bloquearlo. */
+const maxFormPaths = 200
+const maxFormText = 500
 
 /** Produce una expresión fija que devuelve datos serializables de la página. */
 export function snapshotExpression() {
@@ -34,7 +44,7 @@ export function snapshotExpression() {
  * Los argumentos se codifican como JSON y el resultado siempre es `{ ok, error? }`.
  * @template {DevtoolsCommand} K
  * @param {K} command
- * @param {Parameters<DevtoolsHook[K]>} args
+ * @param {Parameters<NonNullable<DevtoolsHook[K]>>} args
  */
 export function commandExpression(command, args) {
 	if (!commands.has(command)) throw new TypeError('Unknown Meeko DevTools command')
@@ -112,6 +122,80 @@ function normalizeWrite(value) {
 	return { kind: 'assignment', file: write.file, line: /** @type {number} */ (write.line), column: /** @type {number} */ (write.column), expression: write.expression }
 }
 
+/** @param {unknown} value @returns {string[]} */
+function stringList(value) {
+	return Array.isArray(value) ? value.filter((item) => typeof item === 'string').slice(0, maxFormPaths) : []
+}
+
+/** @param {unknown} value */
+function count(value) {
+	return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : 0
+}
+
+/** Un mapa de rutas a listas de textos, sin heredar de `Object.prototype` (una ruta puede llamarse `__proto__`). @param {unknown} value @returns {Record<string, string[]>} */
+function textListMap(value) {
+	/** @type {Record<string, string[]>} */
+	const result = Object.create(null)
+	if (!value || typeof value !== 'object' || Array.isArray(value)) return result
+	for (const [path, list] of Object.entries(value).slice(0, maxFormPaths)) result[path] = stringList(list).map((text) => text.slice(0, maxFormText))
+	return result
+}
+
+/**
+ * Acepta un formulario de `DevtoolsInstance.forms`; descarta lo que no tiene ID.
+ * @param {unknown} value
+ * @returns {DevtoolsForm | null}
+ */
+function normalizeForm(value) {
+	if (!value || typeof value !== 'object') return null
+	const raw = /** @type {Record<string, unknown>} */ (value)
+	if (typeof raw.id !== 'string' || !raw.id) return null
+	/** @type {Record<string, DevtoolsFormMode>} */
+	const fieldValidateOn = Object.create(null)
+	if (raw.fieldValidateOn && typeof raw.fieldValidateOn === 'object' && !Array.isArray(raw.fieldValidateOn)) {
+		for (const [path, mode] of Object.entries(raw.fieldValidateOn).slice(0, maxFormPaths)) if (typeof mode === 'string' && formModes.has(mode)) fieldValidateOn[path] = /** @type {DevtoolsFormMode} */ (mode)
+	}
+	const outcome = /** @type {Record<string, unknown> | null} */ (raw.lastOutcome && typeof raw.lastOutcome === 'object' ? raw.lastOutcome : null)
+	/** @type {DevtoolsFormOutcome | null} */
+	let lastOutcome = null
+	if (outcome && typeof outcome.status === 'string' && outcomeStatuses.has(outcome.status)) {
+		lastOutcome = { status: /** @type {DevtoolsFormOutcome['status']} */ (outcome.status) }
+		if (typeof outcome.message === 'string' && outcome.message) lastOutcome.message = outcome.message.slice(0, maxFormText)
+	}
+	/** @type {DevtoolsForm} */
+	const form = {
+		id: raw.id,
+		label: typeof raw.label === 'string' && raw.label ? raw.label : raw.id,
+		values: jsonValue(raw.values),
+		messages: textListMap(raw.messages),
+		error: typeof raw.error === 'string' ? raw.error.slice(0, maxFormText) : null,
+		touched: stringList(raw.touched),
+		dirty: stringList(raw.dirty),
+		submitCount: count(raw.submitCount),
+		validating: raw.validating === true,
+		submitting: raw.submitting === true,
+		pending: raw.pending === true,
+		submitted: raw.submitted === true,
+		lastOutcome,
+		validateOn: typeof raw.validateOn === 'string' && formModes.has(raw.validateOn) ? /** @type {DevtoolsFormMode} */ (raw.validateOn) : 'submit',
+		fieldValidateOn,
+		arrays: textListMap(raw.arrays),
+	}
+	if (typeof raw.action === 'string') form.action = raw.action.slice(0, maxFormText)
+	return form
+}
+
+/**
+ * Los formularios de una instancia, o `undefined` si el runtime no los envía (anterior a 1.15) o no hay ninguno.
+ * @param {unknown} value
+ * @returns {DevtoolsForm[] | undefined}
+ */
+function normalizeForms(value) {
+	if (!Array.isArray(value)) return undefined
+	const forms = value.map(normalizeForm).filter((form) => form !== null)
+	return forms.length > 0 ? /** @type {DevtoolsForm[]} */ (forms) : undefined
+}
+
 /**
  * Acepta sólo el contrato serializable esperado por el panel en la versión admitida.
  * @param {unknown} value
@@ -128,6 +212,7 @@ export function normalizeSnapshot(value) {
 		if (!entry || typeof entry !== 'object') continue
 		const item = /** @type {Record<string,unknown>} */ (entry)
 		if (typeof item.id !== 'string' || typeof item.name !== 'string') continue
+		const forms = normalizeForms(item.forms)
 		instances.push({
 			id: item.id,
 			componentId: typeof item.componentId === 'string' ? item.componentId : '',
@@ -139,6 +224,7 @@ export function normalizeSnapshot(value) {
 			childIds: Array.isArray(item.childIds) ? item.childIds.filter((id) => typeof id === 'string') : [],
 			status: 'hydrated',
 			breakpoint: item.breakpoint === true,
+			...(forms ? { forms } : {}),
 		})
 	}
 	/** @type {DevtoolsEvent[]} */
@@ -212,6 +298,21 @@ export function readKindLabel(read) {
 /** Texto del origen de una escritura conocida. @param {DevtoolsWriteSite} write */
 export function writeLabel(write) {
 	return write.kind === 'devtools' ? 'Escrita desde DevTools' : `Escrita en ${write.file}:${write.line}:${write.column}`
+}
+
+/** Texto de cuándo valida un modo de `validateOn`. @param {DevtoolsFormMode} mode */
+export function formModeLabel(mode) {
+	/** @type {Record<DevtoolsFormMode, string>} */
+	const labels = { submit: 'al enviar', blur: 'al salir del campo', change: 'al cambiar' }
+	return labels[mode] ?? mode
+}
+
+/** Texto del resultado del último envío de un formulario. @param {DevtoolsFormOutcome | null} outcome */
+export function formOutcomeLabel(outcome) {
+	if (!outcome) return 'Sin envíos'
+	/** @type {Record<DevtoolsFormOutcome['status'], string>} */
+	const labels = { ok: 'Correcto', invalid: 'Datos no válidos', error: 'Error', skipped: 'Omitido' }
+	return `${labels[outcome.status] ?? outcome.status}${outcome.message ? `: ${outcome.message}` : ''}`
 }
 
 /** Agrupa las instancias por nombre y archivo del componente. */

@@ -17,7 +17,7 @@ function plain(status: number, message: string, headers: Record<string, string> 
 }
 
 /** The body as text, or `undefined` when it is longer than `limit` bytes. */
-async function boundedText(request: Request, limit: number): Promise<string | undefined> {
+export async function boundedText(request: Request, limit: number): Promise<string | undefined> {
 	const declared = Number(request.headers.get('content-length') ?? '0')
 	if (Number.isFinite(declared) && declared > limit) return undefined
 	if (!request.body) return ''

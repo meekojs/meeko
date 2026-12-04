@@ -107,7 +107,10 @@ test('the dashboard shows the overview, filters the sources, opens a detail and 
 
 	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
 	cleanups.push(() => browser.close())
-	const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+	// A Spanish reader, like the dashboard's own text: without a locale Chrome sends en-US, and the
+	// language suggestion of an English reader would float over the buttons the test clicks. That
+	// suggestion has its own scenario in i18n.e2e.mjs.
+	const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, locale: 'es-ES' })
 	await login(page, origin, account)
 	const errors = []
 	page.on('pageerror', (error) => errors.push(error.message))
@@ -120,7 +123,7 @@ test('the dashboard shows the overview, filters the sources, opens a detail and 
 	// Resumen: counts of the temporary schema, and its link to the edited sources.
 	await page.goto(origin, { waitUntil: 'networkidle' })
 	await hydrated()
-	assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), 'Resumen')
+	assert.equal((await page.getByRole('heading', { level: 1 }).textContent())?.trim(), 'Resumen')
 	const framework = page.getByRole('row', { name: /^Framework/ }).first()
 	assert.match((await framework.textContent()) ?? '', /2/)
 	assert.match((await page.getByRole('region', { name: 'Publicación' }).textContent()) ?? '', new RegExp(`#${second}`))

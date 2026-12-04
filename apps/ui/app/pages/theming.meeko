@@ -1,37 +1,82 @@
 <script lang="ts">
 	import * as AppearancePlayground from '../components/AppearancePlayground.meeko'
 	import * as AppearanceVariants from '../components/AppearanceVariants.meeko'
-	import { examples } from '../utils/examples'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+
+	// Tables that are not the props of a component: their rows live here, with the texts from the catalog.
+	const tokenRows = [
+		{ name: '--ui-color-bg / -bg-subtle', type: t('theming.tokens.color'), description: t('theming.tokens.bg') },
+		{ name: '--ui-color-surface / -surface-raised', type: t('theming.tokens.color'), description: t('theming.tokens.surface') },
+		{ name: '--ui-color-control / -hover / -active', type: t('theming.tokens.color'), description: t('theming.tokens.control') },
+		{ name: '--ui-color-text / -text-soft', type: t('theming.tokens.color'), description: t('theming.tokens.text') },
+		{ name: '--ui-color-border / -border-strong / -control-border', type: t('theming.tokens.color'), description: t('theming.tokens.border') },
+		{ name: '--ui-color-primary / -hover / -contrast', type: t('theming.tokens.color'), description: t('theming.tokens.primary') },
+		{ name: '--ui-color-primary-soft / -text / -border', type: t('theming.tokens.color'), description: t('theming.tokens.primarySoft') },
+		{ name: '--ui-color-danger / -soft / -border / -text', type: t('theming.tokens.color'), description: t('theming.tokens.danger') },
+		{ name: '--ui-font-size-xs … -6xl', type: 'rem', description: t('theming.tokens.fontSize') },
+		{ name: '--ui-space-* / --ui-radius-*', type: 'rem', description: t('theming.tokens.space') },
+		{ name: '--ui-control-height-sm / -md / -lg', type: 'rem', description: t('theming.tokens.controlHeight') },
+		{ name: '--ui-duration-* / --ui-ease-*', type: t('theming.tokens.time'), description: t('theming.tokens.duration') },
+	]
+	const keyRows = [
+		{ name: 'primary / primaryHover / onPrimary', type: 'string', description: t('theming.brand.primary') },
+		{ name: 'accentSoft / accentText', type: 'string', description: t('theming.brand.accent') },
+		{ name: 'surface / surfaceHover', type: 'string', description: t('theming.brand.surface') },
+		{ name: 'text / textSoft / muted', type: 'string', description: t('theming.brand.text') },
+		{ name: 'border / borderStrong', type: 'string', description: t('theming.brand.border') },
+		{ name: 'ring / danger', type: 'string', description: t('theming.brand.ring') },
+		{ name: 'font / radius', type: 'string', description: t('theming.brand.font') },
+		{ name: 'controlHeight / controlPadding', type: 'string', description: t('theming.brand.controlSize') },
+		{ name: 'controlWeight / controlFontSize', type: 'string', description: t('theming.brand.controlText') },
+	]
+	const equivalentRows = [
+		{ name: '.meeko-ui-button[data-variant]', type: 'class + variant', description: t('theming.classes.button') },
+		{ name: '.meeko-ui-badge / -badge-dot', type: 'ui.base / ui.dot', description: t('theming.classes.badge') },
+		{ name: '.meeko-ui-input / -textarea', type: 'class', description: t('theming.classes.input') },
+		{ name: '.meeko-ui-field-label / -error / -description', type: 'ui.label / ui.error / ui.description', description: t('theming.classes.field') },
+		{ name: '.meeko-ui-choice / -choice-content', type: 'ui.base / ui.content', description: t('theming.classes.choice') },
+		{ name: '.meeko-ui-card-header / -title / -body / -footer', type: 'ui.header / ui.title / ui.body / ui.footer', description: t('theming.classes.card') },
+		{ name: '.meeko-ui-table-scroll / .meeko-ui-table', type: 'ui.base / class', description: t('theming.classes.table') },
+		{ name: '.meeko-ui-modal-heading / -body / -footer', type: 'ui.heading / ui.body / ui.footer', description: t('theming.classes.modal') },
+		{ name: '.meeko-ui-alert-title / -description', type: 'ui.title / ui.description', description: t('theming.classes.alert') },
+		{ name: '.meeko-ui-page-main / -sidebar / -aside', type: 'ui.main / ui.sidebar / ui.aside', description: t('theming.classes.page') },
+		{ name: '.meeko-ui-header-nav / -actions', type: 'ui.nav / ui.actions', description: t('theming.classes.header') },
+		{ name: '.meeko-ui-command-row / -excerpt', type: 'ui.row / <small>', description: t('theming.classes.command') },
+		{ name: '.meeko-ui-tooltip / -tooltip-trigger', type: 'class / triggerClass', description: t('theming.classes.tooltip') },
+	]
 </script>
 
 <template>
 	<DocsPage
-		title="Temas y personalización"
-		description="Una sola fuente de diseño: tokens --ui-* para color, tamaño y forma, que puedes conectar con tu marca."
+		bind:title="t('theming.title')"
+		bind:description="t('theming.description')"
+		bind:locale="locale"
 	>
-		<h2 id="appearance">Motor de apariencia</h2>
+		<h2 id="appearance">{t('theming.appearance.title')}</h2>
 		<p>
-			Cada componente elige su aspecto con las props <code>variant</code> (el tratamiento) y <code>color</code> (el color semántico), más <code>size</code>, <code>radius</code> y <code>elevation</code> donde aplican: <code>UIButton</code>, <code>UICard</code>, <code>UIBadge</code>, <code>UIInput</code>, <code>UIAvatar</code>, <code>UIAlert</code> y <code>UIToast</code>, entre otros. Sus recetas (<code>buttonTheme</code>, <code>badgeTheme</code>, <code>inputTheme</code>…) se exportan desde <code>@meekojs/ui/theme</code>. Para crear las tuyas, importa <code>appearance()</code> de ahí y extiende su resultado en <code>defineTheme()</code>.
+			<DocsText key="theming.appearance.intro" />
 		</p>
 		<AppearanceVariants />
-		<AppearancePlayground />
+		<AppearancePlayground bind:english="locale === 'en'" />
 
-		<h2 id="theme">Claro, oscuro y sistema</h2>
+		<h2 id="theme">{t('theming.theme.title')}</h2>
 		<p>
-			<code>theme</code>
-			pertenece al framework. Guarda la preferencia y aplica
-			<code>data-theme</code>
-			antes del primer pintado.
-			<a href="/theme-toggle">UIThemeToggle</a>
-			permite cambiarla, también sin JavaScript. Los tokens cambian solos: no escribas reglas por tema.
+			<DocsText
+				key="theming.theme.intro"
+				bind:links="{ toggle: '/theme-toggle' }"
+			/>
 		</p>
-		<h2 id="palette">La paleta</h2>
-		<p>Cada escala tiene 12 pasos: 1 y 2 para fondos, 3 a 5 para controles, 6 a 8 para bordes, 9 y 10 para sólidos, 11 y 12 para texto. El fondo es blanco puro en claro y negro puro en oscuro. El violeta es para la acción principal, el foco, la selección y lo activo: si todo es violeta, nada destaca.</p>
+		<h2 id="palette">{t('theming.palette.title')}</h2>
+		<p>{t('theming.palette.intro')}</p>
 		<h3 id="scale-primary"><code>--ui-color-primary-*</code></h3>
 		<div
 			class="docs-scale"
 			role="img"
-			aria-label="Escala primary, del paso 1 al 12"
+			bind:aria-label="t('theming.scale', { name: 'primary' })"
 		>
 			<span style="background: var(--ui-color-primary-1)" />
 			<span style="background: var(--ui-color-primary-2)" />
@@ -50,7 +95,7 @@
 		<div
 			class="docs-scale"
 			role="img"
-			aria-label="Escala surface, del paso 1 al 12"
+			bind:aria-label="t('theming.scale', { name: 'surface' })"
 		>
 			<span style="background: var(--ui-color-surface-1)" />
 			<span style="background: var(--ui-color-surface-2)" />
@@ -69,7 +114,7 @@
 		<div
 			class="docs-scale"
 			role="img"
-			aria-label="Escala info, del paso 1 al 12"
+			bind:aria-label="t('theming.scale', { name: 'info' })"
 		>
 			<span style="background: var(--ui-color-info-1)" />
 			<span style="background: var(--ui-color-info-2)" />
@@ -88,7 +133,7 @@
 		<div
 			class="docs-scale"
 			role="img"
-			aria-label="Escala success, del paso 1 al 12"
+			bind:aria-label="t('theming.scale', { name: 'success' })"
 		>
 			<span style="background: var(--ui-color-success-1)" />
 			<span style="background: var(--ui-color-success-2)" />
@@ -107,7 +152,7 @@
 		<div
 			class="docs-scale"
 			role="img"
-			aria-label="Escala warning, del paso 1 al 12"
+			bind:aria-label="t('theming.scale', { name: 'warning' })"
 		>
 			<span style="background: var(--ui-color-warning-1)" />
 			<span style="background: var(--ui-color-warning-2)" />
@@ -126,7 +171,7 @@
 		<div
 			class="docs-scale"
 			role="img"
-			aria-label="Escala danger, del paso 1 al 12"
+			bind:aria-label="t('theming.scale', { name: 'danger' })"
 		>
 			<span style="background: var(--ui-color-danger-1)" />
 			<span style="background: var(--ui-color-danger-2)" />
@@ -141,230 +186,99 @@
 			<span style="background: var(--ui-color-danger-11)" />
 			<span style="background: var(--ui-color-danger-12)" />
 		</div>
-		<h2 id="tokens">Tokens de uso</h2>
+		<h2 id="tokens">{t('theming.tokens.title')}</h2>
 		<p>
-			Lee el token de uso, no el paso:
-			<code>--ui-color-border</code>, no <code>--ui-color-surface-6</code>. Ningún hex, tamaño o fuente suelto: si te falta algo, se añade a UI. El contrato completo está en <code>packages/ui/DESIGN.md</code>.
+			<DocsText
+				key="theming.tokens.intro"
+				bind:links="{ colors: '/colors' }"
+			/>
 		</p>
 		<DocsCode
 			label="app/styles/main.css"
-			bind:code="examples.themeUse"
+			bind:code="code.themeUse"
 		/>
 		<DocsApi
-			caption="Tokens principales"
-			bind:rows="[
-				{ name: '--ui-color-bg / -bg-subtle', type: 'color', description: 'Fondo de la página y bandas discretas.' },
-				{ name: '--ui-color-surface / -surface-raised', type: 'color', description: 'Card, panel y tabla; popover y modal.' },
-				{ name: '--ui-color-control / -hover / -active', type: 'color', description: 'Fondo de un control y sus estados.' },
-				{ name: '--ui-color-text / -text-soft', type: 'color', description: 'Texto y texto secundario.' },
-				{ name: '--ui-color-border / -border-strong / -control-border', type: 'color', description: 'Separadores, bordes discretos y borde de un campo con 3:1 o más.' },
-				{ name: '--ui-color-primary / -hover / -contrast', type: 'color', description: 'Acción principal y texto sobre ella.' },
-				{ name: '--ui-color-primary-soft / -text / -border', type: 'color', description: 'Fondo activo discreto, con su texto y su borde. Badge, Alert, Toast y Avatar pintan con los pasos -3, -11 y -7 de la escala.' },
-				{ name: '--ui-color-danger / -soft / -border / -text', type: 'color', description: 'La misma forma tienen info, success y warning.' },
-				{ name: '--ui-font-size-xs … -6xl', type: 'rem', description: 'Tamaños de texto: lectura en lg, controles en md, títulos de 2xl en adelante.' },
-				{ name: '--ui-space-* / --ui-radius-*', type: 'rem', description: 'Espacio en pasos de 0,25rem y radios de xs a xl.' },
-				{ name: '--ui-control-height-sm / -md / -lg', type: 'rem', description: 'Altos de los controles, que crecen solos con un puntero táctil.' },
-				{ name: '--ui-duration-* / --ui-ease-*', type: 'tiempo', description: 'Movimiento: fast para color, base y slow para un panel.' },
-			]"
+			bind:caption="t('theming.tokens.caption')"
+			bind:rows="tokenRows"
 		/>
-		<h2 id="scale">Escala fluida</h2>
+		<h2 id="scale">{t('theming.fluid.title')}</h2>
 		<p>
-			La interfaz crece con la pantalla en un solo sitio, la base global: 16 px hasta 1440, 18 px a 2560 y 21 px a 3840, siempre a partir del tamaño de letra del navegador. Todos los tokens están en
-			<code>rem</code>, así que crecen a la vez. Lo que se escribe en
-			<code>px</code>
-			no crece.
-			<code>{'ui: { base: false }'}</code>
-			quita la base, y con ella la escala.
+			<DocsText key="theming.fluid.intro" />
 		</p>
-		<h2 id="brand">Tu marca</h2>
+		<h2 id="brand">{t('theming.brand.title')}</h2>
 		<p>
-			Los tokens de UI llegan con
-			<code>@import '@meekojs/ui'</code>
-			en tu
-			<code>app/styles/main.css</code>, y las reglas que escribes después de los imports ganan: sobrescribe los pasos de una escala y todo lo que los lee cambia con ellos.
+			<DocsText key="theming.brand.intro" />
 		</p>
 		<DocsCode
 			label="app/styles/main.css"
-			bind:code="examples.themeCss"
+			bind:code="code.themeCss"
 		/>
-		<h3 id="semantic-color">Cambiar un color semántico</h3>
+		<h3 id="semantic-color">{t('theming.brand.semanticTitle')}</h3>
 		<p>
-			Cada color semántico (<code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>, <code>warning</code> y <code>danger</code>) lee los doce pasos de su escala,
-			<code>--ui-color-primary-1</code>
-			a
-			<code>-12</code>, y su texto de contraste, <code>--ui-color-primary-contrast</code>. Para que lea otra escala, apunta esos pasos a ella. La entrada opcional
-			<code>@meekojs/ui/hues</code>
-			trae las escalas de Radix Colors, en claro y oscuro, como
-			<code>--color-crimson-1</code>
-			a
-			<code>-12</code>
-			y
-			<code>--color-crimson-contrast</code>. El selector
-			<code>:root[data-theme]</code>
-			hace que la regla gane también a los pasos del tema oscuro de UI; las escalas de Radix ya cambian solas con el tema.
+			<DocsText key="theming.brand.semantic" />
 		</p>
 		<DocsCode
 			label="app/styles/main.css"
-			bind:code="examples.themeColor"
+			bind:code="code.themeColor"
 		/>
 		<p>
-			Si tu web ya tiene sus variables,
-			<code>ui.tokens</code>
-			acepta valores CSS o referencias a ellas, y cada clave asigna los tokens
-			<code>--ui-*</code>
-			que le corresponden.
+			<DocsText key="theming.brand.uiTokens" />
 		</p>
 		<DocsCode
 			label="meeko.config.ts"
-			bind:code="examples.theme"
+			bind:code="code.theme"
 		/>
 		<DocsApi
-			caption="Claves de ui.tokens"
-			bind:rows="[
-				{ name: 'primary / primaryHover / onPrimary', type: 'string', description: '--ui-color-primary y el paso 9 de su escala, su hover y el paso 10, y el texto sobre ella.' },
-				{ name: 'accentSoft / accentText', type: 'string', description: 'Fondos y texto de estados activos: --ui-color-primary-soft y -text, y los pasos 3 y 11.' },
-				{ name: 'surface / surfaceHover', type: 'string', description: 'Superficies y controles, y sus estados.' },
-				{ name: 'text / textSoft / muted', type: 'string', description: 'Texto principal y secundario.' },
-				{ name: 'border / borderStrong', type: 'string', description: 'Separadores y contornos.' },
-				{ name: 'focus / danger', type: 'string', description: 'Foco de teclado y errores: danger asigna también los pasos 9 y 11 de su escala.' },
-				{ name: 'font / radius', type: 'string', description: 'Familia tipográfica y radio base.' },
-				{ name: 'controlHeight / controlPadding', type: 'string', description: 'Dimensiones de las acciones.' },
-				{ name: 'controlWeight / controlFontSize', type: 'string', description: 'Peso y tamaño de texto de las acciones.' },
-			]"
+			bind:caption="t('theming.brand.keysCaption')"
+			bind:rows="keyRows"
 		/>
-		<h2 id="classes">Clases de cada componente</h2>
+		<h2 id="classes">{t('theming.classes.title')}</h2>
 		<p>
-			Los componentes se pintan con clases de Tailwind 4, sin prefijo, que tu aplicación compila junto con las suyas en
-			<code>app/styles/main.css</code>. Esas clases leen los tokens, así que todo lo anterior también cambia los componentes. Para retocar uno concreto,
-			<code>class</code>
-			llega a su elemento raíz y la prop
-			<code>ui</code>
-			añade clases a cada parte, por el nombre de su slot;
-			<code>class</code>
-			equivale a
-			<code>ui.base</code>. Los nombres de los slots están en el tipo de props de cada componente, y el editor los completa. <code>UIButton</code>, <code>UILink</code>, <code>UIIconButton</code>, <code>UICopyButton</code>,
-			<code>UICard</code>
-			y
-			<code>UILinkCard</code>
-			fusionan
-			<code>class</code>
-			con Tailwind Merge: tu utilidad sustituye a la de la receta que fija la misma propiedad.
+			<DocsText key="theming.classes.intro" />
 		</p>
-		<DocsCode bind:code="examples.themeSlots" />
+		<DocsCode bind:code="code.themeSlots" />
 		<p>
-			En el resto, tus clases se suman a las del componente, sin quitar ninguna. Los estilos de UI siguen las capas de Tailwind: la base global va en
-			<code>ui-base</code>, justo encima del preflight; lo escrito a mano, en <code>components</code>, y las utilidades, en <code>utilities</code>, junto a las tuyas. Cualquier regla sin capa de tu aplicación gana a todas, sea cual sea su especificidad. También una regla sobre un elemento, como <code>{'a { color: … }'}</code>: limítala a tu contenido si no quieres cambiar los enlaces de UI.
+			<DocsText key="theming.classes.layers" />
 		</p>
 		<DocsCode
 			label="app/styles/main.css"
-			bind:code="examples.themeSlotsCss"
+			bind:code="code.themeSlotsCss"
 		/>
-		<h3 id="migration">Desde las clases meeko-ui-*</h3>
+		<h3 id="migration">{t('theming.classes.migrationTitle')}</h3>
 		<p>
-			Las clases
-			<code>.meeko-ui-*</code>
-			de los componentes y los atributos
-			<code>data-*</code>
-			que sólo daban estilo ya no existen: una regla que los seleccionaba deja de aplicarse sin dar error. Pon un nombre tuyo con
-			<code>class</code>
-			o
-			<code>ui</code>
-			y cambia el selector por ese nombre. Si la regla dependía de una variante, como
-			<code>[data-variant='outline']</code>, pon la clase donde usas esa variante. Siguen ahí los atributos que lee JavaScript (<code>data-meeko-*</code>) y el ARIA.
+			<DocsText key="theming.classes.migration" />
 		</p>
 		<DocsApi
-			caption="Equivalencias más usadas"
-			bind:rows="[
-				{ name: '.meeko-ui-button[data-variant]', type: 'class + variant', description: 'UIButton y UILink: las props variant y color (y size, radius) y tu clase.' },
-				{ name: '.meeko-ui-badge / -badge-dot', type: 'ui.base / ui.dot', description: 'UIBadge.' },
-				{ name: '.meeko-ui-input / -textarea', type: 'class', description: 'UIInput y UITextarea.' },
-				{ name: '.meeko-ui-field-label / -error / -description', type: 'ui.label / ui.error / ui.description', description: 'UIField; también ui.meta y ui.counter.' },
-				{ name: '.meeko-ui-choice / -choice-content', type: 'ui.base / ui.content', description: 'UICheckbox y UISwitch; el control es ui.input.' },
-				{ name: '.meeko-ui-card-header / -title / -body / -footer', type: 'ui.header / ui.title / ui.body / ui.footer', description: 'UICard; class es ui.base.' },
-				{ name: '.meeko-ui-table-scroll / .meeko-ui-table', type: 'ui.base / class', description: 'UITable; también ui.cell, ui.headerCell, ui.bodyRow. Sustituye a --table-border, --table-background y --table-hover.' },
-				{ name: '.meeko-ui-modal-heading / -body / -footer', type: 'ui.heading / ui.body / ui.footer', description: 'UIModal; class es ui.base, el <dialog>.' },
-				{ name: '.meeko-ui-alert-title / -description', type: 'ui.title / ui.description', description: 'UIAlert; las props variant y color sustituyen a data-tone.' },
-				{ name: '.meeko-ui-page-main / -sidebar / -aside', type: 'ui.main / ui.sidebar / ui.aside', description: 'UIPage.' },
-				{ name: '.meeko-ui-header-nav / -actions', type: 'ui.nav / ui.actions', description: 'UIHeader.' },
-				{ name: '.meeko-ui-command-row / -excerpt', type: 'ui.row / <small>', description: 'UICommandPalette; la fila activa lleva aria-selected.' },
-				{ name: '.meeko-ui-tooltip / -tooltip-trigger', type: 'class / triggerClass', description: 'UITooltip y UIPopover.' },
-			]"
+			bind:caption="t('theming.classes.equivalentsCaption')"
+			bind:rows="equivalentRows"
 		/>
 		<p>
-			<code>MeekoSelect</code>,
-			<code>MeekoPopover</code>
-			y
-			<code>MeekoThemeToggle</code>, obsoletos en el núcleo, ya no reciben aspecto de UI: usa <code>UISelect</code>,
-			<code>UIPopover</code>
-			y
-			<a href="/theme-toggle">UIThemeToggle</a>. Siguen siendo API pública la clase <code>meeko-ui-prose</code>, que viste Markdown en cualquier elemento, y la utilidad <code>meeko-ui-sr-only</code>, que no dependen de las clases de Tailwind.
+			<DocsText
+				key="theming.classes.obsolete"
+				bind:links="{ toggle: '/theme-toggle' }"
+			/>
 		</p>
-		<h2 id="defaults">Valores por defecto</h2>
+		<h2 id="defaults">{t('theming.defaults.title')}</h2>
 		<p>
-			<code>ui.defaults</code>
-			da a todas las instancias de un componente las mismas clases. La clave es su nombre sin el prefijo, en camelCase, como
-			<code>card</code>, <code>table</code>, <code>descriptionList</code>…; cada componente que acepta
-			<code>class</code>
-			o
-			<code>ui</code>
-			admite aquí las dos. Se suman a las de cada instancia: primero las del componente, después las de
-			<code>ui.defaults</code>
-			y al final las de la instancia. Sin fusión de clases, en un conflicto decide la cascada: tu CSS sin capa gana.
+			<DocsText key="theming.defaults.intro" />
 		</p>
 		<DocsCode
 			label="meeko.config.ts"
-			bind:code="examples.themeDefaults"
+			bind:code="code.themeDefaults"
 		/>
 		<p>
-			Algunas variantes admiten también un valor de base:
-			<code>variant</code>, <code>color</code>,
-			<code>size</code>
-			y
-			<code>radius</code>
-			en
-			<code>button</code>, <code>link</code>,
-			<code>iconButton</code>
-			y
-			<code>copyButton</code>; <code>variant</code>, <code>color</code>, <code>radius</code>, <code>elevation</code>,
-			<code>padding</code>
-			y
-			<code>density</code>
-			en
-			<code>card</code>, y
-			<code>density</code>
-			en
-			<code>table</code>. La prop explícita de la instancia gana siempre. Los defaults se validan al cargar el módulo y se aíslan por aplicación y petición SSR.
+			<DocsText key="theming.defaults.variants" />
 		</p>
-		<h2 id="messages">Textos e idiomas</h2>
+		<h2 id="messages">{t('theming.messages.title')}</h2>
 		<p>
-			Los pocos textos que los componentes pintan por su cuenta (el cierre de
-			<code>UIModal</code>, el estado vacío de
-			<code>UITable</code>
-			y de
-			<code>UICombobox</code>, los nombres de <code>UIThemeToggle</code>) vienen en español e inglés. Con
-			<code>@meekojs/i18n</code>
-			siguen el idioma del documento, sin configurar nada. Sin ese módulo,
-			<code>ui.locale</code>
-			elige el idioma; por defecto, español.
-			<code>ui.messages</code>
-			sobrescribe textos o añade otros idiomas.
+			<DocsText key="theming.messages.intro" />
 		</p>
-		<DocsCode bind:code="examples.messages" />
+		<DocsCode bind:code="code.messages" />
 		<p>
-			Una prop o un snippet del componente siempre ganan sobre estos textos. Lo que falta en un idioma se toma de su idioma base (<code>pt</code>
-			para
-			<code>pt-BR</code>), de
-			<code>ui.locale</code>
-			y, por último, del español. El servidor y el cliente eligen el mismo texto, así que la hidratación no cambia nada.
+			<DocsText key="theming.messages.priority" />
 		</p>
 		<p>
-			Los tipos
-			<code>UIOptions</code>,
-			<code>UITokens</code>
-			y
-			<code>UIDefaults</code>
-			se exportan desde
-			<code>@meekojs/ui</code>.
+			<DocsText key="theming.messages.types" />
 		</p>
 	</DocsPage>
 </template>

@@ -92,6 +92,7 @@ header { margin-bottom: 2rem; }
 # Production sessions: Redis (install it with npm install redis). Development uses memory.
 # MEEKO_REDIS_URL=rediss://user:password@redis.example.com:6380
 # MEEKO_SESSION_TTL=7d
+# MEEKO_SESSION_IDLE=30m
 # MEEKO_SESSION_SAMESITE=Lax
 
 # Number of proxies in front of the server whose X-Forwarded-For can be trusted, for rateLimit.

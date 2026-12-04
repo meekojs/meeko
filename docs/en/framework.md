@@ -1,5 +1,5 @@
 ---
-source-hash: 3f12a29d2993408139998342314130b5bb7e6491e0ea4ba52bf4b1d9215fe2f3
+source-hash: fee209d68fbea44e6515cf1ec2882100d66b89bde598182db1d4959a1e9f67f4
 ---
 
 # Meeko as a full-stack framework
@@ -60,6 +60,10 @@ For routing tasks, start with [Routing](routing.md) and its guides to pages, dat
 - [Connections, contracts and broadcast](framework-websocket.md)
 - [Runtime, services and error handling](framework-server.md)
 - [Authentication, passwords, sessions and security](framework-auth.md)
+- [The session in components: `useAuth`](framework-auth-composable.md)
+- [Accounts, MFA and recovery](framework-auth-accounts.md)
+- [OAuth 2 and OpenID Connect](framework-auth-oauth.md)
+- [Passkeys (WebAuthn)](framework-auth-passkeys.md)
 - [Build, adapters, deployment and performance](framework-deployment.md)
 - [Subpaths, targets, compatibility and limits](framework-reference.md)
 

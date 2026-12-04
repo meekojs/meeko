@@ -71,7 +71,11 @@ const languages = [
 	LanguageDescription.of({ name: 'JSON', extensions: ['json'], load: () => import('@codemirror/lang-json').then((module) => module.json()) }),
 ]
 
-/** One theme of variables: changing `data-theme` needs no `setCodeMirrorTheme`. */
+/**
+ * One theme of variables: changing `data-theme` needs no `setCodeMirrorTheme`. The code of a block is a neutral island, as
+ * <UICode>: its background, text and syntax colors are the semantic tokens (and the raw hues) of the page, a pair that
+ * keeps its contrast whatever colored surface the editor is on, so they are not colors of the context.
+ */
 const codeTheme = [
 	EditorView.theme({
 		'&': { backgroundColor: 'var(--ui-color-surface)', color: 'var(--ui-color-text)' },

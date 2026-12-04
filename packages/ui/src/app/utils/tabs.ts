@@ -2,7 +2,7 @@ import type { Signal } from '@meekojs/meeko'
 
 import { computed, effect, signal, untrack } from '@meekojs/meeko'
 
-import type { UITabsItem, UITabsProps } from '../types/tabs'
+import type { UITabsItem, UITabsProps } from '../components/Tabs/types'
 
 import { listKeyTarget } from './popover'
 import { withViewTransition } from './view-transition'

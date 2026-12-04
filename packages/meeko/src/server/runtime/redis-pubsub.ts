@@ -162,7 +162,7 @@ function decodeEnvelope(raw: string): SocketMessage {
  * ```ts
  * // server/runtime.ts
  * import { createClient } from "redis";
- * import { defineServerRuntime, RedisSocketPubSub, SessionManager } from "@meekojs/meeko/server";
+ * import { RedisSocketPubSub, SessionManager } from "@meekojs/meeko/server";
  *
  * export default defineServerRuntime(async ({ env, production }) => {
  *   const redis = createClient({ url: env.MEEKO_REDIS_URL });

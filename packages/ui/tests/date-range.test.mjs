@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import test from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -11,6 +11,7 @@ import { addDays, createDateRange, dateRangeMessage, dayNumber, defaultDateRange
 import { uiDefaultsKey } from '../dist/app/utils/defaults.js'
 import { builtinMessages, resolveUIMessages } from '../dist/app/utils/messages.js'
 import { validateDefaults } from '../dist/defaults.js'
+import { readComponent, relink } from './helpers/ui-source.mjs'
 
 const components = ['DateRange', 'Field']
 
@@ -25,11 +26,10 @@ async function render(context, template, { defaults, script = '' } = {}) {
 		const code = compile(source, `${directory}/${file}.meeko`)
 			.code.replaceAll('from "@meekojs/meeko/internal"', `from ${runtime('internal.js')}`)
 			.replaceAll('from "@meekojs/meeko"', `from ${runtime('index.js')}`)
-			.replace(/from ["']\.\/(\w+)\.meeko["']/g, 'from "./$1.ts"')
-			.replace(/from ["'](?:\.\.\/)+(utils|theme(?:\/components)?)\/([\w-]+)["']/g, (_, folder, utility) => `from ${JSON.stringify(new URL(`../dist/app/${folder}/${utility}.js`, import.meta.url).href)}`)
+			.replace(/from ["'](\.[^"']*)["']/g, (_, specifier) => relink(specifier, file))
 		await writeFile(`${directory}/${file}.ts`, code)
 	}
-	for (const name of components) await write(name, await readFile(new URL(`../src/app/components/${name}.meeko`, import.meta.url), 'utf8'))
+	for (const name of components) await write(name, await readComponent(name))
 	await write('Page', `<script lang="ts">import { signal } from "@meekojs/meeko"; import * as UIDateRange from "./DateRange.meeko"; import * as UIField from "./Field.meeko"; ${script}</script><template>${template}</template>`)
 	const page = await import(pathToFileURL(`${directory}/Page.ts`).href)
 	return createRoot(() => {
@@ -204,9 +204,9 @@ test('UIDateRange renders on the server without reading the clock: a named group
 			['hasta', '2026-11-24', '2025-01-01', '2026-12-31', true],
 		],
 	)
-	for (const name of ['[font-variant-numeric:tabular-nums]', 'bg-control', 'border-control-border']) assert.ok(classes(dates[0]).includes(name), `the look of <UIInput type="date">: ${name}`)
-	// The shortcuts are outline buttons of size `sm`, pressed with the soft primary accent read from aria-pressed.
-	for (const name of ['border-control-border', 'min-h-(--ui-control-height-sm)', 'aria-pressed:bg-primary-3', 'aria-pressed:border-primary-7']) assert.ok(classes(tags(html, /<button/)[0]).includes(name), `the look of a shortcut: ${name}`)
+	for (const name of ['[font-variant-numeric:tabular-nums]', 'bg-ui-control', 'border-ui-border-strong']) assert.ok(classes(dates[0]).includes(name), `the look of <UIInput type="date">: ${name}`)
+	// The shortcuts are outline buttons of size `sm`, pressed with the soft accent of the context (primary on the page) read from aria-pressed.
+	for (const name of ['border-ui-border-strong', 'min-h-(--ui-control-height-sm)', 'aria-pressed:bg-ui-accent-soft', 'aria-pressed:border-ui-accent-border']) assert.ok(classes(tags(html, /<button/)[0]).includes(name), `the look of a shortcut: ${name}`)
 	assert.match(html, /<label[^>]*>\s*<span[^>]*>Desde<\/span>\s*<input/, 'each date inside its own label')
 	assert.match(html, /<span[^>]*>Hasta<\/span>/)
 	// Without `today` the shortcuts cannot know their ranges: they wait disabled and unpressed.
@@ -250,7 +250,7 @@ test('an invalid range marks its dates and describes them with a message', { tim
 		assert.equal(attribute(date, 'aria-invalid'), 'true')
 		assert.equal(attribute(date, 'aria-describedby'), `help ${id}`)
 	}
-	assert.ok(classes(tags(order, /type="date"/)[0]).includes('aria-[invalid=true]:border-danger'), 'the look of an invalid field')
+	assert.ok(classes(tags(order, /type="date"/)[0]).includes('aria-[invalid=true]:border-ui-invalid'), 'the look of an invalid field')
 	const long = await render(context, `<UIDateRange bind:maxDays="366" model:from="signal('2024-01-01')" model:to="signal('2025-01-01')" />`)
 	assert.match(long, /El rango no puede tener más de 366 días\./)
 	const below = await render(context, `<UIDateRange min="2026-01-01" model:from="signal('2025-12-31')" />`)

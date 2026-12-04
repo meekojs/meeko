@@ -1,0 +1,43 @@
+import type { UIActionAppearance, UIAnchorAttributes, UIForwardedAttributes, UILinkTargetProps, UIRouteResolveProps, UIRouteTarget } from '../../types/action'
+
+/** `<UILink to>`: navega a una ruta de la aplicación con `<MeekoLink>`. */
+export type UILinkRouteProps = UIRouteTarget &
+	UIRouteResolveProps & {
+		readonly href?: never
+	}
+
+/** `<UILink href>`: un `<a>` a cualquier URL. */
+export interface UILinkAnchorProps {
+	/** URL de destino. */
+	readonly href: string
+	readonly to?: never
+	readonly params?: never
+	readonly search?: never
+	readonly resolve?: never
+}
+
+/**
+ * Props de `<UILink>`, un enlace con la API visual de `<UIButton>` y los defaults de
+ * `ui.defaults.link`. Recibe `href` (cualquier URL) o, desde 0.2, `to` (una ruta de la aplicación
+ * con `params` y `search` tipados, que navega con `<MeekoLink>`); los dos a la vez son un error de
+ * tipos. `ariaLabel` sigue siendo el nombre accesible y reenvía además `id`, `title`, `lang`,
+ * `aria-*`, `data-*` y los atributos de `<a>` (`target`, `rel`, `download`, `hreflang`…)
+ * con `to` o con `href`. Con `to`, el `href` pasa por los resolvedores de enlaces de la aplicación
+ * como en `<MeekoLink>`: con `@meekojs/i18n` apunta al idioma del documento o al de `hreflang`.
+ *
+ * @since 1.8.0
+ * @example
+ * ```html
+ * <UILink to="/installation">Instalación</UILink>
+ * <UILink to="/installation" hreflang="en">Installation</UILink>
+ * <UILink href="https://github.com/meekojs/meeko" target="_blank" variant="outline" color="neutral">GitHub</UILink>
+ * ```
+ */
+export type UILinkProps = (UILinkAnchorProps | UILinkRouteProps) &
+	UILinkTargetProps &
+	UIAnchorAttributes &
+	UIActionAppearance &
+	UIForwardedAttributes & {
+		/** Nombre accesible cuando el contenido visible no basta; equivale a `aria-label`. */
+		readonly ariaLabel?: string
+	}

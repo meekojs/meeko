@@ -1,46 +1,56 @@
 import type { VariantProps } from 'tailwind-variants/lite'
 
-import type { alertTheme } from '../theme/components/alert'
-import type { avatarTheme } from '../theme/components/avatar'
-import type { badgeTheme } from '../theme/components/badge'
-import type { buttonTheme } from '../theme/components/button'
-import type { cardTheme, linkCardTheme } from '../theme/components/card'
-import type { checkboxTheme } from '../theme/components/checkbox'
-import type { codeBlockTheme } from '../theme/components/code-block'
-import type { comboboxTheme } from '../theme/components/combobox'
-import type { commandPaletteTheme } from '../theme/components/command-palette'
-import type { containerTheme } from '../theme/components/container'
-import type { copyButtonTheme } from '../theme/components/copy-button'
-import type { dateRangeTheme } from '../theme/components/date-range'
-import type { descriptionListTheme } from '../theme/components/description-list'
-import type { diffTheme } from '../theme/components/diff'
-import type { disclosureTheme } from '../theme/components/disclosure'
-import type { drawerTheme } from '../theme/components/drawer'
-import type { emptyTheme } from '../theme/components/empty'
-import type { fieldTheme } from '../theme/components/field'
-import type { footerTheme, headerTheme } from '../theme/components/header'
-import type { hintTheme } from '../theme/components/hint'
-import type { iconButtonTheme } from '../theme/components/icon-button'
-import type { inputTheme } from '../theme/components/input'
-import type { localeSuggestionTheme, localeSwitcherTheme } from '../theme/components/locale'
-import type { markdownEditorTheme } from '../theme/components/markdown-editor'
-import type { menuTheme } from '../theme/components/menu'
-import type { modalTheme } from '../theme/components/modal'
-import type { breadcrumbTheme, navigationTabsTheme, navigationTreeTheme, pageNavigationTheme, paginationTheme, tableOfContentsTheme } from '../theme/components/navigation'
-import type { pageHeaderTheme, pageTheme } from '../theme/components/page'
-import type { radioGroupTheme } from '../theme/components/radio-group'
-import type { segmentedControlTheme } from '../theme/components/segmented-control'
-import type { selectTheme } from '../theme/components/select'
-import type { skeletonTheme } from '../theme/components/skeleton'
-import type { sliderTheme } from '../theme/components/slider'
-import type { sparklineTheme } from '../theme/components/sparkline'
-import type { statTheme } from '../theme/components/stat'
-import type { switchTheme } from '../theme/components/switch'
-import type { tableTheme } from '../theme/components/table'
-import type { tabsTheme } from '../theme/components/tabs'
-import type { textareaTheme } from '../theme/components/textarea'
-import type { themeToggleTheme } from '../theme/components/theme-toggle'
-import type { toastTheme } from '../theme/components/toast'
+import type { markdownEditorTheme } from '../../editor/components/MarkdownEditor/theme'
+import type { alertTheme } from '../components/Alert/theme'
+import type { avatarTheme } from '../components/Avatar/theme'
+import type { badgeTheme } from '../components/Badge/theme'
+import type { breadcrumbTheme } from '../components/Breadcrumb/theme'
+import type { buttonTheme } from '../components/Button/theme'
+import type { cardTheme } from '../components/Card/theme'
+import type { checkboxTheme } from '../components/Checkbox/theme'
+import type { codeBlockTheme } from '../components/CodeBlock/theme'
+import type { comboboxTheme } from '../components/Combobox/theme'
+import type { commandPaletteTheme } from '../components/CommandPalette/theme'
+import type { containerTheme } from '../components/Container/theme'
+import type { copyButtonTheme } from '../components/CopyButton/theme'
+import type { dateRangeTheme } from '../components/DateRange/theme'
+import type { descriptionListTheme } from '../components/DescriptionList/theme'
+import type { diffTheme } from '../components/Diff/theme'
+import type { disclosureTheme } from '../components/Disclosure/theme'
+import type { drawerTheme } from '../components/Drawer/theme'
+import type { emptyTheme } from '../components/Empty/theme'
+import type { fieldTheme } from '../components/Field/theme'
+import type { footerTheme } from '../components/Footer/theme'
+import type { headerTheme } from '../components/Header/theme'
+import type { hintTheme } from '../components/Hint/theme'
+import type { iconButtonTheme } from '../components/IconButton/theme'
+import type { inputTheme } from '../components/Input/theme'
+import type { layoutDefaultTheme } from '../components/Layout/Default/theme'
+import type { linkCardTheme } from '../components/LinkCard/theme'
+import type { localeSuggestionTheme } from '../components/LocaleSuggestion/theme'
+import type { localeSwitcherTheme } from '../components/LocaleSwitcher/theme'
+import type { menuTheme } from '../components/Menu/theme'
+import type { modalTheme } from '../components/Modal/theme'
+import type { navigationTabsTheme } from '../components/NavigationTabs/theme'
+import type { navigationTreeTheme } from '../components/NavigationTree/theme'
+import type { pageTheme } from '../components/Page/theme'
+import type { pageHeaderTheme } from '../components/PageHeader/theme'
+import type { pageNavigationTheme } from '../components/PageNavigation/theme'
+import type { paginationTheme } from '../components/Pagination/theme'
+import type { radioGroupTheme } from '../components/RadioGroup/theme'
+import type { segmentedControlTheme } from '../components/SegmentedControl/theme'
+import type { selectTheme } from '../components/Select/theme'
+import type { skeletonTheme } from '../components/Skeleton/theme'
+import type { sliderTheme } from '../components/Slider/theme'
+import type { sparklineTheme } from '../components/Sparkline/theme'
+import type { statTheme } from '../components/Stat/theme'
+import type { switchTheme } from '../components/Switch/theme'
+import type { tableTheme } from '../components/Table/theme'
+import type { tableOfContentsTheme } from '../components/TableOfContents/theme'
+import type { tabsTheme } from '../components/Tabs/theme'
+import type { textareaTheme } from '../components/Textarea/theme'
+import type { themeToggleTheme } from '../components/ThemeToggle/theme'
+import type { toastTheme } from '../components/Toast/theme'
 import type { UIDensity } from './forms'
 import type { UIMessageOverrides } from './messages'
 import type { UIVariantSlots } from './theme'
@@ -66,7 +76,7 @@ export type UICardActionsWrap = 'inline' | 'below' | 'auto'
  * @since 1.10.0
  * @example
  * ```ts
- * import type { statTheme } from '../theme/components/stat'
+ * import type { statTheme } from '../components/Stat/theme'
  *
  * type StatDefaults = UIComponentDefaults<typeof statTheme> // { class?: string; ui?: { base?, label?, value?, detail?, change?, … } }
  * ```
@@ -193,6 +203,8 @@ export interface UIDefaults {
 	readonly iconButton?: UIComponentDefaults<typeof iconButtonTheme, Pick<VariantProps<typeof iconButtonTheme>, UIActionChoices>>
 	/** `UIInput`: `class` llega al `<input>`, y `variant`, `color`, `size` y `radius` son sus valores de base. */
 	readonly input?: UIComponentDefaults<typeof inputTheme, Pick<VariantProps<typeof inputTheme>, UIActionChoices>>
+	/** `UILayoutDefault`, desde `1.15`. */
+	readonly layoutDefault?: UIComponentDefaults<typeof layoutDefaultTheme>
 	readonly link?: UIActionDefaults
 	/** `UILinkCard`: `variant`, `color`, `radius` y `elevation` son valores de base de su receta (`linkCardTheme`). */
 	readonly linkCard?: UIComponentDefaults<typeof linkCardTheme, Pick<VariantProps<typeof linkCardTheme>, UILinkCardChoices>>
@@ -249,15 +261,21 @@ export interface UIDefaults {
  * Sustituciones de los tokens `--ui-*` para una aplicación; admiten valores CSS o referencias a sus
  * variables. `packages/ui/DESIGN.md` explica cada token.
  *
+ * Un color de marca literal (hex, `rgb()`, `hsl()` u `oklch()`) en `primary`, `secondary`, `success`, `info`,
+ * `warning` o `danger` genera, al cargar la configuración, la escala completa de ese color en claro y en oscuro (su
+ * paso 9 es el color dado) y sus colores adaptados a cada superficie de color. Un `var(…)` u otro valor sólo
+ * sustituye los pasos que nombra cada token, como antes, y ese color deja de adaptarse a las superficies.
+ *
  * @example
  * ```ts
  * export default defineMeekoConfig({
  * 	modules: ['@meekojs/ui'],
- * 	ui: { tokens: { primary: 'var(--brand)', radius: '0.5rem' } },
+ * 	ui: { tokens: { primary: '#2563eb', radius: '0.5rem' } },
  * })
  * ```
  */
 export interface UITokens {
+	/** El color primario: un color literal genera su escala; otro valor sustituye `--ui-color-primary` y el paso 9. */
 	readonly primary?: string
 	readonly primaryHover?: string
 	readonly onPrimary?: string
@@ -267,10 +285,28 @@ export interface UITokens {
 	readonly textSoft?: string
 	readonly muted?: string
 	readonly border?: string
+	/**
+	 * Borde fuerte: el de un panel discreto (`--ui-color-border-strong`) y el de los controles de formulario
+	 * (`--ui-color-control-border`, que es `--ui-border-strong` en la página y en las superficies neutras). Debe
+	 * llegar a 3:1 sobre el fondo de la página y el de los campos.
+	 */
 	readonly borderStrong?: string
 	readonly controlPadding?: string
+	/** El color de peligro: un color literal genera su escala; otro valor sustituye los pasos 9 y 11. */
 	readonly danger?: string
-	readonly focus?: string
+	/** El color secundario: un color literal genera su escala; otro valor sustituye el paso 9. */
+	readonly secondary?: string
+	/** El color de éxito: un color literal genera su escala; otro valor sustituye `--ui-color-success` y el paso 9. */
+	readonly success?: string
+	/** El color informativo: un color literal genera su escala; otro valor sustituye `--ui-color-info` y el paso 9. */
+	readonly info?: string
+	/** El color de aviso: un color literal genera su escala; otro valor sustituye `--ui-color-warning` y el paso 9. */
+	readonly warning?: string
+	/**
+	 * El color del anillo de foco de la página y de las superficies neutras: uno literal se mueve en luminosidad hasta
+	 * 3:1 sobre ellas en cada tema (también el que se deriva de un `primary` literal); otro valor se escribe tal cual.
+	 */
+	readonly ring?: string
 	readonly radius?: string
 	readonly font?: string
 	readonly controlHeight?: string

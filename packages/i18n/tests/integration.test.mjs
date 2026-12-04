@@ -126,7 +126,7 @@ test('<I18nT>, multilingual namespaces, usePageI18n and og:locale work in a real
 	}
 	const run = (command) => promisify(execFile)(process.execPath, [cli, command, root], { cwd: packageRoot, windowsHide: true, env })
 	const config = (extra = '') => `export default { site: "https://i18n.test", server: { adapter: "static" }, modules: ["@meekojs/i18n"], i18n: { defaultLocale: "es", catalogs: { es: { common: "locales/es/common.json", suggestion: "locales/es/suggestion.json" }, en: { common: "locales/en/common.json", suggestion: "locales/en/suggestion.json" } }, multilingual: ["suggestion"], ${extra} } };`
-	const html = async (pathname) => (await readFile(join(root, '.meeko', 'output', 'static', ...pathname.split('/').filter(Boolean), 'index.html'), 'utf8')).replace(/<!--[^]*?-->/g, '')
+	const html = async (pathname) => (await readFile(join(root, '.meeko', 'output', 'static', ...pathname.split('/').filter(Boolean), 'index.html'), 'utf8')).replace(/<!--[^]*?-->/g, '').replace(/ data-meeko="\d+"/g, '')
 	const rich = '<I18nT key="built" bind:values="{ name: \'Meeko\' }"><snippet name="code" params="text"><code>{text}</code></snippet></I18nT>'
 	const page = (template) => `<script lang="ts">const i18n = useI18n();</script><template>${template}</template>`
 	try {
@@ -335,7 +335,7 @@ test('prefix_except_default generates /en routes from the same pages, with lang,
 		assert.match(guide, /href="https:\/\/i18n\.test\/guide" hreflang="es"/)
 		assert.match(await html('/about'), /<p id="shell">Menú<\/p>/)
 		assert.match(await html('/en/about'), /<p id="shell">Menu<\/p>/)
-		assert.match((await readFile(join(root, '.meeko', 'output', 'static', '404.html'), 'utf8')).replace(/<!--[^]*?-->/g, ''), /<p id="error">Guía · Menú<\/p>/)
+		assert.match((await readFile(join(root, '.meeko', 'output', 'static', '404.html'), 'utf8')).replace(/<!--[^]*?-->/g, '').replace(/ data-meeko="\d+"/g, ''), /<p id="error">Guía · Menú<\/p>/)
 		assert.match(await html('/unlisted'), /<p id="unlisted">guide\.title<\/p>/)
 		assert.match(await html('/en/unlisted'), /<p id="unlisted">guide\.title<\/p>/)
 		const warnings = `${stdout}${stderr}`.match(/\[meeko:i18n\] Missing message guide\.title for es/g) ?? []

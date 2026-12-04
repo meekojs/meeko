@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import test from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -9,6 +9,7 @@ import { createRoot, provide } from '../../meeko/dist/index.js'
 import { icons } from '../dist/app/utils/icons.js'
 import { builtinMessages, resolveUIMessages, uiMessagesKey } from '../dist/app/utils/messages.js'
 import { validateOptions } from '../dist/options.js'
+import { readComponent, relink } from './helpers/ui-source.mjs'
 
 /** Compila <UIInput> y una página con `template`, y la pinta en SSR con los mensajes dados. */
 async function render(context, template, { messages } = {}) {
@@ -21,13 +22,11 @@ async function render(context, template, { messages } = {}) {
 		const code = compile(source, `${directory}/${file}.meeko`)
 			.code.replaceAll('from "@meekojs/meeko/internal"', `from ${runtime('internal.js')}`)
 			.replaceAll('from "@meekojs/meeko"', `from ${runtime('index.js')}`)
-			.replace(/from ["']\.\/(\w+)\.meeko["']/g, 'from "./$1.ts"')
-			.replace(/from ["'](?:\.\.\/)+(utils|theme(?:\/components)?)\/([\w-]+)["']/g, (_, folder, utility) => `from ${JSON.stringify(new URL(`../dist/app/${folder}/${utility}.js`, import.meta.url).href)}`)
-			.replace(/from ["']\.\/internal\/Icon\.meeko["']/g, 'from "./Icon.ts"')
+			.replace(/from ["'](\.[^"']*)["']/g, (_, specifier) => relink(specifier, file))
 		await writeFile(`${directory}/${file}.ts`, code)
 	}
-	await write('Icon', await readFile(new URL('../src/app/components/internal/Icon.meeko', import.meta.url), 'utf8'))
-	await write('Input', await readFile(new URL('../src/app/components/Input.meeko', import.meta.url), 'utf8'))
+	await write('Icon', await readComponent('Icon'))
+	await write('Input', await readComponent('Input'))
 	await write('Page', `<script lang="ts">import { signal } from "@meekojs/meeko"; import * as UIInput from "./Input.meeko"</script><template>${template}</template>`)
 	const page = await import(pathToFileURL(`${directory}/Page.ts`).href)
 	return createRoot(() => {

@@ -16,7 +16,7 @@ related:
   - "@meekojs/meeko#provideErrorHandler"
   - docs/framework.md#websocket
   - docs/api.md#composables-de-nivel-superior-y-await
-source-hash: 0bc1e9c2c1dbbabb830b994e9a75c654a48d703dbfac125bdc2d38d92681e08d
+source-hash: 718e2b6f4c5ffc66f877dff1bb189bad9eabe6e542279957635802f7999673e8
 ---
 
 `useSocket(canal, opciones?)` opens a client for the `server/socket` channel `canal`, tied to the component: `emit` and `on` events are typed by channel schemas and the connection closes when the component unmounts. With `await` at the script's top level, the rest of setup continues in the browser once the socket opens.
@@ -108,9 +108,6 @@ const send = (text: string) => chat.emit("message", { text, roomId: "general" })
 
 ```ts
 // server/socket/room.ts
-import { defineSocketChannel } from "@meekojs/meeko/server";
-import { roomMessage } from "../../shared/schemas/room.js";
-
 export default defineSocketChannel({
   clientToServer: { message: roomMessage },
   serverToClient: { message: roomMessage },

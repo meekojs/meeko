@@ -17,7 +17,7 @@ test('hot-replacing UIApp with a modal open keeps the modal and a single host', 
 	await page.getByRole('button', { name: 'Abrir confirmación', exact: true }).click()
 	await page.locator('dialog[open]').waitFor()
 	assert.equal(await page.locator('dialog[open]').count(), 1)
-	const appUrl = await page.evaluate(() => performance.getEntriesByType('resource').find((entry) => /components\/App\.meeko/.test(entry.name))?.name)
+	const appUrl = await page.evaluate(() => performance.getEntriesByType('resource').find((entry) => /components\/App\/Index\.meeko/.test(entry.name))?.name)
 	assert.ok(appUrl, 'UIApp was loaded as a Meeko module')
 	for (let round = 1; round <= 2; round++) {
 		await page.evaluate(

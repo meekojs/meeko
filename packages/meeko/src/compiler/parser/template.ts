@@ -38,6 +38,13 @@ export interface TemplateNode {
 	conditionalElse?: TemplateNode
 	/** La rama se compila desde su condición anterior, no de nuevo como hermana. */
 	conditionalContinuation?: boolean
+	/**
+	 * Texto cuyo espacio en blanco se condensa al compilarlo (desde 1.15): cada racha de espacios
+	 * ASCII queda en uno y, si `start` o `end`, la que lleva un salto de línea en ese borde del
+	 * contenido del padre desaparece. Lo marca `condenseWhitespace`; sin él, el texto se emite tal
+	 * cual, como dentro de `<pre>` o `<textarea>`.
+	 */
+	condense?: { start: boolean; end: boolean }
 	sourceCodeLocation?: {
 		startOffset: number
 		endOffset: number

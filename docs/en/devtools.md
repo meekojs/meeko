@@ -1,5 +1,5 @@
 ---
-source-hash: 200a5b5b03891b2acbd6f2579f1b96c36685108442dc022666d9bb2454c27436
+source-hash: 074bd06fdc5fa107cbadc6348c8c32695ff4acc9fde7b8da5dbc26cb7273e1ec
 ---
 
 # Meeko DevTools
@@ -76,10 +76,23 @@ These events do not include the resolved URL, query, fragment, parameters, heade
    - select an instance to see its props, signals and timeline;
    - filter by signals or instance, and click an event to return to its active component;
    - edit a signal through **Editar señal** (edit signal);
+   - review the instance's `useForm` forms under **Formularios** (forms; see [Forms](#forms));
    - use **Resaltar** to locate the instance on the page;
    - enable the breakpoint and trigger a signal update.
+4. In the **Elements** panel, the **Meeko Color** sidebar pane measures the contrast of the selected element (see [Color and contrast](#color-and-contrast)).
 
 The extension queries the inspected page's hook. It needs no account, remote service, host permissions or content scripts. It uses the same colors as the in-page panel and follows Chrome DevTools' light or dark theme. Its version (`1.0.0`) is independent of the npm package version; installation, packaging and tests are described in [`packages/devtools/README.md`](../../packages/devtools/README.md).
+
+### Privacy
+
+Privacy policy of the Meeko DevTools extension for Chrome. Last updated: November 30, 2026.
+
+- **Data collected: none.** The extension does not collect, store or transmit personal data, browsing history or page content.
+- **What it reads and when.** Only while the developer tools are open, the **Meeko** tab reads from the inspected page the state exposed by Meeko's development runtime: components, props, signals and events. Those values are shown in the panel, stay in its memory and are discarded when it closes.
+- **No permissions.** It requests no Chrome permissions or site access, and has no content scripts or background processes. On a page that does not use Meeko in development it reads nothing.
+- **No network or third parties.** It makes no network requests, uses no cookies, analytics or external services, and runs no downloaded code. Nothing is shared or sold.
+- **Changes.** If a future version changed any of these practices, this section will be updated before it is published.
+- **Contact.** Privacy questions are handled in the [repository issues](https://github.com/meekojs/meeko/issues).
 
 ## Protocol
 
@@ -90,7 +103,8 @@ The hook and every snapshot declare `protocolVersion: 1`. Public types are expor
 - `DevtoolsReadSite` and `DevtoolsReadKind`, for reads;
 - `DevtoolsWriteSite`, `DevtoolsAssignmentSite` and `DevtoolsEditSite`, for writes;
 - `DevtoolsCommandResult` and `DevtoolsProtocolVersion`;
-- `DevtoolsSignalSite` (since `1.1`), for a signal's declaration.
+- `DevtoolsSignalSite` (since `1.1`), for a signal's declaration;
+- `DevtoolsForm`, `DevtoolsFormOutcome`, `DevtoolsFormOutcomeStatus` and `DevtoolsFormMode` (since `1.15`), for `useForm` forms.
 
 Since `1.1`, each `DevtoolsInstance` in a snapshot can carry the optional `signalSites` field: an object mapping each signal name in `signals` to its declaration in the `.meeko` (`{ file, line, column }`, with 1-based line and column). It appears only when the development compilation knows that position; a protocol client must treat it as optional.
 
@@ -103,6 +117,10 @@ The hook exposes:
 | `select(id)` / `highlight(id)`       | Selects or highlights an instance; `null` clears them.                                   |
 | `setBreakpoint(id, enabled)`         | Enables or disables an instance's breakpoint.                                            |
 | `setSignal(instanceId, name, value)` | Replaces a writable signal's value and returns `{ ok: true }` or `{ ok: false, error }`. |
+| `validateForm(instanceId, formId)`   | Since `1.15`, optional: validates a form like `form.validate()` (see [Forms](#forms)).   |
+| `resetForm(instanceId, formId)`      | Since `1.15`, optional: resets a form like `form.reset()`.                               |
+
+Since `1.15`, each `DevtoolsInstance` can also carry `forms?: DevtoolsForm[]`, and the hook the optional `validateForm` and `resetForm` commands. An older panel ignores `forms`; a new one must treat `forms` and the commands as optional, because a runtime before `1.15` has neither. The protocol stays at version 1: the changes are additive. `DevtoolsFormOutcomeStatus` and `DevtoolsFormMode` may gain members in a minor, like `DevtoolsEventKind`.
 
 The version changes only for incompatibilities and, according to the [stability policy](stability.md#devtools-and-editor), only in a Meeko major release. New fields or event types may appear within protocol 1. Both panels reject a hook or snapshot with a different version or none (runtimes before 1.0), and display a message stating the found and supported versions. They never read data from an unknown protocol. The integrated panel ships in the same package as the runtime. The Chrome extension requires an `@meekojs/meeko` implementing protocol 1.
 
@@ -132,6 +150,34 @@ Rules:
 - `setSignal` returns `{ ok: false, error }` if the instance is no longer active, the name is not an own writable signal or the value is not valid JSON.
 - If an observer throws while propagating the change, the value has already been written and the response is `{ ok: false }` with the error.
 - The resulting event is marked “Escrita desde DevTools” (written from DevTools) (`write: { kind: "devtools" }`).
+
+## Forms
+
+Since `1.15`, every `useForm` that runs inside a hydrated component appears under **Formularios** (forms) for the selected instance, in both the in-page panel and the Chrome DevTools panel. Each form shows:
+
+- its name: the variable of the script that holds it (`contact` in `const contact = useForm(...)`) or, if unknown, `form N`, plus its ID (`form-N`, stable for the instance's lifetime);
+- its values as a tree, with a mark on each path: **mensaje** (message; paths with messages are highlighted), **tocado** (touched) and **cambiado** (changed, it differs from the initial values; the rows of a field array are compared by key, so reordering them marks nothing);
+- every message by path, in the order the schema or the server gave them, and the message of the whole form;
+- `submitCount`, `validating`, `submitting`, `pending` and `submitted`;
+- the last submission's outcome (`ok`, `invalid`, `error` or `skipped`) with its message, without the original error or what `submit` returned; a `reset` or a `load` discards it;
+- `validateOn`, `fieldValidateOn` and the `action` of a native form;
+- the keys of the rows of each field array (`useFieldArray` and `row.array`) by path;
+- the **Validar** (validate) and **Restablecer** (reset) buttons, which call the hook's `validateForm` and `resetForm` and are equivalent to `form.validate()` and `form.reset()`. `validateForm` only confirms that validation started; the messages arrive with the next snapshot. With an unknown instance or form ID (for example, one already unmounted) they answer `{ ok: false, error }`.
+
+Changes to a form notify subscribers like a signal's, batched into one task, so typing in a field does not repaint the panel more than once. Values are bounded copies with the same limits as the rest of the snapshot; messages, paths and keys are limited to 200 entries and 500 characters per text.
+
+It works only in development: `useForm` registers the form with the component that created it when that component hydrates in the browser, and unregisters it when the component unmounts. A form created outside a component or in a render that only produces HTML (SSR) is not registered. A production build includes none of this registry.
+
+## Color and contrast
+
+The Chrome extension adds a **Meeko Color** sidebar pane to the **Elements** panel with the contrast of the selected element (`$0`). It only exists in the extension: it does not read the hook or need `devtools: true`, because it measures computed styles, and it works on any page. It updates when the selection changes in Elements (or with **Actualizar**, refresh, for example after switching theme); it does not poll the page or observe its DOM. It shows:
+
+- **Text contrast** (**Contraste del texto**): the text color and the effective background (ancestors are walked and translucent backgrounds composited; `color-mix()`, `oklab()` and `light-dark()` are resolved to sRGB with a canvas), the WCAG 2 ratio and its verdict for AA normal text (4.5:1), AA large text and UI components (3:1) and AAA (7:1). Large text is 24 px or more, or 18.66 px bold; the level that applies to the element is highlighted. The ratio is rounded down: 4.49 does not meet 4.5.
+- **Surface** (**Superficie**): the nearest `ui-surface*` class (`ui-surface-solid`, `-soft`, `-subtle`, `-neutral`, `-raised` or `ui-surface`), which element it is and its `--ui-surface`. Without a surface of its own it reports the page.
+- **Tone** (**Tono**): the nearest `tone-*` class and its `--ui-tone-9`, `--ui-tone-11` and `--ui-tone-contrast`, with their ratios: the tone's fill and text on the surface, and `tone-contrast` on `tone-9`.
+- **Context** (**Contexto**): `--ui-foreground` (4.5:1), `--ui-foreground-muted` (4.5:1), `--ui-border-strong` (3:1), `--ui-accent-9` (3:1), `--ui-accent-11` (4.5:1) and the focus ring `--ui-focus` (3:1), each with a swatch and its ratio on the surface, plus the element's current outline if it has one.
+
+A page without `@meekojs/ui` (no `--ui-surface`) shows only the text part. Limits: a background with an image or gradient does not resolve to a color and the pane warns that the measurement is approximate; element opacity and filters are not taken into account; text over another overlapping element is not detected; and `light-dark()` inside a custom property is resolved with the element's color scheme.
 
 ## Editor bridge
 
@@ -200,6 +246,7 @@ Attribution lasts until the end of the current synchronous task and only applies
 
 ## Scope and limits
 
+- Forms are registered by the component that runs `useForm` in its script. One created inside an `effect` does not appear, and the variable name is known only if the form is a binding of the script (for example, `const contact = useForm(...)`).
 - The hook appears only when hydrating components compiled by Vite in development. It is not created during SSR or in the production build.
 - An instance appears with the “Hidratado” (hydrated) state after completing hydration. On unmount, it disappears from the tree and leaves an unmount event.
 - Displayed values are bounded, serializable copies, so both panels can transport them without executing application code:

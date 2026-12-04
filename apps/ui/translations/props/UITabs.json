@@ -1,0 +1,22 @@
+{
+	"items": {
+		"es": "Las pestañas, en orden.",
+		"en": "The tabs, in order."
+	},
+	"label": {
+		"es": "`aria-label` de la lista de pestañas.",
+		"en": "`aria-label` of the list of tabs."
+	},
+	"labelledBy": {
+		"es": "`aria-labelledby` de la lista de pestañas, si un título visible ya la nombra.",
+		"en": "`aria-labelledby` of the list of tabs, if a visible title already names it."
+	},
+	"class": {
+		"es": "Clases del elemento raíz; equivale a `ui.base`.",
+		"en": "Classes of the root element; the same as `ui.base`."
+	},
+	"id": {
+		"es": "`id` del elemento raíz.",
+		"en": "`id` of the root element."
+	}
+}

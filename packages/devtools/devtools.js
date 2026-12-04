@@ -1,7 +1,7 @@
 // @ts-check
 
 /** Registra el panel propio y suspende el sondeo cuando deja de estar visible. */
-chrome.devtools.panels.create('Meeko', 'meeko-logo.png', 'panel.html', (panel) => {
+chrome.devtools.panels.create('Meeko', 'icons/icon-16.png', 'panel.html', (panel) => {
 	document.documentElement.dataset.meekoPanelRegistered = 'true'
 	/** @type {Window | undefined} */
 	let panelWindow
@@ -12,4 +12,9 @@ chrome.devtools.panels.create('Meeko', 'meeko-logo.png', 'panel.html', (panel) =
 	panel.onHidden.addListener(() => {
 		panelWindow?.postMessage({ source: 'meeko-devtools', visible: false }, panelWindow.location.origin)
 	})
+})
+
+// Contraste del elemento seleccionado: un panel lateral de Elements que se actualiza al cambiar la selección.
+chrome.devtools.panels.elements.createSidebarPane('Meeko Color', (sidebar) => {
+	sidebar.setPage('color.html')
 })

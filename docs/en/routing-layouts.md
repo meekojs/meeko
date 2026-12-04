@@ -1,5 +1,5 @@
 ---
-source-hash: 95f8589d1de5e64f1cacd4e79cb12141a600fb5d2b5f977b2f29644f5d30459f
+source-hash: a48ba340c22dfeaa7a16364c5cdcf9a2675b84ee0e8ce61c52ab6c93e25fcb17
 ---
 
 # Layouts
@@ -12,9 +12,26 @@ Create `app/layouts/dashboard.meeko` and select it with `definePage({ layout: 'd
 
 The order is `app/app.meeko` → named layout → nested `+layout.meeko` → page. Shared layouts keep their state during navigation. [See naming, precedence and diagnostics](routing-layouts-reference.md#named-layouts).
 
+### The layout declares its pages: `defineLayout`
+
+Since `1.15`, to apply a layout to many pages, declare them in the layout itself, without touching each page:
+
+```html
+<!-- app/layouts/dashboard.meeko -->
+<script lang="ts">
+	defineLayout({ pages: ['(dashboard)/**', 'settings/**', '!settings/public'] })
+</script>
+<template>
+	<aside>…</aside>
+	<MeekoOutlet />
+</template>
+```
+
+Each pattern is matched against the page's path inside `app/pages`, without `.meeko`; `**` spans subfolders and `!` excludes. The page and its `+group.ts` files can choose another layout. [See patterns, precedence and errors](routing-layouts-reference.md#the-layout-declares-its-pages-definelayout).
+
 ### Per-folder options: `+group.ts`
 
-A group applies a layout to its pages without adding a URL segment:
+A group also applies a layout to its pages without adding a URL segment. Use it when the folder also needs `layoutProps` or `middleware`:
 
 ```ts
 // app/pages/(dashboard)/+group.ts

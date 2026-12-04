@@ -14,6 +14,7 @@ import paddingLineBetweenMacros from './rules/padding-line-between-macros'
 import preferStaticBindings from './rules/prefer-static-bindings'
 import preferUiComponents from './rules/prefer-ui-components'
 import rulesOfComposables from './rules/rules-of-composables'
+import uiColorTokens from './rules/ui-color-tokens'
 import scriptTypeImports from './script-type-imports'
 
 const componentTypeScript = {
@@ -35,6 +36,7 @@ const plugin: ESLint.Plugin & { configs: Record<string, Linter.Config[]> } = {
 		'prefer-static-bindings': preferStaticBindings,
 		'prefer-ui-components': preferUiComponents,
 		'rules-of-composables': rulesOfComposables,
+		'ui-color-tokens': uiColorTokens,
 	} as unknown as ESLint.Plugin['rules'],
 	configs: {},
 }

@@ -95,6 +95,36 @@ En la misma máquina y con el mismo runner, después de omitir escrituras DOM in
 
 La hidratación de lista marcó 3,9 y 3,1 ms en Meeko frente a 1,8 y 1,9 ms en Vue. La variación entre corridas impide atribuir un cambio preciso a esta optimización, y el coste sigue por encima de Vue. El montaje completo de navegación marcó 0,252 y 0,230 ms por paso en Meeko frente a 0,077 y 0,072 ms en Vue. Las instantáneas de heap y medianas locales siguen siendo indicadores del escenario, no garantías de producción.
 
+### Hidratación de listas: registro local del 30 de noviembre de 2026
+
+Linux `6.18.58.1-microsoft-standard-WSL2` (WSL2), Intel Core Ultra 9 285K, Node 24.22.3, Chrome for Testing 159.0.8154.6, Vue 3.5.45 y esbuild 0.28.2. Revisión base `6bd7daa` (1.14.0); «después» son los cambios locales sobre ella, aún sin commit. En Linux, sin el canal `chrome` instalado, el runner usa el Chrome de Playwright:
+
+```bash
+MEEKO_CHROME_PATH=~/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome pnpm run benchmark:scenarios
+MEEKO_CHROME_PATH=… MEEKO_BENCH_ORDER=vue-first pnpm run benchmark:scenarios
+```
+
+Los cambios: una señal guarda su estado (valor y lectores) en un objeto bajo una propiedad con símbolo y comparte el getter y el setter (antes cada una creaba dos closures y un objeto con su propio mapa, unos 465 B); un efecto guarda su primera dependencia sin `Set` y sus métodos viven en el prototipo; una raíz enlaza sus observadores y crea sus colecciones de limpiezas y contexto al usarlas; la búsqueda de marcadores no crea closures; la lista halla su cierre tras la última fila en lugar de recorrer todas las filas antes de hidratarlas; y un elemento cuyo único contenido es un texto con una sola expresión (`<li>{item.label}</li>`) se escribe sin los comentarios `<!--mt…-->…<!--/m-->` y se hidrata por su `data-meeko`. Medianas de la primera corrida en cada orden (Meeko primero / Vue primero), en milisegundos; actualización por paso:
+
+| Caso               | Métrica          |         Meeko antes |       Meeko después |         Vue después |
+| ------------------ | ---------------- | ------------------: | ------------------: | ------------------: |
+| Lista              | Hidratación      |           4,2 / 3,8 |           2,6 / 2,7 |           2,2 / 2,3 |
+| Lista              | Heap JS          | 3,18 MiB / 3,18 MiB | 2,37 MiB / 2,37 MiB | 2,16 MiB / 2,16 MiB |
+| Lista              | Actualización    |       0,273 / 0,267 |       0,257 / 0,243 |       0,423 / 0,447 |
+| Lista              | Carga HTTP local |         13,6 / 13,0 |         11,6 / 12,3 |         11,7 / 11,4 |
+| Lista              | SSR              |       0,475 / 0,487 |       0,431 / 0,436 |       0,912 / 0,831 |
+| Navegación, montar | Actualización    |       0,252 / 0,240 |       0,167 / 0,262 |       0,080 / 0,083 |
+| Árbol              | Heap JS          | 2,13 MiB / 2,13 MiB | 1,90 MiB / 1,90 MiB | 1,90 MiB / 1,90 MiB |
+| Árbol              | Hidratación      |           2,0 / 1,9 |           1,6 / 1,7 |           1,5 / 1,5 |
+
+El heap de la lista pasó de 3.330.764 y 3.332.396 B a 2.484.320 y 2.481.464 B; Vue registró 2.263.832 y 2.264.524 B. Bundle conjunto de Meeko: 42.727 B (15.064 B gzip) antes y 44.782 B (15.725 B gzip) después; Vue, 83.851 B (33.233 B gzip).
+
+La máquina compartía CPU con otros procesos (carga media entre 3,6 y 7) y las cifras de Vue también variaron entre corridas: una segunda pareja dio 3,5 y 2,9 ms de hidratación de lista y 0,230 y 0,207 ms de montaje completo en Meeko. Para separar el cambio del ruido se midió además, en una misma página y alternando, el runtime de la revisión base contra el nuevo (con el HTML de cada compilador), nueve rondas: hidratar la lista pasó de 2,29 a 0,97 ms de media (Vue 0,88); analizar su HTML, de 1,32 a 0,92 ms (Vue 0,51); hidratar la navegación, de 0,128 a 0,057 ms (Vue 0,020); el montaje completo sin `history.pushState`, de 0,158 a 0,078 ms por paso (Vue 0,020); la actualización de la lista, de 0,350 a 0,250 ms (Vue 0,432); y el heap que retiene hidratar la lista, de 1.745.036 a 964.212 B (Vue 503.652 B).
+
+Una revisión posterior corrigió dos regresiones de estos cambios sin deshacerlos. La señal guardaba su valor y sus lectores en sí misma y el getter y el setter los escribían a través de su receptor, de modo que un `Proxy` de sólo lectura perdía la reactividad y `Object.freeze` impedía escribirla; ahora el valor y los lectores viven en un objeto de estado aparte (unos 24 B más por señal en Chrome) y la marca de señal es un campo privado que `isSignal` consulta sin disparar trampas de un proxy. Y la actualización de `<li>{item.label}</li>` escribía `textContent` y borraba los hijos que otro código añade al elemento; ahora sólo escribe su propio nodo de texto. En diez corridas alternando la revisión con y sin la corrección (y el orden de los frameworks), la mediana de hidratación de la lista quedó en 2,75 frente a 2,70 ms y la actualización en 0,237 frente a 0,229 ms, dentro del ruido (Vue: 2,20 frente a 2,15 ms); el heap de la lista subió de 2.476.772 a 2.529.586 B de media (2,36 a 2,41 MiB). Crear 1.000 señales con un efecto cada una en Node cuesta lo mismo o algo menos con el objeto de estado.
+
+La hidratación y la memoria de la lista se acercan a Vue sin alcanzarlo. El montaje completo sigue claramente por detrás: Meeko renderiza la vista como HTML, la analiza y la hidrata, mientras Vue crea los nodos directamente; cerrar esa diferencia exige crear el DOM sin pasar por HTML, no sólo abaratar la hidratación.
+
 ## Consumidor instalado desde npm
 
 El 23 de octubre de 2026 se instaló `@meekojs/meeko@0.0.2` dos veces desde el registro público, cada vez en un directorio temporal y con una caché npm vacía. Se compiló un contador `.meeko` con la CLI instalada y se midieron siete procesos Node separados que importan el componente generado y hacen un render SSR. El ensayo se reproduce con `pwsh -NoProfile -File packages/meeko/benchmarks/measure-published-consumer.ps1 -Version 0.0.2`. Máquina: Windows 11, Intel Core Ultra 9 285K, Node 24.21.0 y npm 11.19.0.

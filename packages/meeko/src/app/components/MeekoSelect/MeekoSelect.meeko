@@ -23,7 +23,6 @@
 	onMounted(() => select.mount(root.value))
 </script>
 
-<!-- No whitespace between the tags: it would be text inside the trigger and the options. -->
 <template><div
 		ref:root
 		data-meeko-select

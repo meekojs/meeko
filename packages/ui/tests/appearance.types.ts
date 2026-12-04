@@ -29,13 +29,16 @@ appearance({ color: ['error', 'accent'], variant: ['gradient'], size: ['2xs', '2
 // @ts-expect-error Los tonos crudos solo existen si se pasa la paleta.
 appearance({ color: ['crimson'] })
 
-// Las compuestas conservan el tipado literal de la selección.
-const selection = appearance({ variant: ['soft', 'plain'], color: ['info'] })
-const compound: { color: 'info'; variant: 'soft' } = selection.compoundVariants[0]!
-void compound
-// Sin color no hay compuestas.
-const empty: [] = appearance({ variant: true }).compoundVariants
-void empty
+// Color y variante son ejes independientes: cada uno lleva sus clases y no hay compuestas.
+const selection = appearance({ variant: ['soft', 'plain'], color: ['info', 'auto'] })
+const tone: 'tone-info' = selection.variants.color.info
+const plain: '' = selection.variants.variant.plain
+// @ts-expect-error No hay compuestas: el resultado sólo trae `variants`.
+void selection.compoundVariants
+void [tone, plain]
+// `auto`, el acento de la superficie, es un color más.
+const auto: ButtonThemeProps = { color: 'auto' }
+void auto
 
 // Con la paleta, color admite los nombres de Radix además de los semánticos.
 const tag = defineTheme({ ...appearance({ variant: ['soft'], color: ['primary', 'crimson', 'gray'] }, { hues }) })

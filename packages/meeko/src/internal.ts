@@ -9,7 +9,7 @@ export { attributeValue, escapeHtml, rawHtml, renderAttribute, serializeJson, te
 export { checkTrustedHtml, checkTrustedSrcdoc } from './shared/trusted-html'
 export type { TrustedHtmlCheck, UntrustedHtmlMessage, UntrustedSrcdocMessage } from './shared/trusted-html'
 export { describeHydrationError, reportHydrationError } from './app/runtime/hydration-errors'
-export { bindAttribute, bindComponent, bindDynamic, bindElementRef, bindElementTag, bindEvent, bindFor, bindHtml, bindIf, bindModel, bindSnippet, bindSpread, bindText, bindTextContent, componentProps, indexKey, keyToken, releaseAll, renderComponent, renderFor, renderIf, renderSnippet, withStateSnapshot } from './app/runtime/renderer'
+export { bindAttribute, bindComponent, bindDynamic, bindElementRef, bindElementTag, bindElementText, bindEvent, bindFor, bindHtml, bindIf, bindModel, bindSnippet, bindSpread, bindText, bindTextContent, componentProps, indexKey, keyToken, releaseAll, renderComponent, renderFor, renderIf, renderSnippet, withStateSnapshot } from './app/runtime/renderer'
 export type { ComponentModule, ComponentRelease, DomScope, DynamicElement } from './app/runtime/renderer'
 export { withComponentProps } from './app/runtime/resolved-component'
 export { checkAttributeValue, checkAttributeValueStrict, checkBranchAttribute, checkClassValue, checkCorrelatedBind, checkDynamicFeature, checkTag, closeTag, componentPart, correlatedProps, dynamicProps, dynamicSpread, joinAttribute, renderDynamic, renderElementTag, renderSpread, spreadEntries, spreadProps, tagAccepts, tagAttribute, tagBranch } from './app/runtime/dynamic-tag'

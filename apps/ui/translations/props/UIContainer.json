@@ -1,0 +1,26 @@
+{
+	"as": {
+		"es": "Etiqueta del elemento; `\"div\"` por defecto.",
+		"en": "Tag of the element; `\"div\"` by default."
+	},
+	"size": {
+		"es": "Ancho máximo; `\"xl\"` por defecto.",
+		"en": "Maximum width; `\"xl\"` by default."
+	},
+	"gutter": {
+		"es": "Margen lateral; `\"md\"` por defecto.",
+		"en": "Side margin; `\"md\"` by default."
+	},
+	"id": {
+		"es": "`id` del elemento.",
+		"en": "`id` of the element."
+	},
+	"ariaLabel": {
+		"es": "Nombre accesible, para una región con nombre.",
+		"en": "Accessible name, for a named region."
+	},
+	"class": {
+		"es": "Clases adicionales.",
+		"en": "Additional classes."
+	}
+}

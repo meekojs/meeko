@@ -1,0 +1,20 @@
+{
+	"badges": {
+		"title": "Badge",
+		"description": "Describe estados y metadatos con etiquetas de texto.",
+		"props": "Propiedades de {name}",
+		"usage": { "title": "Uso" },
+		"appearance": { "title": "Apariencia" },
+		"content": {
+			"title": "Contenido y accesibilidad",
+			"intro": "El snippet <code>default</code> es obligatorio. Badge se representa como un <code>span</code>: no añade interacción, roles ni anuncios. Usa texto que explique el estado; el color no debe ser su único significado."
+		},
+		"demo": {
+			"information": "Información",
+			"published": "Publicado",
+			"active": "Activo",
+			"pending": "Pendiente",
+			"review": "Revisar"
+		}
+	}
+}

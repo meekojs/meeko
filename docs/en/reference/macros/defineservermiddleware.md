@@ -14,7 +14,7 @@ related:
   - "@meekojs/meeko/server#contentSecurityPolicy"
   - docs/framework.md#middleware-de-servidor
   - docs/framework.md#ip-del-cliente-tras-un-proxy
-source-hash: 945738316bc41897592ef57d5a4a9c5c9253222163d4d5cabde4b265c33b4f3b
+source-hash: 7f506ebfc6227178f018e76c2b6d003583f36315477abcfc1fb0523508ce022d
 ---
 
 `defineServerMiddleware` declares the middleware exported by default from a `server/middleware/` file. It receives the `Request` and `next(request?)`, and returns a `Response`: it can continue, modify the rest of the chain's response or short-circuit with its own.
@@ -25,8 +25,6 @@ It wraps SSR pages, `/api` and `/_meeko/rpc`, including prerendered pages, and r
 
 ```ts
 // server/middleware/10-security-headers.ts
-import { defineServerMiddleware } from "@meekojs/meeko/server";
-
 export default defineServerMiddleware(async (request, next) => {
   const response = await next();
   const headers = new Headers(response.headers);
@@ -57,8 +55,6 @@ If middleware calls `next()` without awaiting the promise, Meeko still awaits it
 
 ```ts
 // server/middleware/00-maintenance.ts
-import { defineServerMiddleware } from "@meekojs/meeko/server";
-
 const maintenanceUntil = Date.parse("2026-11-01T06:00:00Z");
 
 export default defineServerMiddleware((request, next) => {
@@ -75,7 +71,7 @@ Since `1.7`, `clientAddress(request)` returns the IP with the same policy as `co
 
 ```ts
 // server/middleware/20-blocklist.ts
-import { clientAddress, defineServerMiddleware } from "@meekojs/meeko/server";
+import { clientAddress } from "@meekojs/meeko/server";
 
 const blocked = new Set(["203.0.113.7"]);
 
@@ -90,8 +86,6 @@ export default defineServerMiddleware((request, next) => {
 
 ```ts
 // server/middleware/30-timing.ts
-import { defineServerMiddleware } from "@meekojs/meeko/server";
-
 export default defineServerMiddleware(async (request, next) => {
   const start = performance.now();
   const response = await next();
@@ -162,4 +156,4 @@ const ip = clientAddress(request); // applies MEEKO_TRUST_PROXY
 - **What it wraps.** SSR pages, `/api` and `/_meeko/rpc`. Public build files are served before middleware; the development Vite server and WebSocket upgrades have their own handlers.
 - **No session.** Runs before creating request context: there is no `context`, `session`, `services` or `context.cookies`. To check a page's session, use `defineServerRouteMiddleware`; for the API, `auth` and `authorize`. To renew an authentication provider's cookies, use the `services` function of `server/runtime.ts`, which receives `cookies` since `1.10` and works for pages, API and RPC; here there is only `request.headers.get("cookie")` and the `Response` from `next()`.
 - **Security.** Built-in API and RPC checks (authentication, authorization, contracts and CSRF) remain inside the handler: middleware neither replaces nor bypasses them. For CSP and security headers, `server.contentSecurityPolicy` and `server.headers` exist in all adapters since `1.7`.
-- **Development.** Editing middleware reloads the browser; adding or removing it makes `meeko dev` recreate the application without restarting. Only the project's `server/middleware` counts, not layers'. Excludes `*.test.ts`, `*.spec.ts`, `*.d.ts` and `*.client.ts`.
+- **Development.** Editing middleware reloads the browser; adding or removing it makes `meeko dev` recreate the application without restarting. Since `1.15`, each layer's `server/middleware` counts too and runs before the project's, in layer order; those from `meeko.addServerMiddleware` come before both. Excludes `*.test.ts`, `*.spec.ts`, `*.d.ts` and `*.client.ts`.

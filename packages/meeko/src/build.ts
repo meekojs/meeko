@@ -6,7 +6,7 @@
 export { discoverErrorPage, discoverLayouts, discoverRoutes } from './framework/routes-discovery'
 export type { DiscoverErrorPageOptions, DiscoverRoutesOptions, StaticGroupOptions, StaticRouteOptions } from './framework/routes-discovery'
 export { discoverRouteMiddleware } from './framework/route-middleware-discovery'
-export type { RouteMiddlewareDiscovery } from './framework/route-middleware-discovery'
+export type { RouteMiddlewareDiscovery, RouteMiddlewareDiscoveryOptions } from './framework/route-middleware-discovery'
 export { composeFrameworkRoutes } from './framework/modules'
 export type { ComposeRoutesOptions, RouteLayer, RouteModule } from './framework/modules'
 export { discoverConfiguredRoutes, loadMeekoConfig, readMeekoConfigSync, resolveConfigSources } from './framework/config'

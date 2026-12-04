@@ -22,7 +22,7 @@ import { listeningMessage } from '../server/runtime/listen-address'
 import { handleProcessErrors, processErrorObserver } from '../server/runtime/process-errors'
 import { discoverAppPlugins, findRuntimeFile, frameworkServerEntry } from './app-manifest'
 import { classProvidersManifestFile, writeClassProvidersManifest } from './class-providers'
-import { configuredClassProviders, discoverConfiguredRoutes, loadConfiguredModules, resolveConfigSources } from './config'
+import { configuredClassProviders, discoverConfiguredRouteMiddleware, discoverConfiguredRoutes, loadConfiguredModules, resolveConfigSources } from './config'
 import { contentTypes } from './content-types'
 import { devtoolsPanelPlugin, devtoolsPanelScript, resolveDevtoolsConfig } from './dev-devtools'
 import { supervisedHmrPortEnv, supervisedPortEnv } from './dev-link'
@@ -30,12 +30,11 @@ import { recordEditorBridgeOff } from './dev-lock'
 import { devHmrHost, devPortInUse, resolveDevPorts } from './dev-port'
 import { startPortless } from './dev-portless'
 import { createDevServerLogs } from './dev-server-logs'
-import { createDevAppReloader, hotFileKey, isDiscoverySource, isRouteOptionsSource, keepServerModules, onServerGraphReset, reachesEagerModule, routeOptionsKey } from './dev-watch'
+import { createDevAppReloader, hotFileKey, isDiscoverySource, isLayoutClaimSource, isRouteOptionsSource, keepServerModules, layoutClaimKey, onServerGraphReset, reachesEagerModule, routeOptionsKey } from './dev-watch'
 import { editorBridgeHost, editorBridgeOffReason, startEditorBridge } from './editor-bridge'
 import { setModuleDevelopmentMode } from './module-loader'
 import { publicFileContents } from './module-public-files'
 import { prepareProject } from './prepare-project'
-import { discoverRouteMiddleware } from './route-middleware-discovery'
 import { assertNoLegacySessionFile } from './runtime-migration'
 import { createGlobalStylesheetSnapshot, devStylesheetLink, directStylesheetUrl, frameworkStylesheets } from './styles'
 import { withModules } from './vite-config'
@@ -408,12 +407,11 @@ export async function startDevelopment(root: string): Promise<Server> {
 		// its render), and since 1.6 its middleware, as may `{ global }` of a route middleware: the
 		// manifest the app was created with changes, so the app is built again.
 		const currentOptions = async (): Promise<string> => {
-			const middleware = await discoverRouteMiddleware(root)
+			const middleware = await discoverConfiguredRouteMiddleware(root)
 			return routeOptionsKey(await discoverConfiguredRoutes(root), [...middleware.global, ...middleware.serverGlobal])
 		}
 		let routeOptions = await currentOptions()
-		onOptionsChange = (file) => {
-			if (!isRouteOptionsSource(resolve(file), sourceRoots)) return
+		const onRouteOptionsChange = (): void => {
 			void currentOptions().then(
 				(next) => {
 					if (next === routeOptions) return
@@ -422,6 +420,32 @@ export async function startDevelopment(root: string): Promise<Server> {
 				},
 				() => reloader.rebuild(),
 			)
+		}
+		// Since 1.15 a layout of app/layouts may claim pages with defineLayout. Its other edits leave
+		// the routes as they are, so they are discovered again only when what it claims changes.
+		const layoutClaims = new Map<string, string>()
+		const claimsChanged = async (file: string): Promise<boolean> => {
+			let source: string
+			try {
+				source = await readFile(file, 'utf8')
+			} catch {
+				return true
+			}
+			const key = layoutClaimKey(file, source)
+			const previous = layoutClaims.get(file)
+			layoutClaims.set(file, key)
+			return previous !== key
+		}
+		onOptionsChange = (file) => {
+			const changed = resolve(file)
+			if (isLayoutClaimSource(changed, sourceRoots)) {
+				void claimsChanged(changed).then((changedClaims) => {
+					if (changedClaims) onRouteOptionsChange()
+				})
+				return
+			}
+			if (!isRouteOptionsSource(changed, sourceRoots)) return
+			onRouteOptionsChange()
 		}
 		onRestart = (start) => {
 			const restarted = reloader.restart(start)

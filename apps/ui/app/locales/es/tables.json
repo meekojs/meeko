@@ -1,0 +1,47 @@
+{
+	"tables": {
+		"title": "Table",
+		"description": "Presenta filas y columnas tipadas con distribución nativa o CSS Grid.",
+		"props": "Propiedades de {name}",
+		"typed": {
+			"title": "Columnas y filas tipadas",
+			"intro": "<code>{tableColumn}</code> relaciona <code>key</code> con el valor recibido por <code>format</code>. Usa <code>satisfies</code> para conservar esa comprobación sin perder la inferencia. <code>rowKey</code> puede ser una propiedad con valores string/number o una función."
+		},
+		"snippets": {
+			"title": "Personalizar las celdas",
+			"keyName": "clave",
+			"intro": "Los snippets opcionales son <code>header(column)</code>, <code>cell(row, column, value, index)</code>, <code>footer(column, rows)</code> y <code>empty()</code>. El pie aparece cuando hay contenido de footer. El contenedor permite desplazamiento horizontal en pantallas estrechas."
+		},
+		"columns": {
+			"title": "Celdas por columna",
+			"intro": "Cada clave de la fila tiene sus propios snippets: <code>{cellCall}</code>, con <code>value</code> del tipo de esa columna, y <code>{headerCall}</code>. Una clave que la fila no tiene da error de tipos. Gana <code>{cell}</code>; después <code>cell</code> y por último <code>format</code>. En la cabecera, <code>{header}</code>, <code>header</code> y la etiqueta."
+		},
+		"demo": {
+			"project": "Proyecto",
+			"total": "Total de proyectos",
+			"type": "Tipo",
+			"status": "Estado",
+			"team": "Equipo Meeko",
+			"environment": "Entorno",
+			"value": "Valor",
+			"development": "Desarrollo",
+			"mainSite": "Sitio principal",
+			"website": "Sitio web",
+			"published": "Publicado",
+			"portal": "Panel de clientes",
+			"application": "Aplicación",
+			"inDevelopment": "En desarrollo",
+			"guide": "Guía de componentes",
+			"documentation": "Documentación",
+			"projectN": "Proyecto {id}",
+			"draft": "Borrador",
+			"layout": "Distribución",
+			"add": "Añadir proyecto",
+			"teamProjects": "Proyectos del equipo",
+			"noHeader": "Tabla sin cabecera ni pie",
+			"empty": "Tabla vacía",
+			"statusPerProject": "Estado por proyecto",
+			"projectName": "Nombre del proyecto"
+		}
+	}
+}

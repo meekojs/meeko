@@ -1,0 +1,66 @@
+{
+	"href": {
+		"es": "URL de destino.",
+		"en": "Destination URL."
+	},
+	"to": {
+		"es": "Ruta de la aplicación a la que navega con `<MeekoLink>`, tipada con las rutas del proyecto; sin `to`, `href`.",
+		"en": "Route of the application it navigates to with `<MeekoLink>`, typed with the routes of the project; without `to`, `href`."
+	},
+	"params": {
+		"es": "Parámetros de la ruta dinámica (`/users/[id]`); obligatorios cuando los tiene.",
+		"en": "Params of the dynamic route (`/users/[id]`); required when it has them."
+	},
+	"search": {
+		"es": "Parámetros de búsqueda de la ruta (`?tab=actividad`), tipados con los que declara.",
+		"en": "Search params of the route (`?tab=activity`), typed with the ones it declares."
+	},
+	"resolve": {
+		"es": "Si el `href` pasa por los resolvedores de enlaces de la aplicación, como el prefijo de idioma de `@meekojs/i18n`. `true` por defecto; `bind:resolve=\"false\"` deja el `href` de la ruta tal cual, como `<MeekoLink bind:resolve=\"false\">`.",
+		"en": "Whether the `href` goes through the link resolvers of the application, such as the language prefix of `@meekojs/i18n`. `true` by default; `bind:resolve=\"false\"` leaves the `href` of the route as it is, as in `<MeekoLink bind:resolve=\"false\">`."
+	},
+	"target": {
+		"es": "Dónde se abre el enlace. Con `\"_blank\"` y sin `rel`, añade `rel=\"noopener noreferrer\"`.",
+		"en": "Where the link opens. With `\"_blank\"` and no `rel`, it adds `rel=\"noopener noreferrer\"`."
+	},
+	"rel": {
+		"es": "Relación con el destino; gana sobre el valor por defecto de `target=\"_blank\"`.",
+		"en": "Relationship with the destination; wins over the default value of `target=\"_blank\"`."
+	},
+	"download": {
+		"es": "Descarga el destino, con el nombre de archivo indicado o el del servidor con `true`.",
+		"en": "Downloads the destination, with the given file name or the server's with `true`."
+	},
+	"variant": {
+		"es": "Tratamiento visual: `solid`, `soft`, `surface`, `outline`, `subtle`, `ghost` o `link`; `\"solid\"` por defecto.",
+		"en": "Visual treatment: `solid`, `soft`, `surface`, `outline`, `subtle`, `ghost` or `link`; `\"solid\"` by default."
+	},
+	"color": {
+		"es": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`; `\"primary\"` por defecto. `auto` es el acento de la superficie en la que está: el primario en la página y en una card neutra, el color de contraste sobre una card sólida (un botón claro sobre una card violeta) y la escala de una card suave.",
+		"en": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` or `auto`; `\"primary\"` by default. `auto` is the accent of the surface it is on: the primary on the page and on a neutral card, the contrast color on a solid card (a light button on a violet card) and the scale of a soft card."
+	},
+	"size": {
+		"es": "Tamaño del control, de `xs` a `xl`; `\"md\"` por defecto.",
+		"en": "Size of the control, from `xs` to `xl`; `\"md\"` by default."
+	},
+	"radius": {
+		"es": "Radio del contorno, de `none` a `full`; `\"md\"` por defecto.",
+		"en": "Radius of the outline, from `none` to `full`; `\"md\"` by default."
+	},
+	"width": {
+		"es": "Ancho: `auto` (el de su contenido) o `full` (el de su contenedor).",
+		"en": "Width: `auto` (that of its content) or `full` (that of its container)."
+	},
+	"elevation": {
+		"es": "Sombra, de `none` a `2xl`.",
+		"en": "Shadow, from `none` to `2xl`."
+	},
+	"class": {
+		"es": "Clases adicionales, fusionadas tras las de la receta: ganan en un conflicto.",
+		"en": "Additional classes, merged after those of the recipe: they win in a conflict."
+	},
+	"ariaLabel": {
+		"es": "Nombre accesible cuando el contenido visible no basta; equivale a `aria-label`.",
+		"en": "Accessible name when the visible content is not enough; the same as `aria-label`."
+	}
+}

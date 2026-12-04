@@ -12,7 +12,7 @@ related:
   - "cli:auth hash"
   - docs/framework.md#contraseñas
   - docs/framework.md#autenticación
-source-hash: f354960b564d7bcb5320852f280e9ee012ab29cc55ed8a1376525d56f82dc463
+source-hash: 8323613a6d4f8fcf8e029f4d4018387253dbf9fc084b69fc2c40a06f222c4460
 ---
 
 `verifyPassword(password, hash)` checks a password against a `scrypt$<N>$<r>$<p>$<sal>$<hash>` hash: one from `hashPassword` or an older one with parameters within Meeko's limits. It recomputes the hash with the stored parameters and compares it in constant time.
@@ -25,9 +25,7 @@ Import it from `@meekojs/meeko/password`, only on the server (Node, Bun and Deno
 
 ```ts
 // server/rpc/auth/login.ts
-import { ApiError, defineRpc } from "@meekojs/meeko/server";
 import { verifyPassword } from "@meekojs/meeko/password";
-import { loginInput, loginOutput } from "../../../shared/schemas/auth";
 
 const DUMMY_HASH = "scrypt$131072$8$1$…"; // any hash, computed once with meeko auth hash
 
@@ -69,9 +67,7 @@ Throws `TypeError: Invalid password hash: expected scrypt$<N>$<r>$<p>$<salt>$<ha
 
 ```ts
 // server/api/admin/login.post.ts
-import { ApiError, defineApiRoute } from "@meekojs/meeko/server";
 import { verifyPassword } from "@meekojs/meeko/password";
-import { adminLogin, okResult } from "../../../shared/schemas/admin";
 
 export default defineApiRoute({
   origin: "required",

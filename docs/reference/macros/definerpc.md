@@ -38,9 +38,6 @@ export const orderSchema = v.object({ id: v.string(), item: v.string(), qty: v.n
 
 ```ts
 // server/rpc/orders/create.ts
-import { defineRpc } from "@meekojs/meeko/server";
-import { newOrder, orderSchema } from "../../../shared/schemas/orders";
-
 export default defineRpc({
   input: newOrder,
   output: orderSchema,
@@ -79,9 +76,7 @@ Desde `1.8`, toda llamada exige un `Origin` permitido aunque todavía no haya se
 
 ```ts
 // server/rpc/auth/login.ts
-import { ApiError, defineRpc } from "@meekojs/meeko/server";
 import { verifyPassword } from "@meekojs/meeko/password";
-import { loginInput, loginOutput } from "../../../shared/schemas/auth";
 
 export default defineRpc({
   input: loginInput,
@@ -103,9 +98,6 @@ export default defineRpc({
 
 ```ts
 // server/rpc/orders/list.ts
-import { defineRpc } from "@meekojs/meeko/server";
-import { orderFilter, orderList } from "../../../shared/schemas/orders";
-
 export default defineRpc({
   input: orderFilter,
   output: orderList,
@@ -134,9 +126,6 @@ const create = useRpcMutation("orders.create");
 
 ```ts
 // server/rpc/profile/update.ts
-import { ApiError, defineRpc } from "@meekojs/meeko/server";
-import { profileInput, profileOutput } from "../../../shared/schemas/profile";
-
 export default defineRpc({
   input: profileInput,
   output: profileOutput,

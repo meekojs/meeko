@@ -30,9 +30,6 @@ Se autoimporta en el código de servidor.
 
 ```ts
 // server/rpc/users/get.ts
-import { ApiError, defineRpc } from "@meekojs/meeko/server";
-import { userParams, userSchema } from "../../../shared/schemas/user";
-
 export default defineRpc({
   input: userParams,
   output: userSchema,
@@ -75,9 +72,6 @@ Una instancia de `Error` con `name: "ApiError"`, `code`, `status`, `message`, `i
 
 ```ts
 // server/api/signup.post.ts
-import { ApiError, defineApiRoute } from "@meekojs/meeko/server";
-import { signupInput, signupResult } from "../../shared/schemas/signup";
-
 export default defineApiRoute({
   body: signupInput,
   response: signupResult,
@@ -104,8 +98,6 @@ Desde `1.10`, un conflicto de concurrencia optimista envía la versión actual p
 
 ```ts
 // server/rpc/visits/update.ts
-import { ApiError, defineRpc } from "@meekojs/meeko/server";
-
 export default defineRpc({
   input: visitUpdate,
   output: visitSchema,

@@ -2,12 +2,13 @@
 title: SessionHandle
 group: server
 since: 1.0.0
-description: La sesión de una petición, en context.session, para leerla, crearla, rotarla, revocarla y verificarla antes de un efecto irreversible.
+description: La sesión de una petición, en context.session, para leerla, crearla, rotarla, revocarla, verificarla antes de un efecto irreversible y gestionar las demás sesiones de su usuario.
 symbols:
   - "@meekojs/meeko/server#SessionHandle"
 types:
   - "@meekojs/meeko/server#SessionRecord"
   - "@meekojs/meeko/server#SessionCreateOptions"
+  - "@meekojs/meeko/server#SessionInfo"
   - "@meekojs/meeko/server#MeekoSession"
 related:
   - "@meekojs/meeko/server#SessionManager"
@@ -16,6 +17,8 @@ related:
   - "@meekojs/meeko/server#defineApiRoute"
   - docs/framework.md#autenticación
   - docs/framework.md#duración-de-cada-sesión
+  - docs/framework-auth.md#sesiones-de-un-usuario
+  - docs/framework-auth.md#cierre-por-inactividad
   - docs/framework.md#origin-en-mutaciones-anónimas
   - docs/framework.md#revocación-durante-una-petición
 ---
@@ -31,7 +34,6 @@ Los datos tienen el tipo de `MeekoSession` cuando la aplicación lo declara (des
 ```ts
 // server/api/auth/login.post.ts
 import { verifyPassword } from "@meekojs/meeko/password";
-import { loginInput, okResult } from "#shared/schemas/auth";
 
 export default defineApiRoute({
   body: loginInput,
@@ -53,15 +55,19 @@ export default defineApiRoute({
 
 No se construye en las aplicaciones. Sus miembros:
 
-| Miembro                  | Tipo                            | Descripción                                                                                                                                                                     |
-| ------------------------ | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `current`                | `SessionRecord<T> \| undefined` | La sesión activa: `id`, `familyId`, `csrfToken`, `data`, `createdAt`, `expiresAt` y, si se fijó, `ttlMs`. `undefined` sin sesión.                                               |
-| `create(data, options?)` | `Promise<SessionRecord<T>>`     | Crea una sesión con ID, familia y token CSRF aleatorios. Si ya había una, la sustituye de forma atómica conservando su familia. `options.ttlMs` (desde `1.2`) fija su duración. |
-| `rotate()`               | `Promise<SessionRecord<T>>`     | Cambia el ID y el token CSRF conservando datos, familia y duración. La caducidad se cuenta desde la rotación.                                                                   |
-| `revoke()`               | `Promise<void>`                 | Revoca toda la familia, también en las demás peticiones e instancias, y vacía la cookie. La petición que llama no se aborta.                                                    |
-| `verify()`               | `Promise<void>`                 | Relee el store y lanza `SessionRevokedError` si la sesión fue revocada, sustituida por una rotación o caducó. Sin sesión no hace nada.                                          |
-| `signal`                 | `AbortSignal`                   | Se aborta con `SessionRevokedError` cuando otra petición u otra instancia revoca la familia. `context.signal` la incluye.                                                       |
-| `cookieHeader`           | `string \| undefined`           | La cabecera `Set-Cookie` pendiente tras crear, rotar o revocar.                                                                                                                 |
+| Miembro                  | Tipo                            | Descripción                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------ | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `current`                | `SessionRecord<T> \| undefined` | La sesión activa: `id`, `familyId`, `csrfToken`, `data`, `createdAt`, `expiresAt` y, si se fijaron, `ttlMs`, `subject`, `idleMs`, `lastSeenAt`, `userAgent` y `signedInAt`. `undefined` sin sesión.                                                                                                                                                                                                             |
+| `create(data, options?)` | `Promise<SessionRecord<T>>`     | Crea una sesión con ID, familia y token CSRF aleatorios. Si ya había una, la sustituye de forma atómica conservando su familia. `options.ttlMs` (desde `1.2`) fija su duración; `options.subject` y `options.idleMs` (desde `1.15`), su usuario y su inactividad máxima. Desde `1.15`, rechaza con `TypeError` unos datos con _surrogates_ sueltos o más de 512 niveles, que un store no podría leer de vuelta. |
+| `rotate()`               | `Promise<SessionRecord<T>>`     | Cambia el ID y el token CSRF conservando datos, familia, duración y, desde `1.15`, usuario, inactividad máxima y dispositivo. La caducidad se cuenta desde la rotación.                                                                                                                                                                                                                                         |
+| `revoke()`               | `Promise<void>`                 | Revoca toda la familia, también en las demás peticiones e instancias, y vacía la cookie. La petición que llama no se aborta.                                                                                                                                                                                                                                                                                    |
+| `listSessions()`         | `Promise<SessionInfo[]>`        | Desde `1.15`. Las sesiones activas del usuario de la sesión, con `current: true` en la de la petición.                                                                                                                                                                                                                                                                                                          |
+| `revokeOthers()`         | `Promise<number>`               | Desde `1.15`. Revoca las demás sesiones del usuario y rota el ID y el token CSRF de la actual. Devuelve cuántas revocó.                                                                                                                                                                                                                                                                                         |
+| `revokeAll()`            | `Promise<number>`               | Desde `1.15`. Revoca todas las sesiones del usuario, también la actual, y vacía la cookie. Devuelve cuántas revocó.                                                                                                                                                                                                                                                                                             |
+| `revokeSession(id)`      | `Promise<boolean>`              | Desde `1.15`. Revoca una sesión del usuario por su `SessionInfo.id` si es suya; `false` si no. Con la actual, equivale a `revoke()`.                                                                                                                                                                                                                                                                            |
+| `verify()`               | `Promise<void>`                 | Relee el store y lanza `SessionRevokedError` si la sesión fue revocada, sustituida por una rotación o caducó. Sin sesión no hace nada.                                                                                                                                                                                                                                                                          |
+| `signal`                 | `AbortSignal`                   | Se aborta con `SessionRevokedError` cuando otra petición u otra instancia revoca la familia. `context.signal` la incluye.                                                                                                                                                                                                                                                                                       |
+| `cookieHeader`           | `string \| undefined`           | La cabecera `Set-Cookie` pendiente tras crear, rotar o revocar.                                                                                                                                                                                                                                                                                                                                                 |
 
 ## Valor devuelto
 
@@ -73,8 +79,6 @@ No se construye en las aplicaciones. Sus miembros:
 
 ```ts
 // server/api/auth/logout.post.ts
-import { defineApiRoute } from "@meekojs/meeko/server";
-
 export default defineApiRoute({
   auth: "required",
   status: 204,
@@ -94,6 +98,39 @@ await context.session.create({ userId: user.id, role: user.role }, { ttlMs });
 ```
 
 La duración fija el `Max-Age` de la cookie y `expiresAt` en el store, y `rotate()` la conserva.
+
+### Cerrar sesión en los demás dispositivos tras cambiar la contraseña
+
+<!-- no-check -->
+
+```ts
+// server/api/account/password.post.ts
+export default defineApiRoute({
+  auth: "required",
+  body: changePasswordInput,
+  handler: async ({ body, context }) => {
+    await changePassword(context.session.current!.data.userId, body.currentPassword, body.newPassword);
+    const closed = await context.session.revokeOthers(); // y rota el ID de esta sesión
+    return { ok: true as const, closed };
+  },
+});
+```
+
+Exige una sesión creada con `subject` (`create(data, { subject: user.id })`). Las sesiones revocadas se cierran también en las demás instancias, con sus peticiones en curso y sus sockets.
+
+### Dispositivos conectados
+
+<!-- no-check -->
+
+```ts
+// server/api/account/sessions.get.ts
+export default defineApiRoute({
+  auth: "required",
+  handler: ({ context }) => context.session.listSessions(), // SessionInfo[]: id público, fechas (signedInAt sobrevive a la rotación), userAgent, current
+});
+```
+
+El `id` de cada `SessionInfo` es un resumen de la familia, no la familia ni el ID de la cookie: se puede enviar al navegador y devolver a `context.session.revokeSession(id)`, que comprueba que la sesión sea del mismo usuario.
 
 ### Rotar tras elevar privilegios
 
@@ -189,6 +226,22 @@ Lanza `Error: No active session to rotate`, que la respuesta convierte en `500 I
 if (context.session.current) await context.session.rotate();
 ```
 
+### Gestionar sesiones sin `subject`
+
+```ts bad
+await context.session.create({ userId: user.id });
+// …más tarde
+await context.session.revokeOthers();
+```
+
+Lanza `Error: session.revokeOthers() needs a session created with a subject: context.session.create(data, { subject: user.id })`. Con un store sin índice por usuario (un `SessionStore` propio anterior a `1.15`, o un driver SQL sin `listBySubject` y `revokeSubject`), `create(data, { subject })` falla antes de escribir con `Sessions per subject need a SessionStore with listSubject and revokeSubject…`.
+
+<!-- no-check -->
+
+```ts good
+await context.session.create({ userId: user.id }, { subject: user.id });
+```
+
 ### Una duración no válida
 
 ```ts bad
@@ -210,4 +263,7 @@ await context.session.create(data, { ttlMs: 60 * 60 * 1000 });
 - **Rotación y revocación atómicas.** Un logout desde un handle anterior invalida el ID activo aunque otra petición ya lo rotara, porque `revokeFamily` borra la sesión activa de la familia.
 - **Cancelación.** Pase `context.signal` a `fetch` y a las consultas: se aborta si el cliente se va o si la sesión se revoca. El aborto es cooperativo.
 - **Streaming.** Con `render: "stream"`, cambie la sesión antes del primer byte o en una ruta de API.
+- **Límite por usuario.** Desde `1.15`, un `create(data, { subject })` que supera `SessionManager.maxSessionsPerSubject` (50) revoca las sesiones de actividad más antigua del usuario, nunca la nueva.
+- **Cambio de usuario.** Un `create()` con otro `subject` que el de la sesión actual revoca la familia del usuario anterior y empieza una nueva; una sesión anónima conserva su familia al recibir usuario.
+- **Inactividad.** Con `idleMs`, una sesión sin actividad durante ese tiempo desaparece en la siguiente lectura y su familia se revoca; la actividad se registra como mucho una vez por `min(idleMs / 10, 1 min)`.
 - **Tipos.** Los datos no se validan en ejecución: si cambia la forma de `MeekoSession`, las sesiones ya guardadas conservan la anterior hasta que caducan.

@@ -14,6 +14,7 @@ import type { BuiltinTag } from './builtin-tags'
 import { apiDocs, jsdoc } from '../app/definitions/compiler-docs'
 import { defineEmitsDocs } from '../app/definitions/define-emits'
 import { defineExposeDocs } from '../app/definitions/define-expose'
+import { defineLayoutDocs, layoutMacroOptionsType } from '../app/definitions/define-layout'
 import { defineModelDocs } from '../app/definitions/define-model'
 import { definePropsDocs } from '../app/definitions/define-props'
 import { analyzePropsDefaults, componentDefaultsType, propsDefaultLiteralTypes, PropsDefaultsError, propsDefaultTexts } from '../app/definitions/define-props'
@@ -199,14 +200,16 @@ const channelDeclarations = [
 	'type __MeekoWritable<S> = S extends { readonly value: unknown } ? __MeekoEquals<Pick<S, "value">, { -readonly [K in keyof Pick<S, "value">]: Pick<S, "value">[K] }> extends true ? unknown : { readonly "a model needs a writable signal; computed and readonly signals cannot be written": never } : unknown;',
 	'declare function __meeko_writable<S>(model: S & __MeekoWritable<S>): void;',
 	'type __MeekoNativeModels = { text: string; range: number | string; checkbox: boolean | undefined; radio: string | null | undefined; select: string; multiple: string[] };',
-	'type __MeekoChannelsOf<M> = M extends { readonly __meekoChannels: infer C } ? C : { readonly models: null; readonly snippets: null };',
+	// Like `ChannelsOf`: since 1.15, a `Component<Props, Snippets>` gives its snippets from its tag contract.
+	'type __MeekoChannelsOf<M> = M extends { readonly __meekoChannels: infer C } ? C : M extends { readonly __meekoTag: (props: never, events: never, models: never, snippets: infer S) => unknown } ? { readonly models: null; readonly snippets: S } : { readonly models: null; readonly snippets: null };',
 	'type __MeekoLoose = { readonly [name: string]: unknown };',
 	'interface __MeekoModelUnbound { readonly __meekoModelUnbound: true }',
 	'type __MeekoBoundModel<Bound, Value, Name extends string> = 0 extends 1 & Bound ? Name : [Bound] extends [__MeekoModelUnbound] ? never : [Bound] extends [Value] ? Name : never;',
 	'type __MeekoTagModels<Models, Bound extends PropertyKey = never> = [Models] extends [null] ? { readonly [name: string]: "this component declares no defineModel" } : [Bound] extends [never] ? Models : Omit<Models, Bound> & Partial<Pick<Models, Bound & keyof Models>>;',
 	'type __MeekoTagSnippets<S> = [S] extends [null] ? { readonly [name: string]: "this component declares no defineSnippets, so it accepts no children or <snippet>" } : S;',
 	'type __MeekoModelInputs<M, Bound extends PropertyKey = never> = 0 extends 1 & M ? __MeekoLoose : [M] extends [never] ? __MeekoLoose : __MeekoChannelsOf<M> extends { readonly models: infer Models } ? __MeekoTagModels<Models, Bound> : never;',
-	'type __MeekoSnippetInputs<M> = 0 extends 1 & M ? __MeekoLoose : [M] extends [never] ? __MeekoLoose : __MeekoChannelsOf<M> extends { readonly snippets: infer S } ? __MeekoTagSnippets<S> : never;',
+	// A value typed by its shape, such as `Component<Props>`, does not say whether it accepts content.
+	'type __MeekoSnippetInputs<M> = 0 extends 1 & M ? __MeekoLoose : [M] extends [never] ? __MeekoLoose : __MeekoChannelsOf<M> extends { readonly snippets: infer S } ? ([S] extends [null] ? ([M] extends [{ readonly __meekoChannels: unknown }] ? __MeekoTagSnippets<S> : { readonly [name: string]: "Component<Props> declares no snippets: type it as Component<Props, { default: [] }> to pass children or <snippet>" }) : S) : never;',
 	// Like `ExtraProps` and `EventNames` of the package: props are exact, except names that start
 	// with `on`, which the event names check, so an unknown `on:` is a single error.
 	'type __MeekoAnyProp = ((...args: any[]) => unknown) | {} | null | undefined;',
@@ -321,6 +324,7 @@ const macroDocs = {
 	defineExpose: defineExposeDocs,
 	defineModel: defineModelDocs,
 	defineSnippets: defineSnippetsDocs,
+	defineLayout: defineLayoutDocs,
 	useElementRef: useElementRefDocs,
 } as const
 
@@ -476,6 +480,8 @@ export function createVirtualComponent(source: string, filename: string, options
 		code += 'type __MeekoSnippetMap<T> = { [K in keyof T]: import("@meekojs/meeko").Snippet<__MeekoSnippetParameters<T[K]>> };\n'
 		code += `${macroDocs.defineSnippets}\ndeclare function defineSnippets<T extends { readonly [name: string]: readonly unknown[] | import("@meekojs/meeko").Snippet<never> | undefined } | { [K in keyof T]: readonly unknown[] | import("@meekojs/meeko").Snippet<never> }>(): __MeekoSnippetMap<T>;\n`
 	}
+	// defineLayout (1.15) of a named layout, offered in app/layouts; the compiler reports it anywhere else (MEEK144).
+	if (/\bdefineLayout\b/.test(document.script.content) || /[\\/]app[\\/]layouts[\\/]/.test(filename)) code += `${macroDocs.defineLayout}\ndeclare function defineLayout(options: ${layoutMacroOptionsType}): void;\n`
 	// An unmapped copy of the defineExpose call names the exposed type; the script stays verbatim.
 	if (exposeCall) code += `const __meeko_exposed = ${exposeCall.getText(scriptFile)};\n`
 	// Exports of the page's top-level server code are plain read-only values in the script and

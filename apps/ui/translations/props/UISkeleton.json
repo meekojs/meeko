@@ -1,0 +1,22 @@
+{
+	"lines": {
+		"es": "Número de líneas; tres por defecto.",
+		"en": "Number of lines; three by default."
+	},
+	"widths": {
+		"es": "Anchos de la escala UI por línea, sin CSS arbitrario.",
+		"en": "Widths of the UI scale per line, without arbitrary CSS."
+	},
+	"label": {
+		"es": "Nombre accesible; usa los mensajes de UI por defecto.",
+		"en": "Accessible name; it uses the default UI messages."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `base`, `line`.",
+		"en": "Additional classes of each slot: `base`, `line`."
+	}
+}

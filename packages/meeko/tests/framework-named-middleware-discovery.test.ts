@@ -202,19 +202,22 @@ test('an unknown or global middleware name stops discovery with the file', async
 	assert.equal((await discoverRoutes(root)).length, 1)
 })
 
-test('layer pages use the named middleware of the project', async (context) => {
+test('layer pages use the named middleware of the project and, since 1.15, of the layers', async (context) => {
 	const root = await tempProject(context, 'named-middleware-layers')
 	const layer = join(root, 'layers', 'base')
 	await put(root, 'app/middleware/auth.ts', named)
 	await put(root, 'app/pages/index.meeko', page('home'))
 	await put(layer, 'app/pages/(account)/+group.ts', 'export default defineGroup({ middleware: ["auth"] });\n')
 	await put(layer, 'app/pages/(account)/account.meeko', page('account'))
-	// A layer's own app/middleware is not discovered, as before 1.6.
+	// The layer's own app/middleware is discovered too (see framework-layer-middleware.test.ts).
 	await put(layer, 'app/middleware/layer.ts', named)
 	const routes = await composeFrameworkRoutes({ projectRoot: root, layers: [{ name: 'base', root: layer }] })
 	assert.deepEqual(middlewareOf(root, routes), { '/': [], '/account': ['app/middleware/auth.ts'] })
 	await put(layer, 'app/pages/(account)/+group.ts', 'export default defineGroup({ middleware: ["layer"] });\n')
-	await assert.rejects(composeFrameworkRoutes({ projectRoot: root, layers: [{ name: 'base', root: layer }] }), /el middleware "layer" no existe/)
+	const withLayer = await composeFrameworkRoutes({ projectRoot: root, layers: [{ name: 'base', root: layer }] })
+	assert.deepEqual(middlewareOf(root, withLayer), { '/': [], '/account': ['layers/base/app/middleware/layer.ts'] })
+	// discoverRoutes alone, without the layers of the composition, only knows the project's middleware.
+	await assert.rejects(discoverRoutes(layer, { shell: root }), /el middleware "layer" no existe/)
 })
 
 test("the routes of a programmatic module run the project's global server route middleware", async (context) => {

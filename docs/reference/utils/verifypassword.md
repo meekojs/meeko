@@ -24,9 +24,7 @@ Se importa de `@meekojs/meeko/password`, sólo en el servidor (Node, Bun y Deno)
 
 ```ts
 // server/rpc/auth/login.ts
-import { ApiError, defineRpc } from "@meekojs/meeko/server";
 import { verifyPassword } from "@meekojs/meeko/password";
-import { loginInput, loginOutput } from "../../../shared/schemas/auth";
 
 const DUMMY_HASH = "scrypt$131072$8$1$…"; // un hash cualquiera, calculado una vez con meeko auth hash
 
@@ -68,9 +66,7 @@ Lanza `TypeError: Invalid password hash: expected scrypt$<N>$<r>$<p>$<salt>$<has
 
 ```ts
 // server/api/admin/login.post.ts
-import { ApiError, defineApiRoute } from "@meekojs/meeko/server";
 import { verifyPassword } from "@meekojs/meeko/password";
-import { adminLogin, okResult } from "../../../shared/schemas/admin";
 
 export default defineApiRoute({
   origin: "required",

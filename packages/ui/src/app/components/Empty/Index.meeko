@@ -1,0 +1,50 @@
+<script lang="ts">
+	import { computed } from '@meekojs/meeko'
+
+	import type { UIEmptyProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { uiMessages } from '../../utils/messages'
+	import { customSurface } from '../Card/theme'
+	import { emptyTheme } from './theme'
+
+	const props = defineProps<UIEmptyProps>()
+
+	const theme = uiTheme('empty', () => props)
+
+	const snippets = defineSnippets<{ default?: []; title?: []; actions?: [] }>()
+
+	const text = uiMessages().feedback
+	const classes = computed(() => emptyTheme({ layout: props.layout }))
+</script>
+
+<template>
+	<div
+		bind:class="classes.value.base({ class: [props.surface ? customSurface : undefined, theme.ui.base, theme.class] })"
+		bind:style="props.surface ? '--ui-surface-source: ' + props.surface : undefined"
+	>
+		<p bind:class="classes.value.title({ class: theme.ui.title })">
+			<render
+				if:when="snippets.title"
+				snippet="snippets.title"
+			/>
+			<template if:when="!snippets.title">{props.title ?? text.empty}</template>
+		</p>
+		<p
+			if:when="props.description"
+			bind:class="classes.value.description({ class: theme.ui.description })"
+		>
+			{props.description}
+		</p>
+		<render
+			if:when="snippets.default"
+			snippet="snippets.default"
+		/>
+		<div
+			if:when="snippets.actions"
+			bind:class="classes.value.actions({ class: theme.ui.actions })"
+		>
+			<render snippet="snippets.actions" />
+		</div>
+	</div>
+</template>

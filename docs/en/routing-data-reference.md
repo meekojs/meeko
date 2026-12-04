@@ -1,5 +1,5 @@
 ---
-source-hash: 63508ff98abf494f9e4b3028a0fe2192d0031f2ae4ac921c76205f3b117e14c5
+source-hash: aaaaca39c2af408db381a614cd5fafa1724f0b8c30112dd230582f7e26371b9a
 ---
 
 # Data and rendering: technical details
@@ -133,7 +133,7 @@ A component's `<script>` and template run in SSR and in the browser; `<script se
 | Auto-imports from `server/utils`, `imports.serverDirs` and `*.server.ts` files in any auto-import folder (including `imports.appDirs`) | Yes                                      | No: `MEEK108`. Request data with `useApi` or `useRpcQuery`           | Yes                  | Yes                     |
 | Imports from `server/` and `*.server.*` modules                                                                                        | Yes                                      | No: `MEEK108`; `import type` is allowed                              | Yes                  | Yes                     |
 | Value imports from `@meekojs/meeko/server` and `/cloudflare`                                                                           | Yes                                      | No: `MEEK108`; `import type` is allowed                              | Yes                  | Yes                     |
-| Value imports from `@meekojs/meeko/node`, `/bun`, `/deno`, `/password` and `/build`                                                    | Yes                                      | `MEEK109` warning, error in `2.0`; `import type` is allowed          | Yes                  | Yes                     |
+| Value imports from `@meekojs/meeko/node`, `/bun`, `/deno`, `/password`, `/auth` and `/build`                                           | Yes                                      | `MEEK109` warning, error in `2.0`; `import type` is allowed          | Yes                  | Yes                     |
 | `defineProps`, `defineEmits`, `defineExpose`, `defineModel`, `defineSnippets`, `useElementRef`, `onMounted`                            | No: `MEEK108`                            | Yes                                                                  | No                   | No                      |
 
 Since `1.6`, [server route middleware](routing-middleware.md#server-route-middleware) (`app/middleware/*.server.ts`) is server code like `server/`: it uses `redirect()` and `notFound()` while running, like top-level `<script server>` code, and `defineServerRouteMiddleware` is auto-imported there; in a component's `<script>` or template it produces `MEEK108`.
@@ -219,6 +219,7 @@ Tradeoffs of `"client"`:
 - **SEO.** The initial HTML contains neither page data nor its `<title>`. Search engines that do not run JavaScript only see the layouts. Use `"ssr"` or `"prerender"` for indexable content.
 - **Data security.** The sidecar is public: it cannot contain secrets or check permissions. Data arrives through API or RPC, and each endpoint must apply its own guards (session, CSRF, authorization and validation). Route middleware protects navigation, but not data.
 - **Prerendering.** A `"client"` page cannot be prerendered: declaring `prerenderEntries` alongside `render: "client"` stops `meeko check`/`meeko build` with an explicit error.
+- **Static site.** Since `1.15`, the `static` adapter writes the shell of each `"client"` page (the layouts around the empty outlet) and, on a site without a server, the browser also runs route middleware on the first load. See [`render: "client"` pages on a static site](framework-deployment.md#render-client-pages-on-a-static-site).
 - **Consistent build.** The server compares the sidecar's `render` with the build manifest's and responds with an error if they differ; rerun `meeko build` (or restart `meeko dev`) when changing a route's mode.
 
 ## Streaming SSR (`render: "stream"`)
@@ -266,6 +267,33 @@ Sealing applies to every rendering mode, not just `"stream"`. A state write from
 - **Final headers.** Redirects, cookies, CSRF and `<title>` depend only on critical data. Moving something into `defer` removes it from those decisions.
 - **Browser loaders.** A `"client"` sidecar (or a host using `loadRoute`) can also return `defer`: the browser applies the same `timeoutMs`, updates the value when its promise finishes, and aborts a factory's signal on timeout or when leaving the route.
 - **Keys.** A deferred value can be under any own key, including `constructor` and `prototype`, except `__proto__`: the server responds `500` when rendering.
+
+### Sending the `<head>` before the loader (`earlyHead`)
+
+Since `1.15`, a `"stream"` page can send the start of the document while its critical loader runs, so the browser downloads CSS and JavaScript in parallel with the data query. It is opt-in, per route; without the option, `"stream"` does not change.
+
+```ts
+export const route = definePage({
+	render: 'stream',
+	earlyHead: true,
+	load: async ({ params }) => ({ post: await api.posts.get({ params }) }),
+	head: ({ data }) => ({ title: data.post.title }),
+})
+```
+
+`definePage` throws `TypeError` if `earlyHead` is not a boolean or is declared without `render: "stream"`.
+
+**What goes out before the loader.** After middleware, `params` and `search` validation and plugins, the server fixes the status and headers (`200`, `cache-control: no-store, no-transform`, the CSP with the response nonce, the CSRF token and the cookies already written) and sends `<!doctype html>`, `<html>` with the attributes of `document` (`lang`, `head.htmlAttrs`) and the theme, `<meta charset>`, the host `head` (the build stylesheets and `document.head` of `createServerApp`), the `modulepreload` links of the client entry and the script that announces the route modules. A hand-written `<title>` in that host `head` does not go out in the start: it is sent after the `<title>` of the page, in the same relative order as without the option, so the page's is the first and the effective one (the rest of the host markup, such as a `<meta name="description">`, does go out before the managed `<head>`: declare title and description in `document` of `meeko.config.ts` or in `useHead`, not by hand). When the loader finishes, the same `<head>` continues with the default tags (`viewport`, icon), the CSRF meta tag, the `<title>` and the tags of `useHead`, the route `head` and `document`, already resolved and without duplicates, and the component styles; then the body, the payload and the `defer` values as in any `"stream"` page. Every inline `<script>` and `<style>` carries the nonce of the CSP already sent.
+
+**What can no longer change.** Since the status and headers go out before the loader, the loader and the top-level code of `<script server>` cannot write cookies or headers (`RESPONSE_LOCKED`) or create, rotate or revoke the session (`SESSION_LOCKED`); do it in a route middleware. Outcomes that normally change the status end the document that is already open:
+
+- **Redirect** (`redirect()` or a `Response` with status `301`, `302`, `303`, `307` or `308` and `Location`): a `<meta http-equiv="refresh" content="0;url=…">` in the `<head>`, next to `<meta name="robots" content="noindex">`. The browser follows it without JavaScript, but the HTTP status is `200`. Only relative, `http:` and `https:` URLs are accepted: any other scheme (`javascript:`, `data:`) is a `500` error, not a redirect. And the `Response` can carry no headers besides `Location`, `Cache-Control`, `Content-Type` and `Content-Length`, which the document already covers: with another one (typically `Set-Cookie` on logout) it fails with `RESPONSE_LOCKED` and the `500` error page renders, instead of silently losing the header. Set those headers in a middleware.
+- **`notFound()`, an error or a session revoked** while the loader ran: the error page that applies (`+error.meeko` or `app/error.meeko`, with the same props, title and layouts) completes the document, with `noindex`; a `404` of `app/error.meeko` hydrates like the one of a URL without a route. `5xx` errors reach `onError` as always. Any other `Response` is treated as an error with its status.
+- **`<html>` attributes.** Those added by `useHead` or the route `head` apply on hydration; in development, Meeko warns when they differ from those of `document`. To have them in the HTML, declare them in `document` of `meeko.config.ts`. `<body>` attributes do not change, because `<body>` opens after the loader.
+
+**When it does not apply.** A client navigation (`application/meeko+json`) still receives the `ndjson` payload after the loader; a `HEAD` request, the final headers without a body; and a response with active `cache` (production, no session), a plain `"stream"`, because its CSP is computed from the hashes of the whole document. **`earlyHead` is not combined with `cache`:** a cacheable response is sent as a regular `"stream"`, so the same loader would follow different rules with and without a session; `definePage` rejects it with a `TypeError`. A client that disconnects while the loader runs aborts its `signal` without reporting to `onError`.
+
+**Trade-offs.** A search engine sees `200` for a redirect or an error of a page with `earlyHead`; that is why they carry `noindex`, but a route whose loader often decides redirects or `404`s (like a record that may not exist) should check it in a middleware or not use the option. In development, forwarding server logs to the browser holds the `<head>` back until `</head>`, so the effect only shows in production or with `meeko preview`. A `<base>` from `useHead` does not affect the host links sent before it.
 
 ## SSR page caching
 

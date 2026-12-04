@@ -1,7 +1,11 @@
 <script lang="ts">
 	import type { TableColumn } from '@meekojs/ui/runtime'
 
-	import { examples } from '../utils/examples'
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const props = uiComponentProps[locale]
 
 	interface Project {
 		id: number
@@ -9,38 +13,44 @@
 		category: string
 		status: string
 	}
+	const published = t('tables.demo.published')
 	const columns = [
-		{ key: 'name', label: 'Proyecto', footer: 'Total de proyectos' },
-		{ key: 'category', label: 'Tipo', footer: (rows) => rows.length },
-		{ key: 'status', label: 'Estado', footer: 'Equipo Meeko', format: (value) => value.toUpperCase() },
+		{ key: 'name', label: t('tables.demo.project'), footer: t('tables.demo.total') },
+		{ key: 'category', label: t('tables.demo.type'), footer: (rows) => rows.length },
+		{ key: 'status', label: t('tables.demo.status'), footer: t('tables.demo.team'), format: (value) => value.toUpperCase() },
 	] satisfies TableColumn<Project>[]
 	const environmentColumns = [
-		{ key: 'name', label: 'Entorno' },
-		{ key: 'value', label: 'Valor' },
+		{ key: 'name', label: t('tables.demo.environment') },
+		{ key: 'value', label: t('tables.demo.value') },
 	] satisfies TableColumn<{ name: string; value: string }>[]
-	const environment = [{ name: 'Entorno', value: 'Desarrollo' }]
+	const environment = [{ name: t('tables.demo.environment'), value: t('tables.demo.development') }]
 	const layouts = ['native', 'grid'] as const
 	const layout = signal<(typeof layouts)[number] | null>('native')
 	const projects = signal<Project[]>([
-		{ id: 1, name: 'Sitio principal', category: 'Sitio web', status: 'Publicado' },
-		{ id: 2, name: 'Panel de clientes', category: 'Aplicación', status: 'En desarrollo' },
-		{ id: 3, name: 'Guía de componentes', category: 'Documentación', status: 'Publicado' },
+		{ id: 1, name: t('tables.demo.mainSite'), category: t('tables.demo.website'), status: published },
+		{ id: 2, name: t('tables.demo.portal'), category: t('tables.demo.application'), status: t('tables.demo.inDevelopment') },
+		{ id: 3, name: t('tables.demo.guide'), category: t('tables.demo.documentation'), status: published },
 	])
 	function addProject() {
 		const id = Math.max(0, ...projects.value.map((project) => project.id)) + 1
-		projects.value = [...projects.value, { id, name: 'Proyecto ' + id, category: 'Aplicación', status: 'Borrador' }]
+		projects.value = [...projects.value, { id, name: t('tables.demo.projectN', { id }), category: t('tables.demo.application'), status: t('tables.demo.draft') }]
 	}
+	// The snippet names carry `<key>`, which a catalog message cannot hold as text inside a tag.
+	const key = t('tables.snippets.keyName')
+	const typeValues = { tableColumn: 'TableColumn<T>' }
+	const cellValues = { cellCall: `cell-<${key}>(row, value)`, headerCall: `header-<${key}>(column)`, cell: `cell-<${key}>`, header: `header-<${key}>` }
 </script>
 
 <template>
 	<DocsPage
-		title="Table"
-		description="Presenta filas y columnas tipadas con distribución nativa o CSS Grid."
+		bind:title="t('tables.title')"
+		bind:description="t('tables.description')"
+		bind:locale="locale"
 	>
 		<div class="docs-actions">
 			<UIField
 				id="table-layout"
-				label="Distribución"
+				bind:label="t('tables.demo.layout')"
 			>
 				<snippet
 					name="default"
@@ -55,20 +65,20 @@
 					/>
 				</snippet>
 			</UIField>
-			<UIButton on:click="addProject">Añadir proyecto</UIButton>
+			<UIButton on:click="addProject">{t('tables.demo.add')}</UIButton>
 		</div>
 		<UITable
-			caption="Proyectos del equipo"
 			rowKey="id"
 			gridColumns="minmax(180px, 2fr) minmax(180px, 3fr) 160px"
+			bind:caption="t('tables.demo.teamProjects')"
 			bind:columns="columns"
 			bind:rows="projects.value"
 			bind:layout="layout.value ?? 'native'"
 		/>
 		<UITable
-			caption="Tabla sin cabecera ni pie"
 			rowKey="name"
 			hideHeader
+			bind:caption="t('tables.demo.noHeader')"
 			bind:columns="environmentColumns"
 			bind:rows="environment"
 		>
@@ -81,62 +91,38 @@
 			</snippet>
 		</UITable>
 		<UITable
-			caption="Tabla vacía"
 			rowKey="name"
 			layout="grid"
+			bind:caption="t('tables.demo.empty')"
 			bind:columns="environmentColumns"
 			bind:rows="[]"
 		/>
-		<h2 id="typed-data">Columnas y filas tipadas</h2>
-		<DocsCode bind:code="examples.table" />
+		<h2 id="typed-data">{t('tables.typed.title')}</h2>
+		<DocsCode bind:code="code.table" />
 		<p>
-			<code>TableColumn&lt;T&gt;</code>
-			relaciona
-			<code>key</code>
-			con el valor recibido por
-			<code>format</code>. Usa
-			<code>satisfies</code>
-			para conservar esa comprobación sin perder la inferencia.
-			<code>rowKey</code>
-			puede ser una propiedad con valores string/number o una función.
+			<DocsText
+				key="tables.typed.intro"
+				bind:values="typeValues"
+			/>
 		</p>
 		<DocsApi
-			bind:rows="[
-				{ name: 'rows', type: 'readonly T[]', description: 'Obligatoria. Datos de las filas.' },
-				{ name: 'columns', type: 'readonly TableColumn<T>[]', description: 'Obligatoria. key, label, format opcional y footer opcional.' },
-				{ name: 'rowKey', type: 'TableRowKey<T>', description: 'Obligatoria. Clave estable de cada fila.' },
-				{ name: 'layout', type: 'native | grid', default: 'native', description: 'Distribución de las columnas.' },
-				{ name: 'gridColumns', type: 'string', description: 'Plantilla de columnas CSS para el modo grid.' },
-				{ name: 'caption', type: 'string', description: 'Nombre visible y accesible de la tabla.' },
-				{ name: 'hideHeader', type: 'boolean', default: 'false', description: 'Oculta la cabecera.' },
-				{ name: 'emptyText', type: 'string', default: 'No hay datos.', description: 'Contenido alternativo cuando no hay filas. El valor por defecto sigue el idioma del documento (véase Temas).' },
-				{ name: 'class', type: 'string', description: 'Clases adicionales de la tabla.' },
-			]"
+			bind:caption="t('tables.props', { name: 'UITable' })"
+			bind:rows="props.UITable"
 		/>
-		<h2 id="snippets">Personalizar las celdas</h2>
+		<h2 id="snippets">{t('tables.snippets.title')}</h2>
 		<p>
-			Los snippets opcionales son
-			<code>header(column)</code>, <code>cell(row, column, value, index)</code>,
-			<code>footer(column, rows)</code>
-			y
-			<code>empty()</code>. El pie aparece cuando hay contenido de footer. El contenedor permite desplazamiento horizontal en pantallas estrechas.
+			<DocsText key="tables.snippets.intro" />
 		</p>
-		<h2 id="column-snippets">Celdas por columna</h2>
+		<h2 id="column-snippets">{t('tables.columns.title')}</h2>
 		<p>
-			Cada clave de la fila tiene sus propios snippets:
-			<code>cell-&lt;clave&gt;(row, value)</code>, con
-			<code>value</code>
-			del tipo de esa columna, y
-			<code>header-&lt;clave&gt;(column)</code>. Una clave que la fila no tiene da error de tipos. Gana <code>cell-&lt;clave&gt;</code>; después
-			<code>cell</code>
-			y por último
-			<code>format</code>. En la cabecera, <code>header-&lt;clave&gt;</code>,
-			<code>header</code>
-			y la etiqueta.
+			<DocsText
+				key="tables.columns.intro"
+				bind:values="cellValues"
+			/>
 		</p>
 		<UITable
-			caption="Estado por proyecto"
 			rowKey="id"
+			bind:caption="t('tables.demo.statusPerProject')"
 			bind:columns="columns"
 			bind:rows="projects.value"
 		>
@@ -144,15 +130,15 @@
 				name="cell-status"
 				params="_row, value"
 			>
-				<UIBadge bind:color="value === 'Publicado' ? 'primary' : 'neutral'">{value}</UIBadge>
+				<UIBadge bind:color="value === published ? 'primary' : 'neutral'">{value}</UIBadge>
 			</snippet>
 			<snippet
 				name="header-name"
 				params="column"
 			>
-				<abbr title="Nombre del proyecto">{column.label}</abbr>
+				<abbr bind:title="t('tables.demo.projectName')">{column.label}</abbr>
 			</snippet>
 		</UITable>
-		<DocsCode bind:code="examples.tableColumnSnippets" />
+		<DocsCode bind:code="code.tableColumnSnippets" />
 	</DocsPage>
 </template>

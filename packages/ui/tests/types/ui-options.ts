@@ -49,7 +49,7 @@ import type {
 	UIToastProps,
 } from '@meekojs/ui/runtime'
 
-import type { ComponentProps as LinkProps } from '../../dist/app/components/Link.d.meeko.ts'
+import type { ComponentProps as LinkProps } from '../../dist/app/components/Link/Index.d.meeko.ts'
 
 const options = { tokens: { primary: 'var(--pill)', accentSoft: 'var(--soft)' }, defaults: { link: { radius: 'full', variant: 'outline', color: 'neutral' } } } satisfies UIOptions
 const link: LinkProps = { href: '/docs', variant: 'ghost', color: 'neutral', size: 'sm' }

@@ -1,10 +1,11 @@
 import type { EnvironmentModuleGraph, EnvironmentModuleNode, Plugin, ViteDevServer } from 'vite'
 
 import { existsSync, realpathSync } from 'node:fs'
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
-import { dirname, isAbsolute, relative, resolve } from 'node:path'
+import { readFile, rm } from 'node:fs/promises'
+import { isAbsolute, relative, resolve } from 'node:path'
 
 import { escapeHtml } from '../core/server'
+import { writeFileAtomically } from './atomic-write'
 
 /** The optional global stylesheet of an application, relative to the project. */
 export const globalStylesheetFile = 'app/styles/main.css'
@@ -82,29 +83,6 @@ export interface GlobalStylesheetSnapshot {
 	 * that fails throws.
 	 */
 	generate(open: () => Promise<ViteDevServer>): Promise<'written' | 'none' | 'failed'>
-}
-
-/** Windows reports a file another process holds open (an editor, an indexer) with these codes. */
-const busyCodes = new Set(['EPERM', 'EACCES', 'EBUSY'])
-
-/** Replaces `file` with `contents` through a temporary file, so readers never see half of it. */
-async function writeAtomically(file: string, contents: string): Promise<void> {
-	await mkdir(dirname(file), { recursive: true })
-	const temporary = `${file}.${process.pid}.${Date.now().toString(36)}.tmp`
-	await writeFile(temporary, contents, 'utf8')
-	try {
-		for (let attempt = 0; ; attempt++) {
-			try {
-				await rename(temporary, file)
-				return
-			} catch (error) {
-				if (attempt >= 5 || !busyCodes.has((error as NodeJS.ErrnoException).code ?? '')) throw error
-				await new Promise((done) => setTimeout(done, 25 * 2 ** attempt))
-			}
-		}
-	} finally {
-		await rm(temporary, { force: true })
-	}
 }
 
 /** The forms in which Vite may name `file` in its module graph: its real path, with `/`. */
@@ -189,7 +167,7 @@ export function createGlobalStylesheetSnapshot(root: string, report: (message: s
 			written = contents
 			return
 		}
-		await writeAtomically(target, contents)
+		await writeFileAtomically(target, contents)
 		written = contents
 	}
 

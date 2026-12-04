@@ -126,9 +126,9 @@ test('the button renders <MeekoLink>, <a> or <button> in SSR, each with only its
 	try {
 		const rendered = (initial: string): string => strip(component.renderToString({ initial })).replace(/^<main>|<i [^]*$/g, '')
 		// The route's <a>: href from href(), aria-current on the current route; neither type nor a written href.
-		assert.equal(rendered('route'), '<a class="button" title="Abrir" href="/docs" aria-current="page" data-meeko="0"><span class="label">Abrir</span><b class="clicks">0</b></a>')
-		assert.equal(rendered('link'), '<a class="button" href="https://example.com" title="Abrir" data-meeko="1"><span class="label">Abrir</span><b class="clicks">0</b></a>')
-		assert.equal(rendered('button'), '<button class="button" type="submit" title="Abrir" data-meeko="1"><span class="label">Abrir</span><b class="clicks">0</b></button>')
+		assert.equal(rendered('route'), '<a class="button" title="Abrir" href="/docs" aria-current="page" data-meeko="0"><span class="label">Abrir</span><b class="clicks" data-meeko="1">0</b></a>')
+		assert.equal(rendered('link'), '<a class="button" href="https://example.com" title="Abrir" data-meeko="2"><span class="label">Abrir</span><b class="clicks" data-meeko="3">0</b></a>')
+		assert.equal(rendered('button'), '<button class="button" type="submit" title="Abrir" data-meeko="2"><span class="label">Abrir</span><b class="clicks" data-meeko="3">0</b></button>')
 	} finally {
 		manifest()
 		await cleanup()
@@ -340,7 +340,7 @@ test('a component of the project in the union of is gets its props; the tag, its
 	try {
 		// SSR: the component with its props, without the attributes of the tag.
 		const bare = strip(component.renderToString({}))
-		assert.match(bare, /^<main><article class="card" data-tone="warn" data-meeko="0"><h2>Hola<\/h2><p class="body">Hola<\/p><\/article>/)
+		assert.match(bare, /^<main><article class="card" data-tone="warn" data-meeko="0"><h2 data-meeko="1">Hola<\/h2><p class="body" data-meeko="0">Hola<\/p><\/article>/)
 		const root = window.document.createElement('div')
 		window.document.body.appendChild(root)
 		const rendered = component.renderWithState({})

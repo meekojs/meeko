@@ -7,8 +7,9 @@ import type { Form } from '../src/framework.ts'
 import { collectMounted } from '../src/app/runtime/lifecycle.ts'
 import { hydrateWithStateStore, StateStore } from '../src/app/runtime/state.ts'
 import { ApiError, createServerApp, defineApiRoute, defineServerRuntime, MemorySessionStore, SessionManager } from '../src/framework-server.ts'
-import { useForm } from '../src/framework.ts'
-import { parseFormFlash } from '../src/shared/form-flash.ts'
+import { useFieldArray, useForm } from '../src/framework.ts'
+import { echoValues, formFlashCookie } from '../src/server/forms/index.ts'
+import { maxFlashDepth, parseFormFlash } from '../src/shared/form-flash.ts'
 
 type Issue = { readonly message: string; readonly path?: readonly { readonly key: PropertyKey }[] }
 type Feedback = { page: string; rating: number; helpful: boolean; comment: string; tags: string[] }
@@ -54,6 +55,28 @@ const asyncInput: Schema<{ rating: number }> = {
 	},
 }
 
+type Order = { customer: string; address: { city: string }; items: { name: string; qty: number }[] }
+/** A nested schema written by hand: an object, and an array of rows with a typed number. */
+const orderInput: Schema<unknown, Order> = {
+	'~standard': {
+		version: 1,
+		validate(value) {
+			const input = (value ?? {}) as { customer?: unknown; address?: { city?: unknown }; items?: { name?: unknown; qty?: unknown }[] }
+			const issues: Issue[] = []
+			if (typeof input.customer !== 'string' || !input.customer) issues.push({ message: 'Falta el cliente.', path: [{ key: 'customer' }] })
+			if (typeof input.address?.city !== 'string' || !input.address.city) issues.push({ message: 'Falta la ciudad.', path: [{ key: 'address' }, { key: 'city' }] })
+			if (!Array.isArray(input.items) || !input.items.length) issues.push({ message: 'Añade una línea.', path: [{ key: 'items' }] })
+			else
+				input.items.forEach((item, index) => {
+					if (typeof item?.name !== 'string' || !item.name) issues.push({ message: 'Falta el nombre.', path: [{ key: 'items' }, { key: index }, { key: 'name' }] })
+					if (typeof item?.qty !== 'number') issues.push({ message: 'Una cantidad.', path: [{ key: 'items' }, { key: index }, { key: 'qty' }] })
+				})
+			if (issues.length) return { issues }
+			return { value: value as Order }
+		},
+	},
+}
+
 const origin = 'http://local.test'
 const received: unknown[] = []
 
@@ -62,6 +85,7 @@ const manifest: AppManifest = {
 	routes: [
 		{ id: '/docs', file: '/app/pages/docs.meeko', layouts: [] },
 		{ id: '/other', file: '/app/pages/other.meeko', layouts: [] },
+		{ id: '/nested', file: '/app/pages/nested.meeko', layouts: [] },
 	],
 	server: {
 		api: [
@@ -72,6 +96,11 @@ const manifest: AppManifest = {
 			{ kind: 'api', file: '/server/api/login.post.ts', pathname: '/api/login', method: 'POST', clientKey: 'login' },
 			{ kind: 'api', file: '/server/api/limited.post.ts', pathname: '/api/limited', method: 'POST', clientKey: 'limited' },
 			{ kind: 'api', file: '/server/api/checked.post.ts', pathname: '/api/checked', method: 'POST', clientKey: 'checked' },
+			{ kind: 'api', file: '/server/api/order.post.ts', pathname: '/api/order', method: 'POST', clientKey: 'order' },
+			{ kind: 'api', file: '/server/api/nested.post.ts', pathname: '/api/nested', method: 'POST', clientKey: 'nested' },
+			{ kind: 'api', file: '/server/api/small.post.ts', pathname: '/api/small', method: 'POST', clientKey: 'small' },
+			{ kind: 'api', file: '/server/api/zero.post.ts', pathname: '/api/zero', method: 'POST', clientKey: 'zero' },
+			{ kind: 'api', file: '/server/api/fraction.post.ts', pathname: '/api/fraction', method: 'POST', clientKey: 'fraction' },
 		],
 		rpc: [],
 	},
@@ -98,7 +127,37 @@ const docsPage = {
 	},
 }
 
+/** `address.street` is not in the schema: `initial` keeps it, and the values that come back are placed over it. A variable, because a literal would fail the excess property check. */
+const nestedInitial = { customer: '', address: { city: '', street: 'Sol' }, items: [{ name: '', qty: 1 }] }
+/** A form with nested fields: the values that come back are placed at their paths over `initial`. */
+const nestedPage = {
+	renderWithState() {
+		const form = useForm({
+			schema: orderInput as Schema<Partial<Order>, Order>,
+			initial: nestedInitial,
+			action: '/api/nested',
+			submit: async () => undefined,
+		})
+		const items = useFieldArray(form, 'items')
+		const values = { customer: form.fields.customer.value, address: form.fields.address.value, items: form.fields.items.value }
+		return {
+			html: `<p id="values">${JSON.stringify(values)}</p><p id="keys">${JSON.stringify(items.rows.value.map((row) => row.key))}</p><p id="errors">${JSON.stringify(form.errors.value)}</p>`,
+			state: {},
+		}
+	},
+}
+
 const modules: Record<string, unknown> = {
+	'/app/pages/nested.meeko': nestedPage,
+	'/server/api/nested.post.ts': {
+		default: defineApiRoute({
+			body: orderInput,
+			status: 204,
+			// `address.token` is a credential by its name: it is never echoed.
+			form: { echo: ['customer', 'address.city', 'items', 'address.token'] },
+			handler: () => {},
+		}),
+	},
 	'/app/pages/docs.meeko': docsPage,
 	'/app/pages/other.meeko': { renderWithState: () => ({ html: '<p>other</p>', state: {} }) },
 	'/server/api/feedback.post.ts': {
@@ -151,6 +210,19 @@ const modules: Record<string, unknown> = {
 			handler: () => {},
 		}),
 	},
+	'/server/api/order.post.ts': {
+		default: defineApiRoute({
+			body: orderInput,
+			status: 204,
+			form: { echo: ['customer'] },
+			handler: ({ body }) => {
+				received.push(body)
+			},
+		}),
+	},
+	'/server/api/small.post.ts': { default: defineApiRoute({ body: orderInput, status: 204, form: { maxIndex: 1 }, handler: () => {} }) },
+	'/server/api/zero.post.ts': { default: defineApiRoute({ body: orderInput, status: 204, form: { maxIndex: 0 }, handler: () => {} }) },
+	'/server/api/fraction.post.ts': { default: defineApiRoute({ body: orderInput, status: 204, form: { maxIndex: 1.5 }, handler: () => {} }) },
 	'/server/api/checked.post.ts': {
 		default: defineApiRoute({
 			body: asyncInput,
@@ -369,12 +441,12 @@ test('an asynchronous body schema runs once: its fields get no second, converted
 	await server.close()
 })
 
-test('the values of a flash are a null-prototype object: __proto__ is a field, never a prototype', () => {
+test('the values of a flash are a null-prototype object that has no reserved key: __proto__ is dropped, never a prototype', () => {
 	const flash = parseFormFlash(JSON.parse('{"action":"/api/feedback","ok":false,"values":{"__proto__":["x"],"name":"Ada"}}'))
 	assert.ok(flash?.values)
 	assert.equal(Object.getPrototypeOf(flash.values), null)
-	assert.ok(Object.hasOwn(flash.values, '__proto__'))
-	assert.deepEqual(Object.keys(flash.values), ['__proto__', 'name'])
+	assert.equal(Object.hasOwn(flash.values, '__proto__'), false)
+	assert.deepEqual(Object.keys(flash.values), ['name'])
 })
 
 test('the browser reads the flash from the page state once', async () => {
@@ -437,4 +509,287 @@ test('JSON is unchanged, and a route without form still answers 415 to a form', 
 	multipart.set('page', '/docs')
 	assert.equal((await server.fetch(post('/api/plain', multipart))).status, 415)
 	await server.close()
+})
+
+const validOrder = 'customer=Ada&address.city=Lima&items.0.name=Pan&items.0.qty=2&items.1.name=Vino&items.1.qty=1.5'
+
+test('dotted names reach the handler as the nested object the schema expects, with the numbers of the second pass', async () => {
+	received.length = 0
+	const server = await app()
+	const response = await server.fetch(post('/api/order', `${validOrder}&return=%2Fdocs`))
+	assert.equal(response.status, 303)
+	assert.equal(response.headers.get('location'), '/docs')
+	assert.equal(flashOf(flashCookie(response)).ok, true)
+	assert.deepEqual(JSON.parse(JSON.stringify(received)), [
+		{
+			customer: 'Ada',
+			address: { city: 'Lima' },
+			items: [
+				{ name: 'Pan', qty: 2 },
+				{ name: 'Vino', qty: 1.5 },
+			],
+		},
+	])
+	const multipart = new FormData()
+	for (const [name, value] of new URLSearchParams(validOrder)) multipart.append(name, value)
+	received.length = 0
+	assert.equal(flashOf(flashCookie(await server.fetch(post('/api/order', multipart)))).ok, true)
+	assert.equal(received.length, 1)
+	await server.close()
+})
+
+test('a nested field whose conversion still fails keeps the messages of its text, by path', async () => {
+	received.length = 0
+	const server = await app()
+	const response = await server.fetch(post('/api/order', 'customer=Ada&address.city=Lima&items.0.name=Pan&items.0.qty=muchas&items.1.name=Vino&items.1.qty=2&return=%2Fdocs'))
+	const flash = flashOf(flashCookie(response))
+	assert.equal(flash.code, 'INVALID_BODY')
+	assert.deepEqual(flash.issues, [{ path: 'items.0.qty', message: 'Una cantidad.' }])
+	assert.deepEqual(flash.values, { customer: 'Ada' }, 'echo is top-level only')
+	assert.equal(received.length, 0)
+	await server.close()
+})
+
+test('a structure that cannot be built answers 400 INVALID_FORM through the flash and a 303 back to return', async () => {
+	received.length = 0
+	const server = await app()
+	const cases: Record<string, string> = {
+		gap: 'customer=Ada&address.city=Lima&items.0.name=Pan&items.2.name=Vino',
+		'index over the default': 'customer=Ada&items.1001.name=Pan',
+		'too deep': 'customer=Ada&a.b.c.d.e=1',
+		'object and array': 'customer=Ada&items.0.name=Pan&items.x=1',
+		'field and container': 'customer=Ada&address=Lima&address.city=Lima',
+		'container and field': 'customer=Ada&address.city=Lima&address=Lima',
+		'list and container': 'customer=Ada&items[]=1&items.0.name=Pan',
+	}
+	for (const [label, body] of Object.entries(cases)) {
+		// `return` comes last: the 303 still goes back to it.
+		const response = await server.fetch(post('/api/order', `${body}&return=%2Fdocs%3Ffrom%3D${encodeURIComponent(label)}`))
+		assert.equal(response.status, 303, label)
+		assert.equal(response.headers.get('location'), `/docs?from=${encodeURIComponent(label)}`, label)
+		const flash = flashOf(flashCookie(response))
+		assert.equal(flash.code, 'INVALID_FORM', label)
+		assert.equal(flash.status, 400, label)
+	}
+	assert.equal(received.length, 0)
+	await server.close()
+})
+
+test('form.maxIndex lowers or raises the highest index; an invalid one is a server fault', async () => {
+	const server = await app()
+	const rows = (last: number): string => `customer=Ada&address.city=Lima&${Array.from({ length: last + 1 }, (_, index) => `items.${index}.name=n&items.${index}.qty=1`).join('&')}`
+	assert.equal(flashOf(flashCookie(await server.fetch(post('/api/small', `${rows(1)}&return=%2Fdocs`)))).ok, true)
+	assert.equal(flashOf(flashCookie(await server.fetch(post('/api/small', `${rows(2)}&return=%2Fdocs`)))).code, 'INVALID_FORM')
+	assert.equal(flashOf(flashCookie(await server.fetch(post('/api/order', `${rows(1000)}&return=%2Fdocs`)))).ok, true, 'the default allows index 1000')
+	for (const path of ['/api/zero', '/api/fraction']) {
+		const response = await server.fetch(post(path, `${rows(0)}&return=%2Fdocs`))
+		assert.equal(response.status, 303)
+		const flash = flashOf(flashCookie(response))
+		assert.equal(flash.code, 'INVALID_FORM_OPTIONS', path)
+		assert.equal(flash.status, 500, path)
+	}
+	await server.close()
+})
+
+test('a reserved segment at any depth is ignored and never reaches a prototype', async () => {
+	received.length = 0
+	const server = await app()
+	const response = await server.fetch(post('/api/order', `${validOrder}&__proto__.polluted=1&address.__proto__.polluted=1&items.0.constructor.prototype.polluted=1&constructor.prototype.polluted=1&return=%2Fdocs`))
+	assert.equal(flashOf(flashCookie(response)).ok, true)
+	assert.equal(({} as Record<string, unknown>).polluted, undefined)
+	assert.equal(Object.hasOwn(Object.prototype, 'polluted'), false)
+	await server.close()
+})
+
+/** A copy with the usual prototypes, to compare with a literal. */
+const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
+
+const nestedBody = 'customer=Ada&address.city=Lima&address.token=zz&items.0.name=Pan&items.0.qty=muchas&items.1.name=Vino&items.1.qty=2&return=%2Fnested'
+
+test('a nested echo travels as a nested object and the form shows it at its paths, in SSR and in hydration, with the same row keys', async () => {
+	received.length = 0
+	const server = await app()
+	const response = await server.fetch(post('/api/nested', nestedBody))
+	assert.equal(response.status, 303)
+	const flash = flashOf(flashCookie(response))
+	// `items.1.qty` was converted to a number by the second pass and comes back typed; the failing one keeps its text.
+	assert.deepEqual(flash.values, {
+		customer: 'Ada',
+		address: { city: 'Lima' },
+		items: [
+			{ name: 'Pan', qty: 'muchas' },
+			{ name: 'Vino', qty: 2 },
+		],
+	})
+	const page = await server.fetch(new Request(`${origin}/nested`, { headers: { cookie: flashCookie(response) } }))
+	const html = await page.text()
+	const expected = {
+		customer: 'Ada',
+		address: { city: 'Lima', street: 'Sol' },
+		items: [
+			{ name: 'Pan', qty: 'muchas' },
+			{ name: 'Vino', qty: 2 },
+		],
+	}
+	const shown = /<p id="values">(.*?)<\/p>/.exec(html)
+	assert.deepEqual(JSON.parse(shown![1]!), expected, 'initial.address.street survives the merge')
+	assert.match(html, /<p id="keys">\["r0","r1"\]<\/p>/)
+	assert.match(html, /<p id="errors">\{"items\.0\.qty":"Una cantidad\."\}<\/p>/)
+	assert.doesNotMatch(html, /zz/, 'a credential-like name never travels back')
+	// Hydration reads the same flash from the page state and paints the same.
+	const store = new StateStore({ 'meeko:form:/api/nested': flash })
+	let form!: Form<Order, unknown>
+	let keys: string[] = []
+	hydrateWithStateStore(store, () => {
+		form = collectMounted([], () => {
+			const created = useForm({ schema: orderInput as Schema<Partial<Order>, Order>, initial: nestedInitial, action: '/api/nested', submit: async () => undefined })
+			keys = useFieldArray(created, 'items').rows.value.map((row) => row.key)
+			return created
+		}) as unknown as Form<Order, unknown>
+		return () => {}
+	})
+	assert.deepEqual({ customer: form.fields.customer.value, address: form.fields.address.value, items: form.fields.items.value }, expected)
+	assert.deepEqual(keys, ['r0', 'r1'], 'the keys of the restored rows are the same as in SSR')
+	assert.deepEqual(nestedInitial, { customer: '', address: { city: '', street: 'Sol' }, items: [{ name: '', qty: 1 }] }, 'initial is untouched')
+	await server.close()
+})
+
+test('the echoed rows of a path through an index fill only rows that initial has, and nothing is mutated', () => {
+	const flash = parseFormFlash({ action: '/api/nested', ok: false, values: { items: { 0: { name: 'Pan' }, 5: { name: 'lejos' } }, address: { city: 'Lima' } } })
+	const initial = {
+		customer: '',
+		address: { city: '', street: 'Sol' },
+		items: [
+			{ name: '', qty: 1 },
+			{ name: 'x', qty: 2 },
+		],
+	}
+	const frozen = structuredClone(initial)
+	const store = new StateStore({ 'meeko:form:/api/nested': flash })
+	let form!: Form<typeof initial, unknown>
+	hydrateWithStateStore(store, () => {
+		form = collectMounted([], () => useForm({ initial, action: '/api/nested', submit: async () => undefined })) as unknown as Form<typeof initial, unknown>
+		return () => {}
+	})
+	assert.deepEqual(form.fields.items.value, [
+		{ name: 'Pan', qty: 1 },
+		{ name: 'x', qty: 2 },
+	])
+	assert.deepEqual(form.fields.address.value, { city: 'Lima', street: 'Sol' })
+	assert.deepEqual(initial, frozen)
+})
+
+test('echoValues: paths with dots, whole arrays and top-level names', () => {
+	const form = {
+		customer: 'Ada',
+		address: { city: 'Lima', zip: 15001 },
+		items: [
+			{ name: 'Pan', qty: 2 },
+			{ name: 'Vino', qty: true },
+		],
+		tags: ['a', 'b'],
+		nothing: 'x',
+	}
+	const before = structuredClone(form)
+	assert.deepEqual(plain(echoValues(form, ['customer', 'tags'])), { customer: 'Ada', tags: ['a', 'b'] }, 'top-level names behave as before')
+	assert.deepEqual(plain(echoValues(form, ['address.city', 'items'])), { address: { city: 'Lima' }, items: form.items })
+	assert.deepEqual(plain(echoValues(form, ['address', 'address.city'])), { address: { city: 'Lima', zip: 15001 } })
+	assert.deepEqual(plain(echoValues(form, ['items.1.name', 'items.0.name'])), { items: { 0: { name: 'Pan' }, 1: { name: 'Vino' } } }, 'a path through an index is an object keyed by index')
+	assert.deepEqual(plain(echoValues(form, ['items', 'items.0.name'])), { items: form.items }, 'a whole array already covers its rows')
+	assert.deepEqual(plain(echoValues(form, ['address.missing', 'items.7.name', 'customer.length', 'a..b', '', 'nothing.deeper'])), {})
+	assert.equal(Object.getPrototypeOf(echoValues(form, ['address.city']).address), null)
+	assert.deepEqual(form, before, 'the form is not mutated')
+})
+
+test('echoValues leaves out an entry with a credential name at any level, a file, or a value that is not text, number or boolean', () => {
+	const file = new File(['x'], 'a.txt')
+	const form = {
+		password: 'p1',
+		account: { token: 't1', name: 'Ada' },
+		user: { secretQuestion: { answer: 'a' }, nick: 'ada' },
+		rows: [{ cvv: '123', ok: 'y' }],
+		files: { avatar: file },
+		list: [file],
+		holder: { deep: { deeper: { cvc: '999' } } },
+		nan: { n: Number.NaN },
+		date: { d: new Date(0) },
+		nil: { n: null },
+		ok: { fine: 'yes', n: 1.5, b: false },
+	}
+	// A credential name in the path itself, or inside the value, skips that entry only.
+	assert.deepEqual(plain(echoValues(form, ['password', 'account.token', 'user.secretQuestion.answer', 'rows.0.cvv'])), {})
+	assert.deepEqual(plain(echoValues(form, ['account', 'user', 'rows', 'holder'])), {}, 'a credential key inside the value skips it')
+	assert.deepEqual(plain(echoValues(form, ['account.name', 'user.nick', 'rows.0.ok'])), { account: { name: 'Ada' }, user: { nick: 'ada' }, rows: { 0: { ok: 'y' } } })
+	assert.deepEqual(plain(echoValues(form, ['files', 'files.avatar', 'list', 'nan', 'date', 'nil'])), {}, 'files and other values never come back')
+	assert.deepEqual(plain(echoValues(form, ['ok'])), { ok: { fine: 'yes', n: 1.5, b: false } })
+	assert.deepEqual(plain(echoValues(form, ['__proto__', 'constructor.name', 'account.__proto__'])), {})
+})
+
+test('echoValues keeps within the depth of the flash', () => {
+	assert.equal(maxFlashDepth, 5)
+	assert.deepEqual(plain(echoValues({ a: { b: { c: { d: ['x'] } } } }, ['a.b.c.d'])), { a: { b: { c: { d: ['x'] } } } }, 'a list at four levels fits')
+	assert.deepEqual(plain(echoValues({ a: { b: { c: { d: [['x']] } } } }, ['a.b.c.d'])), {}, 'a sixth level does not')
+	assert.deepEqual(plain(echoValues({ a: { b: { c: { d: { e: 'x' } } } } }, ['a.b.c.d.e'])), { a: { b: { c: { d: { e: 'x' } } } } })
+	assert.deepEqual(plain(echoValues({ a: { b: { c: { d: { e: { f: 'x' } } } } } }, ['a.b.c.d.e.f'])), {}, 'a path of six segments')
+})
+
+test('when the cookie does not fit, echo entries go from the last to the first and then the issues', () => {
+	const request = new Request(`${origin}/api/nested`, { method: 'POST' })
+	const big = 'x'.repeat(1000)
+	const issues = Array.from({ length: 6 }, (_, index) => ({ path: `f${index}`, message: `m${index}` }))
+	const cookie = (flash: Parameters<typeof formFlashCookie>[1]): Record<string, unknown> => flashOf(formFlashCookie(request, flash, '/nested').split(';')[0]!)
+	const base = { action: '/api/nested', ok: false, code: 'INVALID_BODY', status: 400 }
+	// The last value goes first, down to the leaf of a nested one.
+	const trimmed = cookie({ ...base, issues, values: { first: big, address: { city: big, zip: big } } })
+	assert.deepEqual(Object.keys(trimmed.values as object), ['first', 'address'])
+	assert.deepEqual(Object.keys((trimmed.values as { address: object }).address), ['city'], 'zip, the last, went first')
+	assert.equal((trimmed.issues as unknown[]).length, 6, 'the issues are untouched while values can go')
+	const fewer = cookie({ ...base, issues, values: { first: big, second: big, third: big, fourth: big } })
+	assert.deepEqual(Object.keys(fewer.values as object), ['first', 'second'])
+	// An emptied container goes with its last leaf.
+	const emptied = cookie({ ...base, issues, values: { first: big, address: { zip: big }, third: big } })
+	assert.deepEqual(Object.keys(emptied.values as object), ['first', 'address'])
+	const gone = cookie({ ...base, issues, values: { first: 'x'.repeat(3700), address: { zip: 'y' } } })
+	assert.equal(gone.values, undefined, 'a first value that alone does not fit goes too')
+	assert.equal((gone.issues as unknown[]).length, 6)
+	// Only when no value is left do the issues go, also from the last.
+	const many = Array.from({ length: 12 }, (_, index) => ({ path: `f${index}`, message: 'm'.repeat(400) }))
+	const last = cookie({ ...base, issues: many, values: { first: 'a' } })
+	assert.equal(last.values, undefined)
+	assert.ok((last.issues as unknown[]).length < 12 && (last.issues as { path: string }[])[0]!.path === 'f0')
+	assert.equal(last.code, 'INVALID_BODY')
+	// What fits is untouched.
+	assert.deepEqual(cookie({ ...base, values: { a: { b: 'c' } } }).values, { a: { b: 'c' } })
+})
+
+test('parseFormFlash keeps nested values safely and drops anything else', () => {
+	const parse = (values: unknown) => parseFormFlash({ action: '/api/feedback', ok: false, values })?.values
+	const nested = parse({ customer: 'Ada', address: { city: 'Lima' }, items: [{ name: 'Pan', qty: 2 }], on: true })
+	assert.deepEqual(plain(nested), { customer: 'Ada', address: { city: 'Lima' }, items: [{ name: 'Pan', qty: 2 }], on: true })
+	assert.equal(Object.getPrototypeOf(nested), null)
+	assert.equal(Object.getPrototypeOf((nested as { address: object }).address), null, 'a nested object has no prototype either')
+	// Reserved keys, at any depth, are dropped; their siblings stay.
+	const hostile = parse(JSON.parse('{"__proto__":["x"],"constructor":"c","prototype":"p","name":"Ada","a":{"__proto__":{"polluted":"1"},"constructor":{"prototype":{"polluted":"1"}},"ok":"y"},"rows":[{"__proto__":"z","k":"v"}]}'))
+	assert.deepEqual(plain(hostile), { name: 'Ada', a: { ok: 'y' }, rows: [{ k: 'v' }] })
+	assert.equal(({} as Record<string, unknown>).polluted, undefined)
+	// Depth: five levels are kept, a sixth drops the whole entry (never half of it).
+	assert.deepEqual(plain(parse({ a: { b: { c: { d: 'x' } } } })), { a: { b: { c: { d: 'x' } } } })
+	assert.deepEqual(plain(parse({ a: { b: { c: { d: ['x'] } } } })), { a: { b: { c: { d: ['x'] } } } })
+	assert.deepEqual(plain(parse({ a: { b: { c: { d: { e: 'x' } } } }, keep: 'k' })), { a: { b: { c: { d: { e: 'x' } } } }, keep: 'k' })
+	assert.deepEqual(plain(parse({ a: { b: { c: { d: { e: { f: 'x' } } } } }, keep: 'k' })), { keep: 'k' })
+	assert.deepEqual(plain(parse({ a: { b: { c: { d: [['x']] } } }, keep: 'k' })), { keep: 'k' })
+	// Anything that is not text, a finite number or a boolean, anywhere in the entry, drops it.
+	const notScalar = { a: { n: null }, b: [1, null], c: { f: undefined }, d: { x: Number.POSITIVE_INFINITY }, e: [{ ok: 1 }, 'x', () => 1], date: new Date(0), nan: Number.NaN, fn: () => 1, sym: Symbol('s'), big: 1n, keep: 'k' }
+	assert.deepEqual(plain(parse(notScalar)), { keep: 'k' })
+	class Boxed {
+		value = 'x'
+	}
+	assert.deepEqual(plain(parse({ boxed: new Boxed(), keep: 'k' })), { keep: 'k' }, 'an instance of a class is not a plain object')
+	assert.equal(parse([1, 2]), undefined)
+	assert.equal(parse('text'), undefined)
+	assert.equal(parse(null), undefined)
+	// A very long chain of nesting is rejected at its sixth level without recursing further.
+	let chain: unknown = 'x'
+	for (let level = 0; level < 5000; level++) chain = { c: chain }
+	assert.deepEqual(plain(parse({ chain, keep: 'k' })), { keep: 'k' })
 })

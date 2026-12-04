@@ -1,0 +1,22 @@
+{
+	"items": {
+		"es": "Enlaces.",
+		"en": "Links."
+	},
+	"layout": {
+		"es": "Disposición: una fila subrayada (`underline`, por defecto) o un control segmentado (`segmented`).",
+		"en": "Layout: an underlined row (`underline`, the default) or a segmented control (`segmented`)."
+	},
+	"current": {
+		"es": "Ruta actual, para marcar el enlace con `aria-current=\"page\"`.",
+		"en": "Current route, to mark the link with `aria-current=\"page\"`."
+	},
+	"label": {
+		"es": "`aria-label` de la navegación.",
+		"en": "`aria-label` of the navigation."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	}
+}

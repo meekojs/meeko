@@ -72,10 +72,23 @@ Estos eventos no incluyen la URL resuelta, query, fragmento, parámetros, cabece
    - selecciona una instancia para ver sus props, sus señales y su línea de tiempo;
    - filtra por señales o por instancia, y pulsa un evento para volver a su componente activo;
    - edita una señal desde **Editar señal**;
+   - revisa los formularios de `useForm` de la instancia en **Formularios** (véase [Formularios](#formularios));
    - usa **Resaltar** para ubicar la instancia en la página;
    - activa el punto de parada y provoca una actualización de su señal.
+4. En el panel **Elements**, el panel lateral **Meeko Color** mide el contraste del elemento seleccionado (véase [Color y contraste](#color-y-contraste)).
 
 La extensión consulta el hook de la página inspeccionada. No necesita cuenta, servicio remoto, permisos de host ni scripts de contenido. Usa los mismos colores que el panel dentro de la página y sigue el tema claro u oscuro de Chrome DevTools. Su versión (`1.0.0`) es independiente de la del paquete npm; la instalación, el empaquetado y las pruebas se describen en [`packages/devtools/README.md`](../packages/devtools/README.md).
+
+### Privacidad
+
+Política de privacidad de la extensión Meeko DevTools para Chrome. Última actualización: 30 de noviembre de 2026.
+
+- **Datos recogidos: ninguno.** La extensión no recoge, guarda ni transmite datos personales, historial de navegación ni contenido de las páginas.
+- **Qué lee y cuándo.** Sólo con las herramientas de desarrollo abiertas, la pestaña **Meeko** lee de la página inspeccionada el estado que expone el runtime de desarrollo de Meeko: componentes, props, señales y eventos. Esos valores se muestran en el panel, permanecen en su memoria y se descartan al cerrarlo.
+- **Sin permisos.** No pide permisos de Chrome ni acceso a sitios, y no tiene scripts de contenido ni procesos en segundo plano. En una página que no usa Meeko en desarrollo no lee nada.
+- **Sin red ni terceros.** No hace peticiones de red, no usa cookies, analítica ni servicios externos, y no ejecuta código descargado. Nada se comparte ni se vende.
+- **Cambios.** Si una versión futura cambiara alguna de estas prácticas, esta sección se actualizará antes de publicarla.
+- **Contacto.** Las dudas sobre privacidad se atienden en las [incidencias del repositorio](https://github.com/meekojs/meeko/issues).
 
 ## Protocolo
 
@@ -86,19 +99,24 @@ El hook y cada captura declaran `protocolVersion: 1`. Los tipos públicos se exp
 - `DevtoolsReadSite` y `DevtoolsReadKind`, para las lecturas;
 - `DevtoolsWriteSite`, `DevtoolsAssignmentSite` y `DevtoolsEditSite`, para las escrituras;
 - `DevtoolsCommandResult` y `DevtoolsProtocolVersion`;
-- `DevtoolsSignalSite` (desde `1.1`), para la declaración de una señal.
+- `DevtoolsSignalSite` (desde `1.1`), para la declaración de una señal;
+- `DevtoolsForm`, `DevtoolsFormOutcome`, `DevtoolsFormOutcomeStatus` y `DevtoolsFormMode` (desde `1.15`), para los formularios de `useForm`.
 
 Desde `1.1`, cada `DevtoolsInstance` de la captura puede llevar el campo opcional `signalSites`: un objeto que asocia el nombre de cada señal de `signals` con su declaración en el `.meeko` (`{ file, line, column }`, con línea y columna desde 1). Sólo aparece cuando la compilación de desarrollo conoce esa posición; un cliente del protocolo debe tratarlo como opcional.
 
 El hook expone:
 
-| Método                               | Efecto                                                                                       |
-| ------------------------------------ | -------------------------------------------------------------------------------------------- |
-| `snapshot()`                         | Captura serializable de instancias, eventos recientes y selección.                           |
-| `subscribe(listener)`                | Avisa de cada cambio; devuelve la función para cancelar la suscripción.                      |
-| `select(id)` / `highlight(id)`       | Selecciona o resalta una instancia; `null` las retira.                                       |
-| `setBreakpoint(id, enabled)`         | Activa o desactiva el punto de parada de una instancia.                                      |
-| `setSignal(instanceId, name, value)` | Sustituye el valor de una señal editable y devuelve `{ ok: true }` o `{ ok: false, error }`. |
+| Método                               | Efecto                                                                                                   |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `snapshot()`                         | Captura serializable de instancias, eventos recientes y selección.                                       |
+| `subscribe(listener)`                | Avisa de cada cambio; devuelve la función para cancelar la suscripción.                                  |
+| `select(id)` / `highlight(id)`       | Selecciona o resalta una instancia; `null` las retira.                                                   |
+| `setBreakpoint(id, enabled)`         | Activa o desactiva el punto de parada de una instancia.                                                  |
+| `setSignal(instanceId, name, value)` | Sustituye el valor de una señal editable y devuelve `{ ok: true }` o `{ ok: false, error }`.             |
+| `validateForm(instanceId, formId)`   | Desde `1.15`, opcional: valida un formulario como `form.validate()` (véase [Formularios](#formularios)). |
+| `resetForm(instanceId, formId)`      | Desde `1.15`, opcional: restablece un formulario como `form.reset()`.                                    |
+
+Desde `1.15`, cada `DevtoolsInstance` puede llevar además `forms?: DevtoolsForm[]`, y el hook las órdenes opcionales `validateForm` y `resetForm`. Un panel anterior ignora `forms`; uno nuevo debe tratar `forms` y las órdenes como opcionales, porque un runtime anterior a `1.15` no los tiene. El protocolo sigue en la versión 1: los cambios son aditivos. `DevtoolsFormOutcomeStatus` y `DevtoolsFormMode` pueden ganar miembros en un minor, como `DevtoolsEventKind`.
 
 La versión sólo cambia con incompatibilidades y, según la [política de estabilidad](stability.md#devtools-y-editor), sólo en una versión major de Meeko. Dentro del protocolo 1 pueden aparecer campos o tipos de evento nuevos. Los dos paneles rechazan un hook o una captura con otra versión, o sin ella (runtimes anteriores a 1.0), y muestran un mensaje que indica la versión encontrada y la admitida. Nunca leen datos de un protocolo que no conocen. El panel integrado viaja en el mismo paquete que el runtime. La extensión de Chrome necesita un `@meekojs/meeko` que implemente el protocolo 1.
 
@@ -128,6 +146,34 @@ Reglas:
 - `setSignal` responde `{ ok: false, error }` si la instancia ya no está activa, si el nombre no es una señal editable propia o si el valor no es JSON válido.
 - Si un observador lanza al propagar el cambio, el valor ya quedó escrito y la respuesta es `{ ok: false }` con el error.
 - El evento resultante se marca como «Escrita desde DevTools» (`write: { kind: "devtools" }`).
+
+## Formularios
+
+Desde `1.15`, cada `useForm` que se ejecuta dentro de un componente hidratado aparece en la sección **Formularios** de la instancia seleccionada, en el panel de la página y en el de Chrome DevTools. Cada formulario muestra:
+
+- su nombre: el de la variable del script que lo guarda (`contact` en `const contact = useForm(...)`) o, si no se conoce, `form N`, más su ID (`form-N`, estable mientras vive la instancia);
+- sus valores como árbol, con una marca en cada ruta: **mensaje** (las rutas con mensajes se resaltan), **tocado** y **cambiado** (difiere de los valores iniciales; las filas de un array de campos se comparan por su clave, así que reordenarlas no las marca);
+- todos los mensajes por ruta, en el orden en que los dieron el schema o el servidor, y el mensaje del formulario completo;
+- `submitCount`, `validating`, `submitting`, `pending` y `submitted`;
+- el resultado del último envío (`ok`, `invalid`, `error` o `skipped`) con su mensaje, sin el error original ni lo que devolvió `submit`; un `reset` o un `load` lo descartan;
+- `validateOn`, `fieldValidateOn` y la `action` de un formulario nativo;
+- las claves de las filas de cada array de campos (`useFieldArray` y `row.array`) por ruta;
+- los botones **Validar** y **Restablecer**, que llaman a `validateForm` y `resetForm` del hook y son equivalentes a `form.validate()` y `form.reset()`. `validateForm` sólo confirma que la validación empezó; los mensajes llegan con la siguiente captura. Con un ID de instancia o de formulario desconocido (por ejemplo, ya desmontado) responden `{ ok: false, error }`.
+
+Los cambios de un formulario avisan a los suscriptores como los de una señal, agrupados en una tarea, así que escribir en un campo no repinta el panel más de una vez. Los valores son copias acotadas, con los mismos límites que el resto de la captura; los mensajes, rutas y claves se acotan a 200 entradas y 500 caracteres por texto.
+
+Funciona sólo en desarrollo: `useForm` registra el formulario en el componente que lo creó cuando el componente se hidrata en el navegador y lo da de baja al desmontarse. Un formulario creado fuera de un componente o en un render que sólo produce HTML (SSR) no se registra. Un build de producción no incluye nada de este registro.
+
+## Color y contraste
+
+La extensión de Chrome añade al panel **Elements** un panel lateral, **Meeko Color**, con el contraste del elemento seleccionado (`$0`). Sólo existe en la extensión: no lee el hook ni necesita `devtools: true`, porque mide estilos calculados, y funciona en cualquier página. Se actualiza al cambiar la selección en Elements (o con **Actualizar**, por ejemplo tras cambiar el tema); no sondea la página ni observa su DOM. Muestra:
+
+- **Contraste del texto**: el color de texto y el fondo efectivo (se recorren los ascendientes y se componen los fondos translúcidos; `color-mix()`, `oklab()` y `light-dark()` se resuelven a sRGB con un canvas), la razón WCAG 2 y su veredicto para AA texto normal (4,5:1), AA texto grande y componentes de interfaz (3:1) y AAA (7:1). El texto grande es el de 24 px o más, o 18,66 px en negrita; el nivel que le corresponde al elemento aparece resaltado. La razón se redondea hacia abajo: 4,49 no cumple 4,5.
+- **Superficie**: la clase de superficie más cercana (`ui-surface-solid`, `-soft`, `-subtle`, `-neutral`, `-raised` o `ui-surface`; dentro de una card, alerta o toast de color, su contexto `ui-context-*`, o su raíz pintada `ui-paint-*`, que mide el fondo que pinta), qué elemento es y su `--ui-surface`. Sin superficie propia indica la página.
+- **Tono**: la clase `tone-*` más cercana y sus `--ui-tone-9`, `--ui-tone-11` y `--ui-tone-contrast`, con su razón: el relleno y el texto del tono sobre la superficie, y `tone-contrast` sobre `tone-9`.
+- **Contexto**: `--ui-foreground` (4,5:1), `--ui-foreground-muted` (4,5:1), `--ui-border-strong` (3:1), `--ui-accent-9` (3:1), `--ui-accent-11` (4,5:1) y el anillo de foco `--ui-focus` (3:1), cada uno con su muestra y su razón sobre la superficie, y el contorno que el elemento tiene en ese momento si lo hay.
+
+Una página sin `@meekojs/ui` (sin `--ui-surface`) sólo muestra la parte del texto. Límites: un fondo con imagen o degradado no se resuelve a un color y se avisa de que la medición es aproximada; la opacidad del elemento y los filtros no se tienen en cuenta; un color de texto sobre otro elemento superpuesto no se detecta; y `light-dark()` dentro de una propiedad personalizada se resuelve con el esquema de color del elemento.
 
 ## Puente del editor
 
@@ -196,6 +242,7 @@ La atribución dura hasta el final de la tarea síncrona en curso y sólo se apl
 
 ## Alcance y límites
 
+- Los formularios se registran por el componente que ejecuta `useForm` en su script. Uno creado dentro de un `effect` no aparece, y el nombre de variable sólo se conoce si el formulario es un binding del script (por ejemplo, `const contact = useForm(...)`).
 - El hook aparece sólo al hidratar componentes compilados por Vite en desarrollo. No se crea durante SSR ni en el build de producción.
 - Una instancia aparece con el estado «Hidratado» al completar su hidratación. Al desmontarse desaparece del árbol y deja un evento de desmontaje.
 - Los valores mostrados son copias acotadas y serializables, para que ambos paneles puedan transportarlos sin ejecutar código de la aplicación:

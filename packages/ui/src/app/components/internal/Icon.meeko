@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { iconTheme } from '../../theme/components/icon'
+	import { iconTheme } from '../../theme/base/icon'
 
 	const props = defineProps<{ path: string; size?: 'md' | 'sm' | 'text'; class?: string }>()
 </script>

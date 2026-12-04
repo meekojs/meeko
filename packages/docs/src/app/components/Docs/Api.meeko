@@ -1,9 +1,24 @@
 <script lang="ts">
 	import { useI18n } from '@meekojs/i18n'
+	import { trustHtml } from '@meekojs/meeko'
 
 	const props = defineProps<{ rows: readonly { name: string; type: string; description: string; default?: string }[]; caption?: string }>()
 
 	const { t } = useI18n()
+
+	const escape = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+	// A name is never cut, also where it has hyphens (`--ui-surface-source`) and the column is narrow: only a code with
+	// spaces, such as a type, may break, and it does at them.
+	const nowrap = (text: string) => (/\s/.test(text.trim()) ? undefined : 'docs-api-name')
+	// A description written like the JSDoc it comes from: the text between backticks is code. One fragment, so no
+	// whitespace of the template falls between a <code> and the punctuation after it.
+	const description = (text: string) =>
+		trustHtml(
+			text
+				.split('`')
+				.map((part, index) => (index % 2 === 1 ? `<code${nowrap(part) ? ` class="${nowrap(part)}"` : ''}>${escape(part)}</code>` : escape(part)))
+				.join(''),
+		)
 
 	const columns = computed(() => [
 		{ key: 'name' as const, label: t('shell.api.name'), rowHeader: true },
@@ -35,13 +50,19 @@
 			name="cell-name"
 			params="_row, value"
 		>
-			<code>{value}</code>
+			<code bind:class="nowrap(value)">{value}</code>
+		</snippet>
+		<snippet
+			name="cell-description"
+			params="_row, value"
+		>
+			<span html="description(value)" />
 		</snippet>
 		<snippet
 			name="cell-type"
 			params="row, value"
 		>
-			<code>{value}</code>
+			<code bind:class="nowrap(value)">{value}</code>
 			<UIBadge
 				if:when="row.default"
 				class="api-default"

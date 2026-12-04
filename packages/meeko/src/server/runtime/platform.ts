@@ -3,7 +3,7 @@
  *
  * @example
  * ```ts
- * import { defineServerRuntime, MemorySessionStore, SessionManager } from "@meekojs/meeko/server";
+ * import { MemorySessionStore, SessionManager } from "@meekojs/meeko/server";
  * import type { PlatformName } from "@meekojs/meeko/server";
  *
  * const edge: readonly PlatformName[] = ["cloudflare", "deno"];
@@ -21,8 +21,6 @@ export type PlatformName = 'node' | 'cloudflare' | 'deno' | 'bun'
  * @typeParam Env Tipo de las variables o bindings del entorno.
  * @example
  * ```ts
- * import { defineApiRoute } from "@meekojs/meeko/server";
- *
  * export default defineApiRoute({
  *   handler: ({ context }) => {
  *     context.platform.waitUntil(fetch("https://metrics.example.com/hit", { method: "POST" }));

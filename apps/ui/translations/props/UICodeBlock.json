@@ -1,0 +1,66 @@
+{
+	"code": {
+		"es": "Texto del bloque y lo que se copia. Sin él, se copia el texto pintado.",
+		"en": "Text of the block and what is copied. Without it, the painted text is copied."
+	},
+	"html": {
+		"es": "Un `<pre>` ya resaltado, en lugar de pintar `code`.",
+		"en": "An already highlighted `<pre>`, instead of painting `code`."
+	},
+	"label": {
+		"es": "Título del bloque.",
+		"en": "Title of the block."
+	},
+	"lang": {
+		"es": "Lenguaje, junto al título.",
+		"en": "Language, next to the title."
+	},
+	"verdict": {
+		"es": "Veredicto del ejemplo.",
+		"en": "Verdict of the example."
+	},
+	"verdictLabel": {
+		"es": "Texto del veredicto.",
+		"en": "Text of the verdict."
+	},
+	"mode": {
+		"es": "Presentación; `\"code\"` por defecto.",
+		"en": "Presentation; `\"code\"` by default."
+	},
+	"copy": {
+		"es": "Muestra el botón de copiar; por defecto, salvo en `mode=\"log\"`.",
+		"en": "Shows the copy button; by default, except in `mode=\"log\"`."
+	},
+	"copyLabel": {
+		"es": "Texto del botón de copiar.",
+		"en": "Text of the copy button."
+	},
+	"copyAriaLabel": {
+		"es": "Nombre accesible del botón de copiar, si el texto visible no basta.",
+		"en": "Accessible name of the copy button, if the visible text is not enough."
+	},
+	"copiedLabel": {
+		"es": "Texto tras copiar.",
+		"en": "Text after copying."
+	},
+	"copyFailedLabel": {
+		"es": "Texto si la copia falla.",
+		"en": "Text if the copy fails."
+	},
+	"uiLang": {
+		"es": "Idioma del botón de copiar y de su aviso, si no es el del documento.",
+		"en": "Language of the copy button and its announcement, if not the document's."
+	},
+	"labelLang": {
+		"es": "Idioma del título, si no es el del documento.",
+		"en": "Language of the title, if not the document's."
+	},
+	"textLang": {
+		"es": "Idioma del texto de `code`, si es lenguaje natural, como un log o un Markdown.",
+		"en": "Language of the text of `code`, if it is natural language, such as a log or Markdown."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	}
+}

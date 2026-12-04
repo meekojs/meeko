@@ -45,13 +45,19 @@ export type { PageRequest, PageRequestOf } from './server/composables/usePage'
 export type { JsonShape, PageBodyHead, SerializableExport, ServerData } from './server/runtime/page-body'
 export { StateStore } from './app/runtime/state'
 export { useState } from './app/composables/useState'
+export { useField } from './app/composables/useField'
+export { useFieldArray } from './app/composables/useFieldArray'
 export { useForm } from './app/composables/useForm'
-export type { Form, FormField, FormSubmission } from './app/composables/useForm'
+export type { FieldArray, FieldRow, Form, FormField, FormSubmission } from './app/composables/useForm'
 export { useStorage } from './app/composables/useStorage'
 export { useHead } from './app/composables/use-head'
 export { useSeoMeta } from './app/composables/use-seo-meta'
 export type { DocumentConfig, DocumentHead, DocumentSeo, HeadInput, HeadLink, HeadMeta, HeadScript, HeadStyle, SeoMetaInput } from './shared/head'
 export type { StorageArea, StorageOptions } from './app/composables/useStorage'
+export { useAuth } from './app/composables/use-auth'
+export type { AuthLogoutOptions, AuthRevokeSessionOptions, AuthSession, AuthSnapshot, AuthState, AuthUser } from './app/composables/use-auth'
+export { getAuth, requireUser } from './server/composables/auth'
+export type { RequireUserOptions } from './server/composables/auth'
 export { useTheme } from './app/composables/use-theme'
 export { useThemeToggle } from './app/composables/use-theme-toggle'
 export type { ThemeChoice, ThemeConfig, ThemeName, ThemeState, ThemeToggleMessages, ThemeToggleSnippets, ThemeToggleState, ThemeToggleSystem } from './shared/theme'
@@ -136,6 +142,46 @@ export type DataKey = keyof GeneratedDataKeys | (string & {})
  * ```
  */
 export interface GeneratedDataKeys {}
+
+/**
+ * Rutas de API que aceptan un formulario nativo, por su ruta (`"/api/feedback"`, con los segmentos
+ * dinámicos entre corchetes como `"/api/posts/[id]"`). Está vacía en el paquete: la amplían las
+ * declaraciones generadas en `.meeko/types/server-contracts.d.ts` con cada ruta `POST` de
+ * `server/api` que declara `form`, con el tipo de su `body`, el de su resultado y si acepta
+ * archivos (`form: { files: true }`). Alimenta {@link FormAction}.
+ *
+ * @since 1.15.0
+ * @example
+ * ```ts
+ * // .meeko/types/server-contracts.d.ts (generado por meeko check y meeko dev)
+ * declare module "@meekojs/meeko/framework" {
+ *   interface GeneratedFormActions {
+ *     "/api/feedback": { body: { comment: string }; result: { id: string }; files: false };
+ *   }
+ * }
+ * ```
+ */
+export interface GeneratedFormActions {}
+
+/** Una ruta de {@link GeneratedFormActions} con cada `[param]` o `[...resto]` como `${string}`. */
+type FormActionPattern<K extends string> = K extends `${infer Head}[${string}]${infer Tail}` ? `${Head}${string}${FormActionPattern<Tail>}` : K
+
+/**
+ * Valor de `action` de `useForm`: la ruta de una API que declara `form`. Es la unión de las rutas
+ * de {@link GeneratedFormActions} con los segmentos dinámicos como plantilla (`/api/posts/${string}`)
+ * y, además, cada una seguida de una query (`/api/feedback?from=home`). Con ella el editor completa
+ * `action`, y el editor, `meeko check` y `meeko build` rechazan una ruta que no existe o que no
+ * declara `form`. Sin tipos generados (librerías, pruebas) acepta cualquier cadena.
+ *
+ * @since 1.15.0
+ * @example
+ * ```ts
+ * import type { FormAction } from "@meekojs/meeko/framework";
+ *
+ * const action: FormAction = "/api/feedback";
+ * ```
+ */
+export type FormAction = keyof GeneratedFormActions extends never ? string : FormActionPattern<keyof GeneratedFormActions & string> | `${FormActionPattern<keyof GeneratedFormActions & string>}?${string}`
 
 /**
  * Temas de la aplicación. Está vacía en el paquete: con `theme` en `meeko.config.ts`, la amplían

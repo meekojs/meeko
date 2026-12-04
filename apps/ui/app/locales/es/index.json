@@ -1,0 +1,37 @@
+{
+	"index": {
+		"title": "Tu interfaz. Con el lenguaje de Meeko.",
+		"description": "Componentes tipados para pasar de las señales a una interfaz completa. Renderizada en el servidor y adaptada a tu marca.",
+		"start": "Empezar a construir",
+		"components": "Ver componentes",
+		"showcase": {
+			"title": "Componentes reales. Desde el primer render.",
+			"intro": "Esta web usa el mismo paquete que instalas en tu aplicación. Prueba un control, cambia el tema y lleva el ejemplo a tu proyecto."
+		},
+		"identity": {
+			"title": "Una base, tu propia identidad",
+			"intro": "Usa tokens semánticos para conectar colores, superficies y foco con tus variables CSS. Los valores por defecto se configuran por aplicación; cada componente puede sobrescribirlos con sus props."
+		},
+		"cards": {
+			"theming": {
+				"title": "Temas y personalización",
+				"description": "Claro, oscuro y los colores que ya tiene tu web."
+			},
+			"modals": {
+				"title": "Interacciones completas",
+				"description": "Modales con resultados, foco y pilas anidadas."
+			}
+		},
+		"demo": {
+			"projectName": "Proyecto Aurora",
+			"title": "Tu próximo proyecto",
+			"description": "Un pequeño ejemplo con señales y snippets.",
+			"label": "Nombre del proyecto",
+			"saved": "Cambios guardados en este ejemplo.",
+			"edit": "Edita el nombre y guarda el cambio.",
+			"save": "Guardar proyecto",
+			"badgeSaved": "Guardado",
+			"badgeDraft": "Borrador"
+		}
+	}
+}

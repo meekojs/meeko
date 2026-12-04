@@ -1,0 +1,59 @@
+<script lang="ts">
+	// <UILinkCard>: a linked surface, an <a> with `href` or a route with <MeekoLink> with `to`, as <UILink>.
+	import { computed } from '@meekojs/meeko'
+
+	import type { UILinkCardProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { linkCardTheme } from './theme'
+
+	const { to, params, search, resolve, href, target, rel, title, description, variant, color, surface, radius, elevation, ui: ownUi, class: ownClass, style, ...rest } = defineProps<UILinkCardProps>()
+
+	const theme = uiTheme('linkCard', () => ({ class: ownClass, ui: ownUi }))
+
+	const emit = defineEmits<{ click: [event: MouseEvent] }>()
+
+	const snippets = defineSnippets<{ default?: [] }>()
+
+	const classes = linkCardTheme()
+	const variants = () => ({
+		variant: surface ? 'solid' : (variant ?? theme.defaults?.variant),
+		color: color ?? theme.defaults?.color,
+		radius: radius ?? theme.defaults?.radius,
+		elevation: elevation ?? theme.defaults?.elevation,
+	})
+	/** A solid of any color: the source of its tone goes before the style of the instance, which can still override it. */
+	const surfaceStyle = () => (surface ? ['--ui-tone-source: ' + surface, style].filter(Boolean).join('; ') : style)
+	const linkRel = computed(() => rel ?? (target === '_blank' ? 'noopener noreferrer' : undefined))
+</script>
+
+<template>
+	<component
+		is="to !== undefined ? 'MeekoLink' : 'a'"
+		bind:to="to"
+		bind:params="params"
+		bind:search="search"
+		bind:resolve="resolve"
+		bind:href="href"
+		bind:target="target"
+		bind:rel="linkRel.value"
+		bind:class="classes.base({ ...variants(), class: [surface ? 'tone-custom' : undefined, theme.ui.base, theme.class] })"
+		bind:style="surfaceStyle()"
+		bind="rest"
+		on:click="(event) => emit('click', event)"
+	>
+		<strong bind:class="classes.title({ ...variants(), class: theme.ui.title })">{title}</strong>
+		<span
+			if:when="description"
+			bind:class="classes.description({ ...variants(), class: theme.ui.description })"
+		>
+			{description}
+		</span>
+		<div
+			if:when="snippets.default"
+			bind:class="classes.content({ ...variants(), class: theme.ui.content })"
+		>
+			<render snippet="snippets.default" />
+		</div>
+	</component>
+</template>

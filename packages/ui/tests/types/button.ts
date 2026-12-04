@@ -1,7 +1,7 @@
 import type { UIButtonProps, UILinkProps, UIRouteTarget } from '@meekojs/ui/runtime'
 
-import type { ComponentProps as ButtonProps } from '../../dist/app/components/Button.d.meeko.ts'
-import type { ComponentProps as LinkProps } from '../../dist/app/components/Link.d.meeko.ts'
+import type { ComponentProps as ButtonProps } from '../../dist/app/components/Button/Index.d.meeko.ts'
+import type { ComponentProps as LinkProps } from '../../dist/app/components/Link/Index.d.meeko.ts'
 
 // The routes of an application, as `.meeko/types/routes.d.ts` declares them.
 declare module '@meekojs/meeko/framework' {

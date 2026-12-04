@@ -11,6 +11,7 @@ import type { AttributeGroup } from './rules/attributes-order'
 import type { HtmlSelfClosingOptions } from './rules/html-self-closing'
 import type { MacroName } from './rules/order-macros'
 import type { SectionName } from './rules/order-sections'
+import type { UiColorTokensOptions } from './rules/ui-color-tokens'
 import type { TypeScriptRules } from './typescript-rules.generated'
 
 import plugin from './plugin'
@@ -34,6 +35,7 @@ export type DefineEslintRules = Partial<
 			'meeko/prefer-static-bindings': Linter.RuleEntry<[]>
 			'meeko/prefer-ui-components': Linter.RuleEntry<[{ allow?: Array<'button' | 'dialog' | 'input' | 'select' | 'table' | 'textarea'> }]>
 			'meeko/rules-of-composables': Linter.RuleEntry<[]>
+			'meeko/ui-color-tokens': Linter.RuleEntry<[UiColorTokensOptions]>
 		}
 >
 
@@ -158,7 +160,7 @@ export function defineEslint<const Rules extends DefineEslintRules = DefineEslin
 		if (options.unusedImports && (name === 'no-unused-vars' || name === '@typescript-eslint/no-unused-vars') && level !== 'off' && level !== 0) {
 			throw new TypeError(`defineEslint: ${name} conflicts with unusedImports; configure unused-imports/no-unused-vars instead`)
 		}
-		if (name === 'meeko/rules-of-composables') sharedRules[name] = value
+		if (name === 'meeko/rules-of-composables' || name === 'meeko/ui-color-tokens') sharedRules[name] = value
 		else if (name.startsWith('meeko/')) {
 			if (!meeko) throw new TypeError(`defineEslint: ${name} requires meeko`)
 			if (!Object.hasOwn(plugin.rules ?? {}, name.slice('meeko/'.length))) throw new TypeError(`defineEslint: unknown rule ${name}`)

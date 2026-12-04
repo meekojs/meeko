@@ -22,6 +22,7 @@ import type { ScopeCandidate, ScopeTargets } from './compiler/transforms/scope-t
 
 import { analyzeEmits, emitNames, EmitsError } from './app/definitions/define-emits'
 import { analyzeExpose, ExposeError } from './app/definitions/define-expose'
+import { analyzeLayoutMacro, LayoutMacroError, layoutMacroOptionsType } from './app/definitions/define-layout'
 import { analyzeModels, ModelError } from './app/definitions/define-model'
 import { analyzePropsDeclaration, analyzePropsPattern, componentDefaultsType, definePropsCall, definePropsInitializer, nonstandardLocalPropsInterface, propsDefaultLiteralTypes, propsDefaultsConstants, PropsDefaultsError, propsDefaultTexts } from './app/definitions/define-props'
 import { analyzeSnippets, SnippetsError, snippetTypeParts } from './app/definitions/define-snippets'
@@ -52,6 +53,7 @@ import { propAliasReadsOnce, propsReadsOnce } from './compiler/transforms/props-
 import { scopeCss } from './compiler/transforms/scoped-css'
 import { analyzeServerScript, bindingIdentifiers, checkClientScript } from './compiler/transforms/server-script'
 import { setupTypeQuery, setupValueNames, transferredStates } from './compiler/transforms/transferred-state'
+import { condenseTemplateText, condenseWhitespace } from './compiler/transforms/whitespace'
 import { elementAttributeNames, tagsAccepting } from './shared/html-attributes'
 import { REGION_END_HTML, regionStart, templateCommentData } from './shared/hydration-markers'
 import { modelEventName, modelPropName } from './shared/model-names'
@@ -70,6 +72,8 @@ interface DynamicText {
 interface ElementText {
 	element?: number
 	parts: Array<{ text: string } | { expression: string; offset: number }>
+	/** An element of any other tag whose whole content is one text with a single expression (`bindElementText`). */
+	whole?: true
 }
 
 interface EventBinding {
@@ -759,6 +763,28 @@ const rcdataElements = new Set(['textarea', 'title'])
  */
 const verbatimElements = new Set(['script', 'style', 'xmp', 'iframe', 'noembed', 'noframes', 'noscript', 'plaintext'])
 
+/**
+ * Elements whose text the HTML parser can change or move: it drops a newline at the start of
+ * `<pre>` and `<listing>`, moves text out of tables, reads only `<option>` text in a `<select>`,
+ * keeps the content of `<template>` apart and moves text out of `<html>` and `<head>`. Their text
+ * keeps its markers; see {@link textElementContent}.
+ */
+const markedTextElements = new Set(['pre', 'listing', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'colgroup', 'select', 'optgroup', 'option', 'selectedcontent', 'template', 'html', 'head', 'body', 'frameset'])
+
+/**
+ * Whether the only content of an element is one text with a single `{…}`, perhaps between static
+ * text (`<li>{item.label}</li>`, `<p>Total: {total} €</p>`): the browser keeps it as one text node,
+ * which the element's `data-meeko` locates without text markers. With two expressions or more, each
+ * keeps its own binding and markers, so DevTools still attributes each read to its expression.
+ */
+function wholeTextElement(node: TemplateNode, tag: string, custom: boolean, context: TemplateContext): boolean {
+	if (custom || markedTextElements.has(tag)) return false
+	const children = node.childNodes ?? []
+	if (children.length !== 1 || children[0]!.nodeName !== '#text') return false
+	const scan = scanInterpolations(context.source.slice(children[0]!.start, children[0]!.end))
+	return scan.unterminated === undefined && scan.segments.length === 1
+}
+
 /** Whether `node` is in the HTML namespace, where the tokenizer reads RCDATA and RAWTEXT. */
 function htmlNamespace(node: TemplateNode): boolean {
 	return node.namespaceURI === undefined || node.namespaceURI === 'http://www.w3.org/1999/xhtml'
@@ -775,11 +801,15 @@ function htmlNamespace(node: TemplateNode): boolean {
  * - `<noscript>`: the static text verbatim (HTML without scripting) and each expression escaped,
  *   without markers or binding: only a browser without JavaScript shows it.
  *
+ * It also writes without markers the content of any other element that {@link wholeTextElement}
+ * accepts: one escaped text, bound to the element (`bindElementText`).
+ *
  * `undefined` when the element keeps the usual rendering of its children, and `''` when it is empty.
  */
-function textElementContent(node: TemplateNode, tag: string, bindings: TemplateBindings, context: TemplateContext, mark: () => number): string | undefined {
+function textElementContent(node: TemplateNode, tag: string, bindings: TemplateBindings, context: TemplateContext, mark: () => number, custom: boolean): string | undefined {
 	if (!htmlNamespace(node)) return undefined
-	const rcdata = rcdataElements.has(tag)
+	const whole = !rcdataElements.has(tag) && !verbatimElements.has(tag) && wholeTextElement(node, tag, custom, context)
+	const rcdata = rcdataElements.has(tag) || whole
 	if (!rcdata && !verbatimElements.has(tag)) return undefined
 	if (!rcdata && tag !== 'noscript') rejectRawTextInterpolation(node, tag, context)
 	const texts = (node.childNodes ?? []).filter((child) => child.nodeName === '#text')
@@ -791,8 +821,10 @@ function textElementContent(node: TemplateNode, tag: string, bindings: TemplateB
 		const scan = scanInterpolations(raw)
 		if (scan.unterminated !== undefined) throw compileError(context.source, context.filename, 'MEEK010', 'Expresión de plantilla sin cerrar', child.start + scan.unterminated)
 		let cursor = 0
+		const condense = child.condense
 		const staticText = (end: number): void => {
-			const text = rcdata ? decodeTemplateText(raw.slice(cursor, end)) : raw.slice(cursor, end)
+			const slice = condense ? condenseTemplateText(raw.slice(cursor, end), condense.start && cursor === 0, condense.end && end === raw.length) : raw.slice(cursor, end)
+			const text = rcdata ? decodeTemplateText(slice) : slice
 			if (text) parts.push({ text })
 		}
 		for (const segment of scan.segments) {
@@ -819,7 +851,8 @@ function textElementContent(node: TemplateNode, tag: string, bindings: TemplateB
 	}
 	if (!parts.some((part) => 'expression' in part)) return parts.map((part) => ('text' in part ? `__meeko.escapeHtml(${quote(part.text)})` : '')).join(' + ')
 	const element = mark()
-	bindings.contents.push({ element, parts })
+	bindings.contents.push({ element, parts, ...(whole ? { whole } : {}) })
+	if (whole) return `__meeko.escapeHtml(${textValue(parts, (expression, offset) => markSource(expression, offset))})`
 	return `__meeko.textElementContent(${quote(tag)}, ${textValue(parts, (expression, offset) => markSource(expression, offset))})`
 }
 
@@ -991,13 +1024,21 @@ function decodedSourceOffset(context: TemplateContext, position: number): number
 	return region ? region.offset + expressionSourceOffset(region.decoded, position - region.offset) : position
 }
 
-/** `raw` is the source text of a text node, so every offset is a source position. */
-function textParts(raw: string, bindings: TemplateBindings, context: TemplateContext, offset: number): string[] {
+/**
+ * `raw` is the source text of a text node, so every offset is a source position. With `condense`
+ * (see `condenseWhitespace`), the static text condenses its whitespace before decoding it; the
+ * value of an expression is never touched.
+ */
+function textParts(raw: string, bindings: TemplateBindings, context: TemplateContext, offset: number, condense?: TemplateNode['condense']): string[] {
 	const parts: string[] = []
 	const scan = scanInterpolations(raw)
+	const staticText = (start: number, end: number): string => {
+		const text = raw.slice(start, end)
+		return decodeTemplateText(condense ? condenseTemplateText(text, condense.start && start === 0, condense.end && end === raw.length) : text)
+	}
 	let cursor = 0
 	for (const segment of scan.segments) {
-		const staticPart = decodeTemplateText(raw.slice(cursor, segment.start))
+		const staticPart = staticText(cursor, segment.start)
 		if (staticPart) parts.push(`__meeko.escapeHtml(${quote(staticPart)})`)
 		// Entities decode without markup: a `<` of the code (`{a<b&&c}`) never opens a tag.
 		const decoded = decodeTemplateExpression(segment.expression)
@@ -1014,7 +1055,7 @@ function textParts(raw: string, bindings: TemplateBindings, context: TemplateCon
 		cursor = segment.end
 	}
 	if (scan.unterminated !== undefined) throw compileError(context.source, context.filename, 'MEEK010', 'Expresión de plantilla sin cerrar', offset + scan.unterminated)
-	const tail = decodeTemplateText(raw.slice(cursor))
+	const tail = staticText(cursor, raw.length)
 	if (tail) parts.push(`__meeko.escapeHtml(${quote(tail)})`)
 	return parts
 }
@@ -1022,7 +1063,7 @@ function textParts(raw: string, bindings: TemplateBindings, context: TemplateCon
 function renderNode(node: TemplateNode, bindings: TemplateBindings, context: TemplateContext): string {
 	if (node.conditionalContinuation) return quote('')
 	if (node.nodeName === '#text') {
-		return textParts(context.source.slice(node.start, node.end), bindings, context, node.start).join(' + ') || quote('')
+		return textParts(context.source.slice(node.start, node.end), bindings, context, node.start, node.condense).join(' + ') || quote('')
 	}
 	// A comment of the template that reads as a hydration marker gets a space, so hydration ignores it.
 	if (node.nodeName === '#comment') return quote(`<!--${templateCommentData(node.value ?? '')}-->`)
@@ -1497,7 +1538,7 @@ function renderNodeContent(node: TemplateNode, bindings: TemplateBindings, conte
 		}
 	}
 	// Before the marker: a <textarea> or <title> with `{…}` binds its text through it.
-	const textContent = html || model ? undefined : textElementContent(node, tag, bindings, context, mark)
+	const textContent = html || model ? undefined : textElementContent(node, tag, bindings, context, mark, custom)
 	if (element !== undefined) attrs.push({ kind: 'static', value: ` data-meeko="${element}"` })
 	// Every element carries the attribute, or with `scopeAttribute: "matched"` only those that a
 	// scoped selector may match; SSR, hydration and every later render of a region share this string.
@@ -2245,24 +2286,9 @@ function componentSnippets(node: TemplateNode, context: TemplateContext, default
 	}
 	for (const item of named) {
 		const entry = item.entry.name === 'default' && defaultNarrowing.length ? { ...item.entry, narrowing: defaultNarrowing } : item.entry
-		result.push(compileSnippet(withoutFormattingEdges(item.node.childNodes ?? []), context, entry))
+		result.push(compileSnippet(item.node.childNodes ?? [], context, entry))
 	}
 	return result
-}
-
-/**
- * The content of a `<snippet>` without the whitespace with a line break at its edges: a formatter
- * puts it on its own lines, and that text would reach wherever the child renders the snippet, such
- * as the middle of a sentence (`<code>.meeko</code>.`). A space on the same line is content, and so
- * is a non-breaking space, which `\s` would match: only ASCII whitespace is formatting.
- */
-function withoutFormattingEdges(nodes: readonly TemplateNode[]): readonly TemplateNode[] {
-	const formatting = (node: TemplateNode): boolean => node.nodeName === '#text' && /^[ \t\r\n\f]*\n[ \t\r\n\f]*$/.test(node.value ?? '')
-	let start = 0
-	let end = nodes.length
-	while (start < end && formatting(nodes[start]!)) start++
-	while (end > start && formatting(nodes[end - 1]!)) end--
-	return nodes.slice(start, end)
 }
 
 /** `<render snippet="expression" args="a, b" />`: places a snippet that this component received. */
@@ -2465,6 +2491,15 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 		if (!(error instanceof ModelError) && !(error instanceof SnippetsError)) throw error
 		throw compileError(source, filename, error.code, error.message, section.contentStart + error.node.getStart(file))
 	}
+	// defineLayout (1.15) is read by route discovery without running the script: it compiles to
+	// nothing, and only `meeko check` keeps the call, to type its options.
+	let layoutStatements: ReadonlySet<ts.Statement>
+	try {
+		layoutStatements = new Set(section.content.includes('defineLayout') ? analyzeLayoutMacro(file) : [])
+	} catch (error) {
+		if (!(error instanceof LayoutMacroError)) throw error
+		throw compileError(source, filename, error.code, error.message, section.contentStart + error.node.getStart(file))
+	}
 	const models: ScriptParts['models'] = []
 	let snippets: ScriptParts['snippets']
 	/** Replaces a macro declaration, mapped to its whole statement. */
@@ -2628,6 +2663,13 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 		}
 		if (exportsValue(statement)) {
 			throw compileError(source, filename, 'MEEK018', `Export de nivel superior no admitido en el script: ${unsupportedStatementHint(statement)}`, section.contentStart + statement.getStart(file))
+		}
+		if (layoutStatements.has(statement)) {
+			if (narrow) {
+				if (!types.includes(layoutMacroDeclaration)) types.push(layoutMacroDeclaration)
+				setup.push(setupStatement(statement))
+			}
+			continue
 		}
 		if (index >= split) {
 			// From the first browser await on, statements run in the browser after the component mounts.
@@ -2825,6 +2867,9 @@ function unsupportedStatementHint(statement: ts.Statement): string {
 	return 'usa declaraciones, funciones, expresiones, if, bucles, try, switch o bloques'
 }
 
+/** Declaration that types `defineLayout` in the module that `meeko check` reads. */
+const layoutMacroDeclaration = `declare function defineLayout(options: ${layoutMacroOptionsType}): void;`
+
 /** Name of the compiler macro a statement calls: defineProps, defineEmits, defineExpose, defineModel or defineSnippets. */
 function macroCall(statement: ts.Statement, file: ts.SourceFile, emits: EmitsDeclaration | undefined, expose: ExposeDeclaration | undefined, models: readonly ModelDeclaration[], snippets: SnippetsDeclaration | undefined): string | undefined {
 	if (statement === expose?.statement) return 'defineExpose'
@@ -2857,13 +2902,13 @@ function hydrationBody(bindings: TemplateBindings, context: TemplateContext, hot
 		const source = hot ? `, { file: ${quote(context.filename)}, line: ${point.line}, column: ${point.column}, expression: ${quote(expression)}, kind: "text" }` : ''
 		statements.push(`__meeko_cleanups.push(__meeko.bindText(__scope, ${id}, () => ${arrowExpression(expression, offset)}, ${quote(location)}${source}));`)
 	}
-	for (const { element, parts } of bindings.contents) {
+	for (const { element, parts, whole } of bindings.contents) {
 		if (element === undefined) continue
 		const first = parts.find((part) => 'expression' in part) as { expression: string; offset: number }
 		const point = locate(context.source, first.offset)
-		const location = `${basename(context.filename)}:${point.line}:${point.column} (text content ${element})`
+		const location = `${basename(context.filename)}:${point.line}:${point.column} (text ${whole ? '' : 'content '}${element})`
 		const source = hot ? `, { file: ${quote(context.filename)}, line: ${point.line}, column: ${point.column}, expression: ${quote(first.expression)}, kind: "text" }` : ''
-		statements.push(`__meeko_cleanups.push(__meeko.bindTextContent(__scope, ${element}, () => ${textValue(parts, (expression, offset) => arrowExpression(expression, offset))}, ${quote(location)}${source}));`)
+		statements.push(`__meeko_cleanups.push(__meeko.${whole ? 'bindElementText' : 'bindTextContent'}(__scope, ${element}, () => ${textValue(parts, (expression, offset) => arrowExpression(expression, offset))}, ${quote(location)}${source}));`)
 	}
 	for (const { id, expression, offset } of bindings.htmls) {
 		const point = locate(context.source, offset)
@@ -3186,6 +3231,8 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 	}
 	const parsed = parseTemplate(source, template, filename)
 	prepareConditionals(parsed, source, filename)
+	// Since 1.15 the formatting of the template does not change what it renders.
+	condenseWhitespace(parsed, source)
 	const bindingsForTemplate = emptyBindings()
 	const projectComponents = [...(options.projectComponents ?? [])]
 	const knownComponents = new Set([...importedComponents(script.content), ...projectComponents.filter((name) => /^[A-Z]/.test(name))])

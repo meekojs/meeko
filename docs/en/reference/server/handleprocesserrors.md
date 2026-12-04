@@ -15,7 +15,7 @@ related:
   - "@meekojs/meeko/bun#createBunServer"
   - docs/framework.md#fallos-fuera-de-una-petición
   - docs/framework.md#errores
-source-hash: ddc6a3c9a811952c506cd3347d5ebf4ac360c179fccc1aa964bd8985d56183c8
+source-hash: 81e54d950302238cf4198c484527a99466bb261cd74b9556aed32d62b0dc40b3
 ---
 
 An unawaited promise, a throwing `setTimeout` or a library callback lies outside the request's `try`. Without a policy, Node, Bun and Deno terminate the process on the first such failure, without going through `onError` or shutting down gracefully. `handleProcessErrors(app, options)` installs listeners applying the `processErrors` policy from `server/runtime.ts`:
@@ -66,8 +66,6 @@ The observer receives the error, a `requestId` and, as the third argument, `{ ki
 
 ```ts
 // server/runtime.ts
-import { defineServerRuntime } from "@meekojs/meeko/server";
-
 export default defineServerRuntime(() => ({
   processErrors: { unhandledRejection: "shutdown" },
   onError(error, requestId, info) {

@@ -104,7 +104,7 @@ console.log(server.url);
 ```ts
 // server/runtime.ts
 import { createClient } from "redis";
-import { defineServerRuntime, RedisSessionStore, SessionManager } from "@meekojs/meeko/server";
+import { RedisSessionStore, SessionManager } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(async ({ env, production, prerendering }) => {
   const redis = createClient({ url: env.REDIS_URL });

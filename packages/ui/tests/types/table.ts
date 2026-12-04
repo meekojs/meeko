@@ -1,7 +1,7 @@
 import type { Snippet } from '@meekojs/meeko'
 import type { TableColumn, TableRowKey } from '@meekojs/ui/runtime'
 
-import type { ComponentProps, ComponentSnippets } from '../../dist/app/components/Table.d.meeko.ts'
+import type { ComponentProps, ComponentSnippets } from '../../dist/app/components/Table/Index.d.meeko.ts'
 
 interface User {
 	id: number

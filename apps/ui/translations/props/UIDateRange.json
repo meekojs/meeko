@@ -1,0 +1,78 @@
+{
+	"id": {
+		"es": "`id` del `<fieldset>`. Dentro de `UIField`, pásale el `id` del snippet: el grupo toma su nombre de la etiqueta del campo (`aria-labelledby=\"<id>-label\"`).",
+		"en": "`id` of the `<fieldset>`. Inside `UIField`, pass it the `id` of the snippet: the group takes its name from the label of the field (`aria-labelledby=\"<id>-label\"`)."
+	},
+	"fromLabel": {
+		"es": "Texto de la primera fecha; por defecto, el mensaje `dateRange.from` («Desde»).",
+		"en": "Text of the first date; by default, the `dateRange.from` message (“From”)."
+	},
+	"toLabel": {
+		"es": "Texto de la última fecha; por defecto, el mensaje `dateRange.to` («Hasta»).",
+		"en": "Text of the last date; by default, the `dateRange.to` message (“To”)."
+	},
+	"fromName": {
+		"es": "`name` de la primera fecha en el formulario.",
+		"en": "`name` of the first date in the form."
+	},
+	"toName": {
+		"es": "`name` de la última fecha en el formulario.",
+		"en": "`name` of the last date in the form."
+	},
+	"form": {
+		"es": "`form` de las dos fechas, si el grupo no está dentro de su formulario.",
+		"en": "`form` of both dates, if the group is not inside its form."
+	},
+	"required": {
+		"es": "Las dos fechas son obligatorias.",
+		"en": "Both dates are required."
+	},
+	"disabled": {
+		"es": "Deshabilita el grupo entero: fechas y atajos.",
+		"en": "Disables the whole group: dates and shortcuts."
+	},
+	"min": {
+		"es": "Primera fecha admitida (`YYYY-MM-DD`): el `min` de los dos campos y un límite de la validación.",
+		"en": "First allowed date (`YYYY-MM-DD`): the `min` of both fields and a limit of the validation."
+	},
+	"max": {
+		"es": "Última fecha admitida (`YYYY-MM-DD`): el `max` de los dos campos y un límite de la validación.",
+		"en": "Last allowed date (`YYYY-MM-DD`): the `max` of both fields and a limit of the validation."
+	},
+	"maxDays": {
+		"es": "Días que puede tener el rango, contando el primero y el último: con `366` cabe un año bisiesto entero.",
+		"en": "Days the range may have, counting the first and the last: with `366` a whole leap year fits."
+	},
+	"today": {
+		"es": "«Hoy» (`YYYY-MM-DD`) para los atajos. Pásalo desde el servidor para que el HTML ya los traiga activos y coincida con la hidratación. Sin él, el componente nunca lee el reloj al pintar: los atajos esperan deshabilitados y se activan al montar, con la fecha local del navegador.",
+		"en": "“Today” (`YYYY-MM-DD`) for the shortcuts. Pass it from the server so the HTML already brings them active and matches hydration. Without it, the component never reads the clock while rendering: the shortcuts wait disabled and turn on when mounted, with the local date of the browser."
+	},
+	"presets": {
+		"es": "Atajos en orden; por defecto «Hoy», «7 días», «Este mes» y «Mes anterior». `[]` los quita. El que coincide con el rango lleva `aria-pressed=\"true\"`.",
+		"en": "Shortcuts in order; by default “Today”, “7 days”, “This month” and “Last month”. `[]` removes them. The one that matches the range has `aria-pressed=\"true\"`."
+	},
+	"invalid": {
+		"es": "Marca las dos fechas como inválidas, por una validación propia (por ejemplo, el `error` de `UIField`).",
+		"en": "Marks both dates as invalid, for a validation of your own (for example, the `error` of `UIField`)."
+	},
+	"describedBy": {
+		"es": "Identificadores de ayuda de las dos fechas, como el `describedBy` de `UIField`.",
+		"en": "Help identifiers of both dates, like the `describedBy` of `UIField`."
+	},
+	"class": {
+		"es": "Clases adicionales del `<fieldset>`; equivale a `ui.base`.",
+		"en": "Additional classes of the `<fieldset>`; the same as `ui.base`."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `base`, `legend`, `presets`, `preset`, `fields`, `field`, `fieldLabel`, `input`, `error`.",
+		"en": "Additional classes of each slot: `base`, `legend`, `presets`, `preset`, `fields`, `field`, `fieldLabel`, `input`, `error`."
+	},
+	"label": {
+		"es": "Leyenda visible del grupo, su nombre accesible.",
+		"en": "Visible legend of the group, its accessible name."
+	},
+	"ariaLabel": {
+		"es": "Nombre accesible del grupo sin leyenda visible: el `aria-label` del `<fieldset>`.",
+		"en": "Accessible name of the group without a visible legend: the `aria-label` of the `<fieldset>`."
+	}
+}

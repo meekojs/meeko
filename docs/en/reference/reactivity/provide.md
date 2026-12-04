@@ -13,7 +13,7 @@ related:
   - "@meekojs/meeko#createRoot"
   - "@meekojs/meeko#provideErrorHandler"
   - docs/api.md#ciclo-de-vida
-source-hash: 1a1f2d5e6a5640f1333af62e4cebf9d474facc72e6f5757d90d279a1b941878e
+source-hash: 7ac7f4cbfcbf93fffd4215ed1862cf08c12e4d20016f90a6f8d76f889359aaa2
 ---
 
 `provide(key, value)` stores `value` under `key` in the root of the component whose script is running. Any descendant (its children, their children, its snippet content and `<MeekoTeleport>` content) reads it with [`inject(key)`](/en/docs/reference/inject), which searches upward for the nearest provider. You can share something with a subtree without passing props at every level: a layout's theme, a compound component's state, a service.
@@ -25,7 +25,6 @@ It is exported from `@meekojs/meeko` and auto-imported in framework applications
 ```html
 <!-- app/layouts/default.meeko -->
 <script lang="ts">
-import { themeKey } from "../composables/theme";
 const theme = signal<"light" | "dark">("light");
 provide(themeKey, theme);
 </script>
@@ -77,7 +76,6 @@ A descendant can provide the same key again: its branch sees the new value and t
 ```html
 <!-- app/components/DarkSection.meeko -->
 <script lang="ts">
-import { themeKey } from "../composables/theme";
 const snippets = defineSnippets<{ default: [] }>();
 provide(themeKey, signal<"light" | "dark">("dark"));
 </script>

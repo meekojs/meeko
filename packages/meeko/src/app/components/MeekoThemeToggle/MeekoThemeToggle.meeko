@@ -62,7 +62,6 @@
 	}
 </script>
 
-<!-- No whitespace between the tags: it would be text inside the button and the group. -->
 <template><form
 		if:when="mode.value === 'cycle'"
 		method="post"

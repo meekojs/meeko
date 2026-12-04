@@ -3,7 +3,7 @@ import type { PluginApp } from '@meekojs/meeko/framework'
 
 import { createContext, inject, onCleanup, provide, signal } from '@meekojs/meeko'
 
-import type { ModalArgs, ModalConfirmInstance, ModalContext, ModalInstance, ModalInstanceContext, ModalName, ModalResolver, UIConfirmOptions } from '../types/modal'
+import type { ModalArgs, ModalConfirmInstance, ModalContext, ModalInstance, ModalInstanceContext, ModalName, ModalResolver, UIConfirmOptions } from '../components/Modal/types'
 
 const modalKey = createContext<ModalContext>('@meekojs/ui/modal')
 const instanceKey = createContext<ModalInstanceContext>('@meekojs/ui/modal.instance')

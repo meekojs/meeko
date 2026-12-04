@@ -15,6 +15,8 @@ import { componentTypeDeclarationMarker, componentTypesPath, generateTypes } fro
 import { checkAliasScopes, resolveProjectAliases } from './aliases'
 import { loadConfiguredModules, resolveConfigSources } from './config'
 import { unusedInvalidations } from './data-keys-check'
+import { unmatchedLayoutPages } from './layout-pages'
+import { discoverLayouts } from './routes-discovery'
 
 const componentTypesManifest = 'component-types.json'
 const componentTypeSuffix = '.d.meeko.ts'
@@ -300,8 +302,22 @@ export async function checkApp(projectRoot: string): Promise<CompileDiagnostic[]
 		diagnostics.push(...(placement ? [placement] : (checked.get(resolve(file)) ?? [])))
 	}
 	diagnostics.push(...(await strayGroupFiles(sourceRoots)))
+	// MEEK145: a pattern of defineLayout({ pages }) that matches no page of its source.
+	diagnostics.push(...(await unmatchedLayoutPages(await Promise.all(sourceRoots.map(async (root) => ({ root, layouts: await discoverLayouts(root) }))))))
 	// MEEK141: a write that invalidates a key no read depends on.
 	diagnostics.push(...(await unusedInvalidations(projectRoot, sourceRoots)))
+	// MEEK149: a file input of a form whose action is a POST route without `form: { files: true }`.
+	const forms = inputs.filter((input) => input.source.includes('useForm'))
+	if (forms.length) {
+		const [{ discoverServerManifest }, { handlerContract }, { formFilesRouteDiagnostics }] = await Promise.all([import('../server/api/manifest-discovery'), import('../language-server/app-index'), import('../language-server/native-forms')])
+		// A collision of routes is reported by its own check.
+		const api = await discoverServerManifest(projectRoot).then(
+			(manifest) => manifest.api,
+			() => [],
+		)
+		const describe = (file: string): string => relative(projectRoot, file).replaceAll('\\', '/')
+		for (const input of forms) diagnostics.push(...formFilesRouteDiagnostics(input.source, input.filename, api, (file) => handlerContract(file, 'api')?.form, describe))
+	}
 	// `#server/` in app/ or shared/ and `@/` in shared/: TypeScript alone would only say the module does not exist.
 	const aliases = await resolveProjectAliases(projectRoot)
 	const modules = await sourceTypeScriptFiles(sourceRoots)

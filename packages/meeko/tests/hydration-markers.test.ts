@@ -86,6 +86,7 @@ test('a template comment that reads as a marker keeps its text with a space, and
 })
 
 test('SSR writes the short markers: a child with its state as JSON, texts, conditions, lists and snippets', async () => {
+	// A text with one expression that fills its element has no markers: the element's data-meeko finds it.
 	const { component, cleanup } = await load(
 		{
 			Child: `<script lang="ts">
@@ -97,15 +98,15 @@ const count = signal(2);
 			Page: `<script lang="ts">
 import * as Child from "./Child.meeko";
 </script>
-<template><main><Child /><p if:when="true">{"x"}</p><i each:of="[1, 2]" each:as="n" each:key="n">{n}</i></main></template>
+<template><main><Child /><p if:when="true">{"x"} {"y"}</p><i each:of="[1, 2]" each:as="n" each:key="n">{n}</i></main></template>
 `,
 		},
 		'Page',
 	)
 	try {
 		const { html } = component.renderWithState({})
-		assert.equal(html, '<main><!--mc0{"count":2}--><b><!--mt0-->2<!--/m--></b><!--/m--><!--mi1--><p><!--mt0-->x<!--/m--></p><!--/m--><!--mf2--><!--mr2n1--><i><!--mt1-->1<!--/m--></i><!--/m--><!--mr2n2--><i><!--mt1-->2<!--/m--></i><!--/m--><!--/m--></main>')
-		assert.equal(stripMarkers(html), '<main><b>2</b><p>x</p><i>1</i><i>2</i></main>')
+		assert.equal(html, '<main><!--mc0{"count":2}--><b data-meeko="0">2</b><!--/m--><!--mi1--><p><!--mt0-->x<!--/m--> <!--mt1-->y<!--/m--></p><!--/m--><!--mf2--><!--mr2n1--><i data-meeko="0">1</i><!--/m--><!--mr2n2--><i data-meeko="0">2</i><!--/m--><!--/m--></main>')
+		assert.equal(stripMarkers(html), '<main><b data-meeko="0">2</b><p>x y</p><i data-meeko="0">1</i><i data-meeko="0">2</i></main>')
 	} finally {
 		await cleanup()
 	}

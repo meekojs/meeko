@@ -1,0 +1,22 @@
+{
+	"label": {
+		"es": "Nombre visible del rango.",
+		"en": "Visible name of the range."
+	},
+	"field": {
+		"es": "El campo de `useForm` (`form.field('x')`): su señal sustituye al modelo, y da el `id`, el `name`, `aria-invalid` y `aria-describedby` que no lleguen por props.",
+		"en": "The `useForm` field (`form.field('x')`): its signal replaces the model, and it gives the `id`, the `name`, `aria-invalid` and `aria-describedby` that do not arrive through props."
+	},
+	"class": {
+		"es": "Clases adicionales del `<label>`; equivale a `ui.base`.",
+		"en": "Additional classes of the `<label>`; the same as `ui.base`."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `base`, `input`.",
+		"en": "Additional classes of each slot: `base`, `input`."
+	},
+	"atributos": {
+		"es": "Los demás atributos, como `lang` o `dir`, llegan a la raíz.",
+		"en": "The other attributes, such as `lang` or `dir`, reach the root."
+	}
+}

@@ -2,7 +2,7 @@ import { Window as HappyWindow } from 'happy-dom'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import type { DevtoolsHook, DevtoolsSnapshot } from '../src/app/runtime/devtools.ts'
+import type { DevtoolsForm, DevtoolsHook, DevtoolsSnapshot } from '../src/app/runtime/devtools.ts'
 
 import { mountDevtoolsPanel } from '../src/devtools-ui/index.ts'
 
@@ -359,4 +359,121 @@ test('el panel integrado sigue el data-theme de la página y sobrevive sin local
 	host.shadowRoot!.querySelector<HTMLButtonElement>('button[aria-label^="Minimizar"]')!.click()
 	assert.ok(host.hasAttribute('data-minimized'))
 	panel.unmount()
+})
+
+/** Un formulario de `useForm` como lo enviaría un runtime 1.15. */
+function sampleForm(extra: Partial<DevtoolsForm> = {}): DevtoolsForm {
+	return {
+		id: 'form-1',
+		label: 'contact',
+		values: { name: 'Ana', email: 'sin-arroba', items: [{ label: 'uno' }] },
+		messages: { email: ['Falta la arroba.', 'Falta el punto.'] },
+		error: null,
+		touched: ['email'],
+		dirty: ['email', 'name'],
+		submitCount: 2,
+		validating: false,
+		submitting: false,
+		pending: false,
+		submitted: false,
+		lastOutcome: { status: 'invalid', message: 'Revisa los datos.' },
+		validateOn: 'blur',
+		fieldValidateOn: { email: 'change' },
+		action: '/contact',
+		arrays: { items: ['r0'] },
+		...extra,
+	}
+}
+
+test('el panel integrado muestra los formularios de useForm con sus marcas y ejecuta Validar y Restablecer', () => {
+	const form = sampleForm()
+	const snapshot: DevtoolsSnapshot = {
+		protocolVersion: 1,
+		selectedId: 'signup',
+		instances: [{ id: 'signup', componentId: 's', name: 'Signup', file: 'Signup.meeko', props: {}, signals: {}, parentId: null, childIds: [], status: 'hydrated', breakpoint: false, forms: [form, sampleForm({ id: 'form-2', label: 'form 2', values: {}, messages: {}, touched: [], dirty: [], error: 'Servidor caído', lastOutcome: null, fieldValidateOn: {}, arrays: {}, validateOn: 'submit' })] }],
+		events: [],
+	}
+	const hook = fakeHook(snapshot)
+	const calls: string[] = []
+	hook.validateForm = (instanceId, formId) => {
+		calls.push(`validate ${instanceId} ${formId}`)
+		form.messages = { name: ['Escribe un nombre.'], ...form.messages }
+		hook.notify()
+		return { ok: true }
+	}
+	hook.resetForm = (instanceId, formId) => {
+		calls.push(`reset ${instanceId} ${formId}`)
+		return formId === 'form-1' ? { ok: true } : { ok: false, error: 'Unknown form' }
+	}
+	const { browser, shadow, panel } = mountWith(hook)
+	try {
+		const cards = shadow.querySelectorAll('.form-card')
+		assert.equal(cards.length, 2)
+		const first = cards[0]!
+		assert.equal(first.querySelector('h4')?.textContent, 'contact')
+		const facts = first.querySelector('.form-facts')?.textContent ?? ''
+		assert.match(facts, /Envíos2/)
+		assert.match(facts, /Último resultadoDatos no válidos: Revisa los datos\./)
+		assert.match(facts, /Validaciónal salir del campo/)
+		assert.match(facts, /Por campoemail: al cambiar/)
+		assert.match(facts, /Acción\/contact/)
+		assert.match(facts, /Filas de itemsr0/)
+		assert.match(first.querySelector('.form-messages')?.textContent ?? '', /emailFalta la arroba\. · Falta el punto\./)
+		// Las rutas con mensajes se resaltan y las marcas no dependen sólo del color.
+		assert.deepEqual(
+			[...first.querySelectorAll('.form-tree li.has-message')].map((item) => (item as HTMLElement).dataset.path),
+			['email'],
+		)
+		assert.match(first.querySelector('.form-tree li[data-path="email"]')?.textContent ?? '', /email: "sin-arroba"mensajetocadocambiado/)
+		assert.match(first.querySelector('.form-tree li[data-path="name"]')?.textContent ?? '', /name: "Ana"cambiado/)
+		assert.equal(first.querySelector('.form-tree li[data-path="name"] .tree-tag[data-kind="touched"]'), null)
+		assert.match(first.querySelector('.form-tree li[data-path="items.0.label"]')?.textContent ?? '', /label: "uno"/)
+		const second = cards[1]!
+		assert.match(second.querySelector('.form-messages')?.textContent ?? '', /\(formulario\)Servidor caído/)
+		assert.match(second.querySelector('.form-facts')?.textContent ?? '', /Último resultadoSin envíos/)
+		assert.equal(second.querySelector('.form-tree')?.textContent, 'Sin campos.')
+
+		shadow.querySelector<HTMLButtonElement>('button[data-action="validateForm:form-1"]')!.click()
+		assert.deepEqual(calls, ['validate signup form-1'])
+		assert.match(shadow.querySelector('.form-card[data-form-id="form-1"] .form-note')?.textContent ?? '', /Validación iniciada\./)
+		assert.match(shadow.querySelector('.form-card[data-form-id="form-1"] .form-messages')?.textContent ?? '', /nameEscribe un nombre\./)
+		shadow.querySelector<HTMLButtonElement>('button[data-action="resetForm:form-2"]')!.click()
+		const failure = shadow.querySelector('.form-card[data-form-id="form-2"] .form-note')!
+		assert.match(failure.textContent ?? '', /No se pudo: Unknown form/)
+		assert.equal(failure.getAttribute('role'), 'alert')
+		assert.equal(shadow.querySelector('.form-card[data-form-id="form-1"] .form-note')?.getAttribute('role'), 'status')
+	} finally {
+		panel.unmount()
+		browser.happyDOM.abort()
+	}
+})
+
+test('el panel integrado sigue funcionando con un runtime sin formularios ni órdenes de formulario', () => {
+	const snapshot: DevtoolsSnapshot = {
+		protocolVersion: 1,
+		selectedId: 'counter',
+		instances: [
+			{ id: 'counter', componentId: 'c', name: 'Counter', file: 'Counter.meeko', props: {}, signals: { count: 1 }, parentId: null, childIds: [], status: 'hydrated', breakpoint: false },
+			{ id: 'empty', componentId: 'e', name: 'Empty', file: 'Empty.meeko', props: {}, signals: {}, parentId: null, childIds: [], status: 'hydrated', breakpoint: false, forms: [] },
+		],
+		events: [],
+	}
+	const hook = fakeHook(snapshot)
+	assert.equal(hook.validateForm, undefined)
+	const { browser, shadow, panel } = mountWith(hook)
+	try {
+		assert.equal(shadow.querySelector('.forms'), null)
+		assert.equal(shadow.querySelector('textarea[data-action="edit-value"]')?.nodeName, 'TEXTAREA', 'el resto del detalle se pinta igual')
+		snapshot.selectedId = 'empty'
+		hook.notify()
+		assert.equal(shadow.querySelector('.forms'), null, 'una instancia con forms vacío tampoco muestra la sección')
+		// Un runtime con formularios pero sin las órdenes avisa en lugar de lanzar.
+		snapshot.instances[1]!.forms = [sampleForm()]
+		hook.notify()
+		shadow.querySelector<HTMLButtonElement>('button[data-action="validateForm:form-1"]')!.click()
+		assert.match(shadow.querySelector('.form-note')?.textContent ?? '', /No se pudo: el runtime de la página no admite esta orden/)
+	} finally {
+		panel.unmount()
+		browser.happyDOM.abort()
+	}
 })

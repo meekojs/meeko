@@ -49,6 +49,10 @@ export function renderHeadTag(tag: HeadTag, nonce: string | undefined): string {
 export interface HeadDocument {
 	/** `<!doctype html><html …><head><meta charset>` and the default tags; the CSRF meta tag follows it. */
 	readonly prefix: string
+	/** The start of {@link prefix}: `<!doctype html><html …><head><meta charset>`. */
+	readonly open: string
+	/** The rest of {@link prefix}: the default tags that no entry replaced. */
+	readonly fallback: string
 	/** `<title>` and the managed tags between their markers. */
 	readonly head: string
 	/** The `<body …>` open tag. */
@@ -57,12 +61,13 @@ export interface HeadDocument {
 
 /** Renders the resolved head of a server document. */
 export function renderHeadDocument(head: ResolvedHead, nonce: string | undefined): HeadDocument {
-	let prefix = `<!doctype html><html${renderAttributes(head.htmlAttrs)}><head><meta charset="utf-8">`
+	const open = `<!doctype html><html${renderAttributes(head.htmlAttrs)}><head><meta charset="utf-8">`
+	let fallback = ''
 	let managed = `<!--${HEAD_START_MARKER}-->`
 	if (head.title !== undefined) managed += `<title>${escapeHtml(head.title)}</title>`
 	for (const tag of head.tags) {
-		if (tag.fallback) prefix += renderHeadTag(tag, nonce)
+		if (tag.fallback) fallback += renderHeadTag(tag, nonce)
 		else managed += renderHeadTag(tag, nonce)
 	}
-	return { prefix, head: `${managed}<!--${HEAD_END_MARKER}-->`, bodyOpen: `<body${renderAttributes(head.bodyAttrs)}>` }
+	return { prefix: open + fallback, open, fallback, head: `${managed}<!--${HEAD_END_MARKER}-->`, bodyOpen: `<body${renderAttributes(head.bodyAttrs)}>` }
 }

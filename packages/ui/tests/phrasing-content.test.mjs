@@ -2,7 +2,8 @@ import { parseSfc, parseTemplate } from '@meekojs/meeko/parse'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
+
+import { componentFile } from './helpers/ui-source.mjs'
 
 // An app may put these components inside a <p> or another element that only takes phrasing content. A block
 // element in their markup makes the HTML parser close the <p> early: the DOM of the client no longer matches
@@ -20,7 +21,7 @@ function* elements(node) {
 
 for (const name of components) {
 	test(`${name}.meeko renders only phrasing content, so it is valid inside a <p>`, async () => {
-		const file = fileURLToPath(new URL(`../src/app/components/${name}.meeko`, import.meta.url))
+		const file = componentFile(name)
 		const source = await readFile(file, 'utf8')
 		const sfc = parseSfc(source, file)
 		const found = [...elements(parseTemplate(source, sfc.template, file))].map((node) => node.tagName).filter((tag) => block.has(tag))

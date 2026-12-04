@@ -11,7 +11,7 @@ import type { RequestContext } from '../runtime/request-context'
  * @returns El valor de la petición.
  * @example
  * ```ts
- * import { defineRpc, useRequestState } from "@meekojs/meeko/server";
+ * import { useRequestState } from "@meekojs/meeko/server";
  *
  * export default defineRpc({
  *   input: userParams,

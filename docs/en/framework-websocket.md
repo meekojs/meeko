@@ -1,5 +1,5 @@
 ---
-source-hash: 25265e81c1bb06180d6e5301a86a206166bd8d8b7511baff8ad1ed6ad15d53a6
+source-hash: e23d591f4ccb512b60ebdb998924c843c916f1c0ee8df40359f1bbd6a582b1c1
 ---
 
 # Use WebSocket
@@ -8,13 +8,10 @@ This guide expands [the framework overview](framework.md).
 
 ## WebSocket
 
-`server/socket/chat.ts` exports a `defineSocketChannel` with separate schemas for each direction. Schemas exposed to the client must come from `shared/`. The generator emits a public contract without importing private handlers. Each event is declared as `evento: schema` or, since `1.2`, with the shorthand `{ kitchenChanged }` when the imported schema has the same name as the event; the same applies to `defineApiRoute` and `defineRpc` fields (`{ body, response }`).
+`server/socket/chat.ts` exports a `defineSocketChannel` with separate schemas for each direction. Schemas exposed to the client must come from `shared/`. The generator emits a public contract without importing private handlers. Each event is declared as `evento: schema` or, since `1.2`, with the shorthand `{ kitchenChanged }` when the auto-imported schema has the same name as the event; the same applies to `defineApiRoute` and `defineRpc` fields (`{ body, response }`).
 
 ```ts
 // server/socket/chat.ts
-import { defineSocketChannel } from '@meekojs/meeko/server'
-import { chatInput, chatMessage } from '../../shared/schemas/chat.js'
-
 export default defineSocketChannel({
 	clientToServer: { message: chatInput },
 	serverToClient: { message: chatMessage },
@@ -85,9 +82,6 @@ Since `1.2`, the `socket` auto-import in server code (API, RPC, `<script server>
 
 ```ts
 // server/socket/operations.ts
-import { defineSocketChannel } from '@meekojs/meeko/server'
-import { kitchenChanged, subscribe } from '../../shared/schemas/operations.js'
-
 export default defineSocketChannel({
 	clientToServer: { subscribe },
 	serverToClient: { kitchenChanged },
@@ -96,10 +90,6 @@ export default defineSocketChannel({
 
 ```ts
 // server/api/orders/[id]/ready.post.ts
-import { defineApiRoute } from '@meekojs/meeko/server'
-import { orderParams, orderSchema } from '../../../../shared/schemas/order.js'
-import { markReady } from '../../../utils/orders.js'
-
 export default defineApiRoute({
 	params: orderParams,
 	response: orderSchema,
@@ -134,7 +124,7 @@ export default defineApiRoute({
 ```ts
 // server/runtime.ts
 import { createClient } from 'redis'
-import { defineServerRuntime, RedisSessionStore, RedisSocketPubSub, SessionManager } from '@meekojs/meeko/server'
+import { RedisSessionStore, RedisSocketPubSub, SessionManager } from '@meekojs/meeko/server'
 
 export default defineServerRuntime(async ({ env, production, prerendering }) => {
 	const redis = createClient({ url: env.MEEKO_REDIS_URL })

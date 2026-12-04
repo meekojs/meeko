@@ -1,3 +1,4 @@
+import type { AuthUserResult, ExactAuthUser } from '../../shared/auth'
 import type { ServerErrorObserver } from '../errors'
 import type { RequestCookies } from '../runtime/cookies'
 import type { PlatformName, ServerPlatform } from '../runtime/platform'
@@ -12,7 +13,7 @@ import type { SocketDeliveryErrorContext, SocketPubSub } from '../socket/runtime
  * @typeParam Env Tipo de las variables o bindings del entorno.
  * @example
  * ```ts
- * import { defineServerRuntime, MemorySessionStore, SessionManager } from "@meekojs/meeko/server";
+ * import { MemorySessionStore, SessionManager } from "@meekojs/meeko/server";
  * import type { ServerRuntimeContext } from "@meekojs/meeko/server";
  *
  * function sessionsFor({ production, prerendering }: ServerRuntimeContext): SessionManager {
@@ -43,7 +44,6 @@ export interface ServerRuntimeContext<Env = Readonly<Record<string, string | und
 	 * @example
 	 * ```ts
 	 * import { join } from "node:path";
-	 * import { defineServerRuntime } from "@meekojs/meeko/server";
 	 *
 	 * export default defineServerRuntime(({ root }) => ({
 	 *   services: { docs: join(root ?? process.cwd(), "docs") },
@@ -100,6 +100,80 @@ export interface ServerServicesContext<Env = unknown> {
 }
 
 /**
+ * `auth` de `server/runtime.ts` (desde `1.15`): qué sabe el navegador del usuario y cómo se cierra su
+ * sesión. Todo es opcional.
+ *
+ * - `user` decide qué llega al navegador. Sin ella, `useAuth().user` es siempre `null` y sólo
+ *   `loggedIn` sale del servidor: los datos de la sesión pueden tener secretos. Con ella, `loggedIn`
+ *   es `user !== null`.
+ * - `logout` cierra la sesión de un proveedor propio en `POST /_meeko/session/logout`; `logoutScopes`
+ *   declara si también sabe cerrar las demás sesiones del usuario.
+ * - `loginPath` es la página adonde `requireUser()` envía una petición sin sesión.
+ *
+ * @typeParam Services Tipo de los servicios.
+ * @typeParam Env Tipo de las variables o bindings del entorno.
+ * @typeParam User Lo que devuelve `user`; `defineServerRuntime` lo infiere y rechaza los campos que `MeekoUser` no declara.
+ * @since 1.15.0
+ * @example
+ * ```ts
+ * // server/runtime.ts
+ * import { defineServerRuntime } from "@meekojs/meeko/server";
+ *
+ * export default defineServerRuntime(() => ({
+ *   auth: {
+ *     // Sólo el nombre y el rol: nunca el hash de la contraseña ni la sesión completa.
+ *     user: ({ session }) => (session.current ? { name: session.current.data.user, role: session.current.data.role } : null),
+ *     loginPath: "/entrar",
+ *   },
+ * }));
+ * ```
+ * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-composable.md
+ */
+export interface ServerAuthOptions<Services = unknown, Env = unknown, User extends AuthUserResult = AuthUserResult> {
+	/**
+	 * Proyección pública del usuario de la petición: un objeto JSON plano con lo que el navegador
+	 * puede ver (su tipo es `AuthUser`, que la aplicación declara con `MeekoUser`), o `null`
+	 * sin sesión. Recibe el contexto completo, con `session`, `services` y `cookies`, así que sirve
+	 * también con un proveedor propio (`sessions: false`). Sólo se llama cuando la petición está
+	 * autenticada (`isAuthenticated`, o una sesión de Meeko); con `sessions: false` y sin
+	 * `isAuthenticated`, siempre. Se ejecuta una vez por petición, también en `meeko dev`.
+	 *
+	 * Con `defineServerRuntime`, el tipo rechaza cualquier campo que `MeekoUser` no declare, también
+	 * en un valor que no es un literal (una variable, `session.current.data`, una fila de la base de
+	 * datos): construya el objeto campo a campo. Sin declarar `MeekoUser`, rechaza todos los campos.
+	 * En ejecución, el servidor rechaza la sesión misma y avisa de campos con nombre de secreto.
+	 */
+	readonly user?: (context: RequestContext<Services, Env>) => (User & ExactAuthUser<User>) | Promise<User & ExactAuthUser<User>>
+	/**
+	 * Cierra la sesión de un proveedor propio en `POST /_meeko/session/logout`, tras comprobar Origin
+	 * (y el token CSRF, con sesiones de Meeko). Con `sessions: false` es obligatoria para que
+	 * `logout()` funcione; con sesiones de Meeko se ejecuta antes de revocar la sesión, que se
+	 * revoca aunque falle. Lo que escribe en `context.cookies` llega a la respuesta.
+	 *
+	 * Desde `1.15` recibe `options.scope`: `"current"` (la sesión de este navegador, lo de siempre),
+	 * `"all"` (`logout({ everywhere: true })`: también la de los demás dispositivos) u `"others"`
+	 * (`logoutOthers()`: todas menos la de este navegador, que debe seguir abierta). Un hook que sólo
+	 * recibe `context` sigue valiendo para `"current"`. Con `sessions: false`, el servidor sólo le pasa
+	 * `"others"` y `"all"` si los declara en {@link ServerAuthOptions.logoutScopes}; con sesiones de
+	 * Meeko, Meeko revoca las sesiones del usuario por su cuenta y llama al hook con `"all"` siempre
+	 * (cierra también al proveedor) y con `"others"` sólo si lo declara.
+	 */
+	readonly logout?: (context: RequestContext<Services, Env>, options: { readonly scope: 'current' | 'others' | 'all' }) => void | Promise<void>
+	/**
+	 * Ámbitos de cierre, además de `"current"`, que `logout` sabe aplicar (desde `1.15`): `"others"`
+	 * para cerrar las demás sesiones del usuario en su proveedor conservando la de este navegador, y
+	 * `"all"` para cerrarlas todas. Sin declararlos, con `sessions: false` el servidor rechaza
+	 * `logout({ everywhere: true })` y `logoutOthers()` con `400 LOGOUT_SCOPE_UNSUPPORTED`, en lugar de
+	 * cerrar sólo la sesión de este navegador sin avisar; con sesiones de Meeko, sólo decide si el hook
+	 * se llama con `"others"`.
+	 * @since 1.15.0
+	 */
+	readonly logoutScopes?: readonly ('others' | 'all')[]
+	/** Página de inicio de sesión de `requireUser()`, una ruta de este sitio. Por defecto, `"/login"`. */
+	readonly loginPath?: string
+}
+
+/**
  * Recursos de servidor de la aplicación, creados una vez por proceso o aislado: sesiones,
  * servicios, política de Socket, origen público, observador de errores y cierre.
  *
@@ -120,7 +194,7 @@ export interface ServerServicesContext<Env = unknown> {
  * ```
  * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#runtime-de-servidor
  */
-export interface ServerRuntime<Services = unknown, Env = unknown> {
+export interface ServerRuntime<Services = unknown, Env = unknown, User extends AuthUserResult = AuthUserResult> {
 	/**
 	 * Gestor de sesiones. En producción necesita un store persistente. Desde `1.2` es opcional: sin
 	 * él, Meeko usa memoria en desarrollo y, en producción, Redis con `MEEKO_REDIS_URL` (véase
@@ -148,6 +222,13 @@ export interface ServerRuntime<Services = unknown, Env = unknown> {
 	 * falla con un error de configuración (`500`). Para el usuario en el handler, use `locals`.
 	 */
 	readonly isAuthenticated?: (context: RequestContext<Services, Env>) => boolean | Promise<boolean>
+	/**
+	 * Lo que `useAuth()`, `getAuth()` y `GET /_meeko/session` saben del usuario (desde `1.15`): la
+	 * proyección pública que llega al navegador, el cierre de sesión de un proveedor propio y la
+	 * página de inicio de sesión de `requireUser()`. Sin ella, sólo `loggedIn` llega al navegador.
+	 * @since 1.15.0
+	 */
+	readonly auth?: ServerAuthOptions<Services, Env, User>
 	/** Se expone como `RequestContext.services` a páginas, API, RPC y canales Socket. */
 	readonly services?: ServerServices<Services, Env>
 	/** Política de Socket. */
@@ -197,6 +278,7 @@ export interface ServerRuntime<Services = unknown, Env = unknown> {
  *
  * @typeParam Env Tipo de las variables o bindings del entorno.
  * @typeParam Services Tipo de los servicios.
+ * @typeParam User Lo que devuelve `auth.user`; `defineServerRuntime` lo infiere.
  * @example
  * ```ts
  * import { MemorySessionStore, SessionManager } from "@meekojs/meeko/server";
@@ -208,7 +290,7 @@ export interface ServerRuntime<Services = unknown, Env = unknown> {
  * export default runtime;
  * ```
  */
-export type ServerRuntimeDefinition<Env = Readonly<Record<string, string | undefined>>, Services = unknown> = (context: ServerRuntimeContext<Env>) => ServerRuntime<Services, Env> | Promise<ServerRuntime<Services, Env>>
+export type ServerRuntimeDefinition<Env = Readonly<Record<string, string | undefined>>, Services = unknown, User extends AuthUserResult = AuthUserResult> = (context: ServerRuntimeContext<Env>) => ServerRuntime<Services, Env, User> | Promise<ServerRuntime<Services, Env, User>>
 
 /**
  * Tipo de los servicios que devuelve una definición de runtime: el `services` del objeto que crea la
@@ -285,13 +367,16 @@ export type ContextServices<TServices> = 0 extends 1 & TServices ? TServices : u
  * aplicación. Meeko llama a la fábrica una vez por proceso con `{ env, production, platform,
  * prerendering }`; con `prerendering` no se sirve tráfico y basta un store en memoria.
  *
+ * Desde `1.15`, comprueba también `auth.user`: su tipo de retorno no admite campos que `MeekoUser` no
+ * declare, ni en una variable ni en `session.current.data` (véase {@link ExactAuthUser}).
+ *
  * @param factory Fábrica, síncrona o asíncrona, del runtime.
  * @returns La misma fábrica.
  * @throws {TypeError} Si `factory` no es una función.
  * @example
  * ```ts
  * // server/runtime.ts
- * import { defineServerRuntime, SessionManager } from "@meekojs/meeko/server";
+ * import { SessionManager } from "@meekojs/meeko/server";
  * import { createDatabase } from "../../framework-server/utils/database.js";
  *
  * export default defineServerRuntime(async ({ env, production, prerendering }) => {
@@ -306,7 +391,7 @@ export type ContextServices<TServices> = 0 extends 1 & TServices ? TServices : u
  * ```
  * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#runtime-de-servidor
  */
-export function defineServerRuntime<Env = Readonly<Record<string, string | undefined>>, Services = unknown>(factory: ServerRuntimeDefinition<Env, Services>): ServerRuntimeDefinition<Env, Services> {
+export function defineServerRuntime<Env = Readonly<Record<string, string | undefined>>, Services = unknown, User extends AuthUserResult = AuthUserResult>(factory: ServerRuntimeDefinition<Env, Services, User>): ServerRuntimeDefinition<Env, Services> {
 	if (typeof factory !== 'function') throw new TypeError('defineServerRuntime requires a factory function')
-	return factory
+	return factory as ServerRuntimeDefinition<Env, Services>
 }

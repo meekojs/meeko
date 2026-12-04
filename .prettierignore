@@ -22,3 +22,4 @@ pnpm-lock.yaml
 **/typescript-rules.generated.ts
 **/tests/fixtures/
 packages/devtools/types/protocol.d.ts
+packages/ui/src/color/palette.ts

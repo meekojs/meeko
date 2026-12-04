@@ -420,7 +420,7 @@ export default definePlugin((app) => provideCtx(app));
 	await writeFile(join(root, 'app', 'pages', 'index.meeko'), '<script lang="ts">\nconst ctx = useCtx();\n</script>\n<template><p id="page">{ctx.name}</p><CtxLabel /></template>\n')
 }
 
-const providedTwice = /id="page">(?:<!--[^>]*-->)?ctx-provided[\s\S]*id="label">(?:<!--[^>]*-->)?ctx-provided/
+const providedTwice = /id="page"(?: data-meeko="\d+")?>(?:<!--[^>]*-->)?ctx-provided[\s\S]*id="label"(?: data-meeko="\d+")?>(?:<!--[^>]*-->)?ctx-provided/
 
 test("meeko dev serves an installed module's runtime as one module to the server and the browser", { timeout: 90_000 }, async (context) => {
 	let running: Running | undefined

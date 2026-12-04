@@ -1,30 +1,27 @@
+import { focusRing } from './focus'
+import { treatments } from './treatments'
+
 /**
- * Catálogo de variantes compartidas. Solo contiene utilidades de Tailwind sobre los tokens del tema.
+ * Catálogo de variantes compartidas. Solo contiene utilidades de Tailwind sobre los tokens del tema y las clases de
+ * tono de `styles/tones.css`.
  *
- * `variant` y `color` no llevan clases por sí solos: cada pareja es una entrada de `compoundVariants`
- * (`colors.ts` para los colores semánticos y `hues.ts` para los tonos crudos opcionales).
+ * `color` y `variant` son ejes independientes: el color añade la clase de su tono (`tone-primary`…), que declara
+ * en el elemento la escala `--ui-tone-*`, y la variante pinta con esa escala (`bg-tone-9`, `text-tone-11`…,
+ * `treatments.ts`). `auto` es el acento de la superficie en la que está el elemento: `primary` en la página y en
+ * las superficies neutras, el color de contraste sobre una superficie sólida y la escala de una superficie suave.
  */
 export const variants = {
-	variant: {
-		solid: '',
-		soft: '',
-		outline: '',
-		ghost: '',
-		surface: '',
-		subtle: '',
-		link: '',
-		plain: '',
-		glass: '',
-	},
+	variant: treatments,
 
 	color: {
-		primary: '',
-		secondary: '',
-		neutral: '',
-		success: '',
-		info: '',
-		warning: '',
-		danger: '',
+		primary: 'tone-primary',
+		secondary: 'tone-secondary',
+		neutral: 'tone-neutral',
+		success: 'tone-success',
+		info: 'tone-info',
+		warning: 'tone-warning',
+		danger: 'tone-danger',
+		auto: 'tone-auto',
 	},
 
 	/** Tamaños de controles: alto mínimo, relleno y texto de los tokens `--ui-control-*`. */
@@ -122,7 +119,7 @@ export const variants = {
 	},
 
 	focusable: {
-		true: 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
+		true: focusRing,
 		false: '',
 	},
 

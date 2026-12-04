@@ -1,0 +1,22 @@
+{
+	"layout": {
+		"es": "Reparto de las columnas: `docs`, `dashboard` o `landing`.",
+		"en": "Distribution of the columns: `docs`, `dashboard` or `landing`."
+	},
+	"mainId": {
+		"es": "`id` del `<main>`, destino del enlace para saltar; `\"contenido\"` por defecto.",
+		"en": "`id` of the `<main>`, target of the skip link; `\"contenido\"` by default."
+	},
+	"mainLang": {
+		"es": "Idioma del contenido de `<main>`, cuando no es el del documento.",
+		"en": "Language of the content of `<main>`, when it is not the document's."
+	},
+	"skipLabel": {
+		"es": "Texto del enlace para saltar al contenido; por defecto, el de `ui.messages` en el idioma del documento.",
+		"en": "Text of the skip link; by default, the one of `ui.messages` in the language of the document."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	}
+}

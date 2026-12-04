@@ -24,7 +24,8 @@
 		"inventory": "tsx scripts/inventory.ts",
 		"lint": "eslint .",
 		"test": "tsx --test --test-concurrency=1 tests/*.test.ts",
-		"translations": "tsx scripts/translations.ts"
+		"translations": "tsx scripts/translations.ts",
+		"ui-props": "tsx scripts/ui-props.ts"
 	},
 	"dependencies": {
 		"@meekojs/meeko": "workspace:*",

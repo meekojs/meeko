@@ -24,7 +24,6 @@ Se exporta desde `@meekojs/meeko` y se autoimporta en las aplicaciones del frame
 ```html
 <!-- app/layouts/default.meeko -->
 <script lang="ts">
-import { themeKey } from "../composables/theme";
 const theme = signal<"light" | "dark">("light");
 provide(themeKey, theme);
 </script>
@@ -76,7 +75,6 @@ Un descendiente puede volver a publicar la misma clave: su rama ve el valor nuev
 ```html
 <!-- app/components/DarkSection.meeko -->
 <script lang="ts">
-import { themeKey } from "../composables/theme";
 const snippets = defineSnippets<{ default: [] }>();
 provide(themeKey, signal<"light" | "dark">("dark"));
 </script>

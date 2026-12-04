@@ -335,7 +335,7 @@ export default defineMeekoConfig({
       primary: 'var(--brand-action)',
       primaryHover: 'var(--brand-action-hover)',
       onPrimary: 'var(--brand-on-action)',
-      focus: 'var(--brand-focus)',
+      ring: 'var(--brand-ring)',
       surface: 'var(--brand-surface)',
       text: 'var(--brand-text)',
       border: 'var(--brand-border)',
@@ -621,6 +621,12 @@ async function remove() {
   <UIPageNavigation bind:next="{ label: 'Routes', to: '/routes' }" />
   <snippet name="footer"><UIFooter bind:brand="brand" /></snippet>
 </UIPage>`,
+	layoutDefault: `<!-- app/layouts/default.meeko -->
+<UILayoutDefault>
+  <snippet name="header"><UIHeader bind:brand="brand" bind:items="items" /></snippet>
+  <MeekoOutlet />
+  <snippet name="footer"><UIFooter bind:brand="brand" /></snippet>
+</UILayoutDefault>`,
 	header: `<UIHeader bind:sticky="false" bind:brand="{ name: 'Meeko', href: '/' }"
   bind:items="[{ label: 'Guide', href: '/guide' }, { label: 'API', href: '/api' }]" current="/guide">
   <snippet name="actions"><UIButton size="sm">Sign in</UIButton></snippet>
@@ -718,4 +724,43 @@ export default defineMeekoConfig({
 
 <!-- A value that comes from data: the icon must be in icon.include -->
 <AppIcon bind:name="mode.value" />`,
+	colorsSurface: `<!-- The card's variant and color choose its surface; what is inside inherits it -->
+<UICard title="Pro plan" variant="solid" color="primary">
+  <p>Contrast text, without writing any color class.</p>
+  <UIButton color="auto">Choose</UIButton>
+</UICard>`,
+	colorsAuto: `<!-- On the page it is primary; on a solid card, the color of its text; on a soft one, its scale -->
+<UIButton color="auto">Save</UIButton>
+<UIBadge color="auto" variant="soft">New</UIBadge>
+<UIInput color="auto" placeholder="Email" />`,
+	colorsNested: `<UICard variant="solid" color="primary" title="Primary">
+  <UIButton color="auto">Inverts: white on violet</UIButton>
+  <UICard variant="solid" color="warning" title="Warning, inside">
+    <UIButton color="auto">Inverts again: the color of the warning</UIButton>
+    <UICard variant="surface" color="neutral" title="Neutral, inside both">
+      <UIButton color="auto">Back to primary</UIButton>
+    </UICard>
+  </UICard>
+</UICard>`,
+	colorsTheme: `<!-- A dark island inside a light application: the attribute and a surface that paints are enough -->
+<section data-theme="dark" class="bg-ui-surface text-ui-foreground p-6">
+  <UIButton color="auto">Save</UIButton>
+  <UICard variant="soft" color="info" title="It follows the island too" />
+</section>`,
+	colorsCustom: `<!-- Any CSS color: the text and color="auto" are computed from it -->
+<UICard surface="#7c3aed" title="Own violet">
+  <UIButton color="auto">Choose</UIButton>
+</UICard>
+<UICard bind:surface="brand.value" title="From a variable" />`,
+	colorsMeasure: `// Only for a demo or a test: a component never measures.
+const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+function resolve(color: string): [number, number, number] {
+  canvas.fillStyle = '#000'
+  canvas.fillStyle = color // color-mix(), oklab() and light-dark() become sRGB
+  canvas.fillRect(0, 0, 1, 1)
+  const [r, g, b] = canvas.getImageData(0, 0, 1, 1).data
+  return [r, g, b]
+}
+const style = getComputedStyle(document.querySelector('button')!)
+const ratio = contrast(resolve(style.color), resolve(style.backgroundColor))`,
 } as const satisfies Record<keyof typeof spanish, string>

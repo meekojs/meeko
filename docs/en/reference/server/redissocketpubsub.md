@@ -16,7 +16,7 @@ related:
   - "@meekojs/meeko/server#defineSocketChannel"
   - docs/framework.md#broadcast-y-varias-instancias
   - docs/framework.md#websocket
-source-hash: b7c4f072cd694692771031e383069957494c04d6e13552911c87864c32c119e5
+source-hash: ac188de85eaa1bb332f895f4842d1df8acd9a3e888660a99b935c436d55cc888
 ---
 
 `RedisSocketPubSub` is the Socket broker for multiple instances: each channel/room pair is a Redis channel (`<prefix>socket:<canal>:<sala>`, with channel and room encoded using `encodeURIComponent`), to which each instance subscribes once while it has local peers in that room. A `broadcast` in any instance reaches peers in all instances.
@@ -30,7 +30,7 @@ Delivery is at most once: Redis pub/sub does not store messages, so anything pub
 ```ts
 // server/runtime.ts
 import { createClient } from "redis";
-import { defineServerRuntime, RedisSocketPubSub } from "@meekojs/meeko/server";
+import { RedisSocketPubSub } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(async ({ env }) => {
   const redis = createClient({ url: env.MEEKO_REDIS_URL });

@@ -28,7 +28,6 @@ Es el broker por defecto en Workers: con el binding `MEEKO_SOCKET` y sin `socket
 // server/runtime.ts
 import { DurableObjectSocketPubSub } from "@meekojs/meeko/cloudflare";
 import type { DurableObjectNamespaceLike } from "@meekojs/meeko/cloudflare";
-import { defineServerRuntime } from "@meekojs/meeko/server";
 
 interface Env { readonly MEEKO_SOCKET?: DurableObjectNamespaceLike }
 

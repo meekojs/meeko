@@ -1,0 +1,34 @@
+{
+	"items": {
+		"es": "Idiomas.",
+		"en": "Languages."
+	},
+	"suggested": {
+		"es": "Código del idioma que se ofrece; por defecto, el primero que no es el actual.",
+		"en": "Code of the language on offer; by default, the first one that is not the current one."
+	},
+	"label": {
+		"es": "`aria-label` del aviso.",
+		"en": "`aria-label` of the notice."
+	},
+	"message": {
+		"es": "Texto del aviso.",
+		"en": "Text of the notice."
+	},
+	"goLabel": {
+		"es": "Texto del enlace.",
+		"en": "Text of the link."
+	},
+	"stayLabel": {
+		"es": "Texto del botón para quedarse.",
+		"en": "Text of the button to stay."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	},
+	"surface": {
+		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): el aviso es un sólido de ese color, con el texto que más contraste le da, y lo que lleva dentro toma colores derivados de él, en lugar de los de la superficie elevada. Va en `--ui-surface-source`, con la clase `ui-surface`.",
+		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`): the notice is a solid of that color, with the text that contrasts with it most, and what it holds takes colors derived from it, instead of those of the raised surface. It goes in `--ui-surface-source`, with the `ui-surface` class."
+	}
+}

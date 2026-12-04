@@ -15,7 +15,7 @@ related:
   - docs/framework.md#build-despliegue-y-verificación
   - docs/framework.md#sitio-estático
   - docs/framework.md#csp-y-cabeceras-en-los-adaptadores-con-servidor
-source-hash: 2e6fc28f3d312c53c40da777919cc6c86f75ffeb1492e8a7b8ebd1bcc7661473
+source-hash: cfadc63808420b5b47106cce550e4cb65ec1fbc35f968acdb282dd7731e82f8d
 ---
 
 `meeko build` builds the application for production. First it does everything [`meeko check`](/en/docs/reference/meeko-check) does (and stops with the same errors); then it builds the client with Vite, the adapter's server and `render: "prerender"` pages, and writes a folder that runs without the application's sources: `.meeko/output/node/`, `bun/`, `deno/`, `cloudflare/` or `static/`.
@@ -158,10 +158,10 @@ meeko build --adapter static
 ```
 
 ```text
-El adaptador static genera un sitio sin servidor, pero la aplicación necesita uno:
-- endpoints de API: GET /api/health (server/api/health.get.ts)
-Usa render: "prerender" (con prerenderEntries en las rutas dinámicas) y quita lo que se ejecuta en el servidor, o elige otro adaptador.
+C:\proyectos\blog\server\api\health.get.ts:1:1 MEEK143: El adaptador static genera un sitio sin servidor, pero la aplicación necesita uno: endpoints de API: GET /api/health (server/api/health.get.ts). Usa render: "prerender" (con prerenderEntries en las rutas dinámicas) o render: "client", quita lo que se ejecuta en el servidor, o elige otro adaptador.
 ```
+
+Since `1.15` this is the `MEEK143` diagnostic, one per file, which `meeko check` also reports with `server.adapter: "static"`; `buildProject` throws an error starting with `MEEK143:` with the grouped list. `render: "client"` pages are no longer on the list: the build writes their shell (see [`render: "client"` pages on a static site](/en/docs/framework-deployment#render-client-pages-on-a-static-site)).
 
 ```sh good
 meeko build --adapter node

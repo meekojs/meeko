@@ -1,6 +1,7 @@
 import { isAbsolute, relative } from 'node:path'
 
 import { builtinComponentModules } from '../compiler'
+import { extractLayoutPages } from './layout-pages'
 
 /**
  * Files whose addition or removal changes what Meeko discovers: routes,
@@ -38,6 +39,30 @@ export function isRouteOptionsSource(file: string, sourceRoots: readonly string[
 		if (path.startsWith('app/middleware/')) return path.endsWith('.ts')
 		return path.startsWith('app/pages/') && (path.endsWith('.meeko') || path.endsWith('.route.ts') || path.endsWith('/+group.ts'))
 	})
+}
+
+/**
+ * Whether `file` is a layout of `app/layouts` of a source root, whose `defineLayout({ pages })`
+ * (since 1.15) discovery reads: editing it may change the layout of the pages it claims.
+ */
+export function isLayoutClaimSource(file: string, sourceRoots: readonly string[]): boolean {
+	return sourceRoots.some((root) => {
+		const path = relative(root, file).replaceAll('\\', '/')
+		return path.startsWith('app/layouts/') && path.endsWith('.meeko')
+	})
+}
+
+/**
+ * What discovery reads of a layout of `app/layouts`: the patterns of its `defineLayout`, or the
+ * error that reading them gives. Comparing it before and after an edit tells whether the routes
+ * need to be discovered again.
+ */
+export function layoutClaimKey(file: string, source: string): string {
+	try {
+		return JSON.stringify(extractLayoutPages(file, source)?.map((pattern) => pattern.text) ?? null)
+	} catch (error) {
+		return `error: ${error instanceof Error ? error.message : String(error)}`
+	}
 }
 
 /** What {@link reachesEagerModule} reads of a Vite module node. */

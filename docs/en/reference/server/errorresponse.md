@@ -13,7 +13,7 @@ related:
   - docs/framework.md#errores
   - docs/framework.md#api-y-rpc
   - docs/framework.md#errores-de-validación-en-formularios
-source-hash: 749c259e8ec9bb77700a5f8f1b3a3d83a60ef9fe3eac43716947c98058f01e9b
+source-hash: 35f6b90b590098c50998430000d7d7cc057820c5c4c4e338725505ce49fe9b76
 ---
 
 `errorResponse(error, requestId)` is the single format Meeko uses to respond to API, RPC, local dispatch or adapter failures: a JSON `Response` with `{ code, status, requestId }` and the `x-request-id` header. An `ApiError` keeps its code and status; any other error becomes `500 INTERNAL_ERROR`, without its message or stack trace, which only server observers see.
@@ -56,7 +56,7 @@ A `Response` with `content-type: application/json; charset=utf-8` and `x-request
 
 ```ts
 // server/middleware/05-api-key.ts
-import { ApiError, defineServerMiddleware, errorResponse } from "@meekojs/meeko/server";
+import { errorResponse } from "@meekojs/meeko/server";
 
 export default defineServerMiddleware(async (request, next) => {
   const { pathname } = new URL(request.url);

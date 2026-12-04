@@ -1,5 +1,5 @@
 ---
-source-hash: 297935cc838f69d38e1a9b9c6817e2cdab548a8e65d856c76017a5c4c5d4a426
+source-hash: d9a5c2c7a55fa43869afc9135fbe6209cada658d55394f3c4ea081ade6a366b9
 ---
 
 # Component styles
@@ -148,7 +148,36 @@ To compose components, import the child module in the script and use `<component
 </template>
 ```
 
-The parent can use `<component is="Card" bind:content="Content" bind:label="'Hola'"></component>`, where `Content` is an imported `.meeko` module. If the `is` expression changes reactively, Meeko disposes of the previous instance and renders and hydrates the new one inside the same markers. Content is created as an independent component, with its own state and cleanup. To pass inline content, write it between the tags: up to `1.4`, `<component is>` did not allow content (`MEEK031`); since `1.5`, loose content fills the `default` snippet and each `<snippet name>` fills its own, just like on a component tag. A component typed only as `Component<Props>` declares no snippets, so passing it content is a type error; type the prop with the module (`typeof Card`) to pass it content.
+The parent can use `<component is="Card" bind:content="Content" bind:label="'Hola'"></component>`, where `Content` is an imported `.meeko` module. If the `is` expression changes reactively, Meeko disposes of the previous instance and renders and hydrates the new one inside the same markers. Content is created as an independent component, with its own state and cleanup. To pass inline content, write it between the tags: up to `1.4`, `<component is>` did not allow content (`MEEK031`); since `1.5`, loose content fills the `default` snippet and each `<snippet name>` fills its own, just like on a component tag. A component typed only as `Component<Props>` declares no snippets, so passing it content is a type error. Since `1.15`, the second parameter of `Component` declares the snippets it accepts, in the shape of `defineSnippets`, and the content between the tags is checked against them; the prop can also be typed with the module (`typeof Card`), which pins one specific component:
+
+```html
+<!-- Frame.meeko -->
+<script lang="ts">
+	import type { Component } from '@meekojs/meeko'
+	const props = defineProps<{ dialog: Component<{ title: string }, { default: []; actions?: [close: () => void] }> }>()
+</script>
+<template>
+	<component
+		is="props.dialog"
+		bind:title="'Confirm'"
+	>
+		<p>Delete it for sure?</p>
+		<snippet
+			name="actions"
+			params="close"
+		>
+			<button
+				type="button"
+				on:click="close"
+			>
+				Cancel
+			</button>
+		</snippet>
+	</component>
+</template>
+```
+
+`<Frame bind:dialog="AppDialog" />` accepts any component that receives those snippets: `default` required or optional in the child, `actions` only if the child declares it optional, and no other required one. A component without `defineSnippets`, or with a required snippet the type does not declare, is not assignable (`TS2322` on `bind:dialog`). Inside `Frame`, `close` is `() => void`, a prop or snippet the type does not declare is an error, and `default` is missing if the tag has no content, as on a component tag. When `is` changes, the content is released with the previous instance and created again in the new one, with the parent's state, which is kept.
 
 `<component is>` requires `Component<Props>`: its `renderWithState` function is required to transfer the child's SSR state. `ComponentModule<Props>` retains that function as optional for low-level uses rendering without transfer. The outlet in `app/app.meeko` and layouts is also declared as `Component<Record<string, unknown>>`. The CLI and VS Code diagnose a module that does not satisfy this contract.
 

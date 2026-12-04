@@ -47,7 +47,7 @@ The recommended JavaScript base also applies to the scripts of the enabled langu
 
 `**/node_modules/**`, `**/dist/**`, `**/.meeko/**`, `**/*.d.meeko.ts` and `**/*.generated.ts` are excluded by default. `ignores` adds patterns to that list. `*.meeko` components are not ignored.
 
-Custom rules apply by scope: core rules to the enabled languages, `@typescript-eslint/*` rules to TS and/or Meeko, and `meeko/*` rules to components, except `meeko/rules-of-composables`, which applies to every enabled language. The `perfectionist/*` namespace is accepted except with `perfectionist: false`, and `unused-imports/*` requires `unusedImports: true`; both apply to the enabled languages. Selecting a rule from a disabled namespace is an error; disabling every language is also an error. `typescript: false` lets you bring your own TypeScript preset while keeping Meeko.
+Custom rules apply by scope: core rules to the enabled languages, `@typescript-eslint/*` rules to TS and/or Meeko, and `meeko/*` rules to components, except `meeko/rules-of-composables` and `meeko/ui-color-tokens`, which apply to every enabled language. The `perfectionist/*` namespace is accepted except with `perfectionist: false`, and `unused-imports/*` requires `unusedImports: true`; both apply to the enabled languages. Selecting a rule from a disabled namespace is an error; disabling every language is also an error. `typescript: false` lets you bring your own TypeScript preset while keeping Meeko.
 
 Rule names and options are typed: an unknown rule, an invalid level or `['error', { allow: true }]` on a Meeko rule without options fail when checking `eslint.config.ts`. Core types come from ESLint's public API. TypeScript-ESLint types are a reproducible snapshot of the public `meta.schema` of the pinned version, generated with `pnpm types:generate`. They represent the shape, keys and enums of the schema; numeric limits, regular expressions and semantic combinations are validated by ESLint at run time. Perfectionist publishes precise option types from its public entry point and the helper reuses them directly. The unused-imports options reuse the `no-unused-vars` snapshot; the tests check that both public schemas remain identical. The generator is not part of the code the consumer loads.
 
@@ -300,15 +300,16 @@ The imports and locals of the server block stay in their scope. A reference excl
 
 ## Own rules
 
-| Rule                                                                                                | Recommended level | Fix                                         |
-| --------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------- |
-| [`meeko/button-has-type`](../../packages/eslint-plugin/docs/rules/button-has-type.md)               | warning           | Suggestions to choose `button` or `submit`. |
-| [`meeko/html-self-closing`](../../packages/eslint-plugin/docs/rules/html-self-closing.md)           | optional          | Autofix from `<div></div>` to `<div />`.    |
-| [`meeko/no-autofocus`](../../packages/eslint-plugin/docs/rules/no-autofocus.md)                     | warning           | Suggestion to remove the attribute.         |
-| [`meeko/order-macros`](../../packages/eslint-plugin/docs/rules/order-macros.md)                     | optional          | Conservative autofix of consecutive macros. |
-| [`meeko/order-sections`](../../packages/eslint-plugin/docs/rules/order-sections.md)                 | optional          | Order of the component's sections.          |
-| [`meeko/prefer-static-bindings`](../../packages/eslint-plugin/docs/rules/prefer-static-bindings.md) | optional          | Simplifies equivalent literal bindings.     |
-| [`meeko/prefer-ui-components`](../../packages/eslint-plugin/docs/rules/prefer-ui-components.md)     | optional          | No fix: it names the UI component.          |
+| Rule                                                                                                | Recommended level | Fix                                                  |
+| --------------------------------------------------------------------------------------------------- | ----------------- | ---------------------------------------------------- |
+| [`meeko/button-has-type`](../../packages/eslint-plugin/docs/rules/button-has-type.md)               | warning           | Suggestions to choose `button` or `submit`.          |
+| [`meeko/html-self-closing`](../../packages/eslint-plugin/docs/rules/html-self-closing.md)           | optional          | Autofix from `<div></div>` to `<div />`.             |
+| [`meeko/no-autofocus`](../../packages/eslint-plugin/docs/rules/no-autofocus.md)                     | warning           | Suggestion to remove the attribute.                  |
+| [`meeko/order-macros`](../../packages/eslint-plugin/docs/rules/order-macros.md)                     | optional          | Conservative autofix of consecutive macros.          |
+| [`meeko/order-sections`](../../packages/eslint-plugin/docs/rules/order-sections.md)                 | optional          | Order of the component's sections.                   |
+| [`meeko/prefer-static-bindings`](../../packages/eslint-plugin/docs/rules/prefer-static-bindings.md) | optional          | Simplifies equivalent literal bindings.              |
+| [`meeko/prefer-ui-components`](../../packages/eslint-plugin/docs/rules/prefer-ui-components.md)     | optional          | No fix: it names the UI component.                   |
+| [`meeko/ui-color-tokens`](../../packages/eslint-plugin/docs/rules/ui-color-tokens.md)               | optional          | Autofix of old color names with a single equivalent. |
 
 The suggestions of `button-has-type` and `no-autofocus` require an explicit choice: they do not change the behavior of a form or the focus through `eslint --fix`.
 

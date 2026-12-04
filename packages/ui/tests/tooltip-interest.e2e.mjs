@@ -91,8 +91,16 @@ const startsOpen = `<script lang="ts">
 </template>
 `
 
+/** A trigger at the very top: the tooltip, which opens above it, does not fit there and flips below it. */
+const flips = `<template>
+	<main style="padding: 0 48px;">
+		<UITooltip triggerId="flip" text="Se da la vuelta" class="tip-flip" bind:delay="0" bind:closeDelay="0"><snippet name="trigger">Arriba</snippet></UITooltip>
+	</main>
+</template>
+`
+
 const route = "import { definePage } from '@meekojs/meeko/framework'\nexport const route = definePage({ render: 'prerender' })\n"
-const pages = { 'app/pages/tips.meeko': page, 'app/pages/tips.route.ts': route, 'app/pages/starts-open.meeko': startsOpen, 'app/pages/starts-open.route.ts': route }
+const pages = { 'app/pages/tips.meeko': page, 'app/pages/tips.route.ts': route, 'app/pages/starts-open.meeko': startsOpen, 'app/pages/starts-open.route.ts': route, 'app/pages/flip.meeko': flips, 'app/pages/flip.route.ts': route }
 
 /** Records the timers of the tooltip's delays, and with `force` turns the browser into one without Interest Invokers. */
 function instrument({ force, delays }) {
@@ -134,6 +142,47 @@ const hover = async (tab, locator) => {
 	const point = await center(locator)
 	await tab.mouse.move(point.x, point.y)
 }
+/**
+ * Resolves once the content has no running animation and has not moved for a few frames. WebKit used to replay
+ * the entrance of a content with `position-try-fallbacks` one frame after it ended (see `enters once` below, and
+ * ../src/app/components/Popover/theme.ts), so a box measured then was up to the 4px of the entrance away from its
+ * place; the wait for the position to stay still is kept so that no measurement depends on that.
+ */
+const settled = (tip) =>
+	tip.evaluate(async (element) => {
+		const frame = () => new Promise((done) => globalThis.requestAnimationFrame(done))
+		const deadline = globalThis.performance.now() + 3000
+		let still = 0
+		let last
+		while (still < 6) {
+			if (globalThis.performance.now() > deadline) throw new Error('the tooltip did not settle in 3 s')
+			await frame()
+			const top = element.getBoundingClientRect().top
+			still = top === last && element.getAnimations().every((animation) => animation.playState !== 'running') ? still + 1 : 0
+			last = top
+		}
+	})
+/**
+ * Starts recording the entrance of a tooltip: the animations and transitions that begin on it and, frame by frame
+ * for 900 ms from the moment it opens, its opacity and its top. `entrance(tab)` reads the record.
+ */
+const recordEntrance = (tip) =>
+	tip.evaluate((element) => {
+		const frame = () => new Promise((done) => globalThis.requestAnimationFrame(done))
+		const log = { events: [], opacity: [], top: [] }
+		for (const type of ['animationstart', 'transitionstart']) element.addEventListener(type, (event) => log.events.push(`${type}:${event.animationName ?? event.propertyName}`))
+		globalThis.entranceRecord = (async () => {
+			while (!element.matches(':popover-open')) await frame()
+			const started = globalThis.performance.now()
+			while (globalThis.performance.now() - started < 900) {
+				await frame()
+				log.opacity.push(Number(globalThis.getComputedStyle(element).opacity))
+				log.top.push(element.getBoundingClientRect().top)
+			}
+			return log
+		})()
+	})
+const entrance = (tab) => tab.evaluate(() => globalThis.entranceRecord)
 const openTip = (tip) => tip.evaluate((element) => element.matches(':popover-open'))
 /** Milliseconds until the tooltip reaches a state. */
 const until = async (tip, wanted, act, limit = 2500) => {
@@ -269,7 +318,7 @@ async function sameBehavior(tab, errors) {
 	const zero = tab.locator('.tip-zero')
 	const zeroTrigger = tab.getByRole('button', { name: 'Cero', exact: true })
 	await until(zero, true, () => hover(tab, zeroTrigger))
-	await zero.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)))
+	await settled(zero)
 	const [tipBox, sourceBox] = await Promise.all([zero.boundingBox(), zeroTrigger.boundingBox()])
 	assert.ok(Math.abs(tipBox.y + tipBox.height + 6 - sourceBox.y) <= 1, `placement="top" and its offset: ${JSON.stringify({ tipBox, sourceBox })}`)
 	await until(zero, false, () => away(tab))
@@ -381,6 +430,75 @@ for (const [engine, name, force] of [
 		if (engine === 'chrome') assert.equal(supported, !force)
 		else if (supported) t.diagnostic(`${engine} now has Interest Invokers`)
 		await context.close()
+	})
+}
+
+/**
+ * A content with `position-try-fallbacks` entered twice in WebKit when the entrance was a transition with
+ * @starting-style: the fade and the slide ran again one frame after they ended. It enters once, in one direction.
+ */
+for (const [engine, name] of [
+	['chrome', 'Chrome'],
+	['firefox', 'Firefox'],
+	['webkit', 'WebKit'],
+]) {
+	test(`a tooltip enters once in ${name}, flipped or not`, { timeout: 120_000 }, async (t) => {
+		let browser
+		try {
+			browser = await launchers[engine]()
+		} catch (error) {
+			if (engine === 'chrome') throw error
+			t.diagnostic(`${engine} is not installed: ${error.message.split('\n')[0]}`)
+			return
+		}
+		t.after(() => browser.close())
+		const { origin } = await createNativeApp(t, pages)
+		for (const [path, selector, trigger] of [
+			['/tips', '.tip-plain', '#plain'],
+			['/flip', '.tip-flip', '#flip'],
+		]) {
+			await t.test(`${path}: one entrance, with no replay`, async () => {
+				const { context, errors, tab } = await visit(browser, origin, { path })
+				const tip = tab.locator(selector)
+				await recordEntrance(tip)
+				await hover(tab, tab.locator(trigger))
+				const log = await entrance(tab)
+				// Once up it never goes down again: a replay starts again from the bottom.
+				for (let index = 1; index < log.opacity.length; index++)
+					assert.ok(
+						log.opacity[index] >= log.opacity[index - 1] - 0.001,
+						`the opacity goes down at frame ${index}: ${log.opacity
+							.slice(0, index + 1)
+							.map((value) => value.toFixed(2))
+							.join(' ')}`,
+					)
+				const direction = Math.sign(log.top.at(-1) - log.top[0]) || 1
+				for (let index = 1; index < log.top.length; index++)
+					assert.ok(
+						(log.top[index] - log.top[index - 1]) * direction >= -0.01,
+						`the slide turns back at frame ${index}: ${log.top
+							.slice(0, index + 1)
+							.map((value) => value.toFixed(1))
+							.join(' ')}`,
+					)
+				// The entrance starts once, as a transition of the opacity (Chrome, Firefox) or as the animation of WebKit.
+				assert.equal(log.events.filter((event) => /opacity|ui-popover-in/.test(event)).length, 1, `one entrance: ${JSON.stringify(log.events)}`)
+				assert.ok(log.opacity.length > 20, 'the recording covers the entrance and what follows')
+				assert.equal(log.opacity.at(-1), 1)
+				// Firefox shows the opacity of a flipped content at its end from the first frame, and only the slide is seen: it did so before.
+				if (path === '/tips')
+					assert.ok(
+						log.opacity.some((value) => value > 0.02 && value < 0.98),
+						'it fades in, it does not appear at once',
+					)
+				if (path === '/flip') {
+					const [tipBox, triggerBox] = await Promise.all([tip.boundingBox(), tab.locator(trigger).boundingBox()])
+					assert.ok(tipBox.y >= triggerBox.y + triggerBox.height, `it flipped below its trigger: ${JSON.stringify({ tipBox, triggerBox })}`)
+				}
+				assert.deepEqual(errors, [])
+				await context.close()
+			})
+		}
 	})
 }
 

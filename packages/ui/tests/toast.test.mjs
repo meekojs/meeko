@@ -49,3 +49,20 @@ test('SSR cannot enqueue browser notifications or leak them into another request
 		dispose()
 	})
 })
+
+test('add keeps surface, color and variant in the entry that the host paints, and entries do not share them', async () => {
+	const { provide } = await import('@meekojs/meeko')
+	createRoot((dispose) => {
+		for (const [key, value] of app()) provide(key, value)
+		const host = useToastHost()
+		const toast = useToast()
+		const plan = toast.add({ text: 'Plan', surface: '#7c3aed', color: 'danger', variant: 'soft', duration: 0 })
+		const auto = toast.add({ text: 'Auto', color: 'auto', variant: 'solid' })
+		toast.add({ text: 'Plain' })
+		const [first, second, third] = host.entries.value
+		assert.deepEqual(first, { text: 'Plan', surface: '#7c3aed', color: 'danger', variant: 'soft', duration: 0, id: plan })
+		assert.deepEqual(second, { text: 'Auto', color: 'auto', variant: 'solid', id: auto })
+		assert.equal(third.surface, undefined, 'without surface the entry carries none')
+		dispose()
+	})
+})

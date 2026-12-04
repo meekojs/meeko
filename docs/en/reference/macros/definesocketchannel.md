@@ -15,7 +15,7 @@ related:
   - docs/framework.md#websocket
   - docs/framework.md#broadcast-desde-el-servidor
   - docs/framework.md#broadcast-y-varias-instancias
-source-hash: e438817962a929450ea64b04f398b51b6de6fa9b58d9210d17ff27a5cf55121a
+source-hash: 6d45ff6902bd2a74211ad0314ba53de710e7f8ec4381e8d280ca1469bed8fe59
 ---
 
 `defineSocketChannel` declares a WebSocket channel: the default export of `server/socket/<nombre>.ts`. It declares, using schemas from `shared/`, events sent by the client (`clientToServer`) and server (`serverToClient`), guards for the connection, each room and each event, and handlers for incoming messages.
@@ -38,9 +38,6 @@ export const chatMessage = v.object({ text: v.string(), author: v.string() });
 
 ```ts
 // server/socket/chat.ts
-import { defineSocketChannel } from "@meekojs/meeko/server";
-import { chatInput, chatMessage } from "../../shared/schemas/chat";
-
 export default defineSocketChannel({
   clientToServer: { message: chatInput },
   serverToClient: { message: chatMessage },
@@ -89,7 +86,7 @@ async function send(event: SubmitEvent): Promise<void> {
 | `authorizeSend`  | `({ event, payload, context, roomId }) => boolean \| Promise<boolean>`        | none         | Filters each send to a peer: with `false`, it does not receive it and remains connected.                   |
 | `handlers`       | `{ [evento]: ({ payload, context, roomId, emit }) => void \| Promise<void> }` | none         | One handler per client event, with the payload already validated. `emit` replies only to that client.      |
 
-Each event can use shorthand (`{ message }`) when the imported schema has the same name as the event.
+Each event can use shorthand (`{ message }`) when the auto-imported schema has the same name as the event.
 
 ## Return value
 
@@ -105,9 +102,6 @@ The same definition, with inferred types. The hub uses it to validate and dispat
 
 ```ts
 // server/socket/operations.ts
-import { defineSocketChannel } from "@meekojs/meeko/server";
-import { kitchenChanged, subscribe } from "../../shared/schemas/operations";
-
 export default defineSocketChannel({
   clientToServer: { subscribe },
   serverToClient: { kitchenChanged },
@@ -119,9 +113,6 @@ export default defineSocketChannel({
 
 ```ts
 // server/api/orders/[id]/ready.post.ts
-import { defineApiRoute } from "@meekojs/meeko/server";
-import { orderParams, orderSchema } from "../../../../shared/schemas/order";
-
 export default defineApiRoute({
   params: orderParams,
   response: orderSchema,
@@ -142,9 +133,6 @@ export default defineApiRoute({
 
 ```ts
 // server/socket/team.ts
-import { defineSocketChannel } from "@meekojs/meeko/server";
-import { teamEvent, teamUpdate } from "../../shared/schemas/team";
-
 export default defineSocketChannel({
   clientToServer: { teamEvent },
   serverToClient: { teamUpdate },
@@ -175,7 +163,6 @@ export default defineSocketChannel({
 <!-- no-check -->
 
 ```ts good
-import { chatInput, chatMessage } from "../../shared/schemas/chat";
 export default defineSocketChannel({ clientToServer: { message: chatInput }, serverToClient: { message: chatMessage } });
 ```
 

@@ -1,0 +1,35 @@
+{
+	"overlays": {
+		"title": "Superposiciones",
+		"description": "Drawer, Tooltip, Hint y CommandPalette, sobre dialog y popover nativos.",
+		"props": "Propiedades de {name}",
+		"intro": "Para un diálogo con resultado, usa <modal>Modal</modal>; para un menú o un diálogo ligero, <popover>Popover</popover>. Todos usan la capa superior del navegador, y salen con una View Transition donde existe.",
+		"drawer": {
+			"intro": "Un panel lateral. Es un <code>dialog</code> modal con <code>command</code>, <code>commandfor</code> y <code>closedby</code>: abre, cierra y devuelve el foco sin JavaScript en los navegadores que los admiten; donde no, lo hace al hidratar. Al seguir un enlace de dentro se cierra al instante, porque la navegación ya es la transición.",
+			"snippets": "Admite los snippets <code>default</code>, <code>footer</code> y <code>trigger(id)</code>, y el evento <code>close</code>.",
+			"demoTitle": "Filtros",
+			"trigger": "Abrir filtros",
+			"drafts": "Incluir borradores",
+			"apply": "Aplicar"
+		},
+		"tooltip": {
+			"intro": "Un <popover>UIPopover</popover> con <code>mode=\"hint\"</code> y el aspecto de un tooltip: se abre con el puntero o el foco, nunca toma el foco, y el disparador lo referencia con <code>aria-describedby</code>. Escribe en él información complementaria. Donde el navegador tiene Interest Invokers, es él quien lo abre y lo cierra, sin temporizadores de JavaScript. En táctil no es fiable: según el navegador aparece al tocar, sólo mientras se mantiene pulsado o no aparece.",
+			"snippets": "Admite los snippets <code>default</code>, <code>trigger</code> y <code>anchor(trigger)</code>, para un disparador propio.",
+			"text": "Se publica al guardar",
+			"trigger": "¿Cuándo se publica?"
+		},
+		"hint": {
+			"intro": "Un icono de información con una ayuda en un <code>UITooltip</code>, para ponerlo junto a un texto o dentro de un encabezado. Toma el tamaño y el color del texto que lo rodea, se alcanza con el teclado y es contenido de frase. Es un botón que se nombra con <code>label</code> («Más información» por defecto, en el idioma del documento) y se describe con la ayuda; la ayuda se abre con el puntero, con el foco y al pulsarlo.",
+			"revenue": "Ingresos",
+			"revenueText": "Importe cobrado, sin impuestos ni devoluciones.",
+			"margin": "Margen bruto",
+			"marginLabel": "Qué es el margen",
+			"marginText": "Ingresos menos los <em>costes directos</em>"
+		},
+		"palette": {
+			"intro": "No busca: lee <code>query</code> en tu código, busca donde quieras (Pagefind, un servidor o una lista local) y pásale <code>results</code> y <code>status</code>. Se abre con su botón o con <kbd>Ctrl</kbd> y <kbd>K</kbd>, y las flechas recorren los resultados sin sacar el foco del campo.",
+			"snippets": "Admite los snippets <code>item(item, state)</code>, <code>trigger(modifier)</code> y <code>status(status, query)</code>, y los eventos <code>open</code>, <code>close</code> y <code>choose</code>. Los tipos <code>UIDrawerProps</code>, <code>UITooltipProps</code> y <code>UICommandPaletteProps</code> se exportan desde <code>@meekojs/ui/runtime</code>.",
+			"label": "Buscar en esta página"
+		}
+	}
+}

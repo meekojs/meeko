@@ -22,8 +22,6 @@ import { disabledSessionError, isDisabledSession } from './sessions'
  * @typeParam TEnv Tipo del entorno de la plataforma.
  * @example
  * ```ts
- * import { defineApiRoute } from "@meekojs/meeko/server";
- *
  * export default defineApiRoute({
  *   auth: "required",
  *   handler: async ({ context }) => {
@@ -121,7 +119,7 @@ export interface RequestContext<out TServices = unknown, TEnv = unknown> {
  * @example
  * ```ts
  * // server/middleware/10-visitor.ts
- * import { clientAddress, defineServerMiddleware } from "@meekojs/meeko/server";
+ * import { clientAddress } from "@meekojs/meeko/server";
  *
  * export default defineServerMiddleware((request, next) => {
  *   // Tras Traefik con MEEKO_TRUST_PROXY=1, la IP del cliente y no la del proxy.

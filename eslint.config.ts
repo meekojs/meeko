@@ -133,9 +133,11 @@ export default defineEslint(
 		// startup. This exception is not part of the preset consumers get.
 		name: 'meeko/internal-composable-context',
 		files: [
+			'packages/meeko/src/app/composables/use-auth.ts',
 			'packages/meeko/src/app/composables/use-theme-toggle.ts',
 			'packages/meeko/src/app/composables/use-theme.ts',
 			'packages/meeko/src/app/composables/useAwaitZone.ts',
+			'packages/meeko/src/app/runtime/auth-context.ts',
 			'packages/meeko/src/app/runtime/theme-context.ts',
 			'packages/meeko/src/app/definitions/define-plugin.ts',
 			'packages/ui/src/app/composables/useModal.ts',
@@ -146,6 +148,15 @@ export default defineEslint(
 		name: 'meeko/ui-preferences',
 		files: ['packages/ui/**/*.{js,mjs,cjs,ts,tsx,meeko}'],
 		rules: { 'no-console': ['error', { allow: ['warn', 'error'] }] },
+	},
+	{
+		// The recipes and templates of UI paint with the colors of the context (`ui-*`) and the tone of the element
+		// (`tone-*`), so that a control looks right on the page, on a colored surface and in the dark theme. The
+		// rule is opt-in: it covers the package and the site that documents it (which must not teach the old names),
+		// not the other applications, which may write their own colors.
+		name: 'meeko/ui-color-tokens',
+		files: ['packages/ui/src/**/*.{ts,meeko}', 'apps/ui/**/*.{ts,meeko}'],
+		rules: { 'meeko/ui-color-tokens': 'error' },
 	},
 	{
 		name: 'meeko/ui-templates',
@@ -160,7 +171,7 @@ export default defineEslint(
 		// directives, so the exception lives here.
 		name: 'meeko/markup-contract-templates',
 		files: [
-			'packages/ui/src/app/components/{Popover,Select,ThemeToggle}.meeko',
+			'packages/ui/src/app/components/{Popover,Select,ThemeToggle}/Index.meeko',
 			'packages/meeko/src/app/components/{MeekoPopover,MeekoSelect,MeekoThemeToggle}/*.meeko',
 		],
 		rules: { 'meeko/attributes-order': 'off' },
@@ -217,6 +228,7 @@ export default defineEslint(
 		name: 'meeko/browser-automation',
 		files: [
 			'packages/devtools/tests/**',
+			'packages/devtools/scripts/store-assets.mjs',
 			'packages/meeko/tests/fullstack-browser.mjs',
 			'packages/meeko/benchmarks/stability-baseline.mjs',
 		],

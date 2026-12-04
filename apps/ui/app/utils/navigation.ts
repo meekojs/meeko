@@ -9,6 +9,7 @@ export const navigation = [
 			{ label: 'Introducción', href: '/', description: 'Meeko UI, componentes y filosofía', en: { label: 'Introduction', description: 'Meeko UI, components and philosophy' } },
 			{ label: 'Instalación', href: '/installation', description: 'Configurar el módulo en una aplicación', en: { label: 'Installation', description: 'Set up the module in an application' } },
 			{ label: 'Temas y personalización', href: '/theming', description: 'Tokens, colores y defaults', en: { label: 'Theming and customization', description: 'Tokens, colors and defaults' } },
+			{ label: 'Color contextual', href: '/colors', description: 'Superficies, tokens heredados y color="auto"', en: { label: 'Contextual color', description: 'Surfaces, inherited tokens and color="auto"' } },
 			{ label: 'Todos los componentes', href: '/components', description: 'Índice por categorías', en: { label: 'All components', description: 'Index by category' } },
 		],
 	},

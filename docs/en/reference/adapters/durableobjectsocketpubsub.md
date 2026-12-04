@@ -16,7 +16,7 @@ related:
   - "@meekojs/meeko/server#RedisSocketPubSub"
   - docs/framework.md#socket-y-durable-objects
   - docs/framework.md#broadcast-desde-el-servidor
-source-hash: aba3abbcd9e46ea14da16e390207d3312289ce2c75d3eadaa056567b7b5b3cea
+source-hash: b3bfc14af2700d7862894335710b918904cb201cbf68d6ed71ce473f53f3cebe
 ---
 
 On Workers, Socket connections do not live in the isolate handling the request, but in their room's Durable Object. `DurableObjectSocketPubSub` is the only broker that reaches them: `publish` delivers the message to the room over RPC (or directly, if already running inside that room) and resolves when the room accepts it; the room distributes it to its peers in publication order.
@@ -29,7 +29,6 @@ It is the default broker on Workers: with the `MEEKO_SOCKET` binding and no `soc
 // server/runtime.ts
 import { DurableObjectSocketPubSub } from "@meekojs/meeko/cloudflare";
 import type { DurableObjectNamespaceLike } from "@meekojs/meeko/cloudflare";
-import { defineServerRuntime } from "@meekojs/meeko/server";
 
 interface Env { readonly MEEKO_SOCKET?: DurableObjectNamespaceLike }
 

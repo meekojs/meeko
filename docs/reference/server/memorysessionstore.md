@@ -23,7 +23,7 @@ Es el store que Meeko usa sin configuración en `meeko dev` y en el prerender de
 
 ```ts
 // server/runtime.ts
-import { defineServerRuntime, MemorySessionStore, SessionManager } from "@meekojs/meeko/server";
+import { MemorySessionStore, SessionManager } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(({ production, prerendering }) => ({
   sessions: new SessionManager({ store: new MemorySessionStore(), production: production && !prerendering }),
@@ -40,14 +40,15 @@ Este runtime arranca en `meeko dev` y en el prerender, y falla a propósito en `
 
 Un `SessionStore<T>` con:
 
-| Miembro                    | Valor                                                                                                                            |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `persistent`               | `false`                                                                                                                          |
-| `developmentOnly`          | `true`                                                                                                                           |
-| `get`, `set`, `delete`     | Lectura y escritura en memoria. `get` borra y omite una sesión caducada o que ya no es la activa de su familia.                  |
-| `replace`, `revokeFamily`  | Atómicos dentro del proceso. `revokeFamily` avisa a los `SessionManager` del mismo proceso suscritos con `subscribeRevocations`. |
-| `rateLimit(key, windowMs)` | Ventana fija en memoria; las ventanas caducadas se liberan solas.                                                                |
-| `close()`                  | Vacía sesiones, familias y contadores.                                                                                           |
+| Miembro                                                | Valor                                                                                                                                                             |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `persistent`                                           | `false`                                                                                                                                                           |
+| `developmentOnly`                                      | `true`                                                                                                                                                            |
+| `get`, `set`, `delete`                                 | Lectura y escritura en memoria. `get` borra y omite una sesión caducada o que ya no es la activa de su familia.                                                   |
+| `replace`, `revokeFamily`                              | Atómicos dentro del proceso. `revokeFamily` avisa a los `SessionManager` del mismo proceso suscritos con `subscribeRevocations`.                                  |
+| `rateLimit(key, windowMs)`                             | Ventana fija en memoria; las ventanas caducadas se liberan solas.                                                                                                 |
+| `listSubject`, `revokeSubject`, `trimSubject`, `touch` | Desde `1.15`. Índice por usuario y actividad en memoria, atómicos dentro del proceso; `revokeSubject` y `trimSubject` avisan de cada familia como `revokeFamily`. |
+| `close()`                                              | Vacía sesiones, familias, índices de usuario y contadores.                                                                                                        |
 
 ## Ejemplos
 
@@ -58,7 +59,7 @@ Un `SessionStore<T>` con:
 ```ts
 // server/runtime.ts
 import { createClient } from "redis";
-import { defineServerRuntime, MemorySessionStore, RedisSessionStore, SessionManager } from "@meekojs/meeko/server";
+import { MemorySessionStore, RedisSessionStore, SessionManager } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(async ({ env, production, prerendering }) => {
   if (!production || prerendering) return { sessions: new SessionManager({ store: new MemorySessionStore(), secure: false }) };

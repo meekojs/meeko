@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import test from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -7,6 +7,7 @@ import { routeKey } from '../../meeko/dist/app/runtime/navigation.js'
 import { compile } from '../../meeko/dist/compiler.js'
 import { createRoot, provide } from '../../meeko/dist/index.js'
 import { uiDefaultsKey, uiTheme } from '../dist/app/utils/defaults.js'
+import { readComponent, relink } from './helpers/ui-source.mjs'
 
 const components = ['Card', 'Table', 'Stat', 'Sparkline', 'Hint', 'Tooltip', 'Popover', 'Alert', 'Button']
 
@@ -21,14 +22,12 @@ async function render(context, template, defaults) {
 		const code = compile(source, `${directory}/${file}.meeko`)
 			.code.replaceAll('from "@meekojs/meeko/internal"', `from ${runtime('internal.js')}`)
 			.replaceAll('from "@meekojs/meeko"', `from ${runtime('index.js')}`)
-			.replace(/from ["']\.\/(\w+)\.meeko["']/g, 'from "./$1.ts"')
-			.replace(/from ["'](?:\.\.\/)+(utils|theme(?:\/components)?)\/([\w-]+)["']/g, (_, folder, utility) => `from ${JSON.stringify(new URL(`../dist/app/${folder}/${utility}.js`, import.meta.url).href)}`)
-			.replace(/from ["']\.\/internal\/Icon\.meeko["']/g, 'from "./Icon.ts"')
+			.replace(/from ["'](\.[^"']*)["']/g, (_, specifier) => relink(specifier, file))
 		await writeFile(`${directory}/${file}.ts`, code)
 	}
-	await write('Icon', await readFile(new URL('../src/app/components/internal/Icon.meeko', import.meta.url), 'utf8'))
+	await write('Icon', await readComponent('Icon'))
 	for (const name of components) {
-		const source = await readFile(new URL(`../src/app/components/${name}.meeko`, import.meta.url), 'utf8')
+		const source = await readComponent(name)
 		// useId is an auto-import of the app; this compilation has no app, so it imports it.
 		await write(name, source.includes('useId()') && !/import \{[^}]*\buseId\b/.test(source) ? source.replace(/(<script[^>]*>)/, '$1\nimport { useId } from "@meekojs/meeko"') : source)
 	}
@@ -70,7 +69,7 @@ test('an instance without props gets the classes and variants of ui.defaults', a
 	assert.match(html, /class="[^"]*app-alert-title[^"]*"[^>]*>\s*Saved/)
 	const button = classOf(html, '<button')
 	assert.ok(button.includes('app-button'))
-	assert.ok(button.includes('bg-transparent') && button.includes('text-neutral-11'), 'the variant and the color of ui.defaults: a neutral ghost')
+	assert.ok(button.includes('bg-transparent') && button.includes('text-tone-11') && button.includes('tone-neutral'), 'the variant and the color of ui.defaults: a neutral ghost')
 	assert.ok(button.includes('rounded-full') && !button.includes('rounded-md'), 'the radius of ui.defaults')
 	assert.doesNotMatch(html, /undefined/)
 })
@@ -95,12 +94,12 @@ test('an explicit prop wins over a variant of ui.defaults', async (context) => {
 	const cards = [...html.matchAll(/<section[^>]*?class="([^"]*)"/g)].map((match) => match[1].split(' '))
 	assert.ok(cards[0].includes('[--card-padding:var(--ui-space-6)]'), 'padding of the instance')
 	assert.ok(cards[1].includes('[--card-padding:var(--ui-space-3)]'), 'the density of the instance wins over the padding of ui.defaults')
-	assert.ok(cards[0].includes('bg-control-hover'), 'while the variant of ui.defaults still applies')
-	assert.ok(!cards[0].includes('bg-surface'), 'the soft of ui.defaults replaces the surface')
+	assert.ok(cards[0].includes('bg-ui-control-hover'), 'while the variant of ui.defaults still applies')
+	assert.ok(!cards[0].includes('bg-ui-surface'), 'the soft of ui.defaults replaces the surface')
 	const cell = classOf(html, '<td')
 	assert.ok(cell.includes('py-4') && !cell.includes('py-1'))
 	const button = classOf(html, '<button')
-	assert.ok(button.includes('bg-primary-9') && !button.includes('bg-transparent') && !button.includes('text-neutral-11'))
+	assert.ok(button.includes('bg-tone-9') && button.includes('tone-primary') && !button.includes('bg-transparent') && !button.includes('tone-neutral'))
 	assert.ok(button.includes('rounded-sm') && !button.includes('rounded-full'))
 	assert.ok(button.includes('app-button'), 'the class of ui.defaults stays')
 })

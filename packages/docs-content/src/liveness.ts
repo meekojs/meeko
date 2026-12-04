@@ -117,7 +117,6 @@ let shared: LivenessChecker | undefined
  * @example
  * ```ts
  * // server/middleware/05-healthz.ts
- * import { defineServerMiddleware } from '@meekojs/meeko/server'
  * import { livenessResponse } from 'meeko-docs-content/liveness'
  *
  * export default defineServerMiddleware((request, next) => livenessResponse(request) ?? next(request))

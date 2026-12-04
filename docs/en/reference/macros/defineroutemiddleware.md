@@ -15,7 +15,7 @@ related:
   - "@meekojs/meeko/server#defineServerMiddleware"
   - docs/framework.md#middleware-de-rutas-y-servidor
   - docs/framework.md#middleware-con-nombre
-source-hash: afb7ed6088094c09c3706095f5d199bf4e7dfef18c7ab5bdc9a2d7cd89b77e88
+source-hash: f32feecca28639bc9d468796eb65aaa133417fc7f4d8806a1f6584a2c7a363ba
 ---
 
 `defineRouteMiddleware` declares the route middleware exported by default from a file in `app/middleware/`. It executes before route options and the page loader: on the server during SSR and in the browser on each navigation, with the same code. Returning `undefined` continues; returning a `Response` (usually a redirect) stops the route.
@@ -199,4 +199,4 @@ And in the API, `auth: "required"` and a role check in the handler.
 - **Order.** Global middleware first, in filename order; then the route's named middleware, in declared order (groups from the outside in, then the page); then server middleware (`*.server.ts`). The first to return a `Response` stops the route.
 - **Bundle.** Global middleware ships with the browser entry point; each named middleware is a chunk loaded the first time you navigate to one of its routes.
 - **Security.** Improves navigation (redirects without requesting anything), but never replaces authorization in the loader, API or RPC. To protect a page with the session, use `defineServerRouteMiddleware`.
-- **Exclusions.** `*.test.ts`, `*.spec.ts`, `*.d.ts` and `*.client.ts` files in `app/middleware` are not middleware. Only the project's `app/middleware` counts, not that of layers.
+- **Exclusions.** `*.test.ts`, `*.spec.ts`, `*.d.ts` and `*.client.ts` files in `app/middleware` are not middleware. Since `1.15`, each layer's `app/middleware` counts too and runs before the project's (see [Layers and modules](../../routing-middleware-reference.md#named-middleware)).

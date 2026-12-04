@@ -1,11 +1,13 @@
 // @ts-check
 
-import { commandExpression, groupInstances, normalizeCommandResult, normalizeSnapshot, parseSignalValue, protocolMismatch, readKindLabel, snapshotExpression, writeLabel } from './protocol.js'
+import { commandExpression, formModeLabel, formOutcomeLabel, groupInstances, normalizeCommandResult, normalizeSnapshot, parseSignalValue, protocolMismatch, readKindLabel, snapshotExpression, writeLabel } from './protocol.js'
 
 /** @typedef {import('./protocol.js').DevtoolsSnapshot} DevtoolsSnapshot */
 /** @typedef {import('./protocol.js').DevtoolsInstance} DevtoolsInstance */
 /** @typedef {import('./protocol.js').DevtoolsHook} DevtoolsHook */
 /** @typedef {import('./protocol.js').DevtoolsCommand} DevtoolsCommand */
+/** @typedef {import('./protocol.js').DevtoolsForm} DevtoolsForm */
+/** @typedef {import('./protocol.js').DevtoolsValue} DevtoolsValue */
 
 // The theme of Chrome DevTools, not only the system's; outside DevTools (tests) the CSS follows the system.
 const themeName = typeof chrome === 'undefined' ? undefined : chrome.devtools?.panels?.themeName
@@ -26,6 +28,9 @@ const detailChildren = required('detail-children')
 const detailStatus = required('detail-status')
 const propsValue = required('props-value')
 const signalsValue = required('signals-value')
+const formsSection = required('forms-section')
+const formList = required('form-list')
+const formCount = required('form-count')
 const highlightButton = /** @type {HTMLButtonElement} */ (required('highlight'))
 const breakpointButton = /** @type {HTMLButtonElement} */ (required('breakpoint'))
 const search = /** @type {HTMLInputElement} */ (required('search'))
@@ -51,6 +56,8 @@ let signature = ''
 let mismatch = null
 /** Estado del editor; el texto escrito no se reemplaza mientras `dirty` sea verdadero. */
 const editor = { instanceId: '', name: '', dirty: false }
+/** Último aviso de una orden de formulario, por instancia y formulario; sobrevive a los repintados. @type {Map<string, { text: string, state: 'ok' | 'error' }>} */
+const formNotes = new Map()
 
 /** Obtiene un elemento obligatorio de la interfaz. */
 function required(/** @type {string} */ id) {
@@ -80,7 +87,7 @@ function evaluate(/** @type {string} */ expression) {
  * Solicita una acción concreta al runtime Meeko.
  * @template {DevtoolsCommand} K
  * @param {K} action
- * @param {Parameters<DevtoolsHook[K]>} args
+ * @param {Parameters<NonNullable<DevtoolsHook[K]>>} args
  */
 async function command(action, args) {
 	const result = normalizeCommandResult(await evaluate(commandExpression(action, args)))
@@ -230,7 +237,156 @@ function renderDetails() {
 	highlightButton.textContent = highlighted ? 'Quitar resaltado' : 'Resaltar DOM'
 	breakpointButton.setAttribute('aria-pressed', String(selected.breakpoint))
 	breakpointButton.textContent = selected.breakpoint ? 'Desactivar breakpoint' : 'Activar breakpoint'
+	renderForms(selected)
 	renderEditor(selected)
+}
+
+/** Texto de un valor primitivo del árbol de un formulario. */
+function primitiveText(/** @type {DevtoolsValue} */ value) {
+	return typeof value === 'string' ? JSON.stringify(value) : String(value)
+}
+
+/** Añade a `line` una etiqueta de texto que no depende sólo del color. */
+function addTag(/** @type {HTMLElement} */ line, /** @type {string} */ text, /** @type {'message' | 'touched' | 'dirty'} */ kind) {
+	const tag = node('span', text, 'tree-tag')
+	tag.dataset.kind = kind
+	line.append(tag)
+}
+
+/** Un nodo del árbol de valores: su ruta, su valor y las marcas de `touched`, `dirty` y mensajes. */
+function valueNode(/** @type {string} */ key, /** @type {DevtoolsValue} */ value, /** @type {string} */ path, /** @type {DevtoolsForm} */ form, /** @type {ReadonlySet<string>} */ touched, /** @type {ReadonlySet<string>} */ dirty) {
+	const item = document.createElement('li')
+	item.dataset.path = path
+	const line = document.createElement('div')
+	line.className = 'tree-line'
+	line.append(node('span', key, 'tree-key'))
+	const branch = value !== null && typeof value === 'object'
+	if (branch) line.append(node('span', Array.isArray(value) ? ` [${value.length}]` : ' {…}', 'tree-kind'))
+	else line.append(node('span', ': ', 'tree-kind'), node('code', primitiveText(value)))
+	if (Object.hasOwn(form.messages, path)) {
+		item.classList.add('has-message')
+		addTag(line, 'mensaje', 'message')
+	}
+	if (touched.has(path)) addTag(line, 'tocado', 'touched')
+	if (dirty.has(path)) addTag(line, 'cambiado', 'dirty')
+	item.append(line)
+	if (branch) {
+		const children = document.createElement('ul')
+		for (const [childKey, child] of Object.entries(value)) children.append(valueNode(childKey, child, `${path}.${childKey}`, form, touched, dirty))
+		if (children.childElementCount > 0) item.append(children)
+	}
+	return item
+}
+
+/** Una línea de mensajes: la ruta y cada texto. */
+function messageItem(/** @type {string} */ path, /** @type {string[]} */ texts) {
+	const item = document.createElement('li')
+	item.append(node('code', path), node('span', texts.join(' · ')))
+	return item
+}
+
+/** Una tarjeta con el estado de un formulario de `useForm` y sus acciones. */
+function renderForm(/** @type {DevtoolsInstance} */ instance, /** @type {DevtoolsForm} */ form) {
+	const card = document.createElement('article')
+	card.className = 'form-card'
+	card.dataset.formId = form.id
+	card.setAttribute('aria-label', `Formulario ${form.label}`)
+	const head = document.createElement('div')
+	head.className = 'form-head'
+	const actions = document.createElement('div')
+	actions.className = 'form-actions'
+	for (const [action, label, done] of /** @type {const} */ ([
+		['validateForm', 'Validar', 'Validación iniciada.'],
+		['resetForm', 'Restablecer', 'Formulario restablecido.'],
+	])) {
+		const button = document.createElement('button')
+		button.textContent = label
+		button.type = 'button'
+		button.dataset.formAction = action
+		button.dataset.formId = form.id
+		button.setAttribute('aria-label', `${label} el formulario ${form.label}`)
+		button.addEventListener('click', async () => {
+			const key = `${instance.id}/${form.id}`
+			try {
+				await command(action, [instance.id, form.id])
+				formNotes.set(key, { text: done, state: 'ok' })
+			} catch (error) {
+				formNotes.set(key, { text: `No se pudo: ${error instanceof Error ? error.message : String(error)}`, state: 'error' })
+			}
+			renderDetails()
+		})
+		actions.append(button)
+	}
+	head.append(node('h4', form.label), node('span', form.id, 'form-id'), actions)
+	card.append(head)
+	const note = formNotes.get(`${instance.id}/${form.id}`)
+	const message = node('p', note?.text ?? '', 'form-note')
+	message.setAttribute('role', note?.state === 'error' ? 'alert' : 'status')
+	if (note) message.dataset.state = note.state
+	card.append(message)
+
+	const yesNo = (/** @type {boolean} */ flag) => (flag ? 'sí' : 'no')
+	const fieldModes = Object.entries(form.fieldValidateOn)
+	/** @type {Array<[string, string]>} */
+	const facts = [
+		['Envíos', String(form.submitCount)],
+		['Validando', yesNo(form.validating)],
+		['Enviando', yesNo(form.submitting)],
+		['Pendiente', yesNo(form.pending)],
+		['Enviado', yesNo(form.submitted)],
+		['Último resultado', formOutcomeLabel(form.lastOutcome)],
+		['Validación', formModeLabel(form.validateOn)],
+	]
+	if (fieldModes.length) facts.push(['Por campo', fieldModes.map(([path, mode]) => `${path}: ${formModeLabel(mode)}`).join(' · ')])
+	if (form.action !== undefined) facts.push(['Acción', form.action])
+	for (const [path, keys] of Object.entries(form.arrays)) facts.push([`Filas de ${path}`, keys.join(', ') || '—'])
+	const list = document.createElement('dl')
+	list.className = 'form-facts'
+	for (const [name, text] of facts) list.append(node('dt', name), node('dd', text))
+	card.append(list)
+
+	card.append(node('h5', 'Mensajes'))
+	const messages = document.createElement('ul')
+	messages.className = 'form-messages'
+	if (form.error !== null) messages.append(messageItem('(formulario)', [form.error]))
+	for (const [path, texts] of Object.entries(form.messages)) messages.append(messageItem(path || '(raíz)', texts))
+	if (!messages.childElementCount) messages.append(node('li', 'Sin mensajes.', 'form-empty'))
+	card.append(messages)
+
+	card.append(node('h5', 'Valores'))
+	const tree = document.createElement('ul')
+	tree.className = 'form-tree'
+	const values = form.values
+	const touched = new Set(form.touched)
+	const dirty = new Set(form.dirty)
+	if (values !== null && typeof values === 'object' && !Array.isArray(values)) {
+		for (const [key, value] of Object.entries(values)) tree.append(valueNode(key, value, key, form, touched, dirty))
+	}
+	if (!tree.childElementCount) tree.append(node('li', 'Sin campos.', 'form-empty'))
+	card.append(tree)
+	return card
+}
+
+/** Muestra los formularios de `useForm` de la instancia seleccionada; sin ellos (o con un runtime anterior a 1.15), la sección se oculta. */
+function renderForms(/** @type {DevtoolsInstance} */ selected) {
+	const forms = selected.forms ?? []
+	formsSection.hidden = forms.length === 0
+	if (forms.length === 0) {
+		formList.replaceChildren()
+		return
+	}
+	const active = document.activeElement
+	const focused = active instanceof HTMLButtonElement && formList.contains(active) ? { id: active.dataset.formId, action: active.dataset.formAction } : undefined
+	formCount.textContent = String(forms.length)
+	formList.replaceChildren(...forms.map((form) => renderForm(selected, form)))
+	if (focused) {
+		for (const button of formList.querySelectorAll('button[data-form-action]')) {
+			if (button instanceof HTMLButtonElement && button.dataset.formId === focused.id && button.dataset.formAction === focused.action) {
+				button.focus({ preventScroll: true })
+				break
+			}
+		}
+	}
 }
 
 /** Sincroniza el editor con la instancia seleccionada sin pisar el texto que el usuario está escribiendo. */

@@ -472,11 +472,12 @@ function scrollToFragment(browser: Window, url: URL, toTop: boolean): void {
 
 /**
  * `createNavigator` plus an optional renderer for URLs without a route. Without
- * it such URLs are left to the browser, as `createNavigator` does.
+ * it such URLs are left to the browser, as `createNavigator` does. `hydratedLayouts` are those of
+ * a document hydrated as another route than its URL's, such as a static client shell.
  */
-export function createAppNavigator(routes: readonly RouteRecord[], render: (context: AppNavigationContext) => Promise<void | boolean> | void | boolean, browser: Window = window, onError?: (error: unknown) => void, unmatched?: UnmatchedNavigation, onSameDocument?: (url: URL) => void): Navigator {
+export function createAppNavigator(routes: readonly RouteRecord[], render: (context: AppNavigationContext) => Promise<void | boolean> | void | boolean, browser: Window = window, onError?: (error: unknown) => void, unmatched?: UnmatchedNavigation, onSameDocument?: (url: URL) => void, hydratedLayouts?: readonly string[]): Navigator {
 	const initial = matchRoute(routes, browser.location.pathname)
-	let currentLayouts: readonly string[] | undefined = initial && !unmatched?.hydrated ? initial.route.layouts : unmatched?.layouts
+	let currentLayouts: readonly string[] | undefined = hydratedLayouts ?? (initial && !unmatched?.hydrated ? initial.route.layouts : unmatched?.layouts)
 	let currentUrl = browser.location.href
 	let pending: AbortController | undefined
 	let disposed = false

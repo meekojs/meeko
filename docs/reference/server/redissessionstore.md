@@ -17,6 +17,8 @@ related:
   - docs/framework.md#sesiones-sin-configuración
   - docs/framework.md#redis-mediante-la-api-rest-de-upstash
   - docs/framework.md#límite-de-peticiones-ratelimit
+  - docs/framework-auth.md#sesiones-de-un-usuario
+  - docs/framework-auth.md#cierre-por-inactividad
 ---
 
 `RedisSessionStore` guarda cada sesión en Redis con su caducidad (`PX`) y un índice por familia que localiza la sesión activa. `set`, `replace`, `revokeFamily` y `rateLimit` son scripts Lua atómicos, así que varias instancias comparten sesiones, revocaciones y límites sin carreras. Con un `subscriber`, recibe las revocaciones que cualquier instancia publica y aborta en el acto las peticiones y los sockets de esa familia.
@@ -30,7 +32,7 @@ Es el store que Meeko crea sin configuración en producción con `MEEKO_REDIS_UR
 ```ts
 // server/runtime.ts
 import { createClient } from "redis";
-import { defineServerRuntime, RedisSessionStore, SessionManager } from "@meekojs/meeko/server";
+import { RedisSessionStore, SessionManager } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(async ({ env, production, prerendering }) => {
   const redis = createClient({ url: env.MEEKO_REDIS_URL });
@@ -58,14 +60,15 @@ export default defineServerRuntime(async ({ env, production, prerendering }) => 
 
 ## Valor devuelto
 
-Un `SessionStore` persistente (`persistent: true`) con `replace`, `revokeFamily` y `rateLimit`, y `subscribeRevocations` sólo si recibe `subscriber`. Las claves que escribe:
+Un `SessionStore` persistente (`persistent: true`) con `replace`, `revokeFamily` y `rateLimit`, desde `1.15` `listSubject`, `revokeSubject`, `trimSubject` y `touch`, y `subscribeRevocations` sólo si recibe `subscriber`. Las claves que escribe:
 
-| Clave                         | Contenido                                                                                                       |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `<prefix><id>`                | El registro de la sesión en JSON, con `PX` igual a lo que le queda de vida.                                     |
-| `<prefix>family:<familyId>`   | El ID activo de la familia, con el mismo `PX`.                                                                  |
-| `<prefix>ratelimit:<resumen>` | El contador de una ventana de `rateLimit`; la clave es un SHA-256 de la ruta y el sujeto, nunca la IP en claro. |
-| `<prefix>revoked`             | Canal pub/sub en el que `revokeFamily` publica el `familyId` en la misma operación atómica que borra la sesión. |
+| Clave                         | Contenido                                                                                                                                                      |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<prefix><id>`                | El registro de la sesión en JSON, con `PX` igual a lo que le queda de vida.                                                                                    |
+| `<prefix>family:<familyId>`   | El ID activo de la familia, con el mismo `PX`.                                                                                                                 |
+| `<prefix>subject:<resumen>`   | Desde `1.15`. Conjunto con los `familyId` de un usuario; la clave es el SHA-256 del `subject`, nunca el usuario en claro. Vive tanto como su sesión más larga. |
+| `<prefix>ratelimit:<resumen>` | El contador de una ventana de `rateLimit`; la clave es un SHA-256 de la ruta y el sujeto, nunca la IP en claro.                                                |
+| `<prefix>revoked`             | Canal pub/sub en el que `revokeFamily` publica el `familyId` en la misma operación atómica que borra la sesión.                                                |
 
 ## Ejemplos
 
@@ -76,7 +79,7 @@ Un `SessionStore` persistente (`persistent: true`) con `replace`, `revokeFamily`
 ```ts
 // server/runtime.ts
 import { createClient } from "redis";
-import { defineServerRuntime, RedisSessionStore, RedisSocketPubSub, SessionManager } from "@meekojs/meeko/server";
+import { RedisSessionStore, RedisSocketPubSub, SessionManager } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(async ({ env, production, prerendering }) => {
   const redis = createClient({ url: env.MEEKO_REDIS_URL });
@@ -197,4 +200,6 @@ npm install redis && npm run build && MEEKO_REDIS_URL=rediss://… npm start
 - **Registros antiguos.** Los registros sin `familyId` (anteriores a la revocación por familia) siguen siendo legibles y reciben una familia en la primera rotación.
 - **Avisos falsificables.** Cualquiera con permiso `PUBLISH` sobre el Redis puede publicar un `familyId` en `<prefix>revoked`: no concede acceso, pero aborta peticiones y cierra sockets de esa familia. Restrinja ese canal con ACL.
 - **Suscriptor desconectado.** Redis pub/sub no guarda mensajes: una revocación publicada mientras el `subscriber` de una instancia está caído no llega a ella. El borrado sí es atómico, así que la siguiente lectura la detecta; use `session.verify()` antes de efectos irreversibles.
+- **Sesiones de un usuario.** Los scripts de creación y rotación añaden la familia al índice del usuario en la misma operación y quitan las familias que ya terminaron de una muestra de 16, para acotar el trabajo de cada escritura; `revokeSubject` borra todas las sesiones del usuario y publica cada familia en `<prefix>revoked` en un único script, atómico frente a los inicios de sesión y rotaciones concurrentes. Un registro que el decodificador JSON de Lua no puede leer (un escape de _surrogate_ suelto o más de 1000 niveles) se revoca igualmente (_fail closed_), nunca se quita del índice sin revocarlo. `trimSubject` aplica `maxSessionsPerSubject` en otro único script, que revoca primero un registro ilegible y después los de actividad más antigua. Los scripts usan varias claves sin _hash tags_: no admite Redis Cluster.
+- **Inactividad.** `touch` guarda `lastSeenAt` con una comparación e intercambio sobre el JSON (Lua no lo vuelve a codificar) y acorta el `PX` de la sesión y de su familia a `min(vida restante, idleMs)`: Redis borra por sí mismo una sesión inactiva, sin aviso a las demás instancias.
 - **Cierre.** El store no cierra el cliente salvo con `closeClient`; cierre `client` y `subscriber` en `close` de `server/runtime.ts`.

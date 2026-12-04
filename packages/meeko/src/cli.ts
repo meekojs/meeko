@@ -253,7 +253,7 @@ if (problem !== undefined) {
 			else {
 				const requested = adapter === undefined ? undefined : assertBuildAdapter(adapter)
 				warnLegacyLayerEntries(root, await loadCheckedMeekoConfig(root))
-				writeDiagnostics(await checkFrameworkProject(root))
+				writeDiagnostics(await checkFrameworkProject(root, { adapter: requested }))
 				const result = await buildProject(root, requested === undefined ? {} : { adapter: requested })
 				process.stdout.write(`${result.output}\n`)
 			}

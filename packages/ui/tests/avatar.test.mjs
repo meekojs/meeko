@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import test from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -10,6 +10,7 @@ import { avatarInitials } from '../dist/app/utils/avatar.js'
 import { uiDefaultsKey } from '../dist/app/utils/defaults.js'
 import { icons } from '../dist/app/utils/icons.js'
 import { validateDefaults } from '../dist/defaults.js'
+import { readComponent, relink } from './helpers/ui-source.mjs'
 
 /** Compila el componente real y una página con `template`, y la pinta en SSR con los `ui.defaults` dados. */
 async function render(context, template, { defaults } = {}) {
@@ -22,11 +23,10 @@ async function render(context, template, { defaults } = {}) {
 		const code = compile(source, `${directory}/${file}.meeko`)
 			.code.replaceAll('from "@meekojs/meeko/internal"', `from ${runtime('internal.js')}`)
 			.replaceAll('from "@meekojs/meeko"', `from ${runtime('index.js')}`)
-			.replace(/from ["']\.\/(\w+)\.meeko["']/g, 'from "./$1.ts"')
-			.replace(/from ["'](?:\.\.\/)+(utils|theme(?:\/components)?)\/([\w-]+)["']/g, (_, folder, utility) => `from ${JSON.stringify(new URL(`../dist/app/${folder}/${utility}.js`, import.meta.url).href)}`)
+			.replace(/from ["'](\.[^"']*)["']/g, (_, specifier) => relink(specifier, file))
 		await writeFile(`${directory}/${file}.ts`, code)
 	}
-	await write('Avatar', await readFile(new URL('../src/app/components/Avatar.meeko', import.meta.url), 'utf8'))
+	await write('Avatar', await readComponent('Avatar'))
 	await write('Page', `<script lang="ts">import * as UIAvatar from "./Avatar.meeko"</script><template>${template}</template>`)
 	const page = await import(pathToFileURL(`${directory}/Page.ts`).href)
 	return createRoot(() => {
@@ -63,7 +63,7 @@ test('UIAvatar without src paints the initials as an image named by name, with t
 	assert.equal(box.attributes.role, 'img')
 	assert.equal(box.attributes['aria-label'], 'Ana Pérez')
 	assert.equal(box.attributes['aria-hidden'], undefined)
-	for (const name of ['size-(--ui-avatar-size-md)', 'text-(length:--ui-avatar-font-size-md)', 'rounded-full', 'bg-primary-3', 'text-primary-11']) assert.ok(box.classes.includes(name), name)
+	for (const name of ['size-(--ui-avatar-size-md)', 'text-(length:--ui-avatar-font-size-md)', 'rounded-full', 'bg-tone-3', 'text-tone-11', 'tone-primary']) assert.ok(box.classes.includes(name), name)
 	assert.ok(!box.classes.some((name) => name.startsWith('not-disabled:')), 'an avatar does not react to the pointer')
 	assert.match(html, /<span[^>]*>AP<\/span>$/)
 	assert.doesNotMatch(html, /<img|<svg|undefined/)
@@ -73,8 +73,8 @@ test('UIAvatar of an email shows one letter; label wins as the accessible name; 
 	const html = await render(context, '<UIAvatar name="ana@example.com" label="Tu cuenta" size="sm" radius="md" variant="solid" color="success" class="mine" bind:ui="{ base: \'my-base\' }" />')
 	const box = element(html, 'span')
 	assert.equal(box.attributes['aria-label'], 'Tu cuenta')
-	for (const name of ['size-(--ui-avatar-size-sm)', 'rounded-md', 'bg-success-9', 'text-success-contrast', 'my-base', 'mine']) assert.ok(box.classes.includes(name), name)
-	for (const name of ['rounded-full', 'bg-primary-3']) assert.ok(!box.classes.includes(name), name)
+	for (const name of ['size-(--ui-avatar-size-sm)', 'rounded-md', 'bg-tone-9', 'text-tone-contrast', 'tone-success', 'my-base', 'mine']) assert.ok(box.classes.includes(name), name)
+	for (const name of ['rounded-full', 'bg-tone-3', 'tone-primary']) assert.ok(!box.classes.includes(name), name)
 	assert.match(html, />A<\/span>$/)
 })
 
@@ -130,12 +130,12 @@ test('ui.defaults.avatar gives size, radius, variant, color, class and ui; the i
 	validateDefaults(defaults)
 	const themed = await render(context, '<UIAvatar />', { defaults })
 	const box = element(themed, 'span')
-	for (const name of ['size-(--ui-avatar-size-lg)', 'rounded-md', 'bg-neutral-2', 'border-neutral-6', 'app-avatar']) assert.ok(box.classes.includes(name), name)
+	for (const name of ['size-(--ui-avatar-size-lg)', 'rounded-md', 'bg-tone-2', 'border-tone-6', 'tone-neutral', 'app-avatar']) assert.ok(box.classes.includes(name), name)
 	assert.ok(element(themed, 'svg').classes.includes('app-glyph'))
 	const own = await render(context, '<UIAvatar name="Ana" size="sm" radius="full" color="danger" />', { defaults })
 	assert.ok(element(own, 'span').classes.includes('size-(--ui-avatar-size-sm)'))
 	assert.ok(element(own, 'span').classes.includes('rounded-full'))
-	assert.ok(element(own, 'span').classes.includes('bg-danger-2'), 'the color of the instance with the variant of ui.defaults')
+	assert.ok(element(own, 'span').classes.includes('bg-tone-2') && element(own, 'span').classes.includes('tone-danger'), 'the color of the instance with the variant of ui.defaults')
 	assert.throws(() => validateDefaults({ avatar: { shape: 'rounded' } }), /unknown option defaults\.avatar\.shape/)
 	assert.throws(() => validateDefaults({ avatar: { size: 'xl' } }), /invalid defaults\.avatar\.size/)
 	assert.throws(() => validateDefaults({ avatar: { ui: { initials: 'x' } } }), /unknown slot initials in defaults\.avatar\.ui/)

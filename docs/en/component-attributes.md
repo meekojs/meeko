@@ -51,6 +51,8 @@ Since `1.10`, `bind:class` accepts the values of `clsx`: a text or a number, a `
 </article>
 ```
 
+Since `1.15`, SSR still writes `style` as one attribute and hydration compares it as text, but afterwards Meeko applies `bind:style`, and the `style` key of `bind="obj"`, property by property through CSSOM, as Vue does: on each change it compares the previous declarations with the new ones, removes the ones that disappear with `removeProperty` and writes the ones that change with `setProperty`, keeping their `!important`. A property that other code writes on the same element (`element.style.setProperty('--offset', '8px')`) survives a change of the value unless the expression writes that same property; when no inline declaration is left, the attribute goes away. Under a strict CSP (`style-src` without `'unsafe-inline'`), the browser keeps the SSR attribute without applying it: on hydration, if the element has no declarations, Meeko applies those of the value through CSSOM, which the CSP does not block, so dynamic styles work as soon as the page hydrates. Static declarations written beside `bind:style` are part of the same value and are applied too; a static `style` without `bind:style` stays blocked. Up to `1.14`, each change rewrote the whole attribute: it erased the properties written through CSSOM and a strict CSP blocked it.
+
 Before `1.8`, SSR wrote `class` twice (`class="card" class="is-open"`): the browser kept the first and hydration failed with a mismatch.
 
 ## Bulk attributes with `bind`

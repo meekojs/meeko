@@ -5,13 +5,14 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 
 import { startDevServer } from '../../../scripts/test-support/dev-server.ts'
-import { chooseOption } from './helpers/demo.mjs'
+import { chooseOption, prepareDemo } from './helpers/demo.mjs'
 
 const demo = fileURLToPath(new URL('../../../apps/ui/', import.meta.url))
 const output = fileURLToPath(new URL('../.meeko/', import.meta.url))
 
 test('UICard hydrates snippets, changes variant and color and supports both themes and mobile', { timeout: 90_000 }, async (context) => {
 	const cli = fileURLToPath(new URL('../../meeko/dist/cli.js', import.meta.url))
+	await prepareDemo()
 	const { origin, stop } = await startDevServer({ root: demo, cli, path: '/cards', startupTimeout: 30_000 })
 	context.after(stop)
 	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
@@ -36,7 +37,7 @@ test('UICard hydrates snippets, changes variant and color and supports both them
 	assert.match(await card.getByRole('status').innerText(), /1/)
 	const styles = {}
 	// The treatment and the color are two selects: each pair paints the root with the classes of the catalog.
-	const backgrounds = { surface: 'bg-surface', soft: 'bg-control-hover', solid: 'bg-neutral-9', glass: 'bg-gray-a3', plain: null }
+	const backgrounds = { surface: 'bg-ui-surface', soft: 'bg-ui-control-hover', solid: 'bg-tone-9', glass: 'bg-gray-a3', plain: null }
 	for (const variant of Object.keys(backgrounds)) {
 		await chooseOption(page, page.getByLabel('Variante', { exact: true }), variant)
 		const classes = (await card.getAttribute('class')).split(' ')
@@ -49,7 +50,11 @@ test('UICard hydrates snippets, changes variant and color and supports both them
 	}
 	await chooseOption(page, page.getByLabel('Variante', { exact: true }), 'solid')
 	await chooseOption(page, page.getByLabel('Color', { exact: true }), 'primary')
-	assert.ok((await card.getAttribute('class')).split(' ').includes('bg-primary-9'), 'solid primary')
+	const primary = (await card.getAttribute('class')).split(' ')
+	assert.ok(
+		['tone-primary', 'bg-tone-9', 'ui-paint-solid'].every((name) => primary.includes(name)),
+		'solid primary',
+	)
 	styles.primary = await card.evaluate((element) => globalThis.getComputedStyle(element).backgroundColor)
 	assert.notEqual(styles.primary, styles.solid.background, 'the color changes the solid')
 	assert.notEqual(styles.surface.background, styles.soft.background)
@@ -66,7 +71,7 @@ test('UICard hydrates snippets, changes variant and color and supports both them
 	assert.equal(await card.evaluate((element) => globalThis.getComputedStyle(element).backgroundColor), styles.surface.background, 'no hover state')
 	// The reading styles of the page's <UIProse> stop at the card: on a solid, the text must still be the card's.
 	const solidText = await page
-		.locator('section[class~="bg-primary-9"]')
+		.locator('section[class~="tone-primary"][class~="ui-paint-solid"]')
 		.last()
 		.evaluate((element) => {
 			const color = (selector) => globalThis.getComputedStyle(element.querySelector(selector)).color
@@ -103,6 +108,7 @@ const actionsLayout = (card) =>
 
 test('UICard actionsWrap="auto" moves the actions under the title in a narrow card, not by the window', { timeout: 90_000 }, async (context) => {
 	const cli = fileURLToPath(new URL('../../meeko/dist/cli.js', import.meta.url))
+	await prepareDemo()
 	const { origin, stop } = await startDevServer({ root: demo, cli, path: '/cards', startupTimeout: 30_000 })
 	context.after(stop)
 	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })

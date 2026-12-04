@@ -1,0 +1,82 @@
+{
+	"href": {
+		"es": "URL del detalle; pinta un `<a>` con su texto propio.",
+		"en": "URL of the detail; renders an `<a>` with its own text."
+	},
+	"to": {
+		"es": "Ruta de la aplicación a la que navega con `<MeekoLink>`, tipada con las rutas del proyecto; sin `to`, `href`.",
+		"en": "Route of the application it navigates to with `<MeekoLink>`, typed with the routes of the project; without `to`, `href`."
+	},
+	"params": {
+		"es": "Parámetros de la ruta dinámica (`/users/[id]`); obligatorios cuando los tiene.",
+		"en": "Params of the dynamic route (`/users/[id]`); required when it has them."
+	},
+	"search": {
+		"es": "Parámetros de búsqueda de la ruta (`?tab=actividad`), tipados con los que declara.",
+		"en": "Search params of the route (`?tab=activity`), typed with the ones it declares."
+	},
+	"resolve": {
+		"es": "Si el `href` pasa por los resolvedores de enlaces de la aplicación; `true` por defecto.",
+		"en": "Whether the `href` goes through the link resolvers of the application; `true` by default."
+	},
+	"target": {
+		"es": "Dónde se abre el enlace. Con `\"_blank\"` y sin `rel`, añade `rel=\"noopener noreferrer\"`.",
+		"en": "Where the link opens. With `\"_blank\"` and no `rel`, it adds `rel=\"noopener noreferrer\"`."
+	},
+	"rel": {
+		"es": "Relación con el destino; gana sobre el valor por defecto de `target=\"_blank\"`.",
+		"en": "Relationship with the destination; wins over the default value of `target=\"_blank\"`."
+	},
+	"linkLabel": {
+		"es": "Texto del enlace. Sin él, el mensaje `stat.link` («Ver detalle»), y su nombre accesible añade la etiqueta del dato (`stat.linkName`: «Ver detalle: Visitas»), para que se distinga en la lista de enlaces. Un texto propio es el nombre tal cual: hazlo distinguible, como «Ver todas las visitas».",
+		"en": "Text of the link. Without it, the `stat.link` message (\"View details\"), and its accessible name adds the label of the figure (`stat.linkName`: \"View details: Visits\"), so it can be told apart in the list of links. A text of your own is the name as it is: make it distinguishable, such as \"See all the visits\"."
+	},
+	"label": {
+		"es": "Nombre del dato. El snippet `label` sustituye su texto en pantalla (por ejemplo, con un icono); el nombre sigue sirviendo para el enlace y el sparkline.",
+		"en": "Name of the figure. The `label` snippet replaces its text on screen (for example, with an icon); the name still serves for the link and the sparkline."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	},
+	"value": {
+		"es": "Valor presentado por la aplicación; el snippet `value` lo sustituye.",
+		"en": "Value presented by the application; the `value` snippet replaces it."
+	},
+	"good": {
+		"es": "Qué dirección es buena: `\"up\"` (por defecto) o `\"down\"`, como en un tiempo de respuesta. Con la dirección de `change` da el tono: la buena, de éxito; la otra, de peligro; sin cambio, neutro.",
+		"en": "Which direction is good: `\"up\"` (default) or `\"down\"`, as in a response time. With the direction of `change` it gives the tone: the good one, success; the other, danger; no change, neutral."
+	},
+	"detail": {
+		"es": "Contexto del valor; el snippet `detail` lo sustituye.",
+		"en": "Context of the value; the `detail` snippet replaces it."
+	},
+	"hint": {
+		"es": "Ayuda junto a la etiqueta: un `UIHint` (ⓘ) con este texto, que se abre con el puntero, el foco o al pulsarlo. Su clase extra va en `ui.hint`.",
+		"en": "Help next to the label: a `UIHint` (ⓘ) with this text, which opens with the pointer, with focus or when pressed. Its extra class goes in `ui.hint`."
+	},
+	"change": {
+		"es": "Variación del valor. Un número se formatea con `Intl.NumberFormat` en el idioma del documento, con signo y según `changeFormat`: `12.5` es «+12,5 %». Un texto ya formateado se pinta tal cual, y su signo inicial da la dirección (`-` o `−` baja, `+` o cualquier cifra distinta de cero sube); si no basta, usa `changeDirection`. Pinta una flecha y un texto accesible («Sube 12,5 %»).",
+		"en": "Change of the value. A number is formatted with `Intl.NumberFormat` in the language of the document, with its sign and according to `changeFormat`: `12.5` is \"+12.5%\". An already formatted text is painted as it is, and its leading sign gives the direction (`-` or `−` goes down, `+` or any non-zero digit goes up); if that is not enough, use `changeDirection`. It paints an arrow and an accessible text (\"Up 12.5%\")."
+	},
+	"period": {
+		"es": "Periodo de la comparación, tras la variación: «frente a los 30 días anteriores».",
+		"en": "Period of the comparison, after the change: \"vs. the previous 30 days\"."
+	},
+	"trend": {
+		"es": "Serie para un `<UISparkline>` junto al valor, de la más antigua a la más reciente. Toma el tono de `change` (sin él, el de acento) y su resumen accesible.",
+		"en": "Series for a `<UISparkline>` next to the value, from the oldest to the most recent. It takes the tone of `change` (without it, the accent) and its accessible summary."
+	},
+	"changeFormat": {
+		"es": "Cómo se formatea un `change` numérico: `\"percent\"` (por defecto), en puntos porcentuales sobre 100 (`12.5` es «12,5 %»), o `\"number\"`, el número tal cual.",
+		"en": "How a numeric `change` is formatted: `\"percent\"` (default), in percentage points out of 100 (`12.5` is \"12.5%\"), or `\"number\"`, the number as it is."
+	},
+	"changeDirection": {
+		"es": "Dirección de la variación cuando su signo no la dice, como en un texto sin signo; gana sobre el signo.",
+		"en": "Direction of the change when its sign does not say it, as in a text without a sign; wins over the sign."
+	},
+	"trendLabel": {
+		"es": "Nombre accesible del sparkline, en lugar del resumen del mensaje `sparkline.label`.",
+		"en": "Accessible name of the sparkline, instead of the summary of the `sparkline.label` message."
+	}
+}

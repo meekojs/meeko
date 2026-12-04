@@ -9,7 +9,7 @@ related:
   - "@meekojs/meeko/password#hashPassword"
   - "@meekojs/meeko/password#verifyPassword"
   - docs/framework.md#contraseñas
-source-hash: a1fde3bc6704f3f5f1dd90dc6759b12bae7b3147b8d9e0c9be608aeab1ab4849
+source-hash: 4d70f736b6e560cee200981cc2948b75778dc50065c28eaf2cfb154affe0b459
 ---
 
 `needsRehash(hash)` tells you whether a stored hash needs recalculating with the current `hashPassword` parameters: its cost (N, r, p), salt or key is smaller than the current values, or its format is invalid. It is synchronous and does not calculate any hash.
@@ -52,9 +52,7 @@ if (await verifyPassword(input.password, user.passwordHash) && needsRehash(user.
 
 ```ts
 // server/rpc/auth/login.ts
-import { ApiError, defineRpc } from "@meekojs/meeko/server";
 import { hashPassword, needsRehash, verifyPassword } from "@meekojs/meeko/password";
-import { loginInput, loginOutput } from "../../../shared/schemas/auth";
 
 export default defineRpc({
   input: loginInput,

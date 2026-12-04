@@ -1,0 +1,42 @@
+<script lang="ts">
+	// The dialog of `useModal().confirm()`: a <UIModal> with its title, its description and two actions, connected to
+	// its own instance like a modal of the application, so Esc, the backdrop, the close button and the relay of the
+	// host settle it through the manager. Only the accepting button resolves `true`; the manager decides once. The
+	// native <dialog> moves the focus to the `autofocus` button when it opens: Cancel for a destructive action.
+	import type { ModalConfirmInstance } from '../../Modal/types'
+
+	import { provideModalInstance } from '../../../composables/useModal'
+	import { uiMessages } from '../../../utils/messages'
+	import * as Button from '../../Button/Index.meeko'
+	import * as Modal from '../../Modal/Index.meeko'
+
+	const props = defineProps<{ instance: ModalConfirmInstance }>()
+
+	const modal = provideModalInstance(props.instance.id)
+	const text = uiMessages().modal
+	const options = props.instance.options
+	const danger = options.color === 'danger'
+</script>
+
+<template>
+	<Modal
+		bind:title="options.title"
+		bind:description="options.description"
+		bind:size="options.size ?? 'sm'"
+		bind:surface="options.surface"
+	>
+		<snippet name="footer">
+			<Button
+				variant="surface"
+				color="neutral"
+				bind:autofocus="danger"
+				on:click="() => modal.close(false)"
+				>{options.cancelLabel ?? text.cancel}</Button><Button
+				bind:color="options.color ?? 'primary'"
+				bind:autofocus="!danger"
+				on:click="() => modal.close(true)"
+				>{options.confirmLabel ?? text.confirm}</Button
+			>
+		</snippet>
+	</Modal>
+</template>

@@ -13,7 +13,7 @@ related:
   - docs/framework.md#build-despliegue-y-verificación
   - docs/framework.md#sesiones-sin-configuración
   - docs/framework.md#csp-y-cabeceras-en-los-adaptadores-con-servidor
-source-hash: eb7a059992b846304a24d1480d2bf3b0b24b0bf09c748102b72857285af0ba37
+source-hash: ebd7650b53516afc45403d7b3a1dcb7701e64045a48dd79606f523d9ce66c278
 ---
 
 `meeko start` imports `.meeko/output/node/index.mjs`, the server written by [`meeko build`](/en/docs/reference/meeko-build) with the `node` adapter, and starts it: SSR, API, RPC, Socket, files from `client/` and pages from `prerender/`, with sessions, graceful shutdown and, since `1.7`, the CSP and headers from `server`. It does not compile anything or read `app/`, `server/` or `meeko.config.ts`: it serves the build as written.
@@ -105,7 +105,7 @@ console.log(server.url);
 ```ts
 // server/runtime.ts
 import { createClient } from "redis";
-import { defineServerRuntime, RedisSessionStore, SessionManager } from "@meekojs/meeko/server";
+import { RedisSessionStore, SessionManager } from "@meekojs/meeko/server";
 
 export default defineServerRuntime(async ({ env, production, prerendering }) => {
   const redis = createClient({ url: env.REDIS_URL });

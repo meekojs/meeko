@@ -340,7 +340,24 @@ function validateSharedGraph(file: string, root: string, sharedRoot: string, opt
 	visit(ast)
 }
 
-function shapeFor(endpoint: ApiEndpoint | RpcEndpoint, checker: ts.TypeChecker, program: ts.Program, root: string, options: ts.CompilerOptions, outputDir: string, read: ReadSource, composed: Map<string, string>): { type: string; contentType?: 'response' } {
+/** What a native `<form method="post">` needs from an API route that declares `form`. */
+interface FormActionShape {
+	readonly body: string
+	readonly result: string
+	readonly files: boolean
+}
+
+/**
+ * The `form` option of an API definition, read statically: present and not the literal `false`
+ * means the route accepts native forms, and `files` is true only for `form: { files: true }`.
+ */
+function formOption(expression: ts.Expression | undefined): { readonly files: boolean } | undefined {
+	if (!expression || expression.kind === ts.SyntaxKind.FalseKeyword) return undefined
+	const files = ts.isObjectLiteralExpression(expression) ? objectProperty(expression, 'files') : undefined
+	return { files: files?.kind === ts.SyntaxKind.TrueKeyword }
+}
+
+function shapeFor(endpoint: ApiEndpoint | RpcEndpoint, checker: ts.TypeChecker, program: ts.Program, root: string, options: ts.CompilerOptions, outputDir: string, read: ReadSource, composed: Map<string, string>): { type: string; contentType?: 'response'; form?: FormActionShape } {
 	const file = program.getSourceFile(endpoint.file)
 	if (!file) throw new Error(`No se encuentra el handler: ${endpoint.file}`)
 	const sharedRoot = join(root, 'shared')
@@ -383,9 +400,13 @@ function shapeFor(endpoint: ApiEndpoint | RpcEndpoint, checker: ts.TypeChecker, 
 	if (!responseType && !noContent && !response) throw new Error(`${file.fileName}: la API requiere un schema público response`)
 	if (endpoint.pathname.includes('[') && !params) throw new Error(`${file.fileName}: una ruta de API dinámica requiere un schema público params`)
 	const output = responseType ? 'Response' : noContent ? 'undefined' : `__Output<${response}>`
+	const bodyType = body ? `__Input<${body}>` : 'undefined'
+	// A `<form>` only sends GET or POST and GET has no body, so only POST routes are form actions.
+	const form = endpoint.kind === 'api' && endpoint.method === 'POST' ? formOption(objectProperty(contract, 'form')) : undefined
 	return {
-		type: `import("@meekojs/meeko/framework").ApiOperation<${params ? `__Input<${params}>` : 'undefined'}, ${query ? `__Input<${query}>` : 'undefined'}, ${body ? `__Input<${body}>` : 'undefined'}, ${output}>`,
+		type: `import("@meekojs/meeko/framework").ApiOperation<${params ? `__Input<${params}>` : 'undefined'}, ${query ? `__Input<${query}>` : 'undefined'}, ${bodyType}, ${output}>`,
 		...(responseType ? { contentType: 'response' as const } : {}),
+		...(form ? { form: { body: bodyType, result: output, files: form.files } } : {}),
 	}
 }
 
@@ -434,6 +455,22 @@ function dataKeysDeclaration(api: readonly ApiEndpoint[], rpc: readonly RpcEndpo
 	return ['declare module "@meekojs/meeko/framework" {', '  interface GeneratedDataKeys {', ...keys.map((key) => `    ${JSON.stringify(key)}: true;`), '  }', '}']
 }
 
+/**
+ * The routes that accept a native form (`GeneratedFormActions`), by pathname with the dynamic
+ * segments in brackets, for the type of `useForm({ action })`.
+ */
+function formActionsDeclaration(api: readonly { readonly endpoint: ApiEndpoint; readonly shape: { readonly form?: FormActionShape } }[]): string[] {
+	const actions = api.filter((entry): entry is typeof entry & { shape: { form: FormActionShape } } => entry.shape.form !== undefined).sort((a, b) => (a.endpoint.pathname < b.endpoint.pathname ? -1 : a.endpoint.pathname > b.endpoint.pathname ? 1 : 0))
+	if (!actions.length) return []
+	return [
+		'declare module "@meekojs/meeko/framework" {',
+		'  interface GeneratedFormActions {',
+		...actions.map(({ endpoint, shape }) => `    ${JSON.stringify(endpoint.pathname)}: { body: ${shape.form.body}; result: ${shape.form.result}; files: ${shape.form.files} };`),
+		'  }',
+		'}',
+	]
+}
+
 /** Generate public API/RPC declarations without importing handler modules. */
 export async function generateServerContracts(projectRoot: string): Promise<GeneratedServerContracts> {
 	const root = resolve(projectRoot)
@@ -479,6 +516,7 @@ export async function generateServerContracts(projectRoot: string): Promise<Gene
 		...rpc.map(({ endpoint, shape }) => `  ${JSON.stringify(endpoint.id)}: ${shape.type};`),
 		'};',
 		...dataKeysDeclaration(discovered.api, discovered.rpc),
+		...formActionsDeclaration(api),
 		'',
 	]
 	await mkdir(outputDir, { recursive: true })

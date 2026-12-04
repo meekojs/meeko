@@ -55,7 +55,7 @@ Un `Response` con `content-type: application/json; charset=utf-8` y `x-request-i
 
 ```ts
 // server/middleware/05-api-key.ts
-import { ApiError, defineServerMiddleware, errorResponse } from "@meekojs/meeko/server";
+import { errorResponse } from "@meekojs/meeko/server";
 
 export default defineServerMiddleware(async (request, next) => {
   const { pathname } = new URL(request.url);

@@ -234,7 +234,7 @@ test("SSR renders the named layout with the page's layoutProps and hydrates them
 	const { modules, cleanup } = await loadModules()
 	try {
 		const { root, html, errors } = await boot(modules, 'https://example.test/a')
-		assert.match(html, /<header class="title">(?:<!--[^>]*-->)?Conexiones/)
+		assert.match(html, /<header class="title"(?: data-meeko="\d+")?>(?:<!--[^>]*-->)?Conexiones/)
 		assert.match(html, /<p class="alert">Alerta<\/p>/)
 		assert.match(html, /"layoutProps":\{"title":"Conexiones","showAlert":true\}/)
 		assert.equal(text(root, '.title'), 'Conexiones')
@@ -333,7 +333,7 @@ test('export const layoutProps reaches the layout once: in SSR, hydration and a 
 	const { modules, cleanup } = await loadModules()
 	try {
 		const { root, html, app, errors } = await boot(modules, 'https://example.test/exported')
-		assert.match(html, /<header class="title">(?:<!--[^>]*-->)?Sólo para el layout/)
+		assert.match(html, /<header class="title"(?: data-meeko="\d+")?>(?:<!--[^>]*-->)?Sólo para el layout/)
 		const payload = JSON.parse(/<script[^>]*id="meeko-payload"[^>]*>(.*?)<\/script>/s.exec(html)![1]!) as { props: { data: unknown }; layoutProps: unknown }
 		assert.deepEqual(payload.props.data, { doc: 'cuerpo' })
 		assert.deepEqual(payload.layoutProps, { title: 'Sólo para el layout' })
@@ -403,8 +403,8 @@ test('what a page writes during SSR is in the HTML from the first byte and hydra
 	try {
 		const { root, html, errors } = await boot(modules, 'https://example.test/writer')
 		// The header renders before the page: a second render applies the page's write.
-		assert.match(html, /<header class="title">(?:<!--[^>]*-->)?Escrito/)
-		assert.match(html, /<footer class="footer">(?:<!--[^>]*-->)?Escrito/)
+		assert.match(html, /<header class="title"(?: data-meeko="\d+")?>(?:<!--[^>]*-->)?Escrito/)
+		assert.match(html, /<footer class="footer"(?: data-meeko="\d+")?>(?:<!--[^>]*-->)?Escrito/)
 		assert.match(html.replace(/<!--[^>]*-->/g, ''), /writer:dashboard:Escrito/)
 		assert.match(html, /"layoutProps":\{"title":"Escrito"\}/)
 		assert.equal(text(root, '.title'), 'Escrito')
@@ -425,7 +425,7 @@ test("an undefined layout prop takes the layout's default, and one that is not J
 		// useLayout().set() with an undefined value in SSR: the group's title gives way to the default.
 		const written = await boot(modules, 'https://example.test/unset')
 		assert.equal(written.response.status, 200)
-		assert.match(written.html, /<header class="title">(?:<!--[^>]*-->)?Panel/)
+		assert.match(written.html, /<header class="title"(?: data-meeko="\d+")?>(?:<!--[^>]*-->)?Panel/)
 		assert.match(written.html, /"layoutProps":\{"showAlert":true\}/)
 		assert.equal(text(written.root, '.title'), 'Panel')
 		assert.equal(text(written.root, '.alert'), 'Alerta')
@@ -470,7 +470,7 @@ test('render: client applies layoutProps after its loader, and stream and error 
 	try {
 		const client = await boot(modules, 'https://example.test/notes/3')
 		await flush()
-		assert.match(client.html, /<header class="title">(?:<!--[^>]*-->)?Panel/, 'the server renders the layout with its defaults')
+		assert.match(client.html, /<header class="title"(?: data-meeko="\d+")?>(?:<!--[^>]*-->)?Panel/, 'the server renders the layout with its defaults')
 		assert.equal(text(client.root, '.page'), 'Nota 3')
 		assert.equal(text(client.root, '.title'), 'Nota 3')
 		assert.equal(await client.app.navigate('/notes/4'), true)
@@ -479,7 +479,7 @@ test('render: client applies layoutProps after its loader, and stream and error 
 		closeAll()
 
 		const streamed = await boot(modules, 'https://example.test/stream')
-		assert.match(streamed.html, /<header class="title">(?:<!--[^>]*-->)?Flujo/)
+		assert.match(streamed.html, /<header class="title"(?: data-meeko="\d+")?>(?:<!--[^>]*-->)?Flujo/)
 		assert.equal(text(streamed.root, '.title'), 'Flujo')
 		// A URL without a route: app/error.meeko inside the default layouts, with the layout's own props.
 		const missing = await boot(modules, 'https://example.test/missing')
@@ -504,7 +504,7 @@ test('prerendered and static pages carry the layout props in their HTML and thei
 		await prerenderRoutes({ routes, handler: server, loadRoute: async (file) => sidecars[file]! as never, outputRoot: output })
 		const index = JSON.parse(await readFile(join(output, 'manifest.json'), 'utf8')) as { pages: Record<string, { file: string; payload?: string }> }
 		const document = await readFile(join(output, index.pages['/writer']!.file), 'utf8')
-		assert.match(document, /<header class="title">(?:<!--[^>]*-->)?Escrito/)
+		assert.match(document, /<header class="title"(?: data-meeko="\d+")?>(?:<!--[^>]*-->)?Escrito/)
 		// A static host: the payload of each page is a file beside its HTML.
 		const staticFetch = (async (input: RequestInfo | URL) => {
 			const url = new URL(String(input))

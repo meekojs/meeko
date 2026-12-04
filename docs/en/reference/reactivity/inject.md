@@ -12,7 +12,7 @@ related:
   - "@meekojs/meeko#provide"
   - "@meekojs/meeko#createRoot"
   - docs/api.md#ciclo-de-vida
-source-hash: 36401ae24d5480da99567934ec270b7234ab6a755de3d2bb1af9394bfb2d3516
+source-hash: 5e2b27d5f066eacb14a14644e49b1d2caca3da445d32ac1d2edbe6ae3581f5e8
 ---
 
 `inject(key)` walks up the active component's roots (the component itself, its parent, its parent's parent…) and returns the value from the first one that provided `key` with [`provide`](/en/docs/reference/provide). If none did, it throws an error with the key's description instead of returning `undefined`: a missing context is a structural failure, not a case the template should handle.
@@ -24,7 +24,6 @@ It is exported from `@meekojs/meeko` and auto-imported in framework applications
 ```html
 <!-- app/components/ThemeBadge.meeko -->
 <script lang="ts">
-import { themeKey } from "../composables/theme";
 const theme = inject(themeKey); // Signal<"light" | "dark">
 </script>
 
@@ -110,7 +109,6 @@ Rendering fails with `Error: Missing Meeko context: theme`. Provide the value in
 ```html good
 <!-- app/layouts/default.meeko -->
 <script lang="ts">
-import { themeKey } from "../composables/theme";
 provide(themeKey, signal<"light" | "dark">("light"));
 </script>
 ```

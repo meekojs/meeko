@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 
 import type { UIOptions } from './options'
 
+import { indexComponentNames } from './component-names'
 import { normalizeDefaults } from './defaults'
 import { messagesConfig, tokenStyles, validateOptions } from './options'
 import { importsEntry, insertTokens, tailwindPlugins } from './styles'
@@ -61,9 +62,11 @@ export default defineMeekoModule<UIOptions>({
 				config: () => ({ optimizeDeps: { include: ['@meekojs/ui > tailwind-variants/config'] } }),
 			})
 
-		meeko.addComponentsDir(new URL('components', app), {
+		const componentsDir = new URL('components', app)
+		meeko.addComponentsDir(componentsDir, {
 			prefix: 'UI',
-			exclude: ['internal/**'],
+			exclude: ['**/internal/**'],
+			rename: indexComponentNames(componentsDir, 'UI'),
 			generateTypesInDev: useSource,
 		})
 
