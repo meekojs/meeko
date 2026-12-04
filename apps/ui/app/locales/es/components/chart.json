@@ -28,6 +28,10 @@
 			"text": "Cada serie toma el siguiente color de la paleta categórica <code>--ui-chart-1</code> a <code>--ui-chart-8</code>: azul, naranja, magenta, oro, cian, rojo, violeta y verde, en un orden en que dos vecinos se distinguen también con daltonismo, y con contraste 3:1 sobre la página en los dos temas. <code>color</code> fija el de una serie con un color de UI (<code>success</code>, <code>danger</code>…); úsalo cuando el color significa algo, como cobros y pagos.",
 			"tokens": "La paleta, la altura de cada <code>size</code> y las medidas de las marcas son tokens <code>--ui-chart-*</code>: redefínelos en tu hoja con <code>:root, [data-theme]</code>. Los colores salen de las fuentes de la paleta, así que también siguen a <code>ui.tokens</code>."
 		},
+		"rtl": {
+			"title": "Derecha a izquierda",
+			"text": "Con <code>dir=\"rtl\"</code> (en el gráfico, en un ancestro o en <code>&lt;html&gt;</code>) el gráfico se lee de derecha a izquierda sin otra opción: la primera categoría queda a la derecha, el eje de los valores pasa al lado derecho, las barras horizontales crecen hacia la izquierda y la leyenda y el tooltip siguen la dirección. Se dibuja el mismo <code>svg</code>, reflejado por CSS (el texto no se refleja), así que el servidor no necesita saber la dirección. Las flechas izquierda y derecha siguen el orden visual: con <code>dir=\"rtl\"</code> la izquierda avanza a la categoría siguiente. Un gráfico circular se dibuja igual en las dos direcciones."
+		},
 		"a11y": {
 			"title": "Accesibilidad",
 			"text": "El gráfico es una imagen (<code>role=\"img\"</code>) cuyo nombre lo resume: el tipo, las series, cuántas categorías hay y el rango de valores (o el total, en uno circular), en el idioma del documento; <code>label</code> lo sustituye. Debajo, «Ver datos» despliega la tabla con todos los valores, que es la forma de leerlos con un lector de pantalla. Al hidratar, el gráfico entra en el orden de Tab: las flechas, Inicio y Fin recorren las categorías, Escape oculta el tooltip y una región en vivo lee los valores. La entrada se anima sólo sin <code>prefers-reduced-motion</code>.",

@@ -6,6 +6,8 @@
 	// named by a summary, and a <UIDisclosure> holds the table of the data. After hydration the frame becomes a stop of
 	// Tab: the pointer and the arrows move a cursor over the categories (the slices of a pie) and a tooltip shows their
 	// values, which a live region reads for the keyboard; the legend dims the other series while the pointer is on one.
+	// Right to left (dir="rtl"): the first category and the base of the bars are at the right, the axis of the values
+	// beside them, and the arrows follow the visual order. The <svg> is mirrored by CSS, not drawn twice (the recipe).
 	import { computed, onMounted, signal } from '@meekojs/meeko'
 
 	import type { TableColumn } from '../Table/types'
@@ -110,11 +112,11 @@
 	/** The labels under the plot: the categories, or the values of a horizontal chart. */
 	const xLabels = computed(() => {
 		const align = (position: number, edges: boolean): keyof typeof tickAlign => (edges && position <= 0 ? 'start' : edges && position >= 100 ? 'end' : 'center')
-		if (horizontal.value) return ticks.value.map((tick) => ({ key: String(tick.value), label: tick.label, style: `left: ${tick.position}%`, class: tickAlign[align(tick.position, true)] }))
+		if (horizontal.value) return ticks.value.map((tick) => ({ key: String(tick.value), label: tick.label, style: `inset-inline-start: ${tick.position}%`, class: tickAlign[align(tick.position, true)] }))
 		return categories.value.map((label, index) => {
 			const position = bar.value ? bands.value[index]!.center : points.value[index]!
 			const hidden = labelHidden(index, count.value)
-			return { key: String(index), label, style: `left: ${position}%`, class: [tickAlign[align(position, count.value > 1)], hidden ? tickHidden[hidden] : ''].filter(Boolean).join(' ') }
+			return { key: String(index), label, style: `inset-inline-start: ${position}%`, class: [tickAlign[align(position, count.value > 1)], hidden ? tickHidden[hidden] : ''].filter(Boolean).join(' ') }
 		})
 	})
 	/** The labels beside the plot: the values, or the categories of a horizontal chart, each at its height. */
@@ -165,7 +167,8 @@
 			return { key: String(index), label: series.label, value: value === undefined ? '–' : format.value.value(value), style: seriesPaint(series, index) }
 		})
 		const position = bar.value ? bands.value[at]!.center : points.value[at]!
-		const style = horizontal.value ? `inset-inline-end: 0; ${position <= 50 ? `top: calc(${position}% + ${gap})` : `bottom: calc(${flip(position)}% + ${gap})`}` : `top: 0; ${position <= 50 ? `left: calc(${position}% + ${gap})` : `right: calc(${flip(position)}% + ${gap})`}`
+		// Logical insets: the categories run from the right in RTL, and the tooltip goes to the side the cursor leaves free.
+		const style = horizontal.value ? `inset-inline-end: 0; ${position <= 50 ? `top: calc(${position}% + ${gap})` : `bottom: calc(${flip(position)}% + ${gap})`}` : `top: 0; ${position <= 50 ? `inset-inline-start: calc(${position}% + ${gap})` : `inset-inline-end: calc(${flip(position)}% + ${gap})`}`
 		return { title: categories.value[at]!, rows, style }
 	})
 
@@ -207,6 +210,9 @@
 		return current ? `${current.title}: ${current.rows.map((row) => `${row.label} ${row.value}`).join(', ')}` : ''
 	}
 
+	/** Whether the categories run from the right: a chart of columns, lines or areas inside a right-to-left element. A pie is not mirrored. */
+	const mirrored = (element: Element): boolean => !pie.value && !horizontal.value && element.ownerDocument.defaultView?.getComputedStyle(element).direction === 'rtl'
+
 	function point(event: PointerEvent): void {
 		const box = (event.currentTarget as HTMLElement).getBoundingClientRect()
 		if (!box.width || !box.height) return
@@ -220,7 +226,7 @@
 			return
 		}
 		const fraction = horizontal.value ? (event.clientY - box.top) / box.height : (event.clientX - box.left) / box.width
-		active.value = indexAt(fraction, count.value, !bar.value)
+		active.value = indexAt(fraction, count.value, !bar.value, mirrored(event.currentTarget as HTMLElement))
 	}
 
 	function leave(): void {
@@ -245,7 +251,7 @@
 			active.value = undefined
 			return
 		}
-		const next = cursorKey(event.key, active.value, stops())
+		const next = cursorKey(event.key, active.value, stops(), mirrored(event.currentTarget as HTMLElement))
 		if (next === undefined) return
 		event.preventDefault()
 		active.value = next
@@ -457,7 +463,7 @@
 					aria-hidden="true"
 					focusable="false"
 					viewBox="0 0 16 8"
-					class="h-2 w-4 shrink-0 overflow-visible"
+					class="h-2 w-4 shrink-0 overflow-visible rtl:[scale:-1_1]"
 				>
 					<path
 						d="M0,4H16"

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chromium } from 'playwright-core'
+import { chromium, firefox, webkit } from 'playwright-core'
 
 import { createNativeApp } from './helpers/native-app.mjs'
 
@@ -25,11 +25,22 @@ const chartPage = `<script lang="ts">
 		<div id="bars"><UIChart x="month" bind:data="sales" bind:series="series" /></div>
 		<div id="lines"><UIChart type="line" x="month" bind:data="sales" bind:series="series" /></div>
 		<div id="pie"><UIChart type="pie" x="month" bind:data="sales" bind:series="[series[0]]" /></div>
+		<div id="rtl" dir="rtl"><UIChart x="month" bind:data="sales" bind:series="series" /></div>
+		<div id="rtl-lines" dir="rtl"><UIChart type="line" x="month" bind:data="sales" bind:series="series" /></div>
+		<div id="rtl-horizontal" dir="rtl"><UIChart orientation="horizontal" x="month" bind:data="sales" bind:series="series" /></div>
+		<div id="rtl-pie" dir="rtl"><UIChart type="pie" x="month" bind:data="sales" bind:series="[series[0]]" /></div>
 	</main>
 </template>
 `
 
-const launch = () => chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+// The engine of the run: Chromium by default, or `MEEKO_BROWSER=firefox` / `MEEKO_BROWSER=webkit`.
+const engine = process.env.MEEKO_BROWSER ?? 'chromium'
+const launch = () => {
+	if (engine === 'firefox') return firefox.launch({ headless: true })
+	if (engine === 'webkit') return webkit.launch({ headless: true })
+	assert.equal(engine, 'chromium', `unknown MEEKO_BROWSER ${engine}`)
+	return chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+}
 
 async function visit(browser, origin, path) {
 	const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
@@ -51,7 +62,7 @@ const tooltip = (tab, id) =>
 		return box ? [...box.children].map((row) => row.textContent.replace(/\s+/g, ' ').trim()) : null
 	}, id)
 
-test('UIChart in Chromium', { timeout: 240_000 }, async (t) => {
+test(`UIChart in ${engine}`, { timeout: 240_000 }, async (t) => {
 	const { origin } = await createNativeApp(t, { 'app/pages/chart.meeko': chartPage, 'app/pages/chart.route.ts': route })
 	const browser = await launch()
 	t.after(() => browser.close())
@@ -130,6 +141,120 @@ test('UIChart in Chromium', { timeout: 240_000 }, async (t) => {
 		await tab.locator('#pie [role="img"]').focus()
 		await tab.keyboard.press('End')
 		assert.equal((await tooltip(tab, 'pie'))[0], 'Abr')
+		assert.deepEqual(errors, [])
+		await context.close()
+	})
+
+	/** The boxes of what `selector` matches inside `#id`, as `{ left, right, top, bottom }`. */
+	const boxes = (tab, id, selector) =>
+		tab.evaluate(
+			([root, query]) =>
+				[...globalThis.document.querySelectorAll(`#${root} ${query}`)].map((element) => {
+					const { left, right, top, bottom } = element.getBoundingClientRect()
+					return { left, right, top, bottom, text: element.textContent.trim() }
+				}),
+			[id, selector],
+		)
+
+	await t.test('right to left: the first category, the base of the bars and the axis of the values go to the right', async () => {
+		const { context, errors, tab } = await visit(browser, origin, '/chart')
+		const [plot] = await boxes(tab, 'rtl', '.h-\\(--ui-chart-height-md\\)')
+		const [axis] = await boxes(tab, 'rtl', '[aria-hidden="true"].justify-items-end')
+		assert.ok(axis.left >= plot.right, 'the axis of the values is at the right of the plot')
+		const labels = await boxes(tab, 'rtl', 'span.absolute.top-0')
+		assert.deepEqual(
+			labels.map((label) => label.text),
+			['Ene', 'Feb', 'Mar', 'Abr'],
+		)
+		const centers = labels.map((label) => (label.left + label.right) / 2)
+		assert.ok(
+			centers.every((center, at) => at === 0 || center < centers[at - 1]),
+			'the categories go from the right to the left',
+		)
+		// The first band is at the right edge: its label is centered on a point 1/8 of the plot from it.
+		assert.ok(Math.abs(plot.right - centers[0] - (plot.right - plot.left) / 8) < 2)
+		// The bars of the first series: each one to the left of the previous one, all on the baseline.
+		const bars = await boxes(tab, 'rtl', 'rect[style*="--ui-chart-series"]')
+		const first = bars.slice(0, 4)
+		assert.ok(
+			first.every((bar, at) => at === 0 || bar.right < first[at - 1].left),
+			'the bars follow the order of the categories',
+		)
+		// Two series: the group of the first category, centered on its label, with the first series at the right.
+		const group = (bars[4].left + first[0].right) / 2
+		assert.ok(Math.abs(group - centers[0]) < 2, 'the bars are over the label of their category')
+		assert.ok(bars[4].right < first[0].left + 1, 'the second series is at the left of the first')
+		assert.ok(Math.abs(first[3].bottom - first[0].bottom) < 1)
+		assert.deepEqual(errors, [])
+		await context.close()
+	})
+
+	await t.test('right to left: the arrows follow the visual order and the pointer measures from the right', async () => {
+		const { context, errors, tab } = await visit(browser, origin, '/chart')
+		await tab.locator('#rtl').scrollIntoViewIfNeeded()
+		await tab.locator('#rtl [role="img"]').focus()
+		await tab.keyboard.press('Home')
+		await tab.waitForFunction(() => globalThis.document.querySelector('#rtl .pointer-events-none.absolute') !== null)
+		assert.equal((await tooltip(tab, 'rtl'))[0], 'Ene')
+		// The first category is at the right: the left arrow goes on to the next one, the right arrow goes back.
+		await tab.keyboard.press('ArrowLeft')
+		assert.equal((await tooltip(tab, 'rtl'))[0], 'Feb')
+		await tab.keyboard.press('ArrowLeft')
+		assert.equal((await tooltip(tab, 'rtl'))[0], 'Mar')
+		await tab.keyboard.press('ArrowRight')
+		assert.equal((await tooltip(tab, 'rtl'))[0], 'Feb')
+		await tab.keyboard.press('ArrowRight')
+		await tab.keyboard.press('ArrowRight')
+		assert.equal((await tooltip(tab, 'rtl'))[0], 'Ene', 'it stops at the first one')
+		await tab.keyboard.press('End')
+		assert.equal((await tooltip(tab, 'rtl'))[0], 'Abr')
+		assert.equal(await tab.locator('#rtl [aria-live="polite"]').textContent(), 'Abr: Ingresos 160, Gastos 70')
+		// Abr is the leftmost one: the tooltip goes to the right of its cursor, inside the plot.
+		const [plot] = await boxes(tab, 'rtl', '.h-\\(--ui-chart-height-md\\)')
+		const [box] = await boxes(tab, 'rtl', '.pointer-events-none.absolute')
+		assert.ok(box.left >= plot.left + (plot.right - plot.left) * 0.125 && box.right <= plot.right + 1, 'the tooltip is inside the plot, to the right of the last category')
+		await tab.keyboard.press('Escape')
+		// The pointer: 90 % from the left is 10 % from the right, the first category.
+		const [area] = await boxes(tab, 'rtl', '.h-\\(--ui-chart-height-md\\)')
+		await tab.mouse.move(area.left + (area.right - area.left) * 0.9, area.top + 40)
+		await tab.waitForFunction(() => globalThis.document.querySelector('#rtl .pointer-events-none.absolute') !== null)
+		assert.equal((await tooltip(tab, 'rtl'))[0], 'Ene')
+		await tab.mouse.move(area.left + (area.right - area.left) * 0.1, area.top + 40)
+		assert.equal((await tooltip(tab, 'rtl'))[0], 'Abr')
+		// And the band under the cursor is at the same side.
+		const [band] = await boxes(tab, 'rtl', 'rect.fill-ui-hover')
+		assert.ok(band.right <= area.left + (area.right - area.left) * 0.26, 'the last band is at the left')
+		assert.deepEqual(errors, [])
+		await context.close()
+	})
+
+	await t.test('right to left: a line starts at the right, a horizontal bar grows to the left and a pie is not mirrored', async () => {
+		const { context, errors, tab } = await visit(browser, origin, '/chart')
+		await tab.locator('#rtl-lines').scrollIntoViewIfNeeded()
+		const lines = await boxes(tab, 'rtl-lines', 'span.absolute.top-0')
+		assert.ok(lines[0].left > lines[3].left, 'the first point is at the right')
+		const [area] = await boxes(tab, 'rtl-lines', '.h-\\(--ui-chart-height-md\\)')
+		await tab.mouse.move(area.left + (area.right - area.left) * 0.95, area.top + 40)
+		await tab.waitForFunction(() => globalThis.document.querySelector('#rtl-lines .pointer-events-none.absolute') !== null)
+		assert.equal((await tooltip(tab, 'rtl-lines'))[0], 'Ene')
+		const [horizontal] = await boxes(tab, 'rtl-horizontal', '.h-\\(--ui-chart-height-md\\)')
+		const bars = await boxes(tab, 'rtl-horizontal', 'rect[style*="--ui-chart-series"]')
+		// The box of a bar goes past its base by the rounding that a clip cuts: a few pixels, not the width of the plot.
+		assert.ok(Math.abs(bars[0].right - horizontal.right) < 10, 'the base of the bars is at the right')
+		assert.ok(bars[0].left < bars[0].right - 50, 'the first bar grows to the left')
+		const names = await boxes(tab, 'rtl-horizontal', '[aria-hidden="true"].justify-items-end span')
+		assert.ok(
+			names.every((name) => name.left >= horizontal.right),
+			'the categories are beside the plot, at the right',
+		)
+		const values = await boxes(tab, 'rtl-horizontal', 'span.absolute.top-0')
+		assert.ok(values[0].left > values.at(-1).left, 'the values grow to the left')
+		// A pie goes clockwise from the top in both directions: the first slice, Ene, is at the right of the top.
+		await tab.locator('#rtl-pie').scrollIntoViewIfNeeded()
+		const [pie] = await boxes(tab, 'rtl-pie', 'svg')
+		await tab.mouse.move(pie.left + (pie.right - pie.left) * 0.85, pie.top + (pie.bottom - pie.top) * 0.3)
+		await tab.waitForFunction(() => globalThis.document.querySelector('#rtl-pie .pointer-events-none.absolute') !== null)
+		assert.equal((await tooltip(tab, 'rtl-pie'))[0], 'Ene')
 		assert.deepEqual(errors, [])
 		await context.close()
 	})

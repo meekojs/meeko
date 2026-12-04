@@ -47,6 +47,9 @@
 		{ income: 10100, expenses: 10600 },
 		{ income: 12800, expenses: 9700 },
 	].map((row, index) => ({ month: months[index]!, ...row }))
+	// The same rows with the months in Arabic, to see the chart in a right-to-left context.
+	const arabicMonths = new Intl.DateTimeFormat('ar', { month: 'long', timeZone: 'UTC' })
+	const rtlSales = sales.slice(0, 5).map((row, index) => ({ ...row, month: arabicMonths.format(new Date(Date.UTC(2026, index, 1))) }))
 	const currency = { style: 'currency', currency: 'EUR', notation: 'compact' } as const
 	const dayFormat = { month: 'short', day: 'numeric' } as const
 </script>
@@ -194,6 +197,41 @@
 			<DocsText key="chart.colors.tokens" />
 		</p>
 		<DocsCode bind:code="code.tokens" />
+		<h2 id="rtl">{t('chart.rtl.title')}</h2>
+		<p>
+			<DocsText key="chart.rtl.text" />
+		</p>
+		<DocsPreview
+			id="chart-rtl"
+			layout="stack"
+		>
+			<div
+				dir="rtl"
+				class="grid w-full gap-6"
+			>
+				<UIChart
+					x="month"
+					size="sm"
+					bind:data="rtlSales"
+					bind:series="[
+						{ key: 'revenue', label: t('chart.demo.revenue') },
+						{ key: 'costs', label: t('chart.demo.costs') },
+					]"
+					bind:valueFormat="currency"
+					bind:xLabel="t('chart.demo.month')"
+				/>
+				<UIChart
+					orientation="horizontal"
+					x="month"
+					size="sm"
+					bind:data="rtlSales"
+					bind:series="[{ key: 'revenue', label: t('chart.demo.revenue') }]"
+					bind:valueFormat="currency"
+					bind:xLabel="t('chart.demo.month')"
+				/>
+			</div>
+		</DocsPreview>
+		<DocsCode bind:code="code.rtl" />
 		<h2 id="accessibility">{t('chart.a11y.title')}</h2>
 		<p>
 			<DocsText key="chart.a11y.text" />

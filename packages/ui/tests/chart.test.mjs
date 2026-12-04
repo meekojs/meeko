@@ -165,6 +165,23 @@ test('the cursor goes through the categories with the arrows, Home and End, and 
 	assert.equal(indexAt(0.5, 0, true), undefined)
 })
 
+test('right to left: the left and right arrows swap and the pointer measures from the right, the other keys do not change', () => {
+	assert.equal(cursorKey('ArrowLeft', undefined, 3, true), 0, 'the first category is at the right, so the left arrow goes on from it')
+	assert.equal(cursorKey('ArrowLeft', 0, 3, true), 1)
+	assert.equal(cursorKey('ArrowRight', 1, 3, true), 0)
+	assert.equal(cursorKey('ArrowRight', 0, 3, true), 0, 'it stops at the first one')
+	assert.equal(cursorKey('ArrowLeft', 2, 3, true), 2, 'and at the last one')
+	assert.equal(cursorKey('ArrowRight', undefined, 3, true), 2)
+	assert.equal(cursorKey('ArrowDown', 0, 3, true), 1)
+	assert.equal(cursorKey('ArrowUp', 1, 3, true), 0)
+	assert.equal(cursorKey('Home', 2, 3, true), 0)
+	assert.equal(cursorKey('End', 0, 3, true), 2)
+	assert.equal(cursorKey('ArrowLeft', 1, 3, false), 0, 'left to right keeps its sense')
+	assert.equal(indexAt(0.6, 4, false, true), 1, 'a band at 60 % from the left is the second from the right')
+	assert.equal(indexAt(0.9, 3, true, true), 0, 'the nearest point is the first, at the right')
+	assert.equal(indexAt(-0.5, 3, true, true), 2)
+})
+
 test('UIChart renders bars on the server: an image with a summary, axes, grid, legend and a table of the data', async (context) => {
 	const html = await page(context, `<UIChart x="m" bind:data="${sales}" bind:series="${two}" />`)
 	const figure = tag(html, /^<figure/)
@@ -183,7 +200,8 @@ test('UIChart renders bars on the server: an image with a summary, axes, grid, l
 	assert.equal(tags(html, /^<line[^>]*stroke-ui-border /).length, 7)
 	assert.match(html, /<line x1="0%" x2="100%" y1="100%" y2="100%" class="[^"]*stroke-ui-border-strong/)
 	assert.match(html, /<span style="top: 0%"[^>]*>30<\/span>/)
-	assert.match(html, /<span style="left: 16\.667%"[^>]*-translate-x-1\/2[^>]*>Ene<\/span>/)
+	// The labels of the categories are placed from the start of the axis (the right in RTL) and centered on the point.
+	assert.match(html, /<span style="inset-inline-start: 16\.667%"[^>]*-translate-x-1\/2[^>]*>Ene<\/span>/)
 	// The legend names both series; the tooltip only exists after hydration.
 	assert.match(html, /<li style="--ui-chart-series: var\(--ui-chart-1\)"[^>]*>\s*<span aria-hidden="true"[^>]*><\/span>\s*Ventas<\/li>/)
 	assert.doesNotMatch(html, /pointer-events-none absolute z-10/)
@@ -193,6 +211,37 @@ test('UIChart renders bars on the server: an image with a summary, axes, grid, l
 	assert.doesNotMatch(tag(html, /^<details/), /\sopen/)
 	assert.match(html, /<th role="columnheader"[^>]*>\s*<span>Categoría<\/span>/)
 	assert.match(html, /<th role="rowheader"[^>]*>\s*<span>Feb<\/span><\/th><td[^>]*>\s*<span>30<\/span><\/td><td[^>]*>\s*<span>12<\/span>/)
+})
+
+test('UIChart serves right to left with the same drawing: the plot is mirrored by CSS and its labels are placed with logical insets', async (context) => {
+	for (const template of [`<UIChart x="m" bind:data="${sales}" bind:series="${two}" />`, `<UIChart type="line" x="m" bind:data="${sales}" bind:series="${two}" />`, `<UIChart orientation="horizontal" x="m" bind:data="${sales}" bind:series="${two}" />`]) {
+		const html = await page(context, template)
+		// One drawing for both directions: only the <svg> of the plot flips, with the individual property of the transform.
+		const plots = tags(html, /^<svg[^>]*absolute inset-0/)
+		assert.equal(plots.length, 1)
+		assert.ok(classes(plots[0]).includes('rtl:[scale:-1_1]'), template)
+		// No physical side in the labels: nothing to rewrite for RTL.
+		assert.doesNotMatch(html, /style="(?:[^"]*; )?(?:left|right):/, template)
+		// Where a label sits on its point depends on the direction: it centers and aligns by itself.
+		assert.ok(
+			tags(html, /-translate-x-1\/2/).every((markup) => classes(markup).includes('rtl:translate-x-1/2')),
+			template,
+		)
+		// A negative number keeps its sign at the left: each label takes its own direction.
+		assert.ok(
+			tags(html, /^<span[^>]*tabular-nums/).every((markup) => classes(markup).includes('[unicode-bidi:plaintext]')),
+			template,
+		)
+	}
+	const horizontal = await page(context, `<UIChart orientation="horizontal" x="m" bind:data="${sales}" bind:series="${two}" />`)
+	assert.match(horizontal, /<span style="inset-inline-start: 0%"[^>]*>0<\/span>/, 'the values of a horizontal chart start at the start of the axis')
+	assert.match(horizontal, /<span style="top: 16\.667%"/, 'its categories stay at their height')
+	// A pie is a circle, drawn clockwise: nothing of it is mirrored.
+	const pie = await page(context, `<UIChart type="pie" x="m" bind:data="${sales}" bind:series="[{ key: 'a', label: 'Ventas' }]" />`)
+	assert.doesNotMatch(pie, /rtl:\[scale/)
+	// The sample of the legend of a line is flipped like the lines, so that its dash starts from the same side.
+	const lines = await page(context, `<UIChart type="line" x="m" bind:data="${sales}" bind:series="${two}" />`)
+	assert.ok(classes(tag(lines, /^<svg[^>]*viewBox="0 0 16 8"/)).includes('rtl:[scale:-1_1]'))
 })
 
 test('UIChart draws lines with a dash and a marker shape per series, and stacked areas between their ends', async (context) => {

@@ -88,6 +88,22 @@ export const chartExamples = {
     { key: 'income', label: 'Cobros', color: 'success' },
     { key: 'expenses', label: 'Pagos', color: 'danger' },
   ]" />`,
+	rtl: `<!-- Basta dir="rtl" en el elemento o en el documento -->
+<div dir="rtl">
+  <UIChart
+    x="month"
+    bind:data="sales"
+    bind:series="[
+      { key: 'revenue', label: 'Ingresos' },
+      { key: 'costs', label: 'Gastos' },
+    ]" />
+
+  <UIChart
+    orientation="horizontal"
+    x="month"
+    bind:data="sales"
+    bind:series="[{ key: 'revenue', label: 'Ingresos' }]" />
+</div>`,
 	tokens: `:root,
 [data-theme] {
   /* Otro orden para la paleta categórica, o un color propio */
@@ -189,6 +205,22 @@ export const chartEnglishExamples = {
     { key: 'income', label: 'Income', color: 'success' },
     { key: 'expenses', label: 'Expenses', color: 'danger' },
   ]" />`,
+	rtl: `<!-- It is enough to set dir="rtl" on the element or on the document -->
+<div dir="rtl">
+  <UIChart
+    x="month"
+    bind:data="sales"
+    bind:series="[
+      { key: 'revenue', label: 'Revenue' },
+      { key: 'costs', label: 'Costs' },
+    ]" />
+
+  <UIChart
+    orientation="horizontal"
+    x="month"
+    bind:data="sales"
+    bind:series="[{ key: 'revenue', label: 'Revenue' }]" />
+</div>`,
 	tokens: `:root,
 [data-theme] {
   /* Another order for the categorical palette, or a color of your own */

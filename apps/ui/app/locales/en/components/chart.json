@@ -28,6 +28,10 @@
 			"text": "Each series takes the next color of the categorical palette <code>--ui-chart-1</code> to <code>--ui-chart-8</code>: blue, orange, magenta, gold, cyan, red, violet and green, in an order where two neighbours also differ with color blindness, and with 3:1 contrast on the page in both themes. <code>color</code> sets the one of a series with a UI color (<code>success</code>, <code>danger</code>…); use it when the color means something, such as income and expenses.",
 			"tokens": "The palette, the height of each <code>size</code> and the measures of the marks are <code>--ui-chart-*</code> tokens: redefine them in your stylesheet with <code>:root, [data-theme]</code>. The colors come from the sources of the palette, so they also follow <code>ui.tokens</code>."
 		},
+		"rtl": {
+			"title": "Right to left",
+			"text": "With <code>dir=\"rtl\"</code> (on the chart, on an ancestor or on <code>&lt;html&gt;</code>) the chart reads from right to left with no other option: the first category is at the right, the axis of the values moves to the right side, horizontal bars grow to the left and the legend and the tooltip follow the direction. The same <code>svg</code> is drawn and mirrored by CSS (the text is not mirrored), so the server does not need to know the direction. The left and right arrows follow the visual order: with <code>dir=\"rtl\"</code> the left one goes on to the next category. A pie is drawn the same in both directions."
+		},
 		"a11y": {
 			"title": "Accessibility",
 			"text": "The chart is an image (<code>role=\"img\"</code>) whose name sums it up: the type, the series, how many categories there are and the range of the values (or the total, in a pie), in the language of the document; <code>label</code> replaces it. Below, “Show data” opens the table with every value, which is the way to read them with a screen reader. Once hydrated, the chart joins the Tab order: the arrows, Home and End go through the categories, Escape hides the tooltip and a live region reads the values. The entrance only animates without <code>prefers-reduced-motion</code>.",

@@ -353,7 +353,9 @@
 	/*
 	 * The categorical palette of <UIChart>: step 9 of each color at a lightness that keeps 3:1 on the page in each theme
 	 * (the light amber becomes a gold), in an order where neighbours stay apart with protanopia and deuteranopia
-	 * (OKLab ΔE ≥ 13 between consecutive ones in both themes). The status colors and the violet of the actions go last.
+	 * (OKLab ΔE ≥ 13 between consecutive ones in both themes). The order of --ui-chart-1 to --ui-chart-8 is info,
+	 * orange, secondary, warning, cyan, danger, primary and success: the roles are not grouped, because what counts is
+	 * that two neighbours differ.
 	 */
 	--ui-chart-lightness-min: 0.45;
 	--ui-chart-lightness-max: 0.6;

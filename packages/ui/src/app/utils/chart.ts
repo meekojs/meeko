@@ -2,7 +2,8 @@
 // percentages of the plot: the bars are <rect> with percentages in an <svg> without a viewBox (their rounded end and
 // their width cap come from CSS, in pixels that do not stretch), and the lines and areas are paths on a box of 100 by
 // 100 that the <svg> stretches to the plot (preserveAspectRatio="none") with a stroke that does not scale. The labels
-// of the axes are HTML placed with the same percentages, so the text never stretches with the plot.
+// of the axes are HTML placed with the same percentages, so the text never stretches with the plot. Right to left is
+// not in the geometry: the same <svg> is mirrored by CSS (the recipe), and the labels use logical insets.
 
 /** Tipo de gráfico de `UIChart`: barras, líneas, áreas o circular (`pie`, anillo con `donut`). */
 export type ChartType = 'bar' | 'line' | 'area' | 'pie'
@@ -448,19 +449,28 @@ export function chartFormat(locale: string, valueFormat?: Intl.NumberFormatOptio
 	}
 }
 
-/** The index of the category under a fraction of the axis (0 at its start, 1 at its end): the band, or the nearest point of a line. */
-export function indexAt(fraction: number, count: number, points: boolean): number | undefined {
+/**
+ * The index of the category under a fraction of the axis, measured from its left or its top (0 there, 1 at the other
+ * end): the band, or the nearest point of a line. `rtl` is for a horizontal axis that starts at the right, where the
+ * first category is.
+ */
+export function indexAt(fraction: number, count: number, points: boolean, rtl = false): number | undefined {
 	if (count <= 0 || !Number.isFinite(fraction)) return undefined
-	const clamped = Math.min(Math.max(fraction, 0), 1)
+	const clamped = Math.min(Math.max(rtl ? 1 - fraction : fraction, 0), 1)
 	const index = points ? Math.round(clamped * (count - 1)) : Math.floor(clamped * count)
 	return Math.min(index, count - 1)
 }
 
-/** The index that a key moves the cursor to: the arrows go one step and stop at the ends, `Home` and `End` jump; `undefined` for another key. */
-export function cursorKey(key: string, current: number | undefined, count: number): number | undefined {
+/**
+ * The index that a key moves the cursor to: the arrows go one step and stop at the ends, `Home` and `End` jump;
+ * `undefined` for another key. With `rtl` (a horizontal axis whose first category is at the right) the left and right
+ * arrows swap, so they follow the visual order.
+ */
+export function cursorKey(key: string, current: number | undefined, count: number, rtl = false): number | undefined {
 	if (count <= 0) return undefined
 	const at = current ?? -1
-	switch (key) {
+	const arrow = rtl ? ({ ArrowLeft: 'ArrowRight', ArrowRight: 'ArrowLeft' } as Record<string, string>)[key] : undefined
+	switch (arrow ?? key) {
 		case 'ArrowRight':
 		case 'ArrowDown':
 			return Math.min(at + 1, count - 1)

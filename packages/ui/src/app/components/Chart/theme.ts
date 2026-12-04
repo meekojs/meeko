@@ -8,8 +8,11 @@ import type { ThemeVariants } from '../../utils/theme'
 import { focusRing } from '../../theme/base/focus'
 import { defineTheme } from '../../utils/theme'
 
-/** The label of an axis: small muted text that never wraps. */
-const tick = 'text-xs leading-none whitespace-nowrap text-ui-muted tabular-nums'
+/** Right to left: the drawing of the plot is flipped, without touching its text. */
+const mirror = 'rtl:[scale:-1_1]'
+
+/** The label of an axis: small muted text that never wraps. Its direction is its own: a «-50» keeps its sign at the left inside an RTL page. */
+const tick = 'text-xs leading-none whitespace-nowrap text-ui-muted tabular-nums [unicode-bidi:plaintext]'
 
 /**
  * Receta de `UIChart`: `size` (la altura del área del gráfico) y `orientation`, con los slots `base` (el
@@ -49,7 +52,7 @@ export const chartTheme = defineTheme({
 		/** The values of the category under the cursor, beside it; the pointer goes through it. */
 		tooltip: 'pointer-events-none absolute z-10 grid w-max max-w-(--ui-tooltip-max-width) gap-1 rounded-md ui-surface-raised border-(length:--ui-border-width) border-solid border-ui-border bg-ui-surface px-2 py-1.5 text-sm leading-snug text-ui-foreground [box-shadow:var(--ui-shadow-sm)]',
 		tooltipTitle: 'm-0 font-medium',
-		tooltipRow: 'flex items-center gap-2 [&>:last-child]:ms-auto [&>:last-child]:ps-2 [&>:last-child]:font-medium [&>:last-child]:tabular-nums',
+		tooltipRow: 'flex items-center gap-2 [&>:last-child]:ms-auto [&>:last-child]:ps-2 [&>:last-child]:font-medium [&>:last-child]:tabular-nums [&>:last-child]:[unicode-bidi:plaintext]',
 		/** The mark of a series beside its name: a square of its color, or a short line with its dash and marker. */
 		swatch: 'inline-block size-2.5 shrink-0 rounded-xs bg-(--ui-chart-series)',
 		legend: 'm-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-sm leading-snug text-ui-muted',
@@ -71,8 +74,10 @@ export const chartTheme = defineTheme({
 			// As wide as its container, which is also the container of the queries that thin out the labels of the
 			// categories (@max-chart-*). The width is explicit: the size containment of a query container would otherwise
 			// measure its height at no width at all inside a column flexbox.
-			vertical: { base: '@container w-full', frame: 'grid-cols-[auto_minmax(0,1fr)]' },
-			horizontal: { base: '@container w-full', frame: 'grid-cols-[auto_minmax(0,1fr)]' },
+			// Right to left: the grid puts the axis of the values on the right by itself, and the <svg>, which has no
+			// logical coordinates, is mirrored (it holds no text) so that the first category and the base of the bars are there.
+			vertical: { base: '@container w-full', frame: 'grid-cols-[auto_minmax(0,1fr)]', svg: mirror },
+			horizontal: { base: '@container w-full', frame: 'grid-cols-[auto_minmax(0,1fr)]', svg: mirror },
 			// A pie is as wide as its square and its legend.
 			radial: { base: 'w-fit max-w-full', frame: 'grid-cols-1 justify-items-center', plot: 'col-start-1 aspect-square max-w-full' },
 		},
@@ -89,11 +94,11 @@ export type ChartThemeProps = ThemeVariants<typeof chartTheme>
 /** Alto del área de un gráfico: `sm`, `md` o `lg`, de los tokens `--ui-chart-height-*`. */
 export type UIChartSize = NonNullable<ChartThemeProps['size']>
 
-/** The position of a label on its axis: centered on its point, or inside the axis at its ends. */
+/** The position of a label on its axis (placed from its start, the right in RTL): centered on its point, or inside the axis at its ends. */
 export const tickAlign = {
 	start: '',
-	center: '-translate-x-1/2',
-	end: '-translate-x-full',
+	center: '-translate-x-1/2 rtl:translate-x-1/2',
+	end: '-translate-x-full rtl:translate-x-full',
 } as const
 
 /** The classes that hide a label of a category where the axis is too narrow for it (utils/chart `labelHidden`). */
