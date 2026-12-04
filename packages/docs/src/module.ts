@@ -66,7 +66,7 @@ function addCodeHighlighting(meeko: MeekoModuleContext): void {
 			async handler(this: { addWatchFile(file: string): void }, code: string, id: string) {
 				const file = id.split('?')[0]!
 				if (!file.endsWith('.meeko') || !code.includes('<DocsCode')) return undefined
-				const { blockLanguage, codeLanguage, createHighlight, importedValues, transformCodeTags, tsImport } = await (tools ??= loadCodeTools())
+				const { blockLanguage, codeAliases, codeLanguage, createHighlight, importedValues, transformCodeTags, tsImport } = await (tools ??= loadCodeTools())
 				const highlight = await createHighlight()
 				const values = await importedValues(
 					code,
@@ -74,12 +74,22 @@ function addCodeHighlighting(meeko: MeekoModuleContext): void {
 					(module) => tsImport(module, import.meta.url),
 					(source) => this.addWatchFile(source),
 				)
+				// `const code = locale === 'en' ? englishExamples : examples`: the example in the page's language.
+				const aliases = codeAliases(code, file)
+				const text = (name: string, key: string): string | undefined => {
+					const value = (values.get(name) as Record<string, unknown> | undefined)?.[key]
+					return typeof value === 'string' ? value : undefined
+				}
 				const result = transformCodeTags(code, file, {
 					tag: 'DocsCode',
 					evaluate(expression) {
 						const [name, key] = expression.split('.')
-						const value = name && key ? (values.get(name) as Record<string, unknown> | undefined)?.[key] : undefined
-						return typeof value === 'string' ? value : undefined
+						if (!name || !key) return undefined
+						const alias = aliases.get(name)
+						if (!alias) return text(name, key)
+						const whenTrue = text(alias.whenTrue, key)
+						const whenFalse = text(alias.whenFalse, key)
+						return whenTrue !== undefined && whenFalse !== undefined ? { condition: alias.condition, whenTrue, whenFalse } : undefined
 					},
 					highlight(text, label) {
 						const cacheKey = `${label ?? ''}\0${text}`
@@ -107,8 +117,8 @@ function addCodeHighlighting(meeko: MeekoModuleContext): void {
 async function loadCodeTools() {
 	const { tsImport } = await import('tsx/esm/api')
 	const parent = import.meta.url
-	const [{ blockLanguage, createHighlight }, { codeLanguage, transformCodeTags }, { importedValues }] = (await Promise.all([tsImport('meeko-docs-content/content/highlight', parent), tsImport('meeko-docs-content/content/code-tags', parent), tsImport(new URL('./imported-values.ts', parent).href, parent)])) as [typeof Highlight, typeof CodeTags, typeof ImportedValues]
-	return { blockLanguage, codeLanguage, createHighlight, importedValues, transformCodeTags, tsImport }
+	const [{ blockLanguage, createHighlight }, { codeAliases, codeLanguage, transformCodeTags }, { importedValues }] = (await Promise.all([tsImport('meeko-docs-content/content/highlight', parent), tsImport('meeko-docs-content/content/code-tags', parent), tsImport(new URL('./imported-values.ts', parent).href, parent)])) as [typeof Highlight, typeof CodeTags, typeof ImportedValues]
+	return { blockLanguage, codeAliases, codeLanguage, createHighlight, importedValues, transformCodeTags, tsImport }
 }
 
 const sitemapModule = 'virtual:meeko-docs-sitemap'

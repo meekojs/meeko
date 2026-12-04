@@ -1,6 +1,9 @@
 <script lang="ts">
 	import * as AppearancePlayground from '../components/AppearancePlayground.meeko'
 	import * as AppearanceVariants from '../components/AppearanceVariants.meeko'
+	// Importados de forma explícita (no por autoimport) para que meeko-docs los resalte al compilar.
+	import { examples } from '../utils/examples'
+	import { englishExamples } from '../utils/examples.en'
 
 	const i18n = useI18n()
 	const { t } = i18n

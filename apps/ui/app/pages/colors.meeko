@@ -2,6 +2,9 @@
 	import * as ColorsPlayground from '../components/ColorsPlayground.meeko'
 	import * as ColorsRatio from '../components/ColorsRatio.meeko'
 	import * as ColorsSample from '../components/ColorsSample.meeko'
+	// Importados de forma explícita (no por autoimport) para que meeko-docs los resalte al compilar.
+	import { examples } from '../utils/examples'
+	import { englishExamples } from '../utils/examples.en'
 
 	const i18n = useI18n()
 	const { t } = i18n
