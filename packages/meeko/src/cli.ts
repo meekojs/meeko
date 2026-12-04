@@ -5,16 +5,18 @@ import { join, parse, resolve } from 'node:path'
 
 import type { CompileDiagnostic } from './compiler/parser/sfc'
 
-import { checkSource } from './check'
+import { discoverAutoImports } from './autoimports/registry'
+import { checkSource, checkStandaloneSources } from './check'
 import { compile } from './compiler'
 import { formatDiagnostic, hasErrors } from './compiler/parser/sfc'
-import { projectRoot } from './compiler/project-root'
+import { onceByRoot, projectRoot } from './compiler/project-root'
 import { checkApp } from './framework/check-app'
 import { checkFrameworkProject, loadCheckedMeekoConfig, prepareFrameworkTypes } from './framework/check-project'
 import { cleanProject, formatCleanResult } from './framework/clean'
 import { loadMeekoConfig } from './framework/config'
 import { findLinkedMeeko, findLinkedPackages, isSupervisedDevelopment, linkWatchEnabled, runSupervisedDevelopment, superviseDevelopment, warnLinkedMeekoRebuilds } from './framework/dev-link'
 import { claimDevelopmentProject } from './framework/dev-lock'
+import { startDevelopment } from './framework/dev-server'
 import { loadProjectEnv, resolveEnvFileArguments } from './framework/env-file'
 import { initFrameworkProject } from './framework/init'
 import { setModuleDevelopmentMode, warnLegacyLayerEntries } from './framework/module-loader'
@@ -26,7 +28,7 @@ import { initProject } from './init'
 import { generateTypes } from './types'
 
 const usage =
-	'Uso: meeko dev [directorio]\n     meeko check [directorio]\n     meeko check <componente.meeko> [--json]\n     meeko styles [directorio]\n     meeko doctor [directorio] [--json]\n     meeko build [directorio] [--adapter <node|cloudflare|deno|bun|static>]\n     meeko start [directorio]\n     meeko preview [directorio] [--adapter <node|cloudflare|bun|deno|static>]\n     meeko clean [directorio] [--all] [--dry-run]\n     meeko auth hash  (pide una contraseña sin mostrarla, o la lee de stdin, e imprime su hash)\n     meeko check-app <directorio>\n     meeko compile <componente.meeko> <salida.ts>\n     meeko types <componente.meeko>\n     meeko routes <directorio>\n     meeko prerender <directorio>\n     meeko init <directorio>\n     meeko init-framework <directorio>\n     meeko lsp --stdio | --node-ipc | --socket=<puerto> | --pipe=<nombre>\n     meeko <comando> --help  (la ayuda de un comando)\n     meeko --help | --version\n\n' +
+	'Uso: meeko dev [directorio]\n     meeko check [directorio]\n     meeko check <componente.meeko> [--json]\n     meeko styles [directorio]\n     meeko doctor [directorio] [--json]\n     meeko build [directorio] [--adapter <node|cloudflare|deno|bun|static>]\n     meeko start [directorio]\n     meeko preview [directorio] [--adapter <node|cloudflare|bun|deno|static>]\n     meeko clean [directorio] [--all] [--dry-run]\n     meeko auth hash  (pide una contraseña sin mostrarla, o la lee de stdin, e imprime su hash)\n     meeko check-app <directorio>\n     meeko compile <componente.meeko> <salida.ts>\n     meeko types <componente.meeko>...\n     meeko routes <directorio>\n     meeko prerender <directorio>\n     meeko init <directorio>\n     meeko init-framework <directorio>\n     meeko lsp --stdio | --node-ipc | --socket=<puerto> | --pipe=<nombre>\n     meeko <comando> --help  (la ayuda de un comando)\n     meeko --help | --version\n\n' +
 	'Variables de entorno:\n' +
 	'     MEEKO_PORT, MEEKO_HOST  puerto y dirección de dev, start y preview; sustituyen a server.port y\n' +
 	'                      server.host de meeko.config.ts (por defecto, 127.0.0.1:4173; preview\n' +
@@ -57,7 +59,7 @@ const commandHelp: Readonly<Record<string, string>> = {
 	auth: 'Uso: meeko auth hash\n\nPide una contraseña sin mostrarla (dos veces) o la lee de stdin, e imprime su hash. Sólo el hash\nva a la salida estándar.\n',
 	'check-app': 'Uso: meeko check-app <directorio>\n\nComprueba los componentes .meeko de la aplicación y de sus layers, sin preparar .meeko/ ni\nejecutar TypeScript sobre los .ts. Un directorio que no existe es un error.\n',
 	compile: 'Uso: meeko compile <componente.meeko> <salida.ts>\n\nComprueba un componente y lo compila a un módulo TypeScript.\n',
-	types: 'Uso: meeko types <componente.meeko>\n\nEscribe en .meeko/types/ la declaración del componente y de los .meeko que importa.\n',
+	types: 'Uso: meeko types <componente.meeko>...\n\nEscribe en .meeko/types/ la declaración de cada componente y de los .meeko que importa, e imprime sus\nrutas: la de cada componente antes que las de sus imports. Con varios, los declara en un solo proceso; uno\ncon errores no detiene al resto y el código de salida es 1.\n',
 	routes: 'Uso: meeko routes <directorio>\n\nPrepara .meeko/ como meeko check (rutas, contratos, componentes, autoimports, services.d.ts y\ntsconfig.*.json), sin ejecutar TypeScript, e imprime los archivos escritos.\n',
 	prerender: 'Uso: meeko prerender <directorio>\n\nVuelve a prerenderizar las rutas render: "prerender" sobre el build de Node; ejecute antes\nmeeko build.\n',
 	init: 'Uso: meeko init <directorio>\n\nCrea un proyecto SSR independiente (un componente, su servidor de Node y Vite). El directorio\npuede no existir, estar vacío o tener sólo package.json, lockfiles, node_modules, .npmrc o .git.\n',
@@ -199,7 +201,8 @@ if (command !== 'lsp' && !helpCommand && !versionCommand) {
 	if (option !== undefined) problem ??= command === 'check' && option === '--json' ? '--json va después del componente .meeko de check' : `Opción desconocida para ${command}: ${option}`
 	if (!projectCommand && command !== 'check' && command !== 'styles' && command !== 'clean' && command !== 'auth' && command !== 'doctor' && !input) problem ??= `Falta ${command === 'compile' || command === 'types' ? 'el componente .meeko' : 'el directorio'} de ${command}`
 	if (command === 'compile' && !output) problem ??= 'Falta el archivo de salida de compile'
-	const extra = argv[command === 'compile' || (command === 'check' && output === '--json') ? 3 : 2]
+	// `types` takes any number of components.
+	const extra = command === 'types' ? undefined : argv[command === 'compile' || (command === 'check' && output === '--json') ? 3 : 2]
 	if (extra !== undefined) problem ??= `Argumento de más para ${command}: ${extra}`
 } else if ((helpCommand || versionCommand) && input !== undefined) {
 	problem = `Argumento de más para ${command}: ${input}`
@@ -238,7 +241,7 @@ if (problem !== undefined) {
 					setModuleDevelopmentMode(true)
 					warnLegacyLayerEntries(root, await loadCheckedMeekoConfig(root))
 					await prepareFrameworkTypes(root)
-					return startProject(root, false)
+					return startDevelopment(root, { appTypesPrepared: true })
 				}
 				if (linked && linkWatchEnabled()) process.exitCode = await superviseDevelopment(linked, { related: findLinkedPackages(resolve(root)) })
 				else if (supervised) await runSupervisedDevelopment(start, stopDevelopmentServer, developmentServerPorts)
@@ -314,6 +317,24 @@ if (problem !== undefined) {
 			writeDiagnostics(diagnostics)
 			if (hasErrors(diagnostics)) process.exitCode = 1
 			else process.stdout.write(`${input}: OK\n`)
+		} else if (command === 'types') {
+			// Several components in one process: TypeScript and the CLI load once, which is most of the time of
+			// one declaration (a package that publishes its components declares them all at once). Each one is
+			// checked and declared on its own; one with errors does not stop the rest, and the exit code is 1.
+			// The file's own letter case: the declaration and the component's names follow it.
+			const components = await Promise.all(argv.slice(1).map(async (file) => ({ source: await readComponent(file), filename: diskCase(file) })))
+			// One discovery of the autoimports per project and one TypeScript program per project and target.
+			const autoImports = onceByRoot(discoverAutoImports)
+			const checked = await checkStandaloneSources(components, { autoImports })
+			for (const { source, filename } of components) {
+				const diagnostics = checked.get(resolve(filename)) ?? []
+				if (hasErrors(diagnostics)) {
+					writeDiagnostics(diagnostics)
+					process.exitCode = 1
+					continue
+				}
+				for (const generated of await generateTypes(source, filename, { autoImports })) process.stdout.write(`${generated}\n`)
+			}
 		} else {
 			if (!input) throw new Error('Falta la ruta del componente')
 			const source = await readComponent(input)
@@ -331,8 +352,6 @@ if (problem !== undefined) {
 				const result = compile(source, filename, { ...(scopeAttribute ? { scopeAttribute } : {}), theme: config.theme !== undefined && config.theme !== false })
 				await writeFile(output!, result.code, 'utf8')
 				process.stdout.write(`${output}\n`)
-			} else if (command === 'types') {
-				for (const generated of await generateTypes(source, filename)) process.stdout.write(`${generated}\n`)
 			} else {
 				writeDiagnostics(diagnostics)
 				process.stdout.write(`${input}: OK\n`)

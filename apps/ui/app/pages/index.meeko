@@ -1,4 +1,8 @@
 <script lang="ts">
+	// Importados de forma explícita (no por autoimport) para que meeko-docs los resalte al compilar.
+	import { examples } from '../utils/examples'
+	import { englishExamples } from '../utils/examples.en'
+
 	const i18n = useI18n()
 	const { t } = i18n
 	const locale = i18n.locale === 'en' ? 'en' : 'es'
@@ -65,7 +69,7 @@
 				bind:description="t('index.cards.theming.description')"
 			/>
 			<UILinkCard
-				to="/modals"
+				to="/components/modal"
 				bind:title="t('index.cards.modals.title')"
 				bind:description="t('index.cards.modals.description')"
 			/>

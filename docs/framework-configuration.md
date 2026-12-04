@@ -165,11 +165,12 @@ La clave de cada módulo está tipada aunque `meeko.config.ts` no importe nada, 
 
 - **`meeko check`** comprueba `meeko.config.ts` con esos tipos (desde `1.8`; antes sólo cuando la carga fallaba): `i18n: { defaultLocale: 1 }` es `TS2322` con su línea y columna. También `meeko build`, que ejecuta las mismas comprobaciones.
 - **El editor** tipa el archivo con `.meeko/tsconfig.config.json`, al que apunta el `tsconfig.json` que crea `meeko init`. En un proyecto anterior a `1.8`, añada `{ "path": "./.meeko/tsconfig.config.json" }` a `references`. Con él, el editor completa y documenta la clave (`i18n`, `ui`) y marca una opción mal tipada.
+- **Archivos TypeScript en la raíz.** El mismo proyecto da al editor los tipos de Node.js para los archivos `.ts`, `.mts` y `.cts` de la raíz, como `vite.config.ts`. Los tipos provienen de `@types/node`, que `meeko init` ya incluye como dependencia de desarrollo.
 - **Completado de nombres.** Dentro de `modules: ['…']`, el editor ofrece los paquetes instalados que son módulos: las dependencias del `package.json` del proyecto con la palabra clave `meeko-module` en el suyo (`"keywords": ["meeko-module"]`), además de los ya listados. Un módulo publicado debe declararla. Cualquier otra cadena sigue siendo válida.
 
 - **Tipos que genera el módulo.** Las declaraciones que un módulo escribe con `meeko.addTypeTemplate` (en `.meeko/types/modules/`, enlazadas por `.meeko/types/modules.d.ts`) también tipan `meeko.config.ts`, en `meeko check` y en el editor. Así un módulo puede tipar sus opciones con lo que descubre al ejecutarse: `@meekojs/icon` genera la unión de los nombres de icono disponibles y `icon: { include: ['lucide:chek'] }` es `TS2820` con la sugerencia `"lucide:check"`. `meeko check` ejecuta los módulos antes de comprobar la configuración, así que la unión está al día.
 
-Los módulos oficiales `@meekojs/ui`, `@meekojs/i18n` y `@meekojs/icon` (iconos de Iconify resueltos al compilar, con `<UIIcon>`; véase [su guía](https://ui.meekojs.com/icons)) se registran de esta forma.
+Los módulos oficiales `@meekojs/ui`, `@meekojs/i18n` y `@meekojs/icon` (iconos de Iconify resueltos al compilar, con `<UIIcon>`; véase [su guía](https://ui.meekojs.com/components/icon)) se registran de esta forma.
 
 Las formas de registro anteriores a `1.8` siguen funcionando durante `1.x` con el aviso `MEEK126`, que indica la cadena y la clave que las sustituyen; véase [Actualizar de 1.7 a 1.8](migration-1.8.md#módulos-por-su-nombre).
 

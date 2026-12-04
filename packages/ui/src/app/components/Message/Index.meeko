@@ -1,0 +1,115 @@
+<script lang="ts">
+	// <UIMessage>: the layout of a message of a conversation, an <article> named by its author. The history is a single
+	// `role="log"` that the container owns (<UIMessageScroller>), not a list of these. The time is a <time datetime>
+	// written with Intl for the locale of the document: the server writes it in UTC (or in `timeZone`), the same text the
+	// browser hydrates, and on mount it takes the zone of the browser, so the text never differs between the two.
+	import { computed, onMounted, signal, useId } from '@meekojs/meeko'
+
+	import type { MessageSnippets, UIMessageProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { formatMessageTime, messageDateTime } from '../../utils/message-time'
+	import { uiMessages } from '../../utils/messages'
+	import * as Avatar from '../Avatar/Index.meeko'
+	import { messageFailed, messageTheme } from './theme'
+
+	const { align, author, avatar, time, timeFormat = 'time', timeZone, status, label, continued, ui: ownUi, class: ownClass, ...rest } = defineProps<UIMessageProps>()
+
+	const theme = uiTheme('message', () => ({ class: ownClass, ui: ownUi }))
+
+	const snippets = defineSnippets<MessageSnippets>()
+
+	const messages = uiMessages()
+	const text = messages.message
+	const authorId = `${useId()}-author`
+
+	// Before mounting the text is the one of the server; after it, the one of the browser (its zone and, if asked, `now`).
+	const mounted = signal(false)
+
+	const classes = computed(() => messageTheme({ align: align ?? theme.defaults?.align, continued: continued ?? theme.defaults?.continued }))
+	const hasAvatar = computed(() => Boolean(snippets.avatar) || Boolean(author) || Boolean(avatar))
+	const hasFooter = computed(() => Boolean(status) || Boolean(snippets.footer) || Boolean(snippets.actions))
+	const dateTime = computed(() => (time === undefined ? undefined : messageDateTime(time)))
+	const shownTime = computed(() => {
+		if (time === undefined) return ''
+		// Relative depends on the instant: the server and the first render of the browser write the date.
+		const format = !mounted.value && timeFormat === 'relative' ? 'datetime' : timeFormat
+		return formatMessageTime(time, format, messages.locale, timeZone ?? (mounted.value ? undefined : 'UTC'))
+	})
+
+	onMounted(() => {
+		mounted.value = true
+	})
+</script>
+
+<template>
+	<article
+		bind:aria-labelledby="author ? authorId : undefined"
+		bind:aria-label="author ? undefined : label"
+		bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
+		bind="rest"
+	>
+		<div
+			if:when="hasAvatar.value"
+			bind:class="classes.value.avatar({ class: theme.ui.avatar })"
+		>
+			<render
+				if:when="!continued && snippets.avatar"
+				snippet="snippets.avatar"
+			/>
+			<Avatar
+				if:when="!continued && !snippets.avatar"
+				bind:name="author"
+				bind:src="avatar"
+				bind:decorative="Boolean(author)"
+			/>
+		</div>
+		<div bind:class="classes.value.body({ class: theme.ui.body })">
+			<header
+				if:when="author || time !== undefined || snippets.header"
+				bind:class="classes.value.header({ class: theme.ui.header })"
+			>
+				<span
+					if:when="author"
+					bind:id="authorId"
+					bind:class="classes.value.author({ class: theme.ui.author })"
+					>{author}</span
+				>
+				<time
+					if:when="time !== undefined"
+					bind:datetime="dateTime.value"
+					bind:class="classes.value.time({ class: theme.ui.time })"
+					>{shownTime.value}</time
+				>
+				<render
+					if:when="snippets.header"
+					snippet="snippets.header"
+				/>
+			</header>
+			<div bind:class="classes.value.content({ class: theme.ui.content })">
+				<render snippet="snippets.default" />
+			</div>
+			<footer
+				if:when="hasFooter.value"
+				bind:class="classes.value.footer({ class: theme.ui.footer })"
+			>
+				<span
+					if:when="status"
+					bind:data-status="status"
+					bind:class="classes.value.status({ class: [status === 'failed' ? messageFailed : undefined, theme.ui.status] })"
+					>{text[status ?? 'sent']}</span
+				>
+				<render
+					if:when="snippets.footer"
+					snippet="snippets.footer"
+				/>
+				<div
+					if:when="snippets.actions"
+					bind:class="classes.value.actions({ class: theme.ui.actions })"
+				>
+					<render snippet="snippets.actions" />
+				</div>
+			</footer>
+		</div>
+	</article>
+</template>

@@ -174,6 +174,8 @@ test('no native control links its value by hand: model is what takes what was ed
 			}
 		}
 	}
-	// The search of UICombobox is no model: its text is a query, and its mount adopts what was typed early.
-	assert.deepEqual(handmade, ['Combobox/Index.meeko'])
+	// The search of UICombobox is no model: its text is a query, and its mount adopts what was typed early. UIInputOTP
+	// cleans each key before the model takes it, and its mount adopts what was typed early too. The checkboxes of
+	// UIDataTable (columns, the page, each row) show sets of the table that no single control owns.
+	assert.deepEqual(handmade.sort(), ['Combobox/Index.meeko', 'DataTable/Index.meeko', 'DataTable/Index.meeko', 'DataTable/Index.meeko', 'InputOTP/Index.meeko'])
 })

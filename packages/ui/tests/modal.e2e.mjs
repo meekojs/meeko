@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright-core'
 
 import { startDevServer } from '../../../scripts/test-support/dev-server.ts'
+import { launchBrowser } from './helpers/browser.mjs'
 import { prepareDemo } from './helpers/demo.mjs'
 
 const demo = fileURLToPath(new URL('../../../apps/ui/', import.meta.url))
@@ -21,9 +21,9 @@ async function until(check, message) {
 test('modals hydrate, stack, settle, restore focus and work on mobile', { timeout: 120_000 }, async (context) => {
 	const cli = fileURLToPath(new URL('../../meeko/dist/cli.js', import.meta.url))
 	await prepareDemo()
-	const { origin, stop } = await startDevServer({ root: demo, cli, path: '/modals', startupTimeout: 30_000 })
+	const { origin, stop } = await startDevServer({ root: demo, cli, path: '/components/modal', startupTimeout: 30_000 })
 	context.after(stop)
-	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+	const browser = await launchBrowser()
 	context.after(() => browser.close())
 	const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
 	const failures = []
@@ -31,7 +31,7 @@ test('modals hydrate, stack, settle, restore focus and work on mobile', { timeou
 	page.on('console', (message) => {
 		if (message.type() === 'error') failures.push(message.text())
 	})
-	await page.goto(`${origin}/modals`, { waitUntil: 'networkidle' })
+	await page.goto(`${origin}/components/modal`, { waitUntil: 'networkidle' })
 	const settleMotion = () => page.locator('dialog[open]').evaluateAll((elements) => Promise.all(elements.flatMap((element) => element.getAnimations().map((animation) => animation.finished.catch(() => {})))))
 	const assertBackdrop = async (count) => {
 		const dialogs = page.locator('dialog[open]')
@@ -183,7 +183,7 @@ test('modals hydrate, stack, settle, restore focus and work on mobile', { timeou
 		() => 'Reduced-motion close did not finish',
 	)
 	// The rebuild of the linked package is covered in the core (framework-context-identity); this test never writes to the shared dist.
-	await page.goto(`${origin}/modals`, { waitUntil: 'networkidle' })
+	await page.goto(`${origin}/components/modal`, { waitUntil: 'networkidle' })
 	await trigger.click()
 	await page.locator('dialog[open]').waitFor()
 	assert.deepEqual(failures, [], 'no hydration or browser errors')

@@ -1,0 +1,10 @@
+{
+	"align": {
+		"es": "Lado del autor: `start` o `end`; `\"start\"` por defecto.",
+		"en": "Side of the author: `start` or `end`; `\"start\"` by default."
+	},
+	"class": {
+		"es": "Clases adicionales del `<div>`.",
+		"en": "Additional classes of the `<div>`."
+	}
+}

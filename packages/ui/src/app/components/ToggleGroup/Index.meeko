@@ -1,0 +1,109 @@
+<script lang="ts" generic="Value extends string, Type extends 'single' | 'multiple' = 'single'">
+	// <UIToggleGroup>: toggle buttons that look like one piece, with the pattern of a toolbar of the APG: a `role="group"`
+	// of <button aria-pressed>, a single stop for Tab (roving tabindex) and the arrows of its orientation to move the
+	// focus. The model `value` is the value that is on (`single`) or the list of them (`multiple`). Each item is painted
+	// with the recipe of <UIToggle>; the group only joins them (ToggleGroup/theme). Before hydrating every item is a
+	// stop of Tab and none can change; the roving starts when the script arrives.
+	import { computed, onMounted, signal } from '@meekojs/meeko'
+
+	import type { ToggleGroupModel, ToggleGroupSnippets, UIToggleGroupItem, UIToggleGroupProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { icons } from '../../utils/icons'
+	import { nextToggleGroupModel, toggleGroupKeyTarget, toggleGroupStop, toggleGroupValues } from '../../utils/toggle-group'
+	import * as Icon from '../internal/Icon.meeko'
+	import { toggleTheme } from '../Toggle/theme'
+	import { toggleGroupTheme } from './theme'
+
+	const props = defineProps<UIToggleGroupProps<Value, Type>>()
+
+	const theme = uiTheme('toggleGroup', () => props)
+
+	const emit = defineEmits<{ change: [value: ToggleGroupModel<Value, Type>] }>()
+
+	const model = defineModel<ToggleGroupModel<Value, Type>>('value', { default: undefined as unknown as ToggleGroupModel<Value, Type> })
+
+	const snippets = defineSnippets<ToggleGroupSnippets<Value>>()
+
+	const ready = signal(false)
+	const focused = signal<number | undefined>(undefined)
+	onMounted(() => {
+		ready.value = true
+	})
+
+	const choice = computed(() => ({
+		// A group of toggles starts `outline`, where a lone toggle starts `ghost`.
+		variant: props.variant ?? theme.defaults?.variant ?? 'outline',
+		color: props.color ?? theme.defaults?.color,
+		size: props.size ?? theme.defaults?.size,
+		radius: props.radius ?? theme.defaults?.radius,
+	}))
+	const classes = computed(() => toggleGroupTheme({ orientation: props.orientation, ...choice.value }))
+
+	const on = computed(() => toggleGroupValues<Value>(model.value))
+	const pressed = (item: UIToggleGroupItem<Value>): boolean => on.value.includes(item.value)
+	const disabled = (item: UIToggleGroupItem<Value>): boolean => props.disabled === true || item.disabled === true
+	const stop = computed(() => toggleGroupStop(props.items.map(disabled), props.items.map(pressed), focused.value))
+
+	/** The path of the icon of an item: the name of an icon of the package or a `d` of its own. */
+	const path = (item: UIToggleGroupItem<Value>): string | undefined => (item.icon === undefined ? undefined : Object.hasOwn(icons, item.icon) ? icons[item.icon as keyof typeof icons] : item.icon)
+	/** With `iconOnly` an item with an icon is a square named by its label; one without it keeps its text. */
+	const iconOnly = (item: UIToggleGroupItem<Value>): boolean => props.iconOnly === true && path(item) !== undefined && !snippets.item
+	const itemClass = (item: UIToggleGroupItem<Value>): string => toggleTheme({ ...choice.value, iconOnly: iconOnly(item), class: classes.value.item({ class: theme.ui.item }) })
+
+	function choose(item: UIToggleGroupItem<Value>): void {
+		if (disabled(item)) return
+		const next = nextToggleGroupModel<Value>(props.type ?? 'single', props.items, model.value as ToggleGroupModel<Value>, item.value, props.required === true)
+		model.value = next as ToggleGroupModel<Value, Type>
+		emit('change', next as ToggleGroupModel<Value, Type>)
+	}
+
+	function keydown(event: KeyboardEvent): void {
+		const group = event.currentTarget as HTMLElement
+		const buttons = [...group.querySelectorAll<HTMLElement>(':scope > button')]
+		const rtl = group.ownerDocument.defaultView?.getComputedStyle(group).direction === 'rtl'
+		const target = toggleGroupKeyTarget(event.key, buttons.indexOf(event.target as HTMLElement), props.items.map(disabled), props.orientation, rtl)
+		if (target === undefined || target < 0) return
+		event.preventDefault()
+		buttons[target]?.focus()
+	}
+</script>
+
+<template>
+	<div
+		role="group"
+		bind:id="props.id"
+		bind:aria-label="props.label"
+		bind:aria-labelledby="props.labelledBy"
+		bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
+		on:keydown="keydown"
+	>
+		<button
+			each:of="props.items"
+			each:as="item"
+			each:key="item.value"
+			type="button"
+			bind:aria-pressed="pressed(item) ? 'true' : 'false'"
+			bind:aria-label="iconOnly(item) ? item.label : undefined"
+			bind:disabled="disabled(item)"
+			bind:tabindex="ready.value ? (props.items.indexOf(item) === stop.value ? '0' : '-1') : undefined"
+			bind:class="itemClass(item)"
+			on:click="() => choose(item)"
+			on:focus="() => (focused.value = props.items.indexOf(item))"
+		>
+			<render
+				if:when="snippets.item"
+				snippet="snippets.item"
+				args="item, pressed(item)"
+			/>
+			<template if:when="!snippets.item">
+				<Icon
+					if:when="path(item) !== undefined"
+					bind:path="path(item) ?? ''"
+					bind:class="classes.value.icon({ class: theme.ui.icon })"
+				/>
+				<span if:when="!iconOnly(item)">{item.label}</span>
+			</template>
+		</button>
+	</div>
+</template>

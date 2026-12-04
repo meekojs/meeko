@@ -1,0 +1,17 @@
+{
+	"drawer": {
+		"title": "Drawer",
+		"description": "Panel lateral modal para filtros, navegación o formularios breves, sobre el dialog nativo.",
+		"intro": "Un panel lateral que se abre desde el borde de la pantalla. Es útil para filtros, la navegación de una página en móvil o un formulario corto, cuando <modal>Modal</modal> sería demasiado central y un <popover>Popover</popover>, demasiado pequeño. Con <code>side</code> se elige el borde.",
+		"native": "Es un <code>dialog</code> modal con <code>command</code>, <code>commandfor</code> y <code>closedby</code>: abre, cierra y devuelve el foco sin JavaScript en los navegadores que los admiten; donde no, lo hace al hidratar. Al seguir un enlace de dentro se cierra al instante, porque la navegación ya es la transición.",
+		"snippets": "Admite los snippets <code>default</code>, <code>footer</code> y <code>trigger(id)</code>, y el evento <code>close</code>. El tipo <code>UIDrawerProps</code> se exporta desde <code>@meekojs/ui/runtime</code>.",
+		"demoTitle": "Filtros",
+		"trigger": "Abrir filtros",
+		"drafts": "Incluir borradores",
+		"apply": "Aplicar",
+		"a11y": {
+			"title": "Foco, teclado y accesibilidad",
+			"intro": "Como todo diálogo modal, el panel deja inerte el resto de la página, mantiene el foco dentro y lo devuelve al botón que lo abrió. <kbd>Esc</kbd> y un clic fuera lo cierran. El título es su nombre accesible, y el botón que lo abre se nombra con <code>triggerLabel</code>: sin un nombre visible, deja siempre uno accesible."
+		}
+	}
+}

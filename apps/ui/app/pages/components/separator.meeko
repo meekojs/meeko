@@ -1,0 +1,64 @@
+<script lang="ts">
+	import { separatorEnglishExamples, separatorExamples } from '../../utils/examples/separator'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? separatorEnglishExamples : separatorExamples
+	const related = [
+		{ href: '/components/card', label: 'Card' },
+		{ href: '/components/menu', label: 'Menu' },
+		{ href: '/components/description-list', label: 'DescriptionList' },
+	] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UISeparator"
+		bind:title="t('separator.title')"
+		bind:description="t('separator.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText key="separator.intro" />
+		</p>
+		<h2 id="usage">{t('separator.usage.title')}</h2>
+		<DocsPreview layout="stack">
+			<p>{t('separator.above')}</p>
+			<UISeparator />
+			<p>{t('separator.below')}</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.separator" />
+		<h2 id="label">{t('separator.label.title')}</h2>
+		<p>
+			<DocsText key="separator.label.intro" />
+		</p>
+		<DocsPreview layout="stack">
+			<UISeparator bind:label="t('separator.label.text')" />
+			<UISeparator>
+				<snippet name="default">
+					<UIBadge>{t('separator.label.badge')}</UIBadge>
+				</snippet>
+			</UISeparator>
+		</DocsPreview>
+		<DocsCode bind:code="code.label" />
+		<h2 id="vertical">{t('separator.vertical.title')}</h2>
+		<p>
+			<DocsText key="separator.vertical.intro" />
+		</p>
+		<DocsPreview>
+			<div class="flex h-6 items-center gap-3">
+				<UILink href="#vertical">{t('separator.vertical.docs')}</UILink>
+				<UISeparator orientation="vertical" />
+				<UILink href="#vertical">{t('separator.vertical.source')}</UILink>
+				<UISeparator orientation="vertical" />
+				<UILink href="#vertical">{t('separator.vertical.blog')}</UILink>
+			</div>
+		</DocsPreview>
+		<DocsCode bind:code="code.vertical" />
+		<h2 id="accessibility">{t('separator.a11y.title')}</h2>
+		<p>
+			<DocsText key="separator.a11y.text" />
+		</p>
+	</ComponentPage>
+</template>

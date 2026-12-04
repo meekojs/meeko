@@ -1,0 +1,134 @@
+<script lang="ts">
+	import { fieldEnglishExamples as englishExamples, fieldExamples as examples } from '../../utils/examples/field'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+
+	const name = signal('')
+	const error = signal<string | undefined>(undefined)
+	const saved = signal(false)
+	function save(event: SubmitEvent) {
+		event.preventDefault()
+		error.value = name.value.trim() ? undefined : t('field.demo.nameRequired')
+		saved.value = !error.value
+	}
+	function reset() {
+		name.value = ''
+		error.value = undefined
+		saved.value = false
+	}
+
+	const bio = signal('')
+</script>
+
+<template>
+	<ComponentPage
+		component="UIField"
+		bind:title="t('field.title')"
+		bind:description="t('field.description')"
+		bind:related="[
+			{ href: '/components/input', label: 'Input' },
+			{ href: '/components/textarea', label: 'Textarea' },
+			{ href: '/components/select', label: 'Select' },
+			{ href: '/components/date-range', label: 'DateRange' },
+		]"
+	>
+		<p>
+			<DocsText key="field.intro" />
+		</p>
+		<h2 id="usage">{t('field.usage.title')}</h2>
+		<p>{t('field.usage.intro')}</p>
+		<DocsPreview layout="stack">
+			<form
+				class="docs-stack"
+				novalidate
+				on:submit="save"
+			>
+				<UIField
+					id="name"
+					required
+					bind:label="t('field.demo.name')"
+					bind:description="t('field.demo.nameHint')"
+					bind:error="error.value"
+				>
+					<snippet
+						name="default"
+						params="id, describedBy"
+					>
+						<UIInput
+							required
+							model="name"
+							bind:placeholder="t('field.demo.namePlaceholder')"
+							bind:id="id"
+							bind:describedBy="describedBy"
+							bind:invalid="Boolean(error.value)"
+						/>
+					</snippet>
+				</UIField>
+				<div class="docs-actions">
+					<UIButton type="submit">{t('field.demo.save')}</UIButton>
+					<UIButton
+						variant="outline"
+						color="neutral"
+						on:click="reset"
+					>
+						{t('field.demo.reset')}
+					</UIButton>
+				</div>
+				<p
+					class="docs-status"
+					role="status"
+				>
+					{saved.value ? t('field.demo.valid') : t('field.demo.pending')}
+				</p>
+			</form>
+		</DocsPreview>
+		<DocsCode bind:code="code.form" />
+		<UIAlert color="info">
+			<DocsText key="field.usage.alert" />
+		</UIAlert>
+		<h2 id="meta">{t('field.meta.title')}</h2>
+		<p>
+			<DocsText key="field.meta.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIField
+				id="bio"
+				bind:label="t('field.meta.label')"
+				bind:description="t('field.meta.description')"
+				bind:hint="t('field.meta.hint')"
+				bind:counter="bio.value.length + '/160'"
+			>
+				<snippet
+					name="default"
+					params="id, describedBy"
+				>
+					<UITextarea
+						model="bio"
+						bind:id="id"
+						bind:describedBy="describedBy"
+						bind:maxlength="160"
+					/>
+				</snippet>
+			</UIField>
+		</DocsPreview>
+		<DocsCode bind:code="code.meta" />
+		<h2 id="use-form">{t('field.useForm.title')}</h2>
+		<p>
+			<DocsText key="field.useForm.text" />
+		</p>
+		<DocsCode bind:code="code.useForm" />
+		<h2 id="accessibility">{t('field.a11y.title')}</h2>
+		<p>
+			<DocsText key="field.a11y.text" />
+		</p>
+		<p>
+			<DocsText
+				key="field.others"
+				bind:links="{ inputLink: '/components/input', textareaLink: '/components/textarea', selectLink: '/components/select', dateRangeLink: '/components/date-range' }"
+			/>
+		</p>
+	</ComponentPage>
+</template>

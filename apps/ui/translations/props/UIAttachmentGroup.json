@@ -1,0 +1,10 @@
+{
+	"layout": {
+		"es": "Disposición: `list`, una columna, `grid`, una rejilla, o `scroll`, una fila que desplaza; `\"list\"` por defecto.",
+		"en": "Layout: `list`, a column, `grid`, a grid, or `scroll`, a row that scrolls; `\"list\"` by default."
+	},
+	"class": {
+		"es": "Clases adicionales del `<ul>`.",
+		"en": "Additional classes of the `<ul>`."
+	}
+}

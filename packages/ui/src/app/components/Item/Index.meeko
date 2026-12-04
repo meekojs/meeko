@@ -1,0 +1,70 @@
+<script lang="ts">
+	// <UIItem>: a row with a medium, a title with its description and actions. With `to` or `href` the title is a link
+	// stretched over the whole row, and the actions stay outside it, above: the pattern of the stretched link, which nests
+	// nothing interactive in a link.
+	import { computed } from '@meekojs/meeko'
+
+	import type { UILinkTarget } from '../../types/navigation'
+	import type { ItemSnippets, UIItemProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import * as ItemLink from '../internal/ItemLink.meeko'
+	import { itemLinked, itemTheme } from './theme'
+
+	const { to, params, search, resolve, href, target, rel, download, title, description, variant, size, as, ui: ownUi, class: ownClass, ...rest } = defineProps<UIItemProps>()
+
+	const theme = uiTheme('item', () => ({ class: ownClass, ui: ownUi }))
+
+	const snippets = defineSnippets<ItemSnippets>()
+
+	const linked = computed(() => to !== undefined || href !== undefined)
+	const link = computed(() => ({ to, params, search, resolve, href, target, rel, download }) as UILinkTarget)
+	const tag = computed(() => as ?? 'div')
+
+	const classes = computed(() => itemTheme({ variant: variant ?? theme.defaults?.variant, size: size ?? theme.defaults?.size }))
+</script>
+
+<template>
+	<component
+		is="tag.value"
+		bind:class="classes.value.base({ class: [linked.value ? itemLinked : undefined, theme.ui.base, theme.class] })"
+		bind="rest"
+	>
+		<div
+			if:when="snippets.media"
+			bind:class="classes.value.media({ class: theme.ui.media })"
+		>
+			<render snippet="snippets.media" />
+		</div>
+		<div bind:class="classes.value.content({ class: theme.ui.content })">
+			<p bind:class="classes.value.title({ class: theme.ui.title })">
+				<ItemLink
+					if:when="linked.value"
+					bind:link="link.value"
+					bind:class="classes.value.link({ class: theme.ui.link })"
+				>
+					{title}
+				</ItemLink>
+				<template if:when="!linked.value">{title}</template>
+			</p>
+			<p
+				if:when="description"
+				bind:class="classes.value.description({ class: theme.ui.description })"
+			>
+				{description}
+			</p>
+			<div
+				if:when="snippets.default"
+				bind:class="classes.value.extra({ class: theme.ui.extra })"
+			>
+				<render snippet="snippets.default" />
+			</div>
+		</div>
+		<div
+			if:when="snippets.actions"
+			bind:class="classes.value.actions({ class: theme.ui.actions })"
+		>
+			<render snippet="snippets.actions" />
+		</div>
+	</component>
+</template>

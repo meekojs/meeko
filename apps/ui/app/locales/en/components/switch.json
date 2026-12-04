@@ -1,0 +1,27 @@
+{
+	"switch": {
+		"title": "Switch",
+		"description": "Native switch with role switch for settings that apply at once.",
+		"intro": "<code>UISwitch</code> has the same contract as <checkbox>UICheckbox</checkbox>, with <code>role=\"switch\"</code>: use it for something that applies at once, such as turning notifications on. Its model is a boolean signal and, with <code>name</code>, the form sends its value when it is on.",
+		"usage": {
+			"title": "A switch"
+		},
+		"notifications": "Notifications",
+		"on": "Notifications on.",
+		"off": "Notifications off.",
+		"instant": {
+			"title": "Settings that apply at once",
+			"text": "A switch does not wait for a submit button: the change applies when you move it. The model is the source of truth for the state: save it with an <code>effect</code> on the signal, as in the example.",
+			"label": "Dark mode",
+			"hint": "Applies at once.",
+			"light": "light",
+			"dark": "dark",
+			"status": "Mode {mode}."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "It is an <code>input type=\"checkbox\"</code> with <code>role=\"switch\"</code>, so screen readers announce it as a switch, with its state, and it toggles with <code>Space</code>. The label and the description are read with it. If the change does not apply at once but when a form is submitted, a checkbox (<code>UICheckbox</code>) is the usual choice."
+		},
+		"types": "The type <code>UISwitchProps</code> is exported from <code>@meekojs/ui/runtime</code>."
+	}
+}

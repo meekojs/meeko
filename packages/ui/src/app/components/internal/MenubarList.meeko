@@ -1,0 +1,101 @@
+<script lang="ts">
+	// The list of a menu of <UIMenubar>, and again each of its submenus: a native popover with the `menu` role, its items in
+	// runs (a labelled group, or what lies between two separators) and, after them, the lists of the items that open one. It
+	// only paints what `menubarView` worked out; the classes and what the reader does come from the bar, through `bar`.
+	import type { MenubarContext, MenubarListView } from '../../utils/menubar'
+
+	import { icons } from '../../utils/icons'
+	import * as Kbd from '../Kbd/Index.meeko'
+	import * as Icon from './Icon.meeko'
+	import * as MenubarList from './MenubarList.meeko'
+
+	const props = defineProps<{ list: MenubarListView; bar: MenubarContext }>()
+</script>
+
+<template><div
+		popover="auto"
+		role="menu"
+		tabindex="-1"
+		data-meeko-popover
+		data-menubar-menu
+		bind:data-menubar-sub="props.list.sub ? '' : undefined"
+		bind:id="props.list.id"
+		bind:aria-labelledby="props.list.labelledBy"
+		bind:class="props.bar.popover(props.list.sub)"
+		><div
+			each:of="props.list.blocks"
+			each:as="block"
+			each:key="block.key"
+			bind:role="block.kind === 'separator' ? 'separator' : block.label !== undefined ? 'group' : 'none'"
+			bind:aria-labelledby="block.label !== undefined ? block.labelId : undefined"
+			bind:class="block.kind === 'separator' ? props.bar.separator() : block.label !== undefined ? props.bar.group() : undefined"
+			><span
+				if:when="block.label !== undefined"
+				role="presentation"
+				bind:id="block.labelId"
+				bind:class="props.bar.groupLabel()"
+				>{block.label}</span
+			><component
+				each:of="block.rows"
+				each:as="row"
+				each:key="row.key"
+				is="row.link?.to !== undefined ? 'MeekoLink' : row.anchor ? 'a' : 'button'"
+				tabindex="-1"
+				bind:id="row.submenu ? row.id : undefined"
+				bind:role="row.role"
+				bind:type="row.anchor ? undefined : 'button'"
+				bind:aria-disabled="row.item.disabled ? 'true' : undefined"
+				bind:aria-checked="props.bar.checked(row)"
+				bind:aria-haspopup="row.submenu ? 'menu' : undefined"
+				bind:aria-expanded="row.submenu ? props.bar.expanded(row.submenu.id) : undefined"
+				bind:aria-controls="row.submenu?.id"
+				bind:popovertarget="row.submenu?.id"
+				bind:to="row.link?.to"
+				bind:params="row.link?.params"
+				bind:search="row.link?.search"
+				bind:resolve="row.link?.resolve"
+				bind:match="row.link?.match"
+				bind:href="row.link?.href"
+				bind:target="row.link?.target"
+				bind:rel="row.rel"
+				bind:download="row.link?.download"
+				bind:hreflang="row.link?.hreflang"
+				bind:lang="row.link?.lang"
+				bind:title="row.link?.title"
+				bind:data-value="row.item.value"
+				bind:class="props.bar.item(row)"
+				on:click="(event) => props.bar.choose(row, event)"
+				><span
+					if:when="props.list.indicator"
+					bind:class="props.bar.indicator()"
+					><Icon
+						if:when="props.bar.checked(row) === 'true' && row.kind === 'checkbox'"
+						size="sm"
+						bind:path="icons.check" /><span
+						if:when="props.bar.checked(row) === 'true' && row.kind === 'radio'"
+						bind:class="props.bar.dot()" /></span
+				><Icon
+					if:when="row.item.icon"
+					bind:path="row.item.icon ?? ''"
+					bind:class="props.bar.icon()" /><span
+					data-menubar-label
+					bind:class="props.bar.label()"
+					>{row.item.label}</span
+				><span
+					if:when="row.keys.length"
+					bind:class="props.bar.shortcut()"
+					><Kbd
+						size="sm"
+						bind:keys="row.keys" /></span
+				><Icon
+					if:when="row.submenu"
+					size="sm"
+					bind:path="icons.chevronEnd"
+					bind:class="props.bar.chevron()" /></component></div
+		><MenubarList
+			each:of="props.list.submenus"
+			each:as="row"
+			each:key="row.key"
+			bind:list="row.submenu!"
+			bind:bar="props.bar"
+	/></div></template>

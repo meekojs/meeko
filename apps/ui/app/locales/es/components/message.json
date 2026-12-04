@@ -1,0 +1,46 @@
+{
+	"message": {
+		"title": "Message",
+		"description": "El diseño de un mensaje de conversación: avatar, cabecera, contenido y pie.",
+		"intro": "El diseño de un mensaje: un avatar, una cabecera con el nombre y la hora, el contenido (normalmente una o varias <bubble>UIBubble</bubble>) y un pie con el estado de entrega y las acciones. Usa <avatar>UIAvatar</avatar> para la foto o las iniciales.",
+		"types": "Los tipos <code>UIMessageProps</code>, <code>MessageSnippets</code>, <code>UIMessageStatus</code> y <code>UIMessageTimeFormat</code> se exportan desde <code>@meekojs/ui/runtime</code>.",
+		"usage": {
+			"title": "Uso",
+			"text": "<code>author</code> da el nombre de la cabecera, las iniciales del avatar y el nombre accesible; <code>avatar</code> es la URL de la foto. <code>time</code> es una fecha ISO. Los snippets son <code>default</code> (el contenido), <code>avatar</code> (en lugar del avatar automático), <code>header</code> (más cabecera: un rol, una insignia), <code>footer</code> y <code>actions</code>. La receta es <code>messageTheme</code> de <code>@meekojs/ui/theme</code>."
+		},
+		"own": {
+			"title": "El propio mensaje y su estado",
+			"text": "<code>align=\"end\"</code> lo pone al final, con el avatar a la derecha; el propio mensaje suele ir sin <code>author</code>, con un <code>label</code> que lo nombra. <code>status</code> escribe en el pie el estado de entrega: <code>sending</code>, <code>sent</code>, <code>delivered</code>, <code>read</code> o <code>failed</code>, este último con el tono de peligro. Los textos son <code>message.*</code> de <code>ui.messages</code>."
+		},
+		"actions": {
+			"title": "Acciones",
+			"text": "El snippet <code>actions</code> va en el pie (<code>UICopyButton iconOnly</code>, <code>UIIconButton</code>…). Esperan invisibles, pero alcanzables con el teclado, hasta que el puntero o el foco entran en el mensaje; en una pantalla táctil, que no tiene puntero, se ven siempre. Pasa el ratón por el mensaje o tabula hasta él."
+		},
+		"time": {
+			"title": "La hora",
+			"text": "La hora es un <code>&lt;time datetime&gt;</code> escrito con <code>Intl.DateTimeFormat</code> en el idioma del documento. <code>timeFormat</code> es <code>time</code> (por defecto), <code>date</code>, <code>datetime</code> o <code>relative</code> («hace 5 minutos», que pasa a fecha tras una semana). El servidor la escribe en UTC y el navegador la corrige a su zona al hidratar, para que ambos coincidan; con <code>timeZone</code> (una zona IANA) la hora es la misma desde el principio. La relativa se calcula al hidratar y no se actualiza sola."
+		},
+		"continued": {
+			"title": "Mensajes seguidos",
+			"text": "Con <code>continued</code>, un mensaje que sigue a otro del mismo autor no repite el avatar (deja su hueco, para que las burbujas queden alineadas) y su cabecera deja de verse, pero los lectores de pantalla la siguen leyendo. Para varias burbujas dentro de un mismo mensaje, usa <bubble>UIBubbleGroup</bubble>."
+		},
+		"conversation": {
+			"title": "Una conversación",
+			"text": "Un historial combina <code>UIMessage</code>, <bubble>UIBubble</bubble> y <marker>UIMarker</marker>: un separador de día, los mensajes, una nota de sistema y un marcador vivo."
+		},
+		"a11y": {
+			"title": "Accesibilidad y semántica",
+			"text": "Cada mensaje es un <code>article</code>, la unidad autocontenida que pide el patrón <em>feed</em> de WAI-ARIA, nombrado por su autor con <code>aria-labelledby</code> (o por <code>label</code> si no hay autor). El historial es un único <code>role=\"log\"</code>, una región viva educada que anuncia lo que se añade al final: va en el contenedor, no en cada mensaje, y es lo que hará un contenedor con desplazamiento. No lo envuelvas además en <code>role=\"list\"</code>: dos roles de colección para lo mismo harían que se leyera dos veces. Un <code>aria-posinset</code> o un <code>id</code> llegan al <code>article</code>. El avatar es decorativo cuando hay autor, porque el nombre está a su lado. Las acciones son botones normales: no se ocultan con <code>display</code>, sino con la opacidad, así que el teclado las alcanza y al llegar se ven."
+		},
+		"demo": {
+			"author": "Ana Pérez",
+			"first": "Buenos días, ¿has visto el informe?",
+			"self": "Tu mensaje",
+			"reply": "Sí, ahora mismo lo leo.",
+			"copy": "Copiar mensaje",
+			"details": "Detalles",
+			"one": "Buenos días.",
+			"two": "¿Has visto el informe?"
+		}
+	}
+}

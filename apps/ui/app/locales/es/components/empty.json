@@ -1,0 +1,21 @@
+{
+	"empty": {
+		"title": "Empty",
+		"description": "Estado vacío con acción.",
+		"intro": "Lo que se muestra cuando no hay nada. <code>inline</code> para una lista, <code>panel</code> para una vista entera.",
+		"usage": {
+			"title": "Uso"
+		},
+		"demo": {
+			"title": "Sin proyectos",
+			"description": "Crea el primero para empezar.",
+			"create": "Crear proyecto",
+			"noMatch": "Ningún filtro coincide."
+		},
+		"snippets": "Admite los snippets <code>default</code> y <code>actions</code>. El tipo <code>UIEmptyProps</code> se exporta desde <code>@meekojs/ui/runtime</code>, y los textos por defecto están en <code>feedback</code> de <code>ui.messages</code>, por idioma (véase <theming>Temas</theming>).",
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Un estado vacío es contenido normal de la página, no una alerta: no se anuncia. Si aparece tras filtrar o buscar, anuncia el resultado en una región viva propia. Ofrece siempre la acción que saca al usuario del vacío, con <code>actions</code>."
+		}
+	}
+}

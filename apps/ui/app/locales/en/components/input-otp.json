@@ -1,0 +1,39 @@
+{
+	"inputOtp": {
+		"title": "InputOTP",
+		"description": "A one-time code, shown as boxes over a single real field.",
+		"intro": "A verification code shown as boxes. Underneath there is one real <code>input</code>, with <code>autocomplete=\"one-time-code\"</code>, <code>inputmode</code>, <code>maxlength</code>, <code>pattern</code> and <code>name</code>; the boxes are only paint. That is why pasting a code, the autofill of an SMS, the native submit of a form and screen readers work as in any field, and without JavaScript a normal field of the same width is shown.",
+		"types": "The types <code>UIInputOTPProps</code> and <code>InputOTPType</code> are exported from <code>@meekojs/ui/runtime</code>, and the <code>inputOtpTheme</code> recipe from <code>@meekojs/ui/theme</code>; <code>ui</code> adds classes to its slots: <code>base</code>, <code>groups</code>, <code>group</code>, <code>separator</code>, <code>slot</code>, <code>caret</code> and <code>input</code>.",
+		"usage": {
+			"title": "Usage",
+			"text": "<code>model:value</code> is the text of the code and <code>complete</code> is emitted with the value when the user types or pastes it full. Try pasting <code>123-456</code> or <code>123 456</code>: whatever the code does not accept is dropped before the browser cuts it at <code>maxlength</code>, so a code with a dash is a whole code. The box with the caret has the focus ring and a blinking caret; a click on a filled box selects it, and what you type replaces it.",
+			"waiting": "Type or paste a six-digit code.",
+			"complete": "Complete code: {value}."
+		},
+		"groups": {
+			"title": "Groups, type and size",
+			"text": "<code>groups</code> splits the boxes with a line between groups (<code>[3, 3]</code> for <code>123–456</code>); if it is the only one given, <code>length</code> is its sum. <code>type</code> is <code>numeric</code> (numeric keyboard) or <code>alphanumeric</code>, and <code>pattern</code> is the expression of <em>one</em> character if neither fits. <code>size</code> goes from <code>sm</code> to <code>lg</code> on the control heights."
+		},
+		"field": {
+			"title": "With Field",
+			"text": "Inside <field>UIField</field> it takes the label, the help and the error through <code>id</code>, <code>describedBy</code> and <code>invalid</code>. Here the right code is <code>482915</code>: any other, when complete, is marked invalid, with the danger borders and <code>aria-invalid</code>."
+		},
+		"useForm": {
+			"title": "With useForm",
+			"text": "<code>bind:field=\"form.field('code')\"</code> replaces the model with the signal of the field and gives the <code>id</code>, the <code>name</code>, <code>aria-invalid</code> and <code>aria-describedby</code>. Since the control is an <code>input</code> with a <code>name</code>, the form is also sent without JavaScript and the server returns the error in the same field."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "It is a single text field with an accessible name: give it an <code>aria-label</code> or a <code>UIField</code> label. The boxes are hidden (<code>aria-hidden</code>) and the reader announces the field, not each box. <code>autocomplete=\"one-time-code\"</code> lets the phone fill in the SMS; the numeric keyboard comes up through <code>inputmode</code>. The focus and the selection are drawn in the boxes with the focus ring, and the blinking caret stops with «reduce motion»."
+		},
+		"demo": {
+			"label": "Verification code",
+			"licence": "Licence code",
+			"field": "Verification code",
+			"hint": "We sent it to you by SMS.",
+			"wrong": "The code is not correct.",
+			"verified": "Code verified.",
+			"retry": "Try another"
+		}
+	}
+}

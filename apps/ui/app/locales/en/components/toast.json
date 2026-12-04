@@ -1,0 +1,24 @@
+{
+	"toast": {
+		"title": "Toast",
+		"description": "Temporary notification.",
+		"intro": "A brief notice that floats over the page. It is a manual <code>popover</code>: it does not take the focus. <code>useToast()</code> is auto-imported and adds notices from a client action, never during SSR. <app>UIApp</app> is required at the root.",
+		"usage": {
+			"title": "Usage"
+		},
+		"saved": "Changes saved",
+		"failed": "Could not publish",
+		"notifySave": "Notify the save",
+		"notifyError": "Notify an error",
+		"closeAll": "Close all",
+		"programmatic": {
+			"title": "From code",
+			"text": "<code>add</code> returns an id for <code>remove(id)</code>; <code>clear()</code> closes them all. <code>UIToast</code> can also be used declaratively, with the <code>dismiss</code> event. <code>UIApp</code> renders the notice, not the place where you call <code>add()</code>: <code>color: 'auto'</code> is resolved with the context of the application, not that of the surface it was called from. To carry a context, pass <code>surface</code> (a CSS color): the notice is a solid of that color."
+		},
+		"apiNote": "The table lists the properties of <code>UIToast</code>, which are also the options of <code>toast.add</code>. The <code>UIToastProps</code> and <code>UIToastContext</code> types are exported from <code>@meekojs/ui/runtime</code>; the default texts are in <code>feedback</code> of <code>ui.messages</code>, per language (see <theming>Theming</theming>).",
+		"a11y": {
+			"title": "Accessibility",
+			"text": "The notice does not take the focus, so it is not suitable for something the user must answer: use a dialog for that. <code>duration: 0</code> keeps it until it is closed, and is the right choice for errors that need to be read calmly."
+		}
+	}
+}

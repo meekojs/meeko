@@ -1,0 +1,22 @@
+{
+	"keys": {
+		"es": "Las teclas de una combinación, por ejemplo `['⌘', 'K']`. Sustituyen al snippet por defecto.",
+		"en": "The keys of a combination, for example `['⌘', 'K']`. They replace the default snippet."
+	},
+	"size": {
+		"es": "Tamaño del texto: `sm` o `md`; `\"md\"` por defecto.",
+		"en": "Text size: `sm` or `md`; `\"md\"` by default."
+	},
+	"separator": {
+		"es": "Texto entre las teclas de una combinación; `\"+\"` por defecto.",
+		"en": "Text between the keys of a combination; `\"+\"` by default."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `base`, `key`, `separator`.",
+		"en": "Additional classes of each slot: `base`, `key`, `separator`."
+	}
+}

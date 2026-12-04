@@ -1,0 +1,71 @@
+<script lang="ts">
+	import { localeSuggestionEnglishExamples, localeSuggestionExamples } from '../../utils/examples/locale-suggestion'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? localeSuggestionEnglishExamples : localeSuggestionExamples
+	const suggesting = signal(false)
+	const locales = [
+		{ code: 'es', label: 'Español', href: '/components/locale-suggestion', current: locale === 'es' },
+		{ code: 'en', label: 'English', href: '/en/components/locale-suggestion', current: locale === 'en' },
+	]
+</script>
+
+<template>
+	<ComponentPage
+		component="UILocaleSuggestion"
+		bind:title="t('localeSuggestion.title')"
+		bind:description="t('localeSuggestion.description')"
+		bind:related="[
+			{ href: '/components/locale-switcher', label: 'LocaleSwitcher' },
+			{ href: '/components/toast', label: 'Toast' },
+			{ href: '/components/alert', label: 'Alert' },
+		]"
+	>
+		<p>
+			<DocsText
+				key="localeSuggestion.intro"
+				bind:links="{ switcher: '/components/locale-switcher' }"
+			/>
+		</p>
+		<h2 id="usage">{t('localeSuggestion.usage.title')}</h2>
+		<p>
+			<DocsText key="localeSuggestion.usage.text" />
+		</p>
+		<DocsPreview>
+			<UIButton
+				variant="outline"
+				color="neutral"
+				on:click="() => (suggesting.value = true)"
+			>
+				{t('localeSuggestion.demo.show')}
+			</UIButton>
+		</DocsPreview>
+		<UILocaleSuggestion
+			if:when="suggesting.value"
+			bind:label="t('localeSuggestion.demo.label')"
+			bind:suggested="locale === 'en' ? 'es' : 'en'"
+			bind:message="t('localeSuggestion.demo.message')"
+			bind:goLabel="t('localeSuggestion.demo.go')"
+			bind:stayLabel="t('localeSuggestion.demo.stay')"
+			bind:items="locales"
+			on:stay="() => (suggesting.value = false)"
+		/>
+		<DocsCode bind:code="code.basic" />
+		<h2 id="application">{t('localeSuggestion.application.title')}</h2>
+		<p>
+			<DocsText key="localeSuggestion.application.text" />
+		</p>
+		<DocsCode bind:code="code.app" />
+		<h2 id="surface">{t('localeSuggestion.surface.title')}</h2>
+		<p>
+			<DocsText key="localeSuggestion.surface.text" />
+		</p>
+		<DocsCode bind:code="code.surface" />
+		<h2 id="accessibility">{t('localeSuggestion.a11y.title')}</h2>
+		<p>
+			<DocsText key="localeSuggestion.a11y.text" />
+		</p>
+	</ComponentPage>
+</template>

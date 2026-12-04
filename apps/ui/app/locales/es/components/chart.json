@@ -1,0 +1,55 @@
+{
+	"chart": {
+		"title": "Chart",
+		"description": "Gráficos de barras, líneas, áreas y circulares en SVG.",
+		"intro": "Barras, líneas, áreas o un gráfico circular dibujados en un <code>svg</code> propio, sin librerías. El servidor lo pinta completo, así que se ve sin JavaScript; al hidratar, el puntero y el teclado muestran los valores en un tooltip. Para una tendencia pequeña dentro de un texto o una cifra, usa <sparkline>Sparkline</sparkline>.",
+		"usage": {
+			"title": "Uso",
+			"text": "<code>data</code> son las filas, <code>x</code> la propiedad con la categoría de cada una y <code>series</code> las propiedades numéricas que se dibujan, con su nombre y, si quieres, su color. Los tipos siguen a los datos: <code>x</code> es una clave de la fila y cada <code>key</code>, una clave numérica. Ocupa el ancho de su contenedor y la altura de <code>size</code> (<code>sm</code>, <code>md</code> o <code>lg</code>)."
+		},
+		"bars": {
+			"title": "Barras apiladas y horizontales",
+			"text": "<code>stacked</code> apila las series en una barra por categoría (las positivas hacia arriba y las negativas hacia abajo) y separa cada tramo con un hueco del color de la superficie. <code>orientation=\"horizontal\"</code> pone las categorías en el eje izquierdo, mejor cuando sus nombres son largos. Sólo el extremo del valor es redondo y una barra nunca pasa de <code>--ui-chart-bar-max-width</code>."
+		},
+		"lines": {
+			"title": "Líneas y áreas",
+			"text": "<code>type=\"line\"</code> une los puntos y <code>type=\"area\"</code> rellena bajo ellos; con <code>stacked</code>, las áreas se apilan. Un valor que falta deja un hueco en la línea. Con varias series, cada línea tiene además su trazo (continuo, discontinuo, de puntos) y la forma de sus marcadores, así que se distinguen sin el color. Una categoría que es una <code>Date</code> se escribe con <code>xFormat</code> (opciones de <code>Intl.DateTimeFormat</code>) en UTC, para que el servidor y el navegador escriban el mismo día."
+		},
+		"pie": {
+			"title": "Circular y anillo",
+			"text": "<code>type=\"pie\"</code> reparte la primera serie entre las categorías, en el sentido de las agujas del reloj desde arriba, y <code>donut</code> lo convierte en un anillo. Sólo los valores positivos tienen porción. La leyenda nombra cada parte y el tooltip y la tabla dan su porcentaje."
+		},
+		"axes": {
+			"title": "Ejes y formato",
+			"text": "El eje de los valores redondea sus extremos a pasos de 1, 2 o 5 por una potencia de diez y marca unos cinco intervalos (<code>ticks</code> cambia cuántos). Empieza en 0 en barras y áreas, que crecen desde él; en líneas, ajusta los datos. <code>min</code> y <code>max</code> lo fijan. <code>valueFormat</code> son opciones de <code>Intl.NumberFormat</code> (una moneda, un porcentaje, <code>notation: 'compact'</code>) y todo se escribe en el idioma del documento. Cuando no caben todas las categorías bajo el gráfico, se muestra una de cada dos, de cada cuatro…, según su ancho."
+		},
+		"colors": {
+			"title": "Colores",
+			"text": "Cada serie toma el siguiente color de la paleta categórica <code>--ui-chart-1</code> a <code>--ui-chart-8</code>: azul, naranja, magenta, oro, cian, rojo, violeta y verde, en un orden en que dos vecinos se distinguen también con daltonismo, y con contraste 3:1 sobre la página en los dos temas. <code>color</code> fija el de una serie con un color de UI (<code>success</code>, <code>danger</code>…); úsalo cuando el color significa algo, como cobros y pagos.",
+			"tokens": "La paleta, la altura de cada <code>size</code> y las medidas de las marcas son tokens <code>--ui-chart-*</code>: redefínelos en tu hoja con <code>:root, [data-theme]</code>. Los colores salen de las fuentes de la paleta, así que también siguen a <code>ui.tokens</code>."
+		},
+		"rtl": {
+			"title": "Derecha a izquierda",
+			"text": "Con <code>dir=\"rtl\"</code> (en el gráfico, en un ancestro o en <code>&lt;html&gt;</code>) el gráfico se lee de derecha a izquierda sin otra opción: la primera categoría queda a la derecha, el eje de los valores pasa al lado derecho, las barras horizontales crecen hacia la izquierda y la leyenda y el tooltip siguen la dirección. Se dibuja el mismo <code>svg</code>, reflejado por CSS (el texto no se refleja), así que el servidor no necesita saber la dirección. Las flechas izquierda y derecha siguen el orden visual: con <code>dir=\"rtl\"</code> la izquierda avanza a la categoría siguiente. Un gráfico circular se dibuja igual en las dos direcciones."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "El gráfico es una imagen (<code>role=\"img\"</code>) cuyo nombre lo resume: el tipo, las series, cuántas categorías hay y el rango de valores (o el total, en uno circular), en el idioma del documento; <code>label</code> lo sustituye. Debajo, «Ver datos» despliega la tabla con todos los valores, que es la forma de leerlos con un lector de pantalla. Al hidratar, el gráfico entra en el orden de Tab: las flechas, Inicio y Fin recorren las categorías, Escape oculta el tooltip y una región en vivo lee los valores. La entrada se anima sólo sin <code>prefers-reduced-motion</code>.",
+			"messages": "Los textos del resumen y de la tabla están en <code>chart</code> de <code>ui.messages</code>, por idioma (véase <theming>Temas</theming>). El tipo <code>UIChartProps</code> se exporta desde <code>@meekojs/ui/runtime</code> y la receta <code>chartTheme</code>, desde <code>@meekojs/ui/theme</code>."
+		},
+		"demo": {
+			"revenue": "Ingresos",
+			"costs": "Gastos",
+			"online": "En línea",
+			"store": "Tienda",
+			"wholesale": "Mayorista",
+			"visits": "Visitas",
+			"users": "Usuarios",
+			"income": "Cobros",
+			"expenses": "Pagos",
+			"month": "Mes",
+			"country": "País",
+			"browser": "Navegador"
+		}
+	}
+}

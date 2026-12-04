@@ -20,6 +20,14 @@ export type UIDisclosureProps = UIThemeProps<
 		summary: string
 		/** Abierto; el lector puede cambiarlo después. */
 		open?: boolean
+		/**
+		 * Nombre del grupo exclusivo del `<details>` nativo: al abrir uno, el navegador cierra los demás con el mismo
+		 * `name` de la página, sin JavaScript. Sirve para componer a mano un acordeón; `<UIAccordion>` ya lo hace.
+		 *
+		 * @since 1.15.0
+		 * @example `<UIDisclosure summary="Envío" name="faq" />`
+		 */
+		name?: string
 		/** Clases adicionales del elemento raíz; equivale a `ui.base`. */
 		class?: string
 	}

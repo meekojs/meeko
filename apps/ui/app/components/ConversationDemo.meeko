@@ -1,0 +1,65 @@
+<script lang="ts">
+	// The small conversation that the pages of Bubble, Message and Marker show: a day marker, a message with two
+	// grouped bubbles, an own message with a reaction, a note of the system and a live "typing" marker. The history is
+	// the single `role="log"` of the container; each message is the <article> of UIMessage.
+	import { conversationData } from '../utils/examples/conversation'
+
+	const i18n = useI18n()
+	const data = i18n.locale === 'en' ? conversationData.en : conversationData.es
+</script>
+
+<template>
+	<div
+		role="log"
+		class="flex w-full flex-col gap-4"
+		bind:aria-label="data.label"
+	>
+		<UIMarker
+			variant="separator"
+			bind:label="data.day"
+		/>
+		<UIMessage
+			time="2026-12-04T09:41:00Z"
+			timeZone="UTC"
+			bind:author="data.author"
+		>
+			<UIBubbleGroup>
+				<UIBubble>{data.first}</UIBubble>
+				<UIBubble>{data.second}</UIBubble>
+			</UIBubbleGroup>
+			<snippet name="actions">
+				<UICopyButton
+					iconOnly
+					bind:value="data.first + ' ' + data.second"
+					bind:label="data.copy"
+				/>
+			</snippet>
+		</UIMessage>
+		<UIMessage
+			align="end"
+			time="2026-12-04T09:43:00Z"
+			timeZone="UTC"
+			status="read"
+			bind:label="data.self"
+		>
+			<UIBubble
+				variant="primary"
+				align="end"
+			>
+				{data.reply}
+				<snippet name="reactions">
+					<UIBadge variant="outline">{data.reaction}</UIBadge>
+				</snippet>
+			</UIBubble>
+		</UIMessage>
+		<UIMarker
+			icon="info"
+			bind:label="data.joined"
+		/>
+		<UIMarker
+			status
+			indicator="dots"
+			bind:label="data.typing"
+		/>
+	</div>
+</template>

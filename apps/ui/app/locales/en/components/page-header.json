@@ -1,0 +1,16 @@
+{
+	"pageHeader": {
+		"title": "PageHeader",
+		"description": "The title of a page with its description, breadcrumb and actions.",
+		"intro": "The title of a page, with its description, breadcrumb and actions. It is the only <code>h1</code>: the one of this guide is one, so no live demo is repeated here. <code>layout</code> (<code>docs</code>, <code>dashboard</code> or <code>landing</code>) sets the size of the title and the border.",
+		"snippets": "It accepts the <code>title</code>, <code>breadcrumb</code>, <code>actions</code> and <code>default</code> snippets, the last one under the description. The <code>UIPageHeaderProps</code> type is exported from <code>@meekojs/ui/runtime</code>.",
+		"markup": {
+			"title": "A title with markup",
+			"intro": "The <code>title</code> snippet replaces the prop of the same name and allows titles with markup, such as those of a translated cover. <code>headingId</code> gives it an identifier to link it with <code>aria-labelledby</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"intro": "It paints a <code>header</code> with the <code>h1</code> of the page: use only one per page, inside the <code>main</code> of <page>Page</page>, and do not skip levels in the headings that follow it. The breadcrumb and the actions come before and after the title in the DOM order, which is the keyboard order."
+		}
+	}
+}

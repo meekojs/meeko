@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { codeLanguage, transformCodeTags } from '../src/content/code-tags'
+import { codeAliases, codeLanguage, transformCodeTags } from '../src/content/code-tags'
 
 test('a block without a language takes it from the file that names it or from its text', () => {
 	const cases: ReadonlyArray<readonly [string, string, string?]> = [
@@ -69,4 +69,38 @@ test('what the build cannot read stays as it is, in plain text', () => {
 	// A mention in a script or a comment is not a tag.
 	const mention = '<script lang="ts">\n\tconst text = \'<DocsCode code="a" />\'\n</script>\n<template><!-- <DocsCode code="a" /> --><p>{text}</p></template>'
 	assert.equal(transformCodeTags(mention, 'page.meeko', options), undefined)
+})
+
+test('a block the page picks by language is highlighted in both and keeps the choice', () => {
+	const source = '<script lang="ts">\n\tconst locale = \'es\'\n\tconst code = locale === \'en\' ? englishExamples : examples\n</script>\n<template>\n\t<DocsCode bind:code="code.known" />\n</template>\n'
+	const result = transformCodeTags(source, 'page.meeko', {
+		...options,
+		evaluate: (expression: string) => (expression === 'code.known' ? { condition: "locale === 'en'", whenTrue: 'const en = 1', whenFalse: 'const es = 1' } : undefined),
+	})!
+	const value = /bind:highlighted="([^"]*)"/.exec(result)![1]!
+	assert.match(value, /^\(locale === 'en'\) \? '/)
+	// The page evaluates the choice: each branch is the highlighted block of its language.
+	const pick = (locale: string) => new Function('locale', `return ${value}`)(locale) as string
+	assert.equal(pick('en'), '<pre>const en = 1</pre>')
+	assert.equal(pick('es'), '<pre>const es = 1</pre>')
+	assert.match(result, / lang="ts"/)
+	assert.doesNotMatch(value, /[<>&"]/)
+})
+
+test('codeAliases finds the language aliases of a script and skips what cannot go in an attribute', () => {
+	const source = [
+		'<script lang="ts">',
+		"\tconst locale = i18n.locale === 'en' ? 'en' : 'es'",
+		"\tconst code = locale === 'en' ? englishExamples : examples",
+		'\tconst other = flag ? first : second;',
+		'\tconst quoted = locale === "en" ? englishExamples : examples',
+		'</script>',
+		'<template><p /></template>',
+	].join('\n')
+	const aliases = codeAliases(source, 'page.meeko')
+	assert.deepEqual(aliases.get('code'), { condition: "locale === 'en'", whenTrue: 'englishExamples', whenFalse: 'examples' })
+	assert.deepEqual(aliases.get('other'), { condition: 'flag', whenTrue: 'first', whenFalse: 'second' })
+	// A choice between two strings is not an alias of two objects.
+	assert.equal(aliases.has('locale'), false)
+	assert.equal(aliases.has('quoted'), false)
 })

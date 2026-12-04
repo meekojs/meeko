@@ -1,6 +1,9 @@
 {
 	"extends": ["//"],
 	"tasks": {
+		"build": {
+			"outputs": ["$TURBO_EXTENDS$", "app/utils/ui-props.generated.ts"]
+		},
 		"dev": {
 			"interruptible": false
 		}

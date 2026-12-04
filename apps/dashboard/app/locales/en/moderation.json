@@ -88,7 +88,16 @@
 			"notSaved": "The rule was not saved",
 			"empty": "No rules: the web shows all its pages and features none.",
 			"caption": "Rules of {site}",
-			"gone": "Page that no longer exists",
+			"gone": "Route that no longer exists",
+			"goneSuggestion": "Equivalent: {path}. Delete this rule and create another there if needed.",
+			"goneHint": "The web no longer has this page: the rule is ignored. Delete it.",
+			"goneSummary": {
+				"plural": "count",
+				"forms": {
+					"one": "{count} rule is for a route that no longer exists: the web ignores it and it can only be deleted.",
+					"other": "{count} rules are for routes that no longer exist: the web ignores them and they can only be deleted."
+				}
+			},
 			"edit": "Change",
 			"remove": "Remove",
 			"ofPath": "the rule of {path}"

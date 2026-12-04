@@ -1,0 +1,54 @@
+<script lang="ts">
+	// <UIToggle>: a button of two states. A <button type="button"> with `aria-pressed` that the model `pressed` flips on
+	// every click, painted with the recipe of <UIButton> (Toggle/theme), whose pressed state it reads from `aria-pressed`.
+	// Without the script it is still a button with the right `aria-pressed`, which cannot change.
+	import { computed } from '@meekojs/meeko'
+
+	import type { UIToggleProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { toggleTheme } from './theme'
+
+	const { disabled = false, iconOnly, ariaLabel, variant, color, size, radius, width, elevation, class: ownClass, ...rest } = defineProps<UIToggleProps>()
+
+	const theme = uiTheme('toggle', () => ({ class: ownClass }))
+
+	const emit = defineEmits<{ change: [pressed: boolean]; click: [event: MouseEvent] }>()
+
+	const pressed = defineModel<boolean>('pressed', { default: false })
+
+	const snippets = defineSnippets<{ default: [] }>()
+
+	const classes = computed(() =>
+		toggleTheme({
+			variant: variant ?? theme.defaults?.variant,
+			color: color ?? theme.defaults?.color,
+			size: size ?? theme.defaults?.size,
+			radius: radius ?? theme.defaults?.radius,
+			width,
+			elevation,
+			iconOnly: Boolean(iconOnly),
+			class: theme.class,
+		}),
+	)
+
+	function toggle(event: MouseEvent): void {
+		pressed.value = !pressed.value
+		emit('change', pressed.value)
+		emit('click', event)
+	}
+</script>
+
+<template>
+	<button
+		type="button"
+		bind:disabled="disabled"
+		bind:aria-pressed="pressed.value ? 'true' : 'false'"
+		bind:aria-label="ariaLabel ?? rest['aria-label']"
+		bind:class="classes.value"
+		bind="rest"
+		on:click="toggle"
+	>
+		<render snippet="snippets.default" />
+	</button>
+</template>

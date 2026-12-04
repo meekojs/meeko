@@ -1,0 +1,22 @@
+{
+	"disclosure": {
+		"title": "Disclosure",
+		"description": "Contenido plegable con un resumen.",
+		"intro": "Un <code>details</code> nativo: se abre con el teclado y sin JavaScript.",
+		"types": "El tipo <code>UIDisclosureProps</code> se exporta desde <code>@meekojs/ui/runtime</code>.",
+		"usage": {
+			"title": "Uso",
+			"content": "<code>summary</code> es el texto del elemento que lo abre y el snippet <code>default</code> es el contenido plegable. <code>open</code> lo deja abierto al empezar y el lector puede cambiarlo después. El contenido está en el documento aunque esté plegado: un formulario envía sus campos y el buscador del navegador lo encuentra."
+		},
+		"accessibility": {
+			"title": "Accesibilidad",
+			"intro": "Al ser un <code>details</code> con su <code>summary</code>, el navegador da el rol, el foco y el estado (expandido o plegado) sin código propio, y se maneja con <kbd>Enter</kbd> y <kbd>Espacio</kbd>. Escribe un resumen que diga qué hay dentro, no sólo «Más»."
+		},
+		"demo": {
+			"technical": "Detalles técnicos",
+			"technicalBody": "El contenido ya está en el HTML, así que el buscador de la página lo encuentra.",
+			"open": "Abierto al empezar",
+			"openBody": "Con open, el contenido se muestra desde el principio."
+		}
+	}
+}

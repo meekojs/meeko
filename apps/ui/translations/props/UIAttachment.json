@@ -1,0 +1,106 @@
+{
+	"href": {
+		"es": "URL de destino.",
+		"en": "Destination URL."
+	},
+	"to": {
+		"es": "Ruta de la aplicación a la que navega con `<MeekoLink>`, tipada con las rutas del proyecto; sin `to`, `href`.",
+		"en": "Route of the application it navigates to with `<MeekoLink>`, typed with the routes of the project; without `to`, `href`."
+	},
+	"params": {
+		"es": "Parámetros de la ruta dinámica (`/users/[id]`); obligatorios cuando los tiene.",
+		"en": "Params of the dynamic route (`/users/[id]`); required when it has them."
+	},
+	"search": {
+		"es": "Parámetros de búsqueda de la ruta (`?tab=actividad`), tipados con los que declara.",
+		"en": "Search params of the route (`?tab=activity`), typed with the ones it declares."
+	},
+	"resolve": {
+		"es": "Si el `href` pasa por los resolvedores de enlaces de la aplicación, como el prefijo de idioma de `@meekojs/i18n`. `true` por defecto; `bind:resolve=\"false\"` deja el `href` de la ruta tal cual, como `<MeekoLink bind:resolve=\"false\">`.",
+		"en": "Whether the `href` goes through the link resolvers of the application, such as the language prefix of `@meekojs/i18n`. `true` by default; `bind:resolve=\"false\"` leaves the `href` of the route as it is, as in `<MeekoLink bind:resolve=\"false\">`."
+	},
+	"rel": {
+		"es": "Relación con el destino; gana sobre el valor por defecto de `target=\"_blank\"`.",
+		"en": "Relationship with the destination; wins over the default value of `target=\"_blank\"`."
+	},
+	"target": {
+		"es": "Dónde se abre el enlace. Con `\"_blank\"` y sin `rel`, añade `rel=\"noopener noreferrer\"`.",
+		"en": "Where the link opens. With `\"_blank\"` and no `rel`, it adds `rel=\"noopener noreferrer\"`."
+	},
+	"name": {
+		"es": "Nombre del archivo, con su extensión. Es el nombre accesible del adjunto y de sus acciones.",
+		"en": "Name of the file, with its extension. It is the accessible name of the attachment and of its actions."
+	},
+	"type": {
+		"es": "Tipo MIME (`application/pdf`, `image/png`…): elige el icono y, sin extensión en el nombre, la etiqueta del tipo.",
+		"en": "MIME type (`application/pdf`, `image/png`…): it chooses the icon and, without an extension in the name, the label of the type."
+	},
+	"bytes": {
+		"es": "Tamaño del archivo en bytes; se muestra con el formato del idioma del documento (`482 kB`).",
+		"en": "Size of the file in bytes; it is shown in the format of the language of the document (`482 kB`)."
+	},
+	"src": {
+		"es": "URL de la miniatura: una imagen en lugar del icono.",
+		"en": "URL of the thumbnail: an image in place of the icon."
+	},
+	"alt": {
+		"es": "Texto alternativo de la miniatura; vacío por defecto, porque el nombre ya está en el adjunto.",
+		"en": "Alternative text of the thumbnail; empty by default, because the name is already in the attachment."
+	},
+	"state": {
+		"es": "Estado del archivo: `idle`, `uploading`, `processing`, `error` o `done`; `\"idle\"` por defecto.",
+		"en": "State of the file: `idle`, `uploading`, `processing`, `error` or `done`; `\"idle\"` by default."
+	},
+	"progress": {
+		"es": "Avance de la subida, de 0 a 1, en `uploading`. Sin él, la barra es indeterminada.",
+		"en": "Progress of the upload, from 0 to 1, in `uploading`. Without it, the bar is indeterminate."
+	},
+	"error": {
+		"es": "Mensaje de un fallo, en `error`; por defecto, el texto `attachment.failed` de los mensajes de UI.",
+		"en": "Message of a failure, in `error`; by default, the `attachment.failed` text of the UI messages."
+	},
+	"orientation": {
+		"es": "Disposición: `row`, una fila con el medio a un lado, o `card`, una tarjeta con la miniatura arriba; `\"row\"` por defecto.",
+		"en": "Layout: `row`, a row with the medium at one side, or `card`, a card with the thumbnail above; `\"row\"` by default."
+	},
+	"size": {
+		"es": "Tamaño: `sm` (compacto) o `md`; `\"md\"` por defecto.",
+		"en": "Size: `sm` (compact) or `md`; `\"md\"` by default."
+	},
+	"as": {
+		"es": "Elemento de la raíz: `div` o `li`; `\"div\"` por defecto. Dentro de un `<UIAttachmentGroup>`, `li`.",
+		"en": "Element of the root: `div` or `li`; `\"div\"` by default. Inside an `<UIAttachmentGroup>`, `li`."
+	},
+	"openable": {
+		"es": "El nombre es un botón que se extiende sobre el adjunto y emite `open`. Con `href` o `to`, el nombre es un enlace.",
+		"en": "The name is a button that stretches over the attachment and emits `open`. With `href` or `to`, the name is a link."
+	},
+	"removable": {
+		"es": "Añade el botón de quitar, con el nombre accesible «Quitar nombre», que emite `remove`.",
+		"en": "Adds the remove button, with the accessible name «Remove name», which emits `remove`."
+	},
+	"retryable": {
+		"es": "En `error`, muestra el botón de reintentar, que emite `retry`; `true` por defecto.",
+		"en": "In `error`, shows the retry button, which emits `retry`; `true` by default."
+	},
+	"downloadHref": {
+		"es": "URL de descarga del archivo: añade un enlace de descarga (`download`), salvo mientras se sube o se procesa.",
+		"en": "Download URL of the file: it adds a download link (`download`), except while it uploads or is processed."
+	},
+	"removeLabel": {
+		"es": "Nombre accesible del botón de quitar; por defecto, el texto `attachment.remove`, con el nombre.",
+		"en": "Accessible name of the remove button; by default, the `attachment.remove` text, with the name."
+	},
+	"retryLabel": {
+		"es": "Nombre accesible del botón de reintentar; por defecto, el texto `attachment.retry`, con el nombre.",
+		"en": "Accessible name of the retry button; by default, the `attachment.retry` text, with the name."
+	},
+	"downloadLabel": {
+		"es": "Nombre accesible del enlace de descarga; por defecto, el texto `attachment.download`, con el nombre.",
+		"en": "Accessible name of the download link; by default, the `attachment.download` text, with the name."
+	},
+	"class": {
+		"es": "Clases adicionales de la raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root; the same as `ui.base`."
+	}
+}

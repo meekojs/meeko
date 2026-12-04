@@ -1,0 +1,26 @@
+{
+	"alert": {
+		"title": "Alert",
+		"description": "Aviso destacado en la página.",
+		"intro": "Un aviso dentro de la página: <code>variant</code> elige el tratamiento y <code>color</code>, su significado. <code>danger</code> usa <code>role=\"alert\"</code>; los demás, <code>note</code>. Elige <code>status</code> para anunciar un cambio, o <code>none</code> si ya está dentro de una región viva.",
+		"usage": {
+			"title": "Uso"
+		},
+		"infoTitle": "Versión nueva",
+		"infoText": "UI 1.8 usa los tokens --ui-*.",
+		"successTitle": "Cambios guardados",
+		"successText": "Ya están publicados.",
+		"warningTitle": "Traducción pendiente",
+		"warningText": "Esta página aún no está en inglés.",
+		"dangerTitle": "No se pudo publicar",
+		"dangerText": "La base de datos no responde.",
+		"retry": "Reintentar",
+		"show": "Volver a mostrar el aviso",
+		"snippets": "Admite los snippets <code>default</code>, <code>icon</code> y <code>actions</code>, y el evento <code>dismiss</code>.",
+		"messages": "Los textos por defecto están en <code>feedback</code> de <code>ui.messages</code>, por idioma (véase <theming>Temas</theming>). El tipo <code>UIAlertProps</code> se exporta desde <code>@meekojs/ui/runtime</code>.",
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Un aviso <code>danger</code> se anuncia al aparecer con <code>role=\"alert\"</code>; el resto se lee como una nota. Usa <code>status</code> cuando el aviso aparece tras una acción y <code>none</code> cuando ya está dentro de una región viva, para que no se anuncie dos veces. El botón de cierre tiene nombre accesible en el idioma del documento."
+		}
+	}
+}

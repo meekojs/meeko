@@ -1,0 +1,29 @@
+{
+	"separator": {
+		"title": "Separator",
+		"description": "Línea que separa contenido.",
+		"intro": "Una línea horizontal o vertical que separa contenido, con un texto centrado opcional. Lee el color del borde de la superficie en la que está, así que sigue al tema claro, al oscuro y a las superficies de color.",
+		"usage": {
+			"title": "Uso"
+		},
+		"above": "Un párrafo antes del separador.",
+		"below": "Otro párrafo después.",
+		"label": {
+			"title": "Con texto",
+			"intro": "<code>label</code> o el snippet por defecto ponen un texto centrado entre dos líneas, para dividir un formulario («o continúa con») o una lista. El snippet admite cualquier contenido en línea.",
+			"text": "o continúa con",
+			"badge": "Novedades"
+		},
+		"vertical": {
+			"title": "Vertical",
+			"intro": "Con <code>orientation=\"vertical\"</code> ocupa el alto de un contenedor flexible (<code>self-stretch</code>), así que separa los elementos de una fila.",
+			"docs": "Documentación",
+			"source": "Código",
+			"blog": "Blog"
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Por defecto es decorativo: <code>role=\"none\"</code>, sin nombre ni orientación, porque la estructura del contenido ya lo dice. Con <code>bind:decorative=\"false\"</code> es un <code>role=\"separator\"</code> con <code>aria-orientation</code>, y su <code>label</code> pasa a ser su <code>aria-label</code> (los hijos de un separador no se leen). Usa esa forma sólo cuando la división tenga significado, por ejemplo entre grupos de una barra de herramientas."
+		}
+	}
+}

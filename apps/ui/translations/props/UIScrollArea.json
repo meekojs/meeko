@@ -1,0 +1,18 @@
+{
+	"label": {
+		"es": "Nombre de la región desplazable: la convierte en `role=\"region\"` con `tabindex=\"0\"` para que el teclado la alcance. Úsalo cuando el contenido no tenga nada enfocable.",
+		"en": "Name of the scrollable region: it makes it a `role=\"region\"` with `tabindex=\"0\"` so that the keyboard reaches it. Use it when the content has nothing focusable."
+	},
+	"orientation": {
+		"es": "Eje en que desplaza: `vertical`, `horizontal` o `both`; `\"vertical\"` por defecto.",
+		"en": "Axis it scrolls on: `vertical`, `horizontal` or `both`; `\"vertical\"` by default."
+	},
+	"maxHeight": {
+		"es": "Alto máximo de la escala de tokens: `sm`, `md`, `lg`, `xl` o `none`, sin máximo; `\"none\"` por defecto, y entonces el alto lo da una clase o el contenedor.",
+		"en": "Maximum height from the scale of tokens: `sm`, `md`, `lg`, `xl` or `none`, no maximum; `\"none\"` by default, and then the height comes from a class or the container."
+	},
+	"class": {
+		"es": "Clases adicionales del `<div>`: el borde, el radio o un alto propio.",
+		"en": "Additional classes of the `<div>`: the border, the radius or a height of its own."
+	}
+}

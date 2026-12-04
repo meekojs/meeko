@@ -9,6 +9,7 @@ import type { AppTypesOptions } from './check-app'
 import { parseSfc } from '../compiler/parser/sfc'
 import { tscCommand } from '../typescript-cli'
 import { frameworkTsconfigPaths, resolveProjectAliases } from './aliases'
+import { refreshMeekoModules } from './module-loader'
 import { prepareFrameworkTypeDeclarations } from './type-declarations'
 
 const execute = promisify(execFile)
@@ -70,6 +71,9 @@ function samePath(left: string, right: string): boolean {
  */
 export async function checkFrameworkPageContracts(projectRoot: string, options: AppTypesOptions = {}): Promise<PageContractDiagnostic[]> {
 	const root = resolve(projectRoot)
+	// The editor runs this after every change for as long as it is open: its modules run again, or
+	// it would write over .meeko/types the templates of the catalogs as they were when it started.
+	refreshMeekoModules(root)
 	await prepareFrameworkTypeDeclarations(root, options)
 	const generated = join(root, '.meeko', 'generated', 'page-contracts.server.ts')
 	const aliases = contractAliases(await readFile(generated, 'utf8'), generated)

@@ -1,0 +1,39 @@
+{
+	"inputOtp": {
+		"title": "InputOTP",
+		"description": "Un código de un solo uso, mostrado como casillas sobre un único campo real.",
+		"intro": "Un código de verificación mostrado como casillas. Debajo hay un único <code>input</code> real, con <code>autocomplete=\"one-time-code\"</code>, <code>inputmode</code>, <code>maxlength</code>, <code>pattern</code> y <code>name</code>; las casillas son sólo dibujo. Por eso pegar un código, el autocompletado de un SMS, el envío nativo del formulario y los lectores de pantalla funcionan como en cualquier campo, y sin JavaScript se ve un campo normal del mismo ancho.",
+		"types": "Los tipos <code>UIInputOTPProps</code> y <code>InputOTPType</code> se exportan desde <code>@meekojs/ui/runtime</code>, y la receta <code>inputOtpTheme</code> desde <code>@meekojs/ui/theme</code>; <code>ui</code> añade clases a sus slots: <code>base</code>, <code>groups</code>, <code>group</code>, <code>separator</code>, <code>slot</code>, <code>caret</code> e <code>input</code>.",
+		"usage": {
+			"title": "Uso",
+			"text": "<code>model:value</code> es el texto del código y <code>complete</code> se emite con el valor cuando quien escribe o pega lo llena. Prueba a pegar <code>123-456</code> o <code>123 456</code>: lo que el código no acepta se descarta antes de que el navegador lo corte por <code>maxlength</code>, así que un código con guion es un código entero. La casilla del cursor lleva el anillo de foco y un cursor parpadeante; un clic en una casilla llena la selecciona, y lo que escribas la sustituye.",
+			"waiting": "Escribe o pega un código de seis cifras.",
+			"complete": "Código completo: {value}."
+		},
+		"groups": {
+			"title": "Grupos, tipo y tamaño",
+			"text": "<code>groups</code> reparte las casillas con una línea entre grupos (<code>[3, 3]</code> para <code>123–456</code>); si sólo se da, <code>length</code> es su suma. <code>type</code> es <code>numeric</code> (teclado numérico) o <code>alphanumeric</code>, y <code>pattern</code> es la expresión de <em>un</em> carácter si ninguno de los dos sirve. <code>size</code> va de <code>sm</code> a <code>lg</code> sobre las alturas de control."
+		},
+		"field": {
+			"title": "Con Field",
+			"text": "Dentro de <field>UIField</field> toma la etiqueta, la ayuda y el error por <code>id</code>, <code>describedBy</code> e <code>invalid</code>. Aquí el código correcto es <code>482915</code>: cualquier otro, al completarse, lo marca como inválido, con los bordes de peligro y <code>aria-invalid</code>."
+		},
+		"useForm": {
+			"title": "Con useForm",
+			"text": "<code>bind:field=\"form.field('code')\"</code> sustituye al modelo por la señal del campo y da el <code>id</code>, el <code>name</code>, <code>aria-invalid</code> y <code>aria-describedby</code>. Como el control es un <code>input</code> con <code>name</code>, el formulario también se envía sin JavaScript y el servidor devuelve el error en el mismo campo."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Es un único campo de texto con nombre accesible: ponle <code>aria-label</code> o una etiqueta de <code>UIField</code>. Las casillas están ocultas (<code>aria-hidden</code>) y el lector anuncia el campo, no cada casilla. <code>autocomplete=\"one-time-code\"</code> deja que el teléfono rellene el SMS; el teclado numérico sale con <code>inputmode</code>. El foco y la selección se dibujan en las casillas con el anillo de foco, y el cursor parpadeante se detiene con «reducir movimiento»."
+		},
+		"demo": {
+			"label": "Código de verificación",
+			"licence": "Código de licencia",
+			"field": "Código de verificación",
+			"hint": "Te lo hemos enviado por SMS.",
+			"wrong": "El código no es correcto.",
+			"verified": "Código verificado.",
+			"retry": "Probar otro"
+		}
+	}
+}

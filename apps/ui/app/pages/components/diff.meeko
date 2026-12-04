@@ -1,0 +1,49 @@
+<script lang="ts">
+	import { diffEnglishExamples as englishExamples, diffExamples as examples } from '../../utils/examples/diff'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const related = [
+		{ href: '/components/code-block', label: 'CodeBlock' },
+		{ href: '/components/prose', label: 'Prose' },
+		{ href: '/components/disclosure', label: 'Disclosure' },
+	] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UIDiff"
+		bind:title="t('diff.title')"
+		bind:description="t('diff.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText key="diff.intro" />
+		</p>
+		<h2 id="usage">{t('diff.usage.title')}</h2>
+		<UIDiff
+			bind:label="t('diff.demo.changes')"
+			bind:diff="code.diffSample"
+		/>
+		<DocsCode bind:code="code.diff" />
+		<p>
+			<DocsText
+				key="diff.usage.empty"
+				bind:links="{ codeBlock: '/components/code-block' }"
+			/>
+		</p>
+		<UIDiff
+			diff=""
+			bind:label="t('diff.demo.none')"
+		/>
+		<h2 id="accessibility">{t('diff.accessibility.title')}</h2>
+		<p>
+			<DocsText key="diff.accessibility.intro" />
+		</p>
+		<p>
+			<DocsText key="diff.types" />
+		</p>
+	</ComponentPage>
+</template>

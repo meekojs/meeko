@@ -1,0 +1,13 @@
+{
+	"commandPalette": {
+		"title": "CommandPalette",
+		"description": "Paleta de búsqueda y órdenes que se abre con el teclado y navega con las flechas.",
+		"intro": "No busca: lee <code>query</code> en tu código, busca donde quieras (Pagefind, un servidor o una lista local) y pásale <code>results</code> y <code>status</code>. Se abre con su botón o con <kbd>Ctrl</kbd> y <kbd>K</kbd>, y las flechas recorren los resultados sin sacar el foco del campo.",
+		"label": "Buscar en esta página",
+		"snippets": "Admite los snippets <code>item(item, state)</code>, <code>trigger(modifier)</code> y <code>status(status, query)</code>, y los eventos <code>open</code>, <code>close</code> y <code>choose</code>. El tipo <code>UICommandPaletteProps</code> se exporta desde <code>@meekojs/ui/runtime</code>.",
+		"a11y": {
+			"title": "Foco, teclado y accesibilidad",
+			"intro": "El foco se queda en el campo de búsqueda mientras las flechas mueven la opción activa; <kbd>Intro</kbd> elige la opción y <kbd>Esc</kbd> cierra la paleta. El diálogo y la lista se nombran con <code>label</code> y el campo con <code>inputLabel</code>; el estado (<code>ready</code>, <code>empty</code> y los demás) se anuncia para que quien usa un lector de pantalla sepa si hay resultados. Si la búsqueda es asíncrona, actualiza <code>status</code> mientras carga."
+		}
+	}
+}

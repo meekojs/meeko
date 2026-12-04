@@ -1,5 +1,5 @@
 ---
-source-hash: fe1a29902030be4eb8b1e10f72cb42efbe14a3153b598d3e5df8cd66ed040bf4
+source-hash: 6d3946515a1a1484fc22134a1bc92f68e6c1f0676095e6968791f2216fa6b831
 ---
 
 # 1.x stability policy
@@ -144,7 +144,7 @@ The commands and options shown by `meeko --help`:
 | `meeko start [directorio]`                                                                  |                                                                                                                                                                                            |
 | `meeko preview [directorio]`                                                                | `--adapter <node\|bun\|deno\|cloudflare\|static>` (`static`, since `1.3`)                                                                                                                  |
 | `meeko check-app <directorio>`, `meeko routes <directorio>`, `meeko prerender <directorio>` |                                                                                                                                                                                            |
-| `meeko compile <componente.meeko> <salida.ts>`, `meeko types <componente.meeko>`            |                                                                                                                                                                                            |
+| `meeko compile <componente.meeko> <salida.ts>`, `meeko types <componente.meeko>...`         |                                                                                                                                                                                            |
 | `meeko init <directorio>`, `meeko init-framework <directorio>`                              |                                                                                                                                                                                            |
 | `meeko clean [directorio]` (since `1.1`)                                                    | `--all`, `--dry-run`. The options and what each mode deletes are contractual; exact output text is not.                                                                                    |
 | `meeko auth hash` (since `1.2`)                                                             | No options. Reads the password without echo in a terminal (twice) or from stdin in a pipe, and writes only the hash line to stdout.                                                        |

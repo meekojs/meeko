@@ -1,25 +1,52 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
+import { isChromium } from './helpers/browser.mjs'
 import { startDemo } from './helpers/demo.mjs'
 
-test('public UI documentation renders every guide, navigates, copies code and validates forms on mobile', { timeout: 120_000 }, async (context) => {
+/**
+ * Every page of the navigation (guides and one page per component), read from the same literal that builds the sidebar:
+ * a component added there is visited here without touching the test.
+ */
+const navigationSource = readFileSync(new URL('../../../apps/ui/app/utils/navigation.ts', import.meta.url), 'utf8')
+const routes = [...navigationSource.matchAll(/href: '([^']+)'/g)].map((match) => match[1])
+
+test('the navigation lists the guides and one page per component', () => {
+	assert.equal(new Set(routes).size, routes.length, 'no page is listed twice')
+	for (const route of ['/', '/installation', '/theming', '/colors', '/native-elements', '/transitions', '/components']) assert.ok(routes.includes(route), route)
+	assert.equal(routes.filter((route) => route.startsWith('/components/')).length, 87)
+})
+
+test('public UI documentation renders every guide, navigates, copies code and validates forms on mobile', { timeout: isChromium ? 120_000 : 300_000 }, async (context) => {
 	const { browser, origin, output } = await startDemo(context)
 	const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
 	const errors = []
 	page.on('pageerror', (error) => errors.push(error.message))
-	for (const route of ['/', '/installation', '/theming', '/colors', '/components', '/container', '/buttons', '/links', '/badges', '/forms', '/controls', '/select', '/editor', '/cards', '/tables', '/content', '/feedback', '/page', '/navigation', '/modals', '/popover', '/menu', '/overlays', '/app', '/theme-toggle', '/transitions', '/transitions/project']) {
+	for (const route of [...routes, '/transitions/project']) {
 		const response = await page.goto(origin + route)
 		assert.equal(response.status(), 200, route)
 		assert.equal(await page.locator('main h1').count(), 1, route)
 		assert.match(await page.title(), / · Meeko UI$/, route)
 		assert.ok(await page.locator('meta[name="description"]').getAttribute('content'), route)
+		// WebKit reports a `pageerror` for each module that a navigation cancels while it loads: the next route waits for them.
+		if (!isChromium) await page.waitForLoadState('networkidle')
 	}
 	await page.goto(origin + '/installation')
-	await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin })
+	// Only Chromium has the clipboard permissions in Playwright: Firefox and WebKit record what the button writes.
+	if (isChromium) await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin })
+	else
+		await page.evaluate(() => {
+			globalThis.copiedTexts = []
+			const write = globalThis.navigator.clipboard.writeText.bind(globalThis.navigator.clipboard)
+			globalThis.navigator.clipboard.writeText = (text) => {
+				globalThis.copiedTexts.push(text)
+				return write(text)
+			}
+		})
 	await page.getByRole('button', { name: 'Copiar código' }).first().click()
 	await page.getByRole('status').filter({ hasText: 'Copiado' }).waitFor()
-	assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'pnpm add @meekojs/ui tailwindcss')
+	assert.equal(await page.evaluate(() => (globalThis.copiedTexts ? globalThis.copiedTexts.at(-1) : navigator.clipboard.readText())), 'pnpm add @meekojs/ui tailwindcss')
 	await page.getByRole('searchbox', { name: 'Buscar en la guía', exact: true }).fill('badge')
 	const navigation = page.getByRole('navigation', { name: 'Documentación de UI', exact: true })
 	assert.equal(await navigation.getByRole('link').count(), 1)
@@ -31,6 +58,7 @@ test('public UI documentation renders every guide, navigates, copies code and va
 	assert.equal(await page.evaluate(() => globalThis.uiDocsNavigationMarker), 'retained', 'internal links use client navigation')
 	assert.equal(await navigation.getByRole('link', { name: 'Badge', exact: true }).getAttribute('aria-current'), 'page')
 	await page.getByRole('searchbox', { name: 'Buscar en la guía', exact: true }).fill('')
+	if (!isChromium) await page.waitForLoadState('networkidle')
 	await page.goto(origin)
 	// A click before hydration does nothing, and a cold Vite takes a while to get there.
 	await page.waitForFunction(() => globalThis.performance.getEntriesByName('meeko-hydration').length > 0)
@@ -59,11 +87,12 @@ test('public UI documentation renders every guide, navigates, copies code and va
 	await page.setViewportSize({ width: 390, height: 844 })
 	// The landing leaves the width to its sections: no sidebar, so no drawer either. A guide has both.
 	assert.equal(await page.getByRole('button', { name: 'Contenidos', exact: true }).count(), 0)
+	if (!isChromium) await page.waitForLoadState('networkidle')
 	await page.goto(origin + '/installation')
 	await page.waitForFunction(() => globalThis.performance.getEntriesByName('meeko-hydration').length > 0)
 	await page.getByRole('button', { name: 'Contenidos', exact: true }).click()
-	await navigation.getByRole('link', { name: 'Field e Input', exact: true }).click()
-	await page.getByRole('heading', { name: 'Field e Input', level: 1 }).waitFor()
+	await navigation.getByRole('link', { name: 'Field', exact: true }).click()
+	await page.getByRole('heading', { name: 'Field', exact: true, level: 1 }).waitFor()
 	assert.equal(await page.locator('dialog:modal').count(), 0)
 	await page.getByRole('button', { name: 'Guardar nombre', exact: true }).click()
 	await page.getByRole('alert').filter({ hasText: 'Escribe un nombre.' }).waitFor()
@@ -74,6 +103,7 @@ test('public UI documentation renders every guide, navigates, copies code and va
 	assert.equal(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth), true)
 	await page.screenshot({ path: output + '/documentation-mobile.png', fullPage: true })
 	await page.goto(origin + '/this-guide-does-not-exist')
+	if (!isChromium) await page.waitForLoadState('networkidle')
 	assert.equal(await page.getByRole('heading', { name: 'Esta página no existe', level: 1 }).count(), 1)
 	await page.getByRole('link', { name: 'Ver componentes', exact: true }).click()
 	await page.getByRole('heading', { name: 'Componentes', level: 1 }).waitFor()
@@ -82,6 +112,8 @@ test('public UI documentation renders every guide, navigates, copies code and va
 	assert.equal(await ssr.getByRole('heading', { name: 'Instalación', level: 1 }).count(), 1)
 	await ssr.getByRole('button', { name: 'Contenidos', exact: true }).click()
 	await ssr.getByRole('navigation', { name: 'Documentación de UI', exact: true }).getByRole('link', { name: 'Todos los componentes', exact: true }).click()
+	// Without JavaScript the click is a navigation, and Firefox returns from it before the page has changed.
+	await ssr.waitForURL(/\/components$/)
 	assert.equal(await ssr.getByRole('heading', { name: 'Componentes', level: 1 }).count(), 1)
 	assert.deepEqual(errors, [])
 })

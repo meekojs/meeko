@@ -1,0 +1,191 @@
+<script lang="ts">
+	import { buttonEnglishExamples, buttonExamples } from '../../utils/examples/button'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? buttonEnglishExamples : buttonExamples
+	const count = signal(0)
+	const actions = signal(0)
+	const kindValues = { anchor: '<a>', button: '<button type="button">' }
+	const related = [
+		{ href: '/components/icon-button', label: 'IconButton' },
+		{ href: '/components/copy-button', label: 'CopyButton' },
+		{ href: '/components/link', label: 'Link' },
+		{ href: '/components/menu', label: 'Menu' },
+	] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UIButton"
+		bind:title="t('button.title')"
+		bind:description="t('button.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="button.intro"
+				bind:links="{ link: '/components/icon-button', copy: '/components/copy-button' }"
+			/>
+		</p>
+		<h2 id="usage">{t('button.usage.title')}</h2>
+		<DocsPreview>
+			<UIButton on:click="() => count.value++">{t('button.demo.save')}</UIButton>
+			<UIButton
+				variant="surface"
+				color="neutral"
+			>
+				{t('button.demo.secondary')}
+			</UIButton>
+			<UIButton
+				variant="outline"
+				color="neutral"
+			>
+				Outline
+			</UIButton>
+			<UIButton
+				variant="ghost"
+				color="neutral"
+			>
+				Ghost
+			</UIButton>
+		</DocsPreview>
+		<p role="status">{t('button.usage.changes', { count: count.value })}</p>
+		<DocsCode bind:code="code.button" />
+		<h2 id="appearance">{t('button.appearance.title')}</h2>
+		<p>
+			<DocsText key="button.appearance.intro" />
+		</p>
+		<DocsPreview>
+			<UIButton
+				variant="solid"
+				color="primary"
+				size="lg"
+				radius="full"
+				elevation="sm"
+			>
+				{t('button.demo.saveShort')}
+			</UIButton>
+			<UIButton
+				variant="soft"
+				color="success"
+				size="sm"
+			>
+				{t('button.demo.publish')}
+			</UIButton>
+			<UIButton
+				variant="outline"
+				color="info"
+			>
+				outline
+			</UIButton>
+			<UIButton
+				variant="ghost"
+				color="primary"
+			>
+				ghost
+			</UIButton>
+			<UIButton
+				variant="link"
+				color="primary"
+			>
+				link
+			</UIButton>
+		</DocsPreview>
+		<DocsCode bind:code="code.buttonAppearance" />
+		<h2 id="kinds">{t('button.kinds.title')}</h2>
+		<p>
+			<DocsText
+				key="button.kinds.intro"
+				bind:values="kindValues"
+			/>
+		</p>
+		<DocsPreview id="button-kinds">
+			<UIButton
+				id="button-kind-route"
+				to="/components/link"
+				on:click="() => actions.value++"
+			>
+				{t('button.demo.seeLinks')}
+			</UIButton>
+			<UIButton
+				id="button-kind-anchor"
+				href="https://github.com/meekojs/meeko"
+				target="_blank"
+				on:click="() => actions.value++"
+			>
+				GitHub
+			</UIButton>
+			<UIButton
+				id="button-kind-button"
+				on:click="() => actions.value++"
+			>
+				{t('button.demo.action')}
+			</UIButton>
+		</DocsPreview>
+		<p
+			id="button-kinds-status"
+			role="status"
+		>
+			{t('button.kinds.clicks', { count: actions.value })}
+		</p>
+		<DocsCode bind:code="code.buttonKinds" />
+		<p>
+			<DocsText key="button.kinds.errors" />
+		</p>
+		<h2 id="sizes">{t('button.sizes.title')}</h2>
+		<DocsPreview>
+			<UIButton size="xs">{t('button.demo.xs')}</UIButton>
+			<UIButton size="sm">{t('button.demo.sm')}</UIButton>
+			<UIButton size="md">{t('button.demo.md')}</UIButton>
+			<UIButton size="lg">{t('button.demo.lg')}</UIButton>
+			<UIButton size="xl">{t('button.demo.xl')}</UIButton>
+			<UIButton
+				radius="full"
+				variant="outline"
+				color="neutral"
+			>
+				{t('button.demo.round')}
+			</UIButton>
+			<UIButton disabled>{t('button.demo.unavailable')}</UIButton>
+		</DocsPreview>
+		<h2 id="tone">{t('button.tone.title')}</h2>
+		<p>
+			<DocsText key="button.tone.intro" />
+		</p>
+		<DocsPreview>
+			<UIButton color="danger">{t('button.demo.delete')}</UIButton>
+			<UIButton
+				color="danger"
+				variant="outline"
+			>
+				{t('button.demo.revoke')}
+			</UIButton>
+			<UIButton bind:loading="true">{t('button.demo.saving')}</UIButton>
+			<UIButton
+				iconOnly
+				variant="outline"
+				color="neutral"
+				bind:ariaLabel="t('button.demo.delete')"
+			>
+				<UIIcon name="lucide:trash-2" />
+			</UIButton>
+		</DocsPreview>
+		<DocsCode bind:code="code.buttonStates" />
+		<h2 id="events">{t('button.events.title')}</h2>
+		<p>
+			<DocsText key="button.events.intro" />
+		</p>
+		<p>
+			<DocsText
+				key="button.events.link"
+				bind:links="{ link: '/components/link', icon: '/components/icon-button' }"
+			/>
+		</p>
+		<h2 id="accessibility">{t('button.a11y.title')}</h2>
+		<p>
+			<DocsText key="button.a11y.text" />
+		</p>
+	</ComponentPage>
+</template>

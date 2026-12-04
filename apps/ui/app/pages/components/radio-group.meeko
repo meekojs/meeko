@@ -1,0 +1,71 @@
+<script lang="ts">
+	import { radioGroupEnglishExamples as englishExamples, radioGroupExamples as examples } from '../../utils/examples/radio-group'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+
+	const period = signal('week')
+	const periods = [
+		{ value: 'day', label: t('radioGroup.periods.day') },
+		{ value: 'week', label: t('radioGroup.periods.week') },
+		{ value: 'month', label: t('radioGroup.periods.month') },
+		{ value: 'year', label: t('radioGroup.periods.year'), disabled: true },
+	]
+</script>
+
+<template>
+	<ComponentPage
+		component="UIRadioGroup"
+		bind:title="t('radioGroup.title')"
+		bind:description="t('radioGroup.description')"
+		bind:related="[
+			{ href: '/components/segmented-control', label: 'SegmentedControl' },
+			{ href: '/components/select', label: 'Select' },
+			{ href: '/components/checkbox', label: 'Checkbox' },
+		]"
+	>
+		<p>
+			<DocsText key="radioGroup.intro" />
+		</p>
+		<h2 id="usage">{t('radioGroup.usage.title')}</h2>
+		<DocsPreview layout="stack">
+			<UIRadioGroup
+				name="period"
+				model="period"
+				bind:legend="t('radioGroup.legend')"
+				bind:options="periods"
+			/>
+			<UIRadioGroup
+				name="period-segmented"
+				layout="segmented"
+				model="period"
+				bind:legend="t('radioGroup.legendSegmented')"
+				bind:options="periods"
+			/>
+			<p
+				id="radio-status"
+				class="docs-status"
+				role="status"
+			>
+				{t('radioGroup.status', { period: period.value })}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.radio" />
+		<h2 id="segmented">{t('radioGroup.segmented.title')}</h2>
+		<p>
+			<DocsText
+				key="radioGroup.segmented.text"
+				bind:links="{ segmentedControl: '/components/segmented-control' }"
+			/>
+		</p>
+		<h2 id="accessibility">{t('radioGroup.a11y.title')}</h2>
+		<p>
+			<DocsText key="radioGroup.a11y.text" />
+		</p>
+		<p>
+			<DocsText key="radioGroup.types" />
+		</p>
+	</ComponentPage>
+</template>

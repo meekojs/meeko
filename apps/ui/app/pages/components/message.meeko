@@ -1,0 +1,156 @@
+<script lang="ts">
+	import { messageEnglishExamples as englishExamples, messageExamples as examples } from '../../utils/examples/message'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const related = [
+		{ href: '/components/bubble', label: 'Bubble' },
+		{ href: '/components/marker', label: 'Marker' },
+		{ href: '/components/avatar', label: 'Avatar' },
+		{ href: '/components/copy-button', label: 'CopyButton' },
+	] as const
+
+	const statuses = ['sending', 'sent', 'delivered', 'read', 'failed'] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UIMessage"
+		bind:title="t('message.title')"
+		bind:description="t('message.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="message.intro"
+				bind:links="{ bubble: '/components/bubble', avatar: '/components/avatar' }"
+			/>
+		</p>
+		<h2 id="usage">{t('message.usage.title')}</h2>
+		<p>
+			<DocsText key="message.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIMessage
+				time="2026-12-04T09:41:00Z"
+				timeZone="UTC"
+				bind:author="t('message.demo.author')"
+			>
+				<UIBubble>{t('message.demo.first')}</UIBubble>
+			</UIMessage>
+		</DocsPreview>
+		<DocsCode bind:code="code.message" />
+		<h2 id="own">{t('message.own.title')}</h2>
+		<p>
+			<DocsText key="message.own.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIMessage
+				each:of="statuses"
+				each:as="status"
+				each:key="status"
+				align="end"
+				time="2026-12-04T09:43:00Z"
+				timeZone="UTC"
+				bind:label="t('message.demo.self')"
+				bind:status="status"
+			>
+				<UIBubble
+					variant="primary"
+					align="end"
+				>
+					{t('message.demo.reply')}
+				</UIBubble>
+			</UIMessage>
+		</DocsPreview>
+		<DocsCode bind:code="code.own" />
+		<h2 id="actions">{t('message.actions.title')}</h2>
+		<p>
+			<DocsText key="message.actions.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIMessage
+				time="2026-12-04T09:41:00Z"
+				timeZone="UTC"
+				bind:author="t('message.demo.author')"
+			>
+				<UIBubble>{t('message.demo.first')}</UIBubble>
+				<snippet name="actions">
+					<UICopyButton
+						iconOnly
+						bind:value="t('message.demo.first')"
+						bind:label="t('message.demo.copy')"
+					/>
+					<UIIconButton
+						icon="info"
+						bind:label="t('message.demo.details')"
+					/>
+				</snippet>
+			</UIMessage>
+		</DocsPreview>
+		<DocsCode bind:code="code.actions" />
+		<h2 id="time">{t('message.time.title')}</h2>
+		<p>
+			<DocsText key="message.time.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIMessage
+				time="2026-12-04T09:41:00Z"
+				timeFormat="datetime"
+				timeZone="Europe/Madrid"
+				bind:author="t('message.demo.author')"
+			/>
+			<UIMessage
+				time="2026-12-04T09:41:00Z"
+				timeFormat="relative"
+				bind:author="t('message.demo.author')"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.time" />
+		<h2 id="continued">{t('message.continued.title')}</h2>
+		<p>
+			<DocsText
+				key="message.continued.text"
+				bind:links="{ bubble: '/components/bubble' }"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<UIMessage
+				time="2026-12-04T09:41:00Z"
+				timeZone="UTC"
+				bind:author="t('message.demo.author')"
+			>
+				<UIBubble>{t('message.demo.one')}</UIBubble>
+			</UIMessage>
+			<UIMessage
+				time="2026-12-04T09:41:30Z"
+				timeZone="UTC"
+				continued
+				bind:author="t('message.demo.author')"
+			>
+				<UIBubble>{t('message.demo.two')}</UIBubble>
+			</UIMessage>
+		</DocsPreview>
+		<DocsCode bind:code="code.continued" />
+		<h2 id="conversation">{t('message.conversation.title')}</h2>
+		<p>
+			<DocsText
+				key="message.conversation.text"
+				bind:links="{ bubble: '/components/bubble', marker: '/components/marker' }"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<ConversationDemo />
+		</DocsPreview>
+		<DocsCode bind:code="code.conversation" />
+		<h2 id="accessibility">{t('message.a11y.title')}</h2>
+		<p>
+			<DocsText key="message.a11y.text" />
+		</p>
+		<p>
+			<DocsText key="message.types" />
+		</p>
+	</ComponentPage>
+</template>

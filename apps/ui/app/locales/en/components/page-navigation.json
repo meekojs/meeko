@@ -1,0 +1,38 @@
+{
+	"pageNavigation": {
+		"title": "PageNavigation",
+		"description": "Links to the previous and the next page of a document, and the navigation progress bar.",
+		"intro": "<code>UIPageNavigation</code> links the previous and the next page of a document. For a long list, use <pagination>UIPagination</pagination>.",
+		"usage": {
+			"title": "Usage",
+			"text": "<code>previous</code> and <code>next</code> are links with <code>label</code> and <code>href</code> (any URL) or <code>to</code> (a route with typed <code>params</code> and <code>search</code>). With <code>to</code> it navigates without reloading and is localized with <code>@meekojs/i18n</code>. Each one is optional: the first page has no previous one."
+		},
+		"demo": {
+			"label": "Sample pages"
+		},
+		"labels": {
+			"title": "Texts",
+			"text": "<code>label</code> is the <code>aria-label</code> of the navigation, and <code>previousLabel</code> and <code>nextLabel</code> change the text above each link. The <code>UIPageNavigationProps</code> type is exported from <code>@meekojs/ui/runtime</code>."
+		},
+		"progress": {
+			"title": "Navigation progress bar",
+			"intro": "While the router navigates, <code>&lt;html&gt;</code> has <code>data-navigating</code>, and the stylesheet of UI paints a thin bar at the top, with CSS only. It waits for <code>--ui-navigation-progress-delay</code> (120 ms), so a fast navigation never shows it; it moves towards the end during <code>--ui-navigation-progress-duration</code> and, when it ends, fills up and fades. With <code>prefers-reduced-motion</code> it appears whole, without moving. It comes with the module: there is nothing to turn on.",
+			"simulate": "Simulate a slow navigation",
+			"adjust": "Adjust it with its tokens, and remove it with a height of <code>0</code>:",
+			"tokens": "Tokens of the navigation bar",
+			"length": "length",
+			"color": "color",
+			"time": "time",
+			"number": "number",
+			"height": "Height of the bar; 0 removes it.",
+			"colorText": "Color of the bar.",
+			"delay": "Wait before it shows.",
+			"duration": "How long it takes to get near the end.",
+			"layer": "Layer, above the sticky header and the floating panels."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "It is a named <code>nav</code> with two links whose text is the title of the target page, so they are understood out of context; <code>previousLabel</code> and <code>nextLabel</code> give the hint of direction. They are real links and work without hydrating."
+		}
+	}
+}

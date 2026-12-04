@@ -29,6 +29,34 @@ async function moveFile(from, to) {
 	}
 }
 
+/** Components per `meeko types` call: one process for all of them, within the command-line limit of Windows. */
+const declarationBatch = 64
+
+/**
+ * Generates the declaration of each component with `meeko types`, several per process: loading the CLI
+ * and TypeScript is most of the cost of one (57 processes took 30 s for @meekojs/ui, one takes 2 s).
+ * Each declaration is the `.meeko/types` path of its component, which the CLI prints among its outputs.
+ *
+ * @param {string} cli Path of the `meeko` CLI.
+ * @param {string} root Directory of the package, the project root of the components.
+ * @param {readonly string[]} sources The `.meeko` files.
+ * @returns {Promise<{ source: string, declaration: string }[]>}
+ */
+export async function declareComponents(cli, root, sources) {
+	const declared = []
+	for (let start = 0; start < sources.length; start += declarationBatch) {
+		const batch = sources.slice(start, start + declarationBatch)
+		const { stdout } = await run(process.execPath, [cli, 'types', ...batch], { cwd: root, windowsHide: true, maxBuffer: 16 * 1024 * 1024 })
+		const printed = new Set(stdout.split(/\r?\n/).filter(Boolean))
+		for (const source of batch) {
+			const declaration = join(root, '.meeko', 'types', relative(root, source)).replace(/\.meeko$/, '.d.meeko.ts')
+			if (!printed.has(declaration)) throw new Error(`meeko types did not declare ${source} at ${declaration}:\n${stdout}`)
+			declared.push({ source, declaration })
+		}
+	}
+	return declared
+}
+
 /**
  * Publishes the `.meeko` sources of a package in `dist`, each with its `.d.meeko.ts`. They are built
  * in a folder beside the final one, at the same depth so that their relative imports mean the same,
@@ -64,9 +92,7 @@ export async function copyComponents(root, folders, cli) {
 				await cp(file, join(building, name))
 			}
 			const sources = (await filesIn(building)).filter((file) => file.endsWith('.meeko'))
-			for (const file of sources) {
-				const { stdout } = await run(process.execPath, [cli, 'types', file], { cwd: root, windowsHide: true })
-				const generatedFile = stdout.trim().split(/\r?\n/)[0]
+			for (const { source: file, declaration: generatedFile } of await declareComponents(cli, root, sources)) {
 				const destinationFile = file.replace(/\.meeko$/, '.d.meeko.ts')
 				const declaration = await readFile(generatedFile, 'utf8')
 				await writeFile(destinationFile, rebaseComponentDeclaration(declaration, generatedFile, destinationFile))

@@ -563,6 +563,24 @@ export async function checkSource(source: string, filename: string, options: Che
 }
 
 /**
+ * {@link checkSource} for several components, as `meeko types` receives them: the placement checks
+ * of each one and then {@link checkSources}, with one TypeScript program per project and target
+ * instead of one per component. Returns the diagnostics of each component by its absolute path.
+ */
+export async function checkStandaloneSources(inputs: readonly CheckInput[], options: CheckSourceOptions = {}): Promise<Map<string, CompileDiagnostic[]>> {
+	const results = new Map<string, CompileDiagnostic[]>()
+	const pending: CheckInput[] = []
+	for (const input of inputs) {
+		const filename = resolve(input.filename)
+		const placement = options.withinProject ? undefined : await prepareStandaloneCheck(input.source, filename)
+		if (placement) results.set(filename, [placement])
+		else pending.push({ source: input.source, filename })
+	}
+	for (const [filename, diagnostics] of await checkSources(pending, options)) results.set(filename, diagnostics)
+	return results
+}
+
+/**
  * Comprueba varios componentes con TypeScript 7, como `checkSource` cada uno, pero con un programa
  * por proyecto y destino (cliente o servidor): un componente que importan varios se comprueba una
  * vez. Devuelve los diagnósticos de cada componente por su ruta absoluta. Un error en un componente

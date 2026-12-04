@@ -2,9 +2,9 @@ import { execFile } from 'node:child_process'
 import { mkdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { chromium } from 'playwright-core'
 
 import { startDevServer } from '../../../../scripts/test-support/dev-server.ts'
+import { launchBrowser } from './browser.mjs'
 
 const run = promisify(execFile)
 let prepared
@@ -36,7 +36,7 @@ export async function startDemo(context) {
 	await prepareDemo()
 	const { origin, stop } = await startDevServer({ root: demo, cli, startupTimeout: 30_000 })
 	context.after(stop)
-	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+	const browser = await launchBrowser()
 	context.after(() => browser.close())
 	await mkdir(output, { recursive: true })
 	return { browser, origin, output }

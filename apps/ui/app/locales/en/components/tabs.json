@@ -1,0 +1,36 @@
+{
+	"tabs": {
+		"title": "Tabs",
+		"description": "Tab panels: the ARIA tabs pattern with full keyboard support.",
+		"intro": "<code>UITabs</code> are panels of one page, with the ARIA tabs pattern: <code>tablist</code>, <code>tab</code> and <code>tabpanel</code>. The arrows change the panel and the chosen one shows before hydration. For tabs that change the route, use <navigation>UINavigationTabs</navigation>, which are links.",
+		"usage": {
+			"title": "Usage",
+			"text": "Each element of <code>items</code> has a <code>value</code>, which is the model value and the name of its <code>panel-&lt;value&gt;</code> snippet, and a <code>label</code>, the text of the tab."
+		},
+		"demo": {
+			"label": "Sample settings",
+			"account": "Account",
+			"team": "Team",
+			"billing": "Billing",
+			"accountPanel": "The details of your account.",
+			"teamPanel": "The people of your team.",
+			"disabledLabel": "Settings with a disabled tab"
+		},
+		"model": {
+			"title": "Model",
+			"text": "The default model is the chosen <code>value</code>; without it, the first enabled tab. Bind it with <code>model</code> to a signal to read or change the tab from outside; the <code>change</code> event reports each change."
+		},
+		"disabled": {
+			"title": "Disabled tabs",
+			"text": "With <code>disabled</code> the tab cannot be chosen and the arrows skip it."
+		},
+		"snippets": {
+			"title": "Snippets",
+			"text": "It accepts the <code>panel-&lt;value&gt;</code> snippets, with the content of a tab; <code>panel(item)</code>, for those without their own, and <code>tab(item)</code>, which replaces the text of each tab. <code>labelledBy</code> names the list with a visible title. The <code>UITabsProps</code> type is exported from <code>@meekojs/ui/runtime</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "It follows the ARIA tabs pattern: only the chosen tab enters the Tab order and the arrows, <kbd>Home</kbd> and <kbd>End</kbd> move between tabs. Each tab controls its panel with <code>aria-controls</code>. Name the list with <code>label</code> or with <code>labelledBy</code> if a visible title already does."
+		}
+	}
+}

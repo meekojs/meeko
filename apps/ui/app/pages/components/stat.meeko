@@ -1,0 +1,131 @@
+<script lang="ts">
+	import { statEnglishExamples as englishExamples, statExamples as examples } from '../../utils/examples/stat'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const related = [
+		{ href: '/components/sparkline', label: 'Sparkline' },
+		{ href: '/components/description-list', label: 'DescriptionList' },
+		{ href: '/components/card', label: 'Card' },
+		{ href: '/components/hint', label: 'Hint' },
+	] as const
+
+	const revenue = [8.2, 9.1, 8.7, 10.4, 11.2, 10.9, 12.4]
+	const latency = [210, 205, 198, 201, 190, 186, 180]
+	const errors = [0.5, 0.3, 0.4, 0.6, 0.4, 0.4, 0.4]
+	const orders = [348, 341, 352, 330, 336, 325, 320]
+	const conversion = [2.6, 2.7, 2.6, 2.8, 2.9, 3, 3.1]
+</script>
+
+<template>
+	<ComponentPage
+		component="UIStat"
+		bind:title="t('stat.title')"
+		bind:description="t('stat.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="stat.intro"
+				bind:links="{ list: '/components/description-list' }"
+			/>
+		</p>
+		<h2 id="usage">{t('stat.usage.title')}</h2>
+		<DocsPreview layout="stack">
+			<div class="docs-grid">
+				<UIStat
+					bind:label="t('stat.demo.views')"
+					bind:detail="t('stat.demo.last7')"
+					bind:value="1280"
+				/>
+				<UIStat
+					bind:label="t('stat.demo.searches')"
+					bind:value="96"
+				/>
+				<UIStat
+					value="92 %"
+					bind:label="t('stat.demo.helpful')"
+				/>
+			</div>
+		</DocsPreview>
+		<DocsCode bind:code="code.stat" />
+		<p>
+			<DocsText key="stat.usage.snippets" />
+		</p>
+		<h2 id="kpi">{t('stat.kpi.title')}</h2>
+		<p>
+			<DocsText
+				key="stat.kpi.intro"
+				bind:links="{ sparkline: '/components/sparkline' }"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<div
+				id="kpi-wide"
+				class="docs-grid"
+				style="inline-size: 100%"
+			>
+				<UIStat
+					to="/components/table"
+					bind:label="t('stat.demo.revenue')"
+					bind:value="t('stat.demo.revenueValue')"
+					bind:period="t('stat.demo.revenuePeriod')"
+					bind:change="12.5"
+					bind:trend="revenue"
+				/>
+				<UIStat
+					value="180 ms"
+					good="down"
+					bind:label="t('stat.demo.response')"
+					bind:period="t('stat.demo.responsePeriod')"
+					bind:change="-8"
+					bind:trend="latency"
+				/>
+				<UIStat
+					bind:label="t('stat.demo.errorRate')"
+					bind:value="t('stat.demo.errorValue')"
+					bind:period="t('stat.demo.errorPeriod')"
+					bind:change="0"
+					bind:trend="errors"
+				/>
+			</div>
+			<div
+				id="kpi-compact"
+				style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--ui-space-4); inline-size: 100%"
+			>
+				<UIStat
+					bind:label="t('stat.demo.orders')"
+					bind:change="t('stat.demo.ordersChange')"
+					bind:period="t('stat.demo.ordersPeriod')"
+					bind:value="320"
+					bind:trend="orders"
+				/>
+				<UIStat
+					changeFormat="number"
+					bind:label="t('stat.demo.conversion')"
+					bind:value="t('stat.demo.conversionValue')"
+					bind:period="t('stat.demo.conversionPeriod')"
+					bind:change="0.4"
+					bind:trend="conversion"
+				/>
+				<UIStat
+					href="https://github.com/meekojs/meeko"
+					bind:label="t('stat.demo.signups')"
+					bind:linkLabel="t('stat.demo.signupsLink')"
+					bind:value="48"
+					bind:change="-3"
+				/>
+			</div>
+		</DocsPreview>
+		<DocsCode bind:code="code.kpi" />
+		<h2 id="accessibility">{t('stat.accessibility.title')}</h2>
+		<p>
+			<DocsText key="stat.accessibility.intro" />
+		</p>
+		<p>
+			<DocsText key="stat.types" />
+		</p>
+	</ComponentPage>
+</template>

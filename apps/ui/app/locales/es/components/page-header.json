@@ -1,0 +1,16 @@
+{
+	"pageHeader": {
+		"title": "PageHeader",
+		"description": "El título de una página con su descripción, sus migas y sus acciones.",
+		"intro": "El título de una página, con su descripción, sus migas y sus acciones. Es el único <code>h1</code>: el de esta guía es uno, y no se repite aquí una demo viva. Con <code>layout</code> (<code>docs</code>, <code>dashboard</code> o <code>landing</code>) fija el tamaño del título y el borde.",
+		"snippets": "Admite los snippets <code>title</code>, <code>breadcrumb</code>, <code>actions</code> y <code>default</code>, éste bajo la descripción. El tipo <code>UIPageHeaderProps</code> se exporta desde <code>@meekojs/ui/runtime</code>.",
+		"markup": {
+			"title": "Un título con marcado",
+			"intro": "El snippet <code>title</code> sustituye a la prop del mismo nombre y permite títulos con marcado, como los de una portada traducida. <code>headingId</code> le da un identificador para enlazarlo con <code>aria-labelledby</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"intro": "Pinta un <code>header</code> con el <code>h1</code> de la página: usa uno solo por página, dentro del <code>main</code> de <page>Page</page>, y no saltes niveles en los encabezados que le siguen. Las migas y las acciones quedan antes y después del título en el orden del DOM, que es el orden del teclado."
+		}
+	}
+}

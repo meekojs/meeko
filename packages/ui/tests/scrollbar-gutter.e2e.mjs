@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chromium } from 'playwright-core'
 
+import { launchBrowser } from './helpers/browser.mjs'
 import { startDemo } from './helpers/demo.mjs'
 import { createNativeApp } from './helpers/native-app.mjs'
 
@@ -29,11 +29,11 @@ async function pixels(context, buffer, points) {
 const close = (first, second) => first.every((channel, index) => Math.abs(channel - second[index]) <= 2)
 
 const dialogs = {
-	palette: { route: '/overlays', open: (page) => page.locator('main button:has(+ dialog > div > input[type="search"][role="combobox"])').first().click() },
-	modal: { route: '/modals', open: (page) => page.getByRole('button', { name: 'Modal declarativo', exact: true }).click() },
-	'drawer at the end': { route: '/overlays', open: (page) => page.getByRole('button', { name: 'Abrir filtros', exact: true }).click() },
+	palette: { route: '/components/command-palette', open: (page) => page.locator('main button:has(+ dialog > div > input[type="search"][role="combobox"])').first().click() },
+	modal: { route: '/components/modal', open: (page) => page.getByRole('button', { name: 'Modal declarativo', exact: true }).click() },
+	'drawer at the end': { route: '/components/drawer', open: (page) => page.getByRole('button', { name: 'Abrir filtros', exact: true }).click() },
 	// The contents of a narrow screen: its trigger only exists there, in the bar of UIPage just before the body that holds <main>.
-	'drawer at the start': { narrow: true, route: '/overlays', open: (page) => page.locator('div:has(+ div > main) button[aria-haspopup="dialog"]').click() },
+	'drawer at the start': { narrow: true, route: '/components/drawer', open: (page) => page.locator('div:has(+ div > main) button[aria-haspopup="dialog"]').click() },
 }
 
 async function measure(context, page, origin, dialog, theme, height) {
@@ -57,7 +57,7 @@ async function measure(context, page, origin, dialog, theme, height) {
 
 test('the gutter of the scrollbar takes the color of what an open dialog leaves next to it', { timeout: 300_000 }, async (t) => {
 	const { browser, origin } = await startDemo(t)
-	const classic = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true, ignoreDefaultArgs: ['--hide-scrollbars'] })
+	const classic = await launchBrowser({ ignoreDefaultArgs: ['--hide-scrollbars'] })
 	t.after(() => classic.close())
 	for (const [scrollbar, engine] of [
 		['hidden', browser],
@@ -104,7 +104,7 @@ test('without the dialog the gutter is the page again, and a short body does not
 
 /** A browser that draws a classic scrollbar, 15 px wide, as a desktop does: the headless one hides it. */
 async function classicBrowser(t) {
-	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true, ignoreDefaultArgs: ['--hide-scrollbars'] })
+	const browser = await launchBrowser({ ignoreDefaultArgs: ['--hide-scrollbars'] })
 	t.after(() => browser.close())
 	return browser
 }

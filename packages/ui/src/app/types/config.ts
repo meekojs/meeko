@@ -1,18 +1,31 @@
 import type { VariantProps } from 'tailwind-variants/lite'
 
 import type { markdownEditorTheme } from '../../editor/components/MarkdownEditor/theme'
+import type { accordionTheme } from '../components/Accordion/theme'
 import type { alertTheme } from '../components/Alert/theme'
+import type { aspectRatioTheme } from '../components/AspectRatio/theme'
+import type { attachmentGroupTheme } from '../components/Attachment/Group/theme'
+import type { attachmentTheme } from '../components/Attachment/theme'
 import type { avatarTheme } from '../components/Avatar/theme'
 import type { badgeTheme } from '../components/Badge/theme'
 import type { breadcrumbTheme } from '../components/Breadcrumb/theme'
+import type { bubbleGroupTheme } from '../components/Bubble/Group/theme'
+import type { bubbleTheme } from '../components/Bubble/theme'
 import type { buttonTheme } from '../components/Button/theme'
+import type { buttonGroupTheme } from '../components/ButtonGroup/theme'
+import type { calendarTheme } from '../components/Calendar/theme'
 import type { cardTheme } from '../components/Card/theme'
+import type { carouselTheme } from '../components/Carousel/theme'
+import type { chartTheme } from '../components/Chart/theme'
 import type { checkboxTheme } from '../components/Checkbox/theme'
 import type { codeBlockTheme } from '../components/CodeBlock/theme'
 import type { comboboxTheme } from '../components/Combobox/theme'
 import type { commandPaletteTheme } from '../components/CommandPalette/theme'
 import type { containerTheme } from '../components/Container/theme'
+import type { contextMenuTheme } from '../components/ContextMenu/theme'
 import type { copyButtonTheme } from '../components/CopyButton/theme'
+import type { dataTableTheme } from '../components/DataTable/theme'
+import type { datePickerTheme } from '../components/DatePicker/theme'
 import type { dateRangeTheme } from '../components/DateRange/theme'
 import type { descriptionListTheme } from '../components/DescriptionList/theme'
 import type { diffTheme } from '../components/Diff/theme'
@@ -23,26 +36,43 @@ import type { fieldTheme } from '../components/Field/theme'
 import type { footerTheme } from '../components/Footer/theme'
 import type { headerTheme } from '../components/Header/theme'
 import type { hintTheme } from '../components/Hint/theme'
+import type { hoverCardTheme } from '../components/HoverCard/theme'
 import type { iconButtonTheme } from '../components/IconButton/theme'
 import type { inputTheme } from '../components/Input/theme'
+import type { inputGroupTheme } from '../components/InputGroup/theme'
+import type { inputOtpTheme } from '../components/InputOTP/theme'
+import type { itemGroupTheme } from '../components/Item/Group/theme'
+import type { itemTheme } from '../components/Item/theme'
+import type { kbdTheme } from '../components/Kbd/theme'
 import type { layoutDefaultTheme } from '../components/Layout/Default/theme'
 import type { linkCardTheme } from '../components/LinkCard/theme'
 import type { localeSuggestionTheme } from '../components/LocaleSuggestion/theme'
 import type { localeSwitcherTheme } from '../components/LocaleSwitcher/theme'
+import type { markerTheme } from '../components/Marker/theme'
 import type { menuTheme } from '../components/Menu/theme'
+import type { menubarTheme } from '../components/Menubar/theme'
+import type { messageTheme } from '../components/Message/theme'
+import type { messageScrollerTheme } from '../components/MessageScroller/theme'
 import type { modalTheme } from '../components/Modal/theme'
+import type { navigationMenuTheme } from '../components/NavigationMenu/theme'
 import type { navigationTabsTheme } from '../components/NavigationTabs/theme'
 import type { navigationTreeTheme } from '../components/NavigationTree/theme'
 import type { pageTheme } from '../components/Page/theme'
 import type { pageHeaderTheme } from '../components/PageHeader/theme'
 import type { pageNavigationTheme } from '../components/PageNavigation/theme'
 import type { paginationTheme } from '../components/Pagination/theme'
+import type { questionnaireTheme } from '../components/Questionnaire/theme'
 import type { radioGroupTheme } from '../components/RadioGroup/theme'
+import type { resizableTheme } from '../components/Resizable/theme'
+import type { scrollAreaTheme } from '../components/ScrollArea/theme'
 import type { segmentedControlTheme } from '../components/SegmentedControl/theme'
 import type { selectTheme } from '../components/Select/theme'
+import type { separatorTheme } from '../components/Separator/theme'
+import type { sidebarTheme } from '../components/Sidebar/theme'
 import type { skeletonTheme } from '../components/Skeleton/theme'
 import type { sliderTheme } from '../components/Slider/theme'
 import type { sparklineTheme } from '../components/Sparkline/theme'
+import type { spinnerTheme } from '../components/Spinner/theme'
 import type { statTheme } from '../components/Stat/theme'
 import type { switchTheme } from '../components/Switch/theme'
 import type { tableTheme } from '../components/Table/theme'
@@ -51,6 +81,9 @@ import type { tabsTheme } from '../components/Tabs/theme'
 import type { textareaTheme } from '../components/Textarea/theme'
 import type { themeToggleTheme } from '../components/ThemeToggle/theme'
 import type { toastTheme } from '../components/Toast/theme'
+import type { toggleTheme } from '../components/Toggle/theme'
+import type { toggleGroupTheme } from '../components/ToggleGroup/theme'
+import type { traceTheme } from '../components/Trace/theme'
 import type { UIDensity } from './forms'
 import type { UIMessageOverrides } from './messages'
 import type { UIVariantSlots } from './theme'
@@ -134,7 +167,26 @@ type UIActionDefaults = UIComponentDefaults<typeof buttonTheme, Pick<VariantProp
  * ```
  */
 export interface UIDefaults {
+	/**
+	 * `UIAccordion`: `class` llega al elemento raíz, y `layout` (`divided` o `card`) es su valor de base.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly accordion?: UIComponentDefaults<typeof accordionTheme, Pick<VariantProps<typeof accordionTheme>, 'layout'>>
 	readonly alert?: UIComponentDefaults<typeof alertTheme>
+	readonly aspectRatio?: UIComponentDefaults<typeof aspectRatioTheme, Pick<VariantProps<typeof aspectRatioTheme>, 'radius'>>
+	/**
+	 * `UIAttachment`: `class` llega a la raíz, y `orientation` (`row` o `card`) y `size` (`sm` o `md`) son sus valores de base.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly attachment?: UIComponentDefaults<typeof attachmentTheme, Pick<VariantProps<typeof attachmentTheme>, 'orientation' | 'size'>>
+	/**
+	 * `UIAttachmentGroup`: `class` llega al `<ul>`, y `layout` (`list`, `grid` o `scroll`) es su valor de base.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly attachmentGroup?: UIComponentDefaults<typeof attachmentGroupTheme, Pick<VariantProps<typeof attachmentGroupTheme>, 'layout'>>
 	/**
 	 * `UIAvatar`: `class` llega a la caja, y `size`, `variant`, `color` y `radius` son sus valores de base.
 	 *
@@ -149,7 +201,31 @@ export interface UIDefaults {
 	 */
 	readonly badge?: UIComponentDefaults<typeof badgeTheme, Pick<VariantProps<typeof badgeTheme>, 'color' | 'radius' | 'variant'>>
 	readonly breadcrumb?: UIComponentDefaults<typeof breadcrumbTheme>
+	/**
+	 * `UIBubble`: `class` llega a la raíz, y `variant` y `align` son sus valores de base; `ui` añade clases a `base`, `content`, `toggle` y `reactions`.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly bubble?: UIComponentDefaults<typeof bubbleTheme, Pick<VariantProps<typeof bubbleTheme>, 'align' | 'variant'>>
+	/**
+	 * `UIBubbleGroup`: `class` llega al `<div>`, y `align` es su valor de base.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly bubbleGroup?: UIComponentDefaults<typeof bubbleGroupTheme, Pick<VariantProps<typeof bubbleGroupTheme>, 'align'>>
 	readonly button?: UIActionDefaults
+	/**
+	 * `UIButtonGroup`: `class` llega al `role="group"`, como la prop de la instancia.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly buttonGroup?: UIComponentDefaults<typeof buttonGroupTheme>
+	/**
+	 * `UICalendar`: `class` llega al elemento raíz, como la prop de la instancia.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly calendar?: UIComponentDefaults<typeof calendarTheme>
 	/** `UICard`: `variant`, `color`, `radius`, `elevation` y `padding` son valores de base de su receta (`cardTheme`). */
 	readonly card?: UIComponentDefaults<
 		typeof cardTheme,
@@ -164,17 +240,47 @@ export interface UIDefaults {
 			readonly actionsWrap?: UICardActionsWrap
 		}
 	>
+	/**
+	 * `UICarousel`: `class` llega a la región, y `orientation` es su valor de base.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly carousel?: UIComponentDefaults<typeof carouselTheme, Pick<VariantProps<typeof carouselTheme>, 'orientation'>>
+	/**
+	 * `UIChart`: `class` llega al `<figure>`, `ui` a sus slots y `size` es su valor de base.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly chart?: UIComponentDefaults<typeof chartTheme, Pick<VariantProps<typeof chartTheme>, 'size'>>
 	readonly checkbox?: UIComponentDefaults<typeof checkboxTheme>
 	readonly codeBlock?: UIComponentDefaults<typeof codeBlockTheme>
 	readonly combobox?: UIComponentDefaults<typeof comboboxTheme>
 	readonly commandPalette?: UIComponentDefaults<typeof commandPaletteTheme>
 	readonly container?: UIComponentDefaults<typeof containerTheme>
 	/**
+	 * `UIContextMenu`: `class` llega a la zona que abre el menú, como la prop de la instancia.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly contextMenu?: UIComponentDefaults<typeof contextMenuTheme>
+	/**
 	 * `UICopyButton`: `class` llega al botón, y `variant`, `color`, `size` y `radius` son sus valores de base.
 	 *
 	 * @since 1.10.0
 	 */
 	readonly copyButton?: UIComponentDefaults<typeof copyButtonTheme, Pick<VariantProps<typeof copyButtonTheme>, UIActionChoices>>
+	/**
+	 * `UIDatePicker`: `class` llega al `<input>`, `ui` a sus slots (`base`, `input`, `trigger` y `popover`) y `size` es su valor de base; el resto del aspecto del campo (`variant`, `color` y `radius`) sale de `ui.defaults.input`.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly datePicker?: UIComponentDefaults<typeof datePickerTheme, Pick<VariantProps<typeof datePickerTheme>, 'size'>>
+	/**
+	 * `UIDataTable`: `class` llega al elemento raíz, como la prop de la instancia.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly dataTable?: UIComponentDefaults<typeof dataTableTheme>
 	/**
 	 * `UIDateRange`: `class` llega al `<fieldset>`, como la prop de la instancia.
 	 *
@@ -196,6 +302,12 @@ export interface UIDefaults {
 	 */
 	readonly hint?: UIComponentDefaults<typeof hintTheme>
 	/**
+	 * `UIHoverCard`: `class` llega al contenido de la tarjeta, como la prop de la instancia.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly hoverCard?: UIComponentDefaults<typeof hoverCardTheme>
+	/**
 	 * `UIIconButton`: `class` llega al botón o al enlace, y `variant`, `color`, `size` y `radius` son sus valores de base.
 	 *
 	 * @since 1.10.0
@@ -203,6 +315,31 @@ export interface UIDefaults {
 	readonly iconButton?: UIComponentDefaults<typeof iconButtonTheme, Pick<VariantProps<typeof iconButtonTheme>, UIActionChoices>>
 	/** `UIInput`: `class` llega al `<input>`, y `variant`, `color`, `size` y `radius` son sus valores de base. */
 	readonly input?: UIComponentDefaults<typeof inputTheme, Pick<VariantProps<typeof inputTheme>, UIActionChoices>>
+	/**
+	 * `UIInputGroup`: `class` llega a la caja del campo, y `ui` a sus slots (`base`, `top`, `start`, `control`, `end` y `bottom`).
+	 *
+	 * @since 1.15.0
+	 */
+	readonly inputGroup?: UIComponentDefaults<typeof inputGroupTheme>
+	/**
+	 * `UIInputOTP`: `class` llega al elemento raíz, y `size` es su valor de base.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly inputOtp?: UIComponentDefaults<typeof inputOtpTheme, Pick<VariantProps<typeof inputOtpTheme>, 'size'>>
+	/**
+	 * `UIItem`: `class` llega a la fila, y `variant` y `size` son sus valores de base.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly item?: UIComponentDefaults<typeof itemTheme, Pick<VariantProps<typeof itemTheme>, 'size' | 'variant'>>
+	/**
+	 * `UIItemGroup`: `class` llega al `<ul>`, y `layout` (`divided`, `card` o `spaced`) es su valor de base.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly itemGroup?: UIComponentDefaults<typeof itemGroupTheme, Pick<VariantProps<typeof itemGroupTheme>, 'layout'>>
+	readonly kbd?: UIComponentDefaults<typeof kbdTheme, Pick<VariantProps<typeof kbdTheme>, 'size'>>
 	/** `UILayoutDefault`, desde `1.15`. */
 	readonly layoutDefault?: UIComponentDefaults<typeof layoutDefaultTheme>
 	readonly link?: UIActionDefaults
@@ -213,12 +350,45 @@ export interface UIDefaults {
 	/** `UIMarkdownEditor`, del módulo `@meekojs/ui/editor`. */
 	readonly markdownEditor?: UIComponentDefaults<typeof markdownEditorTheme>
 	/**
+	 * `UIMarker`: `class` llega a la raíz, y `variant` es su valor de base; `ui` añade clases a `base`, `icon`, `label` y `dots`.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly marker?: UIComponentDefaults<typeof markerTheme, Pick<VariantProps<typeof markerTheme>, 'variant'>>
+	/**
 	 * `class` llega a la lista del menú, como la prop de la instancia.
 	 *
 	 * @since 1.10.0
 	 */
 	readonly menu?: UIComponentDefaults<typeof menuTheme>
+	/**
+	 * `UIMenubar`: `class` llega a la barra, y `ui` a sus slots (`base`, `wrapper`, `trigger`, `menu`, `submenu`, `item`,
+	 * `icon`, `label`, `shortcut`, `separator`, `group`, `groupLabel`, `indicator` y `chevron`).
+	 *
+	 * @since 1.15.0
+	 */
+	readonly menubar?: UIComponentDefaults<typeof menubarTheme>
+	/**
+	 * `UIMessage`: `class` llega al `<article>`, y `align` es su valor de base; `ui` añade clases a sus slots.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly message?: UIComponentDefaults<typeof messageTheme, Pick<VariantProps<typeof messageTheme>, 'align' | 'continued'>>
+	/**
+	 * `UIMessageScroller`: `class` llega a la raíz, y `ui` a sus slots (`base`, `scroller`, `list`, `sentinel`, `controls`,
+	 * `button`, `count`, `loading` e `indicator`); `position` y `maxHeight` son sus valores de base.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly messageScroller?: UIComponentDefaults<typeof messageScrollerTheme, Pick<VariantProps<typeof messageScrollerTheme>, 'maxHeight' | 'position'>>
 	readonly modal?: UIComponentDefaults<typeof modalTheme>
+	/**
+	 * `UINavigationMenu`: `class` llega a la navegación, y `ui` a sus slots (`base`, `list`, `item`, `link`, `trigger`,
+	 * `chevron`, `panel`, `grid`, `entry`, `title`, `description` y `icon`).
+	 *
+	 * @since 1.15.0
+	 */
+	readonly navigationMenu?: UIComponentDefaults<typeof navigationMenuTheme>
 	readonly navigationTabs?: UIComponentDefaults<typeof navigationTabsTheme>
 	readonly navigationTree?: UIComponentDefaults<typeof navigationTreeTheme>
 	readonly page?: UIComponentDefaults<typeof pageTheme>
@@ -228,7 +398,27 @@ export interface UIDefaults {
 	/** `class` llega al contenido del popover, como la prop de la instancia. */
 	readonly popover?: UIComponentDefaults
 	readonly prose?: UIComponentDefaults
+	/**
+	 * `UIQuestionnaire`: `class` llega al `<form>`, y `ui` a sus slots (`base`, `progress`, `status`, `bar`, `question`,
+	 * `title`, `optional`, `description`, `options`, `error`, `actions`, `end`, `summary`, `summaryList`, `summaryItem`,
+	 * `summaryTerm` y `summaryAnswer`).
+	 *
+	 * @since 1.15.0
+	 */
+	readonly questionnaire?: UIComponentDefaults<typeof questionnaireTheme>
 	readonly radioGroup?: UIComponentDefaults<typeof radioGroupTheme>
+	/**
+	 * `UIResizable`: `class` llega al grupo, y `orientation` es su valor de base.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly resizable?: UIComponentDefaults<typeof resizableTheme, Pick<VariantProps<typeof resizableTheme>, 'orientation'>>
+	/**
+	 * `UIScrollArea`: `class` llega a la caja, y `orientation` y `maxHeight` son sus valores de base.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly scrollArea?: UIComponentDefaults<typeof scrollAreaTheme, Pick<VariantProps<typeof scrollAreaTheme>, 'maxHeight' | 'orientation'>>
 	/**
 	 * `size` de base; la prop de la instancia gana sobre él.
 	 *
@@ -236,6 +426,8 @@ export interface UIDefaults {
 	 */
 	readonly segmentedControl?: UIComponentDefaults<typeof segmentedControlTheme, Pick<VariantProps<typeof segmentedControlTheme>, 'size'>>
 	readonly select?: UIComponentDefaults<typeof selectTheme>
+	readonly separator?: UIComponentDefaults<typeof separatorTheme>
+	readonly sidebar?: UIComponentDefaults<typeof sidebarTheme>
 	readonly skeleton?: UIComponentDefaults<typeof skeletonTheme>
 	readonly slider?: UIComponentDefaults<typeof sliderTheme>
 	/**
@@ -244,6 +436,7 @@ export interface UIDefaults {
 	 * @since 1.10.0
 	 */
 	readonly sparkline?: UIComponentDefaults<typeof sparklineTheme>
+	readonly spinner?: UIComponentDefaults<typeof spinnerTheme, Pick<VariantProps<typeof spinnerTheme>, 'color' | 'size'>>
 	readonly stat?: UIComponentDefaults<typeof statTheme>
 	readonly switch?: UIComponentDefaults<typeof switchTheme>
 	/** `class` llega a la `<table>`, como la prop de la instancia; el contenedor es `ui.base`. */
@@ -254,7 +447,26 @@ export interface UIDefaults {
 	readonly themeToggle?: UIComponentDefaults<typeof themeToggleTheme>
 	/** Sólo `ui`: un `UIToast` no recibe `class`. También se aplica a los avisos de `useToast()`. */
 	readonly toast?: Omit<UIComponentDefaults<typeof toastTheme>, 'class'>
+	/**
+	 * `UIToggle`: `class` llega al botón, y `variant`, `color`, `size` y `radius` son sus valores de base.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly toggle?: UIComponentDefaults<typeof toggleTheme, Pick<VariantProps<typeof toggleTheme>, UIActionChoices>>
+	/**
+	 * `UIToggleGroup`: `class` llega al `role="group"`, `ui` a sus slots (`base`, `item` e `icon`), y `variant`, `color`,
+	 * `size` y `radius` son sus valores de base.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly toggleGroup?: UIComponentDefaults<typeof toggleGroupTheme, Pick<VariantProps<typeof toggleGroupTheme>, UIActionChoices>>
 	readonly tooltip?: UIComponentDefaults
+	/**
+	 * `UITrace`: `class` llega a la raíz y `ui` a sus slots (`list`, `item`, `marker`, `line`, `title`, `detail`…).
+	 *
+	 * @since 1.15.0
+	 */
+	readonly trace?: UIComponentDefaults<typeof traceTheme>
 }
 
 /**

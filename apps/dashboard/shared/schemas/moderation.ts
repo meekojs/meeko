@@ -33,6 +33,10 @@ export const moderationRuleSchema = v.object({
 	path: v.string(),
 	/** The title of the page, or `null` when the web no longer has it. */
 	title: v.nullable(v.string()),
+	/** Whether the web no longer has the page: the webs ignore the rule, and it can only be deleted. */
+	gone: v.boolean(),
+	/** The page that replaced it, when it is obvious and the web has it; `null` otherwise. */
+	suggestion: v.nullable(v.string()),
 	action: moderationActionSchema,
 	reason: v.nullable(v.string()),
 	author: v.string(),

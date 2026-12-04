@@ -1,0 +1,23 @@
+{
+	"hint": {
+		"title": "Hint",
+		"description": "Ayuda contextual junto a un texto.",
+		"intro": "Un icono de información con una ayuda en un <tooltip>UITooltip</tooltip>, para ponerlo junto a un texto o dentro de un encabezado. Toma el tamaño y el color del texto que lo rodea, se alcanza con el teclado y es contenido de frase. Es un botón que se nombra con <code>label</code> («Más información» por defecto, en el idioma del documento) y se describe con la ayuda; la ayuda se abre con el puntero, con el foco y al pulsarlo.",
+		"usage": {
+			"title": "Uso"
+		},
+		"revenue": "Ingresos",
+		"revenueText": "Importe cobrado, sin impuestos ni devoluciones.",
+		"margin": "Margen bruto",
+		"marginLabel": "Qué es el margen",
+		"marginText": "Ingresos menos los <em>costes directos</em>",
+		"content": {
+			"title": "Texto o contenido",
+			"text": "Con <code>text</code> la ayuda es una frase sencilla; para algo con formato, ponlo en el snippet <code>default</code> y da un <code>label</code> propio cuando haya varios en la página. <code>placement</code> elige el lado en que se abre."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Es un botón enfocable: se alcanza con <kbd>Tab</kbd> y la ayuda se abre con el foco, no sólo con el puntero. El botón se nombra con <code>label</code> y se describe con la ayuda. No escondas en un hint información imprescindible: si el usuario la necesita para completar la tarea, ponla visible."
+		}
+	}
+}

@@ -1,0 +1,27 @@
+{
+	"input": {
+		"title": "Input",
+		"description": "Campo de texto nativo con modelo, aspecto de UI y botón para mostrar contraseñas.",
+		"intro": "<code>UIInput</code> es el <code>input</code> nativo con el aspecto de UI: el teclado, el foco, el autocompletado y el envío de un formulario son los del navegador, también sin JavaScript. El valor se enlaza con una señal: <code>model=\"name\"</code>.",
+		"usage": {
+			"title": "Tipos y modelo",
+			"text": "<code>type</code> admite <code>text</code>, <code>email</code>, <code>password</code>, <code>search</code>, <code>url</code>, <code>tel</code>, <code>number</code>, <code>date</code>, <code>datetime-local</code>, <code>time</code> y <code>month</code>. El modelo es siempre el texto del control (<code>'42'</code>, <code>'09:30'</code> o <code>''</code> si está vacío o a medio escribir): conviértelo donde lo uses. Con <code>type=\"password\"</code> y <code>reveal</code>, un botón al final del campo cambia entre contraseña y texto.",
+			"email": "Correo de trabajo",
+			"password": "Contraseña",
+			"status": "Caracteres escritos: correo {email}, contraseña {password}."
+		},
+		"appearance": {
+			"title": "Apariencia",
+			"text": "<code>variant</code>, <code>color</code>, <code>size</code> y <code>radius</code> ajustan el campo; sin ellas, o con los valores de <code>ui.defaults.input</code>, es el campo de siempre, <code>outline</code> y <code>neutral</code>, de tamaño <code>md</code>.",
+			"email": "Correo de trabajo"
+		},
+		"field": {
+			"title": "Dentro de un Field",
+			"text": "<field>UIField</field> da la etiqueta, la ayuda y el error. Pasa al <code>UIInput</code> el <code>id</code> y el <code>describedBy</code> de su snippet, y <code>invalid</code> y <code>required</code> cuando correspondan: no se propagan solos. Con <code>useForm</code>, <code>bind:field=\"form.field('name')\"</code> sustituye al modelo y aporta el id, el nombre, <code>aria-invalid</code> y <code>aria-describedby</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Dale siempre un nombre: un <code>label for</code> con el mismo <code>id</code> o un <code>UIField</code>; el <code>placeholder</code> no sustituye a la etiqueta. Usa <code>autocomplete</code> con el valor que corresponda y el <code>type</code> adecuado para que el navegador ofrezca el teclado y las sugerencias correctas. El botón de <code>reveal</code> es un <code>type=\"button\"</code> con <code>aria-pressed</code> y un nombre accesible (<code>showLabel</code> y <code>hideLabel</code>, o los mensajes <code>input.show</code> e <code>input.hide</code>); espera invisible hasta hidratar. <code>invalid</code> marca el campo con <code>aria-invalid</code>."
+		}
+	}
+}

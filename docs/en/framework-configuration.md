@@ -168,11 +168,12 @@ Each module's key is typed even if `meeko.config.ts` imports nothing, as Nuxt do
 
 - **`meeko check`** checks `meeko.config.ts` with those types (since `1.8`; previously only when loading failed): `i18n: { defaultLocale: 1 }` produces `TS2322` with its line and column. So does `meeko build`, which runs the same checks.
 - **The editor** types the file through `.meeko/tsconfig.config.json`, referenced by the `tsconfig.json` created by `meeko init`. In a project predating `1.8`, add `{ "path": "./.meeko/tsconfig.config.json" }` to `references`. With it, the editor completes and documents the key (`i18n`, `ui`) and marks incorrectly typed options.
+- **Root TypeScript files.** The same project gives the editor Node.js types for root `.ts`, `.mts` and `.cts` files such as `vite.config.ts`. The types come from `@types/node`, which `meeko init` already includes as a development dependency.
 - **Name completion.** Inside `modules: ['…']`, the editor offers installed packages that are modules: dependencies from the project's `package.json` with the `meeko-module` keyword in their own (`"keywords": ["meeko-module"]`), plus those already listed. A published module must declare it. Any other string remains valid.
 
 - **Module-generated types.** Declarations written by a module with `meeko.addTypeTemplate` (in `.meeko/types/modules/`, linked by `.meeko/types/modules.d.ts`) also type `meeko.config.ts` in `meeko check` and the editor. This lets a module type its options with what it discovers when running: `@meekojs/icon` generates the union of available icon names, and `icon: { include: ['lucide:chek'] }` produces `TS2820` with the suggestion `"lucide:check"`. `meeko check` runs modules before checking configuration, so the union is up to date.
 
-The official modules `@meekojs/ui`, `@meekojs/i18n` and `@meekojs/icon` (Iconify icons resolved at compile time, with `<UIIcon>`; see [its guide](https://ui.meekojs.com/icons)) register this way.
+The official modules `@meekojs/ui`, `@meekojs/i18n` and `@meekojs/icon` (Iconify icons resolved at compile time, with `<UIIcon>`; see [its guide](https://ui.meekojs.com/components/icon)) register this way.
 
 Registration forms from before `1.8` continue working during `1.x` with warning `MEEK126`, which indicates their replacement string and key; see [Upgrade from 1.7 to 1.8](migration-1.8.md#modules-by-name).
 

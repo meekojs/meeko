@@ -1,0 +1,23 @@
+{
+	"copyButton": {
+		"title": "CopyButton",
+		"description": "Copy to the clipboard with confirmation.",
+		"intro": "Copies <code>value</code> to the clipboard. With text it looks like <button>UIButton</button> (<code>surface</code> and <code>neutral</code> by default) and its text turns into “Copied” for a moment; with <code>iconOnly</code>, like <icon>UIIconButton</icon>, with its tooltip, and the icon turns into a check mark. The result is announced in a <code>role=\"status\"</code> region and comes with the <code>copy</code> and <code>copyError</code> events. Without JavaScript it cannot copy: it waits hidden, without moving anything, until the page hydrates.",
+		"usage": {
+			"title": "Usage",
+			"copies": "Copies in this example: {count}"
+		},
+		"messages": {
+			"title": "Texts and colors of the result",
+			"text": "The texts come from the <code>copyButton.copy</code>, <code>copyButton.copied</code> and <code>copyButton.failed</code> messages (see <theming>Theming</theming>), and the props win over them. On a solid background the text keeps its color; in the other variants, the button takes the success or danger tone as the surface it is on adapts it, and these tokens, which come unset, replace the color of its text:"
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "The result is announced in a <code>role=\"status\"</code> region, so a screen reader user hears “Copied” or the failure without the focus moving. With <code>iconOnly</code>, <code>label</code> is its accessible name. If the clipboard is not available, the <code>copyError</code> event lets you offer another way, such as selecting the text."
+		},
+		"demo": {
+			"copyLink": "Copy link",
+			"copyToken": "Copy the token"
+		}
+	}
+}

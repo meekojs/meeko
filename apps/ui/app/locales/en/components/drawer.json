@@ -1,0 +1,17 @@
+{
+	"drawer": {
+		"title": "Drawer",
+		"description": "A modal side panel for filters, navigation or short forms, on top of the native dialog.",
+		"intro": "A side panel that opens from the edge of the screen. It is useful for filters, the navigation of a page on mobile or a short form, when <modal>Modal</modal> would be too central and a <popover>Popover</popover> too small. <code>side</code> chooses the edge.",
+		"native": "It is a modal <code>dialog</code> with <code>command</code>, <code>commandfor</code> and <code>closedby</code>: it opens, closes and returns the focus without JavaScript in the browsers that support them; elsewhere, on hydration. Following a link inside closes it at once, because the navigation already is the transition.",
+		"snippets": "It accepts the <code>default</code>, <code>footer</code> and <code>trigger(id)</code> snippets, and the <code>close</code> event. The <code>UIDrawerProps</code> type is exported from <code>@meekojs/ui/runtime</code>.",
+		"demoTitle": "Filters",
+		"trigger": "Open filters",
+		"drafts": "Include drafts",
+		"apply": "Apply",
+		"a11y": {
+			"title": "Focus, keyboard and accessibility",
+			"intro": "Like any modal dialog, the panel makes the rest of the page inert, keeps the focus inside and returns it to the button that opened it. <kbd>Esc</kbd> and a click outside close it. The title is its accessible name, and the button that opens it is named with <code>triggerLabel</code>: when it has no visible name, always leave an accessible one."
+		}
+	}
+}

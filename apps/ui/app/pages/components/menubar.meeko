@@ -1,0 +1,163 @@
+<script lang="ts">
+	import type { MenubarChecked, MenubarRadio, UIMenubarMenu } from '@meekojs/ui/runtime'
+
+	import { menubarEnglishExamples, menubarExamples } from '../../utils/examples/menubar'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? menubarEnglishExamples : menubarExamples
+	const related = [
+		{ href: '/components/menu', label: 'Menu' },
+		{ href: '/components/navigation-menu', label: 'NavigationMenu' },
+		{ href: '/components/popover', label: 'Popover' },
+		{ href: '/components/kbd', label: 'Kbd' },
+	] as const
+
+	const last = signal(t('menubar.basic.none'))
+	const editor: UIMenubarMenu[] = [
+		{
+			label: t('menubar.basic.file'),
+			items: [
+				{ label: t('menubar.basic.new'), shortcut: ['Ctrl', 'N'] },
+				{ label: t('menubar.basic.open'), shortcut: ['Ctrl', 'O'] },
+				{ label: t('menubar.basic.save'), shortcut: ['Ctrl', 'S'] },
+				{ separator: true },
+				{ label: t('menubar.basic.export'), items: [{ label: t('menubar.basic.exportPdf') }, { label: t('menubar.basic.exportPng') }, { separator: true }, { label: t('menubar.basic.exportLink') }] },
+				{ separator: true },
+				{ label: t('menubar.basic.quit'), color: 'danger' },
+			],
+		},
+		{
+			label: t('menubar.basic.edit'),
+			items: [{ label: t('menubar.basic.undo'), shortcut: ['Ctrl', 'Z'] }, { label: t('menubar.basic.redo'), shortcut: ['Ctrl', 'Shift', 'Z'] }, { separator: true }, { label: t('menubar.basic.cut'), shortcut: ['Ctrl', 'X'], disabled: true }, { label: t('menubar.basic.copy'), shortcut: ['Ctrl', 'C'] }, { label: t('menubar.basic.paste'), shortcut: ['Ctrl', 'V'] }],
+		},
+		{
+			label: t('menubar.basic.help'),
+			items: [{ label: t('menubar.basic.docs'), to: '/components/menu' }, { separator: true }, { label: t('menubar.basic.about') }],
+		},
+	]
+
+	const checked = signal<MenubarChecked>({ grid: true, ruler: false })
+	const radio = signal<MenubarRadio>({ zoom: '100', align: 'left' })
+	const view: UIMenubarMenu[] = [
+		{
+			label: t('menubar.models.view'),
+			items: [
+				{ type: 'checkbox', name: 'grid', label: t('menubar.models.grid'), shortcut: ['Ctrl', 'G'] },
+				{ type: 'checkbox', name: 'ruler', label: t('menubar.models.ruler') },
+				{ separator: true },
+				{
+					group: t('menubar.models.zoom'),
+					items: [
+						{ type: 'radio', name: 'zoom', value: '100', label: '100 %' },
+						{ type: 'radio', name: 'zoom', value: '150', label: '150 %' },
+						{ type: 'radio', name: 'zoom', value: '200', label: '200 %' },
+					],
+				},
+			],
+		},
+		{
+			label: t('menubar.models.text'),
+			items: [
+				{
+					group: t('menubar.models.align'),
+					items: [
+						{ type: 'radio', name: 'align', value: 'left', label: t('menubar.models.left') },
+						{ type: 'radio', name: 'align', value: 'center', label: t('menubar.models.center') },
+						{ type: 'radio', name: 'align', value: 'right', label: t('menubar.models.right') },
+					],
+				},
+			],
+		},
+	]
+	const yesNo = (on: boolean | undefined): string => (on ? t('menubar.models.yes') : t('menubar.models.no'))
+
+	const itemRows = [
+		{ name: 'label', type: 'string', description: t('menubar.item.label') },
+		{ name: 'onSelect', type: '(item) => void', description: t('menubar.item.onSelect') },
+		{ name: 'href / to', type: `string / ${t('menubar.item.route')}`, description: t('menubar.item.href') },
+		{ name: 'type', type: "'checkbox' | 'radio'", description: t('menubar.item.type') },
+		{ name: 'name', type: 'string', description: t('menubar.item.name') },
+		{ name: 'value', type: 'string', description: t('menubar.item.value') },
+		{ name: 'items', type: 'UIMenubarEntry[]', description: t('menubar.item.items') },
+		{ name: 'color', type: 'neutral | danger | auto', default: 'neutral', description: t('menubar.item.color') },
+		{ name: 'disabled', type: 'boolean', default: 'false', description: t('menubar.item.disabled') },
+		{ name: 'icon', type: 'string', description: t('menubar.item.icon') },
+		{ name: 'shortcut', type: 'string | string[]', description: t('menubar.item.shortcut') },
+	]
+</script>
+
+<template>
+	<ComponentPage
+		component="UIMenubar"
+		bind:title="t('menubar.title')"
+		bind:description="t('menubar.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="menubar.intro"
+				bind:links="{ menu: '/components/menu', navmenu: '/components/navigation-menu' }"
+			/>
+		</p>
+		<h2 id="basic">{t('menubar.basic.title')}</h2>
+		<p>
+			<DocsText
+				key="menubar.basic.text"
+				bind:links="{ keys: '/components/kbd' }"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<UIMenubar
+				bind:label="t('menubar.basic.label')"
+				bind:menus="editor"
+				on:select="(item) => (last.value = t('menubar.basic.chosen', { label: item.label }))"
+			/>
+			<p
+				id="menubar-status"
+				class="docs-status"
+				role="status"
+			>
+				{last.value}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.menubar" />
+		<h2 id="models">{t('menubar.models.title')}</h2>
+		<p>
+			<DocsText key="menubar.models.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIMenubar
+				model:checked="checked"
+				model:radio="radio"
+				bind:label="t('menubar.models.label')"
+				bind:menus="view"
+			/>
+			<p
+				id="menubar-models-status"
+				class="docs-status"
+				role="status"
+			>
+				{t('menubar.models.status', { grid: yesNo(checked.value.grid), ruler: yesNo(checked.value.ruler), zoom: radio.value.zoom ?? '' })}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.menubarModels" />
+		<h2 id="keyboard">{t('menubar.keyboard.title')}</h2>
+		<p>
+			<DocsText key="menubar.keyboard.text" />
+		</p>
+		<h2 id="item">{t('menubar.item.title')}</h2>
+		<DocsApi
+			bind:caption="t('menubar.item.props')"
+			bind:rows="itemRows"
+		/>
+		<p>
+			<DocsText key="menubar.types" />
+		</p>
+		<h2 id="accessibility">{t('menubar.a11y.title')}</h2>
+		<p>
+			<DocsText key="menubar.a11y.text" />
+		</p>
+	</ComponentPage>
+</template>

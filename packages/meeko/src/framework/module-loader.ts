@@ -331,6 +331,11 @@ export interface ResolvedModules {
 	/** External class providers of `addClassProvider`, joined by name, for the editor. */
 	readonly classProviders: readonly ResolvedClassProvider[]
 	readonly typeTemplates: ReadonlyMap<string, string>
+	/**
+	 * Absolute files and folders of `addWatchFile` that the setups read, without repeats: `meeko dev`
+	 * runs the modules again when one changes.
+	 */
+	readonly watchFiles: readonly string[]
 	/** `<head>` entries of the modules, before `document.head` of the configuration. */
 	readonly head: HeadInput | undefined
 	readonly vitePlugins: readonly object[]
@@ -358,6 +363,7 @@ const emptyModules: ResolvedModules = Object.freeze({
 	stylesheets: [],
 	classProviders: [],
 	typeTemplates: new Map(),
+	watchFiles: [],
 	head: undefined,
 	vitePlugins: [],
 	viteExtenders: [],
@@ -601,6 +607,7 @@ async function runModules(root: string, config: MeekoConfig, dev: boolean): Prom
 	const stylesheets: string[] = []
 	const classProviders: ResolvedClassProvider[] = []
 	const typeTemplates = new Map<string, string>()
+	const watchFiles: string[] = []
 	let head: HeadInput | undefined
 	const vitePlugins: object[] = []
 	const viteExtenders: Array<ResolvedModules['viteExtenders'][number]> = []
@@ -749,6 +756,15 @@ async function runModules(root: string, config: MeekoConfig, dev: boolean): Prom
 				if (typeTemplates.has(key)) throw new Error(`Módulo ${name}: declaración repetida ${filename}`)
 				typeTemplates.set(key, contents)
 			},
+			addWatchFile(files) {
+				for (const value of (Array.isArray(files) ? files : [files]) as readonly (string | URL)[]) {
+					const file = path(value, 'addWatchFile')
+					// The project's root or a folder above it would watch node_modules, or the whole disk.
+					const above = relative(file, root)
+					if (above === '' || (above !== '..' && !above.startsWith(`..${sep}`) && !isAbsolute(above))) throw new TypeError(`Módulo de Meeko ${name}: addWatchFile no puede vigilar ${file}, que contiene el proyecto; nombre los archivos o carpetas que lee el módulo`)
+					if (!watchFiles.includes(file)) watchFiles.push(file)
+				}
+			},
 			addStylesheet(value: string | URL) {
 				const file = realpathSync.native(existingFile(value, 'stylesheet'))
 				if (!file.toLowerCase().endsWith('.css')) throw new TypeError(`Módulo de Meeko ${name}: la hoja de estilos debe ser un archivo .css: ${file}`)
@@ -798,6 +814,7 @@ async function runModules(root: string, config: MeekoConfig, dev: boolean): Prom
 		stylesheets,
 		classProviders: mergeClassProviders(classProviders),
 		typeTemplates,
+		watchFiles,
 		head,
 		vitePlugins,
 		viteExtenders,
@@ -923,29 +940,51 @@ export function setModuleDevelopmentMode(dev: boolean): void {
 	developmentMode = dev
 }
 
-const resolutions = new WeakMap<object, Map<string, Promise<ResolvedModules>>>()
+const resolutions = new WeakMap<object, Map<string, { readonly generation: number; readonly pending: Promise<ResolvedModules> }>>()
+/** The pass of each project root whose module runs are current; see {@link refreshMeekoModules}. */
+const generations = new Map<string, number>()
 
 /**
- * Runs the modules of an executed configuration once per configuration object, project and
- * mode, and returns what they added. A configuration file that changes is a new object
- * (`loadMeekoConfig` imports it again), so its modules run again.
+ * Starts a new pass of the modules of `projectRoot` in this process: the next
+ * {@link resolveMeekoModules} runs them again instead of returning an earlier run.
+ *
+ * A setup reads more than `meeko.config.ts` (the catalogs of @meekojs/i18n, for example) and the
+ * configuration object only changes with that file, so a process that prepares the project more
+ * than once (the editor, a test, a script that checks twice) would otherwise write the type
+ * templates of its first run over the current ones. Call it before preparing `.meeko/types`, never
+ * between the readers of one pass (a build calls the hooks of the run it started with).
+ */
+export function refreshMeekoModules(projectRoot: string): void {
+	const root = resolve(projectRoot)
+	generations.set(root, (generations.get(root) ?? 0) + 1)
+}
+
+/**
+ * Runs the modules of an executed configuration once per configuration object, project, mode and
+ * pass ({@link refreshMeekoModules}), and returns what they added. A configuration file that
+ * changes is a new object (`loadMeekoConfig` imports it again), so its modules run again.
  */
 export function resolveMeekoModules(projectRoot: string, config: MeekoConfig, options: { readonly dev?: boolean } = {}): Promise<ResolvedModules> {
 	const root = resolve(projectRoot)
 	const dev = options.dev ?? developmentMode
+	const generation = generations.get(root) ?? 0
 	let byKey = resolutions.get(config)
 	if (!byKey) {
 		byKey = new Map()
 		resolutions.set(config, byKey)
 	}
 	const key = `${dev ? 'dev' : 'build'}\0${root}`
-	let pending = byKey.get(key)
+	const cached = byKey.get(key)
+	// A run of an earlier pass is replaced, not kept beside the new one.
+	let pending = cached?.generation === generation ? cached.pending : undefined
 	if (!pending) {
-		pending = runModules(root, config, dev)
-		byKey.set(key, pending)
+		const run = runModules(root, config, dev)
+		pending = run
+		const entry = { generation, pending: run }
+		byKey.set(key, entry)
 		// A failed setup is retried by the next caller, after the cause is fixed.
-		pending.catch(() => {
-			if (byKey.get(key) === pending) byKey.delete(key)
+		run.catch(() => {
+			if (byKey.get(key) === entry) byKey.delete(key)
 		})
 	}
 	return pending

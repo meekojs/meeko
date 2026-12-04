@@ -1,0 +1,41 @@
+{
+	"accordion": {
+		"title": "Accordion",
+		"description": "Folding sections, with one open or several at a time.",
+		"intro": "Several folding sections, each a native <code>details</code>: they open with the keyboard and without JavaScript, and their content is in the document even when folded. It looks like <disclosure>UIDisclosure</disclosure> and, by default, it is exclusive: when a section opens, the browser closes the one that was open.",
+		"types": "The types <code>UIAccordionProps</code>, <code>UIAccordionItem</code>, <code>AccordionModel</code> and <code>AccordionSnippets</code> are exported from <code>@meekojs/ui/runtime</code>.",
+		"usage": {
+			"title": "Usage",
+			"text": "<code>items</code> are the sections (<code>value</code>, <code>title</code> and, if needed, <code>disabled</code>) and the <code>item</code> snippet receives each one and paints its content. The <code>model:open</code> model is the <code>value</code> of the open section, or <code>null</code> when all are closed, and it follows the <code>toggle</code> event of each <code>details</code>: the reader changes it without any code of yours, and assigning it from code opens the section.",
+			"status": "Open: {value}.",
+			"none": "none"
+		},
+		"multiple": {
+			"title": "Several open",
+			"text": "With <code>multiple</code> each section is independent and the model becomes the list of the open <code>value</code>s. Without it, every <code>details</code> shares the <code>name</code> attribute, so the browser handles the exclusive accordion, also without JavaScript.",
+			"status": "Open sections: {count}."
+		},
+		"layout": {
+			"title": "Layout",
+			"text": "<code>layout</code> is <code>divided</code>, rows separated by lines (the default), or <code>card</code>, the same rows inside a box with a border. <code>headingLevel</code> wraps each title in a heading of the level that fits, so the sections show up in the list of headings of the page, and the <code>title</code> snippet replaces the text of a title. It is the <code>accordionTheme</code> recipe of <code>@meekojs/ui/theme</code>, and <code>ui</code> adds classes to its slots: <code>base</code>, <code>item</code>, <code>summary</code>, <code>title</code>, <code>icon</code> and <code>body</code>."
+		},
+		"byHand": {
+			"title": "Composing it by hand",
+			"text": "For an accordion with content of its own in each section, <code>UIDisclosure</code> accepts <code>name</code>: those that share it form the same native exclusive group. To see a single section, see <disclosure>Disclosure</disclosure>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "Each title is the <code>summary</code> of its <code>details</code>: the browser gives the role, the focus and the state (expanded or folded), and it works with <kbd>Tab</kbd>, <kbd>Enter</kbd> and <kbd>Space</kbd>. A <code>disabled</code> section leaves the tab order, is marked with <code>aria-disabled</code> and does not open. Write titles that say what is inside. With <code>headingLevel</code> the title is a heading inside the summary, which HTML allows; choose the level that follows the one of the section where the accordion is. The focus is drawn inside the row, so the neighboring row does not clip it."
+		},
+		"demo": {
+			"shipping": "Shipping",
+			"shippingBody": "We ship within 24 to 48 hours across the country. Shipping is free from €50.",
+			"returns": "Returns",
+			"returnsBody": "You have 30 days to return an order with no questions asked; we collect it from your home.",
+			"payments": "Payments",
+			"paymentsBody": "We accept card, bank transfer and interest-free installments on orders over €100.",
+			"gifts": "Gifts",
+			"giftsBody": "This section is disabled."
+		}
+	}
+}

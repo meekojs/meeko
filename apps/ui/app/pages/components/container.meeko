@@ -1,0 +1,107 @@
+<script lang="ts">
+	import type { UIContainerSize } from '@meekojs/ui'
+
+	import { containerEnglishExamples, containerExamples } from '../../utils/examples/container'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? containerEnglishExamples : containerExamples
+
+	const related = [
+		{ href: '/components/page', label: 'Page' },
+		{ href: '/components/layout-default', label: 'LayoutDefault' },
+		{ href: '/components/card', label: 'Card' },
+	] as const
+
+	const sizes = ['sm', 'md', 'lg', 'xl', '2xl', '3xl', '4k', 'full'] as const
+	const size = signal<UIContainerSize | null>('xl')
+	const sizeRows = [
+		{ name: 'sm', type: '40rem', description: t('container.sizes.sm') },
+		{ name: 'md', type: '48rem', description: t('container.sizes.md') },
+		{ name: 'lg', type: '64rem', description: t('container.sizes.lg') },
+		{ name: 'xl', type: '80rem', description: t('container.sizes.xl') },
+		{ name: '2xl', type: '96rem', description: t('container.sizes.xxl') },
+		{ name: '3xl', type: '120rem', description: t('container.sizes.xxxl') },
+		{ name: '4k', type: '240rem', description: t('container.sizes.fourK') },
+		{ name: 'full', type: 'none', description: t('container.sizes.full') },
+	]
+</script>
+
+<template>
+	<ComponentPage
+		component="UIContainer"
+		bind:title="t('container.title')"
+		bind:description="t('container.description')"
+		bind:related="related"
+	>
+		<h2 id="usage">{t('container.usage.title')}</h2>
+		<p>{t('container.usage.intro')}</p>
+		<div class="docs-actions">
+			<UIField
+				id="container-size"
+				bind:label="t('container.demo.maxWidth')"
+			>
+				<snippet
+					name="default"
+					params="id, describedBy"
+				>
+					<UISelect
+						class="min-w-36"
+						model="size"
+						bind:options="sizes"
+						bind:id="id"
+						bind:describedBy="describedBy"
+					/>
+				</snippet>
+			</UIField>
+		</div>
+		<div class="docs-grid">
+			<UIContainer
+				as="section"
+				class="container-example"
+				bind:ariaLabel="t('container.demo.preview')"
+				bind:size="size.value ?? 'xl'"
+			>
+				<UICard
+					variant="soft"
+					bind:title="t('container.demo.title')"
+				>
+					<p>{t('container.demo.uses', { size: size.value ?? 'xl' })}</p>
+				</UICard>
+			</UIContainer>
+		</div>
+		<p>
+			<DocsText key="container.usage.preview" />
+		</p>
+		<DocsCode bind:code="code.container" />
+		<h2 id="sizes">{t('container.sizes.title')}</h2>
+		<DocsApi
+			bind:caption="t('container.sizes.caption')"
+			bind:rows="sizeRows"
+		/>
+		<p>{t('container.sizes.note')}</p>
+		<h2 id="gutters">{t('container.gutters.title')}</h2>
+		<p>
+			<DocsText key="container.gutters.intro" />
+		</p>
+		<DocsCode bind:code="code.containerNested" />
+		<UIAlert color="info">{t('container.gutters.alert')}</UIAlert>
+		<h2 id="semantics">{t('container.semantics.title')}</h2>
+		<p>
+			<DocsText key="container.api.intro" />
+		</p>
+		<h2 id="customize">{t('container.customize.title')}</h2>
+		<p>
+			<DocsText key="container.customize.intro" />
+		</p>
+		<DocsCode
+			label="app/styles/main.css"
+			bind:code="code.containerCss"
+		/>
+		<h2 id="accessibility">{t('container.a11y.title')}</h2>
+		<p>
+			<DocsText key="container.a11y.intro" />
+		</p>
+	</ComponentPage>
+</template>

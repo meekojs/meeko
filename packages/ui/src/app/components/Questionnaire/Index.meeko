@@ -1,0 +1,363 @@
+<script lang="ts">
+	// <UIQuestionnaire>: a questionnaire of several steps, a wizard that asks. Platform first: without JavaScript it is a
+	// <form> with every question on the page, each with its heading, its help and its control, that is sent natively
+	// (`action` and `method` come through), and the native `required` of the radios and the text fields validates it. The
+	// script turns it into steps: only the current question is not `hidden` (all of them stay in the form, so what is
+	// submitted natively is the same), the progress and the buttons appear, a question that is required and unanswered does not
+	// let the reader move on (the error is the one of <UIField> or a `role="alert"` joined to the group), and the focus
+	// goes to the heading of the question that appears. The primary button is always a submit button, so that Enter in a
+	// field means the same as pressing it. The rules are in ../../utils/questionnaire.ts.
+	import { computed, onMounted, signal, useId } from '@meekojs/meeko'
+
+	import type { UIQuestionnaireAnswers, UIQuestionnaireItem, UIQuestionnaireProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { fillMessage, uiMessages } from '../../utils/messages'
+	import { questionnaireClean, questionnaireError, questionnaireFirstInvalid, questionnaireOptions, questionnaireSummary, questionnaireText, questionnaireToggle } from '../../utils/questionnaire'
+	import * as Button from '../Button/Index.meeko'
+	import * as Checkbox from '../Checkbox/Index.meeko'
+	import * as Field from '../Field/Index.meeko'
+	import * as Input from '../Input/Index.meeko'
+	import * as RadioGroup from '../RadioGroup/Index.meeko'
+	import * as Textarea from '../Textarea/Index.meeko'
+	import { questionnaireTheme } from './theme'
+
+	const { items, label, summary, headingLevel = 3, ui: ownUi, class: ownClass, ...rest } = defineProps<UIQuestionnaireProps>()
+
+	const theme = uiTheme('questionnaire', () => ({ class: ownClass, ui: ownUi }))
+
+	const emit = defineEmits<{ submit: [answers: UIQuestionnaireAnswers] }>()
+
+	const answers = defineModel<UIQuestionnaireAnswers>('answers', { default: {} })
+
+	const step = defineModel<number>('step', { default: 0 })
+
+	const text = uiMessages().questionnaire
+
+	const form = useElementRef('form')
+
+	// The ID that the controls of the questions derive theirs from: the same in SSR and hydration.
+	const id = useId()
+
+	const classes = questionnaireTheme()
+
+	/** The script has run: until then the form is the plain one, with every question on the page. */
+	const ready = signal(false)
+	/** The error of each question that was left unanswered, by `name`. */
+	const errors = signal<Readonly<Record<string, string>>>({})
+	/** The reader came from the summary to change an answer: the next button takes them back to it. */
+	const editing = signal(false)
+
+	const lastStep = computed(() => (summary === true ? items.length : items.length - 1))
+	/** The step that is shown: the model, kept inside the questions (and the summary). */
+	const at = computed(() => Math.min(Math.max(Math.trunc(step.value) || 0, 0), Math.max(lastStep.value, 0)))
+	const inSummary = computed(() => summary === true && at.value === items.length)
+	const isLast = computed(() => at.value === lastStep.value)
+	const heading = computed(() => `h${headingLevel}` as 'h2' | 'h3' | 'h4' | 'h5' | 'h6')
+	const entries = computed(() => items.map((item, position) => ({ item, index: position, base: `${id}-${position}`, choices: questionnaireOptions(item) })))
+	const progressText = computed(() => (inSummary.value ? text.summary : fillMessage(text.progress, { current: String(at.value + 1), total: String(items.length) })))
+	const showProgress = computed(() => ready.value && (items.length > 1 || summary === true))
+	const canSkip = computed(() => ready.value && !inSummary.value && items[at.value]?.skippable === true && items[at.value]?.required !== true)
+	const summaryRows = computed(() => items.map((item, position) => ({ item, index: position, lines: questionnaireSummary(item, answers.value[item.name]) })))
+
+	const textOf = (name: string): string => questionnaireText(answers.value[name])
+	const isChosen = (name: string, value: string): boolean => {
+		const current = answers.value[name]
+		return Array.isArray(current) && current.includes(value)
+	}
+	const describedBy = (base: string, item: UIQuestionnaireItem): string | undefined => [item.description ? `${base}-description` : undefined, errors.value[item.name] ? `${base}-error` : undefined].filter(Boolean).join(' ') || undefined
+
+	function clearError(name: string): void {
+		if (!errors.value[name]) return
+		const { [name]: _, ...others } = errors.value
+		errors.value = others
+	}
+
+	function setAnswer(name: string, value: string | readonly string[]): void {
+		answers.value = { ...answers.value, [name]: value }
+		clearError(name)
+	}
+
+	function choose(item: UIQuestionnaireItem, value: string, on: boolean): void {
+		setAnswer(item.name, questionnaireToggle(item, answers.value[item.name], value, on))
+	}
+
+	/** Moves the focus once the step is on the page: to the heading of a question, or to the first control that needs an answer. */
+	function focusLater(selector: string): void {
+		globalThis.requestAnimationFrame(() => form.value?.querySelector<HTMLElement>(selector)?.focus())
+	}
+
+	function go(position: number): void {
+		step.value = position
+		focusLater(summary === true && position === items.length ? '[data-questionnaire-summary] [data-questionnaire-title]' : `[data-questionnaire-question="${position}"] [data-questionnaire-title]`)
+	}
+
+	/** Shows the error of a question and sends the reader to it. Returns whether the question is fine. */
+	function validate(position: number): boolean {
+		const item = items[position]
+		if (!item || questionnaireError(item, answers.value[item.name]) === undefined) return true
+		errors.value = { ...errors.value, [item.name]: text.required }
+		focusLater(`[data-questionnaire-question="${position}"] :is(input:not([type="hidden"]), textarea):not(:disabled)`)
+		return false
+	}
+
+	function forward(): void {
+		if (editing.value && summary === true) {
+			editing.value = false
+			go(items.length)
+		} else if (at.value < lastStep.value) go(at.value + 1)
+	}
+
+	function previous(): void {
+		editing.value = false
+		go(Math.max(at.value - 1, 0))
+	}
+
+	/** Moves on without an answer: what was written is dropped, and on the last question the form is sent. */
+	function skip(): void {
+		const item = items[at.value]
+		if (!item) return
+		const { [item.name]: _, ...others } = answers.value
+		answers.value = others
+		clearError(item.name)
+		if (isLast.value) form.value?.requestSubmit()
+		else forward()
+	}
+
+	function edit(position: number): void {
+		editing.value = true
+		go(position)
+	}
+
+	/** Checks every question, the one on screen first: stops at the first that is not valid and shows its error. */
+	function finish(): boolean {
+		const bad = questionnaireFirstInvalid(items, answers.value)
+		if (bad >= 0) {
+			const missing: Record<string, string> = {}
+			for (const item of items) if (questionnaireError(item, answers.value[item.name]) !== undefined) missing[item.name] = text.required
+			errors.value = missing
+			go(bad)
+			focusLater(`[data-questionnaire-question="${bad}"] :is(input:not([type="hidden"]), textarea):not(:disabled)`)
+			return false
+		}
+		emit('submit', questionnaireClean(items, answers.value))
+		return true
+	}
+
+	function submit(event: SubmitEvent): void {
+		// Without the script, the browser sends the form.
+		if (!ready.value) return
+		if (!isLast.value) {
+			event.preventDefault()
+			if (validate(at.value)) forward()
+			return
+		}
+		if (!finish()) {
+			event.preventDefault()
+			return
+		}
+		// With an `action` the form goes on to be sent; without one, the answers are in the `submit` event.
+		if (rest.action === undefined) event.preventDefault()
+	}
+
+	onMounted(() => {
+		ready.value = true
+	})
+</script>
+
+<template>
+	<form
+		ref:form
+		bind:aria-label="label ?? text.label"
+		bind:novalidate="ready.value ? true : undefined"
+		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
+		bind="rest"
+		on:submit="submit"
+	>
+		<div
+			if:when="showProgress.value"
+			bind:class="classes.progress({ class: theme.ui.progress })"
+		>
+			<p
+				role="status"
+				bind:class="classes.status({ class: theme.ui.status })"
+			>
+				{progressText.value}
+			</p>
+			<progress
+				bind:aria-label="text.progressLabel"
+				bind:aria-valuetext="progressText.value"
+				bind:value="inSummary.value ? items.length : at.value + 1"
+				bind:max="items.length"
+				bind:class="classes.bar({ class: theme.ui.bar })"
+			/>
+		</div>
+		<section
+			each:of="entries.value"
+			each:as="entry"
+			each:key="entry.item.name"
+			bind:data-questionnaire-question="entry.index"
+			bind:hidden="ready.value && at.value !== entry.index"
+			bind:class="classes.question({ class: theme.ui.question })"
+		>
+			<component
+				is="heading.value"
+				tabindex="-1"
+				data-questionnaire-title
+				bind:id="entry.base + '-title'"
+				bind:class="classes.title({ class: theme.ui.title })"
+			>
+				{entry.item.title}
+				<span
+					if:when="!entry.item.required"
+					bind:class="classes.optional({ class: theme.ui.optional })"
+				>
+					({text.optional})
+				</span>
+			</component>
+			<p
+				if:when="entry.item.description"
+				bind:id="entry.base + '-description'"
+				bind:class="classes.description({ class: theme.ui.description })"
+			>
+				{entry.item.description}
+			</p>
+			<RadioGroup
+				if:when="entry.item.type === 'single'"
+				bind:legend="entry.item.title"
+				bind:options="entry.choices"
+				bind:name="entry.item.name"
+				bind:required="entry.item.required"
+				bind:aria-describedby="describedBy(entry.base, entry.item)"
+				bind:modelValue="textOf(entry.item.name)"
+				bind:ui="{ legend: 'sr-only' }"
+				on:update:modelValue="(value) => setAnswer(entry.item.name, value)"
+			/>
+			<fieldset
+				if:when="entry.item.type === 'multiple'"
+				bind:aria-describedby="describedBy(entry.base, entry.item)"
+				bind:class="classes.options({ class: theme.ui.options })"
+			>
+				<legend class="sr-only">{entry.item.title}</legend>
+				<Checkbox
+					each:of="entry.choices"
+					each:as="choice"
+					each:key="choice.value"
+					bind:label="choice.label"
+					bind:description="choice.description"
+					bind:name="entry.item.name"
+					bind:value="choice.value"
+					bind:disabled="choice.disabled"
+					bind:invalid="Boolean(errors.value[entry.item.name])"
+					bind:modelValue="isChosen(entry.item.name, choice.value)"
+					on:update:modelValue="(on) => choose(entry.item, choice.value, on)"
+				/>
+			</fieldset>
+			<Field
+				if:when="entry.item.type === 'text'"
+				bind:id="entry.base + '-field'"
+				bind:label="entry.item.title"
+				bind:required="entry.item.required"
+				bind:error="errors.value[entry.item.name]"
+				bind:ui="{ label: 'sr-only' }"
+			>
+				<snippet
+					name="default"
+					params="controlId, controlDescribedBy"
+				>
+					<Textarea
+						if:when="entry.item.multiline"
+						bind:id="controlId"
+						bind:name="entry.item.name"
+						bind:required="entry.item.required"
+						bind:placeholder="entry.item.placeholder"
+						bind:autocomplete="entry.item.autocomplete"
+						bind:invalid="Boolean(errors.value[entry.item.name])"
+						bind:describedBy="[entry.item.description ? entry.base + '-description' : undefined, controlDescribedBy].filter(Boolean).join(' ') || undefined"
+						bind:modelValue="textOf(entry.item.name)"
+						on:update:modelValue="(value) => setAnswer(entry.item.name, value)"
+					/>
+					<Input
+						if:when="!entry.item.multiline"
+						bind:id="controlId"
+						bind:type="entry.item.inputType ?? 'text'"
+						bind:name="entry.item.name"
+						bind:required="entry.item.required"
+						bind:placeholder="entry.item.placeholder"
+						bind:autocomplete="entry.item.autocomplete"
+						bind:invalid="Boolean(errors.value[entry.item.name])"
+						bind:describedBy="[entry.item.description ? entry.base + '-description' : undefined, controlDescribedBy].filter(Boolean).join(' ') || undefined"
+						bind:modelValue="textOf(entry.item.name)"
+						on:update:modelValue="(value) => setAnswer(entry.item.name, value)"
+					/>
+				</snippet>
+			</Field>
+			<p
+				if:when="entry.item.type !== 'text' && errors.value[entry.item.name]"
+				role="alert"
+				bind:id="entry.base + '-error'"
+				bind:class="classes.error({ class: theme.ui.error })"
+			>
+				{errors.value[entry.item.name]}
+			</p>
+		</section>
+		<section
+			if:when="ready.value && summary && inSummary.value"
+			data-questionnaire-summary
+			bind:class="classes.summary({ class: theme.ui.summary })"
+		>
+			<component
+				is="heading.value"
+				tabindex="-1"
+				data-questionnaire-title
+				bind:class="classes.title({ class: theme.ui.title })"
+			>
+				{text.summary}
+			</component>
+			<dl bind:class="classes.summaryList({ class: theme.ui.summaryList })">
+				<div
+					each:of="summaryRows.value"
+					each:as="row"
+					each:key="row.item.name"
+					bind:class="classes.summaryItem({ class: theme.ui.summaryItem })"
+				>
+					<dt bind:class="classes.summaryTerm({ class: theme.ui.summaryTerm })">{row.item.title}</dt>
+					<dd bind:class="classes.summaryAnswer({ class: [theme.ui.summaryAnswer, row.lines.length === 0 ? 'text-ui-muted' : undefined] })">
+						{row.lines.length === 0 ? text.unanswered : row.lines.join(', ')}
+					</dd>
+					<dd>
+						<Button
+							variant="ghost"
+							size="sm"
+							bind:ariaLabel="fillMessage(text.editQuestion, { question: row.item.title })"
+							on:click="() => edit(row.index)"
+						>
+							{text.edit}
+						</Button>
+					</dd>
+				</div>
+			</dl>
+		</section>
+		<div bind:class="classes.actions({ class: theme.ui.actions })">
+			<Button
+				if:when="ready.value && at.value > 0"
+				variant="outline"
+				color="neutral"
+				on:click="previous"
+			>
+				{text.previous}
+			</Button>
+			<div bind:class="classes.end({ class: theme.ui.end })">
+				<Button
+					if:when="canSkip.value"
+					variant="ghost"
+					color="neutral"
+					on:click="skip"
+				>
+					{text.skip}
+				</Button>
+				<Button type="submit">{ready.value && !isLast.value ? text.next : text.submit}</Button>
+			</div>
+		</div>
+	</form>
+</template>

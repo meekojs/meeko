@@ -2,7 +2,7 @@
 
 Iconos de [Iconify](https://iconify.design) y SVG propios para Meeko, con `<UIIcon>`: tipados, resueltos al compilar e incrustados en el HTML. Sin peticiones en tiempo de ejecución, sin CDN y compatibles con una Content Security Policy estricta.
 
-**Guía con ejemplos: [ui.meekojs.com/icons](https://ui.meekojs.com/icons).**
+**Guía con ejemplos: [ui.meekojs.com/components/icon](https://ui.meekojs.com/components/icon).**
 
 ## Instalación
 
@@ -45,7 +45,7 @@ Sin `label`, el icono es decorativo. Un nombre que no existe es un error de tipo
 
 ## Más información
 
-- [Colecciones y opciones](https://ui.meekojs.com/icons#setup)
-- [Nombres dinámicos](https://ui.meekojs.com/icons#dynamic)
-- [SVG propios](https://ui.meekojs.com/icons#local)
-- [API](https://ui.meekojs.com/icons#api)
+- [Colecciones y opciones](https://ui.meekojs.com/components/icon#setup)
+- [Nombres dinámicos](https://ui.meekojs.com/components/icon#dynamic)
+- [SVG propios](https://ui.meekojs.com/components/icon#local)
+- [API](https://ui.meekojs.com/components/icon#api)

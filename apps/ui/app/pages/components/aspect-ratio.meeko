@@ -1,0 +1,80 @@
+<script lang="ts">
+	import { aspectRatioEnglishExamples, aspectRatioExamples } from '../../utils/examples/aspect-ratio'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? aspectRatioEnglishExamples : aspectRatioExamples
+	const related = [
+		{ href: '/components/card', label: 'Card' },
+		{ href: '/components/avatar', label: 'Avatar' },
+		{ href: '/components/skeleton', label: 'Skeleton' },
+	] as const
+	// A wide drawing, so that `object-fit: cover` crops it when the box is of another ratio.
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#06b6d4"/></linearGradient></defs><rect width="800" height="450" fill="url(#g)"/><circle cx="400" cy="225" r="120" fill="none" stroke="#fff" stroke-width="12" opacity=".8"/><circle cx="400" cy="225" r="40" fill="#fff" opacity=".8"/></svg>`
+	const photo = `data:image/svg+xml,${encodeURIComponent(svg)}`
+</script>
+
+<template>
+	<ComponentPage
+		component="UIAspectRatio"
+		bind:title="t('aspectRatio.title')"
+		bind:description="t('aspectRatio.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText key="aspectRatio.intro" />
+		</p>
+		<h2 id="usage">{t('aspectRatio.usage.title')}</h2>
+		<DocsPreview layout="stack">
+			<UIAspectRatio class="max-w-md">
+				<img
+					bind:src="photo"
+					bind:alt="t('aspectRatio.alt')"
+				/>
+			</UIAspectRatio>
+		</DocsPreview>
+		<DocsCode bind:code="code.aspectRatio" />
+		<h2 id="ratio">{t('aspectRatio.ratio.title')}</h2>
+		<p>
+			<DocsText key="aspectRatio.ratio.intro" />
+		</p>
+		<DocsPreview>
+			<UIAspectRatio
+				class="w-40"
+				ratio="1/1"
+				radius="lg"
+			>
+				<img
+					bind:src="photo"
+					bind:alt="t('aspectRatio.alt')"
+				/>
+			</UIAspectRatio>
+			<UIAspectRatio
+				class="w-40"
+				ratio="4/3"
+				radius="lg"
+			>
+				<img
+					bind:src="photo"
+					bind:alt="t('aspectRatio.alt')"
+				/>
+			</UIAspectRatio>
+			<UIAspectRatio
+				class="w-40"
+				radius="lg"
+				bind:ratio="9 / 16"
+			>
+				<img
+					bind:src="photo"
+					bind:alt="t('aspectRatio.alt')"
+				/>
+			</UIAspectRatio>
+		</DocsPreview>
+		<DocsCode bind:code="code.ratio" />
+		<h2 id="accessibility">{t('aspectRatio.a11y.title')}</h2>
+		<p>
+			<DocsText key="aspectRatio.a11y.text" />
+		</p>
+	</ComponentPage>
+</template>

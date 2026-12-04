@@ -1,0 +1,17 @@
+{
+	"skeleton": {
+		"title": "Skeleton",
+		"description": "Marcador de carga.",
+		"intro": "La forma del contenido mientras llega. Anuncia la carga una sola vez y respeta el movimiento reducido.",
+		"usage": {
+			"title": "Uso"
+		},
+		"loading": "Cargando",
+		"arrived": "Ya ha llegado el contenido.",
+		"messages": "El texto de la carga está en <code>feedback</code> de <code>ui.messages</code>, por idioma (véase <theming>Temas</theming>). El tipo <code>UISkeletonProps</code> se exporta desde <code>@meekojs/ui/runtime</code>.",
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Los bloques son decorativos y el componente anuncia «Cargando» una sola vez en una región de estado, aunque pintes varias líneas. Retíralo en cuanto llegue el contenido y respeta <code>prefers-reduced-motion</code>: sin animación, el marcador queda quieto."
+		}
+	}
+}

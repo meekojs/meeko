@@ -1,0 +1,73 @@
+<script lang="ts">
+	import { copyButtonEnglishExamples, copyButtonExamples } from '../../utils/examples/copy-button'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? copyButtonEnglishExamples : copyButtonExamples
+	const copies = signal(0)
+	const related = [
+		{ href: '/components/button', label: 'Button' },
+		{ href: '/components/icon-button', label: 'IconButton' },
+		{ href: '/components/code-block', label: 'CodeBlock' },
+	] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UICopyButton"
+		bind:title="t('copyButton.title')"
+		bind:description="t('copyButton.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="copyButton.intro"
+				bind:links="{ button: '/components/button', icon: '/components/icon-button' }"
+			/>
+		</p>
+		<h2 id="usage">{t('copyButton.usage.title')}</h2>
+		<DocsPreview id="copy-buttons">
+			<UICopyButton
+				id="copy-button-text"
+				value="pnpm add @meekojs/ui"
+				on:copy="() => copies.value++"
+			/>
+			<UICopyButton
+				value="https://ui.meekojs.com"
+				variant="outline"
+				size="sm"
+				bind:label="t('copyButton.demo.copyLink')"
+			/>
+			<UICopyButton
+				id="copy-button-icon"
+				value="sk_test_4f8a"
+				iconOnly
+				bind:label="t('copyButton.demo.copyToken')"
+				on:copy="() => copies.value++"
+			/>
+		</DocsPreview>
+		<p
+			id="copy-button-status"
+			role="status"
+		>
+			{t('copyButton.usage.copies', { count: copies.value })}
+		</p>
+		<DocsCode bind:code="code.copyButton" />
+		<h2 id="messages">{t('copyButton.messages.title')}</h2>
+		<p>
+			<DocsText
+				key="copyButton.messages.text"
+				bind:links="{ theming: '/theming#messages' }"
+			/>
+		</p>
+		<DocsCode
+			label="CSS"
+			bind:code="code.copyButtonTokens"
+		/>
+		<h2 id="accessibility">{t('copyButton.a11y.title')}</h2>
+		<p>
+			<DocsText key="copyButton.a11y.text" />
+		</p>
+	</ComponentPage>
+</template>

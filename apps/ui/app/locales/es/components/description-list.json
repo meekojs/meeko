@@ -1,0 +1,29 @@
+{
+	"descriptionList": {
+		"title": "DescriptionList",
+		"description": "Lista semántica de pares etiqueta y valor.",
+		"intro": "Varios pares etiqueta y valor, en orden de lectura, como una lista de definición (<code>dl</code>). Sirve para los detalles de un elemento, como estado, autor o idiomas. Para una sola cifra destacada, con su variación, usa <stat>Stat</stat>.",
+		"types": "Los tipos <code>UIDescriptionListProps</code> y <code>UIDescriptionItem</code> se exportan desde <code>@meekojs/ui/runtime</code>.",
+		"usage": {
+			"title": "Uso",
+			"items": "Cada elemento de <code>items</code> tiene un <code>label</code> único, un <code>value</code> (texto o número) y, si quieres, un <code>detail</code> con su contexto. Con <code>code</code> el valor se pinta en <code>code</code>, en monoespaciada, y <code>title</code> añade una ayuda con el valor completo, como un hash entero tras uno abreviado. <code>labelLang</code> marca el idioma de la etiqueta cuando difiere del valor."
+		},
+		"columns": {
+			"title": "Columnas",
+			"intro": "<code>columns</code> (1, 2 o 3) reparte los pares en espacios amplios. En móvil la lista se queda en una columna."
+		},
+		"accessibility": {
+			"title": "Accesibilidad",
+			"intro": "Es un <code>dl</code> con un <code>dt</code> y un <code>dd</code> por par, así que los lectores de pantalla anuncian cada término con su valor. Usa términos únicos y claros: el orden de <code>items</code> es el orden de lectura."
+		},
+		"demo": {
+			"status": "Estado",
+			"published": "Publicado",
+			"today": "Hoy",
+			"author": "Autor",
+			"team": "Equipo Meeko",
+			"languages": "Idiomas",
+			"commit": "Commit"
+		}
+	}
+}

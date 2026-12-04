@@ -1,0 +1,148 @@
+<script lang="ts">
+	import { resizableEnglishExamples as englishExamples, resizableExamples as examples } from '../../utils/examples/resizable'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const related = [
+		{ href: '/components/scroll-area', label: 'ScrollArea' },
+		{ href: '/components/separator', label: 'Separator' },
+		{ href: '/components/card', label: 'Card' },
+		{ href: '/components/tabs', label: 'Tabs' },
+	] as const
+
+	const panels = [
+		{ id: 'files', defaultSize: 30, minSize: 15, maxSize: 50, collapsible: true, label: t('resizable.demo.files') },
+		{ id: 'editor', defaultSize: 70, label: t('resizable.demo.editor') },
+	] as const
+	const sizes = signal<readonly number[]>([30, 70])
+
+	const three = [
+		{ id: 'menu', defaultSize: 20, minSize: 10, label: t('resizable.demo.menu') },
+		{ id: 'content', defaultSize: 55, minSize: 25, label: t('resizable.demo.content') },
+		{ id: 'details', defaultSize: 25, minSize: 10, label: t('resizable.demo.details') },
+	] as const
+
+	const stacked = [
+		{ id: 'top', defaultSize: 60, minSize: 20, label: t('resizable.demo.top') },
+		{ id: 'bottom', defaultSize: 40, minSize: 15, label: t('resizable.demo.bottom') },
+	] as const
+
+	const kept = [
+		{ id: 'left', defaultSize: 50, minSize: 20, label: t('resizable.demo.left') },
+		{ id: 'right', defaultSize: 50, minSize: 20, label: t('resizable.demo.right') },
+	] as const
+	const percent = (value: number | undefined) => `${Math.round(value ?? 0)} %`
+</script>
+
+<template>
+	<ComponentPage
+		component="UIResizable"
+		bind:title="t('resizable.title')"
+		bind:description="t('resizable.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText key="resizable.intro" />
+		</p>
+		<h2 id="usage">{t('resizable.usage.title')}</h2>
+		<p>
+			<DocsText key="resizable.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIResizable
+				id="resizable-demo"
+				grip
+				class="h-56 rounded-md border border-ui-border"
+				model:sizes="sizes"
+				bind:panels="panels"
+			>
+				<snippet
+					name="panel-files"
+					params="_panel, size"
+				>
+					<p class="p-3">{t('resizable.demo.files')}: {percent(size)}</p>
+				</snippet>
+				<snippet
+					name="panel-editor"
+					params="_panel, size"
+				>
+					<p class="p-3">{t('resizable.demo.editor')}: {percent(size)}</p>
+				</snippet>
+			</UIResizable>
+			<p
+				id="resizable-status"
+				class="docs-status"
+				role="status"
+			>
+				{t('resizable.usage.status', { sizes: sizes.value.map(percent).join(' · ') })}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.resizable" />
+		<h2 id="collapsible">{t('resizable.collapsible.title')}</h2>
+		<p>
+			<DocsText key="resizable.collapsible.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIResizable
+				class="h-40 rounded-md border border-ui-border"
+				bind:panels="three"
+			>
+				<snippet
+					name="panel"
+					params="panel"
+				>
+					<p class="p-3">{panel.label}</p>
+				</snippet>
+			</UIResizable>
+		</DocsPreview>
+		<DocsCode bind:code="code.several" />
+		<h2 id="vertical">{t('resizable.vertical.title')}</h2>
+		<p>
+			<DocsText key="resizable.vertical.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIResizable
+				orientation="vertical"
+				grip
+				class="h-64 rounded-md border border-ui-border"
+				bind:panels="stacked"
+			>
+				<snippet
+					name="panel"
+					params="panel, size"
+				>
+					<p class="p-3">{panel.label}: {percent(size)}</p>
+				</snippet>
+			</UIResizable>
+		</DocsPreview>
+		<DocsCode bind:code="code.vertical" />
+		<h2 id="storage">{t('resizable.storage.title')}</h2>
+		<p>
+			<DocsText key="resizable.storage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIResizable
+				storageKey="docs-resizable-demo"
+				class="h-32 rounded-md border border-ui-border"
+				bind:panels="kept"
+			>
+				<snippet
+					name="panel"
+					params="panel, size"
+				>
+					<p class="p-3">{panel.label}: {percent(size)}</p>
+				</snippet>
+			</UIResizable>
+		</DocsPreview>
+		<DocsCode bind:code="code.storage" />
+		<h2 id="accessibility">{t('resizable.a11y.title')}</h2>
+		<p>
+			<DocsText key="resizable.a11y.text" />
+		</p>
+		<p>
+			<DocsText key="resizable.types" />
+		</p>
+	</ComponentPage>
+</template>

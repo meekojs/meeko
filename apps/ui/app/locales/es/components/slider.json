@@ -1,0 +1,14 @@
+{
+	"slider": {
+		"title": "Slider",
+		"description": "Deslizador nativo con etiqueta, modelo numérico y pista rellena.",
+		"intro": "Un <code>input type=\"range\"</code> con la etiqueta dentro de su <code>label</code>. La parte llena de la pista sigue al valor. Conserva el control nativo, así que el teclado, el foco y el envío de un formulario son los del navegador, y su modelo es un número enlazado con <code>model=\"volume\"</code>; <code>min</code>, <code>max</code> y <code>step</code> son los atributos nativos.",
+		"label": "Volumen",
+		"status": "Volumen: {volume}",
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "<code>label</code> es obligatoria y da el nombre accesible al deslizador. Las flechas cambian el valor un <code>step</code>, <code>Inicio</code> y <code>Fin</code> van a los extremos y <code>Re Pág</code> y <code>Av Pág</code> dan saltos mayores. Muestra el valor actual en el texto de la página si importa, porque el control no lo imprime: el ejemplo lo anuncia con una región <code>role=\"status\"</code>."
+		},
+		"types": "El tipo <code>UISliderProps</code> se exporta desde <code>@meekojs/ui/runtime</code>."
+	}
+}

@@ -1,0 +1,42 @@
+{
+	"navigationTabs": {
+		"title": "NavigationTabs",
+		"description": "Links between pages shaped like tabs, with a current indicator and counters.",
+		"intro": "<code>UINavigationTabs</code> are links between pages, not a <code>tablist</code>: each tab leads to another URL and the indicator follows the current one with anchor positioning. For panels of one page, with the ARIA tabs pattern, use <tabs>UITabs</tabs>.",
+		"usage": {
+			"title": "Usage",
+			"text": "Each item is a link with <code>label</code> and <code>href</code> (any URL) or <code>to</code> (a route with typed <code>params</code> and <code>search</code>), plus <code>target</code>, <code>rel</code>, <code>download</code>, <code>hreflang</code>, <code>lang</code> and <code>title</code>."
+		},
+		"demo": {
+			"label": "Sample sections",
+			"navigation": "NavigationTabs",
+			"tabs": "Tabs",
+			"badgesLabel": "Sample translations",
+			"pending": "Pending",
+			"done": "Translated",
+			"rangeLabel": "Sample range",
+			"week": "7 days",
+			"month": "30 days"
+		},
+		"routes": {
+			"title": "Current tab",
+			"text": "With <code>to</code> it navigates without reloading, it is localized with <code>@meekojs/i18n</code> and the active route decides <code>aria-current</code>. With <code>href</code>, it is the current one when it matches the <code>current</code> prop. <code>current</code> on an item wins over both: <code>true</code> marks it and <code>false</code> unmarks it."
+		},
+		"badges": {
+			"title": "Counters",
+			"text": "<code>badge</code> adds a counter or short datum in a <code>UIBadge</code> next to the text; <code>badgeColor</code> picks its color (<code>neutral</code> by default) and <code>badgeDot</code> adds the colored dot."
+		},
+		"segmented": {
+			"title": "Segmented layout",
+			"text": "With <code>layout=\"segmented\"</code> the row takes the shape of a segmented <radio>UIRadioGroup</radio>, for filters in the URL, and has no indicator: several rows live on one page without repeating their View Transition."
+		},
+		"events": {
+			"title": "Events",
+			"text": "The <code>select</code> event receives the click and the tab; <code>event.preventDefault()</code> cancels the navigation. The <code>UINavigationTabsProps</code> type is exported from <code>@meekojs/ui/runtime</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "It is a <code>nav</code> with links: it is walked with Tab and activated with Enter, like any link, and it does not promise the arrows of the <code>tablist</code> pattern. The current one carries <code>aria-current</code> and does not rely only on the indicator. Give each row a <code>label</code> to tell it apart from other navigations."
+		}
+	}
+}

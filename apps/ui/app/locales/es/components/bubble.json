@@ -1,0 +1,49 @@
+{
+	"bubble": {
+		"title": "Bubble",
+		"description": "La superficie visible de un mensaje de conversación.",
+		"intro": "La burbuja de un mensaje: un relleno con su texto, que puede ser el de otra persona o el propio, con reacciones y plegable si es largo. Sólo pinta; la cabecera, el avatar y la semántica del mensaje son de <message>UIMessage</message>.",
+		"types": "Los tipos <code>UIBubbleProps</code>, <code>BubbleSnippets</code> y <code>UIBubbleGroupProps</code> se exportan desde <code>@meekojs/ui/runtime</code>.",
+		"usage": {
+			"title": "Uso",
+			"text": "El contenido es el snippet por defecto: texto, o un <code>UIProse</code> con Markdown ya renderizado. <code>align</code> es <code>start</code> para los demás y <code>end</code> para el propio mensaje, y cuadra la esquina inferior de ese lado, la cola de la burbuja. Es un <code>div</code> sin rol: no necesita más."
+		},
+		"variants": {
+			"title": "Variantes",
+			"text": "<code>default</code> es un relleno neutro con borde; <code>primary</code>, un sólido del color principal para los mensajes propios; <code>soft</code> y <code>danger</code>, rellenos suaves; <code>outline</code>, sólo el borde, y <code>ghost</code>, ni relleno ni borde, como la respuesta de un asistente. Una burbuja con color es una superficie: su texto y sus enlaces toman los colores del contexto y conservan el contraste, también dentro de <code>primary</code>. La receta es <code>bubbleTheme</code> de <code>@meekojs/ui/theme</code> y <code>ui</code> añade clases a sus slots: <code>base</code>, <code>content</code>, <code>toggle</code> y <code>reactions</code>. El ancho máximo es <code>--ui-bubble-max-width</code>."
+		},
+		"group": {
+			"title": "Burbujas seguidas",
+			"text": "<code>UIBubbleGroup</code> apila varias burbujas del mismo autor y encadena sus esquinas del lado del autor: la primera las redondea, las de en medio las cuadran y la última lleva la cola. Es un <code>div role=\"group\"</code>; nómbralo con <code>aria-label</code> si el conjunto lo necesita."
+		},
+		"reactions": {
+			"title": "Reacciones",
+			"text": "El snippet <code>reactions</code> cuelga chips pequeñas (un emoji con su contador, normalmente <code>UIBadge</code>) del borde inferior, medio dentro y medio fuera, del lado del autor. La burbuja deja sitio para ellas. Si las reacciones se pueden pulsar, que cada chip sea un botón con su nombre accesible."
+		},
+		"collapsible": {
+			"title": "Contenido largo",
+			"text": "Con <code>collapsible</code>, un contenido más largo que <code>maxLines</code> líneas (6 por defecto, <code>--ui-bubble-lines</code>) se pliega con <code>line-clamp</code> y aparece un botón «Ver más», con <code>aria-expanded</code> y <code>aria-controls</code>. El navegador mide el texto: en el servidor y sin JavaScript el contenido se ve entero y sin botón, de modo que nunca se oculta algo que no se pueda desplegar. El botón emite <code>toggle</code> y sus textos son <code>bubble.more</code> y <code>bubble.less</code> de <code>ui.messages</code>, o <code>moreLabel</code> y <code>lessLabel</code>."
+		},
+		"conversation": {
+			"title": "Una conversación",
+			"text": "Las burbujas van dentro de un <message>UIMessage</message>, y entre mensajes van las notas de <marker>UIMarker</marker>. El historial es un único <code>role=\"log\"</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "La burbuja es un contenedor sin rol: el lector de pantalla lee su texto como lo haría en cualquier párrafo. El contraste del texto y los enlaces de una burbuja con color lo da su contexto. El botón «Ver más» es un <code>button</code> con <code>aria-expanded</code> y el foco visible. Las reacciones son decorativas si son sólo texto; si se pueden pulsar, deben ser botones con nombre."
+		},
+		"demo": {
+			"hello": "Hola, ¿qué tal?",
+			"reply": "Muy bien, gracias.",
+			"link": "Con un",
+			"linkText": "enlace dentro",
+			"groupLabel": "Mensajes de Luis",
+			"groupOne": "Ya salgo.",
+			"groupTwo": "Llego en diez minutos.",
+			"groupThree": "¿Pido algo para ti?",
+			"long1": "Gracias por esperar. Estuve revisando el informe de principio a fin y hay varias cosas que conviene comentar antes de la reunión.",
+			"long2": "Primero, las cifras del tercer trimestre no coinciden con las del resumen: la diferencia viene de las devoluciones, que se contaron dos veces. Segundo, el apartado de riesgos no menciona el cambio de proveedor.",
+			"long3": "Si te parece, lo repasamos juntos mañana a primera hora y corrijo lo que haga falta antes de enviarlo al resto del equipo."
+		}
+	}
+}

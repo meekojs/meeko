@@ -251,8 +251,23 @@ export default defineMeekoConfig({
 `,
 	)
 	await checkFrameworkProject(root)
-	const tsconfig = JSON.parse(await readFile(join(root, '.meeko', 'tsconfig.config.json'), 'utf8')) as { include: string[] }
-	assert.deepEqual(tsconfig.include, ['../meeko.config.ts', '../meeko.config.mts', 'types/config.d.ts', 'types/modules.d.ts'])
+})
+
+test('the editor config project provides Node types to TypeScript files in the project root', async (context) => {
+	const root = await tempProject(context, 'root-node-types')
+	await linkRepositoryPackages(root, ['@meekojs/meeko', '@types/node'])
+	const nodeSource = 'import { existsSync } from "node:fs";\nexport const exists = existsSync(process.env.CONFIG_PATH ?? ".");\n'
+	const rootFiles = ['vite.config.ts', 'tool.mts', 'tool.cts'].map((name) => join(root, name).replaceAll('\\', '/'))
+	for (const file of rootFiles) await writeFile(file, nodeSource)
+	await put(root, 'app/tool.ts', nodeSource)
+	writeConfigTypesSync(root, {})
+
+	const parsed = ts.getParsedCommandLineOfConfigFile(join(root, '.meeko', 'tsconfig.config.json'), {}, { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} })
+	assert.ok(parsed)
+	assert.deepEqual(parsed.fileNames.filter((file) => !file.endsWith('/.meeko/types/config.d.ts')).sort(), rootFiles.sort())
+	const program = ts.createProgram(parsed.fileNames, parsed.options)
+	const diagnostics = ts.getPreEmitDiagnostics(program).map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'))
+	assert.deepEqual(diagnostics, [])
 })
 
 test('meeko check types the configuration with the declarations that the modules generate', { timeout: 180_000 }, async (context) => {
@@ -376,7 +391,7 @@ test('a client page may import the types of a module package listed by name, but
 	await put(root, 'node_modules/acme-plain/index.d.ts', "export interface PlainSize { readonly size: 'sm' | 'md' }\ndeclare const plain: import('@meekojs/meeko/framework').MeekoModule;\nexport default plain;\n")
 	await put(root, 'meeko.config.mjs', 'export default { modules: ["acme-plain"] };\n')
 	const page = (script: string): string => `<script lang="ts">\n${script}\n</script>\n\n<template><p>{label}</p></template>\n`
-	// As apps/ui/app/pages/container.meeko imports UIContainerSize from "@meekojs/ui".
+	// As apps/ui/app/pages/components/container.meeko imports UIContainerSize from "@meekojs/ui".
 	await put(root, 'app/pages/index.meeko', page("import type { PlainSize } from 'acme-plain';\nconst value: PlainSize = { size: 'md' };\nconst label = value.size;"))
 	await buildProject(root, { adapter: 'node' })
 	await put(root, 'app/pages/index.meeko', page("import plain from 'acme-plain';\nconst label = String(plain);"))

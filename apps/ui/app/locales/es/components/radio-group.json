@@ -1,0 +1,28 @@
+{
+	"radioGroup": {
+		"title": "RadioGroup",
+		"description": "Grupo de radios nativos con leyenda, opciones y diseño opcional segmentado.",
+		"intro": "Un <code>fieldset</code> con su <code>legend</code> y un radio nativo por opción: las flechas mueven la selección. Conserva el control nativo, así que el teclado, el foco y el envío de un formulario son los del navegador, también sin JavaScript. Su modelo se enlaza con una señal: <code>model=\"period\"</code>; cada opción lleva <code>value</code> y <code>label</code>, y puede llevar <code>disabled</code>.",
+		"usage": {
+			"title": "Un grupo y su variante segmentada"
+		},
+		"periods": {
+			"day": "Día",
+			"week": "Semana",
+			"month": "Mes",
+			"year": "Año"
+		},
+		"legend": "Periodo",
+		"legendSegmented": "Periodo, segmentado",
+		"status": "Periodo elegido: {period}.",
+		"segmented": {
+			"title": "Diseño segmentado",
+			"text": "<code>layout=\"segmented\"</code> lo pinta como un conmutador compacto y se parte en varias líneas cuando no cabe. Para un conmutador compacto de una sola línea, usa <segmentedControl>UISegmentedControl</segmentedControl>. Su <code>size</code> admite un valor por aplicación en <code>ui.defaults.segmentedControl</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "La <code>legend</code> da nombre al grupo y es obligatoria. Los radios comparten <code>name</code>, así que una sola flecha mueve la selección y <code>Tab</code> entra y sale del grupo; una opción con <code>disabled</code> se salta. Con <code>required</code>, el navegador exige una elección al enviar. Con <code>useForm</code>, <code>bind:field</code> aporta el nombre, el valor y los atributos ARIA."
+		},
+		"types": "El tipo <code>UIRadioGroupProps</code> se exporta desde <code>@meekojs/ui/runtime</code>."
+	}
+}

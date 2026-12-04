@@ -1,0 +1,17 @@
+{
+	"page": {
+		"title": "Page",
+		"description": "El armazón de una página con cabecera, columnas laterales y un único main, con HTML nativo.",
+		"intro": "Pinta un único <code>main</code> enfocable y el enlace para saltar a él, y coloca <code>sidebar</code> y <code>aside</code> en columnas fijas al desplazarse. A 75rem oculta <code>aside</code> y a 54rem oculta <code>sidebar</code> y muestra <code>bar</code>, donde va el <drawer>UIDrawer</drawer>. Esta misma guía es su ejemplo: un <code>UIPage</code> no se puede anidar, porque una página sólo tiene un <code>main</code>. Para una aplicación a todo el ancho, sin columnas, usa <layoutDefault>LayoutDefault</layoutDefault>.",
+		"snippets": "Sus snippets son <code>default</code>, <code>header</code>, <code>notices</code>, <code>bar</code>, <code>sidebar</code>, <code>aside</code> y <code>footer</code>. <code>notices</code> va bajo la cabecera, con el ancho de la página, y no ocupa sitio si su contenido no pinta nada.",
+		"responsive": {
+			"title": "Comportamiento responsive",
+			"intro": "En pantallas anchas se ven las tres columnas. Por debajo de 75rem desaparece <code>aside</code> (normalmente la tabla de contenidos) y por debajo de 54rem desaparece <code>sidebar</code> (la navegación) y aparece <code>bar</code>, una barra bajo la cabecera donde suele ir un <code>UIDrawer</code> con esa misma navegación. Las columnas laterales quedan fijas mientras se desplaza el contenido."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"intro": "Una página sólo tiene un <code>main</code>: <code>UIPage</code> lo pinta enfocable y con un enlace para saltar a él, el primero que alcanza el teclado. Pon en <code>header</code> un <code>UIHeader</code> y en <code>footer</code> un <code>UIFooter</code>, que aportan los landmarks <code>banner</code> y <code>contentinfo</code>, y un único <code>UIPageHeader</code> con el <code>h1</code> en el contenido."
+		},
+		"types": "Los tipos <code>UIPageProps</code>, <code>UILayoutDefaultProps</code>, <code>UIPageHeaderProps</code>, <code>UIHeaderProps</code>, <code>UIFooterProps</code> y <code>UIBrand</code> se exportan desde <code>@meekojs/ui/runtime</code>."
+	}
+}

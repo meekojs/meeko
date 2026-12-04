@@ -1,0 +1,47 @@
+{
+	"nativeElements": {
+		"title": "Native elements",
+		"description": "Progress, meter and file inputs with the UI style, without a component of their own.",
+		"intro": "No component: the base of UI styles <code>progress</code>, <code>meter</code> and <code>input type=\"file\"</code> with the tokens, at zero specificity (<code>:where()</code>, in the <code>ui-base</code> layer), so any rule of yours wins. Write the native HTML and you get the look of UI, with the keyboard, focus and semantics of the browser.",
+		"demo": {
+			"title": "Progress, meter and files",
+			"intro": "Two progress bars (one with a value and one indeterminate), three meters in their three regions and a file input."
+		},
+		"upload": "Upload",
+		"loading": "Loading",
+		"optimum": "Optimum",
+		"middle": "Middle",
+		"worst": "The worst",
+		"photos": "Photos",
+		"percent": "{value}%",
+		"progress": "A <code>progress</code> without <code>value</code> is indeterminate and moves, except with <code>prefers-reduced-motion</code>. With <code>value</code> and <code>max</code> (1 by default) it shows a fraction of a task.",
+		"meter": "The color of a <code>meter</code> tells the region of its value from <code>low</code>, <code>high</code> and <code>optimum</code>: optimum, middle or the worst. A <code>meter</code> measures a quantity within a known range; for the progress of a task, use <code>progress</code>.",
+		"file": "The button of a file input looks like a secondary <code>UIButton</code>, with the name of the chosen files beside it. It is still the native control: <code>accept</code>, <code>multiple</code> and form submission work as usual.",
+		"tokensTitle": "Tokens",
+		"tokensCaption": "Tokens of the native elements",
+		"tokens": {
+			"intro": "Each element reads its own family of tokens, which starts from the global ones: <code>--ui-progress-*</code>, <code>--ui-meter-*</code> and <code>--ui-file-*</code>.",
+			"length": "length",
+			"color": "color",
+			"percentageTime": "percentage / time",
+			"lengthColor": "length / color",
+			"colorLength": "color / length",
+			"smControl": "those of an sm control",
+			"secondaryButton": "those of a secondary UIButton",
+			"progressSize": "Height and corners of the bar.",
+			"progressColors": "Track and bar.",
+			"progressIndeterminate": "Width (up to 50%) and loop of the indeterminate bar.",
+			"meterSize": "Height, corners and track.",
+			"meterColors": "Bar in the optimum, middle and worst region.",
+			"fileText": "Name of the files and gap before the button.",
+			"fileButtonSize": "Size of the button.",
+			"fileButtonColors": "Colors of the button."
+		},
+		"baseTitle": "Turning the style off",
+		"base": "With <code>ui: { base: false }</code> in the configuration, these styles are not applied and the elements keep the browser look.",
+		"a11y": {
+			"title": "Accessibility",
+			"text": "Give every bar, meter and file input an accessible name with <code>aria-label</code> or a <code>label</code>, as in the example. A <code>meter</code> carries a fallback text (“90%”) in its content for browsers without support. Color alone is not enough to tell the region of a meter: add text if the state matters."
+		}
+	}
+}

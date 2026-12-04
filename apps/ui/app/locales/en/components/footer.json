@@ -1,0 +1,19 @@
+{
+	"footer": {
+		"title": "Footer",
+		"description": "The site footer with brand, columns of links and a legal line.",
+		"intro": "The footer gathers the brand with its description, columns of links (<code>groups</code>), a row of links (<code>items</code>) and a legal line. Use it at the end of a page or of a <code>UILayoutDefault</code>.",
+		"snippets": "It accepts the <code>brand</code>, <code>about</code>, <code>actions</code> and <code>legal</code> snippets, which replace the equivalent props. The <code>UIFooterProps</code> and <code>UIBrand</code> types are exported from <code>@meekojs/ui/runtime</code>.",
+		"a11y": {
+			"title": "Accessibility",
+			"intro": "The footer is a <code>contentinfo</code> landmark and its links go in a <code>nav</code> named by <code>label</code> (in the language of the document by default); give it a name of its own if the page has another navigation, such as that of a <header>Header</header>. Give each column a short title: it is its heading."
+		},
+		"demo": {
+			"footer": "Sample footer",
+			"tagline": "Typed components for Meeko.",
+			"product": "Product",
+			"guide": "Guide",
+			"community": "Community"
+		}
+	}
+}

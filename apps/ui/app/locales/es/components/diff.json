@@ -1,0 +1,20 @@
+{
+	"diff": {
+		"title": "Diff",
+		"description": "Diferencias de un texto en formato unificado.",
+		"intro": "Recibe un diff unificado y marca cada línea con <code>data-kind</code> (<code>add</code>, <code>remove</code>, <code>hunk</code>, <code>file</code>, <code>context</code>) y un texto para lectores de pantalla: el color no es el único significado.",
+		"types": "El tipo <code>UIDiffProps</code> se exporta desde <code>@meekojs/ui/runtime</code>.",
+		"usage": {
+			"title": "Uso",
+			"empty": "<code>diff</code> es el texto tal cual, y <code>label</code> el nombre accesible del bloque. Si no hay diferencias, pinta el mensaje de <code>emptyText</code> en lugar de un bloque vacío. Para código sin marcar cambios, usa <codeBlock>CodeBlock</codeBlock>."
+		},
+		"accessibility": {
+			"title": "Accesibilidad",
+			"intro": "El bloque es un <code>pre</code> con nombre accesible (<code>label</code>). Cada línea añadida o eliminada lleva un texto sólo para lectores de pantalla («Añadido:», «Eliminado:»); con <code>lineLabels</code> lo cambias por tipo de línea, por ejemplo al traducirlo."
+		},
+		"demo": {
+			"changes": "Cambios en la guía",
+			"none": "Sin diferencias"
+		}
+	}
+}

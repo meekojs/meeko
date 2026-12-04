@@ -1,0 +1,38 @@
+{
+	"field": {
+		"title": "Field",
+		"description": "Etiqueta, ayuda, error y contador de un control.",
+		"intro": "<code>UIField</code> envuelve un control con su etiqueta visible, su descripción, su ayuda, su mensaje de error y un contador, y conecta todo con atributos ARIA. Conecta señales de texto con etiquetas, descripciones y errores accesibles sin que repitas ese cableado en cada formulario.",
+		"others": "Sirve igual con <inputLink>UIInput</inputLink>, <textareaLink>UITextarea</textareaLink>, <selectLink>UISelect</selectLink> o <dateRangeLink>UIDateRange</dateRangeLink>, y con cualquier otro control nativo.",
+		"usage": {
+			"title": "Un campo completo",
+			"intro": "El ejemplo valida un nombre localmente. No envía información ni guarda datos en un servidor.",
+			"alert": "UIField entrega <code>id</code> y <code>describedBy</code> a su snippet. Debes pasarlos al control, junto con <code>invalid</code> y <code>required</code> cuando corresponda. No se propagan automáticamente."
+		},
+		"demo": {
+			"name": "Nombre",
+			"nameHint": "Como aparecerá en tu proyecto.",
+			"namePlaceholder": "Proyecto Aurora",
+			"nameRequired": "Escribe un nombre.",
+			"save": "Guardar nombre",
+			"reset": "Restablecer",
+			"valid": "Nombre validado en este ejemplo.",
+			"pending": "Completa el nombre para continuar."
+		},
+		"meta": {
+			"title": "Descripción, ayuda y contador",
+			"text": "<code>description</code> es el texto que explica el campo y se enlaza al control con <code>aria-describedby</code>. <code>hint</code> es una ayuda adicional que se conserva al mostrar un error, y <code>counter</code> es un texto que pintas tú, como «12/160»: el campo sólo lo muestra, el cálculo es de tu aplicación. <code>error</code> sustituye al mensaje de validación y se anuncia a los lectores de pantalla.",
+			"label": "Biografía",
+			"description": "Una frase sobre ti.",
+			"hint": "Se muestra en tu perfil."
+		},
+		"useForm": {
+			"title": "Con useForm",
+			"text": "Con <code>useForm</code>, pasa <code>bind:field=\"form.field('email')\"</code> a <code>UIField</code> y al control: el campo aporta el id y el mensaje de error, y el control, además, el nombre, el valor y el estado de error. Si das <code>id</code> o <code>error</code> a mano, ganan a los del campo."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "La etiqueta es siempre un <code>label</code> enlazado al control por <code>id</code>, así que un clic en ella da el foco al control y los lectores de pantalla la leen al entrar. La descripción, la ayuda y el error se enlazan con <code>aria-describedby</code>; para que eso funcione, el control debe recibir el <code>id</code> y el <code>describedBy</code> del snippet. Marca el control como <code>invalid</code> cuando haya un error, para que se anuncie como inválido, y como <code>required</code> si es obligatorio: <code>required</code> en el campo es sólo la indicación visual."
+		}
+	}
+}

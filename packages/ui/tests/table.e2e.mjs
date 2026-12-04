@@ -5,8 +5,8 @@ import { mkdir } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright-core'
 
+import { launchBrowser } from './helpers/browser.mjs'
 import { chooseOption, prepareDemo } from './helpers/demo.mjs'
 
 const demo = fileURLToPath(new URL('../../../apps/ui/', import.meta.url))
@@ -45,17 +45,17 @@ test('UITable keeps sections, reactive rows and accessible table semantics in na
 		async () => {
 			if (server.exitCode !== null) throw new Error(logs)
 			try {
-				return (await fetch(`${origin}/tables`)).ok
+				return (await fetch(`${origin}/components/table`)).ok
 			} catch {
 				return false
 			}
 		},
 		() => logs,
 	)
-	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+	const browser = await launchBrowser()
 	context.after(() => browser.close())
 	const ssr = await browser.newPage({ javaScriptEnabled: false })
-	await ssr.goto(`${origin}/tables`)
+	await ssr.goto(`${origin}/components/table`)
 	assert.equal(await ssr.locator('table').first().locator('tbody tr').count(), 3)
 	assert.equal(await ssr.locator('table').first().locator('thead th').count(), 3)
 	assert.equal(await ssr.locator('table').first().locator('tfoot td').count(), 3)
@@ -66,7 +66,7 @@ test('UITable keeps sections, reactive rows and accessible table semantics in na
 	page.on('console', (message) => {
 		if (message.type() === 'error') errors.push(message.text())
 	})
-	await page.goto(`${origin}/tables`, { waitUntil: 'networkidle' })
+	await page.goto(`${origin}/components/table`, { waitUntil: 'networkidle' })
 	const table = page.getByRole('table', { name: 'Proyectos del equipo', exact: true })
 	assert.equal(await table.evaluate((element) => globalThis.getComputedStyle(element).display), 'table')
 	const first = await table.locator('tbody tr').first().elementHandle()

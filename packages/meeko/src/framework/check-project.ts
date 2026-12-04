@@ -15,6 +15,7 @@ import { tscCommand } from '../typescript-cli'
 import { checkApp } from './check-app'
 import { discoverConfiguredRoutes, loadMeekoConfig, resolveConfigSources } from './config'
 import { configTypesPath, moduleTemplatesIndexPath, writeConfigTypesSync } from './config-types'
+import { refreshMeekoModules } from './module-loader'
 import { prepareProject } from './project'
 import { assertNoLegacySessionFile } from './runtime-migration'
 import { staticAppDiagnostics } from './static-adapter'
@@ -160,9 +161,15 @@ function staticConfigFile(root: string): string {
 	return ['meeko.config.ts', 'meeko.config.mts', 'meeko.config.js', 'meeko.config.mjs'].map((name) => join(root, name)).find((file) => existsSync(file)) ?? join(root, 'meeko.config.ts')
 }
 
-/** Prepares generated entries, declarations and editor projects without checking sources. */
+/**
+ * Prepares generated entries, declarations and editor projects without checking sources. The
+ * modules run again from the files as they are now, not as an earlier preparation of the same
+ * process read them: their type templates (the keys of the i18n catalogs) are current before
+ * TypeScript reads them.
+ */
 export async function prepareFrameworkTypes(projectRoot: string): Promise<void> {
 	const root = resolve(projectRoot)
+	refreshMeekoModules(root)
 	await prepareProject(root)
 	await prepareFrameworkTypeDeclarations(root)
 }

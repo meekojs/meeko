@@ -1,0 +1,19 @@
+{
+	"avatar": {
+		"title": "Avatar",
+		"description": "Imagen o iniciales de una persona.",
+		"intro": "La foto de una persona o, sin ella, sus iniciales. Sin nombre ni imagen pinta el snippet <code>fallback</code> o el glifo de una persona. Sirve en listas de usuarios, comentarios y menús de cuenta.",
+		"usage": {
+			"title": "Uso",
+			"intro": "Sin <code>src</code>, <code>name</code> da las iniciales: la primera letra de hasta dos palabras y, de un correo, sólo la primera letra de lo que va antes de la <code>@</code>. Con <code>src</code> pinta la foto, y si no carga, pasa a las iniciales al hidratar. <code>src</code> y <code>name</code> pueden ir juntos, así que el nombre sirve de respaldo."
+		},
+		"appearance": {
+			"title": "Tamaño, color y forma",
+			"intro": "<code>size</code> es <code>sm</code>, <code>md</code> o <code>lg</code> y sale de los tokens <code>--ui-avatar-size-*</code>. <code>variant</code> (<code>soft</code>, <code>solid</code>, <code>surface</code> u <code>outline</code>) y <code>color</code> (<code>primary</code> por defecto, o <code>auto</code>, el acento de la superficie en la que está) pintan el fondo y el texto, y <code>radius</code>, de <code>none</code> a <code>full</code>, las esquinas: un círculo por defecto. Es la receta <code>avatarTheme</code> de <code>@meekojs/ui/theme</code>, y <code>ui</code> añade clases a sus slots <code>base</code>, <code>image</code> y <code>glyph</code>."
+		},
+		"accessibility": {
+			"title": "Accesibilidad",
+			"intro": "Con nombre es una imagen accesible: el <code>alt</code> de la foto o, sin foto, <code>role=\"img\"</code> con <code>aria-label</code>, y las iniciales no se leen. <code>label</code> sustituye a <code>name</code> como nombre accesible, por ejemplo «Tu cuenta». Dentro de un botón o un enlace que ya dice el nombre, usa <code>decorative</code> para ocultarlo a los lectores de pantalla y no repetirlo."
+		}
+	}
+}

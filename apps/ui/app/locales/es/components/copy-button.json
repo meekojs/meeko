@@ -1,0 +1,23 @@
+{
+	"copyButton": {
+		"title": "CopyButton",
+		"description": "Copiar al portapapeles con confirmación.",
+		"intro": "Copia <code>value</code> al portapapeles. Con texto tiene el aspecto de <button>UIButton</button> (<code>surface</code> y <code>neutral</code> por defecto) y su texto pasa a «Copiado» durante un instante; con <code>iconOnly</code>, el de <icon>UIIconButton</icon>, con su tooltip, y el icono pasa a una marca. El resultado se anuncia en una región <code>role=\"status\"</code> y llega con los eventos <code>copy</code> y <code>copyError</code>. Sin JavaScript no puede copiar: espera oculto, sin mover nada, hasta que la página se hidrata.",
+		"usage": {
+			"title": "Uso",
+			"copies": "Copias en este ejemplo: {count}"
+		},
+		"messages": {
+			"title": "Textos y colores del resultado",
+			"text": "Los textos salen de los mensajes <code>copyButton.copy</code>, <code>copyButton.copied</code> y <code>copyButton.failed</code> (véase <theming>Textos e idiomas</theming>), y las props ganan sobre ellos. Sobre un fondo sólido el texto conserva su color; en las demás variantes, el botón toma el tono de éxito o de peligro tal como lo adapta la superficie en la que está, y estos tokens, que vienen sin valor, sustituyen el color de su texto:"
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "El resultado se anuncia en una región <code>role=\"status\"</code>, de modo que quien usa un lector de pantallas oye «Copiado» o el fallo sin que se mueva el foco. Con <code>iconOnly</code>, <code>label</code> es su nombre accesible. Si el portapapeles no está disponible, el evento <code>copyError</code> te deja ofrecer otra vía, como seleccionar el texto."
+		},
+		"demo": {
+			"copyLink": "Copiar enlace",
+			"copyToken": "Copiar el token"
+		}
+	}
+}

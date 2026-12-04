@@ -1,0 +1,128 @@
+<script lang="ts">
+	import { hoverCardEnglishExamples, hoverCardExamples } from '../../utils/examples/hover-card'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? hoverCardEnglishExamples : hoverCardExamples
+	const related = [
+		{ href: '/components/tooltip', label: 'Tooltip' },
+		{ href: '/components/popover', label: 'Popover' },
+		{ href: '/components/avatar', label: 'Avatar' },
+		{ href: '/components/menu', label: 'Menu' },
+	] as const
+
+	const following = signal(false)
+	const cardOpen = signal(false)
+</script>
+
+<template>
+	<ComponentPage
+		component="UIHoverCard"
+		bind:title="t('hoverCard.title')"
+		bind:description="t('hoverCard.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="hoverCard.intro"
+				bind:links="{ tooltip: '/components/tooltip', popover: '/components/popover' }"
+			/>
+		</p>
+		<h2 id="usage">{t('hoverCard.usage.title')}</h2>
+		<p>
+			<DocsText key="hoverCard.usage.intro" />
+		</p>
+		<DocsPreview layout="stack">
+			<p>
+				<UIHoverCard
+					placement="bottom-start"
+					model="cardOpen"
+				>
+					<snippet
+						name="anchor"
+						params="trigger"
+					>
+						<UILink
+							variant="link"
+							class="px-0"
+							to="/components/avatar"
+							bind:id="trigger.id"
+						>
+							@meeko
+						</UILink>
+					</snippet>
+					<span class="flex gap-3">
+						<UIAvatar name="Meeko UI" />
+						<span class="grid gap-2">
+							<span>
+								<strong>Meeko UI</strong>
+								<span class="block text-ui-muted">{t('hoverCard.usage.handle')}</span>
+							</span>
+							<span>{t('hoverCard.usage.bio')}</span>
+							<span class="flex items-center gap-2">
+								<UIButton
+									size="sm"
+									bind:variant="following.value ? 'outline' : 'solid'"
+									bind:aria-pressed="following.value ? 'true' : 'false'"
+									on:click="() => (following.value = !following.value)"
+								>
+									{following.value ? t('hoverCard.usage.following') : t('hoverCard.usage.follow')}
+								</UIButton>
+								<UILink
+									variant="link"
+									size="sm"
+									to="/components/avatar"
+								>
+									{t('hoverCard.usage.profile')}
+								</UILink>
+							</span>
+						</span>
+					</span>
+				</UIHoverCard>
+				{t('hoverCard.usage.after')}
+			</p>
+			<p
+				class="docs-status"
+				role="status"
+			>
+				{following.value ? t('hoverCard.usage.nowFollowing') : t('hoverCard.usage.notFollowing')}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.hoverCard" />
+		<h2 id="timing">{t('hoverCard.timing.title')}</h2>
+		<p>
+			<DocsText key="hoverCard.timing.intro" />
+		</p>
+		<DocsPreview>
+			<UIHoverCard
+				placement="top"
+				bind:openDelay="150"
+				bind:closeDelay="100"
+			>
+				<snippet name="trigger">{t('hoverCard.timing.quick')}</snippet>
+				{t('hoverCard.timing.quickText')}
+			</UIHoverCard>
+			<UIHoverCard placement="right-start">
+				<snippet name="trigger">{t('hoverCard.timing.default')}</snippet>
+				{t('hoverCard.timing.defaultText')}
+			</UIHoverCard>
+		</DocsPreview>
+		<DocsCode bind:code="code.timing" />
+		<h2 id="snippets">{t('hoverCard.snippets.title')}</h2>
+		<p>
+			<DocsText key="hoverCard.snippets.intro" />
+		</p>
+		<DocsCode bind:code="code.snippets" />
+		<h2 id="accessibility">{t('hoverCard.a11y.title')}</h2>
+		<p>
+			<DocsText
+				key="hoverCard.a11y.intro"
+				bind:links="{ tooltip: '/components/tooltip' }"
+			/>
+		</p>
+		<p>
+			<DocsText key="hoverCard.a11y.touch" />
+		</p>
+	</ComponentPage>
+</template>

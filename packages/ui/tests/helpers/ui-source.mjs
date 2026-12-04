@@ -15,7 +15,8 @@ const distribution = resolve(root, 'dist')
 export function componentFile(name) {
 	const components = resolve(source, 'app/components')
 	const candidates = [resolve(components, name, 'Index.meeko'), resolve(components, 'internal', `${name}.meeko`), resolve(components, 'App/internal', `${name}.meeko`), resolve(source, 'editor/components', name, 'Index.meeko')]
-	if (name === 'LayoutDefault') candidates.unshift(resolve(components, 'Layout/Default/Index.meeko'))
+	// A component in a subfolder takes its folder in the name: `LayoutDefault` is `Layout/Default`, `ItemGroup` is `Item/Group`.
+	candidates.push(resolve(components, name.replace(/([a-z])([A-Z])/, '$1/$2'), 'Index.meeko'))
 	return candidates.find((file) => existsSync(file))
 }
 

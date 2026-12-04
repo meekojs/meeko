@@ -1,0 +1,133 @@
+<script lang="ts">
+	import type { UIMenuEntry } from '@meekojs/ui/runtime'
+
+	import { contextMenuEnglishExamples, contextMenuExamples } from '../../utils/examples/context-menu'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? contextMenuEnglishExamples : contextMenuExamples
+	const related = [
+		{ href: '/components/menu', label: 'Menu' },
+		{ href: '/components/popover', label: 'Popover' },
+		{ href: '/components/kbd', label: 'Kbd' },
+		{ href: '/components/command-palette', label: 'CommandPalette' },
+	] as const
+
+	const last = signal(t('contextMenu.usage.none'))
+	const actions: UIMenuEntry[] = [
+		{ label: t('contextMenu.usage.rename'), value: 'rename', shortcut: 'F2', icon: 'M10.5 3 13 5.5 6 12.5H3.5V10Z' },
+		{ label: t('contextMenu.usage.duplicate'), value: 'duplicate', shortcut: 'Ctrl+D', icon: 'M5.5 5.5h7v7h-7ZM3.5 10.5v-7h7' },
+		{ label: t('contextMenu.usage.seeMenu'), to: '/components/menu' },
+		{ label: t('contextMenu.usage.archive'), value: 'archive', disabled: true },
+		{ separator: true },
+		{ label: t('contextMenu.usage.delete'), value: 'delete', color: 'danger', shortcut: 'Del', icon: 'M3.5 4.5h9M6.5 4.5v-1h3v1M4.5 4.5l.5 8h6l.5-8' },
+	]
+
+	const row = signal(t('contextMenu.row.none'))
+	const files = [
+		{ id: 1, name: t('contextMenu.row.report') },
+		{ id: 2, name: t('contextMenu.row.budget') },
+	]
+	const fileActions = (file: string): UIMenuEntry[] => [
+		{ label: t('contextMenu.row.open'), shortcut: 'Enter', onSelect: () => (row.value = t('contextMenu.row.opened', { name: file })) },
+		{ label: t('contextMenu.row.download'), onSelect: () => (row.value = t('contextMenu.row.downloaded', { name: file })) },
+		{ separator: true },
+		{ label: t('contextMenu.row.delete'), color: 'danger', onSelect: () => (row.value = t('contextMenu.row.deleted', { name: file })) },
+	]
+</script>
+
+<template>
+	<ComponentPage
+		component="UIContextMenu"
+		bind:title="t('contextMenu.title')"
+		bind:description="t('contextMenu.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="contextMenu.intro"
+				bind:links="{ menu: '/components/menu', popover: '/components/popover' }"
+			/>
+		</p>
+		<h2 id="usage">{t('contextMenu.usage.title')}</h2>
+		<p>
+			<DocsText key="contextMenu.usage.intro" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIContextMenu
+				focusable
+				class="w-full max-w-md border border-dashed border-ui-border-strong"
+				bind:label="t('contextMenu.usage.label')"
+				bind:items="actions"
+				on:select="(item) => (last.value = t('contextMenu.usage.chosen', { label: item.label }))"
+			>
+				<p class="m-0 grid h-40 place-items-center p-4 text-center text-ui-muted">{t('contextMenu.usage.zone')}</p>
+			</UIContextMenu>
+			<p
+				id="context-status"
+				class="docs-status"
+				role="status"
+			>
+				{last.value}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.contextMenu" />
+		<h2 id="row">{t('contextMenu.row.title')}</h2>
+		<p>
+			<DocsText
+				key="contextMenu.row.intro"
+				bind:links="{ menu: '/components/menu' }"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<div class="grid w-full max-w-md gap-2">
+				<UIContextMenu
+					each:of="files"
+					each:as="file"
+					each:key="file.id"
+					bind:items="fileActions(file.name)"
+				>
+					<UIItem
+						variant="outline"
+						bind:title="file.name"
+						bind:description="t('contextMenu.row.hint')"
+					>
+						<snippet name="actions">
+							<UIMenu
+								size="sm"
+								placement="bottom-end"
+								bind:ariaLabel="t('contextMenu.row.actionsOf', { name: file.name })"
+								bind:items="fileActions(file.name)"
+							/>
+						</snippet>
+					</UIItem>
+				</UIContextMenu>
+			</div>
+			<p
+				id="row-status"
+				class="docs-status"
+				role="status"
+			>
+				{row.value}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.row" />
+		<h2 id="keyboard">{t('contextMenu.keyboard.title')}</h2>
+		<p>
+			<DocsText key="contextMenu.keyboard.intro" />
+		</p>
+		<h2 id="snippets">{t('contextMenu.snippets.title')}</h2>
+		<p>
+			<DocsText key="contextMenu.snippets.intro" />
+		</p>
+		<DocsCode bind:code="code.snippets" />
+		<h2 id="accessibility">{t('contextMenu.a11y.title')}</h2>
+		<p>
+			<DocsText key="contextMenu.a11y.intro" />
+		</p>
+		<p>
+			<DocsText key="contextMenu.a11y.focus" />
+		</p>
+	</ComponentPage>
+</template>

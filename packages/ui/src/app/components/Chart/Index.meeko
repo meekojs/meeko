@@ -1,0 +1,506 @@
+<script lang="ts" generic="T extends object">
+	// <UIChart>: bars, lines, areas or a pie in an <svg> that the server draws whole, so the chart is there without
+	// JavaScript. The geometry is pure (utils/chart) and in percentages of the plot: the bars are <rect> in an <svg>
+	// without a viewBox and the lines and areas are paths on an inner box of 100 by 100 that stretches to the plot, with
+	// strokes that do not scale. The labels of the axes are HTML, so the text never stretches. The frame is an image
+	// named by a summary, and a <UIDisclosure> holds the table of the data. After hydration the frame becomes a stop of
+	// Tab: the pointer and the arrows move a cursor over the categories (the slices of a pie) and a tooltip shows their
+	// values, which a live region reads for the keyboard; the legend dims the other series while the pointer is on one.
+	// Right to left (dir="rtl"): the first category and the base of the bars are at the right, the axis of the values
+	// beside them, and the arrows follow the visual order. The <svg> is mirrored by CSS, not drawn twice (the recipe).
+	import { computed, onMounted, signal } from '@meekojs/meeko'
+
+	import type { TableColumn } from '../Table/types'
+	import type { UIChartColor, UIChartProps, UIChartSeries } from './types'
+
+	import { areaPath, barGeometry, chartBands, chartBars, chartFormat, chartPaletteSize, chartPoints, chartScale, chartValue, cursorKey, indexAt, labelHidden, linePath, markerPath, pieBox, pieSlices, scalePercent, sliceAt, stackSeries } from '../../utils/chart'
+	import { uiTheme } from '../../utils/defaults'
+	import { fillMessage, uiMessages } from '../../utils/messages'
+	import * as Disclosure from '../Disclosure/Index.meeko'
+	import * as Table from '../Table/Index.meeko'
+	import { chartTheme, dimmed, lineDashes, markerCaps, markerStrokes, tickAlign, tickHidden } from './theme'
+
+	const props = defineProps<UIChartProps<T>>()
+
+	const theme = uiTheme('chart', () => props)
+
+	const messages = uiMessages()
+	const text = messages.chart
+
+	type ChartRow = Record<string, string>
+
+	const ready = signal(false)
+	/** The category (the slice of a pie) under the cursor. */
+	const active = signal<number | undefined>(undefined)
+	/** The series (the category of a pie) that the pointer marks on the legend. */
+	const highlight = signal<number | undefined>(undefined)
+	const announcement = signal('')
+	let focused = false
+	onMounted(() => {
+		ready.value = true
+	})
+
+	const type = computed(() => props.type ?? 'bar')
+	const pie = computed(() => type.value === 'pie')
+	const bar = computed(() => type.value === 'bar')
+	const horizontal = computed(() => bar.value && props.orientation === 'horizontal')
+	const stacked = computed(() => props.stacked === true && (type.value === 'bar' || type.value === 'area'))
+	const count = computed(() => props.data.length)
+	const format = computed(() => chartFormat(messages.locale, props.valueFormat, props.xFormat))
+	const categories = computed(() => props.data.map((row) => format.value.x(row[props.x])))
+	const values = computed(() => props.series.map((series) => props.data.map((row) => chartValue(row[series.key]))))
+	const stack = computed(() => (stacked.value ? stackSeries(values.value) : undefined))
+	const finite = computed(() => values.value.flat().filter((value): value is number => value !== undefined))
+
+	/** The color of a series, or of the slice of a category in a pie: its own, or the next one of the palette. */
+	/** A position from the top, for a value placed from the bottom: rounded, so that 100 - 71.429 is not 28.570999999999998. */
+	const flip = (position: number): number => Math.round((100 - position) * 1000) / 1000
+	const paint = (color: UIChartColor | undefined, index: number): string => `--ui-chart-series: var(--ui-chart-${color ?? (index % chartPaletteSize) + 1})`
+	const seriesPaint = (series: UIChartSeries<T> | undefined, index: number): string => paint(series?.color, index)
+	const dim = (index: number): string | undefined => (highlight.value !== undefined && highlight.value !== index ? dimmed : undefined)
+
+	const classes = computed(() => chartTheme({ size: props.size ?? theme.defaults?.size, orientation: pie.value ? 'radial' : horizontal.value ? 'horizontal' : 'vertical' }))
+
+	const scale = computed(() => {
+		const ends = stack.value ? stack.value.flat().flatMap((entry) => (entry ? [entry[0], entry[1]] : [])) : finite.value
+		return chartScale(ends, { zero: type.value !== 'line', count: props.ticks, min: props.min, max: props.max })
+	})
+	const ticks = computed(() => scale.value.ticks.map((value) => ({ value, label: format.value.value(value), position: scalePercent(value, scale.value) })))
+	const zero = computed(() => (scale.value.min <= 0 && scale.value.max >= 0 ? scalePercent(0, scale.value) : undefined))
+	const bands = computed(() => chartBands(count.value))
+	const points = computed(() => chartPoints(count.value))
+
+	const bars = computed(() =>
+		bar.value
+			? chartBars(values.value, { scale: scale.value, stacked: stacked.value, orientation: horizontal.value ? 'horizontal' : 'vertical' }).map((entry) => {
+					const geometry = barGeometry(entry, horizontal.value ? 'horizontal' : 'vertical')
+					return { ...entry, ...geometry, style: `${seriesPaint(props.series[entry.series], entry.series)}; ${geometry.style}`, key: `${entry.series}-${entry.index}` }
+				})
+			: [],
+	)
+
+	const markers = computed(() => props.markers ?? (type.value === 'line' && (props.series.length > 1 || count.value <= 16)))
+	const lines = computed(() => {
+		if (type.value !== 'line' && type.value !== 'area') return []
+		const y = (value: number | undefined): number | undefined => (value === undefined ? undefined : flip(scalePercent(value, scale.value)))
+		return props.series.map((series, index) => {
+			const top = values.value[index]!.map((value, at) => {
+				const end = y(stack.value ? stack.value[index]?.[at]?.[1] : value)
+				return end === undefined ? undefined : { x: points.value[at]!, y: end }
+			})
+			const bottom = values.value[index]!.map((value, at) => {
+				const start = y(stack.value ? stack.value[index]?.[at]?.[0] : value === undefined ? undefined : 0)
+				return start === undefined ? undefined : { x: points.value[at]!, y: start }
+			})
+			// The lines of several series differ in their dash and the shape of their markers, not only in color.
+			const pattern = type.value === 'line' ? index % lineDashes.length : 0
+			return {
+				index,
+				top,
+				style: seriesPaint(series, index),
+				line: linePath(top),
+				area: type.value === 'area' ? areaPath(top, bottom) : '',
+				dash: lineDashes[pattern],
+				cap: markerCaps[index % markerCaps.length],
+				markers: markers.value ? markerPath(top) : '',
+			}
+		})
+	})
+
+	const slices = computed(() => (pie.value ? pieSlices(values.value[0] ?? [], props.donut === true) : []))
+
+	/** The labels under the plot: the categories, or the values of a horizontal chart. */
+	const xLabels = computed(() => {
+		const align = (position: number, edges: boolean): keyof typeof tickAlign => (edges && position <= 0 ? 'start' : edges && position >= 100 ? 'end' : 'center')
+		if (horizontal.value) return ticks.value.map((tick) => ({ key: String(tick.value), label: tick.label, style: `inset-inline-start: ${tick.position}%`, class: tickAlign[align(tick.position, true)] }))
+		return categories.value.map((label, index) => {
+			const position = bar.value ? bands.value[index]!.center : points.value[index]!
+			const hidden = labelHidden(index, count.value)
+			return { key: String(index), label, style: `inset-inline-start: ${position}%`, class: [tickAlign[align(position, count.value > 1)], hidden ? tickHidden[hidden] : ''].filter(Boolean).join(' ') }
+		})
+	})
+	/** The labels beside the plot: the values, or the categories of a horizontal chart, each at its height. */
+	const yLabels = computed(() => {
+		if (horizontal.value) return categories.value.map((label, index) => ({ key: String(index), label, style: `top: ${bands.value[index]!.center}%`, class: 'max-w-(--ui-chart-category-width) truncate' }))
+		return ticks.value.map((tick) => ({ key: String(tick.value), label: tick.label, style: `top: ${flip(tick.position)}%`, class: '' }))
+	})
+
+	const typeName = computed(() => (pie.value ? (props.donut ? text.donut : text.pie) : text[type.value]))
+	const label = computed(() => {
+		if (props.label) return props.label
+		if (!finite.value.length) return text.empty
+		if (pie.value) {
+			const total = slices.value.reduce((sum, slice) => sum + slice.value, 0)
+			return fillMessage(text.pieSummary, { type: typeName.value, series: props.series[0]?.label ?? '', count: String(slices.value.length), total: format.value.value(total) })
+		}
+		const names = new Intl.ListFormat(messages.locale, { type: 'conjunction' }).format(props.series.map((series) => series.label))
+		return fillMessage(text.summary, { type: typeName.value, series: names, count: String(count.value), min: format.value.value(Math.min(...finite.value)), max: format.value.value(Math.max(...finite.value)) })
+	})
+
+	const legend = computed(() => {
+		if (!(props.legend ?? (pie.value || props.series.length > 1))) return []
+		if (pie.value) return slices.value.map((slice) => ({ index: slice.index, label: categories.value[slice.index]!, style: paint(undefined, slice.index) }))
+		return props.series.map((series, index) => ({ index, label: series.label, style: seriesPaint(series, index) }))
+	})
+
+	/** The values of the category under the cursor, and where the tooltip goes beside it. */
+	const tooltip = computed(() => {
+		const at = active.value
+		if (at === undefined) return undefined
+		const gap = 'var(--ui-space-3)'
+		if (pie.value) {
+			const slice = slices.value[at]
+			if (!slice) return undefined
+			const side = slice.center.x <= 50 ? `right: calc(${flip(slice.center.x)}% + ${gap})` : `left: calc(${slice.center.x}% + ${gap})`
+			return {
+				title: categories.value[slice.index]!,
+				rows: [
+					{ key: 'value', label: props.series[0]?.label ?? '', value: format.value.value(slice.value), style: paint(undefined, slice.index) },
+					{ key: 'share', label: text.share, value: format.value.share(slice.share), style: undefined },
+				],
+				style: `${side}; top: ${slice.center.y}%; translate: 0 -50%`,
+			}
+		}
+		if (at >= count.value) return undefined
+		const rows = props.series.map((series, index) => {
+			const value = values.value[index]![at]
+			return { key: String(index), label: series.label, value: value === undefined ? '–' : format.value.value(value), style: seriesPaint(series, index) }
+		})
+		const position = bar.value ? bands.value[at]!.center : points.value[at]!
+		// Logical insets: the categories run from the right in RTL, and the tooltip goes to the side the cursor leaves free.
+		const style = horizontal.value ? `inset-inline-end: 0; ${position <= 50 ? `top: calc(${position}% + ${gap})` : `bottom: calc(${flip(position)}% + ${gap})`}` : `top: 0; ${position <= 50 ? `inset-inline-start: calc(${position}% + ${gap})` : `inset-inline-end: calc(${flip(position)}% + ${gap})`}`
+		return { title: categories.value[at]!, rows, style }
+	})
+
+	/** The band of the category under the cursor, behind the bars; empty without one. */
+	const band = computed(() => {
+		const at = active.value
+		if (!bar.value || at === undefined || at >= count.value) return undefined
+		const step = 100 / count.value
+		return horizontal.value ? { x: '0%', y: `${at * step}%`, width: '100%', height: `${step}%` } : { x: `${at * step}%`, y: '0%', width: `${step}%`, height: '100%' }
+	})
+	const cursor = computed(() => (bar.value || pie.value || active.value === undefined || active.value >= count.value ? '' : `M${points.value[active.value]},0V100`))
+	const activeMarkers = (line: { top: readonly ({ x: number; y: number } | undefined)[] }): string => (active.value === undefined ? '' : markerPath([line.top[active.value]]))
+
+	const table = computed(() => {
+		const xColumn = { key: 'x', label: props.xLabel ?? text.category, rowHeader: true }
+		if (pie.value) {
+			const shares = new Map(slices.value.map((slice) => [slice.index, slice.share]))
+			const columns: readonly TableColumn<ChartRow>[] = [xColumn, { key: 'v0', label: props.series[0]?.label ?? '', numeric: true }, { key: 'share', label: text.share, numeric: true }]
+			const rows = categories.value.map((category, index): ChartRow => {
+				const value = values.value[0]?.[index]
+				const share = shares.get(index)
+				return { key: String(index), x: category, v0: value === undefined ? '' : format.value.value(value), share: share === undefined ? '' : format.value.share(share) }
+			})
+			return { columns, rows }
+		}
+		const columns: readonly TableColumn<ChartRow>[] = [xColumn, ...props.series.map((series, index) => ({ key: `v${index}`, label: series.label, numeric: true }))]
+		const rows = categories.value.map((category, at): ChartRow => {
+			const row: ChartRow = { key: String(at), x: category }
+			for (const [index, list] of values.value.entries()) row[`v${index}`] = list[at] === undefined ? '' : format.value.value(list[at]!)
+			return row
+		})
+		return { columns, rows }
+	})
+
+	const stops = (): number => (pie.value ? slices.value.length : count.value)
+
+	function describe(): string {
+		const current = tooltip.value
+		return current ? `${current.title}: ${current.rows.map((row) => `${row.label} ${row.value}`).join(', ')}` : ''
+	}
+
+	/** Whether the categories run from the right: a chart of columns, lines or areas inside a right-to-left element. A pie is not mirrored. */
+	const mirrored = (element: Element): boolean => !pie.value && !horizontal.value && element.ownerDocument.defaultView?.getComputedStyle(element).direction === 'rtl'
+
+	function point(event: PointerEvent): void {
+		const box = (event.currentTarget as HTMLElement).getBoundingClientRect()
+		if (!box.width || !box.height) return
+		if (pie.value) {
+			const side = Math.min(box.width, box.height)
+			const dx = ((event.clientX - box.left - box.width / 2) / side) * pieBox.size
+			const dy = ((event.clientY - box.top - box.height / 2) / side) * pieBox.size
+			const distance = Math.hypot(dx, dy)
+			const slice = distance > pieBox.radius || (props.donut && distance < pieBox.hole) ? undefined : sliceAt(slices.value, (Math.atan2(dx, -dy) * 180) / Math.PI)
+			active.value = slice ? slices.value.indexOf(slice) : undefined
+			return
+		}
+		const fraction = horizontal.value ? (event.clientY - box.top) / box.height : (event.clientX - box.left) / box.width
+		active.value = indexAt(fraction, count.value, !bar.value, mirrored(event.currentTarget as HTMLElement))
+	}
+
+	function leave(): void {
+		if (!focused) active.value = undefined
+	}
+
+	function focus(event: FocusEvent): void {
+		focused = true
+		// Only the keyboard shows the first category at once; a click on the chart leaves it to the pointer.
+		if (!(event.currentTarget as HTMLElement).matches(':focus-visible') || active.value !== undefined || !stops()) return
+		active.value = 0
+		announcement.value = describe()
+	}
+
+	function blur(): void {
+		focused = false
+		active.value = undefined
+	}
+
+	function keydown(event: KeyboardEvent): void {
+		if (event.key === 'Escape') {
+			active.value = undefined
+			return
+		}
+		const next = cursorKey(event.key, active.value, stops(), mirrored(event.currentTarget as HTMLElement))
+		if (next === undefined) return
+		event.preventDefault()
+		active.value = next
+		announcement.value = describe()
+	}
+</script>
+
+<template>
+	<figure bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })">
+		<div
+			role="img"
+			bind:aria-label="label.value"
+			bind:tabindex="ready.value && stops() ? 0 : undefined"
+			bind:class="classes.value.frame({ class: theme.ui.frame })"
+			on:keydown="keydown"
+			on:focus="focus"
+			on:blur="blur"
+		>
+			<div
+				if:when="!pie.value"
+				aria-hidden="true"
+				bind:class="classes.value.yAxis({ class: theme.ui.yAxis })"
+			>
+				<span
+					each:of="yLabels.value"
+					each:as="tick"
+					each:key="tick.key"
+					bind:style="tick.style"
+					bind:class="classes.value.tick({ class: ['relative [grid-area:1/1] self-start -translate-y-1/2', tick.class, theme.ui.tick] })"
+					>{tick.label}</span
+				>
+			</div>
+			<div
+				bind:class="classes.value.plot({ class: theme.ui.plot })"
+				on:pointermove="point"
+				on:pointerdown="point"
+				on:pointerleave="leave"
+			>
+				<svg
+					if:when="!pie.value"
+					aria-hidden="true"
+					focusable="false"
+					bind:class="classes.value.svg({ class: theme.ui.svg })"
+				>
+					<g if:when="props.grid !== false">
+						<line
+							each:of="ticks.value"
+							each:as="tick"
+							each:key="String(tick.value)"
+							bind:x1="horizontal.value ? tick.position + '%' : '0%'"
+							bind:x2="horizontal.value ? tick.position + '%' : '100%'"
+							bind:y1="horizontal.value ? '0%' : flip(tick.position) + '%'"
+							bind:y2="horizontal.value ? '100%' : flip(tick.position) + '%'"
+							bind:class="classes.value.grid({ class: theme.ui.grid })"
+						/>
+					</g>
+					<rect
+						if:when="band.value"
+						bind:x="band.value.x"
+						bind:y="band.value.y"
+						bind:width="band.value.width"
+						bind:height="band.value.height"
+						bind:class="classes.value.band({ class: theme.ui.band })"
+					/>
+					<rect
+						each:of="bars.value"
+						each:as="entry"
+						each:key="entry.key"
+						bind:x="entry.x"
+						bind:y="entry.y"
+						bind:width="entry.width"
+						bind:height="entry.height"
+						bind:style="entry.style"
+						bind:class="classes.value.bar({ class: [theme.ui.bar, dim(entry.series)] })"
+					/>
+					<svg
+						if:when="lines.value.length"
+						width="100%"
+						height="100%"
+						viewBox="0 0 100 100"
+						preserveAspectRatio="none"
+						class="overflow-visible"
+					>
+						<path
+							if:when="cursor.value"
+							bind:d="cursor.value"
+							bind:class="classes.value.cursor({ class: theme.ui.cursor })"
+						/>
+						<g
+							each:of="lines.value"
+							each:as="line"
+							each:key="line.index"
+							bind:style="line.style"
+							bind:class="dim(line.index)"
+						>
+							<path
+								if:when="line.area"
+								bind:d="line.area"
+								bind:class="classes.value.area({ class: theme.ui.area })"
+							/>
+							<path
+								if:when="line.line"
+								bind:d="line.line"
+								bind:class="classes.value.line({ class: [line.dash, theme.ui.line] })"
+							/>
+							<path
+								if:when="line.markers"
+								bind:d="line.markers"
+								bind:class="classes.value.marker({ class: [markerStrokes.ring, line.cap, theme.ui.marker] })"
+							/>
+							<path
+								if:when="line.markers"
+								bind:d="line.markers"
+								bind:class="classes.value.marker({ class: [markerStrokes.dot, line.cap, theme.ui.marker] })"
+							/>
+							<path
+								bind:d="activeMarkers(line)"
+								bind:class="classes.value.marker({ class: [markerStrokes.activeRing, line.cap, theme.ui.marker] })"
+							/>
+							<path
+								bind:d="activeMarkers(line)"
+								bind:class="classes.value.marker({ class: [markerStrokes.activeDot, line.cap, theme.ui.marker] })"
+							/>
+						</g>
+					</svg>
+					<line
+						if:when="zero.value !== undefined && type.value !== 'line'"
+						bind:x1="horizontal.value ? zero.value + '%' : '0%'"
+						bind:x2="horizontal.value ? zero.value + '%' : '100%'"
+						bind:y1="horizontal.value ? '0%' : flip(zero.value) + '%'"
+						bind:y2="horizontal.value ? '100%' : flip(zero.value) + '%'"
+						bind:class="classes.value.baseline({ class: theme.ui.baseline })"
+					/>
+				</svg>
+				<svg
+					if:when="pie.value"
+					aria-hidden="true"
+					focusable="false"
+					viewBox="0 0 100 100"
+					bind:class="classes.value.svg({ class: theme.ui.svg })"
+				>
+					<path
+						each:of="slices.value"
+						each:as="slice"
+						each:index="position"
+						each:key="slice.index"
+						bind:d="slice.path"
+						bind:style="paint(undefined, slice.index)"
+						bind:class="classes.value.slice({ class: [theme.ui.slice, dim(slice.index), active.value !== undefined && active.value !== position ? dimmed : undefined] })"
+					/>
+				</svg>
+				<div
+					if:when="tooltip.value"
+					bind:style="tooltip.value.style"
+					bind:class="classes.value.tooltip({ class: theme.ui.tooltip })"
+				>
+					<p bind:class="classes.value.tooltipTitle({ class: theme.ui.tooltipTitle })">{tooltip.value.title}</p>
+					<div
+						each:of="tooltip.value.rows"
+						each:as="row"
+						each:key="row.key"
+						bind:style="row.style"
+						bind:class="classes.value.tooltipRow({ class: theme.ui.tooltipRow })"
+					>
+						<span
+							aria-hidden="true"
+							bind:class="classes.value.swatch({ class: [theme.ui.swatch, row.style ? undefined : 'invisible'] })"
+						/>
+						<span>{row.label}</span>
+						<span>{row.value}</span>
+					</div>
+				</div>
+			</div>
+			<div
+				if:when="!pie.value"
+				aria-hidden="true"
+				bind:class="classes.value.xAxis({ class: theme.ui.xAxis })"
+			>
+				<span
+					each:of="xLabels.value"
+					each:as="tick"
+					each:key="tick.key"
+					bind:style="tick.style"
+					bind:class="classes.value.tick({ class: ['absolute top-0', tick.class, theme.ui.tick] })"
+					>{tick.label}</span
+				>
+			</div>
+		</div>
+		<p
+			aria-live="polite"
+			class="sr-only"
+			>{announcement.value}</p
+		>
+		<ul
+			if:when="legend.value.length"
+			bind:class="classes.value.legend({ class: theme.ui.legend })"
+		>
+			<li
+				each:of="legend.value"
+				each:as="item"
+				each:key="item.index"
+				bind:style="item.style"
+				bind:class="classes.value.legendItem({ class: [theme.ui.legendItem, dim(item.index)] })"
+				on:pointerenter="() => (highlight.value = item.index)"
+				on:pointerleave="() => (highlight.value = undefined)"
+			>
+				<svg
+					if:when="type.value === 'line'"
+					aria-hidden="true"
+					focusable="false"
+					viewBox="0 0 16 8"
+					class="h-2 w-4 shrink-0 overflow-visible rtl:[scale:-1_1]"
+				>
+					<path
+						d="M0,4H16"
+						bind:class="classes.value.line({ class: [lineDashes[item.index % lineDashes.length], theme.ui.line] })"
+					/>
+					<path
+						if:when="markers.value"
+						d="M8,4h0"
+						bind:class="classes.value.marker({ class: [markerStrokes.ring, markerCaps[item.index % markerCaps.length], theme.ui.marker] })"
+					/>
+					<path
+						if:when="markers.value"
+						d="M8,4h0"
+						bind:class="classes.value.marker({ class: [markerStrokes.dot, markerCaps[item.index % markerCaps.length], theme.ui.marker] })"
+					/>
+				</svg>
+				<span
+					if:when="type.value !== 'line'"
+					aria-hidden="true"
+					bind:class="classes.value.swatch({ class: theme.ui.swatch })"
+				/>
+				{item.label}
+			</li>
+		</ul>
+		<Disclosure
+			if:when="props.table !== false && count.value"
+			bind:summary="text.data"
+			bind:class="classes.value.table({ class: theme.ui.table }) || undefined"
+		>
+			<Table
+				rowKey="key"
+				density="compact"
+				hideCaption
+				bind:caption="label.value"
+				bind:rows="table.value.rows"
+				bind:columns="table.value.columns"
+			/>
+		</Disclosure>
+	</figure>
+</template>

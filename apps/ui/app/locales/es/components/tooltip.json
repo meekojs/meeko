@@ -1,0 +1,24 @@
+{
+	"tooltip": {
+		"title": "Tooltip",
+		"description": "Texto breve complementario al señalar o enfocar un elemento, sin tomar nunca el foco.",
+		"intro": "Un <popover>UIPopover</popover> con <code>mode=\"hint\"</code> y el aspecto de un tooltip: se abre con el puntero o el foco, nunca toma el foco, y el disparador lo referencia con <code>aria-describedby</code>. Escribe en él información complementaria. Donde el navegador tiene Interest Invokers, es él quien lo abre y lo cierra, sin temporizadores de JavaScript. En táctil no es fiable: según el navegador aparece al tocar, sólo mientras se mantiene pulsado o no aparece.",
+		"snippets": "Admite los snippets <code>default</code>, <code>trigger</code> y <code>anchor(trigger)</code>, para un disparador propio. El tipo <code>UITooltipProps</code> se exporta desde <code>@meekojs/ui/runtime</code>.",
+		"text": "Se publica al guardar",
+		"trigger": "¿Cuándo se publica?",
+		"content": {
+			"title": "Contenido propio",
+			"intro": "Con <code>text</code> basta una frase. Para un contenido más rico, o para el texto de varias líneas, pon el contenido en el snippet <code>default</code> y el disparador en <code>trigger</code>; <code>offset</code> separa el tooltip de su disparador.",
+			"trigger": "Estado: borrador",
+			"text": "Sólo tu equipo puede verlo hasta que lo publiques."
+		},
+		"native": {
+			"title": "Apertura nativa",
+			"intro": "Un botón activo o un enlace con <code>href</code> llevan <code>interestfor</code>: donde el navegador tiene Interest Invokers (Chromium 142 o posterior; Firefox y Safari aún no), es él quien abre y cierra el tooltip, sin temporizadores de JavaScript. En cualquier otro caso lo hace <popover>UIPopover</popover>, y <code>delay</code>, <code>closeDelay</code>, el modelo, <code>Esc</code> y el toque funcionan igual. En el camino nativo, al perder el foco se cierra tras <code>closeDelay</code>, no al instante."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"intro": "El tooltip se abre al pasar el puntero, tras <code>delay</code>, o al enfocar el disparador, y nunca recibe el foco; <kbd>Esc</kbd> lo cierra. El disparador lo referencia con <code>aria-describedby</code>, así que el lector de pantalla lo lee como descripción. Escribe en él información complementaria, nunca la única explicación de una acción, porque en táctil puede no verse. Para una ayuda que se abre también al pulsar, junto a un texto, usa <hint>Hint</hint>."
+		}
+	}
+}

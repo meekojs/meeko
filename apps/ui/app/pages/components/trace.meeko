@@ -1,0 +1,182 @@
+<script lang="ts">
+	import type { UITraceItem, UITraceStatus } from '@meekojs/ui/runtime'
+
+	import { traceEnglishExamples as englishExamples, traceExamples as examples } from '../../utils/examples/trace'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const related = [
+		{ href: '/components/disclosure', label: 'Disclosure' },
+		{ href: '/components/accordion', label: 'Accordion' },
+		{ href: '/components/spinner', label: 'Spinner' },
+		{ href: '/components/item', label: 'Item' },
+	] as const
+
+	// The process is simulated: `step` is the one that runs, the ones before are done and the ones after wait.
+	const names = ['plan', 'search', 'read', 'write'] as const
+	const step = signal(1)
+	const running = signal(false)
+	let timer: ReturnType<typeof setInterval> | undefined
+
+	const status = (index: number): UITraceStatus => (index < step.value ? 'done' : index === step.value ? 'running' : 'pending')
+	const steps = computed<readonly UITraceItem[]>(() => [
+		{ id: 'plan', title: t('trace.demo.plan'), status: status(0), detail: t('trace.demo.planDetail') },
+		{ id: 'search', title: t('trace.demo.search'), description: step.value > 1 ? t('trace.demo.searchDone') : t('trace.demo.searchRunning'), status: status(1), icon: 'globe', detail: true },
+		{ id: 'read', title: t('trace.demo.read'), status: status(2), href: i18n.localePath('/components/disclosure') },
+		{ id: 'write', title: t('trace.demo.write'), status: status(3) },
+	])
+
+	function stop(): void {
+		if (timer !== undefined) clearInterval(timer)
+		timer = undefined
+		running.value = false
+	}
+
+	function start(): void {
+		stop()
+		step.value = 0
+		running.value = true
+		timer = setInterval(() => {
+			step.value += 1
+			if (step.value >= names.length) stop()
+		}, 1400)
+	}
+
+	function reset(): void {
+		stop()
+		step.value = 1
+	}
+
+	onMounted(() => stop)
+
+	const opened = signal('')
+	const toggled = signal('')
+	const failing: readonly UITraceItem[] = [
+		{ id: 'build', title: t('trace.demo.build'), status: 'done' },
+		{ id: 'test', title: t('trace.demo.test'), description: t('trace.demo.testFails'), status: 'error', detail: t('trace.demo.testLog') },
+		{ id: 'deploy', title: t('trace.demo.deploy'), status: 'pending' },
+	]
+	const sources: readonly UITraceItem[] = [
+		{ id: 'install', title: t('trace.demo.install'), href: 'https://example.com/install', target: '_blank' },
+		{ id: 'api', title: t('trace.demo.api'), href: 'https://example.com/api', target: '_blank' },
+	]
+	const destinations: readonly UITraceItem[] = [
+		{ id: 'docs', title: t('trace.demo.docs'), status: 'done', to: '/components/accordion' },
+		{ id: 'result', title: t('trace.demo.result'), status: 'done', openable: true },
+		{ id: 'log', title: t('trace.demo.log'), status: 'done', detail: t('trace.demo.logText'), to: '/components/item' },
+	]
+</script>
+
+<template>
+	<ComponentPage
+		component="UITrace"
+		bind:title="t('trace.title')"
+		bind:description="t('trace.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="trace.intro"
+				bind:links="{ disclosure: '/components/disclosure', spinner: '/components/spinner' }"
+			/>
+		</p>
+		<h2 id="usage">{t('trace.usage.title')}</h2>
+		<p>
+			<DocsText key="trace.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<div class="flex flex-wrap gap-2">
+				<UIButton
+					id="trace-run"
+					size="sm"
+					variant="outline"
+					color="neutral"
+					bind:loading="running.value"
+					on:click="start"
+				>
+					{t('trace.demo.run')}
+				</UIButton>
+				<UIButton
+					id="trace-reset"
+					size="sm"
+					variant="outline"
+					color="neutral"
+					on:click="reset"
+				>
+					{t('trace.demo.reset')}
+				</UIButton>
+			</div>
+			<UITrace
+				id="trace-demo"
+				bind:items="steps.value"
+				bind:label="t('trace.demo.label')"
+				on:toggle="(item, open) => (toggled.value = t(open ? 'trace.demo.opened' : 'trace.demo.closed', { step: item.title }))"
+			>
+				<snippet name="detail">
+					<div class="grid gap-1">
+						<code>{t('trace.demo.query')}</code>
+						<span class="text-ui-muted">{t('trace.demo.results')}</span>
+					</div>
+				</snippet>
+			</UITrace>
+			<p class="docs-status">{toggled.value}</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.trace" />
+		<h2 id="detail">{t('trace.detail.title')}</h2>
+		<p>
+			<DocsText key="trace.detail.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UITrace
+				bind:label="t('trace.demo.detailLabel')"
+				bind:items="[
+					{ id: 'plan', title: t('trace.demo.plan'), status: 'done', detail: t('trace.demo.planDetail') },
+					{ id: 'search', title: t('trace.demo.search'), description: t('trace.demo.searchDone'), status: 'done', icon: 'globe', detail: true, open: true },
+				]"
+			>
+				<snippet name="detail">
+					<pre class="m-0 overflow-x-auto rounded-md bg-ui-panel p-3 text-sm">{t('trace.demo.call')}</pre>
+				</snippet>
+			</UITrace>
+		</DocsPreview>
+		<DocsCode bind:code="code.detail" />
+		<h2 id="links">{t('trace.links.title')}</h2>
+		<p>
+			<DocsText key="trace.links.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UITrace
+				bind:items="destinations"
+				bind:label="t('trace.demo.linksLabel')"
+				on:open="(item) => (opened.value = t('trace.demo.openedStep', { step: item.title }))"
+			/>
+			<p class="docs-status">{opened.value}</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.links" />
+		<h2 id="statuses">{t('trace.statuses.title')}</h2>
+		<p>
+			<DocsText key="trace.statuses.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UITrace
+				bind:items="failing"
+				bind:label="t('trace.demo.pipelineLabel')"
+			/>
+			<UITrace
+				class="mt-6"
+				bind:items="sources"
+				bind:label="t('trace.demo.sourcesLabel')"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.statuses" />
+		<h2 id="accessibility">{t('trace.a11y.title')}</h2>
+		<p>
+			<DocsText key="trace.a11y.text" />
+		</p>
+		<p>
+			<DocsText key="trace.types" />
+		</p>
+	</ComponentPage>
+</template>

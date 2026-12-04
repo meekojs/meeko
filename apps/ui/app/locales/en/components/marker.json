@@ -1,0 +1,44 @@
+{
+	"marker": {
+		"title": "Marker",
+		"description": "A status line or a system note inside a conversation.",
+		"intro": "A status line or a system note between messages: \"Luis joined\", \"Yesterday\", \"Thinking…\". It is the piece of a conversation that belongs to nobody. Its <code>separator</code> variant reuses the recipe of <separator>UISeparator</separator> with a label; for the message of a person, see <message>UIMessage</message>.",
+		"types": "The types <code>UIMarkerProps</code> and <code>MarkerSnippets</code> are exported from <code>@meekojs/ui/runtime</code>.",
+		"usage": {
+			"title": "Usage",
+			"text": "The text is <code>label</code> or the default snippet; the icon is <code>icon</code> (the name of an icon of the package or the <code>d</code> stroke of a 16 by 16 <code>path</code>) or the <code>icon</code> snippet. The icon is decorative, with <code>aria-hidden</code>. The recipe is <code>markerTheme</code> of <code>@meekojs/ui/theme</code> and <code>ui</code> adds classes to its slots: <code>base</code>, <code>icon</code>, <code>label</code> and <code>dots</code>."
+		},
+		"variants": {
+			"title": "Variants",
+			"text": "<code>default</code> is small muted centered text; <code>border</code>, the same text in a row with a border, and <code>separator</code>, the text centered between two lines, the recipe of <separator>UISeparator</separator> with a label. They read the muted text and the border of their context and declare none."
+		},
+		"status": {
+			"title": "Live markers",
+			"text": "With <code>status</code> the marker is a <code>role=\"status\"</code>, a polite live region: when its text changes (the streaming of a reply, \"typing…\") the screen reader announces it without moving the focus. <code>indicator</code> adds three dots or a <spinner>UISpinner</spinner>, hidden from readers and still with <code>prefers-reduced-motion</code>. Without <code>status</code> it is static text without a role: a day separator does not deserve an announcement. Flip the switch to see the text change."
+		},
+		"snippets": {
+			"title": "Your own content",
+			"text": "The default snippet takes text with formatting and the <code>icon</code> snippet an icon of your own, which is hidden from screen readers."
+		},
+		"conversation": {
+			"title": "A conversation",
+			"text": "Markers go between the messages of <message>UIMessage</message> and their <bubble>UIBubble</bubble>: a day separator, a system note and a live marker."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "A static marker is text without a role: it is read in place, like any paragraph. With <code>status</code> it is a <code>role=\"status\"</code> region; for the change to be announced, the region must exist before its text changes, so do not mount it and fill it at the same time. The dots and the icon are decorative. Do not use <code>status</code> on many markers at once or on those that do not change: each one would announce its text."
+		},
+		"demo": {
+			"joined": "Luis Gómez joined the conversation",
+			"renamed": "Ana renamed the group",
+			"yesterday": "Yesterday",
+			"stream": "Reply in progress",
+			"typing": "Ana is typing",
+			"thinking": "Thinking…",
+			"writing": "Writing the reply…",
+			"done": "Reply complete",
+			"unreadBefore": "There are",
+			"unreadStrong": "3 unread messages"
+		}
+	}
+}

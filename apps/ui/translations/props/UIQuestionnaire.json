@@ -1,0 +1,22 @@
+{
+	"items": {
+		"es": "Las preguntas, en el orden en que se hacen.",
+		"en": "The questions, in the order they are asked."
+	},
+	"label": {
+		"es": "Nombre accesible del formulario (`aria-label`); por defecto, el mensaje `questionnaire.label`.",
+		"en": "Accessible name of the form (`aria-label`); by default, the `questionnaire.label` message."
+	},
+	"summary": {
+		"es": "Añade un último paso con el resumen de las respuestas, editables, antes de enviar; `false` por defecto.",
+		"en": "Adds a last step with a summary of the answers, editable, before submitting; `false` by default."
+	},
+	"headingLevel": {
+		"es": "Nivel de los encabezados de las preguntas, de `2` a `6`; `3` por defecto.",
+		"en": "Level of the headings of the questions, from `2` to `6`; `3` by default."
+	},
+	"class": {
+		"es": "Clases adicionales del `<form>`; equivale a `ui.base`.",
+		"en": "Additional classes of the `<form>`; the same as `ui.base`."
+	}
+}

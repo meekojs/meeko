@@ -1,0 +1,180 @@
+<script lang="ts">
+	import { modalEnglishExamples, modalExamples } from '../../utils/examples/modal'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? modalEnglishExamples : modalExamples
+
+	const related = [
+		{ href: '/components/app', label: 'App' },
+		{ href: '/components/drawer', label: 'Drawer' },
+		{ href: '/components/popover', label: 'Popover' },
+	] as const
+
+	const modal = useModal()
+	const result = signal(t('modal.noResult'))
+	const opened = signal(false)
+	const locked = signal(false)
+	const decision = signal(t('modal.confirm.undecided'))
+	async function ask() {
+		try {
+			const accepted = await modal.open<boolean>('ModalConfirm', { message: t('modal.message') })
+			result.value = accepted ? t('modal.accepted') : t('modal.cancelled')
+		} catch {
+			result.value = t('modal.failed')
+		}
+	}
+	async function askConfirm(danger: boolean) {
+		const accepted = await modal.confirm(danger ? { title: t('modal.confirm.deleteTitle'), description: t('modal.confirm.deleteDescription'), confirmLabel: t('modal.confirm.deleteLabel'), color: 'danger' } : { title: t('modal.confirm.publishTitle'), description: t('modal.confirm.publishDescription'), confirmLabel: t('modal.confirm.publishLabel') })
+		decision.value = accepted ? t('modal.confirm.confirmed') : t('modal.confirm.rejected')
+	}
+	const confirmRows = [
+		{ name: 'title', type: 'string', description: t('modal.confirm.titleRow') },
+		{ name: 'description', type: 'string', description: t('modal.confirm.descriptionRow') },
+		{ name: 'confirmLabel / cancelLabel', type: 'string', default: t('modal.confirm.optionsDefault'), description: t('modal.confirm.labels') },
+		{ name: 'color', type: 'primary | secondary | neutral | success | info | warning | danger', default: 'primary', description: t('modal.confirm.color') },
+		{ name: 'size', type: 'sm | md | lg', default: 'sm', description: t('modal.confirm.size') },
+	]
+</script>
+
+<template>
+	<ComponentPage
+		component="UIModal"
+		bind:title="t('modal.title')"
+		bind:description="t('modal.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="modal.intro"
+				bind:links="{ popover: '/components/popover', drawer: '/components/drawer' }"
+			/>
+		</p>
+		<DocsPreview>
+			<UIButton on:click="ask">{t('modal.open')}</UIButton>
+			<UIButton
+				variant="surface"
+				color="neutral"
+				on:click="() => (opened.value = true)"
+			>
+				{t('modal.openDeclarative')}
+			</UIButton>
+			<UIButton
+				variant="surface"
+				color="neutral"
+				on:click="() => (locked.value = true)"
+			>
+				{t('modal.openLocked')}
+			</UIButton>
+		</DocsPreview>
+		<p role="status">{result.value}</p>
+		<UIModal
+			model="opened"
+			bind:title="t('modal.declarativeModal.title')"
+			bind:description="t('modal.declarativeModal.description')"
+		>
+			<UIField
+				id="modal-name"
+				bind:label="t('modal.declarativeModal.name')"
+			>
+				<snippet
+					name="default"
+					params="id, describedBy"
+				>
+					<UIInput
+						bind:placeholder="t('modal.declarativeModal.placeholder')"
+						bind:id="id"
+						bind:describedBy="describedBy"
+					/>
+				</snippet>
+			</UIField>
+			<snippet name="footer">
+				<UIButton on:click="() => (opened.value = false)">{t('modal.declarativeModal.done')}</UIButton>
+			</snippet>
+		</UIModal>
+		<UIModal
+			model="locked"
+			bind:title="t('modal.lockedModal.title')"
+			bind:description="t('modal.lockedModal.description')"
+			bind:closeOnEscape="false"
+			bind:closeOnBackdrop="false"
+			bind:closeButton="false"
+		>
+			<p>{t('modal.lockedModal.body')}</p>
+			<snippet name="footer">
+				<UIButton on:click="() => (locked.value = false)">{t('modal.lockedModal.finish')}</UIButton>
+			</snippet>
+		</UIModal>
+		<h2 id="declarative">{t('modal.declarative.title')}</h2>
+		<p>
+			<DocsText key="modal.declarative.intro" />
+		</p>
+		<DocsCode bind:code="code.modal" />
+		<h2 id="programmatic">{t('modal.programmatic.title')}</h2>
+		<p>
+			<DocsText
+				key="modal.programmatic.intro"
+				bind:links="{ app: '/components/app' }"
+			/>
+		</p>
+		<DocsCode
+			bind:label="t('modal.inComponent')"
+			bind:code="code.modalOpen"
+		/>
+		<DocsCode
+			label="app/components/Modal/Confirm.meeko"
+			bind:code="code.modalInstance"
+		/>
+		<h2 id="confirm">{t('modal.confirm.title')}</h2>
+		<p>
+			<DocsText key="modal.confirm.intro" />
+		</p>
+		<DocsPreview id="confirm-preview">
+			<UIButton
+				id="confirm-neutral"
+				variant="surface"
+				color="neutral"
+				on:click="() => askConfirm(false)"
+			>
+				{t('modal.confirm.publish')}
+			</UIButton>
+			<UIButton
+				id="confirm-danger"
+				color="danger"
+				variant="surface"
+				on:click="() => askConfirm(true)"
+			>
+				{t('modal.confirm.deleteProject')}
+			</UIButton>
+		</DocsPreview>
+		<p
+			id="confirm-status"
+			role="status"
+		>
+			{decision.value}
+		</p>
+		<DocsCode
+			bind:label="t('modal.inComponent')"
+			bind:code="code.modalConfirm"
+		/>
+		<DocsApi
+			bind:caption="t('modal.confirm.options')"
+			bind:rows="confirmRows"
+		/>
+		<h2 id="stack">{t('modal.stack.title')}</h2>
+		<p>
+			<DocsText key="modal.stack.intro" />
+		</p>
+		<p>
+			<DocsText key="modal.stack.snippets" />
+		</p>
+		<h2 id="accessibility">{t('modal.a11y.title')}</h2>
+		<p>
+			<DocsText key="modal.a11y.intro" />
+		</p>
+		<p>
+			<DocsText key="modal.a11y.keyboard" />
+		</p>
+	</ComponentPage>
+</template>

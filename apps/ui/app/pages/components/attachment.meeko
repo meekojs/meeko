@@ -1,0 +1,382 @@
+<script lang="ts">
+	/* eslint-disable meeko/prefer-ui-components -- UIInput no tiene tipo file: el selector de archivos nativo es el que alimenta la demostración. */
+	import { attachmentEnglishExamples as englishExamples, attachmentExamples as examples } from '../../utils/examples/attachment'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const related = [
+		{ href: '/components/item', label: 'Item' },
+		{ href: '/components/icon-button', label: 'IconButton' },
+		{ href: '/components/scroll-area', label: 'ScrollArea' },
+		{ href: '/components/spinner', label: 'Spinner' },
+	] as const
+
+	const groupRows = uiComponentProps[locale].UIAttachmentGroup
+
+	// A picture for a thumbnail: an image of its own, so that the example needs no file.
+	const picture = (from: string, to: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="160" height="120" fill="url(#g)"/><circle cx="118" cy="36" r="14" fill="#ffffff" fill-opacity=".55"/><path d="M0 120 52 62l36 36 24-24 48 46z" fill="#000000" fill-opacity=".22"/></svg>`)}`
+	const coast = picture('#f6a35c', '#3a6ea5')
+	const forest = picture('#7bc47f', '#1f4d3a')
+	const night = picture('#5b4b9a', '#161a3a')
+
+	interface Upload {
+		readonly id: number
+		readonly name: string
+		readonly type: string
+		readonly bytes: number
+		readonly src?: string
+		readonly state: 'uploading' | 'processing' | 'error' | 'done'
+		readonly progress: number
+	}
+
+	// The upload is simulated: a timer moves the progress, the file is processed for a moment and ends. A name with «error»
+	// or «fallo» fails halfway the first time, and its retry goes through.
+	const uploads = signal<readonly Upload[]>([
+		{ id: 1, name: t('attachment.demo.report'), type: 'application/pdf', bytes: 482304, state: 'done', progress: 1 },
+		{ id: 2, name: t('attachment.demo.budget'), type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', bytes: 96256, state: 'done', progress: 1 },
+	])
+	let next = 3
+	const timers = new Map<number, ReturnType<typeof setInterval>>()
+	const settling = new Set<ReturnType<typeof setTimeout>>()
+	const failed = new Set<number>()
+	const objectUrls = new Map<number, string>()
+
+	function patch(id: number, changes: Partial<Upload>): void {
+		uploads.value = uploads.value.map((upload) => (upload.id === id ? { ...upload, ...changes } : upload))
+	}
+
+	function stop(id: number): void {
+		const timer = timers.get(id)
+		if (timer !== undefined) clearInterval(timer)
+		timers.delete(id)
+	}
+
+	function run(id: number): void {
+		stop(id)
+		patch(id, { state: 'uploading', progress: 0 })
+		timers.set(
+			id,
+			setInterval(() => {
+				const upload = uploads.value.find((entry) => entry.id === id)
+				if (!upload) return stop(id)
+				const progress = Math.min(1, upload.progress + 0.1 + Math.random() * 0.12)
+				const doomed = /error|fallo|fail/i.test(upload.name) && !failed.has(id)
+				if (doomed && progress > 0.55) {
+					stop(id)
+					failed.add(id)
+					return patch(id, { state: 'error', progress })
+				}
+				if (progress < 1) return patch(id, { progress })
+				stop(id)
+				patch(id, { state: 'processing', progress: 1 })
+				const timer = setTimeout(() => {
+					settling.delete(timer)
+					patch(id, { state: 'done' })
+				}, 900)
+				settling.add(timer)
+			}, 220),
+		)
+	}
+
+	function add(name: string, type: string, bytes: number, src?: string): void {
+		const id = next++
+		uploads.value = [...uploads.value, { id, name, type, bytes, ...(src ? { src } : {}), state: 'uploading', progress: 0 }]
+		run(id)
+	}
+
+	function choose(event: Event): void {
+		const input = event.currentTarget as HTMLInputElement
+		for (const file of Array.from(input.files ?? [])) {
+			const src = file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined
+			if (src) objectUrls.set(next, src)
+			add(file.name, file.type, file.size, src)
+		}
+		input.value = ''
+	}
+
+	function remove(id: number): void {
+		stop(id)
+		const src = objectUrls.get(id)
+		if (src) URL.revokeObjectURL(src)
+		objectUrls.delete(id)
+		uploads.value = uploads.value.filter((upload) => upload.id !== id)
+	}
+
+	onMounted(() => () => {
+		for (const id of timers.keys()) stop(id)
+		for (const timer of settling) clearTimeout(timer)
+		for (const src of objectUrls.values()) URL.revokeObjectURL(src)
+	})
+
+	const opened = signal('')
+	const removed = signal(false)
+	const photos = [
+		{ name: t('attachment.demo.coastFile'), src: coast, alt: t('attachment.demo.coast') },
+		{ name: t('attachment.demo.forestFile'), src: forest, alt: t('attachment.demo.forest') },
+		{ name: t('attachment.demo.nightFile'), src: night, alt: t('attachment.demo.night') },
+	] as const
+	const scrolling = [
+		{ name: t('attachment.demo.report'), type: 'application/pdf', bytes: 482304 },
+		{ name: t('attachment.demo.budget'), type: '', bytes: 96256 },
+		{ name: t('attachment.demo.trip'), type: 'application/zip', bytes: 18350080 },
+		{ name: t('attachment.demo.audio'), type: 'audio/mpeg', bytes: 4718592 },
+		{ name: 'script.ts', type: 'text/typescript', bytes: 2150 },
+	] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UIAttachment"
+		bind:title="t('attachment.title')"
+		bind:description="t('attachment.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="attachment.intro"
+				bind:links="{ item: '/components/item', iconButton: '/components/icon-button', spinner: '/components/spinner' }"
+			/>
+		</p>
+		<h2 id="usage">{t('attachment.usage.title')}</h2>
+		<p>
+			<DocsText key="attachment.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<label
+				for="attachment-files"
+				class="text-sm font-medium"
+			>
+				{t('attachment.demo.choose')}
+			</label>
+			<input
+				id="attachment-files"
+				type="file"
+				multiple
+				on:change="choose"
+			/>
+			<div class="flex flex-wrap gap-2">
+				<UIButton
+					id="attachment-add-sample"
+					size="sm"
+					variant="outline"
+					color="neutral"
+					on:click="() => add(t('attachment.demo.sampleName'), 'application/pdf', 1258291)"
+				>
+					{t('attachment.demo.addSample')}
+				</UIButton>
+				<UIButton
+					id="attachment-add-failure"
+					size="sm"
+					variant="outline"
+					color="neutral"
+					on:click="() => add(t('attachment.demo.failureName'), 'application/zip', 6710886)"
+				>
+					{t('attachment.demo.addFailure')}
+				</UIButton>
+			</div>
+			<p
+				if:when="uploads.value.length === 0"
+				class="docs-status"
+			>
+				{t('attachment.demo.empty')}
+			</p>
+			<UIAttachmentGroup
+				id="attachment-demo"
+				bind:aria-label="t('attachment.demo.listLabel')"
+			>
+				<UIAttachment
+					each:of="uploads.value"
+					each:as="upload"
+					each:key="upload.id"
+					as="li"
+					removable
+					bind:name="upload.name"
+					bind:type="upload.type"
+					bind:bytes="upload.bytes"
+					bind:src="upload.src"
+					bind:state="upload.state"
+					bind:progress="upload.progress"
+					bind:error="t('attachment.demo.failed')"
+					on:remove="() => remove(upload.id)"
+					on:retry="() => run(upload.id)"
+				/>
+			</UIAttachmentGroup>
+		</DocsPreview>
+		<DocsCode bind:code="code.attachment" />
+		<h2 id="states">{t('attachment.states.title')}</h2>
+		<p>
+			<DocsText key="attachment.states.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIAttachmentGroup bind:aria-label="t('attachment.demo.statesLabel')">
+				<UIAttachment
+					as="li"
+					type="application/pdf"
+					bind:name="t('attachment.demo.report')"
+					bind:bytes="482304"
+				/>
+				<UIAttachment
+					as="li"
+					removable
+					state="uploading"
+					bind:name="t('attachment.demo.trip')"
+					bind:bytes="18350080"
+					bind:progress="0.45"
+				/>
+				<UIAttachment
+					as="li"
+					removable
+					state="uploading"
+					bind:name="t('attachment.demo.interview')"
+					bind:bytes="73400320"
+				/>
+				<UIAttachment
+					as="li"
+					state="processing"
+					bind:name="t('attachment.demo.slides')"
+					bind:bytes="3355443"
+				/>
+				<UIAttachment
+					as="li"
+					removable
+					name="datos.csv"
+					state="error"
+					bind:bytes="215040"
+					bind:error="t('attachment.demo.unreachable')"
+				/>
+				<UIAttachment
+					as="li"
+					name="logo.png"
+					state="done"
+					bind:bytes="18432"
+				/>
+			</UIAttachmentGroup>
+		</DocsPreview>
+		<DocsCode bind:code="code.states" />
+		<h2 id="card">{t('attachment.card.title')}</h2>
+		<p>
+			<DocsText key="attachment.card.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIAttachmentGroup
+				layout="grid"
+				bind:aria-label="t('attachment.demo.imagesLabel')"
+			>
+				<UIAttachment
+					each:of="photos"
+					each:as="photo"
+					each:key="photo.name"
+					as="li"
+					orientation="card"
+					removable
+					bind:name="photo.name"
+					bind:src="photo.src"
+					bind:alt="photo.alt"
+					bind:bytes="1204000"
+				/>
+				<UIAttachment
+					as="li"
+					orientation="card"
+					type="application/pdf"
+					state="uploading"
+					bind:name="t('attachment.demo.report')"
+					bind:bytes="482304"
+					bind:progress="0.6"
+				/>
+			</UIAttachmentGroup>
+			<UIAttachmentGroup
+				layout="list"
+				bind:aria-label="t('attachment.demo.smallLabel')"
+			>
+				<UIAttachment
+					as="li"
+					size="sm"
+					bind:name="t('attachment.demo.meeting')"
+					bind:bytes="2150"
+				/>
+			</UIAttachmentGroup>
+		</DocsPreview>
+		<DocsCode bind:code="code.card" />
+		<h2 id="actions">{t('attachment.actions.title')}</h2>
+		<p>
+			<DocsText key="attachment.actions.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIAttachmentGroup bind:aria-label="t('attachment.demo.actionsLabel')">
+				<UIAttachment
+					as="li"
+					name="manual.pdf"
+					type="application/pdf"
+					downloadHref="data:text/plain;charset=utf-8,Meeko"
+					bind:href="i18n.localePath('/components/item')"
+					bind:bytes="482304"
+				/>
+				<UIAttachment
+					as="li"
+					openable
+					removable
+					bind:name="t('attachment.demo.budget')"
+					bind:bytes="96256"
+					on:open="() => (opened.value = t('attachment.demo.opened'))"
+					on:remove="() => (removed.value = true)"
+				/>
+				<UIAttachment
+					as="li"
+					removable
+					bind:name="t('attachment.demo.notes')"
+					bind:bytes="2150"
+					bind:removeLabel="t('attachment.demo.discard')"
+				>
+					<snippet name="actions">
+						<UIIconButton
+							size="sm"
+							icon="globe"
+							bind:tooltip="false"
+							bind:label="t('attachment.demo.share')"
+						/>
+					</snippet>
+				</UIAttachment>
+			</UIAttachmentGroup>
+			<p class="docs-status">{removed.value ? t('attachment.demo.removed') : opened.value}</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.actions" />
+		<h2 id="group">{t('attachment.group.title')}</h2>
+		<p>
+			<DocsText
+				key="attachment.group.text"
+				bind:links="{ scrollArea: '/components/scroll-area' }"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<UIAttachmentGroup
+				layout="scroll"
+				bind:aria-label="t('attachment.demo.scrollLabel')"
+			>
+				<UIAttachment
+					each:of="scrolling"
+					each:as="file"
+					each:key="file.name"
+					as="li"
+					removable
+					bind:name="file.name"
+					bind:type="file.type"
+					bind:bytes="file.bytes"
+				/>
+			</UIAttachmentGroup>
+		</DocsPreview>
+		<DocsCode bind:code="code.group" />
+		<DocsApi
+			bind:caption="t('componentPage.apiCaption', { name: 'UIAttachmentGroup' })"
+			bind:rows="groupRows"
+		/>
+		<h2 id="accessibility">{t('attachment.a11y.title')}</h2>
+		<p>
+			<DocsText key="attachment.a11y.text" />
+		</p>
+		<p>
+			<DocsText key="attachment.types" />
+		</p>
+	</ComponentPage>
+</template>

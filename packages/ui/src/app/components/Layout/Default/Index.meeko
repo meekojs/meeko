@@ -5,16 +5,17 @@
 
 	import { uiTheme } from '../../../utils/defaults'
 	import { uiMessages } from '../../../utils/messages'
-	import { layoutDefaultTheme } from './theme'
+	import { belowHeader, layoutDefaultTheme } from './theme'
 
 	const { mainId = 'contenido', mainLang, skipLabel, ui: ownUi, class: ownClass, ...rest } = defineProps<UILayoutDefaultProps>()
 
 	const theme = uiTheme('layoutDefault', () => ({ class: ownClass, ui: ownUi }))
 
-	const snippets = defineSnippets<{ header?: []; default: []; footer?: [] }>()
+	const snippets = defineSnippets<{ header?: []; sidebar?: []; default: []; footer?: [] }>()
 
 	const text = uiMessages().page
 	const classes = layoutDefaultTheme()
+	const body = (): string => classes.body({ class: [snippets.header ? belowHeader : undefined, theme.ui.body] })
 </script>
 
 <template>
@@ -34,7 +35,22 @@
 		>
 			<render snippet="snippets.header" />
 		</div>
+		<div
+			if:when="snippets.sidebar"
+			bind:class="body()"
+		>
+			<render snippet="snippets.sidebar" />
+			<main
+				tabindex="-1"
+				bind:class="classes.main({ class: theme.ui.main })"
+				bind:id="mainId"
+				bind:lang="mainLang"
+			>
+				<render snippet="snippets.default" />
+			</main>
+		</div>
 		<main
+			if:when="!snippets.sidebar"
 			tabindex="-1"
 			bind:class="classes.main({ class: theme.ui.main })"
 			bind:id="mainId"

@@ -15,14 +15,14 @@ import { prepareFrameworkTypes } from '../../meeko/dist/framework/check-project.
 import { createRoot, provide } from '../../meeko/dist/index.js'
 import { readComponent, relink } from './helpers/ui-source.mjs'
 
-const components = ['Field', 'Input', 'Textarea', 'Checkbox', 'Switch', 'RadioGroup', 'SegmentedControl', 'Slider']
+const components = ['Field', 'Input', 'Textarea', 'Checkbox', 'Switch', 'RadioGroup', 'SegmentedControl', 'Slider', 'InputOTP']
 
 const script = `
 import { signal } from "@meekojs/meeko"
 import { useForm } from "@meekojs/meeko/framework"
 const form = useForm({
 	action: '/api/profile',
-	initial: { email: '', bio: '', terms: false as boolean | undefined, news: false, plan: 'free', period: '7', volume: 5 },
+	initial: { email: '', bio: '', terms: false as boolean | undefined, news: false, plan: 'free', period: '7', volume: 5, code: '' },
 	submit: () => undefined,
 })
 const explicit = signal('')
@@ -34,8 +34,8 @@ const flash = {
 	ok: false,
 	code: 'INVALID_BODY',
 	status: 400,
-	issues: ['email', 'bio', 'terms', 'news', 'plan', 'period', 'volume'].map((path) => ({ path, message: `Revisa ${path}.` })),
-	values: { email: 'ana@example.com', bio: 'Hola', terms: true, news: true, plan: 'pro', period: '30', volume: 8 },
+	issues: ['email', 'bio', 'terms', 'news', 'plan', 'period', 'volume', 'code'].map((path) => ({ path, message: `Revisa ${path}.` })),
+	values: { email: 'ana@example.com', bio: 'Hola', terms: true, news: true, plan: 'pro', period: '30', volume: 8, code: '123456' },
 }
 
 /** Compiles the real components and a page that uses them, and renders it in SSR with the flash of a native form. */
@@ -112,6 +112,26 @@ test('SSR: <UIField> with `id` and `error` keeps them over the field', async (co
 	assert.equal(attribute(tag(field, /<label/), 'for'), 'mine')
 	assert.match(field, /<p[^>]*id="mine-error"[^>]*>\s*Mío\.\s*<\/p>/)
 	assert.doesNotMatch(field, /Revisa email/)
+})
+
+test('SSR: <UIInputOTP> takes its value, id, name and error from the field, inside <UIField>', async (context) => {
+	const html = await render(context, `<section id="field"><UIField bind:field="form.field('code')" label="Código"><snippet name="default" params="id, describedBy"><UIInputOTP bind:field="form.field('code')" /></snippet></UIField></section>` + `<section id="explicit"><UIInputOTP id="own" name="own-name" describedBy="own-help" model:value="explicit" bind:field="form.field('code')" /></section>`)
+	const field = section(html, 'field')
+	const input = tag(field, /<input/)
+	const id = attribute(input, 'id')
+	assert.match(id, /-code$/, "the id of form.field('code')")
+	assert.equal(attribute(tag(field, /<label/), 'for'), id, 'the label names the real input')
+	assert.equal(attribute(input, 'name'), 'code', 'the input is what the native form submits')
+	assert.equal(attribute(input, 'value'), '123456', "the field's signal, not the model")
+	assert.equal(attribute(input, 'aria-invalid'), 'true')
+	assert.equal(attribute(input, 'aria-describedby'), `${id}-error`)
+	assert.match(field, /<span[^>]*data-otp-slot[^>]*class="[^"]*\bborder-ui-invalid\b/, 'the boxes show the error too')
+	assert.match(field, new RegExp(`<p[^>]*id="${id}-error"[^>]*>\\s*Revisa code\\.\\s*</p>`))
+	const explicit = tag(section(html, 'explicit'), /<input/)
+	assert.equal(attribute(explicit, 'id'), 'own')
+	assert.equal(attribute(explicit, 'name'), 'own-name')
+	assert.equal(attribute(explicit, 'aria-describedby'), 'own-help')
+	assert.equal(attribute(explicit, 'value'), '123456')
 })
 
 test('SSR: the textarea, the checkbox, the switch and the slider take their value and their attributes from the field', async (context) => {
@@ -211,7 +231,7 @@ async function createApp(context, pages) {
 
 const formScript = `<script lang="ts">
 	const form = useForm({
-		initial: { email: '', bio: '', terms: undefined as boolean | undefined, news: false, plan: 'free' as 'free' | 'pro', period: '7', volume: 5 },
+		initial: { email: '', bio: '', terms: undefined as boolean | undefined, news: false, plan: 'free' as 'free' | 'pro', period: '7', volume: 5, code: '' },
 		submit: (values) => values,
 	})
 </script>
@@ -226,8 +246,9 @@ test('meeko check: every form component takes `form.field` of its type, and <UIF
 		`<UIRadioGroup legend="Plan" bind:field="form.field('plan')" bind:options="[{ value: 'free', label: 'Gratis' }]" />`,
 		`<UISegmentedControl legend="Periodo" bind:field="form.field('period')" bind:options="[{ value: '7', label: '7 días' }]" />`,
 		`<UISlider label="Volumen" bind:field="form.field('volume')" />`,
+		`<UIInputOTP bind:field="form.field('code')" />`,
 	]
-	const invalid = [`<UIInput bind:field="form.field('volume')" />`, `<UIField label="Sin control" />`, `<UICheckbox label="Acepto" bind:field="form.field('email')" />`]
+	const invalid = [`<UIInput bind:field="form.field('volume')" />`, `<UIField label="Sin control" />`, `<UICheckbox label="Acepto" bind:field="form.field('email')" />`, `<UIInputOTP bind:field="form.field('volume')" />`]
 	const root = await createApp(context, {
 		'app/pages/index.meeko': `${formScript}<template>\n${valid.map((line) => `\t${line}`).join('\n')}\n</template>\n`,
 		'app/pages/invalid.meeko': `${formScript}<template>\n${invalid.map((line) => `\t${line}`).join('\n')}\n</template>\n`,

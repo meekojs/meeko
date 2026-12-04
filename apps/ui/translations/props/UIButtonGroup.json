@@ -1,0 +1,22 @@
+{
+	"label": {
+		"es": "Nombre accesible del grupo: su `aria-label`.",
+		"en": "Accessible name of the group: its `aria-label`."
+	},
+	"labelledBy": {
+		"es": "`id` de un título visible que nombra al grupo: su `aria-labelledby`.",
+		"en": "`id` of a visible title that names the group: its `aria-labelledby`."
+	},
+	"orientation": {
+		"es": "Dirección: `horizontal` (por defecto) o `vertical`.",
+		"en": "Direction: `horizontal` (the default) or `vertical`."
+	},
+	"divided": {
+		"es": "Dibuja una línea entre los hijos que no tienen borde propio (`solid`, `soft`, `subtle`, `ghost`).",
+		"en": "Draws a line between the children that have no border of their own (`solid`, `soft`, `subtle`, `ghost`)."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz, fusionadas tras las de la receta: ganan en un conflicto.",
+		"en": "Additional classes of the root element, merged after those of the recipe: they win in a conflict."
+	}
+}

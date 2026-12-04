@@ -1,0 +1,273 @@
+<script lang="ts">
+	// <UISidebar>: the panel of an application shell. Wide, it is a column that stays under its header and scrolls by
+	// itself; folded, it is a rail of icons or nothing, and only its width changes, so the state is a class and the
+	// server paints it right. Below the `sidebar` breakpoint the same groups go into a <UIDrawer>, which a native
+	// `command` opens without JavaScript. The folded state may live in a cookie (`persist`) that the server reads.
+	import { computed, effect, onMounted, useId } from '@meekojs/meeko'
+
+	import type { UISidebarProps, UISidebarSnippets } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { icons } from '../../utils/icons'
+	import { uiMessages } from '../../utils/messages'
+	import { buttonTheme } from '../Button/theme'
+	import { customSurface } from '../Card/theme'
+	import * as Drawer from '../Drawer/Index.meeko'
+	import * as Icon from '../internal/Icon.meeko'
+	import * as SidebarGroups from '../internal/SidebarGroups.meeko'
+	import { sidebarTheme } from './theme'
+
+	const props = defineProps<UISidebarProps>({ side: 'start', collapsible: 'icon' })
+
+	const theme = uiTheme('sidebar', () => props)
+
+	const collapsed = defineModel<boolean>('collapsed', { default: false })
+
+	const open = defineModel<boolean>('open', { default: false })
+
+	const snippets = defineSnippets<UISidebarSnippets>()
+
+	const generated = useId()
+	const text = uiMessages().sidebar
+
+	const panelId = (): string => props.id ?? generated
+	/** Folded for what it looks like: a sidebar that does not fold is never folded, whatever its model says. */
+	const folded = computed(() => collapsed.value && props.collapsible !== 'none')
+	const rail = computed(() => folded.value && props.collapsible === 'icon')
+	const classes = computed(() => sidebarTheme({ side: props.side, collapsed: folded.value, collapsible: props.collapsible }))
+	const label = computed(() => props.label ?? text.label)
+	const toggleLabel = computed(() => (folded.value ? (props.expandLabel ?? text.expand) : (props.collapseLabel ?? text.collapse)))
+	const custom = (): string | undefined => (props.surface ? customSurface : undefined)
+
+	// The shortcut: `true` is Ctrl or Cmd + B, a letter is Ctrl or Cmd + that letter.
+	const shortcutKey = computed(() => (props.shortcut === true ? 'b' : typeof props.shortcut === 'string' && props.shortcut !== '' ? props.shortcut.toLowerCase() : undefined))
+	const keyShortcuts = computed(() => (shortcutKey.value ? 'Control+' + shortcutKey.value.toUpperCase() + ' Meta+' + shortcutKey.value.toUpperCase() : undefined))
+
+	// The panel of the wide screens is `max-sidebar:hidden`: whether it is shown says which of the two modes the window is
+	// in, with the breakpoint that the stylesheet has and without a copy of it here.
+	const panel = useElementRef('panel')
+
+	const isWide = (): boolean => {
+		const element = panel.value
+		return element ? getComputedStyle(element).display !== 'none' : false
+	}
+
+	function toggle(): void {
+		if (props.collapsible !== 'none') collapsed.value = !collapsed.value
+	}
+	const collapse = (): void => {
+		if (props.collapsible !== 'none') collapsed.value = true
+	}
+	const expand = (): void => {
+		collapsed.value = false
+	}
+
+	/** The cookie of `persist`: its name, or nothing. */
+	const cookieName = computed(() => (props.persist === true ? 'ui-sidebar' : typeof props.persist === 'string' && props.persist !== '' ? props.persist : undefined))
+
+	function readCookie(name: string): string | undefined {
+		const prefix = encodeURIComponent(name) + '='
+		for (const part of document.cookie.split('; ')) if (part.startsWith(prefix)) return decodeURIComponent(part.slice(prefix.length))
+		return undefined
+	}
+
+	onMounted(() => {
+		const name = cookieName.value
+		// A server that did not read the cookie painted the default state: what the reader chose is applied now.
+		const stored = name ? readCookie(name) : undefined
+		if (stored === 'collapsed' || stored === 'expanded') collapsed.value = stored === 'collapsed'
+		let first = true
+		return effect(() => {
+			const value = collapsed.value
+			const current = cookieName.value
+			if (first) {
+				first = false
+				return
+			}
+			if (current) document.cookie = encodeURIComponent(current) + '=' + (value ? 'collapsed' : 'expanded') + '; path=/; max-age=31536000; SameSite=Lax'
+		})
+	})
+
+	onMounted(() => {
+		// The drawer is a modal: if the window grows past the breakpoint with it open, it would hold the page without being seen.
+		const grew = (): void => {
+			if (open.value && isWide()) open.value = false
+		}
+		addEventListener('resize', grew)
+		return () => removeEventListener('resize', grew)
+	})
+
+	onMounted(() =>
+		effect(() => {
+			const key = shortcutKey.value
+			if (!key) return
+			const press = (event: KeyboardEvent): void => {
+				if (event.defaultPrevented || event.altKey || event.shiftKey || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== key) return
+				// A rich editor uses the keys of its own: the shortcut waits outside of it.
+				if (event.target instanceof HTMLElement && event.target.isContentEditable) return
+				event.preventDefault()
+				if (isWide()) toggle()
+				else open.value = !open.value
+			}
+			document.addEventListener('keydown', press)
+			return () => document.removeEventListener('keydown', press)
+		}),
+	)
+
+	// The button of the bar of the narrow screens: a ghost button with the icon of the menu.
+	const triggerClass = (): string => buttonTheme({ variant: 'ghost', color: 'neutral', size: 'md', iconOnly: true })
+
+	defineExpose({ toggle, collapse, expand })
+</script>
+
+<template>
+	<div
+		bind:class="classes.value.base({ class: [custom(), theme.ui.base, theme.class] })"
+		bind:style="props.surface ? '--ui-surface-source: ' + props.surface : undefined"
+		bind:data-state="folded.value ? 'collapsed' : 'expanded'"
+		bind:data-side="props.side"
+		bind:data-collapsible="props.collapsible"
+	>
+		<div
+			ref:panel
+			bind:id="panelId()"
+			bind:class="classes.value.panel({ class: theme.ui.panel })"
+		>
+			<div bind:class="classes.value.header({ class: theme.ui.header })">
+				<div
+					if:when="snippets.header"
+					bind:class="classes.value.heading({ class: theme.ui.heading })"
+				>
+					<render
+						snippet="snippets.header"
+						args="folded.value"
+					/>
+				</div>
+				<button
+					if:when="props.collapsible !== 'none'"
+					type="button"
+					bind:class="classes.value.toggle({ class: theme.ui.toggle })"
+					bind:aria-label="toggleLabel.value"
+					bind:aria-expanded="folded.value ? 'false' : 'true'"
+					bind:aria-controls="panelId()"
+					bind:aria-keyshortcuts="keyShortcuts.value"
+					on:click="toggle"
+				>
+					<Icon bind:path="icons.panelStart" />
+				</button>
+			</div>
+			<div bind:class="classes.value.body({ class: theme.ui.body })">
+				<nav
+					bind:aria-label="label.value"
+					bind:class="classes.value.nav({ class: theme.ui.nav })"
+				>
+					<SidebarGroups
+						bind:groups="props.groups ?? []"
+						bind:current="props.current"
+						bind:rail="rail.value"
+						bind:side="props.side"
+						bind:ui="theme.ui"
+					>
+						<snippet
+							if:when="snippets.item"
+							name="item"
+							params="item, current"
+						>
+							<render
+								snippet="snippets.item"
+								args="item, current"
+							/>
+						</snippet>
+					</SidebarGroups>
+				</nav>
+				<render
+					if:when="snippets.default"
+					snippet="snippets.default"
+					args="folded.value"
+				/>
+			</div>
+			<div
+				if:when="snippets.footer"
+				bind:class="classes.value.footer({ class: theme.ui.footer })"
+			>
+				<render
+					snippet="snippets.footer"
+					args="folded.value"
+				/>
+			</div>
+		</div>
+		<div bind:class="classes.value.bar({ class: theme.ui.bar })">
+			<Drawer
+				model="open"
+				bind:id="panelId() + '-drawer'"
+				bind:title="props.title ?? label.value"
+				bind:side="props.side"
+				bind:surface="props.surface"
+			>
+				<snippet
+					name="trigger"
+					params="id"
+				>
+					<render
+						if:when="snippets.trigger"
+						snippet="snippets.trigger"
+						args="id"
+					/>
+					<button
+						if:when="!snippets.trigger"
+						type="button"
+						command="show-modal"
+						aria-haspopup="dialog"
+						bind:commandfor="id"
+						bind:aria-label="props.openLabel ?? text.open"
+						bind:class="triggerClass()"
+						on:click="() => (open.value = true)"
+					>
+						<Icon bind:path="icons.menu" />
+					</button>
+				</snippet>
+				<snippet
+					if:when="snippets.footer"
+					name="footer"
+				>
+					<render
+						snippet="snippets.footer"
+						args="false"
+					/>
+				</snippet>
+				<render
+					if:when="snippets.header"
+					snippet="snippets.header"
+					args="false"
+				/>
+				<nav
+					bind:aria-label="label.value"
+					bind:class="classes.value.nav({ class: ['p-0', theme.ui.nav] })"
+				>
+					<SidebarGroups
+						bind:groups="props.groups ?? []"
+						bind:current="props.current"
+						bind:side="props.side"
+						bind:ui="theme.ui"
+					>
+						<snippet
+							if:when="snippets.item"
+							name="item"
+							params="item, current"
+						>
+							<render
+								snippet="snippets.item"
+								args="item, current"
+							/>
+						</snippet>
+					</SidebarGroups>
+				</nav>
+				<render
+					if:when="snippets.default"
+					snippet="snippets.default"
+					args="false"
+				/>
+			</Drawer>
+		</div>
+	</div>
+</template>

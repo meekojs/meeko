@@ -1,0 +1,42 @@
+{
+	"variant": {
+		"es": "Tratamiento visual: `solid`, `soft`, `surface`, `outline`, `subtle`, `ghost` o `link`; `\"ghost\"` por defecto.",
+		"en": "Visual treatment: `solid`, `soft`, `surface`, `outline`, `subtle`, `ghost` or `link`; `\"ghost\"` by default."
+	},
+	"color": {
+		"es": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`, el acento de la superficie en la que está; `\"neutral\"` por defecto. Pulsado, un conmutador neutro toma el acento de su superficie.",
+		"en": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` or `auto`, the accent of the surface it is on; `\"neutral\"` by default. Pressed, a neutral toggle takes the accent of its surface."
+	},
+	"size": {
+		"es": "Tamaño del control, de `xs` a `xl`; `\"md\"` por defecto.",
+		"en": "Size of the control, from `xs` to `xl`; `\"md\"` by default."
+	},
+	"radius": {
+		"es": "Radio del contorno, de `none` a `full`; `\"md\"` por defecto.",
+		"en": "Radius of the outline, from `none` to `full`; `\"md\"` by default."
+	},
+	"width": {
+		"es": "Ancho: `auto` (el de su contenido) o `full` (el de su contenedor).",
+		"en": "Width: `auto` (its content) or `full` (its container)."
+	},
+	"elevation": {
+		"es": "Sombra, de `none` a `2xl`.",
+		"en": "Shadow, from `none` to `2xl`."
+	},
+	"disabled": {
+		"es": "Desactiva el botón: no recibe foco ni clics y no cambia.",
+		"en": "Disables the button: it takes no focus or clicks and does not change."
+	},
+	"class": {
+		"es": "Clases adicionales del botón, fusionadas tras las de la receta: ganan en un conflicto.",
+		"en": "Additional classes of the button, merged after those of the recipe: they win in a conflict."
+	},
+	"iconOnly": {
+		"es": "Contenido sólo de icono: un cuadrado del alto de su tamaño, que requiere un nombre accesible (`ariaLabel`).",
+		"en": "Icon-only content: a square as tall as its size, which needs an accessible name (`ariaLabel`)."
+	},
+	"ariaLabel": {
+		"es": "Nombre accesible; obligatorio con `iconOnly`, y sin él, el texto del botón.",
+		"en": "Accessible name; required with `iconOnly`, and without it, the text of the button."
+	}
+}

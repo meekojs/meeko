@@ -1,0 +1,148 @@
+<script lang="ts">
+	import { inputOtpEnglishExamples as englishExamples, inputOtpExamples as examples } from '../../utils/examples/input-otp'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const related = [
+		{ href: '/components/input', label: 'Input' },
+		{ href: '/components/field', label: 'Field' },
+		{ href: '/components/input-group', label: 'InputGroup' },
+		{ href: '/components/button', label: 'Button' },
+	] as const
+
+	const basic = signal('')
+	const done = signal('')
+	const split = signal('')
+	const letters = signal('')
+
+	function finish(value: string) {
+		done.value = value
+	}
+
+	const secret = '482915'
+	const checked = signal('')
+	const failed = signal(false)
+	const verified = signal(false)
+	function verify(value: string) {
+		failed.value = value !== secret
+		verified.value = value === secret
+	}
+	function retry() {
+		checked.value = ''
+		failed.value = false
+		verified.value = false
+	}
+</script>
+
+<template>
+	<ComponentPage
+		component="UIInputOTP"
+		bind:title="t('inputOtp.title')"
+		bind:description="t('inputOtp.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText key="inputOtp.intro" />
+		</p>
+		<h2 id="usage">{t('inputOtp.usage.title')}</h2>
+		<p>
+			<DocsText key="inputOtp.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIInputOTP
+				name="code"
+				model:value="basic"
+				bind:aria-label="t('inputOtp.demo.label')"
+				on:complete="finish"
+			/>
+			<p
+				id="otp-status"
+				class="docs-status"
+				role="status"
+			>
+				{done.value === '' ? t('inputOtp.usage.waiting') : t('inputOtp.usage.complete', { value: done.value })}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.otp" />
+		<h2 id="groups">{t('inputOtp.groups.title')}</h2>
+		<p>
+			<DocsText key="inputOtp.groups.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIInputOTP
+				model:value="split"
+				bind:groups="[3, 3]"
+				bind:aria-label="t('inputOtp.demo.label')"
+			/>
+			<UIInputOTP
+				type="alphanumeric"
+				size="sm"
+				model:value="letters"
+				bind:length="8"
+				bind:groups="[4, 4]"
+				bind:aria-label="t('inputOtp.demo.licence')"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.groups" />
+		<h2 id="field">{t('inputOtp.field.title')}</h2>
+		<p>
+			<DocsText
+				key="inputOtp.field.text"
+				bind:links="{ field: '/components/field' }"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<UIField
+				id="otp-check"
+				bind:label="t('inputOtp.demo.field')"
+				bind:description="t('inputOtp.demo.hint')"
+				bind:error="failed.value ? t('inputOtp.demo.wrong') : undefined"
+			>
+				<snippet
+					name="default"
+					params="id, describedBy"
+				>
+					<UIInputOTP
+						model:value="checked"
+						bind:groups="[3, 3]"
+						bind:id="id"
+						bind:describedBy="describedBy"
+						bind:invalid="failed.value"
+						on:complete="verify"
+					/>
+				</snippet>
+			</UIField>
+			<p
+				if:when="verified.value"
+				id="otp-verified"
+				class="docs-status"
+				role="status"
+			>
+				{t('inputOtp.demo.verified')}
+			</p>
+			<div class="docs-actions">
+				<UIButton
+					variant="outline"
+					on:click="retry"
+				>
+					{t('inputOtp.demo.retry')}
+				</UIButton>
+			</div>
+		</DocsPreview>
+		<DocsCode bind:code="code.field" />
+		<h2 id="use-form">{t('inputOtp.useForm.title')}</h2>
+		<p>
+			<DocsText key="inputOtp.useForm.text" />
+		</p>
+		<DocsCode bind:code="code.useForm" />
+		<h2 id="accessibility">{t('inputOtp.a11y.title')}</h2>
+		<p>
+			<DocsText key="inputOtp.a11y.text" />
+		</p>
+		<p>
+			<DocsText key="inputOtp.types" />
+		</p>
+	</ComponentPage>
+</template>

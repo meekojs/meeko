@@ -426,6 +426,28 @@ export interface MeekoModuleContext {
 	/** Registers a declaration in .meeko/types/modules; removed when the module is disabled. */
 	addTypeTemplate(filename: string, contents: string): void
 	/**
+	 * Declara archivos o carpetas que el `setup` lee además de `meeko.config.ts`, como los catálogos
+	 * de `@meekojs/i18n`. Cuando uno cambia, se crea o se borra con `meeko dev` en marcha, dev vuelve a
+	 * ejecutar los módulos, reescribe sus declaraciones de `addTypeTemplate` en `.meeko/types/modules`
+	 * y reconstruye la aplicación antes de recargar la página. Una ruta relativa se resuelve desde
+	 * `rootDir`; una carpeta se vigila entera. No acepta globs ni una carpeta que contenga el proyecto
+	 * (su raíz o una superior), que haría recorrer `node_modules` o el disco. `meeko check` y
+	 * `meeko build` ignoran la lista: ya ejecutan los módulos con los archivos del momento.
+	 *
+	 * Los plugins de Vite del módulo (`addVitePlugin`) siguen siendo los del arranque: que lean el
+	 * archivo en `load`, no en `setup`, para servir su contenido nuevo.
+	 *
+	 * @since 1.15.0
+	 * @example
+	 * ```ts
+	 * const file = join(meeko.rootDir, "keys.json");
+	 * const keys = JSON.parse(readFileSync(file, "utf8"));
+	 * meeko.addTypeTemplate("keys.d.ts", `export type Key = ${keys.map((key) => JSON.stringify(key)).join(" | ")};\n`);
+	 * meeko.addWatchFile(file);
+	 * ```
+	 */
+	addWatchFile(file: string | URL | readonly (string | URL)[]): void
+	/**
 	 * Añade entradas al `<head>` de todos los documentos (`document.head`). Los arrays se concatenan
 	 * en el orden de los módulos; `title` y `titleTemplate` se quedan con el último valor, y
 	 * `document.head` de `meeko.config.ts` se aplica al final. Como en `document.head`,

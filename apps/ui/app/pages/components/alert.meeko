@@ -1,0 +1,85 @@
+<script lang="ts">
+	import { alertEnglishExamples, alertExamples } from '../../utils/examples/alert'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? alertEnglishExamples : alertExamples
+	const dismissed = signal(false)
+	const related = [
+		{ href: '/components/toast', label: 'Toast' },
+		{ href: '/components/empty', label: 'Empty' },
+		{ href: '/components/button', label: 'Button' },
+	] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UIAlert"
+		bind:title="t('alert.title')"
+		bind:description="t('alert.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText key="alert.intro" />
+		</p>
+		<h2 id="usage">{t('alert.usage.title')}</h2>
+		<DocsPreview layout="stack">
+			<UIAlert
+				color="info"
+				bind:title="t('alert.infoTitle')"
+				bind:description="t('alert.infoText')"
+			/>
+			<UIAlert
+				color="success"
+				bind:title="t('alert.successTitle')"
+				bind:description="t('alert.successText')"
+			/>
+			<UIAlert
+				color="warning"
+				bind:title="t('alert.warningTitle')"
+				bind:description="t('alert.warningText')"
+			/>
+			<UIAlert
+				if:when="!dismissed.value"
+				color="danger"
+				dismiss
+				bind:title="t('alert.dangerTitle')"
+				bind:description="t('alert.dangerText')"
+				on:dismiss="() => (dismissed.value = true)"
+			>
+				<snippet name="actions">
+					<UIButton
+						size="sm"
+						variant="outline"
+						color="neutral"
+					>
+						{t('alert.retry')}
+					</UIButton>
+				</snippet>
+			</UIAlert>
+			<UIButton
+				if:when="dismissed.value"
+				variant="outline"
+				color="neutral"
+				on:click="() => (dismissed.value = false)"
+			>
+				{t('alert.show')}
+			</UIButton>
+		</DocsPreview>
+		<DocsCode bind:code="code.alert" />
+		<p>
+			<DocsText key="alert.snippets" />
+		</p>
+		<p>
+			<DocsText
+				key="alert.messages"
+				bind:links="{ theming: '/theming' }"
+			/>
+		</p>
+		<h2 id="accessibility">{t('alert.a11y.title')}</h2>
+		<p>
+			<DocsText key="alert.a11y.text" />
+		</p>
+	</ComponentPage>
+</template>

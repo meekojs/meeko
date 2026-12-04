@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url'
 import * as v from 'valibot'
 
 import { fromLocalInput, toLocalInput } from '../app/utils/moderation'
-import { moderationTask, readModeration, removeAnnouncement, removeRule, saveAnnouncement, saveRule, switchAnnouncement } from '../server/dashboard/moderation'
+import { moderationTask, readModeration, removeAnnouncement, removeRule, saveAnnouncement, saveRule, suggestPage, switchAnnouncement } from '../server/dashboard/moderation'
 import { announcementActiveInput, moderationIdInput, saveAnnouncementInput, saveRuleInput } from '../shared/schemas/moderation'
 
 const app = fileURLToPath(new URL('../', import.meta.url))
@@ -49,6 +49,16 @@ describe('moderation inputs', () => {
 		assert.equal(v.safeParse(saveAnnouncementInput, { ...base, startsAt: '2026-11-02T10:00:00.000Z', endsAt: '2026-11-01T10:00:00.000Z' }).success, false)
 		assert.equal(v.safeParse(saveAnnouncementInput, { ...base, id: 3 }).success, false, 'a change names the version it read')
 		assert.equal(v.safeParse(saveAnnouncementInput, { ...base, id: 3, version: 1 }).success, true)
+	})
+
+	test('a renamed page of the ui web suggests the page that replaced it, only while the web has it', () => {
+		const known = new Set(['/', '/components', '/components/badge', '/components/button'])
+		assert.equal(suggestPage('ui', '/badges', known), '/components/badge')
+		assert.equal(suggestPage('ui', '/buttons', known), '/components/button')
+		assert.equal(suggestPage('ui', '/forms', known), '/components', 'a group that split points to the index')
+		assert.equal(suggestPage('ui', '/cards', known), null, 'the replacement is not a page of the web')
+		assert.equal(suggestPage('ui', '/nope', known), null)
+		assert.equal(suggestPage('site', '/buttons', known), null, 'only the ui web was reorganized')
 	})
 
 	test('the dates of the form round-trip through the browser time', () => {
@@ -233,5 +243,30 @@ describe('moderation of the dashboard', { skip: url ? false : 'DATABASE_URL is n
 		} finally {
 			await missing.end()
 		}
+	})
+
+	test('a rule of a page the web no longer has is marked as gone, with the page that replaced it', async () => {
+		const sources = (paths: readonly string[]) => paths.map((path) => ({ site: 'ui' as const, path, kind: 'page' as const, title: path, file: null, markdown: null }))
+		// The grouped page /badges exists, a rule hides it and then the web changes to one page per component.
+		await importSources(db, sources(['/', '/buttons', '/badges', '/cards']), ['ui'])
+		const old = await moderationTask(() => saveRule(db, { site: 'ui', path: '/badges', action: 'hide', author: 'Ana', id: null, version: null }))
+		const other = await moderationTask(() => saveRule(db, { site: 'ui', path: '/cards', action: 'feature', author: 'Ana', id: null, version: null }))
+		assert.deepEqual([old.gone, old.suggestion, other.gone], [false, null, false])
+		await importSources(db, sources(['/', '/buttons', '/components', '/components/badge']), ['ui'])
+		const view = await readModeration(db, 'ui')
+		const byPath = Object.fromEntries(view.rules.map((rule) => [rule.path, rule]))
+		assert.deepEqual([byPath['/badges']?.gone, byPath['/badges']?.title, byPath['/badges']?.suggestion], [true, null, '/components/badge'])
+		assert.deepEqual([byPath['/cards']?.gone, byPath['/cards']?.suggestion], [true, null], 'no obvious page that the web has')
+		// The rule is still read as it was stored, and it can be deleted.
+		assert.equal(byPath['/badges']?.action, 'hide')
+		// A new rule must name a page the web has now, with a clear refusal; /components/<slug> is valid.
+		await assert.rejects(
+			moderationTask(() => saveRule(db, { site: 'ui', path: '/badges', action: 'hide', author: 'Ana', id: null, version: null })),
+			(error: Error & { code?: string; status?: number }) => error.code === 'UNKNOWN_PAGE' && error.status === 422 && error.message.includes('/badges'),
+		)
+		const fresh = await moderationTask(() => saveRule(db, { site: 'ui', path: '/components/badge', action: 'feature', author: 'Ana', id: null, version: null }))
+		assert.deepEqual([fresh.gone, fresh.title], [false, '/components/badge'])
+		for (const rule of (await readModeration(db, 'ui')).rules) assert.equal((await moderationTask(() => removeRule(db, rule.id, rule.version))).gone, false)
+		assert.deepEqual((await readModeration(db, 'ui')).rules, [])
 	})
 })

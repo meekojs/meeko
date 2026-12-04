@@ -1,0 +1,37 @@
+{
+	"app": {
+		"title": "App",
+		"description": "Host programmatic modals and toasts without changing the visual structure of your application.",
+		"usage": {
+			"title": "A host at the root",
+			"intro": "<code>UIApp</code> renders the content of its snippet, the modal stack of the manager and the host of the toasts (<code>UIToast</code>). It does not create an extra visual container. Use it once around the outlet."
+		},
+		"demo": {
+			"toast": "Show a toast",
+			"saved": "Changes saved",
+			"modal": "Ask for confirmation",
+			"confirmTitle": "Continue?",
+			"confirmDescription": "UIApp paints the dialog, not this page.",
+			"none": "No answer yet.",
+			"accepted": "Action confirmed.",
+			"cancelled": "Action cancelled."
+		},
+		"contract": {
+			"title": "Contract",
+			"intro": "It has no public props or events, and there is no generated props table for it: all it needs is the <code>default</code> snippet. The plugin registered by <code>@meekojs/ui</code> provides the context; you do not need to create your own plugin or call <code>provideModal</code>. The composables throw when there is no <code>UIApp</code> above them.",
+			"caption": "What UIApp provides",
+			"snippet": "Required. Content of the application, usually MeekoOutlet.",
+			"useModal": "Opens Modal* components with typed props, and confirm() asks for a decision.",
+			"useModalInstance": "Inside a modal opened with useModal(): closes it with a result or dismisses it.",
+			"useToast": "Adds, removes or clears the toasts that the host paints.",
+			"modal": "<code>useModal()</code> opens components whose name starts with <code>Modal</code>, with the props of your application's component registry. <code>useModalInstance()</code> closes the current instance with a result or dismisses it.",
+			"toast": "<code>useToast()</code> adds toasts to the host that <code>UIApp</code> paints; the component and its options are in <toast>Toast</toast>.",
+			"example": "Inside a component",
+			"more": "See the <modal>Modal</modal> guide for the confirmation component, the sizes and the protected closes."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"intro": "The toast host is an <code>aria-live=\"polite\"</code> region in the top layer: screen readers announce each toast without moving the focus. The modals that <code>UIApp</code> opens are native dialogs, with the focus returned to the element that opened them; see the accessibility section of Modal."
+		}
+	}
+}

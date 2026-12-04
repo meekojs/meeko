@@ -1,0 +1,66 @@
+{
+	"attachment": {
+		"title": "Attachment",
+		"description": "Un archivo o una imagen adjunto, con su estado de subida y sus acciones.",
+		"intro": "La pieza de un archivo que acompaña a un mensaje o a un formulario: su medio (la miniatura o el icono del tipo de archivo), el nombre con su tamaño y su tipo, qué está pasando con él (subiéndose, procesándose, fallido o subido) y las acciones para quitarlo, reintentarlo o descargarlo. Se parece a <item>UIItem</item>, pero conoce el archivo: elige el icono por el tipo, formatea el tamaño en el idioma del documento y cuenta el estado con una barra nativa o un <spinner>UISpinner</spinner>. Sus acciones son <iconButton>UIIconButton</iconButton>.",
+		"types": "Los tipos <code>UIAttachmentProps</code>, <code>AttachmentSnippets</code>, <code>UIAttachmentState</code> y <code>UIAttachmentGroupProps</code> se exportan desde <code>@meekojs/ui/runtime</code>, y las recetas <code>attachmentTheme</code> y <code>attachmentGroupTheme</code>, desde <code>@meekojs/ui/theme</code>; <code>ui</code> añade clases a los slots <code>base</code>, <code>media</code>, <code>icon</code>, <code>content</code>, <code>name</code>, <code>nameStart</code>, <code>nameEnd</code>, <code>link</code>, <code>meta</code>, <code>status</code>, <code>progress</code>, <code>actions</code> y <code>live</code>. Los tamaños salen de los tokens <code>--ui-attachment-*</code> y los textos, de <code>attachment</code> en <code>ui.messages</code>.",
+		"usage": {
+			"title": "Uso",
+			"text": "<code>name</code> es lo único obligatorio. <code>type</code> (el tipo MIME) y <code>bytes</code> completan los metadatos: el icono sale del tipo o, sin él, de la extensión del nombre, y el tamaño se escribe como lo hace el idioma del documento (<code>471 kB</code> o <code>471 KB</code>, <code>1,2 MB</code> o <code>1.2 MB</code>). La demo crea un adjunto por cada archivo que eliges en el <code>input</code> y simula su subida; un archivo con «fallo» o «error» en el nombre falla a mitad la primera vez, y al reintentarlo termina. Quitar un adjunto emite <code>remove</code> y reintentar, <code>retry</code>: el componente no guarda el estado, lo lleva quien lo usa."
+		},
+		"states": {
+			"title": "Estados",
+			"text": "<code>state</code> es <code>idle</code> (por defecto), <code>uploading</code>, <code>processing</code>, <code>error</code> o <code>done</code>. Subiendo muestra un <code>&lt;progress&gt;</code> nativo, con el estilo de los elementos nativos de la base: determinado con <code>progress</code> (de 0 a 1) o indeterminado sin él, que es lo que conviene cuando no se conoce el avance. Procesando muestra un spinner, sin barra. Con <code>error</code>, el mensaje (<code>error</code> o el texto por defecto) pinta el borde y el estado con el color de lo inválido y aparece el botón de reintentar. Cada estado tiene también su texto, así que el color no es lo único que lo dice."
+		},
+		"card": {
+			"title": "Tarjeta, miniatura y tamaño",
+			"text": "<code>orientation=\"card\"</code> pone la miniatura (<code>src</code>, con su <code>alt</code>) arriba y las acciones encima de ella; sin <code>src</code>, el medio es el icono del tipo de archivo. <code>size</code> es <code>md</code> o <code>sm</code>, compacto. Una tarjeta mide <code>--ui-attachment-card-width-md</code> o <code>-sm</code> y la miniatura sigue <code>--ui-attachment-card-ratio</code>; en una rejilla ocupa toda su columna. Si el nombre no cabe, se corta con puntos suspensivos en el medio y se queda con el final, la extensión."
+		},
+		"actions": {
+			"title": "Enlace, botón y acciones",
+			"text": "Con <code>href</code> o <code>to</code> el nombre es un enlace que se extiende sobre todo el adjunto, el patrón de <item>UIItem</item>; con <code>openable</code> es un botón que emite <code>open</code>. En los dos casos las acciones van por encima, fuera del enlace, así que no hay controles anidados. <code>removable</code> añade «Quitar nombre» y <code>downloadHref</code> un enlace con <code>download</code>, que no aparece mientras el archivo se sube o se procesa. El snippet <code>actions</code> añade las tuyas antes de ésas, y <code>removeLabel</code>, <code>retryLabel</code> y <code>downloadLabel</code> cambian sus nombres accesibles."
+		},
+		"group": {
+			"title": "Un grupo de adjuntos",
+			"text": "<code>UIAttachmentGroup</code> es un <code>ul</code> con <code>role=\"list\"</code> y los adjuntos son <code>UIAttachment as=\"li\"</code>. <code>layout</code> es <code>list</code> (por defecto), una columna; <code>grid</code>, una rejilla de columnas de <code>--ui-attachment-grid-min</code> o más, y <code>scroll</code>, una fila que se desplaza hacia los lados dentro de un <scrollArea>UIScrollArea</scrollArea> horizontal, con cada adjunto de <code>--ui-attachment-scroll-width</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "El nombre del archivo se lee entero, una sola vez, aunque se vea cortado: la copia visible está oculta a los lectores de pantalla. Las acciones se nombran con el archivo («Quitar informe.pdf»), para que varias filas no tengan botones iguales. El avance no se anuncia porcentaje a porcentaje: una región <code>role=\"status\"</code> oculta dice sólo cuándo termina la subida o falla («informe.pdf: subida completada»), y la barra <code>&lt;progress&gt;</code> tiene su propio nombre. Un adjunto que se sube lleva <code>aria-busy</code>. Con <code>prefers-reduced-motion</code>, el spinner y la barra indeterminada no se mueven. Dentro de un grupo, dale un nombre con <code>aria-label</code> o <code>aria-labelledby</code>."
+		},
+		"demo": {
+			"choose": "Elige archivos",
+			"addSample": "Añadir un archivo",
+			"addFailure": "Añadir uno que falla",
+			"sampleName": "propuesta-comercial.pdf",
+			"failureName": "copia-con-fallo.zip",
+			"empty": "Todavía no hay adjuntos.",
+			"listLabel": "Archivos adjuntos",
+			"failed": "No se pudo subir: la conexión se interrumpió.",
+			"statesLabel": "Un adjunto en cada estado",
+			"unreachable": "El servidor no responde.",
+			"imagesLabel": "Imágenes adjuntas",
+			"smallLabel": "Un adjunto compacto",
+			"actionsLabel": "Adjuntos con acciones",
+			"opened": "Se pulsó el nombre de presupuesto.xlsx: open.",
+			"removed": "Se pulsó quitar en presupuesto.xlsx: remove.",
+			"discard": "Descartar las notas",
+			"share": "Compartir notas.txt",
+			"scrollLabel": "Archivos adjuntos, en una fila",
+			"coast": "Costa al amanecer",
+			"forest": "Bosque con niebla",
+			"night": "Calle de noche",
+			"report": "informe-final-2026.pdf",
+			"budget": "presupuesto.xlsx",
+			"trip": "fotos-del-viaje.zip",
+			"interview": "entrevista.mp4",
+			"slides": "presentacion.pptx",
+			"notes": "notas.txt",
+			"meeting": "notas-de-la-reunion.txt",
+			"coastFile": "costa.jpg",
+			"forestFile": "bosque.jpg",
+			"nightFile": "calle-de-noche.jpg",
+			"audio": "entrevista.mp3"
+		}
+	}
+}

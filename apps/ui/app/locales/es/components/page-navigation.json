@@ -1,0 +1,38 @@
+{
+	"pageNavigation": {
+		"title": "PageNavigation",
+		"description": "Enlaces a la página anterior y a la siguiente de un documento, y la barra de progreso de navegación.",
+		"intro": "<code>UIPageNavigation</code> enlaza la página anterior y la siguiente de un documento. Para una lista larga, usa <pagination>UIPagination</pagination>.",
+		"usage": {
+			"title": "Uso",
+			"text": "<code>previous</code> y <code>next</code> son enlaces con <code>label</code> y <code>href</code> (cualquier URL) o <code>to</code> (una ruta con <code>params</code> y <code>search</code> tipados). Con <code>to</code> navega sin recargar y se localiza con <code>@meekojs/i18n</code>. Cada uno es opcional: la primera página no lleva anterior."
+		},
+		"demo": {
+			"label": "Páginas de ejemplo"
+		},
+		"labels": {
+			"title": "Textos",
+			"text": "<code>label</code> es el <code>aria-label</code> de la navegación, y <code>previousLabel</code> y <code>nextLabel</code> cambian el texto que va sobre cada enlace. El tipo <code>UIPageNavigationProps</code> se exporta desde <code>@meekojs/ui/runtime</code>."
+		},
+		"progress": {
+			"title": "Barra de progreso de navegación",
+			"intro": "Mientras el router navega, <code>&lt;html&gt;</code> lleva <code>data-navigating</code>, y la hoja de UI pinta una barra fina arriba, sólo con CSS. Espera <code>--ui-navigation-progress-delay</code> (120 ms), así que una navegación rápida nunca la muestra; avanza hacia el final durante <code>--ui-navigation-progress-duration</code> y, al terminar, se completa y se desvanece. Con <code>prefers-reduced-motion</code> aparece entera, sin moverse. Viene con el módulo: no hay nada que activar.",
+			"simulate": "Simular una navegación lenta",
+			"adjust": "Se ajusta con sus tokens, y se quita con un alto de <code>0</code>:",
+			"tokens": "Tokens de la barra de navegación",
+			"length": "longitud",
+			"color": "color",
+			"time": "tiempo",
+			"number": "número",
+			"height": "Alto de la barra; 0 la quita.",
+			"colorText": "Color de la barra.",
+			"delay": "Espera antes de mostrarse.",
+			"duration": "Lo que tarda en acercarse al final.",
+			"layer": "Capa, sobre la cabecera fija y los paneles flotantes."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Es un <code>nav</code> con nombre y dos enlaces cuyo texto es el título de la página de destino, así que se entienden fuera de contexto; <code>previousLabel</code> y <code>nextLabel</code> dan la pista de dirección. Son enlaces reales y funcionan sin hidratar."
+		}
+	}
+}

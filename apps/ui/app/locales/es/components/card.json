@@ -1,0 +1,56 @@
+{
+	"card": {
+		"title": "Card",
+		"description": "Contenedor con cabecera, cuerpo y acciones.",
+		"intro": "Una <code>section</code> que agrupa contenido relacionado, con cabecera (título, descripción y acciones), cuerpo y pie opcionales. Es la superficie sobre la que se apoyan <stat>Stat</stat>, <table>Table</table> y los formularios de esta guía; su aspecto sale de la receta <code>cardTheme</code> y su espacio interior, de <code>density</code> y <code>padding</code>.",
+		"usage": {
+			"title": "Uso y snippets",
+			"intro": "La cabecera puede venir de <code>title</code> y <code>description</code> o del snippet <code>header</code>, que tiene prioridad. <code>default</code> contiene el cuerpo y <code>footer</code> las acciones."
+		},
+		"appearance": {
+			"title": "Apariencia",
+			"intro": "El aspecto combina un tratamiento, <code>variant</code> (<code>surface</code>, <code>outline</code>, <code>soft</code>, <code>subtle</code>, <code>solid</code>, <code>glass</code> o <code>plain</code>), con un color semántico, <code>color</code> (<code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>, <code>warning</code> o <code>danger</code>). Sin ellos es <code>surface</code> y <code>neutral</code>. <code>radius</code> va de <code>none</code> a <code>full</code> (<code>lg</code> por defecto) y <code>elevation</code> añade sombra. Es la receta <code>cardTheme</code> de <code>@meekojs/ui/theme</code>: tu <code>class</code> se fusiona con Tailwind Merge y gana a la utilidad de la receta que fija la misma propiedad."
+		},
+		"density": "<code>density</code> (<code>compact</code>, <code>normal</code> o <code>comfortable</code>) fija el espacio entre el contenido y el borde, y <code>padding</code> lo sustituye por una medida explícita. Con <code>surface</code> aceptas cualquier color CSS: la card se pinta como un sólido de ese color, con el texto de más contraste. Una <table>UITable</table> sola en el cuerpo llega hasta el borde de la card.",
+		"content": "El snippet <code>default</code> es obligatorio. <code>header</code> y <code>footer</code> son opcionales. El componente usa una sección con nombre accesible cuando se especifica un título.",
+		"actions": {
+			"title": "Acciones en la cabecera",
+			"intro": "El snippet <code>actions</code> va junto al título. Con <code>actionsWrap=\"auto\"</code> las acciones bajan bajo el título cuando la card es estrecha, aunque la ventana sea ancha; <code>below</code> las pone siempre debajo e <code>inline</code>, el valor por defecto, siempre al lado. Es CSS puro y el orden del DOM no cambia."
+		},
+		"accessibility": {
+			"title": "Accesibilidad",
+			"intro": "Con <code>title</code>, la card es una región con nombre accesible (una <code>section</code> nombrada por su título); sin título es una sección genérica, sin nombre, así que dale <code>aria-label</code> si el contenido lo necesita. El color y la elevación son sólo estéticos: no los uses como único significado. <code>headingId</code> permite llevar el foco al título desde código."
+		},
+		"demo": {
+			"variant": "Variante",
+			"workspace": "Tu espacio de trabajo",
+			"workspaceText": "Una card controlada por props, con contenido reactivo.",
+			"saved": "Cambios guardados: {count}",
+			"save": "Guardar cambio",
+			"surface": "La superficie por defecto, con borde.",
+			"surfaceBody": "Detalles del proyecto y contenido relacionado.",
+			"soft": "Un fondo tenue, sin borde visible.",
+			"softBody": "Información complementaria dentro de una vista.",
+			"solid": "El color de acento para destacar contenido.",
+			"solidBody": "Un mensaje relevante para el equipo.",
+			"elevation": "Una superficie elevada mediante sombra.",
+			"elevationBody": "Contenido que necesita distinguirse del fondo.",
+			"header": "Cabecera personalizada",
+			"snippets": "Los snippets conservan el contenido y las acciones de tu aplicación.",
+			"minimal": "También puedes utilizar sólo el cuerpo, sin cabecera ni pie.",
+			"weekly": "Resumen semanal",
+			"projects": "3 proyectos actualizados",
+			"orders": "Pedidos",
+			"ordersText": "Los últimos 30 días.",
+			"invoices": "Facturas",
+			"invoicesText": "Pendientes de cobro.",
+			"customers": "Clientes",
+			"customersText": "Altas de esta semana.",
+			"export": "Exportar",
+			"newOrder": "Nuevo pedido",
+			"roomy": "Con espacio, las acciones quedan junto al título.",
+			"auto": "Con auto, bajan bajo el título si la card se estrecha.",
+			"below": "Con below, siempre bajo el título."
+		}
+	}
+}

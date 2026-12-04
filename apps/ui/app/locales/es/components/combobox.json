@@ -1,0 +1,31 @@
+{
+	"combobox": {
+		"title": "Combobox",
+		"description": "Lista con búsqueda, filtro en servidor y selección múltiple, sobre la lista de UISelect.",
+		"intro": "La misma lista que <select>UISelect</select> sobre <popover>UIPopover</popover>, con un campo de búsqueda como disparador: úsala si necesitas <code>searchable</code>, <code>filter</code>, <code>multiple</code> o <code>max</code>. Con <code>multiple</code>, cada opción se alterna, la lista sigue abierta y el modelo es un array; <code>max</code> deshabilita el resto al llegar al límite.",
+		"topics": {
+			"accessibility": "Accesibilidad",
+			"design": "Diseño",
+			"docs": "Documentación",
+			"performance": "Rendimiento",
+			"testing": "Pruebas",
+			"security": "Seguridad"
+		},
+		"usage": {
+			"title": "Buscar y elegir varias",
+			"text": "Escribe en el campo para filtrar: por defecto, una opción coincide si su etiqueta contiene el texto, sin distinguir acentos ni mayúsculas."
+		},
+		"label": "Temas",
+		"hint": "Hasta dos temas. La búsqueda ignora acentos y mayúsculas.",
+		"placeholder": "Busca un tema",
+		"chosen": "Temas elegidos: {topics}.",
+		"none": "Sin temas elegidos.",
+		"filterTitle": "Búsqueda en un servidor",
+		"filter": "Para buscar en un servidor, pasa una función <code>filter</code> que devuelva una promesa y use su <code>AbortSignal</code>. Sin resultados, muestra el snippet <code>empty</code>: por defecto, <code>Sin resultados</code>. Mientras llega la respuesta se muestra el snippet <code>loading</code>.",
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "El campo de búsqueda es un <code>role=\"combobox\"</code> con <code>aria-expanded</code> y <code>aria-activedescendant</code>: el foco se queda en el campo mientras las flechas recorren la lista y <code>Intro</code> elige. Dale siempre un nombre con <code>UIField</code> o un <code>label for</code>, y enlaza la ayuda con <code>describedBy</code>. Con <code>multiple</code>, <code>max</code> deshabilita el resto de opciones al llegar al límite."
+		},
+		"rest": "Comparte con <code>UISelect</code> casi todas sus propiedades. Admite además los snippets <code>empty</code> y <code>loading</code>. Los tipos <code>UISelectProps</code>, <code>UIComboboxProps</code>, <code>SelectModel</code> y <code>ComboboxFilter</code> se exportan desde <code>@meekojs/ui/runtime</code>."
+	}
+}

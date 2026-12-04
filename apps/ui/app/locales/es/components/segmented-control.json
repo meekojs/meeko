@@ -1,0 +1,28 @@
+{
+	"segmentedControl": {
+		"title": "SegmentedControl",
+		"description": "Selección única compacta, como el periodo de un gráfico, sobre radios nativos.",
+		"intro": "Una selección única compacta, como el periodo de un gráfico: los mismos radios nativos de <code>UIRadioGroup</code> con el aspecto de un control segmentado, así que las flechas, el envío del formulario y <code>required</code> funcionan también sin JavaScript. Su altura total es la de un control de su tamaño, <code>sm</code> o <code>md</code>, y se alinea con un <code>UIButton</code> a su lado.",
+		"name": "Necesita un nombre: <code>legend</code>, que <code>hideLegend</code> deja sólo para los lectores de pantalla, o <code>ariaLabel</code>. Si las opciones no caben, el control se desplaza en horizontal dentro de su ancho: ninguna opción se parte y la página no se ensancha.",
+		"options": {
+			"days7": "7 días",
+			"days30": "30 días",
+			"days90": "90 días",
+			"today": "Hoy",
+			"week": "Esta semana",
+			"month": "Este mes",
+			"quarter": "Este trimestre",
+			"year": "Este año",
+			"all": "Todo el histórico"
+		},
+		"chartLegend": "Periodo del gráfico",
+		"rangeLegend": "Intervalo",
+		"status": "Mostrando los últimos {days} días.",
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Es un grupo de radios nativos dentro de un <code>fieldset</code>: las flechas mueven la selección y <code>Tab</code> entra y sale del grupo. Con <code>hideLegend</code> la leyenda queda sólo para los lectores de pantalla; si no hay leyenda, <code>ariaLabel</code> da el nombre al grupo y es una u otra, nunca ambas."
+		},
+		"radioGroup": "<radioGroup>UIRadioGroup</radioGroup> con <code>layout=\"segmented\"</code> sigue disponible y se parte en varias líneas cuando no cabe; para un conmutador compacto, usa <code>UISegmentedControl</code>. Su <code>size</code> admite un valor por aplicación en <code>ui.defaults.segmentedControl</code>.",
+		"types": "El tipo <code>UISegmentedControlProps</code> se exporta desde <code>@meekojs/ui/runtime</code>."
+	}
+}

@@ -1,0 +1,19 @@
+{
+	"aspectRatio": {
+		"title": "AspectRatio",
+		"description": "A box with a fixed ratio.",
+		"intro": "A box whose height follows its width with the CSS <code>aspect-ratio</code>. The image, video or iframe inside fills the box and is cropped with <code>object-fit: cover</code>, without distortion. It uses no JavaScript, so the box reserves its space before the content loads and the page does not shift.",
+		"alt": "A white ring over a purple and turquoise gradient",
+		"usage": {
+			"title": "Usage"
+		},
+		"ratio": {
+			"title": "Ratio and radius",
+			"intro": "<code>ratio</code> is a number (<code>1.5</code>) or a fraction (<code>\"16/9\"</code>, the default). <code>radius</code>, from <code>none</code> (the default) to <code>full</code>, rounds the corners of the box and clips the content to them. The width is the one of its container: limit it with a class (<code>max-w-md</code>, <code>w-40</code>…). It is the <code>aspectRatioTheme</code> recipe of <code>@meekojs/ui/theme</code>, and <code>ui</code> adds classes to its <code>base</code> slot."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "The box adds no roles or names: the accessibility is that of the content it holds. Give each <code>img</code> an <code>alt</code> that says what it shows (empty if decorative) and each <code>iframe</code> a <code>title</code>."
+		}
+	}
+}

@@ -1,0 +1,30 @@
+{
+	"codeBlock": {
+		"title": "CodeBlock",
+		"description": "A code block with a title, language and copy button.",
+		"intro": "Code with its title, its language and its copy button, hidden until hydration because it is the only script of the block.",
+		"types": "The <code>UICodeBlockProps</code> type is exported from <code>@meekojs/ui/runtime</code>.",
+		"usage": {
+			"title": "Usage",
+			"html": "In <code>html</code> it receives an already highlighted <code>pre</code> (Shiki with <code>--shiki-light</code> and <code>--shiki-dark</code>) and in <code>code</code>, what is copied; without <code>code</code>, the painted text is copied. The <code>default</code> snippet accepts your own markup. <code>lang</code> appears next to the title, and <code>copy</code>, <code>copyLabel</code>, <code>copiedLabel</code> and <code>copyFailedLabel</code> adjust the button."
+		},
+		"verdict": {
+			"title": "Verdict",
+			"intro": "With <code>verdict</code> (<code>good</code> or <code>bad</code>) the block marks whether an example is the right way or the mistake it fixes, with the text of <code>verdictLabel</code>: the verdict is read, not only seen."
+		},
+		"log": {
+			"title": "Text output",
+			"intro": "<code>mode=\"log\"</code> is a text output: it uses <code>role=\"log\"</code>, wraps the lines and does not paint the copy button unless you ask for it with <code>copy</code>."
+		},
+		"accessibility": {
+			"title": "Accessibility",
+			"intro": "The title names the block and the copy button announces its result (“Copied” or the error) to screen readers; <code>copyAriaLabel</code> gives a longer name if the visible text is not enough. Use <code>uiLang</code>, <code>labelLang</code> or <code>textLang</code> to set the language of the button, the title or the text when it is not that of the document."
+		},
+		"demo": {
+			"good": "Good",
+			"bad": "Bad",
+			"log": "Log",
+			"logCode": "build: 47 modules\nbuild: done in 1.2 s"
+		}
+	}
+}

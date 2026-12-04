@@ -1,0 +1,54 @@
+<script lang="ts">
+	import { skeletonEnglishExamples, skeletonExamples } from '../../utils/examples/skeleton'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? skeletonEnglishExamples : skeletonExamples
+	const loading = signal(true)
+	const related = [
+		{ href: '/components/empty', label: 'Empty' },
+		{ href: '/components/alert', label: 'Alert' },
+		{ href: '/components/table', label: 'Table' },
+	] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UISkeleton"
+		bind:title="t('skeleton.title')"
+		bind:description="t('skeleton.description')"
+		bind:related="related"
+	>
+		<p>{t('skeleton.intro')}</p>
+		<h2 id="usage">{t('skeleton.usage.title')}</h2>
+		<DocsPreview layout="stack">
+			<UISwitch
+				model="loading"
+				bind:label="t('skeleton.loading')"
+			/>
+			<UISkeleton
+				if:when="loading.value"
+				bind:lines="3"
+				bind:widths="['full', 'long', 'short']"
+			/>
+			<p
+				if:when="!loading.value"
+				class="docs-status"
+			>
+				{t('skeleton.arrived')}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.skeleton" />
+		<p>
+			<DocsText
+				key="skeleton.messages"
+				bind:links="{ theming: '/theming' }"
+			/>
+		</p>
+		<h2 id="accessibility">{t('skeleton.a11y.title')}</h2>
+		<p>
+			<DocsText key="skeleton.a11y.text" />
+		</p>
+	</ComponentPage>
+</template>

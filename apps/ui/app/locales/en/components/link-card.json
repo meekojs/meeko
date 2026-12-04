@@ -1,0 +1,20 @@
+{
+	"linkCard": {
+		"title": "LinkCard",
+		"description": "A whole card as a link.",
+		"intro": "<code>UILinkCard</code> turns a whole card into a link: a title, a description and, if needed, your own content. The whole surface is the link, so it keeps the middle click, opening in another tab and the fallback without JavaScript of <link>UILink</link>.",
+		"usage": {
+			"title": "Usage",
+			"cardTitle": "Customize your interface",
+			"cardDescription": "Connect your colors, radii and typography with the UI tokens."
+		},
+		"content": {
+			"title": "Content",
+			"text": "<code>UILinkCard</code> accepts additional content with the optional <code>default</code> snippet. Do not put links or buttons inside a LinkCard: the whole surface is already a link."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "The link is named with the title and the description, so both must make sense when read together. Since nested links are not valid, extra content must be informational only. For a list of cards, put them in a <code>ul</code> list so its size is announced."
+		}
+	}
+}

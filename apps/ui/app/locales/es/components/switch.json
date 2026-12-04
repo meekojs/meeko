@@ -1,0 +1,27 @@
+{
+	"switch": {
+		"title": "Switch",
+		"description": "Interruptor nativo con role switch para ajustes que se aplican al instante.",
+		"intro": "<code>UISwitch</code> tiene el mismo contrato que <checkbox>UICheckbox</checkbox>, con <code>role=\"switch\"</code>: úsalo para algo que se aplica al instante, como activar las notificaciones. Su modelo es una señal booleana y, con <code>name</code>, el formulario envía su valor cuando está activado.",
+		"usage": {
+			"title": "Un interruptor"
+		},
+		"notifications": "Notificaciones",
+		"on": "Notificaciones activas.",
+		"off": "Notificaciones apagadas.",
+		"instant": {
+			"title": "Ajustes que se aplican al instante",
+			"text": "Un interruptor no espera a un botón de enviar: el cambio se aplica al moverlo. El modelo es la fuente de verdad del estado: guárdalo con un <code>effect</code> sobre la señal, como en el ejemplo.",
+			"label": "Modo oscuro",
+			"hint": "Se aplica al instante.",
+			"light": "claro",
+			"dark": "oscuro",
+			"status": "Modo {mode}."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Es un <code>input type=\"checkbox\"</code> con <code>role=\"switch\"</code>, así que los lectores de pantalla lo anuncian como interruptor, con su estado, y se activa con <code>Espacio</code>. La etiqueta y la descripción se leen con él. Si el cambio no se aplica al instante sino al enviar un formulario, una casilla (<code>UICheckbox</code>) es la opción habitual."
+		},
+		"types": "El tipo <code>UISwitchProps</code> se exporta desde <code>@meekojs/ui/runtime</code>."
+	}
+}

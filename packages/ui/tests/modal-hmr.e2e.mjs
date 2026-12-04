@@ -13,7 +13,7 @@ test('hot-replacing UIApp with a modal open keeps the modal and a single host', 
 	page.on('console', (message) => {
 		if (message.type() === 'error') failures.push(message.text())
 	})
-	await page.goto(`${origin}/modals`, { waitUntil: 'networkidle' })
+	await page.goto(`${origin}/components/modal`, { waitUntil: 'networkidle' })
 	await page.getByRole('button', { name: 'Abrir confirmación', exact: true }).click()
 	await page.locator('dialog[open]').waitFor()
 	assert.equal(await page.locator('dialog[open]').count(), 1)

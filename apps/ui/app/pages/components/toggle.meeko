@@ -1,0 +1,123 @@
+<script lang="ts">
+	import { toggleEnglishExamples, toggleExamples } from '../../utils/examples/toggle'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? toggleEnglishExamples : toggleExamples
+
+	const bold = signal(false)
+	const starred = signal(true)
+	const compare = signal(true)
+	const related = [
+		{ href: '/components/toggle-group', label: 'ToggleGroup' },
+		{ href: '/components/button', label: 'Button' },
+		{ href: '/components/switch', label: 'Switch' },
+		{ href: '/components/checkbox', label: 'Checkbox' },
+	] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UIToggle"
+		bind:title="t('toggle.title')"
+		bind:description="t('toggle.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="toggle.intro"
+				bind:links="{ button: '/components/button', switch: '/components/switch', toggleGroup: '/components/toggle-group' }"
+			/>
+		</p>
+		<h2 id="usage">{t('toggle.usage.title')}</h2>
+		<DocsPreview id="toggle-usage">
+			<UIToggle
+				id="toggle-bold"
+				model:pressed="bold"
+			>
+				{t('toggle.usage.bold')}
+			</UIToggle>
+			<UIToggle
+				id="toggle-starred"
+				variant="outline"
+				iconOnly
+				model:pressed="starred"
+				bind:ariaLabel="t('toggle.usage.star')"
+			>
+				<UIIcon name="lucide:star" />
+			</UIToggle>
+		</DocsPreview>
+		<p
+			id="toggle-status"
+			class="docs-status"
+			role="status"
+		>
+			{t('toggle.usage.status', { bold: bold.value ? t('toggle.usage.on') : t('toggle.usage.off'), star: starred.value ? t('toggle.usage.on') : t('toggle.usage.off') })}
+		</p>
+		<DocsCode bind:code="code.toggle" />
+		<h2 id="appearance">{t('toggle.appearance.title')}</h2>
+		<p>
+			<DocsText key="toggle.appearance.text" />
+		</p>
+		<DocsPreview id="toggle-variants">
+			<UIToggle
+				variant="ghost"
+				model:pressed="compare"
+			>
+				ghost
+			</UIToggle>
+			<UIToggle
+				variant="outline"
+				model:pressed="compare"
+			>
+				outline
+			</UIToggle>
+			<UIToggle
+				variant="soft"
+				model:pressed="compare"
+			>
+				soft
+			</UIToggle>
+			<UIToggle
+				variant="solid"
+				model:pressed="compare"
+			>
+				solid
+			</UIToggle>
+		</DocsPreview>
+		<DocsPreview id="toggle-sizes">
+			<UIToggle
+				variant="outline"
+				size="sm"
+				model:pressed="bold"
+			>
+				{t('toggle.appearance.small')}
+			</UIToggle>
+			<UIToggle
+				variant="outline"
+				color="danger"
+				model:pressed="starred"
+			>
+				<UIIcon name="lucide:heart" />
+				{t('toggle.appearance.danger')}
+			</UIToggle>
+			<UIToggle
+				variant="outline"
+				size="lg"
+				disabled
+			>
+				{t('toggle.appearance.disabled')}
+			</UIToggle>
+		</DocsPreview>
+		<DocsCode bind:code="code.variants" />
+		<h2 id="accessibility">{t('toggle.a11y.title')}</h2>
+		<p>
+			<DocsText key="toggle.a11y.text" />
+		</p>
+		<DocsCode bind:code="code.iconOnly" />
+		<p>
+			<DocsText key="toggle.types" />
+		</p>
+	</ComponentPage>
+</template>

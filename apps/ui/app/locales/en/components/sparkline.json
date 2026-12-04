@@ -1,0 +1,21 @@
+{
+	"sparkline": {
+		"title": "Sparkline",
+		"description": "A mini line chart for a series of values.",
+		"intro": "A series of numbers drawn as a line, with an optional area, in a dependency-free <code>svg</code>. It takes the width of its container and the height of <code>--ui-sparkline-height</code>, without depending on JavaScript. <stat>Stat</stat> also uses it with its <code>trend</code> prop.",
+		"usage": {
+			"title": "Usage"
+		},
+		"appearance": {
+			"title": "Color and scale",
+			"intro": "<code>color</code> paints the line with step 11 of the scale of that color (<code>neutral</code>, <code>primary</code>, <code>success</code>, <code>warning</code>, <code>danger</code>…); <code>auto</code> takes the accent of the surface it is on and without a color it uses <code>currentColor</code>. The vertical axis goes from the lowest to the highest value unless you set <code>min</code> or <code>max</code>, such as <code>0</code>. Values that are not finite numbers are skipped, and the line is drawn once when it appears, except with <code>prefers-reduced-motion</code>."
+		},
+		"accessibility": {
+			"title": "Accessibility",
+			"intro": "It is an image (<code>role=\"img\"</code>) whose name summarizes the series: the minimum, the maximum and the last value, in the format of the document language and of <code>format</code> (for example, a currency). With <code>label</code> you give your own name, better if it says what the series is. The trend should not be the only thing that conveys a figure: put the number nearby."
+		},
+		"demo": {
+			"weekVisits": "Visits this week"
+		}
+	}
+}

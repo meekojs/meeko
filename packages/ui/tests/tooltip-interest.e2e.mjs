@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chromium, firefox, webkit } from 'playwright-core'
+import { firefox, webkit } from 'playwright-core'
 
+import { launchChromium, skipUnlessChromium } from './helpers/browser.mjs'
 import { createNativeApp } from './helpers/native-app.mjs'
 
 /** Firefox and WebKit run only when their Playwright builds are installed; Chrome always runs. */
 const launchers = {
-	chrome: () => chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true }),
+	chrome: () => launchChromium(),
 	firefox: () => firefox.launch({ headless: true }),
 	webkit: () => webkit.launch({ headless: true }),
 }
@@ -502,7 +503,7 @@ for (const [engine, name] of [
 	})
 }
 
-test('with Interest Invokers the browser opens the tooltip: no timer, no second mechanism', { timeout: 180_000 }, async (t) => {
+test('with Interest Invokers the browser opens the tooltip: no timer, no second mechanism', { timeout: 180_000, skip: skipUnlessChromium('Interest Invokers') }, async (t) => {
 	const browser = await launchers.chrome()
 	t.after(() => browser.close())
 	const { origin } = await createNativeApp(t, pages)

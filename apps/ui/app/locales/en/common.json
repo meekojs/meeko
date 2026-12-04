@@ -20,5 +20,10 @@
 			"cancel": "Cancel",
 			"accept": "Confirm"
 		}
+	},
+	"componentPage": {
+		"api": "API",
+		"apiCaption": "{name} props",
+		"related": "Related"
 	}
 }

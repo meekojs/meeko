@@ -1,0 +1,63 @@
+<script lang="ts">
+	import { toastEnglishExamples, toastExamples } from '../../utils/examples/toast'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? toastEnglishExamples : toastExamples
+	const toast = useToast()
+	const related = [
+		{ href: '/components/alert', label: 'Alert' },
+		{ href: '/components/app', label: 'App' },
+		{ href: '/components/modal', label: 'Modal' },
+	] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UIToast"
+		bind:title="t('toast.title')"
+		bind:description="t('toast.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="toast.intro"
+				bind:links="{ app: '/components/app' }"
+			/>
+		</p>
+		<h2 id="usage">{t('toast.usage.title')}</h2>
+		<DocsPreview>
+			<UIButton on:click="() => toast.add({ text: t('toast.saved'), color: 'success', duration: 5000 })">{t('toast.notifySave')}</UIButton>
+			<UIButton
+				variant="outline"
+				color="neutral"
+				on:click="() => toast.add({ text: t('toast.failed'), color: 'danger', duration: 0 })"
+			>
+				{t('toast.notifyError')}
+			</UIButton>
+			<UIButton
+				variant="ghost"
+				color="neutral"
+				on:click="() => toast.clear()"
+			>
+				{t('toast.closeAll')}
+			</UIButton>
+		</DocsPreview>
+		<DocsCode bind:code="code.toast" />
+		<h2 id="programmatic">{t('toast.programmatic.title')}</h2>
+		<p>
+			<DocsText key="toast.programmatic.text" />
+		</p>
+		<p>
+			<DocsText
+				key="toast.apiNote"
+				bind:links="{ theming: '/theming' }"
+			/>
+		</p>
+		<h2 id="accessibility">{t('toast.a11y.title')}</h2>
+		<p>
+			<DocsText key="toast.a11y.text" />
+		</p>
+	</ComponentPage>
+</template>

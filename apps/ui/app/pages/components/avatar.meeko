@@ -1,0 +1,85 @@
+<script lang="ts">
+	import { avatarEnglishExamples as englishExamples, avatarExamples as examples } from '../../utils/examples/avatar'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const related = [
+		{ href: '/components/badge', label: 'Badge' },
+		{ href: '/components/card', label: 'Card' },
+		{ href: '/components/icon', label: 'Icon' },
+		{ href: '/components/menu', label: 'Menu' },
+	] as const
+	const sizes = ['sm', 'md', 'lg'] as const
+	const variants = ['soft', 'solid', 'surface', 'outline'] as const
+	const colors = ['primary', 'secondary', 'neutral', 'success', 'info', 'warning', 'danger'] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UIAvatar"
+		bind:title="t('avatar.title')"
+		bind:description="t('avatar.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText key="avatar.intro" />
+		</p>
+		<h2 id="usage">{t('avatar.usage.title')}</h2>
+		<DocsPreview>
+			<UIAvatar name="Ana Pérez" />
+			<UIAvatar
+				name="Luis Gómez"
+				variant="solid"
+				color="success"
+				radius="md"
+			/>
+			<UIAvatar name="marta.ruiz@example.com" />
+			<UIAvatar />
+			<UIAvatar>
+				<snippet name="fallback">?</snippet>
+			</UIAvatar>
+		</DocsPreview>
+		<DocsCode bind:code="code.avatar" />
+		<p>
+			<DocsText key="avatar.usage.intro" />
+		</p>
+		<h2 id="appearance">{t('avatar.appearance.title')}</h2>
+		<p>
+			<DocsText key="avatar.appearance.intro" />
+		</p>
+		<DocsPreview>
+			<UIAvatar
+				each:of="sizes"
+				each:as="size"
+				each:key="size"
+				name="Ana Pérez"
+				bind:size="size"
+			/>
+		</DocsPreview>
+		<DocsPreview>
+			<UIAvatar
+				each:of="variants"
+				each:as="variant"
+				each:key="variant"
+				name="Ana Pérez"
+				bind:variant="variant"
+			/>
+		</DocsPreview>
+		<DocsPreview>
+			<UIAvatar
+				each:of="colors"
+				each:as="color"
+				each:key="color"
+				name="Ana Pérez"
+				variant="solid"
+				bind:color="color"
+			/>
+		</DocsPreview>
+		<h2 id="accessibility">{t('avatar.accessibility.title')}</h2>
+		<p>
+			<DocsText key="avatar.accessibility.intro" />
+		</p>
+	</ComponentPage>
+</template>

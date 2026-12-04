@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chromium } from 'playwright-core'
 
+import { launchBrowser } from './helpers/browser.mjs'
 import { startForms } from './helpers/forms-app.mjs'
 
 /** The host of the toasts in <UIApp>, a polite live region, and each toast in it. */
@@ -10,7 +10,7 @@ const toasts = `${host} > div`
 
 test('forms hydrate, preserve native submission, keyboard and model updates; feedback closes and stacks', { timeout: 120_000 }, async (context) => {
 	const { origin } = await startForms(context)
-	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+	const browser = await launchBrowser()
 	context.after(() => browser.close())
 	const page = await browser.newPage()
 	const errors = []

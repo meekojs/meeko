@@ -271,7 +271,7 @@ const strip = (css) =>
 		.replace(/\/\*[\s\S]*?\*\//g, '')
 		.replace(/@media[^{]+\{/g, '{')
 		.replace(/--breakpoint-[\w-]+:[^;]+;/g, '')
-		.replace(/--container-(?:card|stat)-narrow:[^;]+;/g, '')
+		.replace(/--container-(?:card-narrow|stat-narrow|chart-narrow|chart-medium|chart-wide):[^;]+;/g, '')
 
 async function componentSheets() {
 	// tones.css is a sheet of tokens too: the scales of the tones, and the one tone-custom synthesises.

@@ -1,0 +1,71 @@
+<script lang="ts">
+	import { navigationTreeEnglishExamples, navigationTreeExamples } from '../../utils/examples/navigation-tree'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const code = i18n.locale === 'en' ? navigationTreeEnglishExamples : navigationTreeExamples
+</script>
+
+<template>
+	<ComponentPage
+		component="UINavigationTree"
+		bind:title="t('navigationTree.title')"
+		bind:description="t('navigationTree.description')"
+		bind:related="[
+			{ href: '/components/navigation-tabs', label: 'NavigationTabs' },
+			{ href: '/components/breadcrumb', label: 'Breadcrumb' },
+			{ href: '/components/page-navigation', label: 'PageNavigation' },
+		]"
+	>
+		<p>
+			<DocsText key="navigationTree.intro" />
+		</p>
+		<h2 id="usage">{t('navigationTree.usage.title')}</h2>
+		<p>
+			<DocsText key="navigationTree.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UINavigationTree
+				current="/components/navigation-tree"
+				bind:label="t('navigationTree.demo.label')"
+				bind:featuredLabel="t('navigationTree.demo.featured')"
+				bind:groups="[
+					{
+						title: t('navigationTree.demo.start'),
+						items: [
+							{ label: t('navigationTree.demo.install'), to: '/installation' },
+							{ label: t('navigationTree.demo.themes'), to: '/theming', featured: true },
+						],
+					},
+					{
+						title: t('navigationTree.demo.components'),
+						items: [
+							{ label: 'UINavigationTree', to: '/components/navigation-tree', code: true },
+							{ label: 'UINavigationTabs', to: '/components/navigation-tabs', code: true },
+						],
+					},
+				]"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.basic" />
+		<h2 id="current">{t('navigationTree.current.title')}</h2>
+		<p>
+			<DocsText key="navigationTree.current.text" />
+		</p>
+		<DocsCode bind:code="code.current" />
+		<h2 id="groups">{t('navigationTree.groups.title')}</h2>
+		<p>
+			<DocsText key="navigationTree.groups.text" />
+		</p>
+		<DocsCode bind:code="code.groups" />
+		<h2 id="snippets">{t('navigationTree.snippets.title')}</h2>
+		<p>
+			<DocsText key="navigationTree.snippets.text" />
+		</p>
+		<DocsCode bind:code="code.snippets" />
+		<h2 id="accessibility">{t('navigationTree.a11y.title')}</h2>
+		<p>
+			<DocsText key="navigationTree.a11y.text" />
+		</p>
+	</ComponentPage>
+</template>

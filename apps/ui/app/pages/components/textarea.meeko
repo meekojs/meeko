@@ -1,0 +1,86 @@
+<script lang="ts">
+	import { textareaEnglishExamples as englishExamples, textareaExamples as examples } from '../../utils/examples/textarea'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+
+	const comment = signal('')
+	const notes = signal('')
+</script>
+
+<template>
+	<ComponentPage
+		component="UITextarea"
+		bind:title="t('textarea.title')"
+		bind:description="t('textarea.description')"
+		bind:related="[
+			{ href: '/components/field', label: 'Field' },
+			{ href: '/components/input', label: 'Input' },
+			{ href: '/components/markdown-editor', label: 'MarkdownEditor' },
+		]"
+	>
+		<p>
+			<DocsText key="textarea.intro" />
+		</p>
+		<h2 id="usage">{t('textarea.usage.title')}</h2>
+		<p>
+			<DocsText
+				key="textarea.usage.text"
+				bind:links="{ field: '/components/field' }"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<UIField
+				id="comment"
+				bind:label="t('textarea.label')"
+				bind:hint="t('textarea.hint')"
+				bind:counter="comment.value.length + '/200'"
+			>
+				<snippet
+					name="default"
+					params="id, describedBy"
+				>
+					<UITextarea
+						name="comment"
+						model="comment"
+						bind:placeholder="t('textarea.placeholder')"
+						bind:rows="4"
+						bind:maxlength="200"
+						bind:id="id"
+						bind:describedBy="describedBy"
+					/>
+				</snippet>
+			</UIField>
+		</DocsPreview>
+		<DocsCode bind:code="code.textarea" />
+		<h2 id="plain">{t('textarea.plain.title')}</h2>
+		<p>
+			<DocsText key="textarea.plain.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<label for="notes">{t('textarea.plain.label')}</label>
+			<UITextarea
+				id="notes"
+				name="notes"
+				model="notes"
+				bind:rows="3"
+			/>
+			<p
+				class="docs-status"
+				role="status"
+			>
+				{t('textarea.plain.status', { count: notes.value.length })}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.plain" />
+		<h2 id="accessibility">{t('textarea.a11y.title')}</h2>
+		<p>
+			<DocsText key="textarea.a11y.text" />
+		</p>
+		<p>
+			<DocsText key="textarea.types" />
+		</p>
+	</ComponentPage>
+</template>

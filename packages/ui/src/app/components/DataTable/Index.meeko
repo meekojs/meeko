@@ -1,0 +1,428 @@
+<script lang="ts" generic="T extends object">
+	// <UIDataTable>: a <UITable> with what a table of data needs. In the browser the models (`sort`, `filter`, `page`,
+	// `selected`, `hidden`) are the whole state, and the rows of the page are derived from them: filter, then sort, then
+	// cut the page (../../utils/data-table.ts). With `manual` nothing is derived: the rows are the ones the server sent,
+	// and the models say what to ask it. Without JavaScript the table is the first page, ordered by the initial `sort`.
+	//
+	// Inside, the rows are `Row`, a record of unknowns: TypeScript cannot resolve the snippets of a generic <UITable> that
+	// a generic component passes on, so the typed `T` stays in the props and in the snippets the user writes, and
+	// `typed()` hands them their row back.
+	import type { Snippet } from '@meekojs/meeko'
+
+	import { computed, effect, onMounted, signal, untrack } from '@meekojs/meeko'
+
+	import type { TableColumn, TableRowKey } from '../Table/types'
+	import type { DataTableColumn, DataTableRowId, DataTableSort, UIDataTableProps } from './types'
+
+	import { ariaSortOf, dataTableText, filterRows, nextSort, pageRows, sortRows, toggleKeys } from '../../utils/data-table'
+	import { uiTheme } from '../../utils/defaults'
+	import { icons } from '../../utils/icons'
+	import { fillMessage, uiMessages } from '../../utils/messages'
+	import { clampPage, paginationCount } from '../../utils/pagination'
+	import { buttonTheme } from '../Button/theme'
+	import { checkboxTheme } from '../Checkbox/theme'
+	import * as Input from '../Input/Index.meeko'
+	import * as Icon from '../internal/Icon.meeko'
+	import * as Pagination from '../Pagination/Index.meeko'
+	import * as Popover from '../Popover/Index.meeko'
+	import * as Table from '../Table/Index.meeko'
+	import { dataTableTheme } from './theme'
+
+	/** A row inside the component: what T is for the user, a record for TypeScript. */
+	type Row = Record<string, unknown>
+
+	const props = defineProps<UIDataTableProps<T>>({ pageSize: 10, paginate: true })
+
+	const theme = uiTheme('dataTable', () => props)
+
+	const sort = defineModel<DataTableSort<T> | null>('sort', { default: null })
+
+	const filter = defineModel<string>('filter', { default: '' })
+
+	const selected = defineModel<readonly DataTableRowId[]>('selected', { default: [] })
+
+	const page = defineModel<number>('page', { default: 1 })
+
+	const hidden = defineModel<readonly string[]>('hidden', { default: [] })
+
+	// `cell-<clave>` and `header-<clave>` come from the keys of T, as in <UITable>; the others are the ones of the table.
+	const snippets = defineSnippets<
+		{ [K in Extract<keyof T, string> as `cell-${K}`]?: [row: T, value: T[K]] } & {
+			[K in Extract<keyof T, string> as `header-${K}`]?: [column: DataTableColumn<T>]
+		} & {
+			header?: [column: DataTableColumn<T>]
+			cell?: [row: T, column: DataTableColumn<T>, value: T[keyof T], index: number]
+			actions?: [row: T, index: number]
+			toolbar?: []
+			empty?: []
+			caption?: []
+		}
+	>()
+
+	// On T the name of a snippet is not readable by an expression; the ones of each column are read from this view.
+	const byName = snippets as { readonly [name: string]: Snippet<never> | undefined }
+
+	const messages = uiMessages()
+	const text = messages.dataTable
+	const format = new Intl.NumberFormat(messages.locale)
+	const classes = dataTableTheme()
+	const checkbox = checkboxTheme()
+
+	// The types of the user, seen as the component sees them.
+	const typed = (row: Row): T => row as unknown as T
+	const columns = computed(() => props.columns as unknown as readonly DataTableColumn<Row>[])
+	const source = computed(() => props.rows as unknown as readonly Row[])
+	const tableKey = computed(() => props.rowKey as unknown as TableRowKey<Row>)
+
+	const columnCell = (column: TableColumn<Row>): Snippet<[row: T, value: T[keyof T]]> | undefined => byName[`cell-${column.key}`] as Snippet<[row: T, value: T[keyof T]]> | undefined
+	const columnHeader = (column: TableColumn<Row>): Snippet<[column: DataTableColumn<T>]> | undefined => byName[`header-${column.key}`] as Snippet<[column: DataTableColumn<T>]> | undefined
+	const cellValue = (row: Row, column: TableColumn<Row>): T[keyof T] => row[column.key] as T[keyof T]
+
+	/** The column of the data table that a column of the table stands for. */
+	const original = (column: TableColumn<Row>): DataTableColumn<Row> => columns.value.find((candidate) => candidate.key === column.key) ?? (columns.value[0] as DataTableColumn<Row>)
+	const userColumn = (column: TableColumn<Row>): DataTableColumn<T> => original(column) as unknown as DataTableColumn<T>
+
+	// Columns ------------------------------------------------------------------------------------------------------
+	const visibleColumns = computed(() => columns.value.filter((column) => !hidden.value.includes(column.key)))
+	const tableColumns = computed(() => visibleColumns.value.map((column) => ({ key: column.key, label: column.header, numeric: column.numeric, rowHeader: column.rowHeader, nowrap: column.nowrap, minWidth: column.minWidth }) as TableColumn<Row>))
+	const hideableColumns = computed(() => columns.value.filter((column) => column.hideable === true))
+	const sortable = (column: TableColumn<Row>): boolean => original(column).sortable === true
+	/** The sort of the table, if its column exists: a `sort` of a key that is not a column does nothing. */
+	const activeSort = computed(() => {
+		const current = sort.value
+		return current && columns.value.some((column) => column.key === current.key) ? current : null
+	})
+	const columnSort = (column: TableColumn<Row>): 'ascending' | 'descending' | 'none' | undefined => ariaSortOf(sortable(column), activeSort.value, column.key)
+	const sortState = (column: TableColumn<Row>): string | undefined => {
+		const state = columnSort(column)
+		return state === 'ascending' || state === 'descending' ? state : undefined
+	}
+	const sortIcon = (column: TableColumn<Row>): string => (sortState(column) === 'ascending' ? icons.arrowUp : sortState(column) === 'descending' ? icons.arrowDown : icons.sortBoth)
+
+	function cycleSort(column: TableColumn<Row>): void {
+		if (!sortable(column)) return
+		sort.value = nextSort(activeSort.value, column.key) as DataTableSort<T> | null
+		page.value = 1
+	}
+
+	/** The last visible column stays: a table without columns is not a table. */
+	const lastVisible = (column: DataTableColumn<Row>): boolean => visibleColumns.value.length === 1 && visibleColumns.value[0]?.key === column.key
+	const isVisible = (column: DataTableColumn<Row>): boolean => !hidden.value.includes(column.key)
+
+	function toggleColumn(column: DataTableColumn<Row>, visible: boolean): void {
+		if (!visible && lastVisible(column)) return
+		const others = hidden.value.filter((key) => key !== column.key)
+		hidden.value = visible ? others : [...others, column.key]
+	}
+
+	// Rows ---------------------------------------------------------------------------------------------------------
+	const keyOf = (row: Row): DataTableRowId => (typeof props.rowKey === 'function' ? props.rowKey(typed(row)) : (row[props.rowKey as string] as DataTableRowId))
+
+	/** What is left after the filter and the sort: with `manual`, what the server sent. */
+	const processed = computed((): readonly Row[] => {
+		if (props.manual) return source.value
+		const found = filterRows(source.value, visibleColumns.value, filter.value)
+		const current = activeSort.value
+		return current
+			? sortRows(
+					found,
+					columns.value.find((column) => column.key === current.key),
+					current.direction,
+					messages.locale,
+				)
+			: found
+	})
+	const total = computed(() => (props.manual ? (props.total ?? source.value.length) : processed.value.length))
+	const size = computed(() => (props.paginate === false ? 0 : (props.pageSize ?? 10)))
+	const pageCount = computed(() => paginationCount(undefined, total.value, size.value))
+	const current = computed(() => clampPage(page.value, pageCount.value))
+	const shown = computed((): readonly Row[] => (props.manual || size.value <= 0 ? processed.value : pageRows(processed.value, current.value, size.value)))
+
+	// Selection ----------------------------------------------------------------------------------------------------
+	const chosen = computed(() => new Set<DataTableRowId>(selected.value))
+	const pageKeys = computed(() => shown.value.map(keyOf))
+	const chosenOnPage = computed(() => pageKeys.value.filter((key) => chosen.value.has(key)).length)
+	const allChosen = computed(() => pageKeys.value.length > 0 && chosenOnPage.value === pageKeys.value.length)
+	const someChosen = computed(() => chosenOnPage.value > 0 && !allChosen.value)
+	const isSelected = (row: Row): boolean => chosen.value.has(keyOf(row))
+	const selection = computed(() => fillMessage(text.selected, { selected: format.format(selected.value.length), total: format.format(total.value) }))
+
+	/** The first visible column of a row, as text: the name that its checkbox gives the row. */
+	const nameOf = (row: Row): string => props.rowLabel?.(typed(row)) ?? (visibleColumns.value[0] ? dataTableText(row, visibleColumns.value[0]) : String(keyOf(row)))
+	const rowName = (row: Row): string => fillMessage(text.selectRow, { row: nameOf(row) })
+
+	function toggleRow(row: Row, event: Event): void {
+		selected.value = toggleKeys(selected.value, [keyOf(row)], (event.target as HTMLInputElement).checked)
+	}
+
+	function toggleAll(event: Event): void {
+		selected.value = toggleKeys(selected.value, pageKeys.value, (event.target as HTMLInputElement).checked)
+	}
+
+	// The checkbox of the header is indeterminate while some of the rows of the page are chosen: only a property says it. It
+	// lives in a snippet of the table, which cannot hold a `ref:`, so it is found from the root.
+	const root = useElementRef('root')
+
+	onMounted(() =>
+		effect(() => {
+			const box = root.value?.querySelector<HTMLInputElement>('input[data-select-all]')
+			if (box) box.indeterminate = someChosen.value
+		}),
+	)
+
+	// Filter -------------------------------------------------------------------------------------------------------
+	// The field writes `draft` at each key; the model follows it after `filterDelay`, and goes back to page 1.
+	const draft = signal(filter.value)
+	let timer: ReturnType<typeof setTimeout> | undefined
+
+	function commitFilter(value: string): void {
+		clearTimeout(timer)
+		const apply = (): void => {
+			if (filter.value === value) return
+			filter.value = value
+			page.value = 1
+		}
+		const delay = props.filterDelay ?? (props.manual ? 300 : 0)
+		if (delay > 0) timer = setTimeout(apply, delay)
+		else apply()
+	}
+
+	onMounted(() => {
+		// The model also changes from outside, and the field shows it.
+		const typing = effect(() => {
+			const value = draft.value
+			untrack(() => commitFilter(value))
+		})
+		const syncing = effect(() => {
+			const value = filter.value
+			untrack(() => {
+				if (draft.value !== value) draft.value = value
+			})
+		})
+		return () => {
+			typing()
+			syncing()
+			clearTimeout(timer)
+		}
+	})
+
+	const filterName = computed(() => props.filterLabel ?? text.filter)
+	const columnsName = computed(() => props.columnsLabel ?? text.columns)
+	const hasToolbar = computed(() => props.filterable === true || hideableColumns.value.length > 0 || Boolean(snippets.toolbar))
+	const emptyText = computed(() => props.emptyText ?? (filter.value.trim() !== '' && !props.manual ? text.noResults : undefined))
+	const columnsButton = (): string => buttonTheme({ variant: 'outline', color: 'neutral', size: 'md' })
+</script>
+
+<template>
+	<div
+		ref:root
+		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
+		bind:aria-busy="props.loading ? 'true' : undefined"
+	>
+		<div
+			if:when="hasToolbar.value"
+			bind:class="classes.toolbar({ class: theme.ui.toolbar })"
+		>
+			<Input
+				if:when="props.filterable"
+				type="search"
+				autocomplete="off"
+				model="draft"
+				bind:class="classes.filter({ class: theme.ui.filter })"
+				bind:aria-label="filterName.value"
+				bind:placeholder="props.filterPlaceholder ?? text.filterPlaceholder"
+			/>
+			<div
+				if:when="snippets.toolbar || hideableColumns.value.length > 0"
+				bind:class="classes.tools({ class: theme.ui.tools })"
+			>
+				<render
+					if:when="snippets.toolbar"
+					snippet="snippets.toolbar"
+				/>
+				<Popover
+					if:when="hideableColumns.value.length > 0"
+					role="dialog"
+					placement="bottom-end"
+					bind:offset="4"
+					bind:label="columnsName.value"
+				>
+					<snippet
+						name="anchor"
+						params="trigger"
+					>
+						<button
+							type="button"
+							bind:id="trigger.id"
+							bind:class="columnsButton()"
+							bind:popovertarget="trigger.popovertarget"
+							bind:aria-controls="trigger['aria-controls']"
+							bind:aria-expanded="trigger['aria-expanded']"
+							bind:aria-haspopup="trigger['aria-haspopup']"
+						>
+							<Icon bind:path="icons.columns" />
+							{columnsName.value}
+						</button>
+					</snippet>
+					<fieldset bind:class="classes.columns({ class: theme.ui.columns })">
+						<legend class="sr-only">{columnsName.value}</legend>
+						<label
+							each:of="hideableColumns.value"
+							each:as="column"
+							each:key="column.key"
+							bind:class="classes.column({ class: theme.ui.column })"
+						>
+							<input
+								type="checkbox"
+								bind:class="checkbox.input()"
+								bind:checked="isVisible(column)"
+								bind:disabled="lastVisible(column)"
+								on:change="(event) => toggleColumn(column, (event.target as HTMLInputElement).checked)"
+							/>
+							<span>{column.header}</span>
+						</label>
+					</fieldset>
+				</Popover>
+			</div>
+		</div>
+		<Table
+			bind:rows="shown.value"
+			bind:columns="tableColumns.value"
+			bind:rowKey="tableKey.value"
+			bind:caption="props.caption"
+			bind:hideCaption="props.hideCaption"
+			bind:density="props.density"
+			bind:layout="props.layout"
+			bind:emptyText="emptyText.value"
+			bind:surface="props.surface"
+			bind:rowSelected="props.selectable ? isSelected : undefined"
+			bind:columnSort="columnSort"
+			bind:ui="{ base: classes.table({ class: theme.ui.table }) }"
+		>
+			<snippet
+				name="header"
+				params="column"
+			>
+				<component
+					is="sortable(column) ? 'button' : 'span'"
+					bind:type="sortable(column) ? 'button' : undefined"
+					bind:class="sortable(column) ? classes.sortButton({ class: theme.ui.sortButton }) : undefined"
+					bind:data-sort="sortState(column)"
+					on:click="() => cycleSort(column)"
+				>
+					<render
+						if:when="columnHeader(column)"
+						snippet="columnHeader(column)"
+						args="userColumn(column)"
+					/>
+					<render
+						if:when="!columnHeader(column) && snippets.header"
+						snippet="snippets.header"
+						args="userColumn(column)"
+					/>
+					<template if:when="!columnHeader(column) && !snippets.header">{column.label}</template>
+					<Icon
+						if:when="sortable(column)"
+						bind:path="sortIcon(column)"
+						bind:class="classes.sortIcon({ class: theme.ui.sortIcon })"
+					/>
+				</component>
+			</snippet>
+			<snippet
+				name="cell"
+				params="row, column, _value, index"
+			>
+				<render
+					if:when="columnCell(column)"
+					snippet="columnCell(column)"
+					args="typed(row), cellValue(row, column)"
+				/>
+				<render
+					if:when="!columnCell(column) && snippets.cell"
+					snippet="snippets.cell"
+					args="typed(row), userColumn(column), cellValue(row, column), index"
+				/>
+				<span if:when="!columnCell(column) && !snippets.cell">{dataTableText(row, original(column))}</span>
+			</snippet>
+			<snippet
+				if:when="props.selectable"
+				name="headerStart"
+			>
+				<label bind:class="classes.selectLabel({ class: theme.ui.selectLabel })">
+					<input
+						type="checkbox"
+						data-select-all
+						bind:class="classes.select({ class: theme.ui.select })"
+						bind:aria-label="text.selectAll"
+						bind:checked="allChosen.value"
+						bind:disabled="pageKeys.value.length === 0"
+						on:change="toggleAll"
+					/>
+				</label>
+			</snippet>
+			<snippet
+				if:when="props.selectable"
+				name="rowStart"
+				params="row"
+			>
+				<label bind:class="classes.selectLabel({ class: theme.ui.selectLabel })">
+					<input
+						type="checkbox"
+						bind:class="classes.select({ class: theme.ui.select })"
+						bind:aria-label="rowName(row)"
+						bind:checked="isSelected(row)"
+						on:change="(event) => toggleRow(row, event)"
+					/>
+				</label>
+			</snippet>
+			<snippet
+				if:when="snippets.actions"
+				name="headerEnd"
+			>
+				<span class="sr-only">{props.actionsLabel ?? text.actions}</span>
+			</snippet>
+			<snippet
+				if:when="snippets.actions"
+				name="rowEnd"
+				params="row, index"
+			>
+				<render
+					snippet="snippets.actions"
+					args="typed(row), index"
+				/>
+			</snippet>
+			<snippet
+				if:when="snippets.empty"
+				name="empty"
+			>
+				<render snippet="snippets.empty" />
+			</snippet>
+			<snippet
+				if:when="snippets.caption"
+				name="caption"
+			>
+				<render snippet="snippets.caption" />
+			</snippet>
+		</Table>
+		<div
+			if:when="props.paginate !== false || (props.selectable && selected.value.length > 0)"
+			bind:class="classes.footer({ class: theme.ui.footer })"
+		>
+			<p
+				if:when="props.selectable"
+				role="status"
+				bind:class="classes.selection({ class: theme.ui.selection })"
+			>
+				{selection.value}
+			</p>
+			<Pagination
+				if:when="props.paginate !== false"
+				model:page="page"
+				bind:total="total.value"
+				bind:pageSize="size.value"
+				bind:busy="props.loading"
+				bind:class="classes.pagination({ class: theme.ui.pagination })"
+			/>
+		</div>
+	</div>
+</template>

@@ -1,0 +1,68 @@
+<script lang="ts">
+	import { descriptionListEnglishExamples as englishExamples, descriptionListExamples as examples } from '../../utils/examples/description-list'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const related = [
+		{ href: '/components/stat', label: 'Stat' },
+		{ href: '/components/table', label: 'Table' },
+		{ href: '/components/card', label: 'Card' },
+	] as const
+
+	const details = [
+		{ label: t('descriptionList.demo.status'), value: t('descriptionList.demo.published'), detail: t('descriptionList.demo.today') },
+		{ label: t('descriptionList.demo.author'), value: t('descriptionList.demo.team') },
+		{ label: t('descriptionList.demo.languages'), value: 2, detail: 'es, en' },
+		{ label: t('descriptionList.demo.commit'), value: '91d497a', code: true, title: '91d497a7' },
+	]
+	const columnOptions = [1, 2, 3] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UIDescriptionList"
+		bind:title="t('descriptionList.title')"
+		bind:description="t('descriptionList.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="descriptionList.intro"
+				bind:links="{ stat: '/components/stat' }"
+			/>
+		</p>
+		<h2 id="usage">{t('descriptionList.usage.title')}</h2>
+		<DocsPreview layout="stack">
+			<UIDescriptionList
+				bind:columns="3"
+				bind:items="details"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.descriptionList" />
+		<p>
+			<DocsText key="descriptionList.usage.items" />
+		</p>
+		<h2 id="columns">{t('descriptionList.columns.title')}</h2>
+		<p>
+			<DocsText key="descriptionList.columns.intro" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIDescriptionList
+				each:of="columnOptions"
+				each:as="columns"
+				each:key="columns"
+				bind:columns="columns"
+				bind:items="details"
+			/>
+		</DocsPreview>
+		<h2 id="accessibility">{t('descriptionList.accessibility.title')}</h2>
+		<p>
+			<DocsText key="descriptionList.accessibility.intro" />
+		</p>
+		<p>
+			<DocsText key="descriptionList.types" />
+		</p>
+	</ComponentPage>
+</template>

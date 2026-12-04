@@ -1,0 +1,13 @@
+{
+	"commandPalette": {
+		"title": "CommandPalette",
+		"description": "A search and command palette that opens with the keyboard and navigates with the arrows.",
+		"intro": "It does not search: read <code>query</code> in your code, search wherever you want (Pagefind, a server or a local list) and pass it <code>results</code> and <code>status</code>. It opens with its button or with <kbd>Ctrl</kbd> and <kbd>K</kbd>, and the arrows walk the results without taking the focus out of the field.",
+		"label": "Search this page",
+		"snippets": "It accepts the <code>item(item, state)</code>, <code>trigger(modifier)</code> and <code>status(status, query)</code> snippets, and the <code>open</code>, <code>close</code> and <code>choose</code> events. The <code>UICommandPaletteProps</code> type is exported from <code>@meekojs/ui/runtime</code>.",
+		"a11y": {
+			"title": "Focus, keyboard and accessibility",
+			"intro": "The focus stays in the search field while the arrows move the active option; <kbd>Enter</kbd> chooses it and <kbd>Esc</kbd> closes the palette. The dialog and the list are named with <code>label</code> and the field with <code>inputLabel</code>; the status (<code>ready</code>, <code>empty</code> and the others) is announced so that screen reader users know whether there are results. If the search is asynchronous, update <code>status</code> while it loads."
+		}
+	}
+}

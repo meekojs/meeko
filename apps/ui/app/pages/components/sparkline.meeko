@@ -1,0 +1,67 @@
+<script lang="ts">
+	import { sparklineEnglishExamples as englishExamples, sparklineExamples as examples } from '../../utils/examples/sparkline'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const related = [
+		{ href: '/components/stat', label: 'Stat' },
+		{ href: '/components/card', label: 'Card' },
+		{ href: '/components/table', label: 'Table' },
+	] as const
+	const visits = [1200, 1350, 1280, 1500, 1720, 1610, 1890]
+	const colors = ['neutral', 'primary', 'success', 'warning', 'danger'] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UISparkline"
+		bind:title="t('sparkline.title')"
+		bind:description="t('sparkline.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="sparkline.intro"
+				bind:links="{ stat: '/components/stat' }"
+			/>
+		</p>
+		<h2 id="usage">{t('sparkline.usage.title')}</h2>
+		<DocsPreview layout="stack">
+			<div
+				id="sparkline-visits"
+				style="inline-size: 100%; max-inline-size: 20rem"
+			>
+				<p>{t('sparkline.demo.weekVisits')}</p>
+				<UISparkline
+					area
+					color="primary"
+					bind:values="visits"
+				/>
+			</div>
+		</DocsPreview>
+		<DocsCode bind:code="code.sparkline" />
+		<h2 id="appearance">{t('sparkline.appearance.title')}</h2>
+		<p>
+			<DocsText key="sparkline.appearance.intro" />
+		</p>
+		<DocsPreview layout="stack">
+			<div
+				each:of="colors"
+				each:as="color"
+				each:key="color"
+				style="inline-size: 100%; max-inline-size: 20rem"
+			>
+				<UISparkline
+					bind:color="color"
+					bind:values="visits"
+				/>
+			</div>
+		</DocsPreview>
+		<h2 id="accessibility">{t('sparkline.accessibility.title')}</h2>
+		<p>
+			<DocsText key="sparkline.accessibility.intro" />
+		</p>
+	</ComponentPage>
+</template>

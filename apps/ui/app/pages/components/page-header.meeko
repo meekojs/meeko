@@ -1,0 +1,43 @@
+<script lang="ts">
+	import { pageHeaderEnglishExamples, pageHeaderExamples } from '../../utils/examples/page-header'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? pageHeaderEnglishExamples : pageHeaderExamples
+
+	const related = [
+		{ href: '/components/page', label: 'Page' },
+		{ href: '/components/breadcrumb', label: 'Breadcrumb' },
+		{ href: '/components/layout-default', label: 'LayoutDefault' },
+	] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UIPageHeader"
+		bind:title="t('pageHeader.title')"
+		bind:description="t('pageHeader.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText key="pageHeader.intro" />
+		</p>
+		<DocsCode bind:code="code.pageHeader" />
+		<p>
+			<DocsText key="pageHeader.snippets" />
+		</p>
+		<h2 id="title">{t('pageHeader.markup.title')}</h2>
+		<p>
+			<DocsText key="pageHeader.markup.intro" />
+		</p>
+		<DocsCode bind:code="code.pageHeaderTitle" />
+		<h2 id="accessibility">{t('pageHeader.a11y.title')}</h2>
+		<p>
+			<DocsText
+				key="pageHeader.a11y.intro"
+				bind:links="{ page: '/components/page' }"
+			/>
+		</p>
+	</ComponentPage>
+</template>

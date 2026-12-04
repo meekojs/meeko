@@ -281,6 +281,30 @@ export interface UIMessages {
 		readonly trigger: string
 	}
 	/**
+	 * Menú contextual (`<UIContextMenu>`).
+	 * @since 1.15.0
+	 */
+	readonly contextMenu: {
+		/** `aria-label` de la lista, si no se pasa `label`. */
+		readonly label: string
+	}
+	/**
+	 * Barra de menús (`<UIMenubar>`).
+	 * @since 1.15.0
+	 */
+	readonly menubar: {
+		/** `aria-label` de la barra, si no se pasa `label`. */
+		readonly label: string
+	}
+	/**
+	 * Navegación con paneles (`<UINavigationMenu>`).
+	 * @since 1.15.0
+	 */
+	readonly navigationMenu: {
+		/** `aria-label` de la navegación, si no se pasa `label`. */
+		readonly label: string
+	}
+	/**
 	 * `<UIStat>` con `change`, `href` o `to`.
 	 *
 	 * @since 1.10.0
@@ -307,6 +331,35 @@ export interface UIMessages {
 		readonly label: string
 		/** Nombre accesible de una serie sin valores. */
 		readonly empty: string
+	}
+	/**
+	 * `<UIChart>`.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly chart: {
+		/** Nombre del tipo de un gráfico de barras, en el resumen accesible. */
+		readonly bar: string
+		/** Nombre del tipo de un gráfico de líneas. */
+		readonly line: string
+		/** Nombre del tipo de un gráfico de áreas. */
+		readonly area: string
+		/** Nombre del tipo de un gráfico circular. */
+		readonly pie: string
+		/** Nombre del tipo de un gráfico de anillo (`donut`). */
+		readonly donut: string
+		/** Resumen accesible, si no se pasa `label`: `{type}`, `{series}` (sus nombres), `{count}` (las categorías), `{min}` y `{max}`, ya formateados. */
+		readonly summary: string
+		/** Resumen accesible de un gráfico circular: `{type}`, `{series}`, `{count}` (las partes) y `{total}`, ya formateados. */
+		readonly pieSummary: string
+		/** Nombre accesible de un gráfico sin datos. */
+		readonly empty: string
+		/** Texto que despliega la tabla de los datos. */
+		readonly data: string
+		/** Cabecera de la columna de las categorías en la tabla, si no se pasa `xLabel`. */
+		readonly category: string
+		/** Cabecera de la columna del porcentaje de cada parte de un gráfico circular, y su fila en el tooltip. */
+		readonly share: string
 	}
 	/**
 	 * `<UICopyButton>`.
@@ -362,6 +415,230 @@ export interface UIMessages {
 		readonly beforeMin: string
 		/** Error: una fecha es posterior a `max`; `{max}` es esa fecha ya formateada. */
 		readonly afterMax: string
+	}
+	/**
+	 * `<UIResizable>`.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly resizable: {
+		/** Nombre accesible del separador entre paneles; `{panel}` es el `label` o el `id` del panel que mueve. */
+		readonly resize: string
+	}
+	/**
+	 * `<UICarousel>`.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly carousel: {
+		/** `aria-label` de la región si no se pasa `label`. */
+		readonly label: string
+		/** `aria-roledescription` de la región: cómo la nombra un lector de pantalla en lugar de «región». */
+		readonly roleDescription: string
+		/** `aria-roledescription` de cada diapositiva. */
+		readonly slideRoleDescription: string
+		/** `aria-label` de cada diapositiva; `{current}` es su número y `{total}`, cuántas hay. */
+		readonly slide: string
+		/** Nombre accesible del botón que va a la diapositiva anterior. */
+		readonly previous: string
+		/** Nombre accesible del botón que va a la siguiente. */
+		readonly next: string
+		/** `aria-label` del grupo de indicadores. */
+		readonly indicators: string
+		/** Nombre accesible de cada indicador; `{slide}` es el número de la diapositiva a la que lleva. */
+		readonly goTo: string
+	}
+	/**
+	 * Textos de `<UICalendar>`.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly calendar: {
+		/** `aria-label` del calendario sin `label` ni `labelledBy`. */
+		readonly label: string
+		/** Nombre del botón que muestra el mes anterior. */
+		readonly previousMonth: string
+		/** Nombre del botón que muestra el mes siguiente. */
+		readonly nextMonth: string
+	}
+	/**
+	 * Textos de `<UIDatePicker>`.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly datePicker: {
+		/** Nombre del botón que abre el calendario, si no se pasa `openLabel`. */
+		readonly open: string
+		/** `aria-label` del calendario del popover, si no se pasa `calendarLabel`. */
+		readonly calendar: string
+	}
+	/**
+	 * `<UIDataTable>`.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly dataTable: {
+		/** Nombre accesible del campo de filtro integrado, si no se pasa `filterLabel`. */
+		readonly filter: string
+		/** Texto de ayuda del campo de filtro integrado, si no se pasa `filterPlaceholder`. */
+		readonly filterPlaceholder: string
+		/** Texto del botón de columnas y nombre de su grupo de casillas. */
+		readonly columns: string
+		/** Nombre de la casilla de la cabecera, que marca o desmarca las filas de la página. */
+		readonly selectAll: string
+		/** Nombre de la casilla de cada fila; `{row}` es el texto de su primera columna o el de `rowLabel`. */
+		readonly selectRow: string
+		/** Recuento de filas marcadas; `{selected}` y `{total}` son los números ya formateados. */
+		readonly selected: string
+		/** Texto, sólo para lectores de pantalla, de la cabecera de la columna de `actions`. */
+		readonly actions: string
+		/** Texto sin filas cuando hay un filtro, si no se pasa `emptyText` ni el snippet `empty`. */
+		readonly noResults: string
+	}
+	/**
+	 * `<UISidebar>`.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly sidebar: {
+		/** `aria-label` de la barra, si no se pasa `label`. */
+		readonly label: string
+		/** Nombre del botón que abre la barra en una pantalla estrecha, si no se pasa `openLabel`. */
+		readonly open: string
+		/** Nombre del botón que pliega la barra, si no se pasa `collapseLabel`. */
+		readonly collapse: string
+		/** Nombre del botón que despliega la barra, si no se pasa `expandLabel`. */
+		readonly expand: string
+	}
+	/**
+	 * `<UIBubble collapsible>`.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly bubble: {
+		/** Texto del botón que despliega un contenido plegado, si no se pasa `moreLabel`. */
+		readonly more: string
+		/** Texto del botón que lo vuelve a plegar, si no se pasa `lessLabel`. */
+		readonly less: string
+	}
+	/**
+	 * `<UIMessage status>`: el estado de entrega que se escribe en el pie.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly message: {
+		/** Se está enviando. */
+		readonly sending: string
+		/** Enviado. */
+		readonly sent: string
+		/** Entregado. */
+		readonly delivered: string
+		/** Leído. */
+		readonly read: string
+		/** No se pudo enviar. */
+		readonly failed: string
+	}
+	/**
+	 * `<UIAttachment>`.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly attachment: {
+		/** Nombre accesible del botón de quitar; `{name}` es el nombre del archivo. */
+		readonly remove: string
+		/** Nombre accesible del botón de reintentar la subida; `{name}` es el nombre del archivo. */
+		readonly retry: string
+		/** Nombre accesible del enlace de descarga; `{name}` es el nombre del archivo. */
+		readonly download: string
+		/** Texto de estado mientras se sube, sin avance conocido. */
+		readonly uploading: string
+		/** Texto de estado mientras se sube; `{progress}` es el avance (`45 %`). */
+		readonly uploadingProgress: string
+		/** Nombre accesible de la barra de progreso de la subida; `{name}` es el nombre del archivo. */
+		readonly uploadingName: string
+		/** Texto de estado mientras se procesa. */
+		readonly processing: string
+		/** Texto de estado de un archivo subido. */
+		readonly done: string
+		/** Texto de un fallo, si no se pasa `error`. */
+		readonly failed: string
+		/** Anuncio de que ha terminado la subida; `{name}` es el nombre del archivo. */
+		readonly doneAnnouncement: string
+		/** Anuncio de que ha fallado la subida; `{name}` es el nombre del archivo. */
+		readonly failedAnnouncement: string
+	}
+	/**
+	 * `<UITrace>`.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly trace: {
+		/** `aria-label` de la lista de pasos si no se pasa `label`. */
+		readonly label: string
+		/** Texto accesible de un paso pendiente. */
+		readonly pending: string
+		/** Texto accesible de un paso en curso. */
+		readonly running: string
+		/** Texto accesible de un paso completado. */
+		readonly done: string
+		/** Texto accesible de un paso con error. */
+		readonly error: string
+		/** Resumen de la región de estado con un paso en curso; `{title}`, `{current}` y `{total}`. */
+		readonly summaryRunning: string
+		/** Resumen de la región de estado cuando un paso falla; `{title}` es su título. */
+		readonly summaryError: string
+		/** Resumen de la región de estado cuando todos los pasos terminan; `{total}` es cuántos hay. */
+		readonly summaryDone: string
+		/** Nombre accesible del botón que abre el destino de un paso con detalle; `{title}` es su título. */
+		readonly open: string
+	}
+	/**
+	 * `<UIMessageScroller>`.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly messageScroller: {
+		/** `aria-label` del registro si no se pasa `label`. */
+		readonly label: string
+		/** Nombre accesible del botón que lleva al último mensaje. */
+		readonly toEnd: string
+		/** Nombre accesible de ese botón cuando hay mensajes nuevos; `{count}` es cuántos. */
+		readonly toEndNew: string
+		/** Nombre del indicador que se muestra mientras se carga el historial. */
+		readonly loading: string
+	}
+	/**
+	 * `<UIQuestionnaire>`.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly questionnaire: {
+		/** `aria-label` del formulario si no se pasa `label`. */
+		readonly label: string
+		/** Texto del progreso, también el anuncio de cada pregunta nueva; `{current}` es su número y `{total}`, cuántas hay. */
+		readonly progress: string
+		/** Nombre accesible de la barra de progreso. */
+		readonly progressLabel: string
+		/** Botón que vuelve a la pregunta anterior. */
+		readonly previous: string
+		/** Botón que avanza a la pregunta siguiente. */
+		readonly next: string
+		/** Botón que salta una pregunta saltable sin responderla. */
+		readonly skip: string
+		/** Botón que envía las respuestas. */
+		readonly submit: string
+		/** Error de una pregunta obligatoria sin responder. */
+		readonly required: string
+		/** Marca de una pregunta que se puede dejar sin responder. */
+		readonly optional: string
+		/** Título del resumen final. */
+		readonly summary: string
+		/** Texto de una pregunta sin respuesta en el resumen. */
+		readonly unanswered: string
+		/** Texto del botón del resumen que vuelve a una pregunta. */
+		readonly edit: string
+		/** Nombre accesible de ese botón; empieza por el texto visible y `{question}` es el título de la pregunta. */
+		readonly editQuestion: string
 	}
 }
 

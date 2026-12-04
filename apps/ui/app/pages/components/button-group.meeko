@@ -1,0 +1,212 @@
+<script lang="ts">
+	import type { UIMenuEntry } from '@meekojs/ui/runtime'
+
+	import { buttonGroupEnglishExamples, buttonGroupExamples } from '../../utils/examples/button-group'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? buttonGroupEnglishExamples : buttonGroupExamples
+
+	const page = signal(2)
+	const query = signal('')
+	const searched = signal('')
+	const command = signal('npm i @meekojs/ui')
+	const saveItems: UIMenuEntry[] = [{ label: t('buttonGroup.split.draft') }, { label: t('buttonGroup.split.schedule') }, { separator: true }, { label: t('buttonGroup.split.discard'), color: 'danger' }]
+	function search(event: SubmitEvent) {
+		event.preventDefault()
+		searched.value = query.value
+	}
+	const related = [
+		{ href: '/components/button', label: 'Button' },
+		{ href: '/components/toggle-group', label: 'ToggleGroup' },
+		{ href: '/components/input-group', label: 'InputGroup' },
+		{ href: '/components/menu', label: 'Menu' },
+		{ href: '/components/copy-button', label: 'CopyButton' },
+	] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UIButtonGroup"
+		bind:title="t('buttonGroup.title')"
+		bind:description="t('buttonGroup.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="buttonGroup.intro"
+				bind:links="{ button: '/components/button', iconButton: '/components/icon-button', copyButton: '/components/copy-button', menu: '/components/menu', input: '/components/input' }"
+			/>
+		</p>
+		<h2 id="usage">{t('buttonGroup.usage.title')}</h2>
+		<DocsPreview layout="stack">
+			<UIButtonGroup
+				id="button-group-pages"
+				bind:label="t('buttonGroup.usage.label')"
+			>
+				<UIButton
+					variant="outline"
+					color="neutral"
+					bind:disabled="page.value <= 1"
+					on:click="() => page.value--"
+				>
+					{t('buttonGroup.usage.previous')}
+				</UIButton>
+				<UIButton
+					variant="outline"
+					color="neutral"
+					bind:disabled="page.value >= 5"
+					on:click="() => page.value++"
+				>
+					{t('buttonGroup.usage.next')}
+				</UIButton>
+			</UIButtonGroup>
+			<p
+				id="button-group-status"
+				class="docs-status"
+				role="status"
+			>
+				{t('buttonGroup.usage.status', { page: page.value })}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.pages" />
+		<h2 id="split">{t('buttonGroup.split.title')}</h2>
+		<p>
+			<DocsText key="buttonGroup.split.text" />
+		</p>
+		<DocsPreview>
+			<UIButtonGroup bind:label="t('buttonGroup.split.label')">
+				<UIButton>{t('buttonGroup.split.publish')}</UIButton>
+				<UIMenu
+					variant="solid"
+					color="primary"
+					bind:ariaLabel="t('buttonGroup.split.more')"
+					bind:items="saveItems"
+				/>
+			</UIButtonGroup>
+			<UIButtonGroup
+				divided
+				bind:label="t('buttonGroup.split.label')"
+			>
+				<UIButton>{t('buttonGroup.split.publish')}</UIButton>
+				<UIMenu
+					variant="solid"
+					color="primary"
+					bind:ariaLabel="t('buttonGroup.split.more')"
+					bind:items="saveItems"
+				/>
+			</UIButtonGroup>
+		</DocsPreview>
+		<DocsCode bind:code="code.split" />
+		<h2 id="fields">{t('buttonGroup.fields.title')}</h2>
+		<p>
+			<DocsText key="buttonGroup.fields.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<form
+				class="docs-stack"
+				on:submit="search"
+			>
+				<UIButtonGroup class="w-full max-w-md">
+					<UIInput
+						type="search"
+						name="q"
+						model="query"
+						bind:aria-label="t('buttonGroup.fields.search')"
+						bind:placeholder="t('buttonGroup.fields.placeholder')"
+					/>
+					<UIButton type="submit">{t('buttonGroup.fields.submit')}</UIButton>
+				</UIButtonGroup>
+			</form>
+			<p
+				id="button-group-search"
+				class="docs-status"
+				role="status"
+			>
+				{t('buttonGroup.fields.status', { query: searched.value })}
+			</p>
+			<UIButtonGroup class="w-full max-w-md">
+				<UIInput
+					readonly
+					model="command"
+					bind:aria-label="t('buttonGroup.fields.command')"
+				/>
+				<UICopyButton
+					iconOnly
+					variant="outline"
+					bind:value="command.value"
+					bind:label="t('buttonGroup.fields.copy')"
+				/>
+			</UIButtonGroup>
+		</DocsPreview>
+		<DocsCode bind:code="code.fields" />
+		<h2 id="vertical">{t('buttonGroup.vertical.title')}</h2>
+		<p>
+			<DocsText key="buttonGroup.vertical.text" />
+		</p>
+		<DocsPreview>
+			<UIButtonGroup
+				orientation="vertical"
+				bind:label="t('buttonGroup.vertical.label')"
+			>
+				<UIButton
+					variant="outline"
+					color="neutral"
+				>
+					{t('buttonGroup.vertical.top')}
+				</UIButton>
+				<UIButton
+					variant="outline"
+					color="neutral"
+				>
+					{t('buttonGroup.vertical.middle')}
+				</UIButton>
+				<UIButton
+					variant="outline"
+					color="neutral"
+				>
+					{t('buttonGroup.vertical.bottom')}
+				</UIButton>
+			</UIButtonGroup>
+			<UIButtonGroup
+				divided
+				bind:label="t('buttonGroup.vertical.label')"
+			>
+				<UIButton
+					variant="soft"
+					size="sm"
+				>
+					{t('buttonGroup.vertical.top')}
+				</UIButton>
+				<UIButton
+					variant="soft"
+					size="sm"
+				>
+					{t('buttonGroup.vertical.middle')}
+				</UIButton>
+				<UIButton
+					variant="soft"
+					size="sm"
+				>
+					{t('buttonGroup.vertical.bottom')}
+				</UIButton>
+			</UIButtonGroup>
+		</DocsPreview>
+		<DocsCode bind:code="code.vertical" />
+		<h2 id="limits">{t('buttonGroup.limits.title')}</h2>
+		<p>
+			<DocsText
+				key="buttonGroup.limits.text"
+				bind:links="{ inputGroup: '/components/input-group', toggleGroup: '/components/toggle-group' }"
+			/>
+		</p>
+		<h2 id="accessibility">{t('buttonGroup.a11y.title')}</h2>
+		<p>
+			<DocsText key="buttonGroup.a11y.text" />
+		</p>
+		<p>
+			<DocsText key="buttonGroup.types" />
+		</p>
+	</ComponentPage>
+</template>

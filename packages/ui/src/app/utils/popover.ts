@@ -206,6 +206,28 @@ export function watchTriggerId(document: Document, id: string, reached: () => vo
 	}
 }
 
+/**
+ * What a hover card (`<UIHoverCard>`) changes of a hint, which is all it is. It is a hint with rich content that
+ * is supplementary: the trigger keeps being a link or a button, so it has no `aria-describedby` and the content no
+ * role; a touch never opens it; the keyboard focus opens it and moves into it without closing it; and the pointer
+ * or the focus inside keeps it open. The delays come from the tokens `--ui-hover-card-open-delay` and
+ * `--ui-hover-card-close-delay` unless `delay` and `closeDelay` say otherwise. It is always the script that does
+ * it, never the Interest Invokers of the browser (the trigger has no `interestfor`): the browser would open it on a
+ * tap and would close it when the pointer leaves, although the keyboard focus is still inside.
+ */
+export interface PopoverOptions {
+	readonly card?: boolean
+}
+
+/** The default delays of a hover card: the token that gives each one and the value when the token is missing. */
+const cardDelays = { open: ['--ui-hover-card-open-delay', 700], close: ['--ui-hover-card-close-delay', 300] } as const
+
+/** A CSS time (`700ms`, `0.7s`) in milliseconds; `undefined` for anything else. */
+export function cssTime(value: string): number | undefined {
+	const match = /^\s*(\d*\.?\d+)(ms|s)\s*$/.exec(value)
+	return match ? Number(match[1]) * (match[2] === 's' ? 1000 : 1) : undefined
+}
+
 /** What the template of `<UIPopover>` reads and the component runs. */
 export interface PopoverController {
 	readonly triggerId: ReadonlySignal<string>
@@ -226,11 +248,12 @@ export interface PopoverController {
  * The state of a `<UIPopover>`: the IDs and ARIA attributes the template renders (the same in
  * SSR and hydration, from `useId`), and the behavior that `mount` attaches in the browser.
  */
-export function createPopover(props: UIPopoverProps, open: Signal<boolean>, id: string, emit: (open: boolean) => void): PopoverController {
+export function createPopover(props: UIPopoverProps, open: Signal<boolean>, id: string, emit: (open: boolean) => void, options: PopoverOptions = {}): PopoverController {
+	const card = options.card === true
 	const contentId = `${id}-content`
 	const triggerId = computed(() => props.triggerId ?? `${id}-trigger`)
 	const mode = computed((): PopoverMode => (props.mode === 'manual' || props.mode === 'hint' ? props.mode : 'auto'))
-	const role = computed((): PopoverRole | undefined => (props.role === 'menu' || props.role === 'dialog' || props.role === 'tooltip' ? props.role : mode.value === 'hint' ? 'tooltip' : undefined))
+	const role = computed((): PopoverRole | undefined => (card ? undefined : props.role === 'menu' || props.role === 'dialog' || props.role === 'tooltip' ? props.role : mode.value === 'hint' ? 'tooltip' : undefined))
 	const labelledBy = computed(() => (props.label === undefined && (role.value === 'menu' || role.value === 'dialog') ? triggerId.value : undefined))
 	const placement = computed(() => popoverPlacement(props.placement))
 	const trigger = computed((): PopoverTrigger => {
@@ -241,8 +264,8 @@ export function createPopover(props: UIPopoverProps, open: Signal<boolean>, id: 
 			'aria-controls': hint ? undefined : contentId,
 			'aria-expanded': hint ? undefined : open.value ? 'true' : 'false',
 			'aria-haspopup': role.value === 'menu' || role.value === 'dialog' ? role.value : undefined,
-			'aria-describedby': hint ? contentId : undefined,
-			interestfor: hint ? contentId : undefined,
+			'aria-describedby': hint && !card ? contentId : undefined,
+			interestfor: hint && !card ? contentId : undefined,
 		}
 	})
 	let element: HTMLElement | null = null
@@ -365,6 +388,15 @@ export function createPopover(props: UIPopoverProps, open: Signal<boolean>, id: 
 			if (now !== last) apply(now)
 		}
 		const hinting = (): boolean => untrack(() => mode.value) === 'hint'
+		/** The delay before opening or closing, in milliseconds: the prop, the token of a hover card or the fixed one of a tooltip. */
+		const delayOf = (kind: 'open' | 'close'): number =>
+			untrack(() => {
+				const given = kind === 'open' ? props.delay : props.closeDelay
+				if (given !== undefined) return given
+				if (!card) return kind === 'open' ? 300 : 150
+				const [token, fallback] = cardDelays[kind]
+				return cssTime(document.defaultView?.getComputedStyle(content).getPropertyValue(token) ?? '') ?? fallback
+			})
 		// Nothing else closes a hint whose trigger left the document: no pointer leaves it, and the browser
 		// loses the interest without closing the content. From `beforetoggle`, because `toggle` comes too late
 		// for a trigger that leaves right after the opening.
@@ -473,17 +505,32 @@ export function createPopover(props: UIPopoverProps, open: Signal<boolean>, id: 
 			if (hintTimer !== undefined) clearTimeout(hintTimer)
 		})
 		/** Whether this script opens and closes the hint of `target`. */
-		const scripted = (target: HTMLElement | null = anchor): boolean => hinting() && !(target && interestSource(target, content))
-		listen(content, 'pointerenter', () => {
+		const scripted = (target: HTMLElement | null = anchor): boolean => hinting() && (card || !(target && interestSource(target, content)))
+		// A hover card stays open while the pointer is on it or on its trigger, or the focus is inside either.
+		let pointerOver = false
+		const touch = (event: Event): boolean => (event as PointerEvent).pointerType === 'touch'
+		// Only a focus that came by the keyboard keeps it: a button pressed with the pointer is not one.
+		const focusKept = (): boolean => {
+			const active = document.activeElement
+			return !!active && (content.contains(active) || active === anchor) && active.matches(':focus-visible')
+		}
+		/** Closes after the delay, unless a hover card still has the focus. */
+		const hideLater = (): void => later(() => (!card || !focusKept() ? hide() : undefined), delayOf('close'))
+		listen(content, 'pointerenter', (event) => {
+			if (card && touch(event)) return
+			pointerOver = true
 			if (scripted() && hintTimer !== undefined) clearTimeout(hintTimer)
 		})
 		listen(content, 'pointerleave', () => {
-			if (scripted())
-				later(
-					hide,
-					untrack(() => props.closeDelay ?? 150),
-				)
+			pointerOver = false
+			if (scripted()) hideLater()
 		})
+		// The focus leaves the content of a hover card: it stays open only for its trigger or for the pointer.
+		if (card)
+			listen(content, 'focusout', (event) => {
+				const next = (event as FocusEvent).relatedTarget as Node | null
+				if (scripted() && !pointerOver && !(next && (content.contains(next) || next === anchor))) hide()
+			})
 		// The browser only closes what it opened: a hint that the model or a touch had opened closes here,
 		// and only that one, because the event comes first and this would take over every other closing.
 		let openedByOthers = false
@@ -508,7 +555,8 @@ export function createPopover(props: UIPopoverProps, open: Signal<boolean>, id: 
 			releaseTrigger = () => {
 				for (const release of own.splice(0)) release()
 			}
-			if ('interestForElement' in target) {
+			// A hover card never uses the Interest Invokers of the browser: its trigger has no delays for them either.
+			if (!card && 'interestForElement' in target) {
 				// Only the stylesheet can tell the focus from the pointer: see popover.css.
 				const delays = (hint: boolean): void => {
 					target.toggleAttribute('data-meeko-popover-interest', hint)
@@ -553,28 +601,28 @@ export function createPopover(props: UIPopoverProps, open: Signal<boolean>, id: 
 					else show()
 				} else if (key.key === 'Enter' || key.key === ' ') pending = 'first'
 			})
-			on('pointerenter', () => {
-				if (scripted(target))
-					later(
-						show,
-						untrack(() => props.delay ?? 300),
-					)
+			on('pointerenter', (event) => {
+				if (card && touch(event)) return
+				pointerOver = true
+				if (scripted(target)) later(show, delayOf('open'))
 			})
 			on('pointerleave', () => {
-				if (scripted(target))
-					later(
-						hide,
-						untrack(() => props.closeDelay ?? 150),
-					)
+				pointerOver = false
+				if (scripted(target)) hideLater()
 			})
 			on('focusin', () => {
-				if (scripted(target)) {
-					if (hintTimer !== undefined) clearTimeout(hintTimer)
-					show()
-				}
+				if (!scripted(target)) return
+				// A hover card opens with the keyboard, not with the focus that a click gives.
+				if (card && !target.matches(':focus-visible')) return
+				if (hintTimer !== undefined) clearTimeout(hintTimer)
+				show()
 			})
-			on('focusout', () => {
-				if (scripted(target)) hide()
+			on('focusout', (event) => {
+				if (!scripted(target)) return
+				// The focus moves into the card, or the pointer is on it: the card stays.
+				const next = (event as FocusEvent).relatedTarget as Node | null
+				if (card && (pointerOver || (next && content.contains(next)))) return
+				hide()
 			})
 			// A tap shows no interest, only a long press does: the hint would not appear where the focus opens it.
 			on('click', (event) => {

@@ -1,0 +1,55 @@
+{
+	"chart": {
+		"title": "Chart",
+		"description": "Bar, line, area and pie charts in SVG.",
+		"intro": "Bars, lines, areas or a pie chart drawn in an <code>svg</code> of its own, without libraries. The server paints it whole, so it shows without JavaScript; once hydrated, the pointer and the keyboard show the values in a tooltip. For a small trend inside a text or a figure, use <sparkline>Sparkline</sparkline>.",
+		"usage": {
+			"title": "Usage",
+			"text": "<code>data</code> are the rows, <code>x</code> the property with the category of each one and <code>series</code> the numeric properties that are drawn, with their name and, if you want, their color. The types follow the data: <code>x</code> is a key of the row and each <code>key</code>, a numeric key. It takes the width of its container and the height of <code>size</code> (<code>sm</code>, <code>md</code> or <code>lg</code>)."
+		},
+		"bars": {
+			"title": "Stacked and horizontal bars",
+			"text": "<code>stacked</code> piles the series in one bar per category (the positive ones upward and the negative ones downward) and separates each segment with a gap of the color of the surface. <code>orientation=\"horizontal\"</code> puts the categories on the left axis, better when their names are long. Only the end of the value is rounded, and a bar is never wider than <code>--ui-chart-bar-max-width</code>."
+		},
+		"lines": {
+			"title": "Lines and areas",
+			"text": "<code>type=\"line\"</code> joins the points and <code>type=\"area\"</code> fills under them; with <code>stacked</code>, the areas pile up. A missing value leaves a gap in the line. With several series, each line also has its own stroke (solid, dashed, dotted) and the shape of its markers, so they differ without color. A category that is a <code>Date</code> is written with <code>xFormat</code> (options of <code>Intl.DateTimeFormat</code>) in UTC, so that the server and the browser write the same day."
+		},
+		"pie": {
+			"title": "Pie and donut",
+			"text": "<code>type=\"pie\"</code> shares the first series among the categories, clockwise from the top, and <code>donut</code> turns it into a ring. Only the positive values get a slice. The legend names each part, and the tooltip and the table give its share."
+		},
+		"axes": {
+			"title": "Axes and format",
+			"text": "The value axis rounds its ends to steps of 1, 2 or 5 times a power of ten and marks about five intervals (<code>ticks</code> changes how many). It starts at 0 for bars and areas, which grow from it; for lines, it fits the data. <code>min</code> and <code>max</code> fix it. <code>valueFormat</code> takes options of <code>Intl.NumberFormat</code> (a currency, a percentage, <code>notation: 'compact'</code>) and everything is written in the language of the document. When not every category fits under the chart, one of every two, every four… shows, depending on its width."
+		},
+		"colors": {
+			"title": "Colors",
+			"text": "Each series takes the next color of the categorical palette <code>--ui-chart-1</code> to <code>--ui-chart-8</code>: blue, orange, magenta, gold, cyan, red, violet and green, in an order where two neighbours also differ with color blindness, and with 3:1 contrast on the page in both themes. <code>color</code> sets the one of a series with a UI color (<code>success</code>, <code>danger</code>…); use it when the color means something, such as income and expenses.",
+			"tokens": "The palette, the height of each <code>size</code> and the measures of the marks are <code>--ui-chart-*</code> tokens: redefine them in your stylesheet with <code>:root, [data-theme]</code>. The colors come from the sources of the palette, so they also follow <code>ui.tokens</code>."
+		},
+		"rtl": {
+			"title": "Right to left",
+			"text": "With <code>dir=\"rtl\"</code> (on the chart, on an ancestor or on <code>&lt;html&gt;</code>) the chart reads from right to left with no other option: the first category is at the right, the axis of the values moves to the right side, horizontal bars grow to the left and the legend and the tooltip follow the direction. The same <code>svg</code> is drawn and mirrored by CSS (the text is not mirrored), so the server does not need to know the direction. The left and right arrows follow the visual order: with <code>dir=\"rtl\"</code> the left one goes on to the next category. A pie is drawn the same in both directions."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "The chart is an image (<code>role=\"img\"</code>) whose name sums it up: the type, the series, how many categories there are and the range of the values (or the total, in a pie), in the language of the document; <code>label</code> replaces it. Below, “Show data” opens the table with every value, which is the way to read them with a screen reader. Once hydrated, the chart joins the Tab order: the arrows, Home and End go through the categories, Escape hides the tooltip and a live region reads the values. The entrance only animates without <code>prefers-reduced-motion</code>.",
+			"messages": "The texts of the summary and of the table are in <code>chart</code> of <code>ui.messages</code>, per language (see <theming>Theming</theming>). The <code>UIChartProps</code> type is exported from <code>@meekojs/ui/runtime</code> and the <code>chartTheme</code> recipe from <code>@meekojs/ui/theme</code>."
+		},
+		"demo": {
+			"revenue": "Revenue",
+			"costs": "Costs",
+			"online": "Online",
+			"store": "Store",
+			"wholesale": "Wholesale",
+			"visits": "Visits",
+			"users": "Users",
+			"income": "Income",
+			"expenses": "Expenses",
+			"month": "Month",
+			"country": "Country",
+			"browser": "Browser"
+		}
+	}
+}

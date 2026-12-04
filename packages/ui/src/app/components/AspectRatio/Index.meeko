@@ -1,0 +1,34 @@
+<script lang="ts">
+	// <UIAspectRatio>: a box with the CSS `aspect-ratio`, which `ratio` writes in `--ui-aspect-ratio`. No JavaScript
+	// beyond the style. The content fills it with the classes of AspectRatio/theme.
+	import { computed } from '@meekojs/meeko'
+
+	import type { AspectRatioSnippets, UIAspectRatioProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { aspectRatioTheme } from './theme'
+
+	const props = defineProps<UIAspectRatioProps>()
+
+	const theme = uiTheme('aspectRatio', () => props)
+
+	const snippets = defineSnippets<AspectRatioSnippets>()
+
+	const classes = computed(() => aspectRatioTheme({ radius: props.radius ?? theme.defaults?.radius }))
+	const ratio = computed(() => {
+		const value = props.ratio ?? '16/9'
+		return typeof value === 'number' ? (Number.isFinite(value) && value > 0 ? String(value) : '16 / 9') : value.replace('/', ' / ')
+	})
+</script>
+
+<template>
+	<div
+		bind:style="'--ui-aspect-ratio: ' + ratio.value"
+		bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
+	>
+		<render
+			if:when="snippets.default"
+			snippet="snippets.default"
+		/>
+	</div>
+</template>

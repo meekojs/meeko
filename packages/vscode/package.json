@@ -398,6 +398,7 @@
 		"typescript": "catalog:"
 	},
 	"devDependencies": {
+		"@meekojs/meeko": "workspace:*",
 		"@types/node": "catalog:",
 		"@types/vscode": "catalog:",
 		"@vscode/test-electron": "catalog:",

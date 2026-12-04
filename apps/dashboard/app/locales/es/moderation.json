@@ -88,7 +88,16 @@
 			"notSaved": "No se guardó la regla",
 			"empty": "Ninguna regla: la web muestra todas sus páginas sin destacar ninguna.",
 			"caption": "Reglas de {site}",
-			"gone": "Página que ya no existe",
+			"gone": "Ruta que ya no existe",
+			"goneSuggestion": "Equivalente: {path}. Borra esta regla y crea otra allí si hace falta.",
+			"goneHint": "La web ya no tiene esta página: se ignora la regla. Bórrala.",
+			"goneSummary": {
+				"plural": "count",
+				"forms": {
+					"one": "{count} regla es de una ruta que ya no existe: la web la ignora y sólo puede borrarse.",
+					"other": "{count} reglas son de rutas que ya no existen: la web las ignora y sólo pueden borrarse."
+				}
+			},
 			"edit": "Cambiar",
 			"remove": "Quitar",
 			"ofPath": "la regla de {path}"

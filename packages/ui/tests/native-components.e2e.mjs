@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chromium, firefox, webkit } from 'playwright-core'
+import { firefox, webkit } from 'playwright-core'
 
+import { evaluateEach, launchChromium } from './helpers/browser.mjs'
 import { createNativeApp } from './helpers/native-app.mjs'
 
 /** Firefox and WebKit run only when their Playwright builds are installed; Chrome always runs. */
 const engines = [
-	['chrome', () => chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })],
+	['chrome', () => launchChromium()],
 	['firefox', () => firefox.launch({ headless: true })],
 	['webkit', () => webkit.launch({ headless: true })],
 ]
@@ -61,7 +62,7 @@ for (const [name, start] of engines) {
 			assert.equal(await tab('Equipo').getAttribute('aria-selected'), 'true')
 			assert.equal(await page.locator('#panel-team').isVisible(), true, 'the chosen panel, from the server')
 			assert.equal(await page.locator('#panel-account').isVisible(), false)
-			assert.deepEqual(await tablist.getByRole('tab').evaluateAll((tabs) => tabs.map((element) => element.tabIndex)), [-1, 0, -1, -1], 'one tab in the tab order')
+			assert.deepEqual(await evaluateEach(tablist.getByRole('tab'), (element) => element.tabIndex), [-1, 0, -1, -1], 'one tab in the tab order')
 			const panel = page.getByRole('tabpanel', { name: 'Equipo', exact: true })
 			assert.equal(await panel.getAttribute('id'), await tab('Equipo').getAttribute('aria-controls'))
 
@@ -199,7 +200,7 @@ for (const [name, start] of engines) {
 			await input.fill('todo')
 			const options = dialog.getByRole('option')
 			await options.first().waitFor()
-			assert.deepEqual(await options.evaluateAll((elements) => elements.map((element) => [element.localName, element.getAttribute('href'), element.getAttribute('data-depth')])), [
+			assert.deepEqual(await evaluateEach(options, (element) => [element.localName, element.getAttribute('href'), element.getAttribute('data-depth')]), [
 				['a', '#signals', '0'],
 				['a', '#computed', '1'],
 				['a', '#effects', '1'],

@@ -1,0 +1,36 @@
+{
+	"tabs": {
+		"title": "Tabs",
+		"description": "Paneles con pestañas: el patrón ARIA de pestañas con teclado completo.",
+		"intro": "<code>UITabs</code> son paneles de una misma página, con el patrón ARIA de pestañas: <code>tablist</code>, <code>tab</code> y <code>tabpanel</code>. Las flechas cambian de panel y el elegido se ve antes de hidratar. Para pestañas que cambian de ruta, usa <navigation>UINavigationTabs</navigation>, que son enlaces.",
+		"usage": {
+			"title": "Uso",
+			"text": "Cada elemento de <code>items</code> tiene un <code>value</code>, que es el valor del modelo y el nombre de su snippet <code>panel-&lt;valor&gt;</code>, y un <code>label</code>, el texto de la pestaña."
+		},
+		"demo": {
+			"label": "Ajustes de ejemplo",
+			"account": "Cuenta",
+			"team": "Equipo",
+			"billing": "Facturación",
+			"accountPanel": "Los datos de tu cuenta.",
+			"teamPanel": "Las personas de tu equipo.",
+			"disabledLabel": "Ajustes con una pestaña deshabilitada"
+		},
+		"model": {
+			"title": "Modelo",
+			"text": "El modelo por defecto es el <code>value</code> elegido; sin él, la primera pestaña habilitada. Enlázalo con <code>model</code> a una señal para leer o cambiar la pestaña desde fuera; el evento <code>change</code> avisa de cada cambio."
+		},
+		"disabled": {
+			"title": "Pestañas deshabilitadas",
+			"text": "Con <code>disabled</code> la pestaña no se puede elegir y las flechas la saltan."
+		},
+		"snippets": {
+			"title": "Snippets",
+			"text": "Admite los snippets <code>panel-&lt;valor&gt;</code>, con el contenido de una pestaña; <code>panel(item)</code>, para las que no tienen el suyo, y <code>tab(item)</code>, que sustituye el texto de cada pestaña. <code>labelledBy</code> nombra la lista con un título visible. El tipo <code>UITabsProps</code> se exporta desde <code>@meekojs/ui/runtime</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Sigue el patrón de pestañas de ARIA: sólo la pestaña elegida entra en el orden de Tab y las flechas, <kbd>Inicio</kbd> y <kbd>Fin</kbd> mueven entre pestañas. Cada pestaña controla su panel con <code>aria-controls</code>. Nombra la lista con <code>label</code> o con <code>labelledBy</code> si un título visible ya lo hace."
+		}
+	}
+}

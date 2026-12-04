@@ -1,0 +1,135 @@
+<script lang="ts">
+	import { computed, effect, onMounted, signal, untrack, useId } from '@meekojs/meeko'
+	// <UINavigationMenu>: the disclosure navigation of the APG, not a `role="menu"`: a <nav> with a list whose entries are a
+	// link or a <button aria-expanded aria-controls> that shows a panel of links. The panel is a native popover anchored to its
+	// button, so it opens with a click and closes with `Esc` and the click outside without a script; the script of
+	// ../../utils/navigation-menu.ts keeps `aria-expanded`, opens on hover if asked to, and closes the panel when the focus
+	// leaves its entry or a link is chosen. The rows of a panel have the look of <UIItem>; the bar is ./theme.ts.
+	import { useRoute } from '@meekojs/meeko/framework'
+
+	import type { UINavigationLink } from '../../types/navigation'
+	import type { NavigationMenuSnippets, UINavigationMenuProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { icons } from '../../utils/icons'
+	import { uiMessages } from '../../utils/messages'
+	import { isCurrentLink, linkTarget } from '../../utils/navigation'
+	import { mountNavigationMenu, navigationMenuView } from '../../utils/navigation-menu'
+	import * as Icon from '../internal/Icon.meeko'
+	import * as ItemLink from '../internal/ItemLink.meeko'
+	import { itemLinked, itemTheme } from '../Item/theme'
+	import { popoverTheme } from '../Popover/theme'
+	import { navigationMenuColumns, navigationMenuTheme } from './theme'
+
+	const props = defineProps<UINavigationMenuProps>()
+
+	const theme = uiTheme('navigationMenu', () => props)
+
+	const snippets = defineSnippets<NavigationMenuSnippets>()
+
+	const text = uiMessages().navigationMenu
+
+	const root = useElementRef('root')
+
+	const id = useId()
+	const views = computed(() => navigationMenuView(props.items, id))
+	// The panels that are open, for `aria-expanded`: what the browser reports.
+	const opened = signal<readonly string[]>([])
+
+	const route = useRoute()
+	onMounted(() => {
+		const menu = mountNavigationMenu(root.value!, { opened: (ids) => (opened.value = ids) }, () => ({ enabled: props.openOnHover === true, delay: props.delay ?? 150, closeDelay: props.closeDelay ?? 200 }))
+		// A navigation of the client keeps the bar mounted: whatever route it reaches, no panel stays open.
+		const stop = effect(() => {
+			void route.path?.value
+			untrack(menu.closeAll)
+		})
+		return () => {
+			stop()
+			menu.release()
+		}
+	})
+
+	const classes = navigationMenuTheme()
+	const row = itemTheme({ size: 'sm' })
+	const panelClass = (columns: 1 | 2 | 3): string => popoverTheme({ role: 'none', placement: 'bottom-start', class: [classes.panel({ class: [navigationMenuColumns[columns].panel, theme.ui.panel] })] })
+	const gridClass = (columns: 1 | 2 | 3): string => classes.grid({ class: [navigationMenuColumns[columns].grid, theme.ui.grid] })
+	const current = (link: UINavigationLink & { readonly current?: boolean | undefined }): 'page' | undefined => (isCurrentLink(link, props.current) ? 'page' : undefined)
+</script>
+
+<template><nav
+		ref:root
+		bind:aria-label="props.label ?? text.label"
+		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
+		><ul bind:class="classes.list({ class: theme.ui.list })"
+			><li
+				each:of="views.value"
+				each:as="view"
+				each:key="view.key"
+				data-navigation-item
+				bind:class="classes.item({ class: theme.ui.item })"
+				><ItemLink
+					if:when="!view.panel"
+					bind:link="linkTarget(view.item as UINavigationLink)"
+					bind:current="current(view.item as UINavigationLink)"
+					bind:class="classes.link({ class: theme.ui.link })"
+					>{view.item.label}</ItemLink
+				><button
+					if:when="view.panel"
+					type="button"
+					data-navigation-trigger
+					bind:id="view.triggerId"
+					bind:popovertarget="view.panelId"
+					bind:aria-controls="view.panelId"
+					bind:aria-expanded="opened.value.includes(view.panelId) ? 'true' : 'false'"
+					bind:class="classes.trigger({ class: theme.ui.trigger })"
+					>{view.item.label
+					}<Icon
+						size="sm"
+						bind:path="icons.chevron"
+						bind:class="classes.chevron({ class: theme.ui.chevron })" /></button
+				><div
+					if:when="view.panel"
+					popover="auto"
+					data-meeko-popover
+					data-navigation-panel
+					bind:id="view.panelId"
+					bind:class="panelClass(view.columns)"
+					><render
+						if:when="snippets.panel && view.panel"
+						snippet="snippets.panel"
+						args="view.panel!"
+					/><ul
+						if:when="!snippets.panel && view.panel"
+						bind:class="gridClass(view.columns)"
+						><li
+							each:of="view.panel?.items ?? []"
+							each:as="entry"
+							each:key="entry.label"
+							bind:class="row.base({ class: [itemLinked, classes.entry({ class: theme.ui.entry })] })"
+							><div
+								if:when="entry.icon"
+								bind:class="row.media()"
+								><Icon
+									bind:path="entry.icon ?? ''"
+									bind:class="classes.icon({ class: theme.ui.icon })" /></div
+							><div bind:class="row.content()"
+								><p bind:class="row.title({ class: theme.ui.title })"
+									><ItemLink
+										bind:link="linkTarget(entry)"
+										bind:current="current(entry)"
+										bind:class="row.link()"
+										>{entry.label}</ItemLink
+									></p
+								><p
+									if:when="entry.description"
+									bind:class="row.description({ class: theme.ui.description })"
+									>{entry.description}</p
+								></div
+							></li
+						></ul
+					></div
+				></li
+			></ul
+		></nav
+	></template>

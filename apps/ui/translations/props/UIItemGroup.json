@@ -1,0 +1,10 @@
+{
+	"layout": {
+		"es": "Disposición: `divided`, filas separadas por líneas, `card`, dentro de una caja con borde, o `spaced`, con un hueco; `\"divided\"` por defecto.",
+		"en": "Layout: `divided`, rows separated by lines, `card`, inside a box with a border, or `spaced`, with a gap; `\"divided\"` by default."
+	},
+	"class": {
+		"es": "Clases adicionales del `<ul>`.",
+		"en": "Additional classes of the `<ul>`."
+	}
+}

@@ -1,0 +1,239 @@
+<script lang="ts">
+	import type { DataTableColumn, DataTableSort } from '@meekojs/ui/runtime'
+
+	import { dataTableEnglishExamples as englishExamples, dataTableExamples as examples } from '../../utils/examples/data-table'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const related = [
+		{ href: '/components/table', label: 'Table' },
+		{ href: '/components/pagination', label: 'Pagination' },
+		{ href: '/components/input', label: 'Input' },
+		{ href: '/components/checkbox', label: 'Checkbox' },
+	] as const
+
+	interface Person {
+		id: number
+		name: string
+		role: string
+		city: string
+		age: number
+	}
+	const roles = [t('dataTable.demo.roles.design'), t('dataTable.demo.roles.engineering'), t('dataTable.demo.roles.product'), t('dataTable.demo.roles.support')]
+	const names = ['Ana Pérez', 'Álvaro Soto', 'Beatriz Núñez', 'Carlos Vega', 'Cecilia Rojas', 'Diego Mora', 'Elena Ibáñez', 'Fabián Lara', 'Gloria Paz', 'Héctor Ruiz', 'Irene Campos', 'Jorge Medina']
+	const cities = ['La Paz', 'Sucre', 'Oruro', 'Cochabamba', 'Tarija']
+	const people: Person[] = names.map((name, index) => ({ id: index + 1, name, role: roles[index % roles.length]!, city: cities[(index * 2) % cities.length]!, age: 24 + ((index * 7) % 23) }))
+
+	const columns = [
+		{ key: 'name', header: t('dataTable.demo.name'), sortable: true, rowHeader: true },
+		{ key: 'role', header: t('dataTable.demo.role'), sortable: true },
+		{ key: 'city', header: t('dataTable.demo.city'), sortable: true, hideable: true },
+		{ key: 'age', header: t('dataTable.demo.age'), sortable: true, numeric: true, hideable: true },
+	] satisfies DataTableColumn<Person>[]
+
+	const sort = signal<DataTableSort<Person> | null>({ key: 'name', direction: 'asc' })
+	const filter = signal('')
+	const selected = signal<number[]>([])
+	const sortText = () => (sort.value ? `${columns.find((column) => column.key === sort.value?.key)?.header} (${sort.value.direction})` : t('dataTable.usage.none'))
+
+	// The snippets demo: states of a project, and the actions of a row.
+	interface Project {
+		id: number
+		name: string
+		state: string
+	}
+	const active = t('dataTable.demo.states.active')
+	const projects = signal<Project[]>([
+		{ id: 1, name: 'Meeko UI', state: active },
+		{ id: 2, name: 'Meeko i18n', state: t('dataTable.demo.states.paused') },
+		{ id: 3, name: 'Meeko DevTools', state: active },
+		{ id: 4, name: 'Meeko VS Code', state: t('dataTable.demo.states.done') },
+	])
+	const projectColumns = [
+		{ key: 'name', header: t('dataTable.demo.project'), sortable: true, rowHeader: true },
+		{ key: 'state', header: t('dataTable.demo.status'), sortable: true },
+	] satisfies DataTableColumn<Project>[]
+	function addProject() {
+		const id = Math.max(0, ...projects.value.map((project) => project.id)) + 1
+		projects.value = [...projects.value, { id, name: `Meeko ${id}`, state: active }]
+	}
+	const opened = signal('')
+
+	// The server demo: a function with a pause answers each query of the models, as an API would.
+	const directory: Person[] = Array.from({ length: 23 }, (_, index) => ({ id: index + 1, name: `${names[index % names.length]!} ${Math.floor(index / names.length) + 1}`, role: roles[(index * 3) % roles.length]!, city: cities[(index * 3) % cities.length]!, age: 22 + ((index * 5) % 31) }))
+	const pageSize = 5
+	function serve(order: DataTableSort<Person> | null, query: string, page: number) {
+		const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+		const found = directory.filter((person) => words.every((word) => `${person.name} ${person.role} ${person.city} ${person.age}`.toLowerCase().includes(word)))
+		if (order) {
+			const key = order.key
+			const sign = order.direction === 'asc' ? 1 : -1
+			found.sort((a, b) => sign * (typeof a[key] === 'number' ? (a[key] as number) - (b[key] as number) : String(a[key]).localeCompare(String(b[key]), locale)))
+		}
+		return { rows: found.slice((page - 1) * pageSize, page * pageSize), total: found.length }
+	}
+	const remoteSort = signal<DataTableSort<Person> | null>(null)
+	const remoteFilter = signal('')
+	const remotePage = signal(1)
+	const remote = signal(serve(null, '', 1))
+	const loading = signal(false)
+	onMounted(() => {
+		let first = true
+		return effect(() => {
+			const order = remoteSort.value
+			const query = remoteFilter.value
+			const page = remotePage.value
+			if (first) {
+				first = false
+				return
+			}
+			loading.value = true
+			const timer = setTimeout(() => {
+				remote.value = serve(order, query, page)
+				loading.value = false
+			}, 250)
+			return () => clearTimeout(timer)
+		})
+	})
+	// The snippet names carry `<key>`, which a catalog message cannot hold as text inside a tag.
+	const key = locale === 'en' ? 'key' : 'clave'
+	const snippetValues = { cellName: `cell-<${key}>(row, value)`, headerName: `header-<${key}>(column)` }
+</script>
+
+<template>
+	<ComponentPage
+		component="UIDataTable"
+		bind:title="t('dataTable.title')"
+		bind:description="t('dataTable.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="dataTable.intro"
+				bind:links="{ table: '/components/table', pagination: '/components/pagination' }"
+			/>
+		</p>
+		<h2 id="usage">{t('dataTable.usage.title')}</h2>
+		<p>
+			<DocsText
+				key="dataTable.usage.text"
+				bind:links="{ table: '/components/table' }"
+			/>
+		</p>
+		<DocsPreview
+			id="data-table-preview"
+			layout="stack"
+		>
+			<UIDataTable
+				rowKey="id"
+				filterable
+				selectable
+				model:sort="sort"
+				model:filter="filter"
+				model:selected="selected"
+				bind:pageSize="5"
+				bind:caption="t('dataTable.usage.caption')"
+				bind:filterLabel="t('dataTable.demo.filter')"
+				bind:rows="people"
+				bind:columns="columns"
+			/>
+			<p
+				id="data-table-status"
+				class="docs-status"
+				role="status"
+			>
+				{t('dataTable.usage.status', { sort: sortText(), filter: filter.value || t('dataTable.usage.none'), selected: selected.value.length })}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.dataTable" />
+		<h2 id="snippets">{t('dataTable.snippets.title')}</h2>
+		<p>
+			<DocsText
+				key="dataTable.snippets.text"
+				bind:links="{ table: '/components/table' }"
+				bind:values="snippetValues"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<UIDataTable
+				rowKey="id"
+				filterable
+				bind:caption="t('dataTable.snippets.caption')"
+				bind:filterLabel="t('dataTable.demo.filterProjects')"
+				bind:rows="projects.value"
+				bind:columns="projectColumns"
+			>
+				<snippet
+					name="cell-state"
+					params="_row, value"
+				>
+					<UIBadge bind:color="value === active ? 'primary' : 'neutral'">{value}</UIBadge>
+				</snippet>
+				<snippet
+					name="actions"
+					params="row"
+				>
+					<UIButton
+						size="sm"
+						variant="ghost"
+						on:click="() => (opened.value = row.name)"
+						>{t('dataTable.snippets.open', { name: row.name })}</UIButton
+					>
+				</snippet>
+				<snippet name="toolbar">
+					<UIButton
+						size="sm"
+						on:click="addProject"
+						>{t('dataTable.snippets.add')}</UIButton
+					>
+				</snippet>
+			</UIDataTable>
+			<p
+				id="data-table-opened"
+				class="docs-status"
+				role="status"
+			>
+				{opened.value}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.snippets" />
+		<h2 id="manual">{t('dataTable.manual.title')}</h2>
+		<p>
+			<DocsText key="dataTable.manual.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIDataTable
+				manual
+				rowKey="id"
+				filterable
+				model:sort="remoteSort"
+				model:filter="remoteFilter"
+				model:page="remotePage"
+				bind:pageSize="5"
+				bind:caption="t('dataTable.manual.caption')"
+				bind:filterLabel="t('dataTable.demo.filterDirectory')"
+				bind:rows="remote.value.rows"
+				bind:columns="columns"
+				bind:total="remote.value.total"
+				bind:loading="loading.value"
+			/>
+			<p
+				id="data-table-remote"
+				class="docs-status"
+				role="status"
+			>
+				{loading.value ? t('dataTable.demo.loading') : t('dataTable.demo.total', { count: remote.value.total })}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.manual" />
+		<h2 id="accessibility">{t('dataTable.a11y.title')}</h2>
+		<p>
+			<DocsText key="dataTable.a11y.text" />
+		</p>
+		<p>
+			<DocsText key="dataTable.types" />
+		</p>
+	</ComponentPage>
+</template>

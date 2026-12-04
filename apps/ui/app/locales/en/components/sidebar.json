@@ -1,0 +1,51 @@
+{
+	"sidebar": {
+		"title": "Sidebar",
+		"description": "Application sidebar: foldable into a rail of icons, with groups of items and a panel on narrow screens.",
+		"intro": "The navigation panel of an application: a header, an area that scrolls with the groups of items and a footer. Wide, it is a column that stays under the header; folded, it is a rail of icons with the text of each item in a <tooltip>Tooltip</tooltip>, or it disappears. Below the <code>sidebar</code> breakpoint the panel moves into a <drawer>Drawer</drawer>, which a button opens without JavaScript.",
+		"types": "The types <code>UISidebarProps</code>, <code>UISidebarGroup</code>, <code>UISidebarItem</code>, <code>UISidebarAction</code>, <code>UISidebarCollapsible</code> and <code>UISidebarSnippets</code> are exported from <code>@meekojs/ui/runtime</code>.",
+		"usage": {
+			"title": "Usage",
+			"text": "<code>groups</code> are the groups, each with an optional <code>title</code> (which names its list) and its <code>items</code>. An item with <code>href</code> is a link, and with <code>to</code> a route of the application, with typed <code>params</code> and <code>search</code>; <code>aria-current=\"page\"</code> goes on the one of the current page, which comes from <code>current</code> or, on routes, from the active route, and an item with <code>current</code> decides it by itself. Without a destination it is a button that calls <code>onSelect</code>. An <code>icon</code> is an SVG stroke on a 16 by 16 grid, and <code>badge</code> and <code>action</code> put a count and a button at the end of the row. The state is the <code>collapsed</code> model, and the snippets <code>header</code>, <code>default</code> and <code>footer</code> receive whether the bar is folded.",
+			"label": "Main",
+			"brand": "Meeko",
+			"user": "Ana Pérez",
+			"role": "Administrator",
+			"content": "Page content",
+			"folded": "Folded: {value}.",
+			"yes": "yes",
+			"no": "no",
+			"toggle": "Fold or unfold",
+			"shortcut": "Also with <kbd>Ctrl</kbd> + <kbd>B</kbd> (<kbd>Cmd</kbd> + <kbd>B</kbd> on a Mac), because it has <code>shortcut</code>."
+		},
+		"collapsible": {
+			"title": "How it folds",
+			"text": "<code>collapsible</code> is <code>icon</code> (default), which leaves a rail of icons, or <code>offcanvas</code>, which hides the panel completely and takes it out of the tab order; with <code>none</code> it does not fold and has no button. An item without an icon shows its initial on the rail. As the panel folded away has no button, it opens and closes with the <code>collapsed</code> model or with <code>shortcut</code>. <code>side=\"end\"</code> puts it at the end of the row, and also its panel on narrow screens.",
+			"toggle": "Show or hide",
+			"content": "This bar sits at the end and hides completely."
+		},
+		"layout": {
+			"title": "In the application shell",
+			"text": "<layout>UILayoutDefault</layout> has an optional <code>sidebar</code> zone: the bar and the <code>main</code> form a row under the header, the bar stays stuck to it (<code>--ui-sidebar-top</code>) and what changes when it folds is its width, so the content takes the room. On a narrow screen they stack and the bar is only the button of the panel."
+		},
+		"persist": {
+			"title": "Remembering the state",
+			"text": "With <code>persist</code> the bar saves its state in a cookie (<code>ui-sidebar</code>, or the name given) with the value <code>collapsed</code> or <code>expanded</code>. If the server does not read it, the bar applies it when it mounts, and a change is seen; for the HTML to arrive right, the page reads it in the request and passes it to the model. This page does it with the cookie <code>ui-sidebar-demo</code>: fold the bar above and reload."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "The bar is a named <code>nav</code> (<code>label</code>), and each group with a title is a list that uses it as its name. The button that folds it carries <code>aria-expanded</code>, <code>aria-controls</code> and, with <code>shortcut</code>, <code>aria-keyshortcuts</code>; its name changes between fold and unfold. On the rail the text of each item stays in the document for screen readers and is the content of its tooltip, which also appears with keyboard focus, and the count and the action of the item are hidden. Folded away, the panel leaves the tab order. On a narrow screen the panel is a modal dialog, with the focus trapped and returned to the button that opened it, and it closes by itself if the window grows."
+		},
+		"demo": {
+			"home": "Home",
+			"projects": "Projects",
+			"team": "Team",
+			"inbox": "Inbox",
+			"settings": "Settings",
+			"signOut": "Sign out",
+			"workspace": "Workspace",
+			"account": "Account",
+			"newProject": "New project"
+		}
+	}
+}

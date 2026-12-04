@@ -1,0 +1,91 @@
+<script lang="ts" generic="Multiple extends boolean = false">
+	// <UIAccordion>: sections that fold, each a native <details> with the look of <UIDisclosure>. They open with the
+	// keyboard and without JavaScript, and an exclusive accordion (the default) is the native one: every <details>
+	// shares a `name`, so the browser closes the open one when another opens. The model follows their `toggle`.
+	import { computed, useId } from '@meekojs/meeko'
+
+	import type { AccordionModel, AccordionSnippets, UIAccordionItem, UIAccordionProps } from './types'
+
+	import { chevron } from '../../theme/base/chevron'
+	import { accordionOpen, accordionToggle } from '../../utils/accordion'
+	import { uiTheme } from '../../utils/defaults'
+	import { icons } from '../../utils/icons'
+	import * as Icon from '../internal/Icon.meeko'
+	import { accordionTheme } from './theme'
+
+	const { items, multiple, layout, headingLevel, ui: ownUi, class: ownClass, ...rest } = defineProps<UIAccordionProps<Multiple>>()
+
+	const theme = uiTheme('accordion', () => ({ class: ownClass, ui: ownUi }))
+
+	const model = defineModel<AccordionModel<Multiple>>('open', { default: null as unknown as AccordionModel<Multiple> })
+
+	const snippets = defineSnippets<AccordionSnippets>()
+
+	// The name that groups the <details>: the same in SSR and hydration.
+	const group = useId()
+
+	const classes = computed(() => accordionTheme({ layout: layout ?? theme.defaults?.layout }))
+	/** The tag of the title: its heading, or plain text. */
+	const heading = computed(() => (headingLevel ? (`h${headingLevel}` as 'h2' | 'h3' | 'h4' | 'h5' | 'h6') : 'span'))
+	const opened = computed(() => accordionOpen(model.value, multiple === true))
+
+	/** What the reader does to a section: the browser already opened or closed it, and the model follows. */
+	function toggled(item: UIAccordionItem, event: Event): void {
+		const section = event.currentTarget as HTMLDetailsElement
+		// The sibling that is still open: the browser closes the previous one when a new one of the group opens.
+		const othersOpen = Array.from(section.parentElement?.children ?? []).some((other) => other !== section && (other as HTMLDetailsElement).open === true)
+		const next = accordionToggle(model.value, item.value, section.open, multiple === true, othersOpen)
+		if (next !== model.value) model.value = next as AccordionModel<Multiple>
+	}
+
+	/** A section that is disabled keeps its state: the click that its summary would turn into a toggle is cancelled. */
+	function guard(item: UIAccordionItem, event: Event): void {
+		if (item.disabled) event.preventDefault()
+	}
+</script>
+
+<template>
+	<div
+		bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
+		bind="rest"
+	>
+		<details
+			each:of="items"
+			each:as="item"
+			each:key="item.value"
+			bind:name="multiple === true ? undefined : group"
+			bind:open="opened.value.has(item.value)"
+			bind:class="classes.value.item({ class: theme.ui.item })"
+			on:toggle="(event) => toggled(item, event)"
+		>
+			<summary
+				bind:class="classes.value.summary({ class: theme.ui.summary })"
+				bind:aria-disabled="item.disabled ? 'true' : undefined"
+				bind:tabindex="item.disabled ? -1 : undefined"
+				on:click="(event) => guard(item, event)"
+			>
+				<component
+					is="heading.value"
+					bind:class="classes.value.title({ class: theme.ui.title })"
+				>
+					<render
+						if:when="snippets.title"
+						snippet="snippets.title"
+						args="item"
+					/>
+					<template if:when="!snippets.title">{item.title}</template>
+				</component>
+				<Icon
+					bind:class="[chevron, classes.value.icon({ class: theme.ui.icon })].join(' ')"
+					bind:path="icons.chevron"
+				/>
+			</summary>
+			<div bind:class="classes.value.body({ class: theme.ui.body })">
+				<render
+					snippet="snippets.item"
+					args="item"
+				/>
+			</div>
+		</details>
+	</div>
+</template>

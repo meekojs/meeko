@@ -1,0 +1,50 @@
+<script lang="ts">
+	import { footerEnglishExamples, footerExamples } from '../../utils/examples/footer'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? footerEnglishExamples : footerExamples
+
+	const related = [
+		{ href: '/components/header', label: 'Header' },
+		{ href: '/components/page', label: 'Page' },
+		{ href: '/components/layout-default', label: 'LayoutDefault' },
+	] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UIFooter"
+		bind:title="t('footer.title')"
+		bind:description="t('footer.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText key="footer.intro" />
+		</p>
+		<div class="docs-grid">
+			<UIFooter
+				bind:label="t('footer.demo.footer')"
+				bind:description="t('footer.demo.tagline')"
+				bind:brand="{ name: 'Meeko', href: '#api' }"
+				bind:groups="[
+					{ title: t('footer.demo.product'), items: [{ label: t('footer.demo.guide'), href: '#api' }] },
+					{ title: t('footer.demo.community'), items: [{ label: 'GitHub', href: 'https://github.com/meekojs/meeko' }] },
+				]"
+			/>
+		</div>
+		<DocsCode bind:code="code.footer" />
+		<p>
+			<DocsText key="footer.snippets" />
+		</p>
+		<DocsCode bind:code="code.footerSnippets" />
+		<h2 id="accessibility">{t('footer.a11y.title')}</h2>
+		<p>
+			<DocsText
+				key="footer.a11y.intro"
+				bind:links="{ header: '/components/header' }"
+			/>
+		</p>
+	</ComponentPage>
+</template>

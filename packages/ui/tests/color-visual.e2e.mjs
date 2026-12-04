@@ -3,9 +3,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright-core'
 
 import { startDevServer } from '../../../scripts/test-support/dev-server.ts'
+import { launchBrowser } from './helpers/browser.mjs'
 import { createNativeApp } from './helpers/native-app.mjs'
 
 /*
@@ -150,7 +150,7 @@ const still = `*, *::before, *::after { transition: none !important; animation: 
 .colors-ratio { display: inline-block !important; width: 6ch; height: 1em; background: currentColor; opacity: .15; }
 .colors-ratio > * { display: none !important; }`
 
-const launch = () => chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+const launch = () => launchBrowser()
 
 const settle = (page) => page.evaluate(() => new Promise((done) => globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(done))))
 

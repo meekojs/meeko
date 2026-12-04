@@ -9,14 +9,14 @@ test('Container preserves semantics and fits mobile, 4K, wider and nested layout
 	const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
 	const errors = []
 	page.on('pageerror', (error) => errors.push(error.message))
-	await page.goto(origin + '/container', { waitUntil: 'networkidle' })
+	await page.goto(origin + '/components/container', { waitUntil: 'networkidle' })
 	const preview = page.getByRole('region', { name: 'Vista previa del contenedor', exact: true })
 	assert.equal(await preview.evaluate((element) => element.tagName), 'SECTION')
 	await chooseOption(page, page.getByLabel('Ancho máximo', { exact: true }), '4k')
 	await page.waitForFunction(() => globalThis.document.querySelector('.container-example')?.className.includes('--ui-container-4k'))
 	assert.match(await preview.innerText(), /size=4k/)
 	const ssr = await browser.newPage({ javaScriptEnabled: false })
-	await ssr.goto(origin + '/container')
+	await ssr.goto(origin + '/components/container')
 	const html = await ssr.locator('.container-example').evaluate((element) => element.outerHTML)
 	assert.match(html, /--ui-container-xl\)/)
 	// The sheet of the demo, which compiles the entry of UI with Tailwind: its tokens and the * classes of the variants.

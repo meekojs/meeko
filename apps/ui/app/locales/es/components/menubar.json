@@ -1,0 +1,74 @@
+{
+	"menubar": {
+		"title": "Menubar",
+		"description": "Barra de menús de aplicación (Archivo, Editar, Ver…) con atajos, casillas, radios, grupos y submenús, y el teclado del patrón Menubar de WAI-ARIA.",
+		"intro": "<code>UIMenubar</code> es la barra de menús de una aplicación: un <code>role=\"menubar\"</code> de botones <code>role=\"menuitem\"</code>, cada uno con la lista de su menú en la capa superior (el atributo <code>popover</code> nativo), con el mismo aspecto que <menu>UIMenu</menu>. Los menús se abren con un clic sin JavaScript; el teclado, los modelos y el paso de un menú al vecino necesitan el script. No es un botón de acciones suelto (para eso está <menu>UIMenu</menu>) ni navegación de un sitio (para eso, <navmenu>UINavigationMenu</navmenu>): es lo que ofrece una aplicación con comandos, como un editor.",
+		"basic": {
+			"title": "Menús, atajos y enlaces",
+			"text": "Cada menú de <code>menus</code> tiene <code>label</code> e <code>items</code>. Un ítem es una acción (<code>onSelect</code>), un enlace (<code>href</code> o <code>to</code>, que funciona sin JavaScript) o un submenú, que es un ítem con sus propios <code>items</code>. <code>shortcut</code> dibuja el atajo con <keys>UIKbd</keys> como recordatorio: la barra no lo escucha, es la aplicación quien lo implementa. <code>{ separator: true }</code> traza una línea, <code>color: 'danger'</code> marca una acción destructiva y <code>disabled</code> deja el ítem visible pero fuera de las flechas. El evento <code>select</code> recibe el ítem elegido.",
+			"label": "Menú del editor",
+			"none": "Ningún comando todavía.",
+			"chosen": "Elegido: {label}.",
+			"file": "Archivo",
+			"new": "Nuevo",
+			"open": "Abrir…",
+			"save": "Guardar",
+			"export": "Exportar",
+			"exportPdf": "Como PDF",
+			"exportPng": "Como imagen PNG",
+			"exportLink": "Copiar enlace",
+			"quit": "Salir sin guardar",
+			"edit": "Editar",
+			"undo": "Deshacer",
+			"redo": "Rehacer",
+			"cut": "Cortar",
+			"copy": "Copiar",
+			"paste": "Pegar",
+			"help": "Ayuda",
+			"docs": "Documentación de Menu",
+			"about": "Acerca de"
+		},
+		"models": {
+			"title": "Casillas, radios y grupos",
+			"text": "Un ítem con <code>type: 'checkbox'</code> es un <code>menuitemcheckbox</code>: su estado es <code>checked[name]</code>, el modelo <code>model:checked</code>. Los ítems con <code>type: 'radio'</code> y el mismo <code>name</code> forman un grupo, un <code>menuitemradio</code> cada uno, y <code>model:radio</code> guarda en <code>radio[name]</code> el <code>value</code> del elegido. Un grupo con etiqueta, <code>{ group: 'Zoom', items }</code>, es un <code>role=\"group\"</code> con su nombre visible. Elegir un ítem cierra el menú y devuelve el foco a la barra, también una casilla o un radio. Los modelos son objetos que se sustituyen, no se mutan.",
+			"label": "Menú de vista",
+			"status": "Cuadrícula: {grid}. Reglas: {ruler}. Zoom: {zoom} %.",
+			"yes": "sí",
+			"no": "no",
+			"view": "Ver",
+			"grid": "Cuadrícula",
+			"ruler": "Reglas",
+			"zoom": "Zoom",
+			"text": "Texto",
+			"align": "Alineación",
+			"left": "Izquierda",
+			"center": "Centro",
+			"right": "Derecha"
+		},
+		"keyboard": {
+			"title": "Teclado",
+			"text": "La barra es una sola parada de <kbd>Tab</kbd>, con el foco rodante de una barra de herramientas. En la barra, <kbd>←</kbd> y <kbd>→</kbd> pasan de un menú al vecino (con uno abierto, lo abren), <kbd>↓</kbd>, <kbd>↑</kbd>, <kbd>Intro</kbd> y <kbd>Espacio</kbd> abren el menú y llevan el foco a su primer o último ítem, y <kbd>Inicio</kbd> y <kbd>Fin</kbd> van a los extremos. Dentro de un menú, <kbd>↓</kbd> y <kbd>↑</kbd> recorren los ítems saltando los deshabilitados, <kbd>Inicio</kbd> y <kbd>Fin</kbd> van a los extremos y una letra salta al ítem que empieza por ella. <kbd>→</kbd> abre el submenú de un ítem y <kbd>←</kbd> lo cierra; en un ítem sin submenú pasan al menú vecino. <kbd>Esc</kbd> cierra y devuelve el foco al menú de la barra, y <kbd>Tab</kbd> sale de la barra. Con el puntero, un menú abierto abre el vecino al apuntarlo, y el ítem señalado toma el foco."
+		},
+		"item": {
+			"title": "Campos de un ítem",
+			"props": "Campos de un ítem (UIMenubarLeaf y UIMenubarSubmenu)",
+			"route": "ruta",
+			"label": "Obligatorio. Texto visible, también para saltar escribiendo.",
+			"onSelect": "Acción al elegirlo, antes del evento select. Excluye href, to e items.",
+			"href": "Destino de un enlace; to navega con MeekoLink, con params y search tipados.",
+			"type": "checkbox o radio: un ítem de casilla o de radio, con name.",
+			"name": "Con type: la clave en model:checked (casilla) o el grupo en model:radio (radio).",
+			"value": "Identificador libre; en un radio, el valor que toma radio[name].",
+			"items": "Los ítems de un submenú de un nivel: ítems, separadores y grupos.",
+			"color": "danger para una acción destructiva, auto para el acento de la superficie.",
+			"disabled": "Visible pero no elegible; las flechas lo saltan.",
+			"icon": "Trazo SVG decorativo, en una rejilla de 16 por 16.",
+			"shortcut": "Atajo que se muestra al final con UIKbd: una lista de teclas, o un texto que es una sola; lo implementa la aplicación."
+		},
+		"types": "Los tipos <code>UIMenubarProps</code>, <code>UIMenubarMenu</code>, <code>UIMenubarEntry</code>, <code>UIMenubarLeaf</code>, <code>MenubarChecked</code> y <code>MenubarRadio</code> se exportan desde <code>@meekojs/ui/runtime</code>, y <code>ui.defaults.menubar</code> acepta <code>class</code> y <code>ui</code>. El nombre accesible por defecto de la barra es el texto <code>menubar.label</code> de los mensajes.",
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Sigue el patrón Menubar de WAI-ARIA: la barra es un <code>role=\"menubar\"</code> y cada menú, un <code>menuitem</code> con <code>aria-haspopup=\"menu\"</code> y <code>aria-expanded</code> que se actualiza al abrir y cerrar; su lista es un <code>role=\"menu\"</code> nombrado por su botón, y sus ítems son <code>menuitem</code>, <code>menuitemcheckbox</code> con <code>aria-checked</code> o <code>menuitemradio</code>. Los grupos son <code>role=\"group\"</code> con su etiqueta como nombre y los separadores, <code>role=\"separator\"</code>. Un ítem que abre un submenú anuncia <code>aria-haspopup</code> y <code>aria-expanded</code>. Los deshabilitados se anuncian pero no se pueden elegir. Antes de hidratar, todos los menús de la barra entran en el orden de <kbd>Tab</kbd>, porque aún no hay teclado de barra; los menús se abren igualmente, con un clic o con <kbd>Intro</kbd>."
+		}
+	}
+}

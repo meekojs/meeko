@@ -1,0 +1,25 @@
+{
+	"checkbox": {
+		"title": "Checkbox",
+		"description": "Casilla nativa con modelo booleano, etiqueta y descripción.",
+		"intro": "<code>UICheckbox</code> conserva la casilla nativa, así que el teclado, el foco y el envío de un formulario son los del navegador, también sin JavaScript. Su modelo se enlaza con una señal booleana: <code>model=\"accepted\"</code>. Con <code>name</code> y <code>value</code>, el formulario envía ese valor cuando está marcada.",
+		"usage": {
+			"title": "Una casilla con descripción",
+			"text": "<code>label</code> es la etiqueta visible y accesible, y <code>description</code> una ayuda asociada al control."
+		},
+		"terms": "Acepto las condiciones",
+		"termsHint": "Puedes retirarlo más tarde.",
+		"accepted": "Condiciones aceptadas.",
+		"notAccepted": "Condiciones sin aceptar.",
+		"invalid": {
+			"title": "Validación",
+			"text": "<code>invalid</code> marca la casilla con <code>aria-invalid</code>, y <code>describedBy</code> enlaza el mensaje de error. Para un obligatorio nativo, usa <code>required</code>.",
+			"message": "Debes aceptar las condiciones."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "La casilla es un <code>input type=\"checkbox\"</code> dentro de su <code>label</code>, así que se activa con un clic en el texto o con <code>Espacio</code> y se anuncia con su nombre y su estado. Para algo que se aplica al instante, como un ajuste, usa <switchLink>UISwitch</switchLink>, que tiene el mismo contrato con <code>role=\"switch\"</code>. Con <code>useForm</code>, <code>bind:field</code> aporta el id, el nombre y los atributos ARIA."
+		},
+		"types": "El tipo <code>UICheckboxProps</code> se exporta desde <code>@meekojs/ui/runtime</code>."
+	}
+}

@@ -296,4 +296,8 @@
 	--container-card-narrow: 24rem;
 	/* Of a container query (@max-stat-narrow:): below this width, a key figure of <UIStat> puts its sparkline under the value and makes the value smaller. */
 	--container-stat-narrow: 20rem;
+	/* Of container queries (@max-chart-narrow:, -medium:, -wide:): below each width, <UIChart> shows fewer labels of its categories. */
+	--container-chart-narrow: 24rem;
+	--container-chart-medium: 36rem;
+	--container-chart-wide: 52rem;
 }

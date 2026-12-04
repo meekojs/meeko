@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
-import { chromium } from 'playwright-core'
 
+import { launchBrowser } from './helpers/browser.mjs'
 import { startForms } from './helpers/forms-app.mjs'
 
 const page = `<script lang="ts">
@@ -39,7 +39,7 @@ test('UIInput, UISelect and UIModal take their model by prop and event, without 
 	assert.match(select, /<input[^>]*type="hidden"[^>]*value="Pera"/)
 	assert.doesNotMatch(html, /modelvalue|onupdate/i)
 
-	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+	const browser = await launchBrowser()
 	context.after(() => browser.close())
 	const tab = await browser.newPage()
 	const errors = []

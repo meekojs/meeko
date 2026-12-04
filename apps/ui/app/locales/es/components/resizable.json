@@ -1,0 +1,40 @@
+{
+	"resizable": {
+		"title": "Resizable",
+		"description": "Paneles que se redimensionan arrastrando los separadores, o con el teclado.",
+		"intro": "Paneles repartidos en una rejilla CSS, con un separador entre cada par que se arrastra con el puntero (ratón, lápiz o dedo) o se mueve con el teclado. Sigue el patrón <em>window splitter</em> de WAI-ARIA, y sin JavaScript los paneles se ven con sus tamaños por defecto.",
+		"types": "Los tipos <code>UIResizableProps</code>, <code>UIResizablePanel</code> y <code>ResizableSnippets</code> se exportan desde <code>@meekojs/ui/runtime</code>, y la receta <code>resizableTheme</code> desde <code>@meekojs/ui/theme</code>; <code>ui</code> añade clases a sus slots: <code>base</code>, <code>panel</code>, <code>handle</code> y <code>grip</code>.",
+		"usage": {
+			"title": "Uso",
+			"text": "<code>panels</code> son los paneles, en orden: cada uno con un <code>id</code> (el nombre de su snippet, <code>panel-</code> seguido de su <code>id</code>), un <code>defaultSize</code> en porcentaje y, si hace falta, <code>minSize</code> y <code>maxSize</code>. El modelo <code>model:sizes</code> es la lista de tamaños en el mismo orden. Un separador mueve sólo el par de paneles que toca. El grupo necesita una altura: ponla con una clase. Con <kbd>←</kbd> y <kbd>→</kbd> se mueve de <code>step</code> en <code>step</code>, y <kbd>Inicio</kbd> y <kbd>Fin</kbd> van a los límites del panel.",
+			"status": "Tamaños: {sizes}."
+		},
+		"collapsible": {
+			"title": "Varios paneles y plegado",
+			"text": "Con tres paneles hay dos separadores, cada uno con su propio par. Un panel <code>collapsible</code> (como «Archivos» en el primer ejemplo) se pliega del todo al arrastrar su separador por debajo de la mitad de su <code>minSize</code>, o al pulsar <kbd>Enter</kbd> sobre él; <kbd>Enter</kbd> otra vez lo abre al tamaño que tenía. Un panel plegado queda <code>inert</code>."
+		},
+		"vertical": {
+			"title": "Vertical",
+			"text": "<code>orientation=\"vertical\"</code> apila los paneles; los separadores son horizontales y se mueven con <kbd>↑</kbd> y <kbd>↓</kbd>. <code>grip</code> dibuja una pastilla en el centro de cada separador. El grupo necesita una altura, de su clase o de su contenedor."
+		},
+		"storage": {
+			"title": "Recordar los tamaños",
+			"text": "Con <code>storageKey</code> los tamaños se guardan en <code>localStorage</code> al soltar el separador o usar el teclado, y se restauran al hidratar. El servidor no ve <code>localStorage</code>, así que lo que llega primero es el tamaño por defecto: si el guardado es distinto, la maquetación salta una vez al hidratar. Si importa, guarda los tamaños en una cookie o en el servidor y pásalos por <code>model:sizes</code>, que el servidor ya conoce. Prueba a mover el separador y recargar la página."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Cada separador es un <code>role=\"separator\"</code> enfocable con <code>aria-valuenow</code>, <code>aria-valuemin</code>, <code>aria-valuemax</code> y <code>aria-controls</code> (los dos paneles que mueve), y <code>aria-orientation</code> es la del separador, no la del grupo. Su nombre es «Redimensionar» seguido del <code>label</code> del panel (o de su <code>id</code>), y se traduce con el mensaje <code>resizable.resize</code>. El área de arrastre es mayor que la línea visible, el separador enfocado y el arrastrado se destacan con el color de acento, y los paneles plegados salen del orden del tabulador."
+		},
+		"demo": {
+			"files": "Archivos",
+			"editor": "Editor",
+			"menu": "Menú",
+			"content": "Contenido",
+			"details": "Detalles",
+			"top": "Arriba",
+			"bottom": "Abajo",
+			"left": "Izquierda",
+			"right": "Derecha"
+		}
+	}
+}

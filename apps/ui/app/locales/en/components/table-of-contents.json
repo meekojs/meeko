@@ -1,0 +1,27 @@
+{
+	"tableOfContents": {
+		"title": "TableOfContents",
+		"description": "Page index, with the active entry marked as you scroll.",
+		"intro": "<code>UITableOfContents</code> is the index of the page: links to the headings that work without JavaScript.",
+		"usage": {
+			"title": "Usage",
+			"text": "Each entry carries the <code>id</code> of a heading, its <code>text</code> and its <code>level</code>, from 2 to 4: levels 3 and 4 are indented. It paints the active entry with <code>scroll-target-group</code>, without a script, where it exists. A minimal <code>IntersectionObserver</code> keeps <code>aria-current=\"location\"</code> in every browser."
+		},
+		"demo": {
+			"label": "Sample contents",
+			"collapsibleLabel": "Sample collapsible contents"
+		},
+		"layouts": {
+			"title": "Layouts",
+			"text": "Use <code>layout=\"aside\"</code> (the default layout) in the side column and <code>layout=\"collapsible\"</code>, a <code>details</code>, in the content column: <page>UIPage</page> shows each one only when it applies, and the collapsible one only when the side one is hidden."
+		},
+		"active": {
+			"title": "Active entry",
+			"text": "With <code>active</code> the application sets the <code>id</code> of the active entry and scroll tracking is turned off. <code>label</code> is both the title and the <code>aria-label</code>. The <code>UITableOfContentsProps</code> type is exported from <code>@meekojs/ui/runtime</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "It is a named <code>nav</code>, so it is told apart from other navigations. The active entry carries <code>aria-current=\"location\"</code> and not only color. The links point to the <code>id</code> of the headings: check that they exist and that the order matches the page."
+		}
+	}
+}

@@ -1,0 +1,120 @@
+<script lang="ts">
+	// <UIMenubar>: the Menubar pattern of the APG. A `role="menubar"` of buttons, each one the `popovertarget` of its list, a
+	// native popover with the `menu` role: the lists open, close and light-dismiss with no script, and the script of
+	// ../../utils/menubar.ts adds the keyboard (a single stop of Tab, the side arrows between menus, the vertical ones inside
+	// a list, typeahead, `Esc`) and the pointer that carries an open menu to its neighbor. The lists are painted by
+	// ../internal/MenubarList.meeko with the look of <UIMenu>; the bar is ./theme.ts.
+	import { computed, onMounted, signal, useId } from '@meekojs/meeko'
+
+	import type { MenubarContext } from '../../utils/menubar'
+	import type { MenubarChecked, MenubarRadio, UIMenubarLeaf, UIMenubarProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { menubarChecked, menubarStop, menubarView, mountMenubar, nextMenubarChecked, nextMenubarRadio } from '../../utils/menubar'
+	import { uiMessages } from '../../utils/messages'
+	import * as MenubarList from '../internal/MenubarList.meeko'
+	import { menuTheme } from '../Menu/theme'
+	import { popoverTheme } from '../Popover/theme'
+	import { menubarTheme } from './theme'
+
+	const props = defineProps<UIMenubarProps>()
+
+	const theme = uiTheme('menubar', () => props)
+
+	const emit = defineEmits<{ select: [item: UIMenubarLeaf] }>()
+
+	const checked = defineModel<MenubarChecked>('checked', { default: {} })
+
+	const radio = defineModel<MenubarRadio>('radio', { default: {} })
+
+	const text = uiMessages().menubar
+
+	const root = useElementRef('root')
+
+	const id = useId()
+	const views = computed(() => menubarView(props.menus, id))
+	// The lists that are open, and the menu of the bar that had the focus last: what the browser reports.
+	const opened = signal<readonly string[]>([])
+	const focused = signal<number | undefined>(undefined)
+	const ready = signal(false)
+	onMounted(() => {
+		ready.value = true
+		return mountMenubar(root.value!, {
+			opened: (ids) => (opened.value = ids),
+			focused: (index) => (focused.value = index),
+		})
+	})
+
+	const stop = computed(() =>
+		menubarStop(
+			props.menus.map((menu) => menu.disabled === true),
+			focused.value,
+		),
+	)
+
+	const list = menuTheme()
+	const own = menubarTheme()
+
+	const bar: MenubarContext = {
+		popover: (sub) => popoverTheme({ role: 'menu', placement: sub ? 'right-start' : 'bottom-start', class: sub ? own.submenu({ class: theme.ui.submenu }) : own.menu({ class: theme.ui.menu }) }),
+		item: (row) => list.item({ color: row.item.color, class: [own.item(), theme.ui.item] }),
+		icon: () => list.icon({ class: [own.icon(), theme.ui.icon] }),
+		label: () => list.label({ class: [own.label(), theme.ui.label] }),
+		shortcut: () => own.shortcut({ class: theme.ui.shortcut }),
+		separator: () => list.separator({ class: [own.separator(), theme.ui.separator] }),
+		group: () => own.group({ class: theme.ui.group }),
+		groupLabel: () => own.groupLabel({ class: theme.ui.groupLabel }),
+		indicator: () => own.indicator({ class: theme.ui.indicator }),
+		dot: () => own.dot(),
+		chevron: () => own.chevron({ class: theme.ui.chevron }),
+		checked: (row) => {
+			const item = row.item
+			if (item.type === 'checkbox') return menubarChecked(checked.value, item.name) ? 'true' : 'false'
+			if (item.type === 'radio') return radio.value?.[item.name] === item.value ? 'true' : 'false'
+			return undefined
+		},
+		expanded: (listId) => (opened.value.includes(listId) ? 'true' : 'false'),
+		choose: (row, event) => {
+			if (row.item.disabled) {
+				event.preventDefault()
+				return
+			}
+			// The item that opens a submenu is not chosen: it only opens it.
+			if (row.kind === 'submenu') return
+			const item = row.item as UIMenubarLeaf
+			if (item.type === 'checkbox') checked.value = nextMenubarChecked(checked.value, item.name)
+			else if (item.type === 'radio') radio.value = nextMenubarRadio(radio.value, item.name, item.value)
+			if (!row.link) (item as { readonly onSelect?: (item: UIMenubarLeaf) => void }).onSelect?.(item)
+			emit('select', item)
+		},
+	}
+</script>
+
+<template><div
+		ref:root
+		role="menubar"
+		bind:aria-label="props.label ?? text.label"
+		bind:class="own.base({ class: [theme.ui.base, theme.class] })"
+		><div
+			each:of="views.value"
+			each:as="view"
+			each:key="view.key"
+			role="none"
+			bind:class="own.wrapper({ class: theme.ui.wrapper })"
+			><button
+				type="button"
+				role="menuitem"
+				aria-haspopup="menu"
+				data-menubar-trigger
+				bind:id="view.triggerId"
+				bind:disabled="view.menu.disabled"
+				bind:popovertarget="view.list.id"
+				bind:aria-controls="view.list.id"
+				bind:aria-expanded="opened.value.includes(view.list.id) ? 'true' : 'false'"
+				bind:tabindex="ready.value ? (view.index === stop.value ? '0' : '-1') : undefined"
+				bind:class="own.trigger({ class: theme.ui.trigger })"
+				>{view.menu.label}</button
+			><MenubarList
+				bind:list="view.list"
+				bind:bar="bar" /></div
+	></div></template>

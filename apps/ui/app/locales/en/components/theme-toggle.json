@@ -1,0 +1,33 @@
+{
+	"themeToggle": {
+		"title": "ThemeToggle",
+		"description": "Light, dark and system theme switcher.",
+		"intro": "<code>UIThemeToggle</code> uses the <code>theme</code> option of <code>meeko.config.ts</code>. It is a form that sends <code>POST /_meeko/theme</code>: without JavaScript, the server stores the preference and goes back to the same page. With JavaScript, the theme changes instantly, without navigating. The two examples and the header share the same preference.",
+		"summary": {
+			"light": "light",
+			"dark": "dark",
+			"system": "system",
+			"choice": "Choice: {choice}.",
+			"applied": "Choice: system. The {applied} theme is applied."
+		},
+		"cycle": {
+			"title": "A button that cycles",
+			"intro": "In <code>mode=\"cycle\"</code>, the default, each press moves to the next choice. Its accessible name states the current theme and the next one."
+		},
+		"select": {
+			"title": "A group of options",
+			"intro": "In <code>mode=\"select\"</code>, each choice is a radio. The arrows, <code>Home</code> and <code>End</code> move the focus and the choice, as in a native radio group."
+		},
+		"custom": {
+			"title": "Choices, texts and icons",
+			"intro": "<code>themes</code> limits and orders the choices; <code>labels</code> and <code>messages</code> replace their names and the accessible texts in a given switcher: by default they follow the language of the document and <code>ui.messages</code> (see <theming>Theming</theming>). A snippet named after each choice replaces its text, for example with an icon; in that case the name is kept as the accessible label."
+		},
+		"api": {
+			"outro": "To read or change the theme from your code, use <code>useTheme()</code>; to build your own switcher, use <code>useThemeToggle()</code> from <code>@meekojs/meeko/framework</code>. The <code>UIThemeToggleProps</code> type is exported from <code>@meekojs/ui/runtime</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "It works without JavaScript because it is a real form. The <code>cycle</code> mode is a button whose name states the current theme and the next one; the <code>select</code> mode is a radio group with the native keyboard. When you replace the text with an icon, the name is kept as the accessible label."
+		}
+	}
+}

@@ -1,0 +1,63 @@
+<script lang="ts">
+	// <UIMarker>: a status line or a note of the system inside a conversation. Static text without a role; with
+	// `status`, a `role="status"` live region for a marker that changes (the streaming of a reply). The icon and the
+	// indicator are decorative. Its look is Marker/theme.
+	import { computed } from '@meekojs/meeko'
+
+	import type { MarkerSnippets, UIMarkerProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { icons } from '../../utils/icons'
+	import * as Spinner from '../Spinner/Index.meeko'
+	import { markerTheme } from './theme'
+
+	const { variant, label, icon, status, indicator, ui: ownUi, class: ownClass, ...rest } = defineProps<UIMarkerProps>()
+
+	const theme = uiTheme('marker', () => ({ class: ownClass, ui: ownUi }))
+
+	const snippets = defineSnippets<MarkerSnippets>()
+
+	const classes = computed(() => markerTheme({ variant: variant ?? theme.defaults?.variant }))
+	// The name of an icon of the package, or the `d` of a path on the grid of 16 by 16.
+	const path = computed(() => (icon === undefined ? undefined : Object.hasOwn(icons, icon) ? icons[icon as keyof typeof icons] : icon))
+</script>
+
+<template>
+	<div
+		bind:role="status ? 'status' : undefined"
+		bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
+		bind="rest"
+	>
+		<span
+			if:when="snippets.icon"
+			aria-hidden="true"
+			bind:class="classes.value.icon({ class: theme.ui.icon })"
+		>
+			<render snippet="snippets.icon" />
+		</span>
+		<span
+			if:when="!snippets.icon && path.value"
+			aria-hidden="true"
+			bind:class="classes.value.icon({ class: theme.ui.icon })"
+		>
+			<svg viewBox="0 0 16 16"><path bind:d="path.value" /></svg>
+		</span>
+		<span bind:class="classes.value.label({ class: theme.ui.label })"
+			><template if:when="!snippets.default">{label}</template
+			><render
+				if:when="snippets.default"
+				snippet="snippets.default"
+		/></span>
+		<span
+			if:when="indicator === 'dots'"
+			aria-hidden="true"
+			bind:class="classes.value.dots({ class: theme.ui.dots })"
+			><span /><span /><span
+		/></span>
+		<Spinner
+			if:when="indicator === 'spinner'"
+			decorative
+			size="sm"
+		/>
+	</div>
+</template>

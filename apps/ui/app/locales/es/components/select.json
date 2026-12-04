@@ -1,0 +1,74 @@
+{
+	"select": {
+		"title": "Select",
+		"description": "Elige una opción de una lista propia, con teclado, grupos y opciones personalizadas.",
+		"intro": "<code>UISelect</code> es un botón que abre una lista propia, con el patrón de combobox de sólo selección: se ve y se maneja igual en todos los navegadores, con los tokens de UI, y un campo oculto envía su valor con el formulario. <combobox>UICombobox</combobox> añade a esa misma lista lo que una selección simple no necesita: buscar, filtrar en un servidor y elegir varias opciones. El tipo del modelo se infiere de <code>options</code>.",
+		"plans": {
+			"personal": "Personal",
+			"team": "Equipo",
+			"business": "Empresa",
+			"education": "Educación"
+		},
+		"topics": {
+			"accessibility": "Accesibilidad",
+			"design": "Diseño",
+			"docs": "Documentación",
+			"performance": "Rendimiento",
+			"testing": "Pruebas",
+			"security": "Seguridad"
+		},
+		"teams": {
+			"design": "Diseño",
+			"engineering": "Ingeniería"
+		},
+		"roles": {
+			"artDirector": "Directora de arte",
+			"productDesigner": "Diseñador de producto",
+			"developer": "Desarrolladora",
+			"vacation": "De vacaciones",
+			"quality": "Responsable de calidad"
+		},
+		"usage": {
+			"title": "Una opción en un formulario",
+			"intro": "Con <code>name</code>, el valor se envía con un formulario nativo sin código adicional. Abre la lista con <code>Intro</code>, <code>Espacio</code>, las flechas o un clic; muévete con las flechas, <code>Inicio</code> y <code>Fin</code>, o escribe para saltar a la opción que empieza por ese texto, y elige con <code>Intro</code> o <code>Espacio</code>. <code>Esc</code> y <code>Tab</code> cierran sin elegir. El foco no sale del disparador: <code>aria-activedescendant</code> recorre la lista.",
+			"alert": "Con <code>required</code>, un formulario sin valor no se envía: el disparador recibe el foco y <code>aria-invalid</code>, sin el aviso del navegador. Escribe además un mensaje visible con <code>UIField</code>, como en el ejemplo. Con <code>useForm</code>, pasa <code>bind:field=\"form.field('plan')\"</code> y el campo aporta el id, el nombre, el valor y el estado de error."
+		},
+		"demo": {
+			"initial": "Elige un plan y hasta dos temas.",
+			"planRequired": "Elige un plan para continuar.",
+			"sent": "Enviado en este ejemplo:",
+			"plan": "Plan",
+			"planPlaceholder": "Elige un plan",
+			"topics": "Temas",
+			"topicsHint": "Hasta dos temas. La búsqueda ignora acentos y mayúsculas.",
+			"topicsPlaceholder": "Busca un tema",
+			"submit": "Enviar selección",
+			"owner": "Responsable",
+			"ownerPlaceholder": "Asigna una persona",
+			"ownerOf": "{name} es responsable de {team}.",
+			"noOwner": "Sin responsable asignado."
+		},
+		"behavior": {
+			"title": "Lista, formulario y carga",
+			"list": "La lista es un <code>role=\"listbox\"</code> dentro de un <popover>UIPopover</popover>, con entrada animada que respeta <code>prefers-reduced-motion</code>. Sus opciones se crean la primera vez que se abre y se conservan después: una lista cerrada no envía opciones en el HTML del servidor. El disparador abre su popover con <code>popovertarget</code> antes de que llegue el JavaScript, y las opciones aparecen al hidratar; sin JavaScript no se puede elegir, pero el formulario envía el valor con el que se sirvió la página.",
+			"value": "Un valor que ya no está en <code>options</code> sigue en el modelo, en el disparador y en el formulario. Sin valor, el formulario envía el nombre con un texto vacío. Un <code>reset</code> del formulario devuelve el select al valor con el que se montó y emite <code>change</code>."
+		},
+		"objects": {
+			"title": "Objetos, grupos y opciones propias",
+			"intro": "Las opciones pueden ser objetos. <code>by</code> decide cómo se comparan, <code>labelBy</code> qué texto se muestra y se busca, <code>groupBy</code> añade un encabezado por grupo y una opción con <code>disabled: true</code> no se puede elegir: el teclado la salta. Los snippets <code>option</code> y <code>value</code> reciben la opción con su tipo, y <code>group</code>, el nombre del grupo; los tres pintan lo mismo en todos los navegadores. La opción elegida lleva una marca al final."
+		},
+		"useForm": {
+			"title": "Con useForm",
+			"text": "<code>bind:field</code> sustituye al modelo y aporta el id, el nombre, el valor, <code>aria-invalid</code> y <code>aria-describedby</code>. Dentro de un <code>UIField</code>, pasa el mismo campo a ambos."
+		},
+		"api": {
+			"title": "Snippets y eventos",
+			"snippets": "Admite los snippets <code>option</code>, <code>value</code> y <code>group</code>, y el evento <code>change</code>. <code>multiple</code>, <code>searchable</code>, <code>filter</code> y <code>max</code> son un error de tipos que indica <combobox>UICombobox</combobox>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "El disparador usa el patrón de combobox de sólo selección: <code>role=\"combobox\"</code>, <code>aria-haspopup</code> y <code>aria-expanded</code> anuncian la lista, <code>aria-activedescendant</code> la opción activa, y el foco nunca sale del disparador. Dale siempre un nombre con <code>UIField</code> o un <code>label for</code> con el mismo <code>id</code>, y enlaza la ayuda y el error con <code>describedBy</code>. Una opción con <code>disabled</code> no se puede elegir y el teclado la salta."
+		},
+		"types": "Los tipos <code>UISelectProps</code> y <code>SelectModel</code> se exportan desde <code>@meekojs/ui/runtime</code>. Sustituye a la etiqueta obsoleta <code>MeekoSelect</code> del núcleo."
+	}
+}

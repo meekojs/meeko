@@ -1,0 +1,38 @@
+{
+	"length": {
+		"es": "Número de casillas del código; `6` por defecto, o la suma de `groups` si sólo se da ésta.",
+		"en": "Number of boxes of the code; `6` by default, or the sum of `groups` if only that is given."
+	},
+	"type": {
+		"es": "De qué se compone el código: `numeric` (cifras, con el teclado numérico) o `alphanumeric` (letras y cifras); `\"numeric\"` por defecto. Lo que no encaja se descarta al escribir y al pegar.",
+		"en": "What the code is made of: `numeric` (digits, with the numeric keyboard) or `alphanumeric` (letters and digits); `\"numeric\"` by default. Whatever does not fit is dropped when typing and pasting."
+	},
+	"pattern": {
+		"es": "Expresión regular de un solo carácter del código (`[A-Z0-9]`), que sustituye a la de `type`. También es el `pattern` nativo del campo: `length` caracteres que la cumplen. Si no es una expresión válida se usa `type`.",
+		"en": "Regular expression of a single character of the code (`[A-Z0-9]`), which replaces the one of `type`. It is also the native `pattern` of the field: `length` characters that match it. If it is not a valid expression, `type` is used."
+	},
+	"groups": {
+		"es": "Tamaños de los grupos de casillas, con una línea entre ellos (`[3, 3]` para `123–456`). Lo que la lista no cubre forma un último grupo; sin ella, un solo grupo.",
+		"en": "Sizes of the groups of boxes, with a line between them (`[3, 3]` for `123–456`). What the list does not cover makes a last group; without it, a single group."
+	},
+	"size": {
+		"es": "Tamaño de las casillas: `sm`, `md` o `lg`, sobre las alturas de control; `\"md\"` por defecto.",
+		"en": "Size of the boxes: `sm`, `md` or `lg`, on the control heights; `\"md\"` by default."
+	},
+	"invalid": {
+		"es": "Marca el código como inválido: `aria-invalid` y los bordes de peligro.",
+		"en": "Marks the code as invalid: `aria-invalid` and the danger borders."
+	},
+	"describedBy": {
+		"es": "Identificadores de los mensajes de ayuda (`aria-describedby`).",
+		"en": "Identifiers of the help messages (`aria-describedby`)."
+	},
+	"field": {
+		"es": "El campo de `useForm` (`form.field('x')`): su señal sustituye al modelo, y da el `id`, el `name`, `aria-invalid` y `aria-describedby` que no lleguen por props.",
+		"en": "The field of `useForm` (`form.field('x')`): its signal replaces the model, and it gives the `id`, the `name`, `aria-invalid` and `aria-describedby` that do not come as props."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	}
+}

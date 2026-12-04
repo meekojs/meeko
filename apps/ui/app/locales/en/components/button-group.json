@@ -1,0 +1,51 @@
+{
+	"buttonGroup": {
+		"title": "ButtonGroup",
+		"description": "Joins buttons, fields and menu triggers as one piece, with a shared border.",
+		"intro": "A <code>role=\"group\"</code> that joins its children as one piece: <button>UIButton</button>, <iconButton>UIIconButton</iconButton>, <copyButton>UICopyButton</copyButton>, the trigger of a <menu>UIMenu</menu> or of a <code>UIPopover</code>, an <input>UIInput</input> or any <code>button</code> or <code>input</code>. It takes the radius off the sides that touch, overlaps them by a pixel so that they share a single border and raises the one that has the focus or the pointer above its neighbors. The children do not know they are in a group: they keep their <code>variant</code>, <code>color</code> and <code>size</code>, so the group does not repeat them.",
+		"usage": {
+			"title": "Usage",
+			"label": "Pagination",
+			"previous": "Previous",
+			"next": "Next",
+			"status": "Page {page} of 5."
+		},
+		"split": {
+			"title": "Split button",
+			"text": "A <code>UIButton</code> and an icon-only <code>UIMenu</code> make a split button: the main action and a menu with the others. Treatments without a border of their own (<code>solid</code>, <code>soft</code>, <code>subtle</code>, <code>ghost</code>) would melt into one box: <code>divided</code> draws a line of the text color at 25% between them. A floating menu or tooltip is a sibling of its trigger, but it does not count as a child.",
+			"label": "Publish",
+			"publish": "Publish",
+			"more": "More options",
+			"draft": "Save as draft",
+			"schedule": "Schedule",
+			"discard": "Discard"
+		},
+		"fields": {
+			"title": "Fields and copy",
+			"text": "A <code>UIInput</code> takes the width that the buttons leave, and its focus border sits above those of its neighbors. It works for a search or for a read-only value with its <code>UICopyButton</code>. For a field with text, icons or buttons <em>inside</em> its box, <code>UIInputGroup</code>.",
+			"search": "Search",
+			"placeholder": "Search…",
+			"submit": "Search",
+			"status": "Search: \"{query}\".",
+			"command": "Install command",
+			"copy": "Copy the command"
+		},
+		"vertical": {
+			"title": "Vertical",
+			"text": "With <code>orientation=\"vertical\"</code> the children stack, with the radius only at the top and the bottom.",
+			"label": "Position",
+			"top": "Top",
+			"middle": "Middle",
+			"bottom": "Bottom"
+		},
+		"limits": {
+			"title": "What can go inside",
+			"text": "Only the direct children that are a button or a field. A <code>UISelect</code> or a <code>UICombobox</code> cannot be joined: its root is a box that contains the trigger, not the button. For a field with complements, <inputGroup>UIInputGroup</inputGroup>; for buttons that press and release, <toggleGroup>UIToggleGroup</toggleGroup>. There is no text piece nor separator piece: <code>divided</code> covers the separator, and a text beside a field is a complement of <code>UIInputGroup</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "The group is a <code>role=\"group\"</code>: <code>label</code> or <code>labelledBy</code> give it a name when the set means something (\"Pagination\"), and a purely visual group does not need one. The order of <code>Tab</code> is the document's and each child keeps its name, its focus and its keyboard: the group only changes its look. Since the focus border sits above its neighbors, a contiguous child never covers it."
+		},
+		"types": "The type <code>UIButtonGroupProps</code> is exported from <code>@meekojs/ui/runtime</code> and the recipe <code>buttonGroupTheme</code>, from <code>@meekojs/ui/theme</code>. Its application <code>class</code> is in <code>ui.defaults.buttonGroup</code>."
+	}
+}

@@ -1,0 +1,64 @@
+<script lang="ts">
+	import { tooltipEnglishExamples, tooltipExamples } from '../../utils/examples/tooltip'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? tooltipEnglishExamples : tooltipExamples
+
+	const related = [
+		{ href: '/components/popover', label: 'Popover' },
+		{ href: '/components/hint', label: 'Hint' },
+		{ href: '/components/menu', label: 'Menu' },
+	] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UITooltip"
+		bind:title="t('tooltip.title')"
+		bind:description="t('tooltip.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="tooltip.intro"
+				bind:links="{ popover: '/components/popover' }"
+			/>
+		</p>
+		<DocsPreview>
+			<UITooltip bind:text="t('tooltip.text')">
+				<snippet name="trigger">{t('tooltip.trigger')}</snippet>
+			</UITooltip>
+		</DocsPreview>
+		<DocsCode bind:code="code.tooltip" />
+		<p>
+			<DocsText key="tooltip.snippets" />
+		</p>
+		<h2 id="content">{t('tooltip.content.title')}</h2>
+		<p>
+			<DocsText key="tooltip.content.intro" />
+		</p>
+		<DocsPreview>
+			<UITooltip bind:offset="6">
+				<snippet name="trigger">{t('tooltip.content.trigger')}</snippet>
+				{t('tooltip.content.text')}
+			</UITooltip>
+		</DocsPreview>
+		<DocsCode bind:code="code.popoverTooltip" />
+		<h2 id="native">{t('tooltip.native.title')}</h2>
+		<p>
+			<DocsText
+				key="tooltip.native.intro"
+				bind:links="{ popover: '/components/popover' }"
+			/>
+		</p>
+		<h2 id="accessibility">{t('tooltip.a11y.title')}</h2>
+		<p>
+			<DocsText
+				key="tooltip.a11y.intro"
+				bind:links="{ hint: '/components/hint' }"
+			/>
+		</p>
+	</ComponentPage>
+</template>

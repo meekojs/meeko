@@ -1,0 +1,162 @@
+<script lang="ts">
+	import { iconEnglishExamples as englishExamples, iconExamples as examples } from '../../utils/examples/icon'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const related = [
+		{ href: '/components/icon-button', label: 'IconButton' },
+		{ href: '/components/button', label: 'Button' },
+		{ href: '/components/avatar', label: 'Avatar' },
+	] as const
+
+	const open = signal(false)
+	const mode = signal<'lucide:moon' | 'lucide:sun'>('lucide:sun')
+	const toggleMode = (): void => {
+		mode.value = mode.value === 'lucide:sun' ? 'lucide:moon' : 'lucide:sun'
+	}
+	const iconRows = [
+		{ name: 'name', type: 'IconName', description: t('icon.api.name') },
+		{ name: 'label', type: 'string', description: t('icon.api.label') },
+		{ name: 'size', type: 'string', default: 'icon.size (1em)', description: t('icon.api.size') },
+		{ name: 'class', type: 'string', description: t('icon.api.class') },
+	]
+	const optionRows = [
+		{ name: 'componentName', type: 'string', default: 'UIIcon', description: t('icon.api.componentName') },
+		{ name: 'collections', type: 'string[]', default: '[]', description: t('icon.api.collections') },
+		{ name: 'include', type: 'IconInclude[]', default: '[]', description: t('icon.api.include') },
+		{ name: 'local', type: 'string | false', default: t('icon.api.localDefault'), description: t('icon.api.local') },
+		{ name: 'size', type: 'string', default: '1em', description: t('icon.api.optionSize') },
+	]
+</script>
+
+<template>
+	<ComponentPage
+		bind:title="t('icon.title')"
+		bind:description="t('icon.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText key="icon.intro" />
+		</p>
+		<h2 id="usage">{t('icon.usage.title')}</h2>
+		<DocsPreview>
+			<p>
+				<UIIcon name="lucide:search" />
+				{t('icon.usage.search')}
+			</p>
+			<UIButton
+				variant="outline"
+				color="neutral"
+			>
+				<UIIcon
+					name="lucide:trash-2"
+					bind:label="t('icon.usage.delete')"
+				/>
+			</UIButton>
+		</DocsPreview>
+		<DocsCode bind:code="code.icon" />
+		<p>
+			<DocsText key="icon.usage.intro" />
+		</p>
+
+		<h2 id="setup">{t('icon.setup.title')}</h2>
+		<p>
+			<DocsText key="icon.setup.intro" />
+		</p>
+		<DocsCode bind:code="code.iconConfig" />
+		<p>
+			<DocsText key="icon.setup.componentName" />
+		</p>
+		<p>
+			<DocsText key="icon.setup.names" />
+		</p>
+
+		<h2 id="dynamic">{t('icon.dynamic.title')}</h2>
+		<p>
+			<DocsText key="icon.dynamic.intro" />
+		</p>
+		<DocsPreview>
+			<UIButton
+				variant="surface"
+				color="neutral"
+				on:click="() => (open.value = !open.value)"
+			>
+				<UIIcon
+					bind:name="open.value ? 'lucide:x' : 'lucide:menu'"
+					bind:label="open.value ? t('icon.dynamic.close') : t('icon.dynamic.open')"
+				/>
+			</UIButton>
+			<UIButton
+				variant="surface"
+				color="neutral"
+				on:click="toggleMode"
+			>
+				<UIIcon
+					bind:name="mode.value"
+					bind:label="mode.value === 'lucide:sun' ? t('icon.dynamic.light') : t('icon.dynamic.dark')"
+				/>
+			</UIButton>
+		</DocsPreview>
+		<DocsCode bind:code="code.iconDynamic" />
+
+		<h2 id="resolution">{t('icon.resolution.title')}</h2>
+		<ul>
+			<li><DocsText key="icon.resolution.literal" /></li>
+			<li><DocsText key="icon.resolution.missing" /></li>
+		</ul>
+
+		<h2 id="types">{t('icon.types.title')}</h2>
+		<p>
+			<DocsText key="icon.types.intro" />
+		</p>
+		<DocsCode bind:code="code.iconTypes" />
+
+		<h2 id="local">{t('icon.local.title')}</h2>
+		<p>
+			<DocsText key="icon.local.intro" />
+		</p>
+		<DocsPreview>
+			<UIIcon
+				name="local:paw"
+				label="Meeko"
+				size="1.5em"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.iconLocal" />
+
+		<h2 id="accessibility">{t('icon.accessibility.title')}</h2>
+		<p>
+			<DocsText
+				key="icon.accessibility.label"
+				bind:links="{ iconButton: '/components/icon-button' }"
+			/>
+		</p>
+		<p>
+			<DocsText key="icon.accessibility.size" />
+		</p>
+		<DocsPreview>
+			<UIIcon
+				name="lucide:star"
+				size="16px"
+			/>
+			<UIIcon
+				name="lucide:star"
+				size="24px"
+			/>
+			<UIIcon
+				name="lucide:star"
+				size="2.5em"
+			/>
+		</DocsPreview>
+
+		<h2 id="api">{t('componentPage.api')}</h2>
+		<DocsApi
+			bind:caption="t('icon.api.props')"
+			bind:rows="iconRows"
+		/>
+		<h3 id="options">{t('icon.api.title')}</h3>
+		<DocsApi bind:rows="optionRows" />
+	</ComponentPage>
+</template>

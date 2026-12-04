@@ -1,0 +1,22 @@
+{
+	"header": {
+		"title": "Header",
+		"description": "The site header with brand, links and actions, which turns into a menu on narrow screens.",
+		"intro": "The header has a fixed height, <code>--ui-header-height</code>. On narrow screens its links move to a menu with <code>popover</code>, which floats and does not move the page. A <code>brand</code> image declares <code>width</code> and <code>height</code> to reserve its space. By default it stays fixed at the top while scrolling; <code>sticky=\"false\"</code> prevents it, and <code>current</code> marks the link of the current page.",
+		"snippets": "It accepts the <code>brand</code>, <code>nav</code>, <code>actions</code> and <code>menu</code> snippets. The <code>UIHeaderProps</code> type is exported from <code>@meekojs/ui/runtime</code>.",
+		"surface": {
+			"title": "A color surface",
+			"intro": "With <code>surface</code> (a CSS color) the bar and the menu become a solid of that color, with the text that gives it the most contrast; its links, buttons and fields take colors derived from it. Available since <code>1.15</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"intro": "The bar is a <code>banner</code> landmark with a navigation named by <code>label</code>; the link of the current page carries <code>aria-current=\"page\"</code>. The menu button on narrow screens is named with <code>menuLabel</code>. Translate both texts if your site is not in the language of the document. Pair it with a <footer>Footer</footer> to close the page."
+		},
+		"demo": {
+			"header": "Sample header",
+			"menu": "Sample menu",
+			"guide": "Guide",
+			"signIn": "Sign in"
+		}
+	}
+}

@@ -1,0 +1,22 @@
+{
+	"disclosure": {
+		"title": "Disclosure",
+		"description": "Collapsible content with a summary.",
+		"intro": "A native <code>details</code>: it opens with the keyboard and without JavaScript.",
+		"types": "The <code>UIDisclosureProps</code> type is exported from <code>@meekojs/ui/runtime</code>.",
+		"usage": {
+			"title": "Usage",
+			"content": "<code>summary</code> is the text of the element that opens it and the <code>default</code> snippet is the collapsible content. <code>open</code> leaves it open at the start and the reader can change it afterwards. The content is in the document even when collapsed: a form submits its fields and the find feature of the browser reaches it."
+		},
+		"accessibility": {
+			"title": "Accessibility",
+			"intro": "Being a <code>details</code> with its <code>summary</code>, the browser provides the role, the focus and the state (expanded or collapsed) without any code of your own, and it is operated with <kbd>Enter</kbd> and <kbd>Space</kbd>. Write a summary that says what is inside, not just “More”."
+		},
+		"demo": {
+			"technical": "Technical details",
+			"technicalBody": "The content is already in the HTML, so the find feature of the browser reaches it.",
+			"open": "Open at the start",
+			"openBody": "With open, the content is shown from the beginning."
+		}
+	}
+}

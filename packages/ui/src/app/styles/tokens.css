@@ -207,12 +207,17 @@
 	--ui-modal-stack-offset: 12px;
 	--ui-modal-stack-scale: 0.04;
 	--ui-popover-max-height: min(20rem, 70vh);
+	--ui-navigation-menu-column-width: 17rem;
 	--ui-table-column-min: 10rem;
 	--ui-header-height: 3.5rem;
 	--ui-page-width: var(--ui-container-2xl);
 	--ui-page-sidebar-width: 15rem;
 	--ui-page-aside-width: 13.5rem;
 	--ui-drawer-width: 19rem;
+	/* <UISidebar>: the width of the panel and of its rail of icons; `--ui-sidebar-top` is where it starts under a header (0 by default, the header of <UILayoutDefault>). */
+	--ui-sidebar-width: 16rem;
+	--ui-sidebar-width-icon: 3.5rem;
+	--ui-sidebar-top: 0px;
 	/* The gutter of the scrollbar of the document: the module measures it inline on <html>; without JavaScript, none. */
 	--ui-scrollbar-gutter: 0px;
 	--ui-prose-width: var(--ui-container-lg);
@@ -222,6 +227,26 @@
 	--ui-toc-max-height: 50dvh;
 	--ui-code-max-height: 36rem;
 	--ui-log-max-height: 20rem;
+	/* <UIScrollArea>: the heights that its `maxHeight` offers; the thumb (`--ui-scroll-area-thumb`) and the track (`--ui-scroll-area-track`) are optional and, unset, are the strong border of the context and none */
+	--ui-scroll-area-max-height-sm: 10rem;
+	--ui-scroll-area-max-height-md: 16rem;
+	--ui-scroll-area-max-height-lg: 24rem;
+	--ui-scroll-area-max-height-xl: 36rem;
+	/* <UIInputOTP>: how long the blink of the caret of the active box takes */
+	--ui-input-otp-caret-duration: 1000ms;
+	/* <UIResizable>: the line between two panels, how far its grab area reaches on each side of that line, and the grip (`grip`): its width across the line and its length along it */
+	--ui-resizable-handle-size: var(--ui-border-width);
+	--ui-resizable-hit-area: 0.375rem;
+	--ui-resizable-grip-width: 0.75rem;
+	--ui-resizable-grip-length: 1.5rem;
+	/* <UICarousel>: the gap between slides, and the height of the viewport of a vertical one, which no content gives */
+	--ui-carousel-gap: var(--ui-space-4);
+	--ui-carousel-vertical-height: 20rem;
+	/* <UIMessageScroller>: the gap between messages and the padding around the list */
+	--ui-message-scroller-gap: var(--ui-space-4);
+	--ui-message-scroller-padding: var(--ui-space-4);
+	/* <UIQuestionnaire>: the gap between the parts of the form: the progress, the question and the buttons */
+	--ui-questionnaire-gap: var(--ui-space-6);
 	--ui-floating-panel-width: 23rem;
 	--ui-tabs-indicator-height: 2px;
 	--ui-landing-title-size: clamp(var(--ui-font-size-4xl), 6vw, var(--ui-font-size-6xl));
@@ -243,6 +268,10 @@
 	--ui-z-sticky: 20;
 	--ui-z-floating: 30;
 	--ui-tooltip-max-width: 18rem;
+	/* <UIHoverCard>: the width of the card and how long the pointer waits to open it and to close it (`openDelay` and `closeDelay` take precedence) */
+	--ui-hover-card-width: 20rem;
+	--ui-hover-card-open-delay: 700ms;
+	--ui-hover-card-close-delay: 300ms;
 	--ui-command-width: 40rem;
 	--ui-command-max-height: 34rem;
 	--ui-command-offset: 12vh;
@@ -252,6 +281,10 @@
 	--ui-skeleton-width-long: 80%;
 	--ui-skeleton-width-short: 50%;
 	--ui-skeleton-duration: 1.5s;
+	--ui-kbd-min-width: 1.5em;
+	--ui-spinner-size-sm: var(--ui-icon-size-sm);
+	--ui-spinner-size-md: var(--ui-icon-size);
+	--ui-spinner-size-lg: 1.5rem;
 	--ui-switch-width: 2.25rem;
 	--ui-switch-height: 1.25rem;
 	--ui-switch-thumb: 0.875rem;
@@ -267,6 +300,24 @@
 	--ui-avatar-font-size-sm: var(--ui-font-size-xs);
 	--ui-avatar-font-size-md: var(--ui-font-size-sm);
 	--ui-avatar-font-size-lg: var(--ui-font-size-lg);
+	/* <UIItem>: the side of the box of its medium (an icon, an avatar or an image), by size */
+	--ui-item-media-size-sm: 2rem;
+	--ui-item-media-size-md: 2.5rem;
+	/* <UIBubble>: the widest it grows in a conversation and the lines a collapsible one shows folded; <UIMarker>: its dots, and how long they take to beat */
+	--ui-bubble-max-width: 42rem;
+	--ui-bubble-lines: 6;
+	--ui-marker-dot-size: 0.25rem;
+	--ui-marker-dot-duration: 600ms;
+	/* <UIAttachment>: the side of the box of its medium in a row, by size; the width of a card, by size, and the shape of its thumbnail; the width of a row in a group that scrolls, and the narrowest column of a grid */
+	--ui-attachment-media-size-sm: 2rem;
+	--ui-attachment-media-size-md: 2.5rem;
+	--ui-attachment-card-width-sm: 8rem;
+	--ui-attachment-card-width-md: 10rem;
+	--ui-attachment-card-ratio: 4 / 3;
+	--ui-attachment-scroll-width: 16rem;
+	--ui-attachment-grid-min: 10rem;
+	/* <UITrace>: the side of the marker of each step, the circle that its line joins to the next one */
+	--ui-trace-marker-size: 1.5rem;
 	/* A key figure of <UIStat>: the width it takes where its content gives none, and that of its sparkline beside the value */
 	--ui-stat-intrinsic-width: 12rem;
 	--ui-stat-trend-width: 7rem;
@@ -275,6 +326,56 @@
 	--ui-sparkline-stroke-width: 1.5;
 	--ui-sparkline-area-opacity: 0.14;
 	--ui-sparkline-duration: 600ms;
+	/*
+	 * <UIChart>: the height of its plot by size, the widest a bar gets and the radius of the end of its value, the gap of
+	 * the surface between touching marks, the line, its markers and the ring of the surface around them (strokes in
+	 * pixels that do not scale), the wash of an area, the dimmed series while the legend points at another one, the
+	 * dashes that tell the lines apart without color, the widest label of a category beside the plot and the entrance.
+	 */
+	--ui-chart-height-sm: 10rem;
+	--ui-chart-height-md: 16rem;
+	--ui-chart-height-lg: 22rem;
+	--ui-chart-bar-max-width: 1.5rem;
+	--ui-chart-bar-radius: var(--ui-radius-sm);
+	--ui-chart-gap: 2px;
+	--ui-chart-stroke-width: 2;
+	--ui-chart-marker-size: 7;
+	--ui-chart-marker-active-size: 11;
+	--ui-chart-marker-ring: 11;
+	--ui-chart-marker-active-ring: 15;
+	--ui-chart-area-opacity: 0.16;
+	--ui-chart-dim-opacity: 0.2;
+	--ui-chart-dash-2: 7 4;
+	--ui-chart-dash-3: 0 5;
+	--ui-chart-dash-4: 12 4 0 4;
+	--ui-chart-category-width: 9rem;
+	--ui-chart-duration: 600ms;
+	/*
+	 * The categorical palette of <UIChart>: step 9 of each color at a lightness that keeps 3:1 on the page in each theme
+	 * (the light amber becomes a gold), in an order where neighbours stay apart with protanopia and deuteranopia
+	 * (OKLab ΔE ≥ 13 between consecutive ones in both themes). The order of --ui-chart-1 to --ui-chart-8 is info,
+	 * orange, secondary, warning, cyan, danger, primary and success: the roles are not grouped, because what counts is
+	 * that two neighbours differ.
+	 */
+	--ui-chart-lightness-min: 0.45;
+	--ui-chart-lightness-max: 0.6;
+	--ui-chart-primary: oklch(from var(--ui-color-primary-9) clamp(var(--ui-chart-lightness-min), l, var(--ui-chart-lightness-max)) c h);
+	--ui-chart-secondary: oklch(from var(--ui-color-secondary-9) clamp(var(--ui-chart-lightness-min), l, var(--ui-chart-lightness-max)) c h);
+	--ui-chart-info: oklch(from var(--ui-color-info-9) clamp(var(--ui-chart-lightness-min), l, var(--ui-chart-lightness-max)) c h);
+	--ui-chart-success: oklch(from var(--ui-color-success-9) clamp(var(--ui-chart-lightness-min), l, var(--ui-chart-lightness-max)) c h);
+	--ui-chart-warning: oklch(from var(--ui-color-warning-9) clamp(var(--ui-chart-lightness-min), l, var(--ui-chart-lightness-max)) c h);
+	--ui-chart-danger: oklch(from var(--ui-color-danger-9) clamp(var(--ui-chart-lightness-min), l, var(--ui-chart-lightness-max)) c h);
+	--ui-chart-cyan: oklch(from var(--ui-color-cyan-9) clamp(var(--ui-chart-lightness-min), l, var(--ui-chart-lightness-max)) c h);
+	--ui-chart-orange: oklch(from var(--ui-color-orange-9) clamp(var(--ui-chart-lightness-min), l, var(--ui-chart-lightness-max)) c h);
+	--ui-chart-neutral: var(--ui-color-surface-9);
+	--ui-chart-1: var(--ui-chart-info);
+	--ui-chart-2: var(--ui-chart-orange);
+	--ui-chart-3: var(--ui-chart-secondary);
+	--ui-chart-4: var(--ui-chart-warning);
+	--ui-chart-5: var(--ui-chart-cyan);
+	--ui-chart-6: var(--ui-chart-danger);
+	--ui-chart-7: var(--ui-chart-primary);
+	--ui-chart-8: var(--ui-chart-success);
 	/*
 	 * <UICopyButton>: --ui-copy-button-copied-color and --ui-copy-button-failed-color, the color of the result of a
 	 * copy where its text is not on a solid, are not declared here: unset, the button takes the tone of the result
@@ -320,6 +421,9 @@
 [data-theme='dark'] {
 	--ui-dark: 1;
 	--ui-color-ring: var(--ui-color-primary-11);
+	/* The categorical palette of <UIChart> on black: lighter, inside the band where every color keeps 3:1. */
+	--ui-chart-lightness-min: 0.6;
+	--ui-chart-lightness-max: 0.69;
 	/* On pure black, panels rise by getting lighter; shadows only separate what overlaps. */
 	--ui-color-surface-raised: var(--ui-color-surface-3);
 	--ui-color-control-border: var(--ui-color-surface-10);

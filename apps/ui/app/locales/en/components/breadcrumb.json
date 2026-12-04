@@ -1,0 +1,29 @@
+{
+	"breadcrumb": {
+		"title": "Breadcrumb",
+		"description": "Breadcrumb: the path to the current page, from the most general step to the last.",
+		"intro": "<code>UIBreadcrumb</code> is an ordered list inside a <code>nav</code>, from the most general to the current page. The steps are real links that work without hydrating.",
+		"usage": {
+			"title": "Usage",
+			"text": "The last item is the current page, and without a target it is text. An intermediate step carries <code>href</code> (any URL) or <code>to</code> (a route with typed <code>params</code> and <code>search</code>), plus <code>target</code>, <code>rel</code>, <code>download</code>, <code>hreflang</code>, <code>lang</code> and <code>title</code>."
+		},
+		"demo": {
+			"label": "Sample breadcrumb",
+			"home": "Home",
+			"components": "Components",
+			"current": "Breadcrumb"
+		},
+		"routes": {
+			"title": "Typed routes",
+			"text": "With <code>to</code> it navigates without reloading, it is localized with <code>@meekojs/i18n</code> and the active route decides <code>aria-current</code>."
+		},
+		"current": {
+			"title": "Current page",
+			"text": "By default the last step is. <code>current</code> on a step marks it as the current page even if it is not the last one, and a step without a target is painted as text."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "It is a <code>nav</code> with <code>aria-label</code> (by default a translated one; change it with <code>label</code>) and an <code>ol</code> list, so a screen reader announces how many levels it has. The current page carries <code>aria-current=\"page\"</code>. The <code>UIBreadcrumbProps</code> type is exported from <code>@meekojs/ui/runtime</code>."
+		}
+	}
+}

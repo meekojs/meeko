@@ -1,0 +1,47 @@
+{
+	"inputGroup": {
+		"title": "InputGroup",
+		"description": "A field with text, icons or buttons before and after its control.",
+		"intro": "A field with complements: the text \"https://\", a \"€\", an icon or a small button before or after the control. <input>UIInput</input> has no prefix or suffix, only the <code>reveal</code> button of a password, so <code>UIInputGroup</code> is the piece that puts them. The group <em>is</em> the field: it paints the border, the background, the focus ring, the invalid border and the disabled state, and the control inside (<code>UIInput</code>, <textarea>UITextarea</textarea>, a native <code>select</code> or the trigger of <code>UISelect</code>) gives up its own without knowing it is in a group. The label, the help and the error still come from the <field>UIField</field> that wraps it.",
+		"text": {
+			"title": "Text before and after",
+			"text": "The snippet <code>start</code> goes before the control and <code>end</code> after it; the control is the default content. A text is plain content, with no component of its own.",
+			"site": "Website",
+			"price": "Price"
+		},
+		"actions": {
+			"title": "Icons and buttons",
+			"text": "An icon, a small <code>UIButton</code> or <iconButton>UIIconButton</iconButton> or a <copyButton>UICopyButton</copyButton> fit in a complement: the group leaves them their own focus ring. It also works with <code>reveal</code>, the button that shows the password.",
+			"search": "Search",
+			"placeholder": "Search the guide…",
+			"submit": "Search",
+			"link": "Link to share",
+			"copy": "Copy the link",
+			"password": "Password"
+		},
+		"rows": {
+			"title": "Rows above and below",
+			"text": "The snippets <code>top</code> and <code>bottom</code> add a full-width row above or below the control: the action bar of a <code>UITextarea</code>.",
+			"message": "Message",
+			"top": "To: the whole team",
+			"attach": "Attach a file",
+			"send": "Send"
+		},
+		"states": {
+			"title": "States and sizes",
+			"text": "The group reads the state of its control: <code>aria-invalid=\"true\"</code> paints the error border, a disabled control dims the group, autofill tints it and the keyboard focus draws the line and the halo of a field (not those of a button in a complement, which has its own). <code>size</code> is the one of the complements: put the same on the control, because the group does not change its height. A native <code>select</code> is also a control of the group.",
+			"invalid": "Website",
+			"error": "Enter a valid domain.",
+			"disabled": "Locked account",
+			"country": "Country",
+			"spain": "Spain",
+			"mexico": "Mexico",
+			"argentina": "Argentina"
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "The group does not change the accessible name: it comes from the <code>label</code> of the <code>UIField</code>, which points at the <code>id</code> of the control. The text of a complement is not part of that name; for a screen reader to say it on entering the field (\"https://\"), give it an <code>id</code> and pass it in <code>describedBy</code> of the control, as in the first example. A decorative icon carries <code>aria-hidden=\"true\"</code> (those of <code>UIIcon</code> already do) and a button needs its name. It is not a <code>role=\"group\"</code>: the group is a box, not a set with a name of its own. To join buttons and fields in a row without a common box, <buttonGroup>UIButtonGroup</buttonGroup>."
+		},
+		"types": "The types <code>UIInputGroupProps</code> and <code>InputGroupSnippets</code> are exported from <code>@meekojs/ui/runtime</code> and the recipe <code>inputGroupTheme</code>, from <code>@meekojs/ui/theme</code>. Its application <code>class</code> and slots are in <code>ui.defaults.inputGroup</code>."
+	}
+}

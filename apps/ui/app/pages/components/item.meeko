@@ -1,0 +1,175 @@
+<script lang="ts">
+	import { itemEnglishExamples as englishExamples, itemExamples as examples } from '../../utils/examples/item'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const related = [
+		{ href: '/components/link-card', label: 'LinkCard' },
+		{ href: '/components/avatar', label: 'Avatar' },
+		{ href: '/components/card', label: 'Card' },
+		{ href: '/components/description-list', label: 'DescriptionList' },
+	] as const
+
+	const variants = ['default', 'outline', 'muted'] as const
+	const layouts = ['divided', 'card', 'spaced'] as const
+	const invited = signal(false)
+	const groupRows = uiComponentProps[locale].UIItemGroup
+</script>
+
+<template>
+	<ComponentPage
+		component="UIItem"
+		bind:title="t('item.title')"
+		bind:description="t('item.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="item.intro"
+				bind:links="{ linkCard: '/components/link-card', avatar: '/components/avatar' }"
+			/>
+		</p>
+		<h2 id="usage">{t('item.usage.title')}</h2>
+		<p>
+			<DocsText key="item.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIItem
+				bind:title="t('item.demo.ana')"
+				bind:description="t('item.demo.anaRole')"
+			>
+				<snippet name="media">
+					<UIAvatar bind:name="t('item.demo.ana')" />
+				</snippet>
+				<snippet name="actions">
+					<UIButton
+						size="sm"
+						variant="outline"
+						color="neutral"
+						bind:pressed="invited.value"
+						on:click="() => (invited.value = !invited.value)"
+					>
+						{invited.value ? t('item.demo.invited') : t('item.demo.invite')}
+					</UIButton>
+				</snippet>
+			</UIItem>
+			<UIItem
+				bind:title="t('item.demo.report')"
+				bind:description="t('item.demo.reportMeta')"
+			>
+				<snippet name="media">
+					<UIIcon name="lucide:file-text" />
+				</snippet>
+			</UIItem>
+		</DocsPreview>
+		<DocsCode bind:code="code.item" />
+		<h2 id="appearance">{t('item.appearance.title')}</h2>
+		<p>
+			<DocsText key="item.appearance.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIItem
+				each:of="variants"
+				each:as="variant"
+				each:key="variant"
+				bind:variant="variant"
+				bind:title="variant"
+				bind:description="t('item.demo.reportMeta')"
+			>
+				<snippet name="media">
+					<UIIcon name="lucide:file-text" />
+				</snippet>
+			</UIItem>
+			<UIItem
+				size="sm"
+				variant="outline"
+				bind:title="t('item.demo.small')"
+				bind:description="t('item.demo.smallMeta')"
+			>
+				<snippet name="media">
+					<UIIcon name="lucide:file-text" />
+				</snippet>
+			</UIItem>
+		</DocsPreview>
+		<h2 id="link">{t('item.link.title')}</h2>
+		<p>
+			<DocsText key="item.link.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIItem
+				variant="outline"
+				to="/components/avatar"
+				bind:title="t('item.demo.linkTitle')"
+				bind:description="t('item.demo.linkDescription')"
+			>
+				<snippet name="media">
+					<UIIcon name="lucide:user-round" />
+				</snippet>
+				<snippet name="actions">
+					<UIButton
+						size="sm"
+						variant="outline"
+						color="neutral"
+					>
+						{t('item.demo.action')}
+					</UIButton>
+				</snippet>
+			</UIItem>
+		</DocsPreview>
+		<DocsCode bind:code="code.link" />
+		<h2 id="group">{t('item.group.title')}</h2>
+		<p>
+			<DocsText key="item.group.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIItemGroup
+				each:of="layouts"
+				each:as="layout"
+				each:key="layout"
+				bind:layout="layout"
+				bind:aria-label="layout"
+			>
+				<UIItem
+					as="li"
+					bind:variant="layout === 'spaced' ? 'outline' : 'default'"
+					bind:title="t('item.demo.ana')"
+					bind:description="t('item.demo.anaRole')"
+				>
+					<snippet name="media">
+						<UIAvatar
+							decorative
+							bind:name="t('item.demo.ana')"
+						/>
+					</snippet>
+				</UIItem>
+				<UIItem
+					as="li"
+					bind:variant="layout === 'spaced' ? 'outline' : 'default'"
+					bind:title="t('item.demo.luis')"
+					bind:description="t('item.demo.luisRole')"
+				>
+					<snippet name="media">
+						<UIAvatar
+							decorative
+							bind:name="t('item.demo.luis')"
+						/>
+					</snippet>
+				</UIItem>
+			</UIItemGroup>
+		</DocsPreview>
+		<DocsCode bind:code="code.group" />
+		<DocsApi
+			bind:caption="t('componentPage.apiCaption', { name: 'UIItemGroup' })"
+			bind:rows="groupRows"
+		/>
+		<h2 id="accessibility">{t('item.a11y.title')}</h2>
+		<p>
+			<DocsText key="item.a11y.text" />
+		</p>
+		<p>
+			<DocsText key="item.types" />
+		</p>
+	</ComponentPage>
+</template>

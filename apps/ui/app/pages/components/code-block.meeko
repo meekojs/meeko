@@ -1,0 +1,67 @@
+<script lang="ts">
+	import { codeBlockEnglishExamples as englishExamples, codeBlockExamples as examples } from '../../utils/examples/code-block'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const related = [
+		{ href: '/components/copy-button', label: 'CopyButton' },
+		{ href: '/components/diff', label: 'Diff' },
+		{ href: '/components/prose', label: 'Prose' },
+	] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UICodeBlock"
+		bind:title="t('codeBlock.title')"
+		bind:description="t('codeBlock.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText key="codeBlock.intro" />
+		</p>
+		<h2 id="usage">{t('codeBlock.usage.title')}</h2>
+		<UICodeBlock
+			label="Terminal"
+			code="pnpm add @meekojs/ui"
+		/>
+		<DocsCode bind:code="code.codeBlock" />
+		<p>
+			<DocsText key="codeBlock.usage.html" />
+		</p>
+		<h2 id="verdict">{t('codeBlock.verdict.title')}</h2>
+		<p>
+			<DocsText key="codeBlock.verdict.intro" />
+		</p>
+		<UICodeBlock
+			verdict="good"
+			lang="ts"
+			code="const count = signal(0)"
+			bind:verdictLabel="t('codeBlock.demo.good')"
+		/>
+		<UICodeBlock
+			verdict="bad"
+			lang="ts"
+			code="let count = 0"
+			bind:verdictLabel="t('codeBlock.demo.bad')"
+		/>
+		<h2 id="log">{t('codeBlock.log.title')}</h2>
+		<p>
+			<DocsText key="codeBlock.log.intro" />
+		</p>
+		<UICodeBlock
+			mode="log"
+			bind:label="t('codeBlock.demo.log')"
+			bind:code="t('codeBlock.demo.logCode')"
+		/>
+		<h2 id="accessibility">{t('codeBlock.accessibility.title')}</h2>
+		<p>
+			<DocsText key="codeBlock.accessibility.intro" />
+		</p>
+		<p>
+			<DocsText key="codeBlock.types" />
+		</p>
+	</ComponentPage>
+</template>

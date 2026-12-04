@@ -1,0 +1,22 @@
+{
+	"items": {
+		"es": "Los pasos, en orden. Cada uno lleva `id`, `title` y, opcionalmente, `description`, `status`, `icon`, `detail`, `open`, `openable` y un destino (`href` o `to`).",
+		"en": "The steps, in order. Each one has `id`, `title` and, optionally, `description`, `status`, `icon`, `detail`, `open`, `openable` and a destination (`href` or `to`)."
+	},
+	"label": {
+		"es": "Nombre accesible de la lista de pasos (`aria-label`); por defecto, el mensaje `trace.label`.",
+		"en": "Accessible name of the list of steps (`aria-label`); by default, the `trace.label` message."
+	},
+	"labelledBy": {
+		"es": "`aria-labelledby` de la lista, si un título visible ya la nombra; sustituye a `label`.",
+		"en": "`aria-labelledby` of the list, if a visible heading already names it; it replaces `label`."
+	},
+	"announce": {
+		"es": "Anuncia el resumen del proceso en una región de estado oculta; `true` por defecto.",
+		"en": "Announces the summary of the process in a hidden status region; `true` by default."
+	},
+	"class": {
+		"es": "Clases adicionales de la raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root; the same as `ui.base`."
+	}
+}

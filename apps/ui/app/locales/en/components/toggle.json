@@ -1,0 +1,27 @@
+{
+	"toggle": {
+		"title": "Toggle",
+		"description": "A two-state button, pressed or not, with a boolean model.",
+		"intro": "A two-state button: a <code>button</code> with <code>aria-pressed</code> whose state is the model <code>pressed</code> (<code>model:pressed=\"bold\"</code>). It is for an option that turns on and off over something that is already there, such as the bold of a text or a filter; a setting that applies at once is a <switch>UISwitch</switch>, and an option of a form, a checkbox. It looks like a <button>UIButton</button> (<code>variant</code>, <code>color</code>, <code>size</code> and <code>radius</code>), quiet by default: <code>ghost</code> and <code>neutral</code>, and pressed it takes the accent of the surface. For several in a row, <toggleGroup>UIToggleGroup</toggleGroup>.",
+		"usage": {
+			"title": "Usage",
+			"bold": "Bold",
+			"star": "Favorite",
+			"on": "yes",
+			"off": "no",
+			"status": "Bold: {bold}. Favorite: {star}."
+		},
+		"appearance": {
+			"title": "Look, sizes and color",
+			"text": "The look is a button's, with the same recipe: the pressed state is read from <code>aria-pressed</code>, so there are no classes to change. The four variants below share one model so that you see them pressed and not at once; a pressed <code>solid</code> deepens its background instead of painting the soft one.",
+			"small": "Small",
+			"danger": "Like",
+			"disabled": "Disabled"
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "It is a native <code>button</code>: it takes focus with <code>Tab</code> and activates with <code>Space</code> or <code>Enter</code>. <code>aria-pressed</code> announces the state (\"pressed\", \"not pressed\"), so the name must not change when it turns on: \"Bold\", not \"Remove bold\". Before hydrating it already paints the right <code>aria-pressed</code>, but without JavaScript it cannot change. With only an icon (<code>iconOnly</code>) <code>ariaLabel</code> is required, and the icon carries <code>aria-hidden</code>."
+		},
+		"types": "The types <code>UIToggleProps</code> and <code>UIToggleVariant</code> are exported from <code>@meekojs/ui/runtime</code>, and the recipe <code>toggleTheme</code>, from <code>@meekojs/ui/theme</code>. Its application defaults are in <code>ui.defaults.toggle</code>."
+	}
+}

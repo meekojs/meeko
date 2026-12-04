@@ -1,0 +1,17 @@
+{
+	"skeleton": {
+		"title": "Skeleton",
+		"description": "Loading placeholder.",
+		"intro": "The shape of the content while it arrives. It announces the loading once and respects reduced motion.",
+		"usage": {
+			"title": "Usage"
+		},
+		"loading": "Loading",
+		"arrived": "The content has arrived.",
+		"messages": "The loading text is in <code>feedback</code> of <code>ui.messages</code>, per language (see <theming>Theming</theming>). The <code>UISkeletonProps</code> type is exported from <code>@meekojs/ui/runtime</code>.",
+		"a11y": {
+			"title": "Accessibility",
+			"text": "The blocks are decorative and the component announces “Loading” only once in a status region, even if you render several lines. Remove it as soon as the content arrives and it respects <code>prefers-reduced-motion</code>: without animation, the placeholder stays still."
+		}
+	}
+}

@@ -1,0 +1,18 @@
+{
+	"ratio": {
+		"es": "Proporción ancho/alto, como número (`1.5`) o como fracción (`\"16/9\"`); `\"16/9\"` por defecto.",
+		"en": "Width/height ratio, as a number (`1.5`) or as a fraction (`\"16/9\"`); `\"16/9\"` by default."
+	},
+	"radius": {
+		"es": "Radio de la caja, de `none` a `full`; `\"none\"` por defecto.",
+		"en": "Radius of the box, from `none` to `full`; `\"none\"` by default."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `base`.",
+		"en": "Additional classes of each slot: `base`."
+	}
+}

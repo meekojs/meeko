@@ -19,7 +19,7 @@ test('UICopyButton waits hidden without JavaScript, copies, announces the result
 
 	// Without JavaScript it cannot copy: it is in the markup, hidden, and the status region is empty.
 	const ssr = await browser.newPage({ javaScriptEnabled: false })
-	await ssr.goto(`${origin}/buttons`)
+	await ssr.goto(`${origin}/components/copy-button`)
 	assert.equal(await ssr.locator('#copy-button-text').evaluate((element) => globalThis.getComputedStyle(element).visibility), 'hidden')
 	assert.equal(await ssr.locator('#copy-button-text').getAttribute('data-copy-state'), 'idle')
 	await ssr.close()
@@ -29,7 +29,7 @@ test('UICopyButton waits hidden without JavaScript, copies, announces the result
 	await browserContext.grantPermissions(['clipboard-read', 'clipboard-write'], { origin })
 	const page = await browserContext.newPage()
 	const errors = watch(page)
-	await page.goto(`${origin}/buttons`, { waitUntil: 'networkidle' })
+	await page.goto(`${origin}/components/copy-button`, { waitUntil: 'networkidle' })
 	const text = page.locator('#copy-button-text')
 	await page.waitForFunction(() => globalThis.getComputedStyle(globalThis.document.getElementById('copy-button-text')).visibility === 'visible')
 	assert.equal((await text.textContent()).trim(), 'Copiar')
@@ -93,7 +93,7 @@ test('useModal().confirm() resolves true only when accepted, false on Cancel, Es
 	const { browser, origin } = await startDemo(context)
 	const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' })
 	const errors = watch(page)
-	await page.goto(`${origin}/modals`, { waitUntil: 'networkidle' })
+	await page.goto(`${origin}/components/modal`, { waitUntil: 'networkidle' })
 	const status = page.locator('#confirm-status')
 	const dialog = () => page.locator('dialog[open]')
 	const closed = () => page.waitForFunction(() => globalThis.document.querySelectorAll('dialog[open]').length === 0)
@@ -195,7 +195,7 @@ test('native progress, meter and file inputs read their tokens, and the navigati
 	const { browser, origin } = await startDemo(context)
 	const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
 	const errors = watch(page)
-	await page.goto(`${origin}/controls`, { waitUntil: 'networkidle' })
+	await page.goto(`${origin}/native-elements`, { waitUntil: 'networkidle' })
 	const styles = await page.evaluate(() => {
 		const resolve = (property, value) => {
 			const probe = globalThis.document.createElement('span')

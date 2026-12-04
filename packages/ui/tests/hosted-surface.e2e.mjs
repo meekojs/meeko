@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chromium } from 'playwright-core'
 
+import { launchBrowser } from './helpers/browser.mjs'
 import { startForms } from './helpers/forms-app.mjs'
 
 /** The host of the toasts in <UIApp>; each toast is a child of it. */
@@ -58,7 +58,7 @@ function measure(selector) {
 
 test('a toast and a confirmation take the surface they are given, not the one they are called from', { timeout: 120_000 }, async (context) => {
 	const { origin } = await startForms(context, { port: 4569, page })
-	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+	const browser = await launchBrowser()
 	context.after(() => browser.close())
 	const tab = await browser.newPage()
 	const errors = []

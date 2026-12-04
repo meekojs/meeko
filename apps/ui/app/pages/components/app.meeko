@@ -1,0 +1,92 @@
+<script lang="ts">
+	import { appEnglishExamples, appExamples } from '../../utils/examples/app'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? appEnglishExamples : appExamples
+
+	const related = [
+		{ href: '/components/modal', label: 'Modal' },
+		{ href: '/components/toast', label: 'Toast' },
+		{ href: '/components/layout-default', label: 'LayoutDefault' },
+	] as const
+
+	const toast = useToast()
+	const modal = useModal()
+	const result = signal(t('app.demo.none'))
+	async function ask() {
+		const accepted = await modal.confirm({ title: t('app.demo.confirmTitle'), description: t('app.demo.confirmDescription') })
+		result.value = accepted ? t('app.demo.accepted') : t('app.demo.cancelled')
+	}
+
+	const contractRows = [
+		{ name: 'default', type: 'snippet', description: t('app.contract.snippet') },
+		{ name: 'useModal()', type: 'ModalManager', description: t('app.contract.useModal') },
+		{ name: 'useModalInstance()', type: 'ModalInstance', description: t('app.contract.useModalInstance') },
+		{ name: 'useToast()', type: 'UIToastContext', description: t('app.contract.useToast') },
+	]
+</script>
+
+<template>
+	<ComponentPage
+		bind:title="t('app.title')"
+		bind:description="t('app.description')"
+		bind:related="related"
+	>
+		<h2 id="usage">{t('app.usage.title')}</h2>
+		<p>
+			<DocsText key="app.usage.intro" />
+		</p>
+		<DocsCode
+			label="app/app.meeko"
+			bind:code="code.app"
+		/>
+		<DocsPreview>
+			<UIButton on:click="() => toast.add({ text: t('app.demo.saved'), color: 'success', duration: 5000 })">{t('app.demo.toast')}</UIButton>
+			<UIButton
+				variant="surface"
+				color="neutral"
+				on:click="ask"
+			>
+				{t('app.demo.modal')}
+			</UIButton>
+		</DocsPreview>
+		<p role="status">{result.value}</p>
+		<h2 id="contract">{t('app.contract.title')}</h2>
+		<p>
+			<DocsText key="app.contract.intro" />
+		</p>
+		<DocsApi
+			bind:caption="t('app.contract.caption')"
+			bind:rows="contractRows"
+		/>
+		<p>
+			<DocsText key="app.contract.modal" />
+		</p>
+		<DocsCode
+			bind:label="t('app.contract.example')"
+			bind:code="code.modalOpen"
+		/>
+		<p>
+			<DocsText
+				key="app.contract.toast"
+				bind:links="{ toast: '/components/toast' }"
+			/>
+		</p>
+		<DocsCode
+			bind:label="t('app.contract.example')"
+			bind:code="code.toast"
+		/>
+		<p>
+			<DocsText
+				key="app.contract.more"
+				bind:links="{ modal: '/components/modal' }"
+			/>
+		</p>
+		<h2 id="accessibility">{t('app.a11y.title')}</h2>
+		<p>
+			<DocsText key="app.a11y.intro" />
+		</p>
+	</ComponentPage>
+</template>

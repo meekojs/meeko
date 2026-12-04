@@ -411,12 +411,6 @@ importers:
 
   .:
     devDependencies:
-      '@meekojs/eslint-plugin':
-        specifier: workspace:*
-        version: link:packages/eslint-plugin
-      '@meekojs/prettier-plugin':
-        specifier: workspace:*
-        version: link:packages/prettier-plugin
       esbuild:
         specifier: 'catalog:'
         version: 0.28.2
@@ -1005,6 +999,9 @@ importers:
         specifier: 'catalog:'
         version: 7.0.2
     devDependencies:
+      '@meekojs/meeko':
+        specifier: workspace:*
+        version: link:../meeko
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.2

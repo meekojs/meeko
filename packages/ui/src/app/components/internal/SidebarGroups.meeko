@@ -1,0 +1,121 @@
+<script lang="ts">
+	// The groups of <UISidebar>: a list per group, named by its title. It is shared by the panel of the desktop and by the
+	// one of the drawer, which is why it is a component of its own. On the rail each item hands its link to a tooltip
+	// that carries its text; expanded, the link is alone.
+	import { useId } from '@meekojs/meeko'
+
+	import type { UISidebarGroup, UISidebarItem } from '../Sidebar/types'
+
+	import { sidebarTheme } from '../Sidebar/theme'
+	import * as Tooltip from '../Tooltip/Index.meeko'
+	import * as Icon from './Icon.meeko'
+	import * as SidebarItem from './SidebarItem.meeko'
+
+	const props = defineProps<{
+		groups: readonly UISidebarGroup[]
+		current?: string
+		rail?: boolean
+		side?: 'start' | 'end'
+		ui?: Readonly<Record<string, string | undefined>>
+	}>()
+
+	const snippets = defineSnippets<{ item?: [item: UISidebarItem, current: boolean] }>()
+
+	const id = useId()
+	const classes = (): ReturnType<typeof sidebarTheme> => sidebarTheme({ collapsed: props.rail === true })
+	const place = (): 'left' | 'right' => (props.side === 'end' ? 'left' : 'right')
+	const titleId = (index: number): string => id + '-title-' + index
+
+	function act(item: UISidebarItem): void {
+		item.action?.onSelect?.()
+	}
+</script>
+
+<template>
+	<div
+		each:of="props.groups"
+		each:as="group"
+		each:index="index"
+		each:key="group.title ?? index"
+		bind:class="classes().group({ class: props.ui?.group })"
+	>
+		<p
+			if:when="group.title !== undefined"
+			bind:id="titleId(index)"
+			bind:class="classes().groupTitle({ class: props.ui?.groupTitle })"
+		>
+			{group.title}
+		</p>
+		<ul
+			bind:aria-labelledby="group.title !== undefined ? titleId(index) : undefined"
+			bind:class="classes().list({ class: props.ui?.list })"
+		>
+			<li
+				each:of="group.items"
+				each:as="item"
+				each:key="item.label"
+				bind:class="classes().item({ class: props.ui?.item })"
+			>
+				<Tooltip
+					if:when="props.rail"
+					bind:text="item.label"
+					bind:placement="place()"
+					bind:offset="8"
+				>
+					<snippet
+						name="anchor"
+						params="trigger"
+					>
+						<SidebarItem
+							bind:item="item"
+							bind:current="props.current"
+							bind:rail="true"
+							bind:trigger="trigger"
+							bind:ui="props.ui"
+						>
+							<snippet
+								if:when="snippets.item"
+								name="item"
+								params="entry, now"
+							>
+								<render
+									snippet="snippets.item"
+									args="entry, now"
+								/>
+							</snippet>
+						</SidebarItem>
+					</snippet>
+				</Tooltip>
+				<SidebarItem
+					if:when="!props.rail"
+					bind:item="item"
+					bind:current="props.current"
+					bind:ui="props.ui"
+				>
+					<snippet
+						if:when="snippets.item"
+						name="item"
+						params="entry, now"
+					>
+						<render
+							snippet="snippets.item"
+							args="entry, now"
+						/>
+					</snippet>
+				</SidebarItem>
+				<button
+					if:when="item.action && !props.rail"
+					type="button"
+					bind:aria-label="item.action!.label"
+					bind:class="classes().action({ class: props.ui?.action })"
+					on:click="() => act(item)"
+				>
+					<Icon
+						size="sm"
+						bind:path="item.action!.icon"
+					/>
+				</button>
+			</li>
+		</ul>
+	</div>
+</template>

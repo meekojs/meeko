@@ -1,0 +1,46 @@
+{
+	"align": {
+		"es": "Lado del autor: `start` o `end`; `\"start\"` por defecto.",
+		"en": "Side of the author: `start` or `end`; `\"start\"` by default."
+	},
+	"author": {
+		"es": "Nombre del autor: se ve en la cabecera, da las iniciales del avatar y nombra el artículo.",
+		"en": "Name of the author: shown in the header, gives the initials of the avatar and names the article."
+	},
+	"avatar": {
+		"es": "URL de la foto del avatar; sin ella, las iniciales de `author`.",
+		"en": "URL of the photo of the avatar; without it, the initials of `author`."
+	},
+	"time": {
+		"es": "Fecha y hora del mensaje, en ISO 8601 (`2026-12-04T14:03:00Z`) o un `Date`.",
+		"en": "Date and time of the message, in ISO 8601 (`2026-12-04T14:03:00Z`) or a `Date`."
+	},
+	"timeFormat": {
+		"es": "Cómo se escribe `time`: `time` (por defecto), `date`, `datetime` o `relative` («hace 5 minutos»; se calcula al hidratar).",
+		"en": "How `time` is written: `time` (the default), `date`, `datetime` or `relative` (\"5 minutes ago\"; computed on hydration)."
+	},
+	"timeZone": {
+		"es": "Zona horaria IANA con la que se escribe `time` (`Europe/Madrid`); sin ella, UTC en el servidor y la del navegador al hidratar.",
+		"en": "IANA time zone `time` is written in (`Europe/Madrid`); without it, UTC on the server and that of the browser on hydration."
+	},
+	"status": {
+		"es": "Estado de entrega, para el propio mensaje: `sending`, `sent`, `delivered`, `read` o `failed`. Se escribe en el pie.",
+		"en": "Delivery state, for your own message: `sending`, `sent`, `delivered`, `read` or `failed`. It is written in the footer."
+	},
+	"continued": {
+		"es": "Mensaje que sigue a otro del mismo autor: sin avatar (deja su hueco) y con la cabecera sólo para los lectores de pantalla.",
+		"en": "A message that follows another one of the same author: no avatar (its space is kept) and the header only for screen readers."
+	},
+	"label": {
+		"es": "Nombre accesible del artículo cuando no hay `author`.",
+		"en": "Accessible name of the article when there is no `author`."
+	},
+	"class": {
+		"es": "Clases adicionales del `<article>`; equivale a `ui.base`.",
+		"en": "Additional classes of the `<article>`; the same as `ui.base`."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `base`, `avatar`, `body`, `header`, `author`, `time`, `content`, `footer`, `status`, `actions`.",
+		"en": "Additional classes of each slot: `base`, `avatar`, `body`, `header`, `author`, `time`, `content`, `footer`, `status`, `actions`."
+	}
+}

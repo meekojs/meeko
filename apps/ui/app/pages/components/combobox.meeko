@@ -1,0 +1,79 @@
+<script lang="ts">
+	import { comboboxEnglishExamples as englishExamples, comboboxExamples as examples } from '../../utils/examples/combobox'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+
+	const topics = [t('combobox.topics.accessibility'), t('combobox.topics.design'), t('combobox.topics.docs'), t('combobox.topics.performance'), t('combobox.topics.testing'), t('combobox.topics.security')]
+	const chosen = signal<string[]>([])
+</script>
+
+<template>
+	<ComponentPage
+		component="UICombobox"
+		bind:title="t('combobox.title')"
+		bind:description="t('combobox.description')"
+		bind:related="[
+			{ href: '/components/select', label: 'Select' },
+			{ href: '/components/field', label: 'Field' },
+			{ href: '/components/popover', label: 'Popover' },
+		]"
+	>
+		<p>
+			<DocsText
+				key="combobox.intro"
+				bind:links="{ popover: '/components/popover', select: '/components/select' }"
+			/>
+		</p>
+		<h2 id="usage">{t('combobox.usage.title')}</h2>
+		<p>
+			<DocsText key="combobox.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIField
+				id="combobox-topics"
+				bind:label="t('combobox.label')"
+				bind:description="t('combobox.hint')"
+			>
+				<snippet
+					name="default"
+					params="id, describedBy"
+				>
+					<UICombobox
+						name="topics"
+						multiple
+						searchable
+						model="chosen"
+						bind:placeholder="t('combobox.placeholder')"
+						bind:options="topics"
+						bind:max="2"
+						bind:id="id"
+						bind:describedBy="describedBy"
+					/>
+				</snippet>
+			</UIField>
+			<p
+				id="combobox-status"
+				class="docs-status"
+				role="status"
+			>
+				{chosen.value.length ? t('combobox.chosen', { topics: chosen.value.join(', ') }) : t('combobox.none')}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.combobox" />
+		<h2 id="filter">{t('combobox.filterTitle')}</h2>
+		<p>
+			<DocsText key="combobox.filter" />
+		</p>
+		<DocsCode bind:code="code.filter" />
+		<h2 id="accessibility">{t('combobox.a11y.title')}</h2>
+		<p>
+			<DocsText key="combobox.a11y.text" />
+		</p>
+		<p>
+			<DocsText key="combobox.rest" />
+		</p>
+	</ComponentPage>
+</template>

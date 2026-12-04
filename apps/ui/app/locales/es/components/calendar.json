@@ -1,0 +1,42 @@
+{
+	"calendar": {
+		"title": "Calendar",
+		"description": "Calendario mensual en línea para elegir una fecha, un rango o varias, con teclado completo.",
+		"intro": "Un calendario mensual en línea, con la rejilla del patrón «Date Picker Dialog» de la WAI-ARIA: una tabla <code>role=\"grid\"</code> con los días de la semana en la cabecera y un botón por fecha. Los nombres de los meses y de los días, los números y el primer día de la semana salen de <code>Intl</code> con el idioma del documento. Para un campo con calendario desplegable, <datePicker>DatePicker</datePicker>.",
+		"usage": {
+			"title": "Una fecha",
+			"text": "El modelo <code>model:value</code> es una fecha <code>YYYY-MM-DD</code> o <code>''</code>, el mismo formato que <code>UIDateRange</code>. Elegir de nuevo la fecha elegida la suelta, salvo con <code>required</code>. Mientras no sepa qué mes pintar (sin <code>today</code>, <code>month</code> ni fecha elegida) el servidor envía la rejilla vacía y el mes de hoy aparece al montar."
+		},
+		"label": "Fecha de entrega",
+		"chosen": "Fecha elegida: {date}",
+		"none": "Ninguna fecha elegida.",
+		"range": {
+			"title": "Un rango",
+			"text": "Con <code>mode=\"range\"</code> el modelo es un <code>{ from, to }</code>, el mismo tipo <code>UIDateRangeValue</code> y la misma validación que <dateRange>UIDateRange</dateRange>: el primer clic fija el inicio, el segundo el final (una fecha anterior, o un rango que supere <code>maxDays</code>, empieza uno nuevo) y el evento <code>change</code> sólo llega con el rango completo. Mientras eliges el final, el rango se avanza bajo el puntero y bajo el foco. Prueba a elegir más de 14 días."
+		},
+		"rangeLabel": "Periodo de la reserva",
+		"applied": "Rango aplicado: {range}",
+		"noRange": "Sin rango aplicado.",
+		"multiple": {
+			"title": "Varias fechas",
+			"text": "Con <code>mode=\"multiple\"</code> el modelo es la lista de fechas, en orden. <code>isDisabled</code> recibe cada fecha y devuelve si no se puede elegir; aquí, los fines de semana. Siguen siendo una parada del teclado, con <code>aria-disabled=\"true\"</code>."
+		},
+		"multipleLabel": "Días de entrega",
+		"count": "Fechas elegidas: {count}",
+		"month": {
+			"title": "Mes visible y límites",
+			"text": "<code>model:month</code> (<code>YYYY-MM</code>) es el mes visible y se puede controlar desde fuera. <code>min</code> y <code>max</code> deshabilitan las fechas de fuera y detienen los botones de mes; <code>today</code> fija «hoy» (aquí, el 4 de diciembre de 2026) para que el HTML del servidor ya traiga el mes. Con <code>numberOfMonths=\"2\"</code> se ven dos meses a la vez."
+		},
+		"january": "Ir a enero de 2027",
+		"monthLabel": "Calendario con límites",
+		"visible": "Mes visible: {month}",
+		"locale": {
+			"title": "Idioma y semana",
+			"text": "El calendario habla el idioma del documento, como los mensajes de UI: <code>Intl.DateTimeFormat</code> da el nombre de cada mes y de cada día, y <code>Intl.Locale#getWeekInfo</code> el primer día de la semana (lunes en <code>es</code>, domingo en <code>en</code>; un navegador sin ese método lo deduce de la región del idioma). <code>firstDay</code> lo fija (<code>1</code> es lunes y <code>7</code> domingo). Los textos de los botones están en <code>calendar</code> de <code>ui.messages</code>. Los tipos <code>UICalendarProps</code> y <code>UICalendarChange</code> se exportan desde <code>@meekojs/ui/runtime</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad y teclado",
+			"text": "Es la rejilla del patrón de la WAI-ARIA: <code>role=\"grid\"</code> nombrado por el título del mes (una región <code>aria-live</code>, que anuncia el cambio de mes), cabeceras de columna con el nombre completo del día y una celda <code>gridcell</code> por fecha con <code>aria-selected</code> y un botón con su nombre completo, <code>aria-current=\"date\"</code> para hoy y <code>aria-disabled</code> para las fechas no elegibles. Una sola fecha es parada de <code>Tab</code> (roving tabindex): la que tuvo el foco, la elegida o hoy. Las flechas mueven el foco por días (en un documento de derecha a izquierda, al revés en horizontal), <code>Re Pág</code> y <code>Av Pág</code> por meses (con <code>Mayús</code>, por años), <code>Inicio</code> y <code>Fin</code> al principio y al final de la semana, y <code>Intro</code> o <code>Espacio</code> eligen. El foco nunca sale de <code>min</code> y <code>max</code>. Los botones de mes son <code>UIIconButton</code> con su nombre. El estado se ve con color, borde y relleno, no sólo con color."
+		}
+	}
+}

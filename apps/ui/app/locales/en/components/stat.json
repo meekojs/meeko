@@ -1,0 +1,42 @@
+{
+	"stat": {
+		"title": "Stat",
+		"description": "A key figure with a label, change and trend.",
+		"intro": "A figure with its label, or a key figure with its change, its period, a sparkline and a link to the detail. It is a description list (<code>dl</code>), just like <list>DescriptionList</list>, which gathers several label and value pairs.",
+		"types": "The <code>UIStatProps</code> type is exported from <code>@meekojs/ui/runtime</code>.",
+		"usage": {
+			"title": "Usage",
+			"snippets": "The <code>label</code>, <code>value</code> and <code>detail</code> snippets replace their text and accept markup, such as an icon or a link; <code>label</code> still names the link and the sparkline. With <code>hint</code>, an ⓘ icon next to the label opens a help text with the pointer, the focus or when pressed."
+		},
+		"kpi": {
+			"title": "As a key figure",
+			"intro": "With <code>change</code>, the figure adds the change with its arrow and its color (up is good unless <code>good=\"down\"</code>), the period, a <sparkline>sparkline</sparkline> with <code>trend</code> and a link to the detail with <code>to</code> or <code>href</code>. A numeric <code>change</code> is formatted according to <code>changeFormat</code> and a text one is painted as is: its sign gives the direction, or <code>changeDirection</code> does. Below 20rem of width of the figure itself, not of the window, the sparkline moves down and the value gets smaller."
+		},
+		"accessibility": {
+			"title": "Accessibility",
+			"intro": "The arrow of the change is decorative: a text only for screen readers says “Up 12.5%”, “Down 8%” or “No change”, so the meaning does not depend on color. The link to the detail is named “View details: Revenue” so it can be told apart in the list of links; with <code>linkLabel</code> you set your own text, which must be distinguishable on its own. The sparkline has its own accessible name, with the minimum, the maximum and the last value."
+		},
+		"demo": {
+			"views": "Views",
+			"last7": "Last 7 days",
+			"searches": "Searches",
+			"helpful": "Helpful answers",
+			"revenue": "Revenue",
+			"revenueValue": "€12,400",
+			"revenuePeriod": "vs. the previous 30 days",
+			"response": "Response time",
+			"responsePeriod": "vs. last week",
+			"errorRate": "Error rate",
+			"errorValue": "0.4%",
+			"errorPeriod": "vs. yesterday",
+			"orders": "Orders",
+			"ordersChange": "−8 orders",
+			"ordersPeriod": "this month",
+			"conversion": "Conversion",
+			"conversionValue": "3.1%",
+			"conversionPeriod": "points",
+			"signups": "Sign-ups",
+			"signupsLink": "See the sign-ups"
+		}
+	}
+}

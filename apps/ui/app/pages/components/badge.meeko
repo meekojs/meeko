@@ -1,0 +1,83 @@
+<script lang="ts">
+	import { badgeEnglishExamples as englishExamples, badgeExamples as examples } from '../../utils/examples/badge'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const related = [
+		{ href: '/components/avatar', label: 'Avatar' },
+		{ href: '/components/table', label: 'Table' },
+		{ href: '/components/alert', label: 'Alert' },
+		{ href: '/components/card', label: 'Card' },
+	] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UIBadge"
+		bind:title="t('badge.title')"
+		bind:description="t('badge.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText key="badge.intro" />
+		</p>
+		<h2 id="usage">{t('badge.usage.title')}</h2>
+		<DocsPreview>
+			<UIBadge>{t('badge.demo.information')}</UIBadge>
+			<UIBadge color="primary">{t('badge.demo.published')}</UIBadge>
+			<UIBadge color="info">Beta</UIBadge>
+			<UIBadge color="success">{t('badge.demo.active')}</UIBadge>
+			<UIBadge
+				color="warning"
+				dot
+			>
+				{t('badge.demo.pending')}
+			</UIBadge>
+			<UIBadge color="danger">{t('badge.demo.review')}</UIBadge>
+		</DocsPreview>
+		<DocsCode bind:code="code.badge" />
+		<h2 id="appearance">{t('badge.appearance.title')}</h2>
+		<p>
+			<DocsText key="badge.appearance.intro" />
+		</p>
+		<DocsPreview>
+			<UIBadge
+				variant="solid"
+				color="info"
+				radius="sm"
+			>
+				{t('badge.demo.published')}
+			</UIBadge>
+			<UIBadge
+				dot
+				variant="outline"
+				color="warning"
+				radius="full"
+			>
+				{t('badge.demo.pending')}
+			</UIBadge>
+			<UIBadge
+				variant="soft"
+				color="success"
+			>
+				soft
+			</UIBadge>
+			<UIBadge
+				variant="surface"
+				color="info"
+			>
+				surface
+			</UIBadge>
+		</DocsPreview>
+		<DocsCode bind:code="code.badgeAppearance" />
+		<h2 id="content">{t('badge.content.title')}</h2>
+		<p>
+			<DocsText
+				key="badge.content.intro"
+				bind:links="{ table: '/components/table' }"
+			/>
+		</p>
+	</ComponentPage>
+</template>

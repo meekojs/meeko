@@ -1,0 +1,48 @@
+{
+	"contextMenu": {
+		"title": "ContextMenu",
+		"description": "Menú que se abre con el clic derecho sobre una zona.",
+		"intro": "La lista de <menu>UIMenu</menu> (los mismos <code>items</code>, grupos, separadores, atajos, <code>role=\"menu\"</code> y teclado) abierta sobre una zona con el clic derecho, el evento <code>contextmenu</code>, o con la tecla Menú o <kbd>Mayús</kbd>+<kbd>F10</kbd>. Aparece en el puntero, en la capa superior de <popover>UIPopover</popover>, y se recoloca si no cabe en la ventana. Es un atajo: la zona sigue siendo usable sin el menú.",
+		"usage": {
+			"title": "Una zona con menú",
+			"intro": "El contenido suelto es la zona y <code>items</code> es el menú. Un clic derecho dentro de ella lo abre con su esquina en el puntero; con el teclado, <kbd>Mayús</kbd>+<kbd>F10</kbd> o la tecla Menú lo abren bajo el elemento enfocado. Elegir un ítem lo cierra y emite <code>select</code>, y <kbd>Esc</kbd> lo cierra y devuelve el foco a donde estaba. Los ítems con <code>shortcut</code> muestran las teclas con <code>UIKbd</code>.",
+			"label": "Acciones del archivo",
+			"zone": "Haz clic derecho aquí, o enfoca la zona y pulsa Mayús+F10.",
+			"none": "Ninguna acción todavía.",
+			"chosen": "Elegido: {label}.",
+			"rename": "Renombrar",
+			"duplicate": "Duplicar",
+			"seeMenu": "Ver Menu",
+			"archive": "Archivar",
+			"delete": "Eliminar"
+		},
+		"row": {
+			"title": "Las mismas acciones en otro sitio",
+			"intro": "Un menú contextual no puede ser el único camino a una acción: hay navegadores y dispositivos que no lo abren y quien no usa el ratón ni conoce el atajo no lo encuentra. Dale a la fila el mismo modelo de <code>items</code> en un <menu>UIMenu</menu> visible, como aquí.",
+			"hint": "Clic derecho en la fila, o su menú de acciones.",
+			"none": "Ninguna fila tocada.",
+			"report": "Informe trimestral",
+			"budget": "Presupuesto 2027",
+			"actionsOf": "Acciones de {name}",
+			"open": "Abrir",
+			"download": "Descargar",
+			"delete": "Eliminar",
+			"opened": "Abierto: {name}.",
+			"downloaded": "Descargado: {name}.",
+			"deleted": "Eliminado: {name}."
+		},
+		"keyboard": {
+			"title": "Teclado y posición",
+			"intro": "Un clic derecho dentro de un campo de texto de la zona conserva el menú del navegador, que tiene pegar y la corrección ortográfica. Con la tecla Menú o <kbd>Mayús</kbd>+<kbd>F10</kbd> el menú se abre bajo el elemento enfocado, o cerca de la esquina de la zona si ésta es grande, y el foco entra en su primer ítem. Las flechas recorren los ítems, <kbd>Inicio</kbd> y <kbd>Fin</kbd> van a los extremos, una letra salta al que empieza por ella, <kbd>Tab</kbd> sale y <kbd>Esc</kbd> cierra. <code>focusable</code> pone la zona en el orden de tabulación, para llegar al menú aunque su contenido no tenga nada enfocable; <code>disabled</code> deja el menú del navegador. Si no cabe a la derecha o debajo del puntero, se abre al otro lado, también en la esquina de la ventana."
+		},
+		"snippets": {
+			"title": "Snippets y control desde código",
+			"intro": "Acepta los snippets <code>default</code> (la zona) e <code>item(item)</code> (el interior de cada ítem de <code>items</code>). <code>model</code> abre y cierra el menú desde fuera, y por una <code>ref:</code> se expone <code>openAt(x, y)</code>, que lo abre en unas coordenadas de la ventana, y <code>close()</code>. Los tipos <code>UIContextMenuProps</code>, <code>ContextMenuSnippets</code> y <code>ContextMenuExposed</code> se exportan desde <code>@meekojs/ui/runtime</code>, y <code>ui.defaults.contextMenu</code> acepta <code>class</code> y <code>ui</code> (<code>base</code>, <code>anchor</code> y <code>menu</code>)."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"intro": "El menú es un atajo, no el único camino: <strong>cada acción debe existir también en otro sitio</strong>, como un menú de la fila, un botón o una barra de herramientas. Un toque largo no lo abre en todos los navegadores (en iOS no lo hace) y quien no usa un puntero puede no conocer la tecla Menú ni <kbd>Mayús</kbd>+<kbd>F10</kbd>. Por eso la zona no cambia nada de lo que hay dentro, que sigue funcionando tal cual.",
+			"focus": "La lista tiene <code>role=\"menu\"</code> y se nombra con <code>label</code> («Menú contextual» por defecto, en el idioma del documento). Al abrirse el foco entra en el menú, y al cerrarse con <kbd>Esc</kbd> o al elegir un ítem vuelve al elemento que lo tenía en la zona, o a la zona si ésta es enfocable. Los ítems deshabilitados se anuncian pero no se pueden elegir."
+		}
+	}
+}

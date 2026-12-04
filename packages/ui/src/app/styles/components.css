@@ -26,6 +26,18 @@
 @import './popover.css';
 @import './feedback.css';
 
+/* The blink of the caret of the active box of <UIInputOTP> (InputOTP/theme): on for half of the time, off for the other half. */
+@keyframes ui-input-otp-caret {
+	0%,
+	49.9% {
+		visibility: visible;
+	}
+	50%,
+	100% {
+		visibility: hidden;
+	}
+}
+
 /* The spinner of Button/theme: a busy button turns it, so it stays when the rest of the button left. */
 @keyframes meeko-ui-spin {
 	to {

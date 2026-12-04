@@ -1,0 +1,44 @@
+{
+	"marker": {
+		"title": "Marker",
+		"description": "Una línea de estado o una nota de sistema dentro de una conversación.",
+		"intro": "Una línea de estado o una nota de sistema entre los mensajes: «Luis se unió», «Ayer», «Pensando…». Es la pieza de una conversación que no es de nadie. Su variante <code>separator</code> reutiliza la receta de <separator>UISeparator</separator> con etiqueta; para el mensaje de una persona, véase <message>UIMessage</message>.",
+		"types": "Los tipos <code>UIMarkerProps</code> y <code>MarkerSnippets</code> se exportan desde <code>@meekojs/ui/runtime</code>.",
+		"usage": {
+			"title": "Uso",
+			"text": "El texto es <code>label</code> o el snippet por defecto; el icono, <code>icon</code> (el nombre de un icono del paquete o el trazo <code>d</code> de un <code>path</code> de 16 por 16) o el snippet <code>icon</code>. El icono es decorativo, con <code>aria-hidden</code>. La receta es <code>markerTheme</code> de <code>@meekojs/ui/theme</code> y <code>ui</code> añade clases a sus slots: <code>base</code>, <code>icon</code>, <code>label</code> y <code>dots</code>."
+		},
+		"variants": {
+			"title": "Variantes",
+			"text": "<code>default</code> es texto pequeño atenuado y centrado; <code>border</code>, el mismo texto en una fila con borde, y <code>separator</code>, el texto centrado entre dos líneas, la receta de <separator>UISeparator</separator> con etiqueta. Leen el texto atenuado y el borde de su contexto y no declaran ninguno."
+		},
+		"status": {
+			"title": "Marcadores vivos",
+			"text": "Con <code>status</code> el marcador es un <code>role=\"status\"</code>, una región viva educada: cuando su texto cambia (el streaming de una respuesta, «escribiendo…») el lector de pantalla lo anuncia sin quitar el foco. <code>indicator</code> añade tres puntos o un <spinner>UISpinner</spinner>, ocultos a los lectores y quietos con <code>prefers-reduced-motion</code>. Sin <code>status</code> es texto estático sin rol: un separador de día no merece un anuncio. Cambia el interruptor para ver cómo cambia el texto."
+		},
+		"snippets": {
+			"title": "Contenido propio",
+			"text": "El snippet por defecto admite texto con formato y el snippet <code>icon</code> un icono propio, que se oculta a los lectores de pantalla."
+		},
+		"conversation": {
+			"title": "Una conversación",
+			"text": "Los marcadores van entre los mensajes de <message>UIMessage</message> y sus <bubble>UIBubble</bubble>: un separador de día, una nota de sistema y un marcador vivo."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Un marcador estático es texto sin rol: se lee en su sitio, como cualquier párrafo. Con <code>status</code> es una región <code>role=\"status\"</code>; para que el cambio se anuncie, la región debe existir antes de que cambie su texto, así que no la montes y la rellenes a la vez. Los puntos y el icono son decorativos. No uses <code>status</code> en muchos marcadores a la vez ni en los que no cambian: cada uno anunciaría su texto."
+		},
+		"demo": {
+			"joined": "Luis Gómez se unió a la conversación",
+			"renamed": "Ana cambió el nombre del grupo",
+			"yesterday": "Ayer",
+			"stream": "Respuesta en curso",
+			"typing": "Ana está escribiendo",
+			"thinking": "Pensando…",
+			"writing": "Escribiendo la respuesta…",
+			"done": "Respuesta completa",
+			"unreadBefore": "Hay",
+			"unreadStrong": "3 mensajes sin leer"
+		}
+	}
+}

@@ -1,0 +1,40 @@
+{
+	"markdownEditor": {
+		"title": "MarkdownEditor",
+		"description": "UIMarkdownEditor edits Markdown with Crepe and a code mode, and keeps the bytes of what you do not touch.",
+		"intro": "<code>UIMarkdownEditor</code> lives in its own module, <code>@meekojs/ui/editor</code>, because Crepe weighs 347 KB of gzipped JS: inside the main module it would be a chunk of every site. The JavaScript of Crepe loads in the browser, when the component mounts, and never enters the server bundle. Until then, the HTML of the server paints a placeholder with the final height.",
+		"setup": {
+			"title": "Setup",
+			"intro": "Crepe and CodeMirror are optional dependencies of <code>@meekojs/ui</code>: an application without the module does not install them."
+		},
+		"usage": {
+			"title": "Usage"
+		},
+		"demo": {
+			"markdown": "## Release notes\n\nWrite **here** or switch to code mode.\n\n- Without editing, the text does not change.\n- Only the block you touch is rewritten.\n",
+			"label": "Content",
+			"status": "{mode} mode: {count} characters.",
+			"code": "Code",
+			"visual": "Visual"
+		},
+		"saving": {
+			"title": "Block-level saving",
+			"intro": "Crepe serializes a document in its own format, so saving its output would rewrite tables and blank lines nobody touched. That is why the model only changes with a real edit, and then it keeps the bytes of the original outside the edited blocks.",
+			"unedited": "Without editing, <code>model</code> stays the received text, byte by byte. Typing and undoing too.",
+			"block": "An edited block comes out of Crepe. A list is one block.",
+			"frontmatter": "The frontmatter never reaches Crepe: it is kept as it is.",
+			"event": "The event waits for a pause while typing, and comes early when leaving the editor, before a click on «save» reads the model.",
+			"mismatch": "If a document does not match its serialization block by block, it opens in code mode with a notice."
+		},
+		"tools": {
+			"title": "Bar, height and texts"
+		},
+		"api": {
+			"tools": "The <code>tools</code> snippet goes in the bar, between the label and the switcher. The height is set with <code>--ui-markdown-editor-height</code> and the content scrolls inside. Its texts, also those of the menus of Crepe, are in <code>ui.messages.&lt;language&gt;.markdownEditor</code>. <code>splitMarkdownSource</code> and <code>createMarkdownSplicer</code> are exported from <code>@meekojs/ui/editor</code>, without Crepe."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "<code>label</code> gives the editor its accessible name. The switcher between visual and code mode is a keyboard control: code mode is a plain-text editor, without the block bar of Crepe, useful when you prefer to type the Markdown by hand. The model (<code>model</code>) and the mode (<code>model:mode</code>) bind to signals, and the editor lives in the browser: without JavaScript only the server placeholder shows, so offer a <code>textarea</code> as an alternative if the content is essential."
+		}
+	}
+}

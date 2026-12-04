@@ -26,6 +26,8 @@ Tools consume `@meekojs/meeko/parse` and `/compiler`, without importing private 
 
 A module can call `meeko.addTypeTemplate('messages.d.ts', contents)`. Meeko writes the declaration to its own directory under `.meeko/types/modules`, includes it in its checks (including the `meeko.config.ts` check since 1.8) and removes it when you disable the module. It does not overwrite other files or follow links outside the project.
 
+If the `setup` reads other files to generate that declaration (the catalogs of `@meekojs/i18n`, for example), since 1.15 it declares them with `meeko.addWatchFile(file)`: a path, a `file:` URL or a list, relative to `rootDir`, of files or folders. When one changes, is created or is deleted while `meeko dev` runs, dev runs the modules again, rewrites `.meeko/types/modules` (the editor sees the new keys without restarting dev) and rebuilds the app before reloading the page; changes in quick succession make one pass. If the `setup` fails, for example on a half-written JSON file, dev reports the error, keeps the previous app and retries on the next save. It takes no globs and no folder that holds the project, so it never walks `node_modules` or the disk. The module's Vite plugins stay those of startup, so they must read the file in `load`, not in `setup`. `meeko check` and `meeko build` ignore the list: they already run the modules with the files as they are.
+
 The language server and extension keep their current organization. Their separation is deferred to a later release, after these shared APIs stabilize.
 
 ## Consumer ESLint configuration

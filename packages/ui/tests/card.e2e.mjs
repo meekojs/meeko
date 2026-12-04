@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright-core'
 
 import { startDevServer } from '../../../scripts/test-support/dev-server.ts'
+import { launchBrowser } from './helpers/browser.mjs'
 import { chooseOption, prepareDemo } from './helpers/demo.mjs'
 
 const demo = fileURLToPath(new URL('../../../apps/ui/', import.meta.url))
@@ -13,12 +13,12 @@ const output = fileURLToPath(new URL('../.meeko/', import.meta.url))
 test('UICard hydrates snippets, changes variant and color and supports both themes and mobile', { timeout: 90_000 }, async (context) => {
 	const cli = fileURLToPath(new URL('../../meeko/dist/cli.js', import.meta.url))
 	await prepareDemo()
-	const { origin, stop } = await startDevServer({ root: demo, cli, path: '/cards', startupTimeout: 30_000 })
+	const { origin, stop } = await startDevServer({ root: demo, cli, path: '/components/card', startupTimeout: 30_000 })
 	context.after(stop)
-	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+	const browser = await launchBrowser()
 	context.after(() => browser.close())
 	const ssr = await browser.newPage({ javaScriptEnabled: false })
-	await ssr.goto(`${origin}/cards`)
+	await ssr.goto(`${origin}/components/card`)
 	// A card is the <section> that groups its parts for the table in its body: the demo, the four of the grid, the
 	// two of the snippets, the frame of the preview and its four, and the three of the actions.
 	assert.equal(await ssr.locator('section[class~="group/card"]').count(), 15)
@@ -30,7 +30,7 @@ test('UICard hydrates snippets, changes variant and color and supports both them
 	page.on('console', (message) => {
 		if (message.type() === 'error') errors.push(message.text())
 	})
-	await page.goto(`${origin}/cards`, { waitUntil: 'networkidle' })
+	await page.goto(`${origin}/components/card`, { waitUntil: 'networkidle' })
 	const card = page.getByRole('region', { name: 'Tu espacio de trabajo', exact: true })
 	const body = await card.locator(':scope > div').elementHandle()
 	await card.getByRole('button', { name: 'Guardar cambio' }).click()
@@ -109,16 +109,16 @@ const actionsLayout = (card) =>
 test('UICard actionsWrap="auto" moves the actions under the title in a narrow card, not by the window', { timeout: 90_000 }, async (context) => {
 	const cli = fileURLToPath(new URL('../../meeko/dist/cli.js', import.meta.url))
 	await prepareDemo()
-	const { origin, stop } = await startDevServer({ root: demo, cli, path: '/cards', startupTimeout: 30_000 })
+	const { origin, stop } = await startDevServer({ root: demo, cli, path: '/components/card', startupTimeout: 30_000 })
 	context.after(stop)
-	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+	const browser = await launchBrowser()
 	context.after(() => browser.close())
 	const beside = (layout) => layout.actions.left >= layout.title.right && layout.actions.top < layout.title.bottom
 	const below = (layout) => layout.actions.top >= layout.description.bottom && Math.abs(layout.actions.left - layout.title.left) < 1
 	for (const javaScriptEnabled of [false, true]) {
 		// Without JavaScript too: the server HTML already has its final layout.
 		const page = await browser.newPage({ viewport: { width: 1280, height: 1000 }, javaScriptEnabled })
-		await page.goto(`${origin}/cards`, { waitUntil: javaScriptEnabled ? 'networkidle' : 'load' })
+		await page.goto(`${origin}/components/card`, { waitUntil: javaScriptEnabled ? 'networkidle' : 'load' })
 		const wide = page.getByRole('region', { name: 'Pedidos', exact: true })
 		const narrow = page.getByRole('region', { name: 'Facturas', exact: true })
 		// A card of a wide window, made narrow by its own width: auto follows the card, not the window.
@@ -144,7 +144,7 @@ test('UICard actionsWrap="auto" moves the actions under the title in a narrow ca
 	}
 	// A narrow window narrows every card: all of them put their actions under the title, without horizontal scroll.
 	const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } })
-	await mobile.goto(`${origin}/cards`, { waitUntil: 'networkidle' })
+	await mobile.goto(`${origin}/components/card`, { waitUntil: 'networkidle' })
 	assert.ok(below(await actionsLayout(mobile.getByRole('region', { name: 'Pedidos', exact: true }))))
 	assert.equal(await mobile.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth), true)
 	await mobile.close()

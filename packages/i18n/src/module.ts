@@ -163,6 +163,9 @@ export default defineMeekoModule<I18nModuleOptions>({
 				files.set(`${locale}:${namespace}`, file)
 			}
 		}
+		// Since Meeko 1.15, `meeko dev` runs this setup again when a catalog changes: the keys of
+		// messages.d.ts follow the catalogs without a restart. An earlier Meeko does not watch them.
+		if (typeof meeko.addWatchFile === 'function') meeko.addWatchFile([...new Set(files.values())])
 		const global = options.global ?? []
 		if (!Array.isArray(global)) throw new TypeError('i18n: global must list namespaces')
 		for (const [index, name] of global.entries()) {

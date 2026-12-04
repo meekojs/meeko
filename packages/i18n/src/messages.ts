@@ -39,10 +39,32 @@ function tokenize(parts: MessageParts): Token[] {
 
 const literal = (token: Token): MessageParts[number] => (token.kind === 'piece' ? token.piece : token.raw)
 
+const namedEntities: Readonly<Record<string, string>> = { amp: '&', apos: "'", gt: '>', lt: '<', nbsp: ' ', quot: '"' }
+
+/** `&lt;`, `&#39;` and `&#x1F600;`: the entities that `rich()` reads, and nothing beyond them. */
+const entity = /&(?:([A-Za-z]+)|#(\d{1,7})|#[xX]([\da-fA-F]{1,6}));/g
+
+/**
+ * Decodes the HTML entities of a piece of the catalog's text (`&lt;nav&gt;` is `<nav>`). It runs once, after the
+ * message is split by its tags, so what an entity writes is text and never a tag, and a value never goes through it.
+ * An unknown name, a code point outside Unicode or a surrogate stays as written.
+ */
+function decodeEntities(text: string): string {
+	if (!text.includes('&')) return text
+	return text.replace(entity, (match, name?: string, decimal?: string, hex?: string) => {
+		if (name !== undefined) return Object.hasOwn(namedEntities, name) ? namedEntities[name]! : match
+		const code = decimal !== undefined ? Number(decimal) : Number.parseInt(hex!, 16)
+		return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : match
+	})
+}
+
+const decoded = (parts: MessageParts): MessageParts => parts.map((part) => (typeof part === 'string' ? decodeEntities(part) : part))
+
 /**
  * Splits a message by its tags, reading only the catalog's text: a placeholder is one opaque piece,
  * so a value never becomes a tag. A paired `<name>…</name>` and a `<name/>` are tags; anything else
- * that looks like one (`<T>` alone, an attribute) stays text, as `t()` shows it.
+ * that looks like one (`<T>` alone, an attribute) stays text, as `t()` shows it. The text of each segment
+ * has its HTML entities decoded, so `&lt;b&gt;` shows `<b>` without being a tag; `t()` keeps the text as written.
  *
  * @throws {TypeError} For a tag inside another tag: its snippet receives text, not markup.
  */
@@ -51,7 +73,7 @@ export function richSegments(parts: MessageParts): readonly RichSegment[] {
 	const segments: RichSegment[] = []
 	let text: MessageParts[number][] = []
 	const flush = (): void => {
-		if (text.length) segments.push({ parts: text })
+		if (text.length) segments.push({ parts: decoded(text) })
 		text = []
 	}
 	for (let index = 0; index < tokens.length; index++) {
@@ -70,7 +92,7 @@ export function richSegments(parts: MessageParts): readonly RichSegment[] {
 		const nested = inner.find((other, at) => other.kind === 'void' || (other.kind === 'open' && inner.some((close, after) => after > at && close.kind === 'close' && close.name === other.name)))
 		if (nested && nested.kind !== 'piece') throw new TypeError(`<${nested.name}> is nested inside <${(token as { name: string }).name}>; a tag cannot contain another tag`)
 		flush()
-		segments.push({ tag: (token as { name: string }).name, parts: inner.map(literal) })
+		segments.push({ tag: (token as { name: string }).name, parts: decoded(inner.map(literal)) })
 		index = end
 	}
 	flush()

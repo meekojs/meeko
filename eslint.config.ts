@@ -1,7 +1,11 @@
 // Shared workspace rules, including .meeko scripts and templates.
-import { defineEslint } from '@meekojs/eslint-plugin'
 import turboConfig from 'eslint-config-turbo/flat'
 import globals from 'globals'
+
+// By path and not as a dependency of the root package: Turborepo puts the sources of the internal packages the root
+// depends on (and, through the plugin, @meekojs/meeko) into the global hash, so any change to the core would miss
+// the cache of every task. `lint` already depends on `@meekojs/eslint-plugin#build`.
+import { defineEslint } from './packages/eslint-plugin/dist/index.js'
 
 export default defineEslint(
 	{
@@ -192,10 +196,10 @@ export default defineEslint(
 		rules: { 'meeko/prefer-ui-components': 'off' },
 	},
 	{
-		// The native-elements demo of the controls page styles a native <input type="file"> and shows that
-		// same markup in its code block: a <UIInput> would no longer be the element the demo is about.
+		// The page of the native elements styles a native <input type="file"> and shows that same markup in
+		// its code block: a <UIInput> would no longer be the element the demo is about.
 		name: 'meeko/native-elements-demo',
-		files: ['apps/ui/app/pages/controls.meeko', 'apps/ui/app/pages/en/controls.meeko'],
+		files: ['apps/ui/app/pages/native-elements.meeko'],
 		rules: { 'meeko/prefer-ui-components': 'off' },
 	},
 	{

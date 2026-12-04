@@ -1,0 +1,35 @@
+{
+	"navigationTree": {
+		"title": "NavigationTree",
+		"description": "Side navigation in collapsible groups, with current link, icons, code and highlights.",
+		"intro": "<code>UINavigationTree</code> is the side navigation of this guide: groups of real links that work without hydrating. Every link of the list accepts <code>href</code> (any URL) or <code>to</code> (a route with typed <code>params</code> and <code>search</code>), plus <code>target</code>, <code>rel</code>, <code>download</code>, <code>hreflang</code>, <code>lang</code> and <code>title</code>.",
+		"usage": {
+			"title": "Usage",
+			"text": "Each group folds with a native <code>details</code>, and the current group always shows the current link. A link with <code>code</code> is painted in monospace on a single line; with <code>featured</code> it carries the <code>featuredLabel</code> tag."
+		},
+		"demo": {
+			"label": "Sample tree",
+			"featured": "Featured",
+			"start": "First steps",
+			"install": "Setup",
+			"themes": "Theming",
+			"components": "Parts"
+		},
+		"current": {
+			"title": "Current link",
+			"text": "With <code>to</code> it navigates without reloading, it is localized with <code>@meekojs/i18n</code> and the active route decides <code>aria-current=\"page\"</code>; <code>match: 'prefix'</code> also marks the child routes. With <code>href</code>, it is the current one when it matches the <code>current</code> prop. <code>aliases</code> adds other routes for which the link is also the current one."
+		},
+		"groups": {
+			"title": "Groups",
+			"text": "A group without <code>title</code> paints its links loose and does not fold. With <code>open: false</code> it starts closed, unless it holds the current link; <code>collapsible</code> set to <code>false</code> turns folding off for all of them. Without groups it paints <code>emptyText</code>."
+		},
+		"snippets": {
+			"title": "Snippets",
+			"text": "It accepts the <code>item(item, current)</code>, <code>icon(entry)</code> and <code>empty</code> snippets, which replace the content of each link, its icon and the message without groups. The <code>UINavigationTreeProps</code> type is exported from <code>@meekojs/ui/runtime</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "It is a <code>nav</code> whose name comes from <code>label</code>; always give one when the page has more than one navigation. The groups are <code>details</code> with <code>summary</code>, so they work with the keyboard without a script. The current link carries <code>aria-current=\"page\"</code> and the featured one, a visible text, not only color."
+		}
+	}
+}

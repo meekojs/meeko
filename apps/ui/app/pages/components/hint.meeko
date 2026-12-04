@@ -1,0 +1,57 @@
+<script lang="ts">
+	import { hintEnglishExamples, hintExamples } from '../../utils/examples/hint'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? hintEnglishExamples : hintExamples
+	const related = [
+		{ href: '/components/tooltip', label: 'Tooltip' },
+		{ href: '/components/popover', label: 'Popover' },
+		{ href: '/components/icon-button', label: 'IconButton' },
+	] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UIHint"
+		bind:title="t('hint.title')"
+		bind:description="t('hint.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="hint.intro"
+				bind:links="{ tooltip: '/components/tooltip' }"
+			/>
+		</p>
+		<h2 id="usage">{t('hint.usage.title')}</h2>
+		<DocsPreview id="hint-preview">
+			<div>
+				<h3 id="hint-revenue">
+					{t('hint.revenue')}
+					<UIHint bind:text="t('hint.revenueText')" />
+				</h3>
+				<p>
+					{t('hint.margin')}
+					<UIHint
+						id="hint-margin"
+						placement="bottom"
+						bind:label="t('hint.marginLabel')"
+					>
+						<DocsText key="hint.marginText" />
+					</UIHint>
+				</p>
+			</div>
+		</DocsPreview>
+		<DocsCode bind:code="code.hint" />
+		<h2 id="content">{t('hint.content.title')}</h2>
+		<p>
+			<DocsText key="hint.content.text" />
+		</p>
+		<h2 id="accessibility">{t('hint.a11y.title')}</h2>
+		<p>
+			<DocsText key="hint.a11y.text" />
+		</p>
+	</ComponentPage>
+</template>

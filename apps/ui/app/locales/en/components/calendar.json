@@ -1,0 +1,42 @@
+{
+	"calendar": {
+		"title": "Calendar",
+		"description": "Inline monthly calendar to choose one date, a range or several, with the full keyboard.",
+		"intro": "An inline monthly calendar with the grid of the WAI-ARIA “Date Picker Dialog” pattern: a <code>role=\"grid\"</code> table with the days of the week in the header and a button per date. The names of the months and days, the numbers and the first day of the week come from <code>Intl</code> with the language of the document. For a field with a dropdown calendar, <datePicker>DatePicker</datePicker>.",
+		"usage": {
+			"title": "One date",
+			"text": "The <code>model:value</code> model is a <code>YYYY-MM-DD</code> date or <code>''</code>, the same format as <code>UIDateRange</code>. Choosing the chosen date again releases it, unless <code>required</code>. While it does not know which month to paint (no <code>today</code>, <code>month</code> or chosen date) the server sends the empty grid and the month of today appears once mounted."
+		},
+		"label": "Delivery date",
+		"chosen": "Chosen date: {date}",
+		"none": "No date chosen.",
+		"range": {
+			"title": "A range",
+			"text": "With <code>mode=\"range\"</code> the model is a <code>{ from, to }</code>, the same <code>UIDateRangeValue</code> type and the same validation as <dateRange>UIDateRange</dateRange>: the first click sets the start, the second the end (an earlier date, or a range that exceeds <code>maxDays</code>, starts a new one) and the <code>change</code> event only comes with the complete range. While you choose the end, the range previews under the pointer and under the focus. Try to choose more than 14 days."
+		},
+		"rangeLabel": "Booking period",
+		"applied": "Applied range: {range}",
+		"noRange": "No range applied.",
+		"multiple": {
+			"title": "Several dates",
+			"text": "With <code>mode=\"multiple\"</code> the model is the list of dates, in order. <code>isDisabled</code> receives each date and returns whether it cannot be chosen; here, weekends. They are still a stop of the keyboard, with <code>aria-disabled=\"true\"</code>."
+		},
+		"multipleLabel": "Delivery days",
+		"count": "Chosen dates: {count}",
+		"month": {
+			"title": "Visible month and limits",
+			"text": "<code>model:month</code> (<code>YYYY-MM</code>) is the visible month and can be controlled from outside. <code>min</code> and <code>max</code> disable the dates outside them and stop the month buttons; <code>today</code> sets “today” (here, December 4, 2026) so the HTML of the server already has the month. With <code>numberOfMonths=\"2\"</code> two months show at once."
+		},
+		"january": "Go to January 2027",
+		"monthLabel": "Calendar with limits",
+		"visible": "Visible month: {month}",
+		"locale": {
+			"title": "Language and week",
+			"text": "The calendar speaks the language of the document, like the UI messages: <code>Intl.DateTimeFormat</code> gives the name of each month and day, and <code>Intl.Locale#getWeekInfo</code> the first day of the week (Monday in <code>es</code>, Sunday in <code>en</code>; a browser without that method deduces it from the region of the language). <code>firstDay</code> sets it (<code>1</code> is Monday and <code>7</code> Sunday). The texts of the buttons are in <code>calendar</code> of <code>ui.messages</code>. The <code>UICalendarProps</code> and <code>UICalendarChange</code> types are exported from <code>@meekojs/ui/runtime</code>."
+		},
+		"a11y": {
+			"title": "Accessibility and keyboard",
+			"text": "It is the grid of the WAI-ARIA pattern: a <code>role=\"grid\"</code> named by the title of the month (an <code>aria-live</code> region, which announces the change of month), column headers with the full name of the day and a <code>gridcell</code> per date with <code>aria-selected</code> and a button with its full name, <code>aria-current=\"date\"</code> for today and <code>aria-disabled</code> for the dates that cannot be chosen. A single date is the stop of <code>Tab</code> (roving tabindex): the one that had the focus, the chosen one or today. The arrows move the focus by days (in a right-to-left document, the horizontal ones go the other way), <code>Page Up</code> and <code>Page Down</code> by months (with <code>Shift</code>, by years), <code>Home</code> and <code>End</code> to the start and the end of the week, and <code>Enter</code> or <code>Space</code> choose. The focus never leaves <code>min</code> and <code>max</code>. The month buttons are <code>UIIconButton</code> with their name. The state is shown with color, border and fill, not with color alone."
+		}
+	}
+}

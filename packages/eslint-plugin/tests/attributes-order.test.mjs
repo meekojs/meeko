@@ -5,12 +5,16 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { format } from 'prettier'
 import ts from 'typescript'
 
 import plugin, { defineEslint } from '../dist/index.js'
 import parser from '../dist/parser.js'
+
+// By path, like the root Prettier config: the root does not depend on the plugin, and Prettier resolves a package name from
+// the working directory. `pnpm tooling:build` (or the build of the workspace) builds it.
+const meekoPrettierPlugin = fileURLToPath(new URL('../../prettier-plugin/dist/index.js', import.meta.url))
 
 const rule = plugin.rules['attributes-order']
 const tester = new RuleTester({ languageOptions: { parser } })
@@ -133,7 +137,7 @@ test('fixes converge with static bindings and the Meeko Prettier plugin', async 
 	for (const input of [wrap('bind:alt="alt" class="c" bind:title="\'Save\'" id="a"'), wrap('style="color: red" title="a &amp; b" id="x"', 'Card'), wrap('bind="attrs" bind:alt="alt" class="c" id="a" on:click="save"')]) {
 		const fixed = linter.verifyAndFix(input, config, { filename: 'Example.meeko' })
 		assert.deepEqual(fixed.messages, [])
-		const options = { filepath: 'Example.meeko', plugins: ['@meekojs/prettier-plugin'], singleAttributePerLine: true, useTabs: true }
+		const options = { filepath: 'Example.meeko', plugins: [meekoPrettierPlugin], singleAttributePerLine: true, useTabs: true }
 		const formatted = await format(fixed.output, options)
 		const again = linter.verifyAndFix(formatted, config, { filename: 'Example.meeko' })
 		assert.equal(again.fixed, false)

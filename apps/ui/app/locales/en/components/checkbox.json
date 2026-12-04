@@ -1,0 +1,25 @@
+{
+	"checkbox": {
+		"title": "Checkbox",
+		"description": "Native checkbox with a boolean model, a label and a description.",
+		"intro": "<code>UICheckbox</code> keeps the native checkbox, so the keyboard, focus and form submission are those of the browser, also without JavaScript. Its model binds to a boolean signal: <code>model=\"accepted\"</code>. With <code>name</code> and <code>value</code>, the form sends that value when it is checked.",
+		"usage": {
+			"title": "A checkbox with a description",
+			"text": "<code>label</code> is the visible and accessible label, and <code>description</code> is help tied to the control."
+		},
+		"terms": "I accept the terms",
+		"termsHint": "You can withdraw it later.",
+		"accepted": "Terms accepted.",
+		"notAccepted": "Terms not accepted.",
+		"invalid": {
+			"title": "Validation",
+			"text": "<code>invalid</code> marks the checkbox with <code>aria-invalid</code>, and <code>describedBy</code> ties the error message. For a native requirement, use <code>required</code>.",
+			"message": "You must accept the terms."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "The checkbox is an <code>input type=\"checkbox\"</code> inside its <code>label</code>, so it toggles with a click on the text or with <code>Space</code> and is announced with its name and state. For something that applies at once, like a setting, use <switchLink>UISwitch</switchLink>, which has the same contract with <code>role=\"switch\"</code>. With <code>useForm</code>, <code>bind:field</code> brings the id, the name and the ARIA attributes."
+		},
+		"types": "The type <code>UICheckboxProps</code> is exported from <code>@meekojs/ui/runtime</code>."
+	}
+}

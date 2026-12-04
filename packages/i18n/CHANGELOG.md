@@ -1,5 +1,11 @@
 # Cambios de Meeko i18n
 
+## Sin publicar
+
+- **Los tipos de los mensajes siguen a los catálogos con `meeko dev` en marcha.** El módulo declara sus catálogos con `meeko.addWatchFile` (Meeko 1.15): al añadir, quitar o cambiar una clave, dev vuelve a generar `.meeko/types/modules/%40meekojs%2Fi18n/messages.d.ts` sin reiniciar, y la página se recarga una vez, con la aplicación del servidor reconstruida. Con un Meeko anterior el módulo funciona igual, sin esa vigilancia.
+
+- **`<I18nT>` e `i18n.rich()` decodifican las entidades HTML del catálogo.** `<code>&lt;nav&gt;</code>` pinta `<nav>` en vez de `&lt;nav&gt;`, igual en SSR y en hidratación. Se decodifican `&lt;`, `&gt;`, `&amp;`, `&quot;`, `&#39;`, `&apos;`, `&nbsp;` y las numéricas `&#NNN;` y `&#xHH;`, en una sola pasada y después de partir el mensaje por sus etiquetas: lo que escribe una entidad es texto y nunca una etiqueta (`&lt;b&gt;` no crea un `<b>`), y los valores de los parámetros no se decodifican. Un nombre desconocido o un punto de código inválido se queda como está escrito. `t()` sigue devolviendo el texto tal cual. Un mensaje que usa `i18n.rich()` o `<I18nT>` y contenía a propósito una de estas secuencias literales (`&amp;`) verá el carácter decodificado.
+
 ## 1.14.0 — 2026-11-29
 
 - Publicación coordinada con `@meekojs/meeko` 1.14.0, sin cambios funcionales en este paquete.

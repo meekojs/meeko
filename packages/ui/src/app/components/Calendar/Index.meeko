@@ -1,0 +1,365 @@
+<script lang="ts" generic="Type extends 'single' | 'range' | 'multiple' = 'single'">
+	// <UICalendar>: a monthly calendar in line, with the grid pattern of the APG date picker: a `role="grid"` whose rows are
+	// weeks and whose cells hold a button each, one stop for Tab (roving tabindex) and the arrows, PageUp, PageDown (with
+	// Shift, by years), Home and End to move the focus. The model `value` is a date (`single`), a { from, to } (`range`) or a
+	// list (`multiple`); `month` is the visible month. While rendering it never reads the clock: without `today`, a month
+	// and a chosen date it paints an empty grid, and the local date arrives when it is mounted, so the server and the
+	// hydration paint the same thing. The logic lives in ../../utils/calendar.ts.
+	import { computed, effect, onMounted, signal, untrack, useId } from '@meekojs/meeko'
+
+	import type { CalendarMode, CalendarModel, UICalendarProps } from './types'
+
+	import { addMonths, calendarFormats, calendarKeyTarget, chooseDate, clampDate, firstWeekdayOf, isDateDisabled, isMonth, modelDates, modelRange, monthOf, monthWeeks } from '../../utils/calendar'
+	import { isDate, localToday } from '../../utils/date-range'
+	import { uiTheme } from '../../utils/defaults'
+	import { uiMessages } from '../../utils/messages'
+	import * as IconButton from '../IconButton/Index.meeko'
+	import { calendarTheme } from './theme'
+
+	/** A day as the template paints it. */
+	interface DayView {
+		readonly key: string
+		/** `YYYY-MM-DD`, or `''` for a cell with no date. */
+		readonly date: string
+		readonly text: string
+		/** The whole date written out: the name of the button. */
+		readonly name: string
+		readonly blank: boolean
+		readonly outside: boolean
+		readonly disabled: boolean
+		readonly selected: boolean
+		readonly today: boolean
+		/** The one day that Tab reaches. */
+		readonly stop: boolean
+		/** The band of a range: its first day, those between and its last; `undefined` outside it. */
+		readonly range: 'start' | 'middle' | 'end' | undefined
+		/** Between the ends of the range, and not chosen itself. */
+		readonly between: boolean
+	}
+
+	interface MonthView {
+		readonly key: string
+		readonly title: string
+		readonly titleId: string
+		readonly first: boolean
+		readonly last: boolean
+		readonly weeks: readonly { readonly key: string; readonly days: readonly DayView[] }[]
+	}
+
+	const props = defineProps<UICalendarProps<Type>>()
+
+	const theme = uiTheme('calendar', () => props)
+
+	const emit = defineEmits<{ change: [value: CalendarModel<Type>] }>()
+
+	const model = defineModel<CalendarModel<Type>>('value', { default: undefined as unknown as CalendarModel<Type> })
+
+	const month = defineModel<string>('month', { default: '' })
+
+	const root = useElementRef('root')
+
+	const messages = uiMessages()
+	const text = messages.calendar
+	const own = useId()
+	const formats = calendarFormats(messages.locale)
+
+	const mode = computed<CalendarMode>(() => props.mode ?? 'single')
+	const first = computed(() => props.firstDay ?? firstWeekdayOf(messages.locale))
+	const count = computed(() => (props.numberOfMonths === 2 ? 2 : 1))
+	const limits = () => ({ min: isDate(props.min) ? props.min : undefined, max: isDate(props.max) ? props.max : undefined, maxDays: props.maxDays, isDisabled: props.isDisabled })
+
+	// The local date waits behind the prop `today`, which wins whenever the parent passes it.
+	const ready = signal(false)
+	const mountedToday = signal<string | undefined>(undefined)
+	const today = computed(() => (isDate(props.today) ? props.today : mountedToday.value))
+	onMounted(() => {
+		mountedToday.value = localToday()
+		ready.value = true
+	})
+
+	const chosen = computed(() => modelDates(mode.value, model.value))
+	const range = computed(() => modelRange(model.value))
+
+	// The visible months: the model `month`, or that of the first chosen date, or that of today; none while it is unknown.
+	const baseMonth = computed(() => {
+		if (isMonth(month.value)) return month.value
+		const anchor = chosen.value[0]
+		if (anchor !== undefined) return monthOf(anchor)
+		return today.value === undefined ? undefined : monthOf(today.value)
+	})
+	const visible = computed(() => (baseMonth.value === undefined ? [] : Array.from({ length: count.value }, (_, index) => addMonths(baseMonth.value!, index))))
+	const pending = computed(() => visible.value.length === 0)
+	const outsideDays = computed(() => props.outsideDays ?? count.value === 1)
+	/** Every date that has a button: the visible months, and the days of their neighbors that complete the weeks. */
+	const rendered = computed(() => {
+		const dates = new Set<string>()
+		for (const value of visible.value) {
+			for (const week of monthWeeks(value, first.value, props.fixedWeeks !== false)) for (const date of week) if (outsideDays.value || monthOf(date) === value) dates.add(date)
+		}
+		return dates
+	})
+
+	/**
+	 * Shows the month of a date, as the first of the visible ones or, if it comes later, as the last. By default nothing
+	 * moves if the date is on screen, even as a neighbor of the month; with `exact` its own month must be in view.
+	 */
+	function show(date: string, exact = false): void {
+		const months = visible.value
+		const target = monthOf(date)
+		if (months.length === 0 || (exact ? months.includes(target) : rendered.value.has(date))) return
+		month.value = target < months[0]! ? target : addMonths(target, 1 - count.value)
+	}
+
+	// A date that the parent or the user chooses brings its month into view.
+	let seen = untrack(() => chosen.value[0])
+	effect(() => {
+		const anchor = chosen.value[0]
+		untrack(() => {
+			if (anchor === seen) return
+			seen = anchor
+			if (anchor !== undefined) show(anchor)
+		})
+	})
+
+	// The focus: the last date that had it (the roving stop), and the date under the pointer or the focus that a range previews.
+	const focused = signal<string | undefined>(undefined)
+	const hovered = signal<string | undefined>(undefined)
+	const inside = signal(false)
+	const preview = computed(() => hovered.value ?? (inside.value ? focused.value : undefined))
+
+	const stopDate = computed(() => {
+		const months = visible.value
+		if (months.length === 0) return undefined
+		const shown = (date: string): boolean => months.includes(monthOf(date))
+		if (focused.value !== undefined && rendered.value.has(focused.value)) return focused.value
+		const selected = chosen.value.find(shown)
+		if (selected !== undefined) return selected
+		if (today.value !== undefined && shown(today.value)) return today.value
+		return `${months[0]}-01`
+	})
+
+	const weekdays = computed(() => Array.from({ length: 7 }, (_, index) => ({ key: index, short: formats.weekday(first.value, index, 'short'), long: formats.weekday(first.value, index, 'long') })))
+
+	const blankWeeks = Array.from({ length: 6 }, (_, week) => ({ key: `blank-${week}`, days: Array.from({ length: 7 }, (_, day): DayView => ({ key: `blank-${week}-${day}`, date: '', text: '', name: '', blank: true, outside: false, disabled: true, selected: false, today: false, stop: false, range: undefined, between: false })) }))
+
+	const view = computed<readonly MonthView[]>(() => {
+		if (pending.value) return [{ key: 'pending', title: '', titleId: `${own}-title-0`, first: true, last: true, weeks: blankWeeks }]
+		const edges = limits()
+		const dates = new Set(chosen.value)
+		const { from, to } = range.value
+		// A range that is being chosen previews its end where the pointer or the focus is.
+		const end = mode.value === 'range' ? (to !== '' ? to : preview.value !== undefined && from !== '' && preview.value > from ? preview.value : '') : ''
+		const spans = from !== '' && end !== '' && end > from
+		return visible.value.map((value, index) => ({
+			key: value,
+			title: formats.title(value),
+			titleId: `${own}-title-${index}`,
+			first: index === 0,
+			last: index === visible.value.length - 1,
+			weeks: monthWeeks(value, first.value, props.fixedWeeks !== false).map((week) => ({
+				key: week[0]!,
+				days: week.map((date): DayView => {
+					const outside = monthOf(date) !== value
+					if (outside && !outsideDays.value) return { key: date, date: '', text: '', name: '', blank: true, outside, disabled: true, selected: false, today: false, stop: false, range: undefined, between: false }
+					const selected = mode.value === 'range' ? date === from || (to !== '' && date === to) : dates.has(date)
+					const inBand = spans && date >= from && date <= end
+					return {
+						key: date,
+						date,
+						text: formats.day(date),
+						name: formats.full(date),
+						blank: false,
+						outside,
+						disabled: props.disabled === true || isDateDisabled(date, edges),
+						selected,
+						today: date === today.value,
+						stop: date === stopDate.value && (!outside || !visible.value.includes(monthOf(date))),
+						range: inBand ? (date === from ? 'start' : date === end ? 'end' : 'middle') : undefined,
+						between: inBand && !selected,
+					}
+				}),
+			})),
+		}))
+	})
+
+	const classes = calendarTheme()
+	const cellClass = computed(() => classes.cell({ class: theme.ui.cell }))
+	const dayClass = computed(() => classes.day({ class: theme.ui.day }))
+	const emptyClass = computed(() => classes.empty({ class: theme.ui.empty }))
+	const navClass = computed(() => classes.nav({ class: theme.ui.nav }))
+	const navUi = computed(() => ({ icon: classes.navIcon({ class: theme.ui.navIcon }) }))
+
+	const previousDisabled = computed(() => props.disabled === true || !ready.value || pending.value || (isDate(props.min) && monthOf(props.min) >= visible.value[0]!))
+	const nextDisabled = computed(() => props.disabled === true || !ready.value || pending.value || (isDate(props.max) && monthOf(props.max) <= visible.value[visible.value.length - 1]!))
+
+	function shift(months: number): void {
+		if (visible.value.length > 0) month.value = addMonths(visible.value[0]!, months)
+	}
+
+	/** Gives the focus to the button of a date, once the grid has painted its month. */
+	function focusDay(date: string): void {
+		const find = () => root.value?.querySelector<HTMLElement>(`[data-date="${date}"]:not([data-outside])`) ?? root.value?.querySelector<HTMLElement>(`[data-date="${date}"]`)
+		const button = find()
+		if (button) button.focus()
+		else queueMicrotask(() => find()?.focus())
+	}
+
+	function moveFocus(date: string, exact = false): void {
+		focused.value = date
+		show(date, exact)
+		focusDay(date)
+	}
+
+	function choose(day: DayView): void {
+		if (day.blank || day.disabled) return
+		const next = chooseDate(model.value, day.date, { mode: mode.value, required: props.required === true, limits: limits() })
+		if (next === undefined) return
+		model.value = next as CalendarModel<Type>
+		// The focus first: a parent that closes the calendar on `change` (a popover) takes it where it wants.
+		moveFocus(day.date, true)
+		if (mode.value !== 'range' || modelRange(next).to !== '') emit('change', next as CalendarModel<Type>)
+	}
+
+	function keydown(event: KeyboardEvent): void {
+		if (props.disabled === true || event.altKey || event.ctrlKey || event.metaKey) return
+		const date = (event.target as HTMLElement).closest<HTMLElement>('[data-date]')?.dataset.date
+		if (!date) return
+		const rtl = root.value?.ownerDocument.defaultView?.getComputedStyle(root.value).direction === 'rtl'
+		const target = calendarKeyTarget(event.key, event.shiftKey, date, first.value, rtl)
+		if (target === undefined) return
+		event.preventDefault()
+		// The arrows move through what is on screen; the pages always bring the month they land on.
+		moveFocus(clampDate(target, limits()), event.key.startsWith('Page'))
+	}
+</script>
+
+<template>
+	<div
+		ref:root
+		role="group"
+		bind:id="props.id"
+		bind:aria-label="props.labelledBy === undefined ? (props.label ?? text.label) : undefined"
+		bind:aria-labelledby="props.labelledBy"
+		bind:aria-busy="pending.value ? 'true' : undefined"
+		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
+	>
+		<div bind:class="classes.months({ class: theme.ui.months })">
+			<div
+				each:of="view.value"
+				each:as="item"
+				each:key="item.key"
+				bind:class="classes.month({ class: theme.ui.month })"
+			>
+				<div bind:class="classes.header({ class: theme.ui.header })">
+					<IconButton
+						if:when="item.first"
+						icon="chevronStart"
+						size="sm"
+						bind:label="text.previousMonth"
+						bind:tooltip="false"
+						bind:disabled="previousDisabled.value"
+						bind:class="navClass.value"
+						bind:ui="navUi.value"
+						on:click="() => shift(-1)"
+					/>
+					<span
+						if:when="!item.first"
+						aria-hidden="true"
+						bind:class="classes.navSpacer({ class: theme.ui.navSpacer })"
+					/>
+					<div
+						aria-live="polite"
+						bind:id="item.titleId"
+						bind:class="classes.title({ class: theme.ui.title })"
+						>{item.title}</div
+					>
+					<IconButton
+						if:when="item.last"
+						icon="chevronEnd"
+						size="sm"
+						bind:label="text.nextMonth"
+						bind:tooltip="false"
+						bind:disabled="nextDisabled.value"
+						bind:class="navClass.value"
+						bind:ui="navUi.value"
+						on:click="() => shift(1)"
+					/>
+					<span
+						if:when="!item.last"
+						aria-hidden="true"
+						bind:class="classes.navSpacer({ class: theme.ui.navSpacer })"
+					/>
+				</div>
+				<table
+					role="grid"
+					bind:aria-labelledby="item.titleId"
+					bind:aria-multiselectable="mode.value === 'single' ? undefined : 'true'"
+					bind:class="classes.grid({ class: theme.ui.grid })"
+					on:keydown="keydown"
+					on:focusin="() => (inside.value = true)"
+					on:focusout="() => (inside.value = false)"
+					on:mouseleave="() => (hovered.value = undefined)"
+				>
+					<thead>
+						<tr>
+							<th
+								each:of="weekdays.value"
+								each:as="weekday"
+								each:key="weekday.key"
+								scope="col"
+								bind:abbr="weekday.long"
+								bind:class="classes.weekday({ class: theme.ui.weekday })"
+							>
+								{weekday.short}
+							</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr
+							each:of="item.weeks"
+							each:as="week"
+							each:key="week.key"
+						>
+							<td
+								each:of="week.days"
+								each:as="day"
+								each:key="day.key"
+								bind:role="day.blank ? 'presentation' : 'gridcell'"
+								bind:aria-selected="day.blank ? undefined : day.selected ? 'true' : 'false'"
+								bind:data-range="day.range"
+								bind:class="cellClass.value"
+							>
+								<button
+									if:when="!day.blank"
+									type="button"
+									bind:data-date="day.date"
+									bind:data-outside="day.outside ? 'true' : undefined"
+									bind:data-selected="day.selected ? 'true' : undefined"
+									bind:data-today="day.today ? 'true' : undefined"
+									bind:data-in-range="day.between ? 'true' : undefined"
+									bind:data-range-start="day.range === 'start' ? 'true' : undefined"
+									bind:data-range-end="day.range === 'end' ? 'true' : undefined"
+									bind:aria-label="day.name"
+									bind:aria-current="day.today ? 'date' : undefined"
+									bind:aria-disabled="day.disabled ? 'true' : undefined"
+									bind:tabindex="ready.value && day.stop ? '0' : '-1'"
+									bind:autofocus="props.autofocus === true && day.stop"
+									bind:class="dayClass.value"
+									on:click="() => choose(day)"
+									on:focus="() => (focused.value = day.date)"
+									on:mouseenter="() => (hovered.value = day.date)"
+									>{day.text}</button
+								>
+								<span
+									if:when="day.blank"
+									aria-hidden="true"
+									bind:class="emptyClass.value"
+								/>
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+		</div>
+	</div>
+</template>

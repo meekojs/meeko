@@ -1,0 +1,22 @@
+{
+	"prose": {
+		"title": "Prose",
+		"description": "Reading styles for rendered Markdown or your own HTML.",
+		"intro": "It dresses rendered Markdown or your own HTML. Text keeps a reading measure, while code and tables may take the whole column. A UI component inside the text keeps its look. All these guides are inside a <code>UIProse</code>.",
+		"types": "The <code>UIProseProps</code> type is exported from <code>@meekojs/ui/runtime</code>.",
+		"usage": {
+			"title": "Usage",
+			"html": "<code>html</code> receives trusted HTML, such as that of already rendered Markdown, whose <code>.code-block</code>, <code>.callout</code>, <code>.table-wrap</code> and <code>.heading-anchor</code> are also dressed; without it, the <code>default</code> snippet receives your own markup. <code>as</code> chooses the root tag (<code>div</code>, <code>article</code> or <code>section</code>) and the public class <code>meeko-ui-prose</code> works on any other element. It dresses headings, lists, links, code, tables, callouts and anchors; for a code block with a copy button, use <codeBlock>CodeBlock</codeBlock>, and as the content column of a page, <page>Page</page>."
+		},
+		"accessibility": {
+			"title": "Accessibility",
+			"intro": "<code>UIProse</code> only provides style: the structure of headings, lists and links is that of the HTML you pass, so use heading levels in order and descriptive link text."
+		},
+		"demo": {
+			"sectionTitle": "A section title",
+			"paragraph": "A paragraph with <link>a link</link>, <strong>emphasis</strong> and <code>code</code>.",
+			"listA": "A list",
+			"listB": "with two items"
+		}
+	}
+}

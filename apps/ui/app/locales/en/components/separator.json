@@ -1,0 +1,29 @@
+{
+	"separator": {
+		"title": "Separator",
+		"description": "A line that separates content.",
+		"intro": "A horizontal or vertical line that separates content, with an optional centered text. It reads the border color of the surface it is on, so it follows the light theme, the dark one and colored surfaces.",
+		"usage": {
+			"title": "Usage"
+		},
+		"above": "A paragraph before the separator.",
+		"below": "Another paragraph after it.",
+		"label": {
+			"title": "With text",
+			"intro": "<code>label</code> or the default snippet put a centered text between two lines, to divide a form (“or continue with”) or a list. The snippet takes any inline content.",
+			"text": "or continue with",
+			"badge": "What’s new"
+		},
+		"vertical": {
+			"title": "Vertical",
+			"intro": "With <code>orientation=\"vertical\"</code> it takes the height of a flex container (<code>self-stretch</code>), so it separates the items of a row.",
+			"docs": "Documentation",
+			"source": "Source",
+			"blog": "Blog"
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "It is decorative by default: <code>role=\"none\"</code>, with no name or orientation, because the structure of the content already says it. With <code>bind:decorative=\"false\"</code> it is a <code>role=\"separator\"</code> with <code>aria-orientation</code>, and its <code>label</code> becomes its <code>aria-label</code> (the children of a separator are not read). Use that form only when the division has meaning, for example between the groups of a toolbar."
+		}
+	}
+}

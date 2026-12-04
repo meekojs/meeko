@@ -66,6 +66,29 @@ describe('moderation rules applied to pages', () => {
 		assert.equal(isFeaturedPath(rules([], ['/buttons']), '//%62uttons/'), true)
 	})
 
+	test('rules of routes the web no longer has are ignored without errors', () => {
+		// Rules stored for the grouped pages of the ui web (/buttons, /forms…) after it moved to /components/<slug>.
+		const stale = rules(['/buttons', '/forms', '/components/gone'], ['/badges', '/content'])
+		const nav = [
+			{
+				title: 'Acciones',
+				links: [
+					{ href: '/components', label: 'Todos' },
+					{ href: '/components/button', label: 'Button' },
+				],
+			},
+		]
+		const payload = { current: '/components/button', nav, pages: { previous: { href: '/components', label: 'Todos' }, next: null } }
+		assert.deepEqual(moderateSnapshotPayload(payload, stale), { ...payload, pages: payload.pages })
+		assert.deepEqual(moderateSnapshotPayload(payload, stale).nav, nav)
+		assert.equal(isHiddenPath(stale, '/components/button'), false)
+		assert.equal(isHiddenPath(stale, '/components'), false)
+		assert.equal(isFeaturedPath(stale, '/components/badge'), false)
+		const text = '# UI\n\n- [Button](https://ui.meeko.dev/components/button): x\n'
+		assert.equal(moderateLlmsIndex(text, 'https://ui.meeko.dev', stale), text)
+		assert.equal(moderateLlmsFull(`${text}\n---\n\n<!-- https://ui.meeko.dev/components/button -->\nx\n`, 'https://ui.meeko.dev', stale).includes('components/button'), true)
+	})
+
 	test('a snapshot payload loses hidden links, marks featured ones and fixes its pager', () => {
 		const payload = {
 			doc: { title: 'API', html: '<a href="/docs/oculta">x</a>' },

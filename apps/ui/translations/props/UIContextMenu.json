@@ -1,0 +1,30 @@
+{
+	"items": {
+		"es": "Ítems y separadores, en orden: los mismos que los de `<UIMenu>`.",
+		"en": "Items and separators, in order: the same as those of `<UIMenu>`."
+	},
+	"label": {
+		"es": "`aria-label` de la lista; por defecto, el texto `contextMenu.label` de los mensajes («Menú contextual»).",
+		"en": "`aria-label` of the list; by default, the `contextMenu.label` text of the messages (“Context menu”)."
+	},
+	"disabled": {
+		"es": "Con `true`, el menú no se abre y el clic derecho conserva el del navegador.",
+		"en": "With `true`, the menu does not open and the right click keeps the browser's."
+	},
+	"focusable": {
+		"es": "Con `true`, la zona entra en el orden de tabulación (`tabindex=\"0\"`) y muestra el foco, para llegar al menú con el teclado aunque su contenido no tenga nada enfocable.",
+		"en": "With `true`, the area enters the tab order (`tabindex=\"0\"`) and shows the focus, to reach the menu with the keyboard even if its content has nothing focusable."
+	},
+	"surface": {
+		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`) en lugar de la superficie elevada de la lista; véase `UIMenu`.",
+		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`) instead of the raised surface of the list; see `UIMenu`."
+	},
+	"class": {
+		"es": "Clases adicionales de la zona; equivale a `ui.base`.",
+		"en": "Additional classes of the area; the same as `ui.base`."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `base`, `anchor`, `menu`.",
+		"en": "Additional classes of each slot: `base`, `anchor`, `menu`."
+	}
+}

@@ -1,0 +1,52 @@
+{
+	"toggleGroup": {
+		"title": "ToggleGroup",
+		"description": "A group of two-state buttons joined as one piece, single or multiple choice, with the keyboard of a toolbar.",
+		"intro": "Several <toggle>UIToggle</toggle> joined as one piece: a <code>role=\"group\"</code> of buttons with <code>aria-pressed</code>. With <code>type=\"single\"</code> (the default) at most one is pressed; with <code>type=\"multiple\"</code>, any number. The model is <code>model:value</code>: the pressed value (or <code>undefined</code>) in the first case and the list of values in the second, and <code>change</code> emits the new model. Each of the <code>items</code> has a <code>value</code>, a <code>label</code> and, optionally, <code>icon</code> and <code>disabled</code>. It is for a toolbar or a filter; it is not a form field: it has no <code>name</code> and it is not submitted.",
+		"single": {
+			"title": "Single choice",
+			"text": "Pressing the chosen one releases it, so the group can end up empty; with <code>required</code> one always stays chosen. With <code>iconOnly</code> the items with an icon show only the icon and their <code>label</code> is their accessible name. The icon is the name of one of the package or the <code>d</code> of a 16 by 16 <code>path</code>.",
+			"status": "Alignment: {value}.",
+			"none": "none"
+		},
+		"multiple": {
+			"title": "Multiple choice",
+			"text": "The model is the list of pressed values, always in the order of <code>items</code>. A <code>disabled</code> item cannot be pressed and the arrows skip it.",
+			"status": "Active formats: {count}."
+		},
+		"appearance": {
+			"title": "Look, size and orientation",
+			"text": "Each item is painted with the recipe of <code>UIToggle</code>: <code>variant</code> (<code>outline</code> by default), <code>color</code>, <code>size</code> and <code>radius</code>. The items are joined, with one border between two and the radius only at the ends. With <code>orientation=\"vertical\"</code> they stack and the arrows are up and down.",
+			"tone": "Tone",
+			"disabled": "Disabled"
+		},
+		"align": {
+			"label": "Alignment",
+			"left": "Left",
+			"center": "Center",
+			"right": "Right"
+		},
+		"formats": {
+			"label": "Text format",
+			"bold": "Bold",
+			"italic": "Italic",
+			"underline": "Underline",
+			"strike": "Strikethrough"
+		},
+		"view": {
+			"label": "View",
+			"list": "List",
+			"grid": "Grid",
+			"board": "Board"
+		},
+		"versus": {
+			"title": "ToggleGroup, SegmentedControl or Tabs",
+			"text": "<segmented>UISegmentedControl</segmented> is a single-choice form field on native radios: it is submitted with <code>name</code>, validates with <code>required</code> and works without JavaScript. <code>UIToggleGroup</code> is a toolbar of buttons: it supports multiple choice, releasing the option, icons and a vertical orientation, but it needs JavaScript to change and is not submitted. If what changes is a panel of the page, it is <tabs>UITabs</tabs>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "The group is a named <code>role=\"group\"</code> (<code>label</code> or <code>labelledBy</code>, one of the two is required) and each item, a <code>button</code> with <code>aria-pressed</code>. It follows the toolbar pattern: <code>Tab</code> enters the group on a single item (the last one focused, or the pressed one, or the first) and leaves on the next <code>Tab</code>; the arrows of its orientation (with <code>dir=\"rtl\"</code> the horizontal ones flip), <code>Home</code> and <code>End</code> move the focus, skipping the disabled ones, and <code>Space</code> or <code>Enter</code> press. Before hydrating all the items are in the order of <code>Tab</code>, because nothing can change yet."
+		},
+		"types": "The types <code>UIToggleGroupProps</code>, <code>UIToggleGroupItem</code> and <code>ToggleGroupModel</code> are exported from <code>@meekojs/ui/runtime</code>. Their application defaults are in <code>ui.defaults.toggleGroup</code>."
+	}
+}

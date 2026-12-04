@@ -3,8 +3,8 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"build": "pnpm -F meeko-docs run build && node ../../packages/docs/scripts/assets.mjs && meeko build .",
-		"check": "pnpm -F meeko-docs run build && meeko check .",
+		"build": "node ../../packages/docs/scripts/assets.mjs && meeko build .",
+		"check": "meeko check .",
 		"dev": "node ../../packages/docs/scripts/assets.mjs && meeko dev .",
 		"lint": "eslint .",
 		"preview": "meeko preview .",

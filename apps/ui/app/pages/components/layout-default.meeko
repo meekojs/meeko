@@ -1,0 +1,49 @@
+<script lang="ts">
+	import { layoutDefaultEnglishExamples, layoutDefaultExamples } from '../../utils/examples/layout-default'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? layoutDefaultEnglishExamples : layoutDefaultExamples
+
+	const related = [
+		{ href: '/components/page', label: 'Page' },
+		{ href: '/components/header', label: 'Header' },
+		{ href: '/components/footer', label: 'Footer' },
+		{ href: '/components/container', label: 'Container' },
+	] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UILayoutDefault"
+		bind:title="t('layoutDefault.title')"
+		bind:description="t('layoutDefault.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="layoutDefault.intro"
+				bind:links="{ page: '/components/page', container: '/components/container' }"
+			/>
+		</p>
+		<DocsCode
+			label="app/layouts/default.meeko"
+			bind:code="code.layoutDefault"
+		/>
+		<p>
+			<DocsText
+				key="layoutDefault.zones"
+				bind:links="{ header: '/components/header', footer: '/components/footer' }"
+			/>
+		</p>
+		<h2 id="theme">{t('layoutDefault.theme.title')}</h2>
+		<p>
+			<DocsText key="layoutDefault.theme.intro" />
+		</p>
+		<h2 id="accessibility">{t('layoutDefault.a11y.title')}</h2>
+		<p>
+			<DocsText key="layoutDefault.a11y.intro" />
+		</p>
+	</ComponentPage>
+</template>

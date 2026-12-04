@@ -1,0 +1,30 @@
+{
+	"localeSuggestion": {
+		"title": "LocaleSuggestion",
+		"description": "Floating notice that offers another language, written in that language, without moving the page.",
+		"intro": "<code>UILocaleSuggestion</code> is presentation, like <switcher>UILocaleSwitcher</switcher>: it receives the targets already computed and reads neither routes nor cookies. The notice is written in the language it offers and the <code>stay</code> button, in the current one.",
+		"usage": {
+			"title": "Usage",
+			"text": "<code>items</code> are the languages, <code>suggested</code> the code of the one offered (by default, the first that is not the current one) and <code>message</code>, <code>goLabel</code> and <code>stayLabel</code> the texts of the notice, the link and the stay button."
+		},
+		"demo": {
+			"show": "Show the suggestion",
+			"label": "Sample suggestion",
+			"message": "Esta página también está en español.",
+			"go": "Leer esta página en español",
+			"stay": "Stay in English"
+		},
+		"application": {
+			"title": "What the application decides",
+			"text": "The application decides when to show it, after mounting so hydration does not mismatch, and handles the <code>stay</code> event: remembering the choice is not a job for UI."
+		},
+		"surface": {
+			"title": "Color surface",
+			"text": "<code>surface</code> accepts any CSS color (<code>#7c3aed</code>, <code>oklch(…)</code>, <code>var(--brand)</code>): the notice is a solid of that color, with the text that gives it the most contrast, and what is inside takes colors derived from it. The <code>UILocaleSuggestionProps</code> type is exported from <code>@meekojs/ui/runtime</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "The notice carries <code>aria-label</code> (by default a translated one; change it with <code>label</code>) and the link <code>hreflang</code> and <code>lang</code>, so it is pronounced in the language it offers. It does not steal the focus or move the page: it can be ignored, and <code>stay</code> dismisses it with the keyboard."
+		}
+	}
+}

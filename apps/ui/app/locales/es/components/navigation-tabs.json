@@ -1,0 +1,42 @@
+{
+	"navigationTabs": {
+		"title": "NavigationTabs",
+		"description": "Enlaces entre páginas con aspecto de pestañas, indicador del actual y contadores.",
+		"intro": "<code>UINavigationTabs</code> son enlaces entre páginas, no un <code>tablist</code>: cada pestaña lleva a otra URL y el indicador sigue al actual con posicionamiento por ancla. Para paneles de una misma página, con el patrón ARIA de pestañas, usa <tabs>UITabs</tabs>.",
+		"usage": {
+			"title": "Uso",
+			"text": "Cada elemento es un enlace con <code>label</code> y <code>href</code> (cualquier URL) o <code>to</code> (una ruta con <code>params</code> y <code>search</code> tipados), además de <code>target</code>, <code>rel</code>, <code>download</code>, <code>hreflang</code>, <code>lang</code> y <code>title</code>."
+		},
+		"demo": {
+			"label": "Secciones de ejemplo",
+			"navigation": "NavigationTabs",
+			"tabs": "Tabs",
+			"badgesLabel": "Traducciones de ejemplo",
+			"pending": "Pendientes",
+			"done": "Traducidas",
+			"rangeLabel": "Rango de ejemplo",
+			"week": "7 días",
+			"month": "30 días"
+		},
+		"routes": {
+			"title": "Pestaña actual",
+			"text": "Con <code>to</code> navega sin recargar, se localiza con <code>@meekojs/i18n</code> y <code>aria-current</code> lo decide la ruta activa. Con <code>href</code>, es la actual si coincide con la prop <code>current</code>. <code>current</code> en un elemento manda sobre ambos: <code>true</code> lo marca y <code>false</code> lo desmarca."
+		},
+		"badges": {
+			"title": "Contadores",
+			"text": "<code>badge</code> añade un contador o dato breve en un <code>UIBadge</code> junto al texto; <code>badgeColor</code> elige su color (<code>neutral</code> por defecto) y <code>badgeDot</code> le añade el punto de color."
+		},
+		"segmented": {
+			"title": "Disposición segmentada",
+			"text": "Con <code>layout=\"segmented\"</code> la fila toma la forma de un <radio>UIRadioGroup</radio> segmentado, para filtros en la URL, y no lleva indicador: varias filas conviven en una página sin repetir su View Transition."
+		},
+		"events": {
+			"title": "Eventos",
+			"text": "El evento <code>select</code> recibe el clic y la pestaña; <code>event.preventDefault()</code> cancela la navegación. El tipo <code>UINavigationTabsProps</code> se exporta desde <code>@meekojs/ui/runtime</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Es un <code>nav</code> con enlaces: se recorre con Tab y se activa con Intro, como cualquier enlace, y no promete las flechas del patrón <code>tablist</code>. El actual lleva <code>aria-current</code> y no depende sólo del indicador. Da un <code>label</code> a cada fila para distinguirla de otras navegaciones."
+		}
+	}
+}

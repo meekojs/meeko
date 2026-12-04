@@ -1,0 +1,47 @@
+{
+	"nativeElements": {
+		"title": "Elementos nativos",
+		"description": "Progress, meter y campos de archivo con el estilo de UI, sin componente propio.",
+		"intro": "Sin componente: la base de UI da estilo a <code>progress</code>, <code>meter</code> y <code>input type=\"file\"</code> con los tokens, a especificidad cero (<code>:where()</code>, en la capa <code>ui-base</code>), así que cualquier regla tuya gana. Escribe el HTML nativo y obtienes el aspecto de UI, con el teclado, el foco y la semántica del navegador.",
+		"demo": {
+			"title": "Progreso, medidor y archivos",
+			"intro": "Dos barras de progreso (una con valor y otra indeterminada), tres medidores en sus tres regiones y un campo de archivos."
+		},
+		"upload": "Subida",
+		"loading": "Cargando",
+		"optimum": "Óptimo",
+		"middle": "Intermedio",
+		"worst": "El peor",
+		"photos": "Fotos",
+		"percent": "{value} %",
+		"progress": "Un <code>progress</code> sin <code>value</code> es indeterminado y se desplaza, salvo con <code>prefers-reduced-motion</code>. Con <code>value</code> y <code>max</code> (por defecto 1) muestra una fracción de una tarea.",
+		"meter": "El color de un <code>meter</code> dice la región de su valor según <code>low</code>, <code>high</code> y <code>optimum</code>: óptima, intermedia o la peor. Un <code>meter</code> mide una cantidad dentro de un rango conocido; para el avance de una tarea, usa <code>progress</code>.",
+		"file": "El botón de un campo de archivos se ve como un <code>UIButton</code> secundario, con el nombre de los archivos elegidos al lado. Sigue siendo el control nativo: <code>accept</code>, <code>multiple</code> y el envío de un formulario funcionan como siempre.",
+		"tokensTitle": "Tokens",
+		"tokensCaption": "Tokens de los elementos nativos",
+		"tokens": {
+			"intro": "Cada elemento lee su familia de tokens, que parte de los globales: <code>--ui-progress-*</code>, <code>--ui-meter-*</code> y <code>--ui-file-*</code>.",
+			"length": "longitud",
+			"color": "color",
+			"percentageTime": "porcentaje / tiempo",
+			"lengthColor": "longitud / color",
+			"colorLength": "color / longitud",
+			"smControl": "los de un control sm",
+			"secondaryButton": "los de un UIButton secondary",
+			"progressSize": "Alto y esquinas de la barra.",
+			"progressColors": "Pista y barra.",
+			"progressIndeterminate": "Ancho (hasta 50 %) y vuelta de la barra indeterminada.",
+			"meterSize": "Alto, esquinas y pista.",
+			"meterColors": "Barra en la región óptima, intermedia y la peor.",
+			"fileText": "Nombre de los archivos y separación del botón.",
+			"fileButtonSize": "Tamaño del botón.",
+			"fileButtonColors": "Colores del botón."
+		},
+		"baseTitle": "Desactivar el estilo",
+		"base": "Con <code>ui: { base: false }</code> en la configuración, estos estilos no se aplican y los elementos conservan el aspecto del navegador.",
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Dale a cada barra, medidor y campo de archivos un nombre accesible con <code>aria-label</code> o un <code>label</code>, como en el ejemplo. Un <code>meter</code> lleva en su contenido un texto de respaldo («90 %») para los navegadores sin soporte. El color por sí solo no basta para decir la región de un medidor: acompáñalo de texto si el estado importa."
+		}
+	}
+}

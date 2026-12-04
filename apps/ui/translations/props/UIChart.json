@@ -1,0 +1,86 @@
+{
+	"data": {
+		"es": "Filas de datos, una por categoría, en el orden en que se dibujan.",
+		"en": "Rows of data, one per category, in the order they are drawn."
+	},
+	"x": {
+		"es": "Propiedad de cada fila con su categoría: un texto, un número o una `Date` (que se escribe con `xFormat`, en UTC).",
+		"en": "Property of each row with its category: a text, a number or a `Date` (written with `xFormat`, in UTC)."
+	},
+	"series": {
+		"es": "Series que se dibujan, cada una con su clave numérica, su nombre y su color opcional. Un gráfico circular usa la primera.",
+		"en": "Series that are drawn, each with its numeric key, its name and its optional color. A pie chart uses the first one."
+	},
+	"type": {
+		"es": "Tipo de gráfico: `bar` (por defecto), `line`, `area` o `pie`.",
+		"en": "Type of chart: `bar` (the default), `line`, `area` or `pie`."
+	},
+	"stacked": {
+		"es": "Apila las series de barras o áreas: las positivas hacia arriba y las negativas hacia abajo.",
+		"en": "Stacks the series of bars or areas: the positive ones upward and the negative ones downward."
+	},
+	"orientation": {
+		"es": "Barras verticales (`vertical`, por defecto) u horizontales, con las categorías en el eje izquierdo.",
+		"en": "Vertical bars (`vertical`, the default) or horizontal ones, with the categories on the left axis."
+	},
+	"donut": {
+		"es": "Con `type=\"pie\"`, un anillo en lugar de un círculo lleno.",
+		"en": "With `type=\"pie\"`, a ring instead of a full circle."
+	},
+	"size": {
+		"es": "Altura del área del gráfico, de los tokens `--ui-chart-height-*`: `sm`, `md` (por defecto) o `lg`.",
+		"en": "Height of the plot, from the `--ui-chart-height-*` tokens: `sm`, `md` (the default) or `lg`."
+	},
+	"min": {
+		"es": "Mínimo del eje de valores; por defecto, el menor valor redondeado (y 0 en barras y áreas).",
+		"en": "Minimum of the value axis; by default, the lowest value rounded (and 0 for bars and areas)."
+	},
+	"max": {
+		"es": "Máximo del eje de valores; por defecto, el mayor valor redondeado.",
+		"en": "Maximum of the value axis; by default, the highest value rounded."
+	},
+	"ticks": {
+		"es": "Número aproximado de intervalos del eje de valores; 5 por defecto.",
+		"en": "Approximate number of intervals of the value axis; 5 by default."
+	},
+	"valueFormat": {
+		"es": "Formato de los valores, opciones de `Intl.NumberFormat`, como `{ style: 'currency', currency: 'EUR' }`.",
+		"en": "Format of the values, options of `Intl.NumberFormat`, such as `{ style: 'currency', currency: 'EUR' }`."
+	},
+	"xFormat": {
+		"es": "Formato de las categorías: opciones de `Intl.DateTimeFormat` si son fechas (`{ month: 'short' }`) o de `Intl.NumberFormat` si son números.",
+		"en": "Format of the categories: options of `Intl.DateTimeFormat` if they are dates (`{ month: 'short' }`) or of `Intl.NumberFormat` if they are numbers."
+	},
+	"legend": {
+		"es": "Muestra la leyenda; por defecto, con dos series o más, y siempre en un gráfico circular.",
+		"en": "Shows the legend; by default, with two series or more, and always in a pie chart."
+	},
+	"grid": {
+		"es": "Dibuja la rejilla de los valores; `true` por defecto.",
+		"en": "Draws the grid of the values; `true` by default."
+	},
+	"markers": {
+		"es": "Marca cada punto de las líneas; por defecto, con varias series o hasta 16 puntos.",
+		"en": "Marks each point of the lines; by default, with several series or up to 16 points."
+	},
+	"table": {
+		"es": "Ofrece la tabla de los datos en un `<UIDisclosure>` bajo el gráfico; `true` por defecto.",
+		"en": "Offers the table of the data in a `<UIDisclosure>` under the chart; `true` by default."
+	},
+	"xLabel": {
+		"es": "Cabecera de la columna de las categorías en la tabla; por defecto, el mensaje `chart.category`.",
+		"en": "Header of the column of the categories in the table; by default, the `chart.category` message."
+	},
+	"label": {
+		"es": "Nombre accesible; por defecto, un resumen con el tipo, las series, las categorías y el rango de valores.",
+		"en": "Accessible name; by default, a summary with the type, the series, the categories and the range of the values."
+	},
+	"class": {
+		"es": "Clases adicionales del `<figure>`; equivale a `ui.base`.",
+		"en": "Additional classes of the `<figure>`; the same as `ui.base`."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `base`, `frame`, `yAxis`, `xAxis`, `tick`, `plot`, `svg`, `grid`, `baseline`, `band`, `bar`, `area`, `line`, `marker`, `cursor`, `slice`, `tooltip`, `tooltipTitle`, `tooltipRow`, `swatch`, `legend`, `legendItem`, `table`.",
+		"en": "Additional classes of each slot: `base`, `frame`, `yAxis`, `xAxis`, `tick`, `plot`, `svg`, `grid`, `baseline`, `band`, `bar`, `area`, `line`, `marker`, `cursor`, `slice`, `tooltip`, `tooltipTitle`, `tooltipRow`, `swatch`, `legend`, `legendItem`, `table`."
+	}
+}

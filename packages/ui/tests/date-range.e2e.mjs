@@ -3,12 +3,12 @@ import test from 'node:test'
 
 import { startDemo } from './helpers/demo.mjs'
 
-test('UIDateRange on /forms: shortcuts after hydration, typed dates, the invalid state and change only with a valid range', { timeout: 120_000 }, async (context) => {
+test('UIDateRange on /components/date-range: shortcuts after hydration, typed dates, the invalid state and change only with a valid range', { timeout: 120_000 }, async (context) => {
 	const { browser, origin } = await startDemo(context)
 
 	// Without JavaScript: a named group with two labelled dates, and the shortcuts waiting disabled, without `today`.
 	const ssr = await browser.newPage({ javaScriptEnabled: false })
-	await ssr.goto(`${origin}/forms`)
+	await ssr.goto(`${origin}/components/date-range`)
 	const still = ssr.getByRole('group', { name: 'Periodo', exact: true })
 	assert.equal(await still.getByLabel('Desde', { exact: true }).getAttribute('type'), 'date')
 	assert.equal(await still.getByRole('button', { name: 'Hoy', exact: true }).isDisabled(), true)
@@ -26,7 +26,7 @@ test('UIDateRange on /forms: shortcuts after hydration, typed dates, the invalid
 		if (message.text().startsWith('Failed to load resource')) return
 		if (message.type() === 'error' || /hydrat|mismatch/i.test(message.text())) errors.push(message.text())
 	})
-	await page.goto(`${origin}/forms`, { waitUntil: 'networkidle' })
+	await page.goto(`${origin}/components/date-range`, { waitUntil: 'networkidle' })
 	const group = page.getByRole('group', { name: 'Periodo', exact: true })
 	const from = group.getByLabel('Desde', { exact: true })
 	const to = group.getByLabel('Hasta', { exact: true })

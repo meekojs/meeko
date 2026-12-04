@@ -1,0 +1,55 @@
+{
+	"questionnaire": {
+		"title": "Questionnaire",
+		"description": "A multi-step questionnaire that asks one question at a time, with progress and validation, and that is a plain form without JavaScript.",
+		"intro": "A wizard that asks. Platform before JavaScript: without the script it is a <code>&lt;form&gt;</code> with every question on the page, each with its heading, its help and its control, which the browser validates and sends. With the script it turns into steps: one question at a time, with a progress bar («Question 2 of 5»), the Previous, Skip, Next and Submit buttons, validation of the required ones before moving on and, at the end, an editable summary.",
+		"reference": "The types <code>UIQuestionnaireProps</code>, <code>UIQuestionnaireItem</code>, <code>UIQuestionnaireOption</code>, <code>UIQuestionnaireAnswer</code> and <code>UIQuestionnaireAnswers</code> are exported from <code>@meekojs/ui/runtime</code>, and the recipe <code>questionnaireTheme</code> from <code>@meekojs/ui/theme</code>; <code>ui</code> adds classes to its slots: <code>base</code>, <code>progress</code>, <code>status</code>, <code>bar</code>, <code>question</code>, <code>title</code>, <code>optional</code>, <code>description</code>, <code>options</code>, <code>error</code>, <code>actions</code>, <code>end</code>, <code>summary</code>, <code>summaryList</code>, <code>summaryItem</code>, <code>summaryTerm</code> and <code>summaryAnswer</code>. The texts are in <code>questionnaire</code> of <code>ui.messages</code>.",
+		"usage": {
+			"title": "Usage",
+			"text": "<code>items</code> are the questions, in order. <code>model:answers</code> is the object of answers, one key per <code>name</code>; the <code>submit</code> event delivers those of the questions that were answered, without the skipped ones. <code>model:step</code> is the current step, which you can also move from outside. Try pressing «Next» without choosing a role, skipping a question or going back: the answers are kept."
+		},
+		"types": {
+			"title": "Question types",
+			"text": "<code>single</code> is one option among several (<code>UIRadioGroup</code>); <code>multiple</code>, several (a <code>fieldset</code> of <code>UICheckbox</code>, whose answer is a list in the order of the options); <code>text</code>, free text in a <code>UIInput</code> (with <code>inputType</code>: <code>email</code>, <code>tel</code>, <code>url</code> or <code>number</code>) or, with <code>multiline</code>, in a <code>UITextarea</code>, inside a <code>UIField</code>. Options are texts or <code>{ value, label?, description?, disabled? }</code>. <code>required</code> forces an answer and <code>skippable</code> adds the «Skip» button, which moves on without answering and clears what was written; the questions that are not <code>required</code> carry the «(Optional)» mark."
+		},
+		"validation": {
+			"title": "Validation",
+			"text": "With the script, «Next» does not move on if the question is <code>required</code> and unanswered: it shows the error («This question is required.»), which in a text question is the one of its <code>UIField</code> and in a choice question, a <code>role=\"alert\"</code> message joined to the group with <code>aria-describedby</code>, and moves the focus to its first control. Answering clears the error. Enter in a field does the same as the main button. On submit all of them are checked again, and if an earlier one is missing, the questionnaire goes back to it. Without the script the browser validates (<code>required</code> on the radios and the text fields), and the server has to validate the checkbox questions, which HTML cannot require."
+		},
+		"summary": {
+			"title": "Summary",
+			"text": "With <code>summary</code> there is a last step with the list of questions and their answers («No answer» where there is none), each with an «Edit» button that goes to that question; pressing «Next» there goes straight back to the summary, not to the question that follows. It is sent from there. The summary only exists with the script: without it, the form already shows everything."
+		},
+		"native": {
+			"title": "Native submission",
+			"text": "The attributes of the <code>&lt;form&gt;</code> come through: with <code>action</code> and <code>method</code> the form is sent natively. Without them, the component cancels the submission and delivers the answers in <code>submit</code>. With <code>action</code> and the script, it validates, emits <code>submit</code> and lets the browser send the form: all the questions, including the hidden ones, travel with their <code>name</code> (checkboxes repeat the name, once per chosen option). To send them yourself (to your API, for example), listen to <code>submit</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "The form has a name (<code>label</code>) and is a landmark. Each question has a heading (<code>headingLevel</code>, <code>h3</code> by default) that receives the focus when it appears, and its control has the same name: the single choice is a group of radios with its <code>legend</code>, the checkboxes a <code>fieldset</code> with its <code>legend</code>, and the text a <code>&lt;label&gt;</code>; the help and the error are joined with <code>aria-describedby</code>. The progress is a native <code>&lt;progress&gt;</code> with <code>aria-valuetext=\"Question 2 of 5\"</code> and the progress text is a <code>role=\"status\"</code>, which is announced when the question changes. The steps that are not shown have <code>hidden</code>. The bar and the buttons only appear with the script."
+		},
+		"demo": {
+			"label": "Example questionnaire",
+			"sent": "Answers received",
+			"role": {
+				"title": "What is your role?",
+				"description": "Choose the closest one.",
+				"design": "Design",
+				"engineering": "Engineering",
+				"product": "Product"
+			},
+			"tools": {
+				"title": "Which tools do you use?",
+				"linear": "For tasks and cycles"
+			},
+			"notes": {
+				"title": "Anything else you want to tell us?",
+				"placeholder": "Write here"
+			},
+			"email": {
+				"title": "Which email do we reply to?",
+				"description": "We will only use it for this."
+			}
+		}
+	}
+}

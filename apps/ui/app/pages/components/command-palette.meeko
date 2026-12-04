@@ -1,0 +1,54 @@
+<script lang="ts">
+	import { commandPaletteEnglishExamples, commandPaletteExamples } from '../../utils/examples/command-palette'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? commandPaletteEnglishExamples : commandPaletteExamples
+
+	const related = [
+		{ href: '/components/combobox', label: 'Combobox' },
+		{ href: '/components/modal', label: 'Modal' },
+		{ href: '/components/menu', label: 'Menu' },
+	] as const
+
+	const query = signal('')
+	const pages = [
+		{ title: 'UIDrawer', url: i18n.localePath('/components/drawer') },
+		{ title: 'UITooltip', url: i18n.localePath('/components/tooltip') },
+		{ title: 'UIHint', url: i18n.localePath('/components/hint') },
+		{ title: 'UICommandPalette', url: i18n.localePath('/components/command-palette') },
+	]
+	const results = computed(() => pages.filter((page) => page.title.toLowerCase().includes(query.value.trim().toLowerCase())))
+</script>
+
+<template>
+	<ComponentPage
+		component="UICommandPalette"
+		bind:title="t('commandPalette.title')"
+		bind:description="t('commandPalette.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText key="commandPalette.intro" />
+		</p>
+		<DocsPreview>
+			<UICommandPalette
+				hrefBy="url"
+				labelBy="title"
+				model:query="query"
+				bind:label="t('commandPalette.label')"
+				bind:results="results.value"
+				bind:status="results.value.length ? 'ready' : 'empty'"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.commandPalette" />
+		<p>
+			<DocsText key="commandPalette.snippets" />
+		</p>
+		<h2 id="accessibility">{t('commandPalette.a11y.title')}</h2>
+		<p>
+			<DocsText key="commandPalette.a11y.intro" />
+		</p>
+	</ComponentPage>
+</template>

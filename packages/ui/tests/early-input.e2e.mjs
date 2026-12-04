@@ -2,11 +2,11 @@
 // JavaScript arrives. What they see has to be what the model has once the page hydrates.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chromium } from 'playwright-core'
 
+import { launchBrowser } from './helpers/browser.mjs'
 import { earlyPage, startForms } from './helpers/forms-app.mjs'
 
-const launch = () => chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
+const launch = () => launchBrowser()
 
 /** A page whose client entry waits until `hydrate`, as with a slow connection; the HTML is already there. */
 async function heldPage(browser, origin, errors) {

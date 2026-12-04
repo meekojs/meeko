@@ -1,0 +1,34 @@
+{
+	"kbd": {
+		"title": "Kbd",
+		"description": "A key or a combination of keys.",
+		"intro": "A key or a combination with the semantics of <code>kbd</code>, to show keyboard shortcuts inside a text, a button or a tooltip. It has the key box of <code>UICommandPalette</code>: a panel of the surface it is on, so it looks right in light, in dark and on colors.",
+		"usage": {
+			"title": "Usage",
+			"press": "Press",
+			"close": "to close the dialog.",
+			"open": "Open the search with",
+			"search": "from any page."
+		},
+		"combination": {
+			"title": "Combinations",
+			"intro": "With <code>keys</code> it paints a <code>kbd</code> that holds one <code>kbd</code> per key, which is the form the HTML specification describes for a combination, and a visual separator between them. <code>separator</code> replaces the <code>+</code> with another text.",
+			"then": "then"
+		},
+		"sizes": {
+			"title": "Size",
+			"intro": "<code>size</code> is <code>sm</code> or <code>md</code> (the default). It is the <code>kbdTheme</code> recipe of <code>@meekojs/ui/theme</code>, and <code>ui</code> adds classes to its <code>base</code>, <code>key</code> and <code>separator</code> slots."
+		},
+		"context": {
+			"title": "In a button and in a tooltip",
+			"intro": "It declares no colors of its own: it reads the panel, the border and the muted text of the surface it is on, so it follows a button, a tooltip or a colored card.",
+			"search": "Search",
+			"trigger": "Save",
+			"save": "Saves the changes"
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "Screen readers read the keys of a combination one after another. The separator is hidden (<code>aria-hidden</code>), so “plus” is not read. A key that is only told apart by a symbol, such as <code>⌘</code>, deserves a nearby text that names it. Showing a shortcut does not activate it: your application is the one that listens."
+		}
+	}
+}
