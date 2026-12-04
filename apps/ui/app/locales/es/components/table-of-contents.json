@@ -1,6 +1,27 @@
 {
 	"tableOfContents": {
 		"title": "TableOfContents",
-		"description": "Índice de la página."
+		"description": "Índice de la página, con la entrada activa marcada al desplazarse.",
+		"intro": "<code>UITableOfContents</code> es el índice de la página: enlaces a los encabezados que funcionan sin JavaScript.",
+		"usage": {
+			"title": "Uso",
+			"text": "Cada entrada lleva el <code>id</code> de un encabezado, su <code>text</code> y su <code>level</code>, de 2 a 4: los niveles 3 y 4 se sangran. Pinta la entrada activa con <code>scroll-target-group</code>, sin script, donde existe. Un <code>IntersectionObserver</code> mínimo mantiene <code>aria-current=\"location\"</code> en todos los navegadores."
+		},
+		"demo": {
+			"label": "Índice de ejemplo",
+			"collapsibleLabel": "Índice plegable de ejemplo"
+		},
+		"layouts": {
+			"title": "Vistas",
+			"text": "Usa <code>layout=\"aside\"</code> (la vista por defecto) en la columna lateral y <code>layout=\"collapsible\"</code>, un <code>details</code>, en la columna de contenido: <page>UIPage</page> muestra cada uno sólo cuando corresponde, y el plegable sólo cuando el lateral se oculta."
+		},
+		"active": {
+			"title": "Entrada activa",
+			"text": "Con <code>active</code> la aplicación fija el <code>id</code> de la entrada activa y se desactiva el seguimiento del scroll. <code>label</code> es a la vez el título y el <code>aria-label</code>. El tipo <code>UITableOfContentsProps</code> se exporta desde <code>@meekojs/ui/runtime</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Es un <code>nav</code> con nombre, así que se distingue de otras navegaciones. La entrada activa lleva <code>aria-current=\"location\"</code> y no sólo color. Los enlaces apuntan a los <code>id</code> de los encabezados: comprueba que existen y que el orden coincide con el de la página."
+		}
 	}
 }

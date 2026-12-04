@@ -1,5 +1,9 @@
 <script lang="ts">
-	const { t } = useI18n()
+	import { breadcrumbEnglishExamples, breadcrumbExamples } from '../../utils/examples/breadcrumb'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const code = i18n.locale === 'en' ? breadcrumbEnglishExamples : breadcrumbExamples
 </script>
 
 <template>
@@ -7,5 +11,43 @@
 		component="UIBreadcrumb"
 		bind:title="t('breadcrumb.title')"
 		bind:description="t('breadcrumb.description')"
-	/>
+		bind:related="[
+			{ href: '/components/page-navigation', label: 'PageNavigation' },
+			{ href: '/components/navigation-tree', label: 'NavigationTree' },
+			{ href: '/components/table-of-contents', label: 'TableOfContents' },
+		]"
+	>
+		<p>
+			<DocsText key="breadcrumb.intro" />
+		</p>
+		<h2 id="usage">{t('breadcrumb.usage.title')}</h2>
+		<p>
+			<DocsText key="breadcrumb.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIBreadcrumb
+				bind:label="t('breadcrumb.demo.label')"
+				bind:items="[
+					{ label: t('breadcrumb.demo.home'), href: '/' },
+					{ label: t('breadcrumb.demo.components'), href: '/components' },
+					{ label: t('breadcrumb.demo.current') },
+				]"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.basic" />
+		<h2 id="routes">{t('breadcrumb.routes.title')}</h2>
+		<p>
+			<DocsText key="breadcrumb.routes.text" />
+		</p>
+		<DocsCode bind:code="code.routes" />
+		<h2 id="current">{t('breadcrumb.current.title')}</h2>
+		<p>
+			<DocsText key="breadcrumb.current.text" />
+		</p>
+		<DocsCode bind:code="code.current" />
+		<h2 id="accessibility">{t('breadcrumb.a11y.title')}</h2>
+		<p>
+			<DocsText key="breadcrumb.a11y.text" />
+		</p>
+	</ComponentPage>
 </template>

@@ -1,6 +1,22 @@
 {
 	"localeSwitcher": {
 		"title": "LocaleSwitcher",
-		"description": "Language switcher."
+		"description": "Language switcher: real links to this page in each language.",
+		"intro": "<code>UILocaleSwitcher</code> is presentation: it receives the targets already computed and reads neither routes nor cookies. To offer another language to the visitor, <suggestion>UILocaleSuggestion</suggestion>.",
+		"usage": {
+			"title": "Usage",
+			"text": "Each language of <code>items</code> carries its <code>code</code>, which goes in <code>hreflang</code> and <code>lang</code> and is the visible text of the switcher; its <code>label</code>, the name of the language in that language; and a target, <code>href</code> or <code>to</code>. <code>current</code> marks the language of the page. With fewer than two languages, the switcher paints nothing."
+		},
+		"demo": {
+			"label": "Sample language"
+		},
+		"routes": {
+			"title": "Routes and @meekojs/i18n",
+			"text": "With <code>to</code> the target goes through the link resolvers and, with <code>@meekojs/i18n</code>, <code>hreflang</code> picks the language of the link. The application computes the targets and stores the choice. The <code>UILocaleSwitcherProps</code> type is exported from <code>@meekojs/ui/runtime</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "It is a <code>nav</code> with <code>aria-label</code> (change it with <code>label</code>) whose links carry <code>hreflang</code> and <code>lang</code>, so a screen reader pronounces each name in its own language. The current language carries <code>aria-current</code>. They are real links, also without JavaScript."
+		}
 	}
 }

@@ -1,5 +1,20 @@
 <script lang="ts">
-	const { t } = useI18n()
+	import { paginationEnglishExamples, paginationExamples } from '../../utils/examples/pagination'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const code = i18n.locale === 'en' ? paginationEnglishExamples : paginationExamples
+
+	const shown = signal(10)
+	const busy = signal(false)
+	const pageNumber = signal(4)
+
+	async function more() {
+		busy.value = true
+		await new Promise((done) => setTimeout(done, 400))
+		shown.value = Math.min(30, shown.value + 10)
+		busy.value = false
+	}
 </script>
 
 <template>
@@ -7,5 +22,60 @@
 		component="UIPagination"
 		bind:title="t('pagination.title')"
 		bind:description="t('pagination.description')"
-	/>
+		bind:related="[
+			{ href: '/components/page-navigation', label: 'PageNavigation' },
+			{ href: '/components/table', label: 'Table' },
+			{ href: '/components/breadcrumb', label: 'Breadcrumb' },
+		]"
+	>
+		<p>
+			<DocsText
+				key="pagination.intro"
+				bind:links="{ pageNavigation: '/components/page-navigation' }"
+			/>
+		</p>
+		<h2 id="load-more">{t('pagination.loadMore.title')}</h2>
+		<p>
+			<DocsText key="pagination.loadMore.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIPagination
+				bind:label="t('pagination.demo.paginationLabel')"
+				bind:shown="shown.value"
+				bind:total="30"
+				bind:hasMore="shown.value < 30"
+				bind:busy="busy.value"
+				on:loadMore="more"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.loadMore" />
+		<DocsCode bind:code="code.moreLink" />
+		<h2 id="numbered">{t('pagination.numbered.title')}</h2>
+		<p>
+			<DocsText key="pagination.numbered.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIPagination
+				edges
+				model:page="pageNumber"
+				bind:label="t('pagination.demo.numberedLabel')"
+				bind:total="137"
+				bind:pageSize="10"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.numbered" />
+		<h2 id="links">{t('pagination.links.title')}</h2>
+		<p>
+			<DocsText key="pagination.links.text" />
+		</p>
+		<DocsCode bind:code="code.link" />
+		<h2 id="events">{t('pagination.events.title')}</h2>
+		<p>
+			<DocsText key="pagination.events.text" />
+		</p>
+		<h2 id="accessibility">{t('pagination.a11y.title')}</h2>
+		<p>
+			<DocsText key="pagination.a11y.text" />
+		</p>
+	</ComponentPage>
 </template>

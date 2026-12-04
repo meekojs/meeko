@@ -1,6 +1,29 @@
 {
 	"breadcrumb": {
 		"title": "Breadcrumb",
-		"description": "Migas de pan."
+		"description": "Migas de pan: la ruta hasta la página actual, del paso más general al último.",
+		"intro": "<code>UIBreadcrumb</code> es una lista ordenada dentro de un <code>nav</code>, de lo más general a la página actual. Los pasos son enlaces reales que funcionan sin hidratar.",
+		"usage": {
+			"title": "Uso",
+			"text": "El último elemento es la página actual, y sin destino es texto. Un paso intermedio lleva <code>href</code> (cualquier URL) o <code>to</code> (una ruta con <code>params</code> y <code>search</code> tipados), además de <code>target</code>, <code>rel</code>, <code>download</code>, <code>hreflang</code>, <code>lang</code> y <code>title</code>."
+		},
+		"demo": {
+			"label": "Migas de ejemplo",
+			"home": "Inicio",
+			"components": "Componentes",
+			"current": "Breadcrumb"
+		},
+		"routes": {
+			"title": "Rutas tipadas",
+			"text": "Con <code>to</code> navega sin recargar, se localiza con <code>@meekojs/i18n</code> y <code>aria-current</code> lo decide la ruta activa."
+		},
+		"current": {
+			"title": "Página actual",
+			"text": "Por defecto lo es el último paso. <code>current</code> en un paso lo marca como la página actual aunque no sea el último, y un paso sin destino se pinta como texto."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Es un <code>nav</code> con <code>aria-label</code> (por defecto, uno traducido; cámbialo con <code>label</code>) y una lista <code>ol</code>, así que un lector de pantalla anuncia cuántos niveles tiene. La página actual lleva <code>aria-current=\"page\"</code>. El tipo <code>UIBreadcrumbProps</code> se exporta desde <code>@meekojs/ui/runtime</code>."
+		}
 	}
 }

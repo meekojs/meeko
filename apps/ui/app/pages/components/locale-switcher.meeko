@@ -1,5 +1,14 @@
 <script lang="ts">
-	const { t } = useI18n()
+	import { localeSwitcherEnglishExamples, localeSwitcherExamples } from '../../utils/examples/locale-switcher'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? localeSwitcherEnglishExamples : localeSwitcherExamples
+	const locales = [
+		{ code: 'es', label: 'Español', href: '/components/locale-switcher', current: locale === 'es' },
+		{ code: 'en', label: 'English', href: '/en/components/locale-switcher', current: locale === 'en' },
+	]
 </script>
 
 <template>
@@ -7,5 +16,37 @@
 		component="UILocaleSwitcher"
 		bind:title="t('localeSwitcher.title')"
 		bind:description="t('localeSwitcher.description')"
-	/>
+		bind:related="[
+			{ href: '/components/locale-suggestion', label: 'LocaleSuggestion' },
+			{ href: '/components/theme-toggle', label: 'ThemeToggle' },
+			{ href: '/components/header', label: 'Header' },
+		]"
+	>
+		<p>
+			<DocsText
+				key="localeSwitcher.intro"
+				bind:links="{ suggestion: '/components/locale-suggestion' }"
+			/>
+		</p>
+		<h2 id="usage">{t('localeSwitcher.usage.title')}</h2>
+		<p>
+			<DocsText key="localeSwitcher.usage.text" />
+		</p>
+		<DocsPreview>
+			<UILocaleSwitcher
+				bind:label="t('localeSwitcher.demo.label')"
+				bind:items="locales"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.basic" />
+		<h2 id="routes">{t('localeSwitcher.routes.title')}</h2>
+		<p>
+			<DocsText key="localeSwitcher.routes.text" />
+		</p>
+		<DocsCode bind:code="code.to" />
+		<h2 id="accessibility">{t('localeSwitcher.a11y.title')}</h2>
+		<p>
+			<DocsText key="localeSwitcher.a11y.text" />
+		</p>
+	</ComponentPage>
 </template>

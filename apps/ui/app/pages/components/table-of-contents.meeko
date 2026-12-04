@@ -1,5 +1,9 @@
 <script lang="ts">
-	const { t } = useI18n()
+	import { tableOfContentsEnglishExamples, tableOfContentsExamples } from '../../utils/examples/table-of-contents'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const code = i18n.locale === 'en' ? tableOfContentsEnglishExamples : tableOfContentsExamples
 </script>
 
 <template>
@@ -7,5 +11,57 @@
 		component="UITableOfContents"
 		bind:title="t('tableOfContents.title')"
 		bind:description="t('tableOfContents.description')"
-	/>
+		bind:related="[
+			{ href: '/components/navigation-tree', label: 'NavigationTree' },
+			{ href: '/components/page', label: 'Page' },
+			{ href: '/components/breadcrumb', label: 'Breadcrumb' },
+		]"
+	>
+		<p>
+			<DocsText key="tableOfContents.intro" />
+		</p>
+		<h2 id="usage">{t('tableOfContents.usage.title')}</h2>
+		<p>
+			<DocsText key="tableOfContents.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UITableOfContents
+				bind:label="t('tableOfContents.demo.label')"
+				bind:entries="[
+					{ id: 'usage', text: t('tableOfContents.usage.title'), level: 2 },
+					{ id: 'layouts', text: t('tableOfContents.layouts.title'), level: 2 },
+					{ id: 'active', text: t('tableOfContents.active.title'), level: 2 },
+					{ id: 'accessibility', text: t('tableOfContents.a11y.title'), level: 2 },
+				]"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.basic" />
+		<h2 id="layouts">{t('tableOfContents.layouts.title')}</h2>
+		<p>
+			<DocsText
+				key="tableOfContents.layouts.text"
+				bind:links="{ page: '/components/page' }"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<UITableOfContents
+				layout="collapsible"
+				bind:label="t('tableOfContents.demo.collapsibleLabel')"
+				bind:entries="[
+					{ id: 'usage', text: t('tableOfContents.usage.title'), level: 2 },
+					{ id: 'layouts', text: t('tableOfContents.layouts.title'), level: 2 },
+				]"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.collapsible" />
+		<h2 id="active">{t('tableOfContents.active.title')}</h2>
+		<p>
+			<DocsText key="tableOfContents.active.text" />
+		</p>
+		<DocsCode bind:code="code.active" />
+		<h2 id="accessibility">{t('tableOfContents.a11y.title')}</h2>
+		<p>
+			<DocsText key="tableOfContents.a11y.text" />
+		</p>
+	</ComponentPage>
 </template>

@@ -1,5 +1,12 @@
 <script lang="ts">
-	const { t } = useI18n()
+	import { tabsEnglishExamples, tabsExamples } from '../../utils/examples/tabs'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const code = i18n.locale === 'en' ? tabsEnglishExamples : tabsExamples
+
+	const tab = signal<'account' | 'team'>('account')
+	const withDisabled = signal<'account' | 'billing' | 'team'>('account')
 </script>
 
 <template>
@@ -7,5 +14,69 @@
 		component="UITabs"
 		bind:title="t('tabs.title')"
 		bind:description="t('tabs.description')"
-	/>
+		bind:related="[
+			{ href: '/components/navigation-tabs', label: 'NavigationTabs' },
+			{ href: '/components/segmented-control', label: 'SegmentedControl' },
+			{ href: '/components/disclosure', label: 'Disclosure' },
+		]"
+	>
+		<p>
+			<DocsText
+				key="tabs.intro"
+				bind:links="{ navigation: '/components/navigation-tabs' }"
+			/>
+		</p>
+		<h2 id="usage">{t('tabs.usage.title')}</h2>
+		<p>
+			<DocsText key="tabs.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UITabs
+				model="tab"
+				bind:label="t('tabs.demo.label')"
+				bind:items="[
+					{ value: 'account', label: t('tabs.demo.account') },
+					{ value: 'team', label: t('tabs.demo.team') },
+				]"
+			>
+				<snippet name="panel-account">{t('tabs.demo.accountPanel')}</snippet>
+				<snippet name="panel-team">{t('tabs.demo.teamPanel')}</snippet>
+			</UITabs>
+		</DocsPreview>
+		<DocsCode bind:code="code.basic" />
+		<h2 id="model">{t('tabs.model.title')}</h2>
+		<p>
+			<DocsText key="tabs.model.text" />
+		</p>
+		<DocsCode bind:code="code.script" />
+		<h2 id="disabled">{t('tabs.disabled.title')}</h2>
+		<p>
+			<DocsText key="tabs.disabled.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UITabs
+				model="withDisabled"
+				bind:label="t('tabs.demo.disabledLabel')"
+				bind:items="[
+					{ value: 'account', label: t('tabs.demo.account') },
+					{ value: 'billing', label: t('tabs.demo.billing'), disabled: true },
+					{ value: 'team', label: t('tabs.demo.team') },
+				]"
+			>
+				<snippet name="panel-account">{t('tabs.demo.accountPanel')}</snippet>
+				<snippet name="panel-billing">{t('tabs.demo.billing')}</snippet>
+				<snippet name="panel-team">{t('tabs.demo.teamPanel')}</snippet>
+			</UITabs>
+		</DocsPreview>
+		<DocsCode bind:code="code.disabled" />
+		<h2 id="snippets">{t('tabs.snippets.title')}</h2>
+		<p>
+			<DocsText key="tabs.snippets.text" />
+		</p>
+		<DocsCode bind:code="code.snippets" />
+		<h2 id="accessibility">{t('tabs.a11y.title')}</h2>
+		<p>
+			<DocsText key="tabs.a11y.text" />
+		</p>
+	</ComponentPage>
 </template>

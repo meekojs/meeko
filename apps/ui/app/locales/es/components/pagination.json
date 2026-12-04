@@ -1,6 +1,31 @@
 {
 	"pagination": {
 		"title": "Pagination",
-		"description": "Paginación numerada."
+		"description": "Paginación con carga de más elementos o con páginas numeradas, en la URL o en el modelo.",
+		"intro": "<code>UIPagination</code> tiene dos modos: contar lo mostrado y cargar más, o numerar las páginas. Para saltar entre la página anterior y la siguiente de un documento, <pageNavigation>UIPageNavigation</pageNavigation>.",
+		"demo": {
+			"paginationLabel": "Paginación de ejemplo",
+			"numberedLabel": "Paginación numerada de ejemplo"
+		},
+		"loadMore": {
+			"title": "Cargar más",
+			"text": "Es el modo por defecto: el recuento de una lista (<code>shown</code> y <code>total</code>, o <code>countText</code> ya formateado) y la acción de cargar más, que se muestra mientras <code>hasMore</code> (por defecto, <code>shown</code> menor que <code>total</code>) y se anuncia ocupada con <code>busy</code>. Sin <code>moreLink</code> emite <code>loadMore</code>; con él es un enlace, que funciona sin JavaScript (un cursor en la URL). <code>loadMoreLabel</code> y <code>loadingLabel</code> cambian sus textos."
+		},
+		"numbered": {
+			"title": "Numerada",
+			"text": "Con <code>pageCount</code> o <code>pageSize</code> pasa al modo numerado: página anterior y siguiente, los números con elipsis y, con <code>edges</code>, la primera y la última. La página actual va en <code>model:page</code>; <code>siblings</code> fija cuántas páginas vecinas se ven a cada lado (una por defecto), <code>disabled</code> deshabilita todo y, con <code>total</code>, <code>pageSize</code> da el número de páginas y el recuento «11–20 de 57»."
+		},
+		"links": {
+			"title": "Páginas como enlaces",
+			"text": "Con <code>pageLink</code>, cada página es un enlace (<code>href</code> o <code>to</code> con <code>params</code> y <code>search</code>) que navega sin JavaScript: la URL guarda el estado. Sin él, son botones que cambian el modelo <code>page</code>."
+		},
+		"events": {
+			"title": "Eventos",
+			"text": "Admite el snippet <code>default</code> y los eventos <code>loadMore</code> y <code>change(page)</code>, éste en el modo numerado. El tipo <code>UIPaginationProps</code> se exporta desde <code>@meekojs/ui/runtime</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Es un <code>nav</code> con <code>aria-label</code> (cámbialo con <code>label</code>) y la página actual lleva <code>aria-current=\"page\"</code>. Mientras <code>busy</code>, la acción o cada página se anuncian ocupadas con <code>aria-disabled</code>, conservan el foco e ignoran los clics, así que el teclado no se pierde durante la carga."
+		}
 	}
 }

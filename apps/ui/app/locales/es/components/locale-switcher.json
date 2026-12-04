@@ -1,6 +1,22 @@
 {
 	"localeSwitcher": {
 		"title": "LocaleSwitcher",
-		"description": "Cambio de idioma."
+		"description": "Selector de idioma: enlaces reales a esta página en cada idioma.",
+		"intro": "<code>UILocaleSwitcher</code> es presentación: recibe los destinos ya calculados y no lee rutas ni cookies. Para ofrecer otro idioma al visitante, <suggestion>UILocaleSuggestion</suggestion>.",
+		"usage": {
+			"title": "Uso",
+			"text": "Cada idioma de <code>items</code> lleva su <code>code</code>, que va en <code>hreflang</code> y <code>lang</code> y es el texto visible del selector; su <code>label</code>, el nombre del idioma en ese idioma; y un destino, <code>href</code> o <code>to</code>. <code>current</code> marca el idioma de la página. Con menos de dos idiomas, el selector no pinta nada."
+		},
+		"demo": {
+			"label": "Idioma de ejemplo"
+		},
+		"routes": {
+			"title": "Rutas y @meekojs/i18n",
+			"text": "Con <code>to</code> el destino pasa por los resolvedores de enlaces y, con <code>@meekojs/i18n</code>, <code>hreflang</code> elige el idioma del enlace. La aplicación calcula los destinos y guarda la elección. El tipo <code>UILocaleSwitcherProps</code> se exporta desde <code>@meekojs/ui/runtime</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Es un <code>nav</code> con <code>aria-label</code> (cámbialo con <code>label</code>) cuyos enlaces llevan <code>hreflang</code> y <code>lang</code>, de modo que un lector de pantalla pronuncia cada nombre en su idioma. El idioma actual lleva <code>aria-current</code>. Son enlaces reales, también sin JavaScript."
+		}
 	}
 }

@@ -1,6 +1,31 @@
 {
 	"pagination": {
 		"title": "Pagination",
-		"description": "Numbered pagination."
+		"description": "Pagination that loads more items or numbers the pages, in the URL or in the model.",
+		"intro": "<code>UIPagination</code> has two modes: count what is shown and load more, or number the pages. To jump between the previous and the next page of a document, <pageNavigation>UIPageNavigation</pageNavigation>.",
+		"demo": {
+			"paginationLabel": "Sample pagination",
+			"numberedLabel": "Sample numbered pagination"
+		},
+		"loadMore": {
+			"title": "Load more",
+			"text": "It is the default mode: the count of a list (<code>shown</code> and <code>total</code>, or an already formatted <code>countText</code>) and the load-more action, which shows while <code>hasMore</code> (by default, <code>shown</code> less than <code>total</code>) and is announced busy with <code>busy</code>. Without <code>moreLink</code> it emits <code>loadMore</code>; with it, it is a link that works without JavaScript (a cursor in the URL). <code>loadMoreLabel</code> and <code>loadingLabel</code> change its texts."
+		},
+		"numbered": {
+			"title": "Numbered",
+			"text": "With <code>pageCount</code> or <code>pageSize</code> it switches to the numbered mode: previous and next page, the numbers with an ellipsis and, with <code>edges</code>, the first and the last. The current page goes in <code>model:page</code>; <code>siblings</code> sets how many neighbouring pages show on each side (one by default), <code>disabled</code> disables everything and, with <code>total</code>, <code>pageSize</code> gives the number of pages and the count \"11–20 of 57\"."
+		},
+		"links": {
+			"title": "Pages as links",
+			"text": "With <code>pageLink</code>, each page is a link (<code>href</code> or <code>to</code> with <code>params</code> and <code>search</code>) that navigates without JavaScript: the URL keeps the state. Without it, they are buttons that change the <code>page</code> model."
+		},
+		"events": {
+			"title": "Events",
+			"text": "It accepts the <code>default</code> snippet and the <code>loadMore</code> and <code>change(page)</code> events, the latter in the numbered mode. The <code>UIPaginationProps</code> type is exported from <code>@meekojs/ui/runtime</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "It is a <code>nav</code> with <code>aria-label</code> (change it with <code>label</code>) and the current page carries <code>aria-current=\"page\"</code>. While <code>busy</code>, the action or each page is announced busy with <code>aria-disabled</code>, keeps the focus and ignores clicks, so the keyboard is not lost during the load."
+		}
 	}
 }

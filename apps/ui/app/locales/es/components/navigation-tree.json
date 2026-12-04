@@ -1,6 +1,35 @@
 {
 	"navigationTree": {
 		"title": "NavigationTree",
-		"description": "Árbol de navegación lateral."
+		"description": "Navegación lateral en grupos plegables, con enlace actual, iconos, código y destacados.",
+		"intro": "<code>UINavigationTree</code> es la navegación lateral de esta guía: grupos de enlaces reales que funcionan sin hidratar. Todo enlace de la lista acepta <code>href</code> (cualquier URL) o <code>to</code> (una ruta con <code>params</code> y <code>search</code> tipados), además de <code>target</code>, <code>rel</code>, <code>download</code>, <code>hreflang</code>, <code>lang</code> y <code>title</code>.",
+		"usage": {
+			"title": "Uso",
+			"text": "Cada grupo se pliega con un <code>details</code> nativo, y en el grupo actual siempre se ve el enlace actual. Un enlace con <code>code</code> se pinta en monoespaciada y en una sola línea; con <code>featured</code> lleva la etiqueta de <code>featuredLabel</code>."
+		},
+		"demo": {
+			"label": "Árbol de ejemplo",
+			"featured": "Destacado",
+			"start": "Primeros pasos",
+			"install": "Instalación",
+			"themes": "Temas",
+			"components": "Componentes"
+		},
+		"current": {
+			"title": "Enlace actual",
+			"text": "Con <code>to</code> navega sin recargar, se localiza con <code>@meekojs/i18n</code> y <code>aria-current=\"page\"</code> lo decide la ruta activa; <code>match: 'prefix'</code> marca también las rutas hijas. Con <code>href</code>, es el actual si coincide con la prop <code>current</code>. <code>aliases</code> añade otras rutas para las que el enlace también es el actual."
+		},
+		"groups": {
+			"title": "Grupos",
+			"text": "Un grupo sin <code>title</code> pinta sus enlaces sueltos y no se pliega. Con <code>open: false</code> empieza cerrado, salvo que contenga el enlace actual; <code>collapsible</code> a <code>false</code> desactiva el plegado de todos. Sin grupos pinta <code>emptyText</code>."
+		},
+		"snippets": {
+			"title": "Snippets",
+			"text": "Admite los snippets <code>item(item, current)</code>, <code>icon(entry)</code> y <code>empty</code>, que sustituyen el contenido de cada enlace, su icono y el mensaje sin grupos. El tipo <code>UINavigationTreeProps</code> se exporta desde <code>@meekojs/ui/runtime</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Es un <code>nav</code> cuyo nombre sale de <code>label</code>; da siempre uno cuando haya más de una navegación en la página. Los grupos son <code>details</code> con <code>summary</code>, así que se operan con teclado sin script. El enlace actual lleva <code>aria-current=\"page\"</code> y el destacado, un texto visible, no sólo color."
+		}
 	}
 }

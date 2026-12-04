@@ -1,6 +1,30 @@
 {
 	"localeSuggestion": {
 		"title": "LocaleSuggestion",
-		"description": "Sugerencia del idioma del navegador."
+		"description": "Aviso flotante que ofrece otro idioma, escrito en ese idioma, sin mover la página.",
+		"intro": "<code>UILocaleSuggestion</code> es presentación, como <switcher>UILocaleSwitcher</switcher>: recibe los destinos ya calculados y no lee rutas ni cookies. El aviso va escrito en el idioma que ofrece y el botón <code>stay</code>, en el actual.",
+		"usage": {
+			"title": "Uso",
+			"text": "<code>items</code> son los idiomas, <code>suggested</code> el código del que se ofrece (por defecto, el primero que no es el actual) y <code>message</code>, <code>goLabel</code> y <code>stayLabel</code> los textos del aviso, del enlace y del botón para quedarse."
+		},
+		"demo": {
+			"show": "Mostrar la sugerencia",
+			"label": "Sugerencia de ejemplo",
+			"message": "This page is also in English.",
+			"go": "Read this page in English",
+			"stay": "Seguir en español"
+		},
+		"application": {
+			"title": "Qué decide la aplicación",
+			"text": "La aplicación decide cuándo pintarlo, tras montar para no desajustar la hidratación, y atiende el evento <code>stay</code>: recordar la elección no es cosa de UI."
+		},
+		"surface": {
+			"title": "Superficie de color",
+			"text": "<code>surface</code> acepta cualquier color CSS (<code>#7c3aed</code>, <code>oklch(…)</code>, <code>var(--marca)</code>): el aviso es un sólido de ese color, con el texto que más contraste le da, y lo que lleva dentro toma colores derivados de él. El tipo <code>UILocaleSuggestionProps</code> se exporta desde <code>@meekojs/ui/runtime</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "El aviso lleva <code>aria-label</code> (por defecto, uno traducido; cámbialo con <code>label</code>) y el enlace <code>hreflang</code> y <code>lang</code>, así que se pronuncia en el idioma que ofrece. No roba el foco ni mueve la página: se puede ignorar, y <code>stay</code> lo descarta con el teclado."
+		}
 	}
 }

@@ -1,5 +1,9 @@
 <script lang="ts">
-	const { t } = useI18n()
+	import { navigationTabsEnglishExamples, navigationTabsExamples } from '../../utils/examples/navigation-tabs'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const code = i18n.locale === 'en' ? navigationTabsEnglishExamples : navigationTabsExamples
 </script>
 
 <template>
@@ -7,5 +11,79 @@
 		component="UINavigationTabs"
 		bind:title="t('navigationTabs.title')"
 		bind:description="t('navigationTabs.description')"
-	/>
+		bind:related="[
+			{ href: '/components/tabs', label: 'Tabs' },
+			{ href: '/components/navigation-tree', label: 'NavigationTree' },
+			{ href: '/components/segmented-control', label: 'SegmentedControl' },
+		]"
+	>
+		<p>
+			<DocsText
+				key="navigationTabs.intro"
+				bind:links="{ tabs: '/components/tabs' }"
+			/>
+		</p>
+		<h2 id="usage">{t('navigationTabs.usage.title')}</h2>
+		<p>
+			<DocsText key="navigationTabs.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UINavigationTabs
+				current="/components/navigation-tabs"
+				bind:label="t('navigationTabs.demo.label')"
+				bind:items="[
+					{ label: t('navigationTabs.demo.navigation'), href: '/components/navigation-tabs' },
+					{ label: t('navigationTabs.demo.tabs'), href: '/components/tabs' },
+				]"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.basic" />
+		<h2 id="routes">{t('navigationTabs.routes.title')}</h2>
+		<p>
+			<DocsText key="navigationTabs.routes.text" />
+		</p>
+		<DocsCode bind:code="code.routes" />
+		<h2 id="badges">{t('navigationTabs.badges.title')}</h2>
+		<p>
+			<DocsText key="navigationTabs.badges.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UINavigationTabs
+				current="/components/navigation-tabs"
+				bind:label="t('navigationTabs.demo.badgesLabel')"
+				bind:items="[
+					{ label: t('navigationTabs.demo.pending'), href: '/components/navigation-tabs', badge: '4', badgeColor: 'warning', badgeDot: true },
+					{ label: t('navigationTabs.demo.done'), href: '/components/tabs', badge: '12', badgeColor: 'success' },
+				]"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.badges" />
+		<h2 id="segmented">{t('navigationTabs.segmented.title')}</h2>
+		<p>
+			<DocsText
+				key="navigationTabs.segmented.text"
+				bind:links="{ radio: '/components/radio-group' }"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<UINavigationTabs
+				layout="segmented"
+				bind:label="t('navigationTabs.demo.rangeLabel')"
+				bind:items="[
+					{ label: t('navigationTabs.demo.week'), href: '#segmented', current: true },
+					{ label: t('navigationTabs.demo.month'), href: '#segmented' },
+				]"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.segmented" />
+		<h2 id="events">{t('navigationTabs.events.title')}</h2>
+		<p>
+			<DocsText key="navigationTabs.events.text" />
+		</p>
+		<DocsCode bind:code="code.select" />
+		<h2 id="accessibility">{t('navigationTabs.a11y.title')}</h2>
+		<p>
+			<DocsText key="navigationTabs.a11y.text" />
+		</p>
+	</ComponentPage>
 </template>
