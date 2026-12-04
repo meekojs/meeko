@@ -26,10 +26,10 @@ test('the appearance playground hydrates, copies its recipe and follows the them
 	const errors = []
 	page.on('pageerror', (error) => errors.push(error.message))
 	const samples = [
-		['buttons', '[class~="tone-primary"][class~="bg-tone-9"]'],
-		['badges', '[class~="tone-info"][class~="bg-tone-9"]'],
-		['forms', '[class~="bg-tone-2"]'],
-		['cards', '[class~="tone-primary"][class~="bg-tone-2"]'],
+		['components/button', '[class~="tone-primary"][class~="bg-tone-9"]'],
+		['components/badge', '[class~="tone-info"][class~="bg-tone-9"]'],
+		['components/input', '[class~="bg-tone-2"]'],
+		['components/card', '[class~="tone-primary"][class~="bg-tone-2"]'],
 	]
 	for (const [route, selector] of samples) {
 		await page.goto(`${origin}/${route}`)
@@ -37,7 +37,7 @@ test('the appearance playground hydrates, copies its recipe and follows the them
 		const background = await sample.evaluate((element) => globalThis.getComputedStyle(element).backgroundColor)
 		assert.notEqual(background, 'rgba(0, 0, 0, 0)', `${route} paints the preview`)
 	}
-	await page.goto(`${origin}/forms`)
+	await page.goto(`${origin}/components/input`)
 	const fields = page.locator('#appearance ~ * input[class~="tone-primary"][class~="text-tone-11"]')
 	assert.equal(await fields.count(), 4)
 	for (const field of await fields.all()) {

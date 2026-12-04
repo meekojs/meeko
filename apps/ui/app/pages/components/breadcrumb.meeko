@@ -28,8 +28,8 @@
 			<UIBreadcrumb
 				bind:label="t('breadcrumb.demo.label')"
 				bind:items="[
-					{ label: t('breadcrumb.demo.home'), href: '/' },
-					{ label: t('breadcrumb.demo.components'), href: '/components' },
+					{ label: t('breadcrumb.demo.home'), to: '/' },
+					{ label: t('breadcrumb.demo.components'), to: '/components' },
 					{ label: t('breadcrumb.demo.current') },
 				]"
 			/>

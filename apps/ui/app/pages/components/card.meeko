@@ -115,13 +115,13 @@
 			</UICard>
 		</div>
 		<div class="docs-grid">
-			<UICard>
+			<UICard class="card-demo-custom">
 				<snippet name="header">
 					<h2>{t('card.demo.header')}</h2>
 				</snippet>
 				<p>{t('card.demo.snippets')}</p>
 			</UICard>
-			<UICard
+			<UICard class="card-demo-minimal"
 				><p>{t('card.demo.minimal')}</p></UICard
 			>
 		</div>

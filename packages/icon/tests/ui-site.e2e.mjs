@@ -40,14 +40,14 @@ test('UIIcon on the UI site: visible in light and dark, accessible label, client
 	})
 
 	// SSR: the icons are in the HTML, without inline styles.
-	const html = await (await fetch(`${origin}/icons`)).text()
+	const html = await (await fetch(`${origin}/components/icon`)).text()
 	const main = /<main[\s\S]*<\/main>/.exec(html)[0]
 	assert.match(main, /<svg[^>]*data-icon="lucide:search"[^>]*>/)
 	assert.match(main, /<svg[^>]*role="img"[^>]*aria-label="Eliminar"[^>]*data-icon="lucide:trash-2"/)
 	assert.doesNotMatch(main.match(/<svg\b[^>]*class="meeko-icon[^>]*>/g).join(''), /style=/)
 
 	// Client navigation from another guide keeps the icons and their attributes.
-	await page.goto(`${origin}/badges`, { waitUntil: 'networkidle' })
+	await page.goto(`${origin}/components/badge`, { waitUntil: 'networkidle' })
 	await page.evaluate(() => {
 		globalThis.iconNavigationMarker = 'kept'
 	})
@@ -104,7 +104,7 @@ test('UIIcon on the UI site: visible in light and dark, accessible label, client
 test('UIIcon gives way to the spinner of a busy UIButton, in an icon-only button too', { timeout: 120_000 }, async (context) => {
 	const { browser, origin } = await startDemo(context)
 	const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
-	await page.goto(`${origin}/buttons`, { waitUntil: 'networkidle' })
+	await page.goto(`${origin}/components/button`, { waitUntil: 'networkidle' })
 	// The icon-only <UIButton> of the states example: its <UIIcon> is a direct child.
 	const button = page.locator('button[aria-label="Eliminar"]:has(> svg.meeko-icon)').first()
 	const paint = () =>

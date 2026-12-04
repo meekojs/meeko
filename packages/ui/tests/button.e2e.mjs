@@ -43,10 +43,10 @@ test('UIButton renders a route, a link or a button with the same look, roles, fo
 	const { browser, origin } = await startDemo(context)
 
 	// SSR: each kind is its element, with only its own attributes.
-	const html = await (await fetch(`${origin}/buttons`)).text()
+	const html = await (await fetch(`${origin}/components/button`)).text()
 	const route = attributes(openingTag(html, 'button-kind-route'))
 	assert.match(openingTag(html, 'button-kind-route'), /^<a\b/)
-	assert.equal(route.href, '/links')
+	assert.equal(route.href, '/components/link')
 	// The three take the default look of Button/theme: solid, primary, md and radius md, and nothing else.
 	assert.equal(route.class, buttonTheme())
 	for (const name of ['data-variant', 'data-size', 'data-shape']) assert.ok(!(name in route), `the route has no ${name}`)
@@ -64,7 +64,7 @@ test('UIButton renders a route, a link or a button with the same look, roles, fo
 	assert.equal(button.class, buttonTheme())
 	for (const name of ['href', 'target', 'rel', 'disabled']) assert.ok(!(name in button), `the button has no ${name}`)
 	// UILink keeps its look with `to` and with `href`.
-	const links = await (await fetch(`${origin}/links`)).text()
+	const links = await (await fetch(`${origin}/components/link`)).text()
 	assert.match(openingTag(links, 'link-route'), /^<a\b/)
 	assert.equal(attributes(openingTag(links, 'link-route')).href, '/installation')
 	assert.equal(attributes(openingTag(links, 'link-route')).class, buttonTheme())
@@ -76,7 +76,7 @@ test('UIButton renders a route, a link or a button with the same look, roles, fo
 	page.on('console', (message) => {
 		if (message.type() === 'error') errors.push(message.text())
 	})
-	await page.goto(`${origin}/buttons`, { waitUntil: 'networkidle' })
+	await page.goto(`${origin}/components/button`, { waitUntil: 'networkidle' })
 	const group = page.locator('#button-kinds')
 
 	// Accessibility: two links and a button, by their names, in the tab order.
@@ -139,7 +139,7 @@ test('UIButton renders a route, a link or a button with the same look, roles, fo
 	})
 	for (const selector of kinds) await page.click(selector)
 	assert.match(await page.locator('#button-kinds-status').innerText(), /3/)
-	assert.equal(new URL(page.url()).pathname, '/buttons')
+	assert.equal(new URL(page.url()).pathname, '/components/button')
 	await page.evaluate(() => globalThis.document.removeEventListener('click', globalThis.__holdLinks, true))
 
 	// The disabled state belongs to the button.
@@ -152,7 +152,7 @@ test('UIButton renders a route, a link or a button with the same look, roles, fo
 		globalThis.__sameDocument = true
 	})
 	await page.click('#button-kind-route')
-	await page.waitForURL(`${origin}/links`)
+	await page.waitForURL(`${origin}/components/link`)
 	await page.locator('#link-route').waitFor()
 	assert.equal(await page.evaluate(() => globalThis.__sameDocument), true)
 	// So does UILink with `to`.

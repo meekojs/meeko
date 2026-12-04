@@ -33,15 +33,15 @@
 					{
 						title: t('navigationTree.demo.start'),
 						items: [
-							{ label: t('navigationTree.demo.install'), href: '/installation' },
-							{ label: t('navigationTree.demo.themes'), href: '/theming', featured: true },
+							{ label: t('navigationTree.demo.install'), to: '/installation' },
+							{ label: t('navigationTree.demo.themes'), to: '/theming', featured: true },
 						],
 					},
 					{
 						title: t('navigationTree.demo.components'),
 						items: [
-							{ label: 'UINavigationTree', href: '/components/navigation-tree', code: true },
-							{ label: 'UINavigationTabs', href: '/components/navigation-tabs', code: true },
+							{ label: 'UINavigationTree', to: '/components/navigation-tree', code: true },
+							{ label: 'UINavigationTabs', to: '/components/navigation-tabs', code: true },
 						],
 					},
 				]"

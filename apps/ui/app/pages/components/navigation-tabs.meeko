@@ -32,8 +32,8 @@
 				current="/components/navigation-tabs"
 				bind:label="t('navigationTabs.demo.label')"
 				bind:items="[
-					{ label: t('navigationTabs.demo.navigation'), href: '/components/navigation-tabs' },
-					{ label: t('navigationTabs.demo.tabs'), href: '/components/tabs' },
+					{ label: t('navigationTabs.demo.navigation'), to: '/components/navigation-tabs' },
+					{ label: t('navigationTabs.demo.tabs'), to: '/components/tabs' },
 				]"
 			/>
 		</DocsPreview>
@@ -52,8 +52,8 @@
 				current="/components/navigation-tabs"
 				bind:label="t('navigationTabs.demo.badgesLabel')"
 				bind:items="[
-					{ label: t('navigationTabs.demo.pending'), href: '/components/navigation-tabs', badge: '4', badgeColor: 'warning', badgeDot: true },
-					{ label: t('navigationTabs.demo.done'), href: '/components/tabs', badge: '12', badgeColor: 'success' },
+					{ label: t('navigationTabs.demo.pending'), to: '/components/navigation-tabs', badge: '4', badgeColor: 'warning', badgeDot: true },
+					{ label: t('navigationTabs.demo.done'), to: '/components/tabs', badge: '12', badgeColor: 'success' },
 				]"
 			/>
 		</DocsPreview>

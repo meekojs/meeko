@@ -1,14 +1,28 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
 import { startDemo } from './helpers/demo.mjs'
+
+/**
+ * Every page of the navigation (guides and one page per component), read from the same literal that builds the sidebar:
+ * a component added there is visited here without touching the test.
+ */
+const navigationSource = readFileSync(new URL('../../../apps/ui/app/utils/navigation.ts', import.meta.url), 'utf8')
+const routes = [...navigationSource.matchAll(/href: '([^']+)'/g)].map((match) => match[1])
+
+test('the navigation lists the guides and one page per component', () => {
+	assert.equal(new Set(routes).size, routes.length, 'no page is listed twice')
+	for (const route of ['/', '/installation', '/theming', '/colors', '/native-elements', '/transitions', '/components']) assert.ok(routes.includes(route), route)
+	assert.equal(routes.filter((route) => route.startsWith('/components/')).length, 57)
+})
 
 test('public UI documentation renders every guide, navigates, copies code and validates forms on mobile', { timeout: 120_000 }, async (context) => {
 	const { browser, origin, output } = await startDemo(context)
 	const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
 	const errors = []
 	page.on('pageerror', (error) => errors.push(error.message))
-	for (const route of ['/', '/installation', '/theming', '/colors', '/components', '/container', '/buttons', '/links', '/badges', '/forms', '/controls', '/select', '/editor', '/cards', '/tables', '/content', '/feedback', '/page', '/navigation', '/modals', '/popover', '/menu', '/overlays', '/app', '/theme-toggle', '/transitions', '/transitions/project']) {
+	for (const route of [...routes, '/transitions/project']) {
 		const response = await page.goto(origin + route)
 		assert.equal(response.status(), 200, route)
 		assert.equal(await page.locator('main h1').count(), 1, route)
@@ -62,8 +76,8 @@ test('public UI documentation renders every guide, navigates, copies code and va
 	await page.goto(origin + '/installation')
 	await page.waitForFunction(() => globalThis.performance.getEntriesByName('meeko-hydration').length > 0)
 	await page.getByRole('button', { name: 'Contenidos', exact: true }).click()
-	await navigation.getByRole('link', { name: 'Field e Input', exact: true }).click()
-	await page.getByRole('heading', { name: 'Field e Input', level: 1 }).waitFor()
+	await navigation.getByRole('link', { name: 'Field', exact: true }).click()
+	await page.getByRole('heading', { name: 'Field', exact: true, level: 1 }).waitFor()
 	assert.equal(await page.locator('dialog:modal').count(), 0)
 	await page.getByRole('button', { name: 'Guardar nombre', exact: true }).click()
 	await page.getByRole('alert').filter({ hasText: 'Escribe un nombre.' }).waitFor()

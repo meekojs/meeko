@@ -26,7 +26,7 @@ const focusedText = (page) => page.evaluate(() => globalThis.document.activeElem
 
 test('UIPopover documents a keyboard menu, a light dialog and a tooltip that never takes the focus', { timeout: 120_000 }, async (context) => {
 	const { browser, origin, output } = await startDemo(context)
-	const { errors, page } = await open(browser, origin, '/popover')
+	const { errors, page } = await open(browser, origin, '/components/popover')
 
 	// 1. Menu with the keyboard: Enter opens it on the first item, the arrows and a letter move, Enter chooses.
 	const trigger = page.getByRole('button', { name: 'Acciones del proyecto', exact: true })
@@ -181,7 +181,7 @@ test('the active row looks the same in UISelect, UICombobox and UICommandPalette
 		})
 	const setTheme = (page, theme) => page.evaluate((value) => globalThis.document.documentElement.setAttribute('data-theme', value), theme)
 	for (const theme of ['light', 'dark']) {
-		const { errors, page } = await open(browser, origin, '/select')
+		const { errors, page } = await open(browser, origin, '/components/select')
 		await setTheme(page, theme)
 		await page.locator('#plan').focus()
 		await page.keyboard.press('Enter')
@@ -189,12 +189,15 @@ test('the active row looks the same in UISelect, UICombobox and UICommandPalette
 		const select = await look(page.locator('[data-meeko-select-list] [role="option"][data-active]'))
 		await page.keyboard.press('Escape')
 
+		await page.goto(origin + '/components/combobox', { waitUntil: 'networkidle' })
+		await page.waitForFunction(() => globalThis.performance.getEntriesByName('meeko-hydration').length > 0)
+		await setTheme(page, theme)
 		await page.getByRole('combobox', { name: 'Temas', exact: true }).click()
 		await page.keyboard.press('ArrowDown')
 		const combobox = await look(page.locator('[data-meeko-select-list] [role="option"][data-active]'))
 		await page.keyboard.press('Escape')
 
-		await page.goto(origin + '/overlays', { waitUntil: 'networkidle' })
+		await page.goto(origin + '/components/command-palette', { waitUntil: 'networkidle' })
 		await page.waitForFunction(() => globalThis.performance.getEntriesByName('meeko-hydration').length > 0)
 		await setTheme(page, theme)
 		await page.locator('button:has(+ dialog > div > input[type="search"][role="combobox"])').first().click()
@@ -216,7 +219,7 @@ test('the active row looks the same in UISelect, UICombobox and UICommandPalette
 
 test('UISelect documents keyboard and mouse choice, search, multiple with max, native form submission and its reset', { timeout: 120_000 }, async (context) => {
 	const { browser, origin, output } = await startDemo(context)
-	const { errors, page } = await open(browser, origin, '/select')
+	const { errors, page } = await open(browser, origin, '/components/select')
 	const sent = page.locator('#select-sent')
 	const initial = await sent.innerText()
 
@@ -344,7 +347,7 @@ test('a closed UISelect or UICombobox sends no options in its HTML and builds th
 	const { browser, origin } = await startDemo(context)
 	// The SSR of a closed list: the listbox that aria-controls names, empty. A page with long lists sent and
 	// hydrated every option of every closed one (hundreds of KB of `role="option"` rows).
-	const html = await (await fetch(origin + '/select')).text()
+	const html = await (await fetch(origin + '/components/select')).text()
 	const controls = /<input[^>]*\bid="topics"[^>]*>/.exec(html)?.[0].match(/aria-controls="([^"]+)"/)?.[1]
 	assert.ok(controls, 'the trigger names its listbox')
 	// Only the hydration markers of the `if` that holds the options.
@@ -358,7 +361,7 @@ test('a closed UISelect or UICombobox sends no options in its HTML and builds th
 	assert.match(html, new RegExp(`<span[^>]*\\bid="${planTrigger.match(/popovertarget="([^"]+)"/)?.[1]}"[^>]*\\bpopover="auto"`), 'popovertarget names the popover of the list')
 	assert.doesNotMatch(html, /<select\b|<option\b|selectedcontent/, 'no native select in the page')
 
-	const { errors, page } = await open(browser, origin, '/select')
+	const { errors, page } = await open(browser, origin, '/components/select')
 	const topics = page.locator('#topics')
 	const list = page.locator('#' + controls)
 	assert.equal(await list.locator('[role="option"]').count(), 0, 'still none after hydration')
@@ -399,7 +402,7 @@ test('a closed UISelect or UICombobox sends no options in its HTML and builds th
 	// Without JavaScript the trigger still opens its popover, which paints nothing while it has no options,
 	// and the form sends the value of the server.
 	const ssr = await browser.newPage({ javaScriptEnabled: false })
-	await ssr.goto(origin + '/select')
+	await ssr.goto(origin + '/components/select')
 	const popover = ssr.locator('#' + (await ssr.locator('#plan').getAttribute('popovertarget')))
 	assert.equal(await popover.evaluate((element) => element.matches(':popover-open')), false)
 	await ssr.locator('#plan').click()
@@ -411,7 +414,7 @@ test('a closed UISelect or UICombobox sends no options in its HTML and builds th
 
 test('UIThemeToggle cycles with the keyboard, moves a radio group with the arrows and works without JavaScript', { timeout: 120_000 }, async (context) => {
 	const { browser, origin, output } = await startDemo(context)
-	const { errors, page } = await open(browser, origin, '/theme-toggle')
+	const { errors, page } = await open(browser, origin, '/components/theme-toggle')
 	const theme = () => page.evaluate(() => globalThis.document.documentElement.dataset.themeChoice)
 	const applied = () => page.evaluate(() => globalThis.document.documentElement.dataset.theme)
 	const cycle = page.locator('#theme-cycle button')
@@ -462,10 +465,10 @@ test('UIThemeToggle cycles with the keyboard, moves a radio group with the arrow
 
 	// 3. Without JavaScript the form posts the choice and the server comes back to the same page.
 	const ssr = await browser.newPage({ javaScriptEnabled: false })
-	await ssr.goto(origin + '/theme-toggle')
+	await ssr.goto(origin + '/components/theme-toggle')
 	await Promise.all([ssr.waitForResponse((response) => response.url().endsWith('/_meeko/theme')), ssr.locator('#theme-select [role=radio]', { hasText: 'Claro' }).click()])
 	await ssr.waitForLoadState()
-	assert.equal(new URL(ssr.url()).pathname, '/theme-toggle', 'the server comes back to the same page')
+	assert.equal(new URL(ssr.url()).pathname, '/components/theme-toggle', 'the server comes back to the same page')
 	assert.equal(await ssr.locator('#theme-select [role=radio][aria-checked=true]').innerText(), 'Claro')
 	assert.equal((await ssr.context().cookies()).find((cookie) => cookie.name === 'meeko-theme')?.value, 'light')
 })

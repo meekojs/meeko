@@ -25,12 +25,12 @@ test('UIIconButton and UIHint render without JavaScript, and they are named, des
 
 	// Without JavaScript: the markup of the server already names the actions and links the routes.
 	const ssr = await browser.newPage({ javaScriptEnabled: false })
-	await ssr.goto(`${origin}/buttons`)
+	await ssr.goto(`${origin}/components/icon-button`)
 	const icons = ssr.locator('#icon-buttons')
 	assert.equal(await icons.getByRole('button', { name: 'Abrir el menú', exact: true }).count(), 1)
-	assert.equal(await icons.getByRole('link', { name: 'Ver enlaces', exact: true }).getAttribute('href'), '/links')
+	assert.equal(await icons.getByRole('link', { name: 'Ver enlaces', exact: true }).getAttribute('href'), '/components/link')
 	assert.equal(await ssr.locator('#icon-button-pin').getAttribute('aria-pressed'), 'false')
-	await ssr.goto(`${origin}/overlays`)
+	await ssr.goto(`${origin}/components/hint`)
 	assert.equal(await ssr.locator('#hint-revenue').getByRole('button', { name: 'Más información', exact: true }).count(), 1)
 	await ssr.close()
 
@@ -41,7 +41,7 @@ test('UIIconButton and UIHint render without JavaScript, and they are named, des
 	page.on('console', (message) => {
 		if (message.type() === 'error') errors.push(message.text())
 	})
-	await page.goto(`${origin}/buttons`, { waitUntil: 'networkidle' })
+	await page.goto(`${origin}/components/icon-button`, { waitUntil: 'networkidle' })
 
 	// The name is the label, and the tooltip that repeats it is not a description as well.
 	assert.deepEqual(await accessible(page, '#icon-button-menu'), { role: 'button', name: 'Abrir el menú', description: '' })
@@ -95,10 +95,10 @@ test('UIIconButton and UIHint render without JavaScript, and they are named, des
 	await page.locator('#icon-buttons').screenshot({ path: output + '/icon-button-light.png' })
 	// A route navigates on the client.
 	await page.locator('#icon-buttons').getByRole('link', { name: 'Ver enlaces', exact: true }).click()
-	await page.waitForURL(`${origin}/links`)
+	await page.waitForURL(`${origin}/components/link`)
 
 	// UIHint, inside a heading and inside a paragraph.
-	await page.goto(`${origin}/overlays`, { waitUntil: 'networkidle' })
+	await page.goto(`${origin}/components/hint`, { waitUntil: 'networkidle' })
 	const revenue = page.locator('#hint-revenue button')
 	const revenueId = await revenue.getAttribute('id')
 	const named = await accessible(page, `[id="${revenueId}"]`)
@@ -136,7 +136,7 @@ test('UIIconButton and UIHint render without JavaScript, and they are named, des
 	})
 	assert.equal(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth), true)
 	await page.locator('#hint-preview').screenshot({ path: output + '/hint-mobile-dark.png' })
-	await page.goto(`${origin}/buttons`, { waitUntil: 'networkidle' })
+	await page.goto(`${origin}/components/icon-button`, { waitUntil: 'networkidle' })
 	await page.evaluate(() => {
 		globalThis.document.documentElement.dataset.theme = 'dark'
 	})
@@ -144,7 +144,7 @@ test('UIIconButton and UIHint render without JavaScript, and they are named, des
 	await page.locator('#icon-button-states-preview').screenshot({ path: output + '/icon-button-mobile-dark.png' })
 
 	// The texts follow the language of the document.
-	await page.goto(`${origin}/en/overlays`, { waitUntil: 'networkidle' })
+	await page.goto(`${origin}/en/components/hint`, { waitUntil: 'networkidle' })
 	assert.equal((await accessible(page, '#hint-revenue button')).name, 'More information')
 	assert.deepEqual(errors, [])
 })

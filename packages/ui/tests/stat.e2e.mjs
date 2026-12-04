@@ -51,9 +51,9 @@ test('UIStat as a key figure and UISparkline: SSR without JavaScript, compact by
 
 	// Without JavaScript: the server already names the change, the trend and the link, and sizes the sparkline.
 	const ssr = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 1280, height: 900 } })
-	await ssr.goto(`${origin}/content`)
+	await ssr.goto(`${origin}/components/stat`)
 	const wide = ssr.locator('#kpi-wide')
-	assert.equal(await wide.getByRole('link', { name: 'Ver detalle: Ingresos', exact: true }).getAttribute('href'), '/tables')
+	assert.equal(await wide.getByRole('link', { name: 'Ver detalle: Ingresos', exact: true }).getAttribute('href'), '/components/table')
 	assert.equal(await wide.getByRole('img', { name: 'Tendencia: mínimo 8,2, máximo 12,4, último 12,4', exact: true }).count(), 1)
 	assert.equal(await wide.locator('.sr-only').first().textContent(), 'Sube 12,5\u00a0%')
 	const before = await layout(ssr, 'kpi-wide', 0)
@@ -66,7 +66,7 @@ test('UIStat as a key figure and UISparkline: SSR without JavaScript, compact by
 	page.on('console', (message) => {
 		if (message.type() === 'error') errors.push(message.text())
 	})
-	await page.goto(`${origin}/content`, { waitUntil: 'networkidle' })
+	await page.goto(`${origin}/components/stat`, { waitUntil: 'networkidle' })
 
 	// Wide (the stat is wider than 20rem): the sparkline goes beside the value, as wide as its token.
 	const large = await layout(page, 'kpi-wide', 0)
@@ -105,7 +105,15 @@ test('UIStat as a key figure and UISparkline: SSR without JavaScript, compact by
 	assert.equal(await page.locator('#kpi-wide .sr-only').nth(2).textContent(), 'Sin cambios')
 
 	// The names that Chromium computes, and the link reached with the keyboard with a visible ring.
-	assert.deepEqual(await accessible(page, '#sparkline-visits svg'), { role: 'image', name: 'Tendencia: mínimo 1200, máximo 1890, último 1890' })
+	// The standalone sparkline has its own page now.
+	const sparkline = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' })
+	sparkline.on('pageerror', (error) => errors.push(error.message))
+	sparkline.on('console', (message) => {
+		if (message.type() === 'error') errors.push(message.text())
+	})
+	await sparkline.goto(`${origin}/components/sparkline`, { waitUntil: 'networkidle' })
+	assert.deepEqual(await accessible(sparkline, '#sparkline-visits svg'), { role: 'image', name: 'Tendencia: mínimo 1200, máximo 1890, último 1890' })
+	await sparkline.close()
 	assert.deepEqual(await accessible(page, '#kpi-compact > dl:nth-child(3) a'), { role: 'link', name: 'Ver las altas' })
 	const link = page.locator('#kpi-wide').getByRole('link', { name: 'Ver detalle: Ingresos' })
 	await link.focus()
@@ -115,10 +123,10 @@ test('UIStat as a key figure and UISparkline: SSR without JavaScript, compact by
 	assert.notEqual(await link.evaluate((element) => globalThis.getComputedStyle(element).outlineStyle), 'none')
 	// A route: the click navigates in the client.
 	await link.click()
-	await page.waitForURL(`${origin}/tables`)
+	await page.waitForURL(`${origin}/components/table`)
 
 	// In a row of flex items that gives it no width, a key figure keeps its intrinsic width instead of collapsing.
-	await page.goto(`${origin}/content`, { waitUntil: 'networkidle' })
+	await page.goto(`${origin}/components/stat`, { waitUntil: 'networkidle' })
 	const flexWidth = await page
 		.locator('#kpi-wide > dl')
 		.first()
@@ -133,21 +141,21 @@ test('UIStat as a key figure and UISparkline: SSR without JavaScript, compact by
 
 	// On a phone, nothing overflows the page.
 	await page.setViewportSize({ width: 390, height: 844 })
-	await page.goto(`${origin}/content`, { waitUntil: 'networkidle' })
+	await page.goto(`${origin}/components/stat`, { waitUntil: 'networkidle' })
 	assert.equal(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth), true)
 	await page.close()
 
 	// Reduced motion: the line does not draw itself.
 	const calm = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' })
-	await calm.goto(`${origin}/content`, { waitUntil: 'networkidle' })
+	await calm.goto(`${origin}/components/stat`, { waitUntil: 'networkidle' })
 	assert.equal((await layout(calm, 'kpi-wide', 0)).animation, 'none')
 	await calm.close()
 
 	// In English, the texts and the numbers of English.
 	const english = await browser.newPage({ viewport: { width: 1280, height: 900 } })
-	await english.goto(`${origin}/en/content`, { waitUntil: 'networkidle' })
+	await english.goto(`${origin}/en/components/stat`, { waitUntil: 'networkidle' })
 	assert.equal(await english.locator('#kpi-wide .sr-only').first().textContent(), 'Up 12.5%')
-	assert.equal(await english.locator('#kpi-wide').getByRole('link', { name: 'View details: Revenue', exact: true }).getAttribute('href'), '/en/tables')
+	assert.equal(await english.locator('#kpi-wide').getByRole('link', { name: 'View details: Revenue', exact: true }).getAttribute('href'), '/en/components/table')
 	assert.equal(await english.locator('#kpi-wide').getByRole('img', { name: 'Trend: minimum 8.2, maximum 12.4, latest 12.4', exact: true }).count(), 1)
 	await english.close()
 

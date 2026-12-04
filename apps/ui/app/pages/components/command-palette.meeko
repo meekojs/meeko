@@ -14,10 +14,10 @@
 
 	const query = signal('')
 	const pages = [
-		{ title: 'UIDrawer', url: '/components/drawer' },
-		{ title: 'UITooltip', url: '/components/tooltip' },
-		{ title: 'UIHint', url: '/components/hint' },
-		{ title: 'UICommandPalette', url: '/components/command-palette' },
+		{ title: 'UIDrawer', url: i18n.localePath('/components/drawer') },
+		{ title: 'UITooltip', url: i18n.localePath('/components/tooltip') },
+		{ title: 'UIHint', url: i18n.localePath('/components/hint') },
+		{ title: 'UICommandPalette', url: i18n.localePath('/components/command-palette') },
 	]
 	const results = computed(() => pages.filter((page) => page.title.toLowerCase().includes(query.value.trim().toLowerCase())))
 </script>

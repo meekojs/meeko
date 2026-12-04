@@ -391,7 +391,7 @@ test('a client page may import the types of a module package listed by name, but
 	await put(root, 'node_modules/acme-plain/index.d.ts', "export interface PlainSize { readonly size: 'sm' | 'md' }\ndeclare const plain: import('@meekojs/meeko/framework').MeekoModule;\nexport default plain;\n")
 	await put(root, 'meeko.config.mjs', 'export default { modules: ["acme-plain"] };\n')
 	const page = (script: string): string => `<script lang="ts">\n${script}\n</script>\n\n<template><p>{label}</p></template>\n`
-	// As apps/ui/app/pages/container.meeko imports UIContainerSize from "@meekojs/ui".
+	// As apps/ui/app/pages/components/container.meeko imports UIContainerSize from "@meekojs/ui".
 	await put(root, 'app/pages/index.meeko', page("import type { PlainSize } from 'acme-plain';\nconst value: PlainSize = { size: 'md' };\nconst label = value.size;"))
 	await buildProject(root, { adapter: 'node' })
 	await put(root, 'app/pages/index.meeko', page("import plain from 'acme-plain';\nconst label = String(plain);"))
