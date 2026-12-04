@@ -1,6 +1,26 @@
 {
 	"alert": {
 		"title": "Alert",
-		"description": "Prominent notice on the page."
+		"description": "Prominent notice on the page.",
+		"intro": "A notice inside the page: <code>variant</code> picks the treatment and <code>color</code>, its meaning. <code>danger</code> uses <code>role=\"alert\"</code>; the others, <code>note</code>. Choose <code>status</code> to announce a change, or <code>none</code> if it is already inside a live region.",
+		"usage": {
+			"title": "Usage"
+		},
+		"infoTitle": "New version",
+		"infoText": "UI 1.8 uses the --ui-* tokens.",
+		"successTitle": "Changes saved",
+		"successText": "They are already published.",
+		"warningTitle": "Translation pending",
+		"warningText": "This page is not in English yet.",
+		"dangerTitle": "Could not publish",
+		"dangerText": "The database is not responding.",
+		"retry": "Retry",
+		"show": "Show the notice again",
+		"snippets": "It accepts the <code>default</code>, <code>icon</code> and <code>actions</code> snippets, and the <code>dismiss</code> event.",
+		"messages": "The default texts are in <code>feedback</code> of <code>ui.messages</code>, per language (see <theming>Theming</theming>). The <code>UIAlertProps</code> type is exported from <code>@meekojs/ui/runtime</code>.",
+		"a11y": {
+			"title": "Accessibility",
+			"text": "A <code>danger</code> notice is announced when it appears with <code>role=\"alert\"</code>; the rest are read as a note. Use <code>status</code> when the notice appears after an action and <code>none</code> when it is already inside a live region, so it is not announced twice. The close button has an accessible name in the language of the document."
+		}
 	}
 }

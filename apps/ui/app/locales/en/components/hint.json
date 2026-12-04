@@ -1,6 +1,23 @@
 {
 	"hint": {
 		"title": "Hint",
-		"description": "Contextual help next to a text."
+		"description": "Contextual help next to a text.",
+		"intro": "An information icon with help in a <tooltip>UITooltip</tooltip>, to place next to a text or inside a heading. It takes the size and color of the text around it, can be reached with the keyboard and is phrasing content. It is a button named with <code>label</code> (“More information” by default, in the language of the document) and described by the help; the help opens with the pointer, with the focus and when pressed.",
+		"usage": {
+			"title": "Usage"
+		},
+		"revenue": "Revenue",
+		"revenueText": "Amount collected, excluding taxes and refunds.",
+		"margin": "Gross margin",
+		"marginLabel": "What the margin is",
+		"marginText": "Revenue minus <em>direct costs</em>",
+		"content": {
+			"title": "Text or content",
+			"text": "With <code>text</code> the help is a plain sentence; for something with formatting, put it in the <code>default</code> snippet and give it its own <code>label</code> when there are several on the page. <code>placement</code> chooses the side where it opens."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "It is a focusable button: it is reached with <kbd>Tab</kbd> and the help opens with the focus, not only with the pointer. The button is named with <code>label</code> and described by the help. Do not hide essential information in a hint: if the user needs it to complete the task, make it visible."
+		}
 	}
 }

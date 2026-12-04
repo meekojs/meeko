@@ -1,6 +1,55 @@
 {
 	"button": {
 		"title": "Button",
-		"description": "Acciones con variantes, tamaños, carga y enlaces."
+		"description": "Acciones con variantes, tamaños, carga y enlaces.",
+		"intro": "<code>UIButton</code> es la acción principal de la interfaz: ejecuta algo, abre una URL o navega a una ruta, y en los tres casos tiene el mismo aspecto. Elige el elemento correcto por ti (<code>button</code>, <code>a</code> o un enlace de Meeko) y comparte receta de tema con <link>UIIconButton</link> y <copy>UICopyButton</copy>.",
+		"usage": {
+			"title": "Uso",
+			"changes": "Cambios en este ejemplo: {count}"
+		},
+		"appearance": {
+			"title": "Apariencia",
+			"intro": "El aspecto combina un tratamiento, <code>variant</code> (<code>solid</code>, <code>soft</code>, <code>surface</code>, <code>outline</code>, <code>subtle</code>, <code>ghost</code> o <code>link</code>), con un color semántico, <code>color</code> (<code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>, <code>warning</code> o <code>danger</code>). Sin ellos es <code>solid</code> y <code>primary</code>. <code>size</code> va de <code>xs</code> a <code>xl</code>, <code>radius</code> de <code>none</code> a <code>full</code>, y <code>width=\"full\"</code> y <code>elevation</code> completan el catálogo. Es la receta <code>buttonTheme</code> de <code>@meekojs/ui/theme</code>: tu <code>class</code> se fusiona con Tailwind Merge y gana a la utilidad de la receta que fija la misma propiedad."
+		},
+		"kinds": {
+			"title": "Ruta, enlace o botón",
+			"intro": "<code>UIButton</code> pinta el elemento que corresponde a lo que hace, con el mismo aspecto: con <code>to</code>, un enlace a una ruta de la aplicación que navega sin recargar; con <code>href</code>, un <code>{anchor}</code> a cualquier URL; sin ninguno, un <code>{button}</code>.",
+			"clicks": "Clics en estos tres: {count}",
+			"errors": "Las combinaciones sin sentido son errores de tipos en <code>meeko check</code> y en el editor: <code>to</code> con <code>href</code>, <code>type</code> o <code>disabled</code> en un enlace, <code>target</code> en un botón, una ruta que no existe o una ruta dinámica sin <code>params</code>. Un enlace no se puede deshabilitar: no tiene un estado nativo y <code>aria-disabled</code> sin quitar <code>href</code> seguiría navegando. Si la acción no está disponible, no pintes el enlace o usa un botón con <code>disabled</code>."
+		},
+		"sizes": {
+			"title": "Tamaños y estados"
+		},
+		"tone": {
+			"title": "Peligro, carga e icono",
+			"intro": "<code>color=\"danger\"</code> marca una acción destructiva, con cualquier variante. <code>loading</code> conserva el texto, añade el spinner, anuncia <code>aria-busy</code> e impide activarla sin quitarle el foco. Con <code>iconOnly</code>, el botón es cuadrado: da siempre su nombre con <code>ariaLabel</code>."
+		},
+		"events": {
+			"title": "Eventos y contenido",
+			"intro": "<code>on:click</code> recibe el evento de ratón en las tres formas; en un enlace, <code>event.preventDefault()</code> cancela la navegación. El snippet <code>default</code> es obligatorio. Para una acción asíncrona, enlaza <code>loading</code> a tu señal.",
+			"link": "Para un enlace con su propia jerarquía visual y los defaults de <code>ui.defaults.link</code>, usa <link>UILink</link>. Para una acción de sólo icono, <icon>UIIconButton</icon>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Es un <code>button</code> o un <code>a</code> nativo, con foco visible y activación con <kbd>Enter</kbd> y <kbd>Espacio</kbd> (sólo <kbd>Enter</kbd> en un enlace). El texto del snippet es su nombre accesible; en un botón de sólo icono, <code>ariaLabel</code> es obligatorio. <code>loading</code> anuncia <code>aria-busy</code> sin quitar el foco y <code>disabled</code> usa el estado nativo del botón. Un enlace nunca se deshabilita."
+		},
+		"demo": {
+			"save": "Guardar cambio",
+			"secondary": "Secundario",
+			"saveShort": "Guardar",
+			"publish": "Publicar",
+			"seeLinks": "Ver enlaces",
+			"action": "Acción",
+			"xs": "Mínimo",
+			"sm": "Pequeño",
+			"md": "Mediano",
+			"lg": "Grande",
+			"xl": "Enorme",
+			"round": "Redondo",
+			"unavailable": "No disponible",
+			"delete": "Eliminar",
+			"revoke": "Revocar",
+			"saving": "Guardando"
+		}
 	}
 }

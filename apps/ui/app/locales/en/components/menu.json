@@ -1,6 +1,58 @@
 {
 	"menu": {
 		"title": "Menu",
-		"description": "Action menu with full keyboard support."
+		"description": "Action menu with full keyboard support.",
+		"intro": "<code>UIMenu</code> is a <popover>UIPopover</popover> with <code>role=\"menu\"</code>: the trigger carries <code>aria-haspopup=\"menu\"</code> and <code>aria-expanded</code>, the list opens in the top layer with the <code>popover</code> attribute, also without JavaScript, and is anchored with CSS. The arrows move through the items, <code>Home</code> and <code>End</code> go to the ends, a letter jumps to the item that starts with it, <code>Esc</code> closes, <code>Tab</code> leaves and the focus returns to the trigger on close.",
+		"actions": {
+			"title": "Actions, links and separators",
+			"intro": "Each item of <code>items</code> is an action, a <code>button</code> that calls <code>onSelect</code>, or a link with <code>href</code> or <code>to</code>, which navigates with MeekoLink. <code>{ separator: true }</code> draws a line between groups, <code>color: 'danger'</code> marks a destructive action and an item with <code>disabled</code> is visible, but the arrows skip it. The <code>select</code> event receives the chosen item.",
+			"trigger": "Project actions",
+			"none": "No action yet.",
+			"chosen": "Chosen: {label}.",
+			"rename": "Rename",
+			"duplicate": "Duplicate",
+			"seePopover": "See in Popover",
+			"archive": "Archive",
+			"delete": "Delete"
+		},
+		"row": {
+			"title": "Row menu",
+			"intro": "Without <code>triggerLabel</code> or a <code>trigger</code> snippet, the trigger is an icon-only button with three dots, named “More actions” in the language of the document. Give it its own name with <code>ariaLabel</code> when there are several on the page.",
+			"none": "No row touched.",
+			"caption": "Files",
+			"file": "File",
+			"actions": "Actions",
+			"actionsOf": "Actions of {name}",
+			"report": "Quarterly report",
+			"budget": "2027 budget",
+			"open": "Open",
+			"download": "Download",
+			"delete": "Delete",
+			"opened": "Opened: {name}.",
+			"downloaded": "Downloaded: {name}.",
+			"deleted": "Deleted: {name}."
+		},
+		"snippets": {
+			"title": "Your own trigger and items",
+			"intro": "The <code>trigger</code> snippet puts its content in the trigger button, and <code>anchor</code> replaces it with your own, as in UIPopover. The <code>item</code> snippet renders the inside of each item of <code>items</code>, and loose content is added at the end of the list: elements with <code>role=\"menuitem\"</code>, which get the same keyboard."
+		},
+		"item": {
+			"title": "Item fields",
+			"props": "Item fields (UIMenuItem)",
+			"route": "route",
+			"label": "Required. Visible text, also used to jump by typing.",
+			"onSelect": "Action when chosen. Excludes href and to.",
+			"href": "Destination of a link; to navigates with MeekoLink, with typed params and search.",
+			"value": "Free identifier, to recognize it in select.",
+			"color": "danger for a destructive action.",
+			"disabled": "Visible but not selectable.",
+			"icon": "Decorative SVG stroke, on a 16 by 16 grid.",
+			"shortcut": "Shortcut shown after the text; the application implements it."
+		},
+		"types": "The <code>select</code> event receives the item, after its <code>onSelect</code>. The <code>UIMenuProps</code>, <code>UIMenuEntry</code>, <code>UIMenuItem</code> and <code>MenuSnippets</code> types are exported from <code>@meekojs/ui/runtime</code>, and <code>ui.defaults.menu</code> accepts <code>class</code> and <code>ui</code>.",
+		"a11y": {
+			"title": "Accessibility",
+			"text": "It follows the WAI-ARIA Menu Button pattern: the trigger announces <code>aria-haspopup</code> and <code>aria-expanded</code>, the list has <code>role=\"menu\"</code> and each item <code>role=\"menuitem\"</code>. Disabled items are announced but cannot be chosen. Each row menu needs its own <code>ariaLabel</code>."
+		}
 	}
 }

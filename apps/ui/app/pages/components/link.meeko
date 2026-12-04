@@ -1,5 +1,15 @@
 <script lang="ts">
-	const { t } = useI18n()
+	import { linkEnglishExamples, linkExamples } from '../../utils/examples/link'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? linkEnglishExamples : linkExamples
+	const related = [
+		{ href: '/components/link-card', label: 'LinkCard' },
+		{ href: '/components/button', label: 'Button' },
+		{ href: '/components/breadcrumb', label: 'Breadcrumb' },
+	] as const
 </script>
 
 <template>
@@ -7,5 +17,39 @@
 		component="UILink"
 		bind:title="t('link.title')"
 		bind:description="t('link.description')"
-	/>
+		bind:related="related"
+	>
+		<p>
+			<DocsText key="link.intro" />
+		</p>
+		<h2 id="usage">{t('link.usage.title')}</h2>
+		<DocsPreview>
+			<UILink
+				id="link-route"
+				to="/installation"
+			>
+				{t('link.usage.installation')}
+			</UILink>
+			<UILink
+				id="link-anchor"
+				variant="outline"
+				color="neutral"
+				bind:href="i18n.localePath('/theming')"
+			>
+				{t('link.usage.customization')}
+			</UILink>
+		</DocsPreview>
+		<DocsCode bind:code="code.link" />
+		<h2 id="content">{t('link.content.title')}</h2>
+		<p>
+			<DocsText
+				key="link.content.text"
+				bind:links="{ button: '/components/button', card: '/components/link-card' }"
+			/>
+		</p>
+		<h2 id="accessibility">{t('link.a11y.title')}</h2>
+		<p>
+			<DocsText key="link.a11y.text" />
+		</p>
+	</ComponentPage>
 </template>

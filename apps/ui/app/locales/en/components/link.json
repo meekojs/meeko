@@ -1,6 +1,20 @@
 {
 	"link": {
 		"title": "Link",
-		"description": "Links to typed routes or external URLs."
+		"description": "Links to typed routes or external URLs.",
+		"intro": "<code>UILink</code> is a text link: with <code>to</code> it navigates to a typed route of the application without reloading, and with <code>href</code> it renders an <code>a</code> to any URL. It shares the look of the actions (<code>variant</code>, <code>color</code>, <code>size</code>) but its visual hierarchy is that of a link, and it takes its defaults from <code>ui.defaults.link</code>.",
+		"usage": {
+			"title": "Usage",
+			"installation": "Installation",
+			"customization": "Customization"
+		},
+		"content": {
+			"title": "Content and events",
+			"text": "<code>UILink</code> requires the <code>default</code> snippet and emits <code>click</code>. For an action that does not navigate, use <button>UIButton</button>; for a whole card that is a link, <card>UILinkCard</card>."
+		},
+		"a11y": {
+			"title": "Accessibility and navigation",
+			"text": "Internal links take part in the Meeko navigation; they keep the middle click, opening in another tab and the fallback without JavaScript. The text of the link must make sense out of its sentence (“Installation”, not “here”). With <code>target=\"_blank\"</code>, warn about the change of context in the text itself."
+		}
 	}
 }

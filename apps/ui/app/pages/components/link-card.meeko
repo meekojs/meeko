@@ -1,5 +1,15 @@
 <script lang="ts">
-	const { t } = useI18n()
+	import { linkCardEnglishExamples, linkCardExamples } from '../../utils/examples/link-card'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? linkCardEnglishExamples : linkCardExamples
+	const related = [
+		{ href: '/components/link', label: 'Link' },
+		{ href: '/components/card', label: 'Card' },
+		{ href: '/components/button', label: 'Button' },
+	] as const
 </script>
 
 <template>
@@ -7,5 +17,30 @@
 		component="UILinkCard"
 		bind:title="t('linkCard.title')"
 		bind:description="t('linkCard.description')"
-	/>
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="linkCard.intro"
+				bind:links="{ link: '/components/link' }"
+			/>
+		</p>
+		<h2 id="usage">{t('linkCard.usage.title')}</h2>
+		<DocsPreview layout="stack">
+			<UILinkCard
+				to="/theming"
+				bind:title="t('linkCard.usage.cardTitle')"
+				bind:description="t('linkCard.usage.cardDescription')"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.linkCard" />
+		<h2 id="content">{t('linkCard.content.title')}</h2>
+		<p>
+			<DocsText key="linkCard.content.text" />
+		</p>
+		<h2 id="accessibility">{t('linkCard.a11y.title')}</h2>
+		<p>
+			<DocsText key="linkCard.a11y.text" />
+		</p>
+	</ComponentPage>
 </template>

@@ -1,5 +1,24 @@
 <script lang="ts">
-	const { t } = useI18n()
+	import { themeToggleEnglishExamples, themeToggleExamples } from '../../utils/examples/theme-toggle'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? themeToggleEnglishExamples : themeToggleExamples
+	const related = [
+		{ href: '/components/locale-switcher', label: 'LocaleSwitcher' },
+		{ href: '/components/header', label: 'Header' },
+		{ href: '/components/icon-button', label: 'IconButton' },
+	] as const
+
+	// The status line of this page; the toggles bring their own texts in the language of the document.
+	const labels: Record<string, string> = { light: t('themeToggle.summary.light'), dark: t('themeToggle.summary.dark'), system: t('themeToggle.summary.system') }
+	const { theme, resolved } = useTheme()
+	const summary = computed(() => {
+		const choice = labels[theme.value] ?? theme.value
+		const applied = labels[resolved.value] ?? resolved.value
+		return theme.value === 'system' ? t('themeToggle.summary.applied', { applied }) : t('themeToggle.summary.choice', { choice })
+	})
 </script>
 
 <template>
@@ -7,5 +26,50 @@
 		component="UIThemeToggle"
 		bind:title="t('themeToggle.title')"
 		bind:description="t('themeToggle.description')"
-	/>
+		bind:related="related"
+	>
+		<p>
+			<DocsText key="themeToggle.intro" />
+		</p>
+		<h2 id="cycle">{t('themeToggle.cycle.title')}</h2>
+		<p>
+			<DocsText key="themeToggle.cycle.intro" />
+		</p>
+		<DocsPreview>
+			<UIThemeToggle id="theme-cycle" />
+			<p
+				class="docs-status"
+				role="status"
+			>
+				{summary.value}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.themeToggle" />
+		<h2 id="select">{t('themeToggle.select.title')}</h2>
+		<p>
+			<DocsText key="themeToggle.select.intro" />
+		</p>
+		<DocsPreview>
+			<UIThemeToggle
+				id="theme-select"
+				mode="select"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.themeToggleSelect" />
+		<h2 id="custom">{t('themeToggle.custom.title')}</h2>
+		<p>
+			<DocsText
+				key="themeToggle.custom.intro"
+				bind:links="{ theming: '/theming' }"
+			/>
+		</p>
+		<DocsCode bind:code="code.themeToggleCustom" />
+		<p>
+			<DocsText key="themeToggle.api.outro" />
+		</p>
+		<h2 id="accessibility">{t('themeToggle.a11y.title')}</h2>
+		<p>
+			<DocsText key="themeToggle.a11y.text" />
+		</p>
+	</ComponentPage>
 </template>

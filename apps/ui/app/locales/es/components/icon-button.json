@@ -1,6 +1,35 @@
 {
 	"iconButton": {
 		"title": "IconButton",
-		"description": "Acción de sólo icono con nombre accesible."
+		"description": "Acción de sólo icono con nombre accesible.",
+		"intro": "Una acción de sólo icono con las tres formas de <button>UIButton</button> (<code>to</code>, <code>href</code> o un botón) y su mismo aspecto (<code>variant</code>, salvo <code>link</code>, <code>color</code>, <code>size</code>, <code>radius</code> y <code>elevation</code>), cuadrada y <code>ghost</code> y <code>neutral</code> por defecto. <code>label</code> es obligatorio: es su nombre accesible y el texto de su tooltip, que no se anuncia otra vez como descripción. El icono es <code>icon</code>, el nombre de un icono del paquete o el trazo de un <code>{path}</code> de 16 por 16, o un <code>{svg}</code> propio en el snippet. Es contenido de frase: vale dentro de un párrafo o de una barra de herramientas.",
+		"usage": {
+			"title": "Uso",
+			"confirmations": "Confirmaciones: {count}"
+		},
+		"states": {
+			"title": "Conmutador, peligro, carga y tamaños",
+			"text": "Con <code>pressed</code>, un botón es un conmutador: pinta <code>aria-pressed</code> y el aspecto de activo. Un enlace no lo admite. <code>tooltip=\"false\"</code> quita el tooltip cuando el contexto ya explica la acción; el nombre sigue siendo <code>label</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Sin texto visible, <code>label</code> es lo único que nombra la acción: dale un verbo concreto («Cerrar», «Eliminar archivo») y no el nombre del icono. El tooltip repite ese texto para quien usa el puntero o el teclado, pero no lo anuncia dos veces. <code>pressed</code> expone el estado con <code>aria-pressed</code>, de modo que la etiqueta no debe cambiar al activarlo."
+		},
+		"demo": {
+			"openMenu": "Abrir el menú",
+			"close": "Cerrar",
+			"confirm": "Confirmar",
+			"languages": "Idiomas",
+			"seeLinks": "Ver enlaces",
+			"delete": "Eliminar",
+			"pin": "Fijar el panel",
+			"remove": "Borrar",
+			"removeAll": "Borrar todo",
+			"saving": "Guardando",
+			"archive": "Archivar (no disponible)",
+			"small": "Pequeño",
+			"large": "Grande",
+			"noTooltip": "Sin tooltip"
+		}
 	}
 }

@@ -1,6 +1,35 @@
 {
 	"iconButton": {
 		"title": "IconButton",
-		"description": "Icon-only action with an accessible name."
+		"description": "Icon-only action with an accessible name.",
+		"intro": "An icon-only action with the three forms of <button>UIButton</button> (<code>to</code>, <code>href</code> or a button) and the same look (<code>variant</code>, but <code>link</code>, <code>color</code>, <code>size</code>, <code>radius</code> and <code>elevation</code>), square and <code>ghost</code> and <code>neutral</code> by default. <code>label</code> is required: it is its accessible name and the text of its tooltip, which is not announced again as a description. The icon is <code>icon</code>, the name of an icon of the package or the stroke of a 16 by 16 <code>{path}</code>, or your own <code>{svg}</code> in the snippet. It is phrasing content: it fits inside a paragraph or a toolbar.",
+		"usage": {
+			"title": "Usage",
+			"confirmations": "Confirmations: {count}"
+		},
+		"states": {
+			"title": "Toggle, danger, loading and sizes",
+			"text": "With <code>pressed</code>, a button is a toggle: it renders <code>aria-pressed</code> and the active look. A link does not take it. <code>tooltip=\"false\"</code> removes the tooltip when the context already explains the action; the name is still <code>label</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "Without visible text, <code>label</code> is the only thing that names the action: give it a concrete verb (“Close”, “Delete file”) rather than the name of the icon. The tooltip repeats that text for pointer and keyboard users, but does not announce it twice. <code>pressed</code> exposes the state with <code>aria-pressed</code>, so the label must not change when it is activated."
+		},
+		"demo": {
+			"openMenu": "Open the menu",
+			"close": "Close",
+			"confirm": "Confirm",
+			"languages": "Languages",
+			"seeLinks": "See links",
+			"delete": "Delete",
+			"pin": "Pin the panel",
+			"remove": "Remove",
+			"removeAll": "Remove all",
+			"saving": "Saving",
+			"archive": "Archive (unavailable)",
+			"small": "Small",
+			"large": "Large",
+			"noTooltip": "No tooltip"
+		}
 	}
 }

@@ -1,6 +1,21 @@
 {
 	"empty": {
 		"title": "Empty",
-		"description": "Empty state with an action."
+		"description": "Empty state with an action.",
+		"intro": "What is shown when there is nothing. <code>inline</code> for a list, <code>panel</code> for a whole view.",
+		"usage": {
+			"title": "Usage"
+		},
+		"demo": {
+			"title": "No projects",
+			"description": "Create the first one to get started.",
+			"create": "Create project",
+			"noMatch": "No filter matches."
+		},
+		"snippets": "It accepts the <code>default</code> and <code>actions</code> snippets. The <code>UIEmptyProps</code> type is exported from <code>@meekojs/ui/runtime</code>, and the default texts are in <code>feedback</code> of <code>ui.messages</code>, per language (see <theming>Theming</theming>).",
+		"a11y": {
+			"title": "Accessibility",
+			"text": "An empty state is normal page content, not an alert: it is not announced. If it appears after filtering or searching, announce the result in a live region of your own. Always offer the action that takes the user out of the empty state, with <code>actions</code>."
+		}
 	}
 }

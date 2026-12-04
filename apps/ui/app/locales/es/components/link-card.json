@@ -1,6 +1,20 @@
 {
 	"linkCard": {
 		"title": "LinkCard",
-		"description": "Tarjeta entera como enlace."
+		"description": "Tarjeta entera como enlace.",
+		"intro": "<code>UILinkCard</code> convierte una tarjeta entera en un enlace: un título, una descripción y, si hace falta, contenido propio. Toda la superficie es el enlace, así que conserva el clic central, abrir en otra pestaña y el fallback sin JavaScript de <link>UILink</link>.",
+		"usage": {
+			"title": "Uso",
+			"cardTitle": "Personaliza tu interfaz",
+			"cardDescription": "Conecta tus colores, radios y tipografía con los tokens de UI."
+		},
+		"content": {
+			"title": "Contenido",
+			"text": "<code>UILinkCard</code> admite contenido adicional con el snippet <code>default</code> opcional. No incluyas enlaces ni botones dentro de una LinkCard: toda la superficie ya es un enlace."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "El enlace se nombra con el título y la descripción, así que ambos deben tener sentido leídos juntos. Como los enlaces anidados no son válidos, el contenido extra debe ser sólo informativo. Para una lista de tarjetas, ponla en una lista <code>ul</code> para que se anuncie su tamaño."
+		}
 	}
 }
