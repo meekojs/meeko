@@ -4,132 +4,115 @@
  * `bg-tone-9 text-tone-contrast not-disabled:hover:bg-tone-10` (theme.css names them) and `color` chooses the class:
  * `tone-primary`, `tone-auto`… The raw hues of Radix have theirs in hues.css (`@meekojs/ui/hues`).
  *
- * A tone points at the pairs that already exist (the steps and the -contrast tokens of tokens.css), so a
- * semantic color keeps the contrast tests/tokens.test.mjs checks. Only `tone-custom` synthesises a scale. A semantic
- * tone reads each step through --ui-adapt-<color>-<step>, which only a colored surface sets, and only for the steps
- * that do not reach their minimum on it (adapted.css, generated): on the page and on the neutral surfaces it is unset,
- * and the tone is its own scale.
+ * A tone is one color, its source (step 9), derived as in palette.css with the --ui-surface of the nearest surface:
+ * on the page and the neutral surfaces it is the palette. Inside a colored surface it takes the
+ * fills, borders and text of the surface (--ui-tone-on-*, surfaces.css) and keeps its hue only on its solid. The
+ * neutral tone is the context itself: its fields, borders and texts.
+ *
+ * A tone that is also a surface on the same element (a card painted with it) cannot mix with the surface it declares:
+ * it paints with the palette of the page, and the elements inside it react to it.
  *
  * main.css imports this sheet in the layer components: a utility of the instance, such as
  * `[--ui-tone-9:…]`, wins over a tone.
  */
 .tone-primary {
-	--ui-tone-1: var(--ui-adapt-primary-1, var(--ui-color-primary-1));
-	--ui-tone-2: var(--ui-adapt-primary-2, var(--ui-color-primary-2));
-	--ui-tone-3: var(--ui-adapt-primary-3, var(--ui-color-primary-3));
-	--ui-tone-4: var(--ui-adapt-primary-4, var(--ui-color-primary-4));
-	--ui-tone-5: var(--ui-adapt-primary-5, var(--ui-color-primary-5));
-	--ui-tone-6: var(--ui-adapt-primary-6, var(--ui-color-primary-6));
-	--ui-tone-7: var(--ui-adapt-primary-7, var(--ui-color-primary-7));
-	--ui-tone-8: var(--ui-adapt-primary-8, var(--ui-color-primary-8));
-	--ui-tone-9: var(--ui-adapt-primary-9, var(--ui-color-primary-9));
-	--ui-tone-10: var(--ui-adapt-primary-10, var(--ui-color-primary-10));
-	--ui-tone-11: var(--ui-adapt-primary-11, var(--ui-color-primary-11));
-	--ui-tone-12: var(--ui-adapt-primary-12, var(--ui-color-primary-12));
-	--ui-tone-contrast: var(--ui-adapt-primary-contrast, var(--ui-color-primary-contrast));
-	--ui-tone-contrast-hover: var(--ui-adapt-primary-contrast-hover, var(--ui-color-primary-contrast-hover));
+	--ui-tone-source: var(--ui-color-primary-9);
 }
 
 .tone-secondary {
-	--ui-tone-1: var(--ui-adapt-secondary-1, var(--ui-color-secondary-1));
-	--ui-tone-2: var(--ui-adapt-secondary-2, var(--ui-color-secondary-2));
-	--ui-tone-3: var(--ui-adapt-secondary-3, var(--ui-color-secondary-3));
-	--ui-tone-4: var(--ui-adapt-secondary-4, var(--ui-color-secondary-4));
-	--ui-tone-5: var(--ui-adapt-secondary-5, var(--ui-color-secondary-5));
-	--ui-tone-6: var(--ui-adapt-secondary-6, var(--ui-color-secondary-6));
-	--ui-tone-7: var(--ui-adapt-secondary-7, var(--ui-color-secondary-7));
-	--ui-tone-8: var(--ui-adapt-secondary-8, var(--ui-color-secondary-8));
-	--ui-tone-9: var(--ui-adapt-secondary-9, var(--ui-color-secondary-9));
-	--ui-tone-10: var(--ui-adapt-secondary-10, var(--ui-color-secondary-10));
-	--ui-tone-11: var(--ui-adapt-secondary-11, var(--ui-color-secondary-11));
-	--ui-tone-12: var(--ui-adapt-secondary-12, var(--ui-color-secondary-12));
-	--ui-tone-contrast: var(--ui-adapt-secondary-contrast, var(--ui-color-secondary-contrast));
-	--ui-tone-contrast-hover: var(--ui-adapt-secondary-contrast-hover, var(--ui-color-secondary-contrast-hover));
-}
-
-.tone-neutral {
-	--ui-tone-1: var(--ui-adapt-neutral-1, var(--ui-color-neutral-1));
-	--ui-tone-2: var(--ui-adapt-neutral-2, var(--ui-color-neutral-2));
-	--ui-tone-3: var(--ui-adapt-neutral-3, var(--ui-color-neutral-3));
-	--ui-tone-4: var(--ui-adapt-neutral-4, var(--ui-color-neutral-4));
-	--ui-tone-5: var(--ui-adapt-neutral-5, var(--ui-color-neutral-5));
-	--ui-tone-6: var(--ui-adapt-neutral-6, var(--ui-color-neutral-6));
-	--ui-tone-7: var(--ui-adapt-neutral-7, var(--ui-color-neutral-7));
-	--ui-tone-8: var(--ui-adapt-neutral-8, var(--ui-color-neutral-8));
-	--ui-tone-9: var(--ui-adapt-neutral-9, var(--ui-color-neutral-9));
-	--ui-tone-10: var(--ui-adapt-neutral-10, var(--ui-color-neutral-10));
-	--ui-tone-11: var(--ui-adapt-neutral-11, var(--ui-color-neutral-11));
-	--ui-tone-12: var(--ui-adapt-neutral-12, var(--ui-color-neutral-12));
-	--ui-tone-contrast: var(--ui-adapt-neutral-contrast, var(--ui-color-neutral-contrast));
-	--ui-tone-contrast-hover: var(--ui-adapt-neutral-contrast-hover, var(--ui-color-neutral-contrast-hover));
+	--ui-tone-source: var(--ui-color-secondary-9);
 }
 
 .tone-success {
-	--ui-tone-1: var(--ui-adapt-success-1, var(--ui-color-success-1));
-	--ui-tone-2: var(--ui-adapt-success-2, var(--ui-color-success-2));
-	--ui-tone-3: var(--ui-adapt-success-3, var(--ui-color-success-3));
-	--ui-tone-4: var(--ui-adapt-success-4, var(--ui-color-success-4));
-	--ui-tone-5: var(--ui-adapt-success-5, var(--ui-color-success-5));
-	--ui-tone-6: var(--ui-adapt-success-6, var(--ui-color-success-6));
-	--ui-tone-7: var(--ui-adapt-success-7, var(--ui-color-success-7));
-	--ui-tone-8: var(--ui-adapt-success-8, var(--ui-color-success-8));
-	--ui-tone-9: var(--ui-adapt-success-9, var(--ui-color-success-9));
-	--ui-tone-10: var(--ui-adapt-success-10, var(--ui-color-success-10));
-	--ui-tone-11: var(--ui-adapt-success-11, var(--ui-color-success-11));
-	--ui-tone-12: var(--ui-adapt-success-12, var(--ui-color-success-12));
-	--ui-tone-contrast: var(--ui-adapt-success-contrast, var(--ui-color-success-contrast));
-	--ui-tone-contrast-hover: var(--ui-adapt-success-contrast-hover, var(--ui-color-success-contrast-hover));
+	--ui-tone-source: var(--ui-color-success-9);
 }
 
 .tone-info {
-	--ui-tone-1: var(--ui-adapt-info-1, var(--ui-color-info-1));
-	--ui-tone-2: var(--ui-adapt-info-2, var(--ui-color-info-2));
-	--ui-tone-3: var(--ui-adapt-info-3, var(--ui-color-info-3));
-	--ui-tone-4: var(--ui-adapt-info-4, var(--ui-color-info-4));
-	--ui-tone-5: var(--ui-adapt-info-5, var(--ui-color-info-5));
-	--ui-tone-6: var(--ui-adapt-info-6, var(--ui-color-info-6));
-	--ui-tone-7: var(--ui-adapt-info-7, var(--ui-color-info-7));
-	--ui-tone-8: var(--ui-adapt-info-8, var(--ui-color-info-8));
-	--ui-tone-9: var(--ui-adapt-info-9, var(--ui-color-info-9));
-	--ui-tone-10: var(--ui-adapt-info-10, var(--ui-color-info-10));
-	--ui-tone-11: var(--ui-adapt-info-11, var(--ui-color-info-11));
-	--ui-tone-12: var(--ui-adapt-info-12, var(--ui-color-info-12));
-	--ui-tone-contrast: var(--ui-adapt-info-contrast, var(--ui-color-info-contrast));
-	--ui-tone-contrast-hover: var(--ui-adapt-info-contrast-hover, var(--ui-color-info-contrast-hover));
+	--ui-tone-source: var(--ui-color-info-9);
 }
 
 .tone-warning {
-	--ui-tone-1: var(--ui-adapt-warning-1, var(--ui-color-warning-1));
-	--ui-tone-2: var(--ui-adapt-warning-2, var(--ui-color-warning-2));
-	--ui-tone-3: var(--ui-adapt-warning-3, var(--ui-color-warning-3));
-	--ui-tone-4: var(--ui-adapt-warning-4, var(--ui-color-warning-4));
-	--ui-tone-5: var(--ui-adapt-warning-5, var(--ui-color-warning-5));
-	--ui-tone-6: var(--ui-adapt-warning-6, var(--ui-color-warning-6));
-	--ui-tone-7: var(--ui-adapt-warning-7, var(--ui-color-warning-7));
-	--ui-tone-8: var(--ui-adapt-warning-8, var(--ui-color-warning-8));
-	--ui-tone-9: var(--ui-adapt-warning-9, var(--ui-color-warning-9));
-	--ui-tone-10: var(--ui-adapt-warning-10, var(--ui-color-warning-10));
-	--ui-tone-11: var(--ui-adapt-warning-11, var(--ui-color-warning-11));
-	--ui-tone-12: var(--ui-adapt-warning-12, var(--ui-color-warning-12));
-	--ui-tone-contrast: var(--ui-adapt-warning-contrast, var(--ui-color-warning-contrast));
-	--ui-tone-contrast-hover: var(--ui-adapt-warning-contrast-hover, var(--ui-color-warning-contrast-hover));
+	--ui-tone-source: var(--ui-color-warning-9);
 }
 
 .tone-danger {
-	--ui-tone-1: var(--ui-adapt-danger-1, var(--ui-color-danger-1));
-	--ui-tone-2: var(--ui-adapt-danger-2, var(--ui-color-danger-2));
-	--ui-tone-3: var(--ui-adapt-danger-3, var(--ui-color-danger-3));
-	--ui-tone-4: var(--ui-adapt-danger-4, var(--ui-color-danger-4));
-	--ui-tone-5: var(--ui-adapt-danger-5, var(--ui-color-danger-5));
-	--ui-tone-6: var(--ui-adapt-danger-6, var(--ui-color-danger-6));
-	--ui-tone-7: var(--ui-adapt-danger-7, var(--ui-color-danger-7));
-	--ui-tone-8: var(--ui-adapt-danger-8, var(--ui-color-danger-8));
-	--ui-tone-9: var(--ui-adapt-danger-9, var(--ui-color-danger-9));
-	--ui-tone-10: var(--ui-adapt-danger-10, var(--ui-color-danger-10));
-	--ui-tone-11: var(--ui-adapt-danger-11, var(--ui-color-danger-11));
-	--ui-tone-12: var(--ui-adapt-danger-12, var(--ui-color-danger-12));
-	--ui-tone-contrast: var(--ui-adapt-danger-contrast, var(--ui-color-danger-contrast));
-	--ui-tone-contrast-hover: var(--ui-adapt-danger-contrast-hover, var(--ui-color-danger-contrast-hover));
+	--ui-tone-source: var(--ui-color-danger-9);
+}
+
+.ui-surface {
+	--ui-tone-source: var(--ui-surface-source);
+}
+
+.tone-primary,
+.tone-secondary,
+.tone-success,
+.tone-info,
+.tone-warning,
+.tone-danger,
+.tone-custom,
+.ui-surface {
+	--ui-tone-1: var(--ui-tone-on-1, oklch(from color-mix(in oklch, oklch(from var(--ui-tone-9) var(--ui-tint-l, l) c h) var(--ui-mix-1), var(--ui-surface)) l calc(c * var(--ui-tint-chroma)) h));
+	--ui-tone-2: var(--ui-tone-on-2, oklch(from color-mix(in oklch, oklch(from var(--ui-tone-9) var(--ui-tint-l, l) c h) var(--ui-mix-2), var(--ui-surface)) l calc(c * var(--ui-tint-chroma)) h));
+	--ui-tone-3: var(--ui-tone-on-3, oklch(from color-mix(in oklch, oklch(from var(--ui-tone-9) var(--ui-tint-l, l) c h) var(--ui-mix-3), var(--ui-surface)) l calc(c * var(--ui-tint-chroma)) h));
+	--ui-tone-4: var(--ui-tone-on-4, oklch(from color-mix(in oklch, oklch(from var(--ui-tone-9) var(--ui-tint-l, l) c h) var(--ui-mix-4), var(--ui-surface)) l calc(c * var(--ui-tint-chroma)) h));
+	--ui-tone-5: var(--ui-tone-on-5, oklch(from color-mix(in oklch, oklch(from var(--ui-tone-9) var(--ui-tint-l, l) c h) var(--ui-mix-5), var(--ui-surface)) l calc(c * var(--ui-tint-chroma)) h));
+	--ui-tone-6: var(--ui-tone-on-6, oklch(from color-mix(in oklch, oklch(from var(--ui-tone-9) var(--ui-tint-l, l) c h) var(--ui-mix-6), var(--ui-surface)) l calc(c * var(--ui-tint-chroma)) h));
+	--ui-tone-7: var(--ui-tone-on-7, oklch(from color-mix(in oklch, oklch(from var(--ui-tone-9) var(--ui-tint-l, l) c h) var(--ui-mix-7), var(--ui-surface)) l calc(c * var(--ui-tint-chroma)) h));
+	--ui-tone-8: var(--ui-tone-on-8, oklch(from color-mix(in oklch, oklch(from var(--ui-tone-9) var(--ui-tint-l, l) c h) var(--ui-mix-8), var(--ui-surface)) l calc(c * var(--ui-tint-chroma)) h));
+	--ui-tone-11: var(--ui-tone-on-11, oklch(from var(--ui-tone-9) var(--ui-text-l-11) min(c, var(--ui-text-c-11, 1)) h));
+	--ui-tone-12: var(--ui-tone-on-12, oklch(from var(--ui-tone-9) var(--ui-text-l-12) min(c, var(--ui-text-c-12, 1)) h));
+	--ui-tone-9: color-mix(in oklab, var(--ui-tone-source, var(--ui-color-primary-9)) var(--ui-solid-9, 100%), var(--ui-foreground));
+	/* The hover of the solid moves away from its text, so the text keeps its contrast. */
+	--ui-tone-10: color-mix(in oklab, var(--ui-tone-9) var(--ui-mix-10), oklch(from var(--ui-tone-contrast) calc(1 - l) 0 0));
+	--ui-tone-contrast: contrast-color(var(--ui-tone-9));
+	--ui-tone-contrast-hover: var(--ui-tone-contrast);
+}
+
+/* A tone on its own surface, or painting one (ui-paint-*, surfaces.css): the palette of the page. */
+:is(.tone-primary, .tone-secondary, .tone-success, .tone-info, .tone-warning, .tone-danger, .tone-custom, .ui-surface):is(.ui-surface, .ui-surface-solid, .ui-surface-soft, .ui-surface-subtle, .ui-paint-solid, .ui-paint-soft, .ui-paint-subtle) {
+	--ui-tone-9: var(--ui-tone-source, var(--ui-color-primary-9));
+	--ui-tone-1: oklch(from color-mix(in oklch, oklch(from var(--ui-tone-9) var(--ui-tint-l, l) c h) var(--ui-mix-1), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-tone-2: oklch(from color-mix(in oklch, oklch(from var(--ui-tone-9) var(--ui-tint-l, l) c h) var(--ui-mix-2), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-tone-3: oklch(from color-mix(in oklch, oklch(from var(--ui-tone-9) var(--ui-tint-l, l) c h) var(--ui-mix-3), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-tone-4: oklch(from color-mix(in oklch, oklch(from var(--ui-tone-9) var(--ui-tint-l, l) c h) var(--ui-mix-4), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-tone-5: oklch(from color-mix(in oklch, oklch(from var(--ui-tone-9) var(--ui-tint-l, l) c h) var(--ui-mix-5), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-tone-6: oklch(from color-mix(in oklch, oklch(from var(--ui-tone-9) var(--ui-tint-l, l) c h) var(--ui-mix-6), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-tone-7: oklch(from color-mix(in oklch, oklch(from var(--ui-tone-9) var(--ui-tint-l, l) c h) var(--ui-mix-7), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-tone-8: oklch(from color-mix(in oklch, oklch(from var(--ui-tone-9) var(--ui-tint-l, l) c h) var(--ui-mix-8), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h);
+	--ui-tone-11: oklch(from var(--ui-tone-9) var(--ui-text-l-11) min(c, var(--ui-text-c-11, 1)) h);
+	--ui-tone-12: oklch(from var(--ui-tone-9) var(--ui-text-l-12) min(c, var(--ui-text-c-12, 1)) h);
+}
+
+/* Neutral is the context: its fields, its borders and its texts, and a solid of gray between its background and text. */
+.tone-neutral {
+	--ui-tone-1: var(--ui-surface);
+	--ui-tone-2: var(--ui-panel);
+	--ui-tone-3: var(--ui-control);
+	--ui-tone-4: var(--ui-control-hover);
+	--ui-tone-5: var(--ui-control-active);
+	--ui-tone-6: var(--ui-border);
+	--ui-tone-7: color-mix(in oklab, var(--ui-border) 50%, var(--ui-border-strong));
+	--ui-tone-8: var(--ui-border-strong);
+	--ui-tone-9: color-mix(in oklab, var(--ui-foreground) var(--ui-mix-neutral-9), var(--ui-surface));
+	--ui-tone-10: color-mix(in oklab, var(--ui-tone-9) var(--ui-mix-10), oklch(from var(--ui-tone-contrast) calc(1 - l) 0 0));
+	--ui-tone-11: var(--ui-foreground-muted);
+	--ui-tone-12: var(--ui-foreground);
+	--ui-tone-contrast: contrast-color(var(--ui-tone-9));
+	--ui-tone-contrast-hover: var(--ui-tone-contrast);
+}
+
+.tone-neutral:is(.ui-surface, .ui-surface-solid, .ui-surface-soft, .ui-surface-subtle, .ui-paint-solid, .ui-paint-soft, .ui-paint-subtle) {
+	--ui-tone-1: var(--ui-color-neutral-1);
+	--ui-tone-2: var(--ui-color-neutral-2);
+	--ui-tone-3: var(--ui-color-neutral-3);
+	--ui-tone-4: var(--ui-color-neutral-4);
+	--ui-tone-5: var(--ui-color-neutral-5);
+	--ui-tone-6: var(--ui-color-neutral-6);
+	--ui-tone-7: var(--ui-color-neutral-7);
+	--ui-tone-8: var(--ui-color-neutral-8);
+	--ui-tone-9: var(--ui-color-neutral-9);
+	--ui-tone-11: var(--ui-color-neutral-11);
+	--ui-tone-12: var(--ui-color-neutral-12);
 }
 
 /* The accent of the context: resolved on the element, so it reads the --ui-accent-* of its nearest surface. */
@@ -148,56 +131,4 @@
 	--ui-tone-12: var(--ui-accent-12);
 	--ui-tone-contrast: var(--ui-accent-contrast);
 	--ui-tone-contrast-hover: var(--ui-accent-contrast-hover);
-}
-
-/*
- * A scale from any color: --ui-tone-source (or, on a custom surface, --ui-surface-source) is step 9. The steps 1-8
- * mix it with the background of the theme (surface-1: white or black) and 10-12 with its text (surface-12), so they
- * follow the theme without a rule of their own. The mixes are an approximation of a Radix scale: they do not
- * guarantee its contrasts. The text on the solid is contrast-color() where the browser has it. With relative color
- * and pow(), white or black by the relative luminance of WCAG 2 of the source, with the sRGB curve taken as a power
- * of 2.2: under 0.1791, where black and white reach the same contrast (4.58:1), white. The power is an
- * approximation: it can choose the other color only for a source within about 0.003 of that luminance, where both
- * reach about 4.5:1, so it does not guarantee WCAG. Without either, --ui-surface-foreground or black.
- */
-.tone-custom,
-.ui-surface {
-	--ui-tone-1: color-mix(in oklab, var(--ui-tone-source, var(--ui-color-primary-9)) 4%, var(--ui-color-surface-1));
-	--ui-tone-2: color-mix(in oklab, var(--ui-tone-source, var(--ui-color-primary-9)) 8%, var(--ui-color-surface-1));
-	--ui-tone-3: color-mix(in oklab, var(--ui-tone-source, var(--ui-color-primary-9)) 13%, var(--ui-color-surface-1));
-	--ui-tone-4: color-mix(in oklab, var(--ui-tone-source, var(--ui-color-primary-9)) 19%, var(--ui-color-surface-1));
-	--ui-tone-5: color-mix(in oklab, var(--ui-tone-source, var(--ui-color-primary-9)) 26%, var(--ui-color-surface-1));
-	--ui-tone-6: color-mix(in oklab, var(--ui-tone-source, var(--ui-color-primary-9)) 34%, var(--ui-color-surface-1));
-	--ui-tone-7: color-mix(in oklab, var(--ui-tone-source, var(--ui-color-primary-9)) 45%, var(--ui-color-surface-1));
-	--ui-tone-8: color-mix(in oklab, var(--ui-tone-source, var(--ui-color-primary-9)) 60%, var(--ui-color-surface-1));
-	--ui-tone-9: var(--ui-tone-source, var(--ui-color-primary-9));
-	--ui-tone-10: color-mix(in oklab, var(--ui-tone-9) 88%, var(--ui-color-surface-12));
-	--ui-tone-11: color-mix(in oklab, var(--ui-tone-9) 62%, var(--ui-color-surface-12));
-	--ui-tone-12: color-mix(in oklab, var(--ui-tone-9) 28%, var(--ui-color-surface-12));
-	/* Without relative color nor contrast-color(): the foreground the author gives, or black. */
-	--ui-tone-contrast: var(--ui-surface-foreground, black);
-	--ui-tone-contrast-hover: var(--ui-surface-foreground, black);
-}
-
-.ui-surface {
-	--ui-tone-source: var(--ui-surface-source);
-}
-
-@supports (color: color(from red srgb calc(pow(r, 2.2)) g b)) {
-	.tone-custom,
-	.ui-surface {
-		/* The luminance of step 9 and of step 10, in the red channel. */
-		--ui-tone-luminance: color(from var(--ui-tone-9) srgb calc(0.2126 * pow(clamp(0, r, 1), 2.2) + 0.7152 * pow(clamp(0, g, 1), 2.2) + 0.0722 * pow(clamp(0, b, 1), 2.2)) 0 0);
-		--ui-tone-luminance-hover: color(from var(--ui-tone-10) srgb calc(0.2126 * pow(clamp(0, r, 1), 2.2) + 0.7152 * pow(clamp(0, g, 1), 2.2) + 0.0722 * pow(clamp(0, b, 1), 2.2)) 0 0);
-		--ui-tone-contrast: color(from var(--ui-tone-luminance) srgb clamp(0, (0.1791 - r) * 10000, 1) clamp(0, (0.1791 - r) * 10000, 1) clamp(0, (0.1791 - r) * 10000, 1));
-		--ui-tone-contrast-hover: color(from var(--ui-tone-luminance-hover) srgb clamp(0, (0.1791 - r) * 10000, 1) clamp(0, (0.1791 - r) * 10000, 1) clamp(0, (0.1791 - r) * 10000, 1));
-	}
-}
-
-@supports (color: contrast-color(red)) {
-	.tone-custom,
-	.ui-surface {
-		--ui-tone-contrast: contrast-color(var(--ui-tone-9));
-		--ui-tone-contrast-hover: contrast-color(var(--ui-tone-10));
-	}
 }

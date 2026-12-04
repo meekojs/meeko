@@ -36,7 +36,7 @@
 	}))
 	const classes = computed(() => copyButtonTheme(choice.value))
 	// The result of a copy turns the button into the tone of the result (`success` or `danger`), as the button of a code
-	// block does: text, border and fill are of one color that the surface adapts together, so the text keeps its
+	// block does: text, border and fill are of one tone that follows the surface, so the text keeps its
 	// contrast on its own fill. On a solid the text keeps the color of the solid.
 	const resultTone = computed(() => (choice.value.variant === 'solid' ? undefined : state.value === 'copied' ? 'tone-success' : state.value === 'failed' ? 'tone-danger' : undefined))
 	const base = computed(() => classes.value.base({ class: [ready.value ? undefined : copyButtonWaiting, resultTone.value, theme.ui.base, theme.class] }))

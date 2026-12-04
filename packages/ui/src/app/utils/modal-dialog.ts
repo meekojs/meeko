@@ -42,7 +42,7 @@ function releaseBackdrop(element: HTMLDialogElement): void {
 
 /**
  * Controlador DOM montado sólo en navegador. El `<dialog>` nativo gestiona foco, inert y capa superior,
- * `closedby` el cierre con Esc o clic fuera y `modal.css` la entrada; aquí quedan el modelo, la salida
+ * `closedby` el cierre con Esc o clic fuera y `Modal/theme.ts` la entrada con `@starting-style`; aquí quedan el modelo, la salida
  * con View Transition, el motivo de `dismiss`, el clic fuera donde `closedby` no llega y el fondo apilado.
  */
 export function mountModalDialog(element: HTMLDialogElement, open: Signal<boolean>, options: ModalDialogOptions, dismiss: (reason: ModalDismissReason) => void): { close(): Promise<void>; closeNow(): void; dispose(): void } {

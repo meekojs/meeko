@@ -84,8 +84,8 @@ export const statTheme = defineTheme({
 		},
 		/**
 		 * Good, bad or neither: the direction of the change against the one that is good. The good and the bad are step 11
-		 * of their tone (`tone-success`, `tone-danger`): on the page and on a neutral surface, as it is; on a colored
-		 * surface, adapted to it (styles/adapted.css), a green or a red that reaches 4.5:1 there. The arrow, the sign and
+		 * of their tone (`tone-success`, `tone-danger`): on the page and on a neutral surface, green or red; on a colored
+		 * surface, the text of that surface (styles/tones.css), which reaches 4.5:1 there. The arrow, the sign and
 		 * the sentence for screen readers tell the direction too. The neutral one is the text.
 		 */
 		color: {

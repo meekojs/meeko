@@ -142,9 +142,20 @@ test('useModal().confirm() resolves true only when accepted, false on Cancel, Es
 			globalThis.document.body.append(probe)
 			const color = globalThis.getComputedStyle(probe).backgroundColor
 			probe.remove()
-			return [globalThis.getComputedStyle(button).backgroundColor, color]
+			// The color painted, in sRGB channels: a tone may compute it with color-mix(), which the browser writes as oklab().
+			const painted = (value) => {
+				const context = globalThis.document.createElement('canvas').getContext('2d')
+				context.fillStyle = value
+				context.fillRect(0, 0, 1, 1)
+				return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)]
+			}
+			return [painted(globalThis.getComputedStyle(button).backgroundColor), painted(color)]
 		})
-	assert.equal(danger, solid)
+	// The same color, give or take the rounding of each channel.
+	assert.ok(
+		danger.every((channel, index) => Math.abs(channel - solid[index]) <= 1),
+		`${danger} is not ${solid}`,
+	)
 	// Esc resolves false.
 	await page.keyboard.press('Escape')
 	await closed()

@@ -261,10 +261,9 @@ export interface UIDefaults {
  * Sustituciones de los tokens `--ui-*` para una aplicación; admiten valores CSS o referencias a sus
  * variables. `packages/ui/DESIGN.md` explica cada token.
  *
- * Un color de marca literal (hex, `rgb()`, `hsl()` u `oklch()`) en `primary`, `secondary`, `success`, `info`,
- * `warning` o `danger` genera, al cargar la configuración, la escala completa de ese color en claro y en oscuro (su
- * paso 9 es el color dado) y sus colores adaptados a cada superficie de color. Un `var(…)` u otro valor sólo
- * sustituye los pasos que nombra cada token, como antes, y ese color deja de adaptarse a las superficies.
+ * Un color de marca (`primary`, `secondary`, `success`, `info`, `warning` o `danger`) es el paso 9 de su escala, en
+ * los dos temas: el resto de pasos y su texto se derivan de él en el navegador (`styles/palette.css`), así que un
+ * literal, un `var(…)` o cualquier color CSS cambian la escala entera.
  *
  * @example
  * ```ts
