@@ -1,0 +1,45 @@
+<script lang="ts">
+	// <UIAttachmentGroup>: the list of <UIAttachment>, a <ul role="list"> (Safari drops the list of a styled one without it).
+	// Its attachments are <li>: each one takes `as="li"`, because what a component puts in a snippet is created where the page
+	// declares it, not inside the group. With `layout="scroll"` the list is a row inside a horizontal <UIScrollArea>.
+	import { computed } from '@meekojs/meeko'
+
+	import type { UIAttachmentGroupProps } from './types'
+
+	import { uiTheme } from '../../../utils/defaults'
+	import * as ScrollArea from '../../ScrollArea/Index.meeko'
+	import { attachmentGroupTheme } from './theme'
+
+	const { layout, ui: ownUi, class: ownClass, ...rest } = defineProps<UIAttachmentGroupProps>()
+
+	const theme = uiTheme('attachmentGroup', () => ({ class: ownClass, ui: ownUi }))
+
+	const snippets = defineSnippets<{ default: [] }>()
+
+	const mode = computed(() => layout ?? theme.defaults?.layout ?? 'list')
+	const classes = computed(() => attachmentGroupTheme({ layout: mode.value }))
+</script>
+
+<template>
+	<ScrollArea
+		if:when="mode.value === 'scroll'"
+		orientation="horizontal"
+		bind:class="classes.value.scroller({ class: theme.ui.scroller })"
+	>
+		<ul
+			role="list"
+			bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
+			bind="rest"
+		>
+			<render snippet="snippets.default" />
+		</ul>
+	</ScrollArea>
+	<ul
+		if:when="mode.value !== 'scroll'"
+		role="list"
+		bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
+		bind="rest"
+	>
+		<render snippet="snippets.default" />
+	</ul>
+</template>

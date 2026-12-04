@@ -510,6 +510,136 @@ export interface UIMessages {
 		/** Nombre del botón que despliega la barra, si no se pasa `expandLabel`. */
 		readonly expand: string
 	}
+	/**
+	 * `<UIBubble collapsible>`.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly bubble: {
+		/** Texto del botón que despliega un contenido plegado, si no se pasa `moreLabel`. */
+		readonly more: string
+		/** Texto del botón que lo vuelve a plegar, si no se pasa `lessLabel`. */
+		readonly less: string
+	}
+	/**
+	 * `<UIMessage status>`: el estado de entrega que se escribe en el pie.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly message: {
+		/** Se está enviando. */
+		readonly sending: string
+		/** Enviado. */
+		readonly sent: string
+		/** Entregado. */
+		readonly delivered: string
+		/** Leído. */
+		readonly read: string
+		/** No se pudo enviar. */
+		readonly failed: string
+	}
+	/**
+	 * `<UIAttachment>`.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly attachment: {
+		/** Nombre accesible del botón de quitar; `{name}` es el nombre del archivo. */
+		readonly remove: string
+		/** Nombre accesible del botón de reintentar la subida; `{name}` es el nombre del archivo. */
+		readonly retry: string
+		/** Nombre accesible del enlace de descarga; `{name}` es el nombre del archivo. */
+		readonly download: string
+		/** Texto de estado mientras se sube, sin avance conocido. */
+		readonly uploading: string
+		/** Texto de estado mientras se sube; `{progress}` es el avance (`45 %`). */
+		readonly uploadingProgress: string
+		/** Nombre accesible de la barra de progreso de la subida; `{name}` es el nombre del archivo. */
+		readonly uploadingName: string
+		/** Texto de estado mientras se procesa. */
+		readonly processing: string
+		/** Texto de estado de un archivo subido. */
+		readonly done: string
+		/** Texto de un fallo, si no se pasa `error`. */
+		readonly failed: string
+		/** Anuncio de que ha terminado la subida; `{name}` es el nombre del archivo. */
+		readonly doneAnnouncement: string
+		/** Anuncio de que ha fallado la subida; `{name}` es el nombre del archivo. */
+		readonly failedAnnouncement: string
+	}
+	/**
+	 * `<UITrace>`.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly trace: {
+		/** `aria-label` de la lista de pasos si no se pasa `label`. */
+		readonly label: string
+		/** Texto accesible de un paso pendiente. */
+		readonly pending: string
+		/** Texto accesible de un paso en curso. */
+		readonly running: string
+		/** Texto accesible de un paso completado. */
+		readonly done: string
+		/** Texto accesible de un paso con error. */
+		readonly error: string
+		/** Resumen de la región de estado con un paso en curso; `{title}`, `{current}` y `{total}`. */
+		readonly summaryRunning: string
+		/** Resumen de la región de estado cuando un paso falla; `{title}` es su título. */
+		readonly summaryError: string
+		/** Resumen de la región de estado cuando todos los pasos terminan; `{total}` es cuántos hay. */
+		readonly summaryDone: string
+		/** Nombre accesible del botón que abre el destino de un paso con detalle; `{title}` es su título. */
+		readonly open: string
+	}
+	/**
+	 * `<UIMessageScroller>`.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly messageScroller: {
+		/** `aria-label` del registro si no se pasa `label`. */
+		readonly label: string
+		/** Nombre accesible del botón que lleva al último mensaje. */
+		readonly toEnd: string
+		/** Nombre accesible de ese botón cuando hay mensajes nuevos; `{count}` es cuántos. */
+		readonly toEndNew: string
+		/** Nombre del indicador que se muestra mientras se carga el historial. */
+		readonly loading: string
+	}
+	/**
+	 * `<UIQuestionnaire>`.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly questionnaire: {
+		/** `aria-label` del formulario si no se pasa `label`. */
+		readonly label: string
+		/** Texto del progreso, también el anuncio de cada pregunta nueva; `{current}` es su número y `{total}`, cuántas hay. */
+		readonly progress: string
+		/** Nombre accesible de la barra de progreso. */
+		readonly progressLabel: string
+		/** Botón que vuelve a la pregunta anterior. */
+		readonly previous: string
+		/** Botón que avanza a la pregunta siguiente. */
+		readonly next: string
+		/** Botón que salta una pregunta saltable sin responderla. */
+		readonly skip: string
+		/** Botón que envía las respuestas. */
+		readonly submit: string
+		/** Error de una pregunta obligatoria sin responder. */
+		readonly required: string
+		/** Marca de una pregunta que se puede dejar sin responder. */
+		readonly optional: string
+		/** Título del resumen final. */
+		readonly summary: string
+		/** Texto de una pregunta sin respuesta en el resumen. */
+		readonly unanswered: string
+		/** Texto del botón del resumen que vuelve a una pregunta. */
+		readonly edit: string
+		/** Nombre accesible de ese botón; empieza por el texto visible y `{question}` es el título de la pregunta. */
+		readonly editQuestion: string
+	}
 }
 
 /**

@@ -1,0 +1,46 @@
+{
+	"messageScroller": {
+		"title": "MessageScroller",
+		"description": "The scroll box of a conversation: it follows new messages, loads history and jumps to a message.",
+		"intro": "The scrolling container of a chat or an activity log: a named <code>role=\"log\"</code> that announces new messages. If the reader was at the end, it stays at the end when messages arrive or a reply that is being written grows; if they scrolled up to read, it does not move them and offers a «Scroll to latest» button with a count of what has arrived. At the top it asks for more history without moving what they are reading. It does not know what a message is: it paints what you give it, with your own markup or with other UI components.",
+		"types": "The types <code>UIMessageScrollerProps</code>, <code>MessageScrollerSnippets</code>, <code>MessageScrollerExposed</code> and <code>MessageScrollerJumpOptions</code> are exported from <code>@meekojs/ui/runtime</code>, and the recipe <code>messageScrollerTheme</code> from <code>@meekojs/ui/theme</code>; <code>ui</code> adds classes to its slots: <code>base</code>, <code>scroller</code>, <code>list</code>, <code>sentinel</code>, <code>controls</code>, <code>button</code>, <code>count</code>, <code>loading</code> and <code>indicator</code>. The texts are in <code>messageScroller</code> of <code>ui.messages</code>.",
+		"usage": {
+			"title": "Usage",
+			"text": "<code>items</code> are the messages and the <code>item</code> snippet paints each one; <code>by</code> says which property is its key (<code>id</code> by default) and sets it as <code>data-message-id</code>. Without <code>items</code>, the direct children of the default snippet are the messages. It needs a height (<code>class=\"h-72\"</code>, <code>maxHeight</code> or the one of its container). Try scrolling up a little in the conversation and pressing «Send message»: it does not move you and the button counts what is new. With «Reply» a reply grows word by word: if you are at the end, it follows it. <code>model:atEnd</code> is <code>true</code> while the reader is at the end."
+		},
+		"history": {
+			"title": "Loading history",
+			"text": "When the reader reaches the top it emits <code>top</code> (with an <code>IntersectionObserver</code> on a mark at the start of the list). Whoever listens asks for the old messages with <code>loading</code> set to <code>true</code>, puts them at the start of <code>items</code> and, when there are no more, sets <code>hasMore</code> to <code>false</code>. The position does not jump: the message that was being read stays where it was. While <code>loading</code> is on, the <code>aria-live</code> of the log is off, so that screen readers do not read the history as news."
+		},
+		"jump": {
+			"title": "Jumping to a message",
+			"text": "Through a <code>ref:</code>, <code>scrollToMessage(id)</code> brings the message to the center of the box (without scrolling the page), highlights it for a moment with <code>--ui-selected</code> and gives it focus; it returns <code>false</code> if it is not there. It is for a link to a reply or for search results. <code>scrollToEnd()</code> and <code>scrollToStart()</code> do the same with the ends."
+		},
+		"position": {
+			"title": "Where it starts",
+			"text": "<code>position=\"end\"</code> (the default) starts at the last message, and <code>\"start\"</code> at the first, like a log that is read from top to bottom. In both, if the reader is at the end, it follows what arrives."
+		},
+		"platform": {
+			"title": "Without JavaScript",
+			"text": "With <code>position=\"end\"</code> the box is a <code>flex-direction: column-reverse</code> container with a single child, the list: the browser makes the end the origin of the scroll, so the HTML from the server is already at the last message, a short conversation sits at the bottom and what is added at the top does not move what is read. The order of the document is still the one of the conversation, oldest to newest, because the list keeps <code>column</code>. The script adds what CSS does not know: following the reader who is at the end (<code>ResizeObserver</code>), the button, the counter, the history and, if the browser does not anchor the scroll, the correction of the position. The margins come from the tokens."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "It is a <code>role=\"log\"</code> with <code>aria-label</code> (<code>label</code>, or <code>labelledBy</code>) and <code>aria-live=\"polite\"</code>: messages that are added are announced without interrupting, and the old ones that load at the top are not. It is in the tab order (<code>tabindex=\"0\"</code>) so the keyboard scrolls it with the arrows, <kbd>Page Up</kbd>, <kbd>Page Down</kbd>, <kbd>Home</kbd> and <kbd>End</kbd>. The «Scroll to latest» button is a <code>UIIconButton</code> with its name (and the number of new messages); after pressing it, the focus stays in the log. The message that is jumped to gets the focus, and with «reduce motion» the scrolling is instant."
+		},
+		"demo": {
+			"label": "Example conversation",
+			"message": "Message number {number} of the conversation.",
+			"sent": "Message sent ({number}).",
+			"reply": "Sure: the log follows the reply while it grows if you are at the end, and if you scrolled up to read, it stays still and tells you something is new with the button below.",
+			"me": "Me",
+			"other": "Assistant",
+			"send": "Send message",
+			"stream": "Reply",
+			"atEnd": "At the end",
+			"reading": "Reading above",
+			"jumpTo": "Go to message {number}",
+			"missing": "That message does not exist"
+		}
+	}
+}

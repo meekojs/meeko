@@ -1,0 +1,147 @@
+<script lang="ts">
+	import { bubbleEnglishExamples as englishExamples, bubbleExamples as examples } from '../../utils/examples/bubble'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const related = [
+		{ href: '/components/message', label: 'Message' },
+		{ href: '/components/marker', label: 'Marker' },
+		{ href: '/components/prose', label: 'Prose' },
+		{ href: '/components/badge', label: 'Badge' },
+	] as const
+
+	const variants = ['default', 'primary', 'soft', 'outline', 'ghost', 'danger'] as const
+	const groupRows = uiComponentProps[locale].UIBubbleGroup
+</script>
+
+<template>
+	<ComponentPage
+		component="UIBubble"
+		bind:title="t('bubble.title')"
+		bind:description="t('bubble.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="bubble.intro"
+				bind:links="{ message: '/components/message' }"
+			/>
+		</p>
+		<h2 id="usage">{t('bubble.usage.title')}</h2>
+		<p>
+			<DocsText key="bubble.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIBubble>{t('bubble.demo.hello')}</UIBubble>
+			<UIBubble
+				variant="primary"
+				align="end"
+			>
+				{t('bubble.demo.reply')}
+			</UIBubble>
+		</DocsPreview>
+		<DocsCode bind:code="code.bubble" />
+		<h2 id="variants">{t('bubble.variants.title')}</h2>
+		<p>
+			<DocsText key="bubble.variants.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIBubble
+				each:of="variants"
+				each:as="variant"
+				each:key="variant"
+				bind:variant="variant"
+			>
+				<code>{variant}</code>
+				· {t('bubble.demo.link')}
+				<a bind:href="i18n.localePath('/components/bubble')">{t('bubble.demo.linkText')}</a>
+			</UIBubble>
+		</DocsPreview>
+		<DocsCode bind:code="code.variants" />
+		<h2 id="group">{t('bubble.group.title')}</h2>
+		<p>
+			<DocsText key="bubble.group.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIBubbleGroup
+				align="end"
+				bind:aria-label="t('bubble.demo.groupLabel')"
+			>
+				<UIBubble
+					variant="primary"
+					align="end"
+				>
+					{t('bubble.demo.groupOne')}
+				</UIBubble>
+				<UIBubble
+					variant="primary"
+					align="end"
+				>
+					{t('bubble.demo.groupTwo')}
+				</UIBubble>
+				<UIBubble
+					variant="primary"
+					align="end"
+				>
+					{t('bubble.demo.groupThree')}
+				</UIBubble>
+			</UIBubbleGroup>
+		</DocsPreview>
+		<DocsCode bind:code="code.group" />
+		<DocsApi
+			bind:caption="t('componentPage.apiCaption', { name: 'UIBubbleGroup' })"
+			bind:rows="groupRows"
+		/>
+		<h2 id="reactions">{t('bubble.reactions.title')}</h2>
+		<p>
+			<DocsText key="bubble.reactions.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIBubble>
+				{t('bubble.demo.hello')}
+				<snippet name="reactions">
+					<UIBadge variant="outline">👍 2</UIBadge>
+					<UIBadge variant="outline">❤️ 1</UIBadge>
+				</snippet>
+			</UIBubble>
+		</DocsPreview>
+		<DocsCode bind:code="code.reactions" />
+		<h2 id="collapsible">{t('bubble.collapsible.title')}</h2>
+		<p>
+			<DocsText key="bubble.collapsible.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIBubble
+				collapsible
+				bind:maxLines="3"
+			>
+				<UIProse>
+					<p>{t('bubble.demo.long1')}</p>
+					<p>{t('bubble.demo.long2')}</p>
+					<p>{t('bubble.demo.long3')}</p>
+				</UIProse>
+			</UIBubble>
+		</DocsPreview>
+		<DocsCode bind:code="code.collapsible" />
+		<h2 id="conversation">{t('bubble.conversation.title')}</h2>
+		<p>
+			<DocsText
+				key="bubble.conversation.text"
+				bind:links="{ message: '/components/message', marker: '/components/marker' }"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<ConversationDemo />
+		</DocsPreview>
+		<DocsCode bind:code="code.conversation" />
+		<h2 id="accessibility">{t('bubble.a11y.title')}</h2>
+		<p>
+			<DocsText key="bubble.a11y.text" />
+		</p>
+		<p>
+			<DocsText key="bubble.types" />
+		</p>
+	</ComponentPage>
+</template>

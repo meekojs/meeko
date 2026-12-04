@@ -1,0 +1,133 @@
+<script lang="ts">
+	import type { UIQuestionnaireAnswers, UIQuestionnaireItem } from '@meekojs/ui/runtime'
+
+	import { questionnaireEnglishExamples as englishExamples, questionnaireExamples as examples } from '../../utils/examples/questionnaire'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const related = [
+		{ href: '/components/radio-group', label: 'RadioGroup' },
+		{ href: '/components/checkbox', label: 'Checkbox' },
+		{ href: '/components/field', label: 'Field' },
+		{ href: '/components/button', label: 'Button' },
+	] as const
+
+	const questions: UIQuestionnaireItem[] = [
+		{
+			name: 'role',
+			title: t('questionnaire.demo.role.title'),
+			description: t('questionnaire.demo.role.description'),
+			type: 'single',
+			options: [
+				{ value: 'design', label: t('questionnaire.demo.role.design') },
+				{ value: 'engineering', label: t('questionnaire.demo.role.engineering') },
+				{ value: 'product', label: t('questionnaire.demo.role.product') },
+			],
+			required: true,
+		},
+		{
+			name: 'tools',
+			title: t('questionnaire.demo.tools.title'),
+			type: 'multiple',
+			options: [
+				{ value: 'figma', label: 'Figma' },
+				{ value: 'git', label: 'Git' },
+				{ value: 'linear', label: 'Linear', description: t('questionnaire.demo.tools.linear') },
+			],
+			skippable: true,
+		},
+		{ name: 'notes', title: t('questionnaire.demo.notes.title'), type: 'text', multiline: true, placeholder: t('questionnaire.demo.notes.placeholder'), skippable: true },
+		{ name: 'email', title: t('questionnaire.demo.email.title'), description: t('questionnaire.demo.email.description'), type: 'text', inputType: 'email', autocomplete: 'email', required: true },
+	]
+
+	const basic = signal<UIQuestionnaireAnswers>({})
+	const basicSent = signal('')
+	const reviewed = signal<UIQuestionnaireAnswers>({})
+	const reviewedStep = signal(0)
+	const reviewedSent = signal('')
+
+	const pretty = (value: unknown) => JSON.stringify(value, null, 2)
+</script>
+
+<template>
+	<ComponentPage
+		component="UIQuestionnaire"
+		bind:title="t('questionnaire.title')"
+		bind:description="t('questionnaire.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText key="questionnaire.intro" />
+		</p>
+		<h2 id="usage">{t('questionnaire.usage.title')}</h2>
+		<p>
+			<DocsText key="questionnaire.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<div class="grid gap-4">
+				<UIQuestionnaire
+					id="questionnaire-demo"
+					model:answers="basic"
+					bind:items="questions"
+					bind:label="t('questionnaire.demo.label')"
+					on:submit="(value) => (basicSent.value = pretty(value))"
+				/>
+				<div
+					if:when="basicSent.value"
+					class="grid gap-1"
+				>
+					<p class="m-0 text-sm font-medium">{t('questionnaire.demo.sent')}</p>
+					<pre class="m-0 overflow-x-auto rounded-md border border-ui-border p-3 text-sm">{basicSent.value}</pre>
+				</div>
+			</div>
+		</DocsPreview>
+		<DocsCode bind:code="code.questionnaire" />
+		<h2 id="types">{t('questionnaire.types.title')}</h2>
+		<p>
+			<DocsText key="questionnaire.types.text" />
+		</p>
+		<DocsCode bind:code="code.items" />
+		<h2 id="validation">{t('questionnaire.validation.title')}</h2>
+		<p>
+			<DocsText key="questionnaire.validation.text" />
+		</p>
+		<h2 id="summary">{t('questionnaire.summary.title')}</h2>
+		<p>
+			<DocsText key="questionnaire.summary.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<div class="grid gap-4">
+				<UIQuestionnaire
+					summary
+					model:answers="reviewed"
+					model:step="reviewedStep"
+					bind:items="questions"
+					bind:label="t('questionnaire.demo.label')"
+					on:submit="(value) => (reviewedSent.value = pretty(value))"
+				/>
+				<div
+					if:when="reviewedSent.value"
+					class="grid gap-1"
+				>
+					<p class="m-0 text-sm font-medium">{t('questionnaire.demo.sent')}</p>
+					<pre class="m-0 overflow-x-auto rounded-md border border-ui-border p-3 text-sm">{reviewedSent.value}</pre>
+				</div>
+			</div>
+		</DocsPreview>
+		<DocsCode bind:code="code.summary" />
+		<h2 id="native">{t('questionnaire.native.title')}</h2>
+		<p>
+			<DocsText key="questionnaire.native.text" />
+		</p>
+		<DocsCode bind:code="code.native" />
+		<h2 id="accessibility">{t('questionnaire.a11y.title')}</h2>
+		<p>
+			<DocsText key="questionnaire.a11y.text" />
+		</p>
+		<p>
+			<DocsText key="questionnaire.reference" />
+		</p>
+	</ComponentPage>
+</template>

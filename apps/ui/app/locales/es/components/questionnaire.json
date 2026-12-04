@@ -1,0 +1,55 @@
+{
+	"questionnaire": {
+		"title": "Questionnaire",
+		"description": "Un cuestionario de varios pasos que pregunta de una en una, con progreso y validación, y que sin JavaScript es un formulario normal.",
+		"intro": "Un asistente que pregunta. Plataforma antes que JavaScript: sin el script es un <code><form></code> con todas las preguntas en la página, cada una con su encabezado, su ayuda y su control, que el navegador valida y envía. Con el script se convierte en pasos: una pregunta cada vez, con una barra de progreso («Pregunta 2 de 5»), los botones Anterior, Saltar, Siguiente y Enviar, la validación de las obligatorias antes de avanzar y, al final, un resumen editable.",
+		"reference": "Los tipos <code>UIQuestionnaireProps</code>, <code>UIQuestionnaireItem</code>, <code>UIQuestionnaireOption</code>, <code>UIQuestionnaireAnswer</code> y <code>UIQuestionnaireAnswers</code> se exportan desde <code>@meekojs/ui/runtime</code>, y la receta <code>questionnaireTheme</code> desde <code>@meekojs/ui/theme</code>; <code>ui</code> añade clases a sus slots: <code>base</code>, <code>progress</code>, <code>status</code>, <code>bar</code>, <code>question</code>, <code>title</code>, <code>optional</code>, <code>description</code>, <code>options</code>, <code>error</code>, <code>actions</code>, <code>end</code>, <code>summary</code>, <code>summaryList</code>, <code>summaryItem</code>, <code>summaryTerm</code> y <code>summaryAnswer</code>. Los textos están en <code>questionnaire</code> de <code>ui.messages</code>.",
+		"usage": {
+			"title": "Uso",
+			"text": "<code>items</code> son las preguntas, en orden. <code>model:answers</code> es el objeto de respuestas, una clave por <code>name</code>; el evento <code>submit</code> entrega las de las preguntas contestadas, sin las saltadas. <code>model:step</code> es el paso actual, que también puedes mover desde fuera. Prueba a pulsar «Siguiente» sin elegir un rol, a saltar una pregunta o a volver atrás: las respuestas se conservan."
+		},
+		"types": {
+			"title": "Tipos de pregunta",
+			"text": "<code>single</code> es una opción entre varias (<code>UIRadioGroup</code>); <code>multiple</code>, varias (un <code>fieldset</code> de <code>UICheckbox</code>, cuya respuesta es una lista en el orden de las opciones); <code>text</code>, texto libre en un <code>UIInput</code> (con <code>inputType</code>: <code>email</code>, <code>tel</code>, <code>url</code> o <code>number</code>) o, con <code>multiline</code>, en un <code>UITextarea</code>, dentro de un <code>UIField</code>. Las opciones son textos o <code>{ value, label?, description?, disabled? }</code>. <code>required</code> obliga a responder y <code>skippable</code> añade el botón «Saltar», que avanza sin responder y borra lo escrito; las preguntas que no son <code>required</code> llevan la marca «(Opcional)»."
+		},
+		"validation": {
+			"title": "Validación",
+			"text": "Con el script, «Siguiente» no avanza si la pregunta es <code>required</code> y está sin responder: muestra el error («Esta pregunta es obligatoria.»), que en una pregunta de texto es el de su <code>UIField</code> y en una de opciones, un mensaje <code>role=\"alert\"</code> unido al grupo con <code>aria-describedby</code>, y lleva el foco a su primer control. Al contestar, el error desaparece. Enter en un campo hace lo mismo que el botón principal. Al enviar se vuelven a comprobar todas, y si falta una anterior, el cuestionario vuelve a ella. Sin script valida el navegador (<code>required</code> en los radios y los campos de texto), y el servidor tiene que validar las preguntas de casillas, que HTML no puede exigir."
+		},
+		"summary": {
+			"title": "Resumen",
+			"text": "Con <code>summary</code> hay un último paso con la lista de preguntas y sus respuestas («Sin responder» donde no hay), cada una con un botón «Editar» que lleva a esa pregunta; al pulsar «Siguiente» se vuelve directamente al resumen, no a la pregunta que sigue. Desde él se envía. El resumen sólo existe con el script: sin él, el formulario ya muestra todo."
+		},
+		"native": {
+			"title": "Envío nativo",
+			"text": "Los atributos del <code><form></code> pasan tal cual: con <code>action</code> y <code>method</code> el formulario se envía de forma nativa. Sin ellos, el componente cancela el envío y entrega las respuestas en <code>submit</code>. Con <code>action</code> y el script, valida, emite <code>submit</code> y deja que el navegador envíe el formulario: todas las preguntas, también las que estaban ocultas, viajan con su <code>name</code> (las casillas repiten el nombre, una vez por opción elegida). Para enviarlas tú (a tu API, por ejemplo), escucha <code>submit</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "El formulario tiene nombre (<code>label</code>) y es un punto de referencia. Cada pregunta tiene un encabezado (<code>headingLevel</code>, <code>h3</code> por defecto) que recibe el foco al aparecer, y su control tiene el mismo nombre: la opción única es un grupo de radios con su <code>legend</code>, las casillas un <code>fieldset</code> con su <code>legend</code>, y el texto un <code><label></code>; la ayuda y el error se unen con <code>aria-describedby</code>. El progreso es un <code><progress></code> nativo con <code>aria-valuetext=\"Pregunta 2 de 5\"</code> y el texto del progreso es un <code>role=\"status\"</code>, que se anuncia al cambiar de pregunta. Los pasos que no se ven llevan <code>hidden</code>. La barra y los botones sólo aparecen con el script."
+		},
+		"demo": {
+			"label": "Cuestionario de ejemplo",
+			"sent": "Respuestas recibidas",
+			"role": {
+				"title": "¿Cuál es tu rol?",
+				"description": "Elige el que más se parezca.",
+				"design": "Diseño",
+				"engineering": "Ingeniería",
+				"product": "Producto"
+			},
+			"tools": {
+				"title": "¿Qué herramientas usas?",
+				"linear": "Para tareas y ciclos"
+			},
+			"notes": {
+				"title": "¿Algo más que quieras contarnos?",
+				"placeholder": "Escribe aquí"
+			},
+			"email": {
+				"title": "¿A qué correo te respondemos?",
+				"description": "Sólo lo usaremos para esto."
+			}
+		}
+	}
+}

@@ -9,6 +9,13 @@
 		clip-path: inset(0);
 	}
 }
+/* The beat of the three dots of a live <UIMarker>. */
+@keyframes ui-marker-dot {
+	to {
+		transform: translateY(calc(var(--ui-marker-dot-size) * -0.5));
+		opacity: var(--ui-opacity-subtle);
+	}
+}
 /* The pulse of the lines of <UISkeleton>. */
 @keyframes ui-skeleton-pulse {
 	to {

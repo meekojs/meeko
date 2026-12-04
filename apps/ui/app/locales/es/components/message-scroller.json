@@ -1,0 +1,46 @@
+{
+	"messageScroller": {
+		"title": "MessageScroller",
+		"description": "La caja con desplazamiento de una conversación: sigue los mensajes nuevos, carga el historial y salta a un mensaje.",
+		"intro": "El contenedor con desplazamiento de un chat o de un registro de actividad: un <code>role=\"log\"</code> con nombre que anuncia los mensajes nuevos. Si el lector estaba al final, se queda al final cuando llegan mensajes o crece una respuesta que se está escribiendo; si subió a leer, no lo mueve y le ofrece un botón «Ir al final» con el contador de lo que ha llegado. Al llegar arriba pide más historial sin que se mueva lo que lee. No sabe qué es un mensaje: pinta lo que le des, con tu propio marcado o con otros componentes de UI.",
+		"types": "Los tipos <code>UIMessageScrollerProps</code>, <code>MessageScrollerSnippets</code>, <code>MessageScrollerExposed</code> y <code>MessageScrollerJumpOptions</code> se exportan desde <code>@meekojs/ui/runtime</code>, y la receta <code>messageScrollerTheme</code> desde <code>@meekojs/ui/theme</code>; <code>ui</code> añade clases a sus slots: <code>base</code>, <code>scroller</code>, <code>list</code>, <code>sentinel</code>, <code>controls</code>, <code>button</code>, <code>count</code>, <code>loading</code> e <code>indicator</code>. Los textos están en <code>messageScroller</code> de <code>ui.messages</code>.",
+		"usage": {
+			"title": "Uso",
+			"text": "<code>items</code> son los mensajes y el snippet <code>item</code> pinta cada uno; <code>by</code> dice qué propiedad es su clave (<code>id</code> por defecto) y la pone como <code>data-message-id</code>. Sin <code>items</code>, los hijos directos del snippet por defecto son los mensajes. Necesita un alto (<code>class=\"h-72\"</code>, <code>maxHeight</code> o el de su contenedor). Prueba a subir un poco en la conversación y pulsa «Enviar mensaje»: no te mueve y el botón cuenta lo nuevo. Con «Respuesta» una respuesta crece palabra a palabra: si estás al final, la sigue. <code>model:atEnd</code> es <code>true</code> mientras el lector está al final."
+		},
+		"history": {
+			"title": "Cargar historial",
+			"text": "Al llegar arriba emite <code>top</code> (con un <code>IntersectionObserver</code> sobre una marca al principio de la lista). Quien lo escucha pide los mensajes antiguos con <code>loading</code> a <code>true</code>, los pone al principio de <code>items</code> y, cuando no quedan más, <code>hasMore</code> a <code>false</code>. La posición no salta: el mensaje que se estaba leyendo se queda donde estaba. Durante <code>loading</code> el <code>aria-live</code> del registro está apagado, para que los lectores de pantalla no lean el historial como si fuera noticia."
+		},
+		"jump": {
+			"title": "Saltar a un mensaje",
+			"text": "Por una <code>ref:</code>, <code>scrollToMessage(id)</code> lleva el mensaje al centro de la caja (sin desplazar la página), lo resalta un momento con <code>--ui-selected</code> y le pasa el foco; devuelve <code>false</code> si no está. Sirve para un enlace a una respuesta o para los resultados de una búsqueda. <code>scrollToEnd()</code> y <code>scrollToStart()</code> hacen lo propio con los extremos."
+		},
+		"position": {
+			"title": "Dónde empieza",
+			"text": "<code>position=\"end\"</code> (por defecto) empieza en el último mensaje, y <code>\"start\"</code> en el primero, como un registro que se lee de arriba abajo. En los dos, si el lector está al final, sigue lo que llega."
+		},
+		"platform": {
+			"title": "Sin JavaScript",
+			"text": "Con <code>position=\"end\"</code> la caja es un contenedor <code>flex-direction: column-reverse</code> con un solo hijo, la lista: el navegador hace del final el origen del desplazamiento, así que el HTML del servidor sale ya en el último mensaje, una conversación corta queda abajo y lo que se añade arriba no mueve lo que se lee. El orden del documento sigue siendo el de la conversación, del más antiguo al más nuevo, porque la lista conserva <code>column</code>. El script añade lo que el CSS no sabe: seguir al lector que está al final (<code>ResizeObserver</code>), el botón, el contador, el historial y, si el navegador no ancla el desplazamiento, la corrección de la posición. Los márgenes salen de los tokens."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Es un <code>role=\"log\"</code> con <code>aria-label</code> (<code>label</code>, o <code>labelledBy</code>) y <code>aria-live=\"polite\"</code>: los mensajes que se añaden se anuncian sin interrumpir, y los antiguos que se cargan arriba, no. Entra en el orden del tabulador (<code>tabindex=\"0\"</code>) para que el teclado lo desplace con las flechas, <kbd>Re Pág</kbd>, <kbd>Av Pág</kbd>, <kbd>Inicio</kbd> y <kbd>Fin</kbd>. El botón «Ir al final» es un <code>UIIconButton</code> con su nombre (y el número de mensajes nuevos); al pulsarlo, el foco se queda en el registro. El mensaje al que se salta recibe el foco, y con «reducir movimiento» los desplazamientos son instantáneos."
+		},
+		"demo": {
+			"label": "Conversación de ejemplo",
+			"message": "Mensaje número {number} de la conversación.",
+			"sent": "Mensaje enviado ({number}).",
+			"reply": "Claro: el registro sigue la respuesta mientras crece si estás al final, y si has subido a leer, se queda quieto y te avisa de que hay algo nuevo con el botón de abajo.",
+			"me": "Yo",
+			"other": "Asistente",
+			"send": "Enviar mensaje",
+			"stream": "Respuesta",
+			"atEnd": "Al final",
+			"reading": "Leyendo arriba",
+			"jumpTo": "Ir al mensaje {number}",
+			"missing": "Ese mensaje no existe"
+		}
+	}
+}

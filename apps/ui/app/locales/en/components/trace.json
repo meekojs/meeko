@@ -1,0 +1,61 @@
+{
+	"trace": {
+		"title": "Trace",
+		"description": "The steps of a process on a timeline, with their status and a folding detail.",
+		"intro": "The list of steps of a process: the reasoning of an assistant, tool calls, the sources consulted or the stages of a deployment. Each step has a marker by its status, a title, an optional description and a line that joins it to the next one. A step can fold to show its detail, with a native <disclosure>UIDisclosure</disclosure>, and the one in progress carries the <spinner>UISpinner</spinner>.",
+		"types": "The types <code>UITraceProps</code>, <code>UITraceItem</code>, <code>UITraceStatus</code> and <code>TraceSnippets</code> are exported from <code>@meekojs/ui/runtime</code>, and the recipes <code>traceTheme</code> and <code>traceStatusTheme</code>, from <code>@meekojs/ui/theme</code>; <code>ui</code> adds classes to the slots <code>base</code>, <code>list</code>, <code>item</code>, <code>rail</code>, <code>marker</code>, <code>line</code>, <code>body</code>, <code>row</code>, <code>title</code>, <code>link</code>, <code>description</code>, <code>summary</code>, <code>chevron</code>, <code>detail</code>, <code>action</code> and <code>live</code>. The marker is <code>--ui-trace-marker-size</code> wide and the texts are in <code>trace</code> of <code>ui.messages</code>.",
+		"usage": {
+			"title": "Usage",
+			"text": "<code>items</code> are the steps, in order: <code>id</code> and <code>title</code> are required, and <code>description</code>, <code>status</code> and <code>icon</code> optional. <code>status</code> is <code>pending</code>, <code>running</code>, <code>done</code> or <code>error</code>; the demo moves one step at a time, and the component does not keep count: you change the status of a step and the list updates. The step in progress turns, and with «reduce motion» it stands still; if its icon is its own, it pulses instead of turning."
+		},
+		"detail": {
+			"title": "Folding detail",
+			"text": "A step with <code>detail</code> folds: its title is the summary of a native <code><details></code>, which opens with the keyboard and without JavaScript. <code>detail</code> is a text or <code>true</code>, and then the content is the <code>detail</code> snippet, which receives the step: a call with its arguments, an answer, a long text. <code>open</code> leaves it open at first, and the <code>toggle</code> event tells when it opens or closes (the browser keeps it, so the list does not lose what you opened when the status of another step changes). <code>icon</code> is the name of an icon of the package or the stroke of one of your own."
+		},
+		"links": {
+			"title": "Links and events",
+			"text": "With <code>href</code> or <code>to</code> (a route of the application, with typed <code>params</code> and <code>search</code>) the title is a link; with <code>openable</code>, a button that emits <code>open</code> with the step. If the step also folds, the title is the summary and the destination moves to an icon button beside it, «Open title», so that no link is nested in a summary."
+		},
+		"statuses": {
+			"title": "Statuses and steps without one",
+			"text": "A step with <code>error</code> paints its marker and its title with the color of what is invalid, and a <code>pending</code> one is dimmed. A step without <code>status</code> is neutral, with no status text: it suits a list of sources consulted or files read, where none waits or fails."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "It is an <code>ol</code>, because the order matters, named by <code>label</code> («Steps» by default) or <code>labelledBy</code>. The status of each step is text, hidden after the title («Search the web, In progress»), not only a color or an icon, and the step in progress has <code>aria-current=\"step\"</code>. A hidden <code>role=\"status\"</code> region summarizes the process when it changes («In progress: Search the web, step 2 of 4», «Error in Tests», «All 4 steps completed») and says nothing about each line; <code>announce=\"false\"</code> removes it. The markers and the lines are decorative. The summary of a step that folds is its title with its description, and it opens with <kbd>Enter</kbd> or <kbd>Space</kbd>."
+		},
+		"demo": {
+			"label": "Reasoning of the assistant",
+			"run": "Simulate",
+			"reset": "Reset",
+			"plan": "Understand the question",
+			"planDetail": "It has to search the documentation, read the page that matches and write a short answer.",
+			"search": "Search the documentation",
+			"searchRunning": "Searching…",
+			"searchDone": "3 sources",
+			"read": "Read the Disclosure page",
+			"write": "Write the answer",
+			"query": "search(\"attachment\")",
+			"results": "3 results",
+			"opened": "The detail of «{step}» opened.",
+			"closed": "The detail of «{step}» closed.",
+			"detailLabel": "Steps with detail",
+			"call": "{\n  \"query\": \"attachment\",\n  \"results\": 3\n}",
+			"linksLabel": "Steps with a destination",
+			"docs": "Accordion documentation",
+			"result": "Open the result",
+			"log": "Run log",
+			"logText": "Three lines of log.",
+			"openedStep": "«{step}» was opened with the open event.",
+			"pipelineLabel": "A deployment with a failure",
+			"build": "Build",
+			"test": "Tests",
+			"testFails": "3 of 40 fail",
+			"testLog": "tests/attachment.test.mjs: 3 failed assertions.",
+			"deploy": "Deploy",
+			"sourcesLabel": "Sources consulted",
+			"install": "Installation guide",
+			"api": "API reference"
+		}
+	}
+}

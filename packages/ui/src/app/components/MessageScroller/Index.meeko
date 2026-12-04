@@ -1,0 +1,334 @@
+<script lang="ts" generic="Item = unknown">
+	// <UIMessageScroller>: the scroll box of a conversation, a `role="log"`. With `position="end"` it is a `column-reverse`
+	// box with a single child, the list, which is what makes the browser paint it already scrolled to the last message
+	// without a script, keep it there when a message grows, and not move what is read when older ones are added at the
+	// top (see ./theme.ts). The script adds what CSS cannot know: it keeps the reader at the end if that is where they were
+	// (a `ResizeObserver` on the list follows the replies that grow) and does not move them if they scrolled up to read,
+	// counts what arrives meanwhile, shows the «go to the end» button, asks for older messages when the reader reaches the
+	// top (an `IntersectionObserver` on a sentinel), and, in the layouts where the browser does not anchor the scroll
+	// (`position="start"` at the very top, or an engine without scroll anchoring), puts the first message in view back
+	// where it was. The arithmetic is in ../../utils/message-scroller.ts.
+	import { computed, effect, onMounted, signal, untrack } from '@meekojs/meeko'
+
+	import type { MessageScrollerJumpOptions, MessageScrollerSnippets, UIMessageScrollerProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { messageScrollerArrived, messageScrollerAtEnd, messageScrollerDistance, messageScrollerEnd, messageScrollerFirstVisible, messageScrollerHighlightTime, messageScrollerShift, messageScrollerStart, messageScrollerTopMargin } from '../../utils/message-scroller'
+	import { fillMessage, uiMessages } from '../../utils/messages'
+	import * as Badge from '../Badge/Index.meeko'
+	import * as IconButton from '../IconButton/Index.meeko'
+	import { scrollAreaTheme } from '../ScrollArea/theme'
+	import * as Spinner from '../Spinner/Index.meeko'
+	import { messageScrollerTheme } from './theme'
+
+	const { items, by, label, labelledBy, position, maxHeight, loading, hasMore, counter = true, ui: ownUi, class: ownClass, ...rest } = defineProps<UIMessageScrollerProps<Item>>()
+
+	const theme = uiTheme('messageScroller', () => ({ class: ownClass, ui: ownUi }))
+
+	const emit = defineEmits<{ top: [] }>()
+
+	const atEnd = defineModel<boolean>('atEnd', { default: true })
+
+	const snippets = defineSnippets<MessageScrollerSnippets<Item>>()
+
+	const text = uiMessages().messageScroller
+
+	const scroller = useElementRef('scroller')
+
+	const list = useElementRef('list')
+
+	const sentinel = useElementRef('sentinel')
+
+	const ready = signal(false)
+	/** How many messages arrived at the end while the reader was reading above. */
+	const unread = signal(0)
+	/** The history is being inserted: the live region is off, so that the screen reader does not read the old messages as news. */
+	const quiet = signal(false)
+
+	const placement = computed(() => position ?? theme.defaults?.position ?? 'end')
+	const reversed = computed(() => placement.value === 'end')
+	const classes = computed(() => messageScrollerTheme({ position: placement.value, maxHeight: maxHeight ?? theme.defaults?.maxHeight }))
+	/** The overflow, the thin scrollbar and the focus ring of <UIScrollArea>. */
+	const scrollbar = scrollAreaTheme({ orientation: 'vertical' })
+
+	const keyOf = (item: Item, index: number): string => {
+		if (typeof by === 'function') return String(by(item, index))
+		const key = (item as Record<string, unknown> | null | undefined)?.[by ?? 'id']
+		return key === undefined || key === null ? String(index) : String(key)
+	}
+	const entries = computed(() => (items ?? []).map((item, index) => ({ item, index, key: keyOf(item, index) })))
+	const buttonLabel = computed(() => (unread.value > 0 ? fillMessage(text.toEndNew, { count: String(unread.value) }) : text.toEnd))
+	const shownCount = computed(() => (unread.value > 99 ? '99+' : String(unread.value)))
+
+	/** Where the reader is, as of the last scroll: at the end (within a few pixels) or away from it. */
+	let pinned = true
+	/** The first message in view and how far it is from the top of the box, to put it back after the layout moves it. */
+	let anchor: { readonly element: Element; readonly offset: number } | undefined
+	const timers = new Set<ReturnType<typeof setTimeout>>()
+
+	const reducedMotion = (box: HTMLElement): boolean => box.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches === true
+
+	/** The first element of the list that is a message: after the sentinel. */
+	function firstMessage(content: HTMLElement): number {
+		return content.firstElementChild === sentinel.value ? 1 : 0
+	}
+
+	function messages(content: HTMLElement): Element[] {
+		return Array.from(content.children).slice(firstMessage(content))
+	}
+
+	/** Reads which message is the first in view and how far from the top of the box it is. */
+	function record(): void {
+		const box = scroller.value
+		const content = list.value
+		if (!box || !content) return
+		const top = box.getBoundingClientRect().top
+		const first = firstMessage(content)
+		const index = messageScrollerFirstVisible(content.children.length - first, (at) => content.children[first + at]!.getBoundingClientRect().bottom, top)
+		anchor = index === undefined ? undefined : { element: content.children[first + index]!, offset: content.children[first + index]!.getBoundingClientRect().top - top }
+	}
+
+	/** Reads where the reader is: the model, the counter and what the observers do with the next change. */
+	function sync(): void {
+		const box = scroller.value
+		if (!box) return
+		const now = messageScrollerAtEnd(messageScrollerDistance(box, reversed.value))
+		pinned = now
+		if (atEnd.value !== now) atEnd.value = now
+		if (now && unread.value !== 0) unread.value = 0
+	}
+
+	/** The layout changed: a reader at the end stays at it; one who is reading above gets the message they were on back where it was. */
+	function settle(): void {
+		const box = scroller.value
+		if (!box) return
+		if (pinned) {
+			const end = messageScrollerEnd(box, reversed.value)
+			if (Math.abs(box.scrollTop - end) > 0.5) box.scrollTop = end
+		} else if (anchor?.element.isConnected) {
+			const shift = messageScrollerShift(anchor.offset, anchor.element.getBoundingClientRect().top - box.getBoundingClientRect().top)
+			if (shift !== 0) box.scrollTop += shift
+		}
+		record()
+	}
+
+	function scrollToEnd(behavior?: 'auto' | 'smooth'): void {
+		const box = scroller.value
+		if (!box) return
+		pinned = true
+		unread.value = 0
+		box.scrollTo({ top: messageScrollerEnd(box, reversed.value), behavior: behavior ?? (reducedMotion(box) ? 'auto' : 'smooth') })
+	}
+
+	function scrollToStart(behavior?: 'auto' | 'smooth'): void {
+		const box = scroller.value
+		if (!box) return
+		box.scrollTo({ top: messageScrollerStart(box, reversed.value), behavior: behavior ?? (reducedMotion(box) ? 'auto' : 'smooth') })
+	}
+
+	/** The button: goes to the end and keeps the focus in the log, since the button disappears when it gets there. */
+	function goToEnd(): void {
+		scrollToEnd()
+		scroller.value?.focus({ preventScroll: true })
+	}
+
+	function scrollToMessage(id: string, options?: MessageScrollerJumpOptions): boolean {
+		const box = scroller.value
+		const content = list.value
+		if (!box || !content) return false
+		const target = content.querySelector<HTMLElement>(`[data-message-id="${globalThis.CSS.escape(id)}"]`)
+		if (!target) return false
+		// Centered in the box, scrolling only the box: `scrollIntoView` would scroll the page too.
+		const rect = target.getBoundingClientRect()
+		const top = rect.top - box.getBoundingClientRect().top
+		box.scrollTo({ top: box.scrollTop + top - (box.clientHeight - rect.height) / 2, behavior: options?.behavior ?? (reducedMotion(box) ? 'auto' : 'smooth') })
+		if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
+		target.focus({ preventScroll: true })
+		if (options?.highlight !== false) {
+			target.setAttribute('data-highlighted', 'true')
+			const timer = setTimeout(() => {
+				timers.delete(timer)
+				target.removeAttribute('data-highlighted')
+			}, messageScrollerHighlightTime)
+			timers.add(timer)
+		}
+		return true
+	}
+
+	onMounted(() => {
+		const box = scroller.value
+		const content = list.value
+		const mark = sentinel.value
+		if (!box || !content || !mark) return
+		const view = box.ownerDocument.defaultView
+		if (!view) return
+		ready.value = true
+		pinned = messageScrollerAtEnd(messageScrollerDistance(box, reversed.value))
+		if (atEnd.value !== pinned) atEnd.value = pinned
+		record()
+
+		// What the reader does: scrolling tells where they are.
+		const scrolled = (): void => {
+			sync()
+			record()
+		}
+		box.addEventListener('scroll', scrolled, { passive: true })
+
+		// The list grows or shrinks, or the box does: the end keeps its place, or the message the reader is on does.
+		const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(settle) : undefined
+		resize?.observe(content)
+		resize?.observe(box)
+
+		// Messages that arrive (after the last one that was there) while the reader is away are counted; the ones added at the top are not.
+		let last = messages(content).at(-1)
+		const mutation = new MutationObserver(() => {
+			const now = messages(content)
+			const arrived = messageScrollerArrived(now, last)
+			last = now.at(-1)
+			if (arrived > 0 && !pinned && counter) unread.value += arrived
+		})
+		mutation.observe(content, { childList: true })
+
+		// The sentinel at the top of the list: when the reader gets near it, older messages are due. It is seen again, so that a
+		// list that still fits in the box keeps asking, when the history has loaded or there is more of it.
+		const watcher =
+			typeof IntersectionObserver === 'function'
+				? new IntersectionObserver(
+						(records) => {
+							if (records.some((record) => record.isIntersecting) && loading !== true && hasMore !== false) emit('top')
+						},
+						{ root: box, rootMargin: `${messageScrollerTopMargin}px 0% 0% 0%` },
+					)
+				: undefined
+		const look = (): void => {
+			watcher?.unobserve(mark)
+			watcher?.observe(mark)
+		}
+		let release = 0
+		const stop = effect(() => {
+			const busy = loading === true
+			const more = hasMore !== false
+			untrack(() => {
+				view.cancelAnimationFrame(release)
+				if (busy) {
+					quiet.value = true
+					return
+				}
+				if (!quiet.value) {
+					if (more) look()
+					return
+				}
+				// The old messages were inserted while the region was off; two frames later it listens again.
+				release = view.requestAnimationFrame(() => {
+					release = view.requestAnimationFrame(() => {
+						quiet.value = false
+						if (more) look()
+					})
+				})
+			})
+		})
+
+		return () => {
+			stop()
+			view.cancelAnimationFrame(release)
+			box.removeEventListener('scroll', scrolled)
+			resize?.disconnect()
+			mutation.disconnect()
+			watcher?.disconnect()
+			for (const timer of timers) clearTimeout(timer)
+			timers.clear()
+		}
+	})
+
+	defineExpose({ scrollToMessage, scrollToEnd, scrollToStart })
+</script>
+
+<template>
+	<div
+		bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
+		bind="rest"
+	>
+		<div
+			ref:scroller
+			role="log"
+			tabindex="0"
+			bind:aria-live="quiet.value ? 'off' : 'polite'"
+			bind:aria-busy="loading ? 'true' : undefined"
+			bind:aria-label="labelledBy === undefined ? (label ?? text.label) : undefined"
+			bind:aria-labelledby="labelledBy"
+			bind:data-position="placement.value"
+			bind:class="classes.value.scroller({ class: [scrollbar, theme.ui.scroller] })"
+		>
+			<div
+				ref:list
+				bind:class="classes.value.list({ class: theme.ui.list })"
+			>
+				<div
+					ref:sentinel
+					aria-hidden="true"
+					bind:class="classes.value.sentinel({ class: theme.ui.sentinel })"
+				/>
+				<template if:when="items !== undefined">
+					<div
+						each:of="entries.value"
+						each:as="entry"
+						each:key="entry.key"
+						bind:data-message-id="entry.key"
+					>
+						<render
+							if:when="snippets.item"
+							snippet="snippets.item"
+							args="entry.item, entry.index"
+						/>
+					</div>
+				</template>
+				<render
+					if:when="items === undefined && snippets.default"
+					snippet="snippets.default"
+				/>
+			</div>
+		</div>
+		<div
+			if:when="ready.value && !atEnd.value"
+			bind:class="classes.value.controls({ class: theme.ui.controls })"
+		>
+			<span bind:class="classes.value.button({ class: theme.ui.button })">
+				<IconButton
+					data-message-scroller-end
+					variant="surface"
+					color="neutral"
+					size="md"
+					radius="full"
+					elevation="md"
+					icon="arrowDown"
+					bind:tooltip="false"
+					bind:label="buttonLabel.value"
+					on:click="goToEnd"
+				/>
+				<span
+					if:when="counter && unread.value > 0"
+					aria-hidden="true"
+					bind:class="classes.value.count({ class: theme.ui.count })"
+				>
+					<Badge
+						variant="solid"
+						color="primary"
+					>
+						{shownCount.value}
+					</Badge>
+				</span>
+			</span>
+		</div>
+		<div
+			if:when="loading"
+			bind:class="classes.value.loading({ class: theme.ui.loading })"
+		>
+			<span bind:class="classes.value.indicator({ class: theme.ui.indicator })">
+				<Spinner
+					size="sm"
+					bind:label="text.loading"
+				/>
+			</span>
+		</div>
+	</div>
+</template>

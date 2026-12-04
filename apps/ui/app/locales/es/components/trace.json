@@ -1,0 +1,61 @@
+{
+	"trace": {
+		"title": "Trace",
+		"description": "Los pasos de un proceso en una línea de tiempo, con su estado y su detalle plegable.",
+		"intro": "La lista de pasos de un proceso: el razonamiento de un asistente, las llamadas a herramientas, las fuentes consultadas o las etapas de un despliegue. Cada paso tiene un marcador según su estado, un título, una descripción opcional y una línea que lo une con el siguiente. Un paso puede plegarse para mostrar su detalle, con un <disclosure>UIDisclosure</disclosure> nativo, y el que está en curso lleva el <spinner>UISpinner</spinner>.",
+		"types": "Los tipos <code>UITraceProps</code>, <code>UITraceItem</code>, <code>UITraceStatus</code> y <code>TraceSnippets</code> se exportan desde <code>@meekojs/ui/runtime</code>, y las recetas <code>traceTheme</code> y <code>traceStatusTheme</code>, desde <code>@meekojs/ui/theme</code>; <code>ui</code> añade clases a los slots <code>base</code>, <code>list</code>, <code>item</code>, <code>rail</code>, <code>marker</code>, <code>line</code>, <code>body</code>, <code>row</code>, <code>title</code>, <code>link</code>, <code>description</code>, <code>summary</code>, <code>chevron</code>, <code>detail</code>, <code>action</code> y <code>live</code>. El marcador mide <code>--ui-trace-marker-size</code> y los textos están en <code>trace</code> de <code>ui.messages</code>.",
+		"usage": {
+			"title": "Uso",
+			"text": "<code>items</code> son los pasos, en orden: <code>id</code> y <code>title</code> son obligatorios, y <code>description</code>, <code>status</code> e <code>icon</code> opcionales. <code>status</code> es <code>pending</code>, <code>running</code>, <code>done</code> o <code>error</code>; la demo avanza un paso cada poco, y el componente no lleva la cuenta: cambias el estado del paso y la lista se actualiza. El paso en curso gira, y con «reducir movimiento» se queda quieto; si su icono es propio, en vez de girar late."
+		},
+		"detail": {
+			"title": "Detalle plegable",
+			"text": "Un paso con <code>detail</code> se pliega: su título es el resumen de un <code><details></code> nativo, que se abre con el teclado y sin JavaScript. <code>detail</code> es un texto o <code>true</code>, y entonces el contenido es el snippet <code>detail</code>, que recibe el paso: una llamada con sus argumentos, una respuesta, un texto largo. <code>open</code> lo deja abierto al principio, y el evento <code>toggle</code> avisa cuando se abre o se cierra (como lo lleva el navegador, la lista no pierde lo que abriste cuando cambia el estado de otro paso). <code>icon</code> es el nombre de un icono del paquete o el trazo de uno propio."
+		},
+		"links": {
+			"title": "Enlaces y eventos",
+			"text": "Con <code>href</code> o <code>to</code> (una ruta de la aplicación, con <code>params</code> y <code>search</code> tipados) el título es un enlace; con <code>openable</code>, un botón que emite <code>open</code> con el paso. Si el paso también se pliega, el título es el resumen y el destino pasa a un botón de icono a su lado, «Abrir título», para no anidar un enlace en un resumen."
+		},
+		"statuses": {
+			"title": "Estados y pasos sin estado",
+			"text": "Un paso con <code>error</code> pinta su marcador y su título con el color de lo inválido, y uno <code>pending</code> se apaga. Un paso sin <code>status</code> es neutro, sin texto de estado: sirve para una lista de fuentes consultadas o de archivos leídos, donde ninguna espera ni falla."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Es un <code>ol</code>, porque el orden importa, con el nombre de <code>label</code> («Pasos» por defecto) o de <code>labelledBy</code>. El estado de cada paso es texto, oculto tras el título («Buscar en la web, En curso»), no sólo un color o un icono, y el paso en curso lleva <code>aria-current=\"step\"</code>. Una región <code>role=\"status\"</code> oculta resume el proceso cuando cambia («En curso: Buscar en la web, paso 2 de 4», «Error en Pruebas», «Completados los 4 pasos») y no dice nada de cada línea; <code>announce=\"false\"</code> la quita. Los marcadores y las líneas son decorativos. El resumen de un paso que se pliega es el título con su descripción, y se abre con <kbd>Intro</kbd> o <kbd>Espacio</kbd>."
+		},
+		"demo": {
+			"label": "Razonamiento del asistente",
+			"run": "Simular",
+			"reset": "Reiniciar",
+			"plan": "Entender la pregunta",
+			"planDetail": "Hay que buscar en la documentación, leer la página que corresponda y redactar una respuesta corta.",
+			"search": "Buscar en la documentación",
+			"searchRunning": "Buscando…",
+			"searchDone": "3 fuentes",
+			"read": "Leer la página de Disclosure",
+			"write": "Redactar la respuesta",
+			"query": "search(\"attachment\")",
+			"results": "3 resultados",
+			"opened": "Se abrió el detalle de «{step}».",
+			"closed": "Se cerró el detalle de «{step}».",
+			"detailLabel": "Pasos con detalle",
+			"call": "{\n  \"query\": \"attachment\",\n  \"results\": 3\n}",
+			"linksLabel": "Pasos con destino",
+			"docs": "Documentación del acordeón",
+			"result": "Abrir el resultado",
+			"log": "Registro de la ejecución",
+			"logText": "Tres líneas de registro.",
+			"openedStep": "Se abrió «{step}» con el evento open.",
+			"pipelineLabel": "Un despliegue con un fallo",
+			"build": "Compilar",
+			"test": "Pruebas",
+			"testFails": "3 de 40 fallan",
+			"testLog": "tests/attachment.test.mjs: 3 aserciones fallidas.",
+			"deploy": "Desplegar",
+			"sourcesLabel": "Fuentes consultadas",
+			"install": "Guía de instalación",
+			"api": "Referencia de la API"
+		}
+	}
+}

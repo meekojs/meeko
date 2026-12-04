@@ -1,0 +1,42 @@
+{
+	"items": {
+		"es": "Los mensajes, que pinta el snippet `item`. Sin ellos, los hijos del snippet por defecto son los mensajes.",
+		"en": "The messages, painted by the `item` snippet. Without them, the children of the default snippet are the messages."
+	},
+	"by": {
+		"es": "Qué hace de clave de cada elemento: el nombre de una propiedad (`\"id\"` por defecto) o una función que la devuelve.",
+		"en": "What is the key of each item: the name of a property (`\"id\"` by default) or a function that returns it."
+	},
+	"position": {
+		"es": "Dónde empieza: `end` (por defecto), en el último mensaje, con una caja `column-reverse` que lo logra sin JavaScript; o `start`, en el primero.",
+		"en": "Where it starts: `end` (the default), at the last message, with a `column-reverse` box that does it without JavaScript; or `start`, at the first one."
+	},
+	"maxHeight": {
+		"es": "Alto máximo de la escala de tokens de `UIScrollArea`: `sm`, `md`, `lg`, `xl` o `none`, que llena a su contenedor (`h-full`: necesita que éste tenga alto) o toma el de una clase; `\"none\"` por defecto.",
+		"en": "Maximum height from the scale of tokens of `UIScrollArea`: `sm`, `md`, `lg`, `xl` or `none`, which fills its container (`h-full`: the container needs a height) or takes the one of a class; `\"none\"` by default."
+	},
+	"label": {
+		"es": "Nombre accesible del registro (`aria-label`); por defecto, el mensaje `messageScroller.label`.",
+		"en": "Accessible name of the log (`aria-label`); by default, the `messageScroller.label` message."
+	},
+	"labelledBy": {
+		"es": "`aria-labelledby` del registro, si un título visible ya lo nombra; sustituye a `label`.",
+		"en": "`aria-labelledby` of the log, if a visible heading already names it; it replaces `label`."
+	},
+	"loading": {
+		"es": "Hay un historial que cargar: se está pidiendo. Pausa el evento `top`, muestra un indicador y silencia el anuncio de lo que se inserta.",
+		"en": "There is a history to load: it is being requested. It pauses the `top` event, shows an indicator and silences the announcement of what is inserted."
+	},
+	"hasMore": {
+		"es": "`false` si ya no hay mensajes más antiguos: deja de emitir `top`; `true` por defecto.",
+		"en": "`false` if there are no older messages left: it stops emitting `top`; `true` by default."
+	},
+	"counter": {
+		"es": "Cuenta los mensajes que llegan mientras el lector está arriba y la muestra en el botón «Ir al final»; `true` por defecto.",
+		"en": "Counts the messages that arrive while the reader is above and shows it in the «Scroll to latest» button; `true` by default."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	}
+}

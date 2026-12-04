@@ -1,0 +1,207 @@
+<script lang="ts">
+	import { messageScrollerEnglishExamples as englishExamples, messageScrollerExamples as examples } from '../../utils/examples/message-scroller'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const related = [
+		{ href: '/components/scroll-area', label: 'ScrollArea' },
+		{ href: '/components/avatar', label: 'Avatar' },
+		{ href: '/components/icon-button', label: 'IconButton' },
+		{ href: '/components/item', label: 'Item' },
+	] as const
+
+	interface Message {
+		id: string
+		who: 'me' | 'other'
+		text: string
+	}
+
+	const messageAt = (number: number): Message => ({ id: 'm' + number, who: number % 3 === 0 ? 'me' : 'other', text: t('messageScroller.demo.message', { number: String(number) }) })
+	const range = (from: number, to: number): Message[] => Array.from({ length: to - from + 1 }, (_, index) => messageAt(from + index))
+	const bubble = (who: Message['who']) => (who === 'me' ? 'bg-ui-control-active' : 'bg-ui-control')
+
+	// A live conversation: new messages and a reply that grows word by word.
+	const chat = signal<Message[]>(range(1, 14))
+	const atEnd = signal(true)
+	const streaming = signal(false)
+	let counter = 14
+	let timer: ReturnType<typeof setInterval> | undefined
+
+	function send() {
+		counter += 1
+		chat.value = [...chat.value, { id: 'c' + counter, who: 'me', text: t('messageScroller.demo.sent', { number: String(counter) }) }]
+	}
+
+	function stream() {
+		if (streaming.value) return
+		counter += 1
+		const id = 'c' + counter
+		const words = t('messageScroller.demo.reply').split(' ')
+		let shown = 0
+		streaming.value = true
+		chat.value = [...chat.value, { id, who: 'other', text: '' }]
+		timer = setInterval(() => {
+			shown += 1
+			chat.value = chat.value.map((message) => (message.id === id ? { ...message, text: words.slice(0, shown).join(' ') } : message))
+			if (shown >= words.length) {
+				clearInterval(timer)
+				streaming.value = false
+			}
+		}, 90)
+	}
+
+	// A conversation that loads its history when the reader gets to the top.
+	const history = signal<Message[]>(range(41, 60))
+	const loading = signal(false)
+	const hasMore = signal(true)
+	let oldest = 41
+
+	function loadOlder() {
+		loading.value = true
+		setTimeout(() => {
+			const from = Math.max(1, oldest - 10)
+			history.value = [...range(from, oldest - 1), ...history.value]
+			oldest = from
+			hasMore.value = from > 1
+			loading.value = false
+		}, 600)
+	}
+
+	// A log that is read from top to bottom.
+	const log = range(1, 30)
+
+	onMounted(() => () => clearInterval(timer))
+</script>
+
+<template>
+	<ComponentPage
+		component="UIMessageScroller"
+		bind:title="t('messageScroller.title')"
+		bind:description="t('messageScroller.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText key="messageScroller.intro" />
+		</p>
+		<h2 id="usage">{t('messageScroller.usage.title')}</h2>
+		<p>
+			<DocsText key="messageScroller.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<div class="grid gap-3">
+				<UIMessageScroller
+					id="message-scroller-demo"
+					class="h-72 rounded-md border border-ui-border"
+					model:atEnd="atEnd"
+					bind:items="chat.value"
+					bind:label="t('messageScroller.demo.label')"
+				>
+					<snippet
+						name="item"
+						params="message"
+					>
+						<div bind:class="message.who === 'me' ? 'flex flex-row-reverse items-start gap-2' : 'flex items-start gap-2'">
+							<UIAvatar
+								size="sm"
+								decorative
+								bind:name="message.who === 'me' ? t('messageScroller.demo.me') : t('messageScroller.demo.other')"
+							/>
+							<p bind:class="'m-0 max-w-xs rounded-lg px-3 py-2 text-sm ' + bubble(message.who)">
+								{message.text}
+							</p>
+						</div>
+					</snippet>
+				</UIMessageScroller>
+				<div class="flex flex-wrap items-center gap-2">
+					<UIButton
+						variant="outline"
+						color="neutral"
+						size="sm"
+						on:click="send"
+					>
+						{t('messageScroller.demo.send')}
+					</UIButton>
+					<UIButton
+						variant="outline"
+						color="neutral"
+						size="sm"
+						bind:disabled="streaming.value"
+						on:click="stream"
+					>
+						{t('messageScroller.demo.stream')}
+					</UIButton>
+					<UIBadge bind:color="atEnd.value ? 'success' : 'neutral'">{atEnd.value ? t('messageScroller.demo.atEnd') : t('messageScroller.demo.reading')}</UIBadge>
+				</div>
+			</div>
+		</DocsPreview>
+		<DocsCode bind:code="code.messageScroller" />
+		<h2 id="history">{t('messageScroller.history.title')}</h2>
+		<p>
+			<DocsText key="messageScroller.history.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIMessageScroller
+				class="h-72 rounded-md border border-ui-border"
+				bind:items="history.value"
+				bind:loading="loading.value"
+				bind:hasMore="hasMore.value"
+				bind:label="t('messageScroller.demo.label')"
+				on:top="loadOlder"
+			>
+				<snippet
+					name="item"
+					params="message"
+				>
+					<p bind:class="'m-0 w-fit max-w-xs rounded-lg px-3 py-2 text-sm ' + bubble(message.who)">
+						{message.text}
+					</p>
+				</snippet>
+			</UIMessageScroller>
+		</DocsPreview>
+		<DocsCode bind:code="code.history" />
+		<h2 id="jump">{t('messageScroller.jump.title')}</h2>
+		<p>
+			<DocsText key="messageScroller.jump.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<MessageScrollerJumpDemo />
+		</DocsPreview>
+		<DocsCode bind:code="code.jump" />
+		<h2 id="position">{t('messageScroller.position.title')}</h2>
+		<p>
+			<DocsText key="messageScroller.position.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIMessageScroller
+				position="start"
+				class="h-56 rounded-md border border-ui-border"
+				bind:items="log"
+				bind:label="t('messageScroller.demo.label')"
+			>
+				<snippet
+					name="item"
+					params="message"
+				>
+					<p bind:class="'m-0 w-fit max-w-xs rounded-lg px-3 py-2 text-sm ' + bubble(message.who)">
+						{message.text}
+					</p>
+				</snippet>
+			</UIMessageScroller>
+		</DocsPreview>
+		<DocsCode bind:code="code.position" />
+		<h2 id="platform">{t('messageScroller.platform.title')}</h2>
+		<p>
+			<DocsText key="messageScroller.platform.text" />
+		</p>
+		<DocsCode bind:code="code.tokens" />
+		<h2 id="accessibility">{t('messageScroller.a11y.title')}</h2>
+		<p>
+			<DocsText key="messageScroller.a11y.text" />
+		</p>
+		<p>
+			<DocsText key="messageScroller.types" />
+		</p>
+	</ComponentPage>
+</template>

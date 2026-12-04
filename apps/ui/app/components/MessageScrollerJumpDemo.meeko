@@ -1,0 +1,60 @@
+<script lang="ts">
+	// The demo of `scrollToMessage` of /components/message-scroller: a `ref:` cannot go inside the content of a snippet, which is
+	// where a page keeps its demos, so the conversation and its buttons live in a component of their own.
+	const { t } = useI18n()
+
+	interface Message {
+		id: string
+		who: 'me' | 'other'
+		text: string
+	}
+
+	const messages: Message[] = Array.from({ length: 30 }, (_, index) => ({ id: 'm' + (index + 1), who: (index + 1) % 3 === 0 ? 'me' : 'other', text: t('messageScroller.demo.message', { number: String(index + 1) }) }))
+	const jumper = useElementRef('jumper')
+
+	const missed = signal(false)
+	const targets = ['5', '18', '99']
+
+	function jump(number: string) {
+		missed.value = !jumper.value?.scrollToMessage('m' + number)
+	}
+</script>
+
+<template>
+	<div class="grid gap-3">
+		<UIMessageScroller
+			ref:jumper
+			class="h-72 rounded-md border border-ui-border"
+			bind:items="messages"
+			bind:label="t('messageScroller.demo.label')"
+		>
+			<snippet
+				name="item"
+				params="message"
+			>
+				<p bind:class="message.who === 'me' ? 'm-0 w-fit max-w-xs rounded-lg bg-ui-control-active px-3 py-2 text-sm' : 'm-0 w-fit max-w-xs rounded-lg bg-ui-control px-3 py-2 text-sm'">
+					{message.text}
+				</p>
+			</snippet>
+		</UIMessageScroller>
+		<div class="flex flex-wrap items-center gap-2">
+			<UIButton
+				each:of="targets"
+				each:as="number"
+				each:key="number"
+				variant="outline"
+				color="neutral"
+				size="sm"
+				on:click="() => jump(number)"
+			>
+				{t('messageScroller.demo.jumpTo', { number })}
+			</UIButton>
+			<UIBadge
+				if:when="missed.value"
+				color="warning"
+			>
+				{t('messageScroller.demo.missing')}
+			</UIBadge>
+		</div>
+	</div>
+</template>

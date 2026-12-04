@@ -1,0 +1,30 @@
+{
+	"variant": {
+		"es": "Tratamiento visual: `default`, `border` o `separator`; `\"default\"` por defecto.",
+		"en": "Treatment: `default`, `border` or `separator`; `\"default\"` by default."
+	},
+	"label": {
+		"es": "Texto del marcador, si no se usa el snippet por defecto.",
+		"en": "Text of the marker, if the default snippet is not used."
+	},
+	"icon": {
+		"es": "Nombre de un icono del paquete o trazo `d` de un `<path>` de 16 por 16; decorativo.",
+		"en": "Name of an icon of the package or the `d` of a 16 by 16 `<path>`; decorative."
+	},
+	"status": {
+		"es": "Marcador vivo: `role=\"status\"`, para que un cambio de su texto se anuncie sin quitar el foco.",
+		"en": "Live marker: `role=\"status\"`, so a change of its text is announced without moving the focus."
+	},
+	"indicator": {
+		"es": "Indicador animado y decorativo tras el texto: tres puntos o un `<UISpinner>`. Sin él, ninguno.",
+		"en": "Animated, decorative indicator after the text: three dots or a `<UISpinner>`. Without it, none."
+	},
+	"class": {
+		"es": "Clases adicionales de la raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root; the same as `ui.base`."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `base`, `icon`, `label`, `dots`.",
+		"en": "Additional classes of each slot: `base`, `icon`, `label`, `dots`."
+	}
+}

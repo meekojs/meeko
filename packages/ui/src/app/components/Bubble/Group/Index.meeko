@@ -1,0 +1,28 @@
+<script lang="ts">
+	// <UIBubbleGroup>: bubbles of the same author in a row, a <div role="group"> that chains their corners
+	// (Bubble/Group/theme). It does not own the semantics of the messages: each one is a <UIMessage>.
+	import { computed } from '@meekojs/meeko'
+
+	import type { UIBubbleGroupProps } from './types'
+
+	import { uiTheme } from '../../../utils/defaults'
+	import { bubbleGroupTheme } from './theme'
+
+	const { align, class: ownClass, ...rest } = defineProps<UIBubbleGroupProps>()
+
+	const theme = uiTheme('bubbleGroup', () => ({ class: ownClass }))
+
+	const snippets = defineSnippets<{ default: [] }>()
+
+	const classes = computed(() => bubbleGroupTheme({ align: align ?? theme.defaults?.align, class: theme.class }))
+</script>
+
+<template>
+	<div
+		role="group"
+		bind:class="classes.value"
+		bind="rest"
+	>
+		<render snippet="snippets.default" />
+	</div>
+</template>

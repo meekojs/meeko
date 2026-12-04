@@ -1,0 +1,46 @@
+{
+	"message": {
+		"title": "Message",
+		"description": "The layout of a message in a conversation: avatar, header, content and footer.",
+		"intro": "The layout of a message: an avatar, a header with the name and the time, the content (usually one or several <bubble>UIBubble</bubble>) and a footer with the delivery state and the actions. It uses <avatar>UIAvatar</avatar> for the photo or the initials.",
+		"types": "The types <code>UIMessageProps</code>, <code>MessageSnippets</code>, <code>UIMessageStatus</code> and <code>UIMessageTimeFormat</code> are exported from <code>@meekojs/ui/runtime</code>.",
+		"usage": {
+			"title": "Usage",
+			"text": "<code>author</code> gives the name in the header, the initials of the avatar and the accessible name; <code>avatar</code> is the URL of the photo. <code>time</code> is an ISO date. The snippets are <code>default</code> (the content), <code>avatar</code> (instead of the automatic avatar), <code>header</code> (more header: a role, a badge), <code>footer</code> and <code>actions</code>. The recipe is <code>messageTheme</code> of <code>@meekojs/ui/theme</code>."
+		},
+		"own": {
+			"title": "Your own message and its state",
+			"text": "<code>align=\"end\"</code> puts it at the end, with the avatar on the right; your own message usually goes without <code>author</code>, with a <code>label</code> that names it. <code>status</code> writes the delivery state in the footer: <code>sending</code>, <code>sent</code>, <code>delivered</code>, <code>read</code> or <code>failed</code>, the last one in the tone of danger. The texts are <code>message.*</code> of <code>ui.messages</code>."
+		},
+		"actions": {
+			"title": "Actions",
+			"text": "The <code>actions</code> snippet goes in the footer (<code>UICopyButton iconOnly</code>, <code>UIIconButton</code>…). They wait invisible, but reachable with the keyboard, until the pointer or the focus enters the message; on a touch screen, which has no pointer, they are always visible. Hover the message or tab to it."
+		},
+		"time": {
+			"title": "The time",
+			"text": "The time is a <code><time datetime></code> written with <code>Intl.DateTimeFormat</code> in the language of the document. <code>timeFormat</code> is <code>time</code> (the default), <code>date</code>, <code>datetime</code> or <code>relative</code> (\"5 minutes ago\", which turns into a date after a week). The server writes it in UTC and the browser corrects it to its zone on hydration, so that both agree; with <code>timeZone</code> (an IANA zone) the time is the same from the start. The relative one is computed on hydration and does not update by itself."
+		},
+		"continued": {
+			"title": "Messages in a row",
+			"text": "With <code>continued</code>, a message that follows another of the same author does not repeat the avatar (it keeps its space, so the bubbles stay aligned) and its header is no longer seen, but screen readers still read it. For several bubbles inside one message, use <bubble>UIBubbleGroup</bubble>."
+		},
+		"conversation": {
+			"title": "A conversation",
+			"text": "A history combines <code>UIMessage</code>, <bubble>UIBubble</bubble> and <marker>UIMarker</marker>: a day separator, the messages, a system note and a live marker."
+		},
+		"a11y": {
+			"title": "Accessibility and semantics",
+			"text": "Each message is an <code>article</code>, the self-contained unit that the WAI-ARIA <em>feed</em> pattern asks for, named by its author with <code>aria-labelledby</code> (or by <code>label</code> if there is no author). The history is a single <code>role=\"log\"</code>, a polite live region that announces what is added at the end: it goes on the container, not on each message, and it is what a scrolling container will do. Do not wrap it in a <code>role=\"list\"</code> as well: two collection roles for the same thing would make it be read twice. An <code>aria-posinset</code> or an <code>id</code> reach the <code>article</code>. The avatar is decorative when there is an author, because the name is next to it. The actions are normal buttons: they are hidden with opacity, not with <code>display</code>, so the keyboard reaches them and they appear on arrival."
+		},
+		"demo": {
+			"author": "Ana Pérez",
+			"first": "Good morning, have you seen the report?",
+			"self": "Your message",
+			"reply": "Yes, reading it right now.",
+			"copy": "Copy message",
+			"details": "Details",
+			"one": "Good morning.",
+			"two": "Have you seen the report?"
+		}
+	}
+}

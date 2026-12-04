@@ -1,0 +1,88 @@
+<script lang="ts">
+	// <UIBubble>: the visible surface of a message. It only paints (Bubble/theme); the semantics of the message are
+	// <UIMessage>. With `collapsible`, the content folds to `maxLines` lines when it is longer, and a button unfolds it.
+	// The fold needs the size of the text, which only a browser knows: on the server, and without the script, the
+	// content is shown whole and there is no button, so nothing is ever hidden from someone who cannot unfold it.
+	import { computed, onMounted, signal, useId } from '@meekojs/meeko'
+
+	import type { BubbleSnippets, UIBubbleProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { uiMessages } from '../../utils/messages'
+	import { bubbleClamped, bubbleReacted, bubbleTheme } from './theme'
+
+	const { variant, align, collapsible, maxLines, moreLabel, lessLabel, style, ui: ownUi, class: ownClass, ...rest } = defineProps<UIBubbleProps>()
+
+	const theme = uiTheme('bubble', () => ({ class: ownClass, ui: ownUi }))
+
+	const emit = defineEmits<{ toggle: [expanded: boolean] }>()
+
+	const snippets = defineSnippets<BubbleSnippets>()
+
+	const text = uiMessages().bubble
+	const contentId = `${useId()}-content`
+	const content = useElementRef('content')
+
+	// Whether the content is taller than `maxLines` lines, measured in the browser, and whether it is unfolded.
+	const overflowing = signal(false)
+	const expanded = signal(false)
+
+	const folded = computed(() => Boolean(collapsible) && overflowing.value && !expanded.value)
+	const classes = computed(() => bubbleTheme({ variant: variant ?? theme.defaults?.variant, align: align ?? theme.defaults?.align }))
+	const rootStyle = computed(() => [style, maxLines === undefined ? undefined : '--ui-bubble-lines: ' + Math.max(1, Math.floor(maxLines))].filter(Boolean).join('; ') || undefined)
+
+	function toggle(): void {
+		expanded.value = !expanded.value
+		emit('toggle', expanded.value)
+	}
+
+	onMounted(() => {
+		const element = content.value
+		if (!collapsible || !element) return
+		// The height of the text against the lines allowed, with a pixel of margin for the rounding of the browser.
+		const measure = (): void => {
+			const styles = globalThis.getComputedStyle(element)
+			const lines = Number.parseFloat(styles.getPropertyValue('--ui-bubble-lines')) || 6
+			const lineHeight = Number.parseFloat(styles.lineHeight)
+			if (Number.isNaN(lineHeight)) return
+			// `scrollHeight` is the whole text, folded or not.
+			overflowing.value = element.scrollHeight > lines * lineHeight + 1
+		}
+		measure()
+		const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : undefined
+		resize?.observe(element)
+		return () => resize?.disconnect()
+	})
+</script>
+
+<template>
+	<div
+		bind:class="classes.value.base({ class: [snippets.reactions ? bubbleReacted : undefined, theme.ui.base, theme.class] })"
+		bind:style="rootStyle.value"
+		bind="rest"
+	>
+		<div
+			ref:content
+			bind:id="contentId"
+			bind:class="classes.value.content({ class: [folded.value ? bubbleClamped : undefined, theme.ui.content] })"
+		>
+			<render snippet="snippets.default" />
+		</div>
+		<button
+			if:when="collapsible && overflowing.value"
+			type="button"
+			bind:aria-expanded="expanded.value ? 'true' : 'false'"
+			bind:aria-controls="contentId"
+			bind:class="classes.value.toggle({ class: theme.ui.toggle })"
+			on:click="toggle"
+		>
+			{expanded.value ? (lessLabel ?? text.less) : (moreLabel ?? text.more)}
+		</button>
+		<div
+			if:when="snippets.reactions"
+			bind:class="classes.value.reactions({ class: theme.ui.reactions })"
+		>
+			<render snippet="snippets.reactions" />
+		</div>
+	</div>
+</template>

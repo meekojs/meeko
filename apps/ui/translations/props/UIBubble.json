@@ -1,0 +1,34 @@
+{
+	"variant": {
+		"es": "Tratamiento visual: `default`, `primary`, `soft`, `outline`, `ghost` o `danger`; `\"default\"` por defecto.",
+		"en": "Treatment: `default`, `primary`, `soft`, `outline`, `ghost` or `danger`; `\"default\"` by default."
+	},
+	"align": {
+		"es": "Lado del autor, cuya esquina inferior queda cuadrada: `start` o `end`; `\"start\"` por defecto.",
+		"en": "Side of the author, whose lower corner is squared: `start` or `end`; `\"start\"` by default."
+	},
+	"collapsible": {
+		"es": "Pliega un contenido más largo que `maxLines` líneas, con un botón para desplegarlo.",
+		"en": "Folds a content longer than `maxLines` lines, with a button to unfold it."
+	},
+	"maxLines": {
+		"es": "Líneas visibles con `collapsible`; por defecto, las de `--ui-bubble-lines` (6).",
+		"en": "Lines shown with `collapsible`; by default those of `--ui-bubble-lines` (6)."
+	},
+	"moreLabel": {
+		"es": "Texto del botón que despliega; por defecto, `bubble.more`.",
+		"en": "Text of the button that unfolds; by default `bubble.more`."
+	},
+	"lessLabel": {
+		"es": "Texto del botón que pliega; por defecto, `bubble.less`.",
+		"en": "Text of the button that folds; by default `bubble.less`."
+	},
+	"class": {
+		"es": "Clases adicionales de la raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root; the same as `ui.base`."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `base`, `content`, `toggle`, `reactions`.",
+		"en": "Additional classes of each slot: `base`, `content`, `toggle`, `reactions`."
+	}
+}

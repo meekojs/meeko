@@ -242,6 +242,11 @@
 	/* <UICarousel>: the gap between slides, and the height of the viewport of a vertical one, which no content gives */
 	--ui-carousel-gap: var(--ui-space-4);
 	--ui-carousel-vertical-height: 20rem;
+	/* <UIMessageScroller>: the gap between messages and the padding around the list */
+	--ui-message-scroller-gap: var(--ui-space-4);
+	--ui-message-scroller-padding: var(--ui-space-4);
+	/* <UIQuestionnaire>: the gap between the parts of the form: the progress, the question and the buttons */
+	--ui-questionnaire-gap: var(--ui-space-6);
 	--ui-floating-panel-width: 23rem;
 	--ui-tabs-indicator-height: 2px;
 	--ui-landing-title-size: clamp(var(--ui-font-size-4xl), 6vw, var(--ui-font-size-6xl));
@@ -298,6 +303,21 @@
 	/* <UIItem>: the side of the box of its medium (an icon, an avatar or an image), by size */
 	--ui-item-media-size-sm: 2rem;
 	--ui-item-media-size-md: 2.5rem;
+	/* <UIBubble>: the widest it grows in a conversation and the lines a collapsible one shows folded; <UIMarker>: its dots, and how long they take to beat */
+	--ui-bubble-max-width: 42rem;
+	--ui-bubble-lines: 6;
+	--ui-marker-dot-size: 0.25rem;
+	--ui-marker-dot-duration: 600ms;
+	/* <UIAttachment>: the side of the box of its medium in a row, by size; the width of a card, by size, and the shape of its thumbnail; the width of a row in a group that scrolls, and the narrowest column of a grid */
+	--ui-attachment-media-size-sm: 2rem;
+	--ui-attachment-media-size-md: 2.5rem;
+	--ui-attachment-card-width-sm: 8rem;
+	--ui-attachment-card-width-md: 10rem;
+	--ui-attachment-card-ratio: 4 / 3;
+	--ui-attachment-scroll-width: 16rem;
+	--ui-attachment-grid-min: 10rem;
+	/* <UITrace>: the side of the marker of each step, the circle that its line joins to the next one */
+	--ui-trace-marker-size: 1.5rem;
 	/* A key figure of <UIStat>: the width it takes where its content gives none, and that of its sparkline beside the value */
 	--ui-stat-intrinsic-width: 12rem;
 	--ui-stat-trend-width: 7rem;

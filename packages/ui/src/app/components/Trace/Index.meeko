@@ -1,0 +1,218 @@
+<script lang="ts">
+	// <UITrace>: the steps of a process as a timeline, an <ol> because the order matters. Each step has a marker (the spinner of
+	// a running step, the check or the cross of a finished one, a dot of a waiting one, or the icon of its own), a title, a
+	// description and a line that joins it to the next. The status is also text, hidden, after the title, and the running step has
+	// `aria-current="step"`; a hidden `role="status"` summarizes the process when it changes (../../utils/trace.ts), not each
+	// line. A step with `detail` folds: its title is the summary of a native <details>, which opens with the keyboard and without
+	// JavaScript. A step with a destination has a link in its title (a button of the icon beside the details, if it folds), and an
+	// `openable` one has a button that emits `open`.
+	import { computed, signal } from '@meekojs/meeko'
+
+	import type { UILinkTarget } from '../../types/navigation'
+	import type { TraceSnippets, UITraceItem, UITraceProps } from './types'
+
+	import { chevron } from '../../theme/base/chevron'
+	import { uiTheme } from '../../utils/defaults'
+	import { icons } from '../../utils/icons'
+	import { fillMessage, uiMessages } from '../../utils/messages'
+	import { traceIconPath, traceIcons, traceStatusText, traceSummary } from '../../utils/trace'
+	import { iconButtonTheme } from '../IconButton/theme'
+	import * as Icon from '../internal/Icon.meeko'
+	import * as ItemLink from '../internal/ItemLink.meeko'
+	import * as Spinner from '../Spinner/Index.meeko'
+	import { traceMarkerPulse, traceStatusTheme, traceTheme } from './theme'
+
+	const { items, label, labelledBy, announce = true, ui: ownUi, class: ownClass, ...rest } = defineProps<UITraceProps>()
+
+	const theme = uiTheme('trace', () => ({ class: ownClass, ui: ownUi }))
+
+	const emit = defineEmits<{ open: [item: UITraceItem]; toggle: [item: UITraceItem, open: boolean] }>()
+
+	const snippets = defineSnippets<TraceSnippets>()
+
+	const text = uiMessages().trace
+
+	const classes = traceTheme()
+
+	/** The button that opens the destination of a step that folds: the look of a small <UIIconButton>, without its tooltip. */
+	const opener = iconButtonTheme({ size: 'xs' }).base()
+
+	/** What the template needs of each step: its status as text, the glyph of its marker, its destination and its colors. */
+	const rows = computed(() =>
+		items.map((item) => {
+			const status = item.status
+			const own = item.icon === undefined ? undefined : traceIconPath(item.icon)
+			return {
+				item,
+				status,
+				look: traceStatusTheme({ status: status ?? 'none' }),
+				spoken: traceStatusText(status, text),
+				// A running step turns the spinner; with an icon of its own it pulses instead.
+				spinner: status === 'running' && own === undefined,
+				pulse: status === 'running' && own !== undefined ? traceMarkerPulse : undefined,
+				glyph: own ?? (status === 'done' ? traceIcons.done : status === 'error' ? traceIcons.error : traceIcons.dot),
+				foldable: item.detail !== undefined,
+				linked: item.to !== undefined || item.href !== undefined,
+				link: { to: item.to, params: item.params, search: item.search, resolve: item.resolve, href: item.href, target: item.target, rel: item.rel } as UILinkTarget,
+				openLabel: fillMessage(text.open, { title: item.title }),
+			}
+		}),
+	)
+
+	const summary = computed(() => (announce ? traceSummary(items, text) : ''))
+
+	// What the reader opened or closed, by step: when the list changes (the status of a step), `open` of the item is not applied again over it.
+	const opened = signal<Record<string, boolean>>({})
+	const isOpen = (item: UITraceItem): boolean => opened.value[item.id] ?? item.open ?? false
+
+	function toggled(item: UITraceItem, event: Event): void {
+		const open = (event.currentTarget as HTMLDetailsElement).open
+		if (isOpen(item) !== open) opened.value = { ...opened.value, [item.id]: open }
+		emit('toggle', item, open)
+	}
+</script>
+
+<template>
+	<div
+		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
+		bind="rest"
+	>
+		<ol
+			bind:aria-label="labelledBy ? undefined : (label ?? text.label)"
+			bind:aria-labelledby="labelledBy"
+			bind:class="classes.list({ class: theme.ui.list })"
+		>
+			<li
+				each:of="rows.value"
+				each:as="row"
+				each:key="row.item.id"
+				bind:aria-current="row.status === 'running' ? 'step' : undefined"
+				bind:class="classes.item({ class: theme.ui.item })"
+			>
+				<div bind:class="classes.rail({ class: theme.ui.rail })">
+					<span bind:class="classes.marker({ class: [row.look.marker(), row.pulse, theme.ui.marker] })">
+						<Spinner
+							if:when="row.spinner"
+							decorative
+							size="sm"
+						/>
+						<Icon
+							if:when="!row.spinner"
+							size="sm"
+							bind:path="row.glyph"
+						/>
+					</span>
+					<span
+						aria-hidden="true"
+						bind:class="classes.line({ class: theme.ui.line })"
+					/>
+				</div>
+				<div bind:class="classes.body({ class: theme.ui.body })">
+					<div
+						if:when="row.foldable"
+						bind:class="classes.row({ class: theme.ui.row })"
+					>
+						<details
+							class="min-w-0 flex-1"
+							bind:open="isOpen(row.item)"
+							on:toggle="(event) => toggled(row.item, event)"
+						>
+							<summary bind:class="classes.summary({ class: theme.ui.summary })">
+								<span class="min-w-0 flex-1">
+									<span bind:class="classes.title({ class: [row.look.title(), theme.ui.title] })">
+										{row.item.title}
+										<span
+											if:when="row.spoken"
+											class="sr-only"
+										>
+											, {row.spoken}
+										</span>
+									</span>
+									<span
+										if:when="row.item.description"
+										bind:class="classes.description({ class: theme.ui.description })"
+									>
+										{row.item.description}
+									</span>
+								</span>
+								<Icon
+									bind:class="[chevron, classes.chevron({ class: theme.ui.chevron })].join(' ')"
+									bind:path="icons.chevron"
+								/>
+							</summary>
+							<div bind:class="classes.detail({ class: theme.ui.detail })">
+								<render
+									if:when="row.item.detail === true && snippets.detail"
+									snippet="snippets.detail"
+									args="row.item"
+								/>
+								<template if:when="row.item.detail !== true">{row.item.detail}</template>
+							</div>
+						</details>
+						<div
+							if:when="row.linked || row.item.openable"
+							bind:class="classes.action({ class: theme.ui.action })"
+						>
+							<ItemLink
+								if:when="row.linked"
+								bind:link="row.link"
+								bind:aria-label="row.openLabel"
+								bind:class="opener"
+							>
+								<Icon bind:path="icons.arrowEnd" />
+							</ItemLink>
+							<button
+								if:when="!row.linked"
+								type="button"
+								bind:aria-label="row.openLabel"
+								bind:class="opener"
+								on:click="() => emit('open', row.item)"
+							>
+								<Icon bind:path="icons.arrowEnd" />
+							</button>
+						</div>
+					</div>
+					<template if:when="!row.foldable">
+						<p bind:class="classes.title({ class: [row.look.title(), theme.ui.title] })">
+							<ItemLink
+								if:when="row.linked"
+								bind:link="row.link"
+								bind:class="classes.link({ class: theme.ui.link })"
+							>
+								{row.item.title}
+							</ItemLink>
+							<button
+								if:when="!row.linked && row.item.openable"
+								type="button"
+								bind:class="classes.link({ class: theme.ui.link })"
+								on:click="() => emit('open', row.item)"
+							>
+								{row.item.title}
+							</button>
+							<template if:when="!row.linked && !row.item.openable">{row.item.title}</template>
+							<span
+								if:when="row.spoken"
+								class="sr-only"
+							>
+								, {row.spoken}
+							</span>
+						</p>
+						<p
+							if:when="row.item.description"
+							bind:class="classes.description({ class: theme.ui.description })"
+						>
+							{row.item.description}
+						</p>
+					</template>
+				</div>
+			</li>
+		</ol>
+		<p
+			if:when="announce"
+			role="status"
+			bind:class="classes.live({ class: theme.ui.live })"
+		>
+			{summary.value}
+		</p>
+	</div>
+</template>

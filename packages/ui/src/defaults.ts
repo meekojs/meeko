@@ -6,9 +6,13 @@ import type { UIDefaults } from './app/types/config'
 import { accordionTheme } from './app/components/Accordion/theme'
 import { alertTheme } from './app/components/Alert/theme'
 import { aspectRatioTheme } from './app/components/AspectRatio/theme'
+import { attachmentGroupTheme } from './app/components/Attachment/Group/theme'
+import { attachmentTheme } from './app/components/Attachment/theme'
 import { avatarTheme } from './app/components/Avatar/theme'
 import { badgeTheme } from './app/components/Badge/theme'
 import { breadcrumbTheme } from './app/components/Breadcrumb/theme'
+import { bubbleGroupTheme } from './app/components/Bubble/Group/theme'
+import { bubbleTheme } from './app/components/Bubble/theme'
 import { buttonTheme } from './app/components/Button/theme'
 import { buttonGroupTheme } from './app/components/ButtonGroup/theme'
 import { calendarTheme } from './app/components/Calendar/theme'
@@ -46,8 +50,11 @@ import { layoutDefaultTheme } from './app/components/Layout/Default/theme'
 import { linkCardTheme } from './app/components/LinkCard/theme'
 import { localeSuggestionTheme } from './app/components/LocaleSuggestion/theme'
 import { localeSwitcherTheme } from './app/components/LocaleSwitcher/theme'
+import { markerTheme } from './app/components/Marker/theme'
 import { menuTheme } from './app/components/Menu/theme'
 import { menubarTheme } from './app/components/Menubar/theme'
+import { messageTheme } from './app/components/Message/theme'
+import { messageScrollerTheme } from './app/components/MessageScroller/theme'
 import { modalTheme } from './app/components/Modal/theme'
 import { navigationMenuTheme } from './app/components/NavigationMenu/theme'
 import { navigationTabsTheme } from './app/components/NavigationTabs/theme'
@@ -56,6 +63,7 @@ import { pageTheme } from './app/components/Page/theme'
 import { pageHeaderTheme } from './app/components/PageHeader/theme'
 import { pageNavigationTheme } from './app/components/PageNavigation/theme'
 import { paginationTheme } from './app/components/Pagination/theme'
+import { questionnaireTheme } from './app/components/Questionnaire/theme'
 import { radioGroupTheme } from './app/components/RadioGroup/theme'
 import { resizableTheme } from './app/components/Resizable/theme'
 import { scrollAreaTheme } from './app/components/ScrollArea/theme'
@@ -77,6 +85,7 @@ import { themeToggleTheme } from './app/components/ThemeToggle/theme'
 import { toastTheme } from './app/components/Toast/theme'
 import { toggleTheme } from './app/components/Toggle/theme'
 import { toggleGroupTheme } from './app/components/ToggleGroup/theme'
+import { traceTheme } from './app/components/Trace/theme'
 import { markdownEditorTheme } from './editor/components/MarkdownEditor/theme'
 
 /** The part of a tv() that the validation reads. */
@@ -114,9 +123,13 @@ const components = {
 	accordion: { look: accordionTheme, variants: ['layout'] },
 	alert: { look: alertTheme },
 	aspectRatio: { look: aspectRatioTheme, variants: ['radius'] },
+	attachment: { look: attachmentTheme, variants: ['orientation', 'size'] },
+	attachmentGroup: { look: attachmentGroupTheme, variants: ['layout'] },
 	avatar: { look: avatarTheme, variants: ['size', 'variant', 'color', 'radius'] },
 	badge: { look: badgeTheme, variants: ['variant', 'color', 'radius'] },
 	breadcrumb: { look: breadcrumbTheme },
+	bubble: { look: bubbleTheme, variants: ['variant', 'align'] },
+	bubbleGroup: { look: bubbleGroupTheme, variants: ['align'] },
 	button: action,
 	buttonGroup: { look: buttonGroupTheme },
 	calendar: { look: calendarTheme },
@@ -156,8 +169,11 @@ const components = {
 	localeSuggestion: { look: localeSuggestionTheme },
 	localeSwitcher: { look: localeSwitcherTheme },
 	markdownEditor: { look: markdownEditorTheme },
+	marker: { look: markerTheme, variants: ['variant'] },
 	menu: { look: menuTheme },
 	menubar: { look: menubarTheme },
+	message: { look: messageTheme, variants: ['align'] },
+	messageScroller: { look: messageScrollerTheme, variants: ['position', 'maxHeight'] },
 	modal: { look: modalTheme },
 	navigationMenu: { look: navigationMenuTheme },
 	navigationTabs: { look: navigationTabsTheme },
@@ -168,6 +184,7 @@ const components = {
 	pagination: { look: paginationTheme },
 	popover: {},
 	prose: {},
+	questionnaire: { look: questionnaireTheme },
 	radioGroup: { look: radioGroupTheme },
 	resizable: { look: resizableTheme, variants: ['orientation'] },
 	scrollArea: { look: scrollAreaTheme, variants: ['orientation', 'maxHeight'] },
@@ -190,6 +207,7 @@ const components = {
 	toggle: { look: toggleTheme, variants: buttonChoices },
 	toggleGroup: { look: toggleGroupTheme, variants: buttonChoices },
 	tooltip: {},
+	trace: { look: traceTheme },
 } satisfies { readonly [K in keyof Required<UIDefaults>]: Entry & Choices<K> }
 
 const list = (values: readonly string[]): string => values.join(', ')

@@ -1,0 +1,66 @@
+{
+	"attachment": {
+		"title": "Attachment",
+		"description": "An attached file or image, with its upload state and its actions.",
+		"intro": "The piece of a file that goes with a message or a form: its medium (the thumbnail or the icon of the kind of file), the name with its size and type, what is happening to it (uploading, being processed, failed or uploaded) and the actions to remove it, retry it or download it. It looks like <item>UIItem</item>, but it knows the file: it chooses the icon by the type, formats the size in the language of the document and tells the state with a native bar or a <spinner>UISpinner</spinner>. Its actions are <iconButton>UIIconButton</iconButton>.",
+		"types": "The types <code>UIAttachmentProps</code>, <code>AttachmentSnippets</code>, <code>UIAttachmentState</code> and <code>UIAttachmentGroupProps</code> are exported from <code>@meekojs/ui/runtime</code>, and the recipes <code>attachmentTheme</code> and <code>attachmentGroupTheme</code>, from <code>@meekojs/ui/theme</code>; <code>ui</code> adds classes to the slots <code>base</code>, <code>media</code>, <code>icon</code>, <code>content</code>, <code>name</code>, <code>nameStart</code>, <code>nameEnd</code>, <code>link</code>, <code>meta</code>, <code>status</code>, <code>progress</code>, <code>actions</code> and <code>live</code>. The sizes come from the <code>--ui-attachment-*</code> tokens and the texts, from <code>attachment</code> in <code>ui.messages</code>.",
+		"usage": {
+			"title": "Usage",
+			"text": "<code>name</code> is the only required prop. <code>type</code> (the MIME type) and <code>bytes</code> complete the metadata: the icon comes from the type or, without it, from the extension of the name, and the size is written as the language of the document writes it (<code>471 kB</code>, <code>1.2 MB</code>). The demo creates an attachment for each file you choose in the <code>input</code> and simulates its upload; a file with «fallo» or «error» in its name fails halfway the first time, and retrying it succeeds. Removing an attachment emits <code>remove</code> and retrying emits <code>retry</code>: the component does not keep the state, whoever uses it does."
+		},
+		"states": {
+			"title": "States",
+			"text": "<code>state</code> is <code>idle</code> (the default), <code>uploading</code>, <code>processing</code>, <code>error</code> or <code>done</code>. Uploading shows a native <code><progress></code>, with the style that the base gives to native elements: determinate with <code>progress</code> (from 0 to 1) or indeterminate without it, which is what suits an unknown progress. Processing shows a spinner, without a bar. With <code>error</code>, the message (<code>error</code> or the default text) paints the border and the state with the color of what is invalid, and the retry button appears. Each state has its text too, so color is not the only thing that says it."
+		},
+		"card": {
+			"title": "Card, thumbnail and size",
+			"text": "<code>orientation=\"card\"</code> puts the thumbnail (<code>src</code>, with its <code>alt</code>) on top and the actions over it; without <code>src</code>, the medium is the icon of the kind of file. <code>size</code> is <code>md</code> or <code>sm</code>, compact. A card is <code>--ui-attachment-card-width-md</code> or <code>-sm</code> wide and the thumbnail follows <code>--ui-attachment-card-ratio</code>; in a grid it fills its column. If the name does not fit, it is cut with an ellipsis in the middle and keeps its end, the extension."
+		},
+		"actions": {
+			"title": "Link, button and actions",
+			"text": "With <code>href</code> or <code>to</code> the name is a link that stretches over the whole attachment, the pattern of <item>UIItem</item>; with <code>openable</code> it is a button that emits <code>open</code>. In both cases the actions go above it, outside the link, so no controls are nested. <code>removable</code> adds «Remove name» and <code>downloadHref</code> a link with <code>download</code>, which does not show while the file uploads or is processed. The <code>actions</code> snippet adds yours before those, and <code>removeLabel</code>, <code>retryLabel</code> and <code>downloadLabel</code> change their accessible names."
+		},
+		"group": {
+			"title": "A group of attachments",
+			"text": "<code>UIAttachmentGroup</code> is a <code>ul</code> with <code>role=\"list\"</code> and the attachments are <code>UIAttachment as=\"li\"</code>. <code>layout</code> is <code>list</code> (the default), a column; <code>grid</code>, a grid of columns of <code>--ui-attachment-grid-min</code> or more, and <code>scroll</code>, a row that scrolls sideways inside a horizontal <scrollArea>UIScrollArea</scrollArea>, with each attachment <code>--ui-attachment-scroll-width</code> wide."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "The name of the file is read whole, once, even if it looks cut: the visible copy is hidden from screen readers. The actions are named with the file («Remove report.pdf»), so that several rows do not have identical buttons. The progress is not announced percentage by percentage: a hidden <code>role=\"status\"</code> region says only when the upload ends or fails («report.pdf: upload complete»), and the <code><progress></code> bar has a name of its own. An attachment that uploads has <code>aria-busy</code>. With <code>prefers-reduced-motion</code>, the spinner and the indeterminate bar do not move. Inside a group, give it a name with <code>aria-label</code> or <code>aria-labelledby</code>."
+		},
+		"demo": {
+			"choose": "Choose files",
+			"addSample": "Add a file",
+			"addFailure": "Add one that fails",
+			"sampleName": "sales-proposal.pdf",
+			"failureName": "backup-with-error.zip",
+			"empty": "There are no attachments yet.",
+			"listLabel": "Attached files",
+			"failed": "The upload failed: the connection was interrupted.",
+			"statesLabel": "An attachment in each state",
+			"unreachable": "The server does not answer.",
+			"imagesLabel": "Attached images",
+			"smallLabel": "A compact attachment",
+			"actionsLabel": "Attachments with actions",
+			"opened": "The name of budget.xlsx was pressed: open.",
+			"removed": "Remove was pressed on budget.xlsx: remove.",
+			"discard": "Discard the notes",
+			"share": "Share notes.txt",
+			"scrollLabel": "Attached files, in a row",
+			"coast": "Coast at dawn",
+			"forest": "Forest in the fog",
+			"night": "Street at night",
+			"report": "final-report-2026.pdf",
+			"budget": "budget.xlsx",
+			"trip": "trip-photos.zip",
+			"interview": "interview.mp4",
+			"slides": "slides.pptx",
+			"notes": "notes.txt",
+			"meeting": "meeting-notes.txt",
+			"coastFile": "coast.jpg",
+			"forestFile": "forest.jpg",
+			"nightFile": "street-at-night.jpg",
+			"audio": "interview.mp3"
+		}
+	}
+}

@@ -1,0 +1,128 @@
+<script lang="ts">
+	import { markerEnglishExamples as englishExamples, markerExamples as examples } from '../../utils/examples/marker'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const related = [
+		{ href: '/components/message', label: 'Message' },
+		{ href: '/components/bubble', label: 'Bubble' },
+		{ href: '/components/separator', label: 'Separator' },
+		{ href: '/components/spinner', label: 'Spinner' },
+	] as const
+
+	const streaming = signal(true)
+</script>
+
+<template>
+	<ComponentPage
+		component="UIMarker"
+		bind:title="t('marker.title')"
+		bind:description="t('marker.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="marker.intro"
+				bind:links="{ separator: '/components/separator', message: '/components/message' }"
+			/>
+		</p>
+		<h2 id="usage">{t('marker.usage.title')}</h2>
+		<p>
+			<DocsText key="marker.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIMarker
+				icon="info"
+				bind:label="t('marker.demo.joined')"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.marker" />
+		<h2 id="variants">{t('marker.variants.title')}</h2>
+		<p>
+			<DocsText
+				key="marker.variants.text"
+				bind:links="{ separator: '/components/separator' }"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<UIMarker
+				variant="default"
+				icon="info"
+				bind:label="t('marker.demo.renamed')"
+			/>
+			<UIMarker
+				variant="border"
+				icon="info"
+				bind:label="t('marker.demo.renamed')"
+			/>
+			<UIMarker
+				variant="separator"
+				bind:label="t('marker.demo.yesterday')"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.variants" />
+		<h2 id="status">{t('marker.status.title')}</h2>
+		<p>
+			<DocsText
+				key="marker.status.text"
+				bind:links="{ spinner: '/components/spinner' }"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<UISwitch
+				model="streaming"
+				bind:label="t('marker.demo.stream')"
+			/>
+			<UIMarker
+				status
+				indicator="dots"
+				bind:label="t('marker.demo.typing')"
+			/>
+			<UIMarker
+				status
+				indicator="spinner"
+				bind:label="t('marker.demo.thinking')"
+			/>
+			<UIMarker
+				status
+				bind:label="streaming.value ? t('marker.demo.writing') : t('marker.demo.done')"
+				bind:indicator="streaming.value ? 'dots' : undefined"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.status" />
+		<h2 id="snippets">{t('marker.snippets.title')}</h2>
+		<p>
+			<DocsText key="marker.snippets.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIMarker variant="border">
+				<snippet name="icon">
+					<svg viewBox="0 0 16 16"><path d="M8 2v12M2 8h12" /></svg>
+				</snippet>
+				{t('marker.demo.unreadBefore')}
+				<strong>{t('marker.demo.unreadStrong')}</strong>
+			</UIMarker>
+		</DocsPreview>
+		<DocsCode bind:code="code.slots" />
+		<h2 id="conversation">{t('marker.conversation.title')}</h2>
+		<p>
+			<DocsText
+				key="marker.conversation.text"
+				bind:links="{ message: '/components/message', bubble: '/components/bubble' }"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<ConversationDemo />
+		</DocsPreview>
+		<DocsCode bind:code="code.conversation" />
+		<h2 id="accessibility">{t('marker.a11y.title')}</h2>
+		<p>
+			<DocsText key="marker.a11y.text" />
+		</p>
+		<p>
+			<DocsText key="marker.types" />
+		</p>
+	</ComponentPage>
+</template>

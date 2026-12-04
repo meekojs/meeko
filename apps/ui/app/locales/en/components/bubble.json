@@ -1,0 +1,49 @@
+{
+	"bubble": {
+		"title": "Bubble",
+		"description": "The visible surface of a message in a conversation.",
+		"intro": "The bubble of a message: a fill with its text, from another person or your own, with reactions and foldable when it is long. It only paints; the header, the avatar and the semantics of the message belong to <message>UIMessage</message>.",
+		"types": "The types <code>UIBubbleProps</code>, <code>BubbleSnippets</code> and <code>UIBubbleGroupProps</code> are exported from <code>@meekojs/ui/runtime</code>.",
+		"usage": {
+			"title": "Usage",
+			"text": "The content is the default snippet: text, or a <code>UIProse</code> with Markdown that is already rendered. <code>align</code> is <code>start</code> for others and <code>end</code> for your own message, and it squares the lower corner of that side, the tail of the bubble. It is a <code>div</code> without a role: it needs no more."
+		},
+		"variants": {
+			"title": "Variants",
+			"text": "<code>default</code> is a neutral fill with a border; <code>primary</code>, a solid of the main color for your own messages; <code>soft</code> and <code>danger</code>, soft fills; <code>outline</code>, only the border, and <code>ghost</code>, neither fill nor border, like the reply of an assistant. A bubble with a color is a surface: its text and links take the colors of the context and keep their contrast, also inside <code>primary</code>. The recipe is <code>bubbleTheme</code> of <code>@meekojs/ui/theme</code> and <code>ui</code> adds classes to its slots: <code>base</code>, <code>content</code>, <code>toggle</code> and <code>reactions</code>. The maximum width is <code>--ui-bubble-max-width</code>."
+		},
+		"group": {
+			"title": "Bubbles in a row",
+			"text": "<code>UIBubbleGroup</code> stacks several bubbles of the same author and chains their corners on the side of the author: the first one rounds them, those in the middle square them and the last one carries the tail. It is a <code>div role=\"group\"</code>; name it with <code>aria-label</code> if the set needs it."
+		},
+		"reactions": {
+			"title": "Reactions",
+			"text": "The <code>reactions</code> snippet hangs small chips (an emoji with its counter, usually <code>UIBadge</code>) from the lower border, half in and half out, on the side of the author. The bubble leaves room for them. If the reactions can be pressed, make each chip a button with its accessible name."
+		},
+		"collapsible": {
+			"title": "Long content",
+			"text": "With <code>collapsible</code>, a content longer than <code>maxLines</code> lines (6 by default, <code>--ui-bubble-lines</code>) is folded with <code>line-clamp</code> and a \"See more\" button appears, with <code>aria-expanded</code> and <code>aria-controls</code>. The browser measures the text: on the server and without JavaScript the content is shown whole and without a button, so nothing is ever hidden that cannot be unfolded. The button emits <code>toggle</code> and its texts are <code>bubble.more</code> and <code>bubble.less</code> of <code>ui.messages</code>, or <code>moreLabel</code> and <code>lessLabel</code>."
+		},
+		"conversation": {
+			"title": "A conversation",
+			"text": "Bubbles go inside a <message>UIMessage</message>, and the notes of <marker>UIMarker</marker> go between messages. The history is a single <code>role=\"log\"</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "The bubble is a container without a role: a screen reader reads its text as it would in any paragraph. The contrast of the text and links of a bubble with a color comes from its context. The \"See more\" button is a <code>button</code> with <code>aria-expanded</code> and a visible focus. Reactions are decorative if they are only text; if they can be pressed, they must be buttons with a name."
+		},
+		"demo": {
+			"hello": "Hi, how are you?",
+			"reply": "Very well, thanks.",
+			"link": "With a",
+			"linkText": "link inside",
+			"groupLabel": "Luis's messages",
+			"groupOne": "I'm leaving now.",
+			"groupTwo": "I'll be there in ten minutes.",
+			"groupThree": "Shall I get you something?",
+			"long1": "Thanks for waiting. I went through the report from start to finish and there are several things worth discussing before the meeting.",
+			"long2": "First, the figures for the third quarter do not match those of the summary: the difference comes from the returns, which were counted twice. Second, the risks section does not mention the change of supplier.",
+			"long3": "If you like, we can go over it together first thing tomorrow and I will fix whatever is needed before sending it to the rest of the team."
+		}
+	}
+}

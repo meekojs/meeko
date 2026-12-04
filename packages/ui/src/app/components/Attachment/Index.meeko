@@ -1,0 +1,215 @@
+<script lang="ts">
+	// <UIAttachment>: a file or an image that goes with a message. The medium is the thumbnail, the snippet or the icon of the
+	// kind of file; the name is cut in the middle with CSS (the beginning shrinks, the extension stays) and its
+	// text is read once, whole, from a hidden copy. With a destination (`to`, `href`) or `openable`, the name is a link or a
+	// button stretched over the whole box (the pattern of <UIItem>): the actions come after it and stay above, so nothing
+	// interactive is nested in another. The state tells what happens to the file: a native <progress> while it uploads, a
+	// <UISpinner> while it is processed, the message of a failure with a button to retry, and a hidden region `role="status"`
+	// that announces only how the upload ended, not each percentage. What it works out of the file is in ../../utils/attachment.ts.
+	import { computed } from '@meekojs/meeko'
+
+	import type { UILinkTarget } from '../../types/navigation'
+	import type { AttachmentSnippets, UIAttachmentProps } from './types'
+
+	import { attachmentIcons, attachmentKind, attachmentProgress, attachmentRemoveIcon, attachmentTypeLabel, formatFileSize, formatProgress, splitFileName } from '../../utils/attachment'
+	import { uiTheme } from '../../utils/defaults'
+	import { icons } from '../../utils/icons'
+	import { fillMessage, uiMessages } from '../../utils/messages'
+	import * as IconButton from '../IconButton/Index.meeko'
+	import * as Icon from '../internal/Icon.meeko'
+	import * as ItemLink from '../internal/ItemLink.meeko'
+	import * as Spinner from '../Spinner/Index.meeko'
+	import { attachmentInteractive, attachmentTheme } from './theme'
+
+	const { name, type, bytes, src, alt, state, progress, error, orientation, size, as, openable, removable, retryable, downloadHref, removeLabel, retryLabel, downloadLabel, to, params, search, resolve, href, target, rel, ui: ownUi, class: ownClass, ...rest } = defineProps<UIAttachmentProps>()
+
+	const theme = uiTheme('attachment', () => ({ class: ownClass, ui: ownUi }))
+
+	const emit = defineEmits<{ open: []; remove: []; retry: [] }>()
+
+	const snippets = defineSnippets<AttachmentSnippets>()
+
+	const messages = uiMessages()
+	const text = messages.attachment
+
+	const tag = computed(() => as ?? 'div')
+	const current = computed(() => state ?? 'idle')
+	const layout = computed(() => orientation ?? theme.defaults?.orientation ?? 'row')
+	const linked = computed(() => to !== undefined || href !== undefined)
+	const link = computed(() => ({ to, params, search, resolve, href, target, rel }) as UILinkTarget)
+	const interactive = computed(() => linked.value || openable === true)
+	const classes = computed(() => attachmentTheme({ orientation: layout.value, size: size ?? theme.defaults?.size, state: current.value }))
+
+	const icon = computed(() => attachmentIcons[attachmentKind(type, name)])
+	const parts = computed(() => splitFileName(name))
+	const kind = computed(() => attachmentTypeLabel(type, name))
+	const fraction = computed(() => attachmentProgress(progress))
+	const sizeText = computed(() => (bytes === undefined ? undefined : formatFileSize(bytes, messages.locale)))
+	const busy = computed(() => current.value === 'uploading' || current.value === 'processing')
+
+	const statusText = computed(() => {
+		if (current.value === 'uploading') return fraction.value === undefined ? text.uploading : fillMessage(text.uploadingProgress, { progress: formatProgress(fraction.value, messages.locale) })
+		if (current.value === 'processing') return text.processing
+		if (current.value === 'error') return error ?? text.failed
+		if (current.value === 'done') return text.done
+		return ''
+	})
+	// Only the end of the upload is announced: a region that changes with each percentage would talk over the reader.
+	const announcement = computed(() => (current.value === 'done' ? fillMessage(text.doneAnnouncement, { name }) : current.value === 'error' ? fillMessage(text.failedAnnouncement, { name }) : ''))
+
+	const removeName = computed(() => removeLabel ?? fillMessage(text.remove, { name }))
+	const retryName = computed(() => retryLabel ?? fillMessage(text.retry, { name }))
+	const downloadName = computed(() => downloadLabel ?? fillMessage(text.download, { name }))
+	const buttonSize = computed(() => (size === 'sm' ? 'xs' : 'sm'))
+	const buttonVariant = computed(() => (layout.value === 'card' ? 'surface' : 'ghost'))
+</script>
+
+<template>
+	<component
+		is="tag.value"
+		bind:class="classes.value.base({ class: [interactive.value ? attachmentInteractive : undefined, theme.ui.base, theme.class] })"
+		bind:aria-busy="busy.value ? 'true' : undefined"
+		bind="rest"
+	>
+		<div bind:class="classes.value.media({ class: theme.ui.media })">
+			<img
+				if:when="src"
+				loading="lazy"
+				bind:src="src"
+				bind:alt="alt ?? ''"
+			/>
+			<template if:when="!src">
+				<render
+					if:when="snippets.media"
+					snippet="snippets.media"
+				/>
+				<Icon
+					if:when="!snippets.media"
+					bind:path="icon.value"
+					bind:class="classes.value.icon({ class: theme.ui.icon })"
+				/>
+			</template>
+		</div>
+		<div bind:class="classes.value.content({ class: theme.ui.content })">
+			<p bind:class="classes.value.name({ class: theme.ui.name })">
+				<span
+					aria-hidden="true"
+					class="flex min-w-0"
+					bind:title="name"
+				>
+					<span bind:class="classes.value.nameStart({ class: theme.ui.nameStart })">{parts.value.head}</span>
+					<span
+						if:when="parts.value.tail"
+						bind:class="classes.value.nameEnd({ class: theme.ui.nameEnd })"
+						>{parts.value.tail}</span
+					>
+				</span>
+				<ItemLink
+					if:when="linked.value"
+					bind:link="link.value"
+					bind:class="classes.value.link({ class: theme.ui.link })"
+				>
+					<span class="sr-only">{name}</span>
+				</ItemLink>
+				<button
+					if:when="!linked.value && openable"
+					type="button"
+					bind:class="classes.value.link({ class: theme.ui.link })"
+					on:click="() => emit('open')"
+				>
+					<span class="sr-only">{name}</span>
+				</button>
+				<span
+					if:when="!interactive.value"
+					class="sr-only"
+				>
+					{name}
+				</span>
+			</p>
+			<p
+				if:when="sizeText.value || kind.value"
+				bind:class="classes.value.meta({ class: theme.ui.meta })"
+			>
+				<span if:when="sizeText.value">{sizeText.value}</span>
+				<span
+					if:when="sizeText.value && kind.value"
+					aria-hidden="true"
+				>
+					·
+				</span>
+				<span if:when="kind.value">{kind.value}</span>
+			</p>
+			<progress
+				if:when="current.value === 'uploading'"
+				max="1"
+				bind:value="fraction.value"
+				bind:aria-label="fillMessage(text.uploadingName, { name })"
+				bind:class="classes.value.progress({ class: theme.ui.progress })"
+			/>
+			<p
+				if:when="current.value !== 'idle'"
+				bind:class="classes.value.status({ class: theme.ui.status })"
+			>
+				<Spinner
+					if:when="current.value === 'processing'"
+					decorative
+					size="sm"
+				/>
+				<Icon
+					if:when="current.value === 'done'"
+					size="sm"
+					bind:path="icons.check"
+				/>
+				<Icon
+					if:when="current.value === 'error'"
+					size="sm"
+					bind:path="icons.info"
+				/>
+				<span>{statusText.value}</span>
+			</p>
+		</div>
+		<div
+			if:when="removable || downloadHref || snippets.actions || (current.value === 'error' && retryable !== false)"
+			bind:class="classes.value.actions({ class: theme.ui.actions })"
+		>
+			<render
+				if:when="snippets.actions"
+				snippet="snippets.actions"
+			/>
+			<IconButton
+				if:when="downloadHref && !busy.value"
+				bind:label="downloadName.value"
+				bind:icon="attachmentIcons.download"
+				bind:href="downloadHref"
+				bind:download="name"
+				bind:size="buttonSize.value"
+				bind:variant="buttonVariant.value"
+				bind:tooltip="false"
+			/>
+			<IconButton
+				if:when="current.value === 'error' && retryable !== false"
+				bind:label="retryName.value"
+				bind:icon="attachmentIcons.retry"
+				bind:size="buttonSize.value"
+				bind:variant="buttonVariant.value"
+				bind:tooltip="false"
+				on:click="() => emit('retry')"
+			/>
+			<IconButton
+				if:when="removable"
+				bind:label="removeName.value"
+				bind:icon="attachmentRemoveIcon"
+				bind:size="buttonSize.value"
+				bind:variant="buttonVariant.value"
+				bind:tooltip="false"
+				on:click="() => emit('remove')"
+			/>
+		</div>
+		<span
+			role="status"
+			bind:class="classes.value.live({ class: theme.ui.live })"
+		>
+			{announcement.value}
+		</span>
+	</component>
+</template>
