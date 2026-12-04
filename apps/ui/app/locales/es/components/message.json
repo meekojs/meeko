@@ -18,7 +18,7 @@
 		},
 		"time": {
 			"title": "La hora",
-			"text": "La hora es un <code><time datetime></code> escrito con <code>Intl.DateTimeFormat</code> en el idioma del documento. <code>timeFormat</code> es <code>time</code> (por defecto), <code>date</code>, <code>datetime</code> o <code>relative</code> («hace 5 minutos», que pasa a fecha tras una semana). El servidor la escribe en UTC y el navegador la corrige a su zona al hidratar, para que ambos coincidan; con <code>timeZone</code> (una zona IANA) la hora es la misma desde el principio. La relativa se calcula al hidratar y no se actualiza sola."
+			"text": "La hora es un <code>&lt;time datetime&gt;</code> escrito con <code>Intl.DateTimeFormat</code> en el idioma del documento. <code>timeFormat</code> es <code>time</code> (por defecto), <code>date</code>, <code>datetime</code> o <code>relative</code> («hace 5 minutos», que pasa a fecha tras una semana). El servidor la escribe en UTC y el navegador la corrige a su zona al hidratar, para que ambos coincidan; con <code>timeZone</code> (una zona IANA) la hora es la misma desde el principio. La relativa se calcula al hidratar y no se actualiza sola."
 		},
 		"continued": {
 			"title": "Mensajes seguidos",

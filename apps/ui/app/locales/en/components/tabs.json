@@ -5,7 +5,7 @@
 		"intro": "<code>UITabs</code> are panels of one page, with the ARIA tabs pattern: <code>tablist</code>, <code>tab</code> and <code>tabpanel</code>. The arrows change the panel and the chosen one shows before hydration. For tabs that change the route, use <navigation>UINavigationTabs</navigation>, which are links.",
 		"usage": {
 			"title": "Usage",
-			"text": "Each element of <code>items</code> has a <code>value</code>, which is the model value and the name of its <code>panel-<value></code> snippet, and a <code>label</code>, the text of the tab."
+			"text": "Each element of <code>items</code> has a <code>value</code>, which is the model value and the name of its <code>panel-&lt;value&gt;</code> snippet, and a <code>label</code>, the text of the tab."
 		},
 		"demo": {
 			"label": "Sample settings",
@@ -26,7 +26,7 @@
 		},
 		"snippets": {
 			"title": "Snippets",
-			"text": "It accepts the <code>panel-<value></code> snippets, with the content of a tab; <code>panel(item)</code>, for those without their own, and <code>tab(item)</code>, which replaces the text of each tab. <code>labelledBy</code> names the list with a visible title. The <code>UITabsProps</code> type is exported from <code>@meekojs/ui/runtime</code>."
+			"text": "It accepts the <code>panel-&lt;value&gt;</code> snippets, with the content of a tab; <code>panel(item)</code>, for those without their own, and <code>tab(item)</code>, which replaces the text of each tab. <code>labelledBy</code> names the list with a visible title. The <code>UITabsProps</code> type is exported from <code>@meekojs/ui/runtime</code>."
 		},
 		"a11y": {
 			"title": "Accessibility",

@@ -18,7 +18,7 @@
 		},
 		"time": {
 			"title": "The time",
-			"text": "The time is a <code><time datetime></code> written with <code>Intl.DateTimeFormat</code> in the language of the document. <code>timeFormat</code> is <code>time</code> (the default), <code>date</code>, <code>datetime</code> or <code>relative</code> (\"5 minutes ago\", which turns into a date after a week). The server writes it in UTC and the browser corrects it to its zone on hydration, so that both agree; with <code>timeZone</code> (an IANA zone) the time is the same from the start. The relative one is computed on hydration and does not update by itself."
+			"text": "The time is a <code>&lt;time datetime&gt;</code> written with <code>Intl.DateTimeFormat</code> in the language of the document. <code>timeFormat</code> is <code>time</code> (the default), <code>date</code>, <code>datetime</code> or <code>relative</code> (\"5 minutes ago\", which turns into a date after a week). The server writes it in UTC and the browser corrects it to its zone on hydration, so that both agree; with <code>timeZone</code> (an IANA zone) the time is the same from the start. The relative one is computed on hydration and does not update by itself."
 		},
 		"continued": {
 			"title": "Messages in a row",

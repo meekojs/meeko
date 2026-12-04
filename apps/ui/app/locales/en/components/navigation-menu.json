@@ -2,7 +2,7 @@
 	"navigationMenu": {
 		"title": "NavigationMenu",
 		"description": "Main navigation of a site with links and dropdown panels, the WAI-ARIA disclosure navigation pattern.",
-		"intro": "<code>UINavigationMenu</code> is the main navigation of a site: a <code><nav></code> with a list of links, and those with a panel are a <code><button aria-expanded aria-controls></code> that shows it: a mega menu with titles and descriptions. It is not a <code>role=\"menu\"</code>: it is the <em>disclosure navigation</em> pattern, where <kbd>Tab</kbd> goes through the links and each button opens or closes its panel. For the commands of an application, with shortcuts and checkboxes, there is <menubar>UIMenubar</menubar>, and for the actions of a row or a button, <menu>UIMenu</menu>.",
+		"intro": "<code>UINavigationMenu</code> is the main navigation of a site: a <code>&lt;nav&gt;</code> with a list of links, and those with a panel are a <code>&lt;button aria-expanded aria-controls&gt;</code> that shows it: a mega menu with titles and descriptions. It is not a <code>role=\"menu\"</code>: it is the <em>disclosure navigation</em> pattern, where <kbd>Tab</kbd> goes through the links and each button opens or closes its panel. For the commands of an application, with shortcuts and checkboxes, there is <menubar>UIMenubar</menubar>, and for the actions of a row or a button, <menu>UIMenu</menu>.",
 		"demo": {
 			"label": "Demo navigation",
 			"home": "Home",
@@ -52,7 +52,7 @@
 		"types": "The types <code>UINavigationMenuProps</code>, <code>UINavigationMenuItem</code>, <code>UINavigationMenuPanel</code>, <code>UINavigationMenuEntry</code> and <code>NavigationMenuSnippets</code> are exported from <code>@meekojs/ui/runtime</code>, and <code>ui.defaults.navigationMenu</code> accepts <code>class</code> and <code>ui</code>. The default accessible name of the navigation is the <code>navigationMenu.label</code> text of the messages.",
 		"a11y": {
 			"title": "Accessibility",
-			"text": "It is the WAI-ARIA <em>disclosure navigation</em> pattern, not a menu: a named <code><nav></code> that holds a list, links with <code>aria-current=\"page\"</code> and buttons with <code>aria-expanded</code> (which follows opening and closing) and <code>aria-controls</code>, without <code>aria-haspopup</code>. The buttons and the links of the panels enter the <kbd>Tab</kbd> order like any link: an open panel comes right after its button. The panel is a native <code>popover</code>, so it closes with <kbd>Esc</kbd> and on a click outside even if the script has not loaded, and the links of the first level always work."
+			"text": "It is the WAI-ARIA <em>disclosure navigation</em> pattern, not a menu: a named <code>&lt;nav&gt;</code> that holds a list, links with <code>aria-current=\"page\"</code> and buttons with <code>aria-expanded</code> (which follows opening and closing) and <code>aria-controls</code>, without <code>aria-haspopup</code>. The buttons and the links of the panels enter the <kbd>Tab</kbd> order like any link: an open panel comes right after its button. The panel is a native <code>popover</code>, so it closes with <kbd>Esc</kbd> and on a click outside even if the script has not loaded, and the links of the first level always work."
 		}
 	}
 }

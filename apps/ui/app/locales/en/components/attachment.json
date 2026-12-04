@@ -10,7 +10,7 @@
 		},
 		"states": {
 			"title": "States",
-			"text": "<code>state</code> is <code>idle</code> (the default), <code>uploading</code>, <code>processing</code>, <code>error</code> or <code>done</code>. Uploading shows a native <code><progress></code>, with the style that the base gives to native elements: determinate with <code>progress</code> (from 0 to 1) or indeterminate without it, which is what suits an unknown progress. Processing shows a spinner, without a bar. With <code>error</code>, the message (<code>error</code> or the default text) paints the border and the state with the color of what is invalid, and the retry button appears. Each state has its text too, so color is not the only thing that says it."
+			"text": "<code>state</code> is <code>idle</code> (the default), <code>uploading</code>, <code>processing</code>, <code>error</code> or <code>done</code>. Uploading shows a native <code>&lt;progress&gt;</code>, with the style that the base gives to native elements: determinate with <code>progress</code> (from 0 to 1) or indeterminate without it, which is what suits an unknown progress. Processing shows a spinner, without a bar. With <code>error</code>, the message (<code>error</code> or the default text) paints the border and the state with the color of what is invalid, and the retry button appears. Each state has its text too, so color is not the only thing that says it."
 		},
 		"card": {
 			"title": "Card, thumbnail and size",
@@ -26,7 +26,7 @@
 		},
 		"a11y": {
 			"title": "Accessibility",
-			"text": "The name of the file is read whole, once, even if it looks cut: the visible copy is hidden from screen readers. The actions are named with the file («Remove report.pdf»), so that several rows do not have identical buttons. The progress is not announced percentage by percentage: a hidden <code>role=\"status\"</code> region says only when the upload ends or fails («report.pdf: upload complete»), and the <code><progress></code> bar has a name of its own. An attachment that uploads has <code>aria-busy</code>. With <code>prefers-reduced-motion</code>, the spinner and the indeterminate bar do not move. Inside a group, give it a name with <code>aria-label</code> or <code>aria-labelledby</code>."
+			"text": "The name of the file is read whole, once, even if it looks cut: the visible copy is hidden from screen readers. The actions are named with the file («Remove report.pdf»), so that several rows do not have identical buttons. The progress is not announced percentage by percentage: a hidden <code>role=\"status\"</code> region says only when the upload ends or fails («report.pdf: upload complete»), and the <code>&lt;progress&gt;</code> bar has a name of its own. An attachment that uploads has <code>aria-busy</code>. With <code>prefers-reduced-motion</code>, the spinner and the indeterminate bar do not move. Inside a group, give it a name with <code>aria-label</code> or <code>aria-labelledby</code>."
 		},
 		"demo": {
 			"choose": "Choose files",

@@ -10,7 +10,7 @@
 		},
 		"states": {
 			"title": "Estados",
-			"text": "<code>state</code> es <code>idle</code> (por defecto), <code>uploading</code>, <code>processing</code>, <code>error</code> o <code>done</code>. Subiendo muestra un <code><progress></code> nativo, con el estilo de los elementos nativos de la base: determinado con <code>progress</code> (de 0 a 1) o indeterminado sin él, que es lo que conviene cuando no se conoce el avance. Procesando muestra un spinner, sin barra. Con <code>error</code>, el mensaje (<code>error</code> o el texto por defecto) pinta el borde y el estado con el color de lo inválido y aparece el botón de reintentar. Cada estado tiene también su texto, así que el color no es lo único que lo dice."
+			"text": "<code>state</code> es <code>idle</code> (por defecto), <code>uploading</code>, <code>processing</code>, <code>error</code> o <code>done</code>. Subiendo muestra un <code>&lt;progress&gt;</code> nativo, con el estilo de los elementos nativos de la base: determinado con <code>progress</code> (de 0 a 1) o indeterminado sin él, que es lo que conviene cuando no se conoce el avance. Procesando muestra un spinner, sin barra. Con <code>error</code>, el mensaje (<code>error</code> o el texto por defecto) pinta el borde y el estado con el color de lo inválido y aparece el botón de reintentar. Cada estado tiene también su texto, así que el color no es lo único que lo dice."
 		},
 		"card": {
 			"title": "Tarjeta, miniatura y tamaño",
@@ -26,7 +26,7 @@
 		},
 		"a11y": {
 			"title": "Accesibilidad",
-			"text": "El nombre del archivo se lee entero, una sola vez, aunque se vea cortado: la copia visible está oculta a los lectores de pantalla. Las acciones se nombran con el archivo («Quitar informe.pdf»), para que varias filas no tengan botones iguales. El avance no se anuncia porcentaje a porcentaje: una región <code>role=\"status\"</code> oculta dice sólo cuándo termina la subida o falla («informe.pdf: subida completada»), y la barra <code><progress></code> tiene su propio nombre. Un adjunto que se sube lleva <code>aria-busy</code>. Con <code>prefers-reduced-motion</code>, el spinner y la barra indeterminada no se mueven. Dentro de un grupo, dale un nombre con <code>aria-label</code> o <code>aria-labelledby</code>."
+			"text": "El nombre del archivo se lee entero, una sola vez, aunque se vea cortado: la copia visible está oculta a los lectores de pantalla. Las acciones se nombran con el archivo («Quitar informe.pdf»), para que varias filas no tengan botones iguales. El avance no se anuncia porcentaje a porcentaje: una región <code>role=\"status\"</code> oculta dice sólo cuándo termina la subida o falla («informe.pdf: subida completada»), y la barra <code>&lt;progress&gt;</code> tiene su propio nombre. Un adjunto que se sube lleva <code>aria-busy</code>. Con <code>prefers-reduced-motion</code>, el spinner y la barra indeterminada no se mueven. Dentro de un grupo, dale un nombre con <code>aria-label</code> o <code>aria-labelledby</code>."
 		},
 		"demo": {
 			"choose": "Elige archivos",

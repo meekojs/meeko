@@ -10,7 +10,7 @@
 		},
 		"detail": {
 			"title": "Detalle plegable",
-			"text": "Un paso con <code>detail</code> se pliega: su título es el resumen de un <code><details></code> nativo, que se abre con el teclado y sin JavaScript. <code>detail</code> es un texto o <code>true</code>, y entonces el contenido es el snippet <code>detail</code>, que recibe el paso: una llamada con sus argumentos, una respuesta, un texto largo. <code>open</code> lo deja abierto al principio, y el evento <code>toggle</code> avisa cuando se abre o se cierra (como lo lleva el navegador, la lista no pierde lo que abriste cuando cambia el estado de otro paso). <code>icon</code> es el nombre de un icono del paquete o el trazo de uno propio."
+			"text": "Un paso con <code>detail</code> se pliega: su título es el resumen de un <code>&lt;details&gt;</code> nativo, que se abre con el teclado y sin JavaScript. <code>detail</code> es un texto o <code>true</code>, y entonces el contenido es el snippet <code>detail</code>, que recibe el paso: una llamada con sus argumentos, una respuesta, un texto largo. <code>open</code> lo deja abierto al principio, y el evento <code>toggle</code> avisa cuando se abre o se cierra (como lo lleva el navegador, la lista no pierde lo que abriste cuando cambia el estado de otro paso). <code>icon</code> es el nombre de un icono del paquete o el trazo de uno propio."
 		},
 		"links": {
 			"title": "Enlaces y eventos",

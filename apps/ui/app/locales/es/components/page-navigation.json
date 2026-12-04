@@ -16,7 +16,7 @@
 		},
 		"progress": {
 			"title": "Barra de progreso de navegación",
-			"intro": "Mientras el router navega, <code><html></code> lleva <code>data-navigating</code>, y la hoja de UI pinta una barra fina arriba, sólo con CSS. Espera <code>--ui-navigation-progress-delay</code> (120 ms), así que una navegación rápida nunca la muestra; avanza hacia el final durante <code>--ui-navigation-progress-duration</code> y, al terminar, se completa y se desvanece. Con <code>prefers-reduced-motion</code> aparece entera, sin moverse. Viene con el módulo: no hay nada que activar.",
+			"intro": "Mientras el router navega, <code>&lt;html&gt;</code> lleva <code>data-navigating</code>, y la hoja de UI pinta una barra fina arriba, sólo con CSS. Espera <code>--ui-navigation-progress-delay</code> (120 ms), así que una navegación rápida nunca la muestra; avanza hacia el final durante <code>--ui-navigation-progress-duration</code> y, al terminar, se completa y se desvanece. Con <code>prefers-reduced-motion</code> aparece entera, sin moverse. Viene con el módulo: no hay nada que activar.",
 			"simulate": "Simular una navegación lenta",
 			"adjust": "Se ajusta con sus tokens, y se quita con un alto de <code>0</code>:",
 			"tokens": "Tokens de la barra de navegación",

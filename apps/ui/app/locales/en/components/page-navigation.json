@@ -16,7 +16,7 @@
 		},
 		"progress": {
 			"title": "Navigation progress bar",
-			"intro": "While the router navigates, <code><html></code> has <code>data-navigating</code>, and the stylesheet of UI paints a thin bar at the top, with CSS only. It waits for <code>--ui-navigation-progress-delay</code> (120 ms), so a fast navigation never shows it; it moves towards the end during <code>--ui-navigation-progress-duration</code> and, when it ends, fills up and fades. With <code>prefers-reduced-motion</code> it appears whole, without moving. It comes with the module: there is nothing to turn on.",
+			"intro": "While the router navigates, <code>&lt;html&gt;</code> has <code>data-navigating</code>, and the stylesheet of UI paints a thin bar at the top, with CSS only. It waits for <code>--ui-navigation-progress-delay</code> (120 ms), so a fast navigation never shows it; it moves towards the end during <code>--ui-navigation-progress-duration</code> and, when it ends, fills up and fades. With <code>prefers-reduced-motion</code> it appears whole, without moving. It comes with the module: there is nothing to turn on.",
 			"simulate": "Simulate a slow navigation",
 			"adjust": "Adjust it with its tokens, and remove it with a height of <code>0</code>:",
 			"tokens": "Tokens of the navigation bar",

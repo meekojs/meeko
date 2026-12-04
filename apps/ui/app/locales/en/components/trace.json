@@ -10,7 +10,7 @@
 		},
 		"detail": {
 			"title": "Folding detail",
-			"text": "A step with <code>detail</code> folds: its title is the summary of a native <code><details></code>, which opens with the keyboard and without JavaScript. <code>detail</code> is a text or <code>true</code>, and then the content is the <code>detail</code> snippet, which receives the step: a call with its arguments, an answer, a long text. <code>open</code> leaves it open at first, and the <code>toggle</code> event tells when it opens or closes (the browser keeps it, so the list does not lose what you opened when the status of another step changes). <code>icon</code> is the name of an icon of the package or the stroke of one of your own."
+			"text": "A step with <code>detail</code> folds: its title is the summary of a native <code>&lt;details&gt;</code>, which opens with the keyboard and without JavaScript. <code>detail</code> is a text or <code>true</code>, and then the content is the <code>detail</code> snippet, which receives the step: a call with its arguments, an answer, a long text. <code>open</code> leaves it open at first, and the <code>toggle</code> event tells when it opens or closes (the browser keeps it, so the list does not lose what you opened when the status of another step changes). <code>icon</code> is the name of an icon of the package or the stroke of one of your own."
 		},
 		"links": {
 			"title": "Links and events",
