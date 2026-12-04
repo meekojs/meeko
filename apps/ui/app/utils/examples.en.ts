@@ -379,37 +379,23 @@ export default defineMeekoConfig({
     },
   },
 })`,
-	themeCss: `/* app/styles/main.css: your brand, over the steps of each scale */
+	themeCss: `/* app/styles/main.css: your brand, step 9 of each theme */
 :root {
   --ui-color-primary-9: #0a7cff;
-  --ui-color-primary-10: #0067d6;
   --ui-radius-md: 0.5rem;
 }
 :root[data-theme='dark'] {
   --ui-color-primary-9: #3b96ff;
-  --ui-color-primary-10: #66adff;
 }`,
-	themeColor: `/* app/styles/main.css: primary reads the crimson scale */
+	themeColor: `/* app/styles/main.css: primary takes step 9 of crimson; its scale derives from it */
 @import 'tailwindcss';
 @import '@meekojs/ui';
 @import '@meekojs/ui/hues';
 
-/* With [data-theme] it also wins over the steps of UI's dark theme */
+/* With [data-theme] it also wins over step 9 of UI's dark theme */
 :root,
 :root[data-theme] {
-  --ui-color-primary-1: var(--color-crimson-1);
-  --ui-color-primary-2: var(--color-crimson-2);
-  --ui-color-primary-3: var(--color-crimson-3);
-  --ui-color-primary-4: var(--color-crimson-4);
-  --ui-color-primary-5: var(--color-crimson-5);
-  --ui-color-primary-6: var(--color-crimson-6);
-  --ui-color-primary-7: var(--color-crimson-7);
-  --ui-color-primary-8: var(--color-crimson-8);
   --ui-color-primary-9: var(--color-crimson-9);
-  --ui-color-primary-10: var(--color-crimson-10);
-  --ui-color-primary-11: var(--color-crimson-11);
-  --ui-color-primary-12: var(--color-crimson-12);
-  --ui-color-primary-contrast: var(--color-crimson-contrast);
 }`,
 	themeSlots: `<!-- class reaches the root; ui, each part by the name of its slot -->
 <UICard title="Pro plan" class="pricing-card"

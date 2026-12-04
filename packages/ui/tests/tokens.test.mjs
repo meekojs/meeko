@@ -8,13 +8,17 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { compile } from 'tailwindcss'
 
+import { contrast, fromOklch, toHex, toOklch } from '../dist/color/index.js'
 import { readComponent } from './helpers/ui-source.mjs'
 
 const styles = new URL('../src/app/styles/', import.meta.url)
 const components = new URL('../src/app/components/', import.meta.url)
 const read = (name) => readFile(new URL(name, styles), 'utf8')
 
-const scales = ['primary', 'surface', 'info', 'success', 'warning', 'danger', 'cyan', 'orange', 'pink']
+// The colors with a source (step 9) per theme, and the ones that have a whole scale. Cyan and orange are for the code
+// and the editor: only the steps they read are derived.
+const semantic = ['primary', 'secondary', 'info', 'success', 'warning', 'danger']
+const sourceColors = [...semantic, 'cyan', 'orange']
 const steps = Array.from({ length: 12 }, (_, index) => index + 1)
 const WHITE = '#ffffff'
 const BLACK = '#000000'
@@ -30,57 +34,63 @@ function declarations(body) {
 	return Object.fromEntries([...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value.trim()]))
 }
 
-const channel = (value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
-const linear = (hex) => [1, 3, 5].map((start) => channel(parseInt(hex.slice(start, start + 2), 16) / 255))
+/** Comments out: what a sheet says in prose is not a value. */
+const code = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '')
 
-/** WCAG relative luminance. */
-function luminance(hex) {
-	const [red, green, blue] = linear(hex)
-	return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+/** `percent` of `first` mixed into `second`, in OKLab like `color-mix(in oklab, …)`, for colors inside sRGB. */
+function mix(first, second, percent) {
+	const lab = (hex) => {
+		const { l, c, h } = toOklch(hex)
+		return [l, c * Math.cos((h * Math.PI) / 180), c * Math.sin((h * Math.PI) / 180)]
+	}
+	const [a, b] = [lab(first), lab(second)]
+	const [l, x, y] = a.map((value, index) => value * (percent / 100) + b[index] * (1 - percent / 100))
+	return toHex(fromOklch({ l, c: Math.hypot(x, y), h: ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360 }))
 }
-
-/** WCAG contrast ratio. */
-function contrast(first, second) {
-	const [high, low] = [luminance(first), luminance(second)].sort((a, b) => b - a)
-	return (high + 0.05) / (low + 0.05)
-}
-
-/** OKLCH lightness, chroma and hue in degrees. */
-function oklch(hex) {
-	const [red, green, blue] = linear(hex)
-	const long = Math.cbrt(0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue)
-	const medium = Math.cbrt(0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue)
-	const short = Math.cbrt(0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue)
-	const a = 1.9779984951 * long - 2.428592205 * medium + 0.4505937099 * short
-	const b = 0.0259040371 * long + 0.7827717662 * medium - 0.808675766 * short
-	return { lightness: 0.2104542553 * long + 0.793617785 * medium - 0.0040720468 * short, chroma: Math.hypot(a, b), hue: ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360 }
-}
-
-/** The rule of the tokens: white when it reaches 4.5:1, black otherwise. */
-const expectedContrast = (solid) => (contrast(WHITE, solid) >= 4.5 ? WHITE : BLACK)
 
 const paletteCss = await read('palette.css')
 const tokensCss = await read('tokens.css')
-const palette = { light: declarations(block(paletteCss, ':root')), dark: declarations(block(paletteCss, ":root[data-theme='dark']")) }
+// What each theme declares: only sources. And what `:root, [data-theme]` derives from them, once, for every theme.
+const sources = { light: declarations(block(paletteCss, ':root')), dark: declarations(block(paletteCss, ":root[data-theme='dark']")) }
+const derived = declarations(paletteCss.slice(paletteCss.indexOf('\n:root,\n[data-theme] {')))
 const tokens = { light: declarations(block(tokensCss, ':root')), dark: declarations(block(tokensCss, ":root[data-theme='dark']")) }
-const color = (theme, scale, step) => palette[theme][`--ui-color-${scale}-${step}`]
-const primary = (step) => color('dark', 'primary', step)
+const percent = (theme, name) => Number.parseFloat(sources[theme][name])
+
+/** A step of the neutral scale, in a theme: the text mixed into the background, as the browser mixes it. */
+function neutral(theme, step) {
+	const [background, text] = [sources[theme]['--ui-color-surface-1'], sources[theme]['--ui-color-surface-12']]
+	return step === 1 ? background : step === 12 ? text : mix(text, background, percent(theme, `--ui-mix-neutral-${step}`))
+}
+
+/**
+ * The color a token of tokens.css points at, without a browser: a step of the neutral scale, the source of a color (its
+ * step 9) or its text (11, 12: the source at a fixed OKLCH lightness). The tints (1-8) depend on the gamut mapping of
+ * the browser: the tests in a real browser measure them.
+ */
+function resolve(theme, name) {
+	const value = tokens[theme][name] ?? tokens.light[name]
+	// The ring of a light theme: step 9 of primary, darkened to a maximum OKLCH lightness.
+	const [, clamped, max] = value?.match(/^oklch\(from var\(--ui-color-([a-z]+)-9\) min\(l, ([\d.]+)\) c h\)$/) ?? []
+	if (clamped) {
+		const color = toOklch(sources[theme][`--ui-color-${clamped}-9`])
+		return toHex(fromOklch({ ...color, l: Math.min(color.l, Number(max)) }))
+	}
+	const [, scale, step] = value?.match(/^var\(--ui-color-([a-z]+)-(\d+)\)$/) ?? []
+	assert.ok(scale, `${name} does not point to a step: ${value}`)
+	if (scale === 'surface') return neutral(theme, Number(step))
+	const source = sources[theme][`--ui-color-${scale}-9`]
+	if (step === '9') return source
+	assert.ok(step === '11' || step === '12', `${name}: step ${step} is only known in a browser`)
+	const color = toOklch(source)
+	const cap = Number(sources[theme][`--ui-text-c-${step}`])
+	return toHex(fromOklch({ ...color, l: Number(sources[theme][`--ui-text-l-${step}`]), c: Number.isFinite(cap) ? Math.min(color.c, cap) : color.c }))
+}
 
 test('the rules of the prose scope are written from :scope: a class would be read as a nested prose', async () => {
 	const prose = await read('prose.css')
 	const scope = prose.slice(prose.indexOf('@scope ('))
 	assert.ok(scope.includes(':scope h2'))
 	assert.ok(!scope.includes('.meeko-ui-prose', scope.indexOf('{')))
-})
-
-test('form control borders reach 3:1 against every background and control state they sit on', () => {
-	for (const theme of ['light', 'dark']) {
-		const step = (tokens[theme]['--ui-color-control-border'] ?? tokens.light['--ui-color-control-border']).match(/surface-(\d+)/)[1]
-		for (const background of [1, 2, 3, 4]) {
-			const ratio = contrast(color(theme, 'surface', step), color(theme, 'surface', background))
-			assert.ok(ratio >= 3, `${theme}: control border on surface ${background} is ${ratio.toFixed(2)}:1`)
-		}
-	}
 })
 
 test('every form control draws its border from --ui-color-control-border, not from a decorative border', async () => {
@@ -115,108 +125,142 @@ test('every form control draws its border from --ui-color-control-border, not fr
 	assert.match(slider, /\[&::-moz-range-track\]:bg-ui-border-strong/)
 })
 
-/** The value of a token that points to a step, in a theme: `--ui-color-text` becomes a hex. */
-function resolve(theme, name) {
-	const value = tokens[theme][name] ?? tokens.light[name]
-	const step = value?.match(/^var\((--ui-color-[a-z]+-\d+)\)$/)?.[1]
-	assert.ok(step, `${name} does not point to a step: ${value}`)
-	return palette[theme][step]
-}
-
-test('the palette has twelve steps per scale in both themes, with pure white and pure black backgrounds', () => {
-	for (const theme of ['light', 'dark']) for (const scale of scales) for (const step of steps) assert.match(color(theme, scale, step) ?? '', /^#[0-9a-f]{6}$/, `${theme} ${scale}-${step}`)
-	assert.equal(color('light', 'surface', 1), WHITE)
-	assert.equal(color('dark', 'surface', 1), BLACK)
-	assert.equal(color('light', 'primary', 9), '#673cdd')
-})
-
-test('the dark primary scale is the violet of the light one, not the blue it replaced', () => {
-	const { hue } = oklch(color('light', 'primary', 9))
-	for (const step of steps) assert.ok(Math.abs(oklch(primary(step)).hue - hue) < 6, `step ${step} has hue ${oklch(primary(step)).hue.toFixed(1)}, not ${hue.toFixed(1)}`)
-})
-
-test('the dark primary scale gets lighter at every step, in OKLCH and in luminance', () => {
-	for (const step of steps.slice(1)) {
-		assert.ok(oklch(primary(step)).lightness > oklch(primary(step - 1)).lightness, `OKLCH lightness of step ${step}`)
-		assert.ok(luminance(primary(step)) > luminance(primary(step - 1)), `luminance of step ${step}`)
-	}
-})
-
-test('dark primary steps 1 to 6 keep the lightness pattern of the other dark scales', () => {
-	const others = scales.filter((scale) => !['primary', 'surface'].includes(scale))
-	for (const step of steps.slice(0, 6)) {
-		const average = others.reduce((sum, scale) => sum + oklch(color('dark', scale, step)).lightness, 0) / others.length
-		assert.ok(Math.abs(oklch(primary(step)).lightness - average) < 0.03, `step ${step}`)
-	}
-})
-
-test('dark primary step 9 is electric: more chroma than any step around it and than the light solid', () => {
-	const solid = oklch(primary(9)).chroma
-	for (const step of steps.filter((value) => value !== 9)) assert.ok(solid > oklch(primary(step)).chroma, `step ${step}`)
-	assert.ok(solid > oklch(color('light', 'primary', 9)).chroma)
-})
-
-test('dark primary reaches the contrast each step promises', () => {
-	assert.ok(contrast(WHITE, primary(9)) >= 4.5, 'white on step 9')
-	assert.ok(contrast(WHITE, primary(10)) >= 4.5, 'white on step 10, its hover')
-	assert.ok(contrast(primary(11), color('dark', 'surface', 1)) >= 4.5, 'step 11 on surface-1')
-	assert.ok(contrast(primary(12), color('dark', 'surface', 1)) >= 7, 'step 12 on surface-1')
-})
-
-test('each official scale reaches 5:1 on its solid and on hover in both themes', () => {
-	for (const theme of ['light', 'dark'])
-		// The contrast pairs of cyan and orange are the ones of their tones (hues.css), not tokens of this sheet.
-		for (const scale of scales.filter((scale) => !['cyan', 'orange'].includes(scale))) {
-			for (const [suffix, step] of [
-				['contrast', 9],
-				['contrast-hover', 10],
-			]) {
-				const solid = color(theme, scale, step)
-				const declared = tokens[theme][`--ui-color-${scale}-${suffix}`]
-				assert.equal(declared, expectedContrast(solid), `${theme} ${scale}-${suffix} on ${solid}`)
-				assert.ok(contrast(declared, solid) >= 5, `${theme} ${scale}-${suffix}: ${contrast(declared, solid).toFixed(2)}`)
-			}
-		}
-})
-
-test('appearance text stays readable on the official palettes and their interactive backgrounds', () => {
+test('each theme declares only the sources: the background, the text, step 9 of each color and the shares of its mixes', () => {
+	const expected = [
+		'--ui-color-surface-1',
+		'--ui-color-surface-12',
+		...sourceColors.map((color) => `--ui-color-${color}-9`),
+		...[1, 2, 3, 4, 5, 6, 7, 8, 10].map((step) => `--ui-mix-${step}`),
+		...[2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((step) => `--ui-mix-neutral-${step}`),
+		'--ui-tint-chroma',
+		'--ui-text-l-11',
+		'--ui-text-l-12',
+		'--ui-tint-l',
+		'--ui-text-c-11',
+		'--ui-text-c-12',
+		...steps.map((step) => `--ui-color-gray-a${step}`),
+	].sort()
 	for (const theme of ['light', 'dark']) {
-		const surfaces = [1, 2, 3, 4, 5].map((step) => color(theme, 'surface', step))
-		for (const scale of scales) {
-			const text = color(theme, scale, 12)
-			const backgrounds = [...surfaces, ...[2, 3, 4, 5].map((step) => color(theme, scale, step))]
-			for (const background of backgrounds) {
-				const ratio = contrast(text, background)
-				assert.ok(ratio >= 4.5, `${theme} ${scale} text on ${background}: ${ratio.toFixed(2)}:1`)
+		const declared = sources[theme]
+		assert.deepEqual(Object.keys(declared).sort(), expected, theme)
+		for (const name of ['--ui-color-surface-1', '--ui-color-surface-12', ...sourceColors.map((color) => `--ui-color-${color}-9`)]) assert.match(declared[name], /^#[0-9a-f]{6}$/, `${theme} ${name}`)
+		// The shares of the mixes grow with the step, and the hover is the farthest one.
+		for (const [prefix, list] of [
+			['--ui-mix-', [1, 2, 3, 4, 5, 6, 7, 8, 10]],
+			['--ui-mix-neutral-', [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]],
+		])
+			for (const [index, step] of list.entries()) {
+				assert.match(declared[`${prefix}${step}`], /^\d+(?:\.\d+)?%$/, `${theme} ${prefix}${step}`)
+				if (index > 0) assert.ok(percent(theme, `${prefix}${step}`) > percent(theme, `${prefix}${list[index - 1]}`), `${theme} ${prefix}${step} is above the step before`)
 			}
+		assert.match(declared['--ui-tint-chroma'], /^\d+(?:\.\d+)?$/)
+		// The text of a color is the source at a fixed OKLCH lightness: dark text in light, light text in dark.
+		for (const name of ['--ui-text-l-11', '--ui-text-l-12']) assert.ok(Number(declared[name]) > 0 && Number(declared[name]) < 1, `${theme} ${name}`)
+		assert.ok(Number(declared['--ui-text-l-12']) < Number(declared['--ui-text-l-11']) === (theme === 'light'), `${theme}: step 12 is the farthest from the background`)
+		// On black the tints mix the source at one lightness and the text keeps the chroma that fits in sRGB; light leaves both unset.
+		for (const name of ['--ui-tint-l', '--ui-text-c-11', '--ui-text-c-12']) {
+			if (theme === 'light') assert.equal(declared[name], 'initial', `light ${name}`)
+			else assert.ok(Number(declared[name]) > 0 && Number(declared[name]) < 1, `dark ${name}`)
 		}
+	}
+	assert.equal(sources.light['--ui-color-surface-1'], WHITE)
+	assert.equal(sources.dark['--ui-color-surface-1'], BLACK)
+	assert.equal(sources.light['--ui-color-primary-9'], '#673cdd')
+	// The warning of the light theme is the vivid amber, on purpose (palette.css): black text, and tints that look yellow.
+	assert.equal(sources.light['--ui-color-warning-9'], '#ffc53d')
+})
 
-		const border = resolve(theme, '--ui-color-control-border')
-		const focus = resolve(theme, '--ui-color-ring')
-		for (const scale of ['surface', 'primary', 'success', 'danger']) {
-			for (const step of [2, 3, 4]) {
-				const background = color(theme, scale, step)
-				assert.ok(contrast(border, background) >= 3, `${theme} input border on ${scale}-${step}`)
-				assert.ok(contrast(focus, background) >= 3, `${theme} input focus on ${scale}-${step}`)
-			}
+test('every other step is derived in CSS from the sources, once for every theme', () => {
+	const expected = {}
+	for (const color of semantic) {
+		const source = `var(--ui-color-${color}-9)`
+		for (const step of steps.slice(0, 8)) expected[`--ui-color-${color}-${step}`] = `oklch(from color-mix(in oklch, oklch(from ${source} var(--ui-tint-l, l) c h) var(--ui-mix-${step}), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h)`
+		// The hover of the solid moves away from the text of the solid, so the text keeps its contrast.
+		expected[`--ui-color-${color}-10`] = `color-mix(in oklab, ${source} var(--ui-mix-10), oklch(from var(--ui-color-${color}-contrast) calc(1 - l) 0 0))`
+		for (const step of [11, 12]) expected[`--ui-color-${color}-${step}`] = `oklch(from ${source} var(--ui-text-l-${step}) min(c, var(--ui-text-c-${step}, 1)) h)`
+		expected[`--ui-color-${color}-contrast`] = `contrast-color(${source})`
+		expected[`--ui-color-${color}-contrast-hover`] = `var(--ui-color-${color}-contrast)`
+	}
+	// Cyan and orange only have the steps that the code and the editor read.
+	for (const [color, list] of [
+		['cyan', [2, 3, 6, 11, 12]],
+		['orange', [11]],
+	])
+		for (const step of list) expected[`--ui-color-${color}-${step}`] = step >= 11 ? `oklch(from var(--ui-color-${color}-9) var(--ui-text-l-${step}) min(c, var(--ui-text-c-${step}, 1)) h)` : `oklch(from color-mix(in oklch, oklch(from var(--ui-color-${color}-9) var(--ui-tint-l, l) c h) var(--ui-mix-${step}), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h)`
+	// The neutral scale mixes the text into the background; the scale of neutral is the one of the surface.
+	for (const step of steps.slice(1, 11)) expected[`--ui-color-surface-${step}`] = `color-mix(in oklab, var(--ui-color-surface-12) var(--ui-mix-neutral-${step}), var(--ui-color-surface-1))`
+	expected['--ui-color-surface-contrast'] = 'contrast-color(var(--ui-color-surface-9))'
+	expected['--ui-color-surface-contrast-hover'] = 'var(--ui-color-surface-contrast)'
+	for (const step of steps) expected[`--ui-color-neutral-${step}`] = `var(--ui-color-surface-${step})`
+	expected['--ui-color-neutral-contrast'] = 'var(--ui-color-surface-contrast)'
+	expected['--ui-color-neutral-contrast-hover'] = 'var(--ui-color-surface-contrast)'
+	assert.deepEqual(derived, expected)
+	// The derivations are declared on `:root` and on every `[data-theme]`, so that a theme inside another resolves them again.
+	assert.match(paletteCss, /\n:root,\n\[data-theme\] \{\n\t--ui-color-surface-2:/)
+})
+
+test('nothing of the palette is fixed outside its sources: no hex in the derivations, no adaptation, no pink, no fixed contrast', async () => {
+	// A hex is a source: step 1 and 12 of the neutral scale, step 9 of a color and the translucent alpha gray; nothing else.
+	const sourceNames = new Set(['--ui-color-surface-1', '--ui-color-surface-12', ...sourceColors.map((color) => `--ui-color-${color}-9`), ...steps.map((step) => `--ui-color-gray-a${step}`)])
+	for (const theme of ['light', 'dark']) for (const [name, value] of Object.entries(sources[theme])) assert.equal(value.startsWith('#'), sourceNames.has(name), `${theme} ${name}`)
+	assert.doesNotMatch(code(paletteCss).replace(/^\t--ui-color-[\w-]+-(?:1|9|12): #[0-9a-f]{6};\n|^\t--ui-color-gray-a\d+: #[0-9a-f]{8};\n/gm, ''), /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(/i, 'a color that is not a source')
+	for (const name of ['tokens.css', 'tones.css', 'surfaces.css']) assert.doesNotMatch(code(await read(name)), /#[0-9a-f]{3,8}\b/i, `${name}: a hex`)
+	// What the generator wrote and the adaptation read is gone, in every sheet, recipe and component.
+	const root = new URL('../src/', import.meta.url)
+	for (const name of await readdir(root, { recursive: true })) {
+		if (!/\.(?:css|ts|meeko)$/.test(name)) continue
+		const source = await readFile(new URL(name.replaceAll('\\', '/'), root), 'utf8')
+		assert.doesNotMatch(source, /--ui-adapt|ui-adapt-|-on-(?:primary|danger|neutral|control)|adapted\.css|brandScale/, name)
+	}
+	assert.doesNotMatch(paletteCss, /--ui-color-pink-/, 'the pink scale is not a color of the palette')
+	// The text of a solid is contrast-color() of its step 9: no white or black written in tokens.css.
+	assert.doesNotMatch(code(tokensCss), /--ui-color-[a-z]+-contrast(?:-hover)?:/)
+	assert.doesNotMatch(await read('tones.css'), /--ui-tone-luminance|pow\(/, 'no fallback by luminance')
+})
+
+test('every source reads on the page, and white or black reads on it: only the vivid amber of light warning misses the 3:1 of a solid', () => {
+	// The measured exception, decided in palette.css: its solid and a checked control reach about 1.6:1 against a light page.
+	const known = new Map([['light warning', [1.5, 1.7]]])
+	for (const theme of ['light', 'dark']) {
+		const background = sources[theme]['--ui-color-surface-1']
+		for (const color of sourceColors) {
+			const source = sources[theme][`--ui-color-${color}-9`]
+			// contrast-color() picks white or black: whichever it picks reaches 4.5:1 on the source (it always can: 4.58).
+			assert.ok(Math.max(contrast(WHITE, source), contrast(BLACK, source)) >= 4.5, `${theme} ${color}: the text of the solid`)
+			const ratio = contrast(source, background)
+			const exception = known.get(`${theme} ${color}`)
+			if (exception) assert.ok(ratio >= exception[0] && ratio <= exception[1], `${theme} ${color} is ${ratio.toFixed(2)}:1 on the page, not the ${exception.join('–')}:1 of the known exception`)
+			else assert.ok(ratio >= 3, `${theme} ${color}: ${ratio.toFixed(2)}:1 on the page`)
 		}
 	}
 })
 
-test('text, soft text and focus tokens stay readable on every background', () => {
+test('the dark sources are the colors of the light ones, brighter: the hue stays, and the primary is electric', () => {
+	for (const color of sourceColors) {
+		const [light, dark] = [toOklch(sources.light[`--ui-color-${color}-9`]), toOklch(sources.dark[`--ui-color-${color}-9`])]
+		// The dark warning is yellow where the light one is amber (a yellow on black reads, an amber one reads less).
+		const tolerance = color === 'warning' ? 20 : 6
+		assert.ok(Math.abs(((dark.h - light.h + 540) % 360) - 180) < tolerance, `${color}: hue ${dark.h.toFixed(1)} for ${light.h.toFixed(1)}`)
+		assert.ok(dark.l > light.l - 0.05 || color === 'primary', `${color} is lighter on black`)
+	}
+	assert.ok(toOklch(sources.dark['--ui-color-primary-9']).c > toOklch(sources.light['--ui-color-primary-9']).c, 'the dark primary has more chroma than the light solid')
+})
+
+test('the neutral scale, mixed from its sources, reaches the contrast each step promises', () => {
 	for (const theme of ['light', 'dark']) {
+		const scale = steps.map((step) => neutral(theme, step))
+		for (const step of steps.slice(1)) assert.ok(toOklch(scale[step - 1]).l !== toOklch(scale[step - 2]).l, `${theme}: step ${step} differs from the one before`)
+		const direction = theme === 'light' ? -1 : 1
+		for (const step of steps.slice(1)) assert.ok(Math.sign(toOklch(scale[step - 1]).l - toOklch(scale[step - 2]).l) === direction, `${theme}: step ${step} goes towards the text`)
+		// Every background of a control, as the tokens point at them.
 		const backgrounds = ['--ui-color-bg', '--ui-color-surface', '--ui-color-surface-raised', '--ui-color-control', '--ui-color-control-hover', '--ui-color-control-active'].map((name) => resolve(theme, name))
 		for (const background of backgrounds) {
 			assert.ok(contrast(resolve(theme, '--ui-color-text'), background) >= 7, `${theme} text on ${background}`)
 			assert.ok(contrast(resolve(theme, '--ui-color-text-soft'), background) >= 4.5, `${theme} soft text on ${background}`)
 			assert.ok(contrast(resolve(theme, '--ui-color-ring'), background) >= 3, `${theme} focus on ${background}`)
 		}
-		for (const scale of ['primary', 'info', 'success', 'warning', 'danger']) {
-			const soft = resolve(theme, `--ui-color-${scale}-soft`)
-			const text = resolve(theme, `--ui-color-${scale}-text`)
-			assert.ok(contrast(text, soft) >= 4.5, `${theme} ${scale} text on its soft background: ${contrast(text, soft).toFixed(2)}`)
-			assert.ok(contrast(text, resolve(theme, '--ui-color-bg')) >= 4.5, `${theme} ${scale} text on the page`)
-		}
+		// The border of a control, on the five steps a field can sit on.
+		for (const background of [1, 2, 3, 4, 5]) assert.ok(contrast(resolve(theme, '--ui-color-control-border'), scale[background - 1]) >= 3, `${theme}: border of a control on step ${background}`)
 	}
 })
 
@@ -231,7 +275,7 @@ const strip = (css) =>
 
 async function componentSheets() {
 	// tones.css is a sheet of tokens too: the scales of the tones, and the one tone-custom synthesises.
-	const names = (await readdir(styles)).filter((name) => name.endsWith('.css') && !['hues.css', 'palette.css', 'tokens.css', 'tones.css', 'fonts.css', 'adapted.css'].includes(name))
+	const names = (await readdir(styles)).filter((name) => name.endsWith('.css') && !['hues.css', 'palette.css', 'tokens.css', 'tones.css', 'fonts.css'].includes(name))
 	return Promise.all(names.map(async (name) => [name, strip(await read(name))]))
 }
 
@@ -292,24 +336,16 @@ test('inline code reads as a chip, so that its padding is not taken for a space 
 	assert.ok(Number(inline) <= 0.2, `${inline}em on each side`)
 })
 
-test('code text contrasts with its background in both themes', () => {
-	for (const theme of ['light', 'dark']) {
-		const text = color(theme, 'cyan', 12)
-		for (const step of [2, 3]) {
-			const ratio = contrast(text, color(theme, 'cyan', step))
-			assert.ok(ratio >= 4.5, `${theme} code on cyan-${step}: ${ratio.toFixed(2)}:1`)
-		}
-	}
-})
-
 test('every --ui-* variable a component sheet reads is declared', async () => {
-	const declared = new Set([...Object.keys(palette.light), ...Object.keys(palette.dark), ...Object.keys(declarations(tokensCss)), ...Object.keys(declarations(await read('tones.css'))), ...Object.keys(declarations(await read('surfaces.css'))), ...Object.keys(declarations(await read('adapted.css')))])
+	const declared = new Set([...Object.keys(sources.light), ...Object.keys(sources.dark), ...Object.keys(derived), ...Object.keys(declarations(tokensCss)), ...Object.keys(declarations(await read('tones.css'))), ...Object.keys(declarations(await read('surfaces.css')))])
 	// Hooks a consumer can set: they always go with a fallback in the sheets.
 	const local = new Set(['--ui-button-color', '--ui-container-size', '--ui-container-padding', '--ui-container-max-width', '--ui-container-gutter', '--ui-link-card-padding', '--ui-modal-depth', '--ui-markdown-editor-height'])
 	for (const [name, css] of await componentSheets()) {
 		// A sheet may declare a token for its own rules (code.css: --ui-code-focus), as long as it declares it.
 		const own = new Set(Object.keys(declarations(css)))
-		for (const [, variable] of css.matchAll(/var\((--ui-[\w-]+)/g)) assert.ok(declared.has(variable) || local.has(variable) || own.has(variable), `${name} reads ${variable}, which nothing declares`)
+		for (const [, variable] of css.matchAll(/var\((--ui-[\w-]+)/g)) {
+			assert.ok(declared.has(variable) || local.has(variable) || own.has(variable), `${name} reads ${variable}, which nothing declares`)
+		}
 	}
 })
 
@@ -481,7 +517,7 @@ test('the raw hues reach the CSS only through @meekojs/ui/hues', async () => {
 	assert.match(dark, new RegExp(`--color-crimson-9: ${radix.crimsonDark.crimson9};`))
 })
 
-test('the raw hues and the alpha gray are the values of @radix-ui/colors', async () => {
+test('the raw hues are the values of @radix-ui/colors', async () => {
 	const hues = await read('hues.css')
 	const { hueNames } = await import('@meekojs/ui/theme/hues')
 	const light = declarations(hues.slice(hues.indexOf('@theme static {'), hues.indexOf("[data-theme='light'] {")))
@@ -501,9 +537,12 @@ test('the raw hues and the alpha gray are the values of @radix-ui/colors', async
 	}
 	assert.equal(Object.keys(light).length, hueNames.length * 13)
 	assert.equal(Object.keys(dark).length, hueNames.length * 13)
+})
+
+test('the alpha gray is declared in both themes: black over the light one and white over the dark one, translucent', () => {
 	for (const step of steps) {
-		assert.equal(palette.light[`--ui-color-gray-a${step}`], radix.grayA[`grayA${step}`], `gray-a${step}`)
-		assert.equal(palette.dark[`--ui-color-gray-a${step}`], radix.grayDarkA[`grayA${step}`], `dark gray-a${step}`)
+		assert.match(sources.light[`--ui-color-gray-a${step}`] ?? '', /^#000000[0-9a-f]{2}$/, `gray-a${step}`)
+		assert.match(sources.dark[`--ui-color-gray-a${step}`] ?? '', /^#ffffff[0-9a-f]{2}$|^#00000000$/, `dark gray-a${step}`)
 	}
 })
 
@@ -618,7 +657,7 @@ test('the page and the neutral surfaces read the semantic tokens: a page without
 	assert.equal(page['--ui-focus-halo-color'], 'color-mix(in oklab, var(--ui-focus) 25%, transparent)')
 	assert.equal(page['--ui-focus-halo'], '0 0 0 var(--ui-focus-halo-spread) var(--ui-focus-halo-color)')
 	assert.equal(page['--ui-autofill'], 'var(--ui-accent-2)')
-	assert.equal(page['--ui-invalid'], 'var(--ui-adapt-danger-9, var(--ui-color-danger))', 'an invalid control is danger on the page, as before (adapted.css leaves --ui-adapt-* unset there)')
+	assert.equal(page['--ui-invalid'], 'var(--ui-color-danger)', 'an invalid control is danger on the page')
 	assert.match(tokensCss, /--ui-focus-ring-width: 2px;/)
 	assert.doesNotMatch(tokensCss, /--ui-color-autofill:/, 'the autofill tint is the one of the context')
 	assert.doesNotMatch(tokensCss, /--ui-focus-ring-color:|--ui-focus-ring:|--ui-focus-halo-color:|--ui-focus-halo:|--ui-option-active-ring:/, 'they would freeze at :root inside a colored surface')
@@ -666,12 +705,13 @@ test('every surface declares again the whole context, and what derives from it, 
 	assert.equal(soft['--ui-accent-9'], 'color-mix(in oklab, var(--ui-tone-9) 96%, var(--ui-tone-12))')
 	assert.equal(rulesOf(css, '.ui-surface-subtle')['--ui-accent-9'], 'var(--ui-tone-9)')
 	assert.equal(soft['--ui-accent-11'], 'color-mix(in oklab, var(--ui-tone-11) 65%, var(--ui-tone-12))')
-	// A text with a meaning is a semantic tone, adapted to the surface by adapted.css: no token of its own.
-	assert.doesNotMatch(css, /--ui-status-text/)
-	// An invalid control: danger, adapted to a colored surface, where danger could be the surface itself.
-	// On a surface only known in the browser, adapted.css sets --ui-adapt-invalid to its text.
-	assert.equal(solid['--ui-invalid'], 'var(--ui-adapt-invalid, var(--ui-adapt-danger-9, var(--ui-color-danger-9)))')
-	assert.equal(soft['--ui-invalid'], 'var(--ui-adapt-invalid, var(--ui-adapt-danger-9, var(--ui-color-danger-9)))')
+	// A text with a meaning is a semantic tone, which mixes with the context of the surface: no token of its own.
+	assert.doesNotMatch(css, /--ui-status-text|--ui-adapt/)
+	// An invalid control: danger mixed towards the text of the surface, so that on a red solid it is a lighter or a darker
+	// red (20 % of danger on a solid, 65 % on a soft or subtle surface, whose text is far from it).
+	assert.equal(solid['--ui-invalid'], 'color-mix(in oklab, var(--ui-color-danger-9) 20%, var(--ui-foreground))')
+	assert.equal(soft['--ui-invalid'], 'color-mix(in oklab, var(--ui-color-danger-9) 65%, var(--ui-foreground))')
+	assert.equal(rulesOf(css, '.ui-surface-subtle')['--ui-invalid'], soft['--ui-invalid'])
 	assert.notEqual(soft['--ui-accent-3'], soft['--ui-surface'])
 	assert.equal(rulesOf(css, '.ui-surface-subtle')['--ui-surface'], 'var(--ui-tone-2)')
 	// The panel is never the surface itself, so that a quote or a keycap shows on every one of them.
@@ -707,22 +747,64 @@ test('theme.css keeps no color that duplicates one of the context: the page and 
 	for (const name of ['primary', 'primary-9', 'danger', 'danger-11', 'overlay', 'tone-9', 'ui-foreground']) assert.match(css, new RegExp(`--color-${name}:`), `--color-${name}`)
 })
 
-test('a tone points at the existing pairs of its scale, and tone-auto at the accent of the context', async () => {
+test('a tone is its source, and one generic rule derives its scale from the background and the text of its context', async () => {
 	const css = await read('tones.css')
-	for (const color of ['primary', 'secondary', 'neutral', 'success', 'info', 'warning', 'danger']) {
-		const tone = rulesOf(css, `.tone-${color}`)
-		// Each step through the adapted one of a colored surface (adapted.css), unset on the page.
-		for (const step of [...steps, 'contrast', 'contrast-hover']) assert.equal(tone[`--ui-tone-${step}`], `var(--ui-adapt-${color}-${step}, var(--ui-color-${color}-${step}))`, `${color}-${step}`)
-		assert.ok(tokens.light[`--ui-color-${color}-contrast-hover`] ?? declarations(tokensCss)[`--ui-color-${color}-contrast-hover`], `--ui-color-${color}-contrast-hover is declared`)
+	// The rules of a tone on its own surface list their selectors inside :is(), which a split by commas would take apart.
+	const flat = css.replace(/\n[^\n{]*:is\([^{]*\{[^}]*\}/g, '')
+	const colors = ['primary', 'secondary', 'success', 'info', 'warning', 'danger']
+	// A color class only fixes its source: its steps are not written per color.
+	for (const color of colors) assert.deepEqual(rulesOf(flat, `.tone-${color}`)['--ui-tone-source'], `var(--ui-color-${color}-9)`, `.tone-${color} fixes its source`)
+	assert.equal(css.match(/--ui-tone-source:/g).length, colors.length + 1, 'the six colors and the custom surface')
+	assert.equal(rulesOf(flat, '.ui-surface')['--ui-tone-source'], 'var(--ui-surface-source)')
+	// The generic rule is the same for the six colors, the custom tone and the custom surface.
+	const generic = rulesOf(flat, '.tone-primary')
+	for (const selector of [...colors.map((color) => `.tone-${color}`), '.tone-custom', '.ui-surface']) {
+		const rule = rulesOf(flat, selector)
+		for (const step of steps) assert.equal(rule[`--ui-tone-${step}`], generic[`--ui-tone-${step}`], `${selector} derives step ${step} as the others`)
+		for (const name of ['--ui-tone-contrast', '--ui-tone-contrast-hover']) assert.equal(rule[name], generic[name], `${selector} ${name}`)
 	}
-	const auto = rulesOf(css, '.tone-auto')
+	// The fills and the borders (1-8) mix step 9 of the tone into the background of its context, and the text (11, 12) is
+	// the source at a fixed lightness: or they are what the surface around gives them (--ui-tone-on-N, surfaces.css).
+	for (const step of steps.slice(0, 8)) assert.equal(generic[`--ui-tone-${step}`], `var(--ui-tone-on-${step}, oklch(from color-mix(in oklch, oklch(from var(--ui-tone-9) var(--ui-tint-l, l) c h) var(--ui-mix-${step}), var(--ui-surface)) l calc(c * var(--ui-tint-chroma)) h))`, `step ${step}`)
+	for (const step of [11, 12]) assert.equal(generic[`--ui-tone-${step}`], `var(--ui-tone-on-${step}, oklch(from var(--ui-tone-9) var(--ui-text-l-${step}) min(c, var(--ui-text-c-${step}, 1)) h))`, `step ${step}`)
+	// The solid is the source, moved towards the text of the context where a surface asks for it (--ui-solid-9); the hover
+	// moves away from the text of the solid; the text of the solid is contrast-color().
+	assert.equal(generic['--ui-tone-9'], 'color-mix(in oklab, var(--ui-tone-source, var(--ui-color-primary-9)) var(--ui-solid-9, 100%), var(--ui-foreground))')
+	assert.equal(generic['--ui-tone-10'], 'color-mix(in oklab, var(--ui-tone-9) var(--ui-mix-10), oklch(from var(--ui-tone-contrast) calc(1 - l) 0 0))')
+	assert.equal(generic['--ui-tone-contrast'], 'contrast-color(var(--ui-tone-9))')
+	assert.equal(generic['--ui-tone-contrast-hover'], 'var(--ui-tone-contrast)')
+	// On its own surface, or painting one, a tone has the palette of the page: it cannot mix with what it declares itself.
+	const own = /\n:is\(\.tone-primary[^{]*\):is\(\.ui-surface, \.ui-surface-solid, \.ui-surface-soft, \.ui-surface-subtle, \.ui-paint-solid, \.ui-paint-soft, \.ui-paint-subtle\) \{([^}]*)\}/.exec(css)
+	assert.ok(own, 'the rule of a tone on its own surface')
+	const page = declarations(own[1])
+	assert.equal(page['--ui-tone-9'], 'var(--ui-tone-source, var(--ui-color-primary-9))')
+	for (const step of steps.slice(0, 8)) assert.equal(page[`--ui-tone-${step}`], `oklch(from color-mix(in oklch, oklch(from var(--ui-tone-9) var(--ui-tint-l, l) c h) var(--ui-mix-${step}), var(--ui-color-surface-1)) l calc(c * var(--ui-tint-chroma)) h)`, `page step ${step}`)
+	for (const step of [11, 12]) assert.equal(page[`--ui-tone-${step}`], `oklch(from var(--ui-tone-9) var(--ui-text-l-${step}) min(c, var(--ui-text-c-${step}, 1)) h)`, `page step ${step}`)
+	// Neutral is the context: the fields, borders and texts of its surface, and the neutral scale on its own surface.
+	const neutral = rulesOf(flat, '.tone-neutral')
+	assert.deepEqual(
+		steps.filter((step) => step !== 10).map((step) => neutral[`--ui-tone-${step}`]),
+		['var(--ui-surface)', 'var(--ui-panel)', 'var(--ui-control)', 'var(--ui-control-hover)', 'var(--ui-control-active)', 'var(--ui-border)', 'color-mix(in oklab, var(--ui-border) 50%, var(--ui-border-strong))', 'var(--ui-border-strong)', 'color-mix(in oklab, var(--ui-foreground) var(--ui-mix-neutral-9), var(--ui-surface))', 'var(--ui-foreground-muted)', 'var(--ui-foreground)'],
+	)
+	assert.equal(neutral['--ui-tone-contrast'], 'contrast-color(var(--ui-tone-9))')
+	const neutralOwn = declarations(/\n\.tone-neutral:is\(\.ui-surface, [^{]*\{([^}]*)\}/.exec(css)[1])
+	for (const step of steps.filter((step) => step !== 10)) assert.equal(neutralOwn[`--ui-tone-${step}`], `var(--ui-color-neutral-${step})`, `neutral step ${step} on its own surface`)
+	const auto = rulesOf(flat, '.tone-auto')
 	for (const step of steps) assert.equal(auto[`--ui-tone-${step}`], `var(--ui-accent-${step})`)
-	// The custom tone needs contrast-color() or relative color for its text, with a fallback without either.
-	assert.match(css, /@supports \(color: contrast-color\(red\)\) \{[^]*--ui-tone-contrast: contrast-color\(var\(--ui-tone-9\)\);/)
-	// Without it, white or black by the relative luminance of WCAG 2 (pow() for the sRGB curve), with 0.1791 as the threshold.
-	assert.match(css, /@supports \(color: color\(from red srgb calc\(pow\(r, 2\.2\)\) g b\)\) \{[^]*--ui-tone-luminance: color\(from var\(--ui-tone-9\) srgb calc\(0\.2126 \* pow\(clamp\(0, r, 1\), 2\.2\) \+ 0\.7152 \* pow\(clamp\(0, g, 1\), 2\.2\) \+ 0\.0722 \* pow\(clamp\(0, b, 1\), 2\.2\)\) 0 0\);[^]*--ui-tone-contrast: color\(from var\(--ui-tone-luminance\) srgb clamp\(0, \(0\.1791 - r\) \* 10000, 1\)/)
-	assert.doesNotMatch(css, /0\.57 - l/, 'no longer the OKLCH lightness')
-	assert.match(rulesOf(css, '.tone-custom')['--ui-tone-contrast'], /^var\(--ui-surface-foreground, black\)$/)
+	assert.equal(auto['--ui-tone-contrast'], 'var(--ui-accent-contrast)')
+	assert.doesNotMatch(css, /--ui-adapt|@supports|--ui-tone-luminance|\.tone-(?:gray|crimson)\b/, 'no adapted color, no fallback by luminance')
+	// What a colored surface gives to the tones inside it (--ui-tone-on-N) is its own context; the page and the neutral
+	// surfaces give nothing, so a tone there is the palette.
+	const surfaces = await read('surfaces.css')
+	const given = { 1: 'surface', 2: 'panel', 3: 'control', 4: 'control-hover', 5: 'control-active', 6: 'border', 7: 'border-strong', 8: 'border-strong', 11: 'foreground', 12: 'foreground' }
+	for (const selector of ['.ui-surface', '.ui-surface-solid', '.ui-surface-soft', '.ui-surface-subtle', '.ui-context-solid', '.ui-context-soft', '.ui-context-subtle']) for (const [step, token] of Object.entries(given)) assert.equal(rulesOf(surfaces, selector)[`--ui-tone-on-${step}`], `var(--ui-${token})`, `${selector} gives step ${step}`)
+	for (const selector of [':root', '[data-theme]', '.ui-surface-neutral', '.ui-surface-raised']) {
+		for (const step of Object.keys(given)) assert.equal(rulesOf(surfaces, selector)[`--ui-tone-on-${step}`], 'initial', `${selector} gives nothing at step ${step}`)
+		assert.equal(rulesOf(surfaces, selector)['--ui-solid-9'], 'initial')
+	}
+	// A solid surface moves the solid of another color most of the way to its text: its edge stands out from the surface.
+	for (const selector of ['.ui-surface', '.ui-surface-solid', '.ui-context-solid']) assert.equal(rulesOf(surfaces, selector)['--ui-solid-9'], '33%', selector)
+	for (const selector of ['.ui-surface-soft', '.ui-surface-subtle', '.ui-context-soft', '.ui-context-subtle']) assert.equal(rulesOf(surfaces, selector)['--ui-solid-9'], 'initial', selector)
 })
 
 test('a theme works inside the other: the palettes and the tokens also go on any element with data-theme', async () => {

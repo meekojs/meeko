@@ -93,7 +93,7 @@ const codeTheme = [
 			{ tag: [tags.comment], color: 'var(--ui-color-text-soft)', fontStyle: 'italic' },
 			{ tag: [tags.typeName, tags.className], color: 'var(--ui-color-cyan-11)' },
 			{ tag: [tags.function(tags.variableName), tags.function(tags.propertyName)], color: 'var(--ui-color-info-text)' },
-			{ tag: [tags.tagName], color: 'var(--ui-color-pink-11)' },
+			{ tag: [tags.tagName], color: 'var(--ui-color-secondary-11)' },
 			{ tag: [tags.attributeName, tags.propertyName], color: 'var(--ui-color-info-text)' },
 		]),
 	),

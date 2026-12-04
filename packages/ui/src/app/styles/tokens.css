@@ -39,7 +39,8 @@
 	--ui-color-text-soft: var(--ui-color-surface-11);
 
 	/* Browser surfaces */
-	--ui-color-ring: var(--ui-color-primary-9);
+	/* Step 9 of primary, darkened where a light brand would not reach 3:1 on the page. */
+	--ui-color-ring: oklch(from var(--ui-color-primary-9) min(l, 0.62) c h);
 	--ui-color-selection: var(--ui-color-primary-5);
 
 	/* Primary: --ui-color-primary-contrast comes with the other scales, below */
@@ -77,58 +78,6 @@
 	--ui-color-danger-soft: var(--ui-color-danger-3);
 	--ui-color-danger-border: var(--ui-color-danger-7);
 	--ui-color-danger-text: var(--ui-color-danger-11);
-
-	/*
-	 * The scales of secondary and neutral in the appearance catalog (theme.css). Neither has a palette of its
-	 * own: secondary is the pink scale, apart from primary and the states, and neutral is the surface one.
-	 */
-	--ui-color-secondary-1: var(--ui-color-pink-1);
-	--ui-color-secondary-2: var(--ui-color-pink-2);
-	--ui-color-secondary-3: var(--ui-color-pink-3);
-	--ui-color-secondary-4: var(--ui-color-pink-4);
-	--ui-color-secondary-5: var(--ui-color-pink-5);
-	--ui-color-secondary-6: var(--ui-color-pink-6);
-	--ui-color-secondary-7: var(--ui-color-pink-7);
-	--ui-color-secondary-8: var(--ui-color-pink-8);
-	--ui-color-secondary-9: var(--ui-color-pink-9);
-	--ui-color-secondary-10: var(--ui-color-pink-10);
-	--ui-color-secondary-11: var(--ui-color-pink-11);
-	--ui-color-secondary-12: var(--ui-color-pink-12);
-	--ui-color-secondary-contrast: var(--ui-color-pink-contrast);
-	--ui-color-secondary-contrast-hover: var(--ui-color-pink-contrast-hover);
-	--ui-color-neutral-1: var(--ui-color-surface-1);
-	--ui-color-neutral-2: var(--ui-color-surface-2);
-	--ui-color-neutral-3: var(--ui-color-surface-3);
-	--ui-color-neutral-4: var(--ui-color-surface-4);
-	--ui-color-neutral-5: var(--ui-color-surface-5);
-	--ui-color-neutral-6: var(--ui-color-surface-6);
-	--ui-color-neutral-7: var(--ui-color-surface-7);
-	--ui-color-neutral-8: var(--ui-color-surface-8);
-	--ui-color-neutral-9: var(--ui-color-surface-9);
-	--ui-color-neutral-10: var(--ui-color-surface-10);
-	--ui-color-neutral-11: var(--ui-color-surface-11);
-	--ui-color-neutral-12: var(--ui-color-surface-12);
-	--ui-color-neutral-contrast: var(--ui-color-surface-contrast);
-	--ui-color-neutral-contrast-hover: var(--ui-color-surface-contrast-hover);
-
-	/*
-	 * Text on a solid: white when it reaches 4.5:1, black otherwise. Light step 10 is darker than 9,
-	 * so the text on a hovered solid is a token of its own. tests/tokens.test.mjs computes them all.
-	 */
-	--ui-color-primary-contrast: #ffffff;
-	--ui-color-primary-contrast-hover: #ffffff;
-	--ui-color-surface-contrast: #ffffff;
-	--ui-color-surface-contrast-hover: #ffffff;
-	--ui-color-info-contrast: #000000;
-	--ui-color-info-contrast-hover: #ffffff;
-	--ui-color-success-contrast: #000000;
-	--ui-color-success-contrast-hover: #ffffff;
-	--ui-color-warning-contrast: #ffffff;
-	--ui-color-warning-contrast-hover: #ffffff;
-	--ui-color-danger-contrast: #ffffff;
-	--ui-color-danger-contrast-hover: #ffffff;
-	--ui-color-pink-contrast: #ffffff;
-	--ui-color-pink-contrast-hover: #ffffff;
 
 	/* Type */
 	--ui-font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -329,7 +278,7 @@
 	/*
 	 * <UICopyButton>: --ui-copy-button-copied-color and --ui-copy-button-failed-color, the color of the result of a
 	 * copy where its text is not on a solid, are not declared here: unset, the button takes the tone of the result
-	 * (success or danger) as its surface adapts it (a token of :root that read it would freeze the colors of the page).
+	 * (success or danger) as its surface paints it (a token of :root that read it would freeze the colors of the page).
 	 */
 	/* <progress>: its height, corners, track and bar; the indeterminate one moves a bar of this width (up to 50%) in this time */
 	--ui-progress-height: var(--ui-space-2);
@@ -380,21 +329,6 @@
 	--ui-shadow-lg: 0 4px 8px rgb(0 0 0 / 50%), 0 16px 40px rgb(0 0 0 / 70%);
 	--ui-shadow-xl: 0 10px 24px rgb(0 0 0 / 75%);
 	--ui-shadow-2xl: 0 20px 48px rgb(0 0 0 / 80%);
-
-	--ui-color-primary-contrast: #ffffff;
-	--ui-color-primary-contrast-hover: #ffffff;
-	--ui-color-surface-contrast: #000000;
-	--ui-color-surface-contrast-hover: #000000;
-	--ui-color-info-contrast: #000000;
-	--ui-color-info-contrast-hover: #000000;
-	--ui-color-success-contrast: #000000;
-	--ui-color-success-contrast-hover: #000000;
-	--ui-color-warning-contrast: #000000;
-	--ui-color-warning-contrast-hover: #000000;
-	--ui-color-danger-contrast: #000000;
-	--ui-color-danger-contrast-hover: #000000;
-	--ui-color-pink-contrast: #000000;
-	--ui-color-pink-contrast-hover: #000000;
 }
 
 /* A theme inside another tells the browser too: its scrollbars and native controls (the page's is in base.css). */

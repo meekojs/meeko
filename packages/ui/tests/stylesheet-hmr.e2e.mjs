@@ -56,7 +56,15 @@ function watchStyles() {
 		const button = globalThis.document.querySelector('#action')
 		const mark = globalThis.document.querySelector('.theme-mark')
 		if (!button || !mark) return
-		const seen = { button: globalThis.getComputedStyle(button).backgroundColor, theme: globalThis.getComputedStyle(mark).color }
+		// The color painted, as rgb(): a tone may compute it with color-mix(), which the browser writes as oklab().
+		const painted = (value) => {
+			const context = globalThis.document.createElement('canvas').getContext('2d')
+			context.fillStyle = value
+			context.fillRect(0, 0, 1, 1)
+			const [red, green, blue] = context.getImageData(0, 0, 1, 1).data
+			return `rgb(${red}, ${green}, ${blue})`
+		}
+		const seen = { button: painted(globalThis.getComputedStyle(button).backgroundColor), theme: painted(globalThis.getComputedStyle(mark).color) }
 		if (seen.button !== globalThis.meekoExpected.button || seen.theme !== globalThis.meekoExpected.theme) {
 			const sheets = [...globalThis.document.querySelectorAll('link[rel=stylesheet]')].map((node) => new URL(node.href).pathname.split('/').slice(-4).join('/'))
 			globalThis.meekoUnstyled.push({ when, ...seen, sheets })
@@ -110,7 +118,15 @@ async function open(browser, origin, expected) {
 	return { tab, errors }
 }
 
-const computed = (tab, selector, property) => tab.locator(selector).evaluate((node, name) => globalThis.getComputedStyle(node)[name], property)
+/** A color of a node as rgb(), as it is painted: a color-mix() comes back from getComputedStyle as oklab(). */
+const computed = (tab, selector, property) =>
+	tab.locator(selector).evaluate((node, name) => {
+		const context = globalThis.document.createElement('canvas').getContext('2d')
+		context.fillStyle = globalThis.getComputedStyle(node)[name]
+		context.fillRect(0, 0, 1, 1)
+		const [red, green, blue] = context.getImageData(0, 0, 1, 1).data
+		return `rgb(${red}, ${green}, ${blue})`
+	}, property)
 
 for (const tokens of [undefined, { primary: 'rgb(10, 120, 30)' }]) {
 	const expected = { button: tokens ? 'rgb(10, 120, 30)' : 'rgb(103, 60, 221)', theme: 'rgb(7, 77, 7)' }

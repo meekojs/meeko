@@ -168,7 +168,16 @@ test('the active row looks the same in UISelect, UICombobox and UICommandPalette
 			const style = globalThis.getComputedStyle(element)
 			let holder = element.parentElement
 			while (holder && /^(?:transparent|rgba\(.*, 0\))$/.test(globalThis.getComputedStyle(holder).backgroundColor)) holder = holder.parentElement
-			return { background: style.backgroundColor, ring: style.boxShadow, around: globalThis.getComputedStyle(holder).backgroundColor }
+			// Every color as rgb(), as it is painted: a color-mix() comes back as oklab(), which contrast() does not read.
+			const painted = (value) => {
+				const context = globalThis.document.createElement('canvas').getContext('2d')
+				context.fillStyle = value
+				context.fillRect(0, 0, 1, 1)
+				const [red, green, blue] = context.getImageData(0, 0, 1, 1).data
+				return `rgb(${red}, ${green}, ${blue})`
+			}
+			const ring = style.boxShadow.replace(/^[a-z]+\([^)]*\)/, painted)
+			return { background: painted(style.backgroundColor), ring, around: painted(globalThis.getComputedStyle(holder).backgroundColor) }
 		})
 	const setTheme = (page, theme) => page.evaluate((value) => globalThis.document.documentElement.setAttribute('data-theme', value), theme)
 	for (const theme of ['light', 'dark']) {

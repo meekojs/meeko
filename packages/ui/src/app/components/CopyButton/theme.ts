@@ -2,7 +2,7 @@ import type { AppearanceColor, AppearanceRadius, AppearanceSize } from '../../th
 // What <UICopyButton> adds to the look of <UIButton> or of <UIIconButton>, which it paints: the color of the
 // result of the last copy, read from `data-copy-state`, only where the text is not on a solid; and the announcement
 // for screen readers, which takes no room. The component gives the button the tone of the result (`tone-success` or
-// `tone-danger`, which the nearest surface adapts: adapted.css), so the text, the border and the fill are of one
+// `tone-danger`, which takes the colors of the nearest colored surface: tones.css), so the text, the border and the fill are of one
 // color; the class below only makes the text follow that tone where the variant paints none (`plain`) and lets
 // `--ui-copy-button-copied-color` and `-failed-color`, which an app sets on any element, replace it. Its variants are
 // those of <UIIconButton>, without classes of their own, so that `ui.defaults.copyButton` accepts the same values:
