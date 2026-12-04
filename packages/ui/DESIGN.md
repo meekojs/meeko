@@ -107,6 +107,15 @@ La guía interactiva, con el contraste de cada muestra, está en la web de UI (`
 }
 ```
 
+### Paleta de gráficos
+
+`<UIChart>` pinta sus series con `--ui-chart-1` a `--ui-chart-8`, declarados en `tokens.css`. Cada uno es un color de la paleta con la luminosidad acotada por tema:
+
+- **Origen:** el paso 9 de un color (`info`, `orange`, `secondary`, `warning`, `cyan`, `danger`, `primary`, `success`), con su tono y su croma, pero con `oklch(from … clamp(min, l, max) c h)`. En claro, la luminosidad va de 0,45 a 0,60; en oscuro, de 0,60 a 0,69 (`--ui-chart-lightness-min` y `-max`). Cada banda mantiene 3:1 sobre la página de su tema, así que el ámbar de `warning` pasa a dorado en claro. Como se deriva del paso 9, cambiar un color de marca cambia la paleta entera.
+- **Orden:** `-1` info, `-2` orange, `-3` secondary, `-4` warning, `-5` cyan, `-6` danger, `-7` primary, `-8` success. Es el orden de las series, no un significado: cada posición tiene un color fijo. Así, dos series vecinas se distinguen con protanopía y deuteranopía (ΔE OKLab de 13 o más entre consecutivas, en los dos temas), y el gráfico se lee sin leyenda de color.
+- **Regla de uso:** un gráfico usa `--ui-chart-n` y no colores semánticos sueltos. Un `--ui-color-danger` en una serie diría «error» donde sólo es una serie más. El violeta no se reserva aquí: `--ui-chart-7` es una serie más, no la acción principal. `--ui-chart-neutral` (paso 9 de `surface`) queda fuera de la secuencia, para una línea de referencia.
+- **Tamaño:** las alturas `--ui-chart-height-sm`, `-md` y `-lg` (10, 16 y 22rem) y los anchos de contenedor `--container-chart-narrow`, `-medium` y `-wide` (24, 36 y 52rem, en `theme.css`). Por debajo de cada ancho, el gráfico muestra menos etiquetas de categoría.
+
 ## Escala fluida
 
 La interfaz crece con la pantalla en un solo sitio, la base global: `html { font-size: clamp(100%, 82% + 0.2vw, 137.5%) }`. Todos los tokens de tamaño, espacio, radio y control están en `rem`, así que crecen a la vez.
@@ -189,6 +198,23 @@ Un componente con algo propio que personalizar lo lee de una familia `--ui-<comp
 | `--ui-meter-*`               | `<meter>`: `height`, `radius`, `track` y el color de cada región (`optimum`, `suboptimum`, `even-less-good`).                                   |
 | `--ui-file-*`                | `<input type="file">`: el texto y el botón, con el aspecto de un `UIButton` secundario `sm`.                                                    |
 | `--ui-navigation-progress-*` | La barra de una navegación del router: `height` (0 la quita), `color`, `delay` y `duration`.                                                    |
+| `--ui-navigation-menu-*`     | `NavigationMenu`: `column-width`, el ancho de cada columna del panel.                                                                           |
+| `--ui-sidebar-*`             | `Sidebar`: `width` del panel, `width-icon` de su carril de iconos y `top`, donde empieza bajo una cabecera.                                     |
+| `--ui-scroll-area-*`         | `ScrollArea`: `max-height-sm` a `-xl` (los valores de `maxHeight`), y `thumb` y `track`, opcionales.                                            |
+| `--ui-resizable-*`           | `Resizable`: `handle-size` de la línea entre paneles, `hit-area` de su zona de arrastre y `grip-width` y `grip-length` del asa.                 |
+| `--ui-carousel-*`            | `Carousel`: `gap` entre diapositivas y `vertical-height` del visor de un carrusel vertical.                                                     |
+| `--ui-message-scroller-*`    | `MessageScroller`: `gap` entre mensajes y `padding` de la lista.                                                                                |
+| `--ui-questionnaire-*`       | `Questionnaire`: `gap` entre el progreso, la pregunta y los botones.                                                                            |
+| `--ui-hover-card-*`          | `HoverCard`: `width` y los retrasos de apertura y de cierre (`open-delay`, `close-delay`).                                                      |
+| `--ui-input-otp-*`           | `InputOTP`: `caret-duration`, lo que tarda en parpadear el cursor de la casilla activa.                                                         |
+| `--ui-kbd-*`                 | `Kbd`: `min-width`, el ancho mínimo de una tecla.                                                                                               |
+| `--ui-spinner-size-*`        | `Spinner`: `sm`, `md` y `lg`.                                                                                                                   |
+| `--ui-item-media-*`          | `Item`: `size-sm` y `-md`, el lado del medio (icono, avatar o imagen).                                                                          |
+| `--ui-bubble-*`              | `Bubble`: `max-width` en una conversación y `lines`, las líneas que muestra plegada.                                                            |
+| `--ui-marker-*`              | `Marker`: `dot-size` de los puntos y `dot-duration` de su latido.                                                                               |
+| `--ui-attachment-*`          | `Attachment`: el medio por tamaño, el ancho de la tarjeta (`card-width-*`), `card-ratio`, `scroll-width` y `grid-min`.                          |
+| `--ui-trace-*`               | `Trace`: `marker-size`, el círculo de cada paso que su línea une con el siguiente.                                                              |
+| `--ui-chart-*`               | `Chart`: las alturas (`height-*`), las barras, las líneas y sus marcas, el área, el atenuado y `category-width`. La paleta, en Color.           |
 
 Los estilos de los elementos nativos van en la base, con `:where()`: especificidad cero, así que cualquier regla de la aplicación gana.
 
