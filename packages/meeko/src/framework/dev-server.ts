@@ -522,7 +522,7 @@ export async function startDevelopment(root: string, options: { readonly appType
 		process.once('SIGINT', shutdown)
 		process.once('SIGTERM', shutdown)
 		process.stdout.write(listeningMessage(host, port, networkInterfaces))
-		if (portless) process.stdout.write(`  Portless: ${portless.url}\n`)
+		if (portless) process.stdout.write(`  Portless: ${portless.url}${portless.proxyRunning ? '' : ' (proxy parado)'}\n`)
 		if (bridgeOff) {
 			process.stderr.write(`Valores en vivo del editor desactivados (${bridgeOff})\n`)
 			recordEditorBridgeOff(root, bridgeOff)

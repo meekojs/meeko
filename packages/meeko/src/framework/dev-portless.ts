@@ -170,6 +170,11 @@ export interface PortlessSession {
 	readonly url: string
 	/** Host de la URL, que se añade a los hosts permitidos de dev. */
 	readonly host: string
+	/**
+	 * Si el proxy de portless escuchaba al registrar la ruta. Sin proxy, el puerto de `url` es el que
+	 * portless supone y puede no ser el definitivo.
+	 */
+	readonly proxyRunning: boolean
 	/** Quita la ruta registrada; idempotente y sin rechazar. No hace nada si portless ya envolvía a meeko dev. */
 	release(): Promise<void>
 }
@@ -193,6 +198,19 @@ export interface StartPortlessOptions {
 	readonly exists?: (file: string) => boolean
 	/** Si el proxy de portless escucha en un puerto local. */
 	readonly listening?: (port: number) => Promise<boolean>
+	/** Sistema operativo, para la ayuda de los puertos privilegiados; por defecto `process.platform`. */
+	readonly platform?: NodeJS.Platform
+}
+
+/**
+ * Aviso de un proxy de portless parado. Nombra el host sin puerto, porque sin proxy `portless get`
+ * imprime el puerto que supone y `portless proxy start` arranca por defecto en el 443 con HTTPS. En
+ * Linux (también WSL) ese puerto necesita privilegios, así que añade cómo arrancarlo con `sudo`, cómo
+ * permitirlo de forma permanente y la alternativa sin privilegios.
+ */
+export function proxyStoppedMessage(url: URL, platform: NodeJS.Platform): string {
+	const privileged = platform === 'linux' ? ' Por defecto escucha en el 443, que en Linux y WSL necesita privilegios: arráncalo con `sudo portless proxy start`, o permite ese puerto de forma permanente con `net.ipv4.ip_unprivileged_port_start=443` en /etc/sysctl.d/ (y `sudo sysctl --system`); sin privilegios, `portless proxy start -p 1355`.' : ''
+	return `El proxy de portless no está en marcha: ${url.hostname} no responderá hasta que lo arranques con \`portless proxy start\`.${privileged} Si usas PORTLESS_PORT, PORTLESS_HTTPS o PORTLESS_STATE_DIR, arráncalo con los mismos valores, y reinicia meeko dev para ver su URL.`
 }
 
 function installHint(): string {
@@ -221,7 +239,8 @@ export async function startPortless(options: StartPortlessOptions): Promise<Port
 	const inherited = env[portlessUrlEnv]
 	if (inherited) {
 		const url = parsePortlessUrl(inherited)
-		return url ? { url: url.origin, host: portlessAllowedHost(url), release: async () => undefined } : undefined
+		// portless started meeko dev itself, so its proxy is running.
+		return url ? { url: url.origin, host: portlessAllowedHost(url), proxyRunning: true, release: async () => undefined } : undefined
 	}
 	const wanted = resolvePortlessName(options.option, options.packageName)
 	if (!wanted) return undefined
@@ -255,11 +274,11 @@ export async function startPortless(options: StartPortlessOptions): Promise<Port
 			return failed(`get ${name}`, printed.code === 0 ? { ...printed, code: null, stderr: 'no imprimió una URL' } : printed)
 		}
 		const proxyPort = url.port ? Number(url.port) : url.protocol === 'https:' ? 443 : 80
-		if (!(await (options.listening ?? isPortListening)(proxyPort))) {
-			options.warn(`El proxy de portless no escucha en el puerto ${proxyPort}; ${url.origin} no responderá hasta que lo arranques con \`portless proxy start\` (con PORTLESS_PORT, PORTLESS_HTTPS y PORTLESS_STATE_DIR si los usas).`)
-		}
+		const proxyRunning = await (options.listening ?? isPortListening)(proxyPort)
+		// The route stays registered: it answers as soon as the proxy starts, without restarting meeko dev.
+		if (!proxyRunning) options.warn(proxyStoppedMessage(url, options.platform ?? process.platform))
 		let released: Promise<void> | undefined
-		return { url: url.origin, host: portlessAllowedHost(url), release: () => (released ??= remove()) }
+		return { url: url.origin, host: portlessAllowedHost(url), proxyRunning, release: () => (released ??= remove()) }
 	} catch (error) {
 		options.warn(`portless falló: ${error instanceof Error ? error.message : String(error)}; meeko dev sigue en su puerto.`)
 		return undefined

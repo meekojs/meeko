@@ -154,7 +154,30 @@ test('startPortless survives a failing or throwing portless and cleans the alias
 
 test('startPortless warns when the proxy is not listening but keeps the route', async () => {
 	const warnings: string[] = []
-	const session = await startPortless({ ...base, option: true, env: {}, listening: async (port) => port !== 1355, warn: (message) => warnings.push(message), run: fakeRunner({ get: ok('http://site.localhost:1355') }, []) })
+	const session = await startPortless({ ...base, option: true, env: {}, platform: 'darwin', listening: async (port) => port !== 1355, warn: (message) => warnings.push(message), run: fakeRunner({ get: ok('http://site.localhost:1355') }, []) })
 	assert.ok(session)
-	assert.match(warnings[0] ?? '', /no escucha en el puerto 1355.*portless proxy start/)
+	assert.equal(session.proxyRunning, false, 'the startup line can mark the URL')
+	// Without a proxy, `portless get` prints the port it assumes, so the warning names the host only.
+	assert.match(warnings[0] ?? '', /no está en marcha: site\.localhost no responderá.*`portless proxy start`/)
+	assert.doesNotMatch(warnings[0] ?? '', /1355|sudo/, 'no assumed port and no Linux advice elsewhere')
+	assert.match(warnings[0] ?? '', /reinicia meeko dev/)
+})
+
+test('startPortless explains the privileged port 443 on Linux and WSL', async () => {
+	const warnings: string[] = []
+	await startPortless({ ...base, option: true, env: {}, platform: 'linux', listening: async () => false, warn: (message) => warnings.push(message), run: fakeRunner({ get: ok('https://site.localhost:1355') }, []) })
+	assert.equal(warnings.length, 1)
+	assert.match(warnings[0] ?? '', /443.*Linux y WSL necesita privilegios/)
+	assert.match(warnings[0] ?? '', /`sudo portless proxy start`/)
+	assert.match(warnings[0] ?? '', /net\.ipv4\.ip_unprivileged_port_start=443/)
+	assert.match(warnings[0] ?? '', /`portless proxy start -p 1355`/)
+})
+
+test('startPortless reports a running proxy, also when portless started meeko dev', async () => {
+	const warnings: string[] = []
+	const session = await startPortless({ ...base, option: true, env: {}, platform: 'linux', listening: async () => true, warn: (message) => warnings.push(message), run: fakeRunner({ get: ok('https://site.localhost') }, []) })
+	assert.equal(session?.proxyRunning, true)
+	assert.deepEqual(warnings, [])
+	const inherited = await startPortless({ ...base, option: true, env: { PORTLESS_URL: 'https://site.localhost' }, warn: (message) => warnings.push(message) })
+	assert.equal(inherited?.proxyRunning, true)
 })
