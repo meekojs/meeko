@@ -22,6 +22,8 @@ Las herramientas consumen `@meekojs/meeko/parse` y `/compiler`, sin importar rut
 
 Un módulo puede llamar `meeko.addTypeTemplate('messages.d.ts', contents)`. Meeko escribe la declaración en un directorio propio bajo `.meeko/types/modules`, la incluye en sus comprobaciones (también en la de `meeko.config.ts`, desde 1.8) y la elimina al desactivar el módulo. No sustituye archivos ajenos ni sigue enlaces fuera del proyecto.
 
+Si el `setup` lee otros archivos para generar esa declaración (los catálogos de `@meekojs/i18n`, por ejemplo), desde 1.15 los declara con `meeko.addWatchFile(file)`: una ruta, una URL `file:` o una lista, relativa a `rootDir`, de archivos o carpetas. Cuando uno cambia, se crea o se borra con `meeko dev` en marcha, dev vuelve a ejecutar los módulos, reescribe `.meeko/types/modules` (el editor ve las claves nuevas sin reiniciar dev) y reconstruye la aplicación antes de recargar la página; los cambios seguidos se agrupan en una sola pasada. Si el `setup` falla, por ejemplo con un JSON a medio escribir, dev informa del error, sigue con la aplicación anterior y lo reintenta en el siguiente guardado. No acepta globs ni una carpeta que contenga el proyecto, para no recorrer `node_modules` ni el disco. Los plugins de Vite del módulo siguen siendo los del arranque, así que deben leer el archivo en `load` y no en `setup`. `meeko check` y `meeko build` ignoran la lista: ya ejecutan los módulos con los archivos del momento.
+
 El servidor de lenguaje y la extensión continúan con su organización actual. Su separación se deja para una entrega posterior, después de estabilizar estas APIs compartidas.
 
 ## Configuración ESLint del consumidor

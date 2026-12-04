@@ -331,6 +331,11 @@ export interface ResolvedModules {
 	/** External class providers of `addClassProvider`, joined by name, for the editor. */
 	readonly classProviders: readonly ResolvedClassProvider[]
 	readonly typeTemplates: ReadonlyMap<string, string>
+	/**
+	 * Absolute files and folders of `addWatchFile` that the setups read, without repeats: `meeko dev`
+	 * runs the modules again when one changes.
+	 */
+	readonly watchFiles: readonly string[]
 	/** `<head>` entries of the modules, before `document.head` of the configuration. */
 	readonly head: HeadInput | undefined
 	readonly vitePlugins: readonly object[]
@@ -358,6 +363,7 @@ const emptyModules: ResolvedModules = Object.freeze({
 	stylesheets: [],
 	classProviders: [],
 	typeTemplates: new Map(),
+	watchFiles: [],
 	head: undefined,
 	vitePlugins: [],
 	viteExtenders: [],
@@ -601,6 +607,7 @@ async function runModules(root: string, config: MeekoConfig, dev: boolean): Prom
 	const stylesheets: string[] = []
 	const classProviders: ResolvedClassProvider[] = []
 	const typeTemplates = new Map<string, string>()
+	const watchFiles: string[] = []
 	let head: HeadInput | undefined
 	const vitePlugins: object[] = []
 	const viteExtenders: Array<ResolvedModules['viteExtenders'][number]> = []
@@ -749,6 +756,15 @@ async function runModules(root: string, config: MeekoConfig, dev: boolean): Prom
 				if (typeTemplates.has(key)) throw new Error(`Módulo ${name}: declaración repetida ${filename}`)
 				typeTemplates.set(key, contents)
 			},
+			addWatchFile(files) {
+				for (const value of (Array.isArray(files) ? files : [files]) as readonly (string | URL)[]) {
+					const file = path(value, 'addWatchFile')
+					// The project's root or a folder above it would watch node_modules, or the whole disk.
+					const above = relative(file, root)
+					if (above === '' || (above !== '..' && !above.startsWith(`..${sep}`) && !isAbsolute(above))) throw new TypeError(`Módulo de Meeko ${name}: addWatchFile no puede vigilar ${file}, que contiene el proyecto; nombre los archivos o carpetas que lee el módulo`)
+					if (!watchFiles.includes(file)) watchFiles.push(file)
+				}
+			},
 			addStylesheet(value: string | URL) {
 				const file = realpathSync.native(existingFile(value, 'stylesheet'))
 				if (!file.toLowerCase().endsWith('.css')) throw new TypeError(`Módulo de Meeko ${name}: la hoja de estilos debe ser un archivo .css: ${file}`)
@@ -798,6 +814,7 @@ async function runModules(root: string, config: MeekoConfig, dev: boolean): Prom
 		stylesheets,
 		classProviders: mergeClassProviders(classProviders),
 		typeTemplates,
+		watchFiles,
 		head,
 		vitePlugins,
 		viteExtenders,

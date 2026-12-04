@@ -1,4 +1,4 @@
-import { isAbsolute, relative } from 'node:path'
+import { isAbsolute, relative, resolve } from 'node:path'
 
 import { builtinComponentModules } from '../compiler'
 import { extractLayoutPages } from './layout-pages'
@@ -63,6 +63,18 @@ export function layoutClaimKey(file: string, source: string): string {
 	} catch (error) {
 		return `error: ${error instanceof Error ? error.message : String(error)}`
 	}
+}
+
+/**
+ * Whether `file` is one of the files that the modules read in their setup (`addWatchFile`), or lies
+ * in one of their folders: `meeko dev` runs the modules again when one changes.
+ */
+export function isModuleWatchSource(file: string, watchFiles: readonly string[]): boolean {
+	const changed = hotFileKey(resolve(file))
+	return watchFiles.some((entry) => {
+		const watched = hotFileKey(resolve(entry))
+		return changed === watched || changed.startsWith(watched.endsWith('/') ? watched : `${watched}/`)
+	})
 }
 
 /** What {@link reachesEagerModule} reads of a Vite module node. */

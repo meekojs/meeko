@@ -30,10 +30,11 @@ import { recordEditorBridgeOff } from './dev-lock'
 import { devHmrHost, devPortInUse, resolveDevPorts } from './dev-port'
 import { startPortless } from './dev-portless'
 import { createDevServerLogs } from './dev-server-logs'
-import { createDevAppReloader, hotFileKey, isDiscoverySource, isLayoutClaimSource, isRouteOptionsSource, keepServerModules, layoutClaimKey, onServerGraphReset, reachesEagerModule, routeOptionsKey } from './dev-watch'
+import { createDevAppReloader, hotFileKey, isDiscoverySource, isLayoutClaimSource, isModuleWatchSource, isRouteOptionsSource, keepServerModules, layoutClaimKey, onServerGraphReset, reachesEagerModule, routeOptionsKey } from './dev-watch'
 import { editorBridgeHost, editorBridgeOffReason, startEditorBridge } from './editor-bridge'
-import { setModuleDevelopmentMode } from './module-loader'
+import { refreshMeekoModules, setModuleDevelopmentMode } from './module-loader'
 import { publicFileContents } from './module-public-files'
+import { generateModuleTypes } from './module-types'
 import { prepareProject } from './prepare-project'
 import { assertNoLegacySessionFile } from './runtime-migration'
 import { createGlobalStylesheetSnapshot, devStylesheetLink, directStylesheetUrl, frameworkStylesheets } from './styles'
@@ -99,7 +100,13 @@ export async function startDevelopment(root: string, options: { readonly appType
 	assertNoLegacySessionFile(root)
 	// Every module resolution of this process (Vite plugin, autoimports, discovery) runs with dev: true.
 	setModuleDevelopmentMode(true)
-	const { config, modules } = await loadConfiguredModules(root)
+	const loaded = await loadConfiguredModules(root)
+	const { config } = loaded
+	/**
+	 * The current run of the modules. A file that a setup reads (`addWatchFile`) runs them again
+	 * (see `refreshModules`); Vite keeps the plugins and the configuration of the first run.
+	 */
+	let modules = loaded.modules
 	const server = config.server?.adapter === 'node' ? config.server : undefined
 	const host = meekoEnv(process.env, 'HOST') || server?.host || '127.0.0.1'
 	// A port named by MEEKO_PORT, PORT or server.port (or the one a supervisor's first server took) is
@@ -141,6 +148,8 @@ export async function startDevelopment(root: string, options: { readonly appType
 	let onEagerChange: (() => void) | undefined
 	/** Whether the app's replacement invalidates the server modules itself, which needs no other rebuild. */
 	let resettingModules = false
+	/** Runs the modules again and rebuilds the app when a file of `addWatchFile` changes; set once the app exists. */
+	let onModuleSourceChange: ((file: string) => void) | undefined
 	// The class providers next to it, for the editor of an untrusted workspace, which does not run the modules.
 	await writeClassProvidersManifest(root, await configuredClassProviders(root)).catch((error: unknown) => process.stderr.write(`[meeko] ${classProvidersManifestFile} no se pudo escribir: ${error instanceof Error ? error.message : String(error)}\n`))
 	// The processed global stylesheet on disk, for editor tools that read class names from CSS files.
@@ -196,6 +205,21 @@ export async function startDevelopment(root: string, options: { readonly appType
 							hotUpdate({ file }) {
 								if (this.environment.name !== 'ssr') return
 								if (reachesEagerModule(this.environment.moduleGraph.getModulesByFile(file) ?? [], eagerFiles)) onEagerChange?.()
+							},
+						},
+						{
+							name: 'meeko:dev-module-sources',
+							// The files that the modules read in their setup (`addWatchFile`), which may lie outside
+							// the root (a linked package): each new watcher of a restart watches them again.
+							configureServer(server) {
+								if (modules.watchFiles.length) server.watcher.add([...modules.watchFiles])
+								for (const event of ['add', 'change', 'unlink'] as const) server.watcher.on(event, (file) => onModuleSourceChange?.(file))
+							},
+							// The app rebuilt with the new run of the modules invalidates every module and reloads the
+							// page itself: Vite's own update of the file (a catalog that a plugin loads with
+							// addWatchFile) would reload it before that and once more.
+							hotUpdate({ file }) {
+								if (isModuleWatchSource(file, modules.watchFiles)) return []
 							},
 						},
 						{
@@ -372,9 +396,29 @@ export async function startDevelopment(root: string, options: { readonly appType
 		// memory (sessions in a `MemorySessionStore`, caches, module state) starts empty, and
 		// Socket connections close when the previous Socket server does.
 		const sourceRoots = (await resolveConfigSources(root)).map((source) => source.root)
+		/** Whether a file of `addWatchFile` changed since the modules last ran. */
+		let modulesStale = false
+		/**
+		 * Runs the modules again from the files as they are now, for every reader of this process
+		 * (discovery, autoimports, the app's virtual modules), and writes their declarations to
+		 * `.meeko/types/modules`, which the editor reads. New files to watch join the watcher.
+		 */
+		const refreshModules = async (): Promise<void> => {
+			refreshMeekoModules(root)
+			const next = (await loadConfiguredModules(root)).modules
+			const added = next.watchFiles.filter((file) => !modules.watchFiles.includes(file))
+			modules = next
+			if (added.length) devServer.watcher.add(added)
+			await generateModuleTypes(root, next.typeTemplates)
+		}
 		const reloader = createDevAppReloader(app, async (prior, superseded) => {
 			let next: ServerApp
+			// Changes that arrive while this runs set it again and schedule another replacement.
+			const refreshing = modulesStale
+			modulesStale = false
 			try {
+				// A setup that fails (a catalog being written) keeps the previous app: the next save tries again.
+				if (refreshing) await refreshModules()
 				resettingModules = true
 				try {
 					devServer.moduleGraph.invalidateAll()
@@ -389,6 +433,8 @@ export async function startDevelopment(root: string, options: { readonly appType
 				return prior
 			}
 			app = next
+			// The page that rendered the files that changed reloads on the new app.
+			if (refreshing) devServer.ws.send({ type: 'full-reload' })
 			const previousSocket = socketServer
 			socketServer = attachSocket(next)
 			try {
@@ -403,6 +449,13 @@ export async function startDevelopment(root: string, options: { readonly appType
 			if (isDiscoverySource(resolve(file), sourceRoots)) reloader.rebuild()
 		}
 		onEagerChange = () => reloader.rebuild()
+		// Synchronously, from the watcher's event: requests wait for the new app from here on, so the
+		// browser never reloads onto the messages or types of the previous run.
+		onModuleSourceChange = (file) => {
+			if (!isModuleWatchSource(file, modules.watchFiles)) return
+			modulesStale = true
+			reloader.rebuild()
+		}
 		// Since 1.5 an edit inside a page, a sidecar or a +group.ts may change a route's layout (or
 		// its render), and since 1.6 its middleware, as may `{ global }` of a route middleware: the
 		// manifest the app was created with changes, so the app is built again.
