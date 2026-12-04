@@ -56,11 +56,32 @@
 		if (box.top !== y) point.style.setProperty('top', `${y + (y - box.top)}px`)
 	}
 
+	/** The list of the menu, found through the anchor: it is not inside the zone. */
+	function listOf(document: Document): HTMLElement | null {
+		const menuId = document.getElementById(anchorId)?.getAttribute('data-menu')
+		return menuId ? document.getElementById(menuId) : null
+	}
+
 	function openAt(x: number, y: number): void {
 		const element = zone.value
 		if (!element || props.disabled) return
+		// Choosing an item hides the list at once, and the model learns of it with the `toggle` event, a task later:
+		// a right click in between would ask for an open that the model already has, and the late event would close it.
+		// The list is shown here instead: the browser joins both changes in that event, and the model follows them.
+		const document = element.ownerDocument
+		const list = listOf(document)
+		if (open.value && list && !list.matches(':popover-open')) {
+			place(x, y)
+			try {
+				const source = document.getElementById(anchorId)
+				list.showPopover(source ? { source } : {})
+			} catch {
+				/* A disconnected list: nothing to show. */
+			}
+			return
+		}
 		if (!open.value) {
-			const active = element.ownerDocument.activeElement
+			const active = document.activeElement
 			returnTo = active instanceof HTMLElement && element.contains(active) ? active : element
 		}
 		place(x, y)
@@ -94,10 +115,8 @@
 			view.setTimeout(() => {
 				document.removeEventListener('keydown', act, true)
 				document.removeEventListener('pointerdown', act, true)
-				const menuId = document.getElementById(anchorId)?.getAttribute('data-menu')
-				const list = menuId ? document.getElementById(menuId) : null
+				const list = listOf(document)
 				if (acted || !list || list.matches(':popover-open') || props.disabled) return
-				open.value = false
 				openAt(x, y)
 			}, 0)
 		}
@@ -137,8 +156,7 @@
 				// The popover gives the focus back to what had it, and nothing had it when the click was on the zone.
 				// Firefox leaves it on the item that was hidden until its next focus fix-up: that one is not a place either.
 				const active = document.activeElement
-				const menuId = document.getElementById(anchorId)?.getAttribute('data-menu')
-				const list = menuId ? document.getElementById(menuId) : null
+				const list = listOf(document)
 				if (wasOpen && !now && (!active || active === document.body || list?.contains(active))) returnTo?.focus({ preventScroll: true })
 				wasOpen = now
 			})

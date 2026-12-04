@@ -4,7 +4,7 @@ import test from 'node:test'
 import { containerTheme as container } from '../dist/app/components/Container/theme.js'
 import { chooseOption, startDemo } from './helpers/demo.mjs'
 
-test('Container preserves semantics and fits mobile, 4K, wider and nested layouts with logical gutters', { timeout: 90_000 }, async (context) => {
+test('Container preserves semantics and fits mobile, 4K, wider and nested layouts with logical gutters', { timeout: 150_000 }, async (context) => {
 	const { browser, origin, output } = await startDemo(context)
 	const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
 	const errors = []

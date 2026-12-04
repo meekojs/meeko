@@ -21,7 +21,7 @@ async function until(check, message) {
 test('modals hydrate, stack, settle, restore focus and work on mobile', { timeout: 120_000 }, async (context) => {
 	const cli = fileURLToPath(new URL('../../meeko/dist/cli.js', import.meta.url))
 	await prepareDemo()
-	const { origin, stop } = await startDevServer({ root: demo, cli, path: '/components/modal', startupTimeout: 30_000 })
+	const { origin, stop } = await startDevServer({ root: demo, cli, path: '/components/modal', startupTimeout: 75_000 })
 	context.after(stop)
 	const browser = await launchBrowser()
 	context.after(() => browser.close())

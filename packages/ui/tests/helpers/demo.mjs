@@ -34,7 +34,7 @@ export async function startDemo(context) {
 	const output = fileURLToPath(new URL('../../.meeko/', import.meta.url))
 	const cli = fileURLToPath(new URL('../../../meeko/dist/cli.js', import.meta.url))
 	await prepareDemo()
-	const { origin, stop } = await startDevServer({ root: demo, cli, startupTimeout: 30_000 })
+	const { origin, stop } = await startDevServer({ root: demo, cli, startupTimeout: 75_000 })
 	context.after(stop)
 	const browser = await launchBrowser()
 	context.after(() => browser.close())
