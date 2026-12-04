@@ -1,6 +1,31 @@
 {
 	"combobox": {
 		"title": "Combobox",
-		"description": "Search, filtering and multiple selection."
+		"description": "List with search, server-side filtering and multiple selection, on top of the UISelect list.",
+		"intro": "The same list as <select>UISelect</select> on top of <popover>UIPopover</popover>, with a search field as its trigger: use it if you need <code>searchable</code>, <code>filter</code>, <code>multiple</code> or <code>max</code>. With <code>multiple</code>, each option toggles, the list stays open and the model is an array; <code>max</code> disables the rest at the limit.",
+		"topics": {
+			"accessibility": "Accessibility",
+			"design": "Design",
+			"docs": "Documentation",
+			"performance": "Performance",
+			"testing": "Testing",
+			"security": "Security"
+		},
+		"usage": {
+			"title": "Search and choose several",
+			"text": "Type in the field to filter: by default, an option matches if its label contains the text, ignoring accents and case."
+		},
+		"label": "Topics",
+		"hint": "Up to two topics. The search ignores accents and case.",
+		"placeholder": "Search for a topic",
+		"chosen": "Chosen topics: {topics}.",
+		"none": "No topics chosen.",
+		"filterTitle": "Search on a server",
+		"filter": "To search on a server, pass a <code>filter</code> function that returns a promise and uses its <code>AbortSignal</code>. Without results it shows the <code>empty</code> snippet: by default, <code>No results</code>. While the response is on its way, the <code>loading</code> snippet shows.",
+		"a11y": {
+			"title": "Accessibility",
+			"text": "The search field is a <code>role=\"combobox\"</code> with <code>aria-expanded</code> and <code>aria-activedescendant</code>: the focus stays in the field while the arrows walk the list and <code>Enter</code> chooses. Always give it a name with <code>UIField</code> or a <code>label for</code>, and tie the hint with <code>describedBy</code>. With <code>multiple</code>, <code>max</code> disables the remaining options at the limit."
+		},
+		"rest": "It shares almost all of its props with <code>UISelect</code>. It also accepts the <code>empty</code> and <code>loading</code> snippets. The types <code>UISelectProps</code>, <code>UIComboboxProps</code>, <code>SelectModel</code> and <code>ComboboxFilter</code> are exported from <code>@meekojs/ui/runtime</code>."
 	}
 }

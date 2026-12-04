@@ -1,6 +1,38 @@
 {
 	"field": {
 		"title": "Field",
-		"description": "Label, hint, error and counter of a control."
+		"description": "Label, hint, error and counter of a control.",
+		"intro": "<code>UIField</code> wraps a control with its visible label, description, hint, error message and a counter, and connects everything with ARIA attributes. It ties text signals to accessible labels, descriptions and errors so you do not repeat that wiring in every form.",
+		"others": "It works the same with <inputLink>UIInput</inputLink>, <textareaLink>UITextarea</textareaLink>, <selectLink>UISelect</selectLink> or <dateRangeLink>UIDateRange</dateRangeLink>, and with any other native control.",
+		"usage": {
+			"title": "A complete field",
+			"intro": "The example validates a name locally. It does not send information or store data on a server.",
+			"alert": "UIField passes <code>id</code> and <code>describedBy</code> to its snippet. You must pass them to the control, together with <code>invalid</code> and <code>required</code> when they apply. They are not propagated automatically."
+		},
+		"demo": {
+			"name": "Name",
+			"nameHint": "As it will appear in your project.",
+			"namePlaceholder": "Project Aurora",
+			"nameRequired": "Enter a name.",
+			"save": "Save name",
+			"reset": "Reset",
+			"valid": "Name validated in this example.",
+			"pending": "Fill in the name to continue."
+		},
+		"meta": {
+			"title": "Description, hint and counter",
+			"text": "<code>description</code> is the text that explains the field and is tied to the control with <code>aria-describedby</code>. <code>hint</code> is extra help that is kept when an error shows, and <code>counter</code> is a text you paint yourself, such as “12/160”: the field only shows it, the calculation is up to your application. <code>error</code> replaces the validation message and is announced to screen readers.",
+			"label": "Bio",
+			"description": "One sentence about you.",
+			"hint": "Shown on your profile."
+		},
+		"useForm": {
+			"title": "With useForm",
+			"text": "With <code>useForm</code>, pass <code>bind:field=\"form.field('email')\"</code> to <code>UIField</code> and to the control: the field brings the id and the error message, and the control also brings the name, the value and the error state. If you give <code>id</code> or <code>error</code> by hand, they win over those of the field."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "The label is always a <code>label</code> tied to the control by <code>id</code>, so a click on it focuses the control and screen readers read it when entering. The description, hint and error are tied with <code>aria-describedby</code>; for that to work, the control must receive the <code>id</code> and <code>describedBy</code> of the snippet. Mark the control as <code>invalid</code> when there is an error, so it is announced as invalid, and as <code>required</code> when it is mandatory: <code>required</code> on the field is only the visual indication."
+		}
 	}
 }

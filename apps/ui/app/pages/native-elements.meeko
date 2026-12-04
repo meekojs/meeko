@@ -1,7 +1,22 @@
 <script lang="ts">
+	import { nativeElementsEnglishExamples as englishExamples, nativeElementsExamples as examples } from '../utils/examples/native-elements'
+
 	const i18n = useI18n()
 	const { t } = i18n
 	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+
+	// Tokens of the native elements: not the props of a component, so the rows live here with their texts from the catalog.
+	const tokenRows = [
+		{ name: '--ui-progress-height / -radius', type: t('nativeElements.tokens.length'), default: '--ui-space-2 / --ui-radius-full', description: t('nativeElements.tokens.progressSize') },
+		{ name: '--ui-progress-track / -color', type: t('nativeElements.tokens.color'), default: '--ui-color-control-active / --ui-color-primary', description: t('nativeElements.tokens.progressColors') },
+		{ name: '--ui-progress-indeterminate-width / -duration', type: t('nativeElements.tokens.percentageTime'), default: '40% / 1.4s', description: t('nativeElements.tokens.progressIndeterminate') },
+		{ name: '--ui-meter-height / -radius / -track', type: t('nativeElements.tokens.lengthColor'), default: '--ui-space-2 / --ui-radius-full / --ui-color-control-active', description: t('nativeElements.tokens.meterSize') },
+		{ name: '--ui-meter-optimum-color / -suboptimum-color / -even-less-good-color', type: t('nativeElements.tokens.color'), default: 'success / warning / danger', description: t('nativeElements.tokens.meterColors') },
+		{ name: '--ui-file-color / -gap', type: t('nativeElements.tokens.colorLength'), default: '--ui-color-text-soft / --ui-space-3', description: t('nativeElements.tokens.fileText') },
+		{ name: '--ui-file-button-height / -padding / -radius', type: t('nativeElements.tokens.length'), default: t('nativeElements.tokens.smControl'), description: t('nativeElements.tokens.fileButtonSize') },
+		{ name: '--ui-file-button-bg / -bg-hover / -border / -color', type: t('nativeElements.tokens.color'), default: t('nativeElements.tokens.secondaryButton'), description: t('nativeElements.tokens.fileButtonColors') },
+	]
 </script>
 
 <template>
@@ -10,6 +25,93 @@
 		bind:description="t('nativeElements.description')"
 		bind:locale="locale"
 	>
-		<p>{t('nativeElements.description')}</p>
+		<p>
+			<DocsText key="nativeElements.intro" />
+		</p>
+		<h2 id="demo">{t('nativeElements.demo.title')}</h2>
+		<p>
+			<DocsText key="nativeElements.demo.intro" />
+		</p>
+		<DocsPreview id="native-elements">
+			<div class="docs-stack">
+				<progress
+					value="0.6"
+					bind:aria-label="t('nativeElements.upload')"
+				/>
+				<progress bind:aria-label="t('nativeElements.loading')" />
+				<meter
+					min="0"
+					max="100"
+					low="25"
+					high="75"
+					optimum="100"
+					value="90"
+					bind:aria-label="t('nativeElements.optimum')"
+					>{t('nativeElements.percent', { value: 90 })}</meter
+				>
+				<meter
+					min="0"
+					max="100"
+					low="25"
+					high="75"
+					optimum="100"
+					value="50"
+					bind:aria-label="t('nativeElements.middle')"
+					>{t('nativeElements.percent', { value: 50 })}</meter
+				>
+				<meter
+					min="0"
+					max="100"
+					low="25"
+					high="75"
+					optimum="100"
+					value="10"
+					bind:aria-label="t('nativeElements.worst')"
+					>{t('nativeElements.percent', { value: 10 })}</meter
+				>
+				<input
+					type="file"
+					multiple
+					bind:aria-label="t('nativeElements.photos')"
+				/>
+			</div>
+		</DocsPreview>
+		<DocsCode bind:code="code.nativeElements" />
+		<h2 id="progress">progress</h2>
+		<p>
+			<DocsText key="nativeElements.progress" />
+		</p>
+		<h2 id="meter">meter</h2>
+		<p>
+			<DocsText key="nativeElements.meter" />
+		</p>
+		<h2 id="file">input type="file"</h2>
+		<p>
+			<DocsText key="nativeElements.file" />
+		</p>
+		<h2 id="tokens">{t('nativeElements.tokensTitle')}</h2>
+		<p>
+			<DocsText key="nativeElements.tokens.intro" />
+		</p>
+		<DocsCode
+			label="CSS"
+			bind:code="code.nativeElementsTokens"
+		/>
+		<DocsApi
+			bind:caption="t('nativeElements.tokensCaption')"
+			bind:rows="tokenRows"
+		/>
+		<h2 id="base">{t('nativeElements.baseTitle')}</h2>
+		<p>
+			<DocsText key="nativeElements.base" />
+		</p>
+		<DocsCode
+			label="meeko.config.ts"
+			bind:code="code.optOut"
+		/>
+		<h2 id="accessibility">{t('nativeElements.a11y.title')}</h2>
+		<p>
+			<DocsText key="nativeElements.a11y.text" />
+		</p>
 	</DocsPage>
 </template>

@@ -1,6 +1,23 @@
 {
 	"badge": {
 		"title": "Badge",
-		"description": "Labels and metadata."
+		"description": "A short label for states and metadata.",
+		"intro": "It describes states and metadata with text labels: “Published”, “Beta”, “Pending”. It is a small pill, without interaction, that goes with a title, a row or a card.",
+		"usage": { "title": "Usage" },
+		"appearance": {
+			"title": "Appearance",
+			"intro": "<code>variant</code> chooses the treatment (<code>soft</code>, <code>solid</code>, <code>surface</code> or <code>outline</code>), <code>color</code> the semantic color (<code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>, <code>warning</code>, <code>danger</code> or <code>auto</code>, the accent of the surface it is on) and <code>radius</code> the corners, from <code>none</code> to <code>full</code>. Without them it is a <code>soft</code>, <code>neutral</code> pill. <code>dot</code> adds a decorative dot. It is the <code>badgeTheme</code> recipe of <code>@meekojs/ui/theme</code>."
+		},
+		"content": {
+			"title": "Content and accessibility",
+			"intro": "The <code>default</code> snippet is required. Badge renders as a <code>span</code>: it adds no interaction, roles or announcements. Use text that explains the state; color must not be its only meaning. In a <table>Table</table> cell, for example, the text of the status always goes inside."
+		},
+		"demo": {
+			"information": "Information",
+			"published": "Published",
+			"active": "Active",
+			"pending": "Pending",
+			"review": "Review"
+		}
 	}
 }

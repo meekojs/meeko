@@ -1,5 +1,51 @@
 <script lang="ts">
-	const { t } = useI18n()
+	import type { TableColumn } from '@meekojs/ui/runtime'
+
+	import { tableEnglishExamples as englishExamples, tableExamples as examples } from '../../utils/examples/table'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const related = [
+		{ href: '/components/card', label: 'Card' },
+		{ href: '/components/pagination', label: 'Pagination' },
+		{ href: '/components/description-list', label: 'DescriptionList' },
+		{ href: '/components/badge', label: 'Badge' },
+	] as const
+
+	interface Project {
+		id: number
+		name: string
+		category: string
+		status: string
+	}
+	const published = t('table.demo.published')
+	const columns = [
+		{ key: 'name', label: t('table.demo.project'), footer: t('table.demo.total') },
+		{ key: 'category', label: t('table.demo.type'), footer: (rows) => rows.length },
+		{ key: 'status', label: t('table.demo.status'), footer: t('table.demo.team'), format: (value) => value.toUpperCase() },
+	] satisfies TableColumn<Project>[]
+	const environmentColumns = [
+		{ key: 'name', label: t('table.demo.environment') },
+		{ key: 'value', label: t('table.demo.value') },
+	] satisfies TableColumn<{ name: string; value: string }>[]
+	const environment = [{ name: t('table.demo.environment'), value: t('table.demo.development') }]
+	const layouts = ['native', 'grid'] as const
+	const layout = signal<(typeof layouts)[number] | null>('native')
+	const projects = signal<Project[]>([
+		{ id: 1, name: t('table.demo.mainSite'), category: t('table.demo.website'), status: published },
+		{ id: 2, name: t('table.demo.portal'), category: t('table.demo.application'), status: t('table.demo.inDevelopment') },
+		{ id: 3, name: t('table.demo.guide'), category: t('table.demo.documentation'), status: published },
+	])
+	function addProject() {
+		const id = Math.max(0, ...projects.value.map((project) => project.id)) + 1
+		projects.value = [...projects.value, { id, name: t('table.demo.projectN', { id }), category: t('table.demo.application'), status: t('table.demo.draft') }]
+	}
+	// The snippet names carry `<key>`, which a catalog message cannot hold as text inside a tag.
+	const key = t('table.snippets.keyName')
+	const typeValues = { tableColumn: 'TableColumn<T>' }
+	const cellValues = { cellCall: `cell-<${key}>(row, value)`, headerCall: `header-<${key}>(column)`, cell: `cell-<${key}>`, header: `header-<${key}>` }
 </script>
 
 <template>
@@ -7,5 +53,109 @@
 		component="UITable"
 		bind:title="t('table.title')"
 		bind:description="t('table.description')"
-	/>
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="table.intro"
+				bind:links="{ card: '/components/card' }"
+			/>
+		</p>
+		<div class="docs-actions">
+			<UIField
+				id="table-layout"
+				bind:label="t('table.demo.layout')"
+			>
+				<snippet
+					name="default"
+					params="id, describedBy"
+				>
+					<UISelect
+						class="min-w-36"
+						model="layout"
+						bind:options="layouts"
+						bind:id="id"
+						bind:describedBy="describedBy"
+					/>
+				</snippet>
+			</UIField>
+			<UIButton on:click="addProject">{t('table.demo.add')}</UIButton>
+		</div>
+		<UITable
+			rowKey="id"
+			gridColumns="minmax(180px, 2fr) minmax(180px, 3fr) 160px"
+			bind:caption="t('table.demo.teamProjects')"
+			bind:columns="columns"
+			bind:rows="projects.value"
+			bind:layout="layout.value ?? 'native'"
+		/>
+		<UITable
+			rowKey="name"
+			hideHeader
+			bind:caption="t('table.demo.noHeader')"
+			bind:columns="environmentColumns"
+			bind:rows="environment"
+		>
+			<snippet
+				name="cell"
+				params="row, column, value"
+			>
+				<strong if:when="column.key === 'name'">{row.name}</strong>
+				<span if:when="column.key !== 'name'">{String(value)}</span>
+			</snippet>
+		</UITable>
+		<UITable
+			rowKey="name"
+			layout="grid"
+			bind:caption="t('table.demo.empty')"
+			bind:columns="environmentColumns"
+			bind:rows="[]"
+		/>
+		<h2 id="typed-data">{t('table.typed.title')}</h2>
+		<DocsCode bind:code="code.table" />
+		<p>
+			<DocsText
+				key="table.typed.intro"
+				bind:values="typeValues"
+			/>
+		</p>
+		<h2 id="snippets">{t('table.snippets.title')}</h2>
+		<p>
+			<DocsText key="table.snippets.intro" />
+		</p>
+		<h2 id="column-snippets">{t('table.columns.title')}</h2>
+		<p>
+			<DocsText
+				key="table.columns.intro"
+				bind:values="cellValues"
+			/>
+		</p>
+		<UITable
+			rowKey="id"
+			bind:caption="t('table.demo.statusPerProject')"
+			bind:columns="columns"
+			bind:rows="projects.value"
+		>
+			<snippet
+				name="cell-status"
+				params="_row, value"
+			>
+				<UIBadge bind:color="value === published ? 'primary' : 'neutral'">{value}</UIBadge>
+			</snippet>
+			<snippet
+				name="header-name"
+				params="column"
+			>
+				<abbr bind:title="t('table.demo.projectName')">{column.label}</abbr>
+			</snippet>
+		</UITable>
+		<DocsCode bind:code="code.tableColumnSnippets" />
+		<h2 id="accessibility">{t('table.accessibility.title')}</h2>
+		<p>
+			<DocsText
+				key="table.accessibility.intro"
+				bind:links="{ badge: '/components/badge' }"
+			/>
+		</p>
+	</ComponentPage>
 </template>

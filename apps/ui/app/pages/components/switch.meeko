@@ -1,5 +1,13 @@
 <script lang="ts">
-	const { t } = useI18n()
+	import { switchEnglishExamples as englishExamples, switchExamples as examples } from '../../utils/examples/switch'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+
+	const notifications = signal(true)
+	const darkMode = signal(false)
 </script>
 
 <template>
@@ -7,5 +15,59 @@
 		component="UISwitch"
 		bind:title="t('switch.title')"
 		bind:description="t('switch.description')"
-	/>
+		bind:related="[
+			{ href: '/components/checkbox', label: 'Checkbox' },
+			{ href: '/components/radio-group', label: 'RadioGroup' },
+			{ href: '/components/field', label: 'Field' },
+		]"
+	>
+		<p>
+			<DocsText
+				key="switch.intro"
+				bind:links="{ checkbox: '/components/checkbox' }"
+			/>
+		</p>
+		<h2 id="usage">{t('switch.usage.title')}</h2>
+		<DocsPreview layout="stack">
+			<UISwitch
+				name="notifications"
+				model="notifications"
+				bind:label="t('switch.notifications')"
+			/>
+			<p
+				id="switch-status"
+				class="docs-status"
+				role="status"
+			>
+				{notifications.value ? t('switch.on') : t('switch.off')}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.switch" />
+		<h2 id="instant">{t('switch.instant.title')}</h2>
+		<p>
+			<DocsText key="switch.instant.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UISwitch
+				model="darkMode"
+				bind:label="t('switch.instant.label')"
+				bind:description="t('switch.instant.hint')"
+			/>
+			<p
+				id="switch-saves"
+				class="docs-status"
+				role="status"
+			>
+				{t('switch.instant.status', { mode: darkMode.value ? t('switch.instant.dark') : t('switch.instant.light') })}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.apply" />
+		<h2 id="accessibility">{t('switch.a11y.title')}</h2>
+		<p>
+			<DocsText key="switch.a11y.text" />
+		</p>
+		<p>
+			<DocsText key="switch.types" />
+		</p>
+	</ComponentPage>
 </template>

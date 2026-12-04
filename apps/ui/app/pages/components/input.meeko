@@ -1,5 +1,13 @@
 <script lang="ts">
-	const { t } = useI18n()
+	import { inputEnglishExamples as englishExamples, inputExamples as examples } from '../../utils/examples/input'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+
+	const email = signal('')
+	const password = signal('')
 </script>
 
 <template>
@@ -7,5 +15,89 @@
 		component="UIInput"
 		bind:title="t('input.title')"
 		bind:description="t('input.description')"
-	/>
+		bind:related="[
+			{ href: '/components/field', label: 'Field' },
+			{ href: '/components/textarea', label: 'Textarea' },
+			{ href: '/components/select', label: 'Select' },
+		]"
+	>
+		<p>
+			<DocsText key="input.intro" />
+		</p>
+		<h2 id="usage">{t('input.usage.title')}</h2>
+		<p>
+			<DocsText key="input.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<label for="basic-email">{t('input.usage.email')}</label>
+			<UIInput
+				id="basic-email"
+				type="email"
+				name="email"
+				autocomplete="email"
+				model="email"
+			/>
+			<label for="basic-password">{t('input.usage.password')}</label>
+			<UIInput
+				id="basic-password"
+				type="password"
+				name="password"
+				autocomplete="current-password"
+				reveal
+				model="password"
+			/>
+			<p
+				class="docs-status"
+				role="status"
+			>
+				{t('input.usage.status', { email: email.value.length, password: password.value.length })}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.basic" />
+		<h2 id="appearance">{t('input.appearance.title')}</h2>
+		<p>{t('input.appearance.text')}</p>
+		<DocsPreview>
+			<label for="appearance-email">{t('input.appearance.email')}</label>
+			<UIInput
+				id="appearance-email"
+				type="email"
+				placeholder="name@example.com"
+				variant="surface"
+				color="primary"
+				size="lg"
+				radius="lg"
+			/>
+			<label for="appearance-input-outline">outline</label>
+			<UIInput
+				id="appearance-input-outline"
+				variant="outline"
+				color="primary"
+			/>
+			<label for="appearance-input-ghost">ghost</label>
+			<UIInput
+				id="appearance-input-ghost"
+				variant="ghost"
+				color="primary"
+			/>
+			<label for="appearance-input-soft">soft</label>
+			<UIInput
+				id="appearance-input-soft"
+				variant="soft"
+				color="primary"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.appearance" />
+		<h2 id="field">{t('input.field.title')}</h2>
+		<p>
+			<DocsText
+				key="input.field.text"
+				bind:links="{ field: '/components/field' }"
+			/>
+		</p>
+		<DocsCode bind:code="code.field" />
+		<h2 id="accessibility">{t('input.a11y.title')}</h2>
+		<p>
+			<DocsText key="input.a11y.text" />
+		</p>
+	</ComponentPage>
 </template>

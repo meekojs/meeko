@@ -1,6 +1,69 @@
 {
 	"modal": {
 		"title": "Modal",
-		"description": "Diálogos, confirmaciones y pilas anidadas."
+		"description": "Diálogos declarativos o programáticos, confirmaciones con resultado y pilas anidadas.",
+		"intro": "<code>UIModal</code> es un diálogo modal con título, descripción, cuerpo y pie, sobre el <code>dialog</code> nativo. Se usa de dos formas: declarativa, con una señal y <code>model</code>, o programática, desde <code>useModal()</code>, que espera un resultado. Para un diálogo ligero que no bloquea la página, véase <popover>Popover</popover>; para un panel lateral, <drawer>Drawer</drawer>.",
+		"noResult": "Sin respuesta todavía.",
+		"open": "Abrir confirmación",
+		"openDeclarative": "Modal declarativo",
+		"openLocked": "Cierre protegido",
+		"message": "Puedes confirmar, cancelar o abrir otra instancia.",
+		"accepted": "Acción confirmada.",
+		"cancelled": "Acción cancelada.",
+		"failed": "No se pudo cargar el modal. Vuelve a intentarlo.",
+		"inComponent": "Dentro de un componente",
+		"declarativeModal": {
+			"title": "Un modal declarativo",
+			"description": "Controlado con una señal y model.",
+			"name": "Nombre",
+			"placeholder": "Escribe tu nombre",
+			"done": "Listo"
+		},
+		"lockedModal": {
+			"title": "Cierre protegido",
+			"description": "Escape y el fondo están desactivados.",
+			"body": "Usa la acción explícita para cerrar este diálogo.",
+			"finish": "Terminar"
+		},
+		"declarative": {
+			"title": "Modal declarativo",
+			"intro": "Controla la visibilidad mediante una señal booleana y <code>model</code>. El ejemplo de arriba también permite probar un diálogo cuyo cierre exige una acción explícita."
+		},
+		"programmatic": {
+			"title": "Abrir y esperar un resultado",
+			"intro": "Necesitas <app>UIApp</app> en la raíz. Los componentes del registro cuyo nombre empieza por <code>Modal</code> se pueden abrir con props tipadas. Un error de carga rechaza la promesa; descartar el diálogo resuelve <code>undefined</code>."
+		},
+		"confirm": {
+			"title": "Confirmación",
+			"intro": "<code>useModal().confirm()</code> pide una decisión con un <code>UIModal</code> del paquete, sin registrar ningún componente: título, descripción y dos botones, «Cancelar» y «Confirmar» por defecto (mensajes <code>modal.cancel</code> y <code>modal.confirm</code>). Resuelve <code>true</code> sólo con el botón que acepta, y <code>false</code> con cancelar, Esc, el fondo o el botón de cierre. Cada llamada decide una vez. Con <code>color</code> se elige el color del botón que acepta (<code>primary</code> por defecto); con <code>color: 'danger'</code> el foco empieza en «Cancelar» y, con cualquier otro, en el que acepta. <code>UIApp</code> pinta el diálogo, así que hereda el contexto de la aplicación y no el de la superficie desde la que llamas; para llevar otro, pasa <code>surface</code> (un color CSS).",
+			"undecided": "Sin decidir todavía.",
+			"publish": "Publicar",
+			"deleteProject": "Eliminar el proyecto",
+			"deleteTitle": "¿Eliminar el proyecto?",
+			"deleteDescription": "Se borran sus archivos y no se puede deshacer.",
+			"deleteLabel": "Eliminar",
+			"publishTitle": "¿Publicar los cambios?",
+			"publishDescription": "Se verán en la web en unos segundos.",
+			"publishLabel": "Publicar",
+			"confirmed": "Confirmado.",
+			"rejected": "Rechazado.",
+			"options": "Opciones de confirm()",
+			"optionsDefault": "Confirmar / Cancelar",
+			"titleRow": "Obligatoria. Título y nombre accesible del diálogo.",
+			"descriptionRow": "Explica la decisión; se asocia con aria-describedby.",
+			"labels": "Textos de los botones. Por defecto, los mensajes del idioma del documento.",
+			"color": "Color del botón que acepta; danger, para una acción destructiva, pone el foco en Cancelar.",
+			"size": "Ancho máximo del diálogo."
+		},
+		"stack": {
+			"title": "Modales anidados",
+			"intro": "Abre la confirmación y luego otro modal para probar tamaños <code>lg</code>, <code>md</code> y <code>sm</code>. Sólo el superior controla el fondo y el foco. Los anteriores conservan su estado, quedan bloqueados y recuperan foco y tamaño al volver. El movimiento se reduce cuando el usuario lo solicita.",
+			"snippets": "Requiere el snippet <code>default</code> y admite <code>footer</code>. El evento <code>dismiss</code> recibe <code>escape</code>, <code>backdrop</code>, <code>button</code> o <code>native</code>. No uses un modal para tareas que puedan resolverse dentro de la página."
+		},
+		"a11y": {
+			"title": "Foco, teclado y accesibilidad",
+			"intro": "Cada <code>UIModal</code> es un <code>dialog</code> abierto como modal: el navegador lo coloca en la capa superior, deja inerte el resto de la página, mantiene el foco dentro y lo devuelve al elemento que lo abrió cuando se cierra. El título es su nombre accesible (<code>aria-labelledby</code>) y la descripción, si la hay, su descripción (<code>aria-describedby</code>).",
+			"keyboard": "<kbd>Esc</kbd> y un clic en el fondo lo cierran, salvo con <code>closeOnEscape=\"false\"</code> o <code>closeOnBackdrop=\"false\"</code>; <code>closeButton=\"false\"</code> quita el botón de cierre. Si desactivas los tres, ofrece siempre una acción explícita en el pie, o el usuario no podrá salir. El botón de cierre se nombra con <code>closeLabel</code> («Cerrar» por defecto, en el idioma del documento)."
+		}
 	}
 }

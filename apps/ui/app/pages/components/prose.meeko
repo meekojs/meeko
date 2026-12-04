@@ -1,5 +1,16 @@
 <script lang="ts">
-	const { t } = useI18n()
+	import { proseEnglishExamples as englishExamples, proseExamples as examples } from '../../utils/examples/prose'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const related = [
+		{ href: '/components/code-block', label: 'CodeBlock' },
+		{ href: '/components/diff', label: 'Diff' },
+		{ href: '/components/page', label: 'Page' },
+		{ href: '/components/table-of-contents', label: 'TableOfContents' },
+	] as const
 </script>
 
 <template>
@@ -7,5 +18,40 @@
 		component="UIProse"
 		bind:title="t('prose.title')"
 		bind:description="t('prose.description')"
-	/>
+		bind:related="related"
+	>
+		<p>
+			<DocsText key="prose.intro" />
+		</p>
+		<h2 id="usage">{t('prose.usage.title')}</h2>
+		<DocsPreview layout="stack">
+			<UIProse as="section">
+				<h3>{t('prose.demo.sectionTitle')}</h3>
+				<p>
+					<DocsText
+						key="prose.demo.paragraph"
+						bind:links="{ link: '#usage' }"
+					/>
+				</p>
+				<ul>
+					<li>{t('prose.demo.listA')}</li>
+					<li>{t('prose.demo.listB')}</li>
+				</ul>
+			</UIProse>
+		</DocsPreview>
+		<DocsCode bind:code="code.prose" />
+		<p>
+			<DocsText
+				key="prose.usage.html"
+				bind:links="{ codeBlock: '/components/code-block', page: '/components/page' }"
+			/>
+		</p>
+		<h2 id="accessibility">{t('prose.accessibility.title')}</h2>
+		<p>
+			<DocsText key="prose.accessibility.intro" />
+		</p>
+		<p>
+			<DocsText key="prose.types" />
+		</p>
+	</ComponentPage>
 </template>

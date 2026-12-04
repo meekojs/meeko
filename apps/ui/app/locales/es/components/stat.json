@@ -1,6 +1,42 @@
 {
 	"stat": {
 		"title": "Stat",
-		"description": "Cifra clave con tendencia."
+		"description": "Cifra clave con etiqueta, variación y tendencia.",
+		"intro": "Una cifra con su etiqueta, o una cifra clave con su variación, su periodo, un sparkline y un enlace al detalle. Es una lista de definición (<code>dl</code>), igual que <list>DescriptionList</list>, que reúne varios pares etiqueta y valor.",
+		"types": "El tipo <code>UIStatProps</code> se exporta desde <code>@meekojs/ui/runtime</code>.",
+		"usage": {
+			"title": "Uso",
+			"snippets": "Los snippets <code>label</code>, <code>value</code> y <code>detail</code> sustituyen su texto y admiten marcado, como un icono o un enlace; <code>label</code> sigue dando su nombre al enlace y al sparkline. Con <code>hint</code>, un icono ⓘ junto a la etiqueta abre una ayuda con el puntero, el foco o al pulsarlo."
+		},
+		"kpi": {
+			"title": "Como cifra clave",
+			"intro": "Con <code>change</code>, la cifra suma la variación con su flecha y su color (la subida es buena salvo con <code>good=\"down\"</code>), el periodo, un <sparkline>sparkline</sparkline> con <code>trend</code> y un enlace al detalle con <code>to</code> o <code>href</code>. Un <code>change</code> numérico se formatea según <code>changeFormat</code> y uno de texto se pinta tal cual: su signo da la dirección, o <code>changeDirection</code>. Por debajo de 20rem de ancho de la propia cifra, no de la ventana, el sparkline baja y el valor se reduce."
+		},
+		"accessibility": {
+			"title": "Accesibilidad",
+			"intro": "La flecha de la variación es decorativa: un texto sólo para lectores de pantalla dice «Sube 12,5 %», «Baja 8 %» o «Sin cambios», así que el sentido no depende del color. El enlace al detalle se llama «Ver detalle: Ingresos» para distinguirse en la lista de enlaces; con <code>linkLabel</code> pones tu texto, que debe ser distinguible por sí solo. El sparkline tiene su propio nombre accesible, con el mínimo, el máximo y el último valor."
+		},
+		"demo": {
+			"views": "Visitas",
+			"last7": "Últimos 7 días",
+			"searches": "Búsquedas",
+			"helpful": "Respuestas útiles",
+			"revenue": "Ingresos",
+			"revenueValue": "12 400 €",
+			"revenuePeriod": "frente a los 30 días anteriores",
+			"response": "Tiempo de respuesta",
+			"responsePeriod": "frente a la semana anterior",
+			"errorRate": "Tasa de error",
+			"errorValue": "0,4 %",
+			"errorPeriod": "frente a ayer",
+			"orders": "Pedidos",
+			"ordersChange": "−8 pedidos",
+			"ordersPeriod": "este mes",
+			"conversion": "Conversión",
+			"conversionValue": "3,1 %",
+			"conversionPeriod": "puntos",
+			"signups": "Altas",
+			"signupsLink": "Ver las altas"
+		}
 	}
 }

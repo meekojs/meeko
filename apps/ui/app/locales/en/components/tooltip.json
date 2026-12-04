@@ -1,6 +1,24 @@
 {
 	"tooltip": {
 		"title": "Tooltip",
-		"description": "Short text when pointing at an element."
+		"description": "Brief complementary text when pointing at or focusing an element, never taking the focus.",
+		"intro": "A <popover>UIPopover</popover> with <code>mode=\"hint\"</code> and the look of a tooltip: it opens with the pointer or the focus, never takes the focus, and the trigger references it with <code>aria-describedby</code>. Write complementary information in it. Where the browser has Interest Invokers, the browser itself opens and closes it, without JavaScript timers. On touch it is not reliable: depending on the browser, it appears on a tap, only while pressed, or not at all.",
+		"snippets": "It accepts the <code>default</code>, <code>trigger</code> and <code>anchor(trigger)</code> snippets, for a trigger of your own. The <code>UITooltipProps</code> type is exported from <code>@meekojs/ui/runtime</code>.",
+		"text": "It is published when saved",
+		"trigger": "When is it published?",
+		"content": {
+			"title": "Your own content",
+			"intro": "A sentence is enough with <code>text</code>. For richer content, or for multi-line text, put the content in the <code>default</code> snippet and the trigger in <code>trigger</code>; <code>offset</code> separates the tooltip from its trigger.",
+			"trigger": "Status: draft",
+			"text": "Only your team can see it until you publish it."
+		},
+		"native": {
+			"title": "Native opening",
+			"intro": "An enabled button or a link with <code>href</code> carries <code>interestfor</code>: where the browser has Interest Invokers (Chromium 142 or later; not yet Firefox or Safari), the browser itself opens and closes the tooltip, without JavaScript timers. In any other case <popover>UIPopover</popover> does it, and <code>delay</code>, <code>closeDelay</code>, the model, <code>Esc</code> and touch work the same. On the native path, on losing focus it closes after <code>closeDelay</code>, not at once."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"intro": "The tooltip opens when the pointer hovers, after <code>delay</code>, or when the trigger is focused, and it never receives focus; <kbd>Esc</kbd> closes it. The trigger references it with <code>aria-describedby</code>, so the screen reader reads it as a description. Write supplementary information in it, never the only explanation of an action, because on touch it may not show. For help that also opens on press, next to a text, use <hint>Hint</hint>."
+		}
 	}
 }

@@ -1,5 +1,17 @@
 <script lang="ts">
-	const { t } = useI18n()
+	import { headerEnglishExamples, headerExamples } from '../../utils/examples/header'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? headerEnglishExamples : headerExamples
+
+	const related = [
+		{ href: '/components/footer', label: 'Footer' },
+		{ href: '/components/page', label: 'Page' },
+		{ href: '/components/layout-default', label: 'LayoutDefault' },
+		{ href: '/components/navigation-tabs', label: 'NavigationTabs' },
+	] as const
 </script>
 
 <template>
@@ -7,5 +19,44 @@
 		component="UIHeader"
 		bind:title="t('header.title')"
 		bind:description="t('header.description')"
-	/>
+		bind:related="related"
+	>
+		<p>
+			<DocsText key="header.intro" />
+		</p>
+		<div class="docs-grid">
+			<UIHeader
+				current="#header"
+				bind:sticky="false"
+				bind:label="t('header.demo.header')"
+				bind:menuLabel="t('header.demo.menu')"
+				bind:brand="{ name: 'Meeko', href: '#header' }"
+				bind:items="[
+					{ label: t('header.demo.guide'), href: '#header' },
+					{ label: 'API', href: '#api' },
+				]"
+			>
+				<snippet name="actions">
+					<UIButton size="sm">{t('header.demo.signIn')}</UIButton>
+				</snippet>
+			</UIHeader>
+		</div>
+		<DocsCode bind:code="code.header" />
+		<p>
+			<DocsText key="header.snippets" />
+		</p>
+		<DocsCode bind:code="code.headerSnippets" />
+		<h2 id="surface">{t('header.surface.title')}</h2>
+		<p>
+			<DocsText key="header.surface.intro" />
+		</p>
+		<DocsCode bind:code="code.headerSurface" />
+		<h2 id="accessibility">{t('header.a11y.title')}</h2>
+		<p>
+			<DocsText
+				key="header.a11y.intro"
+				bind:links="{ footer: '/components/footer' }"
+			/>
+		</p>
+	</ComponentPage>
 </template>

@@ -1,5 +1,19 @@
 <script lang="ts">
-	const { t } = useI18n()
+	import { drawerEnglishExamples, drawerExamples } from '../../utils/examples/drawer'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? drawerEnglishExamples : drawerExamples
+
+	const related = [
+		{ href: '/components/modal', label: 'Modal' },
+		{ href: '/components/popover', label: 'Popover' },
+		{ href: '/components/page', label: 'Page' },
+	] as const
+
+	const drawer = signal(false)
+	const drafts = signal(false)
 </script>
 
 <template>
@@ -7,5 +21,40 @@
 		component="UIDrawer"
 		bind:title="t('drawer.title')"
 		bind:description="t('drawer.description')"
-	/>
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="drawer.intro"
+				bind:links="{ modal: '/components/modal', popover: '/components/popover' }"
+			/>
+		</p>
+		<DocsPreview>
+			<UIDrawer
+				side="end"
+				model="drawer"
+				bind:title="t('drawer.demoTitle')"
+				bind:triggerLabel="t('drawer.trigger')"
+			>
+				<UICheckbox
+					model="drafts"
+					bind:label="t('drawer.drafts')"
+				/>
+				<snippet name="footer">
+					<UIButton on:click="() => (drawer.value = false)">{t('drawer.apply')}</UIButton>
+				</snippet>
+			</UIDrawer>
+		</DocsPreview>
+		<DocsCode bind:code="code.drawer" />
+		<p>
+			<DocsText key="drawer.native" />
+		</p>
+		<p>
+			<DocsText key="drawer.snippets" />
+		</p>
+		<h2 id="accessibility">{t('drawer.a11y.title')}</h2>
+		<p>
+			<DocsText key="drawer.a11y.intro" />
+		</p>
+	</ComponentPage>
 </template>

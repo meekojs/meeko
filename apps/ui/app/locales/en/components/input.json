@@ -1,6 +1,27 @@
 {
 	"input": {
 		"title": "Input",
-		"description": "Text, number, date and password field."
+		"description": "Native text field with a model, the UI look and a button to reveal passwords.",
+		"intro": "<code>UIInput</code> is the native <code>input</code> with the look of UI: the keyboard, focus, autofill and form submission are those of the browser, also without JavaScript. The value binds to a signal: <code>model=\"name\"</code>.",
+		"usage": {
+			"title": "Types and model",
+			"text": "<code>type</code> accepts <code>text</code>, <code>email</code>, <code>password</code>, <code>search</code>, <code>url</code>, <code>tel</code>, <code>number</code>, <code>date</code>, <code>datetime-local</code>, <code>time</code> and <code>month</code>. The model is always the text of the control (<code>'42'</code>, <code>'09:30'</code> or <code>''</code> when empty or half typed): convert it where you use it. With <code>type=\"password\"</code> and <code>reveal</code>, a button at the end of the field switches between password and text.",
+			"email": "Work email",
+			"password": "Password",
+			"status": "Characters typed: email {email}, password {password}."
+		},
+		"appearance": {
+			"title": "Appearance",
+			"text": "<code>variant</code>, <code>color</code>, <code>size</code> and <code>radius</code> adjust the field; without them, or with the values of <code>ui.defaults.input</code>, it is the usual field, <code>outline</code> and <code>neutral</code>, of size <code>md</code>.",
+			"email": "Work email"
+		},
+		"field": {
+			"title": "Inside a Field",
+			"text": "<field>UIField</field> gives the label, hint and error. Pass the <code>id</code> and <code>describedBy</code> of its snippet to the <code>UIInput</code>, and <code>invalid</code> and <code>required</code> when they apply: they are not propagated by themselves. With <code>useForm</code>, <code>bind:field=\"form.field('name')\"</code> replaces the model and brings the id, the name, <code>aria-invalid</code> and <code>aria-describedby</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "Always give it a name: a <code>label for</code> with the same <code>id</code> or a <code>UIField</code>; the <code>placeholder</code> does not replace the label. Use <code>autocomplete</code> with the right value and the proper <code>type</code> so the browser offers the correct keyboard and suggestions. The <code>reveal</code> button is a <code>type=\"button\"</code> with <code>aria-pressed</code> and an accessible name (<code>showLabel</code> and <code>hideLabel</code>, or the <code>input.show</code> and <code>input.hide</code> messages); it waits invisible until hydration. <code>invalid</code> marks the field with <code>aria-invalid</code>."
+		}
 	}
 }

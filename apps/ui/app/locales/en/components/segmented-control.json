@@ -1,6 +1,28 @@
 {
 	"segmentedControl": {
 		"title": "SegmentedControl",
-		"description": "Compact single choice."
+		"description": "Compact single choice, such as the period of a chart, built on native radios.",
+		"intro": "A compact single choice, such as the period of a chart: the same native radios as <code>UIRadioGroup</code> with the look of a segmented control, so the arrows, form submission and <code>required</code> also work without JavaScript. Its total height is the one of a control of its size, <code>sm</code> or <code>md</code>, and it lines up with a <code>UIButton</code> next to it.",
+		"name": "It needs a name: <code>legend</code>, which <code>hideLegend</code> leaves to screen readers only, or <code>ariaLabel</code>. When the options do not fit, the control scrolls sideways inside its own width: no option breaks and the page does not get wider.",
+		"options": {
+			"days7": "7 days",
+			"days30": "30 days",
+			"days90": "90 days",
+			"today": "Today",
+			"week": "This week",
+			"month": "This month",
+			"quarter": "This quarter",
+			"year": "This year",
+			"all": "All time"
+		},
+		"chartLegend": "Chart period",
+		"rangeLegend": "Range",
+		"status": "Showing the last {days} days.",
+		"a11y": {
+			"title": "Accessibility",
+			"text": "It is a group of native radios inside a <code>fieldset</code>: the arrows move the selection and <code>Tab</code> enters and leaves the group. With <code>hideLegend</code> the legend is left to screen readers only; without a legend, <code>ariaLabel</code> names the group, and it is one or the other, never both."
+		},
+		"radioGroup": "<radioGroup>UIRadioGroup</radioGroup> with <code>layout=\"segmented\"</code> is still available and wraps into several lines when it does not fit; for a compact switcher, use <code>UISegmentedControl</code>. Its <code>size</code> takes an application value in <code>ui.defaults.segmentedControl</code>.",
+		"types": "The type <code>UISegmentedControlProps</code> is exported from <code>@meekojs/ui/runtime</code>."
 	}
 }

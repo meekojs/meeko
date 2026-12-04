@@ -1,6 +1,19 @@
 {
 	"avatar": {
 		"title": "Avatar",
-		"description": "Image or initials of a person."
+		"description": "The image or initials of a person.",
+		"intro": "The photo of a person or, without it, their initials. Without a name or an image it paints the <code>fallback</code> snippet or the glyph of a person. It fits lists of users, comments and account menus.",
+		"usage": {
+			"title": "Usage",
+			"intro": "Without <code>src</code>, <code>name</code> gives the initials: the first letter of up to two words and, for an email, only the first letter of what comes before the <code>@</code>. With <code>src</code> it paints the photo, and if it fails to load, it switches to the initials on hydration. <code>src</code> and <code>name</code> can go together, so the name acts as a fallback."
+		},
+		"appearance": {
+			"title": "Size, color and shape",
+			"intro": "<code>size</code> is <code>sm</code>, <code>md</code> or <code>lg</code> and comes from the <code>--ui-avatar-size-*</code> tokens. <code>variant</code> (<code>soft</code>, <code>solid</code>, <code>surface</code> or <code>outline</code>) and <code>color</code> (<code>primary</code> by default, or <code>auto</code>, the accent of the surface it is on) paint the background and the text, and <code>radius</code>, from <code>none</code> to <code>full</code>, the corners: a circle by default. It is the <code>avatarTheme</code> recipe of <code>@meekojs/ui/theme</code>, and <code>ui</code> adds classes to its <code>base</code>, <code>image</code> and <code>glyph</code> slots."
+		},
+		"accessibility": {
+			"title": "Accessibility",
+			"intro": "With a name it is an accessible image: the <code>alt</code> of the photo or, without a photo, <code>role=\"img\"</code> with <code>aria-label</code>, and the initials are not read. <code>label</code> replaces <code>name</code> as the accessible name, for example “Your account”. Inside a button or a link that already says the name, use <code>decorative</code> to hide it from screen readers and avoid repeating it."
+		}
 	}
 }

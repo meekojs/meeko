@@ -1,6 +1,51 @@
 {
 	"table": {
 		"title": "Table",
-		"description": "Typed rows and columns."
+		"description": "A data table with typed columns and a native or grid layout.",
+		"intro": "It presents typed rows and columns with a native layout (<code>table</code>) or with CSS Grid. Each column says which key of the row it paints, with which label and, if you want, how to format its value, its footer or its cell. Inside a <card>Card</card>, alone in the body, it reaches the edge.",
+		"typed": {
+			"title": "Typed columns and rows",
+			"intro": "<code>{tableColumn}</code> relates <code>key</code> to the value that <code>format</code> receives. Use <code>satisfies</code> to keep that check without losing inference. <code>rowKey</code> can be a property with string/number values or a function."
+		},
+		"snippets": {
+			"title": "Customize the cells",
+			"keyName": "key",
+			"intro": "The optional snippets are <code>header(column)</code>, <code>cell(row, column, value, index)</code>, <code>footer(column, rows)</code> and <code>empty()</code>. The footer appears when there is footer content. The container allows horizontal scrolling on narrow screens."
+		},
+		"columns": {
+			"title": "Cells per column",
+			"intro": "Each key of the row has its own snippets: <code>{cellCall}</code>, with <code>value</code> of the type of that column, and <code>{headerCall}</code>. A key the row does not have is a type error. <code>{cell}</code> wins; then <code>cell</code> and finally <code>format</code>. In the header, <code>{header}</code>, <code>header</code> and the label."
+		},
+		"accessibility": {
+			"title": "Accessibility",
+			"intro": "Always give a <code>caption</code>: it is the visible and accessible name of the table. With <code>hideHeader</code> the header row disappears, so use it only when the cells make sense on their own. A cell with a <badge>Badge</badge> must state the status with text and not only with color. Without rows, the table paints the <code>empty</code> snippet or the text of <code>emptyText</code>."
+		},
+		"demo": {
+			"project": "Project",
+			"total": "Total projects",
+			"type": "Type",
+			"status": "Status",
+			"team": "Meeko team",
+			"environment": "Environment",
+			"value": "Value",
+			"development": "Development",
+			"mainSite": "Main site",
+			"website": "Website",
+			"published": "Published",
+			"portal": "Customer portal",
+			"application": "Application",
+			"inDevelopment": "In development",
+			"guide": "Component guide",
+			"documentation": "Documentation",
+			"projectN": "Project {id}",
+			"draft": "Draft",
+			"layout": "Layout",
+			"add": "Add project",
+			"teamProjects": "Team projects",
+			"noHeader": "Table without header or footer",
+			"empty": "Empty table",
+			"statusPerProject": "Status per project",
+			"projectName": "Project name"
+		}
 	}
 }

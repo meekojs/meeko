@@ -1,5 +1,12 @@
 <script lang="ts">
-	const { t } = useI18n()
+	import { sliderEnglishExamples as englishExamples, sliderExamples as examples } from '../../utils/examples/slider'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+
+	const volume = signal(40)
 </script>
 
 <template>
@@ -7,5 +14,39 @@
 		component="UISlider"
 		bind:title="t('slider.title')"
 		bind:description="t('slider.description')"
-	/>
+		bind:related="[
+			{ href: '/components/input', label: 'Input' },
+			{ href: '/components/segmented-control', label: 'SegmentedControl' },
+			{ href: '/components/field', label: 'Field' },
+		]"
+	>
+		<p>
+			<DocsText key="slider.intro" />
+		</p>
+		<DocsPreview layout="stack">
+			<UISlider
+				name="volume"
+				model="volume"
+				bind:label="t('slider.label')"
+				bind:min="0"
+				bind:max="100"
+				bind:step="5"
+			/>
+			<p
+				id="slider-status"
+				class="docs-status"
+				role="status"
+			>
+				{t('slider.status', { volume: volume.value })}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.slider" />
+		<h2 id="accessibility">{t('slider.a11y.title')}</h2>
+		<p>
+			<DocsText key="slider.a11y.text" />
+		</p>
+		<p>
+			<DocsText key="slider.types" />
+		</p>
+	</ComponentPage>
 </template>

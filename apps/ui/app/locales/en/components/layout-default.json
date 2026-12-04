@@ -1,6 +1,16 @@
 {
 	"layoutDefault": {
 		"title": "LayoutDefault",
-		"description": "Complete application frame."
+		"description": "The frame of an application as wide as the window: header, a single main and footer.",
+		"intro": "The frame of an application as wide as the window: <code>header</code>, a single focusable <code>main</code> with its skip link and <code>footer</code>, which stays at the bottom even on a short page. Unlike <page>Page</page>, it has no columns or maximum width: each page decides the width of its content, with <container>Container</container> for example. In an application layout, the content is <code>&lt;MeekoOutlet /&gt;</code>.",
+		"zones": "The <code>header</code> and <code>footer</code> zones are <code>div</code>, with no landmark of their own: put a <header>Header</header> and a <footer>Footer</footer> inside, or your own <code>&lt;header&gt;</code> and <code>&lt;footer&gt;</code>.",
+		"theme": {
+			"title": "Customization",
+			"intro": "<code>ui</code> adds classes to <code>base</code>, <code>skip</code>, <code>header</code>, <code>main</code> and <code>footer</code>, and <code>ui.defaults.layoutDefault</code> gives them to every instance. Available since <code>1.15</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"intro": "It paints a single focusable <code>main</code>, with a link to skip to it that is the first thing the keyboard reaches: do not put another <code>main</code> in the pages. The <code>banner</code> and <code>contentinfo</code> landmarks come from the <code>UIHeader</code> and <code>UIFooter</code> inside its zones."
+		}
 	}
 }

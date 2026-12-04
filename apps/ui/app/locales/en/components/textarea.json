@@ -1,6 +1,25 @@
 {
 	"textarea": {
 		"title": "Textarea",
-		"description": "Multi-line text."
+		"description": "Native text area with a model and the UI look.",
+		"intro": "<code>UITextarea</code> is the native <code>textarea</code> with the look of UI: it keeps the keyboard, focus and form submission of the browser, also without JavaScript. Its model binds to a signal: <code>model=\"comment\"</code>.",
+		"usage": {
+			"title": "With a label and a counter",
+			"text": "Inside <field>UIField</field> it receives the id and the description, and the field paints the counter. You calculate the counter yourself, for example from the length of the model and the <code>maxlength</code> of the control."
+		},
+		"label": "Comment",
+		"hint": "Optional",
+		"placeholder": "What would you like to tell us",
+		"plain": {
+			"title": "Without Field",
+			"text": "It also works with a native <code>label</code> tied by <code>id</code>. <code>rows</code> sets the initial height and <code>maxlength</code> the character limit.",
+			"label": "Notes",
+			"status": "Characters typed: {count}."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "Always give it a visible label, with <code>UIField</code> or a <code>label for</code>; the <code>placeholder</code> does not replace it. Pass the <code>describedBy</code> of the snippet to the control so the hint and the error are read with it, and <code>invalid</code> when there is an error. With <code>useForm</code>, <code>bind:field</code> brings the id, the name and the ARIA attributes."
+		},
+		"types": "The type <code>UITextareaProps</code> is exported from <code>@meekojs/ui/runtime</code>."
 	}
 }

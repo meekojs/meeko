@@ -1,6 +1,23 @@
 {
 	"badge": {
 		"title": "Badge",
-		"description": "Etiquetas y metadatos."
+		"description": "Etiqueta corta para estados y metadatos.",
+		"intro": "Describe estados y metadatos con etiquetas de texto: «Publicado», «Beta», «Pendiente». Es una píldora pequeña, sin interacción, que acompaña a un título, una fila o una tarjeta.",
+		"usage": { "title": "Uso" },
+		"appearance": {
+			"title": "Apariencia",
+			"intro": "<code>variant</code> elige el tratamiento (<code>soft</code>, <code>solid</code>, <code>surface</code> u <code>outline</code>), <code>color</code> el color semántico (<code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>, <code>warning</code>, <code>danger</code> o <code>auto</code>, el acento de la superficie en la que está) y <code>radius</code> las esquinas, de <code>none</code> a <code>full</code>. Sin ellos es una píldora <code>soft</code> y <code>neutral</code>. <code>dot</code> añade un punto decorativo. Es la receta <code>badgeTheme</code> de <code>@meekojs/ui/theme</code>."
+		},
+		"content": {
+			"title": "Contenido y accesibilidad",
+			"intro": "El snippet <code>default</code> es obligatorio. Badge se representa como un <code>span</code>: no añade interacción, roles ni anuncios. Usa texto que explique el estado; el color no debe ser su único significado. En una celda de <table>Table</table>, por ejemplo, el texto del estado va siempre dentro."
+		},
+		"demo": {
+			"information": "Información",
+			"published": "Publicado",
+			"active": "Activo",
+			"pending": "Pendiente",
+			"review": "Revisar"
+		}
 	}
 }

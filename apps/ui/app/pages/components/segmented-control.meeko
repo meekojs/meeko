@@ -1,5 +1,26 @@
 <script lang="ts">
-	const { t } = useI18n()
+	import { segmentedControlEnglishExamples as englishExamples, segmentedControlExamples as examples } from '../../utils/examples/segmented-control'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+
+	const days = signal('30')
+	const dayOptions = [
+		{ value: '7', label: t('segmentedControl.options.days7') },
+		{ value: '30', label: t('segmentedControl.options.days30') },
+		{ value: '90', label: t('segmentedControl.options.days90') },
+	]
+	const range = signal('month')
+	const ranges = [
+		{ value: 'today', label: t('segmentedControl.options.today') },
+		{ value: 'week', label: t('segmentedControl.options.week') },
+		{ value: 'month', label: t('segmentedControl.options.month') },
+		{ value: 'quarter', label: t('segmentedControl.options.quarter') },
+		{ value: 'year', label: t('segmentedControl.options.year') },
+		{ value: 'all', label: t('segmentedControl.options.all') },
+	]
 </script>
 
 <template>
@@ -7,5 +28,55 @@
 		component="UISegmentedControl"
 		bind:title="t('segmentedControl.title')"
 		bind:description="t('segmentedControl.description')"
-	/>
+		bind:related="[
+			{ href: '/components/radio-group', label: 'RadioGroup' },
+			{ href: '/components/select', label: 'Select' },
+			{ href: '/components/button', label: 'Button' },
+		]"
+	>
+		<p>
+			<DocsText key="segmentedControl.intro" />
+		</p>
+		<p>
+			<DocsText key="segmentedControl.name" />
+		</p>
+		<DocsPreview layout="stack">
+			<UISegmentedControl
+				hideLegend
+				size="sm"
+				name="days"
+				model="days"
+				bind:legend="t('segmentedControl.chartLegend')"
+				bind:options="dayOptions"
+			/>
+			<p
+				id="segmented-status"
+				class="docs-status"
+				role="status"
+			>
+				{t('segmentedControl.status', { days: days.value })}
+			</p>
+			<UISegmentedControl
+				name="range"
+				model="range"
+				bind:legend="t('segmentedControl.rangeLegend')"
+				bind:options="ranges"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.segmented" />
+		<h2 id="accessibility">{t('segmentedControl.a11y.title')}</h2>
+		<p>
+			<DocsText key="segmentedControl.a11y.text" />
+		</p>
+		<DocsCode bind:code="code.ariaLabel" />
+		<p>
+			<DocsText
+				key="segmentedControl.radioGroup"
+				bind:links="{ radioGroup: '/components/radio-group' }"
+			/>
+		</p>
+		<p>
+			<DocsText key="segmentedControl.types" />
+		</p>
+	</ComponentPage>
 </template>

@@ -1,6 +1,25 @@
 {
 	"dateRange": {
 		"title": "DateRange",
-		"description": "Rango de fechas con inicio y fin."
+		"description": "Rango de fechas con dos campos nativos, atajos y validación de orden y duración.",
+		"intro": "Dos <code>input type=\"date\"</code> nativos, «Desde» y «Hasta», en un <code>fieldset</code> con nombre, y unos atajos. Los modelos <code>model:from</code> y <code>model:to</code> son texto <code>YYYY-MM-DD</code> (o vacío) y siguen a lo que escribe el usuario; el evento <code>change</code> sólo llega con un rango completo, válido y nuevo. Prueba un rango al revés o de más de 31 días.",
+		"usage": {
+			"title": "Un rango con límite"
+		},
+		"label": "Periodo",
+		"fromName": "desde",
+		"toName": "hasta",
+		"applied": "Rango aplicado: {range} ({count})",
+		"none": "Sin rango aplicado.",
+		"presetsTitle": "Atajos",
+		"presets": "Los atajos por defecto son «Hoy», «7 días» (hoy y los seis anteriores), «Este mes» (del día 1 a hoy) y «Mes anterior», con los textos de <code>ui.messages</code>; el que coincide con el rango lleva <code>aria-pressed=\"true\"</code>. <code>presets</code> los sustituye, con objetos con <code>label</code> y <code>range</code>, una función que recibe el «hoy» en <code>YYYY-MM-DD</code>, y <code>bind:presets=\"[]\"</code> los quita. Para que el HTML del servidor ya los traiga activos, pasa <code>today</code>: sin esa prop el componente nunca lee el reloj al pintar, así que los atajos esperan deshabilitados y se activan al montar con la fecha local del navegador.",
+		"inFieldTitle": "Dentro de un Field",
+		"inField": "Dentro de <field>UIField</field> recibe el id y la descripción como los demás controles, y el grupo toma su nombre de la etiqueta del campo.",
+		"salesPeriod": "Periodo de ventas",
+		"salesHint": "Hasta 366 días",
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Cada fecha es un <code>input type=\"date\"</code> nativo, con el selector y el teclado del navegador, dentro de un <code>fieldset</code> cuyo nombre es <code>label</code> o <code>ariaLabel</code> (una u otra). <code>fromLabel</code> y <code>toLabel</code> nombran cada campo, y <code>fromName</code> y <code>toName</code> son sus nombres de formulario. Un atajo es un botón con <code>aria-pressed</code> cuando coincide con el rango. <code>invalid</code> y <code>describedBy</code> enlazan el error de un <code>UIField</code>, y <code>min</code>, <code>max</code> y <code>maxDays</code> acotan el rango."
+		}
 	}
 }

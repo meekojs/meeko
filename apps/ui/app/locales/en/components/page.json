@@ -1,6 +1,17 @@
 {
 	"page": {
 		"title": "Page",
-		"description": "Page frame with a sidebar."
+		"description": "The frame of a page with a header, side columns and a single main, with native HTML.",
+		"intro": "It paints a single focusable <code>main</code> and the link that skips to it, and keeps <code>sidebar</code> and <code>aside</code> in fixed columns while scrolling. At 75rem it hides <code>aside</code> and at 54rem it hides <code>sidebar</code> and shows <code>bar</code>, where the <drawer>UIDrawer</drawer> goes. This very guide is its example: a <code>UIPage</code> cannot be nested, because a page has only one <code>main</code>. For an application as wide as the window, without columns, use <layoutDefault>LayoutDefault</layoutDefault>.",
+		"snippets": "Its snippets are <code>default</code>, <code>header</code>, <code>notices</code>, <code>bar</code>, <code>sidebar</code>, <code>aside</code> and <code>footer</code>. <code>notices</code> goes under the header, with the width of the page, and takes no room when its content paints nothing.",
+		"responsive": {
+			"title": "Responsive behavior",
+			"intro": "On wide screens the three columns show. Below 75rem <code>aside</code> (usually the table of contents) disappears, and below 54rem <code>sidebar</code> (the navigation) disappears and <code>bar</code> appears, a bar under the header where a <code>UIDrawer</code> with that same navigation usually goes. The side columns stay fixed while the content scrolls."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"intro": "A page has only one <code>main</code>: <code>UIPage</code> paints it focusable and with a link to skip to it, the first one the keyboard reaches. Put a <code>UIHeader</code> in <code>header</code> and a <code>UIFooter</code> in <code>footer</code>, which provide the <code>banner</code> and <code>contentinfo</code> landmarks, and a single <code>UIPageHeader</code> with the <code>h1</code> in the content."
+		},
+		"types": "The types <code>UIPageProps</code>, <code>UILayoutDefaultProps</code>, <code>UIPageHeaderProps</code>, <code>UIHeaderProps</code>, <code>UIFooterProps</code> and <code>UIBrand</code> are exported from <code>@meekojs/ui/runtime</code>."
 	}
 }

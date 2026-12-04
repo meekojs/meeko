@@ -1,5 +1,13 @@
 <script lang="ts">
-	const { t } = useI18n()
+	import { checkboxEnglishExamples as englishExamples, checkboxExamples as examples } from '../../utils/examples/checkbox'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+
+	const accepted = signal(false)
+	const confirmed = signal(false)
 </script>
 
 <template>
@@ -7,5 +15,64 @@
 		component="UICheckbox"
 		bind:title="t('checkbox.title')"
 		bind:description="t('checkbox.description')"
-	/>
+		bind:related="[
+			{ href: '/components/switch', label: 'Switch' },
+			{ href: '/components/radio-group', label: 'RadioGroup' },
+			{ href: '/components/field', label: 'Field' },
+		]"
+	>
+		<p>
+			<DocsText key="checkbox.intro" />
+		</p>
+		<h2 id="usage">{t('checkbox.usage.title')}</h2>
+		<p>{t('checkbox.usage.text')}</p>
+		<DocsPreview layout="stack">
+			<UICheckbox
+				name="accepted"
+				value="yes"
+				model="accepted"
+				bind:label="t('checkbox.terms')"
+				bind:description="t('checkbox.termsHint')"
+			/>
+			<p
+				id="checkbox-status"
+				class="docs-status"
+				role="status"
+			>
+				{accepted.value ? t('checkbox.accepted') : t('checkbox.notAccepted')}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.checkbox" />
+		<h2 id="invalid">{t('checkbox.invalid.title')}</h2>
+		<p>
+			<DocsText key="checkbox.invalid.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UICheckbox
+				name="confirmed"
+				value="yes"
+				model="confirmed"
+				describedBy="confirmed-error"
+				bind:label="t('checkbox.terms')"
+				bind:invalid="!confirmed.value"
+			/>
+			<p
+				id="confirmed-error"
+				role="alert"
+			>
+				{confirmed.value ? '' : t('checkbox.invalid.message')}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.invalid" />
+		<h2 id="accessibility">{t('checkbox.a11y.title')}</h2>
+		<p>
+			<DocsText
+				key="checkbox.a11y.text"
+				bind:links="{ switchLink: '/components/switch' }"
+			/>
+		</p>
+		<p>
+			<DocsText key="checkbox.types" />
+		</p>
+	</ComponentPage>
 </template>

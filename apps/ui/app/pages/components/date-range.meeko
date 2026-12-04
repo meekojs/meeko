@@ -1,5 +1,17 @@
 <script lang="ts">
-	const { t } = useI18n()
+	import { dateRangeEnglishExamples as englishExamples, dateRangeExamples as examples } from '../../utils/examples/date-range'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+
+	const from = signal('')
+	const to = signal('')
+	const applied = signal('')
+	const changes = signal(0)
+	const salesFrom = signal('')
+	const salesTo = signal('')
 </script>
 
 <template>
@@ -7,5 +19,79 @@
 		component="UIDateRange"
 		bind:title="t('dateRange.title')"
 		bind:description="t('dateRange.description')"
-	/>
+		bind:related="[
+			{ href: '/components/field', label: 'Field' },
+			{ href: '/components/input', label: 'Input' },
+			{ href: '/components/select', label: 'Select' },
+		]"
+	>
+		<p>
+			<DocsText key="dateRange.intro" />
+		</p>
+		<h2 id="usage">{t('dateRange.usage.title')}</h2>
+		<DocsPreview layout="stack">
+			<UIDateRange
+				id="date-range-demo"
+				min="2020-01-01"
+				model:from="from"
+				model:to="to"
+				bind:label="t('dateRange.label')"
+				bind:fromName="t('dateRange.fromName')"
+				bind:toName="t('dateRange.toName')"
+				bind:maxDays="31"
+				on:change="
+					(range) => {
+						applied.value = range.from + ' → ' + range.to
+						changes.value++
+					}
+				"
+			/>
+			<p
+				id="date-range-status"
+				class="docs-status"
+				role="status"
+			>
+				{applied.value ? t('dateRange.applied', { range: applied.value, count: changes.value }) : t('dateRange.none')}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.dateRange" />
+		<h2 id="presets">{t('dateRange.presetsTitle')}</h2>
+		<p>
+			<DocsText key="dateRange.presets" />
+		</p>
+		<DocsCode bind:code="code.presets" />
+		<h2 id="in-field">{t('dateRange.inFieldTitle')}</h2>
+		<p>
+			<DocsText
+				key="dateRange.inField"
+				bind:links="{ field: '/components/field' }"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<UIField
+				id="sales-period"
+				bind:label="t('dateRange.salesPeriod')"
+				bind:hint="t('dateRange.salesHint')"
+			>
+				<snippet
+					name="default"
+					params="id, describedBy"
+				>
+					<UIDateRange
+						model:from="salesFrom"
+						model:to="salesTo"
+						bind:id="id"
+						bind:describedBy="describedBy"
+						bind:maxDays="366"
+						bind:presets="[]"
+					/>
+				</snippet>
+			</UIField>
+		</DocsPreview>
+		<DocsCode bind:code="code.dateRangeField" />
+		<h2 id="accessibility">{t('dateRange.a11y.title')}</h2>
+		<p>
+			<DocsText key="dateRange.a11y.text" />
+		</p>
+	</ComponentPage>
 </template>

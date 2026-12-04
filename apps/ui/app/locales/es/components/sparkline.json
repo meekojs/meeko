@@ -1,6 +1,21 @@
 {
 	"sparkline": {
 		"title": "Sparkline",
-		"description": "Tendencia en una línea."
+		"description": "Mini gráfico de línea para una serie de valores.",
+		"intro": "Una serie de números dibujada como línea, con un área opcional, en un <code>svg</code> sin dependencias. Ocupa el ancho de su contenedor y la altura de <code>--ui-sparkline-height</code>, sin depender de JavaScript. También lo usa <stat>Stat</stat> con su prop <code>trend</code>.",
+		"usage": {
+			"title": "Uso"
+		},
+		"appearance": {
+			"title": "Color y escala",
+			"intro": "<code>color</code> pinta la línea con el paso 11 de la escala de ese color (<code>neutral</code>, <code>primary</code>, <code>success</code>, <code>warning</code>, <code>danger</code>…); <code>auto</code> toma el acento de la superficie en la que está y sin color usa <code>currentColor</code>. El eje vertical va del menor al mayor valor, salvo que fijes <code>min</code> o <code>max</code>, como <code>0</code>. Los valores que no son números finitos se omiten, y la línea se dibuja una vez al aparecer, salvo con <code>prefers-reduced-motion</code>."
+		},
+		"accessibility": {
+			"title": "Accesibilidad",
+			"intro": "Es una imagen (<code>role=\"img\"</code>) cuyo nombre resume la serie: el mínimo, el máximo y el último valor, con el formato del idioma del documento y de <code>format</code> (por ejemplo, una moneda). Con <code>label</code> das tu propio nombre, mejor si dice de qué es la serie. La tendencia no debe ser lo único que transmite un dato: pon la cifra cerca."
+		},
+		"demo": {
+			"weekVisits": "Visitas de la semana"
+		}
 	}
 }

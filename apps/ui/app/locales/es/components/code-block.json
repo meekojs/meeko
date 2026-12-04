@@ -1,6 +1,30 @@
 {
 	"codeBlock": {
 		"title": "CodeBlock",
-		"description": "Código con resaltado y copia."
+		"description": "Bloque de código con título, lenguaje y botón de copiar.",
+		"intro": "Código con su título, su lenguaje y su botón de copiar, oculto hasta hidratar porque es el único script del bloque.",
+		"types": "El tipo <code>UICodeBlockProps</code> se exporta desde <code>@meekojs/ui/runtime</code>.",
+		"usage": {
+			"title": "Uso",
+			"html": "En <code>html</code> recibe un <code>pre</code> ya resaltado (Shiki con <code>--shiki-light</code> y <code>--shiki-dark</code>) y en <code>code</code>, lo que se copia; sin <code>code</code>, se copia el texto pintado. El snippet <code>default</code> admite marcado propio. <code>lang</code> aparece junto al título y <code>copy</code>, <code>copyLabel</code>, <code>copiedLabel</code> y <code>copyFailedLabel</code> ajustan el botón."
+		},
+		"verdict": {
+			"title": "Veredicto",
+			"intro": "Con <code>verdict</code> (<code>good</code> o <code>bad</code>) el bloque marca si un ejemplo es la forma correcta o el error que corrige, con el texto de <code>verdictLabel</code>: el veredicto se lee, no sólo se ve."
+		},
+		"log": {
+			"title": "Salida de texto",
+			"intro": "<code>mode=\"log\"</code> es una salida de texto: usa <code>role=\"log\"</code>, parte las líneas y no pinta el botón de copiar salvo que lo pidas con <code>copy</code>."
+		},
+		"accessibility": {
+			"title": "Accesibilidad",
+			"intro": "El título nombra el bloque y el botón de copiar anuncia su resultado («Copiado» o el error) a los lectores de pantalla; <code>copyAriaLabel</code> da un nombre más largo si el texto visible no basta. Indica con <code>uiLang</code>, <code>labelLang</code> o <code>textLang</code> el idioma del botón, del título o del texto cuando no sea el del documento."
+		},
+		"demo": {
+			"good": "Bien",
+			"bad": "Mal",
+			"log": "Registro",
+			"logCode": "build: 47 módulos\nbuild: listo en 1,2 s"
+		}
 	}
 }

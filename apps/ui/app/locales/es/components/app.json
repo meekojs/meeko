@@ -1,6 +1,37 @@
 {
 	"app": {
 		"title": "App",
-		"description": "Host de modales y avisos programáticos."
+		"description": "Aloja los modales y avisos programáticos sin cambiar la estructura visual de tu aplicación.",
+		"usage": {
+			"title": "Un host en la raíz",
+			"intro": "<code>UIApp</code> representa el contenido de su snippet, la pila de modales del manager y el anfitrión de los avisos (<code>UIToast</code>). No genera un contenedor visual adicional. Úsalo una sola vez alrededor del outlet."
+		},
+		"demo": {
+			"toast": "Mostrar un aviso",
+			"saved": "Cambios guardados",
+			"modal": "Pedir confirmación",
+			"confirmTitle": "¿Continuar?",
+			"confirmDescription": "El diálogo lo pinta UIApp, no esta página.",
+			"none": "Sin respuesta todavía.",
+			"accepted": "Acción confirmada.",
+			"cancelled": "Acción cancelada."
+		},
+		"contract": {
+			"title": "Contrato",
+			"intro": "No tiene props ni eventos públicos, y no hay tabla de props generada para él: lo único que necesita es el snippet <code>default</code>. El plugin registrado por <code>@meekojs/ui</code> proporciona el contexto; no necesitas crear un plugin propio ni llamar a <code>provideModal</code>. Los composables fallan si no hay un <code>UIApp</code> por encima.",
+			"caption": "Qué aporta UIApp",
+			"snippet": "Obligatorio. Contenido de la aplicación, normalmente MeekoOutlet.",
+			"useModal": "Abre componentes Modal* con props tipadas, y confirm() pide una decisión.",
+			"useModalInstance": "Dentro de un modal abierto con useModal(): lo cierra con un resultado o lo descarta.",
+			"useToast": "Añade, quita o vacía los avisos que pinta el anfitrión.",
+			"modal": "<code>useModal()</code> abre componentes cuyo nombre empieza por <code>Modal</code>, con las props del registro de componentes de tu aplicación. <code>useModalInstance()</code> cierra la instancia actual con un resultado o la descarta.",
+			"toast": "<code>useToast()</code> añade avisos al anfitrión que pinta <code>UIApp</code>; el componente y sus opciones están en <toast>Toast</toast>.",
+			"example": "Dentro de un componente",
+			"more": "Consulta la guía de <modal>Modal</modal> para el componente de confirmación, los tamaños y los cierres protegidos."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"intro": "El anfitrión de avisos es una región <code>aria-live=\"polite\"</code> en la capa superior: los lectores de pantalla anuncian cada aviso sin quitar el foco. Los modales que abre <code>UIApp</code> son diálogos nativos, con el foco devuelto al elemento que los abrió; véase la sección de accesibilidad de Modal."
+		}
 	}
 }

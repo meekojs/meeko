@@ -1,5 +1,17 @@
 <script lang="ts">
-	const { t } = useI18n()
+	import { pageEnglishExamples, pageExamples } from '../../utils/examples/page'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? pageEnglishExamples : pageExamples
+
+	const related = [
+		{ href: '/components/layout-default', label: 'LayoutDefault' },
+		{ href: '/components/page-header', label: 'PageHeader' },
+		{ href: '/components/header', label: 'Header' },
+		{ href: '/components/footer', label: 'Footer' },
+	] as const
 </script>
 
 <template>
@@ -7,5 +19,28 @@
 		component="UIPage"
 		bind:title="t('page.title')"
 		bind:description="t('page.description')"
-	/>
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="page.intro"
+				bind:links="{ drawer: '/components/drawer', layoutDefault: '/components/layout-default' }"
+			/>
+		</p>
+		<DocsCode bind:code="code.page" />
+		<p>
+			<DocsText key="page.snippets" />
+		</p>
+		<h2 id="responsive">{t('page.responsive.title')}</h2>
+		<p>
+			<DocsText key="page.responsive.intro" />
+		</p>
+		<h2 id="accessibility">{t('page.a11y.title')}</h2>
+		<p>
+			<DocsText key="page.a11y.intro" />
+		</p>
+		<p>
+			<DocsText key="page.types" />
+		</p>
+	</ComponentPage>
 </template>

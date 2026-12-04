@@ -1,6 +1,28 @@
 {
 	"radioGroup": {
 		"title": "RadioGroup",
-		"description": "One option among several."
+		"description": "Group of native radios with a legend, options and an optional segmented layout.",
+		"intro": "A <code>fieldset</code> with its <code>legend</code> and a native radio per option: the arrows move the selection. It keeps the native control, so the keyboard, focus and form submission are those of the browser, also without JavaScript. Its model binds to a signal: <code>model=\"period\"</code>; each option carries <code>value</code> and <code>label</code>, and can carry <code>disabled</code>.",
+		"usage": {
+			"title": "A group and its segmented variant"
+		},
+		"periods": {
+			"day": "Day",
+			"week": "Week",
+			"month": "Month",
+			"year": "Year"
+		},
+		"legend": "Period",
+		"legendSegmented": "Period, segmented",
+		"status": "Chosen period: {period}.",
+		"segmented": {
+			"title": "Segmented layout",
+			"text": "<code>layout=\"segmented\"</code> paints it as a compact switcher and wraps into several lines when it does not fit. For a compact single-line switcher, use <segmentedControl>UISegmentedControl</segmentedControl>. Its <code>size</code> takes an application value in <code>ui.defaults.segmentedControl</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "The <code>legend</code> names the group and is required. The radios share <code>name</code>, so a single arrow moves the selection and <code>Tab</code> enters and leaves the group; an option with <code>disabled</code> is skipped. With <code>required</code>, the browser demands a choice on submit. With <code>useForm</code>, <code>bind:field</code> brings the name, the value and the ARIA attributes."
+		},
+		"types": "The type <code>UIRadioGroupProps</code> is exported from <code>@meekojs/ui/runtime</code>."
 	}
 }

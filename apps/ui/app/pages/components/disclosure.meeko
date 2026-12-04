@@ -1,5 +1,15 @@
 <script lang="ts">
-	const { t } = useI18n()
+	import { disclosureEnglishExamples as englishExamples, disclosureExamples as examples } from '../../utils/examples/disclosure'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const related = [
+		{ href: '/components/card', label: 'Card' },
+		{ href: '/components/tabs', label: 'Tabs' },
+		{ href: '/components/description-list', label: 'DescriptionList' },
+	] as const
 </script>
 
 <template>
@@ -7,5 +17,33 @@
 		component="UIDisclosure"
 		bind:title="t('disclosure.title')"
 		bind:description="t('disclosure.description')"
-	/>
+		bind:related="related"
+	>
+		<p>
+			<DocsText key="disclosure.intro" />
+		</p>
+		<h2 id="usage">{t('disclosure.usage.title')}</h2>
+		<DocsPreview layout="stack">
+			<UIDisclosure bind:summary="t('disclosure.demo.technical')">
+				<p>{t('disclosure.demo.technicalBody')}</p>
+			</UIDisclosure>
+			<UIDisclosure
+				open
+				bind:summary="t('disclosure.demo.open')"
+			>
+				<p>{t('disclosure.demo.openBody')}</p>
+			</UIDisclosure>
+		</DocsPreview>
+		<DocsCode bind:code="code.disclosure" />
+		<p>
+			<DocsText key="disclosure.usage.content" />
+		</p>
+		<h2 id="accessibility">{t('disclosure.accessibility.title')}</h2>
+		<p>
+			<DocsText key="disclosure.accessibility.intro" />
+		</p>
+		<p>
+			<DocsText key="disclosure.types" />
+		</p>
+	</ComponentPage>
 </template>

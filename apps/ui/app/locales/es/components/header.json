@@ -1,6 +1,22 @@
 {
 	"header": {
 		"title": "Header",
-		"description": "Cabecera del sitio."
+		"description": "Cabecera del sitio con marca, enlaces y acciones, que pasa a un menú en pantallas estrechas.",
+		"intro": "La cabecera tiene una altura fija, <code>--ui-header-height</code>. En pantallas estrechas sus enlaces pasan a un menú con <code>popover</code>, que flota y no mueve la página. Una imagen de <code>brand</code> declara <code>width</code> y <code>height</code> para reservar su espacio. Por defecto se queda fija arriba al desplazarse; <code>sticky=\"false\"</code> lo evita, y <code>current</code> marca el enlace de la página actual.",
+		"snippets": "Admite los snippets <code>brand</code>, <code>nav</code>, <code>actions</code> y <code>menu</code>. El tipo <code>UIHeaderProps</code> se exporta desde <code>@meekojs/ui/runtime</code>.",
+		"surface": {
+			"title": "Una superficie de color",
+			"intro": "Con <code>surface</code> (un color CSS) la barra y el menú pasan a ser un sólido de ese color, con el texto que más contraste le da; sus enlaces, botones y campos toman colores derivados de él. Disponible desde <code>1.15</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"intro": "La barra es un landmark <code>banner</code> con una navegación nombrada por <code>label</code>; el enlace de la página actual lleva <code>aria-current=\"page\"</code>. El botón del menú en pantallas estrechas se nombra con <code>menuLabel</code>. Traduce ambos textos si tu sitio no está en el idioma del documento. Combínala con un <footer>Footer</footer> para cerrar la página."
+		},
+		"demo": {
+			"header": "Cabecera de ejemplo",
+			"menu": "Menú de ejemplo",
+			"guide": "Guía",
+			"signIn": "Entrar"
+		}
 	}
 }
