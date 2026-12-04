@@ -1,6 +1,6 @@
 # Cambios de Meeko UI
 
-## Sin publicar
+## 1.15.0 — 2026-12-04
 
 - **`UIDrawer` ya no se cierra solo al reabrirlo enseguida.** El evento `close` del `<dialog>` llega en una tarea aparte: si el cajón se había vuelto a abrir entretanto (el atajo de `UISidebar` justo después de Escape), ya no pone el modelo a `false`.
 - **`UIBubble` y `UIBubbleGroup`: la superficie visible de un mensaje de conversación.** `variant` (`default`, `primary` para los mensajes propios, `soft`, `outline`, `ghost` y `danger`) y `align` (`start` o `end`, que cuadra la esquina inferior del lado del autor). Una burbuja con color es una superficie (`ui-paint-*` y `ui-context-*`), así que el texto, los enlaces y el código de una burbuja `primary` conservan su contraste. El contenido es texto o un `UIProse`; el snippet `reactions` cuelga chips del borde inferior. Con `collapsible`, un contenido más largo que `maxLines` (por defecto `--ui-bubble-lines`) se pliega con `line-clamp` y un botón «Ver más» con `aria-expanded` y `aria-controls`; sin JavaScript se ve entero. `UIBubbleGroup` es un `role="group"` que apila burbujas del mismo autor y encadena sus esquinas. Recetas `bubbleTheme` y `bubbleGroupTheme`, `ui.defaults.bubble` y `bubbleGroup`, mensajes `bubble.*` y tokens `--ui-bubble-*`.
