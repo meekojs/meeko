@@ -1,0 +1,209 @@
+<script lang="ts">
+	// <UIResizable>: panels in a CSS grid whose tracks are `fr` units of percent (the template goes in
+	// `--ui-resizable-template`), with a handle between each pair. The handle is the window splitter of the APG: a
+	// focusable `role="separator"` with `aria-valuenow`, `aria-valuemin`, `aria-valuemax` and `aria-controls`, moved with
+	// the arrows, `Home`, `End` and `Enter` (fold or unfold a collapsible panel), and dragged with Pointer Events and
+	// `setPointerCapture`. Without JavaScript the panels keep the sizes they were rendered with. The arithmetic is in
+	// ../../utils/resizable.ts. A handle moves only the pair of panels it touches.
+	import type { Snippet } from '@meekojs/meeko'
+
+	import { computed, onMounted, signal, untrack, useId } from '@meekojs/meeko'
+
+	import type { ResizableSnippets, UIResizablePanel, UIResizableProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { fillMessage, uiMessages } from '../../utils/messages'
+	import { resizableAct, resizableCollapsed, resizableKeyAction, resizableNormalize, resizablePair, resizableParse, resizableRemember, resizableStep, resizableTemplate, resizableValues } from '../../utils/resizable'
+	import { resizableTheme } from './theme'
+
+	const { panels, orientation, step, storageKey, grip, disabled, style, ui: ownUi, class: ownClass, ...rest } = defineProps<UIResizableProps>()
+
+	const theme = uiTheme('resizable', () => ({ class: ownClass, ui: ownUi }))
+
+	const emit = defineEmits<{ change: [sizes: readonly number[]] }>()
+
+	const model = defineModel<readonly number[] | undefined>('sizes', { default: undefined })
+
+	const snippets = defineSnippets<ResizableSnippets>()
+
+	// The template reads the panels by name, a string that their template-literal key cannot index.
+	const panelSnippets = snippets as unknown as Readonly<Record<string, Snippet<[UIResizablePanel, number]> | undefined>>
+
+	const text = uiMessages().resizable
+
+	const own = useId()
+	const root = useElementRef('root')
+
+	const ready = signal(false)
+	const dragging = signal<number | undefined>(undefined)
+
+	/** The size each panel had before it was collapsed, to open it back to that. */
+	const remembered = new Map<number, number>()
+
+	const layout = computed(() => orientation ?? theme.defaults?.orientation ?? 'horizontal')
+	const sizes = computed(() => resizableNormalize(model.value, panels))
+	const classes = computed(() => resizableTheme({ orientation: layout.value }))
+	const rootStyle = computed(() => [style, '--ui-resizable-template: ' + resizableTemplate(sizes.value)].filter(Boolean).join('; '))
+	const entries = computed(() => panels.map((panel, index) => ({ panel, index, last: index === panels.length - 1 })))
+
+	const sizeOf = (index: number): number => sizes.value[index] ?? 0
+	const panelId = (panel: UIResizablePanel): string => own + '-' + panel.id
+	const collapsed = (index: number): boolean => resizableCollapsed(sizes.value[index] ?? 0)
+	const values = (index: number) => resizableValues(sizes.value, panels, index)
+	const controls = (index: number): string => panelId(panels[index]!) + ' ' + panelId(panels[index + 1]!)
+
+	/** What the user did is the new model: the previous sizes tell which panel just collapsed. */
+	function apply(next: number[]): void {
+		resizableRemember(sizes.value, next, remembered)
+		model.value = next
+	}
+
+	/** An interaction ended: the sizes are stored, if there is a key, and `change` says so. */
+	function finish(): void {
+		if (storageKey) {
+			try {
+				globalThis.localStorage.setItem(storageKey, JSON.stringify(sizes.value))
+			} catch {
+				// Storage can be full or blocked: the layout stays what the user made.
+			}
+		}
+		emit('change', sizes.value)
+	}
+
+	onMounted(() => {
+		ready.value = true
+		// The key and the panels are read once, as the storage is: they are not meant to change while it is mounted.
+		const [key, current] = untrack(() => [storageKey, panels] as const)
+		if (!key) return
+		try {
+			const stored = resizableParse(globalThis.localStorage.getItem(key), current)
+			if (stored) model.value = stored
+		} catch {
+			// Storage can be blocked: the sizes stay the ones it was rendered with.
+		}
+	})
+
+	function keydown(event: KeyboardEvent, index: number): void {
+		if (disabled) return
+		const handle = event.currentTarget as HTMLElement
+		const rtl = handle.ownerDocument.defaultView?.getComputedStyle(handle).direction === 'rtl'
+		const action = resizableKeyAction(event.key, layout.value, rtl)
+		if (action === undefined) return
+		event.preventDefault()
+		const next = resizableAct(sizes.value, panels, index, action, step ?? resizableStep, (panel) => remembered.get(panel))
+		if (next.some((size, position) => size !== sizes.value[position])) {
+			apply(next)
+			finish()
+		}
+	}
+
+	/** A drag in course: where it started, the sizes then, how many pixels the group has for its panels, and which way is forward. */
+	interface Drag {
+		readonly index: number
+		readonly pointer: number
+		readonly origin: number
+		readonly sizes: readonly number[]
+		readonly available: number
+		readonly direction: 1 | -1
+	}
+	let drag: Drag | undefined
+
+	function pressed(event: PointerEvent, index: number): void {
+		const area = root.value
+		if (disabled || !area || event.button !== 0 || !event.isPrimary) return
+		const handle = event.currentTarget as HTMLElement
+		// The press cancels the mouse events that would focus the handle, so it is focused here.
+		event.preventDefault()
+		handle.focus({ preventScroll: true })
+		handle.setPointerCapture(event.pointerId)
+		const vertical = layout.value === 'vertical'
+		const along = (box: DOMRect): number => (vertical ? box.height : box.width)
+		const lines = Array.from(area.querySelectorAll<HTMLElement>(':scope > [role="separator"]')).reduce((sum, line) => sum + along(line.getBoundingClientRect()), 0)
+		drag = {
+			index,
+			pointer: event.pointerId,
+			origin: vertical ? event.clientY : event.clientX,
+			sizes: [...sizes.value],
+			available: Math.max(1, along(area.getBoundingClientRect()) - lines),
+			direction: !vertical && area.ownerDocument.defaultView?.getComputedStyle(area).direction === 'rtl' ? -1 : 1,
+		}
+		dragging.value = index
+	}
+
+	function moved(event: PointerEvent): void {
+		if (!drag || event.pointerId !== drag.pointer) return
+		const position = layout.value === 'vertical' ? event.clientY : event.clientX
+		const delta = ((position - drag.origin) / drag.available) * 100 * drag.direction
+		apply(resizablePair(drag.sizes, panels, drag.index, drag.sizes[drag.index]! + delta))
+	}
+
+	function released(event: PointerEvent): void {
+		if (!drag || event.pointerId !== drag.pointer) return
+		const handle = event.currentTarget as HTMLElement
+		if (handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId)
+		drag = undefined
+		dragging.value = undefined
+		finish()
+	}
+</script>
+
+<template>
+	<div
+		ref:root
+		bind:data-orientation="layout.value"
+		bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
+		bind:style="rootStyle.value"
+		bind="rest"
+	>
+		<template
+			each:of="entries.value"
+			each:as="entry"
+			each:key="entry.panel.id"
+		>
+			<div
+				bind:id="panelId(entry.panel)"
+				bind:data-panel="entry.panel.id"
+				bind:data-collapsed="collapsed(entry.index) ? 'true' : undefined"
+				bind:inert="collapsed(entry.index)"
+				bind:class="classes.value.panel({ class: theme.ui.panel })"
+			>
+				<render
+					if:when="panelSnippets['panel-' + entry.panel.id]"
+					snippet="panelSnippets['panel-' + entry.panel.id]"
+					args="entry.panel, sizeOf(entry.index)"
+				/>
+				<render
+					if:when="!panelSnippets['panel-' + entry.panel.id] && snippets.panel"
+					snippet="snippets.panel"
+					args="entry.panel, sizeOf(entry.index)"
+				/>
+			</div>
+			<div
+				if:when="!entry.last"
+				role="separator"
+				bind:aria-orientation="layout.value === 'horizontal' ? 'vertical' : 'horizontal'"
+				bind:aria-label="fillMessage(text.resize, { panel: entry.panel.label ?? entry.panel.id })"
+				bind:aria-valuenow="String(values(entry.index).now)"
+				bind:aria-valuemin="String(values(entry.index).min)"
+				bind:aria-valuemax="String(values(entry.index).max)"
+				bind:aria-controls="controls(entry.index)"
+				bind:aria-disabled="disabled ? 'true' : undefined"
+				bind:tabindex="ready.value && !disabled ? 0 : undefined"
+				bind:data-dragging="dragging.value === entry.index ? 'true' : undefined"
+				bind:class="classes.value.handle({ class: theme.ui.handle })"
+				on:keydown="(event) => keydown(event, entry.index)"
+				on:pointerdown="(event) => pressed(event, entry.index)"
+				on:pointermove="moved"
+				on:pointerup="released"
+				on:pointercancel="released"
+				on:lostpointercapture="released"
+			>
+				<span
+					if:when="grip"
+					aria-hidden="true"
+					bind:class="classes.value.grip({ class: theme.ui.grip })"
+				/>
+			</div>
+		</template>
+	</div>
+</template>

@@ -1,0 +1,264 @@
+<script lang="ts" generic="Item = unknown">
+	// <UICarousel>: a row (or column) of slides that the browser scrolls and snaps with CSS scroll-snap, so it works
+	// without JavaScript with the finger, the wheel and the scrollbar. The script adds the buttons, which scroll one slide
+	// and are disabled at the ends (the scroll position is measured on `scroll`, `scrollend` and when the box or its
+	// slides change), and the indicators. The WAI-ARIA carousel pattern: a `region` with `aria-roledescription` and slides
+	// that are `group`s named «3 de 8». The slides are `items` with the `item` snippet or, without `items`, the children of
+	// the viewport, which get their role and name when the script mounts. There is no autoplay. The arithmetic is in
+	// ../../utils/carousel.ts.
+	import { computed, onMounted, signal } from '@meekojs/meeko'
+
+	import type { CarouselSnippets, UICarouselProps } from './types'
+
+	import { carouselKeyAction, carouselPosition, carouselState, carouselTarget, carouselTolerance } from '../../utils/carousel'
+	import { uiTheme } from '../../utils/defaults'
+	import { fillMessage, uiMessages } from '../../utils/messages'
+	import * as IconButton from '../IconButton/Index.meeko'
+	import { carouselTheme } from './theme'
+
+	const { items, label, labelledBy, orientation, perView, loop, indicators, buttons = true, ui: ownUi, class: ownClass, ...rest } = defineProps<UICarouselProps<Item>>()
+
+	const theme = uiTheme('carousel', () => ({ class: ownClass, ui: ownUi }))
+
+	const snippets = defineSnippets<CarouselSnippets<Item>>()
+
+	const text = uiMessages().carousel
+
+	const viewport = useElementRef('viewport')
+
+	const ready = signal(false)
+	const state = signal({ stops: [] as readonly number[], current: 0, previous: false, next: true })
+	/** How many slides the viewport holds, counted in the document: the number of slides when they are written by hand. */
+	const measured = signal(0)
+
+	/** Where each slide starts along the scroll, how far the scroll goes, and where the last button is taking it, until it gets there. */
+	let positions: number[] = []
+	let max = 0
+	let target: { readonly position: number; readonly until: number } | undefined
+
+	const layout = computed(() => orientation ?? theme.defaults?.orientation ?? 'horizontal')
+	const classes = computed(() => carouselTheme({ orientation: layout.value, perView: String(perView ?? 1) as '1' | '2' | '3' }))
+	const hidden = computed(() => (ready.value ? undefined : 'invisible'))
+	const entries = computed(() => (items ?? []).map((item, index) => ({ item, index })))
+	const total = computed(() => (items === undefined ? measured.value : items.length))
+	/** The indicators: the stops, once measured; before, one per slide. */
+	const dots = computed(() => (ready.value ? state.value.stops : Array.from({ length: items?.length ?? 0 }, (_, index) => index)))
+
+	const slideLabel = (index: number): string => fillMessage(text.slide, { current: String(index + 1), total: String(total.value) })
+	const goToLabel = (slide: number): string => fillMessage(text.goTo, { slide: String(slide + 1) })
+
+	function rightToLeft(view: HTMLElement): boolean {
+		return layout.value !== 'vertical' && view.ownerDocument.defaultView?.getComputedStyle(view).direction === 'rtl'
+	}
+
+	/** How far the viewport is scrolled along its axis, from its start. */
+	function scrolledOf(view: HTMLElement): number {
+		return layout.value === 'vertical' ? view.scrollTop : Math.abs(view.scrollLeft)
+	}
+
+	/** Slides written by hand are not rendered by this component: they get their role and their name here. */
+	function decorate(view: HTMLElement): void {
+		if (items !== undefined) return
+		const slides = Array.from(view.children)
+		for (const [index, slide] of slides.entries()) {
+			slide.setAttribute('role', 'group')
+			slide.setAttribute('aria-roledescription', text.slideRoleDescription)
+			slide.setAttribute('aria-label', fillMessage(text.slide, { current: String(index + 1), total: String(slides.length) }))
+		}
+	}
+
+	/** If the focus is on the button that has just run out of slides, it goes to the other one instead of being lost. */
+	function keepFocus(view: HTMLElement, next: { readonly previous: boolean; readonly next: boolean }): void {
+		if (loop === true) return
+		const active = view.ownerDocument.activeElement
+		const button = (name: string) => view.parentElement?.querySelector<HTMLElement>(`[data-carousel-button="${name}"]`)
+		if (active === button('previous') && !next.previous) button('next')?.focus()
+		else if (active === button('next') && !next.next) button('previous')?.focus()
+	}
+
+	/** Reads where the slides are and where the scroll is, and tells the buttons and the indicators. */
+	function measure(): void {
+		const view = viewport.value
+		if (!view) return
+		const vertical = layout.value === 'vertical'
+		const rtl = rightToLeft(view)
+		const box = view.getBoundingClientRect()
+		const scrolled = scrolledOf(view)
+		max = Math.max(0, vertical ? view.scrollHeight - view.clientHeight : view.scrollWidth - view.clientWidth)
+		const slides = Array.from(view.children)
+		positions = slides.map((slide) => {
+			const rect = slide.getBoundingClientRect()
+			return (vertical ? rect.top - box.top : rtl ? box.right - rect.right : rect.left - box.left) + scrolled
+		})
+		measured.value = slides.length
+		if (target && Math.abs(scrolled - target.position) <= carouselTolerance) target = undefined
+		const next = carouselState(positions, scrolled, max)
+		const before = state.value
+		if (next.current === before.current && next.previous === before.previous && next.next === before.next && next.stops.length === before.stops.length) return
+		keepFocus(view, next)
+		state.value = next
+	}
+
+	/** Scrolls to a position, smoothly unless the reader asked for less movement. */
+	function scrollToPosition(position: number): void {
+		const view = viewport.value
+		if (!view) return
+		target = { position, until: Date.now() + 800 }
+		const behavior = view.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+		if (layout.value === 'vertical') view.scrollTo({ top: position, behavior })
+		else view.scrollTo({ left: rightToLeft(view) ? -position : position, behavior })
+	}
+
+	/** One slide forward or back. A second click before the first scroll ends starts from where that one is going. */
+	function move(direction: 1 | -1): void {
+		const view = viewport.value
+		if (!view) return
+		const from = target && Date.now() < target.until ? target.position : scrolledOf(view)
+		const position = carouselTarget(positions, from, max, direction, loop === true)
+		if (position !== undefined) scrollToPosition(position)
+	}
+
+	/** An indicator goes straight to its slide. */
+	function goTo(slide: number): void {
+		scrollToPosition(carouselPosition(positions, slide, max))
+	}
+
+	function keydown(event: KeyboardEvent): void {
+		if (event.target !== event.currentTarget) return
+		const action = carouselKeyAction(event.key, layout.value, rightToLeft(event.currentTarget as HTMLElement))
+		if (action === undefined) return
+		event.preventDefault()
+		if (action === 'previous') move(-1)
+		else if (action === 'next') move(1)
+		else scrollToPosition(action === 'first' ? 0 : max)
+	}
+
+	onMounted(() => {
+		const view = viewport.value
+		ready.value = true
+		if (!view) return
+		let frame = 0
+		const schedule = (): void => {
+			if (frame !== 0) return
+			frame = globalThis.requestAnimationFrame(() => {
+				frame = 0
+				measure()
+			})
+		}
+		// A scroll that ends does not cancel the target of a newer one: `measure` drops it on arriving, and it expires.
+		const settle = (): void => measure()
+		const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : undefined
+		const watch = (): void => {
+			decorate(view)
+			resize?.observe(view)
+			for (const slide of Array.from(view.children)) resize?.observe(slide)
+			schedule()
+		}
+		const mutation = new MutationObserver(watch)
+		mutation.observe(view, { childList: true })
+		view.addEventListener('scroll', schedule, { passive: true })
+		view.addEventListener('scrollend', settle)
+		decorate(view)
+		watch()
+		measure()
+		return () => {
+			globalThis.cancelAnimationFrame(frame)
+			mutation.disconnect()
+			resize?.disconnect()
+			view.removeEventListener('scroll', schedule)
+			view.removeEventListener('scrollend', settle)
+		}
+	})
+</script>
+
+<template>
+	<div
+		role="region"
+		bind:aria-roledescription="text.roleDescription"
+		bind:aria-label="labelledBy === undefined ? (label ?? text.label) : undefined"
+		bind:aria-labelledby="labelledBy"
+		bind:data-orientation="layout.value"
+		bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
+		bind="rest"
+	>
+		<div
+			ref:viewport
+			tabindex="0"
+			data-carousel-viewport
+			bind:class="classes.value.viewport({ class: theme.ui.viewport })"
+			on:keydown="keydown"
+		>
+			<template if:when="items !== undefined">
+				<div
+					each:of="entries.value"
+					each:as="entry"
+					each:key="entry.index"
+					role="group"
+					bind:aria-roledescription="text.slideRoleDescription"
+					bind:aria-label="slideLabel(entry.index)"
+					bind:class="classes.value.slide({ class: theme.ui.slide })"
+				>
+					<render
+						if:when="snippets.item"
+						snippet="snippets.item"
+						args="entry.item, entry.index"
+					/>
+				</div>
+			</template>
+			<render
+				if:when="items === undefined && snippets.default"
+				snippet="snippets.default"
+			/>
+		</div>
+		<div
+			if:when="buttons || indicators"
+			bind:class="classes.value.controls({ class: theme.ui.controls })"
+		>
+			<IconButton
+				if:when="buttons"
+				data-carousel-button="previous"
+				variant="outline"
+				size="sm"
+				radius="full"
+				bind:tooltip="false"
+				bind:label="text.previous"
+				bind:icon="layout.value === 'vertical' ? 'arrowUp' : 'chevronStart'"
+				bind:disabled="!ready.value || !(loop || state.value.previous)"
+				bind:class="classes.value.button({ class: [theme.ui.button, hidden.value] })"
+				bind:ui="{ icon: 'rtl:-scale-x-100' }"
+				on:click="() => move(-1)"
+			/>
+			<div
+				if:when="indicators"
+				role="group"
+				bind:aria-label="text.indicators"
+				bind:class="classes.value.indicators({ class: [theme.ui.indicators, hidden.value] })"
+			>
+				<button
+					each:of="dots.value"
+					each:as="slide"
+					each:key="slide"
+					type="button"
+					bind:aria-label="goToLabel(slide)"
+					bind:aria-current="state.value.current === slide ? 'true' : undefined"
+					bind:class="classes.value.indicator({ class: theme.ui.indicator })"
+					on:click="() => goTo(slide)"
+				/>
+			</div>
+			<IconButton
+				if:when="buttons"
+				data-carousel-button="next"
+				variant="outline"
+				size="sm"
+				radius="full"
+				bind:tooltip="false"
+				bind:label="text.next"
+				bind:icon="layout.value === 'vertical' ? 'arrowDown' : 'chevronEnd'"
+				bind:disabled="!ready.value || !(loop || state.value.next)"
+				bind:class="classes.value.button({ class: [theme.ui.button, hidden.value] })"
+				bind:ui="{ icon: 'rtl:-scale-x-100' }"
+				on:click="() => move(1)"
+			/>
+		</div>
+	</div>
+</template>

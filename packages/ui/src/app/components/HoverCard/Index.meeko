@@ -1,0 +1,78 @@
+<script lang="ts">
+	// <UIHoverCard>: a hint of <UIPopover> (../../utils/popover.ts, with its `card` option) that holds rich content.
+	// The script opens and closes it, never the Interest Invokers of the browser (see `PopoverOptions`). What makes it a
+	// card: it is supplementary, so the trigger keeps being a link or a button (no `aria-describedby`) and the content
+	// has no role; a touch does not open it; the focus can move into it; and it stays while the pointer or the focus
+	// is on the trigger or on it. The look is ./theme.ts, on top of the `none` role of the popover.
+	import { computed, onMounted, useId } from '@meekojs/meeko'
+
+	import type { PopoverToggleEvent, UIPopoverProps } from '../Popover/types'
+	import type { HoverCardSnippets, UIHoverCardProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { createPopover } from '../../utils/popover'
+	import { customSurface } from '../Card/theme'
+	import { popoverTheme } from '../Popover/theme'
+	import { hoverCardTheme } from './theme'
+
+	const props = defineProps<UIHoverCardProps>()
+
+	const theme = uiTheme('hoverCard', () => props)
+
+	const emit = defineEmits<{ toggle: [event: PopoverToggleEvent] }>()
+
+	const open = defineModel<boolean>({ default: false })
+
+	const snippets = defineSnippets<HoverCardSnippets>()
+
+	const content = useElementRef('content')
+
+	// What <UIPopover> reads, in the words of a hover card: always a hint, with its own delays and place.
+	const settings = {
+		mode: 'hint' as const,
+		get placement() {
+			return props.placement ?? 'bottom'
+		},
+		get offset() {
+			return props.offset ?? 8
+		},
+		get delay() {
+			return props.openDelay
+		},
+		get closeDelay() {
+			return props.closeDelay
+		},
+		get triggerId() {
+			return props.triggerId
+		},
+	} as UIPopoverProps
+	const popover = createPopover(settings, open, useId(), (now) => emit('toggle', { open: now }), { card: true })
+	onMounted(() => popover.mount(content.value))
+
+	const classes = hoverCardTheme()
+	const contentClass = computed(() => popoverTheme({ role: 'none', placement: popover.placement.value, class: [props.surface ? customSurface : undefined, classes.base({ class: [theme.ui.base, theme.class] })] }))
+	const triggerClass = computed(() => classes.trigger({ class: [theme.ui.trigger, props.triggerClass] }))
+	defineExpose({ show: popover.show, hide: popover.hide, toggle: popover.toggle })
+</script>
+
+<template><button
+		if:when="!snippets.anchor && snippets.trigger"
+		type="button"
+		bind:id="popover.trigger.value.id"
+		bind:class="triggerClass.value"
+		><render snippet="snippets.trigger" /></button
+	><render
+		if:when="snippets.anchor"
+		snippet="snippets.anchor"
+		args="popover.trigger.value"
+	/><span
+		ref:content
+		data-meeko-popover
+		bind:id="popover.contentId"
+		bind:popover="popover.mode.value"
+		bind:role="props.label !== undefined ? 'group' : undefined"
+		bind:aria-label="props.label"
+		bind:class="contentClass.value"
+		bind:style="props.surface ? '--ui-surface-source: ' + props.surface : undefined"
+		><render snippet="snippets.default"
+	/></span></template>

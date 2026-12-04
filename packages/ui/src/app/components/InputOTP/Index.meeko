@@ -1,0 +1,161 @@
+<script lang="ts">
+	// <UIInputOTP>: a one-time code shown as boxes. The control is ONE real <input> (autocomplete="one-time-code",
+	// inputmode, maxlength, pattern and name) laid over the boxes, which are only paint (`aria-hidden`): pasting, the SMS
+	// autofill, the native submit of a form and the screen readers work as in any field. The input is transparent once
+	// the script runs; until then the boxes wait invisible and the input is a plain field as wide as they are. The box of
+	// the caret (or the ones that are selected) is read from the selection of the input. The logic is in ../../utils/input-otp.ts.
+	import { computed, onMounted, signal } from '@meekojs/meeko'
+
+	import type { UIInputOTPProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { otpAccepts, otpClean, otpClickSelection, otpGroups, otpInputMode, otpLength, otpNativePattern, otpPaste, otpSelection, otpSlotAt } from '../../utils/input-otp'
+	import { inputOtpTheme } from './theme'
+
+	const { length, groups, type, pattern, size, invalid, describedBy, field, ui: ownUi, class: ownClass, ...rest } = defineProps<UIInputOTPProps>()
+
+	const theme = uiTheme('inputOtp', () => ({ class: ownClass, ui: ownUi }))
+
+	const emit = defineEmits<{ complete: [value: string] }>()
+
+	const model = defineModel<string>('value', { default: '' })
+
+	// With `field` (useForm's form.field('x')), its signal replaces the model, and its id, name, aria-invalid and
+	// aria-describedby fill in whatever the props do not give.
+	const value = computed(() => field?.value ?? model)
+	const text = computed(() => value.value.value ?? '')
+
+	const total = computed(() => otpLength(length, groups))
+	const accepts = computed(() => otpAccepts(type, pattern))
+	const layout = computed(() => otpGroups(total.value, groups))
+
+	const root = useElementRef('root')
+
+	const ready = signal(false)
+	const focused = signal(false)
+	const range = signal<readonly [number, number]>([0, 0])
+	onMounted(() => {
+		ready.value = true
+	})
+
+	const isInvalid = computed(() => invalid === true || field?.invalid.value === true)
+	const classes = computed(() => inputOtpTheme({ size: size ?? theme.defaults?.size, invalid: isInvalid.value, ready: ready.value }))
+	const selection = computed(() => (focused.value ? otpSelection(range.value[0], range.value[1], total.value) : { active: undefined, from: 0, to: 0 }))
+	const ariaDescribedBy = computed(() => describedBy ?? rest['aria-describedby'] ?? field?.describedBy.value)
+
+	/** Reads where the caret or the selection of the input is, which the boxes paint. */
+	function sync(event: Event): void {
+		const input = event.currentTarget as HTMLInputElement
+		range.value = [input.selectionStart ?? 0, input.selectionEnd ?? 0]
+	}
+
+	/** The value changes, and `complete` says so when the code is full. */
+	function commit(next: string): void {
+		if (next === text.value) return
+		value.value.value = next
+		if (next.length === total.value) emit('complete', next)
+	}
+
+	/** What the user types, drops or autofills: whatever the code does not accept is dropped, and the caret keeps its place. */
+	function typed(event: Event): void {
+		const input = event.currentTarget as HTMLInputElement
+		const clean = otpClean(input.value, accepts.value, total.value)
+		if (clean !== input.value) {
+			const caret = otpClean(input.value.slice(0, input.selectionStart ?? input.value.length), accepts.value, total.value).length
+			input.value = clean
+			input.setSelectionRange(caret, caret)
+		}
+		commit(clean)
+		sync(event)
+	}
+
+	/** A paste is cleaned before the browser cuts it at `maxlength`, so «123-456» is a whole code and not «123-45». */
+	function pasted(event: ClipboardEvent): void {
+		const input = event.currentTarget as HTMLInputElement
+		if (input.readOnly || input.disabled) return
+		event.preventDefault()
+		const result = otpPaste(input.value, event.clipboardData?.getData('text') ?? '', input.selectionStart ?? 0, input.selectionEnd ?? 0, total.value, accepts.value)
+		input.value = result.value
+		input.setSelectionRange(result.caret, result.caret)
+		commit(result.value)
+		sync(event)
+	}
+
+	/** A click goes to the box it lands on: a filled one is selected, so typing replaces it; an empty one puts the caret at the end. */
+	function clicked(event: MouseEvent): void {
+		const input = event.currentTarget as HTMLInputElement
+		if (input.selectionStart !== input.selectionEnd) return
+		const boxes = Array.from(root.value?.querySelectorAll('[data-otp-slot]') ?? [], (slot) => slot.getBoundingClientRect())
+		if (boxes.length === 0) return
+		const [start, end] = otpClickSelection(otpSlotAt(boxes, event.clientX), input.value.length)
+		input.setSelectionRange(start, end)
+		sync(event)
+	}
+
+	function focusIn(event: FocusEvent): void {
+		focused.value = true
+		sync(event)
+	}
+</script>
+
+<template>
+	<div
+		ref:root
+		bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
+	>
+		<div
+			aria-hidden="true"
+			bind:class="classes.value.groups({ class: theme.ui.groups })"
+		>
+			<div
+				each:of="layout.value"
+				each:as="group"
+				each:key="group.start"
+				bind:class="classes.value.group({ class: theme.ui.group })"
+			>
+				<span
+					if:when="group.start > 0"
+					bind:class="classes.value.separator({ class: theme.ui.separator })"
+				/>
+				<span
+					each:of="group.slots"
+					each:as="slot"
+					each:key="slot"
+					data-otp-slot
+					bind:data-active="selection.value.active === slot ? 'true' : undefined"
+					bind:data-selected="slot >= selection.value.from && slot < selection.value.to ? 'true' : undefined"
+					bind:class="classes.value.slot({ class: theme.ui.slot })"
+				>
+					{text.value[slot] ?? ''}
+					<span
+						if:when="selection.value.active === slot && slot >= text.value.length"
+						bind:class="classes.value.caret({ class: theme.ui.caret })"
+					/>
+				</span>
+			</div>
+		</div>
+		<input
+			type="text"
+			spellcheck="false"
+			autocapitalize="off"
+			bind:id="rest.id ?? field?.id"
+			bind:name="rest.name ?? field?.name"
+			bind:value="text.value"
+			bind:inputmode="otpInputMode(type)"
+			bind:autocomplete="rest.autocomplete ?? 'one-time-code'"
+			bind:maxlength="total.value"
+			bind:pattern="otpNativePattern(total.value, type, pattern)"
+			bind:aria-invalid="isInvalid.value ? 'true' : undefined"
+			bind:aria-describedby="ariaDescribedBy.value"
+			bind:class="classes.value.input({ class: theme.ui.input })"
+			bind="rest"
+			on:input="typed"
+			on:paste="pasted"
+			on:click="clicked"
+			on:focus="focusIn"
+			on:blur="() => (focused.value = false)"
+			on:keyup="sync"
+			on:select="sync"
+		/>
+	</div>
+</template>

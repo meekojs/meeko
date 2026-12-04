@@ -1,0 +1,36 @@
+{
+	"hoverCard": {
+		"title": "HoverCard",
+		"description": "Vista previa con contenido interactivo al señalar o enfocar un enlace.",
+		"intro": "Una tarjeta con contenido rico (un avatar, un texto, enlaces) que aparece al señalar o enfocar un enlace o un botón, para una vista previa: el perfil de una persona, el destino de un enlace. Es como <tooltip>UITooltip</tooltip>, pero con contenido interactivo y más grande: la capa es la de <popover>UIPopover</popover> con <code>mode=\"hint\"</code>, en la capa superior y anclada al disparador. Es un complemento: el disparador sigue siendo el enlace o el botón de siempre.",
+		"usage": {
+			"title": "Una vista previa",
+			"intro": "El snippet <code>anchor</code> recibe los atributos del disparador, para ponerlos en tu propio enlace, y el contenido suelto es el de la tarjeta, con sus propios enlaces y botones. La tarjeta es un <code>span</code>, para poder ir dentro de un párrafo: ahí dentro usa elementos de texto (<code>span</code>, <code>strong</code>, <code>a</code>) y dales el aspecto de bloque con clases. La tarjeta se abre tras <code>openDelay</code> con el puntero, al instante con el foco del teclado y se queda abierta mientras el puntero o el foco estén en ella.",
+			"after": "mantiene los componentes de esta web.",
+			"handle": "@meeko",
+			"bio": "Componentes sin dependencias, accesibles y con el diseño de Meeko.",
+			"follow": "Seguir",
+			"following": "Siguiendo",
+			"profile": "Ver perfil",
+			"notFollowing": "No sigues a Meeko UI.",
+			"nowFollowing": "Sigues a Meeko UI."
+		},
+		"timing": {
+			"title": "Retrasos y posición",
+			"intro": "<code>openDelay</code> son los milisegundos que espera el puntero antes de abrirla y <code>closeDelay</code> los que pasan, tras irse el puntero y el foco, hasta que se cierra: lo bastante para cruzar el hueco hasta la tarjeta. Sin ellos valen los tokens <code>--ui-hover-card-open-delay</code> (700 ms) y <code>--ui-hover-card-close-delay</code> (300 ms), y <code>--ui-hover-card-width</code> da el ancho. <code>placement</code> y <code>offset</code> la colocan, como en <code>UIPopover</code>; si no cabe, se da la vuelta.",
+			"quick": "Con pocos retrasos",
+			"quickText": "Se abre a los 150 ms y se cierra a los 100.",
+			"default": "Con los retrasos de los tokens",
+			"defaultText": "Abierta con 700 ms de espera y cerrada con 300."
+		},
+		"snippets": {
+			"title": "Disparador y contenido",
+			"intro": "Acepta los snippets <code>default</code> (el contenido de la tarjeta), <code>trigger</code> (el contenido de un <code>button</code> que pinta Meeko) y <code>anchor(trigger)</code> (tu propio enlace, botón o avatar, que debe poder recibir el foco). <code>label</code> da nombre a la tarjeta como un grupo, <code>model</code> la abre y la cierra desde fuera y el evento <code>toggle</code> avisa de cada cambio. Los tipos <code>UIHoverCardProps</code> y <code>HoverCardSnippets</code> se exportan desde <code>@meekojs/ui/runtime</code>, y <code>ui.defaults.hoverCard</code> acepta <code>class</code> y <code>ui</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"intro": "La tarjeta es un complemento: <strong>nada esencial puede estar sólo en ella</strong>. Quien usa un lector de pantalla, un conmutador o un dispositivo táctil puede no verla nunca, así que todo lo que contiene (el perfil, los enlaces, las acciones) debe estar también en el destino del enlace o en otro sitio de la página. Por eso el disparador no lleva <code>aria-describedby</code> ni <code>aria-haspopup</code> y la tarjeta no tiene rol: el enlace se anuncia tal cual. Con teclado, el foco abre la tarjeta, <kbd>Tab</kbd> entra en ella sin cerrarla, <kbd>Esc</kbd> la cierra y devuelve el foco al disparador, y salir de ella con <kbd>Tab</kbd> la cierra. Si necesita un nombre, usa <code>label</code>. Para un texto breve que describe, usa <tooltip>UITooltip</tooltip>.",
+			"touch": "En un dispositivo táctil un toque no abre la tarjeta: el disparador sigue siendo el enlace o el botón, y es lo que se activa. A diferencia de <code>UITooltip</code>, la abre siempre el script y no los Interest Invokers del navegador (<code>interestfor</code>), que la abrirían con un toque y la cerrarían al salir el puntero aunque el foco del teclado siguiera dentro."
+		}
+	}
+}

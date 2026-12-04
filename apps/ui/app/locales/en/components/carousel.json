@@ -1,0 +1,43 @@
+{
+	"carousel": {
+		"title": "Carousel",
+		"description": "Slides that scroll with native scroll-snap, with buttons and indicators.",
+		"intro": "A carousel made with CSS <code>scroll-snap</code>: without JavaScript it scrolls with the finger, the wheel and the bar, and each slide stays aligned. With the script, the previous and next buttons and the indicators are added, waiting invisible until hydration. It does not play by itself.",
+		"types": "The types <code>UICarouselProps</code>, <code>CarouselSnippets</code> and <code>UICarouselPerView</code> are exported from <code>@meekojs/ui/runtime</code>, and the <code>carouselTheme</code> recipe from <code>@meekojs/ui/theme</code>; <code>ui</code> adds classes to its slots: <code>base</code>, <code>viewport</code>, <code>slide</code>, <code>controls</code>, <code>button</code>, <code>indicators</code> and <code>indicator</code>. The texts of the buttons and of the labels are in <code>carousel</code> of <code>ui.messages</code>.",
+		"usage": {
+			"title": "Usage",
+			"text": "<code>items</code> are the elements and the <code>item</code> snippet paints each one inside its slide, with its position. The buttons are <iconButton>UIIconButton</iconButton> and they are disabled at the ends; <code>indicators</code> draws a dot for each position. With the focus on the carousel, <kbd>←</kbd> and <kbd>→</kbd> move one slide, and <kbd>Home</kbd> and <kbd>End</kbd> go to the ends."
+		},
+		"perView": {
+			"title": "Several at once",
+			"text": "<code>perView</code> is <code>1</code>, <code>2</code> or <code>3</code>: how many slides fit at once on a wide screen. On a narrow one it shows one, and on a medium one, two. Since the last stretch cannot align the slides at the end, the carousel has fewer positions than slides (with eight and three at once, six), and the buttons and the indicators go by positions."
+		},
+		"loop": {
+			"title": "Loop",
+			"text": "With <code>loop</code> the next button of the last position goes back to the first, and the previous one of the first goes to the last, running through all the slides. There are no duplicated nodes, so it is not a truly endless loop: it is a rewind, and the buttons are never disabled."
+		},
+		"vertical": {
+			"title": "Vertical",
+			"text": "<code>orientation=\"vertical\"</code> stacks the slides in a box with the height of <code>--ui-carousel-vertical-height</code>, with the buttons at the side and the up and down arrows. The slides take the whole height of the box."
+		},
+		"byHand": {
+			"title": "Slides by hand",
+			"text": "Without <code>items</code>, each direct child of the <code>default</code> snippet is a slide. When hydrating, the component gives them their <code>role</code> and their «n of total» label; until then they are elements without a role."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "It follows the WAI-ARIA carousel pattern: a region with <code>aria-roledescription=\"carousel\"</code> and a name (<code>label</code> or <code>labelledBy</code>), and <code>role=\"group\"</code> slides with <code>aria-roledescription=\"slide\"</code> and <code>aria-label=\"3 of 8\"</code>. There is no autoplay, so no pause button is needed, and nothing changes in the document while it scrolls, so nothing is announced. The viewport is a stop of the tab so the arrows can be used, the buttons name their action and, if the one that had the focus runs out of slides, the focus goes to the other. With «reduce motion» the scroll is instant."
+		},
+		"demo": {
+			"slide": "Slide {number}",
+			"label": "Photos",
+			"products": "Products",
+			"looped": "Looped",
+			"vertical": "Vertical",
+			"byHand": "By hand",
+			"first": "First",
+			"second": "Second",
+			"third": "Third"
+		}
+	}
+}

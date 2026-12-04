@@ -207,6 +207,7 @@
 	--ui-modal-stack-offset: 12px;
 	--ui-modal-stack-scale: 0.04;
 	--ui-popover-max-height: min(20rem, 70vh);
+	--ui-navigation-menu-column-width: 17rem;
 	--ui-table-column-min: 10rem;
 	--ui-header-height: 3.5rem;
 	--ui-page-width: var(--ui-container-2xl);
@@ -227,6 +228,16 @@
 	--ui-scroll-area-max-height-md: 16rem;
 	--ui-scroll-area-max-height-lg: 24rem;
 	--ui-scroll-area-max-height-xl: 36rem;
+	/* <UIInputOTP>: how long the blink of the caret of the active box takes */
+	--ui-input-otp-caret-duration: 1000ms;
+	/* <UIResizable>: the line between two panels, how far its grab area reaches on each side of that line, and the grip (`grip`): its width across the line and its length along it */
+	--ui-resizable-handle-size: var(--ui-border-width);
+	--ui-resizable-hit-area: 0.375rem;
+	--ui-resizable-grip-width: 0.75rem;
+	--ui-resizable-grip-length: 1.5rem;
+	/* <UICarousel>: the gap between slides, and the height of the viewport of a vertical one, which no content gives */
+	--ui-carousel-gap: var(--ui-space-4);
+	--ui-carousel-vertical-height: 20rem;
 	--ui-floating-panel-width: 23rem;
 	--ui-tabs-indicator-height: 2px;
 	--ui-landing-title-size: clamp(var(--ui-font-size-4xl), 6vw, var(--ui-font-size-6xl));
@@ -248,6 +259,10 @@
 	--ui-z-sticky: 20;
 	--ui-z-floating: 30;
 	--ui-tooltip-max-width: 18rem;
+	/* <UIHoverCard>: the width of the card and how long the pointer waits to open it and to close it (`openDelay` and `closeDelay` take precedence) */
+	--ui-hover-card-width: 20rem;
+	--ui-hover-card-open-delay: 700ms;
+	--ui-hover-card-close-delay: 300ms;
 	--ui-command-width: 40rem;
 	--ui-command-max-height: 34rem;
 	--ui-command-offset: 12vh;

@@ -1,0 +1,30 @@
+{
+	"panels": {
+		"es": "Los paneles, en orden. Con uno solo no hay separadores.",
+		"en": "The panels, in order. With only one there are no separators."
+	},
+	"orientation": {
+		"es": "Disposición: `horizontal` (por defecto), los paneles uno al lado de otro con separadores verticales, o `vertical`, uno encima de otro. Es la dirección en la que se reparten los paneles, no la del separador.",
+		"en": "Layout: `horizontal` (the default), the panels side by side with vertical separators, or `vertical`, one above the other. It is the direction in which the panels are laid out, not the one of the separator."
+	},
+	"step": {
+		"es": "Cuánto mueve el separador cada flecha, en porcentaje; `5` por defecto.",
+		"en": "How far each arrow moves the separator, as a percentage; `5` by default."
+	},
+	"storageKey": {
+		"es": "Clave de `localStorage` donde se guardan los tamaños al soltar el separador o usar el teclado, y de donde se leen al hidratar. Un valor que no encaja con los paneles se ignora.",
+		"en": "Key of `localStorage` where the sizes are saved when the separator is released or the keyboard is used, and from where they are read when hydrating. A value that does not fit the panels is ignored."
+	},
+	"grip": {
+		"es": "Dibuja una pastilla en el centro de cada separador, para que se vea que se puede arrastrar.",
+		"en": "Draws a pill in the center of each separator, so it is seen that it can be dragged."
+	},
+	"disabled": {
+		"es": "Los separadores no se pueden arrastrar ni enfocar.",
+		"en": "The separators cannot be dragged or focused."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	}
+}

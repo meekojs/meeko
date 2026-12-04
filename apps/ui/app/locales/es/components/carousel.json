@@ -1,0 +1,43 @@
+{
+	"carousel": {
+		"title": "Carousel",
+		"description": "Diapositivas que se desplazan con scroll-snap nativo, con botones e indicadores.",
+		"intro": "Un carrusel hecho con <code>scroll-snap</code> de CSS: sin JavaScript se desplaza con el dedo, la rueda y la barra, y cada diapositiva se queda alineada. Con el script se añaden los botones anterior y siguiente, y los indicadores, que esperan invisibles hasta hidratar. No se reproduce solo.",
+		"types": "Los tipos <code>UICarouselProps</code>, <code>CarouselSnippets</code> y <code>UICarouselPerView</code> se exportan desde <code>@meekojs/ui/runtime</code>, y la receta <code>carouselTheme</code> desde <code>@meekojs/ui/theme</code>; <code>ui</code> añade clases a sus slots: <code>base</code>, <code>viewport</code>, <code>slide</code>, <code>controls</code>, <code>button</code>, <code>indicators</code> e <code>indicator</code>. Los textos de los botones y de las etiquetas están en <code>carousel</code> de <code>ui.messages</code>.",
+		"usage": {
+			"title": "Uso",
+			"text": "<code>items</code> son los elementos y el snippet <code>item</code> pinta cada uno dentro de su diapositiva, con su posición. Los botones son <iconButton>UIIconButton</iconButton> y se deshabilitan en los extremos; <code>indicators</code> dibuja un punto por cada posición. Con el foco en el carrusel, <kbd>←</kbd> y <kbd>→</kbd> mueven una diapositiva, y <kbd>Inicio</kbd> y <kbd>Fin</kbd> van a los extremos."
+		},
+		"perView": {
+			"title": "Varias a la vez",
+			"text": "<code>perView</code> es <code>1</code>, <code>2</code> o <code>3</code>: cuántas diapositivas caben a la vez en una pantalla ancha. En una estrecha se muestra una, y en una media, dos. Como el último tramo no puede alinear las diapositivas del final, el carrusel tiene menos posiciones que diapositivas (con ocho y tres a la vez, seis), y los botones y los indicadores van por posiciones."
+		},
+		"loop": {
+			"title": "Bucle",
+			"text": "Con <code>loop</code> el botón siguiente de la última posición vuelve a la primera, y el anterior de la primera va a la última, recorriendo todas las diapositivas. No hay nodos duplicados, así que no es un bucle infinito de verdad: es un retorno, y los botones nunca se deshabilitan."
+		},
+		"vertical": {
+			"title": "Vertical",
+			"text": "<code>orientation=\"vertical\"</code> apila las diapositivas en una caja con la altura de <code>--ui-carousel-vertical-height</code>, con los botones al lado y las flechas de arriba y abajo. Las diapositivas ocupan toda la altura de la caja."
+		},
+		"byHand": {
+			"title": "Diapositivas a mano",
+			"text": "Sin <code>items</code>, cada hijo directo del snippet <code>default</code> es una diapositiva. Al hidratar, el componente les da su <code>role</code> y su etiqueta «n de total»; hasta entonces son elementos sin rol."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Sigue el patrón de carrusel de WAI-ARIA: una región con <code>aria-roledescription=\"carrusel\"</code> y un nombre (<code>label</code> o <code>labelledBy</code>), y diapositivas <code>role=\"group\"</code> con <code>aria-roledescription=\"diapositiva\"</code> y <code>aria-label=\"3 de 8\"</code>. No hay reproducción automática, así que no hace falta un botón de pausa, y nada cambia en el documento mientras se desplaza, por lo que no se anuncia. El viewport es una parada del tabulador para poder usar las flechas, los botones nombran su acción y, si se queda sin diapositivas el que tenía el foco, éste pasa al otro. Con «reducir movimiento» el desplazamiento es instantáneo."
+		},
+		"demo": {
+			"slide": "Diapositiva {number}",
+			"label": "Fotos",
+			"products": "Productos",
+			"looped": "En bucle",
+			"vertical": "Vertical",
+			"byHand": "A mano",
+			"first": "Primera",
+			"second": "Segunda",
+			"third": "Tercera"
+		}
+	}
+}

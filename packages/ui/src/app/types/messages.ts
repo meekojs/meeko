@@ -281,6 +281,30 @@ export interface UIMessages {
 		readonly trigger: string
 	}
 	/**
+	 * Menú contextual (`<UIContextMenu>`).
+	 * @since 1.15.0
+	 */
+	readonly contextMenu: {
+		/** `aria-label` de la lista, si no se pasa `label`. */
+		readonly label: string
+	}
+	/**
+	 * Barra de menús (`<UIMenubar>`).
+	 * @since 1.15.0
+	 */
+	readonly menubar: {
+		/** `aria-label` de la barra, si no se pasa `label`. */
+		readonly label: string
+	}
+	/**
+	 * Navegación con paneles (`<UINavigationMenu>`).
+	 * @since 1.15.0
+	 */
+	readonly navigationMenu: {
+		/** `aria-label` de la navegación, si no se pasa `label`. */
+		readonly label: string
+	}
+	/**
 	 * `<UIStat>` con `change`, `href` o `to`.
 	 *
 	 * @since 1.10.0
@@ -362,6 +386,38 @@ export interface UIMessages {
 		readonly beforeMin: string
 		/** Error: una fecha es posterior a `max`; `{max}` es esa fecha ya formateada. */
 		readonly afterMax: string
+	}
+	/**
+	 * `<UIResizable>`.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly resizable: {
+		/** Nombre accesible del separador entre paneles; `{panel}` es el `label` o el `id` del panel que mueve. */
+		readonly resize: string
+	}
+	/**
+	 * `<UICarousel>`.
+	 *
+	 * @since 1.15.0
+	 */
+	readonly carousel: {
+		/** `aria-label` de la región si no se pasa `label`. */
+		readonly label: string
+		/** `aria-roledescription` de la región: cómo la nombra un lector de pantalla en lugar de «región». */
+		readonly roleDescription: string
+		/** `aria-roledescription` de cada diapositiva. */
+		readonly slideRoleDescription: string
+		/** `aria-label` de cada diapositiva; `{current}` es su número y `{total}`, cuántas hay. */
+		readonly slide: string
+		/** Nombre accesible del botón que va a la diapositiva anterior. */
+		readonly previous: string
+		/** Nombre accesible del botón que va a la siguiente. */
+		readonly next: string
+		/** `aria-label` del grupo de indicadores. */
+		readonly indicators: string
+		/** Nombre accesible de cada indicador; `{slide}` es el número de la diapositiva a la que lleva. */
+		readonly goTo: string
 	}
 }
 

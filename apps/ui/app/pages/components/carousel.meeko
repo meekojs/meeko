@@ -1,0 +1,131 @@
+<script lang="ts">
+	import { carouselEnglishExamples as englishExamples, carouselExamples as examples } from '../../utils/examples/carousel'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const related = [
+		{ href: '/components/scroll-area', label: 'ScrollArea' },
+		{ href: '/components/card', label: 'Card' },
+		{ href: '/components/tabs', label: 'Tabs' },
+		{ href: '/components/icon-button', label: 'IconButton' },
+	] as const
+
+	const slides = Array.from({ length: 8 }, (_, index) => t('carousel.demo.slide', { number: String(index + 1) }))
+</script>
+
+<template>
+	<ComponentPage
+		component="UICarousel"
+		bind:title="t('carousel.title')"
+		bind:description="t('carousel.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText key="carousel.intro" />
+		</p>
+		<h2 id="usage">{t('carousel.usage.title')}</h2>
+		<p>
+			<DocsText
+				key="carousel.usage.text"
+				bind:links="{ iconButton: '/components/icon-button' }"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<UICarousel
+				id="carousel-demo"
+				indicators
+				bind:items="slides"
+				bind:label="t('carousel.demo.label')"
+			>
+				<snippet
+					name="item"
+					params="item"
+				>
+					<div class="grid h-36 place-items-center rounded-md border border-ui-border">{item}</div>
+				</snippet>
+			</UICarousel>
+		</DocsPreview>
+		<DocsCode bind:code="code.carousel" />
+		<h2 id="per-view">{t('carousel.perView.title')}</h2>
+		<p>
+			<DocsText key="carousel.perView.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UICarousel
+				indicators
+				bind:perView="3"
+				bind:items="slides"
+				bind:label="t('carousel.demo.products')"
+			>
+				<snippet
+					name="item"
+					params="item"
+				>
+					<div class="grid h-28 place-items-center rounded-md border border-ui-border">{item}</div>
+				</snippet>
+			</UICarousel>
+		</DocsPreview>
+		<DocsCode bind:code="code.perView" />
+		<h2 id="loop">{t('carousel.loop.title')}</h2>
+		<p>
+			<DocsText key="carousel.loop.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UICarousel
+				loop
+				bind:items="slides"
+				bind:label="t('carousel.demo.looped')"
+			>
+				<snippet
+					name="item"
+					params="item"
+				>
+					<div class="grid h-24 place-items-center rounded-md border border-ui-border">{item}</div>
+				</snippet>
+			</UICarousel>
+		</DocsPreview>
+		<DocsCode bind:code="code.loop" />
+		<h2 id="vertical">{t('carousel.vertical.title')}</h2>
+		<p>
+			<DocsText key="carousel.vertical.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UICarousel
+				orientation="vertical"
+				bind:items="slides"
+				bind:label="t('carousel.demo.vertical')"
+			>
+				<snippet
+					name="item"
+					params="item"
+				>
+					<div class="grid h-full place-items-center rounded-md border border-ui-border">{item}</div>
+				</snippet>
+			</UICarousel>
+		</DocsPreview>
+		<DocsCode bind:code="code.vertical" />
+		<h2 id="by-hand">{t('carousel.byHand.title')}</h2>
+		<p>
+			<DocsText key="carousel.byHand.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UICarousel bind:label="t('carousel.demo.byHand')">
+				<snippet name="default">
+					<div class="grid h-24 place-items-center rounded-md border border-ui-border">{t('carousel.demo.first')}</div>
+					<div class="grid h-24 place-items-center rounded-md border border-ui-border">{t('carousel.demo.second')}</div>
+					<div class="grid h-24 place-items-center rounded-md border border-ui-border">{t('carousel.demo.third')}</div>
+				</snippet>
+			</UICarousel>
+		</DocsPreview>
+		<DocsCode bind:code="code.byHand" />
+		<h2 id="accessibility">{t('carousel.a11y.title')}</h2>
+		<p>
+			<DocsText key="carousel.a11y.text" />
+		</p>
+		<p>
+			<DocsText key="carousel.types" />
+		</p>
+	</ComponentPage>
+</template>

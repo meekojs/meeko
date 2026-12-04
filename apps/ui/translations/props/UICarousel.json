@@ -1,0 +1,38 @@
+{
+	"items": {
+		"es": "Los elementos del carrusel, uno por diapositiva, que pinta el snippet `item`. Sin ellos, los hijos son las diapositivas.",
+		"en": "The elements of the carousel, one per slide, painted by the `item` snippet. Without them, the children are the slides."
+	},
+	"label": {
+		"es": "Nombre accesible de la región (`aria-label`); por defecto, el mensaje `carousel.label`.",
+		"en": "Accessible name of the region (`aria-label`); by default, the `carousel.label` message."
+	},
+	"labelledBy": {
+		"es": "`aria-labelledby` de la región, si un título visible ya la nombra; sustituye a `label`.",
+		"en": "`aria-labelledby` of the region, if a visible heading already names it; it replaces `label`."
+	},
+	"orientation": {
+		"es": "Disposición: `horizontal` (por defecto) o `vertical`, con los botones al lado.",
+		"en": "Layout: `horizontal` (the default) or `vertical`, with the buttons at the side."
+	},
+	"loop": {
+		"es": "Los botones llevan de un extremo al otro: al final, el de siguiente vuelve a la primera diapositiva. Sin duplicar nodos.",
+		"en": "The buttons go from one end to the other: at the end, the next one goes back to the first slide. Without duplicating nodes."
+	},
+	"indicators": {
+		"es": "Dibuja un indicador por cada posición del carrusel, que lleva a ella; el activo lleva `aria-current`.",
+		"en": "Draws one indicator for each position of the carousel, which goes to it; the active one has `aria-current`."
+	},
+	"buttons": {
+		"es": "`false` quita los botones anterior y siguiente; `true` por defecto.",
+		"en": "`false` removes the previous and next buttons; `true` by default."
+	},
+	"perView": {
+		"es": "Cuántas diapositivas caben a la vez: `1` (por defecto), `2` o `3`. Con `2` y `3`, una pantalla estrecha muestra una, y una media, dos.",
+		"en": "How many slides fit at once: `1` (the default), `2` or `3`. With `2` and `3`, a narrow screen shows one, and a medium one, two."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	}
+}

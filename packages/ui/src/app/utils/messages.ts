@@ -93,6 +93,9 @@ const spanish: UIMessages = {
 	},
 	hint: { label: 'Más información' },
 	menu: { trigger: 'Más acciones' },
+	contextMenu: { label: 'Menú contextual' },
+	menubar: { label: 'Menú de la aplicación' },
+	navigationMenu: { label: 'Navegación principal' },
 	stat: { up: 'Sube {change}', down: 'Baja {change}', flat: 'Sin cambios', link: 'Ver detalle', linkName: '{link}: {label}' },
 	sparkline: { label: 'Tendencia: mínimo {min}, máximo {max}, último {last}', empty: 'Sin datos' },
 	copyButton: { copy: 'Copiar', copied: 'Copiado', failed: 'No se pudo copiar' },
@@ -110,6 +113,17 @@ const spanish: UIMessages = {
 		tooLong: 'El rango no puede tener más de {days} días.',
 		beforeMin: 'Elige fechas a partir del {min}.',
 		afterMax: 'Elige fechas hasta el {max}.',
+	},
+	resizable: { resize: 'Redimensionar {panel}' },
+	carousel: {
+		label: 'Carrusel',
+		roleDescription: 'carrusel',
+		slideRoleDescription: 'diapositiva',
+		slide: '{current} de {total}',
+		previous: 'Diapositiva anterior',
+		next: 'Diapositiva siguiente',
+		indicators: 'Diapositivas',
+		goTo: 'Ir a la diapositiva {slide}',
 	},
 }
 
@@ -191,6 +205,9 @@ const english: UIMessages = {
 	},
 	hint: { label: 'More information' },
 	menu: { trigger: 'More actions' },
+	contextMenu: { label: 'Context menu' },
+	menubar: { label: 'Application menu' },
+	navigationMenu: { label: 'Main navigation' },
 	stat: { up: 'Up {change}', down: 'Down {change}', flat: 'No change', link: 'View details', linkName: '{link}: {label}' },
 	sparkline: { label: 'Trend: minimum {min}, maximum {max}, latest {last}', empty: 'No data' },
 	copyButton: { copy: 'Copy', copied: 'Copied', failed: 'Could not copy' },
@@ -208,6 +225,17 @@ const english: UIMessages = {
 		tooLong: 'The range cannot be longer than {days} days.',
 		beforeMin: 'Choose dates from {min} onwards.',
 		afterMax: 'Choose dates up to {max}.',
+	},
+	resizable: { resize: 'Resize {panel}' },
+	carousel: {
+		label: 'Carousel',
+		roleDescription: 'carousel',
+		slideRoleDescription: 'slide',
+		slide: '{current} of {total}',
+		previous: 'Previous slide',
+		next: 'Next slide',
+		indicators: 'Slides',
+		goTo: 'Go to slide {slide}',
 	},
 }
 
@@ -260,11 +288,16 @@ function merge(messages: UIMessages, layer: UIMessageOverrides | undefined): UIM
 		commandPalette: { ...messages.commandPalette, ...layer.commandPalette },
 		hint: { ...messages.hint, ...layer.hint },
 		menu: { ...messages.menu, ...layer.menu },
+		contextMenu: { ...messages.contextMenu, ...layer.contextMenu },
+		menubar: { ...messages.menubar, ...layer.menubar },
+		navigationMenu: { ...messages.navigationMenu, ...layer.navigationMenu },
 		stat: { ...messages.stat, ...layer.stat },
 		sparkline: { ...messages.sparkline, ...layer.sparkline },
 		copyButton: { ...messages.copyButton, ...layer.copyButton },
 		input: { ...messages.input, ...layer.input },
 		dateRange: { ...messages.dateRange, ...layer.dateRange },
+		resizable: { ...messages.resizable, ...layer.resizable },
+		carousel: { ...messages.carousel, ...layer.carousel },
 	}
 }
 

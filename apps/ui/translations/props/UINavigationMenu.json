@@ -1,0 +1,30 @@
+{
+	"items": {
+		"es": "Los elementos de la barra: enlaces y paneles, en orden.",
+		"en": "The elements of the bar: links and panels, in order."
+	},
+	"label": {
+		"es": "`aria-label` de la navegación; por defecto el texto `navigationMenu.label` de los mensajes («Navegación principal»).",
+		"en": "`aria-label` of the navigation; by default the `navigationMenu.label` text of the messages (“Main navigation”)."
+	},
+	"current": {
+		"es": "Ruta actual, para marcar con `aria-current=\"page\"` los enlaces con `href` que coinciden con ella. Los de `to` siguen a la ruta activa.",
+		"en": "Current path, to mark with `aria-current=\"page\"` the links with an `href` that match it. Those with `to` follow the active route."
+	},
+	"openOnHover": {
+		"es": "Abre el panel al señalar su botón con el ratón, tras `delay`, y lo cierra al salir, tras `closeDelay`, si no se pulsó.",
+		"en": "Opens the panel when the pointer reaches its button, after `delay`, and closes it when the pointer leaves, after `closeDelay`, unless it was clicked."
+	},
+	"delay": {
+		"es": "Milisegundos que espera `openOnHover` antes de abrir; `150` por defecto.",
+		"en": "Milliseconds that `openOnHover` waits before opening; `150` by default."
+	},
+	"closeDelay": {
+		"es": "Milisegundos que espera `openOnHover` antes de cerrar, para cruzar el hueco hasta el panel; `200` por defecto.",
+		"en": "Milliseconds that `openOnHover` waits before closing, to cross the gap to the panel; `200` by default."
+	},
+	"class": {
+		"es": "Clases adicionales del `<nav>`; equivale a `ui.base`. Con `<UIHeader>`, `max-tablet:hidden` la oculta en una pantalla estrecha.",
+		"en": "Additional classes of the `<nav>`; the same as `ui.base`. With `<UIHeader>`, `max-tablet:hidden` hides it on a narrow screen."
+	}
+}

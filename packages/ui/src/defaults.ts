@@ -12,11 +12,13 @@ import { breadcrumbTheme } from './app/components/Breadcrumb/theme'
 import { buttonTheme } from './app/components/Button/theme'
 import { buttonGroupTheme } from './app/components/ButtonGroup/theme'
 import { cardTheme } from './app/components/Card/theme'
+import { carouselTheme } from './app/components/Carousel/theme'
 import { checkboxTheme } from './app/components/Checkbox/theme'
 import { codeBlockTheme } from './app/components/CodeBlock/theme'
 import { comboboxTheme } from './app/components/Combobox/theme'
 import { commandPaletteTheme } from './app/components/CommandPalette/theme'
 import { containerTheme } from './app/components/Container/theme'
+import { contextMenuTheme } from './app/components/ContextMenu/theme'
 import { copyButtonTheme } from './app/components/CopyButton/theme'
 import { dateRangeTheme } from './app/components/DateRange/theme'
 import { descriptionListTheme } from './app/components/DescriptionList/theme'
@@ -28,9 +30,11 @@ import { fieldTheme } from './app/components/Field/theme'
 import { footerTheme } from './app/components/Footer/theme'
 import { headerTheme } from './app/components/Header/theme'
 import { hintTheme } from './app/components/Hint/theme'
+import { hoverCardTheme } from './app/components/HoverCard/theme'
 import { iconButtonTheme } from './app/components/IconButton/theme'
 import { inputTheme } from './app/components/Input/theme'
 import { inputGroupTheme } from './app/components/InputGroup/theme'
+import { inputOtpTheme } from './app/components/InputOTP/theme'
 import { itemGroupTheme } from './app/components/Item/Group/theme'
 import { itemTheme } from './app/components/Item/theme'
 import { kbdTheme } from './app/components/Kbd/theme'
@@ -39,7 +43,9 @@ import { linkCardTheme } from './app/components/LinkCard/theme'
 import { localeSuggestionTheme } from './app/components/LocaleSuggestion/theme'
 import { localeSwitcherTheme } from './app/components/LocaleSwitcher/theme'
 import { menuTheme } from './app/components/Menu/theme'
+import { menubarTheme } from './app/components/Menubar/theme'
 import { modalTheme } from './app/components/Modal/theme'
+import { navigationMenuTheme } from './app/components/NavigationMenu/theme'
 import { navigationTabsTheme } from './app/components/NavigationTabs/theme'
 import { navigationTreeTheme } from './app/components/NavigationTree/theme'
 import { pageTheme } from './app/components/Page/theme'
@@ -47,6 +53,7 @@ import { pageHeaderTheme } from './app/components/PageHeader/theme'
 import { pageNavigationTheme } from './app/components/PageNavigation/theme'
 import { paginationTheme } from './app/components/Pagination/theme'
 import { radioGroupTheme } from './app/components/RadioGroup/theme'
+import { resizableTheme } from './app/components/Resizable/theme'
 import { scrollAreaTheme } from './app/components/ScrollArea/theme'
 import { segmentedControlTheme } from './app/components/SegmentedControl/theme'
 import { selectTheme } from './app/components/Select/theme'
@@ -108,11 +115,13 @@ const components = {
 	button: action,
 	buttonGroup: { look: buttonGroupTheme },
 	card: { look: cardTheme, variants: ['variant', 'color', 'radius', 'elevation', 'padding', 'actionsWrap'], props: { density: ['compact', 'normal', 'comfortable'] } },
+	carousel: { look: carouselTheme, variants: ['orientation'] },
 	checkbox: { look: checkboxTheme },
 	codeBlock: { look: codeBlockTheme },
 	combobox: { look: comboboxTheme },
 	commandPalette: { look: commandPaletteTheme },
 	container: { look: containerTheme },
+	contextMenu: { look: contextMenuTheme },
 	copyButton: { look: copyButtonTheme, variants: buttonChoices },
 	dateRange: { look: dateRangeTheme },
 	descriptionList: { look: descriptionListTheme },
@@ -124,9 +133,11 @@ const components = {
 	footer: { look: footerTheme },
 	header: { look: headerTheme },
 	hint: { look: hintTheme },
+	hoverCard: { look: hoverCardTheme },
 	iconButton: { look: iconButtonTheme, variants: buttonChoices },
 	inputGroup: { look: inputGroupTheme },
 	input: { look: inputTheme, variants: inputChoices },
+	inputOtp: { look: inputOtpTheme, variants: ['size'] },
 	kbd: { look: kbdTheme, variants: ['size'] },
 	item: { look: itemTheme, variants: ['variant', 'size'] },
 	itemGroup: { look: itemGroupTheme, variants: ['layout'] },
@@ -137,7 +148,9 @@ const components = {
 	localeSwitcher: { look: localeSwitcherTheme },
 	markdownEditor: { look: markdownEditorTheme },
 	menu: { look: menuTheme },
+	menubar: { look: menubarTheme },
 	modal: { look: modalTheme },
+	navigationMenu: { look: navigationMenuTheme },
 	navigationTabs: { look: navigationTabsTheme },
 	navigationTree: { look: navigationTreeTheme },
 	page: { look: pageTheme },
@@ -147,6 +160,7 @@ const components = {
 	popover: {},
 	prose: {},
 	radioGroup: { look: radioGroupTheme },
+	resizable: { look: resizableTheme, variants: ['orientation'] },
 	scrollArea: { look: scrollAreaTheme, variants: ['orientation', 'maxHeight'] },
 	segmentedControl: { look: segmentedControlTheme, variants: ['size'] },
 	select: { look: selectTheme },

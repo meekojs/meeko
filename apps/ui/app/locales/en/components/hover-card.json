@@ -1,0 +1,36 @@
+{
+	"hoverCard": {
+		"title": "HoverCard",
+		"description": "Preview with interactive content when pointing at or focusing a link.",
+		"intro": "A card with rich content (an avatar, text, links) that appears when pointing at or focusing a link or a button, for a preview: a person's profile, where a link goes. It is like <tooltip>UITooltip</tooltip>, but with interactive content and larger: the layer is that of <popover>UIPopover</popover> with <code>mode=\"hint\"</code>, in the top layer and anchored to the trigger. It is supplementary: the trigger keeps being the link or the button it always was.",
+		"usage": {
+			"title": "A preview",
+			"intro": "The <code>anchor</code> snippet receives the attributes of the trigger, to put them on your own link, and the loose content is the card's, with its own links and buttons. The card is a <code>span</code>, so that it can sit inside a paragraph: in there use text elements (<code>span</code>, <code>strong</code>, <code>a</code>) and give them a block look with classes. The card opens after <code>openDelay</code> with the pointer, at once with the keyboard focus, and stays open while the pointer or the focus is on it.",
+			"after": "maintains the components of this site.",
+			"handle": "@meeko",
+			"bio": "Dependency-free, accessible components with the Meeko design.",
+			"follow": "Follow",
+			"following": "Following",
+			"profile": "View profile",
+			"notFollowing": "You do not follow Meeko UI.",
+			"nowFollowing": "You follow Meeko UI."
+		},
+		"timing": {
+			"title": "Delays and position",
+			"intro": "<code>openDelay</code> is the milliseconds the pointer waits before opening it and <code>closeDelay</code> is how long passes, once the pointer and the focus are gone, until it closes: enough to cross the gap to the card. Without them the tokens <code>--ui-hover-card-open-delay</code> (700 ms) and <code>--ui-hover-card-close-delay</code> (300 ms) apply, and <code>--ui-hover-card-width</code> gives the width. <code>placement</code> and <code>offset</code> place it, as in <code>UIPopover</code>; if it does not fit, it flips.",
+			"quick": "With short delays",
+			"quickText": "It opens at 150 ms and closes at 100.",
+			"default": "With the delays of the tokens",
+			"defaultText": "Opened after waiting 700 ms and closed after 300."
+		},
+		"snippets": {
+			"title": "Trigger and content",
+			"intro": "It accepts the <code>default</code> (the content of the card), <code>trigger</code> (the content of a <code>button</code> that Meeko paints) and <code>anchor(trigger)</code> (your own link, button or avatar, which must be able to take the focus) snippets. <code>label</code> names the card as a group, <code>model</code> opens and closes it from outside, and the <code>toggle</code> event reports every change. The <code>UIHoverCardProps</code> and <code>HoverCardSnippets</code> types are exported from <code>@meekojs/ui/runtime</code>, and <code>ui.defaults.hoverCard</code> accepts <code>class</code> and <code>ui</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"intro": "The card is supplementary: <strong>nothing essential can live only in it</strong>. Someone using a screen reader, a switch or a touch device may never see it, so everything it holds (the profile, the links, the actions) must also be at the destination of the link or elsewhere on the page. That is why the trigger carries no <code>aria-describedby</code> or <code>aria-haspopup</code> and the card has no role: the link is announced as it is. With the keyboard, focus opens the card, <kbd>Tab</kbd> enters it without closing it, <kbd>Esc</kbd> closes it and returns the focus to the trigger, and leaving it with <kbd>Tab</kbd> closes it. If it needs a name, use <code>label</code>. For a short text that describes, use <tooltip>UITooltip</tooltip>.",
+			"touch": "On a touch device a tap does not open the card: the trigger stays the link or the button, and that is what is activated. Unlike <code>UITooltip</code>, it is always the script that opens it and never the browser's Interest Invokers (<code>interestfor</code>), which would open it on a tap and close it when the pointer leaves although the keyboard focus was still inside."
+		}
+	}
+}

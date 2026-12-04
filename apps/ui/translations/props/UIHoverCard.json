@@ -1,0 +1,42 @@
+{
+	"placement": {
+		"es": "Dónde se abre respecto al disparador; `\"bottom\"` por defecto.",
+		"en": "Where it opens relative to the trigger; `\"bottom\"` by default."
+	},
+	"offset": {
+		"es": "Separación en píxeles entre el disparador y la tarjeta; `8` por defecto.",
+		"en": "Distance in pixels between the trigger and the card; `8` by default."
+	},
+	"openDelay": {
+		"es": "Milisegundos que el puntero espera sobre el disparador antes de abrir. Por defecto, el token `--ui-hover-card-open-delay` (`700ms`).",
+		"en": "Milliseconds the pointer waits on the trigger before opening. By default, the token `--ui-hover-card-open-delay` (`700ms`)."
+	},
+	"closeDelay": {
+		"es": "Milisegundos antes de cerrar cuando el puntero y el foco se han ido. Por defecto, el token `--ui-hover-card-close-delay` (`300ms`).",
+		"en": "Milliseconds before closing once the pointer and the focus have gone. By default, the token `--ui-hover-card-close-delay` (`300ms`)."
+	},
+	"label": {
+		"es": "Nombre accesible de la tarjeta: la pone como un grupo (`role=\"group\"`) con ese `aria-label`. Sin él, no tiene rol.",
+		"en": "Accessible name of the card: it makes it a group (`role=\"group\"`) with that `aria-label`. Without it, it has no role."
+	},
+	"surface": {
+		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`) en lugar de la superficie elevada de la tarjeta; véase `UIPopover`.",
+		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`) instead of the raised surface of the card; see `UIPopover`."
+	},
+	"class": {
+		"es": "Clases del contenido, el elemento con `popover`; equivale a `ui.base`.",
+		"en": "Classes of the content, the element with `popover`; the same as `ui.base`."
+	},
+	"triggerClass": {
+		"es": "Clases del `<button>` disparador que pinta Meeko; se suman a `ui.trigger`.",
+		"en": "Classes of the trigger `<button>` that Meeko paints; added to `ui.trigger`."
+	},
+	"triggerId": {
+		"es": "`id` del disparador; por defecto, uno de `useId`. Con el snippet `anchor`, el `id` que lleva.",
+		"en": "`id` of the trigger; by default, one from `useId`. With the `anchor` snippet, the `id` it carries."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `base`, `trigger`.",
+		"en": "Additional classes of each slot: `base`, `trigger`."
+	}
+}

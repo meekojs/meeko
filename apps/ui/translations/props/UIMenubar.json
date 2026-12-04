@@ -1,0 +1,14 @@
+{
+	"menus": {
+		"es": "Los menús de la barra, en orden.",
+		"en": "The menus of the bar, in order."
+	},
+	"label": {
+		"es": "`aria-label` de la barra; por defecto el texto `menubar.label` de los mensajes («Menú de la aplicación»).",
+		"en": "`aria-label` of the bar; by default the `menubar.label` text of the messages (“Application menu”)."
+	},
+	"class": {
+		"es": "Clases adicionales de la barra; equivale a `ui.base`.",
+		"en": "Additional classes of the bar; the same as `ui.base`."
+	}
+}

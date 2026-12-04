@@ -1,0 +1,74 @@
+{
+	"menubar": {
+		"title": "Menubar",
+		"description": "Application menubar (File, Edit, View…) with shortcuts, checkboxes, radios, groups and submenus, and the keyboard of the WAI-ARIA Menubar pattern.",
+		"intro": "<code>UIMenubar</code> is the menubar of an application: a <code>role=\"menubar\"</code> of <code>role=\"menuitem\"</code> buttons, each one with the list of its menu in the top layer (the native <code>popover</code> attribute), looking the same as <menu>UIMenu</menu>. The menus open with a click without JavaScript; the keyboard, the models and moving from one menu to its neighbor need the script. It is not a lone action button (that is <menu>UIMenu</menu>) nor the navigation of a site (that is <navmenu>UINavigationMenu</navmenu>): it is what an application with commands offers, such as an editor.",
+		"basic": {
+			"title": "Menus, shortcuts and links",
+			"text": "Each menu of <code>menus</code> has a <code>label</code> and its <code>items</code>. An item is an action (<code>onSelect</code>), a link (<code>href</code> or <code>to</code>, which works without JavaScript) or a submenu, which is an item with its own <code>items</code>. <code>shortcut</code> draws the shortcut with <keys>UIKbd</keys> as a reminder: the bar does not listen to it, the application implements it. <code>{ separator: true }</code> draws a line, <code>color: 'danger'</code> marks a destructive action and <code>disabled</code> leaves the item visible but out of the arrows. The <code>select</code> event receives the chosen item.",
+			"label": "Editor menu",
+			"none": "No command yet.",
+			"chosen": "Chosen: {label}.",
+			"file": "File",
+			"new": "New",
+			"open": "Open…",
+			"save": "Save",
+			"export": "Export",
+			"exportPdf": "As PDF",
+			"exportPng": "As PNG image",
+			"exportLink": "Copy link",
+			"quit": "Quit without saving",
+			"edit": "Edit",
+			"undo": "Undo",
+			"redo": "Redo",
+			"cut": "Cut",
+			"copy": "Copy",
+			"paste": "Paste",
+			"help": "Help",
+			"docs": "Menu documentation",
+			"about": "About"
+		},
+		"models": {
+			"title": "Checkboxes, radios and groups",
+			"text": "An item with <code>type: 'checkbox'</code> is a <code>menuitemcheckbox</code>: its state is <code>checked[name]</code>, the <code>model:checked</code> model. The items with <code>type: 'radio'</code> and the same <code>name</code> make a group, a <code>menuitemradio</code> each, and <code>model:radio</code> keeps the <code>value</code> of the chosen one in <code>radio[name]</code>. A group with a label, <code>{ group: 'Zoom', items }</code>, is a <code>role=\"group\"</code> with its visible name. Choosing an item closes the menu and gives the focus back to the bar, a checkbox or a radio too. The models are objects that are replaced, not mutated.",
+			"label": "View menu",
+			"status": "Grid: {grid}. Rulers: {ruler}. Zoom: {zoom} %.",
+			"yes": "yes",
+			"no": "no",
+			"view": "View",
+			"grid": "Grid",
+			"ruler": "Rulers",
+			"zoom": "Zoom",
+			"text": "Text",
+			"align": "Alignment",
+			"left": "Left",
+			"center": "Center",
+			"right": "Right"
+		},
+		"keyboard": {
+			"title": "Keyboard",
+			"text": "The bar is a single stop of <kbd>Tab</kbd>, with the roving focus of a toolbar. On the bar, <kbd>←</kbd> and <kbd>→</kbd> move from a menu to its neighbor (with one open, they open it), <kbd>↓</kbd>, <kbd>↑</kbd>, <kbd>Enter</kbd> and <kbd>Space</kbd> open the menu and take the focus to its first or last item, and <kbd>Home</kbd> and <kbd>End</kbd> go to the ends. Inside a menu, <kbd>↓</kbd> and <kbd>↑</kbd> go through the items skipping the disabled ones, <kbd>Home</kbd> and <kbd>End</kbd> go to the ends and a letter jumps to the item that starts with it. <kbd>→</kbd> opens the submenu of an item and <kbd>←</kbd> closes it; on an item without a submenu they move to the neighbor menu. <kbd>Esc</kbd> closes and gives the focus back to the menu of the bar, and <kbd>Tab</kbd> leaves the bar. With the pointer, an open menu opens its neighbor when it is reached, and the item under the pointer takes the focus."
+		},
+		"item": {
+			"title": "Fields of an item",
+			"props": "Fields of an item (UIMenubarLeaf and UIMenubarSubmenu)",
+			"route": "route",
+			"label": "Required. Visible text, also to jump by typing.",
+			"onSelect": "Action when chosen, before the select event. Excludes href, to and items.",
+			"href": "Destination of a link; to navigates with MeekoLink, with typed params and search.",
+			"type": "checkbox or radio: a checkbox or radio item, with name.",
+			"name": "With type: the key in model:checked (checkbox) or the group in model:radio (radio).",
+			"value": "Free identifier; on a radio, the value that radio[name] takes.",
+			"items": "The items of a one-level submenu: items, separators and groups.",
+			"color": "danger for a destructive action, auto for the accent of the surface.",
+			"disabled": "Visible but not choosable; the arrows skip it.",
+			"icon": "Decorative SVG stroke, on a 16 by 16 grid.",
+			"shortcut": "Shortcut shown at the end with UIKbd: a list of keys, or a text that is a single one; the application implements it."
+		},
+		"types": "The types <code>UIMenubarProps</code>, <code>UIMenubarMenu</code>, <code>UIMenubarEntry</code>, <code>UIMenubarLeaf</code>, <code>MenubarChecked</code> and <code>MenubarRadio</code> are exported from <code>@meekojs/ui/runtime</code>, and <code>ui.defaults.menubar</code> accepts <code>class</code> and <code>ui</code>. The default accessible name of the bar is the <code>menubar.label</code> text of the messages.",
+		"a11y": {
+			"title": "Accessibility",
+			"text": "It follows the WAI-ARIA Menubar pattern: the bar is a <code>role=\"menubar\"</code> and each menu a <code>menuitem</code> with <code>aria-haspopup=\"menu\"</code> and an <code>aria-expanded</code> that follows opening and closing; its list is a <code>role=\"menu\"</code> named by its button, and its items are <code>menuitem</code>, <code>menuitemcheckbox</code> with <code>aria-checked</code> or <code>menuitemradio</code>. Groups are <code>role=\"group\"</code> named by their label and separators are <code>role=\"separator\"</code>. An item that opens a submenu announces <code>aria-haspopup</code> and <code>aria-expanded</code>. Disabled ones are announced but cannot be chosen. Before hydrating, every menu of the bar is in the <kbd>Tab</kbd> order, because there is no bar keyboard yet; the menus still open, with a click or <kbd>Enter</kbd>."
+		}
+	}
+}

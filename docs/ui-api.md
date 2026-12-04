@@ -2193,6 +2193,24 @@ Snippets: `default`.
 
 Snippets: `header`, `actions`, `default`, `footer`.
 
+### Props de UICarousel
+
+| Prop          | Tipo                                                                        | Por defecto | Descripción                                                                                                                            |
+| ------------- | --------------------------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`       | `string`                                                                    |             | Nombre accesible de la región (`aria-label`); por defecto, el mensaje `carousel.label`.                                                |
+| `class`       | `string`                                                                    |             | Clases adicionales del elemento raíz; equivale a `ui.base`.                                                                            |
+| `orientation` | `horizontal \| vertical`                                                    |             | Disposición: `horizontal` (por defecto) o `vertical`, con los botones al lado.                                                         |
+| `loop`        | `boolean`                                                                   |             | Los botones llevan de un extremo al otro: al final, el de siguiente vuelve a la primera diapositiva. Sin duplicar nodos.               |
+| `items`       | `readonly Item[]`                                                           |             | Los elementos del carrusel, uno por diapositiva, que pinta el snippet `item`. Sin ellos, los hijos son las diapositivas.               |
+| `ui`          | `{ base?, viewport?, slide?, controls?, button?, indicators?, indicator? }` |             | Clases adicionales de cada slot: `base`, `viewport`, `slide`, `controls`, `button`, `indicators`, `indicator`.                         |
+| `labelledBy`  | `string`                                                                    |             | `aria-labelledby` de la región, si un título visible ya la nombra; sustituye a `label`.                                                |
+| `indicators`  | `boolean`                                                                   |             | Dibuja un indicador por cada posición del carrusel, que lleva a ella; el activo lleva `aria-current`.                                  |
+| `buttons`     | `boolean`                                                                   | `true`      | `false` quita los botones anterior y siguiente; `true` por defecto.                                                                    |
+| `perView`     | `UICarouselPerView`                                                         |             | Cuántas diapositivas caben a la vez: `1` (por defecto), `2` o `3`. Con `2` y `3`, una pantalla estrecha muestra una, y una media, dos. |
+| `atributos`   | `HTML`                                                                      |             | Los demás atributos, como `lang` o `dir`, llegan a la raíz.                                                                            |
+
+Snippets: `item(item, index)`, `default`.
+
 ### Props de UICheckbox
 
 | Prop          | Tipo                                        | Por defecto | Descripción                                                                                                                                                                                                                                                                        |
@@ -2304,6 +2322,21 @@ Snippets: `item(item, state)`, `trigger(modifier)`, `status(status, query)`. Eve
 | `class`     | `string`                                                                |             | Clases adicionales.                           |
 
 Snippets: `default`.
+
+### Props de UIContextMenu
+
+| Prop        | Tipo                        | Por defecto | Descripción                                                                                                                                                             |
+| ----------- | --------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items`     | `readonly UIMenuEntry[]`    |             | Ítems y separadores, en orden: los mismos que los de `<UIMenu>`.                                                                                                        |
+| `label`     | `string`                    |             | `aria-label` de la lista; por defecto, el texto `contextMenu.label` de los mensajes («Menú contextual»).                                                                |
+| `disabled`  | `boolean`                   |             | Con `true`, el menú no se abre y el clic derecho conserva el del navegador.                                                                                             |
+| `focusable` | `boolean`                   |             | Con `true`, la zona entra en el orden de tabulación (`tabindex="0"`) y muestra el foco, para llegar al menú con el teclado aunque su contenido no tenga nada enfocable. |
+| `surface`   | `string`                    |             | Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`) en lugar de la superficie elevada de la lista; véase `UIMenu`.                  |
+| `class`     | `string`                    |             | Clases adicionales de la zona; equivale a `ui.base`.                                                                                                                    |
+| `model`     | `boolean`                   | `false`     | Modelo: enlaza una señal con `model`.                                                                                                                                   |
+| `ui`        | `{ base?, anchor?, menu? }` |             | Clases adicionales de cada slot: `base`, `anchor`, `menu`.                                                                                                              |
+
+Snippets: `default`, `item(item)`. Eventos: `select(item)`.
 
 ### Props de UICopyButton
 
@@ -2480,6 +2513,24 @@ Snippets: `brand`, `nav`, `actions`, `menu`.
 
 Snippets: `default`.
 
+### Props de UIHoverCard
+
+| Prop           | Tipo                                                                                                                                         | Por defecto | Descripción                                                                                                                                                 |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `placement`    | `top \| bottom \| left \| right \| top-start \| bottom-start \| left-start \| right-start \| top-end \| bottom-end \| left-end \| right-end` |             | Dónde se abre respecto al disparador; `"bottom"` por defecto.                                                                                               |
+| `offset`       | `number`                                                                                                                                     |             | Separación en píxeles entre el disparador y la tarjeta; `8` por defecto.                                                                                    |
+| `openDelay`    | `number`                                                                                                                                     |             | Milisegundos que el puntero espera sobre el disparador antes de abrir. Por defecto, el token `--ui-hover-card-open-delay` (`700ms`).                        |
+| `closeDelay`   | `number`                                                                                                                                     |             | Milisegundos antes de cerrar cuando el puntero y el foco se han ido. Por defecto, el token `--ui-hover-card-close-delay` (`300ms`).                         |
+| `label`        | `string`                                                                                                                                     |             | Nombre accesible de la tarjeta: la pone como un grupo (`role="group"`) con ese `aria-label`. Sin él, no tiene rol.                                          |
+| `surface`      | `string`                                                                                                                                     |             | Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`) en lugar de la superficie elevada de la tarjeta; véase `UIPopover`. |
+| `class`        | `string`                                                                                                                                     |             | Clases del contenido, el elemento con `popover`; equivale a `ui.base`.                                                                                      |
+| `triggerClass` | `string`                                                                                                                                     |             | Clases del `<button>` disparador que pinta Meeko; se suman a `ui.trigger`.                                                                                  |
+| `triggerId`    | `string`                                                                                                                                     |             | `id` del disparador; por defecto, uno de `useId`. Con el snippet `anchor`, el `id` que lleva.                                                               |
+| `model`        | `boolean`                                                                                                                                    | `false`     | Modelo: enlaza una señal con `model`.                                                                                                                       |
+| `ui`           | `{ base?, trigger? }`                                                                                                                        |             | Clases adicionales de cada slot: `base`, `trigger`.                                                                                                         |
+
+Snippets: `default`, `trigger`, `anchor(trigger)`. Eventos: `toggle(event)`.
+
 ### Props de UIIconButton
 
 | Prop         | Tipo                                                                                                                                         | Por defecto | Descripción                                                                                                                                                                                                                               |
@@ -2542,6 +2593,25 @@ Snippets: `default`. Eventos: `click(event)`.
 | `atributos` | `HTML`                                                     |             | Los demás atributos, como `lang` o `dir`, llegan a la raíz.                                 |
 
 Snippets: `default`, `start`, `end`, `top`, `bottom`.
+
+### Props de UIInputOTP
+
+| Prop          | Tipo                                                            | Por defecto | Descripción                                                                                                                                                                                                             |
+| ------------- | --------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pattern`     | `string`                                                        |             | Expresión regular de un solo carácter del código (`[A-Z0-9]`), que sustituye a la de `type`. También es el `pattern` nativo del campo: `length` caracteres que la cumplen. Si no es una expresión válida se usa `type`. |
+| `class`       | `string`                                                        |             | Clases adicionales del elemento raíz; equivale a `ui.base`.                                                                                                                                                             |
+| `invalid`     | `boolean`                                                       |             | Marca el código como inválido: `aria-invalid` y los bordes de peligro.                                                                                                                                                  |
+| `type`        | `numeric \| alphanumeric`                                       |             | De qué se compone el código: `numeric` (cifras, con el teclado numérico) o `alphanumeric` (letras y cifras); `"numeric"` por defecto. Lo que no encaja se descarta al escribir y al pegar.                              |
+| `size`        | `sm \| md \| lg`                                                |             | Tamaño de las casillas: `sm`, `md` o `lg`, sobre las alturas de control; `"md"` por defecto.                                                                                                                            |
+| `length`      | `number`                                                        |             | Número de casillas del código; `6` por defecto, o la suma de `groups` si sólo se da ésta.                                                                                                                               |
+| `model:value` | `string`                                                        | ``          | Modelo: enlaza una señal con `model:value`.                                                                                                                                                                             |
+| `ui`          | `{ base?, groups?, group?, separator?, slot?, caret?, input? }` |             | Clases adicionales de cada slot: `base`, `groups`, `group`, `separator`, `slot`, `caret`, `input`.                                                                                                                      |
+| `describedBy` | `string`                                                        |             | Identificadores de los mensajes de ayuda (`aria-describedby`).                                                                                                                                                          |
+| `field`       | `UIFormField<string>`                                           |             | El campo de `useForm` (`form.field('x')`): su señal sustituye al modelo, y da el `id`, el `name`, `aria-invalid` y `aria-describedby` que no lleguen por props.                                                         |
+| `groups`      | `readonly number[]`                                             |             | Tamaños de los grupos de casillas, con una línea entre ellos (`[3, 3]` para `123–456`). Lo que la lista no cubre forma un último grupo; sin ella, un solo grupo.                                                        |
+| `atributos`   | `HTML`                                                          |             | Los demás atributos, como `lang` o `dir`, llegan a la raíz.                                                                                                                                                             |
+
+Eventos: `complete(value)`.
 
 ### Props de UIItem
 
@@ -2714,6 +2784,19 @@ Snippets: `tools`.
 
 Snippets: `default`, `trigger`, `anchor(trigger)`, `item(item)`. Eventos: `select(item)`.
 
+### Props de UIMenubar
+
+| Prop            | Tipo                                                                                                                                           | Por defecto | Descripción                                                                                                                                                                               |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `menus`         | `readonly UIMenubarMenu[]`                                                                                                                     |             | Obligatoria. Los menús de la barra, en orden.                                                                                                                                             |
+| `label`         | `string`                                                                                                                                       |             | `aria-label` de la barra; por defecto el texto `menubar.label` de los mensajes («Menú de la aplicación»).                                                                                 |
+| `class`         | `string`                                                                                                                                       |             | Clases adicionales de la barra; equivale a `ui.base`.                                                                                                                                     |
+| `model:checked` | `MenubarChecked`                                                                                                                               | `{}`        | Modelo: enlaza una señal con `model:checked`.                                                                                                                                             |
+| `model:radio`   | `MenubarRadio`                                                                                                                                 | `{}`        | Modelo: enlaza una señal con `model:radio`.                                                                                                                                               |
+| `ui`            | `{ base?, wrapper?, trigger?, menu?, submenu?, item?, icon?, label?, shortcut?, separator?, group?, groupLabel?, indicator?, dot?, chevron? }` |             | Clases adicionales de cada slot: `base`, `wrapper`, `trigger`, `menu`, `submenu`, `item`, `icon`, `label`, `shortcut`, `separator`, `group`, `groupLabel`, `indicator`, `dot`, `chevron`. |
+
+Eventos: `select(item)`.
+
 ### Props de UIModal
 
 | Prop              | Tipo                                                                | Por defecto | Descripción                                                                                                                                                                                                                                                                                                                |
@@ -2731,6 +2814,21 @@ Snippets: `default`, `trigger`, `anchor(trigger)`, `item(item)`. Eventos: `selec
 | `ui`              | `{ base?, heading?, title?, description?, close?, body?, footer? }` |             | Clases adicionales de cada slot: `base`, `heading`, `title`, `description`, `close`, `body`, `footer`.                                                                                                                                                                                                                     |
 
 Snippets: `default`, `footer`. Eventos: `dismiss(reason)`.
+
+### Props de UINavigationMenu
+
+| Prop          | Tipo                                                                                                     | Por defecto | Descripción                                                                                                                                      |
+| ------------- | -------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `items`       | `readonly UINavigationMenuItem[]`                                                                        |             | Obligatoria. Los elementos de la barra: enlaces y paneles, en orden.                                                                             |
+| `label`       | `string`                                                                                                 |             | `aria-label` de la navegación; por defecto el texto `navigationMenu.label` de los mensajes («Navegación principal»).                             |
+| `current`     | `string`                                                                                                 |             | Ruta actual, para marcar con `aria-current="page"` los enlaces con `href` que coinciden con ella. Los de `to` siguen a la ruta activa.           |
+| `openOnHover` | `boolean`                                                                                                |             | Abre el panel al señalar su botón con el ratón, tras `delay`, y lo cierra al salir, tras `closeDelay`, si no se pulsó.                           |
+| `delay`       | `number`                                                                                                 |             | Milisegundos que espera `openOnHover` antes de abrir; `150` por defecto.                                                                         |
+| `closeDelay`  | `number`                                                                                                 |             | Milisegundos que espera `openOnHover` antes de cerrar, para cruzar el hueco hasta el panel; `200` por defecto.                                   |
+| `class`       | `string`                                                                                                 |             | Clases adicionales del `<nav>`; equivale a `ui.base`. Con `<UIHeader>`, `max-tablet:hidden` la oculta en una pantalla estrecha.                  |
+| `ui`          | `{ base?, list?, item?, link?, trigger?, chevron?, panel?, grid?, entry?, icon?, title?, description? }` |             | Clases adicionales de cada slot: `base`, `list`, `item`, `link`, `trigger`, `chevron`, `panel`, `grid`, `entry`, `icon`, `title`, `description`. |
+
+Snippets: `panel(item)`.
 
 ### Props de UINavigationTabs
 
@@ -2869,6 +2967,23 @@ Snippets: `default`.
 | `model`     | `string`                                        | ``          | Modelo: enlaza una señal con `model`.                                                                                                                                                 |
 | `ui`        | `{ base?, legend?, options?, option?, input? }` |             | Clases adicionales de cada slot: `base`, `legend`, `options`, `option`, `input`.                                                                                                      |
 | `atributos` | `HTML`                                          |             | Los demás atributos, como `lang` o `dir`, llegan a la raíz.                                                                                                                           |
+
+### Props de UIResizable
+
+| Prop          | Tipo                                | Por defecto | Descripción                                                                                                                                                                                                    |
+| ------------- | ----------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `panels`      | `readonly UIResizablePanel[]`       |             | Obligatoria. Los paneles, en orden. Con uno solo no hay separadores.                                                                                                                                           |
+| `orientation` | `horizontal \| vertical`            |             | Disposición: `horizontal` (por defecto), los paneles uno al lado de otro con separadores verticales, o `vertical`, uno encima de otro. Es la dirección en la que se reparten los paneles, no la del separador. |
+| `step`        | `number`                            |             | Cuánto mueve el separador cada flecha, en porcentaje; `5` por defecto.                                                                                                                                         |
+| `storageKey`  | `string`                            |             | Clave de `localStorage` donde se guardan los tamaños al soltar el separador o usar el teclado, y de donde se leen al hidratar. Un valor que no encaja con los paneles se ignora.                               |
+| `grip`        | `boolean`                           |             | Dibuja una pastilla en el centro de cada separador, para que se vea que se puede arrastrar.                                                                                                                    |
+| `disabled`    | `boolean`                           |             | Los separadores no se pueden arrastrar ni enfocar.                                                                                                                                                             |
+| `class`       | `string`                            |             | Clases adicionales del elemento raíz; equivale a `ui.base`.                                                                                                                                                    |
+| `model:sizes` | `readonly number[] \| undefined`    | `undefined` | Modelo: enlaza una señal con `model:sizes`.                                                                                                                                                                    |
+| `ui`          | `{ base?, panel?, handle?, grip? }` |             | Clases adicionales de cada slot: `base`, `panel`, `handle`, `grip`.                                                                                                                                            |
+| `atributos`   | `HTML`                              |             | Los demás atributos, como `lang` o `dir`, llegan a la raíz.                                                                                                                                                    |
+
+Snippets: `panel(panel, size)`, `<key>(panel, size)`. Eventos: `change(sizes)`.
 
 ### Props de UIScrollArea
 
@@ -3041,7 +3156,7 @@ Snippets: `label`, `value`, `detail`.
 | `caption`     | `string`                                                                                         |             | Nombre visible y accesible de la tabla.                                                                                                                                                                                                                      |
 | `class`       | `string`                                                                                         |             | Clases adicionales de la `<table>`; las del contenedor que la desplaza van en `ui.base`.                                                                                                                                                                     |
 | `rows`        | `readonly T[]`                                                                                   |             | Obligatoria. Filas de datos.                                                                                                                                                                                                                                 |
-| `layout`      | `native \| grid`                                                                                 | `native`    | Layout nativo o subgrid progresivo.                                                                                                                                                                                                                          |
+| `layout`      | `grid \| native`                                                                                 | `native`    | Layout nativo o subgrid progresivo.                                                                                                                                                                                                                          |
 | `ui`          | `{ base?, table?, caption?, section?, row?, bodyRow?, headerCell?, cell?, empty?, footerCell? }` |             | Clases adicionales de cada slot: `base`, `table`, `caption`, `section`, `row`, `bodyRow`, `headerCell`, `cell`, `empty`, `footerCell`.                                                                                                                       |
 | `density`     | `compact \| normal \| comfortable`                                                               |             | Densidad de celdas.                                                                                                                                                                                                                                          |
 | `surface`     | `string`                                                                                         |             | Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): la tabla es un sólido de ese color, con el texto que más contraste le da. Sustituye a la superficie neutra. Va en `--ui-surface-source`, con la clase `ui-surface`. |

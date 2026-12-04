@@ -1,0 +1,58 @@
+{
+	"navigationMenu": {
+		"title": "NavigationMenu",
+		"description": "Main navigation of a site with links and dropdown panels, the WAI-ARIA disclosure navigation pattern.",
+		"intro": "<code>UINavigationMenu</code> is the main navigation of a site: a <code><nav></code> with a list of links, and those with a panel are a <code><button aria-expanded aria-controls></code> that shows it: a mega menu with titles and descriptions. It is not a <code>role=\"menu\"</code>: it is the <em>disclosure navigation</em> pattern, where <kbd>Tab</kbd> goes through the links and each button opens or closes its panel. For the commands of an application, with shortcuts and checkboxes, there is <menubar>UIMenubar</menubar>, and for the actions of a row or a button, <menu>UIMenu</menu>.",
+		"demo": {
+			"label": "Demo navigation",
+			"home": "Home",
+			"components": "Components",
+			"guides": "Guides",
+			"button": "Actions with variants, sizes and loading.",
+			"menu": "Action menu with full keyboard support.",
+			"menubar": "The menubar of an application.",
+			"navigationMenu": "This navigation, with panels.",
+			"installation": "Installation",
+			"installationText": "Add UI to a Meeko application.",
+			"theming": "Theming",
+			"themingText": "Tokens, colors and dark mode."
+		},
+		"panels": {
+			"title": "Links and panels",
+			"text": "Each element of <code>items</code> is a link of the first level (<code>href</code> or <code>to</code>, with <code>aria-current=\"page\"</code> on the one of the current page) or a panel: an element with its own <code>items</code>, without a destination, painted as a button with a chevron. The rows of a panel look like <item>UIItem</item>: the title is the link and stretches over the whole row, with an optional description and an icon. <code>columns</code> gives the panel 1, 2 or 3 columns, which on a narrow screen are always one. The button looks like the current page when its panel holds the link of the current page. A click opens the panel without JavaScript; with it, <kbd>↓</kbd> on the button opens it and takes the focus to its first link, <kbd>Esc</kbd> closes it and gives the focus back to the button, and clicking outside, choosing a link, changing the route or moving the focus to another element close it."
+		},
+		"hover": {
+			"title": "Open on hover",
+			"text": "With <code>openOnHover</code>, pointing at the button with the mouse opens the panel after <code>delay</code> milliseconds (150 by default) and leaving it, or the panel, closes it after <code>closeDelay</code> (200), the time to cross the gap between the two. A click on the button leaves it open. It does not affect the keyboard, touch or the click, which always work.",
+			"label": "Navigation that opens on hover"
+		},
+		"header": {
+			"title": "With UIHeader and on narrow screens",
+			"text": "A panel with three columns does not fit on a phone, so below <code>tablet</code> the bar is hidden and the menu of <header>UIHeader</header> takes over. Put <code>UINavigationMenu</code> in the <code>nav</code> snippet, with <code>class=\"max-tablet:hidden\"</code>, and pass the flat list of the same links to <code>items</code> of the header: the menu of the phone shows them, and the panels of the bar, which stay hidden, are out of the way. Shrinking the window of this example shows it.",
+			"label": "Demo header",
+			"menuLabel": "Header menu",
+			"nav": "Header navigation"
+		},
+		"snippet": {
+			"title": "A panel of your own",
+			"text": "The <code>panel</code> snippet replaces the grid of links of a panel with whatever content you want, such as a featured item or a form. It receives the element. The panel is still the <code>popover</code> anchored to the button, with its keyboard and its closing."
+		},
+		"item": {
+			"title": "Fields of an element",
+			"props": "Fields of an element (UINavigationMenuItem and UINavigationMenuEntry)",
+			"route": "route",
+			"label": "Required. Text of the link, of the button or of the title of the row.",
+			"href": "Destination of a link or of a row; to navigates with MeekoLink, with typed params and search. An element with items has no destination.",
+			"current": "Marks or unmarks the link as the current page, above the active route.",
+			"items": "The links of a panel. An element with items is a button.",
+			"columns": "Columns of the panel, on an element with items; on a narrow screen, one.",
+			"description": "A line of text under the title, on a row of a panel.",
+			"icon": "Decorative SVG stroke, on a 16 by 16 grid, at the start of a row of a panel."
+		},
+		"types": "The types <code>UINavigationMenuProps</code>, <code>UINavigationMenuItem</code>, <code>UINavigationMenuPanel</code>, <code>UINavigationMenuEntry</code> and <code>NavigationMenuSnippets</code> are exported from <code>@meekojs/ui/runtime</code>, and <code>ui.defaults.navigationMenu</code> accepts <code>class</code> and <code>ui</code>. The default accessible name of the navigation is the <code>navigationMenu.label</code> text of the messages.",
+		"a11y": {
+			"title": "Accessibility",
+			"text": "It is the WAI-ARIA <em>disclosure navigation</em> pattern, not a menu: a named <code><nav></code> that holds a list, links with <code>aria-current=\"page\"</code> and buttons with <code>aria-expanded</code> (which follows opening and closing) and <code>aria-controls</code>, without <code>aria-haspopup</code>. The buttons and the links of the panels enter the <kbd>Tab</kbd> order like any link: an open panel comes right after its button. The panel is a native <code>popover</code>, so it closes with <kbd>Esc</kbd> and on a click outside even if the script has not loaded, and the links of the first level always work."
+		}
+	}
+}

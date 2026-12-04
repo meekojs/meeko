@@ -1,0 +1,48 @@
+{
+	"contextMenu": {
+		"title": "ContextMenu",
+		"description": "Menu that opens with a right click on an area.",
+		"intro": "The list of <menu>UIMenu</menu> (the same <code>items</code>, groups, separators, shortcuts, <code>role=\"menu\"</code> and keyboard) opened over an area with a right click, the <code>contextmenu</code> event, or with the Menu key or <kbd>Shift</kbd>+<kbd>F10</kbd>. It appears at the pointer, in the top layer of <popover>UIPopover</popover>, and moves if it does not fit in the window. It is a shortcut: the area stays usable without the menu.",
+		"usage": {
+			"title": "An area with a menu",
+			"intro": "The loose content is the area and <code>items</code> is the menu. A right click inside it opens it with its corner at the pointer; with the keyboard, <kbd>Shift</kbd>+<kbd>F10</kbd> or the Menu key open it under the focused element. Choosing an item closes it and emits <code>select</code>, and <kbd>Esc</kbd> closes it and returns the focus to where it was. Items with <code>shortcut</code> show the keys with <code>UIKbd</code>.",
+			"label": "File actions",
+			"zone": "Right-click here, or focus the area and press Shift+F10.",
+			"none": "No action yet.",
+			"chosen": "Chosen: {label}.",
+			"rename": "Rename",
+			"duplicate": "Duplicate",
+			"seeMenu": "See Menu",
+			"archive": "Archive",
+			"delete": "Delete"
+		},
+		"row": {
+			"title": "The same actions elsewhere",
+			"intro": "A context menu cannot be the only way to an action: some browsers and devices do not open it, and someone who does not use a mouse or does not know the shortcut will not find it. Give the row the same model of <code>items</code> in a visible <menu>UIMenu</menu>, as here.",
+			"hint": "Right-click the row, or use its action menu.",
+			"none": "No row touched.",
+			"report": "Quarterly report",
+			"budget": "2027 budget",
+			"actionsOf": "Actions for {name}",
+			"open": "Open",
+			"download": "Download",
+			"delete": "Delete",
+			"opened": "Opened: {name}.",
+			"downloaded": "Downloaded: {name}.",
+			"deleted": "Deleted: {name}."
+		},
+		"keyboard": {
+			"title": "Keyboard and position",
+			"intro": "A right click inside a text field of the area keeps the browser menu, which has paste and spelling. With the Menu key or <kbd>Shift</kbd>+<kbd>F10</kbd> the menu opens under the focused element, or near the corner of the area if it is large, and the focus enters its first item. The arrows move through the items, <kbd>Home</kbd> and <kbd>End</kbd> go to the ends, a letter jumps to the item that starts with it, <kbd>Tab</kbd> leaves and <kbd>Esc</kbd> closes. <code>focusable</code> puts the area in the tab order, to reach the menu even if its content has nothing focusable; <code>disabled</code> leaves the browser menu. If it does not fit to the right or below the pointer, it opens on the other side, also at the corner of the window."
+		},
+		"snippets": {
+			"title": "Snippets and control from code",
+			"intro": "It accepts the <code>default</code> (the area) and <code>item(item)</code> (the inside of each item of <code>items</code>) snippets. <code>model</code> opens and closes the menu from outside, and through a <code>ref:</code> it exposes <code>openAt(x, y)</code>, which opens it at window coordinates, and <code>close()</code>. The <code>UIContextMenuProps</code>, <code>ContextMenuSnippets</code> and <code>ContextMenuExposed</code> types are exported from <code>@meekojs/ui/runtime</code>, and <code>ui.defaults.contextMenu</code> accepts <code>class</code> and <code>ui</code> (<code>base</code>, <code>anchor</code> and <code>menu</code>)."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"intro": "The menu is a shortcut, not the only way: <strong>every action must also exist elsewhere</strong>, such as a row menu, a button or a toolbar. A long press does not open it in every browser (on iOS it does not) and someone who does not use a pointer may not know the Menu key or <kbd>Shift</kbd>+<kbd>F10</kbd>. That is why the area changes nothing of what is inside, which keeps working as it is.",
+			"focus": "The list has <code>role=\"menu\"</code> and is named by <code>label</code> (“Context menu” by default, in the language of the document). The focus enters the menu when it opens, and when it closes with <kbd>Esc</kbd> or by choosing an item it returns to the element that had it in the area, or to the area if it is focusable. Disabled items are announced but cannot be chosen."
+		}
+	}
+}

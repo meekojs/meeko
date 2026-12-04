@@ -1,0 +1,172 @@
+<script lang="ts">
+	// <UIContextMenu>: the list of <UIMenu> opened by the `contextmenu` event of a zone, or by the Menu key and
+	// Shift+F10, in the place of the pointer. It is a <UIMenu> whose trigger, the `anchor` snippet of <UIPopover>, is a
+	// box without size that this script moves to the coordinates: the native popover layer, the anchor positioning
+	// that flips the list when it does not fit, the keys of a menu, the closing on choosing and the model are the ones of
+	// <UIMenu>, and nothing of it is repeated here. What is here is how it opens and where the focus goes back to.
+	import { computed, effect, onMounted, untrack, useId } from '@meekojs/meeko'
+
+	import type { UIMenuItem } from '../Menu/types'
+	import type { ContextMenuSnippets, UIContextMenuProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { uiMessages } from '../../utils/messages'
+	import * as Icon from '../internal/Icon.meeko'
+	import * as Kbd from '../Kbd/Index.meeko'
+	import * as Menu from '../Menu/Index.meeko'
+	import { menuTheme } from '../Menu/theme'
+	import { contextMenuTheme } from './theme'
+
+	const props = defineProps<UIContextMenuProps>()
+
+	const theme = uiTheme('contextMenu', () => props)
+
+	const emit = defineEmits<{ select: [item: UIMenuItem] }>()
+
+	const open = defineModel<boolean>({ default: false })
+
+	const snippets = defineSnippets<ContextMenuSnippets>()
+
+	const text = uiMessages().contextMenu
+
+	const classes = computed(() => contextMenuTheme({ focusable: props.focusable === true }))
+	const itemClasses = menuTheme()
+
+	const zone = useElementRef('zone')
+
+	const anchorId = `${useId()}-point`
+
+	/** Where the focus goes when the menu closes: what had it in the zone, or the zone. */
+	let returnTo: HTMLElement | null = null
+	/** A text field keeps the menu of the browser: it has the paste and the spelling. */
+	const editable = 'input,textarea,select,[contenteditable]:not([contenteditable=false])'
+
+	/** The shortcut of an item as the keys of a <UIKbd>: `Ctrl+Shift+K` is three. */
+	const keysOf = (shortcut: string): string[] => shortcut.split('+').map((key) => key.trim())
+
+	/** Puts the anchor on the coordinates of the window, whatever transforms its ancestors have. */
+	function place(x: number, y: number): void {
+		const point = zone.value?.ownerDocument.getElementById(anchorId)
+		if (!point) return
+		point.style.setProperty('left', `${x}px`)
+		point.style.setProperty('top', `${y}px`)
+		// A `position: fixed` inside a transformed ancestor is relative to it: move it by what it is off.
+		const box = point.getBoundingClientRect()
+		if (box.left !== x) point.style.setProperty('left', `${x + (x - box.left)}px`)
+		if (box.top !== y) point.style.setProperty('top', `${y + (y - box.top)}px`)
+	}
+
+	function openAt(x: number, y: number): void {
+		const element = zone.value
+		if (!element || props.disabled) return
+		if (!open.value) {
+			const active = element.ownerDocument.activeElement
+			returnTo = active instanceof HTMLElement && element.contains(active) ? active : element
+		}
+		place(x, y)
+		open.value = true
+	}
+
+	function close(): void {
+		open.value = false
+	}
+
+	/** The right click, and the keys that the browser turns into it: the menu goes where the pointer is. */
+	function onContextMenu(event: MouseEvent): void {
+		if (props.disabled || event.defaultPrevented || (event.target as Element).closest?.(editable)) return
+		event.preventDefault()
+		openAt(event.clientX, event.clientY)
+	}
+
+	/** The Menu key and Shift+F10: the menu goes to the element that has the focus, where there is no pointer. */
+	function onKeydown(event: KeyboardEvent): void {
+		const keyboard = event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey)
+		const target = event.target as Element
+		if (!keyboard || props.disabled || event.defaultPrevented || target.closest?.(editable)) return
+		event.preventDefault()
+		const box = target.getBoundingClientRect()
+		// A small element has the menu under it, a large one (the zone) near its corner.
+		if (box.height <= 64) openAt(box.left, box.bottom)
+		else openAt(box.left + 16, box.top + 16)
+	}
+
+	// The list is not inside the zone, and the menu of the browser would open over it: a right click on it does nothing.
+	onMounted(() => {
+		const element = zone.value
+		if (!element) return () => {}
+		const document = element.ownerDocument
+		let wasOpen = untrack(() => open.value)
+		const stop = effect(() => {
+			const now = open.value
+			untrack(() => {
+				// The popover gives the focus back to what had it, and nothing had it when the click was on the zone.
+				const active = document.activeElement
+				if (wasOpen && !now && (!active || active === document.body)) returnTo?.focus({ preventScroll: true })
+				wasOpen = now
+			})
+		})
+		const silence = (event: Event): void => {
+			const menuId = document.getElementById(anchorId)?.getAttribute('data-menu')
+			if (menuId && (event.target as Element).closest?.(`[id="${menuId}"]`)) event.preventDefault()
+		}
+		document.addEventListener('contextmenu', silence, true)
+		return () => {
+			stop()
+			document.removeEventListener('contextmenu', silence, true)
+		}
+	})
+
+	defineExpose({ openAt, close })
+</script>
+
+<template><div
+		ref:zone
+		bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
+		bind:tabindex="props.focusable ? '0' : undefined"
+		bind:data-open="open.value ? 'true' : undefined"
+		on:contextmenu="(event) => onContextMenu(event)"
+		on:keydown="(event) => onKeydown(event)"
+		><render snippet="snippets.default" /></div
+	><Menu
+		placement="bottom-start"
+		model="open"
+		bind:offset="0"
+		bind:triggerId="anchorId"
+		bind:label="props.label ?? text.label"
+		bind:items="props.items"
+		bind:surface="props.surface"
+		bind:class="classes.value.menu({ class: theme.ui.menu })"
+		on:select="(item) => emit('select', item)"
+	>
+		<snippet
+			name="anchor"
+			params="trigger"
+		>
+			<span
+				aria-hidden="true"
+				bind:id="trigger.id"
+				bind:data-menu="trigger['aria-controls']"
+				bind:class="classes.value.anchor({ class: theme.ui.anchor })"
+			/>
+		</snippet>
+		<snippet
+			name="item"
+			params="item"
+		>
+			<render
+				if:when="snippets.item"
+				snippet="snippets.item"
+				args="item"
+			/><template if:when="!snippets.item"
+				><Icon
+					if:when="item.icon"
+					bind:path="item.icon ?? ''"
+					bind:class="itemClasses.icon()" /><span bind:class="itemClasses.label()">{item.label}</span
+				><Kbd
+					if:when="item.shortcut"
+					size="sm"
+					class="ms-4"
+					bind:keys="keysOf(item.shortcut ?? '')"
+			/></template>
+		</snippet>
+	</Menu></template>

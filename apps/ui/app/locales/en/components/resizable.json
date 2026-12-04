@@ -1,0 +1,40 @@
+{
+	"resizable": {
+		"title": "Resizable",
+		"description": "Panels that are resized by dragging the separators, or with the keyboard.",
+		"intro": "Panels laid out in a CSS grid, with a separator between each pair that is dragged with the pointer (mouse, pen or finger) or moved with the keyboard. It follows the WAI-ARIA <em>window splitter</em> pattern, and without JavaScript the panels show with their default sizes.",
+		"types": "The types <code>UIResizableProps</code>, <code>UIResizablePanel</code> and <code>ResizableSnippets</code> are exported from <code>@meekojs/ui/runtime</code>, and the <code>resizableTheme</code> recipe from <code>@meekojs/ui/theme</code>; <code>ui</code> adds classes to its slots: <code>base</code>, <code>panel</code>, <code>handle</code> and <code>grip</code>.",
+		"usage": {
+			"title": "Usage",
+			"text": "<code>panels</code> are the panels, in order: each with an <code>id</code> (the name of its snippet, <code>panel-</code> followed by its <code>id</code>), a <code>defaultSize</code> as a percentage and, if needed, <code>minSize</code> and <code>maxSize</code>. The <code>model:sizes</code> model is the list of sizes in the same order. A separator moves only the pair of panels it touches. The group needs a height: give it one with a class. <kbd>←</kbd> and <kbd>→</kbd> move it by <code>step</code>, and <kbd>Home</kbd> and <kbd>End</kbd> go to the limits of the panel.",
+			"status": "Sizes: {sizes}."
+		},
+		"collapsible": {
+			"title": "Several panels and folding",
+			"text": "With three panels there are two separators, each with its own pair. A <code>collapsible</code> panel (like «Files» in the first example) folds completely when its separator is dragged under half of its <code>minSize</code>, or when <kbd>Enter</kbd> is pressed on it; <kbd>Enter</kbd> again opens it to the size it had. A folded panel is <code>inert</code>."
+		},
+		"vertical": {
+			"title": "Vertical",
+			"text": "<code>orientation=\"vertical\"</code> stacks the panels; the separators are horizontal and move with <kbd>↑</kbd> and <kbd>↓</kbd>. <code>grip</code> draws a pill in the center of each separator. The group needs a height, from its class or from its container."
+		},
+		"storage": {
+			"title": "Remembering the sizes",
+			"text": "With <code>storageKey</code> the sizes are saved in <code>localStorage</code> when the separator is released or the keyboard is used, and restored when hydrating. The server cannot see <code>localStorage</code>, so what arrives first is the default size: if the saved one is different, the layout jumps once when hydrating. If it matters, keep the sizes in a cookie or on the server and pass them through <code>model:sizes</code>, which the server already knows. Try moving the separator and reloading the page."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "Each separator is a focusable <code>role=\"separator\"</code> with <code>aria-valuenow</code>, <code>aria-valuemin</code>, <code>aria-valuemax</code> and <code>aria-controls</code> (the two panels it moves), and <code>aria-orientation</code> is the one of the separator, not of the group. Its name is «Resize» followed by the <code>label</code> of the panel (or its <code>id</code>), and it is translated with the <code>resizable.resize</code> message. The drag area is larger than the visible line, the focused and the dragged separator stand out with the accent color, and folded panels leave the tab order."
+		},
+		"demo": {
+			"files": "Files",
+			"editor": "Editor",
+			"menu": "Menu",
+			"content": "Content",
+			"details": "Details",
+			"top": "Top",
+			"bottom": "Bottom",
+			"left": "Left",
+			"right": "Right"
+		}
+	}
+}
