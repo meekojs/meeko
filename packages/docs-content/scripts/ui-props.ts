@@ -27,7 +27,8 @@ const guides = Object.entries(uiApiGuides).filter(([locale, guide]) => {
 	return true
 })
 if (guides.length) {
-	execFileSync('pnpm', ['exec', 'prettier', '--write', ...guides.map(([, guide]) => guide)], { cwd: root, stdio: 'ignore' })
+	// On Windows pnpm is pnpm.cmd, which only a shell finds.
+	execFileSync('pnpm', ['exec', 'prettier', '--write', ...guides.map(([, guide]) => guide)], { cwd: root, shell: process.platform === 'win32', stdio: 'ignore' })
 	console.log(`${guides.map(([, guide]) => guide).join(', ')}: referencia de props regenerada`)
 }
 if (missing.length) console.warn(`Sin traducción en ${uiPropsTranslationsPath} (se muestra en español): ${missing.length} props`)

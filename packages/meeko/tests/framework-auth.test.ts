@@ -744,6 +744,16 @@ async function until(check: () => boolean, label: string): Promise<void> {
 	assert.fail(`timed out waiting for ${label}`)
 }
 
+/**
+ * Waits until `tab`, told by another tab that the user changed, loads its route data again. That
+ * reload is an `invalidateAll()` batch of the process-wide registry that every tab shares: a test
+ * that ended before it ran would leave it to refresh the tab of the next test, whose exact list of
+ * requests would then carry an extra `GET /` (on Windows, where the timers coarsen, it did).
+ */
+async function untilRouteData(tab: Tab): Promise<void> {
+	await until(() => tab.requests.includes(`GET ${new URL(tab.browser.location.href).pathname}`), "the other tab's route data")
+}
+
 test('hydration renders the server state, and logout updates every tab before the document loads again', { timeout: 60_000 }, async () => {
 	const { app } = await serve({ auth: { user: (context: RequestContext) => (context.session.current ? { name: 'ada' } : null) } })
 	try {
@@ -782,7 +792,7 @@ test('hydration renders the server state, and logout updates every tab before th
 		// The other tab hides the user at once, then confirms with the server and reloads its route data.
 		await until(() => second.text('who') === 'out', 'the other tab')
 		await until(() => second.requests.includes('GET /_meeko/session'), "the other tab's confirmation")
-		await until(() => second.requests.includes('GET /'), "the other tab's route data")
+		await untilRouteData(second)
 		await until(() => second.browser.document.querySelector('meta[name="meeko-csrf-token"]') === null, "the other tab's token")
 		assert.deepEqual(second.reloads, [])
 		assert.deepEqual([...first.errors, ...second.errors], [])
@@ -809,6 +819,7 @@ test('a login through the API rotates the CSRF token: the tab reads the session 
 		assert.equal(first.requests.filter((request) => request === 'GET /_meeko/session').length, 1)
 		assert.equal(first.text('token'), response.headers.get('x-meeko-csrf-token'))
 		await until(() => second.text('who') === 'in:ada', 'the other tab')
+		await untilRouteData(second)
 		// The other tab also has the new token for its next mutation.
 		assert.equal(second.browser.document.querySelector('meta[name="meeko-csrf-token"]')?.getAttribute('content'), response.headers.get('x-meeko-csrf-token'))
 		assert.deepEqual(second.reloads, [])
@@ -1387,6 +1398,7 @@ test('logout({ everywhere: true }) ends every session of the user and the other 
 		// The other tab of this browser hides the user, confirms with the server and drops its token.
 		await until(() => second.text('who') === 'out', 'the other tab')
 		await until(() => second.requests.includes('GET /_meeko/session'), "the other tab's confirmation")
+		await untilRouteData(second)
 		await until(() => second.browser.document.querySelector('meta[name="meeko-csrf-token"]') === null, "the other tab's token")
 		assert.deepEqual(second.reloads, [])
 		assert.deepEqual([...first.errors, ...second.errors], [])
@@ -1483,6 +1495,7 @@ test("sessions() lists the devices and revokeSession() revokes them: another use
 		assert.equal(first.text('token'), '-')
 		assert.equal(jar.has('meeko.sid'), false)
 		await until(() => second.text('who') === 'out', 'the other tab')
+		await untilRouteData(second)
 		assert.deepEqual([...first.errors, ...second.errors], [])
 	} finally {
 		closeTabs()

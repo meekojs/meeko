@@ -137,7 +137,7 @@ test('client_secret_post sends the secret in the body; a public client sends onl
 	assert.equal(tokenRequest.body?.get('client_id'), 'client-1')
 	assert.equal(tokenRequest.body?.get('client_secret'), 'secret 1:+/')
 
-	const publicIdp = await FakeProvider.create({ clientSecret: undefined })
+	const publicIdp = await FakeProvider.create()
 	publicIdp.clientSecret = undefined
 	const result = await signIn(createOAuthClient({ providers: { idp: oidc({ issuer: publicIdp.issuer, clientId: 'client-1' }) }, fetch: publicIdp.fetch }), publicIdp)
 	assert.equal(result.profile.subject, 'user-1')
@@ -205,7 +205,7 @@ test('an unreadable transaction cookie is rejected and deleted', async () => {
 	// An OIDC transaction without its nonce is not one this client wrote.
 	const again = await startLogin(oauth)
 	const againCallback = await idp.authorize(again.authorizationUrl)
-	const [[againName, againValue]] = [...again.jar.cookies]
+	const [againName, againValue] = [...again.jar.cookies][0]!
 	again.jar.cookies.set(againName!, encodeTransaction({ ...decodeTransaction(againValue!)!, nonce: undefined }))
 	await rejectsWith(finishLogin(oauth, againCallback, again.jar), 'OAUTH_TRANSACTION_INVALID')
 })
@@ -495,7 +495,7 @@ test('next is validated again at the callback, even from a well-formed cookie', 
 	const oauth = client(idp)
 	const started = await startLogin(oauth)
 	const callbackUrl = await idp.authorize(started.authorizationUrl)
-	const [[name, value]] = [...started.jar.cookies]
+	const [name, value] = [...started.jar.cookies][0]!
 	const transaction = decodeTransaction(value!)!
 	started.jar.cookies.set(name!, encodeTransaction({ ...transaction, next: 'https://evil.example' }))
 	const result = await finishLogin(oauth, callbackUrl, started.jar)
@@ -507,7 +507,7 @@ test('a cookie with another code_verifier cannot redeem the code', async () => {
 	const oauth = client(idp)
 	const started = await startLogin(oauth)
 	const callbackUrl = await idp.authorize(started.authorizationUrl)
-	const [[name, value]] = [...started.jar.cookies]
+	const [name, value] = [...started.jar.cookies][0]!
 	started.jar.cookies.set(name!, encodeTransaction({ ...decodeTransaction(value!)!, codeVerifier: 'v'.repeat(43) }))
 	const error = await rejectsWith(finishLogin(oauth, callbackUrl, started.jar), 'OAUTH_TOKEN_ERROR')
 	assert.equal(error.providerError, 'invalid_grant')

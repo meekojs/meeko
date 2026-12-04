@@ -117,8 +117,8 @@ test("{' '} writes a space where the template has none", async () => {
 		Glued: "<p><b>a</b>{' '}<i>b</i></p>",
 	})
 	assert.equal(html.Broken, '<p><b>a</b> <i>b</i></p>', 'on different lines two inline elements already have one')
-	assert.match(html.Forced, /^<p><b>a<\/b> +<i>b<\/i><\/p>$/)
-	assert.match(html.OwnLine, /^<p><b>a<\/b> +<i>b<\/i><\/p>$/)
+	assert.match(html.Forced!, /^<p><b>a<\/b> +<i>b<\/i><\/p>$/)
+	assert.match(html.OwnLine!, /^<p><b>a<\/b> +<i>b<\/i><\/p>$/)
 	assert.equal(html.Glued, '<p><b>a</b> <i>b</i></p>', 'on one line it is exactly one space')
 })
 
