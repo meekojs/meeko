@@ -17,17 +17,19 @@ test('the appearance playground hydrates, copies its recipe and follows the them
 
 	const ssr = await browser.newPage({ javaScriptEnabled: false, colorScheme: 'light' })
 	await ssr.goto(`${origin}/theming`)
-	assert.match(await ssr.getByRole('button', { name: 'Botón de ejemplo' }).getAttribute('class'), /\bbg-neutral-9\b/)
+	const ssrClass = await ssr.getByRole('button', { name: 'Botón de ejemplo' }).getAttribute('class')
+	assert.match(ssrClass, /(?:^|\s)tone-neutral(?:\s|$)/)
+	assert.match(ssrClass, /(?:^|\s)bg-tone-9(?:\s|$)/)
 	await ssr.close()
 
 	const page = await browser.newPage({ colorScheme: 'light', reducedMotion: 'reduce', permissions: ['clipboard-read', 'clipboard-write'], viewport: { width: 390, height: 844 } })
 	const errors = []
 	page.on('pageerror', (error) => errors.push(error.message))
 	const samples = [
-		['buttons', '[class~="bg-primary-9"]'],
-		['badges', '[class~="bg-info-9"]'],
-		['forms', '[class~="bg-primary-2"]'],
-		['cards', '[class~="bg-primary-2"]'],
+		['buttons', '[class~="tone-primary"][class~="bg-tone-9"]'],
+		['badges', '[class~="tone-info"][class~="bg-tone-9"]'],
+		['forms', '[class~="bg-tone-2"]'],
+		['cards', '[class~="tone-primary"][class~="bg-tone-2"]'],
 	]
 	for (const [route, selector] of samples) {
 		await page.goto(`${origin}/${route}`)
@@ -36,7 +38,7 @@ test('the appearance playground hydrates, copies its recipe and follows the them
 		assert.notEqual(background, 'rgba(0, 0, 0, 0)', `${route} paints the preview`)
 	}
 	await page.goto(`${origin}/forms`)
-	const fields = page.locator('#appearance ~ * input[class~="text-primary-11"]')
+	const fields = page.locator('#appearance ~ * input[class~="tone-primary"][class~="text-tone-11"]')
 	assert.equal(await fields.count(), 4)
 	for (const field of await fields.all()) {
 		const styles = await field.evaluate((element) => {
@@ -89,6 +91,7 @@ test('the appearance playground hydrates, copies its recipe and follows the them
 			'info',
 			'warning',
 			'danger',
+			'auto',
 		],
 	)
 	await color.selectOption('danger')

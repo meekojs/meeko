@@ -45,15 +45,17 @@ test('UICopyButton waits hidden without JavaScript, copies, announces the result
 	assert.equal(await status.textContent(), 'Copiado')
 	assert.match(await page.locator('#copy-button-status').textContent(), /Copias en este ejemplo: 1/)
 	const copiedColor = await text.evaluate((element) => globalThis.getComputedStyle(element).color)
-	const successText = await page.evaluate(() => {
+	// Unset, `--ui-copy-button-copied-color` is not declared: the text takes the text color of the success tone as its surface adapts it.
+	const successText = await text.evaluate((element) => {
 		const probe = globalThis.document.createElement('span')
-		probe.style.color = 'var(--ui-copy-button-copied-color)'
-		globalThis.document.body.append(probe)
+		probe.className = 'tone-success'
+		probe.style.color = 'var(--ui-tone-11)'
+		element.parentElement.append(probe)
 		const color = globalThis.getComputedStyle(probe).color
 		probe.remove()
 		return color
 	})
-	assert.equal(copiedColor, successText, 'the result takes its token')
+	assert.equal(copiedColor, successText, 'the result takes the text color of its tone')
 	assert.notEqual(copiedColor, idleColor)
 	// After the feedback time it goes back, and the region is empty again for the next announcement.
 	await page.waitForFunction(() => globalThis.document.getElementById('copy-button-text').dataset.copyState === 'idle', undefined, { timeout: 5000 })
@@ -76,8 +78,11 @@ test('UICopyButton waits hidden without JavaScript, copies, announces the result
 		globalThis.navigator.clipboard.writeText = () => Promise.reject(new Error('denied'))
 	})
 	await page.waitForFunction(() => globalThis.document.getElementById('copy-button-text').dataset.copyState === 'idle', undefined, { timeout: 5000 })
+	// An app can replace the color of the result with its own token on any element.
+	await text.evaluate((element) => element.style.setProperty('--ui-copy-button-failed-color', 'rgb(1, 2, 3)'))
 	await text.click()
 	await page.waitForFunction(() => globalThis.document.getElementById('copy-button-text').dataset.copyState === 'failed')
+	assert.equal(await text.evaluate((element) => globalThis.getComputedStyle(element).color), 'rgb(1, 2, 3)', 'the failure takes the token that the app sets')
 	assert.equal((await text.textContent()).trim(), 'No se pudo copiar')
 	assert.equal(await status.textContent(), 'No se pudo copiar')
 	assert.match(await page.locator('#copy-button-status').textContent(), /Copias en este ejemplo: 2/)

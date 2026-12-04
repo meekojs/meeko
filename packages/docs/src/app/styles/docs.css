@@ -47,6 +47,10 @@
 .docs-showcase > div > :is(h2, p) {
 	margin-block: 0;
 }
+/* A name of the API tables, such as a prop or a CSS variable, that a narrow column must not cut at its hyphens. */
+.docs-api-name {
+	white-space: nowrap;
+}
 .docs-stack {
 	display: grid;
 	gap: var(--ui-space-5);
