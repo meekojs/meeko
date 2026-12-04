@@ -195,6 +195,38 @@ test(`UIContextMenu in ${browserName}`, { timeout: 240_000 }, async (t) => {
 		}
 	})
 
+	await t.test('a right click right after choosing an item opens it again, before the browser reports the closing', async () => {
+		const { context, errors, tab } = await visit(browser, origin)
+		try {
+			await rightClickArea(tab, 400, 130)
+			await tab.locator('[role=menu]:popover-open').first().waitFor()
+			// The choice hides the list in a microtask, and the `toggle` event that tells the model comes a task later:
+			// the right click lands in between, once the list is hidden.
+			const hidden = await tab.evaluate(async () => {
+				const document = globalThis.document
+				const area = document.getElementById('area')
+				const menu = document.querySelector('[role=menu]')
+				const box = area.getBoundingClientRect()
+				menu.querySelector('[role=menuitem][data-value="copy"]').click()
+				await Promise.resolve()
+				const closed = !menu.matches(':popover-open')
+				area.dispatchEvent(new globalThis.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: box.left + 200, clientY: box.top + 60, button: 2 }))
+				return closed
+			})
+			assert.equal(hidden, true, 'the right click came after the list was hidden')
+			await tab.locator('#log', { hasText: 'select:Copiar' }).waitFor()
+			await sleep(150)
+			assert.equal(await menuOpen(tab), true, 'the second right click opened it')
+			assert.equal(await tab.locator('#open').textContent(), 'true', 'and the model knows')
+			await tab.keyboard.press('Escape')
+			await tab.locator('#open', { hasText: 'false' }).waitFor()
+			assert.equal(await menuOpen(tab), false)
+			assert.deepEqual(errors, [])
+		} finally {
+			await context.close()
+		}
+	})
+
 	await t.test('it is moved where it fits: at the edge of the window it opens to the other side', async () => {
 		const { context, errors, tab } = await visit(browser, origin)
 		try {
