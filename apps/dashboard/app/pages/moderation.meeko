@@ -58,6 +58,7 @@
 	const listLocale = signal<LocaleChoice | null>('all')
 	const reaches = (locale: ModerationLocale) => listLocale.value === 'all' || listLocale.value === null || locale === null || locale === listLocale.value
 	const rules = computed(() => (data.value?.rules ?? []).filter((rule) => reaches(rule.locale)))
+	const goneRules = computed(() => rules.value.filter((rule) => rule.gone).length)
 	const announcements = computed(() => (data.value?.announcements ?? []).filter((item) => reaches(item.locale)))
 
 	async function reload() {
@@ -590,6 +591,11 @@
 						bind:title="t('moderation.rule.notSaved')"
 						bind:failure="ruleFailure.value"
 					/>
+					<UIAlert
+						if:when="goneRules.value > 0"
+						color="warning"
+						bind:description="t('moderation.rule.goneSummary', { count: goneRules.value })"
+					/>
 					<UITable
 						rowKey="id"
 						bind:hideCaption="true"
@@ -606,8 +612,20 @@
 								if:when="column.key === 'path'"
 								class="dash-cell"
 							>
-								<strong>{row.title ?? t('moderation.rule.gone')}</strong>
+								<strong if:when="!row.gone">{row.title ?? row.path}</strong>
+								<UIBadge
+									if:when="row.gone"
+									color="danger"
+								>
+									{t('moderation.rule.gone')}
+								</UIBadge>
 								<code>{row.path}</code>
+								<span
+									if:when="row.gone"
+									class="dash-meta"
+								>
+									{row.suggestion ? t('moderation.rule.goneSuggestion', { path: row.suggestion }) : t('moderation.rule.goneHint')}
+								</span>
 							</span>
 							<DashLocaleTag
 								if:when="column.key === 'locale'"

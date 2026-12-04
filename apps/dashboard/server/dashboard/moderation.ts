@@ -39,12 +39,58 @@ export interface AnnouncementInput {
 
 const sites: readonly DocsSite[] = ['site', 'ui', 'i18n']
 
-const ruleRow = (rule: ModerationRule, titles: ReadonlyMap<string, string>): ModerationRuleRow => ({
+/**
+ * The pages of the `ui` web that used to group several components, by their old path, and the page
+ * that replaced each: one per component (`/components/<slug>`), or the index when a group split in
+ * several. Only a suggestion for the screen: no rule is rewritten.
+ */
+const renamedPages: Readonly<Record<string, string>> = {
+	'/app': '/components/app',
+	'/badges': '/components/badge',
+	'/buttons': '/components/button',
+	'/cards': '/components/card',
+	'/container': '/components/container',
+	'/editor': '/components/markdown-editor',
+	'/icons': '/components/icon',
+	'/links': '/components/link',
+	'/menu': '/components/menu',
+	'/modals': '/components/modal',
+	'/page': '/components/page',
+	'/popover': '/components/popover',
+	'/select': '/components/select',
+	'/tables': '/components/table',
+	'/theme-toggle': '/components/theme-toggle',
+	'/content': '/components',
+	'/controls': '/components',
+	'/feedback': '/components',
+	'/forms': '/components',
+	'/navigation': '/components',
+	'/overlays': '/components',
+}
+
+/**
+ * The page of `site` that replaces `path`, which the web no longer has: the one it was renamed to
+ * while the web has it, or `null` when there is no obvious one.
+ */
+export function suggestPage(site: DocsSite, path: string, known: ReadonlySet<string>): string | null {
+	if (site !== 'ui') return null
+	const next = renamedPages[path]
+	return next !== undefined && known.has(next) ? next : null
+}
+
+/**
+ * A rule as the screen shows it. `known` maps the pages the web has now to their titles: a rule
+ * whose path is not there is `gone` (the webs ignore it) and may carry the page that replaced it.
+ * Without `known` (a rule just deleted) nothing is judged.
+ */
+const ruleRow = (rule: ModerationRule, known: ReadonlyMap<string, string> | null): ModerationRuleRow => ({
 	id: rule.id,
 	site: rule.site,
 	locale: rule.locale,
 	path: rule.path,
-	title: titles.get(rule.path) ?? null,
+	title: known?.get(rule.path) ?? null,
+	gone: known !== null && !known.has(rule.path),
+	suggestion: known !== null && !known.has(rule.path) ? suggestPage(rule.site, rule.path, new Set(known.keys())) : null,
 	action: rule.action,
 	reason: rule.reason,
 	author: rule.author,
@@ -118,7 +164,7 @@ export async function saveRule(db: Database, input: RuleInput): Promise<Moderati
 
 /** Deletes a rule, while it has the version the screen read: the page shows again as its web has it. */
 export async function removeRule(db: Database, id: number, version: number): Promise<ModerationRuleRow> {
-	return ruleRow(await deleteModerationRule(db, id, { expectedVersion: version }), new Map())
+	return ruleRow(await deleteModerationRule(db, id, { expectedVersion: version }), null)
 }
 
 /** Creates an announcement, or replaces the one of `input.id` while it has `input.version`. */
