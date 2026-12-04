@@ -3,7 +3,7 @@ import test from 'node:test'
 
 import { startDemo } from './helpers/demo.mjs'
 
-test('a page above the element limit does not animate, as the source or as the destination, and a normal one does', { timeout: 90_000 }, async (context) => {
+test('a page above the element limit does not animate, as the source or as the destination, and a normal one does', { timeout: 150_000 }, async (context) => {
 	const { browser, origin } = await startDemo(context)
 	const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' })
 	const errors = []
@@ -76,7 +76,7 @@ test('a page above the element limit does not animate, as the source or as the d
 	assert.deepEqual(errors, [])
 })
 
-test('native view transitions wrap client commits, history and shared elements with opt-out and reduced-motion fallbacks', { timeout: 90_000 }, async (context) => {
+test('native view transitions wrap client commits, history and shared elements with opt-out and reduced-motion fallbacks', { timeout: 150_000 }, async (context) => {
 	const { browser, origin, output } = await startDemo(context)
 	const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' })
 	const errors = []

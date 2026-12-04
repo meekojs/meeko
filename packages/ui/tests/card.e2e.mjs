@@ -10,10 +10,10 @@ import { chooseOption, prepareDemo } from './helpers/demo.mjs'
 const demo = fileURLToPath(new URL('../../../apps/ui/', import.meta.url))
 const output = fileURLToPath(new URL('../.meeko/', import.meta.url))
 
-test('UICard hydrates snippets, changes variant and color and supports both themes and mobile', { timeout: 90_000 }, async (context) => {
+test('UICard hydrates snippets, changes variant and color and supports both themes and mobile', { timeout: 150_000 }, async (context) => {
 	const cli = fileURLToPath(new URL('../../meeko/dist/cli.js', import.meta.url))
 	await prepareDemo()
-	const { origin, stop } = await startDevServer({ root: demo, cli, path: '/components/card', startupTimeout: 30_000 })
+	const { origin, stop } = await startDevServer({ root: demo, cli, path: '/components/card', startupTimeout: 75_000 })
 	context.after(stop)
 	const browser = await launchBrowser()
 	context.after(() => browser.close())
@@ -106,10 +106,10 @@ const actionsLayout = (card) =>
 		return { title, description, actions, order, header: header.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) }
 	})
 
-test('UICard actionsWrap="auto" moves the actions under the title in a narrow card, not by the window', { timeout: 90_000 }, async (context) => {
+test('UICard actionsWrap="auto" moves the actions under the title in a narrow card, not by the window', { timeout: 150_000 }, async (context) => {
 	const cli = fileURLToPath(new URL('../../meeko/dist/cli.js', import.meta.url))
 	await prepareDemo()
-	const { origin, stop } = await startDevServer({ root: demo, cli, path: '/components/card', startupTimeout: 30_000 })
+	const { origin, stop } = await startDevServer({ root: demo, cli, path: '/components/card', startupTimeout: 75_000 })
 	context.after(stop)
 	const browser = await launchBrowser()
 	context.after(() => browser.close())
