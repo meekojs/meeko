@@ -170,7 +170,7 @@ La clave de cada módulo está tipada aunque `meeko.config.ts` no importe nada, 
 
 - **Tipos que genera el módulo.** Las declaraciones que un módulo escribe con `meeko.addTypeTemplate` (en `.meeko/types/modules/`, enlazadas por `.meeko/types/modules.d.ts`) también tipan `meeko.config.ts`, en `meeko check` y en el editor. Así un módulo puede tipar sus opciones con lo que descubre al ejecutarse: `@meekojs/icon` genera la unión de los nombres de icono disponibles y `icon: { include: ['lucide:chek'] }` es `TS2820` con la sugerencia `"lucide:check"`. `meeko check` ejecuta los módulos antes de comprobar la configuración, así que la unión está al día.
 
-Los módulos oficiales `@meekojs/ui`, `@meekojs/i18n` y `@meekojs/icon` (iconos de Iconify resueltos al compilar, con `<UIIcon>`; véase [su guía](https://ui.meekojs.com/icons)) se registran de esta forma.
+Los módulos oficiales `@meekojs/ui`, `@meekojs/i18n` y `@meekojs/icon` (iconos de Iconify resueltos al compilar, con `<UIIcon>`; véase [su guía](https://ui.meekojs.com/components/icon)) se registran de esta forma.
 
 Las formas de registro anteriores a `1.8` siguen funcionando durante `1.x` con el aviso `MEEK126`, que indica la cadena y la clave que las sustituyen; véase [Actualizar de 1.7 a 1.8](migration-1.8.md#módulos-por-su-nombre).
 

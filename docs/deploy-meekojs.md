@@ -308,7 +308,7 @@ curl -s https://meekojs.com/sitemap.xml | grep -c '<loc>https://meekojs.com/'
 curl -s 'https://meekojs.com/api/docs/search?q=signal' | head -c 300
 
 # UI e i18n
-for u in https://ui.meekojs.com/ https://ui.meekojs.com/buttons https://i18n.meekojs.com/ https://i18n.meekojs.com/plurals; do printf '%s %s\n' "$(curl -s -o /dev/null -w '%{http_code}' "$u")" "$u"; done
+for u in https://ui.meekojs.com/ https://ui.meekojs.com/components/button https://i18n.meekojs.com/ https://i18n.meekojs.com/plurals; do printf '%s %s\n' "$(curl -s -o /dev/null -w '%{http_code}' "$u")" "$u"; done
 
 # El dashboard sigue sin publicarse
 curl -s -o /dev/null -w '%{http_code}\n' https://dashboard.meekojs.com/   # 404 de Traefik
