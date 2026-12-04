@@ -1,0 +1,62 @@
+<script lang="ts">
+	import type { RouteId } from '@meekojs/meeko/framework'
+
+	import { isFeaturedPath, isHiddenPath, useDocsModeration } from 'meeko-docs/state'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+
+	// `UILinkCard` relaciona cada ruta con sus parámetros y no acepta una unión de rutas: todas las de la navegación son
+	// rutas sin parámetros, así que en la plantilla se tipan como una de ellas.
+	// El índice sale de la navegación: cada grupo de componentes (todos menos «Primeros pasos») con sus páginas,
+	// así no puede desincronizarse de la barra lateral.
+	const directory: readonly { readonly title: string; readonly items: readonly { readonly href: RouteId; readonly name: string; readonly description: string }[] }[] = navigation.slice(1).map((group) => ({
+		title: locale === 'en' ? group.en.title : group.title,
+		items: group.items.map((item) => ({
+			href: item.href,
+			name: locale === 'en' ? item.en.label : item.label,
+			description: locale === 'en' ? item.en.description : item.description,
+		})),
+	}))
+
+	// Las páginas que el dashboard oculta salen del índice y las destacadas llevan su insignia.
+	const moderation = useDocsModeration()
+	const groups = computed(() => directory.map((group) => ({ title: group.title, items: group.items.filter((item) => !isHiddenPath(moderation.value, item.href)).map((item) => ({ ...item, featured: isFeaturedPath(moderation.value, item.href) })) })).filter((group) => group.items.length > 0))
+</script>
+
+<template>
+	<DocsPage
+		bind:title="t('components.title')"
+		bind:description="t('components.description')"
+		bind:locale="locale"
+	>
+		<section
+			each:of="groups.value"
+			each:as="group"
+			each:key="group.title"
+		>
+			<h2>{group.title}</h2>
+			<div class="docs-grid">
+				<UILinkCard
+					each:of="group.items"
+					each:as="item"
+					each:key="item.href"
+					bind:to="item.href as '/components'"
+					bind:title="item.name"
+					bind:description="item.description"
+				>
+					<UIBadge
+						if:when="item.featured"
+						color="primary"
+					>
+						{t('components.featured')}
+					</UIBadge>
+				</UILinkCard>
+			</div>
+		</section>
+		<UIAlert color="info">
+			<DocsText key="components.deprecated" />
+		</UIAlert>
+	</DocsPage>
+</template>

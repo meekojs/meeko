@@ -1,0 +1,11 @@
+<script lang="ts">
+	const { t } = useI18n()
+</script>
+
+<template>
+	<ComponentPage
+		component="UIModal"
+		bind:title="t('modal.title')"
+		bind:description="t('modal.description')"
+	/>
+</template>

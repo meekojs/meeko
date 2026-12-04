@@ -1,0 +1,11 @@
+<script lang="ts">
+	const { t } = useI18n()
+</script>
+
+<template>
+	<ComponentPage
+		component="UICheckbox"
+		bind:title="t('checkbox.title')"
+		bind:description="t('checkbox.description')"
+	/>
+</template>

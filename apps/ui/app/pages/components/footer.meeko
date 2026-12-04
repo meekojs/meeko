@@ -1,0 +1,11 @@
+<script lang="ts">
+	const { t } = useI18n()
+</script>
+
+<template>
+	<ComponentPage
+		component="UIFooter"
+		bind:title="t('footer.title')"
+		bind:description="t('footer.description')"
+	/>
+</template>

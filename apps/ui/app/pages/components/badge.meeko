@@ -1,0 +1,11 @@
+<script lang="ts">
+	const { t } = useI18n()
+</script>
+
+<template>
+	<ComponentPage
+		component="UIBadge"
+		bind:title="t('badge.title')"
+		bind:description="t('badge.description')"
+	/>
+</template>

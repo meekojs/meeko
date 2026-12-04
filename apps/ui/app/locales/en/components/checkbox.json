@@ -1,0 +1,6 @@
+{
+	"checkbox": {
+		"title": "Checkbox",
+		"description": "Checkbox with a boolean model."
+	}
+}

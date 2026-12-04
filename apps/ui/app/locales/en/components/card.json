@@ -1,0 +1,6 @@
+{
+	"card": {
+		"title": "Card",
+		"description": "Container with header, body and actions."
+	}
+}

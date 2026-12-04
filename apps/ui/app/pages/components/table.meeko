@@ -1,0 +1,11 @@
+<script lang="ts">
+	const { t } = useI18n()
+</script>
+
+<template>
+	<ComponentPage
+		component="UITable"
+		bind:title="t('table.title')"
+		bind:description="t('table.description')"
+	/>
+</template>

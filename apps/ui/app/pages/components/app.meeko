@@ -1,0 +1,10 @@
+<script lang="ts">
+	const { t } = useI18n()
+</script>
+
+<template>
+	<ComponentPage
+		bind:title="t('app.title')"
+		bind:description="t('app.description')"
+	/>
+</template>

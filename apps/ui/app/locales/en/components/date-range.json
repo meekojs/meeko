@@ -1,0 +1,6 @@
+{
+	"dateRange": {
+		"title": "DateRange",
+		"description": "Date range with start and end."
+	}
+}

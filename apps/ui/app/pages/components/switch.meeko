@@ -1,0 +1,11 @@
+<script lang="ts">
+	const { t } = useI18n()
+</script>
+
+<template>
+	<ComponentPage
+		component="UISwitch"
+		bind:title="t('switch.title')"
+		bind:description="t('switch.description')"
+	/>
+</template>

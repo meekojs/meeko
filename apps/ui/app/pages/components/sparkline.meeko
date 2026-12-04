@@ -1,0 +1,11 @@
+<script lang="ts">
+	const { t } = useI18n()
+</script>
+
+<template>
+	<ComponentPage
+		component="UISparkline"
+		bind:title="t('sparkline.title')"
+		bind:description="t('sparkline.description')"
+	/>
+</template>

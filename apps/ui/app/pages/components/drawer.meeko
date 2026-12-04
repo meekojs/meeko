@@ -1,0 +1,11 @@
+<script lang="ts">
+	const { t } = useI18n()
+</script>
+
+<template>
+	<ComponentPage
+		component="UIDrawer"
+		bind:title="t('drawer.title')"
+		bind:description="t('drawer.description')"
+	/>
+</template>

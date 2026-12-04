@@ -65,7 +65,7 @@
 				bind:description="t('index.cards.theming.description')"
 			/>
 			<UILinkCard
-				to="/modals"
+				to="/components/modal"
 				bind:title="t('index.cards.modals.title')"
 				bind:description="t('index.cards.modals.description')"
 			/>

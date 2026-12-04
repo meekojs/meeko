@@ -67,7 +67,7 @@
 		<p>
 			<DocsText
 				key="theming.theme.intro"
-				bind:links="{ toggle: '/theme-toggle' }"
+				bind:links="{ toggle: '/components/theme-toggle' }"
 			/>
 		</p>
 		<h2 id="palette">{t('theming.palette.title')}</h2>
@@ -255,7 +255,7 @@
 		<p>
 			<DocsText
 				key="theming.classes.obsolete"
-				bind:links="{ toggle: '/theme-toggle' }"
+				bind:links="{ toggle: '/components/theme-toggle' }"
 			/>
 		</p>
 		<h2 id="defaults">{t('theming.defaults.title')}</h2>

@@ -1,0 +1,11 @@
+<script lang="ts">
+	const { t } = useI18n()
+</script>
+
+<template>
+	<ComponentPage
+		component="UIAlert"
+		bind:title="t('alert.title')"
+		bind:description="t('alert.description')"
+	/>
+</template>

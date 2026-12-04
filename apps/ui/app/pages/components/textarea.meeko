@@ -1,0 +1,11 @@
+<script lang="ts">
+	const { t } = useI18n()
+</script>
+
+<template>
+	<ComponentPage
+		component="UITextarea"
+		bind:title="t('textarea.title')"
+		bind:description="t('textarea.description')"
+	/>
+</template>

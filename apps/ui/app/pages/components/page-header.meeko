@@ -1,0 +1,11 @@
+<script lang="ts">
+	const { t } = useI18n()
+</script>
+
+<template>
+	<ComponentPage
+		component="UIPageHeader"
+		bind:title="t('pageHeader.title')"
+		bind:description="t('pageHeader.description')"
+	/>
+</template>

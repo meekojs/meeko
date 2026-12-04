@@ -1,0 +1,11 @@
+<script lang="ts">
+	const { t } = useI18n()
+</script>
+
+<template>
+	<ComponentPage
+		component="UICopyButton"
+		bind:title="t('copyButton.title')"
+		bind:description="t('copyButton.description')"
+	/>
+</template>

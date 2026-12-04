@@ -1,0 +1,11 @@
+<script lang="ts">
+	const { t } = useI18n()
+</script>
+
+<template>
+	<ComponentPage
+		component="UILocaleSwitcher"
+		bind:title="t('localeSwitcher.title')"
+		bind:description="t('localeSwitcher.description')"
+	/>
+</template>

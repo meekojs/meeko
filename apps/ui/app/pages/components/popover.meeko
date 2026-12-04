@@ -1,0 +1,11 @@
+<script lang="ts">
+	const { t } = useI18n()
+</script>
+
+<template>
+	<ComponentPage
+		component="UIPopover"
+		bind:title="t('popover.title')"
+		bind:description="t('popover.description')"
+	/>
+</template>

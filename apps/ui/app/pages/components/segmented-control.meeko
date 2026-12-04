@@ -1,0 +1,11 @@
+<script lang="ts">
+	const { t } = useI18n()
+</script>
+
+<template>
+	<ComponentPage
+		component="UISegmentedControl"
+		bind:title="t('segmentedControl.title')"
+		bind:description="t('segmentedControl.description')"
+	/>
+</template>

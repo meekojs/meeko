@@ -1,0 +1,11 @@
+<script lang="ts">
+	const { t } = useI18n()
+</script>
+
+<template>
+	<ComponentPage
+		component="UISlider"
+		bind:title="t('slider.title')"
+		bind:description="t('slider.description')"
+	/>
+</template>

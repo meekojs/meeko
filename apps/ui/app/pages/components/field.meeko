@@ -1,0 +1,11 @@
+<script lang="ts">
+	const { t } = useI18n()
+</script>
+
+<template>
+	<ComponentPage
+		component="UIField"
+		bind:title="t('field.title')"
+		bind:description="t('field.description')"
+	/>
+</template>

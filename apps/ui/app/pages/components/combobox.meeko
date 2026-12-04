@@ -1,0 +1,11 @@
+<script lang="ts">
+	const { t } = useI18n()
+</script>
+
+<template>
+	<ComponentPage
+		component="UICombobox"
+		bind:title="t('combobox.title')"
+		bind:description="t('combobox.description')"
+	/>
+</template>

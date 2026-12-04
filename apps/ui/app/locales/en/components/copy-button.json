@@ -1,0 +1,6 @@
+{
+	"copyButton": {
+		"title": "CopyButton",
+		"description": "Copy to the clipboard with confirmation."
+	}
+}

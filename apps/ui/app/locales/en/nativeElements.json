@@ -1,0 +1,6 @@
+{
+	"nativeElements": {
+		"title": "Native elements",
+		"description": "Progress, meter and file inputs with the UI style, without a component of their own."
+	}
+}

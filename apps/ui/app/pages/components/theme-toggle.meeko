@@ -1,0 +1,11 @@
+<script lang="ts">
+	const { t } = useI18n()
+</script>
+
+<template>
+	<ComponentPage
+		component="UIThemeToggle"
+		bind:title="t('themeToggle.title')"
+		bind:description="t('themeToggle.description')"
+	/>
+</template>

@@ -1,0 +1,11 @@
+<script lang="ts">
+	const { t } = useI18n()
+</script>
+
+<template>
+	<ComponentPage
+		component="UIDisclosure"
+		bind:title="t('disclosure.title')"
+		bind:description="t('disclosure.description')"
+	/>
+</template>

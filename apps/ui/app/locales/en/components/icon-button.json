@@ -1,0 +1,6 @@
+{
+	"iconButton": {
+		"title": "IconButton",
+		"description": "Icon-only action with an accessible name."
+	}
+}

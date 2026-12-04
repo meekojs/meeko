@@ -1,0 +1,11 @@
+<script lang="ts">
+	const { t } = useI18n()
+</script>
+
+<template>
+	<ComponentPage
+		component="UILocaleSuggestion"
+		bind:title="t('localeSuggestion.title')"
+		bind:description="t('localeSuggestion.description')"
+	/>
+</template>

@@ -1,0 +1,11 @@
+<script lang="ts">
+	const { t } = useI18n()
+</script>
+
+<template>
+	<ComponentPage
+		component="UINavigationTabs"
+		bind:title="t('navigationTabs.title')"
+		bind:description="t('navigationTabs.description')"
+	/>
+</template>

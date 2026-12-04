@@ -1,0 +1,6 @@
+{
+	"field": {
+		"title": "Field",
+		"description": "Label, hint, error and counter of a control."
+	}
+}

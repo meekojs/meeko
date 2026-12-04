@@ -1,0 +1,11 @@
+<script lang="ts">
+	const { t } = useI18n()
+</script>
+
+<template>
+	<ComponentPage
+		component="UIDateRange"
+		bind:title="t('dateRange.title')"
+		bind:description="t('dateRange.description')"
+	/>
+</template>

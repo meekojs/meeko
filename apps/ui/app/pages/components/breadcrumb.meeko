@@ -1,0 +1,11 @@
+<script lang="ts">
+	const { t } = useI18n()
+</script>
+
+<template>
+	<ComponentPage
+		component="UIBreadcrumb"
+		bind:title="t('breadcrumb.title')"
+		bind:description="t('breadcrumb.description')"
+	/>
+</template>

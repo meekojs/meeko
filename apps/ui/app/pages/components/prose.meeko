@@ -1,0 +1,11 @@
+<script lang="ts">
+	const { t } = useI18n()
+</script>
+
+<template>
+	<ComponentPage
+		component="UIProse"
+		bind:title="t('prose.title')"
+		bind:description="t('prose.description')"
+	/>
+</template>

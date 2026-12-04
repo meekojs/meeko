@@ -1,0 +1,54 @@
+<script lang="ts">
+	// <ComponentPage>: la plantilla de cada /components/<nombre>. Recibe el título y la descripción ya traducidos, pinta
+	// el contenido propio de la página (demos, ejemplos y notas) y cierra siempre igual: la API del componente, generada
+	// del JSDoc de sus props (uiComponentProps), y sus componentes relacionados.
+	import type { RouteId } from '@meekojs/meeko/framework'
+
+	const props = defineProps<{
+		/** Componente cuya API se pinta al final (`UIButton`); sin él, la página no tiene tabla de props. */
+		component?: keyof (typeof uiComponentProps)['es']
+		/** Título de la página, ya traducido. */
+		title: string
+		/** Descripción de la página (meta y cabecera), ya traducida. */
+		description: string
+		/** Páginas de componentes relacionados, con su nombre visible. */
+		related?: readonly { readonly href: RouteId; readonly label: string }[]
+	}>()
+
+	const snippets = defineSnippets<{ default?: [] }>()
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+
+	const rows = computed(() => (props.component ? uiComponentProps[locale][props.component] : undefined))
+</script>
+
+<template>
+	<DocsPage
+		bind:title="props.title"
+		bind:description="props.description"
+		bind:locale="locale"
+	>
+		<render snippet="snippets.default" />
+		<template if:when="rows.value && props.component">
+			<h2 id="api">{t('componentPage.api')}</h2>
+			<DocsApi
+				bind:caption="t('componentPage.apiCaption', { name: props.component ?? '' })"
+				bind:rows="rows.value ?? []"
+			/>
+		</template>
+		<template if:when="props.related?.length">
+			<h2 id="related">{t('componentPage.related')}</h2>
+			<ul>
+				<li
+					each:of="props.related ?? []"
+					each:as="item"
+					each:key="item.href"
+				>
+					<MeekoLink bind:to="item.href">{item.label}</MeekoLink>
+				</li>
+			</ul>
+		</template>
+	</DocsPage>
+</template>
