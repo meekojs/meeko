@@ -18,6 +18,8 @@ import { bearerKey, changeIssueStatus, readIssue, readIssues } from './monitorin
 export const mcpTokenEnv = 'DASHBOARD_MCP_TOKEN'
 /** A shorter token is refused at startup: it could be guessed. */
 const minTokenLength = 32
+/** The logo the dashboard already serves (the favicon of meeko.config.ts), shown by MCP clients. */
+const logoPath = '/brand/meeko-logo.png'
 
 const digest = (text: string) => createHash('sha256').update(text).digest()
 
@@ -40,9 +42,9 @@ function authorized(request: Request, expected: Buffer): boolean {
 
 const text = (value: unknown) => ({ content: [{ type: 'text' as const, text: JSON.stringify(value, null, 2) }] })
 
-/** The server with its tools over the database of the dashboard. */
-function createServer(db: Queryable): McpServer {
-	const server = new McpServer({ name: 'meeko-dashboard', version: '1.0.0' })
+/** The server with its tools over the database of the dashboard, and its logo on `origin`. */
+function createServer(db: Queryable, origin: string): McpServer {
+	const server = new McpServer({ name: 'meeko-dashboard', version: '1.0.0', icons: [{ src: new URL(logoPath, origin).href, mimeType: 'image/png' }] })
 	server.registerTool(
 		'list_errors',
 		{
@@ -99,7 +101,7 @@ export async function handleMcp(request: Request, expected: Buffer | undefined, 
 	// An MCP client is not a browser: a request with `Origin` comes from a web page.
 	if (request.headers.has('origin')) throw new ApiError('INVALID_ORIGIN', 403, 'MCP does not accept browser requests')
 	if (!authorized(request, expected)) throw new ApiError('INVALID_TOKEN', 401, 'Missing or wrong MCP token')
-	const server = createServer(database())
+	const server = createServer(database(), new URL(request.url).origin)
 	const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true })
 	try {
 		await server.connect(transport)

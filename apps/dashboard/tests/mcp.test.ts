@@ -54,6 +54,15 @@ test('an MCP client with the token sees the three tools of the errors', async ()
 	assert.deepEqual(tools.map((tool) => tool.name).sort(), ['get_error', 'list_errors', 'set_error_status'])
 })
 
+test('the MCP server shows the Meeko logo served by its own dashboard', async () => {
+	const client = await connect(noDatabase)
+
+	const icons = client.getServerVersion()?.icons
+	await client.close()
+
+	assert.deepEqual(icons, [{ src: 'http://127.0.0.1/brand/meeko-logo.png', mimeType: 'image/png' }])
+})
+
 for (const { title, digest, headers, status } of [
 	{ title: 'without DASHBOARD_MCP_TOKEN', digest: undefined, headers: { authorization: `Bearer ${token}` }, status: 404 },
 	{ title: 'with a wrong token', digest: expected, headers: { authorization: 'Bearer wrong' }, status: 401 },
