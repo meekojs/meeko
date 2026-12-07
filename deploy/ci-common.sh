@@ -13,7 +13,8 @@ image_name() {
 }
 
 # Los destinos que pide MEEKOJS_TARGETS, o las tres webs públicas por defecto. El dashboard
-# solo entra si se nombra y MEEKOJS_DASHBOARD_READY=true (F5 terminado): docs/deploy-meekojs.md, paso 8.
+# solo entra si se nombra y MEEKOJS_DASHBOARD_READY=true, para que nunca se publique por descuido:
+# docs/deploy-meekojs.md, paso 8.
 targets() {
 	list=${MEEKOJS_TARGETS:-meeko ui i18n}
 	for target in $list; do
@@ -21,7 +22,7 @@ targets() {
 			meeko | ui | i18n) ;;
 			dashboard)
 				if [ "${MEEKOJS_DASHBOARD_READY:-}" != "true" ]; then
-					echo "El dashboard no se publica hasta que F5 esté terminado (MEEKOJS_DASHBOARD_READY=true)." >&2
+					echo "El dashboard solo se publica con MEEKOJS_DASHBOARD_READY=true (docs/deploy-meekojs.md, paso 8)." >&2
 					exit 1
 				fi
 				;;

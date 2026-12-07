@@ -8,7 +8,7 @@ Runbook para publicar las webs de Meeko en el Coolify de `voidcat-local`, detrá
 | `www.meekojs.com`       | `apps/meeko`     | —                   | — (301 a `meekojs.com`)         | En producción            |
 | `ui.meekojs.com`        | `apps/ui`        | `meeko-ui-site`     | `ui`                            | En producción            |
 | `i18n.meekojs.com`      | `apps/i18n`      | `meeko-i18n-site`   | `i18n`                          | En producción            |
-| `dashboard.meekojs.com` | `apps/dashboard` | `meeko-dashboard`   | `dashboard`                     | **Bloqueado por F5**     |
+| `dashboard.meekojs.com` | `apps/dashboard` | `meeko-dashboard`   | `dashboard`                     | Listo para el paso 8     |
 | —                       | release          | `deploy/release.sh` | `content`                       | Una ejecución por deploy |
 
 `<registry>` es el valor del secreto `registry_host` (ver «Valores que no se versionan»).
@@ -62,18 +62,17 @@ Sin valores reales: los secretos se cargan desde `/root/meekojs-produccion.secre
 | `MEEKO_TRUST_PROXY`   | igual que `apps/meeko`                                |                                                 |
 | `DOCS_METRICS`        | sin definir                                           |                                                 |
 
-### `apps/dashboard` (cuando F5 esté listo)
+### `apps/dashboard`
 
-| Variable                                                                           | Valor                              | Notas                                                              |
-| ---------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------ |
-| `DATABASE_URL`                                                                     | la de `meekojs_app`                | Las sesiones de F5 viven en la misma base (migración 005).         |
-| `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`                                            | del archivo de secretos            | El hash sale de `pnpm exec meeko auth hash`. Sin ellos no arranca. |
-| `MEEKO_PUBLIC_ORIGIN`                                                              | `https://dashboard.meekojs.com`    |                                                                    |
-| `DASHBOARD_ALLOWED_HOSTS`                                                          | `dashboard.meekojs.com`            | El resto de hosts responde `421`.                                  |
-| `MEEKO_TRUST_PROXY`                                                                | igual que las webs                 | Los límites de login por IP dependen de ello.                      |
-| `DASHBOARD_SESSION_TTL`, `DASHBOARD_SESSION_IDLE`, `DASHBOARD_SESSION_SAMESITE`    | por defecto `12h`, `30m`, `Strict` | Ver `apps/dashboard/.env.example`.                                 |
-| `DASHBOARD_LOGIN_IP_LIMIT`, `DASHBOARD_LOGIN_USER_LIMIT`, `DASHBOARD_LOGIN_WINDOW` | por defecto `20`, `5`, `15m`       |                                                                    |
-| `DASHBOARD_AUTHOR`                                                                 | opcional                           | Firma por defecto de las revisiones.                               |
+| Variable                                                                           | Valor                              | Notas                                                                                 |
+| ---------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                                     | la de `meekojs_app`                | Las sesiones viven en la misma base (migraciones 005, 007 y 008).                     |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`                                            | del archivo de secretos            | El hash sale de `pnpm -F meeko-dashboard exec meeko auth hash`. Sin ellos no arranca. |
+| `MEEKO_PUBLIC_ORIGIN`                                                              | `https://dashboard.meekojs.com`    |                                                                                       |
+| `DASHBOARD_ALLOWED_HOSTS`                                                          | `dashboard.meekojs.com`            | El resto de hosts responde `421`.                                                     |
+| `MEEKO_TRUST_PROXY`                                                                | igual que las webs                 | Los límites de login por IP dependen de ello.                                         |
+| `DASHBOARD_SESSION_TTL`, `DASHBOARD_SESSION_IDLE`, `DASHBOARD_SESSION_SAMESITE`    | por defecto `12h`, `30m`, `Strict` | Ver `apps/dashboard/.env.example`.                                                    |
+| `DASHBOARD_LOGIN_IP_LIMIT`, `DASHBOARD_LOGIN_USER_LIMIT`, `DASHBOARD_LOGIN_WINDOW` | por defecto `20`, `5`, `15m`       |                                                                                       |
 
 ### Secretos de Woodpecker (repo `meekojs/meeko`)
 
@@ -85,6 +84,7 @@ Sin valores reales: los secretos se cargan desde `/root/meekojs-produccion.secre
 | `coolify_local_token`                                                               | `coolify_local_api_token` del host. Eventos `push` y `manual`.                                             |
 | `coolify_local_api_url`                                                             | `<COOLIFY_API_URL_CI>`: API de Coolify alcanzable desde los contenedores de CI. Eventos `push` y `manual`. |
 | `coolify_uuid_meekojs_site`, `coolify_uuid_meekojs_ui`, `coolify_uuid_meekojs_i18n` | UUID de cada app de Coolify (paso 2).                                                                      |
+| `coolify_uuid_meekojs_dashboard`                                                    | UUID de la app del dashboard (paso 8). Debe existir antes del commit que lo lee.                           |
 
 ### Valores que no se versionan
 
@@ -310,7 +310,7 @@ curl -s 'https://meekojs.com/api/docs/search?q=signal' | head -c 300
 # UI e i18n
 for u in https://ui.meekojs.com/ https://ui.meekojs.com/components/button https://i18n.meekojs.com/ https://i18n.meekojs.com/plurals; do printf '%s %s\n' "$(curl -s -o /dev/null -w '%{http_code}' "$u")" "$u"; done
 
-# El dashboard sigue sin publicarse
+# El dashboard, hasta el paso 8
 curl -s -o /dev/null -w '%{http_code}\n' https://dashboard.meekojs.com/   # 404 de Traefik
 ```
 
@@ -339,18 +339,54 @@ Sin `content-encoding`, la web se sirve sin comprimir (`/docs/framework` y sus r
 
 Después de cualquier rollback, repetir el paso 6 y anotar qué revisión quedó activa.
 
-## Paso 8. El dashboard, cuando F5 esté listo
+## Paso 8. El dashboard
 
-**Bloqueado por F5** (login de administrador). Hasta entonces no se crea la app ni se despliega la imagen `dashboard`; `deploy/ci-common.sh` rechaza el destino sin `MEEKOJS_DASHBOARD_READY=true`.
+F5 (el login de administrador) está terminado desde Meeko 1.15 y las migraciones que necesita (005, 007 y 008) las aplica el paso `release` de cada pipeline. El dashboard sigue fuera del despliegue automático: un push a `main` no construye ni despliega su imagen, y `deploy/ci-common.sh` rechaza el destino sin `MEEKOJS_DASHBOARD_READY=true`.
 
-- [ ] **Confirmar con el usuario**: F5 terminado y revisado, migración 005 incluida en el release.
-- [ ] **Confirmar con el usuario**: crear la app `meekojs-dashboard` y sus secretos.
+- [ ] **Confirmar con el usuario**: crear la cuenta, la app `meekojs-dashboard` y sus secretos.
 - [ ] **Confirmar con el usuario**: primer deploy del dashboard.
 
-1. Generar el hash de la contraseña en local (`pnpm exec meeko auth hash`, que la pide sin mostrarla) y guardarlo con el usuario en `/root/meekojs-produccion.secrets` (`ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`) sin pegarlo en el chat.
-2. Crear la app como en el paso 2: imagen `<REGISTRY>/meekojs/dashboard`, dominio `http://dashboard.meekojs.com`, healthcheck `/healthz` en `127.0.0.1:3000`, `limits_memory` `2560m` (el worker de vista previa se recicla al pasar de 1,5 GB) y las variables de su tabla.
-3. Añadir a `.woodpecker/web.yml`, en el paso `deploy`, `COOLIFY_UUID_MEEKOJS_DASHBOARD` desde el secreto `coolify_uuid_meekojs_dashboard`, y lanzar el pipeline manual con `MEEKOJS_TARGETS=dashboard` y `MEEKOJS_DASHBOARD_READY=true`.
-4. **Verificación**: `/healthz` responde, `/` redirige a `/login`, un login con una contraseña errónea falla y el sexto intento por usuario se rechaza por límite, un `Host` distinto de `dashboard.meekojs.com` recibe `421`, las respuestas llevan `X-Robots-Tag: noindex, nofollow`, y publicar un snapshot desde «Snapshots» termina y se ve en `meekojs.com`.
+**Orden.** El paso `deploy` de `.woodpecker/web.yml` lee el secreto `coolify_uuid_meekojs_dashboard`, y Woodpecker no arranca un pipeline que pide un secreto inexistente. Completa los pasos 1 a 5 antes de hacer push del commit que lo añade; si no, el siguiente push a `main` no desplegaría ninguna web.
+
+1. Cuenta de administrador. En local, `pnpm -F meeko-dashboard exec meeko auth hash` pide la contraseña dos veces sin mostrarla y escribe solo la línea del hash. Añade el usuario y el hash al archivo de secretos del host, entre comillas simples porque el hash contiene `$`, sin pegarlos en el chat:
+
+   ```sh
+   ssh voidcat-local 'cat >> /root/meekojs-produccion.secrets'   # ADMIN_USERNAME='…' y ADMIN_PASSWORD_HASH='scrypt$…', y Ctrl-D
+   ```
+
+2. Crear la app como en el paso 2, sin desplegarla. `<sha>` es provisional: el pipeline fija la etiqueta de la imagen que construye.
+
+   ```sh
+   ssh voidcat-local 'T=$(cat /srv/development/shared-services/secrets/coolify_local_api_token); jq -n "{project_uuid:\"<COOLIFY_PROJECT_UUID>\", server_uuid:\"<COOLIFY_SERVER_UUID>\", environment_name:\"production\", name:\"meekojs-dashboard\", docker_registry_image_name:\"<REGISTRY>/meekojs/dashboard\", docker_registry_image_tag:\"<sha>\", ports_exposes:\"3000\", domains:\"http://dashboard.meekojs.com\", instant_deploy:false}" | curl -fsS -X POST -H "Authorization: Bearer $T" -H "Content-Type: application/json" --data-binary @- http://127.0.0.1:8000/api/v1/applications/dockerimage | jq "{uuid}"; unset T'
+   ```
+
+3. Healthcheck y memoria: `2560m`, porque el worker de vista previa se recicla al pasar de 1,5 GB; el arranque espera hasta 15 s a la base para comprobar la migración 007.
+
+   ```sh
+   ssh voidcat-local 'T=$(cat /srv/development/shared-services/secrets/coolify_local_api_token); curl -fsS -X PATCH -H "Authorization: Bearer $T" -H "Content-Type: application/json" -d "{\"health_check_enabled\":true,\"health_check_path\":\"/healthz\",\"health_check_host\":\"127.0.0.1\",\"health_check_port\":\"3000\",\"health_check_interval\":15,\"health_check_start_period\":60,\"limits_memory\":\"2560m\"}" http://127.0.0.1:8000/api/v1/applications/<dashboard-uuid> | jq "{uuid}"; unset T'
+   ```
+
+4. Variables de su tabla, leídas del archivo de secretos y guardadas como literales (`is_literal`), para que Coolify no interpole los `$` del hash:
+
+   ```sh
+   ssh voidcat-local '. /root/meekojs-produccion.secrets; T=$(cat /srv/development/shared-services/secrets/coolify_local_api_token); for kv in "DATABASE_URL=$APP_DATABASE_URL" "ADMIN_USERNAME=$ADMIN_USERNAME" "ADMIN_PASSWORD_HASH=$ADMIN_PASSWORD_HASH" "MEEKO_PUBLIC_ORIGIN=https://dashboard.meekojs.com" "DASHBOARD_ALLOWED_HOSTS=dashboard.meekojs.com" "MEEKO_TRUST_PROXY=cloudflare"; do jq -n --arg k "${kv%%=*}" --arg v "${kv#*=}" "{key:\$k, value:\$v, is_preview:false, is_literal:true}" | curl -fsS -X POST -H "Authorization: Bearer $T" -H "Content-Type: application/json" --data-binary @- http://127.0.0.1:8000/api/v1/applications/<dashboard-uuid>/envs | jq -r .uuid; done; unset T POSTGRES_PASSWORD APP_PASSWORD OWNER_DATABASE_URL APP_DATABASE_URL ADMIN_USERNAME ADMIN_PASSWORD_HASH'
+   ```
+
+5. Guardar el UUID como secreto de Woodpecker `coolify_uuid_meekojs_dashboard`, para los eventos `push` y `manual`.
+6. Hacer push del commit que añade el secreto al paso `deploy` y lanzar el pipeline manual (paso 4) con `MEEKOJS_DEPLOY=true`, `MEEKOJS_TARGETS=dashboard` y `MEEKOJS_DASHBOARD_READY=true`. El paso `release` aplica antes las migraciones pendientes.
+
+   ```sh
+   ssh voidcat-local 'T=$(cat /srv/development/shared-services/secrets/woodpecker_api_token); curl -fsS -X POST -H "Authorization: Bearer $T" -H "Content-Type: application/json" -d "{\"branch\":\"main\",\"variables\":{\"MEEKOJS_DEPLOY\":\"true\",\"MEEKOJS_TARGETS\":\"dashboard\",\"MEEKOJS_DASHBOARD_READY\":\"true\"}}" <WOODPECKER_URL>/api/repos/<repo-id>/pipelines | jq "{number, status}"; unset T'
+   ```
+
+7. **Verificación**: `/healthz` responde, `/` redirige a `/login`, un login con una contraseña errónea falla y el sexto intento por usuario se rechaza por límite, un `Host` distinto de `dashboard.meekojs.com` recibe `421`, las respuestas llevan `X-Robots-Tag: noindex, nofollow`, y publicar un snapshot desde «Snapshots» termina y se ve en `meekojs.com`.
+
+   ```sh
+   curl -fsS https://dashboard.meekojs.com/healthz
+   curl -sI https://dashboard.meekojs.com/ | grep -iE '^(HTTP|location|x-robots-tag)'   # redirección a /login y noindex, nofollow
+   ```
+
+Después, el dashboard no se actualiza con cada push a `main`: repite el pipeline manual con `MEEKOJS_TARGETS="meeko ui i18n dashboard"` (y `MEEKOJS_DASHBOARD_READY=true`) cuando cambie.
 
 ## Verificación local de las imágenes
 
