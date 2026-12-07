@@ -34,9 +34,13 @@ function reporter(overrides: Partial<ErrorReporterOptions> = {}) {
 }
 
 /** An error thrown by `functionName` in the built chunk `chunk` at `line`. */
-function errorAt(functionName: string, chunk: string, line: number): Error {
+/** Frames of the runtime under the application: they change with the path to the error, such as an `await`. */
+const syncRuntime = '\n    at Module._compile (node:internal/modules/cjs/loader:1554:14)\n    at Array.forEach (<anonymous>)'
+const asyncRuntime = '\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Promise.all (index 0)'
+
+function errorAt(functionName: string, chunk: string, line: number, runtime = syncRuntime): Error {
 	const error = new TypeError('Cannot read properties of undefined')
-	error.stack = `TypeError: Cannot read properties of undefined\n    at ${functionName} (/srv/app/dist/${chunk}?v=1:${line}:17)\n    at render (/srv/app/dist/server.js:10:3)`
+	error.stack = `TypeError: Cannot read properties of undefined\n    at ${functionName} (/srv/app/dist/${chunk}?v=1:${line}:17)\n    at render (/srv/app/dist/server.js:10:3)${runtime}`
 	return error
 }
 
@@ -64,6 +68,7 @@ test('repeated errors travel once per batch with their count, the app and the ke
 
 for (const { title, other, same } of [
 	{ title: 'another deploy (line, chunk hash and query change)', other: errorAt('loadUser', 'page-Z9y8X7w6.js', 40), same: true },
+	{ title: 'another way through the runtime (after an await)', other: errorAt('loadUser', 'page-a1B2c3D4.js', 12, asyncRuntime), same: true },
 	{ title: 'another function', other: errorAt('saveCart', 'page-a1B2c3D4.js', 12), same: false },
 ]) {
 	test(`the fingerprint ${same ? 'stays' : 'changes'} with ${title}`, async () => {

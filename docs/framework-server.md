@@ -147,7 +147,7 @@ MEEKO_MONITORING_KEY=…            # la clave del proyecto en el panel
 MEEKO_MONITORING_RELEASE=$GIT_SHA # opcional: la versión desplegada
 ```
 
-- **Agrupación.** Cada error tiene una huella hecha con su nombre y los primeros marcos de la pila, sin líneas, columnas, carpetas, query ni el hash de los chunks del build, así que sobrevive a un despliegue. Las repeticiones de un lote suman `count`.
+- **Agrupación.** Cada error tiene una huella hecha con su nombre y los primeros marcos de la pila de la aplicación (sin los del runtime, como `node:internal`, que cambian según el error llegue antes o después de un `await`), sin líneas, columnas, carpetas, query ni el hash de los chunks del build, así que sobrevive a un despliegue. Las repeticiones de un lote suman `count`.
 - **Lotes.** El primer error programa un envío a los 2 s; `app.close()` envía lo pendiente, también en el cierre por una excepción no capturada. Un lote guarda hasta 50 huellas distintas y cuenta el resto en `dropped`.
 - **Formato.** `POST` con `Authorization: Bearer <clave>` y un JSON `ErrorReportBatch`: `{ version: 1, app, environment, release?, platform?, dropped, reports }`, donde cada `ErrorReport` lleva `kind` (`"request"`, `"client"`, `"unhandledRejection"` o `"uncaughtException"`), `name`, `message` (hasta 1000 caracteres), `stack?`, `path?` (sólo los del navegador), `fingerprint`, `requestId`, `count`, `firstSeen` y `lastSeen`. `app` es el `name` de `package.json` y `environment`, `production` o `development`.
 - **Privacidad.** No se envían peticiones, cabeceras, cookies ni cuerpos, pero el mensaje y la pila pueden contener datos de la aplicación: envíelos sólo a un endpoint suyo. La clave nunca se escribe en la consola.

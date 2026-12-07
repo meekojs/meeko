@@ -130,12 +130,18 @@ function hash(value: string): string {
 }
 
 /**
+ * A frame of the runtime, not of the application: Node internals, built-ins and `Promise.all`. They
+ * change with the path to the error (before or after an `await`), so the same failure would split.
+ */
+const RUNTIME_FRAME = /\(node:|^at node:|\((?:native|<anonymous>|index \d+)\)$|\[native code\]/
+
+/**
  * A stack frame without what changes between deploys or requests: the line and column, the query,
  * the directories and the content hash of a built chunk (`entry-a1B2c3D4.js` → `entry.js`).
  */
 function normalizeFrame(line: string): string | undefined {
 	const frame = line.trim()
-	if (!frame.startsWith('at ') && !frame.includes('@')) return undefined
+	if ((!frame.startsWith('at ') && !frame.includes('@')) || RUNTIME_FRAME.test(frame)) return undefined
 	return frame
 		.replace(/:\d+(?::\d+)?(?=\)?$)/, '')
 		.replace(/\?[^\s)]*/g, '')
