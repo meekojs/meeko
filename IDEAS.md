@@ -187,9 +187,8 @@ Detectadas al contrastar la documentación con el código fuente.
 
 ### Familia `UILayout*` con un armazón por tipo de pantalla
 
-- **Qué:** existen `UILayoutDefault` (zonas apiladas, sin nada fijo), `UILayoutDashboard` y `UILayoutLanding` (desde 1.16, con `UISection` para las bandas) y `UIPage` con `layout="docs" | "dashboard" | "landing"`. Faltan los demás armazones estandarizados por tipo de pantalla, cada uno con zonas tipadas como snippets y el comportamiento de scroll, fijado y adaptación ya resuelto:
+- **Qué:** existen `UILayoutDefault` (zonas apiladas, sin nada fijo), `UILayoutDashboard`, `UILayoutLanding` (con `UISection` para las bandas) y `UILayoutChat` (desde 1.16) y `UIPage` con `layout="docs" | "dashboard" | "landing"`. Faltan los demás armazones estandarizados por tipo de pantalla, cada uno con zonas tipadas como snippets y el comportamiento de scroll, fijado y adaptación ya resuelto:
   - `UILayoutBlog`: listado y artículo con ancho de lectura, índice lateral opcional.
-  - `UILayoutChat`: alto de ventana (`100dvh`), lista de conversaciones, mensajes con scroll propio y caja de envío anclada abajo; en móvil alterna lista y conversación.
   - `UILayoutAuth`: tarjeta centrada o dos columnas.
   - Contrato común: prop de ancho de contenido que delega en `UIContainer`, variables CSS para el alto de la cabecera y el ancho de la lateral, un único `<main>` con enlace para saltar y márgenes de zona segura.
   - Falta decidir el reparto con `UIPage`, cuyo `layout` ya cubre parte: o `UILayout*` es el armazón de la app y `UIPage` la estructura interior de cada página, o `UIPage` se absorbe.
@@ -240,3 +239,15 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Qué:** el tema de UI declara `--spacing` en línea, así que la variable no existe en el navegador: una clase arbitraria como `[--x:calc(var(--spacing)*12)]` compila, pasa las pruebas de SSR y vale 0 al pintarse. Falta una regla de `@meekojs/eslint-plugin` (o una comprobación de `meeko check`) que la señale y proponga `var(--ui-space-1)`.
 - **Por qué:** ocurrió al escribir `UISection` y sólo se vio en el navegador.
 - **Prioridad:** media.
+
+### `UIComposer`, la caja de envío de una conversación
+
+- **Qué:** un componente para la zona `composer` de `UILayoutChat`: un `<textarea>` que crece con el texto hasta un máximo (o una opción `autosize` en `UITextarea`), `Enter` envía y `Mayús` + `Enter` salta de línea respetando la composición de un IME, botón de enviar que pasa a «detener» mientras llega la respuesta, y huecos para adjuntos y acciones. Hoy la demostración de `UILayoutChat` lo monta a mano con `UITextarea`, un `on:keydown` y un `UIButton`, y la caja queda más alta de lo necesario.
+- **Por qué:** es la única pieza de una pantalla de chat que UI no tiene, y encaja con `useChat` de `@meekojs/ai`.
+- **Prioridad:** media.
+
+### Margen lateral calculado para columnas con scroll propio
+
+- **Qué:** `UILayoutChat` centra los mensajes con un relleno `max(margen, (100% - ancho) / 2)` en vez de un contenedor, para que la barra de desplazamiento quede en el borde. El mismo patrón serviría como variante de `UIContainer` (o como utilidad del tema) para cualquier columna que se desplaza por su cuenta.
+- **Por qué:** evita repetir el cálculo y sus ocho pasos de ancho en cada armazón.
+- **Prioridad:** baja.
