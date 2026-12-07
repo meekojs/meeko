@@ -84,10 +84,14 @@ function decodeEntities(value: string): string {
  * (a path, a query or an anchor). `url` is the value the browser reads, with its character
  * references already decoded. Browsers ignore tabs and line breaks inside a scheme and spaces and
  * control characters around it, so the scheme is read without any of them: `java\tscript:`,
- * ` javascript:` and `JaVaScRiPt:` are `javascript:`, which is refused.
+ * ` javascript:` and `JaVaScRiPt:` are `javascript:`, which is refused. A URL that starts with two
+ * slashes or backslashes in any mix (`//host`, `/\host`, `\\host`) is not relative: the browser
+ * reads it as another host, so it is refused too.
  */
 export function isAllowedUrl(url: string): boolean {
-	const scheme = /^([^/?#]*?):/.exec(url.replace(/[\x00-\x20\x7f]/g, ''))
+	const read = url.replace(/[\x00-\x20\x7f]/g, '')
+	if (/^[\\/]{2}/.test(read)) return false
+	const scheme = /^([^/?#]*?):/.exec(read)
 	return !scheme || allowedSchemes.has(scheme[1]!.toLowerCase())
 }
 

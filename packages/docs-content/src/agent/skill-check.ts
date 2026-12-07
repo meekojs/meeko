@@ -86,11 +86,31 @@ export interface SkillFileCheck {
 	readonly coreVersion: string
 }
 
+/** The longest piece of an HTML comment quoted in a problem. */
+const maxCommentQuote = 80
+
+/** The HTML comments of a text, an unclosed one up to the end: what rendered Markdown hides from a person. */
+function htmlComments(text: string): string[] {
+	return [...text.matchAll(/<!--[\s\S]*?(?:-->|$)/g)].map((match) => match[0])
+}
+
+/** The comments of `proposed` that `current` does not already have, counting repeats. */
+function addedComments(proposed: string, current: string | null): string[] {
+	const left = new Map<string, number>()
+	for (const comment of current === null ? [] : htmlComments(current)) left.set(comment, (left.get(comment) ?? 0) + 1)
+	return htmlComments(proposed).filter((comment) => {
+		const count = left.get(comment) ?? 0
+		if (count > 0) left.set(comment, count - 1)
+		return count === 0
+	})
+}
+
 /**
  * What a hand-written skill file must keep, as short sentences (empty when it passes): its first
- * {@link versionHeaderLines} lines declare the major and minor of the core package, and `SKILL.md`
- * keeps its frontmatter, with the same `name` and a `description`. The diagnostic codes are a rule of
- * the skill as a whole: see {@link lostDiagnosticCodes}.
+ * {@link versionHeaderLines} lines declare the major and minor of the core package, `SKILL.md`
+ * keeps its frontmatter, with the same `name` and `description`, and no edit adds an HTML comment,
+ * which a person reading the rendered Markdown does not see but an agent reads. The diagnostic codes
+ * are a rule of the skill as a whole: see {@link lostDiagnosticCodes}.
  */
 export function skillProblems(input: SkillFileCheck): string[] {
 	const problems: string[] = []
@@ -106,7 +126,12 @@ export function skillProblems(input: SkillFileCheck): string[] {
 			if (!frontmatter.description) problems.push('The frontmatter of SKILL.md needs a non-empty description')
 			const before = input.current === null ? null : skillFrontmatter(input.current)
 			if (frontmatter.name && before?.name && frontmatter.name !== before.name) problems.push(`The name of the skill changed from "${before.name}" to "${frontmatter.name}"; a person must change it`)
+			if (frontmatter.description && before?.description && frontmatter.description !== before.description) problems.push('The description of the skill changed; a person must change it')
 		}
+	}
+	for (const comment of addedComments(input.markdown, input.current)) {
+		const quote = comment.replace(/\s+/g, ' ')
+		problems.push(`The edit adds an HTML comment, which the rendered file hides from a person: ${quote.length <= maxCommentQuote ? quote : `${quote.slice(0, maxCommentQuote - 1)}…`}`)
 	}
 	return problems
 }

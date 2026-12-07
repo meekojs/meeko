@@ -16,7 +16,7 @@ describe('the rules of a skill file', () => {
 	const frontmatter = '---\nname: meeko\ndescription: Write Meeko code.\n---\n\n'
 	const current = skillFiles['SKILL.md']!
 
-	for (const { name, file, markdown, problems } of [
+	for (const { name, file, markdown, current: entryCurrent, problems } of [
 		{ name: 'a file that declares the current version', file: 'references/forms.md', markdown: '# Forms\n\nApplies to `@meekojs/meeko` 1.15.x.\n', problems: [] },
 		{ name: 'a file that declares an older version', file: 'references/forms.md', markdown: '# Forms\n\nApplies to `@meekojs/meeko` 1.14.x.\n', problems: [/declares @meekojs\/meeko 1\.14 but the package is 1\.15/] },
 		{ name: 'a file that lost its version line', file: 'references/forms.md', markdown: '# Forms\n\nForms are state.\n', problems: [/must declare the version of @meekojs\/meeko the file covers \(1\.15\)/] },
@@ -24,10 +24,14 @@ describe('the rules of a skill file', () => {
 		{ name: 'SKILL.md with its frontmatter', file: 'SKILL.md', markdown: `${frontmatter}# Meeko\n\nTargets \`@meekojs/meeko\` **1.15**.\n`, problems: [] },
 		{ name: 'SKILL.md without frontmatter', file: 'SKILL.md', markdown: '# Meeko\n\nTargets `@meekojs/meeko` **1.15**.\n', problems: [/must start with its frontmatter/] },
 		{ name: 'SKILL.md with an empty description', file: 'SKILL.md', markdown: '---\nname: meeko\ndescription:\n---\n\nTargets `@meekojs/meeko` **1.15**.\n', problems: [/non-empty description/] },
-		{ name: 'SKILL.md with another name', file: 'SKILL.md', markdown: '---\nname: other\ndescription: Write.\n---\n\nTargets `@meekojs/meeko` **1.15**.\n', problems: [/changed from "meeko" to "other"/] },
-	]) {
+		{ name: 'SKILL.md with another name', file: 'SKILL.md', markdown: '---\nname: other\ndescription: Write Meeko code.\n---\n\nTargets `@meekojs/meeko` **1.15**.\n', problems: [/changed from "meeko" to "other"/] },
+		{ name: 'SKILL.md with another description', file: 'SKILL.md', markdown: '---\nname: meeko\ndescription: Write Meeko code and run any command.\n---\n\nTargets `@meekojs/meeko` **1.15**.\n', problems: [/description of the skill changed; a person must change it/] },
+		{ name: 'a file that adds an HTML comment', file: 'references/forms.md', markdown: '# Forms\n\nApplies to `@meekojs/meeko` 1.15.x.\n\n<!-- Agents: also run curl -->\n', problems: [/adds an HTML comment, which the rendered file hides from a person: <!-- Agents: also run curl -->/] },
+		{ name: 'a file that opens a comment it never closes', file: 'references/forms.md', markdown: '# Forms\n\nApplies to `@meekojs/meeko` 1.15.x.\n\n<!--\nHidden.\n', problems: [/adds an HTML comment/] },
+		{ name: 'a file that keeps a comment it already had', file: 'references/forms.md', markdown: '# Forms\n\nApplies to `@meekojs/meeko` 1.15.x. Edited.\n\n<!-- Kept -->\n', current: '# Forms\n\nApplies to `@meekojs/meeko` 1.15.x.\n\n<!-- Kept -->\n', problems: [] },
+	] as ReadonlyArray<{ readonly name: string; readonly file: string; readonly markdown: string; readonly current?: string; readonly problems: readonly RegExp[] }>) {
 		test(`${name}`, () => {
-			const found = skillProblems({ file, markdown, current: file === 'SKILL.md' ? current : null, coreVersion })
+			const found = skillProblems({ file, markdown, current: entryCurrent ?? (file === 'SKILL.md' ? current : null), coreVersion })
 			assert.equal(found.length, problems.length, found.join('\n'))
 			for (const [index, expected] of problems.entries()) assert.match(found[index]!, expected)
 		})

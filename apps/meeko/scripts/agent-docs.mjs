@@ -6,7 +6,12 @@
 //
 // --dry-run only reports what the gate would decide; --no-publish stores the revisions without
 // rendering a snapshot; --if-configured exits 0 without a key, so a release step can always call it.
+// A SIGTERM or SIGINT (a container that stops, Ctrl+C) interrupts the run: it is recorded as failed
+// instead of staying `running` and blocking the next run until it is taken for dead.
 import { withContent } from './content.mjs'
+
+/** How long an interrupted run may take to record itself as failed before the process exits anyway. */
+const interruptGraceMs = 8_000
 
 /** Text for the terminal without control characters: the summary, suggestions and problems quote model text. */
 const clean = (text) => String(text).replace(/[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/g, '')
@@ -46,8 +51,18 @@ if (!options) {
 			return
 		}
 		const { runDocsAgent } = await load('meeko-docs-content/agent/run')
+		const interruption = new AbortController()
+		const interrupt = (signal) => {
+			if (interruption.signal.aborted) return
+			console.error(`${signal}: interrupting the documentation agent`)
+			interruption.abort(new Error(signal))
+			// The run stops at its next safe point; this only covers one stuck outside the requests.
+			setTimeout(() => process.exit(1), interruptGraceMs).unref()
+		}
+		process.once('SIGTERM', interrupt)
+		process.once('SIGINT', interrupt)
 		try {
-			const result = await runDocsAgent({ trigger: options.trigger, dryRun: options.dryRun, publish: options.publish, onEvent: report })
+			const result = await runDocsAgent({ trigger: options.trigger, dryRun: options.dryRun, publish: options.publish, onEvent: report, signal: interruption.signal })
 			summarize(result)
 		} catch (error) {
 			if (error?.name === 'AgentRunBusyError') {
@@ -56,6 +71,9 @@ if (!options) {
 			}
 			console.error(`The documentation agent failed: ${clean(error instanceof Error ? error.message : String(error))}`)
 			process.exitCode = 1
+		} finally {
+			process.off('SIGTERM', interrupt)
+			process.off('SIGINT', interrupt)
 		}
 	})
 }
@@ -68,7 +86,7 @@ function report(event) {
 	} else if (event.type === 'tool') {
 		console.log(`  turn ${event.turn}: ${event.name}${event.files.length ? ` ${event.files.join(', ')}` : ''}${event.error ? ' (error)' : ''}`)
 	} else if (event.type === 'limit') {
-		console.log(`  limit of ${event.reason} reached: asking the agent to finish`)
+		console.log(`  limit of ${event.reason === 'tokens' ? 'output tokens' : event.reason === 'input' ? 'input tokens' : event.reason} reached: asking the agent to finish`)
 	} else if (event.type === 'gate') {
 		console.log(`${event.dryRun ? 'Checking' : 'Applying'} ${event.proposals} proposals`)
 	} else if (event.type === 'published') {
@@ -85,7 +103,7 @@ function summarize(result) {
 		for (const outcome of result.outcomes) console.log(`  ${clean(outcome.file)}: ${outcome.action}${problems(outcome.problems)}`)
 	}
 	const { usage } = result
-	console.log(`Tokens: ${usage.inputTokens} input, ${usage.cacheReadTokens} read from cache, ${usage.cacheWriteTokens} written to cache, ${usage.outputTokens} output, in ${usage.requests} requests (${result.turns} turns, ended by ${result.stoppedBy})`)
+	console.log(`Tokens: ${usage.inputTokens} input, ${usage.cacheReadTokens} read from cache, ${usage.cacheWriteTokens} written to cache, ${usage.outputTokens} output, in ${usage.requests} requests (${result.turns} turns, ended by ${result.stoppedBy}${result.limit && result.stoppedBy !== result.limit ? ` after the limit of ${result.limit}` : ''})`)
 	console.log(result.snapshotId === null ? 'No snapshot published.' : `Snapshot ${result.snapshotId} published.`)
 	console.log(`\nSummary: ${clean(result.summary)}`)
 	if (result.suggestions.length) console.log(`Suggestions for a person:\n${result.suggestions.map((item) => `  - ${clean(item)}`).join('\n')}`)

@@ -9,8 +9,8 @@ import type { Proposal } from '../src/agent/gate'
 import type { SourceEntry } from '../src/sources/discover'
 import type { TestDatabase } from './support/database'
 
-import { applyProposals, checkProposals, maxProposalsPerRun } from '../src/agent/gate'
-import { getRevision, listRevisions, renderDocuments } from '../src/db/revisions'
+import { applyProposals, changedWhileWorkingReason, checkProposals, maxAutoPublishedPerRun, maxChangedLineRatio, maxProposalsPerRun, overPublishLimitReason } from '../src/agent/gate'
+import { createRevision, getRevision, listRevisions, publishRevision, renderDocuments } from '../src/db/revisions'
 import { getSource } from '../src/db/sources'
 import { contentHash } from '../src/sources/overlay'
 import { createTestDatabase, guide, insertDocuments, reference, referencePage, skipWithoutDatabase, translation } from './support/database'
@@ -37,6 +37,11 @@ describe('the gate of the documentation agent', { skip: skipWithoutDatabase, tim
 	const propose = (entry: SourceEntry, markdown: string, note = 'Improves the text'): Proposal => ({ file: entry.file!, markdown, note })
 	const sourceOf = async (entry: SourceEntry) => (await getSource(database.db, { site: 'site', path: entry.path, locale: entry.locale ?? 'es' }))!
 	const currentText = async (entry: SourceEntry) => (await renderDocuments(database.db)).documents.get(entry.file!)
+	/** A person publishes `markdown` as the text of `entry`, as the dashboard does. */
+	const publishAsPerson = async (entry: SourceEntry, markdown: string) => {
+		const revision = await createRevision(database.db, { sourceId: (await sourceOf(entry)).id, markdown, author: 'ana' })
+		return publishRevision(database.db, revision.id)
+	}
 
 	const original = '# Doctor\n\nDiagnostica el proyecto y explica cada comprobación con detalle suficiente para leerla.\n\n## Uso\n\nEjecuta el comando en la raíz.\n'
 
@@ -192,6 +197,94 @@ describe('the gate of the documentation agent', { skip: skipWithoutDatabase, tim
 			[first.outcomes[0]!.revisionId],
 		)
 		assert.match((await getRevision(database.db, drafts[0]!.id))!.markdown, /dos/)
+	})
+
+	test('an edit made on a text that a person changed during the run is left as a draft', async () => {
+		const entry = guide('docs/router.md', '# Router\n\nTexto del enrutador con la longitud necesaria para el cálculo.\n')
+		await insertDocuments(database.db, entry)
+		const person = await publishAsPerson(entry, `${entry.markdown!}\nUna frase de una persona.\n`)
+
+		const { outcomes } = await run({ ...propose(entry, `${entry.markdown!}\nUna frase del agente.\n`), baseHash: contentHash(entry.markdown!) })
+
+		assert.deepEqual([outcomes[0]!.action, outcomes[0]!.problems], ['draft', [changedWhileWorkingReason]])
+		assert.equal(await currentText(entry), person.markdown, 'the text of the person stays published')
+	})
+
+	test('a text that a person publishes between the check and the apply is not overwritten', async () => {
+		const entry = guide('docs/routing-pages.md', '# Páginas\n\nTexto de las páginas con la longitud necesaria para el cálculo.\n')
+		await insertDocuments(database.db, entry)
+		const proposal = { ...propose(entry, `${entry.markdown!}\nUna frase del agente.\n`), baseHash: contentHash(entry.markdown!) }
+		const checks = await checkProposals(database.db, [proposal])
+		const person = await publishAsPerson(entry, `${entry.markdown!}\nUna frase de una persona.\n`)
+
+		const outcomes = await applyProposals(database.db, [proposal], checks, { author })
+
+		assert.deepEqual(checks[0]!.problems, [])
+		assert.deepEqual([outcomes[0]!.action, outcomes[0]!.problems], ['draft', [changedWhileWorkingReason]])
+		assert.equal(await currentText(entry), person.markdown)
+		assert.match((await getRevision(database.db, outcomes[0]!.revisionId!))!.note!, /changed while the agent was working/)
+	})
+
+	test(`a run publishes at most ${maxAutoPublishedPerRun} documents and leaves the rest as drafts`, async () => {
+		const entries = Array.from({ length: maxAutoPublishedPerRun + 1 }, (_, index) => guide(`docs/migration-1.${index}.md`, `# Migración a 1.${index}\n\nTexto de la migración con la longitud necesaria para el cálculo.\n`))
+		await insertDocuments(database.db, ...entries)
+
+		const { checks, outcomes } = await run(...entries.map((entry) => propose(entry, `${entry.markdown!}\nUna frase más.\n`)))
+
+		assert.ok(checks.every((check) => !check.problems.length))
+		assert.deepEqual(
+			outcomes.map((outcome) => outcome.action),
+			[...Array.from({ length: maxAutoPublishedPerRun }, () => 'published'), 'draft'],
+		)
+		assert.deepEqual(outcomes.at(-1)!.problems, [overPublishLimitReason])
+		assert.equal(await currentText(entries.at(-1)!), entries.at(-1)!.markdown)
+	})
+
+	test(`an edit that replaces more than ${maxChangedLineRatio * 100}% of the lines of a document is left as a draft`, async () => {
+		const entry = guide('docs/routing-data.md', '# Datos\n\nPrimera frase de los datos.\n\nSegunda frase de los datos.\n\nTercera frase de los datos.\n')
+		await insertDocuments(database.db, entry)
+
+		const { outcomes } = await run(propose(entry, '# Datos\n\nOtra primera frase de los datos.\n\nOtra segunda frase de los datos.\n\nOtra tercera frase de los datos.\n'))
+
+		assert.equal(outcomes[0]!.action, 'draft')
+		assert.match(outcomes[0]!.problems.join('\n'), /replaces 43% of the lines/)
+	})
+
+	// Each case has a guide of its own, which already links to MDN.
+	const links: ReadonlyArray<readonly [string, string, string, RegExp | null]> = [
+		['a link to a new external site', 'docs/routing-layouts.md', 'Ver [esto](https://evil.example/x).', /^Adds a link to a new external site: evil\.example$/],
+		['a raw link to a new external site', 'docs/routing-navigation.md', 'Ver <a href="https://Evil.example/x">esto</a>.', /^Adds a link to a new external site: evil\.example$/],
+		['a protocol-relative link', 'docs/routing-middleware.md', 'Ver [esto][r].\n\n[r]: //evil.example/x', /new external site: evil\.example/],
+		['an image from outside the site', 'docs/framework-websocket.md', '![Diagrama](https://images.example/x.png)', /^Adds an image from outside the site: https:\/\/images\.example\/x\.png$/],
+		['a link to a site the page already links to', 'docs/framework-configuration.md', 'Ver [fetch](https://developer.mozilla.org/en-US/docs/Web/API/fetch).', null],
+		['a link to the project on GitHub and to the site', 'docs/framework-rendering.md', 'Ver [las incidencias](https://github.com/meekojs/meeko/issues) y [el sitio](https://meekojs.com/docs).', null],
+	]
+	for (const [name, file, added, problem] of links) {
+		test(`${name} is ${problem ? 'left as a draft' : 'published'}`, async () => {
+			const entry = guide(file, '# Página\n\nTexto con un [enlace](https://developer.mozilla.org/es/) y la longitud necesaria para el cálculo.\n')
+			await insertDocuments(database.db, entry)
+
+			const { outcomes } = await run(propose(entry, `${entry.markdown!}\n${added}\n`))
+
+			if (problem === null) assert.deepEqual([outcomes[0]!.action, outcomes[0]!.problems], ['published', []])
+			else {
+				assert.equal(outcomes[0]!.action, 'draft')
+				assert.ok(
+					outcomes[0]!.problems.some((text) => problem.test(text)),
+					outcomes[0]!.problems.join('\n'),
+				)
+			}
+		})
+	}
+
+	test('an edit that removes a heading that another page links to is left as a draft', async () => {
+		const target = guide('docs/framework-api.md', '# API del framework\n\nTexto con la longitud necesaria para el cálculo del tamaño.\n\n## Rutas\n\nTexto de las rutas del servidor.\n')
+		const linking = guide('docs/framework-server.md', '# Servidor\n\nVer [las rutas](/docs/framework-api#rutas).\n')
+		await insertDocuments(database.db, target, linking)
+
+		const { outcomes } = await run(propose(target, target.markdown!.replace('## Rutas', '## Endpoints')))
+
+		assert.deepEqual([outcomes[0]!.action, outcomes[0]!.problems], ['draft', ['Breaks a link from docs/framework-server.md: /docs/framework-api#rutas']])
 	})
 
 	test('proposals over the limit, repeated or for an unknown file are rejected with their reason', async () => {

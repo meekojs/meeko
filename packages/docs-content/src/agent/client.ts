@@ -129,6 +129,11 @@ export interface ClaudeRequest {
 	readonly messages: readonly MessageParam[]
 	/** At most {@link defaultMaxTokens}, the default. */
 	readonly maxTokens?: number
+	/**
+	 * Ends the request and its retries once aborted, such as at the deadline of the run or when it is
+	 * interrupted: each attempt ends at its own timeout or at this signal, whichever comes first.
+	 */
+	readonly signal?: AbortSignal
 }
 
 /** What the agent needs of the API. */
@@ -146,8 +151,8 @@ export interface ClaudeClientOptions {
 	/** The `fetch` to use, such as a fake one in a test. */
 	readonly fetch?: typeof fetch
 	readonly baseUrl?: string
-	/** How to wait between attempts; a test passes one that does not wait. */
-	readonly sleep?: (ms: number) => Promise<void>
+	/** How to wait between attempts, ending early when `signal` aborts; a test passes one that does not wait. */
+	readonly sleep?: (ms: number, signal?: AbortSignal) => Promise<void>
 }
 
 /** A request to the API that failed. Its message never has the key or the request body. */
@@ -208,7 +213,19 @@ export function agentModel(model?: string): string {
 	return model?.trim() || process.env[modelVariable]?.trim() || defaultModel
 }
 
-const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
+/** Waits `ms`, or less when `signal` aborts first. */
+function wait(ms: number, signal?: AbortSignal): Promise<void> {
+	return new Promise((resolve) => {
+		if (signal?.aborted) return resolve()
+		const done = (): void => {
+			clearTimeout(timer)
+			signal?.removeEventListener('abort', done)
+			resolve()
+		}
+		const timer = setTimeout(done, ms)
+		signal?.addEventListener('abort', done, { once: true })
+	})
+}
 
 /** What one attempt of a request gave. */
 type Attempt = { readonly ok: true; readonly response: ClaudeResponse } | { readonly ok: false; readonly error: ClaudeError; readonly retryable: boolean; readonly retryAfter: string | null }
@@ -250,14 +267,15 @@ export function createClaudeClient(options: ClaudeClientOptions = {}): ClaudeCli
 	const url = `${(options.baseUrl ?? defaultBaseUrl).replace(/\/+$/, '')}/v1/messages`
 
 	/** One attempt: the response, or why it failed and whether another attempt may succeed. */
-	async function attempt(body: string): Promise<Attempt> {
+	async function attempt(body: string, stop: AbortSignal | undefined): Promise<Attempt> {
 		let response: Response
 		try {
+			const timeout = AbortSignal.timeout(requestTimeoutMs)
 			response = await send(url, {
 				method: 'POST',
 				headers: { 'content-type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': apiVersion },
 				body,
-				signal: AbortSignal.timeout(requestTimeoutMs),
+				signal: stop ? AbortSignal.any([timeout, stop]) : timeout,
 			})
 		} catch (error) {
 			// A network error or the timeout: the cause names what failed, never the request.
@@ -317,11 +335,15 @@ export function createClaudeClient(options: ClaudeClientOptions = {}): ClaudeCli
 				tools,
 				messages: request.messages,
 			})
+			const { signal } = request
+			const stopped = (): ClaudeError => new ClaudeError('The request to the Claude API was stopped: the run reached its deadline or was interrupted')
 			for (let number = 1; ; number++) {
-				const result = await attempt(body)
+				if (signal?.aborted) throw stopped()
+				const result = await attempt(body, signal)
 				if (result.ok) return result.response
+				if (signal?.aborted) throw stopped()
 				if (!result.retryable || number >= maxAttempts) throw result.error
-				await sleep(retryDelay(number, result.retryAfter))
+				await sleep(retryDelay(number, result.retryAfter), signal)
 			}
 		},
 	}

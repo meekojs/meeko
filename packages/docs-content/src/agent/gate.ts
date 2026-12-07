@@ -1,30 +1,42 @@
 // The publication gate of the maintainer agent: what a proposed text must pass before the site
 // shows it. Everything the agent writes goes through here, and what fails is kept as a draft with
 // the reason, never published. The checks are the ones of the dashboard (the render, the HTML
-// policy, the frontmatter) plus the ones that only an unattended writer needs: a size guard, so a
-// proposal cannot empty a page, and the freshness of a translation. A file of the agent skill is not
-// a page of the site, so it skips the render and answers to the rules of the skill instead
-// (`skill-check.ts`).
+// policy, the frontmatter) plus the ones that only an unattended writer needs: a size guard and a
+// limit of replaced lines, so a proposal cannot empty or rewrite a page, no link to a site the page
+// did not link to, no heading that another page links to removed, the freshness of a translation,
+// and a text that did not change under the agent while it worked. A run publishes a bounded number
+// of documents. A file of the agent skill is not a page of the site, so it skips the render and
+// answers to the rules of the skill instead (`skill-check.ts`), and it is never published
+// unattended: coding agents of other projects follow it, so a person reviews every edit.
+import type { Token } from 'markdown-it'
+
+import markdownIt from 'markdown-it'
+
 import type { HtmlPolicyChange } from '../content/html-policy'
 import type { CreationContext } from '../db/documents'
 import type { Database, Queryable } from '../db/pool'
 import type { RevisionRecord } from '../db/revisions'
 import type { SourceRecord } from '../db/sources'
+import type { BrokenLink } from '../health'
 import type { PreviewIssue } from '../preview'
 import type { SourceOverlay } from '../sources/overlay'
 
+import { referenceHref } from '../content/api-groups'
+import { pageOfSource } from '../content/catalog'
 import { readCoreVersion, readDefinedDiagnosticCodes } from '../content/core-code'
 import { originalFile, readTranslation, translationsFolder } from '../content/i18n'
 import { rawHtmlChanges } from '../content/markdown'
-import { parseFrontmatter } from '../content/reference'
-import { repositoryRoot } from '../content/repository'
+import { parseFrontmatter, writtenPages } from '../content/reference'
+import { createSourceContext, repositoryRoot, repositoryUrl, siteOrigin, withSourceContext } from '../content/repository'
 import { createDocument, creationContext, DocumentError, planDocument } from '../db/documents'
 import { assertPublishable, createRevision, listRevisions, maxRevisionLength, publishRevision, RevisionError, updateDraft } from '../db/revisions'
 import { skillDocuments } from '../db/skill'
 import { listSources } from '../db/sources'
+import { diffLines } from '../diff'
+import { contextBrokenLinks } from '../health'
 import { renderSourcePreview } from '../preview'
 import { contentHash, normalizeSourcePath, normalizeText } from '../sources/overlay'
-import { isInSkillFolder, skillRelativeFile } from '../sources/skill'
+import { isInSkillFolder, isSkillFile, skillRelativeFile } from '../sources/skill'
 import { lostDiagnosticCodes, skillProblems } from './skill-check'
 
 /** A text the agent proposes for a document. */
@@ -35,6 +47,11 @@ export interface Proposal {
 	readonly markdown: string
 	/** Why, in a line or two: it becomes the note of the revision. */
 	readonly note: string
+	/**
+	 * {@link contentHash} of the text the proposal was built from, as the run loaded it; none for a new
+	 * document. When the document has another text now, a person changed it while the agent worked.
+	 */
+	readonly baseHash?: string
 }
 
 /**
@@ -69,6 +86,8 @@ export interface GateCheck {
 	readonly existing: boolean
 	/** The proposal is the text the site already shows: nothing to store. */
 	readonly unchanged?: boolean
+	/** {@link contentHash} of the text an existing document had when it was checked: it is published only over that text. */
+	readonly baseHash?: string
 }
 
 /** The most proposals a run may make: the rest are not even checked. */
@@ -76,6 +95,21 @@ export const maxProposalsPerRun = 25
 
 /** The share of the current length that a new text must keep: a smaller one looks like a page that was emptied. */
 export const minKeptRatio = 0.6
+
+/** The share of the lines of an existing document that an edit may replace unattended: more is a rewrite, which a person reviews. */
+export const maxChangedLineRatio = 0.4
+
+/** Documents that one run publishes or creates without review at most; the passing ones after them wait as drafts. */
+export const maxAutoPublishedPerRun = 8
+
+/** Why a file of the skill that passes every check is still kept as a draft. */
+export const skillReviewReason = "A skill file needs a person's review before it is published"
+
+/** Why a passing proposal after the first {@link maxAutoPublishedPerRun} is kept as a draft. */
+export const overPublishLimitReason = 'Over the number of documents a run publishes without review'
+
+/** Why a proposal made on a text that changed during the run is kept as a draft. */
+export const changedWhileWorkingReason = 'The document changed while the agent was working; its edit was made on an older text'
 
 /** Frontmatter keys of a reference page that an unattended edit never changes: they decide where the page is and what it documents. */
 const guardedKeys = ['title', 'group', 'symbols', 'since'] as const
@@ -87,6 +121,22 @@ const maxNoteLength = 2000
 const maxQuoteLength = 80
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error))
+
+/**
+ * An unexpected error as the model and the notes see it: only its kind. Its message may name a
+ * connection, a query or a local path.
+ */
+export const internalError = (error: unknown): string => `internal error (${error instanceof Error ? error.name : 'unknown'})`
+
+/** `text` without the absolute path of the repository root, which tells the model nothing it needs. */
+function withoutRoot(text: string, root: string): string {
+	return root ? text.replaceAll(root, '.') : text
+}
+
+/** The message of an error the package means to show ({@link DocumentError}), without local paths; {@link internalError} for any other. */
+function publicMessage(error: unknown, root: string): string {
+	return error instanceof DocumentError || error instanceof RevisionError ? withoutRoot(error.message, root) : internalError(error)
+}
 
 /** `text` cut to `limit` characters, with an ellipsis. */
 function clip(text: string, limit: number): string {
@@ -128,7 +178,7 @@ async function previewProblems(input: { readonly file: string; readonly kind: 'g
 		if (!preview.complete && !problems.length) problems.push('The page does not render completely')
 		return problems
 	} catch (error) {
-		return [`The page cannot be rendered: ${messageOf(error)}`]
+		return [`The page cannot be rendered: ${internalError(error)}`]
 	}
 }
 
@@ -140,16 +190,162 @@ async function htmlProblems(markdown: string, current: string | null): Promise<s
 	return added(changes, before, htmlKey).map((change) => `The site would not show this HTML as written (${change.reason}${change.line === null ? '' : `, line ${change.line}`}): ${clip(change.html, maxQuoteLength)}`)
 }
 
-/** A text that shrinks, or a reference page that changes what it is, is not an edit to publish unattended. */
+/** The share of the lines of `current` that `markdown` removes or replaces: 1 when the texts are too different to compare. */
+function replacedLineShare(current: string, markdown: string): number {
+	let diff
+	try {
+		diff = diffLines(current, markdown)
+	} catch {
+		return 1
+	}
+	const lines = diff.filter((line) => line.type !== 'add').length
+	return lines ? diff.filter((line) => line.type === 'remove').length / lines : 0
+}
+
+/** A text that shrinks or is mostly rewritten, or a reference page that changes what it is, is not an edit to publish unattended. */
 function guardProblems(file: string, kind: 'guide' | 'reference' | 'skill', markdown: string, current: string): string[] {
 	const problems: string[] = []
 	if (markdown.length < current.length * minKeptRatio) problems.push(`The text keeps only ${Math.round((markdown.length / current.length) * 100)}% of the current length; at least ${minKeptRatio * 100}% is required`)
+	const replaced = replacedLineShare(current, markdown)
+	if (replaced > maxChangedLineRatio) problems.push(`The edit replaces ${Math.round(replaced * 100)}% of the lines of the document; more than ${maxChangedLineRatio * 100}% needs a person's review`)
 	if (kind === 'reference') {
 		const before = guardedFrontmatter(current, file)
 		const after = guardedFrontmatter(markdown, file)
 		if (before && after) for (const key of guardedKeys) if (before[key] !== after[key]) problems.push(`The frontmatter key "${key}" changed; a person must change it`)
 	}
 	return problems
+}
+
+const linkParser = markdownIt({ html: true, linkify: false, typographer: false })
+// Every link counts, also one the render would drop: the gate judges what a text tries to add.
+linkParser.validateLink = () => true
+
+/** The host of the site, and the owner of the project on GitHub: links to them are the documentation's own. */
+const ownHost = new URL(siteOrigin).hostname
+const projectOwner = new URL(repositoryUrl).pathname.split('/')[1]!.toLowerCase()
+
+/** A tag of raw HTML that leads somewhere, and its URL attribute. */
+const rawTag = /<(a|img)\b[^>]*>/gi
+const rawUrl = /\s(?:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi
+
+/**
+ * The host outside the site that a URL leads to, as a browser reads it: a relative URL resolves to
+ * the site, `//host` and `/\host` to `host`. `null` for the site, the project on GitHub and what is
+ * not a web address (`mailto:`, or a scheme the policy refuses anyway).
+ */
+function externalHost(url: string): string | null {
+	let parsed: URL
+	try {
+		parsed = new URL(url.replace(/[\x00-\x20\x7f]/g, ''), siteOrigin)
+	} catch {
+		return null
+	}
+	if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null
+	const host = parsed.hostname.toLowerCase()
+	if (host === ownHost || (host === 'github.com' && parsed.pathname.split('/')[1]?.toLowerCase() === projectOwner)) return null
+	return host
+}
+
+/** A link or an image of a text that leads outside the site. */
+interface ExternalReference {
+	readonly url: string
+	readonly host: string
+	readonly image: boolean
+}
+
+/** The links and images of a Markdown text that lead outside the site, raw `<a>` and `<img>` included, outside code. */
+function externalReferences(markdown: string): ExternalReference[] {
+	const found: ExternalReference[] = []
+	const add = (url: string, image: boolean): void => {
+		const host = externalHost(url)
+		if (host !== null) found.push({ url, host, image })
+	}
+	const visit = (tokens: readonly Token[]): void => {
+		for (const token of tokens) {
+			if (token.type === 'link_open') add(String(token.attrGet('href') ?? ''), false)
+			else if (token.type === 'image') add(String(token.attrGet('src') ?? ''), true)
+			else if (token.type === 'html_inline' || token.type === 'html_block') {
+				for (const [tag, name] of token.content.matchAll(rawTag)) {
+					// A character reference is what the browser reads; a backslash is no escape in HTML.
+					for (const [, double, single, bare] of tag.matchAll(rawUrl)) add(linkParser.utils.unescapeAll((double ?? single ?? bare ?? '').replaceAll('\\', '\\\\')), name!.toLowerCase() === 'img')
+				}
+			}
+			if (token.children) visit(token.children)
+		}
+	}
+	visit(linkParser.parse(markdown, {}))
+	return found
+}
+
+/**
+ * What `markdown` adds outside the site that the `present` texts (the document now, and the original
+ * of a translation) do not have: a link to another host, or an image from outside the site. A link
+ * can lead readers anywhere and an image loads in every visit, so neither is added unattended.
+ */
+function externalLinkProblems(markdown: string, present: readonly string[]): string[] {
+	const known = present.flatMap(externalReferences)
+	const hosts = new Set(known.map((reference) => reference.host))
+	const images = new Set(known.filter((reference) => reference.image).map((reference) => reference.url))
+	const problems = new Set<string>()
+	for (const reference of externalReferences(markdown)) {
+		if (reference.image && !images.has(reference.url)) problems.add(`Adds an image from outside the site: ${clip(reference.url, maxQuoteLength)}`)
+		else if (!reference.image && !hosts.has(reference.host)) problems.add(`Adds a link to a new external site: ${reference.host}`)
+	}
+	return [...problems]
+}
+
+/** The URL paths and files that a link to `file` can name in the current source context: its page, its file and its GitHub URL, those of its original too. */
+function linkAddresses(file: string): Set<string> {
+	const original = originalFile(file) ?? file
+	const addresses = new Set<string>()
+	for (const path of new Set([file, original])) addresses.add(path).add(`${repositoryUrl}/blob/main/${path}`)
+	const page = pageOfSource(original)
+	if (page) addresses.add(page)
+	const written = writtenPages().find((candidate) => candidate.file === original)
+	if (written) addresses.add(`${referenceHref}/${written.slug}`)
+	return addresses
+}
+
+/** The page or file a broken link leads to, without its anchor and query: `/docs/guia#uso` gives `/docs/guia`. */
+function linkTarget(target: string): string {
+	return target.split('#')[0]!.split('?')[0]!
+}
+
+/** The broken links of the documents of `documents`, and the addresses of `files` in the same context. */
+function brokenLinksOf(documents: SourceOverlay, files: readonly string[]): Promise<{ readonly links: readonly BrokenLink[]; readonly addresses: ReadonlyMap<string, ReadonlySet<string>> }> {
+	return withSourceContext(createSourceContext(documents), async () => ({ links: (await contextBrokenLinks({ existing: true })).brokenLinks, addresses: new Map(files.map((file) => [file, linkAddresses(file)])) }))
+}
+
+/**
+ * Adds to each existing candidate the links of other pages that its new text breaks: the broken links
+ * of the whole documentation with the `passing` proposals applied that it did not have before, whose
+ * target is the candidate. One pass before and one after, whatever the number of proposals.
+ */
+async function addInboundLinkProblems(candidates: readonly Candidate[], passing: readonly Candidate[], documents: SourceOverlay): Promise<void> {
+	const after = new Map(documents)
+	for (const candidate of passing) after.set(candidate.file, candidate.markdown)
+	let before: readonly BrokenLink[]
+	let now: Awaited<ReturnType<typeof brokenLinksOf>>
+	try {
+		before = (await brokenLinksOf(documents, [])).links
+		now = await brokenLinksOf(
+			after,
+			candidates.map((candidate) => candidate.file),
+		)
+	} catch (error) {
+		for (const candidate of candidates) candidate.problems.push(`The links of the other pages to it cannot be checked: ${internalError(error)}`)
+		return
+	}
+	// Lines move when the linking page is proposed too: a link is the same by its page, its text and its reason.
+	const fresh = added(now.links, before, (link) => `${link.file}\0${link.href}\0${link.reason}`)
+	for (const link of fresh) {
+		const target = linkTarget(link.target)
+		if (!target) continue
+		for (const candidate of candidates) {
+			const problem = `Breaks a link from ${link.file}: ${link.href}`
+			if (candidate.file !== link.file && now.addresses.get(candidate.file)?.has(target) && !candidate.problems.includes(problem)) candidate.problems.push(problem)
+		}
+	}
 }
 
 /** What a translation must declare: the hash of the Spanish text that the database shows now. */
@@ -171,6 +367,8 @@ interface Candidate {
 	readonly problems: string[]
 	readonly kind: 'guide' | 'reference' | 'skill' | null
 	readonly current: string | null
+	/** {@link contentHash} of `current` for an existing document. */
+	readonly baseHash?: string
 	existing: boolean
 	unchanged: boolean
 }
@@ -195,7 +393,7 @@ function addSkillProblems(candidates: readonly Candidate[], current: SourceOverl
 		coreVersion = readCoreVersion(root)
 		defined = readDefinedDiagnosticCodes(root)
 	} catch (error) {
-		for (const candidate of candidates) candidate.problems.push(`The skill rules cannot read packages/meeko: ${messageOf(error)}`)
+		for (const candidate of candidates) candidate.problems.push(`The skill rules cannot read packages/meeko: ${internalError(error)}`)
 		return
 	}
 	const after = new Map(current)
@@ -215,33 +413,45 @@ function addSkillProblems(candidates: readonly Candidate[], current: SourceOverl
  * valid, it is not the same text), because a page the render cannot read would break the render of
  * every other. Writes nothing.
  *
- * A problem is a short sentence. A page that already had a broken link or HTML that the policy
- * escapes is not blamed for it: only what the new text adds counts, so an unrelated improvement is
- * not blocked. At most {@link maxProposalsPerRun} proposals are checked.
+ * A problem is a short sentence. A page that already had a broken link, HTML that the policy
+ * escapes or a link to a site is not blamed for it: only what the new text adds counts, so an
+ * unrelated improvement is not blocked. At most {@link maxProposalsPerRun} proposals are checked.
+ * Last, the documents that pass are applied together, and a link of another page that they break
+ * is a problem of the document it leads to.
  */
 export async function checkProposals(db: Queryable, proposals: readonly Proposal[], options: GateOptions = {}): Promise<GateCheck[]> {
+	const root = options.root ?? repositoryRoot()
 	const context = await creationContext(db)
 	const skill = await skillDocuments(db)
 	const sources = await sourcesByFile(db)
 	const seen = new Set<string>()
 	const candidates: Candidate[] = []
-	for (const [index, proposal] of proposals.entries()) candidates.push(await firstChecks(db, context, skill, sources, proposal, index, seen))
+	for (const [index, proposal] of proposals.entries()) candidates.push(await firstChecks({ db, context, skill, sources, seen, root }, proposal, index))
 
 	// Every proposal that reached this point is part of the documents the others render against; a skill file is not one of them.
 	const documents = new Map(context.documents)
 	for (const candidate of candidates) if (!candidate.problems.length && !candidate.unchanged && candidate.kind !== 'skill') documents.set(candidate.file, candidate.markdown)
 
 	const skillCandidates = candidates.filter((candidate) => candidate.kind === 'skill' && !candidate.unchanged)
-	if (skillCandidates.length) addSkillProblems(skillCandidates, skill, options.root ?? repositoryRoot())
+	if (skillCandidates.length) addSkillProblems(skillCandidates, skill, root)
 
 	for (const candidate of candidates) {
-		if (candidate.unchanged || candidate.kind === null || candidate.kind === 'skill') continue
+		if (candidate.unchanged || candidate.kind === null) continue
+		const original = originalFile(candidate.file)
+		const present = [candidate.current ?? '', ...(original === null ? [] : [documents.get(original) ?? ''])]
+		candidate.problems.push(...externalLinkProblems(candidate.markdown, present))
+		if (candidate.kind === 'skill') continue
 		const clean = !candidate.problems.length
 		candidate.problems.push(...translationProblems(candidate.file, candidate.markdown, documents), ...(await htmlProblems(candidate.markdown, candidate.current)))
 		// A render of a text that is already refused would only repeat the same reason.
 		if (clean && !candidate.problems.length) candidate.problems.push(...(await previewProblems({ file: candidate.file, kind: candidate.kind, markdown: candidate.markdown, current: candidate.current, documents })))
 	}
-	return candidates.map(({ file, problems, existing, unchanged }) => ({ file, problems, existing, ...(unchanged ? { unchanged } : {}) }))
+
+	// Only an existing page has headings that other pages may link to.
+	const passing = candidates.filter((candidate) => !candidate.problems.length && !candidate.unchanged && candidate.kind !== null && candidate.kind !== 'skill')
+	const existing = passing.filter((candidate) => candidate.existing)
+	if (existing.length) await addInboundLinkProblems(existing, passing, context.documents)
+	return candidates.map(({ file, problems, existing, unchanged, baseHash }) => ({ file, problems, existing, ...(unchanged ? { unchanged } : {}), ...(baseHash === undefined ? {} : { baseHash }) }))
 }
 
 /** The current sources of the site and of the skill, by file. */
@@ -250,14 +460,27 @@ async function sourcesByFile(db: Queryable): Promise<Map<string, SourceRecord>> 
 	return new Map(sources.flatMap((source) => (source.file === null ? [] : [[source.file, source] as const])))
 }
 
+/** What every proposal of one {@link checkProposals} is checked against. */
+interface CheckState {
+	readonly db: Queryable
+	readonly context: CreationContext
+	readonly skill: SourceOverlay
+	readonly sources: ReadonlyMap<string, SourceRecord>
+	/** The files proposed so far. */
+	readonly seen: Set<string>
+	/** The repository root, left out of every message. */
+	readonly root: string
+}
+
 /** The checks of one proposal that need no render. */
-async function firstChecks(db: Queryable, context: CreationContext, skill: SourceOverlay, sources: ReadonlyMap<string, SourceRecord>, proposal: Proposal, index: number, seen: Set<string>): Promise<Candidate> {
+async function firstChecks(state: CheckState, proposal: Proposal, index: number): Promise<Candidate> {
+	const { db, context, skill, sources, seen, root } = state
 	const markdown = normalizeText(proposal.markdown)
 	let file: string
 	try {
 		file = normalizeSourcePath(proposal.file)
 	} catch (error) {
-		return { file: proposal.file, markdown, problems: [messageOf(error)], kind: null, current: null, existing: false, unchanged: false }
+		return { file: proposal.file, markdown, problems: [withoutRoot(messageOf(error), root)], kind: null, current: null, existing: false, unchanged: false }
 	}
 	const failed = (...problems: string[]): Candidate => ({ file, markdown, problems, kind: null, current: null, existing: false, unchanged: false })
 	if (index >= maxProposalsPerRun) return failed('The proposal is over the limit of proposals of a run')
@@ -272,19 +495,21 @@ async function firstChecks(db: Queryable, context: CreationContext, skill: Sourc
 			const plan = await planDocument(db, { file, markdown }, context)
 			return { file, markdown, problems: [], kind: plan.kind, current: null, existing: false, unchanged: false }
 		} catch (error) {
-			return failed(messageOf(error))
+			return failed(publicMessage(error, root))
 		}
 	}
 	if (source.origin !== 'database') return failed(`${file} is not owned by the database, so it is not edited here`)
 	const kind: 'guide' | 'reference' | 'skill' = source.kind === 'skill' ? 'skill' : source.kind === 'reference' ? 'reference' : 'guide'
 	const current = (kind === 'skill' ? skill : context.documents).get(file) ?? null
-	const base = { file, markdown, problems: [] as string[], kind, current, existing: true }
+	const base = { file, markdown, problems: [] as string[], kind, current, existing: true, ...(current === null ? {} : { baseHash: contentHash(current) }) }
 	if (current !== null && normalizeText(current) === markdown) return { ...base, unchanged: true }
+	if (base.baseHash !== undefined && proposal.baseHash !== undefined && proposal.baseHash !== base.baseHash) base.problems.push(changedWhileWorkingReason)
 	if (!markdown.trim()) base.problems.push('The text is empty')
 	try {
 		assertPublishable({ kind, file }, markdown)
 	} catch (error) {
-		base.problems.push(messageOf(error))
+		// The frontmatter of the proposed text, read by the package: its message is about that text.
+		base.problems.push(withoutRoot(messageOf(error), root))
 	}
 	if (current !== null) base.problems.push(...guardProblems(file, kind, markdown, current))
 	return { ...base, unchanged: false }
@@ -314,26 +539,49 @@ async function saveDraft(db: Database, sourceId: number, markdown: string, autho
 	return createRevision(db, { sourceId, markdown, author, authorKind: 'agent', note })
 }
 
+/** Options of {@link applyProposals}. */
+export interface ApplyOptions {
+	/** The author of the revisions. */
+	readonly author: string
+	/** Called with each outcome once it is stored, so a caller keeps what was done before a later proposal fails. */
+	readonly onOutcome?: (outcome: ProposalOutcome) => Promise<void> | void
+	/** Once aborted, no other proposal is stored: its reason is thrown before the next one. */
+	readonly signal?: AbortSignal
+}
+
 /**
  * Stores the proposals as their checks decided, in the same order. A proposal without problems is
- * published (an existing document) or created (a new one); one with problems is kept as a draft of
- * the agent with the reasons in its note, or rejected when there is nothing to attach a draft to. A
- * proposal that fails to store, such as one that finds the documentation being published, does not
- * stop the others.
+ * published (an existing document) or created (a new one), except a file of the skill and every one
+ * after the first {@link maxAutoPublishedPerRun}, which wait for a person as drafts. One with problems
+ * is kept as a draft of the agent with the reasons in its note, or rejected when there is nothing to
+ * attach a draft to. A document is published only over the text it was checked against: one that a
+ * person changed in between is kept as a draft. A proposal that fails to store, such as one that
+ * finds the documentation being published, does not stop the others.
  */
-export async function applyProposals(db: Database, proposals: readonly Proposal[], checks: readonly GateCheck[], options: { readonly author: string }): Promise<ProposalOutcome[]> {
+export async function applyProposals(db: Database, proposals: readonly Proposal[], checks: readonly GateCheck[], options: ApplyOptions): Promise<ProposalOutcome[]> {
 	if (proposals.length !== checks.length) throw new TypeError('Every proposal needs its check')
 	const ids = new Map([...(await sourcesByFile(db))].map(([file, source]) => [file, source.id] as const))
 	const outcomes: ProposalOutcome[] = []
-	for (const [index, proposal] of proposals.entries()) outcomes.push(await applyOne(db, proposal, checks[index]!, ids, options.author))
+	let published = 0
+	for (const [index, proposal] of proposals.entries()) {
+		options.signal?.throwIfAborted()
+		const outcome = await applyOne(db, proposal, checks[index]!, ids, options.author, published)
+		if (outcome.action === 'published' || outcome.action === 'created') published++
+		outcomes.push(outcome)
+		await options.onOutcome?.(outcome)
+	}
 	return outcomes
 }
 
-async function applyOne(db: Database, proposal: Proposal, check: GateCheck, ids: ReadonlyMap<string, number>, author: string): Promise<ProposalOutcome> {
-	const { file, problems } = check
+/** Stores one proposal; `published` documents of the run were published or created before it. */
+async function applyOne(db: Database, proposal: Proposal, check: GateCheck, ids: ReadonlyMap<string, number>, author: string, published: number): Promise<ProposalOutcome> {
+	const { file } = check
 	const markdown = normalizeText(proposal.markdown)
 	const outcome = (action: ProposalAction, details: Partial<Pick<ProposalOutcome, 'revisionId' | 'sourceId'>> & { readonly problems?: readonly string[] } = {}): ProposalOutcome => ({ file, action, problems: details.problems ?? [], note: proposal.note, ...details })
 	if (check.unchanged) return outcome('unchanged')
+	// What passes the checks may still wait for a person: a file of the skill, or one more than a run publishes alone.
+	const held = check.problems.length ? null : isSkillFile(file) ? skillReviewReason : published >= maxAutoPublishedPerRun ? overPublishLimitReason : null
+	const problems = held === null ? check.problems : [held]
 
 	if (!check.existing) {
 		if (problems.length) return outcome('rejected', { problems })
@@ -356,11 +604,21 @@ async function applyOne(db: Database, proposal: Proposal, check: GateCheck, ids:
 	}
 	if (problems.length) return outcome('draft', { problems, revisionId: revision.id, sourceId })
 	try {
-		await publishRevision(db, revision.id)
+		// The text it replaces must be the one it was checked against, read again under the lock of the publication.
+		await publishRevision(db, revision.id, check.baseHash === undefined ? {} : { expectedHash: check.baseHash })
 		return outcome('published', { revisionId: revision.id, sourceId })
 	} catch (error) {
-		// `busy`: a publication of the documentation is rendering; `rejected`: the render would refuse it.
-		if (error instanceof RevisionError) return outcome('draft', { problems: [error.reason ?? error.message], revisionId: revision.id, sourceId })
-		throw error
+		if (!(error instanceof RevisionError)) throw error
+		if (error.code !== 'changed') {
+			// `busy`: a publication of the documentation is rendering; `rejected`: the render would refuse it.
+			return outcome('draft', { problems: [error.reason ?? error.message], revisionId: revision.id, sourceId })
+		}
+		try {
+			await updateDraft(db, revision.id, { markdown, author, authorKind: 'agent', note: withReasons(proposal.note, [changedWhileWorkingReason]) })
+		} catch (failure) {
+			// A person took the draft over meanwhile: it is theirs, and its note too.
+			if (!(failure instanceof RevisionError)) throw failure
+		}
+		return outcome('draft', { problems: [changedWhileWorkingReason], revisionId: revision.id, sourceId })
 	}
 }

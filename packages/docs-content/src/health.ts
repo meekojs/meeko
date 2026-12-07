@@ -286,12 +286,16 @@ function bodyFirstLine(page: { readonly file: string; readonly body: string }): 
 /**
  * The broken links of every guide and written page of the current source context, and how many it
  * read. It is {@link documentationHealth} without the rest, for a caller that has its own context.
+ * With `existing`, a guide of the catalog that the context lacks is left out instead of failing, and
+ * has no anchors for the links to it.
  */
-export async function contextBrokenLinks(): Promise<{ readonly brokenLinks: BrokenLink[]; readonly links: number }> {
-	const targets = await repositoryLinkTargets()
+export async function contextBrokenLinks(options: { readonly existing?: boolean } = {}): Promise<{ readonly brokenLinks: BrokenLink[]; readonly links: number }> {
+	const all = await repositoryLinkTargets()
+	const targets: LinkTargets = options.existing ? { ...all, anchors: async (file) => (sourceFileExists(file) ? all.anchors(file) : new Set()) } : all
 	const brokenLinks: BrokenLink[] = []
 	let links = 0
 	for (const entry of catalog) {
+		if (options.existing && !sourceFileExists(entry.source)) continue
 		const text = readRepositoryFile(entry.source)
 		links += markdownLinks(text).length
 		brokenLinks.push(...(await documentBrokenLinks(text, entry.source, await targets.anchors(entry.source), targets)))

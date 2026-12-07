@@ -150,16 +150,17 @@ describe('document tools', () => {
 			} else {
 				assert.equal(result.isError, false, result.content)
 				assert.deepEqual(result.files, ['docs/guia.md'])
-				assert.deepEqual(agent.state.proposals.get('docs/guia.md'), { file: 'docs/guia.md', markdown: original.replace('el estado', 'el estado reactivo'), note: 'Aclara el estado' })
+				assert.deepEqual(agent.state.proposals.get('docs/guia.md'), { file: 'docs/guia.md', markdown: original.replace('el estado', 'el estado reactivo'), note: 'Aclara el estado', baseHash: contentHash(original) })
 			}
 		})
 	}
 
+	// The base hash stays the one of the text the run loaded, not of the proposal a second edit builds on.
 	test('edits of the same document build on each other, and reads show the proposal', async () => {
 		const agent = tools()
 		await agent.run('edit_document', { file: 'docs/guia.md', old_text: 'para el estado', new_text: 'para el estado local', note: 'Precisa el estado' })
 		await agent.run('edit_document', { file: 'docs/guia.md', old_text: 'también aquí', new_text: 'en los efectos', note: 'Corrige el ejemplo' })
-		assert.deepEqual(agent.state.proposals.get('docs/guia.md'), { file: 'docs/guia.md', markdown: '# Guía\n\nUsa `signal` para el estado local.\n\nUsa `signal` en los efectos.\n', note: 'Precisa el estado; Corrige el ejemplo' })
+		assert.deepEqual(agent.state.proposals.get('docs/guia.md'), { file: 'docs/guia.md', markdown: '# Guía\n\nUsa `signal` para el estado local.\n\nUsa `signal` en los efectos.\n', note: 'Precisa el estado; Corrige el ejemplo', baseHash: contentHash(original) })
 		const read = await agent.run('read_document', { file: 'docs/guia.md' })
 		assert.match(read.content, /state="proposed in this run"/)
 		assert.match(read.content, /\n5\tUsa `signal` en los efectos\./)
@@ -178,21 +179,21 @@ describe('document tools', () => {
 			const result = await agent.run('write_document', { file, markdown: '# Text\n', note: 'New page' })
 			assert.equal(result.isError, error !== null, result.content)
 			if (error) assert.match(result.content, error)
-			else assert.equal(agent.state.proposals.get(file)?.markdown, '# Text\n')
+			else assert.deepEqual(agent.state.proposals.get(file), { file, markdown: '# Text\n', note: 'New page' }, 'a new document has no base hash')
 		})
 	}
 
 	describe('the files of the agent skill', () => {
 		const skillFile = 'plugins/meeko/skills/meeko/references/forms.md'
 		const skillText = '# Meeko forms\n\nApplies to `@meekojs/meeko` 1.15.x. Use useForm.\n'
-		const skillTools = () =>
-			tools({
-				documents: new Map([
-					['docs/guia.md', original],
-					[skillFile, skillText],
-				]),
-				catalog: [info('docs/guia.md'), info(skillFile, { locale: 'en', kind: 'skill' })],
-			})
+		const skillWorkspace = (): Partial<AgentWorkspace> => ({
+			documents: new Map([
+				['docs/guia.md', original],
+				[skillFile, skillText],
+			]),
+			catalog: [info('docs/guia.md'), info(skillFile, { locale: 'en', kind: 'skill' })],
+		})
+		const skillTools = () => tools(skillWorkspace())
 
 		test('they are listed with their kind, found by a search and edited like any document', async () => {
 			const agent = skillTools()
@@ -202,6 +203,12 @@ describe('document tools', () => {
 			const edited = await agent.run('edit_document', { file: skillFile, old_text: 'Use useForm.', new_text: 'Use `useForm`.', note: 'Format code' })
 			assert.equal(edited.isError, false, edited.content)
 			assert.equal(agent.state.proposals.get(skillFile)?.markdown, skillText.replace('Use useForm.', 'Use `useForm`.'))
+		})
+
+		test('check_proposals says that a skill file that passes is still kept as a draft for a person', async () => {
+			const agent = tools({ ...skillWorkspace(), checkProposals: async (proposals) => proposals.map((proposal) => ({ file: proposal.file, problems: [], existing: true })) })
+			await agent.run('edit_document', { file: skillFile, old_text: 'Use useForm.', new_text: 'Use `useForm`.', note: 'Format code' })
+			assert.match((await agent.run('check_proposals', {})).content, new RegExp(`^${skillFile}: passes; a file of the skill is kept as a draft for a person's review$`))
 		})
 
 		for (const { name, tool, file, error } of [

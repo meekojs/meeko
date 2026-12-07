@@ -29,7 +29,8 @@ function assertSafe(html: string, payload: string): void {
 		for (const [, attribute, double, single, unquoted] of attributes!.matchAll(/\s+([^\s=>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g)) {
 			const value = double ?? single ?? unquoted ?? ''
 			assert.doesNotMatch(attribute!, /^(?:on|style$|srcdoc$|formaction$|action$|target$)/i, `${payload}: the attribute ${attribute} reached the page`)
-			if (/^(?:href|src)$/i.test(attribute!)) assert.doesNotMatch(decode(value).replace(/[\x00-\x20\x7f]/g, ''), /^(?!https?:|mailto:)[a-z][a-z\d+.-]*:/i, `${payload}: ${attribute}="${value}"`)
+			// A URL that starts with two slashes, or a slash and a backslash, leaves the site: the browser reads `//host`.
+			if (/^(?:href|src)$/i.test(attribute!)) assert.doesNotMatch(decode(value).replace(/[\x00-\x20\x7f]/g, ''), /^(?:(?!https?:|mailto:)[a-z][a-z\d+.-]*:|[\\/]{2})/i, `${payload}: ${attribute}="${value}"`)
 		}
 	}
 	for (const [element, count] of depth) assert.equal(count, 0, `${payload}: <${element}> is left open`)
@@ -82,6 +83,17 @@ const maliciousPayloads: readonly string[] = [
 	'![x](data:image/png;base64,AAAA)',
 	'[x](https://example.com "a\\" onmouseover=\\"alert(1)")',
 	'# Title" onmouseover="alert(1)',
+	'<a href="//evil.example/x">x</a>',
+	'<a href="/\\evil.example/x">x</a>',
+	'<a href="\\\\evil.example/x">x</a>',
+	'<a href="&#47;&#47;evil.example/x">x</a>',
+	'<a href=" //evil.example/x">x</a>',
+	'<a href="/&#x09;/evil.example/x">x</a>',
+	'[x](//evil.example/x)',
+	'[x](<//evil.example/x>)',
+	'[x][r]\n\n[r]: //evil.example/x',
+	'![x](//evil.example/x.png)',
+	'<//evil.example/x>',
 ]
 
 test('no raw HTML or link of a document reaches the page outside the allowlist', async () => {

@@ -13,9 +13,10 @@ import type { TestDatabase } from './support/database'
 import { ClaudeError } from '../src/agent/client'
 import { codeFacts } from '../src/agent/facts'
 import { limitNotice } from '../src/agent/prompt'
-import { agentAuthor, runDocsAgent } from '../src/agent/run'
+import { agentAuthor, DocsAgentInterruptedError, maxToolCallsPerTurn, runDocsAgent } from '../src/agent/run'
 import { AgentRunBusyError, finishAgentRun, getAgentRun, lastCompletedFacts, startAgentRun } from '../src/db/agent-runs'
 import { seedSkillDocuments } from '../src/db/skill'
+import { contentHash } from '../src/sources/overlay'
 import { skillSourceFile } from '../src/sources/skill'
 import { createTestDatabase, guide, insertDocuments, skipWithoutDatabase } from './support/database'
 import { createSkillRepository, resetSkillDocuments } from './support/skill'
@@ -93,7 +94,7 @@ describe('a run of the documentation agent', { skip: skipWithoutDatabase }, () =
 		const events: DocsAgentEvent[] = []
 		const result = await run({ client, gate, onEvent: (event) => events.push(event) })
 
-		assert.deepEqual(gate.applied, [[{ file: 'docs/doctor.md', markdown: text.replace('revisa el proyecto', 'revisa el proyecto y su configuración'), note: 'Añade la configuración' }]])
+		assert.deepEqual(gate.applied, [[{ file: 'docs/doctor.md', markdown: text.replace('revisa el proyecto', 'revisa el proyecto y su configuración'), note: 'Añade la configuración', baseHash: contentHash(text) }]])
 		assert.deepEqual([result.stoppedBy, result.turns, result.summary, result.suggestions, result.snapshotId], ['finish', 2, 'Actualicé el diagnóstico.', ['Revisar el ejemplo'], null])
 		assert.deepEqual(result.usage, { inputTokens: 200, outputTokens: 20, cacheReadTokens: 100, cacheWriteTokens: 10, requests: 2 })
 		assert.ok(
@@ -130,6 +131,92 @@ describe('a run of the documentation agent', { skip: skipWithoutDatabase }, () =
 		assert.deepEqual(notices, [0, 0, 1])
 		assert.equal((await getAgentRun(database.db, result.runId))?.status, 'completed')
 		assert.equal(await lastCompletedFacts(database.db), null)
+	})
+
+	test('a model that finishes only when a limit told it to keeps no facts, so the next run sees the same changes', async () => {
+		const client = scriptedClient([call('list_documents', {}), call('list_documents', {}), finish])
+		const result = await run({ client, gate: fakeGate(), maxTurns: 3 })
+		assert.deepEqual([result.stoppedBy, result.limit, client.requests.length], ['finish', 'turns', 3])
+		assert.equal((await getAgentRun(database.db, result.runId))?.status, 'completed')
+		assert.equal(await lastCompletedFacts(database.db), null)
+	})
+
+	test('the input tokens of the run, cache included, are a limit like the others', async () => {
+		// Each turn reads 100 + 50 + 5 tokens: the second one reaches 300.
+		const client = scriptedClient([call('list_documents', {})])
+		const result = await run({ client, gate: fakeGate(), maxInputTokens: 300 })
+		assert.deepEqual([result.stoppedBy, client.requests.length], ['input', 3])
+		assert.equal(await lastCompletedFacts(database.db), null)
+	})
+
+	test(`at most ${maxToolCallsPerTurn} tool calls of a turn run, and every other one is answered with an error`, async () => {
+		const calls = Array.from({ length: maxToolCallsPerTurn + 2 }, (_, index): ContentBlock => ({ type: 'tool_use', id: `toolu_${index}`, name: 'list_documents', input: {} }))
+		const many: ClaudeResponse = { ...call('list_documents', {}), content: calls }
+		const client = scriptedClient([many, finish])
+		const events: DocsAgentEvent[] = []
+		await run({ client, gate: fakeGate(), onEvent: (event) => events.push(event) })
+
+		const results = client.requests[1]!.messages[2]!.content as ContentBlock[]
+		assert.deepEqual(
+			results.map((block) => block.tool_use_id),
+			calls.map((block) => block.id),
+			'every call has its result',
+		)
+		assert.deepEqual(
+			results.map((block) => block.is_error === true),
+			calls.map((_, index) => index >= maxToolCallsPerTurn),
+		)
+		assert.match(String(results.at(-1)!.content), /too many tool calls in one turn/)
+		assert.equal(events.filter((event) => event.type === 'tool' && event.turn === 1).length, maxToolCallsPerTurn)
+	})
+
+	test('an interrupted run stops at the next turn, is recorded as failed and keeps no facts', async () => {
+		const controller = new AbortController()
+		const client = scriptedClient([edit, finish])
+		const interrupting: ClaudeClient = {
+			model: client.model,
+			async messages(request) {
+				const response = await client.messages(request)
+				controller.abort(new Error('SIGTERM'))
+				return response
+			},
+		}
+		const gate = fakeGate()
+		await assert.rejects(run({ client: interrupting, gate, signal: controller.signal }), DocsAgentInterruptedError)
+		const [stored] = (await database.db.query<{ id: string }>('SELECT id FROM docs_agent_runs')).rows
+		const failed = await getAgentRun(database.db, Number(stored!.id))
+		assert.equal(failed?.status, 'failed')
+		assert.match(failed?.error ?? '', /interrupted/)
+		assert.deepEqual([client.requests.length, gate.checked.length], [1, 0])
+		assert.equal(await lastCompletedFacts(database.db), null)
+	})
+
+	test('a failure while the proposals are applied keeps the outcomes already stored in the report of the failed run', async () => {
+		let whileRunning: unknown
+		const gate: DocsAgentGate = {
+			...fakeGate(),
+			async applyProposals(db, proposals, _checks, options) {
+				await options.onOutcome?.({ file: proposals[0]!.file, action: 'published', problems: [], revisionId: 7, note: proposals[0]!.note })
+				// What a process killed here leaves: the run is still running, with the outcome in its report.
+				const [running] = (await db.query<{ status: string; report: { outcomes?: Array<{ revisionId: number }> } }>('SELECT status, report FROM docs_agent_runs')).rows
+				whileRunning = [running?.status, running?.report.outcomes?.map((outcome) => outcome.revisionId)]
+				throw new Error('Connection terminated unexpectedly')
+			},
+		}
+		await assert.rejects(run({ client: scriptedClient([edit, finish]), gate }), /Connection terminated/)
+		assert.deepEqual(whileRunning, ['running', [7]])
+		const [stored] = (await database.db.query<{ id: string }>('SELECT id FROM docs_agent_runs')).rows
+		const failed = await getAgentRun(database.db, Number(stored!.id))
+		assert.deepEqual([failed?.status, failed?.report.outcomes?.map((outcome) => [outcome.file, outcome.action, outcome.revisionId])], ['failed', [['docs/doctor.md', 'published', 7]]])
+	})
+
+	test('a paused turn fails the run: the agent has no server tools to resume', async () => {
+		const paused: ClaudeResponse = { ...call('list_documents', {}), content: [{ type: 'text', text: 'Working.' }], stopReason: 'pause_turn' }
+		const client = scriptedClient([paused, finish])
+		await assert.rejects(run({ client, gate: fakeGate() }), /pause_turn/)
+		const [stored] = (await database.db.query<{ id: string }>('SELECT id FROM docs_agent_runs')).rows
+		assert.equal((await getAgentRun(database.db, Number(stored!.id)))?.status, 'failed')
+		assert.equal(client.requests.length, 1)
 	})
 
 	test('a failure of the API marks the run failed, without the key, and is thrown again', async () => {

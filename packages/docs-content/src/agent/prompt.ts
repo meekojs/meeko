@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 
 import type { FactChanges } from './facts'
 
-import { maxProposalsPerRun, minKeptRatio } from './gate'
+import { maxAutoPublishedPerRun, maxChangedLineRatio, maxProposalsPerRun, minKeptRatio } from './gate'
 
 /** The guides the prompt includes, next to this module: distilled from the contributor guides of `docs/`, and the one of the agent skill. */
 const guideFiles = ['reference-pages.md', 'translating.md', 'glossary.md', 'skill.md'] as const
@@ -37,8 +37,9 @@ Within a priority, prefer the pages readers use most: guides before reference pa
 const limits = `Limits:
 - Propose at most ${maxProposalsPerRun} documents in a run; fewer, well-verified changes are better than many. Stop and call finish when the work is done or a limit is near.
 - You can only edit documents under docs/ that the database owns and the existing files of the skill, create the written reference page of a pending taxonomy entry, or create the English translation (docs/en/…) of an existing document. You cannot create a new skill file, edit the generated references/ui-components.md, delete, rename or move a document, add a guide to the catalog, or change the taxonomy, the code or its JSDoc: put those in the suggestions of finish.
-- An edit must keep at least ${Math.round(minKeptRatio * 100)}% of the current length of a document, and must not change the title, group, symbols or since of a reference page. Such changes need a person: suggest them.
-- Nothing you propose is published during the run. When the run ends, a gate checks every proposal (render, frontmatter, links, HTML, source-hash); what passes is published and the rest is kept as a draft for a person.`
+- An edit must keep at least ${Math.round(minKeptRatio * 100)}% of the current length of a document, must not replace more than ${Math.round(maxChangedLineRatio * 100)}% of its lines, and must not change the title, group, symbols or since of a reference page. Such changes need a person: suggest them.
+- Do not add links to sites the page does not already link to, nor images from outside the site, and do not rename or remove a heading that other pages link to: the gate keeps such edits as drafts.
+- Nothing you propose is published during the run. When the run ends, a gate checks every proposal (render, frontmatter, links, external sites, HTML, source-hash, and that nobody changed the document meanwhile); what passes is published, at most ${maxAutoPublishedPerRun} documents per run, and the rest is kept as a draft for a person. An edit of a skill file is always a proposal for review: it is kept as a draft even when it passes.`
 
 const writing = `Writing:
 - Spanish originals: clear, direct Spanish in the tone of the existing pages. Use "tú" as they do.

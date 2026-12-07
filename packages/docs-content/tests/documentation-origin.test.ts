@@ -110,16 +110,34 @@ describe('documentation owned by the database', { skip: skipWithoutDatabase }, (
 		assert.deepEqual([translated.status, translated.translatedFrom?.origin], ['translated', { kind: 'revision', revisionId: revision.id }])
 	})
 
-	test('migration 012 replaces the stored props block of the components guide with its marker, once', async () => {
+	test('migration 012 replaces the stored props block of the components guide with its marker, in its base text and its current revisions, once', async () => {
 		const stored = '# Componentes\n\nIntro.\n\n<!-- ui-props:start -->\n<!-- Generado -->\n\n### Props de UIButton\n\n| Prop |\n| --- |\n\n<!-- ui-props:end -->\n\nCierre.\n'
 		const expected = '# Componentes\n\nIntro.\n\n<!-- ui-props -->\n\nCierre.\n'
 		await insertDocuments(db, { site: 'site', path: '/docs/ui-api', kind: 'guide', title: 'Componentes', file: 'docs/ui-api.md', markdown: stored })
+		const source = (await getSource(db, { site: 'site', path: '/docs/ui-api' }))!
+		const write = (markdown: string) => createRevision(db, { sourceId: source.id, markdown, author: 'ana' })
+		const archived = await write(stored)
+		await publishRevision(db, archived.id)
+		const published = await write(`${stored}\nEditado por una persona.\n`)
+		await publishRevision(db, published.id)
+		const draft = await write(`Borrador.\n\n${stored}`)
 		const migration = packageMigrations().find((candidate) => candidate.name === 'ui_props_marker')!
 
 		await db.query(migration.sql)
 		await db.query(migration.sql)
 
-		const source = (await getSource(db, { site: 'site', path: '/docs/ui-api' }))!
-		assert.deepEqual([source.markdown, source.baseHash], [expected, contentHash(expected)])
+		const migrated = (await getSource(db, source.id))!
+		assert.deepEqual([migrated.markdown, migrated.baseHash], [expected, contentHash(expected)])
+		const revisions = new Map((await db.query<{ id: string; markdown: string; base_hash: string | null }>('SELECT id, markdown, base_hash FROM docs_revisions WHERE source_id = $1', [source.id])).rows.map((row) => [Number(row.id), row]))
+		assert.deepEqual(
+			[published, draft, archived].map((revision) => revisions.get(revision.id)!.markdown),
+			[`${expected}\nEditado por una persona.\n`, `Borrador.\n\n${expected}`, stored],
+			'the published revision and the draft lose the block; the history keeps it',
+		)
+		assert.deepEqual(
+			[published, draft, archived].map((revision) => revisions.get(revision.id)!.base_hash),
+			[published.baseHash, draft.baseHash, archived.baseHash],
+			'a revision keeps the hash of the text it was written from',
+		)
 	})
 })

@@ -81,7 +81,8 @@ export interface DraftUpdate {
  * - `not-editable`: the source is a `.meeko` page or Git no longer has its file.
  * - `invalid`: the Markdown, the author or the frontmatter cannot be stored.
  * - `not-draft`: only a draft changes; published and archived revisions are history.
- * - `changed`: the draft changed since the editor loaded it.
+ * - `changed`: the draft changed since the editor loaded it, or the text a publication expected to
+ *   replace is not the one its source shows now.
  * - `rejected`: the render would refuse the revision, so it is not published (`reason` says why).
  * - `busy`: a publication of the documentation ({@link publishDocumentation}) is rendering, in this
  *   process or another; publishing or archiving the published revision waits until it ends.
@@ -299,11 +300,21 @@ async function lockContent(client: Queryable, id: number): Promise<void> {
  * A draft or an archived revision can be published: publishing an archived one restores that text,
  * with a new publication date, so it is pending until the next snapshot. Publishing the published
  * one again keeps its date.
+ *
+ * With `expectedHash`, the {@link contentHash} of the text the revision was written to replace (the
+ * published revision of its source, or its base text), a source that shows another text now, because
+ * someone published meanwhile, is not overwritten: {@link RevisionError} `changed`, and nothing changes.
  */
-export async function publishRevision(db: Database, id: number): Promise<Revision> {
+export async function publishRevision(db: Database, id: number, options: { readonly expectedHash?: string } = {}): Promise<Revision> {
+	if (options.expectedHash !== undefined && !hashPattern.test(options.expectedHash)) throw new RevisionError('invalid', 'The expected hash must be a SHA-256 in hexadecimal')
 	return transaction(db, async (client) => {
 		const row = await lockRevision(client, id)
 		await lockContent(client, id)
+		if (options.expectedHash !== undefined) {
+			// Read under the lock of the source, which every publication of it takes first.
+			const shown = await client.query<{ markdown: string | null }>("SELECT COALESCE(r.markdown, s.base_markdown) AS markdown FROM docs_sources AS s LEFT JOIN docs_revisions AS r ON r.source_id = s.id AND r.status = 'published' WHERE s.id = $1", [row.source_id])
+			if (contentHash(shown.rows[0]?.markdown ?? '') !== options.expectedHash) throw new RevisionError('changed', `Revision ${id} was written over a text that its source no longer shows`)
+		}
 		const source = await editableSource(client, Number(row.source_id))
 		try {
 			assertPublishable(source, row.markdown ?? '')

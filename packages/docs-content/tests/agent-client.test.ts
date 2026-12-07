@@ -151,6 +151,24 @@ describe('Claude client', () => {
 		assert.deepEqual((calls[1]!.body as { messages: Array<{ content: unknown }> }).messages[1]!.content, assistant)
 	})
 
+	test('the signal of the run aborts the request and stops the retries, and an aborted one sends nothing', async () => {
+		const run = new AbortController()
+		const signals: AbortSignal[] = []
+		const overloaded: typeof fetch = async (_input, init) => {
+			signals.push(init!.signal!)
+			return json(529, { type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } })
+		}
+		// The run ends (its deadline, or a SIGTERM) while the client waits to retry.
+		const client = createClaudeClient({ apiKey, fetch: overloaded, sleep: async () => run.abort() })
+		const stopped = (error: unknown) => error instanceof ClaudeError && /was stopped/.test(error.message)
+
+		await assert.rejects(client.messages({ ...request, signal: run.signal }), stopped)
+		await assert.rejects(client.messages({ ...request, signal: run.signal }), stopped)
+
+		assert.equal(signals.length, 1, 'no retry and no new request once the run ended')
+		assert.equal(signals[0]!.aborted, true, 'the request follows the signal of the run')
+	})
+
 	test('max_tokens above the non-streaming limit is refused before any request', async () => {
 		const { client, calls } = scripted([message([])])
 		await assert.rejects(client.messages({ ...request, maxTokens: defaultMaxTokens + 1 }), RangeError)

@@ -16,6 +16,7 @@ import { skillDocuments } from '../db/skill'
 import { listSources } from '../db/sources'
 import { listTranslations, translationDetail } from '../db/translations'
 import { contextBrokenLinks, undocumentedExports } from '../health'
+import { internalError } from './gate'
 
 /** The documents of the site as a run reads them when it starts. */
 export interface DocumentationState {
@@ -43,14 +44,13 @@ export async function readDocumentationState(db: Queryable): Promise<Documentati
 	return { documents, skill, catalog: infos, paths }
 }
 
-const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error))
-
 /**
  * The health of the documentation in the current source context, over the documents of the database: pending
  * reference pages, undocumented exports, written pages that break the rules of the reference (without
  * compiling their examples, which the gate does for a proposal) and broken links, read from the
  * context's documents. What fails to be checked is reported in `unavailable` instead of failing the
- * whole report.
+ * whole report, with the kind of its error only: the model reads it, and a message may name a
+ * connection or a local path.
  */
 export async function contextHealth(): Promise<HealthReport> {
 	const unavailable: string[] = []
@@ -58,7 +58,7 @@ export async function contextHealth(): Promise<HealthReport> {
 		try {
 			return await task()
 		} catch (error) {
-			unavailable.push(`${what}: ${messageOf(error)}`)
+			unavailable.push(`${what}: ${internalError(error)}`)
 			return fallback
 		}
 	}

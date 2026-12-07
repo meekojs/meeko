@@ -167,6 +167,15 @@ export async function finishAgentRun(db: Queryable, id: number, result: AgentRun
 	return record(row)
 }
 
+/**
+ * Replaces the report of a run that is still `running`, so what it already did is recorded before
+ * it ends: a run that dies meanwhile is marked failed later with this report. A run that ended is
+ * left as it is.
+ */
+export async function updateAgentRunReport(db: Queryable, id: number, report: AgentRunReport): Promise<void> {
+	await db.query("UPDATE docs_agent_runs SET report = $2::jsonb WHERE id = $1 AND status = 'running'", [id, JSON.stringify(report)])
+}
+
 /** The code facts of the most recent completed run that stored them, or `null` when none did: the baseline of the next run. */
 export async function lastCompletedFacts(db: Queryable): Promise<Readonly<Record<string, string>> | null> {
 	const result = await db.query<{ facts: Record<string, string> }>("SELECT facts FROM docs_agent_runs WHERE status = 'completed' AND facts IS NOT NULL ORDER BY id DESC LIMIT 1")

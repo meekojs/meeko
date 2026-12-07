@@ -443,11 +443,15 @@ export function createAgentTools(workspace: AgentWorkspace): AgentTools {
 		if (!(await workspace.pendingFiles()).has(file)) throw new ToolInputError(`${file} cannot be created: only a reference page that the taxonomy waits for (documentation_health lists them) or the English translation of an existing document`)
 	}
 
-	/** Records the proposal of `file`, keeping the notes of earlier edits. */
+	/**
+	 * Records the proposal of `file`, keeping the notes of earlier edits. Its base is the text the run
+	 * loaded, also after several edits, so the gate can tell whether a person changed it meanwhile.
+	 */
 	const propose = (file: string, markdown: string, note: string): void => {
 		const previous = state.proposals.get(file)
 		const notes = previous && previous.note !== note && !previous.note.includes(note) ? `${previous.note}; ${note}` : note
-		state.proposals.set(file, { file, markdown, note: notes.length > maxNoteChars ? `${notes.slice(0, maxNoteChars - 1)}…` : notes })
+		const loaded = workspace.documents.get(file)
+		state.proposals.set(file, { file, markdown, note: notes.length > maxNoteChars ? `${notes.slice(0, maxNoteChars - 1)}…` : notes, ...(loaded === undefined ? {} : { baseHash: contentHash(loaded) }) })
 	}
 
 	/** The line about the `source-hash` of a document: what a translation of it declares, or what it declares itself. */
@@ -602,11 +606,12 @@ export function createAgentTools(workspace: AgentWorkspace): AgentTools {
 				return reply(`${isNew ? 'Created' : 'Rewrote'} ${file} as a proposal of ${text.split('\n').length} lines.`, [file])
 			},
 		),
-		tool('check_proposals', 'Run the checks of the publication gate over every proposal of this run (render, frontmatter, links, HTML, size, source-hash) and list the problems of each. Call it before finish and fix what it reports: a proposal with problems is kept as a draft for a person instead of being published.', {}, async () => {
+		tool('check_proposals', 'Run the checks of the publication gate over every proposal of this run (render, frontmatter, links, external sites, HTML, size, replaced lines, source-hash) and list the problems of each. Call it before finish and fix what it reports: a proposal with problems is kept as a draft for a person instead of being published. A skill file that passes is still kept as a draft for review.', {}, async () => {
 			if (!state.proposals.size) return 'Nothing is proposed yet.'
 			if (!workspace.checkProposals) return 'The gate is not available in this run; the proposals are checked when the run ends.'
 			const checks = await workspace.checkProposals([...state.proposals.values()])
-			return bounded(plainText(checks.map((check) => (check.unchanged ? `${check.file}: unchanged (the same text the site shows)` : check.problems.length ? `${check.file}:\n${check.problems.map((problem) => `  - ${problem}`).join('\n')}` : `${check.file}: passes`)).join('\n')))
+			const passes = (file: string): string => `${file}: passes${isSkillFile(file) ? "; a file of the skill is kept as a draft for a person's review" : ''}`
+			return bounded(plainText(checks.map((check) => (check.unchanged ? `${check.file}: unchanged (the same text the site shows)` : check.problems.length ? `${check.file}:\n${check.problems.map((problem) => `  - ${problem}`).join('\n')}` : passes(check.file))).join('\n')))
 		}),
 		tool(
 			'finish',

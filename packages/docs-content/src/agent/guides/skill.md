@@ -14,10 +14,15 @@ The skill teaches Meeko to coding agents that write code in other projects: `SKI
 
 A change in `code_changes` that a project's code can see is a change of the skill: public API (`@meekojs/*` exports, options, defaults), `.meeko` syntax, a CLI command or flag, a `meeko.config.ts` key, a UI component prop, or a diagnostic (a new `diagnostic:MEEK…` fact, or a changed message). Find the reference that covers it (search_documents), verify the change with `describe_symbol` and `read_code`, and update that reference. A diagnostic code goes in `references/tooling.md`. Internal changes that no project can observe are not.
 
+## Your edits are proposals for review
+
+The gate never publishes a skill file: every edit, even one that passes every check, is kept as a draft that a person reviews before it reaches the agents that read the skill. Make each one easy to review: small, verified against the code, with a note that says what changed and why.
+
 ## What the gate requires
 
 - The first 12 lines of the file declare the `major.minor` of `@meekojs/meeko` that the package has now (for example "Applies to `@meekojs/meeko` 1.15.x"). Keep that line when you edit, and make it match the current version when the package moved on.
-- `SKILL.md` keeps its frontmatter: the same `name` and a non-empty `description`.
+- `SKILL.md` keeps its frontmatter: the same `name` and the same `description`. If the description is wrong, suggest the change in finish.
+- No HTML comment (`<!-- … -->`) is added: a person reading the rendered file does not see it, but an agent does.
 - Every diagnostic code (`MEEK138`, `MEEK_CHECK`…) that `packages/meeko/src` defines is mentioned somewhere in the skill; ranges such as `MEEK040`-`MEEK042` count. A proposal must not remove the last mention of one.
 - The size guard applies: a file keeps at least 60% of its length.
 

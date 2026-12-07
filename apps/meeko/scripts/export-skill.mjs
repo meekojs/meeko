@@ -5,7 +5,9 @@
 //
 //   pnpm skill:build [--check] [--out <dir>]
 //
-// --check writes nothing, lists the files that differ from the database and exits 1 if there are any;
+// Without --check it lists the files it changed: review their diff before committing it, since
+// coding agents of other projects follow the skill. --check writes nothing, lists the files that
+// differ from the database and exits 1 if there are any;
 // --out writes to <dir> instead of the skill folder (pnpm runs the script in apps/meeko, so give an
 // absolute path). Needs DATABASE_URL.
 import { resolve } from 'node:path'
@@ -47,7 +49,11 @@ if (!options) {
 				return
 			}
 			console.log(`Exported the skill to ${result.outDir}: ${result.written.length} written, ${result.unchanged.length} unchanged`)
-			for (const file of result.written) console.log(`  ${file}`)
+			if (result.written.length) {
+				// The documentation agent and the dashboard write these files; coding agents of other projects follow them.
+				console.log(`Changed files, to review before committing them (git diff -- ${result.outDir}):`)
+				for (const file of result.written) console.log(`  ${file}`)
+			}
 		} catch (error) {
 			console.error(`The skill could not be exported: ${error instanceof Error ? error.message : String(error)}`)
 			process.exitCode = 1
