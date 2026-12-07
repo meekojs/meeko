@@ -185,90 +185,34 @@ Detectadas al contrastar la documentación con el código fuente.
 
 ## 2026-12-07 — Auditoría de los componentes de `@meekojs/ui`
 
-Lo que la auditoría detectó y no entró en la primera tanda de arreglos. Sale de leer el código; lo marcado «verificar» depende del navegador y no se reprodujo.
-
-### Un composable para el cableado de los controles de formulario
-
-- **Qué:** `useFormControl(props, model)` que resuelva `field?.value ?? model`, `id`, `invalid` y `describedBy`. Hoy ese bloque está copiado en `Input`, `NumberInput`, `Textarea`, `Checkbox`, `Switch`, `Slider`, `InputOTP`, `DatePicker`, `RadioGroup` y `SegmentedControl`; `RadioGroup` y `SegmentedControl` repiten además el mismo bucle de radios, y las listas de `Select` y `Combobox` son casi iguales.
-- **Por qué:** cada arreglo de accesibilidad de un campo hay que repetirlo diez veces, y ya hay diferencias (`Slider` y `SegmentedControl` no aceptan `invalid` ni `describedBy`).
-- **Prioridad:** media.
-
-### `size`, `variant`, `color` y `radius` en todos los campos
-
-- **Qué:** `Textarea`, `Select` y `Combobox` no aceptan `size` (ni las demás variantes de `Input`), así que junto a un `<UIInput size="sm">` quedan más altos; el botón de borrar de `Select` tiene el alto `md` fijo. `Checkbox`, `Switch`, `Slider` y `DateRange` tampoco tienen `size`.
-- **Por qué:** un formulario compacto no se puede componer con un solo tamaño.
-- **Prioridad:** media.
-
-### `indeterminate` y etiqueta oculta en `UICheckbox` y `UISwitch`
-
-- **Qué:** props `indeterminate` y `hideLabel` (nombre accesible sin texto visible). `UIDataTable` escribe hoy sus propios `<input type="checkbox">` para la fila y «seleccionar todo» porque `UICheckbox` no sirve.
-- **Por qué:** elimina una duplicación dentro de la librería y cubre el caso de las listas con selección.
-- **Prioridad:** media.
-
-### `UISelect` y `UICombobox` no anuncian resultados, carga ni vacío
-
-- **Qué:** una región `role="status"` oculta con «N resultados», «Cargando» o el texto vacío. Las filas de carga y de vacío son `role="presentation"` dentro del listbox.
-- **Por qué:** con un filtro asíncrono, quien usa lector de pantalla no sabe que no hay resultados.
-- **Prioridad:** media.
-
-### `UIChart`: tooltip en táctil y estados vacío y de carga
-
-- **Qué:** en táctil el tooltip desaparece al levantar el dedo (`pointerleave` tras `pointerup`) y falta `touch-action: pan-y` en el área (verificar); sin datos sólo cambia el `aria-label` y se ve un marco con ejes 0–1. Faltan el snippet `empty` y la prop `loading`.
-- **Por qué:** en móvil los valores no se pueden leer, y un panel que carga parece un gráfico roto.
-- **Prioridad:** media.
-
-### `UISkeleton`: `decorative` y formas
-
-- **Qué:** cada skeleton es un `role="status"` con sólo `aria-label`: diez en una lista son diez regiones vivas. Falta `decorative` (como `UISpinner`) para dejar el `aria-busy` al contenedor, y formas (círculo, bloque con altura).
-- **Por qué:** ruido para lectores de pantalla y skeletons que no se parecen al contenido que sustituyen.
-- **Prioridad:** baja.
-
-### Filas con scroll horizontal sin pista visual
-
-- **Qué:** `Tabs`, `NavigationTabs` y la navegación de `Header` usan `overflow-x-auto` sin barra. Una máscara de degradado en los bordes (`mask-image`) indicaría que hay más, y un helper común en `utils/navigation.ts` para «revelar el actual» sustituiría el `revealInScroller` duplicado en `NavigationTabs` y `NavigationTree`.
-- **Por qué:** con ratón sin scroll horizontal, las pestañas fuera de vista no se ven ni se alcanzan.
-- **Prioridad:** media.
-
-### Foco inicial de `UIModal` y `UIDrawer` en el botón de cerrar
-
-- **Qué:** el encabezado con la X va antes del cuerpo y el foco nativo de `showModal()` cae en ella. Colocar el botón después del cuerpo en el DOM y situarlo con CSS llevaría el foco al primer control del contenido. Cambia el orden de tabulación.
-- **Por qué:** en un modal con formulario hay que tabular antes de escribir.
-- **Prioridad:** media.
-
-### `UIContextMenu` en táctil
-
-- **Qué:** sólo abre con `contextmenu`, la tecla Menú y Shift+F10. iOS Safari no emite `contextmenu` con la pulsación larga (verificar en un dispositivo real): haría falta un `pointerdown` táctil con temporizador y `-webkit-touch-callout: none`.
-- **Por qué:** el menú sería inalcanzable en iPhone y iPad.
-- **Prioridad:** media.
-
-### Zonas seguras y `dvh`
-
-- **Qué:** no hay ningún `env(safe-area-inset-*)` en `packages/ui`: el host de `UIToast`, `UIDrawer` y el pie de `UIModal` pueden quedar bajo la muesca o el indicador de inicio con `viewport-fit=cover`. `--ui-popover-max-height` usa `vh` y no `dvh`.
-- **Por qué:** contenido tapado en móviles con la app a pantalla completa.
-- **Prioridad:** baja.
-
-### `UIMessageScroller`: streaming, vacío y contador de nuevos
-
-- **Qué:** una prop `busy` que ponga `aria-busy` en el `role="log"` mientras una respuesta crece (hoy se anuncia el primer fragmento y no el final), un snippet `empty`, y que el contador de nuevos cuente cuando el último nodo se reemplaza (un «escribiendo…» sustituido por la respuesta da 0). `UICarousel` necesita además una prop `by` como la de `UIMessageScroller`: sus diapositivas llevan la clave por índice.
-- **Por qué:** son los casos habituales de un chat con IA.
-- **Prioridad:** media.
+Lo que queda de la auditoría tras sus dos tandas de arreglos.
 
 ### Nombres desiguales en la API de los componentes
 
-- **Qué:** al cerrar, `UIModal` emite `dismiss(reason)`, `UIDrawer` `close` y `UITooltip` y `UIMenu` nada; el retardo es `delay` en `Tooltip` y `Popover` y `openDelay` en `HoverCard`; el nombre accesible es `ariaLabel` en `Button`, `Toggle`, `SegmentedControl`, `Link` y `Container` y `label` en el resto; las clases del disparador son `triggerClass` o `ui.trigger` según el componente; `UIDisclosure` no tiene `model:open` y `UIAccordion` sí; el elemento activo es `current`, `active`, `value` o `page`. Unificarlo pide alias con aviso de obsolescencia, no un cambio directo.
+- **Qué:** al cerrar, `UIModal` emite `dismiss(reason)`, `UIDrawer` `close` y `UITooltip` y `UIMenu` nada; el retardo es `delay` en `Tooltip` y `Popover` y `openDelay` en `HoverCard`; el nombre accesible es `ariaLabel` en `Button`, `Toggle`, `SegmentedControl`, `Link` y `Container` y `label` en el resto; las clases del disparador son `triggerClass` o `ui.trigger` según el componente; el elemento activo es `current`, `active`, `value` o `page`. Unificarlo pide alias con aviso de obsolescencia, no un cambio directo, y decidir antes qué nombre gana en cada caso.
 - **Por qué:** hay que consultar el catálogo para cada componente en vez de deducir la API de uno ya conocido.
+- **Prioridad:** media.
+
+### `size` en los controles que aún no lo tienen
+
+- **Qué:** `UICheckbox`, `UISwitch`, `UISlider` y `UIDateRange` no aceptan `size`. `Input`, `NumberInput`, `Textarea`, `Select`, `Combobox` y `DatePicker` ya comparten `size`, `variant`, `color` y `radius`.
+- **Por qué:** un formulario `sm` mezcla campos compactos con casillas e interruptores del tamaño normal.
 - **Prioridad:** baja.
 
-### Otras mejoras menores de `@meekojs/ui`
+### `hideLabel` de `UICheckbox` deja el texto en el DOM
 
-- **Qué:**
-  - Sólo `UITextLink` marca un enlace `_blank` con icono y aviso para lectores de pantalla; `UILink`, `UILinkCard`, `Footer`, `Header` y `Sidebar` sólo ponen `rel`.
-  - `UISidebar` con `collapsible="offcanvas"` y sin `shortcut` ni control externo no se puede volver a abrir: el botón de plegar queda dentro del panel oculto. Un aviso en desarrollo bastaría.
-  - `UICodeBlock` y `UICopyButton` repiten la misma máquina `idle/done/error` con temporizador: un composable común.
-  - `UICalendar` recalcula las 42-84 celdas, con dos `Intl.format` por celda, en cada foco y cada hover de un rango: memorizar por fecha (medir antes).
-  - El `MutationObserver` de un hint abierto observa todo `document` (`utils/popover.ts`): bastaría el padre del disparador (medir antes).
-  - `utils/combobox.ts` no comprueba `event.isComposing`: Enter al confirmar una composición IME elige una opción en `UISelect` y `UICombobox`, como pasaba en `UICommandPalette`.
-  - El tope de cinco avisos de `UIToast` (`toastMax`) es interno: exponerlo como opción de `UIApp` o de `ui.defaults`.
-  - Sin archivo de pruebas propio: `Skeleton`, `Badge`, `Empty`, `Marker` y `Prose`.
-- **Por qué:** fricciones pequeñas que no justificaban entrar en la primera tanda.
+- **Qué:** con `hideLabel` la etiqueta sigue en la celda como texto oculto, así que `textContent`, copiar una tabla y Ctrl+F la recogen. Por eso las casillas de cada fila de `UIDataTable` siguen siendo un `<input>` con `aria-label` y no un `UICheckbox`. Una variante que escriba `aria-label` en vez del texto permitiría sustituirlas.
+- **Por qué:** es la última casilla escrita a mano de la librería.
 - **Prioridad:** baja.
+
+### Aviso de «pestaña nueva» en el resto de enlaces
+
+- **Qué:** `ItemLink` avisa a los lectores de pantalla de un `target="_blank"` sólo donde se activa (`announceNewTab`): `Header`, `Footer`, `Sidebar`, `NavigationTabs` y `NavigationTree`. Quedan sin aviso `Breadcrumb`, `Item`, `Attachment` y `LocaleSwitcher`; activarlo por defecto cambia el texto que leen sus pruebas.
+- **Por qué:** el mismo enlace se anuncia distinto según el componente que lo pinta.
+- **Prioridad:** baja.
+
+### Lo táctil está probado sólo con emulación
+
+- **Qué:** la pulsación larga de `UIContextMenu`, el tooltip retenido de `UIChart`, las zonas seguras (`env(safe-area-inset-*)`) y el foco inicial de un modal con `pointer: coarse` se probaron en Chromium con emulación táctil; WebKit de Playwright no mantiene un toque. Falta comprobarlos en un iPhone y en un Android reales. `UICommandPalette` y `--ui-command-offset` (12vh) no llevan zonas seguras todavía.
+- **Por qué:** son justo los comportamientos que más difieren entre un emulador y un dispositivo.
+- **Prioridad:** media.
