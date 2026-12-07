@@ -26,6 +26,7 @@
 	const snapshot = data?.activeSnapshot ?? null
 	const lastJob = data?.jobs.content ?? null
 	const savedSnapshots = data?.snapshots ?? 0
+	const agentDrafts = data?.agentDrafts ?? 0
 	const translationCounts = data?.translations ?? { translated: 0, outdated: 0, missing: 0, total: 0 }
 	const translated = computed(() => (translationCounts.total ? translationCounts.translated / translationCounts.total : 0))
 
@@ -42,12 +43,16 @@
 		{ key: 'lastImportedAt', label: t('overview.lastImport'), format: (value: string | null) => format.date(value) },
 	] satisfies TableColumn<(typeof sourceRows)[number]>[]
 
-	// One column per state of a summary, with the two that follow.
+	// One column per state that some web has: the sources of the database are all «database», and the
+	// states that compare with Git only exist for what the repository owns (the changelog), so they
+	// appear only while a source is in them.
 	const divergenceRows = summaries.map((summary) => ({ ...summary, ...summary.states, attention: attention(summary) }))
+	const shownStates = states.filter((state) => state === 'database' || summaries.some((summary) => summary.states[state] > 0))
+	const staleShown = summaries.some((summary) => summary.importStale > 0)
 	const divergenceColumns: TableColumn<(typeof divergenceRows)[number]>[] = [
 		{ key: 'site', label: t('overview.site'), rowHeader: true },
-		...states.map((state) => ({ key: state, label: t(`labels.state.${state}`), numeric: true })),
-		{ key: 'importStale', label: t('badge.importStale'), numeric: true },
+		...shownStates.map((state) => ({ key: state, label: t(`labels.state.${state}`), numeric: true })),
+		...(staleShown ? [{ key: 'importStale' as const, label: t('badge.importStale'), numeric: true }] : []),
 		{ key: 'attention', label: t('overview.attention') },
 	]
 	const stateOf = (key: string) => states.find((state) => state === key)
@@ -102,6 +107,17 @@
 						bind:label="t('overview.savedSnapshots')"
 						bind:value="format.number(savedSnapshots)"
 					/>
+					<UIStat
+						if:when="agentDrafts > 0"
+						bind:label="t('overview.agentDrafts')"
+					>
+						<snippet name="value">
+							<a bind:href="localePath('/sources?agent=1')">{t('overview.agentDraftsValue', { count: agentDrafts })}</a>
+						</snippet>
+						<snippet name="detail">
+							<span>{t('overview.agentDraftsDetail')}</span>
+						</snippet>
+					</UIStat>
 				</div>
 			</UICard>
 

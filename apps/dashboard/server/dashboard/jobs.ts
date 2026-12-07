@@ -1,13 +1,17 @@
 // Imports, publications and health checks run in a child process (scripts/content-job.mjs): the
 // render keeps the overlay of revisions and its caches in module state, and it compiles the package
 // with TypeScript, so a long-lived dashboard never loads it. One import or publication runs at a
-// time, and one health check.
+// time, one health check, and one run of the documentation agent: three slots that never wait for each other.
 import type { ChildProcess } from 'node:child_process'
 
 import { ApiError } from '@meekojs/meeko/server'
+import { staleRunMinutes } from 'meeko-docs-content/db'
 import { spawn } from 'node:child_process'
 
 import type { HealthReport, Job, JobFacts, JobKind, Jobs, StartJob } from '../../shared/schemas/dashboard'
+
+/** The slots of the runner: an import and a publication share `content`; the health check and the agent have their own. */
+export type JobSlot = 'agent' | 'content' | 'health'
 
 /** A job to start: what the screen sends, and who publishes for a publication. */
 export type JobRequest = Exclude<StartJob, { kind: 'publish' }> | (Extract<StartJob, { kind: 'publish' }> & { readonly publishedBy: string })
@@ -35,6 +39,8 @@ export interface JobRunnerOptions {
 	readonly env: Readonly<Record<string, string | undefined>>
 	/** A job that runs longer is killed and fails; 10 minutes by default. */
 	readonly timeoutMs?: number
+	/** The same for a run of the agent, which converses with the Claude API for tens of minutes; {@link agentTimeoutMs} by default. */
+	readonly agentTimeoutMs?: number
 	/** Lines of output kept per job; 400 by default. */
 	readonly maxLines?: number
 	/** Runs a job's command instead of `node`, for tests. */
@@ -49,13 +55,21 @@ interface Running {
 
 type MutableJob = { -readonly [K in keyof Job]: K extends 'output' ? string[] : Job[K] }
 
-const slotOf = (kind: JobKind): 'content' | 'health' => (kind === 'health' ? 'health' : 'content')
+/**
+ * How long a run of the agent may take before the runner kills it: two thirds of `staleRunMinutes`
+ * (the time after which another run takes a silent one for dead). The agent stops its conversation
+ * at half of it, and its last request, the gate and the publication fit in the rest.
+ */
+export const agentTimeoutMs = ((staleRunMinutes * 2) / 3) * 60_000
+
+/** The slot a kind of job runs in. */
+export const slotOf = (kind: JobKind): JobSlot => (kind === 'health' ? 'health' : kind === 'agent' ? 'agent' : 'content')
 
 /** Runs the jobs of the dashboard and keeps the last one of each slot. */
 export class JobRunner {
 	readonly #options: JobRunnerOptions
-	readonly #last: { content: MutableJob | null; health: MutableJob | null } = { content: null, health: null }
-	readonly #running = new Map<'content' | 'health', Running>()
+	readonly #last: Record<JobSlot, MutableJob | null> = { content: null, health: null, agent: null }
+	readonly #running = new Map<JobSlot, Running>()
 	#nextId = 1
 	#health: HealthReport | null = null
 	#closed = false
@@ -66,7 +80,8 @@ export class JobRunner {
 
 	/** The last job of each slot, running or finished. */
 	status(): Jobs {
-		return { content: this.#last.content && { ...this.#last.content, output: [...this.#last.content.output] }, health: this.#last.health && { ...this.#last.health, output: [...this.#last.health.output] } }
+		const copy = (job: MutableJob | null) => job && { ...job, output: [...job.output] }
+		return { content: copy(this.#last.content), health: copy(this.#last.health), agent: copy(this.#last.agent) }
 	}
 
 	/** The report of the last health check that succeeded in this process. */
@@ -77,11 +92,13 @@ export class JobRunner {
 	/**
 	 * Starts a job. Throws `409 JOB_RUNNING` while another of its slot runs: an import and a
 	 * publication never overlap. A publication is signed by `publishedBy`, the user of the session.
+	 * A run of the agent has its own slot: it can run during an import or a publication, and the
+	 * content lock of the package serialises the snapshot it publishes at its end.
 	 */
 	start(input: JobRequest): Job {
 		if (this.#closed) throw new ApiError('JOBS_CLOSED', 503, 'The dashboard is shutting down')
 		const slot = slotOf(input.kind)
-		if (this.#running.has(slot)) throw new ApiError('JOB_RUNNING', 409, `A ${slot} job is already running`)
+		if (this.#running.has(slot)) throw new ApiError(slot === 'agent' ? 'AGENT_RUNNING' : 'JOB_RUNNING', 409, `A ${slot} job is already running`)
 		const env: Record<string, string> = {}
 		for (const [key, value] of Object.entries(this.#options.env)) if (value !== undefined) env[key] = value
 		env.NODE_OPTIONS = '--max-old-space-size=8192'
@@ -89,6 +106,10 @@ export class JobRunner {
 			env.DASHBOARD_PUBLISHED_BY = input.publishedBy
 			if (input.note) env.DASHBOARD_PUBLISH_NOTE = input.note
 			else delete env.DASHBOARD_PUBLISH_NOTE
+		}
+		if (input.kind === 'agent') {
+			if (input.dryRun) env.DASHBOARD_AGENT_DRY_RUN = '1'
+			else delete env.DASHBOARD_AGENT_DRY_RUN
 		}
 		const publication = input.kind === 'publish' ? { publishedBy: input.publishedBy, note: input.note || null } : { publishedBy: null, note: null }
 		const job: MutableJob = { id: this.#nextId++, kind: input.kind, status: 'running', startedAt: new Date().toISOString(), finishedAt: null, exitCode: null, output: [], dropped: 0, summary: null, facts: null, conflict: false, ...publication }
@@ -138,7 +159,7 @@ export class JobRunner {
 		}
 	}
 
-	#watch(slot: 'content' | 'health', job: MutableJob, child: ChildProcess): Promise<void> {
+	#watch(slot: JobSlot, job: MutableJob, child: ChildProcess): Promise<void> {
 		return new Promise((resolve) => {
 			const buffers = { stdout: '', stderr: '' }
 			const read = (stream: 'stdout' | 'stderr') => (chunk: Buffer | string) => {
@@ -151,10 +172,11 @@ export class JobRunner {
 			child.stdout?.on('data', read('stdout'))
 			child.stderr?.on('data', read('stderr'))
 			let timedOut = false
+			const limit = slot === 'agent' ? (this.#options.agentTimeoutMs ?? agentTimeoutMs) : (this.#options.timeoutMs ?? 600_000)
 			const timer = setTimeout(() => {
 				timedOut = true
 				child.kill()
-			}, this.#options.timeoutMs ?? 600_000)
+			}, limit)
 			timer.unref()
 			let finished = false
 			const finish = (code: number | null, failure?: Error) => {

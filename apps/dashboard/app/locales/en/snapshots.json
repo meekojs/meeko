@@ -1,12 +1,12 @@
 {
 	"snapshots": {
 		"title": "Snapshots",
-		"description": "The site serves one active snapshot, with the documentation in Spanish and in English. Import the sources from Git, publish a new one with the published revisions or go back to an earlier one.",
+		"description": "The site serves one active snapshot, with the documentation in Spanish and in English. Refresh the changelog and the pages of the repository, publish a new one with the published revisions or go back to an earlier one.",
 		"actions": "Actions",
 		"actionsHint": "They run in a separate process, one at a time.",
-		"import": "Import from Git",
+		"import": "Refresh changelog and pages",
 		"publish": "Publish snapshot…",
-		"hint": "Importing updates the sources and their translations (docs/en) with the files of the repository and never touches the revisions. Publishing renders the whole documentation in both languages and activates the result on the site.",
+		"hint": "Refreshing reads from Git the changelog of the package and the lists of .meeko pages of UI and i18n; it does not touch the guides, the reference or the translations (they live in the database) or the revisions. Publishing renders the whole documentation in both languages and activates the result on the site.",
 		"cannotStart": "The job could not start",
 		"conflict": "Another change was published meanwhile",
 		"retry": "Publish again",
@@ -59,7 +59,7 @@
 		},
 		"publishModal": {
 			"title": "Publish a snapshot",
-			"text": "Renders the guides, the reference and the pages in Spanish and in English with the published revisions over Git, and activates it on the site.",
+			"text": "Renders the guides, the reference and the pages in Spanish and in English with the published revisions over the base text of each source, and activates it on the site.",
 			"noteHint": "Optional. What changes in this publication.",
 			"failed": "Could not start",
 			"submit": "Publish and activate"

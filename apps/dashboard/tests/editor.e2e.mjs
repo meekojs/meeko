@@ -2,7 +2,8 @@
 // and a file that stays as it was without an edit) and in code mode, see the real preview in its
 // sandboxed iframe (hostile markup included), save the draft, fail a save and retry it, and publish
 // the revision from a modal driven by the keyboard; a reference page whose frontmatter the site
-// would reject; the export; a conflict with Git merged into a new draft; a publication that loses to
+// would reject; the export of the changelog, the one source that Git owns; a conflict with Git of
+// the changelog merged into a new draft; a publication that loses to
 // a rollback, retried after a reload; a rollback and a return that refresh the pending revisions;
 // the Origin of every action; and the size limit of the Markdown as JSON. Every revision and
 // snapshot lives in the schema the test creates and drops: the tables of the development database
@@ -34,7 +35,17 @@ async function port() {
 	return value
 }
 
-/** The temporary schema: three Markdown sources, a revision written from an older Git and two tiny snapshots. */
+// The guide and the reference page live only in the database (the repository has no docs/ pages): they
+// are written here, as the documents that the dashboard edits.
+const doctor = '# Diagnóstico del proyecto\n\nEl comando doctor comprueba el proyecto.\n\n## Qué comprueba\n\nLa configuración y los paquetes.\n'
+const reference = '---\ntitle: signal\ngroup: reactivity\nsince: 1.0.0\ndescription: Crea un valor reactivo para las pruebas.\nsymbols:\n  - "@meekojs/meeko#signal"\n---\n\nCrea un valor reactivo que se lee y se escribe con `.value`.\n\n## Uso\n\nTexto de la página.\n'
+const changelogFile = 'packages/meeko/CHANGELOG.md'
+const olderTitle = '# Cambios (versión antigua)'
+
+/**
+ * The temporary schema: two documents of the database, the changelog that Git owns with a revision
+ * written from an older Git, and two tiny snapshots.
+ */
 async function seed(load, schema) {
 	const { createDatabase, createRevision, getSource, importSources, migrate } = await load('meeko-docs-content/db')
 	const { publishSnapshot } = await load('meeko-docs-content/snapshots')
@@ -45,28 +56,29 @@ async function seed(load, schema) {
 	const db = createDatabase({ connectionString: url, searchPath: schema })
 	try {
 		await migrate(db)
-		const doctor = readGitFile('docs/doctor.md')
-		const older = readGitFile('docs/testing.md').replace(/^.*\n/, '# Pruebas (versión antigua)\n')
+		// An older Git: the import has another first line of the changelog than the working tree.
+		const older = readGitFile(changelogFile).replace(/^.*\n/, `${olderTitle}\n`)
 		await importSources(
 			db,
 			[
-				{ site: 'site', path: '/docs/doctor', kind: 'guide', title: 'Doctor', file: 'docs/doctor.md', markdown: doctor },
-				{ site: 'site', path: '/docs/reference/signal', kind: 'reference', title: 'signal', file: 'docs/reference/reactivity/signal.md', markdown: readGitFile('docs/reference/reactivity/signal.md') },
-				{ site: 'site', path: '/docs/testing', kind: 'guide', title: 'Pruebas y CI', file: 'docs/testing.md', markdown: older },
+				{ site: 'site', path: '/docs/doctor', kind: 'guide', title: 'Diagnóstico del proyecto', file: 'docs/doctor.md', markdown: doctor },
+				{ site: 'site', path: '/docs/reference/signal', kind: 'reference', title: 'signal', file: 'docs/reference/reactivity/signal.md', markdown: reference },
+				{ site: 'site', path: '/docs/changelog', kind: 'guide', title: 'Cambios', file: changelogFile, markdown: older },
 			],
 			['site'],
 		)
+		await db.query("UPDATE docs_sources SET origin = 'database' WHERE site = 'site' AND source_file <> $1", [changelogFile])
 		const ids = {}
 		for (const [key, path] of [
 			['doctor', '/docs/doctor'],
 			['signal', '/docs/reference/signal'],
-			['testing', '/docs/testing'],
+			['changelog', '/docs/changelog'],
 		])
 			ids[key] = (await getSource(db, { site: 'site', path })).id
-		await createRevision(db, { sourceId: ids.testing, markdown: `${older}\nLínea de la revisión antigua.\n`, author: 'e2e', note: 'escrita sobre un Git antiguo' })
+		await createRevision(db, { sourceId: ids.changelog, markdown: `${older}\nLínea de la revisión antigua.\n`, author: 'e2e', note: 'escrita sobre un Git antiguo' })
 		ids.first = await publishSnapshot([{ path: '/docs', payload: { title: 'uno' } }], { db, publishedBy: 'e2e' })
 		ids.second = await publishSnapshot([{ path: '/docs', payload: { title: 'dos' } }], { db, publishedBy: 'e2e' })
-		return { ids, doctor }
+		return { ids }
 	} finally {
 		await db.end()
 	}
@@ -89,7 +101,7 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 			await vite.close()
 		}
 	})
-	const { ids, doctor } = await seed(load, schema)
+	const { ids } = await seed(load, schema)
 
 	const httpPort = await port()
 	const hmrPort = await port()
@@ -358,14 +370,9 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 	await status(`Revisión #${draft} publicada`)
 	await page.getByRole('note').filter({ hasText: 'el snapshot activo aún no la incluye' }).waitFor()
 
-	// Export: the browser downloads the .md; the server writes nothing to docs/.
-	const downloading = page.waitForEvent('download')
-	await page.getByRole('button', { name: `Exportar la revisión #${draft} a .md` }).click()
-	const download = await downloading
-	assert.equal(download.suggestedFilename(), 'doctor.md')
-	const chunks = []
-	for await (const chunk of await download.createReadStream()) chunks.push(chunk)
-	assert.match(Buffer.concat(chunks).toString('utf8'), /Línea escrita en la prueba e2e\.\n$/)
+	// A document of the database has no .md to export: its text lives only there (the changelog, which
+	// Git owns, is exported below).
+	assert.equal(await page.getByRole('button', { name: `Exportar la revisión #${draft} a .md` }).count(), 0)
 
 	// A reference page, whose frontmatter is edited as fields and never reaches Crepe.
 	await page.goto(`${origin}/sources/${ids.signal}/edit`, { waitUntil: 'networkidle' })
@@ -374,7 +381,6 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 	await crepe.waitFor({ timeout: 60_000 })
 	assert.equal(await crepe.getByText('source-hash').count(), 0)
 	assert.equal(await crepe.locator('hr').first().count(), 0, 'its delimiters are not a rule of the editor')
-	const reference = (await load('meeko-docs-content/content/repository')).readGitFile('docs/reference/reactivity/signal.md')
 	const [, referenceHead, referenceBody] = /^(---\n[\s\S]*?\n---\n\s*)([\s\S]*)$/.exec(reference)
 	await page.locator('#draft-frontmatter summary').click()
 	assert.equal(await page.getByLabel('title', { exact: true }).inputValue(), 'signal')
@@ -451,16 +457,28 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 	await page.getByRole('dialog').getByRole('button', { name: 'Archivar revisión' }).click()
 	await status(`Revisión #${incomplete} archivada.`)
 
-	// A revision written from an older Git: the three sides, and a trivial merge into a new draft.
-	await page.goto(`${origin}/sources/${ids.testing}`, { waitUntil: 'networkidle' })
+	// A revision of the changelog written from an older Git: the three sides, and a trivial merge into a new draft.
+	await page.goto(`${origin}/sources/${ids.changelog}`, { waitUntil: 'networkidle' })
 	await hydrated()
 	assert.equal(await page.getByText('Conflicto con Git', { exact: true }).count(), 1)
 	await page.getByRole('button', { name: /^Ver conflicto de la revisión/ }).click()
 	await page.getByRole('heading', { name: 'Base → Git ahora' }).waitFor()
-	assert.match((await page.locator('.source-three-way').textContent()) ?? '', /Pruebas \(versión antigua\)/)
+	assert.match((await page.locator('.source-three-way').textContent()) ?? '', /Cambios \(versión antigua\)/)
 	await page.getByRole('button', { name: 'Crear borrador: Git actual + mis cambios' }).click()
 	await status(/creado con Git actual y los cambios de la revisión/)
 	assert.equal(await page.getByText('Conflicto con Git', { exact: true }).count(), 1, 'the new draft is written from the Git of now')
+
+	// Export: the browser downloads the .md of the changelog; the server writes nothing to the repository.
+	const downloading = page.waitForEvent('download')
+	await page
+		.getByRole('button', { name: /^Exportar la revisión #\d+ a \.md$/ })
+		.first()
+		.click()
+	const download = await downloading
+	assert.equal(download.suggestedFilename(), 'CHANGELOG.md')
+	const chunks = []
+	for await (const chunk of await download.createReadStream()) chunks.push(chunk)
+	assert.match(Buffer.concat(chunks).toString('utf8'), /Línea de la revisión antigua\.\n$/)
 
 	// Snapshots: the published revision is pending; a publication that loses to a rollback is retried after a reload.
 	await page.goto(`${origin}/snapshots`, { waitUntil: 'networkidle' })
@@ -567,7 +585,7 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 
 	// Narrow screens: the editor and the detail do not overflow sideways.
 	await page.setViewportSize({ width: 390, height: 844 })
-	for (const path of [`/sources/${ids.doctor}/edit?revision=${draft}`, `/sources/${ids.testing}`]) {
+	for (const path of [`/sources/${ids.doctor}/edit?revision=${draft}`, `/sources/${ids.changelog}`]) {
 		await page.goto(origin + path, { waitUntil: 'networkidle' })
 		if (path.includes('/edit')) await crepe.waitFor({ timeout: 60_000 })
 		assert.equal(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.document.documentElement.clientWidth), true, `${path} overflows at 390 px`)

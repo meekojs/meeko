@@ -36,7 +36,7 @@ import { awaitSync, canSuspendLate, provideDeferredData, suspend, suspendLate } 
  *   <ul><li each:of="users.data.value ?? []" each:as="user" each:key="user.id">{user.name}</li></ul>
  * </template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#datos-en-componentes-useapi-userpcquery-y-userpcmutation
+ * @see https://meekojs.com/docs/framework#datos-en-componentes-useapi-userpcquery-y-userpcmutation
  */
 export interface DataResource<T> extends PromiseLike<LoadedResource<T>> {
 	/**
@@ -73,7 +73,7 @@ export interface DataResource<T> extends PromiseLike<LoadedResource<T>> {
  * </script>
  * <template><h1>{user.data.value.name}</h1></template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#con-y-sin-await
+ * @see https://meekojs.com/docs/framework#con-y-sin-await
  */
 export interface LoadedResource<T> {
 	/** Datos cargados; se actualizan al recargar. */
@@ -108,8 +108,8 @@ export interface LoadedResource<T> {
  * </script>
  * <template><p if:when="list.refreshing.value">Actualizando…</p></template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#datos-anteriores-durante-una-recarga-keepprevious
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#búsqueda-mientras-se-escribe-debouncems-y-enabled
+ * @see https://meekojs.com/docs/framework#datos-anteriores-durante-una-recarga-keepprevious
+ * @see https://meekojs.com/docs/framework#búsqueda-mientras-se-escribe-debouncems-y-enabled
  */
 export interface DataResourceOptions {
 	/**
@@ -169,7 +169,7 @@ export interface DataResourceOptions {
  * </script>
  * <template><button bind:disabled="rename.pending.value" on:click="save">Guardar</button></template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#mutaciones
+ * @see https://meekojs.com/docs/framework#mutaciones
  */
 export interface RpcMutation<Input, Output> {
 	/** Llama al procedimiento con el token CSRF; devuelve su salida o rechaza con su error. */
@@ -199,7 +199,7 @@ export interface RpcMutation<Input, Output> {
  * </script>
  * <template><p if:when="remove.error.value">No se pudo borrar.</p></template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#mutaciones
+ * @see https://meekojs.com/docs/framework#mutaciones
  */
 export interface ApiMutation<O extends AnyApiOperation> {
 	/**
@@ -302,7 +302,7 @@ type QueryOf<Queries, Path extends keyof Queries> = Extract<Queries[Path], AnyAp
  * </script>
  * <template><h1>{user.data.value.name}</h1></template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#datos-en-componentes-useapi-userpcquery-y-userpcmutation
+ * @see https://meekojs.com/docs/framework#datos-en-componentes-useapi-userpcquery-y-userpcmutation
  */
 export type UseApi<Queries> = <Path extends keyof Queries & string>(path: Path, ...options: ApiQueryArguments<QueryOf<Queries, Path>>) => DataResource<QueryOf<Queries, Path>['output']>
 /**
@@ -321,7 +321,7 @@ export type UseApi<Queries> = <Path extends keyof Queries & string>(path: Path, 
  * </script>
  * <template><p>{activity.data.value.length} eventos</p></template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#datos-en-componentes-useapi-userpcquery-y-userpcmutation
+ * @see https://meekojs.com/docs/framework#datos-en-componentes-useapi-userpcquery-y-userpcmutation
  */
 export type UseRpcQuery<Contract extends Record<string, RpcOperation>> = <Procedure extends keyof Contract & string>(procedure: Procedure, ...input: RpcQueryArguments<Contract[Procedure]['input']>) => DataResource<Contract[Procedure]['output']>
 /**
@@ -342,7 +342,7 @@ export type UseRpcQuery<Contract extends Record<string, RpcOperation>> = <Proced
  * const charge = useRpcMutation("sales.checkout", { retrySafe: { key: "pos:sale" } });
  * </script>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#mutaciones
+ * @see https://meekojs.com/docs/framework#mutaciones
  */
 export type UseRpcMutation<Contract extends Record<string, RpcOperation>> = {
 	<Procedure extends keyof Contract & string>(procedure: Procedure, options?: MutationOptions<Contract[Procedure]['input'], Contract[Procedure]['output']> & { readonly retrySafe?: undefined }): RpcMutation<Contract[Procedure]['input'], Contract[Procedure]['output']>
@@ -396,7 +396,7 @@ type MutationOf<Mutations, Path extends keyof Mutations, Method extends keyof Mu
  * }
  * </script>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#mutaciones
+ * @see https://meekojs.com/docs/framework#mutaciones
  */
 export type UseApiMutation<Mutations> = {
 	<Path extends keyof Mutations & string, Method extends keyof Mutations[Path] & string>(path: Path, method: Method, options?: MutationOptions<ApiMutationInput<MutationOf<Mutations, Path, Method>>, MutationOf<Mutations, Path, Method>['output']> & { readonly retrySafe?: undefined }): ApiMutation<MutationOf<Mutations, Path, Method>>

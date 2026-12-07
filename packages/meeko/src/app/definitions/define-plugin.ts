@@ -180,7 +180,7 @@ export interface PluginRegistration {
  *   app.provide(themeKey, signal<"light" | "dark">("light"));
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#plugins-de-aplicación
+ * @see https://meekojs.com/docs/framework#plugins-de-aplicación
  */
 export function definePlugin<Options = undefined>(setup: (app: PluginApp, options: Options) => void | Promise<void>): MeekoPlugin<Options> {
 	if (typeof setup !== 'function') throw new TypeError('definePlugin requires a setup function')

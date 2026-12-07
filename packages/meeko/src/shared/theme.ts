@@ -21,7 +21,7 @@ import type { GeneratedTheme } from '../framework'
  *   },
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#tema-clarooscuro-sin-parpadeo
+ * @see https://meekojs.com/docs/framework#tema-clarooscuro-sin-parpadeo
  */
 export interface ThemeConfig {
 	/**
@@ -420,7 +420,7 @@ export interface ThemeToggleContext {
  *   return toggle.choices[(index + 1) % toggle.choices.length];
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#selector-de-tema-propio
+ * @see https://meekojs.com/docs/framework#selector-de-tema-propio
  */
 export interface ThemeToggleState<Name extends string = ThemeName, Choice extends string = ThemeChoice> {
 	/** El estado del tema, el mismo que devuelve `useTheme()`. */
@@ -467,7 +467,7 @@ export interface ThemeToggleSystem<Name extends string = ThemeName> {
  *   bind:messages="{ cycle: (current, next) => `Theme: ${current}. Switch to ${next}`, unknown: 'Switch theme', group: 'Theme' }"
  * />
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#meekothemetoggle
+ * @see https://meekojs.com/docs/framework#meekothemetoggle
  */
 export interface ThemeToggleMessages {
 	/**

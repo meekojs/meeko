@@ -30,7 +30,7 @@ import { routeKey } from '../runtime/navigation'
  *   <main><component is="props.outlet"></component></main>
  * </template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#ruta-actual
+ * @see https://meekojs.com/docs/framework#ruta-actual
  */
 export function useRoute(): RouteState {
 	const route = findContext(routeKey)

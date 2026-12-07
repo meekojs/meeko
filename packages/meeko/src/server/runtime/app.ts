@@ -15,6 +15,7 @@ import type { ServerRuntime, ServerRuntimeDefinition, ServerServicesContext } fr
 import type { DevAllowedHosts } from './dev-hosts'
 import type { ServerManifest } from './discovery'
 import type { DocumentMarkup, DocumentOptions, PageHandlerOptions, PageModule, PageRoute, PrerenderSource } from './framework-render'
+import type { ErrorReporter } from './monitoring'
 import type { ServerPlatform } from './platform'
 import type { RequestContext } from './request-context'
 import type { SessionManager } from './sessions'
@@ -22,18 +23,21 @@ import type { SessionDefaults } from './zero-config'
 
 import { escapeHtml } from '../../core/server'
 import { mergeDocumentConfigs, normalizeDocumentConfig } from '../../shared/head'
+import { CLIENT_ERRORS_PATH, MONITORING_META_NAME } from '../../shared/monitoring'
 import { errorResponse } from '../contract-runtime'
 import { observeServerError, reportServerError } from '../errors'
 import { consumeFormFlash, formFlashPlugin, readFormFlash } from '../forms/index'
 import { composeServerMiddleware } from '../middleware/index'
 import { createSocketHub, withSocketHub } from '../socket/runtime'
 import { authEndpoint, isAuthEndpoint, registerServerAuth, resolveServerAuth } from './auth'
+import { createClientErrorsEndpoint, isClientErrorsEndpoint } from './client-errors'
 import { ResponseState } from './cookies'
 import { contentSecurityPolicy, JSON_CONTENT_SECURITY_POLICY } from './csp'
 import { createContextDispatcher, createLocalServerFetch, loadSocketChannels } from './discovery'
 import { copySocketAddress, requestTargetUrl, setRequestEnvironment, trustProxyOf, warnOnce } from './env'
 import { createPageHandler, withRouteManifest } from './framework-render'
 import { createModulePreload } from './module-preload'
+import { errorReporterFromEnv } from './monitoring'
 import { createDetachedPlatform } from './platform'
 import { registerProcessErrors, withRequestScope } from './process-errors'
 import { buildRequestContext } from './request-context'
@@ -299,7 +303,7 @@ export interface ServerAppSocket {
  * console.log(response.status);
  * await app.close();
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#runtime-de-servidor
+ * @see https://meekojs.com/docs/framework#runtime-de-servidor
  */
 export interface ServerApp {
 	/** Atiende una petición: middleware, assets, páginas, API y RPC. */
@@ -560,7 +564,7 @@ async function loadDefault<T>(load: AppModuleLoader, key: string, label: string)
  * const app = await createServerApp({ manifest, load, runtime, production: true });
  * const server = await serveNode(app, { port: 3000, handleSignals: true });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#runtime-de-servidor
+ * @see https://meekojs.com/docs/framework#runtime-de-servidor
  */
 export async function createServerApp<Env = Readonly<Record<string, string | undefined>>>(options: ServerAppOptions<Env>): Promise<ServerApp> {
 	const manifest = options.manifest
@@ -593,11 +597,15 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 	const sessionCookieName = !sessionsDisabled(sessions) && typeof sessions.cookieName === 'string' ? sessions.cookieName : undefined
 	// Development only: the manager itself also refuses it in production.
 	if (!options.production && options.devAllowedHosts !== undefined) sessions[allowDevHosts](options.devAllowedHosts)
+	let reporter: ErrorReporter | undefined
 	let closing: Promise<void> | undefined
 	const close = (): Promise<void> => {
 		closing ??= (async () => {
 			const failures: unknown[] = []
+			// A scheduled batch waits in the background work: sending it now spares close() its delay.
+			await reporter?.flush()
 			while (background.size) await Promise.allSettled([...background])
+			await reporter?.close()
 			try {
 				await sessions.close()
 			} catch (error) {
@@ -623,6 +631,13 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		// A prerendered page fails the build with its full error, so the default
 		// observer's private one-line report is left out while one is rendered.
 		const prerenderFailures = new AsyncLocalStorage<unknown[]>()
+		const platformStore = new AsyncLocalStorage<ServerPlatform>()
+		const currentPlatform = (): ServerPlatform => platformStore.getStore() ?? basePlatform
+		// MEEKO_MONITORING_URL and MEEKO_MONITORING_KEY send every failure to a monitoring endpoint too.
+		// A build prerenders with the developer watching: its failures stop it instead.
+		reporter = options.prerendering ? undefined : errorReporterFromEnv(basePlatform.env, { app: options.appName, production: options.production, platform: basePlatform.name, waitUntil: (promise) => currentPlatform().waitUntil(promise) })
+		// The browser's errors reach the reporter through the application, which holds the key.
+		const clientErrors = reporter ? createClientErrorsEndpoint(reporter, basePlatform.env) : undefined
 		const reportError: ServerErrorObserver = (error, requestId, info) => {
 			const failures = prerenderFailures.getStore()
 			failures?.push(error)
@@ -630,10 +645,9 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 				if (info) hostObserver(error, requestId, info)
 				else hostObserver(error, requestId)
 			}
+			if (!failures) reporter?.observe(error, requestId, info)
 		}
 		reportBackground = (error) => observeServerError(error, crypto.randomUUID(), reportError)
-		const platformStore = new AsyncLocalStorage<ServerPlatform>()
-		const currentPlatform = (): ServerPlatform => platformStore.getStore() ?? basePlatform
 		const servicesFor = async (request: Request, platform: ServerPlatform, cookies: RequestCookies): Promise<unknown> => {
 			const services = runtime.services
 			return typeof services === 'function' ? await (services as (request: Request, context: ServerServicesContext) => unknown)(request, { platform, cookies }) : (services ?? {})
@@ -660,7 +674,8 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 			}
 		}
 		// The page handler adds the `modulepreload` links of each document, with its nonce.
-		const clientHead = manifest.client.css.map((href) => `<link rel="stylesheet" href="${escapeHtml(href)}">`).join('')
+		// With monitoring, the page says where the browser sends its errors.
+		const clientHead = manifest.client.css.map((href) => `<link rel="stylesheet" href="${escapeHtml(href)}">`).join('') + (clientErrors ? `<meta name="${MONITORING_META_NAME}" content="${CLIENT_ERRORS_PATH}">` : '')
 		// The host's document configuration refines the one baked into the build.
 		const documentConfig = mergeDocumentConfigs(normalizeDocumentConfig(manifest.document, 'manifest.document'), options.document?.config)
 		const document: DocumentOptions = {
@@ -724,6 +739,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 				return response
 			}
 			if (pathname.startsWith('/api/') || pathname.startsWith('/_meeko/rpc/')) return endpoints(request)
+			if (clientErrors && isClientErrorsEndpoint(pathname)) return clientErrors(request)
 			// The endpoints of useAuth() under `/_meeko/session`, behind the server middleware like an API route.
 			if (isAuthEndpoint(pathname)) return authEndpoint(request, { sessions, createContext, onError: reportError })
 			// The page a native form returned to renders its outcome and deletes the single-use cookie; a
@@ -818,7 +834,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 			close,
 		}
 		// The policy of `processErrors` and the application's own observer, for the hosts that apply it.
-		registerProcessErrors(app, runtime.processErrors, runtime.onError)
+		registerProcessErrors(app, runtime.processErrors, runtime.onError, reporter?.observe)
 		return app
 	} catch (error) {
 		try {

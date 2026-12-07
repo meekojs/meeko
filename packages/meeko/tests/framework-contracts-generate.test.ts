@@ -483,7 +483,7 @@ export default defineRpc({ input: getUserInput, output: s.array(local), handler:
 		await assert.rejects(generateServerContracts(root), (error: Error) => {
 			assert.match(error.message, /output debe venir de shared\/: local no se importa de shared\/ ni de un paquete/)
 			assert.match(error.message, /output: v\.array\(itemSchema\)/)
-			assert.match(error.message, /docs\/framework\.md#schemas-públicos/)
+			assert.match(error.message, /meekojs\.com\/docs\/framework#schemas-públicos/)
 			return true
 		})
 		await writeFile(

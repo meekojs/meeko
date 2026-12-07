@@ -6,7 +6,6 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { documentHeadings, renderSource } from '../src/content/markdown'
-import { writtenPages } from '../src/content/reference'
 import { readGitFile, readRepositoryFile, withSourceOverlay } from '../src/content/repository'
 import { collectRepositorySources, firstHeading } from '../src/sources/discover'
 import { findGitVersion } from '../src/sources/history'
@@ -36,20 +35,19 @@ test('the navigation of a .meeko site is read from its syntax', async () => {
 	await assert.rejects(parseNavigation('export const navigation = [{ title: "x", items: [{ label: "y", href: "relative" }] }]', 'nav.ts'), /must be a path/)
 })
 
-test('the repository has Markdown sources for the site and pages for ui and i18n', async () => {
+test('the repository owns the changelog and the pages of ui and i18n; the documents of docs/ are the database', async () => {
 	const sources = await collectRepositorySources()
-	const originals = sources.filter((source) => (source.locale ?? 'es') === 'es')
-	const guide = originals.find((source) => source.site === 'site' && source.path === '/docs/inicio-rapido')
-	assert.equal(guide?.kind, 'guide')
-	assert.equal(guide?.file, 'docs/inicio-rapido.md')
-	assert.equal(guide?.title, 'Inicio rápido', 'the title is the heading the site shows')
-	assert.equal(guide?.markdown, readGitFile('docs/inicio-rapido.md'))
-	const reference = originals.filter((source) => source.kind === 'reference')
-	assert.equal(reference.length, writtenPages().length)
-	assert.ok(reference.every((source) => source.path.startsWith('/docs/reference/') && source.file?.startsWith('docs/reference/')))
-	for (const site of ['ui', 'i18n'] as const) {
-		const pages = sources.filter((source) => source.site === site)
-		assert.ok(pages.length > 3, site)
+	const site = sources.filter((source) => source.site === 'site')
+	assert.deepEqual(
+		site.map((source) => [source.path, source.kind, source.file, source.locale ?? 'es']),
+		[['/docs/changelog', 'guide', 'packages/meeko/CHANGELOG.md', 'es']],
+		'a guide whose Markdown is outside docs/, without reference pages or translations',
+	)
+	assert.equal(site[0]!.markdown, readGitFile('packages/meeko/CHANGELOG.md'))
+	assert.ok(site.every((source) => !source.file?.startsWith('docs/')))
+	for (const name of ['ui', 'i18n'] as const) {
+		const pages = sources.filter((source) => source.site === name)
+		assert.ok(pages.length > 3, name)
 		assert.ok(pages.every((page) => page.kind === 'page' && page.file === null && page.markdown === null))
 		assert.ok(pages.some((page) => page.path === '/installation'))
 	}
@@ -95,10 +93,8 @@ test('findGitVersion finds the versions of a file from before it was renamed', (
 	}
 })
 
-test('a render reads the published revision over Git and forgets it afterwards', async () => {
+test('a render reads the documents of its overlay and forgets them afterwards', async () => {
 	const file = 'docs/doctor.md'
-	const original = await renderSource(file)
-	const headings = await documentHeadings(file)
 	const overlay = createOverlay([{ file, markdown: '# Doctor editado\n\nTexto publicado desde el panel.\n\n## Sección nueva\n' }])
 	const edited = await withSourceOverlay(overlay, async () => ({
 		text: readRepositoryFile(file),
@@ -109,8 +105,7 @@ test('a render reads the published revision over Git and forgets it afterwards',
 	assert.equal(edited.doc.title, 'Doctor editado')
 	assert.match(edited.doc.html, /Texto publicado desde el panel/)
 	assert.deepEqual([...edited.headings.keys()], ['doctor-editado', 'sección-nueva'])
-	// Without the overlay the cached headings of Git come back, not those of the revision.
-	assert.equal(readRepositoryFile(file), readGitFile(file))
-	assert.equal((await renderSource(file)).title, original.title)
-	assert.deepEqual([...(await documentHeadings(file)).keys()], [...headings.keys()])
+	// Outside the render there is no such document, not even a cached one.
+	await assert.rejects(renderSource(file), /is not in the documentation database/)
+	assert.throws(() => readRepositoryFile(file), /is not in the documentation database/)
 })

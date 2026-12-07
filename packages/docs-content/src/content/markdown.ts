@@ -8,12 +8,15 @@ import { existsSync, statSync } from 'node:fs'
 import { join, posix } from 'node:path'
 
 import type { RenderedDoc, TocEntry } from '../types/docs'
+import type { HtmlPolicyChange } from './html-policy'
 
+import { referenceHref } from './api-groups'
 import { catalog, pageOfSource } from './catalog'
 import { blockLanguage, createHighlight } from './highlight'
+import { applyHtmlPolicy, isAllowedUrl } from './html-policy'
 import { originalFile } from './i18n'
 import { messages } from './messages'
-import { currentSourceContext, effectiveFile, githubUrl, readOriginalFile, readRepositoryFile, repositoryRoot, repositoryUrl, sitePath, sourceCache } from './repository'
+import { currentSourceContext, effectiveFile, githubUrl, readOriginalFile, readRepositoryFile, repositoryRoot, repositoryUrl, siteOrigin, sitePath, sourceCache } from './repository'
 
 const blobPrefix = `${repositoryUrl}/blob/main/`
 const treePrefix = `${repositoryUrl}/tree/main/`
@@ -31,28 +34,82 @@ function literalTag(html: string): boolean {
 	return /^<\/?(?:script|style|textarea|title|xmp|iframe|noembed|noframes|plaintext|listing|pre)(?=[\s/>])/i.test(html) || /^<\/?[A-Z][\w.-]*\s*>/.test(html)
 }
 
-/** Escape block openers before parsing: an unclosed raw-text tag can consume later headings. */
-function parseDocument(md: MarkdownIt, text: string): Token[] {
-	let tokens = md.parse(text, {})
-	let lines: string[] | undefined
-	while (true) {
-		const block = tokens.find((token) => token.type === 'html_block' && literalTag(token.content.trimStart()))
-		if (!block?.map) return tokens
-		lines ??= text.split('\n')
-		const line = block.map[0]
-		const escaped = lines[line]!.replace(/^([ \t]{0,3})</, '$1&lt;')
-		if (escaped === lines[line]) return tokens
-		lines[line] = escaped
-		tokens = md.parse(lines.join('\n'), {})
-	}
+/**
+ * Type of the tokens whose HTML the render writes itself, such as the title of a callout: unlike
+ * `html_block` and `html_inline`, which hold the document's raw HTML, they skip the HTML policy.
+ */
+const trustedHtml = 'meeko_html'
+
+/** A document parsed for rendering, with its raw HTML already through the HTML policy. */
+interface ParsedDocument {
+	readonly tokens: Token[]
+	/** What the HTML policy escaped or removed, in document order. */
+	readonly changes: readonly HtmlPolicyChange[]
 }
 
 /**
- * `x.md#y` → `/docs/x#y`, other repository files → GitHub. Relative links
+ * Parses a document and applies the HTML policy ({@link applyHtmlPolicy}) to its raw HTML. Block
+ * openers of raw-text elements are escaped first: an unclosed one can consume later headings.
+ */
+function parseDocument(md: MarkdownIt, text: string): ParsedDocument {
+	let tokens = md.parse(text, {})
+	let lines: string[] | undefined
+	const escapedLines: HtmlPolicyChange[] = []
+	while (true) {
+		const block = tokens.find((token) => token.type === 'html_block' && literalTag(token.content.trimStart()))
+		if (!block?.map) break
+		lines ??= text.split('\n')
+		const line = block.map[0]
+		const escaped = lines[line]!.replace(/^([ \t]{0,3})</, '$1&lt;')
+		if (escaped === lines[line]) break
+		escapedLines.push({ action: 'escaped', html: /<[^>]*>?/.exec(lines[line]!)![0], reason: 'a component name or an element whose content is not HTML', line: line + 1 })
+		lines[line] = escaped
+		tokens = md.parse(lines.join('\n'), {})
+	}
+	const policy = applyHtmlPolicy(tokens)
+	for (const [token, html] of policy.html) token.content = html
+	const changes = [...escapedLines, ...policy.changes].sort((a, b) => (a.line ?? 0) - (b.line ?? 0))
+	return { tokens, changes }
+}
+
+/**
+ * What the HTML policy escapes or removes from the raw HTML of a document, with the line of each
+ * fragment: what the preview tells the author that the page will not show as written.
+ */
+export async function rawHtmlChanges(text: string): Promise<readonly HtmlPolicyChange[]> {
+	return parseDocument(await markdown(), text).changes
+}
+
+/** `decodeURI`, or the text as it is when its escapes are malformed, such as `%E0%A4`. */
+function decodeUriSafely(text: string, decode: (text: string) => string = decodeURI): string {
+	try {
+		return decode(text)
+	} catch {
+		return text
+	}
+}
+
+/** A written page of the reference by its file: `docs/reference/<group>/<slug>.md`, or its index. */
+const referenceFile = /^docs\/reference\/(?:README\.md|[^/]+\/([^/]+)\.md)$/
+
+/**
+ * Site URL of a file of the reference (`docs/reference/macros/definerpc.md` → `/docs/reference/definerpc`),
+ * or `undefined` for any other file. The documents live in the database, so the file has no page on GitHub.
+ */
+function referencePage(file: string): string | undefined {
+	const match = referenceFile.exec(file)
+	if (!match) return undefined
+	return match[1] === undefined ? referenceHref : `${referenceHref}/${match[1]}`
+}
+
+/**
+ * `x.md#y` and `https://meekojs.com/docs/x#y` → `/docs/x#y`, other repository files → GitHub. Relative links
  * resolve from the real location of `from` in the repository (`CHANGELOG.md` lives in `packages/meeko/`).
  */
 export function rewriteHref(href: string, from: string): string {
 	if (/^(?:#|mailto:)/.test(href)) return href
+	// A link to the site itself, as the JSDoc of the package writes its guides: a link inside the site.
+	if (href.startsWith(`${siteOrigin}/docs/`) || href === `${siteOrigin}/docs`) return href.slice(siteOrigin.length)
 	let path: string
 	if (href.startsWith(blobPrefix) || href.startsWith(treePrefix)) {
 		path = href.slice(href.startsWith(blobPrefix) ? blobPrefix.length : treePrefix.length)
@@ -66,10 +123,10 @@ export function rewriteHref(href: string, from: string): string {
 	const hashAt = path.indexOf('#')
 	const hash = hashAt < 0 ? '' : path.slice(hashAt)
 	// `file` is a path from the repository root, as GitHub URLs and resolved relative links are.
-	const linked = decodeURI(hashAt < 0 ? path : path.slice(0, hashAt)).replace(/\/$/, '')
+	const linked = decodeUriSafely(hashAt < 0 ? path : path.slice(0, hashAt)).replace(/\/$/, '')
 	// A link to a translation (`docs/en/api.md`) is a link to the page of its original.
 	const file = originalFile(linked) ?? linked
-	const page = pageOfSource(sitePath(file))
+	const page = pageOfSource(sitePath(file)) ?? referencePage(file)
 	if (page) return `${page}${hash}`
 	const absolute = join(repositoryRoot(), ...linked.split('/'))
 	const folder = existsSync(absolute) && statSync(absolute).isDirectory()
@@ -91,7 +148,7 @@ export function escapeHtml(text: string): string {
 
 /**
  * The verdict of a code block of the reference: ```` ```ts good ```` is the correct way and
- * ```` ```ts bad ```` the mistake it corrects (see docs/reference/README.md).
+ * ```` ```ts bad ```` the mistake it corrects (see packages/docs-content/src/agent/guides/reference-pages.md).
  */
 export type CodeVerdict = 'good' | 'bad'
 
@@ -161,7 +218,7 @@ function calloutRule(md: MarkdownIt): void {
 			open.tag = 'div'
 			open.attrSet('class', `callout callout-${kind.toLowerCase()}`)
 			open.attrSet('role', 'note')
-			const title = new state.Token('html_block', '', 0)
+			const title = new state.Token(trustedHtml, '', 0)
 			title.content = `<p class="callout-title"><svg viewBox="0 0 16 16" aria-hidden="true">${callout.icon}</svg>${messages()[callout.label]}</p>\n`
 			tokens.splice(index + 1, 0, title)
 			// An empty first paragraph (the marker alone on its line) is dropped.
@@ -173,22 +230,21 @@ function calloutRule(md: MarkdownIt): void {
 /**
  * The Markdown renderer of the site: GitHub-compatible heading ids with anchors, tables in a
  * scrolling wrapper and code blocks highlighted with Shiki, under a header with a copy button.
- * `html` keeps raw HTML, as the documents of the repository use it; JSDoc fragments escape it,
- * because their prose names tags and generics such as `Signal<T>` without backticks.
+ * `html` keeps the raw HTML of a document that the HTML policy allows ({@link parseDocument}); JSDoc
+ * fragments escape it all, because their prose names tags and generics such as `Signal<T>` without
+ * backticks. Links and images only lead to the URLs the policy allows ({@link isAllowedUrl}).
  *
- * Its output is trusted HTML (`trustHtml`): the text comes from this repository (its documents and
- * the JSDoc of the package), never from visitors, and Shiki escapes the code it highlights.
+ * Its output is trusted HTML (`trustHtml`) because of that policy, not because of where the text
+ * comes from: the documents are revisions of the database, which people and agents write. Shiki
+ * escapes the code it highlights, and the render escapes the text it writes into its own markup.
  */
 function markdown(html = true): Promise<MarkdownIt> {
 	// Per render: the highlighter of each one uses the grammar of its working tree.
 	return sourceCache(`markdown:renderer:${html}`, async () => {
 		const highlight = await createHighlight()
 		const md = markdownIt({ html, linkify: false, typographer: false })
-		if (html)
-			md.renderer.rules.html_inline = (tokens, index) => {
-				const content = tokens[index]!.content
-				return literalTag(content) ? md.utils.escapeHtml(content) : content
-			}
+		md.validateLink = isAllowedUrl
+		md.renderer.rules[trustedHtml] = (tokens, index) => tokens[index]!.content
 		md.renderer.rules.fence = (tokens, index) => {
 			const token = tokens[index]!
 			const code = token.content.replace(/\n$/, '')
@@ -227,7 +283,7 @@ function linkCode(token: Token, codeLinks: NonNullable<RenderOptions['codeLinks'
 			const href = codeLinks(child.content)
 			if (!href || linked.has(href)) continue
 			linked.add(href)
-			child.type = 'html_inline'
+			child.type = trustedHtml
 			child.content = `<a href="${escapeHtml(href)}"><code>${escapeHtml(child.content)}</code></a>`
 		}
 	}
@@ -244,7 +300,7 @@ export async function renderSource(source: string, transform: (text: string) => 
  */
 export async function renderMarkdown(text: string, source: string, options: RenderOptions = {}): Promise<RenderedDoc> {
 	const md = await markdown()
-	const tokens = parseDocument(md, text)
+	const { tokens } = parseDocument(md, text)
 	const slugger = new GithubSlugger()
 	const toc: TocEntry[] = []
 	let title = ''
@@ -270,7 +326,7 @@ export async function renderMarkdown(text: string, source: string, options: Rend
 					if (hashAt > 0 && currentSourceContext()?.locale === 'en') {
 						const target = catalog.find((entry) => entry.href === rewritten.slice(0, hashAt))
 						if (target) {
-							const anchor = await localizedAnchor(target.source, decodeURIComponent(rewritten.slice(hashAt + 1)))
+							const anchor = await localizedAnchor(target.source, decodeUriSafely(rewritten.slice(hashAt + 1), decodeURIComponent))
 							rewritten = rewritten.slice(0, hashAt) + (anchor ? `#${anchor}` : '')
 						}
 					}
@@ -286,7 +342,12 @@ export async function renderMarkdown(text: string, source: string, options: Rend
 
 /** Text of every heading of a document by its id, the same ids as {@link renderSource} writes. */
 export function documentHeadings(source: string): Promise<ReadonlyMap<string, string>> {
-	return sourceCache(`markdown:headings:${source}`, () => textHeadings(readRepositoryFile(source)))
+	return sourceCache(`markdown:headings:${source}`, () => {
+		// With the transform of its catalog entry: the sections it generates have ids too.
+		const transform = catalog.find((entry) => entry.source === source)?.transform
+		const text = readRepositoryFile(source)
+		return textHeadings(transform ? transform(text) : text)
+	})
 }
 
 /**
@@ -312,7 +373,7 @@ export async function localizedAnchor(path: string, anchor: string): Promise<str
  */
 export async function textHeadings(text: string): Promise<ReadonlyMap<string, string>> {
 	const md = await markdown()
-	const tokens = parseDocument(md, text)
+	const { tokens } = parseDocument(md, text)
 	const slugger = new GithubSlugger()
 	const found = new Map<string, string>()
 	for (const [index, token] of tokens.entries()) {

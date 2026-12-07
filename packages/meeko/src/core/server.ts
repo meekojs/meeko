@@ -286,7 +286,7 @@ function assertSerializable(value: unknown, path: string, ancestors: WeakSet<obj
  * const page = `<div id="counter">${html}</div>
  * <script type="application/json" id="counter-state">${serializeJson({ props, state })}</script>`;
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#módulo-generado
+ * @see https://meekojs.com/docs/api#módulo-generado
  */
 export function serializeJson(value: unknown): string {
 	assertSerializable(value, '$', new WeakSet())

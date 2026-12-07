@@ -29,7 +29,7 @@ import { WebAuthnError } from './errors'
  *   },
  * };
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-passkeys.md
+ * @see https://meekojs.com/docs/framework-auth-passkeys
  */
 export interface WebAuthnChallengeStore {
 	/** Guarda `value` en `key` durante `ttlMs` milisegundos. Debe rechazar si el almacenamiento falla. */
@@ -276,7 +276,7 @@ function isCeremony(value: unknown): value is WebAuthnCeremony {
  * export const relyingParty = defineWebAuthnRelyingParty({ id: "example.com", name: "Example", origins: ["https://example.com"] });
  * export const challenges = new WebAuthnChallenges({ store: new MemoryWebAuthnChallengeStore() });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-passkeys.md
+ * @see https://meekojs.com/docs/framework-auth-passkeys
  */
 export class WebAuthnChallenges {
 	/** Vida de un reto en milisegundos. */

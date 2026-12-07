@@ -12,7 +12,7 @@ import { signal } from '../../core/reactivity'
  *
  * const labels: Record<DeferredStatus, string> = { pending: "Cargando…", resolved: "Listo", rejected: "Error" };
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#streaming-ssr-render-stream
+ * @see https://meekojs.com/docs/framework#streaming-ssr-render-stream
  */
 export type DeferredStatus = 'pending' | 'resolved' | 'rejected'
 
@@ -78,7 +78,7 @@ export type DeferredFactory<T> = (signal: AbortSignal) => PromiseLike<T> | T
  *   <li each:of="props.data.comments.value ?? []" each:as="comment">{comment.text}</li>
  * </ul>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#streaming-ssr-render-stream
+ * @see https://meekojs.com/docs/framework#streaming-ssr-render-stream
  */
 export interface Deferred<T> {
 	/** `"pending"` hasta que el valor se resuelve o se rechaza. */
@@ -168,7 +168,7 @@ class DeferredValue<T> implements DeferredInternals<T> {
  *   }),
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#streaming-ssr-render-stream
+ * @see https://meekojs.com/docs/framework#streaming-ssr-render-stream
  */
 export function defer<T>(factory: DeferredFactory<T>, options?: DeferOptions): Deferred<T>
 /**

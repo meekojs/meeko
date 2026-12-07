@@ -60,7 +60,7 @@ import { fieldArrayOf } from './useForm'
  *   </form>
  * </template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-api.md#filas-de-un-array-usefieldarray
+ * @see https://meekojs.com/docs/framework-api#filas-de-un-array-usefieldarray
  */
 export function useFieldArray<Values, Result, P extends ArrayPaths<Values>>(form: Form<Values, Result>, path: P, options?: { readonly key?: (item: ArrayItem<Values, P>) => string | number }): FieldArray<ArrayItem<Values, P>, RowLevels<P>> {
 	return fieldArrayOf<ArrayItem<Values, P>>(form, path, options) as unknown as FieldArray<ArrayItem<Values, P>, RowLevels<P>>

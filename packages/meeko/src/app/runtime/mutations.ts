@@ -185,7 +185,7 @@ export interface UncertainMutation<Input> {
  *   </div>
  * </template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#mutaciones-seguras-ante-reintentos
+ * @see https://meekojs.com/docs/framework#mutaciones-seguras-ante-reintentos
  */
 export interface RetrySafeMutation<Input, Output> {
 	/** La intención enviada sin respuesta, o `null`. Mientras se reintenta conserva su valor. */

@@ -1,23 +1,20 @@
-import { readdirSync } from 'node:fs'
-import { join } from 'node:path'
-
 import type { DocsLocale } from '../locale'
 
-import { apiHref } from '../content/api'
 import { catalog, catalogLabel } from '../content/catalog'
-import { readTranslation, translationFile } from '../content/i18n'
 import { parseFrontmatter } from '../content/reference'
-import { referenceFolder } from '../content/reference-taxonomy'
-import { gitFileExists, readGitFile, repositoryPath, repositoryRoot } from '../content/repository'
+import { gitFileExists, isDocument, readGitFile, repositoryPath } from '../content/repository'
 import { parseNavigation } from './navigation'
 
 /** A public web of the documentation. */
 export type DocsSite = 'i18n' | 'site' | 'ui'
 
-/** What a source is: a guide or a reference page of `site` (Markdown), or a `.meeko` page. */
-export type SourceKind = 'guide' | 'page' | 'reference'
+/**
+ * What a source is: a guide or a reference page of `site` (Markdown), a `.meeko` page, or a file of
+ * the agent skill (`skill`: Markdown of the database that the site never shows, see `./skill`).
+ */
+export type SourceKind = 'guide' | 'page' | 'reference' | 'skill'
 
-/** A page of a site as the repository has it, before it is stored in `docs_sources`. */
+/** A page of a site as the repository has it, before it is stored in `docs_sources`. The documents of `docs/` are not the repository's but the database's, so they are never one. */
 export interface SourceEntry {
 	readonly site: DocsSite
 	/** Its URL path in its site, such as `/docs/framework` or `/installation`. */
@@ -60,58 +57,35 @@ export function firstHeading(markdown: string): string | undefined {
 	return undefined
 }
 
-/** The guides of the site, from its catalog. */
-export function guideSources(): SourceEntry[] {
-	return catalog.map((entry) => {
-		const markdown = readGitFile(entry.source)
-		const shown = entry.transform ? entry.transform(markdown) : markdown
-		return { site: 'site', path: entry.href, kind: 'guide', title: firstHeading(shown) ?? entry.label, file: repositoryPath(entry.source), markdown }
-	})
-}
-
-/** The written pages of the API reference: `docs/reference/<group>/<slug>.md`. */
-export function referenceSources(): SourceEntry[] {
-	const folder = join(repositoryRoot(), ...referenceFolder.split('/'))
-	const sources: SourceEntry[] = []
-	for (const group of readdirSync(folder, { withFileTypes: true })) {
-		if (!group.isDirectory()) continue
-		for (const name of readdirSync(join(folder, group.name)).sort()) {
-			if (!name.endsWith('.md')) continue
-			const file = `${referenceFolder}/${group.name}/${name}`
-			const markdown = readGitFile(file)
-			const title = parseFrontmatter(markdown, file).data.get('title')
-			const slug = name.slice(0, -'.md'.length)
-			sources.push({ site: 'site', path: apiHref(slug), kind: 'reference', title: typeof title === 'string' && title ? title : slug, file, markdown })
-		}
-	}
-	return sources
+/** The title of a written reference page: its frontmatter `title`, or `fallback` (its slug) without one. */
+export function referenceTitle(markdown: string, file: string, fallback: string): string {
+	const title = parseFrontmatter(markdown, file).data.get('title')
+	return typeof title === 'string' && title ? title : fallback
 }
 
 /**
- * The translations in `locale` of the Markdown sources `originals` that exist in Git
- * (`docs/en/**`): same site, path and kind, the translation's file and Markdown as Git has them,
- * and the `source-hash` they declare. The title is the one of the translation: its first heading
- * (a guide) or its `title` (a reference page), else the original's.
+ * The title of the translation of `original` whose text (without its `source-hash`) is `text`: the
+ * first heading of a guide or the `title` of a reference page, else the original's.
  */
-export function translationSources(originals: readonly SourceEntry[], locale: DocsLocale): SourceEntry[] {
-	const sources: SourceEntry[] = []
-	for (const original of originals) {
-		if (original.file === null || (original.locale ?? 'es') !== 'es') continue
-		const file = translationFile(original.file, locale)
-		if (file === null || !gitFileExists(file)) continue
-		const markdown = readGitFile(file)
-		const { text, sourceHash } = readTranslation(markdown)
-		let title: string | undefined
-		if (original.kind === 'reference') {
-			const value = parseFrontmatter(text, file).data.get('title')
-			title = typeof value === 'string' && value ? value : undefined
-		} else {
-			const entry = catalog.find((candidate) => candidate.href === original.path)
-			title = firstHeading(entry?.transform ? entry.transform(text) : text) ?? (entry ? catalogLabel(entry, locale) : undefined)
-		}
-		sources.push({ ...original, locale, title: title ?? original.title, file, markdown, sourceHash })
-	}
-	return sources
+export function translationTitle(original: Pick<SourceEntry, 'kind' | 'path' | 'title'>, text: string, file: string, locale: DocsLocale): string {
+	if (original.kind === 'reference') return referenceTitle(text, file, original.title)
+	const entry = catalog.find((candidate) => candidate.href === original.path)
+	return firstHeading(entry?.transform ? entry.transform(text) : text) ?? (entry ? catalogLabel(entry, locale) : original.title)
+}
+
+/**
+ * The guides of the site whose original is a file of the repository outside `docs/`, such as the
+ * changelog of the package: the rest of the guides are documents of the database. The English
+ * translation of one of them is a document too, so it is not imported either.
+ */
+export function guideSources(): SourceEntry[] {
+	return catalog
+		.filter((entry) => !isDocument(repositoryPath(entry.source)))
+		.map((entry) => {
+			const markdown = readGitFile(entry.source)
+			const shown = entry.transform ? entry.transform(markdown) : markdown
+			return { site: 'site', path: entry.href, kind: 'guide', title: firstHeading(shown) ?? entry.label, file: repositoryPath(entry.source), markdown }
+		})
 }
 
 /** The `.meeko` pages of `apps/ui` or `apps/i18n`, from their navigation. */
@@ -123,16 +97,14 @@ export async function pageSources(site: Exclude<DocsSite, 'site'>): Promise<Sour
 }
 
 /**
- * Every public page of the three sites as Git has them: guides and reference pages of `site` with
- * their Markdown, in Spanish and in each translation of `docs/en/**`, and the pages of `ui` and
- * `i18n` without it. Published revisions are ignored.
+ * Every public page of the three sites that the repository owns: the guides of `site` whose
+ * Markdown is outside `docs/` (the changelog) with it, and the pages of `ui` and `i18n` without
+ * it. The guides, the reference and the translations of `docs/` are documents of the database and
+ * never come from here. Published revisions are ignored.
  */
 export async function collectRepositorySources(sites: readonly DocsSite[] = ['site', 'ui', 'i18n']): Promise<SourceEntry[]> {
 	const sources: SourceEntry[] = []
-	if (sites.includes('site')) {
-		const originals = [...guideSources(), ...referenceSources()]
-		sources.push(...originals, ...translationSources(originals, 'en'))
-	}
+	if (sites.includes('site')) sources.push(...guideSources())
 	if (sites.includes('ui')) sources.push(...(await pageSources('ui')))
 	if (sites.includes('i18n')) sources.push(...(await pageSources('i18n')))
 	const seen = new Set<string>()

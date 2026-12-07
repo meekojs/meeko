@@ -88,7 +88,7 @@ export interface DurableObjectStubLike {
  *
  * interface Env { readonly MEEKO_SOCKET?: DurableObjectNamespaceLike }
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#cloudflare-workers
+ * @see https://meekojs.com/docs/framework#cloudflare-workers
  */
 export interface DurableObjectNamespaceLike {
 	/** ID estable de un objeto por nombre. */
@@ -344,7 +344,7 @@ export interface CloudflareWorker<Env> {
  * export default createWorker(createCloudflareApp);
  * export const MeekoSocketRoom = createSocketRoomClass(createCloudflareApp, DurableObject);
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#cloudflare-workers
+ * @see https://meekojs.com/docs/framework#cloudflare-workers
  */
 export function createWorker<Env = Record<string, unknown>>(app: CloudflareApp<Env>, options: CloudflareWorkerOptions = {}): CloudflareWorker<Env> {
 	const binding = options.socketBinding ?? 'MEEKO_SOCKET'
@@ -473,7 +473,7 @@ function socketMessage(value: unknown): SocketMessage {
  *   socket: env.MEEKO_SOCKET ? { pubsub: new DurableObjectSocketPubSub(env.MEEKO_SOCKET) } : {},
  * }));
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#socket-y-durable-objects
+ * @see https://meekojs.com/docs/framework#socket-y-durable-objects
  */
 export class DurableObjectSocketPubSub implements SocketPubSub {
 	/** Permite que el adaptador de Cloudflare reconozca este broker. */
@@ -690,7 +690,7 @@ function deniedUpgrade(close: SocketUpgradeClose): Response | undefined {
  *   rebuildTimeoutMs: 2_000,
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#socket-y-durable-objects
+ * @see https://meekojs.com/docs/framework#socket-y-durable-objects
  */
 export function createSocketRoomClass<Env = Record<string, unknown>>(app: CloudflareApp<Env>, base: DurableObjectBase<Env>, options: SocketRoomOptions = {}): MeekoSocketRoomClass<Env> {
 	if (typeof base !== 'function') throw new TypeError('createSocketRoomClass requires DurableObject from cloudflare:workers')
@@ -1214,7 +1214,7 @@ function tableName(value: string | undefined, fallback = 'meeko_sessions'): stri
  *   return { sessions: new SessionManager({ production: production && !prerendering, store }) };
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#sesiones-en-d1
+ * @see https://meekojs.com/docs/framework#sesiones-en-d1
  */
 export class D1SessionDriver implements SqlSessionDriver {
 	private readonly table: string

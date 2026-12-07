@@ -23,7 +23,7 @@ import { requireSetup } from './engine'
  * const manifest = { version: 1, api: [{ clientKey: "notes", pathname: "/api/notes", method: "POST" }], rpc: [] } as const;
  * export const useApiMutation = createUseApiMutation<ApiContract, typeof manifest>(manifest, createBrowserClientOptions());
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#mutaciones
+ * @see https://meekojs.com/docs/framework#mutaciones
  */
 export function createUseApiMutation<Contract extends Record<string, Record<string, AnyApiOperation>>, Manifest extends Pick<PublicServerManifest, 'api'>>(manifest: Manifest, options: ClientOptions = {}): UseApiMutation<ApiMutationContract<Manifest, Contract>> {
 	const useApiMutation = (path: string, method: string, mutationOptions?: MutationOptions): ApiMutation<AnyApiOperation> => {

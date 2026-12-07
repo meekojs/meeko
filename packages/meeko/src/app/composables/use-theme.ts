@@ -35,7 +35,7 @@ export type { ThemeChoice, ThemeConfig, ThemeName, ThemeState, ThemeToggleMessag
  *   </button>
  * </template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#tema-clarooscuro-sin-parpadeo
+ * @see https://meekojs.com/docs/framework#tema-clarooscuro-sin-parpadeo
  */
 export function useTheme(): ThemeState {
 	const server = currentServerTheme()

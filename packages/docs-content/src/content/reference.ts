@@ -1,8 +1,6 @@
 import type TS from '@typescript/typescript6'
 
 import { trustHtml } from '@meekojs/meeko'
-import { existsSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
 
 import type { DocsLocale } from '../locale'
 import type { NavLink, NavSection, Pager } from '../types/docs'
@@ -17,18 +15,19 @@ import { createHighlight } from './highlight'
 import { codeBlockHtml, documentHeadings, escapeHtml, localizedAnchor, renderInline, renderMarkdown, rewriteHref } from './markdown'
 import { messages } from './messages'
 import { groupIcons, referenceFolder, taxonomy, taxonomyPath } from './reference-taxonomy'
-import { currentLocale, effectiveFile, githubUrl, packageFolder, readRepositoryFile, repositoryRoot, repositoryUrl, sourceCache } from './repository'
+import { currentLocale, currentSourceContext, effectiveFile, githubUrl, packageFolder, readRepositoryFile, repositoryUrl, sourceCache } from './repository'
 
 /*
  * The written pages of the API reference and how they merge with what the sources generate.
  *
  * Each symbol of the taxonomy (reference-taxonomy.ts) has a written page in
- * `docs/reference/<group>/<slug>.md`, or is pending. A written page brings the prose: description,
- * usage, parameters, return value, examples, common mistakes and notes. The sources bring what
- * must never drift from the package: the "Tipo" section (the signatures and declarations, through
- * api.ts), the import line, where it is autoimported, its version and its source file. Its URL is
- * the one of the generated page of its first symbol (`/docs/reference/useform`), so the links of
- * the guides and of other sites keep working; a pending symbol links to that generated page.
+ * `docs/reference/<group>/<slug>.md`, or is pending: the documents of the current context decide.
+ * A written page brings the prose: description, usage, parameters, return value, examples, common
+ * mistakes and notes. The sources bring what must never drift from the package: the "Tipo" section
+ * (the signatures and declarations, through api.ts), the import line, where it is autoimported, its
+ * version and its source file. Its URL is the one of the generated page of its first symbol
+ * (`/docs/reference/useform`), so the links of the guides and of other sites keep working; a
+ * pending symbol links to that generated page.
  */
 
 /** The `##` sections of a written page, in order; "Tipo" and "Relacionado" are generated. */
@@ -203,20 +202,21 @@ function readPage(file: string): WrittenPage {
 	return parseWrittenPage(readRepositoryFile(file), file)
 }
 
-/** Every written page: `docs/reference/<group>/<slug>.md`. */
+/** A written page of the reference in a document path: `docs/reference/<group>/<slug>.md`. */
+const writtenPageFile = new RegExp(`^${referenceFolder}/([^/]+)/([^/]+\\.md)$`)
+
+/**
+ * Every written page, `docs/reference/<group>/<slug>.md`, among the documents of the current
+ * context. Outside a context there are no documents, so there are no pages either.
+ */
 export function writtenPages(): readonly WrittenPage[] {
 	return sourceCache('reference:pages', () => {
-		const folder = join(repositoryRoot(), ...referenceFolder.split('/'))
-		const pages: WrittenPage[] = []
-		if (existsSync(folder)) {
-			for (const entry of readdirSync(folder, { withFileTypes: true })) {
-				if (!entry.isDirectory()) continue
-				for (const file of readdirSync(join(folder, entry.name))) {
-					if (file.endsWith('.md')) pages.push(readPage(`${referenceFolder}/${entry.name}/${file}`))
-				}
-			}
-		}
-		return pages
+		const context = currentSourceContext()
+		if (!context) return []
+		return [...context.overlay.keys()]
+			.filter((file) => writtenPageFile.test(file))
+			.sort()
+			.map(readPage)
 	})
 }
 
@@ -353,6 +353,30 @@ export function resolvedTaxonomy(): Promise<ResolvedTaxonomy> {
 		}
 		return { groups, entries: all }
 	})
+}
+
+/** A symbol of the taxonomy that still has no written page. */
+export interface PendingEntry {
+	readonly group: string
+	readonly groupTitle: string
+	readonly name: string
+	/** Its symbol ids, the first one being the page's. */
+	readonly symbols: readonly string[]
+	/** The slug its page must have, or `null` when neither the entry nor its first symbol give one. */
+	readonly slug: string | null
+	/** The file its page must be written to, such as `docs/reference/composables/use-form.md`, or `null` without a slug. */
+	readonly file: string | null
+	/** Where the site links meanwhile: the generated page or the fallback. */
+	readonly href: string
+}
+
+/**
+ * The entries of the taxonomy without a written page among the documents of the current context,
+ * in the taxonomy's order. It is the work list of whoever writes the missing pages.
+ */
+export async function pendingEntries(): Promise<PendingEntry[]> {
+	const { entries } = await resolvedTaxonomy()
+	return entries.filter(({ page }) => page === undefined).map(({ group, entry, slug, href }) => ({ group: group.id, groupTitle: group.title, name: entry.name, symbols: entry.symbols, slug, file: slug === null ? null : `${referenceFolder}/${group.id}/${slug}.md`, href }))
 }
 
 /** Slugs of the written pages that have no generated page (commands, configuration), for `prerenderEntries`. */
@@ -576,7 +600,10 @@ export async function referencePage(slug: string): Promise<ReferencePage | undef
 			return href === own ? undefined : href
 		},
 	})
-	const body = doc.html.replace(typeMarker, typeHtml(await typeBlocks(page), page.slug)).replace(relatedMarker, relatedHtml(await relatedLinks(page)))
+	const types = typeHtml(await typeBlocks(page), page.slug)
+	const related = relatedHtml(await relatedLinks(page))
+	// Replacer functions: a `$&` or a `$'` of a type or a title is text, not a replacement pattern.
+	const body = doc.html.replace(typeMarker, () => types).replace(relatedMarker, () => related)
 	return {
 		title: page.title,
 		slug: page.slug,
@@ -604,7 +631,10 @@ export async function referencePage(slug: string): Promise<ReferencePage | undef
 async function pageMarkdown(page: WrittenPage, origin: string): Promise<string> {
 	const types = (await typeBlocks(page)).map((block) => ['```' + block.lang, block.source, '```'].join('\n')).join('\n\n')
 	const related = (await relatedLinks(page)).map((link) => `- [${link.code ? `\`${link.label}\`` : link.label}](${origin}${link.href})${link.note ? `: ${link.note}` : ''}`).join('\n')
-	return withGeneratedSections(page.body).replace(typeMarker, types).replace(relatedMarker, related).trim()
+	return withGeneratedSections(page.body)
+		.replace(typeMarker, () => types)
+		.replace(relatedMarker, () => related)
+		.trim()
 }
 
 /** Text of `/llms.txt`: the site and every page of the guides and the reference, with one line each. */

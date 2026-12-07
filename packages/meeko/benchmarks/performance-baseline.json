@@ -43,18 +43,18 @@
 		"bundle.raw": {
 			"unit": "bytes",
 			"samples": 1,
-			"median": 26011,
-			"p95": 26011,
-			"minimum": 26011,
-			"maximum": 26011
+			"median": 28128,
+			"p95": 28128,
+			"minimum": 28128,
+			"maximum": 28128
 		},
 		"bundle.gzip": {
 			"unit": "bytes",
 			"samples": 1,
-			"median": 9931,
-			"p95": 9931,
-			"minimum": 9931,
-			"maximum": 9931
+			"median": 10615,
+			"p95": 10615,
+			"minimum": 10615,
+			"maximum": 10615
 		},
 		"client.hydration": {
 			"unit": "ms",

@@ -181,7 +181,7 @@ test('una interpolación con llaves dobles, al estilo de Vue, dice que Meeko usa
 				assert.equal(error.diagnostic.code, 'MEEK020')
 				assert.equal(error.diagnostic.message, doubleBracesMessage)
 				assert.match(error.diagnostic.message, /Meeko interpola con una sola llave: \{expr\}, no \{\{expr\}\}/)
-				assert.match(error.diagnostic.message, /interpolation\.md#una-llave-sin-cerrar/)
+				assert.match(error.diagnostic.message, /meekojs\.com\/docs\/reference\/interpolation#una-llave-sin-cerrar/)
 				// At the outer brace.
 				assert.equal(error.diagnostic.location.offset, source.indexOf(body))
 				return true

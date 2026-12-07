@@ -63,7 +63,7 @@ Una superficie (`ui-surface-solid`, `-soft`, `-subtle`, `-neutral`, `-raised` y 
 - **Qué no garantiza:** las mezclas de las superficies sólidas, las transparencias, una imagen o un degradado detrás del contenido y una utilidad de color de la app (`bg-red-500`) no establecen un contexto. `tests/` mide el contraste efectivo de cada superficie, tono y variante en un navegador real.
 - **Temas anidados:** `data-theme="light"` y `"dark"` valen en cualquier elemento y redeclaran paletas, contexto y `color-scheme`. Una regla de la app que redefina un token para un tema debe ir en `:root, [data-theme]`.
 
-La guía interactiva, con el contraste de cada muestra, está en la web de UI (`/colors`); el código para escribir un consumidor o una superficie, en [`docs/ui-api.md`](../../docs/ui-api.md#color-contextual).
+La guía interactiva, con el contraste de cada muestra, está en la web de UI (`/colors`); el código para escribir un consumidor o una superficie, en [`docs/ui-api.md`](https://meekojs.com/docs/ui-api#color-contextual).
 
 ### Semánticos
 
@@ -277,4 +277,4 @@ Para una marca propia, `ui.tokens` o una hoja de la app:
 }
 ```
 
-Para retocar un componente concreto, `class` (el elemento raíz) y la prop `ui`, con clases por slot: `<UICard bind:ui="{ title: 'pricing-title' }">`. Las clases `.meeko-ui-*` y los atributos `data-*` que sólo daban estilo ya no existen; la [guía de migración](../../docs/ui-api.md#migración-desde-las-clases-retiradas) da su equivalente.
+Para retocar un componente concreto, `class` (el elemento raíz) y la prop `ui`, con clases por slot: `<UICard bind:ui="{ title: 'pricing-title' }">`. Las clases `.meeko-ui-*` y los atributos `data-*` que sólo daban estilo ya no existen; la [guía de migración](https://meekojs.com/docs/ui-api#migración-desde-las-clases-retiradas) da su equivalente.

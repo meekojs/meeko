@@ -25,7 +25,7 @@ import { isWellFormedText } from './well-formed'
  *   interface MeekoSession { user: string; role: "owner" | "staff" }
  * }
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#tipos-de-la-sesión-meekosession
+ * @see https://meekojs.com/docs/framework#tipos-de-la-sesión-meekosession
  */
 // Empty on purpose: applications add their fields through module augmentation.
 export interface MeekoSession {}
@@ -43,7 +43,7 @@ export interface MeekoSession {}
  *   return data.role === "owner" ? data.user : undefined;
  * }
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#tipos-de-la-sesión-meekosession
+ * @see https://meekojs.com/docs/framework#tipos-de-la-sesión-meekosession
  */
 export type SessionData = [keyof MeekoSession] extends [never] ? unknown : MeekoSession
 
@@ -57,7 +57,7 @@ export type SessionData = [keyof MeekoSession] extends [never] ? unknown : Meeko
  * const record = await handle.create({ userId: "u_123" });
  * console.log(record.id !== record.familyId, new Date(record.expiresAt));
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#sesiones-y-seguridad
+ * @see https://meekojs.com/docs/framework#sesiones-y-seguridad
  */
 export interface SessionRecord<T = unknown> {
 	/** ID opaco de la sesión, el valor de la cookie. */
@@ -129,7 +129,7 @@ export interface SessionRecord<T = unknown> {
  *   handler: async ({ context }): Promise<SessionInfo[]> => context.session.listSessions(),
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth.md#sesiones-de-un-usuario
+ * @see https://meekojs.com/docs/framework-auth#sesiones-de-un-usuario
  */
 export interface SessionInfo {
 	/**
@@ -183,7 +183,7 @@ export interface SessionRevokeSubjectOptions {
  * const staff: SessionCreateOptions = { ttlMs: 12 * 60 * 60 * 1000 };
  * await context.session.create({ userId: "u_123", role: "staff" }, staff);
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#duración-de-cada-sesión
+ * @see https://meekojs.com/docs/framework#duración-de-cada-sesión
  */
 export interface SessionCreateOptions {
 	/**
@@ -459,7 +459,7 @@ export function isSessionOriginAllowed(request: Request, sessions: Pick<SessionM
  *   async revokeFamily(familyId: string) { console.info("revoke", familyId); await this.inner.revokeFamily(familyId); }
  * }
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#sesiones-y-seguridad
+ * @see https://meekojs.com/docs/framework#sesiones-y-seguridad
  */
 export interface SessionStore<T = unknown> {
 	/** Declara de forma explícita que los registros sobreviven a los reinicios del proceso. */
@@ -533,7 +533,7 @@ export interface SessionStore<T = unknown> {
  *   sessions: new SessionManager({ store: new MemorySessionStore(), production: production && !prerendering }),
  * }));
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#sesiones-y-seguridad
+ * @see https://meekojs.com/docs/framework#sesiones-y-seguridad
  */
 export class MemorySessionStore<T = unknown> implements SessionStore<T> {
 	/** Marca el store como exclusivo de desarrollo. */
@@ -725,7 +725,7 @@ export class MemorySessionStore<T = unknown> implements SessionStore<T> {
  * const requires: SessionCapability[] = ["subjects", "idle"];
  * const sessions = new SessionManager({ store, production: true, requires });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth.md#comprobar-el-store-al-arrancar
+ * @see https://meekojs.com/docs/framework-auth#comprobar-el-store-al-arrancar
  */
 export type SessionCapability = 'subjects' | 'idle'
 
@@ -973,7 +973,7 @@ export function trackedSessionHandles(manager: SessionManager<unknown>): number 
  *   },
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#sesiones-y-seguridad
+ * @see https://meekojs.com/docs/framework#sesiones-y-seguridad
  */
 export class SessionHandle<T = SessionData> {
 	private pendingCookie?: string
@@ -1289,7 +1289,7 @@ export class SessionHandle<T = SessionData> {
  *   };
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#sesiones-y-seguridad
+ * @see https://meekojs.com/docs/framework#sesiones-y-seguridad
  */
 export class SessionManager<T = unknown> {
 	/** Store de las sesiones. */

@@ -10,10 +10,10 @@ import { fork } from 'node:child_process'
 
 import type { Preview } from '../../shared/schemas/dashboard'
 
-/** What the worker renders: a guide or a written reference page with the draft's Markdown. */
+/** What the worker renders: a guide or a written reference page with the draft's Markdown, against the documents of the database. */
 export interface PreviewRequest {
 	readonly file: string
-	readonly kind: 'guide' | 'reference'
+	readonly kind: 'guide' | 'reference' | 'skill'
 	readonly markdown: string
 }
 

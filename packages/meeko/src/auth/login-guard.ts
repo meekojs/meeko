@@ -206,7 +206,7 @@ function positiveInteger(value: number | undefined, fallback: number, label: str
  *   },
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-accounts.md#guarda-de-inicio-de-sesión
+ * @see https://meekojs.com/docs/framework-auth-accounts#guarda-de-inicio-de-sesión
  */
 export class LoginGuard {
 	private readonly counter: LoginGuardCounter

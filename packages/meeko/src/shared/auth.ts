@@ -17,7 +17,7 @@ import type { ReadonlySignal } from '../core/reactivity'
  *   interface MeekoUser { name: string; role: "owner" | "staff" }
  * }
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-composable.md#tipos-del-usuario-meekouser
+ * @see https://meekojs.com/docs/framework-auth-composable#tipos-del-usuario-meekouser
  */
 // Empty on purpose: applications add their fields through module augmentation.
 export interface MeekoUser {}

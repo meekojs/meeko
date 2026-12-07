@@ -332,7 +332,7 @@ export function openSocketSession(options: OpenSocketSessionOptions): OpenedSock
  *   return response;
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#websocket
+ * @see https://meekojs.com/docs/framework#websocket
  */
 export function createSocketUpgradeHandler(options: SocketUpgradeOptions): SocketUpgradeHandler {
 	const origin = socketPublicOrigin(options.publicOrigin)

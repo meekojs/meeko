@@ -19,7 +19,7 @@ const idle: NavigationState = /*#__PURE__*/ Object.freeze({ pending: /*#__PURE__
  * </script>
  * <template><p if:when="navigation.pending.value">Cargando…</p></template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#estado-de-navegación
+ * @see https://meekojs.com/docs/framework#estado-de-navegación
  */
 export function useNavigation(): NavigationState {
 	return findContext(navigationKey) ?? idle

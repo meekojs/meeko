@@ -61,7 +61,7 @@ export interface NodeWebSocketServer {
  *   : undefined;
  * server.listen(3000);
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#websocket
+ * @see https://meekojs.com/docs/framework#websocket
  */
 export function attachNodeWebSocketServer(options: NodeWebSocketOptions): NodeWebSocketServer {
 	const maxPayload = options.maxMessageBytes ?? 64 * 1024

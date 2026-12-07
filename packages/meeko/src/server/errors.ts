@@ -40,7 +40,7 @@ const apiErrorMark = Symbol.for('meeko.apiError')
  *   throw new ApiError("VERSION_CONFLICT", 409, { message: `visit ${visit.id} is stale`, details: { actualVersion: visit.version } });
  * }
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#api-y-rpc
+ * @see https://meekojs.com/docs/framework#api-y-rpc
  */
 export class ApiError extends Error {
 	/**
@@ -201,7 +201,7 @@ export function sentDetails(error: ApiError): ApiErrorDetails | undefined {
  *   throw error;
  * }
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#revocación-durante-una-petición
+ * @see https://meekojs.com/docs/framework#revocación-durante-una-petición
  */
 export class SessionRevokedError extends ApiError {
 	constructor() {

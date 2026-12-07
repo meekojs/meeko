@@ -22,7 +22,7 @@ import { createResource, readerOf, stableJson } from './engine'
  * const manifest = { version: 1, api: [{ clientKey: "users", pathname: "/api/users", method: "GET" }], rpc: [] } as const;
  * export const useApi = createUseApi<ApiContract, typeof manifest>(manifest, createBrowserClientOptions());
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#load-o-composables
+ * @see https://meekojs.com/docs/framework#load-o-composables
  */
 export function createUseApi<Contract extends Record<string, Record<string, AnyApiOperation>>, Manifest extends Pick<PublicServerManifest, 'api'>>(manifest: Manifest, options: ClientOptions = {}): UseApi<ApiQueryContract<Manifest, Contract>> {
 	const useApi = (path: string, input?: unknown, resource?: DataResourceOptions): DataResource<unknown> => {

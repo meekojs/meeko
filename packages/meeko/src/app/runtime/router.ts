@@ -78,7 +78,7 @@ export interface RouteRecord {
  *   props: { showAlert: false },
  * };
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#layouts-con-nombre
+ * @see https://meekojs.com/docs/framework#layouts-con-nombre
  */
 export interface NamedLayoutRecord {
 	/** Nombre del layout: su ruta bajo `app/layouts`, sin `.meeko` y con `/`. */
@@ -122,7 +122,7 @@ export interface RouteMatch {
  *   layouts: ["app/app.meeko", "app/layouts/default.meeko"],
  * };
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#página-de-error-de-la-aplicación-apperrormeeko
+ * @see https://meekojs.com/docs/framework#página-de-error-de-la-aplicación-apperrormeeko
  */
 export interface ErrorPageRecord {
 	/** Archivo `.meeko` de la página de error. */

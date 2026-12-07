@@ -11,7 +11,7 @@
  *
  * const hosts: DevAllowedHosts = ["mi-pc.tailnet.ts.net", ".ngrok-free.app"];
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/reference/config/config-dev.md
+ * @see https://meekojs.com/docs/reference/config-dev
  */
 export type DevAllowedHosts = readonly string[] | true
 

@@ -95,7 +95,6 @@ jobs:
               - '!.woodpecker/**'
               - '!plugins/**'
               - '!skills-lock.json'
-              - '!sonar-project.properties'
 
             # Prosa: lo leen las pruebas de contenido de documentación (core-tests) y poco más.
             prose:
@@ -116,15 +115,14 @@ jobs:
             # El E2E del puente de editor importa el cliente en vivo de la extensión.
             vscode_live:
               - 'packages/vscode/src/live/**'
-            # Núcleo, scripts, DevTools, despliegue y diseño. `docs/framework-api.md` y los hooks de
-            # `.claude` los lee alguna prueba. La extensión de VS Code ya tiene sus propios jobs.
+            # Núcleo, scripts, DevTools, despliegue y diseño. Los hooks de `.claude` los lee alguna
+            # prueba. La extensión de VS Code ya tiene sus propios jobs.
             verify:
               - '**'
               - *prose_ignored
               - *tooling_ignored
               - '!packages/vscode/**'
             verify_extra:
-              - 'docs/framework-api.md'
               - '.claude/hooks/**'
             # E2E de UI e icon: construyen los sitios de apps/ui y apps/i18n con sus paquetes y el núcleo.
             ui_browser:

@@ -28,7 +28,7 @@ export type PlatformName = 'node' | 'cloudflare' | 'deno' | 'bun'
  *   },
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#runtime-de-servidor
+ * @see https://meekojs.com/docs/framework#runtime-de-servidor
  */
 export interface ServerPlatform<Env = unknown> {
 	/** Runtime que ejecuta la aplicación. */

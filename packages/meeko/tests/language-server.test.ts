@@ -1393,7 +1393,7 @@ describe('Meeko language server built-in tags, component hover and completion', 
 			assert.match(link.value, /props: \[`MeekoLinkProps`\]\(file:\/\/\/[^)]+framework\.d\.ts#L\d+,\d+\)/)
 			assert.match(link.value, /- `bind:params`: Parámetros de una ruta dinámica/)
 			assert.match(link.value, /- `match`: Cuándo el enlace está activo/)
-			assert.match(link.value, /\[Guía de `<MeekoLink>`\]\(https:\/\/github\.com\/meekojs\/meeko\/blob\/main\/docs\/framework\.md#meekooutlet--y-meekolink\)/)
+			assert.match(link.value, /\[Guía de `<MeekoLink>`\]\(https:\/\/meekojs\.com\/docs\/framework#meekooutlet--y-meekolink\)/)
 			// The closing tag hovers the same.
 			assert.equal((await hoverAt('/MeekoLink', 3)).range, 'MeekoLink')
 			const outlet = await hoverAt('<MeekoOutlet', 3)

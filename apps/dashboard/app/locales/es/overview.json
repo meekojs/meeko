@@ -1,7 +1,7 @@
 {
 	"overview": {
 		"title": "Resumen",
-		"description": "Estado de la documentación pública de las tres webs: fuentes importadas de Git, divergencia de las revisiones, traducciones al inglés y snapshot que sirve el site.",
+		"description": "Estado de la documentación pública de las tres webs: fuentes, borradores del agente, traducciones al inglés y snapshot que sirve el site.",
 		"publication": "Publicación",
 		"activeSnapshot": "Snapshot activo",
 		"pages": {
@@ -30,15 +30,25 @@
 		"meekoPages": "Páginas .meeko",
 		"total": "Total",
 		"removed": "Retiradas",
-		"lastImport": "Último cambio importado",
-		"noSources": "No hay fuentes importadas. Pulsa «Importar desde Git» en",
-		"divergence": "Divergencia con Git",
-		"divergenceLead": "Solo las fuentes Markdown del site tienen revisiones; las páginas .meeko de UI e i18n se editan en el repositorio. Cada número abre las fuentes de ese estado.",
+		"lastImport": "Última actualización",
+		"noSources": "Todavía no hay fuentes. Pulsa «Actualizar changelog y páginas» en",
+		"divergence": "Estado de las fuentes",
+		"divergenceLead": "Las guías y la referencia del site viven en la base de datos; solo el changelog sale de Git y se compara con él. Las páginas .meeko de UI e i18n se editan en el repositorio. Cada número abre las fuentes de ese estado.",
 		"divergenceCaption": "Fuentes Markdown de cada web por estado de divergencia",
 		"attention": "Atención",
 		"stateLink": "{count} fuentes de {site}: {state}",
 		"notApplicable": "No aplica",
 		"toReview": "{count} por revisar",
-		"upToDate": "Al día"
+		"upToDate": "Al día",
+		"agentDrafts": "Borradores del agente",
+		"agentDraftsValue": {
+			"plural": "count",
+			"forms": {
+				"one": "{count} fuente con borrador",
+				"other": "{count} fuentes con borrador"
+			}
+		},
+		"agentDraftsDetail": "Escritos por el agente y pendientes de revisar.",
+		"agentDraftsNone": "Ninguno pendiente."
 	}
 }

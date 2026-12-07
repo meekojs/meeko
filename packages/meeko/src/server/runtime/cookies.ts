@@ -23,7 +23,7 @@ export function cookieNamed(header: string | null, name: string): boolean {
  * const remember: CookieOptions = { maxAge: 30 * 24 * 60 * 60, sameSite: "Strict" };
  * context.cookies.set("theme-choice", "dark", remember);
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth.md#cookies-de-la-petición
+ * @see https://meekojs.com/docs/framework-auth#cookies-de-la-petición
  */
 export interface CookieOptions {
 	/** Ruta de la cookie; empieza por `/`. Por defecto, `/`. */
@@ -93,7 +93,7 @@ export interface RequestCookie {
  *   },
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth.md#cookies-de-la-petición
+ * @see https://meekojs.com/docs/framework-auth#cookies-de-la-petición
  */
 export interface RequestCookies {
 	/** Valor de la cookie, o `undefined` si no existe o se borró en esta petición. */
@@ -134,7 +134,7 @@ export interface RequestCookies {
  *   context.responseHeaders.set("cache-control", "private, max-age=60");
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-server.md#cabeceras-de-la-respuesta
+ * @see https://meekojs.com/docs/framework-server#cabeceras-de-la-respuesta
  */
 export interface ResponseHeaders {
 	/** Fija la cabecera, sustituyendo el valor anterior. */

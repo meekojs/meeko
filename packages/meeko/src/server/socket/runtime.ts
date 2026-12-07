@@ -100,7 +100,7 @@ export type Unsubscribe = () => void | Promise<void>
  *   }
  * }
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#broadcast-y-varias-instancias
+ * @see https://meekojs.com/docs/framework#broadcast-y-varias-instancias
  */
 export interface SocketPubSub {
 	/** Publica un mensaje en el par canal/sala; se resuelve cuando el broker lo acepta. */
@@ -137,7 +137,7 @@ export interface LocalSocketPubSubOptions {
  * await pubsub.publish("chat", "general", { event: "message", payload: { text: "Hola" } });
  * stop();
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#broadcast-y-varias-instancias
+ * @see https://meekojs.com/docs/framework#broadcast-y-varias-instancias
  */
 export class LocalSocketPubSub implements SocketPubSub {
 	private readonly listeners = new Map<string, Set<(message: SocketMessage) => void | Promise<void>>>()
@@ -281,7 +281,7 @@ export interface SocketDeliveryErrorContext {
  * // Un broadcast desde una API o una tarea programada.
  * await hub.broadcast("chat", "general", "message", { text: "Mantenimiento en 5 minutos" });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#broadcast-y-varias-instancias
+ * @see https://meekojs.com/docs/framework#broadcast-y-varias-instancias
  */
 export interface SocketHub {
 	/** Comprueba canal, Origin, sesión y autorización antes del upgrade; rechaza con `ApiError`. */
@@ -329,7 +329,7 @@ function channelDefinition(value: unknown): SocketChannelDefinition<SchemaMap, S
  *   pubsub,
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#websocket
+ * @see https://meekojs.com/docs/framework#websocket
  */
 export function createSocketHub<TServices>(options: SocketHubOptions<TServices>): SocketHub {
 	const maxMessageBytes = options.maxMessageBytes ?? 64 * 1024
@@ -595,7 +595,7 @@ export function createSocketHub<TServices>(options: SocketHubOptions<TServices>)
  * declare const kitchen: SocketBroadcaster<typeof socketContracts.operations>;
  * await kitchen.broadcast("store-12", "kitchenChanged", { orderId: "A-31", status: "ready" });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#broadcast-desde-el-servidor
+ * @see https://meekojs.com/docs/framework#broadcast-desde-el-servidor
  */
 export interface SocketBroadcaster<C extends SocketContract> {
 	/**
@@ -680,7 +680,7 @@ const ssrUnavailable = (): never => {
  *   },
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#broadcast-desde-el-servidor
+ * @see https://meekojs.com/docs/framework#broadcast-desde-el-servidor
  */
 export function createServerSocketRegistry<C extends Record<string, SocketContract>>(contracts: C, options: ServerSocketRegistryOptions = {}): ServerSocketRegistry<C> {
 	const resolveHub = (name: string): SocketHub => {

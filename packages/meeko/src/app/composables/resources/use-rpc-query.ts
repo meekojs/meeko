@@ -20,7 +20,7 @@ import { createResource, readerOf, rpcEndpoint, stableJson } from './engine'
  * const manifest = { version: 1, api: [], rpc: [{ id: "users.get", pathname: "/_meeko/rpc/users/get" }] } as const;
  * export const useRpcQuery = createUseRpcQuery<RpcContract>(manifest, createBrowserClientOptions());
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#load-o-composables
+ * @see https://meekojs.com/docs/framework#load-o-composables
  */
 export function createUseRpcQuery<Contract extends Record<string, RpcOperation>>(manifest: Pick<PublicServerManifest, 'rpc'>, options: ClientOptions = {}): UseRpcQuery<Contract> {
 	const useRpcQuery = (procedure: string, input?: unknown, resource?: DataResourceOptions): DataResource<unknown> => {

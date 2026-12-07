@@ -43,7 +43,7 @@ export type MeekoTeleportTarget = 'body' | `#${string}`
  *   </MeekoTeleport>
  * </template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#meekoteleport
+ * @see https://meekojs.com/docs/framework#meekoteleport
  */
 export interface MeekoTeleportProps {
 	/** Destino: `"body"` o `"#id"` de un elemento del documento. */

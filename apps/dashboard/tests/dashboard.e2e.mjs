@@ -1,5 +1,5 @@
-// The dashboard in Chrome against a temporary schema: the test creates it, imports three sources,
-// publishes a revision and two tiny snapshots there, and starts `meeko dev` with
+// The dashboard in Chrome against a temporary schema: the test creates it, inserts two documents of
+// the database and a page of the UI, publishes a revision and two tiny snapshots there, and starts `meeko dev` with
 // DASHBOARD_DATABASE_SCHEMA. Activating a snapshot happens in that schema only: the real tables of
 // the development database are never read or written. Skipped without DATABASE_URL.
 import assert from 'node:assert/strict'
@@ -33,23 +33,25 @@ async function port() {
 async function seed(load, schema) {
 	const { createDatabase, createRevision, getSource, importSources, migrate, publishRevision } = await load('meeko-docs-content/db')
 	const { publishSnapshot } = await load('meeko-docs-content/snapshots')
-	const { readGitFile } = await load('meeko-docs-content/content/repository')
 	const admin = createDatabase({ connectionString: url })
 	await admin.query(`CREATE SCHEMA ${schema}`)
 	await admin.end()
 	const db = createDatabase({ connectionString: url, searchPath: schema })
 	try {
 		await migrate(db)
-		const doctor = readGitFile('docs/doctor.md')
+		// The guides live only in the database (docs/ has no pages in the repository): they are inserted
+		// as the import of the pages and then handed to the database, as the package's own tests do.
+		const doctor = '# Doctor\n\nTexto del doctor.\n'
 		await importSources(
 			db,
 			[
 				{ site: 'site', path: '/docs/doctor', kind: 'guide', title: 'Doctor', file: 'docs/doctor.md', markdown: doctor },
-				{ site: 'site', path: '/docs/testing', kind: 'guide', title: 'Pruebas y CI', file: 'docs/testing.md', markdown: '# Una versión antigua\n' },
+				{ site: 'site', path: '/docs/testing', kind: 'guide', title: 'Pruebas y CI', file: 'docs/testing.md', markdown: '# Pruebas y CI\n\nTexto.\n' },
 				{ site: 'ui', path: '/installation', kind: 'page', title: 'Instalación', file: null, markdown: null },
 			],
 			['site', 'ui'],
 		)
+		await db.query("UPDATE docs_sources SET origin = 'database' WHERE site = 'site'")
 		const source = await getSource(db, { site: 'site', path: '/docs/doctor' })
 		const revision = await createRevision(db, { sourceId: source.id, markdown: `${doctor}\nUna línea editada desde el dashboard.\n`, author: 'e2e' })
 		await publishRevision(db, revision.id)
@@ -120,17 +122,17 @@ test('the dashboard shows the overview, filters the sources, opens a detail and 
 	// Under load the first compile of a page by Vite can take longer than the 30 s default.
 	const hydrated = () => page.waitForFunction(() => globalThis.performance.getEntriesByName('meeko-hydration').length > 0, undefined, { timeout: 60_000 })
 
-	// Resumen: counts of the temporary schema, and its link to the edited sources.
+	// Resumen: counts of the temporary schema, and its link to the sources of the database.
 	await page.goto(origin, { waitUntil: 'networkidle' })
 	await hydrated()
 	assert.equal((await page.getByRole('heading', { level: 1 }).textContent())?.trim(), 'Resumen')
 	const framework = page.getByRole('row', { name: /^Framework/ }).first()
 	assert.match((await framework.textContent()) ?? '', /2/)
 	assert.match((await page.getByRole('region', { name: 'Publicación' }).textContent()) ?? '', new RegExp(`#${second}`))
-	await page.getByRole('link', { name: /fuentes de Framework: Editada/ }).click()
-	await page.waitForURL(/\/sources\?site=site&state=edited/)
+	await page.getByRole('link', { name: /fuentes de Framework: En la base/ }).click()
+	await page.waitForURL(/\/sources\?site=site&state=database/)
 	await hydrated()
-	await page.getByRole('status').filter({ hasText: '1 de 3 fuentes' }).waitFor()
+	await page.getByRole('status').filter({ hasText: '2 de 3 fuentes' }).waitFor()
 
 	// Fuentes: clear the filters, choose a web in the select, then search by text.
 	await page.getByRole('button', { name: 'Quitar filtros' }).click()
@@ -151,7 +153,7 @@ test('the dashboard shows the overview, filters the sources, opens a detail and 
 	await page.getByRole('status').filter({ hasText: '1 de 3 fuentes' }).waitFor()
 	await page.getByRole('link', { name: 'Doctor' }).waitFor()
 
-	// Detalle: the published revision and its diff with Git.
+	// Detalle: the published revision and its diff with the base text.
 	await page.getByRole('link', { name: 'Doctor' }).click()
 	await page.waitForURL(/\/sources\/\d+$/)
 	await page.getByRole('heading', { level: 1, name: 'Doctor' }).waitFor()

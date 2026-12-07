@@ -38,7 +38,7 @@ type ReadSource = (file: string) => string | undefined
 /** Folder of `.meeko/types` with the modules of the schemas composed inline in a contract. */
 const composedSchemasDirectory = 'contract-schemas'
 /** Where the rule and the composed schemas are documented; contract errors point to it. */
-const publicSchemasGuide = 'véase docs/framework.md#schemas-públicos'
+const publicSchemasGuide = 'véase https://meekojs.com/docs/framework#schemas-públicos'
 
 function inside(parent: string, child: string): boolean {
 	const path = relative(parent, child)

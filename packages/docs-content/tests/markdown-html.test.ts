@@ -3,9 +3,14 @@ import { test } from 'node:test'
 
 import { renderFragment, renderMarkdown, renderSource, textHeadings } from '../src/content/markdown'
 import { createSourceContext, withSourceContext } from '../src/content/repository'
+import { createOverlay } from '../src/sources/overlay'
 
 test('translated guide links preserve existing sections and drop unavailable fragments', async () => {
-	const doc = await withSourceContext(createSourceContext(undefined, 'en'), () => renderMarkdown('[Existing](/docs/framework#create-an-application) [Unavailable](/docs/framework#no-such-section)', 'docs/example.md'))
+	const documents = createOverlay([
+		{ file: 'docs/framework.md', markdown: '# Framework\n\n## Crear una aplicación\n' },
+		{ file: 'docs/en/framework.md', markdown: '# Framework\n\n## Create an application\n' },
+	])
+	const doc = await withSourceContext(createSourceContext(documents, 'en'), () => renderMarkdown('[Existing](/docs/framework#create-an-application) [Unavailable](/docs/framework#no-such-section)', 'docs/example.md'))
 	assert.match(doc.html, /href="\/docs\/framework#create-an-application"/)
 	assert.match(doc.html, /href="\/docs\/framework">Unavailable/)
 	assert.doesNotMatch(doc.html, /#no-such-section/)

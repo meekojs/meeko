@@ -98,7 +98,7 @@ interface OAuthErrorFields {
  *   throw error;
  * }
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-oauth.md#errores
+ * @see https://meekojs.com/docs/framework-auth-oauth#errores
  */
 export class OAuthError extends ApiError {
 	/** Código del fallo; véase {@link OAuthErrorCode}. */

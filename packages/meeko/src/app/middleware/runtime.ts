@@ -40,7 +40,7 @@ export interface RouteMiddlewareContext {
  * const requireLocale: RouteMiddleware = ({ url }) =>
  *   url.searchParams.has("locale") ? undefined : Response.redirect(new URL("?locale=es", url));
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#middleware-de-rutas-y-servidor
+ * @see https://meekojs.com/docs/framework#middleware-de-rutas-y-servidor
  */
 export type RouteMiddleware = (context: RouteMiddlewareContext) => void | Response | Promise<void | Response>
 
@@ -56,7 +56,7 @@ export type RouteMiddleware = (context: RouteMiddlewareContext) => void | Respon
  *
  * const guards: readonly RouteMiddlewareName[] = ["auth", "admin"];
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#middleware-con-nombre
+ * @see https://meekojs.com/docs/framework#middleware-con-nombre
  */
 export type RouteMiddlewareName = keyof GeneratedRouteMiddleware extends never ? string : Exclude<keyof GeneratedRouteMiddleware, '#none'> & string
 

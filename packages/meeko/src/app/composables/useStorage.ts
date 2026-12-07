@@ -381,7 +381,7 @@ function schemaDecoder<T>(label: string, schema: StorageSchema<T> | undefined): 
  * </script>
  * <template><button bind:data-theme="theme.value" on:click="toggle">Tema: {theme.value}</button></template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#estado-persistente-usestorage
+ * @see https://meekojs.com/docs/framework#estado-persistente-usestorage
  */
 export function useStorage<T>(key: string, initial: T, options?: StorageOptions<T> & { readonly schema?: undefined }): Signal<T>
 /**
@@ -401,7 +401,7 @@ export function useStorage<T>(key: string, initial: T, options?: StorageOptions<
  * </script>
  * <template><p>{lines.value.length} productos</p></template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#estado-persistente-usestorage
+ * @see https://meekojs.com/docs/framework#estado-persistente-usestorage
  */
 export function useStorage<T>(key: string, initial: NoInfer<T>, options: StorageOptions<T> & { readonly schema: StorageSchema<T> }): Signal<T>
 export function useStorage<T>(key: string, initial: T, options: StorageOptions<T> = {}): Signal<T> {

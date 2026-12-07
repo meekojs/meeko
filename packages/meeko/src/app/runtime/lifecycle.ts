@@ -50,7 +50,7 @@ let activeQueue: MountedCallback[] | null | typeof mountedNow | undefined
  * </script>
  * <template><p>{width.value}px</p></template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#ciclo-de-vida
+ * @see https://meekojs.com/docs/api#ciclo-de-vida
  */
 export function onMounted(fn: () => MountedResult): void {
 	if (activeQueue === null) return
