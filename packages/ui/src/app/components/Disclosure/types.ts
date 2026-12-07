@@ -18,7 +18,14 @@ export type UIDisclosureProps = UIThemeProps<
 	{
 		/** Texto del elemento que lo abre. */
 		summary: string
-		/** Abierto; el lector puede cambiarlo después. */
+		/**
+		 * Abierto; el lector puede cambiarlo después. Es un modelo (`model:open`): al abrir o cerrar el `<details>`, o al
+		 * cerrarlo el navegador porque se abre otro de su `name`, el modelo se actualiza; sin modelo, y como prop suelta,
+		 * sigue valiendo como estado inicial.
+		 *
+		 * @since 1.16.0 (modelo; la prop existe desde 1.8.0)
+		 * @example `<UIDisclosure summary="Envío" model:open="open" />`
+		 */
 		open?: boolean
 		/**
 		 * Nombre del grupo exclusivo del `<details>` nativo: al abrir uno, el navegador cierra los demás con el mismo

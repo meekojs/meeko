@@ -1,5 +1,6 @@
 <script lang="ts">
-	// <UIDisclosure>: a native <details>, so it opens with the keyboard and without JavaScript.
+	// <UIDisclosure>: a native <details>, so it opens with the keyboard and without JavaScript. `open` is a model: the
+	// reader toggling the <details> (or the browser closing it when another of its `name` opens) updates it.
 	import type { UIDisclosureProps } from './types'
 
 	import { chevron } from '../../theme/base/chevron'
@@ -8,23 +9,32 @@
 	import * as Icon from '../internal/Icon.meeko'
 	import { disclosureTheme } from './theme'
 
-	const props = defineProps<UIDisclosureProps>()
+	const { summary, name, ui: ownUi, class: ownClass } = defineProps<UIDisclosureProps>()
 
-	const theme = uiTheme('disclosure', () => props)
+	const theme = uiTheme('disclosure', () => ({ class: ownClass, ui: ownUi }))
+
+	const model = defineModel<boolean>('open', { default: false })
 
 	const snippets = defineSnippets<{ default: [] }>()
 
 	const classes = disclosureTheme()
+
+	/** What the reader does: the browser already opened or closed the <details>, and the model follows. */
+	function toggled(event: Event): void {
+		const open = (event.currentTarget as HTMLDetailsElement).open
+		if (open !== model.value) model.value = open
+	}
 </script>
 
 <template>
 	<details
 		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
-		bind:open="props.open"
-		bind:name="props.name"
+		bind:open="model.value"
+		bind:name="name"
+		on:toggle="toggled"
 	>
 		<summary bind:class="classes.summary({ class: theme.ui.summary })">
-			{props.summary}
+			{summary}
 			<Icon
 				bind:class="chevron"
 				bind:path="icons.chevron"
