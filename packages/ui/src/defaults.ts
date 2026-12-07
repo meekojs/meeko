@@ -24,6 +24,7 @@ import { codeTheme } from './app/components/Code/theme'
 import { codeBlockTheme } from './app/components/CodeBlock/theme'
 import { comboboxTheme } from './app/components/Combobox/theme'
 import { commandPaletteTheme } from './app/components/CommandPalette/theme'
+import { composerTheme } from './app/components/Composer/theme'
 import { containerTheme } from './app/components/Container/theme'
 import { contextMenuTheme } from './app/components/ContextMenu/theme'
 import { copyButtonTheme } from './app/components/CopyButton/theme'
@@ -48,7 +49,12 @@ import { inputOtpTheme } from './app/components/InputOTP/theme'
 import { itemGroupTheme } from './app/components/Item/Group/theme'
 import { itemTheme } from './app/components/Item/theme'
 import { kbdTheme } from './app/components/Kbd/theme'
+import { layoutAuthTheme } from './app/components/Layout/Auth/theme'
+import { layoutBlogTheme } from './app/components/Layout/Blog/theme'
+import { layoutChatTheme } from './app/components/Layout/Chat/theme'
+import { layoutDashboardTheme } from './app/components/Layout/Dashboard/theme'
 import { layoutDefaultTheme } from './app/components/Layout/Default/theme'
+import { layoutLandingTheme } from './app/components/Layout/Landing/theme'
 import { linkCardTheme } from './app/components/LinkCard/theme'
 import { localeSuggestionTheme } from './app/components/LocaleSuggestion/theme'
 import { localeSwitcherTheme } from './app/components/LocaleSwitcher/theme'
@@ -71,6 +77,7 @@ import { questionnaireTheme } from './app/components/Questionnaire/theme'
 import { radioGroupTheme } from './app/components/RadioGroup/theme'
 import { resizableTheme } from './app/components/Resizable/theme'
 import { scrollAreaTheme } from './app/components/ScrollArea/theme'
+import { sectionTheme } from './app/components/Section/theme'
 import { sectionHeaderTheme } from './app/components/SectionHeader/theme'
 import { segmentedControlTheme } from './app/components/SegmentedControl/theme'
 import { selectTheme } from './app/components/Select/theme'
@@ -154,6 +161,7 @@ const components = {
 	codeBlock: { look: codeBlockTheme },
 	combobox: { look: comboboxTheme, props: inputValues },
 	commandPalette: { look: commandPaletteTheme },
+	composer: { look: composerTheme, variants: ['size', 'radius'] },
 	container: { look: containerTheme },
 	contextMenu: { look: contextMenuTheme },
 	copyButton: { look: copyButtonTheme, variants: buttonChoices },
@@ -178,7 +186,12 @@ const components = {
 	kbd: { look: kbdTheme, variants: ['size'] },
 	item: { look: itemTheme, variants: ['variant', 'size'] },
 	itemGroup: { look: itemGroupTheme, variants: ['layout'] },
+	layoutAuth: { look: layoutAuthTheme },
+	layoutBlog: { look: layoutBlogTheme },
+	layoutChat: { look: layoutChatTheme },
+	layoutDashboard: { look: layoutDashboardTheme },
 	layoutDefault: { look: layoutDefaultTheme },
+	layoutLanding: { look: layoutLandingTheme },
 	link: action,
 	linkCard: { look: linkCardTheme, variants: ['variant', 'color', 'radius', 'elevation'] },
 	localeSuggestion: { look: localeSuggestionTheme },
@@ -205,6 +218,7 @@ const components = {
 	radioGroup: { look: radioGroupTheme },
 	resizable: { look: resizableTheme, variants: ['orientation'] },
 	scrollArea: { look: scrollAreaTheme, variants: ['orientation', 'maxHeight'] },
+	section: { look: sectionTheme },
 	sectionHeader: { look: sectionHeaderTheme },
 	segmentedControl: { look: segmentedControlTheme, variants: ['size'] },
 	select: { look: selectTheme, props: inputValues },

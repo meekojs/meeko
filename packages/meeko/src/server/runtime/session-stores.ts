@@ -28,7 +28,7 @@ import { isValidSessionSubject, sessionDigest } from './sessions'
  *   };
  * }
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#redis-mediante-la-api-rest-de-upstash
+ * @see https://meekojs.com/docs/framework#redis-mediante-la-api-rest-de-upstash
  */
 export interface RedisSessionClient {
 	/** Lee una clave, o `null` si no existe. */
@@ -169,7 +169,7 @@ const touchScript = "-- meeko:session:touch\nlocal current = redis.call('GET', K
  *   };
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#sesiones-y-seguridad
+ * @see https://meekojs.com/docs/framework#sesiones-y-seguridad
  */
 export class RedisSessionStore<T = unknown> implements SessionStore<T> {
 	readonly persistent = true
@@ -396,7 +396,7 @@ export interface SqlSessionRow {
  *   revokeFamily: (familyId) => db.run("DELETE FROM sessions WHERE family_id = ?", familyId),
  * };
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#sesiones-y-seguridad
+ * @see https://meekojs.com/docs/framework#sesiones-y-seguridad
  */
 export interface SqlSessionDriver {
 	/** Lee la fila con ese ID, o `undefined`. */
@@ -444,7 +444,7 @@ export interface SqlSessionDriver {
 	 *   return { count: rows[0]!.count, windowEndsAt: Number(rows[0]!.window_ends_at) };
 	 * };
 	 * ```
-	 * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#rate-limit-en-sql
+	 * @see https://meekojs.com/docs/framework#rate-limit-en-sql
 	 */
 	rateLimit?(key: Uint8Array, windowMs: number, now: number): Promise<SqlRateLimitRow>
 	/**
@@ -467,7 +467,7 @@ export interface SqlSessionDriver {
 	 *   return rows.map(fromDatabase);
 	 * };
 	 * ```
-	 * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth.md#sesiones-de-un-usuario-en-sql
+	 * @see https://meekojs.com/docs/framework-auth#sesiones-de-un-usuario-en-sql
 	 */
 	listBySubject?(subjectId: string, now: number): Promise<SqlSessionRow[]>
 	/**
@@ -491,7 +491,7 @@ export interface SqlSessionDriver {
 	 *   return rows.map((row) => row.family_id);
 	 * };
 	 * ```
-	 * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth.md#sesiones-de-un-usuario-en-sql
+	 * @see https://meekojs.com/docs/framework-auth#sesiones-de-un-usuario-en-sql
 	 */
 	revokeSubject?(subjectId: string, exceptFamilyId: string | undefined): Promise<string[]>
 	/**
@@ -522,7 +522,7 @@ export interface SqlSessionDriver {
 	 *   return rows.map((row) => row.family_id);
 	 * };
 	 * ```
-	 * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth.md#límite-de-sesiones-por-usuario
+	 * @see https://meekojs.com/docs/framework-auth#límite-de-sesiones-por-usuario
 	 */
 	trimSubject?(subjectId: string, max: number, keepFamilyId: string, now: number): Promise<string[]>
 	/**
@@ -547,7 +547,7 @@ export interface SqlSessionDriver {
 	 *   return result.rowCount === 1;
 	 * };
 	 * ```
-	 * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth.md#cierre-por-inactividad
+	 * @see https://meekojs.com/docs/framework-auth#cierre-por-inactividad
 	 */
 	touch?(id: string, lastSeenAt: number, now: number): Promise<boolean>
 	/** Cierra la conexión; sólo se usa con `closeDriver`. */
@@ -606,7 +606,7 @@ export interface SqlSessionStoreOptions {
  *   sessions: new SessionManager({ store: new SqlSessionStore(driver), production: production && !prerendering }),
  * }));
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#sesiones-y-seguridad
+ * @see https://meekojs.com/docs/framework#sesiones-y-seguridad
  */
 export class SqlSessionStore<T = unknown> implements SessionStore<T> {
 	readonly persistent = true

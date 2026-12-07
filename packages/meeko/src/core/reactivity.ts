@@ -14,7 +14,7 @@ import { logClientError, observeCallback, observeReturnedPromise } from './error
  * const count = signal(2);
  * const double: ReadonlySignal<number> = computed(() => count.value * 2);
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#reactividad
+ * @see https://meekojs.com/docs/api#reactividad
  */
 export interface ReadonlySignal<T> {
 	/** Valor actual; leerlo registra la dependencia en el observador activo. */
@@ -33,7 +33,7 @@ export interface ReadonlySignal<T> {
  * const name: Signal<string> = signal("Ada");
  * name.value = "Grace";
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#reactividad
+ * @see https://meekojs.com/docs/api#reactividad
  */
 export interface Signal<T> extends ReadonlySignal<T> {
 	/** Valor actual; asignarlo notifica a los observadores. */
@@ -77,7 +77,7 @@ export type ContextKey<T> = symbol & {
  * }
  * export const useTheme = (): Signal<"light" | "dark"> => inject(themeKey);
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#ciclo-de-vida
+ * @see https://meekojs.com/docs/api#ciclo-de-vida
  */
 export function createContext<T>(description?: string): ContextKey<T> {
 	return Symbol(description) as ContextKey<T>
@@ -394,7 +394,7 @@ const pending = {
  * </script>
  * <template><component is="props.outlet"></component></template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#ciclo-de-vida
+ * @see https://meekojs.com/docs/api#ciclo-de-vida
  */
 export function provide<T>(key: ContextKey<T>, value: T): void {
 	if (!activeOwner) throw new Error('provide() requires an active component root')
@@ -417,7 +417,7 @@ export function provide<T>(key: ContextKey<T>, value: T): void {
  * </script>
  * <template><p bind:class="theme.value">Tema {theme.value}</p></template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#ciclo-de-vida
+ * @see https://meekojs.com/docs/api#ciclo-de-vida
  */
 export function inject<T>(key: ContextKey<T>): T {
 	for (let owner = activeOwner; owner; owner = owner.parent) {
@@ -507,7 +507,7 @@ export function isDevelopment(): boolean {
  *   return now;
  * }
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#reactividad
+ * @see https://meekojs.com/docs/api#reactividad
  */
 export function onCleanup<const F extends () => unknown>(release: SyncCleanupCallback<F>): void {
 	if (!activeOwner) {
@@ -628,7 +628,7 @@ function flush(): void {
  * </script>
  * <template><button on:click="() => count.value++">{count.value}</button></template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#reactividad
+ * @see https://meekojs.com/docs/api#reactividad
  */
 export function signal<T>(initial: T): Signal<T> {
 	return createSignal(initial, signalAccessors) as unknown as Signal<T>
@@ -730,7 +730,7 @@ export function isDryRender(): boolean {
  * };
  * effect(tick);
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#reactividad
+ * @see https://meekojs.com/docs/api#reactividad
  */
 export type EffectResult = void | (() => void)
 
@@ -760,7 +760,7 @@ export type EffectResult = void | (() => void)
  * delay.value = 500; // limpia el intervalo de 1 s y crea uno de 500 ms
  * stop(); // limpia el último
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#reactividad
+ * @see https://meekojs.com/docs/api#reactividad
  */
 export function effect<const F extends () => unknown>(fn: SyncEffectCallback<F>, source?: EffectSource): () => void {
 	if (dryDepth > 0) return () => {}
@@ -981,7 +981,7 @@ export function signalReadSites(value: Signal<unknown>, owner: object | undefine
  * const total = computed(() => items.value.reduce((sum, item) => sum + item.price, 0));
  * total.value; // 7
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#reactividad
+ * @see https://meekojs.com/docs/api#reactividad
  */
 export function computed<T>(fn: () => T): ReadonlySignal<T> {
 	const result = createSignal(undefined, computedAccessors)
@@ -1012,7 +1012,7 @@ export function computed<T>(fn: () => T): ReadonlySignal<T> {
  *   last.value = "Hopper";
  * }); // un solo log: "Grace Hopper"
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#reactividad
+ * @see https://meekojs.com/docs/api#reactividad
  */
 export function batch<T>(fn: () => T): T {
 	batchDepth++
@@ -1036,7 +1036,7 @@ export function batch<T>(fn: () => T): T {
  * // Sólo se repite al cambiar query; page se lee sin suscribirse.
  * effect(() => console.log(query.value, untrack(() => page.value)));
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#reactividad
+ * @see https://meekojs.com/docs/api#reactividad
  */
 export function untrack<T>(fn: () => T): T {
 	const previous = activeObserver
@@ -1066,7 +1066,7 @@ export function untrack<T>(fn: () => T): T {
  * });
  * dispose(); // detiene el efecto
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#reactividad
+ * @see https://meekojs.com/docs/api#reactividad
  */
 export function createRoot<T>(fn: (dispose: () => void) => T): T {
 	const parent = activeOwner

@@ -48,7 +48,7 @@ export function provideDocumentHtmlMarks(provider: () => Set<string> | undefined
  *   <article html="guide.body"></article>
  * </template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#html-que-viaja-una-vez-documenthtml
+ * @see https://meekojs.com/docs/api#html-que-viaja-una-vez-documenthtml
  */
 export function documentHtml(html: TrustedHtml): TrustedHtml {
 	// An empty value renders nothing and a placeholder would be truthy: `if:when="html"` would differ.

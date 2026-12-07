@@ -372,7 +372,7 @@ function oidcProvider(options: Omit<OidcProviderOptions, 'issuer'>, where: strin
  *   },
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-oauth.md
+ * @see https://meekojs.com/docs/framework-auth-oauth
  */
 export function oidc(options: OidcProviderOptions): OAuthProvider {
 	checkedUrl(options?.issuer, 'issuer', 'oidc()')
@@ -399,7 +399,7 @@ const googleIssuer = 'https://accounts.google.com'
  *   providers: { google: google({ clientId: process.env.GOOGLE_CLIENT_ID!, clientSecret: process.env.GOOGLE_CLIENT_SECRET }) },
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-oauth.md#google
+ * @see https://meekojs.com/docs/framework-auth-oauth#google
  */
 export function google(options: GoogleProviderOptions): OAuthProvider {
 	const hostedDomain = options?.hostedDomain
@@ -460,7 +460,7 @@ const entraTemplate = `${entraHost}/{tenantid}/v2.0`
  *   },
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-oauth.md#microsoft-entra-id
+ * @see https://meekojs.com/docs/framework-auth-oauth#microsoft-entra-id
  */
 export function microsoftEntraId(options: MicrosoftEntraIdOptions): OAuthProvider {
 	const tenant = typeof options?.tenant === 'string' ? options.tenant.toLowerCase() : ''
@@ -531,7 +531,7 @@ interface GitHubEmail {
  *   providers: { github: github({ clientId: process.env.GITHUB_CLIENT_ID!, clientSecret: process.env.GITHUB_CLIENT_SECRET }) },
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-oauth.md#github
+ * @see https://meekojs.com/docs/framework-auth-oauth#github
  */
 export function github(options: GitHubProviderOptions): OAuthProvider {
 	const base = options?.enterpriseUrl === undefined ? 'https://github.com' : checkedUrl(options.enterpriseUrl, 'enterpriseUrl', 'github()').replace(/\/$/, '')
@@ -622,7 +622,7 @@ function oauth2Provider(options: OAuth2ProviderOptions, where: string, defaultAu
  *   },
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-oauth.md#otros-proveedores-oauth-2
+ * @see https://meekojs.com/docs/framework-auth-oauth#otros-proveedores-oauth-2
  */
 export function oauth2(options: OAuth2ProviderOptions): OAuthProvider {
 	return oauth2Provider(options, 'oauth2()')

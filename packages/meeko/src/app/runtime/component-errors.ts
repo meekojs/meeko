@@ -22,7 +22,7 @@ import { createContext, findContext, onCleanup, provide, provideAsyncFailureRepo
  *   }
  * }
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#componentes-meeko
+ * @see https://meekojs.com/docs/api#componentes-meeko
  */
 export type ErrorSource = 'event' | 'effect' | 'cleanup' | 'mounted' | 'navigation' | 'socket' | 'uncaught' | 'rejection'
 
@@ -129,7 +129,7 @@ export function currentAppErrorChannel(): AppErrorChannel | undefined {
  * </script>
  * <template><button on:click="save">Guardar</button></template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#componentes-meeko
+ * @see https://meekojs.com/docs/api#componentes-meeko
  */
 export function provideErrorHandler(handler: ComponentErrorHandler): void {
 	// What reaches this observer is not reported again if it escapes to `window`.

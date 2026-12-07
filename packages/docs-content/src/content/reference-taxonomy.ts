@@ -1,22 +1,24 @@
 import GithubSlugger from 'github-slugger'
 
-import { translationFile } from './i18n'
-import { currentLocale, gitFileExists, readOriginalFile, readRepositoryFile, sourceCache } from './repository'
+import { taxonomyPath, translationFile } from './i18n'
+import { currentLocale, readOriginalFile, readRepositoryFile, sourceCache, sourceFileExists } from './repository'
 
 /*
- * The taxonomy of the API reference: `docs/reference/taxonomy.json`, the groups of the sidebar
- * (components, macros, composables…) with each symbol, in reading order. A symbol is `pending`
- * until its page is written in `docs/reference/<group>/<slug>.md`; tests/reference.test.mjs keeps
- * both in step. See docs/reference/README.md.
+ * The taxonomy of the API reference: `reference-taxonomy.json`, next to this module, the groups of
+ * the sidebar (components, macros, composables…) with each symbol, in reading order. It declares
+ * which symbols of the API exist; whether a symbol already has its page in
+ * `docs/reference/<group>/<slug>.md` is not declared but derived from the documents of the current
+ * context (`pendingEntries` in reference.ts). The writing guide is
+ * `packages/docs-content/src/agent/guides/reference-pages.md`.
  */
 
-/** Path of the taxonomy in the repository. */
-export const taxonomyPath = 'docs/reference/taxonomy.json'
+/** Path of the taxonomy from the repository root; declared in i18n.ts, which maps it to its translation. */
+export { taxonomyPath }
 
 /** Folder of the written pages of the reference. */
 export const referenceFolder = 'docs/reference'
 
-/** A symbol of the taxonomy, as `taxonomy.json` declares it. */
+/** A symbol of the taxonomy, as `reference-taxonomy.json` declares it. */
 export interface TaxonomyEntry {
 	/** Name shown in the sidebar and as the title of the page, such as `useForm` or `<MeekoLink>`. */
 	readonly name: string
@@ -27,16 +29,14 @@ export interface TaxonomyEntry {
 	 * `meeko.config.ts`). The first one is the symbol of the page.
 	 */
 	readonly symbols: readonly string[]
-	/** `true` while `docs/reference/<group>/<slug>.md` does not exist. */
-	readonly pending?: boolean
 	/**
 	 * Slug of its page when the first symbol has no generated page (a command, a key of the
 	 * configuration, a generated client): `meeko-dev`, `config-server`.
 	 */
 	readonly slug?: string
-	/** Where the sidebar links while the page is pending and the first symbol has no generated page. */
+	/** Where the sidebar links while it has no written page and the first symbol has no generated page. */
 	readonly fallback?: string
-	/** One line for the index while the page is pending and the sources have no description. */
+	/** One line for the index while it has no written page and the sources have no description. */
 	readonly description?: string
 }
 
@@ -99,7 +99,7 @@ export function taxonomy(): readonly TaxonomyGroup[] {
 	return sourceCache('reference:taxonomy-groups', readTaxonomy)
 }
 
-/** The texts of a translation of the taxonomy (`docs/en/reference/taxonomy.json`), by group id and by first symbol. */
+/** The texts of a translation of the taxonomy (`reference-taxonomy.en.json`), by group id and by first symbol. */
 interface TaxonomyTexts {
 	readonly groups: ReadonlyMap<string, { readonly title?: string; readonly label?: string; readonly description?: string }>
 	readonly entries: ReadonlyMap<string, { readonly description?: string }>
@@ -120,7 +120,7 @@ function strings(value: unknown): Record<string, string> {
  */
 function translatedTexts(): TaxonomyTexts | null {
 	const file = translationFile(taxonomyPath, currentLocale())
-	if (!file || !gitFileExists(file)) return null
+	if (!file || !sourceFileExists(file)) return null
 	const raw = JSON.parse(readOriginalFile(file)) as { groups?: unknown; entries?: unknown }
 	const map = (value: unknown): Map<string, Record<string, string>> => new Map(value && typeof value === 'object' && !Array.isArray(value) ? Object.entries(value).map(([key, item]) => [key, strings(item)]) : [])
 	return { groups: map(raw.groups), entries: map(raw.entries) }
@@ -149,7 +149,7 @@ function readTaxonomy(): readonly TaxonomyGroup[] {
 			entries: value.entries.map((entry: Record<string, unknown>, position: number): TaxonomyEntry => {
 				const at = `${where}.entries[${position}]`
 				if (!Array.isArray(entry.symbols) || !entry.symbols.length) throw new Error(`${taxonomyPath}: ${at}.symbols must be a non-empty array`)
-				const known = new Set(['name', 'symbols', 'pending', 'slug', 'fallback', 'description'])
+				const known = new Set(['name', 'symbols', 'slug', 'fallback', 'description'])
 				const unknown = Object.keys(entry).filter((key) => !known.has(key))
 				if (unknown.length) throw new Error(`${taxonomyPath}: ${at} has unknown keys: ${unknown.join(', ')}`)
 				const symbols = entry.symbols.map((symbol: unknown, item: number) => text(symbol, `${at}.symbols[${item}]`))
@@ -157,7 +157,6 @@ function readTaxonomy(): readonly TaxonomyGroup[] {
 				return {
 					name: text(entry.name, `${at}.name`),
 					symbols,
-					...(entry.pending === true ? { pending: true } : {}),
 					...(entry.slug === undefined ? {} : { slug: text(entry.slug, `${at}.slug`) }),
 					...(entry.fallback === undefined ? {} : { fallback: text(entry.fallback, `${at}.fallback`) }),
 					...(description === undefined ? {} : { description: text(description, `${at}.description`) }),

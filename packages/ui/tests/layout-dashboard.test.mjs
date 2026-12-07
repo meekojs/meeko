@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+import { attribute, classes, renderGroup, tag, tags } from './helpers/group-render.mjs'
+
+/** Renders <UILayoutDashboard> with `attributes` and the zones of `zones`, in SSR. */
+const render = (context, attributes = '', zones = '', defaults) => renderGroup(context, ['LayoutDashboard'], `<UILayoutDashboard ${attributes}>${zones}<p>Body</p></UILayoutDashboard>`, { defaults })
+
+const header = '<snippet name="header"><strong>Panel</strong></snippet>'
+const sidebar = '<snippet name="sidebar"><nav>Menu</nav></snippet>'
+
+test('UILayoutDashboard: one focusable main with its skip link, after the sidebar and the top bar', async (context) => {
+	const html = await render(context, 'lang="es" data-shell="app"', sidebar + header)
+	assert.equal(tags(html, /^<main\b/).length, 1)
+	const main = tag(html, /^<main\b/)
+	assert.equal(attribute(main, 'id'), 'contenido')
+	assert.equal(attribute(main, 'tabindex'), '-1')
+	assert.equal(attribute(tag(html, /^<a\b/), 'href'), '#contenido')
+	const order = ['Saltar al contenido', '<nav>Menu</nav>', '<strong>Panel</strong>', '<p>Body</p>'].map((text) => html.indexOf(text))
+	assert.ok(
+		order.every((at, index) => at >= 0 && (index === 0 || at > order[index - 1])),
+		`the zones keep their order: ${order}`,
+	)
+	// The sidebar is a child of the row, without a wrapper; the other attributes reach the root.
+	assert.ok(html.indexOf('<nav>Menu</nav>') < html.indexOf('<header'))
+	assert.equal(attribute(tag(html, /^<div\b/), 'data-shell'), 'app')
+})
+
+test('UILayoutDashboard: mainId, mainLang and skipLabel', async (context) => {
+	const html = await render(context, 'mainId="main" mainLang="en" skipLabel="Ir al texto"')
+	assert.equal(attribute(tag(html, /^<main\b/), 'id'), 'main')
+	assert.equal(attribute(tag(html, /^<main\b/), 'lang'), 'en')
+	assert.equal(attribute(tag(html, /^<a\b/), 'href'), '#main')
+	assert.match(html, /<a[^>]*>\s*Ir al texto\s*<\/a>/)
+})
+
+test('UILayoutDashboard: the header snippet paints a sticky <header> and without it or a sidebarId there is none', async (context) => {
+	const html = await render(context, '', header)
+	const bar = tag(html, /^<header\b/)
+	assert.ok(classes(bar).includes('sticky') && classes(bar).includes('top-0'))
+	assert.ok(!classes(bar).includes('sidebar:hidden'), 'with content, the bar is also shown on a wide screen')
+	assert.match(html, /<header[^>]*>\s*<strong>Panel<\/strong>\s*<\/header>/)
+	assert.equal(tags(await render(context), /^<header\b/).length, 0)
+})
+
+test('UILayoutDashboard: sidebarId paints the button of the drawer, only for narrow screens', async (context) => {
+	const html = await render(context, 'sidebarId="menu"')
+	const button = tag(html, /^<button\b/)
+	assert.equal(attribute(button, 'command'), 'show-modal')
+	assert.equal(attribute(button, 'commandfor'), 'menu-drawer')
+	assert.equal(attribute(button, 'aria-label'), 'Abrir la barra lateral')
+	assert.ok(classes(button).includes('sidebar:hidden'))
+	// Without the header snippet the bar exists only for that button.
+	assert.ok(classes(tag(html, /^<header\b/)).includes('sidebar:hidden'))
+	const named = await render(context, 'sidebarId="menu" menuLabel="Menú"', header)
+	assert.equal(attribute(tag(named, /^<button\b/), 'aria-label'), 'Menú')
+	assert.ok(!classes(tag(named, /^<header\b/)).includes('sidebar:hidden'))
+})
+
+test('UILayoutDashboard: scroll chooses what scrolls', async (context) => {
+	for (const [attributes, root, scrolls] of [
+		['', 'min-h-dvh', false],
+		['scroll="main"', 'h-dvh', true],
+	]) {
+		const html = await render(context, attributes)
+		assert.ok(classes(tag(html, /^<div\b/)).includes(root), attributes)
+		assert.equal(classes(tag(html, /^<main\b/)).includes('overflow-y-auto'), scrolls, attributes)
+		assert.equal(classes(tag(html, /^<div\b/)).includes('overflow-hidden'), scrolls, attributes)
+	}
+})
+
+test('UILayoutDashboard: width, gutter and flush shape the content', async (context) => {
+	const content = async (attributes) => classes(/<main[^>]*>\s*<div[^>]*>/.exec(await render(context, attributes))[0].replace(/^<main[^>]*>\s*/, ''))
+	const spaced = await content('')
+	assert.ok(spaced.includes('pt-8') && spaced.includes('pb-12'))
+	assert.ok(spaced.includes('px-[var(--ui-container-gutter,var(--ui-container-gutter-md))]'))
+	assert.ok(spaced.includes('max-w-[var(--ui-container-max-width,none)]'), 'the content is as wide as the window by default')
+	const narrow = await content('width="lg" gutter="lg"')
+	assert.ok(narrow.includes('max-w-[var(--ui-container-max-width,var(--ui-container-lg))]'))
+	assert.ok(narrow.includes('px-[var(--ui-container-gutter,var(--ui-container-gutter-lg))]'))
+	const flush = await content('flush')
+	assert.ok(flush.includes('flex-1') && flush.includes('px-[var(--ui-container-gutter,0)]'))
+	assert.ok(!flush.includes('pt-8') && !flush.includes('pb-12'))
+})
+
+test('UILayoutDashboard: class, ui and ui.defaults reach their slots, the instance last', async (context) => {
+	const defaults = { layoutDashboard: { class: 'app-shell', ui: { main: 'app-main', header: 'app-header' } } }
+	const html = await render(context, 'class="mine" bind:ui="{ main: \'my-main\', column: \'my-column\' }"', header, defaults)
+	const root = classes(tag(html, /^<div\b/))
+	assert.ok(root.includes('app-shell') && root.includes('mine') && root.indexOf('app-shell') < root.indexOf('mine'))
+	assert.ok(classes(tag(html, /^<main\b/)).includes('app-main') && classes(tag(html, /^<main\b/)).includes('my-main'))
+	assert.ok(classes(tag(html, /my-column/)).includes('flex-col'))
+	assert.ok(classes(tag(html, /^<header\b/)).includes('app-header'))
+})

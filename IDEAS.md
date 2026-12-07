@@ -145,6 +145,20 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Por qué:** es el caso típico de una app con login y base de datos, y el error aparece lejos de la causa.
 - **Prioridad:** media.
 
+### Una clase de Tailwind construida por interpolación en una receta no se pinta y nada avisa
+
+- **Fecha:** 2026-12-07.
+- **Qué:** una receta de `theme.ts` que compone una clase con una plantilla (`` `${state}:bg-ui-surface` ``) llega al HTML, pero Tailwind lee el código fuente y no genera su CSS. Falta una regla de `@meekojs/eslint-plugin` que rechace las plantillas con interpolación dentro de las cadenas de clases de `defineTheme` y de los `class` de un `.meeko`.
+- **Por qué:** las pruebas de recetas comprueban los nombres de clase y pasan; el fallo sólo se ve en el navegador. Compartir el aspecto de un estado entre componentes con selectores distintos (`has-checked`, `[&[aria-current]]`) invita a escribirlo así.
+- **Prioridad:** media.
+
+### `UISegmentedControl` no tiene `radius`
+
+- **Fecha:** 2026-12-07.
+- **Qué:** el radio de la pista sólo se cambia con una clase en `ui.options`; los segmentos lo heredan. Una variante `radius` (`none`…`full`, como `UIButton` y `UIToggleGroup`) y su valor en `ui.defaults.segmentedControl` lo harían sin clases, también en `UIRadioGroup layout="segmented"` y `UINavigationTabs layout="segmented"`.
+- **Por qué:** el resto de controles ya eligen su radio con una prop; una aplicación con botones `radius="full"` tiene que acordarse de la clase en cada control segmentado.
+- **Prioridad:** baja.
+
 ### `definePage({ load })` tipa `context` como `unknown`
 
 - **Qué:** dentro de `load`, `context` no tiene tipo, así que para leer `services` hay que usar `getRequestContext()` de `@meekojs/meeko/server`.
@@ -182,6 +196,77 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Qué:** con `@meekojs/eslint-plugin` 1.15.0 instalado de npm, `eslint-plugin-unused-imports` hace que typescript-eslint tome el `typescript` de la raíz de la app; si la app declara TypeScript 7, ESLint se para con «typescript-eslint does not support TS 7.0». Con el plugin enlazado no pasa, porque resuelve desde el repositorio de Meeko. La salida actual es declarar en la raíz `typescript: npm:@typescript/typescript6@6.0.2`, como hace Meeko. Falta documentarlo en la plantilla y en `tooling.md`, o que el plugin aporte también `@typescript-eslint/eslint-plugin` como dependencia propia de `unused-imports`.
 - **Por qué:** una app que compila y pasa el lint en local falla en CI en cuanto instala Meeko de npm.
 - **Prioridad:** media.
+
+## 2026-12-07 — Plantillas de pantalla completa en UI
+
+### Reparto entre `UIPage` y la familia `UILayout*`
+
+- **Qué:** desde 1.16 existen `UILayoutDashboard`, `UILayoutLanding`, `UILayoutBlog`, `UILayoutChat` y `UILayoutAuth`, además de `UILayoutDefault`. `UIPage` conserva su prop `layout="docs" | "dashboard" | "landing"`, que cubre parte de lo mismo. Falta decidir si `UIPage` queda como la estructura interior de una página de documentación (y se retiran sus layouts `dashboard` y `landing`), o si se absorbe en un `UILayoutDocs`.
+- **Por qué:** dos formas de montar un panel o una landing confunden a quien llega y a los agentes que leen el skill.
+- **Prioridad:** media.
+
+### El router no devuelve arriba el scroll de un contenedor
+
+- **Qué:** al navegar, el router llama a `window.scrollTo` (`packages/meeko/src/app/runtime/router.ts`) y la memoria de scroll guarda sólo la posición de la ventana. Con `<UILayoutDashboard scroll="main">`, donde quien se desplaza es `<main>`, la página nueva se queda en la posición de la anterior y «atrás» no la restaura. Falta una forma de declarar el contenedor que se desplaza (un atributo como `data-meeko-scroll`, o una opción del router) para que el salto arriba y la memoria lo usen.
+- **Por qué:** los armazones a la altura de la ventana (panel con tabla, chat) son justo los que necesitan un `<main>` con scroll propio.
+- **Prioridad:** media.
+
+### `UILayoutDashboard` siempre pinta un `<main>`
+
+- **Qué:** una prop (`mainAs`, o `as` para el contenedor) que permita pintar un `<div>` en lugar de `<main>` cuando el armazón se enseña dentro de otra página, como en la demostración de la web de UI, que hoy anida dos landmarks `main`.
+- **Por qué:** dos `main` en un documento confunden a los lectores de pantalla; sólo afecta a demos y vistas previas.
+- **Prioridad:** baja.
+
+### Composable `useScrolled`
+
+- **Qué:** `useScrolled(target?, options?)` devuelve una señal booleana que dice si la página (o un contenedor) se ha desplazado, con un centinela y un `IntersectionObserver` que se libera al desmontar. `UILayoutLanding` lo implementa hoy dentro del componente para `data-scrolled`.
+- **Por qué:** sirve igual para una cabecera con sombra al desplazar, un botón de volver arriba o una barra de acciones; candidato a `@meekojs/utils` o a los composables de UI.
+- **Prioridad:** baja.
+
+### La zona `header` de `UILayoutDefault` puede anular el `sticky` de `UIHeader`
+
+- **Qué:** `UILayoutDefault` envuelve el snippet `header` en un `div` de su misma altura, y un elemento `sticky` no puede salir de su padre: falta comprobar en el navegador si `<UIHeader>` (sticky por defecto) se queda arriba dentro de esa zona. Si no, la zona debe ser la que se pega, como en `UILayoutLanding`.
+- **Por qué:** es la combinación que enseña la documentación de `UILayoutDefault`. Sin verificar.
+- **Prioridad:** media.
+
+### El auxiliar de pruebas de UI sólo autoimporta `useId`
+
+- **Qué:** `packages/ui/tests/helpers/group-render.mjs` no resuelve otros autoimports (`onMounted`, `useElementRef`…): un componente que los use sin importarlos falla al renderizar en las pruebas, aunque funcione en una app.
+- **Por qué:** obliga a importar a mano en el componente lo que el framework autoimporta, sólo para que la prueba pase.
+- **Prioridad:** baja.
+
+### Mejoras de `UISection`
+
+- **Qué:**
+  - Que `UILayoutLanding` con `overlay` exponga el alto de la cabecera a su `<main>` y la primera `UISection` lo sume sola, sin `offsetHeader`.
+  - `headingId` (o `title`) que ponga el `aria-labelledby` de la banda sin escribirlo a mano.
+  - Una variante `inverse` (texto sobre el color de primer plano) y tokens públicos para los pasos de `padding`, compartidos con `UIPage` y `UISectionHeader`.
+- **Por qué:** quitan los últimos ajustes manuales que quedan al montar una landing.
+- **Prioridad:** baja.
+
+### Aviso cuando una clase usa `var(--spacing)`
+
+- **Qué:** el tema de UI declara `--spacing` en línea, así que la variable no existe en el navegador: una clase arbitraria como `[--x:calc(var(--spacing)*12)]` compila, pasa las pruebas de SSR y vale 0 al pintarse. Falta una regla de `@meekojs/eslint-plugin` (o una comprobación de `meeko check`) que la señale y proponga `var(--ui-space-1)`.
+- **Por qué:** ocurrió al escribir `UISection` y sólo se vio en el navegador.
+- **Prioridad:** media.
+
+### Margen lateral calculado para columnas con scroll propio
+
+- **Qué:** `UILayoutChat` centra los mensajes con un relleno `max(margen, (100% - ancho) / 2)` en vez de un contenedor, para que la barra de desplazamiento quede en el borde. El mismo patrón serviría como variante de `UIContainer` (o como utilidad del tema) para cualquier columna que se desplaza por su cuenta.
+- **Por qué:** evita repetir el cálculo y sus ocho pasos de ancho en cada armazón.
+- **Prioridad:** baja.
+
+### Mejoras detectadas al escribir `UILayoutBlog`, `UILayoutAuth` y `UIComposer`
+
+- **Qué:**
+  - `UITextarea` con `autoGrow` y `maxRows`, sobre `field-sizing: content` y el ajuste de altura que hoy vive en `packages/ui/src/app/utils/composer.ts` (`composerFitHeight`).
+  - Saber dentro de un componente si el padre escucha un evento (`emit.hasListener('submit')` o similar): `UIComposer` no puede distinguir un envío nativo de uno con manejador y decide por la presencia de `action`.
+  - Un paso `xs` (unos 26 rem) en `--ui-container-*`: `UILayoutAuth` declara su propio ancho porque el menor contenedor mide 40 rem.
+  - Que `UISectionHeader` herede la alineación de su contenedor, para no pasar `align` a `UILayoutAuth` y al encabezado.
+  - `UIPostMeta` (fecha, autor, tiempo de lectura) para el `heading` de `UILayoutBlog`, y un modo que convierta su `aside` en índice plegable bajo `desktop`.
+  - Un envoltorio de documentación que acote al recuadro de la demo un armazón pensado para la ventana (`min-h-dvh`, `h-dvh`, `fixed`), en vez de adaptarlo a mano en cada página.
+- **Por qué:** son los ajustes manuales y huecos de prueba que quedaron al cerrar la familia de plantillas.
+- **Prioridad:** baja, salvo `autoGrow`, media.
 
 ## 2026-12-07 — Auditoría de los componentes de `@meekojs/ui`
 

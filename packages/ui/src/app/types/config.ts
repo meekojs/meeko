@@ -22,6 +22,7 @@ import type { codeTheme } from '../components/Code/theme'
 import type { codeBlockTheme } from '../components/CodeBlock/theme'
 import type { comboboxTheme } from '../components/Combobox/theme'
 import type { commandPaletteTheme } from '../components/CommandPalette/theme'
+import type { composerTheme } from '../components/Composer/theme'
 import type { containerTheme } from '../components/Container/theme'
 import type { contextMenuTheme } from '../components/ContextMenu/theme'
 import type { copyButtonTheme } from '../components/CopyButton/theme'
@@ -46,7 +47,12 @@ import type { inputOtpTheme } from '../components/InputOTP/theme'
 import type { itemGroupTheme } from '../components/Item/Group/theme'
 import type { itemTheme } from '../components/Item/theme'
 import type { kbdTheme } from '../components/Kbd/theme'
+import type { layoutAuthTheme } from '../components/Layout/Auth/theme'
+import type { layoutBlogTheme } from '../components/Layout/Blog/theme'
+import type { layoutChatTheme } from '../components/Layout/Chat/theme'
+import type { layoutDashboardTheme } from '../components/Layout/Dashboard/theme'
 import type { layoutDefaultTheme } from '../components/Layout/Default/theme'
+import type { layoutLandingTheme } from '../components/Layout/Landing/theme'
 import type { linkCardTheme } from '../components/LinkCard/theme'
 import type { localeSuggestionTheme } from '../components/LocaleSuggestion/theme'
 import type { localeSwitcherTheme } from '../components/LocaleSwitcher/theme'
@@ -69,6 +75,7 @@ import type { questionnaireTheme } from '../components/Questionnaire/theme'
 import type { radioGroupTheme } from '../components/RadioGroup/theme'
 import type { resizableTheme } from '../components/Resizable/theme'
 import type { scrollAreaTheme } from '../components/ScrollArea/theme'
+import type { sectionTheme } from '../components/Section/theme'
 import type { sectionHeaderTheme } from '../components/SectionHeader/theme'
 import type { segmentedControlTheme } from '../components/SegmentedControl/theme'
 import type { selectTheme } from '../components/Select/theme'
@@ -155,8 +162,8 @@ type UIActionDefaults = UIComponentDefaults<typeof buttonTheme, Pick<VariantProp
  * `radius` en `button`, `link`, `iconButton`, `copyButton`, `input` y `textarea`; `size`, `variant`, `color` y `radius` en
  * `avatar`; `variant`, `color` y `radius` en `badge`; `variant`, `color`, `radius`, `elevation`, `padding`,
  * `density` y `actionsWrap` en `card`; `variant`, `color`, `radius` y `elevation` en `linkCard`; `size` en
- * `segmentedControl` y `numberInput`; `gap` en `fieldGroup`; `variant`, `color` y `size` en `code`; `color` y
- * `underline` en `textLink`; `color`, `size` y `variant` en `progress`; `color` y `size` en `statusDot`;
+ * `segmentedControl` y `numberInput`; `size` y `radius` en `composer`; `gap` en
+ * `fieldGroup`; `variant`, `color` y `size` en `code`; `color` y `underline` en `textLink`; `color`, `size` y `variant` en `progress`; `color` y `size` en `statusDot`;
  * `variant`, `orientation`, `size` y `color` en `steps`, y `density` en `table`. La prop explícita de la instancia gana siempre. Los mensajes
  * (`alert`, `toast`) toman `variant` y `color` sólo por instancia.
  *
@@ -277,6 +284,13 @@ export interface UIDefaults {
 	readonly codeBlock?: UIComponentDefaults<typeof codeBlockTheme>
 	readonly combobox?: UIComponentDefaults<typeof comboboxTheme, Pick<VariantProps<typeof inputTheme>, UIActionChoices>>
 	readonly commandPalette?: UIComponentDefaults<typeof commandPaletteTheme>
+	/**
+	 * `UIComposer`: `class` llega a la raíz (el `<form>`), `ui` a sus slots (`base`, `field`, `attachments`, `input`,
+	 * `toolbar`, `actions`, `submit` y `footer`), y `size` y `radius` son sus valores de base.
+	 *
+	 * @since 1.16.0
+	 */
+	readonly composer?: UIComponentDefaults<typeof composerTheme, Pick<VariantProps<typeof composerTheme>, 'radius' | 'size'>>
 	readonly container?: UIComponentDefaults<typeof containerTheme>
 	/**
 	 * `UIContextMenu`: `class` llega a la zona que abre el menú, como la prop de la instancia.
@@ -368,8 +382,18 @@ export interface UIDefaults {
 	 */
 	readonly itemGroup?: UIComponentDefaults<typeof itemGroupTheme, Pick<VariantProps<typeof itemGroupTheme>, 'layout'>>
 	readonly kbd?: UIComponentDefaults<typeof kbdTheme, Pick<VariantProps<typeof kbdTheme>, 'size'>>
+	/** `UILayoutAuth`, desde `1.16`. */
+	readonly layoutAuth?: UIComponentDefaults<typeof layoutAuthTheme>
+	/** `UILayoutBlog`, desde `1.16`. */
+	readonly layoutBlog?: UIComponentDefaults<typeof layoutBlogTheme>
+	/** `UILayoutChat`, desde `1.16`. */
+	readonly layoutChat?: UIComponentDefaults<typeof layoutChatTheme>
+	/** `UILayoutDashboard`, desde `1.16`. */
+	readonly layoutDashboard?: UIComponentDefaults<typeof layoutDashboardTheme>
 	/** `UILayoutDefault`, desde `1.15`. */
 	readonly layoutDefault?: UIComponentDefaults<typeof layoutDefaultTheme>
+	/** `UILayoutLanding`, desde `1.16`. */
+	readonly layoutLanding?: UIComponentDefaults<typeof layoutLandingTheme>
 	readonly link?: UIActionDefaults
 	/** `UILinkCard`: `variant`, `color`, `radius` y `elevation` son valores de base de su receta (`linkCardTheme`). */
 	readonly linkCard?: UIComponentDefaults<typeof linkCardTheme, Pick<VariantProps<typeof linkCardTheme>, UILinkCardChoices>>
@@ -460,6 +484,12 @@ export interface UIDefaults {
 	 * @since 1.15.0
 	 */
 	readonly scrollArea?: UIComponentDefaults<typeof scrollAreaTheme, Pick<VariantProps<typeof scrollAreaTheme>, 'maxHeight' | 'orientation'>>
+	/**
+	 * `UISection`: `class` llega a la banda, y `ui` a sus partes (`base` y `container`).
+	 *
+	 * @since 1.16.0
+	 */
+	readonly section?: UIComponentDefaults<typeof sectionTheme>
 	/**
 	 * `UISectionHeader`: `class` llega al bloque, y `ui` a sus partes.
 	 *

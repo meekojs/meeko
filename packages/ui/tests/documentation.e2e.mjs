@@ -15,10 +15,10 @@ const routes = [...navigationSource.matchAll(/href: '([^']+)'/g)].map((match) =>
 test('the navigation lists the guides and one page per component', () => {
 	assert.equal(new Set(routes).size, routes.length, 'no page is listed twice')
 	for (const route of ['/', '/installation', '/theming', '/colors', '/native-elements', '/transitions', '/components']) assert.ok(routes.includes(route), route)
-	assert.equal(routes.filter((route) => route.startsWith('/components/')).length, 87)
+	assert.equal(routes.filter((route) => route.startsWith('/components/')).length, 104)
 })
 
-test('public UI documentation renders every guide, navigates, copies code and validates forms on mobile', { timeout: isChromium ? 120_000 : 300_000 }, async (context) => {
+test('public UI documentation renders every guide, navigates, copies code and validates forms on mobile', { timeout: isChromium ? 240_000 : 300_000 }, async (context) => {
 	const { browser, origin, output } = await startDemo(context)
 	const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
 	const errors = []

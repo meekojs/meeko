@@ -1,0 +1,86 @@
+{
+	"size": {
+		"es": "Tamaño de la caja: `sm`, `md` (por defecto) o `lg`.",
+		"en": "Size of the box: `sm`, `md` (the default) or `lg`."
+	},
+	"radius": {
+		"es": "Radio del contorno, de `none` a `full`; `\"lg\"` por defecto.",
+		"en": "Radius of the outline, from `none` to `full`; `\"lg\"` by default."
+	},
+	"rows": {
+		"es": "Líneas con las que empieza el campo; `1` por defecto.",
+		"en": "Lines the field starts with; `1` by default."
+	},
+	"maxRows": {
+		"es": "Líneas a las que deja de crecer; a partir de ahí se desplaza. `8` por defecto.",
+		"en": "Lines at which it stops growing; after that it scrolls. `8` by default."
+	},
+	"submitOn": {
+		"es": "Qué tecla envía: `enter` (por defecto; `Mayús`+`Enter` salta de línea) o `mod-enter` (`Ctrl`/`Cmd`+`Enter`).",
+		"en": "Which key sends: `enter` (the default; `Shift`+`Enter` breaks the line) or `mod-enter` (`Ctrl`/`Cmd`+`Enter`)."
+	},
+	"allowEmpty": {
+		"es": "Envía aunque no haya texto, para mensajes de sólo adjuntos; `false` por defecto.",
+		"en": "Sends even with no text, for messages of only attachments; `false` by default."
+	},
+	"clearOnSubmit": {
+		"es": "Vacía el campo al enviar, si el formulario no es nativo (sin `action`); `true` por defecto.",
+		"en": "Empties the field on sending, if the form is not a native one (no `action`); `true` by default."
+	},
+	"loading": {
+		"es": "Llega una respuesta: el botón pasa a «Detener» y no se envía hasta que acabe.",
+		"en": "A reply is coming: the button becomes «Stop» and nothing is sent until it ends."
+	},
+	"disabled": {
+		"es": "Desactiva el campo y los botones.",
+		"en": "Disables the field and the buttons."
+	},
+	"placeholder": {
+		"es": "Texto de ayuda del campo vacío.",
+		"en": "Help text of the empty field."
+	},
+	"name": {
+		"es": "Nombre del campo en el envío del formulario.",
+		"en": "Name of the field in the submission of the form."
+	},
+	"maxlength": {
+		"es": "Máximo de caracteres del texto.",
+		"en": "Maximum number of characters of the text."
+	},
+	"minlength": {
+		"es": "Mínimo de caracteres del texto, para el envío nativo.",
+		"en": "Minimum number of characters of the text, for the native submit."
+	},
+	"required": {
+		"es": "El campo es obligatorio en el envío nativo.",
+		"en": "The field is required in the native submit."
+	},
+	"readonly": {
+		"es": "El campo se puede leer y seleccionar, pero no cambiar.",
+		"en": "The field can be read and selected, but not changed."
+	},
+	"spellcheck": {
+		"es": "Corrección ortográfica del navegador; la del documento por defecto.",
+		"en": "Spell checking of the browser; the document's by default."
+	},
+	"autofocus": {
+		"es": "Pone el foco en el campo al cargar.",
+		"en": "Gives the field the focus on load."
+	},
+	"label": {
+		"es": "Nombre accesible del campo; por defecto, el mensaje `composer.label`.",
+		"en": "Accessible name of the field; by default, the message `composer.label`."
+	},
+	"sendLabel": {
+		"es": "Nombre accesible del botón de enviar; por defecto, el mensaje `composer.send`.",
+		"en": "Accessible name of the send button; by default, the message `composer.send`."
+	},
+	"stopLabel": {
+		"es": "Nombre accesible del botón de detener; por defecto, el mensaje `composer.stop`.",
+		"en": "Accessible name of the stop button; by default, the message `composer.stop`."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	}
+}

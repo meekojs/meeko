@@ -37,6 +37,7 @@
 		"openDraft": "Open draft #{id}",
 		"mergeNote": "Current Git + changes of revision #{id}",
 		"gitNow": "Git now",
+		"baseNow": "Base text",
 		"sideRevision": "Revision #{id} · {status}",
 		"origin": {
 			"import": "the last import",
@@ -51,9 +52,24 @@
 			"baseHash": "Base hash (imported)",
 			"gitHash": "Hash in Git now",
 			"imported": "Imported",
+			"baseHashDatabase": "Base text hash",
+			"importedDatabase": "Base text from",
 			"removed": "Removed",
 			"published": "Published revision",
 			"noPublished": "None: Git is published"
+		},
+		"base": {
+			"stillShown": "but the active snapshot still shows it: the site goes back to the base text with the next publication.",
+			"archivedPublished": "Revision #{id} archived. The next publication shows the base text again.",
+			"noPublished": "None: the base text is published",
+			"noRevisions": "No revisions: the site publishes the base text of the database. Edit the source to create the first draft.",
+			"writtenOn": "Written over the base text {hash}",
+			"archivedAfter": "Archived after the active snapshot, which still shows it: the site goes back to the base text with the next publication.",
+			"archivePublishedText": "It stops being the published text: the next publication of the documentation shows the base text again.",
+			"diffTitle": "Diff with the base text",
+			"diffLabel": "Unified diff from the base text to the published revision",
+			"diffSame": "The published revision matches the base text.",
+			"diffNone": "No published revision: the site shows exactly the base text."
 		},
 		"actionFailed": "The action did not finish",
 		"revisions": "Revisions",

@@ -1,31 +1,31 @@
-// The fields of the frontmatter over the real pages of `docs/`: reading and writing back a key that
-// does not change never moves a byte, and a change touches only that key.
+// The fields of the frontmatter over the pages of the documentation as the database holds them (the
+// fixtures of meeko-docs-content) and the shapes that a page can have: reading and writing back a key
+// that does not change never moves a byte, and a change touches only that key.
 import { splitMarkdownSource } from '@meekojs/ui/editor'
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
 
 import { headLineCount, lineRange, readFrontmatter, writeFrontmatter } from '../app/utils/frontmatter'
+import { fixtureDocuments } from './support/database'
 
-const docs = fileURLToPath(new URL('../../../docs/', import.meta.url))
-const pages = (readdirSync(docs, { recursive: true }) as string[]).filter((file) => file.endsWith('.md')).map((file) => join(docs, file))
 const head = '---\ntitle: signal\nsince: 1.0.0\nsymbols:\n  - "@meekojs/meeko#signal"\n  - docs/api.md#reactividad\n---\n\n'
+// Shapes that the fixtures do not have: a quoted value, a translation stamped with its original's hash, a list with both quotings.
+const shapes = [head, '---\nsource-hash: 0123abcd\n---\n\n# Hello\n', '---\ntitle: "Con: dos puntos"\ndescription: Una frase.\nsymbols:\n  - syntax:model\n  - "@meekojs/meeko#computed"\n---\n\nCuerpo.\n']
 
-test('every frontmatter of docs/ reads as fields whose lines are the whole frontmatter', () => {
+test('every frontmatter of the documentation reads as fields whose lines are the whole frontmatter', () => {
+	const pages = [...fixtureDocuments().values(), ...shapes]
 	let withFields = 0
-	assert.ok(pages.length > 300)
-	for (const page of pages) {
-		const { head: frontmatter } = splitMarkdownSource(readFileSync(page, 'utf8'))
+	assert.ok(pages.length > 50)
+	for (const [index, page] of pages.entries()) {
+		const { head: frontmatter } = splitMarkdownSource(page)
 		const fields = readFrontmatter(frontmatter)
-		assert.ok(fields, `${page} needs the text form`)
+		assert.ok(fields, `page ${index} needs the text form`)
 		if (!frontmatter) continue
 		withFields++
-		assert.equal(`---\n${fields.flatMap((field) => field.lines).join('\n')}\n---\n`, frontmatter.replace(/\s*$/, '\n'), page)
-		for (const field of fields) assert.equal(writeFrontmatter(frontmatter, field.key, field.kind, field.value), frontmatter, `${page}: ${field.key} is rewritten without a change`)
+		assert.equal(`---\n${fields.flatMap((field) => field.lines).join('\n')}\n---\n`, frontmatter.replace(/\s*$/, '\n'), `page ${index}`)
+		for (const field of fields) assert.equal(writeFrontmatter(frontmatter, field.key, field.kind, field.value), frontmatter, `page ${index}: ${field.key} is rewritten without a change`)
 	}
-	assert.ok(withFields > 300)
+	assert.ok(withFields >= shapes.length + 3, 'the written reference pages and the translation of the fixtures have frontmatter')
 })
 
 test('a change touches only its key, and an empty value removes it', () => {

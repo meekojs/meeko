@@ -70,7 +70,7 @@ export interface PrerenderOptions {
  * const index = JSON.parse(await readFile(".meeko/output/node/prerender/manifest.json", "utf8")) as PrerenderIndex;
  * const home = index.pages["/"];
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#routing-layouts-y-ssr
+ * @see https://meekojs.com/docs/framework#routing-layouts-y-ssr
  */
 export interface PrerenderIndex {
 	/** Versión del formato. */

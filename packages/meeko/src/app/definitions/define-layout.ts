@@ -111,5 +111,5 @@ export const defineLayoutDocs = jsdoc(
 	'  <MeekoOutlet />',
 	'</template>',
 	'```',
-	'@see https://github.com/meekojs/meeko/blob/main/docs/routing-layouts.md#layouts-con-nombre',
+	'@see https://meekojs.com/docs/routing-layouts#layouts-con-nombre',
 )

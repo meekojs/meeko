@@ -61,7 +61,7 @@ export function useThemeToggleContext(): ThemeToggleContext {
  *   </form>
  * </template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#selector-de-tema-propio
+ * @see https://meekojs.com/docs/framework#selector-de-tema-propio
  */
 export function useThemeToggle(): ThemeToggleState {
 	const context = useThemeToggleContext()

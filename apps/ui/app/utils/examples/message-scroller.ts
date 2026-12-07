@@ -79,6 +79,8 @@ export const messageScrollerExamples = {
 .chat {
   --ui-message-scroller-gap: var(--ui-space-2);
   --ui-message-scroller-padding: var(--ui-space-6);
+  /* Opcional: sólo el relleno lateral de la lista (sin declarar, los lados usan el de arriba) */
+  --ui-message-scroller-padding-inline: var(--ui-space-10);
 }
 
 /* La barra es la fina de UIScrollArea */
@@ -168,6 +170,8 @@ export const messageScrollerEnglishExamples = {
 .chat {
   --ui-message-scroller-gap: var(--ui-space-2);
   --ui-message-scroller-padding: var(--ui-space-6);
+  /* Optional: only the side padding of the list (if not declared, the sides use the one above) */
+  --ui-message-scroller-padding-inline: var(--ui-space-10);
 }
 
 /* The scrollbar is the thin one of UIScrollArea */

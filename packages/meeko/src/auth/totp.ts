@@ -185,7 +185,7 @@ async function hotp(key: CryptoKey, counter: number, digits: number): Promise<st
  *
  * const secret = generateTotpSecret(); // "JBSWY3DPEHPK3PXP…", 32 caracteres
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-accounts.md#totp
+ * @see https://meekojs.com/docs/framework-auth-accounts#totp
  */
 export function generateTotpSecret(): string {
 	return encodeBase32(randomBytes(secretBytes))
@@ -208,7 +208,7 @@ export function generateTotpSecret(): string {
  * const uri = totpUri({ secret: generateTotpSecret(), issuer: "Example", account: "ada@example.com" });
  * // otpauth://totp/Example:ada%40example.com?secret=…&issuer=Example
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-accounts.md#totp
+ * @see https://meekojs.com/docs/framework-auth-accounts#totp
  */
 export function totpUri(options: TotpUriOptions): string {
 	const { algorithm, digits, period } = parameters(options)
@@ -272,7 +272,7 @@ export async function generateTotp(secret: string | Uint8Array, options: TotpGen
  * if (!match) throw new Error("código no válido");
  * // UPDATE users SET totp_last_step = match.step WHERE id = … AND (totp_last_step IS NULL OR totp_last_step < match.step)
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-accounts.md#totp
+ * @see https://meekojs.com/docs/framework-auth-accounts#totp
  */
 export async function verifyTotp(code: string, secret: string | Uint8Array, options: TotpVerifyOptions = {}): Promise<TotpMatch | undefined> {
 	const { algorithm, digits, period } = parameters(options)

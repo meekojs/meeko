@@ -25,7 +25,7 @@ import { stateKey } from '../runtime/state'
  *   return { items, add };
  * }
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#autoimports-y-typescript
+ * @see https://meekojs.com/docs/framework#autoimports-y-typescript
  */
 export function useState<T>(key: string, factory: () => T): Signal<T> {
 	return inject(stateKey).get(key, factory)

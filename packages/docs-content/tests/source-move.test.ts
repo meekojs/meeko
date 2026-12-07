@@ -9,7 +9,7 @@ import type { SourceEntry } from '../src/sources/discover'
 
 import { migrate } from '../src/db/migrations'
 import { createDatabase } from '../src/db/pool'
-import { createRevision, listRevisions, publishedOverlay, publishRevision } from '../src/db/revisions'
+import { createRevision, listRevisions, publishRevision, renderDocuments } from '../src/db/revisions'
 import { importSources, listSources } from '../src/db/sources'
 import { countTranslations, listTranslations } from '../src/db/translations'
 import { contentHash } from '../src/sources/overlay'
@@ -41,16 +41,16 @@ describe('a source whose file moved', { skip: url ? false : 'DATABASE_URL is not
 	]
 
 	test('keeps its identity, its revisions and the state of its translation', async () => {
-		assert.deepEqual(await importSources(db, entries('packages/meeko/GUIA.md')), { inserted: 2, updated: 0, unchanged: 0, removed: 0, restored: 0 })
+		assert.deepEqual(await importSources(db, entries('packages/meeko/GUIA.md')), { inserted: 2, updated: 0, unchanged: 0, removed: 0, restored: 0, skipped: 0 })
 		const previous = await listSources(db)
 		const original = previous.find((source) => source.locale === 'es')!
 		const translation = previous.find((source) => source.locale === 'en')!
 		const published = await createRevision(db, { sourceId: original.id, markdown: '# Guía\n\nPublicada.\n', author: 'test' })
 		await publishRevision(db, published.id)
 		const draft = await createRevision(db, { sourceId: original.id, markdown: '# Guía\n\nBorrador.\n', author: 'test' })
-		assert.deepEqual([...(await publishedOverlay(db)).keys()], ['packages/meeko/GUIA.md'])
+		assert.deepEqual((await renderDocuments(db)).revisions, ['packages/meeko/GUIA.md'])
 
-		assert.deepEqual(await importSources(db, entries('docs/guia.md')), { inserted: 0, updated: 1, unchanged: 1, removed: 0, restored: 0 })
+		assert.deepEqual(await importSources(db, entries('docs/guia.md')), { inserted: 0, updated: 1, unchanged: 1, removed: 0, restored: 0, skipped: 0 })
 
 		const moved = await listSources(db, { includeRemoved: true })
 		assert.equal(moved.length, 2, 'no new source appears')
@@ -67,7 +67,7 @@ describe('a source whose file moved', { skip: url ? false : 'DATABASE_URL is not
 			revisions.map((revision) => revision.id).sort((a, b) => a - b),
 			[published.id, draft.id],
 		)
-		assert.deepEqual([...(await publishedOverlay(db)).keys()], ['docs/guia.md'], 'the published text follows the file')
+		assert.deepEqual((await renderDocuments(db)).revisions, ['docs/guia.md'], 'the published text follows the file')
 		assert.deepEqual(countTranslations(await listTranslations(db)), { translated: 1, outdated: 0, missing: 0, total: 1 })
 	})
 })

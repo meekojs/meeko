@@ -49,7 +49,7 @@ test('what is edited before hydration reaches the model and the submission of ev
 	await page.getByRole('switch', { name: 'Avisos' }).check()
 	await page.getByRole('radio', { name: 'Semana' }).check()
 	await page.getByRole('slider', { name: 'Volumen' }).fill('8')
-	await page.getByRole('spinbutton', { name: 'Cantidad' }).fill('7')
+	await page.getByLabel('Cantidad').fill('3')
 	// A select has no value to edit without the script, but its trigger already opens its list: `popovertarget`.
 	const fruit = page.getByRole('combobox', { name: 'Fruta', exact: true })
 	const fruitList = page.getByRole('listbox', { name: 'Fruta', exact: true })
@@ -64,9 +64,9 @@ test('what is edited before hydration reaches the model and the submission of ev
 	const edited = 'Ana|s3creta|Hola|true|true|week|8||'
 	await page.waitForFunction((text) => globalThis.document.querySelector('#values').textContent === text, edited, { timeout: 10_000 }).catch(() => undefined)
 	assert.equal(await page.locator('#values').textContent(), edited, JSON.stringify(errors))
-	// A number typed before hydrating is the model's, and the field keeps showing it.
-	assert.equal(await page.locator('#quantity').textContent(), '7')
-	assert.equal(await page.getByRole('spinbutton', { name: 'Cantidad' }).inputValue(), '7')
+	// A number field adopts what was typed early as a number, and the controls keep it.
+	assert.equal(await page.locator('#quantity-value').textContent(), '3')
+	assert.equal(await page.getByLabel('Cantidad').inputValue(), '3')
 	// The list that was open stays open, now with its options and its state, and a choice reaches the model.
 	await fruitList.getByRole('option', { name: 'Pera', exact: true }).waitFor()
 	assert.equal(await fruitOpen(), true, 'hydration keeps the list open')
@@ -89,7 +89,7 @@ test('what is edited before hydration reaches the model and the submission of ev
 	// The submission with JavaScript sends the same as the form holds natively.
 	await page.locator('#send').click()
 	assert.equal(await page.locator('#sent').textContent(), expected)
-	assert.deepEqual(await page.locator('#early').evaluate((form) => Object.fromEntries(new globalThis.FormData(form))), { text: 'Ana', secret: 's3creta', note: 'Hola', accepted: 'yes', alerts: 'on', period: 'week', volume: '8', fruit: 'Pera', city: '', quantity: '7' })
+	assert.deepEqual(await page.locator('#early').evaluate((form) => Object.fromEntries(new globalThis.FormData(form))), { text: 'Ana', secret: 's3creta', note: 'Hola', accepted: 'yes', alerts: 'on', period: 'week', volume: '8', quantity: '3', fruit: 'Pera', city: '' })
 
 	// After hydrating, both directions go on working, with the type of each model.
 	await page.getByLabel('Nombre').fill('Ana María')
@@ -109,7 +109,7 @@ test('what is edited before hydration reaches the model and the submission of ev
 	assert.equal(await untouched.page.locator('#values').textContent(), '|||false|false|day|4||')
 	assert.equal(await untouched.page.getByRole('slider', { name: 'Tope' }).inputValue(), '100')
 	assert.equal(await untouched.page.locator('#capped').textContent(), '150', 'the browser clamped it; nobody moved it')
-	assert.equal(await untouched.page.locator('#quantity').textContent(), 'null', 'an empty number field leaves its model empty')
+	assert.equal(await untouched.page.locator('#quantity-value').textContent(), 'null', 'an empty number field leaves its model empty')
 	await untouched.page.close()
 
 	// A combobox: the text is a search while it keeps the focus, and no value until one is chosen.

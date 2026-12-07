@@ -1,0 +1,80 @@
+<script lang="ts">
+	// <UILayoutChat>: the shell of a conversation screen, as tall as the window (or as its parent, `embedded`). The sidebar
+	// is a child of the row, the top bar a <header> that this layout paints, the zone of the messages takes the height
+	// that is left and the composer is anchored at the bottom. Nothing here scrolls: inside the zone goes a
+	// <UIMessageScroller>, whose list takes its side padding from the margin of the column (see ./theme.ts).
+	import type { UILayoutChatProps } from './types'
+
+	import { menuOnly } from '../../../theme/base/shell-bar'
+	import { uiTheme } from '../../../utils/defaults'
+	import { uiMessages } from '../../../utils/messages'
+	import * as MenuButton from '../../internal/MenuButton.meeko'
+	import { layoutChatTheme } from './theme'
+
+	const { embedded = false, width = 'md', gutter = 'md', sidebarId, menuLabel, label, mainId = 'contenido', mainLang, skipLabel, ui: ownUi, class: ownClass, ...rest } = defineProps<UILayoutChatProps>()
+
+	const theme = uiTheme('layoutChat', () => ({ class: ownClass, ui: ownUi }))
+
+	const snippets = defineSnippets<{ sidebar?: []; header?: []; default: []; composer?: [] }>()
+
+	const text = uiMessages()
+	const classes = layoutChatTheme()
+
+	// The bar exists for its content or for the button of the sidebar; with only the button, a wide screen has no use for it.
+	const hasHeader = (): boolean => Boolean(snippets.header || sidebarId)
+	const header = (): string => classes.header({ class: [snippets.header ? undefined : menuOnly, theme.ui.header] })
+	const menu = (): string => classes.menu({ class: theme.ui.menu })
+</script>
+
+<template>
+	<div
+		bind:class="classes.base({ embedded, class: [theme.ui.base, theme.class] })"
+		bind="rest"
+	>
+		<a
+			if:when="!embedded"
+			bind:class="classes.skip({ class: theme.ui.skip })"
+			bind:href="'#' + mainId"
+		>
+			{skipLabel ?? text.page.skip}
+		</a>
+		<render
+			if:when="snippets.sidebar"
+			snippet="snippets.sidebar"
+		/>
+		<div bind:class="classes.column({ width, gutter, class: theme.ui.column })">
+			<header
+				if:when="hasHeader()"
+				bind:class="header()"
+			>
+				<MenuButton
+					if:when="sidebarId"
+					bind:sidebarId="sidebarId ?? ''"
+					bind:label="menuLabel"
+					bind:class="menu()"
+				/>
+				<render
+					if:when="snippets.header"
+					snippet="snippets.header"
+				/>
+			</header>
+			<!-- The page has its only <main>; embedded, the host already has one and this zone is a plain section. -->
+			<component
+				is="embedded ? 'section' : 'main'"
+				bind:tabindex="embedded ? undefined : -1"
+				bind:id="embedded ? undefined : mainId"
+				bind:lang="mainLang"
+				bind:aria-label="embedded ? label : undefined"
+				bind:class="classes.main({ class: theme.ui.main })"
+			>
+				<render snippet="snippets.default" />
+			</component>
+			<div
+				if:when="snippets.composer"
+				bind:class="classes.composer({ class: theme.ui.composer })"
+			>
+				<render snippet="snippets.composer" />
+			</div>
+		</div>
+	</div>
+</template>

@@ -24,7 +24,8 @@
 		"origin": {
 			"draft": "Borrador #{id}",
 			"revision": "Nuevo borrador a partir de la revisión #{id}",
-			"git": "Nuevo borrador a partir de Git ({hash})"
+			"git": "Nuevo borrador a partir de Git ({hash})",
+			"base": "Nuevo borrador a partir del texto base ({hash})"
 		},
 		"tooLarge": "El Markdown ocupa {size} kB y el límite es {limit} kB.",
 		"created": "Borrador #{id} creado.",

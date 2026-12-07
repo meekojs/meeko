@@ -45,7 +45,7 @@ type ApiFormResult<R, T> = [T] extends [204] ? undefined : R extends Schema ? Ou
  *   handler: ({ body }) => saveFeedback(body),
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#formularios-sin-javascript-form
+ * @see https://meekojs.com/docs/framework#formularios-sin-javascript-form
  */
 export interface ApiFormOptions<Result = unknown, S = unknown> {
 	/**

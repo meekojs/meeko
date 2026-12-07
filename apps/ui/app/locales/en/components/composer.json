@@ -1,0 +1,71 @@
+{
+	"composer": {
+		"title": "Composer",
+		"description": "The box to write a conversation message in: a field that grows with its text, actions, attachments and a button that sends or stops.",
+		"intro": "The box where the next message of a conversation is written, with people or with a model. It is a <code>form</code> that looks like a single field (the one of <inputGroup>InputGroup</inputGroup>) holding the attachments, a native <code>textarea</code> that grows with its text and a bottom row with your actions and the send button, which becomes «Stop» while a reply comes. It is the <code>composer</code> zone of <layout>LayoutChat</layout>.",
+		"demo": {
+			"placeholder": "Write a message…",
+			"sent": "Sent",
+			"none": "You have not sent anything yet.",
+			"hint": "Enter sends, Shift + Enter breaks the line."
+		},
+		"usage": {
+			"title": "Usage",
+			"text": "The value is the <code>model</code> (a <code>string</code>), or the field without a model. On sending it emits <code>submit</code> with the trimmed text, empties the field and leaves it the focus. <code>Enter</code> sends and <code>Shift</code> + <code>Enter</code> breaks the line; it does not send an empty text, nor while an input method composes (<code>isComposing</code>), and with a coarse pointer (a phone) <code>Enter</code> breaks the line and the button sends. Write something and send it."
+		},
+		"loading": {
+			"title": "Waiting for a reply",
+			"text": "With <code>loading</code>, the button becomes «Stop» (a button that does not send) and emits <code>stop</code>. The field stays editable, to go on writing the next message, but nothing is sent until the reply ends. The demo simulates a three-second reply that you can stop.",
+			"replying": "Replying…",
+			"answered": "Reply received.",
+			"stopped": "Reply stopped."
+		},
+		"submitOn": {
+			"title": "Which key sends",
+			"text": "<code>submitOn=\"enter\"</code> (the default) sends with <code>Enter</code>; with <code>\"mod-enter\"</code>, <code>Ctrl</code> or <code>Cmd</code> + <code>Enter</code> sends and <code>Enter</code> breaks the line, as in a field for long texts. In both, the button sends too.",
+			"enter": "Enter sends",
+			"modEnter": "Ctrl/Cmd + Enter sends",
+			"last": "Last message: {text}"
+		},
+		"rows": {
+			"title": "Growth",
+			"text": "The field starts with <code>rows</code> lines (<code>1</code>) and grows with its text up to <code>maxRows</code> (<code>8</code>); after that it scrolls. It cannot be resized by hand. The browsers that know <code>field-sizing: content</code> do it with no JavaScript, with a minimum and a maximum calculated from the line height; in the others, the component sets the height as you type, once hydrated. This demo starts at two lines and grows to four."
+		},
+		"extras": {
+			"title": "Actions and attachments",
+			"text": "The <code>actions</code> snippet puts buttons at the start of the bottom row (attach, choose the model…) and <code>attachments</code>, a row of <attachment>Attachment</attachment> above the text. With <code>allowEmpty</code> a message with only attachments can be sent. The <code>submit</code> snippet replaces the send button and receives <code>{ loading, canSubmit }</code>.",
+			"attach": "Attach a file",
+			"files": "Attached files",
+			"report": "report.pdf",
+			"photo": "photo.jpg",
+			"sentFiles": "Sent with {count} attachments",
+			"add": "File {number}"
+		},
+		"footer": {
+			"title": "Footer",
+			"text": "The <code>footer</code> snippet is a muted text under the box, outside the border: a legal notice or the keyboard help. The field takes it as its description (<code>aria-describedby</code>).",
+			"disclaimer": "The assistant can make mistakes. Check important information."
+		},
+		"native": {
+			"title": "Native submit",
+			"text": "With <code>name</code> the field is sent with the form, and the attributes of the <code>form</code> (<code>action</code>, <code>method</code>, <code>enctype</code>…) reach the root. With <code>action</code> the form is a native one: the component emits <code>submit</code> and lets the browser send it, without emptying the field or holding the event (since it cannot know whether there is a handler, without <code>action</code> it is the one that holds it). Before hydration the button is always active, so that the form works without JavaScript."
+		},
+		"layout": {
+			"title": "In a LayoutChat",
+			"text": "It is the <code>composer</code> zone of <layout>LayoutChat</layout>, which anchors it at the bottom with the reading width of the messages and a padding that respects <code>env(safe-area-inset-bottom)</code>. The demo of that page uses it."
+		},
+		"ref": {
+			"title": "Clear and focus",
+			"text": "Through a <code>ref:</code> the component exposes <code>focus()</code>, which puts the focus in the field, and <code>clear()</code>, which empties it and gives it back its minimum height: to quote a message or discard a draft."
+		},
+		"theme": {
+			"title": "Customizing",
+			"text": "<code>size</code> (<code>sm</code>, <code>md</code> by default or <code>lg</code>) and <code>radius</code> (<code>lg</code> by default) change the box; their base values are in <code>ui.defaults.composer</code>, with <code>class</code> and <code>ui</code>. <code>ui</code> adds classes to <code>base</code> (the <code>form</code>), <code>field</code> (the box with a border), <code>attachments</code>, <code>input</code>, <code>toolbar</code>, <code>actions</code>, <code>submit</code> and <code>footer</code>. The texts are <code>composer.label</code>, <code>composer.send</code> and <code>composer.stop</code> of <code>ui.messages</code>, or the props <code>label</code>, <code>sendLabel</code> and <code>stopLabel</code>. Since <code>1.16</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "The <code>textarea</code> has an accessible name (<code>label</code>, or «Message») and, with <code>footer</code>, it is described by it. The icon buttons carry <code>aria-label</code>, and the send button is disabled when there is nothing to send, only after hydration. The focus ring is the one of the whole box when you write, not a double one, and the one of each button when you focus it. An <code>IME</code> never sends by mistake, and with <code>prefers-reduced-motion</code> there are no transitions. Through a <code>ref:</code> it exposes <code>focus()</code> and <code>clear()</code>.",
+			"types": "The type <code>UIComposerProps</code> is exported from <code>@meekojs/ui/runtime</code> and the recipe <code>composerTheme</code>, from <code>@meekojs/ui/theme</code>."
+		}
+	}
+}

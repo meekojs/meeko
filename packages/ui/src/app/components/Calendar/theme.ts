@@ -49,9 +49,9 @@ export const calendarTheme = defineTheme({
 			'focus-visible:z-10',
 			'not-aria-disabled:hover:bg-ui-control-hover',
 			'data-outside:text-ui-muted',
-			'data-today:border-ui-border-strong data-today:font-semibold',
+			'data-today:border-ui-border-strong',
 			// Chosen: the solid accent; inside a range, its soft tone.
-			'data-selected:border-transparent data-selected:bg-ui-accent data-selected:font-semibold data-selected:text-ui-accent-foreground',
+			'data-selected:border-transparent data-selected:bg-ui-accent data-selected:text-ui-accent-foreground',
 			'not-aria-disabled:data-selected:hover:bg-ui-accent-hover',
 			'data-in-range:bg-transparent data-in-range:text-ui-accent-text not-aria-disabled:data-in-range:hover:bg-ui-accent-soft-hover',
 			'data-range-start:rounded-e-none data-range-end:rounded-s-none',

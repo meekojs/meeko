@@ -3,8 +3,10 @@ import { test } from 'node:test'
 
 import type { LinkTargets } from '../src/health'
 
-import { repositoryUrl } from '../src/content/repository'
-import { checkLink, documentBrokenLinks, markdownLinks, repositoryLinkTargets } from '../src/health'
+import { createSourceContext, repositoryUrl, withSourceContext } from '../src/content/repository'
+import { checkLink, documentationHealthOf, documentBrokenLinks, markdownLinks, repositoryLinkTargets } from '../src/health'
+import { createOverlay } from '../src/sources/overlay'
+import { fixtureDocuments } from './support/database'
 
 /** A site with one guide, `/docs/guia` (`docs/guia.md`, anchor `uso`), and one reference page. */
 const targets: LinkTargets = {
@@ -65,25 +67,68 @@ test('checkLink checks the anchors of the reference pages and of its indexes', a
 	assert.equal(await checkLink('/docs/reference/signal#no-existe', 'docs/otra.md', own, targets), null)
 })
 
-test('the repository targets know the anchors of written and generated reference pages and of the indexes', { timeout: 120_000 }, async () => {
-	const repository = await repositoryLinkTargets()
-	const own = new Set<string>()
-	const check = (href: string) => checkLink(href, 'docs/api.md', own, repository)
-	// Written page: its headings and the generated «Tipo» and «Relacionado».
-	assert.equal(await check('/docs/reference/signal#uso'), null)
-	assert.equal(await check('/docs/reference/signal#tipo'), null)
-	assert.equal(await check('/docs/reference/signal#relacionado'), null)
-	assert.equal((await check('/docs/reference/signal#no-existe'))?.reason, 'anchor')
-	// Indexes.
-	assert.equal(await check('/docs/reference#todos-los-exports'), null)
-	assert.equal((await check('/docs/reference#no-existe'))?.reason, 'anchor')
-	assert.equal((await check('/docs/reference/exports#no-existe'))?.reason, 'anchor')
-	// A generated page: one without a written page, with its rendered sections.
-	const { apiSlugs, apiPage } = await import('../src/content/api')
-	const written = new Set((await import('../src/content/reference')).writtenPages().map((page) => page.slug))
-	const slug = (await apiSlugs()).find((candidate) => !written.has(candidate))!
-	const page = (await apiPage(slug))!
-	const first = page.toc[0]
-	if (first) assert.equal(await check(`/docs/reference/${slug}#${first.id}`), null)
-	assert.equal((await check(`/docs/reference/${slug}#no-existe`))?.reason, 'anchor')
+const documents = fixtureDocuments()
+
+test('the targets of a context know the anchors of written and generated reference pages and of the indexes', { timeout: 120_000 }, async () => {
+	await withSourceContext(createSourceContext(documents), async () => {
+		const repository = await repositoryLinkTargets()
+		const own = new Set<string>()
+		const check = (href: string) => checkLink(href, 'docs/api.md', own, repository)
+		// Written page: its headings and the generated «Tipo» and «Relacionado».
+		assert.equal(await check('/docs/reference/signal#uso'), null)
+		assert.equal(await check('/docs/reference/signal#tipo'), null)
+		assert.equal(await check('/docs/reference/signal#relacionado'), null)
+		assert.equal((await check('/docs/reference/signal#no-existe'))?.reason, 'anchor')
+		// Indexes.
+		assert.equal(await check('/docs/reference#todos-los-exports'), null)
+		assert.equal((await check('/docs/reference#no-existe'))?.reason, 'anchor')
+		assert.equal((await check('/docs/reference/exports#no-existe'))?.reason, 'anchor')
+		// A generated page: one without a written page, with its rendered sections.
+		const { apiSlugs, apiPage } = await import('../src/content/api')
+		const written = new Set((await import('../src/content/reference')).writtenPages().map((page) => page.slug))
+		const slug = (await apiSlugs()).find((candidate) => !written.has(candidate))!
+		const page = (await apiPage(slug))!
+		const first = page.toc[0]
+		if (first) assert.equal(await check(`/docs/reference/${slug}#${first.id}`), null)
+		assert.equal((await check(`/docs/reference/${slug}#no-existe`))?.reason, 'anchor')
+	})
+})
+
+test('a link to a document by its file is a link to its page of the site; other files of the repository still exist', { timeout: 120_000 }, async () => {
+	await withSourceContext(createSourceContext(documents), async () => {
+		const repository = await repositoryLinkTargets()
+		const github = (file: string) => `${repositoryUrl}/blob/main/${file}`
+		const check = (file: string) => checkLink(github(file), 'docs/doctor.md', new Set(), repository)
+		// A page of the reference has no file on GitHub: the link is its page, which must exist.
+		assert.equal(await check('docs/reference/reactivity/signal.md'), null)
+		assert.deepEqual(await check('docs/reference/reactivity/no-existe.md'), { target: '/docs/reference/no-existe', reason: 'page' })
+		assert.equal((await check('docs/no-existe.md'))?.reason, 'file')
+		assert.equal(await check('packages/meeko/package.json'), null)
+		assert.equal(await check('packages/meeko/src'), null, 'a folder of the code')
+		// The documents of the guides are linked by their URL, whatever file the link names.
+		assert.equal(await checkLink('./api.md', 'docs/doctor.md', new Set(), repository), null)
+	})
+})
+
+test('the health of the documents of a database reports nothing for a consistent set and each rule that a page breaks', { timeout: 180_000 }, async () => {
+	const clean = await documentationHealthOf(documents)
+	assert.deepEqual(clean.brokenLinks, [])
+	assert.deepEqual(
+		clean.referenceProblems.map((problem) => problem.message).filter((message) => !/explicit slug needs a written page/.test(message)),
+		[],
+		'the fixture pages follow the rules of the template',
+	)
+	assert.deepEqual([clean.checked.references, clean.checked.guides > 0], [2, true])
+	assert.ok(!clean.pendingReferences.some((entry) => entry.symbol === '@meekojs/meeko#signal'), 'a document gives its page to its entry')
+
+	const broken = createOverlay([...fixtureDocuments({ 'docs/doctor.md': `# Doctor\n\n[roto](/docs/framework#no-existe) [pagina](/docs/inexistente) [doc](${repositoryUrl}/blob/main/docs/reference/reactivity/no-existe.md)\n` })].map(([file, markdown]) => ({ file, markdown })))
+	const report = await documentationHealthOf(broken)
+	assert.deepEqual(
+		report.brokenLinks.map((link) => [link.file, link.line, link.reason]),
+		[
+			['docs/doctor.md', 3, 'anchor'],
+			['docs/doctor.md', 3, 'page'],
+			['docs/doctor.md', 3, 'page'],
+		],
+	)
 })

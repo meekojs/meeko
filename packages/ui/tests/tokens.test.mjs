@@ -115,10 +115,11 @@ test('every form control draws its border from --ui-color-control-border, not fr
 	}
 	// A neutral outline button (theme/base/button), and through it the one of <UIIconButton>.
 	assert.match(await recipe('button'), /controlBorder = \{ variant: 'outline', color: 'neutral', class: 'border-ui-border-strong /)
-	// The box of a checkbox or a radio, the track of a switch and the frame of a segmented group.
+	// The box of a checkbox or a radio and the track of a switch.
 	assert.match(await recipe('checkbox'), /const choiceBoxBorder = '[^']*border-solid border-ui-border-strong /)
 	assert.match(await recipe('switch'), /'border-\(length:--ui-border-width\) border-solid border-ui-border-strong checked:border-ui-accent aria-\[invalid=true\]:border-ui-invalid'/)
-	assert.match(await recipe('radio-group'), /const segmentTrack = '[^']*border-solid border-ui-border-strong /)
+	// A segmented group is the exception: its track is filled, not framed, and its border only keeps its size.
+	assert.match(await recipe('radio-group'), /const segmentTrack = '[^']*border-solid border-transparent bg-ui-control /)
 	// The track of a slider, in WebKit and Blink and in Firefox.
 	const slider = await recipe('slider')
 	assert.match(slider, /\[&::-webkit-slider-runnable-track\]:\[background:[^\]]*var\(--ui-border-strong\)/)
@@ -300,6 +301,13 @@ test('component sheets and components have no colour, size, time or weight outsi
 		assert.doesNotMatch(css, /(?<![\w-])\d*\.?\d+(?:px|rem|em|ms|s)\b/, `${name}: a size or a duration`)
 		assert.doesNotMatch(css, /\b(?:font-weight|line-height|opacity|letter-spacing):\s*[\d.]/, `${name}: a type or opacity value`)
 	}
+})
+
+test('no state changes the weight of a text: a heavier label is wider, and the layout would move', async () => {
+	const files = (await readdir(components, { recursive: true })).filter((name) => name.endsWith('theme.ts') || name.endsWith('.meeko'))
+	// A variant that reads a state (`aria-*`, `data-*`, `has-*`, `[&[aria-current]]`, `checked`…), not a descendant (`[&_strong]`).
+	const stateWeight = /(?:\b(?:aria|data|has|group|peer)-[^\s'"`]*|\[&\[[^\s'"`]*|\b(?:checked|open|active|hover|focus|focus-visible|focus-within|disabled|current)):font-(?:thin|light|regular|normal|medium|semibold|bold|extrabold|black|control)\b/
+	for (const name of files) assert.doesNotMatch(await readFile(new URL(name.replaceAll('\\', '/'), components), 'utf8'), stateWeight, name)
 })
 
 test('what must differ from a surface does not rest on --ui-color-control, which ui.tokens.surface also sets', async () => {

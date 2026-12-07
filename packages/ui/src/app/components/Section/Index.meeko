@@ -1,0 +1,37 @@
+<script lang="ts">
+	// <UISection>: a band of a page, as wide as its parent. The root keeps its tag in SSR and hydration (`as`) and
+	// carries the background and the vertical space; its content sits in a <div> with the width and gutter of a
+	// <UIContainer> (`containerTheme`, not a nested component, so the band is one element and one box).
+	import { computed } from '@meekojs/meeko'
+
+	import type { UISectionProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { customSurface } from '../Card/theme'
+	import { containerTheme } from '../Container/theme'
+	import { sectionTheme } from './theme'
+
+	// `width` and `gutter` have no default here: <UIContainer>'s recipe (`containerTheme`) gives them.
+	// The other attributes (`id`, `aria-*`, `data-theme`…) go to the root.
+	const { as, padding, width, gutter, variant, surface, divided, offsetHeader, class: ownClass, ui: ownUi, ...rest } = defineProps<UISectionProps>({ as: 'section', padding: 'md', variant: 'plain', divided: false, offsetHeader: false })
+
+	const theme = uiTheme('section', () => ({ class: ownClass, ui: ownUi }))
+
+	const snippets = defineSnippets<{ default: [] }>()
+
+	const tag = computed(() => as)
+	const classes = computed(() => sectionTheme({ padding, variant, divided, offsetHeader }))
+</script>
+
+<template>
+	<component
+		is="tag.value"
+		bind:class="classes.value.base({ class: [surface ? customSurface : undefined, theme.ui.base, theme.class] })"
+		bind:style="surface ? '--ui-surface-source: ' + surface : undefined"
+		bind="rest"
+	>
+		<div bind:class="classes.value.container({ class: [containerTheme({ size: width, gutter }), theme.ui.container] })">
+			<render snippet="snippets.default" />
+		</div>
+	</component>
+</template>

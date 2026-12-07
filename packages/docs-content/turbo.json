@@ -3,14 +3,13 @@
 	"tasks": {
 		"test": {
 			// Repository files the tests read outside this package and its dependencies' builds:
-			// the documentation; the navigation of the UI and i18n sites (sources); the components,
+			// the navigation of the UI and i18n sites (sources); the components,
 			// manifest and tsconfig of @meekojs/ui and the prop translations of apps/ui (ui-props);
 			// the TextMate grammar of the extension (code highlighting); and the files that the
 			// documentation links to, whose existence the link checks read.
 			// tests/turbo-inputs.test.ts fails when the link check reads a file these inputs miss.
 			"inputs": [
 				"$TURBO_DEFAULT$",
-				"$TURBO_ROOT$/docs/**",
 				"$TURBO_ROOT$/apps/i18n/app/utils/navigation.ts",
 				"$TURBO_ROOT$/apps/ui/app/utils/navigation.ts",
 				"$TURBO_ROOT$/apps/ui/translations/**",

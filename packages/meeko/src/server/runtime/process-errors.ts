@@ -109,6 +109,8 @@ interface AppProcessErrors {
 	readonly policy: ProcessErrorPolicy | false | undefined
 	/** The application's own observer (`onError` of `server/runtime.ts`), if any. */
 	readonly observer: ServerErrorObserver | undefined
+	/** The monitoring reporter of `MEEKO_MONITORING_URL`, which observes besides the observer. */
+	readonly monitor: ServerErrorObserver | undefined
 }
 
 const applications = shared.applications
@@ -131,8 +133,8 @@ function checkedPolicy(policy: unknown): ProcessErrorPolicy | false | undefined 
 }
 
 /** Records the policy and the observer of an application created by `createServerApp`. */
-export function registerProcessErrors(app: object, policy: unknown, observer: ServerErrorObserver | undefined): void {
-	applications.set(app, { policy: checkedPolicy(policy), observer })
+export function registerProcessErrors(app: object, policy: unknown, observer: ServerErrorObserver | undefined, monitor?: ServerErrorObserver): void {
+	applications.set(app, { policy: checkedPolicy(policy), observer, monitor })
 }
 
 /** What the runtime prints for these failures: the full error. */
@@ -147,7 +149,17 @@ const consoleObserver: ServerErrorObserver = (error, requestId, info) => {
 
 /** The observer of an application's process failures: its own `onError`, or else the console. */
 export function processErrorObserver(app: object | undefined): ServerErrorObserver {
-	return (app && applications.get(app)?.observer) || consoleObserver
+	const registered = app ? applications.get(app) : undefined
+	const observer = registered?.observer || consoleObserver
+	const monitor = registered?.monitor
+	if (!monitor) return observer
+	return (error, requestId, info) => {
+		try {
+			observer(error, requestId, info)
+		} finally {
+			monitor(error, requestId, info)
+		}
+	}
 }
 
 type ProcessHost = 'node' | 'deno' | 'worker'
@@ -313,7 +325,7 @@ function installProcessErrorHandlers(settings: InstallSettings): () => void {
  * const server = Bun.serve({ port: 3000, ...createBunServer(app) });
  * handleProcessErrors(app, { close: async () => { await server.stop(); await app.close(); } });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#errores
+ * @see https://meekojs.com/docs/framework#errores
  */
 export function handleProcessErrors(app: ServerApp, options: ProcessErrorOptions = {}): () => void {
 	const shutdownTimeout = options.shutdownTimeout ?? 15_000

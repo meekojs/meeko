@@ -23,7 +23,7 @@ import { requireSetup, rpcEndpoint } from './engine'
  * const manifest = { version: 1, api: [], rpc: [{ id: "users.rename", pathname: "/_meeko/rpc/users/rename" }] } as const;
  * export const useRpcMutation = createUseRpcMutation<RpcContract>(manifest, createBrowserClientOptions());
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#mutaciones
+ * @see https://meekojs.com/docs/framework#mutaciones
  */
 export function createUseRpcMutation<Contract extends Record<string, RpcOperation>>(manifest: Pick<PublicServerManifest, 'rpc'>, options: ClientOptions = {}): UseRpcMutation<Contract> {
 	const useRpcMutation = (procedure: string, mutationOptions?: MutationOptions): RpcMutation<unknown, unknown> => {

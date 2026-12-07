@@ -262,7 +262,7 @@ async function discoverSource(sourceRoot: string): Promise<RouteMiddlewareDiscov
  * const { global, named } = await discoverRouteMiddleware(process.cwd());
  * console.log(global.length, Object.keys(named)); // 1 ["auth", "admin/role"]
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#middleware-de-rutas-y-servidor
+ * @see https://meekojs.com/docs/framework#middleware-de-rutas-y-servidor
  */
 export async function discoverRouteMiddleware(projectRoot: string, options: RouteMiddlewareDiscoveryOptions = {}): Promise<RouteMiddlewareDiscovery> {
 	const root = resolve(projectRoot)

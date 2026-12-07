@@ -190,7 +190,7 @@ export interface UISidebarSnippets {
  * oculta (`"offcanvas"`); su estado es el modelo `collapsed` (`model:collapsed`). Bajo el punto de ruptura `sidebar`
  * el panel se sustituye por una barra con el botón de un `<UIDrawer>` que lo lleva (modelo `open`). Con `persist`
  * guarda el estado en una cookie, que el servidor puede leer para pintarlo bien desde el primer byte; con `shortcut`,
- * `Ctrl`/`Cmd` + `B` lo pliega. Colócala en una fila (`flex`, o la zona `sidebar` de `<UILayoutDefault>`): su ancho es lo
+ * `Ctrl`/`Cmd` + `B` lo pliega. Colócala en una fila (`flex`, o la zona `sidebar` de `<UILayoutDefault>` o de `<UILayoutDashboard>`): su ancho es lo
  * que cambia. `ui` añade clases a sus slots: `base`, `panel`, `header`, `toggle`, `body`, `nav`, `group`, `groupTitle`,
  * `list`, `item`, `link`, `icon`, `initial`, `label`, `badge`, `action`, `footer` y `bar` y, desde 1.16.0, a los del
  * submenú: `submenu` (el `<details>`), `summary`, `chevron`, `sublist`, `flyout` (el panel flotante de la barra plegada)

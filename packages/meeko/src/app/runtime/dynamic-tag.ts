@@ -40,7 +40,7 @@ type ForbiddenTagName = Words<typeof forbiddenTagNames>
  * </script>
  * <template><component is="props.as" bind:title="props.label" /></template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#etiquetas-html-en-component-is
+ * @see https://meekojs.com/docs/api#etiquetas-html-en-component-is
  */
 export type TagName = Exclude<HtmlTagName, ForbiddenTagName>
 
@@ -70,7 +70,7 @@ export type VoidTagName = 'area' | 'br' | 'col' | 'hr' | 'img' | 'input' | 'sour
  * </script>
  * <template><component is="props.href ? 'a' : 'button'" bind="state.value" bind:href="props.href">Abrir</component></template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#atributos-en-bloque-con-bind
+ * @see https://meekojs.com/docs/api#atributos-en-bloque-con-bind
  */
 export type ElementAttributes<Tag extends string = TagName> = { readonly [Name in AttributeNameOf<Tag>]?: AttributeValueOf<Tag, Name> }
 

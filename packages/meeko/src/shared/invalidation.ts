@@ -200,7 +200,7 @@ function schedule(keys: Set<string> | true): Promise<void> {
  * feed.on("changed", ({ id }) => invalidate("orders", `orders.${id}`));
  * </script>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-api.md#claves-de-datos-e-invalidación
+ * @see https://meekojs.com/docs/framework-api#claves-de-datos-e-invalidación
  */
 export function invalidate(...keys: DataKey[]): Promise<void> {
 	if (keys.length === 0) throw new TypeError('invalidate() needs at least one data key, such as invalidate("orders"); useRoute().refresh() reloads all the data of the current route')

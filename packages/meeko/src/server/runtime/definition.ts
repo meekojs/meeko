@@ -127,7 +127,7 @@ export interface ServerServicesContext<Env = unknown> {
  *   },
  * }));
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-composable.md
+ * @see https://meekojs.com/docs/framework-auth-composable
  */
 export interface ServerAuthOptions<Services = unknown, Env = unknown, User extends AuthUserResult = AuthUserResult> {
 	/**
@@ -192,13 +192,13 @@ export interface ServerAuthOptions<Services = unknown, Env = unknown, User exten
  *   onError: (error, requestId) => console.error("request failed", requestId, error),
  * };
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#runtime-de-servidor
+ * @see https://meekojs.com/docs/framework#runtime-de-servidor
  */
 export interface ServerRuntime<Services = unknown, Env = unknown, User extends AuthUserResult = AuthUserResult> {
 	/**
 	 * Gestor de sesiones. En producción necesita un store persistente. Desde `1.2` es opcional: sin
 	 * él, Meeko usa memoria en desarrollo y, en producción, Redis con `MEEKO_REDIS_URL` (véase
-	 * [Autenticación](https://github.com/meekojs/meeko/blob/main/docs/framework.md#autenticación)).
+	 * [Autenticación](https://meekojs.com/docs/framework#autenticación)).
 	 *
 	 * Desde `1.10`, `false` desactiva las sesiones de Meeko, para una aplicación que autentica con su
 	 * propio proveedor (cookies propias, un token): producción arranca sin Redis, `context.session`
@@ -309,7 +309,7 @@ export type ServerRuntimeDefinition<Env = Readonly<Record<string, string | undef
  *   return services.db.connected;
  * }
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#tipos-de-los-servicios
+ * @see https://meekojs.com/docs/framework#tipos-de-los-servicios
  */
 export type ServerRuntimeServices<Definition> = Definition extends (...args: never[]) => infer Result ? (Awaited<Result> extends { readonly services?: infer Services } ? ServicesValue<Exclude<Services, undefined>> : unknown) : unknown
 
@@ -332,7 +332,7 @@ type ServicesValue<Services> = Services extends (...args: never[]) => infer Valu
  *   interface GeneratedServices { readonly services: { readonly db: Database } }
  * }
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#tipos-de-los-servicios
+ * @see https://meekojs.com/docs/framework#tipos-de-los-servicios
  */
 // Empty on purpose: the generated declarations add `services` through module augmentation.
 export interface GeneratedServices {}
@@ -352,7 +352,7 @@ export interface GeneratedServices {}
  *   return services.db.users.count();
  * }
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#tipos-de-los-servicios
+ * @see https://meekojs.com/docs/framework#tipos-de-los-servicios
  */
 export type AppServices = GeneratedServices extends { readonly services: infer Services } ? Services : unknown
 
@@ -389,7 +389,7 @@ export type ContextServices<TServices> = 0 extends 1 & TServices ? TServices : u
  *   };
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#runtime-de-servidor
+ * @see https://meekojs.com/docs/framework#runtime-de-servidor
  */
 export function defineServerRuntime<Env = Readonly<Record<string, string | undefined>>, Services = unknown, User extends AuthUserResult = AuthUserResult>(factory: ServerRuntimeDefinition<Env, Services, User>): ServerRuntimeDefinition<Env, Services> {
 	if (typeof factory !== 'function') throw new TypeError('defineServerRuntime requires a factory function')

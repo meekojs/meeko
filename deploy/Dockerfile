@@ -13,9 +13,10 @@
 # - web: la salida de `meeko build` (.meeko/output/node) con las dependencias de producción de su app
 #   (`pnpm deploy --prod`), sin el resto del monorepo. El render de la documentación no está aquí: las
 #   webs leen el snapshot de PostgreSQL.
-# - content: el monorepo completo (docs/, el código de los paquetes para el JSDoc, la taxonomía y las
-#   dependencias de desarrollo, Vite y TypeScript incluidos), porque `docs:import` y `docs:sync`
-#   renderizan desde esos archivos con Vite. Es una imagen de una sola ejecución.
+# - content: el monorepo completo (el código de los paquetes para el JSDoc, el catálogo, la taxonomía
+#   y las dependencias de desarrollo, Vite y TypeScript incluidos), porque `docs:sync` renderiza los
+#   documentos de la base con esos archivos, y `docs:agent` los lee para mantenerlos. Es una imagen de
+#   una sola ejecución.
 # - dashboard: content más el build del dashboard. Sus trabajos de importación, publicación, salud y
 #   vista previa son procesos hijo que cargan meeko-docs-content con Vite sobre el mismo árbol.
 
@@ -35,8 +36,12 @@ WORKDIR /repo
 COPY package.json ./
 RUN corepack enable && corepack prepare --activate && pnpm --version
 COPY . .
+# `permissions.tsdown.skills` de pnpm-workspace.yaml enlaza la skill de tsdown en .claude/skills, y
+# pnpm install falla sin esa carpeta (ERR_PNPM_NO_AGENT_SKILLS_DIR). El .dockerignore deja fuera
+# .claude, así que se crea vacía.
 RUN --mount=type=cache,id=meekojs-pnpm-store,target=/pnpm/store \
-	pnpm install --frozen-lockfile --store-dir /pnpm/store
+	mkdir -p .claude/skills \
+	&& pnpm install --frozen-lockfile --store-dir /pnpm/store
 # El núcleo, UI, i18n, icon y la base documental, en orden topológico. Cada módulo que carga una app
 # debe estar aquí: `meeko build` lo lee de su dist (scripts/deploy-dockerfile.test.mjs lo comprueba).
 RUN pnpm -r --filter @meekojs/meeko --filter @meekojs/ui --filter @meekojs/i18n --filter @meekojs/icon --filter meeko-docs run build
@@ -75,7 +80,7 @@ EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \
 	CMD ["node", "-e", "fetch('http://127.0.0.1:3000/healthz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
 # `meeko start` en forma exec: el shim de pnpm hace `exec node`, así que Node es el PID 1, recibe el
-# SIGTERM de Coolify y cierra las conexiones en curso antes de salir.
+# SIGTERM de Docker y cierra las conexiones en curso antes de salir.
 CMD ["node_modules/.bin/meeko", "start", "."]
 
 # ---------------------------------------------------------------------------------------------------

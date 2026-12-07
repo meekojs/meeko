@@ -89,13 +89,9 @@
 
 	onMounted(() => {
 		ready.value = true
-		// What was typed before hydration is the number, as if it were typed now; otherwise the effect below would take the
-		// model, which does not know it, for the truth and clear the field.
-		const typedBefore = input.value
-		if (typedBefore) {
-			const adopted = numberOf(typedBefore)
-			if (adopted !== (untrack(() => control.value.value.value) ?? null)) control.value.value.value = adopted
-		}
+		// What was typed before hydration is the number: the model takes it, as if it were typed now. A partial entry reads as NaN and stays.
+		const early = input.value?.valueAsNumber
+		if (early !== undefined && !Number.isNaN(early) && written(early) !== initial) control.value.value.value = early
 		return effect(() => {
 			const element = input.value
 			const next = control.value.value.value

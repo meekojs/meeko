@@ -29,7 +29,7 @@ export const navigationTreeTheme = defineTheme({
 		link: [
 			'flex items-center gap-2 rounded-sm px-2 py-1 text-md leading-normal text-inherit no-underline decoration-current',
 			'hover:bg-ui-hover hover:text-ui-foreground',
-			'[&[aria-current]]:bg-ui-accent-soft [&[aria-current]]:font-medium [&[aria-current]]:text-ui-accent-text',
+			'[&[aria-current]]:bg-ui-accent-soft [&[aria-current]]:text-ui-accent-text',
 			'transition-[background-color,color] duration-(--ui-duration-fast) ease-[ease]',
 			still,
 			focusRingInset,

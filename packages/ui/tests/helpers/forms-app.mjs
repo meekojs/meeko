@@ -76,7 +76,7 @@ const sent = signal('')
 <UINumberInput aria-label="Cantidad" name="quantity" model="quantity" />
 <output id="values">{values()}</output>
 <output id="capped">{capped.value}</output>
-<output id="quantity">{String(quantity.value)}</output>
+<output id="quantity-value">{String(quantity.value)}</output>
 <button id="send" type="submit">Enviar</button>
 <button id="reset" type="button" on:click="() => { text.value = 'desde código'; accepted.value = false; volume.value = 2; period.value = 'day' }">Cambiar</button>
 <output id="sent">{sent.value}</output>

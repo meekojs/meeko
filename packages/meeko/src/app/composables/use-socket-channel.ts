@@ -21,7 +21,7 @@ import { useSocketClient } from './use-socket-client'
  * export const useSocket = <K extends keyof typeof socketContracts & string>(name: K, options?: SocketRegistryOptions) =>
  *   useSocketChannel(socketContracts, name, options);
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#websocket
+ * @see https://meekojs.com/docs/framework#websocket
  */
 export function useSocketChannel<C extends Record<string, SocketContract>, K extends keyof C & string>(contracts: C, name: K, options: SocketRegistryOptions = {}): SocketClient<C[K]> {
 	const contract = contracts[name]

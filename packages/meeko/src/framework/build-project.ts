@@ -107,7 +107,7 @@ export interface BuildProjectResult {
  * const result = await buildProject(process.cwd(), { adapter: "cloudflare" });
  * // result.output: <proyecto>/.meeko/output/cloudflare
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#build-despliegue-y-verificación
+ * @see https://meekojs.com/docs/framework#build-despliegue-y-verificación
  */
 export async function buildProject(projectRoot: string, options: BuildProjectOptions = {}): Promise<BuildProjectResult> {
 	const root = resolve(projectRoot)

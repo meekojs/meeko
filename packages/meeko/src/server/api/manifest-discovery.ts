@@ -64,7 +64,7 @@ function rpcEndpoint(directory: string, file: string): RpcEndpoint {
  * const manifest = await discoverServerManifest(process.cwd());
  * console.log(manifest.api.map((endpoint) => `${endpoint.method} ${endpoint.pathname}`));
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#api-y-rpc
+ * @see https://meekojs.com/docs/framework#api-y-rpc
  */
 export async function discoverServerManifest(projectRoot: string): Promise<ServerManifest> {
 	const root = resolve(projectRoot)

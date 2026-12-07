@@ -17,7 +17,7 @@ type SchemaMap = Readonly<Record<string, Schema>>
  *
  * type Chat = SocketChannelDefinition<{ message: Schema<{ text: string }> }, { message: Schema<{ text: string }> }>;
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#websocket
+ * @see https://meekojs.com/docs/framework#websocket
  */
 export interface SocketChannelDefinition<C extends SchemaMap, S extends SchemaMap, TServices = unknown> {
 	/** Schemas de los eventos que envía el cliente; deben venir de `shared/`. */
@@ -56,7 +56,7 @@ export interface SocketChannelDefinition<C extends SchemaMap, S extends SchemaMa
  *   handlers: { message: async ({ payload, emit }) => emit("message", payload) },
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#websocket
+ * @see https://meekojs.com/docs/framework#websocket
  */
 export function defineSocketChannel<C extends SchemaMap, S extends SchemaMap, TServices = unknown>(definition: SocketChannelDefinition<C, S, TServices>): SocketChannelDefinition<C, S, TServices> {
 	return definition

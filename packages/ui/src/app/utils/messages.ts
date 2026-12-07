@@ -116,6 +116,7 @@ const spanish: UIMessages = {
 	copyButton: { copy: 'Copiar', copied: 'Copiado', failed: 'No se pudo copiar' },
 	input: { show: 'Mostrar contraseña', hide: 'Ocultar contraseña' },
 	numberInput: { decrease: 'Disminuir', increase: 'Aumentar' },
+	composer: { label: 'Mensaje', send: 'Enviar', stop: 'Detener' },
 	dateRange: {
 		label: 'Periodo',
 		from: 'Desde',
@@ -306,6 +307,7 @@ const english: UIMessages = {
 	copyButton: { copy: 'Copy', copied: 'Copied', failed: 'Could not copy' },
 	input: { show: 'Show password', hide: 'Hide password' },
 	numberInput: { decrease: 'Decrease', increase: 'Increase' },
+	composer: { label: 'Message', send: 'Send', stop: 'Stop' },
 	dateRange: {
 		label: 'Date range',
 		from: 'From',
@@ -454,6 +456,7 @@ function merge(messages: UIMessages, layer: UIMessageOverrides | undefined): UIM
 		copyButton: { ...messages.copyButton, ...layer.copyButton },
 		input: { ...messages.input, ...layer.input },
 		numberInput: { ...messages.numberInput, ...layer.numberInput },
+		composer: { ...messages.composer, ...layer.composer },
 		dateRange: { ...messages.dateRange, ...layer.dateRange },
 		resizable: { ...messages.resizable, ...layer.resizable },
 		carousel: { ...messages.carousel, ...layer.carousel },

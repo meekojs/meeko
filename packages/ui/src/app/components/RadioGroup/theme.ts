@@ -15,19 +15,28 @@ export const radioFieldset = 'm-0 min-w-0 p-0 [border:0] font-sans text-ui-foreg
 export const radioLegend = 'mb-2 p-0 text-sm/[inherit] font-medium'
 
 /**
- * The track of a segmented control: a framed row whose segments are the labels. The inputs are unseen, so the frame
- * takes the invalid border of the controls when one of them is `aria-invalid`.
+ * The track of a segmented control: a filled row whose segments are the labels. Its border
+ * is transparent: it keeps the height of a control of its size and draws the frame under forced colors. The inputs are
+ * unseen, so the border takes the invalid color of the controls when one of them is `aria-invalid`.
  */
-export const segmentTrack = 'gap-0.5 rounded-lg border-(length:--ui-border-width) border-solid border-ui-border-strong bg-ui-control p-0.5 has-aria-invalid:border-ui-invalid'
+export const segmentTrack = 'gap-0.5 rounded-lg border-(length:--ui-border-width) border-solid border-transparent bg-ui-control p-0.5 has-aria-invalid:border-ui-invalid'
 
-/** A segment: the label of a radio, filled when checked. Its height and its text come from its size. */
+/**
+ * What a segment is whatever marks it as chosen (a checked radio, the current link): muted text on the track, and the
+ * radius of the track, which it inherits so that a track with another radius keeps its segments in shape.
+ */
+export const segmentShape = 'rounded-[inherit] text-ui-muted transition-[background-color,color,box-shadow] duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none motion-reduce:duration-0'
+
+/** A segment: the label of a radio, with the weight of a control and raised when checked. Its height and its text come from its size. */
 export const segment = [
-	'relative rounded-md',
-	'transition-[background-color,color] duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none motion-reduce:duration-0',
-	'[&:hover:not(:has(:disabled,:checked))]:bg-ui-control-hover has-checked:bg-ui-accent-soft has-checked:font-semibold has-checked:text-ui-accent-text',
-	// Its fill is next to the track in lightness: a frame of the strong border (3:1 on the surface) tells the checked
-	// segment by more than color and weight, and an outline does it under forced colors, which drop the shadow.
-	'has-checked:shadow-[inset_0_0_0_var(--ui-border-width)_var(--ui-border-strong)]',
+	'relative font-control',
+	segmentShape,
+	'[&:hover:not(:has(:disabled,:checked))]:text-ui-foreground',
+	// Checked, it is raised from the track: the surface, the text at full strength, a frame of the strong border (3:1 on the track) and a short shadow. Its
+	// weight never changes (a heavier label would move its neighbours). The classes are written whole, here and in
+	// <UINavigationTabs>: Tailwind reads the source and would not see one built from its state. Under forced colors,
+	// which drop the fill and the shadow, an outline tells it.
+	'has-checked:bg-ui-surface has-checked:text-ui-foreground has-checked:[box-shadow:var(--ui-shadow-sm),inset_0_0_0_var(--ui-border-width)_var(--ui-border-strong)]',
 	'forced-colors:has-checked:outline-(length:--ui-border-width) forced-colors:has-checked:outline-solid forced-colors:has-checked:-outline-offset-(--ui-border-width)',
 	// The line of `focusRing` (theme/base/focus.ts), on the label that holds the focused input, without the halo: the
 	// segments are side by side and a halo would cover the next one.

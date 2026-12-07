@@ -93,7 +93,7 @@ export interface PageLoadContext<P extends PageSchema | undefined, S extends Pag
  *   return render === "ssr" || render === "prerender";
  * }
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#modos-de-render
+ * @see https://meekojs.com/docs/framework#modos-de-render
  */
 export type PageRender = 'ssr' | 'stream' | 'prerender' | 'client'
 
@@ -112,7 +112,7 @@ export type PageRender = 'ssr' | 'stream' | 'prerender' | 'client'
  *   load: async ({ url, signal }) => api.notes.list({ query: { q: url.searchParams.get("q") ?? "" }, signal }),
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#modos-de-render
+ * @see https://meekojs.com/docs/framework#modos-de-render
  */
 export interface ClientPageLoadContext<P extends PageSchema | undefined, S extends PageSchema | undefined> {
 	/** URL de destino. */
@@ -207,7 +207,7 @@ export const ERROR_PAGE_TITLE = 'Error'
  *
  * const etag = ({ params }: PageCacheContext<undefined, undefined>) => docs.versionOf(params.slug);
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#caché-de-páginas-ssr
+ * @see https://meekojs.com/docs/framework#caché-de-páginas-ssr
  */
 export interface PageCacheContext<P extends PageSchema | undefined, S extends PageSchema | undefined, C = unknown> {
 	/** URL de la petición. */
@@ -234,7 +234,7 @@ export interface PageCacheContext<P extends PageSchema | undefined, S extends Pa
  *
  * const memory: PageMemoryCache = { maxEntries: 200, maxBytes: 8 * 1024 * 1024 };
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#caché-de-páginas-ssr
+ * @see https://meekojs.com/docs/framework#caché-de-páginas-ssr
  */
 export interface PageMemoryCache {
 	/** Respuestas guardadas como máximo; al superarlo sale la menos usada. Por defecto, `1000`. */
@@ -261,7 +261,7 @@ export interface PageMemoryCache {
  *   load: ({ params }) => docs.get(params.slug),
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#caché-de-páginas-ssr
+ * @see https://meekojs.com/docs/framework#caché-de-páginas-ssr
  */
 export interface PageCache<P extends PageSchema | undefined = undefined, S extends PageSchema | undefined = undefined, C = unknown> {
 	/**
@@ -345,7 +345,7 @@ export function resolvePageCache(value: unknown, label: string): ResolvedPageCac
  *   load: ({ params }) => ({ slug: params.slug }),
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#opciones-de-ruta-con-definepage
+ * @see https://meekojs.com/docs/framework#opciones-de-ruta-con-definepage
  */
 export interface PageDefinition<P extends PageSchema | undefined, S extends PageSchema | undefined, D, C = unknown> {
 	/**
@@ -458,7 +458,7 @@ export interface PageDefinition<P extends PageSchema | undefined, S extends Page
 	 * @throws {TypeError} En `definePage`, si no es booleano, se declara sin `render: "stream"` o junto a
 	 * `cache`.
 	 * @since 1.15.0
-	 * @see https://github.com/meekojs/meeko/blob/main/docs/routing-data-reference.md#enviar-el-head-antes-del-loader-earlyhead
+	 * @see https://meekojs.com/docs/routing-data-reference#enviar-el-head-antes-del-loader-earlyhead
 	 */
 	readonly earlyHead?: boolean
 }
@@ -481,7 +481,7 @@ export interface PageDefinition<P extends PageSchema | undefined, S extends Page
  *   head: ({ data }) => ({ title: `${data.length} notas` }),
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#modos-de-render
+ * @see https://meekojs.com/docs/framework#modos-de-render
  */
 export interface ClientPageDefinition<P extends PageSchema | undefined, S extends PageSchema | undefined, D> {
 	/** Schema de los parámetros de la ruta. El servidor los valida antes de enviar los layouts; una entrada inválida responde `400`. */
@@ -646,7 +646,7 @@ type DefinedMode<P extends PageSchema | undefined, S extends PageSchema | undefi
  * </script>
  * <template><h1>{props.data.id}</h1></template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#opciones-de-ruta-con-definepage
+ * @see https://meekojs.com/docs/framework#opciones-de-ruta-con-definepage
  */
 export function definePage<const P extends PageSchema | undefined = undefined, const S extends PageSchema | undefined = undefined, D = unknown, C = unknown, const T extends WrittenOptions | TypeArgumentsNotWritten = TypeArgumentsNotWritten>(definition: T & AnyPageDefinition<P, S, D, C> & ExactLayoutProps<T>): DefinedPage<P, S, D, C, T>
 /**

@@ -36,6 +36,7 @@ import { BrowserHead, provideHead, withHeadLevel } from './head'
 import { withIdRoot } from './ids'
 import { browserLayoutWriter, createLayoutSlot, resolveLayoutProps, withLayoutWriter } from './layout'
 import { mountBatch } from './lifecycle'
+import { monitoringObserver } from './monitoring'
 import { activateAppNavigation } from './navigate'
 import { fixedRoute, liveRoute, provideNavigation, provideRoute, routeIsActive, routeSnapshot } from './navigation'
 import { reactiveProps } from './props'
@@ -428,7 +429,7 @@ async function createTree(chain: readonly string[], props: Record<string, unknow
  *   loadPage: async (file) => await pages[file]!() as ClientComponent,
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#routing-layouts-y-ssr
+ * @see https://meekojs.com/docs/framework#routing-layouts-y-ssr
  */
 export async function mountClientApp(options: ClientAppOptions): Promise<ClientApp> {
 	const browser = options.browser ?? window
@@ -493,16 +494,24 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	}
 	const pluginObserver: ComponentErrorHandler | undefined = plugins.errorHandlers.length ? (error, source) => notifyPluginErrorHandlers(plugins.errorHandlers, error, { side: 'client', source }) : undefined
 	const hostObserver = options.onError
+	// With monitoring on, the page's errors also go to the server, like a plugin's `app.onError`.
+	const monitor = monitoringObserver(browser, !hostObserver && !pluginObserver)
+	const observers = [hostObserver, pluginObserver, monitor].filter((observer): observer is ComponentErrorHandler => observer !== undefined)
 	const applicationObserver: ComponentErrorHandler | undefined =
-		hostObserver && pluginObserver
+		observers.length > 1
 			? (error, source) => {
-					try {
-						hostObserver(error, source)
-					} finally {
-						pluginObserver(error, source)
+					// Each observer runs even when an earlier one throws; the first failure is rethrown.
+					let failure: { readonly error: unknown } | undefined
+					for (const observer of observers) {
+						try {
+							observer(error, source)
+						} catch (observerError) {
+							failure ??= { error: observerError }
+						}
 					}
+					if (failure) throw failure.error
 				}
-			: (hostObserver ?? pluginObserver)
+			: observers[0]
 	const errorChannel = createAppErrorChannel(applicationObserver)
 	// What the host's navigation observer receives is not reported again if it escapes to `window`.
 	const observeNavigationError =

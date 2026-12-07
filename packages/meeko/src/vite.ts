@@ -133,7 +133,7 @@ function autoimportedSpecifiers(prefix: string): Map<string, string[]> {
  *   plugins: [meeko()],
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#herramientas
+ * @see https://meekojs.com/docs/api#herramientas
  */
 export function meeko(options: { /** @internal La CLI ya generó las declaraciones de los componentes de la aplicación. */ readonly appTypesPrepared?: boolean } = {}): Plugin {
 	let appTypesPrepared = options.appTypesPrepared ?? false

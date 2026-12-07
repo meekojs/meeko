@@ -1,0 +1,38 @@
+{
+	"as": {
+		"es": "Etiqueta de la banda: `section`, `div`, `article`, `aside`, `header` o `footer`; `\"section\"` por defecto.",
+		"en": "Tag of the band: `section`, `div`, `article`, `aside`, `header` or `footer`; `\"section\"` by default."
+	},
+	"padding": {
+		"es": "Relleno vertical, simétrico y adaptable (menor en pantallas estrechas): `none`, `sm`, `md`, `lg` o `xl`; `\"md\"` por defecto.",
+		"en": "Vertical padding, symmetric and responsive (smaller on narrow screens): `none`, `sm`, `md`, `lg` or `xl`; `\"md\"` by default."
+	},
+	"width": {
+		"es": "Ancho máximo del contenido, como en `<UIContainer>`; `\"xl\"` por defecto.",
+		"en": "Maximum width of the content, as in `<UIContainer>`; `\"xl\"` by default."
+	},
+	"gutter": {
+		"es": "Margen lateral del contenido, como en `<UIContainer>`; `\"md\"` por defecto.",
+		"en": "Side margin of the content, as in `<UIContainer>`; `\"md\"` by default."
+	},
+	"variant": {
+		"es": "Fondo de la banda: `plain` no pinta, `muted` es la superficie tenue y `accent` un sólido del color principal; `\"plain\"` por defecto. Sus colores y los de su contenido son los de la superficie.",
+		"en": "Background of the band: `plain` paints nothing, `muted` is the quiet surface and `accent` a solid of the primary color; `\"plain\"` by default. Its colors and those of its content are the surface's."
+	},
+	"surface": {
+		"es": "Superficie de un color cualquiera (un color CSS: `#0f172a`, `oklch(…)`, `var(--marca)`), como en `<UIHeader>`: la banda es un sólido de ese color, con el texto que más contraste le da. Gana a `variant`. Va en `--ui-surface-source`, con la clase `ui-surface`.",
+		"en": "Surface of any color (a CSS color: `#0f172a`, `oklch(…)`, `var(--brand)`), as in `<UIHeader>`: the band is a solid of that color, with the text that contrasts most with it. It wins over `variant`. It goes in `--ui-surface-source`, with the class `ui-surface`."
+	},
+	"divided": {
+		"es": "Una línea superior con el color de borde de UI, para separar bandas del mismo fondo; `false` por defecto.",
+		"en": "A top line in the UI border color, to separate bands of the same background; `false` by default."
+	},
+	"offsetHeader": {
+		"es": "Suma `--ui-header-height` al relleno superior: para la primera banda bajo una cabecera transparente (`overlay` de `<UILayoutLanding>`). Sirve también con `padding=\"none\"`; `false` por defecto.",
+		"en": "Adds `--ui-header-height` to the top padding: for the first band under a transparent header (`overlay` of `<UILayoutLanding>`). It also works with `padding=\"none\"`; `false` by default."
+	},
+	"class": {
+		"es": "Clases adicionales de la banda; equivale a `ui.base`.",
+		"en": "Additional classes of the band; the same as `ui.base`."
+	}
+}

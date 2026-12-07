@@ -7,10 +7,10 @@ import { test } from 'node:test'
 import type { JobKind } from '../shared/schemas/dashboard'
 
 import { allowedHost, hostName } from '../server/dashboard/host'
-import { JobRunner, resultMarker } from '../server/dashboard/jobs'
+import { agentTimeoutMs, JobRunner, resultMarker, slotOf } from '../server/dashboard/jobs'
 
 /** A runner whose jobs run `code` in `node -e`, with the job's kind in `process.argv[1]`. */
-function runner(code: string, options: { readonly timeoutMs?: number; readonly maxLines?: number } = {}) {
+function runner(code: string, options: { readonly timeoutMs?: number; readonly agentTimeoutMs?: number; readonly maxLines?: number } = {}) {
 	const seen: { kind: JobKind; env: Record<string, string> }[] = []
 	const jobs = new JobRunner({
 		script: 'unused',
@@ -46,6 +46,39 @@ test('a job keeps its output and its result, and an import and a publication nev
 	assert.equal(health?.summary, 'done health')
 	assert.equal(seen[0]?.env.NODE_OPTIONS, '--max-old-space-size=8192')
 	assert.equal(seen[0]?.env.DATABASE_URL, 'postgresql://example/db')
+	await jobs.close()
+})
+
+test('a run of the agent has its own slot, passes dry run to the child and is refused while another runs', async () => {
+	const { jobs, seen } = runner(`setTimeout(() => console.log(${JSON.stringify(resultMarker)} + JSON.stringify({ summary: 'agent ' + (process.env.DASHBOARD_AGENT_DRY_RUN ?? 'live') })), 150)`)
+	jobs.start({ kind: 'import' })
+	// Neither an import nor a health check holds the agent, and the agent holds neither of them.
+	const agent = jobs.start({ kind: 'agent', dryRun: true })
+	assert.deepEqual([agent.kind, agent.status], ['agent', 'running'])
+	assert.equal(jobs.start({ kind: 'health' }).kind, 'health')
+	assert.throws(
+		() => jobs.start({ kind: 'agent' }),
+		(error: Error & { code?: string; status?: number }) => error.code === 'AGENT_RUNNING' && error.status === 409,
+	)
+	await Promise.all([jobs.settled('import'), jobs.settled('health'), jobs.settled('agent')])
+	assert.equal(jobs.status().agent?.summary, 'agent 1')
+	assert.equal(jobs.status().content?.kind, 'import')
+	assert.equal(seen.find((entry) => entry.kind === 'agent')?.env.DASHBOARD_AGENT_DRY_RUN, '1')
+	// A run that is not a dry run never inherits the flag of the previous one.
+	jobs.start({ kind: 'agent' })
+	await jobs.settled('agent')
+	assert.equal(jobs.status().agent?.summary, 'agent live')
+	await jobs.close()
+})
+
+test('the agent has a timeout of its own, longer than the one of the other jobs', async () => {
+	assert.deepEqual([slotOf('agent'), slotOf('health'), slotOf('import'), slotOf('publish')], ['agent', 'health', 'content', 'content'])
+	assert.ok(agentTimeoutMs > 600_000, 'a run of the agent converses for tens of minutes')
+	const { jobs } = runner('setTimeout(() => {}, 60_000)', { timeoutMs: 60_000, agentTimeoutMs: 200 })
+	jobs.start({ kind: 'agent' })
+	await jobs.settled('agent')
+	assert.equal(jobs.status().agent?.status, 'failed')
+	assert.match(jobs.status().agent?.output.at(-1) ?? '', /Timed out/)
 	await jobs.close()
 })
 

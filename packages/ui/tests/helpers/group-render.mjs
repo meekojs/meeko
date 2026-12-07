@@ -25,8 +25,11 @@ export async function renderGroup(context, components, template, { defaults, scr
 			.replace(/from ["'](\.[^"']*)["']/g, (_, specifier) => relink(specifier, file))
 		await writeFile(`${directory}/${file}.ts`, code)
 	}
-	for (const name of new Set(['Icon', ...components])) {
+	// The internal components that a component imports (`internal/MenuButton.meeko`) are compiled beside it.
+	const names = new Set(['Icon', ...components])
+	for (const name of names) {
 		const source = await readComponent(name)
+		for (const [, internal] of source.matchAll(/from '(?:\.\.?\/)+internal\/(\w+)\.meeko'/g)) names.add(internal)
 		// useId is an auto-import of the app; this compilation has no app, so it imports it.
 		await write(name, source.includes('useId') && !/import \{[^}]*useId/.test(source) ? source.replace(/(<script[^>]*>)/, '$1\nimport { useId } from "@meekojs/meeko"') : source)
 	}

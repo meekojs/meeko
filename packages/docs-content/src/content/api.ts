@@ -15,7 +15,7 @@ import { apiGroups, groupHref, referenceHref } from './api-groups'
 import { catalog } from './catalog'
 import { blockLanguage, createTokenizer } from './highlight'
 import { codeBlockHtml, documentHeadings, escapeHtml, localizedAnchor, renderFragment, renderInline, rewriteHref } from './markdown'
-import { currentLocale, githubUrl, packageFolder, readRepositoryFile, repositoryRoot, repositoryUrl, sitePath, sourceCache } from './repository'
+import { currentLocale, githubUrl, packageFolder, readRepositoryFile, repositoryRoot, repositoryUrl, siteOrigin, sitePath, sourceCache } from './repository'
 
 /*
  * The API reference, generated from the sources of `@meekojs/meeko`. For each export of each
@@ -985,8 +985,8 @@ function builtinModel(entry: BuiltinEntry, target: Target, docs: SourceDocs): Sy
 		model.description = [generated.description, entry.description ?? ''].filter(Boolean).join('\n\n')
 		model.since = generated.since ?? model.since
 		model.examples = [...generated.examples, ...model.examples]
-		// The editor links to GitHub and api-builtins.ts to the document: the same page once.
-		const seeKey = (see: string): string => see.trim().replace(`${repositoryUrl}/blob/main/`, '')
+		// The editor links to the site and api-builtins.ts to the document: the same page once.
+		const seeKey = (see: string): string => siteDocument(see).replace(`${repositoryUrl}/blob/main/`, '')
 		model.see = [...new Map([...generated.see, ...model.see].map((see) => [seeKey(see), see])).values()]
 	}
 	model.membersTitle = 'Atributos'
@@ -1050,9 +1050,24 @@ function inlineType(text: string, links: ReadonlyMap<string, string>): TrustedHt
 	return trustHtml(text ? `<code>${linkTypes(escapeHtml(text), links)}</code>` : '')
 }
 
+/**
+ * A link to a guide of the site (`https://meekojs.com/docs/framework#x`, as the JSDoc of the package
+ * writes it) as the document it names (`docs/framework.md#x`), so it is a link inside the site with
+ * the title of its heading; any other text is returned as it is.
+ */
+function siteDocument(see: string): string {
+	const url = see.trim()
+	const prefix = `${siteOrigin}/docs/`
+	if (!url.startsWith(prefix)) return url
+	const hashAt = url.indexOf('#')
+	const href = url.slice(siteOrigin.length, hashAt < 0 ? undefined : hashAt)
+	const page = catalog.find((entry) => entry.href === href)
+	return page ? `${page.source}${hashAt < 0 ? '' : url.slice(hashAt)}` : url
+}
+
 /** Label of a "see also" link to a document, from its heading; its text is escaped. */
 async function seeEntry(see: string, source: string): Promise<TrustedHtml> {
-	const url = see.trim()
+	const url = siteDocument(see)
 	const documentLink = /^(?:https:\/\/github\.com\/meekojs\/meeko\/blob\/main\/)?([\w./-]+\.md)(?:#(.+))?$/.exec(url)
 	if (documentLink) {
 		const path = documentLink[1]!
@@ -1073,7 +1088,12 @@ async function seeEntry(see: string, source: string): Promise<TrustedHtml> {
 		const title = page?.label ?? sitePath(path)
 		return trustHtml(`<a href="${escapeHtml(href)}">${escapeHtml(heading ?? title)}</a>${heading ? ` <span class="api-see-source">${escapeHtml(title)}</span>` : ''}`)
 	}
-	if (/^https?:\/\/\S+$/.test(url)) return trustHtml(`<a href="${escapeHtml(url)}" rel="noopener">${escapeHtml(url.replace(/^https?:\/\//, ''))}</a>`)
+	if (/^https?:\/\/\S+$/.test(url)) {
+		// A page of the site that is not a guide (a page of the reference) is a link inside the site too.
+		const href = rewriteHref(url, source)
+		if (href !== url) return trustHtml(`<a href="${escapeHtml(href)}">${escapeHtml(href)}</a>`)
+		return trustHtml(`<a href="${escapeHtml(url)}" rel="noopener">${escapeHtml(url.replace(/^https?:\/\//, ''))}</a>`)
+	}
 	return trustHtml((await renderFragment(url, source)).replace(/^<p>|<\/p>\n?$/g, ''))
 }
 

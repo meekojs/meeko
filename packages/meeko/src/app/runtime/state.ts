@@ -48,7 +48,7 @@ function sealSignal(key: string, target: Signal<unknown>): void {
  * count.value++;
  * state.snapshot(); // { theme: "dark", count: 1 }
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#streaming-ssr-render-stream
+ * @see https://meekojs.com/docs/framework#streaming-ssr-render-stream
  */
 export class StateStore {
 	private readonly values = new Map<string, Signal<unknown>>()

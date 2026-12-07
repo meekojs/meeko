@@ -105,7 +105,7 @@ async function derive(password: Buffer, parameters: Omit<ParsedHash, 'key'>, key
  * const passwordHash = await hashPassword(input.password);
  * await db.insert(users).values({ email: input.email, passwordHash });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#autenticación
+ * @see https://meekojs.com/docs/framework#autenticación
  */
 export async function hashPassword(password: string): Promise<string> {
 	const bytes = passwordBytes(password)
@@ -147,7 +147,7 @@ export async function hashPassword(password: string): Promise<string> {
  *   },
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#autenticación
+ * @see https://meekojs.com/docs/framework#autenticación
  */
 export async function verifyPassword(password: string, hash: string): Promise<boolean> {
 	const parsed = parse(hash)
@@ -179,7 +179,7 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
  *   await db.update(users).set({ passwordHash: await hashPassword(input.password) }).where(eq(users.id, user.id));
  * }
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#autenticación
+ * @see https://meekojs.com/docs/framework#autenticación
  */
 export function needsRehash(hash: string): boolean {
 	const parsed = parse(hash)

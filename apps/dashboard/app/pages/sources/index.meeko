@@ -9,7 +9,7 @@
 
 	export const sources = await attempt(() => rpc.sources.list({}))
 	// Filters arrive in the address, such as the links of the overview: /sources?site=ui&state=edited.
-	export const initial = { site: first(search.site), kind: first(search.kind), state: first(search.state), lang: first(search.lang), q: first(search.q), removed: first(search.removed) === '1' }
+	export const initial = { site: first(search.site), kind: first(search.kind), state: first(search.state), lang: first(search.lang), q: first(search.q), removed: first(search.removed) === '1', agent: first(search.agent) === '1' }
 </script>
 
 <script lang="ts">
@@ -44,6 +44,7 @@
 	const chosen = <T extends string>(value: T | All | null): T | null => (value === 'all' ? null : value)
 	const query = signal(initial.q)
 	const includeRemoved = signal(initial.removed)
+	const agentDrafts = signal(initial.agent)
 
 	const all: readonly SourceRow[] = sources.ok ? sources.data : []
 
@@ -57,10 +58,10 @@
 
 	const rows = computed(() => {
 		const text = normalize(query.value.trim())
-		return all.filter((row) => (includeRemoved.value || row.removedAt === null) && (!chosen(site.value) || row.site === site.value) && (!chosen(kind.value) || row.kind === kind.value) && (!chosen(locale.value) || row.locale === locale.value) && (!chosen(state.value) || matches(row, chosen(state.value)!)) && (!text || normalize(`${row.title} ${row.path} ${row.file ?? ''}`).includes(text)))
+		return all.filter((row) => (includeRemoved.value || row.removedAt === null) && (!agentDrafts.value || row.agentDraft) && (!chosen(site.value) || row.site === site.value) && (!chosen(kind.value) || row.kind === kind.value) && (!chosen(locale.value) || row.locale === locale.value) && (!chosen(state.value) || matches(row, chosen(state.value)!)) && (!text || normalize(`${row.title} ${row.path} ${row.file ?? ''}`).includes(text)))
 	})
 
-	const filtered = computed(() => Boolean(chosen(site.value) || chosen(kind.value) || chosen(state.value) || chosen(locale.value) || query.value.trim() || includeRemoved.value))
+	const filtered = computed(() => Boolean(chosen(site.value) || chosen(kind.value) || chosen(state.value) || chosen(locale.value) || query.value.trim() || includeRemoved.value || agentDrafts.value))
 
 	function clear() {
 		site.value = 'all'
@@ -69,6 +70,7 @@
 		locale.value = 'all'
 		query.value = ''
 		includeRemoved.value = false
+		agentDrafts.value = false
 	}
 
 	// The address keeps the filters, so a reload or a shared link opens the same list.
@@ -78,6 +80,7 @@
 		for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value)
 		if (query.value.trim()) params.set('q', query.value.trim())
 		if (includeRemoved.value) params.set('removed', '1')
+		if (agentDrafts.value) params.set('agent', '1')
 		if (typeof window === 'undefined') return
 		const next = `${location.pathname}${params.size ? `?${params}` : ''}`
 		if (next !== `${location.pathname}${location.search}`) history.replaceState(history.state, '', next)
@@ -206,6 +209,10 @@
 					model="includeRemoved"
 					bind:label="t('sources.includeRemoved')"
 				/>
+				<UICheckbox
+					model="agentDrafts"
+					bind:label="t('sources.agentDrafts')"
+				/>
 				<UIButton
 					if:when="filtered.value"
 					variant="ghost"
@@ -243,6 +250,21 @@
 							>
 								<a bind:href="localePath('/sources/' + row.id)">{row.title}</a>
 								<code>{row.file ?? row.path}</code>
+								<DashOriginTag
+									if:when="row.state !== null && row.origin === 'repository'"
+									bind:origin="row.origin"
+								/>
+								<span
+									if:when="row.agentDraft"
+									bind:title="t('sources.agentDraftHelp')"
+								>
+									<UIBadge
+										color="primary"
+										variant="outline"
+									>
+										{t('sources.agentDraft')}
+									</UIBadge>
+								</span>
 							</span>
 							<span if:when="column.key === 'site'">{siteLabels[row.site]}</span>
 							<DashLocaleTag
