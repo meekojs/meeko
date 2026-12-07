@@ -222,71 +222,78 @@ with Tailwind Merge); `@meekojs/ui/theme` exports `mergeClasses`.
 
 #### Component catalog
 
-**Check this catalog before writing a custom component or adding an external UI dependency.** 88 components are auto-registered
-with the `UI` prefix (no imports), plus `UIMarkdownEditor` from `@meekojs/ui/editor`; "(1.15)" marks the 34 new in 1.15.
+**Check this catalog before writing a custom component or adding an external UI dependency.** 98 components are auto-registered
+with the `UI` prefix (no imports), plus `UIMarkdownEditor` from `@meekojs/ui/editor`; "(1.15)" marks the 34 new in 1.15 and "(1.16)" the 10 that are on `main` but not published yet (check the installed version before using them).
 `*` required prop, `S:` snippets, `E:` events, `model:x` two-way model. Components take `class` and `ui` (classes per slot); form
 controls also take `bind:field="form.field('x')"` (1.15). Prop types `UI<Name>Props` are in `@meekojs/ui/runtime`, recipes
 `<name>Theme` in `@meekojs/ui/theme`, defaults in `ui.defaults.<name>`.
 
 **Structure and layout**
 
-| Component                | For; key props, models, snippets, events                                                                                     |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| `UIApp`                  | Host of `useModal()`/`useToast()`, mount once: `<UIApp><MeekoOutlet /></UIApp>`                                              |
-| `UIContainer`            | Width-limited wrapper: `as`, `size`, `gutter`                                                                                |
-| `UIPage`                 | Page frame with landmarks: `layout`; S: `header`, `notices`, `bar`, `sidebar`, `aside`, `footer`                             |
-| `UILayoutDefault` (1.15) | Full-width app shell, one `<main>`: `mainId`, `skipLabel`; S: `header`, `sidebar` (zone for a `UISidebar`), `footer`         |
-| `UIPageHeader`           | Page title block: `title`, `description`, `layout`; S: `title`, `breadcrumb`, `actions`                                      |
-| `UIHeader`               | Site header: `brand`, `items`, `current`, `sticky`; S: `brand`, `nav`, `actions`, `menu`                                     |
-| `UIFooter`               | Site footer: `brand`, `description`, `groups`, `items`; S: `about`, `actions`, `legal`                                       |
-| `UISidebar` (1.15)       | App sidebar: `groups`, `current`, `collapsible`, `side`, `persist`; `model:collapsed`, `model:open`; S: `header`, `footer`   |
-| `UIResizable` (1.15)     | Resizable split panels: `panels*`, `orientation`, `storageKey`; `model:sizes`; S: `panel-<id>`, `panel`                      |
-| `UIScrollArea` (1.15)    | Scroll box with thin scrollbar: `orientation`, `maxHeight`, `label`                                                          |
-| `UIAspectRatio` (1.15)   | Fixed aspect-ratio box: `ratio` (`"16/9"`), `radius`                                                                         |
-| `UISeparator` (1.15)     | Divider with optional text: `orientation`, `label`, `decorative`                                                             |
-| `UICard`                 | Card / colored surface: `title`, `description`, `variant`, `color`, `elevation`, `surface`; S: `header`, `actions`, `footer` |
-| `UIItem` (1.15)          | Row with media, title, description, actions: `title*`, `to`/`href`, `variant`, `size`; S: `media`, `actions`                 |
-| `UIItemGroup` (1.15)     | List of `<UIItem as="li">`: `layout` (`divided`, `card`, `spaced`)                                                           |
-| `UIEmpty`                | Empty state: `title`, `description`, `layout`; S: `actions`                                                                  |
-| `UISkeleton`             | Loading placeholder: `lines`, `widths`, `label`                                                                              |
-| `UISpinner` (1.15)       | Loading ring: `size`, `color`, `label`, `decorative`                                                                         |
+| Component                | For; key props, models, snippets, events                                                                                                                                                                                              |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UIApp`                  | Host of `useModal()`/`useToast()`, mount once: `<UIApp><MeekoOutlet /></UIApp>`                                                                                                                                                       |
+| `UIContainer`            | Width-limited wrapper: `as`, `size`, `gutter`                                                                                                                                                                                         |
+| `UIPage`                 | Page frame with landmarks: `layout`; S: `header`, `notices`, `bar`, `sidebar`, `aside`, `footer`                                                                                                                                      |
+| `UILayoutDefault` (1.15) | Full-width app shell, one `<main>`: `mainId`, `skipLabel`; S: `header`, `sidebar` (zone for a `UISidebar`), `footer`                                                                                                                  |
+| `UIPageHeader`           | Page title block: `title`, `description`, `layout`; S: `title`, `breadcrumb`, `actions`                                                                                                                                               |
+| `UIHeader`               | Site header: `brand`, `items`, `current`, `sticky`; S: `brand`, `nav`, `actions`, `menu`                                                                                                                                              |
+| `UIFooter`               | Site footer: `brand`, `description`, `groups`, `items`; S: `about`, `actions`, `legal`                                                                                                                                                |
+| `UISidebar` (1.15)       | App sidebar: `groups`, `current`, `collapsible`, `side`, `persist`; `model:collapsed`, `model:open`; S: `header`, `footer`                                                                                                            |
+| `UIResizable` (1.15)     | Resizable split panels: `panels*`, `orientation`, `storageKey`; `model:sizes`; S: `panel-<id>`, `panel`                                                                                                                               |
+| `UIScrollArea` (1.15)    | Scroll box with thin scrollbar: `orientation`, `maxHeight`, `label`                                                                                                                                                                   |
+| `UIAspectRatio` (1.15)   | Fixed aspect-ratio box: `ratio` (`"16/9"`), `radius`                                                                                                                                                                                  |
+| `UISeparator` (1.15)     | Divider with optional text: `orientation`, `label`, `decorative`                                                                                                                                                                      |
+| `UICard`                 | Card / colored surface: `title`, `description`, `variant`, `color`, `elevation`, `surface`; S: `header`, `actions`, `footer`                                                                                                          |
+| `UISplitView` (1.16)     | List and detail of the chosen row over a `UICard`: `listLabel*`, `detailLabel*`, `columns`, `selected`, `loading`, `backLabel`; `model:detail`; S: `listHeader`, `list`, `detailHeader`, `detail`, `detailFooter`, `empty`, `loading` |
+| `UISectionHeader` (1.16) | Heading of a page block (`UIPageHeader` stays the single page heading): `title*`, `eyebrow`, `description`, `headingLevel`, `size`, `layout`, `align`; S: `leading`, `meta`, `actions`                                                |
+| `UIItem` (1.15)          | Row with media, title, description, actions: `title*`, `to`/`href`, `variant`, `size`; S: `media`, `actions`                                                                                                                          |
+| `UIItemGroup` (1.15)     | List of `<UIItem as="li">`: `layout` (`divided`, `card`, `spaced`)                                                                                                                                                                    |
+| `UIEmpty`                | Empty state: `title`, `description`, `layout`; S: `actions`                                                                                                                                                                           |
+| `UISkeleton`             | Loading placeholder: `lines`, `widths`, `label`                                                                                                                                                                                       |
+| `UISpinner` (1.15)       | Loading ring: `size`, `color`, `label`, `decorative`                                                                                                                                                                                  |
 
 **Actions and text**
 
-| Component              | For; key props, models, snippets, events                                                                 |
-| ---------------------- | -------------------------------------------------------------------------------------------------------- |
-| `UIButton`             | Button, or link with `to`/`href`: `variant`, `color`, `size`, `radius`, `loading`, `iconOnly`, `pressed` |
-| `UIIconButton`         | Icon-only button: `label*`, `icon`, `tooltip`, `variant`, `color`, `size`, `loading`                     |
-| `UICopyButton`         | Copy to clipboard: `value*`, `label`, `iconOnly`, `tooltip`; E: `copy`, `copyError`                      |
-| `UIButtonGroup` (1.15) | Joins buttons, inputs and menu triggers: `label`, `orientation`, `divided`                               |
-| `UIToggle` (1.15)      | Two-state button: `model:pressed`, `variant`, `color`, `iconOnly` + `ariaLabel`; E: `change`             |
-| `UIToggleGroup` (1.15) | Single/multiple toggle bar: `items*`, `type`, `model:value`, `required`, `label`; S: `item`              |
-| `UILink`               | Link, needs `to` or `href`: `variant`, `color`, `size`, `params`, `search`                               |
-| `UILinkCard`           | Whole-card link: `to`/`href`, `title*`, `description`, `variant`, `surface`                              |
-| `UIBadge`              | Badge / chip: `variant`, `color`, `radius`, `dot`                                                        |
-| `UIKbd` (1.15)         | Key or key combination: `keys`, `size`                                                                   |
-| `UIAvatar`             | Avatar with fallback: `name`, `src`, `size`, `variant`, `color`; S: `fallback`                           |
-| `UIThemeToggle`        | Light/dark/system switch (needs `theme: true`): `mode`, `themes`, `labels`, `icons`                      |
+| Component              | For; key props, models, snippets, events                                                                                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UIButton`             | Button, or link with `to`/`href`: `variant`, `color`, `size`, `radius`, `loading`, `iconOnly`, `pressed`                                                                        |
+| `UIIconButton`         | Icon-only button: `label*`, `icon`, `tooltip`, `variant`, `color`, `size`, `loading`                                                                                            |
+| `UICopyButton`         | Copy to clipboard: `value*`, `label`, `iconOnly`, `tooltip`; E: `copy`, `copyError`                                                                                             |
+| `UIButtonGroup` (1.15) | Joins buttons, inputs and menu triggers: `label`, `orientation`, `divided`                                                                                                      |
+| `UIToggle` (1.15)      | Two-state button: `model:pressed`, `variant`, `color`, `iconOnly` + `ariaLabel`; E: `change`                                                                                    |
+| `UIToggleGroup` (1.15) | Single/multiple toggle bar: `items*`, `type`, `model:value`, `required`, `label`; S: `item`                                                                                     |
+| `UILink`               | Link, needs `to` or `href`: `variant`, `color`, `size`, `params`, `search`                                                                                                      |
+| `UILinkCard`           | Whole-card link: `to`/`href`, `title*`, `description`, `variant`, `surface`                                                                                                     |
+| `UIBadge`              | Badge / chip: `variant`, `color`, `radius`, `dot`                                                                                                                               |
+| `UIText` (1.16)        | Text with its element and the type scale: `as`, `size` (step or role: `body`, `lead`, `heading-*`, `display`), `color`, `weight`, `font`, `align`, `wrap`, `truncate`           |
+| `UICode` (1.16)        | Inline `<code>`: `variant`, `color`, `size`                                                                                                                                     |
+| `UITextLink` (1.16)    | Text link inside a paragraph (`UILink` is the button-looking one): `href` or `to` (+ `params`, `search`), `color`, `underline`, `size`, `weight`, `external`; S: `start`, `end` |
+| `UIKbd` (1.15)         | Key or key combination: `keys`, `size`                                                                                                                                          |
+| `UIAvatar`             | Avatar with fallback: `name`, `src`, `size`, `variant`, `color`; S: `fallback`                                                                                                  |
+| `UIThemeToggle`        | Light/dark/system switch (needs `theme: true`): `mode`, `themes`, `labels`, `icons`                                                                                             |
 
 **Forms**
 
-| Component                | For; key props, models, snippets, events                                                                                       |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `UIField`                | Label, help and error around a control: `label*`, `id`, `description`, `hint`, `error`, `field`; S: `default(id, describedBy)` |
-| `UIInput`                | Text input: `type`, `variant`, `color`, `size`, `invalid`, `reveal`, `field`, `model`                                          |
-| `UIInputGroup` (1.15)    | Field with text, icons or buttons around it: S: `start`, `end`, `top`, `bottom`; wraps `UIInput`, `UITextarea`, `<select>`     |
-| `UIInputOTP` (1.15)      | One-time code boxes over one `<input>`: `length`, `type`, `groups`, `model:value`; E: `complete`                               |
-| `UITextarea`             | Multiline input: `invalid`, `field`, `model`                                                                                   |
-| `UICheckbox`, `UISwitch` | Checkbox, switch: `label*`, `description`, `field`, `model` (boolean)                                                          |
-| `UISlider`               | Range slider: `label*`, `field`, `model` (number)                                                                              |
-| `UIRadioGroup`           | Radio group: `name`, `legend*`, `options*`, `layout`, `field`, `model`                                                         |
-| `UISegmentedControl`     | Segmented single choice: `options*`, `name`, `legend`/`ariaLabel`, `field`, `model`                                            |
-| `UISelect`               | Custom listbox: `options*`, `multiple`, `searchable`, `clearable`, `field`, `model`; S: `option`, `value`, `group`             |
-| `UICombobox`             | Search / multiple choice: as `UISelect` plus `filter`, `max`; S: `empty`, `loading`                                            |
-| `UIDateRange`            | From/to dates with presets: `model:from`, `model:to`, `min`, `max`, `maxDays`, `presets`                                       |
-| `UIDatePicker` (1.15)    | Native `<input type="date">` plus calendar popover: `model`, `min`, `max`, `required`, `field`                                 |
-| `UIQuestionnaire` (1.15) | Multi-step form, native without JS: `items*`, `summary`, `model:answers`, `model:step`; E: `submit`                            |
-| `UIMarkdownEditor`       | Markdown editor, module `@meekojs/ui/editor`: `label*`, `model`, `model:mode`; S: `tools`                                      |
+| Component                | For; key props, models, snippets, events                                                                                                                          |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UIField`                | Label, help and error around a control: `label*`, `id`, `description`, `hint`, `error`, `field`; S: `default(id, describedBy)`                                    |
+| `UIInput`                | Text input: `type`, `variant`, `color`, `size`, `invalid`, `reveal`, `field`, `model`                                                                             |
+| `UIInputGroup` (1.15)    | Field with text, icons or buttons around it: S: `start`, `end`, `top`, `bottom`; wraps `UIInput`, `UITextarea`, `<select>`                                        |
+| `UIInputOTP` (1.15)      | One-time code boxes over one `<input>`: `length`, `type`, `groups`, `model:value`; E: `complete`                                                                  |
+| `UINumberInput` (1.16)   | Native number input with decrease/increase buttons: `min`, `max`, `step`, `variant`, `color`, `size`, `invalid`, `field`; `model` is `number \| null`             |
+| `UIFieldGroup` (1.16)    | Group of `UIField`s, a `<fieldset>` when it has `legend` or `disabled`: `legend`, `description`, `gap`, `columns`, `divided`, `hideLegend`; S: `legend`, `footer` |
+| `UITextarea`             | Multiline input: `invalid`, `field`, `model`                                                                                                                      |
+| `UICheckbox`, `UISwitch` | Checkbox, switch: `label*`, `description`, `field`, `model` (boolean)                                                                                             |
+| `UISlider`               | Range slider: `label*`, `field`, `model` (number)                                                                                                                 |
+| `UIRadioGroup`           | Radio group: `name`, `legend*`, `options*`, `layout`, `field`, `model`                                                                                            |
+| `UISegmentedControl`     | Segmented single choice: `options*`, `name`, `legend`/`ariaLabel`, `field`, `model`                                                                               |
+| `UISelect`               | Custom listbox: `options*`, `multiple`, `searchable`, `clearable`, `field`, `model`; S: `option`, `value`, `group`                                                |
+| `UICombobox`             | Search / multiple choice: as `UISelect` plus `filter`, `max`; S: `empty`, `loading`                                                                               |
+| `UIDateRange`            | From/to dates with presets: `model:from`, `model:to`, `min`, `max`, `maxDays`, `presets`                                                                          |
+| `UIDatePicker` (1.15)    | Native `<input type="date">` plus calendar popover: `model`, `min`, `max`, `required`, `field`                                                                    |
+| `UIQuestionnaire` (1.15) | Multi-step form, native without JS: `items*`, `summary`, `model:answers`, `model:step`; E: `submit`                                                               |
+| `UIMarkdownEditor`       | Markdown editor, module `@meekojs/ui/editor`: `label*`, `model`, `model:mode`; S: `tools`                                                                         |
 
 **Navigation**
 
@@ -306,21 +313,24 @@ controls also take `bind:field="form.field('x')"` (1.15). Prop types `UI<Name>Pr
 
 **Data display**
 
-| Component            | For; key props, models, snippets, events                                                                                                           |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `UITable`            | Data table: `rows*`, `columns*`, `rowKey*`, `rowSelected`, `columnSort`; S: `cell-<key>`, `header-<key>`, `headerStart`/`End`, `rowStart`/`End`    |
-| `UIDataTable` (1.15) | Sort, filter, select, page, hide columns: `rows*`, `columns*`, `rowKey*`, `selectable`, `manual`; `model:sort`/`filter`/`selected`/`page`/`hidden` |
-| `UIStat`             | Key figure: `label*`, `value`, `change`, `trend`, `good`, `period`                                                                                 |
-| `UISparkline`        | Inline mini chart: `values*`, `area`, `color`, `label`                                                                                             |
-| `UIChart` (1.15)     | SVG bar/line/area/pie, no library: `data*`, `x*`, `series*`, `type`, `stacked`, `donut`, `size`, `label`                                           |
-| `UIDescriptionList`  | Label/value pairs: `items*`, `columns`                                                                                                             |
-| `UIDisclosure`       | One `<details>`: `summary*`, `open`, `name` (same `name` = exclusive group, 1.15)                                                                  |
-| `UIAccordion` (1.15) | `<details>` sections: `items*`, `multiple`, `layout`, `headingLevel`, `model:open`; S: `item`, `title`                                             |
-| `UICodeBlock`        | Code with copy button: `code` or `html`, `lang`, `label`, `verdict`                                                                                |
-| `UIDiff`             | Diff view: `diff*`, `label*`                                                                                                                       |
-| `UIProse`            | Content typography: `as`, `html`                                                                                                                   |
-| `UICalendar` (1.15)  | Inline month calendar: `mode` (`single`, `range`, `multiple`), `model:value`, `model:month`, `min`, `max`                                          |
-| `UICarousel` (1.15)  | Scroll-snap carousel: `items` + S: `item`, `perView`, `loop`, `indicators`, `label`                                                                |
+| Component            | For; key props, models, snippets, events                                                                                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UITable`            | Data table: `rows*`, `columns*`, `rowKey*`, `rowSelected`, `columnSort`; S: `cell-<key>`, `header-<key>`, `headerStart`/`End`, `rowStart`/`End`                                                         |
+| `UISteps` (1.16)     | Steps of a process as an `<ol>`: `items*` (`{ title, description?, date?, icon?, status? }`), `current`, `variant` (`numbered`, `dots`, `timeline`, `list`), `orientation`, `size`, `color`; S: `aside` |
+| `UIProgress` (1.16)  | Progress bar, indeterminate without `value`: `value`, `max`, `color`, `size`, `variant`                                                                                                                 |
+| `UIStatusDot` (1.16) | Status dot, decorative unless it has `label`: `color`, `size`, `glow`, `pulse`, `label`                                                                                                                 |
+| `UIDataTable` (1.15) | Sort, filter, select, page, hide columns: `rows*`, `columns*`, `rowKey*`, `selectable`, `manual`; `model:sort`/`filter`/`selected`/`page`/`hidden`                                                      |
+| `UIStat`             | Key figure: `label*`, `value`, `change`, `trend`, `good`, `period`                                                                                                                                      |
+| `UISparkline`        | Inline mini chart: `values*`, `area`, `color`, `label`                                                                                                                                                  |
+| `UIChart` (1.15)     | SVG bar/line/area/pie, no library: `data*`, `x*`, `series*`, `type`, `stacked`, `donut`, `size`, `label`                                                                                                |
+| `UIDescriptionList`  | Label/value pairs: `items*`, `columns`                                                                                                                                                                  |
+| `UIDisclosure`       | One `<details>`: `summary*`, `open`, `name` (same `name` = exclusive group, 1.15)                                                                                                                       |
+| `UIAccordion` (1.15) | `<details>` sections: `items*`, `multiple`, `layout`, `headingLevel`, `model:open`; S: `item`, `title`                                                                                                  |
+| `UICodeBlock`        | Code with copy button: `code` or `html`, `lang`, `label`, `verdict`                                                                                                                                     |
+| `UIDiff`             | Diff view: `diff*`, `label*`                                                                                                                                                                            |
+| `UIProse`            | Content typography: `as`, `html`                                                                                                                                                                        |
+| `UICalendar` (1.15)  | Inline month calendar: `mode` (`single`, `range`, `multiple`), `model:value`, `model:month`, `min`, `max`                                                                                               |
+| `UICarousel` (1.15)  | Scroll-snap carousel: `items` + S: `item`, `perView`, `loop`, `indicators`, `label`                                                                                                                     |
 
 **Feedback and overlays**
 
