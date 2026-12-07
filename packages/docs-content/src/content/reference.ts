@@ -586,7 +586,10 @@ export async function referencePage(slug: string): Promise<ReferencePage | undef
 			return href === own ? undefined : href
 		},
 	})
-	const body = doc.html.replace(typeMarker, typeHtml(await typeBlocks(page), page.slug)).replace(relatedMarker, relatedHtml(await relatedLinks(page)))
+	const types = typeHtml(await typeBlocks(page), page.slug)
+	const related = relatedHtml(await relatedLinks(page))
+	// Replacer functions: a `$&` or a `$'` of a type or a title is text, not a replacement pattern.
+	const body = doc.html.replace(typeMarker, () => types).replace(relatedMarker, () => related)
 	return {
 		title: page.title,
 		slug: page.slug,
@@ -614,7 +617,10 @@ export async function referencePage(slug: string): Promise<ReferencePage | undef
 async function pageMarkdown(page: WrittenPage, origin: string): Promise<string> {
 	const types = (await typeBlocks(page)).map((block) => ['```' + block.lang, block.source, '```'].join('\n')).join('\n\n')
 	const related = (await relatedLinks(page)).map((link) => `- [${link.code ? `\`${link.label}\`` : link.label}](${origin}${link.href})${link.note ? `: ${link.note}` : ''}`).join('\n')
-	return withGeneratedSections(page.body).replace(typeMarker, types).replace(relatedMarker, related).trim()
+	return withGeneratedSections(page.body)
+		.replace(typeMarker, () => types)
+		.replace(relatedMarker, () => related)
+		.trim()
 }
 
 /** Text of `/llms.txt`: the site and every page of the guides and the reference, with one line each. */
