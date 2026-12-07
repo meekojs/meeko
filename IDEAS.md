@@ -182,3 +182,18 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Qué:** con `@meekojs/eslint-plugin` 1.15.0 instalado de npm, `eslint-plugin-unused-imports` hace que typescript-eslint tome el `typescript` de la raíz de la app; si la app declara TypeScript 7, ESLint se para con «typescript-eslint does not support TS 7.0». Con el plugin enlazado no pasa, porque resuelve desde el repositorio de Meeko. La salida actual es declarar en la raíz `typescript: npm:@typescript/typescript6@6.0.2`, como hace Meeko. Falta documentarlo en la plantilla y en `tooling.md`, o que el plugin aporte también `@typescript-eslint/eslint-plugin` como dependencia propia de `unused-imports`.
 - **Por qué:** una app que compila y pasa el lint en local falla en CI en cuanto instala Meeko de npm.
 - **Prioridad:** media.
+
+## 2026-12-07 — Plantillas de pantalla completa en UI
+
+### Familia `UILayout*` con un armazón por tipo de pantalla
+
+- **Qué:** hoy sólo existen `UILayoutDefault` (zonas apiladas, sin nada fijo) y `UIPage` con `layout="docs" | "dashboard" | "landing"`. Faltan armazones estandarizados por tipo de pantalla, cada uno con zonas tipadas como snippets y el comportamiento de scroll, fijado y adaptación ya resuelto:
+  - `UILayoutDashboard`: barra lateral y barra superior fijas, sólo `<main>` hace scroll; la lateral pasa a `UIDrawer` en pantallas estrechas y admite plegarse a iconos.
+  - `UILayoutLanding`: cabecera `static`, `sticky`, `fixed` u `overlay` (transparente sobre el hero), secciones a sangre con `UIContainer` dentro y pie.
+  - `UILayoutBlog`: listado y artículo con ancho de lectura, índice lateral opcional.
+  - `UILayoutChat`: alto de ventana (`100dvh`), lista de conversaciones, mensajes con scroll propio y caja de envío anclada abajo; en móvil alterna lista y conversación.
+  - `UILayoutAuth`: tarjeta centrada o dos columnas.
+  - Contrato común: prop de ancho de contenido que delega en `UIContainer`, variables CSS para el alto de la cabecera y el ancho de la lateral, un único `<main>` con enlace para saltar y márgenes de zona segura.
+  - Falta decidir el reparto con `UIPage`, cuyo `layout` ya cubre parte: o `UILayout*` es el armazón de la app y `UIPage` la estructura interior de cada página, o `UIPage` se absorbe.
+- **Por qué:** cada app vuelve a montar a mano el mismo armazón (qué queda fijo, quién hace scroll, cuándo se oculta la barra lateral), y es donde más errores de adaptación y accesibilidad aparecen.
+- **Prioridad:** alta.
