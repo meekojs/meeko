@@ -6,7 +6,7 @@ import ts from '@typescript/typescript6'
 // mistake and to fix it.
 
 /** Section of the documentation that explains how braces are written as text. */
-export const doubleBracesDocs = 'https://github.com/meekojs/meeko/blob/main/docs/reference/syntax/interpolation.md#una-llave-sin-cerrar'
+export const doubleBracesDocs = 'https://meekojs.com/docs/reference/interpolation#una-llave-sin-cerrar'
 
 /** Message of the MEEK020 that a double-brace interpolation reports. */
 export const doubleBracesMessage = `Meeko interpola con una sola llave: {expr}, no {{expr}}. Para mostrar las llaves como texto, escribe {"{texto}"} (${doubleBracesDocs})`

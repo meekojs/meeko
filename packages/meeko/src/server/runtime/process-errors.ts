@@ -313,7 +313,7 @@ function installProcessErrorHandlers(settings: InstallSettings): () => void {
  * const server = Bun.serve({ port: 3000, ...createBunServer(app) });
  * handleProcessErrors(app, { close: async () => { await server.stop(); await app.close(); } });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#errores
+ * @see https://meekojs.com/docs/framework#errores
  */
 export function handleProcessErrors(app: ServerApp, options: ProcessErrorOptions = {}): () => void {
 	const shutdownTimeout = options.shutdownTimeout ?? 15_000

@@ -22,4 +22,4 @@ Use el informe privado de GitHub: en [meekojs/meeko](https://github.com/meekojs/
 - Confirmación o descarte del problema y, si se confirma, un plan de corrección.
 - Una versión corregida y un aviso de seguridad (GitHub Security Advisory) que reconocerá su informe, salvo que prefiera no aparecer.
 
-Según [la política de estabilidad](docs/stability.md), una corrección de seguridad que no pueda ser compatible puede publicarse en un patch o un minor, documentada en el CHANGELOG.
+Según [la política de estabilidad](https://meekojs.com/docs/stability), una corrección de seguridad que no pueda ser compatible puede publicarse en un patch o un minor, documentada en el CHANGELOG.

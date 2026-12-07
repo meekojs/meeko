@@ -283,7 +283,7 @@ const themeToggleDocs = localized(() =>
 		'  <snippet name="system"><IconMonitor /></snippet>',
 		'</MeekoThemeToggle>',
 		'```',
-		'@see https://github.com/meekojs/meeko/blob/main/docs/framework.md#meekothemetoggle',
+		'@see https://meekojs.com/docs/framework#meekothemetoggle',
 	),
 )
 
@@ -313,7 +313,7 @@ const awaitDocs = localized(() =>
 		'  <ItemsList bind:items="items.data.value" />',
 		'</MeekoAwait>',
 		'```',
-		'@see https://github.com/meekojs/meeko/blob/main/docs/framework.md#meekoawait',
+		'@see https://meekojs.com/docs/framework#meekoawait',
 	),
 )
 

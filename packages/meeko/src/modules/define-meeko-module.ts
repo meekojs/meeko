@@ -596,7 +596,7 @@ export type MeekoModuleEntry = MeekoModuleName | MeekoModule<any> | readonly [Me
  *   },
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#módulos
+ * @see https://meekojs.com/docs/framework#módulos
  */
 export function defineMeekoModule<Options extends object = Record<string, unknown>>(definition: MeekoModuleDefinition<Options>): MeekoModule<Options> {
 	if (!definition || typeof definition !== 'object') throw new TypeError('defineMeekoModule requires a module definition')

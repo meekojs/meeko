@@ -9,7 +9,7 @@
  *
  * const entry: SitemapEntry = { params: { slug: "instalacion" }, lastmod: "2026-10-01", changefreq: "monthly", priority: 0.8 };
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#rutas-dinámicas-en-el-sitemap-sitemapentries
+ * @see https://meekojs.com/docs/framework#rutas-dinámicas-en-el-sitemap-sitemapentries
  */
 export interface SitemapEntry {
 	/** Parámetros de la ruta (los segmentos `[slug]`), como en `prerenderEntries`. Una ruta sin parámetros no los necesita. */
@@ -36,7 +36,7 @@ export interface SitemapEntry {
  *   return slugs.map((slug) => ({ params: { slug } }));
  * }
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#rutas-dinámicas-en-el-sitemap-sitemapentries
+ * @see https://meekojs.com/docs/framework#rutas-dinámicas-en-el-sitemap-sitemapentries
  */
 export interface SitemapEntriesContext {
 	/** Variables de entorno del proceso de `meeko build` (`process.env`). */

@@ -1,6 +1,6 @@
 # Extensión de VS Code para Meeko
 
-La extensión reconoce archivos `.meeko`, resalta las secciones TypeScript, HTML y CSS y conecta VS Code con el **servidor de lenguaje de Meeko** (`meeko-language-server`). Toda la lógica del lenguaje vive en ese servidor, que es el mismo que usan Neovim, Zed, Helix, JetBrains o Sublime Text ([guía de editores](https://github.com/meekojs/meeko/blob/main/docs/editors.md)); la extensión sólo lo arranca y le pasa el estado de confianza del workspace.
+La extensión reconoce archivos `.meeko`, resalta las secciones TypeScript, HTML y CSS y conecta VS Code con el **servidor de lenguaje de Meeko** (`meeko-language-server`). Toda la lógica del lenguaje vive en ese servidor, que es el mismo que usan Neovim, Zed, Helix, JetBrains o Sublime Text ([guía de editores](https://meekojs.com/docs/editors)); la extensión sólo lo arranca y le pasa el estado de confianza del workspace.
 
 El servidor publica los mismos diagnósticos de compilación y tipos que `meeko check`, con el rango completo del token afectado. El análisis semántico usa un archivo TypeScript virtual por componente dentro de un único servicio por proyecto, configurado con el `tsconfig.json` de la raíz del paquete: las referencias del `<script>` y las expresiones del `<template>` comparten completado, hover, ir a definición, referencias, renombrado, ayuda de firma y color semántico, también entre archivos `.meeko` y `.ts`. Además ofrece símbolos del documento, plegado, formato de las tres secciones y acciones rápidas (añadir imports, resolver autoimports ambiguos, quitar `params` sobrantes de un `href` estático, añadir `each:key` y mover un sidecar a `<script server>`).
 
@@ -51,7 +51,7 @@ La declaración sólo selecciona el lenguaje y el archivo de fragmentos; no admi
 
 ## Funciones de Meeko
 
-El servidor de lenguaje entiende la reactividad, los componentes y la estructura de la aplicación (detalles en la [guía de editores](https://github.com/meekojs/meeko/blob/main/docs/editors.md#funciones-propias-de-meeko)):
+El servidor de lenguaje entiende la reactividad, los componentes y la estructura de la aplicación (detalles en la [guía de editores](https://meekojs.com/docs/editors#funciones-propias-de-meeko)):
 
 - **Color de la reactividad.** Las señales, los `computed` y los recursos de datos (`useApi`, `useRpcQuery`, `useRpcMutation`) tienen colores propios en el script y la plantilla, las escrituras de `.value` se distinguen de las lecturas y las expresiones de la plantilla que leen un valor reactivo se marcan. Lo decide el tipo, no el nombre: `props.value` o `input.value` no son señales y no se marcan. Un tema puede cambiar esos colores con `editor.semanticTokenColorCustomizations` sobre los modificadores `signal`, `computed`, `resource`, `reactive` y `modification`.
 - **Hovers.** Sobre una señal, un `computed` o un recurso: su tipo, dónde se lee y se escribe y cómo llega su valor al navegador. Sobre un componente: sus props, eventos, modelos, snippets y valor expuesto; en un componente genérico, con los parámetros de tipo que infiere la etiqueta (`T = User`). Sobre el ID de `href(...)`, un endpoint de `useApi`/`api.*` o un procedimiento de `useRpcQuery`/`useRpcMutation`/`rpc.*`: la página o el handler y su contrato.
@@ -76,7 +76,7 @@ Con `meeko dev` en marcha y la página abierta en el navegador, la extensión mu
 - **Varias carpetas.** Al añadir o quitar carpetas del workspace, la extensión descubre los servidores nuevos y cierra las conexiones de las carpetas retiradas.
 - **Confianza.** Sólo funciona en workspaces de confianza.
 
-`meeko dev` no publica valores si se arranca con `MEEKO_EDITOR_BRIDGE=0` o si escucha en una dirección que no es de loopback. Con Meeko 1.7.1 o posterior, mientras ese `meeko dev` sigue en marcha, el indicador muestra **Meeko live: desactivado en meeko dev**, con el motivo y cómo activarlo en el tooltip (por ejemplo, quitar `MEEKO_EDITOR_BRIDGE=0` del `.env` y reiniciar `meeko dev`). El protocolo y sus reglas de seguridad se describen en [docs/devtools.md](https://github.com/meekojs/meeko/blob/main/docs/devtools.md#puente-del-editor).
+`meeko dev` no publica valores si se arranca con `MEEKO_EDITOR_BRIDGE=0` o si escucha en una dirección que no es de loopback. Con Meeko 1.7.1 o posterior, mientras ese `meeko dev` sigue en marcha, el indicador muestra **Meeko live: desactivado en meeko dev**, con el motivo y cómo activarlo en el tooltip (por ejemplo, quitar `MEEKO_EDITOR_BRIDGE=0` del `.env` y reiniciar `meeko dev`). El protocolo y sus reglas de seguridad se describen en [docs/devtools.md](https://meekojs.com/docs/devtools#puente-del-editor).
 
 ## Primeros pasos
 
@@ -190,7 +190,7 @@ pnpm run test:host:isolated
 - El renombrado se inicia desde un `.meeko` y reescribe la declaración y todos sus usos e imports en archivos `.meeko` y `.ts` del proyecto. Las referencias pedidas desde un `.ts` las resuelve el servicio TypeScript de VS Code, que no conoce los `.meeko`.
 - Se usa el `tsconfig.json` de la raíz del paquete (la carpeta con `package.json`); los tsconfig anidados no se tienen en cuenta.
 - El modelo virtual requiere que las secciones estén sintácticamente cerradas. Mientras se escribe un archivo incompleto, los diagnósticos siguen disponibles, pero las funciones semánticas pueden pausarse hasta que vuelva a ser válido.
-- El formato usa Prettier con el plugin de Meeko, en memoria: el del proyecto con su configuración si existe y el workspace es de confianza, o el incluido en la extensión. Normaliza los `class="…"` estáticos, mantiene expandidos los arrays con un salto tras `[` (`meekoPreserveArrayBreaks`) y, si la configuración de Prettier del proyecto lo pide, ordena las clases (`meekoSortClasses`); el orden por la hoja global usa el Vite del proyecto, porque la extensión no lo incluye, y no se aplica en modo restringido. Sólo formatea el documento completo y no formatea un archivo que no compila (véase [docs/editors.md](../../docs/editors.md#formato-con-prettier)).
+- El formato usa Prettier con el plugin de Meeko, en memoria: el del proyecto con su configuración si existe y el workspace es de confianza, o el incluido en la extensión. Normaliza los `class="…"` estáticos, mantiene expandidos los arrays con un salto tras `[` (`meekoPreserveArrayBreaks`) y, si la configuración de Prettier del proyecto lo pide, ordena las clases (`meekoSortClasses`); el orden por la hoja global usa el Vite del proyecto, porque la extensión no lo incluye, y no se aplica en modo restringido. Sólo formatea el documento completo y no formatea un archivo que no compila (véase [docs/editors.md](https://meekojs.com/docs/editors#formato-con-prettier)).
 - Generar un VSIX cruzado confirma su contenido, pero no sustituye la prueba del host de destino. La matriz de CI comprueba la extensión en Windows, Linux y macOS.
 
 ## Variables CSS y controles independientes

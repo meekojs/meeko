@@ -29,7 +29,7 @@ import { contextualSocketObserver, createSocketClient, renderOnlyClient } from '
  * const chat = useSocketClient("wss://example.com/_meeko/socket/chat?room=general", chatContract);
  * chat.on("message", (message) => console.log(message.text));
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#websocket
+ * @see https://meekojs.com/docs/framework#websocket
  */
 export function useSocketClient<C extends SocketContract>(url: string, contract: C, options: SocketClientOptions = {}): SocketClient<C> {
 	// SSR renders the HTML with the initial state; the browser's mount opens the connection.
@@ -63,7 +63,7 @@ export function useSocketClient<C extends SocketContract>(url: string, contract:
  * import { useSocketClient } from "@meekojs/meeko/framework";
  * const chat = useSocketClient("wss://example.com/_meeko/socket/chat", chatContract);
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#websocket
+ * @see https://meekojs.com/docs/framework#websocket
  */
 export const useSocket: typeof useSocketClient = useSocketClient
 

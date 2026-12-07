@@ -56,7 +56,7 @@ import type { ApiRouteDefinition, ApiSuccessStatus } from './contracts'
  *   },
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#api-y-rpc
+ * @see https://meekojs.com/docs/framework#api-y-rpc
  */
 export function defineApiRoute<P extends Schema | undefined = undefined, Q extends Schema | undefined = undefined, B extends Schema | undefined = undefined, R extends Schema | undefined = undefined, S = unknown, L = undefined, T extends ApiSuccessStatus = ApiSuccessStatus>(definition: ApiRouteDefinition<P, Q, B, R, S, L, T>): ApiRouteDefinition<P, Q, B, R, S, L, T> {
 	return definition

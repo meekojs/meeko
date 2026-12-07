@@ -385,7 +385,7 @@ function assertSupported(): void {
  *   }
  * }
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-passkeys.md
+ * @see https://meekojs.com/docs/framework-auth-passkeys
  */
 export async function registerPasskey(options: WebAuthnCreationOptionsJSON, settings: RegisterPasskeyOptions = {}): Promise<WebAuthnRegistrationResponseJSON> {
 	assertSupported()
@@ -434,7 +434,7 @@ export async function registerPasskey(options: WebAuthnCreationOptionsJSON, sett
  *   }
  * }
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-passkeys.md
+ * @see https://meekojs.com/docs/framework-auth-passkeys
  */
 export async function authenticateWithPasskey(options: WebAuthnRequestOptionsJSON, settings: AuthenticateWithPasskeyOptions = {}): Promise<WebAuthnAuthenticationResponseJSON> {
 	assertSupported()

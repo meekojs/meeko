@@ -299,7 +299,7 @@ export interface ServerAppSocket {
  * console.log(response.status);
  * await app.close();
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#runtime-de-servidor
+ * @see https://meekojs.com/docs/framework#runtime-de-servidor
  */
 export interface ServerApp {
 	/** Atiende una petición: middleware, assets, páginas, API y RPC. */
@@ -560,7 +560,7 @@ async function loadDefault<T>(load: AppModuleLoader, key: string, label: string)
  * const app = await createServerApp({ manifest, load, runtime, production: true });
  * const server = await serveNode(app, { port: 3000, handleSignals: true });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#runtime-de-servidor
+ * @see https://meekojs.com/docs/framework#runtime-de-servidor
  */
 export async function createServerApp<Env = Readonly<Record<string, string | undefined>>>(options: ServerAppOptions<Env>): Promise<ServerApp> {
 	const manifest = options.manifest

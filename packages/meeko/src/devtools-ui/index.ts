@@ -36,7 +36,7 @@ export interface DevtoolsPanelOptions {
  *
  * const position: DevtoolsPanelPosition = "bottom-left";
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/devtools.md#panel-dentro-de-la-página
+ * @see https://meekojs.com/docs/devtools#panel-dentro-de-la-página
  */
 export type DevtoolsPanelPosition = 'bottom-left' | 'bottom-right' | 'top-left' | 'top-right'
 
@@ -372,7 +372,7 @@ function requireView(document: Document): Window {
  *   // panel.unmount() libera la interfaz cuando deje de usarse.
  * }
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/devtools.md#panel-dentro-de-la-página
+ * @see https://meekojs.com/docs/devtools#panel-dentro-de-la-página
  */
 export function mountDevtoolsPanel(options: DevtoolsPanelOptions = {}): DevtoolsPanel {
 	const position = options.position ?? 'bottom-right'

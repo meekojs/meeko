@@ -38,7 +38,7 @@ export type { AuthLogoutOptions, AuthRevokeSessionOptions, AuthSession, AuthSnap
  *   <button if="auth.loggedIn.value" type="button" bind:disabled="auth.pending.value" on:click="() => auth.logout({ redirect: '/' })">Salir</button>
  * </template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-composable.md
+ * @see https://meekojs.com/docs/framework-auth-composable
  */
 export function useAuth(): AuthState {
 	const server = currentServerAuth()

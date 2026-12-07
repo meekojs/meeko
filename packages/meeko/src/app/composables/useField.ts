@@ -45,7 +45,7 @@ import type { Form, FormField, Paths, PathValue } from './useForm'
  *   </form>
  * </template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-api.md#estado-de-un-campo-usefield
+ * @see https://meekojs.com/docs/framework-api#estado-de-un-campo-usefield
  */
 export function useField<Values, Result, P extends Paths<Values>>(form: Form<Values, Result>, path: P): FormField<PathValue<Values, P>> {
 	if (form === null || typeof form !== 'object' || typeof form.field !== 'function') throw new TypeError('useField() expects the form that useForm() returns')

@@ -96,7 +96,7 @@ Certificaciones que se marcan:
 - [x] Los datos no se usan con fines ajenos a la función única de la extensión.
 - [x] Los datos no se usan para evaluar solvencia ni para préstamos.
 
-**URL de la política de privacidad:** <https://meekojs.com/docs/devtools#privacidad>. Su texto es la sección «Privacidad» de [docs/devtools.md](../../../docs/devtools.md#privacidad). La URL debe responder antes del envío: comprueba que el sitio desplegado ya incluye esa sección.
+**URL de la política de privacidad:** <https://meekojs.com/docs/devtools#privacidad>. Su texto es la sección «Privacidad» de [docs/devtools.md](https://meekojs.com/docs/devtools#privacidad). La URL debe responder antes del envío: comprueba que el sitio desplegado ya incluye esa sección.
 
 ## Distribución
 

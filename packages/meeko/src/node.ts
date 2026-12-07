@@ -352,7 +352,7 @@ function urlHost(host: string): string {
  * const server = await serveNode(app, { host: "0.0.0.0", port: 3000, publicOrigin: "https://example.com", handleSignals: true });
  * console.log(server.url);
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#build-despliegue-y-verificación
+ * @see https://meekojs.com/docs/framework#build-despliegue-y-verificación
  */
 export async function serveNode(app: ServerApp, options: ServeNodeOptions = {}): Promise<NodeServer> {
 	const host = options.host ?? '127.0.0.1'

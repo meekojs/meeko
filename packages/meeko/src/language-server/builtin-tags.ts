@@ -98,10 +98,10 @@ export interface BuiltinTag {
 	readonly snippetsType?: string
 }
 
-const guide = 'https://github.com/meekojs/meeko/blob/main/docs/framework.md#meekooutlet--y-meekolink'
-const themeGuide = 'https://github.com/meekojs/meeko/blob/main/docs/framework.md#meekothemetoggle'
-const popoverGuide = 'https://github.com/meekojs/meeko/blob/main/docs/api.md#popover-meekopopover'
-const selectGuide = 'https://github.com/meekojs/meeko/blob/main/docs/api.md#select-meekoselect'
+const guide = 'https://meekojs.com/docs/framework#meekooutlet--y-meekolink'
+const themeGuide = 'https://meekojs.com/docs/framework#meekothemetoggle'
+const popoverGuide = 'https://meekojs.com/docs/api#popover-meekopopover'
+const selectGuide = 'https://meekojs.com/docs/api#select-meekoselect'
 
 /** The placements of `<MeekoPopover>` and `<MeekoSelect>`, for the completion of `placement`. */
 const placements = 'top,top-start,top-end,bottom,bottom-start,bottom-end,left,left-start,left-end,right,right-start,right-end'
@@ -462,7 +462,7 @@ export const builtinTags: readonly BuiltinTag[] = [
 		get summary() {
 			return t('Zone of data that arrives after the first paint (`useApi` or `useRpcQuery` without `await`), a component that Meeko compiles and ships: it renders `pending` on the first load, `error` (with `retry`) if it fails and its content when there is data, which it keeps during reloads. With `reserve`, while waiting it takes the height it had with data, so the card does not jump. It sets `aria-busy` while loading.')
 		},
-		guide: 'https://github.com/meekojs/meeko/blob/main/docs/framework.md#meekoawait',
+		guide: 'https://meekojs.com/docs/framework#meekoawait',
 		get completion() {
 			return t('Data that arrives after the first paint, without jumps: <MeekoAwait for="items" reserve>')
 		},
@@ -512,7 +512,7 @@ export const builtinTags: readonly BuiltinTag[] = [
 		get summary() {
 			return t('Renders its content elsewhere in the document (`to="body"` or `to="#id"`) without taking it out of the component, which keeps its reactive scope, events, snippets, `provide`/`inject`, error handlers and `scoped` CSS. The server HTML already carries it at its target. With `disabled` it renders in place. An attribute it does not admit is the error `MEEK114`.')
 		},
-		guide: 'https://github.com/meekojs/meeko/blob/main/docs/framework.md#meekoteleport',
+		guide: 'https://meekojs.com/docs/framework#meekoteleport',
 		get completion() {
 			return t('Content elsewhere in the document: <MeekoTeleport to="#toolbar">')
 		},

@@ -19,7 +19,7 @@
  *   origins: ["https://example.com", "https://admin.example.com"],
  * };
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-passkeys.md
+ * @see https://meekojs.com/docs/framework-auth-passkeys
  */
 export interface WebAuthnRelyingPartyOptions {
 	/**
@@ -150,7 +150,7 @@ function originList(value: unknown, kind: string): readonly string[] {
  *   origins: (process.env.PASSKEY_ORIGINS ?? "http://localhost:4173").split(","),
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-passkeys.md
+ * @see https://meekojs.com/docs/framework-auth-passkeys
  */
 export function defineWebAuthnRelyingParty(options: WebAuthnRelyingPartyOptions): WebAuthnRelyingParty {
 	return relyingPartyOf(options)

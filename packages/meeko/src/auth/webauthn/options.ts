@@ -205,7 +205,7 @@ export function createChallenge(): string {
  *   },
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-passkeys.md
+ * @see https://meekojs.com/docs/framework-auth-passkeys
  */
 export function createRegistrationOptions(relyingParty: WebAuthnRelyingPartyOptions, input: WebAuthnRegistrationOptionsInput): WebAuthnCreationOptionsJSON {
 	const rp = relyingPartyOf(relyingParty)
@@ -270,7 +270,7 @@ export function createRegistrationOptions(relyingParty: WebAuthnRelyingPartyOpti
  *   },
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-passkeys.md
+ * @see https://meekojs.com/docs/framework-auth-passkeys
  */
 export function createAuthenticationOptions(relyingParty: WebAuthnRelyingPartyOptions, input: WebAuthnAuthenticationOptionsInput = {}): WebAuthnRequestOptionsJSON {
 	const rp = relyingPartyOf(relyingParty)

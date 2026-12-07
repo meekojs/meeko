@@ -38,7 +38,7 @@ const knownTransports: ReadonlySet<string> = new Set<WebAuthnTransport>(['ble', 
  *   backup_eligible: credential.backupEligible,
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-passkeys.md
+ * @see https://meekojs.com/docs/framework-auth-passkeys
  */
 export interface WebAuthnCredential {
 	/** ID de la credencial en base64url (hasta 1023 bytes): la clave primaria de la tabla. */
@@ -326,7 +326,7 @@ export function readWebAuthnCredentialId(response: unknown): string {
  *   },
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-passkeys.md
+ * @see https://meekojs.com/docs/framework-auth-passkeys
  */
 export async function verifyRegistration(relyingParty: WebAuthnRelyingPartyOptions, input: WebAuthnRegistrationInput): Promise<WebAuthnRegistrationResult> {
 	const rp = relyingPartyOf(relyingParty)
@@ -413,7 +413,7 @@ export async function verifyRegistration(relyingParty: WebAuthnRelyingPartyOptio
  *   },
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-passkeys.md
+ * @see https://meekojs.com/docs/framework-auth-passkeys
  */
 export async function verifyAuthentication(relyingParty: WebAuthnRelyingPartyOptions, input: WebAuthnAuthenticationInput): Promise<WebAuthnAuthenticationResult> {
 	const rp = relyingPartyOf(relyingParty)

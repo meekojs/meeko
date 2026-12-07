@@ -14,7 +14,7 @@ import { inlineSources } from '../server/runtime/inline-sources'
  * const report: InlineScriptReport = inlineScriptHashes("<script>console.log(1)</script>");
  * console.log(report.hashes, report.unhashable);
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#csp-con-hashes
+ * @see https://meekojs.com/docs/framework#csp-con-hashes
  */
 export interface InlineScriptReport {
 	/** Fuentes CSP `'sha256-<base64>'` de los scripts en línea ejecutables, ordenadas y sin repetir. */
@@ -52,7 +52,7 @@ function sha256Source(text: string): string {
  * if (unhashable.length) throw new Error(`JavaScript en línea sin hash: ${unhashable.join(", ")}`);
  * const header = contentSecurityPolicy({ "default-src": ["'self'"] }, hashes);
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#csp-con-hashes
+ * @see https://meekojs.com/docs/framework#csp-con-hashes
  */
 export function inlineScriptHashes(html: string): InlineScriptReport {
 	const { scripts, unhashable } = inlineSources(html)
@@ -78,7 +78,7 @@ export function inlineScriptHashes(html: string): InlineScriptReport {
  * const html = await readFile("dist/index.html", "utf8");
  * const header = contentSecurityPolicy({ "default-src": ["'self'"] }, inlineScriptHashes(html).hashes, inlineStyleHashes(html));
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#csp-con-hashes
+ * @see https://meekojs.com/docs/framework#csp-con-hashes
  */
 export function inlineStyleHashes(html: string): readonly string[] {
 	return [...new Set(inlineSources(html).styles.map(sha256Source))].sort()

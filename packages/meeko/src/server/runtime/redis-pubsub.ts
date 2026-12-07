@@ -176,7 +176,7 @@ function decodeEnvelope(raw: string): SocketMessage {
  *   };
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#broadcast-y-varias-instancias
+ * @see https://meekojs.com/docs/framework#broadcast-y-varias-instancias
  */
 export class RedisSocketPubSub implements SocketPubSub {
 	private readonly prefix: string

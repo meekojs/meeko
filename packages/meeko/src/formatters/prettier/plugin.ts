@@ -30,7 +30,7 @@ const { replaceEndOfLine } = utils
  * };
  * export default config;
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/editors.md#formato-con-prettier
+ * @see https://meekojs.com/docs/editors#formato-con-prettier
  */
 export interface MeekoPrettierOptions {
 	/**
@@ -367,7 +367,7 @@ export const printers: Record<string, Printer> = {
  * ```json
  * { "plugins": ["@meekojs/meeko/prettier"], "meekoSortClasses": "alphabetical", "meekoClassFunctions": ["tv", "clsx", "cn"] }
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/editors.md#formato-con-prettier
+ * @see https://meekojs.com/docs/editors#formato-con-prettier
  */
 export const options: SupportOptions = {
 	meekoIndentSections: {
@@ -420,7 +420,7 @@ export const options: SupportOptions = {
  *   plugins: [meeko],
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/editors.md#formato-con-prettier
+ * @see https://meekojs.com/docs/editors#formato-con-prettier
  */
 const plugin: Plugin = { languages, parsers, printers, options }
 export default plugin

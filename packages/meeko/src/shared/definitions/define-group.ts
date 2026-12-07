@@ -15,7 +15,7 @@ import type { GroupDefinition, LayoutName } from '../layout'
  * // app/pages/(dashboard)/+group.ts
  * export default defineGroup({ layout: "dashboard", layoutProps: { showAlert: false }, middleware: ["auth"] });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#opciones-por-carpeta-groupts
+ * @see https://meekojs.com/docs/framework#opciones-por-carpeta-groupts
  */
 export function defineGroup<const L extends LayoutName | false = LayoutName>(definition: GroupDefinition<L>): GroupDefinition<L> {
 	return definition

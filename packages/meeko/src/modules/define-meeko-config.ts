@@ -17,7 +17,7 @@ import type { ClassProvider, MeekoModuleEntry } from './define-meeko-module'
  *
  * const files: StaticHeaderFile[] = process.env.NETLIFY ? ["_headers"] : ["nginx"];
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#sitio-estático
+ * @see https://meekojs.com/docs/framework#sitio-estático
  */
 export type StaticHeaderFile = '_headers' | 'nginx'
 
@@ -40,7 +40,7 @@ export type StaticHeaderFile = '_headers' | 'nginx'
  *   "/admin/*": { "X-Robots-Tag": "noindex" },
  * };
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#csp-y-cabeceras-en-los-adaptadores-con-servidor
+ * @see https://meekojs.com/docs/framework#csp-y-cabeceras-en-los-adaptadores-con-servidor
  */
 export type ServerHeaders = Readonly<Record<string, string | Readonly<Record<string, string>>>>
 
@@ -59,7 +59,7 @@ export type ServerHeaders = Readonly<Record<string, string | Readonly<Record<str
  *   headers: { "X-Content-Type-Options": "nosniff" },
  * };
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#csp-y-cabeceras-en-los-adaptadores-con-servidor
+ * @see https://meekojs.com/docs/framework#csp-y-cabeceras-en-los-adaptadores-con-servidor
  */
 export interface ServerResponseConfig {
 	/**
@@ -118,7 +118,7 @@ export interface ServerResponseConfig {
  *   server: { adapter: "cloudflare", name: "mi-app", wrangler: { vars: { MEEKO_PUBLIC_ORIGIN: "https://mi-app.example" } } },
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#build-despliegue-y-verificación
+ * @see https://meekojs.com/docs/framework#build-despliegue-y-verificación
  */
 export type MeekoServerConfig =
 	| ({
@@ -213,7 +213,7 @@ export type MeekoAdapterName = MeekoServerConfig['adapter']
  *
  * const sitemap: SitemapConfig = { exclude: ["/admin", "/admin/*", "/borradores/*"] };
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#sitemapxml-y-robotstxt
+ * @see https://meekojs.com/docs/framework#sitemapxml-y-robotstxt
  */
 export interface SitemapConfig {
 	/**
@@ -235,7 +235,7 @@ export type { SitemapEntriesContext, SitemapEntry } from '../shared/definitions/
  *
  * const robots: RobotsConfig = { disallow: ["/admin/"] };
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#sitemapxml-y-robotstxt
+ * @see https://meekojs.com/docs/framework#sitemapxml-y-robotstxt
  */
 export interface RobotsConfig {
 	/** Prefijos permitidos (`Allow:`). Por defecto, `["/"]` si no hay `disallow`. */
@@ -255,7 +255,7 @@ export interface RobotsConfig {
  *
  * const devtools: MeekoDevtoolsConfig = { panel: true, position: "bottom-left" };
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/devtools.md#panel-dentro-de-la-página
+ * @see https://meekojs.com/docs/devtools#panel-dentro-de-la-página
  */
 export interface MeekoDevtoolsConfig {
 	/** Monta el panel dentro de la página en `meeko dev`. Por defecto, `true`. */
@@ -278,7 +278,7 @@ export interface MeekoDevtoolsConfig {
  *   server: { adapter: "node", port: 3000 },
  * };
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#layers
+ * @see https://meekojs.com/docs/framework#layers
  */
 export interface MeekoConfig {
 	/** Activa View Transitions nativas en la navegación cliente; desactivadas por defecto. Respeta movimiento reducido. */
@@ -356,7 +356,7 @@ export interface MeekoConfig {
 	 *   alias: { "ui/": "app/components/ui/", "#server/": false },
 	 * });
 	 * ```
-	 * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#aliases-de-ruta
+	 * @see https://meekojs.com/docs/framework#aliases-de-ruta
 	 */
 	readonly alias?: Readonly<Record<string, string | false>>
 	/**
@@ -401,7 +401,7 @@ export interface MeekoConfig {
 	 *   check: { attributeValues: "strict" },
 	 * });
 	 * ```
-	 * @see https://github.com/meekojs/meeko/blob/main/docs/component-attributes.md
+	 * @see https://meekojs.com/docs/component-attributes
 	 */
 	readonly check?: {
 		readonly attributeValues?: 'warn' | 'strict'
@@ -443,7 +443,7 @@ export interface MeekoConfig {
 	 *
 	 * export default defineMeekoConfig({ dev: { serverLogs: false, allowedHosts: ["mi-pc.tailnet.ts.net"] } });
 	 * ```
-	 * @see https://github.com/meekojs/meeko/blob/main/docs/reference/config/config-dev.md
+	 * @see https://meekojs.com/docs/reference/config-dev
 	 */
 	readonly dev?: {
 		/** Reenvía los logs del servidor a la consola del navegador en `meeko dev`. Por defecto, `true`. */
@@ -469,7 +469,7 @@ export interface MeekoConfig {
 		 *   dev: { allowedHosts: ["mi-pc.tailnet.ts.net", ".ngrok-free.app", "https://dev.example.com:8443"] },
 		 * });
 		 * ```
-		 * @see https://github.com/meekojs/meeko/blob/main/docs/reference/config/config-dev.md#abrir-meeko-dev-desde-otro-dispositivo
+		 * @see https://meekojs.com/docs/reference/config-dev#abrir-meeko-dev-desde-otro-dispositivo
 		 */
 		readonly allowedHosts?: DevAllowedHosts
 		/**
@@ -490,7 +490,7 @@ export interface MeekoConfig {
 		 *
 		 * export default defineMeekoConfig({ dev: { portless: { name: "ui.meeko" } } });
 		 * ```
-		 * @see https://github.com/meekojs/meeko/blob/main/docs/reference/config/config-dev.md#url-con-nombre-con-portless
+		 * @see https://meekojs.com/docs/reference/config-dev#url-con-nombre-con-portless
 		 */
 		readonly portless?: boolean | { readonly name: string }
 	}
@@ -507,7 +507,7 @@ export interface MeekoConfig {
 	 *
 	 * export default defineMeekoConfig({ devtools: { position: "bottom-left" } });
 	 * ```
-	 * @see https://github.com/meekojs/meeko/blob/main/docs/devtools.md#panel-dentro-de-la-página
+	 * @see https://meekojs.com/docs/devtools#panel-dentro-de-la-página
 	 */
 	readonly devtools?: boolean | MeekoDevtoolsConfig
 	/**
@@ -546,7 +546,7 @@ export interface MeekoConfig {
 	 *
 	 * export default defineMeekoConfig({ theme: { themes: ["light", "dark", "sepia"], default: "system" } });
 	 * ```
-	 * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#tema-clarooscuro-sin-parpadeo
+	 * @see https://meekojs.com/docs/framework#tema-clarooscuro-sin-parpadeo
 	 */
 	readonly theme?: boolean | ThemeConfig
 }
@@ -572,7 +572,7 @@ export interface MeekoConfig {
  *   },
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#layers
+ * @see https://meekojs.com/docs/framework#layers
  */
 export function defineMeekoConfig<const T extends MeekoConfig>(config: T & MeekoConfig): T {
 	return config

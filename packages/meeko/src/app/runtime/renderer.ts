@@ -111,7 +111,7 @@ export interface ComponentModule<Props extends object> {
  *   </component>
  * </template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#componentes-meeko
+ * @see https://meekojs.com/docs/api#componentes-meeko
  */
 export type Component<Props extends object, Snippets extends ComponentSnippetTypes<Snippets> | null = null> = ComponentModule<Props> & {
 	/** Renderiza el HTML y captura el estado de sus señales; aquí es obligatorio. */
