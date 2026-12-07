@@ -28,7 +28,7 @@ export const themeToggleTheme = defineTheme({
 			},
 			// The radios are flat until the pointer is over them; the chosen one stands out.
 			select: {
-				button: 'min-h-(--ui-control-height-sm) border-transparent bg-transparent hover:bg-ui-control-hover aria-checked:border-ui-border-strong aria-checked:bg-ui-control-active aria-checked:font-semibold',
+				button: 'min-h-(--ui-control-height-sm) border-transparent bg-transparent hover:bg-ui-control-hover aria-checked:border-ui-border-strong aria-checked:bg-ui-control-active',
 			},
 		},
 	},

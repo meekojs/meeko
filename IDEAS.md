@@ -145,6 +145,20 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Por qué:** es el caso típico de una app con login y base de datos, y el error aparece lejos de la causa.
 - **Prioridad:** media.
 
+### Una clase de Tailwind construida por interpolación en una receta no se pinta y nada avisa
+
+- **Fecha:** 2026-12-07.
+- **Qué:** una receta de `theme.ts` que compone una clase con una plantilla (`` `${state}:bg-ui-surface` ``) llega al HTML, pero Tailwind lee el código fuente y no genera su CSS. Falta una regla de `@meekojs/eslint-plugin` que rechace las plantillas con interpolación dentro de las cadenas de clases de `defineTheme` y de los `class` de un `.meeko`.
+- **Por qué:** las pruebas de recetas comprueban los nombres de clase y pasan; el fallo sólo se ve en el navegador. Compartir el aspecto de un estado entre componentes con selectores distintos (`has-checked`, `[&[aria-current]]`) invita a escribirlo así.
+- **Prioridad:** media.
+
+### `UISegmentedControl` no tiene `radius`
+
+- **Fecha:** 2026-12-07.
+- **Qué:** el radio de la pista sólo se cambia con una clase en `ui.options`; los segmentos lo heredan. Una variante `radius` (`none`…`full`, como `UIButton` y `UIToggleGroup`) y su valor en `ui.defaults.segmentedControl` lo harían sin clases, también en `UIRadioGroup layout="segmented"` y `UINavigationTabs layout="segmented"`.
+- **Por qué:** el resto de controles ya eligen su radio con una prop; una aplicación con botones `radius="full"` tiene que acordarse de la clase en cada control segmentado.
+- **Prioridad:** baja.
+
 ### `definePage({ load })` tipa `context` como `unknown`
 
 - **Qué:** dentro de `load`, `context` no tiene tipo, así que para leer `services` hay que usar `getRequestContext()` de `@meekojs/meeko/server`.
@@ -249,7 +263,6 @@ Detectadas al contrastar la documentación con el código fuente.
   - Saber dentro de un componente si el padre escucha un evento (`emit.hasListener('submit')` o similar): `UIComposer` no puede distinguir un envío nativo de uno con manejador y decide por la presencia de `action`.
   - Un paso `xs` (unos 26 rem) en `--ui-container-*`: `UILayoutAuth` declara su propio ancho porque el menor contenedor mide 40 rem.
   - Que `UISectionHeader` herede la alineación de su contenedor, para no pasar `align` a `UILayoutAuth` y al encabezado.
-  - Una regla de lint que avise de clases de Tailwind compuestas con plantillas de texto en las recetas: no se generan.
   - `UIPostMeta` (fecha, autor, tiempo de lectura) para el `heading` de `UILayoutBlog`, y un modo que convierta su `aside` en índice plegable bajo `desktop`.
   - Un envoltorio de documentación que acote al recuadro de la demo un armazón pensado para la ventana (`min-h-dvh`, `h-dvh`, `fixed`), en vez de adaptarlo a mano en cada página.
 - **Por qué:** son los ajustes manuales y huecos de prueba que quedaron al cerrar la familia de plantillas.
