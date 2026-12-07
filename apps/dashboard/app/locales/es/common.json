@@ -9,6 +9,7 @@
 		"translations": "Traducciones",
 		"moderation": "Moderación",
 		"metrics": "Métricas",
+		"monitoring": "Errores",
 		"health": "Salud",
 		"snapshots": "Snapshots",
 		"agent": "Agente"
@@ -98,7 +99,8 @@
 		"AGENT_NOT_CONFIGURED": "Este dashboard no tiene la clave de la API de Claude (ANTHROPIC_API_KEY en su entorno): el agente no puede ejecutarse.",
 		"AGENT_RUNNING": "Ya hay una ejecución del agente en curso. Espera a que termine.",
 		"AGENT_RUN_NOT_FOUND": "Esa ejecución del agente no existe.",
-		"TRANSLATION_EXISTS": "Esa página ya tiene traducción: recarga la página para editarla."
+		"TRANSLATION_EXISTS": "Esa página ya tiene traducción: recarga la página para editarla.",
+		"ISSUE_NOT_FOUND": "Ese error ya no existe: puede que se haya borrado su proyecto."
 	},
 	"validation": {
 		"username": "Escribe tu usuario.",

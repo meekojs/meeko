@@ -11,7 +11,7 @@ set -eu
 . deploy/ci-common.sh
 
 : "${DATABASE_URL:?DATABASE_URL is required}"
-network=${MEEKOJS_DATABASE_NETWORK:-coolify}
+network=${MEEKOJS_DATABASE_NETWORK:-voidcat-data}
 
 registry_login
 image="$(image_name content):$CI_COMMIT_SHA"

@@ -1,0 +1,231 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+import type { AppManifest, ErrorReportBatch, ErrorReporterOptions } from '../src/framework-server.ts'
+
+import { createErrorReporter, createServerApp } from '../src/framework-server.ts'
+import { createDetachedPlatform } from '../src/server/runtime/platform.ts'
+
+// Monitoring: errors grouped by a fingerprint that survives deploys, sent in batches to the
+// endpoint of MEEKO_MONITORING_URL with its key, without ever breaking the request or the host.
+
+const endpoint = 'https://monitor.example/api/ingest'
+
+interface Sent {
+	readonly url: string
+	readonly authorization: string | null
+	readonly batch: ErrorReportBatch
+}
+
+/** A fetch that records each batch and answers `status`, or rejects with `failure`. */
+function recordingFetch(options: { status?: number; failure?: Error } = {}): { fetch: typeof fetch; sent: Sent[] } {
+	const sent: Sent[] = []
+	const fake = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+		if (options.failure) throw options.failure
+		sent.push({ url: String(input), authorization: new Headers(init?.headers).get('authorization'), batch: JSON.parse(String(init?.body)) as ErrorReportBatch })
+		return new Response(null, { status: options.status ?? 202 })
+	}
+	return { fetch: fake as typeof fetch, sent }
+}
+
+function reporter(overrides: Partial<ErrorReporterOptions> = {}) {
+	const recorder = recordingFetch()
+	return { ...recorder, reporter: createErrorReporter({ endpoint, key: 'secret-key', app: 'shop', release: 'abc123', fetch: recorder.fetch, now: () => 0, ...overrides }) }
+}
+
+/** An error thrown by `functionName` in the built chunk `chunk` at `line`. */
+/** Frames of the runtime under the application: they change with the path to the error, such as an `await`. */
+const syncRuntime = '\n    at Module._compile (node:internal/modules/cjs/loader:1554:14)\n    at Array.forEach (<anonymous>)'
+const asyncRuntime = '\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Promise.all (index 0)'
+
+function errorAt(functionName: string, chunk: string, line: number, runtime = syncRuntime): Error {
+	const error = new TypeError('Cannot read properties of undefined')
+	error.stack = `TypeError: Cannot read properties of undefined\n    at ${functionName} (/srv/app/dist/${chunk}?v=1:${line}:17)\n    at render (/srv/app/dist/server.js:10:3)${runtime}`
+	return error
+}
+
+test('repeated errors travel once per batch with their count, the app and the key', async () => {
+	const { reporter: monitor, sent } = reporter()
+
+	monitor.observe(errorAt('loadUser', 'page-a1B2c3D4.js', 12), 'req-1')
+	monitor.observe(errorAt('loadUser', 'page-a1B2c3D4.js', 12), 'req-2')
+	monitor.observe(new RangeError('out of range'), 'req-3', { kind: 'unhandledRejection', inRequest: false })
+	await monitor.flush()
+
+	assert.equal(sent.length, 1)
+	assert.equal(sent[0]!.url, endpoint)
+	assert.equal(sent[0]!.authorization, 'Bearer secret-key')
+	const { reports, ...meta } = sent[0]!.batch
+	assert.deepEqual(meta, { version: 1, app: 'shop', environment: 'production', release: 'abc123', dropped: 0 })
+	assert.deepEqual(
+		reports.map(({ kind, name, count, requestId }) => ({ kind, name, count, requestId })),
+		[
+			{ kind: 'request', name: 'TypeError', count: 2, requestId: 'req-2' },
+			{ kind: 'unhandledRejection', name: 'RangeError', count: 1, requestId: 'req-3' },
+		],
+	)
+})
+
+test('the query and fragment of every URL and the email addresses never leave the server', async () => {
+	const { reporter: monitor, sent } = reporter()
+	const error = new Error('Failed to fetch https://api.example/users?token=abc#me for ana.perez@example.com')
+	error.stack = `Error: ${error.message}\n    at load (https://cdn.example/assets/page.js?v=secret:3:7)\n    at render@https://cdn.example/app.js#frag:1:2`
+
+	monitor.observe(error, 'req-1')
+	await monitor.flush()
+
+	const [report] = sent[0]!.batch.reports
+	assert.equal(report!.message, 'Failed to fetch https://api.example/users for [email]')
+	assert.equal(report!.stack, 'Error: Failed to fetch https://api.example/users for [email]\n    at load (https://cdn.example/assets/page.js:3:7)\n    at render@https://cdn.example/app.js:1:2')
+})
+
+for (const { title, other, same } of [
+	{ title: 'another deploy (line, chunk hash and query change)', other: errorAt('loadUser', 'page-Z9y8X7w6.js', 40), same: true },
+	{ title: 'another way through the runtime (after an await)', other: errorAt('loadUser', 'page-a1B2c3D4.js', 12, asyncRuntime), same: true },
+	{ title: 'another function', other: errorAt('saveCart', 'page-a1B2c3D4.js', 12), same: false },
+]) {
+	test(`the fingerprint ${same ? 'stays' : 'changes'} with ${title}`, async () => {
+		const { reporter: monitor, sent } = reporter()
+
+		monitor.observe(errorAt('loadUser', 'page-a1B2c3D4.js', 12), 'req-1')
+		monitor.observe(other, 'req-2')
+		await monitor.flush()
+
+		assert.equal(sent[0]!.batch.reports.length, same ? 1 : 2)
+	})
+}
+
+test('errors beyond maxPending distinct fingerprints are counted as dropped', async () => {
+	const { reporter: monitor, sent } = reporter({ maxPending: 1 })
+
+	monitor.observe(new Error('first'), 'req-1')
+	monitor.observe(new TypeError('second'), 'req-2')
+	await monitor.flush()
+
+	assert.equal(sent[0]!.batch.reports.length, 1)
+	assert.equal(sent[0]!.batch.dropped, 1)
+})
+
+test('a failed send neither rejects nor writes the key', async (t) => {
+	const warn = t.mock.method(console, 'warn', () => {})
+	const { fetch: failing } = recordingFetch({ failure: new Error('connect ECONNREFUSED') })
+	const monitor = createErrorReporter({ endpoint, key: 'secret-key', app: 'shop', fetch: failing })
+
+	monitor.observe(new Error('boom'), 'req-1')
+	await monitor.close()
+
+	assert.equal(warn.mock.callCount(), 1)
+	assert.doesNotMatch(String(warn.mock.calls[0]!.arguments[0]), /secret-key/)
+})
+
+const manifest: AppManifest = {
+	version: 1,
+	routes: [
+		{ id: '/broken', file: '/app/pages/broken.meeko', layouts: [] },
+		{ id: '/ok', file: '/app/pages/ok.meeko', layouts: [] },
+	],
+	server: { api: [], rpc: [], socket: [] },
+	routeMiddleware: [],
+	serverMiddleware: [],
+	client: { entry: '/assets/entry.js', css: [], preload: [] },
+}
+
+const modules: Record<string, unknown> = {
+	'/app/pages/broken.meeko': {
+		renderWithState: () => {
+			throw new Error('private render failure')
+		},
+	},
+	'/app/pages/ok.meeko': { renderWithState: () => ({ html: '<p>ok</p>', state: {} }) },
+}
+
+const monitoringEnv = { MEEKO_MONITORING_URL: endpoint, MEEKO_MONITORING_KEY: 'secret-key' }
+
+function appWith(env: Record<string, string>) {
+	return createServerApp({ manifest, production: false, appName: 'shop', platform: createDetachedPlatform(env, 'node'), load: async (key) => modules[key], runtime: () => ({ onError: () => {} }) })
+}
+
+test('MEEKO_MONITORING_URL and MEEKO_MONITORING_KEY send the failures of a request when the app closes', async (t) => {
+	const { fetch: recording, sent } = recordingFetch()
+	t.mock.method(globalThis, 'fetch', recording)
+	const app = await appWith({ ...monitoringEnv, MEEKO_MONITORING_RELEASE: 'abc123' })
+
+	const response = await app.fetch(new Request('http://localhost/broken'))
+	await response.body?.cancel()
+	await app.close()
+
+	assert.equal(response.status, 500)
+	assert.equal(sent.length, 1)
+	assert.equal(sent[0]!.batch.environment, 'development')
+	assert.equal(sent[0]!.batch.release, 'abc123')
+	assert.deepEqual(
+		sent[0]!.batch.reports.map(({ kind, message }) => ({ kind, message })),
+		[{ kind: 'request', message: 'private render failure' }],
+	)
+})
+
+test('only one of the monitoring variables stops startup', async () => {
+	await assert.rejects(appWith({ MEEKO_MONITORING_URL: endpoint }), /MEEKO_MONITORING_KEY/)
+})
+
+for (const monitored of [true, false]) {
+	test(`a page ${monitored ? 'tells' : 'does not tell'} the browser where to send its errors ${monitored ? 'with' : 'without'} monitoring`, async () => {
+		const app = await appWith(monitored ? monitoringEnv : {})
+
+		const html = await (await app.fetch(new Request('http://localhost/ok', { headers: { accept: 'text/html' } }))).text()
+		await app.close()
+
+		assert.equal(html.includes('<meta name="meeko-monitoring" content="/_meeko/errors">'), monitored)
+	})
+}
+
+/** A browser's POST of an error to the app, from `origin`. */
+const clientError = (body: string, origin = 'http://localhost') => new Request('http://localhost/_meeko/errors', { method: 'POST', headers: { origin, 'content-type': 'text/plain;charset=UTF-8' }, body })
+
+test('the browser errors that /_meeko/errors receives travel with the server ones, without the query', async (t) => {
+	const { fetch: recording, sent } = recordingFetch()
+	t.mock.method(globalThis, 'fetch', recording)
+	const app = await appWith(monitoringEnv)
+
+	const response = await app.fetch(clientError(JSON.stringify({ name: 'TypeError', message: 'x is undefined', stack: 'TypeError: x is undefined\n    at render (https://localhost/assets/page-a1B2c3D4.js:1:2)', path: '/cart?coupon=secret' })))
+	await app.close()
+
+	assert.equal(response.status, 204)
+	assert.deepEqual(
+		sent[0]!.batch.reports.map(({ kind, name, path }) => ({ kind, name, path })),
+		[{ kind: 'client', name: 'TypeError', path: '/cart' }],
+	)
+})
+
+for (const { title, request, status } of [
+	{ title: 'from another origin', request: clientError(JSON.stringify({ name: 'Error', message: 'spam' }), 'https://evil.example'), status: 403 },
+	{ title: 'that is not an error', request: clientError(JSON.stringify({ message: 'no name' })), status: 400 },
+	{ title: 'that is not JSON', request: clientError('not json'), status: 400 },
+	{ title: 'larger than 16 KiB', request: clientError(JSON.stringify({ name: 'Error', message: 'x'.repeat(20_000) })), status: 413 },
+	{
+		title: 'larger than 16 KiB without Content-Length',
+		request: new Request('http://localhost/_meeko/errors', {
+			method: 'POST',
+			headers: { origin: 'http://localhost', 'content-type': 'text/plain;charset=UTF-8' },
+			body: new ReadableStream({
+				pull(controller) {
+					controller.enqueue(new TextEncoder().encode('x'.repeat(8192)))
+				},
+			}),
+			duplex: 'half',
+		} as RequestInit),
+		status: 413,
+	},
+]) {
+	test(`/_meeko/errors refuses a body ${title} and reports nothing`, async (t) => {
+		const { fetch: recording, sent } = recordingFetch()
+		t.mock.method(globalThis, 'fetch', recording)
+		const app = await appWith(monitoringEnv)
+
+		const response = await app.fetch(request)
+		await app.close()
+
+		assert.equal(response.status, status)
+		assert.equal(sent.length, 0)
+	})
+}

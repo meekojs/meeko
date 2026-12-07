@@ -31,7 +31,7 @@ Las órdenes `pnpm run …` de la raíz reenvían al paquete `packages/meeko` (`
 Antes de etiquetar, exporta el skill desde la base de producción: sus archivos escritos a mano viven en la base y los de `plugins/meeko/skills/meeko` son una copia (el agente de documentación y el dashboard los mantienen). Con la imagen `content` y la URL del propietario, como en [Desplegar meekojs.com](deploy-meekojs.md), y una carpeta que pueda escribir el usuario `node` del contenedor (uid 1000):
 
 ```sh
-ssh voidcat-local 'mkdir -p /tmp/skill-export && chown 1000:1000 /tmp/skill-export; . /root/meekojs-produccion.secrets; DATABASE_URL="$OWNER_DATABASE_URL" docker run --rm --network coolify -e DATABASE_URL -v /tmp/skill-export:/out <REGISTRY>/meekojs/content:<sha> node apps/meeko/scripts/export-skill.mjs --out /out; unset POSTGRES_PASSWORD APP_PASSWORD OWNER_DATABASE_URL APP_DATABASE_URL'
+ssh voidcat-local 'sudo sh -c "mkdir -p /tmp/skill-export && chown 1000:1000 /tmp/skill-export; . /opt/voidcat/projects/meekojs/.env; export DATABASE_URL=postgres://\$POSTGRES_USER:\$POSTGRES_PASSWORD@voidcat-postgres:5432/\$POSTGRES_DB; docker run --rm --network voidcat-data -e DATABASE_URL -v /tmp/skill-export:/out <REGISTRY>/meekojs/content:<sha> node apps/meeko/scripts/export-skill.mjs --out /out"'
 scp -r voidcat-local:/tmp/skill-export/. plugins/meeko/skills/meeko/
 pnpm skill:check
 ```

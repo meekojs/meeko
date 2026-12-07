@@ -13,6 +13,7 @@
 		{ href: '/translations', key: 'translations' },
 		{ href: '/moderation', key: 'moderation' },
 		{ href: '/metrics', key: 'metrics' },
+		{ href: '/errors', key: 'monitoring' },
 		{ href: '/health', key: 'health' },
 		{ href: '/snapshots', key: 'snapshots' },
 		{ href: '/agent', key: 'agent' },

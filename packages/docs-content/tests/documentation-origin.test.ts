@@ -110,7 +110,7 @@ describe('documentation owned by the database', { skip: skipWithoutDatabase }, (
 		assert.deepEqual([translated.status, translated.translatedFrom?.origin], ['translated', { kind: 'revision', revisionId: revision.id }])
 	})
 
-	test('migration 012 replaces the stored props block of the components guide with its marker, in its base text and its current revisions, once', async () => {
+	test('migration 013 replaces the stored props block of the components guide with its marker, in its base text and its current revisions, once', async () => {
 		const stored = '# Componentes\n\nIntro.\n\n<!-- ui-props:start -->\n<!-- Generado -->\n\n### Props de UIButton\n\n| Prop |\n| --- |\n\n<!-- ui-props:end -->\n\nCierre.\n'
 		const expected = '# Componentes\n\nIntro.\n\n<!-- ui-props -->\n\nCierre.\n'
 		await insertDocuments(db, { site: 'site', path: '/docs/ui-api', kind: 'guide', title: 'Componentes', file: 'docs/ui-api.md', markdown: stored })

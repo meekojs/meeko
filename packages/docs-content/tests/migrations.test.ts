@@ -47,7 +47,7 @@ test('the package ships 001_docs unchanged and the dashboard tables in 002', () 
 	const migrations = packageMigrations()
 	assert.deepEqual(
 		migrations.map(({ version, name }) => `${version}_${name}`),
-		['1_docs', '2_dashboard', '3_metrics', '4_moderation_versions', '5_dashboard_auth', '6_locales', '7_dashboard_session_users', '8_dashboard_session_signed_in', '9_source_origin', '10_revision_author_kind', '11_agent_runs', '12_ui_props_marker', '13_skill_sources'],
+		['1_docs', '2_dashboard', '3_metrics', '4_moderation_versions', '5_dashboard_auth', '6_locales', '7_dashboard_session_users', '8_dashboard_session_signed_in', '9_monitoring', '10_source_origin', '11_revision_author_kind', '12_agent_runs', '13_ui_props_marker', '14_skill_sources'],
 	)
 	assert.match(migrations[0]!.sql, /CREATE TABLE IF NOT EXISTS docs_snapshots/)
 	for (const table of ['docs_sources', 'docs_revisions', 'docs_moderation', 'docs_announcements', 'docs_feedback', 'docs_page_views', 'docs_searches']) {
@@ -115,28 +115,37 @@ test('008 adds when a session signed in, optional and without rewriting rows', (
 	assert.doesNotMatch(signedIn.sql, /ADD COLUMN[^;]*NOT NULL/i, 'its column is nullable')
 })
 
-test('009 adds who owns a source, with a default that keeps every existing row with Git', () => {
-	const origin = packageMigrations()[8]!
+test('009 adds the monitoring tables without touching the existing ones', () => {
+	const monitoring = packageMigrations()[8]!
+	for (const table of ['monitoring_projects', 'monitoring_issues', 'monitoring_issue_days']) assert.match(monitoring.sql, new RegExp(`CREATE TABLE IF NOT EXISTS ${table} \\(`), table)
+	assert.doesNotMatch(monitoring.sql, /\b(?:DROP|TRUNCATE|DELETE\s+FROM|UPDATE\s+\w+\s+SET|ALTER\s+TABLE)\b/i, 'the migration is additive')
+	// Only the digest of a key is stored.
+	assert.match(monitoring.sql, /key_hash bytea NOT NULL UNIQUE/)
+	assert.doesNotMatch(monitoring.sql, /\bkey text\b/)
+})
+
+test('010 adds who owns a source, with a default that keeps every existing row with Git', () => {
+	const origin = packageMigrations()[9]!
 	assert.match(origin.sql, /ALTER TABLE docs_sources ADD COLUMN IF NOT EXISTS origin text NOT NULL DEFAULT 'repository' CHECK \(origin IN \('repository', 'database'\)\);/)
 	assert.doesNotMatch(origin.sql, /\b(?:DROP|TRUNCATE|DELETE\s+FROM|UPDATE\s+\w+\s+SET|ALTER\s+COLUMN)\b/i, 'the migration is additive')
 })
 
-test('010 adds who wrote a revision, with a default that keeps every existing one human', () => {
-	const kind = packageMigrations()[9]!
+test('011 adds who wrote a revision, with a default that keeps every existing one human', () => {
+	const kind = packageMigrations()[10]!
 	assert.match(kind.sql, /ALTER TABLE docs_revisions ADD COLUMN IF NOT EXISTS author_kind text NOT NULL DEFAULT 'human' CHECK \(author_kind IN \('human', 'agent'\)\);/)
 	assert.doesNotMatch(kind.sql, /\b(?:DROP|TRUNCATE|DELETE\s+FROM|UPDATE\s+\w+\s+SET|ALTER\s+COLUMN)\b/i, 'the migration is additive')
 })
 
-test('011 adds the runs of the agent, one running at a time, and adopts the documents of docs/', () => {
-	const runs = packageMigrations()[10]!
+test('012 adds the runs of the agent, one running at a time, and adopts the documents of docs/', () => {
+	const runs = packageMigrations()[11]!
 	assert.match(runs.sql, /CREATE TABLE IF NOT EXISTS docs_agent_runs/)
 	assert.match(runs.sql, /CREATE UNIQUE INDEX IF NOT EXISTS docs_agent_runs_one_running ON docs_agent_runs \(\(true\)\) WHERE status = 'running'/)
 	assert.match(runs.sql, /UPDATE docs_sources SET origin = 'database' WHERE site = 'site' AND removed_at IS NULL AND starts_with\(source_file, 'docs\/'\) AND origin <> 'database'/)
 	assert.doesNotMatch(runs.sql, /\b(?:DROP|TRUNCATE|DELETE\s+FROM|ALTER\s+COLUMN)\b/i, 'the migration keeps every row')
 })
 
-test('013 allows the skill kind by replacing the list of kinds, and rewrites no row', () => {
-	const skill = packageMigrations()[12]!
+test('014 allows the skill kind by replacing the list of kinds, and rewrites no row', () => {
+	const skill = packageMigrations()[13]!
 	assert.match(skill.sql, /ALTER TABLE docs_sources DROP CONSTRAINT IF EXISTS docs_sources_kind_check;/)
 	assert.match(skill.sql, /ALTER TABLE docs_sources ADD CONSTRAINT docs_sources_kind_check CHECK \(kind IN \('guide', 'reference', 'page', 'skill'\)\);/)
 	assert.doesNotMatch(skill.sql, /\b(?:TRUNCATE|DELETE\s+FROM|UPDATE\s+\w+\s+SET|ALTER\s+COLUMN)\b/i, 'the migration keeps every row')
