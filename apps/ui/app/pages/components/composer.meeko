@@ -91,12 +91,14 @@
 		</p>
 		<DocsPreview layout="stack">
 			<UIComposer
+				id="composer-usage"
 				bind:placeholder="t('composer.demo.placeholder')"
 				on:submit="send"
 			>
 				<snippet name="footer">{t('composer.demo.hint')}</snippet>
 			</UIComposer>
 			<p
+				id="composer-usage-status"
 				class="docs-status"
 				role="status"
 			>
@@ -110,6 +112,7 @@
 		</p>
 		<DocsPreview layout="stack">
 			<UIComposer
+				id="composer-loading"
 				bind:label="t('composer.demo.placeholder')"
 				bind:placeholder="t('composer.demo.placeholder')"
 				bind:loading="replying.value"
@@ -117,6 +120,7 @@
 				on:stop="stopReply"
 			/>
 			<p
+				id="composer-loading-status"
 				class="docs-status"
 				role="status"
 			>
@@ -130,17 +134,20 @@
 		</p>
 		<DocsPreview layout="stack">
 			<UIComposer
+				id="composer-enter"
 				bind:label="t('composer.submitOn.enter')"
 				bind:placeholder="t('composer.submitOn.enter')"
 				on:submit="(text) => (lastEnter.value = text)"
 			/>
 			<UIComposer
+				id="composer-mod-enter"
 				submitOn="mod-enter"
 				bind:label="t('composer.submitOn.modEnter')"
 				bind:placeholder="t('composer.submitOn.modEnter')"
 				on:submit="(text) => (lastModEnter.value = text)"
 			/>
 			<p
+				id="composer-submit-on-status"
 				class="docs-status"
 				role="status"
 			>
@@ -154,6 +161,7 @@
 		</p>
 		<DocsPreview layout="stack">
 			<UIComposer
+				id="composer-rows"
 				bind:rows="2"
 				bind:maxRows="4"
 				bind:label="t('composer.demo.placeholder')"
@@ -170,6 +178,7 @@
 		</p>
 		<DocsPreview layout="stack">
 			<UIComposer
+				id="composer-extras"
 				allowEmpty
 				bind:label="t('composer.demo.placeholder')"
 				bind:placeholder="t('composer.demo.placeholder')"
@@ -202,6 +211,7 @@
 				</snippet>
 			</UIComposer>
 			<p
+				id="composer-extras-status"
 				class="docs-status"
 				role="status"
 			>
