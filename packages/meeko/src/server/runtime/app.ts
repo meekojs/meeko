@@ -15,6 +15,7 @@ import type { ServerRuntime, ServerRuntimeDefinition, ServerServicesContext } fr
 import type { DevAllowedHosts } from './dev-hosts'
 import type { ServerManifest } from './discovery'
 import type { DocumentMarkup, DocumentOptions, PageHandlerOptions, PageModule, PageRoute, PrerenderSource } from './framework-render'
+import type { ErrorReporter } from './monitoring'
 import type { ServerPlatform } from './platform'
 import type { RequestContext } from './request-context'
 import type { SessionManager } from './sessions'
@@ -34,6 +35,7 @@ import { createContextDispatcher, createLocalServerFetch, loadSocketChannels } f
 import { copySocketAddress, requestTargetUrl, setRequestEnvironment, trustProxyOf, warnOnce } from './env'
 import { createPageHandler, withRouteManifest } from './framework-render'
 import { createModulePreload } from './module-preload'
+import { errorReporterFromEnv } from './monitoring'
 import { createDetachedPlatform } from './platform'
 import { registerProcessErrors, withRequestScope } from './process-errors'
 import { buildRequestContext } from './request-context'
@@ -593,11 +595,15 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 	const sessionCookieName = !sessionsDisabled(sessions) && typeof sessions.cookieName === 'string' ? sessions.cookieName : undefined
 	// Development only: the manager itself also refuses it in production.
 	if (!options.production && options.devAllowedHosts !== undefined) sessions[allowDevHosts](options.devAllowedHosts)
+	let reporter: ErrorReporter | undefined
 	let closing: Promise<void> | undefined
 	const close = (): Promise<void> => {
 		closing ??= (async () => {
 			const failures: unknown[] = []
+			// A scheduled batch waits in the background work: sending it now spares close() its delay.
+			await reporter?.flush()
 			while (background.size) await Promise.allSettled([...background])
+			await reporter?.close()
 			try {
 				await sessions.close()
 			} catch (error) {
@@ -623,6 +629,11 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		// A prerendered page fails the build with its full error, so the default
 		// observer's private one-line report is left out while one is rendered.
 		const prerenderFailures = new AsyncLocalStorage<unknown[]>()
+		const platformStore = new AsyncLocalStorage<ServerPlatform>()
+		const currentPlatform = (): ServerPlatform => platformStore.getStore() ?? basePlatform
+		// MEEKO_MONITORING_URL and MEEKO_MONITORING_KEY send every failure to a monitoring endpoint too.
+		// A build prerenders with the developer watching: its failures stop it instead.
+		reporter = options.prerendering ? undefined : errorReporterFromEnv(basePlatform.env, { app: options.appName, production: options.production, platform: basePlatform.name, waitUntil: (promise) => currentPlatform().waitUntil(promise) })
 		const reportError: ServerErrorObserver = (error, requestId, info) => {
 			const failures = prerenderFailures.getStore()
 			failures?.push(error)
@@ -630,10 +641,9 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 				if (info) hostObserver(error, requestId, info)
 				else hostObserver(error, requestId)
 			}
+			if (!failures) reporter?.observe(error, requestId, info)
 		}
 		reportBackground = (error) => observeServerError(error, crypto.randomUUID(), reportError)
-		const platformStore = new AsyncLocalStorage<ServerPlatform>()
-		const currentPlatform = (): ServerPlatform => platformStore.getStore() ?? basePlatform
 		const servicesFor = async (request: Request, platform: ServerPlatform, cookies: RequestCookies): Promise<unknown> => {
 			const services = runtime.services
 			return typeof services === 'function' ? await (services as (request: Request, context: ServerServicesContext) => unknown)(request, { platform, cookies }) : (services ?? {})
@@ -818,7 +828,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 			close,
 		}
 		// The policy of `processErrors` and the application's own observer, for the hosts that apply it.
-		registerProcessErrors(app, runtime.processErrors, runtime.onError)
+		registerProcessErrors(app, runtime.processErrors, runtime.onError, reporter?.observe)
 		return app
 	} catch (error) {
 		try {

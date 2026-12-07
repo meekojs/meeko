@@ -136,3 +136,20 @@ export default defineServerRuntime(() => ({
 - **Listeners de la aplicación.** Si la aplicación registró sus propios `process.on("uncaughtException" | "unhandledRejection")` (o, en Deno, marcó el evento con `preventDefault()` antes), Meeko informa a `onError` y deja que ella decida: no cierra el proceso.
 - **Por runtime.** Node y Bun usan los eventos de `process`; Deno, `unhandledrejection` y `error` de `globalThis`. En Cloudflare Workers no hay proceso que cerrar: los rechazos sin manejar del aislado llegan a `onError` y una excepción hace fallar sólo la petición o la tarea de `waitUntil` que la lanzó, que Meeko ya informa. En `meeko dev`, un rechazo de la aplicación no detiene el servidor de desarrollo; la política es la del runtime con el que arrancó.
 - **Hosts propios.** `handleProcessErrors(app, { close, onError?, shutdownTimeout? })` de `@meekojs/meeko/server` aplica la misma política a un host que no usa `serveNode` ni `serveDeno`, como `Bun.serve` con `createBunServer`; devuelve la función que retira los listeners. `close` debe detener el servidor y cerrar la aplicación; `shutdownTimeout` (15 s por defecto) limita su duración antes de salir igualmente. Desde `1.7` se instala una sola vez por aplicación: una segunda llamada (por ejemplo, la propia junto a `serveNode` con `handleSignals`) no añade listeners y, si sus opciones son distintas, se ignoran con un aviso en la consola.
+
+### Monitorización de errores
+
+Desde `1.16`, con `MEEKO_MONITORING_URL` y `MEEKO_MONITORING_KEY` en el entorno, cada fallo que llega a `onError` (los `5xx` de páginas, API, RPC, Socket y `waitUntil`, y los fallos del proceso) se envía también a ese endpoint, además de al observador. Sirve para reunir en un panel los errores de todas las aplicaciones sin escribir código en ninguna.
+
+```sh
+MEEKO_MONITORING_URL=https://dashboard.example.com/api/ingest
+MEEKO_MONITORING_KEY=…            # la clave del proyecto en el panel
+MEEKO_MONITORING_RELEASE=$GIT_SHA # opcional: la versión desplegada
+```
+
+- **Agrupación.** Cada error tiene una huella hecha con su nombre y los primeros marcos de la pila, sin líneas, columnas, carpetas, query ni el hash de los chunks del build, así que sobrevive a un despliegue. Las repeticiones de un lote suman `count`.
+- **Lotes.** El primer error programa un envío a los 2 s; `app.close()` envía lo pendiente, también en el cierre por una excepción no capturada. Un lote guarda hasta 50 huellas distintas y cuenta el resto en `dropped`.
+- **Formato.** `POST` con `Authorization: Bearer <clave>` y un JSON `ErrorReportBatch`: `{ version: 1, app, environment, release?, platform?, dropped, reports }`, donde cada `ErrorReport` lleva `kind` (`"request"`, `"unhandledRejection"` o `"uncaughtException"`), `name`, `message` (hasta 1000 caracteres), `stack?`, `fingerprint`, `requestId`, `count`, `firstSeen` y `lastSeen`. `app` es el `name` de `package.json` y `environment`, `production` o `development`.
+- **Privacidad.** No se envían peticiones, cabeceras, cookies ni cuerpos, pero el mensaje y la pila pueden contener datos de la aplicación: envíelos sólo a un endpoint suyo. La clave nunca se escribe en la consola.
+- **Fallos del envío.** Nunca cambian una respuesta ni rechazan: un envío fallido se descarta con un aviso por proceso. Con sólo una de las dos variables, o una URL que no es HTTP(S), la aplicación no arranca. El build no envía los fallos de las páginas que prerenderiza, porque ya lo detienen.
+- **Hosts propios.** `createErrorReporter({ endpoint, key, app, environment?, release? })` de `@meekojs/meeko/server` devuelve `{ observe, flush, close }`: `observe` es un `ServerErrorObserver` que se puede usar como `onError`.

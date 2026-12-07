@@ -326,6 +326,7 @@ export default defineServerRuntime(async ({ env, production, prerendering, platf
 - The type of `context.services` is inferred from this file (since 1.7), so no casts are needed.
 - Use `root` (project root, since 1.8) to read project files. Do not use `import.meta.url` or `process.cwd()` for this.
 - Use `context.platform.waitUntil(promise)` for background work after the response.
+- Error monitoring (since 1.16): set `MEEKO_MONITORING_URL` and `MEEKO_MONITORING_KEY` (both or neither; one alone stops startup) and every failure that reaches `onError` (5xx and process failures) is also sent, grouped by fingerprint, in batches to that endpoint as `POST` JSON (`ErrorReportBatch`) with `Authorization: Bearer <key>`. `MEEKO_MONITORING_RELEASE` names the deploy. It never changes a response and a failed send only warns once. A custom host uses `createErrorReporter({ endpoint, key, app })` from `@meekojs/meeko/server` (`observe`, `flush`, `close`). Do not write your own reporter in `onError` for this.
 - Other runtime keys: `allowedOrigins`, `sessions: false`, `isAuthenticated` (see "External authentication").
 
 ## Sessions and auth
