@@ -38,8 +38,10 @@ The skill is a plain folder: `skills/meeko/` with `SKILL.md` and `references/`. 
 | `references/components-advanced.md` | Styles, built-in components, dynamic components                                    |
 | `references/framework-routing.md`   | Pages, `definePage`, render modes, data, layouts, middleware, navigation           |
 | `references/framework-server.md`    | `meeko.config.ts`, API, RPC, sessions, WebSockets, adapters, deploy                |
+| `references/forms.md`               | `useForm`, `useField`, `useFieldArray`, nested paths, forms without JavaScript     |
+| `references/auth.md`                | Sessions per user, `useAuth`, one-time tokens, TOTP, OAuth/OIDC, passkeys          |
 | `references/tooling.md`             | CLI, MEEK diagnostics, Vite, UI/i18n/icon packages, lint, tests, migrations        |
 
 ## Maintenance
 
-The skill targets `@meekojs/meeko` 1.14 and is distilled from `docs/en`. When a release changes public syntax or APIs, update the matching reference and bump `version` in `.claude-plugin/plugin.json` alongside the core package.
+The skill targets `@meekojs/meeko` 1.15 and is distilled from `docs/en`. When a release changes public syntax or APIs, update the matching reference and bump `version` in `.claude-plugin/plugin.json` alongside the core package.

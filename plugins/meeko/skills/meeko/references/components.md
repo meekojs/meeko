@@ -1,7 +1,7 @@
 # Meeko components (`.meeko` SFC)
 
 Reference for writing `.meeko` single-file components: structure, macros, template syntax and the
-mistakes agents coming from Vue, Svelte or React make. Targets `@meekojs/meeko` 1.14.
+mistakes agents coming from Vue, Svelte or React make. Targets `@meekojs/meeko` 1.15.
 
 ## File structure
 
@@ -318,6 +318,14 @@ Escaped text, only in element content (never in attributes). Expressions only, n
   an element are merged (static first). Pass a signal's `.value` (`{ on: sel }` with a signal is a type error). Meeko does
   not merge conflicting classes. `ClassValue` (from `@meekojs/meeko`) types a class prop. `bind:style` accepts a string or an object. On a component, `class` and
   `bind:class` together are `MEEK090` (same for any prop given static and bound).
+- `bind:style` (and the `style` key of `bind="obj"`, also on `<component is>`) since 1.15: SSR still writes one
+  `style` attribute, but after hydration each change diffs the declarations and uses CSSOM: `removeProperty` for
+  those that vanish, `setProperty` (keeping `!important`) for those that change; the attribute is removed when none
+  is left. Consequences: properties set by other code on the element (`el.style.setProperty('--x', …)`) survive
+  unless the expression writes that same property; a strict CSP (`style-src` without `'unsafe-inline'`) no longer
+  breaks updates (on hydration Meeko applies the SSR declarations through CSSOM, static `style` beside `bind:style`
+  included; a static `style` alone stays blocked); `getAttribute('style')` returns the browser's serialization
+  (`margin: 0px;`), so never compare or parse it in code or tests. SSR HTML and hydration checks are unchanged.
 - `bind="obj"` spreads keys as attributes/props (typed with `ElementAttributes<'tag'>`); no `on*` keys
   (`MEEK113`). Explicit attributes win.
 - `bind:onclick` is `MEEK012`; `bind:html` / `bind:ref` are literal attribute/prop names, not directives.
@@ -379,34 +387,65 @@ Non-void elements may self-close (`<div class="spacer" />`, `<AppButton />`); fo
 `<template>`, `<script>`, `<style>` still need closing tags. Directive values may be unquoted when HTML
 allows (`on:click=increment`).
 
+### Whitespace (BREAKING in 1.15)
+
+The template is condensed the way the browser paints it, identically in SSR, hydration and client updates, so
+formatting (Prettier) never changes `textContent`, the HTML or an accessible name. Whitespace = ASCII space, tab,
+LF, CR, FF only.
+
+- **Whitespace-only text** is dropped when first/last child of its parent (element, component content, `<template>`
+  root, `<snippet>`, `if`/`each` template), next to a comment, or, if it contains a line break, next to a block
+  element (`<div>`, `<p>`, `<li>`, `<section>`, `<table>`…). Between two inline elements/components
+  (`<a>`, `<span>`, `<button>`, `<AppIcon />`…) it becomes **one space**, even with a line break.
+- **Text with content**: each run becomes one space, except a run containing a line break at the start/end of the
+  parent's content, which is removed (`<span>\n\tSave\n</span>` is `<span>Save</span>`).
+- **Never touched**: U+00A0, `&nbsp;`, character references (`&#32;`) and `{expr}` values; `<pre>`, `<listing>`,
+  `<textarea>`, `<script>`, `<style>`, `<title>` and other raw-text elements keep exact content (and descendants).
+- Significant space: write inline elements on one line (`<b>A</b> <i>B</i>`), use `{' '}`, or `&nbsp;`; use `<pre>`
+  when whitespace is content. Glue two inline elements by writing them with no whitespace between.
+
+```html
+<p>
+	<strong>Total</strong>
+	<span>{total} €</span>      <!-- "Total 12 €" -->
+</p>
+<p><strong>Total</strong><span>{total} €</span></p>              <!-- "Total12 €" -->
+<p><strong>Total</strong>{' '}<span>{total} €</span></p>          <!-- "Total 12 €" -->
+```
+
+Migration: code or tests reading `textContent`/`innerHTML` of old templates may see fewer spaces/newlines: trim
+them in the code; don't re-add whitespace in the template.
+
 ## Common mistakes
 
-| Habit from…                            | Wrong                                                  | Meeko                                                                               |
-| -------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| Vue `v-if` / Svelte `{#if}`            | `<p v-if="x">`, `{#if x}`                              | `<p if="x">` (`v-if` silently becomes an attribute; `if:when` before 1.10)          |
-| Vue `v-else` / `v-else-if`             | `<p v-else>`, `<p if:else>`                            | `<p else>`, `<p else-if="y">` after `<p if="x">` (1.10+)                            |
-| Vue `v-for` / Svelte `{#each}`         | `v-for="t in todos"`                                   | `each:of="todos.value" each:as="t" each:key="t.id"`                                 |
-| Vue `:attr` / React `{}` in attributes | `:title="x"` (`MEEK012`), `title="{x}"`                | `bind:title="x"`                                                                    |
-| Vue `@click` / React `onClick={}`      | `@click="f"`, `onclick="f()"`                          | `on:click="f"` (`@click`/`onclick` stay literal attributes)                         |
-| Vue modifiers                          | `on:submit.prevent="f"`                                | `on:submit="f"` + `event.preventDefault()`                                          |
-| Calling the handler                    | `on:click="save()"`                                    | `on:click="save"` or `on:click="() => save(id)"`                                    |
-| Svelte `class:`                        | `class:on={x}`                                         | `bind:class="{ on: x.value }"` (1.10+) or `bind:class="x.value ? 'on' : undefined"` |
-| `v-model="name"` with `.value`         | `model="name.value"`                                   | `model="name"` (the signal)                                                         |
-| Forgetting `.value`                    | `{count}`, `bind:disabled="saving"`, `each:of="todos"` | `{count.value}`, `bind:disabled="saving.value"`, `each:of="todos.value"`            |
-| Mutating arrays                        | `todos.value.push(x)`                                  | `todos.value = [...todos.value, x]`                                                 |
-| Vue `ref="x"` / React `useRef`         | `<input ref="el">`, `ref:el="x"`                       | `<input ref:el>` + `const el = useElementRef('el')`                                 |
-| `<slot>` / `children`                  | `<slot name="title" />`                                | `defineSnippets` + `<render snippet="snippets.title" />`                            |
-| `v-html` / `dangerouslySetInnerHTML`   | `html="userString"`                                    | `html="trustHtml(sanitize(s))"` or `{s}` for text                                   |
-| Copying props in setup                 | `const t = props.title.trim()`                         | `computed(() => props.title.trim())`                                                |
-| Mutating props                         | `props.open = false`                                   | `emit('close')` or `defineModel`                                                    |
-| Importing macros                       | `import { defineProps } from …`                        | Use macros without import                                                           |
-| Default import of a component          | `import Card from './Card.meeko'`                      | `import * as Card from './Card.meeko'` (or auto-import)                             |
-| `withDefaults` / runtime props options | `withDefaults(defineProps<P>(), {...})`                | `defineProps<P>({ ... })`                                                           |
-| Multiple declarators                   | `const a = 1, b = 2`                                   | one `const` per statement (`MEEK014`)                                               |
-| Exporting values from `<script>`       | `export const x = 1`                                   | only types; page data goes in `<script server>` (`MEEK018`)                         |
-| `if` + `each` on one tag               | `<li each:of="xs" each:as="x" if:when="x.on">`         | filter with `computed`, or nest under `<template each:of>`                          |
-| Kebab-case component events            | `on:save-draft`                                        | `on:saveDraft` (`MEEK011`)                                                          |
-| Browser-only values in render          | `{Date.now()}`, `window.innerWidth` in template        | compute on server / set signal in `onMounted` (hydration mismatch)                  |
-| `<script>` without `lang`              | `<script>`                                             | `<script lang="ts">` (`MEEK006`)                                                    |
-| Two style blocks                       | `<style scoped>` + `<style>`                           | one `<style scoped>` using `:global(...)` (`MEEK004`)                               |
-| `useElementRef` in a callback          | `onMounted(() => useElementRef('x'))`                  | top-level `const x = useElementRef('x')` (`MEEK054`)                                |
+| Habit from…                             | Wrong                                                                      | Meeko                                                                                  |
+| --------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Vue `v-if` / Svelte `{#if}`             | `<p v-if="x">`, `{#if x}`                                                  | `<p if="x">` (`v-if` silently becomes an attribute; `if:when` before 1.10)             |
+| Vue `v-else` / `v-else-if`              | `<p v-else>`, `<p if:else>`                                                | `<p else>`, `<p else-if="y">` after `<p if="x">` (1.10+)                               |
+| Vue `v-for` / Svelte `{#each}`          | `v-for="t in todos"`                                                       | `each:of="todos.value" each:as="t" each:key="t.id"`                                    |
+| Vue `:attr` / React `{}` in attributes  | `:title="x"` (`MEEK012`), `title="{x}"`                                    | `bind:title="x"`                                                                       |
+| Vue `@click` / React `onClick={}`       | `@click="f"`, `onclick="f()"`                                              | `on:click="f"` (`@click`/`onclick` stay literal attributes)                            |
+| Vue modifiers                           | `on:submit.prevent="f"`                                                    | `on:submit="f"` + `event.preventDefault()`                                             |
+| Calling the handler                     | `on:click="save()"`                                                        | `on:click="save"` or `on:click="() => save(id)"`                                       |
+| Svelte `class:`                         | `class:on={x}`                                                             | `bind:class="{ on: x.value }"` (1.10+) or `bind:class="x.value ? 'on' : undefined"`    |
+| `v-model="name"` with `.value`          | `model="name.value"`                                                       | `model="name"` (the signal)                                                            |
+| Forgetting `.value`                     | `{count}`, `bind:disabled="saving"`, `each:of="todos"`                     | `{count.value}`, `bind:disabled="saving.value"`, `each:of="todos.value"`               |
+| Mutating arrays                         | `todos.value.push(x)`                                                      | `todos.value = [...todos.value, x]`                                                    |
+| Vue `ref="x"` / React `useRef`          | `<input ref="el">`, `ref:el="x"`                                           | `<input ref:el>` + `const el = useElementRef('el')`                                    |
+| `<slot>` / `children`                   | `<slot name="title" />`                                                    | `defineSnippets` + `<render snippet="snippets.title" />`                               |
+| `v-html` / `dangerouslySetInnerHTML`    | `html="userString"`                                                        | `html="trustHtml(sanitize(s))"` or `{s}` for text                                      |
+| Copying props in setup                  | `const t = props.title.trim()`                                             | `computed(() => props.title.trim())`                                                   |
+| Mutating props                          | `props.open = false`                                                       | `emit('close')` or `defineModel`                                                       |
+| Importing macros                        | `import { defineProps } from …`                                            | Use macros without import                                                              |
+| Default import of a component           | `import Card from './Card.meeko'`                                          | `import * as Card from './Card.meeko'` (or auto-import)                                |
+| `withDefaults` / runtime props options  | `withDefaults(defineProps<P>(), {...})`                                    | `defineProps<P>({ ... })`                                                              |
+| Multiple declarators                    | `const a = 1, b = 2`                                                       | one `const` per statement (`MEEK014`)                                                  |
+| Exporting values from `<script>`        | `export const x = 1`                                                       | only types; page data goes in `<script server>` (`MEEK018`)                            |
+| `if` + `each` on one tag                | `<li each:of="xs" each:as="x" if:when="x.on">`                             | filter with `computed`, or nest under `<template each:of>`                             |
+| Kebab-case component events             | `on:save-draft`                                                            | `on:saveDraft` (`MEEK011`)                                                             |
+| Browser-only values in render           | `{Date.now()}`, `window.innerWidth` in template                            | compute on server / set signal in `onMounted` (hydration mismatch)                     |
+| `<script>` without `lang`               | `<script>`                                                                 | `<script lang="ts">` (`MEEK006`)                                                       |
+| Two style blocks                        | `<style scoped>` + `<style>`                                               | one `<style scoped>` using `:global(...)` (`MEEK004`)                                  |
+| Counting on template line breaks (1.15) | `<b>A</b>⏎<i>B</i>` expecting no gap, or a gap that only a line break gave | inline siblings on separate lines = one space; glue them on one line; `{' '}` adds one |
+| Reading raw whitespace (1.15)           | `el.textContent === '\n  Save\n'`, `style` attr string                     | trimmed text; read `el.style.x` / `getComputedStyle`, not `getAttribute('style')`      |
+| `useElementRef` in a callback           | `onMounted(() => useElementRef('x'))`                                      | top-level `const x = useElementRef('x')` (`MEEK054`)                                   |

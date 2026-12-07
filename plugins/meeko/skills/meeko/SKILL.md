@@ -1,24 +1,26 @@
 ---
 name: meeko
-description: Write and fix code for Meeko (`@meekojs/meeko`), the typed `.meeko` single-file-component engine with signals, SSR and hydration, and Meeko Framework (file routing under `app/pages`, `<script server>`, `definePage`, API/RPC routes, `meeko.config.ts`). Use whenever a project contains `.meeko` files, `meeko.config.ts` or `@meekojs/*` dependencies, or the user mentions Meeko, MeekoLink, defineProps/definePage, `meeko check` or MEEK diagnostic codes.
+description: Write and fix code for Meeko (`@meekojs/meeko`), the typed `.meeko` single-file-component engine with signals, SSR and hydration, and Meeko Framework (file routing under `app/pages`, `<script server>`, `definePage`, API/RPC routes, forms with `useForm`, auth with `useAuth`/`requireUser`, `@meekojs/ui` components, `meeko.config.ts`). Use whenever a project contains `.meeko` files, `meeko.config.ts` or `@meekojs/*` dependencies, or the user mentions Meeko, MeekoLink, defineProps/definePage, `meeko check` or MEEK diagnostic codes.
 ---
 
 # Meeko
 
 Meeko is **not** Vue, Svelte or React. Its syntax looks familiar but differs in ways that compile silently into wrong output (`@click`, `v-if`, `class:active`, `<slot>` and `title="{x}"` become literal attributes or elements). Follow this file, and open the matching reference before writing anything non-trivial.
 
-Targets `@meekojs/meeko` **1.14**. Check the installed version in `package.json` (features are tagged "since 1.x"; do not use them on an older install); when in doubt, trust the installed `.d.ts` files in `node_modules/@meekojs/meeko/dist/` and the diagnostics from `meeko check` over memory.
+Targets `@meekojs/meeko` **1.15**. Check the installed version in `package.json` (features are tagged "since 1.x"; do not use them on an older install); when in doubt, trust the installed `.d.ts` files in `node_modules/@meekojs/meeko/dist/` and the diagnostics from `meeko check` over memory.
 
 ## References (read on demand)
 
-| Task                                                                                                          | File                                                                   |
-| ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| SFC structure, props, emits, model, snippets, every template directive                                        | [references/components.md](references/components.md)                   |
-| `signal`, `computed`, `effect`, lifecycle, context, `useState`/`useStorage`/`useHead`                         | [references/reactivity.md](references/reactivity.md)                   |
-| Styles/CSS, built-ins (`MeekoLink`, `MeekoAwait`, `MeekoTeleport`), `load:lazy`, dynamic components           | [references/components-advanced.md](references/components-advanced.md) |
-| Pages, `definePage`, render modes, data loading, layouts, middleware, navigation, auto-imports                | [references/framework-routing.md](references/framework-routing.md)     |
-| `meeko.config.ts` (`dev`, `css`, `server`), API routes, RPC, data invalidation, auth, WebSockets, adapters    | [references/framework-server.md](references/framework-server.md)       |
-| CLI, MEEK diagnostic codes, Vite, `@meekojs/ui`/`i18n`/`icon`, ESLint, Prettier, editors, testing, migrations | [references/tooling.md](references/tooling.md)                         |
+| Task                                                                                                           | File                                                                   |
+| -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| SFC structure, props, emits, model, snippets, every template directive                                         | [references/components.md](references/components.md)                   |
+| `signal`, `computed`, `effect`, lifecycle, context, `useState`/`useStorage`/`useHead`                          | [references/reactivity.md](references/reactivity.md)                   |
+| Styles/CSS, built-ins (`MeekoLink`, `MeekoAwait`, `MeekoTeleport`), `load:lazy`, dynamic components            | [references/components-advanced.md](references/components-advanced.md) |
+| Pages, `definePage`, render modes, data loading, layouts, middleware, navigation, auto-imports                 | [references/framework-routing.md](references/framework-routing.md)     |
+| `meeko.config.ts` (`dev`, `css`, `server`), API routes, RPC, data invalidation, sessions, WebSockets, adapters | [references/framework-server.md](references/framework-server.md)       |
+| Forms: `useForm`, `useField`, `useFieldArray`, nested paths, forms that work without JavaScript                | [references/forms.md](references/forms.md)                             |
+| Auth: sessions per user, `useAuth`/`requireUser`, one-time tokens, TOTP, OAuth/OIDC, passkeys                  | [references/auth.md](references/auth.md)                               |
+| CLI, MEEK diagnostic codes, Vite, `@meekojs/ui`/`i18n`/`icon`, ESLint, Prettier, editors, testing, migrations  | [references/tooling.md](references/tooling.md)                         |
 
 ## Minimal component
 
@@ -59,7 +61,7 @@ function increment() {
 
 In a Framework app `signal`, `computed`, etc. are auto-imported; in engine-only (Vite) projects import them from `'@meekojs/meeko'`.
 
-**Auto-imports (Framework apps): do not import what Meeko already provides.** Named exports of `shared/{types,schemas,utils,constants,enums}` are available everywhere; `server/utils` in server code (`server/**`, `<script server>`, `*.route.ts`); `app/{components,composables,utils,stores,types}` in app code. Framework helpers too: `defineApiRoute`, `defineRpc`, `defineSocketChannel`, `defineServerMiddleware`, `defineServerRuntime`, `ApiError` and `defer` in server code; `api`, `rpc`, `useForm`, `navigate`, `ClientError` and `isClientError` in app code. Write imports only for packages (`@meekojs/meeko/password`, `valibot`) and folders outside that list (`server/db`, unless `imports.serverDirs` adds it). The generated `.meeko/types/autoimports/*.d.ts` lists every name per scope. Macros (`defineProps`, `defineEmits`, `defineModel`, `defineSnippets`, `defineExpose`, `useElementRef`) are never imported.
+**Auto-imports (Framework apps): do not import what Meeko already provides.** Named exports of `shared/{types,schemas,utils,constants,enums}` are available everywhere; `server/utils` in server code (`server/**`, `<script server>`, `*.route.ts`); `app/{components,composables,utils,stores,types}` in app code. Framework helpers too: `defineApiRoute`, `defineRpc`, `defineSocketChannel`, `defineServerMiddleware`, `defineServerRuntime`, `ApiError`, `defer`, `getAuth` and `requireUser` (since 1.15) in server code; `api`, `rpc`, `useForm`, `useField`, `useFieldArray`, `useAuth` (since 1.15), `navigate`, `ClientError` and `isClientError` in app code. Write imports only for packages (`@meekojs/meeko/password`, `valibot`) and folders outside that list (`server/db`, unless `imports.serverDirs` adds it). The generated `.meeko/types/autoimports/*.d.ts` lists every name per scope. Macros (`defineProps`, `defineEmits`, `defineModel`, `defineSnippets`, `defineExpose`, `useElementRef`) are never imported.
 
 ## Core rules
 
@@ -80,6 +82,7 @@ In a Framework app `signal`, `computed`, etc. are auto-imported; in engine-only 
 - Slots are snippets: child `defineSnippets<{ default: []; row?: [item: T] }>()` + `<render snippet="snippets.row" args="item" />`; parent `<snippet name="row" params="item">…</snippet>`. There is no `<slot>`.
 - Element refs: `<input ref:field>` + `const field = useElementRef('field')`; `null` during SSR, read it in `onMounted` or handlers.
 - Raw HTML: `<div html="trustHtml(clean)"></div>` with an empty element (`MEEK095`, `MEEK107`).
+- Whitespace (BREAKING in 1.15): the template is condensed the way the browser paints it, so a line break between two inline elements is one space and leading/trailing line breaks inside an element vanish. For a significant space keep the elements on one line, or write `{' '}` or `&nbsp;`; see [components](references/components.md#whitespace-breaking-in-115).
 - Client-only child (since 1.14): `<Editor load:lazy="visible" />` (`idle` / `visible` / `interaction`, or bare) loads it in its own chunk and never renders it on the server; see [components-advanced](references/components-advanced.md#lazy-components-loadlazy).
 
 **Reactivity**
@@ -100,6 +103,9 @@ In a Framework app `signal`, `computed`, etc. are auto-imported; in engine-only 
 - `usePage()`, `redirect()`, `notFound()` only at top level of `<script server>` (`MEEK073`); inside `load` throw `ApiError` / return `Response.redirect(...)`.
 - Links: `<MeekoLink to="/users/[id]" bind:params="{ id }">` — `to` is the route ID, never a filled URL; `params`/`search` need `bind:` (`MEEK105`). From code (browser only, since 1.10) use `navigate({ to, params })`, not `location.assign`; query-string state is `useSearchParam('tab', 'a')`. Internal links already prefetch their page code on hover/focus/touch (opt out with `data-meeko-prefetch="false"`; `"data"` also prefetches loader data).
 - CSS is the project's choice (plain CSS, Tailwind…). `@meekojs/meeko/postcss`, `@utilities` and `meekoSortClasses: "tailwind"` were removed in 1.12; see [components-advanced](references/components-advanced.md#styles).
+- Layouts (since 1.15): a named layout in `app/layouts` can claim its pages with `defineLayout({ pages: [...] })` in its `<script lang="ts">` instead of every page naming it. `definePage({ render: 'stream', earlyHead: true })` sends the start of the document before the loader; see [framework-routing](references/framework-routing.md).
+- Forms: build them with `useForm` (+ `useField`, `useFieldArray` for nested objects and lists, since 1.15), bound with `bind="form.formAttrs.value"`, and keep them working without JavaScript (`MEEK146`–`MEEK150`). Read [forms](references/forms.md) before writing one; do not hand-roll submit/validation state.
+- UI: before writing a custom component or adding a UI dependency, check the `@meekojs/ui` catalog in [tooling](references/tooling.md#component-catalog) (88 `UI*` components in 1.15: data table, chart, calendar, sidebar, menus, chat…).
 - `render: 'client'` makes the "server" block public browser code. Never put secrets in `<script>` or client blocks.
 - Route middleware does not protect API/RPC endpoints; check the session inside the handler.
 
@@ -108,6 +114,7 @@ In a Framework app `signal`, `computed`, etc. are auto-imported; in engine-only 
 - Locations: API `server/api/**/<name>.<get|post|put|patch|delete>.ts` (`defineApiRoute`), RPC `server/rpc/**/<name>.ts` (`defineRpc`, client `rpc.a.b()`), sockets `server/socket/<channel>.ts`, HTTP middleware `server/middleware/NN-name.ts`, page guards `app/middleware/*.server.ts`.
 - Validation schemas (`params`, `query`, `body`, `response`, `input`, `output`) are Standard Schema values exported from `shared/schemas/`. They are auto-imported: write `body: loginInput`, never `import { loginInput } from '../../shared/schemas/auth'` or `from '#shared/schemas/auth'`.
 - Private endpoints: `auth: 'required'` + `authorize`; take the user from `context.session.current`, never from the body.
+- Signed-in user (since 1.15): `useAuth()` in components (`user`, `loggedIn`, `logout`), `await getAuth()` anywhere in a request, `await requireUser()` only at top level of `<script server>` and in server route middleware (it redirects to the login page; in API/RPC it is `MEEK073`, use `auth: 'required'`). Tokens, TOTP, OAuth/OIDC and passkeys come from `@meekojs/meeko/auth`, server-only (`MEEK109` in a component); browser passkey helpers from `@meekojs/meeko/auth/client`. Read [auth](references/auth.md) first.
 - Errors: `throw new ApiError('NOT_FOUND', 404, { message })`; clients get `ClientError` (`isClientError(err, 'NOT_FOUND')`). Other throws become `500 INTERNAL_ERROR`. Public data for a `4xx` goes in `details` (since 1.10).
 - Cookies: `context.cookies.get/set/delete` (since 1.10), never a hand-built `Set-Cookie`; `getRequestContext()` reads the current `context` from deep server helpers.
 - Client code must never value-import `server/**`, `#server/*` or `*.server.ts` (`MEEK108`). Passwords: `hashPassword`/`verifyPassword` from `@meekojs/meeko/password`.
