@@ -48,7 +48,7 @@ export default defineMeekoConfig({
 	server: {
 		adapter: 'node',
 		// F5: in production (`NODE_ENV=production` when building) it listens on every interface, behind
-		// Coolify/Traefik and the tunnel; server/runtime.ts refuses to start production without the
+		// Caddy and the tunnel; server/runtime.ts refuses to start production without the
 		// administrator login. Development stays on loopback. MEEKO_HOST overrides both; see README.
 		host: process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1',
 		port: 4310,
