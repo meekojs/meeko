@@ -26,7 +26,11 @@ const dash = 'indeterminate:border-ui-accent indeterminate:bg-ui-accent indeterm
  */
 export const dataTableTheme = defineTheme({
 	slots: {
-		base: 'grid min-w-0 gap-3 font-sans text-ui-foreground',
+		// While `data-loading` is on, the rows are dimmed (opacity does not move the layout) until the new ones arrive.
+		base: [
+			'grid min-w-0 gap-3 font-sans text-ui-foreground',
+			'[&_tbody]:transition-opacity [&_tbody]:duration-(--ui-duration-fast) motion-reduce:[&_tbody]:transition-none [&[data-loading]_tbody]:opacity-(--ui-opacity-disabled)',
+		],
 		toolbar: 'flex flex-wrap items-center gap-2',
 		filter: 'w-full min-w-40 flex-1 sm:max-w-xs',
 		// What the app adds with the `toolbar` snippet, and the menu of columns, at the end of the row.

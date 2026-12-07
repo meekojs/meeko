@@ -123,6 +123,34 @@ test('UIDataTable renders the first page ordered by the initial sort, without Ja
 	assert.match(html, /aria-label="Página 3"/)
 })
 
+test('UIDataTable counts the selection against all the rows, not the ones the filter leaves', async (context) => {
+	const html = await renderComponent(context, 'DataTable', '<Component rowKey="id" selectable filterable bind:rows="rows" bind:columns="columns" model:selected="selected" model:filter="query" />', { script: `${script}\nconst query = signal('sucre')` })
+	assert.deepEqual(cells(html, 1), ['Álvaro', 'Dora'])
+	assert.match(html, /1 de 5 seleccionadas/)
+})
+
+test('UIDataTable ignores the sort of a column that is hidden: no invisible order', async (context) => {
+	const html = await renderComponent(context, 'DataTable', '<Component rowKey="id" bind:rows="rows" bind:columns="columns" model:sort="sort" model:hidden="hidden" />', { script: script.replace("signal(['city'])", "signal(['age'])") })
+	assert.deepEqual(cells(html, 0), ['Ana', 'Álvaro', 'Beto', 'Cecilia', 'Dora'])
+})
+
+test('UIDataTable while loading marks the table, keeps its rows and announces nothing', async (context) => {
+	const html = await renderComponent(context, 'DataTable', '<Component rowKey="id" loading bind:rows="rows" bind:columns="columns" />', { script })
+	assert.ok(attribute(tag(html, /^<div class="grid min-w-0/), 'data-loading') !== undefined)
+	assert.equal(cells(html, 0).length, 5)
+	assert.doesNotMatch(html, />Cargando</)
+})
+
+test('UIDataTable loading without rows shows skeleton rows and a status, not the empty text', async (context) => {
+	const template = (props) => `<Component rowKey="id" ${props} emptyText="Sin gente" bind:rows="[]" bind:columns="columns" />`
+	const html = await renderComponent(context, 'DataTable', template('loading'), { script })
+	assert.doesNotMatch(html, /Sin gente/)
+	assert.match(html, /<[^>]*role="status"[^>]*>\s*<span[^>]*class="sr-only"[^>]*>Cargando<\/span>/)
+	assert.match(body(html), /aria-hidden="true"/)
+	// Once it has loaded, an empty table says it is empty.
+	assert.match(await renderComponent(context, 'DataTable', template(''), { script }), /Sin gente/)
+})
+
 test('UIDataTable hides the columns of `hidden`, lists the hideable ones in a menu and keeps the last one', async (context) => {
 	const html = await renderComponent(context, 'DataTable', '<Component rowKey="id" bind:rows="rows" bind:columns="columns" model:hidden="hidden" />', { script })
 	assert.equal(tags(head(html), /^<th\b/).length, 2, 'the city is hidden')

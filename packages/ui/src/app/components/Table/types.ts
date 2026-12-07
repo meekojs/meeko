@@ -26,6 +26,14 @@ export type UITableProps<T extends object> = Omit<
 			gridColumns?: string
 			/** Nombre visible y accesible de la tabla. */
 			caption?: string
+			/**
+			 * Nombre accesible de la región que desplaza la tabla cuando no hay `caption`: la región lleva `role="region"` y
+			 * este `aria-label`. Con `caption` (o el snippet `caption`), éste nombra la región y `label` no se usa.
+			 *
+			 * @since 1.16.0
+			 * @example `<UITable label="Pedidos" … />`
+			 */
+			label?: string
 			/** Oculta el título a la vista, cuando un encabezado ya lo dice; sigue nombrando la tabla y su región. */
 			hideCaption?: boolean
 			/** Oculta la fila de cabeceras. */

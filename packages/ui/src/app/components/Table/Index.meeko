@@ -40,6 +40,8 @@
 	}
 
 	const id = useId()
+	/** The scroll container is a region only when something names it: a caption (prop or snippet) or `label`. */
+	const named = () => Boolean(props.caption || snippets.caption || props.label)
 	const text = uiMessages().table
 	const classes = tableTheme()
 
@@ -74,8 +76,9 @@
 	<div
 		tabindex="0"
 		bind:class="classes.base({ class: theme.ui.base })"
-		bind:role="props.caption || snippets.caption ? 'region' : undefined"
+		bind:role="named() ? 'region' : undefined"
 		bind:aria-labelledby="props.caption || snippets.caption ? id + '-caption' : undefined"
+		bind:aria-label="props.caption || snippets.caption ? undefined : props.label"
 	>
 		<table
 			role="table"

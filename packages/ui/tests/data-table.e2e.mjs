@@ -201,6 +201,18 @@ test(`UIDataTable in ${browserName}`, { timeout: 240_000 }, async (t) => {
 		await context.close()
 	})
 
+	await t.test('hiding the sorted column clears its sort and goes back to page 1', async () => {
+		const { context, errors, tab } = await visit(browser, origin, '/data-table')
+		await tab.locator('#local thead th button', { hasText: 'Edad' }).click()
+		await tab.waitForFunction(() => globalThis.document.querySelector('#state')?.textContent?.startsWith('age:asc|'))
+		await tab.locator('#local').getByRole('button', { name: 'Columnas' }).click()
+		await tab.locator('#local [role="dialog"]').getByRole('checkbox', { name: 'Edad' }).uncheck()
+		await tab.waitForFunction(() => globalThis.document.querySelector('#state')?.textContent === '-|||1|age')
+		assert.deepEqual(await names(tab, 'local'), ['Ana', 'Álvaro', 'Beto', 'Cecilia', 'Dora'])
+		assert.deepEqual(errors, [])
+		await context.close()
+	})
+
 	await t.test('the columns menu hides a column and keeps the last one', async () => {
 		const { context, errors, tab } = await visit(browser, origin, '/data-table')
 		await tab.locator('#local').getByRole('button', { name: 'Columnas' }).click()
