@@ -3,7 +3,7 @@
 # GitHub Actions (.github/workflows/ci.yml) sigue siendo la verificación completa del framework y de
 # la publicación en npm: Windows, los cuatro runtimes, e2e y paquetes. Este pipeline solo entrega las
 # webs y necesita lo que solo tiene el agente de voidcat-local: el socket de Docker, el registry, la
-# red `meekojs_backend` (la base de producción no publica puerto) y los scripts de /opt/voidcat. Repite los gates
+# red `voidcat-data` (la base de producción no publica puerto) y los scripts de /opt/voidcat. Repite los gates
 # que afectan a las webs y exige que pasen antes de hacer el release y desplegar.
 #
 # Dos maneras de llegar aquí:

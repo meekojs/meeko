@@ -19,7 +19,7 @@ Runbook de las webs de Meeko en `voidcat-local`: Docker Compose con Caddy como p
 ```text
 navegador ─TLS─ Cloudflare ── túnel voidcat-local (cloudflared) ── http://localhost:80 (Caddy, red voidcat-edge)
                                                                      └─ Host → servicio :3000 (proyecto compose meekojs)
-                                                                                └─ db: PostgreSQL 17 (red interna meekojs_backend, sin puerto)
+                                                                                └─ voidcat-postgres: PostgreSQL 17 compartido, base `meekojs` (red interna voidcat-data, sin puerto)
 ```
 
 - **Imágenes** (`deploy/Dockerfile`, un solo archivo con un target por imagen):
@@ -29,7 +29,7 @@ navegador ─TLS─ Cloudflare ── túnel voidcat-local (cloudflared) ── 
 - **Salud**: `GET /healthz` responde `200` con `{"status":"ok","database":"up|down|unconfigured"}` y `Cache-Control: no-store` mientras el proceso atiende (`meeko-docs-content/liveness`). La base no decide la salud, porque las webs degradan sin ella; el estado viaja en el cuerpo. Como mucho una consulta `SELECT 1` cada 5 s, en un pool de una conexión con 2 s de límite.
 - **Compose**: `projects/meekojs/compose.yaml` de `voidcat-infra`. Las variables no secretas están en el compose; los secretos, en `/opt/voidcat/projects/meekojs/.env` (base) y `dashboard.env` (administrador), de root y fuera de git.
 - **Release**: tres variables fijan las imágenes: `APP_TAG` (`site`, `ui`, `i18n`), `DASHBOARD_TAG` y `LEGACY_TAG`. La release en curso y el historial están en `/var/lib/voidcat/meekojs/`.
-- **CI/CD**: `.woodpecker/web.yml`. Un push a `main` ejecuta gates y construye las imágenes con el SHA del commit en paralelo. Solo si ambos pasan hace el release de contenido (`deploy/ci-release.sh`) y el deploy (`deploy/ci-deploy.sh`, que llama a `/opt/voidcat/scripts/deploy.sh`). Un pipeline **manual** sobre `main` con `MEEKOJS_DEPLOY=true` permite repetir el despliegue o elegir `MEEKOJS_TARGETS`. GitHub Actions (`.github/workflows/ci.yml`) sigue siendo la verificación completa del framework y de npm; Woodpecker entrega las webs porque necesita el socket de Docker, el registry, la red `meekojs_backend` y los scripts del host.
+- **CI/CD**: `.woodpecker/web.yml`. Un push a `main` ejecuta gates y construye las imágenes con el SHA del commit en paralelo. Solo si ambos pasan hace el release de contenido (`deploy/ci-release.sh`) y el deploy (`deploy/ci-deploy.sh`, que llama a `/opt/voidcat/scripts/deploy.sh`). Un pipeline **manual** sobre `main` con `MEEKOJS_DEPLOY=true` permite repetir el despliegue o elegir `MEEKOJS_TARGETS`. GitHub Actions (`.github/workflows/ci.yml`) sigue siendo la verificación completa del framework y de npm; Woodpecker entrega las webs porque necesita el socket de Docker, el registry, la red `voidcat-data` y los scripts del host.
 
 ## Variables por app
 
@@ -39,7 +39,7 @@ Las imágenes ya fijan `NODE_ENV=production`, `MEEKO_HOST=0.0.0.0` y `MEEKO_PORT
 
 | Variable                | Valor                                        | Notas                                                                        |
 | ----------------------- | -------------------------------------------- | ---------------------------------------------------------------------------- |
-| `DATABASE_URL`          | `postgresql://meekojs_app:…@db:5432/meekojs` | Rol de la app (solo DML). Secreto, en `.env`.                                |
+| `DATABASE_URL`          | `postgresql://meekojs_app:…@voidcat-postgres:5432/meekojs` | Rol de la app (solo DML). Secreto, en `.env`.                                |
 | `MEEKO_PUBLIC_ORIGIN`   | `https://meekojs.com`                        | Los POST de métricas comparan `Origin` con él.                               |
 | `SITE_CANONICAL_ORIGIN` | `https://meekojs.com`                        | Activa el `301` de `www.meekojs.com`. Un valor inválido detiene el arranque. |
 | `MEEKO_TRUST_PROXY`     | `cloudflare`                                 | Ver «IP del cliente». Lee `CF-Connecting-IP` (Meeko 1.8).                    |
@@ -73,7 +73,7 @@ El `.env` del host usa comillas simples en `ADMIN_PASSWORD_HASH`, porque el hash
 | Secreto                                                   | Origen                                                                                                            |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `registry_host`, `registry_username`, `registry_password` | Los del registry de Woodpecker en el host.                                                                        |
-| `meekojs_database_url`                                    | URL del **propietario** (`POSTGRES_*` del `.env`) con host `db`, para las migraciones. Eventos `push` y `manual`. |
+| `meekojs_database_url`                                    | URL del **propietario** (`POSTGRES_*` del `.env`) con host `voidcat-postgres`, para las migraciones. Eventos `push` y `manual`. |
 
 El repositorio está marcado _trusted_ para volúmenes: los pasos `images`, `release` y `deploy` montan el socket de Docker, y `deploy` además `/opt/voidcat` (solo lectura), `/var/lib/voidcat` y `/etc/voidcat/docker` (solo lectura: las credenciales con las que el servidor tira de las imágenes, así que `deploy` no recibe las del registry).
 
@@ -118,7 +118,7 @@ ssh voidcat-local 'sudo /opt/voidcat/scripts/compose.sh meekojs logs --since 10m
 A mano, con la imagen `content` del commit y la URL del propietario construida en el host a partir del `.env`, sin imprimirla:
 
 ```sh
-ssh voidcat-local 'sudo sh -c ". /opt/voidcat/projects/meekojs/.env; export DATABASE_URL=postgres://\$POSTGRES_USER:\$POSTGRES_PASSWORD@db:5432/\$POSTGRES_DB; docker run --rm --network meekojs_backend --memory 3g -e DATABASE_URL <REGISTRY>/meekojs/content:<sha>"'
+ssh voidcat-local 'sudo sh -c ". /opt/voidcat/projects/meekojs/.env; export DATABASE_URL=postgres://\$POSTGRES_USER:\$POSTGRES_PASSWORD@voidcat-postgres:5432/\$POSTGRES_DB; docker run --rm --network voidcat-data --memory 3g -e DATABASE_URL <REGISTRY>/meekojs/content:<sha>"'
 ```
 
 Para listar o activar snapshots, el mismo comando con `node apps/meeko/scripts/snapshots.mjs list` (o `activate <id>`) al final.

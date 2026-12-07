@@ -1,13 +1,13 @@
 #!/bin/sh
 # Release de contenido contra la base de producción: ejecuta la imagen `content` del commit
-# (deploy/release.sh: db:migrate, docs:import y docs:sync) en la red interna `meekojs_backend`, la
-# única desde la que se alcanza la base (`db`), que no publica puerto. DATABASE_URL llega del secreto
+# (deploy/release.sh: db:migrate, docs:import y docs:sync) en la red interna `voidcat-data`, la
+# única desde la que se alcanza el PostgreSQL compartido (`voidcat-postgres`), que no publica puerto. DATABASE_URL llega del secreto
 # del pipeline y se pasa por nombre (`-e DATABASE_URL`), nunca como valor en los argumentos.
 set -eu
 . deploy/ci-common.sh
 
 : "${DATABASE_URL:?DATABASE_URL is required}"
-network=${MEEKOJS_DATABASE_NETWORK:-meekojs_backend}
+network=${MEEKOJS_DATABASE_NETWORK:-voidcat-data}
 
 registry_login
 image="$(image_name content):$CI_COMMIT_SHA"
