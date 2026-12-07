@@ -247,11 +247,10 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Qué:**
   - `UITextarea` con `autoGrow` y `maxRows`, sobre `field-sizing: content` y el ajuste de altura que hoy vive en `packages/ui/src/app/utils/composer.ts` (`composerFitHeight`).
   - Saber dentro de un componente si el padre escucha un evento (`emit.hasListener('submit')` o similar): `UIComposer` no puede distinguir un envío nativo de uno con manejador y decide por la presencia de `action`.
-  - Una prueba e2e de `UIComposer` (teclado, IME, detener, crecimiento): hoy sólo están probadas las funciones puras y el HTML; el comportamiento se comprobó a mano.
   - Un paso `xs` (unos 26 rem) en `--ui-container-*`: `UILayoutAuth` declara su propio ancho porque el menor contenedor mide 40 rem.
   - Que `UISectionHeader` herede la alineación de su contenedor, para no pasar `align` a `UILayoutAuth` y al encabezado.
   - Una regla de lint que avise de clases de Tailwind compuestas con plantillas de texto en las recetas: no se generan.
   - `UIPostMeta` (fecha, autor, tiempo de lectura) para el `heading` de `UILayoutBlog`, y un modo que convierta su `aside` en índice plegable bajo `desktop`.
   - Un envoltorio de documentación que acote al recuadro de la demo un armazón pensado para la ventana (`min-h-dvh`, `h-dvh`, `fixed`), en vez de adaptarlo a mano en cada página.
 - **Por qué:** son los ajustes manuales y huecos de prueba que quedaron al cerrar la familia de plantillas.
-- **Prioridad:** baja, salvo la e2e de `UIComposer` y `autoGrow`, media.
+- **Prioridad:** baja, salvo `autoGrow`, media.
