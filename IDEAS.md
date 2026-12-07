@@ -124,3 +124,41 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Qué:** una opción `wrap` en `UICodeBlock` (`packages/ui/src/app/components/CodeBlock/`) que parta las líneas largas (`white-space: pre-wrap`) sin cambiar nada más. Hoy sólo lo hace `mode="log"`, que además pone `role="log"` y quita el botón de copiar por defecto, así que para un texto que se lee y se copia hay que forzarlo con `:global(pre)` desde la página.
 - **Por qué:** un bloque de prosa o de instrucciones (como la tarea para un agente) se sale por la derecha en móvil, y `role="log"` anuncia como región viva algo que no cambia.
 - **Prioridad:** baja.
+
+## 2026-12-07 — Sitio con PostgreSQL desplegado con Docker
+
+### `meeko build` detecta `redis` a través de `NODE_PATH` y falla con paquetes enlazados
+
+- **Qué:** con `@meekojs/*` enlazados (`link:../meeko/...`), el shim de pnpm del binario `meeko` pone `NODE_PATH` hacia `node_modules` del repo de Meeko, y el build encuentra allí `redis` y falla como si la app lo usara. Ejecutar el CLI con `node node_modules/@meekojs/meeko/<bin> build .` lo evita. La detección debería resolver desde la raíz de la app e ignorar `NODE_PATH`.
+- **Por qué:** `pnpm build` falla en local en cualquier app enlazada que no use Redis, mientras que en Docker (instalado de npm) compila bien.
+- **Prioridad:** alta.
+
+### Publicar en npm los componentes de UI que ya usan las apps enlazadas
+
+- **Qué:** `UINumberInput`, `UIStatusDot` y `UIHeaderItem` (y el campo `strong` de los enlaces de `UIFooter`) existen en el repo pero no en `@meekojs/ui` 1.15.0 de npm. Una app que los usaba pasaba `meeko check` en local y falló al construir la imagen de producción; hubo que sustituir `UINumberInput` por un campo numérico propio. Relacionado con «La versión de `@meekojs/ui` sigue en 1.15.0…».
+- **Por qué:** desarrollo y producción compilan contra APIs distintas sin ningún aviso. Además de publicar, ayudaría que `meeko check` avisara al usar un símbolo `@since` posterior a la versión declarada en `package.json`.
+- **Prioridad:** alta.
+
+### `auth.user` en `defineServerRuntime` rompe la inferencia de `context.services`
+
+- **Qué:** al añadir `auth.user` en `server/runtime.ts`, TypeScript deja de inferir los servicios y `usePage().context.services` pasa a `unknown`. Hay que escribir `defineServerRuntime<Env, Services>(...)` a mano y declarar `MeekoUser`.
+- **Por qué:** es el caso típico de una app con login y base de datos, y el error aparece lejos de la causa.
+- **Prioridad:** media.
+
+### `definePage({ load })` tipa `context` como `unknown`
+
+- **Qué:** dentro de `load`, `context` no tiene tipo, así que para leer `services` hay que usar `getRequestContext()` de `@meekojs/meeko/server`.
+- **Por qué:** obliga a un rodeo no documentado para lo más común que hace un loader.
+- **Prioridad:** media.
+
+### Stores de auth sobre SQL plano
+
+- **Qué:** stores de sesiones, límites de intentos y tokens de un solo uso sobre un cliente SQL mínimo (`query(text, params)`), con su migración de ejemplo, para apps con PostgreSQL y sin Redis ni Prisma. Hay una implementación probada en una app (unas 200 líneas) lista para generalizar.
+- **Por qué:** hoy cada app con PostgreSQL los reescribe; encaja con la regla de servicios de datos compartidos sin Redis por proyecto.
+- **Prioridad:** media.
+
+### Enlaces de salida con seguimiento y lista permitida
+
+- **Qué:** un helper para rutas `/go/<slug>` que solo redirige a destinos guardados (sin open redirect), añade un id de clic y parámetros de origen, y registra el clic sin IP ni user agent; más la función pura que decide si un enlace sale directo o por el redirector con `rel="sponsored nofollow noopener"`.
+- **Por qué:** es genérico para cualquier sitio con enlaces de afiliado o campañas, y fácil de hacer mal (redirecciones abiertas, datos personales).
+- **Prioridad:** baja.
