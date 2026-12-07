@@ -7,9 +7,14 @@ import { after, before, describe, test } from 'node:test'
 import type { Database } from '../src/db/pool'
 import type { SourceEntry } from '../src/sources/discover'
 
+import { stampTranslation } from '../src/content/i18n'
+import { revisionConflict } from '../src/db/conflict'
 import { migrate } from '../src/db/migrations'
 import { createDatabase } from '../src/db/pool'
+import { createRevision, exportRevision, publishRevision, RevisionError, sourceDivergence } from '../src/db/revisions'
 import { adoptDocumentation, getSource, importSources, listSources } from '../src/db/sources'
+import { listSourceStatuses } from '../src/db/status'
+import { listTranslations, translationDetail } from '../src/db/translations'
 import { contentHash } from '../src/sources/overlay'
 
 const url = process.env.DATABASE_URL
@@ -59,5 +64,61 @@ describe('documentation owned by the database', { skip: url ? false : 'DATABASE_
 		assert.equal((await getSource(db, { site: 'site', locale: 'en', path: '/docs/guia' }))?.removedAt, null)
 		assert.equal(await getSource(db, { site: 'site', path: '/docs/otra' }), null)
 		assert.equal((await getSource(db, { site: 'site', path: '/docs/changelog' }))?.markdown, '# Cambios nuevos\n', 'a source outside docs/ still follows Git')
+	})
+	/** A published revision of a source of `path`, with `markdown` as its text. */
+	async function publishedRevision(path: string, markdown: string, locale?: 'en') {
+		const source = (await getSource(db, { site: 'site', path, ...(locale ? { locale } : {}) }))!
+		const revision = await createRevision(db, { sourceId: source.id, markdown, author: 'ana' })
+		await publishRevision(db, revision.id)
+		return { source, revision }
+	}
+
+	test('a source of the database has no divergence from Git: its file is not read and its revision compares with the base text', async () => {
+		// docs/guia.md is not in the working tree: a read of Git would throw or report it missing.
+		const { source, revision } = await publishedRevision('/docs/guia', '# Guía\n\nTexto de la base.\n')
+		const withGitHash = await createRevision(db, { sourceId: source.id, markdown: '# Guía\n', author: 'ana', baseHash: contentHash('otro texto de Git') })
+		assert.equal(revision.baseHash, source.baseHash)
+		assert.equal(withGitHash.baseHash, source.baseHash, 'a base hash of the working tree is ignored')
+
+		const divergence = await sourceDivergence(db, source.id)
+		assert.deepEqual([divergence.state, divergence.importStale, divergence.added, divergence.removed], ['database', false, 1, 1])
+		assert.match(divergence.diff, /^-Texto de Git\.$/m)
+		assert.match(divergence.diff, /^\+Texto de la base\.$/m)
+		const listed = (await listSourceStatuses(db, { site: 'site' })).find((status) => status.id === source.id)!
+		assert.deepEqual([listed.state, listed.importStale, listed.added, listed.removed], ['database', false, 1, 1])
+	})
+
+	const gitOperations = {
+		conflict: async (id: number) => (await revisionConflict(db, id)).revision.id,
+		export: async (id: number) => (await exportRevision(db, id)).revisionId,
+	}
+	for (const [name, operation] of Object.entries(gitOperations)) {
+		test(`${name} with Git is refused for a source of the database and still works for one of the repository`, async () => {
+			const own = await publishedRevision('/docs/guia', '# Guía\n\nOtro texto.\n')
+			await assert.rejects(operation(own.revision.id), (error) => error instanceof RevisionError && error.code === 'database-origin')
+			const repository = await publishedRevision('/docs/changelog', '# Cambios\n\nUna línea más.\n')
+			assert.equal(await operation(repository.revision.id), repository.revision.id)
+		})
+	}
+
+	test('a translation is judged against the text the database shows for its original, not against Git', async () => {
+		const original = (await getSource(db, { site: 'site', path: '/docs/guia' }))!
+		const shown = '# Guía\n\nTexto vigente.\n'
+		const { revision } = await publishedRevision('/docs/guia', shown)
+		const statusOf = async () => (await listTranslations(db, { locale: 'en' })).find((entry) => entry.original.id === original.id)!.status
+
+		// Made from the base text, which the published revision has replaced.
+		await publishedRevision('/docs/guia', stampTranslation('# Guide\n\nBase text.\n', original.baseHash!), 'en')
+		assert.equal(await statusOf(), 'outdated')
+		const outdated = (await translationDetail(db, original.id))!
+		assert.deepEqual([outdated.status, outdated.originalHash, outdated.translatedFrom?.origin], ['outdated', contentHash(shown), { kind: 'base' }])
+		assert.match(outdated.originalChanges, /^\+\+\+ database\/docs\/guia\.md$/m)
+		assert.match(outdated.originalChanges, /^\+Texto vigente\.$/m)
+
+		// Stamped with the hash of the text that is shown now.
+		await publishedRevision('/docs/guia', stampTranslation('# Guide\n\nCurrent text.\n', contentHash(shown)), 'en')
+		assert.equal(await statusOf(), 'translated')
+		const translated = (await translationDetail(db, original.id))!
+		assert.deepEqual([translated.status, translated.translatedFrom?.origin], ['translated', { kind: 'revision', revisionId: revision.id }])
 	})
 })

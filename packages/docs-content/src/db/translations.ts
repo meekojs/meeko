@@ -54,6 +54,9 @@ export interface TranslationCounts {
  * original that Git has now, `outdated` when the original changed after it, and `missing` without
  * one, whose page the site publishes in Spanish as a fallback. Sorted by path; the sources that Git
  * no longer has are left out.
+ *
+ * The original of a source of the database (`origin` `database`) is the text the site shows, not
+ * Git's: its published revision, or its base text without one.
  */
 export async function listTranslations(db: Queryable = database(), filter: TranslationFilter = {}): Promise<TranslationEntry[]> {
 	const locale = checkLocale(filter.locale ?? 'en')
@@ -61,17 +64,18 @@ export async function listTranslations(db: Queryable = database(), filter: Trans
 	const sources = await listSources(db, { site: 'site', ...(filter.kind ? { kind: filter.kind } : {}) })
 	const originals = sources.filter((source) => source.locale === 'es' && source.file !== null)
 	const translations = new Map(sources.filter((source) => source.locale === locale).map((source) => [source.path, source]))
-	const hashes = await publishedSourceHashes(db, [...translations.values()])
+	const texts = await publishedTexts(db, [...translations.values(), ...originals.filter((source) => source.origin === 'database')])
 	const entries = originals.map((original): TranslationEntry => {
 		const translation = translations.get(original.path) ?? null
 		// A published revision speaks for itself, also when it has lost its hash: the imported one only
 		// counts without a revision, as in `translationDetail` and the render.
-		const sourceHash = translation ? (hashes.has(translation.id) ? hashes.get(translation.id)! : translation.sourceHash) : null
+		const sourceHash = translation ? (texts.has(translation.id) ? readTranslation(texts.get(translation.id)!).sourceHash : translation.sourceHash) : null
+		const published = texts.get(original.id)
 		return {
 			locale,
 			original,
 			translation,
-			status: translationStatus(translation && { sourceHash }, original.baseHash),
+			status: translationStatus(translation && { sourceHash }, original.origin === 'database' && published !== undefined ? contentHash(published) : original.baseHash),
 			sourceHash,
 			file: translation?.file ?? translationFile(original.file!, locale),
 		}
@@ -86,31 +90,54 @@ export function countTranslations(entries: readonly Pick<TranslationEntry, 'stat
 	return counts
 }
 
-/** The `source-hash` of the published revisions of `translations`, by source id. */
-async function publishedSourceHashes(db: Queryable, translations: readonly SourceRecord[]): Promise<Map<number, string | null>> {
-	const ids = translations.filter((source) => source.publishedRevisionId !== null).map((source) => source.publishedRevisionId!)
-	const hashes = new Map<number, string | null>()
-	if (!ids.length) return hashes
-	const result = await db.query<{ source_id: string; markdown: string }>('SELECT source_id, markdown FROM docs_revisions WHERE id = ANY($1::bigint[])', [ids])
-	for (const row of result.rows) hashes.set(Number(row.source_id), readTranslation(row.markdown).sourceHash)
-	return hashes
+/**
+ * The {@link contentHash} of the text the site shows for an original: the hash a translation made
+ * from it carries as `source-hash`. For a source of the database, its published revision or its
+ * base text; for one of Git, the last import's. `null` without a text.
+ */
+export async function originalHash(db: Queryable, original: Pick<SourceRecord, 'baseHash' | 'origin' | 'publishedRevisionId'>): Promise<string | null> {
+	if (original.origin !== 'database' || original.publishedRevisionId === null) return original.baseHash
+	const published = await getRevision(db, original.publishedRevisionId)
+	return published ? contentHash(published.markdown) : original.baseHash
 }
+
+/** The Markdown of the published revisions of `sources`, by source id. */
+async function publishedTexts(db: Queryable, sources: readonly SourceRecord[]): Promise<Map<number, string>> {
+	const ids = sources.filter((source) => source.publishedRevisionId !== null).map((source) => source.publishedRevisionId!)
+	const texts = new Map<number, string>()
+	if (!ids.length) return texts
+	const result = await db.query<{ source_id: string; markdown: string }>('SELECT source_id, markdown FROM docs_revisions WHERE id = ANY($1::bigint[])', [ids])
+	for (const row of result.rows) texts.set(Number(row.source_id), row.markdown)
+	return texts
+}
+
+/**
+ * Where the text an original was translated from was found: as {@link BaseOrigin} for an original of
+ * Git; for one of the database, its `base` text or one of its `revision`s.
+ */
+export type OriginalOrigin = BaseOrigin | { readonly kind: 'base' } | { readonly kind: 'revision'; readonly revisionId: number }
 
 /** A translation compared with its original, for the dashboard. */
 export interface TranslationDetail extends Omit<TranslationEntry, 'original' | 'translation'> {
 	readonly original: SourceDetail
 	readonly translation: SourceDetail | null
-	/** The text of the original at its last import: the one its status compares with. */
+	/**
+	 * The text of the original its status compares with: at its last import for an original of Git;
+	 * its published revision or its base text for one of the database.
+	 */
 	readonly originalMarkdown: string | null
+	/** {@link contentHash} of `originalMarkdown`: the one a translation made from it carries as `source-hash`. */
+	readonly originalHash: string | null
 	/** The text of the translation the site shows: its published revision, or its file in Git. */
 	readonly translationMarkdown: string | null
 	/** The published revision of the translation, if any. */
 	readonly translationRevisionId: number | null
 	/**
 	 * The text of the original the translation was made from (its `source-hash`), found in the last
-	 * import, the working tree or the history of Git, or `null` when it cannot be found.
+	 * import, the working tree or the history of Git, or `null` when it cannot be found. An original of
+	 * the database looks in its base text and its revisions, never in Git.
 	 */
-	readonly translatedFrom: { readonly markdown: string; readonly origin: BaseOrigin } | null
+	readonly translatedFrom: { readonly markdown: string; readonly origin: OriginalOrigin } | null
 	/**
 	 * What changed in the original since it was translated: a unified diff from `translatedFrom` to
 	 * `originalMarkdown`. Empty when it is `translated` or when that text cannot be found.
@@ -136,11 +163,14 @@ export async function translationDetail(db: Queryable, key: number | { readonly 
 	const revision = current?.publishedRevisionId ? await getRevision(db, current.publishedRevisionId) : null
 	const translationMarkdown = revision?.markdown ?? current?.markdown ?? null
 	const sourceHash = translationMarkdown === null ? null : readTranslation(translationMarkdown).sourceHash
-	const originalMarkdown = original.markdown
-	const git = gitFileExists(original.file) ? readGitFile(original.file) : null
-	const status = translationStatus(current && { sourceHash }, original.baseHash)
-	const translatedFrom = sourceHash === null ? null : findBase({ ...original, file: original.file }, sourceHash, git)
-	const originalChanges = status === 'outdated' && translatedFrom && originalMarkdown !== null && contentHash(originalMarkdown) !== sourceHash ? changes(translatedFrom.markdown, originalMarkdown, original.file) : ''
+	// An original of the database is the text the site shows, and Git does not take part.
+	const owned = original.origin === 'database'
+	const shown = owned && original.publishedRevisionId !== null ? await getRevision(db, original.publishedRevisionId) : null
+	const originalMarkdown = shown?.markdown ?? original.markdown
+	const shownHash = shown ? contentHash(shown.markdown) : original.baseHash
+	const status = translationStatus(current && { sourceHash }, shownHash)
+	const translatedFrom = sourceHash === null ? null : owned ? await findOwnedVersion(db, original, sourceHash) : findBase({ ...original, file: original.file }, sourceHash, gitFileExists(original.file) ? readGitFile(original.file) : null)
+	const originalChanges = status === 'outdated' && translatedFrom && originalMarkdown !== null && contentHash(originalMarkdown) !== sourceHash ? changes(translatedFrom.markdown, originalMarkdown, original.file, owned ? 'database' : 'git') : ''
 	return {
 		locale,
 		original,
@@ -149,6 +179,7 @@ export async function translationDetail(db: Queryable, key: number | { readonly 
 		sourceHash,
 		file: current?.file ?? translationFile(original.file, locale),
 		originalMarkdown,
+		originalHash: shownHash,
 		translationMarkdown,
 		translationRevisionId: revision?.id ?? null,
 		translatedFrom,
@@ -156,10 +187,18 @@ export async function translationDetail(db: Queryable, key: number | { readonly 
 	}
 }
 
+/** The version of an original of the database whose hash is `hash`: its base text or one of its revisions, newest first. */
+async function findOwnedVersion(db: Queryable, original: SourceDetail, hash: string): Promise<TranslationDetail['translatedFrom']> {
+	if (original.markdown !== null && original.baseHash === hash) return { markdown: original.markdown, origin: { kind: 'base' } }
+	const result = await db.query<{ id: string; markdown: string }>('SELECT id, markdown FROM docs_revisions WHERE source_id = $1 ORDER BY id DESC LIMIT 200', [original.id])
+	const found = result.rows.find((row) => contentHash(row.markdown) === hash)
+	return found ? { markdown: found.markdown, origin: { kind: 'revision', revisionId: Number(found.id) } } : null
+}
+
 /** The unified diff of an original since it was translated, or a one-line note when it changed too much to compare. */
-function changes(before: string, after: string, file: string): string {
+function changes(before: string, after: string, file: string, now: 'database' | 'git'): string {
 	const from = `translated/${file}`
-	const to = `git/${file}`
+	const to = `${now}/${file}`
 	try {
 		return unifiedDiff(before, after, { from, to })
 	} catch (error) {

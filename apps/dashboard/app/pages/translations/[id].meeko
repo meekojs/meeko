@@ -32,7 +32,7 @@
 	const format = useFormat()
 
 	const data = detail.ok ? detail.data : null
-	const origin = (value: 'commit' | 'import' | 'working-tree') => t(`translations.origin.${value === 'working-tree' ? 'workingTree' : value}`)
+	const origin = (value: 'base' | 'commit' | 'import' | 'revision' | 'working-tree') => t(`translations.origin.${value === 'working-tree' ? 'workingTree' : value}`)
 	const editable = data?.translation !== null && data?.translation !== undefined && data.translation.removedAt === null
 	const englishPath = data ? '/en' + (data.original.path === '/' ? '' : data.original.path) : ''
 	const lead = data ? t(`labels.translationHelp.${data.status}`) : ''
@@ -42,10 +42,10 @@
 		? [
 				{ label: t('translations.detail.originalFile'), value: data.original.file ?? '—', code: true },
 				{ label: t('translations.columns.file'), value: data.file ?? '—', code: true },
-				{ label: t('translations.detail.originalHash'), value: shortHash(data.original.baseHash), code: true, ...(data.original.baseHash ? { title: data.original.baseHash } : {}) },
+				{ label: t('translations.detail.originalHash'), value: shortHash(data.originalHash), code: true, ...(data.originalHash ? { title: data.originalHash } : {}) },
 				{ label: t('translations.detail.sourceHash'), value: shortHash(data.sourceHash), code: true, ...(data.sourceHash ? { title: data.sourceHash } : {}) },
 				...(data.translatedFrom ? [{ label: t('translations.detail.foundIn'), value: origin(data.translatedFrom) }] : []),
-				{ label: t('translations.detail.shown'), value: data.translationRevisionId ? t('translations.detail.revision', { id: data.translationRevisionId }) : data.translation ? t('translations.detail.git') : t('translations.detail.fallback') },
+				{ label: t('translations.detail.shown'), value: data.translationRevisionId ? t('translations.detail.revision', { id: data.translationRevisionId }) : data.translation ? t(data.translation.origin === 'database' ? 'translations.detail.base' : 'translations.detail.git') : t('translations.detail.fallback') },
 				...(data.translation ? [{ label: t('translations.columns.imported'), value: format.date(data.translation.importedAt) }] : []),
 			]
 		: []

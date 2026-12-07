@@ -6,8 +6,13 @@ import * as v from 'valibot'
 export const siteSchema = v.picklist(['site', 'ui', 'i18n'])
 /** Guide and reference pages of the site are Markdown; ui and i18n pages are `.meeko`. */
 export const kindSchema = v.picklist(['guide', 'reference', 'page'])
-/** How the published revision of a Markdown source relates to Git (meeko-docs-content/diff). */
-export const stateSchema = v.picklist(['git', 'same', 'edited', 'conflict', 'missing'])
+/**
+ * How the published revision of a Markdown source relates to Git (meeko-docs-content/diff);
+ * `database` for a source that the database owns, which is never compared with Git.
+ */
+export const stateSchema = v.picklist(['git', 'same', 'edited', 'conflict', 'missing', 'database'])
+/** Who owns the text of a source: the import from Git keeps `repository` ones up to date; `database` ones live only in the database. */
+export const originSchema = v.picklist(['repository', 'database'])
 /** The languages of the documentation: Spanish is the original, English its translation (`docs/en/**`). */
 export const localeSchema = v.picklist(['es', 'en'])
 /** How a translation relates to its original (meeko-docs-content/locale `translationStatus`). */
@@ -25,6 +30,7 @@ export const sourceSchema = v.object({
 	kind: kindSchema,
 	title: v.string(),
 	file: v.nullable(v.string()),
+	origin: originSchema,
 	baseHash: v.nullable(v.string()),
 	importedAt: date,
 	removedAt: v.nullable(date),
@@ -66,7 +72,7 @@ export const siteSummarySchema = v.object({
 	site: siteSchema,
 	total: v.number(),
 	kinds: v.object({ guide: v.number(), reference: v.number(), page: v.number() }),
-	states: v.object({ git: v.number(), same: v.number(), edited: v.number(), conflict: v.number(), missing: v.number() }),
+	states: v.object({ git: v.number(), same: v.number(), edited: v.number(), conflict: v.number(), missing: v.number(), database: v.number() }),
 	importStale: v.number(),
 	removed: v.number(),
 	/** Newest `imported_at` of its sources: the last import that changed one of them. */
@@ -81,7 +87,7 @@ export const jobStatusSchema = v.picklist(['running', 'succeeded', 'failed'])
  * output stays a technical log in English.
  */
 export const jobFactsSchema = v.variant('kind', [
-	v.object({ kind: v.literal('import'), inserted: v.number(), updated: v.number(), unchanged: v.number(), removed: v.number(), restored: v.number() }),
+	v.object({ kind: v.literal('import'), inserted: v.number(), updated: v.number(), unchanged: v.number(), removed: v.number(), restored: v.number(), skipped: v.number() }),
 	v.object({
 		kind: v.literal('publish'),
 		snapshotId: v.number(),
@@ -160,11 +166,11 @@ export const revisionSchema = v.object({
 export const sourceDetailSchema = v.object({
 	source: sourceSchema,
 	revisions: v.array(revisionSchema),
-	/** Unified diff from Git to the published revision; empty without one or without differences. */
+	/** Unified diff from Git (from the base text for a source of the database) to the published revision; empty without one or without differences. */
 	diff: v.string(),
-	/** Hash of the file in Git now, or `null` when it no longer exists or is a `.meeko` page. */
+	/** Hash of the file in Git now, or `null` when it no longer exists, is a `.meeko` page or belongs to the database. */
 	gitHash: v.nullable(v.string()),
-	/** A guide or reference page whose file Git still has: its Markdown can be edited. */
+	/** A guide or reference page whose file Git still has (or that the database owns): its Markdown can be edited. */
 	editable: v.boolean(),
 })
 
@@ -256,19 +262,19 @@ export const editorSchema = v.object({
 	/** The text the editor starts from and where it comes from. */
 	start: v.object({
 		markdown: v.string(),
-		from: v.picklist(['draft', 'revision', 'git']),
+		from: v.picklist(['draft', 'revision', 'git', 'base']),
 		/** The revision it comes from, when it is not Git. */
 		revisionId: v.nullable(v.number()),
 		/** The Git text a new draft is written from: its source's when it comes from a revision. */
 		baseHash: v.nullable(v.string()),
 	}),
-	/** Hash of the Git text a new draft is written from: the working tree now. */
+	/** Hash of the Git text a new draft is written from: the working tree now; `null` for a source of the database. */
 	gitHash: v.nullable(v.string()),
 	/** Size limit of the Markdown, in UTF-8 bytes. */
 	maxBytes: v.number(),
 	/**
-	 * For a translation: its Spanish original, whose hash in the last import «mark as translated»
-	 * writes as `source-hash`. `null` for an original.
+	 * For a translation: its Spanish original, whose current hash (its last import's, or the text the
+	 * database shows) «mark as translated» writes as `source-hash`. `null` for an original.
 	 */
 	original: v.nullable(v.object({ id: v.number(), title: v.string(), baseHash: v.nullable(v.string()) })),
 })
@@ -293,8 +299,8 @@ export const saveDraftInput = v.object({
 
 export const revisionActionInput = v.object({ id })
 
-/** The two sides of a comparison: a revision or the file in Git now. */
-export const compareSideSchema = v.variant('kind', [v.object({ kind: v.literal('git') }), v.object({ kind: v.literal('revision'), id })])
+/** The two sides of a comparison: a revision, the file in Git now (not for a source of the database) or the source's base text. */
+export const compareSideSchema = v.variant('kind', [v.object({ kind: v.literal('git') }), v.object({ kind: v.literal('base') }), v.object({ kind: v.literal('revision'), id })])
 
 export const compareInput = v.object({ sourceId: id, from: compareSideSchema, to: compareSideSchema })
 
@@ -409,10 +415,12 @@ export const translationDetailSchema = v.object({
 	sourceHash: v.nullable(v.string()),
 	file: v.nullable(v.string()),
 	originalMarkdown: v.nullable(v.string()),
+	/** Hash of `originalMarkdown`: the `source-hash` a translation made from it carries. */
+	originalHash: v.nullable(v.string()),
 	translationMarkdown: v.nullable(v.string()),
 	translationRevisionId: v.nullable(v.number()),
 	/** Where the text the translation was made from was found, or `null` when it was not. */
-	translatedFrom: v.nullable(v.picklist(['import', 'working-tree', 'commit'])),
+	translatedFrom: v.nullable(v.picklist(['import', 'working-tree', 'commit', 'base', 'revision'])),
 	/** Unified diff of the original since it was translated: what the translation must take in. */
 	originalChanges: v.string(),
 })

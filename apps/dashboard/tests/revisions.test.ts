@@ -217,13 +217,13 @@ describe('editing revisions', { skip: url ? false : 'DATABASE_URL is not set' },
 	test('the preview renders drafts in one real worker that stops with the dashboard', { timeout: 120_000 }, async () => {
 		const dashboard = createDashboard({ DATABASE_URL: url, DASHBOARD_DATABASE_SCHEMA: schema })
 		try {
-			const preview = await dashboard.preview.render({ file: signalFile, kind: 'reference', markdown: signal.replace(/^since:.*\n/m, '') })
+			const preview = await dashboard.preview.render({ file: signalFile, kind: 'reference', markdown: signal.replace(/^since:.*\n/m, ''), origin: 'repository' })
 			assert.equal(preview.complete, false)
 			assert.deepEqual(
 				preview.issues.map((issue) => issue.kind),
 				['frontmatter'],
 			)
-			const guide = await dashboard.preview.render({ file: 'docs/doctor.md', kind: 'guide', markdown: `${doctor}\nVista previa del borrador.\n` })
+			const guide = await dashboard.preview.render({ file: 'docs/doctor.md', kind: 'guide', markdown: `${doctor}\nVista previa del borrador.\n`, origin: 'repository' })
 			assert.match(guide.html, /Vista previa del borrador/)
 			assert.equal(dashboard.preview.started, 1, 'one worker for both')
 		} finally {

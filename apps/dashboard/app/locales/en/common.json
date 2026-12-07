@@ -72,6 +72,7 @@
 		"VALIDATION_ERROR": "The data sent is not valid.",
 		"REVISION_NOT_FOUND": "That revision does not exist or does not belong to this source.",
 		"SOURCE_NOT_EDITABLE": "This source cannot be edited from the dashboard.",
+		"SOURCE_IN_DATABASE": "This source belongs to the database: Git does not hold its text, so there is no conflict, merge or export to .md.",
 		"INVALID_REVISION": "Not saved: the Markdown is not valid for this source.",
 		"REVISION_NOT_DRAFT": "Only drafts can change: published and archived revisions are history. Create a new draft from it.",
 		"DRAFT_CHANGED": "Someone saved this draft while you were editing it. Nothing was overwritten: copy your changes, reload and apply them again.",
@@ -123,14 +124,24 @@
 			"same": "Same as Git",
 			"edited": "Edited",
 			"conflict": "Conflict",
-			"missing": "Missing in Git"
+			"missing": "Missing in Git",
+			"database": "In the database"
 		},
 		"stateHelp": {
 			"git": "No published revision: the web shows the file in Git.",
 			"same": "The published revision matches Git.",
 			"edited": "The published revision differs from Git, and Git has not changed since it was written.",
 			"conflict": "The published revision differs and Git changed after it was written.",
-			"missing": "The file no longer exists in Git."
+			"missing": "The file no longer exists in Git.",
+			"database": "The database is its only source: it is not compared with Git."
+		},
+		"origin": {
+			"database": "Database",
+			"repository": "Repository"
+		},
+		"originHelp": {
+			"database": "Its text lives only in the database: the import from Git does not touch it, and there are no conflicts or merges with Git.",
+			"repository": "Git maintains its text: every import updates its base text."
 		},
 		"job": {
 			"import": "Import from Git",
@@ -176,7 +187,7 @@
 		"seconds": "{value} s",
 		"minutes": "{minutes} min {seconds} s",
 		"summary": {
-			"import": "{inserted} new, {updated} updated, {unchanged} unchanged, {removed} removed and {restored} restored.",
+			"import": "{inserted} new, {updated} updated, {unchanged} unchanged, {removed} removed, {restored} restored and {skipped} skipped (owned by the database).",
 			"publish": "Snapshot {id} published and active with {pages} pages: {es} in Spanish and {en} in English ({translated} translated, {outdated} outdated and {missing} not translated).",
 			"publishRevisions": "Snapshot {id} published and active with {pages} pages, {revisions} with published revisions: {es} in Spanish and {en} in English ({translated} translated, {outdated} outdated and {missing} not translated).",
 			"health": "{pending} pending references, {exports} exports without a page and {broken} broken links out of {links} links.",

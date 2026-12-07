@@ -58,8 +58,8 @@ try {
 		const { importRepositorySources } = await load('meeko-docs-content/db')
 		const imported = await importRepositorySources(db)
 		console.log(JSON.stringify(imported))
-		const facts = { kind: 'import', inserted: imported.inserted, updated: imported.updated, unchanged: imported.unchanged, removed: imported.removed, restored: imported.restored }
-		result = { summary: `${facts.inserted} new, ${facts.updated} updated, ${facts.unchanged} unchanged, ${facts.removed} removed and ${facts.restored} restored`, facts }
+		const facts = { kind: 'import', inserted: imported.inserted, updated: imported.updated, unchanged: imported.unchanged, removed: imported.removed, restored: imported.restored, skipped: imported.skipped }
+		result = { summary: `${facts.inserted} new, ${facts.updated} updated, ${facts.unchanged} unchanged, ${facts.removed} removed, ${facts.restored} restored and ${facts.skipped} skipped (owned by the database)`, facts }
 	} else {
 		const publishedBy = process.env.DASHBOARD_PUBLISHED_BY?.trim() || 'dashboard'
 		const note = process.env.DASHBOARD_PUBLISH_NOTE?.trim() || undefined

@@ -53,7 +53,7 @@ export function jobSummary(i18n: I18n, job: Pick<Job, 'facts' | 'status' | 'summ
 	if (!facts) return job.status === 'failed' && job.summary === null ? null : job.summary
 	switch (facts.kind) {
 		case 'import':
-			return i18n.t('job.summary.import', { inserted: n(facts.inserted), updated: n(facts.updated), unchanged: n(facts.unchanged), removed: n(facts.removed), restored: n(facts.restored) })
+			return i18n.t('job.summary.import', { inserted: n(facts.inserted), updated: n(facts.updated), unchanged: n(facts.unchanged), removed: n(facts.removed), restored: n(facts.restored), skipped: n(facts.skipped) })
 		case 'publish': {
 			const values = { id: facts.snapshotId, pages: n(facts.pages), es: n(facts.locales.es), en: n(facts.locales.en), translated: n(facts.translation.translated), outdated: n(facts.translation.outdated), missing: n(facts.translation.missing) }
 			return facts.revisions ? i18n.t('job.summary.publishRevisions', { ...values, revisions: n(facts.revisions) }) : i18n.t('job.summary.publish', values)

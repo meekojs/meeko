@@ -23,7 +23,9 @@
 		"origin": {
 			"import": "the last import",
 			"workingTree": "the working tree",
-			"commit": "a Git commit"
+			"commit": "a Git commit",
+			"base": "the base text of the database",
+			"revision": "a revision of the original"
 		},
 		"detail": {
 			"title": "Translation of {title}",
@@ -33,12 +35,13 @@
 			"original": "See the original",
 			"status": "Status",
 			"originalFile": "Original",
-			"originalHash": "Hash of the original (imported)",
+			"originalHash": "Hash of the original (the one the site shows)",
 			"sourceHash": "source-hash of the translation",
 			"foundIn": "Translated text, found in",
 			"shown": "/en shows",
 			"revision": "Published revision #{id}",
 			"git": "The file in Git",
+			"base": "The base text of the database",
 			"fallback": "The Spanish original, with the “not translated” notice",
 			"missingTitle": "No translation.",
 			"missingText": "Create {file} in the repository with the translated text and its source-hash, and import the sources: from then on it is edited here as a revision.",

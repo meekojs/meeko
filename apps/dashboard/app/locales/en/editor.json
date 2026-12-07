@@ -24,7 +24,8 @@
 		"origin": {
 			"draft": "Draft #{id}",
 			"revision": "New draft from revision #{id}",
-			"git": "New draft from Git ({hash})"
+			"git": "New draft from Git ({hash})",
+			"base": "New draft from the base text ({hash})"
 		},
 		"tooLarge": "The Markdown takes {size} kB and the limit is {limit} kB.",
 		"created": "Draft #{id} created.",

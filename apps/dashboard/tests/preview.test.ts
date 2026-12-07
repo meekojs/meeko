@@ -26,7 +26,7 @@ function runner(options: { readonly timeoutMs?: number; readonly maxRenders?: nu
 	return { preview, spawned }
 }
 
-const request = (markdown: string) => ({ file: 'docs/doctor.md', kind: 'guide' as const, markdown })
+const request = (markdown: string) => ({ file: 'docs/doctor.md', kind: 'guide' as const, markdown, origin: 'repository' as const })
 const code = (expected: string) => (error: Error & { code?: string }) => error.code === expected
 
 test('a preview renders in one worker, reused for the next ones', async () => {

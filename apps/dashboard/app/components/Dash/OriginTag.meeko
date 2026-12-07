@@ -1,0 +1,19 @@
+<script lang="ts">
+	import type { SourceRow } from '../../../shared/schemas/dashboard'
+
+	// Who owns the text of a source: the repository (Git keeps its base text up to date) or the database.
+	const props = defineProps<{ origin: SourceRow['origin'] }>()
+
+	const { t } = useI18n()
+</script>
+
+<template>
+	<span bind:title="t(`labels.originHelp.${props.origin}`)">
+		<UIBadge
+			variant="outline"
+			color="neutral"
+		>
+			{t(`labels.origin.${props.origin}`)}
+		</UIBadge>
+	</span>
+</template>

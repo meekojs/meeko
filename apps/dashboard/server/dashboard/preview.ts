@@ -15,6 +15,8 @@ export interface PreviewRequest {
 	readonly file: string
 	readonly kind: 'guide' | 'reference'
 	readonly markdown: string
+	/** `database`: the worker renders against the documents of the database, never the working tree. */
+	readonly origin: 'database' | 'repository'
 }
 
 /** Options of {@link PreviewRunner}. */

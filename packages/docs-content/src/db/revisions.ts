@@ -1,11 +1,11 @@
 import type { Divergence } from '../diff'
 import type { SourceOverlay } from '../sources/overlay'
 import type { Database, Queryable } from './pool'
-import type { SourceDetail } from './sources'
+import type { SourceDetail, SourceRecord } from './sources'
 
 import { parseFrontmatter, parseWrittenPage } from '../content/reference'
 import { gitFileExists, readGitFile } from '../content/repository'
-import { divergence } from '../diff'
+import { databaseDivergence, divergence } from '../diff'
 import { contentHash, createOverlay, normalizeSourcePath, normalizeText } from '../sources/overlay'
 import { contentLockKey, database, lockKeys, transaction } from './pool'
 import { getSource } from './sources'
@@ -45,7 +45,8 @@ export interface NewRevision {
 	/**
 	 * Hash ({@link contentHash}) of the Git text the draft was written from. The last import's by
 	 * default; a draft started from the working tree, or merged with it, passes that text's hash, so
-	 * its divergence compares with the Git it saw.
+	 * its divergence compares with the Git it saw. A source of the database ignores it: its draft is
+	 * always written from the base text of the row.
 	 */
 	readonly baseHash?: string
 }
@@ -75,8 +76,10 @@ export interface DraftUpdate {
  * - `rejected`: the render would refuse the revision, so it is not published (`reason` says why).
  * - `busy`: a publication of the documentation ({@link publishDocumentation}) is rendering, in this
  *   process or another; publishing or archiving the published revision waits until it ends.
+ * - `database-origin`: the source belongs to the database (`origin` `database`), so what the operation
+ *   does with Git (a conflict, a merge, an export to `.md`) does not exist for it.
  */
-export type RevisionErrorCode = 'busy' | 'changed' | 'invalid' | 'not-draft' | 'not-editable' | 'not-found' | 'rejected'
+export type RevisionErrorCode = 'busy' | 'changed' | 'database-origin' | 'invalid' | 'not-draft' | 'not-editable' | 'not-found' | 'rejected'
 
 /** An operation on a revision that was refused, with its {@link RevisionErrorCode}. */
 export class RevisionError extends Error {
@@ -152,6 +155,14 @@ async function editableSource(db: Queryable, sourceId: number): Promise<SourceDe
 	return { ...source, file: source.file }
 }
 
+/**
+ * Throws {@link RevisionError} `database-origin` for a source that the database owns: Git has no
+ * say about its text, so `action` (a comparison, a merge or an export that involves Git) is refused.
+ */
+export function assertRepositorySource(source: Pick<SourceRecord, 'origin' | 'path' | 'site'>, action: string): void {
+	if (source.origin === 'database') throw new RevisionError('database-origin', `${source.site} ${source.path} belongs to the database: ${action} does not apply, because Git does not hold its text`)
+}
+
 /** The Markdown and author of a revision as they are stored, or {@link RevisionError} `invalid`. */
 function checkedText(input: { readonly markdown: string; readonly author: string }, source: { readonly kind: string; readonly file: string }): { markdown: string; author: string } {
 	const markdown = normalizeText(input.markdown)
@@ -184,7 +195,7 @@ export async function createRevision(db: Database, input: NewRevision): Promise<
 		markdown,
 		author,
 		input.note?.trim() || null,
-		input.baseHash ?? source.baseHash,
+		source.origin === 'database' ? source.baseHash : (input.baseHash ?? source.baseHash),
 	])
 	return revision(result.rows[0]!)
 }
@@ -337,12 +348,17 @@ export async function renderDocuments(db: Queryable = database()): Promise<Rende
 	return { documents: createOverlay(result.rows), revisions: result.rows.filter((row) => row.published).map((row) => normalizeSourcePath(row.file)) }
 }
 
-/** How the published revision of a source relates to its file in Git now. */
+/**
+ * How the published revision of a source relates to its file in Git now. A source of the database
+ * (`origin` `database`) never reads Git: its state is `database` and the diff is from its base text
+ * to the published revision.
+ */
 export async function sourceDivergence(db: Queryable, sourceId: number): Promise<SourceDivergence> {
 	const source = await getSource(db, sourceId)
 	if (!source) throw new Error(`Documentation source ${sourceId} does not exist`)
 	if (source.file === null) throw new Error(`${source.site} ${source.path} is a .meeko page without Markdown`)
 	const published = source.publishedRevisionId === null ? null : await getRevision(db, source.publishedRevisionId)
+	if (source.origin === 'database') return { ...databaseDivergence({ base: source.markdown, published: published?.markdown ?? null, file: source.file }), source, revisionId: published?.id ?? null }
 	const git = gitFileExists(source.file) ? readGitFile(source.file) : null
 	return {
 		...divergence({ git, importedHash: source.baseHash, published: published && { markdown: published.markdown, baseHash: published.baseHash }, file: source.file }),
@@ -353,12 +369,13 @@ export async function sourceDivergence(db: Queryable, sourceId: number): Promise
 
 /**
  * A revision as the text of its `.md` file, to commit to the repository by hand. Nothing is written
- * to disk.
+ * to disk. A source of the database has no file to commit: {@link RevisionError} `database-origin`.
  */
 export async function exportRevision(db: Queryable, id: number): Promise<ExportedRevision> {
 	const found = await getRevision(db, id)
 	if (!found) throw new RevisionError('not-found', `Revision ${id} does not exist`)
 	const source = await getSource(db, found.sourceId)
 	if (!source?.file) throw new RevisionError('not-editable', `Revision ${id} belongs to a source without a Markdown file`)
+	assertRepositorySource(source, 'exporting to .md')
 	return { file: source.file, markdown: `${normalizeText(found.markdown).replace(/\n*$/, '')}\n`, revisionId: found.id }
 }

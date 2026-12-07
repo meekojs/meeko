@@ -243,6 +243,10 @@
 							>
 								<a bind:href="localePath('/sources/' + row.id)">{row.title}</a>
 								<code>{row.file ?? row.path}</code>
+								<DashOriginTag
+									if:when="row.state !== null"
+									bind:origin="row.origin"
+								/>
 							</span>
 							<span if:when="column.key === 'site'">{siteLabels[row.site]}</span>
 							<DashLocaleTag

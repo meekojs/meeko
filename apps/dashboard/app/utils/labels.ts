@@ -4,7 +4,7 @@ import type { DivergenceState, DocsSite, Job, SourceKind, TranslationStatus } fr
 export const siteLabels: Readonly<Record<DocsSite, string>> = { site: 'Framework', ui: 'UI', i18n: 'i18n' }
 
 /** Badge tone of each state: attention for the ones that need a decision. */
-export const stateTones: Readonly<Record<DivergenceState, 'danger' | 'neutral' | 'primary'>> = { git: 'neutral', same: 'neutral', edited: 'primary', conflict: 'danger', missing: 'danger' }
+export const stateTones: Readonly<Record<DivergenceState, 'danger' | 'neutral' | 'primary'>> = { git: 'neutral', same: 'neutral', edited: 'primary', conflict: 'danger', missing: 'danger', database: 'neutral' }
 
 /** Badge tone of each status of a translation. */
 export const translationTones: Readonly<Record<TranslationStatus, 'neutral' | 'success' | 'warning'>> = { translated: 'success', outdated: 'warning', missing: 'neutral' }
@@ -14,6 +14,6 @@ export const jobTones: Readonly<Record<Job['status'], 'danger' | 'primary' | 'su
 
 // Their names and descriptions are the catalog keys `labels.state.<state>`, `labels.stateHelp.<state>`,
 // `labels.kind.<kind>` and `labels.job.<kind>` of app/locales/<locale>/common.json.
-export const states: readonly DivergenceState[] = ['git', 'same', 'edited', 'conflict', 'missing']
+export const states: readonly DivergenceState[] = ['git', 'same', 'edited', 'conflict', 'missing', 'database']
 export const sites: readonly DocsSite[] = ['site', 'ui', 'i18n']
 export const kinds: readonly SourceKind[] = ['guide', 'reference', 'page']

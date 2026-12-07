@@ -4,6 +4,8 @@ import { test } from 'node:test'
 
 import { readGitFile, readRepositoryFile } from '../src/content/repository'
 import { renderSourcePreview } from '../src/preview'
+import { collectRepositorySources } from '../src/sources/discover'
+import { createOverlay } from '../src/sources/overlay'
 
 test('a guide renders with the draft text and reports its broken anchors', { timeout: 120_000 }, async () => {
 	const markdown = `${readGitFile('docs/doctor.md')}\nUna línea de la vista previa.\n\n[roto](#no-existe) y [bien](/docs/framework)\n`
@@ -17,6 +19,16 @@ test('a guide renders with the draft text and reports its broken anchors', { tim
 	)
 	// Nothing outside the preview sees the draft.
 	assert.doesNotMatch(readRepositoryFile('docs/doctor.md'), /Una línea de la vista previa/)
+})
+
+test('a preview with the documents of the database reads the pages around the draft from them, not from the working tree', { timeout: 120_000 }, async () => {
+	const entries = await collectRepositorySources(['site'])
+	const documents = createOverlay(entries.flatMap((entry) => (entry.file !== null && entry.markdown !== null ? [{ file: entry.file, markdown: entry.file === 'docs/framework.md' ? `${entry.markdown}\n## Solo en la base\n` : entry.markdown }] : [])))
+	const markdown = `${readGitFile('docs/doctor.md')}\n[ancla](/docs/framework#solo-en-la-base)\n`
+	const issues = async (input: { documents?: typeof documents }) => (await renderSourcePreview({ file: 'docs/doctor.md', kind: 'guide', markdown, ...input })).issues.map((issue) => issue.kind)
+	assert.deepEqual(await issues({}), ['link'], 'the working tree has no such section')
+	assert.deepEqual(await issues({ documents }), [], 'the database has it')
+	await assert.rejects(renderSourcePreview({ file: 'docs/doctor.md', kind: 'guide', markdown, documents: new Map() }), /is not in the documentation database/, 'a document the database lacks is never read from disk')
 })
 
 test('a reference page renders with its generated sections, and an incomplete frontmatter is reported', { timeout: 120_000 }, async () => {

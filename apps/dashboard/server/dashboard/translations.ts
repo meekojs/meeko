@@ -5,7 +5,7 @@ import type { Queryable, TranslationEntry } from 'meeko-docs-content/db'
 
 import { ApiError } from '@meekojs/meeko/server'
 import { stampTranslation } from 'meeko-docs-content/content/i18n'
-import { countTranslations, getSource, listTranslations, translationDetail } from 'meeko-docs-content/db'
+import { countTranslations, getSource, listTranslations, originalHash, translationDetail } from 'meeko-docs-content/db'
 import { listSourceStatuses } from 'meeko-docs-content/status'
 
 import type { SourceRow, TranslationDetailView, TranslationList } from '../../shared/schemas/dashboard'
@@ -52,6 +52,7 @@ export async function readTranslation(db: Queryable, id: number): Promise<Transl
 		sourceHash: detail.sourceHash,
 		file: detail.file,
 		originalMarkdown: detail.originalMarkdown,
+		originalHash: detail.originalHash,
 		translationMarkdown: detail.translationMarkdown,
 		translationRevisionId: detail.translationRevisionId,
 		translatedFrom: detail.translatedFrom?.origin.kind ?? null,
@@ -60,18 +61,18 @@ export async function readTranslation(db: Queryable, id: number): Promise<Transl
 }
 
 /**
- * The original of an English source, for its editor: what «mark as translated» stamps. `null` for
- * a Spanish source.
+ * The original of an English source, for its editor: what «mark as translated» stamps, with the hash
+ * of the text the site shows for it (`baseHash`). `null` for a Spanish source.
  */
 export async function originalOf(db: Queryable, source: { readonly site: string; readonly locale: string; readonly path: string }): Promise<{ id: number; title: string; baseHash: string | null } | null> {
 	if (source.locale === 'es' || source.site !== 'site') return null
 	const original = await getSource(db, { site: 'site', path: source.path })
-	return original ? { id: original.id, title: original.title, baseHash: original.baseHash } : null
+	return original ? { id: original.id, title: original.title, baseHash: await originalHash(db, original) } : null
 }
 
 /**
- * The Markdown of an English source with the hash of its original in the last import as
- * `source-hash`: the translation says it was made from the original that Git has now.
+ * The Markdown of an English source with the hash of the text its original shows as `source-hash`:
+ * the last import's (Git), or the published revision or base text of an original of the database.
  */
 export async function stampSource(db: Queryable, sourceId: number, markdown: string): Promise<{ markdown: string; sourceHash: string }> {
 	const source = await getSource(db, sourceId)

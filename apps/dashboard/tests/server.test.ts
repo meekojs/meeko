@@ -112,6 +112,7 @@ describe('dashboard server', { skip: url ? false : 'DATABASE_URL is not set' }, 
 			assert.equal(job.status, 'succeeded', job.output.join('\n'))
 			assert.match(job.summary ?? '', / new, /)
 			assert.equal(job.facts?.kind, 'import', 'the screen says the result in its language from the facts')
+			assert.equal(job.facts?.kind === 'import' ? job.facts.skipped : null, 0, 'the facts carry the sources that the database owns and the import left out')
 			const overview = await readOverview(dashboard.database(), dashboard.jobs.status())
 			assert.ok(
 				overview.sites.every((summary) => summary.total > 0),

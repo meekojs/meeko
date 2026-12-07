@@ -4,6 +4,7 @@ import GithubSlugger from 'github-slugger'
 // source context of its own whose overlay is that text alone. It runs the real render (markdown-it,
 // Shiki and, for the reference, the TypeScript model of the package), so the dashboard calls it
 // from a child process, never from its server.
+import type { SourceOverlay } from './sources/overlay'
 import type { TocEntry } from './types/docs'
 
 import { catalog } from './content/catalog'
@@ -13,7 +14,7 @@ import { englishPageSections, pageSections, parseFrontmatter, parseWrittenPage, 
 import { createSourceContext, readRepositoryFile, repositoryPath, withSourceContext } from './content/repository'
 import { maxRevisionLength } from './db/revisions'
 import { documentBrokenLinks, repositoryLinkTargets } from './health'
-import { createOverlay, normalizeSourcePath, normalizeText } from './sources/overlay'
+import { normalizeSourcePath, normalizeText } from './sources/overlay'
 
 /** The Markdown sources that can be previewed: the guides and the written reference of the site. */
 export type PreviewKind = 'guide' | 'reference'
@@ -28,6 +29,12 @@ export interface PreviewInput {
 	readonly kind: PreviewKind
 	/** The draft's Markdown, rendered instead of the file. */
 	readonly markdown: string
+	/**
+	 * The documents of the database ({@link renderDocuments}), for a source that it owns: the page
+	 * renders against them with the draft over its file, as the publication does, and never reads a
+	 * document of `docs/` from the working tree. Without it, the rest of the page is Git's.
+	 */
+	readonly documents?: SourceOverlay
 }
 
 /**
@@ -73,7 +80,8 @@ const generatedIds: ReadonlySet<string> = new Set([...pageSections, ...englishPa
  * source context: nothing else reads that text, and neither the context nor its caches outlive the
  * call. The frontmatter of a reference page is checked as {@link publishRevision} checks it, and
  * the internal links as the health check does; what fails is reported in `issues`, and the prose
- * is still rendered so the author sees it.
+ * is still rendered so the author sees it. With `documents` the context is complete: the pages
+ * around the draft are the database's, not the working tree's.
  */
 export async function renderSourcePreview(input: PreviewInput): Promise<SourcePreview> {
 	const started = performance.now()
@@ -82,7 +90,8 @@ export async function renderSourcePreview(input: PreviewInput): Promise<SourcePr
 	if (markdown.length > maxRevisionLength) throw new RangeError(`A preview holds at most ${maxRevisionLength} characters`)
 	// A translation renders its original's page in English, with the draft as the translation.
 	const original = originalFile(file)
-	const context = createSourceContext(createOverlay([{ file, markdown }]), original === null ? 'es' : 'en')
+	const overlay = new Map(input.documents).set(file, markdown)
+	const context = createSourceContext(overlay, original === null ? 'es' : 'en', { complete: input.documents !== undefined })
 	const text = original === null ? markdown : readTranslation(markdown).text
 	const result = await withSourceContext(context, () => (input.kind === 'guide' ? previewGuide(original ?? file) : previewReference(original ?? file, text)))
 	return { ...result, durationMs: Math.round(performance.now() - started) }

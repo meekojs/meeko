@@ -4,14 +4,13 @@ import type { Queryable, SnapshotSummary, SourceRecord } from 'meeko-docs-conten
 import type { SourceStatus } from 'meeko-docs-content/status'
 
 import { ApiError } from '@meekojs/meeko/server'
-import { gitFileExists, readGitFile } from 'meeko-docs-content/content/repository'
 import { countTranslations, getSource, listRevisions, listTranslations, sourceDivergence } from 'meeko-docs-content/db'
 import { listSnapshots } from 'meeko-docs-content/snapshots'
 import { listSourceStatuses } from 'meeko-docs-content/status'
 
 import type { DocsLocale, DocsSite, Jobs, Overview, SiteSummary, SnapshotRow, SourceDetail, SourceKind, SourceRow } from '../../shared/schemas/dashboard'
 
-import { activeSince, revisionRow, textHash } from './revisions'
+import { activeSince, gitHashOf, revisionRow } from './revisions'
 
 /** The webs in the order of the dashboard. */
 export const sites: readonly DocsSite[] = ['site', 'ui', 'i18n']
@@ -27,6 +26,7 @@ export function sourceRow(source: SourceStatus): SourceRow {
 		kind: source.kind,
 		title: source.title,
 		file: source.file,
+		origin: source.origin,
 		baseHash: source.baseHash,
 		importedAt: source.importedAt.toISOString(),
 		removedAt: iso(source.removedAt),
@@ -51,7 +51,7 @@ export function summarize(rows: readonly SourceRow[]): SiteSummary[] {
 		const own = rows.filter((row) => row.site === site && row.locale === 'es')
 		const current = own.filter((row) => row.removedAt === null)
 		const kinds: Record<SourceKind, number> = { guide: 0, reference: 0, page: 0 }
-		const states: SiteSummary['states'] = { git: 0, same: 0, edited: 0, conflict: 0, missing: 0 }
+		const states: SiteSummary['states'] = { git: 0, same: 0, edited: 0, conflict: 0, missing: 0, database: 0 }
 		for (const row of current) {
 			kinds[row.kind]++
 			if (row.state) states[row.state]++
@@ -84,15 +84,15 @@ export async function readSourceRow(db: Queryable, source: SourceRecord): Promis
 	return sourceRow(status)
 }
 
-/** A source with its revisions and the diff from Git to its published revision. */
+/** A source with its revisions and the diff from Git (from its base text, for a source of the database) to its published revision. */
 export async function readSourceDetail(db: Queryable, id: number): Promise<SourceDetail> {
 	const source = await getSource(db, id)
 	if (!source) throw new ApiError('SOURCE_NOT_FOUND', 404, `Documentation source ${id} does not exist`)
 	const row = await readSourceRow(db, source)
-	const gitHash = source.file !== null && gitFileExists(source.file) ? textHash(readGitFile(source.file)) : null
+	const gitHash = gitHashOf(source)
 	const since = await activeSince(db)
 	const revisions = (await listRevisions(db, id, { limit: 200 })).map((revision) => revisionRow(revision, gitHash, since, source.publishedRevisionId !== null))
-	const editable = source.kind !== 'page' && source.removedAt === null && gitHash !== null
+	const editable = source.kind !== 'page' && source.removedAt === null && (source.origin === 'database' || gitHash !== null)
 	if (source.file === null) return { source: row, revisions, diff: '', gitHash: null, editable }
 	const divergence = await sourceDivergence(db, id)
 	return { source: row, revisions, diff: divergence.diff, gitHash, editable }

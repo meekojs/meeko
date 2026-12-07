@@ -72,6 +72,7 @@
 		"VALIDATION_ERROR": "Los datos enviados no son válidos.",
 		"REVISION_NOT_FOUND": "Esa revisión no existe o no es de esta fuente.",
 		"SOURCE_NOT_EDITABLE": "Esta fuente no se puede editar desde el dashboard.",
+		"SOURCE_IN_DATABASE": "Esta fuente es de la base de datos: Git no guarda su texto, así que no hay conflicto, fusión ni exportación a .md.",
 		"INVALID_REVISION": "No se guardó: el Markdown no es válido para esta fuente.",
 		"REVISION_NOT_DRAFT": "Solo se modifican los borradores: las revisiones publicadas y archivadas son historial. Crea un borrador nuevo a partir de ella.",
 		"DRAFT_CHANGED": "Alguien guardó este borrador mientras lo editabas. No se sobrescribió: copia tus cambios, recarga y vuelve a aplicarlos.",
@@ -123,14 +124,24 @@
 			"same": "Igual a Git",
 			"edited": "Editada",
 			"conflict": "Conflicto",
-			"missing": "Falta en Git"
+			"missing": "Falta en Git",
+			"database": "En la base"
 		},
 		"stateHelp": {
 			"git": "Sin revisión publicada: la web muestra el archivo de Git.",
 			"same": "La revisión publicada coincide con Git.",
 			"edited": "La revisión publicada difiere de Git, y Git no ha cambiado desde que se escribió.",
 			"conflict": "La revisión publicada difiere y Git cambió después de escribirla.",
-			"missing": "El archivo ya no existe en Git."
+			"missing": "El archivo ya no existe en Git.",
+			"database": "La base de datos es su única fuente: no se compara con Git."
+		},
+		"origin": {
+			"database": "Base de datos",
+			"repository": "Repositorio"
+		},
+		"originHelp": {
+			"database": "El texto vive solo en la base de datos: la importación desde Git no lo toca y no hay conflictos ni fusión con Git.",
+			"repository": "El texto lo mantiene Git: cada importación actualiza su texto base."
 		},
 		"job": {
 			"import": "Importación desde Git",
@@ -176,7 +187,7 @@
 		"seconds": "{value} s",
 		"minutes": "{minutes} min {seconds} s",
 		"summary": {
-			"import": "{inserted} nuevas, {updated} actualizadas, {unchanged} sin cambios, {removed} retiradas y {restored} restauradas.",
+			"import": "{inserted} nuevas, {updated} actualizadas, {unchanged} sin cambios, {removed} retiradas, {restored} restauradas y {skipped} omitidas (son de la base de datos).",
 			"publish": "Snapshot {id} publicado y activo con {pages} páginas: {es} en español y {en} en inglés ({translated} traducidas, {outdated} desactualizadas y {missing} sin traducir).",
 			"publishRevisions": "Snapshot {id} publicado y activo con {pages} páginas, {revisions} con revisiones publicadas: {es} en español y {en} en inglés ({translated} traducidas, {outdated} desactualizadas y {missing} sin traducir).",
 			"health": "{pending} referencias pendientes, {exports} exports sin página y {broken} enlaces rotos en {links} enlaces.",

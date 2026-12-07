@@ -23,7 +23,9 @@
 		"origin": {
 			"import": "la última importación",
 			"workingTree": "el working tree",
-			"commit": "un commit de Git"
+			"commit": "un commit de Git",
+			"base": "el texto base de la base de datos",
+			"revision": "una revisión del original"
 		},
 		"detail": {
 			"title": "Traducción de {title}",
@@ -33,12 +35,13 @@
 			"original": "Ver el original",
 			"status": "Estado",
 			"originalFile": "Original",
-			"originalHash": "Hash del original (importado)",
+			"originalHash": "Hash del original (el que muestra la web)",
 			"sourceHash": "source-hash de la traducción",
 			"foundIn": "Texto traducido, encontrado en",
 			"shown": "/en muestra",
 			"revision": "La revisión publicada #{id}",
 			"git": "El archivo de Git",
+			"base": "El texto base de la base de datos",
 			"fallback": "El original en español, con el aviso «sin traducir»",
 			"missingTitle": "Sin traducción.",
 			"missingText": "Crea {file} en el repositorio con el texto traducido y su source-hash, e importa las fuentes: desde entonces se edita aquí como una revisión.",

@@ -118,8 +118,9 @@ export function unifiedDiff(before: string, after: string, options: UnifiedDiffO
  * - `same`: the published revision has the same text as Git.
  * - `edited`: the published revision differs, and Git has not changed since it was written.
  * - `conflict`: the published revision differs, and Git changed after it was written.
+ * - `database`: the database owns the source (`origin` `database`): Git is not compared at all.
  */
-export type DivergenceState = 'conflict' | 'edited' | 'git' | 'missing' | 'same'
+export type DivergenceState = 'conflict' | 'database' | 'edited' | 'git' | 'missing' | 'same'
 
 /** Inputs of {@link divergence}. */
 export interface DivergenceInput {
@@ -158,6 +159,31 @@ export function divergence(input: DivergenceInput): Divergence {
 	const file = input.file ?? 'source.md'
 	const state = input.published.baseHash !== null && input.published.baseHash !== gitHash ? 'conflict' : 'edited'
 	return { state, importStale, added, removed, diff: unifiedDiff(input.git, input.published.markdown, { from: `a/${file}`, to: `b/${file}` }) }
+}
+
+/** Inputs of {@link databaseDivergence}. */
+export interface DatabaseDivergenceInput {
+	/** The base text of the source (`docs_sources.base_markdown`), or `null` when it has none. */
+	readonly base: string | null
+	/** The published revision's Markdown, or `null` when there is none. */
+	readonly published: string | null
+	/** The file's path, for the diff header. */
+	readonly file?: string
+}
+
+/**
+ * The divergence of a source that the database owns: it is always `database`, never in conflict
+ * or stale, and only its base text (not Git) is compared with the published revision.
+ */
+export function databaseDivergence(input: DatabaseDivergenceInput): Divergence {
+	const none = { state: 'database', importStale: false, added: 0, removed: 0, diff: '' } as const
+	if (input.base === null || input.published === null) return none
+	const lines = diffLines(input.base, input.published)
+	const added = lines.filter((line) => line.type === 'add').length
+	const removed = lines.filter((line) => line.type === 'remove').length
+	if (!added && !removed) return none
+	const file = input.file ?? 'source.md'
+	return { ...none, added, removed, diff: unifiedDiff(input.base, input.published, { from: `base/${file}`, to: `revision/${file}` }) }
 }
 
 /** A change of one side over the base: base lines `[start, end)` become `lines`. */
