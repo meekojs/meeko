@@ -37,13 +37,13 @@ Las imágenes ya fijan `NODE_ENV=production`, `MEEKO_HOST=0.0.0.0` y `MEEKO_PORT
 
 ### `apps/meeko` (meekojs.com)
 
-| Variable                | Valor                                        | Notas                                                                        |
-| ----------------------- | -------------------------------------------- | ---------------------------------------------------------------------------- |
+| Variable                | Valor                                                      | Notas                                                                        |
+| ----------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | `DATABASE_URL`          | `postgresql://meekojs_app:…@voidcat-postgres:5432/meekojs` | Rol de la app (solo DML). Secreto, en `.env`.                                |
-| `MEEKO_PUBLIC_ORIGIN`   | `https://meekojs.com`                        | Los POST de métricas comparan `Origin` con él.                               |
-| `SITE_CANONICAL_ORIGIN` | `https://meekojs.com`                        | Activa el `301` de `www.meekojs.com`. Un valor inválido detiene el arranque. |
-| `MEEKO_TRUST_PROXY`     | `cloudflare`                                 | Ver «IP del cliente». Lee `CF-Connecting-IP` (Meeko 1.8).                    |
-| `DOCS_METRICS`          | sin definir                                  | `off` desactiva vistas, búsquedas y «¿Te sirvió?».                           |
+| `MEEKO_PUBLIC_ORIGIN`   | `https://meekojs.com`                                      | Los POST de métricas comparan `Origin` con él.                               |
+| `SITE_CANONICAL_ORIGIN` | `https://meekojs.com`                                      | Activa el `301` de `www.meekojs.com`. Un valor inválido detiene el arranque. |
+| `MEEKO_TRUST_PROXY`     | `cloudflare`                                               | Ver «IP del cliente». Lee `CF-Connecting-IP` (Meeko 1.8).                    |
+| `DOCS_METRICS`          | sin definir                                                | `off` desactiva vistas, búsquedas y «¿Te sirvió?».                           |
 
 ### `apps/ui` y `apps/i18n`
 
@@ -70,9 +70,9 @@ El `.env` del host usa comillas simples en `ADMIN_PASSWORD_HASH`, porque el hash
 
 ### Secretos de Woodpecker (repo `meekojs/meeko`)
 
-| Secreto                                                   | Origen                                                                                                            |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `registry_host`, `registry_username`, `registry_password` | Los del registry de Woodpecker en el host.                                                                        |
+| Secreto                                                   | Origen                                                                                                                          |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `registry_host`, `registry_username`, `registry_password` | Los del registry de Woodpecker en el host.                                                                                      |
 | `meekojs_database_url`                                    | URL del **propietario** (`POSTGRES_*` del `.env`) con host `voidcat-postgres`, para las migraciones. Eventos `push` y `manual`. |
 
 El repositorio está marcado _trusted_ para volúmenes: los pasos `images`, `release` y `deploy` montan el socket de Docker, y `deploy` además `/opt/voidcat` (solo lectura), `/var/lib/voidcat` y `/etc/voidcat/docker` (solo lectura: las credenciales con las que el servidor tira de las imágenes, así que `deploy` no recibe las del registry).
