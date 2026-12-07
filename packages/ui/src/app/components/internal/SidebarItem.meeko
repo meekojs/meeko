@@ -1,7 +1,8 @@
 <script lang="ts">
 	// The control of an item of <UISidebar>: a link (an <a>, or <MeekoLink> with `to`) or, without a destination, a button.
 	// It is a component of its own so that the rail can hand it to a <UITooltip> as its trigger (`trigger`) and
-	// the expanded bar can paint it alone, with a single description of its attributes.
+	// the expanded bar can paint it alone, with a single description of its attributes. The `icon` snippet replaces only
+	// the SVG of the icon: the app paints its own (a <UIIcon> by name), and the text and the badge stay.
 	import { computed } from '@meekojs/meeko'
 
 	import type { UILinkTarget } from '../../types/navigation'
@@ -20,7 +21,7 @@
 		ui?: Readonly<Record<string, string | undefined>>
 	}>()
 
-	const snippets = defineSnippets<{ item?: [item: UISidebarItem, current: boolean] }>()
+	const snippets = defineSnippets<{ item?: [item: UISidebarItem, current: boolean]; icon?: [item: UISidebarItem] }>()
 
 	// The rail is the collapsed state of the recipe: its compound variants hide the text and the badge.
 	const classes = (): ReturnType<typeof sidebarTheme> => sidebarTheme({ collapsed: props.rail === true })
@@ -71,8 +72,13 @@
 			args="props.item, isCurrent()"
 		/>
 		<template if:when="!snippets.item">
+			<render
+				if:when="snippets.icon && props.item.icon"
+				snippet="snippets.icon"
+				args="props.item"
+			/>
 			<Icon
-				if:when="props.item.icon"
+				if:when="!snippets.icon && props.item.icon"
 				bind:path="props.item.icon ?? ''"
 				bind:class="classes().icon({ class: props.ui?.icon })"
 			/>

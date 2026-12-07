@@ -1,0 +1,141 @@
+<script lang="ts">
+	import { splitViewEnglishExamples as englishExamples, splitViewExamples as examples } from '../../utils/examples/split-view'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const related = [
+		{ href: '/components/card', label: 'Card' },
+		{ href: '/components/skeleton', label: 'Skeleton' },
+		{ href: '/components/empty', label: 'Empty' },
+		{ href: '/components/resizable', label: 'Resizable' },
+	] as const
+
+	const conversations = [
+		{ id: 'ana', name: t('splitView.usage.ana'), text: t('splitView.usage.anaText') },
+		{ id: 'luis', name: t('splitView.usage.luis'), text: t('splitView.usage.luisText') },
+		{ id: 'marta', name: t('splitView.usage.marta'), text: t('splitView.usage.martaText') },
+	]
+	const chosenId = signal<string | null>('ana')
+	const showDetail = signal(false)
+	const loading = signal(false)
+	const chosen = computed(() => conversations.find((conversation) => conversation.id === chosenId.value) ?? null)
+	let timer: ReturnType<typeof setTimeout> | undefined
+
+	function choose(id: string): void {
+		chosenId.value = id
+		showDetail.value = true
+		// A short wait, as a request would: the detail shows its placeholders meanwhile.
+		loading.value = true
+		clearTimeout(timer)
+		timer = setTimeout(() => (loading.value = false), 600)
+	}
+
+	function clear(): void {
+		clearTimeout(timer)
+		loading.value = false
+		chosenId.value = null
+		showDetail.value = false
+	}
+
+	onMounted(() => () => clearTimeout(timer))
+</script>
+
+<template>
+	<ComponentPage
+		component="UISplitView"
+		bind:title="t('splitView.title')"
+		bind:description="t('splitView.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="splitView.intro"
+				bind:links="{ card: '/components/card' }"
+			/>
+		</p>
+		<h2 id="usage">{t('splitView.usage.title')}</h2>
+		<p>
+			<DocsText
+				key="splitView.usage.text"
+				bind:links="{ skeleton: '/components/skeleton' }"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<UISplitView
+				class="h-96 w-full"
+				model:detail="showDetail"
+				bind:listLabel="t('splitView.usage.list')"
+				bind:detailLabel="t('splitView.usage.detail')"
+				bind:backLabel="t('splitView.usage.back')"
+				bind:loading="loading.value"
+				bind:selected="chosen.value !== null"
+				bind:ui="{ body: 'lg:grid-cols-[minmax(12rem,0.8fr)_minmax(16rem,1.2fr)]' }"
+			>
+				<snippet name="listHeader">
+					<strong>{t('splitView.usage.inbox')}</strong>
+					<UIButton
+						size="sm"
+						variant="ghost"
+						bind:disabled="chosenId.value === null"
+						on:click="clear"
+						>{t('splitView.usage.clear')}</UIButton
+					>
+				</snippet>
+				<snippet name="list">
+					<ul class="m-0 grid list-none gap-0.5 p-2">
+						<li
+							each:of="conversations"
+							each:as="conversation"
+							each:key="conversation.id"
+						>
+							<UIButton
+								variant="ghost"
+								class="w-full justify-start"
+								bind:pressed="conversation.id === chosenId.value"
+								on:click="() => choose(conversation.id)"
+								>{conversation.name}</UIButton
+							>
+						</li>
+					</ul>
+				</snippet>
+				<snippet name="detailHeader">
+					<strong>{chosen.value?.name}</strong>
+				</snippet>
+				<snippet name="detail">
+					<p>{chosen.value?.text}</p>
+				</snippet>
+				<snippet name="detailFooter">
+					<div>
+						<UIButton
+							size="sm"
+							color="primary"
+							>{t('splitView.usage.reply')}</UIButton
+						>
+					</div>
+				</snippet>
+				<snippet name="empty">
+					<UIEmpty
+						bind:title="t('splitView.usage.empty')"
+						bind:description="t('splitView.usage.emptyText')"
+					/>
+				</snippet>
+			</UISplitView>
+		</DocsPreview>
+		<DocsCode bind:code="code.splitView" />
+		<DocsCode bind:code="code.loading" />
+		<h2 id="columns">{t('splitView.columns.title')}</h2>
+		<p>
+			<DocsText key="splitView.columns.text" />
+		</p>
+		<DocsCode bind:code="code.columns" />
+		<h2 id="accessibility">{t('splitView.a11y.title')}</h2>
+		<p>
+			<DocsText key="splitView.a11y.text" />
+		</p>
+		<p>
+			<DocsText key="splitView.types" />
+		</p>
+	</ComponentPage>
+</template>

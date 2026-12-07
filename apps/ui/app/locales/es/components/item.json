@@ -6,19 +6,31 @@
 		"types": "Los tipos <code>UIItemProps</code>, <code>ItemSnippets</code> y <code>UIItemGroupProps</code> se exportan desde <code>@meekojs/ui/runtime</code>.",
 		"usage": {
 			"title": "Uso",
-			"text": "<code>title</code> y <code>description</code> son props. Los snippets son <code>media</code>, al principio; <code>default</code>, contenido libre bajo la descripción, y <code>actions</code>, al final. Sin medio ni acciones, la fila es sólo el texto."
+			"text": "<code>title</code> y <code>description</code> son props. Los snippets son <code>media</code>, al principio; <code>title</code>, <code>description</code> y <code>meta</code>, el texto con marcado y los metadatos junto al título; <code>default</code>, contenido libre bajo la descripción; <code>footer</code>, el pie de la columna de texto, y <code>actions</code>, al final. Sin medio ni acciones, la fila es sólo el texto."
 		},
 		"appearance": {
 			"title": "Tratamiento y tamaño",
-			"text": "<code>variant</code> es <code>default</code>, sin fondo ni borde; <code>outline</code>, con borde, o <code>muted</code>, con un fondo discreto. <code>size</code> es <code>md</code> (por defecto) o <code>sm</code>, compacto. Todas llevan un borde transparente, así que cambiar de tratamiento no mueve el contenido. Es la receta <code>itemTheme</code> de <code>@meekojs/ui/theme</code>, y <code>ui</code> añade clases a sus slots: <code>base</code>, <code>media</code>, <code>content</code>, <code>title</code>, <code>link</code>, <code>description</code>, <code>extra</code> y <code>actions</code>. El lado del medio sale de <code>--ui-item-media-size-sm</code> y <code>-md</code>."
+			"text": "<code>variant</code> es <code>default</code>, sin fondo ni borde; <code>outline</code>, con borde, o <code>muted</code>, con un fondo discreto. <code>size</code> es <code>md</code> (por defecto), <code>sm</code>, compacto, o <code>lg</code>, la fila holgada de una lista editorial. Todas llevan un borde transparente, así que cambiar de tratamiento no mueve el contenido. <code>mediaVariant</code> viste el medio: <code>default</code>, una caja del tamaño de la fila; <code>plain</code>, a su tamaño; <code>icon</code>, un chip con borde para un número o un icono, o <code>avatar</code>, un recorte redondo. Es la receta <code>itemTheme</code> de <code>@meekojs/ui/theme</code>, y <code>ui</code> añade clases a sus slots: <code>base</code>, <code>media</code>, <code>content</code>, <code>header</code>, <code>title</code>, <code>link</code>, <code>meta</code>, <code>description</code>, <code>extra</code>, <code>footer</code> y <code>actions</code>. El lado del medio sale de <code>--ui-item-media-size-sm</code> y <code>-md</code>, y el relleno lateral, de <code>--ui-item-padding-x</code> si está."
 		},
 		"link": {
 			"title": "Una fila que es un enlace",
 			"text": "Con <code>href</code> o con <code>to</code> (una ruta de la aplicación, con <code>params</code> y <code>search</code> tipados), la fila entera es un enlace: el título es el <code>a</code> y se extiende sobre toda la fila con un pseudoelemento, el patrón del enlace estirado. Por eso su nombre accesible es sólo el título, no todo el texto de la fila, y las acciones y el contenido libre, que van por encima, siguen siendo clicables sin anidar un control dentro de un enlace. Bajo el puntero la fila cambia de fondo, y el foco se dibuja alrededor de toda la fila."
 		},
+		"heading": {
+			"title": "Encabezado, metadatos y pie",
+			"text": "Con <code>headingLevel</code> (de <code>2</code> a <code>6</code>) el título es un encabezado, y cada fila aparece en la lista de encabezados de la página: elige el nivel que sigue al de la sección. Sin él es un <code>p</code>. El snippet <code>meta</code> pone una fecha o un contador junto al título, que pasa debajo cuando no cabe; <code>description</code> sustituye a la prop por texto con marcado, y <code>footer</code> cierra la columna de texto con badges o enlaces, por encima del enlace de la fila."
+		},
+		"choose": {
+			"title": "Una lista para elegir",
+			"text": "Con <code>type=\"button\"</code> el título es un <code>button</code> que se extiende sobre la fila, como el enlace, y emite <code>click</code>: escúchalo con <code>on:click</code>. <code>selected</code> marca la fila elegida con el fondo de la selección y la anuncia con <code>aria-pressed</code> (con <code>href</code> o <code>to</code>, con <code>aria-current=\"true\"</code>); sin <code>selected</code>, el botón no es un conmutador. <code>color</code> tiñe la selección con un color del catálogo."
+		},
 		"group": {
 			"title": "Una lista de filas",
-			"text": "<code>UIItemGroup</code> es un <code>ul</code> con <code>role=\"list\"</code> y las filas son <code>UIItem as=\"li\"</code>: lo que una página pone dentro de un componente se crea donde lo escribe la página, así que la lista no puede decirle a la fila que sea un <code>li</code>. <code>layout</code> es <code>divided</code> (por defecto), con una línea entre filas; <code>card</code>, esas filas dentro de una caja con borde, o <code>spaced</code>, con un hueco y cada fila con su <code>variant</code>. En <code>divided</code> y <code>card</code> las filas pierden las esquinas redondeadas, que leen de <code>--ui-item-radius</code>."
+			"text": "<code>UIItemGroup</code> es un <code>ul</code> con <code>role=\"list\"</code>, o un <code>ol</code> con <code>as=\"ol\"</code>, y las filas son <code>UIItem as=\"li\"</code>: lo que una página pone dentro de un componente se crea donde lo escribe la página, así que la lista no puede decirle a la fila que sea un <code>li</code>. <code>layout</code> es <code>divided</code> (por defecto), con una línea entre filas; <code>card</code>, esas filas dentro de una caja con borde, o <code>spaced</code>, con un hueco y cada fila con su <code>variant</code>. En <code>divided</code> y <code>card</code> las filas pierden las esquinas redondeadas, que leen de <code>--ui-item-radius</code>. <code>label</code> es el nombre accesible de la lista."
+		},
+		"editorial": {
+			"title": "Una lista editorial",
+			"text": "<code>columns</code> reparte las filas en dos columnas desde <code>md</code> (y en tres desde <code>lg</code>, con <code>3</code>); en <code>divided</code> cada celda abre con su línea. <code>bordered</code> cierra la lista con una línea arriba y otra abajo, y <code>flush</code> quita el relleno lateral de las filas para alinearlas con el texto de la página. <code>orientation=\"split\"</code> pone el título a la izquierda y la descripción a la derecha desde <code>sm</code>."
 		},
 		"a11y": {
 			"title": "Accesibilidad",
@@ -37,7 +49,32 @@
 			"smallMeta": "Tamaño sm",
 			"linkTitle": "Avatar",
 			"linkDescription": "Toda la fila lleva a la página del componente.",
-			"action": "Acción"
+			"action": "Acción",
+			"date": "1 dic 2026",
+			"sharedBy": "Compartido por",
+			"new": "Nuevo",
+			"inbox": "Bandeja",
+			"quote": "Solicitud de presupuesto",
+			"quoteText": "Necesitamos una aplicación interna para el equipo de ventas.",
+			"minutesAgo": "Hace 5 min",
+			"integration": "Consulta sobre integración",
+			"integrationText": "Queremos conectar el ERP con un portal de clientes.",
+			"yesterday": "Ayer",
+			"meeting": "Seguimiento de reunión",
+			"meetingText": "Adjunto el resumen de la conversación del lunes.",
+			"monday": "Lunes",
+			"principles": "Principios",
+			"consistency": "Consistencia",
+			"consistencyText": "Los mismos principios sobreviven entre productos, roles y pantallas.",
+			"access": "Accesibilidad",
+			"accessText": "Semántica, teclado, foco y estados viajan con el componente.",
+			"control": "Control",
+			"controlText": "El comportamiento crítico permanece en una implementación propia.",
+			"steps": "Proceso",
+			"understand": "Entender",
+			"understandText": "Partimos de la operación real: quién hace qué, con qué datos y en qué orden.",
+			"build": "Construir",
+			"buildText": "Añadimos complejidad sólo cuando ya tiene una razón concreta."
 		}
 	}
 }

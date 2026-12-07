@@ -6,19 +6,31 @@
 		"types": "The types <code>UIItemProps</code>, <code>ItemSnippets</code> and <code>UIItemGroupProps</code> are exported from <code>@meekojs/ui/runtime</code>.",
 		"usage": {
 			"title": "Usage",
-			"text": "<code>title</code> and <code>description</code> are props. The snippets are <code>media</code>, at the start; <code>default</code>, free content under the description, and <code>actions</code>, at the end. Without a medium or actions, the row is just the text."
+			"text": "<code>title</code> and <code>description</code> are props. The snippets are <code>media</code>, at the start; <code>title</code>, <code>description</code> and <code>meta</code>, the text with markup and the metadata beside the title; <code>default</code>, free content under the description; <code>footer</code>, the footer of the text column, and <code>actions</code>, at the end. Without a medium or actions, the row is just the text."
 		},
 		"appearance": {
 			"title": "Treatment and size",
-			"text": "<code>variant</code> is <code>default</code>, with no background or border; <code>outline</code>, with a border, or <code>muted</code>, with a quiet background. <code>size</code> is <code>md</code> (the default) or <code>sm</code>, compact. All of them have a transparent border, so changing the treatment does not move the content. It is the <code>itemTheme</code> recipe of <code>@meekojs/ui/theme</code>, and <code>ui</code> adds classes to its slots: <code>base</code>, <code>media</code>, <code>content</code>, <code>title</code>, <code>link</code>, <code>description</code>, <code>extra</code> and <code>actions</code>. The side of the medium comes from <code>--ui-item-media-size-sm</code> and <code>-md</code>."
+			"text": "<code>variant</code> is <code>default</code>, with no background or border; <code>outline</code>, with a border, or <code>muted</code>, with a quiet background. <code>size</code> is <code>md</code> (the default), <code>sm</code>, compact, or <code>lg</code>, the roomy row of an editorial list. All of them have a transparent border, so changing the treatment does not move the content. <code>mediaVariant</code> dresses the medium: <code>default</code>, a box of the size of the row; <code>plain</code>, at its own size; <code>icon</code>, a chip with a border for a number or an icon, or <code>avatar</code>, a round crop. It is the <code>itemTheme</code> recipe of <code>@meekojs/ui/theme</code>, and <code>ui</code> adds classes to its slots: <code>base</code>, <code>media</code>, <code>content</code>, <code>header</code>, <code>title</code>, <code>link</code>, <code>meta</code>, <code>description</code>, <code>extra</code>, <code>footer</code> and <code>actions</code>. The side of the medium comes from <code>--ui-item-media-size-sm</code> and <code>-md</code>, and the side padding, from <code>--ui-item-padding-x</code> when it is set."
 		},
 		"link": {
 			"title": "A row that is a link",
 			"text": "With <code>href</code> or <code>to</code> (a route of the application, with typed <code>params</code> and <code>search</code>), the whole row is a link: the title is the <code>a</code> and it stretches over the whole row with a pseudo-element, the stretched link pattern. So its accessible name is only the title, not all the text of the row, and the actions and the free content, which sit above it, stay clickable without nesting a control inside a link. Under the pointer the row changes its background, and the focus is drawn around the whole row."
 		},
+		"heading": {
+			"title": "Heading, metadata and footer",
+			"text": "With <code>headingLevel</code> (from <code>2</code> to <code>6</code>) the title is a heading, and each row shows in the list of headings of the page: choose the level that follows the one of the section. Without it, it is a <code>p</code>. The <code>meta</code> snippet puts a date or a counter beside the title, which goes under it when it does not fit; <code>description</code> replaces the prop with text with markup, and <code>footer</code> closes the text column with badges or links, above the link of the row."
+		},
+		"choose": {
+			"title": "A list to choose from",
+			"text": "With <code>type=\"button\"</code> the title is a <code>button</code> that stretches over the row, as the link does, and emits <code>click</code>: listen to it with <code>on:click</code>. <code>selected</code> marks the chosen row with the background of the selection and announces it with <code>aria-pressed</code> (with <code>href</code> or <code>to</code>, with <code>aria-current=\"true\"</code>); without <code>selected</code>, the button is not a toggle. <code>color</code> tints the selection with a color of the catalog."
+		},
 		"group": {
 			"title": "A list of rows",
-			"text": "<code>UIItemGroup</code> is a <code>ul</code> with <code>role=\"list\"</code> and its rows are <code>UIItem as=\"li\"</code>: what a page puts inside a component is created where the page writes it, so the list cannot tell the row to be a <code>li</code>. <code>layout</code> is <code>divided</code> (the default), with a line between rows; <code>card</code>, those rows inside a box with a border, or <code>spaced</code>, with a gap and each row with its own <code>variant</code>. In <code>divided</code> and <code>card</code> the rows lose their rounded corners, which they read from <code>--ui-item-radius</code>."
+			"text": "<code>UIItemGroup</code> is a <code>ul</code> with <code>role=\"list\"</code>, or an <code>ol</code> with <code>as=\"ol\"</code>, and its rows are <code>UIItem as=\"li\"</code>: what a page puts inside a component is created where the page writes it, so the list cannot tell the row to be a <code>li</code>. <code>layout</code> is <code>divided</code> (the default), with a line between rows; <code>card</code>, those rows inside a box with a border, or <code>spaced</code>, with a gap and each row with its own <code>variant</code>. In <code>divided</code> and <code>card</code> the rows lose their rounded corners, which they read from <code>--ui-item-radius</code>. <code>label</code> is the accessible name of the list."
+		},
+		"editorial": {
+			"title": "An editorial list",
+			"text": "<code>columns</code> spreads the rows in two columns from <code>md</code> (and in three from <code>lg</code>, with <code>3</code>); in <code>divided</code> each cell opens with its line. <code>bordered</code> closes the list with a line above and another below, and <code>flush</code> removes the side padding of the rows to line them up with the text of the page. <code>orientation=\"split\"</code> puts the title on the left and the description on the right from <code>sm</code>."
 		},
 		"a11y": {
 			"title": "Accessibility",
@@ -37,7 +49,32 @@
 			"smallMeta": "Size sm",
 			"linkTitle": "Avatar",
 			"linkDescription": "The whole row leads to the page of the component.",
-			"action": "Action"
+			"action": "Action",
+			"date": "Dec 1, 2026",
+			"sharedBy": "Shared by",
+			"new": "New",
+			"inbox": "Inbox",
+			"quote": "Quote request",
+			"quoteText": "We need an internal application for the sales team.",
+			"minutesAgo": "5 min ago",
+			"integration": "Integration question",
+			"integrationText": "We want to connect the ERP with a customer portal.",
+			"yesterday": "Yesterday",
+			"meeting": "Meeting follow-up",
+			"meetingText": "Attached is the summary of Monday's conversation.",
+			"monday": "Monday",
+			"principles": "Principles",
+			"consistency": "Consistency",
+			"consistencyText": "The same principles survive across products, roles and screens.",
+			"access": "Accessibility",
+			"accessText": "Semantics, keyboard, focus and states travel with the component.",
+			"control": "Control",
+			"controlText": "The critical behavior stays in an implementation of our own.",
+			"steps": "Process",
+			"understand": "Understand",
+			"understandText": "We start from the real operation: who does what, with what data and in what order.",
+			"build": "Build",
+			"buildText": "We add complexity only when it already has a concrete reason."
 		}
 	}
 }

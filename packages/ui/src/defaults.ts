@@ -20,6 +20,7 @@ import { cardTheme } from './app/components/Card/theme'
 import { carouselTheme } from './app/components/Carousel/theme'
 import { chartTheme } from './app/components/Chart/theme'
 import { checkboxTheme } from './app/components/Checkbox/theme'
+import { codeTheme } from './app/components/Code/theme'
 import { codeBlockTheme } from './app/components/CodeBlock/theme'
 import { comboboxTheme } from './app/components/Combobox/theme'
 import { commandPaletteTheme } from './app/components/CommandPalette/theme'
@@ -35,6 +36,7 @@ import { disclosureTheme } from './app/components/Disclosure/theme'
 import { drawerTheme } from './app/components/Drawer/theme'
 import { emptyTheme } from './app/components/Empty/theme'
 import { fieldTheme } from './app/components/Field/theme'
+import { fieldGroupTheme } from './app/components/FieldGroup/theme'
 import { footerTheme } from './app/components/Footer/theme'
 import { headerTheme } from './app/components/Header/theme'
 import { hintTheme } from './app/components/Hint/theme'
@@ -59,14 +61,17 @@ import { modalTheme } from './app/components/Modal/theme'
 import { navigationMenuTheme } from './app/components/NavigationMenu/theme'
 import { navigationTabsTheme } from './app/components/NavigationTabs/theme'
 import { navigationTreeTheme } from './app/components/NavigationTree/theme'
+import { numberInputTheme } from './app/components/NumberInput/theme'
 import { pageTheme } from './app/components/Page/theme'
 import { pageHeaderTheme } from './app/components/PageHeader/theme'
 import { pageNavigationTheme } from './app/components/PageNavigation/theme'
 import { paginationTheme } from './app/components/Pagination/theme'
+import { progressTheme } from './app/components/Progress/theme'
 import { questionnaireTheme } from './app/components/Questionnaire/theme'
 import { radioGroupTheme } from './app/components/RadioGroup/theme'
 import { resizableTheme } from './app/components/Resizable/theme'
 import { scrollAreaTheme } from './app/components/ScrollArea/theme'
+import { sectionHeaderTheme } from './app/components/SectionHeader/theme'
 import { segmentedControlTheme } from './app/components/SegmentedControl/theme'
 import { selectTheme } from './app/components/Select/theme'
 import { separatorTheme } from './app/components/Separator/theme'
@@ -75,12 +80,17 @@ import { skeletonTheme } from './app/components/Skeleton/theme'
 import { sliderTheme } from './app/components/Slider/theme'
 import { sparklineTheme } from './app/components/Sparkline/theme'
 import { spinnerTheme } from './app/components/Spinner/theme'
+import { splitViewTheme } from './app/components/SplitView/theme'
 import { statTheme } from './app/components/Stat/theme'
+import { statusDotTheme } from './app/components/StatusDot/theme'
+import { stepsTheme } from './app/components/Steps/theme'
 import { switchTheme } from './app/components/Switch/theme'
 import { tableTheme } from './app/components/Table/theme'
 import { tableOfContentsTheme } from './app/components/TableOfContents/theme'
 import { tabsTheme } from './app/components/Tabs/theme'
+import { textTheme } from './app/components/Text/theme'
 import { textareaTheme } from './app/components/Textarea/theme'
+import { textLinkTheme } from './app/components/TextLink/theme'
 import { themeToggleTheme } from './app/components/ThemeToggle/theme'
 import { toastTheme } from './app/components/Toast/theme'
 import { toggleTheme } from './app/components/Toggle/theme'
@@ -137,6 +147,7 @@ const components = {
 	carousel: { look: carouselTheme, variants: ['orientation'] },
 	chart: { look: chartTheme, variants: ['size'] },
 	checkbox: { look: checkboxTheme },
+	code: { look: codeTheme, variants: ['variant', 'color', 'size'] },
 	codeBlock: { look: codeBlockTheme },
 	combobox: { look: comboboxTheme },
 	commandPalette: { look: commandPaletteTheme },
@@ -152,6 +163,7 @@ const components = {
 	drawer: { look: drawerTheme },
 	empty: { look: emptyTheme },
 	field: { look: fieldTheme },
+	fieldGroup: { look: fieldGroupTheme, variants: ['gap'] },
 	footer: { look: footerTheme },
 	header: { look: headerTheme },
 	hint: { look: hintTheme },
@@ -178,16 +190,19 @@ const components = {
 	navigationMenu: { look: navigationMenuTheme },
 	navigationTabs: { look: navigationTabsTheme },
 	navigationTree: { look: navigationTreeTheme },
+	numberInput: { look: numberInputTheme, variants: ['size'] },
 	page: { look: pageTheme },
 	pageHeader: { look: pageHeaderTheme },
 	pageNavigation: { look: pageNavigationTheme },
 	pagination: { look: paginationTheme },
 	popover: {},
 	prose: {},
+	progress: { look: progressTheme, variants: ['color', 'size', 'variant'] },
 	questionnaire: { look: questionnaireTheme },
 	radioGroup: { look: radioGroupTheme },
 	resizable: { look: resizableTheme, variants: ['orientation'] },
 	scrollArea: { look: scrollAreaTheme, variants: ['orientation', 'maxHeight'] },
+	sectionHeader: { look: sectionHeaderTheme },
 	segmentedControl: { look: segmentedControlTheme, variants: ['size'] },
 	select: { look: selectTheme },
 	separator: { look: separatorTheme },
@@ -196,12 +211,17 @@ const components = {
 	slider: { look: sliderTheme },
 	sparkline: { look: sparklineTheme },
 	spinner: { look: spinnerTheme, variants: ['size', 'color'] },
+	splitView: { look: splitViewTheme },
 	stat: { look: statTheme },
+	statusDot: { look: statusDotTheme, variants: ['color', 'size'] },
+	steps: { look: stepsTheme, variants: ['color', 'orientation', 'size', 'variant'] },
 	switch: { look: switchTheme },
 	table: { look: tableTheme, variants: ['density'] },
 	tableOfContents: { look: tableOfContentsTheme },
 	tabs: { look: tabsTheme },
+	text: { look: textTheme },
 	textarea: { look: textareaTheme },
+	textLink: { look: textLinkTheme, variants: ['color', 'underline'] },
 	themeToggle: { look: themeToggleTheme },
 	toast: { look: toastTheme, noClass: true },
 	toggle: { look: toggleTheme, variants: buttonChoices },

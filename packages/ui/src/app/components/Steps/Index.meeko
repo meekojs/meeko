@@ -1,0 +1,132 @@
+<script lang="ts">
+	// <UISteps>: the steps of a process, an <ol> because the order matters. `variant` chooses `numbered` or `dots` (a round
+	// indicator joined by connectors, horizontal from `md`), `timeline` (vertical, with a date) or `list` (a numeral, the text
+	// and the snippet `aside`, in rows). The status of each step is `status` or comes from `current`: the ones before are
+	// complete, that one is the current one (`aria-current="step"`) and the ones after are upcoming. The status is also text,
+	// hidden, after the title. The indicators and the connectors are decorative. Its look is Steps/theme.
+	import { computed } from '@meekojs/meeko'
+
+	import type { StepsSnippets, UIStepsItem, UIStepsProps, UIStepsStatus } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { icons } from '../../utils/icons'
+	import { uiMessages } from '../../utils/messages'
+	import * as Icon from '../internal/Icon.meeko'
+	import { stepsStatusTheme, stepsTheme } from './theme'
+
+	const { items, current, variant, orientation, size, color, ui: ownUi, class: ownClass, ...rest } = defineProps<UIStepsProps>()
+
+	const theme = uiTheme('steps', () => ({ class: ownClass, ui: ownUi }))
+
+	const snippets = defineSnippets<StepsSnippets>()
+
+	const text = uiMessages().steps
+
+	const kind = computed(() => variant ?? theme.defaults?.variant ?? 'numbered')
+	// A timeline and a list of a process are read from top to bottom, whatever `orientation` says.
+	const layout = computed(() => (kind.value === 'timeline' || kind.value === 'list' ? 'vertical' : (orientation ?? theme.defaults?.orientation ?? 'horizontal')))
+	const classes = computed(() => stepsTheme({ variant: kind.value, orientation: layout.value, size: size ?? theme.defaults?.size, color: color ?? theme.defaults?.color }))
+
+	const statusOf = (item: UIStepsItem, index: number): UIStepsStatus => {
+		if (item.status) return item.status
+		if (current === undefined) return 'upcoming'
+		if (index < current) return 'complete'
+		return index === current ? 'current' : 'upcoming'
+	}
+
+	// The stroke of the icon of a step: the name of one of the package or the `d` of a path on the grid of 16 by 16.
+	const pathOf = (icon: string): string => (Object.hasOwn(icons, icon) ? icons[icon as keyof typeof icons] : icon)
+
+	/** What the template needs of each step: its status, as text and as colors, and the icon of its indicator. */
+	const rows = computed(() =>
+		items.map((item, index) => {
+			const status = statusOf(item, index)
+			return {
+				item,
+				index,
+				status,
+				look: stepsStatusTheme({ status }),
+				spoken: status === 'upcoming' ? undefined : text[status],
+				// A completed step always shows the check; the icon of its own, in the variants with a number.
+				glyph: status === 'complete' ? icons.check : kind.value === 'dots' || item.icon === undefined ? undefined : pathOf(item.icon),
+				connected: index < items.length - 1,
+			}
+		}),
+	)
+</script>
+
+<template>
+	<ol
+		bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
+		bind="rest"
+	>
+		<li
+			each:of="rows.value"
+			each:as="row"
+			each:key="row.index"
+			bind:aria-current="row.status === 'current' ? 'step' : undefined"
+			bind:class="classes.value.item({ class: theme.ui.item })"
+		>
+			<span
+				if:when="kind.value === 'list'"
+				aria-hidden="true"
+				bind:class="classes.value.numeral({ class: theme.ui.numeral })"
+			>
+				{row.index + 1}
+			</span>
+			<span
+				if:when="kind.value !== 'list' && row.connected"
+				aria-hidden="true"
+				bind:class="classes.value.connector({ class: [row.look.connector(), theme.ui.connector] })"
+			/>
+			<span
+				if:when="kind.value !== 'list'"
+				aria-hidden="true"
+				bind:class="classes.value.indicator({ class: [row.look.indicator(), theme.ui.indicator] })"
+			>
+				<Icon
+					if:when="row.glyph"
+					bind:path="row.glyph ?? ''"
+					bind:class="classes.value.icon({ class: theme.ui.icon })"
+				/>
+				<template else-if="kind.value === 'numbered'">{row.index + 1}</template>
+				<span
+					else
+					bind:class="classes.value.dot({ class: theme.ui.dot })"
+				/>
+			</span>
+			<div bind:class="classes.value.content({ class: theme.ui.content })">
+				<span
+					if:when="row.item.date"
+					bind:class="classes.value.date({ class: theme.ui.date })"
+				>
+					{row.item.date}
+				</span>
+				<span bind:class="classes.value.title({ class: theme.ui.title })">
+					{row.item.title}
+					<span
+						if:when="row.spoken"
+						class="sr-only"
+					>
+						, {row.spoken}
+					</span>
+				</span>
+				<span
+					if:when="row.item.description"
+					bind:class="classes.value.description({ class: theme.ui.description })"
+				>
+					{row.item.description}
+				</span>
+			</div>
+			<div
+				if:when="snippets.aside"
+				bind:class="classes.value.aside({ class: theme.ui.aside })"
+			>
+				<render
+					snippet="snippets.aside"
+					args="row.item, row.index"
+				/>
+			</div>
+		</li>
+	</ol>
+</template>

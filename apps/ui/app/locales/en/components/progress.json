@@ -1,0 +1,28 @@
+{
+	"progress": {
+		"title": "Progress",
+		"description": "Determinate or indeterminate progress bar.",
+		"intro": "A bar that shows how far a task of a known length has got (an upload, an import) or, without a value, that something is going on without knowing how much is left. For a loading indicator without a bar, use <spinner>Spinner</spinner>.",
+		"usage": {
+			"title": "Usage",
+			"label": "Uploaded files",
+			"less": "Less",
+			"more": "More",
+			"valuetext": "{done} of {total} files",
+			"text": "<code>value</code> goes from 0 to <code>max</code> (100 by default) and is clamped to that range; the bar grows with a transition. <code>aria-valuetext</code> says the progress in words, and it is what a screen reader reads instead of the number."
+		},
+		"indeterminate": {
+			"title": "Indeterminate",
+			"intro": "Without <code>value</code> (or with one that is not a number), the bar does not know how much is left: a short bar crosses the track and the element has <code>aria-busy=\"true\"</code> and no <code>aria-valuenow</code>. If the progress becomes known later, pass <code>value</code> and the same bar becomes determinate.",
+			"label": "Preparing the export"
+		},
+		"appearance": {
+			"title": "Color, size and treatment",
+			"intro": "<code>color</code> is <code>primary</code> (the default), <code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>, <code>warning</code>, <code>danger</code> or <code>auto</code>, the accent of the surface it is on. <code>size</code> is <code>sm</code>, <code>md</code> or <code>lg</code>, from half to one and a half times <code>--ui-progress-height</code>, the height of the native <code>&lt;progress&gt;</code>. <code>variant</code> is <code>solid</code> (track and bar in steps 4 and 9 of the tone) or <code>soft</code> (3 and 8). It is the <code>progressTheme</code> recipe of <code>@meekojs/ui/theme</code>, and <code>ui</code> adds classes to its <code>base</code> (the track) and <code>indicator</code> (the bar) slots. The indeterminate bar takes <code>--ui-progress-duration</code> to cross the track and is <code>--ui-progress-indeterminate-width</code> wide."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "It is a <code>role=\"progressbar\"</code> with <code>aria-valuemin</code>, <code>aria-valuemax</code> and, if it is determinate, <code>aria-valuenow</code>. It needs a name: pass <code>aria-label</code> or <code>aria-labelledby</code> with the id of the visible label. It respects <code>prefers-reduced-motion</code>: the determinate bar changes without a transition and the indeterminate one does not slide, but fills the whole track, dimmed. The other attributes, such as <code>id</code>, reach the root."
+		}
+	}
+}

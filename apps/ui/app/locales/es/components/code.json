@@ -1,0 +1,29 @@
+{
+	"code": {
+		"title": "Code",
+		"description": "Código en línea dentro de un texto.",
+		"intro": "Un fragmento de código dentro de un texto: un <code>code</code> para un nombre de archivo, un identificador o un valor. Por defecto tiene los colores del código de UI, los mismos que el código en línea de <prose>UIProse</prose>, para que un literal no se confunda con un enlace. Para varias líneas, con resaltado y botón de copiar, está <block>UICodeBlock</block>.",
+		"usage": {
+			"title": "Uso",
+			"before": "Edita",
+			"after": "y reinicia el servidor."
+		},
+		"variants": {
+			"title": "Tratamientos y colores",
+			"intro": "<code>variant</code> es <code>soft</code> (fondo, por defecto), <code>outline</code> (borde) o <code>plain</code> (sólo la familia monoespaciada). <code>color</code> es <code>code</code> (por defecto) o un tono del catálogo; en <code>neutral</code> el texto es el del párrafo. No reacciona al puntero: no es un control."
+		},
+		"sizes": {
+			"title": "Tamaño",
+			"intro": "Con <code>size=\"inherit\"</code> (por defecto) mide <code>--ui-prose-code-size</code> del texto que lo rodea, así que sigue a un título o a un párrafo. <code>xs</code>, <code>sm</code> y <code>md</code> lo fijan en un paso de la escala.",
+			"heading": "Configura"
+		},
+		"defaults": {
+			"title": "Por defecto en toda la aplicación",
+			"intro": "<code>ui.defaults.code</code> acepta <code>class</code>, <code>variant</code>, <code>color</code> y <code>size</code>; la prop de cada instancia gana. Es la receta <code>codeTheme</code> de <code>@meekojs/ui/theme</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Es un <code>code</code>: los lectores de pantalla lo leen como el texto que lo rodea, y algunos anuncian que es código. Sus colores tienen un contraste de 4,5:1 con su fondo en los dos temas. Un fragmento largo se parte en cualquier carácter en lugar de desbordar su contenedor."
+		}
+	}
+}

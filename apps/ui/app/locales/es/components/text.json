@@ -1,0 +1,46 @@
+{
+	"text": {
+		"title": "Text",
+		"description": "Texto con su elemento y la escala tipográfica.",
+		"intro": "Un texto con el elemento que pide su contenido (un párrafo, un título, una etiqueta, una fecha) y la escala tipográfica de UI. Sin props es un <code>span</code> que hereda el tamaño, el color, el peso y la familia del texto que lo rodea: cada prop fija sólo lo suyo, así que no hace falta repetir clases de Tailwind en cada texto.",
+		"usage": {
+			"title": "Uso",
+			"heading": "Pedidos de hoy",
+			"body": "Se actualizan cada minuto con los de todas las sucursales."
+		},
+		"sizes": {
+			"title": "Tamaños",
+			"intro": "<code>size</code> es un paso de la escala (<code>xs</code>, <code>sm</code>, <code>md</code>, <code>lg</code>, <code>xl</code> y de <code>2xl</code> a <code>6xl</code>), cada uno con el interlineado y el interletrado que le corresponden, o un papel: <code>body</code>, <code>lead</code>, <code>heading-sm</code>, <code>heading-md</code>, <code>heading-lg</code>, <code>heading-xl</code> y <code>display</code>.",
+			"xs": "xs · metadatos",
+			"md": "md · texto de interfaz",
+			"lg": "lg · lectura",
+			"lead": "Una entrada bajo un título.",
+			"heading": "Un título de sección"
+		},
+		"tokens": {
+			"title": "La escala de tu marca",
+			"intro": "Cada papel lee tres tokens (los de <code>body</code> son <code>--ui-text-body-size</code>, <code>--ui-text-body-line-height</code> y <code>--ui-text-body-tracking</code>), y <code>font=\"display\"</code> lee <code>--ui-font-display</code> (por defecto, la familia de la interfaz). Por defecto siguen la escala de UI; redefinirlos en la hoja de la aplicación cambia todos los textos a la vez, también con tamaños fluidos. Decláralos en <code>:root, [data-theme]</code>, como los demás tokens, para que un tema anidado no los devuelva a los de UI."
+		},
+		"color": {
+			"title": "Color",
+			"intro": "<code>default</code> y <code>muted</code> son el texto y el texto atenuado del contexto; <code>auto</code> es el acento de la superficie, y <code>primary</code>, <code>secondary</code>, <code>success</code>, <code>info</code>, <code>warning</code> y <code>danger</code> pintan con el paso 11 de su tono, que se ajusta a la superficie en la que está el texto. Sin <code>color</code> hereda el del texto que lo rodea."
+		},
+		"semantics": {
+			"title": "Semántica y aspecto",
+			"intro": "<code>as</code> elige el elemento: los de texto (<code>p</code>, <code>h1</code> a <code>h6</code>, <code>label</code>, <code>time</code>, <code>strong</code>, <code>blockquote</code>, <code>figcaption</code>…) y no los de estructura, que son de <code>UIContainer</code>. El tamaño no depende de la etiqueta: un <code>h2</code> puede medir como un <code>heading-sm</code> sin romper el orden de los títulos. Los demás atributos, como <code>id</code>, <code>for</code> o <code>datetime</code>, llegan al elemento.",
+			"heading": "Un h3 con el tamaño de heading-sm",
+			"label": "Correo",
+			"date": "6 de diciembre"
+		},
+		"lines": {
+			"title": "Líneas",
+			"intro": "<code>wrap=\"balance\"</code> reparte las líneas de un título y <code>wrap=\"pretty\"</code> evita una palabra suelta al final de un párrafo. <code>truncate</code> corta el texto en una línea con puntos suspensivos; necesita un elemento de bloque con un ancho.",
+			"heading": "Un título largo que reparte sus líneas",
+			"file": "Un nombre de archivo muy largo que no cabe.pdf"
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "La semántica es la del elemento de <code>as</code>: elige un título por su nivel en el documento, no por su tamaño, y deja <code>span</code> para el texto que no tiene otro papel. Los colores <code>muted</code> y los pasos 11 de los tonos tienen un contraste de 4,5:1 con su superficie. Un texto cortado con <code>truncate</code> no se lee entero a simple vista: si importa, ponlo también en un <code>title</code> o cerca."
+		}
+	}
+}

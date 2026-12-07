@@ -3,7 +3,7 @@
 		"title": "Sidebar",
 		"description": "Application sidebar: foldable into a rail of icons, with groups of items and a panel on narrow screens.",
 		"intro": "The navigation panel of an application: a header, an area that scrolls with the groups of items and a footer. Wide, it is a column that stays under the header; folded, it is a rail of icons with the text of each item in a <tooltip>Tooltip</tooltip>, or it disappears. Below the <code>sidebar</code> breakpoint the panel moves into a <drawer>Drawer</drawer>, which a button opens without JavaScript.",
-		"types": "The types <code>UISidebarProps</code>, <code>UISidebarGroup</code>, <code>UISidebarItem</code>, <code>UISidebarAction</code>, <code>UISidebarCollapsible</code> and <code>UISidebarSnippets</code> are exported from <code>@meekojs/ui/runtime</code>.",
+		"types": "The types <code>UISidebarProps</code>, <code>UISidebarGroup</code>, <code>UISidebarItem</code>, <code>UISidebarLeaf</code>, <code>UISidebarSubmenu</code>, <code>UISidebarAction</code>, <code>UISidebarCollapsible</code> and <code>UISidebarSnippets</code> are exported from <code>@meekojs/ui/runtime</code>.",
 		"usage": {
 			"title": "Usage",
 			"text": "<code>groups</code> are the groups, each with an optional <code>title</code> (which names its list) and its <code>items</code>. An item with <code>href</code> is a link, and with <code>to</code> a route of the application, with typed <code>params</code> and <code>search</code>; <code>aria-current=\"page\"</code> goes on the one of the current page, which comes from <code>current</code> or, on routes, from the active route, and an item with <code>current</code> decides it by itself. Without a destination it is a button that calls <code>onSelect</code>. An <code>icon</code> is an SVG stroke on a 16 by 16 grid, and <code>badge</code> and <code>action</code> put a count and a button at the end of the row. The state is the <code>collapsed</code> model, and the snippets <code>header</code>, <code>default</code> and <code>footer</code> receive whether the bar is folded.",
@@ -23,6 +23,19 @@
 			"text": "<code>collapsible</code> is <code>icon</code> (default), which leaves a rail of icons, or <code>offcanvas</code>, which hides the panel completely and takes it out of the tab order; with <code>none</code> it does not fold and has no button. An item without an icon shows its initial on the rail. As the panel folded away has no button, it opens and closes with the <code>collapsed</code> model or with <code>shortcut</code>. <code>side=\"end\"</code> puts it at the end of the row, and also its panel on narrow screens.",
 			"toggle": "Show or hide",
 			"content": "This bar sits at the end and hides completely."
+		},
+		"submenus": {
+			"title": "Submenus",
+			"text": "An item without a destination with <code>children</code> is a submenu: its children are links or buttons (one level), with their own <code>badge</code>, <code>icon</code> and <code>action</code>. With the bar expanded it is a native <code>details</code>, which opens with the keyboard and without JavaScript, starts open with <code>open</code> or when it holds the current page (from <code>current</code>, from the active route with its <code>match</code> or from the <code>current</code> of a child) and then marks its row. Folded into icons, its icon is a button that opens a <popover>Popover</popover> beside it with the title and the children, which closes when one is chosen. Fold the bar to see it.",
+			"content": "Fold the bar: each submenu opens as a flyout."
+		},
+		"icons": {
+			"title": "Icons by name",
+			"text": "The <code>icon</code> snippet paints the icon of each item (and of each submenu) that has an <code>icon</code>, instead of the SVG stroke, and keeps its text and its count. That way <code>icon</code> can be the name of a <icon>UIIcon</icon>, such as <code>lucide:inbox</code>: a name that comes in a variable is resolved at run time, so it must be in <code>icon.include</code> of <code>meeko.config.ts</code>."
+		},
+		"bar": {
+			"title": "The button of the panel in the header",
+			"text": "Below the <code>sidebar</code> breakpoint the bar leaves a strip with the button that opens its panel. With <code>bind:bar=\"false\"</code> there is no strip: the bar takes no room in the row of a narrow screen, and the panel is opened from a button of your own, for example in the header of the application, with the <code>open</code> model or, without JavaScript, with <code>command=\"show-modal\"</code> and a <code>commandfor</code> equal to the <code>id</code> of the bar followed by <code>-drawer</code>. The panel closes by itself when a link is followed."
 		},
 		"layout": {
 			"title": "In the application shell",
@@ -45,7 +58,11 @@
 			"signOut": "Sign out",
 			"workspace": "Workspace",
 			"account": "Account",
-			"newProject": "New project"
+			"newProject": "New project",
+			"website": "Website",
+			"app": "App",
+			"members": "Members",
+			"invite": "Invite"
 		}
 	}
 }

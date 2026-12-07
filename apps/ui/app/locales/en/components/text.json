@@ -1,0 +1,46 @@
+{
+	"text": {
+		"title": "Text",
+		"description": "Text with its element and the type scale.",
+		"intro": "A text with the element its content asks for (a paragraph, a heading, a label, a date) and the type scale of UI. Without props it is a <code>span</code> that inherits the size, color, weight and family of the text around it: each prop sets only its own, so there is no need to repeat Tailwind classes on every text.",
+		"usage": {
+			"title": "Usage",
+			"heading": "Today's orders",
+			"body": "They refresh every minute with those of every branch."
+		},
+		"sizes": {
+			"title": "Sizes",
+			"intro": "<code>size</code> is a step of the scale (<code>xs</code>, <code>sm</code>, <code>md</code>, <code>lg</code>, <code>xl</code> and <code>2xl</code> to <code>6xl</code>), each with its own line height and tracking, or a role: <code>body</code>, <code>lead</code>, <code>heading-sm</code>, <code>heading-md</code>, <code>heading-lg</code>, <code>heading-xl</code> and <code>display</code>.",
+			"xs": "xs · metadata",
+			"md": "md · interface text",
+			"lg": "lg · reading",
+			"lead": "An introduction under a title.",
+			"heading": "A section title"
+		},
+		"tokens": {
+			"title": "The scale of your brand",
+			"intro": "Each role reads three tokens (those of <code>body</code> are <code>--ui-text-body-size</code>, <code>--ui-text-body-line-height</code> and <code>--ui-text-body-tracking</code>), and <code>font=\"display\"</code> reads <code>--ui-font-display</code> (by default, the family of the interface). By default they follow the scale of UI; redefining them in the stylesheet of the application changes every text at once, fluid sizes included. Declare them on <code>:root, [data-theme]</code>, as the other tokens, so that a nested theme does not take them back to those of UI."
+		},
+		"color": {
+			"title": "Color",
+			"intro": "<code>default</code> and <code>muted</code> are the text and the muted text of the context; <code>auto</code> is the accent of the surface, and <code>primary</code>, <code>secondary</code>, <code>success</code>, <code>info</code>, <code>warning</code> and <code>danger</code> paint with the step 11 of their tone, which adjusts to the surface the text is on. Without <code>color</code> it inherits the one of the text around it."
+		},
+		"semantics": {
+			"title": "Semantics and look",
+			"intro": "<code>as</code> chooses the element: those of text (<code>p</code>, <code>h1</code> to <code>h6</code>, <code>label</code>, <code>time</code>, <code>strong</code>, <code>blockquote</code>, <code>figcaption</code>…) and not those of structure, which belong to <code>UIContainer</code>. The size does not depend on the tag: an <code>h2</code> can measure as a <code>heading-sm</code> without breaking the order of the headings. The other attributes, such as <code>id</code>, <code>for</code> or <code>datetime</code>, reach the element.",
+			"heading": "An h3 with the size of heading-sm",
+			"label": "Email",
+			"date": "December 6"
+		},
+		"lines": {
+			"title": "Lines",
+			"intro": "<code>wrap=\"balance\"</code> shares out the lines of a title and <code>wrap=\"pretty\"</code> avoids a lone word at the end of a paragraph. <code>truncate</code> cuts the text on one line with an ellipsis; it needs a block element with a width.",
+			"heading": "A long title that shares out its lines",
+			"file": "A very long file name that does not fit.pdf"
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "The semantics are those of the element of <code>as</code>: choose a heading by its level in the document, not by its size, and leave <code>span</code> for the text that has no other role. The <code>muted</code> color and the steps 11 of the tones have a contrast of 4.5:1 with their surface. A text cut with <code>truncate</code> is not read whole at a glance: if it matters, put it in a <code>title</code> or nearby too."
+		}
+	}
+}

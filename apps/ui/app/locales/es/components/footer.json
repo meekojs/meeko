@@ -3,7 +3,11 @@
 		"title": "Footer",
 		"description": "Pie del sitio con marca, columnas de enlaces y una línea legal.",
 		"intro": "El pie reúne la marca con su descripción, columnas de enlaces (<code>groups</code>), una fila de enlaces (<code>items</code>) y una línea legal. Úsalo al final de una página o de un <code>UILayoutDefault</code>.",
-		"snippets": "Admite los snippets <code>brand</code>, <code>about</code>, <code>actions</code> y <code>legal</code>, que sustituyen a las props equivalentes. Los tipos <code>UIFooterProps</code> y <code>UIBrand</code> se exportan desde <code>@meekojs/ui/runtime</code>.",
+		"snippets": "Admite los snippets <code>brand</code>, <code>about</code>, <code>actions</code> y <code>legal</code>, que sustituyen a las props equivalentes, e <code>icon</code>, el icono de un enlace. Los tipos <code>UIFooterProps</code>, <code>UIFooterGroup</code>, <code>UIFooterItem</code> y <code>UIBrand</code> se exportan desde <code>@meekojs/ui/runtime</code>.",
+		"columns": {
+			"title": "Columnas con texto, iconos y énfasis",
+			"intro": "Desde <code>1.16</code>, una columna admite <code>description</code>, un texto entre su título y sus enlaces, y un enlace (<code>UIFooterItem</code>) admite <code>icon</code>, que se pinta tras el texto y del tamaño del texto, y <code>strong</code>, que le da el peso del título para la acción principal del pie. El snippet <code>icon</code> sustituye al trazo SVG, por ejemplo con un icono de <code>@meekojs/icon</code> o un aviso de que el enlace se abre en otra pestaña. <code>ui.legalText</code> da clases al contenido del snippet <code>legal</code>: con <code>flex-1</code> ocupa la fila. <code>gutter</code> elige el margen lateral, y los demás atributos llegan al <code>&lt;footer&gt;</code>."
+		},
 		"a11y": {
 			"title": "Accesibilidad",
 			"intro": "El pie es un landmark <code>contentinfo</code> y sus enlaces van en una <code>nav</code> nombrada por <code>label</code> (en el idioma del documento por defecto); dale un nombre propio si la página tiene otra navegación, como la de un <header>Header</header>. Dale a cada columna un título corto: es su encabezado."

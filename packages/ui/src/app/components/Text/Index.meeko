@@ -1,0 +1,29 @@
+<script lang="ts">
+	// <UIText>: a text with the element its content needs (`as`) and the type scale of UI. A prop that is not given
+	// adds nothing, so the text takes the size, color and weight of the text around it. The other attributes reach the
+	// element. The content is written against the tags: the compiler keeps the text of the template, and a line break
+	// would be a space inside an inline text. Its look is Text/theme.
+	import { computed } from '@meekojs/meeko'
+
+	import type { TextSnippets, UITextProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { textTheme } from './theme'
+
+	const { as = 'span', size, color, weight, font, align, wrap, truncate, class: ownClass, ...rest } = defineProps<UITextProps>()
+
+	const theme = uiTheme('text', () => ({ class: ownClass }))
+
+	const snippets = defineSnippets<TextSnippets>()
+
+	const classes = computed(() => textTheme({ size, color, weight, font, align, wrap, truncate, class: theme.class }))
+</script>
+
+<template><component
+		is="as"
+		bind:class="classes.value"
+		bind="rest"
+		><render
+			if:when="snippets.default"
+			snippet="snippets.default"
+	/></component></template>

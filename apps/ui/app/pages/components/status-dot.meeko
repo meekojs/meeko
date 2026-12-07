@@ -1,0 +1,108 @@
+<script lang="ts">
+	import { statusDotEnglishExamples, statusDotExamples } from '../../utils/examples/status-dot'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? statusDotEnglishExamples : statusDotExamples
+	const related = [
+		{ href: '/components/badge', label: 'Badge' },
+		{ href: '/components/marker', label: 'Marker' },
+		{ href: '/components/trace', label: 'Trace' },
+		{ href: '/components/spinner', label: 'Spinner' },
+	] as const
+	const colors = ['primary', 'secondary', 'neutral', 'success', 'info', 'warning', 'danger'] as const
+	const sizes = ['sm', 'md', 'lg'] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UIStatusDot"
+		bind:title="t('statusDot.title')"
+		bind:description="t('statusDot.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="statusDot.intro"
+				bind:links="{ badge: '/components/badge', marker: '/components/marker' }"
+			/>
+		</p>
+		<h2 id="usage">{t('statusDot.usage.title')}</h2>
+		<DocsPreview>
+			<p class="docs-status">
+				<UIStatusDot color="success" />
+				{t('statusDot.usage.online')}
+			</p>
+			<p class="docs-status">
+				<UIStatusDot color="warning" />
+				{t('statusDot.usage.pending')}
+			</p>
+			<p class="docs-status">
+				<UIStatusDot color="danger" />
+				{t('statusDot.usage.failed')}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.statusDot" />
+		<p>
+			<DocsText key="statusDot.usage.text" />
+		</p>
+		<h2 id="appearance">{t('statusDot.appearance.title')}</h2>
+		<p>
+			<DocsText key="statusDot.appearance.intro" />
+		</p>
+		<DocsPreview>
+			<UIStatusDot
+				each:of="colors"
+				each:as="color"
+				each:key="color"
+				bind:color="color"
+			/>
+		</DocsPreview>
+		<DocsPreview>
+			<UIStatusDot
+				each:of="sizes"
+				each:as="size"
+				each:key="size"
+				color="primary"
+				bind:size="size"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.appearance" />
+		<h2 id="effects">{t('statusDot.effects.title')}</h2>
+		<p>
+			<DocsText key="statusDot.effects.intro" />
+		</p>
+		<DocsPreview>
+			<UIStatusDot
+				color="primary"
+				size="lg"
+				glow
+			/>
+			<UIStatusDot
+				color="success"
+				size="lg"
+				pulse
+			/>
+			<UIStatusDot
+				color="danger"
+				size="lg"
+				glow
+				pulse
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.effects" />
+		<h2 id="accessibility">{t('statusDot.a11y.title')}</h2>
+		<p>
+			<DocsText key="statusDot.a11y.text" />
+		</p>
+		<DocsPreview>
+			<UIStatusDot
+				color="success"
+				pulse
+				bind:label="t('statusDot.a11y.label')"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.label" />
+	</ComponentPage>
+</template>
