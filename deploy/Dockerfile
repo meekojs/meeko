@@ -8,7 +8,7 @@
 #   docker build -f deploy/Dockerfile --target web --build-arg APP=ui .      # ui.meekojs.com
 #   docker build -f deploy/Dockerfile --target web --build-arg APP=i18n .    # i18n.meekojs.com
 #   docker build -f deploy/Dockerfile --target content .                     # release: migrar, importar y sincronizar
-#   docker build -f deploy/Dockerfile --target dashboard .                   # dashboard.meekojs.com (bloqueado hasta F5)
+#   docker build -f deploy/Dockerfile --target dashboard .                   # dashboard.meekojs.com
 #
 # - web: la salida de `meeko build` (.meeko/output/node) con las dependencias de producción de su app
 #   (`pnpm deploy --prod`), sin el resto del monorepo. El render de la documentación no está aquí: las

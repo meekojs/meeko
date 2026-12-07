@@ -147,6 +147,10 @@ steps:
         from_secret: coolify_uuid_meekojs_ui
       COOLIFY_UUID_MEEKOJS_I18N:
         from_secret: coolify_uuid_meekojs_i18n
+      # El dashboard solo se despliega si MEEKOJS_TARGETS lo nombra (docs/deploy-meekojs.md, paso 8),
+      # pero el secreto debe existir antes de este cambio: sin él, Woodpecker no arranca el pipeline.
+      COOLIFY_UUID_MEEKOJS_DASHBOARD:
+        from_secret: coolify_uuid_meekojs_dashboard
     commands:
       - apk add --no-cache curl jq
       - sh deploy/ci-deploy.sh
