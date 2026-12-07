@@ -63,6 +63,21 @@ Las aplicaciones Meeko envían sus errores del servidor y del navegador al dashb
 
 Cada error se agrupa por proyecto, entorno y huella en `monitoring_issues`, con su última muestra (mensaje, pila, versión, plataforma, `requestId` y, en los del navegador, la ruta de la página) y el total; `monitoring_issue_days` guarda cuántas veces ocurrió cada día (UTC). La hora es la del dashboard, no la del lote. Un problema resuelto que vuelve a ocurrir se reabre; uno ignorado sigue ignorado.
 
+### Errores desde Claude Code (MCP)
+
+`POST /api/mcp` es un servidor MCP (Streamable HTTP sin sesión, con `@modelcontextprotocol/sdk`) para que Claude Code, dentro del repositorio de una aplicación, lea sus errores y los arregle sin copiar nada del dashboard. Tiene tres herramientas: `list_errors` (por proyecto, estado y texto), `get_error` (la pila, la página, la versión y las veces por día) y `set_error_status` (resolver tras arreglarlo, ignorar o reabrir).
+
+1. Genera un token de al menos 32 caracteres (`openssl rand -base64 32`) y ponlo en `DASHBOARD_MCP_TOKEN` del entorno del dashboard. Sin él, `/api/mcp` responde `404`; uno más corto impide arrancar.
+2. Añádelo a Claude Code una vez, para todos los proyectos:
+
+   ```sh
+   claude mcp add --scope user --transport http meeko-errors https://dashboard.meekojs.com/api/mcp --header "Authorization: Bearer <token>"
+   ```
+
+3. En el repositorio de una aplicación: «arregla los errores abiertos de este proyecto». Claude los lista, escribe la prueba que reproduce cada uno, lo corrige y lo marca resuelto; si vuelve a ocurrir, se reabre solo.
+
+Como la ingesta, no lleva sesión: la autentica el token, comparado en tiempo constante. Rechaza cualquier petición con `Origin` (viene de una página web, no de un cliente MCP) y limita a 120 por minuto e IP. `GET` y `DELETE` responden `405`, porque no hay sesión que abrir ni cerrar.
+
 ## Pantallas
 
 - **Resumen.** Fuentes de cada web por tipo y por estado de divergencia (`git`, `same`, `edited`, `conflict`, `missing` e importación desactualizada), el snapshot activo con fecha y autor, y el último cambio importado.

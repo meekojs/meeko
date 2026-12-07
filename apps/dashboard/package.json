@@ -17,9 +17,11 @@
 		"@meekojs/i18n": "workspace:*",
 		"@meekojs/meeko": "workspace:*",
 		"@meekojs/ui": "workspace:*",
+		"@modelcontextprotocol/sdk": "catalog:",
 		"meeko-docs": "workspace:*",
 		"meeko-docs-content": "workspace:*",
-		"valibot": "catalog:"
+		"valibot": "catalog:",
+		"zod": "catalog:"
 	},
 	"devDependencies": {
 		"@types/node": "catalog:",
