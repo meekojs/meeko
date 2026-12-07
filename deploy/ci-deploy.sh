@@ -1,15 +1,13 @@
 #!/bin/sh
 # Despliega las imágenes del commit con el deploy.sh de voidcat-infra (montado en /opt/voidcat):
 # fija la release, recrea los contenedores, espera a su HEALTHCHECK y comprueba las URLs públicas a
-# través de Caddy. Si algo falla, deploy.sh vuelve solo a la release anterior y el paso queda en rojo.
+# través de Caddy. Tira de las imágenes con las credenciales del servidor (/etc/voidcat/docker), así
+# que el paso no necesita las del registry. Si algo falla, deploy.sh vuelve solo a la release anterior y el paso queda en rojo.
 # Las tres webs públicas comparten APP_TAG y se despliegan juntas; el dashboard usa DASHBOARD_TAG.
 set -eu
 . deploy/ci-common.sh
 
 : "${VOIDCAT_HOST:?VOIDCAT_HOST is required}"
-
-# deploy.sh tira de las imágenes que falten con la sesión del cliente de Docker de este paso.
-registry_login
 
 release=""
 list=$(targets)

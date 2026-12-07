@@ -127,15 +127,12 @@ steps:
       VOIDCAT_HOST: voidcat-local
       REGISTRY_HOST:
         from_secret: registry_host
-      REGISTRY_USERNAME:
-        from_secret: registry_username
-      REGISTRY_PASSWORD:
-        from_secret: registry_password
+    # deploy.sh tira de las imágenes con las credenciales de solo pull del servidor (/etc/voidcat/docker).
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - /opt/woodpecker/certs:/opt/woodpecker/certs:ro
       - /opt/voidcat:/opt/voidcat:ro
       - /var/lib/voidcat:/var/lib/voidcat
+      - /etc/voidcat/docker:/etc/voidcat/docker:ro
     commands:
       - apk add --no-cache bash >/dev/null
       - sh deploy/ci-deploy.sh

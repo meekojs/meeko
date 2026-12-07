@@ -75,7 +75,7 @@ El `.env` del host usa comillas simples en `ADMIN_PASSWORD_HASH`, porque el hash
 | `registry_host`, `registry_username`, `registry_password` | Los del registry de Woodpecker en el host.                                                                        |
 | `meekojs_database_url`                                    | URL del **propietario** (`POSTGRES_*` del `.env`) con host `db`, para las migraciones. Eventos `push` y `manual`. |
 
-El repositorio está marcado _trusted_ para volúmenes: los pasos `images`, `release` y `deploy` montan el socket de Docker, y `deploy` además `/opt/voidcat` (solo lectura) y `/var/lib/voidcat`.
+El repositorio está marcado _trusted_ para volúmenes: los pasos `images`, `release` y `deploy` montan el socket de Docker, y `deploy` además `/opt/voidcat` (solo lectura), `/var/lib/voidcat` y `/etc/voidcat/docker` (solo lectura: las credenciales con las que el servidor tira de las imágenes, así que `deploy` no recibe las del registry).
 
 Para cambiar un secreto, desde el host y sin imprimir su valor (`<WOODPECKER_URL>` es la URL base de Woodpecker; `<repo-id>`, el id del repositorio):
 
