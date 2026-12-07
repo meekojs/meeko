@@ -15,7 +15,10 @@ import { codeFacts } from '../src/agent/facts'
 import { limitNotice } from '../src/agent/prompt'
 import { agentAuthor, runDocsAgent } from '../src/agent/run'
 import { AgentRunBusyError, finishAgentRun, getAgentRun, lastCompletedFacts, startAgentRun } from '../src/db/agent-runs'
+import { seedSkillDocuments } from '../src/db/skill'
+import { skillSourceFile } from '../src/sources/skill'
 import { createTestDatabase, guide, insertDocuments, skipWithoutDatabase } from './support/database'
+import { createSkillRepository, resetSkillDocuments } from './support/skill'
 
 const text = '# Diagnóstico\n\n`meeko doctor` revisa el proyecto.\n'
 
@@ -151,6 +154,32 @@ describe('a run of the documentation agent', { skip: skipWithoutDatabase }, () =
 		const stored = await getAgentRun(database.db, result.runId)
 		assert.match(stored?.summary ?? '', /^Dry run: /)
 		assert.equal(await lastCompletedFacts(database.db), null)
+	})
+
+	test('a file of the skill is edited like a document, and publishing only skill files renders no snapshot', async () => {
+		const repository = createSkillRepository()
+		try {
+			await seedSkillDocuments(database.db, { folder: repository.folder })
+			const file = skillSourceFile('references/forms.md')
+			const gate: DocsAgentGate = {
+				...fakeGate(),
+				async applyProposals(_db, proposals) {
+					return proposals.map((proposal): ProposalOutcome => ({ file: proposal.file, action: 'published', problems: [], revisionId: 1, note: proposal.note }))
+				},
+			}
+			const client = scriptedClient([call('edit_document', { file, old_text: 'Forms are state.', new_text: 'Forms are state of a component.', note: 'Clarifies forms' }), finish])
+
+			const result = await run({ client, gate })
+
+			assert.deepEqual(
+				result.outcomes.map((outcome) => [outcome.file, outcome.action]),
+				[[file, 'published']],
+			)
+			assert.equal(result.snapshotId, null, 'the site shows nothing of the skill')
+		} finally {
+			repository.remove()
+			await resetSkillDocuments(database.db)
+		}
 	})
 
 	test('another run in progress is reported as busy and nothing is asked of the model', async () => {

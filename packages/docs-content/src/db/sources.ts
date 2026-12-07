@@ -18,7 +18,7 @@ export type SourceOrigin = 'database' | 'repository'
 export interface SourceRecord {
 	readonly id: number
 	readonly site: DocsSite
-	/** Its language: `es` for an original, `en` for a translation of `docs/en/**`. */
+	/** Its language: `es` for an original, `en` for a translation of `docs/en/**` or for a skill file, which is written in English and has no original. */
 	readonly locale: DocsLocale
 	/** Its URL path without the language prefix: a translation has the path of its original. */
 	readonly path: string
@@ -63,6 +63,7 @@ export interface SourceFilter {
 	readonly site?: DocsSite
 	/** Only the sources of this language; every language by default. */
 	readonly locale?: DocsLocale
+	/** Only this kind. Without it the files of the agent skill (`skill`) are left out: they are not pages of any site. */
 	readonly kind?: SourceKind
 	/** Include sources that Git no longer has. */
 	readonly includeRemoved?: boolean
@@ -114,6 +115,7 @@ function prepare(entry: SourceEntry): SourceEntry & { readonly locale: DocsLocal
 	if (locale === 'es' && sourceHash !== null) throw new TypeError(`${entry.site} ${entry.path}: only a translation has a source hash`)
 	if (sourceHash !== null && !/^[0-9a-f]{64}$/.test(sourceHash)) throw new TypeError(`${entry.site} ${locale} ${entry.path}: the source hash must be a SHA-256 in hexadecimal`)
 	if (locale !== 'es' && (entry.site !== 'site' || entry.kind === 'page')) throw new TypeError(`${entry.site} ${locale} ${entry.path}: only the guides and reference pages of the site are translated`)
+	if (entry.kind === 'skill') throw new TypeError(`${entry.site} ${entry.path}: a skill file is not imported from Git; seedSkillDocuments stores it`)
 	if (!entry.path.startsWith('/') || /[?#\s]/.test(entry.path)) throw new TypeError(`Invalid source path: ${entry.path}`)
 	if (!entry.title.trim()) throw new TypeError(`${entry.site} ${entry.path}: the title is empty`)
 	const page = entry.kind === 'page'
@@ -218,7 +220,7 @@ export async function importRepositorySources(db: Database = database(), sites: 
 export async function listSources(db: Queryable = database(), filter: SourceFilter = {}): Promise<SourceRecord[]> {
 	const result = await db.query<SourceRow>(
 		`SELECT ${columns} FROM docs_sources AS s
-		WHERE ($1::text IS NULL OR s.site = $1) AND ($2::text IS NULL OR s.kind = $2) AND ($3 OR s.removed_at IS NULL) AND ($4::text IS NULL OR s.locale = $4)
+		WHERE ($1::text IS NULL OR s.site = $1) AND (s.kind = $2 OR ($2::text IS NULL AND s.kind <> 'skill')) AND ($3 OR s.removed_at IS NULL) AND ($4::text IS NULL OR s.locale = $4)
 		ORDER BY s.site, s.path, s.locale = 'es' DESC, s.locale`,
 		[filter.site ?? null, filter.kind ?? null, filter.includeRemoved ?? false, filter.locale === undefined ? null : checkLocale(filter.locale)],
 	)

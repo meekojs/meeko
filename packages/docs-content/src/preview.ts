@@ -15,15 +15,17 @@ import { createSourceContext, readRepositoryFile, repositoryPath, withSourceCont
 import { maxRevisionLength } from './db/revisions'
 import { documentBrokenLinks, repositoryLinkTargets } from './health'
 import { normalizeSourcePath, normalizeText } from './sources/overlay'
+import { isSkillFile, skillRelativeFile, skillTitle } from './sources/skill'
 
-/** The Markdown sources that can be previewed: the guides and the written reference of the site. */
-export type PreviewKind = 'guide' | 'reference'
+/** The Markdown sources that can be previewed: the guides and the written reference of the site, and the files of the agent skill. */
+export type PreviewKind = 'guide' | 'reference' | 'skill'
 
 /** Input of {@link renderSourcePreview}. */
 export interface PreviewInput {
 	/**
 	 * Path of the source's file from the repository root, such as `docs/api.md`, or of a translation,
 	 * such as `docs/en/api.md`: then the page renders in English, as the site shows it under `/en/`.
+	 * For a `skill` file, its place in the skill folder (`plugins/meeko/skills/meeko/SKILL.md`).
 	 */
 	readonly file: string
 	readonly kind: PreviewKind
@@ -87,6 +89,7 @@ export async function renderSourcePreview(input: PreviewInput): Promise<SourcePr
 	const file = normalizeSourcePath(input.file)
 	const markdown = normalizeText(input.markdown)
 	if (markdown.length > maxRevisionLength) throw new RangeError(`A preview holds at most ${maxRevisionLength} characters`)
+	if (input.kind === 'skill') return { ...(await previewSkill(file, markdown)), durationMs: Math.round(performance.now() - started) }
 	// A translation renders its original's page in English, with the draft as the translation.
 	const original = originalFile(file)
 	const overlay = new Map(input.documents).set(file, markdown)
@@ -97,6 +100,17 @@ export async function renderSourcePreview(input: PreviewInput): Promise<SourcePr
 }
 
 type Rendered = Omit<SourcePreview, 'durationMs'>
+
+/**
+ * A skill file as plain Markdown, without its frontmatter: no page of the site shows it, so there
+ * are no links or generated sections to check and it never has issues. It reads no document.
+ */
+async function previewSkill(file: string, markdown: string): Promise<Rendered> {
+	if (!isSkillFile(file)) throw new Error(`${file} is not a hand-written file of the skill`)
+	const body = markdown.replace(/^---\n[\s\S]*?\n---\n/, '')
+	const doc = await withSourceContext(createSourceContext(new Map(), 'en'), () => renderMarkdown(body, file))
+	return { title: skillTitle(markdown, skillRelativeFile(file)!), description: doc.description, html: doc.html, toc: doc.toc, complete: true, issues: [] }
+}
 
 async function previewGuide(file: string): Promise<Rendered> {
 	const entry = catalog.find((candidate) => repositoryPath(candidate.source) === file)

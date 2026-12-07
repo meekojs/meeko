@@ -348,13 +348,14 @@ export interface RenderDocuments {
 /**
  * The documents of the site as the render reads them: for every current source with a Markdown file
  * (guides, reference pages and their translations), its published revision when it has one, and its
- * base text otherwise. One statement, so they are one consistent state of the database.
+ * base text otherwise. One statement, so they are one consistent state of the database. The files of
+ * the agent skill are not documents of the site and are left out ({@link skillDocuments}).
  */
 export async function renderDocuments(db: Queryable = database()): Promise<RenderDocuments> {
 	const result = await db.query<{ file: string; markdown: string; published: boolean }>(
 		`SELECT s.source_file AS file, COALESCE(r.markdown, s.base_markdown) AS markdown, r.id IS NOT NULL AS published
 		FROM docs_sources AS s LEFT JOIN docs_revisions AS r ON r.source_id = s.id AND r.status = 'published'
-		WHERE s.site = 'site' AND s.source_file IS NOT NULL AND s.removed_at IS NULL
+		WHERE s.site = 'site' AND s.kind <> 'skill' AND s.source_file IS NOT NULL AND s.removed_at IS NULL
 		ORDER BY s.source_file`,
 	)
 	return { documents: createOverlay(result.rows), revisions: result.rows.filter((row) => row.published).map((row) => normalizeSourcePath(row.file)) }

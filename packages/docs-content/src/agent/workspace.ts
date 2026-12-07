@@ -12,6 +12,7 @@ import { pendingEntries } from '../content/reference'
 import { referenceProblems as checkReference } from '../content/reference-check'
 import { repositoryRoot, withSourceContext } from '../content/repository'
 import { renderDocuments } from '../db/revisions'
+import { skillDocuments } from '../db/skill'
 import { listSources } from '../db/sources'
 import { listTranslations, translationDetail } from '../db/translations'
 import { contextBrokenLinks, undocumentedExports } from '../health'
@@ -20,24 +21,26 @@ import { contextBrokenLinks, undocumentedExports } from '../health'
 export interface DocumentationState {
 	/** The text of every current Markdown source of the site, by file: what the render reads. */
 	readonly documents: SourceOverlay
+	/** The text of every hand-written file of the agent skill, by file. The render never reads them. */
+	readonly skill: SourceOverlay
 	readonly catalog: readonly DocumentInfo[]
 	/** The URL path of each document, by file. */
 	readonly paths: ReadonlyMap<string, string>
 }
 
-/** Reads the documents of the site, their kinds and the status of their English translations. */
+/** Reads the documents of the site and the files of the skill, their kinds and the status of their English translations. */
 export async function readDocumentationState(db: Queryable): Promise<DocumentationState> {
-	const [{ documents }, sources, translations] = await Promise.all([renderDocuments(db), listSources(db, { site: 'site' }), listTranslations(db)])
+	const [{ documents }, skill, sources, skillSources, translations] = await Promise.all([renderDocuments(db), skillDocuments(db), listSources(db, { site: 'site' }), listSources(db, { site: 'site', kind: 'skill' }), listTranslations(db)])
 	const statuses = new Map(translations.map((entry) => [entry.original.file, entry.status]))
 	const infos: DocumentInfo[] = []
 	const paths = new Map<string, string>()
-	for (const source of sources) {
+	for (const source of [...sources, ...skillSources]) {
 		if (source.file === null || source.kind === 'page') continue
 		paths.set(source.file, source.path)
 		infos.push({ file: source.file, locale: source.locale, kind: source.kind, title: source.title, translation: source.locale === 'es' ? (statuses.get(source.file) ?? null) : null, editable: source.origin === 'database' })
 	}
 	infos.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0))
-	return { documents, catalog: infos, paths }
+	return { documents, skill, catalog: infos, paths }
 }
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error))
@@ -87,7 +90,7 @@ export function createWorkspace(options: WorkspaceOptions): AgentWorkspace {
 	let pending: Promise<ReadonlySet<string>> | undefined
 	return {
 		root: options.root ?? repositoryRoot(),
-		documents: state.documents,
+		documents: new Map([...state.documents, ...state.skill]),
 		catalog: state.catalog,
 		changes: options.changes,
 		describeSymbol: async (id) => facts.get(id),

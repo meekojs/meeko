@@ -31,6 +31,7 @@ El render y el acceso a datos viven en el paquete privado [`meeko-docs-content`]
 
 - `db:migrate` aplica las migraciones pendientes del paquete (`packages/docs-content/migrations/`) en una transacción y las registra en `docs_schema_migrations`. Repetirlo no aplica nada.
 - `docs:import` guarda como fuentes base lo que sigue siendo del repositorio: el changelog del paquete y las páginas de `apps/ui` y `apps/i18n`. Es idempotente y nunca crea, modifica ni retira las guías, la referencia y las traducciones (los documentos de la base) ni toca revisiones.
+- `docs:seed-skill` guarda como documentos de la base los archivos escritos a mano del skill de agentes (`plugins/meeko/skills/meeko`, sin el catálogo generado) que aún no tengan uno, y nunca actualiza uno existente. `skill:export` (`pnpm skill:build` desde la raíz) hace el camino inverso: escribe en esa carpeta lo que la base muestra ahora (`--check` solo compara, `--out <carpeta>` cambia el destino).
 - `docs:sync` genera todas las páginas leyendo el Markdown de la base (la revisión publicada desde el dashboard o, si no hay, el texto base) y el resto —JSDoc, taxonomía, código— de los archivos locales, y activa el nuevo snapshot en una transacción; si falla, la versión anterior sigue visible. La base conserva los últimos snapshots y el que estaba activo para una posible reversión.
 
 Nunca publiques un snapshot parcial ni edites las filas a mano. Después de cambiar un documento (en el dashboard) o el JSDoc, ejecuta `docs:sync` para publicarlos en el sitio.

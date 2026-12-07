@@ -2,7 +2,9 @@
 // shows it. Everything the agent writes goes through here, and what fails is kept as a draft with
 // the reason, never published. The checks are the ones of the dashboard (the render, the HTML
 // policy, the frontmatter) plus the ones that only an unattended writer needs: a size guard, so a
-// proposal cannot empty a page, and the freshness of a translation.
+// proposal cannot empty a page, and the freshness of a translation. A file of the agent skill is not
+// a page of the site, so it skips the render and answers to the rules of the skill instead
+// (`skill-check.ts`).
 import type { HtmlPolicyChange } from '../content/html-policy'
 import type { CreationContext } from '../db/documents'
 import type { Database, Queryable } from '../db/pool'
@@ -11,18 +13,23 @@ import type { SourceRecord } from '../db/sources'
 import type { PreviewIssue } from '../preview'
 import type { SourceOverlay } from '../sources/overlay'
 
+import { readCoreVersion, readDefinedDiagnosticCodes } from '../content/core-code'
 import { originalFile, readTranslation, translationsFolder } from '../content/i18n'
 import { rawHtmlChanges } from '../content/markdown'
 import { parseFrontmatter } from '../content/reference'
+import { repositoryRoot } from '../content/repository'
 import { createDocument, creationContext, DocumentError, planDocument } from '../db/documents'
 import { assertPublishable, createRevision, listRevisions, maxRevisionLength, publishRevision, RevisionError, updateDraft } from '../db/revisions'
+import { skillDocuments } from '../db/skill'
 import { listSources } from '../db/sources'
 import { renderSourcePreview } from '../preview'
 import { contentHash, normalizeSourcePath, normalizeText } from '../sources/overlay'
+import { isInSkillFolder, skillRelativeFile } from '../sources/skill'
+import { lostDiagnosticCodes, skillProblems } from './skill-check'
 
 /** A text the agent proposes for a document. */
 export interface Proposal {
-	/** The document's file from the repository root, such as `docs/api.md`, `docs/en/api.md` or `docs/reference/composables/useform.md`. */
+	/** The document's file from the repository root, such as `docs/api.md`, `docs/en/api.md`, `docs/reference/composables/useform.md` or `plugins/meeko/skills/meeko/references/forms.md`. */
 	readonly file: string
 	/** The whole new text of the document. */
 	readonly markdown: string
@@ -134,7 +141,7 @@ async function htmlProblems(markdown: string, current: string | null): Promise<s
 }
 
 /** A text that shrinks, or a reference page that changes what it is, is not an edit to publish unattended. */
-function guardProblems(file: string, kind: 'guide' | 'reference', markdown: string, current: string): string[] {
+function guardProblems(file: string, kind: 'guide' | 'reference' | 'skill', markdown: string, current: string): string[] {
 	const problems: string[] = []
 	if (markdown.length < current.length * minKeptRatio) problems.push(`The text keeps only ${Math.round((markdown.length / current.length) * 100)}% of the current length; at least ${minKeptRatio * 100}% is required`)
 	if (kind === 'reference') {
@@ -162,10 +169,43 @@ interface Candidate {
 	readonly file: string
 	readonly markdown: string
 	readonly problems: string[]
-	readonly kind: 'guide' | 'reference' | null
+	readonly kind: 'guide' | 'reference' | 'skill' | null
 	readonly current: string | null
 	existing: boolean
 	unchanged: boolean
+}
+
+/** What {@link checkProposals} may be told apart from the database. */
+export interface GateOptions {
+	/** The repository whose `packages/meeko` the skill rules read (its version and its diagnostic codes); {@link repositoryRoot} by default. */
+	readonly root?: string
+}
+
+/**
+ * Adds to the skill candidates the problems of the skill rules: each file declares the version of the
+ * core package, `SKILL.md` keeps its frontmatter, and the skill as a whole, with every skill proposal
+ * applied over `current`, still mentions each diagnostic code it mentioned. A file is blamed for the
+ * codes it stopped mentioning only when the skill as a whole lost them. When the package cannot be
+ * read nothing is verified, so every candidate gets that problem.
+ */
+function addSkillProblems(candidates: readonly Candidate[], current: SourceOverlay, root: string): void {
+	let coreVersion: string
+	let defined: Set<string>
+	try {
+		coreVersion = readCoreVersion(root)
+		defined = readDefinedDiagnosticCodes(root)
+	} catch (error) {
+		for (const candidate of candidates) candidate.problems.push(`The skill rules cannot read packages/meeko: ${messageOf(error)}`)
+		return
+	}
+	const after = new Map(current)
+	for (const candidate of candidates) after.set(candidate.file, candidate.markdown)
+	const lost = new Set(lostDiagnosticCodes(defined, current.values(), after.values()))
+	for (const candidate of candidates) {
+		candidate.problems.push(...skillProblems({ file: skillRelativeFile(candidate.file)!, markdown: candidate.markdown, current: candidate.current, coreVersion }))
+		const own = lostDiagnosticCodes(defined, [candidate.current ?? ''], [candidate.markdown]).filter((code) => lost.has(code))
+		if (own.length) candidate.problems.push(`The skill would no longer mention the diagnostic codes ${own.join(', ')}, which packages/meeko/src defines; skill:check requires them`)
+	}
 }
 
 /**
@@ -179,19 +219,23 @@ interface Candidate {
  * escapes is not blamed for it: only what the new text adds counts, so an unrelated improvement is
  * not blocked. At most {@link maxProposalsPerRun} proposals are checked.
  */
-export async function checkProposals(db: Queryable, proposals: readonly Proposal[]): Promise<GateCheck[]> {
+export async function checkProposals(db: Queryable, proposals: readonly Proposal[], options: GateOptions = {}): Promise<GateCheck[]> {
 	const context = await creationContext(db)
-	const sources = new Map((await listSources(db, { site: 'site' })).flatMap((source) => (source.file === null ? [] : [[source.file, source] as const])))
+	const skill = await skillDocuments(db)
+	const sources = await sourcesByFile(db)
 	const seen = new Set<string>()
 	const candidates: Candidate[] = []
-	for (const [index, proposal] of proposals.entries()) candidates.push(await firstChecks(db, context, sources, proposal, index, seen))
+	for (const [index, proposal] of proposals.entries()) candidates.push(await firstChecks(db, context, skill, sources, proposal, index, seen))
 
-	// Every proposal that reached this point is part of the documents the others render against.
+	// Every proposal that reached this point is part of the documents the others render against; a skill file is not one of them.
 	const documents = new Map(context.documents)
-	for (const candidate of candidates) if (!candidate.problems.length && !candidate.unchanged) documents.set(candidate.file, candidate.markdown)
+	for (const candidate of candidates) if (!candidate.problems.length && !candidate.unchanged && candidate.kind !== 'skill') documents.set(candidate.file, candidate.markdown)
+
+	const skillCandidates = candidates.filter((candidate) => candidate.kind === 'skill' && !candidate.unchanged)
+	if (skillCandidates.length) addSkillProblems(skillCandidates, skill, options.root ?? repositoryRoot())
 
 	for (const candidate of candidates) {
-		if (candidate.unchanged || candidate.kind === null) continue
+		if (candidate.unchanged || candidate.kind === null || candidate.kind === 'skill') continue
 		const clean = !candidate.problems.length
 		candidate.problems.push(...translationProblems(candidate.file, candidate.markdown, documents), ...(await htmlProblems(candidate.markdown, candidate.current)))
 		// A render of a text that is already refused would only repeat the same reason.
@@ -200,8 +244,14 @@ export async function checkProposals(db: Queryable, proposals: readonly Proposal
 	return candidates.map(({ file, problems, existing, unchanged }) => ({ file, problems, existing, ...(unchanged ? { unchanged } : {}) }))
 }
 
+/** The current sources of the site and of the skill, by file. */
+async function sourcesByFile(db: Queryable): Promise<Map<string, SourceRecord>> {
+	const sources = [...(await listSources(db, { site: 'site' })), ...(await listSources(db, { site: 'site', kind: 'skill' }))]
+	return new Map(sources.flatMap((source) => (source.file === null ? [] : [[source.file, source] as const])))
+}
+
 /** The checks of one proposal that need no render. */
-async function firstChecks(db: Queryable, context: CreationContext, sources: ReadonlyMap<string, SourceRecord>, proposal: Proposal, index: number, seen: Set<string>): Promise<Candidate> {
+async function firstChecks(db: Queryable, context: CreationContext, skill: SourceOverlay, sources: ReadonlyMap<string, SourceRecord>, proposal: Proposal, index: number, seen: Set<string>): Promise<Candidate> {
 	const markdown = normalizeText(proposal.markdown)
 	let file: string
 	try {
@@ -217,6 +267,7 @@ async function firstChecks(db: Queryable, context: CreationContext, sources: Rea
 
 	const source = sources.get(file)
 	if (!source) {
+		if (isInSkillFolder(file)) return failed('A new file of the skill cannot be created by the agent: propose its content in finish for a person to add')
 		try {
 			const plan = await planDocument(db, { file, markdown }, context)
 			return { file, markdown, problems: [], kind: plan.kind, current: null, existing: false, unchanged: false }
@@ -225,8 +276,8 @@ async function firstChecks(db: Queryable, context: CreationContext, sources: Rea
 		}
 	}
 	if (source.origin !== 'database') return failed(`${file} is not owned by the database, so it is not edited here`)
-	const kind: 'guide' | 'reference' = source.kind === 'reference' ? 'reference' : 'guide'
-	const current = context.documents.get(file) ?? null
+	const kind: 'guide' | 'reference' | 'skill' = source.kind === 'skill' ? 'skill' : source.kind === 'reference' ? 'reference' : 'guide'
+	const current = (kind === 'skill' ? skill : context.documents).get(file) ?? null
 	const base = { file, markdown, problems: [] as string[], kind, current, existing: true }
 	if (current !== null && normalizeText(current) === markdown) return { ...base, unchanged: true }
 	if (!markdown.trim()) base.problems.push('The text is empty')
@@ -272,7 +323,7 @@ async function saveDraft(db: Database, sourceId: number, markdown: string, autho
  */
 export async function applyProposals(db: Database, proposals: readonly Proposal[], checks: readonly GateCheck[], options: { readonly author: string }): Promise<ProposalOutcome[]> {
 	if (proposals.length !== checks.length) throw new TypeError('Every proposal needs its check')
-	const ids = new Map((await listSources(db, { site: 'site' })).flatMap((source) => (source.file === null ? [] : [[source.file, source.id] as const])))
+	const ids = new Map([...(await sourcesByFile(db))].map(([file, source]) => [file, source.id] as const))
 	const outcomes: ProposalOutcome[] = []
 	for (const [index, proposal] of proposals.entries()) outcomes.push(await applyOne(db, proposal, checks[index]!, ids, options.author))
 	return outcomes

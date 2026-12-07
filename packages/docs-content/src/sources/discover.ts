@@ -8,8 +8,11 @@ import { parseNavigation } from './navigation'
 /** A public web of the documentation. */
 export type DocsSite = 'i18n' | 'site' | 'ui'
 
-/** What a source is: a guide or a reference page of `site` (Markdown), or a `.meeko` page. */
-export type SourceKind = 'guide' | 'page' | 'reference'
+/**
+ * What a source is: a guide or a reference page of `site` (Markdown), a `.meeko` page, or a file of
+ * the agent skill (`skill`: Markdown of the database that the site never shows, see `./skill`).
+ */
+export type SourceKind = 'guide' | 'page' | 'reference' | 'skill'
 
 /** A page of a site as the repository has it, before it is stored in `docs_sources`. The documents of `docs/` are not the repository's but the database's, so they are never one. */
 export interface SourceEntry {

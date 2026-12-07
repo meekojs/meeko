@@ -1,12 +1,14 @@
 // The code facts of the documentation: what the docs describe about the code, reduced to one hash
 // per fact, so the agent can tell what changed since its last run without Git (production runs in
 // an image without history). A fact is a symbol of the API index (its JSDoc, signatures, import and
-// since), a command of the CLI, a key of `meeko.config.ts`, an autoimport or the props table of a
-// component of `@meekojs/ui`. Its id is the symbol id the reference uses (`@meekojs/meeko#signal`,
-// `syntax:bind`, `cli:dev`, `config:server`, `autoimport:useApi`), or `ui:<Component>`.
+// since), a command of the CLI, a diagnostic of the compiler or the checker (`MEEK138`), a key of
+// `meeko.config.ts`, an autoimport or the props table of a component of `@meekojs/ui`. Its id is the
+// symbol id the reference uses (`@meekojs/meeko#signal`, `syntax:bind`, `cli:dev`, `config:server`,
+// `autoimport:useApi`), `diagnostic:<code>`, or `ui:<Component>`.
 import { createHash } from 'node:crypto'
 
 import { apiConfigKeys, apiIndex, apiSymbolInfo, apiSymbolMarkdown } from '../content/api'
+import { diagnosticTexts } from '../content/core-code'
 import { autoImportNames, cliCommands } from '../content/reference'
 import { documentedComponents, uiPropTables } from '../content/ui-props'
 
@@ -19,6 +21,9 @@ export interface FactChanges {
 
 /** Prefix of the id of the props table of a UI component. */
 export const uiFactPrefix = 'ui:'
+
+/** Prefix of the id of a diagnostic: `diagnostic:MEEK138`. */
+export const diagnosticFactPrefix = 'diagnostic:'
 
 /** The slug of a reference URL such as `/docs/reference/bind`. */
 function slugOf(href: string): string {
@@ -55,6 +60,8 @@ export async function codeFactTexts(): Promise<ReadonlyMap<string, string>> {
 		if (text !== undefined) texts.set(id, text)
 	}
 	for (const [command, usage] of cliCommands()) texts.set(`cli:${command}`, usage)
+	// What raises each code and its message: a new code, or a changed message, is a change of the agent skill's tooling reference.
+	for (const [code, text] of diagnosticTexts()) texts.set(`${diagnosticFactPrefix}${code}`, text)
 	for (const key of await apiConfigKeys()) texts.set(`config:${key.name}`, `${key.line}\n\n${key.description}`)
 	for (const name of await autoImportNames()) texts.set(`autoimport:${name}`, name)
 	// The Spanish table is the one written from the JSDoc; the English one is a translation, not code.

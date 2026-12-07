@@ -12,6 +12,7 @@ import { createSourceContext, withSourceContext } from '../content/repository'
 import { finishAgentRun, lastCompletedFacts, staleRunMinutes, startAgentRun } from '../db/agent-runs'
 import { database } from '../db/pool'
 import { publishDocumentation } from '../publish'
+import { isSkillFile } from '../sources/skill'
 import { createClaudeClient, isToolUse, responseText } from './client'
 import { changedFactCount, codeFacts, codeFactTexts, diffFacts } from './facts'
 import { applyProposals, checkProposals } from './gate'
@@ -139,7 +140,8 @@ export async function runDocsAgent(options: DocsAgentOptions): Promise<DocsAgent
 		if (!options.dryRun) {
 			outcomes = proposals.length ? await gate.applyProposals(db, proposals, checks, { author: agentAuthor }) : []
 			report = { ...report, outcomes }
-			const shown = outcomes.filter((outcome) => outcome.action === 'published' || outcome.action === 'created').length
+			// A skill file is not shown by the site, so publishing one needs no snapshot.
+			const shown = outcomes.filter((outcome) => (outcome.action === 'published' || outcome.action === 'created') && !isSkillFile(outcome.file)).length
 			if (shown && options.publish !== false) {
 				const published = await publishDocumentation(db, { publishedBy: agentAuthor, note: `Run ${run.id} of the documentation agent: ${shown} documents` })
 				snapshotId = published.snapshotId

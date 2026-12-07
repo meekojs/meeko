@@ -28,6 +28,16 @@ Las órdenes `pnpm run …` de la raíz reenvían al paquete `packages/meeko` (`
 
 `verify` también ejecuta `pnpm skill:check`: falla si el skill para agentes de `plugins/meeko` no está al día con la versión que se publica (su `version` en `.claude-plugin/plugin.json`, la versión que declaran `SKILL.md` y las referencias, el catálogo generado de `@meekojs/ui` y los códigos `MEEK`). Al subir la versión del núcleo, sube también la del plugin, revisa las referencias con el CHANGELOG de la versión y ejecuta `pnpm skill:catalog`.
 
+Antes de etiquetar, exporta el skill desde la base de producción: sus archivos escritos a mano viven en la base y los de `plugins/meeko/skills/meeko` son una copia (el agente de documentación y el dashboard los mantienen). Con la imagen `content` y la URL del propietario, como en [Desplegar meekojs.com](deploy-meekojs.md), y una carpeta que pueda escribir el usuario `node` del contenedor (uid 1000):
+
+```sh
+ssh voidcat-local 'mkdir -p /tmp/skill-export && chown 1000:1000 /tmp/skill-export; . /root/meekojs-produccion.secrets; DATABASE_URL="$OWNER_DATABASE_URL" docker run --rm --network coolify -e DATABASE_URL -v /tmp/skill-export:/out <REGISTRY>/meekojs/content:<sha> node apps/meeko/scripts/export-skill.mjs --out /out; unset POSTGRES_PASSWORD APP_PASSWORD OWNER_DATABASE_URL APP_DATABASE_URL'
+scp -r voidcat-local:/tmp/skill-export/. plugins/meeko/skills/meeko/
+pnpm skill:check
+```
+
+Con `DATABASE_URL` al alcance (en local, la de desarrollo), `pnpm skill:build` hace lo mismo sin Docker y `pnpm skill:build --check` dice si la copia del repositorio está desactualizada. Si subes la versión del núcleo, actualiza antes en la base (en el dashboard o con el agente) la versión que declaran los archivos del skill, y exporta después: `skill:check` la exige sobre lo exportado.
+
 `pilot:e2e` comprueba SSR e hidratación en Chromium, Firefox y WebKit durante desarrollo y desde el build de producción. `package:smoke` instala el tarball en un proyecto temporal fuera del monorepo y comprueba CLI, SSR, declaraciones de TypeScript, Vite y un proyecto generado con `meeko init`. El paquete npm sólo incluye `dist`, `README.md`, `LICENSE`, `CHANGELOG.md` y `package.json`; no incluye ejemplos, pruebas, variantes del logo ni archivos locales. Antes de subir una versión, se revisa el resultado de `npm pack --dry-run --json` para confirmar esa lista.
 
 ## Publicar los paquetes de Meeko

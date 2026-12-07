@@ -1,8 +1,9 @@
 #!/bin/sh
 # Release de contenido contra la base de producción: ejecuta la imagen `content` del commit
-# (deploy/release.sh: db:migrate, docs:import y docs:sync; el texto de la documentación ya está en la base) en la red `coolify`, la única desde la que
-# se alcanza la base, que no publica puerto. DATABASE_URL llega del secreto del pipeline y se pasa
-# por nombre (`-e DATABASE_URL`), nunca como valor en los argumentos.
+# (deploy/release.sh: db:migrate, docs:import, docs:seed-skill y docs:sync; el texto de la
+# documentación ya está en la base) en la red `coolify`, la única desde la que se alcanza la base,
+# que no publica puerto. DATABASE_URL llega del secreto del pipeline y se pasa por nombre
+# (`-e DATABASE_URL`), nunca como valor en los argumentos.
 set -eu
 . deploy/ci-common.sh
 
