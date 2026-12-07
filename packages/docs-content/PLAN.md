@@ -21,7 +21,10 @@ La base de datos (PostgreSQL) es la única fuente de la documentación. Un agent
 
 ## Pendiente fuera del código
 
-- Probar el agente contra la API real: hasta ahora sólo se ha ejecutado con respuestas simuladas, por falta de `ANTHROPIC_API_KEY`.
+- Decidir el tope de entrada de una ejecución: la prueba real en desarrollo (2026-12-07, `claude-opus-5-5`) leyó unos 4 M de tokens de caché en 38 peticiones, justo el tope (`maxRunInputTokens`), y dejó trabajo para la siguiente. Contar la caché por su precio, no por su tamaño, daría más margen con el mismo gasto.
+- Un documento nuevo que no pasa la compuerta no se guarda (`rejected`) y el agente cree que queda como borrador: guardarlo como borrador o decírselo en `check_proposals`.
+- `translation_diff` no encuentra el original del que salió una traducción adoptada desde Git, así que el agente compara los textos enteros; las guías grandes en inglés (framework-api, ui-api, framework-configuration) siguen desactualizadas.
+- Comprobar por script que los bloques de código de cada traducción son idénticos a los del original: el agente encontró varias con cadenas y comentarios traducidos.
 - Confirmar que la copia diaria cubre la base `meekojs` antes del primer release: no hay otra copia del texto.
 - Crear el secreto `meekojs_anthropic_api_key` y añadir el paso `docs-agent` y su cron al pipeline (`docs/deploy-meekojs.md`, paso 5).
 - Ejecutar los E2E del dashboard y del sitio, que se adaptaron sin ejecutarlos.
