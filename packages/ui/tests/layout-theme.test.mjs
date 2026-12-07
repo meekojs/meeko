@@ -53,7 +53,7 @@ test('header recipes keep their slots and merge the class of the consumer', () =
 test('navigation recipes keep their base classes and merge the class of the consumer', () => {
 	has(navigationTreeTheme().base(), 'grid', 'text-ui-muted')
 	has(navigationTabsTheme().base(), 'group/tabs', 'border-b-ui-border')
-	has(navigationTabsTheme({ layout: 'segmented' }).base(), 'rounded-lg', 'bg-ui-control', 'border-ui-border-strong')
+	has(navigationTabsTheme({ layout: 'segmented' }).base(), 'rounded-lg', 'bg-ui-control-active', 'border-transparent')
 	has(breadcrumbTheme().list(), 'flex', 'list-none')
 	has(pageNavigationTheme().base(), 'grid-cols-2')
 	has(paginationTheme().base(), 'justify-between')
@@ -70,7 +70,7 @@ test('navigation links read the context: hover and selected from it, the accent 
 	const link = headerTheme().link().split(' ')
 	for (const name of ['text-ui-muted', 'hover:bg-ui-hover', '[&[aria-current]]:bg-ui-selected', 'focus-visible:outline-ui-focus', 'focus-visible:ring-ui-focus/25']) assert.ok(link.includes(name), name)
 	const segmented = navigationTabsTheme({ layout: 'segmented' }).link().split(' ')
-	for (const name of ['hover:not-[[aria-current]]:bg-ui-control-hover', '[&[aria-current]]:bg-ui-accent-soft', '[&[aria-current]]:text-ui-accent-text']) assert.ok(segmented.includes(name), name)
+	for (const name of ['rounded-[inherit]', 'text-ui-muted', '[&[aria-current]]:bg-ui-surface', '[&[aria-current]]:text-ui-foreground']) assert.ok(segmented.includes(name), name)
 	const underline = navigationTabsTheme().link().split(' ')
 	assert.ok(underline.includes('[&[aria-current]]:[box-shadow:inset_0_calc(var(--ui-tabs-indicator-height)*-1)_var(--ui-accent-9)]'), 'the indicator is the accent of the context')
 	assert.ok(navigationTabsTheme().indicator().includes('supports-[anchor-name:--tabs-current]:bg-ui-accent'))
