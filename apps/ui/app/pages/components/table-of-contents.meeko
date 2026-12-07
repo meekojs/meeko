@@ -14,6 +14,7 @@
 		bind:related="[
 			{ href: '/components/navigation-tree', label: 'NavigationTree' },
 			{ href: '/components/page', label: 'Page' },
+			{ href: '/components/layout-blog', label: 'LayoutBlog' },
 			{ href: '/components/breadcrumb', label: 'Breadcrumb' },
 		]"
 	>

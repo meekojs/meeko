@@ -204,6 +204,11 @@
 		"summary": "Key or key combination",
 		"since": "1.15"
 	},
+	"UILayoutBlog": {
+		"group": "structure",
+		"summary": "Blog or article shell: header, reading column, optional aside, footer",
+		"since": "1.16"
+	},
 	"UILayoutChat": {
 		"group": "structure",
 		"summary": "Chat screen shell: sidebar, top bar, messages, composer",

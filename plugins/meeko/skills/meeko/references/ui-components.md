@@ -2,7 +2,7 @@
 
 # `@meekojs/ui` component catalog
 
-**Check this catalog before writing a custom component or adding an external UI dependency.** 103 components, auto-registered with the `UI` prefix (no imports); the ones of a separate module, such as `@meekojs/ui/editor`, say so. "(1.x)" is the version that added a component: check the installed version before using a newer one.
+**Check this catalog before writing a custom component or adding an external UI dependency.** 104 components, auto-registered with the `UI` prefix (no imports); the ones of a separate module, such as `@meekojs/ui/editor`, say so. "(1.x)" is the version that added a component: check the installed version before using a newer one.
 
 Notation: `prop*` is a required prop, `model` and `model:x` are two-way models, `S:` are snippets (with their parameters) and `E:` events. Every component also takes `class` and `ui` (classes per slot), which are not listed; form controls take `bind:field="form.field('x')"` (1.15). Prop types `UI<Name>Props` are in `@meekojs/ui/runtime`, recipes `<name>Theme` in `@meekojs/ui/theme`, defaults in `ui.defaults.<name>`. Usage notes and recipes are in [tooling.md](tooling.md#meekojsui).
 
@@ -17,6 +17,7 @@ Notation: `prop*` is a required prop, `model` and `model:x` are two-way models, 
 - `UIHeader`: Site header. Props: `brand`, `items`, `current`, `label`, `menuLabel`, `sticky`, `size`, `gutter`, `surface`. S: `brand`, `nav`, `actions`, `menu`, `icon(item, menu)`.
 - `UIItem` (1.15): Row with media, title, description, actions. Props: `href`, `to`, `params`, `search`, `resolve`, `type`, `target`, `rel`, `download`, `title`, `description`, `variant`, `size`, `orientation`, `mediaVariant`, `selected`, `color`, `headingLevel`, `as`. S: `media`, `title`, `meta`, `description`, `default`, `footer`, `actions`. E: `click(event)`.
 - `UIItemGroup` (1.15): List of `<UIItem as="li">`. Props: `layout`, `columns`, `bordered`, `flush`, `as`, `label`. S: `default`.
+- `UILayoutBlog` (1.16): Blog or article shell: header, reading column, optional aside, footer. Props: `width`, `as`, `gutter`, `sticky`, `asideSide`, `headingSpan`, `mainId`, `mainLang`, `skipLabel`. S: `header`, `heading`, `default`, `aside`, `after`, `footer`.
 - `UILayoutChat` (1.16): Chat screen shell: sidebar, top bar, messages, composer. Props: `embedded`, `width`, `gutter`, `sidebarId`, `menuLabel`, `label`, `mainId`, `mainLang`, `skipLabel`. S: `sidebar`, `header`, `default`, `composer`.
 - `UILayoutDashboard` (1.16): Admin panel shell: sidebar, top bar, one `<main>`. Props: `scroll`, `width`, `gutter`, `flush`, `sidebarId`, `menuLabel`, `mainId`, `mainLang`, `skipLabel`. S: `sidebar`, `header`, `default`.
 - `UILayoutDefault` (1.15): Full-width app shell, one `<main>`. Props: `mainId`, `mainLang`, `skipLabel`. S: `header`, `sidebar`, `default`, `footer`.

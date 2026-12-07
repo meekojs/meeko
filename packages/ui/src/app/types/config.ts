@@ -46,6 +46,7 @@ import type { inputOtpTheme } from '../components/InputOTP/theme'
 import type { itemGroupTheme } from '../components/Item/Group/theme'
 import type { itemTheme } from '../components/Item/theme'
 import type { kbdTheme } from '../components/Kbd/theme'
+import type { layoutBlogTheme } from '../components/Layout/Blog/theme'
 import type { layoutChatTheme } from '../components/Layout/Chat/theme'
 import type { layoutDashboardTheme } from '../components/Layout/Dashboard/theme'
 import type { layoutDefaultTheme } from '../components/Layout/Default/theme'
@@ -372,6 +373,8 @@ export interface UIDefaults {
 	 */
 	readonly itemGroup?: UIComponentDefaults<typeof itemGroupTheme, Pick<VariantProps<typeof itemGroupTheme>, 'layout'>>
 	readonly kbd?: UIComponentDefaults<typeof kbdTheme, Pick<VariantProps<typeof kbdTheme>, 'size'>>
+	/** `UILayoutBlog`, desde `1.16`. */
+	readonly layoutBlog?: UIComponentDefaults<typeof layoutBlogTheme>
 	/** `UILayoutChat`, desde `1.16`. */
 	readonly layoutChat?: UIComponentDefaults<typeof layoutChatTheme>
 	/** `UILayoutDashboard`, desde `1.16`. */

@@ -9,6 +9,7 @@
 		{ href: '/components/code-block', label: 'CodeBlock' },
 		{ href: '/components/diff', label: 'Diff' },
 		{ href: '/components/page', label: 'Page' },
+		{ href: '/components/layout-blog', label: 'LayoutBlog' },
 		{ href: '/components/table-of-contents', label: 'TableOfContents' },
 	] as const
 </script>

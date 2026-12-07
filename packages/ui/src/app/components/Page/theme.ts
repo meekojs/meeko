@@ -2,19 +2,9 @@
 // layout lives in each value of `layout`, and the columns of the body in one compound variant per set of zones.
 import type { ThemeVariants } from '../../utils/theme'
 
+import { sideColumn } from '../../theme/base/side-column'
 import { skipLink } from '../../theme/base/skip-link'
 import { defineTheme } from '../../utils/theme'
-
-/**
- * A side column: it stays under the header and scrolls on its own, with a scrollbar only while in use. The thumb is
- * `--ui-color-border-strong` of the page, not the context: the column is the chrome of the page, as the scrollbar of
- * base.css, and both keep the same color.
- */
-const sideColumn = [
-	'sticky top-(--ui-header-height) [align-self:start] pt-8 pb-10 max-h-[calc(100dvh-var(--ui-header-height))]',
-	'overflow-y-auto overscroll-contain [scrollbar-gutter:stable] [scrollbar-width:thin]',
-	'[scrollbar-color:transparent_transparent] hover:[scrollbar-color:var(--ui-color-border-strong)_transparent] focus-within:[scrollbar-color:var(--ui-color-border-strong)_transparent]',
-]
 
 /**
  * The look of <UIPage>. `group/page` lets what lives inside a page (the collapsible <UITableOfContents>) know
