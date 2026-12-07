@@ -2,7 +2,7 @@
 	"layoutLanding": {
 		"title": "LayoutLanding",
 		"description": "El armazón de una landing o un sitio de marketing: cabecera, un único main a sangre y pie.",
-		"intro": "El armazón estándar de una landing o un sitio de marketing a todo el ancho de la ventana: la zona <code>header</code> arriba, un único <code>main</code> enfocable con su enlace para saltar y la zona <code>footer</code>, que queda abajo aunque la página sea corta. El <code>main</code> no tiene ancho máximo ni relleno: cada sección decide el suyo con <container>Container</container>. Para una aplicación con barra lateral, están <default>LayoutDefault</default> y <dashboard>LayoutDashboard</dashboard>.",
+		"intro": "El armazón estándar de una landing o un sitio de marketing a todo el ancho de la ventana: la zona <code>header</code> arriba, un único <code>main</code> enfocable con su enlace para saltar y la zona <code>footer</code>, que queda abajo aunque la página sea corta. El <code>main</code> no tiene ancho máximo ni relleno: cada sección decide el suyo con <section>Section</section>, la banda a sangre con su ritmo vertical y su <container>Container</container> dentro. Para una aplicación con barra lateral, están <default>LayoutDefault</default> y <dashboard>LayoutDashboard</dashboard>.",
 		"demo": {
 			"brand": "Meeko",
 			"features": "Funciones",
@@ -11,7 +11,7 @@
 			"heroTitle": "Una landing en tres zonas",
 			"heroText": "Desplaza el recuadro para ver la cabecera.",
 			"featuresTitle": "Funciones",
-			"featuresText": "Cada sección pone su ancho con un contenedor.",
+			"featuresText": "Cada sección pone su ancho y su relleno.",
 			"pricingTitle": "Precios",
 			"pricingText": "El pie queda abajo aunque haya poco contenido."
 		},
@@ -25,11 +25,11 @@
 		},
 		"overlay": {
 			"title": "Cabecera sobre el hero",
-			"text": "Con <code>overlay</code> la cabecera no ocupa sitio: queda, transparente y sin borde, encima del principio del contenido. Sin <code>sticky</code> es <code>absolute</code> y se va con la página; con <code>sticky</code> es <code>fixed</code>, transparente mientras la página está arriba y con su fondo y borde normales en cuanto se desplaza (el atributo <code>data-scrolled</code> de la raíz, que se pone al hidratar; sin JavaScript queda transparente, que es lo correcto arriba). La transición de color respeta <code>prefers-reduced-motion</code>. La primera sección debe reservar el alto de la cabecera con <code>pt-(--ui-header-height)</code> más su relleno, y si el hero es oscuro, <code>&lt;UIHeader data-theme=\"dark\"&gt;</code> da el texto claro. La demostración acota la cabecera fija a su recuadro; en un sitio se fija a la ventana."
+			"text": "Con <code>overlay</code> la cabecera no ocupa sitio: queda, transparente y sin borde, encima del principio del contenido. Sin <code>sticky</code> es <code>absolute</code> y se va con la página; con <code>sticky</code> es <code>fixed</code>, transparente mientras la página está arriba y con su fondo y borde normales en cuanto se desplaza (el atributo <code>data-scrolled</code> de la raíz, que se pone al hidratar; sin JavaScript queda transparente, que es lo correcto arriba). La transición de color respeta <code>prefers-reduced-motion</code>. La primera sección debe reservar el alto de la cabecera: <code>offsetHeader</code> de <section>Section</section> lo suma a su relleno superior. Si el hero es oscuro, <code>&lt;UIHeader data-theme=\"dark\"&gt;</code> da el texto claro. La demostración acota la cabecera fija a su recuadro; en un sitio se fija a la ventana."
 		},
 		"sections": {
-			"title": "Secciones y contenedores",
-			"text": "El <code>main</code> va a sangre para que un hero o una banda de color lleguen de borde a borde. Cada sección pone el ancho de su contenido con <container>Container</container>: <code>&lt;section&gt;&lt;UIContainer size=\"xl\"&gt;…&lt;/UIContainer&gt;&lt;/section&gt;</code>."
+			"title": "Secciones",
+			"text": "El <code>main</code> va a sangre para que un hero o una banda de color lleguen de borde a borde. Cada sección es un <section>Section</section>: pinta su fondo de lado a lado, da el relleno vertical estándar y pone el ancho de su contenido con el de <container>Container</container> (<code>width</code> y <code>gutter</code>). Sustituye a <code>&lt;section class=\"py-16\"&gt;&lt;UIContainer&gt;…&lt;/UIContainer&gt;&lt;/section&gt;</code>."
 		},
 		"theme": {
 			"title": "Personalización",

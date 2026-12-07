@@ -2,7 +2,7 @@
 	"layoutLanding": {
 		"title": "LayoutLanding",
 		"description": "The shell of a landing or marketing site: a header, a single full-bleed main and a footer.",
-		"intro": "The standard shell of a landing or marketing site as wide as the window: the <code>header</code> zone on top, a single focusable <code>main</code> with its skip link and the <code>footer</code> zone, which stays at the bottom even on a short page. The <code>main</code> has neither a maximum width nor padding: each section sets its own with <container>Container</container>. For an application with a sidebar, there are <default>LayoutDefault</default> and <dashboard>LayoutDashboard</dashboard>.",
+		"intro": "The standard shell of a landing or marketing site as wide as the window: the <code>header</code> zone on top, a single focusable <code>main</code> with its skip link and the <code>footer</code> zone, which stays at the bottom even on a short page. The <code>main</code> has neither a maximum width nor padding: each section sets its own with <section>Section</section>, the full-bleed band with its vertical rhythm and a <container>Container</container> inside. For an application with a sidebar, there are <default>LayoutDefault</default> and <dashboard>LayoutDashboard</dashboard>.",
 		"demo": {
 			"brand": "Meeko",
 			"features": "Features",
@@ -11,7 +11,7 @@
 			"heroTitle": "A landing in three zones",
 			"heroText": "Scroll the frame to see the header.",
 			"featuresTitle": "Features",
-			"featuresText": "Each section sets its width with a container.",
+			"featuresText": "Each section sets its width and its padding.",
 			"pricingTitle": "Pricing",
 			"pricingText": "The footer stays at the bottom even with little content."
 		},
@@ -25,11 +25,11 @@
 		},
 		"overlay": {
 			"title": "Header over the hero",
-			"text": "With <code>overlay</code> the header takes no room: it sits, transparent and borderless, over the start of the content. Without <code>sticky</code> it is <code>absolute</code> and goes away with the page; with <code>sticky</code> it is <code>fixed</code>, transparent while the page is at the top and with its normal background and border as soon as it scrolls (the <code>data-scrolled</code> attribute of the root, set on hydration; without JavaScript it stays transparent, which is right at the top). The color transition respects <code>prefers-reduced-motion</code>. The first section must reserve the height of the header with <code>pt-(--ui-header-height)</code> plus its padding, and if the hero is dark, <code>&lt;UIHeader data-theme=\"dark\"&gt;</code> gives the light text. The demo bounds the fixed header to its frame; on a site it is fixed to the window."
+			"text": "With <code>overlay</code> the header takes no room: it sits, transparent and borderless, over the start of the content. Without <code>sticky</code> it is <code>absolute</code> and goes away with the page; with <code>sticky</code> it is <code>fixed</code>, transparent while the page is at the top and with its normal background and border as soon as it scrolls (the <code>data-scrolled</code> attribute of the root, set on hydration; without JavaScript it stays transparent, which is right at the top). The color transition respects <code>prefers-reduced-motion</code>. The first section must reserve the height of the header: <code>offsetHeader</code> of <section>Section</section> adds it to its top padding. If the hero is dark, <code>&lt;UIHeader data-theme=\"dark\"&gt;</code> gives the light text. The demo bounds the fixed header to its frame; on a site it is fixed to the window."
 		},
 		"sections": {
-			"title": "Sections and containers",
-			"text": "The <code>main</code> is full-bleed so that a hero or a colored band reaches edge to edge. Each section sets the width of its content with <container>Container</container>: <code>&lt;section&gt;&lt;UIContainer size=\"xl\"&gt;…&lt;/UIContainer&gt;&lt;/section&gt;</code>."
+			"title": "Sections",
+			"text": "The <code>main</code> is full-bleed so that a hero or a colored band reaches edge to edge. Each section is a <section>Section</section>: it paints its background edge to edge, gives the standard vertical padding and sets the width of its content with that of <container>Container</container> (<code>width</code> and <code>gutter</code>). It replaces <code>&lt;section class=\"py-16\"&gt;&lt;UIContainer&gt;…&lt;/UIContainer&gt;&lt;/section&gt;</code>."
 		},
 		"theme": {
 			"title": "Customization",

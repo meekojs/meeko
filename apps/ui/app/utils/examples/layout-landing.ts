@@ -19,23 +19,17 @@ export const layoutLandingExamples = {
   <snippet name="header">
     <UIHeader data-theme="dark" bind:brand="brand" bind:items="items" />
   </snippet>
-  <section data-theme="dark" class="bg-ui-surface pt-(--ui-header-height)">
-    <UIContainer class="py-24">
-      <h1>Una landing</h1>
-    </UIContainer>
-  </section>
+  <UISection data-theme="dark" offsetHeader padding="xl">
+    <h1>Una landing</h1>
+  </UISection>
   …
 </UILayoutLanding>
 
 <!-- Sin sticky, la cabecera es absolute: queda sobre el hero y se va con la página. -->
 <UILayoutLanding overlay bind:sticky="false">…</UILayoutLanding>`,
 	sections: `<UILayoutLanding>
-  <section class="py-16">
-    <UIContainer size="xl">…</UIContainer>
-  </section>
-  <section class="bg-ui-control py-16">
-    <UIContainer size="lg">…</UIContainer>
-  </section>
+  <UISection>…</UISection>
+  <UISection variant="muted" width="lg">…</UISection>
 </UILayoutLanding>`,
 }
 
@@ -60,22 +54,16 @@ export const layoutLandingEnglishExamples = {
   <snippet name="header">
     <UIHeader data-theme="dark" bind:brand="brand" bind:items="items" />
   </snippet>
-  <section data-theme="dark" class="bg-ui-surface pt-(--ui-header-height)">
-    <UIContainer class="py-24">
-      <h1>A landing</h1>
-    </UIContainer>
-  </section>
+  <UISection data-theme="dark" offsetHeader padding="xl">
+    <h1>A landing</h1>
+  </UISection>
   …
 </UILayoutLanding>
 
 <!-- Without sticky, the header is absolute: over the hero, gone with the page. -->
 <UILayoutLanding overlay bind:sticky="false">…</UILayoutLanding>`,
 	sections: `<UILayoutLanding>
-  <section class="py-16">
-    <UIContainer size="xl">…</UIContainer>
-  </section>
-  <section class="bg-ui-control py-16">
-    <UIContainer size="lg">…</UIContainer>
-  </section>
+  <UISection>…</UISection>
+  <UISection variant="muted" width="lg">…</UISection>
 </UILayoutLanding>`,
 }

@@ -71,6 +71,7 @@ import type { questionnaireTheme } from '../components/Questionnaire/theme'
 import type { radioGroupTheme } from '../components/RadioGroup/theme'
 import type { resizableTheme } from '../components/Resizable/theme'
 import type { scrollAreaTheme } from '../components/ScrollArea/theme'
+import type { sectionTheme } from '../components/Section/theme'
 import type { sectionHeaderTheme } from '../components/SectionHeader/theme'
 import type { segmentedControlTheme } from '../components/SegmentedControl/theme'
 import type { selectTheme } from '../components/Select/theme'
@@ -466,6 +467,12 @@ export interface UIDefaults {
 	 * @since 1.15.0
 	 */
 	readonly scrollArea?: UIComponentDefaults<typeof scrollAreaTheme, Pick<VariantProps<typeof scrollAreaTheme>, 'maxHeight' | 'orientation'>>
+	/**
+	 * `UISection`: `class` llega a la banda, y `ui` a sus partes (`base` y `container`).
+	 *
+	 * @since 1.16.0
+	 */
+	readonly section?: UIComponentDefaults<typeof sectionTheme>
 	/**
 	 * `UISectionHeader`: `class` llega al bloque, y `ui` a sus partes.
 	 *

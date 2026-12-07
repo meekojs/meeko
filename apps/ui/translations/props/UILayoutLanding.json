@@ -4,8 +4,8 @@
 		"en": "The `header` zone stays at the top while scrolling; `true` by default."
 	},
 	"overlay": {
-		"es": "La cabecera no ocupa sitio y queda, transparente y sin borde, encima del principio del contenido; `false` por defecto. La primera sección reserva su alto con `pt-(--ui-header-height)`; sobre un hero oscuro, `<UIHeader data-theme=\"dark\">` da el texto claro. Con `sticky` es fija y recupera su fondo al desplazarse.",
-		"en": "The header takes no room and sits, transparent and borderless, over the start of the content; `false` by default. The first section reserves its height with `pt-(--ui-header-height)`; over a dark hero, `<UIHeader data-theme=\"dark\">` gives the light text. With `sticky` it is fixed and gets its background back on scroll."
+		"es": "La cabecera no ocupa sitio y queda, transparente y sin borde, encima del principio del contenido; `false` por defecto. La primera sección reserva su alto con `offsetHeader` de `<UISection>`; sobre un hero oscuro, `<UIHeader data-theme=\"dark\">` da el texto claro. Con `sticky` es fija y recupera su fondo al desplazarse.",
+		"en": "The header takes no room and sits, transparent and borderless, over the start of the content; `false` by default. The first section reserves its height with `offsetHeader` of `<UISection>`; over a dark hero, `<UIHeader data-theme=\"dark\">` gives the light text. With `sticky` it is fixed and gets its background back on scroll."
 	},
 	"mainId": {
 		"es": "`id` del `<main>`, destino del enlace para saltar; `\"contenido\"` por defecto.",

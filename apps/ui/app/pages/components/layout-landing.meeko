@@ -11,6 +11,7 @@
 		{ href: '/components/header', label: 'Header' },
 		{ href: '/components/footer', label: 'Footer' },
 		{ href: '/components/container', label: 'Container' },
+		{ href: '/components/section', label: 'Section' },
 	] as const
 
 	// The frame of each demo, with its own scroll.
@@ -37,7 +38,7 @@
 		<p>
 			<DocsText
 				key="layoutLanding.intro"
-				bind:links="{ container: '/components/container', default: '/components/layout-default', dashboard: '/components/layout-dashboard' }"
+				bind:links="{ section: '/components/section', container: '/components/container', default: '/components/layout-default', dashboard: '/components/layout-dashboard' }"
 			/>
 		</p>
 		<h2 id="usage">{t('layoutLanding.usage.title')}</h2>
@@ -57,24 +58,24 @@
 							bind:label="t('layoutLanding.demo.brand')"
 						/>
 					</snippet>
-					<section class="bg-ui-accent py-16 text-ui-accent-foreground">
-						<UIContainer size="lg">
-							<h3 class="m-0 text-2xl font-semibold">{t('layoutLanding.demo.heroTitle')}</h3>
-							<p class="mt-2 mb-0">{t('layoutLanding.demo.heroText')}</p>
-						</UIContainer>
-					</section>
-					<section class="py-16">
-						<UIContainer size="lg">
-							<h3 class="m-0 text-xl font-semibold">{t('layoutLanding.demo.featuresTitle')}</h3>
-							<p class="mt-2 mb-0">{t('layoutLanding.demo.featuresText')}</p>
-						</UIContainer>
-					</section>
-					<section class="bg-ui-control py-16">
-						<UIContainer size="lg">
-							<h3 class="m-0 text-xl font-semibold">{t('layoutLanding.demo.pricingTitle')}</h3>
-							<p class="mt-2 mb-0">{t('layoutLanding.demo.pricingText')}</p>
-						</UIContainer>
-					</section>
+					<UISection
+						variant="accent"
+						width="lg"
+					>
+						<h3 class="m-0 text-2xl font-semibold">{t('layoutLanding.demo.heroTitle')}</h3>
+						<p class="mt-2 mb-0">{t('layoutLanding.demo.heroText')}</p>
+					</UISection>
+					<UISection width="lg">
+						<h3 class="m-0 text-xl font-semibold">{t('layoutLanding.demo.featuresTitle')}</h3>
+						<p class="mt-2 mb-0">{t('layoutLanding.demo.featuresText')}</p>
+					</UISection>
+					<UISection
+						variant="muted"
+						width="lg"
+					>
+						<h3 class="m-0 text-xl font-semibold">{t('layoutLanding.demo.pricingTitle')}</h3>
+						<p class="mt-2 mb-0">{t('layoutLanding.demo.pricingText')}</p>
+					</UISection>
 					<snippet name="footer">
 						<UIFooter bind:brand="brand" />
 					</snippet>
@@ -106,30 +107,25 @@
 								bind:label="t('layoutLanding.demo.brand')"
 							/>
 						</snippet>
-						<section
+						<UISection
 							data-theme="dark"
-							class="bg-ui-surface pt-(--ui-header-height) text-ui-foreground"
+							offsetHeader
+							width="lg"
 						>
-							<UIContainer
-								size="lg"
-								class="py-16"
-							>
-								<h3 class="m-0 text-2xl font-semibold">{t('layoutLanding.demo.heroTitle')}</h3>
-								<p class="mt-2 mb-0">{t('layoutLanding.demo.heroText')}</p>
-							</UIContainer>
-						</section>
-						<section class="py-16">
-							<UIContainer size="lg">
-								<h3 class="m-0 text-xl font-semibold">{t('layoutLanding.demo.featuresTitle')}</h3>
-								<p class="mt-2 mb-0">{t('layoutLanding.demo.featuresText')}</p>
-							</UIContainer>
-						</section>
-						<section class="bg-ui-control py-16">
-							<UIContainer size="lg">
-								<h3 class="m-0 text-xl font-semibold">{t('layoutLanding.demo.pricingTitle')}</h3>
-								<p class="mt-2 mb-0">{t('layoutLanding.demo.pricingText')}</p>
-							</UIContainer>
-						</section>
+							<h3 class="m-0 text-2xl font-semibold">{t('layoutLanding.demo.heroTitle')}</h3>
+							<p class="mt-2 mb-0">{t('layoutLanding.demo.heroText')}</p>
+						</UISection>
+						<UISection width="lg">
+							<h3 class="m-0 text-xl font-semibold">{t('layoutLanding.demo.featuresTitle')}</h3>
+							<p class="mt-2 mb-0">{t('layoutLanding.demo.featuresText')}</p>
+						</UISection>
+						<UISection
+							variant="muted"
+							width="lg"
+						>
+							<h3 class="m-0 text-xl font-semibold">{t('layoutLanding.demo.pricingTitle')}</h3>
+							<p class="mt-2 mb-0">{t('layoutLanding.demo.pricingText')}</p>
+						</UISection>
 					</UILayoutLanding>
 				</div>
 			</div>
@@ -139,7 +135,7 @@
 		<p>
 			<DocsText
 				key="layoutLanding.sections.text"
-				bind:links="{ container: '/components/container' }"
+				bind:links="{ section: '/components/section', container: '/components/container' }"
 			/>
 		</p>
 		<DocsCode bind:code="code.sections" />

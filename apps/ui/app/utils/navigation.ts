@@ -125,6 +125,7 @@ export const navigation = [
 			{ label: 'Container', href: '/components/container', description: 'Anchos fluidos, gutters y pantallas hasta 4K', en: { label: 'Container', description: 'Fluid widths, gutters and screens up to 4K' } },
 			{ label: 'Page', href: '/components/page', description: 'Armazón de página con barra lateral', en: { label: 'Page', description: 'Page frame with a sidebar' } },
 			{ label: 'PageHeader', href: '/components/page-header', description: 'Título, descripción y acciones de una página', en: { label: 'PageHeader', description: 'Title, description and actions of a page' } },
+			{ label: 'Section', href: '/components/section', description: 'Banda de página a sangre con ritmo vertical', en: { label: 'Section', description: 'Full-bleed page band with vertical rhythm' } },
 			{ label: 'SectionHeader', href: '/components/section-header', description: 'Antetítulo, título, descripción y acciones de una sección', en: { label: 'SectionHeader', description: 'Eyebrow, title, description and actions of a section' } },
 			{ label: 'Sidebar', href: '/components/sidebar', description: 'Barra lateral plegable a iconos, con submenús y panel en móvil', en: { label: 'Sidebar', description: 'Sidebar that folds to icons, with submenus and a drawer on mobile' } },
 			{ label: 'SplitView', href: '/components/split-view', description: 'Lista y detalle que se adaptan a la pantalla', en: { label: 'SplitView', description: 'List and detail that adapt to the screen' } },

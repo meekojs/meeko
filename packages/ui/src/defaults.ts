@@ -73,6 +73,7 @@ import { questionnaireTheme } from './app/components/Questionnaire/theme'
 import { radioGroupTheme } from './app/components/RadioGroup/theme'
 import { resizableTheme } from './app/components/Resizable/theme'
 import { scrollAreaTheme } from './app/components/ScrollArea/theme'
+import { sectionTheme } from './app/components/Section/theme'
 import { sectionHeaderTheme } from './app/components/SectionHeader/theme'
 import { segmentedControlTheme } from './app/components/SegmentedControl/theme'
 import { selectTheme } from './app/components/Select/theme'
@@ -206,6 +207,7 @@ const components = {
 	radioGroup: { look: radioGroupTheme },
 	resizable: { look: resizableTheme, variants: ['orientation'] },
 	scrollArea: { look: scrollAreaTheme, variants: ['orientation', 'maxHeight'] },
+	section: { look: sectionTheme },
 	sectionHeader: { look: sectionHeaderTheme },
 	segmentedControl: { look: segmentedControlTheme, variants: ['size'] },
 	select: { look: selectTheme },

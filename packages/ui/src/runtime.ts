@@ -31,6 +31,7 @@ export type { NavigationMenuSnippets, UINavigationMenuEntry, UINavigationMenuIte
 export type { UINavigationTabsItem, UINavigationTabsProps } from './app/components/NavigationTabs/types'
 export type { UINavigationTreeGroup, UINavigationTreeItem, UINavigationTreeProps } from './app/components/NavigationTree/types'
 export type { UIPageHeaderProps } from './app/components/PageHeader/types'
+export type { UISectionPadding, UISectionProps, UISectionTag, UISectionVariant } from './app/components/Section/types'
 export type { SectionHeaderSnippets, UISectionHeaderProps } from './app/components/SectionHeader/types'
 export type { UIPageLayout, UIPageProps } from './app/components/Page/types'
 export type { UIPageNavigationProps } from './app/components/PageNavigation/types'

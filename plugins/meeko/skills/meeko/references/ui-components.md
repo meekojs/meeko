@@ -2,7 +2,7 @@
 
 # `@meekojs/ui` component catalog
 
-**Check this catalog before writing a custom component or adding an external UI dependency.** 101 components, auto-registered with the `UI` prefix (no imports); the ones of a separate module, such as `@meekojs/ui/editor`, say so. "(1.x)" is the version that added a component: check the installed version before using a newer one.
+**Check this catalog before writing a custom component or adding an external UI dependency.** 102 components, auto-registered with the `UI` prefix (no imports); the ones of a separate module, such as `@meekojs/ui/editor`, say so. "(1.x)" is the version that added a component: check the installed version before using a newer one.
 
 Notation: `prop*` is a required prop, `model` and `model:x` are two-way models, `S:` are snippets (with their parameters) and `E:` events. Every component also takes `class` and `ui` (classes per slot), which are not listed; form controls take `bind:field="form.field('x')"` (1.15). Prop types `UI<Name>Props` are in `@meekojs/ui/runtime`, recipes `<name>Theme` in `@meekojs/ui/theme`, defaults in `ui.defaults.<name>`. Usage notes and recipes are in [tooling.md](tooling.md#meekojsui).
 
@@ -24,6 +24,7 @@ Notation: `prop*` is a required prop, `model` and `model:x` are two-way models, 
 - `UIPageHeader`: Page title block. Props: `title`, `headingId`, `description`, `layout`. S: `default`, `title`, `breadcrumb`, `actions`.
 - `UIResizable` (1.15): Resizable split panels. Props: `panels*`, `orientation`, `step`, `storageKey`, `grip`, `disabled`. Models: `model:sizes`. S: `panel(panel, size)`, `<key>(panel, size)`. E: `change(sizes)`.
 - `UIScrollArea` (1.15): Scroll box with thin scrollbar. Props: `label`, `orientation`, `maxHeight`. S: `default`.
+- `UISection` (1.16): Full-bleed page band with vertical rhythm and a centered container. Props: `as`, `padding`, `width`, `gutter`, `variant`, `surface`, `divided`, `offsetHeader`. S: `default`.
 - `UISectionHeader` (1.16): Heading of a page block (`UIPageHeader` stays the single page heading). Props: `title*`, `eyebrow`, `description`, `headingId`, `headingLevel`, `size`, `layout`, `align`, `as`. S: `eyebrow`, `description`, `leading`, `meta`, `actions`.
 - `UISeparator` (1.15): Divider with optional text. Props: `label`, `orientation`, `decorative`. S: `default`.
 - `UISidebar` (1.15): App sidebar. Props: `label`, `title`, `id`, `current`, `surface`, `collapsible`, `bar`, `openLabel`, `side`, `groups`, `shortcut`, `persist`, `collapseLabel`, `expandLabel`. Models: `model:collapsed`, `model:open`. S: `header(collapsed)`, `default(collapsed)`, `footer(collapsed)`, `item(item, current)`, `trigger(id)`, `icon(item)`.

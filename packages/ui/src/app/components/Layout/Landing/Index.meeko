@@ -1,7 +1,7 @@
 <script lang="ts">
 	// <UILayoutLanding>: the shell of a landing or marketing site, as wide as the window. The zones are <div>: their
 	// content (<UIHeader>, <UIFooter>) brings its own <header> and <footer>, which cannot nest. <main> has no width: each
-	// section sets its own with <UIContainer>.
+	// section sets its own with <UISection>.
 	// Over the page (`overlay` with `sticky`) the header is fixed and transparent until the page scrolls. The state is
 	// `data-scrolled` on the root, set from a sentinel at the top of the page that an observer watches after mounting:
 	// without JavaScript the header stays transparent, which is right at the top.

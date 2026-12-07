@@ -333,6 +333,11 @@
 		"summary": "Scroll box with thin scrollbar",
 		"since": "1.15"
 	},
+	"UISection": {
+		"group": "structure",
+		"summary": "Full-bleed page band with vertical rhythm and a centered container",
+		"since": "1.16"
+	},
 	"UISectionHeader": {
 		"group": "structure",
 		"summary": "Heading of a page block (`UIPageHeader` stays the single page heading)",
