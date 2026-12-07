@@ -162,3 +162,23 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Qué:** un helper para rutas `/go/<slug>` que solo redirige a destinos guardados (sin open redirect), añade un id de clic y parámetros de origen, y registra el clic sin IP ni user agent; más la función pura que decide si un enlace sale directo o por el redirector con `rel="sponsored nofollow noopener"`.
 - **Por qué:** es genérico para cualquier sitio con enlaces de afiliado o campañas, y fácil de hacer mal (redirecciones abiertas, datos personales).
 - **Prioridad:** baja.
+
+## 2026-12-07 — CI, tareas periódicas y formularios con transformaciones
+
+### `useForm` envía el valor ya validado y el servidor lo valida otra vez
+
+- **Qué:** con `schema` y `action`, `useForm` publica la salida del esquema, y la ruta vuelve a pasarla por el mismo esquema. Un `v.transform(Number)` sobre un campo de texto hace que el cliente valide bien y el servidor responda `400` («Expected string but received 12.5»). Hoy hay que dejar el campo como texto y convertirlo en el handler. Falta decidir si el cliente envía la entrada en vez de la salida, avisar con un diagnóstico cuando el esquema transforma, o documentarlo en `forms.md`.
+- **Por qué:** importes y fechas son los campos que más se transforman, y el error sólo aparece al enviar desde el navegador; las pruebas del esquema pasan.
+- **Prioridad:** alta.
+
+### Tareas periódicas en el servidor
+
+- **Qué:** una forma nativa de declarar tareas periódicas (`server/tasks/*.ts` o `defineTask({ every, run })`) que el runtime arranque y pare con el servidor, que no corra durante el prerender y que se pueda lanzar a mano desde la CLI. Hoy una app la monta con `setInterval` y `unref()` en `server/runtime.ts` y se acuerda de pararla en `close`.
+- **Por qué:** retención de datos, limpieza de sesiones y sincronizaciones son comunes en casi todas las apps con base de datos.
+- **Prioridad:** media.
+
+### El ESLint de npm necesita TypeScript 6 en la raíz de la app
+
+- **Qué:** con `@meekojs/eslint-plugin` 1.15.0 instalado de npm, `eslint-plugin-unused-imports` hace que typescript-eslint tome el `typescript` de la raíz de la app; si la app declara TypeScript 7, ESLint se para con «typescript-eslint does not support TS 7.0». Con el plugin enlazado no pasa, porque resuelve desde el repositorio de Meeko. La salida actual es declarar en la raíz `typescript: npm:@typescript/typescript6@6.0.2`, como hace Meeko. Falta documentarlo en la plantilla y en `tooling.md`, o que el plugin aporte también `@typescript-eslint/eslint-plugin` como dependencia propia de `unused-imports`.
+- **Por qué:** una app que compila y pasa el lint en local falla en CI en cuanto instala Meeko de npm.
+- **Prioridad:** media.
