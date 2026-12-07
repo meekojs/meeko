@@ -105,7 +105,7 @@ In a Framework app `signal`, `computed`, etc. are auto-imported; in engine-only 
 - CSS is the project's choice (plain CSS, Tailwind…). `@meekojs/meeko/postcss`, `@utilities` and `meekoSortClasses: "tailwind"` were removed in 1.12; see [components-advanced](references/components-advanced.md#styles).
 - Layouts (since 1.15): a named layout in `app/layouts` can claim its pages with `defineLayout({ pages: [...] })` in its `<script lang="ts">` instead of every page naming it. `definePage({ render: 'stream', earlyHead: true })` sends the start of the document before the loader; see [framework-routing](references/framework-routing.md).
 - Forms: build them with `useForm` (+ `useField`, `useFieldArray` for nested objects and lists, since 1.15), bound with `bind="form.formAttrs.value"`, and keep them working without JavaScript (`MEEK146`–`MEEK150`). Read [forms](references/forms.md) before writing one; do not hand-roll submit/validation state.
-- UI: before writing a custom component or adding a UI dependency, check the `@meekojs/ui` catalog in [tooling](references/tooling.md#component-catalog) (88 `UI*` components in 1.15: data table, chart, calendar, sidebar, menus, chat…).
+- UI: before writing a custom component or adding a UI dependency, check the `@meekojs/ui` catalog in [tooling](references/tooling.md#component-catalog) (88 `UI*` components in 1.15, 10 more in the unreleased 1.16: data table, chart, calendar, sidebar, menus, chat…).
 - `render: 'client'` makes the "server" block public browser code. Never put secrets in `<script>` or client blocks.
 - Route middleware does not protect API/RPC endpoints; check the session inside the handler.
 
