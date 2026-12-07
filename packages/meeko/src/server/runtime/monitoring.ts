@@ -1,5 +1,7 @@
+import type { ErrorDescription } from '../../shared/monitoring'
 import type { ServerErrorInfo, ServerErrorObserver } from '../errors'
 
+import { describeError, MAX_ERROR_MESSAGE_LENGTH, MAX_ERROR_NAME_LENGTH, MAX_ERROR_STACK_LENGTH, truncate } from '../../shared/monitoring'
 import { envString, warnOnce } from './env'
 
 /** Variables that turn monitoring on: both or neither. */
@@ -10,8 +12,7 @@ export const MONITORING_RELEASE_ENV = 'MEEKO_MONITORING_RELEASE'
 const DEFAULT_FLUSH_DELAY_MS = 2000
 const DEFAULT_TIMEOUT_MS = 5000
 const DEFAULT_MAX_PENDING = 50
-const MAX_MESSAGE_LENGTH = 1000
-const MAX_STACK_LENGTH = 8000
+const MAX_PATH_LENGTH = 500
 const FINGERPRINT_FRAMES = 5
 
 /**
@@ -20,8 +21,11 @@ const FINGERPRINT_FRAMES = 5
  * @since 1.16.0
  */
 export interface ErrorReport {
-	/** `"request"`: un fallo de una petición; los demás, del proceso (véase `ServerErrorInfo`). */
-	readonly kind: 'request' | ServerErrorInfo['kind']
+	/**
+	 * `"request"`: un fallo de una petición; `"client"`: uno del navegador; los demás, del proceso
+	 * (véase `ServerErrorInfo`).
+	 */
+	readonly kind: 'request' | 'client' | ServerErrorInfo['kind']
 	/** Nombre del error (`TypeError`) o el tipo del valor lanzado si no es un `Error`. */
 	readonly name: string
 	/** Mensaje, recortado a 1000 caracteres. Puede contener datos de la aplicación. */
@@ -32,6 +36,8 @@ export interface ErrorReport {
 	readonly fingerprint: string
 	/** ID de la última petición en la que ocurrió. */
 	readonly requestId: string
+	/** Ruta de la página, sin query ni fragmento, de un error del navegador. */
+	readonly path?: string
 	/** Veces que ocurrió en este lote. */
 	readonly count: number
 	/** Primera y última vez en este lote, en ISO 8601. */
@@ -92,6 +98,8 @@ export interface ErrorReporterOptions {
 export interface ErrorReporter {
 	/** Observador para `onError`: anota el error y programa el envío. No lanza nunca. */
 	readonly observe: ServerErrorObserver
+	/** Anota un error del navegador ya descrito, con la ruta de su página. No lanza nunca. */
+	observeClient(error: ErrorDescription & { readonly path?: string | undefined }): void
 	/** Envía ya lo pendiente. No rechaza: un envío fallido avisa una vez en la consola. */
 	flush(): Promise<void>
 	/** Envía lo pendiente y deja de aceptar errores. */
@@ -105,13 +113,10 @@ interface PendingReport {
 	stack: string | undefined
 	fingerprint: string
 	requestId: string
+	path: string | undefined
 	count: number
 	firstSeen: number
 	lastSeen: number
-}
-
-function truncate(value: string, length: number): string {
-	return value.length > length ? `${value.slice(0, length)}…` : value
 }
 
 /** FNV-1a 32-bit as hex: synchronous and the same in every runtime. */
@@ -148,19 +153,6 @@ export function errorFingerprint(name: string, message: string, stack: string | 
 	// Without frames, the message with its variable parts (numbers, quoted values) blanked out.
 	const basis = frames.length ? frames.join('\n') : message.replace(/(["'`]).*?\1/g, '?').replace(/\d+/g, '0')
 	return hash(`${name}\n${basis}`)
-}
-
-function describe(error: unknown): { name: string; message: string; stack: string | undefined } {
-	if (error instanceof Error) {
-		return { name: error.name || 'Error', message: truncate(String(error.message), MAX_MESSAGE_LENGTH), stack: typeof error.stack === 'string' ? truncate(error.stack, MAX_STACK_LENGTH) : undefined }
-	}
-	let message: string
-	try {
-		message = typeof error === 'string' ? error : (JSON.stringify(error) ?? String(error))
-	} catch {
-		message = Object.prototype.toString.call(error)
-	}
-	return { name: error === null ? 'null' : typeof error, message: truncate(message, MAX_MESSAGE_LENGTH), stack: undefined }
 }
 
 function checkedEndpoint(value: string): string {
@@ -211,9 +203,10 @@ export function createErrorReporter(options: ErrorReporterOptions): ErrorReporte
 	let scheduled: { readonly resolve: () => void } | undefined
 
 	const batch = (): ErrorReportBatch => {
-		const reports = [...pending.values()].map(({ stack, firstSeen, lastSeen, ...report }): ErrorReport => ({
+		const reports = [...pending.values()].map(({ stack, path, firstSeen, lastSeen, ...report }): ErrorReport => ({
 			...report,
 			...(stack === undefined ? {} : { stack }),
+			...(path === undefined ? {} : { path }),
 			firstSeen: new Date(firstSeen).toISOString(),
 			lastSeen: new Date(lastSeen).toISOString(),
 		}))
@@ -262,10 +255,9 @@ export function createErrorReporter(options: ErrorReporterOptions): ErrorReporte
 		options.waitUntil?.(done)
 	}
 
-	const observe: ServerErrorObserver = (error, requestId, info) => {
+	const record = (kind: ErrorReport['kind'], { name, message, stack }: ErrorDescription, requestId: string, path?: string): void => {
 		try {
 			if (closed) return
-			const { name, message, stack } = describe(error)
 			const fingerprint = errorFingerprint(name, message, stack)
 			const at = now()
 			const known = pending.get(fingerprint)
@@ -273,10 +265,11 @@ export function createErrorReporter(options: ErrorReporterOptions): ErrorReporte
 				known.count++
 				known.lastSeen = at
 				known.requestId = requestId
+				known.path = path
 			} else if (pending.size >= maxPending) {
 				dropped++
 			} else {
-				pending.set(fingerprint, { kind: info?.kind ?? 'request', name, message, stack, fingerprint, requestId, count: 1, firstSeen: at, lastSeen: at })
+				pending.set(fingerprint, { kind, name, message, stack, fingerprint, requestId, path, count: 1, firstSeen: at, lastSeen: at })
 			}
 			schedule()
 		} catch {
@@ -285,7 +278,12 @@ export function createErrorReporter(options: ErrorReporterOptions): ErrorReporte
 	}
 
 	return {
-		observe,
+		observe: (error, requestId, info) => record(info?.kind ?? 'request', describeError(error), requestId),
+		observeClient: ({ path, ...error }) => {
+			// The same limits as a server error, whoever described it.
+			const description = { name: truncate(String(error.name), MAX_ERROR_NAME_LENGTH), message: truncate(String(error.message), MAX_ERROR_MESSAGE_LENGTH), stack: typeof error.stack === 'string' ? truncate(error.stack, MAX_ERROR_STACK_LENGTH) : undefined }
+			record('client', description, crypto.randomUUID(), typeof path === 'string' ? truncate(path.split(/[?#]/, 1)[0]!, MAX_PATH_LENGTH) : undefined)
+		},
 		flush,
 		async close() {
 			closed = true

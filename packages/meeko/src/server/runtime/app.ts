@@ -23,12 +23,14 @@ import type { SessionDefaults } from './zero-config'
 
 import { escapeHtml } from '../../core/server'
 import { mergeDocumentConfigs, normalizeDocumentConfig } from '../../shared/head'
+import { CLIENT_ERRORS_PATH, MONITORING_META_NAME } from '../../shared/monitoring'
 import { errorResponse } from '../contract-runtime'
 import { observeServerError, reportServerError } from '../errors'
 import { consumeFormFlash, formFlashPlugin, readFormFlash } from '../forms/index'
 import { composeServerMiddleware } from '../middleware/index'
 import { createSocketHub, withSocketHub } from '../socket/runtime'
 import { authEndpoint, isAuthEndpoint, registerServerAuth, resolveServerAuth } from './auth'
+import { createClientErrorsEndpoint, isClientErrorsEndpoint } from './client-errors'
 import { ResponseState } from './cookies'
 import { contentSecurityPolicy, JSON_CONTENT_SECURITY_POLICY } from './csp'
 import { createContextDispatcher, createLocalServerFetch, loadSocketChannels } from './discovery'
@@ -634,6 +636,8 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		// MEEKO_MONITORING_URL and MEEKO_MONITORING_KEY send every failure to a monitoring endpoint too.
 		// A build prerenders with the developer watching: its failures stop it instead.
 		reporter = options.prerendering ? undefined : errorReporterFromEnv(basePlatform.env, { app: options.appName, production: options.production, platform: basePlatform.name, waitUntil: (promise) => currentPlatform().waitUntil(promise) })
+		// The browser's errors reach the reporter through the application, which holds the key.
+		const clientErrors = reporter ? createClientErrorsEndpoint(reporter, basePlatform.env) : undefined
 		const reportError: ServerErrorObserver = (error, requestId, info) => {
 			const failures = prerenderFailures.getStore()
 			failures?.push(error)
@@ -670,7 +674,8 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 			}
 		}
 		// The page handler adds the `modulepreload` links of each document, with its nonce.
-		const clientHead = manifest.client.css.map((href) => `<link rel="stylesheet" href="${escapeHtml(href)}">`).join('')
+		// With monitoring, the page says where the browser sends its errors.
+		const clientHead = manifest.client.css.map((href) => `<link rel="stylesheet" href="${escapeHtml(href)}">`).join('') + (clientErrors ? `<meta name="${MONITORING_META_NAME}" content="${CLIENT_ERRORS_PATH}">` : '')
 		// The host's document configuration refines the one baked into the build.
 		const documentConfig = mergeDocumentConfigs(normalizeDocumentConfig(manifest.document, 'manifest.document'), options.document?.config)
 		const document: DocumentOptions = {
@@ -734,6 +739,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 				return response
 			}
 			if (pathname.startsWith('/api/') || pathname.startsWith('/_meeko/rpc/')) return endpoints(request)
+			if (clientErrors && isClientErrorsEndpoint(pathname)) return clientErrors(request)
 			// The endpoints of useAuth() under `/_meeko/session`, behind the server middleware like an API route.
 			if (isAuthEndpoint(pathname)) return authEndpoint(request, { sessions, createContext, onError: reportError })
 			// The page a native form returned to renders its outcome and deletes the single-use cookie; a

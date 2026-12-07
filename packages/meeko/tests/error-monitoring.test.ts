@@ -102,7 +102,10 @@ test('a failed send neither rejects nor writes the key', async (t) => {
 
 const manifest: AppManifest = {
 	version: 1,
-	routes: [{ id: '/broken', file: '/app/pages/broken.meeko', layouts: [] }],
+	routes: [
+		{ id: '/broken', file: '/app/pages/broken.meeko', layouts: [] },
+		{ id: '/ok', file: '/app/pages/ok.meeko', layouts: [] },
+	],
 	server: { api: [], rpc: [], socket: [] },
 	routeMiddleware: [],
 	serverMiddleware: [],
@@ -115,7 +118,10 @@ const modules: Record<string, unknown> = {
 			throw new Error('private render failure')
 		},
 	},
+	'/app/pages/ok.meeko': { renderWithState: () => ({ html: '<p>ok</p>', state: {} }) },
 }
+
+const monitoringEnv = { MEEKO_MONITORING_URL: endpoint, MEEKO_MONITORING_KEY: 'secret-key' }
 
 function appWith(env: Record<string, string>) {
 	return createServerApp({ manifest, production: false, appName: 'shop', platform: createDetachedPlatform(env, 'node'), load: async (key) => modules[key], runtime: () => ({ onError: () => {} }) })
@@ -124,7 +130,7 @@ function appWith(env: Record<string, string>) {
 test('MEEKO_MONITORING_URL and MEEKO_MONITORING_KEY send the failures of a request when the app closes', async (t) => {
 	const { fetch: recording, sent } = recordingFetch()
 	t.mock.method(globalThis, 'fetch', recording)
-	const app = await appWith({ MEEKO_MONITORING_URL: endpoint, MEEKO_MONITORING_KEY: 'secret-key', MEEKO_MONITORING_RELEASE: 'abc123' })
+	const app = await appWith({ ...monitoringEnv, MEEKO_MONITORING_RELEASE: 'abc123' })
 
 	const response = await app.fetch(new Request('http://localhost/broken'))
 	await response.body?.cancel()
@@ -143,3 +149,51 @@ test('MEEKO_MONITORING_URL and MEEKO_MONITORING_KEY send the failures of a reque
 test('only one of the monitoring variables stops startup', async () => {
 	await assert.rejects(appWith({ MEEKO_MONITORING_URL: endpoint }), /MEEKO_MONITORING_KEY/)
 })
+
+for (const monitored of [true, false]) {
+	test(`a page ${monitored ? 'tells' : 'does not tell'} the browser where to send its errors ${monitored ? 'with' : 'without'} monitoring`, async () => {
+		const app = await appWith(monitored ? monitoringEnv : {})
+
+		const html = await (await app.fetch(new Request('http://localhost/ok', { headers: { accept: 'text/html' } }))).text()
+		await app.close()
+
+		assert.equal(html.includes('<meta name="meeko-monitoring" content="/_meeko/errors">'), monitored)
+	})
+}
+
+/** A browser's POST of an error to the app, from `origin`. */
+const clientError = (body: string, origin = 'http://localhost') => new Request('http://localhost/_meeko/errors', { method: 'POST', headers: { origin, 'content-type': 'text/plain;charset=UTF-8' }, body })
+
+test('the browser errors that /_meeko/errors receives travel with the server ones, without the query', async (t) => {
+	const { fetch: recording, sent } = recordingFetch()
+	t.mock.method(globalThis, 'fetch', recording)
+	const app = await appWith(monitoringEnv)
+
+	const response = await app.fetch(clientError(JSON.stringify({ name: 'TypeError', message: 'x is undefined', stack: 'TypeError: x is undefined\n    at render (https://localhost/assets/page-a1B2c3D4.js:1:2)', path: '/cart?coupon=secret' })))
+	await app.close()
+
+	assert.equal(response.status, 204)
+	assert.deepEqual(
+		sent[0]!.batch.reports.map(({ kind, name, path }) => ({ kind, name, path })),
+		[{ kind: 'client', name: 'TypeError', path: '/cart' }],
+	)
+})
+
+for (const { title, request, status } of [
+	{ title: 'from another origin', request: clientError(JSON.stringify({ name: 'Error', message: 'spam' }), 'https://evil.example'), status: 403 },
+	{ title: 'that is not an error', request: clientError(JSON.stringify({ message: 'no name' })), status: 400 },
+	{ title: 'that is not JSON', request: clientError('not json'), status: 400 },
+	{ title: 'larger than 16 KiB', request: clientError(JSON.stringify({ name: 'Error', message: 'x'.repeat(20_000) })), status: 413 },
+]) {
+	test(`/_meeko/errors refuses a body ${title} and reports nothing`, async (t) => {
+		const { fetch: recording, sent } = recordingFetch()
+		t.mock.method(globalThis, 'fetch', recording)
+		const app = await appWith(monitoringEnv)
+
+		const response = await app.fetch(request)
+		await app.close()
+
+		assert.equal(response.status, status)
+		assert.equal(sent.length, 0)
+	})
+}
