@@ -64,3 +64,29 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Qué:** `plugins/meeko/skills/meeko/references/ui-components.md` se genera y lista los nombres de las props, los modelos, los snippets y los eventos, pero no sus tipos. Antes, escrito a mano, decía por ejemplo los valores de `variant` de `UISteps` o la forma de sus `items`. Quedan 20 KB de margen para añadir el tipo de las props cuyo tipo es una unión corta de literales o un array de objetos.
 - **Por qué:** sin el tipo, un agente tiene que abrir `UI<Name>Props` para saber qué valores acepta una prop.
 - **Prioridad:** baja.
+
+## 2026-12-07 — Migración de un sitio a los componentes de UI 1.16
+
+### El Tailwind Merge de UI toma por colores los tamaños de texto del proyecto
+
+- **Qué:** una utilidad de tamaño definida por el proyecto (por ejemplo `text-body` o `text-lead` en su `@theme`) pasada en `class` o `ui` de un componente `UI*` se fusiona como si fuera un color y elimina el color de la receta (`text-ui-muted`). Hoy hay que escribir `text-(length:--mi-token)`. Falta una opción en `ui` de `meeko.config.ts` para registrar los tamaños propios en el Tailwind Merge de UI.
+- **Por qué:** el fallo es silencioso: el texto pierde el color y nada avisa, ni `meeko check` ni el lint.
+- **Prioridad:** alta.
+
+### Los enlaces de `UIFooter` y `UIItem` no admiten precarga de datos
+
+- **Qué:** `UILinkTarget` e `internal/ItemLink` no reenvían `prefetch` (`data-meeko-prefetch="data"`), así que un enlace de `UIFooter`, `UIHeader`, `UIItem` o `UISidebar` no puede pedir la precarga de datos de su ruta.
+- **Por qué:** un proyecto que la usaba en su pie propio la pierde al pasar a `UIFooter`.
+- **Prioridad:** media.
+
+### El menú de pantallas estrechas de `UIHeader` no atrapa el foco ni tiene botón de cerrar
+
+- **Qué:** el menú es un desplegable bajo la barra: no es modal, no retiene el foco, no tiene título ni botón de cerrar. Falta una opción para abrirlo como panel (`UIDrawer`), como hace `UISidebar`.
+- **Por qué:** con muchos enlaces o una acción principal dentro, el usuario de teclado puede salir del menú sin cerrarlo.
+- **Prioridad:** media.
+
+### La versión de `@meekojs/ui` sigue en 1.15.0 con componentes marcados `@since 1.16.0`
+
+- **Qué:** `packages/ui/package.json` dice 1.15.0 y el CHANGELOG tiene la sección «1.16.0 — sin publicar» con diez componentes nuevos.
+- **Por qué:** un proyecto enlazado no puede distinguir por la versión si su copia de UI ya los tiene.
+- **Prioridad:** baja.
