@@ -119,6 +119,7 @@ test('server, node, bun, deno, cloudflare and build subpaths expose exactly thei
 		'clientAddress',
 		'composeServerMiddleware',
 		'contentSecurityPolicy',
+		'createErrorReporter',
 		'createFrameworkHandler',
 		'createLocalCalls',
 		'createLocalServerFetch',
