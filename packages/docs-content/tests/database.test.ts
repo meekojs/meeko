@@ -112,6 +112,21 @@ describe('documentation database', { skip: url ? false : 'DATABASE_URL is not se
 		assert.match(divergence.diff, /^\+Segunda versión\.$/m)
 	})
 
+	test('a revision is written by a human unless the caller says it is an agent', async () => {
+		const guide = (await getSource(db, { site: 'site', path: '/docs/doctor' }))!
+		const human = await createRevision(db, { sourceId: guide.id, markdown: '# Doctor\n\nPersona.\n', author: 'ana' })
+		const agent = await createRevision(db, { sourceId: guide.id, markdown: '# Doctor\n\nAgente.\n', author: 'docs-agent', authorKind: 'agent' })
+		try {
+			assert.deepEqual([human.authorKind, agent.authorKind], ['human', 'agent'])
+			assert.equal((await getRevision(db, agent.id))?.authorKind, 'agent')
+			assert.equal((await listRevisions(db, guide.id, { status: 'draft' })).find((revision) => revision.id === agent.id)?.authorKind, 'agent')
+			assert.equal((await updateDraft(db, agent.id, { markdown: '# Doctor\n\nAgente de nuevo.\n', author: 'docs-agent', authorKind: 'agent' })).authorKind, 'agent')
+			assert.equal((await updateDraft(db, agent.id, { markdown: '# Doctor\n\nRevisado.\n', author: 'ana' })).authorKind, 'human', 'a person who saves an agent draft takes it over')
+		} finally {
+			await db.query('DELETE FROM docs_revisions WHERE id = ANY($1::bigint[])', [[human.id, agent.id]])
+		}
+	})
+
 	test('the render documents are the published revision of each source, or its base text', async () => {
 		const { documents, revisions } = await renderDocuments(db)
 		assert.deepEqual(revisions, ['docs/doctor.md'])

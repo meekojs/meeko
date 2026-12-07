@@ -199,10 +199,9 @@
 			{ label: t('source.facts.path'), value: source.locale === 'en' ? '/en' + (source.path === '/' ? '' : source.path) : source.path, code: true },
 			{ label: t('source.facts.locale'), value: t(`locale.${source.locale}`) },
 			{ label: t('source.facts.file'), value: source.file ?? t('source.facts.meekoFile'), code: source.file !== null },
-			{ label: t('source.facts.origin'), value: t(`labels.origin.${source.origin}`) },
-			{ label: t('source.facts.baseHash'), value: shortHash(source.baseHash), code: true, ...(source.baseHash ? { title: source.baseHash } : {}) },
+			{ label: t(source.origin === 'database' ? 'source.facts.baseHashDatabase' : 'source.facts.baseHash'), value: shortHash(source.baseHash), code: true, ...(source.baseHash ? { title: source.baseHash } : {}) },
 			...(source.origin === 'database' ? [] : [{ label: t('source.facts.gitHash'), value: shortHash(current.gitHash), code: true, ...(current.gitHash ? { title: current.gitHash } : {}) }]),
-			{ label: t('source.facts.imported'), value: formatDate(source.importedAt) },
+			{ label: t(source.origin === 'database' ? 'source.facts.importedDatabase' : 'source.facts.imported'), value: formatDate(source.importedAt) },
 			...(source.removedAt ? [{ label: t('source.facts.removed'), value: formatDate(source.removedAt) }] : []),
 			{ label: t('source.facts.published'), value: source.publishedRevisionId ? `#${source.publishedRevisionId}` : source.origin === 'database' ? t('source.base.noPublished') : t('source.facts.noPublished') },
 		]
@@ -212,7 +211,7 @@
 		if (!current) return []
 		const replaces = data.value?.source.publishedRevisionId
 		return [
-			{ label: t('source.columns.author'), value: current.revision.author },
+			{ label: t('source.columns.author'), value: current.revision.authorKind === 'agent' ? `${current.revision.author} (${t('labels.authorKind.agent')})` : current.revision.author },
 			{ label: t('source.columns.status'), value: revisionStatus(current.revision.status) },
 			...(current.kind === 'publish' && replaces ? [{ label: t('source.confirm.replaces'), value: `#${replaces}` }] : []),
 			...(current.revision.note ? [{ label: t('source.columns.note'), value: current.revision.note }] : []),
@@ -371,7 +370,13 @@
 								<UIBadge color="danger">{t('source.badges.conflict')}</UIBadge>
 							</span>
 						</span>
-						<span if:when="column.key === 'author'">{revision.author}</span>
+						<span
+							if:when="column.key === 'author'"
+							class="dash-cell"
+						>
+							{revision.author}
+							<DashAgentTag bind:kind="revision.authorKind" />
+						</span>
 						<span
 							if:when="column.key === 'createdAt'"
 							class="dash-nowrap"

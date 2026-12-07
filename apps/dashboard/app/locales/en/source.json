@@ -51,8 +51,9 @@
 			"meekoFile": ".meeko page: its text lives in the repository",
 			"baseHash": "Base hash (imported)",
 			"gitHash": "Hash in Git now",
-			"origin": "Origin",
 			"imported": "Imported",
+			"baseHashDatabase": "Base text hash",
+			"importedDatabase": "Base text from",
 			"removed": "Removed",
 			"published": "Published revision",
 			"noPublished": "None: Git is published"

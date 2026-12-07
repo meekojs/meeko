@@ -135,6 +135,12 @@
 			"missing": "El archivo ya no existe en Git.",
 			"database": "La base de datos es su única fuente: no se compara con Git."
 		},
+		"authorKind": {
+			"agent": "Agente"
+		},
+		"authorKindHelp": {
+			"agent": "Escrita por un agente de IA, no por una persona."
+		},
 		"origin": {
 			"database": "Base de datos",
 			"repository": "Repositorio"

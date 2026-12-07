@@ -135,6 +135,12 @@
 			"missing": "The file no longer exists in Git.",
 			"database": "The database is its only source: it is not compared with Git."
 		},
+		"authorKind": {
+			"agent": "Agent"
+		},
+		"authorKindHelp": {
+			"agent": "Written by an AI agent, not by a person."
+		},
 		"origin": {
 			"database": "Database",
 			"repository": "Repository"

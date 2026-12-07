@@ -1,7 +1,7 @@
 // The editing of the site's Markdown: drafts, publication and archiving of revisions, comparisons,
 // conflicts with Git and the export to `.md`. Every function takes the database and returns the
 // shapes of shared/schemas/dashboard.ts; the failures of meeko-docs-content become public codes.
-import type { Database, Queryable, Revision, RevisionRecord, SourceDetail as StoredSource } from 'meeko-docs-content/db'
+import type { Database, Queryable, Revision, RevisionAuthorKind, RevisionRecord, SourceDetail as StoredSource } from 'meeko-docs-content/db'
 
 import { ApiError } from '@meekojs/meeko/server'
 import { gitFileExists, readGitFile } from 'meeko-docs-content/content/repository'
@@ -57,6 +57,7 @@ export function revisionRow(revision: RevisionRecord, gitHash: string | null, si
 	return {
 		id: revision.id,
 		author: revision.author,
+		authorKind: revision.authorKind,
 		status: revision.status,
 		note: revision.note,
 		baseHash: revision.baseHash,
@@ -143,17 +144,20 @@ export async function readEditor(db: Queryable, sourceId: number, revisionId: nu
 	return { ...base, revision: null, start: { markdown: git ?? source.markdown ?? '', from: 'git', revisionId: null, baseHash: gitHash } }
 }
 
-/** Creates a draft, or saves one again with `revisionId`, signed by `input.author` (the user of the session). */
+/**
+ * Creates a draft, or saves one again with `revisionId`, signed by `input.author` (the user of the
+ * session). The dashboard writes people: `authorKind` is always `human`, whatever the client sent.
+ */
 export async function saveDraft(db: Database, input: SaveDraft & { readonly author: string }): Promise<RevisionDetail> {
 	const source = await editable(db, input.sourceId)
 	const gitHash = gitHashOf(source)
 	const since = await activeSince(db)
 	if (input.revisionId !== undefined) {
 		await revisionOf(db, input.sourceId, input.revisionId)
-		const saved = await updateDraft(db, input.revisionId, { markdown: input.markdown, author: input.author, note: input.note ?? null, ...(input.expectedHash ? { expectedHash: input.expectedHash } : {}) })
+		const saved = await updateDraft(db, input.revisionId, { markdown: input.markdown, author: input.author, authorKind: 'human', note: input.note ?? null, ...(input.expectedHash ? { expectedHash: input.expectedHash } : {}) })
 		return revisionDetail(saved, gitHash, since)
 	}
-	const created = await createRevision(db, { sourceId: input.sourceId, markdown: input.markdown, author: input.author, ...(input.note ? { note: input.note } : {}), ...(input.baseHash ? { baseHash: input.baseHash } : {}) })
+	const created = await createRevision(db, { sourceId: input.sourceId, markdown: input.markdown, author: input.author, authorKind: 'human', ...(input.note ? { note: input.note } : {}), ...(input.baseHash ? { baseHash: input.baseHash } : {}) })
 	return revisionDetail(created, gitHash, since)
 }
 
@@ -229,7 +233,7 @@ export async function mergeWithGit(db: Database, id: number, author: string, not
 	const found = await revisionConflict(db, id)
 	if (found.state !== 'conflict') throw new ApiError('NO_CONFLICT', 409, `Revision ${id} was written from the Git of now`)
 	if (!found.merge?.clean || found.gitHash === null) throw new ApiError('MERGE_NOT_TRIVIAL', 409, `Revision ${id} cannot be merged with Git automatically`)
-	const created = await createRevision(db, { sourceId: found.revision.sourceId, markdown: found.merge.markdown, author, note: note || `Current Git + changes of revision #${id}`, baseHash: found.gitHash })
+	const created = await createRevision(db, { sourceId: found.revision.sourceId, markdown: found.merge.markdown, author, authorKind: 'human', note: note || `Current Git + changes of revision #${id}`, baseHash: found.gitHash })
 	return revisionDetail(created, found.gitHash, await activeSince(db))
 }
 
@@ -247,8 +251,8 @@ export async function exportFile(db: Queryable, id: number): Promise<ExportedFil
  */
 export async function readPending(db: Queryable): Promise<PendingList> {
 	const active = (await listSnapshots(db)).find((snapshot) => snapshot.active) ?? null
-	const result = await db.query<{ id: string; source_id: string; title: string; path: string; locale: 'en' | 'es'; author: string; status: 'archived' | 'published'; published_at: Date; archived_at: Date | null }>(
-		`SELECT r.id, r.source_id, s.title, s.path, s.locale, r.author, r.status, r.published_at, r.archived_at
+	const result = await db.query<{ id: string; source_id: string; title: string; path: string; locale: 'en' | 'es'; author: string; author_kind: RevisionAuthorKind; status: 'archived' | 'published'; published_at: Date; archived_at: Date | null }>(
+		`SELECT r.id, r.source_id, s.title, s.path, s.locale, r.author, r.author_kind, r.status, r.published_at, r.archived_at
 		FROM docs_revisions AS r JOIN docs_sources AS s ON s.id = r.source_id
 		WHERE s.removed_at IS NULL AND (
 			(r.status = 'published' AND ($1::timestamptz IS NULL OR r.published_at > $1))
@@ -267,6 +271,7 @@ export async function readPending(db: Queryable): Promise<PendingList> {
 			path: row.path,
 			locale: row.locale,
 			author: row.author,
+			authorKind: row.author_kind,
 			change: row.status,
 			publishedAt: row.published_at.toISOString(),
 			archivedAt: row.archived_at?.toISOString() ?? null,

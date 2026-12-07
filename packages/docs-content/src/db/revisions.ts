@@ -13,11 +13,16 @@ import { getSource } from './sources'
 /** Where a revision is in its life: being written, shown by the site, or kept as history. */
 export type RevisionStatus = 'archived' | 'draft' | 'published'
 
+/** Who wrote a revision: a person (the dashboard always writes `human`) or an agent. */
+export type RevisionAuthorKind = 'agent' | 'human'
+
 /** A row of `docs_revisions`, without its Markdown. */
 export interface RevisionRecord {
 	readonly id: number
 	readonly sourceId: number
 	readonly author: string
+	/** Whether `author` is a person or an agent; only code that calls {@link createRevision} directly can write `agent`. */
+	readonly authorKind: RevisionAuthorKind
 	readonly status: RevisionStatus
 	readonly note: string | null
 	/** Hash of the source's Markdown of Git when it was written. */
@@ -41,6 +46,8 @@ export interface NewRevision {
 	readonly sourceId: number
 	readonly markdown: string
 	readonly author: string
+	/** Who writes it; `human` by default. The dashboard never takes this from its client. */
+	readonly authorKind?: RevisionAuthorKind
 	readonly note?: string
 	/**
 	 * Hash ({@link contentHash}) of the Git text the draft was written from. The last import's by
@@ -56,6 +63,8 @@ export interface DraftUpdate {
 	readonly markdown: string
 	/** Who saves it; it becomes the draft's author. */
 	readonly author: string
+	/** What `author` is; `human` by default, so a person who edits an agent's draft takes it over. */
+	readonly authorKind?: RevisionAuthorKind
 	/** The draft's note; `null` removes it, and leaving it out keeps it. */
 	readonly note?: string | null
 	/**
@@ -117,6 +126,7 @@ interface RevisionRow {
 	id: string
 	source_id: string
 	author: string
+	author_kind: RevisionAuthorKind
 	status: RevisionStatus
 	note: string | null
 	base_hash: string | null
@@ -126,13 +136,14 @@ interface RevisionRow {
 	markdown?: string
 }
 
-const columns = 'id, source_id, author, status, note, base_hash, created_at, published_at, archived_at'
+const columns = 'id, source_id, author, author_kind, status, note, base_hash, created_at, published_at, archived_at'
 
 function record(row: RevisionRow): RevisionRecord {
 	return {
 		id: Number(row.id),
 		sourceId: Number(row.source_id),
 		author: row.author,
+		authorKind: row.author_kind,
 		status: row.status,
 		note: row.note,
 		baseHash: row.base_hash,
@@ -190,10 +201,11 @@ export async function createRevision(db: Database, input: NewRevision): Promise<
 	if (input.baseHash !== undefined && !hashPattern.test(input.baseHash)) throw new RevisionError('invalid', 'The base hash must be a SHA-256 in hexadecimal')
 	const source = await editableSource(db, input.sourceId)
 	const { markdown, author } = checkedText(input, source)
-	const result = await db.query<RevisionRow>(`INSERT INTO docs_revisions (source_id, markdown, author, note, base_hash) VALUES ($1, $2, $3, $4, $5) RETURNING ${columns}, markdown`, [
+	const result = await db.query<RevisionRow>(`INSERT INTO docs_revisions (source_id, markdown, author, author_kind, note, base_hash) VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${columns}, markdown`, [
 		source.id,
 		markdown,
 		author,
+		input.authorKind ?? 'human',
 		input.note?.trim() || null,
 		source.origin === 'database' ? source.baseHash : (input.baseHash ?? source.baseHash),
 	])
@@ -216,7 +228,7 @@ export async function updateDraft(db: Database, id: number, input: DraftUpdate):
 		const source = await editableSource(client, Number(row.source_id))
 		const { markdown, author } = checkedText(input, source)
 		const note = input.note === undefined ? row.note : input.note?.trim() || null
-		const result = await client.query<RevisionRow>(`UPDATE docs_revisions SET markdown = $2, author = $3, note = $4 WHERE id = $1 RETURNING ${columns}, markdown`, [id, markdown, author, note])
+		const result = await client.query<RevisionRow>(`UPDATE docs_revisions SET markdown = $2, author = $3, author_kind = $4, note = $5 WHERE id = $1 RETURNING ${columns}, markdown`, [id, markdown, author, input.authorKind ?? 'human', note])
 		return revision(result.rows[0]!)
 	})
 }

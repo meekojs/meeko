@@ -47,7 +47,7 @@ test('the package ships 001_docs unchanged and the dashboard tables in 002', () 
 	const migrations = packageMigrations()
 	assert.deepEqual(
 		migrations.map(({ version, name }) => `${version}_${name}`),
-		['1_docs', '2_dashboard', '3_metrics', '4_moderation_versions', '5_dashboard_auth', '6_locales', '7_dashboard_session_users', '8_dashboard_session_signed_in', '9_source_origin'],
+		['1_docs', '2_dashboard', '3_metrics', '4_moderation_versions', '5_dashboard_auth', '6_locales', '7_dashboard_session_users', '8_dashboard_session_signed_in', '9_source_origin', '10_revision_author_kind'],
 	)
 	assert.match(migrations[0]!.sql, /CREATE TABLE IF NOT EXISTS docs_snapshots/)
 	for (const table of ['docs_sources', 'docs_revisions', 'docs_moderation', 'docs_announcements', 'docs_feedback', 'docs_page_views', 'docs_searches']) {
@@ -119,4 +119,10 @@ test('009 adds who owns a source, with a default that keeps every existing row w
 	const origin = packageMigrations()[8]!
 	assert.match(origin.sql, /ALTER TABLE docs_sources ADD COLUMN IF NOT EXISTS origin text NOT NULL DEFAULT 'repository' CHECK \(origin IN \('repository', 'database'\)\);/)
 	assert.doesNotMatch(origin.sql, /\b(?:DROP|TRUNCATE|DELETE\s+FROM|UPDATE\s+\w+\s+SET|ALTER\s+COLUMN)\b/i, 'the migration is additive')
+})
+
+test('010 adds who wrote a revision, with a default that keeps every existing one human', () => {
+	const kind = packageMigrations()[9]!
+	assert.match(kind.sql, /ALTER TABLE docs_revisions ADD COLUMN IF NOT EXISTS author_kind text NOT NULL DEFAULT 'human' CHECK \(author_kind IN \('human', 'agent'\)\);/)
+	assert.doesNotMatch(kind.sql, /\b(?:DROP|TRUNCATE|DELETE\s+FROM|UPDATE\s+\w+\s+SET|ALTER\s+COLUMN)\b/i, 'the migration is additive')
 })

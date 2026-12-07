@@ -1,7 +1,7 @@
 {
 	"sources": {
 		"title": "Sources",
-		"description": "Every public page of the three webs as Git imported it, in Spanish and its translations into English (docs/en), with its state against the published revisions.",
+		"description": "The documentation sources of the three webs, in Spanish and their translations into English (docs/en): some live in the database and others are imported from the repository. Each shows its state against the published revisions.",
 		"filter": "Filter sources",
 		"placeholder": "Title, path or file…",
 		"noMarkdown": "No Markdown (.meeko)",

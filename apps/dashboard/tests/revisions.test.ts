@@ -13,10 +13,12 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import * as v from 'valibot'
 
 import { readSourceDetail, readSourceRow } from '../server/dashboard/reads'
 import { archive, compare, exportFile, mergeWithGit, publish, readConflict, readEditor, readPending, revisionTask, saveDraft, textHash } from '../server/dashboard/revisions'
 import { createDashboard } from '../server/dashboard/services'
+import { saveDraftInput } from '../shared/schemas/dashboard'
 
 const app = fileURLToPath(new URL('../', import.meta.url))
 if (!process.env.DATABASE_URL && existsSync(join(app, '.env'))) process.loadEnvFile(join(app, '.env'))
@@ -92,6 +94,23 @@ describe('editing revisions', { skip: url ? false : 'DATABASE_URL is not set' },
 			revisionTask(() => readEditor(db, ids.signal, created.id, statusOf)),
 			code('REVISION_NOT_FOUND', 404),
 		)
+	})
+
+	test('the dashboard always saves human revisions: the kind is not an input and an agent draft is listed as one', async () => {
+		// A client that sends `authorKind` gets it dropped by the input schema before the handler sees it.
+		const input = v.parse(saveDraftInput, { sourceId: ids.doctor, markdown: `${doctor}\nPersona.\n`, authorKind: 'agent' })
+		assert.equal('authorKind' in input, false)
+		const saved = await revisionTask(() => saveDraft(db, { ...input, author: 'Ana' }))
+		const agent = await createRevision(db, { sourceId: ids.doctor, markdown: `${doctor}\nAgente.\n`, author: 'docs-agent', authorKind: 'agent' })
+		try {
+			assert.equal(saved.authorKind, 'human')
+			const kinds = Object.fromEntries((await readSourceDetail(db, ids.doctor)).revisions.map((revision) => [revision.id, revision.authorKind]))
+			assert.deepEqual([kinds[saved.id], kinds[agent.id]], ['human', 'agent'])
+			const taken = await revisionTask(() => saveDraft(db, { sourceId: ids.doctor, revisionId: agent.id, markdown: `${doctor}\nRevisada.\n`, author: 'Ana' }))
+			assert.equal(taken.authorKind, 'human', 'a person who saves an agent draft takes it over')
+		} finally {
+			await db.query('DELETE FROM docs_revisions WHERE id = ANY($1::bigint[])', [[saved.id, agent.id]])
+		}
 	})
 
 	test('publish, compare, pending until a snapshot, export and archive', async () => {

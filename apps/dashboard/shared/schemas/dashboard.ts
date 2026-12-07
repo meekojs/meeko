@@ -142,10 +142,13 @@ export const overviewSchema = v.object({
 })
 
 export const revisionStatusSchema = v.picklist(['draft', 'published', 'archived'])
+/** Who wrote a revision. Output only: no input schema takes it, the dashboard always writes `human`. */
+export const authorKindSchema = v.picklist(['human', 'agent'])
 
 export const revisionSchema = v.object({
 	id: v.number(),
 	author: v.string(),
+	authorKind: authorKindSchema,
 	status: revisionStatusSchema,
 	note: v.nullable(v.string()),
 	baseHash: v.nullable(v.string()),
@@ -357,6 +360,7 @@ export const pendingRevisionSchema = v.object({
 	path: v.string(),
 	locale: localeSchema,
 	author: v.string(),
+	authorKind: authorKindSchema,
 	change: v.picklist(['published', 'archived']),
 	publishedAt: date,
 	archivedAt: v.nullable(date),

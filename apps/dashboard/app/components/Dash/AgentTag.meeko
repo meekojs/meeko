@@ -1,0 +1,22 @@
+<script lang="ts">
+	import type { RevisionRow } from '../../../shared/schemas/dashboard'
+
+	// A discreet mark next to the author of a revision that an agent wrote; a person's has none.
+	const props = defineProps<{ kind: RevisionRow['authorKind'] }>()
+
+	const { t } = useI18n()
+</script>
+
+<template>
+	<span
+		if:when="props.kind === 'agent'"
+		bind:title="t('labels.authorKindHelp.agent')"
+	>
+		<UIBadge
+			variant="outline"
+			color="neutral"
+		>
+			{t('labels.authorKind.agent')}
+		</UIBadge>
+	</span>
+</template>

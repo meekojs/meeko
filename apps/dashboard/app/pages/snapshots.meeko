@@ -250,6 +250,7 @@
 							<span class="dash-soft">
 								<code>{revision.path}</code>
 								· {pendingChange(revision)}
+								<DashAgentTag bind:kind="revision.authorKind" />
 							</span>
 						</li>
 					</ul>

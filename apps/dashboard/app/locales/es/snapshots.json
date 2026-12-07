@@ -1,12 +1,12 @@
 {
 	"snapshots": {
 		"title": "Snapshots",
-		"description": "El site sirve un único snapshot activo, con la documentación en español y en inglés. Importa las fuentes desde Git, publica uno nuevo con las revisiones publicadas o vuelve a uno anterior.",
+		"description": "El site sirve un único snapshot activo, con la documentación en español y en inglés. Importa las fuentes del repositorio, publica uno nuevo con las revisiones publicadas o vuelve a uno anterior.",
 		"actions": "Acciones",
 		"actionsHint": "Se ejecutan en un proceso aparte, de una en una.",
 		"import": "Importar desde Git",
 		"publish": "Publicar snapshot…",
-		"hint": "Importar actualiza las fuentes y sus traducciones (docs/en) con los archivos del repositorio y nunca toca las revisiones. Publicar renderiza toda la documentación en los dos idiomas y activa el resultado en el site.",
+		"hint": "Importar actualiza sólo las fuentes que siguen siendo del repositorio (README, CHANGELOG y las páginas de UI e i18n) con sus archivos; no toca las fuentes de la base de datos ni las revisiones. Publicar renderiza toda la documentación en los dos idiomas y activa el resultado en el site.",
 		"cannotStart": "No se pudo iniciar el trabajo",
 		"conflict": "Otro cambio se publicó mientras tanto",
 		"retry": "Volver a publicar",
@@ -59,7 +59,7 @@
 		},
 		"publishModal": {
 			"title": "Publicar un snapshot",
-			"text": "Renderiza las guías, la referencia y las páginas en español y en inglés con las revisiones publicadas sobre Git, y lo activa en el site.",
+			"text": "Renderiza las guías, la referencia y las páginas en español y en inglés con las revisiones publicadas sobre el texto base de cada fuente, y lo activa en el site.",
 			"noteHint": "Opcional. Qué cambia en esta publicación.",
 			"failed": "No se pudo iniciar",
 			"submit": "Publicar y activar"
