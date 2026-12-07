@@ -1,4 +1,5 @@
 import type { UIThemeProps } from '../../types/theme'
+import type { ModalDismissReason } from '../Modal/types'
 import type { drawerTheme } from './theme'
 
 /**
@@ -56,6 +57,15 @@ export type UIDrawerProps = UIThemeProps<
 		readonly closeLabel?: string
 		/** Cómo se cierra el panel; `"any"` por defecto. */
 		readonly closedBy?: UIDrawerClosedBy
+		/**
+		 * Se consulta antes de cerrar el panel con Escape, un clic fuera o el botón de cierre; si devuelve `false` (o una
+		 * promesa que resuelve `false`) el panel sigue abierto. Recibe el motivo (`escape`, `backdrop` o `button`; nunca
+		 * `native`). Cambiar `model` desde fuera, seguir un enlace con `closeOnNavigate` o un cierre nativo no pasan por aquí.
+		 *
+		 * @since 1.16.0
+		 * @example `<UIDrawer model="open" title="Filtros" bind:beforeDismiss="() => !dirty.value">…</UIDrawer>`
+		 */
+		readonly beforeDismiss?: (reason: ModalDismissReason) => boolean | Promise<boolean>
 		/** Seguir un enlace del panel lo cierra; `true` por defecto. */
 		readonly closeOnNavigate?: boolean
 		/**

@@ -38,13 +38,22 @@
 		}
 	}
 
+	let controller: ReturnType<typeof mountModalDialog> | undefined
+
+	/** What the user asks for (the button): `beforeDismiss` is asked first. */
+	function request(reason: ModalDismissReason) {
+		if (controller) void controller.request(reason)
+		else dismiss(reason)
+	}
+
 	onMounted(() => {
 		if (!dialog.value) return
-		const controller = mountModalDialog(dialog.value, open, props, dismiss)
+		controller = mountModalDialog(dialog.value, open, props, dismiss)
 		const unregister = registerExit?.(controller.close)
 		return () => {
 			unregister?.()
-			controller.dispose()
+			controller?.dispose()
+			controller = undefined
 		}
 	})
 </script>
@@ -78,7 +87,7 @@
 				type="button"
 				bind:class="classes.value.close({ class: theme.ui.close })"
 				bind:aria-label="props.closeLabel ?? text.close"
-				on:click="() => dismiss('button')"
+				on:click="() => request('button')"
 			>
 				<svg
 					width="20"

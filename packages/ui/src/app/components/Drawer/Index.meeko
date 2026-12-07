@@ -36,13 +36,15 @@
 		else dialog.value?.close()
 	}
 
+	let controller: ReturnType<typeof mountModalDialog> | undefined
+
 	function onCloseClick(event: MouseEvent): void {
 		// The native `command="close"` would close it at once, without its exit.
 		event.preventDefault()
-		close()
+		// `beforeDismiss` is asked first; without the model the dialog was opened natively and there is none to ask.
+		if (open.value && controller) void controller.request('button')
+		else close()
 	}
-
-	let controller: ReturnType<typeof mountModalDialog> | undefined
 
 	function onDialogClick(event: MouseEvent): void {
 		if (!props.closeOnNavigate || !followsLink(event)) return
@@ -68,6 +70,9 @@
 			},
 			get closeOnBackdrop() {
 				return props.closedBy === 'any'
+			},
+			get beforeDismiss() {
+				return props.beforeDismiss
 			},
 		}
 		controller = mountModalDialog(dialog.value, open, options, () => (open.value = false))

@@ -5,6 +5,7 @@ import type { ThemeVariants } from '../../utils/theme'
 
 import { focusRing } from '../../theme/base/focus'
 import { defineTheme } from '../../utils/theme'
+import { modalScrollLock } from '../Modal/theme'
 
 /**
  * Where it slides from: off its edge while closed and as it opens, in its place once open. The edge is
@@ -19,18 +20,12 @@ const slide = [
 ]
 
 /**
- * While it is open the page does not scroll, until its exit ends: changing the overflow of the root inside
- * a View Transition crashes WebKit 27.2. With the width of the gutter of the scrollbar measured
- * (utils/scrollbar-gutter), the gutter goes back to the viewport and the root takes that width as padding on
- * its side, so the page does not move and the panel and its ::backdrop reach the edge of the window. Without
- * it, as before the hydration, the gutter stays, and only the background of the root reaches it: the root
- * takes the color of what touches it, and the body covers the screen so that the overlay does not darken
- * the root twice.
+ * While it is open the page does not scroll (`modalScrollLock`, shared with <UIModal>). Where the gutter stays, as
+ * before the hydration, only the background of the root reaches it: the root takes the color of what touches it, and
+ * the body covers the screen so that the overlay does not darken the root twice.
  */
 const root = [
-	'[:root:has(&:is([open],[data-meeko-ui-modal-state=closing]))]:overflow-hidden [:root:has(&:is([open],[data-meeko-ui-modal-state=closing]))]:[scrollbar-gutter:stable]',
-	'[:root[data-meeko-ui-scrollbar-gutter]:has(&:is([open],[data-meeko-ui-modal-state=closing]))]:[scrollbar-gutter:auto]',
-	'[:root[data-meeko-ui-scrollbar-gutter=right]:has(&:is([open],[data-meeko-ui-modal-state=closing]))]:pr-(--ui-scrollbar-gutter) [:root[data-meeko-ui-scrollbar-gutter=left]:has(&:is([open],[data-meeko-ui-modal-state=closing]))]:pl-(--ui-scrollbar-gutter)',
+	...modalScrollLock,
 	'[:root:has(&:modal)]:transition-[background-color] [:root:has(&:modal)]:duration-(--ui-duration-slow) [:root:has(&:modal)]:ease-linear motion-reduce:[:root:has(&:modal)]:transition-none motion-reduce:[:root:has(&:modal)]:duration-0',
 	'[:root:has(&:modal)_body]:[min-block-size:100dvh]',
 ]

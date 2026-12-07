@@ -9,10 +9,13 @@ import { withViewTransition } from './view-transition'
 export interface ModalDialogOptions {
 	closeOnEscape?: boolean
 	closeOnBackdrop?: boolean
+	/** Consulted before a dismissal by Escape, the backdrop or the button; `false` keeps the dialog open. */
+	beforeDismiss?: ((reason: ModalDismissReason) => boolean | Promise<boolean>) | undefined
 }
 
 const orderAttribute = 'data-meeko-ui-modal-order'
-const topAttribute = 'data-meeko-ui-modal-top'
+/** On the dialog that is above the others: the one that paints the backdrop. */
+export const modalTopAttribute = 'data-meeko-ui-modal-top'
 const stateAttribute = 'data-meeko-ui-modal-state'
 
 function orderedDialogs(document: Document): HTMLDialogElement[] {
@@ -26,7 +29,7 @@ function syncBackdrop(document: Document): void {
 	const top = active.at(-1)
 	for (const dialog of dialogs) {
 		const depth = Math.max(0, Math.min(2, active.length - 1 - active.indexOf(dialog)))
-		dialog.toggleAttribute(topAttribute, dialog === top)
+		dialog.toggleAttribute(modalTopAttribute, dialog === top)
 		dialog.toggleAttribute('data-meeko-ui-modal-behind', dialog.open && dialog !== top)
 		dialog.style.setProperty('--ui-modal-depth', String(depth))
 	}
@@ -34,7 +37,7 @@ function syncBackdrop(document: Document): void {
 
 function releaseBackdrop(element: HTMLDialogElement): void {
 	element.removeAttribute(orderAttribute)
-	element.removeAttribute(topAttribute)
+	element.removeAttribute(modalTopAttribute)
 	element.removeAttribute('data-meeko-ui-modal-behind')
 	element.style.removeProperty('--ui-modal-depth')
 	syncBackdrop(element.ownerDocument)
@@ -45,8 +48,12 @@ function releaseBackdrop(element: HTMLDialogElement): void {
  * `closedby` el cierre con Esc o clic fuera y `Modal/theme.ts` la entrada con `@starting-style`; aquí quedan el modelo, la salida
  * con View Transition, el motivo de `dismiss`, el clic fuera donde `closedby` no llega y el fondo apilado.
  */
-export function mountModalDialog(element: HTMLDialogElement, open: Signal<boolean>, options: ModalDialogOptions, dismiss: (reason: ModalDismissReason) => void): { close(): Promise<void>; closeNow(): void; dispose(): void } {
+export function mountModalDialog(element: HTMLDialogElement, open: Signal<boolean>, options: ModalDialogOptions, dismiss: (reason: ModalDismissReason) => void): { close(): Promise<void>; closeNow(): void; request(reason: ModalDismissReason): void | Promise<void>; dispose(): void } {
 	let pointerOutside = false
+	let asking = false
+	/** The reason of a close that the browser does not let `cancel` prevent, and what had the focus: see `close`. */
+	let forced: ModalDismissReason | undefined
+	let focused: Element | null = null
 	let closing: Promise<void> | undefined
 	let version = 0
 	function closeElement() {
@@ -81,6 +88,39 @@ export function mountModalDialog(element: HTMLDialogElement, open: Signal<boolea
 		const rect = element.getBoundingClientRect()
 		return event.target === element && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)
 	}
+	function openElement() {
+		// Guardar el orden en el DOM también conserva la pila tras recargas del helper por HMR.
+		const order = Math.max(0, ...orderedDialogs(element.ownerDocument).map((dialog) => Number(dialog.getAttribute(orderAttribute)))) + 1
+		element.setAttribute(orderAttribute, String(order))
+		try {
+			element.showModal()
+		} catch (error) {
+			releaseBackdrop(element)
+			throw error
+		}
+		syncBackdrop(element.ownerDocument)
+	}
+	/**
+	 * A dismissal that the user asked for: `options.beforeDismiss` decides first, and `false` keeps the dialog open
+	 * (`vetoed` runs then). The model closing it and the native close are not asked. An asynchronous answer is awaited,
+	 * and until it arrives a second request is ignored instead of asking again.
+	 */
+	const request = (reason: ModalDismissReason, vetoed?: () => void): void | Promise<void> => {
+		const ask = options.beforeDismiss
+		if (!ask) return dismiss(reason)
+		if (asking) return
+		const answer = ask(reason)
+		if (typeof (answer as Promise<boolean> | undefined)?.then !== 'function') return answer === false ? vetoed?.() : dismiss(reason)
+		asking = true
+		return (answer as Promise<boolean>)
+			.then((allowed) => {
+				if (allowed === false) vetoed?.()
+				else if (open.value) dismiss(reason)
+			})
+			.finally(() => {
+				asking = false
+			})
+	}
 	// `closedby` no distingue Esc de un clic fuera: el motivo sale del último `pointerdown`.
 	const cancel = (event: Event) => {
 		// Opened without the model, by a `commandfor` of the application: there is no model to close it with.
@@ -88,20 +128,35 @@ export function mountModalDialog(element: HTMLDialogElement, open: Signal<boolea
 		event.preventDefault()
 		const reason = pointerOutside ? 'backdrop' : 'escape'
 		pointerOutside = false
-		if (!closing && (reason === 'backdrop' ? options.closeOnBackdrop : options.closeOnEscape) !== false) dismiss(reason)
+		forced = undefined
+		if (closing || (reason === 'backdrop' ? options.closeOnBackdrop : options.closeOnEscape) === false) return
+		// Without a recent user activation (a second Escape), the browser closes the dialog whatever the event says:
+		// `close` asks then, and opens it again if the answer is no.
+		if (!event.cancelable && options.beforeDismiss) {
+			forced = reason
+			focused = element.ownerDocument.activeElement
+		} else void request(reason)
 	}
 	const close = () => {
 		// Ignora un evento close encolado si el diálogo ya volvió a abrirse, y el de su propia salida.
 		if (element.open || closing) return
 		releaseBackdrop(element)
-		if (open.value) dismiss('native')
+		if (!open.value) return
+		const reason = forced
+		forced = undefined
+		if (reason === undefined) return dismiss('native')
+		void request(reason, () => {
+			if (!open.value || element.open) return
+			openElement()
+			if (focused && element.contains(focused)) (focused as HTMLElement).focus?.()
+		})
 	}
 	const pointerdown = (event: PointerEvent) => {
 		pointerOutside = outside(event)
 	}
 	// El clic fuera sin `closedby="any"`: un navegador sin `closedby` o un modal que sólo admite ese cierre.
 	const click = (event: MouseEvent) => {
-		if (!closing && open.value && pointerOutside && outside(event) && options.closeOnBackdrop !== false) dismiss('backdrop')
+		if (!closing && open.value && pointerOutside && outside(event) && options.closeOnBackdrop !== false) void request('backdrop')
 		pointerOutside = false
 	}
 	element.addEventListener('cancel', cancel)
@@ -115,16 +170,7 @@ export function mountModalDialog(element: HTMLDialogElement, open: Signal<boolea
 			element.removeAttribute(stateAttribute)
 		}
 		if (open.value && !element.open) {
-			// Guardar el orden en el DOM también conserva la pila tras recargas del helper por HMR.
-			const order = Math.max(0, ...orderedDialogs(element.ownerDocument).map((dialog) => Number(dialog.getAttribute(orderAttribute)))) + 1
-			element.setAttribute(orderAttribute, String(order))
-			try {
-				element.showModal()
-			} catch (error) {
-				releaseBackdrop(element)
-				throw error
-			}
-			syncBackdrop(element.ownerDocument)
+			openElement()
 		} else if (!open.value && element.open) {
 			void exit()
 		}
@@ -139,6 +185,7 @@ export function mountModalDialog(element: HTMLDialogElement, open: Signal<boolea
 	return {
 		close: exit,
 		closeNow,
+		request,
 		dispose() {
 			stop()
 			element.removeEventListener('cancel', cancel)

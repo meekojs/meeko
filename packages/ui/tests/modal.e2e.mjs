@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { startDevServer } from '../../../scripts/test-support/dev-server.ts'
 import { launchBrowser } from './helpers/browser.mjs'
 import { prepareDemo } from './helpers/demo.mjs'
+import { createNativeApp } from './helpers/native-app.mjs'
 
 const demo = fileURLToPath(new URL('../../../apps/ui/', import.meta.url))
 const output = fileURLToPath(new URL('../.meeko/', import.meta.url))
@@ -187,4 +188,142 @@ test('modals hydrate, stack, settle, restore focus and work on mobile', { timeou
 	await trigger.click()
 	await page.locator('dialog[open]').waitFor()
 	assert.deepEqual(failures, [], 'no hydration or browser errors')
+})
+
+const route = "import { definePage } from '@meekojs/meeko/framework'\nexport const route = definePage({ render: 'prerender' })\n"
+
+/** A long page with one dialog of each kind and a veto that the test controls through `globalThis.__dialogs`. */
+const dialogsPage = `<script lang="ts">
+	import { onMounted, signal } from '@meekojs/meeko'
+
+	const modal = signal(false)
+	const drawer = signal(false)
+	const palette = signal(false)
+	const asked = signal<string[]>([])
+	const dismissed = signal<string[]>([])
+	const control = { allow: false, delay: 0, closeModal: () => (modal.value = false) }
+	const decide = (reason: string) => {
+		asked.value = [...asked.value, reason]
+		return control.delay ? new Promise<boolean>((done) => setTimeout(() => done(control.allow), control.delay)) : control.allow
+	}
+	onMounted(() => {
+		;(globalThis as Record<string, unknown>).__dialogs = control
+	})
+</script>
+
+<template>
+	<main style="padding: 24px; height: 4000px;">
+		<button id="open-modal" type="button" on:click="() => (modal.value = true)">Modal</button>
+		<button id="open-drawer" type="button" on:click="() => (drawer.value = true)">Cajón</button>
+		<button id="open-palette" type="button" on:click="() => (palette.value = true)">Paleta</button>
+		<UIModal model="modal" title="Formulario" bind:beforeDismiss="decide" on:dismiss="(reason) => (dismissed.value = [...dismissed.value, reason])"><input id="field" aria-label="Campo" /></UIModal>
+		<UIDrawer model="drawer" title="Panel" bind:beforeDismiss="decide"><p>Contenido</p></UIDrawer>
+		<UICommandPalette model="palette" bind:trigger="false" bind:shortcut="false" label="Acciones" bind:results="['Copiar']" status="ready" />
+		<p id="out">{asked.value.join()}|{dismissed.value.join()}</p>
+	</main>
+</template>
+`
+
+async function openDialogsPage(context, options) {
+	const { origin } = await createNativeApp(context, { 'app/pages/dialogs.meeko': dialogsPage, 'app/pages/dialogs.route.ts': route })
+	const browser = await launchBrowser(options)
+	context.after(() => browser.close())
+	const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+	await page.goto(`${origin}/dialogs`, { waitUntil: 'networkidle' })
+	await page.waitForFunction(() => globalThis.performance.getEntriesByName('meeko-hydration').length > 0 && globalThis.__dialogs)
+	return page
+}
+
+const noDialogs = (page) => page.waitForFunction(() => globalThis.document.querySelectorAll('dialog[open]').length === 0)
+
+test('an open dialog keeps the page from scrolling, without moving it sideways', { timeout: 300_000 }, async (context) => {
+	// Classic scrollbars: the headless default hides them, and then there is no gutter whose jump to measure.
+	const page = await openDialogsPage(context, { ignoreDefaultArgs: ['--hide-scrollbars'] })
+	const contentRight = () => page.locator('main').evaluate((element) => Math.round(element.getBoundingClientRect().right))
+	const scrollY = () => page.evaluate(() => globalThis.scrollY)
+	const before = await contentRight()
+	for (const [name, opener] of [
+		['modal', '#open-modal'],
+		['drawer', '#open-drawer'],
+		['palette', '#open-palette'],
+	]) {
+		await page.locator(opener).click()
+		await page.locator('dialog[open]').waitFor()
+		await page.waitForTimeout(400)
+		await page.mouse.move(6, 400)
+		await page.mouse.wheel(0, 600)
+		await page.waitForTimeout(200)
+		assert.equal(await scrollY(), 0, `the wheel does not scroll the page behind the ${name}`)
+		assert.equal(await contentRight(), before, `the page does not move sideways while the ${name} is open`)
+		await page.evaluate(() => (globalThis.__dialogs.allow = true))
+		await page.keyboard.press('Escape')
+		// The lock stays until the exit ends.
+		await page.waitForFunction(() => globalThis.document.querySelectorAll('dialog[open], dialog[data-meeko-ui-modal-state]').length === 0)
+		await page.mouse.wheel(0, 300)
+		await page.waitForFunction(() => globalThis.scrollY > 0)
+		assert.equal(await contentRight(), before, `the page is where it was after the ${name} closes`)
+		await page.evaluate(() => globalThis.scrollTo(0, 0))
+	}
+})
+
+test('beforeDismiss keeps a modal or a drawer open for Escape, the backdrop and the close button, and only for them', { timeout: 300_000 }, async (context) => {
+	const page = await openDialogsPage(context)
+	const state = async () => {
+		const [asked, dismissed] = (await page.locator('#out').textContent()).split('|')
+		return { asked: asked ? asked.split(',') : [], dismissed: dismissed ? dismissed.split(',') : [] }
+	}
+	const allow = (allow, delay = 0) => page.evaluate((control) => Object.assign(globalThis.__dialogs, control), { allow, delay })
+	const open = async (opener) => {
+		await page.locator(opener).click()
+		await page.locator('dialog[open]').waitFor()
+		await page.waitForTimeout(400)
+	}
+	await open('#open-modal')
+	await page.keyboard.press('Escape')
+	await page.mouse.click(8, 8)
+	await page.getByRole('button', { name: 'Cerrar modal', exact: true }).click()
+	await page.waitForTimeout(150)
+	assert.deepEqual(await state(), { asked: ['escape', 'backdrop', 'button'], dismissed: [] }, 'each way asks, and a vetoed close emits nothing')
+	assert.equal(await page.locator('dialog[open]').count(), 1, 'the veto keeps it open')
+	// Escape again with no click in between: the browser closes the dialog whatever the event says, and it opens again.
+	await page.keyboard.press('Escape')
+	await page.keyboard.press('Escape')
+	await page.waitForTimeout(250)
+	assert.equal(await page.locator('dialog[open]').count(), 1, 'a second Escape without a user activation does not skip the veto')
+	assert.equal((await state()).dismissed.length, 0)
+	// An asynchronous veto: the dialog waits for it, and a second request meanwhile does not ask again.
+	await allow(true, 80)
+	await page.keyboard.press('Escape')
+	await page.keyboard.press('Escape')
+	await page.waitForFunction(() => globalThis.document.querySelector('#out').textContent.endsWith('|escape'))
+	await noDialogs(page)
+	assert.deepEqual((await state()).dismissed, ['escape'])
+	// A close by the consumer is not asked.
+	await allow(false)
+	await open('#open-modal')
+	const before = (await state()).asked.length
+	await page.evaluate(() => globalThis.__dialogs.closeModal())
+	await noDialogs(page)
+	assert.equal((await state()).asked.length, before, 'open = false is not vetoed')
+	// The drawer asks too, with the same three ways.
+	await open('#open-drawer')
+	await page.keyboard.press('Escape')
+	await page.getByRole('button', { name: 'Cerrar panel', exact: true }).click()
+	await page.waitForTimeout(150)
+	assert.deepEqual((await state()).asked.slice(before), ['escape', 'button'])
+	assert.equal(await page.locator('dialog[open]').count(), 1)
+	await allow(true)
+	await page.keyboard.press('Escape')
+	await noDialogs(page)
+})
+
+test('the rows of a command palette are not Tab stops: the focus stays in the field and goes on to the close button', { timeout: 300_000 }, async (context) => {
+	const page = await openDialogsPage(context)
+	await page.locator('#open-palette').click()
+	await page.getByRole('option', { name: 'Copiar', exact: true }).waitFor()
+	await page.waitForTimeout(400)
+	assert.equal(await page.getByRole('option').evaluateAll((rows) => rows.every((row) => row.tabIndex === -1)), true)
+	assert.equal(await page.evaluate(() => globalThis.document.activeElement?.getAttribute('role')), 'combobox')
+	await page.keyboard.press('Tab')
+	assert.equal(await page.evaluate(() => globalThis.document.activeElement?.getAttribute('aria-label')), 'Cerrar la búsqueda')
 })
