@@ -82,5 +82,13 @@
 	"ui": {
 		"es": "Clases adicionales de cada slot: `base`, `frame`, `yAxis`, `xAxis`, `tick`, `plot`, `svg`, `grid`, `baseline`, `band`, `bar`, `area`, `line`, `marker`, `cursor`, `slice`, `tooltip`, `tooltipTitle`, `tooltipRow`, `swatch`, `legend`, `legendItem`, `table`.",
 		"en": "Additional classes of each slot: `base`, `frame`, `yAxis`, `xAxis`, `tick`, `plot`, `svg`, `grid`, `baseline`, `band`, `bar`, `area`, `line`, `marker`, `cursor`, `slice`, `tooltip`, `tooltipTitle`, `tooltipRow`, `swatch`, `legend`, `legendItem`, `table`."
+	},
+	"emptyText": {
+		"es": "Texto visible cuando no hay valores que dibujar, en lugar de los ejes; por defecto, el mensaje `chart.noData`. El snippet `empty` lo sustituye por contenido propio.",
+		"en": "Text shown when there are no values to draw, instead of the axes; by default, the `chart.noData` message. The `empty` snippet replaces it with your own content."
+	},
+	"loading": {
+		"es": "Carga los datos: dibuja un esqueleto de la altura del área, sin ejes, leyenda ni tabla, y marca el gráfico con `aria-busy`. Cargar no es estar vacío: con `loading` no se muestra el texto de «sin datos». Respeta `prefers-reduced-motion`.",
+		"en": "Loads the data: draws a skeleton the height of the area, without axes, legend or table, and marks the chart with `aria-busy`. Loading is not being empty: with `loading` the “no data” text is not shown. Respects `prefers-reduced-motion`."
 	}
 }

@@ -203,6 +203,11 @@ Lo que un componente hace igual que los demás. Una regla nueva se escribe aquí
 - **Un aviso da tiempo a leerlo.** El plazo de `UIToast` se detiene con el puntero encima, con el foco dentro y con la pestaña oculta; con acciones o `color="danger"` es de 10 s. Por encima de cinco avisos se retira el más antiguo que no sea persistente.
 - **El teclado respeta la escritura.** Una tecla pulsada durante una composición IME (`event.isComposing`) no elige ni cierra nada. Las flechas horizontales se invierten en RTL.
 - **Lo que se repite solo, se detiene solo.** Una petición automática que no trajo nada (el historial de `UIMessageScroller`) no se repite hasta que el lector vuelve a pedirla. Un temporizador compartido (la hora relativa de `UIMessage`) es uno para toda la página y se para con la pestaña oculta.
+- **Un diálogo empieza en su contenido.** Al abrir `UIModal` o `UIDrawer` el foco cae en el primer control del cuerpo o en el que lleve `autofocus`; el botón de cerrar es el último del orden de tabulación. Con `pointer: coarse` un campo de texto no recibe el foco solo.
+- **Lo que hace el botón derecho lo hace una pulsación larga.** `UIContextMenu` abre a los 500 ms de un toque quieto. Lo que se ve al pasar el puntero se mantiene al tocar (`UIChart`).
+- **Lo que toca un borde de la pantalla respeta `env(safe-area-inset-*)`,** con el espacio de siempre como mínimo: `max(var(--ui-space-4), env(safe-area-inset-bottom))`. Las alturas ligadas a la ventana usan `dvh`.
+- **Una fila que desborda lo enseña.** `ui-scroll-fade-x` (`scrollFadeX` en las recetas) difumina el lado con contenido oculto, sin JavaScript, y el elemento actual se lleva a la vista con `revealCurrentOnChange`.
+- **Un enlace que abre otra pestaña lo dice** a los lectores de pantalla con `textLink.external`, salvo que lleve su propio `aria-label`.
 - **Lo que abre una pantalla estrecha se cierra al ensancharla.** El menú de `UIHeader` y el cajón de `UISidebar` usan `closeWhenWide`.
 
 ## Tokens de componente
@@ -227,6 +232,8 @@ Un componente con algo propio que personalizar lo lee de una familia `--ui-<comp
 | `--ui-questionnaire-*`       | `Questionnaire`: `gap` entre el progreso, la pregunta y los botones.                                                                            |
 | `--ui-hover-card-*`          | `HoverCard`: `width` y los retrasos de apertura y de cierre (`open-delay`, `close-delay`).                                                      |
 | `--ui-input-otp-*`           | `InputOTP`: `caret-duration`, lo que tarda en parpadear el cursor de la casilla activa.                                                         |
+| `--ui-skeleton-*`            | `Skeleton`: `circle-size` y `rect-height`, el lado de `shape="circle"` y el alto de `shape="rect"`.                                             |
+| `--ui-scroll-fade-size`      | El ancho del difuminado de una fila que desborda (`ui-scroll-fade-x`).                                                                          |
 | `--ui-kbd-*`                 | `Kbd`: `min-width`, el ancho mínimo de una tecla.                                                                                               |
 | `--ui-spinner-size-*`        | `Spinner`: `sm`, `md` y `lg`.                                                                                                                   |
 | `--ui-item-media-*`          | `Item`: `size-sm` y `-md`, el lado del medio (icono, avatar o imagen).                                                                          |

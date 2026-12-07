@@ -30,5 +30,13 @@
 	"atributos": {
 		"es": "Los demás atributos, como `lang` o `dir`, llegan a la raíz.",
 		"en": "The other attributes, such as `lang` or `dir`, reach the root."
+	},
+	"indeterminate": {
+		"es": "Estado mixto: ni marcada ni desmarcada, con una raya. Pone la propiedad `indeterminate` del `<input>` (que ningún atributo expresa) y `aria-checked=\"mixed\"`, que ya viene en el HTML del servidor. Pulsar la casilla lo resuelve como el control nativo: la marca o la desmarca y el estado mixto desaparece, hasta que la prop vuelva a ponerlo.",
+		"en": "Mixed state: neither checked nor unchecked, with a dash. It sets the `indeterminate` property of the `<input>` (which no attribute expresses) and `aria-checked=\"mixed\"`, which already comes in the HTML from the server. Clicking the checkbox resolves it like the native control: it checks or unchecks it and the mixed state goes away, until the prop sets it again."
+	},
+	"hideLabel": {
+		"es": "Oculta el texto de `label` sin quitarlo: sigue siendo el nombre accesible del control (con el patrón `sr-only`), como en una casilla de una fila de tabla. La `description`, si hay, se sigue viendo.",
+		"en": "Hides the text of `label` without removing it: it is still the accessible name of the control (with the `sr-only` pattern), as in a checkbox in a table row. The `description`, if any, is still visible."
 	}
 }
