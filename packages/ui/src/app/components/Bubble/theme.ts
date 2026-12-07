@@ -40,7 +40,7 @@ export const bubbleTheme = defineTheme({
 		base: [
 			'meeko-ui-component relative box-border w-fit max-w-[min(100%,var(--ui-bubble-max-width))] min-w-0',
 			'rounded-2xl border-(length:--ui-border-width) border-solid border-transparent px-3.5 py-2',
-			'font-sans text-md leading-normal wrap-anywhere text-ui-foreground',
+			'font-sans text-md leading-normal wrap-anywhere',
 		],
 		/** The message. A <UIProse> inside it loses the margins of its first and last block. */
 		content: 'min-w-0 [&>.meeko-ui-prose>:first-child]:mt-0 [&>.meeko-ui-prose>:last-child]:mb-0',
@@ -50,12 +50,14 @@ export const bubbleTheme = defineTheme({
 		reactions: 'absolute top-full z-10 flex -translate-y-1/2 flex-wrap gap-1',
 	},
 	variants: {
+		// The text of a bubble without paint is the one of the context. A painted one takes it from its `ui-paint-*`: with
+		// `text-ui-foreground` on the root, a utility, the text would keep the color of the surface around the bubble.
 		variant: {
-			default: { base: 'border-ui-border bg-ui-panel' },
+			default: { base: 'border-ui-border bg-ui-panel text-ui-foreground' },
 			primary: painted('solid', 'tone-primary'),
 			soft: painted('soft', 'tone-neutral'),
-			outline: { base: 'border-ui-border-strong bg-transparent' },
-			ghost: { base: 'bg-transparent px-0' },
+			outline: { base: 'border-ui-border-strong bg-transparent text-ui-foreground' },
+			ghost: { base: 'bg-transparent px-0 text-ui-foreground' },
 			danger: painted('soft', 'tone-danger', 'border-tone-7'),
 		},
 		/** The side of the author: its lower corner is the tail of the bubble, squared. */

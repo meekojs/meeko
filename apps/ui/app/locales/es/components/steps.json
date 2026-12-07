@@ -1,0 +1,68 @@
+{
+	"steps": {
+		"title": "Steps",
+		"description": "Pasos de un proceso, como lista numerada, línea de tiempo o lista de fases.",
+		"intro": "Una lista ordenada de pasos: un asistente de alta, el proceso de un pedido, los hitos de un proyecto o las fases de un servicio. Muestra qué pasos están completados, cuál es el actual y cuáles faltan. Para los pasos de una tarea que se ejecuta, con su estado en vivo y detalle plegable, usa <trace>Trace</trace>; para el avance de una sola tarea, <progress>Progress</progress>.",
+		"usage": {
+			"title": "Uso",
+			"text": "<code>items</code> son los pasos, en orden, y <code>current</code> el índice (desde 0) del actual: los anteriores quedan completados, con una marca, y los siguientes pendientes. El componente no guarda la posición: la mantienes tú y la lista se actualiza. Desde <code>md</code> la lista numerada es horizontal; en pantallas estrechas pasa a columna.",
+			"label": "Alta de una cuenta",
+			"previous": "Anterior",
+			"next": "Siguiente"
+		},
+		"appearance": {
+			"title": "Variante, tamaño y color",
+			"intro": "<code>variant</code> es <code>numbered</code> (un indicador con el número, por defecto), <code>dots</code> (un punto), <code>timeline</code> o <code>list</code>. <code>orientation</code> (<code>horizontal</code> desde <code>md</code>, por defecto, o <code>vertical</code>) sólo cambia <code>numbered</code> y <code>dots</code>: las otras dos son siempre verticales. <code>size</code> es <code>sm</code> o <code>md</code> y <code>color</code> es el tono de los pasos completados y del actual (<code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>, <code>warning</code>, <code>danger</code> o <code>auto</code>). Es la receta <code>stepsTheme</code> de <code>@meekojs/ui/theme</code> (el color de cada estado, <code>stepsStatusTheme</code>), y <code>ui</code> añade clases a sus slots <code>base</code>, <code>item</code>, <code>connector</code>, <code>indicator</code>, <code>icon</code>, <code>dot</code>, <code>numeral</code>, <code>content</code>, <code>date</code>, <code>title</code>, <code>description</code> y <code>aside</code>."
+		},
+		"icons": {
+			"title": "Iconos",
+			"text": "Un paso con <code>icon</code> lo muestra en su indicador en lugar del número, en <code>numbered</code> y <code>timeline</code> (<code>dots</code> no lleva iconos). Como en el resto de UI, es el nombre de un icono del paquete (<code>person</code>, <code>globe</code>…) o el trazo <code>d</code> de un <code>&lt;path&gt;</code> en una rejilla de 16 por 16. Un paso completado muestra siempre la marca.",
+			"label": "Pasos con icono"
+		},
+		"status": {
+			"title": "Estado de cada paso",
+			"text": "Un paso con <code>status</code> (<code>complete</code>, <code>current</code> o <code>upcoming</code>) ignora <code>current</code>: sirve para un proceso que no es lineal, con pasos completados salteados.",
+			"label": "Pasos con estado propio"
+		},
+		"timeline": {
+			"title": "Línea de tiempo",
+			"text": "<code>variant=\"timeline\"</code> es siempre vertical y muestra la <code>date</code> de cada paso sobre su título: hitos de un proyecto, un historial. Un paso sin <code>icon</code> lleva un punto.",
+			"label": "Hitos del proyecto"
+		},
+		"list": {
+			"title": "Lista de proceso",
+			"text": "<code>variant=\"list\"</code> es la lista de las fases de un servicio: sin indicadores ni conectores, con un numeral grande en la primera columna, el título y la descripción en la segunda y, desde <code>sm</code>, el snippet <code>aside</code> en la tercera, con las filas separadas por una línea. <code>aside</code> recibe el paso y su posición, y también sirve en las demás variantes, al final de cada paso.",
+			"label": "Fases del servicio",
+			"phase": "Fase {number}"
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Es un <code>ol</code>, porque el orden importa: nómbralo con <code>aria-label</code> o <code>aria-labelledby</code>. El estado de cada paso es también texto, oculto tras su título («Cuenta, Completado»), no sólo color o un icono; un paso pendiente no dice nada y el actual lleva <code>aria-current=\"step\"</code>. Los indicadores, los números y los conectores son decorativos. Los textos del estado están en <code>steps</code> de <code>ui.messages</code>. Los demás atributos llegan al <code>ol</code>."
+		},
+		"demo": {
+			"account": "Cuenta",
+			"accountText": "Datos básicos",
+			"team": "Equipo",
+			"teamText": "Invita a tus compañeros",
+			"billing": "Facturación",
+			"billingText": "Plan y pago",
+			"launch": "Lanzamiento",
+			"launchText": "Todo listo",
+			"web": "Web",
+			"kickoff": "Arranque",
+			"kickoffText": "Alcance y equipo.",
+			"januaryDate": "15 de enero",
+			"beta": "Beta",
+			"betaText": "Primeros clientes.",
+			"marchDate": "12 de marzo",
+			"release": "Lanzamiento",
+			"juneDate": "3 de junio",
+			"discovery": "Descubrimiento",
+			"discoveryText": "Entendemos el problema, a las personas que lo tienen y lo que ya existe.",
+			"build": "Construcción",
+			"buildText": "Entregamos por iteraciones cortas, con algo que probar en cada una.",
+			"support": "Acompañamiento",
+			"supportText": "Seguimos después del lanzamiento: soporte, mejoras y medición."
+		}
+	}
+}

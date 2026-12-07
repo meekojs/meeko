@@ -1,0 +1,55 @@
+{
+	"fieldGroup": {
+		"title": "FieldGroup",
+		"description": "Un grupo de campos de formulario, con leyenda, columnas y fila final.",
+		"intro": "Reúne los campos de un formulario, cada uno envuelto en <field>UIField</field>, y les da separación, una o dos columnas y una fila final de acciones. Con leyenda la raíz es un <code>fieldset</code> que nombra el grupo; sin ella, un <code>div</code> de maquetación. No pinta ninguna superficie: la caja la pone la <card>UICard</card> o el panel que lo contiene. No sabe nada de los controles de dentro, así que funciona igual con <code>useForm</code>.",
+		"usage": {
+			"title": "Uso",
+			"text": "<code>legend</code> y <code>description</code> son la cabecera; los campos son el contenido por defecto, y el snippet <code>footer</code> es la fila de acciones del final. Con <code>columns=\"2\"</code> los campos se reparten en dos columnas desde el breakpoint <code>sm</code>; un campo que deba ocupar las dos lleva <code>class=\"sm:col-span-2\"</code>.",
+			"legend": "Datos de contacto",
+			"description": "Los campos marcados con asterisco son obligatorios.",
+			"name": "Nombre",
+			"email": "Correo",
+			"emailError": "Escribe un correo válido.",
+			"topic": "Tema",
+			"choose": "Elige una opción",
+			"option": "Opción {number}",
+			"message": "Mensaje",
+			"note": "Responderemos en un día laborable.",
+			"submit": "Enviar"
+		},
+		"legend": {
+			"title": "Leyenda",
+			"text": "Un grupo sin leyenda es un <code>div</code>. Con <code>legend</code> es un <code>fieldset</code> con su <code>legend</code>, y el snippet <code>legend</code> la sustituye por contenido propio. <code>hideLegend</code> la oculta a la vista pero no a los lectores de pantalla, para un grupo que se entiende por su aspecto y necesita igualmente un nombre. <code>gap</code> (<code>sm</code>, <code>md</code> o <code>lg</code>) cambia la separación.",
+			"hidden": "Datos de acceso",
+			"rich": "Datos del equipo",
+			"badge": "Nuevo",
+			"label": "Nombre"
+		},
+		"rows": {
+			"title": "Filas de ajustes",
+			"text": "Con <code>divided</code> cada hijo es una fila separada de la siguiente por una línea, y el grupo llega a los bordes de la <card>UICard</card> que lo contiene, anulando su relleno. Úsalo como cuerpo de una card con relleno, con filas de <switch>UISwitch</switch> o de <code>UIField</code>, normalmente sin leyenda.",
+			"notifications": "Notificaciones",
+			"notificationsText": "Un aviso en cada comentario nuevo.",
+			"digest": "Resumen semanal",
+			"digestText": "Un correo con la actividad de la semana."
+		},
+		"disabled": {
+			"title": "Desactivar el grupo",
+			"text": "Con <code>disabled</code> la raíz es un <code>fieldset disabled</code>, con o sin leyenda, y el navegador desactiva todos los controles nativos de dentro: no hace falta pasar <code>disabled</code> a cada uno. Sirve para un formulario que se está enviando.",
+			"lock": "Bloquear el grupo",
+			"legend": "Datos de envío",
+			"first": "Primer campo",
+			"second": "Segundo campo"
+		},
+		"useForm": {
+			"title": "Con useForm",
+			"text": "El grupo no cambia cómo se enlaza cada campo: <code>bind:field</code> va en <code>UIField</code> y en el control, como siempre. Para bloquear el grupo mientras se envía, pásale <code>bind:disabled=\"form.pending.value\"</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Un grupo con leyenda es un <code>fieldset</code>, y su <code>legend</code> es su nombre accesible: un lector de pantalla lo anuncia al entrar en el grupo. <code>description</code> se enlaza con <code>aria-describedby</code>. Sin leyenda el grupo es un <code>div</code> sin rol ni nombre: no lo uses para campos que forman un conjunto con significado propio, como una pregunta con varias respuestas; para eso, dale una leyenda (aunque sea con <code>hideLegend</code>) o usa <code>UIRadioGroup</code>."
+		},
+		"types": "Los tipos <code>UIFieldGroupProps</code> y <code>FieldGroupSnippets</code> se exportan desde <code>@meekojs/ui/runtime</code> y la receta <code>fieldGroupTheme</code>, desde <code>@meekojs/ui/theme</code>. Su <code>class</code>, sus slots y la separación por aplicación están en <code>ui.defaults.fieldGroup</code>."
+	}
+}

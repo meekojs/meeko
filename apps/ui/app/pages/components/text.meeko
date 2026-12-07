@@ -1,0 +1,155 @@
+<script lang="ts">
+	import { textEnglishExamples, textExamples } from '../../utils/examples/text'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? textEnglishExamples : textExamples
+	const related = [
+		{ href: '/components/text-link', label: 'TextLink' },
+		{ href: '/components/code', label: 'Code' },
+		{ href: '/components/prose', label: 'Prose' },
+	] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UIText"
+		bind:title="t('text.title')"
+		bind:description="t('text.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText key="text.intro" />
+		</p>
+		<h2 id="usage">{t('text.usage.title')}</h2>
+		<DocsPreview layout="stack">
+			<UIText
+				as="h3"
+				size="heading-sm"
+				weight="semibold"
+			>
+				{t('text.usage.heading')}
+			</UIText>
+			<UIText
+				as="p"
+				color="muted"
+			>
+				{t('text.usage.body')}
+			</UIText>
+		</DocsPreview>
+		<DocsCode bind:code="code.text" />
+		<h2 id="sizes">{t('text.sizes.title')}</h2>
+		<p>
+			<DocsText key="text.sizes.intro" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIText
+				as="p"
+				size="xs"
+			>
+				{t('text.sizes.xs')}
+			</UIText>
+			<UIText
+				as="p"
+				size="md"
+			>
+				{t('text.sizes.md')}
+			</UIText>
+			<UIText
+				as="p"
+				size="lg"
+			>
+				{t('text.sizes.lg')}
+			</UIText>
+			<UIText
+				as="p"
+				size="lead"
+			>
+				{t('text.sizes.lead')}
+			</UIText>
+			<UIText
+				as="p"
+				size="heading-md"
+				weight="semibold"
+			>
+				{t('text.sizes.heading')}
+			</UIText>
+		</DocsPreview>
+		<DocsCode bind:code="code.sizes" />
+		<h2 id="tokens">{t('text.tokens.title')}</h2>
+		<p>
+			<DocsText key="text.tokens.intro" />
+		</p>
+		<DocsCode
+			lang="css"
+			bind:code="code.tokens"
+		/>
+		<h2 id="color">{t('text.color.title')}</h2>
+		<p>
+			<DocsText key="text.color.intro" />
+		</p>
+		<DocsPreview>
+			<UIText color="default">default</UIText>
+			<UIText color="muted">muted</UIText>
+			<UIText color="auto">auto</UIText>
+			<UIText color="success">success</UIText>
+			<UIText color="warning">warning</UIText>
+			<UIText color="danger">danger</UIText>
+		</DocsPreview>
+		<DocsCode bind:code="code.color" />
+		<h2 id="semantics">{t('text.semantics.title')}</h2>
+		<p>
+			<DocsText key="text.semantics.intro" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIText
+				as="h3"
+				size="heading-sm"
+			>
+				{t('text.semantics.heading')}
+			</UIText>
+			<UIText
+				as="label"
+				size="sm"
+				weight="medium"
+			>
+				{t('text.semantics.label')}
+			</UIText>
+			<UIText
+				as="time"
+				datetime="2026-12-06"
+				color="muted"
+			>
+				{t('text.semantics.date')}
+			</UIText>
+		</DocsPreview>
+		<DocsCode bind:code="code.semantics" />
+		<h2 id="lines">{t('text.lines.title')}</h2>
+		<p>
+			<DocsText key="text.lines.intro" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIText
+				as="p"
+				size="heading-sm"
+				wrap="balance"
+				class="max-w-80"
+			>
+				{t('text.lines.heading')}
+			</UIText>
+			<UIText
+				as="p"
+				class="max-w-48"
+				truncate
+			>
+				{t('text.lines.file')}
+			</UIText>
+		</DocsPreview>
+		<DocsCode bind:code="code.lines" />
+		<h2 id="accessibility">{t('text.a11y.title')}</h2>
+		<p>
+			<DocsText key="text.a11y.text" />
+		</p>
+	</ComponentPage>
+</template>

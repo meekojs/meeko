@@ -22,6 +22,12 @@ test('a bubble paints with its variant and squares the corner of the author', { 
 	assert.ok(classesOf(bubbleTheme({ align: 'start' }).base()).includes('rounded-es-sm'))
 })
 
+test('a painted bubble takes its text from its paint, not from the surface around it', () => {
+	// `text-ui-foreground` is a utility: on the root of a painted bubble it wins over the color of `ui-paint-*`.
+	for (const variant of ['primary', 'soft', 'danger']) assert.ok(!classesOf(bubbleTheme({ variant }).base()).includes('text-ui-foreground'), variant)
+	for (const variant of ['default', 'outline', 'ghost']) assert.ok(classesOf(bubbleTheme({ variant }).base()).includes('text-ui-foreground'), variant)
+})
+
 test('a bubble hangs its reactions from the lower border and leaves room for them', { timeout: 30_000 }, async (context) => {
 	const html = await renderComponent(context, 'Bubble', '<Component>Hola<snippet name="reactions"><span data-chip="1">+1</span></snippet></Component>')
 	assert.match(html, /^<div[^>]*class="[^"]*\bmb-3\b/)

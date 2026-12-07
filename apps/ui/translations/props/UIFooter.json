@@ -23,6 +23,10 @@
 		"es": "Ancho máximo del contenido, como en `<UIContainer>`; `\"2xl\"` por defecto, el de `<UIPage>`.",
 		"en": "Maximum width of the content, as in `<UIContainer>`; `\"2xl\"` by default, the one of `<UIPage>`."
 	},
+	"gutter": {
+		"es": "Margen lateral del contenido, como en `<UIContainer>`; `\"md\"` por defecto. `\"none\"` deja el margen a las clases de `ui.inner`.",
+		"en": "Side margin of the content, as in `<UIContainer>`; `\"md\"` by default. `\"none\"` leaves the margin to the classes of `ui.inner`."
+	},
 	"class": {
 		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
 		"en": "Additional classes of the root element; the same as `ui.base`."

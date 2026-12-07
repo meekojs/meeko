@@ -1,0 +1,55 @@
+{
+	"fieldGroup": {
+		"title": "FieldGroup",
+		"description": "A group of form fields, with a legend, columns and a final row.",
+		"intro": "It gathers the fields of a form, each one wrapped in <field>UIField</field>, and gives them spacing, one or two columns and a final row of actions. With a legend the root is a <code>fieldset</code> that names the group; without one, a <code>div</code> that only lays out. It paints no surface of its own: the box is the one of the <card>UICard</card> or the panel that contains it. It knows nothing about the controls inside, so it works the same with <code>useForm</code>.",
+		"usage": {
+			"title": "Usage",
+			"text": "<code>legend</code> and <code>description</code> are the header; the fields are the default content, and the <code>footer</code> snippet is the row of actions at the end. With <code>columns=\"2\"</code> the fields are split into two columns from the <code>sm</code> breakpoint; a field that must take both carries <code>class=\"sm:col-span-2\"</code>.",
+			"legend": "Contact details",
+			"description": "The fields marked with an asterisk are required.",
+			"name": "Name",
+			"email": "Email",
+			"emailError": "Enter a valid email.",
+			"topic": "Topic",
+			"choose": "Choose an option",
+			"option": "Option {number}",
+			"message": "Message",
+			"note": "We will answer within one business day.",
+			"submit": "Send"
+		},
+		"legend": {
+			"title": "Legend",
+			"text": "A group without a legend is a <code>div</code>. With <code>legend</code> it is a <code>fieldset</code> with its <code>legend</code>, and the <code>legend</code> snippet replaces it with content of your own. <code>hideLegend</code> hides it from sight but not from screen readers, for a group that is understood by its looks and still needs a name. <code>gap</code> (<code>sm</code>, <code>md</code> or <code>lg</code>) changes the spacing.",
+			"hidden": "Sign-in details",
+			"rich": "Team details",
+			"badge": "New",
+			"label": "Name"
+		},
+		"rows": {
+			"title": "Rows of settings",
+			"text": "With <code>divided</code> each child is a row separated from the next by a line, and the group reaches the edges of the <card>UICard</card> that contains it, cancelling its padding. Use it as the body of a card with padding, with rows of <switch>UISwitch</switch> or <code>UIField</code>, usually without a legend.",
+			"notifications": "Notifications",
+			"notificationsText": "A notice on every new comment.",
+			"digest": "Weekly digest",
+			"digestText": "An email with the activity of the week."
+		},
+		"disabled": {
+			"title": "Disabling the group",
+			"text": "With <code>disabled</code> the root is a <code>fieldset disabled</code>, with or without a legend, and the browser disables every native control inside: there is no need to pass <code>disabled</code> to each one. It is useful for a form that is being submitted.",
+			"lock": "Lock the group",
+			"legend": "Shipping details",
+			"first": "First field",
+			"second": "Second field"
+		},
+		"useForm": {
+			"title": "With useForm",
+			"text": "The group does not change how each field is bound: <code>bind:field</code> goes on <code>UIField</code> and on the control, as always. To lock the group while it is submitting, give it <code>bind:disabled=\"form.pending.value\"</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "A group with a legend is a <code>fieldset</code>, and its <code>legend</code> is its accessible name: a screen reader announces it when entering the group. <code>description</code> is linked with <code>aria-describedby</code>. Without a legend the group is a <code>div</code> with no role or name: do not use it for fields that form a set with a meaning of its own, such as a question with several answers; for that, give it a legend (even with <code>hideLegend</code>) or use <code>UIRadioGroup</code>."
+		},
+		"types": "The types <code>UIFieldGroupProps</code> and <code>FieldGroupSnippets</code> are exported from <code>@meekojs/ui/runtime</code> and the recipe <code>fieldGroupTheme</code>, from <code>@meekojs/ui/theme</code>. Its <code>class</code>, its slots and the spacing per application are in <code>ui.defaults.fieldGroup</code>."
+	}
+}

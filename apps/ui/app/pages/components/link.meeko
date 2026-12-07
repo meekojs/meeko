@@ -6,6 +6,7 @@
 	const locale = i18n.locale === 'en' ? 'en' : 'es'
 	const code = locale === 'en' ? linkEnglishExamples : linkExamples
 	const related = [
+		{ href: '/components/text-link', label: 'TextLink' },
 		{ href: '/components/link-card', label: 'LinkCard' },
 		{ href: '/components/button', label: 'Button' },
 		{ href: '/components/breadcrumb', label: 'Breadcrumb' },

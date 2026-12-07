@@ -10,6 +10,9 @@ const footerLink = [
 	focusRing,
 ]
 
+/** A link of the footer that carries its main action (`strong`): the weight of the title of its column. */
+export const footerStrongLink = 'font-medium'
+
 /** The look of <UIFooter>: about, columns of links and a legal row, in one column below a tablet. */
 export const footerTheme = defineTheme({
 	slots: {
@@ -27,13 +30,19 @@ export const footerTheme = defineTheme({
 		actions: 'flex flex-wrap items-center gap-2',
 		groups: 'grid grid-cols-[repeat(auto-fit,minmax(var(--ui-table-column-min),1fr))] gap-8',
 		title: 'mx-0 mt-0 mb-3 font-medium text-ui-foreground',
+		// The text of a column, between its title and its links.
+		groupDescription: 'mx-0 mt-0 mb-3 max-w-(--ui-prose-measure)',
 		list: 'm-0 grid list-none gap-2 p-0',
 		link: footerLink,
+		// The icon after the text of a link, as tall as its text and on its baseline.
+		icon: 'ms-1 inline-flex align-(--ui-icon-text-align)',
 		// Alone, the legal row needs no line above it.
 		legal: [
 			'col-span-full flex flex-wrap items-center justify-between gap-x-6 gap-y-3 text-sm/[inherit]',
 			'[border-top:var(--ui-border-width)_solid_var(--ui-border)] pt-5 only:[border-top:0] only:pt-0',
 		],
+		// What the `legal` snippet writes; a flex-1 here spreads it over the row.
+		legalText: '',
 		legalNav: 'flex flex-wrap gap-x-4 gap-y-2',
 	},
 })

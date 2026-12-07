@@ -1,0 +1,110 @@
+<script lang="ts">
+	import { sectionHeaderEnglishExamples, sectionHeaderExamples } from '../../utils/examples/section-header'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? sectionHeaderEnglishExamples : sectionHeaderExamples
+
+	const related = [
+		{ href: '/components/page-header', label: 'PageHeader' },
+		{ href: '/components/item', label: 'Item' },
+		{ href: '/components/card', label: 'Card' },
+	] as const
+
+	const sizes = ['sm', 'md', 'lg', 'xl'] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UISectionHeader"
+		bind:title="t('sectionHeader.title')"
+		bind:description="t('sectionHeader.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="sectionHeader.intro"
+				bind:links="{ pageHeader: '/components/page-header' }"
+			/>
+		</p>
+		<h2 id="usage">{t('sectionHeader.usage.title')}</h2>
+		<p>
+			<DocsText key="sectionHeader.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UISectionHeader
+				bind:headingLevel="3"
+				bind:eyebrow="t('sectionHeader.demo.eyebrow')"
+				bind:title="t('sectionHeader.demo.title')"
+				bind:description="t('sectionHeader.demo.description')"
+			>
+				<snippet name="actions">
+					<UIButton color="primary">{t('sectionHeader.demo.primary')}</UIButton>
+					<UIButton variant="outline">{t('sectionHeader.demo.secondary')}</UIButton>
+				</snippet>
+			</UISectionHeader>
+		</DocsPreview>
+		<DocsCode bind:code="code.usage" />
+		<h2 id="size">{t('sectionHeader.size.title')}</h2>
+		<p>
+			<DocsText key="sectionHeader.size.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UISectionHeader
+				each:of="sizes"
+				each:as="size"
+				each:key="size"
+				bind:headingLevel="3"
+				bind:size="size"
+				bind:title="t('sectionHeader.demo.sizeTitle', { size })"
+				bind:description="t('sectionHeader.demo.sizeDescription')"
+			/>
+		</DocsPreview>
+		<h2 id="layout">{t('sectionHeader.layout.title')}</h2>
+		<p>
+			<DocsText key="sectionHeader.layout.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UISectionHeader
+				layout="split"
+				size="lg"
+				bind:headingLevel="3"
+				bind:title="t('sectionHeader.demo.splitTitle')"
+				bind:description="t('sectionHeader.demo.description')"
+			>
+				<snippet name="actions">
+					<UIButton variant="outline">{t('sectionHeader.demo.secondary')}</UIButton>
+				</snippet>
+			</UISectionHeader>
+			<UISectionHeader
+				layout="inline"
+				size="sm"
+				bind:headingLevel="3"
+				bind:title="t('sectionHeader.demo.inlineTitle')"
+			>
+				<snippet name="meta">
+					<UIBadge>3</UIBadge>
+				</snippet>
+				<snippet name="actions">
+					<UIButton size="sm">{t('sectionHeader.demo.add')}</UIButton>
+				</snippet>
+			</UISectionHeader>
+			<UISectionHeader
+				align="center"
+				bind:headingLevel="3"
+				bind:eyebrow="t('sectionHeader.demo.eyebrow')"
+				bind:title="t('sectionHeader.demo.centerTitle')"
+				bind:description="t('sectionHeader.demo.description')"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.layout" />
+		<h2 id="accessibility">{t('sectionHeader.a11y.title')}</h2>
+		<p>
+			<DocsText key="sectionHeader.a11y.text" />
+		</p>
+		<p>
+			<DocsText key="sectionHeader.types" />
+		</p>
+	</ComponentPage>
+</template>

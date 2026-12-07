@@ -1,0 +1,66 @@
+{
+	"href": {
+		"es": "URL de destino: otra web, un ancla de la página, un `mailto:` o un `tel:`.",
+		"en": "Destination URL: another site, an anchor of the page, a `mailto:` or a `tel:`."
+	},
+	"external": {
+		"es": "Abre el destino en una pestaña nueva (`target=\"_blank\"` y `rel=\"noopener noreferrer\"`), con un icono tras el texto y un aviso para lectores de pantalla (`externalLabel`). Por defecto, `true` si `href` empieza por `http://` o `https://`; `bind:external=\"false\"` abre en la misma pestaña un dominio propio.",
+		"en": "Opens the destination in a new tab (`target=\"_blank\"` and `rel=\"noopener noreferrer\"`), with an icon after the text and a notice for screen readers (`externalLabel`). By default, `true` if `href` starts with `http://` or `https://`; `bind:external=\"false\"` opens a domain of your own in the same tab."
+	},
+	"to": {
+		"es": "Ruta de la aplicación a la que navega con `<MeekoLink>`, tipada con las rutas del proyecto; sin `to`, `href`.",
+		"en": "Route of the application it navigates to with `<MeekoLink>`, typed with the routes of the project; without `to`, `href`."
+	},
+	"params": {
+		"es": "Parámetros de la ruta dinámica (`/users/[id]`); obligatorios cuando los tiene.",
+		"en": "Params of the dynamic route (`/users/[id]`); required when it has them."
+	},
+	"search": {
+		"es": "Parámetros de búsqueda de la ruta (`?tab=actividad`), tipados con los que declara.",
+		"en": "Search params of the route (`?tab=activity`), typed with the ones it declares."
+	},
+	"resolve": {
+		"es": "Si el `href` pasa por los resolvedores de enlaces de la aplicación, como el prefijo de idioma de `@meekojs/i18n`. `true` por defecto; `bind:resolve=\"false\"` deja el `href` de la ruta tal cual, como `<MeekoLink bind:resolve=\"false\">`.",
+		"en": "Whether the `href` goes through the link resolvers of the application, such as the language prefix of `@meekojs/i18n`. `true` by default; `bind:resolve=\"false\"` leaves the `href` of the route as it is, as in `<MeekoLink bind:resolve=\"false\">`."
+	},
+	"match": {
+		"es": "Cuándo el enlace es el de la página actual (`aria-current`), como en `<MeekoLink>`: `\"exact\"` (por defecto), sólo en su ruta, o `\"prefix\"`, también en las rutas que cuelgan de ella.",
+		"en": "When the link is the one of the current page (`aria-current`), as in `<MeekoLink>`: `\"exact\"` (the default), only on its route, or `\"prefix\"`, also on the routes below it."
+	},
+	"target": {
+		"es": "Dónde se abre el enlace. Con `\"_blank\"` y sin `rel`, añade `rel=\"noopener noreferrer\"`.",
+		"en": "Where the link opens. With `\"_blank\"` and no `rel`, it adds `rel=\"noopener noreferrer\"`."
+	},
+	"rel": {
+		"es": "Relación con el destino; gana sobre el valor por defecto de `target=\"_blank\"`.",
+		"en": "Relationship with the destination; wins over the default value of `target=\"_blank\"`."
+	},
+	"download": {
+		"es": "Descarga el destino, con el nombre de archivo indicado o el del servidor con `true`.",
+		"en": "Downloads the destination, with the given file name or the server's with `true`."
+	},
+	"color": {
+		"es": "Color: `auto` (el acento de la superficie, por defecto), `default` (el texto del contexto), `muted` (el texto atenuado, que pasa al del contexto bajo el puntero), `inherit` (el del texto que lo rodea) o el paso 11 de un tono (`primary`, `secondary`, `success`, `info`, `warning` o `danger`).",
+		"en": "Color: `auto` (the accent of the surface, the default), `default` (the text of the context), `muted` (the muted text, which turns into the text of the context under the pointer), `inherit` (the one of the text around it) or the step 11 of a tone (`primary`, `secondary`, `success`, `info`, `warning` or `danger`)."
+	},
+	"underline": {
+		"es": "Cuándo se subraya: `always` (por defecto), `hover` (bajo el puntero) o `none`.",
+		"en": "When it is underlined: `always` (the default), `hover` (under the pointer) or `none`."
+	},
+	"size": {
+		"es": "Tamaño: `inherit` (el del texto que lo rodea, por defecto) o un paso de la escala, `xs`, `sm`, `md` o `lg`.",
+		"en": "Size: `inherit` (the one of the text around it, the default) or a step of the scale, `xs`, `sm`, `md` or `lg`."
+	},
+	"weight": {
+		"es": "Peso: `inherit` (el del texto que lo rodea, por defecto), `medium` o `semibold`.",
+		"en": "Weight: `inherit` (the one of the text around it, the default), `medium` or `semibold`."
+	},
+	"externalLabel": {
+		"es": "Aviso para lectores de pantalla de un enlace externo, tras el texto; por defecto, el de `ui.messages` (`textLink.external`).",
+		"en": "Notice for screen readers of an external link, after the text; by default, the one of `ui.messages` (`textLink.external`)."
+	},
+	"class": {
+		"es": "Clases adicionales de la raíz, fusionadas con Tailwind Merge; equivale a `ui.base`.",
+		"en": "Additional classes of the root, merged with Tailwind Merge; the same as `ui.base`."
+	}
+}

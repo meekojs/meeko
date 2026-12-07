@@ -1,0 +1,42 @@
+{
+	"title": {
+		"es": "Texto del encabezado.",
+		"en": "Text of the heading."
+	},
+	"eyebrow": {
+		"es": "Antetítulo breve sobre el título. El snippet `eyebrow` lo sustituye.",
+		"en": "Short eyebrow above the title. The `eyebrow` snippet replaces it."
+	},
+	"description": {
+		"es": "Texto de apoyo bajo el título, en texto atenuado y con la medida de lectura. El snippet `description` lo sustituye.",
+		"en": "Supporting text under the title, in muted text and with the reading measure. The `description` snippet replaces it."
+	},
+	"headingId": {
+		"es": "`id` del título, para nombrar la sección con `aria-labelledby`.",
+		"en": "`id` of the title, to name the section with `aria-labelledby`."
+	},
+	"headingLevel": {
+		"es": "Nivel del encabezado, de `1` a `6`; `2` por defecto. Usa `1` sólo en una página sin `<UIPageHeader>`, como la portada de una web, y no saltes niveles: una subsección de un `2` es un `3`.",
+		"en": "Level of the heading, from `1` to `6`; `2` by default. Use `1` only on a page without `<UIPageHeader>`, such as the cover of a website, and do not skip levels: a subsection of a `2` is a `3`."
+	},
+	"size": {
+		"es": "Escala del título, que fija también el ritmo del bloque: `sm` (una subsección), `md`, `lg`, `xl` o `display` (una portada); `\"md\"` por defecto.",
+		"en": "Scale of the title, which also sets the rhythm of the block: `sm` (a subsection), `md`, `lg`, `xl` or `display` (a cover); `\"md\"` by default."
+	},
+	"layout": {
+		"es": "Disposición: `stacked`, en columna; `split`, el título a la izquierda y la descripción, los metadatos y las acciones a la derecha desde `lg`, o `inline`, el texto a la izquierda y las acciones a la derecha desde `sm`; `\"stacked\"` por defecto.",
+		"en": "Layout: `stacked`, in a column; `split`, the title on the left and the description, the metadata and the actions on the right from `lg`, or `inline`, the text on the left and the actions on the right from `sm`; `\"stacked\"` by default."
+	},
+	"align": {
+		"es": "Alineación en `stacked`: `start` o `center`; `\"start\"` por defecto.",
+		"en": "Alignment in `stacked`: `start` or `center`; `\"start\"` by default."
+	},
+	"as": {
+		"es": "Elemento de la raíz: `div` o `header`, cuando encabeza un `<article>` o una `<section>`; `\"div\"` por defecto.",
+		"en": "Element of the root: `div` or `header`, when it heads an `<article>` or a `<section>`; `\"div\"` by default."
+	},
+	"class": {
+		"es": "Clases adicionales de la raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root; the same as `ui.base`."
+	}
+}

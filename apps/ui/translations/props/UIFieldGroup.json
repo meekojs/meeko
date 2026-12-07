@@ -1,0 +1,38 @@
+{
+	"legend": {
+		"es": "Título del grupo; convierte la raíz en un `<fieldset>` con su `<legend>`. El snippet `legend` lo sustituye.",
+		"en": "Title of the group; it makes the root a `<fieldset>` with its `<legend>`. The `legend` snippet replaces it."
+	},
+	"description": {
+		"es": "Texto de ayuda bajo la leyenda; en un `<fieldset>` se enlaza con `aria-describedby`.",
+		"en": "Help text under the legend; in a `<fieldset>` it is linked with `aria-describedby`."
+	},
+	"hideLegend": {
+		"es": "Oculta visualmente la leyenda; sigue nombrando el grupo para las tecnologías de apoyo.",
+		"en": "Visually hides the legend; it still names the group for assistive technologies."
+	},
+	"columns": {
+		"es": "Columnas de la rejilla de campos desde `sm`: `1` o `2`; un hijo ocupa las dos con `sm:col-span-2`. `\"1\"` por defecto.",
+		"en": "Columns of the grid of fields from `sm`: `1` or `2`; a child takes both with `sm:col-span-2`. `\"1\"` by default."
+	},
+	"gap": {
+		"es": "Separación entre la cabecera, los campos y el pie: `sm`, `md` o `lg`; `\"md\"` por defecto.",
+		"en": "Space between the header, the fields and the footer: `sm`, `md` or `lg`; `\"md\"` by default."
+	},
+	"divided": {
+		"es": "Filas de ajustes: el grupo anula el relleno del cuerpo de la `<UICard>` que lo contiene para llegar a sus bordes, y cada hijo pasa a ser una fila con ese mismo relleno (`--card-padding`) y una línea entre filas. Úsalo como cuerpo de una card con relleno (no `padding=\"none\"`), normalmente con la leyenda oculta o sin ella.",
+		"en": "Rows of settings: the group cancels the padding of the body of the `<UICard>` that contains it to reach its edges, and each child becomes a row with that same padding (`--card-padding`) and a line between rows. Use it as the body of a card with padding (not `padding=\"none\"`), usually with the legend hidden or without one."
+	},
+	"disabled": {
+		"es": "Desactiva todos los controles del grupo: la raíz pasa a ser un `<fieldset disabled>`, con o sin leyenda.",
+		"en": "Disables every control of the group: the root becomes a `<fieldset disabled>`, with or without a legend."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `base`, `legend`, `description`, `items`, `footer`.",
+		"en": "Additional classes of each slot: `base`, `legend`, `description`, `items`, `footer`."
+	}
+}

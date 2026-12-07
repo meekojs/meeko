@@ -1,0 +1,39 @@
+{
+	"textLink": {
+		"title": "TextLink",
+		"description": "A text link, inside a paragraph or on its own.",
+		"intro": "A text link: inside a paragraph or on its own, without the box of a control. It is the link of <prose>UIProse</prose>, the accent of the surface and underlined, and its props adjust it. For a link with the look of a button there is <link>UILink</link>.",
+		"usage": {
+			"title": "Usage",
+			"before": "Start with the",
+			"link": "installation guide",
+			"after": "and come back here.",
+			"standalone": "Customization"
+		},
+		"appearance": {
+			"title": "Color and underline",
+			"intro": "<code>color</code> is <code>auto</code> (the accent of the surface, the default), <code>default</code> (the text of the context), <code>muted</code> (the muted text, which turns into the text of the context under the pointer), <code>inherit</code> (the one of the text around it) or the step 11 of a tone. <code>underline</code> is <code>always</code> (the default), <code>hover</code> or <code>none</code>. <code>size</code> and <code>weight</code> inherit those of the text unless you set them.",
+			"before": "Read the",
+			"link": "policy",
+			"after": "first."
+		},
+		"icons": {
+			"title": "Icons",
+			"intro": "The <code>start</code> and <code>end</code> snippets put decorative content before and after the text, with the size of the letters and sitting on its line: a <code>UIIcon</code> or any mark. The link is still an inline element, so it breaks with the paragraph.",
+			"next": "See UILink",
+			"back": "All components"
+		},
+		"external": {
+			"title": "External links",
+			"intro": "An <code>href</code> that starts with <code>http://</code> or <code>https://</code> opens in a new tab (<code>target=\"_blank\"</code> and <code>rel=\"noopener noreferrer\"</code>), with an icon after the text and the notice “(opens in a new tab)” for screen readers. <code>bind:external=\"false\"</code> opens a domain of your own in the same tab, and <code>external</code> opens any destination in another one. The notice comes from <code>ui.messages</code> (<code>textLink.external</code>) or from <code>externalLabel</code>."
+		},
+		"defaults": {
+			"title": "By default in the whole application",
+			"intro": "<code>ui.defaults.textLink</code> takes <code>class</code>, <code>ui</code> (with the <code>base</code>, <code>start</code>, <code>end</code> and <code>icon</code> slots), <code>color</code> and <code>underline</code>; the prop of each instance wins. It is the <code>textLinkTheme</code> recipe of <code>@meekojs/ui/theme</code>, which also gives the look of a text link to an element of your own."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "It is a real <code>a</code>, with <code>to</code> or with <code>href</code>: it keeps the middle click, opening in another tab and the keyboard focus, with the focus ring of the context. Inside a text, the default underline tells it apart without relying on color; remove it only where the context makes clear that it is a link, as in a menu or a footer. The icons of <code>start</code> and <code>end</code> are decorative: the name of the link is its text."
+		}
+	}
+}
