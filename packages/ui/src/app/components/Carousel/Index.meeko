@@ -16,7 +16,7 @@
 	import * as IconButton from '../IconButton/Index.meeko'
 	import { carouselTheme } from './theme'
 
-	const { items, label, labelledBy, orientation, perView, loop, indicators, buttons = true, ui: ownUi, class: ownClass, ...rest } = defineProps<UICarouselProps<Item>>()
+	const { items, by, label, labelledBy, orientation, perView, loop, indicators, buttons = true, ui: ownUi, class: ownClass, ...rest } = defineProps<UICarouselProps<Item>>()
 
 	const theme = uiTheme('carousel', () => ({ class: ownClass, ui: ownUi }))
 
@@ -42,7 +42,13 @@
 	const controls = computed(() => carouselControls(state.value, loop === true))
 	const navigable = computed(() => !ready.value || controls.value.visible)
 	const hidden = computed(() => (ready.value ? undefined : 'invisible'))
-	const entries = computed(() => (items ?? []).map((item, index) => ({ item, index })))
+	/** The key of a slide: its position unless `by` names a property (`id`, say) or gives a function; a missing property falls back to the position. */
+	const keyOf = (item: Item, index: number): string => {
+		if (typeof by === 'function') return String(by(item, index))
+		const key = by === undefined ? undefined : (item as Record<string, unknown> | null | undefined)?.[by]
+		return key === undefined || key === null ? String(index) : String(key)
+	}
+	const entries = computed(() => (items ?? []).map((item, index) => ({ item, index, key: keyOf(item, index) })))
 	const total = computed(() => (items === undefined ? measured.value : items.length))
 	/** The indicators: the stops, once measured; before, one per slide. */
 	const dots = computed(() => (ready.value ? state.value.stops : Array.from({ length: items?.length ?? 0 }, (_, index) => index)))
@@ -195,7 +201,7 @@
 				<div
 					each:of="entries.value"
 					each:as="entry"
-					each:key="entry.index"
+					each:key="entry.key"
 					role="group"
 					bind:aria-roledescription="text.slideRoleDescription"
 					bind:aria-label="slideLabel(entry.index)"
