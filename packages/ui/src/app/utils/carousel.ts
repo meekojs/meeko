@@ -37,6 +37,16 @@ export function carouselState(positions: readonly number[], scrolled: number, ma
 }
 
 /**
+ * What the controls show of a state: whether there is anything to navigate (more than one stop, or a slide that is longer
+ * than the viewport) and which buttons can be pressed. With `loop` both can be pressed whenever it can move at all, because
+ * going back from the start goes to the end; a loop with nowhere to go has both disabled, and the controls are not shown.
+ */
+export function carouselControls(state: Pick<CarouselState, 'stops' | 'previous' | 'next'>, loop: boolean): { readonly visible: boolean; readonly previous: boolean; readonly next: boolean } {
+	const movable = state.previous || state.next
+	return { visible: state.stops.length > 1 || movable, previous: loop ? movable : state.previous, next: loop ? movable : state.next }
+}
+
+/**
  * Where a button takes the carousel, a position of the scroll: the next stop after `from` (or the end of the scroll
  * if the slides left do not make another stop) or the previous one. At the end of the line it is `undefined`, unless
  * `loop` goes back to the other end.

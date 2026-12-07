@@ -10,7 +10,7 @@
 
 	import type { CarouselSnippets, UICarouselProps } from './types'
 
-	import { carouselKeyAction, carouselPosition, carouselState, carouselTarget, carouselTolerance } from '../../utils/carousel'
+	import { carouselControls, carouselKeyAction, carouselPosition, carouselState, carouselTarget, carouselTolerance } from '../../utils/carousel'
 	import { uiTheme } from '../../utils/defaults'
 	import { fillMessage, uiMessages } from '../../utils/messages'
 	import * as IconButton from '../IconButton/Index.meeko'
@@ -38,6 +38,9 @@
 
 	const layout = computed(() => orientation ?? theme.defaults?.orientation ?? 'horizontal')
 	const classes = computed(() => carouselTheme({ orientation: layout.value, perView: String(perView ?? 1) as '1' | '2' | '3' }))
+	/** What the buttons can do and whether there is anything to navigate: a carousel with one stop shows no controls. */
+	const controls = computed(() => carouselControls(state.value, loop === true))
+	const navigable = computed(() => !ready.value || controls.value.visible)
 	const hidden = computed(() => (ready.value ? undefined : 'invisible'))
 	const entries = computed(() => (items ?? []).map((item, index) => ({ item, index })))
 	const total = computed(() => (items === undefined ? measured.value : items.length))
@@ -211,7 +214,7 @@
 			/>
 		</div>
 		<div
-			if:when="buttons || indicators"
+			if:when="(buttons || indicators) && navigable.value"
 			bind:class="classes.value.controls({ class: theme.ui.controls })"
 		>
 			<IconButton
@@ -223,7 +226,7 @@
 				bind:tooltip="false"
 				bind:label="text.previous"
 				bind:icon="layout.value === 'vertical' ? 'arrowUp' : 'chevronStart'"
-				bind:disabled="!ready.value || !(loop || state.value.previous)"
+				bind:disabled="!ready.value || !controls.value.previous"
 				bind:class="classes.value.button({ class: [theme.ui.button, hidden.value] })"
 				bind:ui="{ icon: 'rtl:-scale-x-100' }"
 				on:click="() => move(-1)"
@@ -254,7 +257,7 @@
 				bind:tooltip="false"
 				bind:label="text.next"
 				bind:icon="layout.value === 'vertical' ? 'arrowDown' : 'chevronEnd'"
-				bind:disabled="!ready.value || !(loop || state.value.next)"
+				bind:disabled="!ready.value || !controls.value.next"
 				bind:class="classes.value.button({ class: [theme.ui.button, hidden.value] })"
 				bind:ui="{ icon: 'rtl:-scale-x-100' }"
 				on:click="() => move(1)"

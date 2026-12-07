@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { carouselTheme } from '../dist/app/components/Carousel/theme.js'
-import { carouselKeyAction, carouselPosition, carouselState, carouselTarget } from '../dist/app/utils/carousel.js'
+import { carouselControls, carouselKeyAction, carouselPosition, carouselState, carouselTarget } from '../dist/app/utils/carousel.js'
 import { resolveUIMessages } from '../dist/app/utils/messages.js'
 import { validateDefaults } from '../dist/defaults.js'
 import { renderComponent } from './helpers/render-ssr.mjs'
@@ -51,6 +51,19 @@ test('a button goes to the next stop, or to the end of the scroll, and stops at 
 	assert.equal(carouselPosition(positions, 3, max), 330)
 	assert.equal(carouselPosition(positions, 7, max), max, 'a slide that cannot reach the start goes as far as the end')
 })
+
+for (const [name, state, loop, expected] of [
+	['no slides', { stops: [], previous: false, next: false }, true, { visible: false, previous: false, next: false }],
+	['one slide with loop', { stops: [0], previous: false, next: false }, true, { visible: false, previous: false, next: false }],
+	['one slide without loop', { stops: [0], previous: false, next: false }, false, { visible: false, previous: false, next: false }],
+	['several slides with loop at the start', { stops: [0, 1, 2], previous: false, next: true }, true, { visible: true, previous: true, next: true }],
+	['several slides without loop at the start', { stops: [0, 1, 2], previous: false, next: true }, false, { visible: true, previous: false, next: true }],
+	['one slide longer than the viewport with loop', { stops: [0], previous: false, next: true }, true, { visible: true, previous: true, next: true }],
+]) {
+	test(`the controls with ${name}: ${expected.visible ? 'shown' : 'hidden'}, previous ${expected.previous ? 'enabled' : 'disabled'}, next ${expected.next ? 'enabled' : 'disabled'}`, () => {
+		assert.deepEqual(carouselControls(state, loop), expected)
+	})
+}
 
 test('the arrows of the axis move one slide, and Home and End go to the ends', () => {
 	assert.equal(carouselKeyAction('ArrowRight', 'horizontal'), 'next')
