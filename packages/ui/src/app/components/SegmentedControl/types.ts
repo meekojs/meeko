@@ -42,6 +42,19 @@ export type UISegmentedControlProps = Omit<ElementAttributes<'fieldset'>, 'class
 			/** Selección obligatoria. */
 			required?: boolean
 			/**
+			 * Estado de validación: pone `aria-invalid="true"` en los radios y pinta el borde de inválido de la pista,
+			 * como el campo de `field` cuando es inválido.
+			 *
+			 * @since 1.16.0
+			 */
+			invalid?: boolean
+			/**
+			 * Identificadores de los mensajes de ayuda: el `aria-describedby` del `<fieldset>`; gana al atributo y al de `field`.
+			 *
+			 * @since 1.16.0
+			 */
+			describedBy?: string
+			/**
 			 * El campo de `useForm` (`form.field('x')`): su señal sustituye al modelo, y da el `name` de los radios
 			 * (salvo con `name`), su `aria-invalid` y el `aria-describedby` del `<fieldset>`.
 			 *

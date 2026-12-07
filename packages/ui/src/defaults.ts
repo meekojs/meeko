@@ -223,7 +223,7 @@ const components = {
 	tableOfContents: { look: tableOfContentsTheme },
 	tabs: { look: tabsTheme },
 	text: { look: textTheme },
-	textarea: { look: textareaTheme },
+	textarea: { look: textareaTheme, variants: inputChoices },
 	textLink: { look: textLinkTheme, variants: ['color', 'underline'] },
 	themeToggle: { look: themeToggleTheme },
 	toast: { look: toastTheme, noClass: true },

@@ -12,9 +12,12 @@ import { defineTheme } from '../../utils/theme'
 /** The tick of a checkbox. */
 export const tick = 'rounded-xs checked:before:size-3 checked:before:[clip-path:polygon(14%_52%,0_66%,38%_100%,100%_20%,85%_6%,36%_72%)]'
 
+/** The dash of an indeterminate checkbox: neither checked nor not, it takes the box and the accent of a checked one. */
+export const dash = 'indeterminate:border-ui-accent indeterminate:bg-ui-accent indeterminate:before:size-3 indeterminate:before:bg-ui-accent-foreground indeterminate:before:[clip-path:inset(42%_12%)]'
+
 /**
  * Receta de `UICheckbox`, con los slots `base` (el `<label>`), `input`, `content` y `description`. No tiene
- * variantes: la casilla marcada lleva el acento de su superficie (el color primario en la página) y una inválida, el borde de peligro.
+ * variantes: la casilla marcada, o con una raya (`indeterminate`), lleva el acento de su superficie (el color primario en la página) y una inválida, el borde de peligro.
  *
  * @example
  * ```ts
@@ -26,7 +29,7 @@ export const tick = 'rounded-xs checked:before:size-3 checked:before:[clip-path:
 export const checkboxTheme = defineTheme({
 	slots: {
 		base: [...choiceLabel, choiceRow],
-		input: [...choiceInput, choiceBox, choiceBoxBorder, tick],
+		input: [...choiceInput, choiceBox, choiceBoxBorder, tick, dash],
 		...choiceText,
 	},
 })

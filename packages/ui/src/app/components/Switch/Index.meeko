@@ -4,19 +4,24 @@
 	import type { UISwitchProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
+	import { useFormControl } from '../../utils/form-control'
 	import { switchTheme } from './theme'
 
-	const { label, description, invalid, describedBy, field, class: ownClass, ui: ownUi, ...rest } = defineProps<UISwitchProps>()
+	const { label, description, hideLabel, invalid, describedBy, field, class: ownClass, ui: ownUi, ...rest } = defineProps<UISwitchProps>()
 
 	const theme = uiTheme('switch', () => ({ class: ownClass, ui: ownUi }))
 
 	const model = defineModel<boolean>({ default: false })
 
-	// With `field` (useForm's form.field('x')), its signal replaces the model, and its id, name, aria-invalid and
-	// aria-describedby fill in whatever the props do not give.
-	const checked = computed(() => field?.value ?? model)
-
 	const id = useId()
+
+	// With `field` (useForm's form.field('x')), its signal replaces the model, and its id, name, aria-invalid and
+	// aria-describedby fill in whatever the props do not give (utils/form-control.ts).
+	const control = useFormControl(model, () => ({ field, invalid, describedBy, alsoDescribedBy: description ? id + '-description' : undefined }), rest)
+
+	// A hidden label with no description leaves the wrapper of the text empty: without a box of its own, the gap of the row
+	// does not leave a space beside the control.
+	const bareLabel = computed(() => hideLabel === true && !description)
 
 	const classes = switchTheme()
 </script>
@@ -26,16 +31,16 @@
 		<input
 			type="checkbox"
 			role="switch"
-			model="checked.value"
-			bind:id="rest.id ?? field?.id"
-			bind:name="rest.name ?? field?.name"
-			bind:aria-invalid="invalid || field?.invalid.value ? 'true' : undefined"
-			bind:aria-describedby="[describedBy ?? rest['aria-describedby'] ?? field?.describedBy.value, description ? id + '-description' : undefined].filter(Boolean).join(' ') || undefined"
+			model="control.value.value"
+			bind:id="control.id.value"
+			bind:name="control.name.value"
+			bind:aria-invalid="control.ariaInvalid.value"
+			bind:aria-describedby="control.describedBy.value"
 			bind:class="classes.input({ class: theme.ui.input })"
 			bind="rest"
 		/>
-		<span bind:class="classes.content({ class: theme.ui.content })">
-			<span>{label}</span>
+		<span bind:class="classes.content({ class: [theme.ui.content, bareLabel.value ? 'contents' : undefined] })">
+			<span bind:class="hideLabel ? 'sr-only' : undefined">{label}</span>
 			<span
 				if:when="description"
 				bind:id="id + '-description'"

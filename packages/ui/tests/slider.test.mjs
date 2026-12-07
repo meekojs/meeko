@@ -19,3 +19,21 @@ for (const [range, value, fill] of [
 		assert.equal(attribute(input, 'value'), value)
 		assert.match(attribute(input, 'style'), new RegExp(`--slider-fill: ${fill}`))
 	})
+
+// `invalid` and `describedBy` come by props as in the other controls, and without them the field gives them.
+for (const [props, invalid, describedBy] of [
+	['', undefined, undefined],
+	['bind:invalid="true"', 'true', undefined],
+	['describedBy="hint"', undefined, 'hint'],
+	['aria-describedby="attr"', undefined, 'attr'],
+	['bind:field="field"', 'true', 'field-error'],
+	['bind:field="field" describedBy="hint"', 'true', 'hint'],
+])
+	test(`SSR: UISlider ${props || 'without props'} gives the range aria-invalid=${invalid} and aria-describedby=${describedBy}`, async (context) => {
+		const script = `const field = { id: 'f', name: 'f', value: signal(5), invalid: signal(true), describedBy: signal('field-error'), error: signal('No') }`
+		const html = await renderComponent(context, 'Slider', `<Component label="Volumen" ${props} />`, { script })
+		const input = /<input[^>]*>/.exec(html)[0]
+		assert.equal(attribute(input, 'aria-invalid'), invalid)
+		assert.equal(attribute(input, 'aria-describedby'), describedBy)
+		assert.doesNotMatch(html, /\s(?:invalid|describedby)=/i, 'they are props, not attributes to forward')
+	})

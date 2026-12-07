@@ -9,6 +9,7 @@
 	import type { UIInputOTPProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
+	import { useFormControl } from '../../utils/form-control'
 	import { otpAccepts, otpClean, otpClickSelection, otpGroups, otpInputMode, otpLength, otpNativePattern, otpPaste, otpSelection, otpSlotAt } from '../../utils/input-otp'
 	import { inputOtpTheme } from './theme'
 
@@ -21,9 +22,9 @@
 	const model = defineModel<string>('value', { default: '' })
 
 	// With `field` (useForm's form.field('x')), its signal replaces the model, and its id, name, aria-invalid and
-	// aria-describedby fill in whatever the props do not give.
-	const value = computed(() => field?.value ?? model)
-	const text = computed(() => value.value.value ?? '')
+	// aria-describedby fill in whatever the props do not give (utils/form-control.ts).
+	const control = useFormControl(model, () => ({ field, invalid, describedBy }), rest)
+	const text = computed(() => control.value.value.value ?? '')
 
 	const total = computed(() => otpLength(length, groups))
 	const accepts = computed(() => otpAccepts(type, pattern))
@@ -45,10 +46,8 @@
 		}
 	})
 
-	const isInvalid = computed(() => invalid === true || field?.invalid.value === true)
-	const classes = computed(() => inputOtpTheme({ size: size ?? theme.defaults?.size, invalid: isInvalid.value, ready: ready.value }))
+	const classes = computed(() => inputOtpTheme({ size: size ?? theme.defaults?.size, invalid: control.invalid.value, ready: ready.value }))
 	const selection = computed(() => (focused.value ? otpSelection(range.value[0], range.value[1], total.value) : { active: undefined, from: 0, to: 0 }))
-	const ariaDescribedBy = computed(() => describedBy ?? rest['aria-describedby'] ?? field?.describedBy.value)
 
 	/** Reads where the caret or the selection of the input is, which the boxes paint. */
 	function sync(event: Event): void {
@@ -59,7 +58,7 @@
 	/** The value changes, and `complete` says so when the code is full. */
 	function commit(next: string): void {
 		if (next === text.value) return
-		value.value.value = next
+		control.value.value.value = next
 		if (next.length === total.value) emit('complete', next)
 	}
 
@@ -145,15 +144,15 @@
 			type="text"
 			spellcheck="false"
 			autocapitalize="off"
-			bind:id="rest.id ?? field?.id"
-			bind:name="rest.name ?? field?.name"
+			bind:id="control.id.value"
+			bind:name="control.name.value"
 			bind:value="text.value"
 			bind:inputmode="otpInputMode(type)"
 			bind:autocomplete="rest.autocomplete ?? 'one-time-code'"
 			bind:maxlength="total.value"
 			bind:pattern="otpNativePattern(total.value, type, pattern)"
-			bind:aria-invalid="isInvalid.value ? 'true' : undefined"
-			bind:aria-describedby="ariaDescribedBy.value"
+			bind:aria-invalid="control.ariaInvalid.value"
+			bind:aria-describedby="control.describedBy.value"
 			bind:class="classes.value.input({ class: theme.ui.input })"
 			bind="rest"
 			on:input="typed"

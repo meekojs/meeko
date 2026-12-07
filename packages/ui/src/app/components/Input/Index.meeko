@@ -10,6 +10,7 @@
 	import type { UIInputProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
+	import { useFormControl } from '../../utils/form-control'
 	import { icons } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
 	import * as Icon from '../internal/Icon.meeko'
@@ -22,11 +23,8 @@
 	const model = defineModel<string>({ default: '' })
 
 	// With `field` (useForm's form.field('x')), its signal replaces the model, and its id, name, aria-invalid and
-	// aria-describedby fill in whatever the props do not give.
-	const value = computed(() => field?.value ?? model)
-	const controlId = computed(() => rest.id ?? field?.id)
-	const ariaInvalid = computed(() => (invalid === true || field?.invalid.value === true ? 'true' : undefined))
-	const ariaDescribedBy = computed(() => describedBy ?? rest['aria-describedby'] ?? field?.describedBy.value)
+	// aria-describedby fill in whatever the props do not give (utils/form-control.ts).
+	const control = useFormControl(model, () => ({ field, invalid, describedBy }), rest)
 
 	const text = uiMessages().input
 
@@ -56,32 +54,32 @@
 
 <template><input
 		if:when="!revealable.value"
-		model="value.value"
+		model="control.value.value"
 		bind:spellcheck="spellcheck === undefined ? undefined : String(spellcheck)"
 		bind:type="type"
-		bind:id="controlId.value"
-		bind:name="rest.name ?? field?.name"
-		bind:aria-invalid="ariaInvalid.value"
-		bind:aria-describedby="ariaDescribedBy.value"
+		bind:id="control.id.value"
+		bind:name="control.name.value"
+		bind:aria-invalid="control.ariaInvalid.value"
+		bind:aria-describedby="control.describedBy.value"
 		bind:class="inputClass.value"
 		bind="rest"
 	/><span
 		if:when="revealable.value"
 		bind:class="revealClasses.value.base()"
 		><input
-			model="value.value"
+			model="control.value.value"
 			bind:spellcheck="spellcheck === undefined ? undefined : String(spellcheck)"
 			bind:type="shown.value ? 'text' : 'password'"
-			bind:id="controlId.value"
-			bind:name="rest.name ?? field?.name"
-			bind:aria-invalid="ariaInvalid.value"
-			bind:aria-describedby="ariaDescribedBy.value"
+			bind:id="control.id.value"
+			bind:name="control.name.value"
+			bind:aria-invalid="control.ariaInvalid.value"
+			bind:aria-describedby="control.describedBy.value"
 			bind:class="fieldClass(true)"
 			bind="rest" /><button
 			type="button"
 			bind:class="toggleClass.value"
 			bind:aria-label="toggleLabel.value"
-			bind:aria-controls="controlId.value"
+			bind:aria-controls="control.id.value"
 			bind:disabled="rest.disabled"
 			on:click="toggle"
 			><Icon bind:path="shown.value ? icons.eyeOff : icons.eye" /></button

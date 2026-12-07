@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { computed, useId } from '@meekojs/meeko'
+	import { useId } from '@meekojs/meeko'
 
 	import type { UIRadioGroupProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
+	import { useFormControl } from '../../utils/form-control'
 	import { radioGroupTheme } from './theme'
 
 	const { legend, options, name, required, invalid, field, layout = 'default', class: ownClass, ui: ownUi, ...rest } = defineProps<UIRadioGroupProps>()
@@ -14,12 +15,10 @@
 
 	// With `field` (useForm's form.field('x')), its signal replaces the model, its name is the radios' unless `name`
 	// is given, and its invalid and describedBy go to the radios and the <fieldset>; `invalid` marks the radios the same way
-	// without a field.
-	const value = computed(() => field?.value ?? model)
+	// without a field. The `id` of the control is the <fieldset>'s: it comes through `rest`, not from the field.
+	const control = useFormControl(model, () => ({ field, invalid }), rest)
 
 	const id = useId()
-
-	const ariaInvalid = computed(() => (invalid === true || field?.invalid.value === true ? 'true' : undefined))
 
 	const classes = radioGroupTheme({ layout })
 </script>
@@ -27,7 +26,7 @@
 <template>
 	<fieldset
 		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
-		bind:aria-describedby="rest['aria-describedby'] ?? field?.describedBy.value"
+		bind:aria-describedby="control.describedBy.value"
 		bind="rest"
 	>
 		<legend bind:class="classes.legend({ class: theme.ui.legend })">{legend}</legend>
@@ -40,9 +39,9 @@
 			>
 				<input
 					type="radio"
-					model="value.value"
-					bind:name="name ?? field?.name ?? id"
-					bind:aria-invalid="ariaInvalid.value"
+					model="control.value.value"
+					bind:name="name ?? control.name.value ?? id"
+					bind:aria-invalid="control.ariaInvalid.value"
 					bind:form="rest.form"
 					bind:value="option.value"
 					bind:disabled="option.disabled"

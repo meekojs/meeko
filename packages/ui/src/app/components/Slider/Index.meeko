@@ -4,9 +4,10 @@
 	import type { UISliderProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
+	import { useFormControl } from '../../utils/form-control'
 	import { sliderTheme } from './theme'
 
-	const { label, field, class: ownClass, style, ui: ownUi, ...rest } = defineProps<UISliderProps>()
+	const { label, invalid, describedBy, field, class: ownClass, style, ui: ownUi, ...rest } = defineProps<UISliderProps>()
 
 	const theme = uiTheme('slider', () => ({ class: ownClass, ui: ownUi }))
 
@@ -26,13 +27,13 @@
 	}
 
 	// With `field` (useForm's form.field('x')), its signal replaces the model, and its id, name, aria-invalid and
-	// aria-describedby fill in whatever the props do not give.
-	const value = computed(() => field?.value ?? model)
+	// aria-describedby fill in whatever the props do not give (utils/form-control.ts).
+	const control = useFormControl(model, () => ({ field, invalid, describedBy }), rest)
 
 	// The filled part of the track, which WebKit and Blink cannot draw without the position.
 	const fill = computed(() => {
 		const [min, max] = bounds()
-		return max > min ? Math.min(100, Math.max(0, ((value.value.value - min) / (max - min)) * 100)) : 0
+		return max > min ? Math.min(100, Math.max(0, ((control.value.value.value - min) / (max - min)) * 100)) : 0
 	})
 
 	const classes = sliderTheme()
@@ -43,11 +44,11 @@
 		<span>{label}</span>
 		<input
 			type="range"
-			model="value.value"
-			bind:id="rest.id ?? field?.id"
-			bind:name="rest.name ?? field?.name"
-			bind:aria-invalid="field?.invalid.value ? 'true' : undefined"
-			bind:aria-describedby="rest['aria-describedby'] ?? field?.describedBy.value"
+			model="control.value.value"
+			bind:id="control.id.value"
+			bind:name="control.name.value"
+			bind:aria-invalid="control.ariaInvalid.value"
+			bind:aria-describedby="control.describedBy.value"
 			bind:class="classes.input({ class: theme.ui.input })"
 			bind:style="[style, '--slider-fill: ' + fill.value + '%'].filter(Boolean).join('; ')"
 			bind="rest"

@@ -10,6 +10,13 @@ export interface UIChoiceOwnProps {
 	label: string
 	/** Ayuda asociada al control. */
 	description?: string
+	/**
+	 * Oculta el texto de `label` sin quitarlo: sigue siendo el nombre accesible del control (con el patrón `sr-only`),
+	 * como en una casilla de una fila de tabla. La `description`, si hay, se sigue viendo.
+	 *
+	 * @since 1.16.0
+	 */
+	hideLabel?: boolean
 	/** Estado de validación. */
 	invalid?: boolean
 	/** Identificadores de ayuda adicionales. */
@@ -26,8 +33,22 @@ export interface UIChoiceOwnProps {
 	class?: string
 }
 
+/** Props propias de una casilla, además de las que comparte con un interruptor. */
+interface UICheckboxOwnProps extends UIChoiceOwnProps {
+	/**
+	 * Estado mixto: ni marcada ni desmarcada, con una raya. Pone la propiedad `indeterminate` del `<input>` (que ningún
+	 * atributo expresa) y `aria-checked="mixed"`, que ya viene en el HTML del servidor. Pulsar la casilla lo resuelve como
+	 * el control nativo: la marca o la desmarca y el estado mixto desaparece, hasta que la prop vuelva a ponerlo.
+	 *
+	 * @since 1.16.0
+	 */
+	indeterminate?: boolean
+}
+
 /**
  * Casilla nativa con modelo booleano. `ui` añade clases a sus slots: `base`, `input`, `content` y `description`.
  * @example `<UICheckbox label="Aceptar" name="accepted" />`
+ * @example `<UICheckbox label="Seleccionar todo" bind:indeterminate="someChosen.value" model="allChosen" />`
+ * @example `<UICheckbox label="Seleccionar fila" hideLabel model="chosen" />`
  */
-export type UICheckboxProps = Omit<ElementAttributes<'input'>, 'type' | 'checked' | 'class'> & UIThemeProps<typeof checkboxTheme, UIChoiceOwnProps>
+export type UICheckboxProps = Omit<ElementAttributes<'input'>, 'type' | 'checked' | 'class'> & UIThemeProps<typeof checkboxTheme, UICheckboxOwnProps>

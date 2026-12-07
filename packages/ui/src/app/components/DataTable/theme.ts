@@ -6,10 +6,7 @@ import type { ThemeVariants } from '../../utils/theme'
 import { choiceBox, choiceBoxBorder, choiceInput, choiceLabelLayout, choiceLabelState } from '../../theme/base/choice'
 import { focusRing } from '../../theme/base/focus'
 import { defineTheme } from '../../utils/theme'
-import { tick } from '../Checkbox/theme'
-
-/** A checkbox that is neither checked nor not: some of the rows of the page are, and the one of the header says it with a dash. */
-const dash = 'indeterminate:border-ui-accent indeterminate:bg-ui-accent indeterminate:before:size-3 indeterminate:before:bg-ui-accent-foreground indeterminate:before:[clip-path:inset(42%_12%)]'
+import { dash, tick } from '../Checkbox/theme'
 
 /**
  * Receta de `UIDataTable`, con los slots `base`, `toolbar`, `filter`, `tools`, `table` (el contenedor de la tabla),
@@ -46,7 +43,8 @@ export const dataTableTheme = defineTheme({
 		],
 		sortIcon: 'size-4 shrink-0 opacity-50 group-data-sort/sort:opacity-100',
 		// The label around the box makes the target larger than the box, as in a coarse pointer.
-		selectLabel: [choiceLabelLayout, choiceLabelState, '-m-2 p-2'],
+		// The header's is the label of a <UICheckbox>, whose own height as a row of a form gives way: only the box and its margin count.
+		selectLabel: [choiceLabelLayout, choiceLabelState, '-m-2 p-2 min-h-0 pointer-coarse:min-h-0'],
 		select: [...choiceInput, choiceBox, choiceBoxBorder, tick, dash],
 		columns: 'm-0 grid min-w-0 gap-1 border-0 p-0',
 		column: [choiceLabelLayout, choiceLabelState, 'min-h-(--ui-control-height-md) rounded-sm px-2 text-md hover:bg-ui-hover has-disabled:hover:bg-transparent pointer-coarse:min-h-(--ui-control-height-lg)'],

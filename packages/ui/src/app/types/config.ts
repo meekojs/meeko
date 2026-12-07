@@ -152,7 +152,7 @@ type UIActionDefaults = UIComponentDefaults<typeof buttonTheme, Pick<VariantProp
  * reglas sin capa de la aplicación ganan a las de UI.
  *
  * Además, unas pocas variantes de apariencia general admiten un valor de base: `variant`, `color`, `size` y
- * `radius` en `button`, `link`, `iconButton`, `copyButton` e `input`; `size`, `variant`, `color` y `radius` en
+ * `radius` en `button`, `link`, `iconButton`, `copyButton`, `input` y `textarea`; `size`, `variant`, `color` y `radius` en
  * `avatar`; `variant`, `color` y `radius` en `badge`; `variant`, `color`, `radius`, `elevation`, `padding`,
  * `density` y `actionsWrap` en `card`; `variant`, `color`, `radius` y `elevation` en `linkCard`; `size` en
  * `segmentedControl` y `numberInput`; `gap` en `fieldGroup`; `variant`, `color` y `size` en `code`; `color` y
@@ -514,7 +514,12 @@ export interface UIDefaults {
 	 * @since 1.16.0
 	 */
 	readonly text?: UIComponentDefaults<typeof textTheme>
-	readonly textarea?: UIComponentDefaults<typeof textareaTheme>
+	/**
+	 * `UITextarea`: `class` llega al `<textarea>`, y `variant`, `color`, `size` y `radius` son sus valores de base, como en `input`.
+	 *
+	 * @since 1.16.0 admite `variant`, `color`, `size` y `radius`.
+	 */
+	readonly textarea?: UIComponentDefaults<typeof textareaTheme, Pick<VariantProps<typeof textareaTheme>, UIActionChoices>>
 	/**
 	 * `UITextLink`: `class` llega al enlace, `ui` a sus slots (`base`, `start`, `end` e `icon`), y `color` y
 	 * `underline` son sus valores de base.
