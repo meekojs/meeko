@@ -7,13 +7,13 @@ import { after, before, describe, test } from 'node:test'
 
 import type { Database } from '../src/db/pool'
 
-import { readGitFile } from '../src/content/repository'
 import { migrate } from '../src/db/migrations'
 import { contentLockKey, createDatabase, lockKeys } from '../src/db/pool'
 import { archiveRevision, createRevision, getRevision, publishRevision, renderDocuments, RevisionError, updateDraft } from '../src/db/revisions'
 import { listSnapshots } from '../src/db/snapshots'
-import { getSource, importRepositorySources } from '../src/db/sources'
+import { getSource } from '../src/db/sources'
 import { publishDocumentation, withContentLock } from '../src/publish'
+import { fixtureDocuments, fixtureSources, insertDocuments } from './support/database'
 
 const url = process.env.DATABASE_URL
 const schema = `docs_test_${process.pid}_${randomBytes(4).toString('hex')}`
@@ -62,7 +62,7 @@ describe('concurrent revisions and publications', { skip: url ? false : 'DATABAS
 		}
 	}
 
-	const signal = readGitFile('docs/reference/reactivity/signal.md')
+	const signal = fixtureDocuments().get('docs/reference/reactivity/signal.md')!
 	const withoutSince = signal.replace(/^since:.*\n/m, '')
 
 	before(async () => {
@@ -71,8 +71,8 @@ describe('concurrent revisions and publications', { skip: url ? false : 'DATABAS
 		db = createDatabase({ connectionString: url!, searchPath: schema })
 		other = createDatabase({ connectionString: url!, searchPath: schema })
 		await migrate(db)
-		// The pages of the site as `docs:import` stores them: a publication reads its documents from the database.
-		await importRepositorySources(db, ['site'])
+		// The pages of the site as the migration leaves them: a publication reads its documents from the database.
+		await insertDocuments(db, ...fixtureSources())
 	})
 
 	after(async () => {

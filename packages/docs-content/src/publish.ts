@@ -89,7 +89,7 @@ export async function publishDocumentation(db: Database = database(), options: P
 		const expectActive = await activeSnapshot(db)
 		const { documents, revisions } = await renderDocuments(db)
 		options.onRender?.({ activeSnapshotId: expectActive?.id ?? null, revisions: revisions.length })
-		const pages = await buildSnapshotPages({ overlay: documents, complete: true })
+		const pages = await buildSnapshotPages({ overlay: documents })
 		const snapshotId = await publishSnapshot(pages, {
 			db,
 			expectActive,

@@ -7,8 +7,9 @@ import { currentLocale, readOriginalFile, readRepositoryFile, sourceCache, sourc
  * The taxonomy of the API reference: `reference-taxonomy.json`, next to this module, the groups of
  * the sidebar (components, macros, composables…) with each symbol, in reading order. It declares
  * which symbols of the API exist; whether a symbol already has its page in
- * `docs/reference/<group>/<slug>.md` is not declared but derived from the pages of the current
- * context (`pendingEntries` in reference.ts). See docs/reference/README.md.
+ * `docs/reference/<group>/<slug>.md` is not declared but derived from the documents of the current
+ * context (`pendingEntries` in reference.ts). The writing guide is
+ * `packages/docs-content/src/agent/guides/reference-pages.md`.
  */
 
 /** Path of the taxonomy from the repository root; declared in i18n.ts, which maps it to its translation. */

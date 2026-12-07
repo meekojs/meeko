@@ -1,6 +1,6 @@
 # Sitio de documentación de Meeko
 
-El sitio conserva Markdown, taxonomía y JSDoc en este repositorio como fuente. El script `docs:sync` los convierte en un snapshot de PostgreSQL. El servidor público usa únicamente ese snapshot para la portada, guías, referencia, búsqueda, `llms.txt` y sitemap; no lee Markdown del repositorio al atender peticiones.
+El texto de las guías y de la referencia vive en la base de datos: se edita en el dashboard o lo escribe el agente de mantenimiento, y no hay Markdown de la web en el repositorio. La estructura (el catálogo de guías, la taxonomía de la referencia) y los hechos (JSDoc y tipos del código) sí viven en el código. El script `docs:sync` los une en un snapshot de PostgreSQL. El servidor público usa únicamente ese snapshot para la portada, guías, referencia, búsqueda, `llms.txt` y sitemap; no lee Markdown al atender peticiones.
 
 ## Desarrollo
 
@@ -30,11 +30,10 @@ pnpm -F meeko-site run dev
 El render y el acceso a datos viven en el paquete privado [`meeko-docs-content`](../../packages/docs-content/README.md); el site solo lee el snapshot activo con `meeko-docs-content/snapshots`. Los scripts cargan el paquete con Vite y toman `DATABASE_URL` de `apps/meeko/.env` si el entorno no la define:
 
 - `db:migrate` aplica las migraciones pendientes del paquete (`packages/docs-content/migrations/`) en una transacción y las registra en `docs_schema_migrations`. Repetirlo no aplica nada.
-- `docs:import` guarda como fuentes base las guías y la referencia del site con su Markdown, y las páginas de `apps/ui` y `apps/i18n` sin él. Es idempotente y nunca modifica revisiones ni las fuentes que ya son de la base (`docs:adopt`).
-- `docs:adopt` hace que la base sea la única fuente de `docs/**` y sus traducciones: desde entonces `docs:import` no las actualiza. Se ejecuta una vez a mano, no en el release.
-- `docs:sync` genera todas las páginas leyendo el Markdown de `docs/` de la base (la revisión publicada desde el dashboard o, si no hay, el texto base importado) y el resto —JSDoc, taxonomía, código— de los archivos locales, y activa el nuevo snapshot en una transacción; si falla, la versión anterior sigue visible. La base conserva los últimos snapshots y el que estaba activo para una posible reversión.
+- `docs:import` guarda como fuentes base lo que sigue siendo del repositorio: el changelog del paquete y las páginas de `apps/ui` y `apps/i18n`. Es idempotente y nunca crea, modifica ni retira las guías, la referencia y las traducciones (los documentos de la base) ni toca revisiones.
+- `docs:sync` genera todas las páginas leyendo el Markdown de la base (la revisión publicada desde el dashboard o, si no hay, el texto base) y el resto —JSDoc, taxonomía, código— de los archivos locales, y activa el nuevo snapshot en una transacción; si falla, la versión anterior sigue visible. La base conserva los últimos snapshots y el que estaba activo para una posible reversión.
 
-Nunca publiques un snapshot parcial ni edites las filas a mano. Después de cambiar Markdown o JSDoc, ejecuta `docs:sync` para publicarlos en el sitio.
+Nunca publiques un snapshot parcial ni edites las filas a mano. Después de cambiar un documento (en el dashboard) o el JSDoc, ejecuta `docs:sync` para publicarlos en el sitio.
 
 ## Idiomas
 
@@ -85,9 +84,9 @@ pnpm -F meeko-site run start
 
 El build genera `.meeko/output/node`; `start` sirve las rutas SSR y los assets. El proceso necesita `DATABASE_URL` y una base ya migrada y sincronizada. En producción, configura la URL en el gestor de secretos del servicio, inicia Node detrás del proxy HTTPS y comprueba `/docs`, `/docs/reference`, `/api/docs/search?q=signal` y `/sitemap.xml` antes de dirigir tráfico. El antiguo despliegue de archivos `dist-static/` no sirve esta versión.
 
-El snapshot se construye con `scripts/sync-docs.mjs` y `publishDocumentation` de `meeko-docs-content`: las guías vienen de `docs/*.md` y del README del paquete; la referencia combina `docs/reference/`, la taxonomía (`packages/docs-content/src/content/reference-taxonomy.json`) y las declaraciones TypeScript/JSDoc públicas. Una revisión publicada sustituye al Markdown de su archivo; el repositorio no cambia. Los tipos y las firmas se generan desde el código del paquete, no se duplican en PostgreSQL como una segunda fuente editable.
+El snapshot se construye con `scripts/sync-docs.mjs` y `publishDocumentation` de `meeko-docs-content`: las guías y la referencia escrita vienen de la base de datos; la referencia combina esas páginas con la taxonomía (`packages/docs-content/src/content/reference-taxonomy.json`) y las declaraciones TypeScript/JSDoc públicas. Una revisión publicada sustituye al texto base del documento. Los tipos y las firmas se generan desde el código del paquete, no se duplican en PostgreSQL como una segunda fuente editable.
 
-La búsqueda consulta el texto del mismo snapshot activo. Los fragmentos que devuelve son texto plano y el cliente los escapa antes de mostrarlos. `/llms.txt`, `/llms-full.txt`, `/sitemap.xml` y `/robots.txt` también salen del servidor Node. `pnpm run test` comprueba que los símbolos, ejemplos y páginas escritas sigan el contrato de la referencia.
+La búsqueda consulta el texto del mismo snapshot activo. Los fragmentos que devuelve son texto plano y el cliente los escapa antes de mostrarlos. `/llms.txt`, `/llms-full.txt`, `/sitemap.xml` y `/robots.txt` también salen del servidor Node. `pnpm run test` comprueba la taxonomía contra el código; las reglas de las páginas escritas (símbolos, secciones, ejemplos que compilan) las revisa el informe de salud del dashboard y la compuerta del agente, porque las páginas están en la base.
 
 ## Dominio y redirección de `www`
 

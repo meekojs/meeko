@@ -132,7 +132,7 @@ export function escapeHtml(text: string): string {
 
 /**
  * The verdict of a code block of the reference: ```` ```ts good ```` is the correct way and
- * ```` ```ts bad ```` the mistake it corrects (see docs/reference/README.md).
+ * ```` ```ts bad ```` the mistake it corrects (see packages/docs-content/src/agent/guides/reference-pages.md).
  */
 export type CodeVerdict = 'good' | 'bad'
 

@@ -11,7 +11,7 @@ import type { SourceEntry } from '../src/sources/discover'
 import { catalogEntry } from '../src/content/catalog'
 import { originalFile, readTranslation, stampTranslation, taxonomyPath, translationFile } from '../src/content/i18n'
 import { renderSource } from '../src/content/markdown'
-import { gitFileExists, pageLocale, readGitFile, withSourceOverlay } from '../src/content/repository'
+import { gitFileExists, pageLocale, withSourceOverlay } from '../src/content/repository'
 import { listFeedbackComments, readMetricsSummary } from '../src/db/metrics'
 import { migrate, packageMigrations } from '../src/db/migrations'
 import { createAnnouncement, listAnnouncements, listModerationRules, saveModerationRule, updateAnnouncement } from '../src/db/moderation'
@@ -25,7 +25,8 @@ import { createMetricsWriter } from '../src/metrics/write'
 import { createModerationReader } from '../src/moderation/read'
 import { moderationEndpoint } from '../src/moderation/shared'
 import { buildSnapshotPages, localizePayload } from '../src/snapshot'
-import { contentHash, createOverlay } from '../src/sources/overlay'
+import { contentHash } from '../src/sources/overlay'
+import { fixtureDocuments } from './support/database'
 
 test('URLs of a language: Spanish without prefix, English under /en', () => {
 	assert.equal(localizedPath('/docs/api#x', 'en'), '/en/docs/api#x')
@@ -92,48 +93,45 @@ test('the links of a payload get the prefix of its language; other links do not'
 })
 
 const doctor = 'docs/doctor.md'
-const doctorHash = contentHash(readGitFile(doctor))
+const doctorHash = contentHash(fixtureDocuments().get(doctor)!)
 const doctorEn = `---\nsource-hash: ${doctorHash}\n---\n\n# Doctor in English\n\nIt checks the [API](./api.md) and the [framework](../framework.md#señales).\n\n## What it checks\n`
 
 test('the quick start has a short source and a translated title', async () => {
 	assert.equal(catalogEntry('inicio-rapido')?.transform, undefined)
-	const spanish = await withSourceOverlay(createOverlay([]), async () => renderSource('docs/inicio-rapido.md'), 'es')
-	const english = await withSourceOverlay(createOverlay([]), async () => renderSource('docs/inicio-rapido.md'), 'en')
+	const spanishText = fixtureDocuments().get('docs/inicio-rapido.md')!
+	const documents = fixtureDocuments({ 'docs/en/inicio-rapido.md': stampTranslation('# Quick start\n', contentHash(spanishText)) })
+	const spanish = await withSourceOverlay(documents, async () => renderSource('docs/inicio-rapido.md'), 'es')
+	const english = await withSourceOverlay(documents, async () => renderSource('docs/inicio-rapido.md'), 'en')
 	assert.equal(spanish.title, 'Inicio rápido')
 	assert.equal(english.title, 'Quick start')
-	assert.match(spanish.html, /id="create-a-full-stack-application"/)
-	assert.match(english.html, /id="crear-una-aplicación-full-stack"/)
 })
 
 test('in English a guide is read from its translation, and falls back to Spanish without one', async () => {
-	const overlay = createOverlay([{ file: 'docs/en/doctor.md', markdown: doctorEn }])
+	const overlay = fixtureDocuments({ 'docs/en/doctor.md': doctorEn })
 	const english = await withSourceOverlay(overlay, async () => ({ doc: await renderSource(doctor), locale: pageLocale(doctor), generated: pageLocale(null) }), 'en')
 	assert.equal(english.doc.title, 'Doctor in English')
 	assert.equal(english.doc.editUrl, 'https://github.com/meekojs/meeko/edit/main/docs/en/doctor.md')
 	assert.match(english.doc.html, /href="\/docs\/api"/, 'a relative link of the translation goes to the page of its original')
 	assert.deepEqual(english.locale, { locale: 'en', status: 'translated', fallback: false })
 	assert.deepEqual(english.generated, { locale: 'en', status: 'missing', fallback: true }, 'a page generated from the JSDoc is Spanish in English')
-	const stale = createOverlay([{ file: 'docs/en/doctor.md', markdown: doctorEn.replace(doctorHash, 'f'.repeat(64)) }])
+	const stale = fixtureDocuments({ 'docs/en/doctor.md': doctorEn.replace(doctorHash, 'f'.repeat(64)) })
 	assert.equal(await withSourceOverlay(stale, async () => pageLocale(doctor).status, 'en'), 'outdated')
 	assert.deepEqual(await withSourceOverlay(overlay, async () => pageLocale(doctor)), { locale: 'es', status: null, fallback: false }, 'Spanish never reads a translation')
-	if (!gitFileExists('docs/en/changelog.md')) {
-		const changelog = await withSourceOverlay(createOverlay([]), async () => ({ doc: await renderSource('CHANGELOG.md'), locale: pageLocale('CHANGELOG.md') }), 'en')
-		assert.deepEqual(changelog.locale, { locale: 'en', status: 'missing', fallback: true })
-		assert.equal(changelog.doc.title, (await renderSource('CHANGELOG.md')).title, 'the fallback is the Spanish page')
-	}
+	// The fixture has no English changelog: the page falls back to the Spanish one.
+	const documents = fixtureDocuments()
+	const changelog = await withSourceOverlay(documents, async () => ({ doc: await renderSource('CHANGELOG.md'), locale: pageLocale('CHANGELOG.md') }), 'en')
+	assert.deepEqual(changelog.locale, { locale: 'en', status: 'missing', fallback: true })
+	assert.equal(changelog.doc.title, (await withSourceOverlay(documents, async () => renderSource('CHANGELOG.md'), 'es')).title, 'the fallback is the Spanish page')
 })
 
 test('the English render prefixes its links, marks each page and keeps Spanish as it was', async () => {
-	const signalEs = readGitFile('docs/reference/reactivity/signal.md')
+	const signalEs = fixtureDocuments().get('docs/reference/reactivity/signal.md')!
 	const titles: Record<string, string> = { Uso: 'Usage', Parámetros: 'Parameters', 'Valor devuelto': 'Return value', Ejemplos: 'Examples', 'Errores comunes': 'Common mistakes', Notas: 'Notes' }
 	const signalEn = stampTranslation(
 		signalEs.replace(/^## (.+)$/gm, (line, title: string) => (titles[title] ? `## ${titles[title]}` : line)),
 		contentHash(signalEs),
 	)
-	const overlay = createOverlay([
-		{ file: 'docs/en/doctor.md', markdown: doctorEn },
-		{ file: 'docs/en/reference/reactivity/signal.md', markdown: signalEn },
-	])
+	const overlay = fixtureDocuments({ 'docs/en/doctor.md': doctorEn, 'docs/en/reference/reactivity/signal.md': signalEn })
 	const pages = await buildSnapshotPages({ overlay, locales: ['en'] })
 	assert.ok(pages.every((page) => page.locale === 'en'))
 	const at = <T>(path: string) => pages.find((page) => page.path === path) as { payload: T; translation: string | null }
@@ -208,7 +206,10 @@ describe('languages in the database', { skip: url ? false : 'DATABASE_URL is not
 
 		assert.deepEqual(
 			(await migrate(db)).applied.map((migration) => migration.version),
-			[6],
+			packageMigrations()
+				.map((migration) => migration.version)
+				.filter((version) => version > 5),
+			'006 and every later migration apply over the old data',
 		)
 		assert.deepEqual(await count(), before, 'no row is lost')
 		for (const table of tables.filter((name) => !['docs_revisions', 'docs_snapshots'].includes(name))) {
@@ -241,15 +242,19 @@ describe('languages in the database', { skip: url ? false : 'DATABASE_URL is not
 		const english = (entry: SourceEntry, markdown: string, sourceHash: string | null): SourceEntry => ({ ...entry, locale: 'en', file: translationFile(entry.file!, 'en'), markdown, sourceHash })
 
 		test('sources are imported in both languages and each translation has its status', async () => {
-			const git = readGitFile(doctor)
-			// The import of Spanish has a section that Git does not have yet: the translation was made from Git.
-			const doctorEs = original('/docs/doctor', doctor, `${git}\n## Sección nueva\n\nTexto nuevo.\n`)
+			const git = fixtureDocuments().get(doctor)!
+			const edited = `${git}\n## Sección nueva\n\nTexto nuevo.\n`
+			const doctorEs = original('/docs/doctor', doctor, git)
 			const apiEs = original('/docs/api', 'docs/api.md', '# API\n')
 			const toolingEs = original('/docs/tooling', 'docs/tooling.md', '# Tooling\n')
 			const page: SourceEntry = { site: 'ui', path: '/installation', kind: 'page', title: 'Instalación', file: null, markdown: null }
 			const entries = [doctorEs, apiEs, toolingEs, page, english(doctorEs, doctorEn, doctorHash), english(apiEs, `---\nsource-hash: ${contentHash('# API\n')}\n---\n\n# API\n`, contentHash('# API\n'))]
 			assert.deepEqual(await importSources(db, entries, ['site', 'ui']), { inserted: 6, updated: 0, unchanged: 0, removed: 0, restored: 0, skipped: 0 })
 			assert.deepEqual(await importSources(db, entries, ['site', 'ui']), { inserted: 0, updated: 0, unchanged: 6, removed: 0, restored: 0, skipped: 0 })
+			// The guide is the database's, as the migration leaves it, and a published revision adds a section that the translation lacks.
+			await db.query("UPDATE docs_sources SET origin = 'database' WHERE path = '/docs/doctor'")
+			const owned = (await getSource(db, { site: 'site', path: '/docs/doctor' }))!
+			await publishRevision(db, (await createRevision(db, { sourceId: owned.id, markdown: edited, author: 'ana' })).id)
 			await assert.rejects(importSources(db, [{ ...page, locale: 'en' }], ['ui']), /only the guides and reference pages of the site are translated/)
 			await assert.rejects(importSources(db, [{ ...apiEs, sourceHash: doctorHash }], ['site']), /only a translation has a source hash/)
 
@@ -276,14 +281,14 @@ describe('languages in the database', { skip: url ? false : 'DATABASE_URL is not
 
 			const detail = (await translationDetail(db, en.id))!
 			assert.equal(detail.status, 'outdated')
-			assert.equal(detail.translatedFrom?.origin.kind, 'working-tree', 'the Spanish text it was translated from is found')
+			assert.equal(detail.translatedFrom?.origin.kind, 'base', 'the Spanish text it was translated from is found in the base of the guide')
 			assert.match(detail.originalChanges, /^\+## Sección nueva$/m, 'the diff shows what the translation must take in')
 			assert.equal(detail.translationMarkdown, doctorEn)
 			assert.equal((await translationDetail(db, { path: '/docs/tooling' }))?.status, 'missing')
 			assert.equal((await translationDetail(db, { path: '/docs/api' }))?.originalChanges, '')
 
 			// A published revision of the translation is what the site shows, and its hash decides the status.
-			const revision = await createRevision(db, { sourceId: en.id, markdown: doctorEn.replace(doctorHash, contentHash(doctorEs.markdown!)), author: 'ana' })
+			const revision = await createRevision(db, { sourceId: en.id, markdown: doctorEn.replace(doctorHash, contentHash(edited)), author: 'ana' })
 			await publishRevision(db, revision.id)
 			assert.equal((await translationDetail(db, en.id))?.status, 'translated')
 			assert.equal((await listTranslations(db)).find((entry) => entry.original.path === '/docs/doctor')?.status, 'translated')

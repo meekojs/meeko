@@ -4,6 +4,7 @@ import { test } from 'node:test'
 
 import { rawHtmlChanges, renderMarkdown } from '../src/content/markdown'
 import { createSourceContext, withSourceContext } from '../src/content/repository'
+import { fixtureDocuments } from './support/database'
 
 /** Elements the payloads below may produce: the allowlist and the markup of plain Markdown. */
 const safeElements = new Set(['a', 'abbr', 'b', 'blockquote', 'br', 'code', 'del', 'details', 'em', 'h1', 'h2', 'hr', 'i', 'img', 'ins', 'kbd', 'li', 'mark', 'ol', 'p', 's', 'samp', 'small', 'strong', 'sub', 'summary', 'sup', 'ul', 'var', 'wbr'])
@@ -130,7 +131,7 @@ test('what the policy escapes or removes is reported with its line', async () =>
 
 for (const locale of ['es', 'en'] as const) {
 	test(`a link with malformed percent escapes renders instead of failing (${locale})`, async () => {
-		const doc = await withSourceContext(createSourceContext(undefined, locale), () => renderMarkdown('[a](a%E0%A4%A.md) [b](/docs/framework#%E0%A4)', 'docs/doctor.md'))
+		const doc = await withSourceContext(createSourceContext(fixtureDocuments(), locale), () => renderMarkdown('[a](a%E0%A4%A.md) [b](/docs/framework#%E0%A4)', 'docs/doctor.md'))
 		assert.match(doc.html, /<a href="[^"]*">a<\/a>/)
 		assert.match(doc.html, /<a href="[^"]*">b<\/a>/)
 	})

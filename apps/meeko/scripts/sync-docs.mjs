@@ -1,7 +1,6 @@
 // Materialize the documentation into one database snapshot, in Spanish and in English: the
-// repository's Markdown, JSDoc and taxonomy and the translations of docs/en, with the revisions
-// published from the dashboard over their files. The public server reads the published snapshot,
-// never the Markdown sources.
+// documents of the database (the published revision of each, or its base text), the JSDoc and
+// taxonomy of the repository. The public server reads the published snapshot, never the sources.
 import { withContent } from './content.mjs'
 
 await withContent(async (load) => {

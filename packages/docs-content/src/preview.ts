@@ -1,7 +1,7 @@
 import GithubSlugger from 'github-slugger'
 
 // The preview of one source with the text of a draft: the page as the site would render it, in a
-// source context of its own whose overlay is that text alone. It runs the real render (markdown-it,
+// source context of its own whose overlay is the documents of the database with that text over its file. It runs the real render (markdown-it,
 // Shiki and, for the reference, the TypeScript model of the package), so the dashboard calls it
 // from a child process, never from its server.
 import type { SourceOverlay } from './sources/overlay'
@@ -30,11 +30,11 @@ export interface PreviewInput {
 	/** The draft's Markdown, rendered instead of the file. */
 	readonly markdown: string
 	/**
-	 * The documents of the database ({@link renderDocuments}), for a source that it owns: the page
-	 * renders against them with the draft over its file, as the publication does, and never reads a
-	 * document of `docs/` from the working tree. Without it, the rest of the page is Git's.
+	 * The documents of the database ({@link renderDocuments}): the page renders against them with
+	 * the draft over its file, as the publication does. No document of `docs/` is read from the
+	 * working tree, so the rest of the page is missing without them.
 	 */
-	readonly documents?: SourceOverlay
+	readonly documents: SourceOverlay
 }
 
 /**
@@ -80,8 +80,7 @@ const generatedIds: ReadonlySet<string> = new Set([...pageSections, ...englishPa
  * source context: nothing else reads that text, and neither the context nor its caches outlive the
  * call. The frontmatter of a reference page is checked as {@link publishRevision} checks it, and
  * the internal links as the health check does; what fails is reported in `issues`, and the prose
- * is still rendered so the author sees it. With `documents` the context is complete: the pages
- * around the draft are the database's, not the working tree's.
+ * is still rendered so the author sees it. The pages around the draft are the database's.
  */
 export async function renderSourcePreview(input: PreviewInput): Promise<SourcePreview> {
 	const started = performance.now()
@@ -91,7 +90,7 @@ export async function renderSourcePreview(input: PreviewInput): Promise<SourcePr
 	// A translation renders its original's page in English, with the draft as the translation.
 	const original = originalFile(file)
 	const overlay = new Map(input.documents).set(file, markdown)
-	const context = createSourceContext(overlay, original === null ? 'es' : 'en', { complete: input.documents !== undefined })
+	const context = createSourceContext(overlay, original === null ? 'es' : 'en')
 	const text = original === null ? markdown : readTranslation(markdown).text
 	const result = await withSourceContext(context, () => (input.kind === 'guide' ? previewGuide(original ?? file) : previewReference(original ?? file, text)))
 	return { ...result, durationMs: Math.round(performance.now() - started) }
@@ -144,7 +143,7 @@ async function previewReference(file: string, markdown: string): Promise<Rendere
 async function linkIssues(file: string, text: string, own: ReadonlySet<string>, firstLine = 1): Promise<PreviewIssue[]> {
 	const targets = await repositoryLinkTargets()
 	const broken = await documentBrokenLinks(text, file, own, targets, firstLine)
-	const reasons = { anchor: 'the anchor does not exist', file: 'the file does not exist', page: 'the page does not exist' } as const
+	const reasons = { anchor: 'the anchor does not exist', file: 'the file does not exist', page: 'the page does not exist, or lives on the site and is linked by its URL, not by its file' } as const
 	return broken.map((link) => ({ kind: 'link', message: `${link.href} → ${link.target}: ${reasons[link.reason]}`, line: link.line }))
 }
 

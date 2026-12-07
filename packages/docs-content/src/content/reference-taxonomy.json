@@ -1,5 +1,5 @@
 {
-	"$comment": "Taxonomía de la referencia de la API: grupos del aside y símbolos en orden de lectura. Véase docs/reference/README.md.",
+	"$comment": "Taxonomía de la referencia de la API: grupos del aside y símbolos en orden de lectura. La guía de redacción está en packages/docs-content/src/agent/guides/reference-pages.md.",
 	"groups": [
 		{
 			"id": "components",

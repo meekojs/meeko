@@ -69,7 +69,7 @@ export interface CreationContext {
 
 /** The reference pages the taxonomy still lacks, in a render context whose only documents are `documents`. */
 function pendingReferenceFiles(documents: SourceOverlay): Promise<ReadonlySet<string>> {
-	return withSourceContext(createSourceContext(documents, 'es', { complete: true }), async () => new Set((await pendingEntries()).flatMap((entry) => (entry.file === null ? [] : [entry.file]))))
+	return withSourceContext(createSourceContext(documents, 'es'), async () => new Set((await pendingEntries()).flatMap((entry) => (entry.file === null ? [] : [entry.file]))))
 }
 
 /** Reads the database once so that several documents can be planned against the same state. */

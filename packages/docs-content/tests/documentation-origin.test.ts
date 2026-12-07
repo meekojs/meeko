@@ -1,58 +1,46 @@
-// The sources that the database owns instead of Git, in a temporary schema that the test drops:
-// adopting the documentation and an import that leaves it alone. Skipped without DATABASE_URL.
+// The sources that the database owns instead of Git, in a temporary schema that the test drops: an
+// import that leaves them alone, and the operations that compare with Git that they refuse.
+// Skipped without DATABASE_URL.
 import assert from 'node:assert/strict'
-import { randomBytes } from 'node:crypto'
 import { after, before, describe, test } from 'node:test'
 
 import type { Database } from '../src/db/pool'
 import type { SourceEntry } from '../src/sources/discover'
+import type { TestDatabase } from './support/database'
 
 import { stampTranslation } from '../src/content/i18n'
 import { revisionConflict } from '../src/db/conflict'
-import { migrate } from '../src/db/migrations'
-import { createDatabase } from '../src/db/pool'
+import { packageMigrations } from '../src/db/migrations'
 import { createRevision, exportRevision, publishRevision, RevisionError, sourceDivergence } from '../src/db/revisions'
-import { adoptDocumentation, getSource, importSources, listSources } from '../src/db/sources'
+import { getSource, importSources, listSources } from '../src/db/sources'
 import { listSourceStatuses } from '../src/db/status'
 import { listTranslations, translationDetail } from '../src/db/translations'
 import { contentHash } from '../src/sources/overlay'
+import { createTestDatabase, insertDocuments, skipWithoutDatabase } from './support/database'
 
-const url = process.env.DATABASE_URL
-const schema = `docs_test_${process.pid}_${randomBytes(4).toString('hex')}`
-
-describe('documentation owned by the database', { skip: url ? false : 'DATABASE_URL is not set' }, () => {
-	let admin: Database
+describe('documentation owned by the database', { skip: skipWithoutDatabase }, () => {
+	let testDatabase: TestDatabase
 	let db: Database
 
 	before(async () => {
-		admin = createDatabase({ connectionString: url! })
-		await admin.query(`CREATE SCHEMA ${schema}`)
-		db = createDatabase({ connectionString: url!, searchPath: schema })
-		await migrate(db)
+		testDatabase = await createTestDatabase()
+		db = testDatabase.db
 	})
 
 	after(async () => {
-		await db?.end()
-		await admin?.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`)
-		await admin?.end()
+		await testDatabase?.drop()
 	})
 
 	const guide: SourceEntry = { site: 'site', path: '/docs/guia', kind: 'guide', title: 'Guía', file: 'docs/guia.md', markdown: '# Guía\n\nTexto de Git.\n' }
 	const translation: SourceEntry = { site: 'site', locale: 'en', path: '/docs/guia', kind: 'guide', title: 'Guide', file: 'docs/en/guia.md', markdown: '# Guide\n\nText of Git.\n', sourceHash: contentHash(guide.markdown!) }
 	const changelog: SourceEntry = { site: 'site', path: '/docs/changelog', kind: 'guide', title: 'Cambios', file: 'packages/meeko/CHANGELOG.md', markdown: '# Cambios\n' }
 	const page: SourceEntry = { site: 'ui', path: '/installation', kind: 'page', title: 'Instalación', file: null, markdown: null }
-	const entries = [guide, translation, changelog, page]
-	const origins = async () => Object.fromEntries((await listSources(db)).map((source) => [`${source.site}:${source.locale}:${source.path}`, source.origin]))
-
-	test('adopting makes the database own the sources of docs/ and nothing else, and it is idempotent', async () => {
-		await importSources(db, entries, ['site', 'ui'])
-		assert.deepEqual(await origins(), { 'site:es:/docs/guia': 'repository', 'site:en:/docs/guia': 'repository', 'site:es:/docs/changelog': 'repository', 'ui:es:/installation': 'repository' }, 'an import leaves every source with Git')
-		assert.equal(await adoptDocumentation(db), 2)
-		assert.deepEqual(await origins(), { 'site:es:/docs/guia': 'database', 'site:en:/docs/guia': 'database', 'site:es:/docs/changelog': 'repository', 'ui:es:/installation': 'repository' })
-		assert.equal(await adoptDocumentation(db), 0)
-	})
 
 	test('an import leaves a source of the database as it is: no update, no removal, no file taken', async () => {
+		// What the migration leaves: the documents of docs/ owned by the database, the changelog and the pages with Git.
+		await insertDocuments(db, guide, translation)
+		await importSources(db, [changelog, page], ['site', 'ui'])
+		assert.deepEqual(Object.fromEntries((await listSources(db)).map((source) => [`${source.site}:${source.locale}:${source.path}`, source.origin])), { 'site:es:/docs/guia': 'database', 'site:en:/docs/guia': 'database', 'site:es:/docs/changelog': 'repository', 'ui:es:/installation': 'repository' })
 		const edited = { ...guide, title: 'Guía de Git', markdown: '# Guía de Git\n' }
 		const moved = { ...changelog, markdown: '# Cambios nuevos\n' }
 		// The translation is gone from Git and another page of Git claims the file of the guide.
@@ -120,5 +108,18 @@ describe('documentation owned by the database', { skip: url ? false : 'DATABASE_
 		assert.equal(await statusOf(), 'translated')
 		const translated = (await translationDetail(db, original.id))!
 		assert.deepEqual([translated.status, translated.translatedFrom?.origin], ['translated', { kind: 'revision', revisionId: revision.id }])
+	})
+
+	test('migration 012 replaces the stored props block of the components guide with its marker, once', async () => {
+		const stored = '# Componentes\n\nIntro.\n\n<!-- ui-props:start -->\n<!-- Generado -->\n\n### Props de UIButton\n\n| Prop |\n| --- |\n\n<!-- ui-props:end -->\n\nCierre.\n'
+		const expected = '# Componentes\n\nIntro.\n\n<!-- ui-props -->\n\nCierre.\n'
+		await insertDocuments(db, { site: 'site', path: '/docs/ui-api', kind: 'guide', title: 'Componentes', file: 'docs/ui-api.md', markdown: stored })
+		const migration = packageMigrations().find((candidate) => candidate.name === 'ui_props_marker')!
+
+		await db.query(migration.sql)
+		await db.query(migration.sql)
+
+		const source = (await getSource(db, { site: 'site', path: '/docs/ui-api' }))!
+		assert.deepEqual([source.markdown, source.baseHash], [expected, contentHash(expected)])
 	})
 })

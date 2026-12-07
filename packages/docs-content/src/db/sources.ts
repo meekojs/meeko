@@ -8,9 +8,9 @@ import { contentHash, normalizeSourcePath, normalizeText } from '../sources/over
 import { database, transaction } from './pool'
 
 /**
- * Who owns the text of a source: `repository`, the import from Git keeps its base text up to date;
- * `database`, the database is its only source and the import never touches it
- * ({@link adoptDocumentation}).
+ * Who owns the text of a source: `repository`, the import from Git keeps its base text up to date
+ * (the changelog of the package); `database`, the database is its only source and the import never
+ * touches it (every document of `docs/`).
  */
 export type SourceOrigin = 'database' | 'repository'
 
@@ -133,9 +133,9 @@ function prepare(entry: SourceEntry): SourceEntry & { readonly locale: DocsLocal
  * the entries by default), in every language: a translation that Git no longer has is removed too,
  * and its page is `missing` again. A source is keyed by site, language and path.
  *
- * A source whose `origin` is `database` ({@link adoptDocumentation}) is not Git's any more: it is
- * neither inserted, updated, removed nor restored, and the entry of Git that matches it by key, or
- * that wants the file it backs, is counted in `skipped`.
+ * A source whose `origin` is `database` is not Git's: it is neither inserted, updated, removed nor
+ * restored, and the entry of Git that matches it by key, or that wants the file it backs, is
+ * counted in `skipped`.
  */
 export async function importSources(db: Database, entries: readonly SourceEntry[], sites: readonly DocsSite[] = [...new Set(entries.map((entry) => entry.site))]): Promise<ImportResult> {
 	const prepared = entries.map(prepare)
@@ -206,21 +206,12 @@ export async function importSources(db: Database, entries: readonly SourceEntry[
 	})
 }
 
-/** Imports every page of the repository's three sites: see {@link collectRepositorySources}. */
+/**
+ * Imports what the repository owns of the three sites: see {@link collectRepositorySources}. The
+ * documents of `docs/` are the database's and are not imported.
+ */
 export async function importRepositorySources(db: Database = database(), sites: readonly DocsSite[] = ['site', 'ui', 'i18n']): Promise<ImportResult> {
 	return importSources(db, await collectRepositorySources(sites), sites)
-}
-
-/**
- * Makes the database the only source of the guides and reference pages of the site: every current
- * source of `site` whose Markdown file is under `docs/` (the guides, the reference and their
- * translations in `docs/en/**`) gets `origin` `database`, so {@link importSources} stops touching
- * it. The README and the CHANGELOG, outside `docs/`, stay `repository`. Returns how many it
- * changed; it is idempotent. One statement, so it is atomic and takes the row locks of the import.
- */
-export async function adoptDocumentation(db: Database = database()): Promise<number> {
-	const result = await db.query("UPDATE docs_sources SET origin = 'database' WHERE site = 'site' AND removed_at IS NULL AND starts_with(source_file, 'docs/') AND origin <> 'database'")
-	return result.rowCount ?? 0
 }
 
 /** The sources, by site, path and language (Spanish first), without their Markdown. */

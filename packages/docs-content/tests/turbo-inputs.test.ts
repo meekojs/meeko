@@ -1,8 +1,9 @@
 // Turborepo caches `meeko-docs-content#test`: a repository file that the tests read outside this
 // package and its dependencies must be one of the task's inputs in turbo.json, or editing it would
-// replay a stale result. The documentation decides which files the link check reads (a link to a
-// README, a rule of the ESLint plugin…), so a new link to another corner of the repository has to
-// fail here, not leave the cache wrong.
+// replay a stale result. The documents decide which files the link check reads (a link to a
+// README, a rule of the ESLint plugin…), so a link to another corner of the repository has to fail
+// here, not leave the cache wrong. The documents are the database's, not files: the check runs over
+// the fixture documents, and what it reads from the repository is code.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -12,7 +13,8 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import { repositoryRoot } from '../src/content/repository'
-import { documentationHealth } from '../src/health'
+import { documentationHealthOf } from '../src/health'
+import { fixtureDocuments } from './support/database'
 
 const packageFolder = fileURLToPath(new URL('..', import.meta.url))
 
@@ -71,7 +73,7 @@ async function recordingReads(run: () => Promise<unknown>): Promise<Set<string>>
 
 test('the files the documentation health check reads are inputs of the cached test task', { timeout: 180_000 }, async () => {
 	const root = repositoryRoot()
-	const read = await recordingReads(documentationHealth)
+	const read = await recordingReads(() => documentationHealthOf(fixtureDocuments()))
 	const tracked = new Set(spawnSync('git', ['--no-optional-locks', 'ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true }).stdout.split('\0'))
 	const covered = coveredFolders(root)
 	const inputs = testInputs(root)
@@ -80,9 +82,10 @@ test('the files the documentation health check reads are inputs of the cached te
 		// Files Git tracks, which are the ones Turborepo hashes: not node_modules, builds or missing link targets.
 		.filter((file) => tracked.has(file))
 	assert.ok(
-		files.some((file) => file.startsWith('docs/')),
-		'the check read the documentation',
+		files.some((file) => file.startsWith('packages/meeko/src/')),
+		'the check read the code it documents',
 	)
+	assert.ok(!files.some((file) => /^docs\/.+\.md$/.test(file)), 'no document is read from the repository')
 	const missing = [...new Set(files)].filter((file) => !covered.some((folder) => file.startsWith(`${folder}/`)) && !inputs.some((glob) => matchesGlob(file, glob))).sort()
 	assert.deepEqual(missing, [], 'add them to the inputs of `test` in packages/docs-content/turbo.json')
 })

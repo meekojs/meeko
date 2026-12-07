@@ -1,8 +1,9 @@
 // What the documentation still lacks or links wrong: the pending entries of the reference, the
-// exports that no page of the reference names, and the internal links and anchors of the guides
-// and the written reference pages that lead nowhere. It reads the repository's files (never the
-// published revisions) and renders nothing: the dashboard runs it in a child process, as the
-// render, because the API model compiles the package with TypeScript.
+// exports that no page of the reference names, the written pages that break the rules of the
+// reference, and the internal links and anchors of the guides and the written pages that lead
+// nowhere. The documents come from the database ({@link renderDocuments}) and the code from the
+// working tree; it renders no page, and the dashboard runs it in a child process, as the render,
+// because the API model compiles the package with TypeScript.
 import type { Token } from 'markdown-it'
 
 import GithubSlugger from 'github-slugger'
@@ -10,13 +11,20 @@ import markdownIt from 'markdown-it'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
+import type { ReferenceProblem } from './content/reference-check'
+import type { Queryable } from './db/pool'
+import type { SourceOverlay } from './sources/overlay'
+
 import { apiIndex, apiKinds, apiPage, apiSlugSet } from './content/api'
 import { apiGroups, exportsHref, referenceHref } from './content/api-groups'
 import { catalog } from './content/catalog'
 import { documentHeadings, rewriteHref } from './content/markdown'
 import { pageSections, pendingEntries, writtenPages } from './content/reference'
+import { referenceProblems } from './content/reference-check'
 import { taxonomy, taxonomyPath } from './content/reference-taxonomy'
-import { createSourceContext, readGitFile, repositoryPath, repositoryRoot, repositoryUrl, withSourceContext } from './content/repository'
+import { createSourceContext, isDocument, readRepositoryFile, repositoryPath, repositoryRoot, repositoryUrl, sourceFileExists, withSourceContext } from './content/repository'
+import { database } from './db/pool'
+import { renderDocuments } from './db/revisions'
 
 /** An entry of the taxonomy of the reference whose written page does not exist yet. */
 export interface PendingReference {
@@ -43,7 +51,11 @@ export interface UndocumentedExport {
 	readonly deprecated: boolean
 }
 
-/** Why {@link BrokenLink} leads nowhere. */
+/**
+ * Why {@link BrokenLink} leads nowhere: `anchor` is not in the page, `file` does not exist in the
+ * repository, and `page` is not a page of the site, or is a document that GitHub does not have
+ * because it lives on the site.
+ */
 export type BrokenLinkReason = 'anchor' | 'file' | 'page'
 
 /** An internal link of a guide or a written page of the reference that leads nowhere. */
@@ -64,6 +76,8 @@ export interface DocumentationHealth {
 	readonly checkedAt: string
 	readonly pendingReferences: readonly PendingReference[]
 	readonly undocumentedExports: readonly UndocumentedExport[]
+	/** What the written pages of the reference do against its rules, checked by {@link referenceProblems}. */
+	readonly referenceProblems: readonly ReferenceProblem[]
 	readonly brokenLinks: readonly BrokenLink[]
 	/** How much it read: documents and internal links checked. */
 	readonly checked: { readonly guides: number; readonly references: number; readonly links: number }
@@ -108,8 +122,13 @@ export interface LinkTargets {
 	readonly references: ReadonlySet<string>
 	/** Anchor ids of a guide's file. */
 	readonly anchors: (file: string) => Promise<ReadonlySet<string>>
-	/** Whether a file of the repository exists, by its path from the root. */
+	/** Whether a file exists, by its path from the root: a document of the context, or a file of the repository. */
 	readonly fileExists: (file: string) => boolean
+	/**
+	 * Whether `file` is a document of the documentation: it lives on the site, so a GitHub link to
+	 * it leads nowhere. Without it, every file that exists is a valid target.
+	 */
+	readonly isSiteDocument?: (file: string) => boolean
 	/**
 	 * Anchor ids of a page of the reference by its URL path: the index (`/docs/reference`), every
 	 * export (`/docs/reference/exports`) or one symbol (`/docs/reference/signal`). `undefined` when
@@ -118,7 +137,10 @@ export interface LinkTargets {
 	readonly referenceAnchors?: (path: string) => Promise<ReadonlySet<string> | undefined>
 }
 
-/** The {@link LinkTargets} of the repository as it is in the working tree. */
+/**
+ * The {@link LinkTargets} of the current source context: its documents, and the code of the working
+ * tree. Call it inside {@link withSourceContext}, or no document exists.
+ */
 export async function repositoryLinkTargets(): Promise<LinkTargets> {
 	const references = new Set(await apiSlugSet())
 	const pages = writtenPages()
@@ -140,7 +162,9 @@ export async function repositoryLinkTargets(): Promise<LinkTargets> {
 		guides: new Map(catalog.map((entry) => [entry.href, entry.source])),
 		references,
 		anchors,
-		fileExists: (file) => existsSync(join(root, ...file.split('/'))),
+		// A document is the context's; the other files of `docs/` (releasing, deploy…) are the repository's.
+		fileExists: (file) => sourceFileExists(file) || existsSync(join(root, ...file.split('/'))),
+		isSiteDocument: (file) => isDocument(file) && sourceFileExists(file),
 		referenceAnchors: (path) => {
 			let found = known.get(path)
 			if (!found) known.set(path, (found = referenceAnchors(path)))
@@ -167,6 +191,7 @@ export async function checkLink(href: string, file: string, ownAnchors: Readonly
 	if (path === '') return anchor && !ownAnchors.has(anchor) ? { target, reason: 'anchor' } : null
 	if (target.startsWith(blob) || target.startsWith(tree)) {
 		const repositoryFile = safeDecode(path.slice((target.startsWith(blob) ? blob : tree).length)).replace(/\/$/, '')
+		if (targets.isSiteDocument?.(repositoryFile)) return { target, reason: 'page' }
 		return targets.fileExists(repositoryFile) ? null : { target, reason: 'file' }
 	}
 	if (!path.startsWith('/')) return null
@@ -253,36 +278,59 @@ export async function referenceTargetLinks(targets: LinkTargets): Promise<Broken
 	return broken
 }
 
-/** Everything {@link DocumentationHealth} reports, from the working tree. */
-export function documentationHealth(): Promise<DocumentationHealth> {
-	// One source context for the whole check: the API model and the pages are derived once.
-	return withSourceContext(createSourceContext(), checkHealth)
+/** The first line of the body of a written page in its file: it follows the frontmatter. */
+function bodyFirstLine(page: { readonly file: string; readonly body: string }): number {
+	return readRepositoryFile(page.file).split('\n').length - page.body.split('\n').length + 1
 }
 
-async function checkHealth(): Promise<DocumentationHealth> {
+/**
+ * The broken links of every guide and written page of the current source context, and how many it
+ * read. It is {@link documentationHealth} without the rest, for a caller that has its own context.
+ */
+export async function contextBrokenLinks(): Promise<{ readonly brokenLinks: BrokenLink[]; readonly links: number }> {
 	const targets = await repositoryLinkTargets()
 	const brokenLinks: BrokenLink[] = []
 	let links = 0
 	for (const entry of catalog) {
-		const text = readGitFile(entry.source)
+		const text = readRepositoryFile(entry.source)
 		links += markdownLinks(text).length
 		brokenLinks.push(...(await documentBrokenLinks(text, entry.source, await targets.anchors(entry.source), targets)))
 	}
 	const generated = generatedAnchors()
-	const pages = writtenPages()
-	for (const page of pages) {
+	for (const page of writtenPages()) {
 		links += markdownLinks(page.body).length
 		const own = new Set([...(await targets.anchors(page.file)), ...generated])
-		// The body is the end of the file: its first line follows the frontmatter.
-		const firstLine = readGitFile(page.file).split('\n').length - page.body.split('\n').length + 1
-		brokenLinks.push(...(await documentBrokenLinks(page.body, page.file, own, targets, firstLine)))
+		brokenLinks.push(...(await documentBrokenLinks(page.body, page.file, own, targets, bodyFirstLine(page))))
 	}
 	brokenLinks.push(...(await referenceTargetLinks(targets)))
+	return { brokenLinks, links }
+}
+
+/**
+ * Everything {@link DocumentationHealth} reports for `documents`, the text of every document of the
+ * site by file ({@link renderDocuments}): the code comes from the working tree.
+ */
+export function documentationHealthOf(documents: SourceOverlay): Promise<DocumentationHealth> {
+	// One source context for the whole check: the API model and the pages are derived once.
+	return withSourceContext(createSourceContext(documents), checkHealth)
+}
+
+/**
+ * Everything {@link DocumentationHealth} reports for the documents that the site renders now: the
+ * published revision of each source of `db`, or its base text.
+ */
+export async function documentationHealth(db: Queryable = database()): Promise<DocumentationHealth> {
+	return documentationHealthOf((await renderDocuments(db)).documents)
+}
+
+async function checkHealth(): Promise<DocumentationHealth> {
+	const { brokenLinks, links } = await contextBrokenLinks()
 	return {
 		checkedAt: new Date().toISOString(),
 		pendingReferences: await pendingReferences(),
 		undocumentedExports: await undocumentedExports(),
+		referenceProblems: await referenceProblems(),
 		brokenLinks,
-		checked: { guides: catalog.length, references: pages.length, links },
+		checked: { guides: catalog.length, references: writtenPages().length, links },
 	}
 }

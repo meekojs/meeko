@@ -2,9 +2,11 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { catalogEntry } from '../src/content/catalog'
+import { stampTranslation } from '../src/content/i18n'
 import { renderSource } from '../src/content/markdown'
-import { createSourceContext, readGitFile, withSourceContext } from '../src/content/repository'
+import { createSourceContext, withSourceContext } from '../src/content/repository'
 import { documentedComponents, isUISource, readUIPropTranslations, uiApiMarker, uiApiReference, uiPropsModule, uiPropsModulePath, uiPropsTranslationsPath, uiPropTables, withUIApiReference } from '../src/content/ui-props'
+import { contentHash, createOverlay } from '../src/sources/overlay'
 
 const components = documentedComponents()
 const translations = readUIPropTranslations()
@@ -77,13 +79,12 @@ test('a table lists the models of the component and marks only the props every a
 
 const guide = catalogEntry('ui-api')!
 
-test('the guides of the components keep one marker for the reference and no generated table', () => {
-	for (const file of ['docs/ui-api.md', 'docs/en/ui-api.md']) {
-		const text = readGitFile(file)
-		assert.equal(text.split(uiApiMarker).length - 1, 1, `${file} has one ${uiApiMarker} where the reference goes`)
-		assert.doesNotMatch(text, /^\| Prop \|/m, `${file} must not store the tables: the render generates them`)
-	}
-})
+/** The guide of the components and its English translation as the database holds them: the text is theirs, the tables are generated. */
+const spanishGuide = `# Componentes\n\nTexto de la guía.\n\n${uiApiMarker}\n`
+const guideDocuments = createOverlay([
+	{ file: 'docs/ui-api.md', markdown: spanishGuide },
+	{ file: 'docs/en/ui-api.md', markdown: stampTranslation(`# Components\n\nText of the guide.\n\n${uiApiMarker}\n`, contentHash(spanishGuide)) },
+])
 
 test('a guide without the marker is rendered as it is', () => {
 	const text = '# Guide\n\nNo reference here.\n'
@@ -95,7 +96,7 @@ for (const [locale, heading] of [
 	['en', 'UIPage props'],
 ] as const) {
 	test(`the rendered guide of the components carries the reference of the JSDoc (${locale})`, async () => {
-		const doc = await withSourceContext(createSourceContext(undefined, locale), () => renderSource(guide.source, guide.transform))
+		const doc = await withSourceContext(createSourceContext(guideDocuments, locale), () => renderSource(guide.source, guide.transform))
 		assert.ok(
 			doc.toc.some((entry) => entry.text === heading),
 			`${locale}: the render has the heading "${heading}"`,

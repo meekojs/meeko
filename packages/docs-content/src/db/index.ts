@@ -32,7 +32,6 @@ export { announcementState, createAnnouncement, deleteAnnouncement, deleteModera
 export { archiveRevision, assertPublishable, assertRepositorySource, createRevision, exportRevision, getRevision, listRevisions, publishRevision, renderDocuments, RevisionError, sourceDivergence, updateDraft } from './revisions'
 export { activateSnapshot, activeSnapshot, activeSnapshotId, listPages, listSnapshots, publishSnapshot, readPage, searchPages, SnapshotConflictError } from './snapshots'
 export { dashboardSessionDriver, dashboardSessionSchemaProblem, pruneDashboardSessions } from './sessions'
-export { adoptDocumentation, getSource, importRepositorySources, importSources, listSources } from './sources'
+export { getSource, importRepositorySources, importSources, listSources } from './sources'
 export { countTranslations, listTranslations, originalHash, translationDetail } from './translations'
 export { checkLocale, defaultLocale, docsLocales, localizedPath, splitLocalePath, translationStatus } from '../locale'
-export { translationSources } from '../sources/discover'

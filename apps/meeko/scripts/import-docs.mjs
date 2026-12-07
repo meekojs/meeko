@@ -1,6 +1,7 @@
-// Store the pages of the repository (guides and reference of the site in Spanish and their English
-// translations of docs/en, pages of apps/ui and apps/i18n) as the base sources of the dashboard.
-// Revisions are never changed, and neither are the sources that the database owns (docs:adopt).
+// Store what the repository still owns as base sources of the dashboard: the changelog of the
+// package and the pages of apps/ui and apps/i18n. The guides, the reference and the translations of
+// the site are documents of the database: they are edited in the dashboard or by the agent, and
+// this import never creates, changes or removes them. Revisions are never changed.
 import { withContent } from './content.mjs'
 
 await withContent(async (load) => {

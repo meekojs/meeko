@@ -1,8 +1,6 @@
 import type TS from '@typescript/typescript6'
 
 import { trustHtml } from '@meekojs/meeko'
-import { existsSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
 
 import type { DocsLocale } from '../locale'
 import type { NavLink, NavSection, Pager } from '../types/docs'
@@ -17,18 +15,19 @@ import { createHighlight } from './highlight'
 import { codeBlockHtml, documentHeadings, escapeHtml, localizedAnchor, renderInline, renderMarkdown, rewriteHref } from './markdown'
 import { messages } from './messages'
 import { groupIcons, referenceFolder, taxonomy, taxonomyPath } from './reference-taxonomy'
-import { currentLocale, currentSourceContext, effectiveFile, githubUrl, packageFolder, readRepositoryFile, repositoryRoot, repositoryUrl, sourceCache } from './repository'
+import { currentLocale, currentSourceContext, effectiveFile, githubUrl, packageFolder, readRepositoryFile, repositoryUrl, sourceCache } from './repository'
 
 /*
  * The written pages of the API reference and how they merge with what the sources generate.
  *
  * Each symbol of the taxonomy (reference-taxonomy.ts) has a written page in
- * `docs/reference/<group>/<slug>.md`, or is pending: the pages of the current context decide. A written page brings the prose: description,
- * usage, parameters, return value, examples, common mistakes and notes. The sources bring what
- * must never drift from the package: the "Tipo" section (the signatures and declarations, through
- * api.ts), the import line, where it is autoimported, its version and its source file. Its URL is
- * the one of the generated page of its first symbol (`/docs/reference/useform`), so the links of
- * the guides and of other sites keep working; a pending symbol links to that generated page.
+ * `docs/reference/<group>/<slug>.md`, or is pending: the documents of the current context decide.
+ * A written page brings the prose: description, usage, parameters, return value, examples, common
+ * mistakes and notes. The sources bring what must never drift from the package: the "Tipo" section
+ * (the signatures and declarations, through api.ts), the import line, where it is autoimported, its
+ * version and its source file. Its URL is the one of the generated page of its first symbol
+ * (`/docs/reference/useform`), so the links of the guides and of other sites keep working; a
+ * pending symbol links to that generated page.
  */
 
 /** The `##` sections of a written page, in order; "Tipo" and "Relacionado" are generated. */
@@ -206,27 +205,18 @@ function readPage(file: string): WrittenPage {
 /** A written page of the reference in a document path: `docs/reference/<group>/<slug>.md`. */
 const writtenPageFile = new RegExp(`^${referenceFolder}/([^/]+)/([^/]+\\.md)$`)
 
-/** Every written page: `docs/reference/<group>/<slug>.md`, from the documents of a complete context or from the working tree. */
+/**
+ * Every written page, `docs/reference/<group>/<slug>.md`, among the documents of the current
+ * context. Outside a context there are no documents, so there are no pages either.
+ */
 export function writtenPages(): readonly WrittenPage[] {
 	return sourceCache('reference:pages', () => {
 		const context = currentSourceContext()
-		if (context?.complete) {
-			return [...context.overlay.keys()]
-				.filter((file) => writtenPageFile.test(file))
-				.sort()
-				.map(readPage)
-		}
-		const folder = join(repositoryRoot(), ...referenceFolder.split('/'))
-		const pages: WrittenPage[] = []
-		if (existsSync(folder)) {
-			for (const entry of readdirSync(folder, { withFileTypes: true })) {
-				if (!entry.isDirectory()) continue
-				for (const file of readdirSync(join(folder, entry.name))) {
-					if (file.endsWith('.md')) pages.push(readPage(`${referenceFolder}/${entry.name}/${file}`))
-				}
-			}
-		}
-		return pages
+		if (!context) return []
+		return [...context.overlay.keys()]
+			.filter((file) => writtenPageFile.test(file))
+			.sort()
+			.map(readPage)
 	})
 }
 
@@ -381,9 +371,8 @@ export interface PendingEntry {
 }
 
 /**
- * The entries of the taxonomy without a written page in the current context, in the taxonomy's
- * order: the pages of the database in a complete context, those of the working tree otherwise.
- * It is the work list of whoever writes the missing pages.
+ * The entries of the taxonomy without a written page among the documents of the current context,
+ * in the taxonomy's order. It is the work list of whoever writes the missing pages.
  */
 export async function pendingEntries(): Promise<PendingEntry[]> {
 	const { entries } = await resolvedTaxonomy()
