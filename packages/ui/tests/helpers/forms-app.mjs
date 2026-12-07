@@ -56,6 +56,7 @@ const volume = signal(4)
 const fruit = signal<string | null>(null)
 const city = signal<string | null>(null)
 const capped = signal(150)
+const quantity = signal<number | null>(null)
 const values = () => [text.value, secret.value, note.value, accepted.value, alerts.value, period.value, volume.value, fruit.value, city.value].join('|')
 const sent = signal('')
 </script>
@@ -72,8 +73,10 @@ const sent = signal('')
 <UISelect label="Fruta" name="fruit" placeholder="Elige" model="fruit" bind:options="['Manzana', 'Pera', 'Ciruela']" />
 <UICombobox label="Ciudad" name="city" searchable placeholder="Busca" model="city" bind:options="['Lima', 'Quito', 'Bogotá']" />
 <UISlider label="Tope" bind:max="100" model="capped" />
+<UINumberInput aria-label="Cantidad" name="quantity" model="quantity" />
 <output id="values">{values()}</output>
 <output id="capped">{capped.value}</output>
+<output id="quantity">{String(quantity.value)}</output>
 <button id="send" type="submit">Enviar</button>
 <button id="reset" type="button" on:click="() => { text.value = 'desde código'; accepted.value = false; volume.value = 2; period.value = 'day' }">Cambiar</button>
 <output id="sent">{sent.value}</output>

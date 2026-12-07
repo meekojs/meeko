@@ -63,10 +63,12 @@
 	const atMin = computed(() => min !== undefined && typeof value.value.value === 'number' && value.value.value <= min)
 	const atMax = computed(() => max !== undefined && typeof value.value.value === 'number' && value.value.value >= max)
 
+	/** The number of a control, or `null` when it has none. */
+	const numberOf = (element: HTMLInputElement): null | number => (Number.isNaN(element.valueAsNumber) ? null : element.valueAsNumber)
+
 	/** What the user typed: a number, or `null` when the control has none. */
 	function typed(event: Event): void {
-		const number = (event.currentTarget as HTMLInputElement).valueAsNumber
-		value.value.value = Number.isNaN(number) ? null : number
+		value.value.value = numberOf(event.currentTarget as HTMLInputElement)
 	}
 
 	/** One step in a direction: the native methods honor `min`, `max` and `step`; the events make it count as typing. */
@@ -89,6 +91,13 @@
 
 	onMounted(() => {
 		ready.value = true
+		// What was typed before hydration is the number, as if it were typed now; otherwise the effect below would take the
+		// model, which does not know it, for the truth and clear the field.
+		const typedBefore = control.value
+		if (typedBefore) {
+			const adopted = numberOf(typedBefore)
+			if (adopted !== (untrack(() => value.value.value) ?? null)) value.value.value = adopted
+		}
 		return effect(() => {
 			const element = control.value
 			const next = value.value.value
