@@ -1,5 +1,5 @@
 ---
-source-hash: aaa5667fef5399f8a4a695968e7fee2037777d0674ef72f4581e68689c4c3bcc
+source-hash: eb7b9013aa9c0d3e1f7ab76d04d608aac00ab305922860c57d3720559cc86d9b
 ---
 
 # Deploy meekojs.com on voidcat-local
@@ -12,7 +12,7 @@ Runbook for publishing the Meeko sites in Coolify on `voidcat-local`, behind the
 | `www.meekojs.com`       | `apps/meeko`     | —                   | — (301 to `meekojs.com`)       | Ready to deploy              |
 | `ui.meekojs.com`        | `apps/ui`        | `meeko-ui-site`     | `ui`                           | Ready to deploy              |
 | `i18n.meekojs.com`      | `apps/i18n`      | `meeko-i18n-site`   | `i18n`                         | Ready to deploy              |
-| `dashboard.meekojs.com` | `apps/dashboard` | `meeko-dashboard`   | `dashboard`                    | Ready for step 8             |
+| `dashboard.meekojs.com` | `apps/dashboard` | `meeko-dashboard`   | `dashboard`                    | In production                |
 | —                       | release          | `deploy/release.sh` | `content`                      | One execution per deployment |
 
 `<registry>` is the value of the `registry_host` secret (see “Values kept out of version control”).
@@ -34,7 +34,7 @@ browser ─TLS─ Cloudflare ── tunnel voidcat-local (cloudflared) ── ht
 
 ## Verified infrastructure status (2026-10-31, read-only)
 
-- Coolify 4.5.3 with one server (`localhost`) and the **`meeko`** project already created. Host apps use the `coolify` network, `http://` domains (TLS at Cloudflare) and, when they have a healthcheck, `health_check_host=127.0.0.1`.
+- Coolify 4.5.3 with one server (`localhost`) and the **`meeko`** project already created. Host apps use the `coolify` network, `http://` domains (TLS at Cloudflare) and their image's `HEALTHCHECK` (see step 2).
 - The **`meeko-site`** Coolify app currently serves the static site (nginx) at `meeko.diegootayza.com`. It remains as a rollback option: do not delete it.
 - The `voidcat-local` tunnel (cloudflared with remote configuration) **already routes** `meekojs.com`, `www.meekojs.com`, `ui.meekojs.com`, `i18n.meekojs.com` and `dashboard.meekojs.com` to `http://localhost` (Traefik). Until Traefik has a router for a host, it responds `404`.
 - The host's Docker already trusts the registry and is logged in: Coolify can pull `<registry>/meekojs/*` images.
@@ -216,10 +216,10 @@ Apps of type **Docker Image**: Coolify does not build; it pulls the registry ima
    ssh voidcat-local 'T=$(cat /srv/development/shared-services/secrets/coolify_local_api_token); jq -n "{project_uuid:\"<COOLIFY_PROJECT_UUID>\", server_uuid:\"<COOLIFY_SERVER_UUID>\", environment_name:\"production\", name:\"meekojs-site\", docker_registry_image_name:\"<REGISTRY>/meekojs/meeko\", docker_registry_image_tag:\"<sha>\", ports_exposes:\"3000\", domains:\"http://meekojs.com,http://www.meekojs.com\", instant_deploy:false}" | curl -fsS -X POST -H "Authorization: Bearer $T" -H "Content-Type: application/json" --data-binary @- http://127.0.0.1:8000/api/v1/applications/dockerimage | jq "{uuid}"; unset T'
    ```
 
-2. Healthcheck and memory (deploy-ops rule: `127.0.0.1`, never `localhost`):
+2. Healthcheck and memory. The healthcheck is the image's `HEALTHCHECK` (`deploy/Dockerfile`): it requests `/healthz` from `127.0.0.1:3000` with Node's `fetch`. Coolify's own stays disabled (`health_check_enabled: false`), because it replaces the image's with one that calls `curl` or `wget`, and the `node:24-bookworm-slim` images include neither: the container would never become `healthy` and Coolify would remove it.
 
    ```sh
-   ssh voidcat-local 'T=$(cat /srv/development/shared-services/secrets/coolify_local_api_token); curl -fsS -X PATCH -H "Authorization: Bearer $T" -H "Content-Type: application/json" -d "{\"health_check_enabled\":true,\"health_check_path\":\"/healthz\",\"health_check_host\":\"127.0.0.1\",\"health_check_port\":\"3000\",\"health_check_interval\":15,\"health_check_start_period\":30,\"limits_memory\":\"768m\"}" http://127.0.0.1:8000/api/v1/applications/<app-uuid> | jq "{uuid}"; unset T'
+   ssh voidcat-local 'T=$(cat /srv/development/shared-services/secrets/coolify_local_api_token); curl -fsS -X PATCH -H "Authorization: Bearer $T" -H "Content-Type: application/json" -d "{\"health_check_enabled\":false,\"limits_memory\":\"768m\"}" http://127.0.0.1:8000/api/v1/applications/<app-uuid> | jq "{uuid}"; unset T'
    ```
 
 3. Variables, with `DATABASE_URL` read from the secrets file (example for `meekojs.com`; `ui` and `i18n` without `SITE_CANONICAL_ORIGIN` and with their own origin):
@@ -230,10 +230,10 @@ Apps of type **Docker Image**: Coolify does not build; it pulls the registry ima
 
 4. Save the three UUIDs as Woodpecker secrets (`coolify_uuid_meekojs_site`, `_ui`, `_i18n`) and `coolify_local_token` (step 0.3).
 
-**Verification**: all three apps appear with `build_pack=dockerimage`, their domains, the healthcheck at `127.0.0.1:3000/healthz` and variable keys (without values):
+**Verification**: all three apps appear with `build_pack=dockerimage`, their domains, `health_check_enabled=false` and variable keys (without values):
 
 ```sh
-ssh voidcat-local 'T=$(cat /srv/development/shared-services/secrets/coolify_local_api_token); curl -fsS -H "Authorization: Bearer $T" http://127.0.0.1:8000/api/v1/applications | jq -c ".[] | select(.name|startswith(\"meekojs-\")) | {name, uuid, build_pack, fqdn, health_check_path, health_check_host}"; curl -fsS -H "Authorization: Bearer $T" http://127.0.0.1:8000/api/v1/applications/<app-uuid>/envs | jq -r ".[].key"; unset T'
+ssh voidcat-local 'T=$(cat /srv/development/shared-services/secrets/coolify_local_api_token); curl -fsS -H "Authorization: Bearer $T" http://127.0.0.1:8000/api/v1/applications | jq -c ".[] | select(.name|startswith(\"meekojs-\")) | {name, uuid, build_pack, fqdn, health_check_enabled}"; curl -fsS -H "Authorization: Bearer $T" http://127.0.0.1:8000/api/v1/applications/<app-uuid>/envs | jq -r ".[].key"; unset T'
 ```
 
 ## Step 3. Tunnel by hostname
@@ -311,8 +311,9 @@ curl -s 'https://meekojs.com/api/docs/search?q=signal' | head -c 300
 # UI and i18n
 for u in https://ui.meekojs.com/ https://ui.meekojs.com/components/button https://i18n.meekojs.com/ https://i18n.meekojs.com/plurals; do printf '%s %s\n' "$(curl -s -o /dev/null -w '%{http_code}' "$u")" "$u"; done
 
-# The dashboard, until step 8
-curl -s -o /dev/null -w '%{http_code}\n' https://dashboard.meekojs.com/   # Traefik 404
+# Dashboard (step 8): health and redirect to login
+curl -fsS https://dashboard.meekojs.com/healthz
+curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' https://dashboard.meekojs.com/   # 302 to /login
 ```
 
 Expected: `{"status":"ok","database":"up"}` on all three; `301` with the exact `location`; the CSP from `apps/meeko/meeko.config.ts` (`default-src 'self'`, `frame-ancestors 'none'`…) with `nosniff` and `strict-origin-when-cross-origin`; `200` on every route; sitemap URLs under `https://meekojs.com/`. In the browser: navigate documentation, search for `signal` in the dialog and answer “¿Te sirvió?” on a page (a `204`/thank-you, not a `403`).
@@ -361,10 +362,10 @@ F5 (the administrator login) is complete as of Meeko 1.15, and the `release` ste
    ssh voidcat-local 'T=$(cat /srv/development/shared-services/secrets/coolify_local_api_token); jq -n "{project_uuid:\"<COOLIFY_PROJECT_UUID>\", server_uuid:\"<COOLIFY_SERVER_UUID>\", environment_name:\"production\", name:\"meekojs-dashboard\", docker_registry_image_name:\"<REGISTRY>/meekojs/dashboard\", docker_registry_image_tag:\"<sha>\", ports_exposes:\"3000\", domains:\"http://dashboard.meekojs.com\", instant_deploy:false}" | curl -fsS -X POST -H "Authorization: Bearer $T" -H "Content-Type: application/json" --data-binary @- http://127.0.0.1:8000/api/v1/applications/dockerimage | jq "{uuid}"; unset T'
    ```
 
-3. Healthcheck and memory: `2560m`, because the preview worker is recycled above 1.5 GB; startup waits up to 15 s for the database to check migration 007.
+3. Memory and healthcheck, as in step 2: `2560m`, because the preview worker is recycled above 1.5 GB, and Coolify's healthcheck disabled so that the image's applies.
 
    ```sh
-   ssh voidcat-local 'T=$(cat /srv/development/shared-services/secrets/coolify_local_api_token); curl -fsS -X PATCH -H "Authorization: Bearer $T" -H "Content-Type: application/json" -d "{\"health_check_enabled\":true,\"health_check_path\":\"/healthz\",\"health_check_host\":\"127.0.0.1\",\"health_check_port\":\"3000\",\"health_check_interval\":15,\"health_check_start_period\":60,\"limits_memory\":\"2560m\"}" http://127.0.0.1:8000/api/v1/applications/<dashboard-uuid> | jq "{uuid}"; unset T'
+   ssh voidcat-local 'T=$(cat /srv/development/shared-services/secrets/coolify_local_api_token); curl -fsS -X PATCH -H "Authorization: Bearer $T" -H "Content-Type: application/json" -d "{\"health_check_enabled\":false,\"limits_memory\":\"2560m\"}" http://127.0.0.1:8000/api/v1/applications/<dashboard-uuid> | jq "{uuid}"; unset T'
    ```
 
 4. The variables in its table, read from the secrets file and stored as literals (`is_literal`) so that Coolify does not interpolate the `$` in the hash:
