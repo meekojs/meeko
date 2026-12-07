@@ -420,10 +420,21 @@ export function createPopover(props: UIPopoverProps, open: Signal<boolean>, id: 
 			document.addEventListener('keydown', closeOnEscape)
 			const target = triggerElement()
 			if (!target || typeof MutationObserver === 'undefined') return
-			triggerWatch = new MutationObserver(() => {
+			// What leaves is the trigger or one of its ancestors, and either is a change of the children of an ancestor: watching
+			// those and not the subtree of the document costs nothing for the mutations of the rest of the page, which a
+			// feed or an animation may make by the thousand. A change that keeps the trigger in the document may have moved it
+			// under other ancestors, so the chain is taken again.
+			const observer = new MutationObserver(() => {
 				if (!target.isConnected) hide()
+				else watchChain()
 			})
-			triggerWatch.observe(document, { childList: true, subtree: true })
+			const watchChain = (): void => {
+				observer.disconnect()
+				// A shadow root has no parent node: the chain goes on through its host.
+				for (let node: Node | null = target.parentNode; node; node = node.parentNode ?? (node as ShadowRoot).host ?? null) observer.observe(node, { childList: true })
+			}
+			triggerWatch = observer
+			watchChain()
 		}
 		releases.push(() => watchTrigger(false))
 		listen(content, 'beforetoggle', (event) => {
