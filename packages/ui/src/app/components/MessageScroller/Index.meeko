@@ -21,7 +21,7 @@
 	import * as Spinner from '../Spinner/Index.meeko'
 	import { messageScrollerTheme } from './theme'
 
-	const { items, by, label, labelledBy, position, maxHeight, loading, hasMore, counter = true, ui: ownUi, class: ownClass, ...rest } = defineProps<UIMessageScrollerProps<Item>>()
+	const { items, by, label, labelledBy, position, maxHeight, loading, busy, hasMore, counter = true, ui: ownUi, class: ownClass, ...rest } = defineProps<UIMessageScrollerProps<Item>>()
 
 	const theme = uiTheme('messageScroller', () => ({ class: ownClass, ui: ownUi }))
 
@@ -188,11 +188,11 @@
 		resize?.observe(box)
 
 		// Messages that arrive (after the last one that was there) while the reader is away are counted; the ones added at the top are not.
-		let last = messages(content).at(-1)
+		let known = messages(content)
 		const mutation = new MutationObserver(() => {
 			const now = messages(content)
-			const arrived = messageScrollerArrived(now, last)
-			last = now.at(-1)
+			const arrived = messageScrollerArrived(now, known)
+			known = now
 			if (arrived > 0 && !pinned && counter) unread.value += arrived
 		})
 		mutation.observe(content, { childList: true })
@@ -281,7 +281,7 @@
 			role="log"
 			tabindex="0"
 			bind:aria-live="quiet.value ? 'off' : 'polite'"
-			bind:aria-busy="loading ? 'true' : undefined"
+			bind:aria-busy="loading || busy ? 'true' : undefined"
 			bind:aria-label="labelledBy === undefined ? (label ?? text.label) : undefined"
 			bind:aria-labelledby="labelledBy"
 			bind:data-position="placement.value"
@@ -315,6 +315,12 @@
 					snippet="snippets.default"
 				/>
 			</div>
+		</div>
+		<div
+			if:when="snippets.empty && items !== undefined && items.length === 0 && !loading"
+			bind:class="classes.value.empty({ class: theme.ui.empty })"
+		>
+			<render snippet="snippets.empty" />
 		</div>
 		<div
 			if:when="ready.value && !atEnd.value"

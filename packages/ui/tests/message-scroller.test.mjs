@@ -52,6 +52,19 @@ test('position="start" begins at the top, labelledBy replaces the label, and the
 	)
 })
 
+test('busy marks the log as busy while a response streams, and an empty snippet fills the box outside the log', { timeout: 60_000 }, async (context) => {
+	const busy = await render(context, 'bind:busy="true"')
+	assert.match(tagWith(busy, 'role="log"'), /\saria-busy="true"/)
+	assert.doesNotMatch(tagWith(await render(context), 'role="log"'), /aria-busy/)
+	assert.doesNotMatch(busy, /role="status"/, 'streaming is not the loading of the history')
+	const emptyBody = `${item}<snippet name="empty"><p id="hint">Escribe algo</p></snippet>`
+	const empty = await renderComponent(context, 'MessageScroller', `<Component bind:items="[]">${emptyBody}</Component>`, { also, script })
+	const log = empty.slice(empty.indexOf('role="log"'), empty.indexOf('</div></div>', empty.indexOf('role="log"')))
+	assert.doesNotMatch(log, /Escribe algo/, 'the hint is not part of the log: it would be announced as a message')
+	assert.match(empty, /<div[^>]*class="[^"]*\binset-0\b[^"]*"[^>]*><p id="hint">Escribe algo<\/p><\/div>/)
+	assert.doesNotMatch(await render(context, '', emptyBody), /Escribe algo/, 'with messages it is not painted')
+})
+
 test('the key of an item is a property or a function, and loading shows its status', { timeout: 60_000 }, async (context) => {
 	const byText = await render(context, 'by="text"')
 	assert.deepEqual(
@@ -138,12 +151,21 @@ for (const [name, before, after, expected] of [
 	})
 }
 
-test('the messages that arrived are the ones after the last one that was there', () => {
-	assert.equal(messageScrollerArrived(['a', 'b', 'c', 'd'], 'b'), 2)
-	assert.equal(messageScrollerArrived(['x', 'y', 'a', 'b'], 'b'), 0, 'older ones at the top do not count')
-	assert.equal(messageScrollerArrived(['a', 'b'], 'gone'), 0, 'a list that was replaced counts nothing')
-	assert.equal(messageScrollerArrived(['a', 'b'], undefined), 0, 'an empty list that fills in is not news')
-})
+for (const [name, now, before, expected] of [
+	['messages after the last one that was there', ['a', 'b', 'c', 'd'], ['a', 'b'], 2],
+	['older ones added at the top', ['x', 'y', 'a', 'b'], ['a', 'b'], 0],
+	['a list replaced entirely (another conversation)', ['a', 'b'], ['gone'], 0],
+	['an empty list that fills in', ['a', 'b'], [], 0],
+	['the last message replaced (a typing indicator for the answer)', ['a', 'b', 'answer'], ['a', 'b', 'typing'], 1],
+	['the last two replaced and one more added', ['a', 'b', 'x', 'y', 'z'], ['a', 'b', 'c', 'd'], 3],
+	['an optimistic message that changed its id', ['a', 'real'], ['a', 'optimistic'], 1],
+	['older ones added and the last replaced', ['x', 'a', 'answer'], ['a', 'typing'], 1],
+	['a message removed from the middle', ['a', 'c'], ['a', 'b', 'c'], 0],
+]) {
+	test(`the messages that arrived are the new ones after the last one that stayed: ${name} is ${expected}`, () => {
+		assert.equal(messageScrollerArrived(now, before), expected)
+	})
+}
 
 test('the texts are in Spanish and English, and ui.defaults.messageScroller is validated', () => {
 	assert.equal(resolveUIMessages('es').messageScroller.toEnd, 'Ir al final')

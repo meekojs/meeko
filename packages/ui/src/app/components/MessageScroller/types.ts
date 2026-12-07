@@ -22,6 +22,13 @@ export interface MessageScrollerSnippets<Item = unknown> {
 	item?: [item: Item, index: number]
 	/** Los mensajes escritos a mano, un hijo directo por mensaje; cada uno lleva `data-message-id` para poder saltar a él. */
 	default?: []
+	/**
+	 * Lo que se ve cuando `items` está vacío (y no se está cargando): un texto o unas sugerencias, centrados en la caja. Va
+	 * fuera del `role="log"`, así que un lector de pantalla no lo anuncia como un mensaje.
+	 *
+	 * @since 1.16.0
+	 */
+	empty?: []
 }
 
 /**
@@ -77,7 +84,7 @@ export interface MessageScrollerExposed {
  * `aria-live` mientras se insertan los mensajes antiguos; `hasMore="false"` deja de pedir historial.
  *
  * Su aspecto es la receta `messageScrollerTheme` de `@meekojs/ui/theme` y la barra, la fina de `UIScrollArea`. `ui` añade clases a
- * sus slots: `base`, `scroller`, `list`, `sentinel`, `controls`, `button`, `count`, `loading` e `indicator`. Por una `ref:` expone
+ * sus slots: `base`, `scroller`, `list`, `sentinel`, `controls`, `button`, `count`, `loading`, `empty` e `indicator`. Por una `ref:` expone
  * `scrollToMessage(id)`, `scrollToEnd()` y `scrollToStart()`.
  *
  * @since 1.15.0
@@ -112,6 +119,14 @@ export type UIMessageScrollerProps<Item = unknown> = Omit<ElementAttributes<'div
 			labelledBy?: string
 			/** Hay un historial que cargar: se está pidiendo. Pausa el evento `top`, muestra un indicador y silencia el anuncio de lo que se inserta. */
 			loading?: boolean
+			/**
+			 * Una respuesta se está escribiendo: pone `aria-busy` en el registro mientras dura, para que el lector de pantalla
+			 * anuncie el texto final una vez en vez del primer fragmento. A diferencia de `loading`, no pausa `top` ni muestra
+			 * el indicador.
+			 *
+			 * @since 1.16.0
+			 */
+			busy?: boolean
 			/** `false` si ya no hay mensajes más antiguos: deja de emitir `top`; `true` por defecto. */
 			hasMore?: boolean
 			/** Cuenta los mensajes que llegan mientras el lector está arriba y la muestra en el botón «Ir al final»; `true` por defecto. */
