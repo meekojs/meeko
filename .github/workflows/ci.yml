@@ -95,7 +95,6 @@ jobs:
               - '!.woodpecker/**'
               - '!plugins/**'
               - '!skills-lock.json'
-              - '!sonar-project.properties'
 
             # Prosa: lo leen las pruebas de contenido de documentación (core-tests) y poco más.
             prose:
