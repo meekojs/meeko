@@ -16,7 +16,8 @@
 		<div
 			each:of="props.items"
 			each:as="item"
-			each:key="item.label"
+			each:index="position"
+			each:key="position"
 			bind:class="classes.item({ class: theme.ui.item })"
 		>
 			<dt
