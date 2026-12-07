@@ -39,6 +39,9 @@
 		"package:smoke": "pnpm -F @meekojs/meeko run package:smoke",
 		"package:workspace-smoke": "node scripts/package-workspace-smoke.mjs",
 		"pilot:e2e": "pnpm -F @meekojs/meeko run pilot:e2e",
+		"skill:catalog": "pnpm -F meeko-docs-content ui-catalog",
+		"skill:check": "node scripts/skill-check.mjs",
+		"skill:sync": "sh scripts/hooks/sync-skill.sh",
 		"styles": "pnpm -r --filter \"./apps/*\" exec meeko styles .",
 		"test": "pnpm -F @meekojs/meeko run test",
 		"test:build": "node --test scripts/build-package.test.mjs",
@@ -47,7 +50,7 @@
 		"test:scripts": "node --test scripts/*.test.mjs scripts/*.test.ts scripts/test-support/*.test.ts",
 		"tooling:build": "turbo run build --filter=@meekojs/eslint-plugin --filter=@meekojs/prettier-plugin",
 		"verify": "pnpm run build:packages && pnpm run verify:prepared",
-		"verify:prepared": "pnpm run test:scripts && pnpm run design:check && pnpm -F @meekojs/meeko run verify:prepared && pnpm -F meeko-devtools-extension run check",
+		"verify:prepared": "pnpm run test:scripts && pnpm run design:check && pnpm run skill:check && pnpm -F @meekojs/meeko run verify:prepared && pnpm -F meeko-devtools-extension run check",
 		"vite:dev": "pnpm -F @meekojs/meeko run vite:dev",
 		"vscode:install": "pnpm -F meeko-language run install:local",
 		"vscode:test": "pnpm -F meeko-language run test"

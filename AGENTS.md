@@ -53,6 +53,15 @@ Añade regresiones de comportamiento. Para cambios del compilador, cubre SSR, hi
 
 Ejecuta sólo las pruebas de lo que editaste: los archivos de prueba que tocaste o añadiste y los que cubren directamente el código modificado. `pnpm test:changed` las elige y las ejecuta; a mano, `node --import tsx --test tests/<archivo>.test.ts`. No ejecutes la suite completa de un paquete, `pnpm test`, `pnpm verify`, `pnpm e2e` ni `pnpm ci:local` salvo que se pida explícitamente; si un cambio puede afectar a algo que no probaste, dilo en el resumen en vez de ejecutarlo todo.
 
+## Skill para agentes
+
+`plugins/meeko/skills/meeko/` es el skill que enseña Meeko a los agentes de los proyectos que lo usan: si se queda atrás, escriben componentes a mano, añaden dependencias externas o inventan una API. Va en inglés.
+
+- Un cambio de API pública, de sintaxis, de CLI o de diagnósticos actualiza la referencia correspondiente (`SKILL.md` o `references/*.md`) en el mismo commit, con la etiqueta «since 1.x».
+- `references/ui-components.md` se genera: no lo edites. Al añadir, quitar o cambiar las props, snippets, eventos o modelos de un componente de `@meekojs/ui`, ejecuta `pnpm skill:catalog`; un componente nuevo necesita además su grupo y su resumen de una línea en `packages/docs-content/src/content/ui-catalog.json`.
+- `pnpm skill:check` (incluido en `pnpm verify`) falla si el catálogo no está regenerado, si la versión de `plugins/meeko/.claude-plugin/plugin.json` o la que declaran las referencias no es la del núcleo, o si un código `MEEK` del código fuente no aparece en el skill. Ejecútalo tras tocar `packages/ui`, los diagnósticos o una versión.
+- Para mantener al día una copia instalada fuera del repositorio (por ejemplo, la de Windows desde WSL): `git config --add meeko.skillDir <carpeta>/meeko` y `sh scripts/hooks/sync-skill.sh --install`, que la copia tras cada commit o fusión en `main`; `pnpm skill:sync` la copia en el momento. La configuración es local y no se versiona.
+
 ## Trabajo con varios agentes
 
 Claude Code y Codex leen este archivo. Una sola sesión coordina: reparte tareas, integra, revisa el diff final y resuelve conflictos. Los agentes trabajadores no hacen commit ni push y no lanzan otros agentes salvo que la tarea lo indique.

@@ -47,7 +47,8 @@ export interface UIComponentMembers {
 /**
  * The tables in every language; the descriptions whose English is missing or was written for another text; and
  * the props that come from a variant of the recipe without a declaration of their own (`VariantProps` gives them
- * no JSDoc, so neither the editor nor the table could describe them); and the snippets and events of each one.
+ * no JSDoc, so neither the editor nor the table could describe them); the snippets and events of each one; and the
+ * props that every alternative of its type requires.
  */
 export interface UIPropTables {
 	readonly tables: Readonly<Record<UIPropLocale, Readonly<Record<string, readonly UIPropRow[]>>>>
@@ -55,14 +56,20 @@ export interface UIPropTables {
 	readonly outdated: readonly string[]
 	readonly undeclared: readonly string[]
 	readonly members: Readonly<Record<string, UIComponentMembers>>
+	readonly required: Readonly<Record<string, readonly string[]>>
 }
 
 /** The components that have no props, so no table: `<UIApp>` only hosts the modals. */
 const withoutProps = new Set(['UIApp'])
 
+/** Every public component of `@meekojs/ui` and of `@meekojs/ui/editor`, with props or without them, by name. */
+export function uiComponentNames(): string[] {
+	return [...componentFiles(repositoryRoot()).keys()].sort((a, b) => a.localeCompare(b))
+}
+
 /** Every public component of `@meekojs/ui` with props, by name: each one gets its table. */
 export function documentedComponents(): string[] {
-	return [...componentFiles(repositoryRoot()).keys()].filter((name) => !withoutProps.has(name)).sort((a, b) => a.localeCompare(b))
+	return uiComponentNames().filter((name) => !withoutProps.has(name))
 }
 
 /** Where scripts/ui-props.ts writes the tables, from the repository root; ignored by git, like every `*.generated.ts`. */
@@ -236,7 +243,7 @@ export function isUISource(fileName: string, root: string): boolean {
 }
 
 /** The rows of each component as its sources give them, in Spanish. */
-async function sourceRows(components: readonly string[], undeclared: string[], members: Record<string, UIComponentMembers>): Promise<Record<string, SourceRow[]>> {
+async function sourceRows(components: readonly string[], undeclared: string[], members: Record<string, UIComponentMembers>, required: Record<string, string[]>): Promise<Record<string, SourceRow[]>> {
 	const ts = (await import('@typescript/typescript6')).default
 	// With `/`, as TypeScript names the files it asks the host for: the scripts of the components are found by that name.
 	const root = repositoryRoot().replaceAll('\\', '/')
@@ -284,6 +291,7 @@ async function sourceRows(components: readonly string[], undeclared: string[], m
 		// The variants of the recipes of the component: the properties of the `<Name>ThemeProps` of its theme.ts.
 		const variants = new Set([...exportsOf(file.replace(/Index\.meeko$/, 'theme.ts')).values()].filter((exported) => exported.name.endsWith('ThemeProps')).flatMap((exported) => checker.getPropertiesOfType(checker.getDeclaredTypeOfSymbol(exported)).map((variant) => variant.name)))
 		const rows: SourceRow[] = []
+		const requiredProps: string[] = (required[component] = [])
 		let attributes = false
 		for (const property of checker.getPropertiesOfType(type)) {
 			const declaration = (property.getDeclarations() ?? []).find(own)
@@ -304,14 +312,16 @@ async function sourceRows(components: readonly string[], undeclared: string[], m
 				.join('')
 				.trim()
 			const value = defaults.get(property.name)
+			// Required only if every alternative of a union asks for it: `aria-label` of <UIButton> is required in
+			// one (an icon button without `ariaLabel`), not in the others.
+			const isRequired = (type.isUnion() ? type.types : [type]).every((member) => {
+				const own = checker.getPropertyOfType(member, property.name)
+				return own !== undefined && !(own.flags & ts.SymbolFlags.Optional)
+			})
+			if (isRequired) requiredProps.push(property.name)
 			rows.push({
 				kind: 'prop',
-				// Required only if every alternative of a union asks for it: `aria-label` of <UIButton> is required in
-				// one (an icon button without `ariaLabel`), not in the others.
-				required: (type.isUnion() ? type.types : [type]).every((member) => {
-					const own = checker.getPropertyOfType(member, property.name)
-					return own !== undefined && !(own.flags & ts.SymbolFlags.Optional)
-				}),
+				required: isRequired,
 				name: property.name,
 				type: typeText(ts, checker, propertyType, declaration),
 				description: ts.displayPartsToString(property.getDocumentationComment(checker)).replace(/\s+/g, ' ').trim(),
@@ -337,7 +347,8 @@ async function sourceRows(components: readonly string[], undeclared: string[], m
 export async function uiPropTables(components: readonly string[], translations: UIPropTranslations): Promise<UIPropTables> {
 	const undeclared: string[] = []
 	const members: Record<string, UIComponentMembers> = {}
-	const sources = await sourceRows(components, undeclared, members)
+	const required: Record<string, string[]> = {}
+	const sources = await sourceRows(components, undeclared, members, required)
 	const missing: string[] = []
 	const outdated: string[] = []
 	const tables = { es: {}, en: {} } as Record<UIPropLocale, Record<string, UIPropRow[]>>
@@ -357,7 +368,7 @@ export async function uiPropTables(components: readonly string[], translations: 
 			})
 		}
 	}
-	return { tables, missing, outdated, undeclared, members }
+	return { tables, missing, outdated, undeclared, members, required }
 }
 
 /** A string as a single-quoted TypeScript literal. */
@@ -415,7 +426,9 @@ const referenceText: Record<UIPropLocale, { note: string; heading: (component: s
 const cell = (text: string): string => text.replaceAll('|', '\\|')
 /** Inline code that may hold a backtick, as a template literal type does. */
 const code = (text: string): string => (text.includes('`') ? `\`\` ${text} \`\`` : `\`${text}\``)
-const member = (entry: UIComponentMember): string => code(entry.params.length ? `${entry.name}(${entry.params.join(', ')})` : entry.name)
+/** A snippet or an event as it is called: `item(item, current)`, `close`. */
+export const uiMemberSignature = (entry: UIComponentMember): string => (entry.params.length ? `${entry.name}(${entry.params.join(', ')})` : entry.name)
+const member = (entry: UIComponentMember): string => code(uiMemberSignature(entry))
 
 /**
  * The reference of every component in one language, the block between the `ui-props` markers of its guide: a

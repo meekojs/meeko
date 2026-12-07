@@ -57,16 +57,10 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Por qué:** la referencia se genera, así que conviene corregirlo en el generador o en el JSDoc de origen.
 - **Prioridad:** baja.
 
-## 2026-12-07 — Mantenimiento del skill
+## 2026-12-07 — Catálogo generado del skill
 
-### Generar el catálogo de componentes del skill
+### El catálogo de componentes ya no dice los valores de las variantes ni la forma de `items`
 
-- **Qué:** el catálogo de `@meekojs/ui` en `plugins/meeko/skills/meeko/references/tooling.md` se escribe a mano. Se quedó diez componentes atrás en pocas horas. Se puede generar desde los `types.ts` y el JSDoc, como ya se hace con `ui-api.md`, y comprobarlo en `pnpm verify`.
-- **Por qué:** el skill es lo que hace que un agente use un componente nativo en vez de escribir uno o añadir una dependencia externa.
-- **Prioridad:** media.
-
-### Actualizar el skill como paso de la publicación
-
-- **Qué:** añadir a `docs/releasing.md` el paso de poner al día `plugins/meeko` (referencias y `version` de `plugin.json`) con cada minor.
-- **Por qué:** el skill llegó a la 1.15 una versión por detrás.
+- **Qué:** `plugins/meeko/skills/meeko/references/ui-components.md` se genera y lista los nombres de las props, los modelos, los snippets y los eventos, pero no sus tipos. Antes, escrito a mano, decía por ejemplo los valores de `variant` de `UISteps` o la forma de sus `items`. Quedan 20 KB de margen para añadir el tipo de las props cuyo tipo es una unión corta de literales o un array de objetos.
+- **Por qué:** sin el tipo, un agente tiene que abrir `UI<Name>Props` para saber qué valores acepta una prop.
 - **Prioridad:** baja.
