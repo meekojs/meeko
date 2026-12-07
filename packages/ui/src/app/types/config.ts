@@ -275,7 +275,7 @@ export interface UIDefaults {
 	 */
 	readonly code?: UIComponentDefaults<typeof codeTheme, Pick<VariantProps<typeof codeTheme>, 'color' | 'size' | 'variant'>>
 	readonly codeBlock?: UIComponentDefaults<typeof codeBlockTheme>
-	readonly combobox?: UIComponentDefaults<typeof comboboxTheme>
+	readonly combobox?: UIComponentDefaults<typeof comboboxTheme, Pick<VariantProps<typeof inputTheme>, UIActionChoices>>
 	readonly commandPalette?: UIComponentDefaults<typeof commandPaletteTheme>
 	readonly container?: UIComponentDefaults<typeof containerTheme>
 	/**
@@ -472,7 +472,7 @@ export interface UIDefaults {
 	 * @since 1.10.0
 	 */
 	readonly segmentedControl?: UIComponentDefaults<typeof segmentedControlTheme, Pick<VariantProps<typeof segmentedControlTheme>, 'size'>>
-	readonly select?: UIComponentDefaults<typeof selectTheme>
+	readonly select?: UIComponentDefaults<typeof selectTheme, Pick<VariantProps<typeof inputTheme>, UIActionChoices>>
 	readonly separator?: UIComponentDefaults<typeof separatorTheme>
 	readonly sidebar?: UIComponentDefaults<typeof sidebarTheme>
 	readonly skeleton?: UIComponentDefaults<typeof skeletonTheme>

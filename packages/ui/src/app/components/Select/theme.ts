@@ -1,6 +1,6 @@
 // The look of <UISelect>, and what it shares with <UICombobox> (../Combobox/theme.ts): a trigger that is a field, which
-// the component paints with `inputControlTheme` of ../Input/theme.ts (it takes `clearable` for the room of the clear
-// button), and a list of their own inside a <UIPopover>, with its groups and its options. Each property is set by
+// the component paints with `inputTheme` of ../Input/theme.ts (`variant`, `color`, `size` and `radius`, those of
+// <UIInput>; the recipe here adds the room of the clear button), and a list of their own inside a <UIPopover>, with its groups and its options. Each property is set by
 // one part only.
 import type { ThemeVariants } from '../../utils/theme'
 
@@ -19,8 +19,11 @@ export const selectNote = 'px-2 py-1.5 text-sm/[inherit] text-ui-muted'
 export const selectRoot = {
 	slots: {
 		base: 'block w-full font-sans',
-		/** What the trigger adds to `inputControlTheme`: it is a button, whose text starts at the start. */
-		trigger: 'cursor-pointer text-start',
+		/**
+		 * What the trigger adds to `inputTheme`: it is a button, whose text starts at the start. The root already dims
+		 * the disabled control, so the trigger does not dim itself a second time.
+		 */
+		trigger: 'cursor-pointer text-start disabled:opacity-100',
 		/** The value in the trigger, or the placeholder without a value. */
 		value: '',
 		placeholder: 'text-ui-placeholder',
@@ -34,9 +37,9 @@ export const selectRoot = {
 			'data-active:bg-ui-active data-active:[box-shadow:var(--ui-option-active-ring)] data-selected:font-semibold',
 			'data-disabled:cursor-not-allowed data-disabled:opacity-(--ui-opacity-disabled)',
 		],
-		/** A square as tall as the control, at the end of the trigger. */
+		/** A square as tall as the control (`size`), at the end of the trigger. */
 		clear: [
-			'absolute end-0 bottom-0 inline-flex size-(--ui-control-height-md) cursor-pointer items-center justify-center',
+			'absolute end-0 bottom-0 inline-flex cursor-pointer items-center justify-center',
 			'rounded-md [border:0] bg-transparent font-sans text-xl leading-none font-regular text-ui-muted hover:text-ui-foreground',
 			focusRingInset,
 		],
@@ -52,12 +55,35 @@ export const selectRoot = {
 			true: { base: 'relative' },
 			false: '',
 		},
+		/**
+		 * The size of the control, the same tokens as <UIInput>: the clear button is a square as tall as it. The trigger
+		 * itself takes its height, padding and text from `inputTheme` (the component passes `size` to both).
+		 */
+		size: {
+			xs: { clear: 'size-(--ui-control-height-xs) text-lg leading-none' },
+			sm: { clear: 'size-(--ui-control-height-sm) text-lg leading-none' },
+			md: { clear: 'size-(--ui-control-height-md) text-xl leading-none' },
+			lg: { clear: 'size-(--ui-control-height-lg) text-xl leading-none' },
+			xl: { clear: 'size-(--ui-control-height-xl) text-2xl leading-none' },
+		},
 	},
+	/** The trigger leaves room at its end for the clear button of its size. */
+	compoundVariants: [
+		{ clearable: true, size: 'xs', class: { trigger: 'pe-(--ui-control-height-xs)' } },
+		{ clearable: true, size: 'sm', class: { trigger: 'pe-(--ui-control-height-sm)' } },
+		{ clearable: true, size: 'md', class: { trigger: 'pe-(--ui-control-height-md)' } },
+		{ clearable: true, size: 'lg', class: { trigger: 'pe-(--ui-control-height-lg)' } },
+		{ clearable: true, size: 'xl', class: { trigger: 'pe-(--ui-control-height-xl)' } },
+	],
 	defaultVariants: {
 		disabled: false,
 		clearable: false,
+		size: 'md',
 	},
 } as const
+
+/** The icon of the chevron for each size of the control: it grows with the text of the trigger. */
+export const selectChevronSizes = { xs: 'text', sm: 'text', md: 'sm', lg: 'md', xl: 'md' } as const
 
 /**
  * What the box of the list of <UISelect> adds to the content of <UIPopover>: a list without options paints
@@ -68,14 +94,14 @@ export const selectPopover = 'has-[[role=listbox]:empty]:hidden'
 
 /**
  * Receta de `UISelect`, con los slots `base` (la raíz), `trigger` (el botón, que además toma el aspecto de campo de
- * `inputControlTheme`), `value`, `placeholder`, `chevron` (la flecha, que gira con la lista abierta), `list` (el
+ * `inputTheme`), `value`, `placeholder`, `chevron` (la flecha, que gira con la lista abierta), `list` (el
  * `role="listbox"`), `group`, `groupLabel`, `option`, `indicator` (la marca de la opción elegida), `clear` y `error`
- * (el mensaje de `required`), y las variantes `disabled` y `clearable`, que el componente fija desde sus props. Una
+ * (el mensaje de `required`), y las variantes `disabled`, `clearable` y `size` (el tamaño del botón de `clearable`, el mismo de `UIInput`), que el componente fija desde sus props. Una
  * opción activa lleva el anillo del teclado, una elegida va en negrita y con su marca, y una deshabilitada se atenúa.
  * La caja flotante de la lista es el contenido de un `UIPopover` (`popoverTheme`).
  *
  * @since 1.12.0 Los slots `placeholder`, `chevron`, `list`, `group`, `option` e `indicator`: la lista es propia.
- * @since 1.16.0 El slot `error`.
+ * @since 1.16.0 El slot `error` y la variante `size`.
  * @example
  * ```ts
  * import { selectTheme } from '@meekojs/ui/theme'

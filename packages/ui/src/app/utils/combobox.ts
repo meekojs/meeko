@@ -9,9 +9,9 @@ import type { Signal } from '@meekojs/meeko'
 import { computed, effect, onCleanup, signal, untrack } from '@meekojs/meeko'
 
 import type { ComboboxOptionState, ComboboxSettings } from '../components/Combobox/types'
-import type { SelectEntry } from '../components/Select/types'
+import type { SelectEntry, SelectStatus } from '../components/Select/types'
 
-import { createTypeahead, listKeyTarget, normalizeText, typeaheadIndex, typeaheadKey } from './popover'
+import { createTypeahead, isComposingKey, listKeyTarget, normalizeText, typeaheadIndex, typeaheadKey } from './popover'
 import { groupOptions, sameOption, selectLabel, selectValue } from './select-options'
 
 /** The default search: the label contains the query, without accents or case. */
@@ -85,6 +85,15 @@ export function createCombobox<T>(props: ComboboxSettings<T>, model: Signal<unkn
 	/** The clear button shows only while there is something to clear. */
 	const showClear = computed(() => props.clearable === true && props.disabled !== true && selected.value.length > 0)
 	const invalid = computed(() => (props.invalid === true || props.field?.invalid.value === true || (failed.value && selected.value.length === 0) ? 'true' : undefined))
+	/**
+	 * What a screen reader hears about a list that is searched: loading, nothing found or how many options are left.
+	 * A list of fixed options says nothing, and neither does a closed one.
+	 */
+	const status = computed((): SelectStatus => {
+		if (!open.value || (props.searchable !== true && props.filter === undefined)) return { state: 'off' }
+		if (loading.value) return { state: 'loading' }
+		return entries.value.length ? { state: 'results', count: entries.value.length } : { state: 'empty' }
+	})
 	const describedBy = computed(() => props.describedBy ?? props.field?.describedBy.value)
 	/** The id of the message that says why a required control found empty is invalid. */
 	const requiredId = `${id}-required`
@@ -222,7 +231,7 @@ export function createCombobox<T>(props: ComboboxSettings<T>, model: Signal<unkn
 	/** Enter or Space handled by the key: the click that the button would also fire is not a toggle. */
 	let keyClick = false
 	const keydown = (event: KeyboardEvent): void => {
-		if (props.disabled) return
+		if (props.disabled || isComposingKey(event)) return
 		const key = event.key
 		const searchable = props.searchable === true
 		if (!open.value) {
@@ -407,6 +416,7 @@ export function createCombobox<T>(props: ComboboxSettings<T>, model: Signal<unkn
 		rendered,
 		active,
 		loading,
+		status,
 		groups,
 		entries,
 		selected,

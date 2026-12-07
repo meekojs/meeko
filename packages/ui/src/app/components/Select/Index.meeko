@@ -10,10 +10,10 @@
 	import { icons } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
 	import { createSelect } from '../../utils/select'
-	import { inputControlTheme } from '../Input/theme'
+	import { inputTheme } from '../Input/theme'
 	import * as Icon from '../internal/Icon.meeko'
 	import * as Popover from '../Popover/Index.meeko'
-	import { selectTheme as look, selectPopover } from './theme'
+	import { selectTheme as look, selectChevronSizes, selectPopover } from './theme'
 
 	const props = defineProps<UISelectProps<T>>()
 
@@ -33,8 +33,10 @@
 	const select = createSelect<T>(props as SelectSettings<T>, model, useId(), (value) => emit('change', value as SelectModel<T>))
 	onMounted(() => select.mount(root.value))
 
-	const classes = computed(() => look({ disabled: props.disabled === true, clearable: props.clearable === true }))
-	const triggerClass = computed(() => inputControlTheme({ clearable: props.clearable === true, class: [classes.value.trigger(), theme.ui.trigger] }))
+	// The look of the field, as <UIInput> resolves it: the prop of the instance, then `ui.defaults`, then the recipe.
+	const fieldSize = computed(() => props.size ?? theme.defaults?.size ?? 'md')
+	const classes = computed(() => look({ disabled: props.disabled === true, clearable: props.clearable === true, size: fieldSize.value }))
+	const triggerClass = computed(() => inputTheme({ variant: props.variant ?? theme.defaults?.variant, color: props.color ?? theme.defaults?.color, size: fieldSize.value, radius: props.radius ?? theme.defaults?.radius, class: [classes.value.trigger(), theme.ui.trigger] }))
 	// `listClass` goes on the box of the list, the content of the popover; `ui.list`, on the listbox inside it.
 	const popoverClass = computed(() => (props.listClass ? `${selectPopover} ${props.listClass}` : selectPopover))
 </script>
@@ -82,7 +84,7 @@
 						bind:class="classes.value.placeholder({ class: theme.ui.placeholder })"
 						>{props.placeholder ?? ''}</span
 					><Icon
-						size="sm"
+						bind:size="selectChevronSizes[fieldSize.value]"
 						bind:path="icons.chevron"
 						bind:class="classes.value.chevron({ class: theme.ui.chevron })"
 				/></button></snippet

@@ -7,8 +7,8 @@
 
 	import { createCombobox } from '../../utils/combobox'
 	import { uiTheme } from '../../utils/defaults'
-	import { uiMessages } from '../../utils/messages'
-	import { inputControlTheme } from '../Input/theme'
+	import { selectStatusText, uiMessages } from '../../utils/messages'
+	import { inputTheme } from '../Input/theme'
 	import * as Popover from '../Popover/Index.meeko'
 	import { comboboxTheme as look } from './theme'
 
@@ -30,8 +30,10 @@
 	const combobox = createCombobox<T>(props as ComboboxSettings<T>, model, useId(), (value) => emit('change', value as ComboboxModel<T, Multiple>))
 	onMounted(() => combobox.mount(root.value))
 
-	const classes = computed(() => look({ disabled: props.disabled === true, clearable: props.clearable === true }))
-	const triggerClass = computed(() => inputControlTheme({ clearable: props.clearable === true, class: [classes.value.trigger(), theme.ui.trigger] }))
+	// The look of the field, as <UIInput> resolves it: the prop of the instance, then `ui.defaults`, then the recipe.
+	const fieldSize = computed(() => props.size ?? theme.defaults?.size ?? 'md')
+	const classes = computed(() => look({ disabled: props.disabled === true, clearable: props.clearable === true, size: fieldSize.value }))
+	const triggerClass = computed(() => inputTheme({ variant: props.variant ?? theme.defaults?.variant, color: props.color ?? theme.defaults?.color, size: fieldSize.value, radius: props.radius ?? theme.defaults?.radius, class: [classes.value.trigger(), theme.ui.trigger] }))
 </script>
 
 <template><div
@@ -182,6 +184,12 @@
 					></template
 				></div
 			></Popover
+		><div
+			role="status"
+			aria-live="polite"
+			data-meeko-select-status
+			class="sr-only"
+			>{selectStatusText(text, combobox.status.value)}</div
 		><button
 			if:when="combobox.showClear.value"
 			type="button"

@@ -5,6 +5,7 @@ import { computed, effect, signal, untrack } from '@meekojs/meeko'
 import type { CommandPaletteStatus, UICommandPaletteProps } from '../components/CommandPalette/types'
 
 import { mountModalDialog } from './modal-dialog'
+import { isComposingKey } from './popover'
 import { selectLabel } from './select-options'
 
 /** A row of the list, flat in the order that the keyboard walks. */
@@ -66,9 +67,7 @@ export function createCommandPalette<T>(props: UICommandPaletteProps<T>, models:
 	}
 	let dialog: HTMLDialogElement | null = null
 	const keydown = (event: KeyboardEvent): void => {
-		// The keys of an input method (the Enter that accepts a composition, its Escape) are not the palette's. Safari
-		// ends a composition with a keydown that is no longer `isComposing` but still has the key code 229.
-		if (event.isComposing || event.keyCode === 229) return
+		if (isComposingKey(event)) return
 		const target = commandKeyTarget(event.key, active.value, rows.value.length)
 		if (event.key === 'Escape') {
 			// A search field would spend the first Escape on emptying itself.

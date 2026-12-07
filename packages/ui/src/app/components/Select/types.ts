@@ -1,6 +1,7 @@
 import type { ReadonlySignal, Signal } from '@meekojs/meeko'
 
 import type { UIVariantSlots } from '../../types/theme'
+import type { UIInputColor, UIInputRadius, UIInputSize, UIInputVariant } from '../Input/types'
 import type { PopoverPlacement } from '../Popover/types'
 import type { selectTheme } from './theme'
 
@@ -124,6 +125,33 @@ export interface SelectBaseProps<T> {
 	readonly describedBy?: string
 	/** Marca el disparador con `aria-invalid="true"`. */
 	readonly invalid?: boolean
+	/**
+	 * Tratamiento visual del disparador, el de `<UIInput>`: `outline` (el campo de siempre), `surface`, `soft` o
+	 * `ghost`; `"outline"` por defecto, o `ui.defaults.select` (`ui.defaults.combobox`).
+	 *
+	 * @since 1.16.0
+	 */
+	readonly variant?: UIInputVariant
+	/**
+	 * Color del fondo y del texto del disparador, el de `<UIInput>`; `"neutral"` por defecto. El borde sigue siendo
+	 * el de los controles de su contexto.
+	 *
+	 * @since 1.16.0
+	 */
+	readonly color?: UIInputColor
+	/**
+	 * Alto y relleno del disparador, de `xs` a `xl`, sobre los tokens `--ui-control-*` y con el mismo alto y texto que
+	 * un `<UIInput>` de ese tamaño; el botón de `clearable` y la flecha lo siguen. `"md"` por defecto.
+	 *
+	 * @since 1.16.0
+	 */
+	readonly size?: UIInputSize
+	/**
+	 * Radio del contorno del disparador, de `none` a `full`; `"md"` por defecto.
+	 *
+	 * @since 1.16.0
+	 */
+	readonly radius?: UIInputRadius
 	/** Clases del elemento raíz. */
 	readonly class?: string
 	/** Clases de la caja flotante de la lista, el contenido del `<UIPopover>`. */
@@ -141,6 +169,9 @@ export interface SelectBaseProps<T> {
 	/** Separación en píxeles entre el disparador y la lista; por defecto, 4 en `<UISelect>` y 0 en `<UICombobox>`. */
 	readonly offset?: number
 }
+
+/** What a searched list says to a screen reader: nothing, loading, nothing found or how many options are left. */
+export type SelectStatus = { readonly state: 'off' } | { readonly state: 'loading' } | { readonly state: 'empty' } | { readonly state: 'results'; readonly count: number }
 
 /** The message of the type error for a prop of `<UICombobox>` on `<UISelect>`: a string nobody passes by chance. */
 type OnlyInCombobox<Prop extends string> = `UISelect elige una sola opción, sin búsqueda, y no admite ${Prop}: usa <UICombobox ${Prop}>`

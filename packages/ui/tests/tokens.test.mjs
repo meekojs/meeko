@@ -102,7 +102,7 @@ test('every form control draws its border from --ui-color-control-border, not fr
 	// on the neutral surfaces is --ui-color-control-border (surfaces.css).
 	assert.match(await read('theme.css'), /--color-ui-border-strong: var\(--ui-border-strong\);/)
 	assert.match(block(await read('surfaces.css'), ':root'), /--ui-border-strong: var\(--ui-color-control-border\);/)
-	// <UIInput>, <UITextarea> and, through `inputControlTheme`, the trigger of <UISelect> and <UICombobox>. Whatever
+	// <UIInput>, <UITextarea> and, through `inputTheme`, the trigger of <UISelect> and <UICombobox>. Whatever
 	// the pair of variant and color of a field, its border is the one of the controls (tests/input-theme.test.mjs).
 	const input = await recipe('input')
 	assert.match(input, /border-solid border-ui-border-strong /)
@@ -110,8 +110,8 @@ test('every form control draws its border from --ui-color-control-border, not fr
 	assert.match(await recipe('textarea'), /fieldLook/)
 	for (const name of ['Select', 'Combobox']) {
 		const source = await component(name)
-		assert.match(source, /import \{ inputControlTheme \} from '\.\.\/Input\/theme'/, name)
-		assert.match(source, /const triggerClass = computed\(\(\) => inputControlTheme\(/, name)
+		assert.match(source, /import \{ inputTheme \} from '\.\.\/Input\/theme'/, name)
+		assert.match(source, /const triggerClass = computed\(\(\) => inputTheme\(/, name)
 	}
 	// A neutral outline button (theme/base/button), and through it the one of <UIIconButton>.
 	assert.match(await recipe('button'), /controlBorder = \{ variant: 'outline', color: 'neutral', class: 'border-ui-border-strong /)

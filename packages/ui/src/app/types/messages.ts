@@ -56,6 +56,24 @@ export interface UIMessages {
 		 * @since 1.16.0
 		 */
 		readonly required: string
+		/**
+		 * Lo que se anuncia mientras una lista con búsqueda carga resultados.
+		 *
+		 * @since 1.16.0
+		 */
+		readonly loading: string
+		/**
+		 * Lo que se anuncia al buscar y quedar una sola opción.
+		 *
+		 * @since 1.16.0
+		 */
+		readonly resultOne: string
+		/**
+		 * Lo que se anuncia al buscar y quedar otro número de opciones; `{count}` es cuántas.
+		 *
+		 * @since 1.16.0
+		 */
+		readonly resultOther: string
 	}
 	/** `<UIThemeToggle>`. */
 	readonly themeToggle: {

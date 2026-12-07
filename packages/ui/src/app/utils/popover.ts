@@ -22,6 +22,14 @@ export function popoverPlacement(value: unknown): PopoverPlacement {
 	return placements.includes(value as PopoverPlacement) ? (value as PopoverPlacement) : 'bottom-start'
 }
 
+/**
+ * Whether a key belongs to an input method: the Enter that accepts a composition or its Escape are not the
+ * component's. Safari ends a composition with a keydown that is no longer `isComposing` but still has the key code 229.
+ */
+export function isComposingKey(event: Pick<KeyboardEvent, 'isComposing' | 'keyCode'>): boolean {
+	return event.isComposing || event.keyCode === 229
+}
+
 /** Text for typeahead and search: lowercase and without accents (`"Árbol"` → `"arbol"`). */
 export function normalizeText(text: string): string {
 	return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()

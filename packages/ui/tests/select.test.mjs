@@ -9,15 +9,16 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { compile } from '../../meeko/dist/compiler.js'
 import { createRoot, provide, signal } from '../../meeko/dist/index.js'
 import { comboboxTheme } from '../dist/app/components/Combobox/theme.js'
-import { inputControlTheme } from '../dist/app/components/Input/theme.js'
+import { inputControlTheme, inputTheme } from '../dist/app/components/Input/theme.js'
 import { selectTheme } from '../dist/app/components/Select/theme.js'
 import { createCombobox } from '../dist/app/utils/combobox.js'
 import { uiDefaultsKey } from '../dist/app/utils/defaults.js'
+import { builtinMessages, selectStatusText } from '../dist/app/utils/messages.js'
 import { createSelect } from '../dist/app/utils/select.js'
 import { validateDefaults } from '../dist/defaults.js'
 import { readComponent, relink } from './helpers/ui-source.mjs'
 
-const components = ['Popover', 'Select']
+const components = ['Popover', 'Select', 'Combobox']
 
 const script = `
 import { signal } from "@meekojs/meeko"
@@ -695,4 +696,138 @@ test('the root of a select and a combobox is as wide as its container, also in a
 			assert.ok(classes.includes('w-full') && classes.includes('block'), `${name} clearable=${clearable}: ${classes.join(' ')}`)
 		}
 	}
+})
+
+test('an input method keeps its Enter and its Escape: while composing, neither chooses nor closes', () => {
+	for (const composing of [{ isComposing: true }, { keyCode: 229 }]) {
+		mounted(
+			{ options: colors, searchable: true },
+			null,
+			({ select, press, model }) => {
+				press('ArrowDown')
+				const enter = press('Enter', composing)
+				assert.equal(model.value, null, 'Enter accepts the composition, not an option')
+				assert.equal(enter.defaultPrevented, false)
+				const escape = press('Escape', composing)
+				assert.equal(select.open.value, true, 'Escape cancels the composition, not the list')
+				assert.equal(escape.defaultPrevented, false)
+				press('Enter')
+				assert.equal(model.value, 'Rojo', 'the same key outside a composition still chooses')
+			},
+			createCombobox,
+		)
+	}
+})
+
+test('a searchable list announces loading, nothing found or the count; a plain select announces nothing', async () => {
+	const statusOf = (settings, run) => mounted({ options: colors, ...settings }, null, ({ select }) => run(select), createCombobox)
+	assert.deepEqual(
+		statusOf({ searchable: true }, (select) => select.status.value),
+		{ state: 'off' },
+		'closed',
+	)
+	assert.deepEqual(
+		statusOf({ searchable: true }, (select) => {
+			select.open.value = true
+			return select.status.value
+		}),
+		{ state: 'results', count: 5 },
+	)
+	assert.deepEqual(
+		statusOf({}, (select) => {
+			select.open.value = true
+			return select.status.value
+		}),
+		{ state: 'off' },
+		'a fixed list',
+	)
+	assert.deepEqual(
+		statusOf({ searchable: true, filter: () => [] }, (select) => {
+			select.input({ currentTarget: { value: 'zzz' } })
+			return select.status.value
+		}),
+		{ state: 'empty' },
+	)
+	assert.deepEqual(
+		statusOf({ searchable: true }, (select) => {
+			select.input({ currentTarget: { value: 'ro' } })
+			return select.status.value
+		}),
+		{ state: 'results', count: 2 },
+		'Rojo and Rosa',
+	)
+	const pending = Promise.withResolvers()
+	assert.deepEqual(
+		statusOf({ searchable: true, filter: () => pending.promise }, (select) => {
+			select.input({ currentTarget: { value: 'r' } })
+			return select.status.value
+		}),
+		{ state: 'loading' },
+	)
+	pending.resolve([])
+})
+
+test('the status text says the count in the singular or the plural, loading and empty, in every built-in locale', () => {
+	const cases = [
+		['es', { state: 'results', count: 1 }, '1 resultado'],
+		['es', { state: 'results', count: 4 }, '4 resultados'],
+		['es', { state: 'loading' }, 'Cargando…'],
+		['es', { state: 'empty' }, 'Sin resultados'],
+		['en', { state: 'results', count: 1 }, '1 result'],
+		['en', { state: 'results', count: 4 }, '4 results'],
+		['en', { state: 'loading' }, 'Loading…'],
+		['en', { state: 'empty' }, 'No results'],
+		['en', { state: 'off' }, ''],
+	]
+	for (const [locale, status, expected] of cases) assert.equal(selectStatusText(builtinMessages[locale].select, status), expected, `${locale} ${status.state}`)
+})
+
+test('SSR: a searchable combobox has a polite status region of its own, outside the listbox, and a plain select has none', async (context) => {
+	const html = withoutComments(await render(context, `<section id="search"><UICombobox searchable bind:options="['a', 'b']" /></section><section id="plain"><UISelect bind:options="['a']" /></section>`))
+	const status = tag(html, /data-meeko-select-status/)
+	assert.equal(attribute(status, 'role'), 'status')
+	assert.equal(attribute(status, 'aria-live'), 'polite')
+	assert.ok(classes(status).includes('sr-only'))
+	const search = /<section id="search">(.*?)<\/section>/s.exec(html)[1]
+	assert.ok(search.indexOf('data-meeko-select-status') > search.indexOf('role="listbox"'), 'after the popover')
+	assert.doesNotMatch(/role="listbox".*?<\/div>/s.exec(search)[0], /data-meeko-select-status/)
+	assert.doesNotMatch(/<section id="plain">(.*?)<\/section>/s.exec(html)[1], /data-meeko-select-status/, 'a list of fixed options needs none')
+})
+
+const sizes = ['xs', 'sm', 'md', 'lg', 'xl']
+
+test('size, variant, color and radius paint the trigger as UIInput does, and the clear button and the chevron follow the size', async (context) => {
+	const fieldClasses = inputTheme({ size: 'sm', variant: 'soft', color: 'primary', radius: 'full' }).split(' ')
+	const pieces = ['min-h-(--ui-control-height-sm)', ...fieldClasses.filter((name) => name.startsWith('rounded-') || name.startsWith('bg-') || name.startsWith('text-('))]
+	for (const [tagName, extra] of [
+		['UISelect', ''],
+		['UICombobox', ''],
+	]) {
+		const html = withoutComments(await render(context, `<${tagName} size="sm" variant="soft" color="primary" radius="full" clearable modelValue="a" bind:options="['a']"${extra} />`))
+		const trigger = classes(tag(html, /data-meeko-select-trigger/))
+		for (const name of pieces) assert.ok(trigger.includes(name), `${tagName} ${name}`)
+		assert.ok(trigger.includes('pe-(--ui-control-height-sm)'), `${tagName} room for the clear button of its size`)
+		assert.ok(classes(tag(html, /data-meeko-select-clear/)).includes('size-(--ui-control-height-sm)'), `${tagName} clear`)
+	}
+})
+
+test('every size of the recipe gives the clear button its height, and md is the one without props', () => {
+	for (const size of sizes) {
+		for (const look of [selectTheme, comboboxTheme]) {
+			assert.ok(look({ size, clearable: true }).clear().split(' ').includes(`size-(--ui-control-height-${size})`), size)
+			assert.ok(look({ size, clearable: true }).trigger().split(' ').includes(`pe-(--ui-control-height-${size})`), size)
+		}
+	}
+	assert.equal(selectTheme({ clearable: true }).clear(), selectTheme({ size: 'md', clearable: true }).clear())
+})
+
+test('ui.defaults.select and ui.defaults.combobox give size, variant, color and radius, and the instance wins', async (context) => {
+	const defaults = { select: { size: 'lg', variant: 'ghost', color: 'danger', radius: 'none' }, combobox: { size: 'xs' } }
+	validateDefaults(defaults)
+	assert.throws(() => validateDefaults({ select: { size: 'huge' } }), /invalid defaults\.select\.size; use one of xs, sm, md, lg, xl/)
+	const html = withoutComments(await render(context, `<UISelect bind:options="['a']" /><UISelect size="sm" bind:options="['a']" /><UICombobox bind:options="['a']" />`, defaults))
+	const [first, second, third] = tags(html, /data-meeko-select-trigger/).map(classes)
+	assert.ok(first.includes('min-h-(--ui-control-height-lg)') && first.includes('rounded-none'), 'the default of the application')
+	assert.ok(second.includes('min-h-(--ui-control-height-sm)'), 'the prop of the instance')
+	assert.ok(third.includes('min-h-(--ui-control-height-xs)'))
 })

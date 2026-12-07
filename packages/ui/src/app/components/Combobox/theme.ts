@@ -1,6 +1,6 @@
 // The look of <UICombobox>: the root, the clear button and the list of <UISelect> (../Select/theme.ts), with several
 // values as chips over the trigger and the notes of a search. Its trigger is a field, painted with
-// `inputControlTheme` of ../Input/theme.ts. Each property is set by one part only.
+// `inputTheme` of ../Input/theme.ts. Each property is set by one part only.
 import type { ThemeVariants } from '../../utils/theme'
 
 import { defineTheme } from '../../utils/theme'
@@ -9,10 +9,10 @@ import { selectNote, selectRoot } from '../Select/theme'
 /**
  * Receta de `UICombobox`, con los slots `base`, `trigger`, `values`, `chips`, `chip`, `value`, `placeholder`, `list`,
  * `group`, `groupLabel`, `option`, `loading`, `empty`, `clear` y `error` (el mensaje de `required`), y las variantes
- * `disabled` y `clearable`, que el componente fija desde sus props. Una opción activa lleva el anillo del teclado, una
+ * `disabled`, `clearable` y `size`, que el componente fija desde sus props. Una opción activa lleva el anillo del teclado, una
  * elegida va en negrita y una deshabilitada se atenúa.
  *
- * @since 1.16.0 El slot `error`.
+ * @since 1.16.0 El slot `error` y la variante `size`.
  * @example
  * ```ts
  * import { comboboxTheme } from '@meekojs/ui/theme'
