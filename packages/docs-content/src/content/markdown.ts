@@ -15,7 +15,7 @@ import { blockLanguage, createHighlight } from './highlight'
 import { applyHtmlPolicy, isAllowedUrl } from './html-policy'
 import { originalFile } from './i18n'
 import { messages } from './messages'
-import { currentSourceContext, effectiveFile, githubUrl, readOriginalFile, readRepositoryFile, repositoryRoot, repositoryUrl, sitePath, sourceCache } from './repository'
+import { currentSourceContext, effectiveFile, githubUrl, readOriginalFile, readRepositoryFile, repositoryRoot, repositoryUrl, siteOrigin, sitePath, sourceCache } from './repository'
 
 const blobPrefix = `${repositoryUrl}/blob/main/`
 const treePrefix = `${repositoryUrl}/tree/main/`
@@ -89,11 +89,13 @@ function decodeUriSafely(text: string, decode: (text: string) => string = decode
 }
 
 /**
- * `x.md#y` → `/docs/x#y`, other repository files → GitHub. Relative links
+ * `x.md#y` and `https://meekojs.com/docs/x#y` → `/docs/x#y`, other repository files → GitHub. Relative links
  * resolve from the real location of `from` in the repository (`CHANGELOG.md` lives in `packages/meeko/`).
  */
 export function rewriteHref(href: string, from: string): string {
 	if (/^(?:#|mailto:)/.test(href)) return href
+	// A link to the site itself, as the JSDoc of the package writes its guides: a link inside the site.
+	if (href.startsWith(`${siteOrigin}/docs/`) || href === `${siteOrigin}/docs`) return href.slice(siteOrigin.length)
 	let path: string
 	if (href.startsWith(blobPrefix) || href.startsWith(treePrefix)) {
 		path = href.slice(href.startsWith(blobPrefix) ? blobPrefix.length : treePrefix.length)

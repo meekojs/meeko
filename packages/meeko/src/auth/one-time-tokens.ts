@@ -676,7 +676,7 @@ export interface SqlOneTimeTokenRow {
 
 /**
  * Driver SQL de {@link SqlOneTimeTokenStore}: la aplicación escribe las sentencias con su cliente.
- * La guía https://meekojs.com/docs/framework-auth-accounts trae el esquema y las sentencias de PostgreSQL y
+ * La [guía de cuentas](https://meekojs.com/docs/framework-auth-accounts) trae el esquema y las sentencias de PostgreSQL y
  * SQLite. `consume` debe ser una única sentencia atómica (`DELETE … RETURNING`).
  *
  * @since 1.15.0
