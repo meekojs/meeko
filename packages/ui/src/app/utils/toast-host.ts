@@ -23,7 +23,7 @@ export function mountToastHost(host: HTMLElement): () => void {
 	// Where the host belongs, marked the first time it leaves.
 	const home = document.createComment('')
 	const show = (): void => {
-		if (!host.matches(':popover-open')) host.showPopover?.()
+		if (host.isConnected && !host.matches(':popover-open')) host.showPopover?.()
 	}
 	const place = (): void => {
 		const dialog = topModal(document)
@@ -39,8 +39,13 @@ export function mountToastHost(host: HTMLElement): () => void {
 		// Moving it hides the popover: shown again, it is above the dialog in the top layer.
 		show()
 	}
-	const stack = new MutationObserver(place)
-	stack.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['open', modalTopAttribute] })
+	// A dialog opens, closes or changes its place in the stack (attributes), or leaves the page without closing and takes
+	// the host with it (children): any other change of the page is none of the host's business.
+	const stack = new MutationObserver((records) => {
+		if (host.isConnected && records.every((record) => record.type === 'childList')) return
+		place()
+	})
+	stack.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['open', modalTopAttribute] })
 	const added = new MutationObserver((records) => {
 		if (records.some((record) => record.addedNodes.length > 0)) host.scrollTo({ top: host.scrollHeight })
 	})
