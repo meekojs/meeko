@@ -113,6 +113,7 @@ const spanish: UIMessages = {
 	},
 	copyButton: { copy: 'Copiar', copied: 'Copiado', failed: 'No se pudo copiar' },
 	input: { show: 'Mostrar contraseña', hide: 'Ocultar contraseña' },
+	numberInput: { decrease: 'Disminuir', increase: 'Aumentar' },
 	dateRange: {
 		label: 'Periodo',
 		from: 'Desde',
@@ -158,6 +159,7 @@ const spanish: UIMessages = {
 		collapse: 'Plegar la barra lateral',
 		expand: 'Desplegar la barra lateral',
 	},
+	splitView: { back: 'Volver' },
 	attachment: {
 		remove: 'Quitar {name}',
 		retry: 'Reintentar {name}',
@@ -182,6 +184,7 @@ const spanish: UIMessages = {
 		summaryDone: 'Completados los {total} pasos',
 		open: 'Abrir {title}',
 	},
+	steps: { complete: 'Completado', current: 'Actual' },
 	messageScroller: { label: 'Conversación', toEnd: 'Ir al final', toEndNew: 'Ir al final ({count} nuevos)', loading: 'Cargando mensajes anteriores' },
 	questionnaire: {
 		label: 'Cuestionario',
@@ -198,6 +201,7 @@ const spanish: UIMessages = {
 		edit: 'Editar',
 		editQuestion: 'Editar: {question}',
 	},
+	textLink: { external: '(se abre en una pestaña nueva)' },
 }
 
 const english: UIMessages = {
@@ -298,6 +302,7 @@ const english: UIMessages = {
 	},
 	copyButton: { copy: 'Copy', copied: 'Copied', failed: 'Could not copy' },
 	input: { show: 'Show password', hide: 'Hide password' },
+	numberInput: { decrease: 'Decrease', increase: 'Increase' },
 	dateRange: {
 		label: 'Date range',
 		from: 'From',
@@ -343,6 +348,7 @@ const english: UIMessages = {
 		collapse: 'Collapse the sidebar',
 		expand: 'Expand the sidebar',
 	},
+	splitView: { back: 'Back' },
 	attachment: {
 		remove: 'Remove {name}',
 		retry: 'Retry {name}',
@@ -367,6 +373,7 @@ const english: UIMessages = {
 		summaryDone: 'All {total} steps completed',
 		open: 'Open {title}',
 	},
+	steps: { complete: 'Completed', current: 'Current' },
 	messageScroller: { label: 'Conversation', toEnd: 'Scroll to latest', toEndNew: 'Scroll to latest ({count} new)', loading: 'Loading earlier messages' },
 	questionnaire: {
 		label: 'Questionnaire',
@@ -383,6 +390,7 @@ const english: UIMessages = {
 		edit: 'Edit',
 		editQuestion: 'Edit: {question}',
 	},
+	textLink: { external: '(opens in a new tab)' },
 }
 
 /** The texts that come with the package. Spanish is complete and the last fallback of every locale. */
@@ -442,6 +450,7 @@ function merge(messages: UIMessages, layer: UIMessageOverrides | undefined): UIM
 		chart: { ...messages.chart, ...layer.chart },
 		copyButton: { ...messages.copyButton, ...layer.copyButton },
 		input: { ...messages.input, ...layer.input },
+		numberInput: { ...messages.numberInput, ...layer.numberInput },
 		dateRange: { ...messages.dateRange, ...layer.dateRange },
 		resizable: { ...messages.resizable, ...layer.resizable },
 		carousel: { ...messages.carousel, ...layer.carousel },
@@ -449,12 +458,15 @@ function merge(messages: UIMessages, layer: UIMessageOverrides | undefined): UIM
 		datePicker: { ...messages.datePicker, ...layer.datePicker },
 		dataTable: { ...messages.dataTable, ...layer.dataTable },
 		sidebar: { ...messages.sidebar, ...layer.sidebar },
+		splitView: { ...messages.splitView, ...layer.splitView },
 		bubble: { ...messages.bubble, ...layer.bubble },
 		message: { ...messages.message, ...layer.message },
 		attachment: { ...messages.attachment, ...layer.attachment },
 		trace: { ...messages.trace, ...layer.trace },
+		steps: { ...messages.steps, ...layer.steps },
 		messageScroller: { ...messages.messageScroller, ...layer.messageScroller },
 		questionnaire: { ...messages.questionnaire, ...layer.questionnaire },
+		textLink: { ...messages.textLink, ...layer.textLink },
 	}
 }
 

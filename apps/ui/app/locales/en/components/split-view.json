@@ -1,0 +1,34 @@
+{
+	"splitView": {
+		"title": "SplitView",
+		"description": "A list and the detail of what is chosen in it: side by side on a wide screen and one at a time on a narrow one.",
+		"intro": "The view of an inbox: the list on one side and the detail of the chosen row on the other, on a <card>Card</card>. From the <code>lg</code> breakpoint the two panes sit side by side; below it only one is shown, and the detail has a button that goes back to the list. Each pane has its fixed header and a body that scrolls.",
+		"types": "The types <code>UISplitViewProps</code>, <code>UISplitViewSnippets</code>, <code>UISplitViewColumns</code> and <code>UISplitViewPadding</code> are exported from <code>@meekojs/ui/runtime</code>.",
+		"usage": {
+			"title": "Usage",
+			"text": "The snippets <code>listHeader</code> and <code>list</code> are the list; <code>detailHeader</code>, <code>detail</code> and <code>detailFooter</code>, what is chosen, painted while <code>selected</code> is <code>true</code>; <code>empty</code>, the detail with nothing chosen. The <code>detail</code> model says which pane a narrow screen shows: set it to <code>true</code> when a row is chosen, and the button of the detail sets it back to <code>false</code>. With <code>loading</code> the detail shows the <code>loading</code> snippet or some <skeleton>Skeleton</skeleton> placeholders. Give it a height with <code>class</code>: the bodies scroll inside it.",
+			"list": "Conversations",
+			"detail": "Chosen conversation",
+			"back": "Back to the conversations",
+			"inbox": "Inbox",
+			"clear": "Clear selection",
+			"reply": "Reply",
+			"empty": "Choose a conversation",
+			"emptyText": "Its detail will show here.",
+			"ana": "Ana Pérez",
+			"anaText": "Can we move Thursday's meeting to ten?",
+			"luis": "Luis Gómez",
+			"luisText": "I will send you the revised quote this afternoon.",
+			"marta": "Marta Ruiz",
+			"martaText": "Thanks for the demo, the team wants to try it."
+		},
+		"columns": {
+			"title": "Columns and spacing",
+			"text": "<code>columns</code> shares the width from <code>lg</code>: <code>list-narrow</code> (default), <code>balanced</code> or <code>list-wide</code>. No pane goes below its minimum, <code>--ui-split-view-list-min-width</code> and <code>--ui-split-view-detail-min-width</code>; for another share, pass your own columns in <code>ui.body</code>, which win over those of the recipe. <code>padding</code> (<code>sm</code>, <code>md</code> or <code>lg</code>) is the one of the card and sets <code>--card-padding</code>, the space of the headers, the body of the detail and the footer; the rows of the list reach the edges. With <code>ui.detailBody</code> set to <code>p-0</code> the detail paints its own padding."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "Each pane is a named <code>section</code> (<code>listLabel</code> and <code>detailLabel</code>). When only one is shown, the focus moves to the pane that appears when the <code>detail</code> model changes, instead of being lost on the one that left; with both in view it stays where it was. The button that goes back has <code>aria-controls</code> set to the list, and the detail has <code>aria-busy</code> while it loads."
+		}
+	}
+}

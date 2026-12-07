@@ -1,0 +1,37 @@
+{
+	"sectionHeader": {
+		"title": "SectionHeader",
+		"description": "El encabezado de una sección: antetítulo, título, descripción, metadatos y acciones.",
+		"intro": "El encabezado de un bloque de una página: un antetítulo, el título, una descripción, unos metadatos y unas acciones. Es distinto de <pageHeader>PageHeader</pageHeader>, el <code>h1</code> único de la página: éste va dentro de ella, en cada sección, y se repite. Su título es un <code>h2</code> por defecto.",
+		"types": "Los tipos <code>UISectionHeaderProps</code> y <code>SectionHeaderSnippets</code> se exportan desde <code>@meekojs/ui/runtime</code>, y la receta <code>sectionHeaderTheme</code>, desde <code>@meekojs/ui/theme</code>.",
+		"usage": {
+			"title": "Uso",
+			"text": "<code>title</code>, <code>eyebrow</code> y <code>description</code> son props; los snippets <code>eyebrow</code> y <code>description</code> las sustituyen por contenido con marcado. <code>leading</code> va antes del texto (un botón de volver, una marca), <code>meta</code> bajo la descripción y <code>actions</code>, después: en columna en una pantalla estrecha y en fila desde <code>sm</code>. <code>headingId</code> da un <code>id</code> al título para nombrar la sección con <code>aria-labelledby</code>."
+		},
+		"size": {
+			"title": "Escala",
+			"text": "<code>size</code> fija la escala del título y el ritmo del bloque: <code>sm</code>, una subsección; <code>md</code> (por defecto), el título de una sección; <code>lg</code> y <code>xl</code>, las secciones de una página de contenido, y <code>display</code>, una portada. Cada tamaño es un papel de <code>UIText</code> (<code>heading-sm</code> a <code>heading-xl</code> y <code>display</code>): una aplicación que redefine los tokens <code>--ui-text-*</code> y <code>--ui-font-display</code> da su escala también a estos títulos. El título lee <code>text-ui-foreground</code> y la descripción <code>text-ui-muted</code>, así que se lee igual dentro de cualquier superficie."
+		},
+		"layout": {
+			"title": "Disposición y alineación",
+			"text": "<code>layout</code> es <code>stacked</code> (por defecto), en columna; <code>split</code>, el título a la izquierda y la descripción, los metadatos y las acciones a la derecha desde <code>lg</code>, o <code>inline</code>, el texto a la izquierda y las acciones a la derecha desde <code>sm</code>. <code>align=\"center\"</code> centra un bloque <code>stacked</code>. El orden del DOM es el mismo en todas: antetítulo, título, descripción, metadatos y acciones. Es la receta <code>sectionHeaderTheme</code>, y <code>ui</code> añade clases a sus slots: <code>base</code>, <code>leading</code>, <code>text</code>, <code>eyebrow</code>, <code>title</code>, <code>description</code>, <code>meta</code>, <code>actions</code> y <code>aside</code>, la columna derecha de <code>split</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Elige <code>headingLevel</code> según el lugar del encabezado y no saltes niveles: bajo el <code>h1</code> de la página, un <code>2</code>; en una subsección de un <code>2</code>, un <code>3</code>. Usa <code>1</code> sólo en una página sin <code>UIPageHeader</code>, como la portada de una web. El antetítulo va antes del título en el DOM, como se lee; si es sólo decorativo, déjalo fuera. Con <code>as=\"header\"</code> la raíz es un <code>header</code>, cuando encabeza un <code>article</code> o una <code>section</code>."
+		},
+		"demo": {
+			"eyebrow": "Precios",
+			"title": "Un plan para cada equipo",
+			"description": "Empieza gratis y cambia de plan cuando quieras, sin permanencia.",
+			"primary": "Ver planes",
+			"secondary": "Hablar con ventas",
+			"sizeTitle": "Tamaño {size}",
+			"sizeDescription": "La escala del título y el ritmo del bloque siguen al tamaño.",
+			"splitTitle": "Una base propia cambia dónde invertimos el tiempo",
+			"inlineTitle": "Notas internas",
+			"add": "Añadir",
+			"centerTitle": "Todo lo que necesita tu equipo"
+		}
+	}
+}

@@ -3,6 +3,7 @@
 	// itself; folded, it is a rail of icons or nothing, and only its width changes, so the state is a class and the
 	// server paints it right. Below the `sidebar` breakpoint the same groups go into a <UIDrawer>, which a native
 	// `command` opens without JavaScript. The folded state may live in a cookie (`persist`) that the server reads.
+	// With `bar` false the bar of that drawer leaves the row, and the app opens it from its own header.
 	import { computed, effect, onMounted, useId } from '@meekojs/meeko'
 
 	import type { UISidebarProps, UISidebarSnippets } from './types'
@@ -34,7 +35,7 @@
 	/** Folded for what it looks like: a sidebar that does not fold is never folded, whatever its model says. */
 	const folded = computed(() => collapsed.value && props.collapsible !== 'none')
 	const rail = computed(() => folded.value && props.collapsible === 'icon')
-	const classes = computed(() => sidebarTheme({ side: props.side, collapsed: folded.value, collapsible: props.collapsible }))
+	const classes = computed(() => sidebarTheme({ side: props.side, collapsed: folded.value, collapsible: props.collapsible, bar: props.bar !== false }))
 	const label = computed(() => props.label ?? text.label)
 	const toggleLabel = computed(() => (folded.value ? (props.expandLabel ?? text.expand) : (props.collapseLabel ?? text.collapse)))
 	const custom = (): string | undefined => (props.surface ? customSurface : undefined)
@@ -178,6 +179,16 @@
 								args="item, current"
 							/>
 						</snippet>
+						<snippet
+							if:when="snippets.icon"
+							name="icon"
+							params="item"
+						>
+							<render
+								snippet="snippets.icon"
+								args="item"
+							/>
+						</snippet>
 					</SidebarGroups>
 				</nav>
 				<render
@@ -209,12 +220,12 @@
 					params="id"
 				>
 					<render
-						if:when="snippets.trigger"
+						if:when="snippets.trigger && props.bar !== false"
 						snippet="snippets.trigger"
 						args="id"
 					/>
 					<button
-						if:when="!snippets.trigger"
+						if:when="!snippets.trigger && props.bar !== false"
 						type="button"
 						command="show-modal"
 						aria-haspopup="dialog"
@@ -258,6 +269,16 @@
 							<render
 								snippet="snippets.item"
 								args="item, current"
+							/>
+						</snippet>
+						<snippet
+							if:when="snippets.icon"
+							name="icon"
+							params="item"
+						>
+							<render
+								snippet="snippets.icon"
+								args="item"
 							/>
 						</snippet>
 					</SidebarGroups>

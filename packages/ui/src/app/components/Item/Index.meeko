@@ -1,6 +1,7 @@
 <script lang="ts">
-	// <UIItem>: a row with a medium, a title with its description and actions. With `to` or `href` the title is a link
-	// stretched over the whole row, and the actions stay outside it, above: the pattern of the stretched link, which nests
+	// <UIItem>: a row with a medium, a title with its metadata, a description, a footer and actions. With `to` or `href`
+	// the title is a link stretched over the whole row, and with `type="button"` a button stretched the same way; the
+	// actions, the footer and the free content stay outside it, above: the pattern of the stretched link, which nests
 	// nothing interactive in a link.
 	import { computed } from '@meekojs/meeko'
 
@@ -9,25 +10,39 @@
 
 	import { uiTheme } from '../../utils/defaults'
 	import * as ItemLink from '../internal/ItemLink.meeko'
-	import { itemLinked, itemTheme } from './theme'
+	import { itemLinked, itemSelectedLinked, itemTheme } from './theme'
 
-	const { to, params, search, resolve, href, target, rel, download, title, description, variant, size, as, ui: ownUi, class: ownClass, ...rest } = defineProps<UIItemProps>()
+	const { to, params, search, resolve, href, target, rel, download, type, title, description, variant, size, orientation, mediaVariant, selected, color, headingLevel, as, ui: ownUi, class: ownClass, ...rest } = defineProps<UIItemProps>()
 
 	const theme = uiTheme('item', () => ({ class: ownClass, ui: ownUi }))
+
+	const emit = defineEmits<{ click: [event: MouseEvent] }>()
 
 	const snippets = defineSnippets<ItemSnippets>()
 
 	const linked = computed(() => to !== undefined || href !== undefined)
-	const link = computed(() => ({ to, params, search, resolve, href, target, rel, download }) as UILinkTarget)
+	const pressable = computed(() => !linked.value && type === 'button')
+	// `current: true` only when chosen: otherwise a route is left to <MeekoLink>, which follows the active route.
+	const link = computed(() => ({ to, params, search, resolve, href, target, rel, download, current: selected ? true : undefined }) as UILinkTarget & { readonly current?: boolean })
 	const tag = computed(() => as ?? 'div')
+	/** The tag of the title: its heading, or a paragraph. */
+	const heading = computed(() => (headingLevel ? (`h${headingLevel}` as 'h2' | 'h3' | 'h4' | 'h5' | 'h6') : 'p'))
+	/** A toggle only when the page says whether it is chosen: an action button without `selected` is announced as one. */
+	const pressed = computed(() => (selected === undefined ? undefined : selected ? 'true' : 'false'))
+	// The answer to the pointer: the neutral one, one step of the tone of a tinted selection, or none on a neutral selection.
+	const pointer = computed(() => {
+		if (!linked.value && !pressable.value) return undefined
+		if (!selected) return itemLinked
+		return color ? itemSelectedLinked : undefined
+	})
 
-	const classes = computed(() => itemTheme({ variant: variant ?? theme.defaults?.variant, size: size ?? theme.defaults?.size }))
+	const classes = computed(() => itemTheme({ variant: variant ?? theme.defaults?.variant, size: size ?? theme.defaults?.size, orientation, mediaVariant, selected, color }))
 </script>
 
 <template>
 	<component
 		is="tag.value"
-		bind:class="classes.value.base({ class: [linked.value ? itemLinked : undefined, theme.ui.base, theme.class] })"
+		bind:class="classes.value.base({ class: [pointer.value, theme.ui.base, theme.class] })"
 		bind="rest"
 	>
 		<div
@@ -37,18 +52,59 @@
 			<render snippet="snippets.media" />
 		</div>
 		<div bind:class="classes.value.content({ class: theme.ui.content })">
-			<p bind:class="classes.value.title({ class: theme.ui.title })">
-				<ItemLink
-					if:when="linked.value"
-					bind:link="link.value"
-					bind:class="classes.value.link({ class: theme.ui.link })"
+			<div bind:class="classes.value.header({ class: theme.ui.header })">
+				<component
+					is="heading.value"
+					bind:class="classes.value.title({ class: theme.ui.title })"
 				>
-					{title}
-				</ItemLink>
-				<template if:when="!linked.value">{title}</template>
-			</p>
+					<ItemLink
+						if:when="linked.value"
+						bind:link="link.value"
+						bind:current="selected ? 'true' : undefined"
+						bind:class="classes.value.link({ class: theme.ui.link })"
+					>
+						<render
+							if:when="snippets.title"
+							snippet="snippets.title"
+						/>
+						<template if:when="!snippets.title">{title}</template>
+					</ItemLink>
+					<button
+						if:when="pressable.value"
+						type="button"
+						bind:aria-pressed="pressed.value"
+						bind:class="classes.value.link({ class: theme.ui.link })"
+						on:click="(event) => emit('click', event)"
+					>
+						<render
+							if:when="snippets.title"
+							snippet="snippets.title"
+						/>
+						<template if:when="!snippets.title">{title}</template>
+					</button>
+					<template if:when="!linked.value && !pressable.value">
+						<render
+							if:when="snippets.title"
+							snippet="snippets.title"
+						/>
+						<template if:when="!snippets.title">{title}</template>
+					</template>
+				</component>
+				<div
+					if:when="snippets.meta"
+					bind:class="classes.value.meta({ class: theme.ui.meta })"
+				>
+					<render snippet="snippets.meta" />
+				</div>
+			</div>
+			<div
+				if:when="snippets.description"
+				bind:class="classes.value.description({ class: theme.ui.description })"
+			>
+				<render snippet="snippets.description" />
+			</div>
 			<p
-				if:when="description"
+				if:when="description && !snippets.description"
 				bind:class="classes.value.description({ class: theme.ui.description })"
 			>
 				{description}
@@ -58,6 +114,12 @@
 				bind:class="classes.value.extra({ class: theme.ui.extra })"
 			>
 				<render snippet="snippets.default" />
+			</div>
+			<div
+				if:when="snippets.footer"
+				bind:class="classes.value.footer({ class: theme.ui.footer })"
+			>
+				<render snippet="snippets.footer" />
 			</div>
 		</div>
 		<div

@@ -3,10 +3,18 @@
 		"title": "Header",
 		"description": "Cabecera del sitio con marca, enlaces y acciones, que pasa a un menú en pantallas estrechas.",
 		"intro": "La cabecera tiene una altura fija, <code>--ui-header-height</code>. En pantallas estrechas sus enlaces pasan a un menú con <code>popover</code>, que flota y no mueve la página. Una imagen de <code>brand</code> declara <code>width</code> y <code>height</code> para reservar su espacio. Por defecto se queda fija arriba al desplazarse; <code>sticky=\"false\"</code> lo evita, y <code>current</code> marca el enlace de la página actual.",
-		"snippets": "Admite los snippets <code>brand</code>, <code>nav</code>, <code>actions</code> y <code>menu</code>. El tipo <code>UIHeaderProps</code> se exporta desde <code>@meekojs/ui/runtime</code>.",
+		"snippets": "Admite los snippets <code>brand</code>, <code>nav</code>, <code>actions</code>, <code>menu</code> e <code>icon</code>. El tipo <code>UIHeaderProps</code> se exporta desde <code>@meekojs/ui/runtime</code>.",
 		"surface": {
 			"title": "Una superficie de color",
 			"intro": "Con <code>surface</code> (un color CSS) la barra y el menú pasan a ser un sólido de ese color, con el texto que más contraste le da; sus enlaces, botones y campos toman colores derivados de él. Disponible desde <code>1.15</code>."
+		},
+		"icons": {
+			"title": "Iconos en los enlaces",
+			"intro": "Desde <code>1.16</code>, un enlace (<code>UIHeaderItem</code>) admite <code>icon</code>, el trazo SVG de un icono de 16 por 16 que se pinta ante el texto, en la barra y en el menú. El snippet <code>icon</code> lo sustituye y recibe el enlace y si se pinta en el menú: así un icono de <code>@meekojs/icon</code> puede ir sólo en el menú de las pantallas estrechas. Un nombre dinámico de <code>UIIcon</code> debe estar en <code>icon.include</code>."
+		},
+		"attributes": {
+			"title": "Ancho, margen y atributos",
+			"intro": "Desde <code>1.16</code>, <code>gutter</code> elige el margen lateral, como en <code>UIContainer</code> (<code>\"md\"</code> por defecto); con <code>\"none\"</code> lo dan las clases de <code>ui.bar</code>. Los demás atributos llegan al <code>&lt;header&gt;</code>: <code>data-theme=\"dark\"</code> hace de la barra y de su menú una isla del tema oscuro, por ejemplo sobre una portada oscura."
 		},
 		"a11y": {
 			"title": "Accesibilidad",

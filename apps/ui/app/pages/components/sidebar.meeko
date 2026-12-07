@@ -50,8 +50,34 @@
 			],
 		},
 	]
+	const nested: UISidebarGroup[] = [
+		{
+			items: [
+				{ label: t('sidebar.demo.home'), href: '#submenu-home', icon: icons.home },
+				{
+					label: t('sidebar.demo.projects'),
+					icon: icons.projects,
+					badge: 2,
+					open: true,
+					children: [
+						{ label: t('sidebar.demo.website'), href: '#submenu-website' },
+						{ label: t('sidebar.demo.app'), href: '#submenu-app' },
+					],
+				},
+				{
+					label: t('sidebar.demo.team'),
+					icon: icons.team,
+					children: [
+						{ label: t('sidebar.demo.members'), href: '#submenu-members' },
+						{ label: t('sidebar.demo.invite'), onSelect: () => (announcement.value = t('sidebar.demo.invite')) },
+					],
+				},
+			],
+		},
+	]
 	const collapsed = signal(saved.collapsed)
 	const hidden = signal(true)
+	const railed = signal(false)
 	const yesNo = (value: boolean) => (value ? t('sidebar.usage.yes') : t('sidebar.usage.no'))
 </script>
 
@@ -174,6 +200,52 @@
 				/>
 			</div>
 		</DocsPreview>
+		<h2 id="submenus">{t('sidebar.submenus.title')}</h2>
+		<p>
+			<DocsText
+				key="sidebar.submenus.text"
+				bind:links="{ popover: '/components/popover' }"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<div
+				id="sidebar-submenu-frame"
+				class="flex h-80 w-full overflow-hidden rounded-lg border-(length:--ui-border-width) border-solid border-ui-border max-sidebar:h-auto max-sidebar:flex-col"
+			>
+				<UISidebar
+					id="sidebar-submenu"
+					class="h-full"
+					model:collapsed="railed"
+					bind:label="t('sidebar.usage.label')"
+					bind:groups="nested"
+				/>
+				<div class="grid min-w-0 flex-1 content-start gap-3 p-4">
+					<strong>{t('sidebar.submenus.content')}</strong>
+					<div>
+						<UIButton
+							id="sidebar-submenu-toggle"
+							size="sm"
+							on:click="() => (railed.value = !railed.value)"
+							>{t('sidebar.usage.toggle')}</UIButton
+						>
+					</div>
+				</div>
+			</div>
+		</DocsPreview>
+		<DocsCode bind:code="code.submenus" />
+		<h2 id="icons">{t('sidebar.icons.title')}</h2>
+		<p>
+			<DocsText
+				key="sidebar.icons.text"
+				bind:links="{ icon: '/components/icon' }"
+			/>
+		</p>
+		<DocsCode bind:code="code.icons" />
+		<h2 id="bar">{t('sidebar.bar.title')}</h2>
+		<p>
+			<DocsText key="sidebar.bar.text" />
+		</p>
+		<DocsCode bind:code="code.bar" />
 		<h2 id="layout">{t('sidebar.layout.title')}</h2>
 		<p>
 			<DocsText

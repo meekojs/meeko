@@ -1,4 +1,4 @@
-import type { UIBreadcrumbItem, UICodeBlockProps, UIDrawerProps, UILinkTarget, UILocaleItem, UINavigationLink, UINavigationTreeGroup, UIPageProps, UIPaginationProps, UIProseProps, UITableOfContentsEntry, UITableOfContentsLayout } from '@meekojs/ui/runtime'
+import type { UIBreadcrumbItem, UICodeBlockProps, UIDrawerProps, UIFooterGroup, UIHeaderItem, UILinkTarget, UILocaleItem, UINavigationLink, UINavigationTreeGroup, UIPageProps, UIPaginationProps, UIProseProps, UITableOfContentsEntry, UITableOfContentsLayout } from '@meekojs/ui/runtime'
 
 import type { ComponentProps as BreadcrumbProps } from '../../dist/app/components/Breadcrumb/Index.d.meeko.ts'
 import type { ComponentProps as CodeBlockProps } from '../../dist/app/components/CodeBlock/Index.d.meeko.ts'
@@ -23,6 +23,10 @@ const items: UINavigationLink[] = [
 	{ label: 'C', to: '/about', current: false },
 ]
 const header: HeaderProps = { items, sticky: false, size: '2xl', brand: { name: 'Meeko', product: 'UI', to: '/', image: { src: '/logo.svg', width: 24, height: 24 } } }
+// Since 1.16 a link of the header or the footer takes an icon, and the header its attributes and its gutter.
+const headerItems: UIHeaderItem[] = [{ label: 'A', to: '/', icon: 'M0 0' }]
+const islandHeader: HeaderProps = { items: headerItems, gutter: 'none', 'data-theme': 'dark' }
+const footerGroup: UIFooterGroup = { title: 'T', description: 'D', items: [{ label: 'C', href: '/c', icon: 'M0 0', strong: true }] }
 const crumbs: UIBreadcrumbItem[] = [{ label: 'Inicio', to: '/' }, { label: 'Actual' }]
 const breadcrumb: BreadcrumbProps = { items: crumbs }
 const group: UINavigationTreeGroup = { title: 'G', icon: 'M0 0', open: false, items: [{ label: 'I', href: '/i', code: true, featured: true, aliases: ['/j'] }] }
@@ -61,4 +65,4 @@ const tocLayout: UITableOfContentsLayout = 'collapsible'
 // @ts-expect-error A view of the list.
 const tocWide: UITableOfContentsLayout = 'wide'
 
-void [links, header, breadcrumb, group, entry, locale, drawer, code, pagination, numbered, pageLink, page, linkAttribute, proseLinkAttribute, missing, noParams, both, noLabel, verdict, closedBy, noLevel, layout, tocLayout, tocWide]
+void [links, header, islandHeader, footerGroup, breadcrumb, group, entry, locale, drawer, code, pagination, numbered, pageLink, page, linkAttribute, proseLinkAttribute, missing, noParams, both, noLabel, verdict, closedBy, noLevel, layout, tocLayout, tocWide]

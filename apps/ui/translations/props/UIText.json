@@ -1,0 +1,38 @@
+{
+	"as": {
+		"es": "Elemento HTML del texto, el que da semántica a su contenido; `\"span\"` por defecto.",
+		"en": "HTML element of the text, the one that gives its content its semantics; `\"span\"` by default."
+	},
+	"size": {
+		"es": "Tamaño: un paso de la escala (`xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `5xl`, `6xl`) o un papel (`body`, `lead`, `heading-sm`, `heading-md`, `heading-lg`, `heading-xl`, `display`) con sus tokens `--ui-text-<papel>-*`. Sin él, el del texto que lo rodea.",
+		"en": "Size: a step of the scale (`xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `5xl`, `6xl`) or a role (`body`, `lead`, `heading-sm`, `heading-md`, `heading-lg`, `heading-xl`, `display`) with its `--ui-text-<role>-*` tokens. Without it, the one of the text around it."
+	},
+	"color": {
+		"es": "Color: `default` (el texto del contexto), `muted` (el texto atenuado) o el paso 11 de un tono (`auto`, el acento de la superficie, `primary`, `secondary`, `success`, `info`, `warning` o `danger`). Sin él, el del texto que lo rodea.",
+		"en": "Color: `default` (the text of the context), `muted` (the muted text) or the step 11 of a tone (`auto`, the accent of the surface, `primary`, `secondary`, `success`, `info`, `warning` or `danger`). Without it, the one of the text around it."
+	},
+	"weight": {
+		"es": "Peso: `normal`, `medium`, `semibold` o `bold`. Sin él, el del texto que lo rodea.",
+		"en": "Weight: `normal`, `medium`, `semibold` or `bold`. Without it, the one of the text around it."
+	},
+	"font": {
+		"es": "Familia: `sans`, `mono` o `display` (`--ui-font-display`, la de los títulos de marca). Sin ella, la del texto que lo rodea.",
+		"en": "Family: `sans`, `mono` or `display` (`--ui-font-display`, the one of brand headings). Without it, the one of the text around it."
+	},
+	"align": {
+		"es": "Alineación: `start`, `center`, `end` o `justify`. Sin ella, la del bloque que lo contiene.",
+		"en": "Alignment: `start`, `center`, `end` or `justify`. Without it, the one of the block that holds it."
+	},
+	"wrap": {
+		"es": "Reparto de las líneas: `normal` (por defecto), `balance` (líneas de longitud parecida, para títulos) o `pretty` (sin viudas, para párrafos).",
+		"en": "How the lines break: `normal` (the default), `balance` (lines of similar length, for headings) or `pretty` (no orphans, for paragraphs)."
+	},
+	"truncate": {
+		"es": "Corta el texto en una línea con puntos suspensivos. Necesita un elemento de bloque o con ancho, como un `<p>`.",
+		"en": "Cuts the text on one line with an ellipsis. It needs a block element or one with a width, such as a `<p>`."
+	},
+	"class": {
+		"es": "Clases adicionales, fusionadas con Tailwind Merge: ganan a las de la receta.",
+		"en": "Additional classes, merged with Tailwind Merge: they win over those of the recipe."
+	}
+}

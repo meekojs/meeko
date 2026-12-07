@@ -1,0 +1,18 @@
+{
+	"variant": {
+		"es": "Tratamiento: `soft` (fondo), `outline` (borde) o `plain` (sólo la familia monoespaciada); `\"soft\"` por defecto.",
+		"en": "Treatment: `soft` (a background), `outline` (a border) or `plain` (only the monospaced family); `\"soft\"` by default."
+	},
+	"color": {
+		"es": "Color: `code` (los colores del código de UI, por defecto) o un tono del catálogo (`primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`). En `neutral` el texto es el del contexto.",
+		"en": "Color: `code` (the colors of the code of UI, the default) or a tone of the catalog (`primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` or `auto`). With `neutral` the text is the one of the context."
+	},
+	"size": {
+		"es": "Tamaño: `inherit` (`--ui-prose-code-size` del texto que lo rodea, por defecto), `xs`, `sm` o `md`.",
+		"en": "Size: `inherit` (`--ui-prose-code-size` of the text around it, the default), `xs`, `sm` or `md`."
+	},
+	"class": {
+		"es": "Clases adicionales, fusionadas con Tailwind Merge: ganan a las de la receta.",
+		"en": "Additional classes, merged with Tailwind Merge: they win over those of the recipe."
+	}
+}

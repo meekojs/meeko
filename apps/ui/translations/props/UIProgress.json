@@ -1,0 +1,38 @@
+{
+	"value": {
+		"es": "Progreso actual, entre 0 y `max` (se acota a ese rango). Sin valor, o con uno que no es finito, la barra es indeterminada.",
+		"en": "Current progress, between 0 and `max` (clamped to that range). Without a value, or with one that is not finite, the bar is indeterminate."
+	},
+	"max": {
+		"es": "Valor que corresponde a la barra llena; `100` por defecto. Un valor que no es mayor que 0 se ignora.",
+		"en": "Value that matches a full bar; `100` by default. A value that is not greater than 0 is ignored."
+	},
+	"color": {
+		"es": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto` (el acento de la superficie en la que está); `\"primary\"` por defecto.",
+		"en": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` or `auto` (the accent of the surface it is on); `\"primary\"` by default."
+	},
+	"size": {
+		"es": "Altura, de `--ui-progress-height`: `sm` (la mitad), `md` o `lg` (una vez y media); `\"md\"` por defecto.",
+		"en": "Height, from `--ui-progress-height`: `sm` (half), `md` or `lg` (one and a half times); `\"md\"` by default."
+	},
+	"variant": {
+		"es": "Tratamiento: `solid` (pista y barra de los pasos 4 y 9 del tono) o `soft` (3 y 8); `\"solid\"` por defecto.",
+		"en": "Treatment: `solid` (track and bar in steps 4 and 9 of the tone) or `soft` (3 and 8); `\"solid\"` by default."
+	},
+	"aria-label": {
+		"es": "Nombre accesible de la barra; usa `aria-labelledby` si hay una etiqueta visible.",
+		"en": "Accessible name of the bar; use `aria-labelledby` if there is a visible label."
+	},
+	"aria-labelledby": {
+		"es": "Identificador del elemento que nombra la barra.",
+		"en": "Identifier of the element that names the bar."
+	},
+	"aria-valuetext": {
+		"es": "Texto legible del progreso, por ejemplo «3 de 10 archivos».",
+		"en": "Human-readable text of the progress, for example “3 of 10 files”."
+	},
+	"class": {
+		"es": "Clases adicionales de la pista; equivale a `ui.base`.",
+		"en": "Additional classes of the track; the same as `ui.base`."
+	}
+}

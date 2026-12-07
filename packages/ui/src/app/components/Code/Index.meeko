@@ -1,0 +1,33 @@
+<script lang="ts">
+	// <UICode>: a fragment of code inside a text, a <code>. The content is written against the tag: a line break of
+	// the template would be a visible space inside the fragment. Its look is Code/theme.
+	import { computed } from '@meekojs/meeko'
+
+	import type { CodeSnippets, UICodeProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { codeTheme } from './theme'
+
+	const { variant, color, size, class: ownClass, ...rest } = defineProps<UICodeProps>()
+
+	const theme = uiTheme('code', () => ({ class: ownClass }))
+
+	const snippets = defineSnippets<CodeSnippets>()
+
+	const classes = computed(() =>
+		codeTheme({
+			variant: variant ?? theme.defaults?.variant,
+			color: color ?? theme.defaults?.color,
+			size: size ?? theme.defaults?.size,
+			class: theme.class,
+		}),
+	)
+</script>
+
+<template><code
+		bind:class="classes.value"
+		bind="rest"
+		><render
+			if:when="snippets.default"
+			snippet="snippets.default"
+	/></code></template>

@@ -39,6 +39,11 @@
 			<DocsText key="footer.snippets" />
 		</p>
 		<DocsCode bind:code="code.footerSnippets" />
+		<h2 id="columns">{t('footer.columns.title')}</h2>
+		<p>
+			<DocsText key="footer.columns.intro" />
+		</p>
+		<DocsCode bind:code="code.footerColumns" />
 		<h2 id="accessibility">{t('footer.a11y.title')}</h2>
 		<p>
 			<DocsText

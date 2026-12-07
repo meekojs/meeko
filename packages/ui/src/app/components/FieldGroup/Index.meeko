@@ -1,0 +1,61 @@
+<script lang="ts">
+	// <UIFieldGroup>: a group of fields. With a legend (the `legend` prop or the snippet) or with `disabled` the root is a
+	// <fieldset>, which names the group (`<legend>`) and disables its controls; without them it is a <div> that only lays
+	// out. It paints no surface of its own, and it works with <UIField> and with the `field` of useForm like any other
+	// container: it knows nothing of the controls inside it. Its look is FieldGroup/theme.
+	import { computed, useId } from '@meekojs/meeko'
+
+	import type { FieldGroupSnippets, UIFieldGroupProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { fieldGroupTheme } from './theme'
+
+	const { legend, description, hideLegend, columns, gap, divided, disabled, class: ownClass, ui: ownUi, ...rest } = defineProps<UIFieldGroupProps>()
+
+	const theme = uiTheme('fieldGroup', () => ({ class: ownClass, ui: ownUi }))
+
+	const snippets = defineSnippets<FieldGroupSnippets>()
+
+	const descriptionId = useId()
+
+	// A <fieldset> only when it has something to say: a legend, or the `disabled` that only a <fieldset> can pass on.
+	const isFieldset = computed(() => legend !== undefined || Boolean(snippets.legend) || disabled === true)
+	const hasLegend = computed(() => legend !== undefined || Boolean(snippets.legend))
+
+	const classes = computed(() => fieldGroupTheme({ columns, gap: gap ?? theme.defaults?.gap, divided: divided === true, hideLegend: hideLegend === true }))
+</script>
+
+<template>
+	<component
+		is="isFieldset.value ? 'fieldset' : 'div'"
+		bind:disabled="isFieldset.value && disabled === true ? true : undefined"
+		bind:aria-describedby="isFieldset.value && description ? descriptionId : undefined"
+		bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
+		bind="rest"
+	>
+		<legend
+			if:when="hasLegend.value"
+			bind:class="classes.value.legend({ class: theme.ui.legend })"
+			><template if:when="!snippets.legend">{legend}</template
+			><render
+				if:when="snippets.legend"
+				snippet="snippets.legend"
+		/></legend>
+		<p
+			if:when="description"
+			bind:id="descriptionId"
+			bind:class="classes.value.description({ class: theme.ui.description })"
+		>
+			{description}
+		</p>
+		<div bind:class="classes.value.items({ class: theme.ui.items })">
+			<render snippet="snippets.default" />
+		</div>
+		<div
+			if:when="snippets.footer"
+			bind:class="classes.value.footer({ class: theme.ui.footer })"
+		>
+			<render snippet="snippets.footer" />
+		</div>
+	</component>
+</template>

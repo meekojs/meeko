@@ -3,7 +3,11 @@
 		"title": "Footer",
 		"description": "The site footer with brand, columns of links and a legal line.",
 		"intro": "The footer gathers the brand with its description, columns of links (<code>groups</code>), a row of links (<code>items</code>) and a legal line. Use it at the end of a page or of a <code>UILayoutDefault</code>.",
-		"snippets": "It accepts the <code>brand</code>, <code>about</code>, <code>actions</code> and <code>legal</code> snippets, which replace the equivalent props. The <code>UIFooterProps</code> and <code>UIBrand</code> types are exported from <code>@meekojs/ui/runtime</code>.",
+		"snippets": "It accepts the <code>brand</code>, <code>about</code>, <code>actions</code> and <code>legal</code> snippets, which replace the equivalent props, and <code>icon</code>, the icon of a link. The <code>UIFooterProps</code>, <code>UIFooterGroup</code>, <code>UIFooterItem</code> and <code>UIBrand</code> types are exported from <code>@meekojs/ui/runtime</code>.",
+		"columns": {
+			"title": "Columns with text, icons and emphasis",
+			"intro": "Since <code>1.16</code>, a column accepts <code>description</code>, a text between its title and its links, and a link (<code>UIFooterItem</code>) accepts <code>icon</code>, drawn after the text and as tall as the text, and <code>strong</code>, which gives it the weight of the title for the main action of the footer. The <code>icon</code> snippet replaces the SVG stroke, for example with an icon of <code>@meekojs/icon</code> or a notice that the link opens in another tab. <code>ui.legalText</code> gives classes to the content of the <code>legal</code> snippet: with <code>flex-1</code> it fills the row. <code>gutter</code> chooses the side margin, and the other attributes reach the <code>&lt;footer&gt;</code>."
+		},
 		"a11y": {
 			"title": "Accessibility",
 			"intro": "The footer is a <code>contentinfo</code> landmark and its links go in a <code>nav</code> named by <code>label</code> (in the language of the document by default); give it a name of its own if the page has another navigation, such as that of a <header>Header</header>. Give each column a short title: it is its heading."
