@@ -133,6 +133,7 @@ export const navigation = [
 			{ label: 'Footer', href: '/components/footer', description: 'Pie del sitio', en: { label: 'Footer', description: 'Site footer' } },
 			{ label: 'LayoutDefault', href: '/components/layout-default', description: 'Armazón completo de una aplicación', en: { label: 'LayoutDefault', description: 'Complete application frame' } },
 			{ label: 'LayoutDashboard', href: '/components/layout-dashboard', description: 'Armazón de un panel de administración', en: { label: 'LayoutDashboard', description: 'Admin panel frame' } },
+			{ label: 'LayoutLanding', href: '/components/layout-landing', description: 'Armazón de una landing', en: { label: 'LayoutLanding', description: 'Landing page frame' } },
 		],
 	},
 	{

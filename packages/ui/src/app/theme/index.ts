@@ -101,6 +101,8 @@ export type { LayoutDashboardThemeProps } from '../components/Layout/Dashboard/t
 export { layoutDashboardTheme } from '../components/Layout/Dashboard/theme'
 export type { LayoutDefaultThemeProps } from '../components/Layout/Default/theme'
 export { layoutDefaultTheme } from '../components/Layout/Default/theme'
+export type { LayoutLandingThemeProps } from '../components/Layout/Landing/theme'
+export { layoutLandingTheme } from '../components/Layout/Landing/theme'
 export type { LocaleSuggestionThemeProps } from '../components/LocaleSuggestion/theme'
 export type { LocaleSwitcherThemeProps } from '../components/LocaleSwitcher/theme'
 export { localeSuggestionTheme } from '../components/LocaleSuggestion/theme'

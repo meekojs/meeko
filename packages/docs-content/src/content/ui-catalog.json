@@ -214,6 +214,11 @@
 		"summary": "Full-width app shell, one `<main>`",
 		"since": "1.15"
 	},
+	"UILayoutLanding": {
+		"group": "structure",
+		"summary": "Landing shell: header, full-bleed `<main>`, footer",
+		"since": "1.16"
+	},
 	"UILink": {
 		"group": "actions",
 		"summary": "Link; needs `to` or `href`"

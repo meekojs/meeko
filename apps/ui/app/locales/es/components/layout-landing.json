@@ -1,0 +1,43 @@
+{
+	"layoutLanding": {
+		"title": "LayoutLanding",
+		"description": "El armazón de una landing o un sitio de marketing: cabecera, un único main a sangre y pie.",
+		"intro": "El armazón estándar de una landing o un sitio de marketing a todo el ancho de la ventana: la zona <code>header</code> arriba, un único <code>main</code> enfocable con su enlace para saltar y la zona <code>footer</code>, que queda abajo aunque la página sea corta. El <code>main</code> no tiene ancho máximo ni relleno: cada sección decide el suyo con <container>Container</container>. Para una aplicación con barra lateral, están <default>LayoutDefault</default> y <dashboard>LayoutDashboard</dashboard>.",
+		"demo": {
+			"brand": "Meeko",
+			"features": "Funciones",
+			"pricing": "Precios",
+			"contact": "Contacto",
+			"heroTitle": "Una landing en tres zonas",
+			"heroText": "Desplaza el recuadro para ver la cabecera.",
+			"featuresTitle": "Funciones",
+			"featuresText": "Cada sección pone su ancho con un contenedor.",
+			"pricingTitle": "Precios",
+			"pricingText": "El pie queda abajo aunque haya poco contenido."
+		},
+		"usage": {
+			"title": "Uso",
+			"text": "Las zonas <code>header</code> y <code>footer</code> son <code>div</code> sin landmark propio: pon dentro un <header>Header</header> y un <footer>Footer</footer>, que pintan su <code>header</code> y su <code>footer</code>, o los tuyos. El snippet por defecto va dentro del <code>main</code>. Las demostraciones usan un recuadro con scroll propio; en un sitio el armazón ocupa la ventana."
+		},
+		"sticky": {
+			"title": "Cabecera fija",
+			"text": "Por defecto (<code>sticky</code>) la zona <code>header</code> se queda arriba al desplazarse. La fija el propio layout en su <code>div</code>, no la cabecera de dentro, así que funciona igual con un <code>UIHeader</code> que con un <code>header</code> propio, y los anclajes dejan libre su altura. Con <code>bind:sticky=\"false\"</code> la cabecera se va con la página."
+		},
+		"overlay": {
+			"title": "Cabecera sobre el hero",
+			"text": "Con <code>overlay</code> la cabecera no ocupa sitio: queda, transparente y sin borde, encima del principio del contenido. Sin <code>sticky</code> es <code>absolute</code> y se va con la página; con <code>sticky</code> es <code>fixed</code>, transparente mientras la página está arriba y con su fondo y borde normales en cuanto se desplaza (el atributo <code>data-scrolled</code> de la raíz, que se pone al hidratar; sin JavaScript queda transparente, que es lo correcto arriba). La transición de color respeta <code>prefers-reduced-motion</code>. La primera sección debe reservar el alto de la cabecera con <code>pt-(--ui-header-height)</code> más su relleno, y si el hero es oscuro, <code>&lt;UIHeader data-theme=\"dark\"&gt;</code> da el texto claro. La demostración acota la cabecera fija a su recuadro; en un sitio se fija a la ventana."
+		},
+		"sections": {
+			"title": "Secciones y contenedores",
+			"text": "El <code>main</code> va a sangre para que un hero o una banda de color lleguen de borde a borde. Cada sección pone el ancho de su contenido con <container>Container</container>: <code>&lt;section&gt;&lt;UIContainer size=\"xl\"&gt;…&lt;/UIContainer&gt;&lt;/section&gt;</code>."
+		},
+		"theme": {
+			"title": "Personalización",
+			"intro": "<code>ui</code> añade clases a <code>base</code>, <code>skip</code>, <code>header</code>, <code>main</code> y <code>footer</code>, y <code>ui.defaults.layoutLanding</code> las da a todas sus instancias. Disponible desde <code>1.16</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"intro": "Pinta un único <code>main</code>, enfocable, con un enlace para saltar a él que es lo primero que alcanza el teclado. Las zonas no son landmarks: lo son el <code>header</code> y el <code>footer</code> que pones dentro, así que no pongas otro <code>main</code>. Una cabecera sobre el hero necesita contraste con él: con un hero oscuro, usa <code>data-theme=\"dark\"</code>. Esta página muestra el armazón dentro de otro <code>main</code> sólo como demostración."
+		}
+	}
+}

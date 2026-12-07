@@ -2,7 +2,7 @@
 
 # `@meekojs/ui` component catalog
 
-**Check this catalog before writing a custom component or adding an external UI dependency.** 100 components, auto-registered with the `UI` prefix (no imports); the ones of a separate module, such as `@meekojs/ui/editor`, say so. "(1.x)" is the version that added a component: check the installed version before using a newer one.
+**Check this catalog before writing a custom component or adding an external UI dependency.** 101 components, auto-registered with the `UI` prefix (no imports); the ones of a separate module, such as `@meekojs/ui/editor`, say so. "(1.x)" is the version that added a component: check the installed version before using a newer one.
 
 Notation: `prop*` is a required prop, `model` and `model:x` are two-way models, `S:` are snippets (with their parameters) and `E:` events. Every component also takes `class` and `ui` (classes per slot), which are not listed; form controls take `bind:field="form.field('x')"` (1.15). Prop types `UI<Name>Props` are in `@meekojs/ui/runtime`, recipes `<name>Theme` in `@meekojs/ui/theme`, defaults in `ui.defaults.<name>`. Usage notes and recipes are in [tooling.md](tooling.md#meekojsui).
 
@@ -19,6 +19,7 @@ Notation: `prop*` is a required prop, `model` and `model:x` are two-way models, 
 - `UIItemGroup` (1.15): List of `<UIItem as="li">`. Props: `layout`, `columns`, `bordered`, `flush`, `as`, `label`. S: `default`.
 - `UILayoutDashboard` (1.16): Admin panel shell: sidebar, top bar, one `<main>`. Props: `scroll`, `width`, `gutter`, `flush`, `sidebarId`, `menuLabel`, `mainId`, `mainLang`, `skipLabel`. S: `sidebar`, `header`, `default`.
 - `UILayoutDefault` (1.15): Full-width app shell, one `<main>`. Props: `mainId`, `mainLang`, `skipLabel`. S: `header`, `sidebar`, `default`, `footer`.
+- `UILayoutLanding` (1.16): Landing shell: header, full-bleed `<main>`, footer. Props: `sticky`, `overlay`, `mainId`, `mainLang`, `skipLabel`. S: `header`, `default`, `footer`.
 - `UIPage`: Page frame with landmarks. Props: `layout`, `mainId`, `mainLang`, `skipLabel`. S: `default`, `header`, `notices`, `bar`, `sidebar`, `aside`, `footer`.
 - `UIPageHeader`: Page title block. Props: `title`, `headingId`, `description`, `layout`. S: `default`, `title`, `breadcrumb`, `actions`.
 - `UIResizable` (1.15): Resizable split panels. Props: `panels*`, `orientation`, `step`, `storageKey`, `grip`, `disabled`. Models: `model:sizes`. S: `panel(panel, size)`, `<key>(panel, size)`. E: `change(sizes)`.

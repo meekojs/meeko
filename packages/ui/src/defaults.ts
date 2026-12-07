@@ -50,6 +50,7 @@ import { itemTheme } from './app/components/Item/theme'
 import { kbdTheme } from './app/components/Kbd/theme'
 import { layoutDashboardTheme } from './app/components/Layout/Dashboard/theme'
 import { layoutDefaultTheme } from './app/components/Layout/Default/theme'
+import { layoutLandingTheme } from './app/components/Layout/Landing/theme'
 import { linkCardTheme } from './app/components/LinkCard/theme'
 import { localeSuggestionTheme } from './app/components/LocaleSuggestion/theme'
 import { localeSwitcherTheme } from './app/components/LocaleSwitcher/theme'
@@ -178,6 +179,7 @@ const components = {
 	itemGroup: { look: itemGroupTheme, variants: ['layout'] },
 	layoutDashboard: { look: layoutDashboardTheme },
 	layoutDefault: { look: layoutDefaultTheme },
+	layoutLanding: { look: layoutLandingTheme },
 	link: action,
 	linkCard: { look: linkCardTheme, variants: ['variant', 'color', 'radius', 'elevation'] },
 	localeSuggestion: { look: localeSuggestionTheme },

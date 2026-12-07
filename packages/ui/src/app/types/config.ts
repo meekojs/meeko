@@ -48,6 +48,7 @@ import type { itemTheme } from '../components/Item/theme'
 import type { kbdTheme } from '../components/Kbd/theme'
 import type { layoutDashboardTheme } from '../components/Layout/Dashboard/theme'
 import type { layoutDefaultTheme } from '../components/Layout/Default/theme'
+import type { layoutLandingTheme } from '../components/Layout/Landing/theme'
 import type { linkCardTheme } from '../components/LinkCard/theme'
 import type { localeSuggestionTheme } from '../components/LocaleSuggestion/theme'
 import type { localeSwitcherTheme } from '../components/LocaleSwitcher/theme'
@@ -373,6 +374,8 @@ export interface UIDefaults {
 	readonly layoutDashboard?: UIComponentDefaults<typeof layoutDashboardTheme>
 	/** `UILayoutDefault`, desde `1.15`. */
 	readonly layoutDefault?: UIComponentDefaults<typeof layoutDefaultTheme>
+	/** `UILayoutLanding`, desde `1.16`. */
+	readonly layoutLanding?: UIComponentDefaults<typeof layoutLandingTheme>
 	readonly link?: UIActionDefaults
 	/** `UILinkCard`: `variant`, `color`, `radius` y `elevation` son valores de base de su receta (`linkCardTheme`). */
 	readonly linkCard?: UIComponentDefaults<typeof linkCardTheme, Pick<VariantProps<typeof linkCardTheme>, UILinkCardChoices>>

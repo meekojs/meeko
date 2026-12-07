@@ -24,6 +24,7 @@ export type { UIFooterGroup, UIFooterItem, UIFooterProps } from './app/component
 export type { UIHeaderItem, UIHeaderProps } from './app/components/Header/types'
 export type { UILayoutDashboardProps, UILayoutDashboardScroll } from './app/components/Layout/Dashboard/types'
 export type { UILayoutDefaultProps } from './app/components/Layout/Default/types'
+export type { UILayoutLandingProps } from './app/components/Layout/Landing/types'
 export type { UILocaleItem, UILocaleSwitcherProps } from './app/components/LocaleSwitcher/types'
 export type { UILocaleSuggestionProps } from './app/components/LocaleSuggestion/types'
 export type { NavigationMenuSnippets, UINavigationMenuEntry, UINavigationMenuItem, UINavigationMenuPanel, UINavigationMenuProps } from './app/components/NavigationMenu/types'
