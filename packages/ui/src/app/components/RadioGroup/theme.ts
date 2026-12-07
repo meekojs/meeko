@@ -14,8 +14,11 @@ export const radioFieldset = 'm-0 min-w-0 p-0 [border:0] font-sans text-ui-foreg
 /** The visible <legend> of a group. */
 export const radioLegend = 'mb-2 p-0 text-sm/[inherit] font-medium'
 
-/** The track of a segmented control: a framed row whose segments are the labels. */
-export const segmentTrack = 'gap-0.5 rounded-lg border-(length:--ui-border-width) border-solid border-ui-border-strong bg-ui-control p-0.5'
+/**
+ * The track of a segmented control: a framed row whose segments are the labels. The inputs are unseen, so the frame
+ * takes the invalid border of the controls when one of them is `aria-invalid`.
+ */
+export const segmentTrack = 'gap-0.5 rounded-lg border-(length:--ui-border-width) border-solid border-ui-border-strong bg-ui-control p-0.5 has-aria-invalid:border-ui-invalid'
 
 /** A segment: the label of a radio, filled when checked. Its height and its text come from its size. */
 export const segment = [

@@ -6,17 +6,20 @@
 	import { uiTheme } from '../../utils/defaults'
 	import { radioGroupTheme } from './theme'
 
-	const { legend, options, name, required, field, layout = 'default', class: ownClass, ui: ownUi, ...rest } = defineProps<UIRadioGroupProps>()
+	const { legend, options, name, required, invalid, field, layout = 'default', class: ownClass, ui: ownUi, ...rest } = defineProps<UIRadioGroupProps>()
 
 	const theme = uiTheme('radioGroup', () => ({ class: ownClass, ui: ownUi }))
 
 	const model = defineModel<string>({ default: '' })
 
 	// With `field` (useForm's form.field('x')), its signal replaces the model, its name is the radios' unless `name`
-	// is given, and its invalid and describedBy go to the radios and the <fieldset>.
+	// is given, and its invalid and describedBy go to the radios and the <fieldset>; `invalid` marks the radios the same way
+	// without a field.
 	const value = computed(() => field?.value ?? model)
 
 	const id = useId()
+
+	const ariaInvalid = computed(() => (invalid === true || field?.invalid.value === true ? 'true' : undefined))
 
 	const classes = radioGroupTheme({ layout })
 </script>
@@ -39,7 +42,7 @@
 					type="radio"
 					model="value.value"
 					bind:name="name ?? field?.name ?? id"
-					bind:aria-invalid="field?.invalid.value ? 'true' : undefined"
+					bind:aria-invalid="ariaInvalid.value"
 					bind:form="rest.form"
 					bind:value="option.value"
 					bind:disabled="option.disabled"
