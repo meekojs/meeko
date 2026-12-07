@@ -1,0 +1,150 @@
+<script lang="ts">
+	// <UISplitView>: a list and the detail of what is chosen in it, on a <UICard>. From `lg` both panes are side by side;
+	// below it only one is shown, the one of the `detail` model, and the button of the detail goes back to the list. Which
+	// one is shown is a class, so the server paints it right; when it changes with one pane only on screen, the focus
+	// follows the pane that appears, so that it is not lost on the one that left.
+	import { computed, effect, onMounted, useId } from '@meekojs/meeko'
+
+	import type { UISplitViewProps, UISplitViewSnippets } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { icons } from '../../utils/icons'
+	import { uiMessages } from '../../utils/messages'
+	import { buttonTheme } from '../Button/theme'
+	import * as Card from '../Card/Index.meeko'
+	import * as Icon from '../internal/Icon.meeko'
+	import * as Skeleton from '../Skeleton/Index.meeko'
+	import { splitViewTheme } from './theme'
+
+	const props = defineProps<UISplitViewProps>({ selected: true, loading: false })
+
+	const theme = uiTheme('splitView', () => props)
+
+	/** The pane shown below `lg`: `true` is the detail, and the button that goes back sets it to `false`. */
+	const detail = defineModel<boolean>('detail', { default: false })
+
+	const snippets = defineSnippets<UISplitViewSnippets>()
+
+	const id = useId()
+	const listId = id + '-list'
+	const detailId = id + '-detail'
+	const text = uiMessages().splitView
+
+	/** The detail has a header of its own only with something chosen and loaded. */
+	const headed = computed(() => Boolean(snippets.detailHeader) && props.selected !== false && props.loading !== true)
+	const classes = computed(() => splitViewTheme({ columns: props.columns, detail: detail.value, headed: headed.value }))
+	// The card takes the root and the grid of its body; the rest of the slots are the panes inside it.
+	const cardUi = computed(() => ({ base: classes.value.base({ class: theme.ui.base }), body: classes.value.body({ class: theme.ui.body }) }))
+	const backClass = (): string => buttonTheme({ variant: 'ghost', color: 'neutral', size: 'sm', class: classes.value.back({ class: theme.ui.back }) })
+
+	function back(): void {
+		detail.value = false
+	}
+
+	onMounted(() => {
+		let previous = detail.value
+		return effect(() => {
+			const now = detail.value
+			if (now === previous) return
+			previous = now
+			// After the classes of the new state: side by side nothing moves, and the focus stays where the reader is. The panes
+			// are content of the card, where a `ref:` cannot go, so they are found by their ids.
+			requestAnimationFrame(() => {
+				const shown = document.getElementById(now ? detailId : listId)
+				const other = document.getElementById(now ? listId : detailId)
+				if (!shown || !other || getComputedStyle(other).display !== 'none') return
+				shown.focus({ preventScroll: true })
+			})
+		})
+	})
+</script>
+
+<template>
+	<Card
+		bind:padding="props.padding"
+		bind:class="theme.class"
+		bind:ui="cardUi.value"
+	>
+		<section
+			tabindex="-1"
+			bind:id="listId"
+			bind:aria-label="props.listLabel"
+			bind:class="classes.value.list({ class: theme.ui.list })"
+		>
+			<div
+				if:when="snippets.listHeader"
+				bind:class="classes.value.listHeader({ class: theme.ui.listHeader })"
+			>
+				<render snippet="snippets.listHeader" />
+			</div>
+			<div bind:class="classes.value.listBody({ class: theme.ui.listBody })">
+				<render
+					if:when="snippets.list"
+					snippet="snippets.list"
+				/>
+			</div>
+		</section>
+		<section
+			tabindex="-1"
+			bind:id="detailId"
+			bind:aria-label="props.detailLabel"
+			bind:aria-busy="props.loading ? 'true' : undefined"
+			bind:class="classes.value.detail({ class: theme.ui.detail })"
+		>
+			<div bind:class="classes.value.detailHeader({ class: theme.ui.detailHeader })">
+				<button
+					type="button"
+					bind:aria-controls="listId"
+					bind:class="backClass()"
+					on:click="back"
+				>
+					<Icon bind:path="icons.arrowStart" />
+					{props.backLabel ?? text.back}
+				</button>
+				<render
+					if:when="headed.value && snippets.detailHeader"
+					snippet="snippets.detailHeader"
+				/>
+			</div>
+			<div
+				if:when="props.loading"
+				bind:class="classes.value.detailBody({ class: theme.ui.detailBody })"
+			>
+				<render
+					if:when="snippets.loading"
+					snippet="snippets.loading"
+				/>
+				<Skeleton
+					if:when="!snippets.loading"
+					class="gap-4"
+					bind:lines="3"
+					bind:widths="['short', 'full', 'full']"
+					bind:ui="{ line: 'first:h-8 nth-2:h-20 last:h-40' }"
+				/>
+			</div>
+			<template if:when="!props.loading && props.selected !== false">
+				<div bind:class="classes.value.detailBody({ class: theme.ui.detailBody })">
+					<render
+						if:when="snippets.detail"
+						snippet="snippets.detail"
+					/>
+				</div>
+				<div
+					if:when="snippets.detailFooter"
+					bind:class="classes.value.detailFooter({ class: theme.ui.detailFooter })"
+				>
+					<render snippet="snippets.detailFooter" />
+				</div>
+			</template>
+			<div
+				if:when="!props.loading && props.selected === false"
+				bind:class="classes.value.empty({ class: theme.ui.empty })"
+			>
+				<render
+					if:when="snippets.empty"
+					snippet="snippets.empty"
+				/>
+			</div>
+		</section>
+	</Card>
+</template>

@@ -1,0 +1,156 @@
+<script lang="ts">
+	// <UINumberInput>: a native <input type="number"> with a button at its end to decrease and another to increase. Unlike the
+	// `model` of <UIInput type="number">, which is the text of the control, its model is a number, or `null` while the
+	// field is empty or half-typed («-», «1e», which the browser reads as no number). The field is the platform's: it submits
+	// with `name`, validates `min`, `max`, `step` and `required`, and its arrow keys step it. The buttons are a convenience
+	// of the pointer: they are out of the tab order, they do not take the focus from the field, and they wait invisible until
+	// hydration, since before that they could do nothing. They step with the native `stepUp()` and `stepDown()`, which honor
+	// `min`, `max` and `step`, and fire `input` and `change` as the keys do, so a form, `on:change` and the model see the same.
+	import { computed, effect, onMounted, signal, untrack } from '@meekojs/meeko'
+
+	import type { UINumberInputProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { icons } from '../../utils/icons'
+	import { uiMessages } from '../../utils/messages'
+	import { inputNumeric, inputTheme } from '../Input/theme'
+	import * as Icon from '../internal/Icon.meeko'
+	import { numberInputIconSizes, numberInputTheme, numberInputWaiting } from './theme'
+
+	const { variant, color, size, radius, invalid, describedBy, field, min, max, step = 1, inputmode = 'decimal', decreaseLabel, increaseLabel, class: ownClass, ui: ownUi, ...rest } = defineProps<UINumberInputProps>()
+
+	const theme = uiTheme('numberInput', () => ({ class: ownClass, ui: ownUi }))
+	// A number field is a text field: it takes its look from the defaults of <UIInput>.
+	const look = uiTheme('input', () => ({}))
+
+	const model = defineModel<null | number>({ default: null })
+
+	const text = uiMessages().numberInput
+
+	// With `field` (useForm's form.field('x')), its signal replaces the model, and its id, name, aria-invalid and
+	// aria-describedby fill in whatever the props do not give.
+	const value = computed(() => field?.value ?? model)
+	const controlId = computed(() => rest.id ?? field?.id)
+	const ariaInvalid = computed(() => (invalid === true || field?.invalid.value === true ? 'true' : undefined))
+	const ariaDescribedBy = computed(() => describedBy ?? rest['aria-describedby'] ?? field?.describedBy.value)
+
+	const control = useElementRef('control')
+
+	const ready = signal(false)
+
+	/** The text of the control for a value: empty for no number. */
+	const written = (number: null | number | undefined): string => (typeof number === 'number' && Number.isFinite(number) ? String(number) : '')
+
+	// The value the server renders; afterwards the effect below writes the changes of the model into the control.
+	const initial = untrack(() => written(value.value.value))
+
+	const fieldSize = computed(() => size ?? theme.defaults?.size ?? look.defaults?.size ?? 'md')
+	const classes = computed(() => numberInputTheme({ size: fieldSize.value }))
+	const inputClass = computed(() =>
+		inputTheme({
+			variant: variant ?? look.defaults?.variant,
+			color: color ?? look.defaults?.color,
+			size: fieldSize.value,
+			radius: radius ?? look.defaults?.radius,
+			class: [inputNumeric, classes.value.input({ class: theme.ui.input }), theme.class].filter(Boolean).join(' '),
+		}),
+	)
+	const buttonClass = computed(() => classes.value.button({ class: [theme.ui.button, ready.value ? undefined : numberInputWaiting] }))
+	const iconSize = computed(() => numberInputIconSizes[fieldSize.value])
+
+	/** Whether the field cannot be changed with the buttons. */
+	const locked = computed(() => rest.disabled === true || rest.readonly === true)
+	const atMin = computed(() => min !== undefined && typeof value.value.value === 'number' && value.value.value <= min)
+	const atMax = computed(() => max !== undefined && typeof value.value.value === 'number' && value.value.value >= max)
+
+	/** What the user typed: a number, or `null` when the control has none. */
+	function typed(event: Event): void {
+		const number = (event.currentTarget as HTMLInputElement).valueAsNumber
+		value.value.value = Number.isNaN(number) ? null : number
+	}
+
+	/** One step in a direction: the native methods honor `min`, `max` and `step`; the events make it count as typing. */
+	function stepBy(direction: -1 | 1): void {
+		const element = control.value
+		if (!element || locked.value) return
+		if (direction > 0) element.stepUp()
+		else element.stepDown()
+		element.dispatchEvent(new Event('input', { bubbles: true }))
+		element.dispatchEvent(new Event('change', { bubbles: true }))
+	}
+
+	/** Pressing a button does not take the focus from the field; with a precise pointer it also gives it to the field, so the keys carry on. */
+	function keepFocus(event: MouseEvent): void {
+		const element = control.value
+		if (!element || element.disabled) return
+		event.preventDefault()
+		if (!matchMedia('(pointer: coarse)').matches) element.focus({ preventScroll: true })
+	}
+
+	onMounted(() => {
+		ready.value = true
+		return effect(() => {
+			const element = control.value
+			const next = value.value.value
+			if (!element) return
+			// A partial entry such as «-» or «1e» reads as NaN while the model is null: leave it alone.
+			const current = element.valueAsNumber
+			if (next === null || next === undefined ? Number.isNaN(current) : current === next) return
+			element.value = written(next)
+		})
+	})
+</script>
+
+<template>
+	<span bind:class="classes.value.base({ class: theme.ui.base })">
+		<input
+			ref:control
+			type="number"
+			bind:id="controlId.value"
+			bind:name="rest.name ?? field?.name"
+			bind:value="initial"
+			bind:min="min"
+			bind:max="max"
+			bind:step="step"
+			bind:inputmode="inputmode"
+			bind:aria-invalid="ariaInvalid.value"
+			bind:aria-describedby="ariaDescribedBy.value"
+			bind:class="inputClass.value"
+			bind="rest"
+			on:input="typed"
+		/>
+		<span
+			bind:class="classes.value.stepper({ class: theme.ui.stepper })"
+			on:mousedown="keepFocus"
+		>
+			<button
+				type="button"
+				tabindex="-1"
+				bind:aria-label="decreaseLabel ?? text.decrease"
+				bind:aria-controls="controlId.value"
+				bind:disabled="locked.value || atMin.value"
+				bind:class="buttonClass.value"
+				on:click="() => stepBy(-1)"
+			>
+				<Icon
+					bind:path="icons.minus"
+					bind:size="iconSize.value"
+				/>
+			</button>
+			<button
+				type="button"
+				tabindex="-1"
+				bind:aria-label="increaseLabel ?? text.increase"
+				bind:aria-controls="controlId.value"
+				bind:disabled="locked.value || atMax.value"
+				bind:class="buttonClass.value"
+				on:click="() => stepBy(1)"
+			>
+				<Icon
+					bind:path="icons.plus"
+					bind:size="iconSize.value"
+				/>
+			</button>
+		</span>
+	</span>
+</template>

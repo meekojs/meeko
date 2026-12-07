@@ -1,11 +1,16 @@
 <script lang="ts">
 	// The groups of <UISidebar>: a list per group, named by its title. It is shared by the panel of the desktop and by the
 	// one of the drawer, which is why it is a component of its own. On the rail each item hands its link to a tooltip
-	// that carries its text; expanded, the link is alone.
+	// that carries its text; expanded, the link is alone. A submenu (an item with `children`) is a native <details>
+	// when the bar is expanded and, on the rail, a button that opens its children in a flyout <UIPopover>.
 	import { useId } from '@meekojs/meeko'
+	import { useRoute } from '@meekojs/meeko/framework'
 
-	import type { UISidebarGroup, UISidebarItem } from '../Sidebar/types'
+	import type { UISidebarGroup, UISidebarItem, UISidebarLeaf } from '../Sidebar/types'
 
+	import { icons } from '../../utils/icons'
+	import { followsLink, isCurrentLink } from '../../utils/navigation'
+	import * as Popover from '../Popover/Index.meeko'
 	import { sidebarTheme } from '../Sidebar/theme'
 	import * as Tooltip from '../Tooltip/Index.meeko'
 	import * as Icon from './Icon.meeko'
@@ -19,15 +24,47 @@
 		ui?: Readonly<Record<string, string | undefined>>
 	}>()
 
-	const snippets = defineSnippets<{ item?: [item: UISidebarItem, current: boolean] }>()
+	const snippets = defineSnippets<{ item?: [item: UISidebarItem, current: boolean]; icon?: [item: UISidebarItem] }>()
 
 	const id = useId()
 	const classes = (): ReturnType<typeof sidebarTheme> => sidebarTheme({ collapsed: props.rail === true })
 	const place = (): 'left' | 'right' => (props.side === 'end' ? 'left' : 'right')
+	const flyoutPlace = (): 'left-start' | 'right-start' => (props.side === 'end' ? 'left-start' : 'right-start')
 	const titleId = (index: number): string => id + '-title-' + index
+
+	// The active route, to tell whether a submenu holds the current page with the rule of <MeekoLink>. Its `isActive` is
+	// typed per route; the children hold a union of them, so it is called loosely, and a route that does not exist (or a
+	// test without router) only means that the child is not the current page.
+	type ActiveCheck = (to: string, options?: { readonly params?: unknown; readonly prefix?: boolean }) => 'page' | 'true' | false
+	const route = useRoute() as unknown as { readonly isActive?: ActiveCheck }
+
+	/** Whether a child of a submenu is the current page, with the same rule as its link: its flag, the route or `current`. */
+	function isCurrentChild(child: UISidebarLeaf): boolean {
+		if (child.current !== undefined) return child.current
+		if (child.to === undefined) return child.href !== undefined && isCurrentLink(child, props.current)
+		const check = route.isActive
+		if (typeof check !== 'function') return false
+		try {
+			return check.call(route, child.to, { params: child.params, prefix: child.match === 'prefix' }) !== false
+		} catch {
+			return false
+		}
+	}
+
+	/** A submenu holds the current page when it says so or when one of its children is it. */
+	const holdsCurrent = (item: UISidebarItem): boolean => item.current ?? (item.children ?? []).some(isCurrentChild)
+	const startsOpen = (item: UISidebarItem): boolean => item.open === true || holdsCurrent(item)
+	const initial = (item: UISidebarItem): string => Array.from(item.label.trim())[0] ?? ''
 
 	function act(item: UISidebarItem): void {
 		item.action?.onSelect?.()
+	}
+
+	/** A link followed or a button pressed in a flyout closes it: a navigation of the client keeps the bar mounted. */
+	function leaveFlyout(event: MouseEvent): void {
+		const target = event.target instanceof Element ? event.target : null
+		if (!target || !(followsLink(event) || target.closest('button') !== null)) return
+		target.closest<HTMLElement>('[popover]')?.hidePopover()
 	}
 </script>
 
@@ -56,8 +93,190 @@
 				each:key="item.label"
 				bind:class="classes().item({ class: props.ui?.item })"
 			>
+				<Popover
+					if:when="item.children && props.rail"
+					bind:placement="flyoutPlace()"
+					bind:offset="8"
+					bind:class="classes().flyout({ class: props.ui?.flyout })"
+				>
+					<snippet
+						name="anchor"
+						params="trigger"
+					>
+						<button
+							type="button"
+							bind:id="trigger.id"
+							bind:popovertarget="trigger.popovertarget"
+							bind:aria-controls="trigger['aria-controls']"
+							bind:aria-expanded="trigger['aria-expanded']"
+							bind:data-current="holdsCurrent(item) ? '' : undefined"
+							bind:class="classes().link({ class: [classes().summary({ class: props.ui?.summary }), props.ui?.link] })"
+						>
+							<render
+								if:when="snippets.icon && item.icon"
+								snippet="snippets.icon"
+								args="item"
+							/>
+							<Icon
+								if:when="!snippets.icon && item.icon"
+								bind:path="item.icon ?? ''"
+								bind:class="classes().icon({ class: props.ui?.icon })"
+							/>
+							<span
+								if:when="!item.icon"
+								aria-hidden="true"
+								bind:class="classes().initial({ class: props.ui?.initial })"
+								>{initial(item)}</span
+							>
+							<span bind:class="classes().label({ class: props.ui?.label })">{item.label}</span>
+						</button>
+					</snippet>
+					<p
+						aria-hidden="true"
+						bind:class="classes().flyoutTitle({ class: props.ui?.flyoutTitle })"
+					>
+						{item.label}
+					</p>
+					<ul
+						bind:class="sidebarTheme().list({ class: props.ui?.list })"
+						on:click="leaveFlyout"
+					>
+						<li
+							each:of="item.children ?? []"
+							each:as="child"
+							each:key="child.label"
+							bind:class="sidebarTheme().item({ class: props.ui?.item })"
+						>
+							<SidebarItem
+								bind:item="child"
+								bind:current="props.current"
+								bind:ui="props.ui"
+							>
+								<snippet
+									if:when="snippets.item"
+									name="item"
+									params="entry, now"
+								>
+									<render
+										snippet="snippets.item"
+										args="entry, now"
+									/>
+								</snippet>
+								<snippet
+									if:when="snippets.icon"
+									name="icon"
+									params="entry"
+								>
+									<render
+										snippet="snippets.icon"
+										args="entry"
+									/>
+								</snippet>
+							</SidebarItem>
+							<button
+								if:when="child.action"
+								type="button"
+								bind:aria-label="child.action!.label"
+								bind:class="sidebarTheme().action({ class: props.ui?.action })"
+								on:click="() => act(child)"
+							>
+								<Icon
+									size="sm"
+									bind:path="child.action!.icon"
+								/>
+							</button>
+						</li>
+					</ul>
+				</Popover>
+				<details
+					if:when="item.children && !props.rail"
+					bind:open="startsOpen(item)"
+					bind:class="classes().submenu({ class: props.ui?.submenu })"
+				>
+					<summary
+						bind:data-current="holdsCurrent(item) ? '' : undefined"
+						bind:class="classes().link({ class: [classes().summary({ class: props.ui?.summary }), props.ui?.link] })"
+					>
+						<render
+							if:when="snippets.item"
+							snippet="snippets.item"
+							args="item, holdsCurrent(item)"
+						/>
+						<render
+							if:when="!snippets.item && snippets.icon && item.icon"
+							snippet="snippets.icon"
+							args="item"
+						/>
+						<Icon
+							if:when="!snippets.item && !snippets.icon && item.icon"
+							bind:path="item.icon ?? ''"
+							bind:class="classes().icon({ class: props.ui?.icon })"
+						/>
+						<span
+							if:when="!snippets.item"
+							bind:class="classes().label({ class: props.ui?.label })"
+							>{item.label}</span
+						>
+						<span
+							if:when="!snippets.item && item.badge !== undefined"
+							bind:class="classes().badge({ class: props.ui?.badge })"
+							>{item.badge}</span
+						>
+						<Icon
+							bind:path="icons.chevron"
+							bind:class="classes().chevron({ class: props.ui?.chevron })"
+						/>
+					</summary>
+					<ul bind:class="classes().sublist({ class: props.ui?.sublist })">
+						<li
+							each:of="item.children ?? []"
+							each:as="child"
+							each:key="child.label"
+							bind:class="classes().item({ class: props.ui?.item })"
+						>
+							<SidebarItem
+								bind:item="child"
+								bind:current="props.current"
+								bind:ui="props.ui"
+							>
+								<snippet
+									if:when="snippets.item"
+									name="item"
+									params="entry, now"
+								>
+									<render
+										snippet="snippets.item"
+										args="entry, now"
+									/>
+								</snippet>
+								<snippet
+									if:when="snippets.icon"
+									name="icon"
+									params="entry"
+								>
+									<render
+										snippet="snippets.icon"
+										args="entry"
+									/>
+								</snippet>
+							</SidebarItem>
+							<button
+								if:when="child.action"
+								type="button"
+								bind:aria-label="child.action!.label"
+								bind:class="classes().action({ class: props.ui?.action })"
+								on:click="() => act(child)"
+							>
+								<Icon
+									size="sm"
+									bind:path="child.action!.icon"
+								/>
+							</button>
+						</li>
+					</ul>
+				</details>
 				<Tooltip
-					if:when="props.rail"
+					if:when="!item.children && props.rail"
 					bind:text="item.label"
 					bind:placement="place()"
 					bind:offset="8"
@@ -83,11 +302,21 @@
 									args="entry, now"
 								/>
 							</snippet>
+							<snippet
+								if:when="snippets.icon"
+								name="icon"
+								params="entry"
+							>
+								<render
+									snippet="snippets.icon"
+									args="entry"
+								/>
+							</snippet>
 						</SidebarItem>
 					</snippet>
 				</Tooltip>
 				<SidebarItem
-					if:when="!props.rail"
+					if:when="!item.children && !props.rail"
 					bind:item="item"
 					bind:current="props.current"
 					bind:ui="props.ui"
@@ -102,9 +331,19 @@
 							args="entry, now"
 						/>
 					</snippet>
+					<snippet
+						if:when="snippets.icon"
+						name="icon"
+						params="entry"
+					>
+						<render
+							snippet="snippets.icon"
+							args="entry"
+						/>
+					</snippet>
 				</SidebarItem>
 				<button
-					if:when="item.action && !props.rail"
+					if:when="!item.children && item.action && !props.rail"
 					type="button"
 					bind:aria-label="item.action!.label"
 					bind:class="classes().action({ class: props.ui?.action })"

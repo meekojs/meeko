@@ -38,7 +38,10 @@ export interface UISidebarAction {
 interface UISidebarItemBase {
 	/** Texto visible; con la barra plegada es el nombre accesible del icono y el texto de su tooltip. */
 	readonly label: string
-	/** Trazo SVG de un icono decorativo, en una rejilla de 16 por 16. Sin él, la barra plegada pinta la inicial del texto. */
+	/**
+	 * Trazo SVG de un icono decorativo, en una rejilla de 16 por 16. Sin él, la barra plegada pinta la inicial del texto.
+	 * Con el snippet `icon` es lo que ese snippet entienda, por ejemplo el nombre de un icono de `<UIIcon>`.
+	 */
 	readonly icon?: string
 	/** Recuento o etiqueta corta al final de la fila: «12», «Nuevo». Se oculta con la barra plegada. */
 	readonly badge?: string | number
@@ -49,8 +52,68 @@ interface UISidebarItemBase {
 }
 
 /**
+ * Un enlace o un botón de `<UISidebar>`, lo que puede ir tanto en un grupo como en un submenú: un enlace con `href`, o
+ * con `to` para una ruta de la aplicación (con `params`, `search` y `match` tipados), que lleva `aria-current="page"`
+ * si es la actual; o, sin destino, un botón que llama a `onSelect`.
+ *
+ * @since 1.16.0
+ * @example
+ * ```ts
+ * const children: UISidebarLeaf[] = [
+ * 	{ label: 'Facturas', to: '/billing/invoices' },
+ * 	{ label: 'Exportar', onSelect: () => exportAll() },
+ * ]
+ * ```
+ */
+export type UISidebarLeaf = UISidebarItemBase &
+	(
+		| (UILinkTarget & {
+				readonly children?: undefined
+				readonly open?: undefined
+		  })
+		| {
+				readonly href?: undefined
+				readonly to?: undefined
+				/** Sin destino, el ítem es un botón y esto es lo que hace al pulsarlo. */
+				readonly onSelect?: (item: UISidebarItem) => void
+				readonly children?: undefined
+				readonly open?: undefined
+		  }
+	)
+
+/**
+ * Un submenú de `<UISidebar>`: un ítem sin destino con `children`, los enlaces o botones que despliega (un nivel).
+ * Desplegada la barra, es un `<details>` nativo que se abre con `open` o cuando contiene la página actual; plegada a
+ * iconos, su icono abre un panel flotante con sus hijos. No lleva `action`.
+ *
+ * @since 1.16.0
+ * @example
+ * ```ts
+ * const billing: UISidebarSubmenu = {
+ * 	label: 'Facturación',
+ * 	icon: icons.card,
+ * 	children: [
+ * 		{ label: 'Facturas', to: '/billing/invoices' },
+ * 		{ label: 'Métodos de pago', to: '/billing/methods' },
+ * 	],
+ * }
+ * ```
+ */
+export type UISidebarSubmenu = Omit<UISidebarItemBase, 'action'> & {
+	/** Los enlaces o botones del submenú, en orden. */
+	readonly children: readonly UISidebarLeaf[]
+	/** Abierto al cargar; también se abre, sin él, si contiene la página actual. */
+	readonly open?: boolean
+	readonly action?: undefined
+	readonly href?: undefined
+	readonly to?: undefined
+	readonly onSelect?: undefined
+}
+
+/**
  * Un ítem de `<UISidebar>`: un enlace con `href`, o con `to` para una ruta de la aplicación (con `params` y `search`
- * tipados), que lleva `aria-current="page"` si es la actual; o, sin destino, un botón que llama a `onSelect`.
+ * tipados), que lleva `aria-current="page"` si es la actual; sin destino, un botón que llama a `onSelect`; o, desde
+ * 1.16.0, un submenú con `children` ({@link UISidebarSubmenu}).
  *
  * @since 1.15.0
  * @example
@@ -58,20 +121,12 @@ interface UISidebarItemBase {
  * const items: UISidebarItem[] = [
  * 	{ label: 'Inicio', to: '/', icon: icons.home },
  * 	{ label: 'Proyectos', to: '/projects', badge: 12, match: 'prefix' },
+ * 	{ label: 'Ajustes', children: [{ label: 'Perfil', to: '/settings/profile' }] },
  * 	{ label: 'Salir', onSelect: () => logout() },
  * ]
  * ```
  */
-export type UISidebarItem = UISidebarItemBase &
-	(
-		| UILinkTarget
-		| {
-				readonly href?: undefined
-				readonly to?: undefined
-				/** Sin destino, el ítem es un botón y esto es lo que hace al pulsarlo. */
-				readonly onSelect?: (item: UISidebarItem) => void
-		  }
-	)
+export type UISidebarItem = UISidebarLeaf | UISidebarSubmenu
 
 /**
  * Un grupo de ítems de `<UISidebar>`, con un título opcional. Plegada la barra, el título deja paso a una línea.
@@ -93,7 +148,8 @@ export interface UISidebarGroup {
  * Snippets de `<UISidebar>`: `header` y `footer` son las zonas fijas de arriba y de abajo (la marca, el usuario) y
  * `default` va tras los grupos, dentro de la zona que se desplaza; todos reciben si la barra está plegada. `item` pinta
  * el interior de un ítem, y `trigger` el botón que abre el panel en una pantalla estrecha. `header`, `default`, `footer` e
- * `item` se pintan también dentro del panel de las pantallas estrechas: no les pongas un `id`, que se repetiría.
+ * `item` se pintan también dentro del panel de las pantallas estrechas: no les pongas un `id`, que se repetiría. Desde
+ * 1.16.0, `icon` pinta sólo el icono de cada ítem que lleva `icon`.
  *
  * @since 1.15.0
  * @example
@@ -115,6 +171,17 @@ export interface UISidebarSnippets {
 	item?: [item: UISidebarItem, current: boolean]
 	/** El botón que abre el panel en una pantalla estrecha; recibe el `id` del panel para `commandfor`. */
 	trigger?: [id: string]
+	/**
+	 * El icono de un ítem (o de un submenú) que lleva `icon`, en lugar del trazo SVG: recibe el ítem, y su `icon` es lo
+	 * que el snippet entienda, como el nombre de un icono de `<UIIcon>`. El texto y el recuento siguen siendo los suyos.
+	 *
+	 * @since 1.16.0
+	 * @example
+	 * ```html
+	 * <snippet name="icon" params="item"><UIIcon bind:name="iconName(item)" /></snippet>
+	 * ```
+	 */
+	icon?: [item: UISidebarItem]
 }
 
 /**
@@ -125,7 +192,9 @@ export interface UISidebarSnippets {
  * guarda el estado en una cookie, que el servidor puede leer para pintarlo bien desde el primer byte; con `shortcut`,
  * `Ctrl`/`Cmd` + `B` lo pliega. Colócala en una fila (`flex`, o la zona `sidebar` de `<UILayoutDefault>`): su ancho es lo
  * que cambia. `ui` añade clases a sus slots: `base`, `panel`, `header`, `toggle`, `body`, `nav`, `group`, `groupTitle`,
- * `list`, `item`, `link`, `icon`, `initial`, `label`, `badge`, `action`, `footer` y `bar`.
+ * `list`, `item`, `link`, `icon`, `initial`, `label`, `badge`, `action`, `footer` y `bar` y, desde 1.16.0, a los del
+ * submenú: `submenu` (el `<details>`), `summary`, `chevron`, `sublist`, `flyout` (el panel flotante de la barra plegada)
+ * y `flyoutTitle`. Con `bar` en `false` la barra de las pantallas estrechas desaparece y el panel se abre desde fuera.
  *
  * @since 1.15.0
  * @example
@@ -174,6 +243,16 @@ export type UISidebarProps = Omit<
 			readonly collapseLabel?: string
 			/** Nombre del botón que despliega la barra. */
 			readonly expandLabel?: string
+			/**
+			 * Pinta, en una pantalla estrecha, la barra con el botón que abre el panel; `true` por defecto. Con `false`, por
+			 * debajo del punto de ruptura `sidebar` la barra lateral no ocupa sitio en la fila y el panel se abre desde fuera:
+			 * con el modelo `open` (`model:open`) o con un botón `command="show-modal"` cuyo `commandfor` es el `id` de la
+			 * barra seguido de `-drawer`. Sirve para poner ese botón en la cabecera de la aplicación.
+			 *
+			 * @since 1.16.0
+			 * @example `<UISidebar id="menu" bind:bar="false" model:open="menuOpen" bind:groups="groups" />`
+			 */
+			readonly bar?: boolean
 			/**
 			 * Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): la barra y su panel de
 			 * las pantallas estrechas son un sólido de ese color. Va en `--ui-surface-source`, con la clase `ui-surface`.

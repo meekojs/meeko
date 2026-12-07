@@ -19,6 +19,10 @@
 		"es": "Si el `href` pasa por los resolvedores de enlaces de la aplicación, como el prefijo de idioma de `@meekojs/i18n`. `true` por defecto; `bind:resolve=\"false\"` deja el `href` de la ruta tal cual, como `<MeekoLink bind:resolve=\"false\">`.",
 		"en": "Whether the `href` goes through the link resolvers of the application, such as the language prefix of `@meekojs/i18n`. `true` by default; `bind:resolve=\"false\"` leaves the `href` of the route as it is, as in `<MeekoLink bind:resolve=\"false\">`."
 	},
+	"type": {
+		"es": "Con `\"button\"`, el título es un `<button type=\"button\">` que se extiende sobre la fila y emite `click`: una lista de la que se elige una fila. Excluye `href` y `to`.",
+		"en": "With `\"button\"`, the title is a `<button type=\"button\">` that stretches over the row and emits `click`: a list where a row is chosen. It excludes `href` and `to`."
+	},
 	"target": {
 		"es": "Dónde se abre el enlace. Con `\"_blank\"` y sin `rel`, añade `rel=\"noopener noreferrer\"`.",
 		"en": "Where the link opens. With `\"_blank\"` and no `rel`, it adds `rel=\"noopener noreferrer\"`."
@@ -32,24 +36,44 @@
 		"en": "Downloads the destination, with the given file name or the server's with `true`."
 	},
 	"title": {
-		"es": "Texto principal de la fila; con `href` o `to`, el del enlace.",
-		"en": "Main text of the row; with `href` or `to`, the text of the link."
+		"es": "Texto principal de la fila; con `href`, `to` o `type=\"button\"`, el del enlace o el botón. El snippet `title` lo sustituye.",
+		"en": "Main text of the row; with `href`, `to` or `type=\"button\"`, the text of the link or the button. The `title` snippet replaces it."
 	},
 	"description": {
-		"es": "Texto de apoyo, bajo el título.",
-		"en": "Supporting text, under the title."
+		"es": "Texto de apoyo, bajo el título. El snippet `description` lo sustituye.",
+		"en": "Supporting text, under the title. The `description` snippet replaces it."
 	},
 	"variant": {
 		"es": "Tratamiento: `default`, sin fondo ni borde, `outline`, con borde, o `muted`, con un fondo discreto; `\"default\"` por defecto.",
 		"en": "Treatment: `default`, with no background or border, `outline`, with a border, or `muted`, with a quiet background; `\"default\"` by default."
 	},
 	"size": {
-		"es": "Tamaño: `sm` (compacto) o `md`; `\"md\"` por defecto.",
-		"en": "Size: `sm` (compact) or `md`; `\"md\"` by default."
+		"es": "Tamaño: `sm` (compacto), `md` o `lg`, la fila holgada de una lista editorial; `\"md\"` por defecto.",
+		"en": "Size: `sm` (compact), `md` or `lg`, the roomy row of an editorial list; `\"md\"` by default."
+	},
+	"orientation": {
+		"es": "Disposición del texto: `row`, en una columna, o `split`, el título a la izquierda y la descripción, el contenido libre y el pie a la derecha desde `sm`; `\"row\"` por defecto.",
+		"en": "Arrangement of the text: `row`, in one column, or `split`, the title on the left and the description, the free content and the footer on the right from `sm`; `\"row\"` by default."
+	},
+	"mediaVariant": {
+		"es": "Aspecto del medio: `default`, una caja del tamaño de `size` en texto atenuado; `plain`, a su tamaño y en el color del texto; `icon`, un chip cuadrado con borde, para un número o un icono, o `avatar`, un recorte redondo; `\"default\"` por defecto.",
+		"en": "Look of the medium: `default`, a box of the size of `size` in muted text; `plain`, at its own size and in the color of the text; `icon`, a square chip with a border, for a number or an icon, or `avatar`, a round crop; `\"default\"` by default."
+	},
+	"selected": {
+		"es": "Marca la fila como la elegida, con el fondo de la selección. Con `href` o `to` el enlace lleva `aria-current=\"true\"`, y con `type=\"button\"` el botón lleva `aria-pressed`; sin la prop, ninguno de los dos.",
+		"en": "Marks the row as the chosen one, with the background of the selection. With `href` or `to` the link takes `aria-current=\"true\"`, and with `type=\"button\"` the button takes `aria-pressed`; without the prop, neither of them."
+	},
+	"color": {
+		"es": "Color de la selección: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`. Sin él, una fila elegida usa el fondo neutro de la selección.",
+		"en": "Color of the selection: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` or `auto`. Without it, a chosen row uses the neutral background of the selection."
+	},
+	"headingLevel": {
+		"es": "Nivel del encabezado (`2` a `6`) del título, para que cada fila aparezca en la lista de encabezados. Sin él, el título es un `<p>`: elige el nivel que sigue al de la sección donde está la lista.",
+		"en": "Level of the heading (`2` to `6`) of the title, so that each row shows in the list of headings. Without it, the title is a `<p>`: choose the level that follows the one of the section where the list is."
 	},
 	"as": {
-		"es": "Elemento de la fila: `div` o `li`; `\"div\"` por defecto. Dentro de un `<UIItemGroup>` o de un `<ul>` propio, `li`.",
-		"en": "Element of the row: `div` or `li`; `\"div\"` by default. Inside a `<UIItemGroup>` or a `<ul>` of your own, `li`."
+		"es": "Elemento de la fila: `div`, `li` o `article`; `\"div\"` por defecto. Dentro de un `<UIItemGroup>` o de un `<ul>` propio, `li`.",
+		"en": "Element of the row: `div`, `li` or `article`; `\"div\"` by default. Inside a `<UIItemGroup>` or a `<ul>` of your own, `li`."
 	},
 	"class": {
 		"es": "Clases adicionales de la fila; equivale a `ui.base`.",

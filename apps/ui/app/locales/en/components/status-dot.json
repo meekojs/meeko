@@ -1,0 +1,27 @@
+{
+	"statusDot": {
+		"title": "StatusDot",
+		"description": "A dot of color that says a status.",
+		"intro": "A small dot of color that says the status of something (online, pending, with errors) next to a text, in the bar of a window or in a header. It is not a label: for a status with text use <badge>Badge</badge>, which can already carry its own dot with <code>dot</code>, and for a status line inside a conversation, <marker>Marker</marker>. <code>UIStatusDot</code> is the dot on its own, with a halo, an animated ring and an accessible name, which neither of those has.",
+		"usage": {
+			"title": "Usage",
+			"online": "Online",
+			"pending": "Pending",
+			"failed": "With errors",
+			"text": "The dot is decorative: it is not announced and it must not be the only thing that says the status. Put the status in the text next to it, as here, or give it a name with <code>label</code>."
+		},
+		"appearance": {
+			"title": "Color and size",
+			"intro": "<code>color</code> is <code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code> (the default), <code>info</code>, <code>warning</code>, <code>danger</code> or <code>auto</code>, the accent of the surface it is on; the dot is filled with step 9 of its tone. <code>size</code> is <code>sm</code> (0.375 rem), <code>md</code> or <code>lg</code>. It is the <code>statusDotTheme</code> recipe of <code>@meekojs/ui/theme</code>, and <code>ui</code> adds classes to its <code>base</code> and <code>ping</code> slots."
+		},
+		"effects": {
+			"title": "Halo and ring",
+			"intro": "<code>glow</code> adds a soft halo with step 8 of the tone of the dot. <code>pulse</code> adds a ring that spreads and fades, to point out something alive: a connection, a process that is running. The ring only moves under <code>motion-safe</code>: with <code>prefers-reduced-motion</code> the dot stands still."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "Without <code>label</code>, the dot has <code>aria-hidden=\"true\"</code>: it is decorative and the status must be in the visible text next to it. With <code>label</code> it is no longer hidden and adds that text for screen readers only (“Online”), for when there is no visible text. Color must never be the only meaning. The other attributes, such as <code>id</code> or <code>title</code>, reach the root.",
+			"label": "Online"
+		}
+	}
+}

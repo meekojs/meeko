@@ -1,0 +1,26 @@
+{
+	"color": {
+		"es": "Color del punto: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`; `\"success\"` por defecto.",
+		"en": "Color of the dot: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` or `auto`; `\"success\"` by default."
+	},
+	"size": {
+		"es": "Diámetro: `sm` (0.375rem), `md` (0.5rem) o `lg` (0.625rem); `\"md\"` por defecto.",
+		"en": "Diameter: `sm` (0.375rem), `md` (0.5rem) or `lg` (0.625rem); `\"md\"` by default."
+	},
+	"glow": {
+		"es": "Halo difuso del color del punto; `false` por defecto.",
+		"en": "Soft halo in the color of the dot; `false` by default."
+	},
+	"pulse": {
+		"es": "Anillo que se expande, sólo con `motion-safe` (quieto con `prefers-reduced-motion`); `false` por defecto.",
+		"en": "Ring that spreads, only under `motion-safe` (still with `prefers-reduced-motion`); `false` by default."
+	},
+	"label": {
+		"es": "Texto sólo para lectores de pantalla (por ejemplo, «En línea»). Sin él, el punto es decorativo y se oculta con `aria-hidden`: el estado debe estar entonces en el texto visible cercano.",
+		"en": "Text for screen readers only (for example, “Online”). Without it, the dot is decorative and hidden with `aria-hidden`: the status must then be in the visible text nearby."
+	},
+	"class": {
+		"es": "Clases adicionales de la raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	}
+}

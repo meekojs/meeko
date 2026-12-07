@@ -23,6 +23,8 @@ export const icons = {
 	copy: 'M6.25 5.75h6a.75.75 0 0 1 .75.75v6.75a.75.75 0 0 1-.75.75h-6a.75.75 0 0 1-.75-.75V6.5a.75.75 0 0 1 .75-.75ZM3 10.25v-6.5a.75.75 0 0 1 .75-.75h6.5',
 	/** Three dots in a row, the trigger of a menu of actions: each one a circle as small as its stroke. */
 	dots: 'M2.75 8a.75.75 0 1 0 1.5 0 .75.75 0 1 0-1.5 0M7.25 8a.75.75 0 1 0 1.5 0 .75.75 0 1 0-1.5 0M11.75 8a.75.75 0 1 0 1.5 0 .75.75 0 1 0-1.5 0',
+	/** Un cuadrado con una flecha que sale de su esquina: el enlace externo de <UITextLink>. */
+	external: 'M9.5 2.75h3.75V6.5M13.25 2.75 7.75 8.25M11.75 9.5v2.75a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1H6.5',
 	/** Un ojo abierto: el botón de `reveal` de <UIInput> que muestra la contraseña. */
 	eye: 'M1.75 8S4 3.75 8 3.75 14.25 8 14.25 8 12 12.25 8 12.25 1.75 8 1.75 8ZM8 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z',
 	/** El mismo ojo tachado: el botón de `reveal` de <UIInput> que vuelve a ocultarla. */
@@ -30,10 +32,14 @@ export const icons = {
 	globe: 'M8 14.25A6.25 6.25 0 1 0 8 1.75a6.25 6.25 0 0 0 0 12.5ZM1.75 8h12.5M8 1.75c1.6 1.7 2.4 3.8 2.4 6.25S9.6 12.55 8 14.25C6.4 12.55 5.6 10.45 5.6 8S6.4 3.45 8 1.75Z',
 	info: 'M8 14.25A6.25 6.25 0 1 0 8 1.75a6.25 6.25 0 0 0 0 12.5ZM8 7.25v4M8 4.75v.01',
 	menu: 'M2.5 4.5h11M2.5 8h11M2.5 11.5h11',
+	/** Una raya: el botón de <UINumberInput> que disminuye el valor. */
+	minus: 'M3.5 8h9',
 	/** Una página con una columna a su inicio: el botón que pliega y despliega <UISidebar>. */
 	panelStart: 'M3.25 2.75h9.5a.75.75 0 0 1 .75.75v9a.75.75 0 0 1-.75.75h-9.5a.75.75 0 0 1-.75-.75v-9a.75.75 0 0 1 .75-.75ZM6.25 2.75v10.5',
 	/** Una cabeza y unos hombros: el <UIAvatar> sin imagen ni nombre. */
 	person: 'M8 8.25a2.75 2.75 0 1 0 0-5.5 2.75 2.75 0 0 0 0 5.5ZM2.75 14c.6-2.6 2.7-4.25 5.25-4.25s4.65 1.65 5.25 4.25',
+	/** Una cruz: el botón de <UINumberInput> que aumenta el valor. */
+	plus: 'M8 3.5v9M3.5 8h9',
 	/** Un ángulo hacia arriba y otro hacia abajo: la columna de <UIDataTable> que se puede ordenar y aún no lo está. */
 	sortBoth: 'm5.5 6 2.5-2.5L10.5 6M5.5 10 8 12.5 10.5 10',
 	themeDark: 'M13.5 9.7A5.6 5.6 0 0 1 6.3 2.5a5.6 5.6 0 1 0 7.2 7.2Z',

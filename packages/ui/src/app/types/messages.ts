@@ -386,6 +386,17 @@ export interface UIMessages {
 		readonly hide: string
 	}
 	/**
+	 * `<UINumberInput>`.
+	 *
+	 * @since 1.16.0
+	 */
+	readonly numberInput: {
+		/** Nombre accesible del botón que disminuye el valor, si no se pasa `decreaseLabel`. */
+		readonly decrease: string
+		/** Nombre accesible del botón que aumenta el valor, si no se pasa `increaseLabel`. */
+		readonly increase: string
+	}
+	/**
 	 * `<UIDateRange>`.
 	 *
 	 * @since 1.11.0
@@ -511,6 +522,15 @@ export interface UIMessages {
 		readonly expand: string
 	}
 	/**
+	 * `<UISplitView>`.
+	 *
+	 * @since 1.16.0
+	 */
+	readonly splitView: {
+		/** Texto del botón que vuelve a la lista cuando sólo se ve un panel, si no se pasa `backLabel`. */
+		readonly back: string
+	}
+	/**
 	 * `<UIBubble collapsible>`.
 	 *
 	 * @since 1.15.0
@@ -593,6 +613,17 @@ export interface UIMessages {
 		readonly open: string
 	}
 	/**
+	 * `<UISteps>`.
+	 *
+	 * @since 1.16.0
+	 */
+	readonly steps: {
+		/** Texto accesible, oculto tras el título, de un paso completado. */
+		readonly complete: string
+		/** Texto accesible, oculto tras el título, del paso actual. */
+		readonly current: string
+	}
+	/**
 	 * `<UIMessageScroller>`.
 	 *
 	 * @since 1.15.0
@@ -639,6 +670,15 @@ export interface UIMessages {
 		readonly edit: string
 		/** Nombre accesible de ese botón; empieza por el texto visible y `{question}` es el título de la pregunta. */
 		readonly editQuestion: string
+	}
+	/**
+	 * `<UITextLink>`.
+	 *
+	 * @since 1.16.0
+	 */
+	readonly textLink: {
+		/** Aviso para lectores de pantalla tras el texto de un enlace externo, si no se pasa `externalLabel`. */
+		readonly external: string
 	}
 }
 

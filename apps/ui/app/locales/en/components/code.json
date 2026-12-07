@@ -1,0 +1,29 @@
+{
+	"code": {
+		"title": "Code",
+		"description": "Inline code inside a text.",
+		"intro": "A fragment of code inside a text: a <code>code</code> for a file name, an identifier or a value. By default it has the colors of the code of UI, the same as the inline code of <prose>UIProse</prose>, so that a literal does not read as a link. For several lines, with highlighting and a copy button, there is <block>UICodeBlock</block>.",
+		"usage": {
+			"title": "Usage",
+			"before": "Edit",
+			"after": "and restart the server."
+		},
+		"variants": {
+			"title": "Treatments and colors",
+			"intro": "<code>variant</code> is <code>soft</code> (a background, the default), <code>outline</code> (a border) or <code>plain</code> (only the monospaced family). <code>color</code> is <code>code</code> (the default) or a tone of the catalog; with <code>neutral</code> the text is the one of the paragraph. It does not react to the pointer: it is not a control."
+		},
+		"sizes": {
+			"title": "Size",
+			"intro": "With <code>size=\"inherit\"</code> (the default) it measures <code>--ui-prose-code-size</code> of the text around it, so it follows a heading or a paragraph. <code>xs</code>, <code>sm</code> and <code>md</code> fix it on a step of the scale.",
+			"heading": "Set"
+		},
+		"defaults": {
+			"title": "By default in the whole application",
+			"intro": "<code>ui.defaults.code</code> takes <code>class</code>, <code>variant</code>, <code>color</code> and <code>size</code>; the prop of each instance wins. It is the <code>codeTheme</code> recipe of <code>@meekojs/ui/theme</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "It is a <code>code</code>: screen readers read it as the text around it, and some announce that it is code. Its colors have a contrast of 4.5:1 with its background in both themes. A long fragment breaks at any character instead of overflowing its container."
+		}
+	}
+}

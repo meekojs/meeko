@@ -15,6 +15,7 @@
 	const variants = ['default', 'outline', 'muted'] as const
 	const layouts = ['divided', 'card', 'spaced'] as const
 	const invited = signal(false)
+	const chosen = signal('quote')
 	const groupRows = uiComponentProps[locale].UIItemGroup
 </script>
 
@@ -119,6 +120,78 @@
 			</UIItem>
 		</DocsPreview>
 		<DocsCode bind:code="code.link" />
+		<h2 id="heading">{t('item.heading.title')}</h2>
+		<p>
+			<DocsText key="item.heading.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIItem
+				variant="outline"
+				bind:headingLevel="3"
+				bind:title="t('item.demo.report')"
+			>
+				<snippet name="media">
+					<UIIcon name="lucide:file-text" />
+				</snippet>
+				<snippet name="meta">
+					<time datetime="2026-12-01">{t('item.demo.date')}</time>
+				</snippet>
+				<snippet name="description">
+					{t('item.demo.sharedBy')}
+					<strong>{t('item.demo.ana')}</strong>
+				</snippet>
+				<snippet name="footer">
+					<UIBadge color="primary">{t('item.demo.new')}</UIBadge>
+					<UIBadge>PDF</UIBadge>
+				</snippet>
+			</UIItem>
+		</DocsPreview>
+		<DocsCode bind:code="code.heading" />
+		<h2 id="choose">{t('item.choose.title')}</h2>
+		<p>
+			<DocsText key="item.choose.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIItemGroup
+				layout="card"
+				bind:label="t('item.demo.inbox')"
+			>
+				<UIItem
+					as="li"
+					type="button"
+					color="primary"
+					bind:selected="chosen.value === 'quote'"
+					bind:title="t('item.demo.quote')"
+					bind:description="t('item.demo.quoteText')"
+					on:click="() => (chosen.value = 'quote')"
+				>
+					<snippet name="meta">{t('item.demo.minutesAgo')}</snippet>
+				</UIItem>
+				<UIItem
+					as="li"
+					type="button"
+					color="primary"
+					bind:selected="chosen.value === 'integration'"
+					bind:title="t('item.demo.integration')"
+					bind:description="t('item.demo.integrationText')"
+					on:click="() => (chosen.value = 'integration')"
+				>
+					<snippet name="meta">{t('item.demo.yesterday')}</snippet>
+				</UIItem>
+				<UIItem
+					as="li"
+					type="button"
+					color="primary"
+					bind:selected="chosen.value === 'meeting'"
+					bind:title="t('item.demo.meeting')"
+					bind:description="t('item.demo.meetingText')"
+					on:click="() => (chosen.value = 'meeting')"
+				>
+					<snippet name="meta">{t('item.demo.monday')}</snippet>
+				</UIItem>
+			</UIItemGroup>
+		</DocsPreview>
+		<DocsCode bind:code="code.choose" />
 		<h2 id="group">{t('item.group.title')}</h2>
 		<p>
 			<DocsText key="item.group.text" />
@@ -160,6 +233,70 @@
 			</UIItemGroup>
 		</DocsPreview>
 		<DocsCode bind:code="code.group" />
+		<h2 id="editorial">{t('item.editorial.title')}</h2>
+		<p>
+			<DocsText key="item.editorial.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIItemGroup
+				bordered
+				flush
+				bind:columns="3"
+				bind:label="t('item.demo.principles')"
+			>
+				<UIItem
+					as="li"
+					size="lg"
+					bind:headingLevel="3"
+					bind:title="t('item.demo.consistency')"
+					bind:description="t('item.demo.consistencyText')"
+				/>
+				<UIItem
+					as="li"
+					size="lg"
+					bind:headingLevel="3"
+					bind:title="t('item.demo.access')"
+					bind:description="t('item.demo.accessText')"
+				/>
+				<UIItem
+					as="li"
+					size="lg"
+					bind:headingLevel="3"
+					bind:title="t('item.demo.control')"
+					bind:description="t('item.demo.controlText')"
+				/>
+			</UIItemGroup>
+			<UIItemGroup
+				as="ol"
+				bordered
+				flush
+				bind:label="t('item.demo.steps')"
+			>
+				<UIItem
+					as="li"
+					size="lg"
+					orientation="split"
+					mediaVariant="icon"
+					bind:headingLevel="3"
+					bind:title="t('item.demo.understand')"
+					bind:description="t('item.demo.understandText')"
+				>
+					<snippet name="media">1</snippet>
+				</UIItem>
+				<UIItem
+					as="li"
+					size="lg"
+					orientation="split"
+					mediaVariant="icon"
+					bind:headingLevel="3"
+					bind:title="t('item.demo.build')"
+					bind:description="t('item.demo.buildText')"
+				>
+					<snippet name="media">2</snippet>
+				</UIItem>
+			</UIItemGroup>
+		</DocsPreview>
+		<DocsCode bind:code="code.editorial" />
 		<DocsApi
 			bind:caption="t('componentPage.apiCaption', { name: 'UIItemGroup' })"
 			bind:rows="groupRows"

@@ -8,6 +8,13 @@ export const headerExamples = {
   <snippet name="brand"><img src="/logo.svg" alt="Meeko" width="96" height="24"></snippet>
   <snippet name="actions"><UIThemeToggle /></snippet>
 </UIHeader>`,
+	headerIcons: `<UIHeader bind:items="[{ label: 'Inicio', to: '/', icon: 'house' }, { label: 'Blog', to: '/blog', icon: 'newspaper' }]">
+  <snippet name="icon" params="item, menu">
+    <UIIcon if:when="menu" bind:name="'lucide:' + item.icon" />
+  </snippet>
+</UIHeader>`,
+	headerAttributes: `<UIHeader size="full" gutter="none" bind:data-theme="dark ? 'dark' : undefined"
+  bind:ui="{ bar: 'px-4' }" bind:items="items" />`,
 }
 
 export const headerEnglishExamples = {
@@ -20,4 +27,11 @@ export const headerEnglishExamples = {
   <snippet name="brand"><img src="/logo.svg" alt="Meeko" width="96" height="24"></snippet>
   <snippet name="actions"><UIThemeToggle /></snippet>
 </UIHeader>`,
+	headerIcons: `<UIHeader bind:items="[{ label: 'Home', to: '/', icon: 'house' }, { label: 'Blog', to: '/blog', icon: 'newspaper' }]">
+  <snippet name="icon" params="item, menu">
+    <UIIcon if:when="menu" bind:name="'lucide:' + item.icon" />
+  </snippet>
+</UIHeader>`,
+	headerAttributes: `<UIHeader size="full" gutter="none" bind:data-theme="dark ? 'dark' : undefined"
+  bind:ui="{ bar: 'px-4' }" bind:items="items" />`,
 }

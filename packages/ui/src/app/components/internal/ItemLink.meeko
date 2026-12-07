@@ -1,5 +1,7 @@
 <script lang="ts">
-	// The link of every list of the package: an <a> with `href`, or a route with <MeekoLink> with `to`.
+	// The link of every list of the package: an <a> with `href`, or a route with <MeekoLink> with `to`. `current` is the
+	// value of `aria-current` when the link is the current one: `page` or `location` in a navigation, `true` for the
+	// chosen row of a list (<UIItem selected>).
 	import { computed } from '@meekojs/meeko'
 
 	import type { UIForwardedAttributes } from '../../types/action'
@@ -7,7 +9,7 @@
 
 	type Props = UIForwardedAttributes & {
 		link: UILinkTarget & { readonly current?: boolean | undefined }
-		current?: 'page' | 'location' | undefined
+		current?: 'page' | 'location' | 'true' | undefined
 		class?: string
 	}
 

@@ -149,6 +149,7 @@ La interfaz crece con la pantalla en un solo sitio, la base global: `html { font
 | `--ui-font-size-4xl`, `-5xl`, `-6xl` | 2,25, 3, 4 | Portadas                            | `tight`      | `display` |
 
 - **Título de página:** `--ui-page-title-size` y `--ui-page-title-tracking` son el único sitio de este tamaño: los leen `UIPageHeader`, el `h1` de `UIProse` y el del editor. Una portada usa `--ui-landing-title-size`.
+- **Papeles de texto:** `UIText size="body|lead|heading-sm|heading-md|heading-lg|heading-xl|display"` lee `--ui-text-<papel>-size`, `-line-height` y `-tracking`, que por defecto son pasos de esta escala (`body` es `lg` con `relaxed`; `heading-lg`, el título de página; `display`, `--ui-landing-title-size`). Una marca redefine los tokens, también con tamaños fluidos, y `--ui-font-display` (la familia de `font="display"`, por defecto la de la interfaz).
 - **Interlineado** (`--ui-line-height-*`): `none` 1, `tight` 1,2, `snug` 1,35, `normal` 1,5, `relaxed` 1,65.
 - **Peso** (`--ui-font-weight-*`): `regular` 400, `medium` 500 en etiquetas y controles, `semibold` 600 en títulos y `bold` 700 sólo en portadas.
 - **Tracking** (`--ui-tracking-*`): `normal` 0, `snug` -0,006em, `tight` -0,014em, `display` -0,025em.
@@ -200,6 +201,7 @@ Un componente con algo propio que personalizar lo lee de una familia `--ui-<comp
 | `--ui-navigation-progress-*` | La barra de una navegación del router: `height` (0 la quita), `color`, `delay` y `duration`.                                                    |
 | `--ui-navigation-menu-*`     | `NavigationMenu`: `column-width`, el ancho de cada columna del panel.                                                                           |
 | `--ui-sidebar-*`             | `Sidebar`: `width` del panel, `width-icon` de su carril de iconos y `top`, donde empieza bajo una cabecera.                                     |
+| `--ui-split-view-*`          | `SplitView`: `list-min-width` y `detail-min-width`, los anchos mínimos de la lista y del detalle cuando van uno junto al otro, desde `lg`.      |
 | `--ui-scroll-area-*`         | `ScrollArea`: `max-height-sm` a `-xl` (los valores de `maxHeight`), y `thumb` y `track`, opcionales.                                            |
 | `--ui-resizable-*`           | `Resizable`: `handle-size` de la línea entre paneles, `hit-area` de su zona de arrastre y `grip-width` y `grip-length` del asa.                 |
 | `--ui-carousel-*`            | `Carousel`: `gap` entre diapositivas y `vertical-height` del visor de un carrusel vertical.                                                     |
@@ -210,6 +212,7 @@ Un componente con algo propio que personalizar lo lee de una familia `--ui-<comp
 | `--ui-kbd-*`                 | `Kbd`: `min-width`, el ancho mínimo de una tecla.                                                                                               |
 | `--ui-spinner-size-*`        | `Spinner`: `sm`, `md` y `lg`.                                                                                                                   |
 | `--ui-item-media-*`          | `Item`: `size-sm` y `-md`, el lado del medio (icono, avatar o imagen).                                                                          |
+| `--ui-item-padding-x`        | `Item`: relleno lateral de la fila; sin declarar, cae al de cada `size`. `UIItemGroup flush` lo pone a 0.                                       |
 | `--ui-bubble-*`              | `Bubble`: `max-width` en una conversación y `lines`, las líneas que muestra plegada.                                                            |
 | `--ui-marker-*`              | `Marker`: `dot-size` de los puntos y `dot-duration` de su latido.                                                                               |
 | `--ui-attachment-*`          | `Attachment`: el medio por tamaño, el ancho de la tarjeta (`card-width-*`), `card-ratio`, `scroll-width` y `grid-min`.                          |

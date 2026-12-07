@@ -1,0 +1,45 @@
+<script lang="ts">
+	// <UIProgress>: a progress bar. With `value` it is determinate (`aria-valuenow`); without it, indeterminate (a bar that
+	// slides, with `aria-busy`). It is a `role="progressbar"`: the caller names it with `aria-label` or `aria-labelledby`.
+	// Its look is Progress/theme.
+	import { computed } from '@meekojs/meeko'
+
+	import type { UIProgressProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { progressTheme } from './theme'
+
+	const { value, max, color, size, variant, ui: ownUi, class: ownClass, ...rest } = defineProps<UIProgressProps>()
+
+	const theme = uiTheme('progress', () => ({ class: ownClass, ui: ownUi }))
+
+	const limit = computed(() => (max !== undefined && Number.isFinite(max) && max > 0 ? max : 100))
+	// The value inside [0, max]; `undefined` when there is none, which makes the bar indeterminate.
+	const current = computed(() => (value === undefined || !Number.isFinite(value) ? undefined : Math.min(Math.max(value, 0), limit.value)))
+	const fill = computed(() => (current.value === undefined ? undefined : `width: ${(current.value / limit.value) * 100}%`))
+	const classes = computed(() =>
+		progressTheme({
+			color: color ?? theme.defaults?.color,
+			size: size ?? theme.defaults?.size,
+			variant: variant ?? theme.defaults?.variant,
+			indeterminate: current.value === undefined,
+		}),
+	)
+</script>
+
+<template>
+	<div
+		role="progressbar"
+		aria-valuemin="0"
+		bind:aria-valuemax="limit.value"
+		bind:aria-valuenow="current.value"
+		bind:aria-busy="current.value === undefined ? 'true' : undefined"
+		bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
+		bind="rest"
+	>
+		<div
+			bind:class="classes.value.indicator({ class: theme.ui.indicator })"
+			bind:style="fill.value"
+		/>
+	</div>
+</template>

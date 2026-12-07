@@ -5,6 +5,7 @@
 // property is set by one part only: what a state changes lives in its variant, and the rail in compound variants.
 import type { ThemeVariants } from '../../utils/theme'
 
+import { chevron } from '../../theme/base/chevron'
 import { focusRing, focusRingInset } from '../../theme/base/focus'
 import { defineTheme } from '../../utils/theme'
 
@@ -15,7 +16,9 @@ const still = 'motion-reduce:transition-none motion-reduce:duration-0'
  * Receta de `UISidebar`: `side` (`start` o `end`), `collapsed` y `collapsible` (`icon`, `offcanvas` o `none`), con los
  * slots `base` (el hueco que ocupa en el layout), `panel`, `header`, `heading`, `toggle`, `body` (la zona que se desplaza),
  * `nav`, `group`, `groupTitle`, `list`, `item`, `link`, `icon`, `initial`, `label`, `badge`, `action`, `footer` y
- * `bar` (la barra de las pantallas estrechas). Sin ellas es una barra a la izquierda, desplegada y plegable a iconos.
+ * `bar` (la barra de las pantallas estrechas) y, desde 1.16.0, los del submenú: `submenu` (su `<details>`), `summary`,
+ * `chevron`, `sublist`, `flyout` (su panel flotante en la barra plegada) y `flyoutTitle`; y la variante `bar`, que con
+ * `false` quita la barra de las pantallas estrechas. Sin ellas es una barra a la izquierda, desplegada y plegable a iconos.
  *
  * @example
  * ```ts
@@ -78,6 +81,22 @@ export const sidebarTheme = defineTheme({
 		footer: 'flex flex-none flex-col gap-1 border-t-(length:--ui-border-width) border-t-ui-border p-3 not-has-[*]:hidden',
 		// The bar that carries the button of the drawer; the app can leave it empty and open the drawer by itself.
 		bar: 'hidden max-sidebar:flex max-sidebar:min-h-(--ui-control-height-lg) max-sidebar:items-center max-sidebar:gap-3 max-sidebar:border-b-(length:--ui-border-width) max-sidebar:border-b-ui-border max-sidebar:px-(--ui-container-gutter-md) not-has-[*]:max-sidebar:hidden',
+		// A submenu: a native <details> that opens by its height where the browser animates to `auto`.
+		submenu: [
+			'flex min-w-0 flex-1 flex-col',
+			'supports-[interpolate-size:allow-keywords]:[interpolate-size:allow-keywords]',
+			'supports-[interpolate-size:allow-keywords]:details-content:[block-size:0] supports-[interpolate-size:allow-keywords]:details-content:overflow-clip',
+			'supports-[interpolate-size:allow-keywords]:details-content:[transition:block-size_var(--ui-duration-base)_var(--ui-ease-out),content-visibility_var(--ui-duration-base)_allow-discrete]',
+			'supports-[interpolate-size:allow-keywords]:open:details-content:[block-size:auto]',
+			'motion-reduce:details-content:[transition:none]',
+		],
+		// The <summary> of a submenu, or the button of its flyout on the rail: the row of one that holds the current page is in the color of the text.
+		summary: 'list-none [&::-webkit-details-marker]:hidden data-current:text-ui-foreground aria-expanded:bg-ui-hover aria-expanded:text-ui-foreground',
+		chevron: ['ms-auto flex-none', chevron],
+		// The children of an open submenu, under a line that ties them to their parent.
+		sublist: 'm-0 ms-4 mt-0.5 grid list-none gap-0.5 border-s-(length:--ui-border-width) border-s-ui-border p-0 ps-2',
+		flyout: 'grid min-w-(--ui-sidebar-width) gap-0.5 p-1',
+		flyoutTitle: 'm-0 truncate px-2 py-1 text-sm/normal font-medium text-ui-muted',
 	},
 	variants: {
 		side: {
@@ -93,6 +112,11 @@ export const sidebarTheme = defineTheme({
 			icon: '',
 			offcanvas: '',
 			none: '',
+		},
+		// Without the bar, a narrow screen keeps nothing of the sidebar in the row: only the drawer, opened from outside.
+		bar: {
+			true: '',
+			false: { base: 'max-sidebar:contents', bar: 'max-sidebar:contents' },
 		},
 	},
 	compoundVariants: [
@@ -114,6 +138,7 @@ export const sidebarTheme = defineTheme({
 				label: 'sr-only',
 				badge: 'hidden',
 				action: 'hidden',
+				chevron: 'hidden',
 				footer: 'items-center px-2',
 			},
 		},
@@ -131,6 +156,7 @@ export const sidebarTheme = defineTheme({
 		side: 'start',
 		collapsed: false,
 		collapsible: 'icon',
+		bar: true,
 	},
 })
 

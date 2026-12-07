@@ -218,6 +218,9 @@
 	--ui-sidebar-width: 16rem;
 	--ui-sidebar-width-icon: 3.5rem;
 	--ui-sidebar-top: 0px;
+	/* <UISplitView>: the smallest width of the list and of the detail when they are side by side, from lg. */
+	--ui-split-view-list-min-width: 20rem;
+	--ui-split-view-detail-min-width: 28rem;
 	/* The gutter of the scrollbar of the document: the module measures it inline on <html>; without JavaScript, none. */
 	--ui-scrollbar-gutter: 0px;
 	--ui-prose-width: var(--ui-container-lg);
@@ -252,6 +255,29 @@
 	--ui-landing-title-size: clamp(var(--ui-font-size-4xl), 6vw, var(--ui-font-size-6xl));
 	--ui-page-title-size: var(--ui-font-size-3xl);
 	--ui-page-title-tracking: var(--ui-tracking-tight);
+	/* <UIText>: the family of brand titles (`font="display"`) and the size, line height and tracking of each role of `size` */
+	--ui-font-display: var(--ui-font-sans);
+	--ui-text-body-size: var(--ui-font-size-lg);
+	--ui-text-body-line-height: var(--ui-line-height-relaxed);
+	--ui-text-body-tracking: var(--ui-tracking-normal);
+	--ui-text-lead-size: var(--ui-font-size-xl);
+	--ui-text-lead-line-height: var(--ui-line-height-normal);
+	--ui-text-lead-tracking: var(--ui-tracking-normal);
+	--ui-text-heading-sm-size: var(--ui-font-size-xl);
+	--ui-text-heading-sm-line-height: var(--ui-line-height-snug);
+	--ui-text-heading-sm-tracking: var(--ui-tracking-tight);
+	--ui-text-heading-md-size: var(--ui-font-size-2xl);
+	--ui-text-heading-md-line-height: var(--ui-line-height-snug);
+	--ui-text-heading-md-tracking: var(--ui-tracking-tight);
+	--ui-text-heading-lg-size: var(--ui-page-title-size);
+	--ui-text-heading-lg-line-height: var(--ui-line-height-tight);
+	--ui-text-heading-lg-tracking: var(--ui-page-title-tracking);
+	--ui-text-heading-xl-size: var(--ui-font-size-4xl);
+	--ui-text-heading-xl-line-height: var(--ui-line-height-tight);
+	--ui-text-heading-xl-tracking: var(--ui-tracking-display);
+	--ui-text-display-size: var(--ui-landing-title-size);
+	--ui-text-display-line-height: var(--ui-line-height-tight);
+	--ui-text-display-tracking: var(--ui-tracking-display);
 	--ui-brand-image-height: 1.75rem;
 	--ui-icon-size: 1rem;
 	--ui-icon-size-sm: 0.8125rem;

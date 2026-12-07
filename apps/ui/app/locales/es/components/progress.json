@@ -1,0 +1,28 @@
+{
+	"progress": {
+		"title": "Progress",
+		"description": "Barra de progreso determinada o indeterminada.",
+		"intro": "Una barra que muestra cuánto se ha avanzado en una tarea de duración conocida (una subida, una importación) o, sin valor, que algo está en marcha sin saber cuánto falta. Para un indicador de carga sin barra, usa <spinner>Spinner</spinner>.",
+		"usage": {
+			"title": "Uso",
+			"label": "Archivos subidos",
+			"less": "Menos",
+			"more": "Más",
+			"valuetext": "{done} de {total} archivos",
+			"text": "<code>value</code> va de 0 a <code>max</code> (100 por defecto) y se acota a ese rango; la barra crece con una transición. <code>aria-valuetext</code> dice el progreso en palabras, y es lo que lee un lector de pantalla en lugar del número."
+		},
+		"indeterminate": {
+			"title": "Indeterminada",
+			"intro": "Sin <code>value</code> (o con uno que no es un número), la barra no sabe cuánto falta: una barra corta cruza la pista y el elemento lleva <code>aria-busy=\"true\"</code> y no lleva <code>aria-valuenow</code>. Si el progreso se conoce más tarde, pasa <code>value</code> y la misma barra pasa a ser determinada.",
+			"label": "Preparando la exportación"
+		},
+		"appearance": {
+			"title": "Color, tamaño y tratamiento",
+			"intro": "<code>color</code> es <code>primary</code> (por defecto), <code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>, <code>warning</code>, <code>danger</code> o <code>auto</code>, el acento de la superficie en la que está. <code>size</code> es <code>sm</code>, <code>md</code> o <code>lg</code>, de la mitad a una vez y media de <code>--ui-progress-height</code>, el alto del <code>&lt;progress&gt;</code> nativo. <code>variant</code> es <code>solid</code> (pista y barra de los pasos 4 y 9 del tono) o <code>soft</code> (3 y 8). Es la receta <code>progressTheme</code> de <code>@meekojs/ui/theme</code>, y <code>ui</code> añade clases a sus slots <code>base</code> (la pista) e <code>indicator</code> (la barra). La barra indeterminada tarda <code>--ui-progress-duration</code> en cruzar la pista y mide <code>--ui-progress-indeterminate-width</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Es un <code>role=\"progressbar\"</code> con <code>aria-valuemin</code>, <code>aria-valuemax</code> y, si es determinada, <code>aria-valuenow</code>. Necesita un nombre: pasa <code>aria-label</code> o <code>aria-labelledby</code> con el id de la etiqueta visible. Respeta <code>prefers-reduced-motion</code>: la barra determinada cambia sin transición y la indeterminada no se desplaza, sino que ocupa toda la pista, atenuada. Los demás atributos, como <code>id</code>, llegan a la raíz."
+		}
+	}
+}

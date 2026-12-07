@@ -1,0 +1,27 @@
+{
+	"statusDot": {
+		"title": "StatusDot",
+		"description": "Punto de color que indica un estado.",
+		"intro": "Un punto pequeño de color que dice el estado de algo (en línea, pendiente, con errores) junto a un texto, en la barra de una ventana o en una cabecera. No es una etiqueta: para un estado con texto usa <badge>Badge</badge>, que ya puede llevar su propio punto con <code>dot</code>, y para una línea de estado dentro de una conversación, <marker>Marker</marker>. <code>UIStatusDot</code> es el punto suelto, con halo, anillo animado y nombre accesible, que ninguno de los dos tiene.",
+		"usage": {
+			"title": "Uso",
+			"online": "En línea",
+			"pending": "Pendiente",
+			"failed": "Con errores",
+			"text": "El punto es decorativo: no se anuncia y no debe ser lo único que diga el estado. Pon el estado en el texto de al lado, como aquí, o dale un nombre con <code>label</code>."
+		},
+		"appearance": {
+			"title": "Color y tamaño",
+			"intro": "<code>color</code> es <code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code> (por defecto), <code>info</code>, <code>warning</code>, <code>danger</code> o <code>auto</code>, el acento de la superficie en la que está; el punto se rellena con el paso 9 de su tono. <code>size</code> es <code>sm</code> (0,375 rem), <code>md</code> o <code>lg</code>. Es la receta <code>statusDotTheme</code> de <code>@meekojs/ui/theme</code>, y <code>ui</code> añade clases a sus slots <code>base</code> y <code>ping</code>."
+		},
+		"effects": {
+			"title": "Halo y anillo",
+			"intro": "<code>glow</code> añade un halo difuso con el paso 8 del tono del punto. <code>pulse</code> añade un anillo que se expande y se desvanece, para señalar algo que está vivo: una conexión, un proceso en curso. El anillo sólo se anima con <code>motion-safe</code>: con <code>prefers-reduced-motion</code> el punto queda quieto."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Sin <code>label</code>, el punto lleva <code>aria-hidden=\"true\"</code>: es decorativo y el estado debe estar en el texto visible de al lado. Con <code>label</code> deja de estar oculto y añade ese texto sólo para lectores de pantalla («En línea»), para el caso en que no hay texto visible. El color nunca debe ser el único significado. Los demás atributos, como <code>id</code> o <code>title</code>, llegan a la raíz.",
+			"label": "En línea"
+		}
+	}
+}
