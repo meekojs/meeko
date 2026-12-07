@@ -1,4 +1,4 @@
-import type { DivergenceState, DocsSite, Job, SourceKind, TranslationStatus } from '../../shared/schemas/dashboard'
+import type { AgentAction, AgentRunRow, DivergenceState, DocsSite, Job, SourceKind, TranslationStatus } from '../../shared/schemas/dashboard'
 
 /** Names of the webs, as their headers call them: the same in every language. */
 export const siteLabels: Readonly<Record<DocsSite, string>> = { site: 'Framework', ui: 'UI', i18n: 'i18n' }
@@ -17,3 +17,12 @@ export const jobTones: Readonly<Record<Job['status'], 'danger' | 'primary' | 'su
 export const states: readonly DivergenceState[] = ['git', 'same', 'edited', 'conflict', 'missing', 'database']
 export const sites: readonly DocsSite[] = ['site', 'ui', 'i18n']
 export const kinds: readonly SourceKind[] = ['guide', 'reference', 'page']
+
+/** Badge tone of the status of a run of the agent. */
+export const runTones: Readonly<Record<AgentRunRow['status'], 'danger' | 'primary' | 'success'>> = { running: 'primary', completed: 'success', failed: 'danger' }
+
+/** Badge tone of what the gate did with a proposal: the ones that need a person are not neutral. */
+export const actionTones: Readonly<Record<AgentAction, 'danger' | 'neutral' | 'primary' | 'success' | 'warning'>> = { published: 'success', created: 'success', draft: 'warning', rejected: 'danger', unchanged: 'neutral' }
+
+/** The actions in the order the pages list them: what reached the site first, what needs a person last. */
+export const agentActions: readonly AgentAction[] = ['published', 'created', 'draft', 'rejected', 'unchanged']

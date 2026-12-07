@@ -1,0 +1,265 @@
+<script
+	server
+	lang="ts"
+>
+	import { definePage } from '@meekojs/meeko/framework'
+	import * as v from 'valibot'
+
+	import { attempt } from '../../utils/errors'
+
+	export const route = definePage({ params: v.object({ id: v.pipe(v.string(), v.regex(/^[1-9]\d{0,15}$/)) }), render: 'ssr' })
+
+	const { params } = usePage()
+	export const run = await attempt(() => rpc.agent.get({ id: Number(params.id) }))
+	if (!run.ok && run.failure.code === 'AGENT_RUN_NOT_FOUND') notFound()
+</script>
+
+<script lang="ts">
+	import type { AgentAction } from '../../../shared/schemas/dashboard'
+
+	import { actionTones, agentActions, runTones } from '../../utils/labels'
+
+	export interface Props {
+		params: { id: string }
+		search: Record<string, string | string[]>
+	}
+
+	const props = defineProps<Props>()
+
+	const i18n = useI18n()
+	const { t, localePath } = i18n
+	const format = useFormat()
+
+	const data = run.ok ? run.data : null
+
+	const facts = data
+		? [
+				{ label: t('agent.detail.facts.started'), value: format.date(data.startedAt) },
+				{ label: t('agent.detail.facts.finished'), value: format.date(data.finishedAt) },
+				{ label: t('agent.detail.facts.duration'), value: format.duration(data.startedAt, data.finishedAt) },
+				{ label: t('agent.detail.facts.trigger'), value: data.trigger, code: true },
+				{ label: t('agent.detail.facts.model'), value: data.model, code: true },
+				{ label: t('agent.detail.facts.changedFacts'), value: data.changedFacts === null ? t('agent.detail.facts.noBaseline') : format.number(data.changedFacts) },
+				{ label: t('agent.detail.facts.snapshot'), value: data.snapshotId === null ? t('agent.detail.facts.noSnapshot') : `#${data.snapshotId}` },
+				{ label: t('agent.detail.facts.requests'), value: format.number(data.usage.requests) },
+				{ label: t('agent.detail.facts.tokensIn'), value: format.number(data.usage.inputTokens) },
+				{ label: t('agent.detail.facts.tokensOut'), value: format.number(data.usage.outputTokens) },
+				{ label: t('agent.detail.facts.tokensCache'), value: `${format.number(data.usage.cacheReadTokens)} / ${format.number(data.usage.cacheWriteTokens)}` },
+			]
+		: []
+
+	// The proposals by what the gate did with them, in the order of `agentActions`; an empty group is not shown.
+	const groups = (data ? agentActions : []).flatMap((action) => {
+		const outcomes = (data?.outcomes ?? []).filter((outcome) => outcome.action === action)
+		return outcomes.length ? [{ action, outcomes }] : []
+	})
+
+	/** Where a proposal leads: the draft in the editor, or the source with its revisions. */
+	const outcomeHref = (action: AgentAction, sourceId: number | null, revisionId: number | null) => {
+		if (sourceId === null) return null
+		return action === 'draft' && revisionId !== null ? localePath(`/sources/${sourceId}/edit?revision=${revisionId}`) : localePath(`/sources/${sourceId}`)
+	}
+</script>
+
+<template>
+	<DashPage
+		bind:title="data ? t('agent.detail.title', { id: data.id }) : t('agent.detail.fallbackTitle', { id: props.params.id })"
+		bind:description="t('agent.detail.fallbackDescription')"
+	>
+		<snippet name="actions">
+			<UILink
+				variant="ghost"
+				color="neutral"
+				bind:href="localePath('/agent')"
+			>
+				{t('agent.detail.all')}
+			</UILink>
+			<UILink
+				if:when="data?.snapshotId"
+				variant="outline"
+				color="neutral"
+				bind:href="localePath('/snapshots')"
+			>
+				{t('nav.snapshots')}
+			</UILink>
+		</snippet>
+		<DashFailure
+			if:when="!run.ok"
+			bind:failure="run.failure"
+		/>
+		<div
+			if:when="data"
+			class="dash-stack"
+		>
+			<UIAlert
+				if:when="data?.status === 'running'"
+				color="info"
+				bind:title="t('agent.detail.running')"
+			/>
+			<UICard bind:title="t('agent.detail.status')">
+				<snippet name="actions">
+					<UIBadge
+						bind:dot="true"
+						bind:color="data ? runTones[data.status] : 'neutral'"
+					>
+						{data ? t(`labels.runStatus.${data.status}`) : ''}
+					</UIBadge>
+				</snippet>
+				<UIDescriptionList
+					bind:columns="3"
+					bind:items="facts"
+				/>
+			</UICard>
+
+			<UIAlert
+				if:when="data?.error"
+				color="danger"
+				bind:title="t('agent.detail.error')"
+			>
+				<p
+					class="agent-text"
+					lang="en"
+				>
+					{data?.error}
+				</p>
+			</UIAlert>
+
+			<UICard
+				if:when="data?.summary"
+				bind:title="t('agent.detail.summary')"
+			>
+				<p class="agent-text">{data?.summary}</p>
+			</UICard>
+
+			<section
+				class="dash-tight"
+				aria-labelledby="outcomes-heading"
+			>
+				<div class="dash-tight">
+					<h2
+						id="outcomes-heading"
+						class="dash-heading"
+					>
+						{t('agent.detail.outcomes')}
+					</h2>
+					<p class="dash-meta">{t('agent.detail.outcomesLead')}</p>
+				</div>
+				<UICard if:when="!groups.length">
+					<UIEmpty bind:title="t('agent.detail.noOutcomes')" />
+				</UICard>
+				<UICard
+					each:of="groups"
+					each:as="group"
+					each:key="group.action"
+				>
+					<div class="dash-tight">
+						<h3 class="dash-row dash-heading">
+							<span bind:title="t(`labels.actionHelp.${group.action}`)">
+								<UIBadge
+									bind:dot="true"
+									bind:color="actionTones[group.action]"
+								>
+									{t('agent.detail.group', { label: t(`labels.action.${group.action}`), count: format.number(group.outcomes.length) })}
+								</UIBadge>
+							</span>
+						</h3>
+						<ul class="agent-outcomes">
+							<li
+								each:of="group.outcomes"
+								each:as="outcome"
+								each:key="outcome.file"
+								class="dash-tight"
+							>
+								<div class="dash-row">
+									<code>{outcome.file}</code>
+									<span class="dash-actions">
+										<UILink
+											if:when="outcomeHref(outcome.action, outcome.sourceId, outcome.revisionId)"
+											size="sm"
+											variant="outline"
+											color="neutral"
+											bind:href="outcomeHref(outcome.action, outcome.sourceId, outcome.revisionId) ?? ''"
+										>
+											{outcome.action === 'draft' && outcome.revisionId !== null ? t('agent.detail.seeRevision', { id: outcome.revisionId }) : t('agent.detail.seeSource')}
+											<span class="meeko-ui-sr-only">{outcome.file}</span>
+										</UILink>
+									</span>
+								</div>
+								<p
+									if:when="outcome.note"
+									class="agent-text"
+								>
+									<strong>{t('agent.detail.note')}:</strong>
+									{outcome.note}
+								</p>
+								<div
+									if:when="outcome.problems.length"
+									class="dash-tight"
+								>
+									<strong>{t('agent.detail.problems')}</strong>
+									<ul class="agent-problems">
+										<li
+											each:of="outcome.problems"
+											each:as="problem"
+											each:key="index + problem"
+											lang="en"
+										>
+											{problem}
+										</li>
+									</ul>
+								</div>
+							</li>
+						</ul>
+					</div>
+				</UICard>
+			</section>
+
+			<UICard
+				bind:title="t('agent.detail.suggestions')"
+				bind:description="t('agent.detail.suggestionsLead')"
+			>
+				<UIEmpty
+					if:when="!data?.suggestions.length"
+					bind:title="t('agent.detail.noSuggestions')"
+				/>
+				<ul
+					if:when="data?.suggestions.length"
+					class="dash-list"
+				>
+					<li
+						each:of="data?.suggestions ?? []"
+						each:as="suggestion"
+						each:key="index + suggestion"
+						class="agent-text"
+					>
+						{suggestion}
+					</li>
+				</ul>
+			</UICard>
+		</div>
+	</DashPage>
+</template>
+
+<style scoped>
+	.agent-text {
+		margin: 0;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+	.agent-outcomes {
+		display: grid;
+		gap: var(--ui-space-6);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.agent-outcomes > li + li {
+		border-top: var(--ui-border-width) solid var(--ui-color-border);
+		padding-block-start: var(--ui-space-4);
+	}
+	.agent-problems {
+		margin: 0;
+		padding-inline-start: var(--ui-space-5);
+		overflow-wrap: anywhere;
+	}
+</style>

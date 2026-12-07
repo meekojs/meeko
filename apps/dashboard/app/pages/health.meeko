@@ -23,6 +23,7 @@
 
 	type Undocumented = HealthReport['undocumentedExports'][number]
 	type Broken = HealthReport['brokenLinks'][number]
+	type ReferenceProblem = HealthReport['referenceProblems'][number]
 
 	const empty: Health = { report: null, job: null, pages: [] }
 	const report = signal(health.ok ? health.data.report : null)
@@ -35,7 +36,7 @@
 		starting,
 		start,
 	} = useJobs(
-		{ content: null, health: health.ok ? health.data.job : null },
+		{ content: null, health: health.ok ? health.data.job : null, agent: null },
 		{
 			onFinish: async () => {
 				try {
@@ -83,6 +84,13 @@
 		{ key: 'specifier', label: t('health.columns.module') },
 		{ key: 'kindLabel', label: t('health.columns.kind') },
 	] satisfies TableColumn<Undocumented>[]
+
+	const problemColumns = [
+		{ key: 'file', label: t('health.columns.file') },
+		{ key: 'message', label: t('health.columns.problem') },
+	] satisfies TableColumn<ReferenceProblem>[]
+
+	const problemKey = (problem: ReferenceProblem) => `${problem.file}:${problem.message}`
 
 	const linkColumns = [
 		{ key: 'file', label: t('health.columns.file') },
@@ -173,6 +181,37 @@
 						<code>{item.symbol}</code>
 					</li>
 				</ul>
+			</UICard>
+
+			<UICard
+				if:when="report.value"
+				bind:title="t('health.referenceProblems')"
+				bind:description="t('health.referenceProblemsLead')"
+			>
+				<snippet name="actions">
+					<UIBadge bind:color="report.value?.referenceProblems.length ? 'danger' : 'neutral'">{formatNumber(report.value?.referenceProblems.length ?? 0)}</UIBadge>
+				</snippet>
+				<UITable
+					bind:hideCaption="true"
+					bind:caption="t('health.referenceCaption')"
+					bind:emptyText="t('health.referenceProblemsNone')"
+					bind:columns="problemColumns"
+					bind:rows="report.value?.referenceProblems ?? []"
+					bind:rowKey="problemKey"
+				>
+					<snippet
+						name="cell"
+						params="row, column"
+					>
+						<code if:when="column.key === 'file'">{row.file}</code>
+						<span
+							if:when="column.key === 'message'"
+							lang="en"
+						>
+							{row.message}
+						</span>
+					</snippet>
+				</UITable>
 			</UICard>
 
 			<UICard

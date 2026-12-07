@@ -4,7 +4,7 @@
 // read or written. Skipped without DATABASE_URL.
 import assert from 'node:assert/strict'
 import { createHash, randomBytes } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -14,19 +14,25 @@ import { createServer } from 'vite'
 import { adminEnv, sessionHeaders, startDashboard, testAdmin } from './fixtures/auth.mjs'
 
 const app = fileURLToPath(new URL('../', import.meta.url))
-const repository = fileURLToPath(new URL('../../../', import.meta.url))
 if (!process.env.DATABASE_URL && existsSync(join(app, '.env'))) process.loadEnvFile(join(app, '.env'))
 const url = process.env.DATABASE_URL
 
-const gitText = (file) => readFileSync(join(repository, file), 'utf8').replace(/\r\n?/g, '\n')
 const hash = (text) => createHash('sha256').update(text.replace(/\r\n?/g, '\n')).digest('hex')
 
 /** Text a page of /en must never contain: the Spanish of the interface. */
 const spanish = /[áéíóúñ¿¡]|\b(Resumen|Fuentes?|Traducciones|Moderación|Métricas|Salud|Cerrar|Saltar|Buscar|Todas?|Todos|Revisiones|Publicar|Importar|Guardad[oa]s?|Página|Web de|Estado|Acciones|Autor|Sin |Nota|Enlace|Idioma|Avisos?)\b/
 
+// The guides live only in the database (the repository has no docs/ pages): they are written here.
+const doctor = '# Doctor\n\nTexto del doctor.\n'
+const doctorEn = `---\nsource-hash: ${hash(doctor)}\n---\n\n# Doctor\n\nText of the doctor.\n`
+const testing = '# Pruebas\n\nTexto de las pruebas.\n'
+const testingEn = `---\nsource-hash: ${hash(testing)}\n---\n\n# Testing\n\nText of the tests.\n`
+const newParagraph = '\nNuevo parrafo del original.\n'
+const api = '# API\n\nTexto de la API.\n'
+
 /** The translations of the temporary schema: one in each status. */
 async function seed(load, schema) {
-	const { createDatabase, importSources, migrate } = await load('meeko-docs-content/db')
+	const { createDatabase, createRevision, importSources, migrate, publishRevision } = await load('meeko-docs-content/db')
 	const { publishSnapshot } = await load('meeko-docs-content/snapshots')
 	const admin = createDatabase({ connectionString: url })
 	await admin.query(`CREATE SCHEMA ${schema}`)
@@ -34,23 +40,24 @@ async function seed(load, schema) {
 	const db = createDatabase({ connectionString: url, searchPath: schema })
 	try {
 		await migrate(db)
-		const doctor = gitText('docs/doctor.md')
-		const testing = gitText('docs/testing.md')
 		await importSources(
 			db,
 			[
-				// Translated: its source-hash is the hash of the imported original.
+				// Translated: its source-hash is the hash of the original the site shows.
 				{ site: 'site', path: '/docs/doctor', kind: 'guide', title: 'Doctor', file: 'docs/doctor.md', markdown: doctor },
-				{ site: 'site', locale: 'en', sourceHash: hash(doctor), path: '/docs/doctor', kind: 'guide', title: 'Doctor', file: 'docs/en/doctor.md', markdown: gitText('docs/en/doctor.md') },
-				// Outdated: the original gained a paragraph after the text the translation names (the working tree).
-				{ site: 'site', path: '/docs/testing', kind: 'guide', title: 'Testing', file: 'docs/testing.md', markdown: `${testing}\nNuevo parrafo del original.\n` },
-				{ site: 'site', locale: 'en', sourceHash: hash(testing), path: '/docs/testing', kind: 'guide', title: 'Testing', file: 'docs/en/testing.md', markdown: gitText('docs/en/testing.md') },
+				{ site: 'site', locale: 'en', sourceHash: hash(doctor), path: '/docs/doctor', kind: 'guide', title: 'Doctor', file: 'docs/en/doctor.md', markdown: doctorEn },
+				// Outdated: the original gains a paragraph, in a revision, after the text the translation names.
+				{ site: 'site', path: '/docs/testing', kind: 'guide', title: 'Testing', file: 'docs/testing.md', markdown: testing },
+				{ site: 'site', locale: 'en', sourceHash: hash(testing), path: '/docs/testing', kind: 'guide', title: 'Testing', file: 'docs/en/testing.md', markdown: testingEn },
 				// Missing: no translation.
-				{ site: 'site', path: '/docs/api', kind: 'guide', title: 'API', file: 'docs/api.md', markdown: gitText('docs/api.md') },
+				{ site: 'site', path: '/docs/api', kind: 'guide', title: 'API', file: 'docs/api.md', markdown: api },
 				{ site: 'ui', path: '/installation', kind: 'page', title: 'Installation', file: null, markdown: null },
 			],
 			['site', 'ui'],
 		)
+		await db.query("UPDATE docs_sources SET origin = 'database' WHERE site = 'site'")
+		const testingId = Number((await db.query("SELECT id FROM docs_sources WHERE site = 'site' AND locale = 'es' AND path = '/docs/testing'")).rows[0].id)
+		await publishRevision(db, (await createRevision(db, { sourceId: testingId, markdown: `${testing}${newParagraph}`, author: 'e2e' })).id)
 		const snapshot = await publishSnapshot(
 			[
 				{ path: '/docs', payload: { title: 'one' } },
@@ -255,7 +262,7 @@ ${server.logs().slice(-2000)}`,
 	await page.waitForURL((address) => address.pathname === `/en/sources/${ids.testingEn}/edit`, { timeout: 60_000 })
 	await hydrated()
 	await page.getByRole('button', { name: 'Mark as translated' }).click()
-	const original = `${gitText('docs/testing.md')}\nNuevo parrafo del original.\n`
+	const original = `${testing}${newParagraph}`
 	await page.waitForFunction((expected) => globalThis.document.querySelector('#frontmatter-source-hash')?.value === expected, hash(original), { timeout: 30_000 })
 	await page.getByRole('button', { name: 'Create draft' }).click()
 	await page

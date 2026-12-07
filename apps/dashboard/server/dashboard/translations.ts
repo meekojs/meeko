@@ -1,20 +1,22 @@
 // The translations of the site into English (meeko-docs-content/db), in the shapes of
 // shared/schemas/dashboard.ts. Each English source is a source of its own (`docs/en/**`), so its
 // revisions, editor and preview are those of any source; this module only pairs it with its original.
-import type { Queryable, TranslationEntry } from 'meeko-docs-content/db'
+import type { Database, Queryable, TranslationEntry } from 'meeko-docs-content/db'
 
 import { ApiError } from '@meekojs/meeko/server'
 import { stampTranslation } from 'meeko-docs-content/content/i18n'
-import { countTranslations, getSource, listTranslations, originalHash, translationDetail } from 'meeko-docs-content/db'
+import { countTranslations, createDocument, DocumentError, getSource, listTranslations, originalHash, translationDetail } from 'meeko-docs-content/db'
 import { listSourceStatuses } from 'meeko-docs-content/status'
 
 import type { SourceRow, TranslationDetailView, TranslationList } from '../../shared/schemas/dashboard'
 
-import { sourceRow } from './reads'
+import { agentDraftSourceIds } from './agent'
+import { readSourceRow, sourceRow } from './reads'
 
 /** The rows of the site's sources by id, with their divergence: the original and its translation. */
 async function rowsById(db: Queryable): Promise<Map<number, SourceRow>> {
-	return new Map((await listSourceStatuses(db, { site: 'site', includeRemoved: true })).map((status) => [status.id, sourceRow(status)]))
+	const [statuses, agentDrafts] = await Promise.all([listSourceStatuses(db, { site: 'site', includeRemoved: true }), agentDraftSourceIds(db)])
+	return new Map(statuses.map((status) => [status.id, sourceRow(status, agentDrafts)]))
 }
 
 function rowOf(rows: ReadonlyMap<number, SourceRow>, id: number): SourceRow {
@@ -57,6 +59,28 @@ export async function readTranslation(db: Queryable, id: number): Promise<Transl
 		translationRevisionId: detail.translationRevisionId,
 		translatedFrom: detail.translatedFrom?.origin.kind ?? null,
 		originalChanges: detail.originalChanges,
+		draft: detail.translation === null && detail.originalMarkdown !== null && detail.originalHash !== null ? stampTranslation(detail.originalMarkdown, detail.originalHash) : null,
+	}
+}
+
+/**
+ * Creates the English translation of the original `originalId` in the database, with the text the
+ * editor of the translation sent: it needs the `source-hash` of the original it was made from
+ * (`readTranslation(...).draft` starts from it). `409 TRANSLATION_EXISTS` when it already has one;
+ * the text that cannot be stored is `422 INVALID_REVISION`, with the reason of the package.
+ */
+export async function createTranslation(db: Database, originalId: number, markdown: string): Promise<SourceRow> {
+	const detail = await translationDetail(db, originalId, { locale: 'en' })
+	if (!detail) throw new ApiError('TRANSLATION_NOT_FOUND', 404, `Source ${originalId} is not a Markdown source of the site`)
+	if (detail.translation !== null) throw new ApiError('TRANSLATION_EXISTS', 409, `${detail.file} already exists`)
+	if (!detail.file) throw new ApiError('SOURCE_NOT_EDITABLE', 409, { message: 'This page has no place for a translation', issues: [{ path: '', message: 'issues.notTranslation' }] })
+	try {
+		const created = await createDocument(db, { file: detail.file, markdown })
+		return await readSourceRow(db, created)
+	} catch (error) {
+		if (!(error instanceof DocumentError)) throw error
+		if (error.code === 'exists') throw new ApiError('TRANSLATION_EXISTS', 409, error.message)
+		throw new ApiError(error.code === 'invalid' ? 'INVALID_REVISION' : 'SOURCE_NOT_EDITABLE', error.code === 'invalid' ? 422 : 409, { message: error.message, issues: [{ path: '', message: error.message }] })
 	}
 }
 

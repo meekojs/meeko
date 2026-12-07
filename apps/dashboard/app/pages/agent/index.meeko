@@ -1,0 +1,270 @@
+<script
+	server
+	lang="ts"
+>
+	import { attempt } from '../../utils/errors'
+
+	export const runs = await attempt(() => rpc.agent.list({}))
+	export const initialJobs = await attempt(() => rpc.jobs.status({}))
+</script>
+
+<script lang="ts">
+	import type { TableColumn } from '@meekojs/ui/runtime'
+
+	import type { AgentRunRow } from '../../../shared/schemas/dashboard'
+	import type { Failure } from '../../utils/errors'
+
+	import { describeError } from '../../utils/errors'
+	import { jobSummary } from '../../utils/i18n'
+	import { actionTones, agentActions, runTones } from '../../utils/labels'
+
+	const i18n = useI18n()
+	const { t, localePath } = i18n
+	const format = useFormat()
+
+	type History = { readonly configured: boolean; readonly runs: readonly AgentRunRow[] }
+	const empty: History = { configured: false, runs: [] }
+	const list = signal<History>(runs.ok ? runs.data : empty)
+	const listFailure = signal<Failure | null>(runs.ok ? null : runs.failure)
+	const refreshing = signal(false)
+	const notice = signal('')
+
+	/** Reads the history again: a run ends in the child process, so the page asks for it when its job finishes. */
+	async function reload() {
+		refreshing.value = true
+		try {
+			list.value = await rpc.agent.list({})
+			listFailure.value = null
+		} catch (error) {
+			listFailure.value = describeError(error)
+		} finally {
+			refreshing.value = false
+		}
+	}
+
+	const {
+		jobs,
+		failure: jobFailure,
+		starting,
+		start,
+	} = useJobs(initialJobs.ok ? initialJobs.data : { content: null, health: null, agent: null }, {
+		onFinish: (job) => {
+			if (job.kind !== 'agent') return
+			notice.value = job.status === 'succeeded' ? (jobSummary(i18n, job) ?? t('agent.finished')) : t('agent.finishedFailed')
+			void reload()
+		},
+	})
+
+	const job = computed(() => jobs.value.agent)
+	const running = computed(() => job.value?.status === 'running' || starting.value === 'agent')
+	// Without the key the buttons stay disabled, and the alert below says why; an unreadable list does not tell, so nothing starts.
+	const configured = computed(() => list.value.configured)
+	const blocked = computed(() => running.value || !configured.value)
+	const finishedRun = computed(() => (job.value?.status !== 'running' && job.value?.facts?.kind === 'agent' ? job.value.facts.runId : null))
+
+	const columns = [
+		{ key: 'startedAt', label: t('agent.columns.started') },
+		{ key: 'trigger', label: t('agent.columns.trigger') },
+		{ key: 'status', label: t('agent.columns.status') },
+		{ key: 'finishedAt', label: t('agent.columns.duration') },
+		{ key: 'summary', label: t('agent.columns.summary') },
+		{ key: 'usage', label: t('agent.columns.tokens'), numeric: true },
+		{ key: 'counts', label: t('agent.columns.outcomes') },
+	] satisfies TableColumn<AgentRunRow>[]
+
+	const total = (run: AgentRunRow) => run.counts.published + run.counts.created + run.counts.draft + run.counts.rejected + run.counts.unchanged
+</script>
+
+<template>
+	<DashPage
+		bind:title="t('agent.title')"
+		bind:description="t('agent.description')"
+	>
+		<snippet name="actions">
+			<UIButton
+				variant="outline"
+				color="neutral"
+				bind:disabled="blocked.value"
+				on:click="() => void start({ kind: 'agent', dryRun: true })"
+			>
+				{t('agent.dryRun')}
+			</UIButton>
+			<UIButton
+				bind:disabled="blocked.value"
+				on:click="() => void start({ kind: 'agent' })"
+			>
+				{starting.value === 'agent' ? t('agent.starting') : running.value ? t('agent.running') : t('agent.run')}
+			</UIButton>
+		</snippet>
+		<div class="dash-stack">
+			<UIAlert
+				if:when="!configured.value && !listFailure.value"
+				color="warning"
+				bind:title="t('agent.notConfigured')"
+				bind:description="t('agent.notConfiguredText')"
+			/>
+			<DashFailure
+				if:when="jobFailure.value"
+				bind:title="t('agent.cannotStart')"
+				bind:failure="jobFailure.value"
+			/>
+			<p class="dash-meta">{t('agent.actionsHint')}</p>
+			<DashNotice bind:text="notice.value">
+				<a
+					if:when="finishedRun.value !== null"
+					bind:href="localePath('/agent/' + finishedRun.value)"
+				>
+					{t('agent.seeRun', { id: finishedRun.value ?? 0 })}
+				</a>
+			</DashNotice>
+
+			<UICard bind:title="running.value ? t('agent.liveTitle') : t('agent.lastTitle')">
+				<div class="dash-tight">
+					<DashJob
+						bind:empty="t('agent.noJob')"
+						bind:job="job.value"
+					/>
+					<p
+						if:when="job.value?.facts?.kind === 'agent' && job.value.facts.dryRun"
+						class="dash-meta"
+					>
+						{t('agent.dryOutputHint')}
+					</p>
+				</div>
+			</UICard>
+
+			<section
+				class="dash-tight"
+				aria-labelledby="history-heading"
+			>
+				<div class="dash-row">
+					<div class="dash-tight">
+						<h2
+							id="history-heading"
+							class="dash-heading"
+						>
+							{t('agent.history')}
+						</h2>
+						<p class="dash-meta">{t('agent.historyLead')}</p>
+					</div>
+					<UIButton
+						size="sm"
+						variant="outline"
+						color="neutral"
+						bind:disabled="refreshing.value"
+						on:click="() => void reload()"
+					>
+						{refreshing.value ? t('agent.refreshing') : t('agent.refresh')}
+					</UIButton>
+				</div>
+				<DashFailure
+					if:when="listFailure.value"
+					bind:title="t('agent.loadFailed')"
+					bind:failure="listFailure.value"
+				/>
+				<UICard
+					if:when="!listFailure.value && !list.value.runs.length"
+					class="agent-empty"
+				>
+					<UIEmpty
+						bind:title="t('agent.empty')"
+						bind:description="t('agent.emptyHelp')"
+					/>
+				</UICard>
+				<UICard if:when="list.value.runs.length">
+					<UITable
+						rowKey="id"
+						bind:hideCaption="true"
+						bind:caption="t('agent.caption')"
+						bind:columns="columns"
+						bind:rows="list.value.runs"
+					>
+						<snippet
+							name="cell"
+							params="row, column"
+						>
+							<span
+								if:when="column.key === 'startedAt'"
+								class="dash-cell"
+							>
+								<a
+									class="dash-nowrap"
+									bind:href="localePath('/agent/' + row.id)"
+								>
+									{format.date(row.startedAt)}
+									<span class="meeko-ui-sr-only">#{row.id}</span>
+								</a>
+								<code>#{row.id}</code>
+							</span>
+							<span if:when="column.key === 'trigger'">{row.trigger}</span>
+							<UIBadge
+								if:when="column.key === 'status'"
+								bind:dot="true"
+								bind:color="runTones[row.status]"
+							>
+								{t(`labels.runStatus.${row.status}`)}
+							</UIBadge>
+							<span
+								if:when="column.key === 'finishedAt'"
+								class="dash-nowrap"
+							>
+								{row.finishedAt ? format.duration(row.startedAt, row.finishedAt) : row.status === 'running' ? t('agent.notEnded') : '—'}
+							</span>
+							<span
+								if:when="column.key === 'summary'"
+								class="agent-summary"
+							>
+								{row.status === 'failed' && row.error ? row.error : (row.summary ?? t('agent.noSummary'))}
+							</span>
+							<span
+								if:when="column.key === 'usage'"
+								class="dash-nowrap"
+							>
+								{t('agent.tokensValue', { input: format.number(row.usage.inputTokens), output: format.number(row.usage.outputTokens) })}
+							</span>
+							<span
+								if:when="column.key === 'counts'"
+								class="dash-badges"
+							>
+								<span
+									each:of="agentActions"
+									each:as="action"
+									each:key="action"
+								>
+									<span
+										if:when="row.counts[action]"
+										bind:title="t(`labels.actionHelp.${action}`)"
+									>
+										<UIBadge
+											bind:dot="true"
+											bind:color="actionTones[action]"
+										>
+											{t('agent.outcomeBadge', { count: format.number(row.counts[action]), label: t(`labels.action.${action}`) })}
+										</UIBadge>
+									</span>
+								</span>
+								<span
+									if:when="!total(row)"
+									class="dash-soft"
+								>
+									{t('agent.noProposals')}
+								</span>
+							</span>
+						</snippet>
+					</UITable>
+				</UICard>
+			</section>
+		</div>
+	</DashPage>
+</template>
+
+<style scoped>
+	.agent-summary {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 3;
+		max-width: 40ch;
+		overflow: hidden;
+		overflow-wrap: anywhere;
+	}
+</style>

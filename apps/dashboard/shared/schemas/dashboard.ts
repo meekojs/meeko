@@ -4,8 +4,11 @@ import * as v from 'valibot'
 
 /** The three public webs of the documentation. */
 export const siteSchema = v.picklist(['site', 'ui', 'i18n'])
-/** Guide and reference pages of the site are Markdown; ui and i18n pages are `.meeko`. */
-export const kindSchema = v.picklist(['guide', 'reference', 'page'])
+/**
+ * Guide and reference pages of the site are Markdown; ui and i18n pages are `.meeko`. A `skill` is a
+ * file of the agent skill, which no web shows: the lists of the dashboard leave it out unless asked for.
+ */
+export const kindSchema = v.picklist(['guide', 'reference', 'page', 'skill'])
 /**
  * How the published revision of a Markdown source relates to Git (meeko-docs-content/diff);
  * `database` for a source that the database owns, which is never compared with Git.
@@ -40,6 +43,8 @@ export const sourceSchema = v.object({
 	importStale: v.boolean(),
 	added: v.number(),
 	removed: v.number(),
+	/** The source has a draft that the documentation agent wrote and nobody has taken over yet. */
+	agentDraft: v.boolean(),
 })
 
 export const sourceListSchema = v.array(sourceSchema)
@@ -79,7 +84,12 @@ export const siteSummarySchema = v.object({
 	lastImportedAt: v.nullable(date),
 })
 
-export const jobKindSchema = v.picklist(['import', 'publish', 'health'])
+/** What the gate of the documentation agent did with a proposal (meeko-docs-content `ProposalOutcome`). */
+export const agentActionSchema = v.picklist(['published', 'created', 'draft', 'rejected', 'unchanged'])
+/** How many proposals of a run ended in each action. */
+export const outcomeCountsSchema = v.object({ published: v.number(), created: v.number(), draft: v.number(), rejected: v.number(), unchanged: v.number() })
+
+export const jobKindSchema = v.picklist(['import', 'publish', 'health', 'agent'])
 export const jobStatusSchema = v.picklist(['running', 'succeeded', 'failed'])
 
 /**
@@ -96,9 +106,13 @@ export const jobFactsSchema = v.variant('kind', [
 		locales: v.object({ es: v.number(), en: v.number() }),
 		translation: v.object({ translated: v.number(), outdated: v.number(), missing: v.number() }),
 	}),
-	v.object({ kind: v.literal('health'), pending: v.number(), exports: v.number(), broken: v.number(), links: v.number() }),
+	v.object({ kind: v.literal('health'), pending: v.number(), exports: v.number(), reference: v.number(), broken: v.number(), links: v.number() }),
 	/** A publication that lost to another change of the active snapshot: the ids it expected and found. */
 	v.object({ kind: v.literal('conflict'), expected: v.nullable(v.number()), actual: v.nullable(v.number()) }),
+	/** A run of the documentation agent: its record in the history and what the gate did with its proposals. */
+	v.object({ kind: v.literal('agent'), runId: v.number(), dryRun: v.boolean(), counts: outcomeCountsSchema, snapshotId: v.nullable(v.number()) }),
+	/** The agent did not start because another run is going. */
+	v.object({ kind: v.literal('agentBusy') }),
 ])
 
 export const jobSchema = v.object({
@@ -130,6 +144,8 @@ export const jobsSchema = v.object({
 	/** The last import or publication: they share one slot and never run at the same time. */
 	content: v.nullable(jobSchema),
 	health: v.nullable(jobSchema),
+	/** The last run of the documentation agent, started from the dashboard: its own slot, so it never blocks an import or a publication. */
+	agent: v.nullable(jobSchema),
 })
 
 export const overviewSchema = v.object({
@@ -138,6 +154,8 @@ export const overviewSchema = v.object({
 	translations: translationCountsSchema,
 	activeSnapshot: v.nullable(snapshotSchema),
 	snapshots: v.number(),
+	/** Sources with a draft of the documentation agent waiting for a person. */
+	agentDrafts: v.number(),
 	jobs: jobsSchema,
 })
 
@@ -182,6 +200,8 @@ export const emptyInput = v.object({})
 
 export const startJobInput = v.variant('kind', [
 	v.object({ kind: v.literal('import') }),
+	/** A dry run only checks what the agent would publish: nothing is stored but its record. */
+	v.object({ kind: v.literal('agent'), dryRun: v.optional(v.boolean()) }),
 	// Who publishes is the user of the session (F5), not a field.
 	v.object({
 		kind: v.literal('publish'),
@@ -192,12 +212,15 @@ export const startJobInput = v.variant('kind', [
 
 export const pendingReferenceSchema = v.object({ group: v.string(), groupTitle: v.string(), name: v.string(), symbol: v.string(), href: v.string() })
 export const undocumentedExportSchema = v.object({ id: v.string(), specifier: v.string(), name: v.string(), kind: v.string(), kindLabel: v.string(), href: v.string(), deprecated: v.boolean() })
+export const referenceProblemSchema = v.object({ file: v.string(), message: v.string() })
 export const brokenLinkSchema = v.object({ file: v.string(), line: v.nullable(v.number()), href: v.string(), target: v.string(), reason: v.picklist(['anchor', 'file', 'page']) })
 
 export const healthReportSchema = v.object({
 	checkedAt: date,
 	pendingReferences: v.array(pendingReferenceSchema),
 	undocumentedExports: v.array(undocumentedExportSchema),
+	/** What the written pages of the reference do against the rules of the template. */
+	referenceProblems: v.array(referenceProblemSchema),
 	brokenLinks: v.array(brokenLinkSchema),
 	checked: v.object({ guides: v.number(), references: v.number(), links: v.number() }),
 })
@@ -427,7 +450,15 @@ export const translationDetailSchema = v.object({
 	translatedFrom: v.nullable(v.picklist(['import', 'working-tree', 'commit', 'base', 'revision'])),
 	/** Unified diff of the original since it was translated: what the translation must take in. */
 	originalChanges: v.string(),
+	/**
+	 * Where a new translation starts: the original with the `source-hash` of its current text, or
+	 * `null` when the page already has a translation (or no original text).
+	 */
+	draft: v.nullable(v.string()),
 })
+
+/** Creates the English translation of the original `id` in the database. */
+export const createTranslationInput = v.object({ id, markdown: markdownSchema })
 
 /** Writes the hash of the original as `source-hash` of a translation's Markdown. */
 export const stampInput = v.object({ sourceId: id, markdown: v.pipe(v.string(), v.maxLength(1_000_000)) })
@@ -440,3 +471,55 @@ export type JobFacts = v.InferOutput<typeof jobFactsSchema>
 export type TranslationEntryRow = v.InferOutput<typeof translationEntrySchema>
 export type TranslationList = v.InferOutput<typeof translationListSchema>
 export type TranslationDetailView = v.InferOutput<typeof translationDetailSchema>
+
+// The documentation agent ------------------------------------------------------------------------
+
+export const agentRunStatusSchema = v.picklist(['running', 'completed', 'failed'])
+
+export const agentUsageSchema = v.object({ inputTokens: v.number(), outputTokens: v.number(), cacheReadTokens: v.number(), cacheWriteTokens: v.number(), requests: v.number() })
+
+/** A run of the agent as the history lists it. */
+export const agentRunSchema = v.object({
+	id: v.number(),
+	/** What started it: `dashboard`, `manual`, `release`… */
+	trigger: v.string(),
+	status: agentRunStatusSchema,
+	model: v.string(),
+	startedAt: date,
+	finishedAt: v.nullable(date),
+	summary: v.nullable(v.string()),
+	error: v.nullable(v.string()),
+	usage: agentUsageSchema,
+	snapshotId: v.nullable(v.number()),
+	counts: outcomeCountsSchema,
+})
+
+export const agentListSchema = v.object({
+	/** Whether this dashboard has the key of the Claude API, so it can start a run. The key itself never leaves the server. */
+	configured: v.boolean(),
+	runs: v.array(agentRunSchema),
+})
+
+export const agentOutcomeSchema = v.object({
+	file: v.string(),
+	action: agentActionSchema,
+	problems: v.array(v.string()),
+	note: v.string(),
+	revisionId: v.nullable(v.number()),
+	sourceId: v.nullable(v.number()),
+})
+
+export const agentRunDetailSchema = v.object({
+	...agentRunSchema.entries,
+	outcomes: v.array(agentOutcomeSchema),
+	/** Ideas for a person: what the agent saw but cannot do. */
+	suggestions: v.array(v.string()),
+	/** How many code facts differ from the last completed run, or `null` without a baseline. */
+	changedFacts: v.nullable(v.number()),
+})
+
+export type AgentAction = v.InferOutput<typeof agentActionSchema>
+export type AgentOutcomeCounts = v.InferOutput<typeof outcomeCountsSchema>
+export type AgentRunRow = v.InferOutput<typeof agentRunSchema>
+export type AgentList = v.InferOutput<typeof agentListSchema>
+export type AgentRunDetail = v.InferOutput<typeof agentRunDetailSchema>

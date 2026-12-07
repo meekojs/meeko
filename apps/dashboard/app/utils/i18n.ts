@@ -59,7 +59,15 @@ export function jobSummary(i18n: I18n, job: Pick<Job, 'facts' | 'status' | 'summ
 			return facts.revisions ? i18n.t('job.summary.publishRevisions', { ...values, revisions: n(facts.revisions) }) : i18n.t('job.summary.publish', values)
 		}
 		case 'health':
-			return i18n.t('job.summary.health', { pending: n(facts.pending), exports: n(facts.exports), broken: n(facts.broken), links: n(facts.links) })
+			return i18n.t('job.summary.health', { pending: n(facts.pending), exports: n(facts.exports), reference: n(facts.reference), broken: n(facts.broken), links: n(facts.links) })
+		case 'agent': {
+			const { counts } = facts
+			const values = { id: facts.runId, published: n(counts.published), created: n(counts.created), draft: n(counts.draft), rejected: n(counts.rejected), unchanged: n(counts.unchanged), snapshot: facts.snapshotId ?? 0 }
+			if (facts.dryRun) return i18n.t('job.summary.agentDry', values)
+			return facts.snapshotId === null ? i18n.t('job.summary.agent', values) : i18n.t('job.summary.agentPublished', values)
+		}
+		case 'agentBusy':
+			return i18n.t('job.summary.agentBusy')
 		case 'conflict': {
 			const name = (id: number | null) => (id === null ? i18n.t('job.summary.none') : `#${id}`)
 			return facts.expected === facts.actual ? i18n.t('job.summary.reactivated', { from: name(facts.expected) }) : i18n.t('job.summary.conflict', { from: name(facts.expected), to: name(facts.actual) })

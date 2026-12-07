@@ -1,12 +1,12 @@
 {
 	"snapshots": {
 		"title": "Snapshots",
-		"description": "El site sirve un único snapshot activo, con la documentación en español y en inglés. Importa las fuentes del repositorio, publica uno nuevo con las revisiones publicadas o vuelve a uno anterior.",
+		"description": "El site sirve un único snapshot activo, con la documentación en español y en inglés. Actualiza el changelog y las páginas del repositorio, publica uno nuevo con las revisiones publicadas o vuelve a uno anterior.",
 		"actions": "Acciones",
 		"actionsHint": "Se ejecutan en un proceso aparte, de una en una.",
-		"import": "Importar desde Git",
+		"import": "Actualizar changelog y páginas",
 		"publish": "Publicar snapshot…",
-		"hint": "Importar actualiza sólo las fuentes que siguen siendo del repositorio (README, CHANGELOG y las páginas de UI e i18n) con sus archivos; no toca las fuentes de la base de datos ni las revisiones. Publicar renderiza toda la documentación en los dos idiomas y activa el resultado en el site.",
+		"hint": "Actualizar lee de Git el changelog del paquete y las listas de páginas .meeko de UI e i18n; no toca las guías, la referencia ni las traducciones (viven en la base de datos) ni las revisiones. Publicar renderiza toda la documentación en los dos idiomas y activa el resultado en el site.",
 		"cannotStart": "No se pudo iniciar el trabajo",
 		"conflict": "Otro cambio se publicó mientras tanto",
 		"retry": "Volver a publicar",

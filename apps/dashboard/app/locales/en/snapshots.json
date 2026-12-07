@@ -1,12 +1,12 @@
 {
 	"snapshots": {
 		"title": "Snapshots",
-		"description": "The site serves one active snapshot, with the documentation in Spanish and in English. Import the sources of the repository, publish a new one with the published revisions or go back to an earlier one.",
+		"description": "The site serves one active snapshot, with the documentation in Spanish and in English. Refresh the changelog and the pages of the repository, publish a new one with the published revisions or go back to an earlier one.",
 		"actions": "Actions",
 		"actionsHint": "They run in a separate process, one at a time.",
-		"import": "Import from Git",
+		"import": "Refresh changelog and pages",
 		"publish": "Publish snapshot…",
-		"hint": "Importing updates only the sources that are still the repository's (README, CHANGELOG and the UI and i18n pages) with their files; it does not touch the sources of the database or the revisions. Publishing renders the whole documentation in both languages and activates the result on the site.",
+		"hint": "Refreshing reads from Git the changelog of the package and the lists of .meeko pages of UI and i18n; it does not touch the guides, the reference or the translations (they live in the database) or the revisions. Publishing renders the whole documentation in both languages and activates the result on the site.",
 		"cannotStart": "The job could not start",
 		"conflict": "Another change was published meanwhile",
 		"retry": "Publish again",

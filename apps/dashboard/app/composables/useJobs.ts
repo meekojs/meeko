@@ -13,10 +13,11 @@ export interface UseJobsOptions {
 	readonly interval?: number
 }
 
-const slotOf = (kind: JobKind): keyof Jobs => (kind === 'health' ? 'health' : 'content')
+const slotOf = (kind: JobKind): keyof Jobs => (kind === 'health' ? 'health' : kind === 'agent' ? 'agent' : 'content')
+const slots: readonly (keyof Jobs)[] = ['content', 'health', 'agent']
 
 /**
- * The jobs of the dashboard, read again every second while one runs, and how to start one. The
+ * The jobs of the dashboard (the content job, the health check and the agent), read again every second while one runs, and how to start one. The
  * initial state comes from the page's server data, so the first paint already shows a running job.
  */
 export function useJobs(initial: Jobs, options: UseJobsOptions = {}) {
@@ -26,7 +27,7 @@ export function useJobs(initial: Jobs, options: UseJobsOptions = {}) {
 	let timer: ReturnType<typeof setTimeout> | undefined
 	let disposed = false
 
-	const running = (value: Jobs) => value.content?.status === 'running' || value.health?.status === 'running'
+	const running = (value: Jobs) => slots.some((slot) => value[slot]?.status === 'running')
 
 	async function refresh(): Promise<void> {
 		const before = jobs.value
@@ -34,7 +35,7 @@ export function useJobs(initial: Jobs, options: UseJobsOptions = {}) {
 			const next = await rpc.jobs.status({})
 			jobs.value = next
 			failure.value = null
-			for (const slot of ['content', 'health'] as const) {
+			for (const slot of slots) {
 				const previous = before[slot]
 				const current = next[slot]
 				if (previous?.status === 'running' && current && current.id === previous.id && current.status !== 'running') options.onFinish?.(current)

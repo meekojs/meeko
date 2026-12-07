@@ -16,7 +16,6 @@
 </script>
 
 <script lang="ts">
-	import { downloadText } from '../../utils/download'
 	import { shortHash } from '../../utils/format'
 	import { translationTones } from '../../utils/labels'
 
@@ -49,12 +48,6 @@
 				...(data.translation ? [{ label: t('translations.columns.imported'), value: format.date(data.translation.importedAt) }] : []),
 			]
 		: []
-
-	/** The original as the start of its translation, for the repository (`docs/en/…`): nothing is written here. */
-	function downloadOriginal() {
-		if (!data?.originalMarkdown || !data.file) return
-		downloadText(data.file.split('/').pop() ?? 'translation.md', data.originalMarkdown)
-	}
 </script>
 
 <template>
@@ -115,18 +108,16 @@
 				if:when="data?.status === 'missing'"
 				color="info"
 				bind:title="t('translations.detail.missingTitle')"
-				bind:description="t('translations.detail.missingText', { file: data?.file ?? '' })"
+				bind:description="t('translations.detail.missingText')"
 			>
 				<snippet name="actions">
-					<UIButton
+					<UILink
+						if:when="data?.draft"
 						size="sm"
-						variant="outline"
-						color="neutral"
-						bind:disabled="!data?.originalMarkdown"
-						on:click="downloadOriginal"
+						bind:href="localePath('/translations/' + data?.original.id + '/new')"
 					>
-						{t('translations.detail.download')}
-					</UIButton>
+						{t('translations.create.action')}
+					</UILink>
 				</snippet>
 			</UIAlert>
 
