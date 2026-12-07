@@ -57,11 +57,12 @@ Los comandos `build`, `check`, `tooling:build` y los builds/servidores de las ap
 La caché local vive en `.turbo/`; CI la conserva entre ejecuciones. Los comandos directos con
 `pnpm -F <paquete>` siguen disponibles cuando se quiere trabajar sólo dentro de un paquete.
 
-`pnpm dev` ejecuta los cuatro sitios en paralelo con `turbo watch`: framework en
+`pnpm dev` ejecuta los cuatro sitios en paralelo con Turbo: framework en
 `http://127.0.0.1:4173`, UI en `http://127.0.0.1:4174`, i18n en `http://127.0.0.1:4175` y dashboard en
-`http://127.0.0.1:4310`. Prepara sus dependencias y, cuando cambia el código de un paquete del
-workspace, Turbo actualiza sus builds. En `apps/ui`, Meeko lee los componentes fuente y aplica HMR
-mientras el servidor sigue activo. Usa `dev:site`, `dev:ui`, `dev:i18n` o `dev:dashboard` para
+`http://127.0.0.1:4310`. Construye sus dependencias una vez, al arrancar; no las reconstruye en cada
+guardado. Meeko lee el código fuente de los componentes y módulos del workspace (`packages/ui`,
+`packages/docs`) y aplica HMR mientras el servidor sigue activo. Un cambio en un paquete que se
+consume compilado, como el núcleo, necesita `pnpm build:packages` y reiniciar el servidor. Usa `dev:site`, `dev:ui`, `dev:i18n` o `dev:dashboard` para
 iniciar una sola aplicación.
 
 Con [portless](https://portless.sh) en marcha, esos mismos sitios también responden por nombre, sin
