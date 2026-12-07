@@ -1,0 +1,92 @@
+// Runs the documentation agent once: it reads the code and the documents of the database, proposes
+// edits through the Claude API, and the gate publishes what passes its checks and keeps the rest as
+// drafts. Needs DATABASE_URL and ANTHROPIC_API_KEY (DOCS_AGENT_MODEL picks another model).
+//
+//   pnpm -F meeko-site run docs:agent [--dry-run] [--no-publish] [--trigger <name>] [--if-configured]
+//
+// --dry-run only reports what the gate would decide; --no-publish stores the revisions without
+// rendering a snapshot; --if-configured exits 0 without a key, so a release step can always call it.
+import { withContent } from './content.mjs'
+
+/** Text for the terminal without control characters: the summary, suggestions and problems quote model text. */
+const clean = (text) => String(text).replace(/[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/g, '')
+
+const usage = 'Usage: docs:agent [--dry-run] [--no-publish] [--trigger <name>] [--if-configured]'
+
+/** The flags of the command line, or `null` after printing why they are wrong. */
+function parseArguments(args) {
+	const options = { dryRun: false, publish: true, trigger: 'manual', ifConfigured: false }
+	for (let index = 0; index < args.length; index++) {
+		const arg = args[index]
+		if (arg === '--dry-run') options.dryRun = true
+		else if (arg === '--no-publish') options.publish = false
+		else if (arg === '--if-configured') options.ifConfigured = true
+		else if (arg === '--trigger' && args[index + 1]) options.trigger = args[++index]
+		else {
+			console.error(`Unknown argument: ${arg}\n${usage}`)
+			return null
+		}
+	}
+	return options
+}
+
+const options = parseArguments(process.argv.slice(2))
+if (!options) {
+	process.exitCode = 1
+} else {
+	await withContent(async (load) => {
+		// After withContent, which loads apps/meeko/.env when the environment has no DATABASE_URL.
+		const { apiKeyVariable } = await load('meeko-docs-content/agent/client')
+		if (!process.env[apiKeyVariable]?.trim()) {
+			if (options.ifConfigured) console.log(`${apiKeyVariable} is not set: the documentation agent is skipped.`)
+			else {
+				console.error(`${apiKeyVariable} is not set: the documentation agent needs a key of the Claude API.`)
+				process.exitCode = 1
+			}
+			return
+		}
+		const { runDocsAgent } = await load('meeko-docs-content/agent/run')
+		try {
+			const result = await runDocsAgent({ trigger: options.trigger, dryRun: options.dryRun, publish: options.publish, onEvent: report })
+			summarize(result)
+		} catch (error) {
+			if (error?.name === 'AgentRunBusyError') {
+				console.log('Another run of the documentation agent is in progress; nothing to do.')
+				return
+			}
+			console.error(`The documentation agent failed: ${clean(error instanceof Error ? error.message : String(error))}`)
+			process.exitCode = 1
+		}
+	})
+}
+
+/** Prints the progress of the run: never the text of a document or of the model. */
+function report(event) {
+	if (event.type === 'start') {
+		const facts = event.changedFacts === null ? 'no baseline of code facts yet' : `${event.changedFacts} code facts changed since the last completed run`
+		console.log(`Run ${event.runId} with ${event.model}: ${facts}`)
+	} else if (event.type === 'tool') {
+		console.log(`  turn ${event.turn}: ${event.name}${event.files.length ? ` ${event.files.join(', ')}` : ''}${event.error ? ' (error)' : ''}`)
+	} else if (event.type === 'limit') {
+		console.log(`  limit of ${event.reason} reached: asking the agent to finish`)
+	} else if (event.type === 'gate') {
+		console.log(`${event.dryRun ? 'Checking' : 'Applying'} ${event.proposals} proposals`)
+	} else if (event.type === 'published') {
+		console.log(`Published snapshot ${event.snapshotId}`)
+	}
+}
+
+/** Prints what the run did with each proposal, its cost and its summary. */
+function summarize(result) {
+	const problems = (list) => list.map((problem) => `\n      - ${clean(problem)}`).join('')
+	if (result.dryRun) {
+		for (const check of result.checks) console.log(`  ${clean(check.file)}: ${check.unchanged ? 'unchanged' : check.problems.length ? `would be a draft${problems(check.problems)}` : 'would pass'}`)
+	} else {
+		for (const outcome of result.outcomes) console.log(`  ${clean(outcome.file)}: ${outcome.action}${problems(outcome.problems)}`)
+	}
+	const { usage } = result
+	console.log(`Tokens: ${usage.inputTokens} input, ${usage.cacheReadTokens} read from cache, ${usage.cacheWriteTokens} written to cache, ${usage.outputTokens} output, in ${usage.requests} requests (${result.turns} turns, ended by ${result.stoppedBy})`)
+	console.log(result.snapshotId === null ? 'No snapshot published.' : `Snapshot ${result.snapshotId} published.`)
+	console.log(`\nSummary: ${clean(result.summary)}`)
+	if (result.suggestions.length) console.log(`Suggestions for a person:\n${result.suggestions.map((item) => `  - ${clean(item)}`).join('\n')}`)
+}

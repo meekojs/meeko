@@ -8,7 +8,7 @@
 		"check": "pnpm -F meeko-docs-content run check && meeko check .",
 		"db:migrate": "node scripts/migrate-docs.mjs",
 		"dev": "node scripts/assets.mjs && meeko dev .",
-		"docs:adopt": "node scripts/adopt-docs.mjs",
+		"docs:agent": "node scripts/agent-docs.mjs",
 		"docs:import": "node scripts/import-docs.mjs",
 		"docs:sync": "node scripts/sync-docs.mjs",
 		"lint": "eslint .",
