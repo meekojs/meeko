@@ -35,8 +35,12 @@ WORKDIR /repo
 COPY package.json ./
 RUN corepack enable && corepack prepare --activate && pnpm --version
 COPY . .
+# `permissions.tsdown.skills` de pnpm-workspace.yaml enlaza la skill de tsdown en .claude/skills, y
+# pnpm install falla sin esa carpeta (ERR_PNPM_NO_AGENT_SKILLS_DIR). El .dockerignore deja fuera
+# .claude, así que se crea vacía.
 RUN --mount=type=cache,id=meekojs-pnpm-store,target=/pnpm/store \
-	pnpm install --frozen-lockfile --store-dir /pnpm/store
+	mkdir -p .claude/skills \
+	&& pnpm install --frozen-lockfile --store-dir /pnpm/store
 # El núcleo, UI, i18n, icon y la base documental, en orden topológico. Cada módulo que carga una app
 # debe estar aquí: `meeko build` lo lee de su dist (scripts/deploy-dockerfile.test.mjs lo comprueba).
 RUN pnpm -r --filter @meekojs/meeko --filter @meekojs/ui --filter @meekojs/i18n --filter @meekojs/icon --filter meeko-docs run build
