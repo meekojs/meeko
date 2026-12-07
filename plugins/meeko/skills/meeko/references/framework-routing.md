@@ -1,6 +1,6 @@
 # Meeko Framework: routing, data, layouts, middleware
 
-Meeko 1.14 application mode (`@meekojs/meeko/framework`). Pages are `.meeko` files under `app/pages`; the
+Meeko 1.15 application mode (`@meekojs/meeko/framework`). Pages are `.meeko` files under `app/pages`; the
 server renders them (SSR by default), the browser hydrates, and later navigations are client-side using
 the same route manifest. Component syntax (`signal`, `bind:`, `on:`, `if:when`, `each:of`, `model`) is
 covered elsewhere; this file covers the app layer.
@@ -139,6 +139,7 @@ cannot hold top-level code; a page with both a `<script server>` route and a sid
 | ------------------ | --------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | `params`, `search` | Standard Schema                                                 | Validated per request; failure → `400` (`INVALID_PARAMS`/`INVALID_SEARCH`). |
 | `render`           | `'ssr'` (default) \| `'stream'` \| `'prerender'` \| `'client'`  | **String literal** (read without executing the file).                       |
+| `earlyHead`        | `true` (since 1.15)                                             | Only with `render: 'stream'`, not with `cache`; see "Render modes".         |
 | `prerenderEntries` | `Record<string,string>[]` or `async () => [...]`                | Required for dynamic routes with `'prerender'`; error with `'client'`.      |
 | `load`             | `(ctx) => data \| Response \| Promise<…>`                       | Not with top-level code.                                                    |
 | `head`             | `(ctx & { data }) => { title?, description?, meta?, link?, … }` | Not together with `export const head` (`MEEK072`).                          |
@@ -181,6 +182,13 @@ Route options are evaluated once per module and **cannot read variables declared
 - `Deferred<T>` is not a signal: read `x.status`, `x.value` (maybe `undefined`), `x.error` (`{ code, status }`)
   directly. Default timeout 10 s → `DEFERRED_TIMEOUT`/504. With `ssr`/`prerender`, `defer` is awaited
   server-side (no speedup). Redirects, cookies, `<title>` must depend only on critical data.
+- `earlyHead: true` (since 1.15, `render: 'stream'` only): the doctype, `<html>`, stylesheets and module preloads are
+  sent **before** the loader runs, so the browser fetches CSS/JS in parallel; `<title>` and the managed head follow
+  the loader. Status is already `200`, so the loader and top-level code cannot write cookies/headers
+  (`RESPONSE_LOCKED`) or touch the session (`SESSION_LOCKED`; do it in route middleware). A later `redirect()`
+  becomes `<meta http-equiv="refresh">` (relative, `http:`, `https:` only) and `notFound()`/errors complete the
+  document with the error page, both `noindex` and still status 200. `definePage` throws a `TypeError` with another
+  `render` or with `cache`; a `'client'` page types it as `never`.
 
 ```html
 <!-- render: 'client' - the "server" block is PUBLIC and bundled for the browser -->
@@ -196,7 +204,11 @@ Route options are evaluated once per module and **cannot read variables declared
 `client` pages: no top-level code (`MEEK074`), no server auto-imports or `server/` imports, no `cache`,
 `sitemapEntries`, `prerenderEntries` or named server middleware. Fetch via `api.*`/`rpc.*`/`useApi`/
 `useRpcQuery`; each endpoint must enforce its own auth. Changing a route's `render` requires restarting
-`meeko dev` / rebuilding.
+`meeko dev` / rebuilding. Since 1.15 the `static` adapter serves them: the build writes one shell per route
+(`app.meeko` + layouts around an empty outlet) and, with `headerFiles`, rewrite rules for dynamic routes
+(`_redirects`, `_meeko/fallback.conf`). Route middleware, `load`, `head` and `params`/`search` validation run in
+the browser on first load. Pages needing a server (`ssr`/`stream`, API, RPC, Socket, `server/middleware`) fail the
+static build with `MEEK143`.
 
 ## Errors
 
@@ -244,8 +256,24 @@ files (outer → inner) → page. Shared layouts stay mounted across navigations
 </template>
 ```
 
-- Select: `definePage({ layout: 'dashboard' })`, inherited from `+group.ts`, else `default`.
+- Select: `definePage({ layout: 'dashboard' })`, inherited from `+group.ts`, claimed by a layout's `defineLayout` (since 1.15), else `default`.
   `layout: false` removes the named layout but keeps `app/app.meeko` and `+layout.meeko` files.
+- **Claim pages from the layout (since 1.15):** `defineLayout({ pages: [...] })` at top level of a named layout's
+  `<script lang="ts">` (auto-imported macro, removed at compile time). Patterns match the page path under `app/pages`
+  without `.meeko` (`(dashboard)/reports/index`): `*` within a segment, `**` any number of segments (also none),
+  `!` excludes.
+  ```html
+  <!-- app/layouts/dashboard.meeko -->
+  <script lang="ts">
+    defineLayout({ pages: ['(dashboard)/**', 'settings/**', '!settings/public'] })
+    const props = defineProps<{ title?: string }>()
+  </script>
+  ```
+  Precedence: page `layout` > `+group.ts` > claiming layout > `default`. The claiming layout replaces `default` as the
+  start of the `+group.ts` cascade (group `layoutProps` merge onto it; `layout: false` removes it). Must be a
+  literal statement of its own, only option `pages`, once per file. Two layouts claiming one page, or any
+  non-literal, stop discovery; outside a named layout (or in `default`) = `MEEK144`; a pattern matching no page =
+  `meeko check` warning `MEEK145`. A layer's layouts claim only that layer's pages; `meeko.addLayout` layouts claim none.
 - Subfolder names: `app/layouts/admin/panel.meeko` → `'admin/panel'`. Files like `_parts.meeko` are not layouts.
 - `app/layouts/default.meeko` and `app/pages/+layout.meeko` together = error.
 - `<MeekoOutlet />` only in `app/app.meeko` and layouts, no attributes/children (`MEEK104`).
@@ -326,6 +354,10 @@ export default defineRouteMiddleware(({ url, match, phase, request, signal }) =>
   `context`, `session`, `match`.
 - Named server middleware on a `render: 'client'` or `'prerender'` page = discovery error.
 - Wrong definer for the file kind (`defineRouteMiddleware` in `*.server.ts` or vice versa) = error.
+- Layers (since 1.15): each layer's `app/middleware` (incl. `*.server.ts`) and `server/middleware` are discovered with
+  the same rules. Globals run layers first (source order), project last; a named middleware resolves project first,
+  then the first layer (a project one replaces a layer's of the same name). These folders were ignored in layers
+  before: helpers there now run, so move them to `app/utils` / `server/utils`.
 - Route middleware never protects `server/api` or RPC: those need their own `auth`/checks.
   HTTP middleware wrapping everything is `server/middleware/*` with `defineServerMiddleware`.
 
