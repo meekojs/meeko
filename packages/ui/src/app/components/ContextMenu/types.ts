@@ -42,11 +42,12 @@ export interface ContextMenuExposed {
 /**
  * Props de `<UIContextMenu>`, un menú contextual: la lista de `<UIMenu>` (los mismos `items`, grupos, separadores,
  * atajos, `role="menu"` y teclado) que se abre sobre una zona con el clic derecho (el evento `contextmenu`) o con la
- * tecla Menú o `Mayús+F10` y aparece en el puntero (o, con el teclado, en el elemento enfocado), en la capa superior,
+ * tecla Menú o `Mayús+F10`, o, en una pantalla táctil, con un toque largo de 0,5 s sin mover el dedo (como el de Android, también donde el
+ * navegador no emite `contextmenu`), y aparece en el puntero (o, con el teclado, en el elemento enfocado), en la capa superior,
  * recolocada si no cabe. Las flechas recorren los ítems, una letra salta al que empieza por ella, `Esc` cierra y
  * devuelve el foco a donde estaba, y elegir un ítem lo cierra. Un clic derecho en un campo de texto de la zona
  * conserva el menú del navegador. Es un atajo: la zona debe seguir siendo usable sin el menú, y cada acción tiene que
- * existir también en otro sitio, porque un toque largo no lo abre en todos los navegadores. Con el modelo (por
+ * existir también en otro sitio, porque el toque largo se confunde con el desplazamiento y no es descubrible. Con el modelo (por
  * defecto, la apertura) se abre y se cierra desde fuera. `ui` añade clases a sus slots: `base` (la zona), `anchor` y
  * `menu` (la lista).
  *

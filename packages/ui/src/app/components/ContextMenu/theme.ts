@@ -18,8 +18,11 @@ import { defineTheme } from '../../utils/theme'
  */
 export const contextMenuTheme = defineTheme({
 	slots: {
-		/** The zone: a box that wraps what the menu is for; `display: block` and nothing else. */
-		base: 'block',
+		/**
+		 * The zone: a box that wraps what the menu is for. While a finger waits to be a long press (`data-pressing`), the
+		 * text under it is not selected and iOS does not offer its callout: the menu is the answer to that press.
+		 */
+		base: 'block data-pressing:[-webkit-touch-callout:none] data-pressing:select-none',
 		/** The point of the pointer, a box without size that the script moves with CSSOM: the list opens on it. */
 		anchor: 'pointer-events-none fixed size-0',
 		/**
