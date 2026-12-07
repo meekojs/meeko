@@ -1,9 +1,11 @@
 <script lang="ts">
+	import { computed } from '@meekojs/meeko'
+
 	import type { UISkeletonProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
 	import { uiMessages } from '../../utils/messages'
-	import { skeletonTheme, skeletonWidths } from './theme'
+	import { skeletonShapes, skeletonTheme, skeletonWidths } from './theme'
 
 	const props = defineProps<UISkeletonProps>()
 
@@ -11,20 +13,24 @@
 
 	const text = uiMessages().feedback
 	const classes = skeletonTheme()
+	/** The one block of a circle or a rectangle; `text` is the bars. */
+	const block = computed(() => (props.shape === 'circle' || props.shape === 'rect' ? skeletonShapes[props.shape] : undefined))
+	const lines = computed(() => Array.from({ length: block.value ? 1 : Math.max(0, Math.min(100, Math.floor(props.lines ?? 3))) }, (_, index) => index))
 </script>
 
 <template>
 	<div
-		role="status"
-		bind:aria-label="props.label ?? text.loading"
+		bind:role="props.decorative ? undefined : 'status'"
+		bind:aria-label="props.decorative ? undefined : (props.label ?? text.loading)"
+		bind:aria-hidden="props.decorative ? 'true' : undefined"
 		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
 	>
 		<span
-			each:of="Array.from({ length: Math.max(0, Math.min(100, Math.floor(props.lines ?? 3))) }, (_, index) => index)"
+			each:of="lines.value"
 			each:as="line"
 			each:key="line"
 			aria-hidden="true"
-			bind:class="classes.line({ class: [skeletonWidths[props.widths?.[line] ?? 'full'], theme.ui.line] })"
+			bind:class="classes.line({ class: [block.value ?? skeletonWidths[props.widths?.[line] ?? 'full'], theme.ui.line] })"
 		/>
 	</div>
 </template>

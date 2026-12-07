@@ -307,6 +307,8 @@
 	--ui-skeleton-width-long: 80%;
 	--ui-skeleton-width-short: 50%;
 	--ui-skeleton-duration: 1.5s;
+	--ui-skeleton-circle-size: var(--ui-avatar-size-lg);
+	--ui-skeleton-rect-height: 6rem;
 	--ui-kbd-min-width: 1.5em;
 	--ui-spinner-size-sm: var(--ui-icon-size-sm);
 	--ui-spinner-size-md: var(--ui-icon-size);
