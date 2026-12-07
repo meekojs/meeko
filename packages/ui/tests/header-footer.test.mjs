@@ -88,3 +88,15 @@ test('UIFooter passes its attributes, takes a gutter and gives a class to the le
 	const spread = await render(context, '<UIFooter bind:groups="groups" bind:ui="{ legalText: \'flex flex-1 justify-between\' }"><snippet name="legal"><span>© 2026</span></snippet></UIFooter>')
 	assert.match(spread, /<div class="flex flex-1 justify-between"><span>© 2026<\/span><\/div>/)
 })
+
+test('UIFooter gives each of its navigations a name of its own, and the row of items keeps `label` when there are no columns', { timeout: 30_000 }, async (context) => {
+	const names = (html) => tags(html, /^<nav/).map((value) => attribute(value, 'aria-label'))
+	// [template, aria-label of each <nav>]
+	const cases = [
+		['<UIFooter bind:groups="groups" bind:items="items" />', ['Enlaces del pie', 'Enlaces legales']],
+		['<UIFooter bind:groups="groups" bind:items="items" label="Mapa" legalLabel="Aviso" />', ['Mapa', 'Aviso']],
+		['<UIFooter bind:items="items" label="Mapa" />', ['Mapa']],
+		['<UIFooter bind:items="items" />', ['Enlaces del pie']],
+	]
+	for (const [template, expected] of cases) assert.deepEqual(names(await render(context, template)), expected, template)
+})

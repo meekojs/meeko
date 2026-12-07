@@ -2,13 +2,15 @@
 	// <UINavigationTree>: a group folds with a native <details>. With a list long enough to scroll, the
 	// current link is brought into the view of its panel, without moving the document.
 	import { effect } from '@meekojs/meeko'
+	import { useRoute } from '@meekojs/meeko/framework'
 
+	import type { ActiveCheck } from '../../utils/navigation'
 	import type { UINavigationTreeGroup, UINavigationTreeItem, UINavigationTreeProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
 	import { icons } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
-	import { isCurrentLink, linkTarget, revealInScroller, scrollingAncestor } from '../../utils/navigation'
+	import { isCurrentItem, itemKey, linkTarget, revealInScroller, scrollingAncestor } from '../../utils/navigation'
 	import { badgeTheme } from '../Badge/theme'
 	import * as Icon from '../internal/Icon.meeko'
 	import * as ItemLink from '../internal/ItemLink.meeko'
@@ -23,7 +25,10 @@
 	const text = uiMessages().navigationTree
 	const root = useElementRef('root')
 
-	const isCurrent = (item: UINavigationTreeItem): boolean => isCurrentLink(item, props.current)
+	// The active route marks the links with `to`, so it also decides which group starts open (see `isCurrentItem`).
+	const route = useRoute() as unknown as { readonly isActive?: ActiveCheck }
+
+	const isCurrent = (item: UINavigationTreeItem): boolean => isCurrentItem(item, props.current, route)
 	const folds = (group: UINavigationTreeGroup): boolean => props.collapsible && group.title !== undefined
 	const startsOpen = (group: UINavigationTreeGroup): boolean => group.open !== false || group.items.some(isCurrent)
 	const groupKey = (group: UINavigationTreeGroup, index: number): string => group.title ?? String(index)
@@ -87,7 +92,8 @@
 				<li
 					each:of="group.items"
 					each:as="item"
-					each:key="item.label"
+					each:index="itemIndex"
+					each:key="itemKey(item, itemIndex)"
 				>
 					<ItemLink
 						bind:class="classes.link({ class: theme.ui.link })"

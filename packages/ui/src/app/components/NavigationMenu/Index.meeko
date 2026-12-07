@@ -13,7 +13,7 @@
 	import { uiTheme } from '../../utils/defaults'
 	import { icons } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
-	import { isCurrentLink, linkTarget } from '../../utils/navigation'
+	import { isCurrentLink, itemKey, linkTarget } from '../../utils/navigation'
 	import { mountNavigationMenu, navigationMenuView } from '../../utils/navigation-menu'
 	import * as Icon from '../internal/Icon.meeko'
 	import * as ItemLink from '../internal/ItemLink.meeko'
@@ -105,7 +105,8 @@
 						><li
 							each:of="view.panel?.items ?? []"
 							each:as="entry"
-							each:key="entry.label"
+							each:index="itemIndex"
+							each:key="itemKey(entry, itemIndex)"
 							bind:class="row.base({ class: [itemLinked, classes.entry({ class: theme.ui.entry })] })"
 							><div
 								if:when="entry.icon"

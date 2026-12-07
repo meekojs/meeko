@@ -4,6 +4,7 @@ import test from 'node:test'
 import { builtinMessages } from '../dist/app/utils/messages.js'
 import { clampPage, paginationCount, paginationItems } from '../dist/app/utils/pagination.js'
 import { validateOptions } from '../dist/options.js'
+import { renderGroup } from './helpers/group-render.mjs'
 
 test('paginationItems shows every page while they fit, and keeps one length after that', () => {
 	assert.deepEqual(paginationItems(1, 1), [1])
@@ -52,4 +53,20 @@ test('the texts of the numbered mode come in Spanish and English and ui.messages
 	assert.equal(builtinMessages.es.pagination.range, '{from}–{to} de {total}')
 	assert.equal(builtinMessages.es.pagination.page, 'Página {page}')
 	assert.doesNotThrow(() => validateOptions({ messages: { fr: { pagination: { previous: 'Page précédente', page: 'Page {page}' } } } }))
+})
+
+test('a pagination or a breadcrumb with nothing to show renders no landmark, and one with a count or items keeps it', { timeout: 30_000 }, async (context) => {
+	const render = (template) => renderGroup(context, ['Pagination', 'Breadcrumb', 'ItemLink'], template, { script: 'const crumbs = [{ label: "Inicio", href: "/" }, { label: "Guía" }]' })
+	// [template, has a <nav>]
+	const cases = [
+		['<UIPagination bind:pageCount="1" />', false],
+		['<UIPagination bind:pageCount="0" />', false],
+		['<UIPagination />', false],
+		['<UIPagination bind:pageCount="1" bind:total="3" bind:pageSize="5" />', true],
+		['<UIPagination bind:pageCount="3" />', true],
+		['<UIPagination bind:shown="2" bind:total="5" />', true],
+		['<UIBreadcrumb bind:items="[]" />', false],
+		['<UIBreadcrumb bind:items="crumbs" />', true],
+	]
+	for (const [template, expected] of cases) assert.equal((await render(template)).includes('<nav'), expected, template)
 })

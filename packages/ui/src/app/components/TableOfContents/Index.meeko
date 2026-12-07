@@ -12,6 +12,9 @@
 	import * as Icon from '../internal/Icon.meeko'
 	import { tableOfContentsLinkTheme, tableOfContentsTheme, tableOfContentsTracking } from './theme'
 
+	/** How long the window height must stay put before the band of the headings follows it. */
+	const tableOfContentsResizeDelay = 150
+
 	const props = defineProps<UITableOfContentsProps>({ layout: 'aside' })
 
 	const theme = uiTheme('tableOfContents', () => props)
@@ -37,12 +40,24 @@
 		if (followsLink(event)) panel.value?.removeAttribute('open')
 	}
 
+	/** The page is scrolled to its end (and there is more page than window): the last heading may be too short to ever reach the line. */
+	const atPageEnd = (): boolean => {
+		const root = document.documentElement
+		return root.scrollHeight > window.innerHeight + 1 && Math.ceil(window.scrollY + window.innerHeight) >= root.scrollHeight - 1
+	}
+
 	onMounted(() => {
 		let stop: (() => void) | undefined
+		let timer: ReturnType<typeof setTimeout> | undefined
+		// The mobile address bar fires `resize` while the reader scrolls: the band changes with the height of the window, and
+		// only once it has settled, not at every event (nor at one that changed only the width).
 		const measure = (): void => {
-			viewportHeight.value = window.innerHeight
+			clearTimeout(timer)
+			timer = setTimeout(() => {
+				if (window.innerHeight !== viewportHeight.value) viewportHeight.value = window.innerHeight
+			}, tableOfContentsResizeDelay)
 		}
-		measure()
+		viewportHeight.value = window.innerHeight
 		window.addEventListener('resize', measure, { passive: true })
 		const stopEffect = effect(() => {
 			stop?.()
@@ -50,6 +65,9 @@
 			if (props.active !== undefined) return
 			const ids = props.entries.map((entry) => entry.id)
 			const passed = new Set<string>()
+			const update = (): void => {
+				spied.value = (atPageEnd() ? ids[ids.length - 1] : undefined) ?? [...ids].reverse().find((id) => passed.has(id)) ?? ids[0]
+			}
 			// A band from far above the page to the line where an anchor leaves a heading, as the platform
 			// does: a heading enters it when it reaches that line, however fast the reader scrolls.
 			const line = (Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingBlockStart) || 0) + 1
@@ -59,23 +77,40 @@
 						if (change.isIntersecting) passed.add(change.target.id)
 						else passed.delete(change.target.id)
 					}
-					spied.value = [...ids].reverse().find((id) => passed.has(id)) ?? ids[0]
+					update()
 				},
 				{ rootMargin: `100000% 0% ${line - viewportHeight.value}px 0%` },
 			)
+			// Reaching the end of the page crosses no heading: the scroll itself says so, once for each time it is reached or left.
+			let end = false
+			let scrolled = 0
+			const onScroll = (): void => {
+				if (scrolled) return
+				scrolled = requestAnimationFrame(() => {
+					scrolled = 0
+					if (atPageEnd() === end) return
+					end = !end
+					update()
+				})
+			}
+			window.addEventListener('scroll', onScroll, { passive: true })
 			// The headings of a new page render after the entries change.
 			const frame = requestAnimationFrame(() => {
 				for (const id of ids) {
 					const heading = document.getElementById(id)
 					if (heading) observer.observe(heading)
 				}
+				onScroll()
 			})
 			stop = () => {
 				cancelAnimationFrame(frame)
+				cancelAnimationFrame(scrolled)
+				window.removeEventListener('scroll', onScroll)
 				observer.disconnect()
 			}
 		})
 		return () => {
+			clearTimeout(timer)
 			window.removeEventListener('resize', measure)
 			stop?.()
 			stopEffect()

@@ -327,6 +327,41 @@ test('the navigation components work in a browser, with and without JavaScript',
 		await narrow.page.close()
 	})
 
+	await t.test('UITableOfContents: the last section is active at the end of the page, and a resize does not rebuild the observer each time', async () => {
+		const page = await context.newPage()
+		await page.addInitScript(() => {
+			const Original = globalThis.IntersectionObserver
+			globalThis.__observers = 0
+			globalThis.IntersectionObserver = class extends Original {
+				constructor(...args) {
+					super(...args)
+					globalThis.__observers++
+				}
+			}
+		})
+		await page.goto(origin + '/short-last', { waitUntil: 'networkidle' })
+		const toc = page.getByRole('navigation', { name: 'En esta página' })
+		const current = () => toc.locator('a[aria-current="location"]').innerText()
+		const observers = () => page.evaluate(() => globalThis.__observers)
+		await until(async () => (await toc.locator('a[aria-current="location"]').count()) === 1, 'no active entry')
+		assert.equal(await current(), 'Alfa')
+		// The last heading is short: it never crosses the line, but the page ends.
+		await page.evaluate(() => globalThis.scrollTo(0, globalThis.document.documentElement.scrollHeight))
+		await until(async () => (await current()) === 'Gamma', 'the last section did not become active at the end')
+		await page.evaluate(() => globalThis.document.getElementById('beta').scrollIntoView())
+		await until(async () => (await current()) === 'Beta', 'it did not leave the last section')
+		// A click on the entry of the last section.
+		await toc.locator('a', { hasText: 'Gamma' }).click()
+		await until(async () => (await current()) === 'Gamma', 'a click on the last section did not mark it')
+		// Resizes that keep the height do not rebuild it; one that changes it does, once.
+		const before = await observers()
+		for (const width of [1200, 1100, 1000]) await page.setViewportSize({ width, height: 900 })
+		await page.setViewportSize({ width: 1000, height: 700 })
+		await until(async () => (await observers()) > before, 'a new height did not rebuild the observer')
+		assert.equal(await observers(), before + 1)
+		await page.close()
+	})
+
 	await t.test('UIPagination: loads more, announces busy, keeps the focus and ignores clicks', async () => {
 		const { page, errors } = await open()
 		const pagination = page.getByRole('navigation', { name: 'Paginación' }).first()
@@ -357,6 +392,7 @@ test('the navigation components work in a browser, with and without JavaScript',
 		const pager = page.getByRole('navigation', { name: 'Páginas', exact: true })
 		const status = pager.getByRole('status')
 		const current = () => pager.locator('[aria-current="page"]').getAttribute('aria-label')
+		const focused = () => page.evaluate(() => globalThis.document.activeElement?.getAttribute('aria-label'))
 		assert.equal(await status.innerText(), '11–15 de 57')
 		assert.equal(await current(), 'Página 3')
 		await pager.getByRole('button', { name: 'Página siguiente' }).click()
@@ -375,15 +411,34 @@ test('the navigation components work in a browser, with and without JavaScript',
 		assert.equal(await page.locator('#page-state').innerText(), '12:3')
 		assert.equal(await pager.getByRole('button', { name: 'Página siguiente' }).isDisabled(), true)
 		assert.equal(await pager.getByRole('button', { name: 'Última página' }).isDisabled(), true)
+		// «Last» disabled itself under the keyboard: the focus went to the page it reached, not to the body.
+		assert.equal(await focused(), 'Página 12')
 		await pager.getByRole('button', { name: 'Página 11' }).click()
 		assert.equal(await page.locator('#page-state').innerText(), '11:4')
 		// The current page does not emit again.
 		await pager.getByRole('button', { name: 'Página 11' }).click()
 		assert.equal(await page.locator('#page-state').innerText(), '11:4')
+		// «Next» disables at the end: the focus goes to «previous».
+		await pager.getByRole('button', { name: 'Página siguiente' }).focus()
+		await page.keyboard.press('Enter')
+		assert.equal(await page.locator('#page-state').innerText(), '12:5')
+		assert.equal(await focused(), 'Página anterior')
 		await pager.getByRole('button', { name: 'Primera página' }).click()
-		assert.equal(await page.locator('#page-state').innerText(), '1:5')
+		assert.equal(await page.locator('#page-state').innerText(), '1:6')
 		assert.equal(await pager.getByRole('button', { name: 'Página anterior' }).isDisabled(), true)
+		// «Previous» disables at the start: the focus goes to «next».
+		await pager.getByRole('button', { name: 'Página 2' }).click()
+		await pager.getByRole('button', { name: 'Página anterior' }).focus()
+		await page.keyboard.press('Enter')
+		assert.equal(await page.locator('#page-state').innerText(), '1:8')
+		assert.equal(await focused(), 'Página siguiente')
 		assert.equal(await status.innerText(), '1–5 de 57')
+		// A total that shrinks takes the model with it: the consumer never queries a page that does not exist.
+		const shrinking = page.getByRole('navigation', { name: 'Páginas que se encogen' })
+		assert.equal(await page.locator('#shrink-state').innerText(), '7')
+		await page.locator('#shrink').click()
+		await until(async () => (await page.locator('#shrink-state').innerText()) === '2', 'the model stayed past the last page')
+		assert.equal(await shrinking.locator('[aria-current="page"]').getAttribute('aria-label'), 'Página 2')
 		// Links: a real navigation with the page in the search.
 		const links = page.getByRole('navigation', { name: 'Páginas con enlaces' })
 		await links.getByRole('link', { name: 'Página siguiente' }).click()
@@ -478,6 +533,12 @@ test('the navigation components work in a browser, with and without JavaScript',
 		await github.evaluate((element) => element.addEventListener('click', (event) => event.preventDefault()))
 		await github.click()
 		assert.equal(await menu.evaluate((element) => element.matches(':popover-open')), false)
+		// The window grows past the breakpoint: the menu button is gone, so the menu does not stay open.
+		await page.locator('header button[popovertarget]').click()
+		await menu.locator('a', { hasText: 'Acerca de' }).waitFor()
+		await page.setViewportSize({ width: 1440, height: 900 })
+		await until(async () => !(await menu.evaluate((element) => element.matches(':popover-open'))), 'the menu stayed open on a wide window')
+		await page.setViewportSize({ width: 390, height: 844 })
 		await page.locator('header button[popovertarget]').click()
 		await menu.locator('a', { hasText: 'Acerca de' }).click()
 		await page.locator('#about').waitFor()

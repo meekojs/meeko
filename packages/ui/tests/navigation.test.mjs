@@ -8,7 +8,7 @@ import { promisify } from 'node:util'
 
 import { discoverComponents } from '../../meeko/dist/autoimports/registry.js'
 import { builtinMessages, fillMessage, resolveUIMessages } from '../dist/app/utils/messages.js'
-import { isCurrentLink } from '../dist/app/utils/navigation.js'
+import { isCurrentItem, isCurrentLink, itemKey } from '../dist/app/utils/navigation.js'
 import { validateOptions } from '../dist/options.js'
 import { cli, createNavigationApp } from './helpers/navigation-app.mjs'
 
@@ -394,6 +394,58 @@ test('a link is current by its own flag, its href, its route or an alias', () =>
 	assert.equal(isCurrentLink({ href: '/b' }, undefined), false)
 	assert.equal(isCurrentLink({ href: '/a', current: false }, '/a'), false)
 	assert.equal(isCurrentLink({ href: '/b', current: true }, '/a'), true)
+})
+
+test('a link is current whatever the trailing slash, the hash or the query of the page', () => {
+	// [link, current, expected]
+	const cases = [
+		[{ href: '/docs/' }, '/docs', true],
+		[{ href: '/docs' }, '/docs/', true],
+		[{ to: '/docs' }, '/docs?tab=a#intro', true],
+		[{ href: '/docs' }, '/docs/intro', false],
+		[{ href: '/' }, '/', true],
+		[{ href: '/' }, '/?x=1', true],
+		[{ href: '/' }, '/docs', false],
+		[{ href: '/docs?tab=a' }, '/docs?tab=a', true],
+		[{ href: '/docs?tab=a' }, '/docs?tab=b', false],
+		[{ href: '/docs?tab=a' }, '/docs', false],
+		[{ href: '/docs#a' }, '/docs#b', true],
+		[{ href: '#one' }, '#one', true],
+		[{ href: '#one' }, '#two', false],
+		[{ href: '/b', aliases: ['/old/'] }, '/old', true],
+	]
+	for (const [link, current, expected] of cases) assert.equal(isCurrentLink(link, current), expected, `${JSON.stringify(link)} on ${current}`)
+})
+
+test('an item is current by the same rule as its link: its flag, the active route for a to, the page for an href', () => {
+	const route = { isActive: (to, options) => (to === '/docs' && options?.prefix === true ? 'page' : false) }
+	// [item, current, route, expected]
+	const cases = [
+		[{ to: '/other', current: true }, undefined, route, true],
+		[{ href: '/a', current: false }, '/a', route, false],
+		[{ to: '/docs', match: 'prefix' }, undefined, route, true],
+		[{ to: '/docs' }, '/docs', route, false],
+		[{ to: '/docs' }, undefined, {}, false],
+		[
+			{ to: '/docs' },
+			undefined,
+			{
+				isActive: () => {
+					throw new Error('no such route')
+				},
+			},
+			false,
+		],
+		[{ href: '/a/' }, '/a', route, true],
+		[{ label: 'Action' }, '/a', route, false],
+	]
+	for (const [item, current, active, expected] of cases) assert.equal(isCurrentItem(item, current, active), expected, JSON.stringify(item))
+})
+
+test('two items with the same text get different keys', () => {
+	const items = [{ label: 'Docs', href: '/a' }, { label: 'Docs', href: '/b' }, { label: 'Docs' }, { label: 'Docs' }, { label: 'Home', to: '/' }]
+	const keys = items.map((item, index) => itemKey(item, index))
+	assert.equal(new Set(keys).size, items.length)
 })
 
 test('fillMessage replaces its placeholders and leaves the unknown ones', () => {

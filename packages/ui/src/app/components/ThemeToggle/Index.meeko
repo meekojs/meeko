@@ -64,9 +64,11 @@
 
 	/** The arrow keys, `Home` and `End` move the focus and the choice, as in a native radio group. */
 	const keydown = (event: KeyboardEvent): void => {
-		const radios = [...(event.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>('[role=radio]')]
+		const group = event.currentTarget as HTMLElement
+		const radios = [...group.querySelectorAll<HTMLButtonElement>('[role=radio]')]
 		const current = radios.indexOf(event.target as HTMLButtonElement)
-		const target = current < 0 ? undefined : themeToggleKeyTarget(event.key, current, radios.length)
+		const rtl = group.ownerDocument.defaultView?.getComputedStyle(group).direction === 'rtl'
+		const target = current < 0 ? undefined : themeToggleKeyTarget(event.key, current, radios.length, rtl)
 		if (target === undefined) return
 		event.preventDefault()
 		radios[target]!.focus()

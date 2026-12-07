@@ -80,6 +80,8 @@ export interface UIMessages {
 	readonly footer: {
 		/** `aria-label` de la navegación del pie, si no se pasa `label`. */
 		readonly label: string
+		/** `aria-label` de la fila de enlaces `items`, si no se pasa `legalLabel`; sin `groups`, esa fila usa `label`. */
+		readonly legal: string
 	}
 	/** `<UIDrawer>`. */
 	readonly drawer: {

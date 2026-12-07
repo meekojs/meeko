@@ -11,6 +11,7 @@
 	import { uiTheme } from '../../utils/defaults'
 	import { icons } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
+	import { closeWhenWide } from '../../utils/navigation'
 	import { buttonTheme } from '../Button/theme'
 	import { customSurface } from '../Card/theme'
 	import * as Drawer from '../Drawer/Index.meeko'
@@ -89,14 +90,16 @@
 		})
 	})
 
-	onMounted(() => {
-		// The drawer is a modal: if the window grows past the breakpoint with it open, it would hold the page without being seen.
-		const grew = (): void => {
-			if (open.value && isWide()) open.value = false
-		}
-		addEventListener('resize', grew)
-		return () => removeEventListener('resize', grew)
-	})
+	// The drawer is a modal: if the window grows past the breakpoint with it open, it would hold the page without being seen.
+	onMounted(() =>
+		closeWhenWide(
+			() => open.value,
+			isWide,
+			() => {
+				open.value = false
+			},
+		),
+	)
 
 	onMounted(() =>
 		effect(() => {

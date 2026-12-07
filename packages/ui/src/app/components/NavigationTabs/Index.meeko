@@ -7,7 +7,7 @@
 
 	import { uiTheme } from '../../utils/defaults'
 	import { uiMessages } from '../../utils/messages'
-	import { isCurrentLink, linkTarget, revealInScroller } from '../../utils/navigation'
+	import { isCurrentLink, itemKey, linkTarget, revealInScroller } from '../../utils/navigation'
 	import * as Badge from '../Badge/Index.meeko'
 	import * as ItemLink from '../internal/ItemLink.meeko'
 	import { navigationTabsTheme } from './theme'
@@ -52,7 +52,8 @@
 		<ItemLink
 			each:of="props.items"
 			each:as="item"
-			each:key="item.label"
+			each:index="itemIndex"
+			each:key="itemKey(item, itemIndex)"
 			bind:class="classes().link({ class: theme.ui.link })"
 			bind:link="linkTarget(item)"
 			bind:current="isCurrentLink(item, props.current) ? 'page' : undefined"
