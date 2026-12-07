@@ -66,6 +66,9 @@ export function createCommandPalette<T>(props: UICommandPaletteProps<T>, models:
 	}
 	let dialog: HTMLDialogElement | null = null
 	const keydown = (event: KeyboardEvent): void => {
+		// The keys of an input method (the Enter that accepts a composition, its Escape) are not the palette's. Safari
+		// ends a composition with a keydown that is no longer `isComposing` but still has the key code 229.
+		if (event.isComposing || event.keyCode === 229) return
 		const target = commandKeyTarget(event.key, active.value, rows.value.length)
 		if (event.key === 'Escape') {
 			// A search field would spend the first Escape on emptying itself.

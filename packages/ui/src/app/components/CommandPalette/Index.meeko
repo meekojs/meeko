@@ -123,6 +123,7 @@
 				><component
 					is="row.href === undefined ? 'button' : 'a'"
 					role="option"
+					tabindex="-1"
 					bind:class="classes.row({ class: theme.ui.row })"
 					bind:id="palette.rowId(row.index)"
 					bind:href="row.href"
