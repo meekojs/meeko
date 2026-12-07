@@ -11,6 +11,7 @@ import { createRoot, provide, signal } from '../../meeko/dist/index.js'
 import { comboboxTheme } from '../dist/app/components/Combobox/theme.js'
 import { inputControlTheme } from '../dist/app/components/Input/theme.js'
 import { selectTheme } from '../dist/app/components/Select/theme.js'
+import { createCombobox } from '../dist/app/utils/combobox.js'
 import { uiDefaultsKey } from '../dist/app/utils/defaults.js'
 import { createSelect } from '../dist/app/utils/select.js'
 import { validateDefaults } from '../dist/defaults.js'
@@ -204,8 +205,8 @@ test('the trigger is a field, and class, ui and ui.defaults reach every part', a
 	assert.ok(classes(tag(html, /role="listbox"/)).includes('my-listbox'))
 	assert.ok(classes(tag(html, /data-meeko-select-clear/)).includes('my-clear'))
 	// The slots of the recipe, the ones `ui` and `ui.defaults` accept.
-	assert.deepEqual(Object.keys(selectTheme()), ['base', 'trigger', 'value', 'placeholder', 'list', 'group', 'groupLabel', 'option', 'clear', 'chevron', 'indicator'])
-	assert.throws(() => validateDefaults({ select: { ui: { arrow: 'x' } } }), /unknown slot arrow in defaults\.select\.ui; its slots are base, trigger, value, placeholder, list, group, groupLabel, option, clear, chevron, indicator/)
+	assert.deepEqual(Object.keys(selectTheme()), ['base', 'trigger', 'value', 'placeholder', 'list', 'group', 'groupLabel', 'option', 'clear', 'error', 'chevron', 'indicator'])
+	assert.throws(() => validateDefaults({ select: { ui: { arrow: 'x' } } }), /unknown slot arrow in defaults\.select\.ui; its slots are base, trigger, value, placeholder, list, group, groupLabel, option, clear, error, chevron, indicator/)
 	// An option of both lists: the row of <UICombobox>, with the mark of the chosen one at its end.
 	const option = selectTheme().option().split(' ')
 	for (const name of comboboxTheme().option().split(' ')) assert.ok(option.includes(name), name)
@@ -226,12 +227,12 @@ const key = (name, extra = {}) => {
 	return event
 }
 
-/** A select with its controller, as the component creates it. */
-function mounted(settings, initial, run) {
+/** A select with its controller, as the component creates it; `create` is `createCombobox` for the combobox that shares it. */
+function mounted(settings, initial, run, create = createSelect) {
 	return createRoot((dispose) => {
 		const model = signal(initial)
 		const emitted = []
-		const select = createSelect(settings, model, 'id', (value) => emitted.push(value))
+		const select = create(settings, model, 'id', (value) => emitted.push(value))
 		const press = (name, extra) => {
 			const event = key(name, extra)
 			select.keydown(event)
@@ -305,7 +306,7 @@ test('keyboard: the arrows, Home, End and the pages move the active option, skip
 	})
 })
 
-test('keyboard: Enter and Space choose the active option and close; Escape and Tab close without choosing', () => {
+test('keyboard: Enter and Space choose the active option and close; Escape closes without choosing', () => {
 	for (const name of ['Enter', ' ']) {
 		mounted({ options: colors }, 'Rojo', ({ select, press, model, emitted }) => {
 			press('ArrowDown')
@@ -329,10 +330,6 @@ test('keyboard: Enter and Space choose the active option and close; Escape and T
 		press('ArrowDown')
 		assert.equal(press('Escape').defaultPrevented, true)
 		assert.equal(select.open.value, false)
-		press('ArrowDown')
-		press('End')
-		assert.equal(press('Tab').defaultPrevented, false, 'Tab still moves the focus on')
-		assert.equal(select.open.value, false)
 		assert.equal(model.value, 'Rojo')
 		assert.deepEqual(emitted, [])
 		// Alt+ArrowUp chooses and closes, as in a native select.
@@ -343,6 +340,40 @@ test('keyboard: Enter and Space choose the active option and close; Escape and T
 		assert.equal(select.open.value, false)
 	})
 })
+
+test('keyboard: Tab chooses the active option of a select, as a native one does, and still moves the focus on', () => {
+	mounted({ options: colors }, 'Rojo', ({ select, press, model, emitted }) => {
+		press('ArrowDown')
+		press('End')
+		assert.equal(press('Tab').defaultPrevented, false, 'Tab still moves the focus on')
+		assert.equal(select.open.value, false)
+		assert.equal(model.value, 'Rosa')
+		assert.deepEqual(emitted, ['Rosa'])
+		// With the chosen option still active there is nothing to tell.
+		press('ArrowDown')
+		press('Tab')
+		assert.equal(select.open.value, false)
+		assert.deepEqual(emitted, ['Rosa'])
+	})
+})
+
+// A search keeps what the user typed until they choose, and several values are chosen one by one: Tab only leaves.
+for (const settings of [{ searchable: true }, { multiple: true }])
+	test(`keyboard: Tab closes the list of a combobox with ${Object.keys(settings)[0]} without choosing`, () => {
+		mounted(
+			{ options: colors, ...settings },
+			settings.multiple ? ['Rojo'] : 'Rojo',
+			({ select, press, model, emitted }) => {
+				press('ArrowDown')
+				press('ArrowDown')
+				assert.equal(press('Tab').defaultPrevented, false)
+				assert.equal(select.open.value, false)
+				assert.deepEqual(model.value, settings.multiple ? ['Rojo'] : 'Rojo')
+				assert.deepEqual(emitted, [])
+			},
+			createCombobox,
+		)
+	})
 
 test('keyboard: typing jumps to the option that starts with the text, without accents, on a closed or an open list', () => {
 	mounted({ options: colors }, null, ({ select, press, activeLabel, model }) => {
@@ -541,6 +572,79 @@ test('required: the form finds it empty, the trigger takes the error and the foc
 		assert.equal(select.triggerAttributes.value['aria-invalid'], undefined)
 	})
 })
+
+/** The `invalid` event of the hidden input of a required select, with no trigger to focus. */
+const missing = () => {
+	const event = key('invalid')
+	event.currentTarget = { closest: () => null }
+	return event
+}
+
+for (const [name, create] of [
+	['select', createSelect],
+	['combobox', createCombobox],
+])
+	test(`required: a ${name} found empty says why, in a message the trigger is described by, until a value is chosen`, () => {
+		mounted(
+			{ options: colors, required: true, describedBy: 'help' },
+			null,
+			({ select, press }) => {
+				assert.equal(select.requiredError.value, false, 'nothing to say before the form asks')
+				assert.equal(select.triggerAttributes.value['aria-describedby'], 'help')
+				select.reportInvalid(missing())
+				assert.equal(select.requiredError.value, true)
+				assert.equal(select.triggerAttributes.value['aria-describedby'], `help ${select.requiredId}`)
+				press('ArrowDown')
+				press('Enter')
+				assert.equal(select.requiredError.value, false)
+				assert.equal(select.triggerAttributes.value['aria-describedby'], 'help')
+			},
+			create,
+		)
+	})
+
+// A <UIField> that already shows an error names it in `describedBy` (`<id>-error`), and one of useForm's fields carries its own message.
+for (const [name, settings] of [
+	['an error of <UIField>', { id: 'plan', describedBy: 'plan-error' }],
+	['the message of the field of useForm', { field: { id: 'plan', name: 'plan', value: signal(null), invalid: signal(true), describedBy: signal('plan-error'), error: signal('Falta el plan') } }],
+])
+	test(`required: nothing is said twice when there already is ${name}, but the trigger is still invalid`, () => {
+		mounted({ options: colors, required: true, ...settings }, null, ({ select }) => {
+			select.reportInvalid(missing())
+			assert.equal(select.requiredError.value, false)
+			assert.equal(select.triggerAttributes.value['aria-describedby'], 'plan-error')
+			assert.equal(select.triggerAttributes.value['aria-invalid'], 'true')
+		})
+	})
+
+for (const [name, settings, initial, change] of [
+	['a single value', {}, 'Rojo', 'Azul'],
+	['several values', { multiple: true }, ['Rojo', 'Azul'], ['Verde']],
+	['a search in progress', { searchable: true }, 'Rojo', 'Verde'],
+])
+	test(`a reset of the form restores ${name} of a combobox, tells the model and leaves no error`, () => {
+		mounted(
+			{ options: colors, required: true, ...settings },
+			initial,
+			({ select, model, emitted }) => {
+				const { root, fire, count } = fakeRoot()
+				const release = select.mount(root)
+				assert.equal(count('reset'), 1)
+				select.write(change)
+				select.input?.({ currentTarget: { value: 'ver' } })
+				select.reportInvalid(missing())
+				fire('reset')
+				assert.deepEqual(model.value, initial)
+				assert.deepEqual(emitted, [change, initial])
+				assert.equal(select.open.value, false)
+				assert.equal(select.requiredError.value, false)
+				if (settings.searchable) assert.equal(select.inputText.value, 'Rojo', 'the field shows the selection again, not the search')
+				release()
+				assert.equal(count('reset'), 0)
+			},
+			createCombobox,
+		)
+	})
 
 test('a reset of the form goes back to the value the select was mounted with, and a choice gives the focus back to the trigger', () => {
 	mounted({ options: colors, name: 'color', required: true }, 'Rojo', ({ select, model, emitted }) => {

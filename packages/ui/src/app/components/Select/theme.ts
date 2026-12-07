@@ -40,6 +40,8 @@ export const selectRoot = {
 			'rounded-md [border:0] bg-transparent font-sans text-xl leading-none font-regular text-ui-muted hover:text-ui-foreground',
 			focusRingInset,
 		],
+		/** What a required control says when the form found it empty: the error of a field (`fieldTheme`), under the trigger. */
+		error: 'tone-danger mx-0 mt-1.5 mb-0 text-sm/[inherit] text-tone-11',
 	},
 	variants: {
 		disabled: {
@@ -67,12 +69,13 @@ export const selectPopover = 'has-[[role=listbox]:empty]:hidden'
 /**
  * Receta de `UISelect`, con los slots `base` (la raíz), `trigger` (el botón, que además toma el aspecto de campo de
  * `inputControlTheme`), `value`, `placeholder`, `chevron` (la flecha, que gira con la lista abierta), `list` (el
- * `role="listbox"`), `group`, `groupLabel`, `option`, `indicator` (la marca de la opción elegida) y `clear`, y las
- * variantes `disabled` y `clearable`, que el componente fija desde sus props. Una opción activa lleva el anillo del
- * teclado, una elegida va en negrita y con su marca, y una deshabilitada se atenúa. La caja flotante de la lista es
- * el contenido de un `UIPopover` (`popoverTheme`).
+ * `role="listbox"`), `group`, `groupLabel`, `option`, `indicator` (la marca de la opción elegida), `clear` y `error`
+ * (el mensaje de `required`), y las variantes `disabled` y `clearable`, que el componente fija desde sus props. Una
+ * opción activa lleva el anillo del teclado, una elegida va en negrita y con su marca, y una deshabilitada se atenúa.
+ * La caja flotante de la lista es el contenido de un `UIPopover` (`popoverTheme`).
  *
  * @since 1.12.0 Los slots `placeholder`, `chevron`, `list`, `group`, `option` e `indicator`: la lista es propia.
+ * @since 1.16.0 El slot `error`.
  * @example
  * ```ts
  * import { selectTheme } from '@meekojs/ui/theme'

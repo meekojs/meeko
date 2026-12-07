@@ -8,10 +8,11 @@ import { selectNote, selectRoot } from '../Select/theme'
 
 /**
  * Receta de `UICombobox`, con los slots `base`, `trigger`, `values`, `chips`, `chip`, `value`, `placeholder`, `list`,
- * `group`, `groupLabel`, `option`, `loading`, `empty` y `clear`, y las variantes `disabled` y `clearable`, que el
- * componente fija desde sus props. Una opción activa lleva el anillo del teclado, una elegida va en negrita y una
- * deshabilitada se atenúa.
+ * `group`, `groupLabel`, `option`, `loading`, `empty`, `clear` y `error` (el mensaje de `required`), y las variantes
+ * `disabled` y `clearable`, que el componente fija desde sus props. Una opción activa lleva el anillo del teclado, una
+ * elegida va en negrita y una deshabilitada se atenúa.
  *
+ * @since 1.16.0 El slot `error`.
  * @example
  * ```ts
  * import { comboboxTheme } from '@meekojs/ui/theme'

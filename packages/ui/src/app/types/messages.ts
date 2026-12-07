@@ -49,6 +49,13 @@ export interface UIMessages {
 		readonly empty: string
 		/** `aria-label` del botón de `clearable`, si no se pasa `clearLabel`. */
 		readonly clear: string
+		/**
+		 * Error que se muestra bajo un `<UISelect>` o `<UICombobox>` con `required` al que el formulario encontró sin valor
+		 * (salvo que un `<UIField>` ya muestre uno).
+		 *
+		 * @since 1.16.0
+		 */
+		readonly required: string
 	}
 	/** `<UIThemeToggle>`. */
 	readonly themeToggle: {

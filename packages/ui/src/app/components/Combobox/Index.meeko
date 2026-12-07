@@ -196,7 +196,8 @@
 			type="hidden"
 			bind:name="combobox.name.value"
 			bind:value="value"
-			bind:disabled="props.disabled" /><input
+			bind:disabled="props.disabled"
+		/><input
 			if:when="props.required"
 			type="text"
 			hidden
@@ -207,4 +208,12 @@
 			bind:value="combobox.selected.value.length ? 'selected' : ''"
 			bind:disabled="props.disabled"
 			on:invalid="combobox.reportInvalid"
-	/></div></template>
+		/><p
+			if:when="combobox.requiredError.value"
+			role="alert"
+			data-meeko-select-error
+			bind:id="combobox.requiredId"
+			bind:class="classes.value.error({ class: theme.ui.error })"
+			>{text.required}</p
+		></div
+	></template>

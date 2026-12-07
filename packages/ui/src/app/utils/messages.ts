@@ -19,7 +19,7 @@ const spanish: UIMessages = {
 	feedback: { close: 'Cerrar aviso', empty: 'No hay resultados.', loading: 'Cargando' },
 	modal: { close: 'Cerrar modal', confirm: 'Confirmar', cancel: 'Cancelar' },
 	table: { empty: 'No hay datos.' },
-	select: { empty: 'Sin resultados', clear: 'Quitar selección' },
+	select: { empty: 'Sin resultados', clear: 'Quitar selección', required: 'Elige una opción' },
 	themeToggle: {
 		labels: { light: 'Claro', dark: 'Oscuro', system: 'Sistema' },
 		unknown: 'Cambiar tema',
@@ -208,7 +208,7 @@ const english: UIMessages = {
 	feedback: { close: 'Dismiss notification', empty: 'No results.', loading: 'Loading' },
 	modal: { close: 'Close modal', confirm: 'Confirm', cancel: 'Cancel' },
 	table: { empty: 'No data.' },
-	select: { empty: 'No results', clear: 'Clear selection' },
+	select: { empty: 'No results', clear: 'Clear selection', required: 'Choose an option' },
 	themeToggle: {
 		labels: { light: 'Light', dark: 'Dark', system: 'System' },
 		unknown: 'Change theme',

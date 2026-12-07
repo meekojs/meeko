@@ -69,6 +69,12 @@ export interface SelectField<Value> {
 	readonly value: Signal<Value>
 	/** `true` si el campo tiene un error: `aria-invalid="true"`. */
 	readonly invalid: ReadonlySignal<boolean>
+	/**
+	 * Primer mensaje de error del campo, si lo hay (`form.field('x')` lo da): con él, `required` no añade el suyo.
+	 *
+	 * @since 1.16.0
+	 */
+	readonly error?: ReadonlySignal<string | undefined>
 	/** `aria-describedby` del disparador, el mensaje de error mientras lo hay. */
 	readonly describedBy: ReadonlySignal<string | undefined>
 }

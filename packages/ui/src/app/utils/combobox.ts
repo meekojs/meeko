@@ -86,9 +86,17 @@ export function createCombobox<T>(props: ComboboxSettings<T>, model: Signal<unkn
 	const showClear = computed(() => props.clearable === true && props.disabled !== true && selected.value.length > 0)
 	const invalid = computed(() => (props.invalid === true || props.field?.invalid.value === true || (failed.value && selected.value.length === 0) ? 'true' : undefined))
 	const describedBy = computed(() => props.describedBy ?? props.field?.describedBy.value)
+	/** The id of the message that says why a required control found empty is invalid. */
+	const requiredId = `${id}-required`
+	/** Whether the application already shows an error for this control: a <UIField> names its own in `describedBy` (`<id>-error`), and the field of useForm carries its message. */
+	const ownError = computed(() => Boolean(props.field?.error?.value) || (describedBy.value ?? '').split(' ').includes(`${triggerId.value}-error`))
+	/** A required control that the form found empty says why, unless the application already does. */
+	const requiredError = computed(() => failed.value && selected.value.length === 0 && !ownError.value)
+	/** What describes the trigger: the application's ids, and the message of `required` while it shows. */
+	const triggerDescription = computed(() => [describedBy.value, requiredError.value ? requiredId : undefined].filter(Boolean).join(' ') || undefined)
 
 	// One object per element: the compiler writes each binding of a template several times over.
-	const triggerAttributes = computed(() => ({ id: triggerId.value, 'aria-controls': listboxId, 'aria-expanded': open.value ? ('true' as const) : ('false' as const), 'aria-activedescendant': activeId.value, 'aria-label': props.label, 'aria-describedby': describedBy.value, 'aria-invalid': invalid.value, 'aria-required': props.required ? ('true' as const) : undefined, disabled: props.disabled }))
+	const triggerAttributes = computed(() => ({ id: triggerId.value, 'aria-controls': listboxId, 'aria-expanded': open.value ? ('true' as const) : ('false' as const), 'aria-activedescendant': activeId.value, 'aria-label': props.label, 'aria-describedby': triggerDescription.value, 'aria-invalid': invalid.value, 'aria-required': props.required ? ('true' as const) : undefined, disabled: props.disabled }))
 	const listOption = (entry: SelectEntry<T>) => {
 		const chosen = isSelected(entry)
 		const blocked = isBlocked(entry)
@@ -243,6 +251,9 @@ export function createCombobox<T>(props: ComboboxSettings<T>, model: Signal<unkn
 			return
 		}
 		if (key === 'Tab') {
+			// A select that only selects commits the active option when the focus leaves, as a native one does (APG); the key
+			// is left alone, so the focus moves on. A search keeps what was typed and a multiple choice is made option by option.
+			if (!searchable && !multiple.value && active.value >= 0) choose(active.value)
 			close()
 			return
 		}
@@ -322,7 +333,7 @@ export function createCombobox<T>(props: ComboboxSettings<T>, model: Signal<unkn
 		root?.querySelector<HTMLElement>('[data-meeko-select-trigger]')?.focus()
 	}
 
-	/** In the browser: dismissal outside the component and the active option in view. */
+	/** In the browser: dismissal outside the component, the active option in view and the reset of the form that holds it. */
 	const mount = (root: HTMLElement | null): (() => void) => {
 		if (!root) return () => {}
 		rootElement = root
@@ -347,8 +358,24 @@ export function createCombobox<T>(props: ComboboxSettings<T>, model: Signal<unkn
 			const next = node((event as FocusEvent).relatedTarget)
 			if (open.value && next && !root.contains(next)) close()
 		}
+		// A reset goes back to the value the control was mounted with, as in a native control, and tells the model.
+		const initial = untrack(() => target().value)
+		const form = root.closest('form')
+		const reset = (event: Event): void => {
+			if (event.defaultPrevented) return
+			close()
+			failed.value = false
+			if (
+				!Object.is(
+					untrack(() => target().value),
+					initial,
+				)
+			)
+				write(initial)
+		}
 		document.addEventListener('pointerdown', outside, true)
 		root.addEventListener('focusout', focusout)
+		form?.addEventListener('reset', reset)
 		const reveal = (current: string): boolean => {
 			const option = document.getElementById(current)
 			if (option && typeof option.scrollIntoView === 'function') option.scrollIntoView({ block: 'nearest' })
@@ -364,6 +391,7 @@ export function createCombobox<T>(props: ComboboxSettings<T>, model: Signal<unkn
 			stop()
 			document.removeEventListener('pointerdown', outside, true)
 			root.removeEventListener('focusout', focusout)
+			form?.removeEventListener('reset', reset)
 			typeahead.clear()
 			rootElement = null
 		}
@@ -391,6 +419,8 @@ export function createCombobox<T>(props: ComboboxSettings<T>, model: Signal<unkn
 		showClear,
 		invalid,
 		describedBy,
+		requiredId,
+		requiredError,
 		isSelected,
 		isBlocked,
 		stateOf,
@@ -409,8 +439,5 @@ export function createCombobox<T>(props: ComboboxSettings<T>, model: Signal<unkn
 		close,
 		choose,
 		write,
-		/** The value as the model or the form field holds it. */
-		current: (): unknown => target().value,
-		failed,
 	}
 }

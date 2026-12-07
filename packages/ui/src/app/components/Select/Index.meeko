@@ -146,7 +146,8 @@
 			type="hidden"
 			bind:name="select.name.value"
 			bind:value="value"
-			bind:disabled="props.disabled" /><input
+			bind:disabled="props.disabled"
+		/><input
 			if:when="props.required"
 			type="text"
 			hidden
@@ -157,4 +158,12 @@
 			bind:value="select.chosen.value ? 'selected' : ''"
 			bind:disabled="props.disabled"
 			on:invalid="select.reportInvalid"
-	/></div></template>
+		/><p
+			if:when="select.requiredError.value"
+			role="alert"
+			data-meeko-select-error
+			bind:id="select.requiredId"
+			bind:class="classes.value.error({ class: theme.ui.error })"
+			>{text.required}</p
+		></div
+	></template>
