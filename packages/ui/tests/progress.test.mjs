@@ -85,3 +85,17 @@ test('ui.defaults.progress gives color, size, variant, class and ui, the instanc
 	assert.throws(() => validateDefaults({ progress: { size: 'xl' } }), /invalid defaults\.progress\.size/)
 	assert.throws(() => validateDefaults({ progress: { indeterminate: true } }), /unknown option defaults\.progress\.indeterminate/)
 })
+
+test('UIProgress takes its accessible name from `label`, or from the loading text when it is indeterminate and unnamed', async (context) => {
+	const attributesOf = async (attributes) => parts(await page(context, `<UIProgress ${attributes} />`)).track.attributes
+	for (const [attributes, name] of [
+		['label="Subida" bind:value="3"', 'Subida'],
+		['label="Subida" aria-label="Otro" bind:value="3"', 'Subida'],
+		['', 'Cargando'],
+		['aria-label="Mío"', 'Mío'],
+		['aria-labelledby="t"', undefined],
+		['bind:value="3"', undefined],
+	]) {
+		assert.equal((await attributesOf(attributes))['aria-label'], name, attributes)
+	}
+})
