@@ -2,7 +2,7 @@ import type { Database } from './db/pool'
 import type { DocsLocale, TranslationStatus } from './locale'
 
 import { contentLockKey, database, lockKeys } from './db/pool'
-import { publishedOverlay } from './db/revisions'
+import { renderDocuments } from './db/revisions'
 import { activeSnapshot, publishSnapshot } from './db/snapshots'
 import { docsLocales } from './locale'
 import { buildSnapshotPages } from './snapshot'
@@ -15,8 +15,8 @@ export interface PublishDocumentationOptions {
 	/** Snapshots kept after publishing: see {@link PublishSnapshotOptions.keep}. */
 	readonly keep?: number
 	/**
-	 * Called once the publication has read the active snapshot it builds on and the published
-	 * revisions, right before the render: from then on, a rollback or another publication that
+	 * Called once the publication has read the active snapshot it builds on and the documents with
+	 * their published revisions, right before the render: from then on, a rollback or another publication that
 	 * commits makes it fail with {@link SnapshotConflictError}. A job reports it as progress.
 	 */
 	readonly onRender?: (state: { readonly activeSnapshotId: number | null; readonly revisions: number }) => void
@@ -32,7 +32,7 @@ export interface PublishedDocumentation {
 	 * outdated or a Spanish fallback (`missing`).
 	 */
 	readonly locales: Readonly<Record<DocsLocale, { readonly pages: number; readonly translation: Readonly<Record<TranslationStatus, number>> }>>
-	/** Files rendered from a published revision instead of Git, from the repository root. */
+	/** Files rendered from a published revision instead of the base text of the database, from the repository root. */
 	readonly revisions: readonly string[]
 }
 
@@ -66,10 +66,12 @@ export async function withContentLock<T>(db: Database, task: () => Promise<T>): 
 }
 
 /**
- * Renders every page of the site in every language with the published revisions over the files of
- * Git and activates the result as a new snapshot: one snapshot holds both languages, so publishing
- * and a rollback switch them at once. Until it commits, readers see the previous snapshot; when the
- * render fails nothing is stored.
+ * Renders every page of the site in every language and activates the result as a new snapshot: one
+ * snapshot holds both languages, so publishing and a rollback switch them at once. The Markdown of
+ * the guides and the reference comes from the database only ({@link renderDocuments}: the published
+ * revision of each source, or its base text); the render never reads it from the working tree, and
+ * fails if a document it needs is not stored. Until it commits, readers see the previous snapshot;
+ * when the render fails nothing is stored.
  *
  * From before it reads the revisions until the snapshot commits it holds the content lock
  * ({@link withContentLock}): the snapshot has exactly the revisions that were published when it
@@ -85,9 +87,9 @@ export async function publishDocumentation(db: Database = database(), options: P
 	return withContentLock(db, async () => {
 		// The id and its activation generation: a rollback and a return to this snapshot is a change too.
 		const expectActive = await activeSnapshot(db)
-		const overlay = await publishedOverlay(db)
-		options.onRender?.({ activeSnapshotId: expectActive?.id ?? null, revisions: overlay.size })
-		const pages = await buildSnapshotPages({ overlay })
+		const { documents, revisions } = await renderDocuments(db)
+		options.onRender?.({ activeSnapshotId: expectActive?.id ?? null, revisions: revisions.length })
+		const pages = await buildSnapshotPages({ overlay: documents, complete: true })
 		const snapshotId = await publishSnapshot(pages, {
 			db,
 			expectActive,
@@ -102,6 +104,6 @@ export async function publishDocumentation(db: Database = database(), options: P
 				return [locale, { pages: own.length, translation: { translated: count('translated'), outdated: count('outdated'), missing: count('missing') } }]
 			}),
 		) as PublishedDocumentation['locales']
-		return { snapshotId, pages: pages.length, locales, revisions: [...overlay.keys()] }
+		return { snapshotId, pages: pages.length, locales, revisions }
 	})
 }

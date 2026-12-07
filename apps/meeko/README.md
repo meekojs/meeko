@@ -27,11 +27,12 @@ pnpm -F meeko-site run test
 pnpm -F meeko-site run dev
 ```
 
-El render y el acceso a datos viven en el paquete privado [`meeko-docs-content`](../../packages/docs-content/README.md); el site solo lee el snapshot activo con `meeko-docs-content/snapshots`. Los tres scripts cargan el paquete con Vite y toman `DATABASE_URL` de `apps/meeko/.env` si el entorno no la define:
+El render y el acceso a datos viven en el paquete privado [`meeko-docs-content`](../../packages/docs-content/README.md); el site solo lee el snapshot activo con `meeko-docs-content/snapshots`. Los scripts cargan el paquete con Vite y toman `DATABASE_URL` de `apps/meeko/.env` si el entorno no la define:
 
 - `db:migrate` aplica las migraciones pendientes del paquete (`packages/docs-content/migrations/`) en una transacción y las registra en `docs_schema_migrations`. Repetirlo no aplica nada.
-- `docs:import` guarda como fuentes base las guías y la referencia del site con su Markdown, y las páginas de `apps/ui` y `apps/i18n` sin él. Es idempotente y nunca modifica revisiones.
-- `docs:sync` genera todas las páginas a partir de los archivos locales, con las revisiones publicadas desde el dashboard en lugar de su archivo, y activa el nuevo snapshot en una transacción; si falla, la versión anterior sigue visible. La base conserva los últimos snapshots y el que estaba activo para una posible reversión.
+- `docs:import` guarda como fuentes base las guías y la referencia del site con su Markdown, y las páginas de `apps/ui` y `apps/i18n` sin él. Es idempotente y nunca modifica revisiones ni las fuentes que ya son de la base (`docs:adopt`).
+- `docs:adopt` hace que la base sea la única fuente de `docs/**` y sus traducciones: desde entonces `docs:import` no las actualiza. Se ejecuta una vez a mano, no en el release.
+- `docs:sync` genera todas las páginas leyendo el Markdown de `docs/` de la base (la revisión publicada desde el dashboard o, si no hay, el texto base importado) y el resto —JSDoc, taxonomía, código— de los archivos locales, y activa el nuevo snapshot en una transacción; si falla, la versión anterior sigue visible. La base conserva los últimos snapshots y el que estaba activo para una posible reversión.
 
 Nunca publiques un snapshot parcial ni edites las filas a mano. Después de cambiar Markdown o JSDoc, ejecuta `docs:sync` para publicarlos en el sitio.
 

@@ -17,7 +17,7 @@ import { createHighlight } from './highlight'
 import { codeBlockHtml, documentHeadings, escapeHtml, localizedAnchor, renderInline, renderMarkdown, rewriteHref } from './markdown'
 import { messages } from './messages'
 import { groupIcons, referenceFolder, taxonomy, taxonomyPath } from './reference-taxonomy'
-import { currentLocale, effectiveFile, githubUrl, packageFolder, readRepositoryFile, repositoryRoot, repositoryUrl, sourceCache } from './repository'
+import { currentLocale, currentSourceContext, effectiveFile, githubUrl, packageFolder, readRepositoryFile, repositoryRoot, repositoryUrl, sourceCache } from './repository'
 
 /*
  * The written pages of the API reference and how they merge with what the sources generate.
@@ -203,9 +203,19 @@ function readPage(file: string): WrittenPage {
 	return parseWrittenPage(readRepositoryFile(file), file)
 }
 
-/** Every written page: `docs/reference/<group>/<slug>.md`. */
+/** A written page of the reference in a document path: `docs/reference/<group>/<slug>.md`. */
+const writtenPageFile = new RegExp(`^${referenceFolder}/([^/]+)/([^/]+\\.md)$`)
+
+/** Every written page: `docs/reference/<group>/<slug>.md`, from the documents of a complete context or from the working tree. */
 export function writtenPages(): readonly WrittenPage[] {
 	return sourceCache('reference:pages', () => {
+		const context = currentSourceContext()
+		if (context?.complete) {
+			return [...context.overlay.keys()]
+				.filter((file) => writtenPageFile.test(file))
+				.sort()
+				.map(readPage)
+		}
 		const folder = join(repositoryRoot(), ...referenceFolder.split('/'))
 		const pages: WrittenPage[] = []
 		if (existsSync(folder)) {

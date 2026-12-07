@@ -12,9 +12,9 @@ import { readGitFile } from '../src/content/repository'
 import { revisionConflict } from '../src/db/conflict'
 import { migrate, packageMigrations } from '../src/db/migrations'
 import { createDatabase } from '../src/db/pool'
-import { archiveRevision, createRevision, exportRevision, getRevision, listRevisions, publishedOverlay, publishRevision, RevisionError, sourceDivergence, updateDraft } from '../src/db/revisions'
+import { archiveRevision, createRevision, exportRevision, getRevision, listRevisions, publishRevision, renderDocuments, RevisionError, sourceDivergence, updateDraft } from '../src/db/revisions'
 import { activateSnapshot, activeSnapshot, activeSnapshotId, listPages, listSnapshots, publishSnapshot, readPage, searchPages, SnapshotConflictError } from '../src/db/snapshots'
-import { getSource, importSources, listSources } from '../src/db/sources'
+import { getSource, importRepositorySources, importSources, listSources } from '../src/db/sources'
 import { publishDocumentation } from '../src/publish'
 import { findGitVersion } from '../src/sources/history'
 import { contentHash } from '../src/sources/overlay'
@@ -56,14 +56,17 @@ describe('documentation database', { skip: url ? false : 'DATABASE_URL is not se
 		{ site: 'ui', path: '/installation', kind: 'page', title: 'Instalación', file: null, markdown: null },
 	]
 
+	/** The pages of the site as `docs:import` stores them: a publication reads its documents from the database. */
+	const importSite = () => importRepositorySources(db, ['site'])
+
 	test('sources are imported, updated and marked removed without losing rows', async () => {
-		assert.deepEqual(await importSources(db, entries, ['site', 'ui']), { inserted: 3, updated: 0, unchanged: 0, removed: 0, restored: 0 })
-		assert.deepEqual(await importSources(db, entries, ['site', 'ui']), { inserted: 0, updated: 0, unchanged: 3, removed: 0, restored: 0 })
+		assert.deepEqual(await importSources(db, entries, ['site', 'ui']), { inserted: 3, updated: 0, unchanged: 0, removed: 0, restored: 0, skipped: 0 })
+		assert.deepEqual(await importSources(db, entries, ['site', 'ui']), { inserted: 0, updated: 0, unchanged: 3, removed: 0, restored: 0, skipped: 0 })
 		const changed = [{ ...entries[1]!, markdown: '---\ntitle: signal\n---\nOtro cuerpo\n' }, entries[2]!]
-		assert.deepEqual(await importSources(db, changed, ['site', 'ui']), { inserted: 0, updated: 1, unchanged: 1, removed: 1, restored: 0 })
+		assert.deepEqual(await importSources(db, changed, ['site', 'ui']), { inserted: 0, updated: 1, unchanged: 1, removed: 1, restored: 0, skipped: 0 })
 		assert.equal((await listSources(db)).length, 2)
 		assert.equal((await listSources(db, { includeRemoved: true })).length, 3)
-		assert.deepEqual(await importSources(db, entries, ['site', 'ui']), { inserted: 0, updated: 1, unchanged: 2, removed: 0, restored: 1 })
+		assert.deepEqual(await importSources(db, entries, ['site', 'ui']), { inserted: 0, updated: 1, unchanged: 2, removed: 0, restored: 1, skipped: 0 })
 		const page = await getSource(db, { site: 'ui', path: '/installation' })
 		assert.equal(page?.markdown, null)
 		await assert.rejects(importSources(db, [{ ...entries[2]!, markdown: 'x' }], ['ui']), /a page has no Markdown/)
@@ -99,7 +102,7 @@ describe('documentation database', { skip: url ? false : 'DATABASE_URL is not se
 		await assert.rejects(db.query("UPDATE docs_revisions SET status = 'draft', published_at = NULL WHERE id = $1", [first.id]), /docs_revisions_archived_at/, 'only an archived revision has an archiving date')
 		assert.ok((await getRevision(db, first.id))?.archivedAt instanceof Date, 'publishing the second archived the first with its date')
 
-		assert.deepEqual([...(await publishedOverlay(db)).entries()], [['docs/doctor.md', '# Doctor editado\n\nSegunda versión.\n']])
+		assert.deepEqual((await renderDocuments(db)).revisions, ['docs/doctor.md'])
 		assert.deepEqual(await exportRevision(db, first.id), { file: 'docs/doctor.md', markdown: '# Doctor editado\n\nPrimera versión.\n', revisionId: first.id })
 
 		const divergence = await sourceDivergence(db, guide.id)
@@ -109,7 +112,21 @@ describe('documentation database', { skip: url ? false : 'DATABASE_URL is not se
 		assert.match(divergence.diff, /^\+Segunda versión\.$/m)
 	})
 
+	test('the render documents are the published revision of each source, or its base text', async () => {
+		const { documents, revisions } = await renderDocuments(db)
+		assert.deepEqual(revisions, ['docs/doctor.md'])
+		assert.equal(documents.get('docs/doctor.md'), '# Doctor editado\n\nSegunda versión.\n', 'the published revision replaces the base')
+		assert.equal(documents.get('docs/reference/reactivity/signal.md'), '---\ntitle: signal\n---\nCuerpo\n', 'a source without one has its base text')
+		assert.equal(documents.size, 2, 'a .meeko page has no document')
+	})
+
+	test('a publication fails for a document that the database lacks instead of reading it from the working tree', async () => {
+		await assert.rejects(publishDocumentation(db, { publishedBy: 'test' }), /docs\/[\w./-]+\.md is not in the documentation database/)
+		assert.deepEqual(await listSnapshots(db), [], 'nothing was stored')
+	})
+
 	test('a published revision reaches the rendered snapshot', async () => {
+		await importSite()
 		const result = await publishDocumentation(db, { publishedBy: 'test' })
 		assert.deepEqual(result.revisions, ['docs/doctor.md'])
 		const page = await readPage<{ doc: { title: string; html: string } }>('/docs/doctor', db)
@@ -125,7 +142,7 @@ describe('documentation database', { skip: url ? false : 'DATABASE_URL is not se
 		// Archiving the published revision brings Git back in the next snapshot.
 		const guide = (await getSource(db, { site: 'site', path: '/docs/doctor' }))!
 		await archiveRevision(db, guide.publishedRevisionId!)
-		assert.equal((await publishedOverlay(db)).size, 0)
+		assert.deepEqual((await renderDocuments(db)).revisions, [])
 		assert.equal((await sourceDivergence(db, guide.id)).state, 'git')
 	})
 
@@ -141,7 +158,7 @@ describe('documentation database', { skip: url ? false : 'DATABASE_URL is not se
 		assert.equal((await getRevision(db, incomplete.id))?.status, 'draft')
 		assert.equal((await getRevision(db, valid.id))?.status, 'published')
 		assert.equal((await getSource(db, source.id))?.publishedRevisionId, valid.id)
-		assert.deepEqual([...(await publishedOverlay(db)).keys()], [source.file])
+		assert.deepEqual((await renderDocuments(db)).revisions, [source.file])
 		await archiveRevision(db, valid.id)
 	})
 
@@ -301,6 +318,7 @@ describe('documentation database', { skip: url ? false : 'DATABASE_URL is not se
 				return typeof value === 'function' ? (value as (...args: unknown[]) => unknown).bind(target) : value
 			},
 		})
+		await importSite()
 		const before = (await listSnapshots(db)).map((snapshot) => snapshot.id)
 		const publishing = publishDocumentation(held, { publishedBy: 'test' })
 		await waiting
@@ -354,6 +372,7 @@ describe('documentation database', { skip: url ? false : 'DATABASE_URL is not se
 		// The active snapshot goes to an older one and back while the publication renders.
 		const start = (await activeSnapshotId(db))!
 		const other = (await listSnapshots(db)).find((snapshot) => !snapshot.active)!.id
+		await importSite()
 		const before = (await listSnapshots(db)).map((snapshot) => snapshot.id)
 		const first = held(db)
 		const publishing = publishDocumentation(first.proxy, { publishedBy: 'test' })

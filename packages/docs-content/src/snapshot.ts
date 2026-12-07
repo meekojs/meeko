@@ -22,6 +22,12 @@ export interface BuildSnapshotOptions {
 	 */
 	readonly overlay?: SourceOverlay
 	/**
+	 * `true` when `overlay` holds every Markdown document under `docs/` (what the documentation
+	 * database stores): the render then reads them from it only, never from the working tree, and
+	 * fails for one it lacks (the `complete` option of `createSourceContext`).
+	 */
+	readonly complete?: boolean
+	/**
 	 * The languages to render, each in a context of its own with the same overlay: every language
 	 * of the documentation by default. A translated language reads `docs/en/**` and falls back to
 	 * the Spanish original page by page.
@@ -61,10 +67,11 @@ let renders: Promise<unknown> = Promise.resolve()
 export function buildSnapshotPages(options: BuildSnapshotOptions = {}): Promise<SnapshotPage[]> {
 	refreshSources()
 	const overlay = options.overlay ?? emptyOverlay
+	const complete = options.complete === true
 	const locales = [...new Set(options.locales ?? docsLocales)]
 	const run = renders.then(async () => {
 		const pages: SnapshotPage[] = []
-		for (const locale of locales) pages.push(...(await withSourceContext(createSourceContext(overlay, locale), renderPages)))
+		for (const locale of locales) pages.push(...(await withSourceContext(createSourceContext(overlay, locale, { complete }), renderPages)))
 		return pages
 	})
 	renders = run.catch(() => undefined)

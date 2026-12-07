@@ -245,8 +245,8 @@ describe('languages in the database', { skip: url ? false : 'DATABASE_URL is not
 			const toolingEs = original('/docs/tooling', 'docs/tooling.md', '# Tooling\n')
 			const page: SourceEntry = { site: 'ui', path: '/installation', kind: 'page', title: 'Instalación', file: null, markdown: null }
 			const entries = [doctorEs, apiEs, toolingEs, page, english(doctorEs, doctorEn, doctorHash), english(apiEs, `---\nsource-hash: ${contentHash('# API\n')}\n---\n\n# API\n`, contentHash('# API\n'))]
-			assert.deepEqual(await importSources(db, entries, ['site', 'ui']), { inserted: 6, updated: 0, unchanged: 0, removed: 0, restored: 0 })
-			assert.deepEqual(await importSources(db, entries, ['site', 'ui']), { inserted: 0, updated: 0, unchanged: 6, removed: 0, restored: 0 })
+			assert.deepEqual(await importSources(db, entries, ['site', 'ui']), { inserted: 6, updated: 0, unchanged: 0, removed: 0, restored: 0, skipped: 0 })
+			assert.deepEqual(await importSources(db, entries, ['site', 'ui']), { inserted: 0, updated: 0, unchanged: 6, removed: 0, restored: 0, skipped: 0 })
 			await assert.rejects(importSources(db, [{ ...page, locale: 'en' }], ['ui']), /only the guides and reference pages of the site are translated/)
 			await assert.rejects(importSources(db, [{ ...apiEs, sourceHash: doctorHash }], ['site']), /only a translation has a source hash/)
 

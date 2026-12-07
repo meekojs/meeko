@@ -7,6 +7,13 @@ import { collectRepositorySources } from '../sources/discover'
 import { contentHash, normalizeSourcePath, normalizeText } from '../sources/overlay'
 import { database, transaction } from './pool'
 
+/**
+ * Who owns the text of a source: `repository`, the import from Git keeps its base text up to date;
+ * `database`, the database is its only source and the import never touches it
+ * ({@link adoptDocumentation}).
+ */
+export type SourceOrigin = 'database' | 'repository'
+
 /** A row of `docs_sources`, without its Markdown. */
 export interface SourceRecord {
 	readonly id: number
@@ -19,6 +26,7 @@ export interface SourceRecord {
 	readonly title: string
 	/** Its Markdown file from the repository root, or `null` for a `.meeko` page. */
 	readonly file: string | null
+	readonly origin: SourceOrigin
 	readonly baseHash: string | null
 	/**
 	 * For a translation, the hash of the Spanish original it was made from (its `source-hash` in
@@ -46,6 +54,8 @@ export interface ImportResult {
 	readonly removed: number
 	/** Removed sources that Git has again. */
 	readonly restored: number
+	/** Entries of Git left out because their source belongs to the database (`origin` `database`). */
+	readonly skipped: number
 }
 
 /** Filter of {@link listSources}. */
@@ -66,6 +76,7 @@ interface SourceRow {
 	kind: SourceKind
 	title: string
 	source_file: string | null
+	origin: SourceOrigin
 	base_hash: string | null
 	source_hash: string | null
 	imported_at: Date
@@ -74,7 +85,7 @@ interface SourceRow {
 	base_markdown?: string | null
 }
 
-const columns = `s.id, s.site, s.locale, s.path, s.kind, s.title, s.source_file, s.base_hash, s.source_hash, s.imported_at, s.removed_at,
+const columns = `s.id, s.site, s.locale, s.path, s.kind, s.title, s.source_file, s.origin, s.base_hash, s.source_hash, s.imported_at, s.removed_at,
 	(SELECT r.id FROM docs_revisions AS r WHERE r.source_id = s.id AND r.status = 'published') AS published_revision_id`
 
 function record(row: SourceRow): SourceRecord {
@@ -86,6 +97,7 @@ function record(row: SourceRow): SourceRecord {
 		kind: row.kind,
 		title: row.title,
 		file: row.source_file,
+		origin: row.origin,
 		baseHash: row.base_hash,
 		sourceHash: row.source_hash,
 		importedAt: row.imported_at,
@@ -120,6 +132,10 @@ function prepare(entry: SourceEntry): SourceEntry & { readonly locale: DocsLocal
  * removed. Revisions are never touched. `sites` are the sites `entries` cover entirely (those of
  * the entries by default), in every language: a translation that Git no longer has is removed too,
  * and its page is `missing` again. A source is keyed by site, language and path.
+ *
+ * A source whose `origin` is `database` ({@link adoptDocumentation}) is not Git's any more: it is
+ * neither inserted, updated, removed nor restored, and the entry of Git that matches it by key, or
+ * that wants the file it backs, is counted in `skipped`.
  */
 export async function importSources(db: Database, entries: readonly SourceEntry[], sites: readonly DocsSite[] = [...new Set(entries.map((entry) => entry.site))]): Promise<ImportResult> {
 	const prepared = entries.map(prepare)
@@ -131,12 +147,14 @@ export async function importSources(db: Database, entries: readonly SourceEntry[
 		keys.add(key)
 	}
 	return transaction(db, async (client) => {
-		const existing = await client.query<{ id: string; site: DocsSite; locale: DocsLocale; path: string; kind: SourceKind; title: string; source_file: string | null; base_hash: string | null; source_hash: string | null; removed_at: Date | null }>('SELECT id, site, locale, path, kind, title, source_file, base_hash, source_hash, removed_at FROM docs_sources WHERE site = ANY($1::text[]) FOR UPDATE', [sites])
+		const existing = await client.query<{ id: string; site: DocsSite; locale: DocsLocale; path: string; kind: SourceKind; title: string; source_file: string | null; origin: SourceOrigin; base_hash: string | null; source_hash: string | null; removed_at: Date | null }>('SELECT id, site, locale, path, kind, title, source_file, origin, base_hash, source_hash, removed_at FROM docs_sources WHERE site = ANY($1::text[]) FOR UPDATE', [sites])
 		const rows = new Map(existing.rows.map((row) => [`${row.site}\0${row.locale}\0${row.path}`, row]))
+		// The files that the database backs: one file backs one current page, so Git cannot take them.
+		const ownFiles = new Set(existing.rows.flatMap((row) => (row.origin === 'database' && !row.removed_at && row.source_file !== null ? [row.source_file] : [])))
 		let removed = 0
 		// Removals first, so a file that moved to another URL can take its place in the unique index.
 		for (const [key, row] of rows) {
-			if (keys.has(key) || row.removed_at) continue
+			if (keys.has(key) || row.removed_at || row.origin === 'database') continue
 			await client.query('UPDATE docs_sources SET removed_at = now() WHERE id = $1', [row.id])
 			removed++
 		}
@@ -144,8 +162,13 @@ export async function importSources(db: Database, entries: readonly SourceEntry[
 		let updated = 0
 		let unchanged = 0
 		let restored = 0
+		let skipped = 0
 		for (const entry of prepared) {
 			const row = rows.get(`${entry.site}\0${entry.locale}\0${entry.path}`)
+			if (row?.origin === 'database' || (entry.file !== null && ownFiles.has(entry.file))) {
+				skipped++
+				continue
+			}
 			if (!row) {
 				await client.query('INSERT INTO docs_sources (site, locale, path, kind, title, source_file, base_markdown, base_hash, source_hash) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)', [
 					entry.site,
@@ -179,13 +202,25 @@ export async function importSources(db: Database, entries: readonly SourceEntry[
 				unchanged++
 			}
 		}
-		return { inserted, updated, unchanged, removed, restored }
+		return { inserted, updated, unchanged, removed, restored, skipped }
 	})
 }
 
 /** Imports every page of the repository's three sites: see {@link collectRepositorySources}. */
 export async function importRepositorySources(db: Database = database(), sites: readonly DocsSite[] = ['site', 'ui', 'i18n']): Promise<ImportResult> {
 	return importSources(db, await collectRepositorySources(sites), sites)
+}
+
+/**
+ * Makes the database the only source of the guides and reference pages of the site: every current
+ * source of `site` whose Markdown file is under `docs/` (the guides, the reference and their
+ * translations in `docs/en/**`) gets `origin` `database`, so {@link importSources} stops touching
+ * it. The README and the CHANGELOG, outside `docs/`, stay `repository`. Returns how many it
+ * changed; it is idempotent. One statement, so it is atomic and takes the row locks of the import.
+ */
+export async function adoptDocumentation(db: Database = database()): Promise<number> {
+	const result = await db.query("UPDATE docs_sources SET origin = 'database' WHERE site = 'site' AND removed_at IS NULL AND starts_with(source_file, 'docs/') AND origin <> 'database'")
+	return result.rowCount ?? 0
 }
 
 /** The sources, by site, path and language (Spanish first), without their Markdown. */

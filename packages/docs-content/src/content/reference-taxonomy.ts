@@ -1,7 +1,7 @@
 import GithubSlugger from 'github-slugger'
 
 import { translationFile } from './i18n'
-import { currentLocale, gitFileExists, readOriginalFile, readRepositoryFile, sourceCache } from './repository'
+import { currentLocale, readOriginalFile, readRepositoryFile, sourceCache, sourceFileExists } from './repository'
 
 /*
  * The taxonomy of the API reference: `docs/reference/taxonomy.json`, the groups of the sidebar
@@ -120,7 +120,7 @@ function strings(value: unknown): Record<string, string> {
  */
 function translatedTexts(): TaxonomyTexts | null {
 	const file = translationFile(taxonomyPath, currentLocale())
-	if (!file || !gitFileExists(file)) return null
+	if (!file || !sourceFileExists(file)) return null
 	const raw = JSON.parse(readOriginalFile(file)) as { groups?: unknown; entries?: unknown }
 	const map = (value: unknown): Map<string, Record<string, string>> => new Map(value && typeof value === 'object' && !Array.isArray(value) ? Object.entries(value).map(([key, item]) => [key, strings(item)]) : [])
 	return { groups: map(raw.groups), entries: map(raw.entries) }

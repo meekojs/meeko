@@ -99,10 +99,18 @@ export interface ReadTranslation {
  * In English, a Markdown original (`docs/api.md`) is read from its translation (`docs/en/api.md`,
  * from the overlay or Git) without its `source-hash`, and from the Spanish original when there is
  * none: the page is then a fallback.
+ *
+ * A complete context ({@link SourceContextOptions.complete}) has every Markdown document of
+ * `docs/` in its overlay and never reads one from the working tree: the overlay decides which
+ * documents and translations exist, and a translation is `translated` or `outdated` against the
+ * original of the overlay. Everything else (source code, `package.json`, grammars, the taxonomy)
+ * is still read from the working tree.
  */
 export interface SourceContext {
-	/** The published revisions this context reads instead of Git. */
+	/** The published revisions this context reads instead of Git, or all its documents if it is complete. */
 	readonly overlay: SourceOverlay
+	/** Whether `overlay` is the only source of the Markdown documents of `docs/`. */
+	readonly complete: boolean
 	/** The language it renders. */
 	readonly locale: DocsLocale
 	/**
@@ -113,6 +121,8 @@ export interface SourceContext {
 	read(path: string): string
 	/** Text of a file in the original language: the overlay or the working tree, never a translation. */
 	readOriginal(path: string): string
+	/** Whether {@link readOriginal} finds the file: in the overlay or, unless it is a document of a complete context, in the working tree. */
+	exists(path: string): boolean
 	/** The translation that {@link read} uses for an original, or `null` when it reads the original. */
 	translation(path: string): ReadTranslation | null
 	/** The value of `key` in this context, created by `create` the first time. */
@@ -121,15 +131,41 @@ export interface SourceContext {
 
 type Translated = { readonly text: string; readonly translation: ReadTranslation } | null
 
+/** Options of {@link createSourceContext}. */
+export interface SourceContextOptions {
+	/**
+	 * `true` when the overlay holds every Markdown document under `docs/` (the guides, the reference
+	 * and their translations), as the documentation database does: the context then reads those
+	 * documents from the overlay only, and throws for one it lacks instead of reading the working
+	 * tree. Other files (code, `package.json`, `taxonomy.json`) still come from the working tree.
+	 */
+	readonly complete?: boolean
+}
+
+/** Whether `file` is a Markdown document of the documentation: the ones a complete context reads from its overlay only. */
+function isDocument(file: string): boolean {
+	return file.startsWith('docs/') && file.endsWith('.md')
+}
+
 /** A new context that reads `overlay` over the working tree in `locale`, with empty caches. */
-export function createSourceContext(overlay: SourceOverlay = emptyOverlay, locale: DocsLocale = defaultLocale): SourceContext {
+export function createSourceContext(overlay: SourceOverlay = emptyOverlay, locale: DocsLocale = defaultLocale, options: SourceContextOptions = {}): SourceContext {
+	const complete = options.complete === true
 	const originals = new Map<string, string>()
 	const translations = new Map<string, Translated>()
+	/** Whether the working tree has no say about `file`: it is a document of a complete context. */
+	const databaseOnly = (file: string): boolean => complete && isDocument(file)
+	const exists = (file: string): boolean => overlay.has(file) || (!databaseOnly(file) && gitFileExists(file))
+	const textOf = (file: string): string => {
+		const text = overlay.get(file)
+		if (text !== undefined) return text
+		if (databaseOnly(file)) throw new Error(`${file} is not in the documentation database`)
+		return readGitFile(file)
+	}
 	const readOriginal = (path: string): string => {
 		const file = repositoryPath(path)
 		let text = originals.get(file)
 		if (text === undefined) {
-			text = overlay.get(file) ?? readGitFile(file)
+			text = textOf(file)
 			originals.set(file, text)
 		}
 		return text
@@ -139,9 +175,10 @@ export function createSourceContext(overlay: SourceOverlay = emptyOverlay, local
 		if (translations.has(original)) return translations.get(original)!
 		const file = original.endsWith('.md') ? translationFile(original, locale) : null
 		let found: Translated = null
-		if (file !== null && (overlay.has(file) || gitFileExists(file))) {
-			const { text, sourceHash } = readTranslation(overlay.get(file) ?? readGitFile(file))
-			const originalHash = gitFileExists(original) ? contentHash(readGitFile(original)) : null
+		if (file !== null && exists(file)) {
+			const { text, sourceHash } = readTranslation(textOf(file))
+			// Against the original the render reads: the one of the overlay in a complete context, Git's otherwise.
+			const originalHash = complete ? (exists(original) ? contentHash(readOriginal(original)) : null) : gitFileExists(original) ? contentHash(readGitFile(original)) : null
 			const status = translationStatus({ sourceHash }, originalHash) === 'translated' ? 'translated' : 'outdated'
 			found = { text, translation: { file, sourceHash, status } }
 		}
@@ -150,9 +187,11 @@ export function createSourceContext(overlay: SourceOverlay = emptyOverlay, local
 	}
 	return {
 		overlay,
+		complete,
 		locale,
 		read: (path) => translated(path)?.text ?? readOriginal(path),
 		readOriginal,
+		exists: (path) => exists(repositoryPath(path)),
 		translation: (path) => translated(path)?.translation ?? null,
 		memo: memoizer(),
 	}
@@ -246,6 +285,15 @@ export function readOriginalFile(path: string): string {
 /** The language of the current context: the one of its render, or Spanish outside one. */
 export function currentLocale(): DocsLocale {
 	return contexts.getStore()?.locale ?? defaultLocale
+}
+
+/**
+ * Whether the file exists as the current context reads it, by the same paths as
+ * {@link readRepositoryFile}: in its overlay or, except for a document of a complete context, in
+ * the working tree. Outside a render it asks the working tree, as {@link gitFileExists}.
+ */
+export function sourceFileExists(path: string): boolean {
+	return contexts.getStore()?.exists(path) ?? gitFileExists(path)
 }
 
 /**

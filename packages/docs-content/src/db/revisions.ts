@@ -6,7 +6,7 @@ import type { SourceDetail } from './sources'
 import { parseFrontmatter, parseWrittenPage } from '../content/reference'
 import { gitFileExists, readGitFile } from '../content/repository'
 import { divergence } from '../diff'
-import { contentHash, createOverlay, normalizeText } from '../sources/overlay'
+import { contentHash, createOverlay, normalizeSourcePath, normalizeText } from '../sources/overlay'
 import { contentLockKey, database, lockKeys, transaction } from './pool'
 import { getSource } from './sources'
 
@@ -314,15 +314,27 @@ export async function archiveRevision(db: Database, id: number): Promise<Revisio
 	})
 }
 
-/** The published revisions of the site's current sources, as the overlay of a render. */
-export async function publishedOverlay(db: Queryable = database()): Promise<SourceOverlay> {
-	const result = await db.query<{ file: string; markdown: string }>(
-		`SELECT s.source_file AS file, r.markdown
-		FROM docs_revisions AS r JOIN docs_sources AS s ON s.id = r.source_id
-		WHERE r.status = 'published' AND s.site = 'site' AND s.source_file IS NOT NULL AND s.removed_at IS NULL
+/** The documents a render reads from the database, from {@link renderDocuments}. */
+export interface RenderDocuments {
+	/** The text of each current Markdown source of the site, by file from the repository root. */
+	readonly documents: SourceOverlay
+	/** The files whose text is a published revision instead of the base, in file order. */
+	readonly revisions: readonly string[]
+}
+
+/**
+ * The documents of the site as the render reads them: for every current source with a Markdown file
+ * (guides, reference pages and their translations), its published revision when it has one, and its
+ * base text otherwise. One statement, so they are one consistent state of the database.
+ */
+export async function renderDocuments(db: Queryable = database()): Promise<RenderDocuments> {
+	const result = await db.query<{ file: string; markdown: string; published: boolean }>(
+		`SELECT s.source_file AS file, COALESCE(r.markdown, s.base_markdown) AS markdown, r.id IS NOT NULL AS published
+		FROM docs_sources AS s LEFT JOIN docs_revisions AS r ON r.source_id = s.id AND r.status = 'published'
+		WHERE s.site = 'site' AND s.source_file IS NOT NULL AND s.removed_at IS NULL
 		ORDER BY s.source_file`,
 	)
-	return createOverlay(result.rows)
+	return { documents: createOverlay(result.rows), revisions: result.rows.filter((row) => row.published).map((row) => normalizeSourcePath(row.file)) }
 }
 
 /** How the published revision of a source relates to its file in Git now. */

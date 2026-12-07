@@ -4,6 +4,8 @@ Paquete privado, sin versiones publicadas. Cada entrada describe un cambio del c
 
 ## Fuentes
 
+- **La base es la fuente del render (fase 1a).** `publishDocumentation` renderiza el Markdown de `docs/**` (guías, referencia y traducciones) con `renderDocuments`, que devuelve para cada fuente vigente su revisión publicada o su `base_markdown`, y nunca lo lee del disco: en un contexto `complete`, un `.md` de `docs/` ausente de la base lanza, una traducción existe sólo si está en la base y su estado se calcula contra el original de la base, y `writtenPages()` sale de ella. `publishedOverlay` desaparece. Hay que ejecutar `docs:import` antes de publicar; si falta un documento, la publicación falla y no cambia el snapshot activo.
+- **Migración `009_source_origin`**, aditiva: `docs_sources.origin` (`repository` por defecto, o `database`). `importSources` no toca las fuentes `database` y cuenta en `skipped` la entrada de Git que les corresponde; `adoptDocumentation` (`docs:adopt`, una vez a mano) pasa a `database` las de `docs/**`.
 - **El inicio rápido vive en `docs/inicio-rapido.md`.** Ya no se lee del README del paquete, que queda como portada de npm. Una fuente se identifica por sitio, idioma y ruta, así que reimportar actualiza `source_file` y conserva su `id`, sus revisiones y el estado de su traducción. Hay que reimportar antes de publicar: hasta entonces, una revisión publicada de esa página sigue apuntando al archivo anterior y el render no la aplica.
 - **Nueva página `/docs/ui-api`**, con la API de `@meekojs/ui`, en español e inglés.
 - **`findGitVersion` sigue los renombrados.** Una revisión escrita antes de mover el archivo de su fuente conserva su base, y con ella la fusión de `revisionConflict`.

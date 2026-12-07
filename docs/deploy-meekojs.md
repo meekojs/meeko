@@ -273,6 +273,14 @@ ssh voidcat-local 'for c in $(docker ps --filter label=coolify.name=<app-uuid> -
 
 `deploy/release.sh` aplica `db:migrate` → `docs:import` → `docs:sync`, cada uno con un límite de 15 min. Es idempotente: no repite migraciones, la importación no toca revisiones y el snapshot nuevo solo se activa si el render termina. Corre antes del deploy de las apps porque las migraciones son aditivas y las webs en marcha siguen funcionando con ellas.
 
+**Origen de las fuentes.** Cada fuente de `docs_sources` tiene un `origin` (migración 009, por defecto `repository`). Con `repository`, `docs:import` mantiene su texto base desde Git, como hasta ahora. Con `database`, la base es su única fuente: `docs:import` no la inserta, actualiza, retira ni restaura (la cuenta como omitida en su salida), y `docs:sync` renderiza el Markdown de `docs/**` y de sus traducciones de la base (la revisión publicada o, si no hay, el texto base), nunca del disco; si falta un documento en la base, el render falla y el snapshot activo no cambia. El README y el CHANGELOG (fuera de `docs/`) siguen siendo `repository`.
+
+El paso único `docs:adopt` pasa a `database` las fuentes vigentes de `docs/**`. No está en `release.sh`: se ejecuta una vez a mano, con la misma imagen y la URL del propietario que el release, después de que `docs:import` haya cargado todas las fuentes y de comprobar con `docs:sync` que el render funciona. Repetirlo no cambia nada.
+
+```sh
+ssh voidcat-local '. /root/meekojs-produccion.secrets; DATABASE_URL="$OWNER_DATABASE_URL" docker run --rm --network coolify -e DATABASE_URL <REGISTRY>/meekojs/content:<sha> node apps/meeko/scripts/adopt-docs.mjs; unset POSTGRES_PASSWORD APP_PASSWORD OWNER_DATABASE_URL APP_DATABASE_URL'
+```
+
 A mano, con la imagen `content` del commit y la URL del propietario:
 
 ```sh

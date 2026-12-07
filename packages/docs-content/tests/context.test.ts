@@ -8,11 +8,12 @@ import { test } from 'node:test'
 
 import type { SnapshotPage } from '../src/db/snapshots'
 
+import { stampTranslation } from '../src/content/i18n'
 import { documentHeadings, renderSource } from '../src/content/markdown'
 import { parseWrittenPage, writtenPages } from '../src/content/reference'
-import { createSourceContext, currentOverlay, readGitFile, readRepositoryFile, refreshSources, repositoryRoot, withSourceContext, withSourceOverlay } from '../src/content/repository'
+import { createSourceContext, currentOverlay, pageLocale, readGitFile, readRepositoryFile, refreshSources, repositoryRoot, withSourceContext, withSourceOverlay } from '../src/content/repository'
 import { buildSnapshotPages } from '../src/snapshot'
-import { createOverlay, emptyOverlay } from '../src/sources/overlay'
+import { contentHash, createOverlay, emptyOverlay } from '../src/sources/overlay'
 
 const reference = 'docs/reference/reactivity/signal.md'
 const guide = 'docs/doctor.md'
@@ -161,4 +162,53 @@ test('the frontmatter validator is the one the render uses', () => {
 	assert.throws(() => parseWrittenPage('---\ntitle: signal\n---\nCuerpo\n', reference), /needs since/)
 	assert.throws(() => parseWrittenPage(text.replace(/^---\n/, '---\nauthor: ana\n'), reference), /unknown frontmatter keys: author/)
 	assert.throws(() => parseWrittenPage('sin frontmatter', reference), /must start with a frontmatter/)
+})
+
+const complete = (documents: readonly { file: string; markdown: string }[], locale: 'en' | 'es' = 'es') => createSourceContext(createOverlay(documents), locale, { complete: true })
+
+test('a complete context reads the documents of docs/ from its overlay only, and everything else from the working tree', () => {
+	const context = complete([{ file: guide, markdown: '# Doctor de la base\n' }])
+	assert.equal(context.read(guide), '# Doctor de la base\n')
+	assert.equal(context.exists('docs/api.md'), false, 'a document of the working tree is not there')
+	assert.throws(() => context.read('docs/api.md'), /docs\/api\.md is not in the documentation database/)
+	assert.equal(context.readOriginal('packages/meeko/package.json'), readGitFile('packages/meeko/package.json'))
+	assert.equal(context.exists('docs/reference/taxonomy.json'), true)
+})
+
+test('in a complete context a translation exists only in the documents and is judged against their original', () => {
+	const translation = 'docs/en/doctor.md'
+	const translated = (original: string) => ({ file: translation, markdown: stampTranslation('# Doctor in English\n', contentHash(original)) })
+	const cases = [
+		['made from the original of the documents', [{ file: guide, markdown: '# Doctor\n' }, translated('# Doctor\n')], 'translated'],
+		['the original of the documents changed after it', [{ file: guide, markdown: '# Doctor cambiado\n' }, translated('# Doctor\n')], 'outdated'],
+		['not in the documents, although the working tree has it', [{ file: guide, markdown: '# Doctor\n' }], 'missing'],
+	] as const
+	for (const [name, documents, status] of cases) {
+		const context = complete(documents, 'en')
+		assert.equal(context.translation(guide)?.status ?? 'missing', status, name)
+		assert.equal(
+			withSourceContext(context, () => pageLocale(guide).status),
+			status,
+			name,
+		)
+		assert.equal(context.read(guide), status === 'missing' ? '# Doctor\n' : '# Doctor in English\n', name)
+	}
+})
+
+test('in a complete context the written pages of the reference are those of its documents', () => {
+	const signal = readGitFile(reference)
+	const copy = 'docs/reference/utils/copia.md'
+	const context = complete([
+		{ file: reference, markdown: signal },
+		{ file: copy, markdown: retitle('copia')(signal) },
+		{ file: 'docs/reference/README.md', markdown: '# Referencia\n' },
+		{ file: guide, markdown: '# Doctor\n' },
+	])
+	assert.deepEqual(
+		withSourceContext(context, () => writtenPages().map((page) => [page.file, page.title])),
+		[
+			[reference, 'signal'],
+			[copy, 'copia'],
+		],
+	)
 })
