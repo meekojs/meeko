@@ -1,15 +1,15 @@
-# Entrega de las webs de meekojs.com (docs/deploy-meekojs.md) en el Coolify de voidcat-local.
+# Entrega de las webs de meekojs.com (docs/deploy-meekojs.md) en voidcat-local (Docker Compose + Caddy).
 #
 # GitHub Actions (.github/workflows/ci.yml) sigue siendo la verificación completa del framework y de
 # la publicación en npm: Windows, los cuatro runtimes, e2e y paquetes. Este pipeline solo entrega las
 # webs y necesita lo que solo tiene el agente de voidcat-local: el socket de Docker, el registry, la
-# red `coolify` (la base de producción no publica puerto) y la API local de Coolify. Repite los gates
+# red `meekojs_backend` (la base de producción no publica puerto) y los scripts de /opt/voidcat. Repite los gates
 # que afectan a las webs y exige que pasen antes de hacer el release y desplegar.
 #
 # Dos maneras de llegar aquí:
 #
-# - **Un push a `main`**: gates, SonarQube, imágenes con el SHA, release de contenido y despliegue
-#   de las tres webs públicas en Coolify.
+# - **Un push a `main`**: gates, imágenes con el SHA, release de contenido y despliegue de las tres
+#   webs públicas.
 # - **Un pipeline manual sobre `main` con `MEEKOJS_DEPLOY=true`**, lanzado por una persona desde la UI
 #   de Woodpecker: permite repetir el release y despliegue de los destinos de `MEEKOJS_TARGETS`
 #   (por defecto, `meeko ui i18n`). El
@@ -18,7 +18,7 @@
 # Un manual sin `MEEKOJS_DEPLOY=true` solo construye. `concurrency: 1` pone los pipelines en fila:
 # dos releases nunca escriben a la vez en la base.
 #
-# Los pasos `images` y `release` montan el socket de Docker y el certificado del registry, y por eso
+# Los pasos `images`, `release` y `deploy` montan el socket de Docker y el certificado del registry, y por eso
 # el repositorio debe estar marcado *trusted* para volúmenes, como mt, cdn, Quantum y Vuno.
 
 when:
@@ -40,7 +40,7 @@ clone:
       depth: 0
 
 steps:
-  # Imagen no-slim: trae git, que usan algunas pruebas y el análisis de SonarQube.
+  # Imagen no-slim: trae git, que usan algunas pruebas.
   - name: install
     image: node:24-bookworm@sha256:14078204b6bb268c107ceff6d3c43f45a888105e5c2b18b14c32b3409d93a1b0
     environment:
@@ -69,20 +69,6 @@ steps:
       - pnpm -F meeko-site run test
       - pnpm -F meeko-docs-content run test
       - pnpm -F meeko-docs run test
-
-  # `failure: ignore`: el veredicto del Quality Gate queda a la vista sin retener la entrega, como en
-  # Vuno. Proyecto `meekojs-web` en el SonarQube oficial (sonarqube-dev).
-  - name: sonarqube
-    image: sonarsource/sonar-scanner-cli:12.1.0.3233_8.0.1@sha256:23ca0f137965d9dff2198074043fd48d386280bc5d0ccac8c8349cea4cf096a9
-    depends_on: [gates]
-    failure: ignore
-    environment:
-      SONAR_HOST_URL:
-        from_secret: sonar_host_url
-      SONAR_TOKEN:
-        from_secret: sonar_token
-    commands:
-      - sonar-scanner -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=300
 
   # Construir imágenes en paralelo con gates acorta la entrega. El release espera ambos resultados.
   - name: images
@@ -126,8 +112,11 @@ steps:
     commands:
       - sh deploy/ci-release.sh
 
+  # deploy.sh de voidcat-infra: recrea los contenedores, espera a su healthcheck, comprueba las URLs
+  # y vuelve solo a la release anterior si algo falla. VOIDCAT_HOST elige la configuración del
+  # servidor, porque el hostname del contenedor es aleatorio.
   - name: deploy
-    image: alpine:3.22
+    image: docker:29-cli
     depends_on: [release]
     when:
       - event: push
@@ -135,22 +124,15 @@ steps:
       - event: manual
         evaluate: 'MEEKOJS_DEPLOY == "true"'
     environment:
+      VOIDCAT_HOST: voidcat-local
       REGISTRY_HOST:
         from_secret: registry_host
-      COOLIFY_API_URL:
-        from_secret: coolify_local_api_url
-      COOLIFY_TOKEN:
-        from_secret: coolify_local_token
-      COOLIFY_UUID_MEEKOJS_SITE:
-        from_secret: coolify_uuid_meekojs_site
-      COOLIFY_UUID_MEEKOJS_UI:
-        from_secret: coolify_uuid_meekojs_ui
-      COOLIFY_UUID_MEEKOJS_I18N:
-        from_secret: coolify_uuid_meekojs_i18n
-      # El dashboard solo se despliega si MEEKOJS_TARGETS lo nombra (docs/deploy-meekojs.md, paso 8),
-      # pero el secreto debe existir antes de este cambio: sin él, Woodpecker no arranca el pipeline.
-      COOLIFY_UUID_MEEKOJS_DASHBOARD:
-        from_secret: coolify_uuid_meekojs_dashboard
+    # deploy.sh tira de las imágenes con las credenciales de solo pull del servidor (/etc/voidcat/docker).
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /opt/voidcat:/opt/voidcat:ro
+      - /var/lib/voidcat:/var/lib/voidcat
+      - /etc/voidcat/docker:/etc/voidcat/docker:ro
     commands:
-      - apk add --no-cache curl jq
+      - apk add --no-cache bash >/dev/null
       - sh deploy/ci-deploy.sh

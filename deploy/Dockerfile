@@ -79,7 +79,7 @@ EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \
 	CMD ["node", "-e", "fetch('http://127.0.0.1:3000/healthz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
 # `meeko start` en forma exec: el shim de pnpm hace `exec node`, así que Node es el PID 1, recibe el
-# SIGTERM de Coolify y cierra las conexiones en curso antes de salir.
+# SIGTERM de Docker y cierra las conexiones en curso antes de salir.
 CMD ["node_modules/.bin/meeko", "start", "."]
 
 # ---------------------------------------------------------------------------------------------------
