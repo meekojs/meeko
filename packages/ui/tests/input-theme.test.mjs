@@ -269,8 +269,8 @@ test('the controls paint with the colors of their context, and none of the utili
 	for (const name of ['checked:bg-ui-accent', 'checked:border-ui-accent', 'checked:before:bg-ui-accent-foreground', 'before:bg-ui-muted', 'bg-ui-control']) assert.ok(track.includes(name), name)
 	const segment = radioGroupTheme({ layout: 'segmented' }).option().split(' ')
 	for (const name of ['has-checked:bg-ui-accent-soft', 'has-checked:text-ui-accent-text', 'has-focus-visible:outline-ui-focus']) assert.ok(segment.includes(name), name)
-	// The checked segment is framed by the strong border (3:1), not only filled, and outlined under forced colors.
-	for (const name of ['has-checked:shadow-[inset_0_0_0_var(--ui-border-width)_var(--ui-border-strong)]', 'forced-colors:has-checked:outline-solid']) assert.ok(segment.includes(name), name)
+	// The checked segment is framed by the accent of its text (3:1 or more), not only filled, and outlined under forced colors.
+	for (const name of ['has-checked:shadow-[inset_0_0_0_var(--ui-border-width)_var(--ui-accent-11)]', 'forced-colors:has-checked:outline-solid']) assert.ok(segment.includes(name), name)
 	assert.ok(radioGroupTheme({ layout: 'segmented' }).options().split(' ').includes('border-ui-border-strong'))
 	const range = sliderTheme().input()
 	for (const name of ['accent-ui-accent', '[&::-webkit-slider-thumb]:bg-ui-accent-foreground', '[&::-moz-range-progress]:bg-ui-accent', '[&::-moz-range-track]:bg-ui-border-strong', 'focus-visible:outline-ui-focus', 'focus-visible:ring-ui-focus/25']) assert.ok(range.includes(name), name)

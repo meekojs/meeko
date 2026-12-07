@@ -28,10 +28,10 @@ export const selectRoot = {
 		list: '',
 		group: '',
 		groupLabel: selectNote,
-		/** An option: the keyboard ring when active, bold when chosen, dimmed when it cannot be chosen. */
+		/** An option: the keyboard ring when active, marked when chosen, dimmed when it cannot be chosen. */
 		option: [
 			'cursor-pointer rounded-sm px-2 py-1.5',
-			'data-active:bg-ui-active data-active:[box-shadow:var(--ui-option-active-ring)] data-selected:font-semibold',
+			'data-active:bg-ui-active data-active:[box-shadow:var(--ui-option-active-ring)]',
 			'data-disabled:cursor-not-allowed data-disabled:opacity-(--ui-opacity-disabled)',
 		],
 		/** A square as tall as the control, at the end of the trigger. */

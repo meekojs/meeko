@@ -21,10 +21,11 @@ export const segmentTrack = 'gap-0.5 rounded-lg border-(length:--ui-border-width
 export const segment = [
 	'relative rounded-md',
 	'transition-[background-color,color] duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none motion-reduce:duration-0',
-	'[&:hover:not(:has(:disabled,:checked))]:bg-ui-control-hover has-checked:bg-ui-accent-soft has-checked:font-semibold has-checked:text-ui-accent-text',
-	// Its fill is next to the track in lightness: a frame of the strong border (3:1 on the surface) tells the checked
-	// segment by more than color and weight, and an outline does it under forced colors, which drop the shadow.
-	'has-checked:shadow-[inset_0_0_0_var(--ui-border-width)_var(--ui-border-strong)]',
+	'[&:hover:not(:has(:disabled,:checked))]:bg-ui-control-hover has-checked:bg-ui-accent-soft has-checked:text-ui-accent-text',
+	// Its fill is next to the track in lightness and its weight never changes (a heavier label would move its neighbours):
+	// a frame of the accent of its text (3:1 or more on the surface) tells the checked segment by more than its fill, and
+	// an outline does it under forced colors, which drop the shadow.
+	'has-checked:shadow-[inset_0_0_0_var(--ui-border-width)_var(--ui-accent-11)]',
 	'forced-colors:has-checked:outline-(length:--ui-border-width) forced-colors:has-checked:outline-solid forced-colors:has-checked:-outline-offset-(--ui-border-width)',
 	// The line of `focusRing` (theme/base/focus.ts), on the label that holds the focused input, without the halo: the
 	// segments are side by side and a halo would cover the next one.

@@ -302,6 +302,13 @@ test('component sheets and components have no colour, size, time or weight outsi
 	}
 })
 
+test('no state changes the weight of a text: a heavier label is wider, and the layout would move', async () => {
+	const files = (await readdir(components, { recursive: true })).filter((name) => name.endsWith('theme.ts') || name.endsWith('.meeko'))
+	// A variant that reads a state (`aria-*`, `data-*`, `has-*`, `[&[aria-current]]`, `checked`…), not a descendant (`[&_strong]`).
+	const stateWeight = /(?:\b(?:aria|data|has|group|peer)-[^\s'"`]*|\[&\[[^\s'"`]*|\b(?:checked|open|active|hover|focus|focus-visible|focus-within|disabled|current)):font-(?:thin|light|regular|normal|medium|semibold|bold|extrabold|black|control)\b/
+	for (const name of files) assert.doesNotMatch(await readFile(new URL(name.replaceAll('\\', '/'), components), 'utf8'), stateWeight, name)
+})
+
 test('what must differ from a surface does not rest on --ui-color-control, which ui.tokens.surface also sets', async () => {
 	const { cardTheme } = await import('../dist/app/components/Card/theme.js')
 	const { linkCardTheme } = await import('../dist/app/components/LinkCard/theme.js')

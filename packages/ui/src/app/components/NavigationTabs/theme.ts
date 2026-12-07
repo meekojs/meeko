@@ -53,7 +53,7 @@ export const navigationTabsTheme = defineTheme({
 					'min-h-(--ui-control-height-sm) rounded-md px-3 py-0',
 					'transition-[background-color,color] duration-(--ui-duration-fast) ease-[ease]',
 					'hover:not-[[aria-current]]:bg-ui-control-hover',
-					'[&[aria-current]]:bg-ui-accent-soft [&[aria-current]]:font-semibold [&[aria-current]]:text-ui-accent-text',
+					'[&[aria-current]]:bg-ui-accent-soft [&[aria-current]]:text-ui-accent-text',
 				],
 			},
 		},
