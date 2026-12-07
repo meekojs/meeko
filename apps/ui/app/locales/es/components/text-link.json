@@ -1,0 +1,39 @@
+{
+	"textLink": {
+		"title": "TextLink",
+		"description": "Enlace de texto, dentro de un párrafo o suelto.",
+		"intro": "Un enlace de texto: dentro de un párrafo o suelto, sin la caja de un control. Es el enlace de <prose>UIProse</prose>, el acento de la superficie y subrayado, y sus props lo ajustan. Para un enlace con aspecto de botón está <link>UILink</link>.",
+		"usage": {
+			"title": "Uso",
+			"before": "Empieza por la",
+			"link": "guía de instalación",
+			"after": "y vuelve aquí.",
+			"standalone": "Personalización"
+		},
+		"appearance": {
+			"title": "Color y subrayado",
+			"intro": "<code>color</code> es <code>auto</code> (el acento de la superficie, por defecto), <code>default</code> (el texto del contexto), <code>muted</code> (el texto atenuado, que pasa al del contexto bajo el puntero), <code>inherit</code> (el del texto que lo rodea) o el paso 11 de un tono. <code>underline</code> es <code>always</code> (por defecto), <code>hover</code> o <code>none</code>. <code>size</code> y <code>weight</code> heredan los del texto si no los fijas.",
+			"before": "Lee la",
+			"link": "política",
+			"after": "antes."
+		},
+		"icons": {
+			"title": "Iconos",
+			"intro": "Los snippets <code>start</code> y <code>end</code> ponen contenido decorativo antes y después del texto, con el tamaño de la letra y asentado en su línea: un <code>UIIcon</code> o cualquier marca. El enlace sigue siendo un elemento en línea, así que se parte con el párrafo.",
+			"next": "Ver UILink",
+			"back": "Todos los componentes"
+		},
+		"external": {
+			"title": "Enlaces externos",
+			"intro": "Un <code>href</code> que empieza por <code>http://</code> o <code>https://</code> se abre en una pestaña nueva (<code>target=\"_blank\"</code> y <code>rel=\"noopener noreferrer\"</code>), con un icono tras el texto y el aviso «(se abre en una pestaña nueva)» para los lectores de pantalla. <code>bind:external=\"false\"</code> abre un dominio propio en la misma pestaña, y <code>external</code> abre cualquier destino en otra. El aviso sale de <code>ui.messages</code> (<code>textLink.external</code>) o de <code>externalLabel</code>."
+		},
+		"defaults": {
+			"title": "Por defecto en toda la aplicación",
+			"intro": "<code>ui.defaults.textLink</code> acepta <code>class</code>, <code>ui</code> (con los slots <code>base</code>, <code>start</code>, <code>end</code> e <code>icon</code>), <code>color</code> y <code>underline</code>; la prop de cada instancia gana. Es la receta <code>textLinkTheme</code> de <code>@meekojs/ui/theme</code>, que también sirve para dar el aspecto de un enlace de texto a un elemento propio."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Es un <code>a</code> real, con <code>to</code> o con <code>href</code>: conserva el clic central, abrir en otra pestaña y el foco del teclado, con el anillo de foco del contexto. Dentro de un texto, el subrayado por defecto lo distingue sin depender del color; quítalo sólo cuando el contexto deje claro que es un enlace, como en un menú o un pie. Los iconos de <code>start</code> y <code>end</code> son decorativos: el nombre del enlace es su texto."
+		}
+	}
+}

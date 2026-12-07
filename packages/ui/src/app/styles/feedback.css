@@ -1,4 +1,4 @@
-/* The keyframes of the feedback components that their recipes name (Sparkline/theme.ts and Skeleton/theme.ts). */
+/* The keyframes of the feedback components that their recipes name (Sparkline/theme.ts, Skeleton/theme.ts and Progress/theme.ts). */
 
 /* <UISparkline> uncovers its series once, from the start of the time axis (the left of its box). */
 @keyframes ui-sparkline-draw {
@@ -20,5 +20,16 @@
 @keyframes ui-skeleton-pulse {
 	to {
 		opacity: var(--ui-opacity-subtle);
+	}
+}
+
+/* The bar of an indeterminate <UIProgress>: from outside the start of the track to outside its end. Its own width is
+ * --ui-progress-indeterminate-width (up to 50 %), so 250 % of it crosses the whole track. */
+@keyframes ui-progress-slide {
+	from {
+		translate: -100% 0;
+	}
+	to {
+		translate: 250% 0;
 	}
 }

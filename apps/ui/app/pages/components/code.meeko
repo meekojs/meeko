@@ -1,0 +1,88 @@
+<script lang="ts">
+	import { codeEnglishExamples, codeExamples } from '../../utils/examples/code'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? codeEnglishExamples : codeExamples
+	const related = [
+		{ href: '/components/code-block', label: 'CodeBlock' },
+		{ href: '/components/kbd', label: 'Kbd' },
+		{ href: '/components/text', label: 'Text' },
+	] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UICode"
+		bind:title="t('code.title')"
+		bind:description="t('code.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="code.intro"
+				bind:links="{ prose: '/components/prose', block: '/components/code-block' }"
+			/>
+		</p>
+		<h2 id="usage">{t('code.usage.title')}</h2>
+		<DocsPreview>
+			<p>
+				{t('code.usage.before')}
+				<UICode>meeko.config.ts</UICode>
+				{t('code.usage.after')}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.code" />
+		<h2 id="variants">{t('code.variants.title')}</h2>
+		<p>
+			<DocsText key="code.variants.intro" />
+		</p>
+		<DocsPreview>
+			<UICode>soft</UICode>
+			<UICode variant="outline">outline</UICode>
+			<UICode variant="plain">plain</UICode>
+			<UICode color="neutral">neutral</UICode>
+			<UICode
+				color="primary"
+				variant="outline"
+			>
+				<snippet name="default">GET /api/orders</snippet>
+			</UICode>
+			<UICode color="danger">ECONNREFUSED</UICode>
+		</DocsPreview>
+		<DocsCode bind:code="code.variants" />
+		<h2 id="sizes">{t('code.sizes.title')}</h2>
+		<p>
+			<DocsText key="code.sizes.intro" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIText
+				as="h3"
+				size="heading-sm"
+				weight="semibold"
+			>
+				{t('code.sizes.heading')}
+				<UICode>ui.tokens</UICode>
+			</UIText>
+			<div class="flex items-baseline gap-3">
+				<UICode size="xs">xs</UICode>
+				<UICode size="sm">sm</UICode>
+				<UICode size="md">md</UICode>
+			</div>
+		</DocsPreview>
+		<DocsCode bind:code="code.sizes" />
+		<h2 id="defaults">{t('code.defaults.title')}</h2>
+		<p>
+			<DocsText key="code.defaults.intro" />
+		</p>
+		<DocsCode
+			lang="ts"
+			bind:code="code.defaults"
+		/>
+		<h2 id="accessibility">{t('code.a11y.title')}</h2>
+		<p>
+			<DocsText key="code.a11y.text" />
+		</p>
+	</ComponentPage>
+</template>

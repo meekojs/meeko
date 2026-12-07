@@ -1,0 +1,118 @@
+<script lang="ts">
+	// <UISectionHeader>: the heading of a block of a page, with its eyebrow, description, metadata and actions. Out of
+	// `split` they go in the column of the text, in the order of reading, and the actions after it; in `split` the
+	// description, the metadata and the actions form the right column, `aside`. The order of the DOM is the same in
+	// every layout: eyebrow, title, description, metadata and actions.
+	import { computed } from '@meekojs/meeko'
+
+	import type { SectionHeaderSnippets, UISectionHeaderProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { sectionHeaderTheme } from './theme'
+
+	const { title, eyebrow, description, headingId, headingLevel, size, layout, align, as, ui: ownUi, class: ownClass, ...rest } = defineProps<UISectionHeaderProps>()
+
+	const theme = uiTheme('sectionHeader', () => ({ class: ownClass, ui: ownUi }))
+
+	const snippets = defineSnippets<SectionHeaderSnippets>()
+
+	const tag = computed(() => as ?? 'div')
+	const heading = computed(() => `h${headingLevel ?? 2}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6')
+	const split = computed(() => layout === 'split')
+	const hasDescription = computed(() => Boolean(snippets.description || description))
+	/** In `split`, the description, the metadata and the actions form the right column; without them there is none. */
+	const hasAside = computed(() => split.value && Boolean(hasDescription.value || snippets.meta || snippets.actions))
+
+	const classes = computed(() => sectionHeaderTheme({ size, layout, align }))
+</script>
+
+<template>
+	<component
+		is="tag.value"
+		bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
+		bind="rest"
+	>
+		<div
+			if:when="snippets.leading"
+			bind:class="classes.value.leading({ class: theme.ui.leading })"
+		>
+			<render snippet="snippets.leading" />
+		</div>
+		<div bind:class="classes.value.text({ class: theme.ui.text })">
+			<div
+				if:when="snippets.eyebrow"
+				bind:class="classes.value.eyebrow({ class: theme.ui.eyebrow })"
+			>
+				<render snippet="snippets.eyebrow" />
+			</div>
+			<p
+				if:when="eyebrow && !snippets.eyebrow"
+				bind:class="classes.value.eyebrow({ class: theme.ui.eyebrow })"
+			>
+				{eyebrow}
+			</p>
+			<component
+				is="heading.value"
+				bind:id="headingId"
+				bind:class="classes.value.title({ class: theme.ui.title })"
+			>
+				{title}
+			</component>
+			<template if:when="!split.value">
+				<div
+					if:when="snippets.description"
+					bind:class="classes.value.description({ class: theme.ui.description })"
+				>
+					<render snippet="snippets.description" />
+				</div>
+				<p
+					if:when="description && !snippets.description"
+					bind:class="classes.value.description({ class: theme.ui.description })"
+				>
+					{description}
+				</p>
+				<div
+					if:when="snippets.meta"
+					bind:class="classes.value.meta({ class: theme.ui.meta })"
+				>
+					<render snippet="snippets.meta" />
+				</div>
+			</template>
+		</div>
+		<div
+			if:when="hasAside.value"
+			bind:class="classes.value.aside({ class: theme.ui.aside })"
+		>
+			<div
+				if:when="snippets.description"
+				bind:class="classes.value.description({ class: theme.ui.description })"
+			>
+				<render snippet="snippets.description" />
+			</div>
+			<p
+				if:when="description && !snippets.description"
+				bind:class="classes.value.description({ class: theme.ui.description })"
+			>
+				{description}
+			</p>
+			<div
+				if:when="snippets.meta"
+				bind:class="classes.value.meta({ class: theme.ui.meta })"
+			>
+				<render snippet="snippets.meta" />
+			</div>
+			<div
+				if:when="snippets.actions"
+				bind:class="classes.value.actions({ class: theme.ui.actions })"
+			>
+				<render snippet="snippets.actions" />
+			</div>
+		</div>
+		<div
+			if:when="!split.value && snippets.actions"
+			bind:class="classes.value.actions({ class: theme.ui.actions })"
+		>
+			<render snippet="snippets.actions" />
+		</div>
+	</component>
+</template>

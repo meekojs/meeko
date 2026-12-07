@@ -1,0 +1,43 @@
+<script lang="ts">
+	// <UIStatusDot>: a dot of color that says a status. Decorative (`aria-hidden`) unless it has a `label`, a text only
+	// for screen readers. Its look is StatusDot/theme.
+	import { computed } from '@meekojs/meeko'
+
+	import type { UIStatusDotProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { statusDotTheme } from './theme'
+
+	const { color, size, glow, pulse, label, ui: ownUi, class: ownClass, ...rest } = defineProps<UIStatusDotProps>()
+
+	const theme = uiTheme('statusDot', () => ({ class: ownClass, ui: ownUi }))
+
+	const classes = computed(() =>
+		statusDotTheme({
+			color: color ?? theme.defaults?.color,
+			size: size ?? theme.defaults?.size,
+			glow: glow === true,
+			pulse: pulse === true,
+		}),
+	)
+</script>
+
+<template>
+	<span
+		bind:aria-hidden="label ? undefined : 'true'"
+		bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
+		bind="rest"
+	>
+		<span
+			if:when="pulse"
+			aria-hidden="true"
+			bind:class="classes.value.ping({ class: theme.ui.ping })"
+		/>
+		<span
+			if:when="label"
+			class="sr-only"
+		>
+			{label}
+		</span>
+	</span>
+</template>

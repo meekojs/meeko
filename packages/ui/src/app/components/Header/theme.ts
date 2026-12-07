@@ -4,9 +4,12 @@ import type { ThemeVariants } from '../../utils/theme'
 import { focusRing } from '../../theme/base/focus'
 import { defineTheme } from '../../utils/theme'
 
-/** A link of the bar and of its menu: muted text, the hover background of the context and the selected one on the current page. */
+/**
+ * A link of the bar and of its menu: muted text, the hover background of the context and the selected one on the current page.
+ * The gap separates its icon from its text.
+ */
 const headerLink = [
-	'flex items-center rounded-md p-(--ui-control-padding-md) min-h-(--ui-control-height-md)',
+	'flex items-center gap-2 rounded-md p-(--ui-control-padding-md) min-h-(--ui-control-height-md)',
 	'font-control text-control-md whitespace-nowrap no-underline decoration-current',
 	'text-ui-muted hover:bg-ui-hover hover:text-ui-foreground',
 	'[&[aria-current]]:bg-ui-selected [&[aria-current]]:text-ui-foreground',

@@ -1,0 +1,76 @@
+<script lang="ts">
+	// <UITextLink>: a link of text, an <a> with `href` or a route with <MeekoLink> with `to`. An absolute `href` opens
+	// in a new tab, with an icon and a hidden notice, unless `external` is false. The content is written against the
+	// tags: the link is inline, the compiler keeps the text of the template, and a line break would be a space inside
+	// the link or before the punctuation after it. Its look is TextLink/theme.
+	import { computed } from '@meekojs/meeko'
+
+	import type { TextLinkSnippets, UITextLinkProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { icons } from '../../utils/icons'
+	import { uiMessages } from '../../utils/messages'
+	import * as Icon from '../internal/Icon.meeko'
+	import { textLinkTheme } from './theme'
+
+	const { to, params, search, resolve, match, href, external, target, rel, download, color, underline, size, weight, externalLabel, class: ownClass, ui, ...rest } = defineProps<UITextLinkProps>()
+
+	const theme = uiTheme('textLink', () => ({ class: ownClass, ui }))
+
+	const emit = defineEmits<{ click: [event: MouseEvent] }>()
+
+	const snippets = defineSnippets<TextLinkSnippets>()
+
+	const text = uiMessages().textLink
+
+	const isExternal = computed(() => to === undefined && (external ?? (href !== undefined && /^https?:\/\//i.test(href))))
+	const linkTarget = computed(() => (isExternal.value ? '_blank' : target))
+	const linkRel = computed(() => rel ?? (linkTarget.value === '_blank' ? 'noopener noreferrer' : undefined))
+	// The space separates the notice from the text in the accessible name.
+	const notice = computed(() => ` ${externalLabel ?? text.external}`)
+	const classes = computed(() =>
+		textLinkTheme({
+			color: color ?? theme.defaults?.color,
+			underline: underline ?? theme.defaults?.underline,
+			size,
+			weight,
+		}),
+	)
+</script>
+
+<template><component
+		is="to !== undefined ? 'MeekoLink' : 'a'"
+		bind:to="to"
+		bind:params="params"
+		bind:search="search"
+		bind:resolve="resolve"
+		bind:match="match"
+		bind:href="href"
+		bind:target="linkTarget.value"
+		bind:rel="linkRel.value"
+		bind:download="download"
+		bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
+		bind="rest"
+		on:click="(event) => emit('click', event)"
+		><span
+			if:when="snippets.start"
+			bind:class="classes.value.start({ class: theme.ui.start })"
+			><render snippet="snippets.start" /></span
+		><render
+			if:when="snippets.default"
+			snippet="snippets.default"
+		/><span
+			if:when="snippets.end"
+			bind:class="classes.value.end({ class: theme.ui.end })"
+			><render snippet="snippets.end" /></span
+		><Icon
+			if:when="isExternal.value"
+			size="text"
+			bind:path="icons.external"
+			bind:class="classes.value.icon({ class: theme.ui.icon })"
+		/><span
+			if:when="isExternal.value"
+			class="sr-only"
+			>{notice.value}</span
+		></component
+	></template>

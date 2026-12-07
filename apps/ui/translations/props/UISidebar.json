@@ -54,5 +54,9 @@
 	"expandLabel": {
 		"es": "Nombre del botón que despliega la barra.",
 		"en": "Name of the button that unfolds the bar."
+	},
+	"bar": {
+		"es": "Pinta, en una pantalla estrecha, la barra con el botón que abre el panel; `true` por defecto. Con `false`, por debajo del punto de ruptura `sidebar` la barra lateral no ocupa sitio en la fila y el panel se abre desde fuera: con el modelo `open` (`model:open`) o con un botón `command=\"show-modal\"` cuyo `commandfor` es el `id` de la barra seguido de `-drawer`. Sirve para poner ese botón en la cabecera de la aplicación.",
+		"en": "Paints, on a narrow screen, the bar with the button that opens the panel; `true` by default. With `false`, below the `sidebar` breakpoint the sidebar takes no room in the row and the panel is opened from outside: with the `open` model (`model:open`) or with a `command=\"show-modal\"` button whose `commandfor` is the `id` of the bar followed by `-drawer`. It lets that button go in the header of the application."
 	}
 }

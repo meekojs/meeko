@@ -1,0 +1,62 @@
+{
+	"min": {
+		"es": "Valor mínimo; desactiva «Disminuir» al alcanzarlo.",
+		"en": "Minimum value; it disables «Decrease» when reached."
+	},
+	"max": {
+		"es": "Valor máximo; desactiva «Aumentar» al alcanzarlo.",
+		"en": "Maximum value; it disables «Increase» when reached."
+	},
+	"step": {
+		"es": "Incremento de los botones y de las flechas del teclado, y la rejilla de valores válidos; `1` por defecto.",
+		"en": "Increment of the buttons and of the arrow keys, and the grid of valid values; `1` by default."
+	},
+	"inputmode": {
+		"es": "Teclado virtual sugerido: `decimal` o `numeric`; `\"decimal\"` por defecto.",
+		"en": "Suggested virtual keyboard: `decimal` or `numeric`; `\"decimal\"` by default."
+	},
+	"variant": {
+		"es": "Tratamiento visual del campo: `outline` (por defecto), `surface`, `soft` o `ghost`, como en `<UIInput>`.",
+		"en": "Visual treatment of the field: `outline` (the default), `surface`, `soft` or `ghost`, as in `<UIInput>`."
+	},
+	"color": {
+		"es": "Color del campo, como en `<UIInput>`; `\"neutral\"` por defecto.",
+		"en": "Color of the field, as in `<UIInput>`; `\"neutral\"` by default."
+	},
+	"size": {
+		"es": "Alto del campo y lado de los botones, de `xs` a `xl`, como en `<UIInput>`; `\"md\"` por defecto.",
+		"en": "Height of the field and side of the buttons, from `xs` to `xl`, as in `<UIInput>`; `\"md\"` by default."
+	},
+	"radius": {
+		"es": "Radio del contorno, de `none` a `full`; `\"md\"` por defecto.",
+		"en": "Radius of the outline, from `none` to `full`; `\"md\"` by default."
+	},
+	"invalid": {
+		"es": "Marca el campo como inválido.",
+		"en": "Marks the field as invalid."
+	},
+	"describedBy": {
+		"es": "Identificadores de los mensajes de ayuda.",
+		"en": "Identifiers of the help messages."
+	},
+	"field": {
+		"es": "El campo de `useForm` (`form.field('x')`): su señal, de `number | null`, sustituye al modelo, y da el `id`, el `name`, `aria-invalid` y `aria-describedby` que no lleguen por props.",
+		"en": "The field of `useForm` (`form.field('x')`): its signal, a `number | null`, replaces the model, and gives the `id`, the `name`, `aria-invalid` and `aria-describedby` that do not arrive by props."
+	},
+	"decreaseLabel": {
+		"es": "Nombre accesible del botón que disminuye el valor; por defecto, el mensaje `numberInput.decrease`.",
+		"en": "Accessible name of the button that decreases the value; by default, the message `numberInput.decrease`."
+	},
+	"increaseLabel": {
+		"es": "Nombre accesible del botón que aumenta el valor; por defecto, el mensaje `numberInput.increase`.",
+		"en": "Accessible name of the button that increases the value; by default, the message `numberInput.increase`."
+	},
+	"class": {
+		"es": "Clases adicionales del `<input>`; equivale a `ui.input`.",
+		"en": "Additional classes of the `<input>`; the same as `ui.input`."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `base`, `input`, `stepper`, `button`.",
+		"en": "Additional classes of each slot: `base`, `input`, `stepper`, `button`."
+	}
+}

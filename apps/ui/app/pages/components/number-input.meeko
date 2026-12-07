@@ -1,0 +1,249 @@
+<script lang="ts">
+	import { numberInputEnglishExamples, numberInputExamples } from '../../utils/examples/number-input'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? numberInputEnglishExamples : numberInputExamples
+	const related = [
+		{ href: '/components/input', label: 'Input' },
+		{ href: '/components/field', label: 'Field' },
+		{ href: '/components/input-group', label: 'InputGroup' },
+		{ href: '/components/slider', label: 'Slider' },
+	] as const
+
+	const variants = ['outline', 'surface', 'soft', 'ghost'] as const
+	const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const
+
+	const quantity = signal<null | number>(1)
+	const price = signal<null | number>(9.5)
+	const amount = signal<null | number>(49)
+	const guests = signal<null | number>(12)
+	const empty = signal<null | number>(null)
+	const fixed = signal<null | number>(42)
+	const guestsError = computed(() => (guests.value !== null && guests.value > 10 ? t('numberInput.states.error') : undefined))
+</script>
+
+<template>
+	<ComponentPage
+		component="UINumberInput"
+		bind:title="t('numberInput.title')"
+		bind:description="t('numberInput.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="numberInput.intro"
+				bind:links="{ input: '/components/input' }"
+			/>
+		</p>
+		<h2 id="usage">{t('numberInput.usage.title')}</h2>
+		<p>
+			<DocsText key="numberInput.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIField
+				id="number-quantity"
+				bind:label="t('numberInput.usage.quantity')"
+				bind:description="t('numberInput.usage.quantityHint')"
+			>
+				<snippet
+					name="default"
+					params="id, describedBy"
+				>
+					<UINumberInput
+						name="quantity"
+						inputmode="numeric"
+						model="quantity"
+						bind:min="0"
+						bind:max="10"
+						bind:id="id"
+						bind:describedBy="describedBy"
+					/>
+				</snippet>
+			</UIField>
+			<UIField
+				id="number-price"
+				bind:label="t('numberInput.usage.price')"
+				bind:description="t('numberInput.usage.priceHint')"
+			>
+				<snippet
+					name="default"
+					params="id, describedBy"
+				>
+					<UINumberInput
+						name="price"
+						model="price"
+						bind:min="0"
+						bind:step="0.5"
+						bind:id="id"
+						bind:describedBy="describedBy"
+					/>
+				</snippet>
+			</UIField>
+			<p
+				id="number-model"
+				class="docs-status"
+				role="status"
+			>
+				{t('numberInput.usage.model', { quantity: String(quantity.value), price: String(price.value) })}
+			</p>
+			<div class="flex flex-wrap gap-2">
+				<UIButton
+					size="sm"
+					on:click="() => (quantity.value = 5)"
+				>
+					{t('numberInput.usage.set')}
+				</UIButton>
+				<UIButton
+					size="sm"
+					on:click="() => (price.value = null)"
+				>
+					{t('numberInput.usage.clear')}
+				</UIButton>
+			</div>
+		</DocsPreview>
+		<DocsCode bind:code="code.usage" />
+		<h2 id="appearance">{t('numberInput.appearance.title')}</h2>
+		<p>
+			<DocsText
+				key="numberInput.appearance.text"
+				bind:links="{ input: '/components/input' }"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<UINumberInput
+				each:of="variants"
+				each:as="variant"
+				each:key="variant"
+				bind:variant="variant"
+				bind:aria-label="variant"
+				bind:placeholder="variant"
+			/>
+			<UINumberInput
+				each:of="sizes"
+				each:as="size"
+				each:key="size"
+				bind:size="size"
+				bind:aria-label="size"
+				bind:placeholder="size"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.appearance" />
+		<h2 id="states">{t('numberInput.states.title')}</h2>
+		<p>
+			<DocsText key="numberInput.states.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIField
+				id="number-guests"
+				required
+				bind:label="t('numberInput.states.guests')"
+				bind:error="guestsError.value"
+			>
+				<snippet
+					name="default"
+					params="id, describedBy"
+				>
+					<UINumberInput
+						name="guests"
+						required
+						model="guests"
+						bind:min="1"
+						bind:id="id"
+						bind:describedBy="describedBy"
+						bind:invalid="Boolean(guestsError.value)"
+					/>
+				</snippet>
+			</UIField>
+			<UIField
+				id="number-empty"
+				bind:label="t('numberInput.states.empty')"
+			>
+				<snippet
+					name="default"
+					params="id"
+				>
+					<UINumberInput
+						model="empty"
+						bind:id="id"
+						bind:placeholder="t('numberInput.states.placeholder')"
+					/>
+				</snippet>
+			</UIField>
+			<UIField
+				id="number-readonly"
+				bind:label="t('numberInput.states.readonly')"
+			>
+				<snippet
+					name="default"
+					params="id"
+				>
+					<UINumberInput
+						readonly
+						model="fixed"
+						bind:id="id"
+					/>
+				</snippet>
+			</UIField>
+			<UIField
+				id="number-disabled"
+				bind:label="t('numberInput.states.disabled')"
+			>
+				<snippet
+					name="default"
+					params="id"
+				>
+					<UINumberInput
+						disabled
+						bind:id="id"
+					/>
+				</snippet>
+			</UIField>
+		</DocsPreview>
+		<DocsCode bind:code="code.states" />
+		<h2 id="group">{t('numberInput.group.title')}</h2>
+		<p>
+			<DocsText
+				key="numberInput.group.text"
+				bind:links="{ inputGroup: '/components/input-group' }"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<UIField
+				id="number-amount"
+				bind:label="t('numberInput.group.amount')"
+			>
+				<snippet
+					name="default"
+					params="id"
+				>
+					<UIInputGroup class="max-w-xs">
+						<snippet name="start"><span aria-hidden="true">€</span></snippet>
+						<UINumberInput
+							name="amount"
+							describedBy="number-amount-unit"
+							model="amount"
+							bind:min="0"
+							bind:id="id"
+						/>
+						<snippet name="end"><span id="number-amount-unit">EUR</span></snippet>
+					</UIInputGroup>
+				</snippet>
+			</UIField>
+		</DocsPreview>
+		<DocsCode bind:code="code.group" />
+		<h2 id="use-form">{t('numberInput.useForm.title')}</h2>
+		<p>
+			<DocsText key="numberInput.useForm.text" />
+		</p>
+		<DocsCode bind:code="code.useForm" />
+		<h2 id="accessibility">{t('numberInput.a11y.title')}</h2>
+		<p>
+			<DocsText key="numberInput.a11y.text" />
+		</p>
+		<p>
+			<DocsText key="numberInput.types" />
+		</p>
+	</ComponentPage>
+</template>

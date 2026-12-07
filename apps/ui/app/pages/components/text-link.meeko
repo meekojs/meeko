@@ -1,0 +1,129 @@
+<script lang="ts">
+	import { textLinkEnglishExamples, textLinkExamples } from '../../utils/examples/text-link'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? textLinkEnglishExamples : textLinkExamples
+	const related = [
+		{ href: '/components/link', label: 'Link' },
+		{ href: '/components/text', label: 'Text' },
+		{ href: '/components/prose', label: 'Prose' },
+	] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UITextLink"
+		bind:title="t('textLink.title')"
+		bind:description="t('textLink.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="textLink.intro"
+				bind:links="{ prose: '/components/prose', link: '/components/link' }"
+			/>
+		</p>
+		<h2 id="usage">{t('textLink.usage.title')}</h2>
+		<DocsPreview layout="stack">
+			<p>
+				{t('textLink.usage.before')}
+				<UITextLink to="/installation">{t('textLink.usage.link')}</UITextLink>
+				{t('textLink.usage.after')}
+			</p>
+			<UITextLink
+				to="/theming"
+				color="default"
+				weight="medium"
+			>
+				<snippet name="default">{t('textLink.usage.standalone')}</snippet>
+			</UITextLink>
+		</DocsPreview>
+		<DocsCode bind:code="code.textLink" />
+		<h2 id="appearance">{t('textLink.appearance.title')}</h2>
+		<p>
+			<DocsText key="textLink.appearance.intro" />
+		</p>
+		<DocsPreview layout="stack">
+			<div class="flex flex-wrap gap-4">
+				<UITextLink href="#appearance">auto</UITextLink>
+				<UITextLink
+					href="#appearance"
+					color="default"
+				>
+					<snippet name="default">default</snippet>
+				</UITextLink>
+				<UITextLink
+					href="#appearance"
+					color="muted"
+					underline="hover"
+				>
+					<snippet name="default">muted</snippet>
+				</UITextLink>
+				<UITextLink
+					href="#appearance"
+					color="danger"
+				>
+					<snippet name="default">danger</snippet>
+				</UITextLink>
+			</div>
+			<p class="text-ui-muted">
+				{t('textLink.appearance.before')}
+				<UITextLink
+					href="#appearance"
+					color="inherit"
+				>
+					<snippet name="default">{t('textLink.appearance.link')}</snippet>
+				</UITextLink>
+				{t('textLink.appearance.after')}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.appearance" />
+		<h2 id="icons">{t('textLink.icons.title')}</h2>
+		<p>
+			<DocsText key="textLink.icons.intro" />
+		</p>
+		<DocsPreview>
+			<UITextLink to="/components/link">
+				<snippet name="default">{t('textLink.icons.next')}</snippet>
+				<snippet name="end"><UIIcon name="lucide:chevron-right" /></snippet>
+			</UITextLink>
+			<UITextLink
+				to="/components"
+				color="muted"
+				underline="hover"
+			>
+				<snippet name="start"><UIIcon name="lucide:arrow-left" /></snippet>
+				<snippet name="default">{t('textLink.icons.back')}</snippet>
+			</UITextLink>
+		</DocsPreview>
+		<DocsCode bind:code="code.icons" />
+		<h2 id="external">{t('textLink.external.title')}</h2>
+		<p>
+			<DocsText key="textLink.external.intro" />
+		</p>
+		<DocsPreview>
+			<UITextLink href="https://github.com/meekojs/meeko">GitHub</UITextLink>
+			<UITextLink
+				href="https://meekojs.com"
+				bind:external="false"
+			>
+				<snippet name="default">meekojs.com</snippet>
+			</UITextLink>
+		</DocsPreview>
+		<DocsCode bind:code="code.external" />
+		<h2 id="defaults">{t('textLink.defaults.title')}</h2>
+		<p>
+			<DocsText key="textLink.defaults.intro" />
+		</p>
+		<DocsCode
+			lang="ts"
+			bind:code="code.defaults"
+		/>
+		<h2 id="accessibility">{t('textLink.a11y.title')}</h2>
+		<p>
+			<DocsText key="textLink.a11y.text" />
+		</p>
+	</ComponentPage>
+</template>

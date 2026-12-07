@@ -1,0 +1,68 @@
+{
+	"steps": {
+		"title": "Steps",
+		"description": "Steps of a process, as a numbered list, a timeline or a list of phases.",
+		"intro": "An ordered list of steps: a sign-up wizard, the process of an order, the milestones of a project or the phases of a service. It shows which steps are complete, which one is current and which ones are left. For the steps of a task that is running, with their live status and a folding detail, use <trace>Trace</trace>; for the advance of a single task, <progress>Progress</progress>.",
+		"usage": {
+			"title": "Usage",
+			"text": "<code>items</code> are the steps, in order, and <code>current</code> the index (from 0) of the current one: the ones before it are complete, with a check mark, and the ones after it are upcoming. The component does not keep the position: you keep it and the list updates. From <code>md</code> the numbered list is horizontal; on narrow screens it becomes a column.",
+			"label": "Account sign-up",
+			"previous": "Previous",
+			"next": "Next"
+		},
+		"appearance": {
+			"title": "Variant, size and color",
+			"intro": "<code>variant</code> is <code>numbered</code> (an indicator with the number, the default), <code>dots</code> (a dot), <code>timeline</code> or <code>list</code>. <code>orientation</code> (<code>horizontal</code> from <code>md</code>, the default, or <code>vertical</code>) only changes <code>numbered</code> and <code>dots</code>: the other two are always vertical. <code>size</code> is <code>sm</code> or <code>md</code> and <code>color</code> is the tone of the complete steps and the current one (<code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>, <code>warning</code>, <code>danger</code> or <code>auto</code>). It is the <code>stepsTheme</code> recipe of <code>@meekojs/ui/theme</code> (the color of each status, <code>stepsStatusTheme</code>), and <code>ui</code> adds classes to its <code>base</code>, <code>item</code>, <code>connector</code>, <code>indicator</code>, <code>icon</code>, <code>dot</code>, <code>numeral</code>, <code>content</code>, <code>date</code>, <code>title</code>, <code>description</code> and <code>aside</code> slots."
+		},
+		"icons": {
+			"title": "Icons",
+			"text": "A step with <code>icon</code> shows it in its indicator in place of the number, in <code>numbered</code> and <code>timeline</code> (<code>dots</code> has no icons). As in the rest of UI, it is the name of an icon of the package (<code>person</code>, <code>globe</code>…) or the <code>d</code> stroke of a <code>&lt;path&gt;</code> on a grid of 16 by 16. A complete step always shows the check mark.",
+			"label": "Steps with an icon"
+		},
+		"status": {
+			"title": "Status of each step",
+			"text": "A step with <code>status</code> (<code>complete</code>, <code>current</code> or <code>upcoming</code>) ignores <code>current</code>: it suits a process that is not linear, with skipped complete steps.",
+			"label": "Steps with a status of their own"
+		},
+		"timeline": {
+			"title": "Timeline",
+			"text": "<code>variant=\"timeline\"</code> is always vertical and shows the <code>date</code> of each step above its title: the milestones of a project, a history. A step without <code>icon</code> has a dot.",
+			"label": "Project milestones"
+		},
+		"list": {
+			"title": "List of a process",
+			"text": "<code>variant=\"list\"</code> is the list of the phases of a service: without indicators or connectors, with a big numeral in the first column, the title and the description in the second and, from <code>sm</code>, the snippet <code>aside</code> in the third, with the rows separated by a line. <code>aside</code> receives the step and its position, and it also works in the other variants, at the end of each step.",
+			"label": "Phases of the service",
+			"phase": "Phase {number}"
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "It is an <code>ol</code>, because the order matters: name it with <code>aria-label</code> or <code>aria-labelledby</code>. The status of each step is also text, hidden after its title (“Account, Completed”), not only a color or an icon; an upcoming step says nothing and the current one has <code>aria-current=\"step\"</code>. The indicators, the numbers and the connectors are decorative. The texts of the status are in <code>steps</code> of <code>ui.messages</code>. The other attributes reach the <code>ol</code>."
+		},
+		"demo": {
+			"account": "Account",
+			"accountText": "Basic details",
+			"team": "Team",
+			"teamText": "Invite your colleagues",
+			"billing": "Billing",
+			"billingText": "Plan and payment",
+			"launch": "Launch",
+			"launchText": "All set",
+			"web": "Web",
+			"kickoff": "Kickoff",
+			"kickoffText": "Scope and team.",
+			"januaryDate": "January 15",
+			"beta": "Beta",
+			"betaText": "First customers.",
+			"marchDate": "March 12",
+			"release": "Launch",
+			"juneDate": "June 3",
+			"discovery": "Discovery",
+			"discoveryText": "We understand the problem, the people who have it and what already exists.",
+			"build": "Build",
+			"buildText": "We deliver in short iterations, with something to try in each one.",
+			"support": "Support",
+			"supportText": "We keep going after launch: support, improvements and measurement."
+		}
+	}
+}

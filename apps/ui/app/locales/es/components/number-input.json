@@ -1,0 +1,46 @@
+{
+	"numberInput": {
+		"title": "NumberInput",
+		"description": "Campo numérico con botones para disminuir y aumentar el valor.",
+		"intro": "Un campo numérico con un botón para disminuir y otro para aumentar. Es un <code>input type=\"number\"</code> nativo, así que se envía con <code>name</code>, valida <code>min</code>, <code>max</code>, <code>step</code> y <code>required</code>, y sus flechas del teclado ya cambian el valor; los botones son la comodidad del puntero. Se usa como <input>UIInput</input>, con <code>model</code>, <code>UIField</code> y <code>useForm</code>, y mide y se pinta como él.",
+		"usage": {
+			"title": "Uso",
+			"text": "A diferencia de <code>UIInput type=\"number\"</code>, cuyo <code>model</code> es el texto del control, el de <code>UINumberInput</code> es un número, o <code>null</code> si el campo está vacío o a medio escribir («-», «1e»). <code>min</code>, <code>max</code> y <code>step</code> son números: los botones y las flechas los respetan, y un botón se desactiva al llegar a su límite. Cambiar el modelo desde fuera cambia el campo.",
+			"quantity": "Cantidad",
+			"quantityHint": "Entre 0 y 10. Las flechas del teclado también cambian el valor.",
+			"price": "Precio",
+			"priceHint": "Con un paso de 0,5.",
+			"model": "Modelo: cantidad = {quantity}, precio = {price}",
+			"set": "Fijar la cantidad en 5",
+			"clear": "Vaciar el precio"
+		},
+		"appearance": {
+			"title": "Aspecto y tamaños",
+			"text": "El campo es el de <input>UIInput</input>: <code>variant</code>, <code>color</code>, <code>size</code> y <code>radius</code> son los suyos, y un <code>UINumberInput</code> mide lo mismo que un <code>UIInput</code> del mismo tamaño. <code>size</code> da también el lado de los botones. Los valores por defecto salen de <code>ui.defaults.input</code> y de <code>ui.defaults.numberInput</code> (<code>size</code>)."
+		},
+		"states": {
+			"title": "Estados",
+			"text": "<code>invalid</code> pinta el borde de error y pone <code>aria-invalid</code>; el mensaje lo muestra <code>UIField</code> con <code>error</code>. Un campo vacío no tiene número (el modelo es <code>null</code>). <code>readonly</code> y <code>disabled</code> desactivan los dos botones, y <code>disabled</code> atenúa el campo.",
+			"guests": "Invitados",
+			"error": "El máximo es 10.",
+			"empty": "Vacío",
+			"placeholder": "Sin valor",
+			"readonly": "Solo lectura",
+			"disabled": "Deshabilitado"
+		},
+		"group": {
+			"title": "En un grupo de campo",
+			"text": "Dentro de <inputGroup>UIInputGroup</inputGroup> el grupo pinta el borde, el fondo y el anillo del foco, y el campo y sus botones quedan dentro de esa caja, con un texto o un icono antes o después.",
+			"amount": "Importe"
+		},
+		"useForm": {
+			"title": "Con useForm",
+			"text": "<code>bind:field</code> funciona como en <code>UIInput</code>: el campo de <code>useForm</code> pone el <code>id</code>, el <code>name</code>, el valor, <code>aria-invalid</code> y <code>aria-describedby</code>, y <code>UIField</code> muestra su error. El valor del campo es un <code>number | null</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad y teclado",
+			"text": "El campo es un <code>spinbutton</code> nativo: <code>↑</code> y <code>↓</code> cambian el valor en <code>step</code> y el lector de pantalla anuncia el número. Los botones se llaman «Disminuir» y «Aumentar» (<code>numberInput.decrease</code> y <code>numberInput.increase</code> en <code>ui.messages</code>, o <code>decreaseLabel</code> y <code>increaseLabel</code>) y señalan al campo con <code>aria-controls</code>, pero no están en el orden del tabulador: duplicarían las flechas. Al pulsarlos con un puntero preciso el foco se queda en el campo; en una pantalla táctil no se abre el teclado. Antes de que cargue el script los botones esperan invisibles y el campo funciona como el nativo."
+		},
+		"types": "El tipo <code>UINumberInputProps</code> se exporta desde <code>@meekojs/ui/runtime</code> y la receta <code>numberInputTheme</code>, desde <code>@meekojs/ui/theme</code>. Su <code>class</code>, sus slots y su tamaño por aplicación están en <code>ui.defaults.numberInput</code>."
+	}
+}

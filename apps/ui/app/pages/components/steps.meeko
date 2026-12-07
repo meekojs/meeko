@@ -1,0 +1,195 @@
+<script lang="ts">
+	import type { UIStepsItem } from '@meekojs/ui/runtime'
+
+	import { stepsEnglishExamples, stepsExamples } from '../../utils/examples/steps'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? stepsEnglishExamples : stepsExamples
+	const related = [
+		{ href: '/components/trace', label: 'Trace' },
+		{ href: '/components/progress', label: 'Progress' },
+		{ href: '/components/navigation-tabs', label: 'NavigationTabs' },
+		{ href: '/components/questionnaire', label: 'Questionnaire' },
+	] as const
+	const colors = ['primary', 'secondary', 'neutral', 'success', 'info', 'warning', 'danger'] as const
+	const sizes = ['sm', 'md'] as const
+	const combinations = (['numbered', 'dots'] as const).flatMap((variant) => sizes.map((size) => ({ key: `${variant}-${size}`, size, variant })))
+
+	const steps: readonly UIStepsItem[] = [
+		{ title: t('steps.demo.account'), description: t('steps.demo.accountText') },
+		{ title: t('steps.demo.team'), description: t('steps.demo.teamText') },
+		{ title: t('steps.demo.billing'), description: t('steps.demo.billingText') },
+		{ title: t('steps.demo.launch'), description: t('steps.demo.launchText') },
+	]
+	// The icons of a step are the name of one of the package or the path of its own.
+	const icons: readonly UIStepsItem[] = [
+		{ title: t('steps.demo.account'), icon: 'person' },
+		{ title: t('steps.demo.team'), icon: 'M3 8h10M8 3v10' },
+		{ title: t('steps.demo.web'), icon: 'globe' },
+	]
+	const timeline: readonly UIStepsItem[] = [
+		{ title: t('steps.demo.kickoff'), date: t('steps.demo.januaryDate'), description: t('steps.demo.kickoffText') },
+		{ title: t('steps.demo.beta'), date: t('steps.demo.marchDate'), description: t('steps.demo.betaText') },
+		{ title: t('steps.demo.release'), date: t('steps.demo.juneDate') },
+	]
+	const process: readonly UIStepsItem[] = [
+		{ title: t('steps.demo.discovery'), description: t('steps.demo.discoveryText') },
+		{ title: t('steps.demo.build'), description: t('steps.demo.buildText') },
+		{ title: t('steps.demo.support'), description: t('steps.demo.supportText') },
+	]
+	const explicit: readonly UIStepsItem[] = [
+		{ title: t('steps.demo.account'), status: 'complete' },
+		{ title: t('steps.demo.team'), status: 'complete' },
+		{ title: t('steps.demo.billing'), status: 'current' },
+		{ title: t('steps.demo.launch') },
+	]
+
+	const position = signal(1)
+
+	function move(delta: number): void {
+		position.value = Math.min(Math.max(position.value + delta, 0), steps.length)
+	}
+</script>
+
+<template>
+	<ComponentPage
+		component="UISteps"
+		bind:title="t('steps.title')"
+		bind:description="t('steps.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="steps.intro"
+				bind:links="{ trace: '/components/trace', progress: '/components/progress' }"
+			/>
+		</p>
+		<h2 id="usage">{t('steps.usage.title')}</h2>
+		<p>
+			<DocsText key="steps.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<div class="docs-actions">
+				<UIButton
+					size="sm"
+					variant="outline"
+					bind:disabled="position.value === 0"
+					on:click="() => move(-1)"
+				>
+					{t('steps.usage.previous')}
+				</UIButton>
+				<UIButton
+					size="sm"
+					variant="outline"
+					bind:disabled="position.value === steps.length"
+					on:click="() => move(1)"
+				>
+					{t('steps.usage.next')}
+				</UIButton>
+			</div>
+			<p class="docs-status">current = {position.value}</p>
+			<UISteps
+				bind:aria-label="t('steps.usage.label')"
+				bind:current="position.value"
+				bind:items="steps"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.steps" />
+		<h2 id="appearance">{t('steps.appearance.title')}</h2>
+		<p>
+			<DocsText key="steps.appearance.intro" />
+		</p>
+		<DocsPreview layout="stack">
+			<UISteps
+				each:of="combinations"
+				each:as="combination"
+				each:key="combination.key"
+				bind:aria-label="combination.key"
+				bind:current="2"
+				bind:items="steps"
+				bind:size="combination.size"
+				bind:variant="combination.variant"
+			/>
+		</DocsPreview>
+		<DocsPreview layout="stack">
+			<UISteps
+				each:of="colors"
+				each:as="color"
+				each:key="color"
+				variant="dots"
+				size="sm"
+				bind:aria-label="color"
+				bind:color="color"
+				bind:current="2"
+				bind:items="steps"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.appearance" />
+		<h2 id="icons">{t('steps.icons.title')}</h2>
+		<p>
+			<DocsText key="steps.icons.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UISteps
+				bind:aria-label="t('steps.icons.label')"
+				bind:current="1"
+				bind:items="icons"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.icons" />
+		<h2 id="status">{t('steps.status.title')}</h2>
+		<p>
+			<DocsText key="steps.status.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UISteps
+				bind:aria-label="t('steps.status.label')"
+				bind:items="explicit"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.status" />
+		<h2 id="timeline">{t('steps.timeline.title')}</h2>
+		<p>
+			<DocsText key="steps.timeline.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UISteps
+				variant="timeline"
+				bind:aria-label="t('steps.timeline.label')"
+				bind:current="1"
+				bind:items="timeline"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.timeline" />
+		<h2 id="list">{t('steps.list.title')}</h2>
+		<p>
+			<DocsText key="steps.list.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UISteps
+				variant="list"
+				bind:aria-label="t('steps.list.label')"
+				bind:items="process"
+			>
+				<snippet
+					name="aside"
+					params="_item, index"
+				>
+					<UIBadge
+						color="success"
+						radius="sm"
+					>
+						{t('steps.list.phase', { number: index + 1 })}
+					</UIBadge>
+				</snippet>
+			</UISteps>
+		</DocsPreview>
+		<DocsCode bind:code="code.list" />
+		<h2 id="accessibility">{t('steps.a11y.title')}</h2>
+		<p>
+			<DocsText key="steps.a11y.text" />
+		</p>
+	</ComponentPage>
+</template>

@@ -13,6 +13,16 @@ export const footerExamples = {
   <snippet name="actions"><UIThemeToggle /></snippet>
   <snippet name="legal"><small>© 2026 Meeko</small></snippet>
 </UIFooter>`,
+	footerColumns: `<UIFooter
+  bind:groups="[
+    { title: 'Conversemos', description: 'Cuéntanos tu proyecto.', items: [{ label: 'Contacto', to: '/contacto', icon: 'arrow-up-right', strong: true }] },
+    { title: 'Producto', items: [{ label: 'GitHub', href: 'https://github.com/meekojs/meeko', target: '_blank', icon: 'external-link' }] },
+  ]"
+  bind:ui="{ legalText: 'flex flex-1 flex-wrap justify-between gap-x-5' }"
+>
+  <snippet name="icon" params="item"><UIIcon bind:name="'lucide:' + item.icon" /></snippet>
+  <snippet name="legal"><span>© 2026 Meeko</span><a href="/privacy">Privacidad</a></snippet>
+</UIFooter>`,
 }
 
 export const footerEnglishExamples = {
@@ -29,5 +39,15 @@ export const footerEnglishExamples = {
   <snippet name="about"><p>Typed components for Meeko.</p></snippet>
   <snippet name="actions"><UIThemeToggle /></snippet>
   <snippet name="legal"><small>© 2026 Meeko</small></snippet>
+</UIFooter>`,
+	footerColumns: `<UIFooter
+  bind:groups="[
+    { title: 'Talk to us', description: 'Tell us about your project.', items: [{ label: 'Contact', to: '/contact', icon: 'arrow-up-right', strong: true }] },
+    { title: 'Product', items: [{ label: 'GitHub', href: 'https://github.com/meekojs/meeko', target: '_blank', icon: 'external-link' }] },
+  ]"
+  bind:ui="{ legalText: 'flex flex-1 flex-wrap justify-between gap-x-5' }"
+>
+  <snippet name="icon" params="item"><UIIcon bind:name="'lucide:' + item.icon" /></snippet>
+  <snippet name="legal"><span>© 2026 Meeko</span><a href="/privacy">Privacy</a></snippet>
 </UIFooter>`,
 }

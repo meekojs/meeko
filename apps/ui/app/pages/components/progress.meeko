@@ -1,0 +1,119 @@
+<script lang="ts">
+	import { progressEnglishExamples, progressExamples } from '../../utils/examples/progress'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? progressEnglishExamples : progressExamples
+	const related = [
+		{ href: '/components/spinner', label: 'Spinner' },
+		{ href: '/components/skeleton', label: 'Skeleton' },
+		{ href: '/components/attachment', label: 'Attachment' },
+		{ href: '/components/questionnaire', label: 'Questionnaire' },
+	] as const
+	const colors = ['primary', 'secondary', 'neutral', 'success', 'info', 'warning', 'danger'] as const
+	const sizes = ['sm', 'md', 'lg'] as const
+	const variants = ['solid', 'soft'] as const
+
+	const files = 10
+	const done = signal(3)
+	const text = computed(() => t('progress.usage.valuetext', { done: String(done.value), total: String(files) }))
+
+	function move(delta: number): void {
+		done.value = Math.min(Math.max(done.value + delta, 0), files)
+	}
+</script>
+
+<template>
+	<ComponentPage
+		component="UIProgress"
+		bind:title="t('progress.title')"
+		bind:description="t('progress.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="progress.intro"
+				bind:links="{ spinner: '/components/spinner' }"
+			/>
+		</p>
+		<h2 id="usage">{t('progress.usage.title')}</h2>
+		<DocsPreview layout="stack">
+			<div class="docs-actions">
+				<UIButton
+					size="sm"
+					variant="outline"
+					bind:disabled="done.value === 0"
+					on:click="() => move(-1)"
+				>
+					{t('progress.usage.less')}
+				</UIButton>
+				<UIButton
+					size="sm"
+					variant="outline"
+					bind:disabled="done.value === files"
+					on:click="() => move(1)"
+				>
+					{t('progress.usage.more')}
+				</UIButton>
+			</div>
+			<p class="docs-status">{text.value}</p>
+			<UIProgress
+				bind:value="done.value"
+				bind:max="files"
+				bind:aria-label="t('progress.usage.label')"
+				bind:aria-valuetext="text.value"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.progress" />
+		<p>
+			<DocsText key="progress.usage.text" />
+		</p>
+		<h2 id="indeterminate">{t('progress.indeterminate.title')}</h2>
+		<p>
+			<DocsText key="progress.indeterminate.intro" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIProgress bind:aria-label="t('progress.indeterminate.label')" />
+		</DocsPreview>
+		<DocsCode bind:code="code.indeterminate" />
+		<h2 id="appearance">{t('progress.appearance.title')}</h2>
+		<p>
+			<DocsText key="progress.appearance.intro" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIProgress
+				each:of="colors"
+				each:as="color"
+				each:key="color"
+				bind:color="color"
+				bind:value="60"
+				bind:aria-label="color"
+			/>
+		</DocsPreview>
+		<DocsPreview layout="stack">
+			<UIProgress
+				each:of="sizes"
+				each:as="size"
+				each:key="size"
+				bind:size="size"
+				bind:value="45"
+				bind:aria-label="size"
+			/>
+			<UIProgress
+				each:of="variants"
+				each:as="variant"
+				each:key="variant"
+				color="info"
+				bind:variant="variant"
+				bind:value="45"
+				bind:aria-label="variant"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.appearance" />
+		<h2 id="accessibility">{t('progress.a11y.title')}</h2>
+		<p>
+			<DocsText key="progress.a11y.text" />
+		</p>
+	</ComponentPage>
+</template>

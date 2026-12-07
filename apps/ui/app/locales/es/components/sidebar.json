@@ -3,7 +3,7 @@
 		"title": "Sidebar",
 		"description": "Barra lateral de aplicación: plegable a una columna de iconos, con grupos de ítems y un panel en las pantallas estrechas.",
 		"intro": "El panel de navegación de una aplicación: una cabecera, una zona que se desplaza con los grupos de ítems y un pie. Ancha, es una columna que se queda bajo la cabecera; plegada, es una columna de iconos con el texto de cada ítem en un <tooltip>Tooltip</tooltip>, o desaparece. Bajo el punto de ruptura <code>sidebar</code> el panel pasa a un <drawer>Drawer</drawer>, que un botón abre sin JavaScript.",
-		"types": "Los tipos <code>UISidebarProps</code>, <code>UISidebarGroup</code>, <code>UISidebarItem</code>, <code>UISidebarAction</code>, <code>UISidebarCollapsible</code> y <code>UISidebarSnippets</code> se exportan desde <code>@meekojs/ui/runtime</code>.",
+		"types": "Los tipos <code>UISidebarProps</code>, <code>UISidebarGroup</code>, <code>UISidebarItem</code>, <code>UISidebarLeaf</code>, <code>UISidebarSubmenu</code>, <code>UISidebarAction</code>, <code>UISidebarCollapsible</code> y <code>UISidebarSnippets</code> se exportan desde <code>@meekojs/ui/runtime</code>.",
 		"usage": {
 			"title": "Uso",
 			"text": "<code>groups</code> son los grupos, cada uno con un <code>title</code> opcional (que nombra su lista) y sus <code>items</code>. Un ítem con <code>href</code> es un enlace, y con <code>to</code> una ruta de la aplicación, con <code>params</code> y <code>search</code> tipados; <code>aria-current=\"page\"</code> lo lleva el de la página actual, que sale de <code>current</code> o, en las rutas, de la ruta activa, y un ítem con <code>current</code> lo decide por sí mismo. Sin destino es un botón que llama a <code>onSelect</code>. Un <code>icon</code> es un trazo SVG de una rejilla de 16 por 16, y <code>badge</code> y <code>action</code> ponen un recuento y un botón al final de la fila. El estado es el modelo <code>collapsed</code>, y los snippets <code>header</code>, <code>default</code> y <code>footer</code> reciben si la barra está plegada.",
@@ -23,6 +23,19 @@
 			"text": "<code>collapsible</code> es <code>icon</code> (por defecto), que deja una columna de iconos, o <code>offcanvas</code>, que oculta el panel del todo y lo saca del orden del tabulador; con <code>none</code> no se pliega y no tiene botón. Un ítem sin icono enseña su inicial en la columna. Como el panel plegado del todo no tiene botón, abre y cierra con el modelo <code>collapsed</code> o con <code>shortcut</code>. <code>side=\"end\"</code> la pone al final de la fila, también en su panel de las pantallas estrechas.",
 			"toggle": "Mostrar u ocultar",
 			"content": "Esta barra va al final y se oculta del todo."
+		},
+		"submenus": {
+			"title": "Submenús",
+			"text": "Un ítem sin destino con <code>children</code> es un submenú: sus hijos son enlaces o botones (un nivel), con <code>badge</code>, <code>icon</code> y <code>action</code> propios. Con la barra desplegada es un <code>details</code> nativo, que se abre con el teclado y sin JavaScript, empieza abierto con <code>open</code> o cuando contiene la página actual (que sale de <code>current</code>, de la ruta activa con su <code>match</code> o del <code>current</code> de un hijo) y marca entonces su fila. Plegada a iconos, su icono es un botón que abre a su lado un <popover>Popover</popover> con el título y los hijos, que se cierra al elegir uno. Pliega la barra para verlo.",
+			"content": "Pliega la barra: cada submenú se abre como un panel flotante."
+		},
+		"icons": {
+			"title": "Iconos por nombre",
+			"text": "El snippet <code>icon</code> pinta el icono de cada ítem (y de cada submenú) que lleva <code>icon</code>, en lugar del trazo SVG, y deja su texto y su recuento. Así <code>icon</code> puede ser el nombre de un <icon>UIIcon</icon>, como <code>lucide:inbox</code>: un nombre que llega en una variable se resuelve en tiempo de ejecución, así que debe estar en <code>icon.include</code> de <code>meeko.config.ts</code>."
+		},
+		"bar": {
+			"title": "El botón del panel en la cabecera",
+			"text": "Bajo el punto de ruptura <code>sidebar</code> la barra deja una franja con el botón que abre su panel. Con <code>bind:bar=\"false\"</code> no hay franja: la barra no ocupa sitio en la fila de una pantalla estrecha, y el panel se abre desde un botón propio, por ejemplo en la cabecera de la aplicación, con el modelo <code>open</code> o, sin JavaScript, con <code>command=\"show-modal\"</code> y <code>commandfor</code> igual al <code>id</code> de la barra seguido de <code>-drawer</code>. El panel se cierra solo al seguir un enlace."
 		},
 		"layout": {
 			"title": "En el armazón de la aplicación",
@@ -45,7 +58,11 @@
 			"signOut": "Cerrar sesión",
 			"workspace": "Espacio de trabajo",
 			"account": "Cuenta",
-			"newProject": "Nuevo proyecto"
+			"newProject": "Nuevo proyecto",
+			"website": "Sitio web",
+			"app": "Aplicación",
+			"members": "Miembros",
+			"invite": "Invitar"
 		}
 	}
 }

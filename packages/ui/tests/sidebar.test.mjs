@@ -143,3 +143,77 @@ test('UISidebar: ui.defaults, the recipe and the messages', async () => {
 	assert.ok(!sidebarTheme({ collapsed: true, collapsible: 'none' }).label().includes('sr-only'))
 	assert.ok(sidebarTheme({ side: 'end' }).base().includes('order-last'))
 })
+
+const nested = `
+	const groups = [
+		{ items: [
+			{ label: 'Inicio', href: '/', icon: 'M2 2h12v12H2z' },
+			{ label: 'Ajustes', icon: 'M1 1h2', badge: 'Nuevo', children: [{ label: 'Perfil', href: '/profile' }, { label: 'Salir', onSelect() {} }] },
+			{ label: 'Archivo', children: [{ label: 'Viejo', href: '/old' }] },
+			{ label: 'Ayuda', open: true, children: [{ label: 'Guía', href: '/guide' }] },
+		] },
+	]
+	const folded = signal(true)
+`
+
+test('UISidebar submenus are native <details>: open with `open` or with the current page, its children in a list of their own', async (context) => {
+	const html = desktop(await renderComponent(context, 'Sidebar', '<Component bind:groups="groups" current="/profile" />', { script: nested }))
+	const details = tags(html, /^<details\b/)
+	assert.equal(details.length, 3)
+	assert.deepEqual(
+		details.map((element) => attribute(element, 'open') !== undefined),
+		[true, false, true],
+		'the one with the current page and the one with `open` start open',
+	)
+	const summaries = tags(html, /^<summary\b/)
+	assert.equal(attribute(summaries[0], 'data-current'), '', 'the summary of the submenu with the current page is marked')
+	assert.equal(attribute(summaries[1], 'data-current'), undefined)
+	// The summary carries the icon, the text, the badge and the chevron; the children keep their kind and their page.
+	assert.match(html, /<summary[^>]*>\s*<svg[^>]*>\s*<path d="M1 1h2"[\s\S]*?Ajustes[\s\S]*?Nuevo[\s\S]*?<\/summary>/)
+	assert.equal(attribute(tag(html, /href="\/profile"/), 'aria-current'), 'page')
+	assert.match(html, /<button[^>]*>\s*<span[^>]*>\s*Salir\s*<\/span>/)
+	assert.ok(tags(html, /^<ul\b/).length >= 4, 'each submenu has a list of its own')
+	assert.ok(classes(tags(html, /^<ul\b/)[1]).includes('border-s-ui-border'))
+})
+
+test('UISidebar submenus on the rail: a button that opens their children in a popover, without tooltip', async (context) => {
+	const html = desktop(await renderComponent(context, 'Sidebar', '<Component bind:groups="groups" model:collapsed="folded" />', { script: nested }))
+	assert.doesNotMatch(html, /<details\b/)
+	const triggers = tags(html, /popovertarget=/)
+	assert.equal(triggers.length, 3)
+	const first = triggers[0]
+	assert.equal(attribute(first, 'type'), 'button')
+	assert.equal(attribute(first, 'aria-expanded'), 'false')
+	const flyout = tag(html, new RegExp(`^<span[^>]*id="${attribute(first, 'popovertarget')}"`))
+	assert.equal(attribute(flyout, 'popover'), 'auto')
+	assert.ok(classes(flyout).includes('min-w-(--ui-sidebar-width)'))
+	// Its text stays for a reader on the button, and the flyout repeats it as a title; its children are expanded rows.
+	assert.match(html, /popovertarget=[^>]*>[\s\S]*?<span[^>]*sr-only[^>]*>\s*Ajustes\s*<\/span>/)
+	assert.match(html, /<p aria-hidden="true"[^>]*>\s*Ajustes\s*<\/p>/)
+	assert.ok(!classes(tag(html, /href="\/profile"/)).includes('sr-only'))
+	assert.match(html, /<span[^>]*>\s*Perfil\s*<\/span>/)
+	// One tooltip per plain item only.
+	assert.equal(tags(html, /role="tooltip"/).length, 1)
+})
+
+test('UISidebar `icon` snippet paints the icon of each item that has one, also in submenus', async (context) => {
+	const html = desktop(await renderComponent(context, 'Sidebar', '<Component bind:groups="groups"><snippet name="icon" params="item"><i class="named">{item.icon}</i></snippet></Component>', { script: nested }))
+	assert.equal((html.match(/<i class="named"[^>]*>M2 2h12v12H2z<\/i>/g) ?? []).length, 1)
+	assert.equal((html.match(/<i class="named"[^>]*>M1 1h2<\/i>/g) ?? []).length, 1)
+	assert.doesNotMatch(html, /<path d="M2 2h12v12H2z"/, 'the snippet replaces the SVG of the path')
+	assert.match(html, /<span[^>]*>\s*Inicio\s*<\/span>/, 'the text stays')
+})
+
+test('UISidebar `bar` false: no button in the row and nothing of the sidebar there on a narrow screen', async (context) => {
+	const html = await renderComponent(context, 'Sidebar', '<Component id="menu" bind:bar="false" bind:groups="groups" />', { script })
+	assert.doesNotMatch(html, /command="show-modal"/)
+	assert.equal(attribute(tag(html, /^<dialog\b/), 'id'), 'menu-drawer', 'the drawer that a button of the app opens')
+	const root = tag(html, /^<div[^>]*data-state=/)
+	assert.ok(classes(root).includes('max-sidebar:contents'))
+	assert.ok(!classes(root).includes('max-sidebar:block'))
+	const bar = tag(html, /^<div[^>]*class="[^"]*\bnot-has-\[\*\]:max-sidebar:hidden\b/)
+	assert.ok(classes(bar).includes('max-sidebar:contents'))
+	assert.ok(!classes(bar).includes('max-sidebar:flex'))
+	assert.ok(sidebarTheme({ bar: false }).base().includes('max-sidebar:contents'))
+	assert.ok(!sidebarTheme().base().includes('max-sidebar:contents'))
+})

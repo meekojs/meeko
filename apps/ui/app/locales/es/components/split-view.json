@@ -1,0 +1,34 @@
+{
+	"splitView": {
+		"title": "SplitView",
+		"description": "Una lista y el detalle de lo elegido en ella: uno junto al otro en una pantalla ancha y de uno en uno en una estrecha.",
+		"intro": "La vista de una bandeja: a un lado la lista y al otro el detalle de la fila elegida, sobre una <card>Card</card>. Desde el punto de ruptura <code>lg</code> los dos paneles están uno junto al otro; por debajo se ve uno solo, y el detalle tiene un botón que vuelve a la lista. Cada panel tiene su cabecera fija y un cuerpo que se desplaza.",
+		"types": "Los tipos <code>UISplitViewProps</code>, <code>UISplitViewSnippets</code>, <code>UISplitViewColumns</code> y <code>UISplitViewPadding</code> se exportan desde <code>@meekojs/ui/runtime</code>.",
+		"usage": {
+			"title": "Uso",
+			"text": "Los snippets <code>listHeader</code> y <code>list</code> son la lista; <code>detailHeader</code>, <code>detail</code> y <code>detailFooter</code>, lo elegido, que se pintan mientras <code>selected</code> es <code>true</code>; <code>empty</code>, el detalle sin nada elegido. El modelo <code>detail</code> dice qué panel se ve en una pantalla estrecha: ponlo en <code>true</code> al elegir una fila, y el botón del detalle lo devuelve a <code>false</code>. Con <code>loading</code> el detalle muestra el snippet <code>loading</code> o unos marcadores de <skeleton>Skeleton</skeleton>. Dale altura con <code>class</code>: los cuerpos se desplazan dentro de ella.",
+			"list": "Conversaciones",
+			"detail": "Conversación elegida",
+			"back": "Volver a las conversaciones",
+			"inbox": "Bandeja",
+			"clear": "Quitar selección",
+			"reply": "Responder",
+			"empty": "Elige una conversación",
+			"emptyText": "Su detalle aparecerá aquí.",
+			"ana": "Ana Pérez",
+			"anaText": "¿Podemos mover la reunión del jueves a las diez?",
+			"luis": "Luis Gómez",
+			"luisText": "Te envío el presupuesto revisado esta tarde.",
+			"marta": "Marta Ruiz",
+			"martaText": "Gracias por la demo, el equipo quiere probarlo."
+		},
+		"columns": {
+			"title": "Columnas y espacio",
+			"text": "<code>columns</code> reparte el ancho desde <code>lg</code>: <code>list-narrow</code> (por defecto), <code>balanced</code> o <code>list-wide</code>. Ningún panel baja de su mínimo, <code>--ui-split-view-list-min-width</code> y <code>--ui-split-view-detail-min-width</code>; para otro reparto, pasa tus columnas en <code>ui.body</code>, que ganan a las de la receta. <code>padding</code> (<code>sm</code>, <code>md</code> o <code>lg</code>) es el de la card y fija <code>--card-padding</code>, el espacio de las cabeceras, el cuerpo del detalle y el pie; las filas de la lista llegan a los bordes. Con <code>ui.detailBody</code> en <code>p-0</code> el detalle pinta su propio relleno."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Cada panel es una <code>section</code> con nombre (<code>listLabel</code> y <code>detailLabel</code>). Cuando sólo se ve uno, el foco pasa al panel que aparece al cambiar el modelo <code>detail</code>, en vez de perderse en el que se fue; con los dos a la vista se queda donde estaba. El botón que vuelve lleva <code>aria-controls</code> con la lista, y el detalle lleva <code>aria-busy</code> mientras carga."
+		}
+	}
+}

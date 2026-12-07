@@ -1,0 +1,276 @@
+<script lang="ts">
+	import { fieldGroupEnglishExamples, fieldGroupExamples } from '../../utils/examples/field-group'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? fieldGroupEnglishExamples : fieldGroupExamples
+	const related = [
+		{ href: '/components/field', label: 'Field' },
+		{ href: '/components/card', label: 'Card' },
+		{ href: '/components/switch', label: 'Switch' },
+		{ href: '/components/radio-group', label: 'RadioGroup' },
+	] as const
+
+	const name = signal('')
+	const email = signal('')
+	const emailError = computed(() => (email.value && !email.value.includes('@') ? t('fieldGroup.usage.emailError') : undefined))
+	const topic = signal<null | string>(null)
+	const topics = ['one', 'two', 'three']
+	const message = signal('')
+	const notifications = signal(true)
+	const digest = signal(false)
+	const locked = signal(true)
+
+	function send(event: SubmitEvent) {
+		event.preventDefault()
+	}
+</script>
+
+<template>
+	<ComponentPage
+		component="UIFieldGroup"
+		bind:title="t('fieldGroup.title')"
+		bind:description="t('fieldGroup.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="fieldGroup.intro"
+				bind:links="{ field: '/components/field', card: '/components/card' }"
+			/>
+		</p>
+		<h2 id="usage">{t('fieldGroup.usage.title')}</h2>
+		<p>
+			<DocsText key="fieldGroup.usage.text" />
+		</p>
+		<DocsPreview>
+			<form on:submit="send">
+				<UIFieldGroup
+					columns="2"
+					bind:legend="t('fieldGroup.usage.legend')"
+					bind:description="t('fieldGroup.usage.description')"
+				>
+					<UIField
+						id="group-name"
+						required
+						bind:label="t('fieldGroup.usage.name')"
+					>
+						<snippet
+							name="default"
+							params="id, describedBy"
+						>
+							<UIInput
+								name="name"
+								autocomplete="name"
+								required
+								model="name"
+								bind:id="id"
+								bind:describedBy="describedBy"
+							/>
+						</snippet>
+					</UIField>
+					<UIField
+						id="group-email"
+						required
+						bind:label="t('fieldGroup.usage.email')"
+						bind:error="emailError.value"
+					>
+						<snippet
+							name="default"
+							params="id, describedBy"
+						>
+							<UIInput
+								type="email"
+								name="email"
+								autocomplete="email"
+								required
+								model="email"
+								bind:id="id"
+								bind:describedBy="describedBy"
+								bind:invalid="Boolean(emailError.value)"
+							/>
+						</snippet>
+					</UIField>
+					<UIField
+						id="group-topic"
+						class="sm:col-span-2"
+						bind:label="t('fieldGroup.usage.topic')"
+					>
+						<snippet
+							name="default"
+							params="id, describedBy"
+						>
+							<UISelect
+								name="topic"
+								model="topic"
+								bind:options="topics"
+								bind:labelBy="(value) => t('fieldGroup.usage.option', { number: topics.indexOf(value) + 1 })"
+								bind:placeholder="t('fieldGroup.usage.choose')"
+								bind:id="id"
+								bind:describedBy="describedBy"
+							/>
+						</snippet>
+					</UIField>
+					<UIField
+						id="group-message"
+						class="sm:col-span-2"
+						bind:label="t('fieldGroup.usage.message')"
+					>
+						<snippet
+							name="default"
+							params="id, describedBy"
+						>
+							<UITextarea
+								name="message"
+								model="message"
+								bind:rows="3"
+								bind:id="id"
+								bind:describedBy="describedBy"
+							/>
+						</snippet>
+					</UIField>
+					<snippet name="footer">
+						<p class="me-auto text-sm text-ui-muted">{t('fieldGroup.usage.note')}</p>
+						<UIButton
+							type="submit"
+							color="primary"
+						>
+							{t('fieldGroup.usage.submit')}
+						</UIButton>
+					</snippet>
+				</UIFieldGroup>
+			</form>
+		</DocsPreview>
+		<DocsCode bind:code="code.usage" />
+		<h2 id="legend">{t('fieldGroup.legend.title')}</h2>
+		<p>
+			<DocsText key="fieldGroup.legend.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIFieldGroup hideLegend>
+				<snippet name="legend">{t('fieldGroup.legend.hidden')}</snippet>
+				<UIField
+					id="group-hidden"
+					bind:label="t('fieldGroup.legend.label')"
+				>
+					<snippet
+						name="default"
+						params="id"
+					>
+						<UIInput
+							name="hidden"
+							bind:id="id"
+						/>
+					</snippet>
+				</UIField>
+			</UIFieldGroup>
+			<UIFieldGroup gap="sm">
+				<snippet name="legend">
+					{t('fieldGroup.legend.rich')}
+					<UIBadge
+						variant="soft"
+						color="primary"
+					>
+						{t('fieldGroup.legend.badge')}
+					</UIBadge>
+				</snippet>
+				<UIField
+					id="group-rich"
+					bind:label="t('fieldGroup.legend.label')"
+				>
+					<snippet
+						name="default"
+						params="id"
+					>
+						<UIInput
+							name="rich"
+							bind:id="id"
+						/>
+					</snippet>
+				</UIField>
+			</UIFieldGroup>
+		</DocsPreview>
+		<DocsCode bind:code="code.legend" />
+		<h2 id="rows">{t('fieldGroup.rows.title')}</h2>
+		<p>
+			<DocsText
+				key="fieldGroup.rows.text"
+				bind:links="{ card: '/components/card', switch: '/components/switch' }"
+			/>
+		</p>
+		<DocsPreview>
+			<UICard>
+				<UIFieldGroup divided>
+					<UISwitch
+						model="notifications"
+						bind:label="t('fieldGroup.rows.notifications')"
+						bind:description="t('fieldGroup.rows.notificationsText')"
+					/>
+					<UISwitch
+						model="digest"
+						bind:label="t('fieldGroup.rows.digest')"
+						bind:description="t('fieldGroup.rows.digestText')"
+					/>
+				</UIFieldGroup>
+			</UICard>
+		</DocsPreview>
+		<DocsCode bind:code="code.rows" />
+		<h2 id="disabled">{t('fieldGroup.disabled.title')}</h2>
+		<p>
+			<DocsText key="fieldGroup.disabled.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UISwitch
+				model="locked"
+				bind:label="t('fieldGroup.disabled.lock')"
+			/>
+			<UIFieldGroup
+				bind:legend="t('fieldGroup.disabled.legend')"
+				bind:disabled="locked.value"
+			>
+				<UIField
+					id="group-locked-a"
+					bind:label="t('fieldGroup.disabled.first')"
+				>
+					<snippet
+						name="default"
+						params="id"
+					>
+						<UIInput
+							name="first"
+							bind:id="id"
+						/>
+					</snippet>
+				</UIField>
+				<UIField
+					id="group-locked-b"
+					bind:label="t('fieldGroup.disabled.second')"
+				>
+					<snippet
+						name="default"
+						params="id"
+					>
+						<UIInput
+							name="second"
+							bind:id="id"
+						/>
+					</snippet>
+				</UIField>
+			</UIFieldGroup>
+		</DocsPreview>
+		<DocsCode bind:code="code.disabled" />
+		<h2 id="use-form">{t('fieldGroup.useForm.title')}</h2>
+		<p>
+			<DocsText key="fieldGroup.useForm.text" />
+		</p>
+		<DocsCode bind:code="code.useForm" />
+		<h2 id="accessibility">{t('fieldGroup.a11y.title')}</h2>
+		<p>
+			<DocsText key="fieldGroup.a11y.text" />
+		</p>
+		<p>
+			<DocsText key="fieldGroup.types" />
+		</p>
+	</ComponentPage>
+</template>
