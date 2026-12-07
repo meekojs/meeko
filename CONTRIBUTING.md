@@ -9,7 +9,7 @@
 
 ## Estructura
 
-El repositorio es un workspace de pnpm con un único lockfile: el paquete `@meekojs/meeko` en `packages/meeko`, la extensión de VS Code en `packages/vscode`, la de Chrome DevTools en `packages/devtools` y el sitio en `apps/meeko`. La documentación (`docs/`) y el logo (`assets/brand/`) son del repositorio. Instala siempre desde la raíz.
+El repositorio es un workspace de pnpm con un único lockfile: el paquete `@meekojs/meeko` en `packages/meeko`, la extensión de VS Code en `packages/vscode`, la de Chrome DevTools en `packages/devtools` y el sitio en `apps/meeko`. El logo (`assets/brand/`) es del repositorio; la documentación del sitio vive en una base de datos y se edita en el dashboard (`apps/dashboard`), y `docs/` sólo guarda documentos operativos. Instala siempre desde la raíz.
 
 ## Verificación local
 
@@ -28,6 +28,6 @@ Las órdenes de la raíz reenvían al paquete (`pnpm -F @meekojs/meeko run <orde
 
 ## Cambios al formato `.meeko`
 
-Documenta cada nueva construcción en `docs/architecture.md`. La salida de servidor y la de navegador deben compartir semántica. Agrega un caso que pruebe HTML inicial, coincidencia de hidratación, actualización posterior y liberación de recursos.
+Documenta cada nueva construcción en la [guía de arquitectura](https://meekojs.com/docs/architecture), que se edita en el dashboard de documentación: su texto vive en la base, no en el repositorio. La salida de servidor y la de navegador deben compartir semántica. Agrega un caso que pruebe HTML inicial, coincidencia de hidratación, actualización posterior y liberación de recursos.
 
 Los archivos generados (`dist`, `*.generated.ts`, `*.bundle.js`) se mantienen fuera de Git. El código fuente de `.meeko` es la referencia para editar componentes.

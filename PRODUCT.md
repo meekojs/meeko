@@ -24,7 +24,7 @@ El paquete público es `@meekojs/meeko`. El proyecto usa TypeScript 7 y ofrece u
 - El motor ofrece renderizado en servidor, hidratación, composición y señales reactivas.
 - DevTools debe identificar instancias individuales, mostrar props y señales, y permitir pausar cuando cambie una señal de la instancia seleccionada.
 - La instrumentación de DevTools pertenece al modo de desarrollo; el renderizado de producción no debe incluirla.
-- Desde 1.0, la API pública sigue SemVer según `docs/stability.md`: los cambios incompatibles requieren una versión major y lo deprecado se mantiene hasta la siguiente.
+- Desde 1.0, la API pública sigue SemVer según [la política de estabilidad](https://meekojs.com/docs/stability): los cambios incompatibles requieren una versión major y lo deprecado se mantiene hasta la siguiente.
 
 ## Brand Commitments
 
