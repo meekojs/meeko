@@ -5,7 +5,7 @@
 	import { uiTheme } from '../../utils/defaults'
 	import { cardTheme, paintedCustomSurface } from './theme'
 
-	const { title, headingId, description, variant, color, surface, radius, elevation, density, padding, actionsWrap, ui: ownUi, class: ownClass, style, ...rest } = defineProps<UICardProps>()
+	const { title, headingId, headingLevel, description, variant, color, surface, radius, elevation, density, padding, actionsWrap, ui: ownUi, class: ownClass, style, ...rest } = defineProps<UICardProps>()
 
 	const theme = uiTheme('card', () => ({ class: ownClass, ui: ownUi }))
 
@@ -13,6 +13,8 @@
 
 	const id = useId()
 	const titleId = headingId ?? id + '-title'
+	/** The tag of the title: an `h2`, or the heading of `headingLevel`. */
+	const heading = () => `h${headingLevel ?? 2}` as 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
 
 	/** `density` gives the padding when `padding` does not: compact, normal and comfortable are sm, md and lg. */
 	const densityPadding = { compact: 'sm', normal: 'md', comfortable: 'lg' } as const
@@ -49,14 +51,15 @@
 				if:when="snippets.header"
 				snippet="snippets.header"
 			/>
-			<h2
+			<component
 				if:when="!snippets.header && title"
+				is="heading()"
 				bind:id="titleId"
 				bind:tabindex="headingId ? -1 : undefined"
 				bind:class="classes.title({ ...variants(), class: theme.ui.title })"
 			>
 				{title}
-			</h2>
+			</component>
 			<p
 				if:when="!snippets.header && description"
 				bind:class="classes.description({ ...variants(), class: theme.ui.description })"

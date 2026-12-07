@@ -199,3 +199,16 @@ test('surface paints a card of any color: a solid of the custom tone, whatever t
 	assert.ok(!link.includes('tone-danger') && !link.includes('border-tone-7'), 'a link card with surface is a solid of that color')
 	assert.match(await render(context, '<UILinkCard href="/pro" title="Pro" surface="#7c3aed" />'), /<a[^>]*style="--ui-tone-source: #7c3aed"/)
 })
+
+test('UICard title is an h2, or the heading of headingLevel, and the card stays named by it', async (context) => {
+	for (const [props, tag] of [
+		['', 'h2'],
+		[' bind:headingLevel="3"', 'h3'],
+		[' bind:headingLevel="6"', 'h6'],
+	]) {
+		const html = await render(context, card(props))
+		const [, id] = html.match(new RegExp(`<${tag}\\b[^>]*\\sid="([^"]+)"`)) ?? []
+		assert.ok(id, `${props || 'default'}: the title is an ${tag}`)
+		assert.match(html, new RegExp(`<section[^>]*aria-labelledby="${id}"`))
+	}
+})
