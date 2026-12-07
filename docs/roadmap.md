@@ -8,7 +8,7 @@ Este plan conserva propuestas de la serie 1.x y el historial de la primera versi
 
 Todas estas ampliaciones son aditivas. Pueden llegar en un minor sin romper aplicaciones existentes.
 
-- **Montaje completo de vistas.** La [comparativa con Vue](benchmarks.md#escenarios-ampliados-árbol-lista-y-navegación) muestra que montar una vista nueva al navegar sigue más lento que en Vue, porque Meeko renderiza HTML, lo analiza e hidrata en lugar de construir el DOM directamente. La hidratación de listas se aceleró en `1.15`, pero aún queda por encima de Vue. Es trabajo de rendimiento: no cambia la API.
+- **Montaje completo de vistas.** La [comparativa con Vue](benchmarks.md#escenarios-ampliados-árbol-lista-y-navegación) muestra que montar una vista nueva al navegar sigue más lento que en Vue. Desde la próxima versión el compilador emite un esqueleto por bloque que el runtime clona en lugar de renderizar y analizar HTML, y las filas de un solo elemento no llevan marcadores: el montaje cuesta [cerca de la mitad](benchmarks.md#montaje-de-vistas-registro-del-7-de-diciembre-de-2026). Lo que queda es el coste por fila del modelo reactivo (una raíz, una señal y un efecto por fila). Es trabajo de rendimiento: no cambia la API.
 - **Extensiones en las tiendas.** Falta dar de alta las cuentas y secretos que necesitan los workflows ya preparados ([releasing.md](releasing.md#publicación-en-las-tiendas-de-extensiones)).
 
 ## En preparación para 1.15

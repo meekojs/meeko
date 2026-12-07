@@ -98,15 +98,15 @@ const count = signal(2);
 			Page: `<script lang="ts">
 import * as Child from "./Child.meeko";
 </script>
-<template><main><Child /><p if:when="true">{"x"} {"y"}</p><i each:of="[1, 2]" each:as="n" each:key="n">{n}</i></main></template>
+<template><main><Child /><p if:when="true">{"x"} {"y"}</p><i each:of="[1, 2]" each:as="n" each:key="n">{n}</i><template each:of="[3]" each:as="n" each:key="n"><u>{n}</u></template></main></template>
 `,
 		},
 		'Page',
 	)
 	try {
 		const { html } = component.renderWithState({})
-		assert.equal(html, '<main><!--mc0{"count":2}--><b data-meeko="0">2</b><!--/m--><!--mi1--><p><!--mt0-->x<!--/m--> <!--mt1-->y<!--/m--></p><!--/m--><!--mf2--><!--mr2n1--><i data-meeko="0">1</i><!--/m--><!--mr2n2--><i data-meeko="0">2</i><!--/m--><!--/m--></main>')
-		assert.equal(stripMarkers(html), '<main><b data-meeko="0">2</b><p>x y</p><i data-meeko="0">1</i><i data-meeko="0">2</i></main>')
+		assert.equal(html, '<main><!--mc0{"count":2}--><b data-meeko="0">2</b><!--/m--><!--mi1--><p><!--mt0-->x<!--/m--> <!--mt1-->y<!--/m--></p><!--/m--><!--mf2--><i data-meeko="0">1</i><i data-meeko="0">2</i><!--/m--><!--mf3--><!--mr3n3--><u data-meeko="1">3</u><!--/m--><!--/m--></main>')
+		assert.equal(stripMarkers(html), '<main><b data-meeko="0">2</b><p>x y</p><i data-meeko="0">1</i><i data-meeko="0">2</i><u data-meeko="1">3</u></main>')
 	} finally {
 		await cleanup()
 	}
