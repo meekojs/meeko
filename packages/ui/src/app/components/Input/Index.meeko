@@ -1,7 +1,8 @@
 <script lang="ts">
 	// <UIInput>: un <input> nativo con `model`. Con `type="password"` y `reveal`, el campo va en una caja con un
-	// botón al final que lo cambia entre contraseña y texto (`aria-pressed`); el botón no envía el formulario,
-	// conserva su foco al pulsarlo y espera invisible hasta hidratar. Sin `reveal`, el marcado es sólo el <input>.
+	// botón al final que lo cambia entre contraseña y texto; su etiqueta cambia («Mostrar»/«Ocultar») y no lleva
+	// `aria-pressed`, que leería «Ocultar contraseña, pulsado». El botón no envía el formulario, conserva su foco al
+	// pulsarlo y espera invisible hasta hidratar. Sin `reveal`, el marcado es sólo el <input>.
 	// El modelo es siempre el texto del control, también con `type="number"`, como el `model` de un <input>:
 	// el campo vacío o a medio escribir («-», «1e») no tiene número, y convertirlo es cosa de quien lo usa.
 	import { computed, onMounted, signal } from '@meekojs/meeko'
@@ -80,7 +81,6 @@
 			type="button"
 			bind:class="toggleClass.value"
 			bind:aria-label="toggleLabel.value"
-			bind:aria-pressed="shown.value ? 'true' : 'false'"
 			bind:aria-controls="controlId.value"
 			bind:disabled="rest.disabled"
 			on:click="toggle"
