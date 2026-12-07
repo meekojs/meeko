@@ -204,6 +204,11 @@
 		"summary": "Key or key combination",
 		"since": "1.15"
 	},
+	"UILayoutAuth": {
+		"group": "structure",
+		"summary": "Access screen shell: centered form, optional card and split aside",
+		"since": "1.16"
+	},
 	"UILayoutBlog": {
 		"group": "structure",
 		"summary": "Blog or article shell: header, reading column, optional aside, footer",

@@ -1,0 +1,50 @@
+{
+	"layoutAuth": {
+		"title": "LayoutAuth",
+		"description": "The shell of the access screens: sign in, sign up, password recovery. A centered form, optionally on a card or next to a panel.",
+		"intro": "The standard shell of the access screens (sign in, sign up, password recovery, verification, a one-step onboarding): a page as tall as the window with a single focusable <code>main</code>, with its skip link, that centers the form in a narrow column. It has no site header or footer: for those there is <landing>LayoutLanding</landing>. The form can go on a <card>Card</card>, or next to a panel with an image, a quote or the benefits of the product.",
+		"demo": {
+			"brand": "Meeko",
+			"title": "Sign in",
+			"description": "Use your account to continue.",
+			"email": "Email",
+			"password": "Password",
+			"remember": "Keep me signed in",
+			"submit": "Sign in",
+			"noAccount": "No account?",
+			"signUp": "Sign up",
+			"quote": "We went from a form to a finished product in an afternoon.",
+			"author": "Ana, product team"
+		},
+		"usage": {
+			"title": "Usage",
+			"text": "Four zones around the form, all optional: <code>brand</code> (the logo or name), <code>heading</code> (the title and description of the screen: a <header>SectionHeader</header> or your own <code>h1</code>), <code>footer</code> (the link to the other screen, the terms) and <code>header</code> (a strip on top, such as “Back to the site” and the language or theme switch, without a landmark of its own). The default snippet is the form, built here with <field>Field</field> and <group>FieldGroup</group>. The demos use a frame with its own scroll; on a site the shell takes the window.",
+			"auth": "The example is the real use: <code>useForm</code> validates with the schema and, with <code>bind:field</code>, gives each control its <code>id</code>, <code>name</code> and error message. <code>requireUser()</code> sends whoever is not signed in to <code>/login</code> (the default <code>loginPath</code>); <code>useAuth()</code> gives the signed-in user in other parts of the app."
+		},
+		"centered": {
+			"title": "Centered",
+			"text": "By default (<code>layout=\"centered\"</code>) the form column is centered in the window, vertically and horizontally. On a low screen it does not get cut: the column grows with the form and the page scrolls. The page keeps clear of the edges, and of the safe area of a phone. The <code>header</code> zone sits on top of the column, and the <code>footer</code> goes below the form."
+		},
+		"card": {
+			"title": "Card",
+			"text": "With <code>variant=\"card\"</code> the brand, the heading and the form go together on the surface of a <card>Card</card> (its recipe, <code>cardTheme</code>, lifted over the page) and the page takes the muted surface of <section>Section</section> <code>variant=\"muted\"</code>. The <code>footer</code> stays outside the card, below it. The classes are those of the card with <code>lg</code> padding, so the look follows the card; the <code>panel</code> slot of <code>ui</code> reaches it."
+		},
+		"split": {
+			"title": "Split",
+			"text": "With <code>layout=\"split\"</code> and the <code>aside</code> snippet, from the <code>desktop</code> breakpoint the page is two full-height halves: the form centered in one and the <code>aside</code> filling the other (an image, a quote, the benefits of the product). The <code>aside</code> stays the height of the window if the form is taller. <code>asideSide</code> puts it at the <code>start</code> or at the <code>end</code> (the default) without changing the order of the document: the <code>aside</code> always comes after the <code>main</code>.",
+			"narrow": "Below <code>desktop</code> the aside is hidden and the screen is the <code>centered</code> one: do not put anything essential in it. The breakpoint depends on the window, not on the frame of the demo: on a narrow window the demo above shows no panel. A dark panel can be a <code>UISection variant=\"accent\"</code> or any element with <code>data-theme=\"dark\"</code>."
+		},
+		"width": {
+			"title": "Width and alignment",
+			"text": "<code>width</code> and <code>gutter</code> are those of <container>Container</container>, but without <code>width</code> the column is <code>26rem</code>, the variable <code>--ui-layout-auth-width</code>: the smallest step of the container, <code>sm</code>, is <code>40rem</code>, too wide for a form. An application can declare the variable to change the default. <code>align</code> (<code>center</code> by default, or <code>start</code>) aligns the text of the brand, the heading and the footer, not the form. <code>SectionHeader</code> has its own <code>align</code>: pass it the same."
+		},
+		"theme": {
+			"title": "Customization",
+			"intro": "<code>ui</code> adds classes to <code>base</code>, <code>skip</code> (the skip link), <code>header</code>, <code>main</code> (the width of the form), <code>column</code> (the half of the form), <code>panel</code> (what groups the brand, the heading and the form: the card with <code>variant=\"card\"</code>), <code>brand</code>, <code>heading</code>, <code>content</code>, <code>footer</code> and <code>aside</code>. The skip link and the <code>main</code> are those of <landing>LayoutLanding</landing>. <code>ui.defaults.layoutAuth</code> gives them to every instance. Available since <code>1.16</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"intro": "It paints a single focusable <code>main</code>, with a link to skip to it, and the <code>aside</code> is a landmark after it. Give the screen a single <code>h1</code> (the title of the <code>heading</code> snippet), a visible <code>label</code> to each field and the right <code>autocomplete</code> (<code>username</code> or <code>email</code>, <code>current-password</code> to sign in, <code>new-password</code> to sign up) so password managers work. Put the error message next to its field (<code>UIField</code> links it with <code>aria-describedby</code>) and the general one in an element with <code>role=\"alert\"</code>; <code>focusInvalid</code> of <code>useForm</code> moves the focus to the first invalid field. Do not focus the first field on load unless it is the only thing the screen is for: it makes the screen reader skip the heading and the instructions. The header and footer zones are not landmarks. The demos send nothing, and show the heading as an <code>h3</code> because the page already has an <code>h1</code>."
+		}
+	}
+}

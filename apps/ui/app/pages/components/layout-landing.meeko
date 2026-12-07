@@ -9,6 +9,7 @@
 	const related = [
 		{ href: '/components/layout-default', label: 'LayoutDefault' },
 		{ href: '/components/layout-blog', label: 'LayoutBlog' },
+		{ href: '/components/layout-auth', label: 'LayoutAuth' },
 		{ href: '/components/header', label: 'Header' },
 		{ href: '/components/footer', label: 'Footer' },
 		{ href: '/components/container', label: 'Container' },

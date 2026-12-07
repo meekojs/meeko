@@ -1,0 +1,124 @@
+<script lang="ts">
+	// The sign-in screen that the page of LayoutAuth shows, inside a frame with its own scroll: the page measures the
+	// window (`min-h-dvh`, `h-dvh`), so the demo gives it the height of the frame instead. The breakpoints still depend
+	// on the window, not on the frame: the aside of `split` appears from the `desktop` breakpoint of the window.
+	import type { UILayoutAuthAsideSide, UILayoutAuthLayout, UILayoutAuthVariant } from '@meekojs/ui/runtime'
+
+	const { layout = 'centered', variant = 'plain', asideSide = 'end', idPrefix = 'auth-demo' } = defineProps<{ layout?: UILayoutAuthLayout; variant?: UILayoutAuthVariant; asideSide?: UILayoutAuthAsideSide; idPrefix?: string }>()
+
+	const { t } = useI18n()
+
+	const email = signal('')
+	const password = signal('')
+	const remember = signal(false)
+	// The demo form sends nothing.
+	const send = (event: SubmitEvent): void => event.preventDefault()
+	// The frame is the viewport of the demo: the page fills it, and the aside is as tall as it.
+	const demoUi = { base: 'min-h-full', aside: 'desktop:h-full' }
+</script>
+
+<template>
+	<UILayoutAuth
+		bind:layout="layout"
+		bind:variant="variant"
+		bind:asideSide="asideSide"
+		bind:mainId="idPrefix + '-main'"
+		bind:ui="demoUi"
+	>
+		<snippet name="brand">
+			<span class="text-xl font-semibold tracking-tight">{t('layoutAuth.demo.brand')}</span>
+		</snippet>
+		<snippet name="heading">
+			<UISectionHeader
+				align="center"
+				size="sm"
+				bind:headingLevel="3"
+				bind:title="t('layoutAuth.demo.title')"
+				bind:description="t('layoutAuth.demo.description')"
+			/>
+		</snippet>
+		<form
+			class="flex flex-col gap-4"
+			novalidate
+			on:submit="send"
+		>
+			<UIFieldGroup>
+				<UIField
+					required
+					bind:id="idPrefix + '-email'"
+					bind:label="t('layoutAuth.demo.email')"
+				>
+					<snippet
+						name="default"
+						params="id, describedBy"
+					>
+						<UIInput
+							type="email"
+							name="email"
+							autocomplete="username"
+							required
+							model="email"
+							bind:id="id"
+							bind:describedBy="describedBy"
+						/>
+					</snippet>
+				</UIField>
+				<UIField
+					required
+					bind:id="idPrefix + '-password'"
+					bind:label="t('layoutAuth.demo.password')"
+				>
+					<snippet
+						name="default"
+						params="id, describedBy"
+					>
+						<UIInput
+							type="password"
+							name="password"
+							autocomplete="current-password"
+							reveal
+							required
+							model="password"
+							bind:id="id"
+							bind:describedBy="describedBy"
+						/>
+					</snippet>
+				</UIField>
+			</UIFieldGroup>
+			<UICheckbox
+				name="remember"
+				value="yes"
+				model="remember"
+				bind:label="t('layoutAuth.demo.remember')"
+			/>
+			<UIButton
+				type="submit"
+				color="primary"
+				width="full"
+			>
+				{t('layoutAuth.demo.submit')}
+			</UIButton>
+		</form>
+		<snippet name="footer">
+			<p class="m-0">
+				{t('layoutAuth.demo.noAccount')}
+				<UITextLink href="#layout-auth">{t('layoutAuth.demo.signUp')}</UITextLink>
+			</p>
+		</snippet>
+		<snippet
+			if:when="layout === 'split'"
+			name="aside"
+		>
+			<UISection
+				as="div"
+				variant="accent"
+				class="flex items-center"
+			>
+				<figure class="m-0 max-w-md">
+					<blockquote class="m-0 text-xl leading-snug font-medium text-balance">{t('layoutAuth.demo.quote')}</blockquote>
+					<figcaption class="mt-4 text-sm opacity-80">{t('layoutAuth.demo.author')}</figcaption>
+				</figure>
+			</UISection>
+		</snippet>
+	</UILayoutAuth>
+</template>

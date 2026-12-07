@@ -1,0 +1,109 @@
+<script lang="ts">
+	import { layoutAuthEnglishExamples, layoutAuthExamples } from '../../utils/examples/layout-auth'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? layoutAuthEnglishExamples : layoutAuthExamples
+
+	const related = [
+		{ href: '/components/layout-landing', label: 'LayoutLanding' },
+		{ href: '/components/card', label: 'Card' },
+		{ href: '/components/field-group', label: 'FieldGroup' },
+		{ href: '/components/field', label: 'Field' },
+		{ href: '/components/section', label: 'Section' },
+		{ href: '/components/section-header', label: 'SectionHeader' },
+	] as const
+
+	// The frame of each demo, with its own scroll: the shell measures the window, so LayoutAuthDemo gives it the height of the frame.
+	const frame = 'h-[36rem] w-full overflow-x-hidden overflow-y-auto rounded-lg border-(length:--ui-border-width) border-solid border-ui-border'
+</script>
+
+<template>
+	<ComponentPage
+		component="UILayoutAuth"
+		bind:title="t('layoutAuth.title')"
+		bind:description="t('layoutAuth.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="layoutAuth.intro"
+				bind:links="{ landing: '/components/layout-landing', card: '/components/card' }"
+			/>
+		</p>
+		<h2 id="usage">{t('layoutAuth.usage.title')}</h2>
+		<p>
+			<DocsText
+				key="layoutAuth.usage.text"
+				bind:links="{ header: '/components/section-header', field: '/components/field', group: '/components/field-group' }"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<div bind:class="frame">
+				<LayoutAuthDemo idPrefix="layout-auth-usage" />
+			</div>
+		</DocsPreview>
+		<DocsCode bind:code="code.usage" />
+		<p>
+			<DocsText key="layoutAuth.usage.auth" />
+		</p>
+		<h2 id="centered">{t('layoutAuth.centered.title')}</h2>
+		<p>
+			<DocsText key="layoutAuth.centered.text" />
+		</p>
+		<DocsCode bind:code="code.centered" />
+		<h2 id="card">{t('layoutAuth.card.title')}</h2>
+		<p>
+			<DocsText
+				key="layoutAuth.card.text"
+				bind:links="{ card: '/components/card', section: '/components/section' }"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<div bind:class="frame">
+				<LayoutAuthDemo
+					variant="card"
+					idPrefix="layout-auth-card"
+				/>
+			</div>
+		</DocsPreview>
+		<DocsCode bind:code="code.card" />
+		<h2 id="split">{t('layoutAuth.split.title')}</h2>
+		<p>
+			<DocsText key="layoutAuth.split.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<div bind:class="frame">
+				<LayoutAuthDemo
+					layout="split"
+					idPrefix="layout-auth-split"
+				/>
+			</div>
+		</DocsPreview>
+		<p>
+			<DocsText key="layoutAuth.split.narrow" />
+		</p>
+		<DocsCode bind:code="code.split" />
+		<h2 id="width">{t('layoutAuth.width.title')}</h2>
+		<p>
+			<DocsText
+				key="layoutAuth.width.text"
+				bind:links="{ container: '/components/container' }"
+			/>
+		</p>
+		<DocsCode bind:code="code.width" />
+		<h2 id="theme">{t('layoutAuth.theme.title')}</h2>
+		<p>
+			<DocsText
+				key="layoutAuth.theme.intro"
+				bind:links="{ landing: '/components/layout-landing' }"
+			/>
+		</p>
+		<DocsCode bind:code="code.theme" />
+		<h2 id="accessibility">{t('layoutAuth.a11y.title')}</h2>
+		<p>
+			<DocsText key="layoutAuth.a11y.intro" />
+		</p>
+	</ComponentPage>
+</template>
