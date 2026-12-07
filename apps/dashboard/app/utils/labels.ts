@@ -1,4 +1,5 @@
 import type { DivergenceState, DocsSite, Job, SourceKind, TranslationStatus } from '../../shared/schemas/dashboard'
+import type { IssueStatus } from '../../shared/schemas/monitoring'
 
 /** Names of the webs, as their headers call them: the same in every language. */
 export const siteLabels: Readonly<Record<DocsSite, string>> = { site: 'Framework', ui: 'UI', i18n: 'i18n' }
@@ -8,6 +9,9 @@ export const stateTones: Readonly<Record<DivergenceState, 'danger' | 'neutral' |
 
 /** Badge tone of each status of a translation. */
 export const translationTones: Readonly<Record<TranslationStatus, 'neutral' | 'success' | 'warning'>> = { translated: 'success', outdated: 'warning', missing: 'neutral' }
+
+/** Badge tone of each status of an issue: an open one needs attention. */
+export const issueTones: Readonly<Record<IssueStatus, 'danger' | 'neutral' | 'success'>> = { open: 'danger', resolved: 'success', ignored: 'neutral' }
 
 /** Badge tone of each status of a job. */
 export const jobTones: Readonly<Record<Job['status'], 'danger' | 'primary' | 'success'>> = { running: 'primary', succeeded: 'success', failed: 'danger' }

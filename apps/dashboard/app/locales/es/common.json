@@ -9,6 +9,7 @@
 		"translations": "Traducciones",
 		"moderation": "Moderación",
 		"metrics": "Métricas",
+		"monitoring": "Errores",
 		"health": "Salud",
 		"snapshots": "Snapshots"
 	},
@@ -92,7 +93,8 @@
 		"FEEDBACK_NOT_FOUND": "Ese comentario ya no existe: otra persona lo borró. Recarga la lista.",
 		"TRANSLATION_NOT_FOUND": "Esa página no tiene traducción que comparar: no es una guía ni una referencia escrita del site.",
 		"UNKNOWN": "Ocurrió un error inesperado. Revisa la consola del servidor.",
-		"INVALID_INPUT": "Los datos enviados no son válidos."
+		"INVALID_INPUT": "Los datos enviados no son válidos.",
+		"ISSUE_NOT_FOUND": "Ese error ya no existe: puede que se haya borrado su proyecto."
 	},
 	"validation": {
 		"username": "Escribe tu usuario.",

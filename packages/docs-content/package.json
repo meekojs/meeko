@@ -16,6 +16,7 @@
 		"./moderation/shared": "./src/moderation/shared.ts",
 		"./metrics": "./src/metrics/index.ts",
 		"./metrics/shared": "./src/metrics/shared.ts",
+		"./monitoring/shared": "./src/monitoring/shared.ts",
 		"./types": "./src/types/index.ts",
 		"./content/*": "./src/content/*.ts"
 	},
