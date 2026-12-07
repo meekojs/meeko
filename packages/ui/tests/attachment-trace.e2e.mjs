@@ -49,8 +49,14 @@ const page = `<script lang="ts">
 				type="text/plain"
 				bind:bytes="2100"
 				state="done"
+				removable
 			/>
 		</UIAttachmentGroup>
+		<UIAttachment
+			id="broken"
+			name="foto.png"
+			src="/missing-thumbnail.png"
+		/>
 		<button id="finish" type="button" on:click="() => (state.value = 'done')">Terminar</button>
 		<button id="fail" type="button" on:click="() => (state.value = 'error')">Fallar</button>
 		<button id="advance" type="button" on:click="() => (second.value = 'done')">Avanzar</button>
@@ -128,6 +134,14 @@ test(`UIAttachment and UITrace in ${browserName}`, { timeout: 240_000 }, async (
 		await context.close()
 	})
 
+	await t.test('a thumbnail that does not load gives way to the icon of its kind', async () => {
+		const { context, errors, tab } = await visit(browser, origin, '/conversation')
+		await tab.waitForFunction(() => globalThis.document.querySelector('#broken img') === null)
+		assert.equal((await tab.locator('#broken svg').count()) > 0, true, 'the icon takes the place of the blank box')
+		assert.deepEqual(errors, [])
+		await context.close()
+	})
+
 	await t.test('the remove button is named after the file, works with the keyboard and takes the row away', async () => {
 		const { context, errors, tab } = await visit(browser, origin, '/conversation')
 		const remove = tab.getByRole('button', { name: /Quitar informe-final-2026\.pdf|Remove informe-final-2026\.pdf/ })
@@ -137,6 +151,9 @@ test(`UIAttachment and UITrace in ${browserName}`, { timeout: 240_000 }, async (
 		await tab.waitForFunction(() => globalThis.document.querySelector('#removed').textContent === '1')
 		assert.equal(await tab.locator('#report').count(), 0)
 		assert.equal(await tab.locator('#notes').count(), 1, 'the other file stays')
+		const focused = await tab.evaluate(() => ({ inNotes: globalThis.document.querySelector('#notes').contains(globalThis.document.activeElement), label: globalThis.document.activeElement?.getAttribute('aria-label') }))
+		assert.equal(focused.inNotes, true, 'focus moves to the next file instead of falling to the body')
+		assert.match(focused.label ?? '', /Quitar|Remove/, 'and it lands on its remove button')
 		assert.deepEqual(errors, [])
 		await context.close()
 	})

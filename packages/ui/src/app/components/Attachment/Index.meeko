@@ -14,10 +14,12 @@
 	import { attachmentIcons, attachmentKind, attachmentProgress, attachmentRemoveIcon, attachmentTypeLabel, formatFileSize, formatProgress, splitFileName } from '../../utils/attachment'
 	import { uiTheme } from '../../utils/defaults'
 	import { icons } from '../../utils/icons'
+	import { imageFailure } from '../../utils/image-failure'
 	import { fillMessage, uiMessages } from '../../utils/messages'
 	import * as IconButton from '../IconButton/Index.meeko'
 	import * as Icon from '../internal/Icon.meeko'
 	import * as ItemLink from '../internal/ItemLink.meeko'
+	import * as Thumbnail from '../internal/Thumbnail.meeko'
 	import * as Spinner from '../Spinner/Index.meeko'
 	import { attachmentInteractive, attachmentTheme } from './theme'
 
@@ -31,6 +33,9 @@
 
 	const messages = uiMessages()
 	const text = messages.attachment
+
+	// A thumbnail that fails to load (an expired URL) gives way to the icon of the kind of file.
+	const thumbnail = imageFailure(() => src)
 
 	const tag = computed(() => as ?? 'div')
 	const current = computed(() => state ?? 'idle')
@@ -55,7 +60,12 @@
 		return ''
 	})
 	// Only the end of the upload is announced: a region that changes with each percentage would talk over the reader.
-	const announcement = computed(() => (current.value === 'done' ? fillMessage(text.doneAnnouncement, { name }) : current.value === 'error' ? fillMessage(text.failedAnnouncement, { name }) : ''))
+	// A failure is announced with its reason, which is what the reader needs to act on.
+	const announcement = computed(() => {
+		if (current.value === 'done') return fillMessage(text.doneAnnouncement, { name })
+		if (current.value === 'error') return error ? `${fillMessage(text.failedAnnouncement, { name })}. ${error}` : fillMessage(text.failedAnnouncement, { name })
+		return ''
+	})
 
 	const removeName = computed(() => removeLabel ?? fillMessage(text.remove, { name }))
 	const retryName = computed(() => retryLabel ?? fillMessage(text.retry, { name }))
@@ -72,13 +82,13 @@
 		bind="rest"
 	>
 		<div bind:class="classes.value.media({ class: theme.ui.media })">
-			<img
-				if:when="src"
-				loading="lazy"
+			<Thumbnail
+				if:when="thumbnail.shown.value"
 				bind:src="src"
-				bind:alt="alt ?? ''"
+				bind:alt="alt"
+				on:fail="thumbnail.fail"
 			/>
-			<template if:when="!src">
+			<template if:when="!thumbnail.shown.value">
 				<render
 					if:when="snippets.media"
 					snippet="snippets.media"

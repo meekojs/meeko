@@ -4,13 +4,14 @@
 	// `aria-label` en la caja, cuyas iniciales no se leen. Si la foto no carga, pasa a las iniciales: con el
 	// evento `error` tras hidratar y, si falló antes, al montar. No tiene espacios entre las etiquetas: serían
 	// texto dentro de una frase.
-	import { computed, onMounted, signal } from '@meekojs/meeko'
+	import { computed, onMounted } from '@meekojs/meeko'
 
 	import type { AvatarSnippets, UIAvatarProps } from './types'
 
 	import { avatarInitials } from '../../utils/avatar'
 	import { uiTheme } from '../../utils/defaults'
 	import { icons } from '../../utils/icons'
+	import { imageFailure } from '../../utils/image-failure'
 	import { avatarTheme } from './theme'
 
 	const props = defineProps<UIAvatarProps>()
@@ -22,7 +23,7 @@
 	const image = useElementRef('image')
 
 	// La URL que falló: otra `src` vuelve a intentarlo.
-	const failed = signal<string | undefined>(undefined)
+	const photo = imageFailure(() => props.src)
 
 	const classes = computed(() =>
 		avatarTheme({
@@ -32,7 +33,7 @@
 			size: props.size ?? theme.defaults?.size,
 		}),
 	)
-	const showImage = computed(() => Boolean(props.src) && failed.value !== props.src)
+	const showImage = photo.shown
 	const initials = computed(() => avatarInitials(props.name))
 	const accessibleName = computed(() => props.label?.trim() || props.name?.trim() || undefined)
 	const named = computed(() => !props.decorative && !showImage.value && accessibleName.value !== undefined)
@@ -40,14 +41,11 @@
 	const showGlyph = computed(() => !showImage.value && !initials.value && !snippets.fallback)
 
 	function fail(): void {
-		failed.value = props.src
+		photo.fail()
 	}
 
-	onMounted(() => {
-		const element = image.value
-		// Una imagen que falló antes de hidratar ya no emite `error`.
-		if (element && element.complete && element.naturalWidth === 0) fail()
-	})
+	// Una imagen que falló antes de hidratar ya no emite `error`.
+	onMounted(() => photo.check(image.value))
 </script>
 
 <template><span

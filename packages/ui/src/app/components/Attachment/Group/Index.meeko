@@ -2,10 +2,11 @@
 	// <UIAttachmentGroup>: the list of <UIAttachment>, a <ul role="list"> (Safari drops the list of a styled one without it).
 	// Its attachments are <li>: each one takes `as="li"`, because what a component puts in a snippet is created where the page
 	// declares it, not inside the group. With `layout="scroll"` the list is a row inside a horizontal <UIScrollArea>.
-	import { computed } from '@meekojs/meeko'
+	import { computed, onCleanup } from '@meekojs/meeko'
 
 	import type { UIAttachmentGroupProps } from './types'
 
+	import { createFocusKeeper } from '../../../utils/attachment'
 	import { uiTheme } from '../../../utils/defaults'
 	import * as ScrollArea from '../../ScrollArea/Index.meeko'
 	import { attachmentGroupTheme } from './theme'
@@ -18,6 +19,10 @@
 
 	const mode = computed(() => layout ?? theme.defaults?.layout ?? 'list')
 	const classes = computed(() => attachmentGroupTheme({ layout: mode.value }))
+
+	// Removing an attachment takes away the element that has focus: it goes to the next one, the previous or the list.
+	const focus = createFocusKeeper()
+	onCleanup(focus.destroy)
 </script>
 
 <template>
@@ -30,6 +35,8 @@
 			role="list"
 			bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
 			bind="rest"
+			on:focusin="(event) => focus.track(event.currentTarget, event.target)"
+			on:focusout="(event) => focus.release(event.target, event.relatedTarget)"
 		>
 			<render snippet="snippets.default" />
 		</ul>
@@ -39,6 +46,8 @@
 		role="list"
 		bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
 		bind="rest"
+		on:focusin="(event) => focus.track(event.currentTarget, event.target)"
+		on:focusout="(event) => focus.release(event.target, event.relatedTarget)"
 	>
 		<render snippet="snippets.default" />
 	</ul>

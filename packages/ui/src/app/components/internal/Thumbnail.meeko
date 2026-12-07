@@ -1,0 +1,28 @@
+<script lang="ts">
+	// The thumbnail of <UIAttachment>: an <img> that says `fail` when its URL does not load, including when it failed before
+	// hydration (and then no `error` event comes). It is its own component because the `ref` of the image cannot be in the
+	// content of the dynamic root of <UIAttachment>.
+	import { onMounted } from '@meekojs/meeko'
+
+	import { imageBroken } from '../../utils/image-failure'
+
+	const props = defineProps<{ src?: string; alt?: string }>()
+
+	const emit = defineEmits<{ fail: [] }>()
+
+	const image = useElementRef('image')
+
+	onMounted(() => {
+		if (imageBroken(image.value)) emit('fail')
+	})
+</script>
+
+<template>
+	<img
+		ref:image
+		loading="lazy"
+		bind:src="props.src"
+		bind:alt="props.alt ?? ''"
+		on:error="() => emit('fail')"
+	/>
+</template>
