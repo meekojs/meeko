@@ -10,7 +10,7 @@ import type { ReadonlySignal, Signal } from '../src/index.ts'
 import { checkSource } from '../src/check.ts'
 import { ClientError, useForm } from '../src/framework.ts'
 import { createRoot, provideErrorHandler } from '../src/index.ts'
-import { linkRepositoryPackages, repositoryRoot, tempProject } from './helpers/temp-project.ts'
+import { linkRepositoryPackages, tempProject } from './helpers/temp-project.ts'
 
 type Issue = { readonly message: string; readonly path?: readonly (PropertyKey | { readonly key: PropertyKey })[] }
 type Result<O> = { readonly value: O; readonly issues?: undefined } | { readonly issues: readonly Issue[] }
@@ -336,9 +336,8 @@ test('focusInvalid focuses the first invalid control of the submitted form after
 	}
 })
 
-test('meeko check accepts the field component of docs/framework-api.md with field, with model and with neither, without MEEK101', { timeout: 180_000 }, async (context) => {
-	const docs = await readFile(join(repositoryRoot, '..', '..', 'docs', 'framework-api.md'), 'utf8')
-	const section = docs.slice(docs.indexOf('**Un campo con `field` o con `model`.**'))
+test('meeko check accepts the documented field component with field, with model and with neither, without MEEK101', { timeout: 180_000 }, async (context) => {
+	const section = await readFile(new URL('./fixtures/framework-form-field/field-component.md', import.meta.url), 'utf8')
 	const [component, usage] = [...section.matchAll(/```html\n([^]*?)```/g)].slice(0, 2).map((match) => match[1]!)
 	assert.match(component!, /^<!-- app\/components\/AppTextField\.meeko -->/)
 	assert.match(usage!, /bind:field="form\.field\('email'\)"/)

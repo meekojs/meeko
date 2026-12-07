@@ -1,4 +1,4 @@
-// The real documents of `docs/` and what both tests of the editor ask of an edit.
+// The Markdown fixtures of `tests/fixtures/markdown/` (real documents of the site) and what both tests of the editor ask of an edit.
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -7,10 +7,10 @@ import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
 
-const root = fileURLToPath(new URL('../../../../', import.meta.url))
-const docs = join(root, 'docs')
+const root = fileURLToPath(new URL('../../', import.meta.url))
+const docs = join(root, 'tests', 'fixtures', 'markdown')
 
-/** Every Markdown document of `docs/`, as `{ file, source }`, with `file` relative to the repository. */
+/** Every Markdown fixture, as `{ file, source }`, with `file` relative to the package. */
 export const documents = () =>
 	readdirSync(docs, { recursive: true })
 		.filter((file) => file.endsWith('.md'))
