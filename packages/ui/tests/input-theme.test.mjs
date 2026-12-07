@@ -273,7 +273,7 @@ test('the controls paint with the colors of their context, and none of the utili
 	for (const name of ['text-ui-muted', 'rounded-[inherit]', 'has-checked:bg-ui-surface', 'has-checked:text-ui-foreground', 'forced-colors:has-checked:outline-solid', 'has-focus-visible:outline-ui-focus']) assert.ok(segment.includes(name), name)
 	assert.ok(!segmentedControlTheme().option().split(' ').includes('text-ui-foreground'))
 	const segments = radioGroupTheme({ layout: 'segmented' }).options().split(' ')
-	for (const name of ['bg-ui-control-active', 'border-transparent']) assert.ok(segments.includes(name), name)
+	for (const name of ['bg-ui-control', 'border-transparent']) assert.ok(segments.includes(name), name)
 	const range = sliderTheme().input()
 	for (const name of ['accent-ui-accent', '[&::-webkit-slider-thumb]:bg-ui-accent-foreground', '[&::-moz-range-progress]:bg-ui-accent', '[&::-moz-range-track]:bg-ui-border-strong', 'focus-visible:outline-ui-focus', 'focus-visible:ring-ui-focus/25']) assert.ok(range.includes(name), name)
 	assert.ok(range.includes('var(--ui-accent-9)_var(--slider-fill,0%),var(--ui-border-strong)'), 'the filled part of the track')

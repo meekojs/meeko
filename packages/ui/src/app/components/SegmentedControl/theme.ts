@@ -24,7 +24,7 @@ export const segmentedControlTheme = defineTheme({
 		base: ['max-w-full', radioFieldset],
 		legend: radioLegend,
 		options: ['flex w-fit max-w-full flex-nowrap overflow-x-auto overscroll-x-contain [scrollbar-width:thin]', segmentTrack],
-		option: [choiceLabelLayout, 'font-sans leading-tight font-control', choiceLabelState, 'shrink-0 justify-center whitespace-nowrap', ...segment, 'has-focus-visible:outline-offset-[calc(var(--ui-focus-ring-width)*-1)]'],
+		option: [choiceLabelLayout, 'font-sans leading-tight', choiceLabelState, 'shrink-0 justify-center whitespace-nowrap', ...segment, 'has-focus-visible:outline-offset-[calc(var(--ui-focus-ring-width)*-1)]'],
 		input: [...choiceInput, segmentInput],
 	},
 	variants: {

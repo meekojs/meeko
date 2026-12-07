@@ -119,7 +119,7 @@ test('every form control draws its border from --ui-color-control-border, not fr
 	assert.match(await recipe('checkbox'), /const choiceBoxBorder = '[^']*border-solid border-ui-border-strong /)
 	assert.match(await recipe('switch'), /'border-\(length:--ui-border-width\) border-solid border-ui-border-strong checked:border-ui-accent aria-\[invalid=true\]:border-ui-invalid'/)
 	// A segmented group is the exception: its track is filled, not framed, and its border only keeps its size.
-	assert.match(await recipe('radio-group'), /const segmentTrack = '[^']*border-solid border-transparent bg-ui-control-active /)
+	assert.match(await recipe('radio-group'), /const segmentTrack = '[^']*border-solid border-transparent bg-ui-control /)
 	// The track of a slider, in WebKit and Blink and in Firefox.
 	const slider = await recipe('slider')
 	assert.match(slider, /\[&::-webkit-slider-runnable-track\]:\[background:[^\]]*var\(--ui-border-strong\)/)

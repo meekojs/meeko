@@ -53,7 +53,7 @@ test('header recipes keep their slots and merge the class of the consumer', () =
 test('navigation recipes keep their base classes and merge the class of the consumer', () => {
 	has(navigationTreeTheme().base(), 'grid', 'text-ui-muted')
 	has(navigationTabsTheme().base(), 'group/tabs', 'border-b-ui-border')
-	has(navigationTabsTheme({ layout: 'segmented' }).base(), 'rounded-lg', 'bg-ui-control-active', 'border-transparent')
+	has(navigationTabsTheme({ layout: 'segmented' }).base(), 'rounded-lg', 'bg-ui-control', 'border-transparent')
 	has(breadcrumbTheme().list(), 'flex', 'list-none')
 	has(pageNavigationTheme().base(), 'grid-cols-2')
 	has(paginationTheme().base(), 'justify-between')

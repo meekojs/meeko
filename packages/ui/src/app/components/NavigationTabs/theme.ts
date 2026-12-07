@@ -54,7 +54,7 @@ export const navigationTabsTheme = defineTheme({
 					'min-h-(--ui-control-height-sm) px-3 py-0',
 					segmentShape,
 					// The chosen segment of ../RadioGroup/theme.ts, for the current link.
-					'[&[aria-current]]:bg-ui-surface [&[aria-current]]:text-ui-foreground [&[aria-current]]:[box-shadow:var(--ui-shadow-sm),inset_0_0_0_var(--ui-border-width)_var(--ui-border)]',
+					'[&[aria-current]]:bg-ui-surface [&[aria-current]]:text-ui-foreground [&[aria-current]]:[box-shadow:var(--ui-shadow-sm),inset_0_0_0_var(--ui-border-width)_var(--ui-border-strong)]',
 				],
 			},
 		},

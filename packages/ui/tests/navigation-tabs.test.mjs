@@ -53,7 +53,7 @@ test('layout="segmented" is the segmented row, and the removed variant does not 
 	assert.deepEqual(rowClasses(legacy), rowClasses(plain), 'variant="segmented" adds no class: the row stays underlined')
 	assert.ok(rowClasses(legacy).includes('border-b-ui-border') && !rowClasses(legacy).includes('rounded-lg'))
 	assert.match(legacy, /<span aria-hidden="true" class="[^"]*position-anchor/, 'and keeps its indicator')
-	assert.ok(rowClasses(segmented).includes('rounded-lg') && rowClasses(segmented).includes('bg-ui-control-active'), rowClasses(segmented).join(' '))
+	assert.ok(rowClasses(segmented).includes('rounded-lg') && rowClasses(segmented).includes('bg-ui-control'), rowClasses(segmented).join(' '))
 	assert.doesNotMatch(segmented, /position-anchor/, 'a segmented row has no indicator')
 	assert.doesNotMatch(html, /\s(?:layout|variant)=/, 'neither reaches the element')
 })
