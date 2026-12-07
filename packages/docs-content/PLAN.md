@@ -15,12 +15,14 @@ La base de datos (PostgreSQL) es la única fuente de la documentación. Un agent
 1. **Hecha.** La base es la fuente del render (`origin`, `docs:adopt`).
 2. **Hecha.** Seguridad antes del agente: lista blanca de HTML, `author_kind`.
 3. **Hecha.** Props de UI al renderizar; taxonomía en el paquete; «pendiente» derivado.
-4. **El agente.** Ejecuciones registradas en la base, herramientas de lectura del código y de la documentación, compuerta de publicación, creación de documentos y traducciones en la base, script `docs:agent` y página en el dashboard. Se lanza al fusionar en `main` y de forma periódica.
-5. **Limpieza del repositorio.** Borrar `docs/**`, la importación desde Git de la documentación y sus pruebas; reescribir los `@see` y los diagnósticos que enlazan a `docs/` en GitHub para que apunten al sitio; `health` deja de leer `docs/` del disco.
-6. **Skill.** `plugins/meeko/skills/meeko` se genera desde la base en cada versión; `skill:check` se adapta.
+4. **Hecha.** El agente: ejecuciones en `docs_agent_runs`, herramientas de sólo lectura, compuerta de publicación, documentos y traducciones creados en la base, `docs:agent` y página «Agente» en el dashboard.
+5. **Hecha.** Limpieza del repositorio: sin `docs/**` del sitio, sin importación de la documentación desde Git; los `@see` apuntan a `meekojs.com`.
+6. **Hecha.** El skill vive en la base (`kind = 'skill'`), el agente propone sus cambios como borradores y `pnpm skill:build` lo exporta.
 
 ## Pendiente fuera del código
 
-- Ejecutar la adopción en producción antes de desplegar la fase 5 (la migración la hace sola si se despliega en orden).
-- Confirmar que la copia diaria cubre la base `meekojs`: a partir de la fase 5 no hay otra copia del texto.
-- Clave de la API de Claude en el entorno de producción y el disparador periódico en el servidor.
+- Probar el agente contra la API real: hasta ahora sólo se ha ejecutado con respuestas simuladas, por falta de `ANTHROPIC_API_KEY`.
+- Confirmar que la copia diaria cubre la base `meekojs` antes del primer release: no hay otra copia del texto.
+- Crear el secreto `meekojs_anthropic_api_key` y añadir el paso `docs-agent` y su cron al pipeline (`docs/deploy-meekojs.md`, paso 5).
+- Ejecutar los E2E del dashboard y del sitio, que se adaptaron sin ejecutarlos.
+- Llevar las reglas del skill (`skillProblems`) a la publicación desde el dashboard: hoy sólo las aplica la compuerta del agente y `skill:check`.
