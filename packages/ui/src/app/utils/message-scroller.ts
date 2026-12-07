@@ -58,6 +58,14 @@ export function messageScrollerShift(recorded: number, current: number): number 
 	return Math.abs(delta) < 1 ? 0 : delta
 }
 
+/**
+ * Whether the sentinel at the top is looked at again when a load of older messages ends: only if the list grew. A load that
+ * added nothing failed (or had nothing left), and the reader is still at the top, so asking again by itself would never stop.
+ */
+export function messageScrollerRearm(before: number, after: number): boolean {
+	return after > before
+}
+
 /** How many entries come after `last` in `entries`: the messages that arrived. `0` if `last` is not there any more. */
 export function messageScrollerArrived<Entry>(entries: readonly Entry[], last: Entry | undefined): number {
 	if (last === undefined) return 0

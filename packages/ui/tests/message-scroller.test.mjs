@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { messageScrollerTheme } from '../dist/app/components/MessageScroller/theme.js'
-import { messageScrollerArrived, messageScrollerAtEnd, messageScrollerDistance, messageScrollerEnd, messageScrollerFirstVisible, messageScrollerShift, messageScrollerStart } from '../dist/app/utils/message-scroller.js'
+import { messageScrollerArrived, messageScrollerAtEnd, messageScrollerDistance, messageScrollerEnd, messageScrollerFirstVisible, messageScrollerRearm, messageScrollerShift, messageScrollerStart } from '../dist/app/utils/message-scroller.js'
 import { resolveUIMessages } from '../dist/app/utils/messages.js'
 import { validateDefaults } from '../dist/defaults.js'
 import { renderComponent } from './helpers/render-ssr.mjs'
@@ -126,6 +126,17 @@ test('the first message in view is found by bisection, and a message is put back
 	assert.equal(messageScrollerShift(40, 340), 300, 'older messages were added above: scroll that much to keep the reader where they were')
 	assert.equal(messageScrollerShift(40, 10), -30)
 })
+
+for (const [name, before, after, expected] of [
+	['older messages were added', 20, 40, true],
+	['the load ended without messages (it failed)', 20, 20, false],
+	['the list shrank', 20, 10, false],
+	['the first page arrived', 0, 20, true],
+]) {
+	test(`the top is looked at again after a load: ${name} is ${expected}`, () => {
+		assert.equal(messageScrollerRearm(before, after), expected)
+	})
+}
 
 test('the messages that arrived are the ones after the last one that was there', () => {
 	assert.equal(messageScrollerArrived(['a', 'b', 'c', 'd'], 'b'), 2)
