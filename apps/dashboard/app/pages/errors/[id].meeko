@@ -50,6 +50,7 @@
 		return [
 			{ label: t('monitoring.detail.kind'), value: t(`monitoring.kind.${current.kind}`) },
 			{ label: t('monitoring.detail.environment'), value: current.environment },
+			{ label: t('monitoring.detail.release'), value: current.lastRelease ?? t('monitoring.detail.noRelease'), code: current.lastRelease !== null },
 			...(current.lastPlatform ? [{ label: t('monitoring.detail.platform'), value: current.lastPlatform }] : []),
 			...(current.lastPath ? [{ label: t('monitoring.detail.path'), value: current.lastPath, code: true }] : []),
 			...(current.lastRequestId ? [{ label: t('monitoring.detail.requestId'), value: current.lastRequestId, code: true }] : []),
@@ -158,10 +159,6 @@
 						bind:label="t('monitoring.detail.lastSeen')"
 						bind:value="format.date(issue.value?.lastSeen)"
 					/>
-					<UIStat
-						bind:label="t('monitoring.detail.release')"
-						bind:value="issue.value?.lastRelease ?? t('monitoring.detail.noRelease')"
-					/>
 				</div>
 			</UICard>
 
@@ -169,12 +166,14 @@
 				bind:title="t('monitoring.detail.fix')"
 				bind:description="t('monitoring.detail.fixLead')"
 			>
-				<UICodeBlock
-					lang="md"
-					bind:label="t('monitoring.detail.fixLabel')"
-					bind:code="prompt.value"
-					bind:copy="true"
-				/>
+				<div class="issue-prompt">
+					<UICodeBlock
+						lang="md"
+						bind:label="t('monitoring.detail.fixLabel')"
+						bind:code="prompt.value"
+						bind:copy="true"
+					/>
+				</div>
 			</UICard>
 
 			<UICard
@@ -218,3 +217,11 @@
 		</div>
 	</DashPage>
 </template>
+
+<style scoped>
+	/* The task is prose to read before copying: its lines wrap instead of scrolling sideways. */
+	.issue-prompt :global(pre) {
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+</style>

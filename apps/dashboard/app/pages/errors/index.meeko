@@ -186,8 +186,7 @@
 								class="dash-cell"
 							>
 								<a bind:href="localePath('/errors/' + row.id)">
-									<strong>{row.name}</strong>
-									{': ' + row.message}
+									<strong>{row.name}</strong>{': ' + row.message}
 								</a>
 								<span class="dash-meta">{row.project} · {row.environment} · {t(`monitoring.kind.${row.kind}`)}{row.lastPath ? ' · ' + row.lastPath : ''}</span>
 							</span>
