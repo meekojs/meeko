@@ -46,6 +46,7 @@ import type { inputOtpTheme } from '../components/InputOTP/theme'
 import type { itemGroupTheme } from '../components/Item/Group/theme'
 import type { itemTheme } from '../components/Item/theme'
 import type { kbdTheme } from '../components/Kbd/theme'
+import type { layoutDashboardTheme } from '../components/Layout/Dashboard/theme'
 import type { layoutDefaultTheme } from '../components/Layout/Default/theme'
 import type { linkCardTheme } from '../components/LinkCard/theme'
 import type { localeSuggestionTheme } from '../components/LocaleSuggestion/theme'
@@ -368,6 +369,8 @@ export interface UIDefaults {
 	 */
 	readonly itemGroup?: UIComponentDefaults<typeof itemGroupTheme, Pick<VariantProps<typeof itemGroupTheme>, 'layout'>>
 	readonly kbd?: UIComponentDefaults<typeof kbdTheme, Pick<VariantProps<typeof kbdTheme>, 'size'>>
+	/** `UILayoutDashboard`, desde `1.16`. */
+	readonly layoutDashboard?: UIComponentDefaults<typeof layoutDashboardTheme>
 	/** `UILayoutDefault`, desde `1.15`. */
 	readonly layoutDefault?: UIComponentDefaults<typeof layoutDefaultTheme>
 	readonly link?: UIActionDefaults

@@ -1,0 +1,81 @@
+<script lang="ts">
+	// <UILayoutDashboard>: the shell of an admin panel. The sidebar is a child of the row and the top bar is a
+	// <header> that this layout paints; the content goes in the only <main>, inside a container that sets its width.
+	// With `scroll="page"` the document scrolls and both bars stick; with "main" only <main> does.
+	import type { UILayoutDashboardProps } from './types'
+
+	import { uiTheme } from '../../../utils/defaults'
+	import { icons } from '../../../utils/icons'
+	import { uiMessages } from '../../../utils/messages'
+	import { buttonTheme } from '../../Button/theme'
+	import { containerTheme } from '../../Container/theme'
+	import * as Icon from '../../internal/Icon.meeko'
+	import { layoutDashboardTheme, menuOnly } from './theme'
+
+	const { scroll, width = 'full', gutter = 'md', flush, sidebarId, menuLabel, mainId = 'contenido', mainLang, skipLabel, ui: ownUi, class: ownClass, ...rest } = defineProps<UILayoutDashboardProps>()
+
+	const theme = uiTheme('layoutDashboard', () => ({ class: ownClass, ui: ownUi }))
+
+	const snippets = defineSnippets<{ sidebar?: []; header?: []; default: [] }>()
+
+	const text = uiMessages()
+	const classes = layoutDashboardTheme()
+
+	// The bar exists for its content or for the button of the sidebar; with only the button, a wide screen has no use for it.
+	const hasHeader = (): boolean => Boolean(snippets.header || sidebarId)
+	const header = (): string => classes.header({ class: [snippets.header ? undefined : menuOnly, theme.ui.header] })
+	// The button of the sidebar: the same ghost icon button that <UISidebar> paints for its own drawer.
+	const menu = (): string => buttonTheme({ variant: 'ghost', color: 'neutral', size: 'md', iconOnly: true, class: [classes.menu(), theme.ui.menu] })
+	// A flush content has no side margin: the width still applies, so a narrow one is centered.
+	const content = (): string => classes.content({ flush, class: [containerTheme({ size: width, gutter: flush ? 'none' : gutter }), theme.ui.content] })
+</script>
+
+<template>
+	<div
+		bind:class="classes.base({ scroll, class: [theme.ui.base, theme.class] })"
+		bind="rest"
+	>
+		<a
+			bind:class="classes.skip({ class: theme.ui.skip })"
+			bind:href="'#' + mainId"
+		>
+			{skipLabel ?? text.page.skip}
+		</a>
+		<render
+			if:when="snippets.sidebar"
+			snippet="snippets.sidebar"
+		/>
+		<div bind:class="classes.column({ scroll, class: theme.ui.column })">
+			<header
+				if:when="hasHeader()"
+				bind:class="header()"
+			>
+				<button
+					if:when="sidebarId"
+					type="button"
+					command="show-modal"
+					aria-haspopup="dialog"
+					bind:commandfor="sidebarId + '-drawer'"
+					bind:aria-label="menuLabel ?? text.sidebar.open"
+					bind:class="menu()"
+				>
+					<Icon bind:path="icons.menu" />
+				</button>
+				<render
+					if:when="snippets.header"
+					snippet="snippets.header"
+				/>
+			</header>
+			<main
+				tabindex="-1"
+				bind:class="classes.main({ scroll, class: theme.ui.main })"
+				bind:id="mainId"
+				bind:lang="mainLang"
+			>
+				<div bind:class="content()">
+					<render snippet="snippets.default" />
+				</div>
+			</main>
+		</div>
+	</div>
+</template>

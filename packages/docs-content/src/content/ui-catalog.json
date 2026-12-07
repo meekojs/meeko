@@ -204,6 +204,11 @@
 		"summary": "Key or key combination",
 		"since": "1.15"
 	},
+	"UILayoutDashboard": {
+		"group": "structure",
+		"summary": "Admin panel shell: sidebar, top bar, one `<main>`",
+		"since": "1.16"
+	},
 	"UILayoutDefault": {
 		"group": "structure",
 		"summary": "Full-width app shell, one `<main>`",

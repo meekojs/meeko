@@ -132,6 +132,7 @@ export const navigation = [
 			{ label: 'Header', href: '/components/header', description: 'Cabecera del sitio', en: { label: 'Header', description: 'Site header' } },
 			{ label: 'Footer', href: '/components/footer', description: 'Pie del sitio', en: { label: 'Footer', description: 'Site footer' } },
 			{ label: 'LayoutDefault', href: '/components/layout-default', description: 'Armazón completo de una aplicación', en: { label: 'LayoutDefault', description: 'Complete application frame' } },
+			{ label: 'LayoutDashboard', href: '/components/layout-dashboard', description: 'Armazón de un panel de administración', en: { label: 'LayoutDashboard', description: 'Admin panel frame' } },
 		],
 	},
 	{

@@ -19,6 +19,7 @@ test('UI registers public components and composables without leaking private glo
 	assert.ok(components.some(({ name }) => name === 'UIContainer'))
 	// A component in a subfolder takes its folder in the name: Layout/Default/Index.meeko is UILayoutDefault.
 	assert.ok(components.some(({ name }) => name === 'UILayoutDefault'))
+	assert.ok(components.some(({ name }) => name === 'UILayoutDashboard'))
 	// Each X/Index.meeko keeps only the name of its folder: no deprecated alias UIButtonIndex.
 	assert.deepEqual(
 		components.filter(({ name }) => name.startsWith('UI') && name.endsWith('Index')).map(({ name }) => name),
