@@ -5,15 +5,25 @@ import type { DocsLocale } from '../locale'
  * `docs/<path>` is `docs/en/<path>`; a guide whose original is outside `docs/` (the changelog of the
  * package) is `docs/en/<slug>.md`. A translation starts with a
  * frontmatter whose `source-hash` is the SHA-256 of the Spanish original it was made from; the
- * guides have no other key, and the reference pages keep the keys of the original.
+ * guides have no other key, and the reference pages keep the keys of the original. The texts of the
+ * reference taxonomy are translated next to it, in the package, and declare it as a `source-hash`
+ * property.
  */
 
 /** The folder of the English translations. */
 export const translationsFolder = 'docs/en'
 
+/**
+ * The taxonomy of the API reference, by its path from the repository root: what symbols exist, in
+ * which group and in which order. It is code (it lives and changes with the package it describes),
+ * so unlike the documents it is always read from the working tree, never from the database.
+ */
+export const taxonomyPath = 'packages/docs-content/src/content/reference-taxonomy.json'
+
 /** The translation of an original outside `docs/`, by its path from the repository root. */
 const outsideDocs: Readonly<Record<string, string>> = {
 	'packages/meeko/CHANGELOG.md': 'docs/en/changelog.md',
+	[taxonomyPath]: 'packages/docs-content/src/content/reference-taxonomy.en.json',
 }
 
 /**
@@ -29,8 +39,8 @@ export function translationFile(original: string, locale: DocsLocale): string | 
 
 /** The original of a translation file (`docs/en/api.md` → `docs/api.md`), or `null` when it is not one. */
 export function originalFile(translation: string): string | null {
-	if (!translation.startsWith(`${translationsFolder}/`)) return null
 	for (const [original, file] of Object.entries(outsideDocs)) if (file === translation) return original
+	if (!translation.startsWith(`${translationsFolder}/`)) return null
 	return `docs/${translation.slice(translationsFolder.length + 1)}`
 }
 

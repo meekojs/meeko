@@ -9,7 +9,7 @@ import type { Database } from '../src/db/pool'
 import type { SourceEntry } from '../src/sources/discover'
 
 import { catalogEntry } from '../src/content/catalog'
-import { originalFile, readTranslation, stampTranslation, translationFile } from '../src/content/i18n'
+import { originalFile, readTranslation, stampTranslation, taxonomyPath, translationFile } from '../src/content/i18n'
 import { renderSource } from '../src/content/markdown'
 import { gitFileExists, pageLocale, readGitFile, withSourceOverlay } from '../src/content/repository'
 import { listFeedbackComments, readMetricsSummary } from '../src/db/metrics'
@@ -46,6 +46,9 @@ test('a translation lives in docs/en and declares the hash of its original', () 
 	assert.equal(translationFile('docs/inicio-rapido.md', 'en'), 'docs/en/inicio-rapido.md')
 	assert.equal(translationFile('packages/meeko/CHANGELOG.md', 'en'), 'docs/en/changelog.md')
 	assert.equal(translationFile('packages/meeko/README.md', 'en'), null)
+	assert.equal(translationFile(taxonomyPath, 'en'), 'packages/docs-content/src/content/reference-taxonomy.en.json', 'the taxonomy is translated next to it')
+	assert.equal(originalFile('packages/docs-content/src/content/reference-taxonomy.en.json'), taxonomyPath)
+	assert.ok(gitFileExists(taxonomyPath) && gitFileExists(translationFile(taxonomyPath, 'en')!))
 	assert.equal(translationFile('docs/api.md', 'es'), null)
 	assert.equal(translationFile('docs/en/api.md', 'en'), null)
 	assert.equal(originalFile('docs/en/inicio-rapido.md'), 'docs/inicio-rapido.md')

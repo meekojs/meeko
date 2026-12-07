@@ -576,8 +576,7 @@
 						"@meekojs/meeko/auth/client#isPasskeySupported",
 						"@meekojs/meeko/auth/client#isPlatformAuthenticatorAvailable",
 						"@meekojs/meeko/auth/client#isConditionalMediationAvailable"
-					],
-					"pending": true
+					]
 				},
 				{
 					"name": "signalUnknownCredential",
@@ -585,15 +584,13 @@
 						"@meekojs/meeko/auth/client#signalUnknownCredential",
 						"@meekojs/meeko/auth/client#signalAllAcceptedCredentials",
 						"@meekojs/meeko/auth/client#signalCurrentUserDetails"
-					],
-					"pending": true
+					]
 				},
 				{
 					"name": "PasskeyError",
 					"symbols": [
 						"@meekojs/meeko/auth/client#PasskeyError"
-					],
-					"pending": true
+					]
 				},
 				{
 					"name": "needsRehash",
@@ -860,32 +857,28 @@
 						"@meekojs/meeko/auth#microsoftEntraId",
 						"@meekojs/meeko/auth#github",
 						"@meekojs/meeko/auth#oauth2"
-					],
-					"pending": true
+					]
 				},
 				{
 					"name": "createWebAuthnUserHandle",
 					"symbols": [
 						"@meekojs/meeko/auth#createWebAuthnUserHandle",
 						"@meekojs/meeko/auth#readWebAuthnCredentialId"
-					],
-					"pending": true
+					]
 				},
 				{
 					"name": "webAuthnRegistrationResponse",
 					"symbols": [
 						"@meekojs/meeko/auth#webAuthnRegistrationResponse",
 						"@meekojs/meeko/auth#webAuthnAuthenticationResponse"
-					],
-					"pending": true
+					]
 				},
 				{
 					"name": "MemoryWebAuthnChallengeStore",
 					"symbols": [
 						"@meekojs/meeko/auth#MemoryWebAuthnChallengeStore",
 						"@meekojs/meeko/auth#RedisWebAuthnChallengeStore"
-					],
-					"pending": true
+					]
 				},
 				{
 					"name": "contentSecurityPolicy",

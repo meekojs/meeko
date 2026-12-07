@@ -23,7 +23,7 @@ import { currentLocale, currentSourceContext, effectiveFile, githubUrl, packageF
  * The written pages of the API reference and how they merge with what the sources generate.
  *
  * Each symbol of the taxonomy (reference-taxonomy.ts) has a written page in
- * `docs/reference/<group>/<slug>.md`, or is pending. A written page brings the prose: description,
+ * `docs/reference/<group>/<slug>.md`, or is pending: the pages of the current context decide. A written page brings the prose: description,
  * usage, parameters, return value, examples, common mistakes and notes. The sources bring what
  * must never drift from the package: the "Tipo" section (the signatures and declarations, through
  * api.ts), the import line, where it is autoimported, its version and its source file. Its URL is
@@ -363,6 +363,31 @@ export function resolvedTaxonomy(): Promise<ResolvedTaxonomy> {
 		}
 		return { groups, entries: all }
 	})
+}
+
+/** A symbol of the taxonomy that still has no written page. */
+export interface PendingEntry {
+	readonly group: string
+	readonly groupTitle: string
+	readonly name: string
+	/** Its symbol ids, the first one being the page's. */
+	readonly symbols: readonly string[]
+	/** The slug its page must have, or `null` when neither the entry nor its first symbol give one. */
+	readonly slug: string | null
+	/** The file its page must be written to, such as `docs/reference/composables/use-form.md`, or `null` without a slug. */
+	readonly file: string | null
+	/** Where the site links meanwhile: the generated page or the fallback. */
+	readonly href: string
+}
+
+/**
+ * The entries of the taxonomy without a written page in the current context, in the taxonomy's
+ * order: the pages of the database in a complete context, those of the working tree otherwise.
+ * It is the work list of whoever writes the missing pages.
+ */
+export async function pendingEntries(): Promise<PendingEntry[]> {
+	const { entries } = await resolvedTaxonomy()
+	return entries.filter(({ page }) => page === undefined).map(({ group, entry, slug, href }) => ({ group: group.id, groupTitle: group.title, name: entry.name, symbols: entry.symbols, slug, file: slug === null ? null : `${referenceFolder}/${group.id}/${slug}.md`, href }))
 }
 
 /** Slugs of the written pages that have no generated page (commands, configuration), for `prerenderEntries`. */

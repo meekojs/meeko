@@ -2,6 +2,7 @@
 // The content modules of meeko-docs-content are TypeScript: Vite loads them as `meeko build` does, without a
 // server. See docs/reference/README.md for the rules this checks.
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { after, before, test } from 'node:test'
@@ -9,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
 
 const site = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const repositoryRoot = resolve(site, '..', '..')
 const require = createRequire(join(site, 'package.json'))
 
 let vite
@@ -117,7 +119,7 @@ test('every symbol of the taxonomy exists in the package', async () => {
 			seen.set(first, entry.name)
 		}
 	}
-	assert.deepEqual(missing, [], 'symbols of docs/reference/taxonomy.json that the package does not have')
+	assert.deepEqual(missing, [], 'symbols of the reference taxonomy that the package does not have')
 })
 
 test('an entry declares a slug for a written URL or when its symbol has no generated page', async () => {
@@ -132,7 +134,8 @@ test('an entry declares a slug for a written URL or when its symbol has no gener
 			} else if (symbol?.info) assert.equal(entry.slug, undefined)
 			else {
 				assert.ok(entry.slug, `${entry.name}: ${entry.symbols[0]} has no generated page; give the entry a "slug"`)
-				assert.ok(entry.fallback || !entry.pending || symbol?.kind === 'config', `${entry.name}: a pending entry without a generated page needs a "fallback"`)
+				const written = reference.writtenPages().some((page) => page.group === group.id && page.slug === entry.slug)
+				assert.ok(entry.fallback || written || symbol?.kind === 'config', `${entry.name}: an entry without a written page nor a generated page needs a "fallback"`)
 			}
 		}
 	}
@@ -142,15 +145,13 @@ test('an entry declares a slug for a written URL or when its symbol has no gener
 	}
 })
 
-test('written pages and pending entries agree: the list of pending symbols only shrinks', async () => {
-	const { entries } = await reference.resolvedTaxonomy()
-	for (const resolved of entries) {
-		const where = `${resolved.group.id}/${resolved.entry.name}`
-		if (resolved.entry.pending) assert.equal(resolved.page, undefined, `${where} has the page ${resolved.page?.file}: remove "pending": true from docs/reference/taxonomy.json`)
-		else assert.ok(resolved.page, `${where} is not pending, but docs/reference/${resolved.group.id}/${resolved.slug}.md does not exist`)
+test('every written page belongs to an entry of the taxonomy and no pending entry has a file where its page is read', async () => {
+	for (const entry of await reference.pendingEntries()) {
+		assert.ok(entry.file, `${entry.group}/${entry.name} has no slug: give it one in the taxonomy`)
+		assert.ok(!existsSync(join(repositoryRoot, ...entry.file.split('/'))), `${entry.file} exists, but ${entry.group}/${entry.name} is pending: its page is not read from there`)
 	}
 	for (const { page, entry } of await pagesWithEntries()) {
-		assert.ok(entry, `${page.file} belongs to no entry of docs/reference/taxonomy.json: its folder and slug must be those of the entry of its first symbol`)
+		assert.ok(entry, `${page.file} belongs to no entry of the taxonomy: its folder and slug must be those of the entry of its first symbol`)
 		assert.equal(page.group, entry.group.id, `${page.file}: group must be its folder`)
 		assert.deepEqual(page.symbols[0], entry.entry.symbols[0], `${page.file}: the first symbol must be the one of its entry`)
 	}

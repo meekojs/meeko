@@ -54,7 +54,7 @@ function stamp(files: readonly string[]): void {
 	for (const given of files) {
 		const file = normalizeSourcePath(given)
 		const original = originalFile(file)
-		if (original === null) throw new Error(`${file} is not a translation: they live in docs/en/`)
+		if (original === null) throw new Error(`${file} is not a translation: they live in docs/en/ and next to the taxonomy`)
 		if (!gitFileExists(original)) throw new Error(`${file}: its original ${original} does not exist`)
 		const hash = contentHash(readGitFile(original))
 		const path = join(repositoryRoot(), ...file.split('/'))

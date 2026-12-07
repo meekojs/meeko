@@ -68,7 +68,7 @@ The current validator in `apps/meeko/tests/reference.test.mjs` reads Spanish `pa
 
 ## Batch allocation
 
-The inventory below includes every Spanish-source `docs/**/*.md` outside `docs/en/`, including contributor, operational and migration documents. It excludes `taxonomy.json` and other non-Markdown assets, generated API declarations and these two English coordination documents. Paths below are source files; the corresponding destination inserts `en/` immediately after `docs/`.
+The inventory below includes every Spanish-source `docs/**/*.md` outside `docs/en/`, including contributor, operational and migration documents. It excludes `reference-taxonomy.json` and other non-Markdown assets, generated API declarations and these two English coordination documents. Paths below are source files; the corresponding destination inserts `en/` immediately after `docs/`.
 
 Balance is based on UTF-8 source bytes, including code, at allocation time. Files are assigned largest first to the currently smallest batch, with alphabetical path and batch-name tie breaks. This measures review volume; `framework.md` remains a single large file owned by batch A. Each translator must check current source changes before working.
 

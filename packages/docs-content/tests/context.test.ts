@@ -8,9 +8,10 @@ import { test } from 'node:test'
 
 import type { SnapshotPage } from '../src/db/snapshots'
 
-import { stampTranslation } from '../src/content/i18n'
+import { stampTranslation, translationFile } from '../src/content/i18n'
 import { documentHeadings, renderSource } from '../src/content/markdown'
-import { parseWrittenPage, writtenPages } from '../src/content/reference'
+import { parseWrittenPage, pendingEntries, writtenPages } from '../src/content/reference'
+import { taxonomy, taxonomyPath } from '../src/content/reference-taxonomy'
 import { createSourceContext, currentOverlay, pageLocale, readGitFile, readRepositoryFile, refreshSources, repositoryRoot, withSourceContext, withSourceOverlay } from '../src/content/repository'
 import { buildSnapshotPages } from '../src/snapshot'
 import { contentHash, createOverlay, emptyOverlay } from '../src/sources/overlay'
@@ -172,7 +173,9 @@ test('a complete context reads the documents of docs/ from its overlay only, and
 	assert.equal(context.exists('docs/api.md'), false, 'a document of the working tree is not there')
 	assert.throws(() => context.read('docs/api.md'), /docs\/api\.md is not in the documentation database/)
 	assert.equal(context.readOriginal('packages/meeko/package.json'), readGitFile('packages/meeko/package.json'))
-	assert.equal(context.exists('docs/reference/taxonomy.json'), true)
+	assert.equal(context.exists(taxonomyPath), true)
+	assert.equal(context.read(taxonomyPath), readGitFile(taxonomyPath))
+	assert.equal(context.exists(translationFile(taxonomyPath, 'en')!), true)
 })
 
 test('in a complete context a translation exists only in the documents and is judged against their original', () => {
@@ -210,5 +213,26 @@ test('in a complete context the written pages of the reference are those of its 
 			[reference, 'signal'],
 			[copy, 'copia'],
 		],
+	)
+})
+
+test('in a complete context the pending entries are those whose page its documents lack', async () => {
+	const entries = taxonomy().flatMap((group) => group.entries)
+	const pendingIn = (documents: readonly { file: string; markdown: string }[]) => withSourceContext(complete(documents), pendingEntries)
+	const none = await pendingIn([])
+	assert.equal(none.length, entries.length, 'without documents no entry has a page')
+	assert.deepEqual(
+		none.map((entry) => entry.symbols[0]),
+		entries.map((entry) => entry.symbols[0]),
+		'in the order of the taxonomy',
+	)
+	const signal = none.find((entry) => entry.name === 'signal')
+	assert.equal(signal?.file, reference, 'the file where its page must be written is the one the pages are read from')
+	const names = (list: readonly { name: string }[]) => list.map((entry) => entry.name)
+	const stillPending = names(await pendingIn([{ file: reference, markdown: readGitFile(reference) }]))
+	assert.deepEqual(
+		names(none).filter((name) => !stillPending.includes(name)),
+		['signal'],
+		'a document gives its page to exactly one entry',
 	)
 })

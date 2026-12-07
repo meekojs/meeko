@@ -14,11 +14,11 @@ import { apiIndex, apiKinds, apiPage, apiSlugSet } from './content/api'
 import { apiGroups, exportsHref, referenceHref } from './content/api-groups'
 import { catalog } from './content/catalog'
 import { documentHeadings, rewriteHref } from './content/markdown'
-import { pageSections, resolvedTaxonomy, writtenPages } from './content/reference'
+import { pageSections, pendingEntries, writtenPages } from './content/reference'
 import { taxonomy, taxonomyPath } from './content/reference-taxonomy'
 import { createSourceContext, readGitFile, repositoryPath, repositoryRoot, repositoryUrl, withSourceContext } from './content/repository'
 
-/** An entry of `docs/reference/taxonomy.json` whose written page does not exist yet. */
+/** An entry of the taxonomy of the reference whose written page does not exist yet. */
 export interface PendingReference {
 	readonly group: string
 	readonly groupTitle: string
@@ -205,8 +205,7 @@ export async function documentBrokenLinks(text: string, file: string, ownAnchors
 
 /** Pending entries of the taxonomy, in its order. */
 export async function pendingReferences(): Promise<PendingReference[]> {
-	const { entries } = await resolvedTaxonomy()
-	return entries.filter((resolved) => resolved.entry.pending).map((resolved) => ({ group: resolved.group.id, groupTitle: resolved.group.title, name: resolved.entry.name, symbol: resolved.entry.symbols[0]!, href: resolved.href }))
+	return (await pendingEntries()).map(({ group, groupTitle, name, symbols, href }) => ({ group, groupTitle, name, symbol: symbols[0]!, href }))
 }
 
 /** Exports of the package that neither the taxonomy nor the frontmatter of a written page names. */

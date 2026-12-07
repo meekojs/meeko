@@ -137,7 +137,7 @@ export interface SourceContextOptions {
 	 * `true` when the overlay holds every Markdown document under `docs/` (the guides, the reference
 	 * and their translations), as the documentation database does: the context then reads those
 	 * documents from the overlay only, and throws for one it lacks instead of reading the working
-	 * tree. Other files (code, `package.json`, `taxonomy.json`) still come from the working tree.
+	 * tree. Other files (code, `package.json`, the taxonomy of the reference) still come from the working tree.
 	 */
 	readonly complete?: boolean
 }

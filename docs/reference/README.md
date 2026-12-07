@@ -2,19 +2,18 @@
 
 Esta carpeta es la fuente de `/docs/reference` del sitio. Tiene dos piezas:
 
-- **`taxonomy.json`**: los grupos del aside (Componentes, Macros, Composables…) con cada símbolo, en orden de lectura, y su estado. Un símbolo con `"pending": true` todavía no tiene página escrita: el sitio enlaza su página generada desde el JSDoc, o su `fallback`.
+- **`packages/docs-content/src/content/reference-taxonomy.json`**: los grupos del aside (Componentes, Macros, Composables…) con cada símbolo, en orden de lectura. Un símbolo está pendiente mientras no tiene página escrita; no se declara, se deduce de las páginas que existen. Para un símbolo pendiente el sitio enlaza su página generada desde el JSDoc, o su `fallback`.
 - **`<grupo>/<slug>.md`**: una página escrita por símbolo. El sitio la fusiona con lo que genera desde el código fuente (`packages/docs-content/src/content/reference.ts`).
 
 Los modelos que hay que imitar son [`composables/useform.md`](composables/useform.md), [`components/meekolink.md`](components/meekolink.md) y [`macros/definepage.md`](macros/definepage.md).
 
 ## Escribir una página
 
-1. Elige un símbolo pendiente de `taxonomy.json`.
+1. Elige un símbolo pendiente de `reference-taxonomy.json`.
 2. Crea `docs/reference/<id del grupo>/<slug>.md`. El slug es el último segmento de la URL:
    - si el primer símbolo tiene página generada (un export o la sintaxis de `.meeko`), es el slug de esa página, para que su URL no cambie: `useForm` → `useform`, `<MeekoLink>` → `meekolink`, `ApiError` → `apierror` (míralo en la URL actual de `/docs/reference/…`);
-   - si no la tiene (un comando, una clave de la configuración o un cliente generado), es el `slug` de la entrada en `taxonomy.json`: `meeko-dev`, `config-server`.
-3. Quita `"pending": true` de la entrada.
-4. Comprueba con `pnpm -F meeko-site run test` (véase [Comprobaciones](#comprobaciones)).
+   - si no la tiene (un comando, una clave de la configuración o un cliente generado), es el `slug` de la entrada en `reference-taxonomy.json`: `meeko-dev`, `config-server`.
+3. Comprueba con `pnpm -F meeko-site run test` (véase [Comprobaciones](#comprobaciones)).
 
 Verifica cada afirmación en el código de `packages/meeko/src` y en sus pruebas, no sólo en las guías. Los errores de la sección «Errores comunes» deben ser los reales: copia el código `MEEKxxx`, el `TSxxxx` o el mensaje que da `meeko check`, el descubrimiento de rutas, `meeko build` o la ejecución. Si no lo has visto fallar, no lo escribas.
 
@@ -37,16 +36,16 @@ related:
 ---
 ```
 
-| Clave         | Obligatoria | Valor                                                                                                                              |
-| ------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `title`       | sí          | Nombre del símbolo tal como se escribe: `useForm`, `<MeekoLink>`, `meeko dev`.                                                     |
-| `group`       | sí          | El id del grupo, que es también la carpeta.                                                                                        |
-| `since`       | sí          | Versión en que apareció, como `1.2.0`. Si el JSDoc tiene `@since`, debe coincidir.                                                 |
-| `description` | sí          | Una línea, sin enlaces: el subtítulo de la página, la `<meta name="description">`, el índice y `llms.txt`.                         |
-| `symbols`     | sí          | Los símbolos que documenta, por id (véase abajo). El primero es el de la página y debe ser el de su entrada en `taxonomy.json`.    |
-| `types`       | no          | Más declaraciones para la sección «Tipo», como las interfaces de las opciones o del valor devuelto.                                |
-| `signature`   | no          | `first`: «Tipo» muestra sólo la primera sobrecarga del primer símbolo, para funciones con sobrecargas internas, como `definePage`. |
-| `related`     | no          | Símbolos (por id) y secciones de las guías (`docs/framework.md#ancla`) para «Relacionado».                                         |
+| Clave         | Obligatoria | Valor                                                                                                                                     |
+| ------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`       | sí          | Nombre del símbolo tal como se escribe: `useForm`, `<MeekoLink>`, `meeko dev`.                                                            |
+| `group`       | sí          | El id del grupo, que es también la carpeta.                                                                                               |
+| `since`       | sí          | Versión en que apareció, como `1.2.0`. Si el JSDoc tiene `@since`, debe coincidir.                                                        |
+| `description` | sí          | Una línea, sin enlaces: el subtítulo de la página, la `<meta name="description">`, el índice y `llms.txt`.                                |
+| `symbols`     | sí          | Los símbolos que documenta, por id (véase abajo). El primero es el de la página y debe ser el de su entrada en `reference-taxonomy.json`. |
+| `types`       | no          | Más declaraciones para la sección «Tipo», como las interfaces de las opciones o del valor devuelto.                                       |
+| `signature`   | no          | `first`: «Tipo» muestra sólo la primera sobrecarga del primer símbolo, para funciones con sobrecargas internas, como `definePage`.        |
+| `related`     | no          | Símbolos (por id) y secciones de las guías (`docs/framework.md#ancla`) para «Relacionado».                                                |
 
 ### Ids de los símbolos
 
@@ -114,10 +113,10 @@ pnpm -F meeko-site run test
 
 `apps/meeko/tests/reference.test.mjs` comprueba:
 
-- que cada símbolo de `taxonomy.json` y del frontmatter (`symbols`, `types`, `related`) existe en los exports, la sintaxis de `.meeko`, los autoimports, la CLI o la configuración;
-- que cada página tiene su frontmatter, que su carpeta, su slug y su primer símbolo son los de su entrada en `taxonomy.json`, y que su `since` coincide con el `@since` del JSDoc;
+- que cada símbolo de `reference-taxonomy.json` y del frontmatter (`symbols`, `types`, `related`) existe en los exports, la sintaxis de `.meeko`, los autoimports, la CLI o la configuración;
+- que cada página tiene su frontmatter, que su carpeta, su slug y su primer símbolo son los de su entrada en `reference-taxonomy.json`, y que su `since` coincide con el `@since` del JSDoc;
 - que cada página tiene las secciones en el orden de arriba, sin «Tipo» ni «Relacionado», y que cada error común tiene un bloque `bad` y uno `good`;
-- que un símbolo sin página está marcado `pending` y uno con página no lo está: la lista de pendientes sólo puede vaciarse;
+- que cada página escrita pertenece a una entrada de la taxonomía, y que una entrada sin página escrita ni generada tiene su `fallback`;
 - que los `fallback` y las secciones de las guías de `related` existen;
 - que los bloques `ts` comprobables compilan.
 

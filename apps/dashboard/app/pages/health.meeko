@@ -152,7 +152,7 @@
 					if:when="!report.value?.pendingReferences.length"
 					bind:title="t('health.pendingNone')"
 				>
-					<code>docs/reference/taxonomy.json</code>
+					<code>reference-taxonomy.json</code>
 				</UIEmpty>
 				<ul
 					if:when="report.value?.pendingReferences.length"
