@@ -145,6 +145,20 @@ describe('the gate of the documentation agent', { skip: skipWithoutDatabase, tim
 		)
 	})
 
+	test('a translation keeps the comments of its original, and a comment of its own is left as a draft', async () => {
+		const entry = guide('docs/component-advanced.md', '# Estilos\n\nTexto de los estilos del componente en español.\n\n<!-- no-check -->\n\nCierre.\n')
+		const english = translation(entry, '# Styles\n\nText of the styles of the component in English.\n\nEnd.\n')
+		await insertDocuments(database.db, entry, english)
+		const translated = (comment: string) => propose(english, translation(entry, `# Styles\n\nText of the styles of the component in English.\n\n${comment}\n\nEnd.\n`).markdown!)
+
+		const own = await run(translated('<!-- a note -->'))
+		const kept = await run(translated('<!-- no-check -->'))
+
+		assert.equal(own.outcomes[0]!.action, 'draft')
+		assert.match(own.outcomes[0]!.problems.join('\n'), /an HTML comment/)
+		assert.deepEqual([kept.outcomes[0]!.action, kept.outcomes[0]!.problems], ['published', []])
+	})
+
 	test('a page of the reference that the taxonomy waits for is created, and a new guide is rejected without storing anything', async () => {
 		const page = referencePage({ slug: 'signal', group: 'reactivity', symbol: '@meekojs/meeko#signal' })
 
