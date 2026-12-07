@@ -10,10 +10,10 @@ Notation: `prop*` is a required prop, `model` and `model:x` are two-way models, 
 
 - `UIApp`: Host of `useModal()`/`useToast()`; mount once as `<UIApp><MeekoOutlet /></UIApp>`.
 - `UIAspectRatio` (1.15): Fixed aspect-ratio box. Props: `ratio`, `radius`. S: `default`.
-- `UICard`: Card / colored surface. Props: `title`, `description`, `color`, `variant`, `radius`, `elevation`, `density`, `surface`, `padding`, `actionsWrap`, `headingId`. S: `header`, `actions`, `default`, `footer`.
+- `UICard`: Card / colored surface. Props: `title`, `description`, `color`, `headingLevel`, `variant`, `radius`, `elevation`, `density`, `surface`, `padding`, `actionsWrap`, `headingId`. S: `header`, `actions`, `default`, `footer`.
 - `UIContainer`: Width-limited wrapper. Props: `as`, `size`, `gutter`, `id`, `ariaLabel`. S: `default`.
 - `UIEmpty`: Empty state. Props: `title`, `description`, `layout`, `surface`. S: `default`, `title`, `actions`.
-- `UIFooter`: Site footer. Props: `brand`, `description`, `groups`, `items`, `label`, `size`, `gutter`. S: `brand`, `about`, `actions`, `legal`, `icon(item)`.
+- `UIFooter`: Site footer. Props: `brand`, `description`, `groups`, `items`, `label`, `legalLabel`, `size`, `gutter`. S: `brand`, `about`, `actions`, `legal`, `icon(item)`.
 - `UIHeader`: Site header. Props: `brand`, `items`, `current`, `label`, `menuLabel`, `sticky`, `size`, `gutter`, `surface`. S: `brand`, `nav`, `actions`, `menu`, `icon(item, menu)`.
 - `UIItem` (1.15): Row with media, title, description, actions. Props: `href`, `to`, `params`, `search`, `resolve`, `type`, `target`, `rel`, `download`, `title`, `description`, `variant`, `size`, `orientation`, `mediaVariant`, `selected`, `color`, `headingLevel`, `as`. S: `media`, `title`, `meta`, `description`, `default`, `footer`, `actions`. E: `click(event)`.
 - `UIItemGroup` (1.15): List of `<UIItem as="li">`. Props: `layout`, `columns`, `bordered`, `flush`, `as`, `label`. S: `default`.
@@ -53,7 +53,7 @@ Notation: `prop*` is a required prop, `model` and `model:x` are two-way models, 
 - `UICombobox`: Search / multiple choice; like `UISelect` plus `filter`, `max`. Props: `multiple`, `searchable`, `filter`, `max`, `field`, `options*`, `by`, `labelBy`, `disabledBy`, `groupBy`, `placeholder`, `name`, `required`, `disabled`, `clearable`, `clearLabel`, `id`, `label`, `describedBy`, `invalid`, `listClass`, `surface`, `placement`, `offset`. Models: `model`. S: `option(option, state)`, `value(option)`, `group(name)`, `empty`, `loading`. E: `change(value)`.
 - `UIDatePicker` (1.15): Native `<input type="date">` plus calendar popover. Props: `size`, `variant`, `color`, `radius`, `invalid`, `describedBy`, `field`, `today`, `isDisabled`, `numberOfMonths`, `firstDay`, `placement`, `openLabel`, `calendarLabel`. Models: `model`. E: `change(value)`.
 - `UIDateRange`: From/to dates with presets. Props: `id`, `fromLabel`, `toLabel`, `fromName`, `toName`, `form`, `required`, `disabled`, `min`, `max`, `maxDays`, `today`, `presets`, `invalid`, `describedBy`, `label`, `ariaLabel`. Models: `model:from`, `model:to`. E: `change(range)`.
-- `UIField`: Label, help and error around a control; passes `id`/`describedBy` to its default snippet. Props: `label*`, `description`, `hint`, `counter`, `error`, `required`, `id`, `field`. S: `default(id, describedBy)`.
+- `UIField`: Label, help and error around a control; passes `id`/`describedBy` to its default snippet. Props: `label*`, `description`, `hint`, `counter`, `error`, `required`, `id`, `field`. S: `default(id, describedBy, invalid)`.
 - `UIFieldGroup` (1.16): Group of `UIField`s, a `<fieldset>` when it has `legend` or `disabled`. Props: `legend`, `description`, `hideLegend`, `columns`, `gap`, `divided`, `disabled`. S: `default`, `footer`, `legend`.
 - `UIInput`: Text input. Props: `size`, `type`, `variant`, `color`, `radius`, `invalid`, `describedBy`, `field`, `reveal`, `showLabel`, `hideLabel`. Models: `model`.
 - `UIInputGroup` (1.15): Field with text, icons or buttons around it; wraps `UIInput`, `UITextarea` or `<select>`. Props: `size`, `radius`. S: `default`, `start`, `end`, `top`, `bottom`.
@@ -61,7 +61,7 @@ Notation: `prop*` is a required prop, `model` and `model:x` are two-way models, 
 - `UIMarkdownEditor`: Markdown editor, module `@meekojs/ui/editor`. Props: `label*`, `id`, `readonly`, `disabled`, `describedBy`, `placeholder`. Models: `model`, `model:mode`. S: `tools`.
 - `UINumberInput` (1.16): Native number input with decrease/increase buttons; `model` is `number | null`. Props: `size`, `min`, `max`, `step`, `inputmode`, `variant`, `color`, `radius`, `invalid`, `describedBy`, `field`, `decreaseLabel`, `increaseLabel`. Models: `model`.
 - `UIQuestionnaire` (1.15): Multi-step form, native without JS. Props: `items*`, `label`, `summary`, `headingLevel`. Models: `model:answers`, `model:step`. E: `submit(answers)`.
-- `UIRadioGroup`: Radio group. Props: `name`, `legend*`, `options*`, `required`, `field`, `layout`. Models: `model`.
+- `UIRadioGroup`: Radio group. Props: `name`, `legend*`, `options*`, `required`, `invalid`, `field`, `layout`. Models: `model`.
 - `UISegmentedControl`: Segmented single choice. Props: `name`, `options*`, `required`, `field`, `size`, `hideLegend`, `legend`, `ariaLabel`. Models: `model`.
 - `UISelect`: Custom listbox that fills its container; options are not in the DOM until first opened. Props: `field`, `multiple`, `searchable`, `filter`, `max`, `loading`, `options*`, `by`, `labelBy`, `disabledBy`, `groupBy`, `placeholder`, `name`, `required`, `disabled`, `clearable`, `clearLabel`, `id`, `label`, `describedBy`, `invalid`, `listClass`, `surface`, `placement`, `offset`. Models: `model`. S: `option(option, state)`, `value(option)`, `group(name)`. E: `change(value)`.
 - `UISlider`: Range slider; `model` is a number. Props: `label*`, `field`. Models: `model`.
@@ -89,28 +89,28 @@ Notation: `prop*` is a required prop, `model` and `model:x` are two-way models, 
 - `UICarousel` (1.15): Scroll-snap carousel. Props: `label`, `orientation`, `loop`, `items`, `labelledBy`, `indicators`, `buttons`, `perView`. S: `item(item, index)`, `default`.
 - `UIChart` (1.15): SVG bar/line/area/pie, no library. Props: `data*`, `x*`, `series*`, `type`, `stacked`, `orientation`, `donut`, `size`, `min`, `max`, `ticks`, `valueFormat`, `xFormat`, `legend`, `grid`, `markers`, `table`, `xLabel`, `label`.
 - `UICodeBlock`: Code with copy button. Props: `code`, `html`, `label`, `lang`, `verdict`, `verdictLabel`, `mode`, `copy`, `copyLabel`, `copyAriaLabel`, `copiedLabel`, `copyFailedLabel`, `uiLang`, `labelLang`, `textLang`. S: `default`.
-- `UIDataTable` (1.15): Sort, filter, select, page and hide columns. Props: `rows*`, `columns*`, `rowKey*`, `caption`, `hideCaption`, `density`, `layout`, `emptyText`, `surface`, `pageSize`, `paginate`, `selectable`, `filterable`, `filterLabel`, `filterPlaceholder`, `filterDelay`, `manual`, `total`, `loading`, `rowLabel`, `actionsLabel`, `columnsLabel`. Models: `model:sort`, `model:filter`, `model:selected`, `model:page`, `model:hidden`. S: `cell-<key>(row, value)`, `header-<key>(column)`, `header(column)`, `cell(row, column, value, index)`, `actions(row, index)`, `toolbar`, `empty`, `caption`.
+- `UIDataTable` (1.15): Sort, filter, select, page and hide columns. Props: `rows*`, `columns*`, `rowKey*`, `caption`, `label`, `hideCaption`, `density`, `layout`, `emptyText`, `surface`, `pageSize`, `paginate`, `selectable`, `filterable`, `filterLabel`, `filterPlaceholder`, `filterDelay`, `manual`, `total`, `loading`, `rowLabel`, `actionsLabel`, `columnsLabel`. Models: `model:sort`, `model:filter`, `model:selected`, `model:page`, `model:hidden`. S: `cell-<key>(row, value)`, `header-<key>(column)`, `header(column)`, `cell(row, column, value, index)`, `actions(row, index)`, `toolbar`, `empty`, `loading`, `caption`.
 - `UIDescriptionList`: Label/value pairs. Props: `items*`, `columns`.
 - `UIDiff`: Diff view. Props: `diff*`, `label*`, `emptyText`, `lineLabels`.
 - `UIDisclosure`: One `<details>`; the same `name` makes an exclusive group. Props: `summary*`, `open`, `name`. S: `default`.
-- `UIProgress` (1.16): Progress bar, indeterminate without `value`. Props: `aria-label`, `aria-labelledby`, `aria-valuetext`, `value`, `color`, `size`, `max`, `variant`.
+- `UIProgress` (1.16): Progress bar, indeterminate without `value`. Props: `label`, `aria-label`, `aria-labelledby`, `aria-valuetext`, `value`, `color`, `size`, `max`, `variant`.
 - `UIProse`: Content typography. Props: `as`, `html`. S: `default`.
 - `UISparkline`: Inline mini chart. Props: `values*`, `area`, `color`, `min`, `max`, `label`, `format`.
 - `UIStat`: Key figure. Props: `href`, `to`, `params`, `search`, `resolve`, `target`, `rel`, `linkLabel`, `label*`, `value`, `good`, `detail`, `hint`, `change`, `period`, `trend`, `changeFormat`, `changeDirection`, `trendLabel`. S: `label`, `value`, `detail`.
 - `UIStatusDot` (1.16): Status dot, decorative unless it has `label`. Props: `color`, `size`, `glow`, `pulse`, `label`.
 - `UISteps` (1.16): Steps of a process as an `<ol>`. Props: `items*`, `current`, `variant`, `orientation`, `size`, `color`. S: `aside(item, index)`.
-- `UITable`: Data table. Props: `caption`, `rows*`, `layout`, `density`, `surface`, `columns*`, `rowKey*`, `hideCaption`, `emptyText`, `gridColumns`, `hideHeader`, `rowSelected`, `columnSort`. S: `cell-<key>(row, value)`, `header-<key>(column)`, `header(column)`, `cell(row, column, value, index)`, `footer(column, rows)`, `empty`, `caption`, `headerStart`, `headerEnd`, `rowStart(row, index)`, `rowEnd(row, index)`.
+- `UITable`: Data table. Props: `caption`, `label`, `rows*`, `layout`, `density`, `surface`, `columns*`, `rowKey*`, `hideCaption`, `emptyText`, `gridColumns`, `hideHeader`, `rowSelected`, `columnSort`. S: `cell-<key>(row, value)`, `header-<key>(column)`, `header(column)`, `cell(row, column, value, index)`, `footer(column, rows)`, `empty`, `caption`, `headerStart`, `headerEnd`, `rowStart(row, index)`, `rowEnd(row, index)`.
 
 ## Feedback and overlays
 
 - `UIAlert`: Inline notice. Props: `variant`, `color`, `surface`, `title`, `description`, `icon`, `dismiss`, `closeLabel`, `role`. S: `default`, `icon`, `actions`. E: `dismiss`.
 - `UICommandPalette`: Command palette. Props: `results*`, `status`, `labelBy`, `hrefBy`, `childrenBy`, `label`, `inputLabel`, `placeholder`, `closeLabel`, `inputId`, `inputName`, `trigger`, `shortcut`, `surface`, `triggerClass`. Models: `model`, `model:query`, `model:active`. S: `item(item, state)`, `trigger(modifier)`, `status(status, query)`. E: `open`, `close`, `choose(item)`.
 - `UIContextMenu` (1.15): `UIMenu` on right click; `ref:` exposes `openAt(x, y)`. Props: `items`, `label`, `disabled`, `focusable`, `surface`. Models: `model`. S: `default`, `item(item)`. E: `select(item)`.
-- `UIDrawer`: Side drawer. Props: `title*`, `id`, `side`, `triggerLabel`, `closeLabel`, `closedBy`, `closeOnNavigate`, `surface`. Models: `model`. S: `default`, `footer`, `trigger(id)`. E: `close`.
+- `UIDrawer`: Side drawer. Props: `title*`, `id`, `side`, `triggerLabel`, `closeLabel`, `closedBy`, `beforeDismiss`, `closeOnNavigate`, `surface`. Models: `model`. S: `default`, `footer`, `trigger(id)`. E: `close`.
 - `UIHint`: Small help hint. Props: `text`, `label`, `placement`, `id`. S: `default`.
 - `UIHoverCard` (1.15): Interactive card on hover or focus. Props: `placement`, `offset`, `openDelay`, `closeDelay`, `label`, `surface`, `triggerClass`, `triggerId`. Models: `model`. S: `default`, `trigger`, `anchor(trigger)`. E: `toggle(event)`.
 - `UIMenu`: Dropdown menu. Props: `items`, `triggerLabel`, `ariaLabel`, `label`, `variant`, `color`, `size`, `disabled`, `placement`, `offset`, `triggerId`, `surface`. Models: `model`. S: `default`, `trigger`, `anchor(trigger)`, `item(item)`. E: `select(item)`.
-- `UIModal`: Dialog, via `useModal().open(name, props)` / `.confirm()`. Props: `title*`, `description`, `size`, `closeOnEscape`, `closeOnBackdrop`, `closeButton`, `closeLabel`, `surface`. Models: `model`. S: `default`, `footer`. E: `dismiss(reason)`.
+- `UIModal`: Dialog, via `useModal().open(name, props)` / `.confirm()`. Props: `title*`, `description`, `size`, `closeOnEscape`, `closeOnBackdrop`, `beforeDismiss`, `closeButton`, `closeLabel`, `surface`. Models: `model`. S: `default`, `footer`. E: `dismiss(reason)`.
 - `UIPopover`: Anchored popover. Props: `mode`, `placement`, `offset`, `role`, `label`, `surface`, `triggerClass`, `triggerId`, `matchWidth`, `delay`, `closeDelay`. Models: `model`. S: `default`, `trigger`, `anchor(trigger)`. E: `toggle(event)`.
 - `UIToast`: Notice, via `useToast().add({ text, color, duration })`. Props: `text*`, `actions`, `variant`, `color`, `surface`, `duration`, `closeLabel`. S: `actions`. E: `dismiss`.
 - `UITooltip`: Tooltip. Props: `text`, `placement`, `offset`, `delay`, `closeDelay`, `surface`, `triggerClass`, `triggerId`. Models: `model`. S: `default`, `trigger`, `anchor(trigger)`.

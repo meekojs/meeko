@@ -72,8 +72,8 @@
 		"en": "With `manual`, the total of rows for the count and the number of pages; by default, `rows.length`."
 	},
 	"loading": {
-		"es": "Hay una carga en curso (con `manual`): la tabla se anuncia ocupada y la paginación ignora los clics.",
-		"en": "A load is in progress (with `manual`): the table announces itself busy and the pagination ignores clicks."
+		"es": "Hay una carga en curso (con `manual`): la tabla se anuncia ocupada (`aria-busy`), lleva `data-loading`, atenúa sus filas sin mover el diseño y la paginación ignora los clics. Si además no hay filas, no dice que está vacía: pinta filas esqueleto (o el snippet `loading`) y un `role=\"status\"` con el texto de carga, sólo para lectores de pantalla.",
+		"en": "A load is in progress (with `manual`): the table announces itself busy (`aria-busy`), carries `data-loading`, dims its rows without moving the layout, and the pagination ignores clicks. If there are also no rows, it does not say it is empty: it paints skeleton rows (or the `loading` snippet) and a `role=\"status\"` with the loading text, for screen readers only."
 	},
 	"rowLabel": {
 		"es": "El nombre de una fila en el de su casilla («Seleccionar Ana»); por defecto, el texto de su primera columna visible.",
@@ -90,5 +90,9 @@
 	"class": {
 		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
 		"en": "Additional classes of the root element; the same as `ui.base`."
+	},
+	"label": {
+		"es": "Nombre accesible de la región que desplaza la tabla cuando no hay `caption`; el de `<UITable>`.",
+		"en": "Accessible name of the region that scrolls the table when there is no `caption`; the same as `<UITable>`."
 	}
 }

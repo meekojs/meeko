@@ -32,8 +32,8 @@
 		"en": "The `useForm` field (`form.field('x')`): its signal replaces the model, and it gives the `id`, the `name`, `aria-invalid` and `aria-describedby` that do not arrive through props."
 	},
 	"reveal": {
-		"es": "Con `type=\"password\"`, un botón (`type=\"button\"`, con `aria-pressed`) al final del campo que lo cambia entre contraseña y texto. Espera invisible hasta hidratar. Con otro `type` no hace nada.",
-		"en": "With `type=\"password\"`, a button (`type=\"button\"`, with `aria-pressed`) at the end of the field that switches it between password and text. It waits invisible until hydration. With another `type` it does nothing."
+		"es": "Con `type=\"password\"`, un botón (`type=\"button\"`) al final del campo que lo cambia entre contraseña y texto; su nombre accesible cambia con el estado y no lleva `aria-pressed`. Espera invisible hasta hidratar. Con otro `type` no hace nada.",
+		"en": "With `type=\"password\"`, a button (`type=\"button\"`) at the end of the field that switches it between password and text; its accessible name changes with the state and it has no `aria-pressed`. It waits invisible until hydration. With another `type` it does nothing."
 	},
 	"showLabel": {
 		"es": "Nombre accesible del botón de `reveal` con la contraseña oculta; por defecto, el mensaje `input.show`.",

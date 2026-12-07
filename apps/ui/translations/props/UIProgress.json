@@ -34,5 +34,9 @@
 	"class": {
 		"es": "Clases adicionales de la pista; equivale a `ui.base`.",
 		"en": "Additional classes of the track; the same as `ui.base`."
+	},
+	"label": {
+		"es": "Nombre accesible de la barra: se pone en su `aria-label` y gana a `aria-label`. Una barra indeterminada que no tiene `label`, `aria-label` ni `aria-labelledby` se llama como el texto de carga integrado.",
+		"en": "Accessible name of the bar: it is set as its `aria-label` and wins over `aria-label`. An indeterminate bar with no `label`, `aria-label` or `aria-labelledby` is named like the built-in loading text."
 	}
 }

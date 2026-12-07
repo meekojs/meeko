@@ -34,5 +34,9 @@
 	"surface": {
 		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): el panel es un sólido de ese color, con el texto que más contraste le da, y lo que lleva dentro toma colores derivados de él, en lugar de los de la superficie elevada. Va en `--ui-surface-source`, con la clase `ui-surface`.",
 		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`): the panel is a solid of that color, with the text that contrasts with it most, and what it holds takes colors derived from it, instead of those of the raised surface. It goes in `--ui-surface-source`, with the `ui-surface` class."
+	},
+	"beforeDismiss": {
+		"es": "Se consulta antes de cerrar el panel con Escape, un clic fuera o el botón de cierre; si devuelve `false` (o una promesa que resuelve `false`) el panel sigue abierto. Recibe el motivo (`escape`, `backdrop` o `button`; nunca `native`). Cambiar `model` desde fuera, seguir un enlace con `closeOnNavigate` o un cierre nativo no pasan por aquí.",
+		"en": "Checked before closing the panel with Escape, a click outside or the close button; if it returns `false` (or a promise that resolves to `false`) the panel stays open. It receives the reason (`escape`, `backdrop` or `button`; never `native`). Changing `model` from outside, following a link with `closeOnNavigate` or a native close do not go through here."
 	}
 }

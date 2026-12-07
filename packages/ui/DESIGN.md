@@ -183,9 +183,27 @@ Con `pointer: coarse` los altos crecen solos, y los inputs usan `--ui-input-font
 | Pulsado       | `--ui-control-active` (`--ui-active`) o `-active` del tono.                                                                                                                |
 | Foco          | Siempre `:focus-visible`, con la línea `outline-ui-focus` y el halo `ring-ui-focus/25` (`--ui-focus` de la superficie); un campo pasa además su borde a `border-ui-focus`. |
 | Deshabilitado | `opacity: var(--ui-opacity-disabled)` y `cursor: not-allowed`.                                                                                                             |
+| Solo lectura  | El atributo `readonly`: fondo `bg-ui-panel`, sin cambio al pasar el puntero y `cursor: default`. Sigue siendo enfocable y se envía con el formulario.                      |
 | Inválido      | `aria-invalid="true"`, borde `--ui-invalid` (`--ui-color-danger` en la página) y mensaje en `tone-danger text-tone-11` (reacciona a la superficie).                        |
 | Seleccionado  | `--ui-selected` y peso `semibold`, o `bg-ui-accent-soft` si es el acento de la vista. La elegida de `UISelect` lleva una marca.                                            |
 | Fila activa   | `--ui-active` y `--ui-option-active-ring`, con `--ui-focus` y 3:1 o más, igual en `UISelect`, `UICombobox` y `UICommandPalette`.                                           |
+
+## Comportamiento
+
+Lo que un componente hace igual que los demás. Una regla nueva se escribe aquí antes de aplicarla en un segundo componente.
+
+- **El foco nunca cae en `<body>`.** Si una acción quita o deshabilita el elemento enfocado, el foco pasa antes a su vecino: el botón contrario de `UIPagination`, el adjunto siguiente de `UIAttachmentGroup`, el aviso siguiente de `UIToast` o lo que sigue a un `UIAlert` cerrado.
+- **Cargando no es vacío.** Con `loading` y sin datos se pinta un esqueleto con un `role="status"`, nunca el texto de vacío. Con datos, el contenido se atenúa con `--ui-opacity-disabled` y no cambia de tamaño. El texto de vacío sólo aparece cuando la carga terminó.
+- **Un error dice por qué.** Un borde rojo solo no basta: un control inválido enlaza con `aria-describedby` un texto que lo explica (`UISelect` obligatorio y vacío: «Elige una opción»), y el anuncio de un fallo incluye su motivo. Si la aplicación ya muestra su error, el componente no añade otro.
+- **Un control anuncia lo que hará.** Un botón que cambia de etiqueta («Mostrar» y «Ocultar») no lleva además `aria-pressed`; un botón que no puede hacer nada se deshabilita o no se pinta (los controles de un `UICarousel` de una diapositiva).
+- **Como el control nativo.** Lo que sustituye a un control nativo se comporta como él: Tab confirma la opción activa de `UISelect`, el `reset` del formulario devuelve su valor inicial y lo escrito antes de hidratar se conserva.
+- **Ningún landmark vacío ni repetido.** Un `<nav>` sin contenido no se pinta, y dos del mismo componente llevan nombres distintos. Una zona con `tabindex="0"` que se desplaza lleva `role="region"` y un nombre.
+- **Las listas llevan clave por posición o por destino, no por texto.** Dos elementos con la misma etiqueta son válidos.
+- **Un modal bloquea la página.** `UIModal`, `UIDrawer` y `UICommandPalette` comparten `modalScrollLock`: la página no se desplaza ni salta de lado. Lo que debe seguir usable sobre un modal (los avisos de `UIToast`) vive dentro del modal superior. Un cierre que puede perder trabajo se veta con `beforeDismiss`.
+- **Un aviso da tiempo a leerlo.** El plazo de `UIToast` se detiene con el puntero encima, con el foco dentro y con la pestaña oculta; con acciones o `color="danger"` es de 10 s. Por encima de cinco avisos se retira el más antiguo que no sea persistente.
+- **El teclado respeta la escritura.** Una tecla pulsada durante una composición IME (`event.isComposing`) no elige ni cierra nada. Las flechas horizontales se invierten en RTL.
+- **Lo que se repite solo, se detiene solo.** Una petición automática que no trajo nada (el historial de `UIMessageScroller`) no se repite hasta que el lector vuelve a pedirla. Un temporizador compartido (la hora relativa de `UIMessage`) es uno para toda la página y se para con la pestaña oculta.
+- **Lo que abre una pantalla estrecha se cierra al ensancharla.** El menú de `UIHeader` y el cajón de `UISidebar` usan `closeWhenWide`.
 
 ## Tokens de componente
 

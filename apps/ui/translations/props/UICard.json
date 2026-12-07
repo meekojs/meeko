@@ -46,5 +46,9 @@
 	"surface": {
 		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): la card es un sólido de ese color, con el texto que más contraste le da, y su contenido toma colores derivados de él. Gana a `variant` y `color`, que no pintan el fondo. Va en `--ui-surface-source`: la card se pinta como `variant=\"solid\"` con el tono `tone-custom`. En un contenedor propio, la clase `ui-surface` con la misma variable.",
 		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`): the card is a solid of that color, with the text that contrasts with it most, and its content takes colors derived from it. It wins over `variant` and `color`, which do not paint the background. It goes in `--ui-surface-source`: the card paints as `variant=\"solid\"` with the `tone-custom` tone. In a container of your own, the `ui-surface` class with the same variable."
+	},
+	"headingLevel": {
+		"es": "Nivel del encabezado del título, de `2` a `6`; `2` por defecto. Elige el que sigue al de la sección donde está la card: una card dentro de un `<h2>` lleva `3`. La card sigue nombrada por su título con `aria-labelledby`.",
+		"en": "Heading level of the title, from `2` to `6`; `2` by default. Pick the one that follows the section where the card is: a card inside an `<h2>` uses `3`. The card is still named by its title through `aria-labelledby`."
 	}
 }

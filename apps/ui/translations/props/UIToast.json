@@ -16,8 +16,8 @@
 		"en": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` or `auto`; `\"neutral\"` by default. `danger` is announced with `role=\"alert\"`. The host of `UIApp` paints the notification, so `auto` is the accent of the context of the app, not of where `useToast().add()` was called."
 	},
 	"duration": {
-		"es": "Milisegundos hasta cerrar; cero conserva el aviso. Se pausa con hover o foco.",
-		"en": "Milliseconds until it closes; zero keeps the notice. It pauses on hover or focus."
+		"es": "Milisegundos hasta cerrar; cero conserva el aviso. Se pausa con hover, con foco y mientras la pestaña está oculta. Sin `duration` son 5000, o 10000 si lleva `actions` o `color=\"danger\"`; una `duration` explícita gana siempre.",
+		"en": "Milliseconds until it closes; zero keeps the notice. It pauses on hover, on focus and while the tab is hidden. Without `duration` it is 5000, or 10000 if it has `actions` or `color=\"danger\"`; an explicit `duration` always wins."
 	},
 	"closeLabel": {
 		"es": "Nombre accesible del cierre.",

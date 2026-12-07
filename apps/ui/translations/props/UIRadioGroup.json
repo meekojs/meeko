@@ -34,5 +34,9 @@
 	"atributos": {
 		"es": "Los demás atributos, como `lang` o `dir`, llegan a la raíz.",
 		"en": "The other attributes, such as `lang` or `dir`, reach the root."
+	},
+	"invalid": {
+		"es": "Estado de validación: pone `aria-invalid` en los radios y pinta su borde de inválido (el del grupo segmentado, su pista), como el campo de `field` cuando es inválido.",
+		"en": "Validation state: sets `aria-invalid` on the radios and paints their invalid border (that of the segmented group, its track), as the field of `field` does when it is invalid."
 	}
 }
