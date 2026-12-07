@@ -10,6 +10,7 @@ import { join, posix } from 'node:path'
 import type { RenderedDoc, TocEntry } from '../types/docs'
 import type { HtmlPolicyChange } from './html-policy'
 
+import { referenceHref } from './api-groups'
 import { catalog, pageOfSource } from './catalog'
 import { blockLanguage, createHighlight } from './highlight'
 import { applyHtmlPolicy, isAllowedUrl } from './html-policy'
@@ -88,6 +89,19 @@ function decodeUriSafely(text: string, decode: (text: string) => string = decode
 	}
 }
 
+/** A written page of the reference by its file: `docs/reference/<group>/<slug>.md`, or its index. */
+const referenceFile = /^docs\/reference\/(?:README\.md|[^/]+\/([^/]+)\.md)$/
+
+/**
+ * Site URL of a file of the reference (`docs/reference/macros/definerpc.md` → `/docs/reference/definerpc`),
+ * or `undefined` for any other file. The documents live in the database, so the file has no page on GitHub.
+ */
+function referencePage(file: string): string | undefined {
+	const match = referenceFile.exec(file)
+	if (!match) return undefined
+	return match[1] === undefined ? referenceHref : `${referenceHref}/${match[1]}`
+}
+
 /**
  * `x.md#y` and `https://meekojs.com/docs/x#y` → `/docs/x#y`, other repository files → GitHub. Relative links
  * resolve from the real location of `from` in the repository (`CHANGELOG.md` lives in `packages/meeko/`).
@@ -112,7 +126,7 @@ export function rewriteHref(href: string, from: string): string {
 	const linked = decodeUriSafely(hashAt < 0 ? path : path.slice(0, hashAt)).replace(/\/$/, '')
 	// A link to a translation (`docs/en/api.md`) is a link to the page of its original.
 	const file = originalFile(linked) ?? linked
-	const page = pageOfSource(sitePath(file))
+	const page = pageOfSource(sitePath(file)) ?? referencePage(file)
 	if (page) return `${page}${hash}`
 	const absolute = join(repositoryRoot(), ...linked.split('/'))
 	const folder = existsSync(absolute) && statSync(absolute).isDirectory()
@@ -328,7 +342,12 @@ export async function renderMarkdown(text: string, source: string, options: Rend
 
 /** Text of every heading of a document by its id, the same ids as {@link renderSource} writes. */
 export function documentHeadings(source: string): Promise<ReadonlyMap<string, string>> {
-	return sourceCache(`markdown:headings:${source}`, () => textHeadings(readRepositoryFile(source)))
+	return sourceCache(`markdown:headings:${source}`, () => {
+		// With the transform of its catalog entry: the sections it generates have ids too.
+		const transform = catalog.find((entry) => entry.source === source)?.transform
+		const text = readRepositoryFile(source)
+		return textHeadings(transform ? transform(text) : text)
+	})
 }
 
 /**

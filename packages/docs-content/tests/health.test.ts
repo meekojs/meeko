@@ -94,13 +94,14 @@ test('the targets of a context know the anchors of written and generated referen
 	})
 })
 
-test('a GitHub link to a document leads nowhere because the page lives on the site; other files of the repository still exist', { timeout: 120_000 }, async () => {
+test('a link to a document by its file is a link to its page of the site; other files of the repository still exist', { timeout: 120_000 }, async () => {
 	await withSourceContext(createSourceContext(documents), async () => {
 		const repository = await repositoryLinkTargets()
 		const github = (file: string) => `${repositoryUrl}/blob/main/${file}`
 		const check = (file: string) => checkLink(github(file), 'docs/doctor.md', new Set(), repository)
-		// A page of the reference is not a guide of the catalog, so a link by file stays a GitHub link.
-		assert.deepEqual(await check('docs/reference/reactivity/signal.md'), { target: github('docs/reference/reactivity/signal.md'), reason: 'page' })
+		// A page of the reference has no file on GitHub: the link is its page, which must exist.
+		assert.equal(await check('docs/reference/reactivity/signal.md'), null)
+		assert.deepEqual(await check('docs/reference/reactivity/no-existe.md'), { target: '/docs/reference/no-existe', reason: 'page' })
 		assert.equal((await check('docs/no-existe.md'))?.reason, 'file')
 		assert.equal(await check('packages/meeko/package.json'), null)
 		assert.equal(await check('packages/meeko/src'), null, 'a folder of the code')
@@ -120,7 +121,7 @@ test('the health of the documents of a database reports nothing for a consistent
 	assert.deepEqual([clean.checked.references, clean.checked.guides > 0], [2, true])
 	assert.ok(!clean.pendingReferences.some((entry) => entry.symbol === '@meekojs/meeko#signal'), 'a document gives its page to its entry')
 
-	const broken = createOverlay([...fixtureDocuments({ 'docs/doctor.md': `# Doctor\n\n[roto](/docs/framework#no-existe) [pagina](/docs/inexistente) [doc](${repositoryUrl}/blob/main/docs/reference/reactivity/computed.md)\n` })].map(([file, markdown]) => ({ file, markdown })))
+	const broken = createOverlay([...fixtureDocuments({ 'docs/doctor.md': `# Doctor\n\n[roto](/docs/framework#no-existe) [pagina](/docs/inexistente) [doc](${repositoryUrl}/blob/main/docs/reference/reactivity/no-existe.md)\n` })].map(([file, markdown]) => ({ file, markdown })))
 	const report = await documentationHealthOf(broken)
 	assert.deepEqual(
 		report.brokenLinks.map((link) => [link.file, link.line, link.reason]),

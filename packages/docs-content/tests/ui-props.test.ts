@@ -3,7 +3,7 @@ import test from 'node:test'
 
 import { catalogEntry } from '../src/content/catalog'
 import { stampTranslation } from '../src/content/i18n'
-import { renderSource } from '../src/content/markdown'
+import { documentHeadings, renderSource } from '../src/content/markdown'
 import { createSourceContext, withSourceContext } from '../src/content/repository'
 import { documentedComponents, isUISource, readUIPropTranslations, uiApiMarker, uiApiReference, uiPropsModule, uiPropsModulePath, uiPropsTranslationsPath, uiPropTables, withUIApiReference } from '../src/content/ui-props'
 import { contentHash, createOverlay } from '../src/sources/overlay'
@@ -102,6 +102,8 @@ for (const [locale, heading] of [
 			`${locale}: the render has the heading "${heading}"`,
 		)
 		assert.doesNotMatch(doc.html, /ui-props/, 'the marker does not reach the page')
+		const id = doc.toc.find((entry) => entry.text === heading)!.id
+		assert.ok(await withSourceContext(createSourceContext(guideDocuments, locale), async () => (await documentHeadings(guide.source)).has(id)), 'a link to a generated section finds its anchor')
 		const sticky = tables[locale].UIHeader!.find((prop) => prop.name === 'sticky')!.description
 		assert.ok(doc.html.includes(/^[^`<&>]{12,}/.exec(sticky)![0]), 'the descriptions are those of the language')
 	})
