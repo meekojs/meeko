@@ -206,7 +206,7 @@
 	--ui-modal-width-lg: 48rem;
 	--ui-modal-stack-offset: 12px;
 	--ui-modal-stack-scale: 0.04;
-	--ui-popover-max-height: min(20rem, 70vh);
+	--ui-popover-max-height: min(20rem, 70dvh);
 	--ui-navigation-menu-column-width: 17rem;
 	--ui-table-column-min: 10rem;
 	--ui-header-height: 3.5rem;

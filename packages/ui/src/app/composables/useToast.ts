@@ -9,6 +9,16 @@ const toastKey = createContext<UIToastContext>('@meekojs/ui/toast')
 /** How many toasts the host shows at once: past it, the oldest one that is not persistent (`duration: 0`) is dismissed. */
 export const toastMax = 5
 
+/**
+ * The limit that a `toastMax` asks for: `0` and `Infinity` are no limit, a negative number or `NaN` is the default, and a
+ * fraction rounds down, to 1 at least. Nothing (`undefined`) is the default too.
+ */
+export function resolveToastMax(value: number | undefined): number {
+	if (value === undefined || Number.isNaN(value) || value < 0) return toastMax
+	if (value === 0 || value === Infinity) return Infinity
+	return Math.max(1, Math.floor(value))
+}
+
 /** The entries without the oldest dismissible ones that exceed `max`; the last, the newest, always stays. */
 function capEntries(entries: readonly UIToastEntry[], max: number): readonly UIToastEntry[] {
 	const kept = [...entries]
@@ -37,7 +47,8 @@ export function useToast(): UIToastContext {
 }
 
 /** Estado privado del host; no se comparte entre peticiones ni aplicaciones. */
-export function createToastManager(max: number = toastMax) {
+export function createToastManager(initial: number = toastMax) {
+	let max = initial
 	const entries = signal<readonly UIToastEntry[]>([])
 	let nextId = 0
 	const context: UIToastContext = {
@@ -53,7 +64,16 @@ export function createToastManager(max: number = toastMax) {
 			entries.value = []
 		},
 	}
-	return { ...context, entries }
+	return {
+		...context,
+		entries,
+		/** Changes the limit (`<UIApp toastMax>`); the toasts in view that exceed a lower one are dismissed at once. */
+		setMax(value: number | undefined) {
+			max = resolveToastMax(value)
+			const kept = capEntries(entries.value, max)
+			if (kept.length !== entries.value.length) entries.value = kept
+		},
+	}
 }
 
 const managerKey = createContext<ReturnType<typeof createToastManager>>('@meekojs/ui/toast.manager')

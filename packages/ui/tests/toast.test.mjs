@@ -2,7 +2,7 @@ import { createRoot } from '@meekojs/meeko'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { createToastManager, installToastPlugin, toastMax, useToast, useToastHost } from '../dist/app/composables/useToast.js'
+import { createToastManager, installToastPlugin, resolveToastMax, toastMax, useToast, useToastHost } from '../dist/app/composables/useToast.js'
 import { resolveUIMessages } from '../dist/app/utils/messages.js'
 
 function app(side = 'client') {
@@ -86,4 +86,34 @@ test('past the maximum the oldest dismissible toast goes, persistent ones stay a
 	for (const text of ['a', 'b', 'c']) all.add({ text, duration: 0 })
 	assert.equal(all.entries.value.length, 3, 'when every toast is persistent there is nothing to dismiss')
 	assert.equal(createToastManager().entries.value.length, 0)
+})
+
+test('a toastMax resolves to the limit it asks for: 0 and Infinity lift it, a bad value is the default, a fraction rounds down', () => {
+	const cases = [
+		[undefined, 5],
+		[3, 3],
+		[2.9, 2],
+		[0.4, 1],
+		[0, Infinity],
+		[Infinity, Infinity],
+		[-1, 5],
+		[Number.NaN, 5],
+	]
+	for (const [value, expected] of cases) assert.equal(resolveToastMax(value), expected, String(value))
+})
+
+test('lowering the limit trims the toasts in view at once, keeps the persistent ones and the newest, and a raise brings nothing back', () => {
+	const manager = createToastManager(5)
+	const texts = () => manager.entries.value.map((entry) => entry.text)
+	manager.add({ text: 'pinned', duration: 0 })
+	for (const text of ['b', 'c', 'd', 'e']) manager.add({ text })
+	manager.setMax(3)
+	assert.deepEqual(texts(), ['pinned', 'd', 'e'])
+	manager.setMax(0)
+	for (const text of ['f', 'g', 'h']) manager.add({ text })
+	assert.equal(manager.entries.value.length, 6, 'no limit')
+	manager.setMax(undefined)
+	assert.equal(manager.entries.value.length, 5, 'the default again')
+	manager.setMax(8)
+	assert.equal(manager.entries.value.length, 5)
 })

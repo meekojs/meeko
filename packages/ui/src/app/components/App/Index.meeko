@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { onMounted } from '@meekojs/meeko'
+	import { effect, onMounted, untrack } from '@meekojs/meeko'
+
+	import type { UIAppProps } from './types'
 
 	import { useModalConfirms, useModalHost } from '../../composables/useModal'
 	import { useToastHost } from '../../composables/useToast'
@@ -8,6 +10,8 @@
 	import { toastHost as toastHostClass } from '../Toast/theme'
 	import * as ConfirmInstance from './internal/ConfirmInstance.meeko'
 	import * as ModalInstance from './internal/ModalInstance.meeko'
+
+	const props = defineProps<UIAppProps>()
 
 	const snippets = defineSnippets<{ default: [] }>()
 
@@ -19,7 +23,18 @@
 	// The host is a popover open for the whole visit. Its inline style repeats what the variant sets, so that
 	// without the stylesheet of UI (still loading or failed) an empty host is not the default box of a popover.
 	// While a modal is open it lives inside it (a modal makes the rest of the page inert), and its newest toast stays in view.
-	onMounted(() => (toastHost.value ? mountToastHost(toastHost.value) : undefined))
+	onMounted(() => {
+		// Only the prop is tracked: the manager reads and writes its entries.
+		const stopMax = effect(() => {
+			const max = props.toastMax
+			untrack(() => toasts.setMax(max))
+		})
+		const release = toastHost.value ? mountToastHost(toastHost.value) : undefined
+		return () => {
+			stopMax()
+			release?.()
+		}
+	})
 </script>
 
 <template>

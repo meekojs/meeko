@@ -59,7 +59,7 @@ export interface UIToastContext {
 	 * Añade una notificación; devuelve su ID. Admite las props de `<UIToast>` (`variant`, `color`, `surface`, `duration`…).
 	 * El host de `UIApp` la pinta, así que `color: 'auto'` se resuelve con el contexto de la app y no con el de la
 	 * superficie desde la que se llama; para llevar otro contexto, pasa `surface` (un color CSS) o un `color` explícito.
-	 * El host muestra 5 a la vez como máximo: al pasar de ahí cierra la más antigua que no sea persistente (`duration: 0`).
+	 * El host muestra 5 a la vez como máximo (`toastMax` de `UIApp` lo cambia): al pasar de ahí cierra la más antigua que no sea persistente (`duration: 0`).
 	 *
 	 * @example `useToast().add({ text: 'Plan activado', surface: '#7c3aed' })`
 	 */

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { launchBrowser } from './helpers/browser.mjs'
+import { launchBrowser, skipUnlessChromium } from './helpers/browser.mjs'
 import { createNativeApp } from './helpers/native-app.mjs'
 
 const route = "import { definePage } from '@meekojs/meeko/framework'\nexport const route = definePage({ render: 'prerender' })\n"
@@ -39,8 +39,8 @@ const page = `<script lang="ts">
 </template>
 `
 
-async function visit(context, size = { width: 1280, height: 800 }) {
-	const { origin } = await createNativeApp(context, { 'app/pages/toasts.meeko': page, 'app/pages/toasts.route.ts': route })
+async function visit(context, size = { width: 1280, height: 800 }, files = {}) {
+	const { origin } = await createNativeApp(context, { 'app/pages/toasts.meeko': page, 'app/pages/toasts.route.ts': route, ...files })
 	const browser = await launchBrowser()
 	context.after(() => browser.close())
 	const tab = await browser.newPage({ viewport: size })
@@ -143,4 +143,51 @@ test('a toast without a duration lasts 5 s, and 10 s when it is a danger one', {
 	await tab.waitForTimeout(2500)
 	assert.equal(await toasts(tab).count(), 1, 'the danger one is still there after 7.5 s')
 	await toasts(tab).first().waitFor({ state: 'detached', timeout: 6000 })
+})
+
+/** An app whose host takes its limit from `toastMax`, which the test changes through `globalThis.__toastMax`. */
+const limitedApp = {
+	'app/app.meeko': `<script lang="ts">
+	import { onMounted, signal } from '@meekojs/meeko'
+
+	const max = signal<number | undefined>(2)
+	onMounted(() => {
+		;(globalThis as Record<string, unknown>).__toastMax = (value: number | undefined) => (max.value = value)
+	})
+</script>
+
+<template><UIApp bind:toastMax="max.value"><MeekoOutlet /></UIApp></template>
+`,
+}
+
+test('toastMax of UIApp limits the toasts in view, and a lower value trims them at once', { timeout: 300_000 }, async (context) => {
+	const tab = await visit(context, { width: 1280, height: 800 }, limitedApp)
+	await tab.waitForFunction(() => typeof globalThis.__toastMax === 'function')
+	const shown = () => toasts(tab).count()
+	for (const _ of [1, 2, 3]) await tab.locator('#add-timed').click()
+	await tab.waitForFunction(() => globalThis.document.querySelectorAll('div[popover][aria-live] > div').length === 2)
+	assert.deepEqual(await toasts(tab).allTextContents(), ['Temporal 2', 'Temporal 3'], 'the oldest goes, the newest stays')
+	await tab.evaluate(() => globalThis.__toastMax(1))
+	await tab.waitForFunction(() => globalThis.document.querySelectorAll('div[popover][aria-live] > div').length === 1)
+	assert.deepEqual(await toasts(tab).allTextContents(), ['Temporal 3'])
+	await tab.evaluate(() => globalThis.__toastMax(0))
+	for (const _ of [1, 2, 3, 4, 5, 6]) await tab.locator('#add-timed').click()
+	await tab.waitForFunction(() => globalThis.document.querySelectorAll('div[popover][aria-live] > div').length === 7)
+	assert.equal(await shown(), 7, '0 is no limit')
+	await tab.evaluate(() => globalThis.__toastMax(undefined))
+	await tab.waitForFunction(() => globalThis.document.querySelectorAll('div[popover][aria-live] > div').length === 5)
+	assert.equal(await shown(), 5, 'without a value it is back to the default')
+})
+
+test('the host of the toasts keeps clear of the safe area of the device, and sits where it did where there is none', { timeout: 300_000, skip: skipUnlessChromium('the safe area is emulated through the protocol of Chromium') }, async (context) => {
+	const tab = await visit(context)
+	const session = await tab.context().newCDPSession(tab)
+	await tab.locator('#add').click()
+	await toasts(tab).first().waitFor()
+	const corner = () => host(tab).evaluate((element) => ({ bottom: globalThis.getComputedStyle(element).bottom, right: globalThis.getComputedStyle(element).right }))
+	assert.deepEqual(await corner(), { bottom: '16px', right: '16px' })
+	await session.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, bottom: 34, left: 0, right: 44 } })
+	assert.deepEqual(await corner(), { bottom: '34px', right: '44px' })
+	await session.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, bottom: 4, left: 0, right: 0 } })
+	assert.deepEqual(await corner(), { bottom: '16px', right: '16px' }, 'a small inset does not take the 1rem away')
 })
