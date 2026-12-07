@@ -45,7 +45,7 @@ describe('documentation database', { skip: url ? false : 'DATABASE_URL is not se
 		const tables = await db.query<{ table_name: string }>('SELECT table_name FROM information_schema.tables WHERE table_schema = $1 ORDER BY table_name', [schema])
 		assert.deepEqual(
 			tables.rows.map((row) => row.table_name),
-			['dashboard_rate_limits', 'dashboard_sessions', 'docs_announcements', 'docs_feedback', 'docs_moderation', 'docs_page_views', 'docs_pages', 'docs_revisions', 'docs_schema_migrations', 'docs_searches', 'docs_snapshots', 'docs_sources'],
+			['dashboard_rate_limits', 'dashboard_sessions', 'docs_agent_runs', 'docs_announcements', 'docs_feedback', 'docs_moderation', 'docs_page_views', 'docs_pages', 'docs_revisions', 'docs_schema_migrations', 'docs_searches', 'docs_snapshots', 'docs_sources'],
 		)
 	})
 

@@ -17,7 +17,8 @@
 		"./metrics": "./src/metrics/index.ts",
 		"./metrics/shared": "./src/metrics/shared.ts",
 		"./types": "./src/types/index.ts",
-		"./content/*": "./src/content/*.ts"
+		"./content/*": "./src/content/*.ts",
+		"./agent/*": "./src/agent/*.ts"
 	},
 	"scripts": {
 		"check": "tsc -p tsconfig.json --noEmit",

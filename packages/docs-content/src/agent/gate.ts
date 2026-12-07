@@ -1,0 +1,315 @@
+// The publication gate of the maintainer agent: what a proposed text must pass before the site
+// shows it. Everything the agent writes goes through here, and what fails is kept as a draft with
+// the reason, never published. The checks are the ones of the dashboard (the render, the HTML
+// policy, the frontmatter) plus the ones that only an unattended writer needs: a size guard, so a
+// proposal cannot empty a page, and the freshness of a translation.
+import type { HtmlPolicyChange } from '../content/html-policy'
+import type { CreationContext } from '../db/documents'
+import type { Database, Queryable } from '../db/pool'
+import type { RevisionRecord } from '../db/revisions'
+import type { SourceRecord } from '../db/sources'
+import type { PreviewIssue } from '../preview'
+import type { SourceOverlay } from '../sources/overlay'
+
+import { originalFile, readTranslation, translationsFolder } from '../content/i18n'
+import { rawHtmlChanges } from '../content/markdown'
+import { parseFrontmatter } from '../content/reference'
+import { createDocument, creationContext, DocumentError, planDocument } from '../db/documents'
+import { assertPublishable, createRevision, listRevisions, maxRevisionLength, publishRevision, RevisionError, updateDraft } from '../db/revisions'
+import { listSources } from '../db/sources'
+import { renderSourcePreview } from '../preview'
+import { contentHash, normalizeSourcePath, normalizeText } from '../sources/overlay'
+
+/** A text the agent proposes for a document. */
+export interface Proposal {
+	/** The document's file from the repository root, such as `docs/api.md`, `docs/en/api.md` or `docs/reference/composables/useform.md`. */
+	readonly file: string
+	/** The whole new text of the document. */
+	readonly markdown: string
+	/** Why, in a line or two: it becomes the note of the revision. */
+	readonly note: string
+}
+
+/**
+ * What the gate did with a proposal:
+ *
+ * - `published`: a revision of the agent, now the published text of its document.
+ * - `created`: a new document of the database (the site shows it from the next snapshot).
+ * - `draft`: a revision left as a draft for a person, with the reason in its note.
+ * - `rejected`: nothing was stored.
+ * - `unchanged`: the proposal is the text the site already shows.
+ */
+export type ProposalAction = 'created' | 'draft' | 'published' | 'rejected' | 'unchanged'
+
+/** The result of a proposal. */
+export interface ProposalOutcome {
+	readonly file: string
+	readonly action: ProposalAction
+	/** What stopped it, one short sentence each; empty for `published`, `created` and `unchanged`. */
+	readonly problems: readonly string[]
+	readonly revisionId?: number
+	readonly sourceId?: number
+	readonly note: string
+}
+
+/** What {@link checkProposals} decided about a proposal. */
+export interface GateCheck {
+	/** The normalized file, or the one given when it cannot be normalized. */
+	readonly file: string
+	/** Why it must not be published; empty when it passes. */
+	readonly problems: readonly string[]
+	/** `true` for a document of the database that exists; `false` for one to create or one that is not allowed. */
+	readonly existing: boolean
+	/** The proposal is the text the site already shows: nothing to store. */
+	readonly unchanged?: boolean
+}
+
+/** The most proposals a run may make: the rest are not even checked. */
+export const maxProposalsPerRun = 25
+
+/** The share of the current length that a new text must keep: a smaller one looks like a page that was emptied. */
+export const minKeptRatio = 0.6
+
+/** Frontmatter keys of a reference page that an unattended edit never changes: they decide where the page is and what it documents. */
+const guardedKeys = ['title', 'group', 'symbols', 'since'] as const
+
+/** The longest note of a revision (its column holds 2000 characters), with room for the reasons. */
+const maxNoteLength = 2000
+
+/** The longest piece of HTML quoted in a problem. */
+const maxQuoteLength = 80
+
+const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error))
+
+/** `text` cut to `limit` characters, with an ellipsis. */
+function clip(text: string, limit: number): string {
+	return text.length <= limit ? text : `${text.slice(0, limit - 1)}…`
+}
+
+/** The frontmatter `keys` of a reference page as comparable text, or `null` when it has none that parses. */
+function guardedFrontmatter(markdown: string, file: string): Record<string, string> | null {
+	try {
+		const { data } = parseFrontmatter(markdown, file)
+		return Object.fromEntries(guardedKeys.map((key) => [key, JSON.stringify(data.get(key) ?? null)]))
+	} catch {
+		return null
+	}
+}
+
+/** The items of `proposed` that `current` does not already have, counting repeats: what a text adds. */
+function added<T>(proposed: readonly T[], current: readonly T[], key: (item: T) => string): T[] {
+	const counts = new Map<string, number>()
+	for (const item of current) counts.set(key(item), (counts.get(key(item)) ?? 0) + 1)
+	return proposed.filter((item) => {
+		const left = counts.get(key(item)) ?? 0
+		if (left > 0) counts.set(key(item), left - 1)
+		return left === 0
+	})
+}
+
+const htmlKey = (change: HtmlPolicyChange): string => `${change.action}\0${change.reason}\0${change.html}`
+
+/** The problems that the render of `markdown` adds to the ones `current` already has, or none when the page is as good as before. */
+async function previewProblems(input: { readonly file: string; readonly kind: 'guide' | 'reference'; readonly markdown: string; readonly current: string | null; readonly documents: SourceOverlay }): Promise<string[]> {
+	const { file, kind, documents } = input
+	try {
+		const preview = await renderSourcePreview({ file, kind, markdown: input.markdown, documents })
+		if (preview.complete && !preview.issues.length) return []
+		// A page that was already broken is not blamed for what it had: only what the new text adds.
+		const before: readonly PreviewIssue[] = input.current === null ? [] : (await renderSourcePreview({ file, kind, markdown: input.current, documents })).issues
+		const problems = added(preview.issues, before, (issue) => `${issue.kind}\0${issue.message}`).map((issue) => `The ${issue.kind} check fails: ${issue.message}`)
+		if (!preview.complete && !problems.length) problems.push('The page does not render completely')
+		return problems
+	} catch (error) {
+		return [`The page cannot be rendered: ${messageOf(error)}`]
+	}
+}
+
+/** The HTML that the policy would escape or remove from `markdown` and `current` did not already have. */
+async function htmlProblems(markdown: string, current: string | null): Promise<string[]> {
+	const changes = await rawHtmlChanges(markdown)
+	if (!changes.length) return []
+	const before = current === null ? [] : await rawHtmlChanges(current)
+	return added(changes, before, htmlKey).map((change) => `The site would not show this HTML as written (${change.reason}${change.line === null ? '' : `, line ${change.line}`}): ${clip(change.html, maxQuoteLength)}`)
+}
+
+/** A text that shrinks, or a reference page that changes what it is, is not an edit to publish unattended. */
+function guardProblems(file: string, kind: 'guide' | 'reference', markdown: string, current: string): string[] {
+	const problems: string[] = []
+	if (markdown.length < current.length * minKeptRatio) problems.push(`The text keeps only ${Math.round((markdown.length / current.length) * 100)}% of the current length; at least ${minKeptRatio * 100}% is required`)
+	if (kind === 'reference') {
+		const before = guardedFrontmatter(current, file)
+		const after = guardedFrontmatter(markdown, file)
+		if (before && after) for (const key of guardedKeys) if (before[key] !== after[key]) problems.push(`The frontmatter key "${key}" changed; a person must change it`)
+	}
+	return problems
+}
+
+/** What a translation must declare: the hash of the Spanish text that the database shows now. */
+function translationProblems(file: string, markdown: string, documents: SourceOverlay): string[] {
+	const original = originalFile(file)
+	if (original === null || !file.startsWith(`${translationsFolder}/`)) return []
+	const { sourceHash } = readTranslation(markdown)
+	if (sourceHash === null) return ['A translation must declare the source-hash of its Spanish original']
+	const text = documents.get(original)
+	if (text === undefined) return [`The Spanish original ${original} is not in the database`]
+	const expected = contentHash(text)
+	return sourceHash === expected ? [] : [`The source-hash does not match the Spanish original ${original} that the database has now (${expected})`]
+}
+
+/** A proposal on its way through {@link checkProposals}. */
+interface Candidate {
+	readonly file: string
+	readonly markdown: string
+	readonly problems: string[]
+	readonly kind: 'guide' | 'reference' | null
+	readonly current: string | null
+	existing: boolean
+	unchanged: boolean
+}
+
+/**
+ * Checks every proposal against the documents of the database with the proposals applied over them,
+ * so a link from one proposed page to another resolves. A proposal enters that context only when it
+ * passes the checks that need no render (it exists or can be created, its size and frontmatter are
+ * valid, it is not the same text), because a page the render cannot read would break the render of
+ * every other. Writes nothing.
+ *
+ * A problem is a short sentence. A page that already had a broken link or HTML that the policy
+ * escapes is not blamed for it: only what the new text adds counts, so an unrelated improvement is
+ * not blocked. At most {@link maxProposalsPerRun} proposals are checked.
+ */
+export async function checkProposals(db: Queryable, proposals: readonly Proposal[]): Promise<GateCheck[]> {
+	const context = await creationContext(db)
+	const sources = new Map((await listSources(db, { site: 'site' })).flatMap((source) => (source.file === null ? [] : [[source.file, source] as const])))
+	const seen = new Set<string>()
+	const candidates: Candidate[] = []
+	for (const [index, proposal] of proposals.entries()) candidates.push(await firstChecks(db, context, sources, proposal, index, seen))
+
+	// Every proposal that reached this point is part of the documents the others render against.
+	const documents = new Map(context.documents)
+	for (const candidate of candidates) if (!candidate.problems.length && !candidate.unchanged) documents.set(candidate.file, candidate.markdown)
+
+	for (const candidate of candidates) {
+		if (candidate.unchanged || candidate.kind === null) continue
+		const clean = !candidate.problems.length
+		candidate.problems.push(...translationProblems(candidate.file, candidate.markdown, documents), ...(await htmlProblems(candidate.markdown, candidate.current)))
+		// A render of a text that is already refused would only repeat the same reason.
+		if (clean && !candidate.problems.length) candidate.problems.push(...(await previewProblems({ file: candidate.file, kind: candidate.kind, markdown: candidate.markdown, current: candidate.current, documents })))
+	}
+	return candidates.map(({ file, problems, existing, unchanged }) => ({ file, problems, existing, ...(unchanged ? { unchanged } : {}) }))
+}
+
+/** The checks of one proposal that need no render. */
+async function firstChecks(db: Queryable, context: CreationContext, sources: ReadonlyMap<string, SourceRecord>, proposal: Proposal, index: number, seen: Set<string>): Promise<Candidate> {
+	const markdown = normalizeText(proposal.markdown)
+	let file: string
+	try {
+		file = normalizeSourcePath(proposal.file)
+	} catch (error) {
+		return { file: proposal.file, markdown, problems: [messageOf(error)], kind: null, current: null, existing: false, unchanged: false }
+	}
+	const failed = (...problems: string[]): Candidate => ({ file, markdown, problems, kind: null, current: null, existing: false, unchanged: false })
+	if (index >= maxProposalsPerRun) return failed('The proposal is over the limit of proposals of a run')
+	if (seen.has(file)) return failed('Another proposal of the run already covers this file')
+	seen.add(file)
+	if (markdown.length > maxRevisionLength) return failed(`The text is longer than ${maxRevisionLength} characters`)
+
+	const source = sources.get(file)
+	if (!source) {
+		try {
+			const plan = await planDocument(db, { file, markdown }, context)
+			return { file, markdown, problems: [], kind: plan.kind, current: null, existing: false, unchanged: false }
+		} catch (error) {
+			return failed(messageOf(error))
+		}
+	}
+	if (source.origin !== 'database') return failed(`${file} is not owned by the database, so it is not edited here`)
+	const kind: 'guide' | 'reference' = source.kind === 'reference' ? 'reference' : 'guide'
+	const current = context.documents.get(file) ?? null
+	const base = { file, markdown, problems: [] as string[], kind, current, existing: true }
+	if (current !== null && normalizeText(current) === markdown) return { ...base, unchanged: true }
+	if (!markdown.trim()) base.problems.push('The text is empty')
+	try {
+		assertPublishable({ kind, file }, markdown)
+	} catch (error) {
+		base.problems.push(messageOf(error))
+	}
+	if (current !== null) base.problems.push(...guardProblems(file, kind, markdown, current))
+	return { ...base, unchanged: false }
+}
+
+/** A note followed by the reasons the text was not published, within the length a note holds. */
+function withReasons(note: string, problems: readonly string[]): string {
+	const reasons = `Not published automatically:\n${problems.map((problem) => `- ${problem}`).join('\n')}`
+	return clip(note.trim() ? `${note.trim()}\n\n${reasons}` : reasons, maxNoteLength)
+}
+
+/**
+ * Saves `markdown` as a draft of the agent: the draft the agent left before is updated instead of
+ * piling up another one. A draft that a person took over (it is `human` now) is never touched.
+ */
+async function saveDraft(db: Database, sourceId: number, markdown: string, author: string, note: string): Promise<RevisionRecord> {
+	const drafts = await listRevisions(db, sourceId, { status: 'draft' })
+	const previous = drafts.find((draft) => draft.authorKind === 'agent')
+	if (previous) {
+		try {
+			return await updateDraft(db, previous.id, { markdown, author, authorKind: 'agent', note })
+		} catch (error) {
+			// Published or archived meanwhile: it is not a draft any more, so a new one is written.
+			if (!(error instanceof RevisionError) || (error.code !== 'not-draft' && error.code !== 'not-found')) throw error
+		}
+	}
+	return createRevision(db, { sourceId, markdown, author, authorKind: 'agent', note })
+}
+
+/**
+ * Stores the proposals as their checks decided, in the same order. A proposal without problems is
+ * published (an existing document) or created (a new one); one with problems is kept as a draft of
+ * the agent with the reasons in its note, or rejected when there is nothing to attach a draft to. A
+ * proposal that fails to store, such as one that finds the documentation being published, does not
+ * stop the others.
+ */
+export async function applyProposals(db: Database, proposals: readonly Proposal[], checks: readonly GateCheck[], options: { readonly author: string }): Promise<ProposalOutcome[]> {
+	if (proposals.length !== checks.length) throw new TypeError('Every proposal needs its check')
+	const ids = new Map((await listSources(db, { site: 'site' })).flatMap((source) => (source.file === null ? [] : [[source.file, source.id] as const])))
+	const outcomes: ProposalOutcome[] = []
+	for (const [index, proposal] of proposals.entries()) outcomes.push(await applyOne(db, proposal, checks[index]!, ids, options.author))
+	return outcomes
+}
+
+async function applyOne(db: Database, proposal: Proposal, check: GateCheck, ids: ReadonlyMap<string, number>, author: string): Promise<ProposalOutcome> {
+	const { file, problems } = check
+	const markdown = normalizeText(proposal.markdown)
+	const outcome = (action: ProposalAction, details: Partial<Pick<ProposalOutcome, 'revisionId' | 'sourceId'>> & { readonly problems?: readonly string[] } = {}): ProposalOutcome => ({ file, action, problems: details.problems ?? [], note: proposal.note, ...details })
+	if (check.unchanged) return outcome('unchanged')
+
+	if (!check.existing) {
+		if (problems.length) return outcome('rejected', { problems })
+		try {
+			return outcome('created', { sourceId: (await createDocument(db, { file, markdown })).id })
+		} catch (error) {
+			if (error instanceof DocumentError) return outcome('rejected', { problems: [error.message] })
+			throw error
+		}
+	}
+
+	const sourceId = ids.get(file)
+	if (sourceId === undefined) return outcome('rejected', { problems: [`${file} does not exist any more`] })
+	let revision: RevisionRecord
+	try {
+		revision = await saveDraft(db, sourceId, markdown, author, problems.length ? withReasons(proposal.note, problems) : clip(proposal.note.trim(), maxNoteLength))
+	} catch (error) {
+		if (error instanceof RevisionError) return outcome('rejected', { problems: [...problems, error.message] })
+		throw error
+	}
+	if (problems.length) return outcome('draft', { problems, revisionId: revision.id, sourceId })
+	try {
+		await publishRevision(db, revision.id)
+		return outcome('published', { revisionId: revision.id, sourceId })
+	} catch (error) {
+		// `busy`: a publication of the documentation is rendering; `rejected`: the render would refuse it.
+		if (error instanceof RevisionError) return outcome('draft', { problems: [error.reason ?? error.message], revisionId: revision.id, sourceId })
+		throw error
+	}
+}

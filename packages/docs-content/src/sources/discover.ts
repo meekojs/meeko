@@ -60,6 +60,22 @@ export function firstHeading(markdown: string): string | undefined {
 	return undefined
 }
 
+/** The title of a written reference page: its frontmatter `title`, or `fallback` (its slug) without one. */
+export function referenceTitle(markdown: string, file: string, fallback: string): string {
+	const title = parseFrontmatter(markdown, file).data.get('title')
+	return typeof title === 'string' && title ? title : fallback
+}
+
+/**
+ * The title of the translation of `original` whose text (without its `source-hash`) is `text`: the
+ * first heading of a guide or the `title` of a reference page, else the original's.
+ */
+export function translationTitle(original: Pick<SourceEntry, 'kind' | 'path' | 'title'>, text: string, file: string, locale: DocsLocale): string {
+	if (original.kind === 'reference') return referenceTitle(text, file, original.title)
+	const entry = catalog.find((candidate) => candidate.href === original.path)
+	return firstHeading(entry?.transform ? entry.transform(text) : text) ?? (entry ? catalogLabel(entry, locale) : original.title)
+}
+
 /** The guides of the site, from its catalog. */
 export function guideSources(): SourceEntry[] {
 	return catalog.map((entry) => {
@@ -79,9 +95,8 @@ export function referenceSources(): SourceEntry[] {
 			if (!name.endsWith('.md')) continue
 			const file = `${referenceFolder}/${group.name}/${name}`
 			const markdown = readGitFile(file)
-			const title = parseFrontmatter(markdown, file).data.get('title')
 			const slug = name.slice(0, -'.md'.length)
-			sources.push({ site: 'site', path: apiHref(slug), kind: 'reference', title: typeof title === 'string' && title ? title : slug, file, markdown })
+			sources.push({ site: 'site', path: apiHref(slug), kind: 'reference', title: referenceTitle(markdown, file, slug), file, markdown })
 		}
 	}
 	return sources
@@ -101,15 +116,7 @@ export function translationSources(originals: readonly SourceEntry[], locale: Do
 		if (file === null || !gitFileExists(file)) continue
 		const markdown = readGitFile(file)
 		const { text, sourceHash } = readTranslation(markdown)
-		let title: string | undefined
-		if (original.kind === 'reference') {
-			const value = parseFrontmatter(text, file).data.get('title')
-			title = typeof value === 'string' && value ? value : undefined
-		} else {
-			const entry = catalog.find((candidate) => candidate.href === original.path)
-			title = firstHeading(entry?.transform ? entry.transform(text) : text) ?? (entry ? catalogLabel(entry, locale) : undefined)
-		}
-		sources.push({ ...original, locale, title: title ?? original.title, file, markdown, sourceHash })
+		sources.push({ ...original, locale, title: translationTitle(original, text, file, locale), file, markdown, sourceHash })
 	}
 	return sources
 }

@@ -47,7 +47,7 @@ test('the package ships 001_docs unchanged and the dashboard tables in 002', () 
 	const migrations = packageMigrations()
 	assert.deepEqual(
 		migrations.map(({ version, name }) => `${version}_${name}`),
-		['1_docs', '2_dashboard', '3_metrics', '4_moderation_versions', '5_dashboard_auth', '6_locales', '7_dashboard_session_users', '8_dashboard_session_signed_in', '9_source_origin', '10_revision_author_kind'],
+		['1_docs', '2_dashboard', '3_metrics', '4_moderation_versions', '5_dashboard_auth', '6_locales', '7_dashboard_session_users', '8_dashboard_session_signed_in', '9_source_origin', '10_revision_author_kind', '11_agent_runs'],
 	)
 	assert.match(migrations[0]!.sql, /CREATE TABLE IF NOT EXISTS docs_snapshots/)
 	for (const table of ['docs_sources', 'docs_revisions', 'docs_moderation', 'docs_announcements', 'docs_feedback', 'docs_page_views', 'docs_searches']) {
@@ -125,4 +125,12 @@ test('010 adds who wrote a revision, with a default that keeps every existing on
 	const kind = packageMigrations()[9]!
 	assert.match(kind.sql, /ALTER TABLE docs_revisions ADD COLUMN IF NOT EXISTS author_kind text NOT NULL DEFAULT 'human' CHECK \(author_kind IN \('human', 'agent'\)\);/)
 	assert.doesNotMatch(kind.sql, /\b(?:DROP|TRUNCATE|DELETE\s+FROM|UPDATE\s+\w+\s+SET|ALTER\s+COLUMN)\b/i, 'the migration is additive')
+})
+
+test('011 adds the runs of the agent, one running at a time, and adopts the documents of docs/', () => {
+	const runs = packageMigrations()[10]!
+	assert.match(runs.sql, /CREATE TABLE IF NOT EXISTS docs_agent_runs/)
+	assert.match(runs.sql, /CREATE UNIQUE INDEX IF NOT EXISTS docs_agent_runs_one_running ON docs_agent_runs \(\(true\)\) WHERE status = 'running'/)
+	assert.match(runs.sql, /UPDATE docs_sources SET origin = 'database' WHERE site = 'site' AND removed_at IS NULL AND starts_with\(source_file, 'docs\/'\) AND origin <> 'database'/)
+	assert.doesNotMatch(runs.sql, /\b(?:DROP|TRUNCATE|DELETE\s+FROM|ALTER\s+COLUMN)\b/i, 'the migration keeps every row')
 })
