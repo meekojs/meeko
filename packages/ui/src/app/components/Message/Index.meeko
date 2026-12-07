@@ -3,12 +3,12 @@
 	// `role="log"` that the container owns (<UIMessageScroller>), not a list of these. The time is a <time datetime>
 	// written with Intl for the locale of the document: the server writes it in UTC (or in `timeZone`), the same text the
 	// browser hydrates, and on mount it takes the zone of the browser, so the text never differs between the two.
-	import { computed, onMounted, signal, useId } from '@meekojs/meeko'
+	import { computed, effect, onMounted, signal, useId } from '@meekojs/meeko'
 
 	import type { MessageSnippets, UIMessageProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
-	import { formatMessageTime, messageDateTime } from '../../utils/message-time'
+	import { formatMessageTime, messageClock, messageDateTime, startMessageClock } from '../../utils/message-time'
 	import { uiMessages } from '../../utils/messages'
 	import * as Avatar from '../Avatar/Index.meeko'
 	import { messageFailed, messageTheme } from './theme'
@@ -23,7 +23,8 @@
 	const text = messages.message
 	const authorId = `${useId()}-author`
 
-	// Before mounting the text is the one of the server; after it, the one of the browser (its zone and, if asked, `now`).
+	// Before mounting the text is the one of the server; after it, the one of the browser (its zone and, if it is relative, the
+	// clock that all the relative messages of the page share: it writes the time again every minute).
 	const mounted = signal(false)
 
 	const classes = computed(() => messageTheme({ align: align ?? theme.defaults?.align, continued: continued ?? theme.defaults?.continued }))
@@ -34,11 +35,14 @@
 		if (time === undefined) return ''
 		// Relative depends on the instant: the server and the first render of the browser write the date.
 		const format = !mounted.value && timeFormat === 'relative' ? 'datetime' : timeFormat
+		if (format === 'relative') void messageClock.value
 		return formatMessageTime(time, format, messages.locale, timeZone ?? (mounted.value ? undefined : 'UTC'))
 	})
 
 	onMounted(() => {
 		mounted.value = true
+		// Only a relative message subscribes to the shared clock, and it leaves when it unmounts or stops being relative.
+		return effect(() => (timeFormat === 'relative' ? startMessageClock() : undefined))
 	})
 </script>
 
