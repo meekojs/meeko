@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import test from 'node:test'
 
-import { repositoryRoot } from '../src/content/repository'
-import { documentedComponents, isUISource, readUIPropTranslations, uiApiGuides, uiApiReference, uiApiReferenceBlock, uiPropsModule, uiPropsModulePath, uiPropsTranslationsPath, uiPropTables, withoutTablePadding } from '../src/content/ui-props'
+import { catalogEntry } from '../src/content/catalog'
+import { renderSource } from '../src/content/markdown'
+import { createSourceContext, readGitFile, withSourceContext } from '../src/content/repository'
+import { documentedComponents, isUISource, readUIPropTranslations, uiApiMarker, uiApiReference, uiPropsModule, uiPropsModulePath, uiPropsTranslationsPath, uiPropTables, withUIApiReference } from '../src/content/ui-props'
 
 const components = documentedComponents()
 const translations = readUIPropTranslations()
-const { tables, missing, outdated, undeclared, members } = await uiPropTables(components, translations)
+const { tables, missing, outdated, undeclared, members } = uiPropTables(components, translations)
 
 test('a source of UI is recognized with the separators of Windows too', () => {
 	// TypeScript names its files with `/` on every system; the root of the repository comes with `\\` on Windows.
@@ -75,13 +75,36 @@ test('a table lists the models of the component and marks only the props every a
 	assert.ok(tables.es.UICopyButton!.find((row) => row.name === 'value')?.description.startsWith('Obligatoria.'))
 })
 
-test('the reference of docs/ui-api.md, in Spanish and English, is the one the JSDoc gives today', () => {
-	for (const [locale, guide] of Object.entries(uiApiGuides) as ['en' | 'es', string][]) {
-		const block = uiApiReferenceBlock(readFileSync(join(repositoryRoot(), guide), 'utf8'))
-		assert.ok(block, `${guide} has its <!-- ui-props:start --> … <!-- ui-props:end --> block`)
-		assert.equal(withoutTablePadding(block), withoutTablePadding(uiApiReference(tables, members, locale)), `${guide} is out of date: run pnpm -F meeko-docs-content ui-props`)
+const guide = catalogEntry('ui-api')!
+
+test('the guides of the components keep one marker for the reference and no generated table', () => {
+	for (const file of ['docs/ui-api.md', 'docs/en/ui-api.md']) {
+		const text = readGitFile(file)
+		assert.equal(text.split(uiApiMarker).length - 1, 1, `${file} has one ${uiApiMarker} where the reference goes`)
+		assert.doesNotMatch(text, /^\| Prop \|/m, `${file} must not store the tables: the render generates them`)
 	}
 })
+
+test('a guide without the marker is rendered as it is', () => {
+	const text = '# Guide\n\nNo reference here.\n'
+	assert.equal(withUIApiReference(text), text)
+})
+
+for (const [locale, heading] of [
+	['es', 'Props de UIPage'],
+	['en', 'UIPage props'],
+] as const) {
+	test(`the rendered guide of the components carries the reference of the JSDoc (${locale})`, async () => {
+		const doc = await withSourceContext(createSourceContext(undefined, locale), () => renderSource(guide.source, guide.transform))
+		assert.ok(
+			doc.toc.some((entry) => entry.text === heading),
+			`${locale}: the render has the heading "${heading}"`,
+		)
+		assert.doesNotMatch(doc.html, /ui-props/, 'the marker does not reach the page')
+		const sticky = tables[locale].UIHeader!.find((prop) => prop.name === 'sticky')!.description
+		assert.ok(doc.html.includes(/^[^`<&>]{12,}/.exec(sticky)![0]), 'the descriptions are those of the language')
+	})
+}
 
 test('the reference lists the snippets and events of each component, also those a named type declares', () => {
 	const names = (component: string, kind: 'events' | 'snippets') => members[component]![kind].map((entry) => (entry.params.length ? `${entry.name}(${entry.params.join(', ')})` : entry.name))
