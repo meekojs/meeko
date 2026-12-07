@@ -79,7 +79,7 @@ test('UILayoutAuth: variant card puts the panel on the card recipe, the page on 
 })
 
 test('UILayoutAuth: width, gutter and align set the column, its margin and the alignment of the text', async (context) => {
-	const main = (html) => classesOf(html, 'max-w-\\[var\\(--ui-layout-auth-width,26rem\\)\\]')
+	const main = (html) => classesOf(html, 'max-w-\\(--ui-layout-auth-width\\)')
 	assert.ok(!main(await render(context)).some((name) => name.startsWith('[--ui-layout-auth-width')))
 	for (const [attributes, width, gutter, align] of [
 		['', undefined, 'md', 'center'],
@@ -110,7 +110,7 @@ test('UILayoutAuth: class, ui and ui.defaults reach their slots, the instance la
 		['my-brand', 'items-center'],
 		['my-heading', 'min-w-0'],
 		['my-content', 'min-w-0'],
-		['my-footer', 'text-sm'],
+		['my-footer', 'text-ui-muted'],
 		['my-aside', 'desktop:sticky'],
 	]) {
 		assert.ok(classesOf(html, marker).includes(own), marker)

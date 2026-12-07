@@ -20,7 +20,8 @@ export const sectionTheme = defineTheme({
 		// The vertical space is the variable `--ui-section-padding` (a step for a phone, a larger one from a tablet and another from
 		// a desktop), which both edges read, so `offsetHeader` adds to it.
 		padding: {
-			none: '[--ui-section-padding:0px]',
+			// A length, not a bare `0`: `offsetHeader` adds it to the height of the header in a `calc()`.
+			none: '[--ui-section-padding:calc(var(--ui-space-1)*0)]',
 			sm: [
 				'[--ui-section-padding:calc(var(--ui-space-1)*8)]',
 				'tablet:[--ui-section-padding:calc(var(--ui-space-1)*10)]',

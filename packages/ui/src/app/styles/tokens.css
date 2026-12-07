@@ -218,6 +218,8 @@
 	--ui-sidebar-width: 16rem;
 	--ui-sidebar-width-icon: 3.5rem;
 	--ui-sidebar-top: 0px;
+	/* <UILayoutAuth>: the width of the column of the form without `width`; the smallest container is too wide for a form. */
+	--ui-layout-auth-width: 26rem;
 	/* <UISplitView>: the smallest width of the list and of the detail when they are side by side, from lg. */
 	--ui-split-view-list-min-width: 20rem;
 	--ui-split-view-detail-min-width: 28rem;

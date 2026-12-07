@@ -56,7 +56,8 @@ export const layoutChatTheme = defineTheme({
 			full: { column: '[--ui-layout-chat-width:var(--ui-container-max-width,100%)]' },
 		},
 		gutter: {
-			none: { column: '[--ui-layout-chat-gutter:var(--ui-container-gutter,0px)]' },
+			// A length, not a bare `0`: the margin compares it with another length in a `max()`.
+			none: { column: '[--ui-layout-chat-gutter:var(--ui-container-gutter,calc(var(--ui-space-1)*0))]' },
 			sm: { column: '[--ui-layout-chat-gutter:var(--ui-container-gutter,var(--ui-container-gutter-sm))]' },
 			md: { column: '[--ui-layout-chat-gutter:var(--ui-container-gutter,var(--ui-container-gutter-md))]' },
 			lg: { column: '[--ui-layout-chat-gutter:var(--ui-container-gutter,var(--ui-container-gutter-lg))]' },

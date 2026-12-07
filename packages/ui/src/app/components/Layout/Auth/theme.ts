@@ -20,8 +20,8 @@ const cardPanel = [cardTheme({ padding: 'lg' }).base(), 'ui-surface-raised p-(--
  * The look of <UILayoutAuth>. The page is a column at least as tall as the window; `body` holds the form column and, in
  * `split` from `desktop`, the aside in two halves. The column keeps the page clear of the edges (and of the safe area
  * of a phone) and `main` centers the form in it, vertically too: it grows with the form, so a short window scrolls
- * instead of cutting it. The width is the variable `--ui-layout-auth-width`, `26rem` without `width`: the smallest
- * `--ui-container-*` is `40rem`, too wide for a form. `base`, `skip` and `main` are those of <UILayoutLanding>.
+ * instead of cutting it. The width is the token `--ui-layout-auth-width` (tokens.css) without `width`: the smallest
+ * `--ui-container-*` is too wide for a form. `base`, `skip` and `main` are those of <UILayoutLanding>.
  */
 export const layoutAuthTheme = defineTheme({
 	slots: {
@@ -31,12 +31,12 @@ export const layoutAuthTheme = defineTheme({
 		column: 'box-border flex min-w-0 flex-1 flex-col pt-[max(var(--ui-space-8),env(safe-area-inset-top))] pb-[max(var(--ui-space-8),env(safe-area-inset-bottom))]',
 		header: 'flex w-full shrink-0 items-center justify-between gap-(--ui-space-4) pb-(--ui-space-6)',
 		// It takes the focus from the skip link only to move the reading position: a ring around it says nothing.
-		main: 'm-auto box-border flex w-full max-w-[var(--ui-layout-auth-width,26rem)] min-w-0 flex-col gap-(--ui-space-6) focus:outline-none',
+		main: 'm-auto box-border flex w-full max-w-(--ui-layout-auth-width) min-w-0 flex-col gap-(--ui-space-6) focus:outline-none',
 		panel: 'flex min-w-0 flex-col gap-(--ui-space-6)',
 		brand: 'flex min-w-0 items-center',
 		heading: 'min-w-0',
 		content: 'min-w-0',
-		footer: 'text-sm text-ui-muted',
+		footer: 'text-sm/normal text-ui-muted',
 		aside: 'flex min-w-0 flex-col overflow-y-auto self-start max-desktop:hidden desktop:sticky desktop:top-0 desktop:h-dvh [&>*]:flex-1',
 	},
 	variants: {

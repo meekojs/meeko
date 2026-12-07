@@ -49,8 +49,8 @@ test('UISection: padding sets the vertical space for both edges, md by default',
 		assert.ok(own.includes('w-full'), 'the band is as wide as its parent')
 	}
 	const { root } = await render(context, 'padding="none"')
-	assert.ok(classes(root).includes('[--ui-section-padding:0px]'))
-	assert.ok(!classes(root).some((value) => value.includes('calc(var(--ui-space-1)')))
+	assert.ok(classes(root).includes('[--ui-section-padding:calc(var(--ui-space-1)*0)]'))
+	assert.ok(!classes(root).some((value) => value.startsWith('tablet:') || value.startsWith('desktop:')), 'no step grows with the screen')
 })
 
 test('UISection: width and gutter reach the container with the classes of containerTheme', async (context) => {

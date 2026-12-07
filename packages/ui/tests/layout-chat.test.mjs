@@ -85,7 +85,7 @@ test('UILayoutChat: width and gutter set the side margin of the column and the m
 	for (const [attributes, width, gutter] of [
 		['', 'var(--ui-container-max-width,var(--ui-container-md))', 'var(--ui-container-gutter,var(--ui-container-gutter-md))'],
 		['width="xl" gutter="lg"', 'var(--ui-container-max-width,var(--ui-container-xl))', 'var(--ui-container-gutter,var(--ui-container-gutter-lg))'],
-		['width="full" gutter="none"', 'var(--ui-container-max-width,100%)', 'var(--ui-container-gutter,0px)'],
+		['width="full" gutter="none"', 'var(--ui-container-max-width,100%)', 'var(--ui-container-gutter,calc(var(--ui-space-1)*0))'],
 	]) {
 		const found = classes(tag(await render(context, attributes), /--ui-layout-chat-margin:max/))
 		assert.ok(found.includes(`${lookup('width')}:${width}]`), `${attributes}: ${found}`)
