@@ -130,7 +130,7 @@ test('a view mounted from its skeleton matches the server render, updates and re
 		click('next')
 		const expected = window.document.createElement('div')
 		expected.innerHTML = component.renderToString({ view: 0 })
-		sameShape(root.querySelector('section')!, expected.querySelector('section')!)
+		sameShape(root.querySelector('section') as unknown as Node, expected.querySelector('section') as unknown as Node)
 		const section = root.querySelector('section')!
 		assert.equal(section.querySelector('h1')!.textContent, 'Home uno <b>&')
 		assert.equal(section.querySelector('em')!.textContent, 'on uno <b>&')
