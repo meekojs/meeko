@@ -1,0 +1,220 @@
+<script
+	server
+	lang="ts"
+>
+	import { definePage } from '@meekojs/meeko/framework'
+	import * as v from 'valibot'
+
+	import { attempt } from '../../utils/errors'
+
+	export const route = definePage({ params: v.object({ id: v.pipe(v.string(), v.regex(/^[1-9]\d{0,15}$/)) }), render: 'ssr' })
+
+	const { params } = usePage()
+	export const initial = await attempt(() => rpc.monitoring.issues.get({ id: Number(params.id) }))
+	if (!initial.ok && initial.failure.code === 'ISSUE_NOT_FOUND') notFound()
+</script>
+
+<script lang="ts">
+	import type { IssueDetail, IssueStatus } from '../../../shared/schemas/monitoring'
+	import type { Failure } from '../../utils/errors'
+
+	import { describeError } from '../../utils/errors'
+	import { issuePrompt } from '../../utils/issues'
+	import { issueTones } from '../../utils/labels'
+
+	export interface Props {
+		params: { id: string }
+		search: Record<string, string | string[]>
+	}
+
+	const props = defineProps<Props>()
+
+	const i18n = useI18n()
+	const { t, localePath } = i18n
+	const format = useFormat()
+
+	// The status changes here: the page keeps its own copy of the issue.
+	const issue = signal<IssueDetail | null>(initial.ok ? initial.data : null)
+	const busy = signal(false)
+	const notice = signal('')
+	const actionFailure = signal<Failure | null>(null)
+
+	const title = computed(() => (issue.value ? `${issue.value.name}: ${issue.value.message}` : t('monitoring.detail.fallbackTitle', { id: props.params.id })))
+	const description = computed(() => (issue.value ? `${issue.value.project} · ${issue.value.environment} · ${t(`monitoring.kind.${issue.value.kind}`)}` : t('monitoring.detail.fallbackDescription')))
+	const days = computed(() => (issue.value?.days ?? []).map((entry) => ({ day: format.day(entry.day, { day: 'numeric', month: 'short' }), occurrences: entry.occurrences })))
+	const recent = computed(() => days.value.some((entry) => entry.occurrences > 0))
+	const prompt = computed(() => (issue.value ? issuePrompt(issue.value, i18n, format.date) : ''))
+	const facts = computed(() => {
+		const current = issue.value
+		if (!current) return []
+		return [
+			{ label: t('monitoring.detail.kind'), value: t(`monitoring.kind.${current.kind}`) },
+			{ label: t('monitoring.detail.environment'), value: current.environment },
+			...(current.lastPlatform ? [{ label: t('monitoring.detail.platform'), value: current.lastPlatform }] : []),
+			...(current.lastPath ? [{ label: t('monitoring.detail.path'), value: current.lastPath, code: true }] : []),
+			...(current.lastRequestId ? [{ label: t('monitoring.detail.requestId'), value: current.lastRequestId, code: true }] : []),
+			{ label: t('monitoring.detail.fingerprint'), value: current.fingerprint, code: true },
+			...(current.resolvedAt ? [{ label: t('monitoring.detail.resolvedAt'), value: format.date(current.resolvedAt) }] : []),
+		]
+	})
+
+	const noticeOf = { resolved: 'monitoring.detail.resolved', ignored: 'monitoring.detail.ignored', open: 'monitoring.detail.reopened' } as const satisfies Record<IssueStatus, string>
+
+	async function setStatus(status: IssueStatus) {
+		const current = issue.value
+		if (!current || busy.value) return
+		busy.value = true
+		actionFailure.value = null
+		notice.value = ''
+		try {
+			issue.value = await rpc.monitoring.issues.status({ id: current.id, status })
+			notice.value = t(noticeOf[status])
+		} catch (error) {
+			actionFailure.value = describeError(error)
+		} finally {
+			busy.value = false
+		}
+	}
+</script>
+
+<template>
+	<DashPage
+		bind:title="title.value"
+		bind:description="description.value"
+	>
+		<snippet name="actions">
+			<UILink
+				variant="ghost"
+				color="neutral"
+				bind:href="localePath('/errors')"
+			>
+				{t('monitoring.detail.all')}
+			</UILink>
+			<UIButton
+				if:when="issue.value && issue.value.status !== 'open'"
+				variant="outline"
+				color="neutral"
+				bind:disabled="busy.value"
+				on:click="() => setStatus('open')"
+			>
+				{t('monitoring.detail.reopen')}
+			</UIButton>
+			<UIButton
+				if:when="issue.value?.status === 'open'"
+				variant="outline"
+				color="neutral"
+				bind:disabled="busy.value"
+				on:click="() => setStatus('ignored')"
+			>
+				{t('monitoring.detail.ignore')}
+			</UIButton>
+			<UIButton
+				if:when="issue.value?.status === 'open'"
+				bind:disabled="busy.value"
+				on:click="() => setStatus('resolved')"
+			>
+				{t('monitoring.detail.resolve')}
+			</UIButton>
+		</snippet>
+		<DashFailure
+			if:when="!initial.ok"
+			bind:failure="initial.failure"
+		/>
+		<div
+			if:when="issue.value"
+			class="dash-stack"
+		>
+			<p
+				class="dash-meta"
+				role="status"
+			>
+				{notice.value}
+			</p>
+			<DashFailure
+				if:when="actionFailure.value"
+				bind:failure="actionFailure.value!"
+			/>
+
+			<UICard>
+				<div class="dash-stats">
+					<UIStat
+						bind:label="t('monitoring.detail.occurrences')"
+						bind:value="format.number(issue.value?.occurrences ?? 0)"
+					>
+						<snippet name="detail">
+							<UIBadge
+								bind:dot="true"
+								bind:color="issue.value ? issueTones[issue.value.status] : 'neutral'"
+							>
+								{issue.value ? t(`monitoring.state.${issue.value.status}`) : ''}
+							</UIBadge>
+						</snippet>
+					</UIStat>
+					<UIStat
+						bind:label="t('monitoring.detail.firstSeen')"
+						bind:value="format.date(issue.value?.firstSeen)"
+					/>
+					<UIStat
+						bind:label="t('monitoring.detail.lastSeen')"
+						bind:value="format.date(issue.value?.lastSeen)"
+					/>
+					<UIStat
+						bind:label="t('monitoring.detail.release')"
+						bind:value="issue.value?.lastRelease ?? t('monitoring.detail.noRelease')"
+					/>
+				</div>
+			</UICard>
+
+			<UICard
+				bind:title="t('monitoring.detail.fix')"
+				bind:description="t('monitoring.detail.fixLead')"
+			>
+				<UICodeBlock
+					lang="md"
+					bind:label="t('monitoring.detail.fixLabel')"
+					bind:code="prompt.value"
+					bind:copy="true"
+				/>
+			</UICard>
+
+			<UICard
+				bind:title="t('monitoring.detail.byDay')"
+				bind:description="t('monitoring.detail.byDayLead')"
+			>
+				<UIEmpty
+					if:when="!recent.value"
+					bind:title="t('monitoring.detail.noRecent')"
+				/>
+				<UIChart
+					if:when="recent.value"
+					type="bar"
+					x="day"
+					bind:data="days.value"
+					bind:series="[{ key: 'occurrences', label: t('monitoring.detail.occurrences'), color: 'danger' }]"
+					bind:label="t('monitoring.detail.chartLabel')"
+				/>
+			</UICard>
+
+			<div class="dash-columns">
+				<UICard bind:title="t('monitoring.detail.stack')">
+					<UICodeBlock
+						if:when="issue.value?.stack"
+						mode="log"
+						bind:label="t('monitoring.detail.stackLabel')"
+						bind:code="issue.value?.stack ?? ''"
+						bind:copy="true"
+					/>
+					<p
+						if:when="!issue.value?.stack"
+						class="dash-soft"
+					>
+						{t('monitoring.detail.noStack')}
+					</p>
+				</UICard>
+				<UICard bind:title="t('monitoring.detail.facts')">
+					<UIDescriptionList bind:items="facts.value" />
+				</UICard>
+			</div>
+		</div>
+	</DashPage>
+</template>

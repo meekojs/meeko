@@ -1,0 +1,243 @@
+<script
+	server
+	lang="ts"
+>
+	import { attempt } from '../../utils/errors'
+
+	const { search } = usePage()
+	const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? ''
+	const statuses = ['open', 'resolved', 'ignored', 'all'] as const
+	type StatusFilter = (typeof statuses)[number]
+	const status: StatusFilter = statuses.find((value) => value === first(search.status)) ?? 'open'
+	const page = Math.max(1, Math.min(10_000, Number.parseInt(first(search.page), 10) || 1))
+
+	// The filters live in the address: the tabs are links and the form is a GET, so the screen works
+	// without JavaScript and a shared link opens the same list.
+	export const filter = { project: first(search.project).slice(0, 64), status, q: first(search.q).slice(0, 200), page }
+	export const issues = await attempt(() => rpc.monitoring.issues.list(filter))
+</script>
+
+<script lang="ts">
+	import type { TableColumn, UINavigationTabsItem } from '@meekojs/ui/runtime'
+
+	import type { IssueRow } from '../../../shared/schemas/monitoring'
+
+	import { issueTones } from '../../utils/labels'
+
+	const i18n = useI18n()
+	const { t, localePath } = i18n
+	const format = useFormat()
+
+	const data = issues.ok ? issues.data : null
+	const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1
+	const filtered = Boolean(filter.project || filter.q)
+
+	/** The address of the list with `changes` applied to the current filters; a new filter starts on page 1. */
+	function listHref(changes: Partial<typeof filter>): string {
+		const next = { ...filter, page: 1, ...changes }
+		const params = new URLSearchParams()
+		if (next.project) params.set('project', next.project)
+		if (next.status !== 'open') params.set('status', next.status)
+		if (next.q) params.set('q', next.q)
+		if (next.page > 1) params.set('page', String(next.page))
+		return localePath(`/errors${params.size ? `?${params}` : ''}`)
+	}
+
+	const statusValues = ['open', 'resolved', 'ignored', 'all'] as const
+	const tabs: readonly UINavigationTabsItem[] = statusValues.map((value) => ({ label: t(`monitoring.status.${value}`), href: listHref({ status: value }), current: filter.status === value }))
+
+	const projectOptions = ['', ...(data?.projects.map((project) => project.name) ?? [])]
+	const project = signal(filter.project)
+	const query = signal(filter.q)
+	const projectLabel = (name: string) => {
+		const found = data?.projects.find((candidate) => candidate.name === name)
+		return found ? `${found.name} (${format.number(found.open)})` : t('monitoring.allProjects')
+	}
+
+	type Row = IssueRow & { readonly actions: number }
+	const rows: readonly Row[] = (data?.items ?? []).map((issue) => ({ ...issue, actions: issue.id }))
+	const columns = [
+		{ key: 'name', label: t('monitoring.columns.error') },
+		{ key: 'occurrences', label: t('monitoring.columns.occurrences'), numeric: true },
+		{ key: 'trend', label: t('monitoring.columns.trend') },
+		{ key: 'lastSeen', label: t('monitoring.columns.lastSeen') },
+		{ key: 'status', label: t('monitoring.columns.status') },
+	] satisfies TableColumn<Row>[]
+
+	const registerCommand = 'pnpm -F meeko-dashboard run monitoring:project <nombre>'
+</script>
+
+<template>
+	<DashPage
+		bind:title="t('monitoring.title')"
+		bind:description="t('monitoring.description')"
+	>
+		<DashFailure
+			if:when="!issues.ok"
+			bind:failure="issues.failure"
+		/>
+		<UICard
+			if:when="data && !data.projects.length"
+			bind:title="t('monitoring.noProjects')"
+			bind:description="t('monitoring.noProjectsText')"
+		>
+			<UICodeBlock
+				lang="sh"
+				bind:code="registerCommand"
+				bind:copy="true"
+			/>
+		</UICard>
+		<div
+			if:when="data && data.projects.length"
+			class="dash-stack"
+		>
+			<UINavigationTabs
+				bind:items="tabs"
+				bind:label="t('monitoring.byStatus')"
+			/>
+
+			<form
+				class="dash-filters"
+				role="search"
+				method="get"
+				bind:action="localePath('/errors')"
+				bind:aria-label="t('monitoring.filter')"
+			>
+				<input
+					if:when="filter.status !== 'open'"
+					type="hidden"
+					name="status"
+					bind:value="filter.status"
+				/>
+				<UIField
+					id="issues-project"
+					bind:label="t('monitoring.project')"
+				>
+					<snippet
+						name="default"
+						params="id, describedBy"
+					>
+						<UISelect
+							name="project"
+							model="project"
+							bind:id="id"
+							bind:describedBy="describedBy"
+							bind:options="projectOptions"
+							bind:labelBy="projectLabel"
+						/>
+					</snippet>
+				</UIField>
+				<UIField
+					id="issues-query"
+					class="dash-grow"
+					bind:label="t('actions.search')"
+				>
+					<snippet
+						name="default"
+						params="id, describedBy"
+					>
+						<UIInput
+							type="search"
+							name="q"
+							model="query"
+							bind:id="id"
+							bind:describedBy="describedBy"
+							bind:placeholder="t('monitoring.placeholder')"
+						/>
+					</snippet>
+				</UIField>
+				<UIButton
+					type="submit"
+					variant="outline"
+					color="neutral"
+				>
+					{t('monitoring.apply')}
+				</UIButton>
+			</form>
+
+			<div class="dash-tight">
+				<p
+					class="dash-meta"
+					role="status"
+				>
+					{t('monitoring.count', { shown: format.number(rows.length), total: format.number(data?.total ?? 0) })}
+				</p>
+				<UICard>
+					<UIEmpty
+						if:when="!rows.length && !filtered && filter.status === 'open'"
+						bind:title="t('monitoring.emptyOpen')"
+						bind:description="t('monitoring.emptyOpenText')"
+					/>
+					<UITable
+						if:when="rows.length || filtered || filter.status !== 'open'"
+						rowKey="actions"
+						bind:hideCaption="true"
+						bind:caption="t('monitoring.caption')"
+						bind:columns="columns"
+						bind:rows="rows"
+						bind:emptyText="t('monitoring.emptyFiltered')"
+					>
+						<snippet
+							name="cell"
+							params="row, column"
+						>
+							<span
+								if:when="column.key === 'name'"
+								class="dash-cell"
+							>
+								<a bind:href="localePath('/errors/' + row.id)">
+									<strong>{row.name}</strong>
+									{': ' + row.message}
+								</a>
+								<span class="dash-meta">{row.project} · {row.environment} · {t(`monitoring.kind.${row.kind}`)}{row.lastPath ? ' · ' + row.lastPath : ''}</span>
+							</span>
+							<span if:when="column.key === 'occurrences'">{format.number(row.occurrences)}</span>
+							<UISparkline
+								if:when="column.key === 'trend'"
+								color="danger"
+								bind:values="row.trend"
+								bind:label="t('monitoring.trendLabel')"
+							/>
+							<span
+								if:when="column.key === 'lastSeen'"
+								class="dash-nowrap"
+							>
+								{format.date(row.lastSeen)}
+							</span>
+							<UIBadge
+								if:when="column.key === 'status'"
+								bind:dot="true"
+								bind:color="issueTones[row.status]"
+							>
+								{t(`monitoring.state.${row.status}`)}
+							</UIBadge>
+						</snippet>
+					</UITable>
+				</UICard>
+				<nav
+					if:when="pages > 1"
+					class="dash-row"
+					bind:aria-label="t('monitoring.pageOf', { page: filter.page, pages })"
+				>
+					<UILink
+						if:when="filter.page > 1"
+						variant="outline"
+						color="neutral"
+						bind:href="listHref({ page: filter.page - 1 })"
+					>
+						{t('monitoring.previous')}
+					</UILink>
+					<span class="dash-meta">{t('monitoring.pageOf', { page: filter.page, pages })}</span>
+					<UILink
+						if:when="filter.page < pages"
+						variant="outline"
+						color="neutral"
+						bind:href="listHref({ page: filter.page + 1 })"
+					>
+						{t('monitoring.next')}
+					</UILink>
+				</nav>
+			</div>
+		</div>
+	</DashPage>
+</template>

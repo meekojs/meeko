@@ -9,6 +9,7 @@
 		"translations": "Translations",
 		"moderation": "Moderation",
 		"metrics": "Metrics",
+		"monitoring": "Errors",
 		"health": "Health",
 		"snapshots": "Snapshots"
 	},
@@ -92,7 +93,8 @@
 		"FEEDBACK_NOT_FOUND": "That comment no longer exists: someone else deleted it. Reload the list.",
 		"TRANSLATION_NOT_FOUND": "That page has no translation to compare: it is not a guide or a written reference page of the site.",
 		"UNKNOWN": "An unexpected error happened. Check the server console.",
-		"INVALID_INPUT": "The data sent is not valid."
+		"INVALID_INPUT": "The data sent is not valid.",
+		"ISSUE_NOT_FOUND": "That error no longer exists: its project may have been deleted."
 	},
 	"validation": {
 		"username": "Enter your user name.",
