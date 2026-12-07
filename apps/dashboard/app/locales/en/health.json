@@ -1,11 +1,11 @@
 {
 	"health": {
 		"title": "Health",
-		"description": "What the documentation in the repository lacks or has broken: pending references, exports without a page, internal links and anchors, and the inventory of .meeko pages.",
+		"description": "What the documentation lacks or has broken: pending references, exports without a page, reference pages that break the template, internal links and anchors, and the inventory of .meeko pages.",
 		"checking": "Checking…",
 		"check": "Check again",
 		"cannotStart": "The check could not start",
-		"running": "Checking the repository in a separate process…",
+		"running": "Checking the documentation in a separate process…",
 		"checked": "Checked {date}: {guides}, {references} and {links}.",
 		"guides": {
 			"plural": "count",
@@ -50,9 +50,9 @@
 		"showLess": "Show less",
 		"showAll": "Show all",
 		"meekoPages": ".meeko pages of UI and i18n",
-		"meekoLead": "Inventory of the last import, read from app/utils/navigation.ts of each web. They are edited in the repository.",
+		"meekoLead": "Inventory of the last update, read from app/utils/navigation.ts of each web. They are edited in the repository.",
 		"meekoCaption": "Imported .meeko pages",
-		"meekoNone": "No pages imported. Import from Git in Snapshots.",
+		"meekoNone": "There are no pages yet. “Refresh changelog and pages” in Snapshots adds them.",
 		"meekoUnreadable": "The inventory could not be read.",
 		"lastCheck": "Last check",
 		"noCheck": "No check has run since the dashboard started.",
@@ -67,7 +67,8 @@
 			"page": "Page",
 			"site": "Web",
 			"path": "Path",
-			"imported": "Imported"
+			"imported": "Updated",
+			"problem": "Problem"
 		},
 		"apiKind": {
 			"block": "Blocks",
@@ -80,6 +81,10 @@
 			"enum": "Enums",
 			"interface": "Interfaces",
 			"type": "Types"
-		}
+		},
+		"referenceProblems": "Problems of the reference pages",
+		"referenceProblemsLead": "What the written pages of the reference break of the template: sections, frontmatter and examples that do not compile.",
+		"referenceProblemsNone": "No problems: the written pages follow the template.",
+		"referenceCaption": "Problems of the reference pages"
 	}
 }

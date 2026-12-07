@@ -39,7 +39,7 @@ import { headLevelKey, headManagerKey, pageHeadSink, reader } from '../runtime/h
  * </script>
  * <template><button on:click="count.value++">Añadir</button></template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#head-del-documento-document-usehead-y-useseometa
+ * @see https://meekojs.com/docs/framework#head-del-documento-document-usehead-y-useseometa
  */
 export function useHead(input: HeadSource<HeadInput>): void {
 	if (isDryRender()) return

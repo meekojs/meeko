@@ -1,7 +1,7 @@
 {
 	"translations": {
 		"title": "Traducciones",
-		"description": "Las guías y la referencia escrita del site y su traducción al inglés (docs/en): traducidas, desactualizadas porque el español cambió, o sin traducir, que /en publica en español con el aviso «sin traducir».",
+		"description": "Las guías y la referencia escrita del site y su traducción al inglés: traducidas, desactualizadas porque el español cambió, o sin traducir, que /en publica en español con el aviso «sin traducir».",
 		"byStatus": "Traducciones por estado",
 		"all": "Todas",
 		"filter": "Filtrar traducciones",
@@ -9,21 +9,23 @@
 		"count": "{shown} de {total} páginas",
 		"caption": "Traducciones al inglés de las páginas del site",
 		"emptyFiltered": "Ninguna página coincide con los filtros.",
-		"empty": "No hay fuentes importadas. Importa desde Git en Snapshots.",
+		"empty": "Todavía no hay fuentes. «Actualizar changelog y páginas» en Snapshots añade el changelog.",
 		"compare": "Comparar",
 		"edit": "Editar la traducción",
 		"columns": {
 			"page": "Página",
 			"status": "Estado",
 			"file": "Traducción",
-			"imported": "Importada",
+			"imported": "Actualizada",
 			"actions": "Acciones",
 			"kind": "Tipo"
 		},
 		"origin": {
 			"import": "la última importación",
 			"workingTree": "el working tree",
-			"commit": "un commit de Git"
+			"commit": "un commit de Git",
+			"base": "el texto base de la base de datos",
+			"revision": "una revisión del original"
 		},
 		"detail": {
 			"title": "Traducción de {title}",
@@ -33,16 +35,16 @@
 			"original": "Ver el original",
 			"status": "Estado",
 			"originalFile": "Original",
-			"originalHash": "Hash del original (importado)",
+			"originalHash": "Hash del original (el que muestra la web)",
 			"sourceHash": "source-hash de la traducción",
 			"foundIn": "Texto traducido, encontrado en",
 			"shown": "/en muestra",
 			"revision": "La revisión publicada #{id}",
 			"git": "El archivo de Git",
+			"base": "El texto base de la base de datos",
 			"fallback": "El original en español, con el aviso «sin traducir»",
 			"missingTitle": "Sin traducción.",
-			"missingText": "Crea {file} en el repositorio con el texto traducido y su source-hash, e importa las fuentes: desde entonces se edita aquí como una revisión.",
-			"download": "Descargar el original",
+			"missingText": "La web en inglés muestra el original en español. Crea la traducción desde aquí: parte del original con su source-hash y se guarda en la base de datos.",
 			"changes": "Cambios del original desde que se tradujo",
 			"changesLead": "Lo que hay que trasladar a la traducción: el diff del español desde el texto del que se tradujo hasta el de ahora.",
 			"changesLabel": "Diff del original desde que se tradujo",
@@ -53,6 +55,25 @@
 			"translationText": "Traducción al inglés"
 		},
 		"editShort": "Editar",
-		"editOf": "la traducción de {path}"
+		"editOf": "la traducción de {path}",
+		"create": {
+			"action": "Crear la traducción",
+			"title": "Nueva traducción de {title}",
+			"description": "El texto de partida es el original en español con el source-hash de su versión actual. Tradúcelo; al crearla se guarda en la base de datos y se edita aquí como cualquier fuente.",
+			"fallbackTitle": "Nueva traducción {id}",
+			"fallbackDescription": "Crear la traducción al inglés de una página del site.",
+			"label": "Traducción al inglés (Markdown)",
+			"hint": "Conserva la línea source-hash del frontmatter: dice de qué versión del original parte la traducción. Sin ella no se puede crear.",
+			"submit": "Crear traducción",
+			"creating": "Creando…",
+			"cancel": "Cancelar",
+			"failed": "No se creó la traducción",
+			"exists": "Esta página ya tiene traducción.",
+			"editExisting": "Editar la traducción",
+			"unchanged": "El texto sigue siendo el original en español: tradúcelo antes de crear la traducción.",
+			"bytes": "{size} kB de {limit} kB",
+			"leave": "Hay una traducción sin crear. ¿Salir de todos modos?"
+		},
+		"createShort": "Crear"
 	}
 }

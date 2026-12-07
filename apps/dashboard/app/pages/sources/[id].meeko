@@ -58,6 +58,8 @@
 		noticeLink.value = link
 	}
 
+	// A source of the database never meets Git: its base text takes the place of Git in every text of this page.
+	const owned = computed(() => data.value?.source.origin === 'database')
 	const revisionStatus = (status: RevisionRow['status']) => t(`source.status.${status}`)
 	const pending = computed(() => data.value?.revisions.filter((revision) => revision.pending) ?? [])
 	// A published revision after the snapshot, or the snapshot's one archived since (back to Git).
@@ -68,7 +70,7 @@
 		if (published.length > 1) return t('source.pending.many', { count: published.length })
 		return t('source.pending.archived', { id: pending.value[0]?.id ?? 0 })
 	})
-	const pendingText = computed(() => (pendingPublished.value.length ? t('source.pending.notIncluded') : t('source.pending.stillShown')))
+	const pendingText = computed(() => (pendingPublished.value.length ? t('source.pending.notIncluded') : owned.value ? t('source.base.stillShown') : t('source.pending.stillShown')))
 	const editLabel = computed(() => (data.value?.source.publishedRevisionId ? t('source.newDraft') : t('source.edit')))
 	const isTranslation = computed(() => data.value?.source.locale === 'en')
 	const canTranslate = computed(() => data.value?.source.site === 'site' && data.value.source.file !== null && data.value.source.kind !== 'page')
@@ -97,7 +99,7 @@
 				announce(t('source.notice.published', { id: revision.id }), { href: localePath('/snapshots'), label: t('source.publishDocs') })
 			} else {
 				const revision = await rpc.revisions.archive({ id: current.revision.id })
-				announce(current.revision.status === 'published' ? t('source.notice.archivedPublished', { id: revision.id }) : t('source.notice.archived', { id: revision.id }), current.revision.status === 'published' ? { href: localePath('/snapshots'), label: t('source.publishDocs') } : null)
+				announce(current.revision.status === 'published' ? (owned.value ? t('source.base.archivedPublished', { id: revision.id }) : t('source.notice.archivedPublished', { id: revision.id })) : t('source.notice.archived', { id: revision.id }), current.revision.status === 'published' ? { href: localePath('/snapshots'), label: t('source.publishDocs') } : null)
 			}
 			confirming.value = false
 			await reload()
@@ -119,16 +121,17 @@
 		}
 	}
 
-	// Comparison of two sides: Git now or any revision.
-	const sideOptions = computed(() => ['git', ...(data.value?.revisions.map((revision) => `r${revision.id}`) ?? [])])
-	const sideLabel = (value: string) => (value === 'git' ? t('source.gitNow') : t('source.sideRevision', { id: value.slice(1), status: revisionStatus(data.value?.revisions.find((revision) => `r${revision.id}` === value)?.status ?? 'draft').toLocaleLowerCase(i18n.locale) }))
+	// Comparison of two sides: Git now (the base text for a source of the database) or any revision.
+	const baseSide = untrack(() => (data.value?.source.origin === 'database' ? 'base' : 'git'))
+	const sideOptions = computed(() => [baseSide, ...(data.value?.revisions.map((revision) => `r${revision.id}`) ?? [])])
+	const sideLabel = (value: string) => (value === 'git' ? t('source.gitNow') : value === 'base' ? t('source.baseNow') : t('source.sideRevision', { id: value.slice(1), status: revisionStatus(data.value?.revisions.find((revision) => `r${revision.id}` === value)?.status ?? 'draft').toLocaleLowerCase(i18n.locale) }))
 	const compared = signal<{ from: string; to: string } | null>(null)
-	const fromSide = signal<string | null>('git')
+	const fromSide = signal<string | null>(baseSide)
 	const toSide = signal<string | null>(data.value?.revisions[0] ? `r${data.value.revisions[0].id}` : null)
 	const comparison = signal<Comparison | null>(null)
 	const comparing = signal(false)
 	const compareFailure = signal<Failure | null>(null)
-	const side = (value: string) => (value === 'git' ? ({ kind: 'git' } as const) : ({ kind: 'revision', id: Number(value.slice(1)) } as const))
+	const side = (value: string) => (value === 'git' ? ({ kind: 'git' } as const) : value === 'base' ? ({ kind: 'base' } as const) : ({ kind: 'revision', id: Number(value.slice(1)) } as const))
 
 	async function compareSides() {
 		if (!fromSide.value || !toSide.value) return
@@ -196,11 +199,11 @@
 			{ label: t('source.facts.path'), value: source.locale === 'en' ? '/en' + (source.path === '/' ? '' : source.path) : source.path, code: true },
 			{ label: t('source.facts.locale'), value: t(`locale.${source.locale}`) },
 			{ label: t('source.facts.file'), value: source.file ?? t('source.facts.meekoFile'), code: source.file !== null },
-			{ label: t('source.facts.baseHash'), value: shortHash(source.baseHash), code: true, ...(source.baseHash ? { title: source.baseHash } : {}) },
-			{ label: t('source.facts.gitHash'), value: shortHash(current.gitHash), code: true, ...(current.gitHash ? { title: current.gitHash } : {}) },
-			{ label: t('source.facts.imported'), value: formatDate(source.importedAt) },
+			{ label: t(source.origin === 'database' ? 'source.facts.baseHashDatabase' : 'source.facts.baseHash'), value: shortHash(source.baseHash), code: true, ...(source.baseHash ? { title: source.baseHash } : {}) },
+			...(source.origin === 'database' ? [] : [{ label: t('source.facts.gitHash'), value: shortHash(current.gitHash), code: true, ...(current.gitHash ? { title: current.gitHash } : {}) }]),
+			{ label: t(source.origin === 'database' ? 'source.facts.importedDatabase' : 'source.facts.imported'), value: formatDate(source.importedAt) },
 			...(source.removedAt ? [{ label: t('source.facts.removed'), value: formatDate(source.removedAt) }] : []),
-			{ label: t('source.facts.published'), value: source.publishedRevisionId ? `#${source.publishedRevisionId}` : t('source.facts.noPublished') },
+			{ label: t('source.facts.published'), value: source.publishedRevisionId ? `#${source.publishedRevisionId}` : source.origin === 'database' ? t('source.base.noPublished') : t('source.facts.noPublished') },
 		]
 	})
 	const actionFacts = computed(() => {
@@ -208,7 +211,7 @@
 		if (!current) return []
 		const replaces = data.value?.source.publishedRevisionId
 		return [
-			{ label: t('source.columns.author'), value: current.revision.author },
+			{ label: t('source.columns.author'), value: current.revision.authorKind === 'agent' ? `${current.revision.author} (${t('labels.authorKind.agent')})` : current.revision.author },
 			{ label: t('source.columns.status'), value: revisionStatus(current.revision.status) },
 			...(current.kind === 'publish' && replaces ? [{ label: t('source.confirm.replaces'), value: `#${replaces}` }] : []),
 			...(current.revision.note ? [{ label: t('source.columns.note'), value: current.revision.note }] : []),
@@ -267,6 +270,10 @@
 				bind:description="data.value?.source.state ? t(`labels.stateHelp.${data.value.source.state}`) : undefined"
 			>
 				<snippet name="actions">
+					<DashOriginTag
+						if:when="data.value"
+						bind:origin="data.value?.source.origin ?? 'repository'"
+					/>
 					<DashStateBadge
 						bind:state="data.value?.source.state ?? null"
 						bind:importStale="data.value?.source.importStale ?? false"
@@ -318,7 +325,7 @@
 			>
 				<UIEmpty
 					if:when="!data.value?.revisions.length"
-					bind:title="data.value?.editable ? t('source.noRevisions.editable') : data.value?.source.file ? t('source.noRevisions.gone') : t('source.noRevisions.meeko')"
+					bind:title="data.value?.editable ? (owned.value ? t('source.base.noRevisions') : t('source.noRevisions.editable')) : data.value?.source.file ? t('source.noRevisions.gone') : t('source.noRevisions.meeko')"
 				/>
 				<UITable
 					if:when="data.value?.revisions.length"
@@ -343,7 +350,7 @@
 							class="dash-cell"
 						>
 							#{String(revision.id)}
-							<code bind:title="revision.baseHash ? t('source.writtenOn', { hash: revision.baseHash }) : undefined">{shortHash(revision.baseHash)}</code>
+							<code bind:title="revision.baseHash ? (owned.value ? t('source.base.writtenOn', { hash: revision.baseHash }) : t('source.writtenOn', { hash: revision.baseHash })) : undefined">{shortHash(revision.baseHash)}</code>
 						</span>
 						<span
 							if:when="column.key === 'status'"
@@ -352,7 +359,7 @@
 							<UIBadge bind:color="revision.status === 'published' ? 'primary' : 'neutral'">{revisionStatus(revision.status)}</UIBadge>
 							<span
 								if:when="revision.pending"
-								bind:title="revision.status === 'archived' ? t('source.badges.archivedAfter') : t('source.badges.publishedAfter')"
+								bind:title="revision.status === 'archived' ? (owned.value ? t('source.base.archivedAfter') : t('source.badges.archivedAfter')) : t('source.badges.publishedAfter')"
 							>
 								<UIBadge color="primary">{t('source.badges.noSnapshot')}</UIBadge>
 							</span>
@@ -363,7 +370,13 @@
 								<UIBadge color="danger">{t('source.badges.conflict')}</UIBadge>
 							</span>
 						</span>
-						<span if:when="column.key === 'author'">{revision.author}</span>
+						<span
+							if:when="column.key === 'author'"
+							class="dash-cell"
+						>
+							{revision.author}
+							<DashAgentTag bind:kind="revision.authorKind" />
+						</span>
 						<span
 							if:when="column.key === 'createdAt'"
 							class="dash-nowrap"
@@ -414,6 +427,7 @@
 								<span class="meeko-ui-sr-only">{t('source.row.theRevision', { id: revision.id })}</span>
 							</UIButton>
 							<UIButton
+								if:when="!owned.value"
 								size="sm"
 								variant="ghost"
 								color="neutral"
@@ -631,7 +645,7 @@
 
 			<UICard
 				if:when="data.value?.source.file"
-				bind:title="t('source.gitDiff.title')"
+				bind:title="owned.value ? t('source.base.diffTitle') : t('source.gitDiff.title')"
 			>
 				<snippet
 					if:when="data.value?.diff"
@@ -641,9 +655,9 @@
 					<UIBadge color="danger">−{String(data.value?.source.removed ?? 0)}</UIBadge>
 				</snippet>
 				<UIDiff
-					bind:label="t('source.gitDiff.label')"
+					bind:label="owned.value ? t('source.base.diffLabel') : t('source.gitDiff.label')"
 					bind:diff="data.value?.diff ?? ''"
-					bind:emptyText="data.value?.source.publishedRevisionId ? t('source.gitDiff.same') : t('source.gitDiff.none')"
+					bind:emptyText="data.value?.source.publishedRevisionId ? (owned.value ? t('source.base.diffSame') : t('source.gitDiff.same')) : owned.value ? t('source.base.diffNone') : t('source.gitDiff.none')"
 				/>
 			</UICard>
 		</div>
@@ -651,7 +665,7 @@
 		<UIModal
 			model="confirming"
 			bind:title="action.value ? (action.value.kind === 'publish' ? t('source.confirm.publishTitle', { id: action.value.revision.id }) : t('source.confirm.archiveTitle', { id: action.value.revision.id })) : ''"
-			bind:description="action.value?.kind === 'publish' ? t('source.confirm.publishText') : action.value?.revision.status === 'published' ? t('source.confirm.archivePublishedText') : t('source.confirm.archiveText')"
+			bind:description="action.value?.kind === 'publish' ? t('source.confirm.publishText') : action.value?.revision.status === 'published' ? (owned.value ? t('source.base.archivePublishedText') : t('source.confirm.archivePublishedText')) : t('source.confirm.archiveText')"
 		>
 			<div class="dash-tight">
 				<UIDescriptionList

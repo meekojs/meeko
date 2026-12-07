@@ -14,7 +14,7 @@ type RouteMiddlewareName = keyof GeneratedRouteMiddleware extends never ? string
  *
  * const layout: LayoutName = "dashboard";
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#layouts-con-nombre
+ * @see https://meekojs.com/docs/framework#layouts-con-nombre
  */
 export type LayoutName = keyof GeneratedLayouts extends never ? string : keyof GeneratedLayouts & string
 
@@ -34,7 +34,7 @@ type OwnProps<P> = P extends object ? { [K in keyof P as K extends 'outlet' ? ne
  * // Con app/layouts/dashboard.meeko declarando { title?: string; showAlert?: boolean }:
  * const props: LayoutProps<"dashboard"> = { title: "Conexiones", showAlert: true };
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#props-del-layout-desde-la-página
+ * @see https://meekojs.com/docs/framework#props-del-layout-desde-la-página
  */
 export type LayoutProps<L extends string | false = LayoutName> = [L] extends [false] ? Record<string, never> : L extends keyof GeneratedLayouts ? OwnProps<GeneratedLayouts[L]> : Record<string, unknown>
 
@@ -68,7 +68,7 @@ export type PageLayout<Id extends string> = Id extends keyof GeneratedPageLayout
  * effect(() => layout.set({ title: title.value }));
  * </script>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#props-del-layout-desde-la-página
+ * @see https://meekojs.com/docs/framework#props-del-layout-desde-la-página
  */
 export interface LayoutHandle<P extends object = Record<string, unknown>> {
 	/** Nombre del layout con nombre de la página, o `undefined` si no tiene (`layout: false`). */

@@ -302,7 +302,7 @@
 		<p>
 			<DocsText
 				key="colors.measure.more"
-				bind:links="{ theming: '/theming', docs: 'https://github.com/meekojs/meeko/blob/main/docs/ui-api.md#color-contextual' }"
+				bind:links="{ theming: '/theming', docs: 'https://meekojs.com/docs/ui-api#color-contextual' }"
 			/>
 		</p>
 	</DocsPage>

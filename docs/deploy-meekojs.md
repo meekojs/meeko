@@ -24,7 +24,7 @@ navegador ─TLS─ Cloudflare ── túnel voidcat-local (cloudflared) ── 
 
 - **Imágenes** (`deploy/Dockerfile`, un solo archivo con un target por imagen):
   - `web` (`--build-arg APP=meeko|ui|i18n`): la salida de `meeko build` y las dependencias de producción de la app (`pnpm deploy --prod`), sobre `node:24-bookworm-slim`, usuario `node`, `meeko start`, puerto 3000 y `HEALTHCHECK` contra `/healthz`. Unos 475 MB.
-  - `content`: el monorepo entero, porque `docs:import` y `docs:sync` renderizan con Vite desde `docs/**`, el código de los paquetes (JSDoc), la taxonomía y `apps/*/app/utils/navigation.ts`. Su `CMD` es `deploy/release.sh`.
+  - `content`: el monorepo entero, porque `docs:sync` renderiza con Vite los documentos de la base con el código de los paquetes (JSDoc), el catálogo, la taxonomía y `apps/*/app/utils/navigation.ts`, y `docs:agent` lee ese código. Su `CMD` es `deploy/release.sh`.
   - `dashboard`: `content` más el build del dashboard. Sus trabajos (importar, publicar, salud y vista previa) son procesos hijo que cargan `meeko-docs-content` con Vite sobre el mismo árbol, así que la imagen necesita el repositorio y las dependencias de desarrollo. No incluye `.git`: el historial de un archivo para resolver un conflicto de revisiones (`findGitVersion`) no está disponible y el detalle compara solo Git con la revisión.
 - **Salud**: `GET /healthz` responde `200` con `{"status":"ok","database":"up|down|unconfigured"}` y `Cache-Control: no-store` mientras el proceso atiende (`meeko-docs-content/liveness`). La base no decide la salud, porque las webs degradan sin ella; el estado viaja en el cuerpo. Como mucho una consulta `SELECT 1` cada 5 s, en un pool de una conexión con 2 s de límite.
 - **Compose**: `projects/meekojs/compose.yaml` de `voidcat-infra`. Las variables no secretas están en el compose; los secretos, en `/opt/voidcat/projects/meekojs/.env` (base) y `dashboard.env` (administrador), de root y fuera de git.
@@ -113,7 +113,48 @@ ssh voidcat-local 'sudo /opt/voidcat/scripts/compose.sh meekojs logs --since 10m
 
 - El paso `release` se ejecuta en los pushes a `main` y en un pipeline manual con `MEEKOJS_DEPLOY=true`. Una ejecución directa contra la base de producción requiere confirmación.
 
-`deploy/release.sh` aplica `db:migrate` → `docs:import` → `docs:sync`, cada uno con un límite de 15 min. Es idempotente: no repite migraciones, la importación no toca revisiones y el snapshot nuevo solo se activa si el render termina. Corre antes del deploy porque las migraciones son aditivas y las webs en marcha siguen funcionando con ellas.
+`deploy/release.sh` aplica `db:migrate` → `docs:import` → `docs:seed-skill` → `docs:sync`, cada uno con un límite de 15 min. Es idempotente: no repite migraciones, la importación no toca revisiones y el snapshot nuevo solo se activa si el render termina. Corre antes del deploy porque las migraciones son aditivas y las webs en marcha siguen funcionando con ellas.
+
+**La base es la única fuente del texto.** Las guías, la referencia y sus traducciones viven en `docs_sources` y `docs_revisions`; el repositorio ya no tiene `docs/**` (solo quedan los documentos operativos, como este). `docs:import` trae lo que sigue viniendo de Git (el CHANGELOG del paquete y las páginas de `apps/ui` y `apps/i18n`) y nunca toca un documento de la base. `docs:seed-skill` guarda como documentos de la base (`kind = skill`) los archivos escritos a mano de `plugins/meeko/skills/meeko` que aún no tengan uno y nunca actualiza uno existente: desde el primer release el texto del skill vive en la base y el repositorio es su exportación (`pnpm skill:build`). `docs:sync` renderiza los documentos de la base con el JSDoc, el catálogo y la taxonomía del código; si falta un documento que el catálogo espera, el render falla y el snapshot activo no cambia. Las migraciones `011` y `012` hacen la transición solas en el primer release: adoptan las fuentes de `docs/` que seguían con origen `repository` y sustituyen el bloque generado de la guía de componentes por su marcador.
+
+**La copia de seguridad de la base es la única copia del texto.** Antes del primer release de esta versión, comprueba que la copia diaria cubre la base `meekojs` y que la última restauración de prueba terminó bien.
+
+**Agente de mantenimiento.** `docs:agent` (`apps/meeko/scripts/agent-docs.mjs`) revisa con la API de Claude lo que el código cambió desde su última ejecución, publica como revisiones del agente lo que pasa la compuerta y deja el resto como borrador para el dashboard. Nunca borra una página. No está en `release.sh`, para no retrasar el deploy: `deploy/ci-agent.sh` lo ejecuta con la imagen `content`. Para activarlo:
+
+1. Crea el secreto `meekojs_anthropic_api_key` en Woodpecker con una clave de la API de Claude. Sin la clave, el script termina bien sin hacer nada.
+2. Añade el paso a `.woodpecker/web.yml`, después de `deploy`. El secreto debe existir antes: sin él, Woodpecker no arranca el pipeline.
+
+   ```yaml
+   - name: docs-agent
+     image: docker:29-cli
+     depends_on: [deploy]
+     failure: ignore
+     when:
+       - event: push
+         branch: main
+       - event: cron
+         cron: docs-agent
+     environment:
+       REGISTRY_HOST:
+         from_secret: registry_host
+       REGISTRY_USERNAME:
+         from_secret: registry_username
+       REGISTRY_PASSWORD:
+         from_secret: registry_password
+       DATABASE_URL:
+         from_secret: meekojs_database_url
+       ANTHROPIC_API_KEY:
+         from_secret: meekojs_anthropic_api_key
+     volumes:
+       - /var/run/docker.sock:/var/run/docker.sock
+       - /opt/woodpecker/certs:/opt/woodpecker/certs:ro
+     commands:
+       - sh deploy/ci-agent.sh
+   ```
+
+3. Para la ejecución periódica, crea en Woodpecker un cron `docs-agent` sobre `main` (por ejemplo, semanal) y ajusta los `when` de los demás pasos para que no se ejecuten con ese evento.
+
+`DOCS_AGENT_MODEL` cambia el modelo (por defecto `claude-opus-5-5`). Cada ejecución queda en `docs_agent_runs` con su resumen, lo que hizo con cada propuesta y los tokens que usó; el dashboard las lista en «Agente» y también puede lanzar una si su entorno tiene `ANTHROPIC_API_KEY`. Solo hay una ejecución a la vez.
 
 A mano, con la imagen `content` del commit y la URL del propietario construida en el host a partir del `.env`, sin imprimirla:
 
@@ -121,7 +162,7 @@ A mano, con la imagen `content` del commit y la URL del propietario construida e
 ssh voidcat-local 'sudo sh -c ". /opt/voidcat/projects/meekojs/.env; export DATABASE_URL=postgres://\$POSTGRES_USER:\$POSTGRES_PASSWORD@voidcat-postgres:5432/\$POSTGRES_DB; docker run --rm --network voidcat-data --memory 3g -e DATABASE_URL <REGISTRY>/meekojs/content:<sha>"'
 ```
 
-Para listar o activar snapshots, el mismo comando con `node apps/meeko/scripts/snapshots.mjs list` (o `activate <id>`) al final.
+Para listar o activar snapshots, el mismo comando con `node apps/meeko/scripts/snapshots.mjs list` (o `activate <id>`) al final; para ejecutar el agente a mano, con `-e ANTHROPIC_API_KEY` y `node apps/meeko/scripts/agent-docs.mjs` al final.
 
 **Verificación**: la salida termina en `[release] done`, con `Documentation schema is ready|up to date`, `Imported documentation sources: …` y `Published N documentation records as snapshot <id>`.
 

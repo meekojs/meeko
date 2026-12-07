@@ -29,7 +29,7 @@ import { layoutKey } from '../runtime/layout'
  * </script>
  * <template><button on:click="() => failing.value = !failing.value">Probar</button></template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#props-del-layout-desde-la-página
+ * @see https://meekojs.com/docs/framework#props-del-layout-desde-la-página
  */
 export function useLayout<L extends LayoutName | false = LayoutName>(): LayoutHandle<LayoutProps<L>> {
 	const writer = findContext(layoutKey)

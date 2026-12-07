@@ -1,11 +1,11 @@
 // The editing of the site's Markdown: drafts, publication and archiving of revisions, comparisons,
 // conflicts with Git and the export to `.md`. Every function takes the database and returns the
 // shapes of shared/schemas/dashboard.ts; the failures of meeko-docs-content become public codes.
-import type { Database, Queryable, Revision, RevisionRecord, SourceDetail as StoredSource } from 'meeko-docs-content/db'
+import type { Database, Queryable, Revision, RevisionAuthorKind, RevisionRecord, SourceDetail as StoredSource } from 'meeko-docs-content/db'
 
 import { ApiError } from '@meekojs/meeko/server'
 import { gitFileExists, readGitFile } from 'meeko-docs-content/content/repository'
-import { archiveRevision, createRevision, exportRevision, getRevision, getSource, listSnapshots, publishRevision, revisionConflict, RevisionError, updateDraft } from 'meeko-docs-content/db'
+import { archiveRevision, assertRepositorySource, createRevision, exportRevision, getRevision, getSource, listSnapshots, publishRevision, revisionConflict, RevisionError, updateDraft } from 'meeko-docs-content/db'
 import { diffLines, unifiedDiff } from 'meeko-docs-content/diff'
 import { createHash } from 'node:crypto'
 
@@ -20,6 +20,16 @@ export const textHash = (text: string): string => createHash('sha256').update(te
 /** The text of a source's file in Git now, or `null` when Git no longer has it. */
 export function gitText(file: string | null): string | null {
 	return file !== null && gitFileExists(file) ? readGitFile(file) : null
+}
+
+/**
+ * The hash of the Git text a revision of `source` is compared with: the file's now, or `null` when
+ * Git no longer has it or the source belongs to the database, which Git never touches.
+ */
+export function gitHashOf(source: Pick<StoredSource, 'file' | 'origin'> | null): string | null {
+	if (source === null || source.origin === 'database') return null
+	const git = gitText(source.file)
+	return git === null ? null : textHash(git)
 }
 
 /** When the active snapshot was published, or `null` without one: later publications are pending. */
@@ -47,6 +57,7 @@ export function revisionRow(revision: RevisionRecord, gitHash: string | null, si
 	return {
 		id: revision.id,
 		author: revision.author,
+		authorKind: revision.authorKind,
 		status: revision.status,
 		note: revision.note,
 		baseHash: revision.baseHash,
@@ -78,6 +89,9 @@ export function revisionTask<T>(task: () => Promise<T>): Promise<T> {
 					throw new ApiError(/^Documentation source/.test(error.message) ? 'SOURCE_NOT_FOUND' : 'REVISION_NOT_FOUND', 404, error.message)
 				case 'not-editable':
 					throw new ApiError('SOURCE_NOT_EDITABLE', 409, issue(error.message))
+				case 'database-origin':
+					// Git has nothing to say about a source of the database: a merge, a conflict or an export to .md.
+					throw new ApiError('SOURCE_IN_DATABASE', 409, error.message)
 				case 'invalid':
 					throw new ApiError('INVALID_REVISION', 422, issue(error.message))
 				case 'not-draft':
@@ -94,12 +108,12 @@ export function revisionTask<T>(task: () => Promise<T>): Promise<T> {
 	})
 }
 
-/** A source that the editor can change: a guide or reference page whose file Git still has. */
+/** A source that the editor can change: a guide or reference page of the database, or one whose file Git still has. */
 async function editable(db: Queryable, sourceId: number): Promise<StoredSource & { readonly file: string }> {
 	const source = await getSource(db, sourceId)
 	if (!source) throw new ApiError('SOURCE_NOT_FOUND', 404, `Documentation source ${sourceId} does not exist`)
 	if (source.file === null || source.kind === 'page') throw new ApiError('SOURCE_NOT_EDITABLE', 409, { message: 'A .meeko page is edited in the repository', issues: [{ path: '', message: 'issues.meekoPage' }] })
-	if (source.removedAt !== null || !gitFileExists(source.file)) throw new ApiError('SOURCE_NOT_EDITABLE', 409, { message: 'Git no longer has the file', issues: [{ path: '', message: 'issues.gitMissing' }] })
+	if (source.removedAt !== null || (source.origin !== 'database' && !gitFileExists(source.file))) throw new ApiError('SOURCE_NOT_EDITABLE', 409, { message: 'Git no longer has the file', issues: [{ path: '', message: 'issues.gitMissing' }] })
 	return { ...source, file: source.file }
 }
 
@@ -117,52 +131,60 @@ async function revisionOf(db: Queryable, sourceId: number, id: number): Promise<
  */
 export async function readEditor(db: Queryable, sourceId: number, revisionId: number | undefined, statusOf: (source: StoredSource) => Promise<Editor['source']>): Promise<Omit<Editor, 'original'>> {
 	const source = await editable(db, sourceId)
-	const git = gitText(source.file)
+	// A source of the database starts from its base text and never reads Git.
+	const owned = source.origin === 'database'
+	const git = owned ? null : gitText(source.file)
 	const gitHash = git === null ? null : textHash(git)
 	const since = await activeSince(db)
 	const base = { source: await statusOf(source), gitHash, maxBytes: maxMarkdownBytes }
 	const chosen = revisionId === undefined ? (source.publishedRevisionId === null ? null : await getRevision(db, source.publishedRevisionId)) : await revisionOf(db, sourceId, revisionId)
 	if (chosen?.status === 'draft') return { ...base, revision: revisionDetail(chosen, gitHash, since), start: { markdown: chosen.markdown, from: 'draft', revisionId: chosen.id, baseHash: chosen.baseHash } }
 	if (chosen) return { ...base, revision: null, start: { markdown: chosen.markdown, from: 'revision', revisionId: chosen.id, baseHash: chosen.baseHash } }
+	if (owned) return { ...base, revision: null, start: { markdown: source.markdown ?? '', from: 'base', revisionId: null, baseHash: source.baseHash } }
 	return { ...base, revision: null, start: { markdown: git ?? source.markdown ?? '', from: 'git', revisionId: null, baseHash: gitHash } }
 }
 
-/** Creates a draft, or saves one again with `revisionId`, signed by `input.author` (the user of the session). */
+/**
+ * Creates a draft, or saves one again with `revisionId`, signed by `input.author` (the user of the
+ * session). The dashboard writes people: `authorKind` is always `human`, whatever the client sent.
+ */
 export async function saveDraft(db: Database, input: SaveDraft & { readonly author: string }): Promise<RevisionDetail> {
 	const source = await editable(db, input.sourceId)
-	const gitHash = textHash(readGitFile(source.file))
+	const gitHash = gitHashOf(source)
 	const since = await activeSince(db)
 	if (input.revisionId !== undefined) {
 		await revisionOf(db, input.sourceId, input.revisionId)
-		const saved = await updateDraft(db, input.revisionId, { markdown: input.markdown, author: input.author, note: input.note ?? null, ...(input.expectedHash ? { expectedHash: input.expectedHash } : {}) })
+		const saved = await updateDraft(db, input.revisionId, { markdown: input.markdown, author: input.author, authorKind: 'human', note: input.note ?? null, ...(input.expectedHash ? { expectedHash: input.expectedHash } : {}) })
 		return revisionDetail(saved, gitHash, since)
 	}
-	const created = await createRevision(db, { sourceId: input.sourceId, markdown: input.markdown, author: input.author, ...(input.note ? { note: input.note } : {}), ...(input.baseHash ? { baseHash: input.baseHash } : {}) })
+	const created = await createRevision(db, { sourceId: input.sourceId, markdown: input.markdown, author: input.author, authorKind: 'human', ...(input.note ? { note: input.note } : {}), ...(input.baseHash ? { baseHash: input.baseHash } : {}) })
 	return revisionDetail(created, gitHash, since)
 }
 
 /** Publishes a revision: the site shows it from the next snapshot. */
 export async function publish(db: Database, id: number): Promise<RevisionDetail> {
 	const revision = await publishRevision(db, id)
-	const source = await getSource(db, revision.sourceId)
-	const git = gitText(source?.file ?? null)
-	return revisionDetail(revision, git === null ? null : textHash(git), await activeSince(db))
+	return revisionDetail(revision, gitHashOf(await getSource(db, revision.sourceId)), await activeSince(db))
 }
 
 /** Archives a revision; archiving the published one brings Git back from the next snapshot. */
 export async function archive(db: Database, id: number): Promise<RevisionDetail> {
 	const revision = await archiveRevision(db, id)
 	const source = await getSource(db, revision.sourceId)
-	const git = gitText(source?.file ?? null)
-	return revisionDetail(revision, git === null ? null : textHash(git), await activeSince(db), (source?.publishedRevisionId ?? null) !== null)
+	return revisionDetail(revision, gitHashOf(source), await activeSince(db), (source?.publishedRevisionId ?? null) !== null)
 }
 
-/** The unified diff between two sides of a source: two revisions, or a revision and Git now. */
+/**
+ * The unified diff between two sides of a source: revisions, its base text, or Git now (`409
+ * SOURCE_IN_DATABASE` for a source of the database, whose text Git does not hold).
+ */
 export async function compare(db: Queryable, sourceId: number, from: CompareSide, to: CompareSide): Promise<Comparison> {
 	const source = await getSource(db, sourceId)
 	if (!source?.file) throw new ApiError('SOURCE_NOT_FOUND', 404, `Documentation source ${sourceId} has no Markdown`)
 	const side = async (choice: CompareSide): Promise<{ text: string; label: string }> => {
+		if (choice.kind === 'base') return { text: source.markdown ?? '', label: 'base' }
 		if (choice.kind === 'git') {
+			assertRepositorySource(source, 'comparing with Git')
 			const git = gitText(source.file)
 			if (git === null) throw new ApiError('SOURCE_NOT_EDITABLE', 409, { message: 'Git no longer has the file', issues: [{ path: '', message: 'issues.gitMissing' }] })
 			// Technical labels of the diff header; the screen names the sides in its language.
@@ -211,7 +233,7 @@ export async function mergeWithGit(db: Database, id: number, author: string, not
 	const found = await revisionConflict(db, id)
 	if (found.state !== 'conflict') throw new ApiError('NO_CONFLICT', 409, `Revision ${id} was written from the Git of now`)
 	if (!found.merge?.clean || found.gitHash === null) throw new ApiError('MERGE_NOT_TRIVIAL', 409, `Revision ${id} cannot be merged with Git automatically`)
-	const created = await createRevision(db, { sourceId: found.revision.sourceId, markdown: found.merge.markdown, author, note: note || `Current Git + changes of revision #${id}`, baseHash: found.gitHash })
+	const created = await createRevision(db, { sourceId: found.revision.sourceId, markdown: found.merge.markdown, author, authorKind: 'human', note: note || `Current Git + changes of revision #${id}`, baseHash: found.gitHash })
 	return revisionDetail(created, found.gitHash, await activeSince(db))
 }
 
@@ -229,8 +251,8 @@ export async function exportFile(db: Queryable, id: number): Promise<ExportedFil
  */
 export async function readPending(db: Queryable): Promise<PendingList> {
 	const active = (await listSnapshots(db)).find((snapshot) => snapshot.active) ?? null
-	const result = await db.query<{ id: string; source_id: string; title: string; path: string; locale: 'en' | 'es'; author: string; status: 'archived' | 'published'; published_at: Date; archived_at: Date | null }>(
-		`SELECT r.id, r.source_id, s.title, s.path, s.locale, r.author, r.status, r.published_at, r.archived_at
+	const result = await db.query<{ id: string; source_id: string; title: string; path: string; locale: 'en' | 'es'; author: string; author_kind: RevisionAuthorKind; status: 'archived' | 'published'; published_at: Date; archived_at: Date | null }>(
+		`SELECT r.id, r.source_id, s.title, s.path, s.locale, r.author, r.author_kind, r.status, r.published_at, r.archived_at
 		FROM docs_revisions AS r JOIN docs_sources AS s ON s.id = r.source_id
 		WHERE s.removed_at IS NULL AND (
 			(r.status = 'published' AND ($1::timestamptz IS NULL OR r.published_at > $1))
@@ -249,6 +271,7 @@ export async function readPending(db: Queryable): Promise<PendingList> {
 			path: row.path,
 			locale: row.locale,
 			author: row.author,
+			authorKind: row.author_kind,
 			change: row.status,
 			publishedAt: row.published_at.toISOString(),
 			archivedAt: row.archived_at?.toISOString() ?? null,

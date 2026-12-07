@@ -4,6 +4,7 @@ import { ApiError } from '@meekojs/meeko/server'
 import { createDatabase } from 'meeko-docs-content/db'
 import { join } from 'node:path'
 
+import { hasAgentKey } from './agent'
 import { JobRunner } from './jobs'
 import { PreviewRunner } from './preview'
 
@@ -12,6 +13,8 @@ export interface DashboardEnv {
 	readonly DATABASE_URL?: string | undefined
 	/** Schema of the tables (`search_path`), such as the temporary schema of a test. */
 	readonly DASHBOARD_DATABASE_SCHEMA?: string | undefined
+	/** The key of the Claude API: only the agent's child process uses it, and the pages learn only whether it is set. */
+	readonly ANTHROPIC_API_KEY?: string | undefined
 	readonly [name: string]: string | undefined
 }
 
@@ -20,6 +23,8 @@ export interface Dashboard {
 	/** The pool of the documentation database; `503 DATABASE_UNAVAILABLE` without `DATABASE_URL`. */
 	database(): Database
 	readonly jobs: JobRunner
+	/** Whether the environment has the key of the Claude API, so a run of the documentation agent can start. */
+	readonly agentConfigured: boolean
 	/** The worker that renders the preview of a draft. */
 	readonly preview: PreviewRunner
 	close(): Promise<void>
@@ -53,6 +58,8 @@ export function createDashboard(env: DashboardEnv, options: { readonly jobs?: Jo
 			return pool
 		},
 		jobs,
+		// The key is read from the same environment that the child process receives.
+		agentConfigured: hasAgentKey({ ...process.env, ...env }),
 		preview,
 		async close() {
 			await Promise.all([jobs.close(), preview.close()])

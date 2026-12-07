@@ -6,7 +6,7 @@ import { gitFileExists, readGitFile } from '../content/repository'
 import { mergeThreeWay, unifiedDiff } from '../diff'
 import { findGitVersion } from '../sources/history'
 import { contentHash } from '../sources/overlay'
-import { getRevision, RevisionError } from './revisions'
+import { assertRepositorySource, getRevision, RevisionError } from './revisions'
 import { getSource } from './sources'
 
 /**
@@ -54,12 +54,14 @@ export function findBase(source: SourceDetail & { readonly file: string }, hash:
  * now and the revision. A revision is in conflict when its base is not the Git of now. The base is
  * looked up in the last import, the working tree and the file's history; a base that never reached
  * a commit cannot be found, and then only Git and the revision are compared, without a merge.
+ * A source of the database has no Git to conflict with: {@link RevisionError} `database-origin`.
  */
 export async function revisionConflict(db: Queryable, id: number): Promise<RevisionConflict> {
 	const revision = await getRevision(db, id)
 	if (!revision) throw new RevisionError('not-found', `Revision ${id} does not exist`)
 	const source = await getSource(db, revision.sourceId)
 	if (!source?.file) throw new RevisionError('not-editable', `Revision ${id} belongs to a source without a Markdown file`)
+	assertRepositorySource(source, 'a conflict with Git')
 	const file = source.file
 	const git = gitFileExists(file) ? readGitFile(file) : null
 	const gitHash = git === null ? null : contentHash(git)

@@ -429,7 +429,7 @@ async function createTree(chain: readonly string[], props: Record<string, unknow
  *   loadPage: async (file) => await pages[file]!() as ClientComponent,
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#routing-layouts-y-ssr
+ * @see https://meekojs.com/docs/framework#routing-layouts-y-ssr
  */
 export async function mountClientApp(options: ClientAppOptions): Promise<ClientApp> {
 	const browser = options.browser ?? window

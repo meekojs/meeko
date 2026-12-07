@@ -13,9 +13,10 @@
 # - web: la salida de `meeko build` (.meeko/output/node) con las dependencias de producción de su app
 #   (`pnpm deploy --prod`), sin el resto del monorepo. El render de la documentación no está aquí: las
 #   webs leen el snapshot de PostgreSQL.
-# - content: el monorepo completo (docs/, el código de los paquetes para el JSDoc, la taxonomía y las
-#   dependencias de desarrollo, Vite y TypeScript incluidos), porque `docs:import` y `docs:sync`
-#   renderizan desde esos archivos con Vite. Es una imagen de una sola ejecución.
+# - content: el monorepo completo (el código de los paquetes para el JSDoc, el catálogo, la taxonomía
+#   y las dependencias de desarrollo, Vite y TypeScript incluidos), porque `docs:sync` renderiza los
+#   documentos de la base con esos archivos, y `docs:agent` los lee para mantenerlos. Es una imagen de
+#   una sola ejecución.
 # - dashboard: content más el build del dashboard. Sus trabajos de importación, publicación, salud y
 #   vista previa son procesos hijo que cargan meeko-docs-content con Vite sobre el mismo árbol.
 

@@ -37,7 +37,7 @@ declare const trustedHtmlBrand: unique symbol
  *   return { title, body: trustHtml(html) };
  * }
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#html-sin-escapar-con-html
+ * @see https://meekojs.com/docs/api#html-sin-escapar-con-html
  */
 export type TrustedHtml = string & { readonly [trustedHtmlBrand]: true }
 
@@ -71,7 +71,7 @@ export type TrustedHtml = string & { readonly [trustedHtmlBrand]: true }
  *   <div class="comment" html="comment"></div>
  * </template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#html-sin-escapar-con-html
+ * @see https://meekojs.com/docs/api#html-sin-escapar-con-html
  */
 export function trustHtml(html: string): TrustedHtml {
 	return html as TrustedHtml

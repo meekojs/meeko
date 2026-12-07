@@ -37,6 +37,7 @@
 		"openDraft": "Abrir el borrador #{id}",
 		"mergeNote": "Git actual + cambios de la revisión #{id}",
 		"gitNow": "Git ahora",
+		"baseNow": "Texto base",
 		"sideRevision": "Revisión #{id} · {status}",
 		"origin": {
 			"import": "la última importación",
@@ -51,9 +52,24 @@
 			"baseHash": "Hash base (importado)",
 			"gitHash": "Hash en Git ahora",
 			"imported": "Importada",
+			"baseHashDatabase": "Hash del texto base",
+			"importedDatabase": "Texto base del",
 			"removed": "Retirada",
 			"published": "Revisión publicada",
 			"noPublished": "Ninguna: se publica Git"
+		},
+		"base": {
+			"stillShown": "pero el snapshot activo aún la muestra: el site volverá al texto base con la próxima publicación.",
+			"archivedPublished": "Revisión #{id} archivada. La próxima publicación vuelve a mostrar el texto base.",
+			"noPublished": "Ninguna: se publica el texto base",
+			"noRevisions": "Sin revisiones: el site publica el texto base de la base de datos. Edita la fuente para crear el primer borrador.",
+			"writtenOn": "Escrita sobre el texto base {hash}",
+			"archivedAfter": "Archivada después del snapshot activo, que aún la muestra: el site vuelve al texto base con la próxima publicación.",
+			"archivePublishedText": "Deja de ser el texto publicado: la próxima publicación de la documentación vuelve a mostrar el texto base.",
+			"diffTitle": "Diff con el texto base",
+			"diffLabel": "Diff unificado del texto base a la revisión publicada",
+			"diffSame": "La revisión publicada coincide con el texto base.",
+			"diffNone": "No hay revisión publicada: el site muestra exactamente el texto base."
 		},
 		"actionFailed": "No se completó la acción",
 		"revisions": "Revisiones",

@@ -29,7 +29,7 @@ import { nextId } from '../runtime/ids'
  *   <p if:when="props.hint" bind:id="`${id}-hint`">{props.hint}</p>
  * </template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#ids-estables-useid
+ * @see https://meekojs.com/docs/api#ids-estables-useid
  */
 export function useId(): string {
 	return nextId()

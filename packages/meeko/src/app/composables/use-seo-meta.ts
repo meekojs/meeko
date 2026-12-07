@@ -25,7 +25,7 @@ import { useHead } from './use-head'
  * }));
  * </script>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#head-del-documento-document-usehead-y-useseometa
+ * @see https://meekojs.com/docs/framework#head-del-documento-document-usehead-y-useseometa
  */
 export function useSeoMeta(input: HeadSource<SeoMetaInput>): void {
 	const read = reader(input)

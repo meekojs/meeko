@@ -1,7 +1,7 @@
 {
 	"translations": {
 		"title": "Translations",
-		"description": "The guides and the written reference of the site and their translation into English (docs/en): translated, outdated because the Spanish changed, or not translated, which /en publishes in Spanish with the “not translated” notice.",
+		"description": "The guides and the written reference of the site and their translation into English: translated, outdated because the Spanish changed, or not translated, which /en publishes in Spanish with the “not translated” notice.",
 		"byStatus": "Translations by status",
 		"all": "All",
 		"filter": "Filter translations",
@@ -9,21 +9,23 @@
 		"count": "{shown} of {total} pages",
 		"caption": "Translations into English of the pages of the site",
 		"emptyFiltered": "No page matches the filters.",
-		"empty": "No sources imported. Import from Git in Snapshots.",
+		"empty": "There are no sources yet. “Refresh changelog and pages” in Snapshots adds the changelog.",
 		"compare": "Compare",
 		"edit": "Edit the translation",
 		"columns": {
 			"page": "Page",
 			"status": "Status",
 			"file": "Translation",
-			"imported": "Imported",
+			"imported": "Updated",
 			"actions": "Actions",
 			"kind": "Kind"
 		},
 		"origin": {
 			"import": "the last import",
 			"workingTree": "the working tree",
-			"commit": "a Git commit"
+			"commit": "a Git commit",
+			"base": "the base text of the database",
+			"revision": "a revision of the original"
 		},
 		"detail": {
 			"title": "Translation of {title}",
@@ -33,16 +35,16 @@
 			"original": "See the original",
 			"status": "Status",
 			"originalFile": "Original",
-			"originalHash": "Hash of the original (imported)",
+			"originalHash": "Hash of the original (the one the site shows)",
 			"sourceHash": "source-hash of the translation",
 			"foundIn": "Translated text, found in",
 			"shown": "/en shows",
 			"revision": "Published revision #{id}",
 			"git": "The file in Git",
+			"base": "The base text of the database",
 			"fallback": "The Spanish original, with the “not translated” notice",
 			"missingTitle": "No translation.",
-			"missingText": "Create {file} in the repository with the translated text and its source-hash, and import the sources: from then on it is edited here as a revision.",
-			"download": "Download the original",
+			"missingText": "The English web shows the Spanish original. Create the translation from here: it starts from the original with its source-hash and is stored in the database.",
 			"changes": "Changes of the original since it was translated",
 			"changesLead": "What the translation must take in: the diff of the Spanish from the text it was translated from to the current one.",
 			"changesLabel": "Diff of the original since it was translated",
@@ -53,6 +55,25 @@
 			"translationText": "English translation"
 		},
 		"editShort": "Edit",
-		"editOf": "the translation of {path}"
+		"editOf": "the translation of {path}",
+		"create": {
+			"action": "Create the translation",
+			"title": "New translation of {title}",
+			"description": "It starts from the Spanish original with the source-hash of its current version. Translate it; creating it stores it in the database, and from then on it is edited here like any source.",
+			"fallbackTitle": "New translation {id}",
+			"fallbackDescription": "Create the English translation of a page of the site.",
+			"label": "English translation (Markdown)",
+			"hint": "Keep the source-hash line of the frontmatter: it says which version of the original the translation starts from. Without it the translation cannot be created.",
+			"submit": "Create translation",
+			"creating": "Creating…",
+			"cancel": "Cancel",
+			"failed": "The translation was not created",
+			"exists": "This page already has a translation.",
+			"editExisting": "Edit the translation",
+			"unchanged": "The text is still the Spanish original: translate it before creating the translation.",
+			"bytes": "{size} kB of {limit} kB",
+			"leave": "There is a translation that has not been created. Leave anyway?"
+		},
+		"createShort": "Create"
 	}
 }

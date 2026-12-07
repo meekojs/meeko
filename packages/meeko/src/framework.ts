@@ -278,7 +278,7 @@ export interface GeneratedRouteMiddleware {}
  * // Con app/layouts/dashboard.meeko declarando { title?: string; showAlert?: boolean }:
  * const props: LayoutProps<"dashboard"> = { title: "Conexiones", showAlert: true };
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#props-del-layout-desde-la-página
+ * @see https://meekojs.com/docs/framework#props-del-layout-desde-la-página
  */
 export type LayoutProps<L extends string | false = NamedLayoutName> = NamedLayoutProps<L>
 
@@ -348,7 +348,7 @@ export type RouteId = RouteKey
  *   <MeekoLink to="/users/[id]" bind:params="props.link.params">{props.label}</MeekoLink>
  * </template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#meekooutlet--y-meekolink
+ * @see https://meekojs.com/docs/framework#meekooutlet--y-meekolink
  */
 export interface MeekoLinkProps<K extends RouteId = RouteId> extends Omit<ElementAttributes<'a'>, 'href'> {
 	/**
@@ -414,7 +414,7 @@ export interface MeekoLinkProps<K extends RouteId = RouteId> extends Omit<Elemen
  *   <main><MeekoOutlet /></main>
  * </template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#meekooutlet--y-meekolink
+ * @see https://meekojs.com/docs/framework#meekooutlet--y-meekolink
  */
 export interface MeekoOutletProps {}
 
@@ -437,7 +437,7 @@ export interface MeekoOutletProps {}
  *   <MeekoThemeToggle bind:mode="props.mode" class="switch" />
  * </template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#meekothemetoggle
+ * @see https://meekojs.com/docs/framework#meekothemetoggle
  */
 export interface MeekoThemeToggleProps {
 	/** `"cycle"` (por defecto), un botón que pasa a la elección siguiente; `"select"`, un grupo de radios. */
@@ -480,7 +480,7 @@ export interface MeekoThemeToggleProps {
  *   </section>
  * </template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#meekoawait
+ * @see https://meekojs.com/docs/framework#meekoawait
  */
 export interface MeekoAwaitProps {
 	/**
@@ -523,7 +523,7 @@ export interface MeekoAwaitProps {
  *   </MeekoTeleport>
  * </template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#meekoteleport
+ * @see https://meekojs.com/docs/framework#meekoteleport
  */
 export interface MeekoTeleportProps extends TeleportProps {}
 
@@ -548,7 +548,7 @@ export interface MeekoTeleportProps extends TeleportProps {}
  *   </MeekoPopover>
  * </template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#popover-meekopopover
+ * @see https://meekojs.com/docs/api#popover-meekopopover
  */
 export interface MeekoPopoverProps extends PopoverProps {}
 
@@ -571,7 +571,7 @@ export interface MeekoPopoverProps extends PopoverProps {}
  *   <MeekoSelect model="user" bind:options="props.users" by="id" placeholder="Elige" />
  * </template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/api.md#select-meekoselect
+ * @see https://meekojs.com/docs/api#select-meekoselect
  */
 export interface MeekoSelectProps<T, Multiple extends boolean = false> extends SelectProps<T, Multiple> {}
 
@@ -593,7 +593,7 @@ export interface MeekoSelectProps<T, Multiple extends boolean = false> extends S
  * const link = href("/users/[id]", { params: { id: "42" }, search: { tab: "profile" } });
  * // "/users/42?tab=profile"
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#configuración
+ * @see https://meekojs.com/docs/framework#configuración
  */
 export function href<K extends RouteKey>(id: K, ...options: HrefArguments<K>): string
 /**
@@ -725,7 +725,7 @@ export function navigate(url: string, options?: NavigateOptions): Promise<boolea
  * </script>
  * <template><button on:click="save">Guardar</button></template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/routing-navigation-reference.md#navegación-programática
+ * @see https://meekojs.com/docs/routing-navigation-reference#navegación-programática
  */
 export function navigate<K extends RouteKey>(target: NavigateTarget<K>, options?: NavigateOptions): Promise<boolean>
 export function navigate(target: string | NavigateTarget, options?: NavigateOptions): Promise<boolean> {

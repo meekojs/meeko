@@ -22,7 +22,7 @@ import { addressBucket, parseDuration, warnOnce } from './env'
  * const login: RateLimitOptions = { limit: 5, window: "5m" };
  * const perUser: RateLimitOptions = { limit: 100, window: "1h", key: ({ session }) => String(session.current?.id ?? "anon") };
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#límite-de-peticiones-ratelimit
+ * @see https://meekojs.com/docs/framework#límite-de-peticiones-ratelimit
  */
 export interface RateLimitOptions<S = unknown> {
 	/** Peticiones permitidas en cada ventana; un entero positivo. */

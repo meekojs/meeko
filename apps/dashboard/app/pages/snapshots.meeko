@@ -62,7 +62,7 @@
 		failure: jobFailure,
 		starting,
 		start,
-	} = useJobs(initialJobs.ok ? initialJobs.data : { content: null, health: null }, {
+	} = useJobs(initialJobs.ok ? initialJobs.data : { content: null, health: null, agent: null }, {
 		onFinish: (job) => {
 			notice.value = job.status === 'succeeded' ? (jobSummary(i18n, job) ?? t('snapshots.done')) : job.conflict ? '' : t('snapshots.failed')
 			// A publication, or a conflict with a rollback, changes which snapshot is active.
@@ -250,6 +250,7 @@
 							<span class="dash-soft">
 								<code>{revision.path}</code>
 								· {pendingChange(revision)}
+								<DashAgentTag bind:kind="revision.authorKind" />
 							</span>
 						</li>
 					</ul>

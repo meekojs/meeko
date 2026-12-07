@@ -17,7 +17,7 @@
  * const hook = window.__MEEKO_DEVTOOLS__;
  * if (hook && hook.protocolVersion !== supported) console.warn("Versión de Meeko DevTools no soportada");
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/devtools.md#protocolo
+ * @see https://meekojs.com/docs/devtools#protocolo
  */
 export type DevtoolsProtocolVersion = 1
 
@@ -31,7 +31,7 @@ export type DevtoolsProtocolVersion = 1
  *
  * const props: DevtoolsValue = { title: "Hola", tags: ["a", "b"], count: 2 };
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/devtools.md#protocolo
+ * @see https://meekojs.com/docs/devtools#protocolo
  */
 export type DevtoolsValue = null | boolean | number | string | DevtoolsValue[] | { [key: string]: DevtoolsValue }
 
@@ -44,7 +44,7 @@ export type DevtoolsValue = null | boolean | number | string | DevtoolsValue[] |
  *
  * const labels: Partial<Record<DevtoolsReadKind, string>> = { text: "Texto", attribute: "Atributo", if: "Condición" };
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/devtools.md#protocolo
+ * @see https://meekojs.com/docs/devtools#protocolo
  */
 export type DevtoolsReadKind = 'text' | 'attribute' | 'computed' | 'if' | 'each' | 'prop'
 
@@ -57,7 +57,7 @@ export type DevtoolsReadKind = 'text' | 'attribute' | 'computed' | 'if' | 'each'
  *
  * const where = (site: DevtoolsReadSite): string => `${site.file}:${site.line}:${site.column} ${site.expression}`;
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/devtools.md#protocolo
+ * @see https://meekojs.com/docs/devtools#protocolo
  */
 export interface DevtoolsReadSite {
 	/** Archivo `.meeko`. */
@@ -83,7 +83,7 @@ export interface DevtoolsReadSite {
  *
  * const site: DevtoolsAssignmentSite = { kind: "assignment", file: "app/components/Counter.meeko", line: 4, column: 3, expression: "count.value++" };
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/devtools.md#protocolo
+ * @see https://meekojs.com/docs/devtools#protocolo
  */
 export interface DevtoolsAssignmentSite {
 	/** Discriminante: una asignación del código del componente. */
@@ -107,7 +107,7 @@ export interface DevtoolsAssignmentSite {
  *
  * const fromPanel: DevtoolsEditSite = { kind: "devtools" };
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/devtools.md#protocolo
+ * @see https://meekojs.com/docs/devtools#protocolo
  */
 export interface DevtoolsEditSite {
 	/** Discriminante: una edición desde un panel con `setSignal`. */
@@ -124,7 +124,7 @@ export interface DevtoolsEditSite {
  * const describe = (write: DevtoolsWriteSite): string =>
  *   write.kind === "devtools" ? "editado desde el panel" : `${write.file}:${write.line} ${write.expression}`;
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/devtools.md#protocolo
+ * @see https://meekojs.com/docs/devtools#protocolo
  */
 export type DevtoolsWriteSite = DevtoolsAssignmentSite | DevtoolsEditSite
 
@@ -138,7 +138,7 @@ export type DevtoolsWriteSite = DevtoolsAssignmentSite | DevtoolsEditSite
  * const site: DevtoolsSignalSite = { file: "app/components/Counter.meeko", line: 3, column: 7 };
  * ```
  * @since 1.1.0
- * @see https://github.com/meekojs/meeko/blob/main/docs/devtools.md#protocolo
+ * @see https://meekojs.com/docs/devtools#protocolo
  */
 export interface DevtoolsSignalSite {
 	/** Archivo `.meeko` que declara la señal. */
@@ -160,7 +160,7 @@ export interface DevtoolsSignalSite {
  * const label = (mode: DevtoolsFormMode): string => (mode === "submit" ? "al enviar" : mode === "blur" ? "al salir" : "al cambiar");
  * ```
  * @since 1.15.0
- * @see https://github.com/meekojs/meeko/blob/main/docs/devtools.md#formularios
+ * @see https://meekojs.com/docs/devtools#formularios
  */
 export type DevtoolsFormMode = 'submit' | 'blur' | 'change'
 
@@ -175,7 +175,7 @@ export type DevtoolsFormMode = 'submit' | 'blur' | 'change'
  * const failed = (status: DevtoolsFormOutcomeStatus): boolean => status === "invalid" || status === "error";
  * ```
  * @since 1.15.0
- * @see https://github.com/meekojs/meeko/blob/main/docs/devtools.md#formularios
+ * @see https://meekojs.com/docs/devtools#formularios
  */
 export type DevtoolsFormOutcomeStatus = 'ok' | 'invalid' | 'error' | 'skipped'
 
@@ -189,7 +189,7 @@ export type DevtoolsFormOutcomeStatus = 'ok' | 'invalid' | 'error' | 'skipped'
  * const describe = (outcome: DevtoolsFormOutcome): string => (outcome.message ? `${outcome.status}: ${outcome.message}` : outcome.status);
  * ```
  * @since 1.15.0
- * @see https://github.com/meekojs/meeko/blob/main/docs/devtools.md#formularios
+ * @see https://meekojs.com/docs/devtools#formularios
  */
 export interface DevtoolsFormOutcome {
 	/** Cómo terminó el envío. */
@@ -209,7 +209,7 @@ export interface DevtoolsFormOutcome {
  * const invalid = (form: DevtoolsForm): string[] => Object.keys(form.messages);
  * ```
  * @since 1.15.0
- * @see https://github.com/meekojs/meeko/blob/main/docs/devtools.md#formularios
+ * @see https://meekojs.com/docs/devtools#formularios
  */
 export interface DevtoolsForm {
 	/** ID del formulario (`form-N`), estable mientras vive y único dentro de su instancia. */
@@ -258,7 +258,7 @@ export interface DevtoolsForm {
  *   console.log(instance.name, instance.file, instance.signals);
  * }
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/devtools.md#protocolo
+ * @see https://meekojs.com/docs/devtools#protocolo
  */
 export interface DevtoolsInstance {
 	/** ID de la instancia (`meeko-N`), estable mientras vive. */
@@ -304,7 +304,7 @@ export interface DevtoolsInstance {
  *
  * const isLifecycle = (kind: DevtoolsEventKind): boolean => kind === "mount" || kind === "unmount";
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/devtools.md#protocolo
+ * @see https://meekojs.com/docs/devtools#protocolo
  */
 export type DevtoolsEventKind = 'mount' | 'unmount' | 'signal' | 'breakpoint' | 'select' | 'hmr' | 'navigation' | 'data'
 
@@ -316,7 +316,7 @@ export type DevtoolsEventKind = 'mount' | 'unmount' | 'signal' | 'breakpoint' | 
  * const activity = window.__MEEKO_DEVTOOLS__?.snapshot().events.find((event) => event.kind === "navigation")?.activity;
  * console.log(activity?.phase, activity?.durationMs);
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/devtools.md#navegación-y-datos
+ * @see https://meekojs.com/docs/devtools#navegación-y-datos
  */
 export interface DevtoolsActivity {
 	/** Identidad de la operación, compartida entre su inicio y final. */
@@ -341,7 +341,7 @@ export interface DevtoolsActivity {
  *   console.log(event.componentName, event.detail, event.value, event.write?.kind);
  * }
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/devtools.md#protocolo
+ * @see https://meekojs.com/docs/devtools#protocolo
  */
 export interface DevtoolsEvent {
 	/** Número de secuencia del evento. */
@@ -378,7 +378,7 @@ export interface DevtoolsEvent {
  * const snapshot: DevtoolsSnapshot | undefined = window.__MEEKO_DEVTOOLS__?.snapshot();
  * const selected = snapshot?.instances.find((instance) => instance.id === snapshot.selectedId);
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/devtools.md#protocolo
+ * @see https://meekojs.com/docs/devtools#protocolo
  */
 export interface DevtoolsSnapshot {
 	/** Versión del protocolo que implementa el runtime. */
@@ -399,7 +399,7 @@ export interface DevtoolsSnapshot {
  * const result = window.__MEEKO_DEVTOOLS__?.setSignal("meeko-1", "count", 5);
  * if (result && !result.ok) console.warn(result.error);
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/devtools.md#protocolo
+ * @see https://meekojs.com/docs/devtools#protocolo
  */
 export type DevtoolsCommandResult =
 	| {
@@ -427,7 +427,7 @@ export type DevtoolsCommandResult =
  * hook?.highlight(null);
  * stop?.();
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/devtools.md#protocolo
+ * @see https://meekojs.com/docs/devtools#protocolo
  */
 export interface DevtoolsHook {
 	/** Versión del protocolo que implementa el runtime. */

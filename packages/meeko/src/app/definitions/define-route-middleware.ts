@@ -37,7 +37,7 @@ import type { RouteMiddleware, RouteMiddlewareOptions } from '../middleware/runt
  *   if (!cookies.includes("signed-in=1")) return Response.redirect(new URL("/login", url));
  * }, { global: false });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#middleware-de-rutas-y-servidor
+ * @see https://meekojs.com/docs/framework#middleware-de-rutas-y-servidor
  */
 export function defineRouteMiddleware(middleware: RouteMiddleware, options?: RouteMiddlewareOptions): RouteMiddleware {
 	void options

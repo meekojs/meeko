@@ -60,7 +60,7 @@ const unauthorized: ReadonlySet<WebAuthnErrorCode> = new Set(['WEBAUTHN_CREDENTI
  *   throw error;
  * }
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-passkeys.md
+ * @see https://meekojs.com/docs/framework-auth-passkeys
  */
 export class WebAuthnError extends ApiError {
 	/** Código estable del fallo. */

@@ -280,7 +280,7 @@ export interface DocumentConfig {
  *   document: { seo: { ogDescription: false } },
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#canónica-y-open-graph-por-página
+ * @see https://meekojs.com/docs/framework#canónica-y-open-graph-por-página
  */
 export interface DocumentSeo {
 	/** `<link rel="canonical">` con el origen y la ruta de la página. */

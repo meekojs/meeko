@@ -191,7 +191,7 @@ function bunPeer(socket: BunServerWebSocket): SocketPeer {
  * });
  * Bun.serve({ hostname: "0.0.0.0", port: 3000, ...createBunServer(app, { publicOrigin: "https://example.com" }) });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#bun
+ * @see https://meekojs.com/docs/framework#bun
  */
 export function createBunServer(app: ServerApp, options: BunServerOptions = {}): BunServeHandlers {
 	const report = options.onError ?? ((error: unknown, requestId: string) => app.reportError(error, requestId))

@@ -17,8 +17,9 @@ import { emptyOverlay } from './sources/overlay'
 /** Options of {@link buildSnapshotPages}. */
 export interface BuildSnapshotOptions {
 	/**
-	 * Published revisions to render instead of the files of the repository, by path from its root.
-	 * Without it, every page comes from Git.
+	 * The Markdown documents to render, by path from the repository root: what the documentation
+	 * database stores ({@link renderDocuments}). The render never reads one from the working tree
+	 * and fails for one it lacks; the code, the changelog and the taxonomy are the repository's.
 	 */
 	readonly overlay?: SourceOverlay
 	/**
@@ -46,9 +47,9 @@ function markOf(line: string): 'count' | 'doubled' | 'render' | undefined {
 let renders: Promise<unknown> = Promise.resolve()
 
 /**
- * Every page of the public site in every language, rendered from the repository and, with
- * `overlay`, from the published revisions: the home page, the guides, the API reference,
- * `llms.txt` and `llms-full.txt`. The result is what {@link publishSnapshot} stores; nothing is
+ * Every page of the public site in every language, rendered from the code of the repository and
+ * the documents of `overlay`: the home page, the guides, the API reference, `llms.txt` and
+ * `llms-full.txt`. The result is what {@link publishSnapshot} stores; nothing is
  * written. Each page carries its `locale`; its path has no language prefix, and in a translated
  * language the links of its payload do ({@link localizePayload}) and its `i18n` says whether it is
  * translated or a fallback.

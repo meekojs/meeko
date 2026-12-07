@@ -20,7 +20,7 @@ import type { RequestContext } from '../runtime/request-context'
  *   return session.current !== undefined;
  * }
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#middleware-de-ruta-de-servidor
+ * @see https://meekojs.com/docs/framework#middleware-de-ruta-de-servidor
  */
 export interface ServerRouteMiddlewareContext<TServices = unknown, TEnv = unknown> {
 	/** URL de la petición. */
@@ -72,7 +72,7 @@ export interface ServerRouteMiddlewareContext<TServices = unknown, TEnv = unknow
  * const staffOnly: ServerRouteMiddleware = ({ session }) =>
  *   session.current ? undefined : new Response("Forbidden", { status: 403 });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#middleware-de-ruta-de-servidor
+ * @see https://meekojs.com/docs/framework#middleware-de-ruta-de-servidor
  */
 export type ServerRouteMiddleware<TServices = unknown, TEnv = unknown> = (context: ServerRouteMiddlewareContext<TServices, TEnv>) => void | Response | Promise<void | Response>
 

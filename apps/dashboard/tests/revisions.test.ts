@@ -1,75 +1,66 @@
 // The editing of the site's Markdown against PostgreSQL, in a temporary schema that the test drops
-// at the end: drafts, publication, the frontmatter that is refused, archiving, conflicts with Git,
-// the export and the preview in the real worker. The tables of the database it connects to are never
-// read or written. Skipped without DATABASE_URL (apps/dashboard/.env is loaded).
-import type { Database } from 'meeko-docs-content/db'
-
+// at the end: drafts, publication, the frontmatter that is refused, archiving and the preview in the
+// real worker, for the documents of the database (the guides and the reference), and the comparison
+// with Git, the conflicts and the export for the one source Git still owns, the changelog. The tables
+// of the database it connects to are never read or written. Skipped without DATABASE_URL
+// (apps/dashboard/.env is loaded).
 import { readGitFile } from 'meeko-docs-content/content/repository'
-import { createDatabase, createRevision, getSource, importSources, migrate } from 'meeko-docs-content/db'
+import { collectRepositorySources, createRevision, getSource, importSources, listSources } from 'meeko-docs-content/db'
 import { publishSnapshot } from 'meeko-docs-content/snapshots'
 import assert from 'node:assert/strict'
-import { randomBytes } from 'node:crypto'
-import { existsSync } from 'node:fs'
-import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
-import { fileURLToPath } from 'node:url'
+import * as v from 'valibot'
+
+import type { IsolatedDatabase } from './support/database'
 
 import { readSourceDetail, readSourceRow } from '../server/dashboard/reads'
 import { archive, compare, exportFile, mergeWithGit, publish, readConflict, readEditor, readPending, revisionTask, saveDraft, textHash } from '../server/dashboard/revisions'
 import { createDashboard } from '../server/dashboard/services'
-
-const app = fileURLToPath(new URL('../', import.meta.url))
-if (!process.env.DATABASE_URL && existsSync(join(app, '.env'))) process.loadEnvFile(join(app, '.env'))
-const url = process.env.DATABASE_URL
-const schema = `dash_rev_${process.pid}_${randomBytes(4).toString('hex')}`
+import { saveDraftInput } from '../shared/schemas/dashboard'
+import { createIsolatedDatabase, databaseUrl, fixtureDocuments, fixtureSources, insertDocuments, skipWithoutDatabase } from './support/database'
 
 const code = (expected: string, status?: number) => (error: Error & { code?: string; status?: number; issues?: readonly { message: string }[] }) => error.code === expected && (status === undefined || error.status === status)
 
-describe('editing revisions', { skip: url ? false : 'DATABASE_URL is not set' }, () => {
-	let admin: Database
-	let db: Database
-	const doctor = readGitFile('docs/doctor.md')
+describe('editing revisions', { skip: skipWithoutDatabase }, () => {
+	let isolated: IsolatedDatabase
+	let db: IsolatedDatabase['db']
+	const documents = fixtureDocuments()
+	const doctor = documents.get('docs/doctor.md')!
 	const signalFile = 'docs/reference/reactivity/signal.md'
-	const signal = readGitFile(signalFile)
-	const ids = { doctor: 0, signal: 0, page: 0, testing: 0 }
+	const signal = documents.get(signalFile)!
+	// The one guide that Git still owns: the changelog of the package.
+	const changelogFile = 'packages/meeko/CHANGELOG.md'
+	const changelog = readGitFile(changelogFile)
+	const olderTitle = '# Cambios (versión antigua)'
+	const ids = { doctor: 0, signal: 0, page: 0, changelog: 0 }
 	const statusOf = (source: Parameters<typeof readSourceRow>[1]) => readSourceRow(db, source)
 
 	before(async () => {
-		admin = createDatabase({ connectionString: url! })
-		await admin.query(`CREATE SCHEMA ${schema}`)
-		db = createDatabase({ connectionString: url!, searchPath: schema })
-		await migrate(db)
-		const testing = readGitFile('docs/testing.md')
+		isolated = await createIsolatedDatabase('dash_rev')
+		db = isolated.db
+		await insertDocuments(db, ...fixtureSources().filter((entry) => entry.file !== changelogFile))
+		// An older Git: the import has another first line of the changelog than the working tree.
+		const repository = await collectRepositorySources(['site', 'ui'])
 		await importSources(
 			db,
-			[
-				{ site: 'site', path: '/docs/doctor', kind: 'guide', title: 'Doctor', file: 'docs/doctor.md', markdown: doctor },
-				{ site: 'site', path: '/docs/reference/signal', kind: 'reference', title: 'signal', file: signalFile, markdown: signal },
-				// An older Git: the import has another first line than the working tree.
-				{ site: 'site', path: '/docs/testing', kind: 'guide', title: 'Pruebas', file: 'docs/testing.md', markdown: testing.replace(/^.*\n/, '# Pruebas (versión antigua)\n') },
-				{ site: 'ui', path: '/installation', kind: 'page', title: 'Instalación', file: null, markdown: null },
-			],
+			repository.map((entry) => (entry.file === changelogFile ? { ...entry, markdown: entry.markdown!.replace(/^.*\n/, `${olderTitle}\n`) } : entry)),
 			['site', 'ui'],
 		)
-		for (const [key, path] of [
-			['doctor', '/docs/doctor'],
-			['signal', '/docs/reference/signal'],
-			['testing', '/docs/testing'],
-		] as const)
-			ids[key] = (await getSource(db, { site: 'site', path }))!.id
-		ids.page = (await getSource(db, { site: 'ui', path: '/installation' }))!.id
+		const id = async (key: Parameters<typeof getSource>[1]) => (await getSource(db, key))!.id
+		ids.doctor = await id({ site: 'site', path: '/docs/doctor' })
+		ids.signal = await id({ site: 'site', path: '/docs/reference/signal' })
+		ids.changelog = await id({ site: 'site', path: '/docs/changelog' })
+		ids.page = (await listSources(db, { site: 'ui', kind: 'page' }))[0]!.id
 	})
 
-	after(async () => {
-		await db?.end()
-		await admin?.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`)
-		await admin?.end()
-	})
+	after(() => isolated?.drop())
 
-	test('the editor starts from Git, a draft is created and saved again, and a stale save is refused', async () => {
+	test('the editor starts from the base text of a document and from Git for the changelog, a draft is created and saved again, and a stale save is refused', async () => {
 		const editor = await readEditor(db, ids.doctor, undefined, statusOf)
-		assert.deepEqual([editor.start.from, editor.start.revisionId, editor.start.baseHash, editor.revision], ['git', null, textHash(doctor), null])
+		assert.deepEqual([editor.start.from, editor.start.revisionId, editor.start.baseHash, editor.revision], ['base', null, textHash(doctor), null])
 		assert.equal(editor.start.markdown, doctor)
+		const git = await readEditor(db, ids.changelog, undefined, statusOf)
+		assert.deepEqual([git.start.from, git.start.baseHash, git.start.markdown], ['git', textHash(changelog), changelog])
 		await assert.rejects(
 			revisionTask(() => readEditor(db, ids.page, undefined, statusOf)),
 			code('SOURCE_NOT_EDITABLE', 409),
@@ -94,6 +85,23 @@ describe('editing revisions', { skip: url ? false : 'DATABASE_URL is not set' },
 		)
 	})
 
+	test('the dashboard always saves human revisions: the kind is not an input and an agent draft is listed as one', async () => {
+		// A client that sends `authorKind` gets it dropped by the input schema before the handler sees it.
+		const input = v.parse(saveDraftInput, { sourceId: ids.doctor, markdown: `${doctor}\nPersona.\n`, authorKind: 'agent' })
+		assert.equal('authorKind' in input, false)
+		const saved = await revisionTask(() => saveDraft(db, { ...input, author: 'Ana' }))
+		const agent = await createRevision(db, { sourceId: ids.doctor, markdown: `${doctor}\nAgente.\n`, author: 'docs-agent', authorKind: 'agent' })
+		try {
+			assert.equal(saved.authorKind, 'human')
+			const kinds = Object.fromEntries((await readSourceDetail(db, ids.doctor)).revisions.map((revision) => [revision.id, revision.authorKind]))
+			assert.deepEqual([kinds[saved.id], kinds[agent.id]], ['human', 'agent'])
+			const taken = await revisionTask(() => saveDraft(db, { sourceId: ids.doctor, revisionId: agent.id, markdown: `${doctor}\nRevisada.\n`, author: 'Ana' }))
+			assert.equal(taken.authorKind, 'human', 'a person who saves an agent draft takes it over')
+		} finally {
+			await db.query('DELETE FROM docs_revisions WHERE id = ANY($1::bigint[])', [[saved.id, agent.id]])
+		}
+	})
+
 	test('publish, compare, pending until a snapshot, export and archive', async () => {
 		const draft = (await readSourceDetail(db, ids.doctor)).revisions[0]!
 		const published = await revisionTask(() => publish(db, draft.id))
@@ -107,19 +115,25 @@ describe('editing revisions', { skip: url ? false : 'DATABASE_URL is not set' },
 		assert.deepEqual([pending.activeSnapshotId, pending.revisions.length], [snapshot, 0])
 		assert.equal((await readSourceDetail(db, ids.doctor)).revisions[0]?.pending, false)
 
-		const comparison = await revisionTask(() => compare(db, ids.doctor, { kind: 'git' }, { kind: 'revision', id: draft.id }))
-		assert.deepEqual([comparison.added, comparison.removed, comparison.fromLabel, comparison.toLabel], [2, 0, 'git', `revision-${draft.id}`])
+		const comparison = await revisionTask(() => compare(db, ids.doctor, { kind: 'base' }, { kind: 'revision', id: draft.id }))
+		assert.deepEqual([comparison.added, comparison.removed, comparison.fromLabel, comparison.toLabel], [2, 0, 'base', `revision-${draft.id}`])
+		// A document of the database has no Git to compare with.
+		await assert.rejects(
+			revisionTask(() => compare(db, ids.doctor, { kind: 'git' }, { kind: 'base' })),
+			code('SOURCE_IN_DATABASE', 409),
+		)
 		assert.match(comparison.diff, /^\+Borrador dos\.$/m)
 		const other = await createRevision(db, { sourceId: ids.doctor, markdown: `${doctor}\nOtra.\n`, author: 'Ana' })
 		assert.match((await compare(db, ids.doctor, { kind: 'revision', id: draft.id }, { kind: 'revision', id: other.id })).diff, /^-Borrador dos\.$/m)
 
-		const exported = await revisionTask(() => exportFile(db, draft.id))
-		assert.deepEqual([exported.file, exported.filename], ['docs/doctor.md', 'doctor.md'])
-		assert.match(exported.markdown, /Borrador dos\.\n$/)
-		assert.equal(readGitFile('docs/doctor.md'), doctor, 'exporting never writes to docs/')
+		// Exporting to `.md` is for what Git owns: the text of a document of the database stays there.
+		await assert.rejects(
+			revisionTask(() => exportFile(db, draft.id)),
+			code('SOURCE_IN_DATABASE', 409),
+		)
 
 		// Archiving the published revision that the active snapshot shows is pending until the next one:
-		// the site goes back to Git only then.
+		// the site goes back to the base text only then.
 		const archived = await revisionTask(() => archive(db, draft.id))
 		assert.deepEqual([archived.status, archived.pending, typeof archived.archivedAt], ['archived', true, 'string'])
 		assert.equal((await readSourceDetail(db, ids.doctor)).source.publishedRevisionId, null)
@@ -132,7 +146,7 @@ describe('editing revisions', { skip: url ? false : 'DATABASE_URL is not set' },
 		await revisionTask(() => archive(db, other.id))
 		assert.equal((await readPending(db)).revisions.length, 1)
 		await publishSnapshot([{ path: '/docs', payload: { title: 'y' } }], { db, publishedBy: 'test' })
-		assert.deepEqual((await readPending(db)).revisions, [], 'the next snapshot has Git again')
+		assert.deepEqual((await readPending(db)).revisions, [], 'the next snapshot has the base text again')
 		assert.equal((await readSourceDetail(db, ids.doctor)).revisions.find((revision) => revision.id === draft.id)?.pending, false)
 		await assert.rejects(
 			revisionTask(() => saveDraft(db, { sourceId: ids.doctor, revisionId: draft.id, markdown: '# x\n', author: 'Ana' })),
@@ -189,33 +203,36 @@ describe('editing revisions', { skip: url ? false : 'DATABASE_URL is not set' },
 		await revisionTask(() => archive(db, second.id))
 	})
 
-	test('a revision written from an older Git shows the three sides and becomes a new draft when the merge is trivial', async () => {
-		const source = (await getSource(db, ids.testing))!
+	test('a changelog revision written from an older Git shows the three sides, becomes a new draft when the merge is trivial and exports without writing to Git', async () => {
+		const source = (await getSource(db, ids.changelog))!
+		assert.ok(source.markdown!.startsWith(`${olderTitle}\n`))
 		// Written from the import (the older Git), it adds a line at the end.
-		const revision = await createRevision(db, { sourceId: ids.testing, markdown: `${source.markdown}\nLínea de la revisión.\n`, author: 'Ana' })
-		assert.equal((await readSourceDetail(db, ids.testing)).revisions[0]?.conflict, true)
+		const revision = await createRevision(db, { sourceId: ids.changelog, markdown: `${source.markdown}\nLínea de la revisión.\n`, author: 'Ana' })
+		assert.equal((await readSourceDetail(db, ids.changelog)).revisions[0]?.conflict, true)
 		const conflict = await revisionTask(() => readConflict(db, revision.id))
 		assert.deepEqual([conflict.state, conflict.baseOrigin, conflict.merge], ['conflict', 'import', { clean: true, conflicts: 0 }])
-		assert.match(conflict.diffs.baseToGit, /^-# Pruebas \(versión antigua\)$/m)
+		assert.match(conflict.diffs.baseToGit, /^-# Cambios \(versión antigua\)$/m)
 		assert.match(conflict.diffs.baseToRevision, /^\+Línea de la revisión\.$/m)
 		const merged = await revisionTask(() => mergeWithGit(db, revision.id, 'Ana', undefined))
-		const git = readGitFile('docs/testing.md')
-		assert.deepEqual([merged.status, merged.baseHash, merged.conflict, merged.markdown], ['draft', textHash(git), false, `${git}\nLínea de la revisión.\n`])
+		assert.deepEqual([merged.status, merged.baseHash, merged.conflict, merged.markdown], ['draft', textHash(changelog), false, `${changelog}\nLínea de la revisión.\n`])
 		await assert.rejects(
 			revisionTask(() => mergeWithGit(db, merged.id, 'Ana', undefined)),
 			code('NO_CONFLICT', 409),
 		)
 		// The same first line changed on both sides: only reported.
-		const clash = await createRevision(db, { sourceId: ids.testing, markdown: source.markdown!.replace(/^.*\n/, '# Pruebas (de la revisión)\n'), author: 'Ana' })
+		const clash = await createRevision(db, { sourceId: ids.changelog, markdown: source.markdown!.replace(/^.*\n/, '# Cambios (de la revisión)\n'), author: 'Ana' })
 		assert.deepEqual((await readConflict(db, clash.id)).merge, { clean: false, conflicts: 1 })
 		await assert.rejects(
 			revisionTask(() => mergeWithGit(db, clash.id, 'Ana', undefined)),
 			code('MERGE_NOT_TRIVIAL', 409),
 		)
+		const exported = await revisionTask(() => exportFile(db, merged.id))
+		assert.deepEqual([exported.file, exported.filename, exported.markdown], [changelogFile, 'CHANGELOG.md', merged.markdown])
+		assert.equal(readGitFile(changelogFile), changelog, 'exporting never writes to the repository')
 	})
 
 	test('the preview renders drafts in one real worker that stops with the dashboard', { timeout: 120_000 }, async () => {
-		const dashboard = createDashboard({ DATABASE_URL: url, DASHBOARD_DATABASE_SCHEMA: schema })
+		const dashboard = createDashboard({ DATABASE_URL: databaseUrl, DASHBOARD_DATABASE_SCHEMA: isolated.schema })
 		try {
 			const preview = await dashboard.preview.render({ file: signalFile, kind: 'reference', markdown: signal.replace(/^since:.*\n/m, '') })
 			assert.equal(preview.complete, false)

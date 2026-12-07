@@ -21,7 +21,7 @@ test('the documentation and the changelog do not name UI 0.2', () => {
 	const site = ['apps/ui/app/pages', 'apps/ui/app/locales', 'apps/ui/app/utils/examples'].flatMap((folder) => readdirSync(join(root, folder), { recursive: true }).map((file) => join(folder, String(file))))
 	const files = site.filter((file) => /\.(?:meeko|json|ts)$/.test(file))
 	assert.ok(files.length > 150, 'the pages and texts of the site are listed')
-	for (const file of ['docs/packages.md', 'docs/en/packages.md', ...files, 'packages/ui/CHANGELOG.md']) {
+	for (const file of ['docs/packages.md', ...files, 'packages/ui/CHANGELOG.md']) {
 		assert.doesNotMatch(readFileSync(join(root, file), 'utf8'), /\bUI 0\.2\b/, file)
 	}
 })

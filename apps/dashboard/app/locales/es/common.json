@@ -11,7 +11,8 @@
 		"metrics": "Métricas",
 		"monitoring": "Errores",
 		"health": "Salud",
-		"snapshots": "Snapshots"
+		"snapshots": "Snapshots",
+		"agent": "Agente"
 	},
 	"a11y": {
 		"skip": "Saltar al contenido",
@@ -64,7 +65,7 @@
 		"SOURCE_NOT_FOUND": "Esa fuente no existe. Puede que una importación la haya cambiado de identificador.",
 		"SNAPSHOT_NOT_FOUND": "Ese snapshot ya no existe: la retención de snapshots lo borró.",
 		"SNAPSHOT_EMPTY": "Ese snapshot no tiene páginas y no se puede activar.",
-		"JOB_RUNNING": "Hay una importación o publicación en curso. Espera a que termine.",
+		"JOB_RUNNING": "Hay una actualización de fuentes o una publicación en curso. Espera a que termine.",
 		"JOBS_CLOSED": "El servidor se está deteniendo.",
 		"INVALID_ORIGIN": "El servidor rechazó la petición por su origen. Abre el dashboard desde su dirección habitual.",
 		"INVALID_CSRF": "La sesión cambió en otra pestaña. Recarga la página y vuelve a intentarlo.",
@@ -73,6 +74,7 @@
 		"VALIDATION_ERROR": "Los datos enviados no son válidos.",
 		"REVISION_NOT_FOUND": "Esa revisión no existe o no es de esta fuente.",
 		"SOURCE_NOT_EDITABLE": "Esta fuente no se puede editar desde el dashboard.",
+		"SOURCE_IN_DATABASE": "Esta fuente es de la base de datos: Git no guarda su texto, así que no hay conflicto, fusión ni exportación a .md.",
 		"INVALID_REVISION": "No se guardó: el Markdown no es válido para esta fuente.",
 		"REVISION_NOT_DRAFT": "Solo se modifican los borradores: las revisiones publicadas y archivadas son historial. Crea un borrador nuevo a partir de ella.",
 		"DRAFT_CHANGED": "Alguien guardó este borrador mientras lo editabas. No se sobrescribió: copia tus cambios, recarga y vuelve a aplicarlos.",
@@ -94,6 +96,10 @@
 		"TRANSLATION_NOT_FOUND": "Esa página no tiene traducción que comparar: no es una guía ni una referencia escrita del site.",
 		"UNKNOWN": "Ocurrió un error inesperado. Revisa la consola del servidor.",
 		"INVALID_INPUT": "Los datos enviados no son válidos.",
+		"AGENT_NOT_CONFIGURED": "Este dashboard no tiene la clave de la API de Claude (ANTHROPIC_API_KEY en su entorno): el agente no puede ejecutarse.",
+		"AGENT_RUNNING": "Ya hay una ejecución del agente en curso. Espera a que termine.",
+		"AGENT_RUN_NOT_FOUND": "Esa ejecución del agente no existe.",
+		"TRANSLATION_EXISTS": "Esa página ya tiene traducción: recarga la página para editarla.",
 		"ISSUE_NOT_FOUND": "Ese error ya no existe: puede que se haya borrado su proyecto."
 	},
 	"validation": {
@@ -118,26 +124,44 @@
 		"kind": {
 			"guide": "Guía",
 			"reference": "Referencia",
-			"page": "Página .meeko"
+			"page": "Página .meeko",
+			"skill": "Skill del agente"
 		},
 		"state": {
 			"git": "Git",
 			"same": "Igual a Git",
 			"edited": "Editada",
 			"conflict": "Conflicto",
-			"missing": "Falta en Git"
+			"missing": "Falta en Git",
+			"database": "En la base"
 		},
 		"stateHelp": {
 			"git": "Sin revisión publicada: la web muestra el archivo de Git.",
 			"same": "La revisión publicada coincide con Git.",
 			"edited": "La revisión publicada difiere de Git, y Git no ha cambiado desde que se escribió.",
 			"conflict": "La revisión publicada difiere y Git cambió después de escribirla.",
-			"missing": "El archivo ya no existe en Git."
+			"missing": "El archivo ya no existe en Git.",
+			"database": "La base de datos es su única fuente: no se compara con Git."
+		},
+		"authorKind": {
+			"agent": "Agente"
+		},
+		"authorKindHelp": {
+			"agent": "Escrita por un agente de IA, no por una persona."
+		},
+		"origin": {
+			"database": "Base de datos",
+			"repository": "Repositorio"
+		},
+		"originHelp": {
+			"database": "El texto vive solo en la base de datos: la importación desde Git no lo toca y no hay conflictos ni fusión con Git.",
+			"repository": "El texto lo mantiene Git: cada importación actualiza su texto base."
 		},
 		"job": {
-			"import": "Importación desde Git",
+			"import": "Actualización del changelog y las páginas",
 			"publish": "Publicación de snapshot",
-			"health": "Comprobación de salud"
+			"health": "Comprobación de salud",
+			"agent": "Ejecución del agente"
 		},
 		"jobStatus": {
 			"running": "En curso",
@@ -153,6 +177,25 @@
 			"translated": "La traducción parte del original que tiene Git ahora.",
 			"outdated": "El original cambió después de traducirlo: falta trasladar esos cambios.",
 			"missing": "No hay traducción: la web en inglés muestra el original en español con el aviso «sin traducir»."
+		},
+		"runStatus": {
+			"running": "En curso",
+			"completed": "Terminada",
+			"failed": "Falló"
+		},
+		"action": {
+			"published": "Publicada",
+			"created": "Creada",
+			"draft": "Borrador",
+			"rejected": "Rechazada",
+			"unchanged": "Sin cambios"
+		},
+		"actionHelp": {
+			"published": "La revisión pasó las comprobaciones y se publicó.",
+			"created": "Es una página nueva y se creó ya publicada.",
+			"draft": "No pasó alguna comprobación: queda como borrador para que una persona lo revise.",
+			"rejected": "No se guardó: la página no se puede crear o el texto no es válido.",
+			"unchanged": "Es el mismo texto que ya muestra el site: no hay nada que guardar."
 		}
 	},
 	"badge": {
@@ -160,7 +203,7 @@
 		"noMarkdown": "Sin Markdown",
 		"noMarkdownHelp": "Las páginas .meeko no guardan su texto en la base: se editan en el repositorio.",
 		"importStale": "Importación desactualizada",
-		"importStaleHelp": "Git cambió desde la última importación: importa las fuentes de nuevo."
+		"importStaleHelp": "Git cambió desde la última actualización de esta fuente: actualiza el changelog y las páginas."
 	},
 	"job": {
 		"started": "Iniciado {date}",
@@ -178,14 +221,18 @@
 		"seconds": "{value} s",
 		"minutes": "{minutes} min {seconds} s",
 		"summary": {
-			"import": "{inserted} nuevas, {updated} actualizadas, {unchanged} sin cambios, {removed} retiradas y {restored} restauradas.",
+			"import": "{inserted} nuevas, {updated} actualizadas, {unchanged} sin cambios, {removed} retiradas, {restored} restauradas y {skipped} omitidas (ya son de la base de datos).",
 			"publish": "Snapshot {id} publicado y activo con {pages} páginas: {es} en español y {en} en inglés ({translated} traducidas, {outdated} desactualizadas y {missing} sin traducir).",
 			"publishRevisions": "Snapshot {id} publicado y activo con {pages} páginas, {revisions} con revisiones publicadas: {es} en español y {en} en inglés ({translated} traducidas, {outdated} desactualizadas y {missing} sin traducir).",
-			"health": "{pending} referencias pendientes, {exports} exports sin página y {broken} enlaces rotos en {links} enlaces.",
+			"health": "{pending} referencias pendientes, {exports} exports sin página, {reference} problemas en las páginas de referencia y {broken} enlaces rotos en {links} enlaces.",
 			"conflict": "Conflicto: el snapshot activo cambió de {from} a {to} mientras se renderizaba. No se guardó nada; vuelve a publicar.",
 			"reactivated": "Conflicto: el snapshot {from} se volvió a activar mientras se renderizaba. No se guardó nada; vuelve a publicar.",
 			"none": "ninguno",
-			"failed": "El trabajo falló sin resultado: revisa su salida."
+			"failed": "El trabajo falló sin resultado: revisa su salida.",
+			"agent": "Ejecución #{id} terminada: {published} publicadas, {created} creadas, {draft} en borrador, {rejected} rechazadas y {unchanged} sin cambios. No se publicó ningún snapshot.",
+			"agentPublished": "Ejecución #{id} terminada: {published} publicadas, {created} creadas, {draft} en borrador, {rejected} rechazadas y {unchanged} sin cambios. Snapshot #{snapshot} publicado.",
+			"agentDry": "Prueba #{id} terminada sin guardar nada: se publicarían {published}, se crearían {created}, quedarían en borrador {draft}, se rechazarían {rejected} y {unchanged} no cambian.",
+			"agentBusy": "Ya había una ejecución del agente en curso: no se inició otra."
 		}
 	},
 	"issues": {

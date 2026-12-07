@@ -1,7 +1,7 @@
 {
 	"overview": {
 		"title": "Overview",
-		"description": "State of the public documentation of the three webs: sources imported from Git, divergence of the revisions, translations into English and the snapshot the site serves.",
+		"description": "State of the public documentation of the three webs: sources, agent drafts, translations into English and the snapshot the site serves.",
 		"publication": "Publication",
 		"activeSnapshot": "Active snapshot",
 		"pages": {
@@ -30,15 +30,25 @@
 		"meekoPages": ".meeko pages",
 		"total": "Total",
 		"removed": "Removed",
-		"lastImport": "Last imported change",
-		"noSources": "No sources imported. Press “Import from Git” in",
-		"divergence": "Divergence from Git",
-		"divergenceLead": "Only the Markdown sources of the site have revisions; the .meeko pages of UI and i18n are edited in the repository. Each number opens the sources in that state.",
+		"lastImport": "Last update",
+		"noSources": "There are no sources yet. Press “Refresh changelog and pages” in",
+		"divergence": "State of the sources",
+		"divergenceLead": "The guides and the reference of the site live in the database; only the changelog comes from Git and is compared with it. The .meeko pages of UI and i18n are edited in the repository. Each number opens the sources in that state.",
 		"divergenceCaption": "Markdown sources of each web by divergence state",
 		"attention": "Attention",
 		"stateLink": "{count} sources of {site}: {state}",
 		"notApplicable": "Not applicable",
 		"toReview": "{count} to review",
-		"upToDate": "Up to date"
+		"upToDate": "Up to date",
+		"agentDrafts": "Agent drafts",
+		"agentDraftsValue": {
+			"plural": "count",
+			"forms": {
+				"one": "{count} source with a draft",
+				"other": "{count} sources with a draft"
+			}
+		},
+		"agentDraftsDetail": "Written by the agent and waiting for review.",
+		"agentDraftsNone": "None pending."
 	}
 }

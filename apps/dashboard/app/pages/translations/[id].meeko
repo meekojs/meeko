@@ -16,7 +16,6 @@
 </script>
 
 <script lang="ts">
-	import { downloadText } from '../../utils/download'
 	import { shortHash } from '../../utils/format'
 	import { translationTones } from '../../utils/labels'
 
@@ -32,7 +31,7 @@
 	const format = useFormat()
 
 	const data = detail.ok ? detail.data : null
-	const origin = (value: 'commit' | 'import' | 'working-tree') => t(`translations.origin.${value === 'working-tree' ? 'workingTree' : value}`)
+	const origin = (value: 'base' | 'commit' | 'import' | 'revision' | 'working-tree') => t(`translations.origin.${value === 'working-tree' ? 'workingTree' : value}`)
 	const editable = data?.translation !== null && data?.translation !== undefined && data.translation.removedAt === null
 	const englishPath = data ? '/en' + (data.original.path === '/' ? '' : data.original.path) : ''
 	const lead = data ? t(`labels.translationHelp.${data.status}`) : ''
@@ -42,19 +41,13 @@
 		? [
 				{ label: t('translations.detail.originalFile'), value: data.original.file ?? '—', code: true },
 				{ label: t('translations.columns.file'), value: data.file ?? '—', code: true },
-				{ label: t('translations.detail.originalHash'), value: shortHash(data.original.baseHash), code: true, ...(data.original.baseHash ? { title: data.original.baseHash } : {}) },
+				{ label: t('translations.detail.originalHash'), value: shortHash(data.originalHash), code: true, ...(data.originalHash ? { title: data.originalHash } : {}) },
 				{ label: t('translations.detail.sourceHash'), value: shortHash(data.sourceHash), code: true, ...(data.sourceHash ? { title: data.sourceHash } : {}) },
 				...(data.translatedFrom ? [{ label: t('translations.detail.foundIn'), value: origin(data.translatedFrom) }] : []),
-				{ label: t('translations.detail.shown'), value: data.translationRevisionId ? t('translations.detail.revision', { id: data.translationRevisionId }) : data.translation ? t('translations.detail.git') : t('translations.detail.fallback') },
+				{ label: t('translations.detail.shown'), value: data.translationRevisionId ? t('translations.detail.revision', { id: data.translationRevisionId }) : data.translation ? t(data.translation.origin === 'database' ? 'translations.detail.base' : 'translations.detail.git') : t('translations.detail.fallback') },
 				...(data.translation ? [{ label: t('translations.columns.imported'), value: format.date(data.translation.importedAt) }] : []),
 			]
 		: []
-
-	/** The original as the start of its translation, for the repository (`docs/en/…`): nothing is written here. */
-	function downloadOriginal() {
-		if (!data?.originalMarkdown || !data.file) return
-		downloadText(data.file.split('/').pop() ?? 'translation.md', data.originalMarkdown)
-	}
 </script>
 
 <template>
@@ -115,18 +108,16 @@
 				if:when="data?.status === 'missing'"
 				color="info"
 				bind:title="t('translations.detail.missingTitle')"
-				bind:description="t('translations.detail.missingText', { file: data?.file ?? '' })"
+				bind:description="t('translations.detail.missingText')"
 			>
 				<snippet name="actions">
-					<UIButton
+					<UILink
+						if:when="data?.draft"
 						size="sm"
-						variant="outline"
-						color="neutral"
-						bind:disabled="!data?.originalMarkdown"
-						on:click="downloadOriginal"
+						bind:href="localePath('/translations/' + data?.original.id + '/new')"
 					>
-						{t('translations.detail.download')}
-					</UIButton>
+						{t('translations.create.action')}
+					</UILink>
 				</snippet>
 			</UIAlert>
 

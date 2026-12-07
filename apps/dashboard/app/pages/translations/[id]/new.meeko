@@ -1,0 +1,213 @@
+<script
+	server
+	lang="ts"
+>
+	import { definePage } from '@meekojs/meeko/framework'
+	import * as v from 'valibot'
+
+	import { attempt } from '../../../utils/errors'
+
+	export const route = definePage({ params: v.object({ id: v.pipe(v.string(), v.regex(/^[1-9]\d{0,15}$/)) }), render: 'ssr' })
+
+	const { params } = usePage()
+	// By the id of the original or of its translation, like the comparison.
+	export const detail = await attempt(() => rpc.translations.get({ id: Number(params.id) }))
+	if (!detail.ok && (detail.failure.code === 'TRANSLATION_NOT_FOUND' || detail.failure.code === 'SOURCE_NOT_FOUND')) notFound()
+</script>
+
+<script lang="ts">
+	import type { Failure } from '../../../utils/errors'
+
+	import { encodedBytes, maxMarkdownBytes } from '../../../../shared/schemas/dashboard'
+	import { describeError } from '../../../utils/errors'
+	import { setUnsaved } from '../../../utils/unsaved'
+
+	export interface Props {
+		params: { id: string }
+		search: Record<string, string | string[]>
+	}
+
+	const props = defineProps<Props>()
+
+	const i18n = useI18n()
+	const { t, localePath } = i18n
+	const format = useFormat()
+
+	const data = detail.ok ? detail.data : null
+	const start = data?.draft ?? ''
+	const text = signal(start)
+	const creating = signal(false)
+	const failure = signal<Failure | null>(null)
+
+	const created = signal(false)
+	// The text still being the original is the usual mistake of pressing the button too soon.
+	const changed = computed(() => text.value !== start)
+	const dirty = computed(() => changed.value && !created.value)
+	const bytes = computed(() => encodedBytes(text.value))
+	const tooLarge = computed(() => bytes.value > maxMarkdownBytes)
+	const size = computed(() => t('translations.create.bytes', { size: format.number(Math.round(bytes.value / 1000)), limit: format.number(maxMarkdownBytes / 1000) }))
+	const canCreate = computed(() => changed.value && !tooLarge.value && !creating.value)
+	const backHref = localePath('/translations/' + (data?.original.id ?? untrack(() => props.params.id)))
+
+	// Leaving with an untouched-by-save translation asks first: a reload or a closed tab here, a navigation of the app in the plugin.
+	const leave = (event: BeforeUnloadEvent) => {
+		if (!dirty.value) return
+		event.preventDefault()
+		event.returnValue = ''
+	}
+	effect(() => setUnsaved(dirty.value ? t('translations.create.leave') : null))
+	onMounted(() => window.addEventListener('beforeunload', leave))
+	onCleanup(() => {
+		setUnsaved(null)
+		if (typeof window !== 'undefined') window.removeEventListener('beforeunload', leave)
+	})
+
+	async function create(event: SubmitEvent) {
+		event.preventDefault()
+		if (!data || !canCreate.value) return
+		creating.value = true
+		failure.value = null
+		try {
+			const source = await rpc.translations.create({ id: data.original.id, markdown: text.value })
+			created.value = true
+			setUnsaved(null)
+			// The new source is edited like any other: a full load, as after the login.
+			window.location.assign(localePath('/sources/' + source.id + '/edit'))
+		} catch (error) {
+			failure.value = describeError(error)
+			creating.value = false
+		}
+	}
+</script>
+
+<template>
+	<DashPage
+		bind:title="data ? t('translations.create.title', { title: data.original.title }) : t('translations.create.fallbackTitle', { id: props.params.id })"
+		bind:description="data ? t('translations.create.description') : t('translations.create.fallbackDescription')"
+	>
+		<snippet name="actions">
+			<UILink
+				variant="ghost"
+				color="neutral"
+				bind:href="backHref"
+			>
+				{t('translations.create.cancel')}
+			</UILink>
+		</snippet>
+		<DashFailure
+			if:when="!detail.ok"
+			bind:failure="detail.failure"
+		/>
+		<UIAlert
+			if:when="data && !data.draft"
+			color="info"
+			bind:title="t('translations.create.exists')"
+		>
+			<snippet name="actions">
+				<UILink
+					if:when="data?.translation"
+					size="sm"
+					bind:href="localePath('/sources/' + data?.translation?.id + '/edit')"
+				>
+					{t('translations.create.editExisting')}
+				</UILink>
+			</snippet>
+		</UIAlert>
+		<div
+			if:when="data && data.draft"
+			class="dash-columns"
+		>
+			<section
+				class="dash-tight"
+				aria-labelledby="original-heading"
+			>
+				<div class="dash-row">
+					<h2
+						id="original-heading"
+						class="dash-heading"
+					>
+						{t('translations.detail.originalText')}
+					</h2>
+					<DashLocaleTag
+						locale="es"
+						bind:name="t('locale.es')"
+						bind:short="t('locale.short.es')"
+					/>
+				</div>
+				<UICodeBlock
+					textLang="es"
+					bind:label="t('translations.detail.originalText')"
+					bind:code="data?.originalMarkdown ?? ''"
+				/>
+			</section>
+			<form
+				class="dash-form"
+				bind:aria-busy="creating.value ? 'true' : undefined"
+				on:submit="create"
+			>
+				<div class="dash-row">
+					<h2
+						id="english-heading"
+						class="dash-heading"
+					>
+						{t('translations.detail.translationText')}
+					</h2>
+					<DashLocaleTag
+						locale="en"
+						bind:name="t('locale.en')"
+						bind:short="t('locale.short.en')"
+					/>
+				</div>
+				<UIField
+					id="translation-text"
+					bind:label="t('translations.create.label')"
+					bind:hint="t('translations.create.hint')"
+				>
+					<snippet
+						name="default"
+						params="id, describedBy"
+					>
+						<UITextarea
+							class="dash-code"
+							lang="en"
+							model="text"
+							bind:rows="24"
+							bind:spellcheck="false"
+							bind:id="id"
+							bind:describedBy="describedBy"
+						/>
+					</snippet>
+				</UIField>
+				<p
+					class="dash-meta"
+					role="status"
+					aria-live="polite"
+				>
+					<span if:when="tooLarge.value">{size.value}</span>
+					<span if:when="!tooLarge.value && !changed.value">{t('translations.create.unchanged')}</span>
+					<span if:when="!tooLarge.value && changed.value">{size.value}</span>
+				</p>
+				<DashFailure
+					if:when="failure.value"
+					bind:title="t('translations.create.failed')"
+					bind:failure="failure.value!"
+				/>
+				<div class="dash-actions">
+					<UIButton
+						type="submit"
+						bind:disabled="!canCreate.value"
+					>
+						{creating.value ? t('translations.create.creating') : t('translations.create.submit')}
+					</UIButton>
+					<UILink
+						variant="ghost"
+						color="neutral"
+						bind:href="backHref"
+					>
+						{t('translations.create.cancel')}
+					</UILink>
+				</div>
+			</form>
+		</div>
+	</DashPage>
+</template>

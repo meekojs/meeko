@@ -11,7 +11,8 @@
 		"metrics": "Metrics",
 		"monitoring": "Errors",
 		"health": "Health",
-		"snapshots": "Snapshots"
+		"snapshots": "Snapshots",
+		"agent": "Agent"
 	},
 	"a11y": {
 		"skip": "Skip to content",
@@ -64,7 +65,7 @@
 		"SOURCE_NOT_FOUND": "That source does not exist. An import may have changed its id.",
 		"SNAPSHOT_NOT_FOUND": "That snapshot no longer exists: the snapshot retention deleted it.",
 		"SNAPSHOT_EMPTY": "That snapshot has no pages and cannot be activated.",
-		"JOB_RUNNING": "An import or a publication is running. Wait for it to finish.",
+		"JOB_RUNNING": "A source update or a publication is running. Wait for it to finish.",
 		"JOBS_CLOSED": "The server is shutting down.",
 		"INVALID_ORIGIN": "The server refused the request because of its origin. Open the dashboard from its usual address.",
 		"INVALID_CSRF": "The session changed in another tab. Reload the page and try again.",
@@ -73,6 +74,7 @@
 		"VALIDATION_ERROR": "The data sent is not valid.",
 		"REVISION_NOT_FOUND": "That revision does not exist or does not belong to this source.",
 		"SOURCE_NOT_EDITABLE": "This source cannot be edited from the dashboard.",
+		"SOURCE_IN_DATABASE": "This source belongs to the database: Git does not hold its text, so there is no conflict, merge or export to .md.",
 		"INVALID_REVISION": "Not saved: the Markdown is not valid for this source.",
 		"REVISION_NOT_DRAFT": "Only drafts can change: published and archived revisions are history. Create a new draft from it.",
 		"DRAFT_CHANGED": "Someone saved this draft while you were editing it. Nothing was overwritten: copy your changes, reload and apply them again.",
@@ -94,6 +96,10 @@
 		"TRANSLATION_NOT_FOUND": "That page has no translation to compare: it is not a guide or a written reference page of the site.",
 		"UNKNOWN": "An unexpected error happened. Check the server console.",
 		"INVALID_INPUT": "The data sent is not valid.",
+		"AGENT_NOT_CONFIGURED": "This dashboard does not have the Claude API key (ANTHROPIC_API_KEY in its environment): the agent cannot run.",
+		"AGENT_RUNNING": "A run of the agent is already going. Wait for it to finish.",
+		"AGENT_RUN_NOT_FOUND": "That run of the agent does not exist.",
+		"TRANSLATION_EXISTS": "That page already has a translation: reload the page to edit it.",
 		"ISSUE_NOT_FOUND": "That error no longer exists: its project may have been deleted."
 	},
 	"validation": {
@@ -118,26 +124,44 @@
 		"kind": {
 			"guide": "Guide",
 			"reference": "Reference",
-			"page": ".meeko page"
+			"page": ".meeko page",
+			"skill": "Agent skill"
 		},
 		"state": {
 			"git": "Git",
 			"same": "Same as Git",
 			"edited": "Edited",
 			"conflict": "Conflict",
-			"missing": "Missing in Git"
+			"missing": "Missing in Git",
+			"database": "In the database"
 		},
 		"stateHelp": {
 			"git": "No published revision: the web shows the file in Git.",
 			"same": "The published revision matches Git.",
 			"edited": "The published revision differs from Git, and Git has not changed since it was written.",
 			"conflict": "The published revision differs and Git changed after it was written.",
-			"missing": "The file no longer exists in Git."
+			"missing": "The file no longer exists in Git.",
+			"database": "The database is its only source: it is not compared with Git."
+		},
+		"authorKind": {
+			"agent": "Agent"
+		},
+		"authorKindHelp": {
+			"agent": "Written by an AI agent, not by a person."
+		},
+		"origin": {
+			"database": "Database",
+			"repository": "Repository"
+		},
+		"originHelp": {
+			"database": "Its text lives only in the database: the import from Git does not touch it, and there are no conflicts or merges with Git.",
+			"repository": "Git maintains its text: every import updates its base text."
 		},
 		"job": {
-			"import": "Import from Git",
+			"import": "Changelog and pages update",
 			"publish": "Snapshot publication",
-			"health": "Health check"
+			"health": "Health check",
+			"agent": "Agent run"
 		},
 		"jobStatus": {
 			"running": "Running",
@@ -153,6 +177,25 @@
 			"translated": "The translation starts from the original that Git has now.",
 			"outdated": "The original changed after it was translated: those changes still have to be carried over.",
 			"missing": "No translation: the English web shows the Spanish original with the “not translated” notice."
+		},
+		"runStatus": {
+			"running": "Running",
+			"completed": "Completed",
+			"failed": "Failed"
+		},
+		"action": {
+			"published": "Published",
+			"created": "Created",
+			"draft": "Draft",
+			"rejected": "Rejected",
+			"unchanged": "Unchanged"
+		},
+		"actionHelp": {
+			"published": "The revision passed the checks and was published.",
+			"created": "It is a new page and was created already published.",
+			"draft": "It failed a check: it stays as a draft for a person to review.",
+			"rejected": "Not stored: the page cannot be created or the text is not valid.",
+			"unchanged": "It is the text the site already shows: there is nothing to store."
 		}
 	},
 	"badge": {
@@ -160,7 +203,7 @@
 		"noMarkdown": "No Markdown",
 		"noMarkdownHelp": ".meeko pages do not keep their text in the database: they are edited in the repository.",
 		"importStale": "Import out of date",
-		"importStaleHelp": "Git changed since the last import: import the sources again."
+		"importStaleHelp": "Git changed since this source was last updated: update the changelog and the pages."
 	},
 	"job": {
 		"started": "Started {date}",
@@ -178,14 +221,18 @@
 		"seconds": "{value} s",
 		"minutes": "{minutes} min {seconds} s",
 		"summary": {
-			"import": "{inserted} new, {updated} updated, {unchanged} unchanged, {removed} removed and {restored} restored.",
+			"import": "{inserted} new, {updated} updated, {unchanged} unchanged, {removed} removed, {restored} restored and {skipped} skipped (already owned by the database).",
 			"publish": "Snapshot {id} published and active with {pages} pages: {es} in Spanish and {en} in English ({translated} translated, {outdated} outdated and {missing} not translated).",
 			"publishRevisions": "Snapshot {id} published and active with {pages} pages, {revisions} with published revisions: {es} in Spanish and {en} in English ({translated} translated, {outdated} outdated and {missing} not translated).",
-			"health": "{pending} pending references, {exports} exports without a page and {broken} broken links out of {links} links.",
+			"health": "{pending} pending references, {exports} exports without a page, {reference} problems in the reference pages and {broken} broken links out of {links} links.",
 			"conflict": "Conflict: the active snapshot changed from {from} to {to} while rendering. Nothing was stored; publish again.",
 			"reactivated": "Conflict: snapshot {from} was activated again while rendering. Nothing was stored; publish again.",
 			"none": "none",
-			"failed": "The job failed without a result: check its output."
+			"failed": "The job failed without a result: check its output.",
+			"agent": "Run #{id} finished: {published} published, {created} created, {draft} as drafts, {rejected} rejected and {unchanged} unchanged. No snapshot was published.",
+			"agentPublished": "Run #{id} finished: {published} published, {created} created, {draft} as drafts, {rejected} rejected and {unchanged} unchanged. Snapshot #{snapshot} published.",
+			"agentDry": "Trial #{id} finished without storing anything: {published} would be published, {created} created, {draft} would stay as drafts, {rejected} would be rejected and {unchanged} do not change.",
+			"agentBusy": "A run of the agent was already going: no other was started."
 		}
 	},
 	"issues": {

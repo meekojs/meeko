@@ -81,7 +81,7 @@ export interface DiscoverErrorPageOptions {
  * const errorPage = await discoverErrorPage(process.cwd());
  * // Pase errorPage a createFrameworkHandler, mountClientApp o AppManifest.
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#página-de-error-de-la-aplicación-apperrormeeko
+ * @see https://meekojs.com/docs/framework#página-de-error-de-la-aplicación-apperrormeeko
  */
 export async function discoverErrorPage(projectRoot: string, options: DiscoverErrorPageOptions = {}): Promise<ErrorPageRecord | undefined> {
 	const root = await rootFiles(projectRoot)
@@ -466,7 +466,7 @@ export function extractGroupOptions(file: string, source: string): StaticGroupOp
  * const layouts = await discoverLayouts(process.cwd());
  * console.log(Object.keys(layouts)); // ["admin/panel", "dashboard", "default"]
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#layouts-con-nombre
+ * @see https://meekojs.com/docs/framework#layouts-con-nombre
  */
 export async function discoverLayouts(sourceRoot: string): Promise<Readonly<Record<string, string>>> {
 	const base = resolve(sourceRoot, 'app', 'layouts')
@@ -582,7 +582,7 @@ const groupFile = '+group.ts'
  * const routes = await discoverRoutes(process.cwd());
  * for (const route of routes) console.log(route.id, route.render ?? "ssr", route.layout?.name ?? "(sin layout)");
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#routing-layouts-y-ssr
+ * @see https://meekojs.com/docs/framework#routing-layouts-y-ssr
  */
 export async function discoverRoutes(projectRoot: string, options: DiscoverRoutesOptions = {}): Promise<readonly RouteRecord[]> {
 	const { pagesRoot, appShell, defaultLayout, appError, hasAppShell, hasDefaultLayout, hasAppError } = await rootFiles(projectRoot)

@@ -294,7 +294,7 @@ function satisfies(record: OneTimeTokenRecord | undefined, digest: string, query
  * const grant = await tokens.consume(token, { purpose: "password-reset" });
  * if (!grant) throw new Error("enlace no válido o caducado");
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-accounts.md#tokens-de-un-solo-uso
+ * @see https://meekojs.com/docs/framework-auth-accounts#tokens-de-un-solo-uso
  */
 export class OneTimeTokens {
 	private readonly store: OneTimeTokenStore
@@ -676,7 +676,7 @@ export interface SqlOneTimeTokenRow {
 
 /**
  * Driver SQL de {@link SqlOneTimeTokenStore}: la aplicación escribe las sentencias con su cliente.
- * La guía `docs/framework-auth-accounts.md` trae el esquema y las sentencias de PostgreSQL y
+ * La [guía de cuentas](https://meekojs.com/docs/framework-auth-accounts) trae el esquema y las sentencias de PostgreSQL y
  * SQLite. `consume` debe ser una única sentencia atómica (`DELETE … RETURNING`).
  *
  * @since 1.15.0
@@ -696,7 +696,7 @@ export interface SqlOneTimeTokenRow {
  *   deleteExpired: async (now) => (await db.run("DELETE FROM meeko_one_time_tokens WHERE expires_at <= ?", now)).changes,
  * };
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-accounts.md#almacenamiento
+ * @see https://meekojs.com/docs/framework-auth-accounts#almacenamiento
  */
 export interface SqlOneTimeTokenDriver {
 	/**
@@ -761,7 +761,7 @@ function rowRecord(row: SqlOneTimeTokenRow | undefined, digest: string): OneTime
  * const tokens = new OneTimeTokens({ store, production: true });
  * setInterval(() => void store.deleteExpired().catch(console.error), 60 * 60 * 1000);
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-accounts.md#almacenamiento
+ * @see https://meekojs.com/docs/framework-auth-accounts#almacenamiento
  */
 export class SqlOneTimeTokenStore implements OneTimeTokenStore {
 	/** Siempre `true`. */

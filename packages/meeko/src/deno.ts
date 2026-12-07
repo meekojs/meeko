@@ -114,7 +114,7 @@ const encoder = new TextEncoder()
  * });
  * const server = await serveDeno(app, { host: "0.0.0.0", port: 8000, handleSignals: true });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#deno
+ * @see https://meekojs.com/docs/framework#deno
  */
 export async function serveDeno(app: ServerApp, options: ServeDenoOptions = {}): Promise<DenoServer> {
 	const deno = denoGlobal()

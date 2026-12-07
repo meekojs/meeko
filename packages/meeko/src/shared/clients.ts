@@ -258,7 +258,7 @@ type DeprecatedApiNode<Entries> = [Entries] extends [never] ? unknown : ([NodeOp
  * const user = await api.users({ id: "123" }).get();
  * await api.orgs({ org: "acme" }).users({ id: "123" }).delete();
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#api-y-rpc
+ * @see https://meekojs.com/docs/framework#api-y-rpc
  */
 export type ApiClient<Contract extends Record<string, Record<string, AnyApiOperation>>> = ApiNode<ClientEntries<Contract>, never>
 /**
@@ -273,7 +273,7 @@ export type ApiClient<Contract extends Record<string, Record<string, AnyApiOpera
  * declare const rpc: RpcClient<{ "users.get": RpcOperation<{ id: string }, { name: string }> }>;
  * const user = await rpc.users.get({ id: "123" }, { signal: AbortSignal.timeout(5_000) });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#api-y-rpc
+ * @see https://meekojs.com/docs/framework#api-y-rpc
  */
 export type RpcClient<Contract extends Record<string, RpcOperation>> = Intersection<
 	{
@@ -740,7 +740,7 @@ export async function requestRpc(endpoint: PublicRpcEndpoint, input: unknown, re
  * );
  * const users = await api.users.get();
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#api-y-rpc
+ * @see https://meekojs.com/docs/framework#api-y-rpc
  */
 export function createApiClient<Contract extends Record<string, Record<string, AnyApiOperation>>>(manifest: Pick<PublicServerManifest, 'api'>, options: ClientOptions = {}): ApiClient<Contract> {
 	const tree = apiTree()
@@ -769,7 +769,7 @@ export function createApiClient<Contract extends Record<string, Record<string, A
  * );
  * const user = await rpc.users.get({ id: "123" });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#api-y-rpc
+ * @see https://meekojs.com/docs/framework#api-y-rpc
  */
 export function createRpcClient<Contract extends Record<string, RpcOperation>>(manifest: Pick<PublicServerManifest, 'rpc'>, options: ClientOptions = {}): RpcClient<Contract> {
 	const root: Record<string, unknown> = Object.create(null)

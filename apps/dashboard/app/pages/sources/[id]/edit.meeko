@@ -98,7 +98,7 @@
 		if (!data) return ''
 		if (draftId.value !== null) return t('editor.origin.draft', { id: draftId.value })
 		if (data.start.from === 'revision') return t('editor.origin.revision', { id: data.start.revisionId ?? 0 })
-		return t('editor.origin.git', { hash: shortHash(data.start.baseHash) })
+		return t(data.start.from === 'base' ? 'editor.origin.base' : 'editor.origin.git', { hash: shortHash(data.start.baseHash) })
 	})
 
 	// Saving -----------------------------------------------------------------------------------

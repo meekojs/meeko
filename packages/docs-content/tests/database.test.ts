@@ -12,12 +12,13 @@ import { readGitFile } from '../src/content/repository'
 import { revisionConflict } from '../src/db/conflict'
 import { migrate, packageMigrations } from '../src/db/migrations'
 import { createDatabase } from '../src/db/pool'
-import { archiveRevision, createRevision, exportRevision, getRevision, listRevisions, publishedOverlay, publishRevision, RevisionError, sourceDivergence, updateDraft } from '../src/db/revisions'
+import { archiveRevision, createRevision, exportRevision, getRevision, listRevisions, publishRevision, renderDocuments, RevisionError, sourceDivergence, updateDraft } from '../src/db/revisions'
 import { activateSnapshot, activeSnapshot, activeSnapshotId, listPages, listSnapshots, publishSnapshot, readPage, searchPages, SnapshotConflictError } from '../src/db/snapshots'
 import { getSource, importSources, listSources } from '../src/db/sources'
 import { publishDocumentation } from '../src/publish'
 import { findGitVersion } from '../src/sources/history'
 import { contentHash } from '../src/sources/overlay'
+import { fixtureDocuments, fixtureSources, insertDocuments } from './support/database'
 
 const url = process.env.DATABASE_URL
 const schema = `docs_test_${process.pid}_${randomBytes(4).toString('hex')}`
@@ -45,25 +46,40 @@ describe('documentation database', { skip: url ? false : 'DATABASE_URL is not se
 		const tables = await db.query<{ table_name: string }>('SELECT table_name FROM information_schema.tables WHERE table_schema = $1 ORDER BY table_name', [schema])
 		assert.deepEqual(
 			tables.rows.map((row) => row.table_name),
-			['dashboard_rate_limits', 'dashboard_sessions', 'docs_announcements', 'docs_feedback', 'docs_moderation', 'docs_page_views', 'docs_pages', 'docs_revisions', 'docs_schema_migrations', 'docs_searches', 'docs_snapshots', 'docs_sources', 'monitoring_issue_days', 'monitoring_issues', 'monitoring_projects'],
+			['dashboard_rate_limits', 'dashboard_sessions', 'docs_agent_runs', 'docs_announcements', 'docs_feedback', 'docs_moderation', 'docs_page_views', 'docs_pages', 'docs_revisions', 'docs_schema_migrations', 'docs_searches', 'docs_snapshots', 'docs_sources', 'monitoring_issue_days', 'monitoring_issues', 'monitoring_projects'],
 		)
 	})
 
-	const doctor = readGitFile('docs/doctor.md')
+	// The guide that Git still owns: the changelog of the package, read from the working tree.
+	const changelogFile = 'packages/meeko/CHANGELOG.md'
+	const changelog = readGitFile(changelogFile)
+	const signalFile = 'docs/reference/reactivity/signal.md'
+	const signalPage = fixtureDocuments().get(signalFile)!
 	const entries: SourceEntry[] = [
-		{ site: 'site', path: '/docs/doctor', kind: 'guide', title: 'Doctor', file: 'docs/doctor.md', markdown: doctor },
-		{ site: 'site', path: '/docs/reference/signal', kind: 'reference', title: 'signal', file: 'docs/reference/reactivity/signal.md', markdown: '---\ntitle: signal\n---\nCuerpo\n' },
+		{ site: 'site', path: '/docs/changelog', kind: 'guide', title: 'Cambios', file: changelogFile, markdown: changelog },
+		{ site: 'site', path: '/docs/reference/signal', kind: 'reference', title: 'signal', file: signalFile, markdown: '---\ntitle: signal\n---\nCuerpo\n' },
 		{ site: 'ui', path: '/installation', kind: 'page', title: 'Instalación', file: null, markdown: null },
 	]
 
+	/**
+	 * What the migration leaves in a database: the changelog and the pages with Git, and every other
+	 * document of the site (a valid fixture) owned by the database. A publication reads its documents
+	 * from the database, so it needs all of them. It adds only what is missing, so it can run again.
+	 */
+	const importSite = async () => {
+		await importSources(db, [entries[0]!, { ...entries[1]!, markdown: signalPage }, entries[2]!], ['site', 'ui'])
+		const present = new Set((await listSources(db, { includeRemoved: true })).map((source) => `${source.locale}:${source.path}`))
+		await insertDocuments(db, ...fixtureSources().filter((entry) => !present.has(`${entry.locale ?? 'es'}:${entry.path}`)))
+	}
+
 	test('sources are imported, updated and marked removed without losing rows', async () => {
-		assert.deepEqual(await importSources(db, entries, ['site', 'ui']), { inserted: 3, updated: 0, unchanged: 0, removed: 0, restored: 0 })
-		assert.deepEqual(await importSources(db, entries, ['site', 'ui']), { inserted: 0, updated: 0, unchanged: 3, removed: 0, restored: 0 })
+		assert.deepEqual(await importSources(db, entries, ['site', 'ui']), { inserted: 3, updated: 0, unchanged: 0, removed: 0, restored: 0, skipped: 0 })
+		assert.deepEqual(await importSources(db, entries, ['site', 'ui']), { inserted: 0, updated: 0, unchanged: 3, removed: 0, restored: 0, skipped: 0 })
 		const changed = [{ ...entries[1]!, markdown: '---\ntitle: signal\n---\nOtro cuerpo\n' }, entries[2]!]
-		assert.deepEqual(await importSources(db, changed, ['site', 'ui']), { inserted: 0, updated: 1, unchanged: 1, removed: 1, restored: 0 })
+		assert.deepEqual(await importSources(db, changed, ['site', 'ui']), { inserted: 0, updated: 1, unchanged: 1, removed: 1, restored: 0, skipped: 0 })
 		assert.equal((await listSources(db)).length, 2)
 		assert.equal((await listSources(db, { includeRemoved: true })).length, 3)
-		assert.deepEqual(await importSources(db, entries, ['site', 'ui']), { inserted: 0, updated: 1, unchanged: 2, removed: 0, restored: 1 })
+		assert.deepEqual(await importSources(db, entries, ['site', 'ui']), { inserted: 0, updated: 1, unchanged: 2, removed: 0, restored: 1, skipped: 0 })
 		const page = await getSource(db, { site: 'ui', path: '/installation' })
 		assert.equal(page?.markdown, null)
 		await assert.rejects(importSources(db, [{ ...entries[2]!, markdown: 'x' }], ['ui']), /a page has no Markdown/)
@@ -71,7 +87,7 @@ describe('documentation database', { skip: url ? false : 'DATABASE_URL is not se
 	})
 
 	test('revisions: drafts, one published per source, archive and export', async () => {
-		const guide = (await getSource(db, { site: 'site', path: '/docs/doctor' }))!
+		const guide = (await getSource(db, { site: 'site', path: '/docs/changelog' }))!
 		const page = (await getSource(db, { site: 'ui', path: '/installation' }))!
 		await assert.rejects(createRevision(db, { sourceId: page.id, markdown: '# x', author: 'ana' }), /\.meeko page/)
 		await assert.rejects(createRevision(db, { sourceId: guide.id, markdown: '  ', author: 'ana' }), /cannot be empty/)
@@ -99,8 +115,8 @@ describe('documentation database', { skip: url ? false : 'DATABASE_URL is not se
 		await assert.rejects(db.query("UPDATE docs_revisions SET status = 'draft', published_at = NULL WHERE id = $1", [first.id]), /docs_revisions_archived_at/, 'only an archived revision has an archiving date')
 		assert.ok((await getRevision(db, first.id))?.archivedAt instanceof Date, 'publishing the second archived the first with its date')
 
-		assert.deepEqual([...(await publishedOverlay(db)).entries()], [['docs/doctor.md', '# Doctor editado\n\nSegunda versión.\n']])
-		assert.deepEqual(await exportRevision(db, first.id), { file: 'docs/doctor.md', markdown: '# Doctor editado\n\nPrimera versión.\n', revisionId: first.id })
+		assert.deepEqual((await renderDocuments(db)).revisions, ['packages/meeko/CHANGELOG.md'])
+		assert.deepEqual(await exportRevision(db, first.id), { file: 'packages/meeko/CHANGELOG.md', markdown: '# Doctor editado\n\nPrimera versión.\n', revisionId: first.id })
 
 		const divergence = await sourceDivergence(db, guide.id)
 		assert.equal(divergence.state, 'edited')
@@ -109,10 +125,39 @@ describe('documentation database', { skip: url ? false : 'DATABASE_URL is not se
 		assert.match(divergence.diff, /^\+Segunda versión\.$/m)
 	})
 
+	test('a revision is written by a human unless the caller says it is an agent', async () => {
+		const guide = (await getSource(db, { site: 'site', path: '/docs/changelog' }))!
+		const human = await createRevision(db, { sourceId: guide.id, markdown: '# Doctor\n\nPersona.\n', author: 'ana' })
+		const agent = await createRevision(db, { sourceId: guide.id, markdown: '# Doctor\n\nAgente.\n', author: 'docs-agent', authorKind: 'agent' })
+		try {
+			assert.deepEqual([human.authorKind, agent.authorKind], ['human', 'agent'])
+			assert.equal((await getRevision(db, agent.id))?.authorKind, 'agent')
+			assert.equal((await listRevisions(db, guide.id, { status: 'draft' })).find((revision) => revision.id === agent.id)?.authorKind, 'agent')
+			assert.equal((await updateDraft(db, agent.id, { markdown: '# Doctor\n\nAgente de nuevo.\n', author: 'docs-agent', authorKind: 'agent' })).authorKind, 'agent')
+			assert.equal((await updateDraft(db, agent.id, { markdown: '# Doctor\n\nRevisado.\n', author: 'ana' })).authorKind, 'human', 'a person who saves an agent draft takes it over')
+		} finally {
+			await db.query('DELETE FROM docs_revisions WHERE id = ANY($1::bigint[])', [[human.id, agent.id]])
+		}
+	})
+
+	test('the render documents are the published revision of each source, or its base text', async () => {
+		const { documents, revisions } = await renderDocuments(db)
+		assert.deepEqual(revisions, ['packages/meeko/CHANGELOG.md'])
+		assert.equal(documents.get('packages/meeko/CHANGELOG.md'), '# Doctor editado\n\nSegunda versión.\n', 'the published revision replaces the base')
+		assert.equal(documents.get('docs/reference/reactivity/signal.md'), '---\ntitle: signal\n---\nCuerpo\n', 'a source without one has its base text')
+		assert.equal(documents.size, 2, 'a .meeko page has no document')
+	})
+
+	test('a publication fails for a document that the database lacks instead of reading it from the working tree', async () => {
+		await assert.rejects(publishDocumentation(db, { publishedBy: 'test' }), /docs\/[\w./-]+\.md is not in the documentation database/)
+		assert.deepEqual(await listSnapshots(db), [], 'nothing was stored')
+	})
+
 	test('a published revision reaches the rendered snapshot', async () => {
+		await importSite()
 		const result = await publishDocumentation(db, { publishedBy: 'test' })
-		assert.deepEqual(result.revisions, ['docs/doctor.md'])
-		const page = await readPage<{ doc: { title: string; html: string } }>('/docs/doctor', db)
+		assert.deepEqual(result.revisions, ['packages/meeko/CHANGELOG.md'])
+		const page = await readPage<{ doc: { title: string; html: string } }>('/docs/changelog', db)
 		assert.equal(page?.doc.title, 'Doctor editado')
 		assert.match(page!.doc.html, /Segunda versión/)
 		const llms = await readPage<{ text: string }>('/llms-full.txt', db)
@@ -123,30 +168,30 @@ describe('documentation database', { skip: url ? false : 'DATABASE_URL is not se
 		assert.equal(result.locales.es.pages, result.locales.en.pages, 'English has every page, translated or as a fallback')
 
 		// Archiving the published revision brings Git back in the next snapshot.
-		const guide = (await getSource(db, { site: 'site', path: '/docs/doctor' }))!
+		const guide = (await getSource(db, { site: 'site', path: '/docs/changelog' }))!
 		await archiveRevision(db, guide.publishedRevisionId!)
-		assert.equal((await publishedOverlay(db)).size, 0)
+		assert.deepEqual((await renderDocuments(db)).revisions, [])
 		assert.equal((await sourceDivergence(db, guide.id)).state, 'git')
 	})
 
 	test('a reference revision the render rejects is not published and the published one stays', async () => {
 		const source = (await getSource(db, { site: 'site', path: '/docs/reference/signal' }))!
-		const valid = await createRevision(db, { sourceId: source.id, markdown: readGitFile(source.file!), author: 'ana' })
+		const valid = await createRevision(db, { sourceId: source.id, markdown: signalPage, author: 'ana' })
 		await publishRevision(db, valid.id)
 		const incomplete = await createRevision(db, { sourceId: source.id, markdown: '---\ntitle: signal\n---\nCuerpo\n', author: 'luis' })
 		assert.equal(incomplete.status, 'draft', 'a draft may still lack fields')
 		await assert.rejects(publishRevision(db, incomplete.id), new RegExp(`Revision ${incomplete.id} cannot be published: .*needs since`))
-		const unknownKey = await createRevision(db, { sourceId: source.id, markdown: readGitFile(source.file!).replace(/^---\n/, '---\nauthor: luis\n'), author: 'luis' })
+		const unknownKey = await createRevision(db, { sourceId: source.id, markdown: signalPage.replace(/^---\n/, '---\nauthor: luis\n'), author: 'luis' })
 		await assert.rejects(publishRevision(db, unknownKey.id), /unknown frontmatter keys: author/)
 		assert.equal((await getRevision(db, incomplete.id))?.status, 'draft')
 		assert.equal((await getRevision(db, valid.id))?.status, 'published')
 		assert.equal((await getSource(db, source.id))?.publishedRevisionId, valid.id)
-		assert.deepEqual([...(await publishedOverlay(db)).keys()], [source.file])
+		assert.deepEqual((await renderDocuments(db)).revisions, [source.file])
 		await archiveRevision(db, valid.id)
 	})
 
 	test('drafts are saved again in place, with typed errors for what is refused', async () => {
-		const guide = (await getSource(db, { site: 'site', path: '/docs/doctor' }))!
+		const guide = (await getSource(db, { site: 'site', path: '/docs/changelog' }))!
 		const draft = await createRevision(db, { sourceId: guide.id, markdown: '# Doctor\n\nBorrador uno.\n', author: 'ana', note: 'primera' })
 		const saved = await updateDraft(db, draft.id, { markdown: '# Doctor\r\n\r\nBorrador dos.\r\n', author: 'luis', expectedHash: contentHash(draft.markdown) })
 		assert.deepEqual([saved.id, saved.markdown, saved.author, saved.note, saved.baseHash, saved.status], [draft.id, '# Doctor\n\nBorrador dos.\n', 'luis', 'primera', draft.baseHash, 'draft'])
@@ -176,13 +221,13 @@ describe('documentation database', { skip: url ? false : 'DATABASE_URL is not se
 	})
 
 	test('a revision written from an older Git shows the three sides and merges only when trivial', async () => {
-		const file = 'docs/testing.md'
+		const file = 'packages/meeko/README.md'
 		const git = readGitFile(file)
 		const lines = git.replace(/\n$/, '').split('\n')
 		// The import is an older Git: its first heading differs from the working tree.
 		const older = [`${lines[0]} (antes)`, ...lines.slice(1)].join('\n') + '\n'
-		await importSources(db, [...entries, { site: 'site', path: '/docs/testing', kind: 'guide', title: 'Pruebas', file, markdown: older }], ['site', 'ui'])
-		const source = (await getSource(db, { site: 'site', path: '/docs/testing' }))!
+		await importSources(db, [...entries, { site: 'site', path: '/docs/readme-conflict', kind: 'guide', title: 'Lee-me', file, markdown: older }], ['site', 'ui'])
+		const source = (await getSource(db, { site: 'site', path: '/docs/readme-conflict' }))!
 		const ending = `${older}\nLínea añadida por la revisión.\n`
 		const clean = await createRevision(db, { sourceId: source.id, markdown: ending, author: 'ana' })
 		const conflict = await revisionConflict(db, clean.id)
@@ -220,12 +265,12 @@ describe('documentation database', { skip: url ? false : 'DATABASE_URL is not se
 	})
 
 	test('findGitVersion finds a committed version of a file by its hash', () => {
-		const head = spawnSync('git', ['--no-optional-locks', 'show', 'HEAD:docs/doctor.md'], { encoding: 'utf8', windowsHide: true })
+		const head = spawnSync('git', ['--no-optional-locks', 'show', 'HEAD:packages/meeko/CHANGELOG.md'], { encoding: 'utf8', windowsHide: true })
 		if (head.status !== 0) return
-		const found = findGitVersion('docs/doctor.md', contentHash(head.stdout))
+		const found = findGitVersion('packages/meeko/CHANGELOG.md', contentHash(head.stdout))
 		assert.match(found?.commit ?? '', /^[0-9a-f]{40}$/)
 		assert.equal(found?.text, head.stdout.replace(/\r\n?/g, '\n'))
-		assert.equal(findGitVersion('docs/doctor.md', contentHash('nunca existió\n')), null)
+		assert.equal(findGitVersion('packages/meeko/CHANGELOG.md', contentHash('nunca existió\n')), null)
 		assert.throws(() => findGitVersion('../fuera.md', contentHash('x')), /cannot leave the repository/)
 	})
 
@@ -301,6 +346,7 @@ describe('documentation database', { skip: url ? false : 'DATABASE_URL is not se
 				return typeof value === 'function' ? (value as (...args: unknown[]) => unknown).bind(target) : value
 			},
 		})
+		await importSite()
 		const before = (await listSnapshots(db)).map((snapshot) => snapshot.id)
 		const publishing = publishDocumentation(held, { publishedBy: 'test' })
 		await waiting
@@ -354,6 +400,7 @@ describe('documentation database', { skip: url ? false : 'DATABASE_URL is not se
 		// The active snapshot goes to an older one and back while the publication renders.
 		const start = (await activeSnapshotId(db))!
 		const other = (await listSnapshots(db)).find((snapshot) => !snapshot.active)!.id
+		await importSite()
 		const before = (await listSnapshots(db)).map((snapshot) => snapshot.id)
 		const first = held(db)
 		const publishing = publishDocumentation(first.proxy, { publishedBy: 'test' })
@@ -384,8 +431,8 @@ describe('documentation database', { skip: url ? false : 'DATABASE_URL is not se
 	})
 
 	test('the metric and moderation tables enforce their rules', async () => {
-		await db.query("INSERT INTO docs_moderation (site, path, action, author) VALUES ('site', '/docs/doctor', 'hide', 'ana')")
-		await assert.rejects(db.query("INSERT INTO docs_moderation (site, path, action, author) VALUES ('site', '/docs/doctor', 'feature', 'ana')"), /docs_moderation_site_locale_path/)
+		await db.query("INSERT INTO docs_moderation (site, path, action, author) VALUES ('site', '/docs/changelog', 'hide', 'ana')")
+		await assert.rejects(db.query("INSERT INTO docs_moderation (site, path, action, author) VALUES ('site', '/docs/changelog', 'feature', 'ana')"), /docs_moderation_site_locale_path/)
 		await assert.rejects(db.query("INSERT INTO docs_announcements (site, message, tone, author) VALUES ('ui', 'Aviso', 'loud', 'ana')"), /check constraint/)
 		await assert.rejects(db.query("INSERT INTO docs_announcements (site, message, author, starts_at, ends_at) VALUES ('ui', 'Aviso', 'ana', now(), now() - interval '1 day')"), /docs_announcements_window/)
 		await db.query("INSERT INTO docs_feedback (site, path, helpful, comment) VALUES ('i18n', '/plurals', true, NULL)")

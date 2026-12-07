@@ -18,7 +18,7 @@ import { encodeBase64Url } from './base64url'
  *   "base-uri": ["'none'"],
  * };
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#csp-con-hashes
+ * @see https://meekojs.com/docs/framework#csp-con-hashes
  */
 export type ContentSecurityPolicy = Readonly<Record<string, readonly string[]>>
 
@@ -62,7 +62,7 @@ const hashSource = /^'sha(?:256|384|512)-[A-Za-z0-9+/]+={0,2}'$/
  * );
  * // "default-src 'self'; object-src 'none'; script-src 'self' 'sha256-B2yP…'"
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#csp-con-hashes
+ * @see https://meekojs.com/docs/framework#csp-con-hashes
  */
 export function contentSecurityPolicy(policy: ContentSecurityPolicy, scriptHashes: readonly string[] = [], styleHashes: readonly string[] = []): string {
 	if (!policy || typeof policy !== 'object' || Array.isArray(policy)) throw new TypeError('contentSecurityPolicy: the policy must be an object of directives')

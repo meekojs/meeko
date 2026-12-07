@@ -16,6 +16,7 @@
 		{ href: '/errors', key: 'monitoring' },
 		{ href: '/health', key: 'health' },
 		{ href: '/snapshots', key: 'snapshots' },
+		{ href: '/agent', key: 'agent' },
 	] as const
 
 	// Under /en the route is /en/sources: the active section compares the path without the prefix.

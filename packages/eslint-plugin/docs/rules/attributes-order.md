@@ -98,4 +98,4 @@ Con `alphabetical: true`, dos `bind:` pueden cambiar de orden, y cada uno escrib
 
 La regla no comprueba la validez de las directivas ni los tipos de sus expresiones. Usa `meeko check` para esos diagnósticos. Puede combinarse con `meeko/prefer-static-bindings`: al convertir un literal en atributo estático, el atributo pasa de `bindings` a `attributes` y las correcciones convergen.
 
-La prioridad de claves de `bind` se describe en [la referencia de bindings](../../../../docs/reference/syntax/bind.md) y [la API](../../../../docs/api.md#atributos-en-bloque-con-bind).
+La prioridad de claves de `bind` se describe en [la referencia de bindings](https://meekojs.com/docs/reference/bind) y [la API](https://meekojs.com/docs/api#atributos-en-bloque-con-bind).

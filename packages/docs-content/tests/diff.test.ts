@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { diffLines, divergence, mergeThreeWay, unifiedDiff } from '../src/diff'
+import { databaseDivergence, diffLines, divergence, mergeThreeWay, unifiedDiff } from '../src/diff'
 import { contentHash } from '../src/sources/overlay'
 
 test('diffLines keeps common lines and marks the changed ones', () => {
@@ -44,6 +44,19 @@ test('divergence tells Git, edits, conflicts and missing files apart', () => {
 	const conflict = divergence({ git, importedHash: hash, published: { markdown: 'otro', baseHash: contentHash('base anterior') } })
 	assert.equal(conflict.state, 'conflict')
 	assert.equal(divergence({ git: null, importedHash: hash, published: { markdown: 'x', baseHash: hash } }).state, 'missing')
+})
+
+test('databaseDivergence compares the published revision with the base text and never reports Git states', () => {
+	const none = { state: 'database', importStale: false, added: 0, removed: 0, diff: '' }
+	const base = '# Guía\n\nTexto base.\n'
+	assert.deepEqual(databaseDivergence({ base, published: null }), none)
+	assert.deepEqual(databaseDivergence({ base, published: base }), none)
+	assert.deepEqual(databaseDivergence({ base: null, published: 'x' }), none)
+
+	const edited = databaseDivergence({ base, published: '# Guía\n\nTexto editado.\n', file: 'docs/guia.md' })
+	assert.deepEqual([edited.state, edited.added, edited.removed, edited.importStale], ['database', 1, 1, false])
+	assert.match(edited.diff, /^--- base\/docs\/guia\.md\n\+\+\+ revision\/docs\/guia\.md\n/)
+	assert.match(edited.diff, /^-Texto base\.$/m)
 })
 
 test('mergeThreeWay joins changes to different lines and refuses overlapping ones', () => {

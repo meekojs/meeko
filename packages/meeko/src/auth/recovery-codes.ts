@@ -81,7 +81,7 @@ async function digestOf(normalized: string): Promise<string> {
  * const { codes, digests } = await generateRecoveryCodes();
  * // codes: se muestran una vez; digests: se guardan con la cuenta.
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-accounts.md#códigos-de-recuperación
+ * @see https://meekojs.com/docs/framework-auth-accounts#códigos-de-recuperación
  */
 export async function generateRecoveryCodes(options: RecoveryCodeOptions = {}): Promise<RecoveryCodeSet> {
 	const count = options.count ?? 10
@@ -122,7 +122,7 @@ export async function generateRecoveryCodes(options: RecoveryCodeOptions = {}): 
  * if (index === undefined) throw new Error("código no válido");
  * const remaining = account.recoveryCodes.filter((_, position) => position !== index);
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-accounts.md#códigos-de-recuperación
+ * @see https://meekojs.com/docs/framework-auth-accounts#códigos-de-recuperación
  */
 export async function verifyRecoveryCode(code: string, digests: readonly string[]): Promise<number | undefined> {
 	if (!Array.isArray(digests) || digests.length > maxDigests) throw new RangeError(`Recovery code digests must be an array of at most ${maxDigests} strings`)

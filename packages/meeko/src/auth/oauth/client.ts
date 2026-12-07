@@ -453,7 +453,7 @@ function checkedProfile(input: OAuthProfileInput, issuer: string): OAuthProfile 
  *   },
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-oauth.md
+ * @see https://meekojs.com/docs/framework-auth-oauth
  */
 export function createOAuthClient(options: OAuthClientOptions): OAuthClient {
 	if (typeof options !== 'object' || options === null || typeof options.providers !== 'object' || options.providers === null) throw new TypeError('createOAuthClient(): providers are required')

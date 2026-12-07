@@ -1,0 +1,168 @@
+// The documentation agent as the dashboard shows it, against PostgreSQL in a temporary schema that the
+// test drops: the history and the detail of a run, the sources that hold its drafts, and what starting
+// a run needs (the key of the Claude API and no other run going). The agent itself never runs here.
+// Skipped without DATABASE_URL (apps/dashboard/.env is loaded).
+import { createRevision, finishAgentRun, getSource, staleRunMinutes, startAgentRun } from 'meeko-docs-content/db'
+import assert from 'node:assert/strict'
+import { after, before, describe, test } from 'node:test'
+import * as v from 'valibot'
+
+import type { IsolatedDatabase } from './support/database'
+
+import { agentDraftSourceIds, assertAgentCanStart, hasAgentKey, readAgentRun, readAgentRuns } from '../server/dashboard/agent'
+import { readOverview, readSources } from '../server/dashboard/reads'
+import { saveDraft } from '../server/dashboard/revisions'
+import { createDashboard } from '../server/dashboard/services'
+import startJob from '../server/rpc/jobs/start'
+import { agentListSchema, agentRunDetailSchema } from '../shared/schemas/dashboard'
+import { createIsolatedDatabase, guide, insertDocuments, skipWithoutDatabase } from './support/database'
+
+const code = (expected: string, status: number) => (error: Error & { code?: string; status?: number }) => error.code === expected && error.status === status
+const usage = { inputTokens: 1200, outputTokens: 340, cacheReadTokens: 10, cacheWriteTokens: 20, requests: 3 }
+const secret = 'sk-ant-test-secret-value'
+
+describe('the documentation agent in the dashboard', { skip: skipWithoutDatabase }, () => {
+	let isolated: IsolatedDatabase
+	let db: IsolatedDatabase['db']
+	const doctor = guide('docs/doctor.md', '# Doctor\n\nTexto del doctor.\n')
+	const testing = guide('docs/testing.md', '# Pruebas\n\nTexto.\n')
+	const ids = { doctor: 0, testing: 0 }
+	const runs = { completed: 0, failed: 0 }
+
+	before(async () => {
+		isolated = await createIsolatedDatabase('dash_agent')
+		db = isolated.db
+		await insertDocuments(db, doctor, testing)
+		ids.doctor = (await getSource(db, { site: 'site', path: doctor.path }))!.id
+		ids.testing = (await getSource(db, { site: 'site', path: testing.path }))!.id
+		const completed = await startAgentRun(db, { trigger: 'dashboard', model: 'claude-test' })
+		await finishAgentRun(db, completed.id, {
+			status: 'completed',
+			summary: 'Two pages updated',
+			usage,
+			snapshotId: 7,
+			report: {
+				changedFacts: 3,
+				suggestions: ['Document the new option', ''],
+				outcomes: [
+					{ file: 'docs/doctor.md', action: 'published', problems: [], note: 'Updated', revisionId: 11, sourceId: ids.doctor },
+					{ file: 'docs/testing.md', action: 'draft', problems: ['needs a person'], note: 'Left as a draft', revisionId: 12, sourceId: ids.testing },
+					{ file: 'docs/api.md', action: 'rejected', problems: ['broken link'], note: '' },
+					// Not an action of the gate: a report that does not have the shape is not shown.
+					{ file: 'docs/x.md', action: 'bogus', problems: [], note: '' } as never,
+				],
+			},
+		})
+		runs.completed = completed.id
+		const failed = await startAgentRun(db, { trigger: 'release', model: 'claude-test' })
+		await finishAgentRun(db, failed.id, { status: 'failed', error: 'The API answered 529' })
+		runs.failed = failed.id
+	})
+
+	after(() => isolated?.drop())
+
+	test('the history lists the runs newest first with what the gate did', async () => {
+		const running = await startAgentRun(db, { trigger: 'manual', model: 'claude-test' })
+		try {
+			const list = v.parse(agentListSchema, await readAgentRuns(db, true))
+			assert.equal(list.configured, true)
+			assert.deepEqual(
+				list.runs.map((run) => [run.id, run.trigger, run.status]),
+				[
+					[running.id, 'manual', 'running'],
+					[runs.failed, 'release', 'failed'],
+					[runs.completed, 'dashboard', 'completed'],
+				],
+			)
+			const completed = list.runs.find((run) => run.id === runs.completed)!
+			assert.deepEqual([completed.summary, completed.usage, completed.snapshotId, completed.counts], ['Two pages updated', usage, 7, { published: 1, created: 0, draft: 1, rejected: 1, unchanged: 0 }])
+			assert.equal(list.runs.find((run) => run.id === runs.failed)?.error, 'The API answered 529')
+			assert.equal((await readAgentRuns(db, false)).configured, false)
+
+			// A run that never ended is shown as failed once the package would take it for dead.
+			const later = Date.now() + (staleRunMinutes + 1) * 60_000
+			const abandoned = (await readAgentRuns(db, true, later)).runs.find((run) => run.id === running.id)!
+			assert.deepEqual([abandoned.status, abandoned.error], ['failed', 'abandoned: the run did not finish in time'])
+		} finally {
+			await finishAgentRun(db, running.id, { status: 'failed', error: 'test' })
+		}
+	})
+
+	test('the detail of a run has its outcomes in order, its suggestions and what it ignores of a malformed report', async () => {
+		const detail = v.parse(agentRunDetailSchema, await readAgentRun(db, runs.completed))
+		assert.deepEqual(
+			detail.outcomes.map((outcome) => [outcome.file, outcome.action, outcome.problems, outcome.revisionId, outcome.sourceId]),
+			[
+				['docs/doctor.md', 'published', [], 11, ids.doctor],
+				['docs/testing.md', 'draft', ['needs a person'], 12, ids.testing],
+				['docs/api.md', 'rejected', ['broken link'], null, null],
+			],
+		)
+		assert.deepEqual([detail.suggestions, detail.changedFacts, detail.counts.rejected], [['Document the new option'], 3, 1])
+		const failed = await readAgentRun(db, runs.failed)
+		assert.deepEqual([failed.outcomes, failed.suggestions, failed.changedFacts], [[], [], null])
+		await assert.rejects(readAgentRun(db, 999_999), code('AGENT_RUN_NOT_FOUND', 404))
+	})
+
+	test('a draft of the agent is listed and counted until a person takes it over', async () => {
+		assert.equal((await agentDraftSourceIds(db)).size, 0)
+		const draft = await createRevision(db, { sourceId: ids.doctor, markdown: `${doctor.markdown}\nPropuesta del agente.\n`, author: 'docs-agent', authorKind: 'agent' })
+		// A draft of a person is not the agent's.
+		await createRevision(db, { sourceId: ids.testing, markdown: `${testing.markdown}\nBorrador de una persona.\n`, author: 'Ana' })
+		assert.deepEqual([...(await agentDraftSourceIds(db))], [ids.doctor])
+		const rows = await readSources(db, { site: 'site' })
+		assert.deepEqual(
+			rows.map((row) => [row.id, row.agentDraft]),
+			[
+				[ids.doctor, true],
+				[ids.testing, false],
+			],
+		)
+		assert.equal((await readOverview(db, { content: null, health: null, agent: null })).agentDrafts, 1)
+
+		await saveDraft(db, { sourceId: ids.doctor, revisionId: draft.id, markdown: `${doctor.markdown}\nRevisada por Ana.\n`, author: 'Ana' })
+		assert.equal((await agentDraftSourceIds(db)).size, 0, 'saving the draft takes it over')
+		assert.equal((await readOverview(db, { content: null, health: null, agent: null })).agentDrafts, 0)
+	})
+
+	test('a run is refused without the key and while another is going, before any process is spawned', async () => {
+		await assert.rejects(assertAgentCanStart(db, false), code('AGENT_NOT_CONFIGURED', 503))
+		await assertAgentCanStart(db, true)
+		const running = await startAgentRun(db, { trigger: 'manual', model: 'claude-test' })
+		try {
+			await assert.rejects(assertAgentCanStart(db, true), code('AGENT_RUNNING', 409))
+		} finally {
+			await finishAgentRun(db, running.id, { status: 'failed', error: 'test' })
+		}
+	})
+
+	test('starting the agent from the screen needs the key; the other jobs do not', async () => {
+		const started: unknown[] = []
+		const call = (configured: boolean, input: Parameters<typeof startJob.handler>[0]['input']) =>
+			startJob.handler({
+				input,
+				context: { services: { dashboard: { agentConfigured: configured, database: () => db, jobs: { start: (job: unknown) => started.push(job) } } }, session: { current: { data: { user: 'ana' } } } },
+			} as unknown as Parameters<typeof startJob.handler>[0])
+		await assert.rejects(call(false, { kind: 'agent', dryRun: true }), code('AGENT_NOT_CONFIGURED', 503))
+		assert.deepEqual(started, [], 'nothing was spawned')
+		await call(true, { kind: 'agent', dryRun: true })
+		await call(false, { kind: 'import' })
+		assert.deepEqual(started, [{ kind: 'agent', dryRun: true }, { kind: 'import' }])
+	})
+})
+
+describe('the key of the agent', () => {
+	test('the dashboard knows only whether the key is set, and a blank one is not', () => {
+		for (const [value, expected] of [
+			[undefined, false],
+			['', false],
+			['   ', false],
+			[secret, true],
+		] as const)
+			assert.equal(hasAgentKey({ ANTHROPIC_API_KEY: value }), expected, String(value))
+		assert.equal(createDashboard({ ANTHROPIC_API_KEY: '' }).agentConfigured, false)
+		const configured = createDashboard({ ANTHROPIC_API_KEY: secret })
+		assert.equal(configured.agentConfigured, true)
+		return Promise.all([configured.close()])
+	})
+})

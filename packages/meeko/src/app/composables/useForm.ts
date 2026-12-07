@@ -109,7 +109,7 @@ type NestedLevels<Levels extends number, Sub extends string> = Sub extends `${st
  *   <p if:when="props.form.errors.value.name">{props.form.errors.value.name}</p>
  * </template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#formularios-useform
+ * @see https://meekojs.com/docs/framework#formularios-useform
  */
 export interface Form<Values, Result> {
 	/** Una señal escribible por campo, con el valor de `initial`; se usa con `model` y `model:value`. */
@@ -341,7 +341,7 @@ export type FormSubmission<Result> =
  * ```html
  * <AppField bind:field="form.field('email')" label="Correo" type="email" />
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#componentes-de-campo-formfield
+ * @see https://meekojs.com/docs/framework#componentes-de-campo-formfield
  */
 export interface FormField<Value> {
 	/** Ruta del campo en el formulario (`"email"`, `"address.city"`), para el atributo `name` del control. */
@@ -695,7 +695,7 @@ type DefaultSubmitGuard<A> = ReturnsResponse<A> extends true ? { readonly submit
  *   </form>
  * </template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#formularios-useform
+ * @see https://meekojs.com/docs/framework#formularios-useform
  */
 export function useForm<S extends FormSchema<object, unknown>, Result = unknown>(
 	options: FormOptions<Complete<SchemaInput<S>>, SchemaOutput<S>, Result> & {

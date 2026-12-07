@@ -5,6 +5,7 @@ import { exportsHref, referenceHref } from './api-groups'
 import { messages } from './messages'
 import { taxonomy } from './reference-taxonomy'
 import { currentLocale } from './repository'
+import { withUIApiReference } from './ui-props'
 
 /** A page of the site and the Markdown file of the repository it renders. */
 export interface CatalogEntry {
@@ -66,7 +67,7 @@ export const catalog: readonly CatalogEntry[] = [
 	{ slug: 'framework-deployment', href: '/docs/framework-deployment', source: 'docs/framework-deployment.md', label: 'Construir y desplegar', section: 'Guías prácticas' },
 	{ slug: 'performance', href: '/docs/performance', source: 'docs/performance.md', label: 'Medir tu aplicación', section: 'Guías prácticas' },
 	{ slug: 'ui', href: '/docs/ui', source: 'docs/ui.md', label: 'Meeko UI', section: 'Ecosistema' },
-	{ slug: 'ui-api', href: '/docs/ui-api', source: 'docs/ui-api.md', label: 'Componentes de Meeko UI', section: 'Ecosistema' },
+	{ slug: 'ui-api', href: '/docs/ui-api', source: 'docs/ui-api.md', label: 'Componentes de Meeko UI', section: 'Ecosistema', transform: withUIApiReference },
 	{ slug: 'i18n', href: '/docs/i18n', source: 'docs/i18n.md', label: 'Internacionalización', section: 'Ecosistema' },
 	{ slug: 'doctor', href: '/docs/doctor', source: 'docs/doctor.md', label: 'Doctor', section: 'Herramientas' },
 	{ slug: 'editors', href: '/docs/editors', source: 'docs/editors.md', label: 'Editores', section: 'Herramientas' },

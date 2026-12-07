@@ -86,7 +86,7 @@ function publicPath(pathname: string): string {
  * const document = await generateOpenApi({ ...options, manifest: await discoverServerManifest(process.cwd()) });
  * await writeFile("openapi.json", JSON.stringify(document, null, 2));
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#build-despliegue-y-verificación
+ * @see https://meekojs.com/docs/framework#build-despliegue-y-verificación
  */
 export async function generateOpenApi(options: OpenApiOptions): Promise<Record<string, unknown>> {
 	if (typeof options.load !== 'function') throw new TypeError('OpenAPI generation requires a module loader')

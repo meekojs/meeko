@@ -4,21 +4,22 @@ import type { Queryable, SnapshotSummary, SourceRecord } from 'meeko-docs-conten
 import type { SourceStatus } from 'meeko-docs-content/status'
 
 import { ApiError } from '@meekojs/meeko/server'
-import { gitFileExists, readGitFile } from 'meeko-docs-content/content/repository'
 import { countTranslations, getSource, listRevisions, listTranslations, sourceDivergence } from 'meeko-docs-content/db'
 import { listSnapshots } from 'meeko-docs-content/snapshots'
 import { listSourceStatuses } from 'meeko-docs-content/status'
 
 import type { DocsLocale, DocsSite, Jobs, Overview, SiteSummary, SnapshotRow, SourceDetail, SourceKind, SourceRow } from '../../shared/schemas/dashboard'
 
-import { activeSince, revisionRow, textHash } from './revisions'
+import { agentDraftSourceIds } from './agent'
+import { activeSince, gitHashOf, revisionRow } from './revisions'
 
 /** The webs in the order of the dashboard. */
 export const sites: readonly DocsSite[] = ['site', 'ui', 'i18n']
 
 const iso = (date: Date | null): string | null => (date ? date.toISOString() : null)
 
-export function sourceRow(source: SourceStatus): SourceRow {
+/** A source as the pages list it; `agentDrafts` holds the ids of the sources with a draft of the agent ({@link agentDraftSourceIds}). */
+export function sourceRow(source: SourceStatus, agentDrafts: ReadonlySet<number> = new Set()): SourceRow {
 	return {
 		id: source.id,
 		site: source.site,
@@ -27,6 +28,7 @@ export function sourceRow(source: SourceStatus): SourceRow {
 		kind: source.kind,
 		title: source.title,
 		file: source.file,
+		origin: source.origin,
 		baseHash: source.baseHash,
 		importedAt: source.importedAt.toISOString(),
 		removedAt: iso(source.removedAt),
@@ -35,6 +37,7 @@ export function sourceRow(source: SourceStatus): SourceRow {
 		importStale: source.importStale,
 		added: source.added,
 		removed: source.removed,
+		agentDraft: agentDrafts.has(source.id),
 	}
 }
 
@@ -50,10 +53,11 @@ export function summarize(rows: readonly SourceRow[]): SiteSummary[] {
 	return sites.map((site) => {
 		const own = rows.filter((row) => row.site === site && row.locale === 'es')
 		const current = own.filter((row) => row.removedAt === null)
-		const kinds: Record<SourceKind, number> = { guide: 0, reference: 0, page: 0 }
-		const states: SiteSummary['states'] = { git: 0, same: 0, edited: 0, conflict: 0, missing: 0 }
+		const kinds: Record<Exclude<SourceKind, 'skill'>, number> = { guide: 0, reference: 0, page: 0 }
+		const states: SiteSummary['states'] = { git: 0, same: 0, edited: 0, conflict: 0, missing: 0, database: 0 }
 		for (const row of current) {
-			kinds[row.kind]++
+			// The files of the agent skill are no page of any web: the lists do not return them, and they are not counted.
+			if (row.kind !== 'skill') kinds[row.kind]++
 			if (row.state) states[row.state]++
 		}
 		const lastImportedAt = own.reduce<string | null>((latest, row) => (latest === null || row.importedAt > latest ? row.importedAt : latest), null)
@@ -63,8 +67,8 @@ export function summarize(rows: readonly SourceRow[]): SiteSummary[] {
 
 /** Every source, removed ones included, with its divergence. */
 export async function readSources(db: Queryable, filter: { readonly site?: DocsSite | undefined; readonly locale?: DocsLocale | undefined; readonly kind?: SourceKind | undefined; readonly includeRemoved?: boolean | undefined } = {}): Promise<SourceRow[]> {
-	const rows = await listSourceStatuses(db, { ...(filter.site ? { site: filter.site } : {}), ...(filter.locale ? { locale: filter.locale } : {}), ...(filter.kind ? { kind: filter.kind } : {}), includeRemoved: filter.includeRemoved ?? true })
-	return rows.map(sourceRow)
+	const [rows, agentDrafts] = await Promise.all([listSourceStatuses(db, { ...(filter.site ? { site: filter.site } : {}), ...(filter.locale ? { locale: filter.locale } : {}), ...(filter.kind ? { kind: filter.kind } : {}), includeRemoved: filter.includeRemoved ?? true }), agentDraftSourceIds(db)])
+	return rows.map((row) => sourceRow(row, agentDrafts))
 }
 
 export async function readSnapshots(db: Queryable): Promise<SnapshotRow[]> {
@@ -74,25 +78,25 @@ export async function readSnapshots(db: Queryable): Promise<SnapshotRow[]> {
 /** The overview: each web's counts, the translations into English and the active snapshot. */
 export async function readOverview(db: Queryable, jobs: Jobs): Promise<Overview> {
 	const [rows, snapshots, translations] = await Promise.all([readSources(db), readSnapshots(db), listTranslations(db, { locale: 'en' })])
-	return { sites: summarize(rows), translations: countTranslations(translations), activeSnapshot: snapshots.find((snapshot) => snapshot.active) ?? null, snapshots: snapshots.length, jobs }
+	return { sites: summarize(rows), translations: countTranslations(translations), activeSnapshot: snapshots.find((snapshot) => snapshot.active) ?? null, snapshots: snapshots.length, agentDrafts: rows.filter((row) => row.agentDraft).length, jobs }
 }
 
 /** One source with its divergence, as the tables list it. */
 export async function readSourceRow(db: Queryable, source: SourceRecord): Promise<SourceRow> {
 	const [status] = (await listSourceStatuses(db, { site: source.site, locale: source.locale, kind: source.kind, includeRemoved: true })).filter((candidate) => candidate.id === source.id)
 	if (!status) throw new ApiError('SOURCE_NOT_FOUND', 404, `Documentation source ${source.id} does not exist`)
-	return sourceRow(status)
+	return sourceRow(status, await agentDraftSourceIds(db))
 }
 
-/** A source with its revisions and the diff from Git to its published revision. */
+/** A source with its revisions and the diff from Git (from its base text, for a source of the database) to its published revision. */
 export async function readSourceDetail(db: Queryable, id: number): Promise<SourceDetail> {
 	const source = await getSource(db, id)
 	if (!source) throw new ApiError('SOURCE_NOT_FOUND', 404, `Documentation source ${id} does not exist`)
 	const row = await readSourceRow(db, source)
-	const gitHash = source.file !== null && gitFileExists(source.file) ? textHash(readGitFile(source.file)) : null
+	const gitHash = gitHashOf(source)
 	const since = await activeSince(db)
 	const revisions = (await listRevisions(db, id, { limit: 200 })).map((revision) => revisionRow(revision, gitHash, since, source.publishedRevisionId !== null))
-	const editable = source.kind !== 'page' && source.removedAt === null && gitHash !== null
+	const editable = source.kind !== 'page' && source.removedAt === null && (source.origin === 'database' || gitHash !== null)
 	if (source.file === null) return { source: row, revisions, diff: '', gitHash: null, editable }
 	const divergence = await sourceDivergence(db, id)
 	return { source: row, revisions, diff: divergence.diff, gitHash, editable }

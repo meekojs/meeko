@@ -17,7 +17,7 @@ import type { ServerMiddleware } from './index'
  *   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#middleware-de-rutas-y-servidor
+ * @see https://meekojs.com/docs/framework#middleware-de-rutas-y-servidor
  */
 export function defineServerMiddleware(middleware: ServerMiddleware): ServerMiddleware {
 	return middleware
@@ -51,7 +51,7 @@ import type { ServerRouteMiddleware } from './runtime'
  *   if (!session.current) redirect(`/login?next=${encodeURIComponent(url.pathname)}`);
  * }, { global: false });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#middleware-de-ruta-de-servidor
+ * @see https://meekojs.com/docs/framework#middleware-de-ruta-de-servidor
  */
 export function defineServerRouteMiddleware<TServices = unknown, TEnv = unknown>(middleware: ServerRouteMiddleware<TServices, TEnv>, options?: RouteMiddlewareOptions): ServerRouteMiddleware<TServices, TEnv> {
 	void options

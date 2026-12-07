@@ -91,6 +91,20 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Por qué:** un proyecto enlazado no puede distinguir por la versión si su copia de UI ya los tiene.
 - **Prioridad:** baja.
 
+## 2026-12-07 — Página de panel con periodo en la URL e iconos dinámicos
+
+### `meeko check` no avisa de una señal de sólo lectura pasada a `model`
+
+- **Qué:** un componente con `model` (por ejemplo `UISegmentedControl`) recibe la señal de `useSearchParam`, que no se puede escribir. `meeko check` y el build pasan, y la página responde 500 al renderizar. Falta un diagnóstico que compare el tipo de la señal con el que `model` necesita, o que `useSearchParam` devuelva una señal escribible que navegue al cambiar.
+- **Por qué:** el error sólo aparece al abrir la página; enlazar un control al parámetro de la URL es un caso frecuente (filtros, periodos, pestañas) y hoy obliga a una señal intermedia con un `effect`.
+- **Prioridad:** alta.
+
+### Un icono dinámico que falta en `icon.include` se pinta vacío sin avisar
+
+- **Qué:** `<UIIcon bind:name>` con un nombre que no está en `icon.include` de `meeko.config.ts` no dibuja nada, y ni `meeko check` ni el build ni el servidor de desarrollo lo dicen. Bastaría un aviso en desarrollo con el nombre que falta y la línea que hay que añadir.
+- **Por qué:** el hueco sólo se ve mirando la interfaz; al añadir una entrada a un menú definido por datos es fácil olvidar la lista.
+- **Prioridad:** media.
+
 ## 2026-12-07 — Monitorización de errores en el dashboard
 
 ### Estadísticas de rendimiento junto a los errores

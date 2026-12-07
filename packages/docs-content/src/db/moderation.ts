@@ -225,7 +225,7 @@ export async function listKnownPages(db: Queryable = database(), site: Moderatio
 	checkSite(site)
 	// Every language has the pages of Spanish, translated or as a fallback; the titles are the language's.
 	const locale = checkLocaleOrAll(options.locale) ?? 'es'
-	const sources = await db.query<{ path: string; title: string }>(`SELECT DISTINCT ON (path) path, title FROM docs_sources WHERE site = $1 AND removed_at IS NULL AND locale IN ('es', $2) ORDER BY path, locale = $2 DESC`, [site, locale])
+	const sources = await db.query<{ path: string; title: string }>(`SELECT DISTINCT ON (path) path, title FROM docs_sources WHERE site = $1 AND kind <> 'skill' AND removed_at IS NULL AND locale IN ('es', $2) ORDER BY path, locale = $2 DESC`, [site, locale])
 	const pages = new Map<string, KnownPage>()
 	for (const row of sources.rows) pages.set(row.path, { path: row.path, title: row.title, origin: 'source' })
 	if (site === 'site') {

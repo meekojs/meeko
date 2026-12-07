@@ -1,7 +1,7 @@
 {
 	"sources": {
 		"title": "Sources",
-		"description": "Every public page of the three webs as Git imported it, in Spanish and its translations into English (docs/en), with its state against the published revisions.",
+		"description": "The documentation sources of the three webs, in Spanish and their translations into English: the guides and the reference live in the database; the changelog and the .meeko pages of UI and i18n come from the repository.",
 		"filter": "Filter sources",
 		"placeholder": "Title, path or file…",
 		"noMarkdown": "No Markdown (.meeko)",
@@ -9,14 +9,17 @@
 		"count": "{shown} of {total} sources",
 		"caption": "Sources of the documentation",
 		"emptyFiltered": "No source matches the filters.",
-		"empty": "No sources imported. Import from Git in Snapshots.",
+		"empty": "There are no sources yet. “Refresh changelog and pages” in Snapshots adds the changelog and the UI and i18n pages.",
 		"columns": {
 			"title": "Source",
 			"site": "Web",
 			"locale": "Language",
 			"kind": "Kind",
 			"state": "State",
-			"importedAt": "Imported"
-		}
+			"importedAt": "Updated"
+		},
+		"agentDrafts": "Agent drafts",
+		"agentDraft": "Agent draft",
+		"agentDraftHelp": "It has a draft that the agent wrote and nobody has reviewed yet."
 	}
 }

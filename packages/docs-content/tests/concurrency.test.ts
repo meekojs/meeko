@@ -7,13 +7,13 @@ import { after, before, describe, test } from 'node:test'
 
 import type { Database } from '../src/db/pool'
 
-import { readGitFile } from '../src/content/repository'
 import { migrate } from '../src/db/migrations'
 import { contentLockKey, createDatabase, lockKeys } from '../src/db/pool'
-import { archiveRevision, createRevision, getRevision, publishedOverlay, publishRevision, RevisionError, updateDraft } from '../src/db/revisions'
+import { archiveRevision, createRevision, getRevision, publishRevision, renderDocuments, RevisionError, updateDraft } from '../src/db/revisions'
 import { listSnapshots } from '../src/db/snapshots'
-import { getSource, importSources } from '../src/db/sources'
+import { getSource } from '../src/db/sources'
 import { publishDocumentation, withContentLock } from '../src/publish'
+import { fixtureDocuments, fixtureSources, insertDocuments } from './support/database'
 
 const url = process.env.DATABASE_URL
 const schema = `docs_test_${process.pid}_${randomBytes(4).toString('hex')}`
@@ -62,7 +62,7 @@ describe('concurrent revisions and publications', { skip: url ? false : 'DATABAS
 		}
 	}
 
-	const signal = readGitFile('docs/reference/reactivity/signal.md')
+	const signal = fixtureDocuments().get('docs/reference/reactivity/signal.md')!
 	const withoutSince = signal.replace(/^since:.*\n/m, '')
 
 	before(async () => {
@@ -71,14 +71,8 @@ describe('concurrent revisions and publications', { skip: url ? false : 'DATABAS
 		db = createDatabase({ connectionString: url!, searchPath: schema })
 		other = createDatabase({ connectionString: url!, searchPath: schema })
 		await migrate(db)
-		await importSources(
-			db,
-			[
-				{ site: 'site', path: '/docs/doctor', kind: 'guide', title: 'Doctor', file: 'docs/doctor.md', markdown: readGitFile('docs/doctor.md') },
-				{ site: 'site', path: '/docs/reference/signal', kind: 'reference', title: 'signal', file: 'docs/reference/reactivity/signal.md', markdown: signal },
-			],
-			['site'],
-		)
+		// The pages of the site as the migration leaves them: a publication reads its documents from the database.
+		await insertDocuments(db, ...fixtureSources())
 	})
 
 	after(async () => {
@@ -202,13 +196,14 @@ describe('concurrent revisions and publications', { skip: url ? false : 'DATABAS
 		let read = false
 		const rendering = withContentLock(db, async () => {
 			read = true
-			return [...(await publishedOverlay(db)).entries()]
+			const { documents, revisions } = await renderDocuments(db)
+			return { revisions, doctor: documents.get('docs/doctor.md') }
 		})
 		await blockedBy(publisher)
 		assert.equal(read, false, 'the render did not read the revisions while the publication was open')
 		await holder.end('COMMIT')
 		await publishing
-		assert.deepEqual(await rendering, [['docs/doctor.md', '# Doctor\n\nIncluida en el snapshot.\n']])
+		assert.deepEqual(await rendering, { revisions: ['docs/doctor.md'], doctor: '# Doctor\n\nIncluida en el snapshot.\n' })
 
 		// The real publication of the documentation takes the same lock: a revision being published
 		// keeps it waiting, and the snapshot has that revision and is later than its date.

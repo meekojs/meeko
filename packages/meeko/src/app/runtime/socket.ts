@@ -100,7 +100,7 @@ function closeRefusal(event: Event): 401 | 403 | undefined {
  * stop();
  * chat.close();
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#websocket
+ * @see https://meekojs.com/docs/framework#websocket
  */
 export interface SocketClient<C extends SocketContract> {
 	/**
@@ -211,7 +211,7 @@ async function validate<T extends SocketSchema>(schema: T, value: unknown): Prom
  * });
  * chat.on("message", (message) => console.log(message.text));
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#websocket
+ * @see https://meekojs.com/docs/framework#websocket
  */
 export function createSocketClient<C extends SocketContract>(url: string, contract: C, options: SocketClientOptions = {}): SocketClient<C> {
 	const state = signal<SocketClientState>('connecting')

@@ -78,7 +78,7 @@ function sameValues(first: readonly string[], second: readonly string[]): boolea
  *   <p>Pestaña: {tab.value}</p>
  * </template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/routing-navigation-reference.md#parámetros-de-búsqueda-como-estado
+ * @see https://meekojs.com/docs/routing-navigation-reference#parámetros-de-búsqueda-como-estado
  */
 export function useSearchParam(name: string, initial: string, options?: SearchParamOptions<string> & { readonly schema?: undefined }): Signal<string>
 /**
@@ -100,7 +100,7 @@ export function useSearchParam(name: string, initial: string, options?: SearchPa
  * </script>
  * <template><button on:click="() => page.value++">Página {page.value + 1}</button></template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/routing-navigation-reference.md#parámetros-de-búsqueda-como-estado
+ * @see https://meekojs.com/docs/routing-navigation-reference#parámetros-de-búsqueda-como-estado
  */
 export function useSearchParam<T>(name: string, initial: NoInfer<T>, options: SearchParamOptions<T> & { readonly schema: PageSchema<unknown, T> }): Signal<T>
 export function useSearchParam<T>(name: string, initial: T, options: SearchParamOptions<T> = {}): Signal<T> {

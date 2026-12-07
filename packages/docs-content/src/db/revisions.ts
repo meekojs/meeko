@@ -1,23 +1,28 @@
 import type { Divergence } from '../diff'
 import type { SourceOverlay } from '../sources/overlay'
 import type { Database, Queryable } from './pool'
-import type { SourceDetail } from './sources'
+import type { SourceDetail, SourceRecord } from './sources'
 
 import { parseFrontmatter, parseWrittenPage } from '../content/reference'
 import { gitFileExists, readGitFile } from '../content/repository'
-import { divergence } from '../diff'
-import { contentHash, createOverlay, normalizeText } from '../sources/overlay'
+import { databaseDivergence, divergence } from '../diff'
+import { contentHash, createOverlay, normalizeSourcePath, normalizeText } from '../sources/overlay'
 import { contentLockKey, database, lockKeys, transaction } from './pool'
 import { getSource } from './sources'
 
 /** Where a revision is in its life: being written, shown by the site, or kept as history. */
 export type RevisionStatus = 'archived' | 'draft' | 'published'
 
+/** Who wrote a revision: a person (the dashboard always writes `human`) or an agent. */
+export type RevisionAuthorKind = 'agent' | 'human'
+
 /** A row of `docs_revisions`, without its Markdown. */
 export interface RevisionRecord {
 	readonly id: number
 	readonly sourceId: number
 	readonly author: string
+	/** Whether `author` is a person or an agent; only code that calls {@link createRevision} directly can write `agent`. */
+	readonly authorKind: RevisionAuthorKind
 	readonly status: RevisionStatus
 	readonly note: string | null
 	/** Hash of the source's Markdown of Git when it was written. */
@@ -41,11 +46,14 @@ export interface NewRevision {
 	readonly sourceId: number
 	readonly markdown: string
 	readonly author: string
+	/** Who writes it; `human` by default. The dashboard never takes this from its client. */
+	readonly authorKind?: RevisionAuthorKind
 	readonly note?: string
 	/**
 	 * Hash ({@link contentHash}) of the Git text the draft was written from. The last import's by
 	 * default; a draft started from the working tree, or merged with it, passes that text's hash, so
-	 * its divergence compares with the Git it saw.
+	 * its divergence compares with the Git it saw. A source of the database ignores it: its draft is
+	 * always written from the base text of the row.
 	 */
 	readonly baseHash?: string
 }
@@ -55,6 +63,8 @@ export interface DraftUpdate {
 	readonly markdown: string
 	/** Who saves it; it becomes the draft's author. */
 	readonly author: string
+	/** What `author` is; `human` by default, so a person who edits an agent's draft takes it over. */
+	readonly authorKind?: RevisionAuthorKind
 	/** The draft's note; `null` removes it, and leaving it out keeps it. */
 	readonly note?: string | null
 	/**
@@ -71,12 +81,15 @@ export interface DraftUpdate {
  * - `not-editable`: the source is a `.meeko` page or Git no longer has its file.
  * - `invalid`: the Markdown, the author or the frontmatter cannot be stored.
  * - `not-draft`: only a draft changes; published and archived revisions are history.
- * - `changed`: the draft changed since the editor loaded it.
+ * - `changed`: the draft changed since the editor loaded it, or the text a publication expected to
+ *   replace is not the one its source shows now.
  * - `rejected`: the render would refuse the revision, so it is not published (`reason` says why).
  * - `busy`: a publication of the documentation ({@link publishDocumentation}) is rendering, in this
  *   process or another; publishing or archiving the published revision waits until it ends.
+ * - `database-origin`: the source belongs to the database (`origin` `database`), so what the operation
+ *   does with Git (a conflict, a merge, an export to `.md`) does not exist for it.
  */
-export type RevisionErrorCode = 'busy' | 'changed' | 'invalid' | 'not-draft' | 'not-editable' | 'not-found' | 'rejected'
+export type RevisionErrorCode = 'busy' | 'changed' | 'database-origin' | 'invalid' | 'not-draft' | 'not-editable' | 'not-found' | 'rejected'
 
 /** An operation on a revision that was refused, with its {@link RevisionErrorCode}. */
 export class RevisionError extends Error {
@@ -114,6 +127,7 @@ interface RevisionRow {
 	id: string
 	source_id: string
 	author: string
+	author_kind: RevisionAuthorKind
 	status: RevisionStatus
 	note: string | null
 	base_hash: string | null
@@ -123,13 +137,14 @@ interface RevisionRow {
 	markdown?: string
 }
 
-const columns = 'id, source_id, author, status, note, base_hash, created_at, published_at, archived_at'
+const columns = 'id, source_id, author, author_kind, status, note, base_hash, created_at, published_at, archived_at'
 
 function record(row: RevisionRow): RevisionRecord {
 	return {
 		id: Number(row.id),
 		sourceId: Number(row.source_id),
 		author: row.author,
+		authorKind: row.author_kind,
 		status: row.status,
 		note: row.note,
 		baseHash: row.base_hash,
@@ -150,6 +165,14 @@ async function editableSource(db: Queryable, sourceId: number): Promise<SourceDe
 	if (source.file === null || source.markdown === null) throw new RevisionError('not-editable', `${source.site} ${source.path} is a .meeko page; its text is edited in the repository`)
 	if (source.removedAt) throw new RevisionError('not-editable', `${source.site} ${source.path} no longer exists in the repository`)
 	return { ...source, file: source.file }
+}
+
+/**
+ * Throws {@link RevisionError} `database-origin` for a source that the database owns: Git has no
+ * say about its text, so `action` (a comparison, a merge or an export that involves Git) is refused.
+ */
+export function assertRepositorySource(source: Pick<SourceRecord, 'origin' | 'path' | 'site'>, action: string): void {
+	if (source.origin === 'database') throw new RevisionError('database-origin', `${source.site} ${source.path} belongs to the database: ${action} does not apply, because Git does not hold its text`)
 }
 
 /** The Markdown and author of a revision as they are stored, or {@link RevisionError} `invalid`. */
@@ -179,12 +202,13 @@ export async function createRevision(db: Database, input: NewRevision): Promise<
 	if (input.baseHash !== undefined && !hashPattern.test(input.baseHash)) throw new RevisionError('invalid', 'The base hash must be a SHA-256 in hexadecimal')
 	const source = await editableSource(db, input.sourceId)
 	const { markdown, author } = checkedText(input, source)
-	const result = await db.query<RevisionRow>(`INSERT INTO docs_revisions (source_id, markdown, author, note, base_hash) VALUES ($1, $2, $3, $4, $5) RETURNING ${columns}, markdown`, [
+	const result = await db.query<RevisionRow>(`INSERT INTO docs_revisions (source_id, markdown, author, author_kind, note, base_hash) VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${columns}, markdown`, [
 		source.id,
 		markdown,
 		author,
+		input.authorKind ?? 'human',
 		input.note?.trim() || null,
-		input.baseHash ?? source.baseHash,
+		source.origin === 'database' ? source.baseHash : (input.baseHash ?? source.baseHash),
 	])
 	return revision(result.rows[0]!)
 }
@@ -205,7 +229,7 @@ export async function updateDraft(db: Database, id: number, input: DraftUpdate):
 		const source = await editableSource(client, Number(row.source_id))
 		const { markdown, author } = checkedText(input, source)
 		const note = input.note === undefined ? row.note : input.note?.trim() || null
-		const result = await client.query<RevisionRow>(`UPDATE docs_revisions SET markdown = $2, author = $3, note = $4 WHERE id = $1 RETURNING ${columns}, markdown`, [id, markdown, author, note])
+		const result = await client.query<RevisionRow>(`UPDATE docs_revisions SET markdown = $2, author = $3, author_kind = $4, note = $5 WHERE id = $1 RETURNING ${columns}, markdown`, [id, markdown, author, input.authorKind ?? 'human', note])
 		return revision(result.rows[0]!)
 	})
 }
@@ -276,11 +300,21 @@ async function lockContent(client: Queryable, id: number): Promise<void> {
  * A draft or an archived revision can be published: publishing an archived one restores that text,
  * with a new publication date, so it is pending until the next snapshot. Publishing the published
  * one again keeps its date.
+ *
+ * With `expectedHash`, the {@link contentHash} of the text the revision was written to replace (the
+ * published revision of its source, or its base text), a source that shows another text now, because
+ * someone published meanwhile, is not overwritten: {@link RevisionError} `changed`, and nothing changes.
  */
-export async function publishRevision(db: Database, id: number): Promise<Revision> {
+export async function publishRevision(db: Database, id: number, options: { readonly expectedHash?: string } = {}): Promise<Revision> {
+	if (options.expectedHash !== undefined && !hashPattern.test(options.expectedHash)) throw new RevisionError('invalid', 'The expected hash must be a SHA-256 in hexadecimal')
 	return transaction(db, async (client) => {
 		const row = await lockRevision(client, id)
 		await lockContent(client, id)
+		if (options.expectedHash !== undefined) {
+			// Read under the lock of the source, which every publication of it takes first.
+			const shown = await client.query<{ markdown: string | null }>("SELECT COALESCE(r.markdown, s.base_markdown) AS markdown FROM docs_sources AS s LEFT JOIN docs_revisions AS r ON r.source_id = s.id AND r.status = 'published' WHERE s.id = $1", [row.source_id])
+			if (contentHash(shown.rows[0]?.markdown ?? '') !== options.expectedHash) throw new RevisionError('changed', `Revision ${id} was written over a text that its source no longer shows`)
+		}
 		const source = await editableSource(client, Number(row.source_id))
 		try {
 			assertPublishable(source, row.markdown ?? '')
@@ -314,23 +348,41 @@ export async function archiveRevision(db: Database, id: number): Promise<Revisio
 	})
 }
 
-/** The published revisions of the site's current sources, as the overlay of a render. */
-export async function publishedOverlay(db: Queryable = database()): Promise<SourceOverlay> {
-	const result = await db.query<{ file: string; markdown: string }>(
-		`SELECT s.source_file AS file, r.markdown
-		FROM docs_revisions AS r JOIN docs_sources AS s ON s.id = r.source_id
-		WHERE r.status = 'published' AND s.site = 'site' AND s.source_file IS NOT NULL AND s.removed_at IS NULL
-		ORDER BY s.source_file`,
-	)
-	return createOverlay(result.rows)
+/** The documents a render reads from the database, from {@link renderDocuments}. */
+export interface RenderDocuments {
+	/** The text of each current Markdown source of the site, by file from the repository root. */
+	readonly documents: SourceOverlay
+	/** The files whose text is a published revision instead of the base, in file order. */
+	readonly revisions: readonly string[]
 }
 
-/** How the published revision of a source relates to its file in Git now. */
+/**
+ * The documents of the site as the render reads them: for every current source with a Markdown file
+ * (guides, reference pages and their translations), its published revision when it has one, and its
+ * base text otherwise. One statement, so they are one consistent state of the database. The files of
+ * the agent skill are not documents of the site and are left out ({@link skillDocuments}).
+ */
+export async function renderDocuments(db: Queryable = database()): Promise<RenderDocuments> {
+	const result = await db.query<{ file: string; markdown: string; published: boolean }>(
+		`SELECT s.source_file AS file, COALESCE(r.markdown, s.base_markdown) AS markdown, r.id IS NOT NULL AS published
+		FROM docs_sources AS s LEFT JOIN docs_revisions AS r ON r.source_id = s.id AND r.status = 'published'
+		WHERE s.site = 'site' AND s.kind <> 'skill' AND s.source_file IS NOT NULL AND s.removed_at IS NULL
+		ORDER BY s.source_file`,
+	)
+	return { documents: createOverlay(result.rows), revisions: result.rows.filter((row) => row.published).map((row) => normalizeSourcePath(row.file)) }
+}
+
+/**
+ * How the published revision of a source relates to its file in Git now. A source of the database
+ * (`origin` `database`) never reads Git: its state is `database` and the diff is from its base text
+ * to the published revision.
+ */
 export async function sourceDivergence(db: Queryable, sourceId: number): Promise<SourceDivergence> {
 	const source = await getSource(db, sourceId)
 	if (!source) throw new Error(`Documentation source ${sourceId} does not exist`)
 	if (source.file === null) throw new Error(`${source.site} ${source.path} is a .meeko page without Markdown`)
 	const published = source.publishedRevisionId === null ? null : await getRevision(db, source.publishedRevisionId)
+	if (source.origin === 'database') return { ...databaseDivergence({ base: source.markdown, published: published?.markdown ?? null, file: source.file }), source, revisionId: published?.id ?? null }
 	const git = gitFileExists(source.file) ? readGitFile(source.file) : null
 	return {
 		...divergence({ git, importedHash: source.baseHash, published: published && { markdown: published.markdown, baseHash: published.baseHash }, file: source.file }),
@@ -341,12 +393,13 @@ export async function sourceDivergence(db: Queryable, sourceId: number): Promise
 
 /**
  * A revision as the text of its `.md` file, to commit to the repository by hand. Nothing is written
- * to disk.
+ * to disk. A source of the database has no file to commit: {@link RevisionError} `database-origin`.
  */
 export async function exportRevision(db: Queryable, id: number): Promise<ExportedRevision> {
 	const found = await getRevision(db, id)
 	if (!found) throw new RevisionError('not-found', `Revision ${id} does not exist`)
 	const source = await getSource(db, found.sourceId)
 	if (!source?.file) throw new RevisionError('not-editable', `Revision ${id} belongs to a source without a Markdown file`)
+	assertRepositorySource(source, 'exporting to .md')
 	return { file: source.file, markdown: `${normalizeText(found.markdown).replace(/\n*$/, '')}\n`, revisionId: found.id }
 }

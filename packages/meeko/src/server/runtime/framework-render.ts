@@ -1099,7 +1099,7 @@ function prerenderedResponse(page: PrerenderedPage, request: Request, context: R
  * });
  * const response = await handlePage(new Request("http://localhost/users/42", { headers: { accept: "text/html" } }));
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#routing-layouts-y-ssr
+ * @see https://meekojs.com/docs/framework#routing-layouts-y-ssr
  */
 export function createFrameworkHandler(options: FrameworkHandlerOptions): (request: Request) => Promise<Response>
 /**

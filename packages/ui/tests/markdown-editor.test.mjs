@@ -1,4 +1,4 @@
-// `@meekojs/ui/editor` without a browser: saving by blocks over the real documents of `docs/`, with
+// `@meekojs/ui/editor` without a browser: saving by blocks over the real documents in `tests/fixtures/markdown/`, with
 // remark in the place of Crepe (markdown-editor.e2e.mjs does it with Crepe), and how far Crepe stays
 // from the apps that do not ask for it.
 import assert from 'node:assert/strict'
@@ -47,9 +47,9 @@ test('a head and a body add up to the file, with line breaks as the hash of a re
 	}
 })
 
-test('without an edit every document of docs/ comes back byte by byte, and its blocks match', () => {
+test('without an edit every Markdown fixture comes back byte by byte, and its blocks match', () => {
 	const all = documents()
-	assert.ok(all.length > 300, 'the real documents')
+	assert.ok(all.length > 40, 'the real documents')
 	for (const document of all) {
 		const { file, body, baseline, splicer } = prepared(document)
 		assert.equal(splicer.aligned, true, file)
@@ -57,7 +57,7 @@ test('without an edit every document of docs/ comes back byte by byte, and its b
 	}
 })
 
-test('an edit of one block leaves the bytes of the others, in every document of docs/', () => {
+test('an edit of one block leaves the bytes of the others, in every Markdown fixture', () => {
 	const counts = { paragraph: 0, table: 0, code: 0, list: 0, inserted: 0, removed: 0 }
 	for (const document of documents()) {
 		const current = prepared(document)

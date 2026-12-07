@@ -42,7 +42,7 @@ export interface RequireUserOptions {
  * </script>
  * <template><h1>{greeting}</h1></template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-composable.md#en-el-servidor-getauth-y-requireuser
+ * @see https://meekojs.com/docs/framework-auth-composable#en-el-servidor-getauth-y-requireuser
  */
 export async function getAuth(): Promise<AuthSnapshot> {
 	const source = currentServerAuth()
@@ -70,7 +70,7 @@ export async function getAuth(): Promise<AuthSnapshot> {
  * </script>
  * <template><h1>Panel de {name}</h1></template>
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework-auth-composable.md#en-el-servidor-getauth-y-requireuser
+ * @see https://meekojs.com/docs/framework-auth-composable#en-el-servidor-getauth-y-requireuser
  */
 export async function requireUser(options: RequireUserOptions = {}): Promise<AuthUser> {
 	const page = activePage('requireUser')

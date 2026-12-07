@@ -1,4 +1,4 @@
-// Crepe in Chrome with the recipe of src/editor/crepe.ts: every document of `docs/` comes back byte by
+// Crepe in Chrome with the recipe of src/editor/crepe.ts: every Markdown fixture comes back byte by
 // byte without an edit, and a real key in the hard blocks (a table with `\|`, a code block with its
 // meta, a GitHub note) changes only that block. A production build of the chunk, with no framework
 // around it: the bytes of the documents are its whole subject. The component is in the dashboard's
@@ -105,7 +105,7 @@ test('Crepe with the recipe: documents without an edit, real keys in the hard bl
 
 	// Every document without an edit: the file itself, and no change event.
 	const all = documents()
-	assert.ok(all.length > 300)
+	assert.ok(all.length > 40)
 	for (const { file, source } of all) {
 		assert.equal(await open(source), true, `${file} does not match block by block`)
 		assert.equal(await flush(), source, `${file} changes without an edit`)
@@ -141,19 +141,19 @@ test('Crepe with the recipe: documents without an edit, real keys in the hard bl
 		await page.waitForTimeout(150)
 	}
 	// A paragraph of the largest document, in which marks and blank lines are normalized elsewhere.
-	let result = await edited('docs/framework.md', () => typeAtEndOf(editor.locator('p').first(), ' Palabra nueva.'))
+	let result = await edited('tests/fixtures/markdown/framework.md', () => typeAtEndOf(editor.locator('p').first(), ' Palabra nueva.'))
 	assertOneBlockChanged(result.source, result.after, 'framework.md, a paragraph')
 	assert.ok(result.after.includes(' Palabra nueva.'))
 
 	// A table with `\|`: its cell stays one cell, and only that table is rewritten.
-	result = await edited('docs/reference/advanced/buildproject.md', () => typeAtEndOf(editor.locator('td').filter({ hasText: '|' }).first(), ' Xq'))
+	result = await edited('tests/fixtures/markdown/buildproject.md', () => typeAtEndOf(editor.locator('td').filter({ hasText: '|' }).first(), ' Xq'))
 	assertOneBlockChanged(result.source, result.after, 'buildproject.md, a table with a pipe')
 	const row = result.after.split('\n').find((line) => line.includes(' Xq'))
 	assert.match(row ?? '', /\\\|/, 'the pipe keeps its escape')
 
 	// A click in a cell puts the caret there. Milkdown then selects the whole cell, in a next frame and
 	// with no visible mark, so that the next key would erase what the cell had.
-	result = await edited('docs/reference/advanced/buildproject.md', async () => {
+	result = await edited('tests/fixtures/markdown/buildproject.md', async () => {
 		const cell = editor.locator('td').filter({ hasText: '|' }).first()
 		await cell.scrollIntoViewIfNeeded()
 		await cell.click()
@@ -173,17 +173,17 @@ test('Crepe with the recipe: documents without an edit, real keys in the hard bl
 	assert.equal(result.after.match(/^```ts bad$/gm)?.length, result.source.match(/^```ts bad$/gm)?.length, 'every meta stays')
 
 	// A GitHub note: its marker stays a marker when its own block is rewritten.
-	result = await edited('docs/reference/composables/useform.md', () => typeAtEndOf(editor.locator('blockquote p').first(), ' X'))
+	result = await edited('tests/fixtures/markdown/useform.md', () => typeAtEndOf(editor.locator('blockquote p').first(), ' X'))
 	assertOneBlockChanged(result.source, result.after, 'useform.md, a note')
 	assert.match(result.after, /^> \[!NOTE\]/m)
 	assert.doesNotMatch(result.after, /\\\[!NOTE\]/)
 
 	// A list.
-	result = await edited('docs/doctor.md', () => typeAtEndOf(editor.locator('li').first(), ' X'))
+	result = await edited('tests/fixtures/markdown/doctor.md', () => typeAtEndOf(editor.locator('li').first(), ' X'))
 	assertOneBlockChanged(result.source, result.after, 'doctor.md, a list')
 
 	// A new paragraph: nothing else changes, in a document that is not normalized as it is written.
-	result = await edited('docs/doctor.md', async () => {
+	result = await edited('tests/fixtures/markdown/doctor.md', async () => {
 		await caretAtEndOfBlock(editor.locator('p').first())
 		await page.keyboard.press('Enter')
 		await page.keyboard.type('Párrafo nuevo.')
@@ -191,12 +191,12 @@ test('Crepe with the recipe: documents without an edit, real keys in the hard bl
 	assert.equal(result.after.replace('Párrafo nuevo.\n\n', ''), result.source, 'only the paragraph is new')
 
 	// Typing and undoing, and two Enter without text: the file itself.
-	result = await edited('docs/framework.md', async () => {
+	result = await edited('tests/fixtures/markdown/framework.md', async () => {
 		await typeAtEndOf(editor.locator('p').first(), 'X')
 		await page.keyboard.press('Control+z')
 	})
 	assert.equal(result.after, result.source, 'undo gives the file back')
-	result = await edited('docs/doctor.md', async () => {
+	result = await edited('tests/fixtures/markdown/doctor.md', async () => {
 		await caretAtEndOfBlock(editor.locator('p').first())
 		await page.keyboard.press('Enter')
 		await page.keyboard.press('Enter')
@@ -204,7 +204,7 @@ test('Crepe with the recipe: documents without an edit, real keys in the hard bl
 	assert.equal(result.after, result.source, 'empty paragraphs are not an edit')
 
 	// A table from the menu, right before a code block: the caret goes to its first cell.
-	result = await edited('docs/doctor.md', async () => {
+	result = await edited('tests/fixtures/markdown/doctor.md', async () => {
 		await caretAtEndOfBlock(editor.locator('p').first())
 		await page.keyboard.press('Enter')
 		await page.keyboard.type('/table')

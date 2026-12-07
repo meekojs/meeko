@@ -16,7 +16,7 @@ import { copySocketAddress } from '../runtime/env'
  *   return response;
  * };
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#middleware-de-rutas-y-servidor
+ * @see https://meekojs.com/docs/framework#middleware-de-rutas-y-servidor
  */
 export type ServerMiddleware = (request: Request, next: (request?: Request) => Promise<Response>) => Response | Promise<Response>
 

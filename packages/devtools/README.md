@@ -22,12 +22,12 @@ El resultado aparece en `packages/devtools/artifacts/meeko-devtools-1.0.0.zip`, 
 
 - Agrupa instancias por componente y permite buscarlas por nombre o archivo.
 - Muestra propiedades, señales, parentesco, estado y eventos del puente de desarrollo.
-- El filtro **Navegación y datos** muestra inicio y final de cada operación, su duración, el patrón de ruta y el origen `server`, `client`, `static` o `cache`. Los metadatos no copian URLs resueltas, parámetros, cabeceras ni resultados del loader. Consulta [Navegación y datos](../../docs/devtools.md#navegación-y-datos).
+- El filtro **Navegación y datos** muestra inicio y final de cada operación, su duración, el patrón de ruta y el origen `server`, `client`, `static` o `cache`. Los metadatos no copian URLs resueltas, parámetros, cabeceras ni resultados del loader. Consulta [Navegación y datos](https://meekojs.com/docs/devtools#navegación-y-datos).
 - **Editar señal**: sustituye el valor de una señal editable de la instancia seleccionada por un valor JSON. El panel valida el JSON y muestra junto a **Aplicar** el error o la confirmación. El texto que estés escribiendo no se pisa con los refrescos del panel.
 - La línea de tiempo muestra el componente, el archivo `.meeko`, la señal y el valor posterior. Permite filtrar sólo señales o la instancia seleccionada. Pulsa un evento para volver a una instancia que siga activa. Los eventos conservan su origen después del desmontaje.
 - Cada evento de señal indica qué la escribió: «Escrita en `archivo:línea:columna`» para una asignación `.value` del archivo `.meeko` (script o handler `on:`) o «Escrita desde DevTools» para una edición. Al desplegarlo se ven las lecturas que dependían de ella, con línea, columna y tipo: texto, atributo, `computed`, condición (`if:when`), lista (`each:of`) o prop de un componente hijo.
 - Permite seleccionar una instancia, resaltar su DOM y activar o desactivar su breakpoint.
-- **Meeko Color** (panel lateral de Elements): mide el contraste del elemento seleccionado (`$0`) y se actualiza al cambiar la selección, sin sondeo. Muestra el texto y el fondo efectivo (se recorren los ascendientes, se componen los fondos translúcidos y un canvas resuelve `color-mix()`, `oklab()` y `light-dark()` a sRGB), la razón WCAG 2 con su veredicto para 4,5:1, 3:1 (AA texto grande y componentes) y 7:1, la superficie más cercana (`ui-surface*`, o dentro de una card, alerta o toast de color, su contexto `ui-context-*` o su raíz pintada `ui-paint-*`) con su `--ui-surface`, el tono `tone-*` con `--ui-tone-9/11/contrast`, el anillo de foco y los tokens del contexto (`--ui-foreground`, `--ui-foreground-muted`, `--ui-border-strong`, `--ui-accent-9/11`, `--ui-focus`) con muestras y su razón sobre la superficie. En una página sin `@meekojs/ui` sólo mide el texto. Un fondo con imagen o degradado se avisa como aproximado; la opacidad y los filtros no se tienen en cuenta. Véase [Color y contraste](../../docs/devtools.md#color-y-contraste).
+- **Meeko Color** (panel lateral de Elements): mide el contraste del elemento seleccionado (`$0`) y se actualiza al cambiar la selección, sin sondeo. Muestra el texto y el fondo efectivo (se recorren los ascendientes, se componen los fondos translúcidos y un canvas resuelve `color-mix()`, `oklab()` y `light-dark()` a sRGB), la razón WCAG 2 con su veredicto para 4,5:1, 3:1 (AA texto grande y componentes) y 7:1, la superficie más cercana (`ui-surface*`, o dentro de una card, alerta o toast de color, su contexto `ui-context-*` o su raíz pintada `ui-paint-*`) con su `--ui-surface`, el tono `tone-*` con `--ui-tone-9/11/contrast`, el anillo de foco y los tokens del contexto (`--ui-foreground`, `--ui-foreground-muted`, `--ui-border-strong`, `--ui-accent-9/11`, `--ui-focus`) con muestras y su razón sobre la superficie. En una página sin `@meekojs/ui` sólo mide el texto. Un fondo con imagen o degradado se avisa como aproximado; la opacidad y los filtros no se tienen en cuenta. Véase [Color y contraste](https://meekojs.com/docs/devtools#color-y-contraste).
 - Soporta navegación por teclado en la lista con flechas arriba y abajo.
 - Usa los colores de Meeko, los mismos que el panel dentro de la página (`devtools: true` en `meeko.config.ts`), y sigue el tema claro u oscuro de Chrome DevTools.
 
@@ -39,7 +39,7 @@ Las lecturas indican **dónde se usa la señal**; la escritura indica **qué pro
 - su destino no es estable, como `make().value = 1`;
 - es una asignación compuesta o un `++`/`--` que contiene un `await` o un `yield` directo.
 
-Una lectura sólo se ubica como `computed` cuando se llama al identificador `computed` con una función literal. Los detalles están en [`docs/devtools.md`](../../docs/devtools.md).
+Una lectura sólo se ubica como `computed` cuando se llama al identificador `computed` con una función literal. Los detalles están en [`docs/devtools.md`](https://meekojs.com/docs/devtools).
 
 ## Verificación local
 
@@ -72,7 +72,7 @@ La extensión todavía no está publicada: se instala descomprimida desde esta c
 
 - **Iconos.** `icons/` contiene el logotipo a 16, 32, 48 y 128 px, declarados en `manifest.json`.
 - **Ficha.** [`store/CHROMEWEBSTORE.md`](store/CHROMEWEBSTORE.md) reúne los textos, el propósito único, las respuestas del formulario de privacidad y la lista de comprobación previa a cada envío. `store/` guarda tres capturas de 1280×800 y la imagen promocional de 440×280. Nada de `store/` entra en el ZIP.
-- **Política de privacidad.** Es la sección [Privacidad](../../docs/devtools.md#privacidad) de la documentación, pública en `https://meekojs.com/docs/devtools#privacidad` cuando el sitio se despliega con ella.
+- **Política de privacidad.** Es la sección [Privacidad](https://meekojs.com/docs/devtools#privacidad) de la documentación, pública en `https://meekojs.com/docs/devtools#privacidad` cuando el sitio se despliega con ella.
 - **Regenerar los gráficos.** `pnpm -F meeko-devtools-extension run store:assets` vuelve a crear iconos, capturas e imagen promocional con Chrome (`MEEKO_CHROME` para indicar su ruta). Repítelo cuando cambie la interfaz del panel.
 - **Comprobación.** `tests/package.test.js`, incluido en `devtools:check`, verifica los límites del manifiesto, que no declara permisos, el tamaño real de iconos y capturas, y que el ZIP contiene todo lo que la extensión carga y nada de desarrollo.
 

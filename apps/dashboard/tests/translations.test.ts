@@ -2,28 +2,24 @@
 // drops at the end, and the catalogs of the interface: one status each, the detail with the changes
 // of the original, and the stamp of `source-hash`. Skipped without DATABASE_URL.
 import type { I18n } from '@meekojs/i18n'
-import type { Database } from 'meeko-docs-content/db'
 
-import { readGitFile } from 'meeko-docs-content/content/repository'
-import { createDatabase, getSource, importSources, migrate } from 'meeko-docs-content/db'
+import { createRevision, getSource, publishRevision } from 'meeko-docs-content/db'
 import assert from 'node:assert/strict'
-import { randomBytes } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import type { Failure } from '../app/utils/errors'
+import type { IsolatedDatabase } from './support/database'
 
 import { failureMessage, issueText } from '../app/utils/i18n'
 import { readOverview, summarize } from '../server/dashboard/reads'
 import { textHash } from '../server/dashboard/revisions'
-import { originalOf, readTranslation, readTranslations, stampSource } from '../server/dashboard/translations'
+import { createTranslation, originalOf, readTranslation, readTranslations, stampSource } from '../server/dashboard/translations'
+import { createIsolatedDatabase, guide, insertDocuments, skipWithoutDatabase, translation } from './support/database'
 
 const app = fileURLToPath(new URL('../', import.meta.url))
-if (!process.env.DATABASE_URL && existsSync(join(app, '.env'))) process.loadEnvFile(join(app, '.env'))
-const url = process.env.DATABASE_URL
-const schema = `dash_tr_${process.pid}_${randomBytes(4).toString('hex')}`
 
 const code = (expected: string, status: number) => (error: Error & { code?: string; status?: number }) => error.code === expected && error.status === status
 
@@ -85,60 +81,49 @@ describe('the catalogs of the interface', () => {
 	})
 })
 
-describe('the translations of the site', { skip: url ? false : 'DATABASE_URL is not set' }, () => {
-	let admin: Database
-	let db: Database
-	const doctor = readGitFile('docs/doctor.md')
-	const testing = readGitFile('docs/testing.md')
-	const changed = `${testing}\nUn parrafo nuevo del original.\n`
+describe('the translations of the site', { skip: skipWithoutDatabase }, () => {
+	let isolated: IsolatedDatabase
+	let db: IsolatedDatabase['db']
+	// Three originals of the database: one translated, one whose original changed after it was translated
+	// (the site shows a newer revision than the text the translation was made from) and one without.
+	const doctor = guide('docs/doctor.md', '# Doctor\n\nTexto del doctor.\n')
+	const older = guide('docs/testing.md', '# Pruebas\n\nTexto.\n')
+	const changed = `${older.markdown}\nUn parrafo nuevo del original.\n`
+	const api = guide('docs/api.md', '# API\n\nTexto de la API.\n')
 	const ids = { doctor: 0, testing: 0, testingEn: 0, api: 0 }
 
 	before(async () => {
-		admin = createDatabase({ connectionString: url! })
-		await admin.query(`CREATE SCHEMA ${schema}`)
-		db = createDatabase({ connectionString: url!, searchPath: schema })
-		await migrate(db)
-		await importSources(
-			db,
-			[
-				{ site: 'site', path: '/docs/doctor', kind: 'guide', title: 'Doctor', file: 'docs/doctor.md', markdown: doctor },
-				{ site: 'site', locale: 'en', sourceHash: textHash(doctor), path: '/docs/doctor', kind: 'guide', title: 'Doctor', file: 'docs/en/doctor.md', markdown: readGitFile('docs/en/doctor.md') },
-				{ site: 'site', path: '/docs/testing', kind: 'guide', title: 'Pruebas', file: 'docs/testing.md', markdown: changed },
-				{ site: 'site', locale: 'en', sourceHash: textHash(testing), path: '/docs/testing', kind: 'guide', title: 'Testing', file: 'docs/en/testing.md', markdown: readGitFile('docs/en/testing.md') },
-				{ site: 'site', path: '/docs/api', kind: 'guide', title: 'API', file: 'docs/api.md', markdown: readGitFile('docs/api.md') },
-			],
-			['site'],
-		)
+		isolated = await createIsolatedDatabase('dash_tr')
+		db = isolated.db
+		await insertDocuments(db, doctor, translation(doctor, '# Doctor\n\nDoctor text.\n'), older, translation(older, '# Testing\n\nText.\n'), api)
 		const id = async (path: string, locale: 'en' | 'es' = 'es') => (await getSource(db, { site: 'site', path, locale }))!.id
-		ids.doctor = await id('/docs/doctor')
-		ids.testing = await id('/docs/testing')
-		ids.testingEn = await id('/docs/testing', 'en')
-		ids.api = await id('/docs/api')
+		ids.doctor = await id(doctor.path)
+		ids.testing = await id(older.path)
+		ids.testingEn = await id(older.path, 'en')
+		ids.api = await id(api.path)
+		const revision = await createRevision(db, { sourceId: ids.testing, markdown: changed, author: 'test' })
+		await publishRevision(db, revision.id)
 	})
 
-	after(async () => {
-		await db?.end()
-		await admin?.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`)
-		await admin?.end()
-	})
+	after(() => isolated?.drop())
 
 	test('the list has one status per page and counters of the whole list', async () => {
 		const list = await readTranslations(db)
 		assert.deepEqual(list.counts, { translated: 1, outdated: 1, missing: 1, total: 3 })
-		assert.deepEqual(Object.fromEntries(list.entries.map((entry) => [entry.original.path, entry.status])), { '/docs/api': 'missing', '/docs/doctor': 'translated', '/docs/testing': 'outdated' })
+		assert.deepEqual(Object.fromEntries(list.entries.map((entry) => [entry.original.path, entry.status])), { [api.path]: 'missing', [doctor.path]: 'translated', [older.path]: 'outdated' })
 		const missing = list.entries.find((entry) => entry.status === 'missing')!
 		assert.equal(missing.translation, null)
 		assert.equal(missing.file, 'docs/en/api.md', 'where its translation goes')
 		const filtered = await readTranslations(db, { status: 'outdated' })
 		assert.deepEqual(
 			filtered.entries.map((entry) => entry.original.path),
-			['/docs/testing'],
+			[older.path],
 		)
 		assert.equal(filtered.counts.total, 3, 'the counters do not depend on the status filter')
 	})
 
 	test('the overview counts the originals and the translations apart', async () => {
-		const overview = await readOverview(db, { content: null, health: null })
+		const overview = await readOverview(db, { content: null, health: null, agent: null })
 		assert.equal(overview.sites.find((summary) => summary.site === 'site')?.total, 3, 'the Spanish sources, not their translations')
 		assert.deepEqual(overview.translations, { translated: 1, outdated: 1, missing: 1, total: 3 })
 		assert.deepEqual(
@@ -151,8 +136,9 @@ describe('the translations of the site', { skip: url ? false : 'DATABASE_URL is 
 		const outdated = await readTranslation(db, ids.testing)
 		assert.equal(outdated.status, 'outdated')
 		assert.equal(outdated.translation?.id, ids.testingEn)
-		assert.equal(outdated.translatedFrom, 'working-tree')
+		assert.equal(outdated.translatedFrom, 'base', 'the text it was translated from is the base text of the original')
 		assert.match(outdated.originalChanges, /^\+Un parrafo nuevo del original\.$/m)
+		assert.equal(outdated.draft, null, 'only a missing translation has a draft')
 		assert.equal((await readTranslation(db, ids.testingEn)).original.id, ids.testing, 'by the id of the translation too')
 
 		const translated = await readTranslation(db, ids.doctor)
@@ -162,14 +148,28 @@ describe('the translations of the site', { skip: url ? false : 'DATABASE_URL is 
 		await assert.rejects(readTranslation(db, 999_999), code('TRANSLATION_NOT_FOUND', 404))
 	})
 
-	test('marking a translation as translated writes the hash of the imported original', async () => {
+	test('marking a translation as translated writes the hash of the text the original shows', async () => {
 		const stamped = await stampSource(db, ids.testingEn, '---\nsource-hash: old\n---\n\n# Testing\n')
 		assert.equal(stamped.sourceHash, textHash(changed))
 		assert.match(stamped.markdown, new RegExp(`^---\\nsource-hash: ${stamped.sourceHash}\\n---`))
-		assert.deepEqual(await originalOf(db, { site: 'site', locale: 'en', path: '/docs/testing' }), { id: ids.testing, title: 'Pruebas', baseHash: textHash(changed) })
+		assert.deepEqual(await originalOf(db, { site: 'site', locale: 'en', path: older.path }), { id: ids.testing, title: 'Pruebas', baseHash: textHash(changed) })
 		// An original has no original.
 		await assert.rejects(stampSource(db, ids.testing, '# Prueba\n'), code('SOURCE_NOT_EDITABLE', 409))
-		assert.equal(await originalOf(db, { site: 'site', locale: 'es', path: '/docs/testing' }), null)
+		assert.equal(await originalOf(db, { site: 'site', locale: 'es', path: older.path }), null)
 		await assert.rejects(stampSource(db, 999_999, '# x\n'), code('SOURCE_NOT_FOUND', 404))
+	})
+
+	test('a missing translation is created from the dashboard, from its stamped draft, once', async () => {
+		const missing = await readTranslation(db, ids.api)
+		assert.match(missing.draft ?? '', new RegExp(`^---\\nsource-hash: ${textHash(api.markdown!)}\\n---`), 'the draft starts from the original with the hash it is translated from')
+		await assert.rejects(createTranslation(db, ids.api, '  \n'), code('INVALID_REVISION', 422))
+		await assert.rejects(createTranslation(db, 999_999, '# x\n'), code('TRANSLATION_NOT_FOUND', 404))
+
+		const created = await createTranslation(db, ids.api, missing.draft!.replace('Texto de la API.', 'Text of the API.'))
+		assert.deepEqual([created.locale, created.file, created.origin, created.path], ['en', 'docs/en/api.md', 'database', api.path])
+		const detail = await readTranslation(db, ids.api)
+		assert.deepEqual([detail.status, detail.translation?.id, detail.draft], ['translated', created.id, null])
+		assert.deepEqual((await readTranslations(db)).counts, { translated: 2, outdated: 1, missing: 0, total: 3 })
+		await assert.rejects(createTranslation(db, ids.api, missing.draft!), code('TRANSLATION_EXISTS', 409))
 	})
 })

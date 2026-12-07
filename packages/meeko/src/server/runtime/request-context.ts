@@ -30,7 +30,7 @@ import { disabledSessionError, isDisabledSession } from './sessions'
  *   },
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#revocación-durante-una-petición
+ * @see https://meekojs.com/docs/framework#revocación-durante-una-petición
  */
 export interface RequestContext<out TServices = unknown, TEnv = unknown> {
 	// `out`: a context compares by its services type, so one with any services still goes where a
@@ -128,7 +128,7 @@ export interface RequestContext<out TServices = unknown, TEnv = unknown> {
  *   return next();
  * });
  * ```
- * @see https://github.com/meekojs/meeko/blob/main/docs/framework.md#ip-del-cliente-tras-un-proxy
+ * @see https://meekojs.com/docs/framework#ip-del-cliente-tras-un-proxy
  */
 export function clientAddress(request: Request, env?: unknown): string | undefined {
 	return clientAddressOf(request, env === undefined ? requestEnvironmentOf(request)?.env : env)

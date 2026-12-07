@@ -15,6 +15,13 @@ export function useFormat() {
 			const date = new Date(iso)
 			return Number.isNaN(date.getTime()) ? '—' : i18n.date(date, { dateStyle: 'medium', timeStyle: 'short', timeZone })
 		},
+		/** The time between two instants as «45,2 s» or «3 min 10 s»; `—` while the second one is missing. */
+		duration(start: string, end: string | null): string {
+			if (!end) return '—'
+			const seconds = (new Date(end).getTime() - new Date(start).getTime()) / 1000
+			if (!Number.isFinite(seconds)) return '—'
+			return seconds < 60 ? i18n.t('job.seconds', { value: i18n.number(seconds, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }) : i18n.t('job.minutes', { minutes: Math.floor(seconds / 60), seconds: Math.round(seconds % 60) })
+		},
 		number(value: number): string {
 			return i18n.number(value)
 		},

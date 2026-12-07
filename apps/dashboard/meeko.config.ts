@@ -1,6 +1,6 @@
 import { defineMeekoConfig } from '@meekojs/meeko/framework'
 
-const namespaces = ['common', 'overview', 'login', 'sources', 'source', 'editor', 'translations', 'moderation', 'metrics', 'monitoring', 'health', 'snapshots'] as const
+const namespaces = ['common', 'overview', 'login', 'sources', 'source', 'editor', 'translations', 'moderation', 'metrics', 'monitoring', 'health', 'snapshots', 'agent'] as const
 
 /** The catalogs of one language: the dashboard's namespaces and the Shell of meeko-docs. */
 function catalogs(locale: 'en' | 'es'): Record<string, string> {
@@ -33,6 +33,7 @@ export default defineMeekoConfig({
 			'/sources/[id]/edit': ['editor'],
 			'/translations': ['translations'],
 			'/translations/[id]': ['translations'],
+			'/translations/[id]/new': ['translations'],
 			// The preview of the announcements renders DocsAnnouncements of meeko-docs.
 			'/moderation': ['moderation', 'shell'],
 			'/metrics': ['metrics'],
@@ -40,6 +41,8 @@ export default defineMeekoConfig({
 			'/errors/[id]': ['monitoring'],
 			'/health': ['health'],
 			'/snapshots': ['snapshots'],
+			'/agent': ['agent'],
+			'/agent/[id]': ['agent'],
 		},
 		// Namespaces of every route, like `common` (@meekojs/i18n `global`, in progress): the Shell of
 		// meeko-docs, also for the error page.
