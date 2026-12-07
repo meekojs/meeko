@@ -1,0 +1,27 @@
+#!/bin/sh
+# Agente de mantenimiento de la documentación contra la base de producción: ejecuta `docs:agent` con
+# la imagen `content` del commit, en la red desde la que se alcanza la base. Revisa lo que el código
+# cambió desde su última ejecución, publica lo que pasa la compuerta y deja el resto como borrador
+# para el dashboard. No forma parte del release: corre después del deploy y su fallo no lo revierte.
+#
+# DATABASE_URL y ANTHROPIC_API_KEY llegan de los secretos del pipeline y se pasan por nombre, nunca
+# como valor en los argumentos. Sin ANTHROPIC_API_KEY el script termina bien sin hacer nada
+# (`--if-configured`). AGENT_TRIGGER nombra el origen en el historial: `release` o `schedule`.
+set -eu
+. deploy/ci-common.sh
+
+: "${DATABASE_URL:?DATABASE_URL is required}"
+network=${MEEKOJS_DATABASE_NETWORK:-coolify}
+
+registry_login
+image="$(image_name content):$CI_COMMIT_SHA"
+docker pull --quiet "$image" >/dev/null
+docker run --rm \
+	--name "meekojs-docs-agent-$(printf '%s' "$CI_COMMIT_SHA" | cut -c1-12)" \
+	--network "$network" \
+	--memory 3g \
+	--env DATABASE_URL \
+	--env ANTHROPIC_API_KEY \
+	--env DOCS_AGENT_MODEL \
+	"$image" \
+	timeout "${AGENT_TIMEOUT:-3600}" node apps/meeko/scripts/agent-docs.mjs --if-configured --trigger "${AGENT_TRIGGER:-release}"
