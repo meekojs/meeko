@@ -4,13 +4,12 @@
 	// With `scroll="page"` the document scrolls and both bars stick; with "main" only <main> does.
 	import type { UILayoutDashboardProps } from './types'
 
+	import { menuOnly } from '../../../theme/base/shell-bar'
 	import { uiTheme } from '../../../utils/defaults'
-	import { icons } from '../../../utils/icons'
 	import { uiMessages } from '../../../utils/messages'
-	import { buttonTheme } from '../../Button/theme'
 	import { containerTheme } from '../../Container/theme'
-	import * as Icon from '../../internal/Icon.meeko'
-	import { layoutDashboardTheme, menuOnly } from './theme'
+	import * as MenuButton from '../../internal/MenuButton.meeko'
+	import { layoutDashboardTheme } from './theme'
 
 	const { scroll, width = 'full', gutter = 'md', flush, sidebarId, menuLabel, mainId = 'contenido', mainLang, skipLabel, ui: ownUi, class: ownClass, ...rest } = defineProps<UILayoutDashboardProps>()
 
@@ -24,8 +23,8 @@
 	// The bar exists for its content or for the button of the sidebar; with only the button, a wide screen has no use for it.
 	const hasHeader = (): boolean => Boolean(snippets.header || sidebarId)
 	const header = (): string => classes.header({ class: [snippets.header ? undefined : menuOnly, theme.ui.header] })
-	// The button of the sidebar: the same ghost icon button that <UISidebar> paints for its own drawer.
-	const menu = (): string => buttonTheme({ variant: 'ghost', color: 'neutral', size: 'md', iconOnly: true, class: [classes.menu(), theme.ui.menu] })
+	// The classes of the button of the sidebar: <MenuButton> paints the ghost icon button that <UISidebar> uses for its own drawer.
+	const menu = (): string => classes.menu({ class: theme.ui.menu })
 	// A flush content has no side margin: the width still applies, so a narrow one is centered.
 	const content = (): string => classes.content({ flush, class: [containerTheme({ size: width, gutter: flush ? 'none' : gutter }), theme.ui.content] })
 </script>
@@ -50,17 +49,12 @@
 				if:when="hasHeader()"
 				bind:class="header()"
 			>
-				<button
+				<MenuButton
 					if:when="sidebarId"
-					type="button"
-					command="show-modal"
-					aria-haspopup="dialog"
-					bind:commandfor="sidebarId + '-drawer'"
-					bind:aria-label="menuLabel ?? text.sidebar.open"
+					bind:sidebarId="sidebarId ?? ''"
+					bind:label="menuLabel"
 					bind:class="menu()"
-				>
-					<Icon bind:path="icons.menu" />
-				</button>
+				/>
 				<render
 					if:when="snippets.header"
 					snippet="snippets.header"

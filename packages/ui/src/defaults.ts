@@ -48,6 +48,7 @@ import { inputOtpTheme } from './app/components/InputOTP/theme'
 import { itemGroupTheme } from './app/components/Item/Group/theme'
 import { itemTheme } from './app/components/Item/theme'
 import { kbdTheme } from './app/components/Kbd/theme'
+import { layoutChatTheme } from './app/components/Layout/Chat/theme'
 import { layoutDashboardTheme } from './app/components/Layout/Dashboard/theme'
 import { layoutDefaultTheme } from './app/components/Layout/Default/theme'
 import { layoutLandingTheme } from './app/components/Layout/Landing/theme'
@@ -178,6 +179,7 @@ const components = {
 	kbd: { look: kbdTheme, variants: ['size'] },
 	item: { look: itemTheme, variants: ['variant', 'size'] },
 	itemGroup: { look: itemGroupTheme, variants: ['layout'] },
+	layoutChat: { look: layoutChatTheme },
 	layoutDashboard: { look: layoutDashboardTheme },
 	layoutDefault: { look: layoutDefaultTheme },
 	layoutLanding: { look: layoutLandingTheme },

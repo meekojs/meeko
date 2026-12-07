@@ -204,6 +204,11 @@
 		"summary": "Key or key combination",
 		"since": "1.15"
 	},
+	"UILayoutChat": {
+		"group": "structure",
+		"summary": "Chat screen shell: sidebar, top bar, messages, composer",
+		"since": "1.16"
+	},
 	"UILayoutDashboard": {
 		"group": "structure",
 		"summary": "Admin panel shell: sidebar, top bar, one `<main>`",

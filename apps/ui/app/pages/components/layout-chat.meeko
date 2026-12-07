@@ -1,0 +1,183 @@
+<script lang="ts">
+	import type { UISidebarGroup } from '@meekojs/ui/runtime'
+
+	import { layoutChatEnglishExamples, layoutChatExamples } from '../../utils/examples/layout-chat'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? layoutChatEnglishExamples : layoutChatExamples
+
+	const related = [
+		{ href: '/components/layout-dashboard', label: 'LayoutDashboard' },
+		{ href: '/components/message-scroller', label: 'MessageScroller' },
+		{ href: '/components/message', label: 'Message' },
+		{ href: '/components/bubble', label: 'Bubble' },
+		{ href: '/components/sidebar', label: 'Sidebar' },
+		{ href: '/components/input-group', label: 'InputGroup' },
+	] as const
+
+	interface Message {
+		id: string
+		own: boolean
+		text: string
+	}
+
+	type ThreadId = 'ana' | 'team' | 'support' | 'lab'
+	const threadIds: ThreadId[] = ['ana', 'team', 'support', 'lab']
+	const lines = [t('layoutChat.demo.lines.one'), t('layoutChat.demo.lines.two'), t('layoutChat.demo.lines.three'), t('layoutChat.demo.lines.four'), t('layoutChat.demo.lines.five'), t('layoutChat.demo.lines.six')]
+
+	// A dozen messages per conversation, alternating who writes; each conversation starts at a different line.
+	const history = (offset: number): Message[] => Array.from({ length: 12 }, (_, index) => ({ id: 'm' + index, own: (index + offset) % 2 === 1, text: lines[(index + offset) % lines.length]! }))
+
+	const threads = signal<Record<ThreadId, Message[]>>({ ana: history(0), team: history(1), support: history(2), lab: history(3) })
+	const active = signal<ThreadId>('ana')
+	const draft = signal('')
+	let counter = 0
+
+	const names = { ana: t('layoutChat.demo.threads.ana'), team: t('layoutChat.demo.threads.team'), support: t('layoutChat.demo.threads.support'), lab: t('layoutChat.demo.threads.lab') }
+	const name = (id: ThreadId): string => names[id]
+	const author = (message: Message): string => (message.own ? t('layoutChat.demo.me') : name(active.value))
+
+	const groups = computed<UISidebarGroup[]>(() => [
+		{
+			items: threadIds.map((id) => ({ label: name(id), current: active.value === id, onSelect: () => (active.value = id) })),
+		},
+	])
+
+	function send(event: SubmitEvent) {
+		event.preventDefault()
+		const text = draft.value.trim()
+		if (text === '') return
+		counter += 1
+		threads.value = { ...threads.value, [active.value]: [...threads.value[active.value], { id: 's' + counter, own: true, text }] }
+		draft.value = ''
+	}
+
+	// Enter sends and Shift+Enter breaks the line, as in every chat; a composition of an input method is left alone.
+	function submitOnEnter(event: KeyboardEvent) {
+		if (event.key !== 'Enter' || event.shiftKey || event.isComposing || !(event.target instanceof HTMLTextAreaElement)) return
+		event.preventDefault()
+		event.target.form?.requestSubmit()
+	}
+</script>
+
+<template>
+	<ComponentPage
+		component="UILayoutChat"
+		bind:title="t('layoutChat.title')"
+		bind:description="t('layoutChat.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="layoutChat.intro"
+				bind:links="{ sidebar: '/components/sidebar', scroller: '/components/message-scroller', dashboard: '/components/layout-dashboard' }"
+			/>
+		</p>
+		<h2 id="usage">{t('layoutChat.usage.title')}</h2>
+		<p>
+			<DocsText key="layoutChat.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<!-- The demo is bound to a frame: `embedded` and `class="h-full"` replace the height of the window with the one of the frame. -->
+			<div class="h-[32rem] w-full overflow-hidden rounded-lg border-(length:--ui-border-width) border-solid border-ui-border">
+				<UILayoutChat
+					embedded
+					class="h-full"
+					sidebarId="layout-chat-demo"
+					bind:label="t('layoutChat.demo.conversation', { name: name(active.value) })"
+				>
+					<snippet name="sidebar">
+						<UISidebar
+							id="layout-chat-demo"
+							class="h-full"
+							bind:bar="false"
+							bind:label="t('layoutChat.demo.label')"
+							bind:groups="groups.value"
+						/>
+					</snippet>
+					<snippet name="header">
+						<strong>{name(active.value)}</strong>
+					</snippet>
+					<UIMessageScroller
+						bind:items="threads.value[active.value]"
+						bind:label="t('layoutChat.demo.messages')"
+					>
+						<snippet
+							name="item"
+							params="message"
+						>
+							<UIMessage
+								bind:align="message.own ? 'end' : 'start'"
+								bind:author="author(message)"
+							>
+								<UIBubble bind:variant="message.own ? 'primary' : 'default'">{message.text}</UIBubble>
+							</UIMessage>
+						</snippet>
+					</UIMessageScroller>
+					<snippet name="composer">
+						<form
+							on:submit="send"
+							on:keydown="submitOnEnter"
+						>
+							<UIInputGroup>
+								<UITextarea
+									name="message"
+									rows="1"
+									model="draft"
+									bind:placeholder="t('layoutChat.demo.placeholder')"
+									bind:aria-label="t('layoutChat.demo.write')"
+								/>
+								<snippet name="bottom">
+									<UIButton
+										type="submit"
+										size="sm"
+										class="ms-auto"
+										bind:disabled="draft.value.trim() === ''"
+									>
+										{t('layoutChat.demo.send')}
+									</UIButton>
+								</snippet>
+							</UIInputGroup>
+						</form>
+					</snippet>
+				</UILayoutChat>
+			</div>
+		</DocsPreview>
+		<DocsCode bind:code="code.usage" />
+		<h2 id="embedded">{t('layoutChat.embedded.title')}</h2>
+		<p>
+			<DocsText
+				key="layoutChat.embedded.text"
+				bind:links="{ dashboard: '/components/layout-dashboard' }"
+			/>
+		</p>
+		<DocsCode bind:code="code.embedded" />
+		<h2 id="width">{t('layoutChat.width.title')}</h2>
+		<p>
+			<DocsText
+				key="layoutChat.width.text"
+				bind:links="{ container: '/components/container' }"
+			/>
+		</p>
+		<DocsCode bind:code="code.width" />
+		<h2 id="sidebar-id">{t('layoutChat.sidebarId.title')}</h2>
+		<p>
+			<DocsText
+				key="layoutChat.sidebarId.text"
+				bind:links="{ dashboard: '/components/layout-dashboard' }"
+			/>
+		</p>
+		<DocsCode bind:code="code.sidebarId" />
+		<h2 id="theme">{t('layoutChat.theme.title')}</h2>
+		<p>
+			<DocsText key="layoutChat.theme.intro" />
+		</p>
+		<DocsCode bind:code="code.theme" />
+		<h2 id="accessibility">{t('layoutChat.a11y.title')}</h2>
+		<p>
+			<DocsText key="layoutChat.a11y.intro" />
+		</p>
+	</ComponentPage>
+</template>

@@ -71,7 +71,7 @@ Every surface (the page, a card, a popover, a modal) declares its colors and wha
 
 ## Components by category
 
-- **Structure:** `UIContainer`, `UISection`, `UILayoutDefault`, `UILayoutDashboard`, `UILayoutLanding`, `UIPage`, `UIPageHeader`, `UIHeader` and `UIFooter`.
+- **Structure:** `UIContainer`, `UISection`, `UILayoutDefault`, `UILayoutDashboard`, `UILayoutChat`, `UILayoutLanding`, `UIPage`, `UIPageHeader`, `UIHeader` and `UIFooter`.
 - **Actions:** `UIButton`, `UILink`, `UILinkCard`, `UIBadge` and `UIThemeToggle`.
 - **Forms:** `UIField`, `UIInput`, `UITextarea`, `UICheckbox`, `UIRadioGroup`, `UISwitch`, `UISlider`, `UISelect` and `UICombobox`, which accept `bind:field="form.field('x')"` from `useForm` (see [`useForm` fields](ui-api.md#useform-fields-bindfield)). `UIMarkdownEditor`, in its own `@meekojs/ui/editor` module.
 - **Navigation:** `UINavigationTree`, `UINavigationTabs`, `UITabs`, `UIBreadcrumb`, `UIPageNavigation`, `UIPagination`, `UITableOfContents`, `UILocaleSwitcher` and `UILocaleSuggestion`.

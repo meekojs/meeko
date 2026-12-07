@@ -10,6 +10,7 @@
 
 	const related = [
 		{ href: '/components/layout-default', label: 'LayoutDefault' },
+		{ href: '/components/layout-chat', label: 'LayoutChat' },
 		{ href: '/components/sidebar', label: 'Sidebar' },
 		{ href: '/components/container', label: 'Container' },
 		{ href: '/components/page', label: 'Page' },

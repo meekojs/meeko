@@ -72,7 +72,9 @@ test('the recipe has the box, the list and the tokens', () => {
 	const slots = messageScrollerTheme()
 	assert.match(slots.scroller(), /\bflex-col-reverse\b/)
 	assert.match(slots.list(), /gap-\(--ui-message-scroller-gap\)/)
-	assert.match(slots.list(), /p-\(--ui-message-scroller-padding\)/)
+	assert.match(slots.list(), /py-\(--ui-message-scroller-padding\)/)
+	// The sides read their own variable and fall back to the padding of the other sides.
+	assert.match(slots.list(), /px-\[var\(--ui-message-scroller-padding-inline,var\(--ui-message-scroller-padding\)\)\]/)
 	assert.match(slots.list(), /data-highlighted\]\]:bg-ui-selected/)
 	assert.match(messageScrollerTheme({ position: 'start' }).scroller(), /\bflex-col\b/)
 	assert.match(messageScrollerTheme({ maxHeight: 'md' }).base(), /max-h-\(--ui-scroll-area-max-height-md\)/)

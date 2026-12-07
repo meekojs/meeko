@@ -3,6 +3,7 @@
 // scrolls lives in `scroll` and the content of a table or a panel at the edges in `flush`.
 import type { ThemeVariants } from '../../../utils/theme'
 
+import { menuOnly, shellBar } from '../../../theme/base/shell-bar'
 import { skipLink } from '../../../theme/base/skip-link'
 import { defineTheme } from '../../../utils/theme'
 
@@ -17,12 +18,9 @@ export const layoutDashboardTheme = defineTheme({
 		skip: skipLink,
 		column: 'flex min-w-0 flex-1 flex-col',
 		// The bar sticks at the top of the window; the sidebar sticks by itself, under `--ui-sidebar-top` (0 here).
-		header: [
-			'sticky top-0 z-(--ui-z-sticky) flex min-h-(--ui-header-height) flex-none items-center gap-3 px-(--ui-container-gutter-md)',
-			'border-b-(length:--ui-border-width) border-b-ui-border bg-ui-surface',
-		],
+		header: ['sticky top-0 z-(--ui-z-sticky)', shellBar],
 		// The button that opens the drawer of the sidebar: only where the sidebar is not in the row.
-		menu: 'sidebar:hidden',
+		menu: menuOnly,
 		// It takes the focus from the skip link only to move the reading position: a ring around it says nothing.
 		main: 'flex min-w-0 flex-1 flex-col focus:outline-none',
 		// Width and gutter are those of <UIContainer> (`containerTheme`), applied by the component.
@@ -44,9 +42,6 @@ export const layoutDashboardTheme = defineTheme({
 		flush: false,
 	},
 })
-
-/** A top bar with only the menu button has nothing to show on a screen wide enough for the sidebar. */
-export const menuOnly = 'sidebar:hidden'
 
 /** Variantes de la receta `layoutDashboardTheme`, derivadas de ella. */
 export type LayoutDashboardThemeProps = ThemeVariants<typeof layoutDashboardTheme>
