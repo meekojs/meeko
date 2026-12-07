@@ -187,7 +187,7 @@ Detectadas al contrastar la documentación con el código fuente.
 
 ### Familia `UILayout*` con un armazón por tipo de pantalla
 
-- **Qué:** existen `UILayoutDefault` (zonas apiladas, sin nada fijo), `UILayoutDashboard` y `UILayoutLanding` (desde 1.16) y `UIPage` con `layout="docs" | "dashboard" | "landing"`. Faltan los demás armazones estandarizados por tipo de pantalla, cada uno con zonas tipadas como snippets y el comportamiento de scroll, fijado y adaptación ya resuelto:
+- **Qué:** existen `UILayoutDefault` (zonas apiladas, sin nada fijo), `UILayoutDashboard` y `UILayoutLanding` (desde 1.16, con `UISection` para las bandas) y `UIPage` con `layout="docs" | "dashboard" | "landing"`. Faltan los demás armazones estandarizados por tipo de pantalla, cada uno con zonas tipadas como snippets y el comportamiento de scroll, fijado y adaptación ya resuelto:
   - `UILayoutBlog`: listado y artículo con ancho de lectura, índice lateral opcional.
   - `UILayoutChat`: alto de ventana (`100dvh`), lista de conversaciones, mensajes con scroll propio y caja de envío anclada abajo; en móvil alterna lista y conversación.
   - `UILayoutAuth`: tarjeta centrada o dos columnas.
@@ -208,12 +208,6 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Por qué:** dos `main` en un documento confunden a los lectores de pantalla; sólo afecta a demos y vistas previas.
 - **Prioridad:** baja.
 
-### `UISection`, la banda de una landing
-
-- **Qué:** un componente para cada sección de una página a sangre: fondo de lado a lado (superficie, color o tema), ritmo vertical por tamaño (`sm`, `md`, `lg`) y su `UIContainer` dentro (`size`, `gutter`), con `as`, `id` para anclajes y una opción para reservar el alto de la cabecera cuando va bajo un `UILayoutLanding` con `overlay`. Hoy cada sección repite a mano `<section class="py-16"><UIContainer>…`.
-- **Por qué:** es lo que falta para que el espaciado y los anchos de una landing queden estandarizados, igual que el armazón.
-- **Prioridad:** media.
-
 ### Composable `useScrolled`
 
 - **Qué:** `useScrolled(target?, options?)` devuelve una señal booleana que dice si la página (o un contenedor) se ha desplazado, con un centinela y un `IntersectionObserver` que se libera al desmontar. `UILayoutLanding` lo implementa hoy dentro del componente para `data-scrolled`.
@@ -231,3 +225,18 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Qué:** `packages/ui/tests/helpers/group-render.mjs` no resuelve otros autoimports (`onMounted`, `useElementRef`…): un componente que los use sin importarlos falla al renderizar en las pruebas, aunque funcione en una app.
 - **Por qué:** obliga a importar a mano en el componente lo que el framework autoimporta, sólo para que la prueba pase.
 - **Prioridad:** baja.
+
+### Mejoras de `UISection`
+
+- **Qué:**
+  - Que `UILayoutLanding` con `overlay` exponga el alto de la cabecera a su `<main>` y la primera `UISection` lo sume sola, sin `offsetHeader`.
+  - `headingId` (o `title`) que ponga el `aria-labelledby` de la banda sin escribirlo a mano.
+  - Una variante `inverse` (texto sobre el color de primer plano) y tokens públicos para los pasos de `padding`, compartidos con `UIPage` y `UISectionHeader`.
+- **Por qué:** quitan los últimos ajustes manuales que quedan al montar una landing.
+- **Prioridad:** baja.
+
+### Aviso cuando una clase usa `var(--spacing)`
+
+- **Qué:** el tema de UI declara `--spacing` en línea, así que la variable no existe en el navegador: una clase arbitraria como `[--x:calc(var(--spacing)*12)]` compila, pasa las pruebas de SSR y vale 0 al pintarse. Falta una regla de `@meekojs/eslint-plugin` (o una comprobación de `meeko check`) que la señale y proponga `var(--ui-space-1)`.
+- **Por qué:** ocurrió al escribir `UISection` y sólo se vio en el navegador.
+- **Prioridad:** media.
