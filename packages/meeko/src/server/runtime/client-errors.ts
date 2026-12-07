@@ -1,6 +1,7 @@
 import type { ErrorReporter } from './monitoring'
 
 import { CLIENT_ERRORS_PATH, MAX_CLIENT_ERROR_BYTES } from '../../shared/monitoring'
+import { readBounded } from '../contract-runtime'
 import { clientAddressOf } from './env'
 import { MemoryRateCounter } from './rate-limit'
 
@@ -19,12 +20,19 @@ function text(body: Record<string, unknown>, key: string, max: number): string |
 	return typeof value === 'string' && value.length <= max ? value : undefined
 }
 
-/** The body, or `undefined` when it is larger than the limit. A beacon sends it as `text/plain`. */
+/**
+ * The body as text, `''` without one, or `undefined` when it is larger than the limit: it stops
+ * reading past the limit, also without `Content-Length`. A beacon sends it as `text/plain`.
+ */
 async function limitedBody(request: Request): Promise<string | undefined> {
 	const declared = Number(request.headers.get('content-length'))
 	if (declared > MAX_CLIENT_ERROR_BYTES) return undefined
-	const body = await request.text()
-	return new TextEncoder().encode(body).byteLength > MAX_CLIENT_ERROR_BYTES ? undefined : body
+	try {
+		const bytes = await readBounded(request, MAX_CLIENT_ERROR_BYTES)
+		return bytes ? new TextDecoder().decode(bytes) : ''
+	} catch {
+		return undefined
+	}
 }
 
 /**

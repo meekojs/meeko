@@ -19,6 +19,12 @@ const FINGERPRINT_FRAMES = 5
  * Un error agrupado por su huella dentro de un lote: las repeticiones suman `count` en vez de
  * enviarse otra vez.
  * @since 1.16.0
+ * @example
+ * ```ts
+ * import type { ErrorReport } from "@meekojs/meeko/server";
+ *
+ * const isBrowserError = (report: ErrorReport) => report.kind === "client";
+ * ```
  */
 export interface ErrorReport {
 	/**
@@ -28,9 +34,9 @@ export interface ErrorReport {
 	readonly kind: 'request' | 'client' | ServerErrorInfo['kind']
 	/** Nombre del error (`TypeError`) o el tipo del valor lanzado si no es un `Error`. */
 	readonly name: string
-	/** Mensaje, recortado a 1000 caracteres. Puede contener datos de la aplicación. */
+	/** Mensaje, recortado a 1000 caracteres, sin la query ni el fragmento de sus URL ni direcciones de correo. Puede contener otros datos de la aplicación. */
 	readonly message: string
-	/** Pila, recortada a 8000 caracteres, si la hay. */
+	/** Pila, recortada a 8000 caracteres y limpiada como el mensaje, si la hay. */
 	readonly stack?: string
 	/** Huella estable entre despliegues: el nombre y los primeros marcos de la pila, sin líneas ni hashes. */
 	readonly fingerprint: string
@@ -40,29 +46,52 @@ export interface ErrorReport {
 	readonly path?: string
 	/** Veces que ocurrió en este lote. */
 	readonly count: number
-	/** Primera y última vez en este lote, en ISO 8601. */
+	/** Primera vez en este lote, en ISO 8601. */
 	readonly firstSeen: string
+	/** Última vez en este lote, en ISO 8601. */
 	readonly lastSeen: string
 }
 
 /**
  * Cuerpo JSON que recibe el endpoint de monitorización en `POST`, con `Authorization: Bearer <key>`.
  * @since 1.16.0
+ * @example
+ * ```ts
+ * import type { ErrorReportBatch } from "@meekojs/meeko/server";
+ *
+ * export async function receive(request: Request) {
+ *   const batch = (await request.json()) as ErrorReportBatch;
+ *   console.info(batch.app, batch.reports.length, batch.dropped);
+ *   return new Response(null, { status: 202 });
+ * }
+ * ```
  */
 export interface ErrorReportBatch {
+	/** Versión del formato; hoy siempre `1`. */
 	readonly version: 1
+	/** Nombre de la aplicación que envía el lote. */
 	readonly app: string
+	/** `"production"` o `"development"`, u otro que pase el host. */
 	readonly environment: string
+	/** Versión o commit desplegado (`MEEKO_MONITORING_RELEASE`), si se conoce. */
 	readonly release?: string
+	/** Plataforma del servidor (`node`, `bun`, `deno`, `cloudflare`). */
 	readonly platform?: string
 	/** Errores descartados en este lote porque ya había `maxPending` huellas distintas. */
 	readonly dropped: number
+	/** Los errores del lote, uno por huella. */
 	readonly reports: readonly ErrorReport[]
 }
 
 /**
  * Opciones de {@link createErrorReporter}.
  * @since 1.16.0
+ * @example
+ * ```ts
+ * import type { ErrorReporterOptions } from "@meekojs/meeko/server";
+ *
+ * const options: ErrorReporterOptions = { endpoint: "https://dashboard.example.com/api/ingest", key: process.env.MONITORING_KEY!, app: "shop", release: process.env.GIT_SHA };
+ * ```
  */
 export interface ErrorReporterOptions {
 	/** URL que recibe los lotes, como `https://dashboard.example.com/api/ingest`. */
@@ -94,6 +123,19 @@ export interface ErrorReporterOptions {
 /**
  * Envía los errores del servidor a un endpoint de monitorización, agrupados y en lotes.
  * @since 1.16.0
+ * @example
+ * ```ts
+ * import { createErrorReporter } from "@meekojs/meeko/server";
+ *
+ * const reporter = createErrorReporter({ endpoint: "https://dashboard.example.com/api/ingest", key: process.env.MONITORING_KEY!, app: "worker" });
+ * try {
+ *   await runJob();
+ * } catch (error) {
+ *   reporter.observe(error, crypto.randomUUID());
+ * } finally {
+ *   await reporter.close();
+ * }
+ * ```
  */
 export interface ErrorReporter {
 	/** Observador para `onError`: anota el error y programa el envío. No lanza nunca. */
@@ -147,6 +189,26 @@ function normalizeFrame(line: string): string | undefined {
 		.replace(/\?[^\s)]*/g, '')
 		.replace(/(?:[a-z]+:\/\/[^\s/]*)?(?:[^\s()]*[/\\])([^\s()/\\]+)/gi, '$1')
 		.replace(/[-.][\w-]{8,}(\.[cm]?js)/g, '$1')
+}
+
+/** An absolute URL inside a message or a stack, with the `:line:column` a stack frame adds. */
+const URL_IN_TEXT = /\b[a-z][\w+.-]*:\/\/[^\s()<>"'`]+/gi
+const EMAIL_IN_TEXT = /[\w.+-]+@[a-z\d-]+(?:\.[a-z\d-]+)*\.[a-z]{2,}/gi
+
+/**
+ * Leaves out of a reported text what most often carries tokens or personal data: the query and the
+ * fragment of every URL (a stack frame keeps its `:line:column`) and email addresses. The rest of the
+ * message is sent as it is: an application should not put secrets in its errors.
+ */
+export function scrubReportedText(text: string): string {
+	return text
+		.replace(URL_IN_TEXT, (url) => {
+			const position = /(?::\d+){1,2}$/.exec(url)?.[0] ?? ''
+			const address = url.slice(0, url.length - position.length)
+			const cut = address.search(/[?#]/)
+			return (cut === -1 ? address : address.slice(0, cut)) + position
+		})
+		.replace(EMAIL_IN_TEXT, '[email]')
 }
 
 /** Groups the same failure across requests and deploys: its name and first frames, or its message. */
@@ -261,9 +323,12 @@ export function createErrorReporter(options: ErrorReporterOptions): ErrorReporte
 		options.waitUntil?.(done)
 	}
 
-	const record = (kind: ErrorReport['kind'], { name, message, stack }: ErrorDescription, requestId: string, path?: string): void => {
+	const record = (kind: ErrorReport['kind'], error: ErrorDescription, requestId: string, path?: string): void => {
 		try {
 			if (closed) return
+			const name = error.name
+			const message = scrubReportedText(error.message)
+			const stack = error.stack === undefined ? undefined : scrubReportedText(error.stack)
 			const fingerprint = errorFingerprint(name, message, stack)
 			const at = now()
 			const known = pending.get(fingerprint)

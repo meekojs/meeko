@@ -66,6 +66,19 @@ test('repeated errors travel once per batch with their count, the app and the ke
 	)
 })
 
+test('the query and fragment of every URL and the email addresses never leave the server', async () => {
+	const { reporter: monitor, sent } = reporter()
+	const error = new Error('Failed to fetch https://api.example/users?token=abc#me for ana.perez@example.com')
+	error.stack = `Error: ${error.message}\n    at load (https://cdn.example/assets/page.js?v=secret:3:7)\n    at render@https://cdn.example/app.js#frag:1:2`
+
+	monitor.observe(error, 'req-1')
+	await monitor.flush()
+
+	const [report] = sent[0]!.batch.reports
+	assert.equal(report!.message, 'Failed to fetch https://api.example/users for [email]')
+	assert.equal(report!.stack, 'Error: Failed to fetch https://api.example/users for [email]\n    at load (https://cdn.example/assets/page.js:3:7)\n    at render@https://cdn.example/app.js:1:2')
+})
+
 for (const { title, other, same } of [
 	{ title: 'another deploy (line, chunk hash and query change)', other: errorAt('loadUser', 'page-Z9y8X7w6.js', 40), same: true },
 	{ title: 'another way through the runtime (after an await)', other: errorAt('loadUser', 'page-a1B2c3D4.js', 12, asyncRuntime), same: true },
@@ -189,6 +202,20 @@ for (const { title, request, status } of [
 	{ title: 'that is not an error', request: clientError(JSON.stringify({ message: 'no name' })), status: 400 },
 	{ title: 'that is not JSON', request: clientError('not json'), status: 400 },
 	{ title: 'larger than 16 KiB', request: clientError(JSON.stringify({ name: 'Error', message: 'x'.repeat(20_000) })), status: 413 },
+	{
+		title: 'larger than 16 KiB without Content-Length',
+		request: new Request('http://localhost/_meeko/errors', {
+			method: 'POST',
+			headers: { origin: 'http://localhost', 'content-type': 'text/plain;charset=UTF-8' },
+			body: new ReadableStream({
+				pull(controller) {
+					controller.enqueue(new TextEncoder().encode('x'.repeat(8192)))
+				},
+			}),
+			duplex: 'half',
+		} as RequestInit),
+		status: 413,
+	},
 ]) {
 	test(`/_meeko/errors refuses a body ${title} and reports nothing`, async (t) => {
 		const { fetch: recording, sent } = recordingFetch()
