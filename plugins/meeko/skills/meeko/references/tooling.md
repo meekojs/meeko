@@ -1,4 +1,4 @@
-# Meeko tooling reference (core 1.14.x)
+# Meeko tooling reference (core 1.15.x)
 
 CLI, diagnostics, Vite, ecosystem packages, testing and upgrade notes for projects that
 depend on `@meekojs/meeko`. Everything here is public API; run commands from **the
@@ -6,7 +6,7 @@ application root** (the folder with `meeko.config.ts` or, for engine-only projec
 `vite.config.ts`).
 
 Requirements: Node.js >= 24, TypeScript 7 (bundled for `meeko check`), Vite `^8.3.5`
-(optional peer). All official packages share the core version line (`1.14.x`) and require
+(optional peer). All official packages share the core version line (`1.15.x`) and require
 core `>=1.8 <2`. Meeko no longer depends on Tailwind or PostCSS tooling (since 1.12): the project installs its own CSS tools.
 
 ## 1. CLI (`meeko`)
@@ -29,7 +29,7 @@ Exit code `1` on errors; warnings never fail a command.
 | `meeko clean [dir]`                 | Deletes `.meeko/` and `node_modules/.vite`; never follows symlinks/junctions.                                                                                                                                                                                                | `--all` (also `node_modules`), `--dry-run` (measure only).                                                                                      |
 | `meeko routes <dir>`                | Discovery only: writes route/contract/component/auto-import manifests, `services.d.ts`, `tsconfig.*.json`; no TypeScript. Fast way to make a new page/endpoint exist for types.                                                                                              | Prints written files.                                                                                                                           |
 | `meeko check-app <dir>`             | Checks `.meeko` components of the app and its layers only; no `.meeko/` generation, no `.env`, no TS on `.ts`.                                                                                                                                                               | Directory required. Prefer `check` in CI.                                                                                                       |
-| `meeko types <file.meeko>`          | Writes `.d.meeko.ts` declarations of the component and its imported `.meeko` into `.meeko/types/` (mirrored paths). Engine-only projects need it before `tsc`.                                                                                                               | Framework apps: `check` does this already.                                                                                                      |
+| `meeko types <a.meeko> [b.meeko …]` | Writes `.d.meeko.ts` declarations of each component and its imported `.meeko` into `.meeko/types/` (mirrored paths). Engine-only projects need it before `tsc`. Takes several components since 1.15 (one process, one TS program per project and target).                    | Framework apps: `check` does this already. With several, an error in one does not stop the rest (exit 1).                                       |
 | `meeko compile <in.meeko> <out.ts>` | Checks and compiles one component to its TS module (`renderWithState`, `renderToString`, `hydrate`, `css`, types). Writes nothing on errors.                                                                                                                                 | For debugging or non-Vite builds.                                                                                                               |
 | `meeko prerender <dir>`             | Re-renders `render: "prerender"` routes over the existing Node build (no recompilation).                                                                                                                                                                                     | Requires `meeko build`.                                                                                                                         |
 | `meeko init <dir>`                  | Scaffolds an engine-only SSR project (one component, Node server, Vite).                                                                                                                                                                                                     | Dir may be missing/empty or contain only `package.json`, lockfiles, `node_modules`, `.npmrc`, `.git`. Never installs deps.                      |
@@ -44,6 +44,17 @@ real environment overrides): `MEEKO_PORT` (`PORT` is a permanent fallback), `MEE
 `MEEKO_TRUSTED_PROXIES`, `MEEKO_REDIS_URL`, `MEEKO_HMR_PORT`, `MEEKO_EDITOR_BRIDGE=0`,
 `MEEKO_LINK_WATCH=0`, `MEEKO_ALLOWED_HOSTS` (like `dev.allowedHosts`, dev only), `PORTLESS=0` (turns off
 `dev.portless`). `HOST` and `PUBLIC_ORIGIN` are deprecated.
+
+Since 1.15: `meeko types a.meeko b.meeko …` prints each declaration before those of its imports; `meeko styles` and `check` no longer
+open the Vite HMR WebSocket (port 24678), so several `meeko styles` can run at once (`pnpm -r exec meeko styles .`). With the
+`dev.portless` proxy stopped, `meeko dev` names the host without a port, says that on Linux/WSL port 443 needs privileges
+(`sudo portless proxy start`, the permanent `net.ipv4.ip_unprivileged_port_start=443`, or `-p 1355`), asks to restart `meeko dev`
+to see the final URL, and prints `Portless: … (proxy parado)`.
+
+Module authors (1.15): `meeko.addWatchFile(file)` in a module `setup` (a path, a `file:` URL or a list, relative to `rootDir`, of
+files or folders; no globs) declares what `setup` reads besides `meeko.config.ts`. While `meeko dev` runs, a change, creation
+or deletion re-runs the modules, rewrites `.meeko/types/modules`, rebuilds the app and reloads the page once; a failing `setup`
+is reported and the previous app keeps serving. Vite plugins of modules stay those of startup: read the file in `load`.
 
 ### Which command validates a change
 
@@ -78,50 +89,66 @@ The editor shows the same diagnostics, plus quick fixes for several (e.g. `MEEK0
 How to look one up: the public stability policy has the full table ("Diagnostic codes" in
 the 1.x stability page of meekojs.com docs); the message usually names the fix. Search
 `node_modules/@meekojs/meeko` docs/types if offline. Retired: `MEEK005`, `MEEK023`,
-`MEEK049` (removed in 1.1; the constructs became valid).
+`MEEK049` (removed in 1.1; the constructs became valid). The rest of the codes follow the table.
 
-| Code                                                                                 | Meaning                                                                                                                                                      | Typical fix                                                                                              |
-| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| `MEEK001`                                                                            | Invalid component HTML (e.g. `<foo />` unknown name, `<template />` self-closed).                                                                            | Close the tag explicitly; since 1.8 normal HTML elements may self-close (`<div />`).                     |
-| `MEEK002`                                                                            | Top-level content other than `<script>`, `<template>`, `<style>`.                                                                                            | Move markup into `<template>`.                                                                           |
-| `MEEK006`                                                                            | `<script>`/`<script server>` without `lang="ts"`.                                                                                                            | Add `lang="ts"`.                                                                                         |
-| `MEEK007`                                                                            | Missing `<template>`.                                                                                                                                        | Add one.                                                                                                 |
-| `MEEK008`                                                                            | Invalid template HTML (orphan closing component tag; `<input>`/`<select>` inside `<select>`).                                                                | Fix nesting.                                                                                             |
-| `MEEK013` / `MEEK020`                                                                | Syntax error in `<script>` / in a template expression. `MEEK020` also flags Vue-style `{{ x }}`.                                                             | Meeko interpolates with **single braces** `{expr}`.                                                      |
-| `MEEK014`/`MEEK015`                                                                  | Multiple declarators per statement; unsupported `defineProps` destructuring (nested, array, computed key, `let`).                                            | One `const` per statement; flat destructuring.                                                           |
-| `MEEK017`                                                                            | `defineProps` without type argument / misplaced.                                                                                                             | `const props = defineProps<Props>()`.                                                                    |
-| `MEEK018`                                                                            | Unsupported top-level statement in `<script>` (value `export`, class, `enum`, `namespace`…).                                                                 | Move to a `.ts` module and import it.                                                                    |
-| `MEEK021`/`MEEK022`                                                                  | `if:when` + `each:of` on the same node; invalid/duplicate `each:as`/`each:index`.                                                                            | Wrap in `<template>`; add `each:as="item"`.                                                              |
-| `MEEK032`                                                                            | Attribute on a component that cannot be a prop (`is`, `ref="x"`, hyphenated non-directive).                                                                  | Use `bind:`/`ref:` directives or declare the prop.                                                       |
-| `MEEK033`/`MEEK034`                                                                  | Component import not a relative `.meeko` path/alias, or file missing.                                                                                        | Fix path; prefer auto-imported components.                                                               |
-| `MEEK044`                                                                            | `<script server>` outside `app/pages` (or in `+layout`/`+error`).                                                                                            | Server code only in pages, `*.route.ts` or `server/`.                                                    |
-| `MEEK063`–`MEEK066`                                                                  | `defineModel`/`model` misuse (prop named like the model, `model` + `on:update:modelValue`, `model` on unsupported element).                                  | Remove the duplicate prop/event; `model` only on form controls/components.                               |
-| `MEEK138`                                                                            | Orphan `else`/`else-if`, several conditionals on one tag, `else` with a value or a branch after `else` (1.10).                                               | Branches must be consecutive siblings; see components.md.                                                |
-| `MEEK139` (warn)                                                                     | Block element inside phrasing-only content (`<div>`/`<UIPopover>` inside `<p>`, `<span>`, `<button>`): the browser re-parents it and hydration fails (1.10). | Use inline markup or a block parent.                                                                     |
-| `MEEK140`                                                                            | `{expr}` inside a template `<script>`, `<style>`, `<xmp>`, `<iframe>`, `<noembed>` or `<noframes>` (1.10).                                                   | Pass data with `useHead` (JSON) or `data-*` attributes.                                                  |
-| `MEEK141` (warn)                                                                     | `invalidates`/`invalidate()` key that no read (`useApi`, `useRpcQuery`, `keys`, `depends`) can match (1.10).                                                 | Fix the typo or declare the key on the read.                                                             |
-| `MEEK142`                                                                            | Invalid `load:lazy` (1.14): unknown mode, not a project component tag, next to `ref:`, or the name is not an `import * as`.                                  | `load:lazy` / `"idle"` / `"visible"` / `"interaction"` on `<X load:lazy />`; see components-advanced.md. |
-| `MEEK101` (warn)                                                                     | A prop read once in setup (loses reactivity).                                                                                                                | `computed(() => props.x)` or destructure `defineProps`; `untrack` if intentional.                        |
-| `MEEK106` (warn)                                                                     | A project component shadows a built-in tag (`MeekoLink`, `MeekoOutlet`…).                                                                                    | Rename the component.                                                                                    |
-| `MEEK107` (warn → error in 2.0)                                                      | `html="..."` with an unbranded `string`.                                                                                                                     | Wrap with `trustHtml(...)` where the HTML is produced/sanitized, or render `{text}`.                     |
-| `MEEK108`                                                                            | API not available where used (server auto-import like `defineApiRoute` in a component, `server/` import in client code).                                     | Move to `<script server>`/`server/`; use `import type`.                                                  |
-| `MEEK109` (warn → error in 2.0)                                                      | `definePage` in `<script>`/template, or value import from `@meekojs/meeko/node`, `/bun`, `/deno`, `/password`, `/build` in a component.                      | `definePage` inside `<script server>` or a `*.route.ts` sidecar.                                         |
-| `MEEK111`                                                                            | `<MeekoThemeToggle>` without `theme` in config.                                                                                                              | `theme: true` (and migrate to `UIThemeToggle`).                                                          |
-| `MEEK113`                                                                            | Bad `bind="obj"` (no value, `on*`/`data-meeko*` key, key not an attribute/prop).                                                                             | Pass events with `on:`; fix keys.                                                                        |
-| `MEEK117` (warn)                                                                     | Unawaited `useApi`/`useRpcQuery` data in `each:of` without loading handling.                                                                                 | Wrap in `<MeekoAwait>` or handle `pending`.                                                              |
-| `MEEK118`                                                                            | `@/` alias used from `shared/` (cannot see `app/`).                                                                                                          | Relative import or shared alias.                                                                         |
-| `MEEK120` (warn)                                                                     | Local props interface not named `Props`.                                                                                                                     | Rename to `Props`.                                                                                       |
-| `MEEK121` (warn)                                                                     | Deprecated `<MeekoPopover>`, `<MeekoSelect>`, `<MeekoThemeToggle>`.                                                                                          | `UIPopover`, `UICombobox` (single-choice list: `UISelect`), `UIThemeToggle` from `@meekojs/ui`.          |
-| `MEEK122` (warn → error in 2.0)                                                      | Literal attribute value outside the HTML standard (`type="sumbit"`).                                                                                         | Use a valid value.                                                                                       |
-| `MEEK123`–`MEEK125`                                                                  | `defineProps` defaults reading setup values; defaults both in pattern and argument; assigning a destructured prop.                                           | Defaults from literals/imports only; one place; props are read-only.                                     |
-| `MEEK126` (warn)                                                                     | `modules: [importedModule]` or `[module, options]`.                                                                                                          | `modules: ['@meekojs/ui']` + options under its key (`ui: {…}`).                                          |
-| `MEEK127` (warn)                                                                     | Config key of an installed module missing from `modules`.                                                                                                    | Add the module name to `modules`.                                                                        |
-| `MEEK128`–`MEEK130` (warn → error in 2.0)                                            | `onCleanup` with browser APIs in SSR code, after `await`, or at module top level.                                                                            | Register inside `onMounted`, before the first `await`, inside a composable/`createRoot`.                 |
-| `MEEK133` (warn)                                                                     | Same attribute static and with `bind:` (`id="a" bind:id="b"`).                                                                                               | Keep one.                                                                                                |
-| `MEEK134` (warn)                                                                     | Old `<FolderIndex>` name of `Folder/Index.meeko`.                                                                                                            | Use `<Folder>` (and `FolderProps`).                                                                      |
-| `MEEK136`                                                                            | Component module stored in a `signal`/`useState` initial value (cannot serialize).                                                                           | Store a key; resolve with `computed`/`resolveComponent`.                                                 |
-| `MEEK_PAGE_PROPS`, `MEEK_LAYOUT_PROPS`, `MEEK_ERROR_PROPS`, `MEEK_PAGE_LAYOUT_PROPS` | Page/layout/error-page prop contract mismatch.                                                                                                               | Align the props with what the route provides.                                                            |
-| `MEEK_AUTOIMPORT`, `MEEK_CHECK`, `MEEK_PROJECT_CHECK`                                | Language-server only: ambiguous auto-import, component check failure, project check failure.                                                                 | Run `meeko check .` in a terminal for the real error.                                                    |
+| Code                                      | Meaning                                                                                                                                                      | Typical fix                                                                                              |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `MEEK001`                                 | Invalid component HTML (e.g. `<foo />` unknown name, `<template />` self-closed).                                                                            | Close the tag explicitly; since 1.8 normal HTML elements may self-close (`<div />`).                     |
+| `MEEK002`                                 | Top-level content other than `<script>`, `<template>`, `<style>`.                                                                                            | Move markup into `<template>`.                                                                           |
+| `MEEK006`                                 | `<script>`/`<script server>` without `lang="ts"`.                                                                                                            | Add `lang="ts"`.                                                                                         |
+| `MEEK007`                                 | Missing `<template>`.                                                                                                                                        | Add one.                                                                                                 |
+| `MEEK008`                                 | Invalid template HTML (orphan closing component tag; `<input>`/`<select>` inside `<select>`).                                                                | Fix nesting.                                                                                             |
+| `MEEK013` / `MEEK020`                     | Syntax error in `<script>` / in a template expression. `MEEK020` also flags Vue-style `{{ x }}`.                                                             | Meeko interpolates with **single braces** `{expr}`.                                                      |
+| `MEEK014`/`MEEK015`                       | Multiple declarators per statement; unsupported `defineProps` destructuring (nested, array, computed key, `let`).                                            | One `const` per statement; flat destructuring.                                                           |
+| `MEEK016`/`MEEK017`                       | Duplicate `defineProps`, or without type argument / misplaced.                                                                                               | `const props = defineProps<Props>()`.                                                                    |
+| `MEEK018`                                 | Unsupported top-level statement in `<script>` (value `export`, class, `enum`, `namespace`…).                                                                 | Move to a `.ts` module and import it.                                                                    |
+| `MEEK021`/`MEEK022`                       | `if:when` + `each:of` on the same node; invalid/duplicate `each:as`/`each:index`.                                                                            | Wrap in `<template>`; add `each:as="item"`.                                                              |
+| `MEEK032`                                 | Attribute on a component that cannot be a prop (`is`, `ref="x"`, hyphenated non-directive).                                                                  | Use `bind:`/`ref:` directives or declare the prop.                                                       |
+| `MEEK033`/`MEEK034`                       | Component import not a relative `.meeko` path/alias, or file missing.                                                                                        | Fix path; prefer auto-imported components.                                                               |
+| `MEEK044`                                 | `<script server>` outside `app/pages` (or in `+layout`/`+error`).                                                                                            | Server code only in pages, `*.route.ts` or `server/`.                                                    |
+| `MEEK063`–`MEEK066`                       | `defineModel`/`model` misuse (prop named like the model, `model` + `on:update:modelValue`, `model` on unsupported element).                                  | Remove the duplicate prop/event; `model` only on form controls/components.                               |
+| `MEEK138`                                 | Orphan `else`/`else-if`, several conditionals on one tag, `else` with a value or a branch after `else` (1.10).                                               | Branches must be consecutive siblings; see components.md.                                                |
+| `MEEK139` (warn)                          | Block element inside phrasing-only content (`<div>`/`<UIPopover>` inside `<p>`, `<span>`, `<button>`): the browser re-parents it and hydration fails (1.10). | Use inline markup or a block parent.                                                                     |
+| `MEEK140`                                 | `{expr}` inside a template `<script>`, `<style>`, `<xmp>`, `<iframe>`, `<noembed>` or `<noframes>` (1.10).                                                   | Pass data with `useHead` (JSON) or `data-*` attributes.                                                  |
+| `MEEK141` (warn)                          | `invalidates`/`invalidate()` key that no read (`useApi`, `useRpcQuery`, `keys`, `depends`) can match (1.10).                                                 | Fix the typo or declare the key on the read.                                                             |
+| `MEEK142`                                 | Invalid `load:lazy` (1.14): unknown mode, not a project component tag, next to `ref:`, or the name is not an `import * as`.                                  | `load:lazy` / `"idle"` / `"visible"` / `"interaction"` on `<X load:lazy />`; see components-advanced.md. |
+| `MEEK143`                                 | Static adapter (`build`, or `check` with `server.adapter: "static"`): something that needs a server, or `useAuth()`/`getAuth()`/`requireUser()` (1.15).      | Use another adapter or drop it; `render: "client"` pages are served.                                     |
+| `MEEK144`                                 | `defineLayout` outside a named layout of `app/layouts`, in `default.meeko`, or not a top-level statement (1.15).                                             | Only in a named `app/layouts/*.meeko`.                                                                   |
+| `MEEK145` (warn)                          | A positive `defineLayout({ pages })` pattern that matches no page of its `app/pages` (1.15).                                                                 | Fix the pattern.                                                                                         |
+| `MEEK146` (warn)                          | `useForm` with `action`: control with `model` on a field whose `name` is missing or other; no value without JavaScript (1.15).                               | `name="field"`, `bind="field.attrs.value"` or `bind:field`.                                              |
+| `MEEK147` (warn)                          | `useForm` with `action`: `<form>` without `method="post"` or with another `action`, and no `bind="form.formAttrs.value"` (1.15).                             | `bind="form.formAttrs.value"` on the `<form>`.                                                           |
+| `MEEK148` (warn)                          | `useForm` with `action`: no `<input type="hidden" name="_csrf">`; a submission without JavaScript fails CSRF (1.15).                                         | `<input type="hidden" name="_csrf" bind:value="form.csrfToken" />`.                                      |
+| `MEEK149` (warn)                          | `<input type="file">` in a `useForm` form with `action` without `multipart/form-data`, or a route lacking `form: { files: true }` (1.15).                    | `formAttrs` or `enctype`; `form: { files: true }`.                                                       |
+| `MEEK150` (warn)                          | `useForm` with `schema`: no `novalidate` and a control with a native constraint (`required`, `type="email"`…) hides schema messages (1.15).                  | `novalidate` or `formAttrs`.                                                                             |
+| `MEEK101` (warn)                          | A prop read once in setup (loses reactivity).                                                                                                                | `computed(() => props.x)` or destructure `defineProps`; `untrack` if intentional.                        |
+| `MEEK106` (warn)                          | A project component shadows a built-in tag (`MeekoLink`, `MeekoOutlet`…).                                                                                    | Rename the component.                                                                                    |
+| `MEEK107` (warn → error in 2.0)           | `html="..."` with an unbranded `string`.                                                                                                                     | Wrap with `trustHtml(...)` where the HTML is produced/sanitized, or render `{text}`.                     |
+| `MEEK108`                                 | API not available where used (server auto-import like `defineApiRoute` in a component, `server/` import in client code).                                     | Move to `<script server>`/`server/`; use `import type`.                                                  |
+| `MEEK109` (warn → error in 2.0)           | `definePage` in `<script>`/template, or value import from `@meekojs/meeko/node`, `/bun`, `/deno`, `/password`, `/auth`, `/build` in a component.             | `definePage` inside `<script server>` or a `*.route.ts` sidecar. `/auth/client` does not warn.           |
+| `MEEK111`                                 | `<MeekoThemeToggle>` without `theme` in config.                                                                                                              | `theme: true` (and migrate to `UIThemeToggle`).                                                          |
+| `MEEK113`                                 | Bad `bind="obj"` (no value, `on*`/`data-meeko*` key, key not an attribute/prop).                                                                             | Pass events with `on:`; fix keys.                                                                        |
+| `MEEK117` (warn)                          | Unawaited `useApi`/`useRpcQuery` data in `each:of` without loading handling.                                                                                 | Wrap in `<MeekoAwait>` or handle `pending`.                                                              |
+| `MEEK118`                                 | `@/` alias used from `shared/` (cannot see `app/`).                                                                                                          | Relative import or shared alias.                                                                         |
+| `MEEK120` (warn)                          | Local props interface not named `Props`.                                                                                                                     | Rename to `Props`.                                                                                       |
+| `MEEK121` (warn)                          | Deprecated `<MeekoPopover>`, `<MeekoSelect>`, `<MeekoThemeToggle>`.                                                                                          | `UIPopover`, `UICombobox` (single-choice list: `UISelect`), `UIThemeToggle` from `@meekojs/ui`.          |
+| `MEEK122` (warn → error in 2.0)           | Literal attribute value outside the HTML standard (`type="sumbit"`).                                                                                         | Use a valid value.                                                                                       |
+| `MEEK123`–`MEEK125`                       | `defineProps` defaults reading setup values; defaults both in pattern and argument; assigning a destructured prop.                                           | Defaults from literals/imports only; one place; props are read-only.                                     |
+| `MEEK126` (warn)                          | `modules: [importedModule]` or `[module, options]`.                                                                                                          | `modules: ['@meekojs/ui']` + options under its key (`ui: {…}`).                                          |
+| `MEEK127` (warn)                          | Config key of an installed module missing from `modules`.                                                                                                    | Add the module name to `modules`.                                                                        |
+| `MEEK128`–`MEEK130` (warn → error in 2.0) | `onCleanup` with browser APIs in SSR code, after `await`, or at module top level.                                                                            | Register inside `onMounted`, before the first `await`, inside a composable/`createRoot`.                 |
+| `MEEK133` (warn)                          | Same attribute static and with `bind:` (`id="a" bind:id="b"`).                                                                                               | Keep one.                                                                                                |
+| `MEEK134` (warn)                          | Old `<FolderIndex>` name of `Folder/Index.meeko`.                                                                                                            | Use `<Folder>` (and `FolderProps`).                                                                      |
+| `MEEK136`                                 | Component module stored in a `signal`/`useState` initial value (cannot serialize).                                                                           | Store a key; resolve with `computed`/`resolveComponent`.                                                 |
+
+Other codes (the message names the fix):
+
+- `MEEK003`/`MEEK004` section without closing tag, duplicate section. `MEEK009`/`MEEK010` empty or unclosed `{expr}`. `MEEK011`/`MEEK012`/`MEEK024` invalid event name, unsupported dynamic attribute or directive, incomplete directive. `MEEK019` invalid `:global(...)` in `<style scoped>`.
+- `MEEK030`/`MEEK031` `<component>` without `is`, or content in a void tag (`img`, `input`, `hr`). `MEEK040`-`MEEK042` `defineProps` defaults (042: prop destructured twice). `MEEK043` `<script server>` with a value. `MEEK045`-`MEEK048` `defineEmits`, `on:x` with `bind:onX`.
+- `MEEK050`-`MEEK053` `defineExpose`, `ref:` and duplicate names. `MEEK054`-`MEEK058` top-level composables, `await`, browser continuation (056: `useElementRef` arguments). `MEEK059`-`MEEK062` `defineSnippets`, `<snippet>`, `<render>`. `MEEK070`-`MEEK076` top-level `<script server>` code.
+- `MEEK080` `await useElementRef(...)` on a component without `defineExpose`. `MEEK090` same prop static and `bind:`/`on:`. `MEEK095` `html` directive misuse (children, void/text element, `model`, empty). `MEEK100` invalid `generic`. `MEEK104`/`MEEK105` `<MeekoOutlet />` outside `app.meeko`/layouts; `<MeekoLink>` without `to`, with `href`, bad `match`.
+- `MEEK110` `if:when` on a `<snippet>` that fills a required child snippet. `MEEK112` `<component is>` with an HTML tag it cannot render, an arbitrary `string` or a bad attribute. `MEEK114` `<MeekoTeleport>` without `to` (`"body"` or `"#id"`). `MEEK116` `<MeekoAwait>` without `for`. `MEEK115` (warn) `+group.ts` outside `app/pages`. `MEEK119` (warn) `each:by`/`if:else`, attributes no directive reads.
+- `MEEK131` nonliteral `defineProps` default on a union discriminant. `MEEK132` `<component is>` with an unknown quoted component name. `MEEK135` (warn) `Folder/Index.meeko` whose new name another file has. `MEEK137` `typeof` of a setup declaration in a type declaration.
+- `MEEK_PAGE_PROPS`, `MEEK_LAYOUT_PROPS`, `MEEK_ERROR_PROPS`, `MEEK_PAGE_LAYOUT_PROPS` page/layout/error prop contract mismatch. Editor only: `MEEK_AUTOIMPORT`, `MEEK_CHECK`, `MEEK_PROJECT_CHECK` (run `meeko check .`), `MEEK_CONFIG` (`meeko.config.ts` fails to load), `MEEK_UNUSED_CLASS` (`<style scoped>` class used by nothing; the last two are not in the stability table).
 
 ## 3. Vite integration (engine-only use)
 
@@ -193,29 +220,35 @@ list bullets or heading sizes); to avoid it use `@layer theme, base, components,
 `@import '@meekojs/ui';`. App classes win over component classes (recipes merge `class`, `ui` slots and `ui.defaults`
 with Tailwind Merge); `@meekojs/ui/theme` exports `mergeClasses`.
 
-- Components: structure `UIContainer`, `UIPage`, `UIPageHeader`, `UIHeader`, `UIFooter`;
-  actions `UIButton`, `UIIconButton`, `UICopyButton`, `UILink`, `UILinkCard`, `UIBadge`, `UIThemeToggle`; forms `UIField`,
-  `UIInput`, `UITextarea`, `UICheckbox`, `UIRadioGroup`, `UISwitch`, `UISlider`, `UISelect`
-  (custom listbox, not a native `<select>`, since 1.12), `UICombobox` (search/multiple); navigation `UITabs`, `UIBreadcrumb`,
-  `UIPagination` (numbered with `pageCount` or `pageSize`+`total`, `model:page`, `pageLink`; since 1.10), `UINavigationTree`, `UITableOfContents`, `UILocaleSwitcher`; data
-  `UICard`, `UITable`, `UIStat`, `UIDateRange`, `UIDescriptionList`, `UIDisclosure`, `UICodeBlock`,
-  `UIProse`; feedback `UIAlert`, `UIToast`, `UIEmpty`, `UISkeleton`; overlays `UIModal`,
-  `UIDrawer`, `UIPopover`, `UITooltip`, `UICommandPalette`, host `UIApp`.
-  `UIMarkdownEditor` lives in the separate `@meekojs/ui/editor` module.
+#### Component catalog
+
+**Check [ui-components.md](ui-components.md) before writing a custom component or adding an external UI dependency.** It lists every `UI*` component (auto-registered with the `UI` prefix, no imports) with its purpose, props, models, snippets and events. It is generated from the sources of `@meekojs/ui` (`pnpm skill:catalog`), so it is not edited by hand. Components take `class` and `ui` (classes per slot); form controls also take `bind:field="form.field('x')"` (1.15). Prop types `UI<Name>Props` are in `@meekojs/ui/runtime`, recipes `<name>Theme` in `@meekojs/ui/theme`, defaults in `ui.defaults.<name>`.
+
+Usage notes:
+
 - `UIButton` renders `<MeekoLink>` with `to`, `<a>` with `href`, else `<button type="button">`.
   `UILink` requires `to` or `href`. Since 1.12 the look is `variant` (`solid|soft|surface|outline|subtle|ghost|link`) +
-  `color` (`primary|secondary|neutral|success|info|warning|danger`) + `size` (`xs`..`xl`) + `radius` (`none`..`full`);
+  `color` (`primary|secondary|neutral|success|info|warning|danger`, plus `auto` since 1.15) + `size` (`xs`..`xl`) + `radius` (`none`..`full`);
   the same `variant`/`color`/`size`/`radius` props apply to `UIInput`, `UIBadge`, `UIAvatar`, `UIAlert`, `UIToast`,
   `UICard` (+ `elevation`). **Removed in 1.12:** `tone`, `shape`, `appearance`, `variant="primary|secondary"`
   (`variant="primary"` is `variant="solid" color="primary"`, `tone="danger"` is `color="danger"`, `shape="pill"` is
   `radius="full"`, `useModal().confirm({ tone })` is `confirm({ color })`, `UIInput size="20"` no longer reaches the
   `<input>`: use a class). `bind:pressed` makes `UIButton` a toggle (1.11).
-- `UIField` requires `id` + `label` and passes `id`/`describedBy` via its default snippet
-  (`<snippet name="default" params="id, describedBy">`).
+- `UIField` requires `label` and `id` (or `field`) and passes `id`/`describedBy` via its default snippet
+  (`<snippet name="default" params="id, describedBy">`). Since 1.15 it and the controls take `bind:field="form.field('x')"` from
+  `useForm`: `id`, `name`, `aria-invalid`, `aria-describedby` and the error come from the field (explicit props win).
 - Modals: mount `<UIApp><MeekoOutlet /></UIApp>` in `app/app.meeko`;
   `useModal().open<R>(name, props)`. `UITable` needs `rows`, `columns`, `rowKey`
-  (`TableColumn<T>` from `@meekojs/ui/runtime`).
+  (`TableColumn<T>` from `@meekojs/ui/runtime`); `nowrap` is per column, no longer a table prop (1.15).
+  `useToast().add({ text, color, surface, duration })` shows a notice (client only); `useScrollLock`, `copyText`, `withViewTransition` are in `@meekojs/ui/runtime`.
 - `UISelect`/`UICombobox` fill their container (`block w-full`); use a class (`class="w-48"`) for a fixed width. Their options do not exist in the DOM until the list is first opened: in tests open it and click `getByRole('option')`, not `selectOption()`.
+- Contextual color (1.15): components read the surface they sit on. `color` also takes `auto` (primary on the page, the contrast
+  color on a solid surface); `UICard`, `UILinkCard`, `UIAlert`, `UIToast` and the overlays (`UIModal`, `UIDrawer`, `UIPopover`, `UIMenu`…) take `surface="#7c3aed"` (any CSS color; also
+  `useToast().add({ surface })`, `useModal().confirm({ surface })`). `data-theme="dark|light"` works on any element; app CSS that
+  redefines a token for nested themes is written `:root, [data-theme]`. Write `bg-ui-surface`, `text-ui-foreground`, `text-ui-muted`,
+  `border-ui-border`, `bg-ui-control`, `outline-ui-focus`, `tone-primary bg-tone-9`; the old utilities (`bg-bg`, `text-text`, `border-border`,
+  `bg-control`, `bg-primary-soft`, `outline-ring`…) were removed (optional lint rule `meeko/ui-color-tokens`). Needs `contrast-color()`
+  (Chrome 147, Firefox 146, Safari 26). Brand color: `ui.tokens.primary` (any CSS color, the scale derives in the browser); the focus token is `ring` (was `focus`).
 - Theming: override `--ui-*` CSS variables (`--ui-color-primary-9`, `--ui-radius-md`) in
   app CSS, `:root[data-theme='dark']` for dark; or `ui.tokens` / `ui.defaults`. Types
   `UIOptions`, `UITokens`, `UIDefaults` from `@meekojs/ui`; prop types (`UIPopoverProps`,
@@ -240,6 +273,10 @@ typed after `meeko check`.
   `partial`, `cookie`, `hreflang`, `ogLocale`, `sitemap`, `directions`, `strategy`.
 - Never redirects by `Accept-Language`; use `suggestedLocale()` in `onMounted`.
 - Missing key in a loaded route renders the key and logs `[meeko:i18n] Missing message`.
+- Since 1.15 (core 1.15; older cores work without it), editing a catalog key while `meeko dev` runs regenerates the message types
+  (`.meeko/types/modules/%40meekojs%2Fi18n/messages.d.ts`, via `meeko.addWatchFile`) and reloads once: no dev restart.
+- Since 1.15, `<I18nT>` and `i18n.rich()` decode HTML entities of the message (`&lt;`, `&gt;`, `&amp;`, `&quot;`, `&#39;`, `&apos;`,
+  `&nbsp;`, `&#NNN;`, `&#xHH;`) after splitting by tags: `&lt;b&gt;` is text, never a `<b>`; parameter values are not decoded; `t()` is unchanged.
 - `@meekojs/meeko/i18n` is the legacy built-in entry; new code uses `@meekojs/i18n`.
 
 ### `@meekojs/icon`
@@ -249,7 +286,7 @@ typed after `meeko check`.
 `icon: { collections: ['lucide'], componentName?: 'AppIcon', include?: [...] }`.
 `<UIIcon name="lucide:search" />` (decorative) or with `label="Delete"` (accessible).
 Icons are resolved at compile time and inlined (no runtime fetch, CSP-safe). Unknown names
-are type errors in `check`/`build`/editor (`TS2820` with a suggestion in config).
+are type errors in `check`/`build`/editor (`TS2820` with a suggestion in config). No functional change in 1.15.
 
 ### `@meekojs/eslint-plugin`
 
@@ -273,6 +310,11 @@ Extra arguments are plain flat-config overrides. `.meeko` linting is syntactic (
 `project`/`projectService`); type-aware TS-ESLint rules are rejected in `options.rules`.
 `meeko/rules-of-composables` (error) enforces `useX()` calls at setup root, before
 `await`/early return (a top-level `await useApi()`/`await useRpcQuery()` does not count as a suspension since 1.10). Ignores `.meeko/`, `dist/`, `*.d.meeko.ts`, `*.generated.ts` by default.
+Optional rules, in neither the defaults nor `recommended` (enable under `rules`): `meeko/prefer-ui-components` warns on hand-written
+`<button>`, `<input>` (not `hidden`), `<textarea>`, `<select>`, `<dialog>`, `<table>` where `@meekojs/ui` has a component
+(`allow: ['table']`); `meeko/ui-color-tokens` (1.15, every enabled language) flags retired color names in UI recipes and templates
+(`removed`, autofix when there is one equivalent), palette steps used to paint (`palette`) and literal colors (`literal`); options
+`checks`, `allow`, `allowPatterns`.
 Run: `pnpm exec eslint .`.
 
 ### `@meekojs/prettier-plugin`
@@ -285,7 +327,8 @@ Formats script, `<script server>`, template and style. Options: `meekoIndentSect
 Prettier rejects them. `stylesheet` orders by first appearance in `.meeko/styles/main.css` (written by `meeko dev`,
 `meeko check` or `meeko styles`, so it includes Tailwind utilities from `@tailwindcss/vite`) and otherwise by
 `app/styles/main.css` processed with the project's `postcss.config`; in CI run `meeko styles` first),
-`meekoClassFunctions` (`tv`, `clsx`, `cn`…). Formatting never changes rendered whitespace.
+`meekoClassFunctions` (`tv`, `clsx`, `cn`…). Formatting never changes rendered whitespace (since 1.15 the compiler condenses template whitespace as the browser paints it,
+as Prettier assumes with `htmlWhitespaceSensitivity: 'css'`). No functional change in the plugin in 1.15.
 The editor's formatter uses the same rules and respects `.prettierignore`/`.gitignore`.
 `@meekojs/meeko/prettier` is the legacy 1.x entry (kept for compatibility).
 Run: `pnpm exec prettier . --check`.
@@ -304,6 +347,9 @@ Run: `pnpm exec prettier . --check`.
   `tailwindCSS.includeLanguages: { meeko: 'html' }`. Since 1.12 the language server no longer detects Tailwind: a project
   with Tailwind without `@meekojs/ui` declares it in `meeko.config.ts` with `css.classProviders` (literal array, see
   framework-server.md); without it the editor merely offers the generated classes next to Tailwind's.
+- Since 1.15 the editor offers quick fixes for `MEEK146`-`MEEK150`, a refactoring "Generar campos desde el schema" on
+  `const form = useForm({ schema, … })` and hover/definition on a `useForm` `action` literal. Unreleased in the VS Code
+  extension: commands "Meeko: Reiniciar servidor de lenguaje" / "Meeko: Mostrar salida", setting `meeko.languageServer.warmup`.
 - Editor diagnostics are a convenience; `meeko check .` is authoritative.
 
 ### DevTools
@@ -315,6 +361,9 @@ Run: `pnpm exec prettier . --check`.
 It inspects hydrated instances, props, signals, timeline, navigation/data and lets you edit
 signals; built on the dev-only `window.__MEEKO_DEVTOOLS__` hook. A Chrome DevTools panel
 extension consumes the same hook.
+Since 1.15 a **Formularios** panel (in-page and Chrome) shows each `useForm` of the selected hydrated instance: values with
+message/`touched`/changed marks, messages by path, `submitCount`, `validating`, `submitting`, `submitted`, last outcome,
+`validateOn`, `action`, field-array row keys, and **Validar** / **Restablecer** buttons (`form.validate()` / `form.reset()`).
 
 ## 5. Testing Meeko apps
 
@@ -358,13 +407,16 @@ Notes for unit-style tests:
   `executeApiRoute` or `executeRpc` must send `headers: { origin: 'http://localhost:4173' }`
   (`createApiClient`/`createRpcClient` accept `headers`).
 - The hydration comments in server HTML (`<!--mi3-->`, `<!--/m-->`; before 1.14 `<!--meeko:if:3-->`) are an internal format, not a contract: never assert on them. Only `<!--meeko:head-->` is stable. Assert on rendered content and behaviour instead.
+  Since 1.15 template whitespace is condensed as the browser paints it (no whitespace-only text at content edges or next to blocks),
+  so `textContent` and accessible names have no stray line breaks; do not assert on template indentation.
 - Hydration mismatches show as `Hydration mismatch …` in the browser console (in `meeko dev` also as a Vite overlay, with the component and expected/found nodes; `HydrationMismatchError` is exported from `@meekojs/meeko/framework`); assert
   interactivity after hydration, not just SSR HTML.
 
 ## 6. Version and migration notes
 
-Migration guides exist per minor (`Upgrade from 1.x to 1.y`); 1.10, 1.11, 1.13 and 1.14 add API without
-breaking, and 1.12 has approved breaking exceptions (rows below). Deprecated APIs keep working in
+Migration guides (`Upgrade from 1.x to 1.y`) exist in the repo for 1.0-1.8 and 1.12; 1.10, 1.11, 1.13 and 1.14 add API without
+breaking; 1.12 and 1.15 have approved breaking exceptions (rows below). **There is no `migration-1.15.md`**: the migration notes
+are in the CHANGELOGs of `@meekojs/meeko` and `@meekojs/ui`. Deprecated APIs keep working in
 1.x and are removed in 2.0; do **not** write them in new code.
 
 | Since         | Removed / changed / deprecated                                                                                                         | Use instead                                                                                                                                                                 |
@@ -399,4 +451,11 @@ breaking, and 1.12 has approved breaking exceptions (rows below). Deprecated API
 | 1.12          | `@meekojs/ui` look API: `tone`/`shape`/`appearance`/`variant="primary\|secondary"`; no precompiled CSS; `UISelect` is a custom listbox | `variant` + `color` + `size` + `radius`; `@import 'tailwindcss'; @import '@meekojs/ui';`; open the list in tests                                                            |
 | 1.13          | Inter font URL now has a content hash (UI)                                                                                             | Do not hard-code `/_meeko-ui/fonts/…` paths                                                                                                                                 |
 | 1.14          | Hydration comment format shortened                                                                                                     | Never assert on the comments                                                                                                                                                |
+| 1.15          | **Breaking (approved exception):** templates condense whitespace as the browser paints it (content edges, next to blocks)              | Trim the `textContent` your code reads; `{' '}` writes a space where the template has none                                                                                  |
 | 2.0 (planned) | `css.scopeAttribute` default `"all"` → `"matched"`                                                                                     | Opt in early with `css: { scopeAttribute: 'matched' }`                                                                                                                      |
+
+Also in 1.15 (all in the CHANGELOGs):
+
+- Layers' `app/middleware` and `server/middleware`, ignored until 1.14, now run (approved exception): review them and move helpers to `app/utils` / `server/utils`; a layer `*.server.ts` without a default `defineServerRouteMiddleware(...)` stops dev, build and check.
+- `@meekojs/ui` contextual color is breaking for theme users per its CHANGELOG (not in the stability exceptions table): removed Tailwind utilities and tokens (section 4), `--ui-color-focus` / `outline-focus` / `tokens.focus` renamed `ring`, `appearance()` has no `compoundVariants`, `colorCompoundVariants` and `hueCompoundVariants` are gone, `UITableProps.nowrap` moved to the column. `meeko/ui-color-tokens --fix` migrates most.
+- With generated route types, `useForm({ action })` is typed `FormAction`: a missing route, a non-`POST` one, one without `form`, or a variable typed `string` is a type error; write the route as a literal or type the variable `FormAction`.

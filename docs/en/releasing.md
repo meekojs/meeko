@@ -1,5 +1,5 @@
 ---
-source-hash: c7236fc4fb37a4deb412654a3df100662149245ea17e44e38105257a7843e377
+source-hash: cab2a1ca431a87a9b7ff77b58ae2cc270b46bd72abcfa556a0a736207ca29bf2
 ---
 
 # Releasing Meeko
@@ -29,6 +29,8 @@ npm pack ./packages/meeko --dry-run --json
 ```
 
 The root `pnpm run …` commands forward to `packages/meeko` (`pnpm -F @meekojs/meeko run …`); `verify` also checks the Chrome extension (`pnpm -F meeko-devtools-extension run check`). `package:smoke`, `package:workspace-smoke` and `test:host:isolated` are Node scripts and do not need `pwsh` (the `.ps1` files with the same names are compatibility wrappers). On Linux, `test:host:isolated` and `test:host:untrusted` need `xvfb-run -a`; with `MEEKO_HOST_VSCODE=<path to code>` they reuse a VS Code that is already downloaded and, if there is none, they download the stable one.
+
+`verify` also runs `pnpm skill:check`: it fails if the agent skill in `plugins/meeko` is not up to date with the version being published (its `version` in `.claude-plugin/plugin.json`, the version that `SKILL.md` and the references state, the generated `@meekojs/ui` catalog and the `MEEK` codes). When you bump the core version, bump the plugin version too, review the references against the CHANGELOG of the version and run `pnpm skill:catalog`.
 
 `pilot:e2e` checks SSR and hydration in Chromium, Firefox and WebKit during development and from the production build. `package:smoke` installs the tarball in a temporary project outside the monorepo and checks the CLI, SSR, TypeScript declarations, Vite and a project generated with `meeko init`. The npm package includes only `dist`, `README.md`, `LICENSE`, `CHANGELOG.md` and `package.json`; it excludes examples, tests, logo variants and local files. Before uploading a version, review the output of `npm pack --dry-run --json` to confirm that list.
 

@@ -1,6 +1,6 @@
 # Reactivity, lifecycle and state composables
 
-Meeko 1.14. Fine-grained signals, no virtual DOM: the compiled template updates exactly the node/attribute that read a signal.
+Meeko 1.15. Fine-grained signals, no virtual DOM: the compiled template updates exactly the node/attribute that read a signal.
 
 ## Imports
 
@@ -218,6 +218,8 @@ provideErrorHandler((error, source) => {     // error: unknown — narrow it
 Only `await useApi(...)` / `await useRpcQuery(...)` (resolved in SSR, hydration and navigation) and `await useElementRef(...)` / `await useSocket(...)` / `await useSocketClient(...)` (browser-only) are allowed, as a full statement or full initializer. The first **browser** `await` splits setup: code after it runs only in the browser after mount; the template can only use names declared before it (`MEEK057`); `define*` macros must precede it (`MEEK058`); `useId()` must precede it. Other top-level `await` → `MEEK055`.
 
 ## Framework state composables
+
+Also state composables, documented elsewhere: `useAuth()` (since 1.15) in `auth.md`; `useForm` / `useField` / `useFieldArray` in `forms.md`.
 
 ### useState — app-wide shared state, SSR-transferred
 

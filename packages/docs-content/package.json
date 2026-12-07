@@ -26,6 +26,7 @@
 		"lint": "eslint .",
 		"test": "tsx --test --test-concurrency=1 tests/*.test.ts",
 		"translations": "tsx scripts/translations.ts",
+		"ui-catalog": "tsx scripts/ui-catalog.ts",
 		"ui-props": "tsx scripts/ui-props.ts"
 	},
 	"dependencies": {

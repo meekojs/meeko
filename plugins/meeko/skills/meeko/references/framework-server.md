@@ -1,6 +1,6 @@
 # Meeko server: config, API, RPC, middleware, auth, WebSocket, deploy
 
-Applies to `@meekojs/meeko` 1.14.x. The server half of a Meeko app uses file conventions. Contracts (schemas) are public and live in `shared/`. Handlers are private and live in `server/`. Meeko generates typed `api.*`, `rpc.*` and `socket.*` clients from them.
+Applies to `@meekojs/meeko` 1.15.x. The server half of a Meeko app uses file conventions. Contracts (schemas) are public and live in `shared/`. Handlers are private and live in `server/`. Meeko generates typed `api.*`, `rpc.*` and `socket.*` clients from them.
 
 ## Project layout (server side)
 
@@ -22,7 +22,7 @@ app/plugins/*.server.ts         server-only app plugin
 - `server/api/users/index.get.ts` maps to `GET /api/users`. `server/api/users/[id].get.ts` maps to `GET /api/users/:id`. `[...path]` is a catch-all.
 - `server/rpc/users/get.ts` is the procedure `users.get`.
 - Aliases: `#shared/` = `shared/`, `#server/` = `server/` (server scope only), `~/` = project root and `@/` = `app/`.
-- Auto-imported in `server/`, so no import is needed: `defineApiRoute`, `defineRpc`, `defineServerMiddleware`, `defineSocketChannel`, `defineServerRuntime`, `ApiError`, `defer` and `defineServerRouteMiddleware`. Do not import them in `server/` files.
+- Auto-imported in `server/`, so no import is needed: `defineApiRoute`, `defineRpc`, `defineServerMiddleware`, `defineSocketChannel`, `defineServerRuntime`, `ApiError`, `defer` and `defineServerRouteMiddleware`. Since 1.15 also `getAuth` and `requireUser` (see [auth.md](auth.md)). Do not import them in `server/` files.
 - Auto-imported generated clients: `api`, `rpc`, `socket`, `useApi`, `useRpcQuery`, `useRpcMutation`, `useApiMutation` and `useSocket`. In app code, `ClientError` and `isClientError` are also auto-imported.
 - Validation library: any [Standard Schema](https://standardschema.dev) library works (Valibot, Zod, ArkType). Install it with `npm install valibot`.
 
@@ -37,7 +37,7 @@ export default defineMeekoConfig({
 	modules: ['@meekojs/ui', '@meekojs/i18n', './modules/accent'], // names/paths only, never imports
 	i18n: { defaultLocale: 'es', catalogs: { es: 'app/locales/es.json', en: 'app/locales/en.json' } },
 	ui: { defaults: { button: { radius: 'full' } } },
-	layers: ['./layers/base'], // folders with app/pages, components, server/utils...
+	layers: ['./layers/base'], // folders with app/pages, components, server/utils, plugins and (since 1.15) middleware...
 	imports: { serverDirs: ['server/services'], sharedDirs: ['shared/validators'], appDirs: ['app/services'] },
 	alias: { '#db/': './server/db/' },
 	server: {
@@ -56,7 +56,7 @@ export default defineMeekoConfig({
 ```
 
 - Each module's options go under that module's own `configKey` (`i18n`, `ui`, ...). A key whose module is missing from `modules` is ignored and produces warning `MEEK127`.
-- Modules are created with `defineMeekoModule({ meta: { name, configKey }, defaults, setup(options, meeko) })` from `@meekojs/meeko/framework`. `setup` runs only in Node. Useful hooks: `meeko.addServerMiddleware(file)`, `addServerHandler({ route, handler })`, `addPlugin`, `addAutoImports`, `addComponentsDir`, `addLayer` and `addHead`. Only `meeko.config.ts` may import a module. `meeko.addPublicFile(path, contents, { immutable: true })` (since 1.13) serves the file with `cache-control: public, max-age=31536000, immutable` (`node`/`bun`/`deno`/`cloudflare`/`meeko start`; not `dev`/`static`), only valid when the path changes with the content (hash in the name).
+- Modules are created with `defineMeekoModule({ meta: { name, configKey }, defaults, setup(options, meeko) })` from `@meekojs/meeko/framework`. `setup` runs only in Node. Useful hooks: `meeko.addServerMiddleware(file)`, `addServerHandler({ route, handler })`, `addPlugin`, `addAutoImports`, `addComponentsDir`, `addLayer` and `addHead`. Only `meeko.config.ts` may import a module. `meeko.addWatchFile(file)` (since 1.15; a path, `file:` URL or list, relative to `rootDir`, of files or folders; no globs, and not a folder that contains the project) declares what the `setup` reads besides `meeko.config.ts` (an i18n catalog, a JSON behind `addTypeTemplate`): in `meeko dev`, when one changes, appears or disappears, the modules run again, `.meeko/types/modules` is rewritten and the app rebuilds before one page reload. A `setup` that fails is reported, the previous app keeps serving and the next save retries. A module's Vite plugins stay those of startup, so they must read the file in `load`. `meeko check` and `build` ignore the list. `meeko.addPublicFile(path, contents, { immutable: true })` (since 1.13) serves the file with `cache-control: public, max-age=31536000, immutable` (`node`/`bun`/`deno`/`cloudflare`/`meeko start`; not `dev`/`static`), only valid when the path changes with the content (hash in the name).
 - `server.publicCache` (since 1.14, `Record<pattern, string | false>`): `Cache-Control` for the app's own `public/` files. Keys are public paths that **start with `/`** (`*` stays in a segment, `**` crosses `/`); the first matching key wins; `false` keeps the default (revalidate). It does not affect hashed `/assets/`, module files or pages; `meeko dev` ignores it and the `static` adapter rejects it. Served by `meeko start` and the `node`, `bun`, `deno` and `cloudflare` adapters. Only cache paths whose URL changes with content, or a stale file is served.
 - `dev.portless` (since 1.12): `true` (name from `package.json`) or `{ name: 'ui.meeko' }` publishes `meeko dev` at `https://<name>.localhost` via [portless](https://portless.sh), no script wrapping. `portless` is not a Meeko dependency (project `node_modules/.bin` or `PATH`; install with `pnpm add -D portless`) and its proxy must be running (`portless proxy start`); if missing or failing, `meeko dev` warns and keeps its own port. `PORTLESS=0` disables it. `dev.allowedHosts` (since 1.10; hosts, `.suffix` or full origins, `true` = any) opens `meeko dev` to a tunnel/LAN host for both Vite and the dev-only Origin checks.
 - `css.classProviders` (since 1.12): `{ name, vscode?: string[], languages?: string[] }[]`, a **literal** array (read without running the config). It tells the editor which tools generate classes (Tailwind, UnoCSS) so it does not duplicate them; it never changes the build. `@meekojs/ui` declares Tailwind itself, so only a project using Tailwind without UI needs it. A module declares the same with `meeko.addClassProvider({...})`. Invalid shapes stop `dev`/`build`/`check`.
@@ -125,7 +125,7 @@ export default defineApiRoute({
 })
 ```
 
-Option summary (`invalidates: string[]` since 1.10, see "Data keys and invalidation"): `params`, `query`, `body` (JSON, 1 MiB), `response` (required unless the route uses `status: 204` or `contentType: 'response'`), `status`, `auth: 'required' | 'optional'`, `authorize(context) => boolean`, `origin: 'required' | 'none'`, `rateLimit: { limit, window, key? }`, `locals(context)`, `contentType: 'json' | 'response'`, `form` (native `<form method="post">`, since 1.7) and `handler({ params, query, body, context, locals })`.
+Option summary (`invalidates: string[]` since 1.10, see "Data keys and invalidation"): `params`, `query`, `body` (JSON, 1 MiB), `response` (required unless the route uses `status: 204` or `contentType: 'response'`), `status`, `auth: 'required' | 'optional'`, `authorize(context) => boolean`, `origin: 'required' | 'none'`, `rateLimit: { limit, window, key? }`, `locals(context)`, `contentType: 'json' | 'response'`, `form` (native `<form method="post">`, since 1.7; see "Native forms" below) and `handler({ params, query, body, context, locals })`.
 
 Request pipeline order: Origin check (every mutation) → session Origin + CSRF → `rateLimit` → `auth` → `authorize` → input validation → `locals` → `handler` → `response` validation.
 
@@ -261,6 +261,14 @@ const fieldMsg = error instanceof ClientError ? error.issues?.find((i) => i.path
 
 `useForm({ schema, initial, submit: (values) => api.x.post({ body: values }) })` distributes these `issues` to each form field.
 
+### Native forms: the `form` option
+
+`form: { redirect?, maxBytes?, maxIndex?, files?, echo? }` on a `POST` `defineApiRoute` accepts a plain `<form method="post">` (urlencoded or multipart) that works without JavaScript: success is a `303` to `redirect(result, context)`, the `return` field, `Referer` or `/`; any error is also a `303` back to the page, with a single-use cookie that SSR turns into the form's `issues`. With a session the form also needs `_csrf` and Origin. Since 1.15:
+
+- Nested names (since 1.15): `address.city`, `items.0.name` and `items.1.tags[]` arrive as objects and arrays (no prototype), with at most 4 segments, indexes without gaps and not above `form.maxIndex` (default `1000`; a value that is not a positive safe integer is `500 INVALID_FORM_OPTIONS`). Names outside these limits, or one node used as both object and array (or field and container), answer `400 INVALID_FORM`. `__proto__`, `constructor` and `prototype` segments are ignored.
+- `form.echo` (field values returned after a failed submit) accepts dotted paths (`'address.city'`, `'items'`): returns that path's value if it holds only text, numbers and booleans (up to 5 levels, no files, no credential-looking names); otherwise the entry is omitted. If the cookie does not fit, values are dropped from the last one, then `issues`. Never echo passwords, cards or tokens.
+- `useForm({ action })` is typed by these routes (since 1.15): the contract generator reads the static `form` option of every `POST` route (present and not `false`; `files` only with `form: { files: true }`) into `GeneratedFormActions` in `.meeko/types/server-contracts.d.ts`. `FormAction` (from `@meekojs/meeko/framework`) is the union of those paths (dynamic segments as `/api/posts/${string}`, optional query) and the type of `action`: a route that does not exist, is not `POST` or has no `form` is a type error in the editor, `meeko check` and `meeko build`. Without generated types `action` accepts any string. A runtime-built `string` is now a type error: write the literal or type the variable `FormAction`. With `action`, `submit` is optional (the default sends the schema output as JSON with the CSRF header and distributes a `400`'s issues); a `contentType: 'response'` route still needs `submit`. Form-side details (`formAttrs`, `useField`, warnings `MEEK146`-`MEEK150`) are in [forms.md](forms.md).
+
 ## Server middleware (HTTP)
 
 ```ts
@@ -297,6 +305,8 @@ export default defineServerRouteMiddleware(({ session, url }) => {
 export default defineGroup({ middleware: ['auth'] })
 ```
 
+- Since 1.15, `await requireUser()` (auto-imported) in the middleware replaces the manual `session.current` check and redirect: it sends anonymous requests to `/login?next=...` (see [auth.md](auth.md)).
+- Since 1.15, layers contribute `app/middleware` (including `*.server.ts`) and `server/middleware` by the same rules as the project. Layer middleware runs before the project's, and a project middleware with the same name replaces the layer's. Behavior change: those folders used to be ignored in a layer, so move helpers there to `app/utils` or `server/utils`.
 - Every `*.server.ts` file in `app/middleware` must be middleware. Put helpers in `server/utils`.
 - Server route middleware does not run on `render: 'prerender'` or `'client'` pages.
 - It **protects pages only**. API and RPC routes still need their own `auth` and `authorize` guards.
@@ -327,14 +337,16 @@ export default defineServerRuntime(async ({ env, production, prerendering, platf
 - Use `root` (project root, since 1.8) to read project files. Do not use `import.meta.url` or `process.cwd()` for this.
 - Use `context.platform.waitUntil(promise)` for background work after the response.
 - Error monitoring (since 1.16): set `MEEKO_MONITORING_URL` and `MEEKO_MONITORING_KEY` (both or neither; one alone stops startup) and every failure that reaches `onError` (5xx and process failures) is also sent, grouped by fingerprint, in batches to that endpoint as `POST` JSON (`ErrorReportBatch`) with `Authorization: Bearer <key>`. `MEEKO_MONITORING_RELEASE` names the deploy. It never changes a response and a failed send only warns once. Browser errors are included: pages carry `<meta name="meeko-monitoring">` and `mountClientApp` beacons what reaches the application observer (max 20 per page load, path without query) to the same-origin `POST /_meeko/errors`, which forwards them with the server's key; monitoring then counts as an app observer, like a plugin's `app.onError`. Prerendered pages do not report browser errors. A custom host uses `createErrorReporter({ endpoint, key, app })` from `@meekojs/meeko/server` (`observe`, `observeClient`, `flush`, `close`). Do not write your own reporter in `onError` or a `sendBeacon` in `mountClientApp({ onError })` for this.
-- Other runtime keys: `allowedOrigins`, `sessions: false`, `isAuthenticated` (see "External authentication").
+- Other runtime keys: `allowedOrigins`, `sessions: false`, `isAuthenticated` (see "External authentication") and, since 1.15, `auth: { user, logout, logoutScopes, loginPath }` (the public user for `useAuth()`; see [auth.md](auth.md)).
 
 ## Sessions and auth
 
+Session basics only. User sessions (`subject`: list, revoke, idle timeout, limits), `LoginGuard`, one-time tokens, TOTP, OAuth/OIDC, passkeys, `useAuth()`, `getAuth()` and `requireUser()` are in [auth.md](auth.md).
+
 - **Zero config (since 1.2).** In development, sessions are stored in memory. In production on Node, Bun or Deno, set `MEEKO_REDIS_URL` and install `redis` (`npm install redis`). Production refuses to start without a persistent store.
 - **Session cookie.** `__Host-meeko.sid` is opaque, `HttpOnly`, `Secure`, `SameSite=Lax` and host-only.
-- **Session environment variables.** `MEEKO_SESSION_TTL` (for example `7d`), `MEEKO_SESSION_SAMESITE` and `MEEKO_REDIS_PREFIX`. They apply only with zero-config sessions, not with a custom `SessionManager`.
-- **Stores.** `MemorySessionStore` is for development only. Use `RedisSessionStore(client, { prefix, subscriber })` for cross-instance revocation, `SqlSessionStore(driver)` for SQL, or `D1SessionDriver` on Cloudflare.
+- **Session environment variables.** `MEEKO_SESSION_TTL` (for example `7d`), `MEEKO_SESSION_IDLE` (since 1.15, for example `30m`: close after that much inactivity; off by default), `MEEKO_SESSION_SAMESITE` and `MEEKO_REDIS_PREFIX`. They apply only with zero-config sessions, not with a custom `SessionManager`.
+- **Stores.** `MemorySessionStore` is for development only. Use `RedisSessionStore(client, { prefix, subscriber })` for cross-instance revocation, `SqlSessionStore(driver)` for SQL, or `D1SessionDriver` on Cloudflare. Per-user features need extra store methods (see [auth.md](auth.md)).
 
 Type the session once:
 
@@ -368,7 +380,7 @@ export default defineApiRoute({
 		const ok = await verifyPassword(body.password, user?.passwordHash ?? (await dummyHash())) // always verify (timing)
 		if (!user || !ok) throw new ApiError('INVALID_CREDENTIALS', 401)
 		if (needsRehash(user.passwordHash)) await context.services.db.users.setHash(user.id, await hashPassword(body.password))
-		await context.session.create({ userId: user.id, role: user.role }, { ttlMs: 12 * 3600e3 }) // rotates ID
+		await context.session.create({ userId: user.id, role: user.role }, { subject: user.id, ttlMs: 12 * 3600e3 }) // rotates ID; `subject` (since 1.15) enables per-user revoke/list
 		return { ok: true as const }
 	},
 })
@@ -379,7 +391,7 @@ export default defineApiRoute({
 export default defineApiRoute({ auth: 'required', status: 204, handler: async ({ context }) => { await context.session.revoke() } })
 ```
 
-- `SessionHandle` provides `current?.data`, `create(data, { ttlMs? })`, `rotate()`, `revoke()` (revokes the whole family, on every instance), `verify()` and `signal`.
+- `SessionHandle` provides `current?.data`, `create(data, { ttlMs?, subject?, idleMs? })` (the last two since 1.15), `rotate()`, `revoke()` (revokes the whole family, on every instance), `verify()` and `signal`. Since 1.15, sessions created with `subject` also have `listSessions()`, `revokeOthers()`, `revokeAll()` and `revokeSession(id)` (see [auth.md](auth.md)).
 - Call `await context.session.verify()` before irreversible effects such as payments or deletes.
 - Pass `context.signal` to `fetch` and DB calls so they abort when the session is revoked.
 - To generate a password hash for `.env`, run `npx meeko auth hash`. The output looks like `ADMIN_PASSWORD_HASH=scrypt$131072$8$1$...`.
@@ -462,13 +474,13 @@ npx meeko start          # run .meeko/output/node/index.mjs (or: node .meeko/out
 npx meeko preview --adapter <name>
 ```
 
-| Adapter      | Build                                                            | Run in production                                                                             | Notes                                                                                                                                                 |
-| ------------ | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `node`       | `meeko build` → `.meeko/output/node/`                            | `meeko start` / `node .meeko/output/node/index.mjs`                                           | Needs `node_modules` (incl. `@meekojs/meeko`). Custom host: `serveNode(app, { host, port, publicOrigin, handleSignals })` from `@meekojs/meeko/node`. |
-| `bun`        | `meeko build --adapter bun` → `.meeko/output/bun/`               | `bun .meeko/output/bun/index.js`                                                              | Self-contained, with no `node_modules`. Custom host: `Bun.serve({ port, ...createBunServer(app) })` from `@meekojs/meeko/bun`.                        |
-| `deno`       | `meeko build --adapter deno` → `.meeko/output/deno/`             | `deno run --allow-net --allow-env --allow-read=.meeko/output/deno .meeko/output/deno/main.js` | Self-contained. Custom host: `serveDeno(app, opts)` from `@meekojs/meeko/deno`.                                                                       |
-| `cloudflare` | `meeko build --adapter cloudflare` → `.meeko/output/cloudflare/` | `npx wrangler deploy --config .meeko/output/cloudflare/wrangler.jsonc`                        | `wrangler.jsonc` is generated; do not edit it. Configure through `server.wrangler`. No TCP Redis and no `/password`.                                  |
-| `static`     | `meeko build --adapter static` → `.meeko/output/static/`         | any static host                                                                               | Every page needs `render: 'prerender'`. No API, RPC, socket, `server/middleware` or SSR (the build fails if any exists).                              |
+| Adapter      | Build                                                            | Run in production                                                                             | Notes                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------ | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `node`       | `meeko build` → `.meeko/output/node/`                            | `meeko start` / `node .meeko/output/node/index.mjs`                                           | Needs `node_modules` (incl. `@meekojs/meeko`). Custom host: `serveNode(app, { host, port, publicOrigin, handleSignals })` from `@meekojs/meeko/node`.                                                                                                                                                                                                                 |
+| `bun`        | `meeko build --adapter bun` → `.meeko/output/bun/`               | `bun .meeko/output/bun/index.js`                                                              | Self-contained, with no `node_modules`. Custom host: `Bun.serve({ port, ...createBunServer(app) })` from `@meekojs/meeko/bun`.                                                                                                                                                                                                                                        |
+| `deno`       | `meeko build --adapter deno` → `.meeko/output/deno/`             | `deno run --allow-net --allow-env --allow-read=.meeko/output/deno .meeko/output/deno/main.js` | Self-contained. Custom host: `serveDeno(app, opts)` from `@meekojs/meeko/deno`.                                                                                                                                                                                                                                                                                       |
+| `cloudflare` | `meeko build --adapter cloudflare` → `.meeko/output/cloudflare/` | `npx wrangler deploy --config .meeko/output/cloudflare/wrangler.jsonc`                        | `wrangler.jsonc` is generated; do not edit it. Configure through `server.wrangler`. No TCP Redis and no `/password`.                                                                                                                                                                                                                                                  |
+| `static`     | `meeko build --adapter static` → `.meeko/output/static/`         | any static host                                                                               | Every page needs `render: 'prerender'` or, since 1.15, `render: 'client'` (shell per route; with `headerFiles`, rewrite rules for dynamic routes: `_redirects`, `_meeko/fallback.conf`). No API, RPC, socket, `server/middleware`, module server handlers, SSR/stream pages or `useAuth()`/`getAuth()`/`requireUser()` (build and `meeko check` fail with `MEEK143`). |
 
 Production environment variables: `MEEKO_PUBLIC_ORIGIN`, `MEEKO_REDIS_URL`, `MEEKO_HOST=0.0.0.0` (to accept remote traffic), `MEEKO_PORT`/`PORT` and `MEEKO_TRUST_PROXY`. `meeko start` does not compress responses, so put a proxy or CDN in front for Brotli/gzip and TLS.
 

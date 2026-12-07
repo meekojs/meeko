@@ -1,6 +1,6 @@
 # Advanced components: styles, dynamic components, refs, built-ins
 
-Meeko 1.14. Built-in tags (`<MeekoAwait>`, `<MeekoTeleport>`, `<MeekoLink>`, `<MeekoOutlet>`) are recognized by the compiler: **never import them**. A project component with the same name shadows the built-in (`MEEK106` warning) — don't name your components `Meeko*`.
+Meeko 1.15. Built-in tags (`<MeekoAwait>`, `<MeekoTeleport>`, `<MeekoLink>`, `<MeekoOutlet>`) are recognized by the compiler: **never import them**. A project component with the same name shadows the built-in (`MEEK106` warning) — don't name your components `Meeko*`.
 
 ## Styles
 
