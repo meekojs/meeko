@@ -1,0 +1,201 @@
+<script lang="ts">
+	import { layoutBlogEnglishExamples, layoutBlogExamples } from '../../utils/examples/layout-blog'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? layoutBlogEnglishExamples : layoutBlogExamples
+
+	const related = [
+		{ href: '/components/layout-landing', label: 'LayoutLanding' },
+		{ href: '/components/page', label: 'Page' },
+		{ href: '/components/prose', label: 'Prose' },
+		{ href: '/components/table-of-contents', label: 'TableOfContents' },
+		{ href: '/components/page-navigation', label: 'PageNavigation' },
+		{ href: '/components/container', label: 'Container' },
+	] as const
+
+	// The frame of each demo, with its own scroll: the sticky header and aside stick to it.
+	const border = 'rounded-lg border-(length:--ui-border-width) border-solid border-ui-border'
+	const frame = `h-96 w-full overflow-x-hidden overflow-y-auto ${border}`
+	// The aside takes the height of the window to fit under the header; in the frame it takes what fits.
+	const demoUi = { aside: 'max-h-60' }
+	const items = [
+		{ label: t('layoutBlog.demo.home'), href: '#layout-blog' },
+		{ label: t('layoutBlog.demo.posts'), href: '#layout-blog' },
+		{ label: t('layoutBlog.demo.about'), href: '#layout-blog' },
+	]
+	const brand = { name: t('layoutBlog.demo.brand'), href: '#layout-blog' }
+	const entries = [
+		{ id: 'blog-demo-line', text: t('layoutBlog.demo.s1Title'), level: 2 },
+		{ id: 'blog-demo-rhythm', text: t('layoutBlog.demo.s2Title'), level: 2 },
+		{ id: 'blog-demo-aside', text: t('layoutBlog.demo.s3Title'), level: 2 },
+	]
+	const posts = [
+		{ title: t('layoutBlog.demo.post1'), text: t('layoutBlog.demo.post1Text') },
+		{ title: t('layoutBlog.demo.post2'), text: t('layoutBlog.demo.post2Text') },
+		{ title: t('layoutBlog.demo.post3'), text: t('layoutBlog.demo.post3Text') },
+	]
+</script>
+
+<template>
+	<ComponentPage
+		component="UILayoutBlog"
+		bind:title="t('layoutBlog.title')"
+		bind:description="t('layoutBlog.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="layoutBlog.intro"
+				bind:links="{ landing: '/components/layout-landing', page: '/components/page' }"
+			/>
+		</p>
+		<h2 id="usage">{t('layoutBlog.usage.title')}</h2>
+		<p>
+			<DocsText
+				key="layoutBlog.usage.text"
+				bind:links="{ landing: '/components/layout-landing', header: '/components/header', footer: '/components/footer' }"
+			/>
+		</p>
+		<DocsCode bind:code="code.usage" />
+		<h2 id="article">{t('layoutBlog.article.title')}</h2>
+		<p>
+			<DocsText
+				key="layoutBlog.article.text"
+				bind:links="{ prose: '/components/prose', nav: '/components/page-navigation', toc: '/components/table-of-contents' }"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<div bind:class="frame">
+				<UILayoutBlog
+					mainId="layout-blog-article-main"
+					bind:ui="demoUi"
+				>
+					<snippet name="header">
+						<UIHeader
+							bind:brand="brand"
+							bind:items="items"
+							bind:label="t('layoutBlog.demo.brand')"
+						/>
+					</snippet>
+					<snippet name="heading">
+						<UISectionHeader
+							as="header"
+							bind:headingLevel="2"
+							bind:eyebrow="t('layoutBlog.demo.eyebrow')"
+							bind:title="t('layoutBlog.demo.title')"
+							bind:description="t('layoutBlog.demo.description')"
+						/>
+					</snippet>
+					<UIProse>
+						<h2 id="blog-demo-line">{t('layoutBlog.demo.s1Title')}</h2>
+						<p>{t('layoutBlog.demo.s1Text')}</p>
+						<h2 id="blog-demo-rhythm">{t('layoutBlog.demo.s2Title')}</h2>
+						<p>{t('layoutBlog.demo.s2Text')}</p>
+						<h2 id="blog-demo-aside">{t('layoutBlog.demo.s3Title')}</h2>
+						<p>{t('layoutBlog.demo.s3Text')}</p>
+					</UIProse>
+					<snippet name="aside">
+						<UITableOfContents
+							bind:entries="entries"
+							bind:label="t('layoutBlog.demo.tocLabel')"
+						/>
+					</snippet>
+					<snippet name="after">
+						<UIPageNavigation
+							bind:label="t('layoutBlog.demo.navLabel')"
+							bind:previous="{ label: t('layoutBlog.demo.previous'), to: '/components/pagination' }"
+							bind:next="{ label: t('layoutBlog.demo.next'), to: '/components/table-of-contents' }"
+						/>
+					</snippet>
+					<snippet name="footer">
+						<UIFooter bind:brand="brand" />
+					</snippet>
+				</UILayoutBlog>
+			</div>
+		</DocsPreview>
+		<DocsCode bind:code="code.article" />
+		<h2 id="list">{t('layoutBlog.list.title')}</h2>
+		<p>
+			<DocsText
+				key="layoutBlog.list.text"
+				bind:links="{ item: '/components/item' }"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<div bind:class="frame">
+				<UILayoutBlog
+					as="div"
+					width="lg"
+					mainId="layout-blog-list-main"
+				>
+					<snippet name="header">
+						<UIHeader
+							bind:brand="brand"
+							bind:items="items"
+							bind:label="t('layoutBlog.demo.brand')"
+						/>
+					</snippet>
+					<snippet name="heading">
+						<UISectionHeader
+							as="header"
+							bind:headingLevel="2"
+							bind:eyebrow="t('layoutBlog.demo.listEyebrow')"
+							bind:title="t('layoutBlog.demo.listTitle')"
+							bind:description="t('layoutBlog.demo.listDescription')"
+						/>
+					</snippet>
+					<UIItemGroup
+						layout="divided"
+						bind:label="t('layoutBlog.demo.listLabel')"
+					>
+						<UIItem
+							each:of="posts"
+							each:as="post"
+							each:key="post.title"
+							as="li"
+							bind:title="post.title"
+							bind:description="post.text"
+						/>
+					</UIItemGroup>
+					<snippet name="footer">
+						<UIFooter bind:brand="brand" />
+					</snippet>
+				</UILayoutBlog>
+			</div>
+		</DocsPreview>
+		<DocsCode bind:code="code.list" />
+		<h2 id="aside">{t('layoutBlog.aside.title')}</h2>
+		<p>
+			<DocsText
+				key="layoutBlog.aside.text"
+				bind:links="{ page: '/components/page' }"
+			/>
+		</p>
+		<p>
+			<DocsText key="layoutBlog.aside.narrow" />
+		</p>
+		<DocsCode bind:code="code.aside" />
+		<h2 id="width">{t('layoutBlog.width.title')}</h2>
+		<p>
+			<DocsText
+				key="layoutBlog.width.text"
+				bind:links="{ container: '/components/container' }"
+			/>
+		</p>
+		<DocsCode bind:code="code.width" />
+		<h2 id="theme">{t('layoutBlog.theme.title')}</h2>
+		<p>
+			<DocsText
+				key="layoutBlog.theme.intro"
+				bind:links="{ landing: '/components/layout-landing' }"
+			/>
+		</p>
+		<DocsCode bind:code="code.theme" />
+		<h2 id="accessibility">{t('layoutBlog.a11y.title')}</h2>
+		<p>
+			<DocsText key="layoutBlog.a11y.intro" />
+		</p>
+	</ComponentPage>
+</template>

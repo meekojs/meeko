@@ -397,6 +397,19 @@ export interface UIMessages {
 		readonly increase: string
 	}
 	/**
+	 * `<UIComposer>`.
+	 *
+	 * @since 1.16.0
+	 */
+	readonly composer: {
+		/** Nombre accesible del campo de texto, si no se pasa `label`. */
+		readonly label: string
+		/** Nombre accesible del botón de enviar, si no se pasa `sendLabel`. */
+		readonly send: string
+		/** Nombre accesible del botón que detiene la respuesta, si no se pasa `stopLabel`. */
+		readonly stop: string
+	}
+	/**
 	 * `<UIDateRange>`.
 	 *
 	 * @since 1.11.0

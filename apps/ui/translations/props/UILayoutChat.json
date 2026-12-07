@@ -1,0 +1,42 @@
+{
+	"embedded": {
+		"es": "Llena a su padre (`h-full`) en vez de la ventana, con la zona de mensajes como `<section>` y sin enlace para saltar; `false` por defecto.",
+		"en": "Fills its parent (`h-full`) instead of the window, with the messages zone as a `<section>` and no skip link; `false` by default."
+	},
+	"width": {
+		"es": "Ancho de lectura de los mensajes y de la caja de envío, el de `<UIContainer>`; `\"md\"` por defecto.",
+		"en": "Reading width of the messages and of the composer, the one of `<UIContainer>`; `\"md\"` by default."
+	},
+	"gutter": {
+		"es": "Margen lateral mínimo de los mensajes y de la caja de envío, el de `<UIContainer>`; `\"md\"` por defecto.",
+		"en": "Minimum side margin of the messages and of the composer, the one of `<UIContainer>`; `\"md\"` by default."
+	},
+	"sidebarId": {
+		"es": "`id` de la `<UISidebar>` de la zona `sidebar`: la barra superior pinta, en una pantalla estrecha, el botón que abre su panel.",
+		"en": "`id` of the `<UISidebar>` of the `sidebar` zone: the top bar paints, on a narrow screen, the button that opens its panel."
+	},
+	"menuLabel": {
+		"es": "Nombre accesible del botón de `sidebarId`; por defecto, `sidebar.open` de los mensajes.",
+		"en": "Accessible name of the `sidebarId` button; by default, `sidebar.open` of the messages."
+	},
+	"label": {
+		"es": "Nombre accesible de la zona de mensajes con `embedded` (la `<section>`); sin ella no tiene nombre.",
+		"en": "Accessible name of the messages zone with `embedded` (the `<section>`); without it, it has no name."
+	},
+	"mainId": {
+		"es": "`id` del `<main>`, destino del enlace para saltar; `\"contenido\"` por defecto. Sin efecto con `embedded`.",
+		"en": "`id` of the `<main>`, target of the skip link; `\"contenido\"` by default. No effect with `embedded`."
+	},
+	"mainLang": {
+		"es": "Idioma de la zona de mensajes, cuando no es el del documento.",
+		"en": "Language of the messages zone, when it is not the document's."
+	},
+	"skipLabel": {
+		"es": "Texto del enlace para saltar al contenido; por defecto, el de `ui.messages` en el idioma del documento.",
+		"en": "Text of the skip link; by default, the one of `ui.messages` in the language of the document."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	}
+}

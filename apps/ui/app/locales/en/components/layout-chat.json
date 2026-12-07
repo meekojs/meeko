@@ -1,0 +1,54 @@
+{
+	"layoutChat": {
+		"title": "LayoutChat",
+		"description": "The shell of a conversation screen: a sidebar, a top bar, messages that fill the height and a composer anchored at the bottom.",
+		"intro": "The shell of a chat screen: it is exactly as tall as the window and does not scroll by itself. It has the optional <code>sidebar</code> zone (a <sidebar>Sidebar</sidebar> with the list of conversations), a top bar, the messages zone, which fills the rest of the height (a <scroller>MessageScroller</scroller> goes inside), and the composer (<code>composer</code>) anchored at the bottom. For an admin panel, there is <dashboard>LayoutDashboard</dashboard>.",
+		"demo": {
+			"label": "Conversations",
+			"messages": "Messages",
+			"conversation": "Conversation with {name}",
+			"me": "Me",
+			"write": "Write a message",
+			"send": "Send",
+			"placeholder": "Write a message…",
+			"threads": {
+				"ana": "Ana",
+				"team": "Design team",
+				"support": "Support",
+				"lab": "Lab"
+			},
+			"lines": {
+				"one": "Did you get to look at yesterday's proposal?",
+				"two": "Yes, it looks good. The margins of the header still need adjusting.",
+				"three": "Great, I'll note it down and fix it today.",
+				"four": "Thanks. Shall we review it together tomorrow?",
+				"five": "Tomorrow at ten works for me.",
+				"six": "Perfect, I'll send you the invitation now."
+			}
+		},
+		"usage": {
+			"title": "Usage",
+			"text": "The <code>header</code> snippet is the content of the top bar (the layout paints the <code>header</code>), the default snippet is the messages zone and <code>composer</code> is the box to write in, anchored at the bottom with a padding that respects <code>env(safe-area-inset-bottom)</code>. The messages zone has no scroll of its own: a <code>UIMessageScroller</code>, which fills it, or an empty state goes inside. The demo uses <code>embedded</code> and a height of its own to fit in a frame; send a message, switch conversation or narrow the window to see the menu button."
+		},
+		"embedded": {
+			"title": "Full page or embedded",
+			"text": "Without <code>embedded</code> the shell is the page: it is as tall as the window (<code>h-dvh</code>), the messages zone is the only <code>main</code> (<code>mainId</code>, <code>mainLang</code>) and there is a skip link to it. With <code>embedded</code> it fills its parent (<code>h-full</code>), the zone is a <code>section</code> (with <code>label</code> as its accessible name) and there is no <code>main</code> or skip link: to put it inside a <dashboard>LayoutDashboard</dashboard> with <code>scroll=\"main\"</code> and <code>flush</code>, or any panel, which already have their <code>main</code>."
+		},
+		"width": {
+			"title": "Reading width",
+			"text": "<code>width</code> and <code>gutter</code> are those of <container>Container</container>: the reading width of the messages and of the composer (<code>md</code>, 48rem, by default) and their minimum side margin. There is no narrow container around them, so the scroll bar of the messages stays at the edge of the column. The layout computes a side margin, <code>--ui-layout-chat-margin</code> (the minimum margin, or half of what the column has left over), and the composer and the list of <code>UIMessageScroller</code>, through <code>--ui-message-scroller-padding-inline</code>, use it. The <code>--ui-container-max-width</code> and <code>--ui-container-gutter</code> of the application change it."
+		},
+		"sidebarId": {
+			"title": "The menu button",
+			"text": "As in <dashboard>LayoutDashboard</dashboard>: with <code>sidebarId</code>, the <code>id</code> of the sidebar (<code>&lt;UISidebar id=\"…\" bind:bar=\"false\"&gt;</code>), the top bar paints, only below the <code>sidebar</code> breakpoint, the button that opens its panel; <code>menuLabel</code> is its accessible name. Without the <code>header</code> snippet, the bar exists only on narrow screens."
+		},
+		"theme": {
+			"title": "Customizing",
+			"intro": "<code>ui</code> adds classes to <code>base</code>, <code>skip</code>, <code>column</code>, <code>header</code>, <code>menu</code>, <code>main</code> and <code>composer</code>, and <code>ui.defaults.layoutChat</code> gives them to all its instances. Available since <code>1.16</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"intro": "The page paints a single focusable <code>main</code> with a skip link to it, and the <code>header</code> of the top bar as a landmark: do not put another <code>main</code> or a <code>UIHeader</code> in its <code>header</code> zone. Embedded, the <code>section</code> is a named region only if you give <code>label</code>. The list of messages is the <code>role=\"log\"</code> of <code>UIMessageScroller</code>, and the composer needs its own accessible name (a label or <code>aria-label</code>). This page shows the embedded shell inside another <code>main</code>."
+		}
+	}
+}

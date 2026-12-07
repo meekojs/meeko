@@ -98,6 +98,11 @@
 		"group": "feedback",
 		"summary": "Command palette"
 	},
+	"UIComposer": {
+		"group": "conversation",
+		"summary": "Chat message box: grows with its text, actions, attachments, send/stop",
+		"since": "1.16"
+	},
 	"UIContainer": {
 		"group": "structure",
 		"summary": "Width-limited wrapper"
@@ -204,10 +209,35 @@
 		"summary": "Key or key combination",
 		"since": "1.15"
 	},
+	"UILayoutAuth": {
+		"group": "structure",
+		"summary": "Access screen shell: centered form, optional card and split aside",
+		"since": "1.16"
+	},
+	"UILayoutBlog": {
+		"group": "structure",
+		"summary": "Blog or article shell: header, reading column, optional aside, footer",
+		"since": "1.16"
+	},
+	"UILayoutChat": {
+		"group": "structure",
+		"summary": "Chat screen shell: sidebar, top bar, messages, composer",
+		"since": "1.16"
+	},
+	"UILayoutDashboard": {
+		"group": "structure",
+		"summary": "Admin panel shell: sidebar, top bar, one `<main>`",
+		"since": "1.16"
+	},
 	"UILayoutDefault": {
 		"group": "structure",
 		"summary": "Full-width app shell, one `<main>`",
 		"since": "1.15"
+	},
+	"UILayoutLanding": {
+		"group": "structure",
+		"summary": "Landing shell: header, full-bleed `<main>`, footer",
+		"since": "1.16"
 	},
 	"UILink": {
 		"group": "actions",
@@ -322,6 +352,11 @@
 		"group": "structure",
 		"summary": "Scroll box with thin scrollbar",
 		"since": "1.15"
+	},
+	"UISection": {
+		"group": "structure",
+		"summary": "Full-bleed page band with vertical rhythm and a centered container",
+		"since": "1.16"
 	},
 	"UISectionHeader": {
 		"group": "structure",

@@ -1,0 +1,26 @@
+<script lang="ts">
+	// The button of the top bar of a shell that opens the drawer of its <UISidebar id="…" bind:bar="false">: the same
+	// ghost icon button that <UISidebar> paints for its own drawer. The shell hides it where the sidebar is in the row.
+	import { icons } from '../../utils/icons'
+	import { uiMessages } from '../../utils/messages'
+	import { buttonTheme } from '../Button/theme'
+	import * as Icon from './Icon.meeko'
+
+	const { sidebarId, label, class: className } = defineProps<{ sidebarId: string; label?: string | undefined; class?: string | undefined }>()
+
+	const text = uiMessages()
+	const classes = (): string => buttonTheme({ variant: 'ghost', color: 'neutral', size: 'md', iconOnly: true, class: className })
+</script>
+
+<template>
+	<button
+		type="button"
+		command="show-modal"
+		aria-haspopup="dialog"
+		bind:commandfor="sidebarId + '-drawer'"
+		bind:aria-label="label ?? text.sidebar.open"
+		bind:class="classes()"
+	>
+		<Icon bind:path="icons.menu" />
+	</button>
+</template>

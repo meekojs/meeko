@@ -11,7 +11,7 @@ import { defineTheme } from '../../utils/theme'
 /**
  * Receta de `UIMessageScroller`, con los slots `base` (la raíz, que contiene también el botón y el indicador de carga),
  * `scroller` (la caja con el desplazamiento, `role="log"`), `list` (la columna de mensajes, que separa
- * `--ui-message-scroller-gap` y rellena `--ui-message-scroller-padding`), `sentinel` (la marca que ve llegar arriba
+ * `--ui-message-scroller-gap` y rellena `--ui-message-scroller-padding`, y a los lados `--ui-message-scroller-padding-inline` si se declara), `sentinel` (la marca que ve llegar arriba
  * al lector), `controls` (la franja del botón «Ir al final»), `button`, `count` (el contador de mensajes nuevos),
  * `loading` (la franja del indicador de carga del historial) e `indicator` (su píldora). La variante `position` es `end` (por defecto, empieza abajo) o
  * `start` (empieza arriba), y `maxHeight`, como en `UIScrollArea`, `sm`, `md`, `lg`, `xl` o `none`. Un mensaje que
@@ -30,7 +30,9 @@ export const messageScrollerTheme = defineTheme({
 		/** The box that scrolls, `role="log"`; its overflow, its scrollbar and its focus ring are the ones of `scrollAreaTheme`. */
 		scroller: 'flex min-h-0 w-full flex-1',
 		list: [
-			'relative flex w-full min-w-0 shrink-0 flex-col gap-(--ui-message-scroller-gap) p-(--ui-message-scroller-padding)',
+			'relative flex w-full min-w-0 shrink-0 flex-col gap-(--ui-message-scroller-gap) py-(--ui-message-scroller-padding)',
+			// The side padding can be set apart, as <UILayoutChat> does to line the messages up with its composer.
+			'px-[var(--ui-message-scroller-padding-inline,var(--ui-message-scroller-padding))]',
 			'[&>*]:min-w-0',
 			'[&>[data-highlighted]]:rounded-md [&>[data-highlighted]]:bg-ui-selected',
 			'[&>*]:transition-colors [&>*]:duration-(--ui-duration-slow) [&>*]:ease-[ease] motion-reduce:[&>*]:transition-none',

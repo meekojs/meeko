@@ -1,0 +1,42 @@
+{
+	"scroll": {
+		"es": "Qué se desplaza: `\"page\"` (por defecto) o `\"main\"` (sólo se desplaza `<main>`).",
+		"en": "What scrolls: `\"page\"` (the default) or `\"main\"` (only `<main>` scrolls)."
+	},
+	"width": {
+		"es": "Ancho máximo del contenido, el de `<UIContainer>`; `\"full\"` por defecto.",
+		"en": "Maximum width of the content, the one of `<UIContainer>`; `\"full\"` by default."
+	},
+	"gutter": {
+		"es": "Margen lateral del contenido, el de `<UIContainer>`; `\"md\"` por defecto.",
+		"en": "Side margin of the content, the one of `<UIContainer>`; `\"md\"` by default."
+	},
+	"flush": {
+		"es": "Sin margen lateral ni relleno vertical, y con el contenido a toda la altura disponible; `false` por defecto.",
+		"en": "No side margin or vertical padding, and the content at the full available height; `false` by default."
+	},
+	"sidebarId": {
+		"es": "`id` de la `<UISidebar>` de la zona `sidebar`: la barra superior pinta, en una pantalla estrecha, el botón que abre su panel.",
+		"en": "`id` of the `<UISidebar>` of the `sidebar` zone: the top bar paints, on a narrow screen, the button that opens its panel."
+	},
+	"menuLabel": {
+		"es": "Nombre accesible del botón de `sidebarId`; por defecto, `sidebar.open` de los mensajes.",
+		"en": "Accessible name of the `sidebarId` button; by default, `sidebar.open` of the messages."
+	},
+	"mainId": {
+		"es": "`id` del `<main>`, destino del enlace para saltar; `\"contenido\"` por defecto.",
+		"en": "`id` of the `<main>`, target of the skip link; `\"contenido\"` by default."
+	},
+	"mainLang": {
+		"es": "Idioma del contenido de `<main>`, cuando no es el del documento.",
+		"en": "Language of the content of `<main>`, when it is not the document's."
+	},
+	"skipLabel": {
+		"es": "Texto del enlace para saltar al contenido; por defecto, el de `ui.messages` en el idioma del documento.",
+		"en": "Text of the skip link; by default, the one of `ui.messages` in the language of the document."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	}
+}

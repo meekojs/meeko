@@ -19,6 +19,7 @@
 			{ href: '/components/field', label: 'Field' },
 			{ href: '/components/input', label: 'Input' },
 			{ href: '/components/markdown-editor', label: 'MarkdownEditor' },
+			{ href: '/components/composer', label: 'Composer' },
 		]"
 	>
 		<p>

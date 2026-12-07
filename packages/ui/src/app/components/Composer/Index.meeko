@@ -1,0 +1,212 @@
+<script lang="ts">
+	// <UIComposer>: the box to write the next message of a conversation. A <form> with the look of one field (the box of
+	// <UIInputGroup>, see ./theme.ts) that holds the attachments, a native <textarea> and a toolbar with the actions and
+	// the button to send, which becomes the one to stop while a reply comes. Platform first: without JavaScript it is a form
+	// that is sent with its button; the script adds what it cannot do: send with the keyboard (the decisions are in
+	// ../../utils/composer.ts), empty the box after sending, disable the button when there is nothing to send, and, where the
+	// browser does not know `field-sizing: content`, make the text area as tall as its text.
+	import { computed, effect, onMounted, signal } from '@meekojs/meeko'
+
+	import type { ComposerSnippets, UIComposerProps } from './types'
+
+	import { canSubmitComposer, composerFitHeight, composerKeyAction, composerRowLimits } from '../../utils/composer'
+	import { uiTheme } from '../../utils/defaults'
+	import { uiMessages } from '../../utils/messages'
+	import * as IconButton from '../IconButton/Index.meeko'
+	import { inputGroupTheme } from '../InputGroup/theme'
+	import { textareaTheme } from '../Textarea/theme'
+	import { composerTheme } from './theme'
+
+	const { size, radius, rows, maxRows, submitOn = 'enter', allowEmpty = false, clearOnSubmit = true, loading = false, disabled = false, placeholder, name, maxlength, minlength, required, readonly, spellcheck, autofocus, label, sendLabel, stopLabel, class: ownClass, ui: ownUi, ...rest } = defineProps<UIComposerProps>()
+
+	const theme = uiTheme('composer', () => ({ class: ownClass, ui: ownUi }))
+
+	const emit = defineEmits<{ submit: [text: string]; stop: [] }>()
+
+	const draft = defineModel<string>({ default: '' })
+
+	const snippets = defineSnippets<ComposerSnippets>()
+
+	const text = uiMessages().composer
+
+	const footerId = `${useId()}-footer`
+
+	const form = useElementRef('form')
+
+	const input = useElementRef('input')
+
+	/** The script has run: until then the button is always active, since the form is the plain one. */
+	const ready = signal(false)
+
+	const fieldSize = computed(() => size ?? theme.defaults?.size ?? 'md')
+	const classes = computed(() => composerTheme({ size: fieldSize.value, radius: radius ?? theme.defaults?.radius }))
+	const fieldClass = computed(() => inputGroupTheme({ size: fieldSize.value }).base({ class: classes.value.field({ class: theme.ui.field }) }))
+	const inputClass = computed(() => textareaTheme({ class: classes.value.input({ class: theme.ui.input }) }))
+	// The rows are numbers the app gives, and go to the field as variables for its minimum and maximum height.
+	const limits = computed(() => composerRowLimits(rows, maxRows))
+	const fieldStyle = computed(() => `--ui-composer-rows: ${limits.value.rows}; --ui-composer-max-rows: ${limits.value.maxRows}`)
+
+	const canSubmit = computed(() => canSubmitComposer(draft.value, { allowEmpty, disabled, loading }))
+	/** What the `submit` snippet receives. */
+	const state = computed(() => ({ loading, canSubmit: canSubmit.value }))
+	// The button is active until the script runs: without it, the native form must be able to send.
+	const sendDisabled = computed(() => disabled || (!loading && ready.value && !canSubmit.value))
+
+	/** Whether the pointer is a coarse one (a phone, a tablet), checked when the key is pressed. */
+	const coarse = (): boolean => globalThis.matchMedia?.('(pointer: coarse)').matches === true
+
+	function focus(): void {
+		input.value?.focus({ preventScroll: true })
+	}
+
+	function clear(): void {
+		draft.value = ''
+	}
+
+	function keydown(event: KeyboardEvent): void {
+		if (composerKeyAction(event, { submitOn, coarse: coarse() }) !== 'submit') return
+		// The key never breaks the line; the form decides if there is something to send.
+		event.preventDefault()
+		form.value?.requestSubmit()
+	}
+
+	function submit(event: SubmitEvent): void {
+		// Without the script, the browser sends the form.
+		if (!ready.value) return
+		if (!canSubmit.value) {
+			event.preventDefault()
+			return
+		}
+		emit('submit', draft.value.trim())
+		// With an `action` the form goes on to be sent; without one, the text is in the `submit` event.
+		if (rest.action !== undefined) return
+		event.preventDefault()
+		if (clearOnSubmit) clear()
+		if (!coarse()) focus()
+	}
+
+	/** The button to send or to stop. While a reply comes it is a plain button that asks to stop it. */
+	function activate(event: MouseEvent): void {
+		if (!loading) return
+		// Stopping makes the button the one that sends before the click is over, and the click would send what is written.
+		event.preventDefault()
+		emit('stop')
+	}
+
+	/** Pressing the button of the box does not take the focus from the text area; a button of the app is its own business. */
+	function keepFocus(event: MouseEvent): void {
+		if (!snippets.submit) event.preventDefault()
+	}
+
+	onMounted(() => {
+		ready.value = true
+		const area = input.value
+		// With `field-sizing: content` the browser makes the text area as tall as its text.
+		if (!area || globalThis.CSS?.supports('field-sizing', 'content')) return
+		let width = area.clientWidth
+		const fit = (): void => {
+			area.style.height = 'auto'
+			const height = composerFitHeight(area)
+			area.style.height = height > 0 ? `${height}px` : ''
+		}
+		// The text changes, by typing or from outside; the height follows it once the model has written it into the area.
+		const stop = effect(() => {
+			void draft.value
+			queueMicrotask(fit)
+		})
+		// A change of width changes the lines the text breaks into.
+		const resize =
+			typeof ResizeObserver === 'function'
+				? new ResizeObserver(() => {
+						if (area.clientWidth === width) return
+						width = area.clientWidth
+						fit()
+					})
+				: undefined
+		resize?.observe(area)
+		fit()
+		return () => {
+			stop()
+			resize?.disconnect()
+		}
+	})
+
+	defineExpose({ focus, clear })
+</script>
+
+<template>
+	<form
+		ref:form
+		bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
+		bind="rest"
+		on:submit="submit"
+	>
+		<div
+			bind:class="fieldClass.value"
+			bind:style="fieldStyle.value"
+		>
+			<div
+				if:when="snippets.attachments"
+				bind:class="classes.value.attachments({ class: theme.ui.attachments })"
+			>
+				<render snippet="snippets.attachments" />
+			</div>
+			<textarea
+				ref:input
+				model="draft"
+				bind:name="name"
+				bind:rows="limits.value.rows"
+				bind:placeholder="placeholder"
+				bind:maxlength="maxlength"
+				bind:minlength="minlength"
+				bind:required="required"
+				bind:readonly="readonly"
+				bind:spellcheck="spellcheck === undefined ? undefined : String(spellcheck)"
+				bind:autofocus="autofocus"
+				bind:disabled="disabled"
+				bind:aria-label="label ?? text.label"
+				bind:aria-describedby="snippets.footer ? footerId : undefined"
+				bind:class="inputClass.value"
+				on:keydown="keydown"
+			/>
+			<div bind:class="classes.value.toolbar({ class: theme.ui.toolbar })">
+				<div
+					if:when="snippets.actions"
+					bind:class="classes.value.actions({ class: theme.ui.actions })"
+				>
+					<render snippet="snippets.actions" />
+				</div>
+				<div
+					bind:class="classes.value.submit({ class: theme.ui.submit })"
+					on:mousedown="keepFocus"
+				>
+					<render
+						if:when="snippets.submit"
+						snippet="snippets.submit"
+						args="state.value"
+					/>
+					<IconButton
+						if:when="!snippets.submit"
+						variant="solid"
+						color="primary"
+						radius="full"
+						bind:type="loading ? 'button' : 'submit'"
+						bind:icon="loading ? 'stop' : 'arrowUp'"
+						bind:label="loading ? (stopLabel ?? text.stop) : (sendLabel ?? text.send)"
+						bind:size="fieldSize.value"
+						bind:tooltip="false"
+						bind:disabled="sendDisabled.value"
+						on:click="activate"
+					/>
+				</div>
+			</div>
+		</div>
+		<div
+			if:when="snippets.footer"
+			bind:id="footerId"
+			bind:class="classes.value.footer({ class: theme.ui.footer })"
+		>
+			<render snippet="snippets.footer" />
+		</div>
+	</form>
+</template>

@@ -1,0 +1,50 @@
+{
+	"layoutAuth": {
+		"title": "LayoutAuth",
+		"description": "El armazón de las pantallas de acceso: iniciar sesión, registro, recuperar la contraseña. Un formulario centrado, con tarjeta o junto a un panel.",
+		"intro": "El armazón estándar de las pantallas de acceso (iniciar sesión, registro, recuperar la contraseña, verificación, un onboarding de un paso): una página de la altura de la ventana con un único <code>main</code> enfocable, con su enlace para saltar, que centra el formulario en una columna estrecha. No tiene cabecera ni pie de sitio: para eso está <landing>LayoutLanding</landing>. El formulario puede ir sobre una <card>Card</card>, o junto a un panel con una imagen, una cita o las ventajas del producto.",
+		"demo": {
+			"brand": "Meeko",
+			"title": "Iniciar sesión",
+			"description": "Entra con tu cuenta para continuar.",
+			"email": "Correo electrónico",
+			"password": "Contraseña",
+			"remember": "Mantener la sesión iniciada",
+			"submit": "Entrar",
+			"noAccount": "¿No tienes cuenta?",
+			"signUp": "Regístrate",
+			"quote": "Pasamos de un formulario a un producto terminado en una tarde.",
+			"author": "Ana, equipo de producto"
+		},
+		"usage": {
+			"title": "Uso",
+			"text": "Cuatro zonas alrededor del formulario, todas opcionales: <code>brand</code> (el logo o el nombre), <code>heading</code> (el título y la descripción de la pantalla: un <header>SectionHeader</header> o un <code>h1</code> propio), <code>footer</code> (el enlace a la otra pantalla, los términos) y <code>header</code> (una franja arriba, como «Volver al sitio» y el selector de idioma o de tema, sin landmark propio). El snippet por defecto es el formulario, hecho aquí con <field>Field</field> y <group>FieldGroup</group>. Las demos usan un recuadro con su propio scroll; en un sitio el armazón ocupa la ventana.",
+			"auth": "El ejemplo es el uso real: <code>useForm</code> valida con el esquema y, con <code>bind:field</code>, da a cada control su <code>id</code>, su <code>name</code> y su mensaje de error. <code>requireUser()</code> manda a quien no ha iniciado sesión a <code>/login</code> (el <code>loginPath</code> por defecto); <code>useAuth()</code> da el usuario en el resto de la aplicación."
+		},
+		"centered": {
+			"title": "Centrado",
+			"text": "Por defecto (<code>layout=\"centered\"</code>) la columna del formulario queda centrada en la ventana, en vertical y en horizontal. En una pantalla baja no se corta: la columna crece con el formulario y la página se desplaza. La página queda separada de los bordes y de la zona segura de un móvil. La zona <code>header</code> va arriba de la columna y el <code>footer</code> bajo el formulario."
+		},
+		"card": {
+			"title": "Tarjeta",
+			"text": "Con <code>variant=\"card\"</code> la marca, el encabezado y el formulario van juntos sobre la superficie de una <card>Card</card> (su receta, <code>cardTheme</code>, elevada sobre la página) y la página toma la superficie tenue de <section>Section</section> <code>variant=\"muted\"</code>. El <code>footer</code> queda fuera de la tarjeta, debajo. Las clases son las de la card con relleno <code>lg</code>, así que el aspecto sigue a la tarjeta; el slot <code>panel</code> de <code>ui</code> llega a ella."
+		},
+		"split": {
+			"title": "Dividido",
+			"text": "Con <code>layout=\"split\"</code> y el snippet <code>aside</code>, desde el punto de ruptura <code>desktop</code> la página son dos mitades a toda la altura: el formulario centrado en una y el <code>aside</code> llenando la otra (una imagen, una cita, las ventajas del producto). El <code>aside</code> queda fijo a la altura de la ventana si el formulario es más alto. <code>asideSide</code> lo pone al <code>start</code> o al <code>end</code> (por defecto) sin cambiar el orden del documento: el <code>aside</code> va siempre después del <code>main</code>.",
+			"narrow": "Por debajo de <code>desktop</code> el panel se oculta y la pantalla es la de <code>centered</code>: no pongas nada esencial en él. El punto de ruptura depende de la ventana, no del recuadro de la demo: en una ventana estrecha la demo de arriba no muestra el panel. Un panel oscuro puede ser un <code>UISection variant=\"accent\"</code> o cualquier elemento con <code>data-theme=\"dark\"</code>."
+		},
+		"width": {
+			"title": "Ancho y alineación",
+			"text": "<code>width</code> y <code>gutter</code> son los de <container>Container</container>, pero sin <code>width</code> la columna mide <code>26rem</code>, la variable <code>--ui-layout-auth-width</code>: el menor paso del contenedor, <code>sm</code>, mide <code>40rem</code>, demasiado para un formulario. Una aplicación puede declarar la variable para cambiar el valor por defecto. <code>align</code> (<code>center</code> por defecto, o <code>start</code>) alinea el texto de la marca, el encabezado y el pie, no el formulario. <code>SectionHeader</code> tiene su propio <code>align</code>: pásale el mismo."
+		},
+		"theme": {
+			"title": "Personalización",
+			"intro": "<code>ui</code> añade clases a <code>base</code>, <code>skip</code> (el enlace para saltar), <code>header</code>, <code>main</code> (el ancho del formulario), <code>column</code> (la mitad del formulario), <code>panel</code> (lo que agrupa marca, encabezado y formulario: la tarjeta con <code>variant=\"card\"</code>), <code>brand</code>, <code>heading</code>, <code>content</code>, <code>footer</code> y <code>aside</code>. El enlace para saltar y el <code>main</code> son los de <landing>LayoutLanding</landing>. <code>ui.defaults.layoutAuth</code> los da a todas las instancias. Disponible desde <code>1.16</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"intro": "Pinta un único <code>main</code> enfocable, con un enlace para saltar a él, y el <code>aside</code> es un landmark posterior. Da a la pantalla un solo <code>h1</code> (el título del snippet <code>heading</code>), una <code>label</code> visible a cada campo y el <code>autocomplete</code> correcto (<code>username</code> o <code>email</code>, <code>current-password</code> para entrar, <code>new-password</code> para registrarse) para que funcionen los gestores de contraseñas. Pon el mensaje de error junto a su campo (<code>UIField</code> lo enlaza con <code>aria-describedby</code>) y el general en un elemento con <code>role=\"alert\"</code>; <code>focusInvalid</code> de <code>useForm</code> lleva el foco al primer campo inválido. No enfoques el primer campo al cargar salvo que sea lo único para lo que sirve la pantalla: el lector de pantalla se salta el título y las instrucciones. Las zonas de cabecera y pie no son landmarks. Las demos no envían nada y muestran el encabezado como <code>h3</code> porque la página ya tiene un <code>h1</code>."
+		}
+	}
+}
