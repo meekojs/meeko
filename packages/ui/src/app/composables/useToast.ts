@@ -6,6 +6,20 @@ import type { UIToastContext, UIToastEntry, UIToastProps } from '../components/T
 
 const toastKey = createContext<UIToastContext>('@meekojs/ui/toast')
 
+/** How many toasts the host shows at once: past it, the oldest one that is not persistent (`duration: 0`) is dismissed. */
+export const toastMax = 5
+
+/** The entries without the oldest dismissible ones that exceed `max`; the last, the newest, always stays. */
+function capEntries(entries: readonly UIToastEntry[], max: number): readonly UIToastEntry[] {
+	const kept = [...entries]
+	while (kept.length > max) {
+		const oldest = kept.findIndex((entry, index) => index < kept.length - 1 && entry.duration !== 0)
+		if (oldest === -1) break
+		kept.splice(oldest, 1)
+	}
+	return kept
+}
+
 /**
  * Notificaciones de la aplicación con un host UIApp. El estado se aísla por petición SSR.
  * @since 1.8.0
@@ -23,13 +37,13 @@ export function useToast(): UIToastContext {
 }
 
 /** Estado privado del host; no se comparte entre peticiones ni aplicaciones. */
-function createToastManager() {
+export function createToastManager(max: number = toastMax) {
 	const entries = signal<readonly UIToastEntry[]>([])
 	let nextId = 0
 	const context: UIToastContext = {
 		add(props: UIToastProps) {
 			const id = ++nextId
-			entries.value = [...entries.value, { ...props, id }]
+			entries.value = capEntries([...entries.value, { ...props, id }], max)
 			return id
 		},
 		remove(id) {

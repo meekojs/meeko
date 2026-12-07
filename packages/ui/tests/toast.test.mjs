@@ -2,7 +2,7 @@ import { createRoot } from '@meekojs/meeko'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { installToastPlugin, useToast, useToastHost } from '../dist/app/composables/useToast.js'
+import { createToastManager, installToastPlugin, toastMax, useToast, useToastHost } from '../dist/app/composables/useToast.js'
 import { resolveUIMessages } from '../dist/app/utils/messages.js'
 
 function app(side = 'client') {
@@ -65,4 +65,25 @@ test('add keeps surface, color and variant in the entry that the host paints, an
 		assert.equal(third.surface, undefined, 'without surface the entry carries none')
 		dispose()
 	})
+})
+
+test('past the maximum the oldest dismissible toast goes, persistent ones stay and the newest is never the one that goes', () => {
+	assert.equal(toastMax, 5)
+	const manager = createToastManager(3)
+	const texts = () => manager.entries.value.map((entry) => entry.text)
+	for (const text of ['a', 'b', 'c']) manager.add({ text })
+	manager.add({ text: 'd' })
+	assert.deepEqual(texts(), ['b', 'c', 'd'], 'the oldest goes')
+	const pinned = createToastManager(3)
+	pinned.add({ text: 'pinned', duration: 0 })
+	for (const text of ['b', 'c', 'd']) pinned.add({ text })
+	assert.deepEqual(
+		pinned.entries.value.map((entry) => entry.text),
+		['pinned', 'c', 'd'],
+		'the persistent one is skipped',
+	)
+	const all = createToastManager(2)
+	for (const text of ['a', 'b', 'c']) all.add({ text, duration: 0 })
+	assert.equal(all.entries.value.length, 3, 'when every toast is persistent there is nothing to dismiss')
+	assert.equal(createToastManager().entries.value.length, 0)
 })
