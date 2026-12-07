@@ -58,33 +58,53 @@ export async function findMonitoringProject(db: Queryable, key: string): Promise
 	return row ? { id: Number(row.id), name: row.name } : undefined
 }
 
-/** Reports with the same fingerprint as one, so a batch never updates an issue twice. */
+/**
+ * New issues a project may open per day. Past it only the issues it already has count: anyone can
+ * send a browser error to an application, and each made-up one would otherwise be a new row.
+ */
+export const maxNewIssuesPerDay = 500
+
+/**
+ * Reports with the same fingerprint as one, so a batch never updates an issue twice, in the order of
+ * their fingerprint: concurrent batches lock the issues they share in the same order, so they wait
+ * for each other instead of deadlocking.
+ */
 function merged(reports: readonly IncomingErrorReport[]): IncomingErrorReport[] {
 	const byFingerprint = new Map<string, IncomingErrorReport>()
 	for (const report of reports) {
 		const known = byFingerprint.get(report.fingerprint)
 		byFingerprint.set(report.fingerprint, known ? { ...report, count: known.count + report.count } : report)
 	}
-	return [...byFingerprint.values()]
+	return [...byFingerprint.values()].sort((a, b) => (a.fingerprint < b.fingerprint ? -1 : a.fingerprint > b.fingerprint ? 1 : 0))
 }
 
 /**
  * Stores a batch of a project in one statement: each report adds its count to its issue (created on
  * first sight) and to the issue's day, and keeps the latest sample. A resolved issue that happens
- * again opens again; an ignored one stays ignored. The time is the server's, not the batch's.
+ * again opens again; an ignored one stays ignored. The time is the server's, not the batch's. Once
+ * the project opened {@link maxNewIssuesPerDay} issues in the last 24 hours, the reports of new
+ * fingerprints are left out (the most frequent first while there is room).
  * @returns How many issues the batch touched.
  */
 export async function recordErrorReports(db: Queryable, projectId: number, batch: IncomingErrorBatch): Promise<number> {
 	const reports = merged(batch.reports)
 	if (!reports.length) return 0
 	const { rowCount } = await db.query(
-		`WITH input AS (
+		`WITH given AS (
 			SELECT * FROM jsonb_to_recordset($2::jsonb) AS r(fingerprint text, kind text, name text, message text, stack text, "requestId" text, path text, count bigint)
+		), known AS (
+			SELECT fingerprint FROM monitoring_issues WHERE project_id = $1 AND environment = $3 AND fingerprint IN (SELECT fingerprint FROM given)
+		), room AS (
+			SELECT greatest($6::int - count(*), 0) AS left_over FROM monitoring_issues WHERE project_id = $1 AND first_seen > now() - interval '1 day'
+		), input AS (
+			SELECT * FROM given WHERE fingerprint IN (SELECT fingerprint FROM known)
+			UNION ALL
+			(SELECT * FROM given WHERE fingerprint NOT IN (SELECT fingerprint FROM known) ORDER BY count DESC, fingerprint LIMIT (SELECT left_over FROM room))
 		), project AS (
 			UPDATE monitoring_projects SET last_report_at = now() WHERE id = $1
 		), issues AS (
 			INSERT INTO monitoring_issues AS issue (project_id, environment, fingerprint, kind, name, message, stack, occurrences, first_seen, last_seen, last_release, last_platform, last_request_id, last_path)
-			SELECT $1, $3, fingerprint, kind, name, message, stack, count, now(), now(), $4, $5, "requestId", path FROM input
+			SELECT $1, $3, fingerprint, kind, name, message, stack, count, now(), now(), $4, $5, "requestId", path FROM input ORDER BY fingerprint
 			ON CONFLICT (project_id, environment, fingerprint) DO UPDATE SET
 				kind = excluded.kind,
 				name = excluded.name,
@@ -103,9 +123,9 @@ export async function recordErrorReports(db: Queryable, projectId: number, batch
 		INSERT INTO monitoring_issue_days AS days (issue_id, day, occurrences)
 		SELECT issues.id, (now() AT TIME ZONE 'UTC')::date, input.count FROM issues JOIN input USING (fingerprint)
 		ON CONFLICT (issue_id, day) DO UPDATE SET occurrences = days.occurrences + excluded.occurrences`,
-		[projectId, JSON.stringify(reports), batch.environment, batch.release ?? null, batch.platform ?? null],
+		[projectId, JSON.stringify(reports), batch.environment, batch.release ?? null, batch.platform ?? null, maxNewIssuesPerDay],
 	)
-	return rowCount ?? reports.length
+	return rowCount ?? 0
 }
 
 /** A project with how many issues it has open. */

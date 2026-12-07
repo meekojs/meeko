@@ -14,7 +14,7 @@ import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { handleMcp, mcpTokenDigest } from '../server/dashboard/mcp'
+import { handleMcp, mcpTokenDigest, untrustedNotice } from '../server/dashboard/mcp'
 
 const app = fileURLToPath(new URL('../', import.meta.url))
 if (!process.env.DATABASE_URL && existsSync(join(app, '.env'))) process.loadEnvFile(join(app, '.env'))
@@ -110,6 +110,8 @@ describe('MCP tools over the database', { skip: url ? false : 'DATABASE_URL is n
 
 		assert.equal(first.name, 'TypeError')
 		assert.match(String(detail.stack), /at load \(cart\.js/)
+		assert.equal(list.notice, untrustedNotice)
+		assert.equal(detail.notice, untrustedNotice)
 		assert.equal(open.total, 0)
 	})
 })
