@@ -1,0 +1,47 @@
+{
+	"name": "@meekojs/ai",
+	"version": "0.1.0",
+	"private": true,
+	"description": "AI chat for Meeko: Claude on the server and useChat in the browser.",
+	"keywords": [
+		"meeko",
+		"ai",
+		"claude"
+	],
+	"license": "MIT",
+	"sideEffects": false,
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./server": {
+			"types": "./dist/server.d.ts",
+			"default": "./dist/server.js"
+		}
+	},
+	"types": "./dist/index.d.ts",
+	"files": [
+		"dist/",
+		"README.md"
+	],
+	"scripts": {
+		"build": "node ../../scripts/build-package.mjs",
+		"check": "tsc -p tsconfig.json --noEmit",
+		"lint": "eslint .",
+		"test": "node --import tsx --test tests/*.test.ts"
+	},
+	"devDependencies": {
+		"@meekojs/meeko": "workspace:*",
+		"@types/node": "catalog:",
+		"tsx": "catalog:",
+		"typescript": "catalog:"
+	},
+	"peerDependencies": {
+		"@meekojs/meeko": ">=1.15 <2"
+	},
+	"engines": {
+		"node": ">=24"
+	}
+}
