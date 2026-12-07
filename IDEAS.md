@@ -185,15 +185,11 @@ Detectadas al contrastar la documentación con el código fuente.
 
 ## 2026-12-07 — Plantillas de pantalla completa en UI
 
-### Familia `UILayout*` con un armazón por tipo de pantalla
+### Reparto entre `UIPage` y la familia `UILayout*`
 
-- **Qué:** existen `UILayoutDefault` (zonas apiladas, sin nada fijo), `UILayoutDashboard`, `UILayoutLanding` (con `UISection` para las bandas) y `UILayoutChat` (desde 1.16) y `UIPage` con `layout="docs" | "dashboard" | "landing"`. Faltan los demás armazones estandarizados por tipo de pantalla, cada uno con zonas tipadas como snippets y el comportamiento de scroll, fijado y adaptación ya resuelto:
-  - `UILayoutBlog`: listado y artículo con ancho de lectura, índice lateral opcional.
-  - `UILayoutAuth`: tarjeta centrada o dos columnas.
-  - Contrato común: prop de ancho de contenido que delega en `UIContainer`, variables CSS para el alto de la cabecera y el ancho de la lateral, un único `<main>` con enlace para saltar y márgenes de zona segura.
-  - Falta decidir el reparto con `UIPage`, cuyo `layout` ya cubre parte: o `UILayout*` es el armazón de la app y `UIPage` la estructura interior de cada página, o `UIPage` se absorbe.
-- **Por qué:** cada app vuelve a montar a mano el mismo armazón (qué queda fijo, quién hace scroll, cuándo se oculta la barra lateral), y es donde más errores de adaptación y accesibilidad aparecen.
-- **Prioridad:** alta.
+- **Qué:** desde 1.16 existen `UILayoutDashboard`, `UILayoutLanding`, `UILayoutBlog`, `UILayoutChat` y `UILayoutAuth`, además de `UILayoutDefault`. `UIPage` conserva su prop `layout="docs" | "dashboard" | "landing"`, que cubre parte de lo mismo. Falta decidir si `UIPage` queda como la estructura interior de una página de documentación (y se retiran sus layouts `dashboard` y `landing`), o si se absorbe en un `UILayoutDocs`.
+- **Por qué:** dos formas de montar un panel o una landing confunden a quien llega y a los agentes que leen el skill.
+- **Prioridad:** media.
 
 ### El router no devuelve arriba el scroll de un contenedor
 
@@ -240,14 +236,22 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Por qué:** ocurrió al escribir `UISection` y sólo se vio en el navegador.
 - **Prioridad:** media.
 
-### `UIComposer`, la caja de envío de una conversación
-
-- **Qué:** un componente para la zona `composer` de `UILayoutChat`: un `<textarea>` que crece con el texto hasta un máximo (o una opción `autosize` en `UITextarea`), `Enter` envía y `Mayús` + `Enter` salta de línea respetando la composición de un IME, botón de enviar que pasa a «detener» mientras llega la respuesta, y huecos para adjuntos y acciones. Hoy la demostración de `UILayoutChat` lo monta a mano con `UITextarea`, un `on:keydown` y un `UIButton`, y la caja queda más alta de lo necesario.
-- **Por qué:** es la única pieza de una pantalla de chat que UI no tiene, y encaja con `useChat` de `@meekojs/ai`.
-- **Prioridad:** media.
-
 ### Margen lateral calculado para columnas con scroll propio
 
 - **Qué:** `UILayoutChat` centra los mensajes con un relleno `max(margen, (100% - ancho) / 2)` en vez de un contenedor, para que la barra de desplazamiento quede en el borde. El mismo patrón serviría como variante de `UIContainer` (o como utilidad del tema) para cualquier columna que se desplaza por su cuenta.
 - **Por qué:** evita repetir el cálculo y sus ocho pasos de ancho en cada armazón.
 - **Prioridad:** baja.
+
+### Mejoras detectadas al escribir `UILayoutBlog`, `UILayoutAuth` y `UIComposer`
+
+- **Qué:**
+  - `UITextarea` con `autoGrow` y `maxRows`, sobre `field-sizing: content` y el ajuste de altura que hoy vive en `packages/ui/src/app/utils/composer.ts` (`composerFitHeight`).
+  - Saber dentro de un componente si el padre escucha un evento (`emit.hasListener('submit')` o similar): `UIComposer` no puede distinguir un envío nativo de uno con manejador y decide por la presencia de `action`.
+  - Una prueba e2e de `UIComposer` (teclado, IME, detener, crecimiento): hoy sólo están probadas las funciones puras y el HTML; el comportamiento se comprobó a mano.
+  - Un paso `xs` (unos 26 rem) en `--ui-container-*`: `UILayoutAuth` declara su propio ancho porque el menor contenedor mide 40 rem.
+  - Que `UISectionHeader` herede la alineación de su contenedor, para no pasar `align` a `UILayoutAuth` y al encabezado.
+  - Una regla de lint que avise de clases de Tailwind compuestas con plantillas de texto en las recetas: no se generan.
+  - `UIPostMeta` (fecha, autor, tiempo de lectura) para el `heading` de `UILayoutBlog`, y un modo que convierta su `aside` en índice plegable bajo `desktop`.
+  - Un envoltorio de documentación que acote al recuadro de la demo un armazón pensado para la ventana (`min-h-dvh`, `h-dvh`, `fixed`), en vez de adaptarlo a mano en cada página.
+- **Por qué:** son los ajustes manuales y huecos de prueba que quedaron al cerrar la familia de plantillas.
+- **Prioridad:** baja, salvo la e2e de `UIComposer` y `autoGrow`, media.
