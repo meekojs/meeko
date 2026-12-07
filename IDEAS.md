@@ -104,3 +104,9 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Qué:** una forma nativa de declarar un servidor MCP en una app (`server/mcp/*.ts` o `defineMcpServer({ tools })`), con herramientas validadas por Standard Schema (como `defineRpc`), autenticación por token comparado en tiempo constante, rechazo de peticiones con `Origin` y límite por cliente. Hoy el dashboard lo monta a mano con `@modelcontextprotocol/sdk` y Zod sobre `defineApiRoute`.
 - **Por qué:** el SDK sólo acepta Zod, mientras el resto de Meeko valida con Valibot, y cada app repetiría el token, el `Origin` y los `405` de `GET` y `DELETE`.
 - **Prioridad:** baja.
+
+### `UICodeBlock` no puede partir las líneas sin volverse un registro
+
+- **Qué:** una opción `wrap` en `UICodeBlock` (`packages/ui/src/app/components/CodeBlock/`) que parta las líneas largas (`white-space: pre-wrap`) sin cambiar nada más. Hoy sólo lo hace `mode="log"`, que además pone `role="log"` y quita el botón de copiar por defecto, así que para un texto que se lee y se copia hay que forzarlo con `:global(pre)` desde la página.
+- **Por qué:** un bloque de prosa o de instrucciones (como la tarea para un agente) se sale por la derecha en móvil, y `role="log"` anuncia como región viva algo que no cambia.
+- **Prioridad:** baja.
