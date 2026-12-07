@@ -49,11 +49,17 @@ export interface DomScope {
 	/** Comentario final de la región. */
 	end?: Comment
 	/**
-	 * @internal The region was cloned from a compiled skeleton (since 1.16): its bindings write their
-	 * initial values instead of checking them, and its nested regions start empty.
+	 * La región se clonó de un esqueleto compilado: sus enlaces escriben su valor inicial en vez de
+	 * comprobarlo y sus regiones anidadas empiezan vacías.
+	 *
+	 * @internal
 	 */
 	fresh?: boolean
-	/** @internal The region is this one node: a list row of one element (since 1.16), which has no markers. */
+	/**
+	 * La región es este único nodo: una fila de lista de un solo elemento, que no lleva marcadores.
+	 *
+	 * @internal
+	 */
 	node?: ChildNode
 }
 
