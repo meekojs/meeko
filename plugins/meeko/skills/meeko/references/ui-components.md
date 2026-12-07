@@ -2,7 +2,7 @@
 
 # `@meekojs/ui` component catalog
 
-**Check this catalog before writing a custom component or adding an external UI dependency.** 105 components, auto-registered with the `UI` prefix (no imports); the ones of a separate module, such as `@meekojs/ui/editor`, say so. "(1.x)" is the version that added a component: check the installed version before using a newer one.
+**Check this catalog before writing a custom component or adding an external UI dependency.** 106 components, auto-registered with the `UI` prefix (no imports); the ones of a separate module, such as `@meekojs/ui/editor`, say so. "(1.x)" is the version that added a component: check the installed version before using a newer one.
 
 Notation: `prop*` is a required prop, `model` and `model:x` are two-way models, `S:` are snippets (with their parameters) and `E:` events. Every component also takes `class` and `ui` (classes per slot), which are not listed; form controls take `bind:field="form.field('x')"` (1.15). Prop types `UI<Name>Props` are in `@meekojs/ui/runtime`, recipes `<name>Theme` in `@meekojs/ui/theme`, defaults in `ui.defaults.<name>`. Usage notes and recipes are in [tooling.md](tooling.md#meekojsui).
 
@@ -127,6 +127,7 @@ Notation: `prop*` is a required prop, `model` and `model:x` are two-way models, 
 - `UIAttachmentGroup` (1.15): List of attachments. Props: `layout`. S: `default`.
 - `UIBubble` (1.15): Message bubble. Props: `variant`, `align`, `collapsible`, `maxLines`, `moreLabel`, `lessLabel`. S: `default`, `reactions`. E: `toggle(expanded)`.
 - `UIBubbleGroup` (1.15): Bubbles from one author. Props: `align`. S: `default`.
+- `UIComposer` (1.16): Chat message box: grows with its text, actions, attachments, send/stop. Props: `autofocus`, `spellcheck`, `name`, `size`, `radius`, `rows`, `maxRows`, `submitOn`, `allowEmpty`, `clearOnSubmit`, `loading`, `disabled`, `placeholder`, `maxlength`, `minlength`, `required`, `readonly`, `label`, `sendLabel`, `stopLabel`. Models: `model`. S: `attachments`, `actions`, `submit(state)`, `footer`. E: `submit(text)`, `stop`.
 - `UIMarker` (1.15): System note or live status line. Props: `variant`, `label`, `icon`, `status`, `indicator`. S: `default`, `icon`.
 - `UIMessage` (1.15): Message layout. Props: `align`, `author`, `avatar`, `time`, `timeFormat`, `timeZone`, `status`, `continued`, `label`. S: `default`, `avatar`, `header`, `footer`, `actions`.
 - `UIMessageScroller` (1.15): Conversation box (`role="log"`). Props: `items`, `by`, `position`, `maxHeight`, `label`, `labelledBy`, `loading`, `hasMore`, `counter`. Models: `model:atEnd`. S: `item(item, index)`, `default`. E: `top`.

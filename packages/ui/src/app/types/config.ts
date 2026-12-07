@@ -22,6 +22,7 @@ import type { codeTheme } from '../components/Code/theme'
 import type { codeBlockTheme } from '../components/CodeBlock/theme'
 import type { comboboxTheme } from '../components/Combobox/theme'
 import type { commandPaletteTheme } from '../components/CommandPalette/theme'
+import type { composerTheme } from '../components/Composer/theme'
 import type { containerTheme } from '../components/Container/theme'
 import type { contextMenuTheme } from '../components/ContextMenu/theme'
 import type { copyButtonTheme } from '../components/CopyButton/theme'
@@ -161,8 +162,8 @@ type UIActionDefaults = UIComponentDefaults<typeof buttonTheme, Pick<VariantProp
  * `radius` en `button`, `link`, `iconButton`, `copyButton` e `input`; `size`, `variant`, `color` y `radius` en
  * `avatar`; `variant`, `color` y `radius` en `badge`; `variant`, `color`, `radius`, `elevation`, `padding`,
  * `density` y `actionsWrap` en `card`; `variant`, `color`, `radius` y `elevation` en `linkCard`; `size` en
- * `segmentedControl` y `numberInput`; `gap` en `fieldGroup`; `variant`, `color` y `size` en `code`; `color` y
- * `underline` en `textLink`; `color`, `size` y `variant` en `progress`; `color` y `size` en `statusDot`;
+ * `segmentedControl` y `numberInput`; `size` y `radius` en `composer`; `gap` en
+ * `fieldGroup`; `variant`, `color` y `size` en `code`; `color` y `underline` en `textLink`; `color`, `size` y `variant` en `progress`; `color` y `size` en `statusDot`;
  * `variant`, `orientation`, `size` y `color` en `steps`, y `density` en `table`. La prop explícita de la instancia gana siempre. Los mensajes
  * (`alert`, `toast`) toman `variant` y `color` sólo por instancia.
  *
@@ -283,6 +284,13 @@ export interface UIDefaults {
 	readonly codeBlock?: UIComponentDefaults<typeof codeBlockTheme>
 	readonly combobox?: UIComponentDefaults<typeof comboboxTheme>
 	readonly commandPalette?: UIComponentDefaults<typeof commandPaletteTheme>
+	/**
+	 * `UIComposer`: `class` llega a la raíz (el `<form>`), `ui` a sus slots (`base`, `field`, `attachments`, `input`,
+	 * `toolbar`, `actions`, `submit` y `footer`), y `size` y `radius` son sus valores de base.
+	 *
+	 * @since 1.16.0
+	 */
+	readonly composer?: UIComponentDefaults<typeof composerTheme, Pick<VariantProps<typeof composerTheme>, 'radius' | 'size'>>
 	readonly container?: UIComponentDefaults<typeof containerTheme>
 	/**
 	 * `UIContextMenu`: `class` llega a la zona que abre el menú, como la prop de la instancia.

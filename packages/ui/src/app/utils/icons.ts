@@ -40,6 +40,8 @@ export const icons = {
 	person: 'M8 8.25a2.75 2.75 0 1 0 0-5.5 2.75 2.75 0 0 0 0 5.5ZM2.75 14c.6-2.6 2.7-4.25 5.25-4.25s4.65 1.65 5.25 4.25',
 	/** Una cruz: el botón de <UINumberInput> que aumenta el valor. */
 	plus: 'M8 3.5v9M3.5 8h9',
+	/** Un cuadrado de esquinas redondeadas: el botón de <UIComposer> que detiene la respuesta en curso. */
+	stop: 'M5.25 5.25h5.5v5.5h-5.5Z',
 	/** Un ángulo hacia arriba y otro hacia abajo: la columna de <UIDataTable> que se puede ordenar y aún no lo está. */
 	sortBoth: 'm5.5 6 2.5-2.5L10.5 6M5.5 10 8 12.5 10.5 10',
 	themeDark: 'M13.5 9.7A5.6 5.6 0 0 1 6.3 2.5a5.6 5.6 0 1 0 7.2 7.2Z',

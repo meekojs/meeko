@@ -24,6 +24,7 @@ import { codeTheme } from './app/components/Code/theme'
 import { codeBlockTheme } from './app/components/CodeBlock/theme'
 import { comboboxTheme } from './app/components/Combobox/theme'
 import { commandPaletteTheme } from './app/components/CommandPalette/theme'
+import { composerTheme } from './app/components/Composer/theme'
 import { containerTheme } from './app/components/Container/theme'
 import { contextMenuTheme } from './app/components/ContextMenu/theme'
 import { copyButtonTheme } from './app/components/CopyButton/theme'
@@ -157,6 +158,7 @@ const components = {
 	codeBlock: { look: codeBlockTheme },
 	combobox: { look: comboboxTheme },
 	commandPalette: { look: commandPaletteTheme },
+	composer: { look: composerTheme, variants: ['size', 'radius'] },
 	container: { look: containerTheme },
 	contextMenu: { look: contextMenuTheme },
 	copyButton: { look: copyButtonTheme, variants: buttonChoices },

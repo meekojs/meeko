@@ -9,7 +9,7 @@ import type { layoutChatTheme } from './theme'
  * (o la de su padre, con `embedded`) y no se desplaza por sí mismo. Sus zonas son la `sidebar` opcional (una
  * `<UISidebar>`, la lista de conversaciones, hija directa de la fila), la barra superior (`header`: el layout pinta el
  * `<header>` con el contenido del snippet), la zona de mensajes (el snippet por defecto), que llena el resto de la
- * altura, y el `composer` (la caja de envío), anclado abajo con un relleno que respeta `env(safe-area-inset-bottom)`.
+ * altura, y el `composer` (la caja de envío, un `<UIComposer>`), anclado abajo con un relleno que respeta `env(safe-area-inset-bottom)`.
  * La zona de mensajes no tiene scroll propio: dentro va un `<UIMessageScroller>` (que con su `maxHeight` por defecto
  * llena la zona) o un estado vacío.
  *
@@ -35,7 +35,7 @@ import type { layoutChatTheme } from './theme'
  * 	<UIMessageScroller bind:items="messages" bind:label="'Mensajes'">
  * 		<snippet name="item" params="message">…</snippet>
  * 	</UIMessageScroller>
- * 	<snippet name="composer"><UITextarea model="draft" /></snippet>
+ * 	<snippet name="composer"><UIComposer model="draft" on:submit="send" /></snippet>
  * </UILayoutChat>
  * ```
  */

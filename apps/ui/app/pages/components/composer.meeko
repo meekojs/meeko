@@ -1,0 +1,270 @@
+<script lang="ts">
+	import { composerEnglishExamples, composerExamples } from '../../utils/examples/composer'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? composerEnglishExamples : composerExamples
+
+	const related = [
+		{ href: '/components/layout-chat', label: 'LayoutChat' },
+		{ href: '/components/message-scroller', label: 'MessageScroller' },
+		{ href: '/components/textarea', label: 'Textarea' },
+		{ href: '/components/input-group', label: 'InputGroup' },
+		{ href: '/components/attachment', label: 'Attachment' },
+		{ href: '/components/icon-button', label: 'IconButton' },
+	] as const
+
+	interface Upload {
+		id: number
+		name: string
+	}
+
+	// Usage: what was sent.
+	const sent = signal<string[]>([])
+	const send = (text: string): void => {
+		sent.value = [...sent.value, text]
+	}
+
+	// A reply that comes in three seconds and can be stopped.
+	const replying = signal(false)
+	const replyStatus = signal('')
+	let timer: ReturnType<typeof setTimeout> | undefined
+	function ask(): void {
+		clearTimeout(timer)
+		replying.value = true
+		replyStatus.value = t('composer.loading.replying')
+		timer = setTimeout(() => {
+			replying.value = false
+			replyStatus.value = t('composer.loading.answered')
+		}, 3000)
+	}
+	function stopReply(): void {
+		clearTimeout(timer)
+		replying.value = false
+		replyStatus.value = t('composer.loading.stopped')
+	}
+	onMounted(() => () => clearTimeout(timer))
+
+	// The two ways to send.
+	const lastEnter = signal('')
+	const lastModEnter = signal('')
+
+	// Attachments: a message with only files can be sent.
+	let nextFile = 3
+	const files = signal<Upload[]>([
+		{ id: 1, name: t('composer.extras.report') },
+		{ id: 2, name: t('composer.extras.photo') },
+	])
+	const extrasStatus = signal('')
+	function attach(): void {
+		files.value = [...files.value, { id: nextFile, name: t('composer.extras.add', { number: String(nextFile) }) }]
+		nextFile += 1
+	}
+	const removeFile = (id: number): void => {
+		files.value = files.value.filter((file) => file.id !== id)
+	}
+	function sendWithFiles(text: string): void {
+		extrasStatus.value = t('composer.extras.sentFiles', { count: String(files.value.length) }) + (text ? ': ' + text : '')
+		files.value = []
+	}
+
+	const links = { inputGroup: '/components/input-group', layout: '/components/layout-chat', attachment: '/components/attachment' } as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UIComposer"
+		bind:title="t('composer.title')"
+		bind:description="t('composer.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="composer.intro"
+				bind:links="links"
+			/>
+		</p>
+		<h2 id="usage">{t('composer.usage.title')}</h2>
+		<p>
+			<DocsText key="composer.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIComposer
+				bind:placeholder="t('composer.demo.placeholder')"
+				on:submit="send"
+			>
+				<snippet name="footer">{t('composer.demo.hint')}</snippet>
+			</UIComposer>
+			<p
+				class="docs-status"
+				role="status"
+			>
+				{sent.value.length === 0 ? t('composer.demo.none') : t('composer.demo.sent') + ' (' + sent.value.length + '): ' + sent.value[sent.value.length - 1]}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.usage" />
+		<h2 id="loading">{t('composer.loading.title')}</h2>
+		<p>
+			<DocsText key="composer.loading.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIComposer
+				bind:label="t('composer.demo.placeholder')"
+				bind:placeholder="t('composer.demo.placeholder')"
+				bind:loading="replying.value"
+				on:submit="ask"
+				on:stop="stopReply"
+			/>
+			<p
+				class="docs-status"
+				role="status"
+			>
+				{replyStatus.value}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.loading" />
+		<h2 id="submit-on">{t('composer.submitOn.title')}</h2>
+		<p>
+			<DocsText key="composer.submitOn.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIComposer
+				bind:label="t('composer.submitOn.enter')"
+				bind:placeholder="t('composer.submitOn.enter')"
+				on:submit="(text) => (lastEnter.value = text)"
+			/>
+			<UIComposer
+				submitOn="mod-enter"
+				bind:label="t('composer.submitOn.modEnter')"
+				bind:placeholder="t('composer.submitOn.modEnter')"
+				on:submit="(text) => (lastModEnter.value = text)"
+			/>
+			<p
+				class="docs-status"
+				role="status"
+			>
+				{t('composer.submitOn.last', { text: lastEnter.value || '–' })} · {t('composer.submitOn.last', { text: lastModEnter.value || '–' })}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.submitOn" />
+		<h2 id="rows">{t('composer.rows.title')}</h2>
+		<p>
+			<DocsText key="composer.rows.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIComposer
+				bind:rows="2"
+				bind:maxRows="4"
+				bind:label="t('composer.demo.placeholder')"
+				bind:placeholder="t('composer.demo.placeholder')"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.rows" />
+		<h2 id="extras">{t('composer.extras.title')}</h2>
+		<p>
+			<DocsText
+				key="composer.extras.text"
+				bind:links="links"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<UIComposer
+				allowEmpty
+				bind:label="t('composer.demo.placeholder')"
+				bind:placeholder="t('composer.demo.placeholder')"
+				on:submit="sendWithFiles"
+			>
+				<snippet name="attachments">
+					<UIAttachmentGroup
+						if:when="files.value.length > 0"
+						layout="scroll"
+						bind:aria-label="t('composer.extras.files')"
+					>
+						<UIAttachment
+							each:of="files.value"
+							each:as="file"
+							each:key="file.id"
+							as="li"
+							removable
+							bind:name="file.name"
+							on:remove="() => removeFile(file.id)"
+						/>
+					</UIAttachmentGroup>
+				</snippet>
+				<snippet name="actions">
+					<UIIconButton
+						icon="plus"
+						size="sm"
+						bind:label="t('composer.extras.attach')"
+						on:click="attach"
+					/>
+				</snippet>
+			</UIComposer>
+			<p
+				class="docs-status"
+				role="status"
+			>
+				{extrasStatus.value || t('composer.demo.none')}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.extras" />
+		<h2 id="footer">{t('composer.footer.title')}</h2>
+		<p>
+			<DocsText key="composer.footer.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIComposer
+				bind:label="t('composer.demo.placeholder')"
+				bind:placeholder="t('composer.demo.placeholder')"
+			>
+				<snippet name="footer">{t('composer.footer.disclaimer')}</snippet>
+			</UIComposer>
+		</DocsPreview>
+		<DocsCode bind:code="code.footer" />
+		<h2 id="native">{t('composer.native.title')}</h2>
+		<p>
+			<DocsText key="composer.native.text" />
+		</p>
+		<DocsCode bind:code="code.native" />
+		<h2 id="layout">{t('composer.layout.title')}</h2>
+		<p>
+			<DocsText
+				key="composer.layout.text"
+				bind:links="links"
+			/>
+		</p>
+		<DocsCode bind:code="code.layout" />
+		<h2 id="ref">{t('composer.ref.title')}</h2>
+		<p>
+			<DocsText key="composer.ref.text" />
+		</p>
+		<DocsCode bind:code="code.ref" />
+		<h2 id="theme">{t('composer.theme.title')}</h2>
+		<p>
+			<DocsText key="composer.theme.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIComposer
+				size="sm"
+				placeholder="sm"
+				label="sm"
+			/>
+			<UIComposer
+				size="lg"
+				radius="xl"
+				placeholder="lg"
+				label="lg"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.theme" />
+		<DocsCode bind:code="code.messages" />
+		<h2 id="accessibility">{t('composer.a11y.title')}</h2>
+		<p>
+			<DocsText key="composer.a11y.text" />
+		</p>
+		<p>
+			<DocsText key="composer.a11y.types" />
+		</p>
+	</ComponentPage>
+</template>

@@ -1,0 +1,71 @@
+{
+	"composer": {
+		"title": "Composer",
+		"description": "La caja de envío de una conversación: un campo que crece con el texto, acciones, adjuntos y un botón que envía o detiene.",
+		"intro": "La caja donde se escribe el siguiente mensaje de una conversación, con personas o con un modelo. Es un <code>form</code> con aspecto de un solo campo (el de <inputGroup>InputGroup</inputGroup>) que contiene los adjuntos, un <code>textarea</code> nativo que crece con el texto y una fila inferior con tus acciones y el botón de enviar, que pasa a «Detener» mientras llega una respuesta. Es la zona <code>composer</code> de <layout>LayoutChat</layout>.",
+		"demo": {
+			"placeholder": "Escribe un mensaje…",
+			"sent": "Enviados",
+			"none": "Todavía no has enviado nada.",
+			"hint": "Enter envía, Mayús + Enter salta de línea."
+		},
+		"usage": {
+			"title": "Uso",
+			"text": "El valor es el <code>model</code> (un <code>string</code>), o el campo sin modelo. Al enviar emite <code>submit</code> con el texto recortado, vacía el campo y le deja el foco. <code>Enter</code> envía y <code>Mayús</code> + <code>Enter</code> salta de línea; no envía un texto vacío ni mientras un método de entrada compone (<code>isComposing</code>), y con un puntero grueso (un teléfono) <code>Enter</code> salta de línea y se envía con el botón. Escribe algo y envíalo."
+		},
+		"loading": {
+			"title": "Esperar una respuesta",
+			"text": "Con <code>loading</code>, el botón pasa a «Detener» (un botón que no envía) y emite <code>stop</code>. El campo sigue editable, para ir escribiendo el siguiente mensaje, pero no se envía hasta que acabe. La demostración simula una respuesta de tres segundos que puedes detener.",
+			"replying": "Respondiendo…",
+			"answered": "Respuesta recibida.",
+			"stopped": "Respuesta detenida."
+		},
+		"submitOn": {
+			"title": "Qué tecla envía",
+			"text": "<code>submitOn=\"enter\"</code> (por defecto) envía con <code>Enter</code>; con <code>\"mod-enter\"</code>, envía <code>Ctrl</code> o <code>Cmd</code> + <code>Enter</code> y <code>Enter</code> salta de línea, como en un campo para textos largos. En los dos, el botón también envía.",
+			"enter": "Enter envía",
+			"modEnter": "Ctrl/Cmd + Enter envía",
+			"last": "Último mensaje: {text}"
+		},
+		"rows": {
+			"title": "Crecimiento",
+			"text": "El campo empieza con <code>rows</code> líneas (<code>1</code>) y crece con el texto hasta <code>maxRows</code> (<code>8</code>); a partir de ahí se desplaza. No se redimensiona a mano. Los navegadores que conocen <code>field-sizing: content</code> lo hacen sin JavaScript, con un mínimo y un máximo calculados desde el interlineado; en los demás, el componente ajusta la altura al escribir, una vez hidratado. Esta demostración parte de dos líneas y crece hasta cuatro."
+		},
+		"extras": {
+			"title": "Acciones y adjuntos",
+			"text": "El snippet <code>actions</code> pone botones al inicio de la fila inferior (adjuntar, elegir el modelo…) y <code>attachments</code>, una fila de <attachment>Attachment</attachment> encima del texto. Con <code>allowEmpty</code> se puede enviar un mensaje con sólo adjuntos. El snippet <code>submit</code> sustituye al botón de enviar y recibe <code>{ loading, canSubmit }</code>.",
+			"attach": "Adjuntar un archivo",
+			"files": "Archivos adjuntos",
+			"report": "informe.pdf",
+			"photo": "foto.jpg",
+			"sentFiles": "Enviado con {count} adjuntos",
+			"add": "Archivo {number}"
+		},
+		"footer": {
+			"title": "Pie",
+			"text": "El snippet <code>footer</code> es un texto tenue bajo la caja, fuera del borde: un aviso legal o la ayuda del teclado. El campo lo toma como su descripción (<code>aria-describedby</code>).",
+			"disclaimer": "El asistente puede equivocarse. Revisa la información importante."
+		},
+		"native": {
+			"title": "Envío nativo",
+			"text": "Con <code>name</code> el campo se envía con el formulario, y los atributos del <code>form</code> (<code>action</code>, <code>method</code>, <code>enctype</code>…) llegan a la raíz. Con <code>action</code> el formulario es nativo: el componente emite <code>submit</code> y deja que el navegador lo envíe, sin vaciar el campo ni retener el evento (como no puede saber si hay un manejador, sin <code>action</code> es él quien lo retiene). Antes de hidratar el botón está siempre activo, para que el formulario funcione sin JavaScript."
+		},
+		"layout": {
+			"title": "En un LayoutChat",
+			"text": "Es la zona <code>composer</code> de <layout>LayoutChat</layout>, que lo ancla abajo con el ancho de lectura de los mensajes y un relleno que respeta <code>env(safe-area-inset-bottom)</code>. La demostración de esa página lo usa."
+		},
+		"ref": {
+			"title": "Vaciar y enfocar",
+			"text": "Por una <code>ref:</code> el componente expone <code>focus()</code>, que pone el foco en el campo, y <code>clear()</code>, que lo vacía y le devuelve su altura mínima: para citar un mensaje o descartar un borrador."
+		},
+		"theme": {
+			"title": "Personalización",
+			"text": "<code>size</code> (<code>sm</code>, <code>md</code> por defecto o <code>lg</code>) y <code>radius</code> (<code>lg</code> por defecto) cambian la caja; sus valores de base están en <code>ui.defaults.composer</code>, con <code>class</code> y <code>ui</code>. <code>ui</code> añade clases a <code>base</code> (el <code>form</code>), <code>field</code> (la caja con borde), <code>attachments</code>, <code>input</code>, <code>toolbar</code>, <code>actions</code>, <code>submit</code> y <code>footer</code>. Los textos son <code>composer.label</code>, <code>composer.send</code> y <code>composer.stop</code> de <code>ui.messages</code>, o las props <code>label</code>, <code>sendLabel</code> y <code>stopLabel</code>. Desde <code>1.16</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "El <code>textarea</code> tiene nombre accesible (<code>label</code>, o «Mensaje») y, con <code>footer</code>, lo describe. Los botones de icono llevan <code>aria-label</code>, y el de enviar se desactiva cuando no hay nada que enviar, sólo tras hidratar. El anillo de foco es el de la caja entera cuando escribes, no uno doble, y el de cada botón cuando lo enfocas. Un <code>IME</code> nunca envía por error, y con <code>prefers-reduced-motion</code> no hay transiciones. Por una <code>ref:</code> expone <code>focus()</code> y <code>clear()</code>.",
+			"types": "El tipo <code>UIComposerProps</code> se exporta de <code>@meekojs/ui/runtime</code> y la receta <code>composerTheme</code>, de <code>@meekojs/ui/theme</code>."
+		}
+	}
+}

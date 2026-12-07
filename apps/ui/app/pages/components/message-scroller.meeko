@@ -8,6 +8,7 @@
 	const related = [
 		{ href: '/components/scroll-area', label: 'ScrollArea' },
 		{ href: '/components/layout-chat', label: 'LayoutChat' },
+		{ href: '/components/composer', label: 'Composer' },
 		{ href: '/components/avatar', label: 'Avatar' },
 		{ href: '/components/icon-button', label: 'IconButton' },
 		{ href: '/components/item', label: 'Item' },

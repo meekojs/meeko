@@ -98,6 +98,11 @@
 		"group": "feedback",
 		"summary": "Command palette"
 	},
+	"UIComposer": {
+		"group": "conversation",
+		"summary": "Chat message box: grows with its text, actions, attachments, send/stop",
+		"since": "1.16"
+	},
 	"UIContainer": {
 		"group": "structure",
 		"summary": "Width-limited wrapper"

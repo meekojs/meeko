@@ -45,6 +45,7 @@ export type { TabsSnippets, UITabsItem, UITabsProps } from './app/components/Tab
 export type { HintSnippets, UIHintProps } from './app/components/Hint/types'
 export type { TooltipSnippets, UITooltipProps } from './app/components/Tooltip/types'
 export type { CommandPaletteItemState, CommandPaletteSnippets, CommandPaletteStatus, UICommandPaletteProps } from './app/components/CommandPalette/types'
+export type { ComposerExposed, ComposerSnippets, ComposerSubmitOn, ComposerSubmitState, UIComposerProps, UIComposerRadius, UIComposerSize } from './app/components/Composer/types'
 export { useScrollLock } from './app/composables/useScrollLock'
 export { useToast } from './app/composables/useToast'
 export type { UIThemeProps, UIVariantSlots } from './app/types/theme'

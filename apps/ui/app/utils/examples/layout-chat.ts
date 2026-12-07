@@ -15,14 +15,7 @@ export const layoutChatExamples = {
     </snippet>
   </UIMessageScroller>
   <snippet name="composer">
-    <form on:submit="send">
-      <UIInputGroup>
-        <UITextarea model="draft" aria-label="Mensaje" />
-        <snippet name="bottom">
-          <UIButton type="submit" size="sm" class="ms-auto">Enviar</UIButton>
-        </snippet>
-      </UIInputGroup>
-    </form>
+    <UIComposer model="draft" bind:loading="replying.value" on:submit="send" on:stop="stop" />
   </snippet>
 </UILayoutChat>`,
 	embedded: `<!-- Dentro de un panel que ya tiene su <main>: sin <main> ni enlace para saltar -->
@@ -66,14 +59,7 @@ export const layoutChatEnglishExamples = {
     </snippet>
   </UIMessageScroller>
   <snippet name="composer">
-    <form on:submit="send">
-      <UIInputGroup>
-        <UITextarea model="draft" aria-label="Message" />
-        <snippet name="bottom">
-          <UIButton type="submit" size="sm" class="ms-auto">Send</UIButton>
-        </snippet>
-      </UIInputGroup>
-    </form>
+    <UIComposer model="draft" bind:loading="replying.value" on:submit="send" on:stop="stop" />
   </snippet>
 </UILayoutChat>`,
 	embedded: `<!-- Inside a panel that already has its <main>: no <main> and no skip link -->

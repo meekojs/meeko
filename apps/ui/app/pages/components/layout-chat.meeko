@@ -14,6 +14,7 @@
 		{ href: '/components/message', label: 'Message' },
 		{ href: '/components/bubble', label: 'Bubble' },
 		{ href: '/components/sidebar', label: 'Sidebar' },
+		{ href: '/components/composer', label: 'Composer' },
 		{ href: '/components/input-group', label: 'InputGroup' },
 	] as const
 
@@ -32,7 +33,6 @@
 
 	const threads = signal<Record<ThreadId, Message[]>>({ ana: history(0), team: history(1), support: history(2), lab: history(3) })
 	const active = signal<ThreadId>('ana')
-	const draft = signal('')
 	let counter = 0
 
 	const names = { ana: t('layoutChat.demo.threads.ana'), team: t('layoutChat.demo.threads.team'), support: t('layoutChat.demo.threads.support'), lab: t('layoutChat.demo.threads.lab') }
@@ -45,20 +45,10 @@
 		},
 	])
 
-	function send(event: SubmitEvent) {
-		event.preventDefault()
-		const text = draft.value.trim()
-		if (text === '') return
+	// The composer gives the text already trimmed, and empties itself.
+	function send(text: string) {
 		counter += 1
 		threads.value = { ...threads.value, [active.value]: [...threads.value[active.value], { id: 's' + counter, own: true, text }] }
-		draft.value = ''
-	}
-
-	// Enter sends and Shift+Enter breaks the line, as in every chat; a composition of an input method is left alone.
-	function submitOnEnter(event: KeyboardEvent) {
-		if (event.key !== 'Enter' || event.shiftKey || event.isComposing || !(event.target instanceof HTMLTextAreaElement)) return
-		event.preventDefault()
-		event.target.form?.requestSubmit()
 	}
 </script>
 
@@ -117,30 +107,13 @@
 						</snippet>
 					</UIMessageScroller>
 					<snippet name="composer">
-						<form
+						<UIComposer
+							name="message"
+							bind:label="t('layoutChat.demo.write')"
+							bind:sendLabel="t('layoutChat.demo.send')"
+							bind:placeholder="t('layoutChat.demo.placeholder')"
 							on:submit="send"
-							on:keydown="submitOnEnter"
-						>
-							<UIInputGroup>
-								<UITextarea
-									name="message"
-									rows="1"
-									model="draft"
-									bind:placeholder="t('layoutChat.demo.placeholder')"
-									bind:aria-label="t('layoutChat.demo.write')"
-								/>
-								<snippet name="bottom">
-									<UIButton
-										type="submit"
-										size="sm"
-										class="ms-auto"
-										bind:disabled="draft.value.trim() === ''"
-									>
-										{t('layoutChat.demo.send')}
-									</UIButton>
-								</snippet>
-							</UIInputGroup>
-						</form>
+						/>
 					</snippet>
 				</UILayoutChat>
 			</div>
