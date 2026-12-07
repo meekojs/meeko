@@ -1,3 +1,5 @@
+import { effect } from '@meekojs/meeko'
+
 import type { UILinkTarget } from '../types/navigation'
 
 /** What a link needs to tell whether it is the current page. */
@@ -89,6 +91,30 @@ export function closeWhenWide(isOpen: () => boolean, isWide: () => boolean, clos
 	return () => removeEventListener('resize', grew)
 }
 
+/**
+ * The development hint for a sidebar that folds off the screen: its own button goes with the panel, so something else must
+ * unfold it. Only the missing `shortcut` can be known (an outside control bound to the model leaves no trace), so it is
+ * worded as a hint. `undefined` when there is nothing to say.
+ */
+export function offcanvasSidebarHint(collapsible: string | undefined, shortcut: boolean | string | undefined): string | undefined {
+	if (collapsible !== 'offcanvas' || (shortcut !== undefined && shortcut !== false && shortcut !== '')) return undefined
+	return '<UISidebar collapsible="offcanvas">: the button that folds the sidebar is inside it, so once folded nothing in it can unfold it. Give it a `shortcut`, or a control of your own that sets its `collapsed` model (ignore this hint if you already have one).'
+}
+
+/**
+ * Warns once, in development only (`import.meta.env.DEV` of the bundler), with {@link offcanvasSidebarHint}. It returns
+ * the function to call each time the props are read: it speaks the first time there is something to say.
+ */
+export function offcanvasSidebarWarning(): (collapsible: string | undefined, shortcut: boolean | string | undefined) => void {
+	let warned = false
+	return (collapsible, shortcut) => {
+		const hint = warned ? undefined : offcanvasSidebarHint(collapsible, shortcut)
+		if (!hint || !(import.meta as { env?: { DEV?: boolean } }).env?.DEV) return
+		warned = true
+		console.warn(hint)
+	}
+}
+
 /** Brings `child` into the view of `scroller` without moving the document, as `scrollIntoView` would. */
 export function revealInScroller(scroller: HTMLElement, child: HTMLElement, axis: 'block' | 'inline'): void {
 	const box = scroller.getBoundingClientRect()
@@ -96,6 +122,30 @@ export function revealInScroller(scroller: HTMLElement, child: HTMLElement, axis
 	if (axis === 'block') {
 		if (rect.top < box.top || rect.bottom > box.bottom) scroller.scrollTop += rect.top - box.top - (scroller.clientHeight - rect.height) / 2
 	} else if (rect.left < box.left || rect.right > box.right) scroller.scrollLeft += rect.left - box.left - (scroller.clientWidth - rect.width) / 2
+}
+
+/**
+ * Brings the link with `aria-current` inside `root` into view of the box that scrolls it: `root` itself along the
+ * `inline` axis (a row of tabs), or the closest ancestor with a vertical scroll along `block` (a navigation in a
+ * sidebar). Nothing to do without a current link or a scroll box.
+ */
+export function revealCurrentLink(root: HTMLElement | null | undefined, axis: 'block' | 'inline'): void {
+	const link = root?.querySelector<HTMLElement>('a[aria-current]')
+	const scroller = axis === 'inline' ? root : link && scrollingAncestor(link)
+	if (link && scroller) revealInScroller(scroller, link, axis)
+}
+
+/**
+ * Reveals the current link on mount and each time `watch` reads something that changed (the current page, the items):
+ * it waits for a frame, so that the link already has its `aria-current`. Call it in `onMounted` and return its result,
+ * which stops it.
+ */
+export function revealCurrentOnChange(root: () => HTMLElement | null | undefined, axis: 'block' | 'inline', watch: () => void): () => void {
+	return effect(() => {
+		watch()
+		const frame = requestAnimationFrame(() => revealCurrentLink(root(), axis))
+		return () => cancelAnimationFrame(frame)
+	})
 }
 
 /** The closest ancestor that scrolls vertically, the sidebar or the drawer that holds a navigation. */

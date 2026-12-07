@@ -1,13 +1,11 @@
 <script lang="ts">
 	// <UINavigationTabs>: links, not a tablist. The indicator follows the current link with CSS anchor
 	// positioning; where that is missing, the link marks itself. A narrow screen scrolls the row sideways.
-	import { effect } from '@meekojs/meeko'
-
 	import type { UINavigationTabsItem, UINavigationTabsProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
 	import { uiMessages } from '../../utils/messages'
-	import { isCurrentLink, itemKey, linkTarget, revealInScroller } from '../../utils/navigation'
+	import { isCurrentLink, itemKey, linkTarget, revealCurrentOnChange } from '../../utils/navigation'
 	import * as Badge from '../Badge/Index.meeko'
 	import * as ItemLink from '../internal/ItemLink.meeko'
 	import { navigationTabsTheme } from './theme'
@@ -22,14 +20,11 @@
 	const root = useElementRef('root')
 
 	onMounted(() =>
-		effect(() => {
-			void props.current
-			void props.items
-			requestAnimationFrame(() => {
-				const link = root.value?.querySelector<HTMLElement>('a[aria-current]')
-				if (root.value && link) revealInScroller(root.value, link, 'inline')
-			})
-		}),
+		revealCurrentOnChange(
+			() => root.value,
+			'inline',
+			() => void [props.current, props.items],
+		),
 	)
 
 	/** A delegated listener: a page that filters without navigating cancels the link from `select`. */
@@ -54,6 +49,7 @@
 			each:as="item"
 			each:index="itemIndex"
 			each:key="itemKey(item, itemIndex)"
+			announceNewTab
 			bind:class="classes().link({ class: theme.ui.link })"
 			bind:link="linkTarget(item)"
 			bind:current="isCurrentLink(item, props.current) ? 'page' : undefined"

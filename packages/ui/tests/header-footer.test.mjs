@@ -100,3 +100,14 @@ test('UIFooter gives each of its navigations a name of its own, and the row of i
 	]
 	for (const [template, expected] of cases) assert.deepEqual(names(await render(context, template)), expected, template)
 })
+
+test('the links of UIHeader and UIFooter that open a new tab carry a notice for screen readers', { timeout: 30_000 }, async (context) => {
+	const script = "const items = [{ label: 'Docs', href: 'https://example.com', target: '_blank' }, { label: 'Blog', href: '/blog' }]; const groups = [{ title: 'Más', items }]"
+	for (const template of ['<UIHeader bind:items="items" />', '<UIFooter bind:groups="groups" />']) {
+		const html = await renderGroup(context, components, template, { script })
+		const notices = html.match(/<span class="sr-only"[^>]*> \(se abre en una pestaña nueva\)<\/span>/g) ?? []
+		// The header paints its links twice (bar and menu), the footer once; the link to the same tab never has one.
+		assert.equal(notices.length, template.includes('Header') ? 2 : 1, template)
+		assert.match(html, /<a href="\/blog"[^>]*>Blog<\/a>/)
+	}
+})

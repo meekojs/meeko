@@ -4,6 +4,7 @@
 import type { ThemeVariants } from '../../utils/theme'
 
 import { focusRingInset } from '../../theme/base/focus'
+import { scrollFadeX } from '../../theme/base/scroll-fade'
 import { defineTheme } from '../../utils/theme'
 
 /**
@@ -19,7 +20,7 @@ import { defineTheme } from '../../utils/theme'
 export const tabsTheme = defineTheme({
 	slots: {
 		base: 'font-sans text-md text-ui-foreground',
-		list: 'flex gap-1 overflow-x-auto [scrollbar-width:none] [box-shadow:inset_0_calc(var(--ui-border-width)*-1)_var(--ui-border)]',
+		list: ['flex gap-1 overflow-x-auto [scrollbar-width:none] [box-shadow:inset_0_calc(var(--ui-border-width)*-1)_var(--ui-border)]', scrollFadeX],
 		tab: [
 			'relative m-0 min-h-(--ui-control-height-lg) flex-none cursor-pointer p-(--ui-control-padding-md)',
 			'rounded-t-sm rounded-b-none [border:0] bg-transparent',

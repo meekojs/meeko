@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import test from 'node:test'
 
-import { launchBrowser } from './helpers/browser.mjs'
+import { launchBrowser, skipUnlessChromium } from './helpers/browser.mjs'
 import { createNavigationApp, serveNavigationApp } from './helpers/navigation-app.mjs'
 
 const launch = () => launchBrowser()
@@ -170,6 +170,44 @@ test('the navigation components work in a browser, with and without JavaScript',
 		const box = await nav.boundingBox()
 		const shown = await nav.locator('a[aria-current]').first().boundingBox()
 		assert.ok(shown.x >= box.x - 1 && shown.x + shown.width <= box.x + box.width + 1, 'the current link is inside the row')
+		assert.deepEqual(errors, [])
+		await page.close()
+	})
+
+	await t.test('a row that scrolls sideways fades only the edge where content is hidden, and keeps the focus ring inside', { skip: skipUnlessChromium('scroll-driven animations') }, async () => {
+		const { page, errors } = await open()
+		const nav = page.getByRole('navigation', { name: 'Vistas', exact: true })
+		// The two sizes of the fade of the mask, as the scroll-driven animation leaves them (1.5rem when fully on).
+		const fade = () => nav.evaluate((element) => [globalThis.getComputedStyle(element).getPropertyValue('--ui-scroll-fade-start'), globalThis.getComputedStyle(element).getPropertyValue('--ui-scroll-fade-end')])
+		const reach = (position) => nav.evaluate((element, at) => (element.scrollLeft = at === 'end' ? element.scrollWidth : at === 'middle' ? (element.scrollWidth - element.clientWidth) / 2 : 0), position)
+		assert.deepEqual(await fade(), ['0px', '0px'], 'everything fits: no fade')
+		// 15px of this width are the gutter that the base keeps for the scrollbar.
+		await page.setViewportSize({ width: 215, height: 900 })
+		await reach('start')
+		await until(async () => (await fade())[1] === '24px', 'the end edge does not fade')
+		assert.deepEqual(await fade(), ['0px', '24px'], 'at the start only the end fades')
+		await reach('middle')
+		await until(async () => (await fade()).join() === '24px,24px', 'both edges fade in the middle')
+		await reach('end')
+		await until(async () => (await fade())[1] === '0px', 'the end edge keeps fading at the end')
+		assert.deepEqual(await fade(), ['24px', '0px'], 'at the end only the start fades')
+		assert.match(await nav.evaluate((element) => globalThis.getComputedStyle(element).maskImage), /^linear-gradient\(to right,/)
+		// The focused first tab draws its ring inside the row, where the scroll box does not clip it.
+		await reach('start')
+		await page.keyboard.press('Tab')
+		await nav.getByRole('link').first().focus()
+		assert.equal(
+			await nav
+				.getByRole('link')
+				.first()
+				.evaluate((element) => globalThis.getComputedStyle(element).outlineOffset),
+			'-2px',
+		)
+		// In a right-to-left page the gradient turns, and the start edge is the one at the right.
+		await page.evaluate(() => (globalThis.document.documentElement.dir = 'rtl'))
+		await reach('start')
+		await until(async () => (await fade()).join() === '0px,24px', 'the fade does not follow the direction')
+		assert.match(await nav.evaluate((element) => globalThis.getComputedStyle(element).maskImage), /^linear-gradient\(to left,/)
 		assert.deepEqual(errors, [])
 		await page.close()
 	})

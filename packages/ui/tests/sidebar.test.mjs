@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { sidebarTheme } from '../dist/app/theme/index.js'
+import { offcanvasSidebarHint } from '../dist/app/utils/navigation.js'
 import { validateDefaults } from '../dist/defaults.js'
 import { attribute, classes, tag, tags } from './helpers/group-render.mjs'
 import { renderComponent as render } from './helpers/render-ssr.mjs'
@@ -216,4 +217,26 @@ test('UISidebar `bar` false: no button in the row and nothing of the sidebar the
 	assert.ok(!classes(bar).includes('max-sidebar:flex'))
 	assert.ok(sidebarTheme({ bar: false }).base().includes('max-sidebar:contents'))
 	assert.ok(!sidebarTheme().base().includes('max-sidebar:contents'))
+})
+
+test('an item of UISidebar that opens a new tab carries a notice for screen readers', async (context) => {
+	const html = await renderComponent(context, 'Sidebar', '<Component bind:groups="groups" />', { script: "const groups = [{ items: [{ label: 'Docs', href: 'https://example.com', target: '_blank' }, { label: 'Inicio', href: '/' }] }]" })
+	const links = tags(desktop(html), /^<a\b/)
+	assert.equal(links.length, 2)
+	assert.match(desktop(html), /Docs<\/span>\s*<span class="sr-only"[^>]*> \(se abre en una pestaña nueva\)<\/span><\/a>/)
+	assert.equal((desktop(html).match(/sr-only/g) ?? []).length, 1)
+})
+
+test('an offcanvas sidebar without a shortcut gets a development hint, and nothing else does', () => {
+	const cases = [
+		['offcanvas', undefined, true],
+		['offcanvas', false, true],
+		['offcanvas', true, false],
+		['offcanvas', 'k', false],
+		['icon', undefined, false],
+		['none', undefined, false],
+		[undefined, undefined, false],
+	]
+	for (const [collapsible, shortcut, hints] of cases) assert.equal(offcanvasSidebarHint(collapsible, shortcut) !== undefined, hints, `${collapsible} ${shortcut}`)
+	assert.match(offcanvasSidebarHint('offcanvas', undefined), /shortcut/)
 })

@@ -8,7 +8,7 @@
 	import { uiTheme } from '../../utils/defaults'
 	import { icons } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
-	import { closeWhenWide, followsLink, isCurrentLink, itemKey, linkTarget } from '../../utils/navigation'
+	import { closeWhenWide, followsLink, isCurrentLink, itemKey, linkTarget, revealCurrentOnChange } from '../../utils/navigation'
 	import { customSurface } from '../Card/theme'
 	import { containerTheme } from '../Container/theme'
 	import * as Brand from '../internal/Brand.meeko'
@@ -29,6 +29,8 @@
 
 	const toggle = useElementRef('toggle')
 
+	const nav = useElementRef('nav')
+
 	const classes = headerTheme()
 
 	/** The bar and its menu take the surface of a color of any kind; the menu is a descendant, so it reads the same source. */
@@ -38,6 +40,15 @@
 	function closeMenu(event: MouseEvent): void {
 		if (followsLink(event)) panel.value?.hidePopover()
 	}
+
+	// The links of the bar scroll sideways when they do not fit: the current one is brought into view.
+	onMounted(() =>
+		revealCurrentOnChange(
+			() => nav.value,
+			'inline',
+			() => void [current, items],
+		),
+	)
 
 	// The menu button is hidden from the breakpoint up: a menu left open there would float without a way to close it.
 	onMounted(() =>
@@ -70,6 +81,7 @@
 				snippet="snippets.nav"
 			/>
 			<nav
+				ref:nav
 				if:when="!snippets.nav && items?.length"
 				bind:aria-label="label ?? text.label"
 				bind:class="classes.nav({ class: theme.ui.nav })"
@@ -79,6 +91,7 @@
 					each:as="item"
 					each:index="itemIndex"
 					each:key="itemKey(item, itemIndex)"
+					announceNewTab
 					bind:link="linkTarget(item)"
 					bind:current="isCurrentLink(item, current) ? 'page' : undefined"
 					bind:class="classes.link({ class: theme.ui.link })"
@@ -130,6 +143,7 @@
 					each:as="item"
 					each:index="itemIndex"
 					each:key="itemKey(item, itemIndex)"
+					announceNewTab
 					bind:link="linkTarget(item)"
 					bind:current="isCurrentLink(item, current) ? 'page' : undefined"
 					bind:class="classes.link({ class: theme.ui.link })"

@@ -443,6 +443,8 @@
 	--ui-navigation-progress-delay: var(--ui-duration-fast);
 	--ui-navigation-progress-duration: 8s;
 	--ui-z-progress: 40;
+	/* How wide the fade is on the edge of a row that scrolls sideways where content is hidden (`ui-scroll-fade-x`, navigation.css). */
+	--ui-scroll-fade-size: 1.5rem;
 }
 
 :root[data-theme='dark'],

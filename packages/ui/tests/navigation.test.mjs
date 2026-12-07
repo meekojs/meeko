@@ -7,8 +7,9 @@ import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 
 import { discoverComponents } from '../../meeko/dist/autoimports/registry.js'
+import { createRoot, signal } from '../../meeko/dist/index.js'
 import { builtinMessages, fillMessage, resolveUIMessages } from '../dist/app/utils/messages.js'
-import { isCurrentItem, isCurrentLink, itemKey } from '../dist/app/utils/navigation.js'
+import { isCurrentItem, isCurrentLink, itemKey, revealCurrentOnChange } from '../dist/app/utils/navigation.js'
 import { validateOptions } from '../dist/options.js'
 import { cli, createNavigationApp } from './helpers/navigation-app.mjs'
 
@@ -446,6 +447,34 @@ test('two items with the same text get different keys', () => {
 	const items = [{ label: 'Docs', href: '/a' }, { label: 'Docs', href: '/b' }, { label: 'Docs' }, { label: 'Docs' }, { label: 'Home', to: '/' }]
 	const keys = items.map((item, index) => itemKey(item, index))
 	assert.equal(new Set(keys).size, items.length)
+})
+
+test('the current link is brought into its scroll box on mount and each time what is watched changes', (context) => {
+	const frames = []
+	// Node has no animation frames: the test brings its own and removes them.
+	Object.assign(globalThis, { requestAnimationFrame: (callback) => frames.push(callback), cancelAnimationFrame: () => {} })
+	context.after(() => {
+		delete globalThis.requestAnimationFrame
+		delete globalThis.cancelAnimationFrame
+	})
+	// A row of 100px that shows [0, 100) and whose current link is at [150, 190): it scrolls until the link is centred.
+	const link = { getBoundingClientRect: () => ({ left: 150 - root.scrollLeft, right: 190 - root.scrollLeft, width: 40, top: 0, bottom: 20 }) }
+	const root = { scrollLeft: 0, clientWidth: 100, getBoundingClientRect: () => ({ left: 0, right: 100, top: 0, bottom: 20 }), querySelector: (selector) => (selector === 'a[aria-current]' ? link : null) }
+	const page = signal('/a')
+	const stop = createRoot(() =>
+		revealCurrentOnChange(
+			() => root,
+			'inline',
+			() => void page.value,
+		),
+	)
+	for (const frame of frames.splice(0)) frame()
+	assert.equal(root.scrollLeft, 120, 'on mount')
+	root.scrollLeft = 0
+	page.value = '/b'
+	for (const frame of frames.splice(0)) frame()
+	assert.equal(root.scrollLeft, 120, 'when the page changes')
+	stop()
 })
 
 test('fillMessage replaces its placeholders and leaves the unknown ones', () => {

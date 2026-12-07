@@ -87,6 +87,7 @@
 							each:key="itemKey(item, itemIndex)"
 						>
 							<ItemLink
+								announceNewTab
 								bind:link="linkTarget(item)"
 								bind:class="linkClass(item)"
 								>{item.label
@@ -125,6 +126,7 @@
 						each:as="item"
 						each:index="itemIndex"
 						each:key="itemKey(item, itemIndex)"
+						announceNewTab
 						bind:link="linkTarget(item)"
 						bind:class="linkClass(item)"
 						>{item.label

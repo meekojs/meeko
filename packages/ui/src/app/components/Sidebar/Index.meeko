@@ -11,7 +11,7 @@
 	import { uiTheme } from '../../utils/defaults'
 	import { icons } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
-	import { closeWhenWide } from '../../utils/navigation'
+	import { closeWhenWide, offcanvasSidebarWarning } from '../../utils/navigation'
 	import { buttonTheme } from '../Button/theme'
 	import { customSurface } from '../Card/theme'
 	import * as Drawer from '../Drawer/Index.meeko'
@@ -88,6 +88,12 @@
 			}
 			if (current) document.cookie = encodeURIComponent(current) + '=' + (value ? 'collapsed' : 'expanded') + '; path=/; max-age=31536000; SameSite=Lax'
 		})
+	})
+
+	// Once per mount, in development only: an offcanvas sidebar that nothing may be able to unfold.
+	onMounted(() => {
+		const warn = offcanvasSidebarWarning()
+		return effect(() => warn(props.collapsible, props.shortcut))
 	})
 
 	// The drawer is a modal: if the window grows past the breakpoint with it open, it would hold the page without being seen.
