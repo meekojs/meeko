@@ -15,8 +15,9 @@ description: Triaje de IDEAS.md del repositorio de Meeko. Comprueba contra el c�
 ## 1. Preparar
 
 1. Parte de `main` al día en un worktree propio (`.claude/worktrees/ideas-triage-<fecha>`, rama `chore/ideas-triage-<fecha>`). Si ya estás en un worktree limpio creado para esto, úsalo.
-2. Si queda una rama `chore/ideas-triage-*` anterior sin fusionar, no repitas su trabajo: dilo en el informe y clasifica sólo lo que esa rama no tocó.
-3. Lee `IDEAS.md` entero. Cada `###` es una idea; el `##` que la contiene da la fecha y el contexto.
+2. Si queda una rama `chore/ideas-triage-*` anterior sin fusionar, continúa en ella en vez de crear otra: actualízala con `main` y clasifica sólo lo que no tocó. El triaje puede ejecutarse a diario y no debe acumular ramas ni PR.
+3. Si `IDEAS.md` no cambió desde el último triaje (`git log` de la rama anterior o de `main`) y no hay código nuevo que pueda haber resuelto ideas, termina con un informe de una línea, sin rama ni commits.
+4. Lee `IDEAS.md` entero. Cada `###` es una idea; el `##` que la contiene da la fecha y el contexto.
 
 ## 2. Clasificar
 
@@ -71,6 +72,8 @@ Cierra con un informe corto, en este orden:
 5. Rama y worktree donde quedó el trabajo y qué falta para integrarlo.
 
 En `--dry-run`, los puntos 2 y 3 son lo que se haría.
+
+Si quien lanza el triaje autoriza el push (la tarea programada en la nube lo hace), sube la rama y mantén una única PR abierta: créala si no existe, con el informe como descripción, o actualiza la descripción de la que ya hay. No la fusiones ni actives la fusión automática.
 
 ## Límites
 
