@@ -54,21 +54,25 @@ export const drawerTheme = defineTheme({
 		base: [
 			'fixed inset-y-0 m-0 h-dvh max-h-none w-[min(var(--ui-drawer-width),calc(100vw-var(--ui-space-12)))] max-w-none p-0',
 			'ui-surface-raised [border-block:0] bg-ui-surface font-sans text-md text-ui-foreground [box-shadow:var(--ui-shadow-lg)]',
+			// What takes the focus on a touch screen when the content starts with a field (utils/modal-dialog): a container, with no ring.
+			'focus-visible:outline-none',
 			...slide,
 			...root,
 		],
 		// The button that opens it is a neutral outline button of ../Button/theme.ts: `ui.trigger` adds to it.
 		trigger: '',
-		panel: 'flex h-full flex-col',
-		heading: 'flex flex-none items-center justify-between gap-3 border-b-(length:--ui-border-width) border-b-ui-border px-4 py-3',
+		// A grid, so that the close button, last in the DOM (the native focus starts on the content), sits in the row of the heading.
+		// Its edges are the edges of the screen: the safe area of the device (notch, home indicator) is left free around it.
+		panel: 'grid h-full grid-rows-[auto_minmax(0,1fr)_auto] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]',
+		heading: 'col-start-1 row-start-1 flex items-center justify-between gap-3 border-b-(length:--ui-border-width) border-b-ui-border py-3 ps-4 pe-[calc(var(--ui-control-height-md)+var(--ui-space-6))]',
 		title: 'm-0 text-lg leading-snug font-semibold tracking-tight',
 		close: [
-			'inline-flex size-(--ui-control-height-md) flex-none cursor-pointer items-center justify-center',
-			'rounded-md [border:0] bg-transparent text-ui-muted hover:bg-ui-hover hover:text-ui-foreground',
+			'col-start-1 row-start-1 inline-flex size-(--ui-control-height-md) cursor-pointer items-center justify-center self-center justify-self-end',
+			'me-4 rounded-md [border:0] bg-transparent text-ui-muted hover:bg-ui-hover hover:text-ui-foreground',
 			focusRing,
 		],
-		body: 'min-h-0 flex-1 overflow-y-auto overscroll-contain p-4',
-		footer: 'flex flex-none flex-wrap gap-2 border-t-(length:--ui-border-width) border-t-ui-border px-4 py-3',
+		body: 'col-start-1 row-start-2 min-h-0 overflow-y-auto overscroll-contain p-4',
+		footer: 'col-start-1 row-start-3 flex flex-wrap gap-2 border-t-(length:--ui-border-width) border-t-ui-border px-4 py-3',
 	},
 	variants: {
 		side: {
@@ -80,6 +84,8 @@ export const drawerTheme = defineTheme({
 					leaves.left,
 					leaves.rtlRight,
 				],
+				// The inset of the edge it is against: the left one, or the right one in RTL.
+				panel: 'ps-[env(safe-area-inset-left)] rtl:ps-0 rtl:pe-[env(safe-area-inset-right)]',
 			},
 			end: {
 				base: [
@@ -91,6 +97,7 @@ export const drawerTheme = defineTheme({
 					leaves.right,
 					leaves.rtlLeft,
 				],
+				panel: 'pe-[env(safe-area-inset-right)] rtl:pe-0 rtl:ps-[env(safe-area-inset-left)]',
 			},
 		},
 	},

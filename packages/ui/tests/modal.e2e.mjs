@@ -4,7 +4,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import { startDevServer } from '../../../scripts/test-support/dev-server.ts'
-import { launchBrowser } from './helpers/browser.mjs'
+import { launchBrowser, skipUnlessChromium } from './helpers/browser.mjs'
 import { prepareDemo } from './helpers/demo.mjs'
 import { createNativeApp } from './helpers/native-app.mjs'
 
@@ -199,6 +199,9 @@ const dialogsPage = `<script lang="ts">
 	const modal = signal(false)
 	const drawer = signal(false)
 	const palette = signal(false)
+	const notice = signal(false)
+	const bare = signal(false)
+	const preferred = signal(false)
 	const asked = signal<string[]>([])
 	const dismissed = signal<string[]>([])
 	const control = { allow: false, delay: 0, closeModal: () => (modal.value = false) }
@@ -216,19 +219,25 @@ const dialogsPage = `<script lang="ts">
 		<button id="open-modal" type="button" on:click="() => (modal.value = true)">Modal</button>
 		<button id="open-drawer" type="button" on:click="() => (drawer.value = true)">Cajón</button>
 		<button id="open-palette" type="button" on:click="() => (palette.value = true)">Paleta</button>
+		<button id="open-notice" type="button" on:click="() => (notice.value = true)">Aviso</button>
+		<button id="open-bare" type="button" on:click="() => (bare.value = true)">Texto</button>
+		<button id="open-preferred" type="button" on:click="() => (preferred.value = true)">Preferido</button>
+		<UIModal model="notice" title="Aviso"><p>Sólo texto y un botón.</p><snippet name="footer"><button id="notice-ok" type="button" on:click="() => (notice.value = false)">Entendido</button></snippet></UIModal>
+		<UIModal model="bare" title="Sólo texto"><p>Nada que enfocar salvo el cierre.</p></UIModal>
+		<UIModal model="preferred" title="Con preferido"><input id="first" aria-label="Primero" /><input id="second" aria-label="Segundo" autofocus /></UIModal>
 		<UIModal model="modal" title="Formulario" bind:beforeDismiss="decide" on:dismiss="(reason) => (dismissed.value = [...dismissed.value, reason])"><input id="field" aria-label="Campo" /></UIModal>
-		<UIDrawer model="drawer" title="Panel" bind:beforeDismiss="decide"><p>Contenido</p></UIDrawer>
+		<UIDrawer model="drawer" title="Panel" bind:beforeDismiss="decide"><p>Contenido</p><input id="drawer-field" aria-label="Campo del panel" /></UIDrawer>
 		<UICommandPalette model="palette" bind:trigger="false" bind:shortcut="false" label="Acciones" bind:results="['Copiar']" status="ready" />
 		<p id="out">{asked.value.join()}|{dismissed.value.join()}</p>
 	</main>
 </template>
 `
 
-async function openDialogsPage(context, options) {
+async function openDialogsPage(context, options, pageOptions = {}) {
 	const { origin } = await createNativeApp(context, { 'app/pages/dialogs.meeko': dialogsPage, 'app/pages/dialogs.route.ts': route })
 	const browser = await launchBrowser(options)
 	context.after(() => browser.close())
-	const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+	const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, ...pageOptions })
 	await page.goto(`${origin}/dialogs`, { waitUntil: 'networkidle' })
 	await page.waitForFunction(() => globalThis.performance.getEntriesByName('meeko-hydration').length > 0 && globalThis.__dialogs)
 	return page
@@ -326,4 +335,76 @@ test('the rows of a command palette are not Tab stops: the focus stays in the fi
 	assert.equal(await page.evaluate(() => globalThis.document.activeElement?.getAttribute('role')), 'combobox')
 	await page.keyboard.press('Tab')
 	assert.equal(await page.evaluate(() => globalThis.document.activeElement?.getAttribute('aria-label')), 'Cerrar la búsqueda')
+})
+
+/** What has the focus, as a short name that the assertions read: the id, the label of a button or the dialog itself. */
+const focused = (page) => page.evaluate(() => (globalThis.document.activeElement?.localName === 'dialog' ? 'dialog' : globalThis.document.activeElement?.id || globalThis.document.activeElement?.getAttribute('aria-label') || globalThis.document.activeElement?.localName))
+
+const initialFocusCases = [
+	['a modal with a form', '#open-modal', 'field'],
+	['a modal with a footer button and no field', '#open-notice', 'notice-ok'],
+	['a modal with only text', '#open-bare', 'Cerrar modal'],
+	['a modal whose second field has autofocus', '#open-preferred', 'second'],
+	['a drawer with a field', '#open-drawer', 'drawer-field'],
+]
+
+test('the focus starts on the first control of the content, and the close button comes last in the Tab order', { timeout: 300_000 }, async (context) => {
+	const page = await openDialogsPage(context)
+	await page.evaluate(() => (globalThis.__dialogs.allow = true))
+	for (const [name, opener, expected] of initialFocusCases) {
+		await page.locator(opener).click()
+		await page.locator('dialog[open]').waitFor()
+		assert.equal(await focused(page), expected, `${name}: the first control of its content has the focus`)
+		await page.keyboard.press('Escape')
+		await noDialogs(page)
+		assert.equal(await page.locator(opener).evaluate((element) => element === element.ownerDocument.activeElement), true, `${name}: the focus returns to the opener`)
+	}
+	await page.locator('#open-modal').click()
+	await page.locator('dialog[open]').waitFor()
+	await page.keyboard.press('Tab')
+	assert.equal(await focused(page), 'Cerrar modal', 'the close button is the last stop')
+	await page.keyboard.press('Shift+Tab')
+	assert.equal(await focused(page), 'field', 'and Shift+Tab goes back to the content')
+})
+
+test('on a touch screen the focus does not open the keyboard, unless the dialog asks for a field with autofocus', { timeout: 300_000 }, async (context) => {
+	const page = await openDialogsPage(context, undefined, { hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })
+	assert.equal(await page.evaluate(() => globalThis.matchMedia('(pointer: coarse)').matches), true, 'the context is coarse')
+	await page.evaluate(() => (globalThis.__dialogs.allow = true))
+	for (const [opener, expected] of [
+		['#open-modal', 'dialog'],
+		['#open-notice', 'notice-ok'],
+		['#open-preferred', 'second'],
+		['#open-drawer', 'dialog'],
+	]) {
+		await page.locator(opener).tap()
+		await page.locator('dialog[open]').waitFor()
+		assert.equal(await focused(page), expected, `${opener}: the focus on a touch screen`)
+		await page.keyboard.press('Escape')
+		await noDialogs(page)
+	}
+})
+
+test('a modal and a drawer keep clear of the safe area of the device, and are as before where there is none', { timeout: 300_000, skip: skipUnlessChromium('the safe area is emulated through the protocol of Chromium') }, async (context) => {
+	const page = await openDialogsPage(context)
+	await page.setViewportSize({ width: 390, height: 300 })
+	await page.evaluate(() => (globalThis.__dialogs.allow = true))
+	const session = await page.context().newCDPSession(page)
+	const style = (selector, ...names) => page.locator(selector).evaluate((element, list) => Object.fromEntries(list.map((name) => [name, globalThis.getComputedStyle(element)[name]])), names)
+	const check = async (insets, modal, drawer) => {
+		await session.send('Emulation.setSafeAreaInsetsOverride', { insets })
+		for (const [opener, selector, expected] of [
+			['#open-modal', 'dialog[open]', modal],
+			['#open-drawer', 'dialog[open] > div:not([popover])', drawer],
+		]) {
+			await page.locator(opener).click()
+			await page.locator('dialog[open]').waitFor()
+			assert.deepEqual(await style(selector, ...Object.keys(expected)), expected, `${opener} with ${JSON.stringify(insets)}`)
+			await page.keyboard.press('Escape')
+			await noDialogs(page)
+		}
+	}
+	// A phone in landscape with a notch: the dialog is as tall as the screen minus its margin and the larger inset, twice.
+	await check({ top: 47, bottom: 34, left: 44, right: 44 }, { maxHeight: '174px' }, { paddingTop: '47px', paddingBottom: '34px', paddingLeft: '44px', paddingRight: '0px' })
+	await check({ top: 0, bottom: 0, left: 0, right: 0 }, { maxHeight: '268px' }, { paddingTop: '0px', paddingBottom: '0px', paddingLeft: '0px', paddingRight: '0px' })
 })

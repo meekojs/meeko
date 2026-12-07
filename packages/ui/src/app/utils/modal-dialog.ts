@@ -18,6 +18,22 @@ const orderAttribute = 'data-meeko-ui-modal-order'
 export const modalTopAttribute = 'data-meeko-ui-modal-top'
 const stateAttribute = 'data-meeko-ui-modal-state'
 
+/** What raises the on-screen keyboard when it takes the focus: a text field, but not a checkbox, a button or a range. */
+const typingField = 'input:not([type=button],[type=checkbox],[type=color],[type=file],[type=hidden],[type=image],[type=radio],[type=range],[type=reset],[type=submit]),textarea,[contenteditable]:not([contenteditable=false])'
+
+/**
+ * Where the content of a dialog starts with a text field, the platform focuses it, and a touch screen raises its keyboard
+ * over half of the dialog before the person has read it. On a coarse pointer the dialog takes the focus instead, and the
+ * field is one tap or one Tab away. A field the dialog asked for with `autofocus` is left alone: that is a choice.
+ */
+function keepKeyboardClosed(element: HTMLDialogElement): void {
+	const active = element.ownerDocument.activeElement
+	if (!active || active === element || !active.matches(typingField) || active.hasAttribute('autofocus')) return
+	if (!element.ownerDocument.defaultView?.matchMedia('(pointer: coarse)').matches) return
+	if (!element.hasAttribute('tabindex')) element.tabIndex = -1
+	element.focus({ preventScroll: true })
+}
+
 function orderedDialogs(document: Document): HTMLDialogElement[] {
 	return [...document.querySelectorAll<HTMLDialogElement>(`dialog[${orderAttribute}]`)]
 }
@@ -98,6 +114,7 @@ export function mountModalDialog(element: HTMLDialogElement, open: Signal<boolea
 			releaseBackdrop(element)
 			throw error
 		}
+		keepKeyboardClosed(element)
 		syncBackdrop(element.ownerDocument)
 	}
 	/**

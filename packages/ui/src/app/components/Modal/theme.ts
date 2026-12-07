@@ -65,12 +65,20 @@ export const modalSurface = [
  */
 export const modalTheme = defineTheme({
 	slots: {
-		base: ['m-auto max-h-[calc(100dvh-var(--ui-space-8))]', ...modalSurface],
+		base: [
+			// The room around the dialog is at least the safe area of the device (the notch, the home indicator) on each side.
+			'[--modal-inset-x:max(env(safe-area-inset-left),env(safe-area-inset-right))] [--modal-inset-y:max(env(safe-area-inset-top),env(safe-area-inset-bottom))]',
+			'm-auto max-h-[calc(100dvh-var(--ui-space-8)-2*var(--modal-inset-y))]',
+			...modalSurface,
+			// What takes the focus on a touch screen when the content starts with a field (utils/modal-dialog): a container, with no ring.
+			'focus-visible:outline-none',
+		],
 		heading: 'flex flex-none items-start justify-between gap-4 px-5 pt-5 max-phone:px-4 max-phone:pt-4',
 		title: 'm-0 text-xl leading-snug font-semibold tracking-tight',
 		description: 'mx-0 mt-1.5 mb-0 leading-normal text-ui-muted',
 		close: [
-			'-mt-2 -mr-2 mb-0 ml-0 inline-flex size-(--ui-control-height-md) flex-none cursor-pointer items-center justify-center p-0',
+			// Last in the DOM, so that the native focus starts on the content, and put at the corner of the heading.
+			'absolute end-3 top-3 inline-flex size-(--ui-control-height-md) cursor-pointer items-center justify-center p-0 max-phone:end-2 max-phone:top-2',
 			'rounded-md [border:0] bg-transparent text-ui-muted hover:bg-ui-active hover:text-ui-foreground',
 			focusRing,
 		],
@@ -82,9 +90,9 @@ export const modalTheme = defineTheme({
 	},
 	variants: {
 		size: {
-			sm: { base: 'w-[min(var(--ui-modal-width-sm),calc(100vw-var(--ui-space-8)))]' },
-			md: { base: 'w-[min(var(--ui-modal-width-md),calc(100vw-var(--ui-space-8)))]' },
-			lg: { base: 'w-[min(var(--ui-modal-width-lg),calc(100vw-var(--ui-space-8)))]' },
+			sm: { base: 'w-[min(var(--ui-modal-width-sm),calc(100vw-var(--ui-space-8)-2*var(--modal-inset-x)))]' },
+			md: { base: 'w-[min(var(--ui-modal-width-md),calc(100vw-var(--ui-space-8)-2*var(--modal-inset-x)))]' },
+			lg: { base: 'w-[min(var(--ui-modal-width-lg),calc(100vw-var(--ui-space-8)-2*var(--modal-inset-x)))]' },
 		},
 	},
 	defaultVariants: {
@@ -94,6 +102,9 @@ export const modalTheme = defineTheme({
 
 /** Variantes de la receta de `UIModal`, derivadas de `modalTheme`. */
 export type ModalThemeProps = ThemeVariants<typeof modalTheme>
+
+/** With a close button, which sits over the corner of the heading: the title does not run under it. */
+export const modalHeadingClosable = 'pe-14 max-phone:pe-13'
 
 /** Without a body (a confirmation: a title, its description and the actions), the heading keeps the space the body gave. */
 export const modalHeadingAlone = 'pb-5 max-phone:pb-4'
