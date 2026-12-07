@@ -125,6 +125,27 @@ Una revisión posterior corrigió dos regresiones de estos cambios sin deshacerl
 
 La hidratación y la memoria de la lista se acercan a Vue sin alcanzarlo. El montaje completo sigue claramente por detrás: Meeko renderiza la vista como HTML, la analiza y la hidrata, mientras Vue crea los nodos directamente; cerrar esa diferencia exige crear el DOM sin pasar por HTML, no sólo abaratar la hidratación.
 
+### Montaje de vistas: registro del 7 de diciembre de 2026
+
+Contenedor Linux en la nube (`linux 6.18.44`, 4 vCPU Intel Xeon a 2,10 GHz), Node 22.23.5, Chrome for Testing 158.0.8127.88, Vue 3.5.45 y esbuild 0.28.2. Revisión base `4a5db39` (1.15.0); «después» son los cambios locales sobre ella, aún sin commit. Se ejecutó con `MEEKO_CHROME_PATH=/opt/pw-browsers/chromium` en ambos órdenes.
+
+Un perfil de CPU del montaje completo (sin `history.pushState`) repartía el tiempo de Meeko así: un 40 % en `createContextualFragment`, un 32 % en hidratar las 40 filas y un 9 % en construir el HTML. Analizar menos no basta: clonar los mismos nodos ya analizados cuesta casi lo mismo que analizarlos, porque el coste está en crear e insertar nodos, y cada fila añadía dos comentarios a su `<p>`. Los cambios:
+
+- El compilador emite el esqueleto estático de cada rama de `if:when` y de cada fila de `each:of` que sólo enlaza textos, atributos, eventos y regiones anidadas: su HTML sin valores, con un espacio por texto dinámico y sin los atributos enlazados. El runtime lo analiza una vez por documento y contexto y lo clona en cada montaje. La copia se hidrata en un fragmento, donde los bindings escriben sus valores en lugar de comprobarlos, y entra en el documento de una vez. Un bloque con un componente, un snippet, `html`, una ref, `model`, `bind="…"`, una etiqueta dinámica, un teleport, `load:lazy` o un elemento como `<pre>` o `<select>` se sigue montando desde su HTML.
+- Una fila que es un solo elemento ya no lleva `<!--mr…-->…<!--/m-->`: es el elemento, en el SSR, la hidratación, el montaje y las actualizaciones. Las filas de `<template each:of>` y de componentes conservan sus marcadores.
+
+Medianas de la primera corrida en cada orden (Meeko primero / Vue primero), en milisegundos; actualización por paso, con `history.pushState`:
+
+| Caso               | Métrica       |   Meeko antes | Meeko después |           Vue |
+| ------------------ | ------------- | ------------: | ------------: | ------------: |
+| Navegación, montar | Actualización | 0,483 / 0,533 | 0,272 / 0,267 | 0,197 / 0,235 |
+| Lista              | Hidratación   |     7,3 / 7,0 |     7,0 / 7,1 |     4,5 / 6,5 |
+| Lista              | Heap JS       |   2.541.316 B |   2.500.080 B |   2.276.312 B |
+
+La máquina variaba mucho entre corridas: dos corridas más sólo de la lista dieron entre 6,0 y 10,4 ms de hidratación en la base, y Vue entre 6,1 y 7,3 ms. Para separar el cambio del ruido se midieron además los dos runtimes en el mismo navegador, alternando, cada uno con el HTML de su compilador. Sin `history.pushState`, el montaje completo pasó de 0,21–0,27 ms a 0,11–0,15 ms por paso en tres parejas de 21 rondas (Vue: 0,045 ms en la misma máquina), y la hidratación de la lista de 1.000 filas, de 6,9 y 7,0 ms de mediana a 5,2 y 6,2 ms en dos series de 54 cargas. El bundle conjunto de Meeko pasa de 46.595 B (16.450 B gzip) a 49.903 B (17.391 B gzip): el runtime nuevo y los esqueletos de los cuatro casos.
+
+Lo que queda hasta Vue en el montaje es sobre todo el coste por fila del modelo reactivo de Meeko: cada fila crea una raíz, una señal y un efecto, que Vue no necesita para una lista que pinta un componente.
+
 ## Consumidor instalado desde npm
 
 El 23 de octubre de 2026 se instaló `@meekojs/meeko@0.0.2` dos veces desde el registro público, cada vez en un directorio temporal y con una caché npm vacía. Se compiló un contador `.meeko` con la CLI instalada y se midieron siete procesos Node separados que importan el componente generado y hacen un render SSR. El ensayo se reproduce con `pwsh -NoProfile -File packages/meeko/benchmarks/measure-published-consumer.ps1 -Version 0.0.2`. Máquina: Windows 11, Intel Core Ultra 9 285K, Node 24.21.0 y npm 11.19.0.

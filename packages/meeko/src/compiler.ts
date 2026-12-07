@@ -33,6 +33,7 @@ import { checksAttributeValue, svgTagPrefix } from './compiler/attribute-values'
 import { emitComponentChannels } from './compiler/codegen/channels'
 import { emitComponentProps } from './compiler/codegen/props'
 import { emitComponentRelease } from './compiler/codegen/release'
+import { blockSkeleton } from './compiler/codegen/skeleton'
 import { analyzeComposables, ComposableError, conditionalComposable, freeIdentifiers, isExecutableStatement, nodeDepth } from './compiler/composables'
 import { instrumentNode, instrumentTemplateExpression, trackedRead } from './compiler/devtools'
 import { doubleBraces, doubleBracesMessage } from './compiler/double-braces'
@@ -128,6 +129,8 @@ interface ListBinding {
 	indexName: string
 	render: string
 	bindings: TemplateBindings
+	/** Each row is one element, which SSR writes without row markers (since 1.16). */
+	single?: true
 }
 
 /**
@@ -1133,8 +1136,10 @@ function renderNode(node: TemplateNode, bindings: TemplateBindings, context: Tem
 			keyEntry = { key, keyOffset }
 			keyOf = `(${itemName}, ${indexName}) => ${markSource(`(${narrowed(markSource(key, keyOffset), guards)})`, keyOffset, key.length)}`
 		}
-		bindings.regions.push({ kind: 'list', id, expression: list!.value, offset, ...keyEntry, itemName, indexName, render: html, bindings: inner })
-		return `__meeko.renderFor(${id}, ${markSource(list!.value, offset)}, ${keyOf}, (${itemName}, ${indexName}) => ${html})`
+		// An element row is that element: not a `<template>`, a component, a snippet or `<component is>`.
+		const single = clone.componentName === undefined && clone.tagName !== 'template' && clone.tagName !== 'component' && clone.tagName !== 'render' && clone.tagName !== 'snippet'
+		bindings.regions.push({ kind: 'list', id, expression: list!.value, offset, ...keyEntry, itemName, indexName, render: html, bindings: inner, ...(single ? { single } : {}) })
+		return `__meeko.renderFor(${id}, ${markSource(list!.value, offset)}, ${keyOf}, (${itemName}, ${indexName}) => ${html}${single ? ', true' : ''})`
 	}
 	if (attrsList.some((attribute) => attribute.name.startsWith('each:') || attribute.name.startsWith('if:'))) {
 		throw compileError(context.source, context.filename, 'MEEK024', 'Directiva de plantilla incompleta', position)
@@ -2883,6 +2888,11 @@ function macroCall(statement: ts.Statement, file: ts.SourceFile, emits: EmitsDec
 	return undefined
 }
 
+/** A skeleton as a string literal, or `undefined` for a branch without one. */
+function skeletonArgument(skeleton: string | undefined): string {
+	return skeleton === undefined ? 'undefined' : JSON.stringify(skeleton)
+}
+
 function hydrationBody(bindings: TemplateBindings, context: TemplateContext, hot: boolean, locals: ReadonlyMap<string, string> = new Map(), guards: readonly Guard[] = []): string {
 	const statements: string[] = []
 	const plainExpression = (expression: string, offset: number, expressionLocals = locals): string => markSource(rewriteLocals(expression, expressionLocals, offset), offset, expression.length)
@@ -3046,8 +3056,12 @@ function hydrationBody(bindings: TemplateBindings, context: TemplateContext, hot
 			const own = entry.build ? entry.build((part, partOffset) => plainExpression(part, partOffset)) : plainExpression(entry.expression, entry.offset)
 			const inner = context.narrow ? [...guards, { code: own, names: namesOf(entry.expression) }] : guards
 			const alternateGuards = context.narrow ? [...guards, { code: `!(${own})`, names: namesOf(entry.expression) }] : guards
-			const alternate = entry.otherwise ? `, () => ${rewriteLocals(entry.otherwise.render, locals)}, (__scope) => { ${hydrationBody(entry.otherwise.bindings, context, hot, locals, alternateGuards)} }` : ''
-			statements.push(`__meeko_cleanups.push(__meeko.bindIf(__scope, ${entry.id}, () => ${hot ? trackedRead(context, entry.offset, entry.expression, 'if', condition) : condition}, () => ${rewriteLocals(entry.render, locals)}, (__scope) => { ${hydrationBody(entry.bindings, context, hot, locals, inner)} }${alternate}));`)
+			// Since 1.16 a branch that qualifies mounts from its skeleton; the type check needs none.
+			const skeleton = context.narrow ? undefined : blockSkeleton(entry.render, entry.bindings)
+			const otherwiseSkeleton = context.narrow || !entry.otherwise ? undefined : blockSkeleton(entry.otherwise.render, entry.otherwise.bindings)
+			const alternate = entry.otherwise ? `, () => ${rewriteLocals(entry.otherwise.render, locals)}, (__scope) => { ${hydrationBody(entry.otherwise.bindings, context, hot, locals, alternateGuards)} }` : skeleton === undefined ? '' : ', undefined, undefined'
+			const skeletons = skeleton === undefined && otherwiseSkeleton === undefined ? '' : `, ${skeletonArgument(skeleton)}${otherwiseSkeleton === undefined ? '' : `, ${skeletonArgument(otherwiseSkeleton)}`}`
+			statements.push(`__meeko_cleanups.push(__meeko.bindIf(__scope, ${entry.id}, () => ${hot ? trackedRead(context, entry.offset, entry.expression, 'if', condition) : condition}, () => ${rewriteLocals(entry.render, locals)}, (__scope) => { ${hydrationBody(entry.bindings, context, hot, locals, inner)} }${alternate}${skeletons}));`)
 		} else if (entry.kind === 'teleport') {
 			// `<MeekoTeleport>`: its content hydrates in this component wherever the document has it.
 			const to = arrowExpression(entry.expression, entry.offset)
@@ -3077,8 +3091,9 @@ function hydrationBody(bindings: TemplateBindings, context: TemplateContext, hot
 			// El callback generado sólo usa la señal de índice si aparece en su hidratación.
 			const trackIndex = innerHydration.includes(`${indexSignal}.value`)
 			const items = arrowExpression(entry.expression, entry.offset)
+			const skeleton = context.narrow ? undefined : blockSkeleton(entry.render, entry.bindings)
 			const keyOf = entry.key === undefined ? '__meeko.indexKey' : `(${entry.itemName}, ${entry.indexName}) => ${arrowExpression(entry.key, entry.keyOffset!, outerLocals, rowGuards)}`
-			statements.push(`__meeko_cleanups.push(__meeko.bindFor(__scope, ${entry.id}, () => ${hot ? trackedRead(context, entry.offset, entry.expression, 'each', items) : items}, ${keyOf}, (${entry.itemName}, ${entry.indexName}) => ${rewriteLocals(entry.render, outerLocals)}, (${itemSignal}, ${indexSignal}, __scope) => { ${innerHydration} }, ${trackIndex}));`)
+			statements.push(`__meeko_cleanups.push(__meeko.bindFor(__scope, ${entry.id}, () => ${hot ? trackedRead(context, entry.offset, entry.expression, 'each', items) : items}, ${keyOf}, (${entry.itemName}, ${entry.indexName}) => ${rewriteLocals(entry.render, outerLocals)}, (${itemSignal}, ${indexSignal}, __scope) => { ${innerHydration} }, ${trackIndex}${skeleton === undefined && !entry.single ? '' : `, ${skeletonArgument(skeleton)}`}${entry.single ? ', true' : ''}));`)
 		}
 	}
 	return `const __meeko_cleanups: Array<() => void> = [];

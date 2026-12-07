@@ -4,6 +4,7 @@ import type { SnippetMap } from '../definitions/define-snippets'
 import type { EventNames, ExtraProps, TagProps } from './channels'
 import type { TagPart } from './dynamic-tag'
 import type { ElementRefs } from './element-refs'
+import type { IdBase } from './ids'
 import type { NativeModelKind, NativeModelValues } from './models'
 import type { PropsSource } from './props'
 import type { Snippet, SnippetData } from './snippets'
@@ -47,6 +48,19 @@ export interface DomScope {
 	start?: Comment
 	/** Comentario final de la región. */
 	end?: Comment
+	/**
+	 * La región se clonó de un esqueleto compilado: sus enlaces escriben su valor inicial en vez de
+	 * comprobarlo y sus regiones anidadas empiezan vacías.
+	 *
+	 * @internal
+	 */
+	fresh?: boolean
+	/**
+	 * La región es este único nodo: una fila de lista de un solo elemento, que no lleva marcadores.
+	 *
+	 * @internal
+	 */
+	node?: ChildNode
 }
 
 /**
@@ -225,6 +239,7 @@ const htmlMarker = 'data-meeko-h'
  * passes its value as `argument` instead of a closure: every binding of every list row searches.
  */
 function visit<A>(scope: DomScope, match: (node: Node, argument: A) => boolean, argument: A): Node | undefined {
+	if (scope.node) return visitSiblings(scope.node, scope.node.nextSibling, match, argument)
 	return visitSiblings(scope.start?.nextSibling ?? scope.root.firstChild, scope.end ?? null, match, argument)
 }
 
@@ -310,6 +325,83 @@ function insertHtml(end: Comment, html: string): void {
 	const parent = end.parentNode
 	if (!parent) throw new Error('Detached Meeko region')
 	parent.insertBefore(parseRegionHtml(parent, html), end)
+}
+
+/** A skeleton parsed once in the context of one parent element, per document. */
+interface ParsedSkeleton {
+	readonly context: string
+	readonly fragment: DocumentFragment
+}
+
+const parsedSkeletons = new WeakMap<Document, Map<string, ParsedSkeleton>>()
+
+/**
+ * The nodes of `skeleton` parsed in the context of `parent`, which callers clone. The first mount parses it
+ * as {@link parseRegionHtml} parses any HTML of a region; the next ones in a parent with the same
+ * tag and namespace clone those nodes, which costs a fraction of parsing them again.
+ */
+function parsedSkeleton(parent: Node, skeleton: string): DocumentFragment {
+	const document = parent.ownerDocument ?? (parent as Document)
+	const context = parent.nodeType === 1 ? `${(parent as Element).namespaceURI} ${(parent as Element).localName}` : ''
+	let cache = parsedSkeletons.get(document)
+	if (!cache) {
+		cache = new Map()
+		parsedSkeletons.set(document, cache)
+	}
+	const parsed = cache.get(skeleton)
+	if (parsed?.context === context) return parsed.fragment
+	const fragment = parseRegionHtml(parent, skeleton)
+	cache.set(skeleton, { context, fragment })
+	return fragment
+}
+
+/** A copy of the nodes of `skeleton` parsed in the context of `parent`; see {@link parsedSkeleton}. */
+function cloneSkeleton(parent: Node, skeleton: string): DocumentFragment {
+	return parsedSkeleton(parent, skeleton).cloneNode(true) as DocumentFragment
+}
+
+/** The element that the skeleton of a row of one element parses to, which each row clones. */
+function rowElement(parent: Node, skeleton: string, id: number): Element {
+	const parsed = parsedSkeleton(parent, skeleton)
+	const only = parsed.firstChild
+	if (!only || only !== parsed.lastChild || only.nodeType !== 1) throw new Error(`Meeko list ${id} row is not one element`)
+	return only as Element
+}
+
+/**
+ * The content of a region that mounts in the browser: the clone of its skeleton when the compiler
+ * gave one, otherwise its rendered HTML. Neither touches the document; {@link fillRegion} inserts it.
+ */
+function regionContent(at: IdBase, render: () => string, skeleton: string | undefined): string | { skeleton: string } {
+	return skeleton === undefined ? withIdBase(at, () => lateRender(render)) : { skeleton }
+}
+
+/**
+ * Inserts the content of {@link regionContent} before the end of `scope` and hydrates it with
+ * `hydrate`. A skeleton in the document hydrates first in a fragment, where its bindings write
+ * their values without the document noticing each node, and then moves in at once.
+ */
+function fillRegion<R>(scope: DomScope, content: string | { skeleton: string }, hydrate: (inner: DomScope) => R): R {
+	const end = scope.end!
+	if (typeof content === 'string') {
+		insertHtml(end, content)
+		return hydrate(scope)
+	}
+	const parent = end.parentNode
+	if (!parent) throw new Error('Detached Meeko region')
+	const fragment = cloneSkeleton(parent, content.skeleton)
+	if (!end.isConnected) {
+		parent.insertBefore(fragment, end)
+		return hydrate({ ...scope, fresh: true })
+	}
+	const document = end.ownerDocument
+	const start = fragment.insertBefore(document.createComment(''), fragment.firstChild)
+	const close = fragment.appendChild(document.createComment(''))
+	const result = hydrate({ root: scope.root, start, end: close, fresh: true })
+	start.remove()
+	close.remove()
+	parent.insertBefore(fragment, end)
+	return result
 }
 
 const svgNamespace = 'http://www.w3.org/2000/svg'
@@ -904,9 +996,20 @@ export function bindElementRef(scope: DomScope, refs: ElementRefs, id: number, e
 	return () => publish(null)
 }
 
+/** The binding of a text that a skeleton holds as a placeholder: it writes every value, the first one included. */
+function writeText(node: Node | null, read: () => string, location: string, source: EffectSource | undefined): () => void {
+	if (node?.nodeType !== 3) throw new Error(`Missing text node in ${location}`)
+	const text = node as Text
+	return bindingEffect(() => {
+		text.data = read()
+	}, source)
+}
+
 /** Conecta un texto reactivo al marcador SSR y comprueba su valor inicial. */
 export function bindText(scope: DomScope, id: number, read: () => unknown, location: string, source?: EffectSource): () => void {
 	const marker = findComment(scope, regionStart('text', id))
+	// A skeleton holds a placeholder text node, which the binding writes from its first run.
+	if (scope.fresh) return writeText(marker.nextSibling, () => String(read()), location, source)
 	const initial = String(read())
 	let text = marker.nextSibling
 	// HTML parsing drops empty text nodes. Restore only that empty SSR case so
@@ -939,6 +1042,7 @@ export function bindText(scope: DomScope, id: number, read: () => unknown, locat
  */
 export function bindElementText(scope: DomScope, id: number, read: () => string, location: string, source?: EffectSource): () => void {
 	const target = findMarked(scope, id)
+	if (scope.fresh) return writeText(target.firstChild, read, location, source)
 	const initial = read()
 	let text = target.firstChild
 	while (text && text.nodeType !== 3) text = text.nextSibling
@@ -1050,7 +1154,17 @@ export function bindHtml(scope: DomScope, id: number, read: () => unknown, locat
  */
 export function bindAttribute(scope: DomScope, id: number, name: string, read: () => unknown, location: string, source?: EffectSource): () => void {
 	const target = findMarked(scope, id)
+	// A skeleton leaves bound attributes out: the binding writes every value, the first one included.
+	if (scope.fresh && name !== 'style') {
+		return bindingEffect(() => {
+			const next = attributeValue(name, read())
+			if (next === null) target.removeAttribute(name)
+			else target.setAttribute(name, next)
+			syncFormState(target, name, next)
+		}, source)
+	}
 	const initial = attributeValue(name, read())
+	if (scope.fresh && initial !== null) target.setAttribute(name, initial)
 	if (target.getAttribute(name) !== initial) throw new HydrationMismatchError(location, undefined, { expected: initial === null ? `no ${name}` : `${name}=${JSON.stringify(initial)}`, found: attributeFound(target, name) })
 	if (name === 'style') {
 		// Property by property through CSSOM: the properties that other code set on the element
@@ -1255,18 +1369,19 @@ export function renderIf(id: number, condition: unknown, render: () => string, o
 }
 
 /** Intercambia dos ramas exclusivas y libera por completo la rama anterior antes de hidratar otra. */
-function bindIfElse(scope: DomScope, id: number, read: () => unknown, render: () => string, hydrate: (inner: DomScope) => () => void, otherwise: () => string, hydrateOtherwise: (inner: DomScope) => () => void): () => void {
+function bindIfElse(scope: DomScope, id: number, read: () => unknown, render: () => string, hydrate: (inner: DomScope) => () => void, otherwise: () => string, hydrateOtherwise: (inner: DomScope) => () => void, skeleton: string | undefined, otherwiseSkeleton: string | undefined): () => void {
 	const inner = region(scope, 'if', id)
 	const order = reserveUpdateOrder()
 	const at = currentIdBase()
 	let active = Boolean(read())
-	let release = (active ? hydrate : hydrateOtherwise)(inner)
+	// In a skeleton the region is empty: the branch mounts as it would after a change.
+	let release = scope.fresh ? fillRegion(inner, regionContent(at, active ? render : otherwise, active ? skeleton : otherwiseSkeleton), active ? hydrate : hydrateOtherwise) : (active ? hydrate : hydrateOtherwise)(inner)
 	let stop = () => {}
 	stop = effectInOrder(order, () =>
 		mountBatch(() => {
 			const next = Boolean(read())
 			if (next === active) return
-			const html = withIdBase(at, () => lateRender(next ? render : otherwise))
+			const content = regionContent(at, next ? render : otherwise, next ? skeleton : otherwiseSkeleton)
 			const failures: unknown[] = []
 			try {
 				release()
@@ -1285,8 +1400,7 @@ function bindIfElse(scope: DomScope, id: number, read: () => unknown, render: ()
 				throw new AggregateError(failures, `Meeko condition ${id} cleanup failed`)
 			}
 			try {
-				insertHtml(inner.end!, html)
-				release = withIdBase(at, () => (next ? hydrate : hydrateOtherwise)(inner))
+				release = withIdBase(at, () => fillRegion(inner, content, next ? hydrate : hydrateOtherwise))
 				active = next
 			} catch (error) {
 				stop()
@@ -1306,8 +1420,8 @@ function bindIfElse(scope: DomScope, id: number, read: () => unknown, render: ()
 }
 
 /** Hidrata una condición y conserva los nodos mientras sigue siendo verdadera. */
-export function bindIf(scope: DomScope, id: number, read: () => unknown, render: () => string, hydrate: (inner: DomScope) => () => void, otherwise?: () => string, hydrateOtherwise?: (inner: DomScope) => () => void): () => void {
-	if (otherwise && hydrateOtherwise) return bindIfElse(scope, id, read, render, hydrate, otherwise, hydrateOtherwise)
+export function bindIf(scope: DomScope, id: number, read: () => unknown, render: () => string, hydrate: (inner: DomScope) => () => void, otherwise?: () => string, hydrateOtherwise?: (inner: DomScope) => () => void, skeleton?: string, otherwiseSkeleton?: string): () => void {
+	if (otherwise && hydrateOtherwise) return bindIfElse(scope, id, read, render, hydrate, otherwise, hydrateOtherwise, skeleton, otherwiseSkeleton)
 	const inner = region(scope, 'if', id)
 	// Its content hydrates first; the condition still updates before that content does.
 	const order = reserveUpdateOrder()
@@ -1315,18 +1429,18 @@ export function bindIf(scope: DomScope, id: number, read: () => unknown, render:
 	const at = currentIdBase()
 	let active = Boolean(read())
 	if (!active && inner.start?.nextSibling !== inner.end) throw new Error(`Hydration mismatch in condition ${id}`)
-	let release = active ? hydrate(inner) : undefined
+	// In a skeleton the region is empty: the content mounts as it would after a change.
+	let release = !active ? undefined : scope.fresh ? fillRegion(inner, regionContent(at, render, skeleton), hydrate) : hydrate(inner)
 	let stop = () => {}
 	stop = effectInOrder(order, () =>
 		mountBatch(() => {
 			const next = Boolean(read())
 			if (next === active) return
 			if (next) {
-				const html = withIdBase(at, () => lateRender(render))
+				const content = regionContent(at, render, skeleton)
 				try {
 					clearRegion(inner)
-					insertHtml(inner.end!, html)
-					release = withIdBase(at, () => hydrate(inner))
+					release = withIdBase(at, () => fillRegion(inner, content, hydrate))
 					active = true
 				} catch (error) {
 					try {
@@ -1484,7 +1598,7 @@ export function indexKey(_item: unknown, index: number): number {
 }
 
 /** Renderiza una lista con límites identificados por claves únicas. */
-export function renderFor<T>(id: number, items: Iterable<T>, keyOf: (item: T, index: number) => string | number, render: (item: T, index: number) => string): string {
+export function renderFor<T>(id: number, items: Iterable<T>, keyOf: (item: T, index: number) => string | number, render: (item: T, index: number) => string, single = false): string {
 	const seen = new Set<string>()
 	let html = `<!--${regionStart('for', id)}-->`
 	let index = 0
@@ -1493,24 +1607,63 @@ export function renderFor<T>(id: number, items: Iterable<T>, keyOf: (item: T, in
 		if (seen.has(key)) throw new Error(`Duplicate Meeko list key ${key}`)
 		seen.add(key)
 		const row = withIdBase(childIdBase(currentIdBase(), `f${id}${key}`), () => render(item, index))
-		html += regionHtml(itemStart(id, key), row)
+		// A row of one element needs no markers: it is that element (since 1.16).
+		html += single ? row : regionHtml(itemStart(id, key), row)
 		index++
 	}
 	return `${html}<!--${REGION_END}-->`
 }
 
+/**
+ * Mounts the rows of an empty list that a skeleton left after `listStart`: each one from the
+ * skeleton of its row when the compiler gave one, otherwise from its rendered HTML. The list then
+ * hydrates them as it hydrates the rows of SSR.
+ */
+function mountRows<T>(listStart: Comment, id: number, items: readonly T[], keyOf: (item: T, index: number) => string | number, renderRow: (key: string, item: T, index: number) => string, skeleton: string | undefined, single: boolean): void {
+	const end = listStart.nextSibling
+	const parent = listStart.parentNode
+	if (!parent || end?.nodeType !== 8 || (end as Comment).data !== REGION_END) throw new Error(`Hydration mismatch in list ${id}: expected an empty list`)
+	if (!items.length) return
+	if (skeleton === undefined) {
+		let html = ''
+		for (let index = 0; index < items.length; index++) {
+			const item = items[index]!
+			const key = keyToken(keyOf(item, index))
+			const row = renderRow(key, item, index)
+			html += single ? row : regionHtml(itemStart(id, key), row)
+		}
+		parent.insertBefore(parseRegionHtml(parent, html), end)
+		return
+	}
+	const document = parent.ownerDocument ?? (parent as Document)
+	const fragment = document.createDocumentFragment()
+	if (single) {
+		const row = rowElement(parent, skeleton, id)
+		for (let index = 0; index < items.length; index++) fragment.appendChild(row.cloneNode(true))
+	} else {
+		const row = parsedSkeleton(parent, skeleton)
+		for (let index = 0; index < items.length; index++) {
+			fragment.appendChild(document.createComment(itemStart(id, keyToken(keyOf(items[index]!, index)))))
+			fragment.appendChild(row.cloneNode(true))
+			fragment.appendChild(document.createComment(REGION_END))
+		}
+	}
+	parent.insertBefore(fragment, end)
+}
+
 /** A hydrated row: its markers, the signals its bindings read and what releases it. */
 class ListEntry<T> {
 	readonly key: string
-	readonly start: Comment
-	readonly end: Comment
+	/** The row's start marker, or its element when it has no markers; `end` is then the same element. */
+	readonly start: ChildNode
+	readonly end: ChildNode
 	readonly value: Signal<T>
 	readonly index: Signal<number> | undefined
 	/** What the row's hydration returned, and the root that owns everything it created. */
 	private readonly cleanup: () => void
 	private readonly dispose: () => void
 
-	constructor(key: string, start: Comment, end: Comment, value: Signal<T>, index: Signal<number> | undefined, cleanup: () => void, dispose: () => void) {
+	constructor(key: string, start: ChildNode, end: ChildNode, value: Signal<T>, index: Signal<number> | undefined, cleanup: () => void, dispose: () => void) {
 		this.key = key
 		this.start = start
 		this.end = end
@@ -1525,7 +1678,7 @@ class ListEntry<T> {
 	}
 }
 
-function moveRange(start: Comment, end: Comment, before: Node): void {
+function moveRange(start: ChildNode, end: ChildNode, before: Node): void {
 	const parent = before.parentNode
 	if (!parent) throw new Error('Detached Meeko list')
 	if (start.parentNode !== parent || end.parentNode !== parent) throw new Error('Detached Meeko list row')
@@ -1551,7 +1704,7 @@ function moveRange(start: Comment, end: Comment, before: Node): void {
 	}
 }
 
-function removeRange(start: Comment, end: Comment): void {
+function removeRange(start: ChildNode, end: ChildNode): void {
 	const parent = start.parentNode
 	if (!parent || end.parentNode !== parent) throw new Error('Detached Meeko list row')
 	for (let node: Node | null = start; node;) {
@@ -1589,7 +1742,7 @@ function stableListPositions(indices: readonly number[]): Set<number> {
  * El compilador desactiva `trackIndex` sólo cuando el cuerpo de hidratación no lee
  * la señal de índice; las llamadas directas conservan la señal por defecto.
  */
-export function bindFor<T>(scope: DomScope, id: number, read: () => Iterable<T>, keyOf: (item: T, index: number) => string | number, render: (item: T, index: number) => string, hydrate: (item: Signal<T>, index: Signal<number>, inner: DomScope) => () => void, trackIndex = true): () => void {
+export function bindFor<T>(scope: DomScope, id: number, read: () => Iterable<T>, keyOf: (item: T, index: number) => string | number, render: (item: T, index: number) => string, hydrate: (item: Signal<T>, index: Signal<number>, inner: DomScope) => () => void, trackIndex = true, skeleton?: string, single = false): () => void {
 	const listStart = findComment(scope, regionStart('for', id))
 	// The rows hydrate first; the list still updates (and drops rows) before their bindings run.
 	const order = reserveUpdateOrder()
@@ -1601,6 +1754,9 @@ export function bindFor<T>(scope: DomScope, id: number, read: () => Iterable<T>,
 	// The keys as `keyOf` returned them, so the first update compares them without encoding them again.
 	let initialKeys: Array<string | number> | undefined = []
 	let currentKeys: string[] = []
+	// In a skeleton the list is empty: its rows mount first, from their skeleton or their HTML.
+	const freshRows = scope.fresh === true && skeleton !== undefined
+	if (scope.fresh) mountRows(listStart, id, initial, keyOf, (key, item, index) => withIdBase(rowAt(key), () => lateRender(() => render(item, index))), skeleton, single)
 	let cursor = listStart.nextSibling
 	let listEnd: Comment
 	try {
@@ -1609,11 +1765,19 @@ export function bindFor<T>(scope: DomScope, id: number, read: () => Iterable<T>,
 			const raw = keyOf(item, index)
 			const key = keyToken(raw)
 			if (entries.has(key)) throw new Error(`Duplicate Meeko list key ${key}`)
-			if (!cursor || cursor.nodeType !== 8 || (cursor as Comment).data !== itemStart(id, key)) throw new Error(`Hydration mismatch in list ${id} at key ${key}`)
-			const start = cursor as Comment
-			// By balance: a nested list with the same ID and key (a recursive component) closes inside this row.
-			const end = regionEnd(start) as Comment
-			entries.set(key, hydrateRow(key, item, index, start, end))
+			let start: ChildNode
+			let end: ChildNode
+			if (single) {
+				// A row of one element: the next element, whose key the HTML does not repeat.
+				if (cursor?.nodeType !== 1) throw new Error(`Hydration mismatch in list ${id} at key ${key}`)
+				start = end = cursor as Element
+			} else {
+				if (!cursor || cursor.nodeType !== 8 || (cursor as Comment).data !== itemStart(id, key)) throw new Error(`Hydration mismatch in list ${id} at key ${key}`)
+				start = cursor as Comment
+				// By balance: a nested list with the same ID and key (a recursive component) closes inside this row.
+				end = regionEnd(start) as Comment
+			}
+			entries.set(key, hydrateRow(key, item, index, start, end, freshRows))
 			initialKeys.push(raw)
 			currentKeys.push(key)
 			cursor = end.nextSibling
@@ -1640,15 +1804,29 @@ export function bindFor<T>(scope: DomScope, id: number, read: () => Iterable<T>,
 		}
 	}
 	const outer: DomScope = { root: scope.root, start: listStart, end: listEnd }
-	function hydrateRow(key: string, item: T, index: number, start: Comment, end: Comment): ListEntry<T> {
+	function hydrateRow(key: string, item: T, index: number, start: ChildNode, end: ChildNode, fresh = false): ListEntry<T> {
+		const inner: DomScope = single ? { root: scope.root, node: start } : { root: scope.root, start: start as Comment, end: end as Comment }
+		if (fresh) inner.fresh = true
 		const value = signal(item)
 		const position = trackIndex ? signal(index) : undefined
 		let dispose!: () => void
 		const cleanup = createRoot((disposeRoot) => {
 			dispose = disposeRoot
-			return withIdBase(rowAt(key), () => hydrate(value, position as Signal<number>, { root: scope.root, start, end }))
+			return withIdBase(rowAt(key), () => hydrate(value, position as Signal<number>, inner))
 		})
 		return new ListEntry(key, start, end, value, position, cleanup, dispose)
+	}
+	function rowHtml(key: string, item: T, index: number): string {
+		const html = withIdBase(rowAt(key), () => lateRender(() => render(item, index)))
+		return single ? html : regionHtml(itemStart(id, key), html)
+	}
+	function skeletonRow(parent: Node, key: string): DocumentFragment {
+		const fragment = cloneSkeleton(parent, skeleton!)
+		if (single) return fragment
+		const document = parent.ownerDocument ?? (parent as Document)
+		fragment.insertBefore(document.createComment(itemStart(id, key)), fragment.firstChild)
+		fragment.appendChild(document.createComment(REGION_END))
+		return fragment
 	}
 	let initialItems: T[] | undefined = initial
 	let stop = () => {}
@@ -1684,29 +1862,29 @@ export function bindFor<T>(scope: DomScope, id: number, read: () => Iterable<T>,
 								key: nextKeys[index]!,
 								index,
 								item,
-								html: regionHtml(
-									itemStart(id, nextKeys[index]!),
-									withIdBase(rowAt(nextKeys[index]!), () => lateRender(() => render(item, index))),
-								),
+								// A row with a skeleton clones it; any other renders its HTML before the list changes.
+								html: skeleton === undefined ? rowHtml(nextKeys[index]!, item, index) : undefined,
 							},
 						],
 			)
 			const staged = new Map<string, ListEntry<T>>()
-			const inserted: Array<{ start: Comment; end: Comment }> = []
+			const inserted: Array<{ start: ChildNode; end: ChildNode }> = []
 			let moving = false
 			try {
 				for (const row of newRows) {
 					const marker = outer.end!
 					const parent = marker.parentNode
 					if (!parent) throw new Error('Detached Meeko region')
+					const fragment = row.html === undefined ? skeletonRow(parent, row.key) : parseRegionHtml(parent, row.html)
 					// The row is every node it parses to, from its start to its end, whatever its content holds.
-					const fragment = parseRegionHtml(parent, row.html)
-					const start = fragment.firstChild as Comment | null
-					const end = fragment.lastChild as Comment | null
-					if (!start || !end || start === end || start.nodeType !== 8 || start.data !== itemStart(id, row.key) || end.nodeType !== 8 || end.data !== REGION_END) throw new Error(`Missing new list marker for ${row.key}`)
+					const start = fragment.firstChild
+					const end = fragment.lastChild
+					if (single ? !start || start !== end || start.nodeType !== 1 : !start || !end || start === end || start.nodeType !== 8 || (start as Comment).data !== itemStart(id, row.key) || end.nodeType !== 8 || (end as Comment).data !== REGION_END) {
+						throw new Error(single ? `Meeko list ${id} row ${row.key} is not one element` : `Missing new list marker for ${row.key}`)
+					}
 					parent.insertBefore(fragment, marker)
-					inserted.push({ start, end })
-					staged.set(row.key, hydrateRow(row.key, row.item, row.index, start, end))
+					inserted.push({ start: start!, end: end! })
+					staged.set(row.key, hydrateRow(row.key, row.item, row.index, start!, end!, row.html === undefined))
 				}
 				moving = true
 				let before: Node = outer.end!

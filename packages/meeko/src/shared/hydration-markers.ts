@@ -15,7 +15,8 @@
  *   hidratación lo encuentra por el `data-meeko` del elemento;
  * - `mi<id>`: una condición (también el hueco de `load:lazy`);
  * - `mf<id>`: una lista, y `mr<id><clave>` cada fila, con el token de su clave (`n…` o `s…`, de
- *   `keyToken` del runtime);
+ *   `keyToken` del runtime), salvo que la fila sea un solo elemento (`<li each:of>`): desde 1.16 la
+ *   fila es ese elemento, sin marcadores, y la hidratación la reconoce por su posición;
  * - `ms<id>`: el contenido de un snippet en el hijo que lo pinta;
  * - `mp<id>`: el sitio de un `<MeekoTeleport>`, y `mo` o `mo:<clave>` su contenido.
  *
