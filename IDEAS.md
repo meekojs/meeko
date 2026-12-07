@@ -187,8 +187,7 @@ Detectadas al contrastar la documentación con el código fuente.
 
 ### Familia `UILayout*` con un armazón por tipo de pantalla
 
-- **Qué:** hoy sólo existen `UILayoutDefault` (zonas apiladas, sin nada fijo) y `UIPage` con `layout="docs" | "dashboard" | "landing"`. Faltan armazones estandarizados por tipo de pantalla, cada uno con zonas tipadas como snippets y el comportamiento de scroll, fijado y adaptación ya resuelto:
-  - `UILayoutDashboard`: barra lateral y barra superior fijas, sólo `<main>` hace scroll; la lateral pasa a `UIDrawer` en pantallas estrechas y admite plegarse a iconos.
+- **Qué:** existen `UILayoutDefault` (zonas apiladas, sin nada fijo), `UILayoutDashboard` (desde 1.16) y `UIPage` con `layout="docs" | "dashboard" | "landing"`. Faltan los demás armazones estandarizados por tipo de pantalla, cada uno con zonas tipadas como snippets y el comportamiento de scroll, fijado y adaptación ya resuelto:
   - `UILayoutLanding`: cabecera `static`, `sticky`, `fixed` u `overlay` (transparente sobre el hero), secciones a sangre con `UIContainer` dentro y pie.
   - `UILayoutBlog`: listado y artículo con ancho de lectura, índice lateral opcional.
   - `UILayoutChat`: alto de ventana (`100dvh`), lista de conversaciones, mensajes con scroll propio y caja de envío anclada abajo; en móvil alterna lista y conversación.
@@ -197,3 +196,15 @@ Detectadas al contrastar la documentación con el código fuente.
   - Falta decidir el reparto con `UIPage`, cuyo `layout` ya cubre parte: o `UILayout*` es el armazón de la app y `UIPage` la estructura interior de cada página, o `UIPage` se absorbe.
 - **Por qué:** cada app vuelve a montar a mano el mismo armazón (qué queda fijo, quién hace scroll, cuándo se oculta la barra lateral), y es donde más errores de adaptación y accesibilidad aparecen.
 - **Prioridad:** alta.
+
+### El router no devuelve arriba el scroll de un contenedor
+
+- **Qué:** al navegar, el router llama a `window.scrollTo` (`packages/meeko/src/app/runtime/router.ts`) y la memoria de scroll guarda sólo la posición de la ventana. Con `<UILayoutDashboard scroll="main">`, donde quien se desplaza es `<main>`, la página nueva se queda en la posición de la anterior y «atrás» no la restaura. Falta una forma de declarar el contenedor que se desplaza (un atributo como `data-meeko-scroll`, o una opción del router) para que el salto arriba y la memoria lo usen.
+- **Por qué:** los armazones a la altura de la ventana (panel con tabla, chat) son justo los que necesitan un `<main>` con scroll propio.
+- **Prioridad:** media.
+
+### `UILayoutDashboard` siempre pinta un `<main>`
+
+- **Qué:** una prop (`mainAs`, o `as` para el contenedor) que permita pintar un `<div>` en lugar de `<main>` cuando el armazón se enseña dentro de otra página, como en la demostración de la web de UI, que hoy anida dos landmarks `main`.
+- **Por qué:** dos `main` en un documento confunden a los lectores de pantalla; sólo afecta a demos y vistas previas.
+- **Prioridad:** baja.
