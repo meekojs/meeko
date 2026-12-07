@@ -60,7 +60,7 @@ export const sidebarTheme = defineTheme({
 		link: [
 			'flex min-h-(--ui-control-height-md) min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent px-2 py-1 text-start font-[inherit] text-md leading-normal text-ui-muted no-underline decoration-current pointer-coarse:min-h-(--ui-control-height-lg)',
 			'hover:bg-ui-hover hover:text-ui-foreground',
-			'[&[aria-current]]:bg-ui-accent-soft [&[aria-current]]:font-medium [&[aria-current]]:text-ui-accent-text',
+			'[&[aria-current]]:bg-ui-accent-soft [&[aria-current]]:text-ui-accent-text',
 			'transition-[background-color,color] duration-(--ui-duration-fast) ease-[ease]',
 			still,
 			focusRingInset,

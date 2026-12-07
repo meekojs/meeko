@@ -2,6 +2,7 @@ import type { ThemeVariants } from '../../utils/theme'
 
 import { focusRingInset } from '../../theme/base/focus'
 import { defineTheme } from '../../utils/theme'
+import { segmentShape, segmentTrack } from '../RadioGroup/theme'
 
 /** No transition when the reader asks for less motion. */
 const still = 'motion-reduce:transition-none motion-reduce:duration-0'
@@ -48,12 +49,12 @@ export const navigationTabsTheme = defineTheme({
 				],
 			},
 			segmented: {
-				base: 'inline-flex max-w-full gap-0.5 rounded-lg border-(length:--ui-border-width) border-ui-border-strong bg-ui-control p-0.5',
+				base: ['inline-flex max-w-full', segmentTrack],
 				link: [
-					'min-h-(--ui-control-height-sm) rounded-md px-3 py-0',
-					'transition-[background-color,color] duration-(--ui-duration-fast) ease-[ease]',
-					'hover:not-[[aria-current]]:bg-ui-control-hover',
-					'[&[aria-current]]:bg-ui-accent-soft [&[aria-current]]:font-semibold [&[aria-current]]:text-ui-accent-text',
+					'min-h-(--ui-control-height-sm) px-3 py-0',
+					segmentShape,
+					// The chosen segment of ../RadioGroup/theme.ts, for the current link.
+					'[&[aria-current]]:bg-ui-surface [&[aria-current]]:text-ui-foreground [&[aria-current]]:[box-shadow:var(--ui-shadow-sm),inset_0_0_0_var(--ui-border-width)_var(--ui-border-strong)]',
 				],
 			},
 		},

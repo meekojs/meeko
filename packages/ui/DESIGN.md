@@ -177,15 +177,15 @@ Con `pointer: coarse` los altos crecen solos, y los inputs usan `--ui-input-font
 
 ## Estados
 
-| Estado        | Cómo                                                                                                                                                                       |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Hover         | Fondo un paso más: `--ui-control-hover` (`--ui-hover` en una fila) o `-hover` del tono. Con `--ui-duration-fast`.                                                          |
-| Pulsado       | `--ui-control-active` (`--ui-active`) o `-active` del tono.                                                                                                                |
-| Foco          | Siempre `:focus-visible`, con la línea `outline-ui-focus` y el halo `ring-ui-focus/25` (`--ui-focus` de la superficie); un campo pasa además su borde a `border-ui-focus`. |
-| Deshabilitado | `opacity: var(--ui-opacity-disabled)` y `cursor: not-allowed`.                                                                                                             |
-| Inválido      | `aria-invalid="true"`, borde `--ui-invalid` (`--ui-color-danger` en la página) y mensaje en `tone-danger text-tone-11` (reacciona a la superficie).                        |
-| Seleccionado  | `--ui-selected` y peso `semibold`, o `bg-ui-accent-soft` si es el acento de la vista. La elegida de `UISelect` lleva una marca.                                            |
-| Fila activa   | `--ui-active` y `--ui-option-active-ring`, con `--ui-focus` y 3:1 o más, igual en `UISelect`, `UICombobox` y `UICommandPalette`.                                           |
+| Estado        | Cómo                                                                                                                                                                                    |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hover         | Fondo un paso más: `--ui-control-hover` (`--ui-hover` en una fila) o `-hover` del tono. Con `--ui-duration-fast`.                                                                       |
+| Pulsado       | `--ui-control-active` (`--ui-active`) o `-active` del tono.                                                                                                                             |
+| Foco          | Siempre `:focus-visible`, con la línea `outline-ui-focus` y el halo `ring-ui-focus/25` (`--ui-focus` de la superficie); un campo pasa además su borde a `border-ui-focus`.              |
+| Deshabilitado | `opacity: var(--ui-opacity-disabled)` y `cursor: not-allowed`.                                                                                                                          |
+| Inválido      | `aria-invalid="true"`, borde `--ui-invalid` (`--ui-color-danger` en la página) y mensaje en `tone-danger text-tone-11` (reacciona a la superficie).                                     |
+| Seleccionado  | `--ui-selected`, o `bg-ui-accent-soft` si es el acento de la vista. Nunca cambia el peso: un texto más grueso es más ancho y mueve el diseño. La elegida de `UISelect` lleva una marca. |
+| Fila activa   | `--ui-active` y `--ui-option-active-ring`, con `--ui-focus` y 3:1 o más, igual en `UISelect`, `UICombobox` y `UICommandPalette`.                                                        |
 
 ## Tokens de componente
 

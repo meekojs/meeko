@@ -18,7 +18,7 @@ export const breadcrumbTheme = defineTheme({
 			still,
 			focusRing,
 		],
-		current: 'aria-[current=page]:font-medium aria-[current=page]:text-ui-foreground',
+		current: 'aria-[current=page]:text-ui-foreground',
 	},
 })
 
