@@ -18,7 +18,7 @@ const tick = 'text-xs leading-none whitespace-nowrap text-ui-muted tabular-nums 
  * Receta de `UIChart`: `size` (la altura del área del gráfico) y `orientation`, con los slots `base` (el
  * `<figure>`), `frame` (el área y sus ejes, la imagen accesible), `yAxis`, `xAxis`, `tick`, `plot`,
  * `svg`, `grid`, `baseline`, `band`, `bar`, `area`, `line`, `marker`, `cursor`, `slice`, `tooltip`,
- * `tooltipTitle`, `tooltipRow`, `swatch`, `legend`, `legendItem` y `table`.
+ * `tooltipTitle`, `tooltipRow`, `swatch`, `legend`, `legendItem`, `empty` (sin datos), `loading` (el esqueleto) y `table`.
  *
  * @example
  * ```ts
@@ -36,7 +36,7 @@ export const chartTheme = defineTheme({
 		/** The axis under the plot (the categories, or the values of a horizontal chart): labels placed along it. */
 		xAxis: 'relative col-start-2 row-start-2 h-lh text-xs leading-none',
 		tick,
-		plot: 'relative col-start-2 row-start-1 min-w-0',
+		plot: 'relative col-start-2 row-start-1 min-w-0 touch-pan-y',
 		svg: ['absolute inset-0 size-full overflow-visible', 'animate-[ui-sparkline-draw_var(--ui-chart-duration)_var(--ui-ease-out)_backwards] motion-reduce:animate-none'],
 		grid: 'fill-none stroke-ui-border [stroke-width:var(--ui-border-width)] [shape-rendering:crispEdges]',
 		baseline: 'fill-none stroke-ui-border-strong [stroke-width:var(--ui-border-width)] [shape-rendering:crispEdges]',
@@ -57,6 +57,10 @@ export const chartTheme = defineTheme({
 		swatch: 'inline-block size-2.5 shrink-0 rounded-xs bg-(--ui-chart-series)',
 		legend: 'm-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-sm leading-snug text-ui-muted',
 		legendItem: 'flex items-center gap-1.5 transition-opacity duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none',
+		/** What takes the place of the plot without data: the text or the `empty` snippet, centered. */
+		empty: 'absolute inset-0 grid place-items-center p-4 text-center text-sm leading-snug text-ui-muted',
+		/** The skeleton that takes the place of the plot while it loads: the bars of <UISkeleton>, over the whole plot. */
+		loading: 'absolute inset-0 rounded-sm bg-ui-control-active animate-[ui-skeleton-pulse_var(--ui-skeleton-duration)_var(--ui-ease-in-out)_infinite_alternate] motion-reduce:animate-none',
 		table: '',
 	},
 	variants: {

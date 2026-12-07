@@ -6,6 +6,8 @@
 	// named by a summary, and a <UIDisclosure> holds the table of the data. After hydration the frame becomes a stop of
 	// Tab: the pointer and the arrows move a cursor over the categories (the slices of a pie) and a tooltip shows their
 	// values, which a live region reads for the keyboard; the legend dims the other series while the pointer is on one.
+	// A touch keeps its point after the finger lifts, until a tap outside the plot, Escape, or another point. Without
+	// values it draws the `empty` snippet (or `emptyText`) in place of the axes, and `loading` a skeleton at its height.
 	// Right to left (dir="rtl"): the first category and the base of the bars are at the right, the axis of the values
 	// beside them, and the arrows follow the visual order. The <svg> is mirrored by CSS, not drawn twice (the recipe).
 	import { computed, onMounted, signal } from '@meekojs/meeko'
@@ -27,6 +29,8 @@
 	const messages = uiMessages()
 	const text = messages.chart
 
+	const snippets = defineSnippets<{ empty?: [] }>()
+
 	type ChartRow = Record<string, string>
 
 	const ready = signal(false)
@@ -35,9 +39,14 @@
 	/** The series (the category of a pie) that the pointer marks on the legend. */
 	const highlight = signal<number | undefined>(undefined)
 	const announcement = signal('')
+	const plot = useElementRef('plot')
+
 	let focused = false
+	/** Whether a touch (or a pen) keeps its point after the finger lifts; a tap outside the plot or Escape lets it go. */
+	let held = false
 	onMounted(() => {
 		ready.value = true
+		return () => setHeld(false)
 	})
 
 	const type = computed(() => props.type ?? 'bar')
@@ -51,6 +60,10 @@
 	const values = computed(() => props.series.map((series) => props.data.map((row) => chartValue(row[series.key]))))
 	const stack = computed(() => (stacked.value ? stackSeries(values.value) : undefined))
 	const finite = computed(() => values.value.flat().filter((value): value is number => value !== undefined))
+	const isLoading = computed(() => props.loading === true)
+	/** Without values, or loading: the axes, the legend and the table have nothing to say. */
+	const blank = computed(() => isLoading.value || !finite.value.length)
+	const isEmpty = computed(() => !isLoading.value && !finite.value.length)
 
 	/** The color of a series, or of the slice of a category in a pie: its own, or the next one of the palette. */
 	/** A position from the top, for a value placed from the bottom: rounded, so that 100 - 71.429 is not 28.570999999999998. */
@@ -65,7 +78,7 @@
 		const ends = stack.value ? stack.value.flat().flatMap((entry) => (entry ? [entry[0], entry[1]] : [])) : finite.value
 		return chartScale(ends, { zero: type.value !== 'line', count: props.ticks, min: props.min, max: props.max })
 	})
-	const ticks = computed(() => scale.value.ticks.map((value) => ({ value, label: format.value.value(value), position: scalePercent(value, scale.value) })))
+	const ticks = computed(() => (blank.value ? [] : scale.value.ticks).map((value) => ({ value, label: format.value.value(value), position: scalePercent(value, scale.value) })))
 	const zero = computed(() => (scale.value.min <= 0 && scale.value.max >= 0 ? scalePercent(0, scale.value) : undefined))
 	const bands = computed(() => chartBands(count.value))
 	const points = computed(() => chartPoints(count.value))
@@ -111,6 +124,7 @@
 
 	/** The labels under the plot: the categories, or the values of a horizontal chart. */
 	const xLabels = computed(() => {
+		if (blank.value) return []
 		const align = (position: number, edges: boolean): keyof typeof tickAlign => (edges && position <= 0 ? 'start' : edges && position >= 100 ? 'end' : 'center')
 		if (horizontal.value) return ticks.value.map((tick) => ({ key: String(tick.value), label: tick.label, style: `inset-inline-start: ${tick.position}%`, class: tickAlign[align(tick.position, true)] }))
 		return categories.value.map((label, index) => {
@@ -121,6 +135,7 @@
 	})
 	/** The labels beside the plot: the values, or the categories of a horizontal chart, each at its height. */
 	const yLabels = computed(() => {
+		if (blank.value) return []
 		if (horizontal.value) return categories.value.map((label, index) => ({ key: String(index), label, style: `top: ${bands.value[index]!.center}%`, class: 'max-w-(--ui-chart-category-width) truncate' }))
 		return ticks.value.map((tick) => ({ key: String(tick.value), label: tick.label, style: `top: ${flip(tick.position)}%`, class: '' }))
 	})
@@ -128,6 +143,7 @@
 	const typeName = computed(() => (pie.value ? (props.donut ? text.donut : text.pie) : text[type.value]))
 	const label = computed(() => {
 		if (props.label) return props.label
+		if (isLoading.value) return messages.feedback.loading
 		if (!finite.value.length) return text.empty
 		if (pie.value) {
 			const total = slices.value.reduce((sum, slice) => sum + slice.value, 0)
@@ -138,7 +154,7 @@
 	})
 
 	const legend = computed(() => {
-		if (!(props.legend ?? (pie.value || props.series.length > 1))) return []
+		if (blank.value || !(props.legend ?? (pie.value || props.series.length > 1))) return []
 		if (pie.value) return slices.value.map((slice) => ({ index: slice.index, label: categories.value[slice.index]!, style: paint(undefined, slice.index) }))
 		return props.series.map((series, index) => ({ index, label: series.label, style: seriesPaint(series, index) }))
 	})
@@ -203,7 +219,7 @@
 		return { columns, rows }
 	})
 
-	const stops = (): number => (pie.value ? slices.value.length : count.value)
+	const stops = (): number => (blank.value ? 0 : pie.value ? slices.value.length : count.value)
 
 	function describe(): string {
 		const current = tooltip.value
@@ -213,7 +229,23 @@
 	/** Whether the categories run from the right: a chart of columns, lines or areas inside a right-to-left element. A pie is not mirrored. */
 	const mirrored = (element: Element): boolean => !pie.value && !horizontal.value && element.ownerDocument.defaultView?.getComputedStyle(element).direction === 'rtl'
 
+	function setHeld(next: boolean): void {
+		if (next === held) return
+		held = next
+		const document = plot.value?.ownerDocument
+		for (const name of ['pointerdown', 'keydown']) next ? document?.addEventListener(name, release) : document?.removeEventListener(name, release)
+	}
+
+	/** A tap outside the plot or Escape lets go of the point that a touch keeps. */
+	function release(event: Event): void {
+		if (event.type === 'keydown' ? (event as KeyboardEvent).key !== 'Escape' : plot.value?.contains(event.target as Node)) return
+		setHeld(false)
+		if (!focused) active.value = undefined
+	}
+
 	function point(event: PointerEvent): void {
+		if (blank.value) return
+		setHeld(event.pointerType !== 'mouse')
 		const box = (event.currentTarget as HTMLElement).getBoundingClientRect()
 		if (!box.width || !box.height) return
 		if (pie.value) {
@@ -230,7 +262,13 @@
 	}
 
 	function leave(): void {
-		if (!focused) active.value = undefined
+		if (!focused && !held) active.value = undefined
+	}
+
+	/** The browser took the touch for a scroll: there is no point to keep. */
+	function cancel(): void {
+		setHeld(false)
+		leave()
 	}
 
 	function focus(event: FocusEvent): void {
@@ -243,6 +281,7 @@
 
 	function blur(): void {
 		focused = false
+		setHeld(false)
 		active.value = undefined
 	}
 
@@ -260,7 +299,10 @@
 </script>
 
 <template>
-	<figure bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })">
+	<figure
+		bind:aria-busy="isLoading.value ? 'true' : undefined"
+		bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
+	>
 		<div
 			role="img"
 			bind:aria-label="label.value"
@@ -285,13 +327,15 @@
 				>
 			</div>
 			<div
+				ref:plot
 				bind:class="classes.value.plot({ class: theme.ui.plot })"
 				on:pointermove="point"
 				on:pointerdown="point"
 				on:pointerleave="leave"
+				on:pointercancel="cancel"
 			>
 				<svg
-					if:when="!pie.value"
+					if:when="!pie.value && !blank.value"
 					aria-hidden="true"
 					focusable="false"
 					bind:class="classes.value.svg({ class: theme.ui.svg })"
@@ -387,7 +431,7 @@
 					/>
 				</svg>
 				<svg
-					if:when="pie.value"
+					if:when="pie.value && !blank.value"
 					aria-hidden="true"
 					focusable="false"
 					viewBox="0 0 100 100"
@@ -403,6 +447,25 @@
 						bind:class="classes.value.slice({ class: [theme.ui.slice, dim(slice.index), active.value !== undefined && active.value !== position ? dimmed : undefined] })"
 					/>
 				</svg>
+				<div
+					if:when="isLoading.value"
+					aria-hidden="true"
+					bind:class="classes.value.loading({ class: theme.ui.loading })"
+				/>
+				<div
+					if:when="isEmpty.value"
+					bind:class="classes.value.empty({ class: theme.ui.empty })"
+				>
+					<render
+						if:when="snippets.empty"
+						snippet="snippets.empty"
+					/>
+					<p
+						if:when="!snippets.empty"
+						class="m-0"
+						>{props.emptyText ?? text.noData}</p
+					>
+				</div>
 				<div
 					if:when="tooltip.value"
 					bind:style="tooltip.value.style"
@@ -489,7 +552,7 @@
 			</li>
 		</ul>
 		<Disclosure
-			if:when="props.table !== false && count.value"
+			if:when="props.table !== false && count.value && !blank.value"
 			bind:summary="text.data"
 			bind:class="classes.value.table({ class: theme.ui.table }) || undefined"
 		>

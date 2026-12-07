@@ -381,6 +381,8 @@ export interface UIMessages {
 		readonly pieSummary: string
 		/** Nombre accesible de un gráfico sin datos. */
 		readonly empty: string
+		/** Texto visible de un gráfico sin datos, si no se pasa `emptyText` ni el snippet `empty`. */
+		readonly noData: string
 		/** Texto que despliega la tabla de los datos. */
 		readonly data: string
 		/** Cabecera de la columna de las categorías en la tabla, si no se pasa `xLabel`. */

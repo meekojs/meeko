@@ -33,8 +33,8 @@ const chartPage = `<script lang="ts">
 </template>
 `
 
-async function visit(browser, origin, path) {
-	const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+async function visit(browser, origin, path, options = {}) {
+	const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...options })
 	const tab = await context.newPage()
 	const errors = []
 	tab.on('pageerror', (error) => errors.push(error.message))
@@ -246,6 +246,29 @@ test(`UIChart in ${engine}`, { timeout: 240_000 }, async (t) => {
 		await tab.mouse.move(pie.left + (pie.right - pie.left) * 0.85, pie.top + (pie.bottom - pie.top) * 0.3)
 		await tab.waitForFunction(() => globalThis.document.querySelector('#rtl-pie .pointer-events-none.absolute') !== null)
 		assert.equal((await tooltip(tab, 'rtl-pie'))[0], 'Ene')
+		assert.deepEqual(errors, [])
+		await context.close()
+	})
+	await t.test('a touch keeps its point after the finger lifts, until a tap outside, Escape or another point; the plot lets the page scroll vertically', async () => {
+		const { context, errors, tab } = await visit(browser, origin, '/chart', { hasTouch: true })
+		const plot = tab.locator('#lines .h-\\(--ui-chart-height-md\\)')
+		const box = await plot.boundingBox()
+		// Four points from edge to edge: 70 % is nearest the third, 5 % the first.
+		await tab.touchscreen.tap(box.x + box.width * 0.7, box.y + box.height / 2)
+		await tab.waitForTimeout(300)
+		assert.deepEqual(await tooltip(tab, 'lines'), ['Mar', 'Ingresos 90', 'Gastos 110'], 'it stays after the finger lifts')
+		await tab.touchscreen.tap(box.x + box.width * 0.05, box.y + box.height / 2)
+		await tab.waitForTimeout(150)
+		assert.equal((await tooltip(tab, 'lines'))[0], 'Ene', 'another point replaces it')
+		await tab.touchscreen.tap(box.x + box.width / 2, box.y + box.height + 200)
+		await tab.waitForTimeout(150)
+		assert.equal(await tooltip(tab, 'lines'), null, 'a tap outside the plot closes it')
+		await tab.touchscreen.tap(box.x + box.width * 0.7, box.y + box.height / 2)
+		await tab.waitForTimeout(150)
+		assert.notEqual(await tooltip(tab, 'lines'), null)
+		await tab.keyboard.press('Escape')
+		assert.equal(await tooltip(tab, 'lines'), null, 'Escape closes it')
+		assert.equal(await plot.evaluate((element) => globalThis.getComputedStyle(element).touchAction), 'pan-y')
 		assert.deepEqual(errors, [])
 		await context.close()
 	})
