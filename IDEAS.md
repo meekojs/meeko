@@ -24,6 +24,18 @@ Medido con el build Node de `tests/fixtures/fullstack-consumer`, un proceso, 64 
 - **Por qué:** es el caso común de una página con datos; conviene perfilarlo con calma antes de optimizar y ver cuánto cuesta la llamada interna frente a invocar el handler directamente.
 - **Prioridad:** media.
 
+### El servidor de producción usa un solo núcleo
+
+- **Qué:** `meeko start` sirve con un proceso y un hilo, y el núcleo no tiene modo multiproceso (`node:cluster`, `reusePort` o workers). Falta una opción como `server.workers` que arranque un proceso por núcleo, con el aviso ya existente sobre `LocalSocketPubSub` y las sesiones en memoria.
+- **Por qué:** en una máquina de 16 núcleos el techo queda en lo que da uno. En la misma prueba, un framework de Rust sobre Tokio (Laravel Rust 0.3) dio unas 290.000 req/s en una ruta API usando todos los núcleos, frente a 17.500 de Meeko; limitado a un núcleo dio unas 180.000 en la API y 40.000 en una página HTML con datos, frente a 3.900.
+- **Prioridad:** media.
+
+### El proceso llega a 500–600 MB bajo carga
+
+- **Qué:** con el heap por defecto de Node, el servidor del fixture pasa de 140 MB en reposo a entre 490 y 595 MB tras unos cientos de miles de peticiones, sin base de datos ni sesiones. Falta medir si es memoria retenida (cachés por petición, contextos) o basura que el recolector aún no ha reclamado, con `--max-old-space-size` bajo y una instantánea del heap.
+- **Por qué:** en un contenedor de 512 MB puede acabar en un reinicio por memoria. El mismo trabajo en Laravel Rust se mantuvo entre 34 y 94 MB.
+- **Prioridad:** media.
+
 ## 2026-12-07 — Revisión del skill para la 1.15
 
 Detectadas al contrastar la documentación con el código fuente.
