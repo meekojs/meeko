@@ -117,7 +117,9 @@ Detectadas al contrastar la documentación con el código fuente.
 
 - **Qué:** una forma nativa de declarar un servidor MCP en una app (`server/mcp/*.ts` o `defineMcpServer({ tools })`), con herramientas validadas por Standard Schema (como `defineRpc`), autenticación por token comparado en tiempo constante, rechazo de peticiones con `Origin` y límite por cliente. Hoy el dashboard lo monta a mano con `@modelcontextprotocol/sdk` y Zod sobre `defineApiRoute`.
 - **Por qué:** el SDK sólo acepta Zod, mientras el resto de Meeko valida con Valibot, y cada app repetiría el token, el `Origin` y los `405` de `GET` y `DELETE`.
-- **Prioridad:** baja.
+- **Ampliación (2026-12-08):** que incluya, opcional, el servidor OAuth 2.1 que piden Claude y ChatGPT para un conector remoto: metadatos RFC 9728 y RFC 8414 (con `authorization_response_iss_parameter_supported`), registro dinámico RFC 7591, PKCE S256, página de consentimiento sobre la sesión de `useAuth`, tokens firmados por tipo, renovación de un solo uso con revocación de la familia si se reutiliza, revocación RFC 7009 y lista de hosts de `redirect_uri` (`claude.ai`, `claude.com`, `chatgpt.com`, loopback). La app solo aportaría un `canUseMcp(user)` y sus herramientas. Hoy hay unas 2.000 líneas de esto escritas a mano en una app y una segunda app las va a necesitar.
+- **Ampliación (2026-12-08, 2):** que el `inputSchema` de cada herramienta salga de su Standard Schema con la misma opción `toJsonSchema` que ya acepta `openapi` (`packages/meeko/src/server/api/openapi.ts`). La app escribió a mano un conversor de Valibot a JSON Schema de unas 115 líneas solo para eso. El servidor MCP, el OAuth y ese conversor se están copiando ahora a la segunda app.
+- **Prioridad:** media (antes baja).
 
 ### `UICodeBlock` no puede partir las líneas sin volverse un registro
 
@@ -347,3 +349,24 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 - **Qué:** la página «Agente» puede lanzar una ejecución si el entorno del dashboard tiene `ANTHROPIC_API_KEY`; en producción no la tiene y sólo corre el cron.
 - **Por qué:** tras revisar borradores conviene poder relanzarlo sin entrar en Woodpecker.
 - **Prioridad:** baja.
+
+## 2026-12-08 — Piezas de servidor que una app comparte con otra
+
+### Protección SSRF para URLs que da un tercero
+
+- **Qué:** en `@meekojs/utils` (parte de servidor):
+  - `isPublicAddress(ip: string): boolean`: la IP es de Internet, ni privada, ni local, ni reservada, en IPv4 e IPv6. Equivale a `ipaddress.ip_address(ip).is_global` de Python.
+  - `publicUrlProblem(url: string, options?: { lookup?: (host: string) => Promise<readonly string[]>; protocols?: readonly string[] }): Promise<null | string>`: devuelve el motivo para no llamar a esa URL, o `null`. Exige HTTPS, ninguna credencial en la URL y que todas las IP resueltas sean públicas. `lookup` se puede sustituir en las pruebas.
+  - Ejemplo: `const problem = await publicUrlProblem(body.callbackUrl); if (problem) throw new ApiError('INVALID_CALLBACK', 422, problem)`.
+- **Por qué:** toda URL que llega de fuera (un `callback_url` de un socio, una página que propone un agente de IA, un webhook configurable) puede apuntar a la red interna. Una app ya lo tiene escrito a mano, con sus listas de redes reservadas. Otra app lo está copiando para comprobar las páginas que cita un agente. Equivocarse en una red es un fallo de seguridad.
+- **Prioridad:** media.
+
+### Claves de API por cliente para rutas de servidor a servidor
+
+- **Qué:**
+  - `parseApiKeys(raw: string, variable: string): readonly ApiClient[]` lee `nombre:clave,nombre:clave` de una variable de entorno. Exige claves de al menos 32 caracteres visibles y sin repetir, y sus errores nunca incluyen la clave.
+  - `apiClientFor(clients: readonly ApiClient[], headers: Headers): string | null` devuelve el cliente de la petición. Acepta `X-API-Key` o `Authorization: Bearer` y compara el SHA-256 en tiempo constante, recorriendo todas las claves.
+  - Encajaría como `authorize` reutilizable de `defineApiRoute`, por ejemplo `authorize: apiKeyAuth(clients)`, que deja el cliente en el contexto.
+  - Ejemplo: `const client = apiClientFor(config.clients, request.headers); if (!client) throw new ApiError('UNAUTHORIZED', 401)`.
+- **Por qué:** una misma app tiene dos APIs para socios con este patrón, y una segunda app necesita otra para que la primera le envíe datos. Meeko cubre sesiones y OAuth, pero no claves de servidor a servidor. Cada copia a mano arriesga una comparación que no sea en tiempo constante.
+- **Prioridad:** media.
