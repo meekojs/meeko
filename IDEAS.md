@@ -119,6 +119,7 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Por qué:** el SDK sólo acepta Zod, mientras el resto de Meeko valida con Valibot, y cada app repetiría el token, el `Origin` y los `405` de `GET` y `DELETE`.
 - **Ampliación (2026-12-08):** que incluya, opcional, el servidor OAuth 2.1 que piden Claude y ChatGPT para un conector remoto: metadatos RFC 9728 y RFC 8414 (con `authorization_response_iss_parameter_supported`), registro dinámico RFC 7591, PKCE S256, página de consentimiento sobre la sesión de `useAuth`, tokens firmados por tipo, renovación de un solo uso con revocación de la familia si se reutiliza, revocación RFC 7009 y lista de hosts de `redirect_uri` (`claude.ai`, `claude.com`, `chatgpt.com`, loopback). La app solo aportaría un `canUseMcp(user)` y sus herramientas. Hoy hay unas 2.000 líneas de esto escritas a mano en una app y una segunda app las va a necesitar.
 - **Ampliación (2026-12-08, 2):** que el `inputSchema` de cada herramienta salga de su Standard Schema con la misma opción `toJsonSchema` que ya acepta `openapi` (`packages/meeko/src/server/api/openapi.ts`). La app escribió a mano un conversor de Valibot a JSON Schema de unas 115 líneas solo para eso. El servidor MCP, el OAuth y ese conversor se están copiando ahora a la segunda app.
+- **Ampliación (2026-12-08, 3):** la segunda app ya lo tiene escrito con otra base: códigos, tokens y clientes en tablas SQL (solo hashes SHA-256), un permiso por usuario que se vuelve a comprobar en cada petición, herramientas con nivel de acceso (`admin` / `member`) filtradas en `tools/list` y unas 1.000 líneas entre servidor, OAuth y rutas. Con dos copias distintas, el módulo debería aceptar un almacén (memoria o SQL) y un `canUseMcp(user)` en vez de fijar uno.
 - **Prioridad:** media (antes baja).
 
 ### `UICodeBlock` no puede partir las líneas sin volverse un registro
@@ -350,6 +351,83 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 - **Por qué:** tras revisar borradores conviene poder relanzarlo sin entrar en Woodpecker.
 - **Prioridad:** baja.
 
+## 2026-12-07 — Analítica propia sin cookies en una app
+
+### Paquete de analítica propia sin cookies
+
+- **Qué:** generalizar las métricas de la documentación (`packages/docs-content/src/metrics`) en un módulo reutilizable (`@meekojs/analytics` o dentro de `@meekojs/meeko`): un plugin de cliente que envía la vista de cada página (también en navegación interna, con `app.route`), un `useToolAnalytics`/`trackEvent` para eventos con parámetros por tramos, un componente «¿Te ha sido útil?», un endpoint anónimo con esquema y `rateLimit`, tablas SQL con retención a totales mensuales y una pantalla de resumen. Sin cookies, almacenamiento ni identificadores, así que no necesita banner.
+- **Por qué:** una app ya lo ha escrito a mano repitiendo lo que hace la documentación (normalizar rutas, detectar bots, filtrar datos personales); la siguiente lo copiaría otra vez.
+- **Prioridad:** media.
+
+### `redactPersonalData` y `magnitudeBucket` en `@meekojs/utils`
+
+- **Qué:** `redactPersonalData(text: string): string` sustituye correos (también «nombre [at] dominio»), URLs con credenciales o con query, secuencias de 9 o más dígitos y palabras con aspecto de clave por `[removed]`; `magnitudeBucket(value: number): string` devuelve el orden de magnitud (`25_000` → `'10k-100k'`). Ejemplo: `redactPersonalData('Escríbeme a ana@example.com') // 'Escríbeme a [removed]'`. La documentación tiene una versión que detecta en lugar de sustituir (`sensitivePatterns` en `docs-content/src/metrics/shared.ts`).
+- **Por qué:** todo texto libre que se guarda o se manda a una IA necesita este filtro, y reportar números por tramos evita guardar lo que el usuario escribió.
+- **Prioridad:** media.
+
+### El cliente no puede saber si hay sesión: la meta `meeko-csrf-token` existe también sin ella
+
+- **Qué:** documentar que la meta del token CSRF se emite también para visitantes anónimos, u ofrecer en plugins de cliente un indicador de sesión (`app.session.active` o `useAuth()` utilizable desde `definePlugin`).
+- **Por qué:** es tentador usar la meta para no contar las visitas de los administradores, y falla en silencio; hubo que moverlo al servidor (`context.session.current` en el endpoint).
+- **Prioridad:** baja.
+
+## 2026-12-08 — Páginas de contenido bilingües generadas desde datos
+
+### Colecciones de contenido tipadas por idioma
+
+- **Qué:** un `defineCollection` (en `@meekojs/meeko` o un módulo `@meekojs/content`) para contenido escrito en archivos TypeScript o Markdown, con un esquema, un texto por idioma de i18n y una ruta dinámica que obtiene sola `sitemapEntries` (con `lastmod`), el `notFound()` del slug desconocido y la lista para el índice. Ejemplo: `defineCollection({ dir: 'shared/content/guides', schema: guideSchema, locales: ['en', 'es'], route: '/guides/[slug]' })`.
+- **Por qué:** en un sitio con guías hubo que escribir a mano el índice de archivos, la búsqueda por slug, las entradas del sitemap, la comprobación de que existen los dos idiomas y las pruebas de longitud de título y descripción. Es el mismo patrón en cualquier blog o documentación bilingüe.
+- **Prioridad:** media.
+
+### `MEEK075` podría sugerir usar directamente el export del servidor
+
+- **Qué:** cuando una página declara en `<script>` el mismo nombre que exporta `<script server>` (`const view = props.data.view`), el mensaje podría decir que el export ya está en el ámbito y basta con borrar la declaración.
+- **Por qué:** el patrón `defineProps<{ data }>()` de otras páginas lleva a escribir esa línea; el mensaje actual solo propone renombrar.
+- **Prioridad:** baja.
+
+## 2026-12-08 — Enlaces con ruta variable y escala de acento en Tailwind
+
+### `UIButton` (y `UILink`) con `to` de una unión de rutas
+
+- **Qué:** `bind:to` con un valor tipado como unión de rutas estáticas (`'/tools/a' | '/tools/b'`) falla la comprobación de tipos (TS2345: se infiere una sola ruta), mientras que `MeekoLink` lo acepta.
+- **Por qué:** obliga a imitar el estilo de botón sobre `MeekoLink` a mano cuando el destino depende de los datos (una categoría que elige su herramienta).
+- **Prioridad:** media.
+
+### La escala `--ui-accent-1…12` no existe como colores de Tailwind
+
+- **Qué:** solo hay nombres semánticos (`ui-accent-text`, `ui-accent-soft`, `ui-accent-border`); clases como `bg-ui-accent-2` o `hover:border-ui-accent-8` no generan CSS y fallan en silencio. Opciones: exponer la escala (`--color-ui-accent-N`) o un diagnóstico de `meeko check`/ESLint para clases `ui-accent-<n>` inexistentes.
+- **Por qué:** es fácil escribirlas por analogía con `tone-N` y el error solo se ve en el navegador.
+- **Prioridad:** media.
+
+## 2026-12-08 — Panel de gastos con varias monedas y gráficos
+
+### `UIChart` escribe el código de la moneda y sus ejes se pisan
+
+- **Qué:** `UIChart` formatea `valueFormat` con el idioma de la app (`es`), así que `{ style: 'currency', currency: 'BOB' }` sale como `250 BOB` en lugar de `Bs 250` (lo que da `es-BO`). Además, los ticks del eje de valores no se descartan cuando no caben: en un gráfico de barras horizontal de unos 330 px, `200 BOB` y `250 BOB` se montan. Falta una opción `locale` (o `valueLocale`) y que el eje oculte los ticks que chocan.
+- **Por qué:** obliga a quitar la moneda del eje y explicarla en el texto. Pasa con cualquier moneda cuyo símbolo depende de la región y en cualquier gráfico estrecho, como los de un panel en el móvil.
+- **Prioridad:** media.
+
+### Formatear un día `YYYY-MM-DD` sin que la zona horaria lo mueva
+
+- **Qué:** candidata para `@meekojs/utils`: `formatDay(day: string, options?: Intl.DateTimeFormatOptions & { locale?: string }): string`, que lee el día en UTC y lo formatea con `timeZone: 'UTC'`. Ejemplo: `formatDay('2026-12-08', { day: 'numeric', month: 'short' })` → `8 dic`. Junto a ella, `todayIn(timeZone)` → `'2026-12-08'` para el día actual en una zona.
+- **Por qué:** una columna de sólo fecha (`@db.Date` en Prisma) llega como medianoche UTC, y formatearla con la zona del sitio (`America/La_Paz`, UTC−4) la muestra un día antes. Es un error fácil y se repite en cada proyecto con fechas sin hora.
+- **Prioridad:** media.
+
+### Utilidades de dinero en céntimos y de meses
+
+- **Qué:** candidatas para `@meekojs/utils`, genéricas y probadas en un proyecto:
+  - `splitAmount(totalCents: number, weights: number[]): number[]`, que reparte un importe entero por pesos con el método del mayor resto, para que la suma cuadre siempre. Ejemplo: `splitAmount(1000, [1, 1, 1])` → `[334, 333, 333]`.
+  - `shiftMonth(month: string, delta: number): string` y `monthRange(month: string): { from: string; to: string }` sobre meses `YYYY-MM`. Ejemplo: `shiftMonth('2026-12', 1)` → `'2027-01'`.
+  - `toCents(value: number): number` y `fromCents(cents: number): number`, que redondean bien (`toCents(0.1 + 0.2)` → `30`).
+- **Por qué:** cualquier app con importes o informes mensuales las escribe a mano, y el reparto con redondeo suele hacerse mal (céntimos que se pierden o sobran).
+- **Prioridad:** baja.
+
+### La radio de `UISegmentedControl` queda fuera de la ventana y las pruebas no pueden marcarla
+
+- **Qué:** en las pruebas de extremo a extremo, `getByRole('radio', { name }).check()` de Playwright falla con «Element is outside of the viewport», porque la radio oculta está fuera de la pantalla. Hay que pulsar la `<label>` que la contiene. Si la radio ocupara la propia opción con `opacity: 0` y `position: absolute; inset: 0`, seguiría accesible y se podría marcar directamente.
+- **Por qué:** es la forma natural de probar el control por su rol, y la que recomienda Playwright. Hoy cada proyecto necesita un auxiliar propio.
+- **Prioridad:** baja.
+
 ## 2026-12-08 — Piezas de servidor que una app comparte con otra
 
 ### Protección SSRF para URLs que da un tercero
@@ -368,5 +446,64 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
   - `apiClientFor(clients: readonly ApiClient[], headers: Headers): string | null` devuelve el cliente de la petición. Acepta `X-API-Key` o `Authorization: Bearer` y compara el SHA-256 en tiempo constante, recorriendo todas las claves.
   - Encajaría como `authorize` reutilizable de `defineApiRoute`, por ejemplo `authorize: apiKeyAuth(clients)`, que deja el cliente en el contexto.
   - Ejemplo: `const client = apiClientFor(config.clients, request.headers); if (!client) throw new ApiError('UNAUTHORIZED', 401)`.
+- **Variante con base de datos (2026-12-08):** la segunda app guarda las claves en una tabla (una fila por cliente con marca, permisos, `lastUsedAt` y `revokedAt`), solo como SHA-256, y las busca por ese hash. Las genera con prefijo reconocible (`dok_` + 32 bytes en base64url). Un `ApiKeyStore` con versión en memoria y en SQL cubriría los dos casos.
 - **Por qué:** una misma app tiene dos APIs para socios con este patrón, y una segunda app necesita otra para que la primera le envíe datos. Meeko cubre sesiones y OAuth, pero no claves de servidor a servidor. Cada copia a mano arriesga una comparación que no sea en tiempo constante.
+- **Prioridad:** media.
+
+## 2026-12-08 — Rutas de API para clientes sin sesión
+
+### `authorize` que entrega el sujeto al handler
+
+- **Qué:** que `authorize` pueda devolver un objeto además de `true`/`false` (o que exista `authenticate(context)`), y que el handler lo reciba, por ejemplo en `locals` o en `auth`. Que pueda lanzar o devolver un `401` distinto del `403` por defecto.
+- **Por qué:** una ruta con clave de API tuvo que lanzar `ApiError` desde `authorize` para distinguir `401` de `403`, y guardar el cliente en un `WeakMap` por contexto para leerlo en el handler. `locals` llega tarde porque corre después de validar la entrada, así que una petición sin clave recibe antes un `400` con los errores del esquema.
+- **Prioridad:** media.
+
+### Límite de peticiones propio con `Retry-After`
+
+- **Qué:** exportar un `enforceRateLimit(context, key, { limit, window })` público que lance el mismo `429` que la opción `rateLimit`, con su cabecera `Retry-After`.
+- **Por qué:** una ruta necesita dos límites: por dirección, con la opción `rateLimit`, y por cliente, después de identificarlo. El segundo se hizo con `sessions.rateLimit()` y un `ApiError('RATE_LIMITED', 429)` a mano, sin `Retry-After`. `RateLimitedError` no se exporta.
+- **Prioridad:** baja.
+
+### `UITable` que no ensancha su contenedor en móvil
+
+- **Qué:** que la raíz de `UITable` (o la de `UIPageHeader` y las secciones) no aporte su ancho mínimo al contenedor, por ejemplo con `min-width: 0` o `contain: inline-size` en su envoltorio con desplazamiento.
+- **Por qué:** en una página `grid` con una tabla ancha, la columna implícita del grid crece hasta el ancho mínimo de la tabla. A 390 px el título y la descripción se cortaban, aunque el documento no tuviera desplazamiento horizontal, porque el layout lo recorta. Se arregla con `grid-cols-1` en la página, pero es fácil de olvidar y la comprobación habitual (`scrollWidth` del documento) no lo detecta.
+- **Prioridad:** media.
+
+### `mailtoLink` en `@meekojs/utils`
+
+- **Qué:** `mailtoLink(to: string, options?: { body?: string; cc?: string; subject?: string }): string`, que codifica cada parte. Ejemplo: `mailtoLink('ana@empresa.com', { subject: 'Tu consulta' })`.
+- **Por qué:** una app la tiene con un nombre de su dominio (`diagnosticMailto`) y la reutiliza en otra pantalla; los paneles de contacto la necesitan siempre.
+- **Prioridad:** baja.
+
+### Cabeceras de seguridad y CSP por página
+
+- **Qué:** que una página pueda declarar sus cabeceras de seguridad, por ejemplo `definePage({ frameAncestors: 'none' })` o `definePage({ contentSecurityPolicy: { 'frame-ancestors': ["'none'"] } })`, y que se apliquen también en `meeko dev`. Hoy `server.headers` por patrón solo vale en producción y no admite `Content-Security-Policy`, `server.contentSecurityPolicy` es global, y `context.responseHeaders` rechaza `content-security-policy`. Para que una sola página no se pueda enmarcar solo queda `X-Frame-Options` a mano desde `getRequestContext()`.
+- **Por qué:** una pantalla de consentimiento OAuth o de pago tiene que impedir el clickjacking sin imponer `frame-ancestors 'none'` a toda la app, que puede enmarcar sus propias páginas (vistas previas, visores). Y lo que solo se aplica en producción no se puede comprobar en desarrollo.
+- **Prioridad:** media.
+
+## 2026-12-08 — Servidor MCP, pruebas con base de datos y QA en el navegador
+
+### Leer el cuerpo con un límite de bytes, como API pública
+
+- **Qué:** exportar `boundedText(request, limit)` (hoy interno en `packages/meeko/src/server/runtime/theme-endpoint.ts`) desde `@meekojs/meeko/server` o `@meekojs/utils`, con una variante `boundedJson`. Ejemplo: `const text = await boundedText(request, 64 * 1024); if (text === undefined) return new Response(null, { status: 413 })`.
+- **Por qué:** un endpoint de OAuth (formularios `x-www-form-urlencoded`), uno JSON-RPC y un webhook que verifica la firma sobre el texto crudo no pueden usar `body` de `defineApiRoute` y leen el cuerpo a mano. Una app escribió su propio `readBodyText` con límite; sin límite, `request.text()` acepta cualquier tamaño.
+- **Prioridad:** media.
+
+### Auxiliar de pruebas con un esquema temporal de PostgreSQL
+
+- **Qué:** un `temporarySchema(t, { prefix, migrations })` para `node:test` que crea un esquema con nombre único, aplica las migraciones, devuelve la URL con `search_path` y lo borra en `t.after`. Que se niegue a correr contra una URL que no sea de desarrollo.
+- **Por qué:** una app lo escribió a mano para dos archivos de pruebas (CRM y OAuth) que necesitan transacciones y restricciones reales. Copiarlo en cada proyecto arriesga olvidar la limpieza o apuntar a la base equivocada.
+- **Prioridad:** baja.
+
+### Diagnóstico cuando `<script server>` usa una utilidad que depende de autoimportaciones
+
+- **Qué:** que `meeko check` señale en la página (con un código MEEK) la llamada a una función de `server/utils` cuyo archivo usa nombres autoimportados, o que esas autoimportaciones también funcionen en ese contexto. Hoy el error sale como `TS2304` dentro del archivo de la utilidad, sin mencionar la página.
+- **Por qué:** en una app, mover una llamada de una ruta de API al bloque de servidor de una página rompió `meeko check` con errores en archivos que no se habían tocado. Costó encontrar la causa; se resolvió llamando a una ruta de API o con imports explícitos.
+- **Prioridad:** media.
+
+### Marcador de hidratación terminada para las pruebas en el navegador
+
+- **Qué:** un atributo en `<html>` (por ejemplo `data-meeko-hydrated`) o un evento `meeko:hydrated` cuando la página ya es interactiva, documentado para Playwright: `await page.waitForSelector('html[data-meeko-hydrated]')`.
+- **Por qué:** en las pruebas de QA de una app, los clics antes de hidratar se perdían en silencio (formularios que se enviaban sin JavaScript o botones sin efecto). La única espera fiable fue `networkidle`, que es lenta y frágil.
 - **Prioridad:** media.
