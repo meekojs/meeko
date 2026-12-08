@@ -301,3 +301,49 @@ Lo que queda de la auditoría tras sus dos tandas de arreglos.
 - **Qué:** la pulsación larga de `UIContextMenu`, el tooltip retenido de `UIChart`, las zonas seguras (`env(safe-area-inset-*)`) y el foco inicial de un modal con `pointer: coarse` se probaron en Chromium con emulación táctil; WebKit de Playwright no mantiene un toque. Falta comprobarlos en un iPhone y en un Android reales. `UICommandPalette` y `--ui-command-offset` (12vh) no llevan zonas seguras todavía.
 - **Por qué:** son justo los comportamientos que más difieren entre un emulador y un dispositivo.
 - **Prioridad:** media.
+
+## 2026-12-08 — Pendientes del sistema de documentación
+
+Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó su agente de mantenimiento (`packages/docs-content`).
+
+### Tope de entrada de una ejecución del agente
+
+- **Qué:** `maxRunInputTokens` cuenta la caché leída por su tamaño. La prueba real en desarrollo (2026-12-07, `claude-opus-5-5`) leyó unos 4 M de tokens de caché en 38 peticiones, justo el tope, y dejó trabajo para la siguiente ejecución. Contar la caché por su precio, no por su tamaño, daría más margen con el mismo gasto.
+- **Por qué:** una ejecución cortada por el tope no mueve la base de comparación, así que la siguiente repite la revisión entera.
+- **Prioridad:** alta.
+
+### Un documento nuevo que no pasa la compuerta se pierde
+
+- **Qué:** la compuerta lo marca `rejected` y no lo guarda, pero el agente cree que queda como borrador. Guardarlo como borrador o decírselo en `check_proposals`.
+- **Por qué:** el trabajo de escribirlo se repite en la siguiente ejecución y nadie puede revisarlo en el dashboard.
+- **Prioridad:** media.
+
+### `translation_diff` no encuentra el original de una traducción adoptada
+
+- **Qué:** una traducción que llegó de Git no tiene la revisión del original del que salió, así que el agente compara los textos enteros. Las guías grandes en inglés (`framework-api`, `ui-api`, `framework-configuration`) siguen desactualizadas.
+- **Por qué:** comparar dos guías largas completas consume casi todo el tope de una ejecución.
+- **Prioridad:** media.
+
+### Comprobar por script los bloques de código de las traducciones
+
+- **Qué:** una comprobación de la compuerta y de la salud que exija que los bloques de código de cada traducción sean idénticos a los de su original.
+- **Por qué:** el agente encontró varias traducciones con cadenas y comentarios traducidos dentro del código; es una regla mecánica que no debería gastar tokens.
+- **Prioridad:** media.
+
+### Las reglas del skill no se aplican al publicar desde el dashboard
+
+- **Qué:** `skillProblems` sólo se ejecuta en la compuerta del agente y en `skill:check`. Llevarlo a la publicación de un documento `skill` desde el dashboard.
+- **Por qué:** una edición a mano puede publicar un archivo del skill que luego hace fallar `skill:check` al exportarlo.
+- **Prioridad:** media.
+
+### Los E2E del dashboard y del sitio se adaptaron sin ejecutarlos
+
+- **Qué:** las suites `*.e2e.ts` de `apps/dashboard` y `apps/meeko` se actualizaron para el nuevo origen de la documentación y para la página «Agente», pero no se han ejecutado desde entonces.
+- **Por qué:** pueden estar rotas sin que ningún gate lo diga.
+- **Prioridad:** media.
+
+### Lanzar el agente desde el dashboard de producción
+
+- **Qué:** la página «Agente» puede lanzar una ejecución si el entorno del dashboard tiene `ANTHROPIC_API_KEY`; en producción no la tiene y sólo corre el cron.
+- **Por qué:** tras revisar borradores conviene poder relanzarlo sin entrar en Woodpecker.
+- **Prioridad:** baja.
