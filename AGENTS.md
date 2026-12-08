@@ -85,6 +85,14 @@ Los hooks de `.claude/settings.json` (`.claude/hooks/`) aplican parte de estas r
 - Todo proceso `node` de pruebas, build o servidor lleva un timeout y `NODE_OPTIONS=--max-old-space-size=8192`, salvo que el script ya lo fije. Ese límite solo cubre el heap de V8, no la memoria nativa; el hook `memory-guard` bloquea órdenes nuevas de Node si la memoria comprometida libre baja del 10 % y lista los procesos que más ocupan.
 - Cierra los servidores de desarrollo al terminar y no dejes procesos huérfanos. El coordinador no tiene más de tres agentes ejecutando suites pesadas o e2e a la vez.
 
+## Ideas pendientes
+
+`IDEAS.md` recoge las mejoras detectadas al usar Meeko; el plan con fechas sigue en `docs/roadmap.md`.
+
+- Al terminar una tarea, añade ahí lo que hayas visto que falta o se puede mejorar, con el formato que describe su cabecera, tras buscar que no esté ya. Es público: sin nombres de clientes ni de proyectos internos, sin datos y sin secretos.
+- Al resolver una idea, borra su entrada en el mismo commit.
+- El skill `.claude/skills/ideas-triage/` hace el triaje periódico: retira las resueltas, fusiona las duplicadas, resuelve las triviales y resume las que necesitan una decisión. `--dry-run` sólo informa.
+
 ## Commits y pull requests
 
 El historial usa prefijos como `feat(scope):`, `fix:` y `chore(release):`; `CONTRIBUTING.md` pide descripciones concretas en español e imperativo.
