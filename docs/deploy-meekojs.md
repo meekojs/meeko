@@ -122,7 +122,7 @@ ssh voidcat-local 'sudo /opt/voidcat/scripts/compose.sh meekojs logs --since 10m
 
 **La copia de seguridad de la base es la única copia del texto.** Antes del primer release de esta versión, comprueba que la copia diaria cubre la base `meekojs` y que la última restauración de prueba terminó bien.
 
-**Agente de mantenimiento.** `docs:agent` (`apps/meeko/scripts/agent-docs.mjs`) revisa con la API de Claude lo que el código cambió desde su última ejecución, publica como revisiones del agente lo que pasa la compuerta y deja el resto como borrador para el dashboard. Nunca borra una página. No está en `release.sh` ni corre con cada push, para no retrasar el deploy y para que su gasto en la API no dependa del número de pushes: lo lanza el cron `docs-agent` de Woodpecker (diario, sobre `main`), que ejecuta solo el paso `docs-agent` de `.woodpecker/web.yml`. Ese paso llama a `deploy/ci-agent.sh` con la imagen `content` que el push del commit ya construyó; si esa imagen no existe, el paso falla sin tocar nada.
+**Agente de mantenimiento.** `docs:agent` (`apps/meeko/scripts/agent-docs.mjs`) revisa con la API de Claude lo que el código cambió desde su última ejecución, publica como revisiones del agente lo que pasa la compuerta y deja el resto como borrador para el dashboard. Nunca borra una página. No está en `release.sh` ni corre con cada push, para no retrasar el deploy y para que su gasto en la API no dependa del número de pushes: lo lanza el cron `docs-agent` de Woodpecker (diario, sobre `main`), que ejecuta solo el paso `docs-agent` de `.woodpecker/web.yml`. Ese paso llama a `deploy/ci-agent.sh` con la imagen `content` que el push del commit ya construyó; si esa imagen no existe, el paso falla sin tocar nada. El contenedor se une a dos redes: `voidcat-data`, que es interna y sólo llega a la base, y `woodpecker_default`, por la que sale a la API de Claude.
 
 - La clave está en el secreto `meekojs_anthropic_api_key`. Sin ella, el script termina bien sin hacer nada.
 - Los secretos que usa el paso (`registry_*`, `meekojs_database_url` y la clave) llevan el evento `cron`; sin él, Woodpecker no se los entrega al pipeline del cron.
@@ -137,7 +137,7 @@ A mano, con la imagen `content` del commit y la URL del propietario construida e
 ssh voidcat-local 'sudo sh -c ". /opt/voidcat/projects/meekojs/.env; export DATABASE_URL=postgres://\$POSTGRES_USER:\$POSTGRES_PASSWORD@voidcat-postgres:5432/\$POSTGRES_DB; docker run --rm --network voidcat-data --memory 3g -e DATABASE_URL <REGISTRY>/meekojs/content:<sha>"'
 ```
 
-Para listar o activar snapshots, el mismo comando con `node apps/meeko/scripts/snapshots.mjs list` (o `activate <id>`) al final; para ejecutar el agente a mano, con `-e ANTHROPIC_API_KEY` y `node apps/meeko/scripts/agent-docs.mjs` al final.
+Para listar o activar snapshots, el mismo comando con `node apps/meeko/scripts/snapshots.mjs list` (o `activate <id>`) al final; para ejecutar el agente a mano, con `-e ANTHROPIC_API_KEY`, un segundo `--network woodpecker_default` y `node apps/meeko/scripts/agent-docs.mjs` al final.
 
 **Verificación**: la salida termina en `[release] done`, con `Documentation schema is ready|up to date`, `Imported documentation sources: …` y `Published N documentation records as snapshot <id>`.
 
