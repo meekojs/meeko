@@ -347,3 +347,23 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 - **Qué:** la página «Agente» puede lanzar una ejecución si el entorno del dashboard tiene `ANTHROPIC_API_KEY`; en producción no la tiene y sólo corre el cron.
 - **Por qué:** tras revisar borradores conviene poder relanzarlo sin entrar en Woodpecker.
 - **Prioridad:** baja.
+
+## 2026-12-08 — Preparación del release 1.16.0
+
+### Subir la versión que declara el skill sin pasar por el dashboard
+
+- **Qué:** una orden (`pnpm skill:bump <versión>` o un paso de `skill:build`) que actualice en la base la `mayor.menor` que declaran `SKILL.md` y las referencias, como una revisión más, y exporte después.
+- **Por qué:** al subir el núcleo, `skill:check` falla en los nueve archivos escritos a mano hasta que alguien cambia la versión a mano en la base de producción y exporta. Es un paso manual en cada minor y bloquea `verify` y los gates de publicación.
+- **Prioridad:** media.
+
+### Los changelogs y `AGENTS.md` enlazan archivos de `docs/` que ya no existen
+
+- **Qué:** los `CHANGELOG.md` de `@meekojs/meeko` y `@meekojs/ui` enlazan `../../docs/*.md` (`benchmarks.md`, `ui-api.md`, `stability.md`, `migration-1.8.md`…), y `AGENTS.md` y la cabecera de `IDEAS.md` remiten a `docs/roadmap.md`. Esos archivos se borraron al llevar la documentación a la base. Falta sustituirlos por las URL de `meekojs.com/docs` y decidir dónde vive el plan con fechas.
+- **Por qué:** el changelog se publica en npm con enlaces rotos, y las instrucciones de los agentes apuntan a un archivo inexistente.
+- **Prioridad:** baja.
+
+### Comprobar que una entrada nueva no cae en una sección ya publicada del changelog
+
+- **Qué:** una comprobación (en `verify` o en el job `test`) que falle si un commit añade líneas bajo una sección `## x.y.z — fecha` cuya etiqueta `vx.y.z` ya existe.
+- **Por qué:** nueve entradas de `@meekojs/ui` posteriores a `v1.15.0` se escribieron bajo `## 1.15.0` y hubo que moverlas a mano al preparar la 1.16.0; sin revisarlo, la versión nueva se habría publicado sin anunciar sus armazones de página.
+- **Prioridad:** media.
