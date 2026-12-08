@@ -2,11 +2,12 @@
 # Agente de mantenimiento de la documentación contra la base de producción: ejecuta `docs:agent` con
 # la imagen `content` del commit, en la red desde la que se alcanza la base. Revisa lo que el código
 # cambió desde su última ejecución, publica lo que pasa la compuerta y deja el resto como borrador
-# para el dashboard. No forma parte del release: corre después del deploy y su fallo no lo revierte.
+# para el dashboard. No forma parte del release: lo lanza el cron `docs-agent` del pipeline, sobre el
+# commit de `main` cuya imagen ya construyó su push, y su fallo no afecta a las webs.
 #
 # DATABASE_URL y ANTHROPIC_API_KEY llegan de los secretos del pipeline y se pasan por nombre, nunca
 # como valor en los argumentos. Sin ANTHROPIC_API_KEY el script termina bien sin hacer nada
-# (`--if-configured`). AGENT_TRIGGER nombra el origen en el historial: `release` o `schedule`.
+# (`--if-configured`). AGENT_TRIGGER nombra el origen en el historial: `schedule` desde el cron.
 set -eu
 . deploy/ci-common.sh
 
@@ -24,4 +25,4 @@ docker run --rm \
 	--env ANTHROPIC_API_KEY \
 	--env DOCS_AGENT_MODEL \
 	"$image" \
-	timeout "${AGENT_TIMEOUT:-3600}" node apps/meeko/scripts/agent-docs.mjs --if-configured --trigger "${AGENT_TRIGGER:-release}"
+	timeout "${AGENT_TIMEOUT:-3600}" node apps/meeko/scripts/agent-docs.mjs --if-configured --trigger "${AGENT_TRIGGER:-schedule}"

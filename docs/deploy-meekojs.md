@@ -70,10 +70,13 @@ El `.env` del host usa comillas simples en `ADMIN_PASSWORD_HASH`, porque el hash
 
 ### Secretos de Woodpecker (repo `meekojs/meeko`)
 
-| Secreto                                                   | Origen                                                                                                                          |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `registry_host`, `registry_username`, `registry_password` | Los del registry de Woodpecker en el host.                                                                                      |
-| `meekojs_database_url`                                    | URL del **propietario** (`POSTGRES_*` del `.env`) con host `voidcat-postgres`, para las migraciones. Eventos `push` y `manual`. |
+| Secreto                                                   | Origen                                                                                                           |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `registry_host`, `registry_username`, `registry_password` | Los del registry de Woodpecker en el host.                                                                       |
+| `meekojs_database_url`                                    | URL del **propietario** (`POSTGRES_*` del `.env`) con host `voidcat-postgres`, para las migraciones y el agente. |
+| `meekojs_anthropic_api_key`                               | Clave de la API de Claude para el agente de la documentación. Solo evento `cron`.                                |
+
+Los cuatro primeros llevan los eventos `push`, `manual` y `cron`.
 
 El repositorio está marcado _trusted_ para volúmenes: los pasos `images`, `release` y `deploy` montan el socket de Docker, y `deploy` además `/opt/voidcat` (solo lectura), `/var/lib/voidcat` y `/etc/voidcat/docker` (solo lectura: las credenciales con las que el servidor tira de las imágenes, así que `deploy` no recibe las del registry).
 
@@ -119,40 +122,12 @@ ssh voidcat-local 'sudo /opt/voidcat/scripts/compose.sh meekojs logs --since 10m
 
 **La copia de seguridad de la base es la única copia del texto.** Antes del primer release de esta versión, comprueba que la copia diaria cubre la base `meekojs` y que la última restauración de prueba terminó bien.
 
-**Agente de mantenimiento.** `docs:agent` (`apps/meeko/scripts/agent-docs.mjs`) revisa con la API de Claude lo que el código cambió desde su última ejecución, publica como revisiones del agente lo que pasa la compuerta y deja el resto como borrador para el dashboard. Nunca borra una página. No está en `release.sh`, para no retrasar el deploy: `deploy/ci-agent.sh` lo ejecuta con la imagen `content`. Para activarlo:
+**Agente de mantenimiento.** `docs:agent` (`apps/meeko/scripts/agent-docs.mjs`) revisa con la API de Claude lo que el código cambió desde su última ejecución, publica como revisiones del agente lo que pasa la compuerta y deja el resto como borrador para el dashboard. Nunca borra una página. No está en `release.sh` ni corre con cada push, para no retrasar el deploy y para que su gasto en la API no dependa del número de pushes: lo lanza el cron `docs-agent` de Woodpecker (diario, sobre `main`), que ejecuta solo el paso `docs-agent` de `.woodpecker/web.yml`. Ese paso llama a `deploy/ci-agent.sh` con la imagen `content` que el push del commit ya construyó; si esa imagen no existe, el paso falla sin tocar nada.
 
-1. Crea el secreto `meekojs_anthropic_api_key` en Woodpecker con una clave de la API de Claude. Sin la clave, el script termina bien sin hacer nada.
-2. Añade el paso a `.woodpecker/web.yml`, después de `deploy`. El secreto debe existir antes: sin él, Woodpecker no arranca el pipeline.
-
-   ```yaml
-   - name: docs-agent
-     image: docker:29-cli
-     depends_on: [deploy]
-     failure: ignore
-     when:
-       - event: push
-         branch: main
-       - event: cron
-         cron: docs-agent
-     environment:
-       REGISTRY_HOST:
-         from_secret: registry_host
-       REGISTRY_USERNAME:
-         from_secret: registry_username
-       REGISTRY_PASSWORD:
-         from_secret: registry_password
-       DATABASE_URL:
-         from_secret: meekojs_database_url
-       ANTHROPIC_API_KEY:
-         from_secret: meekojs_anthropic_api_key
-     volumes:
-       - /var/run/docker.sock:/var/run/docker.sock
-       - /opt/woodpecker/certs:/opt/woodpecker/certs:ro
-     commands:
-       - sh deploy/ci-agent.sh
-   ```
-
-3. Para la ejecución periódica, crea en Woodpecker un cron `docs-agent` sobre `main` (por ejemplo, semanal) y ajusta los `when` de los demás pasos para que no se ejecuten con ese evento.
+- La clave está en el secreto `meekojs_anthropic_api_key`. Sin ella, el script termina bien sin hacer nada.
+- Los secretos que usa el paso (`registry_*`, `meekojs_database_url` y la clave) llevan el evento `cron`; sin él, Woodpecker no se los entrega al pipeline del cron.
+- Para lanzarlo fuera de hora, ejecuta el cron desde la UI de Woodpecker (**Settings → Crons → Run**) o con `POST <WOODPECKER_URL>/api/repos/<repo-id>/cron/<cron-id>`.
+- Para cambiar la frecuencia, edita el cron en la UI; el pipeline no la fija.
 
 `DOCS_AGENT_MODEL` cambia el modelo (por defecto `claude-opus-5-5`). Cada ejecución queda en `docs_agent_runs` con su resumen, lo que hizo con cada propuesta y los tokens que usó; el dashboard las lista en «Agente» y también puede lanzar una si su entorno tiene `ANTHROPIC_API_KEY`. Solo hay una ejecución a la vez.
 

@@ -6,7 +6,7 @@
 # red `voidcat-data` (la base de producción no publica puerto) y los scripts de /opt/voidcat. Repite los gates
 # que afectan a las webs y exige que pasen antes de hacer el release y desplegar.
 #
-# Dos maneras de llegar aquí:
+# Tres maneras de llegar aquí:
 #
 # - **Un push a `main`**: gates, imágenes con el SHA, release de contenido y despliegue de las tres
 #   webs públicas.
@@ -14,6 +14,9 @@
 #   de Woodpecker: permite repetir el release y despliegue de los destinos de `MEEKOJS_TARGETS`
 #   (por defecto, `meeko ui i18n`). El
 #   dashboard solo entra con `MEEKOJS_TARGETS` que lo nombre y `MEEKOJS_DASHBOARD_READY=true`.
+# - **El cron `docs-agent`** de Woodpecker: solo ejecuta el agente de mantenimiento de la
+#   documentación (`deploy/ci-agent.sh`) con la imagen `content` que el push de ese commit ya
+#   construyó. No construye, no migra y no despliega.
 #
 # Un manual sin `MEEKOJS_DEPLOY=true` solo construye. `concurrency: 1` pone los pipelines en fila:
 # dos releases nunca escriben a la vez en la base.
@@ -26,6 +29,8 @@ when:
     branch: main
   - event: manual
     branch: main
+  - event: cron
+    cron: docs-agent
 
 concurrency: 1
 
@@ -43,6 +48,8 @@ steps:
   # Imagen no-slim: trae git, que usan algunas pruebas.
   - name: install
     image: node:24-bookworm@sha256:14078204b6bb268c107ceff6d3c43f45a888105e5c2b18b14c32b3409d93a1b0
+    when:
+      - event: [push, manual]
     environment:
       CI: 'true'
       NODE_OPTIONS: --max-old-space-size=8192
@@ -55,6 +62,8 @@ steps:
   - name: gates
     image: node:24-bookworm@sha256:14078204b6bb268c107ceff6d3c43f45a888105e5c2b18b14c32b3409d93a1b0
     depends_on: [install]
+    when:
+      - event: [push, manual]
     environment:
       CI: 'true'
       NODE_OPTIONS: --max-old-space-size=8192
@@ -74,6 +83,8 @@ steps:
   - name: images
     image: docker:29-cli
     depends_on: [install]
+    when:
+      - event: [push, manual]
     environment:
       REGISTRY_HOST:
         from_secret: registry_host
@@ -136,3 +147,29 @@ steps:
     commands:
       - apk add --no-cache bash >/dev/null
       - sh deploy/ci-deploy.sh
+
+  # Agente de mantenimiento de la documentación (docs/deploy-meekojs.md, «Agente de mantenimiento»):
+  # solo con el cron, para que su gasto en la API de Claude no dependa del número de pushes. Los
+  # secretos que usa llevan el evento `cron`.
+  - name: docs-agent
+    image: docker:29-cli
+    when:
+      - event: cron
+        cron: docs-agent
+    environment:
+      AGENT_TRIGGER: schedule
+      REGISTRY_HOST:
+        from_secret: registry_host
+      REGISTRY_USERNAME:
+        from_secret: registry_username
+      REGISTRY_PASSWORD:
+        from_secret: registry_password
+      DATABASE_URL:
+        from_secret: meekojs_database_url
+      ANTHROPIC_API_KEY:
+        from_secret: meekojs_anthropic_api_key
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /opt/woodpecker/certs:/opt/woodpecker/certs:ro
+    commands:
+      - sh deploy/ci-agent.sh
