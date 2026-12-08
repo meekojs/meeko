@@ -1,6 +1,6 @@
 # Meeko auth: user sessions, accounts, MFA, OAuth/OIDC, passkeys, `useAuth`
 
-Applies to `@meekojs/meeko` 1.15.x. Session basics (cookie, stores, `MeekoSession`, zero-config Redis, `rateLimit`, Origin checks, external auth) are in [framework-server.md](framework-server.md); this file covers what is built on top. Everything not tagged is older than 1.15. Every login ends the same way: the app decides who the user is and calls `context.session.create(data, { subject: user.id })`. `subject` ties sessions, devices, resets, OAuth and passkeys together.
+Applies to `@meekojs/meeko` 1.16.x. Session basics (cookie, stores, `MeekoSession`, zero-config Redis, `rateLimit`, Origin checks, external auth) are in [framework-server.md](framework-server.md); this file covers what is built on top. Everything not tagged is older than 1.15. Every login ends the same way: the app decides who the user is and calls `context.session.create(data, { subject: user.id })`. `subject` ties sessions, devices, resets, OAuth and passkeys together.
 
 ## Where each API may be imported
 

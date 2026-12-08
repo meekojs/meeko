@@ -1,7 +1,7 @@
 # Meeko components (`.meeko` SFC)
 
 Reference for writing `.meeko` single-file components: structure, macros, template syntax and the
-mistakes agents coming from Vue, Svelte or React make. Targets `@meekojs/meeko` 1.15.
+mistakes agents coming from Vue, Svelte or React make. Targets `@meekojs/meeko` 1.16.
 
 ## File structure
 
