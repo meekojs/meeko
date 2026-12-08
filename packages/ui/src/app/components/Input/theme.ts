@@ -33,6 +33,24 @@ const forField = (classes: string): string => {
 
 const fieldTreatments = Object.fromEntries(Object.entries(selection.variants.variant).map(([name, classes]) => [name, forField(classes)])) as Record<keyof typeof selection.variants.variant, string>
 
+/** The treatment, color and radius of a text field: the variants that <UIInput> and <UITextarea> (../Textarea/theme.ts) share. */
+export const fieldAppearance = { ...selection.variants, variant: fieldTreatments }
+
+/**
+ * The height of a control of each size and its inline padding. From `md` up the text keeps the size of a field and its
+ * vertical padding; `xs` and `sm` take the text of a button of their size and a thinner padding, so the line, the padding
+ * and the border fit in the height of the token and the field is as tall as that button. Their text is
+ * `--ui-input-font-size-xs` and `-sm`, which with a coarse pointer match `--ui-input-font-size`, so iOS does not zoom in
+ * on focus; the field then grows past the token to fit the line.
+ */
+export const fieldSizes = {
+	xs: 'min-h-(--ui-control-height-xs) ps-1.5 pe-1.5 py-0.5 text-(length:--ui-input-font-size-xs)',
+	sm: 'min-h-(--ui-control-height-sm) ps-2 pe-2 py-0.5 text-(length:--ui-input-font-size-sm)',
+	md: 'min-h-(--ui-control-height-md) ps-3 pe-3',
+	lg: 'min-h-(--ui-control-height-lg) ps-4 pe-4',
+	xl: 'min-h-(--ui-control-height-xl) ps-5 pe-5 text-control-xl',
+} as const
+
 /** A neutral field writes with the text of its context, not with step 11 of the neutral tone. */
 const neutralText = { color: 'neutral', class: 'text-ui-foreground' } as const
 
@@ -41,6 +59,9 @@ const neutralOutline = { variant: 'outline', color: 'neutral', class: 'bg-ui-con
 
 /** A ghost field is a line under the text: only its bottom border is left. */
 const ghostLine = { variant: 'ghost', class: 'border-x-0 border-t-0' } as const
+
+/** What a neutral field and a ghost one add to the variants that <UIInput> and <UITextarea> share. */
+export const fieldCompoundVariants = [neutralText, neutralOutline, ghostLine] as const
 
 /** The button of `reveal` at the end of the field, a square as tall as its size. */
 const revealSizes = [
@@ -68,28 +89,14 @@ const revealSizes = [
 export const inputTheme = defineTheme({
 	base: [...fieldStructure, fieldDisabled],
 	variants: {
-		...selection.variants,
-		variant: fieldTreatments,
-		/**
-		 * The height of a control of that size and its inline padding. From `md` up the text keeps the size of a field
-		 * and its vertical padding; `xs` and `sm` take the text of a button of their size and a thinner padding, so the
-		 * line, the padding and the border fit in the height of the token and the field is as tall as that button. Their
-		 * text is `--ui-input-font-size-xs` and `-sm`, which with a coarse pointer match `--ui-input-font-size`, so
-		 * iOS does not zoom in on focus; the field then grows past the token to fit the line.
-		 */
-		size: {
-			xs: 'min-h-(--ui-control-height-xs) ps-1.5 pe-1.5 py-0.5 text-(length:--ui-input-font-size-xs)',
-			sm: 'min-h-(--ui-control-height-sm) ps-2 pe-2 py-0.5 text-(length:--ui-input-font-size-sm)',
-			md: 'min-h-(--ui-control-height-md) ps-3 pe-3',
-			lg: 'min-h-(--ui-control-height-lg) ps-4 pe-4',
-			xl: 'min-h-(--ui-control-height-xl) ps-5 pe-5 text-control-xl',
-		},
+		...fieldAppearance,
+		size: fieldSizes,
 		reveal: {
 			true: '',
 			false: '',
 		},
 	},
-	compoundVariants: [neutralText, neutralOutline, ghostLine, ...revealSizes],
+	compoundVariants: [...fieldCompoundVariants, ...revealSizes],
 	defaultVariants: { variant: 'outline', color: 'neutral', size: 'md', radius: 'md', reveal: false },
 })
 

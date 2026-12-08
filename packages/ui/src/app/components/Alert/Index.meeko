@@ -4,6 +4,7 @@
 	import type { UIAlertProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
+	import { nextTabbable, releaseFocus } from '../../utils/dismiss-focus'
 	import { icons } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
 	import { paintedCustomSurface } from '../Card/theme'
@@ -18,9 +19,18 @@
 
 	const snippets = defineSnippets<{ default?: []; icon?: []; actions?: [] }>()
 
+	const section = useElementRef('section')
+
 	const visible = signal(true)
 	const text = uiMessages().feedback
 	const classes = computed(() => alertTheme({ variant: surface ? 'solid' : variant, color }))
+
+	/** The close button: removing the alert would drop the focus on <body>, so it goes to what comes next in the page. */
+	function dismissAlert() {
+		if (section.value) releaseFocus(section.value, nextTabbable(section.value))
+		visible.value = false
+		emit('dismiss')
+	}
 
 	/** A solid surface of any color: its source goes before the style of the instance, which can still override it. */
 	const surfaceStyle = () => (surface ? ['--ui-surface-source: ' + surface, style].filter(Boolean).join('; ') : style)
@@ -28,6 +38,7 @@
 
 <template>
 	<section
+		ref:section
 		if:when="visible.value"
 		bind:class="classes.value.base({ class: [surface ? paintedCustomSurface : undefined, theme.ui.base, theme.class] })"
 		bind:style="surfaceStyle()"
@@ -77,12 +88,7 @@
 			type="button"
 			bind:class="classes.value.dismiss({ class: theme.ui.dismiss })"
 			bind:aria-label="closeLabel ?? text.close"
-			on:click="
-				() => {
-					visible.value = false
-					emit('dismiss')
-				}
-			"
+			on:click="dismissAlert"
 		>
 			<Icon bind:path="icons.close" />
 		</button>

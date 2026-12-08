@@ -228,6 +228,7 @@
 				bind:options="entry.choices"
 				bind:name="entry.item.name"
 				bind:required="entry.item.required"
+				bind:invalid="Boolean(errors.value[entry.item.name])"
 				bind:aria-describedby="describedBy(entry.base, entry.item)"
 				bind:modelValue="textOf(entry.item.name)"
 				bind:ui="{ legend: 'sr-only' }"

@@ -111,12 +111,15 @@ export function themeToggleGroupLabel(messages: ThemeToggleMessages | undefined,
 
 /**
  * The radio that an arrow key, `Home` or `End` moves to in the radio group of `<UIThemeToggle>`,
- * as the ARIA radio group pattern does; `undefined` for any other key.
+ * as the ARIA radio group pattern does; in a right-to-left document the horizontal arrows are
+ * mirrored. `undefined` for any other key.
  */
-export function themeToggleKeyTarget(key: string, current: number, count: number): number | undefined {
+export function themeToggleKeyTarget(key: string, current: number, count: number, rtl = false): number | undefined {
 	if (count <= 0) return undefined
-	if (key === 'ArrowRight' || key === 'ArrowDown') return (current + 1) % count
-	if (key === 'ArrowLeft' || key === 'ArrowUp') return (current - 1 + count) % count
+	const forward = rtl ? 'ArrowLeft' : 'ArrowRight'
+	const back = rtl ? 'ArrowRight' : 'ArrowLeft'
+	if (key === forward || key === 'ArrowDown') return (current + 1) % count
+	if (key === back || key === 'ArrowUp') return (current - 1 + count) % count
 	if (key === 'Home') return 0
 	if (key === 'End') return count - 1
 	return undefined

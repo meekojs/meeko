@@ -58,6 +58,14 @@ const classesOf = (html, tag) => [...html.matchAll(new RegExp(`<${tag}\\b[^>]*?c
 const sorted = (classes) => [...new Set(typeof classes === 'string' ? classes.split(' ') : classes)].sort()
 
 /**
+ * A read-only field, which only the attribute of the element marks: not `:read-only`, which also matches a button (the
+ * trigger of a select) and a disabled field. Its background is the panel of its context (`--ui-panel`, step 2 of the
+ * neutral scale, whose contrast with the text is the one tokens.test.mjs checks for `--ui-color-surface`), the same under
+ * the pointer, and it shows the arrow, not the I-beam.
+ */
+const readOnly = ['[&[readonly]:not(:disabled)]:cursor-default', '[&[readonly]:not(:disabled)]:bg-ui-panel', '[&[readonly]:not(:disabled):hover]:bg-ui-panel']
+
+/**
  * The classes of the field before the migration to `inputTheme`: the look a field without props must keep. Only
  * `ease-[ease]` is new: the easing of CSS, which the transition had by default before Tailwind's came back. The
  * colors read the context (`--ui-border-strong`, `--ui-control`, `--ui-foreground`, `--ui-focus`…), which on the
@@ -80,6 +88,7 @@ const before = {
 		'rounded-md border-solid border-ui-border-strong bg-ui-control not-disabled:hover:bg-ui-control-hover text-ui-foreground placeholder:text-ui-placeholder',
 	].join(' '),
 	disabled: 'disabled:cursor-not-allowed disabled:opacity-(--ui-opacity-disabled)',
+	readOnly: readOnly.join(' '),
 }
 
 const treatments = ['outline', 'surface', 'soft', 'ghost']
@@ -89,12 +98,12 @@ test('without props UIInput, UITextarea and the trigger of a select keep the loo
 	const html = await render(context, '<UIInput name="q" /><UITextarea name="t" />')
 	const [field] = classesOf(html, 'input')
 	const [area] = classesOf(html, 'textarea')
-	assert.deepEqual(sorted(field), sorted(`${before.structure} min-h-(--ui-control-height-md) ${before.disabled} pe-3 tone-neutral`), 'and the tone of its color')
+	assert.deepEqual(sorted(field), sorted(`${before.structure} ${before.readOnly} min-h-(--ui-control-height-md) ${before.disabled} pe-3 tone-neutral`), 'and the tone of its color')
 	assert.deepEqual(sorted(field), sorted(inputTheme()), 'the component paints the default recipe')
-	assert.deepEqual(sorted(area), sorted(`${before.structure} min-h-24 resize-y pe-3 ${before.disabled}`))
+	assert.deepEqual(sorted(area), sorted(`${before.structure} ${before.readOnly} min-h-24 resize-y pe-3 ${before.disabled} tone-neutral`), 'and, like the field, the tone of its color')
 	assert.deepEqual(sorted(area), sorted(textareaTheme()))
-	assert.deepEqual(sorted(inputControlTheme()), sorted(`${before.structure} min-h-(--ui-control-height-md) pe-3`))
-	assert.deepEqual(sorted(inputControlTheme({ clearable: true, multiline: true })), sorted(`${before.structure} min-h-24 resize-y pe-(--ui-control-height-md)`))
+	assert.deepEqual(sorted(inputControlTheme()), sorted(`${before.structure} ${before.readOnly} min-h-(--ui-control-height-md) pe-3`))
+	assert.deepEqual(sorted(inputControlTheme({ clearable: true, multiline: true })), sorted(`${before.structure} ${before.readOnly} min-h-24 resize-y pe-(--ui-control-height-md)`))
 })
 
 test('every pair of variant and color paints the background and the text of the catalog, on the border of the controls', async (context) => {
@@ -120,6 +129,27 @@ test('every pair of variant and color paints the background and the text of the 
 		}
 	}
 	assert.doesNotMatch(html, /\s(?:variant|color)=/, 'the look is classes, not attributes')
+})
+
+test('a read-only field takes the panel background, shows the arrow and does not change under the pointer, whatever its variant', async (context) => {
+	for (const variant of treatments) {
+		for (const color of ['neutral', 'primary']) {
+			const classes = inputTheme({ variant, color }).split(' ')
+			for (const name of readOnly) assert.ok(classes.includes(name), `${variant}/${color}: ${name}`)
+		}
+	}
+	for (const [name, classes] of Object.entries({ textarea: textareaTheme(), 'trigger of a select': inputControlTheme() })) for (const wanted of readOnly) assert.ok(classes.split(' ').includes(wanted), `${name}: ${wanted}`)
+	// It is the attribute, not `:read-only`, which a button (the trigger of a select) and a disabled field also match.
+	assert.ok(
+		!inputTheme()
+			.split(' ')
+			.some((name) => name.includes('read-only:')),
+	)
+	// The attribute reaches the element, and a disabled field keeps the cursor of disabled.
+	const html = await render(context, '<UIInput readonly value="x" /><UITextarea readonly />')
+	assert.match(html, /<input[^>]*\sreadonly(?:=""|[\s>/])/)
+	assert.match(html, /<textarea[^>]*\sreadonly(?:=""|[\s>/])/)
+	assert.ok(inputTheme().split(' ').includes('disabled:cursor-not-allowed'))
 })
 
 test('every pair of variant and color has exactly one resting background, transparent when the catalog gives none', () => {
@@ -184,7 +214,7 @@ test('each size fits its line, padding and border in the height of its token, th
 		assert.deepEqual(sorted(secret.filter(vertical)), sorted(classes), `${size} with reveal`)
 		assert.ok(secret.includes(`pe-(--ui-control-height-${size})`), `${size}: room for the button of reveal`)
 	}
-	// Textarea and the trigger of a select or a combobox do not take a size: they keep the structure of always.
+	// The trigger of a select or a combobox does not take a size, and a textarea starts at `md`: they keep the structure of always.
 	for (const classes of [textareaTheme(), inputControlTheme(), inputControlTheme({ clearable: true })]) {
 		const list = classes.split(' ')
 		assert.ok(list.includes('py-1.5') && list.includes('text-(length:--ui-input-font-size)') && !list.includes('py-0.5'), classes)
@@ -280,4 +310,34 @@ test('the controls paint with the colors of their context, and none of the utili
 	// The change of a stat keeps its meaning on any surface: the tone of its direction, not a color of the context.
 	assert.ok(statTheme({ color: 'success' }).delta().includes('tone-success') && statTheme({ color: 'danger' }).delta().includes('tone-danger'))
 	assert.ok(statTheme().delta().includes('text-ui-foreground'), 'no change is the text')
+})
+
+// A textarea takes the variant, color, size and radius of a field, and its size pads and writes as the same size of an input does.
+test('UITextarea takes variant, color, size and radius as classes, with the padding and the text of the same size of an input', async (context) => {
+	const sizes = ['xs', 'sm', 'md', 'lg', 'xl']
+	const html = await render(context, sizes.map((size) => `<UIInput size="${size}" /><UITextarea size="${size}" />`).join(''))
+	const fields = classesOf(html, 'input')
+	const areas = classesOf(html, 'textarea')
+	// What a size sets besides the height: the inline and vertical padding and the text.
+	const look = (classes) => sorted(classes.filter((name) => /^(?:ps|pe|py|pt|pb)-|^text-(?:control|\(length)/.test(name)))
+	sizes.forEach((size, index) => {
+		assert.deepEqual(look(areas[index]), look(fields[index]), `${size}: the same padding and text as an input`)
+		assert.ok(!areas[index].some((name) => name.startsWith('min-h-(')), `${size}: the height is the one of the box of text`)
+		assert.ok(areas[index].includes('min-h-24') && areas[index].includes('resize-y'), `${size}: still a box the user can make taller`)
+	})
+	const [themed] = classesOf(await render(context, '<UITextarea variant="soft" color="danger" radius="full" />'), 'textarea')
+	for (const name of ['bg-tone-3', 'text-tone-11', 'tone-danger', 'rounded-full', 'border-ui-border-strong']) assert.ok(themed.includes(name), name)
+	for (const name of ['bg-ui-control', 'rounded-md']) assert.ok(!themed.includes(name), `${name} gives way to the variant`)
+	assert.doesNotMatch(html, /\s(?:variant|color|size|radius)=/, 'the look is classes, not attributes')
+})
+
+test('ui.defaults.textarea gives the base variant, color, size and radius, and the props of the instance win', async (context) => {
+	const defaults = { textarea: { variant: 'soft', color: 'primary', size: 'sm', radius: 'full', class: 'app-area' } }
+	validateDefaults(defaults)
+	const html = await render(context, '<UITextarea /><UITextarea variant="outline" color="neutral" size="lg" radius="sm" class="mine" />', defaults)
+	const [fromDefaults, own] = classesOf(html, 'textarea')
+	for (const name of ['bg-tone-3', 'tone-primary', 'ps-2', 'py-0.5', 'rounded-full', 'app-area']) assert.ok(fromDefaults.includes(name), name)
+	for (const name of ['bg-ui-control', 'tone-neutral', 'ps-4', 'rounded-sm', 'app-area', 'mine']) assert.ok(own.includes(name), name)
+	assert.ok(!own.includes('bg-tone-3') && !own.includes('tone-primary') && !own.includes('rounded-full'))
+	assert.throws(() => validateDefaults({ textarea: { variant: 'solid' } }), /defaults\.textarea\.variant/)
 })

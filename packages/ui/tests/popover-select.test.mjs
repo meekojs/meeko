@@ -239,6 +239,19 @@ test('the theme toggle cycles its list, names the current and next theme, and st
 	assert.equal(themeToggleKeyTarget('Tab', 0, 3), undefined)
 })
 
+test('the arrow keys of the theme select are mirrored in a right-to-left document, and the vertical ones are not', () => {
+	// [key, current, rtl, expected]
+	const cases = [
+		['ArrowRight', 0, false, 1],
+		['ArrowLeft', 0, false, 2],
+		['ArrowRight', 0, true, 2],
+		['ArrowLeft', 0, true, 1],
+		['ArrowDown', 0, true, 1],
+		['ArrowUp', 0, true, 2],
+	]
+	for (const [key, current, rtl, expected] of cases) assert.equal(themeToggleKeyTarget(key, current, 3, rtl), expected, `${key} rtl=${rtl}`)
+})
+
 test('clearable shows its button only with a selection and clear empties a single or multiple select', () => {
 	const run = (settings, initial) =>
 		createRoot((dispose) => {

@@ -122,3 +122,21 @@ const columns = [
 	const grid = await renderTablePage(context, page('grid'))
 	assert.match(grid, /--table-columns: minmax\(var\(--ui-table-column-min\), 1fr\) minmax\(var\(--ui-table-column-min\), 1fr\) minmax\(var\(--ui-table-column-min\), 1fr\) minmax\(20rem, 1fr\)/)
 })
+
+test('the scroll container is a region named by the caption or by `label`, and has no role without a name', async (context) => {
+	const page = (attributes) => `<script lang="ts">
+import * as UITable from "./Table.meeko";
+const rows = [{ id: 1, name: "Ana" }];
+const columns = [{ key: "name" as const, label: "Name" }];
+</script>
+<template><UITable bind:rows="rows" bind:columns="columns" rowKey="id" ${attributes} /></template>`
+	const container = async (attributes) => (await renderTablePage(context, page(attributes))).match(/^<div[^>]*>/)?.[0] ?? ''
+	const captioned = await container('caption="Team"')
+	assert.match(captioned, /role="region"/)
+	assert.match(captioned, /aria-labelledby="[^"]+-caption"/)
+	const labelled = await container('label="Team"')
+	assert.match(labelled, /role="region"/)
+	assert.match(labelled, /aria-label="Team"/)
+	assert.doesNotMatch(labelled, /aria-labelledby/)
+	assert.doesNotMatch(await container(''), /role=|aria-label/, 'a region without a name is noise')
+})

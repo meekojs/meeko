@@ -291,6 +291,61 @@ test('UIChart without data is named as such and offers no table', async (context
 	assert.doesNotMatch(html, /<details/)
 })
 
+const noValues = "[{ m: 'Ene', a: null }, { m: 'Feb' }]"
+
+for (const [name, template] of [
+	['bars without rows', `<UIChart x="m" bind:data="[]" bind:series="${two}" />`],
+	['lines whose rows have no value', `<UIChart type="line" x="m" bind:data="${noValues}" bind:series="${two}" />`],
+	['a pie without rows', `<UIChart type="pie" x="m" bind:data="[]" bind:series="[{ key: 'a', label: 'Ventas' }]" />`],
+]) {
+	test(`UIChart with ${name} shows the empty text instead of axes, grid, legend and table`, async (context) => {
+		const html = await page(context, template)
+		assert.match(html, />Sin datos</)
+		assert.doesNotMatch(html, /<svg|<details|<ul|<line/)
+		assert.doesNotMatch(html, /aria-busy/)
+	})
+}
+
+test('UIChart empty text can be changed with emptyText, and the empty snippet replaces it', async (context) => {
+	const text = await page(context, `<UIChart x="m" bind:data="[]" bind:series="${two}" emptyText="Aún no hay ventas" />`)
+	assert.match(text, />Aún no hay ventas</)
+	const custom = await page(context, `<UIChart x="m" bind:data="[]" bind:series="${two}" emptyText="Aún no hay ventas"><snippet name="empty"><p id="own">Importa tus ventas</p></snippet></UIChart>`)
+	assert.match(custom, /<p id="own">Importa tus ventas<\/p>/)
+	assert.doesNotMatch(custom, /Aún no hay ventas|Sin datos/)
+})
+
+test('UIChart with data ignores the empty texts', async (context) => {
+	const html = await page(context, `<UIChart x="m" bind:data="${sales}" bind:series="${two}" emptyText="Aún no hay ventas" />`)
+	assert.doesNotMatch(html, /Aún no hay ventas|Sin datos/)
+})
+
+for (const [name, data] of [
+	['with data', sales],
+	['without data', '[]'],
+]) {
+	test(`UIChart loading ${name} is busy and shows a skeleton over a plot of the same height, without axes, legend or table`, async (context) => {
+		const html = await page(context, `<UIChart loading x="m" bind:data="${data}" bind:series="${two}" />`)
+		assert.equal(attribute(tag(html, /^<figure/), 'aria-busy'), 'true')
+		assert.equal(attribute(tag(html, /role="img"/), 'aria-label'), 'Cargando')
+		assert.equal(tags(html, /ui-skeleton-pulse/).length, 1, 'one skeleton')
+		assert.match(html, /motion-reduce:animate-none/)
+		assert.match(html, /h-\(--ui-chart-height-md\)/)
+		assert.doesNotMatch(html, /Sin datos|<svg|<details|<ul|<line/)
+	})
+}
+
+test('UIChart loading keeps the size of the plot and does not draw the skeleton once loaded', async (context) => {
+	const small = await page(context, `<UIChart loading size="lg" x="m" bind:data="[]" bind:series="${two}" />`)
+	assert.match(small, /h-\(--ui-chart-height-lg\)/)
+	const loaded = await page(context, `<UIChart x="m" bind:data="${sales}" bind:series="${two}" />`)
+	assert.doesNotMatch(loaded, /ui-skeleton-pulse|aria-busy/)
+})
+
+test('UIChart plot lets the page scroll vertically on touch', async (context) => {
+	const html = await page(context, `<UIChart x="m" bind:data="${sales}" bind:series="${two}" />`)
+	assert.ok(classes(tag(html, /class="[^"]*h-\(--ui-chart-height-md\)/)).includes('touch-pan-y'))
+})
+
 test('ui.defaults.chart gives class, ui and size, and is validated', async (context) => {
 	const defaults = { chart: { class: 'app-chart', size: 'sm', ui: { legend: 'app-legend' } } }
 	validateDefaults(defaults)

@@ -1,22 +1,52 @@
 <script lang="ts">
-	import { computed, useId } from '@meekojs/meeko'
+	import { computed, effect, onMounted, signal, useId } from '@meekojs/meeko'
 
 	import type { UICheckboxProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
+	import { useFormControl } from '../../utils/form-control'
 	import { checkboxTheme } from './theme'
 
-	const { label, description, invalid, describedBy, field, class: ownClass, ui: ownUi, ...rest } = defineProps<UICheckboxProps>()
+	const { label, description, hideLabel, indeterminate, invalid, describedBy, field, class: ownClass, ui: ownUi, ...rest } = defineProps<UICheckboxProps>()
 
 	const theme = uiTheme('checkbox', () => ({ class: ownClass, ui: ownUi }))
 
 	const model = defineModel<boolean>({ default: false })
 
-	// With `field` (useForm's form.field('x')), its signal replaces the model, and its id, name, aria-invalid and
-	// aria-describedby fill in whatever the props do not give.
-	const checked = computed(() => field?.value ?? model)
-
 	const id = useId()
+
+	// With `field` (useForm's form.field('x')), its signal replaces the model, and its id, name, aria-invalid and
+	// aria-describedby fill in whatever the props do not give (utils/form-control.ts).
+	const control = useFormControl(model, () => ({ field, invalid, describedBy, alsoDescribedBy: description ? id + '-description' : undefined }), rest)
+
+	// A hidden label with no description leaves the wrapper of the text empty: without a box of its own, the gap of the row
+	// does not leave a space beside the control.
+	const bareLabel = computed(() => hideLabel === true && !description)
+
+	// The mixed state: the prop sets it, and a click resolves it, as in the native control, which clears it when it toggles.
+	// Only the DOM property draws it, so it is written once mounted; the HTML already says it with `aria-checked`.
+	const mixed = signal(indeterminate === true)
+	const element = useElementRef('element')
+
+	onMounted(() => {
+		const input = element.value
+		const follow = effect(() => {
+			mixed.value = indeterminate === true
+		})
+		const write = effect(() => {
+			if (input) input.indeterminate = mixed.value
+		})
+		// `change` only comes if the click was not cancelled, and by then the browser has the final state.
+		const resolve = () => {
+			if (input) mixed.value = input.indeterminate
+		}
+		input?.addEventListener('change', resolve)
+		return () => {
+			follow()
+			write()
+			input?.removeEventListener('change', resolve)
+		}
+	})
 
 	const classes = checkboxTheme()
 </script>
@@ -24,17 +54,19 @@
 <template>
 	<label bind:class="classes.base({ class: [theme.ui.base, theme.class] })">
 		<input
+			ref:element
 			type="checkbox"
-			model="checked.value"
-			bind:id="rest.id ?? field?.id"
-			bind:name="rest.name ?? field?.name"
-			bind:aria-invalid="invalid || field?.invalid.value ? 'true' : undefined"
-			bind:aria-describedby="[describedBy ?? rest['aria-describedby'] ?? field?.describedBy.value, description ? id + '-description' : undefined].filter(Boolean).join(' ') || undefined"
+			model="control.value.value"
+			bind:aria-checked="mixed.value ? 'mixed' : undefined"
+			bind:id="control.id.value"
+			bind:name="control.name.value"
+			bind:aria-invalid="control.ariaInvalid.value"
+			bind:aria-describedby="control.describedBy.value"
 			bind:class="classes.input({ class: theme.ui.input })"
 			bind="rest"
 		/>
-		<span bind:class="classes.content({ class: theme.ui.content })">
-			<span>{label}</span>
+		<span bind:class="classes.content({ class: [theme.ui.content, bareLabel.value ? 'contents' : undefined] })">
+			<span bind:class="hideLabel ? 'sr-only' : undefined">{label}</span>
 			<span
 				if:when="description"
 				bind:id="id + '-description'"

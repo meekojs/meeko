@@ -9,7 +9,7 @@ export type { UIProgressColor, UIProgressSize, UIProgressVariant }
  * Props de `<UIProgress>`, una barra de progreso determinada (con `value`) o indeterminada (sin él). Con la receta
  * `progressTheme` de `@meekojs/ui/theme`: color (`color`), altura (`size`) y tratamiento (`variant`). Sin ellas, es
  * una barra `solid` `primary` de altura `md`. Es un `role="progressbar"` con `aria-valuemin`, `aria-valuemax` y
- * `aria-valuenow` (sin él, la barra es indeterminada y lleva `aria-busy`), y necesita un nombre: `aria-label` o
+ * `aria-valuenow` (sin él, la barra es indeterminada y lleva `aria-busy`), y necesita un nombre: `label`, `aria-label` o
  * `aria-labelledby`; `aria-valuetext` da el progreso en palabras («3 de 10 archivos»). Con `prefers-reduced-motion`
  * ni la barra crece con transición ni la indeterminada se desplaza. Los demás atributos llegan a la raíz. `ui` añade
  * clases a sus slots: `base` (la pista) e `indicator` (la barra).
@@ -36,6 +36,14 @@ export type UIProgressProps = Omit<ElementAttributes<'div'>, 'class' | 'role' | 
 				size?: UIProgressSize
 				/** Tratamiento: `solid` (pista y barra de los pasos 4 y 9 del tono) o `soft` (3 y 8); `"solid"` por defecto. */
 				variant?: UIProgressVariant
+				/**
+				 * Nombre accesible de la barra: se pone en su `aria-label` y gana a `aria-label`. Una barra indeterminada que
+				 * no tiene `label`, `aria-label` ni `aria-labelledby` se llama como el texto de carga integrado.
+				 *
+				 * @since 1.16.0
+				 * @example `<UIProgress label="Subida" bind:value="42" />`
+				 */
+				label?: string
 				/** Nombre accesible de la barra; usa `aria-labelledby` si hay una etiqueta visible. */
 				'aria-label'?: string
 				/** Identificador del elemento que nombra la barra. */

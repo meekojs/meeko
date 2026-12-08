@@ -159,7 +159,7 @@ type UIActionDefaults = UIComponentDefaults<typeof buttonTheme, Pick<VariantProp
  * reglas sin capa de la aplicación ganan a las de UI.
  *
  * Además, unas pocas variantes de apariencia general admiten un valor de base: `variant`, `color`, `size` y
- * `radius` en `button`, `link`, `iconButton`, `copyButton` e `input`; `size`, `variant`, `color` y `radius` en
+ * `radius` en `button`, `link`, `iconButton`, `copyButton`, `input` y `textarea`; `size`, `variant`, `color` y `radius` en
  * `avatar`; `variant`, `color` y `radius` en `badge`; `variant`, `color`, `radius`, `elevation`, `padding`,
  * `density` y `actionsWrap` en `card`; `variant`, `color`, `radius` y `elevation` en `linkCard`; `size` en
  * `segmentedControl` y `numberInput`; `size` y `radius` en `composer`; `gap` en
@@ -282,7 +282,7 @@ export interface UIDefaults {
 	 */
 	readonly code?: UIComponentDefaults<typeof codeTheme, Pick<VariantProps<typeof codeTheme>, 'color' | 'size' | 'variant'>>
 	readonly codeBlock?: UIComponentDefaults<typeof codeBlockTheme>
-	readonly combobox?: UIComponentDefaults<typeof comboboxTheme>
+	readonly combobox?: UIComponentDefaults<typeof comboboxTheme, Pick<VariantProps<typeof inputTheme>, UIActionChoices>>
 	readonly commandPalette?: UIComponentDefaults<typeof commandPaletteTheme>
 	/**
 	 * `UIComposer`: `class` llega a la raíz (el `<form>`), `ui` a sus slots (`base`, `field`, `attachments`, `input`,
@@ -502,7 +502,7 @@ export interface UIDefaults {
 	 * @since 1.10.0
 	 */
 	readonly segmentedControl?: UIComponentDefaults<typeof segmentedControlTheme, Pick<VariantProps<typeof segmentedControlTheme>, 'size'>>
-	readonly select?: UIComponentDefaults<typeof selectTheme>
+	readonly select?: UIComponentDefaults<typeof selectTheme, Pick<VariantProps<typeof inputTheme>, UIActionChoices>>
 	readonly separator?: UIComponentDefaults<typeof separatorTheme>
 	readonly sidebar?: UIComponentDefaults<typeof sidebarTheme>
 	readonly skeleton?: UIComponentDefaults<typeof skeletonTheme>
@@ -544,7 +544,12 @@ export interface UIDefaults {
 	 * @since 1.16.0
 	 */
 	readonly text?: UIComponentDefaults<typeof textTheme>
-	readonly textarea?: UIComponentDefaults<typeof textareaTheme>
+	/**
+	 * `UITextarea`: `class` llega al `<textarea>`, y `variant`, `color`, `size` y `radius` son sus valores de base, como en `input`.
+	 *
+	 * @since 1.16.0 admite `variant`, `color`, `size` y `radius`.
+	 */
+	readonly textarea?: UIComponentDefaults<typeof textareaTheme, Pick<VariantProps<typeof textareaTheme>, UIActionChoices>>
 	/**
 	 * `UITextLink`: `class` llega al enlace, `ui` a sus slots (`base`, `start`, `end` e `icon`), y `color` y
 	 * `underline` son sus valores de base.

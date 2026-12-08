@@ -11,6 +11,7 @@
 	import type { UIDatePickerProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
+	import { useFormControl } from '../../utils/form-control'
 	import { icons } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
 	import * as Calendar from '../Calendar/Index.meeko'
@@ -32,11 +33,8 @@
 	const text = uiMessages().datePicker
 
 	// With `field` (useForm's form.field('x')), its signal replaces the model, and its id, name, aria-invalid and
-	// aria-describedby fill in whatever the props do not give.
-	const value = computed(() => field?.value ?? model)
-	const controlId = computed(() => rest.id ?? field?.id)
-	const ariaInvalid = computed(() => (invalid === true || field?.invalid.value === true ? 'true' : undefined))
-	const ariaDescribedBy = computed(() => describedBy ?? rest['aria-describedby'] ?? field?.describedBy.value)
+	// aria-describedby fill in whatever the props do not give (utils/form-control.ts).
+	const control = useFormControl(model, () => ({ field, invalid, describedBy }), rest)
 
 	const box = useElementRef('box')
 
@@ -88,7 +86,7 @@
 
 	/** A date typed in the field. */
 	function typed(): void {
-		emit('change', value.value.value)
+		emit('change', control.value.value.value)
 	}
 </script>
 
@@ -98,11 +96,11 @@
 		bind:class="classes.value.base({ class: theme.ui.base })"
 		><input
 			type="date"
-			model="value.value"
-			bind:id="controlId.value"
-			bind:name="rest.name ?? field?.name"
-			bind:aria-invalid="ariaInvalid.value"
-			bind:aria-describedby="ariaDescribedBy.value"
+			model="control.value.value"
+			bind:id="control.id.value"
+			bind:name="control.name.value"
+			bind:aria-invalid="control.ariaInvalid.value"
+			bind:aria-describedby="control.describedBy.value"
 			bind:class="inputClass.value"
 			bind="rest"
 			on:change="typed"
@@ -135,7 +133,7 @@
 			<Calendar
 				required
 				autofocus
-				model:value="value.value"
+				model:value="control.value.value"
 				model:month="month"
 				bind:today="today"
 				bind:min="bound(rest.min)"

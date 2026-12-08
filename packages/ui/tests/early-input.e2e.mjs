@@ -109,6 +109,7 @@ test('what is edited before hydration reaches the model and the submission of ev
 	assert.equal(await untouched.page.locator('#values').textContent(), '|||false|false|day|4||')
 	assert.equal(await untouched.page.getByRole('slider', { name: 'Tope' }).inputValue(), '100')
 	assert.equal(await untouched.page.locator('#capped').textContent(), '150', 'the browser clamped it; nobody moved it')
+	assert.equal(await untouched.page.locator('#quantity-value').textContent(), 'null', 'an empty number field leaves its model empty')
 	await untouched.page.close()
 
 	// A combobox: the text is a search while it keeps the focus, and no value until one is chosen.

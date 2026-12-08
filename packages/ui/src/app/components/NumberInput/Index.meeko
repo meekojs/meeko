@@ -11,6 +11,7 @@
 	import type { UINumberInputProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
+	import { useFormControl } from '../../utils/form-control'
 	import { icons } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
 	import { inputNumeric, inputTheme } from '../Input/theme'
@@ -28,13 +29,10 @@
 	const text = uiMessages().numberInput
 
 	// With `field` (useForm's form.field('x')), its signal replaces the model, and its id, name, aria-invalid and
-	// aria-describedby fill in whatever the props do not give.
-	const value = computed(() => field?.value ?? model)
-	const controlId = computed(() => rest.id ?? field?.id)
-	const ariaInvalid = computed(() => (invalid === true || field?.invalid.value === true ? 'true' : undefined))
-	const ariaDescribedBy = computed(() => describedBy ?? rest['aria-describedby'] ?? field?.describedBy.value)
+	// aria-describedby fill in whatever the props do not give (utils/form-control.ts).
+	const control = useFormControl(model, () => ({ field, invalid, describedBy }), rest)
 
-	const control = useElementRef('control')
+	const input = useElementRef('input')
 
 	const ready = signal(false)
 
@@ -42,7 +40,7 @@
 	const written = (number: null | number | undefined): string => (typeof number === 'number' && Number.isFinite(number) ? String(number) : '')
 
 	// The value the server renders; afterwards the effect below writes the changes of the model into the control.
-	const initial = untrack(() => written(value.value.value))
+	const initial = untrack(() => written(control.value.value.value))
 
 	const fieldSize = computed(() => size ?? theme.defaults?.size ?? look.defaults?.size ?? 'md')
 	const classes = computed(() => numberInputTheme({ size: fieldSize.value }))
@@ -60,18 +58,20 @@
 
 	/** Whether the field cannot be changed with the buttons. */
 	const locked = computed(() => rest.disabled === true || rest.readonly === true)
-	const atMin = computed(() => min !== undefined && typeof value.value.value === 'number' && value.value.value <= min)
-	const atMax = computed(() => max !== undefined && typeof value.value.value === 'number' && value.value.value >= max)
+	const atMin = computed(() => min !== undefined && typeof control.value.value.value === 'number' && control.value.value.value <= min)
+	const atMax = computed(() => max !== undefined && typeof control.value.value.value === 'number' && control.value.value.value >= max)
+
+	/** The number of a control, or `null` when it has none. */
+	const numberOf = (element: HTMLInputElement): null | number => (Number.isNaN(element.valueAsNumber) ? null : element.valueAsNumber)
 
 	/** What the user typed: a number, or `null` when the control has none. */
 	function typed(event: Event): void {
-		const number = (event.currentTarget as HTMLInputElement).valueAsNumber
-		value.value.value = Number.isNaN(number) ? null : number
+		control.value.value.value = numberOf(event.currentTarget as HTMLInputElement)
 	}
 
 	/** One step in a direction: the native methods honor `min`, `max` and `step`; the events make it count as typing. */
 	function stepBy(direction: -1 | 1): void {
-		const element = control.value
+		const element = input.value
 		if (!element || locked.value) return
 		if (direction > 0) element.stepUp()
 		else element.stepDown()
@@ -81,7 +81,7 @@
 
 	/** Pressing a button does not take the focus from the field; with a precise pointer it also gives it to the field, so the keys carry on. */
 	function keepFocus(event: MouseEvent): void {
-		const element = control.value
+		const element = input.value
 		if (!element || element.disabled) return
 		event.preventDefault()
 		if (!matchMedia('(pointer: coarse)').matches) element.focus({ preventScroll: true })
@@ -90,11 +90,11 @@
 	onMounted(() => {
 		ready.value = true
 		// What was typed before hydration is the number: the model takes it, as if it were typed now. A partial entry reads as NaN and stays.
-		const early = control.value?.valueAsNumber
-		if (early !== undefined && !Number.isNaN(early) && written(early) !== initial) value.value.value = early
+		const early = input.value?.valueAsNumber
+		if (early !== undefined && !Number.isNaN(early) && written(early) !== initial) control.value.value.value = early
 		return effect(() => {
-			const element = control.value
-			const next = value.value.value
+			const element = input.value
+			const next = control.value.value.value
 			if (!element) return
 			// A partial entry such as «-» or «1e» reads as NaN while the model is null: leave it alone.
 			const current = element.valueAsNumber
@@ -107,17 +107,17 @@
 <template>
 	<span bind:class="classes.value.base({ class: theme.ui.base })">
 		<input
-			ref:control
+			ref:input
 			type="number"
-			bind:id="controlId.value"
-			bind:name="rest.name ?? field?.name"
+			bind:id="control.id.value"
+			bind:name="control.name.value"
 			bind:value="initial"
 			bind:min="min"
 			bind:max="max"
 			bind:step="step"
 			bind:inputmode="inputmode"
-			bind:aria-invalid="ariaInvalid.value"
-			bind:aria-describedby="ariaDescribedBy.value"
+			bind:aria-invalid="control.ariaInvalid.value"
+			bind:aria-describedby="control.describedBy.value"
 			bind:class="inputClass.value"
 			bind="rest"
 			on:input="typed"
@@ -130,7 +130,7 @@
 				type="button"
 				tabindex="-1"
 				bind:aria-label="decreaseLabel ?? text.decrease"
-				bind:aria-controls="controlId.value"
+				bind:aria-controls="control.id.value"
 				bind:disabled="locked.value || atMin.value"
 				bind:class="buttonClass.value"
 				on:click="() => stepBy(-1)"
@@ -144,7 +144,7 @@
 				type="button"
 				tabindex="-1"
 				bind:aria-label="increaseLabel ?? text.increase"
-				bind:aria-controls="controlId.value"
+				bind:aria-controls="control.id.value"
 				bind:disabled="locked.value || atMax.value"
 				bind:class="buttonClass.value"
 				on:click="() => stepBy(1)"

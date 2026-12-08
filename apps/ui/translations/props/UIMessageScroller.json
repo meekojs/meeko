@@ -38,5 +38,9 @@
 	"class": {
 		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
 		"en": "Additional classes of the root element; the same as `ui.base`."
+	},
+	"busy": {
+		"es": "Una respuesta se está escribiendo: pone `aria-busy` en el registro mientras dura, para que el lector de pantalla anuncie el texto final una vez en vez del primer fragmento. A diferencia de `loading`, no pausa `top` ni muestra el indicador.",
+		"en": "A response is being typed: sets `aria-busy` on the log while it lasts, so the screen reader announces the final text once instead of the first fragment. Unlike `loading`, it does not pause `top` nor show the indicator."
 	}
 }

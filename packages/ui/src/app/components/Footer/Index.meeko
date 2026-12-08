@@ -3,7 +3,7 @@
 
 	import { uiTheme } from '../../utils/defaults'
 	import { uiMessages } from '../../utils/messages'
-	import { linkTarget } from '../../utils/navigation'
+	import { itemKey, linkTarget } from '../../utils/navigation'
 	import { containerTheme } from '../Container/theme'
 	import * as Brand from '../internal/Brand.meeko'
 	import * as Icon from '../internal/Icon.meeko'
@@ -11,13 +11,16 @@
 	import { footerStrongLink, footerTheme } from './theme'
 
 	// The other attributes (`id`, `data-*`, `aria-*`…) go to the <footer>.
-	const { brand, description, groups, items, label, size, gutter, class: ownClass, ui: ownUi, ...rest } = defineProps<UIFooterProps>({ size: '2xl', gutter: 'md' })
+	const { brand, description, groups, items, label, legalLabel, size, gutter, class: ownClass, ui: ownUi, ...rest } = defineProps<UIFooterProps>({ size: '2xl', gutter: 'md' })
 
 	const theme = uiTheme('footer', () => ({ class: ownClass, ui: ownUi }))
 
 	const snippets = defineSnippets<{ brand?: []; about?: []; actions?: []; legal?: []; icon?: [item: UIFooterItem] }>()
 
 	const text = uiMessages().footer
+
+	/** The row of `items` is a second navigation: it takes its own name, unless the columns are not there to share one with. */
+	const rowLabel = (): string => legalLabel ?? (groups?.length ? text.legal : (label ?? text.label))
 
 	const classes = footerTheme()
 
@@ -80,9 +83,11 @@
 						<li
 							each:of="group.items"
 							each:as="item"
-							each:key="item.label"
+							each:index="itemIndex"
+							each:key="itemKey(item, itemIndex)"
 						>
 							<ItemLink
+								announceNewTab
 								bind:link="linkTarget(item)"
 								bind:class="linkClass(item)"
 								>{item.label
@@ -113,13 +118,15 @@
 				</div>
 				<nav
 					if:when="items?.length"
-					bind:aria-label="label ?? text.label"
+					bind:aria-label="rowLabel()"
 					bind:class="classes.legalNav({ class: theme.ui.legalNav })"
 				>
 					<ItemLink
 						each:of="items ?? []"
 						each:as="item"
-						each:key="item.label"
+						each:index="itemIndex"
+						each:key="itemKey(item, itemIndex)"
+						announceNewTab
 						bind:link="linkTarget(item)"
 						bind:class="linkClass(item)"
 						>{item.label

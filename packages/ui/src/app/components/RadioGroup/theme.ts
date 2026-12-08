@@ -16,9 +16,10 @@ export const radioLegend = 'mb-2 p-0 text-sm/[inherit] font-medium'
 
 /**
  * The track of a segmented control: a filled row whose segments are the labels. Its border
- * is transparent: it keeps the height of a control of its size and draws the frame under forced colors.
+ * is transparent: it keeps the height of a control of its size and draws the frame under forced colors. The inputs are
+ * unseen, so the border takes the invalid color of the controls when one of them is `aria-invalid`.
  */
-export const segmentTrack = 'gap-0.5 rounded-lg border-(length:--ui-border-width) border-solid border-transparent bg-ui-control p-0.5'
+export const segmentTrack = 'gap-0.5 rounded-lg border-(length:--ui-border-width) border-solid border-transparent bg-ui-control p-0.5 has-aria-invalid:border-ui-invalid'
 
 /**
  * What a segment is whatever marks it as chosen (a checked radio, the current link): muted text on the track, and the

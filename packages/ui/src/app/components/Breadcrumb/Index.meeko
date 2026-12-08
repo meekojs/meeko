@@ -4,7 +4,7 @@
 
 	import { uiTheme } from '../../utils/defaults'
 	import { uiMessages } from '../../utils/messages'
-	import { linkTarget } from '../../utils/navigation'
+	import { itemKey, linkTarget } from '../../utils/navigation'
 	import * as ItemLink from '../internal/ItemLink.meeko'
 	import { breadcrumbTheme } from './theme'
 
@@ -22,6 +22,7 @@
 
 <template>
 	<nav
+		if:when="props.items.length"
 		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
 		bind:aria-label="props.label ?? text.label"
 	>
@@ -30,7 +31,7 @@
 				each:of="props.items"
 				each:as="item"
 				each:index="index"
-				each:key="item.label"
+				each:key="itemKey(item, index)"
 				bind:class="classes.item({ class: theme.ui.item })"
 			>
 				<ItemLink

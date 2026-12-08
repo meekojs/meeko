@@ -35,7 +35,9 @@ export interface UIChartSeries<T> {
  * del documento. Es una imagen (`role="img"`) con un resumen por nombre, y la tabla de sus datos queda en un
  * `<UIDisclosure>` «Ver datos». Al hidratar, el cursor y las flechas del teclado muestran los valores de cada
  * categoría en un tooltip, y la leyenda resalta la serie que señala el puntero. Las líneas se distinguen también
- * por su trazo y sus marcadores. La entrada respeta `prefers-reduced-motion`. `ui` añade clases a sus slots (véase
+ * por su trazo y sus marcadores. La entrada respeta `prefers-reduced-motion`. Sin valores que dibujar muestra
+ * `emptyText` (o el snippet `empty`, `@since 1.16.0`) en lugar de los ejes, y con `loading` un esqueleto de la misma altura. Con
+ * un toque, el punto elegido sigue visible al levantar el dedo hasta tocar fuera del área, pulsar Escape o tocar otro punto. `ui` añade clases a sus slots (véase
  * `chartTheme`).
  *
  * @since 1.15.0
@@ -89,6 +91,20 @@ export type UIChartProps<T extends object> = UIThemeProps<
 		table?: boolean
 		/** Cabecera de la columna de las categorías en la tabla; por defecto, el mensaje `chart.category`. */
 		xLabel?: string
+		/**
+		 * Texto visible cuando no hay valores que dibujar, en lugar de los ejes; por defecto, el mensaje `chart.noData`. El
+		 * snippet `empty` lo sustituye por contenido propio.
+		 *
+		 * @since 1.16.0
+		 */
+		emptyText?: string
+		/**
+		 * Carga los datos: dibuja un esqueleto de la altura del área, sin ejes, leyenda ni tabla, y marca el gráfico con
+		 * `aria-busy`. Cargar no es estar vacío: con `loading` no se muestra el texto de «sin datos». Respeta `prefers-reduced-motion`.
+		 *
+		 * @since 1.16.0
+		 */
+		loading?: boolean
 		/** Nombre accesible; por defecto, un resumen con el tipo, las series, las categorías y el rango de valores. */
 		label?: string
 		/** Clases adicionales del `<figure>`; equivale a `ui.base`. */

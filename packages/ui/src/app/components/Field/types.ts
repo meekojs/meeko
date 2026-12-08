@@ -46,7 +46,9 @@ type UIFieldSource =
 /**
  * Etiqueta, ayuda, error y contador de un campo. El `id` del control llega por `id` o, desde `1.15`, por `field`
  * (`form.field('x')` de `useForm`), que también da el mensaje de error. `ui` añade clases a sus slots: `base`,
- * `label`, `description`, `error`, `meta` (la fila de ayuda y contador), `hint` y `counter`.
+ * `label`, `description`, `error`, `meta` (la fila de ayuda y contador), `hint` y `counter`. El snippet `default` recibe
+ * `(id, describedBy, invalid)`: el `id` del control, lo que lo describe y si el campo tiene un mensaje de error (`error` o el de
+ * `field`), para pasarlo a su `aria-invalid` (`invalid`, desde 1.16.0).
  * @example `<UIField id="comment" label="Comentario" hint="Opcional" counter="10/200" />`
  * @example `<UIField bind:field="form.field('email')" label="Correo" />`
  */

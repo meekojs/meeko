@@ -3,7 +3,7 @@ import test from 'node:test'
 
 import { attachmentGroupTheme } from '../dist/app/components/Attachment/Group/theme.js'
 import { attachmentTheme } from '../dist/app/components/Attachment/theme.js'
-import { attachmentExtension, attachmentIcons, attachmentKind, attachmentProgress, attachmentTypeLabel, formatFileSize, formatProgress, splitFileName } from '../dist/app/utils/attachment.js'
+import { attachmentExtension, attachmentIcons, attachmentKind, attachmentProgress, attachmentTypeLabel, focusableFromEnd, formatFileSize, formatProgress, splitFileName } from '../dist/app/utils/attachment.js'
 import { resolveUIMessages } from '../dist/app/utils/messages.js'
 import { validateDefaults } from '../dist/defaults.js'
 import { renderComponent } from './helpers/render-ssr.mjs'
@@ -41,6 +41,30 @@ test('the label of the type is the extension in capitals or the subtype of the M
 	assert.equal(attachmentTypeLabel(undefined, 'README'), undefined)
 	assert.equal(attachmentTypeLabel(undefined, 'a.verylongextension'), undefined)
 })
+
+for (const [focusables, fromEnd, expected] of [
+	[['open', 'download', 'remove'], 0, 'remove'],
+	[['open', 'download', 'remove'], 1, 'download'],
+	[['remove'], 2, 'remove'],
+	[[], 0, undefined],
+]) {
+	test(`the neighbour of a removed attachment gets focus ${fromEnd} from the end of [${focusables}]: ${expected}`, () => {
+		assert.equal(focusableFromEnd(focusables, fromEnd), expected)
+	})
+}
+
+for (const [type, name, expected] of [
+	[undefined, 'informe v1.2', undefined],
+	[undefined, 'copia.7z', '7Z'],
+	[undefined, 'clip.3gp', '3GP'],
+	['application/pdf', 'informe v1.2', 'PDF'],
+	[undefined, 'foto.mp4', 'MP4'],
+	[undefined, 'report.abcd1', 'ABCD1'],
+]) {
+	test(`the label of "${name}" (${type ?? 'no type'}) is ${expected ?? 'empty'}: an extension starts with a letter`, () => {
+		assert.equal(attachmentTypeLabel(type, name), expected)
+	})
+}
 
 test('the size is written as the language of the document writes it, in units of 1024 bytes', () => {
 	assert.equal(formatFileSize(0, 'en'), '0 byte')
@@ -139,7 +163,8 @@ test('an error shows its message with the border of an invalid control, a button
 	assert.match(html, /<p[^>]*class="[^"]*\btone-danger\b[^"]*\btext-tone-11\b[^"]*"[^>]*>[\s\S]*<span[^>]*>El servidor no responde<\/span>/)
 	assert.match(html, /<button type="button" aria-label="Reintentar informe-final-2026\.pdf"/)
 	assert.match(html, /<button type="button" aria-label="Quitar informe-final-2026\.pdf"/)
-	assert.match(html, /<span role="status" class="sr-only"[^>]*>informe-final-2026\.pdf: no se pudo subir<\/span>/)
+	assert.match(html, /<span role="status" class="sr-only"[^>]*>informe-final-2026\.pdf: no se pudo subir\. El servidor no responde<\/span>/, 'the reason is announced too')
+	assert.match(await render(context, 'state="error"'), /<span role="status" class="sr-only"[^>]*>informe-final-2026\.pdf: no se pudo subir<\/span>/, 'without a reason, only the failure')
 	const fallback = await render(context, 'state="error"')
 	assert.match(fallback, /<span[^>]*>No se pudo subir el archivo\.<\/span>/)
 	assert.doesNotMatch(await render(context, 'state="error" bind:retryable="false"'), /Reintentar/)

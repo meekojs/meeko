@@ -136,6 +136,9 @@ const action = { look: buttonTheme, variants: buttonChoices } as const
 /** The variants of a text field that take an application default: the same as those of a button. */
 const inputChoices = buttonChoices
 
+/** The values of `variant`, `color`, `size` and `radius` of a text field, for the components whose trigger is one. */
+const inputValues = Object.fromEntries(inputChoices.map((name) => [name, Object.keys(inputTheme.variants?.[name] ?? {})])) as unknown as Readonly<Record<(typeof inputChoices)[number], readonly string[]>>
+
 const components = {
 	accordion: { look: accordionTheme, variants: ['layout'] },
 	alert: { look: alertTheme },
@@ -156,7 +159,7 @@ const components = {
 	checkbox: { look: checkboxTheme },
 	code: { look: codeTheme, variants: ['variant', 'color', 'size'] },
 	codeBlock: { look: codeBlockTheme },
-	combobox: { look: comboboxTheme },
+	combobox: { look: comboboxTheme, props: inputValues },
 	commandPalette: { look: commandPaletteTheme },
 	composer: { look: composerTheme, variants: ['size', 'radius'] },
 	container: { look: containerTheme },
@@ -218,7 +221,7 @@ const components = {
 	section: { look: sectionTheme },
 	sectionHeader: { look: sectionHeaderTheme },
 	segmentedControl: { look: segmentedControlTheme, variants: ['size'] },
-	select: { look: selectTheme },
+	select: { look: selectTheme, props: inputValues },
 	separator: { look: separatorTheme },
 	sidebar: { look: sidebarTheme },
 	skeleton: { look: skeletonTheme },
@@ -234,7 +237,7 @@ const components = {
 	tableOfContents: { look: tableOfContentsTheme },
 	tabs: { look: tabsTheme },
 	text: { look: textTheme },
-	textarea: { look: textareaTheme },
+	textarea: { look: textareaTheme, variants: inputChoices },
 	textLink: { look: textLinkTheme, variants: ['color', 'underline'] },
 	themeToggle: { look: themeToggleTheme },
 	toast: { look: toastTheme, noClass: true },

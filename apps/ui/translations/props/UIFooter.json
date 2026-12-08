@@ -16,8 +16,8 @@
 		"en": "A row of links, without columns."
 	},
 	"label": {
-		"es": "`aria-label` de la navegación.",
-		"en": "`aria-label` of the navigation."
+		"es": "`aria-label` de la navegación de las columnas.",
+		"en": "`aria-label` of the columns navigation."
 	},
 	"size": {
 		"es": "Ancho máximo del contenido, como en `<UIContainer>`; `\"2xl\"` por defecto, el de `<UIPage>`.",
@@ -30,5 +30,9 @@
 	"class": {
 		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
 		"en": "Additional classes of the root element; the same as `ui.base`."
+	},
+	"legalLabel": {
+		"es": "`aria-label` de la fila de enlaces `items`, que es otra navegación y necesita su propio nombre. Por defecto, «Enlaces legales»; sin `groups`, la fila usa `label`.",
+		"en": "`aria-label` of the `items` row of links, which is another navigation and needs its own name. By default, «Legal links»; without `groups`, the row uses `label`."
 	}
 }

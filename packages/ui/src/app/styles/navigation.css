@@ -48,3 +48,49 @@
 		opacity: var(--ui-opacity-visible);
 	}
 }
+
+/*
+ * `ui-scroll-fade-x`: a row that scrolls sideways (the tabs, the links of a header) fades its edge on the side where
+ * content is hidden, and only there. A scroll-driven animation moves the two sizes of the fade of a mask with the
+ * scroll position of the row itself: the start edge fades once the row has moved, the end edge until the last pixel. A
+ * row whose content fits has no scroll timeline, so both stay at 0 and the mask is whole. A browser without
+ * scroll-driven animations keeps the row as it was. The mask has no color, so it works in both themes, and `:dir(rtl)`
+ * turns the gradient, since the animation already follows the direction of the row. `scroll-padding` keeps the focused
+ * item out of the faded edge. It is scroll-driven, not timed: it does not move on its own, so reduced motion keeps it.
+ */
+@property --ui-scroll-fade-start {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 0;
+}
+@property --ui-scroll-fade-end {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 0;
+}
+@keyframes ui-scroll-fade-start {
+	to {
+		--ui-scroll-fade-start: var(--ui-scroll-fade-size);
+	}
+}
+@keyframes ui-scroll-fade-end {
+	from {
+		--ui-scroll-fade-end: var(--ui-scroll-fade-size);
+	}
+}
+@supports (animation-timeline: scroll(self inline)) {
+	.ui-scroll-fade-x {
+		mask-image: linear-gradient(to right, transparent, CanvasText var(--ui-scroll-fade-start), CanvasText calc(100% - var(--ui-scroll-fade-end)), transparent);
+		animation:
+			ui-scroll-fade-start linear both,
+			ui-scroll-fade-end linear both;
+		animation-timeline: scroll(self inline), scroll(self inline);
+		animation-range:
+			0 var(--ui-scroll-fade-size),
+			calc(100% - var(--ui-scroll-fade-size)) 100%;
+		scroll-padding-inline: var(--ui-scroll-fade-size);
+	}
+	.ui-scroll-fade-x:dir(rtl) {
+		mask-image: linear-gradient(to left, transparent, CanvasText var(--ui-scroll-fade-start), CanvasText calc(100% - var(--ui-scroll-fade-end)), transparent);
+	}
+}

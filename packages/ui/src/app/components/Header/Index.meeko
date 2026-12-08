@@ -1,12 +1,14 @@
 <script lang="ts">
 	// <UIHeader>: a bar of a fixed height. The small-screen menu is a native popover: it opens, closes on
 	// Escape and on a click outside without JavaScript, and it floats, so it never moves the page.
+	import { onMounted } from '@meekojs/meeko'
+
 	import type { UIHeaderItem, UIHeaderProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
 	import { icons } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
-	import { followsLink, isCurrentLink, linkTarget } from '../../utils/navigation'
+	import { closeWhenWide, followsLink, isCurrentLink, itemKey, linkTarget, revealCurrentOnChange } from '../../utils/navigation'
 	import { customSurface } from '../Card/theme'
 	import { containerTheme } from '../Container/theme'
 	import * as Brand from '../internal/Brand.meeko'
@@ -25,6 +27,10 @@
 	const text = uiMessages().header
 	const panel = useElementRef('panel')
 
+	const toggle = useElementRef('toggle')
+
+	const nav = useElementRef('nav')
+
 	const classes = headerTheme()
 
 	/** The bar and its menu take the surface of a color of any kind; the menu is a descendant, so it reads the same source. */
@@ -34,6 +40,24 @@
 	function closeMenu(event: MouseEvent): void {
 		if (followsLink(event)) panel.value?.hidePopover()
 	}
+
+	// The links of the bar scroll sideways when they do not fit: the current one is brought into view.
+	onMounted(() =>
+		revealCurrentOnChange(
+			() => nav.value,
+			'inline',
+			() => void [current, items],
+		),
+	)
+
+	// The menu button is hidden from the breakpoint up: a menu left open there would float without a way to close it.
+	onMounted(() =>
+		closeWhenWide(
+			() => panel.value?.matches(':popover-open') ?? false,
+			() => toggle.value !== null && getComputedStyle(toggle.value).display === 'none',
+			() => panel.value?.hidePopover(),
+		),
+	)
 </script>
 
 <template>
@@ -57,6 +81,7 @@
 				snippet="snippets.nav"
 			/>
 			<nav
+				ref:nav
 				if:when="!snippets.nav && items?.length"
 				bind:aria-label="label ?? text.label"
 				bind:class="classes.nav({ class: theme.ui.nav })"
@@ -64,7 +89,9 @@
 				<ItemLink
 					each:of="items ?? []"
 					each:as="item"
-					each:key="item.label"
+					each:index="itemIndex"
+					each:key="itemKey(item, itemIndex)"
+					announceNewTab
 					bind:link="linkTarget(item)"
 					bind:current="isCurrentLink(item, current) ? 'page' : undefined"
 					bind:class="classes.link({ class: theme.ui.link })"
@@ -87,6 +114,7 @@
 					snippet="snippets.actions"
 				/>
 				<button
+					ref:toggle
 					if:when="items?.length || snippets.menu"
 					type="button"
 					bind:popovertarget="id + '-menu'"
@@ -113,7 +141,9 @@
 				<ItemLink
 					each:of="items ?? []"
 					each:as="item"
-					each:key="item.label"
+					each:index="itemIndex"
+					each:key="itemKey(item, itemIndex)"
+					announceNewTab
 					bind:link="linkTarget(item)"
 					bind:current="isCurrentLink(item, current) ? 'page' : undefined"
 					bind:class="classes.link({ class: theme.ui.link })"

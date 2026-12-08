@@ -41,6 +41,16 @@
 	/** A text field keeps the menu of the browser: it has the paste and the spelling. */
 	const editable = 'input,textarea,select,[contenteditable]:not([contenteditable=false])'
 
+	/**
+	 * How long a finger stays down on the zone before it counts as a right click, as the long press of Android does:
+	 * Safari on iOS fires no `contextmenu` for it.
+	 */
+	const LONG_PRESS_MS = 500
+	/** How far, in pixels, the finger may drift while it waits: beyond that the person is dragging or scrolling. */
+	const LONG_PRESS_SLOP = 10
+	/** How long after a long press a click is still the release of that press and not a tap of its own. */
+	const RELEASE_CLICK_MS = 600
+
 	/** The shortcut of an item as the keys of a <UIKbd>: `Ctrl+Shift+K` is three. */
 	const keysOf = (shortcut: string): string[] => shortcut.split('+').map((key) => key.trim())
 
@@ -124,10 +134,100 @@
 		document.addEventListener('pointercancel', again, true)
 	}
 
+	/** A finger that is down on the zone: where, and whether the long press already opened the menu. */
+	interface Press {
+		id: number
+		x: number
+		y: number
+		timer: number
+		fired: boolean
+	}
+	let press: Press | undefined
+	let stopGuard: (() => void) | undefined
+
+	/** The press is over, or it was not a long press: nothing waits any more. */
+	function endPress(): void {
+		if (!press) return
+		const element = zone.value
+		element?.ownerDocument.defaultView?.clearTimeout(press.timer)
+		element?.removeAttribute('data-pressing')
+		element?.ownerDocument.removeEventListener('scroll', endPress, true)
+		press = undefined
+	}
+
+	/** The lifting of the finger after a long press may click what is under it: the next click is swallowed. */
+	function guardRelease(): void {
+		const document = zone.value?.ownerDocument
+		const view = document?.defaultView
+		if (!document || !view) return
+		stopGuard?.()
+		const stop = (): void => {
+			view.clearTimeout(timer)
+			document.removeEventListener('click', swallow, true)
+			document.removeEventListener('pointerdown', stop, true)
+			stopGuard = undefined
+		}
+		const swallow = (event: Event): void => {
+			event.preventDefault()
+			event.stopPropagation()
+			stop()
+		}
+		const timer = view.setTimeout(stop, RELEASE_CLICK_MS)
+		document.addEventListener('click', swallow, true)
+		// A new touch is a new gesture: its click is a real one.
+		document.addEventListener('pointerdown', stop, true)
+		stopGuard = stop
+	}
+
+	/** A finger down on the zone starts the wait of a long press, which is the right click of a touch screen. */
+	function onPointerDown(event: PointerEvent): void {
+		if (event.pointerType !== 'touch') return
+		// A second finger is a pinch or a zoom, not a press.
+		endPress()
+		const element = zone.value
+		const view = element?.ownerDocument.defaultView
+		if (!element || !view || !event.isPrimary || props.disabled || (event.target as Element).closest?.(editable)) return
+		const started: Press = {
+			id: event.pointerId,
+			x: event.clientX,
+			y: event.clientY,
+			fired: false,
+			timer: view.setTimeout(() => {
+				started.fired = true
+				openAt(started.x, started.y)
+				// The release of the finger can light-dismiss the list that this press opened.
+				reopenAfterRelease(started.x, started.y)
+			}, LONG_PRESS_MS),
+		}
+		press = started
+		// While it waits, the browser neither selects the text under the finger nor offers its own callout.
+		element.setAttribute('data-pressing', '')
+		element.ownerDocument.addEventListener('scroll', endPress, true)
+	}
+
+	function onPointerMove(event: PointerEvent): void {
+		if (press && !press.fired && event.pointerId === press.id && Math.hypot(event.clientX - press.x, event.clientY - press.y) > LONG_PRESS_SLOP) endPress()
+	}
+
+	function onPointerEnd(event: PointerEvent): void {
+		if (!press || event.pointerId !== press.id) return
+		const fired = press.fired
+		endPress()
+		if (fired) guardRelease()
+	}
+
 	/** The right click, and the keys that the browser turns into it: the menu goes where the pointer is. */
 	function onContextMenu(event: MouseEvent): void {
 		if (props.disabled || event.defaultPrevented || (event.target as Element).closest?.(editable)) return
 		event.preventDefault()
+		if (press) {
+			// A finger is down: the long press asked for this menu, and it either opened it already (this event is the second
+			// call for the same press) or the browser got there first.
+			const opened = press.fired
+			press.fired = true
+			zone.value?.ownerDocument.defaultView?.clearTimeout(press.timer)
+			if (opened) return
+		}
 		openAt(event.clientX, event.clientY)
 		if (event.buttons !== 0) reopenAfterRelease(event.clientX, event.clientY)
 	}
@@ -168,6 +268,8 @@
 		document.addEventListener('contextmenu', silence, true)
 		return () => {
 			stop()
+			endPress()
+			stopGuard?.()
 			document.removeEventListener('contextmenu', silence, true)
 		}
 	})
@@ -182,6 +284,10 @@
 		bind:data-open="open.value ? 'true' : undefined"
 		on:contextmenu="(event) => onContextMenu(event)"
 		on:keydown="(event) => onKeydown(event)"
+		on:pointerdown="(event) => onPointerDown(event)"
+		on:pointermove="(event) => onPointerMove(event)"
+		on:pointerup="(event) => onPointerEnd(event)"
+		on:pointercancel="(event) => onPointerEnd(event)"
 		><render snippet="snippets.default" /></div
 	><Menu
 		placement="bottom-start"

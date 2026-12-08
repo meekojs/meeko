@@ -1,11 +1,29 @@
 import type { UIThemeProps } from '../../types/theme'
 import type { skeletonTheme } from './theme'
 
-/** Marcador de carga decorativo; el estado se anuncia una vez. @example `<UISkeleton bind:lines="3" bind:widths="['full', 'long', 'short']" />` */
+/**
+ * Marcador de carga: por defecto, líneas de texto; con `shape`, un círculo (un avatar) o un rectángulo (una imagen).
+ * Cada uno es un `role="status"`; en una lista de muchos, ponles `decorative` y anuncia la carga una sola vez desde el contenedor.
+ *
+ * @example `<UISkeleton bind:lines="3" bind:widths="['full', 'long', 'short']" />`
+ */
 export type UISkeletonProps = UIThemeProps<
 	typeof skeletonTheme,
 	{
-		/** Número de líneas; tres por defecto. */
+		/**
+		 * Forma: `text` (por defecto) dibuja `lines` líneas; `circle` y `rect` dibujan un único bloque (de los tokens
+		 * `--ui-skeleton-circle-size` y `--ui-skeleton-rect-height`; cámbialo con `ui.line`) e ignoran `lines` y `widths`.
+		 *
+		 * @since 1.16.0
+		 */
+		shape?: 'text' | 'circle' | 'rect'
+		/**
+		 * Lo oculta a los lectores de pantalla (`aria-hidden`, sin `role` ni nombre), dentro de un contenedor que ya anuncia la carga.
+		 *
+		 * @since 1.16.0
+		 */
+		decorative?: boolean
+		/** Número de líneas con `shape="text"`; tres por defecto. */
 		lines?: number
 		/** Anchos de la escala UI por línea, sin CSS arbitrario. */
 		widths?: readonly ('full' | 'long' | 'short')[]

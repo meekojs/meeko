@@ -30,5 +30,9 @@
 	"atributos": {
 		"es": "Los demás atributos, como `lang` o `dir`, llegan a la raíz.",
 		"en": "The other attributes, such as `lang` or `dir`, reach the root."
+	},
+	"hideLabel": {
+		"es": "Oculta el texto de `label` sin quitarlo: sigue siendo el nombre accesible del control (con el patrón `sr-only`), como en una casilla de una fila de tabla. La `description`, si hay, se sigue viendo.",
+		"en": "Hides the text of `label` without removing it: it is still the accessible name of the control (with the `sr-only` pattern), as in a checkbox in a table row. The `description`, if any, is still visible."
 	}
 }

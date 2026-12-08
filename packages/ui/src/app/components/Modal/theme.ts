@@ -8,6 +8,21 @@ import { focusRing } from '../../theme/base/focus'
 import { defineTheme } from '../../utils/theme'
 
 /**
+ * While a modal dialog is open the page does not scroll, until its exit ends: changing the overflow of the root inside
+ * a View Transition crashes WebKit 27.2. With the width of the gutter of the scrollbar measured
+ * (utils/scrollbar-gutter), the gutter goes back to the viewport and the root takes that width as padding on
+ * its side, so the page does not move and the dialog and its ::backdrop reach the edge of the window. Without
+ * it, as before the hydration, the gutter stays, and each recipe gives its background the color of what touches it.
+ * Shared by <UIModal>, <UICommandPalette> and <UIDrawer>, which are all a modal <dialog>: a `:modal` dialog makes
+ * the rest of the page inert, but the wheel still scrolls the document behind it.
+ */
+export const modalScrollLock = [
+	'[:root:has(&:is([open],[data-meeko-ui-modal-state=closing]))]:overflow-hidden [:root:has(&:is([open],[data-meeko-ui-modal-state=closing]))]:[scrollbar-gutter:stable]',
+	'[:root[data-meeko-ui-scrollbar-gutter]:has(&:is([open],[data-meeko-ui-modal-state=closing]))]:[scrollbar-gutter:auto]',
+	'[:root[data-meeko-ui-scrollbar-gutter=right]:has(&:is([open],[data-meeko-ui-modal-state=closing]))]:pr-(--ui-scrollbar-gutter) [:root[data-meeko-ui-scrollbar-gutter=left]:has(&:is([open],[data-meeko-ui-modal-state=closing]))]:pl-(--ui-scrollbar-gutter)',
+]
+
+/**
  * The dialog without its place or its size, which <UICommandPalette> shares: the raised surface (styles/surfaces.css: what it holds reads its colors), the stack, the
  * entrance, the backdrop and the exit. A dialog behind another one steps back and does not take the pointer;
  * only the top one darkens the page.
@@ -29,10 +44,11 @@ export const modalSurface = [
 	// The exit has a name only during its own type: any other transition, such as a navigation with a modal
 	// open, neither captures the modal nor plays its animation again.
 	'[html:active-view-transition-type(ui-modal-close)_&[data-meeko-ui-modal-state=closing]]:[view-transition-name:ui-modal]',
-	// Neither a dialog nor its ::backdrop reach the gutter kept for the scrollbar, which only takes the
-	// background of the root: the root takes the color of the overlay, and the body covers the screen so that
-	// the overlay does not darken the root twice. <UIDrawer> does the same in ../Drawer/theme.ts.
-	'[:root:has(&:modal)]:bg-overlay-solid [:root:has(&:modal)_body]:[min-block-size:100dvh]',
+	...modalScrollLock,
+	// Neither a dialog nor its ::backdrop reach a gutter that stays (before the measure of the width): it only
+	// takes the background of the root, so the root takes the color of the overlay, and the body covers the screen so
+	// that the overlay does not darken the root twice. <UIDrawer> does the same in ../Drawer/theme.ts.
+	'[:root:not([data-meeko-ui-scrollbar-gutter]):has(&:modal)]:bg-overlay-solid [:root:has(&:modal)_body]:[min-block-size:100dvh]',
 	'[:root:has(&:modal)]:transition-[background-color] [:root:has(&:modal)]:duration-(--ui-duration-slow) [:root:has(&:modal)]:ease-linear motion-reduce:[:root:has(&:modal)]:transition-none motion-reduce:[:root:has(&:modal)]:duration-0',
 ]
 
@@ -49,12 +65,20 @@ export const modalSurface = [
  */
 export const modalTheme = defineTheme({
 	slots: {
-		base: ['m-auto max-h-[calc(100dvh-var(--ui-space-8))]', ...modalSurface],
+		base: [
+			// The room around the dialog is at least the safe area of the device (the notch, the home indicator) on each side.
+			'[--modal-inset-x:max(env(safe-area-inset-left),env(safe-area-inset-right))] [--modal-inset-y:max(env(safe-area-inset-top),env(safe-area-inset-bottom))]',
+			'm-auto max-h-[calc(100dvh-var(--ui-space-8)-2*var(--modal-inset-y))]',
+			...modalSurface,
+			// What takes the focus on a touch screen when the content starts with a field (utils/modal-dialog): a container, with no ring.
+			'focus-visible:outline-none',
+		],
 		heading: 'flex flex-none items-start justify-between gap-4 px-5 pt-5 max-phone:px-4 max-phone:pt-4',
 		title: 'm-0 text-xl leading-snug font-semibold tracking-tight',
 		description: 'mx-0 mt-1.5 mb-0 leading-normal text-ui-muted',
 		close: [
-			'-mt-2 -mr-2 mb-0 ml-0 inline-flex size-(--ui-control-height-md) flex-none cursor-pointer items-center justify-center p-0',
+			// Last in the DOM, so that the native focus starts on the content, and put at the corner of the heading.
+			'absolute end-3 top-3 inline-flex size-(--ui-control-height-md) cursor-pointer items-center justify-center p-0 max-phone:end-2 max-phone:top-2',
 			'rounded-md [border:0] bg-transparent text-ui-muted hover:bg-ui-active hover:text-ui-foreground',
 			focusRing,
 		],
@@ -66,9 +90,9 @@ export const modalTheme = defineTheme({
 	},
 	variants: {
 		size: {
-			sm: { base: 'w-[min(var(--ui-modal-width-sm),calc(100vw-var(--ui-space-8)))]' },
-			md: { base: 'w-[min(var(--ui-modal-width-md),calc(100vw-var(--ui-space-8)))]' },
-			lg: { base: 'w-[min(var(--ui-modal-width-lg),calc(100vw-var(--ui-space-8)))]' },
+			sm: { base: 'w-[min(var(--ui-modal-width-sm),calc(100vw-var(--ui-space-8)-2*var(--modal-inset-x)))]' },
+			md: { base: 'w-[min(var(--ui-modal-width-md),calc(100vw-var(--ui-space-8)-2*var(--modal-inset-x)))]' },
+			lg: { base: 'w-[min(var(--ui-modal-width-lg),calc(100vw-var(--ui-space-8)-2*var(--modal-inset-x)))]' },
 		},
 	},
 	defaultVariants: {
@@ -78,6 +102,9 @@ export const modalTheme = defineTheme({
 
 /** Variantes de la receta de `UIModal`, derivadas de `modalTheme`. */
 export type ModalThemeProps = ThemeVariants<typeof modalTheme>
+
+/** With a close button, which sits over the corner of the heading: the title does not run under it. */
+export const modalHeadingClosable = 'pe-14 max-phone:pe-13'
 
 /** Without a body (a confirmation: a title, its description and the actions), the heading keeps the space the body gave. */
 export const modalHeadingAlone = 'pb-5 max-phone:pb-4'

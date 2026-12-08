@@ -5,6 +5,7 @@ import { computed, effect, signal, untrack } from '@meekojs/meeko'
 import type { CommandPaletteStatus, UICommandPaletteProps } from '../components/CommandPalette/types'
 
 import { mountModalDialog } from './modal-dialog'
+import { isComposingKey } from './popover'
 import { selectLabel } from './select-options'
 
 /** A row of the list, flat in the order that the keyboard walks. */
@@ -66,6 +67,7 @@ export function createCommandPalette<T>(props: UICommandPaletteProps<T>, models:
 	}
 	let dialog: HTMLDialogElement | null = null
 	const keydown = (event: KeyboardEvent): void => {
+		if (isComposingKey(event)) return
 		const target = commandKeyTarget(event.key, active.value, rows.value.length)
 		if (event.key === 'Escape') {
 			// A search field would spend the first Escape on emptying itself.

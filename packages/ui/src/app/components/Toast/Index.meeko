@@ -4,8 +4,10 @@
 	import type { UIToastProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
+	import { releaseFocus } from '../../utils/dismiss-focus'
 	import { icons } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
+	import { createToastTimer, toastDuration } from '../../utils/toast-timer'
 	import { withViewTransition } from '../../utils/view-transition'
 	import { paintedCustomSurface } from '../Card/theme'
 	import * as Icon from '../internal/Icon.meeko'
@@ -24,12 +26,11 @@
 	const text = uiMessages().feedback
 	const classes = computed(() => toastTheme({ variant: props.surface ? 'solid' : props.variant, color: props.color }))
 	const visible = signal(true)
-	let timer: ReturnType<typeof setTimeout> | undefined
-	let remaining = 0
-	let started = 0
-	let hovered = false
+	let timer: ReturnType<typeof createToastTimer> | undefined
 	let focused = false
 	let closing = false
+	/** What had the focus before it came into the toast: it gets it back if the toast goes away with no other one after it. */
+	let returnTo: HTMLElement | null = null
 
 	function finish() {
 		visible.value = false
@@ -38,55 +39,42 @@
 	}
 
 	function close() {
-		clearTimeout(timer)
+		timer?.dispose()
 		if (closing) return
 		closing = true
+		// Removing the toast would drop the focus on <body>: it goes to the dismiss button of the next toast, or back to where it was.
+		const root = element.value
+		if (root) releaseFocus(root, root.nextElementSibling?.querySelector<HTMLElement>('[data-meeko-ui-toast-dismiss]') ?? (returnTo?.isConnected ? returnTo : undefined))
 		// The timer does not ask: it must not cut short a transition the user started, such as a navigation.
 		if ((document as { activeViewTransition?: unknown }).activeViewTransition) return finish()
 		element.value?.setAttribute('data-meeko-ui-toast-state', 'closing')
 		withViewTransition(finish, { types: ['ui-toast-close'] })
 	}
 
-	function pause() {
-		if (timer === undefined) return
-		clearTimeout(timer)
-		timer = undefined
-		remaining = Math.max(0, remaining - (Date.now() - started))
-	}
-
-	function resume() {
-		if (hovered || focused || (props.duration ?? 5000) <= 0) return
-		clearTimeout(timer)
-		started = Date.now()
-		timer = setTimeout(close, remaining)
-	}
-
 	function enter() {
-		hovered = true
-		pause()
+		timer?.hold('pointer', true)
 	}
 	function leave() {
-		hovered = false
-		resume()
+		timer?.hold('pointer', false)
 	}
-	function focus() {
+	function focus(event: FocusEvent) {
+		if (!focused) returnTo = event.relatedTarget instanceof HTMLElement ? event.relatedTarget : null
 		focused = true
-		pause()
+		timer?.hold('focus', true)
 	}
 	function blur(event: FocusEvent) {
 		if (!element.value?.contains(event.relatedTarget as Node | null)) {
 			focused = false
-			resume()
+			timer?.hold('focus', false)
 		}
 	}
 
 	onMounted(() => {
 		// Manual popovers do not steal focus or close one another.
 		if (!props.hosted) element.value?.showPopover?.()
-		remaining = Math.max(0, props.duration ?? 5000)
-		resume()
+		timer = createToastTimer(toastDuration({ duration: props.duration, color: props.color, actions: snippets.actions ?? props.actions }), close)
 	})
-	onCleanup(() => clearTimeout(timer))
+	onCleanup(() => timer?.dispose())
 </script>
 
 <template>
@@ -117,6 +105,7 @@
 		</div>
 		<button
 			type="button"
+			data-meeko-ui-toast-dismiss
 			bind:class="classes.value.dismiss({ class: theme.ui.dismiss })"
 			bind:aria-label="props.closeLabel ?? text.close"
 			on:click="close"

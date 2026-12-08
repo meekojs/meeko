@@ -5,6 +5,7 @@
 	import type { UILinkCardProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
+	import { uiMessages } from '../../utils/messages'
 	import { linkCardTheme } from './theme'
 
 	const { to, params, search, resolve, href, target, rel, title, description, variant, color, surface, radius, elevation, ui: ownUi, class: ownClass, style, ...rest } = defineProps<UILinkCardProps>()
@@ -24,6 +25,9 @@
 	})
 	/** A solid of any color: the source of its tone goes before the style of the instance, which can still override it. */
 	const surfaceStyle = () => (surface ? ['--ui-tone-source: ' + surface, style].filter(Boolean).join('; ') : style)
+	// A link that opens a new tab says so to a screen reader, unless an `aria-label` already is its name.
+	const notice = ' ' + uiMessages().textLink.external
+	const newTab = computed(() => target === '_blank' && !rest['aria-label'])
 	const linkRel = computed(() => rel ?? (target === '_blank' ? 'noopener noreferrer' : undefined))
 </script>
 
@@ -43,6 +47,11 @@
 		on:click="(event) => emit('click', event)"
 	>
 		<strong bind:class="classes.title({ ...variants(), class: theme.ui.title })">{title}</strong>
+		<span
+			if:when="newTab.value"
+			class="sr-only"
+			>{notice}</span
+		>
 		<span
 			if:when="description"
 			bind:class="classes.description({ ...variants(), class: theme.ui.description })"

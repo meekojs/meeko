@@ -2,6 +2,7 @@
 import type { ThemeVariants } from '../../utils/theme'
 
 import { focusRing } from '../../theme/base/focus'
+import { scrollFadeX } from '../../theme/base/scroll-fade'
 import { defineTheme } from '../../utils/theme'
 
 /**
@@ -29,8 +30,8 @@ export const headerTheme = defineTheme({
 		// The bar shares its element with a <UIContainer>, which sets its width.
 		bar: 'flex h-(--ui-header-height) items-center gap-6',
 		// When the links do not fit next to the actions they scroll sideways, and never overlap them. The
-		// padding keeps the focus ring inside the scroll box.
-		nav: 'flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-1 [scrollbar-width:none] max-tablet:hidden',
+		// padding keeps the focus ring inside the scroll box, and the negative margin gives its width back to the bar.
+		nav: ['flex min-w-0 flex-1 items-center gap-1 overflow-x-auto -mx-1 p-1 [scrollbar-width:none] max-tablet:hidden', scrollFadeX],
 		link: headerLink,
 		actions: 'ms-auto flex flex-none items-center gap-2',
 		toggle: [

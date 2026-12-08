@@ -4,8 +4,8 @@
 		"en": "Text of the element that opens it."
 	},
 	"open": {
-		"es": "Abierto; el lector puede cambiarlo después.",
-		"en": "Open; the reader can change it afterwards."
+		"es": "Abierto; el lector puede cambiarlo después. Es un modelo (`model:open`): al abrir o cerrar el `<details>`, o al cerrarlo el navegador porque se abre otro de su `name`, el modelo se actualiza; sin modelo, y como prop suelta, sigue valiendo como estado inicial.",
+		"en": "Open; the reader can change it afterwards. It is a model (`model:open`): when the `<details>` is opened or closed, or closed by the browser because another with its `name` opens, the model is updated; without a model, and as a plain prop, it still works as the initial state."
 	},
 	"name": {
 		"es": "Nombre del grupo exclusivo del `<details>` nativo: al abrir uno, el navegador cierra los demás con el mismo `name` de la página, sin JavaScript. Sirve para componer a mano un acordeón; `<UIAccordion>` ya lo hace.",

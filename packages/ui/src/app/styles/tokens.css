@@ -206,7 +206,7 @@
 	--ui-modal-width-lg: 48rem;
 	--ui-modal-stack-offset: 12px;
 	--ui-modal-stack-scale: 0.04;
-	--ui-popover-max-height: min(20rem, 70vh);
+	--ui-popover-max-height: min(20rem, 70dvh);
 	--ui-navigation-menu-column-width: 17rem;
 	--ui-table-column-min: 10rem;
 	--ui-header-height: 3.5rem;
@@ -309,6 +309,8 @@
 	--ui-skeleton-width-long: 80%;
 	--ui-skeleton-width-short: 50%;
 	--ui-skeleton-duration: 1.5s;
+	--ui-skeleton-circle-size: var(--ui-avatar-size-lg);
+	--ui-skeleton-rect-height: 6rem;
 	--ui-kbd-min-width: 1.5em;
 	--ui-spinner-size-sm: var(--ui-icon-size-sm);
 	--ui-spinner-size-md: var(--ui-icon-size);
@@ -443,6 +445,8 @@
 	--ui-navigation-progress-delay: var(--ui-duration-fast);
 	--ui-navigation-progress-duration: 8s;
 	--ui-z-progress: 40;
+	/* How wide the fade is on the edge of a row that scrolls sideways where content is hidden (`ui-scroll-fade-x`, navigation.css). */
+	--ui-scroll-fade-size: 1.5rem;
 }
 
 :root[data-theme='dark'],

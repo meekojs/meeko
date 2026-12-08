@@ -15,6 +15,18 @@ export type UISliderProps = Omit<ElementAttributes<'input'>, 'type' | 'value' | 
 			/** Nombre visible del rango. */
 			label: string
 			/**
+			 * Estado de validación: pone `aria-invalid="true"` en el rango, como el campo de `field` cuando es inválido.
+			 *
+			 * @since 1.16.0
+			 */
+			invalid?: boolean
+			/**
+			 * Identificadores de los mensajes de ayuda: el `aria-describedby` del rango; gana al atributo y al de `field`.
+			 *
+			 * @since 1.16.0
+			 */
+			describedBy?: string
+			/**
 			 * El campo de `useForm` (`form.field('x')`): su señal sustituye al modelo, y da el `id`, el `name`,
 			 * `aria-invalid` y `aria-describedby` que no lleguen por props.
 			 *

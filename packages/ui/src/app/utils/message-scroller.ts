@@ -58,9 +58,23 @@ export function messageScrollerShift(recorded: number, current: number): number 
 	return Math.abs(delta) < 1 ? 0 : delta
 }
 
-/** How many entries come after `last` in `entries`: the messages that arrived. `0` if `last` is not there any more. */
-export function messageScrollerArrived<Entry>(entries: readonly Entry[], last: Entry | undefined): number {
-	if (last === undefined) return 0
-	const index = entries.lastIndexOf(last)
-	return index < 0 ? 0 : entries.length - 1 - index
+/**
+ * Whether the sentinel at the top is looked at again when a load of older messages ends: only if the list grew. A load that
+ * added nothing failed (or had nothing left), and the reader is still at the top, so asking again by itself would never stop.
+ */
+export function messageScrollerRearm(before: number, after: number): boolean {
+	return after > before
+}
+
+/**
+ * How many messages arrived: the entries of `entries` that were not in `previous` and come after the last one that was.
+ * The last message may be replaced (a «typing…» indicator for the answer, an optimistic message with its final id) and
+ * still counts, because an older entry stays before it; messages added at the top do not count. `0` if none of
+ * `previous` is left (another conversation took its place) or if there was nothing before (a first load is not news).
+ */
+export function messageScrollerArrived<Entry>(entries: readonly Entry[], previous: readonly Entry[]): number {
+	if (previous.length === 0) return 0
+	const stayed = new Set(previous)
+	const last = entries.findLastIndex((entry) => stayed.has(entry))
+	return last < 0 ? 0 : entries.length - 1 - last
 }

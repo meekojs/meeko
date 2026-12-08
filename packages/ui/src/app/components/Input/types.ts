@@ -58,8 +58,8 @@ export type UIInputProps = Omit<ElementAttributes<'input'>, 'type' | 'value' | '
 			 */
 			field?: UIFormField<string>
 			/**
-			 * Con `type="password"`, un botón (`type="button"`, con `aria-pressed`) al final del campo que lo cambia
-			 * entre contraseña y texto. Espera invisible hasta hidratar. Con otro `type` no hace nada.
+			 * Con `type="password"`, un botón (`type="button"`) al final del campo que lo cambia entre contraseña y texto;
+			 * su nombre accesible cambia con el estado y no lleva `aria-pressed`. Espera invisible hasta hidratar. Con otro `type` no hace nada.
 			 *
 			 * @since 1.10.0
 			 */

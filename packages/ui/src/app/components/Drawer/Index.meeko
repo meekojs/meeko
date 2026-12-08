@@ -36,13 +36,15 @@
 		else dialog.value?.close()
 	}
 
+	let controller: ReturnType<typeof mountModalDialog> | undefined
+
 	function onCloseClick(event: MouseEvent): void {
 		// The native `command="close"` would close it at once, without its exit.
 		event.preventDefault()
-		close()
+		// `beforeDismiss` is asked first; without the model the dialog was opened natively and there is none to ask.
+		if (open.value && controller) void controller.request('button')
+		else close()
 	}
-
-	let controller: ReturnType<typeof mountModalDialog> | undefined
 
 	function onDialogClick(event: MouseEvent): void {
 		if (!props.closeOnNavigate || !followsLink(event)) return
@@ -68,6 +70,9 @@
 			},
 			get closeOnBackdrop() {
 				return props.closedBy === 'any'
+			},
+			get beforeDismiss() {
+				return props.beforeDismiss
 			},
 		}
 		controller = mountModalDialog(dialog.value, open, options, () => (open.value = false))
@@ -114,16 +119,6 @@
 					bind:class="classes().title({ class: theme.ui.title })"
 					>{props.title}</h2
 				>
-				<button
-					type="button"
-					command="close"
-					bind:commandfor="dialogId()"
-					bind:aria-label="props.closeLabel ?? text.close"
-					bind:class="classes().close({ class: theme.ui.close })"
-					on:click="onCloseClick"
-				>
-					<Icon bind:path="icons.close" />
-				</button>
 			</div>
 			<div bind:class="classes().body({ class: theme.ui.body })"><render snippet="snippets.default" /></div>
 			<footer
@@ -132,6 +127,16 @@
 			>
 				<render snippet="snippets.footer" />
 			</footer>
+			<button
+				type="button"
+				command="close"
+				bind:commandfor="dialogId()"
+				bind:aria-label="props.closeLabel ?? text.close"
+				bind:class="classes().close({ class: theme.ui.close })"
+				on:click="onCloseClick"
+			>
+				<Icon bind:path="icons.close" />
+			</button>
 		</div>
 	</dialog>
 </template>

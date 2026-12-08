@@ -13,7 +13,7 @@
 	import type { MessageScrollerJumpOptions, MessageScrollerSnippets, UIMessageScrollerProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
-	import { messageScrollerArrived, messageScrollerAtEnd, messageScrollerDistance, messageScrollerEnd, messageScrollerFirstVisible, messageScrollerHighlightTime, messageScrollerShift, messageScrollerStart, messageScrollerTopMargin } from '../../utils/message-scroller'
+	import { messageScrollerArrived, messageScrollerAtEnd, messageScrollerDistance, messageScrollerEnd, messageScrollerFirstVisible, messageScrollerHighlightTime, messageScrollerRearm, messageScrollerShift, messageScrollerStart, messageScrollerTopMargin } from '../../utils/message-scroller'
 	import { fillMessage, uiMessages } from '../../utils/messages'
 	import * as Badge from '../Badge/Index.meeko'
 	import * as IconButton from '../IconButton/Index.meeko'
@@ -21,7 +21,7 @@
 	import * as Spinner from '../Spinner/Index.meeko'
 	import { messageScrollerTheme } from './theme'
 
-	const { items, by, label, labelledBy, position, maxHeight, loading, hasMore, counter = true, ui: ownUi, class: ownClass, ...rest } = defineProps<UIMessageScrollerProps<Item>>()
+	const { items, by, label, labelledBy, position, maxHeight, loading, busy, hasMore, counter = true, ui: ownUi, class: ownClass, ...rest } = defineProps<UIMessageScrollerProps<Item>>()
 
 	const theme = uiTheme('messageScroller', () => ({ class: ownClass, ui: ownUi }))
 
@@ -188,49 +188,69 @@
 		resize?.observe(box)
 
 		// Messages that arrive (after the last one that was there) while the reader is away are counted; the ones added at the top are not.
-		let last = messages(content).at(-1)
+		let known = messages(content)
 		const mutation = new MutationObserver(() => {
 			const now = messages(content)
-			const arrived = messageScrollerArrived(now, last)
-			last = now.at(-1)
+			const arrived = messageScrollerArrived(now, known)
+			known = now
 			if (arrived > 0 && !pinned && counter) unread.value += arrived
 		})
 		mutation.observe(content, { childList: true })
 
 		// The sentinel at the top of the list: when the reader gets near it, older messages are due. It is seen again, so that a
-		// list that still fits in the box keeps asking, when the history has loaded or there is more of it.
+		// list that still fits in the box keeps asking, when the history has loaded or there is more of it. A load that ends
+		// without adding messages (it failed) does not look again by itself: the sentinel is still observed, so asking again
+		// waits for the reader to scroll away from the top and back, or for `hasMore` to change.
 		const watcher =
 			typeof IntersectionObserver === 'function'
 				? new IntersectionObserver(
 						(records) => {
-							if (records.some((record) => record.isIntersecting) && loading !== true && hasMore !== false) emit('top')
+							if (records.some((record) => record.isIntersecting) && loading !== true && hasMore !== false) {
+								blocked = false
+								emit('top')
+							}
 						},
 						{ root: box, rootMargin: `${messageScrollerTopMargin}px 0% 0% 0%` },
 					)
 				: undefined
 		const look = (): void => {
+			blocked = false
 			watcher?.unobserve(mark)
 			watcher?.observe(mark)
 		}
 		let release = 0
+		/** How many messages there were when the load that is running began. */
+		let before: number | undefined
+		/** The last load ended without messages: do not look again until the reader moves or `hasMore` changes. */
+		let blocked = false
+		let lastMore = hasMore !== false
 		const stop = effect(() => {
 			const busy = loading === true
 			const more = hasMore !== false
 			untrack(() => {
 				view.cancelAnimationFrame(release)
+				if (more !== lastMore) {
+					lastMore = more
+					blocked = false
+				}
 				if (busy) {
+					before ??= entries.value.length
 					quiet.value = true
 					return
 				}
+				if (before !== undefined) {
+					blocked = !messageScrollerRearm(before, entries.value.length)
+					before = undefined
+				}
 				if (!quiet.value) {
-					if (more) look()
+					if (more && !blocked) look()
 					return
 				}
 				// The old messages were inserted while the region was off; two frames later it listens again.
 				release = view.requestAnimationFrame(() => {
 					release = view.requestAnimationFrame(() => {
 						quiet.value = false
-						if (more) look()
+						if (more && !blocked) look()
 					})
 				})
 			})
@@ -261,7 +281,7 @@
 			role="log"
 			tabindex="0"
 			bind:aria-live="quiet.value ? 'off' : 'polite'"
-			bind:aria-busy="loading ? 'true' : undefined"
+			bind:aria-busy="loading || busy ? 'true' : undefined"
 			bind:aria-label="labelledBy === undefined ? (label ?? text.label) : undefined"
 			bind:aria-labelledby="labelledBy"
 			bind:data-position="placement.value"
@@ -295,6 +315,12 @@
 					snippet="snippets.default"
 				/>
 			</div>
+		</div>
+		<div
+			if:when="snippets.empty && items !== undefined && items.length === 0 && !loading"
+			bind:class="classes.value.empty({ class: theme.ui.empty })"
+		>
+			<render snippet="snippets.empty" />
 		</div>
 		<div
 			if:when="ready.value && !atEnd.value"

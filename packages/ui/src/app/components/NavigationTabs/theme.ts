@@ -1,6 +1,7 @@
 import type { ThemeVariants } from '../../utils/theme'
 
 import { focusRingInset } from '../../theme/base/focus'
+import { scrollFadeX } from '../../theme/base/scroll-fade'
 import { defineTheme } from '../../utils/theme'
 import { segmentShape, segmentTrack } from '../RadioGroup/theme'
 
@@ -15,7 +16,7 @@ const still = 'motion-reduce:transition-none motion-reduce:duration-0'
  */
 export const navigationTabsTheme = defineTheme({
 	slots: {
-		base: 'group/tabs relative overflow-x-auto font-sans [anchor-scope:--tabs-current] [scrollbar-width:none]',
+		base: ['group/tabs relative overflow-x-auto font-sans [anchor-scope:--tabs-current] [scrollbar-width:none]', scrollFadeX],
 		link: [
 			'flex flex-none items-center gap-2 font-control text-control-md whitespace-nowrap no-underline decoration-current',
 			'text-ui-muted hover:not-[[aria-current]]:text-ui-foreground',

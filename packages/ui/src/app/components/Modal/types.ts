@@ -114,6 +114,17 @@ export type UIModalProps = UIThemeProps<
 		closeOnEscape?: boolean
 		/** Permite descartar con un clic en el fondo; `true` por defecto. */
 		closeOnBackdrop?: boolean
+		/**
+		 * Se consulta antes de descartar el modal con Escape, un clic en el fondo o el botón de cierre; si devuelve
+		 * `false` (o una promesa que resuelve `false`) el modal sigue abierto y no se emite `dismiss`. Recibe el motivo
+		 * (`escape`, `backdrop` o `button`; nunca `native`). Mientras una promesa está pendiente, otras peticiones de
+		 * cierre se ignoran. Cambiar `model` desde fuera, `useModal().dismiss()` o un cierre nativo (`<form method="dialog">`)
+		 * no pasan por aquí.
+		 *
+		 * @since 1.16.0
+		 * @example `<UIModal model="open" title="Editar" bind:beforeDismiss="() => !dirty.value || confirmDiscard()">…</UIModal>`
+		 */
+		beforeDismiss?: (reason: ModalDismissReason) => boolean | Promise<boolean>
 		/** Muestra el botón de cierre; `true` por defecto. */
 		closeButton?: boolean
 		/** Nombre accesible del botón de cierre; usa los mensajes de UI por defecto. */

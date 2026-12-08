@@ -54,5 +54,9 @@
 	"columnSort": {
 		"es": "El orden de una columna, para el `aria-sort` de su `<th>`: `ascending`, `descending`, `none` si se puede ordenar y aún no lo está, o `undefined` si no se ordena. La tabla no ordena nada: lo hace quien la usa.",
 		"en": "The sort of a column, for the `aria-sort` of its `<th>`: `ascending`, `descending`, `none` if it can be sorted and is not yet, or `undefined` if it is not sorted. The table sorts nothing: whoever uses it does."
+	},
+	"label": {
+		"es": "Nombre accesible de la región que desplaza la tabla cuando no hay `caption`: la región lleva `role=\"region\"` y este `aria-label`. Con `caption` (o el snippet `caption`), éste nombra la región y `label` no se usa.",
+		"en": "Accessible name of the region that scrolls the table when there is no `caption`: the region carries `role=\"region\"` and this `aria-label`. With `caption` (or the `caption` snippet), that one names the region and `label` is not used."
 	}
 }

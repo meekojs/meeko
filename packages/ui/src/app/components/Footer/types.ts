@@ -81,8 +81,15 @@ export type UIFooterProps = Omit<ElementAttributes<'footer'>, 'class'> &
 			readonly groups?: readonly UIFooterGroup[]
 			/** Fila de enlaces, sin columnas. */
 			readonly items?: readonly UIFooterItem[]
-			/** `aria-label` de la navegación. */
+			/** `aria-label` de la navegación de las columnas. */
 			readonly label?: string
+			/**
+			 * `aria-label` de la fila de enlaces `items`, que es otra navegación y necesita su propio nombre. Por
+			 * defecto, «Enlaces legales»; sin `groups`, la fila usa `label`.
+			 *
+			 * @since 1.16.0
+			 */
+			readonly legalLabel?: string
 			/** Ancho máximo del contenido, como en `<UIContainer>`; `"2xl"` por defecto, el de `<UIPage>`. */
 			readonly size?: UIContainerSize
 			/**

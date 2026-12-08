@@ -267,3 +267,37 @@ Detectadas al contrastar la documentación con el código fuente.
   - Un envoltorio de documentación que acote al recuadro de la demo un armazón pensado para la ventana (`min-h-dvh`, `h-dvh`, `fixed`), en vez de adaptarlo a mano en cada página.
 - **Por qué:** son los ajustes manuales y huecos de prueba que quedaron al cerrar la familia de plantillas.
 - **Prioridad:** baja, salvo `autoGrow`, media.
+
+## 2026-12-07 — Auditoría de los componentes de `@meekojs/ui`
+
+Lo que queda de la auditoría tras sus dos tandas de arreglos.
+
+### Nombres desiguales en la API de los componentes
+
+- **Qué:** al cerrar, `UIModal` emite `dismiss(reason)`, `UIDrawer` `close` y `UITooltip` y `UIMenu` nada; el retardo es `delay` en `Tooltip` y `Popover` y `openDelay` en `HoverCard`; el nombre accesible es `ariaLabel` en `Button`, `Toggle`, `SegmentedControl`, `Link` y `Container` y `label` en el resto; las clases del disparador son `triggerClass` o `ui.trigger` según el componente; el elemento activo es `current`, `active`, `value` o `page`. Unificarlo pide alias con aviso de obsolescencia, no un cambio directo, y decidir antes qué nombre gana en cada caso.
+- **Por qué:** hay que consultar el catálogo para cada componente en vez de deducir la API de uno ya conocido.
+- **Prioridad:** media.
+
+### `size` en los controles que aún no lo tienen
+
+- **Qué:** `UICheckbox`, `UISwitch`, `UISlider` y `UIDateRange` no aceptan `size`. `Input`, `NumberInput`, `Textarea`, `Select`, `Combobox` y `DatePicker` ya comparten `size`, `variant`, `color` y `radius`.
+- **Por qué:** un formulario `sm` mezcla campos compactos con casillas e interruptores del tamaño normal.
+- **Prioridad:** baja.
+
+### `hideLabel` de `UICheckbox` deja el texto en el DOM
+
+- **Qué:** con `hideLabel` la etiqueta sigue en la celda como texto oculto, así que `textContent`, copiar una tabla y Ctrl+F la recogen. Por eso las casillas de cada fila de `UIDataTable` siguen siendo un `<input>` con `aria-label` y no un `UICheckbox`. Una variante que escriba `aria-label` en vez del texto permitiría sustituirlas.
+- **Por qué:** es la última casilla escrita a mano de la librería.
+- **Prioridad:** baja.
+
+### Aviso de «pestaña nueva» en el resto de enlaces
+
+- **Qué:** `ItemLink` avisa a los lectores de pantalla de un `target="_blank"` sólo donde se activa (`announceNewTab`): `Header`, `Footer`, `Sidebar`, `NavigationTabs` y `NavigationTree`. Quedan sin aviso `Breadcrumb`, `Item`, `Attachment` y `LocaleSwitcher`; activarlo por defecto cambia el texto que leen sus pruebas.
+- **Por qué:** el mismo enlace se anuncia distinto según el componente que lo pinta.
+- **Prioridad:** baja.
+
+### Lo táctil está probado sólo con emulación
+
+- **Qué:** la pulsación larga de `UIContextMenu`, el tooltip retenido de `UIChart`, las zonas seguras (`env(safe-area-inset-*)`) y el foco inicial de un modal con `pointer: coarse` se probaron en Chromium con emulación táctil; WebKit de Playwright no mantiene un toque. Falta comprobarlos en un iPhone y en un Android reales. `UICommandPalette` y `--ui-command-offset` (12vh) no llevan zonas seguras todavía.
+- **Por qué:** son justo los comportamientos que más difieren entre un emulador y un dispositivo.
+- **Prioridad:** media.

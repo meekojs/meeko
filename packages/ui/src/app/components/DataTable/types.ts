@@ -95,7 +95,7 @@ export type DataTableRowId = string | number
  * Sus snippets son los de `<UITable>` con las claves de la fila: `cell-<clave>` y `header-<clave>` pintan la celda o el
  * texto de la cabecera de una columna (el valor tiene el tipo de su propiedad), `cell` y `header` los de cualquier
  * columna, `actions` pinta una última columna con las acciones de cada fila, `toolbar` añade controles a la barra,
- * y `empty` y `caption` son los de `<UITable>`.
+ * `empty` y `caption` son los de `<UITable>` y `loading` sustituye a las filas esqueleto que se pintan sin filas mientras `loading`.
  *
  * @since 1.15.0
  * @example
@@ -123,6 +123,8 @@ export type UIDataTableProps<T extends object> = UIThemeProps<
 		rowKey: TableRowKey<T>
 		/** Nombre visible y accesible de la tabla. */
 		caption?: string
+		/** Nombre accesible de la región que desplaza la tabla cuando no hay `caption`; el de `<UITable>`. @since 1.16.0 */
+		label?: string
 		/** Oculta el título a la vista, cuando un encabezado ya lo dice; sigue nombrando la tabla. */
 		hideCaption?: boolean
 		/** Densidad de las celdas, como en `<UITable>`. */
@@ -159,7 +161,11 @@ export type UIDataTableProps<T extends object> = UIThemeProps<
 		manual?: boolean
 		/** Con `manual`, el total de filas para el recuento y el número de páginas; por defecto, `rows.length`. */
 		total?: number
-		/** Hay una carga en curso (con `manual`): la tabla se anuncia ocupada y la paginación ignora los clics. */
+		/**
+		 * Hay una carga en curso (con `manual`): la tabla se anuncia ocupada (`aria-busy`), lleva `data-loading`, atenúa sus
+		 * filas sin mover el diseño y la paginación ignora los clics. Si además no hay filas, no dice que está vacía: pinta
+		 * filas esqueleto (o el snippet `loading`) y un `role="status"` con el texto de carga, sólo para lectores de pantalla.
+		 */
 		loading?: boolean
 		/** El nombre de una fila en el de su casilla («Seleccionar Ana»); por defecto, el texto de su primera columna visible. */
 		rowLabel?: (row: T) => string

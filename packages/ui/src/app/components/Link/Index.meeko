@@ -5,6 +5,7 @@
 	import type { UILinkProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
+	import { uiMessages } from '../../utils/messages'
 	import { buttonTheme } from '../Button/theme'
 
 	const { to, params, search, resolve, href, target, rel, ariaLabel, variant, color, size, radius, width, elevation, class: ownClass, ...rest } = defineProps<UILinkProps>()
@@ -29,6 +30,9 @@
 	const linkRel = computed(() => rel ?? (target === '_blank' ? 'noopener noreferrer' : undefined))
 	// `ariaLabel` predates the forwarded `aria-label`; when both are given, `ariaLabel` wins.
 	const label = computed(() => ariaLabel ?? rest['aria-label'])
+	// A link that opens a new tab says so to a screen reader, unless an `aria-label` already is its name.
+	const notice = ' ' + uiMessages().textLink.external
+	const newTab = computed(() => target === '_blank' && !label.value)
 </script>
 
 <template>
@@ -46,6 +50,10 @@
 		bind="rest"
 		on:click="(event) => emit('click', event)"
 	>
-		<render snippet="snippets.default" />
+		<render snippet="snippets.default" /><span
+			if:when="newTab.value"
+			class="sr-only"
+			>{notice}</span
+		>
 	</component>
 </template>

@@ -55,7 +55,7 @@ test('UIInput without reveal is only the <input>, with the end padding of always
 	}
 })
 
-test('UIInput type="password" reveal adds a button that does not submit, unpressed, named by input.show, invisible until hydration', async (context) => {
+test('UIInput type="password" reveal adds a button that does not submit, named by input.show, with no pressed state, invisible until hydration', async (context) => {
 	const html = await render(context, '<UIInput id="secret" type="password" name="secret" autocomplete="current-password" reveal model="signal(\'abc\')" />')
 	const box = element(html, 'span')
 	assert.ok(box.classes.includes('relative'))
@@ -68,7 +68,8 @@ test('UIInput type="password" reveal adds a button that does not submit, unpress
 	assert.ok(!input.classes.includes('pe-3'))
 	const button = element(html, 'button')
 	assert.equal(button.attributes.type, 'button')
-	assert.equal(button.attributes['aria-pressed'], 'false')
+	// The label already says what it does («Mostrar» / «Ocultar»): `aria-pressed` on top would read «Ocultar contraseña, pulsado».
+	assert.equal(button.attributes['aria-pressed'], undefined)
 	assert.equal(button.attributes['aria-label'], 'Mostrar contraseña')
 	assert.equal(button.attributes['aria-controls'], 'secret')
 	assert.ok(button.classes.includes('invisible'), button.tag)

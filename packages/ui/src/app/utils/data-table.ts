@@ -54,23 +54,37 @@ function comparable(value: unknown): number | string | undefined {
  * either direction, which `direction` leaves to the caller.
  */
 export function compareValues(a: unknown, b: unknown, collator: Intl.Collator): number {
-	const left = comparable(a)
-	const right = comparable(b)
+	return compareKeys(comparable(a), comparable(b), collator)
+}
+
+/** {@link compareValues} over values that {@link comparable} already reduced. */
+function compareKeys(left: number | string | undefined, right: number | string | undefined, collator: Intl.Collator): number {
 	if (left === undefined || right === undefined) return left === right ? 0 : left === undefined ? 1 : -1
 	if (typeof left === 'number' && typeof right === 'number') return left - right
 	return collator.compare(String(left), String(right))
 }
 
+/** The collators already built, by locale: a sort of the same locale does not build another. */
+const collators = new Map<string, Intl.Collator>()
+
+function collatorOf(locale: string | undefined): Intl.Collator {
+	const key = locale ?? ''
+	let collator = collators.get(key)
+	if (!collator) collators.set(key, (collator = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' })))
+	return collator
+}
+
 /** The rows ordered by the column of `key` in `direction`; stable, so equal rows keep their order, and gaps always go last. */
 export function sortRows<Row>(rows: readonly Row[], column: DataTableValueColumn<Row> | undefined, direction: DataTableDirection, locale?: string): readonly Row[] {
 	if (!column) return rows
-	const collator = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' })
+	const collator = collatorOf(locale)
 	const sign = direction === 'desc' ? -1 : 1
+	// The comparable key of each row is computed once, not at each comparison; a gap has no key.
 	return rows
-		.map((row, index) => ({ row, index, value: dataTableValue(row, column) }))
+		.map((row, index) => ({ row, index, key: comparable(dataTableValue(row, column)) }))
 		.sort((a, b) => {
-			const gap = (comparable(a.value) === undefined ? 1 : 0) - (comparable(b.value) === undefined ? 1 : 0)
-			return gap || compareValues(a.value, b.value, collator) * sign || a.index - b.index
+			const gap = (a.key === undefined ? 1 : 0) - (b.key === undefined ? 1 : 0)
+			return gap || compareKeys(a.key, b.key, collator) * sign || a.index - b.index
 		})
 		.map((entry) => entry.row)
 }

@@ -222,7 +222,11 @@ export type UISidebarProps = Omit<
 			readonly title?: string
 			/** Lado en que está la barra: `"start"` (por defecto) o `"end"`; es también el del panel de las pantallas estrechas. */
 			readonly side?: UIDrawerSide
-			/** Cómo se pliega: `"icon"` (por defecto), `"offcanvas"` o `"none"`. */
+			/**
+			 * Cómo se pliega: `"icon"` (por defecto), `"offcanvas"` o `"none"`. Con `"offcanvas"` el botón que la pliega está
+			 * dentro del panel, y plegada ya no hay con qué desplegarla: la aplicación debe dar `shortcut` o un control
+			 * propio que escriba el modelo `collapsed` (en desarrollo, la consola avisa si falta `shortcut`).
+			 */
 			readonly collapsible?: UISidebarCollapsible
 			/**
 			 * Guarda el estado plegado en una cookie al cambiarlo, con el nombre que se pase o, con `true`, `ui-sidebar`; su

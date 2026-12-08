@@ -28,6 +28,15 @@ export const skeletonTheme = defineTheme({
 /** Variantes de la receta de `UISkeleton`, derivadas de `skeletonTheme`. */
 export type SkeletonThemeProps = ThemeVariants<typeof skeletonTheme>
 
+/**
+ * The one block of a shape that is not text, from the tokens `--ui-skeleton-circle-size` and `--ui-skeleton-rect-height`.
+ * Not a variant: the prop is `shape`, and `lines` and `widths` do not apply to a block.
+ */
+export const skeletonShapes = {
+	circle: 'size-(--ui-skeleton-circle-size) rounded-full',
+	rect: 'h-(--ui-skeleton-rect-height) rounded-md',
+}
+
 /** The width of each line of a skeleton, from the scale of the tokens. Not a variant: the prop is `widths`, one per line. */
 export const skeletonWidths = {
 	full: 'w-full',

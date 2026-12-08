@@ -65,10 +65,14 @@ export function attachmentKind(type: string | undefined, name: string): Attachme
 	return extensions[extension] ?? 'file'
 }
 
+/** What the end of a name must be to count as its extension: up to five letters or digits, with a letter among them. */
+const extensionPattern = /^(?=\d*[a-z])[a-z0-9]{1,5}$/i
+
 /** The label of the type of a file: its extension in capitals (`PDF`) or, without one, the subtype of its MIME type. */
 export function attachmentTypeLabel(type: string | undefined, name: string): string | undefined {
 	const extension = attachmentExtension(name)
-	if (extension !== '' && extension.length <= 5) return extension.toUpperCase()
+	// A real extension has a letter (`7z`, `mp4`): the `2` of `informe v1.2` is not one.
+	if (extensionPattern.test(extension)) return extension.toUpperCase()
 	const subtype = (type ?? '').split(';')[0]!.split('/')[1]?.replace(/^x-/, '').split('+')[0]
 	return subtype ? subtype.toUpperCase() : undefined
 }
@@ -107,4 +111,74 @@ export function splitFileName(name: string, tail = 8): { readonly head: string; 
 	const extension = attachmentExtension(name)
 	const keep = Math.max(tail, extension === '' ? 0 : extension.length + 1 + 3)
 	return { head: characters.slice(0, characters.length - keep).join(''), tail: characters.slice(characters.length - keep).join('') }
+}
+
+const focusableSelector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+/**
+ * The focusable that keeps the place that another one had counting from the end of its row: the remove button is the last of
+ * its actions, so the neighbour of a removed attachment gets focus on its own remove button. The first one if there are fewer.
+ */
+export function focusableFromEnd<Item>(focusables: readonly Item[], fromEnd: number): Item | undefined {
+	return focusables.at(Math.max(-focusables.length, -1 - fromEnd))
+}
+
+/**
+ * What `<UIAttachmentGroup>` runs so that removing an attachment does not drop the keyboard focus on the `<body>`: it
+ * remembers the item of the list that has focus and, when that item leaves the list while focus is lost, it gives focus to the
+ * same place in the next item or, without one, the previous, or, without either, the list itself. `track` goes in `focusin`
+ * and `release` in `focusout` (with `relatedTarget`) of the list; `destroy` frees the observer.
+ */
+export function createFocusKeeper() {
+	let observer: MutationObserver | undefined
+	let item: Element | undefined
+	let next: Element | null = null
+	let previous: Element | null = null
+	let fromEnd = 0
+	let timer: ReturnType<typeof setTimeout> | undefined
+
+	function restore(list: HTMLElement): void {
+		if (!item || item.isConnected || !list.isConnected) return
+		item = undefined
+		// Focus went somewhere on its own, or somebody already moved it.
+		if (document.activeElement && document.activeElement !== document.body) return
+		const neighbour = [next, previous].find((candidate) => candidate?.isConnected && candidate.parentElement === list)
+		const target = neighbour && focusableFromEnd([...neighbour.querySelectorAll<HTMLElement>(focusableSelector)], fromEnd)
+		if (target) target.focus()
+		else {
+			list.tabIndex = -1
+			list.focus()
+		}
+	}
+
+	return {
+		track(list: HTMLElement, target: EventTarget | null): void {
+			let child = target instanceof Element ? target : null
+			while (child && child.parentElement !== list) child = child.parentElement
+			if (!child) return
+			item = child
+			next = child.nextElementSibling
+			previous = child.previousElementSibling
+			const focusables = [...child.querySelectorAll(focusableSelector)]
+			fromEnd = Math.max(0, focusables.length - 1 - focusables.indexOf(target as Element))
+			observer ??= new MutationObserver(() => restore(list))
+			observer.observe(list, { childList: true })
+		},
+		release(target: EventTarget | null, related: EventTarget | null): void {
+			// Focus that goes to another element is tracked by its own `focusin`.
+			if (related) return
+			// Focus that goes nowhere either is the reader leaving or the element being removed, and the removal is over by
+			// the time a timer runs, so an element still in the page means that the reader left.
+			clearTimeout(timer)
+			timer = setTimeout(() => {
+				if (target instanceof Element && target.isConnected) item = undefined
+			})
+		},
+		destroy(): void {
+			observer?.disconnect()
+			observer = undefined
+			clearTimeout(timer)
+			item = undefined
+		},
+	}
 }

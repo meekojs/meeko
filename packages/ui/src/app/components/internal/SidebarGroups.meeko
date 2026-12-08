@@ -6,10 +6,11 @@
 	import { useId } from '@meekojs/meeko'
 	import { useRoute } from '@meekojs/meeko/framework'
 
+	import type { ActiveCheck } from '../../utils/navigation'
 	import type { UISidebarGroup, UISidebarItem, UISidebarLeaf } from '../Sidebar/types'
 
 	import { icons } from '../../utils/icons'
-	import { followsLink, isCurrentLink } from '../../utils/navigation'
+	import { followsLink, isCurrentItem, itemKey } from '../../utils/navigation'
 	import * as Popover from '../Popover/Index.meeko'
 	import { sidebarTheme } from '../Sidebar/theme'
 	import * as Tooltip from '../Tooltip/Index.meeko'
@@ -32,24 +33,11 @@
 	const flyoutPlace = (): 'left-start' | 'right-start' => (props.side === 'end' ? 'left-start' : 'right-start')
 	const titleId = (index: number): string => id + '-title-' + index
 
-	// The active route, to tell whether a submenu holds the current page with the rule of <MeekoLink>. Its `isActive` is
-	// typed per route; the children hold a union of them, so it is called loosely, and a route that does not exist (or a
-	// test without router) only means that the child is not the current page.
-	type ActiveCheck = (to: string, options?: { readonly params?: unknown; readonly prefix?: boolean }) => 'page' | 'true' | false
+	// The active route, to tell whether a submenu holds the current page with the rule of <MeekoLink>.
 	const route = useRoute() as unknown as { readonly isActive?: ActiveCheck }
 
 	/** Whether a child of a submenu is the current page, with the same rule as its link: its flag, the route or `current`. */
-	function isCurrentChild(child: UISidebarLeaf): boolean {
-		if (child.current !== undefined) return child.current
-		if (child.to === undefined) return child.href !== undefined && isCurrentLink(child, props.current)
-		const check = route.isActive
-		if (typeof check !== 'function') return false
-		try {
-			return check.call(route, child.to, { params: child.params, prefix: child.match === 'prefix' }) !== false
-		} catch {
-			return false
-		}
-	}
+	const isCurrentChild = (child: UISidebarLeaf): boolean => isCurrentItem(child, props.current, route)
 
 	/** A submenu holds the current page when it says so or when one of its children is it. */
 	const holdsCurrent = (item: UISidebarItem): boolean => item.current ?? (item.children ?? []).some(isCurrentChild)
@@ -90,7 +78,8 @@
 			<li
 				each:of="group.items"
 				each:as="item"
-				each:key="item.label"
+				each:index="itemIndex"
+				each:key="itemKey(item, itemIndex)"
 				bind:class="classes().item({ class: props.ui?.item })"
 			>
 				<Popover
@@ -144,7 +133,8 @@
 						<li
 							each:of="item.children ?? []"
 							each:as="child"
-							each:key="child.label"
+							each:index="childIndex"
+							each:key="itemKey(child, childIndex)"
 							bind:class="sidebarTheme().item({ class: props.ui?.item })"
 						>
 							<SidebarItem
@@ -231,7 +221,8 @@
 						<li
 							each:of="item.children ?? []"
 							each:as="child"
-							each:key="child.label"
+							each:index="childIndex"
+							each:key="itemKey(child, childIndex)"
 							bind:class="classes().item({ class: props.ui?.item })"
 						>
 							<SidebarItem

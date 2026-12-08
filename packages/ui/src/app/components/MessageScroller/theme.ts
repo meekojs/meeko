@@ -13,7 +13,7 @@ import { defineTheme } from '../../utils/theme'
  * `scroller` (la caja con el desplazamiento, `role="log"`), `list` (la columna de mensajes, que separa
  * `--ui-message-scroller-gap` y rellena `--ui-message-scroller-padding`, y a los lados `--ui-message-scroller-padding-inline` si se declara), `sentinel` (la marca que ve llegar arriba
  * al lector), `controls` (la franja del botón «Ir al final»), `button`, `count` (el contador de mensajes nuevos),
- * `loading` (la franja del indicador de carga del historial) e `indicator` (su píldora). La variante `position` es `end` (por defecto, empieza abajo) o
+ * `loading` (la franja del indicador de carga del historial), `empty` (el snippet `empty`, centrado sobre la caja sin mensajes) e `indicator` (su píldora). La variante `position` es `end` (por defecto, empieza abajo) o
  * `start` (empieza arriba), y `maxHeight`, como en `UIScrollArea`, `sm`, `md`, `lg`, `xl` o `none`. Un mensaje que
  * se resalta lleva `data-highlighted`, pintado con `--ui-selected`.
  *
@@ -44,6 +44,8 @@ export const messageScrollerTheme = defineTheme({
 		button: 'pointer-events-auto relative',
 		count: 'pointer-events-none absolute -top-2 -end-2',
 		loading: 'pointer-events-none absolute inset-x-0 top-2 flex justify-center',
+		/** What the `empty` snippet shows when there are no messages: over the empty box, outside the log, so it is not announced as a message. */
+		empty: 'pointer-events-none absolute inset-0 flex items-center justify-center p-(--ui-message-scroller-padding) text-center [&>*]:pointer-events-auto',
 		/** The pill that holds the spinner of `loading`. */
 		indicator: 'rounded-full border-(length:--ui-border-width) border-solid border-ui-border bg-ui-surface p-1.5 text-ui-accent-text shadow-sm',
 	},

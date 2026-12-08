@@ -3,7 +3,7 @@
 	// While busy the action and the pages stay focusable, announced with aria-disabled, so the keyboard does
 	// not lose its place when the rows arrive. The pages are a plain list of buttons or links inside the
 	// <nav>: Tab goes through them, as through any list of links, with no roving focus of its own.
-	import { computed } from '@meekojs/meeko'
+	import { computed, effect, onMounted } from '@meekojs/meeko'
 
 	import type { UILinkTarget } from '../../types/navigation'
 	import type { UIPaginationProps } from './types'
@@ -59,6 +59,18 @@
 		return props.shown === undefined ? fillMessage(text.total, { total }) : fillMessage(text.count, { shown: format.format(props.shown), total })
 	})
 	const more = computed(() => !numbered.value && (props.hasMore ?? (props.shown !== undefined && props.total !== undefined && props.shown < props.total)))
+	const listed = computed(() => numbered.value && pages.value > 1)
+	// A navigation with nothing in it (no count, no action, no pages and no snippet) is not rendered at all.
+	const visible = computed(() => count.value !== '' || more.value || listed.value || Boolean(snippets.default))
+
+	// A `total` that shrinks leaves the model past the last page: the model takes the page that is shown.
+	onMounted(() =>
+		effect(() => {
+			if (!numbered.value || page.value === current.value) return
+			page.value = current.value
+			emit('change', current.value)
+		}),
+	)
 
 	const entries = computed((): Entry[] => {
 		const at = current.value
@@ -89,8 +101,25 @@
 		]
 	})
 
-	function choose(entry: Entry): void {
+	/** The control that takes the focus when the one pressed is about to be disabled: «next» and «last» at the end, «previous» and «first» at the start. */
+	function successor(entry: Entry): string | undefined {
+		if (entry.page === null) return undefined
+		if ((entry.key === 'next' || entry.key === 'last') && entry.page >= pages.value) return entry.key === 'next' ? 'previous' : String(entry.page)
+		if ((entry.key === 'previous' || entry.key === 'first') && entry.page <= 1) return entry.key === 'previous' ? 'next' : String(entry.page)
+		return undefined
+	}
+
+	/** A button that is disabled loses the focus: it goes to its neighbour before the change, while that one still exists. */
+	function keepFocus(entry: Entry, button: HTMLElement): void {
+		const key = successor(entry)
+		if (key === undefined) return
+		const buttons = [...(button.closest('ul')?.querySelectorAll<HTMLElement>('button') ?? [])]
+		buttons[entries.value.filter((item) => item.page !== null).findIndex((item) => item.key === key)]?.focus()
+	}
+
+	function choose(entry: Entry, event?: MouseEvent): void {
 		if (props.busy || entry.disabled || entry.page === null || entry.current) return
+		if (event?.currentTarget instanceof HTMLElement) keepFocus(entry, event.currentTarget)
 		page.value = entry.page
 		emit('change', entry.page)
 	}
@@ -119,6 +148,7 @@
 
 <template>
 	<nav
+		if:when="visible.value"
 		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
 		bind:aria-label="props.label ?? text.label"
 		bind:aria-busy="props.busy ? 'true' : undefined"
@@ -153,7 +183,7 @@
 			{action.value}
 		</button>
 		<ul
-			if:when="numbered.value && pages.value > 1"
+			if:when="listed.value"
 			bind:class="classes.list({ class: theme.ui.list })"
 		>
 			<li
@@ -191,7 +221,7 @@
 					bind:aria-label="entry.label"
 					bind:aria-current="entry.current ? 'page' : undefined"
 					bind:aria-disabled="props.busy && !entry.disabled ? 'true' : undefined"
-					on:click="() => choose(entry)"
+					on:click="(event) => choose(entry, event)"
 				>
 					<Icon
 						if:when="entry.icon"

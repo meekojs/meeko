@@ -8,7 +8,7 @@
 	import { uiMessages } from '../../utils/messages'
 	import { mountModalDialog } from '../../utils/modal-dialog'
 	import { customSurface } from '../Card/theme'
-	import { modalHeadingAlone, modalTheme } from './theme'
+	import { modalHeadingAlone, modalHeadingClosable, modalTheme } from './theme'
 
 	const props = defineProps<UIModalProps>()
 
@@ -38,13 +38,22 @@
 		}
 	}
 
+	let controller: ReturnType<typeof mountModalDialog> | undefined
+
+	/** What the user asks for (the button): `beforeDismiss` is asked first. */
+	function request(reason: ModalDismissReason) {
+		if (controller) void controller.request(reason)
+		else dismiss(reason)
+	}
+
 	onMounted(() => {
 		if (!dialog.value) return
-		const controller = mountModalDialog(dialog.value, open, props, dismiss)
+		controller = mountModalDialog(dialog.value, open, props, dismiss)
 		const unregister = registerExit?.(controller.close)
 		return () => {
 			unregister?.()
-			controller.dispose()
+			controller?.dispose()
+			controller = undefined
 		}
 	})
 </script>
@@ -58,7 +67,7 @@
 		bind:aria-labelledby="id + '-title'"
 		bind:aria-describedby="props.description ? id + '-description' : undefined"
 	>
-		<div bind:class="classes.value.heading({ class: [snippets.default ? undefined : modalHeadingAlone, theme.ui.heading] })">
+		<div bind:class="classes.value.heading({ class: [snippets.default ? undefined : modalHeadingAlone, props.closeButton === false ? undefined : modalHeadingClosable, theme.ui.heading] })">
 			<div>
 				<h2
 					bind:id="id + '-title'"
@@ -73,25 +82,6 @@
 					{props.description}
 				</p>
 			</div>
-			<button
-				if:when="props.closeButton !== false"
-				type="button"
-				bind:class="classes.value.close({ class: theme.ui.close })"
-				bind:aria-label="props.closeLabel ?? text.close"
-				on:click="() => dismiss('button')"
-			>
-				<svg
-					width="20"
-					height="20"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.75"
-					aria-hidden="true"
-				>
-					<path d="M6 6l12 12M6 18L18 6" />
-				</svg>
-			</button>
 		</div>
 		<div
 			if:when="snippets.default"
@@ -105,5 +95,24 @@
 		>
 			<render snippet="snippets.footer" />
 		</footer>
+		<button
+			if:when="props.closeButton !== false"
+			type="button"
+			bind:class="classes.value.close({ class: theme.ui.close })"
+			bind:aria-label="props.closeLabel ?? text.close"
+			on:click="() => request('button')"
+		>
+			<svg
+				width="20"
+				height="20"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="1.75"
+				aria-hidden="true"
+			>
+				<path d="M6 6l12 12M6 18L18 6" />
+			</svg>
+		</button>
 	</dialog>
 </template>

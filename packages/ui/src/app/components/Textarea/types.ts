@@ -2,13 +2,49 @@ import type { ElementAttributes } from '@meekojs/meeko'
 
 import type { UIFormField } from '../../types/forms'
 import type { UIThemeProps } from '../../types/theme'
+import type { UIInputColor, UIInputRadius, UIInputSize, UIInputVariant } from '../Input/theme'
 import type { textareaTheme } from './theme'
 
-/** Área de texto nativa con `model`. @example `<UITextarea name="comment" rows="4" />` */
+/**
+ * Área de texto nativa con `model`. Su aspecto es el de `UIInput` (receta `textareaTheme` de `@meekojs/ui/theme`):
+ * `variant`, `color`, `size` y `radius`, y sin ellas (ni `ui.defaults.textarea`) es el campo de siempre, `outline` y
+ * `neutral`, de tamaño `md` y radio `md`. El tamaño da el relleno y el texto de un campo de ese tamaño, no su alto: ése
+ * lo dan `rows` o `min-h-24`, y el usuario puede alargarla.
+ * @example `<UITextarea name="comment" rows="4" />`
+ * @example `<UITextarea name="comment" variant="soft" size="sm" radius="lg" />`
+ */
 export type UITextareaProps = Omit<ElementAttributes<'textarea'>, 'value' | 'class'> &
 	UIThemeProps<
 		typeof textareaTheme,
 		{
+			/**
+			 * Tratamiento visual: `outline` (el campo de siempre), `surface`, `soft` o `ghost` (sólo la línea inferior);
+			 * `"outline"` por defecto.
+			 *
+			 * @since 1.16.0
+			 */
+			variant?: UIInputVariant
+			/**
+			 * Color del fondo y del texto: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o
+			 * `auto`, el acento de la superficie en la que está el campo; `"neutral"` por defecto. El borde sigue siendo
+			 * el de los controles de su contexto.
+			 *
+			 * @since 1.16.0
+			 */
+			color?: UIInputColor
+			/**
+			 * Relleno y texto de un campo de ese tamaño, de `xs` a `xl`, sobre los tokens `--ui-control-*`, sin su alto;
+			 * `"md"` por defecto.
+			 *
+			 * @since 1.16.0
+			 */
+			size?: UIInputSize
+			/**
+			 * Radio del contorno, de `none` a `full`; `"md"` por defecto.
+			 *
+			 * @since 1.16.0
+			 */
+			radius?: UIInputRadius
 			/** Estado de validación. */
 			invalid?: boolean
 			/** Identificadores de ayuda. */

@@ -32,6 +32,13 @@ export type UIRadioGroupProps = Omit<ElementAttributes<'fieldset'>, 'class'> &
 			/** Selección obligatoria. */
 			required?: boolean
 			/**
+			 * Estado de validación: pone `aria-invalid` en los radios y pinta su borde de inválido (el del grupo
+			 * segmentado, su pista), como el campo de `field` cuando es inválido.
+			 *
+			 * @since 1.16.0
+			 */
+			invalid?: boolean
+			/**
 			 * El campo de `useForm` (`form.field('x')`): su señal sustituye al modelo, y da el `name` de los radios
 			 * (salvo con `name`), su `aria-invalid` y el `aria-describedby` del `<fieldset>`.
 			 *

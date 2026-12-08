@@ -18,5 +18,21 @@
 	"atributos": {
 		"es": "Los demás atributos, como `lang` o `dir`, llegan a la raíz.",
 		"en": "The other attributes, such as `lang` or `dir`, reach the root."
+	},
+	"variant": {
+		"es": "Tratamiento visual: `outline` (el campo de siempre), `surface`, `soft` o `ghost` (sólo la línea inferior); `\"outline\"` por defecto.",
+		"en": "Visual treatment: `outline` (the usual field), `surface`, `soft` or `ghost` (only the bottom line); `\"outline\"` by default."
+	},
+	"color": {
+		"es": "Color del fondo y del texto: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`, el acento de la superficie en la que está el campo; `\"neutral\"` por defecto. El borde sigue siendo el de los controles de su contexto.",
+		"en": "Background and text color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` or `auto`, the accent of the surface the field is on; `\"neutral\"` by default. The border is still that of the controls of its context."
+	},
+	"size": {
+		"es": "Relleno y texto de un campo de ese tamaño, de `xs` a `xl`, sobre los tokens `--ui-control-*`, sin su alto; `\"md\"` por defecto.",
+		"en": "Padding and text of a field of that size, from `xs` to `xl`, on the `--ui-control-*` tokens, without its height; `\"md\"` by default."
+	},
+	"radius": {
+		"es": "Radio del contorno, de `none` a `full`; `\"md\"` por defecto.",
+		"en": "Radius of the outline, from `none` to `full`; `\"md\"` by default."
 	}
 }

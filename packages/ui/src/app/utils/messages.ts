@@ -2,6 +2,7 @@ import type { ContextKey } from '@meekojs/meeko'
 
 import { createContext, inject } from '@meekojs/meeko'
 
+import type { SelectStatus } from '../components/Select/types'
 import type { UIMessageOverrides, UIMessages, UIMessagesConfig } from '../types/messages'
 
 /** The texts of a document, with the locale they were chosen for. */
@@ -19,7 +20,7 @@ const spanish: UIMessages = {
 	feedback: { close: 'Cerrar aviso', empty: 'No hay resultados.', loading: 'Cargando' },
 	modal: { close: 'Cerrar modal', confirm: 'Confirmar', cancel: 'Cancelar' },
 	table: { empty: 'No hay datos.' },
-	select: { empty: 'Sin resultados', clear: 'Quitar selección' },
+	select: { empty: 'Sin resultados', clear: 'Quitar selección', required: 'Elige una opción', loading: 'Cargando…', resultOne: '1 resultado', resultOther: '{count} resultados' },
 	themeToggle: {
 		labels: { light: 'Claro', dark: 'Oscuro', system: 'Sistema' },
 		unknown: 'Cambiar tema',
@@ -28,7 +29,7 @@ const spanish: UIMessages = {
 	},
 	page: { skip: 'Saltar al contenido' },
 	header: { label: 'Navegación principal', menu: 'Menú' },
-	footer: { label: 'Enlaces del pie' },
+	footer: { label: 'Enlaces del pie', legal: 'Enlaces legales' },
 	drawer: { close: 'Cerrar panel' },
 	navigationTree: { label: 'Navegación de la sección', featured: 'Destacado', empty: 'Sin resultados' },
 	navigationTabs: { label: 'Secciones' },
@@ -107,6 +108,7 @@ const spanish: UIMessages = {
 		summary: '{type} de {series}: {count} categorías, de {min} a {max}',
 		pieSummary: '{type} de {series}: {count} partes, total {total}',
 		empty: 'Gráfico sin datos',
+		noData: 'Sin datos',
 		data: 'Ver datos',
 		category: 'Categoría',
 		share: 'Porcentaje',
@@ -209,7 +211,7 @@ const english: UIMessages = {
 	feedback: { close: 'Dismiss notification', empty: 'No results.', loading: 'Loading' },
 	modal: { close: 'Close modal', confirm: 'Confirm', cancel: 'Cancel' },
 	table: { empty: 'No data.' },
-	select: { empty: 'No results', clear: 'Clear selection' },
+	select: { empty: 'No results', clear: 'Clear selection', required: 'Choose an option', loading: 'Loading…', resultOne: '1 result', resultOther: '{count} results' },
 	themeToggle: {
 		labels: { light: 'Light', dark: 'Dark', system: 'System' },
 		unknown: 'Change theme',
@@ -218,7 +220,7 @@ const english: UIMessages = {
 	},
 	page: { skip: 'Skip to content' },
 	header: { label: 'Main navigation', menu: 'Menu' },
-	footer: { label: 'Footer links' },
+	footer: { label: 'Footer links', legal: 'Legal links' },
 	drawer: { close: 'Close panel' },
 	navigationTree: { label: 'Section navigation', featured: 'Featured', empty: 'No results' },
 	navigationTabs: { label: 'Sections' },
@@ -297,6 +299,7 @@ const english: UIMessages = {
 		summary: '{type} of {series}: {count} categories, from {min} to {max}',
 		pieSummary: '{type} of {series}: {count} parts, total {total}',
 		empty: 'Chart without data',
+		noData: 'No data',
 		data: 'Show data',
 		category: 'Category',
 		share: 'Share',
@@ -520,6 +523,14 @@ export function uiMessagesFor(): (locale: string) => { readonly messages: Locali
 /** Fills the `{name}` placeholders of a text. */
 export function fillMessage(template: string, values: Readonly<Record<string, string>>): string {
 	return template.replace(/\{(\w+)\}/g, (match, name: string) => values[name] ?? match)
+}
+
+/** What a searched <UISelect> or <UICombobox> announces: loading, nothing found or the count (singular or plural). */
+export function selectStatusText(text: UIMessages['select'], status: SelectStatus): string {
+	if (status.state === 'off') return ''
+	if (status.state === 'loading') return text.loading
+	if (status.state === 'empty') return text.empty
+	return status.count === 1 ? text.resultOne : fillMessage(text.resultOther, { count: String(status.count) })
 }
 
 /** `{current}` and `{next}` of the `cycle` text of `<UIThemeToggle>`. */

@@ -80,21 +80,19 @@ test('forms hydrate, preserve native submission, keyboard and model updates; fee
 	await closing.waitFor({ state: 'detached' })
 	assert.deepEqual(await page.evaluate(() => globalThis.viewTransitionTypes), [['ui-toast-close']])
 	// With a modal open the host goes back to the top of the top layer, or the toast would stay behind it.
-	await page.evaluate((host) => {
+	await page.evaluate(() => {
 		const dialog = globalThis.document.createElement('dialog')
 		dialog.id = 'modal'
 		globalThis.document.body.append(dialog)
 		dialog.showModal()
-		globalThis.hostToggles = 0
-		globalThis.document.querySelector(host).addEventListener('beforetoggle', () => globalThis.hostToggles++)
 		globalThis.document.querySelector('#notify').click()
-	}, host)
-	await page.waitForFunction(() => globalThis.hostToggles === 2)
-	assert.equal(await page.locator(host).evaluate((element) => element.matches(':popover-open')), true)
-	await page.evaluate(() => {
-		globalThis.document.querySelector('#modal').remove()
-		globalThis.document.querySelector('#clear').click()
 	})
+	await page.locator(toasts).first().waitFor()
+	assert.equal(await page.locator(host).evaluate((element) => element.matches(':popover-open') && element.closest('dialog')?.id === 'modal'), true, 'the host lives in the modal, shown above it')
+	// A modal that leaves the page without closing does not take the host with it.
+	await page.evaluate(() => globalThis.document.querySelector('#modal').remove())
+	await page.waitForFunction((selector) => globalThis.document.querySelector(selector)?.matches(':popover-open') === true, host)
+	await page.evaluate(() => globalThis.document.querySelector('#clear').click())
 	await page.locator(toasts).first().waitFor({ state: 'detached' })
 	assert.equal(await page.getByRole('rowheader', { name: 'Ana' }).count(), 1)
 	await page.emulateMedia({ reducedMotion: 'reduce' })

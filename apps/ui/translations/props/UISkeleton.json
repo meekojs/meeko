@@ -1,7 +1,7 @@
 {
 	"lines": {
-		"es": "Número de líneas; tres por defecto.",
-		"en": "Number of lines; three by default."
+		"es": "Número de líneas con `shape=\"text\"`; tres por defecto.",
+		"en": "Number of lines with `shape=\"text\"`; three by default."
 	},
 	"widths": {
 		"es": "Anchos de la escala UI por línea, sin CSS arbitrario.",
@@ -18,5 +18,13 @@
 	"ui": {
 		"es": "Clases adicionales de cada slot: `base`, `line`.",
 		"en": "Additional classes of each slot: `base`, `line`."
+	},
+	"shape": {
+		"es": "Forma: `text` (por defecto) dibuja `lines` líneas; `circle` y `rect` dibujan un único bloque (de los tokens `--ui-skeleton-circle-size` y `--ui-skeleton-rect-height`; cámbialo con `ui.line`) e ignoran `lines` y `widths`.",
+		"en": "Shape: `text` (default) draws `lines` lines; `circle` and `rect` draw a single block (from the `--ui-skeleton-circle-size` and `--ui-skeleton-rect-height` tokens; change it with `ui.line`) and ignore `lines` and `widths`."
+	},
+	"decorative": {
+		"es": "Lo oculta a los lectores de pantalla (`aria-hidden`, sin `role` ni nombre), dentro de un contenedor que ya anuncia la carga.",
+		"en": "Hides it from screen readers (`aria-hidden`, with no `role` nor name), inside a container that already announces the loading."
 	}
 }

@@ -62,6 +62,11 @@ const page = `<script lang="ts">
 		<button id="external-a" type="button">Externo A</button>
 		<button id="external-b" type="button">Externo B</button>
 		<UIPopover mode="hint" bind:triggerId="external.value" class="tip-external" bind:delay="${openDelay}">Externo</UIPopover>
+		<div id="holder-a"><div id="inner-a"><button id="deep-a" type="button">Profundo A</button></div></div>
+		<UIPopover mode="hint" triggerId="deep-a" class="tip-deep-a" bind:delay="${openDelay}">Profundo A</UIPopover>
+		<div id="holder-b"><div id="inner-b"><button id="deep-b" type="button">Profundo B</button></div></div>
+		<div id="holder-c"></div>
+		<UIPopover mode="hint" triggerId="deep-b" class="tip-deep-b" bind:delay="${openDelay}">Profundo B</UIPopover>
 		<UITooltip text="Se va" class="tip-gone" bind:delay="${openDelay}"><snippet name="anchor" params="trigger"><button if:when="shown.value" type="button" bind="trigger">Se va</button></snippet></UITooltip>
 		<UITooltip text="Cambia" class="tip-swap" bind:delay="${openDelay}" bind:closeDelay="${closeDelay}"><snippet name="anchor" params="trigger"><button if:when="firstTrigger.value" type="button" bind="trigger">Uno</button><button if:when="!firstTrigger.value" type="button" bind="trigger">Dos</button></snippet></UITooltip>
 		<button id="swap" type="button" on:click="() => (firstTrigger.value = !firstTrigger.value)">Sustituir</button>
@@ -371,6 +376,22 @@ async function sameBehavior(tab, errors) {
 	const gone = tab.locator('.tip-gone')
 	await until(gone, true, () => hover(tab, tab.getByRole('button', { name: 'Se va', exact: true })))
 	await until(gone, false, () => tab.locator('#remove').evaluate((button) => button.click()))
+	await away(tab)
+	await sleep(closeDelay + 40)
+
+	// An ancestor of the trigger that leaves, however far, takes the tooltip with it.
+	const deepA = tab.locator('.tip-deep-a')
+	await until(deepA, true, () => hover(tab, tab.locator('#deep-a')))
+	await until(deepA, false, () => tab.evaluate(() => globalThis.document.querySelector('#holder-a').remove()))
+	await away(tab)
+	// One that is moved first (the trigger stays in the document, under other ancestors) and leaves afterwards: the
+	// watch follows the trigger to its new place.
+	const deepB = tab.locator('.tip-deep-b')
+	await until(deepB, true, () => hover(tab, tab.locator('#deep-b')))
+	await tab.evaluate(() => globalThis.document.querySelector('#holder-c').append(globalThis.document.querySelector('#inner-b')))
+	await sleep(100)
+	assert.equal(await deepB.evaluate((element) => element.matches(':popover-open')), true, 'a move keeps it open')
+	await until(deepB, false, () => tab.evaluate(() => globalThis.document.querySelector('#holder-c').remove()))
 	await away(tab)
 	await sleep(closeDelay + 40)
 

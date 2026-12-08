@@ -36,8 +36,8 @@
 		"en": "Keyboard shortcut that folds and unfolds it (on a narrow screen, it opens and closes the panel): `true` is `Ctrl`/`Cmd` + `B`, and a letter is `Ctrl`/`Cmd` + that letter. It does nothing inside a `contenteditable` element, which uses those keys."
 	},
 	"collapsible": {
-		"es": "Cómo se pliega: `\"icon\"` (por defecto), `\"offcanvas\"` o `\"none\"`.",
-		"en": "How it folds: `\"icon\"` (default), `\"offcanvas\"` or `\"none\"`."
+		"es": "Cómo se pliega: `\"icon\"` (por defecto), `\"offcanvas\"` o `\"none\"`. Con `\"offcanvas\"` el botón que la pliega está dentro del panel, y plegada ya no hay con qué desplegarla: la aplicación debe dar `shortcut` o un control propio que escriba el modelo `collapsed` (en desarrollo, la consola avisa si falta `shortcut`).",
+		"en": "How it folds: `\"icon\"` (default), `\"offcanvas\"` or `\"none\"`. With `\"offcanvas\"` the button that folds it is inside the panel, and once folded there is nothing left to unfold it with: the application must give `shortcut` or its own control that writes the `collapsed` model (in development, the console warns if `shortcut` is missing)."
 	},
 	"persist": {
 		"es": "Guarda el estado plegado en una cookie al cambiarlo, con el nombre que se pase o, con `true`, `ui-sidebar`; su valor es `collapsed` o `expanded`. Para que el servidor pinte la barra bien, léela en la petición y pásala al modelo `collapsed`. Si no, la barra la lee al montarse, y se ve un cambio.",

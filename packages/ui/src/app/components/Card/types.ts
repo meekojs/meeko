@@ -25,6 +25,15 @@ export type UICardProps = Omit<ElementAttributes<'section'>, 'class' | 'title'> 
 			{
 				/** Título de la sección. */
 				title?: string
+				/**
+				 * Nivel del encabezado del título, de `2` a `6`; `2` por defecto. Elige el que sigue al de la sección donde
+				 * está la card: una card dentro de un `<h2>` lleva `3`. La card sigue nombrada por su título con
+				 * `aria-labelledby`.
+				 *
+				 * @since 1.16.0
+				 * @example `<UICard title="Resumen" bind:headingLevel="3">Contenido</UICard>`
+				 */
+				headingLevel?: 2 | 3 | 4 | 5 | 6
 				/** `id` del título, que también recibe `tabindex="-1"`: sirve para llevarle el foco desde código. */
 				headingId?: string
 				/** Descripción de la sección. */

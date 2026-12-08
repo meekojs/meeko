@@ -52,6 +52,16 @@ export type UICarouselProps<Item = unknown> = Omit<ElementAttributes<'div'>, 'cl
 			{
 				/** Los elementos del carrusel, uno por diapositiva, que pinta el snippet `item`. Sin ellos, los hijos son las diapositivas. */
 				items?: readonly Item[]
+				/**
+				 * Qué hace de clave de cada diapositiva: el nombre de una propiedad del elemento (`"id"`) o una función que la
+				 * devuelve. Con una clave, reordenar o quitar elementos mueve las diapositivas con su contenido (un campo escrito,
+				 * un vídeo en marcha); sin ella, la clave es la posición y las diapositivas se reciclan por sitio. Un elemento sin
+				 * esa propiedad usa su posición. Las claves deben ser únicas.
+				 *
+				 * @since 1.16.0
+				 * @example `<UICarousel bind:items="products" by="id" label="Productos">…</UICarousel>`
+				 */
+				by?: string | ((item: Item, index: number) => string | number)
 				/** Nombre accesible de la región (`aria-label`); por defecto, el mensaje `carousel.label`. */
 				label?: string
 				/** `aria-labelledby` de la región, si un título visible ya la nombra; sustituye a `label`. */

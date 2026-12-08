@@ -20,13 +20,17 @@
 	import { fillMessage, uiMessages } from '../../utils/messages'
 	import { clampPage, paginationCount } from '../../utils/pagination'
 	import { buttonTheme } from '../Button/theme'
-	import { checkboxTheme } from '../Checkbox/theme'
+	import * as Checkbox from '../Checkbox/Index.meeko'
 	import * as Input from '../Input/Index.meeko'
 	import * as Icon from '../internal/Icon.meeko'
 	import * as Pagination from '../Pagination/Index.meeko'
 	import * as Popover from '../Popover/Index.meeko'
+	import * as Skeleton from '../Skeleton/Index.meeko'
 	import * as Table from '../Table/Index.meeko'
 	import { dataTableTheme } from './theme'
+
+	/** The skeleton rows that stand for the data while there is none yet and it is loading. */
+	const SKELETON_ROWS = 5
 
 	/** A row inside the component: what T is for the user, a record for TypeScript. */
 	type Row = Record<string, unknown>
@@ -55,6 +59,7 @@
 			actions?: [row: T, index: number]
 			toolbar?: []
 			empty?: []
+			loading?: []
 			caption?: []
 		}
 	>()
@@ -66,7 +71,6 @@
 	const text = messages.dataTable
 	const format = new Intl.NumberFormat(messages.locale)
 	const classes = dataTableTheme()
-	const checkbox = checkboxTheme()
 
 	// The types of the user, seen as the component sees them.
 	const typed = (row: Row): T => row as unknown as T
@@ -87,10 +91,10 @@
 	const tableColumns = computed(() => visibleColumns.value.map((column) => ({ key: column.key, label: column.header, numeric: column.numeric, rowHeader: column.rowHeader, nowrap: column.nowrap, minWidth: column.minWidth }) as TableColumn<Row>))
 	const hideableColumns = computed(() => columns.value.filter((column) => column.hideable === true))
 	const sortable = (column: TableColumn<Row>): boolean => original(column).sortable === true
-	/** The sort of the table, if its column exists: a `sort` of a key that is not a column does nothing. */
+	/** The sort of the table, if its column is visible: a `sort` of a key that is not a column, or of a hidden one, does nothing. */
 	const activeSort = computed(() => {
 		const current = sort.value
-		return current && columns.value.some((column) => column.key === current.key) ? current : null
+		return current && visibleColumns.value.some((column) => column.key === current.key) ? current : null
 	})
 	const columnSort = (column: TableColumn<Row>): 'ascending' | 'descending' | 'none' | undefined => ariaSortOf(sortable(column), activeSort.value, column.key)
 	const sortState = (column: TableColumn<Row>): string | undefined => {
@@ -113,25 +117,29 @@
 		if (!visible && lastVisible(column)) return
 		const others = hidden.value.filter((key) => key !== column.key)
 		hidden.value = visible ? others : [...others, column.key]
+		// A hidden column leaves no sort behind: nothing on screen would say why the rows are in that order.
+		if (!visible && sort.value?.key === column.key) {
+			sort.value = null
+			page.value = 1
+		}
 	}
 
 	// Rows ---------------------------------------------------------------------------------------------------------
 	const keyOf = (row: Row): DataTableRowId => (typeof props.rowKey === 'function' ? props.rowKey(typed(row)) : (row[props.rowKey as string] as DataTableRowId))
 
-	/** What is left after the filter and the sort: with `manual`, what the server sent. */
-	const processed = computed((): readonly Row[] => {
-		if (props.manual) return source.value
-		const found = filterRows(source.value, visibleColumns.value, filter.value)
+	/** The rows in the order of the sort; it does not depend on the filter, so typing in it does not sort again. With `manual`, what the server sent. */
+	const sorted = computed((): readonly Row[] => {
 		const current = activeSort.value
-		return current
-			? sortRows(
-					found,
-					columns.value.find((column) => column.key === current.key),
-					current.direction,
-					messages.locale,
-				)
-			: found
+		if (props.manual || !current) return source.value
+		return sortRows(
+			source.value,
+			columns.value.find((column) => column.key === current.key),
+			current.direction,
+			messages.locale,
+		)
 	})
+	/** What is left after the sort and the filter: with `manual`, what the server sent. */
+	const processed = computed((): readonly Row[] => (props.manual ? source.value : filterRows(sorted.value, visibleColumns.value, filter.value)))
 	const total = computed(() => (props.manual ? (props.total ?? source.value.length) : processed.value.length))
 	const size = computed(() => (props.paginate === false ? 0 : (props.pageSize ?? 10)))
 	const pageCount = computed(() => paginationCount(undefined, total.value, size.value))
@@ -145,30 +153,26 @@
 	const allChosen = computed(() => pageKeys.value.length > 0 && chosenOnPage.value === pageKeys.value.length)
 	const someChosen = computed(() => chosenOnPage.value > 0 && !allChosen.value)
 	const isSelected = (row: Row): boolean => chosen.value.has(keyOf(row))
-	const selection = computed(() => fillMessage(text.selected, { selected: format.format(selected.value.length), total: format.format(total.value) }))
+	/** The rows the selection counts against: all of them, not the ones the filter leaves; with `manual`, the total of the server. */
+	const selectionTotal = computed(() => (props.manual ? total.value : source.value.length))
+	const selection = computed(() => fillMessage(text.selected, { selected: format.format(selected.value.length), total: format.format(selectionTotal.value) }))
 
 	/** The first visible column of a row, as text: the name that its checkbox gives the row. */
 	const nameOf = (row: Row): string => props.rowLabel?.(typed(row)) ?? (visibleColumns.value[0] ? dataTableText(row, visibleColumns.value[0]) : String(keyOf(row)))
 	const rowName = (row: Row): string => fillMessage(text.selectRow, { row: nameOf(row) })
 
+	// The checkbox of the header is a <UICheckbox>, indeterminate while some of the rows of the page are chosen: it shows a set
+	// of the table that no single control owns, so it gets its state as a prop and says what the user chose with
+	// `update:modelValue`. Those of the rows are <input>s of their own: a <UICheckbox> writes its label as text (hidden, but in
+	// the cell), and the cell of a row would read «Seleccionar Ana» to whoever copies the table, finds in the page or reads
+	// `textContent`; here the name is an `aria-label` and the cell has no text.
 	function toggleRow(row: Row, event: Event): void {
 		selected.value = toggleKeys(selected.value, [keyOf(row)], (event.target as HTMLInputElement).checked)
 	}
 
-	function toggleAll(event: Event): void {
-		selected.value = toggleKeys(selected.value, pageKeys.value, (event.target as HTMLInputElement).checked)
+	function toggleAll(chosen: boolean): void {
+		selected.value = toggleKeys(selected.value, pageKeys.value, chosen)
 	}
-
-	// The checkbox of the header is indeterminate while some of the rows of the page are chosen: only a property says it. It
-	// lives in a snippet of the table, which cannot hold a `ref:`, so it is found from the root.
-	const root = useElementRef('root')
-
-	onMounted(() =>
-		effect(() => {
-			const box = root.value?.querySelector<HTMLInputElement>('input[data-select-all]')
-			if (box) box.indeterminate = someChosen.value
-		}),
-	)
 
 	// Filter -------------------------------------------------------------------------------------------------------
 	// The field writes `draft` at each key; the model follows it after `filterDelay`, and goes back to page 1.
@@ -210,14 +214,17 @@
 	const columnsName = computed(() => props.columnsLabel ?? text.columns)
 	const hasToolbar = computed(() => props.filterable === true || hideableColumns.value.length > 0 || Boolean(snippets.toolbar))
 	const emptyText = computed(() => props.emptyText ?? (filter.value.trim() !== '' && !props.manual ? text.noResults : undefined))
+	/** Loading with nothing to show yet: skeleton rows stand for the data, and the empty text would be false. */
+	const waiting = computed(() => props.loading === true && shown.value.length === 0)
+	const loadingText = messages.feedback.loading
 	const columnsButton = (): string => buttonTheme({ variant: 'outline', color: 'neutral', size: 'md' })
 </script>
 
 <template>
 	<div
-		ref:root
 		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
 		bind:aria-busy="props.loading ? 'true' : undefined"
+		bind:data-loading="props.loading ? '' : undefined"
 	>
 		<div
 			if:when="hasToolbar.value"
@@ -266,21 +273,16 @@
 					</snippet>
 					<fieldset bind:class="classes.columns({ class: theme.ui.columns })">
 						<legend class="sr-only">{columnsName.value}</legend>
-						<label
+						<Checkbox
 							each:of="hideableColumns.value"
 							each:as="column"
 							each:key="column.key"
+							bind:label="column.header"
 							bind:class="classes.column({ class: theme.ui.column })"
-						>
-							<input
-								type="checkbox"
-								bind:class="checkbox.input()"
-								bind:checked="isVisible(column)"
-								bind:disabled="lastVisible(column)"
-								on:change="(event) => toggleColumn(column, (event.target as HTMLInputElement).checked)"
-							/>
-							<span>{column.header}</span>
-						</label>
+							bind:modelValue="isVisible(column)"
+							bind:disabled="lastVisible(column)"
+							on:update:modelValue="(visible) => toggleColumn(column, visible)"
+						/>
 					</fieldset>
 				</Popover>
 			</div>
@@ -290,6 +292,7 @@
 			bind:columns="tableColumns.value"
 			bind:rowKey="tableKey.value"
 			bind:caption="props.caption"
+			bind:label="props.label"
 			bind:hideCaption="props.hideCaption"
 			bind:density="props.density"
 			bind:layout="props.layout"
@@ -348,17 +351,18 @@
 				if:when="props.selectable"
 				name="headerStart"
 			>
-				<label bind:class="classes.selectLabel({ class: theme.ui.selectLabel })">
-					<input
-						type="checkbox"
-						data-select-all
-						bind:class="classes.select({ class: theme.ui.select })"
-						bind:aria-label="text.selectAll"
-						bind:checked="allChosen.value"
-						bind:disabled="pageKeys.value.length === 0"
-						on:change="toggleAll"
-					/>
-				</label>
+				<Checkbox
+					data-select-all
+					hideLabel
+					bind:label="text.selectAll"
+					bind:aria-label="text.selectAll"
+					bind:class="classes.selectLabel({ class: theme.ui.selectLabel })"
+					bind:ui="{ input: classes.select({ class: theme.ui.select }) }"
+					bind:modelValue="allChosen.value"
+					bind:indeterminate="someChosen.value"
+					bind:disabled="pageKeys.value.length === 0"
+					on:update:modelValue="toggleAll"
+				/>
 			</snippet>
 			<snippet
 				if:when="props.selectable"
@@ -391,11 +395,28 @@
 					args="typed(row), index"
 				/>
 			</snippet>
-			<snippet
-				if:when="snippets.empty"
-				name="empty"
-			>
-				<render snippet="snippets.empty" />
+			<snippet name="empty">
+				<div
+					if:when="waiting.value"
+					role="status"
+				>
+					<span class="sr-only">{loadingText}</span>
+					<render
+						if:when="snippets.loading"
+						snippet="snippets.loading"
+					/>
+					<div
+						if:when="!snippets.loading"
+						aria-hidden="true"
+					>
+						<Skeleton bind:lines="SKELETON_ROWS" />
+					</div>
+				</div>
+				<render
+					if:when="!waiting.value && snippets.empty"
+					snippet="snippets.empty"
+				/>
+				<span if:when="!waiting.value && !snippets.empty">{emptyText.value ?? messages.table.empty}</span>
 			</snippet>
 			<snippet
 				if:when="snippets.caption"

@@ -134,6 +134,8 @@ test('useModal().confirm() resolves true only when accepted, false on Cancel, Es
 	await closed()
 	await open('#confirm-danger', '¿Eliminar el proyecto?')
 	assert.equal(await page.evaluate(() => globalThis.document.activeElement?.textContent?.trim()), 'Cancelar')
+	// The pointer is still where it clicked «Publicar», which is where «Eliminar» is now: off the button, it shows its resting color.
+	await page.mouse.move(0, 0)
 	const [danger, solid] = await dialog()
 		.getByRole('button', { name: 'Eliminar', exact: true })
 		.evaluate((button) => {

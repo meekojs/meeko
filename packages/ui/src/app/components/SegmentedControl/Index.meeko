@@ -2,22 +2,24 @@
 	// <UISegmentedControl>: the native radios of <UIRadioGroup layout="segmented">, with a name that can be
 	// hidden, a size and a track that scrolls instead of wrapping. The browser does everything else: the
 	// arrows, the form and `required`. Its look is `segmentedControlTheme` in ./theme.ts.
-	import { computed, useId } from '@meekojs/meeko'
+	import { useId } from '@meekojs/meeko'
 
 	import type { UISegmentedControlProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
+	import { useFormControl } from '../../utils/form-control'
 	import { segmentedControlTheme } from './theme'
 
-	const { legend, hideLegend, ariaLabel, options, name, required, field, size, class: ownClass, ui: ownUi, ...rest } = defineProps<UISegmentedControlProps>()
+	const { legend, hideLegend, ariaLabel, options, name, required, invalid, describedBy, field, size, class: ownClass, ui: ownUi, ...rest } = defineProps<UISegmentedControlProps>()
 
 	const theme = uiTheme('segmentedControl', () => ({ class: ownClass, ui: ownUi }))
 
 	const model = defineModel<string>({ default: '' })
 
 	// With `field` (useForm's form.field('x')), its signal replaces the model, its name is the radios' unless `name`
-	// is given, and its invalid and describedBy go to the radios and the <fieldset>.
-	const value = computed(() => field?.value ?? model)
+	// is given, and its invalid and describedBy go to the radios and the <fieldset>; `invalid` and `describedBy` say the
+	// same without a field. The `id` of the control is the <fieldset>'s: it comes through `rest`, not from the field.
+	const control = useFormControl(model, () => ({ field, invalid, describedBy }), rest)
 
 	const id = useId()
 
@@ -28,7 +30,7 @@
 	<fieldset
 		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
 		bind:aria-label="legend === undefined ? ariaLabel : undefined"
-		bind:aria-describedby="rest['aria-describedby'] ?? field?.describedBy.value"
+		bind:aria-describedby="control.describedBy.value"
 		bind="rest"
 	>
 		<legend
@@ -45,9 +47,9 @@
 			>
 				<input
 					type="radio"
-					model="value.value"
-					bind:name="name ?? field?.name ?? id"
-					bind:aria-invalid="field?.invalid.value ? 'true' : undefined"
+					model="control.value.value"
+					bind:name="name ?? control.name.value ?? id"
+					bind:aria-invalid="control.ariaInvalid.value"
 					bind:form="rest.form"
 					bind:value="option.value"
 					bind:disabled="option.disabled"

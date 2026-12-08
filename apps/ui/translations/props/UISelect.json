@@ -106,5 +106,21 @@
 	"surface": {
 		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`) en lugar de la superficie elevada de la caja de la lista, el contenido del `<UIPopover>`. Va en `--ui-surface-source`.",
 		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`) instead of the raised surface of the list box, the content of the `<UIPopover>`. It goes in `--ui-surface-source`."
+	},
+	"variant": {
+		"es": "Tratamiento visual del disparador, el de `<UIInput>`: `outline` (el campo de siempre), `surface`, `soft` o `ghost`; `\"outline\"` por defecto, o `ui.defaults.select` (`ui.defaults.combobox`).",
+		"en": "Visual treatment of the trigger, the one of `<UIInput>`: `outline` (the usual field), `surface`, `soft` or `ghost`; `\"outline\"` by default, or `ui.defaults.select` (`ui.defaults.combobox`)."
+	},
+	"color": {
+		"es": "Color del fondo y del texto del disparador, el de `<UIInput>`; `\"neutral\"` por defecto. El borde sigue siendo el de los controles de su contexto.",
+		"en": "Color of the trigger's background and text, the one of `<UIInput>`; `\"neutral\"` by default. The border is still that of the controls of its context."
+	},
+	"size": {
+		"es": "Alto y relleno del disparador, de `xs` a `xl`, sobre los tokens `--ui-control-*` y con el mismo alto y texto que un `<UIInput>` de ese tamaño; el botón de `clearable` y la flecha lo siguen. `\"md\"` por defecto.",
+		"en": "Height and padding of the trigger, from `xs` to `xl`, on the `--ui-control-*` tokens and with the same height and text as a `<UIInput>` of that size; the `clearable` button and the arrow follow it. `\"md\"` by default."
+	},
+	"radius": {
+		"es": "Radio del contorno del disparador, de `none` a `full`; `\"md\"` por defecto.",
+		"en": "Radius of the trigger's outline, from `none` to `full`; `\"md\"` by default."
 	}
 }

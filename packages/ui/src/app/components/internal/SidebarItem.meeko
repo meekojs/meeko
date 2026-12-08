@@ -9,6 +9,7 @@
 	import type { PopoverTrigger } from '../Popover/types'
 	import type { UISidebarItem } from '../Sidebar/types'
 
+	import { uiMessages } from '../../utils/messages'
 	import { isCurrentLink, linkTarget } from '../../utils/navigation'
 	import { sidebarTheme } from '../Sidebar/theme'
 	import * as Icon from './Icon.meeko'
@@ -25,6 +26,8 @@
 
 	// The rail is the collapsed state of the recipe: its compound variants hide the text and the badge.
 	const classes = (): ReturnType<typeof sidebarTheme> => sidebarTheme({ collapsed: props.rail === true })
+
+	const notice = ' ' + uiMessages().textLink.external
 
 	const linked = (): boolean => target.value.to !== undefined || target.value.href !== undefined
 	/** The item as a destination: the part of the union that a link has. */
@@ -95,5 +98,10 @@
 				>{props.item.badge}</span
 			>
 		</template>
+		<span
+			if:when="linked() && target.value.target === '_blank'"
+			class="sr-only"
+			>{notice}</span
+		>
 	</component>
 </template>

@@ -4,6 +4,7 @@
 	import type { UIDiffLineKind, UIDiffProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
+	import { diffLineKinds } from '../../utils/diff'
 	import { uiMessages } from '../../utils/messages'
 	import { diffLine, diffTheme } from './theme'
 
@@ -15,17 +16,14 @@
 	const classes = diffTheme()
 
 	/** The lines of a unified diff, each with its kind for the colors and the screen reader. */
-	const kindOf = (line: string): UIDiffLineKind => (line.startsWith('@@') ? 'hunk' : line.startsWith('+++') || line.startsWith('---') ? 'file' : line.startsWith('+') ? 'add' : line.startsWith('-') ? 'remove' : 'context')
-
-	const lines = computed(() =>
-		props.diff
-			.replace(/\n$/, '')
-			.split('\n')
-			.map((line, index) => {
-				const kind = kindOf(line)
-				return { index, text: line, kind, class: classes.line({ class: [diffLine[kind], theme.ui.line] }) }
-			}),
-	)
+	const lines = computed(() => {
+		const texts = props.diff.replace(/\n$/, '').split('\n')
+		const kinds = diffLineKinds(texts)
+		return texts.map((line, index) => {
+			const kind = kinds[index] as UIDiffLineKind
+			return { index, text: line, kind, class: classes.line({ class: [diffLine[kind], theme.ui.line] }) }
+		})
+	})
 
 	const defaults: Readonly<Partial<Record<UIDiffLineKind, string>>> = { add: text.added, remove: text.removed }
 	const labelOf = (kind: UIDiffLineKind): string => props.lineLabels?.[kind] ?? defaults[kind] ?? ''

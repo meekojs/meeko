@@ -23,7 +23,7 @@ const sent = signal(0)
 </main>
 </template>`
 
-test('reveal toggles the type and aria-pressed without submitting, and a broken avatar falls back to its initials', { timeout: 180_000 }, async (context) => {
+test('reveal toggles the type and the label, with no aria-pressed, without submitting, and a broken avatar falls back to its initials', { timeout: 180_000 }, async (context) => {
 	const { origin } = await startForms(context, { port: 4731, page })
 	const browser = await launchBrowser()
 	context.after(() => browser.close())
@@ -36,12 +36,12 @@ test('reveal toggles the type and aria-pressed without submitting, and a broken 
 	const toggle = tab.getByRole('button', { name: 'Mostrar contraseña' })
 	await toggle.waitFor({ state: 'visible' })
 	assert.equal(await field.getAttribute('type'), 'password')
-	assert.equal(await toggle.getAttribute('aria-pressed'), 'false')
+	assert.equal(await toggle.getAttribute('aria-pressed'), null)
 	await field.fill('s3creto')
 	await toggle.click()
 	const hide = tab.getByRole('button', { name: 'Ocultar contraseña' })
 	assert.equal(await field.getAttribute('type'), 'text')
-	assert.equal(await hide.getAttribute('aria-pressed'), 'true')
+	assert.equal(await hide.getAttribute('aria-pressed'), null)
 	assert.equal(await field.inputValue(), 's3creto', 'the value survives the change of type')
 	assert.equal(await tab.locator('#secret-value').textContent(), 's3creto')
 	// El botón no envía el formulario y conserva el foco; el teclado lo vuelve a pulsar.
@@ -49,7 +49,7 @@ test('reveal toggles the type and aria-pressed without submitting, and a broken 
 	assert.equal(await hide.evaluate((element) => element === globalThis.document.activeElement), true)
 	await tab.keyboard.press('Enter')
 	assert.equal(await field.getAttribute('type'), 'password')
-	assert.equal(await toggle.getAttribute('aria-pressed'), 'false')
+	assert.equal(await toggle.getAttribute('aria-pressed'), null)
 	assert.equal(await tab.locator('#sent').textContent(), '0')
 	// La imagen rota: las iniciales, con el nombre en la caja.
 	const broken = tab.getByRole('img', { name: 'Ana Pérez' })

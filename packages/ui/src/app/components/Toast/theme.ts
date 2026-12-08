@@ -10,6 +10,13 @@ import { defineTheme } from '../../utils/theme'
 import { messageSurfaces } from '../Alert/theme'
 
 /**
+ * The corner of the screen where the toasts are: the space token from the edges, or the safe area of the device where it takes more
+ * (the notch, the rounded corners and the home indicator of a page with `viewport-fit=cover`). The inset on the right
+ * is the one of the left in RTL, where the end of the line is the left.
+ */
+const toastCorner = 'end-[max(var(--ui-space-4),env(safe-area-inset-right))] bottom-[max(var(--ui-space-4),env(safe-area-inset-bottom))] rtl:end-[max(var(--ui-space-4),env(safe-area-inset-left))]'
+
+/**
  * Receta de `UIToast`: los `variant` y `color` de `UIAlert`, con los slots `base`, `content`, `message`, `actions` y
  * `dismiss`. Sin ellas es `soft` y `neutral`: la superficie elevada, con su sombra. Con fondo es una superficie, como `UIAlert`.
  *
@@ -24,7 +31,8 @@ export const toastTheme = defineTheme({
 	slots: {
 		base: [
 			...messageBox,
-			'inset-auto end-4 bottom-4 m-0 [box-shadow:var(--ui-shadow-md)]',
+			'inset-auto m-0 [box-shadow:var(--ui-shadow-md)]',
+			toastCorner,
 			'transition-[opacity,translate] duration-(--ui-duration-slow) ease-out',
 			'motion-reduce:transition-none motion-reduce:duration-0',
 			// A manual popover: closed, it is not painted, whatever `display` the box has.
@@ -57,8 +65,9 @@ export const toastPlacement = {
 
 /** The host of the toasts in <UIApp>: a manual popover in the corner that stacks them and scrolls. */
 export const toastHost = [
-	'fixed inset-auto end-4 bottom-4 m-0 grid gap-2 p-0',
-	'w-[min(var(--ui-toast-width),calc(100%-var(--ui-space-8)))] max-h-[calc(100%-var(--ui-space-8))] overflow-auto',
+	'fixed inset-auto m-0 grid gap-2 p-0',
+	toastCorner,
+	'w-[min(var(--ui-toast-width),calc(100%-var(--ui-space-8)))] max-h-[calc(100%-var(--ui-space-8)-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-auto',
 	'[border:0] bg-transparent',
 	'[&:not(:popover-open)]:hidden',
 ].join(' ')

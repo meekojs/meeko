@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { browserName, launchBrowser } from './helpers/browser.mjs'
+import { browserName, isChromium, launchBrowser } from './helpers/browser.mjs'
 import { createNativeApp } from './helpers/native-app.mjs'
 
 const route = "import { definePage } from '@meekojs/meeko/framework'\nexport const route = definePage({ render: 'prerender' })\n"
@@ -107,6 +107,168 @@ const settled = (tab, index = 0) =>
 			last = top
 		}
 	}, index)
+
+/** A page for a finger: touch events on, the pointer coarse, counting what the long press must not do twice or click through. */
+async function visitTouch(browser, origin) {
+	const context = await browser.newContext({ hasTouch: true, isMobile: browserName !== 'firefox', viewport: { width: 390, height: 844 } })
+	const tab = await context.newPage()
+	await tab.goto(origin + '/context', { waitUntil: 'networkidle' })
+	await tab.waitForFunction(() => globalThis.performance.getEntriesByName('meeko-hydration').length > 0)
+	await tab.evaluate(() => {
+		const counts = (globalThis.__counts = { opened: 0, clicks: 0 })
+		const menu = globalThis.document.querySelector('[role=menu]')
+		menu.addEventListener('beforetoggle', (event) => event.newState === 'open' && counts.opened++)
+		globalThis.document.querySelector('#inner').addEventListener('click', () => counts.clicks++)
+	})
+	return { context, tab }
+}
+const counts = (tab) => tab.evaluate(() => ({ ...globalThis.__counts }))
+
+/** What a finger does where Playwright has no long press: raw touch events through the protocol of Chromium. */
+async function finger(tab) {
+	const session = await tab.context().newCDPSession(tab)
+	const send = (type, points) => session.send('Input.dispatchTouchEvent', { type, touchPoints: points })
+	return {
+		down: (x, y) => send('touchStart', [{ x, y }]),
+		move: (x, y) => send('touchMove', [{ x, y }]),
+		up: () => send('touchEnd', []),
+	}
+}
+
+/** The middle of an element, measured now. */
+const center = async (locator) => {
+	const box = await locator.boundingBox()
+	return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+}
+
+test(`UIContextMenu with a finger in ${browserName}`, { timeout: 240_000 }, async (t) => {
+	const { origin } = await createNativeApp(t, pages)
+	const browser = await launch()
+	t.after(() => browser.close())
+
+	await t.test('a tap on the zone does not open the menu and still clicks what is under the finger', async () => {
+		const { context, tab } = await visitTouch(browser, origin)
+		try {
+			const { x, y } = await center(tab.locator('#inner'))
+			await tab.touchscreen.tap(x, y)
+			await sleep(300)
+			assert.deepEqual(await counts(tab), { opened: 0, clicks: 1 })
+			assert.equal(await menuOpen(tab), false)
+		} finally {
+			await context.close()
+		}
+	})
+
+	await t.test('a long press opens the menu once, at the finger, and its release clicks nothing', { skip: !isChromium && 'a held touch needs the protocol of Chromium' }, async () => {
+		const { context, tab } = await visitTouch(browser, origin)
+		try {
+			const touch = await finger(tab)
+			const { x, y } = await center(tab.locator('#inner'))
+			await touch.down(x, y)
+			await tab.waitForFunction(() => globalThis.document.querySelector('.zone').hasAttribute('data-pressing'))
+			assert.equal(await tab.locator('.zone').evaluate((element) => globalThis.getComputedStyle(element).userSelect), 'none', 'no text selection while it waits')
+			assert.equal(await menuOpen(tab), false, 'not before the time')
+			await tab.locator('[role=menu]:popover-open').first().waitFor()
+			await settled(tab)
+			const box = await menuBox(tab)
+			assert.ok(Math.abs(box.left - x) <= 2 && Math.abs(box.top - y) <= 2, `it opened at the finger: ${JSON.stringify(box)}`)
+			// Android also fires `contextmenu` for the same press: it is the same menu, and it does not move.
+			await tab.locator('#inner').dispatchEvent('contextmenu', { clientX: x + 40, clientY: y + 40, bubbles: true, cancelable: true })
+			await sleep(150)
+			assert.deepEqual(await menuBox(tab), box, 'the second event does not move it')
+			assert.equal((await counts(tab)).opened, 1, 'opened once while the finger is down')
+			await touch.up()
+			await sleep(400)
+			// The release light-dismisses a popover that opened after the press began, and the menu opens again at once.
+			assert.equal(await menuOpen(tab), true, 'lifting the finger keeps it open')
+			assert.deepEqual(await menuBox(tab), box, 'where it was')
+			assert.equal((await counts(tab)).clicks, 0, 'the release is not a click')
+			assert.equal(await tab.locator('.zone').evaluate((element) => element.hasAttribute('data-pressing')), false)
+			// The next tap is a tap: it is the guard that goes, not the clicks.
+			await tab.keyboard.press('Escape')
+			await sleep(300)
+			await tab.touchscreen.tap(x, y)
+			await sleep(200)
+			assert.equal((await counts(tab)).clicks, 1, 'a later tap clicks')
+		} finally {
+			await context.close()
+		}
+	})
+
+	await t.test('a long press that moves, scrolls, ends early or starts in a field does not open the menu', { skip: !isChromium && 'a held touch needs the protocol of Chromium' }, async () => {
+		const { context, tab } = await visitTouch(browser, origin)
+		try {
+			const touch = await finger(tab)
+			const { x, y } = await center(tab.locator('#inner'))
+			await touch.down(x, y)
+			await touch.move(x + 40, y)
+			await sleep(800)
+			await touch.up()
+			assert.equal(await menuOpen(tab), false, 'a finger that drifts is a drag')
+			await touch.down(x, y)
+			await tab.evaluate(() => globalThis.scrollBy(0, 5))
+			await sleep(800)
+			await touch.up()
+			assert.equal(await menuOpen(tab), false, 'a scroll cancels the wait')
+			await touch.down(x, y)
+			await sleep(200)
+			await touch.up()
+			await sleep(600)
+			assert.equal(await menuOpen(tab), false, 'a finger lifted early is a tap')
+			const field = await center(tab.locator('#field'))
+			await touch.down(field.x, field.y)
+			await sleep(800)
+			await touch.up()
+			assert.equal(await menuOpen(tab), false, 'a text field keeps the menu of the browser')
+			assert.equal((await counts(tab)).opened, 0)
+		} finally {
+			await context.close()
+		}
+	})
+
+	await t.test('the press logic opens the menu in any engine, from the pointer events of a touch', async () => {
+		const { context, tab } = await visitTouch(browser, origin)
+		try {
+			const { x, y } = await center(tab.locator('#inner'))
+			// Where an engine has no held touch to send, the events a finger makes reach the zone as they would.
+			const touch = (type) => tab.locator('#inner').dispatchEvent(type, { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, bubbles: true, cancelable: true }, { timeout: 5000 })
+			await touch('pointerdown')
+			await sleep(200)
+			assert.equal(await menuOpen(tab), false, 'not before the time')
+			await tab.locator('[role=menu]:popover-open').first().waitFor()
+			await settled(tab)
+			const box = await menuBox(tab)
+			assert.ok(Math.abs(box.left - x) <= 2 && Math.abs(box.top - y) <= 2, `it opened at the finger: ${JSON.stringify(box)}`)
+			await touch('pointerup')
+			await tab.locator('#inner').dispatchEvent('click')
+			assert.equal((await counts(tab)).clicks, 0, 'the click of the release is swallowed')
+			await tab.locator('#inner').dispatchEvent('click')
+			assert.equal((await counts(tab)).clicks, 1, 'and only that one')
+		} finally {
+			await context.close()
+		}
+	})
+
+	await t.test('where the browser sends `contextmenu` first, the press opens it once and the timer does not repeat it', { skip: !isChromium && 'a held touch needs the protocol of Chromium' }, async () => {
+		const { context, tab } = await visitTouch(browser, origin)
+		try {
+			const touch = await finger(tab)
+			const { x, y } = await center(tab.locator('#inner'))
+			await touch.down(x, y)
+			await sleep(100)
+			await tab.locator('#inner').dispatchEvent('contextmenu', { clientX: x, clientY: y, bubbles: true, cancelable: true })
+			await tab.locator('[role=menu]:popover-open').first().waitFor()
+			await sleep(800)
+			assert.equal((await counts(tab)).opened, 1, 'the timer did not open it again')
+			await touch.up()
+			await sleep(300)
+			assert.equal((await counts(tab)).clicks, 0)
+			assert.equal(await menuOpen(tab), true)
+		} finally {
+			await context.close()
+		}
+	})
+})
 
 test(`UIContextMenu in ${browserName}`, { timeout: 240_000 }, async (t) => {
 	const { origin } = await createNativeApp(t, pages)

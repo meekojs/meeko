@@ -60,6 +60,8 @@ const showcase = `<script lang="ts">
 	const showSuggestion = signal(false)
 	const pageNumber = signal(3)
 	const pageChanges = signal(0)
+	const shrinkTotal = signal(40)
+	const shrinkPage = signal(7)
 
 	function loadMore() {
 		busy.value = true
@@ -104,6 +106,9 @@ const showcase = `<script lang="ts">
 		<UIPagination bind:total="1200" bind:hasMore="true" bind:moreLink="{ to: '/about' }" loadMoreLabel="Siguiente tanda" />
 		<UIPagination label="Páginas" model:page="pageNumber" bind:total="57" bind:pageSize="5" edges on:change="() => pageChanges.value++" />
 		<output id="page-state">{pageNumber.value}:{pageChanges.value}</output>
+		<UIPagination label="Páginas que se encogen" model:page="shrinkPage" bind:total="shrinkTotal.value" bind:pageSize="5" />
+		<button type="button" id="shrink" on:click="() => (shrinkTotal.value = 10)">Encoger</button>
+		<output id="shrink-state">{shrinkPage.value}</output>
 		<UIPagination label="Páginas con enlaces" bind:page="2" bind:pageCount="4" bind:pageLink="(page) => ({ to: '/about', search: { page: String(page) } })" />
 		<UIPagination label="Páginas deshabilitadas" bind:pageCount="3" bind:disabled="true" />
 		<section class="tall"><h2 id="dos">Segunda sección</h2><h3 id="dos-a">Un apartado</h3></section>
@@ -178,6 +183,23 @@ export async function createNavigationApp(context) {
 		'app/pages/dashboard/child.meeko': `<template><UINavigationTabs bind:items="[{ label: 'Panel', to: '/dashboard', match: 'prefix' }, { label: 'Otro', to: '/about' }]" /></template>
 `,
 		'app/pages/dashboard/child.route.ts': route(),
+		// The last section is shorter than the window: reaching the end of the page crosses no heading.
+		'app/pages/short-last.meeko': `<script lang="ts">
+	const entries = [{ id: 'alfa', text: 'Alfa', level: 2 }, { id: 'beta', text: 'Beta', level: 2 }, { id: 'gamma', text: 'Gamma', level: 2 }]
+</script>
+<template>
+	<UITableOfContents bind:entries="entries" />
+	<section class="tall"><h2 id="alfa">Alfa</h2></section>
+	<section class="tall"><h2 id="beta">Beta</h2></section>
+	<section><h2 id="gamma">Gamma</h2><p>Corta.</p></section>
+</template>
+<style>
+	.tall {
+		min-height: 120vh;
+	}
+</style>
+`,
+		'app/pages/short-last.route.ts': route(),
 		'app/pages/aside.meeko': `<script lang="ts">
 	const shown = signal(true)
 	const text = 'Un párrafo largo que ocupa varias líneas para que su corte cambie si cambia el ancho de la columna. '.repeat(40)

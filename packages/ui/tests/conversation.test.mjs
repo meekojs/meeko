@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
+import test, { mock } from 'node:test'
 
+import { effect } from '../../meeko/dist/index.js'
 import { bubbleGroupTheme } from '../dist/app/components/Bubble/Group/theme.js'
 import { bubbleTheme } from '../dist/app/components/Bubble/theme.js'
 import { markerTheme } from '../dist/app/components/Marker/theme.js'
 import { messageTheme } from '../dist/app/components/Message/theme.js'
-import { formatMessageTime } from '../dist/app/utils/message-time.js'
+import { formatMessageTime, messageClock, messageTimeInterval, startMessageClock } from '../dist/app/utils/message-time.js'
 import { renderComponent } from './helpers/render-ssr.mjs'
 
 const classesOf = (value) => value.split(' ')
@@ -79,6 +80,59 @@ test('formatMessageTime writes the time with Intl for the locale and the zone', 
 	assert.match(formatMessageTime('2026-12-04T14:03:00Z', 'relative', 'en', 'UTC', now), /5 minutes ago/)
 	assert.match(formatMessageTime('2026-12-03T14:03:00Z', 'relative', 'en', 'UTC', now), /yesterday/)
 	assert.equal(formatMessageTime('nope', 'time', 'es'), 'nope')
+})
+
+/** A document that only knows what the clock of the messages asks of it: if it is hidden and when that changes. */
+function fakeDocument() {
+	const listeners = new Set()
+	const document = {
+		hidden: false,
+		addEventListener: (_type, listener) => listeners.add(listener),
+		removeEventListener: (_type, listener) => listeners.delete(listener),
+		show() {
+			document.hidden = false
+			for (const listener of listeners) listener()
+		},
+		listeners,
+	}
+	return document
+}
+
+test('the relative times of all the messages share one interval of a minute, which pauses while the document is hidden and ends with the last message', (context) => {
+	const document = fakeDocument()
+	globalThis.document = document
+	context.after(() => delete globalThis.document)
+	mock.timers.enable({ apis: ['setInterval', 'Date'], now: Date.parse('2026-12-04T14:08:00Z') })
+	context.after(() => mock.timers.reset())
+	const sent = '2026-12-04T14:03:00Z'
+	const written = []
+	const stop = effect(() => {
+		void messageClock.value
+		written.push(formatMessageTime(sent, 'relative', 'en', 'UTC'))
+	})
+	const first = startMessageClock()
+	const second = startMessageClock()
+	assert.equal(document.listeners.size, 1, 'one listener for all the messages')
+	assert.deepEqual(written, ['5 minutes ago'])
+
+	mock.timers.tick(messageTimeInterval)
+	assert.deepEqual(written, ['5 minutes ago', '6 minutes ago'], 'one tick per minute, not one per message')
+
+	document.hidden = true
+	mock.timers.tick(messageTimeInterval)
+	assert.equal(written.length, 2, 'nothing is written in a hidden document')
+	document.show()
+	assert.deepEqual(written.at(-1), '7 minutes ago', 'and it catches up when the document is visible again')
+
+	first()
+	first()
+	mock.timers.tick(messageTimeInterval)
+	assert.equal(written.length, 4, 'one message still subscribed keeps it running')
+	second()
+	assert.equal(document.listeners.size, 0)
+	mock.timers.tick(messageTimeInterval * 3)
+	assert.equal(written.length, 4, 'the last one clears the interval')
+	stop()
 })
 
 test('a marker is static text, a live status or a separator with a label, and its icon and dots are decorative', { timeout: 30_000 }, async (context) => {

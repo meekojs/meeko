@@ -67,3 +67,18 @@ test('ui.defaults.textLink gives class, ui, color and underline, the prop of the
 	assert.throws(() => validateDefaults({ textLink: { size: 'sm' } }), /unknown option defaults\.textLink\.size/)
 	assert.throws(() => validateDefaults({ textLink: { ui: { label: 'x' } } }), /unknown slot label/)
 })
+
+const notice = /<span class="sr-only"[^>]*> \(se abre en una pestaña nueva\)<\/span>/
+const newTabLinks = [
+	['UILink', '<UILink href="https://example.com" target="_blank">Docs</UILink>', '<UILink href="/docs">Docs</UILink>', '<UILink href="https://example.com" target="_blank" aria-label="Documentación">Docs</UILink>'],
+	['UILinkCard', '<UILinkCard href="https://example.com" target="_blank" title="Docs" />', '<UILinkCard href="/docs" title="Docs" />', '<UILinkCard href="https://example.com" target="_blank" title="Docs" aria-label="Documentación" />'],
+]
+for (const [name, newTab, sameTab, labelled] of newTabLinks)
+	test(`${name} that opens a new tab tells screen readers, and keeps an aria-label as the name`, async (context) => {
+		const show = (template) => render(context, ['Link', 'LinkCard'], template)
+		assert.match(await show(newTab), notice)
+		assert.doesNotMatch(await show(sameTab), /sr-only/)
+		const named = await show(labelled)
+		assert.doesNotMatch(named, /sr-only/, 'the notice would not be read after an aria-label')
+		assert.equal(element(named, 'a').attributes['aria-label'], 'Documentación')
+	})

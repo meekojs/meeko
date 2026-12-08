@@ -14,7 +14,7 @@
 
 	const theme = uiTheme('field', () => props)
 
-	const snippets = defineSnippets<{ default: [id: string, describedBy: string | undefined] }>()
+	const snippets = defineSnippets<{ default: [id: string, describedBy: string | undefined, invalid: boolean] }>()
 
 	const classes = fieldTheme()
 </script>
@@ -36,7 +36,7 @@
 		</label>
 		<render
 			snippet="snippets.default"
-			args="id.value, [error.value ? id.value + '-error' : props.description ? id.value + '-description' : undefined, props.hint ? id.value + '-hint' : undefined, props.counter !== undefined ? id.value + '-counter' : undefined].filter(Boolean).join(' ') || undefined"
+			args="id.value, [error.value ? id.value + '-error' : props.description ? id.value + '-description' : undefined, props.hint ? id.value + '-hint' : undefined, props.counter !== undefined ? id.value + '-counter' : undefined].filter(Boolean).join(' ') || undefined, Boolean(error.value)"
 		/>
 		<p
 			if:when="props.description && !error.value"

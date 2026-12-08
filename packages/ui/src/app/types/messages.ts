@@ -49,6 +49,31 @@ export interface UIMessages {
 		readonly empty: string
 		/** `aria-label` del botón de `clearable`, si no se pasa `clearLabel`. */
 		readonly clear: string
+		/**
+		 * Error que se muestra bajo un `<UISelect>` o `<UICombobox>` con `required` al que el formulario encontró sin valor
+		 * (salvo que un `<UIField>` ya muestre uno).
+		 *
+		 * @since 1.16.0
+		 */
+		readonly required: string
+		/**
+		 * Lo que se anuncia mientras una lista con búsqueda carga resultados.
+		 *
+		 * @since 1.16.0
+		 */
+		readonly loading: string
+		/**
+		 * Lo que se anuncia al buscar y quedar una sola opción.
+		 *
+		 * @since 1.16.0
+		 */
+		readonly resultOne: string
+		/**
+		 * Lo que se anuncia al buscar y quedar otro número de opciones; `{count}` es cuántas.
+		 *
+		 * @since 1.16.0
+		 */
+		readonly resultOther: string
 	}
 	/** `<UIThemeToggle>`. */
 	readonly themeToggle: {
@@ -80,6 +105,8 @@ export interface UIMessages {
 	readonly footer: {
 		/** `aria-label` de la navegación del pie, si no se pasa `label`. */
 		readonly label: string
+		/** `aria-label` de la fila de enlaces `items`, si no se pasa `legalLabel`; sin `groups`, esa fila usa `label`. */
+		readonly legal: string
 	}
 	/** `<UIDrawer>`. */
 	readonly drawer: {
@@ -354,6 +381,8 @@ export interface UIMessages {
 		readonly pieSummary: string
 		/** Nombre accesible de un gráfico sin datos. */
 		readonly empty: string
+		/** Texto visible de un gráfico sin datos, si no se pasa `emptyText` ni el snippet `empty`. */
+		readonly noData: string
 		/** Texto que despliega la tabla de los datos. */
 		readonly data: string
 		/** Cabecera de la columna de las categorías en la tabla, si no se pasa `xLabel`. */

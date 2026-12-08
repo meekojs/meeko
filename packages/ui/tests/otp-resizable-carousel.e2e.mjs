@@ -77,6 +77,7 @@ const carouselPage = `<script lang="ts">
 	import { signal } from '@meekojs/meeko'
 
 	const slides = Array.from({ length: 8 }, (_, index) => 'Diapositiva ' + (index + 1))
+	const people = signal([{ id: 'a' }, { id: 'b' }, { id: 'c' }])
 </script>
 
 <template>
@@ -96,6 +97,13 @@ const carouselPage = `<script lang="ts">
 		<UICarousel id="vertical" orientation="vertical" label="Vertical" bind:items="slides">
 			<snippet name="item" params="item"><div style="height: 100%; display: grid; place-items: center; border: 1px solid gray;">{item}</div></snippet>
 		</UICarousel>
+		<UICarousel id="keyed" label="Con clave" by="id" bind:items="people.value">
+			<snippet name="item" params="item"><input bind:data-for="item.id" aria-label="Nota" /></snippet>
+		</UICarousel>
+		<UICarousel id="positional" label="Por posición" bind:items="people.value">
+			<snippet name="item" params="item"><input bind:data-for="item.id" aria-label="Nota" /></snippet>
+		</UICarousel>
+		<button id="reverse" type="button" on:click="() => (people.value = [...people.value].reverse())">Invertir</button>
 		<button id="after" type="button">Después</button>
 	</main>
 </template>
@@ -461,6 +469,18 @@ test(`UIInputOTP, UIResizable and UICarousel in ${browserName}`, { timeout: 420_
 		await next.click()
 		await tab.waitForFunction(() => globalThis.document.querySelector('#loop [data-carousel-viewport]').scrollLeft <= 1)
 		assert.equal(await tab.locator('#loop [role="group"]').count(), 8)
+		assert.deepEqual(errors, [])
+		await context.close()
+	})
+
+	await t.test('by keys the slides, so a reordered list keeps what is inside each one; without it they are recycled by position', async () => {
+		const { context, errors, tab } = await visit(browser, origin, '/carousel')
+		const notes = (id) => tab.evaluate((selector) => [...globalThis.document.querySelectorAll(`${selector} input`)].map((input) => `${input.dataset.for}:${input.value}`), `#${id}`)
+		for (const id of ['keyed', 'positional']) await tab.locator(`#${id} input[data-for="a"]`).fill('nota')
+		await tab.locator('#reverse').click()
+		await tab.waitForFunction(() => globalThis.document.querySelector('#keyed input')?.dataset.for === 'c')
+		assert.deepEqual(await notes('keyed'), ['c:', 'b:', 'a:nota'], 'the note travels with its slide')
+		assert.deepEqual(await notes('positional'), ['c:nota', 'b:', 'a:'], 'by position, the note stays in place and now belongs to another item')
 		assert.deepEqual(errors, [])
 		await context.close()
 	})
