@@ -13,6 +13,8 @@ set -eu
 
 : "${DATABASE_URL:?DATABASE_URL is required}"
 network=${MEEKOJS_DATABASE_NETWORK:-voidcat-data}
+# La red de la base es interna y no sale a Internet: la API de Claude se alcanza por una segunda red.
+egress_network=${MEEKOJS_EGRESS_NETWORK:-woodpecker_default}
 
 registry_login
 image="$(image_name content):$CI_COMMIT_SHA"
@@ -20,6 +22,7 @@ docker pull --quiet "$image" >/dev/null
 docker run --rm \
 	--name "meekojs-docs-agent-$(printf '%s' "$CI_COMMIT_SHA" | cut -c1-12)" \
 	--network "$network" \
+	--network "$egress_network" \
 	--memory 3g \
 	--env DATABASE_URL \
 	--env ANTHROPIC_API_KEY \
