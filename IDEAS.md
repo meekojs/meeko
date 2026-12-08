@@ -2,6 +2,28 @@
 
 Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No es un plan con fechas: el plan está en [docs/roadmap.md](docs/roadmap.md). Cada entrada lleva la fecha en que se detectó, qué falta o qué mejorar, por qué y una prioridad sugerida (alta, media o baja). Al resolver una, bórrala.
 
+## 2026-12-08 — Prueba de carga del servidor de producción
+
+Medido con el build Node de `tests/fixtures/fullstack-consumer`, un proceso, 64 conexiones keep-alive en local (Node 24, WSL2).
+
+### No hay benchmark de peticiones por segundo
+
+- **Qué:** `benchmark:budget` mide compilación, render SSR aislado, bundle, hidratación y LSP, pero no el servidor HTTP. Falta una métrica `http.requests` (página SSR con `load`, ruta API y estático) con su presupuesto, sobre el build de producción de un fixture.
+- **Por qué:** una regresión en el camino de la petición (contexto, sesión, middleware, serialización) no la detecta ningún gate. La medición manual dio unas 17.600 req/s en una ruta API, 15.200 en una página prerenderizada y 4.250 en una página SSR con `load`.
+- **Prioridad:** media.
+
+### El camino de la petición cuesta unas diez veces más que `node:http`
+
+- **Qué:** una ruta API que devuelve un JSON fijo da unas 17.600 req/s frente a 190.000 de un `node:http` desnudo en la misma máquina. El perfil es plano: `Request`/`Response` de undici, `AbortSignal` combinados, `AsyncContextFrame`, creación del contexto y la sesión, y funciones del cargador ESM (`resolveSync`, `#getOrCreateModuleJobAfterResolve`) que aparecen bajo carga estable, lo que apunta a un `import()` del chunk de la ruta en cada petición (hipótesis sin confirmar).
+- **Por qué:** guardar el módulo ya resuelto de cada ruta y evitar objetos web por petición donde no hacen falta subiría el techo sin cambiar la API pública.
+- **Prioridad:** baja.
+
+### Una página SSR con `load` rinde cuatro veces menos que una ruta API
+
+- **Qué:** `/users` del fixture (un `load` que llama a `api.users.get()` y un `head`) da unas 4.250 req/s cuando el render aislado del componente tarda 0,02 ms. El tiempo se reparte entre `deriveContext`, `assertSerializable` y `serializeJson`, `withHeadLevel` y `resolveHead`, y la petición interna a la API, que construye su propio `Request` y analiza el JSON.
+- **Por qué:** es el caso común de una página con datos; conviene perfilarlo con calma antes de optimizar y ver cuánto cuesta la llamada interna frente a invocar el handler directamente.
+- **Prioridad:** media.
+
 ## 2026-12-07 — Revisión del skill para la 1.15
 
 Detectadas al contrastar la documentación con el código fuente.
