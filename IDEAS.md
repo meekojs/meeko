@@ -337,12 +337,6 @@ Lo que queda de la auditoría tras sus dos tandas de arreglos.
 
 Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó su agente de mantenimiento (`packages/docs-content`).
 
-### Tope de entrada de una ejecución del agente
-
-- **Qué:** `maxRunInputTokens` cuenta la caché leída por su tamaño. La prueba real en desarrollo (2026-12-07, `claude-opus-5-5`) leyó unos 4 M de tokens de caché en 38 peticiones, justo el tope, y dejó trabajo para la siguiente ejecución. Contar la caché por su precio, no por su tamaño, daría más margen con el mismo gasto.
-- **Por qué:** una ejecución cortada por el tope no mueve la base de comparación, así que la siguiente repite la revisión entera.
-- **Prioridad:** alta.
-
 ### Un documento nuevo que no pasa la compuerta se pierde
 
 - **Qué:** la compuerta lo marca `rejected` y no lo guarda, pero el agente cree que queda como borrador. Guardarlo como borrador o decírselo en `check_proposals`.
