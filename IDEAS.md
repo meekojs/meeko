@@ -6,11 +6,11 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 
 Detectadas al contrastar la documentación con el código fuente.
 
-### Los formularios nativos aceptan un nivel menos que los tipos
+### Un array en una ruta honda da nombres que el envío nativo rechaza
 
-- **Qué:** `Paths` (`packages/meeko/src/app/composables/useForm.ts`) admite rutas de hasta cinco segmentos, pero `maxFormDepth` (`packages/meeko/src/server/forms/index.ts`) es `4`. Un campo como `sections.0.entries.2.name`, el que produce `row.array`, compila y funciona con JavaScript, y sin él el envío nativo responde `400 INVALID_FORM`.
-- **Por qué:** rompe la promesa de que un formulario tipado funciona sin JavaScript, y ni la documentación ni el CHANGELOG lo avisan. Falta decidir si se sube el límite del servidor, se baja el de los tipos o se añade un diagnóstico.
-- **Prioridad:** alta.
+- **Qué:** `useFieldArray` acepta rutas de hasta cinco segmentos (`ArrayPaths`) y `RowLevels` deja a sus filas un campo más, así que `useFieldArray(form, 'a.b.c.list')` y `row.field('name')` compilan y nombran el campo `a.b.c.list.0.name` (seis segmentos; con `a.b.c.d.list`, siete). El servidor admite cinco (`maxFormDepth`), igual que `Paths` y `useField`, y responde `400 INVALID_FORM` a ese envío nativo.
+- **Por qué:** es el mismo desajuste que tenía `row.array`, en un caso más raro. Falta decidir si `ArrayPaths` baja a tres segmentos para que la fila quepa en `Paths`, o si el límite del servidor y el del flash suben.
+- **Prioridad:** baja.
 
 ### Errata en el ejemplo de `form.redirect`
 

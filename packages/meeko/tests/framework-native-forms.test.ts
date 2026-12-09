@@ -77,6 +77,24 @@ const orderInput: Schema<unknown, Order> = {
 	},
 }
 
+type Outline = { title: string; sections: { entries: { name: string }[] }[] }
+/** An array inside the rows of another: the name of its fields has five segments, the most that `Paths` allows. */
+const outlineInput: Schema<unknown, Outline> = {
+	'~standard': {
+		version: 1,
+		validate(value) {
+			const input = (value ?? {}) as Partial<Outline>
+			const issues: Issue[] = []
+			for (const [at, section] of (input.sections ?? []).entries()) {
+				for (const [index, entry] of (section.entries ?? []).entries()) {
+					if (!entry.name) issues.push({ message: 'Falta el nombre.', path: [{ key: 'sections' }, { key: at }, { key: 'entries' }, { key: index }, { key: 'name' }] })
+				}
+			}
+			return issues.length ? { issues } : { value: value as Outline }
+		},
+	},
+}
+
 const origin = 'http://local.test'
 const received: unknown[] = []
 
@@ -86,6 +104,7 @@ const manifest: AppManifest = {
 		{ id: '/docs', file: '/app/pages/docs.meeko', layouts: [] },
 		{ id: '/other', file: '/app/pages/other.meeko', layouts: [] },
 		{ id: '/nested', file: '/app/pages/nested.meeko', layouts: [] },
+		{ id: '/outline', file: '/app/pages/outline.meeko', layouts: [] },
 	],
 	server: {
 		api: [
@@ -98,6 +117,7 @@ const manifest: AppManifest = {
 			{ kind: 'api', file: '/server/api/checked.post.ts', pathname: '/api/checked', method: 'POST', clientKey: 'checked' },
 			{ kind: 'api', file: '/server/api/order.post.ts', pathname: '/api/order', method: 'POST', clientKey: 'order' },
 			{ kind: 'api', file: '/server/api/nested.post.ts', pathname: '/api/nested', method: 'POST', clientKey: 'nested' },
+			{ kind: 'api', file: '/server/api/outline.post.ts', pathname: '/api/outline', method: 'POST', clientKey: 'outline' },
 			{ kind: 'api', file: '/server/api/small.post.ts', pathname: '/api/small', method: 'POST', clientKey: 'small' },
 			{ kind: 'api', file: '/server/api/zero.post.ts', pathname: '/api/zero', method: 'POST', clientKey: 'zero' },
 			{ kind: 'api', file: '/server/api/fraction.post.ts', pathname: '/api/fraction', method: 'POST', clientKey: 'fraction' },
@@ -147,7 +167,35 @@ const nestedPage = {
 	},
 }
 
+/** A form whose deepest fields come from `row.array`: the page shows the names that the typed API gives them. */
+const outlinePage = {
+	renderWithState() {
+		const form = useForm({
+			schema: outlineInput as Schema<Partial<Outline>, Outline>,
+			initial: { title: '', sections: [{ entries: [{ name: '' }] }] },
+			action: '/api/outline',
+			submit: async () => undefined,
+		})
+		const names = useFieldArray(form, 'sections').rows.value.flatMap((section) => section.array('entries').rows.value.map((entry) => entry.field('name').attrs.value.name))
+		return {
+			html: `<p id="values">${JSON.stringify(form.fields.sections.value)}</p><p id="names">${JSON.stringify(names)}</p><p id="errors">${JSON.stringify(form.errors.value)}</p>`,
+			state: {},
+		}
+	},
+}
+
 const modules: Record<string, unknown> = {
+	'/app/pages/outline.meeko': outlinePage,
+	'/server/api/outline.post.ts': {
+		default: defineApiRoute({
+			body: outlineInput,
+			status: 204,
+			form: { echo: ['title', 'sections'] },
+			handler: ({ body }) => {
+				received.push(body)
+			},
+		}),
+	},
 	'/app/pages/nested.meeko': nestedPage,
 	'/server/api/nested.post.ts': {
 		default: defineApiRoute({
@@ -556,7 +604,7 @@ test('a structure that cannot be built answers 400 INVALID_FORM through the flas
 	const cases: Record<string, string> = {
 		gap: 'customer=Ada&address.city=Lima&items.0.name=Pan&items.2.name=Vino',
 		'index over the default': 'customer=Ada&items.1001.name=Pan',
-		'too deep': 'customer=Ada&a.b.c.d.e=1',
+		'too deep': 'customer=Ada&a.b.c.d.e.f=1',
 		'object and array': 'customer=Ada&items.0.name=Pan&items.x=1',
 		'field and container': 'customer=Ada&address=Lima&address.city=Lima',
 		'container and field': 'customer=Ada&address.city=Lima&address=Lima',
@@ -572,6 +620,39 @@ test('a structure that cannot be built answers 400 INVALID_FORM through the flas
 		assert.equal(flash.status, 400, label)
 	}
 	assert.equal(received.length, 0)
+	await server.close()
+})
+
+const outlineRows = (last: string): string => `title=Plan&sections.0.entries.0.name=a&sections.0.entries.1.name=b&sections.0.entries.2.name=${last}&return=%2Foutline`
+
+test('a field of an array inside a row, five segments deep, reaches the handler of a native POST', async () => {
+	received.length = 0
+	const server = await app()
+	const blank = await (await server.fetch(new Request(`${origin}/outline`))).text()
+	assert.match(blank, /<p id="names">\["sections\.0\.entries\.0\.name"\]<\/p>/, 'the name that row.array gives the field')
+	const response = await server.fetch(post('/api/outline', outlineRows('c')))
+	assert.equal(response.status, 303)
+	assert.equal(response.headers.get('location'), '/outline')
+	assert.equal(flashOf(flashCookie(response)).ok, true)
+	assert.deepEqual(JSON.parse(JSON.stringify(received)), [{ title: 'Plan', sections: [{ entries: [{ name: 'a' }, { name: 'b' }, { name: 'c' }] }] }])
+	await server.close()
+})
+
+test('a schema error in a field five segments deep comes back to its row with what was sent', async () => {
+	received.length = 0
+	const server = await app()
+	const response = await server.fetch(post('/api/outline', outlineRows('')))
+	assert.equal(response.status, 303)
+	const flash = flashOf(flashCookie(response))
+	assert.equal(flash.code, 'INVALID_BODY')
+	assert.deepEqual(flash.issues, [{ path: 'sections.0.entries.2.name', message: 'Falta el nombre.' }])
+	const sections = [{ entries: [{ name: 'a' }, { name: 'b' }, { name: '' }] }]
+	assert.deepEqual(flash.values, { title: 'Plan', sections })
+	assert.equal(received.length, 0, 'the handler never ran')
+	const html = await (await server.fetch(new Request(`${origin}/outline`, { headers: { cookie: flashCookie(response) } }))).text()
+	assert.deepEqual(JSON.parse(/<p id="values">(.*?)<\/p>/.exec(html)![1]!), sections)
+	assert.match(html, /<p id="names">\["sections\.0\.entries\.0\.name","sections\.0\.entries\.1\.name","sections\.0\.entries\.2\.name"\]<\/p>/)
+	assert.match(html, /<p id="errors">\{"sections\.0\.entries\.2\.name":"Falta el nombre\."\}<\/p>/)
 	await server.close()
 })
 
