@@ -14,7 +14,7 @@ Detectadas al contrastar la documentación con el código fuente.
 
 ### Errata en el ejemplo de `form.redirect`
 
-- **Qué:** `docs/framework-api.md` y `docs/en/framework-api.md` muestran `` `/graciasíid=${saved.id}` `` en el comentario del ejemplo de `form`. Debe ser `` `/gracias?id=${saved.id}` ``.
+- **Qué:** los documentos `framework-api` (en español y en inglés) de la base de documentación (`packages/docs-content`; antes `docs/framework-api.md`) mostraban `` `/graciasíid=${saved.id}` `` en el comentario del ejemplo de `form`. Debe ser `` `/gracias?id=${saved.id}` ``.
 - **Por qué:** es el ejemplo que se copia para la redirección tras un envío nativo.
 - **Prioridad:** baja.
 
@@ -27,7 +27,7 @@ Detectadas al contrastar la documentación con el código fuente.
 ### La documentación de auth omite o deja ambiguos tres detalles
 
 - **Qué:**
-  - `framework-auth-composable.md` lista los campos de `SessionInfo` sin `signedInAt`, que sí existe (`packages/meeko/src/server/runtime/sessions.ts`).
+  - el documento `framework-auth-composable` (base de documentación) lista los campos de `SessionInfo` sin `signedInAt`, que sí existe (`packages/meeko/src/server/runtime/sessions.ts`).
   - No queda claro que `requireUser()` sólo funciona en el nivel superior de `<script server>` y en el middleware de rutas de servidor, que en API y RPC lanza `MEEK073`, y que omite `?next` cuando la página actual ya es la de inicio de sesión.
   - El `purpose` de un token de un solo uso debe empezar por letra o dígito; la documentación sólo enumera los caracteres permitidos.
 - **Por qué:** son los puntos donde es fácil escribir código que compila y falla en ejecución.
@@ -35,25 +35,25 @@ Detectadas al contrastar la documentación con el código fuente.
 
 ### Faltan dos códigos en la tabla de estabilidad
 
-- **Qué:** `MEEK_CONFIG` y `MEEK_UNUSED_CLASS` están definidos en el servidor de lenguaje (`packages/meeko/src/language-server/diagnostics.ts`) y no aparecen en `docs/stability.md`.
+- **Qué:** `MEEK_CONFIG` y `MEEK_UNUSED_CLASS` están definidos en el servidor de lenguaje (`packages/meeko/src/language-server/diagnostics.ts`) y no aparecen en el documento `stability` de la base de documentación (antes `docs/stability.md`).
 - **Por qué:** la tabla se presenta como la lista completa de diagnósticos.
 - **Prioridad:** baja.
 
 ### El cambio de color contextual de UI no figura como incompatible
 
-- **Qué:** el CHANGELOG de `@meekojs/ui` 1.15 lo marca como incompatible para quien personaliza el tema, pero la tabla de excepciones de `docs/stability.md` sólo recoge los espacios en blanco de la plantilla y el middleware de los layers.
+- **Qué:** el CHANGELOG de `@meekojs/ui` 1.15 lo marca como incompatible para quien personaliza el tema, pero la tabla de excepciones del documento `stability` de la base de documentación sólo recoge los espacios en blanco de la plantilla y el middleware de los layers.
 - **Por qué:** quien actualice un tema propio no lo verá en la lista de cambios que requieren acción.
 - **Prioridad:** media.
 
 ### No hay guía de migración de la 1.9 a la 1.11 ni de la 1.13 a la 1.15
 
-- **Qué:** existen `migration-1.0.md` a `migration-1.8.md` y `migration-1.12.md`. La 1.15 trae un cambio incompatible (espacios en blanco) cuya migración sólo está en el CHANGELOG.
+- **Qué:** existen los documentos `migration-1.0` a `migration-1.8` y `migration-1.12` en la base de documentación (ya no hay `docs/migration-*.md`). La 1.15 trae un cambio incompatible (espacios en blanco) cuya migración sólo está en el CHANGELOG.
 - **Por qué:** los proyectos que se migran a Meeko y saltan varias versiones no tienen un sitio único que consultar.
 - **Prioridad:** media.
 
 ### Los snippets de `UITabs` y `UIResizable` están mal nombrados en `ui-api.md`
 
-- **Qué:** `docs/en/ui-api.md` escribe `<key>` como marcador del snippet; los nombres reales son `panel-<value>` (`UITabs`) y `panel-<id>` (`UIResizable`).
+- **Qué:** el documento `ui-api` en inglés (base de documentación) escribe `<key>` como marcador del snippet; los nombres reales son `panel-<value>` (`UITabs`) y `panel-<id>` (`UIResizable`).
 - **Por qué:** la referencia se genera, así que conviene corregirlo en el generador o en el JSDoc de origen.
 - **Prioridad:** baja.
 
