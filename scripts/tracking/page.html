@@ -1,0 +1,1137 @@
+<title>Meeko Seguimiento</title>
+<meta
+	name="claude:viewport-fit-sides"
+	content="cover"
+/>
+<link
+	rel="stylesheet"
+	href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap"
+/>
+<style>
+	/* Layout: summary band (figures + daily activity), then one working surface: a Gantt whose left column stays put while time scrolls. */
+	:root {
+		--bg: #f5f6f9;
+		--panel: #ffffff;
+		--panel-2: #eef0f5;
+		--line: #dfe2ea;
+		--line-soft: #ebedf3;
+		--fg: #171a24;
+		--muted: #5d6478;
+		--faint: #8d93a5;
+		--accent: #4338ca;
+		--accent-soft: #e2e0fb;
+		--on-accent: #ffffff;
+		--feat: #0369a1;
+		--fix: #be123c;
+		--perf: #b45309;
+		--docs: #0f766e;
+		--test: #4d7c0f;
+		--mant: #6b7280;
+		--alta: #be123c;
+		--media: #b45309;
+		--baja: #5d6478;
+		--font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+		--font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+		--font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+		--row: 32px;
+		--lw: 300px;
+		--step: 100px;
+	}
+	@media (prefers-color-scheme: dark) {
+		:root:not([data-theme='light']) {
+			--bg: #0f1118;
+			--panel: #171a24;
+			--panel-2: #1e2230;
+			--line: #2b3042;
+			--line-soft: #222636;
+			--fg: #e8eaf2;
+			--muted: #a0a7bb;
+			--faint: #6f768b;
+			--accent: #a5b0ff;
+			--accent-soft: #2a2e55;
+			--on-accent: #10122a;
+			--feat: #56b6f0;
+			--fix: #fb7c93;
+			--perf: #f5b544;
+			--docs: #3fcfbd;
+			--test: #a6d94a;
+			--mant: #8b92a6;
+			--alta: #fb7c93;
+			--media: #f5b544;
+			--baja: #a0a7bb;
+			color-scheme: dark;
+		}
+	}
+	:root[data-theme='dark'] {
+		--bg: #0f1118;
+		--panel: #171a24;
+		--panel-2: #1e2230;
+		--line: #2b3042;
+		--line-soft: #222636;
+		--fg: #e8eaf2;
+		--muted: #a0a7bb;
+		--faint: #6f768b;
+		--accent: #a5b0ff;
+		--accent-soft: #2a2e55;
+		--on-accent: #10122a;
+		--feat: #56b6f0;
+		--fix: #fb7c93;
+		--perf: #f5b544;
+		--docs: #3fcfbd;
+		--test: #a6d94a;
+		--mant: #8b92a6;
+		--alta: #fb7c93;
+		--media: #f5b544;
+		--baja: #a0a7bb;
+		color-scheme: dark;
+	}
+
+	* {
+		box-sizing: border-box;
+	}
+	body {
+		background: var(--bg);
+		color: var(--fg);
+		font-size: 14px;
+		line-height: 1.45;
+		font-family: var(--font-body);
+	}
+	.wrap {
+		display: flex;
+		flex-direction: column;
+		gap: 20px;
+		margin: 0 auto;
+		padding-right: max(16px, env(safe-area-inset-right, 0px));
+		padding-left: max(16px, env(safe-area-inset-left, 0px));
+		padding-block: 28px 48px;
+		max-width: 1320px;
+	}
+	button,
+	input {
+		color: inherit;
+		font: inherit;
+	}
+	button {
+		cursor: pointer;
+	}
+	:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
+	}
+	.mono {
+		font-family: var(--font-mono);
+		font-variant-numeric: tabular-nums;
+	}
+
+	header.top {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: flex-end;
+		gap: 12px 24px;
+	}
+	h1 {
+		margin: 0;
+		font-weight: 600;
+		font-size: 28px;
+		font-family: var(--font-display);
+		letter-spacing: -0.01em;
+		text-wrap: balance;
+	}
+	.sub {
+		margin: 4px 0 0;
+		max-width: 62ch;
+		color: var(--muted);
+	}
+	.views {
+		display: flex;
+		border: 1px solid var(--line);
+		border-radius: 8px;
+		background: var(--panel);
+		overflow: hidden;
+	}
+	.views a {
+		padding: 8px 16px;
+		color: var(--muted);
+		font-weight: 500;
+		text-decoration: none;
+	}
+	.views a[aria-current='page'] {
+		background: var(--fg);
+		color: var(--bg);
+	}
+
+	.summary {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+		gap: 20px 32px;
+		border: 1px solid var(--line);
+		border-radius: 10px;
+		background: var(--panel);
+		padding: 18px 20px;
+	}
+	.figs {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+		gap: 14px 20px;
+		margin: 0;
+	}
+	.figs dt {
+		color: var(--muted);
+		font-size: 11px;
+		letter-spacing: 0.07em;
+		text-transform: uppercase;
+	}
+	.figs dd {
+		margin: 2px 0 0;
+		font-weight: 600;
+		font-size: 24px;
+		font-family: var(--font-display);
+		font-variant-numeric: tabular-nums;
+	}
+	.figs small {
+		display: block;
+		color: var(--muted);
+		font-weight: 400;
+		font-size: 12px;
+		font-family: var(--font-body);
+	}
+	.act {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		min-width: 0;
+	}
+	.act-h {
+		display: flex;
+		justify-content: space-between;
+		gap: 12px;
+		color: var(--muted);
+		font-size: 11px;
+		letter-spacing: 0.07em;
+		text-transform: uppercase;
+	}
+	.bars {
+		display: flex;
+		align-items: flex-end;
+		gap: 2px;
+		height: 72px;
+	}
+	.bars button {
+		display: flex;
+		flex: 1 1 0;
+		align-items: flex-end;
+		border: 0;
+		background: none;
+		padding: 0;
+		min-width: 0;
+		height: 100%;
+	}
+	.bars i {
+		display: block;
+		opacity: 0.55;
+		border-radius: 2px 2px 0 0;
+		background: var(--accent);
+		width: 100%;
+		min-height: 2px;
+	}
+	.bars button:hover i,
+	.bars button:focus-visible i {
+		opacity: 1;
+	}
+	.bars button.tag i {
+		opacity: 0.9;
+	}
+	.axis {
+		display: flex;
+		justify-content: space-between;
+		color: var(--faint);
+		font-size: 11px;
+	}
+
+	.tools {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 10px 14px;
+	}
+	.seg {
+		display: inline-flex;
+		border: 1px solid var(--line);
+		border-radius: 8px;
+		background: var(--panel);
+		overflow: hidden;
+	}
+	.seg button {
+		border: 0;
+		background: none;
+		padding: 7px 12px;
+		color: var(--muted);
+		font-weight: 500;
+		white-space: nowrap;
+	}
+	.seg button + button {
+		border-left: 1px solid var(--line);
+	}
+	.seg button[aria-pressed='true'] {
+		background: var(--accent-soft);
+		color: var(--fg);
+	}
+	.search {
+		flex: 1 1 200px;
+		border: 1px solid var(--line);
+		border-radius: 8px;
+		background: var(--panel);
+		padding: 7px 12px;
+		min-width: 0;
+		max-width: 320px;
+	}
+	.spacer {
+		flex: 1 1 0;
+	}
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+	}
+	.chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		border: 1px solid var(--line);
+		border-radius: 999px;
+		background: var(--panel);
+		padding: 4px 10px;
+		color: var(--muted);
+		font-size: 13px;
+	}
+	.chip[aria-pressed='true'] {
+		border-color: var(--k);
+		color: var(--fg);
+	}
+	.chip::before {
+		border: 1.5px solid var(--k);
+		border-radius: 2px;
+		width: 8px;
+		height: 8px;
+		content: '';
+	}
+	.chip[aria-pressed='true']::before {
+		background: var(--k);
+	}
+	.chip b {
+		color: var(--faint);
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.gantt {
+		position: relative;
+		border: 1px solid var(--line);
+		border-radius: 10px;
+		background: var(--panel);
+		max-height: min(74vh, 780px);
+		overflow: auto;
+	}
+	.rows {
+		position: relative;
+		width: max-content;
+		min-width: 100%;
+	}
+	.row {
+		display: flex;
+		width: max-content;
+		height: var(--row);
+	}
+	.lc {
+		display: flex;
+		position: sticky;
+		left: 0;
+		flex: none;
+		align-items: center;
+		gap: 8px;
+		z-index: 2;
+		border: 0;
+		border-right: 1px solid var(--line);
+		background: var(--panel);
+		padding: 0 12px;
+		width: var(--lw);
+		min-width: 0;
+		text-align: left;
+	}
+	.tr {
+		position: relative;
+		flex: none;
+		background-image: linear-gradient(to right, var(--line-soft) 1px, transparent 1px);
+		background-size: var(--step) 100%;
+	}
+	.row.head {
+		position: sticky;
+		top: 0;
+		z-index: 4;
+		border-bottom: 1px solid var(--line);
+		height: 36px;
+	}
+	.row.head .lc {
+		background: var(--panel-2);
+		color: var(--muted);
+		font-size: 11px;
+		letter-spacing: 0.07em;
+		text-transform: uppercase;
+	}
+	.row.head .tr {
+		background: var(--panel-2);
+		background-image: none;
+	}
+	.tick {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		border-left: 1px solid var(--line);
+		padding: 9px 0 0 6px;
+		color: var(--faint);
+		font-size: 11px;
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+	.tick.day {
+		color: var(--fg);
+		font-weight: 600;
+	}
+	.row.grp {
+		border-top: 1px solid var(--line-soft);
+	}
+	.row.grp .lc {
+		background: var(--panel-2);
+		width: var(--lw);
+		font-weight: 600;
+	}
+	.row.grp .tr {
+		background-color: var(--panel-2);
+	}
+	.caret {
+		flex: none;
+		transition: transform 0.12s;
+		width: 10px;
+		color: var(--muted);
+	}
+	.row.grp[aria-expanded='true'] .caret {
+		transform: rotate(90deg);
+	}
+	.gname {
+		overflow: hidden;
+		font-family: var(--font-display);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.gdate {
+		color: var(--muted);
+		font-weight: 400;
+		font-size: 12px;
+		white-space: nowrap;
+	}
+	.gcount {
+		margin-left: auto;
+		color: var(--muted);
+		font-weight: 500;
+		font-size: 12px;
+		font-variant-numeric: tabular-nums;
+	}
+	.bar {
+		position: absolute;
+		top: 11px;
+		border-radius: 3px;
+		background: var(--accent);
+		height: 10px;
+	}
+	.rel {
+		position: absolute;
+		top: 9px;
+		transform: rotate(45deg) translateY(3px);
+		margin-left: -5px;
+		border: 2px solid var(--fg);
+		background: var(--panel);
+		width: 10px;
+		height: 10px;
+	}
+	.lbl {
+		display: flex;
+		position: absolute;
+		top: 0;
+		align-items: center;
+		gap: 8px;
+		height: var(--row);
+		pointer-events: none;
+		color: var(--muted);
+		font-size: 12.5px;
+		white-space: nowrap;
+	}
+	.lbl .add {
+		color: var(--test);
+	}
+	.lbl .del {
+		color: var(--fix);
+	}
+	.row.cm:hover .lc,
+	.row.cm:hover .tr {
+		background-color: var(--panel-2);
+	}
+	.row.cm .lc {
+		padding-left: 30px;
+	}
+	.dot {
+		flex: none;
+		border-radius: 2px;
+		background: var(--k);
+		width: 8px;
+		height: 8px;
+	}
+	.scope {
+		flex: none;
+		color: var(--muted);
+		font-size: 11px;
+		font-family: var(--font-mono);
+	}
+	.msg {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.mark {
+		position: absolute;
+		top: 9px;
+		margin-left: -4px;
+		border-radius: 2px;
+		background: var(--k);
+		width: 8px;
+		height: 14px;
+	}
+	.now {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		z-index: 1;
+		border-left: 2px solid var(--accent);
+		width: 0;
+		pointer-events: none;
+	}
+	.k-feat {
+		--k: var(--feat);
+	}
+	.k-fix {
+		--k: var(--fix);
+	}
+	.k-perf {
+		--k: var(--perf);
+	}
+	.k-docs {
+		--k: var(--docs);
+	}
+	.k-test {
+		--k: var(--test);
+	}
+	.k-mant {
+		--k: var(--mant);
+	}
+	.state {
+		padding: 40px 20px;
+		color: var(--muted);
+		text-align: center;
+	}
+	.state button,
+	.more {
+		margin-top: 10px;
+		border: 1px solid var(--line);
+		border-radius: 8px;
+		background: var(--panel);
+		padding: 7px 14px;
+	}
+	.note {
+		margin: 0;
+		max-width: 80ch;
+		color: var(--muted);
+		font-size: 12.5px;
+	}
+
+	.prio {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+	.prio h2 {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		margin: 8px 0 0;
+		font-weight: 600;
+		font-size: 17px;
+		font-family: var(--font-display);
+	}
+	.pill {
+		border: 1px solid var(--p);
+		border-radius: 999px;
+		padding: 2px 9px;
+		color: var(--p);
+		font-weight: 600;
+		font-size: 12px;
+		font-family: var(--font-body);
+	}
+	.p-alta {
+		--p: var(--alta);
+	}
+	.p-media {
+		--p: var(--media);
+	}
+	.p-baja {
+		--p: var(--baja);
+	}
+	.idea {
+		border: 1px solid var(--line);
+		border-left: 3px solid var(--p);
+		border-radius: 6px;
+		background: var(--panel);
+	}
+	.idea summary {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 4px 12px;
+		cursor: pointer;
+		padding: 10px 14px;
+		list-style: none;
+	}
+	.idea summary::-webkit-details-marker {
+		display: none;
+	}
+	.idea .t {
+		flex: 1 1 280px;
+		min-width: 0;
+		font-weight: 500;
+	}
+	.idea .ctx {
+		color: var(--muted);
+		font-size: 12.5px;
+	}
+	.idea p {
+		margin: 0;
+		padding: 0 14px 12px;
+		max-width: 78ch;
+		color: var(--muted);
+		overflow-wrap: anywhere;
+	}
+	code {
+		border-radius: 3px;
+		background: var(--panel-2);
+		padding: 1px 4px;
+		font-size: 0.92em;
+		font-family: var(--font-mono);
+	}
+
+	@media (max-width: 760px) {
+		.summary {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		h1 {
+			font-size: 23px;
+		}
+		.search {
+			flex-basis: 100%;
+			max-width: none;
+		}
+		.spacer {
+			display: none;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.caret {
+			transition: none;
+		}
+	}
+</style>
+
+<div class="wrap">
+	<header class="top">
+		<div>
+			<h1>Meeko · Seguimiento</h1>
+			<p
+				class="sub"
+				id="sub"
+			>
+				Lo que ya está hecho, tomado del historial de git, y lo que queda pendiente en IDEAS.md.
+			</p>
+		</div>
+		<nav
+			class="views"
+			aria-label="Vistas"
+		>
+			<a
+				href="#hecho"
+				id="nav-hecho"
+				>Hecho</a
+			>
+			<a
+				href="#pendiente"
+				id="nav-pendiente"
+				>Pendiente</a
+			>
+		</nav>
+	</header>
+
+	<section
+		class="summary"
+		aria-label="Resumen"
+	>
+		<dl
+			class="figs"
+			id="figs"
+		></dl>
+		<div class="act">
+			<div class="act-h"><span>Commits por día</span><span id="act-max"></span></div>
+			<div
+				class="bars"
+				id="bars"
+			></div>
+			<div class="axis"><span id="ax0"></span><span id="ax1"></span></div>
+		</div>
+	</section>
+
+	<main
+		id="view-hecho"
+		style="display: contents"
+	>
+		<div class="tools">
+			<div
+				class="seg"
+				role="group"
+				aria-label="Agrupar por"
+			>
+				<button
+					type="button"
+					data-group="version"
+					id="g-version"
+				>
+					Versiones
+				</button>
+				<button
+					type="button"
+					data-group="area"
+					id="g-area"
+				>
+					Áreas
+				</button>
+			</div>
+			<input
+				class="search"
+				id="q"
+				type="search"
+				placeholder="Buscar cambios"
+				aria-label="Buscar cambios"
+			/>
+			<div
+				class="seg"
+				role="group"
+				aria-label="Plegar"
+			>
+				<button
+					type="button"
+					id="open-all"
+					title="Desplegar todo"
+				>
+					Desplegar
+				</button>
+				<button
+					type="button"
+					id="close-all"
+					title="Plegar todo"
+				>
+					Plegar
+				</button>
+			</div>
+			<span class="spacer"></span>
+			<div
+				class="seg"
+				role="group"
+				aria-label="Escala de tiempo"
+			>
+				<button
+					type="button"
+					data-zoom="day"
+					id="z-day"
+				>
+					1 día
+				</button>
+				<button
+					type="button"
+					data-zoom="week"
+					id="z-week"
+				>
+					1 semana
+				</button>
+				<button
+					type="button"
+					data-zoom="month"
+					id="z-month"
+				>
+					1 mes
+				</button>
+				<button
+					type="button"
+					data-zoom="all"
+					id="z-all"
+				>
+					Todo
+				</button>
+			</div>
+			<div
+				class="seg"
+				role="group"
+				aria-label="Moverse en el tiempo"
+			>
+				<button
+					type="button"
+					id="prev"
+					aria-label="Anterior"
+				>
+					‹
+				</button>
+				<button
+					type="button"
+					id="last"
+				>
+					Último
+				</button>
+				<button
+					type="button"
+					id="next"
+					aria-label="Siguiente"
+				>
+					›
+				</button>
+			</div>
+		</div>
+		<div
+			class="chips"
+			id="chips"
+			role="group"
+			aria-label="Tipos de cambio"
+		></div>
+		<div
+			class="gantt"
+			id="gantt"
+			tabindex="0"
+			aria-label="Línea de tiempo de cambios"
+		>
+			<div class="state">Cargando el historial…</div>
+		</div>
+		<p class="note">Cada marca es un commit en su hora real. La barra de un grupo va de su primer a su último commit y el rombo señala la etiqueta de la versión. Git no registra cuánto duró cada tarea, así que no se muestran duraciones.</p>
+	</main>
+
+	<main
+		id="view-pendiente"
+		style="display: contents"
+		hidden
+	>
+		<div class="tools">
+			<input
+				class="search"
+				id="qi"
+				type="search"
+				placeholder="Buscar pendientes"
+				aria-label="Buscar pendientes"
+			/>
+		</div>
+		<div id="ideas"></div>
+	</main>
+</div>
+
+<script>
+	const DAY = 86400
+	const KINDS = [
+		['feat', 'Funciones'],
+		['fix', 'Correcciones'],
+		['perf', 'Rendimiento'],
+		['docs', 'Documentación'],
+		['test', 'Pruebas'],
+		['mant', 'Mantenimiento'],
+	]
+	const MAIN = new Set(['feat', 'fix', 'perf', 'docs', 'test'])
+	const SPAN = { day: 1, week: 7, month: 30 }
+	const MAX_ROWS = 400
+	const $ = (id) => document.getElementById(id)
+	const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+	const nf = new Intl.NumberFormat('es')
+	const compact = (n) => (n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace('.', ',') + ' k' : String(n))
+	const dFmt = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' })
+	const dtFmt = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+	const fmtDay = (t) => dFmt.format(new Date(t * 1000))
+	const md = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>')
+
+	const state = { group: 'version', zoom: 'week', kinds: new Set(['feat', 'fix', 'perf']), q: '', open: new Set(), all: new Set() }
+	let data,
+		t0,
+		t1,
+		ppd = 100,
+		W = 0,
+		lw = 300
+
+	function midnight(t, add) {
+		const d = new Date(t * 1000)
+		d.setHours(0, 0, 0, 0)
+		d.setDate(d.getDate() + (add || 0))
+		return d / 1000
+	}
+	const x = (t) => ((t - t0) / DAY) * ppd
+
+	function init(d) {
+		data = d
+		for (const c of d.commits) c.kind = MAIN.has(c.k) ? c.k : 'mant'
+		const first = d.commits[0].t,
+			last = d.commits[d.commits.length - 1].t
+		data.last = last
+		t0 = midnight(first)
+		t1 = midnight(Math.max(last, d.generated), 2)
+		const next = d.commits.filter((c) => !c.v).length
+		state.open.add('version:' + (next ? '' : d.tags[d.tags.length - 1].name))
+		summary(next)
+		chips()
+		$('sub').textContent = `Lo que ya está hecho, tomado del historial de git, y lo que queda pendiente en IDEAS.md. Datos del ${dtFmt.format(new Date(d.generated * 1000))}.`
+		route()
+		requestAnimationFrame(() => jump(last, 0.8))
+	}
+
+	function summary(next) {
+		const c = data.commits,
+			tag = data.tags[data.tags.length - 1]
+		const add = c.reduce((n, v) => n + v.a, 0),
+			del = c.reduce((n, v) => n + v.d, 0)
+		const alta = data.ideas.filter((i) => i.p === 'alta').length
+		const days = new Map()
+		for (const v of c) {
+			const k = midnight(v.t)
+			days.set(k, (days.get(k) || 0) + 1)
+		}
+		$('figs').innerHTML = [
+			['Commits', nf.format(c.length), `${days.size} días con actividad`],
+			['Versiones', data.tags.length, `última ${tag.name}, ${fmtDay(tag.ts)}`],
+			['Sin publicar', nf.format(next), `desde ${tag.name}`],
+			['Líneas', '+' + compact(add), '−' + compact(del) + ' eliminadas'],
+			['Pendientes', data.ideas.length, `${alta} de prioridad alta`],
+		]
+			.map(([k, v, s]) => `<div><dt>${k}</dt><dd>${v}<small>${esc(s)}</small></dd></div>`)
+			.join('')
+		const tagDays = new Set(data.tags.map((t) => midnight(t.ts)))
+		const max = Math.max(...days.values())
+		let html = ''
+		for (let t = t0; t < midnight(data.generated, 1); t = midnight(t, 1)) {
+			const n = days.get(t) || 0
+			html += `<button type="button" data-day="${t}"${tagDays.has(t) ? ' class="tag"' : ''} title="${fmtDay(t)}: ${n} commits${tagDays.has(t) ? ' · versión publicada' : ''}" aria-label="${fmtDay(t)}: ${n} commits"><i style="height:${n ? Math.max(3, (n / max) * 100) : 0}%"></i></button>`
+		}
+		$('bars').innerHTML = html
+		$('act-max').textContent = `máximo ${max} en un día`
+		$('ax0').textContent = fmtDay(t0)
+		$('ax1').textContent = fmtDay(data.generated)
+	}
+
+	function chips() {
+		const n = {}
+		for (const c of data.commits) n[c.kind] = (n[c.kind] || 0) + 1
+		$('chips').innerHTML = KINDS.map(([id, label]) => `<button type="button" class="chip k-${id}" data-kind="${id}" aria-pressed="${state.kinds.has(id)}">${label} <b>${n[id] || 0}</b></button>`).join('')
+	}
+
+	function groups() {
+		const q = state.q.trim().toLowerCase()
+		const by = new Map()
+		for (const c of data.commits) {
+			const key = state.group === 'version' ? c.v : c.s || 'general'
+			let g = by.get(key)
+			if (!g) by.set(key, (g = { key, id: state.group + ':' + key, total: 0, items: [], a: 0, d: 0, from: c.t, to: c.t }))
+			g.total++
+			g.to = c.t
+			if (!state.kinds.has(c.kind)) continue
+			if (q && !(c.m.toLowerCase().includes(q) || c.s.toLowerCase().includes(q) || c.h.includes(q))) continue
+			g.items.push(c)
+			g.a += c.a
+			g.d += c.d
+		}
+		let list = [...by.values()].filter((g) => g.items.length)
+		if (state.group === 'version') {
+			const order = new Map(data.tags.map((t, i) => [t.name, i]))
+			list.sort((a, b) => (b.key ? order.get(b.key) : 1e9) - (a.key ? order.get(a.key) : 1e9))
+			for (const g of list) {
+				g.tag = data.tags.find((t) => t.name === g.key)
+				g.name = g.key || 'Sin publicar'
+			}
+		} else {
+			list.sort((a, b) => b.items.length - a.items.length)
+			for (const g of list) g.name = g.key
+		}
+		return list
+	}
+
+	function ticks() {
+		const steps = [1 / 24, 2 / 24, 3 / 24, 6 / 24, 12 / 24, 1, 2, 7, 14]
+		const step = steps.find((s) => s * ppd >= 64) || 14
+		let html = ''
+		if (step >= 1) {
+			for (let t = t0; t < t1; t = midnight(t, step)) html += `<span class="tick day" style="left:${x(t)}px">${fmtDay(t)}</span>`
+		} else {
+			const h = Math.round(step * 24)
+			for (let d = t0; d < t1; d = midnight(d, 1))
+				for (let i = 0; i < 24; i += h) {
+					const t = d + i * 3600
+					html += `<span class="tick${i ? '' : ' day'}" style="left:${x(t)}px">${i ? String(i).padStart(2, '0') + ':00' : fmtDay(t)}</span>`
+				}
+		}
+		return { html, px: step * ppd }
+	}
+
+	function render(keepCenter) {
+		const el = $('gantt')
+		const center = W ? t0 + ((el.scrollLeft + (el.clientWidth - lw) / 2) / ppd) * DAY : null
+		lw = Math.round(Math.min(320, Math.max(150, innerWidth * 0.4)))
+		const vw = Math.max(200, el.clientWidth - lw)
+		const days = (t1 - t0) / DAY
+		ppd = vw / (state.zoom === 'all' ? days : SPAN[state.zoom])
+		W = Math.ceil(days * ppd)
+		const tk = ticks()
+		el.style.setProperty('--lw', lw + 'px')
+		el.style.setProperty('--step', tk.px + 'px')
+		const list = groups()
+		const searching = !!state.q.trim()
+		let html = `<div class="row head"><div class="lc">${state.group === 'version' ? 'Versión' : 'Área'} · cambios</div><div class="tr" style="width:${W}px">${tk.html}</div></div>`
+		if (!list.length) {
+			el.innerHTML = `<div class="state">Ningún cambio coincide con la búsqueda y los tipos elegidos.<br><button type="button" id="reset">Quitar filtros</button></div>`
+			return
+		}
+		for (const g of list) {
+			const open = state.open.has(g.id) || (searching && list.length <= 12)
+			const from = g.items[0].t,
+				to = g.items[g.items.length - 1].t
+			const bx = x(from),
+				bw = Math.max(6, x(to) - bx)
+			const side = bx + bw > W * 0.7 ? `right:${W - bx + 8}px` : `left:${bx + bw + 10}px`
+			html += `<div class="row grp" aria-expanded="${open}"><button type="button" class="lc" data-toggle="${esc(g.id)}" aria-expanded="${open}"><span class="caret" aria-hidden="true">▸</span><span class="gname">${esc(g.name)}</span>${g.tag ? `<span class="gdate">${fmtDay(g.tag.ts)}</span>` : ''}<span class="gcount">${g.items.length}${g.items.length === g.total ? '' : '/' + g.total}</span></button><div class="tr" style="width:${W}px"><span class="bar" style="left:${bx}px;width:${bw}px"></span>${g.tag ? `<span class="rel" style="left:${x(g.tag.ts)}px" title="Etiqueta ${g.tag.name} · ${dtFmt.format(new Date(g.tag.ts * 1000))}"></span>` : ''}<span class="lbl mono" style="${side}"><span class="add">+${compact(g.a)}</span><span class="del">−${compact(g.d)}</span></span></div></div>`
+			if (!open) continue
+			const full = state.all.has(g.id)
+			const shown = full ? g.items : g.items.slice(-MAX_ROWS)
+			for (let i = shown.length - 1; i >= 0; i--) {
+				const c = shown[i],
+					cx = x(c.t),
+					when = dtFmt.format(new Date(c.t * 1000))
+				const pos = cx > W * 0.7 ? `right:${W - cx + 10}px` : `left:${cx + 10}px`
+				html += `<div class="row cm k-${c.kind}"><div class="lc" title="${esc(c.h + ' · ' + when + ' · ' + c.k + (c.s ? '(' + c.s + ')' : '') + ': ' + c.m)}"><span class="dot"></span>${state.group === 'version' && c.s ? `<span class="scope">${esc(c.s)}</span>` : ''}<span class="msg">${esc(c.m)}</span></div><div class="tr" style="width:${W}px"><span class="mark" style="left:${cx}px"></span><span class="lbl" style="${pos}">${esc(c.m)}<span class="mono"><span class="add">+${c.a}</span> <span class="del">−${c.d}</span></span></span></div></div>`
+			}
+			if (!full && g.items.length > MAX_ROWS) html += `<div class="row"><div class="lc"><button type="button" class="more" style="margin:0" data-all="${esc(g.id)}">Ver los ${g.items.length - MAX_ROWS} anteriores</button></div><div class="tr" style="width:${W}px"></div></div>`
+		}
+		el.innerHTML = `<div class="rows">${html}<span class="now" style="left:${lw + x(data.generated)}px" title="Ahora"></span></div>`
+		if (keepCenter && center !== null) jump(center, 0.5)
+	}
+
+	function jump(t, at) {
+		const el = $('gantt')
+		el.scrollLeft = Math.max(0, x(t) - (el.clientWidth - lw) * at)
+	}
+
+	function pressed() {
+		for (const g of ['version', 'area']) $('g-' + g).setAttribute('aria-pressed', state.group === g)
+		for (const z of ['day', 'week', 'month', 'all']) $('z-' + z).setAttribute('aria-pressed', state.zoom === z)
+	}
+
+	function ideas() {
+		const q = $('qi').value.trim().toLowerCase()
+		const names = { alta: 'Alta', media: 'Media', baja: 'Baja', '': 'Sin prioridad' }
+		let html = ''
+		for (const p of ['alta', 'media', 'baja', '']) {
+			const items = data.ideas.filter((i) => i.p === p && (!q || (i.title + ' ' + i.group + ' ' + i.what).toLowerCase().includes(q)))
+			if (!items.length) continue
+			html += `<section class="prio p-${p || 'baja'}"><h2><span class="pill">${names[p]}</span>${items.length} ${items.length === 1 ? 'pendiente' : 'pendientes'}</h2>${items.map((i) => `<details class="idea"><summary><span class="t">${md(i.title)}</span><span class="ctx">${esc(i.group)} · ${fmtDay(Date.parse(i.date + 'T12:00:00') / 1000)}</span></summary>${i.what ? `<p>${md(i.what)}</p>` : '<p>Sin descripción breve; el detalle está en IDEAS.md.</p>'}</details>`).join('')}</section>`
+		}
+		$('ideas').innerHTML = html || '<div class="state">Ningún pendiente coincide con la búsqueda.</div>'
+		$('ideas').style.cssText = 'display:flex;flex-direction:column;gap:18px'
+	}
+
+	function route() {
+		const v = location.hash === '#pendiente' ? 'pendiente' : 'hecho'
+		$('view-hecho').hidden = v !== 'hecho'
+		$('view-pendiente').hidden = v !== 'pendiente'
+		$('nav-hecho').toggleAttribute('aria-current', v === 'hecho')
+		$('nav-pendiente').toggleAttribute('aria-current', v === 'pendiente')
+		if (v === 'hecho') $('nav-hecho').setAttribute('aria-current', 'page')
+		else $('nav-pendiente').setAttribute('aria-current', 'page')
+		if (!data) return
+		if (v === 'hecho') {
+			pressed()
+			render(true)
+		} else ideas()
+	}
+
+	document.addEventListener('click', (e) => {
+		const b = e.target.closest('button')
+		if (!b || !data) return
+		const ds = b.dataset
+		if (ds.toggle !== undefined) {
+			state.open.has(ds.toggle) ? state.open.delete(ds.toggle) : state.open.add(ds.toggle)
+			render()
+		} else if (ds.all !== undefined) {
+			state.all.add(ds.all)
+			render()
+		} else if (ds.group) {
+			state.group = ds.group
+			pressed()
+			render()
+		} else if (ds.zoom) {
+			state.zoom = ds.zoom
+			pressed()
+			render(true)
+		} else if (ds.kind) {
+			state.kinds.has(ds.kind) ? state.kinds.delete(ds.kind) : state.kinds.add(ds.kind)
+			b.setAttribute('aria-pressed', state.kinds.has(ds.kind))
+			render()
+		} else if (ds.day) {
+			if (location.hash === '#pendiente') location.hash = '#hecho'
+			state.zoom = 'day'
+			pressed()
+			render()
+			jump(+ds.day + DAY / 2, 0.5)
+			$('gantt').scrollIntoView({ block: 'nearest' })
+		} else if (b.id === 'open-all') {
+			for (const g of groups()) state.open.add(g.id)
+			render()
+		} else if (b.id === 'close-all') {
+			state.open.clear()
+			render()
+		} else if (b.id === 'last') jump(data.last, 0.8)
+		else if (b.id === 'prev' || b.id === 'next') {
+			const el = $('gantt')
+			el.scrollBy({ left: (b.id === 'next' ? 1 : -1) * (el.clientWidth - lw) * 0.8, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+		} else if (b.id === 'reset') {
+			state.q = ''
+			$('q').value = ''
+			state.kinds = new Set(KINDS.map((k) => k[0]))
+			chips()
+			render()
+		}
+	})
+	$('q').addEventListener('input', (e) => {
+		state.q = e.target.value
+		if (data) render()
+	})
+	$('qi').addEventListener('input', () => data && ideas())
+	addEventListener('hashchange', route)
+	let rz
+	addEventListener('resize', () => {
+		clearTimeout(rz)
+		rz = setTimeout(() => data && !$('view-hecho').hidden && render(true), 150)
+	})
+
+	route()
+	fetch('data.json')
+		.then((r) => {
+			if (!r.ok) throw new Error(r.status)
+			return r.json()
+		})
+		.then(init)
+		.catch(() => {
+			$('gantt').innerHTML = '<div class="state">No se pudo cargar el historial (data.json). Vuelve a publicar la página con sus datos.</div>'
+		})
+</script>
