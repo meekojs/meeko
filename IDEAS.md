@@ -2,6 +2,32 @@
 
 Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No es un plan con fechas: el plan está en [docs/roadmap.md](docs/roadmap.md). Cada entrada lleva la fecha en que se detectó, qué falta o qué mejorar, por qué y una prioridad sugerida (alta, media o baja). Al resolver una, bórrala.
 
+## 2026-12-08 — Trabajo de la versión 1.16
+
+### Regla de lint contra los objetos literales anotados como `Signal<T>`
+
+- **Qué:** `useSearchParam` devolvía un objeto con `get value`/`set value` tipado como `Signal<T>`. TypeScript lo acepta por su forma, pero el runtime sólo admite señales creadas por Meeko (`signal`, `lensSignal`). Falta una regla en el código del paquete que exija esas funciones en los composables.
+- **Por qué:** `meeko check` no puede distinguirlo sin una marca nominal en `Signal<T>`, que rompería los tipos públicos; el fallo sólo aparecía al renderizar con `model`.
+- **Prioridad:** baja.
+
+### Detectar los tamaños de texto del `@theme` sin configurarlos
+
+- **Qué:** `ui.merge.textSizes` hay que escribirlo a mano. El módulo podría leer los `--text-*` de los `@theme` de `app/styles/main.css` y sus `@import`, o al menos avisar en dev de los que no están registrados. Casos a cubrir: `--text-*: initial`, las variables `--text-x--line-height`, los `@theme` de paquetes importados y los cambios en caliente.
+- **Por qué:** quien añade un tamaño al tema no sabe que debe registrarlo, y el fallo sigue siendo silencioso hasta que lo hace.
+- **Prioridad:** media.
+
+### `ui.merge` para otros tokens propios del proyecto
+
+- **Qué:** a `--tracking-*`, `--font-weight-*` y `--radius-*` definidos por el proyecto les puede pasar lo mismo que a los tamaños de texto: Tailwind Merge no los conoce y los clasifica mal. `ui.merge` es el sitio para `trackings` o `radii` si aparece el caso.
+- **Por qué:** de momento sólo se ha visto con los tamaños de texto; anotado para no repetir el diagnóstico.
+- **Prioridad:** baja.
+
+### El triaje de ideas no conoce `docs/roadmap.md`
+
+- **Qué:** cada punto de `docs/roadmap.md` es el título exacto de una entrada de `IDEAS.md`, y la página de seguimiento cuenta como hecho el que ya no está. El skill `ideas-triage` renombra y fusiona entradas sin actualizar el roadmap. Falta que lo haga, y una comprobación (`scripts/tracking` o `pnpm verify`) que distinga «resuelta» de «renombrada».
+- **Por qué:** una idea renombrada aparece como hecha en su hito sin estarlo.
+- **Prioridad:** media.
+
 ## 2026-12-08 — Prueba de carga del servidor de producción
 
 Medido con el build Node de `tests/fixtures/fullstack-consumer`, un proceso, 64 conexiones keep-alive en local (Node 24, WSL2).
