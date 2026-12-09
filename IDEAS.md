@@ -6,8 +6,8 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 
 ### Las pruebas de `scripts/` sólo corren en Windows en CI
 
-- **Qué:** `test:scripts` se ejecuta dentro de `verify`, que en `ci.yml` sólo usa `windows-latest`. Las regresiones de `scripts/ci-local.test.mjs` que simulan un `pwsh` ausente o roto con un script POSIX se omiten ahí, y nada ejecuta `scripts/*.test.*` en Linux salvo quien lo lance en local.
-- **Por qué:** `ci:local` se usa sobre todo en Linux y sus fallos propios de ese sistema (detección de herramientas, rutas) no los ve ningún gate. Bastaría con añadir `test:scripts` al job `test-support` de Ubuntu, que ya instala el workspace.
+- **Qué:** `test:scripts` se ejecuta dentro de `verify`, que en `ci.yml` sólo usa `windows-latest`. El job `test-support` de Ubuntu ejecuta ya `scripts/ci-local.test.mjs`, por sus casos con un `pwsh` simulado, pero el resto de `scripts/*.test.*` no corre en Linux salvo en local.
+- **Por qué:** los scripts del repositorio se usan sobre todo en Linux y sus fallos propios de ese sistema (detección de herramientas, rutas, permisos) no los ve ningún gate. Falta medir cuánto añade `test:scripts` entero a ese job (70–86 s en Windows) antes de moverlo.
 - **Prioridad:** baja.
 
 ## 2026-12-07 — Revisión del skill para la 1.15

@@ -10,7 +10,7 @@
 // A step that needs a tool this machine lacks (pwsh, bun, deno, Redis) or another OS is skipped and listed at the end. Logs go to
 // .meeko/ci-local/. Windows and macOS runners remain CI's: timing and paths may still differ there.
 import { spawn, spawnSync } from 'node:child_process'
-import { accessSync, constants, createWriteStream, existsSync, readdirSync, readFileSync } from 'node:fs'
+import { accessSync, constants, createWriteStream, existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { mkdir, rm } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { delimiter, join } from 'node:path'
@@ -25,8 +25,8 @@ function available(command) {
 }
 
 /**
- * Whether a folder of `searchPath` holds an executable `command`. For tools that cannot be asked for their version:
- * `xvfb-run` has no `--version`, and running it any other way would start an X server.
+ * Whether a folder of `searchPath` holds an executable file named `command`, or a link to one. For tools that cannot be
+ * asked for their version: `xvfb-run` has no `--version`, and running it any other way would start an X server.
  */
 export function executableOnPath(command, searchPath = process.env.PATH ?? '') {
 	return searchPath
@@ -34,12 +34,25 @@ export function executableOnPath(command, searchPath = process.env.PATH ?? '') {
 		.filter(Boolean)
 		.some((folder) => {
 			try {
-				accessSync(join(folder, command), constants.X_OK)
+				const file = join(folder, command)
+				// A folder passes X_OK too: it means that it can be entered.
+				if (!statSync(file).isFile()) return false
+				accessSync(file, constants.X_OK)
 				return true
 			} catch {
 				return false
 			}
 		})
+}
+
+/**
+ * Why scripts/release-assets.test.ts skips itself with the environment `env`, or `false` when it runs. The same
+ * condition as the test: `pwsh` cannot be started at all, and never in CI. A PowerShell that starts and fails is a failure.
+ */
+export function releaseAssetsSkip(env = process.env) {
+	if (env.CI) return false
+	const { error } = spawnSync('pwsh', ['-NoProfile', '-Command', 'exit 0'], { env, stdio: 'ignore', timeout: 25_000, windowsHide: true })
+	return error?.code === 'ENOENT' && 'pwsh (PowerShell 7) no está instalado'
 }
 
 /** Chromium of the Playwright that a package uses, as CI passes it in MEEKO_CHROME_PATH. */
@@ -68,7 +81,7 @@ const ciArtifacts = join(root, 'packages/meeko/.meeko/ci-artifacts')
 /**
  * Jobs of ci.yml (their ids) and their steps, in the order of the workflow. `needs` names requirements; `timeout` is in
  * minutes; `once` marks a build that another job also needs and only runs once per invocation; `partial` lists what a
- * step skips by itself when a requirement is missing, so that the summary reports it as skipped too.
+ * step skips by itself, each with the `skipped(env)` that gives the reason, so that the summary reports it as skipped too.
  */
 export const jobs = [
 	{
@@ -118,8 +131,7 @@ export const jobs = [
 			{
 				name: 'verify:prepared (los tres shards)',
 				command: pnpm('run', 'verify:prepared'),
-				// scripts/release-assets.test.ts skips itself without PowerShell, outside CI.
-				partial: [{ name: 'contratos de los assets de release (scripts/release-assets.test.ts)', needs: ['pwsh'] }],
+				partial: [{ name: 'contratos de los assets de release (scripts/release-assets.test.ts)', skipped: releaseAssetsSkip }],
 				timeout: 90,
 			},
 		],
@@ -168,14 +180,9 @@ export const jobs = [
 	},
 ]
 
-/** Why each requirement of `needs` that this machine does not meet is missing. */
-function unmet(needs = [], check = requirements) {
-	return needs.map((need) => check[need]()).filter((value) => value !== true)
-}
-
-/** The parts of `step` that skip themselves on this machine, each with the reason. */
-export function skippedParts(step, check = requirements) {
-	return (step.partial ?? []).map((part) => ({ name: part.name, reason: unmet(part.needs, check).join('; ') })).filter((part) => part.reason)
+/** The parts of `step` that skip themselves with the environment `env`, each with the reason. */
+export function skippedParts(step, env = process.env) {
+	return (step.partial ?? []).map((part) => ({ name: part.name, reason: part.skipped(env) })).filter((part) => part.reason)
 }
 
 /** Kills `child` and everything it started. */
@@ -260,7 +267,7 @@ async function main() {
 	const started = Date.now()
 	for (const [index, { job, step }] of plan.entries()) {
 		const label = `${job} › ${step.name}`
-		const missing = unmet(step.needs)
+		const missing = (step.needs ?? []).map((need) => requirements[need]()).filter((value) => value !== true)
 		if (step.once && done.has(step.once)) continue
 		if (missing.length) {
 			results.push({ label, status: 'skipped', reason: missing.join('; ') })

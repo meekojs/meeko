@@ -300,6 +300,10 @@ jobs:
       - uses: ./.github/actions/setup-workspace
       - name: Fixture and process lifecycle contracts
         run: node --test scripts/test-support/test-support.test.ts
+      # Its cases with a missing or a broken pwsh fake it with a POSIX script: verify, on Windows, skips them.
+      - name: Local CI contracts
+        if: runner.os == 'Linux'
+        run: node --test scripts/ci-local.test.mjs
       - name: Release asset contracts
         run: pwsh -NoProfile -File scripts/release-assets.test.ps1
 
