@@ -51,6 +51,11 @@
 			<DocsText key="header.surface.intro" />
 		</p>
 		<DocsCode bind:code="code.headerSurface" />
+		<h2 id="drawer">{t('header.drawer.title')}</h2>
+		<p>
+			<DocsText key="header.drawer.intro" />
+		</p>
+		<DocsCode bind:code="code.headerDrawer" />
 		<h2 id="icons">{t('header.icons.title')}</h2>
 		<p>
 			<DocsText key="header.icons.intro" />

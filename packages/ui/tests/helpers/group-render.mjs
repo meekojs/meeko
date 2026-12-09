@@ -7,6 +7,15 @@ import { createRoot, provide } from '../../../meeko/dist/index.js'
 import { uiDefaultsKey } from '../../dist/app/utils/defaults.js'
 import { readComponent, relink } from './ui-source.mjs'
 
+/** The runtime functions that an app imports by itself and that a component of the package uses without importing. */
+const autoImports = ['useId', 'onMounted', 'onUnmounted']
+
+/** This compilation has no app that imports them, so the component imports the ones it uses and does not import. */
+function withAutoImports(source) {
+	const missing = autoImports.filter((name) => new RegExp(`\\b${name}\\(`).test(source) && !new RegExp(`import \\{[^}]*\\b${name}\\b[^}]*\\} from ['"]@meekojs/meeko['"]`).test(source))
+	return missing.length ? source.replace(/(<script[^>]*>)/, `$1\nimport { ${missing.join(', ')} } from "@meekojs/meeko"`) : source
+}
+
 /**
  * Compiles the real components and a page with `template` (and the `script` it needs), and renders it in SSR with the
  * `defaults` of `ui.defaults` if given. `components` are the names of the components the page uses, `Icon` and the
@@ -30,8 +39,7 @@ export async function renderGroup(context, components, template, { defaults, scr
 	for (const name of names) {
 		const source = await readComponent(name)
 		for (const [, internal] of source.matchAll(/from '(?:\.\.?\/)+internal\/(\w+)\.meeko'/g)) names.add(internal)
-		// useId is an auto-import of the app; this compilation has no app, so it imports it.
-		await write(name, source.includes('useId') && !/import \{[^}]*useId/.test(source) ? source.replace(/(<script[^>]*>)/, '$1\nimport { useId } from "@meekojs/meeko"') : source)
+		await write(name, withAutoImports(source))
 	}
 	const imports = components.map((name) => `import * as UI${name} from "./${name}.meeko"`).join('; ')
 	await write('Page', `<script lang="ts">import { signal } from "@meekojs/meeko"; ${imports}; ${script}</script><template>${template}</template>`)

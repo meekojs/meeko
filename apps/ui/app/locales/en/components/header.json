@@ -12,6 +12,10 @@
 			"title": "Icons in the links",
 			"intro": "Since <code>1.16</code>, a link (<code>UIHeaderItem</code>) accepts <code>icon</code>, the SVG stroke of a 16 by 16 icon drawn before the text, in the bar and in the menu. The <code>icon</code> snippet replaces it and receives the link and whether it is drawn in the menu: so an icon of <code>@meekojs/icon</code> can go only in the menu of narrow screens. A dynamic name of <code>UIIcon</code> must be in <code>icon.include</code>."
 		},
+		"drawer": {
+			"title": "The menu as a side panel",
+			"intro": "Since <code>1.16</code>, <code>menuMode=\"drawer\"</code> opens the menu of narrow screens as a <code>UIDrawer</code> side panel, like the one of <code>UISidebar</code>. It is modal: it traps the focus, has a title (<code>menuLabel</code>) and a close button, closes with Escape and when a link is followed, and returns the focus to the menu button. Use it when the menu has many links or a main action; the dropdown (<code>\"popover\"</code>) is still the default. <code>menuSide</code> picks the side it enters from (<code>\"start\"</code> or <code>\"end\"</code>)."
+		},
 		"attributes": {
 			"title": "Width, gutter and attributes",
 			"intro": "Since <code>1.16</code>, <code>gutter</code> chooses the side margin, as in <code>UIContainer</code> (<code>\"md\"</code> by default); with <code>\"none\"</code> the classes of <code>ui.bar</code> give it. The other attributes reach the <code>&lt;header&gt;</code>: <code>data-theme=\"dark\"</code> makes the bar and its menu an island of the dark theme, for example over a dark landing page."

@@ -6,7 +6,7 @@ import { headerTheme } from '../dist/app/components/Header/theme.js'
 import { validateDefaults } from '../dist/defaults.js'
 import { attribute, classes, renderGroup, tag, tags } from './helpers/group-render.mjs'
 
-const components = ['Icon', 'ItemLink', 'Brand', 'Header', 'Footer']
+const components = ['Icon', 'ItemLink', 'Brand', 'Drawer', 'Header', 'Footer']
 
 const script = `
 const items = [
@@ -63,6 +63,28 @@ test('UIHeader draws the icon of a link before its text, in the bar and in the m
 		[...withSnippet.matchAll(/<i data-menu="(true|false)">M2 2h4<\/i>/g)].map((match) => match[1]),
 		['false', 'true'],
 	)
+})
+
+test('UIHeader keeps the popover menu by default and with menuMode="drawer" paints it as a titled modal panel with a close button', { timeout: 30_000 }, async (context) => {
+	const popover = await render(context, '<UIHeader bind:items="items" />')
+	assert.doesNotMatch(popover, /<dialog/)
+	assert.equal(attribute(tag(popover, /popover="auto"/), 'popover'), 'auto')
+	assert.equal(attribute(tag(popover, /popovertarget=/), 'popovertarget'), attribute(tag(popover, /popover="auto"/), 'id'))
+
+	const html = await render(context, '<UIHeader menuMode="drawer" menuSide="end" menuLabel="Secciones" bind:items="items" />')
+	assert.doesNotMatch(html, /popover=|popovertarget=/, 'no popover left')
+	const dialog = tag(html, /^<dialog\b/)
+	const toggle = tag(html, /command="show-modal"/)
+	assert.equal(attribute(toggle, 'commandfor'), attribute(dialog, 'id'), 'the menu button opens the panel')
+	assert.equal(attribute(toggle, 'aria-haspopup'), 'dialog')
+	assert.equal(attribute(toggle, 'aria-label'), 'Secciones')
+	// The panel is named by its visible title, which is the label of the menu, and it has a close button.
+	assert.match(html, new RegExp(`<h2[^>]* id="${attribute(dialog, 'aria-labelledby')}"[^>]*>\\s*Secciones\\s*</h2>`))
+	assert.equal(attribute(tag(html, /command="close"/), 'aria-label'), 'Cerrar panel')
+	// Its links are in the panel as well as in the bar.
+	assert.match(html.slice(html.indexOf('<dialog')), /<a href="\/blog"[^>]*>Blog<\/a>/)
+	const panel = await render(context, '<UIHeader menuMode="drawer" bind:items="items"><snippet name="menu"><button>Entrar</button></snippet></UIHeader>')
+	assert.match(panel.slice(panel.indexOf('<dialog')), /<button>Entrar<\/button>/, 'the menu snippet goes inside the panel')
 })
 
 test('UIFooter: the text of a column, a strong link and an icon glued to its text', { timeout: 30_000 }, async (context) => {

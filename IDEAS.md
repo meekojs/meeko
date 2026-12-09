@@ -127,12 +127,6 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Por qué:** un proyecto que la usaba en su pie propio la pierde al pasar a `UIFooter`.
 - **Prioridad:** media.
 
-### El menú de pantallas estrechas de `UIHeader` no atrapa el foco ni tiene botón de cerrar
-
-- **Qué:** el menú es un desplegable bajo la barra: no es modal, no retiene el foco, no tiene título ni botón de cerrar. Falta una opción para abrirlo como panel (`UIDrawer`), como hace `UISidebar`.
-- **Por qué:** con muchos enlaces o una acción principal dentro, el usuario de teclado puede salir del menú sin cerrarlo.
-- **Prioridad:** media.
-
 ### La versión de `@meekojs/ui` sigue en 1.15.0 con componentes marcados `@since 1.16.0`
 
 - **Qué:** `packages/ui/package.json` dice 1.15.0 y el CHANGELOG tiene la sección «1.16.0 — sin publicar» con diez componentes nuevos.

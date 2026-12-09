@@ -3,6 +3,7 @@ import type { ElementAttributes } from '@meekojs/meeko'
 import type { UIBrand, UINavigationLink } from '../../types/navigation'
 import type { UIThemeProps } from '../../types/theme'
 import type { UIContainerGutter, UIContainerSize } from '../Container/types'
+import type { UIDrawerSide } from '../Drawer/types'
 import type { headerTheme } from './theme'
 
 /**
@@ -24,6 +25,20 @@ export type UIHeaderItem = UINavigationLink & {
 	 */
 	readonly icon?: string
 }
+
+/**
+ * Cómo se abre el menú de `<UIHeader>` en una pantalla estrecha: `popover` (por defecto) es un desplegable nativo
+ * bajo la barra, que se cierra con Escape o con un clic fuera pero no es modal; `drawer` es un panel lateral de
+ * `<UIDrawer>`, como el de `<UISidebar>`, que atrapa el foco, lleva título y botón de cierre y devuelve el foco al
+ * botón que lo abrió.
+ *
+ * @since 1.16.0
+ * @example
+ * ```ts
+ * const menuMode: UIHeaderMenuMode = 'drawer'
+ * ```
+ */
+export type UIHeaderMenuMode = 'popover' | 'drawer'
 
 /**
  * Props de `<UIHeader>`: una barra de altura fija (`--ui-header-height`) con marca, enlaces y
@@ -54,8 +69,27 @@ export type UIHeaderProps = Omit<ElementAttributes<'header'>, 'class'> &
 			readonly current?: string
 			/** `aria-label` de la navegación. */
 			readonly label?: string
-			/** `aria-label` del botón del menú en pantallas estrechas. */
+			/** `aria-label` del botón del menú en pantallas estrechas; con `menuMode="drawer"` es también el título del panel. */
 			readonly menuLabel?: string
+			/**
+			 * Cómo se abre el menú en pantallas estrechas: `"popover"` (por defecto) o `"drawer"`. El desplegable no es modal ni
+			 * retiene el foco, así que con muchos enlaces o una acción dentro quien navega con teclado puede salir de él sin
+			 * cerrarlo; el panel es un `<UIDrawer>` modal que atrapa el foco, tiene título (`menuLabel`) y botón de cierre, se cierra
+			 * con Escape y al seguir un enlace, y devuelve el foco al botón del menú. Las clases de `ui.menu` van al `<dialog>` y las
+			 * de `ui.menuNav` a su navegación; `surface` pinta también el panel.
+			 *
+			 * @since 1.16.0
+			 * @example `<UIHeader menuMode="drawer" bind:items="items" />`
+			 */
+			readonly menuMode?: UIHeaderMenuMode
+			/**
+			 * Lado por el que entra el panel con `menuMode="drawer"`: `"start"` (por defecto) o `"end"`, como `side` de
+			 * `<UISidebar>`.
+			 *
+			 * @since 1.16.0
+			 * @example `<UIHeader menuMode="drawer" menuSide="end" bind:items="items" />`
+			 */
+			readonly menuSide?: UIDrawerSide
 			/** Se queda fija arriba al desplazarse; `true` por defecto. */
 			readonly sticky?: boolean
 			/** Ancho máximo del contenido, como en `<UIContainer>`; `"2xl"` por defecto, el de `<UIPage>`. */

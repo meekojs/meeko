@@ -1,7 +1,8 @@
 <script lang="ts">
 	// <UIHeader>: a bar of a fixed height. The small-screen menu is a native popover: it opens, closes on
-	// Escape and on a click outside without JavaScript, and it floats, so it never moves the page.
-	import { onMounted } from '@meekojs/meeko'
+	// Escape and on a click outside without JavaScript, and it floats, so it never moves the page. With `menuMode="drawer"`
+	// it is a <UIDrawer> instead, as in <UISidebar>: a modal that traps the focus and has a title and a close button.
+	import { onMounted, signal } from '@meekojs/meeko'
 
 	import type { UIHeaderItem, UIHeaderProps } from './types'
 
@@ -11,13 +12,14 @@
 	import { closeWhenWide, followsLink, isCurrentLink, itemKey, linkTarget, revealCurrentOnChange } from '../../utils/navigation'
 	import { customSurface } from '../Card/theme'
 	import { containerTheme } from '../Container/theme'
+	import * as Drawer from '../Drawer/Index.meeko'
 	import * as Brand from '../internal/Brand.meeko'
 	import * as Icon from '../internal/Icon.meeko'
 	import * as ItemLink from '../internal/ItemLink.meeko'
 	import { headerTheme } from './theme'
 
 	// The other attributes (`id`, `data-theme`, `aria-*`…) go to the <header>.
-	const { brand, items, current, label, menuLabel, sticky, size, gutter, surface, class: ownClass, ui: ownUi, ...rest } = defineProps<UIHeaderProps>({ sticky: true, size: '2xl', gutter: 'md' })
+	const { brand, items, current, label, menuLabel, menuMode, menuSide, sticky, size, gutter, surface, class: ownClass, ui: ownUi, ...rest } = defineProps<UIHeaderProps>({ menuMode: 'popover', menuSide: 'start', sticky: true, size: '2xl', gutter: 'md' })
 
 	const theme = uiTheme('header', () => ({ class: ownClass, ui: ownUi }))
 
@@ -32,6 +34,16 @@
 	const nav = useElementRef('nav')
 
 	const classes = headerTheme()
+
+	/** The menu as a panel: the model of its <UIDrawer>. The popover keeps its own state in the browser. */
+	const menuOpen = signal(false)
+
+	const asDrawer = (): boolean => menuMode === 'drawer'
+
+	/** A button of the bar opens the drawer through `command`; the popover takes `popovertarget`. */
+	function openMenu(): void {
+		if (asDrawer()) menuOpen.value = true
+	}
 
 	/** The bar and its menu take the surface of a color of any kind; the menu is a descendant, so it reads the same source. */
 	const custom = () => (surface ? customSurface : undefined)
@@ -50,12 +62,16 @@
 		),
 	)
 
-	// The menu button is hidden from the breakpoint up: a menu left open there would float without a way to close it.
+	// The menu button is hidden from the breakpoint up: a menu left open there would float without a way to close it,
+	// and a drawer would hold the page without being seen.
 	onMounted(() =>
 		closeWhenWide(
-			() => panel.value?.matches(':popover-open') ?? false,
+			() => (asDrawer() ? menuOpen.value : (panel.value?.matches(':popover-open') ?? false)),
 			() => toggle.value !== null && getComputedStyle(toggle.value).display === 'none',
-			() => panel.value?.hidePopover(),
+			() => {
+				if (asDrawer()) menuOpen.value = false
+				else panel.value?.hidePopover()
+			},
 		),
 	)
 </script>
@@ -117,9 +133,13 @@
 					ref:toggle
 					if:when="items?.length || snippets.menu"
 					type="button"
-					bind:popovertarget="id + '-menu'"
+					bind:popovertarget="asDrawer() ? undefined : id + '-menu'"
+					bind:command="asDrawer() ? 'show-modal' : undefined"
+					bind:commandfor="asDrawer() ? id + '-menu' : undefined"
+					bind:aria-haspopup="asDrawer() ? 'dialog' : undefined"
 					bind:aria-label="menuLabel ?? text.menu"
 					bind:class="classes.toggle({ class: theme.ui.toggle })"
+					on:click="openMenu"
 				>
 					<Icon bind:path="icons.menu" />
 				</button>
@@ -127,7 +147,7 @@
 		</div>
 		<div
 			ref:panel
-			if:when="items?.length || snippets.menu"
+			if:when="!asDrawer() && (items?.length || snippets.menu)"
 			popover="auto"
 			bind:id="id + '-menu'"
 			bind:class="classes.menu({ class: [custom(), theme.ui.menu] })"
@@ -162,5 +182,43 @@
 				snippet="snippets.menu"
 			/>
 		</div>
+		<Drawer
+			if:when="asDrawer() && (items?.length || snippets.menu)"
+			model="menuOpen"
+			bind:id="id + '-menu'"
+			bind:title="menuLabel ?? text.menu"
+			bind:side="menuSide"
+			bind:surface="surface"
+			bind:class="theme.ui.menu"
+		>
+			<nav
+				if:when="items?.length"
+				bind:aria-label="menuLabel ?? text.menu"
+				bind:class="classes.menuNav({ class: theme.ui.menuNav })"
+			>
+				<ItemLink
+					each:of="items ?? []"
+					each:as="item"
+					each:index="itemIndex"
+					each:key="itemKey(item, itemIndex)"
+					announceNewTab
+					bind:link="linkTarget(item)"
+					bind:current="isCurrentLink(item, current) ? 'page' : undefined"
+					bind:class="classes.link({ class: theme.ui.link })"
+					><render
+						if:when="snippets.icon && item.icon"
+						snippet="snippets.icon"
+						args="item, true"
+					/><Icon
+						if:when="!snippets.icon && item.icon"
+						bind:path="item.icon!"
+					/>{item.label}</ItemLink
+				>
+			</nav>
+			<render
+				if:when="snippets.menu"
+				snippet="snippets.menu"
+			/>
+		</Drawer>
 	</header>
 </template>
