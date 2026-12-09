@@ -4,24 +4,30 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 
 ## 2026-12-08 — Prueba de carga del servidor de producción
 
-Medido con el build Node de `tests/fixtures/fullstack-consumer`, un proceso, 64 conexiones keep-alive en local (Node 24, WSL2).
+Medido con el build Node de `tests/fixtures/fullstack-consumer`, un proceso, 64 conexiones keep-alive en local (Node 24, WSL2). Se repite con `pnpm -F @meekojs/meeko run benchmark:http` (por defecto: calentamiento de 5 s, tres corridas de 10 s y pausa de 30 s por escenario; `--rate <req/s>` fija el caudal, y `--consumer` y `--entry` miden un build preparado aparte, por ejemplo una entrada parcheada para un A/B). Escribe `.meeko/performance/http.json` con la versión de Node y los parámetros.
 
-### No hay benchmark de peticiones por segundo
+### El benchmark HTTP no tiene presupuesto ni corre en CI
 
-- **Qué:** `benchmark:budget` mide compilación, render SSR aislado, bundle, hidratación y LSP, pero no el servidor HTTP. Falta una métrica `http.requests` (página SSR con `load`, ruta API y estático) con su presupuesto, sobre el build de producción de un fixture.
-- **Por qué:** una regresión en el camino de la petición (contexto, sesión, middleware, serialización) no la detecta ningún gate. La medición manual dio unas 17.600 req/s en una ruta API, 15.200 en una página prerenderizada y 4.250 en una página SSR con `load`.
+- **Qué:** `benchmark:http` mide req/s, latencia p50 y p95, errores y RSS y heap antes, durante y después de la carga en `GET /api/users`, `GET /users` y `GET /status.txt`, pero es manual: `benchmark:budget` sigue sin una métrica `http.requests` con su presupuesto.
+- **Por qué:** una regresión en el camino de la petición (contexto, sesión, middleware, serialización) no la detecta ningún gate. Antes de fijar un presupuesto hay que ver su ruido en el runner: en local las corridas de un mismo arranque varían entre un 1 y un 9 %, y la línea base entre arranques, hasta un 25 % según la carga de la máquina (API de 14.800 a 19.200 req/s, `/users` de 3.800 a 4.300, estático de 16.500 a 18.600).
+- **Prioridad:** media.
+
+### `load()` vuelve a importar el módulo de cada ruta en cada petición
+
+- **Qué:** el `load` que genera `serverAppSource` (`packages/meeko/src/framework/app-manifest.ts`) devuelve `modules[key]()`, un `import()` nuevo en cada llamada, y ningún consumidor de `server/runtime/` guarda el resultado: con el servidor caliente son 2 llamadas por petición a la API y 7 por `/users`. El módulo ya está en la caché de Node, pero cada `import()` recorre el cargador ESM (`resolveSync`, `#getOrCreateModuleJobAfterResolve`: un 9–10 % del perfil) y cuesta unos 7 µs. Con una entrada del build parcheada para guardar la promesa de cada módulo, a igual concurrencia la API pasa de 19.000 a 24.500 req/s (+29 %) y `/users` de 4.290 a 5.670 (+32 %). A igual caudal (12.000 req/s en la API, 3.000 en `/users`) el pico de RSS no cambia (348–350 frente a 345–354 MB y 532–545 frente a 532 MB) y el p95 de `/users` baja de 6,4–8,4 ms a 1,1–1,4 ms.
+- **Por qué:** es la mejora más barata del camino de la petición. Falta llevarla al código: memoizar sólo en el build de producción (en desarrollo el HMR necesita reimportar), sin guardar un `import()` fallido, y con una prueba de que dos `load` de la misma clave importan una vez.
 - **Prioridad:** media.
 
 ### El camino de la petición cuesta unas diez veces más que `node:http`
 
-- **Qué:** una ruta API que devuelve un JSON fijo da unas 17.600 req/s frente a 190.000 de un `node:http` desnudo en la misma máquina. El perfil es plano: `Request`/`Response` de undici, `AbortSignal` combinados, `AsyncContextFrame`, creación del contexto y la sesión, y funciones del cargador ESM (`resolveSync`, `#getOrCreateModuleJobAfterResolve`) que aparecen bajo carga estable, lo que apunta a un `import()` del chunk de la ruta en cada petición (hipótesis sin confirmar).
-- **Por qué:** guardar el módulo ya resuelto de cada ruta y evitar objetos web por petición donde no hacen falta subiría el techo sin cambiar la API pública.
+- **Qué:** una ruta API que devuelve un JSON fijo da entre 15.000 y 19.000 req/s frente a 160.000–190.000 de un `node:http` desnudo en la misma máquina. Aparte del `import()` por petición (entrada anterior), el perfil es plano: `Request`/`Response`/`Headers` de undici (11–14 %), `AbortSignal` combinados, `AsyncContextFrame`, y la creación del contexto y la sesión. Un archivo de `public/` de 13 bytes rinde como la API (16.500–18.600 req/s) sin pasar por `load`: abre un descriptor y un stream por petición, y su RSS sube a 250–270 MB con menos de 40 MB de heap.
+- **Por qué:** evitar objetos web por petición donde no hacen falta y servir los estáticos pequeños sin un stream por petición subiría el techo sin cambiar la API pública.
 - **Prioridad:** baja.
 
 ### Una página SSR con `load` rinde cuatro veces menos que una ruta API
 
-- **Qué:** `/users` del fixture (un `load` que llama a `api.users.get()` y un `head`) da unas 4.250 req/s cuando el render aislado del componente tarda 0,02 ms. El tiempo se reparte entre `deriveContext`, `assertSerializable` y `serializeJson`, `withHeadLevel` y `resolveHead`, y la petición interna a la API, que construye su propio `Request` y analiza el JSON.
-- **Por qué:** es el caso común de una página con datos; conviene perfilarlo con calma antes de optimizar y ver cuánto cuesta la llamada interna frente a invocar el handler directamente.
+- **Qué:** `/users` del fixture (un `load` que llama a `api.users.get()` y un `head`) da unas 4.000 req/s cuando el render aislado del componente tarda 0,02 ms. La llamada interna a la API es entre el 26 y el 29 % de la petición: 60–66 µs, lo mismo que una petición HTTP completa a esa ruta, porque aunque no sale por red construye su `Request`, deriva el contexto con `deriveContext`, serializa y vuelve a analizar el JSON. Sin ella `/users` pasa de 4.000 a 5.400 req/s, y sin ella y con `load` memoizado, a 7.000. El resto se reparte entre `assertSerializable` y `serializeJson`, `withHeadLevel` y `resolveHead`, y los siete `import()`.
+- **Por qué:** es el caso común de una página con datos. Tras memoizar `load`, el siguiente paso es que la llamada local invoque el handler sin pasar por `Request`/`Response` ni por JSON.
 - **Prioridad:** media.
 
 ### El servidor de producción usa un solo núcleo
@@ -30,10 +36,10 @@ Medido con el build Node de `tests/fixtures/fullstack-consumer`, un proceso, 64 
 - **Por qué:** en una máquina de 16 núcleos el techo queda en lo que da uno. En la misma prueba, un framework de Rust sobre Tokio (Laravel Rust 0.3) dio unas 290.000 req/s en una ruta API usando todos los núcleos, frente a 17.500 de Meeko; limitado a un núcleo dio unas 180.000 en la API y 40.000 en una página HTML con datos, frente a 3.900.
 - **Prioridad:** media.
 
-### El proceso llega a 500–600 MB bajo carga
+### El pico de memoria bajo carga supera los 512 MB
 
-- **Qué:** con el heap por defecto de Node, el servidor del fixture pasa de 140 MB en reposo a entre 490 y 595 MB tras unos cientos de miles de peticiones, sin base de datos ni sesiones. Falta medir si es memoria retenida (cachés por petición, contextos) o basura que el recolector aún no ha reclamado, con `--max-old-space-size` bajo y una instantánea del heap.
-- **Por qué:** en un contenedor de 512 MB puede acabar en un reinicio por memoria. El mismo trabajo en Laravel Rust se mantuvo entre 34 y 94 MB.
+- **Qué:** el servidor del fixture, sin base de datos ni sesiones, pasa de unos 100 MB de RSS en reposo a 350–380 MB bajo carga en la API y a 575–710 MB en `/users` (heap usado de hasta 500 MB). No es memoria retenida en esas corridas: tras 30 s sin tráfico el RSS vuelve a 116–168 MB y el heap usado a 14–29 MB, y un GC forzado no baja más. El pico crece con el caudal y no con la memoización de `load`: a 3.000 req/s fijas `/users` llega a 532–545 MB con y sin ella, y servir más peticiones por segundo lo sube (730–750 MB a 5.700 req/s). Pendiente de reproducir: una corrida aislada de `/users` con `load` memoizado dejó 100 MB de heap tras un GC forzado a los 3 s de terminar la carga; en las 16 corridas posteriores con pausa de 30 s no se repitió. Falta medir con `--heap-limit` bajo (el benchmark usa 8192 MB) y con el semiespacio acotado si el pico baja sin perder req/s, y qué asigna tanto por petición.
+- **Por qué:** el pico bajo carga sigue siendo un riesgo para un contenedor con límite de 512 MB, que puede acabar en un reinicio por memoria aunque la memoria se recupere en reposo: `/users` lo supera ya a 3.000 req/s. El mismo trabajo en Laravel Rust se mantuvo entre 34 y 94 MB.
 - **Prioridad:** media.
 
 ## 2026-12-07 — Revisión del skill para la 1.15
