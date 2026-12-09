@@ -367,3 +367,9 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 - **Qué:** una comprobación (en `verify` o en el job `test`) que falle si un commit añade líneas bajo una sección `## x.y.z — fecha` cuya etiqueta `vx.y.z` ya existe.
 - **Por qué:** nueve entradas de `@meekojs/ui` posteriores a `v1.15.0` se escribieron bajo `## 1.15.0` y hubo que moverlas a mano al preparar la 1.16.0; sin revisarlo, la versión nueva se habría publicado sin anunciar sus armazones de página.
 - **Prioridad:** media.
+
+### `ci:local` da dos fallos falsos en Linux sin PowerShell
+
+- **Qué:** en `pnpm ci:local`, `verify:prepared` ejecuta `scripts/release-assets.test.ts`, que lanza `pwsh` y falla con `ENOENT` en vez de omitirse como los demás pasos que lo necesitan; y `packages/ui/tests/color-visual.e2e.mjs` compara con capturas tomadas en el runner de CI, así que en WSL difieren (un píxel de alto y hasta un 35 % de los píxeles) aunque el código sea el mismo que pasa en CI. Falta que la prueba de assets se salte sin `pwsh` y que las capturas visuales sólo se comparen en el entorno donde se generaron, o que `ci:local` las marque como omitidas. Además, `ci:local` da `xvfb-run` por no instalado cuando sí lo está, porque lo comprueba con `--version`, que `xvfb-run` no admite.
+- **Por qué:** al verificar un release en local hay que investigar dos fallos y una omisión que no dicen nada del código.
+- **Prioridad:** baja.
