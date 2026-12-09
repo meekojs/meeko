@@ -40,12 +40,6 @@ Medido con el build Node de `tests/fixtures/fullstack-consumer`, un proceso, 64 
 
 Detectadas al contrastar la documentación con el código fuente.
 
-### Los formularios nativos aceptan un nivel menos que los tipos
-
-- **Qué:** `Paths` (`packages/meeko/src/app/composables/useForm.ts`) admite rutas de hasta cinco segmentos, pero `maxFormDepth` (`packages/meeko/src/server/forms/index.ts`) es `4`. Un campo como `sections.0.entries.2.name`, el que produce `row.array`, compila y funciona con JavaScript, y sin él el envío nativo responde `400 INVALID_FORM`.
-- **Por qué:** rompe la promesa de que un formulario tipado funciona sin JavaScript, y ni la documentación ni el CHANGELOG lo avisan. Falta decidir si se sube el límite del servidor, se baja el de los tipos o se añade un diagnóstico.
-- **Prioridad:** alta.
-
 ### Errata en el ejemplo de `form.redirect`
 
 - **Qué:** `docs/framework-api.md` y `docs/en/framework-api.md` muestran `` `/graciasíid=${saved.id}` `` en el comentario del ejemplo de `form`. Debe ser `` `/gracias?id=${saved.id}` ``.

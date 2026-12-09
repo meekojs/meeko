@@ -77,6 +77,9 @@ const orderInput: Schema<unknown, Order> = {
 	},
 }
 
+/** A schema that accepts whatever shape the form builds. */
+const anyInput: Schema<unknown, Record<string, unknown>> = { '~standard': { version: 1, validate: (value) => ({ value: value as Record<string, unknown> }) } }
+
 const origin = 'http://local.test'
 const received: unknown[] = []
 
@@ -99,6 +102,7 @@ const manifest: AppManifest = {
 			{ kind: 'api', file: '/server/api/order.post.ts', pathname: '/api/order', method: 'POST', clientKey: 'order' },
 			{ kind: 'api', file: '/server/api/nested.post.ts', pathname: '/api/nested', method: 'POST', clientKey: 'nested' },
 			{ kind: 'api', file: '/server/api/small.post.ts', pathname: '/api/small', method: 'POST', clientKey: 'small' },
+			{ kind: 'api', file: '/server/api/sections.post.ts', pathname: '/api/sections', method: 'POST', clientKey: 'sections' },
 			{ kind: 'api', file: '/server/api/zero.post.ts', pathname: '/api/zero', method: 'POST', clientKey: 'zero' },
 			{ kind: 'api', file: '/server/api/fraction.post.ts', pathname: '/api/fraction', method: 'POST', clientKey: 'fraction' },
 		],
@@ -215,6 +219,16 @@ const modules: Record<string, unknown> = {
 			body: orderInput,
 			status: 204,
 			form: { echo: ['customer'] },
+			handler: ({ body }) => {
+				received.push(body)
+			},
+		}),
+	},
+	'/server/api/sections.post.ts': {
+		default: defineApiRoute({
+			body: anyInput,
+			status: 204,
+			form: true,
 			handler: ({ body }) => {
 				received.push(body)
 			},
@@ -556,7 +570,7 @@ test('a structure that cannot be built answers 400 INVALID_FORM through the flas
 	const cases: Record<string, string> = {
 		gap: 'customer=Ada&address.city=Lima&items.0.name=Pan&items.2.name=Vino',
 		'index over the default': 'customer=Ada&items.1001.name=Pan',
-		'too deep': 'customer=Ada&a.b.c.d.e=1',
+		'too deep': 'customer=Ada&a.b.c.d.e.f=1',
 		'object and array': 'customer=Ada&items.0.name=Pan&items.x=1',
 		'field and container': 'customer=Ada&address=Lima&address.city=Lima',
 		'container and field': 'customer=Ada&address.city=Lima&address=Lima',
@@ -572,6 +586,18 @@ test('a structure that cannot be built answers 400 INVALID_FORM through the flas
 		assert.equal(flash.status, 400, label)
 	}
 	assert.equal(received.length, 0)
+	await server.close()
+})
+
+test('a name of five segments, the deepest the types of useForm accept, is built and a sixth is rejected', async () => {
+	received.length = 0
+	const server = await app()
+	const accepted = await server.fetch(post('/api/sections', 'sections.0.entries.0.name=A&sections.0.entries.1.name=B&return=%2Fdocs'))
+	assert.equal(flashOf(flashCookie(accepted)).ok, true)
+	assert.deepEqual(JSON.parse(JSON.stringify(received)), [{ sections: [{ entries: [{ name: 'A' }, { name: 'B' }] }] }])
+	const rejected = await server.fetch(post('/api/sections', 'sections.0.entries.0.name.first=A&return=%2Fdocs'))
+	assert.equal(flashOf(flashCookie(rejected)).code, 'INVALID_FORM')
+	assert.equal(received.length, 1)
 	await server.close()
 })
 

@@ -44,8 +44,12 @@ export interface ParsedForm {
 
 const reservedKeys = new Set(['__proto__', 'constructor', 'prototype'])
 
-/** Segments of a dotted name at most; a deeper name is rejected. */
-export const maxFormDepth = 4
+/**
+ * Segments of a dotted name at most; a deeper name is rejected. It is the depth of `Paths` in
+ * `useForm` (a top-level key and four levels below it), so every path the types accept, such as
+ * `sections.0.entries.2.name`, also builds from a native submission: change both together.
+ */
+export const maxFormDepth = 5
 
 /** The highest index of a dotted name unless `form.maxIndex` says another. */
 export const defaultMaxFormIndex = 1000

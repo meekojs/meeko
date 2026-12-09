@@ -91,7 +91,7 @@ test('a numeric segment is an index only without leading zeros, and the first se
 	assert.ok(!Array.isArray(form.fields.a))
 })
 
-test('four segments are the most', () => {
+test('five segments are the most, the depth of the Paths of useForm', () => {
 	assert.deepEqual(
 		plain(
 			formObject(
@@ -104,8 +104,9 @@ test('four segments are the most', () => {
 		),
 		{ a: [{ b: ['y', 'x'] }] },
 	)
-	rejects([['a.b.c.d.e', 'x']])
-	rejects([['a.0.b.0.c', 'x']])
+	assert.deepEqual(plain(formObject([['sections.0.entries.0.name', 'x']], false).fields), { sections: [{ entries: [{ name: 'x' }] }] })
+	rejects([['a.b.c.d.e.f', 'x']])
+	rejects([['a.0.b.0.c.d', 'x']])
 })
 
 test('an index over maxIndex is rejected; the default is 1000 and a custom one is honored', () => {
