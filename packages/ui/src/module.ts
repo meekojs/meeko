@@ -102,6 +102,10 @@ export default defineMeekoModule<UIOptions>({
 		const defaults = options.defaults && normalizeDefaults(options.defaults)
 		if (defaults && Object.keys(defaults).length) meeko.addPlugin({ src: plugin('config'), options: defaults })
 
+		// Tailwind Merge cannot read the app's `@theme`: the names it should treat as sizes, not colors, go to both sides.
+		const textSizes = options.merge?.textSizes
+		if (textSizes?.length) meeko.addPlugin({ src: plugin('merge'), options: { textSizes: [...textSizes] } })
+
 		// Without these options the components read the texts of the package, or the locale of i18n, by themselves.
 		if (options.locale !== undefined || options.messages !== undefined)
 			meeko.addPlugin({
