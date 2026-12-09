@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -13,6 +13,11 @@ const IDEAS_SECTION = /^## (\d{4}-\d{2}-\d{2}) — (.*)$/
 const IDEAS_ENTRY = /^### (.*)$/
 const IDEAS_WHAT = /\*\*Qué:\*\*\s*(.*)$/
 const IDEAS_PRIORITY = /\*\*Prioridad:\*\*\s*(alta|media|baja)/i
+const ROADMAP_FILE = 'docs/roadmap.md'
+const ROADMAP_MILESTONE = /^## (\S+) — (.*)$/
+const ROADMAP_DUE = /^- \*\*Fecha objetivo:\*\*\s*(\d{4}-\d{2}-\d{2})/
+const ROADMAP_GOAL = /^- \*\*Meta:\*\*\s*(.*)$/
+const ROADMAP_ITEM = /^- (?!\*\*)(.+)$/
 
 function git(root, args) {
 	return execFileSync('git', ['--no-optional-locks', ...args], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
@@ -88,14 +93,41 @@ export function parseIdeas(markdown) {
 	return ideas
 }
 
-/** Reúne los datos de la página de seguimiento: etiquetas, commits e ideas pendientes. */
+/**
+ * Extrae de `docs/roadmap.md` los hitos con su versión, título, fecha objetivo, meta y puntos.
+ * Un punto cuyo título ya no está entre las ideas pendientes cuenta como hecho.
+ */
+export function parseRoadmap(markdown, ideas = []) {
+	const pending = new Set(ideas.map((idea) => idea.title))
+	const milestones = []
+	let milestone
+	for (const line of markdown.split('\n')) {
+		const milestoneMatch = ROADMAP_MILESTONE.exec(line)
+		if (milestoneMatch) {
+			milestone = { due: '', goal: '', items: [], title: milestoneMatch[2], version: milestoneMatch[1] }
+			milestones.push(milestone)
+			continue
+		}
+		if (!milestone) continue
+		const item = ROADMAP_ITEM.exec(line)?.[1].trim()
+		if (item) milestone.items.push({ done: !pending.has(item), title: item })
+		milestone.due ||= ROADMAP_DUE.exec(line)?.[1] ?? ''
+		milestone.goal ||= ROADMAP_GOAL.exec(line)?.[1] ?? ''
+	}
+	return milestones
+}
+
+/** Reúne los datos de la página de seguimiento: etiquetas, commits, ideas pendientes y plan por versión. */
 export function collect(root) {
 	const tags = readTags(root)
 	const log = git(root, ['log', '--no-merges', `--abbrev=${HASH_LENGTH}`, `--format=${COMMIT_MARK}%h${FIELD_SEPARATOR}%at${FIELD_SEPARATOR}%s`, '--shortstat'])
+	const ideas = parseIdeas(readFileSync(join(root, 'IDEAS.md'), 'utf8'))
+	const roadmap = join(root, ROADMAP_FILE)
 	return {
 		commits: parseLog(log, readVersions(root, tags)),
 		generated: Math.floor(Date.now() / 1000),
-		ideas: parseIdeas(readFileSync(join(root, 'IDEAS.md'), 'utf8')),
+		ideas,
+		plan: existsSync(roadmap) ? parseRoadmap(readFileSync(roadmap, 'utf8'), ideas) : [],
 		tags,
 	}
 }
@@ -109,5 +141,8 @@ if (import.meta.url === pathToFileURL(resolve(process.argv[1] ?? '')).href) {
 	const data = collect(resolve(dirname(fileURLToPath(import.meta.url)), '../..'))
 	mkdirSync(outDir, { recursive: true })
 	writeFileSync(join(outDir, DATA_FILE), JSON.stringify(data))
-	console.log(`${join(outDir, DATA_FILE)}: ${data.commits.length} commits, ${data.tags.length} versiones, ${data.ideas.length} ideas`)
+	const planned = data.plan.flatMap((milestone) => milestone.items)
+	const done = planned.filter((item) => item.done)
+	console.log(`${join(outDir, DATA_FILE)}: ${data.commits.length} commits, ${data.tags.length} versiones, ${data.ideas.length} ideas, ${planned.length} puntos planificados (${done.length} hechos)`)
+	for (const item of done) console.log(`  hecho o renombrado: ${item.title}`)
 }
