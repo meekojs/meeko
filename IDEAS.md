@@ -6,12 +6,6 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 
 Detectadas al contrastar la documentación con el código fuente.
 
-### Un array en una ruta honda da nombres que el envío nativo rechaza
-
-- **Qué:** `useFieldArray` acepta rutas de hasta cinco segmentos (`ArrayPaths`) y `RowLevels` deja a sus filas un campo más, así que `useFieldArray(form, 'a.b.c.list')` y `row.field('name')` compilan y nombran el campo `a.b.c.list.0.name` (seis segmentos; con `a.b.c.d.list`, siete). El servidor admite cinco (`maxFormDepth`), igual que `Paths` y `useField`, y responde `400 INVALID_FORM` a ese envío nativo.
-- **Por qué:** es el mismo desajuste que tenía `row.array`, en un caso más raro. Falta decidir si `ArrayPaths` baja a tres segmentos para que la fila quepa en `Paths`, o si el límite del servidor y el del flash suben.
-- **Prioridad:** baja.
-
 ### Errata en el ejemplo de `form.redirect`
 
 - **Qué:** `docs/framework-api.md` y `docs/en/framework-api.md` muestran `` `/graciasíid=${saved.id}` `` en el comentario del ejemplo de `form`. Debe ser `` `/gracias?id=${saved.id}` ``.

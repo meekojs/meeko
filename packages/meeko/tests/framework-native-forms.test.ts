@@ -8,7 +8,7 @@ import { collectMounted } from '../src/app/runtime/lifecycle.ts'
 import { hydrateWithStateStore, StateStore } from '../src/app/runtime/state.ts'
 import { ApiError, createServerApp, defineApiRoute, defineServerRuntime, MemorySessionStore, SessionManager } from '../src/framework-server.ts'
 import { useFieldArray, useForm } from '../src/framework.ts'
-import { echoValues, formFlashCookie } from '../src/server/forms/index.ts'
+import { echoValues, formFlashCookie, maxFormDepth } from '../src/server/forms/index.ts'
 import { maxFlashDepth, parseFormFlash } from '../src/shared/form-flash.ts'
 
 type Issue = { readonly message: string; readonly path?: readonly { readonly key: PropertyKey }[] }
@@ -95,6 +95,19 @@ const outlineInput: Schema<unknown, Outline> = {
 	},
 }
 
+type Campus = { org: { site: { building: { floor: { rooms: { name: string; tags?: string[] }[] } } } } }
+/** An array at the end of the longest path `useFieldArray` takes: its fields have seven segments, the most a typed form names. */
+const campusInput: Schema<unknown, Campus> = {
+	'~standard': {
+		version: 1,
+		validate(value) {
+			const rooms = (value as Partial<Campus> | undefined)?.org?.site?.building?.floor?.rooms ?? []
+			const issues: Issue[] = rooms.flatMap((room, index) => (room.name ? [] : [{ message: 'Falta el nombre.', path: ['org', 'site', 'building', 'floor', 'rooms', index, 'name'].map((key) => ({ key })) }]))
+			return issues.length ? { issues } : { value: value as Campus }
+		},
+	},
+}
+
 const origin = 'http://local.test'
 const received: unknown[] = []
 
@@ -105,6 +118,7 @@ const manifest: AppManifest = {
 		{ id: '/other', file: '/app/pages/other.meeko', layouts: [] },
 		{ id: '/nested', file: '/app/pages/nested.meeko', layouts: [] },
 		{ id: '/outline', file: '/app/pages/outline.meeko', layouts: [] },
+		{ id: '/campus', file: '/app/pages/campus.meeko', layouts: [] },
 	],
 	server: {
 		api: [
@@ -118,6 +132,7 @@ const manifest: AppManifest = {
 			{ kind: 'api', file: '/server/api/order.post.ts', pathname: '/api/order', method: 'POST', clientKey: 'order' },
 			{ kind: 'api', file: '/server/api/nested.post.ts', pathname: '/api/nested', method: 'POST', clientKey: 'nested' },
 			{ kind: 'api', file: '/server/api/outline.post.ts', pathname: '/api/outline', method: 'POST', clientKey: 'outline' },
+			{ kind: 'api', file: '/server/api/campus.post.ts', pathname: '/api/campus', method: 'POST', clientKey: 'campus' },
 			{ kind: 'api', file: '/server/api/small.post.ts', pathname: '/api/small', method: 'POST', clientKey: 'small' },
 			{ kind: 'api', file: '/server/api/zero.post.ts', pathname: '/api/zero', method: 'POST', clientKey: 'zero' },
 			{ kind: 'api', file: '/server/api/fraction.post.ts', pathname: '/api/fraction', method: 'POST', clientKey: 'fraction' },
@@ -184,7 +199,35 @@ const outlinePage = {
 	},
 }
 
+/** The same for the rows of `useFieldArray` over a path of five segments. */
+const campusPage = {
+	renderWithState() {
+		const form = useForm({
+			schema: campusInput as Schema<Partial<Campus>, Campus>,
+			initial: { org: { site: { building: { floor: { rooms: [{ name: '' }] } } } } },
+			action: '/api/campus',
+			submit: async () => undefined,
+		})
+		const names = useFieldArray(form, 'org.site.building.floor.rooms').rows.value.map((room) => room.field('name').attrs.value.name)
+		return {
+			html: `<p id="values">${JSON.stringify(form.fields.org.value)}</p><p id="names">${JSON.stringify(names)}</p><p id="errors">${JSON.stringify(form.errors.value)}</p>`,
+			state: {},
+		}
+	},
+}
+
 const modules: Record<string, unknown> = {
+	'/app/pages/campus.meeko': campusPage,
+	'/server/api/campus.post.ts': {
+		default: defineApiRoute({
+			body: campusInput,
+			status: 204,
+			form: { echo: ['org'] },
+			handler: ({ body }) => {
+				received.push(body)
+			},
+		}),
+	},
 	'/app/pages/outline.meeko': outlinePage,
 	'/server/api/outline.post.ts': {
 		default: defineApiRoute({
@@ -604,7 +647,7 @@ test('a structure that cannot be built answers 400 INVALID_FORM through the flas
 	const cases: Record<string, string> = {
 		gap: 'customer=Ada&address.city=Lima&items.0.name=Pan&items.2.name=Vino',
 		'index over the default': 'customer=Ada&items.1001.name=Pan',
-		'too deep': 'customer=Ada&a.b.c.d.e.f=1',
+		'too deep': 'customer=Ada&a.b.c.d.e.f.g.h=1',
 		'object and array': 'customer=Ada&items.0.name=Pan&items.x=1',
 		'field and container': 'customer=Ada&address=Lima&address.city=Lima',
 		'container and field': 'customer=Ada&address.city=Lima&address=Lima',
@@ -653,6 +696,39 @@ test('a schema error in a field five segments deep comes back to its row with wh
 	assert.deepEqual(JSON.parse(/<p id="values">(.*?)<\/p>/.exec(html)![1]!), sections)
 	assert.match(html, /<p id="names">\["sections\.0\.entries\.0\.name","sections\.0\.entries\.1\.name","sections\.0\.entries\.2\.name"\]<\/p>/)
 	assert.match(html, /<p id="errors">\{"sections\.0\.entries\.2\.name":"Falta el nombre\."\}<\/p>/)
+	await server.close()
+})
+
+const campusRooms = (second: string): string => `org.site.building.floor.rooms.0.name=Aula&org.site.building.floor.rooms.0.tags[]=norte&org.site.building.floor.rooms.0.tags[]=wifi&org.site.building.floor.rooms.1.name=${second}&return=%2Fcampus`
+const campus = (second: string): Campus => ({ org: { site: { building: { floor: { rooms: [{ name: 'Aula', tags: ['norte', 'wifi'] }, { name: second }] } } } } })
+
+test('a field of an array at the end of a path of five segments, seven segments deep, reaches the handler of a native POST', async () => {
+	received.length = 0
+	const server = await app()
+	const blank = await (await server.fetch(new Request(`${origin}/campus`))).text()
+	assert.match(blank, /<p id="names">\["org\.site\.building\.floor\.rooms\.0\.name"\]<\/p>/, 'the name that the row of useFieldArray gives the field')
+	const response = await server.fetch(post('/api/campus', campusRooms('Taller')))
+	assert.equal(response.status, 303)
+	assert.equal(response.headers.get('location'), '/campus')
+	assert.equal(flashOf(flashCookie(response)).ok, true)
+	assert.deepEqual(JSON.parse(JSON.stringify(received)), [campus('Taller')])
+	await server.close()
+})
+
+test('a schema error in a field seven segments deep comes back to its row with what was sent, a list at that depth too', async () => {
+	received.length = 0
+	const server = await app()
+	const response = await server.fetch(post('/api/campus', campusRooms('')))
+	assert.equal(response.status, 303)
+	const flash = flashOf(flashCookie(response))
+	assert.equal(flash.code, 'INVALID_BODY')
+	assert.deepEqual(flash.issues, [{ path: 'org.site.building.floor.rooms.1.name', message: 'Falta el nombre.' }])
+	assert.deepEqual(flash.values, campus(''))
+	assert.equal(received.length, 0, 'the handler never ran')
+	const html = await (await server.fetch(new Request(`${origin}/campus`, { headers: { cookie: flashCookie(response) } }))).text()
+	assert.deepEqual(JSON.parse(/<p id="values">(.*?)<\/p>/.exec(html)![1]!), campus('').org)
+	assert.match(html, /<p id="names">\["org\.site\.building\.floor\.rooms\.0\.name","org\.site\.building\.floor\.rooms\.1\.name"\]<\/p>/)
+	assert.match(html, /<p id="errors">\{"org\.site\.building\.floor\.rooms\.1\.name":"Falta el nombre\."\}<\/p>/)
 	await server.close()
 })
 
@@ -807,11 +883,12 @@ test('echoValues leaves out an entry with a credential name at any level, a file
 })
 
 test('echoValues keeps within the depth of the flash', () => {
-	assert.equal(maxFlashDepth, 5)
-	assert.deepEqual(plain(echoValues({ a: { b: { c: { d: ['x'] } } } }, ['a.b.c.d'])), { a: { b: { c: { d: ['x'] } } } }, 'a list at four levels fits')
-	assert.deepEqual(plain(echoValues({ a: { b: { c: { d: [['x']] } } } }, ['a.b.c.d'])), {}, 'a sixth level does not')
-	assert.deepEqual(plain(echoValues({ a: { b: { c: { d: { e: 'x' } } } } }, ['a.b.c.d.e'])), { a: { b: { c: { d: { e: 'x' } } } } })
-	assert.deepEqual(plain(echoValues({ a: { b: { c: { d: { e: { f: 'x' } } } } } }, ['a.b.c.d.e.f'])), {}, 'a path of six segments')
+	assert.equal(maxFlashDepth, maxFormDepth + 1, 'the deepest name of a form, and the elements of its list')
+	const seven = { a: { b: { c: { d: { e: { f: { g: ['x'] } } } } } } }
+	assert.deepEqual(plain(echoValues(seven, ['a.b.c.d.e.f.g'])), seven, 'a list at seven levels fits')
+	assert.deepEqual(plain(echoValues(seven, ['a'])), seven, 'and so does the whole entry that holds it')
+	assert.deepEqual(plain(echoValues({ a: { b: { c: { d: { e: { f: { g: [['x']] } } } } } } }, ['a.b.c.d.e.f.g'])), {}, 'a ninth level does not')
+	assert.deepEqual(plain(echoValues({ a: { b: { c: { d: { e: { f: { g: { h: { i: 'x' } } } } } } } } }, ['a.b.c.d.e.f.g.h.i'])), {}, 'a path of nine segments')
 })
 
 test('when the cookie does not fit, echo entries go from the last to the first and then the issues', () => {
@@ -853,12 +930,12 @@ test('parseFormFlash keeps nested values safely and drops anything else', () => 
 	const hostile = parse(JSON.parse('{"__proto__":["x"],"constructor":"c","prototype":"p","name":"Ada","a":{"__proto__":{"polluted":"1"},"constructor":{"prototype":{"polluted":"1"}},"ok":"y"},"rows":[{"__proto__":"z","k":"v"}]}'))
 	assert.deepEqual(plain(hostile), { name: 'Ada', a: { ok: 'y' }, rows: [{ k: 'v' }] })
 	assert.equal(({} as Record<string, unknown>).polluted, undefined)
-	// Depth: five levels are kept, a sixth drops the whole entry (never half of it).
+	// Depth: eight levels are kept, a ninth drops the whole entry (never half of it).
 	assert.deepEqual(plain(parse({ a: { b: { c: { d: 'x' } } } })), { a: { b: { c: { d: 'x' } } } })
-	assert.deepEqual(plain(parse({ a: { b: { c: { d: ['x'] } } } })), { a: { b: { c: { d: ['x'] } } } })
-	assert.deepEqual(plain(parse({ a: { b: { c: { d: { e: 'x' } } } }, keep: 'k' })), { a: { b: { c: { d: { e: 'x' } } } }, keep: 'k' })
-	assert.deepEqual(plain(parse({ a: { b: { c: { d: { e: { f: 'x' } } } } }, keep: 'k' })), { keep: 'k' })
-	assert.deepEqual(plain(parse({ a: { b: { c: { d: [['x']] } } }, keep: 'k' })), { keep: 'k' })
+	const deepest = { a: { b: { c: { d: { e: { f: { g: ['x'] } } } } } } }
+	assert.deepEqual(plain(parse({ ...deepest, keep: 'k' })), { ...deepest, keep: 'k' }, 'a name of seven segments and its list')
+	assert.deepEqual(plain(parse({ a: { b: { c: { d: { e: { f: { g: { h: { i: 'x' } } } } } } } }, keep: 'k' })), { keep: 'k' })
+	assert.deepEqual(plain(parse({ a: { b: { c: { d: { e: { f: { g: [['x']] } } } } } }, keep: 'k' })), { keep: 'k' })
 	// Anything that is not text, a finite number or a boolean, anywhere in the entry, drops it.
 	const notScalar = { a: { n: null }, b: [1, null], c: { f: undefined }, d: { x: Number.POSITIVE_INFINITY }, e: [{ ok: 1 }, 'x', () => 1], date: new Date(0), nan: Number.NaN, fn: () => 1, sym: Symbol('s'), big: 1n, keep: 'k' }
 	assert.deepEqual(plain(parse(notScalar)), { keep: 'k' })
@@ -869,7 +946,7 @@ test('parseFormFlash keeps nested values safely and drops anything else', () => 
 	assert.equal(parse([1, 2]), undefined)
 	assert.equal(parse('text'), undefined)
 	assert.equal(parse(null), undefined)
-	// A very long chain of nesting is rejected at its sixth level without recursing further.
+	// A very long chain of nesting is rejected at its ninth level without recursing further.
 	let chain: unknown = 'x'
 	for (let level = 0; level < 5000; level++) chain = { c: chain }
 	assert.deepEqual(plain(parse({ chain, keep: 'k' })), { keep: 'k' })
