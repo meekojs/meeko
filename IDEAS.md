@@ -2,6 +2,14 @@
 
 Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No es un plan con fechas: el plan está en [docs/roadmap.md](docs/roadmap.md). Cada entrada lleva la fecha en que se detectó, qué falta o qué mejorar, por qué y una prioridad sugerida (alta, media o baja). Al resolver una, bórrala.
 
+## 2026-12-09 — Fiabilidad de `ci:local`
+
+### Las pruebas de `scripts/` sólo corren en Windows en CI
+
+- **Qué:** `test:scripts` se ejecuta dentro de `verify`, que en `ci.yml` sólo usa `windows-latest`. Las regresiones de `scripts/ci-local.test.mjs` que simulan un `pwsh` ausente o roto con un script POSIX se omiten ahí, y nada ejecuta `scripts/*.test.*` en Linux salvo quien lo lance en local.
+- **Por qué:** `ci:local` se usa sobre todo en Linux y sus fallos propios de ese sistema (detección de herramientas, rutas) no los ve ningún gate. Bastaría con añadir `test:scripts` al job `test-support` de Ubuntu, que ya instala el workspace.
+- **Prioridad:** baja.
+
 ## 2026-12-07 — Revisión del skill para la 1.15
 
 Detectadas al contrastar la documentación con el código fuente.

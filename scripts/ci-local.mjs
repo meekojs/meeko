@@ -10,10 +10,10 @@
 // A step that needs a tool this machine lacks (pwsh, bun, deno, Redis) or another OS is skipped and listed at the end. Logs go to
 // .meeko/ci-local/. Windows and macOS runners remain CI's: timing and paths may still differ there.
 import { spawn, spawnSync } from 'node:child_process'
-import { createWriteStream, existsSync, readdirSync, readFileSync } from 'node:fs'
+import { accessSync, constants, createWriteStream, existsSync, readdirSync, readFileSync } from 'node:fs'
 import { mkdir, rm } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { join } from 'node:path'
+import { delimiter, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -22,6 +22,24 @@ const minutes = (value) => value * 60_000
 /** Whether `command` runs on this machine. */
 function available(command) {
 	return spawnSync(command, ['--version'], { shell: process.platform === 'win32', stdio: 'ignore' }).status === 0
+}
+
+/**
+ * Whether a folder of `searchPath` holds an executable `command`. For tools that cannot be asked for their version:
+ * `xvfb-run` has no `--version`, and running it any other way would start an X server.
+ */
+export function executableOnPath(command, searchPath = process.env.PATH ?? '') {
+	return searchPath
+		.split(delimiter)
+		.filter(Boolean)
+		.some((folder) => {
+			try {
+				accessSync(join(folder, command), constants.X_OK)
+				return true
+			} catch {
+				return false
+			}
+		})
 }
 
 /** Chromium of the Playwright that a package uses, as CI passes it in MEEKO_CHROME_PATH. */
@@ -39,7 +57,7 @@ const requirements = {
 	pwsh: () => available('pwsh') || 'pwsh (PowerShell 7) no está instalado',
 	redis: () => Boolean(process.env.MEEKO_REDIS_URL) || 'MEEKO_REDIS_URL no está definido (p. ej. redis://127.0.0.1:6379)',
 	windows: () => process.platform === 'win32' || 'sólo funciona en Windows (Start-Process -WindowStyle)',
-	xvfb: () => process.platform !== 'linux' || available('xvfb-run') || 'xvfb-run no está instalado',
+	xvfb: () => process.platform !== 'linux' || executableOnPath('xvfb-run') || 'xvfb-run no está instalado',
 }
 
 const pnpm = (...args) => ['pnpm', ...args]
@@ -49,7 +67,8 @@ const ciArtifacts = join(root, 'packages/meeko/.meeko/ci-artifacts')
 
 /**
  * Jobs of ci.yml (their ids) and their steps, in the order of the workflow. `needs` names requirements; `timeout` is in
- * minutes; `once` marks a build that another job also needs and only runs once per invocation.
+ * minutes; `once` marks a build that another job also needs and only runs once per invocation; `partial` lists what a
+ * step skips by itself when a requirement is missing, so that the summary reports it as skipped too.
  */
 export const jobs = [
 	{
@@ -95,7 +114,15 @@ export const jobs = [
 	},
 	{
 		id: 'verify',
-		steps: [{ name: 'verify:prepared (los tres shards)', command: pnpm('run', 'verify:prepared'), timeout: 90 }],
+		steps: [
+			{
+				name: 'verify:prepared (los tres shards)',
+				command: pnpm('run', 'verify:prepared'),
+				// scripts/release-assets.test.ts skips itself without PowerShell, outside CI.
+				partial: [{ name: 'contratos de los assets de release (scripts/release-assets.test.ts)', needs: ['pwsh'] }],
+				timeout: 90,
+			},
+		],
 	},
 	{
 		id: 'ui-browser',
@@ -140,6 +167,16 @@ export const jobs = [
 		],
 	},
 ]
+
+/** Why each requirement of `needs` that this machine does not meet is missing. */
+function unmet(needs = [], check = requirements) {
+	return needs.map((need) => check[need]()).filter((value) => value !== true)
+}
+
+/** The parts of `step` that skip themselves on this machine, each with the reason. */
+export function skippedParts(step, check = requirements) {
+	return (step.partial ?? []).map((part) => ({ name: part.name, reason: unmet(part.needs, check).join('; ') })).filter((part) => part.reason)
+}
 
 /** Kills `child` and everything it started. */
 function killTree(child) {
@@ -223,7 +260,7 @@ async function main() {
 	const started = Date.now()
 	for (const [index, { job, step }] of plan.entries()) {
 		const label = `${job} › ${step.name}`
-		const missing = (step.needs ?? []).map((need) => requirements[need]()).filter((value) => value !== true)
+		const missing = unmet(step.needs)
 		if (step.once && done.has(step.once)) continue
 		if (missing.length) {
 			results.push({ label, status: 'skipped', reason: missing.join('; ') })
@@ -243,6 +280,10 @@ async function main() {
 		if (step.once && status === 'passed') done.add(step.once)
 		results.push({ label, log, setup: job === 'setup', status, time: Date.now() - start })
 		console.log(`${status === 'passed' ? '✔' : '✖'} ${status === 'passed' ? '' : status + ' '}(${format(Date.now() - start)})`)
+		for (const part of skippedParts(step)) {
+			results.push({ label: `${label} › ${part.name}`, status: 'skipped', reason: part.reason })
+			console.log(`○ ${label} › ${part.name}: omitido (${part.reason})`)
+		}
 	}
 	const failed = results.filter((result) => result.status === 'failed' || result.status === 'timeout')
 	const skipped = results.filter((result) => result.status === 'skipped')
