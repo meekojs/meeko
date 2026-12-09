@@ -4,6 +4,8 @@ La verificación se reparte entre tipos/lint, pruebas y consumidores, tres shard
 
 `MEEKO_TEST_SHARD=1/3` selecciona un tercio de los archivos del núcleo mediante `--test-shard` de Node. Sin esa variable, `pnpm test` ejecuta la suite completa. Todos los grupos de `verify` ejecutan también sus comprobaciones de ejemplos, tipos y DevTools.
 
+Los shards de navegador de UI no usan `--test-shard`, que reparte por posición alfabética: `node scripts/ui-browser-shards.mjs <índice>/3` reparte los `*.e2e.mjs` de `packages/ui/tests` y `packages/icon/tests` por duración, con los segundos por archivo de `scripts/ui-browser-weights.json` (media de dos ejecuciones de CI en Windows). Un archivo sin peso cuenta como la mediana, así que una prueba nueva no exige tocar los pesos; conviene actualizarlos cuando un shard vuelva a destacar. `--list` imprime los archivos de un shard sin ejecutarlos.
+
 CI se ejecuta en los pull requests y en los pushes a `main`. Un nuevo commit cancela la verificación anterior del mismo PR o rama. Las etiquetas ejecutan sus workflows de publicación; no disparan otra copia de CI, y `publish.yml` tampoco se dispara en los PR (sólo con etiquetas y a mano): `ci.yml` es la única verificación de cada commit. Las publicaciones nunca se cancelan automáticamente y npm sigue esperando sus gates de runtimes, Redis, VS Code, tarballs y todos los shards de `verify`.
 
 ## Qué corre en cada evento
