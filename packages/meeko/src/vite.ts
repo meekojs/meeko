@@ -19,7 +19,7 @@ import { moduleSpecifiers } from './compiler/import-graph'
 import { sourceMapForCompiled } from './compiler/sourcemap'
 import { assertRouteBlockPlacement, isPageFile, routeBlockFile, routeBlockId, routeBlockSource, withoutRouteBlock } from './compiler/transforms/route-block'
 import { resolveProjectAliases, resolveProjectAliasesSync } from './framework/aliases'
-import { clientMiddlewareSource, clientPluginsSource, clientRoutesSource, clientSidecarsSource, portableErrorPage, readBuildAppData, serverAppSource } from './framework/app-manifest'
+import { clientMiddlewareSource, clientPluginsSource, clientRoutesSource, clientSidecarsSource, frameworkNodeEntry, portableErrorPage, readBuildAppData, serverAppSource } from './framework/app-manifest'
 import { generateAppTypeForFile, generateAppTypes } from './framework/check-app'
 import { componentDirectories, discoverConfiguredRoutes, loadConfiguredModules, loadMeekoConfig, resolveConfigSources } from './framework/config'
 import { builtinOptimizeInclude, devScanIgnored, invalidateDevModules, isComponentSource, isDevWatchIgnored, isDiscoverySource, isModuleScript } from './framework/dev-watch'
@@ -140,6 +140,7 @@ export function meeko(options: { /** @internal La CLI ya generó las declaracion
 	let isDev = false
 	let ssrBuild = false
 	let workerBuild = false
+	let nodeBuild = false
 	let root = ''
 	// The project's path aliases (`~/`, `@/`, `#shared/`, `#server/` and those of `alias`), read once
 	// per configuration: a change of `meeko.config.*` reads them again.
@@ -282,6 +283,8 @@ export function meeko(options: { /** @internal La CLI ya generó las declaracion
 			ssrBuild = Boolean(config.build.ssr)
 			// Workers have no TCP: their bundle never carries the redis package.
 			workerBuild = config.ssr?.target === 'webworker'
+			// The entry tells the Node server apart from the Bun, Deno and Workers bundles.
+			nodeBuild = !isDev && config.build.ssr === frameworkNodeEntry
 			root = config.root
 			// A host may resolve a configuration of its own without `resolve`.
 			viteAlias = (config as { readonly resolve?: { readonly alias?: unknown } }).resolve?.alias
@@ -332,7 +335,7 @@ export function meeko(options: { /** @internal La CLI ya generó las declaracion
 			}
 			if (virtual === clientRoutesModule) return clientRoutesSource(root)
 			if (virtual === clientSidecarsModule) return clientSidecarsSource(root)
-			if (virtual === serverAppModule) return serverAppSource(root, ssrBuild && !isDev ? await readBuildAppData(root) : undefined, { redis: !workerBuild })
+			if (virtual === serverAppModule) return serverAppSource(root, ssrBuild && !isDev ? await readBuildAppData(root) : undefined, { redis: !workerBuild, cacheModules: nodeBuild })
 			if (virtual === clientPluginsModule) {
 				if (options?.ssr || ssrBuild) throw new Error(`${clientPluginsModule} belongs to the client bundle`)
 				return clientPluginsSource(root)
