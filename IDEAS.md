@@ -22,6 +22,12 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 - **Por qué:** de momento sólo se ha visto con los tamaños de texto; anotado para no repetir el diagnóstico.
 - **Prioridad:** baja.
 
+### Comparar la entrada del formulario con el `body` de la ruta de `action`
+
+- **Qué:** `GeneratedFormActions` sólo tipa el resultado de la ruta. Falta un tipo o una comprobación de `meeko check` que compare la entrada del formulario (`initial` y el schema) con la entrada del `body` de la ruta a la que apunta `action`.
+- **Por qué:** desde que el envío por defecto manda la entrada, un campo de `initial` que la ruta no conoce o un schema distinto en cada lado sólo falla al enviar, con un `400`.
+- **Prioridad:** media.
+
 ### El triaje de ideas no conoce `docs/roadmap.md`
 
 - **Qué:** cada punto de `docs/roadmap.md` es el título exacto de una entrada de `IDEAS.md`, y la página de seguimiento cuenta como hecho el que ya no está. El skill `ideas-triage` renombra y fusiona entradas sin actualizar el roadmap. Falta que lo haga, y una comprobación (`scripts/tracking` o `pnpm verify`) que distinga «resuelta» de «renombrada».
@@ -211,12 +217,6 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Prioridad:** baja.
 
 ## 2026-12-07 — CI, tareas periódicas y formularios con transformaciones
-
-### `useForm` envía el valor ya validado y el servidor lo valida otra vez
-
-- **Qué:** con `schema` y `action`, `useForm` publica la salida del esquema, y la ruta vuelve a pasarla por el mismo esquema. Un `v.transform(Number)` sobre un campo de texto hace que el cliente valide bien y el servidor responda `400` («Expected string but received 12.5»). Hoy hay que dejar el campo como texto y convertirlo en el handler. Falta decidir si el cliente envía la entrada en vez de la salida, avisar con un diagnóstico cuando el esquema transforma, o documentarlo en `forms.md`.
-- **Por qué:** importes y fechas son los campos que más se transforman, y el error sólo aparece al enviar desde el navegador; las pruebas del esquema pasan.
-- **Prioridad:** alta.
 
 ### Tareas periódicas en el servidor
 
