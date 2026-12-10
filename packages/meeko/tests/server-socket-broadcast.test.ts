@@ -4,7 +4,7 @@ import test from 'node:test'
 import type { AppManifest, Schema, SocketMessage, SocketPeer, SocketPubSub } from '../src/framework-server.ts'
 
 import { ApiError, createServerApp, createServerSocketRegistry, createSocketHub, defineApiRoute, defineServerRuntime, defineSocketChannel, LocalSocketPubSub, MemorySessionStore, SessionManager } from '../src/framework-server.ts'
-import { resetEnvWarnings } from '../src/server/runtime/env.ts'
+import { resetEnvWarnings, setWarningSink } from '../src/server/runtime/env.ts'
 
 function object<T>(check: (value: Record<string, unknown>) => boolean): Schema<T> {
 	return {
@@ -207,4 +207,39 @@ test('production with the default in-memory broker warns once; a declared broker
 	}
 	assert.equal(warnings.length, 1, 'once per process')
 	assert.match(warnings[0]!, /LocalSocketPubSub.*varias réplicas.*RedisSocketPubSub/s)
+})
+
+test('with server.workers an explicit LocalSocketPubSub warns once; another broker stays quiet', async () => {
+	resetEnvWarnings()
+	const manifest: AppManifest = {
+		version: 1,
+		routes: [],
+		server: { api: [], rpc: [], socket: [{ kind: 'socket', file: '/server/socket/kitchen.ts', name: 'kitchen', pathname: '/_meeko/socket/kitchen' }] },
+		routeMiddleware: [],
+		serverMiddleware: [],
+		client: { entry: '/assets/entry.js', css: [], preload: [] },
+	}
+	const table: Record<string, unknown> = { '/server/socket/kitchen.ts': { default: defineSocketChannel({ clientToServer: { relay }, serverToClient: { kitchenChanged } }) } }
+	const build = async (pubsub: SocketPubSub) =>
+		createServerApp({
+			manifest,
+			production: true,
+			load: async (key) => table[key],
+			runtime: defineServerRuntime(() => ({
+				sessions: new SessionManager({ store: new MemorySessionStore(), secure: false }),
+				socket: { pubsub },
+			})),
+		})
+	const warnings: string[] = []
+	setWarningSink((_key, message) => warnings.push(message))
+	try {
+		const other: SocketPubSub = { publish: async () => {}, subscribe: () => () => {} }
+		await (await build(other)).close()
+		assert.deepEqual(warnings, [], 'a distributed broker is fine')
+		for (const app of [await build(new LocalSocketPubSub()), await build(new LocalSocketPubSub())]) await app.close()
+	} finally {
+		setWarningSink(undefined)
+	}
+	assert.equal(warnings.length, 1, 'once per cluster')
+	assert.match(warnings[0]!, /server\.workers.*LocalSocketPubSub.*RedisSocketPubSub/s)
 })

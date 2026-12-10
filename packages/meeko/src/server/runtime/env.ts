@@ -23,6 +23,11 @@ export function setWarningSink(sink: WarningSink | undefined): void {
 	;(globalThis as { [warningSink]?: WarningSink | undefined })[warningSink] = sink
 }
 
+/** True in a worker of `server.workers`, where {@link setWarningSink} reports to the primary. */
+export function isClusterWorker(): boolean {
+	return (globalThis as { [warningSink]?: WarningSink | undefined })[warningSink] !== undefined
+}
+
 /** Writes a warning once per process (once per cluster with `server.workers`). */
 export function warnOnce(key: string, message: string): void {
 	if (warned.has(key)) return
