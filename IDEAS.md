@@ -338,12 +338,6 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Por qué:** es la combinación que enseña la documentación de `UILayoutDefault`. Sin verificar.
 - **Prioridad:** media.
 
-### El auxiliar de pruebas de UI sólo autoimporta `useId`
-
-- **Qué:** `packages/ui/tests/helpers/group-render.mjs` no resuelve otros autoimports (`onMounted`, `useElementRef`…): un componente que los use sin importarlos falla al renderizar en las pruebas, aunque funcione en una app.
-- **Por qué:** obliga a importar a mano en el componente lo que el framework autoimporta, sólo para que la prueba pase.
-- **Prioridad:** baja.
-
 ### Mejoras de `UISection`
 
 - **Qué:**

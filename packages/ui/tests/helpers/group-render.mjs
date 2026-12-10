@@ -10,11 +10,45 @@ import { uiDefaultsKey } from '../../dist/app/utils/defaults.js'
 import { readComponent, relink } from './ui-source.mjs'
 
 /**
+ * The values that an app auto-imports (`builtins()` of the autoimport registry of `@meekojs/meeko`), by the module that
+ * exports them. This compilation has no app, so {@link withAutoImports} imports the ones a component calls. Each name
+ * is checked against the built module when the first group compiles, so a renamed export fails here instead of at render.
+ */
+const autoImports = {
+	'@meekojs/meeko': ['signal', 'computed', 'effect', 'batch', 'untrack', 'onCleanup', 'onMounted', 'provide', 'inject', 'createContext', 'provideErrorHandler', 'useId', 'createId', 'createRoot'],
+	'@meekojs/meeko/framework': ['useState', 'useRoute', 'useNavigation'],
+}
+
+let autoImportsChecked
+/** Fails when a name of {@link autoImports} is no longer exported by its module. */
+function checkAutoImports() {
+	autoImportsChecked ??= Promise.all(
+		Object.entries(autoImports).map(async ([specifier, names]) => {
+			const exports = await import(new URL(`../../../meeko/dist/${specifier === '@meekojs/meeko' ? 'index' : 'framework'}.js`, import.meta.url).href)
+			for (const name of names) if (!(name in exports)) throw new Error(`${specifier} does not export the autoimport ${name}`)
+		}),
+	)
+	return autoImportsChecked
+}
+
+/** The component source with an import for each auto-imported value its code calls and neither imports nor declares. */
+function withAutoImports(source) {
+	const imports = Object.entries(autoImports)
+		.map(([specifier, names]) => {
+			const missing = names.filter((name) => new RegExp(`(?<![\\w$.])${name}\\(`).test(source) && !new RegExp(`import\\s*\\{[^}]*\\b${name}\\b|(?:const|let|var|function)\\s+${name}\\b`).test(source))
+			return missing.length > 0 ? `import { ${missing.join(', ')} } from "${specifier}"` : ''
+		})
+		.filter(Boolean)
+	return imports.length > 0 ? source.replace(/(<script[^>]*>)/, `$1\n${imports.join('\n')}`) : source
+}
+
+/**
  * Compiles the real components and a page with `template` (and the `script` it needs), and gives the module of the
  * page. `components` are the names of the components the page uses, `Icon` and the rest of what they import
  * included: `Toggle` is `UIToggle` on the page.
  */
 async function compileGroup(context, components, template, script) {
+	await checkAutoImports()
 	const parent = fileURLToPath(new URL('../../.meeko/', import.meta.url))
 	await mkdir(parent, { recursive: true })
 	const directory = await mkdtemp(parent + 'group-render-')
@@ -23,6 +57,7 @@ async function compileGroup(context, components, template, script) {
 	const write = async (file, source) => {
 		const code = compile(source, `${directory}/${file}.meeko`)
 			.code.replaceAll('from "@meekojs/meeko/internal"', `from ${runtime('internal.js')}`)
+			.replaceAll('from "@meekojs/meeko/framework"', `from ${runtime('framework.js')}`)
 			.replaceAll('from "@meekojs/meeko"', `from ${runtime('index.js')}`)
 			.replace(/from ["'](\.[^"']*)["']/g, (_, specifier) => relink(specifier, file))
 		await writeFile(`${directory}/${file}.ts`, code)
@@ -32,8 +67,7 @@ async function compileGroup(context, components, template, script) {
 	for (const name of names) {
 		const source = await readComponent(name)
 		for (const [, internal] of source.matchAll(/from '(?:\.\.?\/)+internal\/(\w+)\.meeko'/g)) names.add(internal)
-		// useId is an auto-import of the app; this compilation has no app, so it imports it.
-		await write(name, source.includes('useId') && !/import \{[^}]*useId/.test(source) ? source.replace(/(<script[^>]*>)/, '$1\nimport { useId } from "@meekojs/meeko"') : source)
+		await write(name, withAutoImports(source))
 	}
 	const imports = components.map((name) => `import * as UI${name} from "./${name}.meeko"`).join('; ')
 	await write('Page', `<script lang="ts">import { signal } from "@meekojs/meeko"; ${imports}; ${script}</script><template>${template}</template>`)
