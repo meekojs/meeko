@@ -663,12 +663,14 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		}
 		const dispatch = createContextDispatcher({ manifest: manifest.server, sessions, load, onError: reportError })
 		const endpoints = async (request: Request): Promise<Response> => {
-			let requestId: string = crypto.randomUUID()
+			// The context's ID once it exists; a new one only for a failure before it.
+			let requestId: string | undefined
 			try {
 				const context = await createContext(request)
 				requestId = context.requestId
 				return await dispatch(context)
 			} catch (error) {
+				requestId ??= crypto.randomUUID()
 				reportServerError(error, requestId, reportError, request.signal)
 				return errorResponse(error, requestId)
 			}

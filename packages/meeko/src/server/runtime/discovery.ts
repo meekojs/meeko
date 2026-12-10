@@ -362,7 +362,8 @@ function createDispatch<S>(options: Pick<ServerDispatcherOptions<S>, 'manifest' 
 				if (!endpoint) throw new ApiError('NOT_FOUND', 404)
 				if (request.method !== 'POST') return finish(methodNotAllowed(context.requestId, ['POST']), context)
 				const definition = exportedDefinition(await load(endpoint.file)) as RpcDefinition<Schema | undefined, Schema | undefined, S>
-				setRateLimitRoute(context, `rpc ${endpoint.id}`)
+				// Only `rateLimit` reads the route of its counter.
+				if (definition?.rateLimit) setRateLimitRoute(context, `rpc ${endpoint.id}`)
 				return local ? dispatchRpcLocally(definition, context, options.sessions, options.onError) : dispatchRpc(definition, context, options.sessions, options.onError)
 			}
 			const allowed: ApiMethod[] = []
@@ -375,7 +376,7 @@ function createDispatch<S>(options: Pick<ServerDispatcherOptions<S>, 'manifest' 
 					continue
 				}
 				const definition = exportedDefinition(await load(endpoint.file)) as ApiRouteDefinition<Schema | undefined, Schema | undefined, Schema | undefined, Schema | undefined, S>
-				setRateLimitRoute(context, `api ${endpoint.method} ${endpoint.pathname}`)
+				if (definition?.rateLimit) setRateLimitRoute(context, `api ${endpoint.method} ${endpoint.pathname}`)
 				return local ? dispatchApiRouteLocally(definition, context, options.sessions, params, options.onError) : dispatchApiRoute(definition, context, options.sessions, params, options.onError)
 			}
 			if (allowed.length) return finish(methodNotAllowed(context.requestId, allowed), context)
