@@ -1,6 +1,6 @@
 # Meeko forms: `useForm`, `useField`, `useFieldArray`, native forms
 
-Applies to `@meekojs/meeko` 1.16.x. Forms are component state built with `useForm`, validated with any Standard Schema, and optionally submitted as a native `<form method="post">` that works without JavaScript. Schemas and API routes follow framework-server.md; template syntax follows components.md.
+Applies to `@meekojs/meeko` 1.17.x. Forms are component state built with `useForm`, validated with any Standard Schema, and optionally submitted as a native `<form method="post">` that works without JavaScript. Schemas and API routes follow framework-server.md; template syntax follows components.md.
 
 ## Basics
 

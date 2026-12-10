@@ -1,6 +1,6 @@
 # Reactivity, lifecycle and state composables
 
-Meeko 1.16. Fine-grained signals, no virtual DOM: the compiled template updates exactly the node/attribute that read a signal.
+Meeko 1.17. Fine-grained signals, no virtual DOM: the compiled template updates exactly the node/attribute that read a signal.
 
 ## Imports
 
