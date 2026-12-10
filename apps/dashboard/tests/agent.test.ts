@@ -139,7 +139,7 @@ describe('the documentation agent in the dashboard', { skip: skipWithoutDatabase
 
 	test('starting the agent from the screen needs the key; the other jobs do not', async () => {
 		const started: unknown[] = []
-		const call = (configured: boolean, input: Parameters<typeof startJob.handler>[0]['input']) =>
+		const call = async (configured: boolean, input: Parameters<typeof startJob.handler>[0]['input']) =>
 			startJob.handler({
 				input,
 				context: { services: { dashboard: { agentConfigured: configured, database: () => db, jobs: { start: (job: unknown) => started.push(job) } } }, session: { current: { data: { user: 'ana' } } } },
@@ -161,7 +161,7 @@ describe('the documentation agent in the dashboard', { skip: skipWithoutDatabase
 })
 
 describe('the key of the agent', () => {
-	test('the dashboard knows only whether the key is set, and a blank one is not', () => {
+	test('the dashboard knows only whether the key is set, and a blank one is not', async () => {
 		for (const [value, expected] of [
 			[undefined, false],
 			['', false],
@@ -172,6 +172,6 @@ describe('the key of the agent', () => {
 		assert.equal(createDashboard({ ANTHROPIC_API_KEY: '' }).agentConfigured, false)
 		const configured = createDashboard({ ANTHROPIC_API_KEY: secret })
 		assert.equal(configured.agentConfigured, true)
-		return Promise.all([configured.close()])
+		await configured.close()
 	})
 })
