@@ -1,4 +1,4 @@
-import type { UIButtonProps, UILinkProps, UIRouteTarget } from '@meekojs/ui/runtime'
+import type { UIAttachmentProps, UIButtonProps, UIItemProps, UILinkCardProps, UILinkProps, UIOptionalRouteTarget, UIRouteTarget, UITraceItem } from '@meekojs/ui/runtime'
 
 import type { ComponentProps as ButtonProps } from '../../dist/app/components/Button/Index.d.meeko.ts'
 import type { ComponentProps as LinkProps } from '../../dist/app/components/Link/Index.d.meeko.ts'
@@ -120,3 +120,61 @@ button({ type: 'button', pressed: false })
 button({ href: '/docs', pressed: true })
 // @ts-expect-error A route is not a toggle either.
 button({ to: '/', pressed: false })
+
+// A destination chosen by the data: a union of routes, and an optional one.
+declare const either: '/' | '/about'
+declare const maybe: '/about' | undefined
+declare const maybeEither: '/' | '/about' | undefined
+declare const dynamicRoute: '/about' | '/users/[id]'
+button({ to: either })
+button({ to: either, search: { tab: 'x' }, target: '_blank', variant: 'outline' })
+link({ to: either, search: { tab: 'x' } })
+button({ to: maybe })
+button({ to: maybeEither, variant: 'soft', class: 'wide', 'aria-label': 'Open' })
+link({ to: maybe })
+link({ to: maybeEither, hreflang: 'en' })
+button({ to: undefined, type: 'submit' })
+// A route with params stays correlated, alone or optional.
+declare const user: '/users/[id]' | undefined
+button({ to: user, params: { id: '7' } })
+link({ to: user, params: { id: '7' } })
+// @ts-expect-error A union that includes a dynamic route cannot take the params of one only.
+button({ to: dynamicRoute, params: { id: '7' } })
+// @ts-expect-error A union of static routes takes no params.
+button({ to: either, params: { id: '7' } })
+// @ts-expect-error An optional route that is dynamic needs its params.
+button({ to: user })
+// @ts-expect-error Without a route there is a <button>, but the type cannot tell: `type` is for the button branch.
+button({ to: maybe, type: 'submit' })
+// @ts-expect-error Neither is `disabled`.
+button({ to: maybe, disabled: true })
+// @ts-expect-error `to` and `href` still exclude each other.
+button({ to: maybe, href: '/' })
+// @ts-expect-error A union member that does not exist.
+button({ to: '/missing' as '/' | '/missing' })
+// @ts-expect-error UILink still needs `to` or `href`.
+link({ params: undefined })
+
+// The same destination in the other components that share the route target. Without a route, a card
+// is an <a> without href and an item, an attachment or a step is not a link.
+const card = (props: UILinkCardProps): void => void props
+const item = (props: UIItemProps): void => void props
+const attachment = (props: UIAttachmentProps): void => void props
+const step = (props: UITraceItem): void => void props
+card({ to: either, title: 'Card' })
+card({ to: maybe, title: 'Card' })
+item({ to: either, title: 'Item' })
+item({ to: maybe, title: 'Item' })
+item({ to: user, params: { id: '7' }, title: 'Item' })
+attachment({ to: either, name: 'report.pdf' })
+attachment({ to: maybe, name: 'report.pdf' })
+step({ to: either, id: 'a', title: 'Step' })
+step({ to: maybe, id: 'a', title: 'Step' })
+// @ts-expect-error A dynamic route still needs its params in a card.
+card({ to: user, title: 'Card' })
+// @ts-expect-error A route that does not exist, in an item.
+item({ to: '/missing' as '/' | '/missing', title: 'Item' })
+// @ts-expect-error `href` and `to` exclude each other in a step.
+step({ to: maybe, href: '/', id: 'a', title: 'Step' })
+const optional: UIOptionalRouteTarget = { to: maybe }
+void optional

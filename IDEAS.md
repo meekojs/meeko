@@ -457,15 +457,6 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 - **Por qué:** en un sitio con guías hubo que escribir a mano el índice de archivos, la búsqueda por slug, las entradas del sitemap, la comprobación de que existen los dos idiomas y las pruebas de longitud de título y descripción. Es el mismo patrón en cualquier blog o documentación bilingüe.
 - **Prioridad:** media.
 
-## 2026-12-08 — Enlaces con ruta variable y escala de acento en Tailwind
-
-### `UIButton` (y `UILink`) con `to` de una unión de rutas u opcional
-
-- **Qué:** `bind:to` con un valor tipado como unión de rutas estáticas (`'/tools/a' | '/tools/b'`) falla la comprobación de tipos (TS2345: se infiere una sola ruta), mientras que `MeekoLink` lo acepta.
-- **Por qué:** obliga a imitar el estilo de botón sobre `MeekoLink` a mano cuando el destino depende de los datos (una categoría que elige su herramienta).
-- **Qué (también):** `to` y `href` se tipan como cadenas no opcionales, así que cuando el destino es opcional hay que escribir `?? ''`. Bastaría aceptar `undefined` y no pintar el enlace.
-- **Prioridad:** media (la unión de rutas); baja (el `?? ''`).
-
 ## 2026-12-08 — Panel de gastos con varias monedas y gráficos
 
 ### `UIChart` escribe el código de la moneda y sus ejes se pisan

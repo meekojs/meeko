@@ -1,7 +1,7 @@
 export { useModal, useModalInstance } from './app/composables/useModal'
 export { copyText } from './app/utils/clipboard'
 export { withViewTransition } from './app/utils/view-transition'
-export type { UIActionAppearance, UIAnchorAttributes, UIForwardedAttributes, UIRouteTarget } from './app/types/action'
+export type { UIActionAppearance, UIAnchorAttributes, UIForwardedAttributes, UIOptionalRouteTarget, UIRouteTarget } from './app/types/action'
 export type { UIButtonGroupProps } from './app/components/ButtonGroup/types'
 export type { UIButtonColor, UIButtonElevation, UIButtonProps, UIButtonRadius, UIButtonSize, UIButtonVariant, UIButtonWidth } from './app/components/Button/types'
 export type { CalendarMode, CalendarModel, FirstWeekday, UICalendarChange, UICalendarProps } from './app/components/Calendar/types'

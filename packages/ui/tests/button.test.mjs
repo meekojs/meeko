@@ -89,8 +89,16 @@ const valid = `<script lang="ts">
 	const user = { id: '7' }
 	const saving = signal(false)
 	const clicks = signal(0)
+	// A destination that depends on the data: one of several routes, or none.
+	const either = '/' as '/' | '/about'
+	const maybe = '/users/[id]' as '/users/[id]' | undefined
 </script>
 <template>
+	<UIButton bind:to="either" variant="outline">One of two routes</UIButton>
+	<UIButton bind:to="maybe" bind:params="{ id: user.id }">A route or a button</UIButton>
+	<UILink bind:to="either">One of two routes</UILink>
+	<UILink bind:to="maybe" bind:params="{ id: user.id }">A route or no link</UILink>
+	<UILinkCard bind:to="either" title="Card" />
 	<UIButton to="/about" variant="outline" color="neutral" on:click="(event) => clicks.value += event.button">About</UIButton>
 	<UIButton to="/users/[id]" bind:params="{ id: user.id }" bind:search="{ tab: 'activity' }" aria-label="Profile" data-testid="profile">Profile</UIButton>
 	<UIButton href="https://example.com" target="_blank" id="docs" title="Docs">Docs</UIButton>
@@ -120,6 +128,8 @@ test('a template checks the routes, params and exclusive props of UIButton and U
 		'<UILink to="/missing">Missing</UILink>',
 		'<UIButton type="button" hreflang="en">Button hreflang</UIButton>',
 		'<UILink href="/about" bind:resolve="false">Resolve without to</UILink>',
+		`<UIButton bind:to="'/about' as '/about' | undefined" type="submit">A button prop on an optional route</UIButton>`,
+		`<UIButton bind:to="'/users/[id]' as '/users/[id]' | undefined">Optional dynamic route without params</UIButton>`,
 	]
 	const root = await createApp(context, {
 		'app/pages/index.meeko': valid,

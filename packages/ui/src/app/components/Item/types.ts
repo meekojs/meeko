@@ -2,7 +2,7 @@ import type { ElementAttributes } from '@meekojs/meeko'
 
 import type { UILinkTargetProps } from '../../types/action'
 import type { UIThemeProps } from '../../types/theme'
-import type { UILinkAnchorProps, UILinkRouteProps } from '../Link/types'
+import type { UILinkAnchorProps, UILinkOptionalRouteProps, UILinkRouteProps } from '../Link/types'
 import type { itemTheme, UIItemColor } from './theme'
 
 export type { UIItemColor }
@@ -110,7 +110,7 @@ export interface ItemSnippets {
  * <UIItem as="li" type="button" color="primary" bind:title="chat.name" bind:selected="chat.id === current.value" on:click="() => open(chat)" />
  * ```
  */
-export type UIItemProps = ((UILinkAnchorProps & UIItemLinkProps) | (UILinkRouteProps & UIItemLinkProps) | UIItemButtonProps | UIItemStaticProps) &
+export type UIItemProps = ((UILinkAnchorProps & UIItemLinkProps) | (UILinkRouteProps & UIItemLinkProps) | (UILinkOptionalRouteProps & UIItemLinkProps) | UIItemButtonProps | UIItemStaticProps) &
 	UILinkTargetProps &
 	Omit<ElementAttributes<'div'>, 'class' | 'color' | 'title' | 'type'> &
 	UIThemeProps<

@@ -1,7 +1,7 @@
 import type { UIAnchorAttributes, UIForwardedAttributes, UILinkTargetProps } from '../../types/action'
 import type { UIThemeProps } from '../../types/theme'
 import type { UICardColor, UICardElevation, UICardRadius, UICardVariant } from '../Card/theme'
-import type { UILinkAnchorProps, UILinkRouteProps } from '../Link/types'
+import type { UILinkAnchorProps, UILinkOptionalRouteProps, UILinkRouteProps } from '../Link/types'
 import type { linkCardTheme } from './theme'
 
 /**
@@ -22,7 +22,7 @@ import type { linkCardTheme } from './theme'
  * <UILinkCard href="https://github.com/meekojs/meeko" target="_blank" title="GitHub" />
  * ```
  */
-export type UILinkCardProps = (UILinkAnchorProps | UILinkRouteProps) &
+export type UILinkCardProps = (UILinkAnchorProps | UILinkRouteProps | UILinkOptionalRouteProps) &
 	UILinkTargetProps &
 	UIAnchorAttributes &
 	Omit<UIForwardedAttributes, 'title'> &
