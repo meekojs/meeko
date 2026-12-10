@@ -224,7 +224,7 @@ export async function enforceRouteRateLimit<S>(options: RateLimitOptions<S>, con
  * });
  * ```
  */
-export async function enforceRateLimit(context: RequestContext<never>, key: string, options: Pick<RateLimitOptions, 'limit' | 'window'>): Promise<void> {
+export async function enforceRateLimit(context: RequestContext<unknown>, key: string, options: Pick<RateLimitOptions, 'limit' | 'window'>): Promise<void> {
 	const settings = rateLimitSettings(options)
 	if (!settings || typeof key !== 'string' || key.length === 0) throw new ApiError('INVALID_RATE_LIMIT', 500)
 	const manager = (sessionOf(context) as unknown as { readonly manager?: SessionManager } | undefined)?.manager
