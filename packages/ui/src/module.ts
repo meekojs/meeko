@@ -22,10 +22,16 @@ declare module '@meekojs/meeko/framework' {
 /** Tailwind CSS and its editor extension, Tailwind CSS IntelliSense, which names the language of its stylesheets `tailwindcss`. */
 const tailwindClassProvider: ClassProvider = { name: 'Tailwind CSS', vscode: ['bradlc.vscode-tailwindcss'], languages: ['tailwindcss'] }
 
-/** The first 8 hex digits of the SHA-256 of the file are in its name, and `fonts.css` names it too: a new font is a new URL. */
-const fontFile = 'inter-latin-opsz-normal-2c295d99.woff2'
+/**
+ * The fonts that `fonts.css` declares. The first 8 hex digits of the SHA-256 of each file are in its name, and
+ * `fonts.css` names it too: a new font is a new URL. Only the interface font is preloaded; the mono one loads when used.
+ */
+const fonts = [
+	{ file: 'geist-sans-variable-3626eba5.woff2', preload: true },
+	{ file: 'geist-mono-variable-5d93ee62.woff2', preload: false },
+] as const
 /** A path of its own: a module's public file that collides with an app's `public/` breaks `meeko build`. */
-const fontPath = `_meeko-ui/fonts/${fontFile}`
+const fontPath = (file: string) => `_meeko-ui/fonts/${file}`
 
 export default defineMeekoModule<UIOptions>({
 	meta: {
@@ -79,8 +85,8 @@ export default defineMeekoModule<UIOptions>({
 		if (meeko.dev && !importsEntry(existsSync(appStyles) ? readFileSync(appStyles, 'utf8') : undefined, appStyles)) meeko.warn("app/styles/main.css no importa @meekojs/ui: los componentes no tendrán estilos. Empiece la hoja con @import 'tailwindcss'; @import '@meekojs/ui';")
 		// With CORS: fonts always load with it, and a document with an opaque origin, such as a sandboxed preview, is another origin.
 		// Immutable: the hash in its name changes with its content, so the browser keeps it for a year. Meeko before 1.13 ignores the option.
-		meeko.addPublicFile(fontPath, () => readFile(new URL(`../src/app/styles/fonts/${fontFile}`, import.meta.url)), { headers: { 'Access-Control-Allow-Origin': '*' }, immutable: true })
-		meeko.addHead({ link: [{ rel: 'preload', href: `/${fontPath}`, as: 'font', type: 'font/woff2', crossorigin: 'anonymous' }] })
+		for (const { file } of fonts) meeko.addPublicFile(fontPath(file), () => readFile(new URL(`../src/app/styles/fonts/${file}`, import.meta.url)), { headers: { 'Access-Control-Allow-Origin': '*' }, immutable: true })
+		meeko.addHead({ link: fonts.filter(({ preload }) => preload).map(({ file }) => ({ rel: 'preload', href: `/${fontPath(file)}`, as: 'font', type: 'font/woff2', crossorigin: 'anonymous' })) })
 		const customTokens = tokenStyles(options.tokens)
 		// Before Tailwind inlines the imports: in the sheet that imports UI, directly or through its local imports,
 		// after its imports and before its rules. Tailwind reads the imported sheets itself, so only the sheet that

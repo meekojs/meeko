@@ -11,7 +11,7 @@
 import type { ThemeVariants } from '../../utils/theme'
 
 import { appearance } from '../../theme/base/appearance'
-import { fieldBox, fieldDisabled, fieldEnd, fieldLook, fieldStart, fieldStructure } from '../../theme/base/field'
+import { fieldBox, fieldDisabled, fieldEnd, fieldLine, fieldLook, fieldStart, fieldStructure } from '../../theme/base/field'
 import { focusRingInset } from '../../theme/base/focus'
 import { defineTheme } from '../../utils/theme'
 
@@ -87,7 +87,7 @@ const revealSizes = [
  * ```
  */
 export const inputTheme = defineTheme({
-	base: [...fieldStructure, fieldDisabled],
+	base: [...fieldStructure, fieldLine, fieldDisabled],
 	variants: {
 		...fieldAppearance,
 		size: fieldSizes,
@@ -156,8 +156,8 @@ export const inputNumeric = '[font-variant-numeric:tabular-nums] [&::-webkit-dat
 /** El botón de `reveal` espera invisible hasta hidratar, sin mover nada. */
 export const inputRevealWaiting = 'invisible'
 
-/** A line of text, as tall as a button. */
-const line = 'min-h-(--ui-control-height-md)'
+/** A line of text, as tall as a button, centered in it. */
+const line = ['min-h-(--ui-control-height-md)', fieldLine].join(' ')
 
 /**
  * El aspecto de campo sin su estado deshabilitado, para un control que no es un `<input>` ni un `<textarea>`: el

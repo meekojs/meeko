@@ -30,6 +30,15 @@ export const fieldLook = [...fieldStructure, 'rounded-md bg-ui-control not-disab
 /** A disabled field: the element itself has the `disabled` attribute. */
 export const fieldDisabled = 'disabled:cursor-not-allowed disabled:opacity-(--ui-opacity-disabled)'
 
+/**
+ * The line of a single-line field: the natural height of its font (`line-height: normal`) instead of the leading of
+ * running text, which Tailwind Merge replaces, so a `leading-*` of the consumer still wins. The browser centers that line in the field, so the text, the placeholder and the caret are centered
+ * between the borders at every size; with a leading taller than the font, Chromium rounds the half-leading and moves the
+ * text up to a pixel and a half in the tallest sizes. A box of several lines keeps the leading of `fieldStructure` and
+ * starts at the top.
+ */
+export const fieldLine = 'leading-[normal]'
+
 /** A box of text, which the user can make taller; also the one of <UITextarea>. */
 export const fieldBox = 'min-h-24 resize-y'
 
