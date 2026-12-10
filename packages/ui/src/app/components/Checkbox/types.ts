@@ -2,7 +2,7 @@ import type { ElementAttributes } from '@meekojs/meeko'
 
 import type { UIFormField } from '../../types/forms'
 import type { UIThemeProps } from '../../types/theme'
-import type { checkboxTheme } from './theme'
+import type { checkboxTheme, UIChoiceSize } from './theme'
 
 /** Props propias de una casilla y de un interruptor. */
 export interface UIChoiceOwnProps {
@@ -29,6 +29,12 @@ export interface UIChoiceOwnProps {
 	 * @since 1.15.0
 	 */
 	field?: UIFormField<boolean | undefined>
+	/**
+	 * Tamaño de la fila, la casilla o la pista, de `xs` a `xl`, sobre los tokens `--ui-control-*`; `"md"` por defecto.
+	 *
+	 * @since 1.16.0
+	 */
+	size?: UIChoiceSize
 	/** Clases adicionales del elemento raíz (`<label>`); equivale a `ui.base`. */
 	class?: string
 }
@@ -51,4 +57,4 @@ interface UICheckboxOwnProps extends UIChoiceOwnProps {
  * @example `<UICheckbox label="Seleccionar todo" bind:indeterminate="someChosen.value" model="allChosen" />`
  * @example `<UICheckbox label="Seleccionar fila" hideLabel model="chosen" />`
  */
-export type UICheckboxProps = Omit<ElementAttributes<'input'>, 'type' | 'checked' | 'class'> & UIThemeProps<typeof checkboxTheme, UICheckboxOwnProps>
+export type UICheckboxProps = Omit<ElementAttributes<'input'>, 'type' | 'checked' | 'class' | 'size'> & UIThemeProps<typeof checkboxTheme, UICheckboxOwnProps>

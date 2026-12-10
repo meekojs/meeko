@@ -7,7 +7,7 @@
 	import { useFormControl } from '../../utils/form-control'
 	import { checkboxTheme } from './theme'
 
-	const { label, description, hideLabel, indeterminate, invalid, describedBy, field, class: ownClass, ui: ownUi, ...rest } = defineProps<UICheckboxProps>()
+	const { label, description, hideLabel, indeterminate, size, invalid, describedBy, field, class: ownClass, ui: ownUi, ...rest } = defineProps<UICheckboxProps>()
 
 	const theme = uiTheme('checkbox', () => ({ class: ownClass, ui: ownUi }))
 
@@ -48,7 +48,7 @@
 		}
 	})
 
-	const classes = checkboxTheme()
+	const classes = checkboxTheme({ size: size ?? theme.defaults?.size })
 </script>
 
 <template>

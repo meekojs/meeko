@@ -438,12 +438,6 @@ Lo que queda de la auditoría tras sus dos tandas de arreglos.
 - **Por qué:** hay que consultar el catálogo para cada componente en vez de deducir la API de uno ya conocido.
 - **Prioridad:** media.
 
-### `size` en los controles que aún no lo tienen
-
-- **Qué:** `UICheckbox`, `UISwitch`, `UISlider` y `UIDateRange` no aceptan `size`. `Input`, `NumberInput`, `Textarea`, `Select`, `Combobox` y `DatePicker` ya comparten `size`, `variant`, `color` y `radius`.
-- **Por qué:** un formulario `sm` mezcla campos compactos con casillas e interruptores del tamaño normal.
-- **Prioridad:** baja.
-
 ### Aviso de «pestaña nueva» en el resto de enlaces
 
 - **Qué:** `ItemLink` avisa a los lectores de pantalla de un `target="_blank"` sólo donde se activa (`announceNewTab`): `Header`, `Footer`, `NavigationTabs` y `NavigationTree` (`Sidebar` lo hereda de `NavigationTree`). Quedan sin aviso `Breadcrumb`, `Item`, `Attachment` y `LocaleSwitcher`; activarlo por defecto cambia el texto que leen sus pruebas.

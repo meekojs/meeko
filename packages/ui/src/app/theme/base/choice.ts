@@ -10,6 +10,18 @@ export const choiceLabel = [choiceLabelLayout, 'font-sans text-md leading-normal
 /** A row as tall as a control, and as a large one under a coarse pointer. */
 export const choiceRow = 'min-h-(--ui-control-height-md) pointer-coarse:min-h-(--ui-control-height-lg)'
 
+/**
+ * The row of a choice (the label) of each size, `xs` to `xl`: the height of a control of that size and its text. `md` is the
+ * row of `choiceRow` and `choiceLabel`, so it adds nothing; a coarse pointer keeps at least the height of `lg`.
+ */
+export const choiceSizes = {
+	xs: 'min-h-(--ui-control-height-xs) text-control-xs',
+	sm: 'min-h-(--ui-control-height-sm) text-control-sm',
+	md: '',
+	lg: 'min-h-(--ui-control-height-lg) text-control-lg',
+	xl: 'min-h-(--ui-control-height-xl) pointer-coarse:min-h-(--ui-control-height-xl) text-control-xl',
+} as const
+
 /** What every input of a choice shares. */
 export const choiceInput = [
 	'm-0 box-border shrink-0 appearance-none accent-ui-accent cursor-[inherit]',

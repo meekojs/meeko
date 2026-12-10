@@ -2,6 +2,10 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { checkboxTheme } from '../dist/app/components/Checkbox/theme.js'
+import { dateRangeTheme } from '../dist/app/components/DateRange/theme.js'
+import { sliderTheme } from '../dist/app/components/Slider/theme.js'
+import { switchTheme } from '../dist/app/components/Switch/theme.js'
+import { validateDefaults } from '../dist/defaults.js'
 import { renderComponent } from './helpers/render-ssr.mjs'
 
 const input = (html) => /<input[^>]*>/.exec(html)[0]
@@ -42,3 +46,33 @@ for (const component of ['Checkbox', 'Switch'])
 			assert.equal(content.includes('contents'), !takesRoom)
 			assert.equal(content.includes('grid'), takesRoom)
 		})
+
+// `size` goes from `xs` to `xl` as in the fields: the row has the height of a control of that size, and `md` is the control of always.
+const SIZES = ['xs', 'sm', 'md', 'lg', 'xl']
+for (const [name, recipe, slot] of [
+	['UICheckbox', checkboxTheme, 'base'],
+	['UISwitch', switchTheme, 'base'],
+	['UISlider', sliderTheme, 'base'],
+])
+	test(`${name} takes the height and the text of a control of each size, and md is the default`, () => {
+		for (const size of SIZES.filter((size) => size !== 'md')) {
+			const row = recipe({ size })[slot]().split(' ')
+			assert.ok(row.includes(`min-h-(--ui-control-height-${size})`) && row.includes(`text-control-${size}`), size)
+		}
+		assert.equal(recipe({ size: 'md' })[slot](), recipe()[slot]())
+	})
+
+test('the box of a checkbox, the track of a switch and the thumb of a slider scale with the size', () => {
+	assert.ok(checkboxTheme({ size: 'lg' }).input().includes('size-5') && checkboxTheme({ size: 'xs' }).input().includes('checked:before:size-2'))
+	assert.ok(switchTheme({ size: 'sm' }).input().includes('[--ui-switch-width:2rem]') && switchTheme({ size: 'xl' }).input().includes('[--ui-switch-thumb:1.375rem]'))
+	assert.ok(sliderTheme({ size: 'xl' }).input().includes('[--ui-slider-thumb:1.5rem]') && sliderTheme({ size: 'xs' }).input().includes('[--ui-slider-track:0.125rem]'))
+})
+
+test('the legend and the labels of a UIDateRange scale with its size', () => {
+	assert.ok(dateRangeTheme({ size: 'sm' }).fieldLabel().includes('text-xs/[inherit]') && dateRangeTheme({ size: 'xl' }).legend().includes('text-base/[inherit]'))
+})
+
+test('ui.defaults takes the size of the controls and rejects another', () => {
+	validateDefaults({ checkbox: { size: 'sm' }, switch: { size: 'lg' }, slider: { size: 'xs' }, dateRange: { size: 'xl' } })
+	assert.throws(() => validateDefaults({ checkbox: { size: 'huge' } }), /invalid defaults\.checkbox\.size/)
+})

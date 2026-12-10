@@ -274,7 +274,7 @@ export interface UIDefaults {
 	 * @since 1.15.0
 	 */
 	readonly chart?: UIComponentDefaults<typeof chartTheme, Pick<VariantProps<typeof chartTheme>, 'size'>>
-	readonly checkbox?: UIComponentDefaults<typeof checkboxTheme>
+	readonly checkbox?: UIComponentDefaults<typeof checkboxTheme, Pick<VariantProps<typeof checkboxTheme>, 'size'>>
 	/**
 	 * `UICode`: `class` llega al `<code>`, y `variant`, `color` y `size` son sus valores de base.
 	 *
@@ -321,7 +321,7 @@ export interface UIDefaults {
 	 *
 	 * @since 1.11.0
 	 */
-	readonly dateRange?: UIComponentDefaults<typeof dateRangeTheme>
+	readonly dateRange?: UIComponentDefaults<typeof dateRangeTheme, Pick<VariantProps<typeof dateRangeTheme>, 'size'>>
 	readonly descriptionList?: UIComponentDefaults<typeof descriptionListTheme>
 	readonly diff?: UIComponentDefaults<typeof diffTheme>
 	readonly disclosure?: UIComponentDefaults<typeof disclosureTheme>
@@ -506,7 +506,7 @@ export interface UIDefaults {
 	readonly separator?: UIComponentDefaults<typeof separatorTheme>
 	readonly sidebar?: UIComponentDefaults<typeof sidebarTheme>
 	readonly skeleton?: UIComponentDefaults<typeof skeletonTheme>
-	readonly slider?: UIComponentDefaults<typeof sliderTheme>
+	readonly slider?: UIComponentDefaults<typeof sliderTheme, Pick<VariantProps<typeof sliderTheme>, 'size'>>
 	/**
 	 * `UISparkline`, también el de `UIStat trend`: `class` llega al `<svg>`, y `ui` a `base`, `area` y `line`.
 	 *
@@ -533,7 +533,7 @@ export interface UIDefaults {
 	 * @since 1.16.0
 	 */
 	readonly steps?: UIComponentDefaults<typeof stepsTheme, Pick<VariantProps<typeof stepsTheme>, 'color' | 'orientation' | 'size' | 'variant'>>
-	readonly switch?: UIComponentDefaults<typeof switchTheme>
+	readonly switch?: UIComponentDefaults<typeof switchTheme, Pick<VariantProps<typeof switchTheme>, 'size'>>
 	/** `class` llega a la `<table>`, como la prop de la instancia; el contenedor es `ui.base`. */
 	readonly table?: UIComponentDefaults<typeof tableTheme, Pick<VariantProps<typeof tableTheme>, 'density'>>
 	readonly tableOfContents?: UIComponentDefaults<typeof tableOfContentsTheme>

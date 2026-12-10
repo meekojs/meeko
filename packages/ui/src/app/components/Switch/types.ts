@@ -10,4 +10,4 @@ import type { switchTheme } from './theme'
  * @example `<UISwitch label="Notificaciones" />`
  * @example `<UISwitch label="Notificaciones" hideLabel model="on" />`
  */
-export type UISwitchProps = Omit<ElementAttributes<'input'>, 'type' | 'checked' | 'class'> & UIThemeProps<typeof switchTheme, UIChoiceOwnProps>
+export type UISwitchProps = Omit<ElementAttributes<'input'>, 'type' | 'checked' | 'class' | 'size'> & UIThemeProps<typeof switchTheme, UIChoiceOwnProps>

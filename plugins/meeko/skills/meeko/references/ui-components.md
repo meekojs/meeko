@@ -55,10 +55,10 @@ Notation: `prop*` is a required prop, `model` and `model:x` are two-way models, 
 
 ## Forms
 
-- `UICheckbox`: Checkbox with label and description; `model` is a boolean. Props: `indeterminate`, `label*`, `description`, `hideLabel`, `invalid`, `describedBy`, `field`. Models: `model`.
+- `UICheckbox`: Checkbox with label and description; `model` is a boolean. Props: `indeterminate`, `label*`, `description`, `hideLabel`, `invalid`, `describedBy`, `field`, `size`. Models: `model`.
 - `UICombobox`: Search / multiple choice; like `UISelect` plus `filter`, `max`. Props: `multiple`, `searchable`, `filter`, `max`, `field`, `options*`, `by`, `labelBy`, `disabledBy`, `groupBy`, `placeholder`, `name`, `required`, `disabled`, `clearable`, `clearLabel`, `id`, `label`, `describedBy`, `invalid`, `variant`, `color`, `size`, `radius`, `listClass`, `surface`, `placement`, `offset`. Models: `model`. S: `option(option, state)`, `value(option)`, `group(name)`, `empty`, `loading`. E: `change(value)`.
 - `UIDatePicker` (1.15): Native `<input type="date">` plus calendar popover. Props: `size`, `variant`, `color`, `radius`, `invalid`, `describedBy`, `field`, `today`, `isDisabled`, `numberOfMonths`, `firstDay`, `placement`, `openLabel`, `calendarLabel`. Models: `model`. E: `change(value)`.
-- `UIDateRange`: From/to dates with presets. Props: `id`, `fromLabel`, `toLabel`, `fromName`, `toName`, `form`, `required`, `disabled`, `min`, `max`, `maxDays`, `today`, `presets`, `invalid`, `describedBy`, `label`, `ariaLabel`. Models: `model:from`, `model:to`. E: `change(range)`.
+- `UIDateRange`: From/to dates with presets. Props: `id`, `fromLabel`, `toLabel`, `fromName`, `toName`, `form`, `required`, `disabled`, `min`, `max`, `maxDays`, `today`, `presets`, `size`, `invalid`, `describedBy`, `label`, `ariaLabel`. Models: `model:from`, `model:to`. E: `change(range)`.
 - `UIField`: Label, help and error around a control; passes `id`/`describedBy` to its default snippet. Props: `label*`, `description`, `hint`, `counter`, `error`, `required`, `id`, `field`. S: `default(id, describedBy, invalid)`.
 - `UIFieldGroup` (1.16): Group of `UIField`s, a `<fieldset>` when it has `legend` or `disabled`. Props: `legend`, `description`, `hideLegend`, `columns`, `gap`, `divided`, `disabled`. S: `default`, `footer`, `legend`.
 - `UIInput`: Text input. Props: `size`, `type`, `variant`, `color`, `radius`, `invalid`, `describedBy`, `field`, `reveal`, `showLabel`, `hideLabel`. Models: `model`.
@@ -70,8 +70,8 @@ Notation: `prop*` is a required prop, `model` and `model:x` are two-way models, 
 - `UIRadioGroup`: Radio group. Props: `name`, `legend*`, `options*`, `required`, `invalid`, `field`, `layout`, `radius`. Models: `model`.
 - `UISegmentedControl`: Segmented single choice. Props: `name`, `options*`, `required`, `invalid`, `describedBy`, `field`, `size`, `radius`, `hideLegend`, `legend`, `ariaLabel`. Models: `model`.
 - `UISelect`: Custom listbox that fills its container; options are not in the DOM until first opened. Props: `field`, `multiple`, `searchable`, `filter`, `max`, `loading`, `options*`, `by`, `labelBy`, `disabledBy`, `groupBy`, `placeholder`, `name`, `required`, `disabled`, `clearable`, `clearLabel`, `id`, `label`, `describedBy`, `invalid`, `variant`, `color`, `size`, `radius`, `listClass`, `surface`, `placement`, `offset`. Models: `model`. S: `option(option, state)`, `value(option)`, `group(name)`. E: `change(value)`.
-- `UISlider`: Range slider; `model` is a number. Props: `label*`, `invalid`, `describedBy`, `field`. Models: `model`.
-- `UISwitch`: On/off switch with label and description; `model` is a boolean. Props: `label*`, `description`, `hideLabel`, `invalid`, `describedBy`, `field`. Models: `model`.
+- `UISlider`: Range slider; `model` is a number. Props: `label*`, `invalid`, `describedBy`, `field`, `size`. Models: `model`.
+- `UISwitch`: On/off switch with label and description; `model` is a boolean. Props: `label*`, `description`, `hideLabel`, `invalid`, `describedBy`, `field`, `size`. Models: `model`.
 - `UITextarea`: Multiline input. Props: `variant`, `color`, `size`, `radius`, `invalid`, `describedBy`, `field`. Models: `model`.
 
 ## Navigation
