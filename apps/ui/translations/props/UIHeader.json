@@ -16,8 +16,12 @@
 		"en": "`aria-label` of the navigation."
 	},
 	"menuLabel": {
-		"es": "`aria-label` del botón del menú en pantallas estrechas.",
-		"en": "`aria-label` of the menu button on narrow screens."
+		"es": "`aria-label` del botón del menú en pantallas estrechas; con `menuMode=\"drawer\"`, también el título del panel.",
+		"en": "`aria-label` of the menu button on narrow screens; with `menuMode=\"drawer\"`, also the title of the panel."
+	},
+	"menuMode": {
+		"es": "Cómo se abre el menú de las pantallas estrechas: `\"dropdown\"` (por defecto) es un desplegable bajo la barra, que no retiene el foco ni lleva botón de cerrar; `\"drawer\"` lo abre en un `<UIDrawer>` modal que retiene el foco, con título (`menuLabel`), botón de cerrar (texto `header.close` de `ui.messages`) y cierre con Escape o al pulsar fuera. En un panel, `ui.menu` no se aplica: `ui.menuNav` y `ui.link` sí. Admite `ui.defaults.header.menuMode`.",
+		"en": "How the menu of narrow screens opens: `\"dropdown\"` (the default) is a dropdown under the bar, which does not trap the focus and has no close button; `\"drawer\"` opens it in a modal `<UIDrawer>` that traps the focus, with a title (`menuLabel`), a close button (the `header.close` text of `ui.messages`) and closing with Escape or by clicking outside. In a drawer, `ui.menu` does not apply: `ui.menuNav` and `ui.link` do. It accepts `ui.defaults.header.menuMode`."
 	},
 	"sticky": {
 		"es": "Se queda fija arriba al desplazarse; `true` por defecto.",

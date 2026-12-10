@@ -3,10 +3,11 @@ import test from 'node:test'
 
 import { footerStrongLink, footerTheme } from '../dist/app/components/Footer/theme.js'
 import { headerTheme } from '../dist/app/components/Header/theme.js'
+import { resolveUIMessages } from '../dist/app/utils/messages.js'
 import { validateDefaults } from '../dist/defaults.js'
 import { attribute, classes, renderGroup, tag, tags } from './helpers/group-render.mjs'
 
-const components = ['Icon', 'ItemLink', 'Brand', 'Header', 'Footer']
+const components = ['Icon', 'ItemLink', 'Brand', 'Drawer', 'Header', 'Footer']
 
 const script = `
 const items = [
@@ -19,7 +20,7 @@ const groups = [
 ]
 `
 
-const render = (context, template) => renderGroup(context, components, template, { script })
+const render = (context, template, defaults) => renderGroup(context, components, template, { script, defaults })
 
 test('the link of UIHeader leaves a gap for its icon, and UIFooter has the slots of the text of a column, the icon and the legal text', () => {
 	assert.ok(headerTheme().link().split(' ').includes('gap-2'))
@@ -110,4 +111,55 @@ test('the links of UIHeader and UIFooter that open a new tab carry a notice for 
 		assert.equal(notices.length, template.includes('Header') ? 2 : 1, template)
 		assert.match(html, /<a href="\/blog"[^>]*>Blog<\/a>/)
 	}
+})
+
+/** The markup of the small-screen menu of a header, by mode: [template, defaults, mode that results]. */
+const menuModes = [
+	['<UIHeader bind:items="items" />', undefined, 'dropdown'],
+	['<UIHeader menuMode="dropdown" bind:items="items" />', undefined, 'dropdown'],
+	['<UIHeader menuMode="drawer" bind:items="items" />', undefined, 'drawer'],
+	['<UIHeader bind:items="items" />', { header: { menuMode: 'drawer' } }, 'drawer'],
+	['<UIHeader menuMode="dropdown" bind:items="items" />', { header: { menuMode: 'drawer' } }, 'dropdown'],
+]
+
+test('UIHeader menuMode: the menu is a popover under the bar or a drawer, the instance wins over ui.defaults', { timeout: 30_000 }, async (context) => {
+	for (const [template, defaults, mode] of menuModes) {
+		const html = await render(context, template, defaults)
+		const label = `${template} ${JSON.stringify(defaults)}`
+		assert.equal(tags(html, /^<div[^>]* popover/).length, mode === 'dropdown' ? 1 : 0, label)
+		assert.equal(tags(html, /^<dialog/).length, mode === 'drawer' ? 1 : 0, label)
+		const toggle = tag(html, /^<button[^>]*menu/)
+		assert.equal(attribute(toggle, 'popovertarget') !== undefined, mode === 'dropdown', label)
+		assert.equal(attribute(toggle, 'command'), mode === 'drawer' ? 'show-modal' : undefined, label)
+	}
+})
+
+test('UIHeader menuMode="drawer" opens a modal dialog with a title, a close button and the links, and the toggle points to it', { timeout: 30_000 }, async (context) => {
+	const html = await render(context, '<UIHeader menuMode="drawer" bind:items="items"><snippet name="menu"><button>Entrar</button></snippet></UIHeader>')
+	const dialog = tag(html, /^<dialog/)
+	const toggle = tag(html, /^<button[^>]*command=/)
+	// The toggle opens the dialog by `command`, so it works before hydration, and says so to a screen reader.
+	assert.equal(attribute(toggle, 'commandfor'), attribute(dialog, 'id'))
+	assert.equal(attribute(toggle, 'aria-haspopup'), 'dialog')
+	assert.equal(attribute(toggle, 'aria-label'), 'Menú')
+	// The dialog is named by its visible title, and its close button has its own text.
+	assert.match(html, new RegExp(`<h2 id="${attribute(dialog, 'aria-labelledby')}"[^>]*>Menú</h2>`))
+	const close = tag(html, /^<button[^>]*command="close"/)
+	assert.equal(attribute(close, 'aria-label'), 'Cerrar menú')
+	assert.equal(attribute(close, 'commandfor'), attribute(dialog, 'id'))
+	const inside = html.slice(html.indexOf('<dialog'), html.indexOf('</dialog>'))
+	assert.match(inside, /<nav aria-label="Menú"[^>]*><a href="\/"[^>]*>.*Inicio<\/a><a href="\/blog"[^>]*>Blog<\/a><\/nav>/)
+	assert.match(inside, /<button>Entrar<\/button>/, 'the menu snippet is inside the dialog')
+	// A custom menuLabel names the toggle, the title and the navigation.
+	assert.match(await render(context, '<UIHeader menuMode="drawer" menuLabel="Secciones" bind:items="items" />'), /<h2 [^>]*>Secciones<\/h2>/)
+})
+
+test('the texts of the menu of a header are in ui.messages, in both languages', () => {
+	assert.equal(resolveUIMessages('es').header.close, 'Cerrar menú')
+	assert.equal(resolveUIMessages('en').header.close, 'Close menu')
+})
+
+test('ui.defaults.header.menuMode accepts the two modes and rejects another', () => {
+	for (const menuMode of ['dropdown', 'drawer']) assert.doesNotThrow(() => validateDefaults({ header: { menuMode } }))
+	assert.throws(() => validateDefaults({ header: { menuMode: 'sheet' } }), /invalid defaults\.header\.menuMode/)
 })

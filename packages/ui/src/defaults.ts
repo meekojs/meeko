@@ -176,7 +176,7 @@ const components = {
 	field: { look: fieldTheme },
 	fieldGroup: { look: fieldGroupTheme, variants: ['gap'] },
 	footer: { look: footerTheme },
-	header: { look: headerTheme },
+	header: { look: headerTheme, props: { menuMode: ['dropdown', 'drawer'] } },
 	hint: { look: hintTheme },
 	hoverCard: { look: hoverCardTheme },
 	iconButton: { look: iconButtonTheme, variants: buttonChoices },

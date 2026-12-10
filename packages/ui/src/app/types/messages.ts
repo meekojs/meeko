@@ -98,8 +98,14 @@ export interface UIMessages {
 	readonly header: {
 		/** `aria-label` de la navegación principal, si no se pasa `label`. */
 		readonly label: string
-		/** `aria-label` del botón del menú en pantallas estrechas, si no se pasa `menuLabel`. */
+		/** `aria-label` del botón del menú en pantallas estrechas y título del panel de `menuMode="drawer"`, si no se pasa `menuLabel`. */
 		readonly menu: string
+		/**
+		 * `aria-label` del botón que cierra el panel de `menuMode="drawer"`.
+		 *
+		 * @since 1.16.0
+		 */
+		readonly close: string
 	}
 	/** `<UIFooter>`. */
 	readonly footer: {

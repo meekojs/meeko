@@ -38,6 +38,7 @@ import type { fieldTheme } from '../components/Field/theme'
 import type { fieldGroupTheme } from '../components/FieldGroup/theme'
 import type { footerTheme } from '../components/Footer/theme'
 import type { headerTheme } from '../components/Header/theme'
+import type { UIHeaderMenuMode } from '../components/Header/types'
 import type { hintTheme } from '../components/Hint/theme'
 import type { hoverCardTheme } from '../components/HoverCard/theme'
 import type { iconButtonTheme } from '../components/IconButton/theme'
@@ -336,7 +337,13 @@ export interface UIDefaults {
 	 */
 	readonly fieldGroup?: UIComponentDefaults<typeof fieldGroupTheme, Pick<VariantProps<typeof fieldGroupTheme>, 'gap'>>
 	readonly footer?: UIComponentDefaults<typeof footerTheme>
-	readonly header?: UIComponentDefaults<typeof headerTheme>
+	/**
+	 * `UIHeader`: `class` llega a la raíz, `ui` a sus slots y `menuMode` (`dropdown` o `drawer`) es cómo se abre su menú
+	 * de pantallas estrechas; la prop de la instancia gana.
+	 *
+	 * @since 1.16.0
+	 */
+	readonly header?: UIComponentDefaults<typeof headerTheme, { readonly menuMode?: UIHeaderMenuMode }>
 	/**
 	 * `UIHint`: `class` llega al botón, como la prop de la instancia.
 	 *

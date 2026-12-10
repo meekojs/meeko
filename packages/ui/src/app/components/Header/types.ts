@@ -26,9 +26,22 @@ export type UIHeaderItem = UINavigationLink & {
 }
 
 /**
+ * Cómo se abre el menú de las pantallas estrechas de un `<UIHeader>`: `dropdown` es un desplegable nativo (`popover`)
+ * bajo la barra, que no retiene el foco; `drawer` es un panel modal (`<UIDrawer>`) que lo retiene, con título y botón
+ * de cerrar.
+ *
+ * @since 1.16.0
+ * @example
+ * ```ts
+ * const menuMode: UIHeaderMenuMode = 'drawer'
+ * ```
+ */
+export type UIHeaderMenuMode = 'dropdown' | 'drawer'
+
+/**
  * Props de `<UIHeader>`: una barra de altura fija (`--ui-header-height`) con marca, enlaces y
  * acciones. En una pantalla estrecha los enlaces pasan a un menú nativo con `popover`, sin JavaScript
- * y sin mover la página. Sus snippets son `brand`, `nav`, `actions`, `menu` e `icon` (el icono de un
+ * y sin mover la página, o, con `menuMode="drawer"`, a un panel modal. Sus snippets son `brand`, `nav`, `actions`, `menu` e `icon` (el icono de un
  * enlace, con el enlace y si se pinta en el menú). `ui` añade clases a sus slots: `base`, `bar`, `nav`,
  * `link` (cada enlace de la barra y del menú), `actions`, `toggle`, `menu` y `menuNav`. Desde `1.16`, los
  * demás atributos (`id`, `data-*`, `aria-*`…) llegan al `<header>`: `data-theme="dark"` hace de la barra y de
@@ -54,8 +67,19 @@ export type UIHeaderProps = Omit<ElementAttributes<'header'>, 'class'> &
 			readonly current?: string
 			/** `aria-label` de la navegación. */
 			readonly label?: string
-			/** `aria-label` del botón del menú en pantallas estrechas. */
+			/** `aria-label` del botón del menú en pantallas estrechas; con `menuMode="drawer"`, también el título del panel. */
 			readonly menuLabel?: string
+			/**
+			 * Cómo se abre el menú de las pantallas estrechas: `"dropdown"` (por defecto) es un desplegable bajo la barra,
+			 * que no retiene el foco ni lleva botón de cerrar; `"drawer"` lo abre en un `<UIDrawer>` modal que retiene el foco,
+			 * con título (`menuLabel`), botón de cerrar (texto `header.close` de `ui.messages`) y cierre con Escape o al
+			 * pulsar fuera. En un panel, `ui.menu` no se aplica: `ui.menuNav` y `ui.link` sí. Admite
+			 * `ui.defaults.header.menuMode`.
+			 *
+			 * @since 1.16.0
+			 * @example `<UIHeader menuMode="drawer" bind:items="items" />`
+			 */
+			readonly menuMode?: UIHeaderMenuMode
 			/** Se queda fija arriba al desplazarse; `true` por defecto. */
 			readonly sticky?: boolean
 			/** Ancho máximo del contenido, como en `<UIContainer>`; `"2xl"` por defecto, el de `<UIPage>`. */
