@@ -24,11 +24,12 @@ import { prerenderProject } from './framework/prerender'
 import { assertBuildAdapter, buildProject, developmentServerPorts, prepareProject, previewProject, startProject, stopDevelopmentServer } from './framework/project'
 import { writeGlobalStylesheetSnapshot } from './framework/stylesheet-snapshot'
 import { prepareFrameworkTypeDeclarations } from './framework/type-declarations'
+import { formatUiMigrationReport, migrateUiProject, uiMigrationName } from './framework/ui-migration'
 import { initProject } from './init'
 import { generateTypes } from './types'
 
 const usage =
-	'Uso: meeko dev [directorio]\n     meeko check [directorio]\n     meeko check <componente.meeko> [--json]\n     meeko styles [directorio]\n     meeko doctor [directorio] [--json]\n     meeko build [directorio] [--adapter <node|cloudflare|deno|bun|static>]\n     meeko start [directorio]\n     meeko preview [directorio] [--adapter <node|cloudflare|bun|deno|static>]\n     meeko clean [directorio] [--all] [--dry-run]\n     meeko auth hash  (pide una contraseña sin mostrarla, o la lee de stdin, e imprime su hash)\n     meeko check-app <directorio>\n     meeko compile <componente.meeko> <salida.ts>\n     meeko types <componente.meeko>...\n     meeko routes <directorio>\n     meeko prerender <directorio>\n     meeko init <directorio>\n     meeko init-framework <directorio>\n     meeko lsp --stdio | --node-ipc | --socket=<puerto> | --pipe=<nombre>\n     meeko <comando> --help  (la ayuda de un comando)\n     meeko --help | --version\n\n' +
+	'Uso: meeko dev [directorio]\n     meeko check [directorio]\n     meeko check <componente.meeko> [--json]\n     meeko styles [directorio]\n     meeko doctor [directorio] [--json]\n     meeko build [directorio] [--adapter <node|cloudflare|deno|bun|static>]\n     meeko start [directorio]\n     meeko preview [directorio] [--adapter <node|cloudflare|bun|deno|static>]\n     meeko clean [directorio] [--all] [--dry-run]\n     meeko migrate ui-1.12 [directorio] [--dry-run]\n     meeko auth hash  (pide una contraseña sin mostrarla, o la lee de stdin, e imprime su hash)\n     meeko check-app <directorio>\n     meeko compile <componente.meeko> <salida.ts>\n     meeko types <componente.meeko>...\n     meeko routes <directorio>\n     meeko prerender <directorio>\n     meeko init <directorio>\n     meeko init-framework <directorio>\n     meeko lsp --stdio | --node-ipc | --socket=<puerto> | --pipe=<nombre>\n     meeko <comando> --help  (la ayuda de un comando)\n     meeko --help | --version\n\n' +
 	'Variables de entorno:\n' +
 	'     MEEKO_PORT, MEEKO_HOST  puerto y dirección de dev, start y preview; sustituyen a server.port y\n' +
 	'                      server.host de meeko.config.ts (por defecto, 127.0.0.1:4173; preview\n' +
@@ -56,6 +57,8 @@ const commandHelp: Readonly<Record<string, string>> = {
 	start: 'Uso: meeko start [directorio]\n\nSirve el build de Node de .meeko/output/node; ejecute antes meeko build.\n',
 	preview: 'Uso: meeko preview [directorio] [--adapter <node|cloudflare|bun|deno|static>]\n\nEjecuta la salida de meeko build en su runtime: Node en este proceso; Bun, Deno y wrangler dev\ncomo proceso hijo; static con un servidor de archivos.\n',
 	clean: 'Uso: meeko clean [directorio] [--all] [--dry-run]\n\nBorra .meeko/ y la caché de Vite (node_modules/.vite). --all borra node_modules entero; --dry-run\nsólo mide lo que se borraría.\n',
+	migrate:
+		'Uso: meeko migrate ui-1.12 [directorio] [--dry-run]\n\nPasa los .meeko y .ts del proyecto (por defecto, el actual) al aspecto de UI de la 1.12: tone a\ncolor (accent a primary); variant primary y secondary de los botones a solid y surface, y\ncolor="neutral" en los outline, ghost y secondary sin color; shape a radius; las cards outline sin\nvariant y elevated con elevation="md"; variant a layout en UIEmpty, UIRadioGroup, UINavigationTabs y\nUITableOfContents; bind:appearance a props sueltas, y los tipos renombrados (UITone…). Sólo cambia\nesos atributos e imports, e informa con ruta:línea de lo que depende de un valor dinámico. Ejecútalo\nuna vez, al subir a la 1.12: en código ya migrado un outline sin color es intencionado. --dry-run\nsólo informa. Sale con 1 si algún archivo no se pudo analizar.\n',
 	auth: 'Uso: meeko auth hash\n\nPide una contraseña sin mostrarla (dos veces) o la lee de stdin, e imprime su hash. Sólo el hash\nva a la salida estándar.\n',
 	'check-app': 'Uso: meeko check-app <directorio>\n\nComprueba los componentes .meeko de la aplicación y de sus layers, sin preparar .meeko/ ni\nejecutar TypeScript sobre los .ts. Un directorio que no existe es un error.\n',
 	compile: 'Uso: meeko compile <componente.meeko> <salida.ts>\n\nComprueba un componente y lo compila a un módulo TypeScript.\n',
@@ -165,7 +168,6 @@ if (argv[0] === 'build' || argv[0] === 'preview') {
 		index--
 	}
 }
-// `meeko clean` accepts `--all` and `--dry-run` anywhere after the command.
 let doctorJson = false
 if (argv[0] === 'doctor') {
 	for (let index = 1; index < argv.length; index++) {
@@ -175,13 +177,14 @@ if (argv[0] === 'doctor') {
 		argv.splice(index--, 1)
 	}
 }
+// `meeko clean` accepts `--all` and `--dry-run` anywhere after the command; `meeko migrate`, `--dry-run`.
 let cleanAll = false
-let cleanDryRun = false
-if (argv[0] === 'clean') {
+let dryRun = false
+if (argv[0] === 'clean' || argv[0] === 'migrate') {
 	for (let index = 1; index < argv.length; index++) {
 		const argument = argv[index]!
-		if (argument === '--all') cleanAll = true
-		else if (argument === '--dry-run') cleanDryRun = true
+		if (argument === '--all' && argv[0] === 'clean') cleanAll = true
+		else if (argument === '--dry-run') dryRun = true
 		else continue
 		argv.splice(index, 1)
 		index--
@@ -194,7 +197,8 @@ const helpCommand = command === '--help' || command === '-h' || command === 'hel
 const versionCommand = command === '--version' || command === '-v'
 if (command !== 'lsp' && !helpCommand && !versionCommand) {
 	if (command === undefined) problem ??= 'Falta el comando'
-	else if (!projectCommand && !legacyCommand && command !== 'check' && command !== 'styles' && command !== 'clean' && command !== 'auth' && command !== 'doctor') problem ??= `Comando desconocido: ${command}`
+	else if (!projectCommand && !legacyCommand && command !== 'check' && command !== 'styles' && command !== 'clean' && command !== 'auth' && command !== 'doctor' && command !== 'migrate') problem ??= `Comando desconocido: ${command}`
+	if (command === 'migrate' && input !== uiMigrationName) problem ??= input === undefined ? `Falta la migración: meeko migrate ${uiMigrationName}` : `Migración desconocida: ${input} (disponible: ${uiMigrationName})`
 	if (command === 'auth' && input !== 'hash') problem ??= input === undefined ? 'Falta el subcomando de auth: meeko auth hash' : `Subcomando desconocido de auth: ${input}`
 	// `check` accepts `--json` after the component; every other option was consumed above.
 	const option = argv.slice(1).find((argument, index) => argument.startsWith('-') && !(command === 'check' && argument === '--json' && index === 1))
@@ -202,7 +206,7 @@ if (command !== 'lsp' && !helpCommand && !versionCommand) {
 	if (!projectCommand && command !== 'check' && command !== 'styles' && command !== 'clean' && command !== 'auth' && command !== 'doctor' && !input) problem ??= `Falta ${command === 'compile' || command === 'types' ? 'el componente .meeko' : 'el directorio'} de ${command}`
 	if (command === 'compile' && !output) problem ??= 'Falta el archivo de salida de compile'
 	// `types` takes any number of components.
-	const extra = command === 'types' ? undefined : argv[command === 'compile' || (command === 'check' && output === '--json') ? 3 : 2]
+	const extra = command === 'types' ? undefined : argv[command === 'compile' || command === 'migrate' || (command === 'check' && output === '--json') ? 3 : 2]
 	if (extra !== undefined) problem ??= `Argumento de más para ${command}: ${extra}`
 } else if ((helpCommand || versionCommand) && input !== undefined) {
 	problem = `Argumento de más para ${command}: ${input}`
@@ -267,11 +271,17 @@ if (problem !== undefined) {
 			const password = await promptPassword(process.stdin, process.stderr)
 			process.stdout.write(`${await hashPassword(password)}\n`)
 		} else if (command === 'clean') {
-			const result = await cleanProject(input ?? '.', { all: cleanAll, dryRun: cleanDryRun })
+			const result = await cleanProject(input ?? '.', { all: cleanAll, dryRun })
 			const report = formatCleanResult(result)
 			process.stdout.write(report.stdout)
 			process.stderr.write(report.stderr)
 			if (result.failures.length > 0) process.exitCode = 1
+		} else if (command === 'migrate') {
+			const root = output ?? '.'
+			await assertDirectory(root)
+			const report = await migrateUiProject(root, { dryRun })
+			process.stdout.write(formatUiMigrationReport(report))
+			if (report.files.some((file) => file.error !== undefined)) process.exitCode = 1
 		} else if (command === 'check' && (!input || (await stat(input).catch(() => undefined))?.isDirectory() || !input.endsWith('.meeko'))) {
 			if (output) throw new Error('--json sólo está disponible para un componente .meeko')
 			const root = await enterProject(input ?? '.')

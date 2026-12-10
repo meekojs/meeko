@@ -82,12 +82,6 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 
 ## 2026-12-09 — Migración de una app de la 1.10 a la 1.15 y su paso a producción
 
-### No hay codemod para el cambio de apariencia de UI de la 1.12
-
-- **Qué:** un `meeko migrate ui-1.12` (o un codemod documentado) que pase `tone` a `color` (`accent` a `primary`), `variant="primary|secondary"` de `UIButton`/`UILink` a `solid`/`surface`, añada `color="neutral"` a los botones `outline` y `ghost` que no lo tienen (el color por defecto pasó a `primary`), cambie `UIEmpty variant="panel"` por `layout="panel"` y renombre `UITone`.
-- **Por qué:** subir una app de unos 110 archivos `.meeko` dio 440 errores de tipos. Se resolvió con un script propio de unas 90 líneas; cada app que suba de versión lo volverá a escribir. Además, que un `outline` sin `color` pase a verse azul no lo detecta `meeko check`: sólo se ve en el navegador.
-- **Prioridad:** media.
-
 ### Las recargas de Vite al reoptimizar dependencias de la app borran los formularios
 
 - **Qué:** los puntos de entrada de Meeko (`@meekojs/meeko`, `/framework`, `/internal` y los componentes propios) ya se optimizan al arrancar `meeko dev`. Quedan los paquetes de terceros que importan las páginas (por ejemplo `valibot`): la primera visita tras actualizar paquetes los reoptimiza y recarga la página. Falta una forma de que Meeko los conozca, por ejemplo leyendo los imports de los `.meeko` y de `shared/` al arrancar para rellenar `optimizeDeps.include`.
