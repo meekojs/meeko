@@ -19,7 +19,7 @@ import { refreshMeekoModules } from './module-loader'
 import { prepareProject } from './project'
 import { assertNoLegacySessionFile } from './runtime-migration'
 import { staticAppDiagnostics } from './static-adapter'
-import { prepareFrameworkTypeDeclarations, projectNames } from './type-declarations'
+import { frameworkProjectNames, prepareFrameworkTypeDeclarations } from './type-declarations'
 
 const execute = promisify(execFile)
 
@@ -47,19 +47,20 @@ function withoutAppModules(output: string, root: string, sourceRoots: readonly s
 }
 
 /**
- * Runs `tsc` over the app, server and shared projects at once: they are independent processes, and
+ * Runs `tsc` over the app, server, shared and (when `tests/` exists) tests projects at once: they are independent processes, and
  * the first failing project in that order is still the one reported.
  */
 async function checkTypeScript(root: string, routeBlocks: ReadonlyMap<string, string>): Promise<void> {
 	const sourceRoots = (await resolveConfigSources(root)).map((source) => source.root)
-	const configs = projectNames.map((name) => join(root, '.meeko', `tsconfig.${name}.json`))
+	const names = frameworkProjectNames(root)
+	const configs = names.map((name) => join(root, '.meeko', `tsconfig.${name}.json`))
 	const results = await Promise.allSettled(
 		configs.map(async (config) => {
 			const tsc = tscCommand(['-p', config, '--noEmit', '--pretty', 'false'])
 			await execute(tsc.file, tsc.args, { windowsHide: true, maxBuffer: 64 * 1024 * 1024 })
 		}),
 	)
-	for (const [index, name] of projectNames.entries()) {
+	for (const [index, name] of names.entries()) {
 		const result = results[index]!
 		if (result.status === 'fulfilled') continue
 		const config = configs[index]!

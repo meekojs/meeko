@@ -66,11 +66,11 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 
 ## 2026-12-10 — Pruebas de una app en una carpeta `tests/` en la raíz
 
-### `meeko check` no revisa los tipos de `tests/`
+### `meeko init` y la documentación no recomiendan `tests/` ni su referencia en `tsconfig.json`
 
-- **Qué:** que los `tsconfig` generados en `.meeko/` incluyan `tests/**/*.ts` (por ejemplo un `tsconfig.tests.json` referenciado desde el raíz, con los tipos de `server`, `shared` y `app`), y que `meeko init` y la documentación recomienden `tests/` con la misma estructura que el código (`tests/shared/schemas/floor-plan.test.ts` para `shared/schemas/floor-plan.ts`).
-- **Por qué:** al mover las pruebas de una app de junto al código a `tests/`, `meeko check` siguió pasando aunque ya no revisaba ninguna prueba: los `include` sólo cubren `app/`, `server/` y `shared/`. Un error de tipos en una prueba deja de detectarse en silencio, y `.meeko/` es generado, así que la app no puede arreglarlo ahí.
-- **Prioridad:** media.
+- **Qué:** `meeko check` ya revisa `tests/` con `.meeko/tsconfig.tests.json` cuando la carpeta existe. Falta que la documentación recomiende `tests/` con la misma estructura que el código (`tests/shared/schemas/floor-plan.test.ts` para `shared/schemas/floor-plan.ts`) y que el editor use el proyecto: la referencia en `tsconfig.json` no va en la plantilla de `meeko init` porque apunta a un archivo que no existe hasta crear `tests/`. Una opción es que `meeko check` o `meeko dev` avisen cuando exista `tests/` y falte la referencia.
+- **Por qué:** sin la referencia, el editor trata las pruebas como un proyecto inferido, sin los aliases.
+- **Prioridad:** baja.
 
 ### No hay alias `#server/*` ni `#app/*` para importar desde las pruebas
 

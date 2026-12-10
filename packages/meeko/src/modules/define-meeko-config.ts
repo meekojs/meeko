@@ -361,7 +361,7 @@ export interface MeekoConfig {
 	readonly alias?: Readonly<Record<string, string | false>>
 	/**
 	 * Opciones de TypeScript de los `tsconfig` que genera Meeko (`.meeko/tsconfig.app.json`,
-	 * `server` y `shared`), que usan `meeko check` y el editor. `compilerOptions` cambia el rigor y
+	 * `server`, `shared` y, si existe `tests/`, `tests`), que usan `meeko check` y el editor. `compilerOptions` cambia el rigor y
 	 * la versión del lenguaje de la aplicación; el resto (módulos, rutas, aliases y tipos) lo sigue
 	 * decidiendo Meeko. Sirve sobre todo para adoptar Meeko en una base de código que ya existe:
 	 * Meeko activa por defecto `exactOptionalPropertyTypes` y `noUncheckedIndexedAccess`, y apunta a
