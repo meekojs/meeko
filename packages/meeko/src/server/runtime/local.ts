@@ -167,7 +167,7 @@ export function createLocalCalls<S>(options: LocalCallOptions<S>) {
 						body: serializeJson(input),
 					}),
 				)
-				const definition = routeModule(await load(endpoint.file)) as RpcDefinition<Schema, Schema, S>
+				const definition = routeModule(await load(endpoint.file)) as RpcDefinition<Schema | undefined, Schema | undefined, S>
 				const context = derived(request)
 				setRateLimitRoute(context, `rpc ${endpoint.id}`)
 				return dispatchRpc(definition, context, options.sessions, options.onError)

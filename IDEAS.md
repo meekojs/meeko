@@ -421,13 +421,6 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 - **Por qué:** en una app multi-restaurante hubo que montarlo a mano sobre `UIPopover` con `anchor`, `UIInput`, `UISpinner` y `UISeparator`; es un patrón común en apps multi-tenant (Cloudflare, Vercel, Linear).
 - **Prioridad:** media.
 
-### Entrada opcional en RPC sin datos
-
-- **Fecha:** 2026-12-10
-- **Qué:** permitir omitir `input` en `defineRpc` (o aceptar `v.object({})` como opcional en el cliente), para llamar `rpc.auth.me()` y `useRpcQuery('auth.me')` sin `{}`. Igual con `output`: un `noOutput` incorporado que devuelva `null`.
-- **Por qué:** al migrar una API de ~200 rutas a RPC, decenas de lecturas sin parámetros obligan a declarar `input: v.object({})` y a pasar `{}` en cada llamada.
-- **Prioridad:** media.
-
 ### Helper para entrada «id + cambios» y diagnóstico de tipos de `input`
 
 - **Fecha:** 2026-12-10

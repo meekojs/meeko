@@ -48,15 +48,31 @@ export async function readBounded(request: Request, maxBytes: number): Promise<U
 	return bytes
 }
 
-export async function readJson(request: Request, maxBytes = defaultMaxBodyBytes): Promise<unknown> {
+function requireJsonType(request: Request): void {
 	if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) throw new ApiError('UNSUPPORTED_MEDIA_TYPE', 415)
-	const bytes = await readBounded(request, maxBytes)
-	if (!bytes) throw new ApiError('INVALID_JSON', 400)
+}
+
+function parseJson(bytes: Uint8Array<ArrayBuffer>): unknown {
 	try {
 		return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as unknown
 	} catch {
 		throw new ApiError('INVALID_JSON', 400)
 	}
+}
+
+export async function readJson(request: Request, maxBytes = defaultMaxBodyBytes): Promise<unknown> {
+	requireJsonType(request)
+	const bytes = await readBounded(request, maxBytes)
+	if (!bytes) throw new ApiError('INVALID_JSON', 400)
+	return parseJson(bytes)
+}
+
+/** The JSON body, or `undefined` without one: an RPC called without input sends no body. */
+export async function readOptionalJson(request: Request, maxBytes = defaultMaxBodyBytes): Promise<unknown> {
+	const bytes = await readBounded(request, maxBytes)
+	if (!bytes?.byteLength) return undefined
+	requireJsonType(request)
+	return parseJson(bytes)
 }
 /**
  * Lo que devuelve `authorize` en `defineApiRoute` y `defineRpc`: `true` deja pasar la petición,

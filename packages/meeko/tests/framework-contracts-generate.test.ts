@@ -105,6 +105,51 @@ rpc.users.get({ wrong: true });
 	}
 })
 
+test('server contract generator types an RPC without input or output and marks it in the manifest', async () => {
+	const root = await fixture()
+	try {
+		await mkdir(join(root, 'server', 'rpc', 'auth'))
+		await writeFile(
+			join(root, 'server', 'rpc', 'auth', 'me.ts'),
+			`import { defineRpc } from "@meekojs/meeko/server";
+import { userSchema } from "../../../shared/schemas/user.js";
+export default defineRpc({ output: userSchema, handler: async () => ({ id: "1", name: "Ada" }) });`,
+		)
+		await writeFile(join(root, 'server', 'rpc', 'auth', 'logout.ts'), `import { defineRpc } from "@meekojs/meeko/server";\nexport default defineRpc({ handler: async () => {} });`)
+		const generated = await generateServerContracts(root)
+		const declaration = await readFile(generated.types, 'utf8')
+		assert.match(declaration, /"auth\.me": import\("@meekojs\/meeko\/framework"\)\.RpcOperation<undefined, __Output<[^>]+\["userSchema"\]>>/)
+		assert.match(declaration, /"auth\.logout": import\("@meekojs\/meeko\/framework"\)\.RpcOperation<undefined, null>/)
+		const publicManifest = JSON.parse(await readFile(generated.manifest, 'utf8')) as { rpc: Array<{ id: string; input?: false }> }
+		assert.deepEqual(
+			publicManifest.rpc.map(({ id, input }) => [id, input]),
+			[
+				['auth.logout', false],
+				['auth.me', false],
+				['users.get', undefined],
+			],
+		)
+		await writeFile(
+			join(root, 'consumer.ts'),
+			`import { createRpcClient } from "@meekojs/meeko/framework";
+import type { RpcContract } from "./.meeko/types/server-contracts.js";
+declare const manifest: { api: readonly []; rpc: readonly [{ id: "auth.me"; pathname: "/_meeko/rpc/auth/me"; input: false }, { id: "auth.logout"; pathname: "/_meeko/rpc/auth/logout"; input: false }, { id: "users.get"; pathname: "/_meeko/rpc/users/get" }] };
+const rpc = createRpcClient<RpcContract>(manifest);
+const me: Promise<{ id: string; name: string }> = rpc.auth.me();
+const out: Promise<null> = rpc.auth.logout();
+void me; void out;
+// @ts-expect-error a procedure without input takes none
+rpc.auth.me({});
+// @ts-expect-error a procedure with input still requires it
+rpc.users.get();
+`,
+		)
+		await execFileAsync(process.execPath, [resolve('node_modules/typescript/bin/tsc'), '-p', join(root, 'tsconfig.json')])
+	} finally {
+		await rm(root, { recursive: true, force: true })
+	}
+})
+
 test('server contract generator rejects private schema types', async () => {
 	const root = await fixture()
 	try {

@@ -343,7 +343,7 @@ export function createContextDispatcher<S>(options: Pick<ServerDispatcherOptions
 				const endpoint = options.manifest.rpc.find((record) => record.pathname === pathname)
 				if (!endpoint) throw new ApiError('NOT_FOUND', 404)
 				if (request.method !== 'POST') return finish(methodNotAllowed(context.requestId, ['POST']), context)
-				const definition = exportedDefinition(await load(endpoint.file)) as RpcDefinition<Schema, Schema, S>
+				const definition = exportedDefinition(await load(endpoint.file)) as RpcDefinition<Schema | undefined, Schema | undefined, S>
 				setRateLimitRoute(context, `rpc ${endpoint.id}`)
 				return dispatchRpc(definition, context, options.sessions, options.onError)
 			}

@@ -43,6 +43,11 @@ export interface PublicRpcEndpoint {
 	readonly id: string
 	/** Ruta HTTP bajo `/_meeko/rpc`. */
 	readonly pathname: string
+	/**
+	 * `false` si el procedimiento no declara `input` (desde `1.18`): `useRpcQuery` lo llama sin
+	 * cuerpo cuando se omite la entrada, en lugar de enviar `{}`.
+	 */
+	readonly input?: false
 }
 
 /**
@@ -73,7 +78,8 @@ export interface PublicServerManifest {
  * serializarlo y enviarlo al navegador.
  *
  * @param manifest Manifiesto con, como mínimo, los campos públicos de cada endpoint.
- * @returns Un manifiesto nuevo con sólo `clientKey`, `pathname`, `method`, `contentType`, `id`.
+ * @returns Un manifiesto nuevo con sólo `clientKey`, `pathname`, `method`, `contentType`, `id` e
+ * `input`.
  * @example
  * ```ts
  * import { discoverServerManifest } from "@meekojs/meeko/build";
@@ -91,7 +97,7 @@ export function createPublicServerManifest(manifest: PublicServerManifest): Publ
 			method,
 			...(contentType ? { contentType } : {}),
 		})),
-		rpc: manifest.rpc.map(({ id, pathname }) => ({ id, pathname })),
+		rpc: manifest.rpc.map(({ id, pathname, input }) => ({ id, pathname, ...(input === false ? { input } : {}) })),
 	}
 }
 
@@ -262,8 +268,17 @@ type DeprecatedApiNode<Entries> = [Entries] extends [never] ? unknown : ([NodeOp
  */
 export type ApiClient<Contract extends Record<string, Record<string, AnyApiOperation>>> = ApiNode<ClientEntries<Contract>, never>
 /**
+ * Whether a call must pass the input of a procedure: not when it takes none (`undefined`) or
+ * accepts `undefined`; `unknown` and `any` keep it required.
+ */
+type RpcInputRequired<I> = 0 extends 1 & I ? true : unknown extends I ? true : undefined extends I ? false : true
+/** The input argument of `rpc.*` and `mutate()`, optional when the procedure requires none. */
+export type RpcInputArgument<I> = RpcInputRequired<I> extends true ? [input: I] : [input?: I]
+/**
  * Cliente RPC tipado: un árbol de funciones según el ID de cada procedimiento
  * (`rpc.users.get(input, { signal })`), que devuelven su salida o rechazan con {@link ClientError}.
+ * Desde `1.18`, un procedimiento sin entrada (o cuya entrada admite `undefined`) se llama sin ella:
+ * `rpc.auth.me()`.
  *
  * @typeParam Contract Contrato `RpcContract` generado, indexado por ID de procedimiento.
  * @example
@@ -277,7 +292,7 @@ export type ApiClient<Contract extends Record<string, Record<string, AnyApiOpera
  */
 export type RpcClient<Contract extends Record<string, RpcOperation>> = Intersection<
 	{
-		[Key in keyof Contract & string]: Nest<Key, (input: Contract[Key]['input'], options?: RequestOptions) => Promise<Contract[Key]['output']>>
+		[Key in keyof Contract & string]: Nest<Key, (...args: [...RpcInputArgument<Contract[Key]['input']>, options?: RequestOptions]) => Promise<Contract[Key]['output']>>
 	}[keyof Contract & string]
 >
 
@@ -710,9 +725,10 @@ export async function requestRpc(endpoint: PublicRpcEndpoint, input: unknown, re
 	const fetcher = options.fetch ?? fetch
 	const sent = fetcher(endpointUrl(endpoint.pathname, options), {
 		method: 'POST',
-		headers: headersFor(options, 'POST', true, headers),
+		// A call without input sends no body, and so no content type.
+		headers: headersFor(options, 'POST', input !== undefined, headers),
 		credentials: options.credentials ?? 'same-origin',
-		body: JSON.stringify(input),
+		...(input === undefined ? {} : { body: JSON.stringify(input) }),
 		...(request.signal ? { signal: request.signal } : {}),
 	})
 	const response = read ? await sent : await writeSettled(sent)

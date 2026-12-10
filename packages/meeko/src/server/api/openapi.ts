@@ -155,13 +155,14 @@ export async function generateOpenApi(options: OpenApiOptions): Promise<Record<s
 		item[method] = operation
 	}
 	for (const endpoint of options.manifest.rpc) {
-		const definition = (await requireDefinition(endpoint.file)) as unknown as RpcDefinition<Schema, Schema>
+		const definition = (await requireDefinition(endpoint.file)) as unknown as RpcDefinition<Schema | undefined, Schema | undefined>
 		const item = ensurePath(endpoint.pathname)
 		if (item.post) throw new Error(`OpenAPI duplicate operation: POST ${endpoint.pathname}`)
 		item.post = {
 			operationId: `rpc_${endpoint.id.replaceAll('.', '_')}`,
-			requestBody: { required: true, content: { 'application/json': { schema: ref(definition.input, `${endpoint.file} input`) } } },
-			responses: { '200': { description: 'OK', content: { 'application/json': { schema: ref(definition.output, `${endpoint.file} output`) } } } },
+			// A procedure without input is called without a body; one without output answers `null`.
+			...(definition.input ? { requestBody: { required: true, content: { 'application/json': { schema: ref(definition.input, `${endpoint.file} input`) } } } } : {}),
+			responses: { '200': { description: 'OK', content: { 'application/json': { schema: definition.output ? ref(definition.output, `${endpoint.file} output`) : { type: 'null' } } } } },
 			...(definition.auth === 'required' ? { security: [{ sessionCookie: [] }] } : {}),
 		}
 	}

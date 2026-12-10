@@ -1,6 +1,6 @@
 import type { ReadonlySignal } from '../../../core/reactivity'
 import type { DataKey } from '../../../framework'
-import type { AnyApiOperation, ApiMutationArguments, ApiMutationInput, PublicServerManifest, RpcOperation } from '../../../shared/clients'
+import type { AnyApiOperation, ApiMutationArguments, ApiMutationInput, PublicServerManifest, RpcInputArgument, RpcOperation } from '../../../shared/clients'
 import type { MutationOptions, RetrySafeMutation, RetrySafeOptions } from '../../runtime/mutations'
 
 import { batch, createContext, effect, findContext, isSignal, onCleanup, provide, signal, untrack } from '../../../core/reactivity'
@@ -172,8 +172,11 @@ export interface DataResourceOptions {
  * @see https://meekojs.com/docs/framework#mutaciones
  */
 export interface RpcMutation<Input, Output> {
-	/** Llama al procedimiento con el token CSRF; devuelve su salida o rechaza con su error. */
-	mutate(input: Input): Promise<Output>
+	/**
+	 * Llama al procedimiento con el token CSRF; devuelve su salida o rechaza con su error. Desde
+	 * `1.18`, se llama sin argumentos cuando el procedimiento no recibe entrada.
+	 */
+	mutate(...input: RpcInputArgument<Input>): Promise<Output>
 	/** `true` mientras una llamada está en curso. */
 	readonly pending: ReadonlySignal<boolean>
 	/** Fallo de la última llamada, o `null`. */
@@ -258,8 +261,11 @@ export type ApiQueryOptions<O extends AnyApiOperation> = ParamsOption<O['params'
 type ApiQueryInput<O extends AnyApiOperation> = ApiQueryOptions<O> | (() => ApiQueryOptions<O>)
 type ApiQueryArguments<O extends AnyApiOperation> = [O['params']] extends [undefined] ? ([O['query']] extends [undefined] ? [options?: ApiQueryInput<O>, resource?: DataResourceOptions] : NonNullable<unknown> extends O['query'] ? [options?: ApiQueryInput<O>, resource?: DataResourceOptions] : [options: ApiQueryInput<O>, resource?: DataResourceOptions]) : [options: ApiQueryInput<O>, resource?: DataResourceOptions]
 type RpcQueryInput<I> = Reactive<ReactiveFields<I>> | (() => I)
-/** An input that accepts `{}` may be left out; the request then sends `{}`. */
-type RpcQueryArguments<I> = NonNullable<unknown> extends I ? [input?: RpcQueryInput<I>, resource?: DataResourceOptions] : [input: RpcQueryInput<I>, resource?: DataResourceOptions]
+/**
+ * An input that accepts `{}` may be left out, and the request then sends `{}`; so may the input of
+ * a procedure without one (`undefined`), which is then called without a body.
+ */
+type RpcQueryArguments<I> = [I] extends [undefined] ? [input?: undefined, resource?: DataResourceOptions] : NonNullable<unknown> extends I ? [input?: RpcQueryInput<I>, resource?: DataResourceOptions] : [input: RpcQueryInput<I>, resource?: DataResourceOptions]
 
 type GetEndpoint<M> = M extends { readonly api: readonly (infer E)[] } ? Extract<E, { readonly method: 'GET'; readonly pathname: string; readonly clientKey: string }> : never
 type GetOperation<C, K> = K extends keyof C ? (C[K] extends { readonly get: infer O extends AnyApiOperation } ? O : never) : never
