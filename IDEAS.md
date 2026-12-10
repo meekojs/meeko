@@ -46,12 +46,6 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 
 ## 2026-12-10 — Migración de una app a `@meekojs/ui` 1.16
 
-### `UILayoutAuth` no recibe el encabezado ni el pie de la página
-
-- **Qué:** el armazón no admite contenido de la página (título, texto de ayuda, pie con enlaces), así que cada app escribe un componente envoltorio alrededor de `UILayoutAuth` por cada pantalla. Falta una forma de pasarle esos huecos como snippets, o un patrón documentado que evite repetir el envoltorio.
-- **Por qué:** el envoltorio se copia en cada pantalla de acceso y es fácil que una quede con otro ancho o alineación que las demás.
-- **Prioridad:** media.
-
 ### `UILayoutDashboard` no tiene una segunda fila en la cabecera
 
 - **Qué:** el snippet `header` no admite una fila debajo del título para pestañas o una subcabecera. Hoy hay que poner `ui.header` con `flex-wrap` y un hijo con `basis-full`. Falta un snippet nativo (`tabs` o `subheader`) que lo resuelva.
@@ -96,9 +90,9 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 
 ### `UISteps` no marca como actual el primer paso pendiente
 
-- **Qué:** cuando cada paso trae su propio estado y vienen fuera de orden, `UISteps` no calcula el paso actual como el primero pendiente. Además, el snippet `aside` no tipa el ítem original, así que hay que buscar el paso por índice.
+- **Qué:** cuando cada paso trae su propio estado y vienen fuera de orden, `UISteps` no calcula el paso actual como el primero pendiente.
 - `variant="list"` ignora `status`: pinta siempre el numeral (`row.index + 1`), así que un paso `complete` se ve igual que uno pendiente; debería pintar el check en el numeral (como `numbered`) y la documentación de `list` no lo avisa. Además `ui` es global y no permite estilar por estado (p. ej. atenuar el título de los completados).
-- **Por qué:** con estados desordenados el paso actual queda mal marcado, y buscar por índice es frágil si se reordenan los pasos.
+- **Por qué:** con estados desordenados el paso actual queda mal marcado.
 - **Prioridad:** media.
 
 ### `UIProgress` sin color según un umbral
@@ -294,8 +288,8 @@ Detectadas al contrastar la documentación con el código fuente.
 
 ### `meeko check` no avisa de una señal de sólo lectura pasada a `model`
 
-- **Qué:** un componente con `model` (por ejemplo `UISegmentedControl`) recibe la señal de `useSearchParam`, que no se puede escribir. `meeko check` y el build pasan, y la página responde 500 al renderizar. Falta un diagnóstico que compare el tipo de la señal con el que `model` necesita, o que `useSearchParam` devuelva una señal escribible que navegue al cambiar.
-- **Por qué:** el error sólo aparece al abrir la página; enlazar un control al parámetro de la URL es un caso frecuente (filtros, periodos, pestañas) y hoy obliga a una señal intermedia con un `effect`.
+- **Qué:** un componente con `model` (por ejemplo `UISegmentedControl`) recibió una señal que no se podía escribir y la página respondió 500 al renderizar, aunque `meeko check` y el build pasaban. `useSearchParam` ya devuelve una señal escribible (`Signal<T>`), así que hay que reproducir el caso para saber de dónde venía la señal; sigue faltando un diagnóstico que compare la señal pasada a `model` (por ejemplo un `computed`) con la `Signal<T>` que necesita.
+- **Por qué:** el error sólo aparece al abrir la página; enlazar un control a una señal derivada es un caso frecuente (filtros, periodos, pestañas).
 - **Prioridad:** alta.
 
 ### Un icono dinámico que falta en `icon.include` se pinta vacío sin avisar
@@ -495,7 +489,7 @@ Lo que queda de la auditoría tras sus dos tandas de arreglos.
 
 ### Aviso de «pestaña nueva» en el resto de enlaces
 
-- **Qué:** `ItemLink` avisa a los lectores de pantalla de un `target="_blank"` sólo donde se activa (`announceNewTab`): `Header`, `Footer`, `Sidebar`, `NavigationTabs` y `NavigationTree`. Quedan sin aviso `Breadcrumb`, `Item`, `Attachment` y `LocaleSwitcher`; activarlo por defecto cambia el texto que leen sus pruebas.
+- **Qué:** `ItemLink` avisa a los lectores de pantalla de un `target="_blank"` sólo donde se activa (`announceNewTab`): `Header`, `Footer`, `NavigationTabs` y `NavigationTree` (`Sidebar` lo hereda de `NavigationTree`). Quedan sin aviso `Breadcrumb`, `Item`, `Attachment` y `LocaleSwitcher`; activarlo por defecto cambia el texto que leen sus pruebas.
 - **Por qué:** el mismo enlace se anuncia distinto según el componente que lo pinta.
 - **Prioridad:** baja.
 
@@ -541,7 +535,7 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 
 ### Los E2E del dashboard y del sitio se adaptaron sin ejecutarlos
 
-- **Qué:** las suites `*.e2e.ts` de `apps/dashboard` y `apps/meeko` se actualizaron para el nuevo origen de la documentación y para la página «Agente», pero no se han ejecutado desde entonces.
+- **Qué:** las suites `*.e2e.mjs` de `apps/dashboard` y `apps/meeko` se actualizaron para el nuevo origen de la documentación y para la página «Agente», pero no se han ejecutado desde entonces.
 - **Por qué:** pueden estar rotas sin que ningún gate lo diga.
 - **Prioridad:** media.
 
