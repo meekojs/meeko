@@ -1,6 +1,5 @@
 import { existsSync } from 'node:fs'
 import { readdir, readFile } from 'node:fs/promises'
-import { createRequire } from 'node:module'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 
 import type { ErrorPageRecord, NamedLayoutRecord, RouteRecord } from '../app/runtime/router'
@@ -225,17 +224,15 @@ async function packageName(root: string): Promise<string | undefined> {
 	}
 }
 
-/** Whether the project can import the `redis` package, so the server bundle may load it. */
+/**
+ * Whether the project can import the `redis` package, so the server bundle may load it. Walks up the
+ * `node_modules` folders from the project root; it ignores `NODE_PATH`, which the pnpm shims of linked
+ * packages point at another repository.
+ */
 export function projectHasRedis(root: string): boolean {
-	try {
-		createRequire(join(root, 'package.json')).resolve('redis')
-		return true
-	} catch {
-		// A package without a require entry still installs its package.json.
-		for (let directory = resolve(root); ; directory = dirname(directory)) {
-			if (existsSync(join(directory, 'node_modules', 'redis', 'package.json'))) return true
-			if (dirname(directory) === directory) return false
-		}
+	for (let directory = resolve(root); ; directory = dirname(directory)) {
+		if (existsSync(join(directory, 'node_modules', 'redis', 'package.json'))) return true
+		if (dirname(directory) === directory) return false
 	}
 }
 

@@ -311,12 +311,6 @@ Detectadas al contrastar la documentación con el código fuente.
 
 ## 2026-12-07 — Sitio con PostgreSQL desplegado con Docker
 
-### `meeko build` detecta `redis` a través de `NODE_PATH` y falla con paquetes enlazados
-
-- **Qué:** con `@meekojs/*` enlazados (`link:../meeko/...`), el shim de pnpm del binario `meeko` pone `NODE_PATH` hacia `node_modules` del repo de Meeko, y el build encuentra allí `redis` y falla como si la app lo usara. Ejecutar el CLI con `node node_modules/@meekojs/meeko/<bin> build .` lo evita. La detección debería resolver desde la raíz de la app e ignorar `NODE_PATH`.
-- **Por qué:** `pnpm build` falla en local en cualquier app enlazada que no use Redis, mientras que en Docker (instalado de npm) compila bien.
-- **Prioridad:** alta.
-
 ### Publicar en npm los componentes de UI que ya usan las apps enlazadas
 
 - **Qué:** `UINumberInput`, `UIStatusDot` y `UIHeaderItem` (y el campo `strong` de los enlaces de `UIFooter`) existen en el repo pero no en `@meekojs/ui` 1.15.0 de npm. Una app que los usaba pasaba `meeko check` en local y falló al construir la imagen de producción; hubo que sustituir `UINumberInput` por un campo numérico propio. Relacionado con «La versión de `@meekojs/ui` sigue en 1.15.0…».
