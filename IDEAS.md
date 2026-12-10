@@ -302,12 +302,6 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 - **Por qué:** pueden estar rotas sin que ningún gate lo diga.
 - **Prioridad:** media.
 
-### Lanzar el agente desde el dashboard de producción
-
-- **Qué:** la página «Agente» puede lanzar una ejecución si el entorno del dashboard tiene `ANTHROPIC_API_KEY`; en producción no la tiene y sólo corre el cron.
-- **Por qué:** tras revisar borradores conviene poder relanzarlo sin entrar en Woodpecker.
-- **Prioridad:** baja.
-
 ## 2026-12-08 — Preparación del release 1.16.0
 
 ### Subir la versión que declara el skill sin pasar por el dashboard

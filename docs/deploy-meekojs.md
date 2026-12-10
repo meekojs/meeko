@@ -128,6 +128,7 @@ ssh voidcat-local 'sudo /opt/voidcat/scripts/compose.sh meekojs logs --since 10m
 - Los secretos que usa el paso (`registry_*`, `meekojs_database_url` y la clave) llevan el evento `cron`; sin él, Woodpecker no se los entrega al pipeline del cron.
 - Para lanzarlo fuera de hora, ejecuta el cron desde la UI de Woodpecker (**Settings → Crons → Run**) o con `POST <WOODPECKER_URL>/api/repos/<repo-id>/cron/<cron-id>`.
 - Para cambiar la frecuencia, edita el cron en la UI; el pipeline no la fija.
+- **Ejecuciones pedidas desde el dashboard.** El dashboard de producción no tiene la clave: su botón «Solicitar ejecución» guarda una petición en `docs_agent_run_requests` (una abierta como mucho). Cualquier ejecución del cron que no sea de prueba la sirve si está pendiente (su origen pasa a `request`), y el cron `docs-agent-requests` ejecuta el paso del mismo nombre con `AGENT_REQUESTS=true` (`docs:agent --requests`), que sólo llama a la API si hay una petición. Ese cron hay que crearlo en la UI de Woodpecker sobre `main` (por ejemplo, `*/10 * * * *`); sin él, la petición espera al cron diario. Una petición cuyo trabajo muere queda `failed` tras `staleRunMinutes`.
 
 `DOCS_AGENT_MODEL` cambia el modelo (por defecto `claude-opus-5-5`). Cada ejecución queda en `docs_agent_runs` con su resumen, lo que hizo con cada propuesta y los tokens que usó; el dashboard las lista en «Agente» y también puede lanzar una si su entorno tiene `ANTHROPIC_API_KEY`. Solo hay una ejecución a la vez.
 

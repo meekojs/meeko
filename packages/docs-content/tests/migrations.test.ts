@@ -47,7 +47,7 @@ test('the package ships 001_docs unchanged and the dashboard tables in 002', () 
 	const migrations = packageMigrations()
 	assert.deepEqual(
 		migrations.map(({ version, name }) => `${version}_${name}`),
-		['1_docs', '2_dashboard', '3_metrics', '4_moderation_versions', '5_dashboard_auth', '6_locales', '7_dashboard_session_users', '8_dashboard_session_signed_in', '9_monitoring', '10_source_origin', '11_revision_author_kind', '12_agent_runs', '13_ui_props_marker', '14_skill_sources', '15_translation_origins'],
+		['1_docs', '2_dashboard', '3_metrics', '4_moderation_versions', '5_dashboard_auth', '6_locales', '7_dashboard_session_users', '8_dashboard_session_signed_in', '9_monitoring', '10_source_origin', '11_revision_author_kind', '12_agent_runs', '13_ui_props_marker', '14_skill_sources', '15_translation_origins', '16_agent_run_requests'],
 	)
 	assert.match(migrations[0]!.sql, /CREATE TABLE IF NOT EXISTS docs_snapshots/)
 	for (const table of ['docs_sources', 'docs_revisions', 'docs_moderation', 'docs_announcements', 'docs_feedback', 'docs_page_views', 'docs_searches']) {

@@ -8,8 +8,15 @@
 # DATABASE_URL y ANTHROPIC_API_KEY llegan de los secretos del pipeline y se pasan por nombre, nunca
 # como valor en los argumentos. Sin ANTHROPIC_API_KEY el script termina bien sin hacer nada
 # (`--if-configured`). AGENT_TRIGGER nombra el origen en el historial: `schedule` desde el cron.
+# Una ejecución sirve la que se pidió desde el dashboard, si la hay; con AGENT_REQUESTS=true (el cron
+# `docs-agent-requests`) solo corre para servir una y, sin ninguna pendiente, termina sin hacer nada.
 set -eu
 . deploy/ci-common.sh
+
+requests_flag=
+if [ "${AGENT_REQUESTS:-}" = true ]; then
+	requests_flag=--requests
+fi
 
 : "${DATABASE_URL:?DATABASE_URL is required}"
 network=${MEEKOJS_DATABASE_NETWORK:-voidcat-data}
@@ -28,4 +35,4 @@ docker run --rm \
 	--env ANTHROPIC_API_KEY \
 	--env DOCS_AGENT_MODEL \
 	"$image" \
-	timeout "${AGENT_TIMEOUT:-3600}" node apps/meeko/scripts/agent-docs.mjs --if-configured --trigger "${AGENT_TRIGGER:-schedule}"
+	timeout "${AGENT_TIMEOUT:-3600}" node apps/meeko/scripts/agent-docs.mjs --if-configured --trigger "${AGENT_TRIGGER:-schedule}" $requests_flag

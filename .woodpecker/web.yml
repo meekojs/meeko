@@ -17,6 +17,8 @@
 # - **El cron `docs-agent`** de Woodpecker: solo ejecuta el agente de mantenimiento de la
 #   documentación (`deploy/ci-agent.sh`) con la imagen `content` que el push de ese commit ya
 #   construyó. No construye, no migra y no despliega.
+# - **El cron `docs-agent-requests`**: lo mismo, pero el agente solo corre si alguien lo pidió desde
+#   el dashboard (que en producción no tiene la clave de la API); sin petición pendiente no hace nada.
 #
 # Un manual sin `MEEKOJS_DEPLOY=true` solo construye. `concurrency: 1` pone los pipelines en fila:
 # dos releases nunca escriben a la vez en la base.
@@ -31,6 +33,8 @@ when:
     branch: main
   - event: cron
     cron: docs-agent
+  - event: cron
+    cron: docs-agent-requests
 
 concurrency: 1
 
@@ -158,6 +162,33 @@ steps:
         cron: docs-agent
     environment:
       AGENT_TRIGGER: schedule
+      REGISTRY_HOST:
+        from_secret: registry_host
+      REGISTRY_USERNAME:
+        from_secret: registry_username
+      REGISTRY_PASSWORD:
+        from_secret: registry_password
+      DATABASE_URL:
+        from_secret: meekojs_database_url
+      ANTHROPIC_API_KEY:
+        from_secret: meekojs_anthropic_api_key
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /opt/woodpecker/certs:/opt/woodpecker/certs:ro
+    commands:
+      - sh deploy/ci-agent.sh
+
+  # Las ejecuciones pedidas desde el dashboard («Agente» → «Solicitar ejecución»): el cron
+  # `docs-agent-requests` (frecuente, p. ej. cada 10 minutos) toma la petición pendiente y ejecuta el
+  # agente con la clave que el dashboard no tiene. Sin petición, el script termina sin llamar a la API.
+  - name: docs-agent-requests
+    image: docker:29-cli
+    when:
+      - event: cron
+        cron: docs-agent-requests
+    environment:
+      AGENT_TRIGGER: schedule
+      AGENT_REQUESTS: 'true'
       REGISTRY_HOST:
         from_secret: registry_host
       REGISTRY_USERNAME:
