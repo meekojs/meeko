@@ -6,8 +6,7 @@ Meeko es un monorepo pnpm. Instala dependencias desde la raíz y conserva el ún
 
 - `packages/meeko/src/`: compilador, runtime SSR/hidratación, framework, CLI y servidor de lenguaje; pruebas en `packages/meeko/tests/`.
 - `packages/ui/src/app/`: componentes `.meeko`, cada uno en su carpeta con su `theme.ts` y `types.ts`, y estilos CSS; `packages/i18n/`: internacionalización.
-- `packages/eslint-plugin/` y `packages/prettier-plugin/`: herramientas compartidas.
-- `packages/vscode/` y `packages/devtools/`: extensiones de editor y navegador.
+- Las herramientas viven en repositorios propios, fuera de este monorepo: `meekojs/eslint-plugin` (`@meekojs/eslint-plugin`), `meekojs/prettier-plugin` (`@meekojs/prettier-plugin`), `meekojs/vscode` (extensión de VS Code) y `meekojs/devtools` (extensión de Chrome). El núcleo les ofrece las subrutas `@meekojs/meeko/eslint`, `/prettier`, `/vscode` y `/devtools`. Este monorepo usa para su propio lint y formato las versiones publicadas de `@meekojs/eslint-plugin` y `@meekojs/prettier-plugin` (`catalog:`).
 - `apps/meeko/`, `apps/ui/`, `apps/i18n/`: webs públicas del framework, UI e i18n; `packages/docs/` es su base documental privada compartida para UI e i18n.
 - `packages/docs-content/`: las guías, la referencia, sus traducciones y los archivos del skill de agentes viven en PostgreSQL (migraciones, render, agente de mantenimiento); ya no hay `docs/**` con ese texto. `docs/`: sólo documentos operativos (publicación, deploy, rendimiento de CI, paquetes). `assets/brand/`, `scripts/`: recursos de marca y automatización.
 
@@ -17,7 +16,7 @@ Prioriza siempre el catálogo de pnpm. Cada dependencia externa se declara como 
 
 - Para añadir o actualizar, cambia la versión en el catálogo, usa `"catalog:"` en cada consumidor y ejecuta `pnpm install`. Nunca escribas una versión literal en un `package.json`.
 - Excepciones: paquetes internos con `workspace:*`; `peerDependencies` con rangos explícitos, porque son el contrato con los consumidores; y variantes deliberadas en catálogos con nombre, como `catalog:typescript6` (API de TypeScript 6 para ESLint y Prettier).
-- `@types/node` sigue el mínimo de `engines.node` y `@types/vscode` sigue `engines.vscode`; no los subas de versión mayor por `pnpm outdated`.
+- `@types/node` sigue el mínimo de `engines.node`; no lo subas de versión mayor por `pnpm outdated`.
 - En dependencias publicadas usa rangos (`^x.y.z`) salvo que la versión exacta sea necesaria: `pnpm pack` sustituye `catalog:` por ese valor en el paquete publicado.
 
 ## Comandos de desarrollo y validación
@@ -26,7 +25,6 @@ Requiere Node.js 24+ y pnpm 12.14.0. En Windows usa PowerShell 7.
 
 - `pnpm install`: instala el workspace.
 - `pnpm build`: construye el workspace. `pnpm build:packages` y `pnpm build:apps` seleccionan paquetes o apps.
-- `pnpm tooling:build`: prepara los paquetes usados por ESLint y Prettier.
 - `pnpm dev`: inicia en paralelo los sitios del framework (4173), UI (4174), i18n (4175) y dashboard (4310) con Turbo; `pnpm dev:site`, `pnpm dev:ui`, `pnpm dev:i18n` y `pnpm dev:dashboard` inician cada uno por separado.
 - Con el proxy de portless en marcha (`pnpm exec portless proxy start`), `pnpm dev` y `dev:site`, `dev:ui`, `dev:i18n` y `dev:dashboard` responden también por nombre (`https://ui.meeko.localhost`): cada app lo declara con `dev.portless` en su `meeko.config.ts`, así que no hace falta envolver el script ni mantener una lista de nombres. `PORTLESS=0` lo desactiva.
 - `pnpm styles` escribe `.meeko/styles/main.css` de cada app sin arrancar el servidor, con el mismo contenido que `meeko dev`; `pnpm -F <app> exec meeko styles .` lo hace para una sola. Necesita los paquetes construidos. Ejecútalo antes de `prettier --check` en una copia limpia o en CI para que `meekoSortClasses: "stylesheet"` ordene como en local. `meeko check` también la escribe. La raíz no declara `@meekojs/meeko` a propósito: Turborepo metería el núcleo en la clave global y cualquier cambio suyo invalidaría la caché de todas las tareas.
@@ -36,8 +34,8 @@ Requiere Node.js 24+ y pnpm 12.14.0. En Windows usa PowerShell 7.
 - `pnpm test:changed`: ejecuta sólo las pruebas asociadas a los archivos editados (`--base <ref>` para una rama, `--list` para ver el plan, `--no-build`, `--timeout <s>`, `--max-transitive <n>`); nunca lanza `*.e2e.*` ni la suite completa.
 - `pnpm lint` y `pnpm format:check`: revisan lint y formato.
 - `pnpm ci:local`: ejecuta en local los jobs de `.github/workflows/ci.yml` y los gates de publicación (`--only package-gates`) sin detenerse en el primer fallo y resume al final los fallidos y los omitidos por falta de una herramienta (`pwsh`, `bun`, `deno`, Redis). Ejecútalo sólo cuando se pida, normalmente antes de una PR; `--only checks,core-tests`, `--skip performance`, `--no-build` y `--list` lo acotan.
-- `pnpm package:smoke`, `pnpm package:workspace-smoke` y `pnpm -F meeko-language run test:host:isolated` son scripts de Node y no necesitan `pwsh`; los `.ps1` homónimos son envoltorios por compatibilidad. En Linux, `test:host:isolated` y `test:host:untrusted` necesitan `xvfb-run -a`; con `MEEKO_HOST_VSCODE=<ruta a code>` reutilizan un VS Code ya descargado.
-- `pnpm -F @meekojs/eslint-plugin test`: ejecuta las pruebas del plugin seleccionado.
+- `pnpm package:smoke` y `pnpm package:workspace-smoke` son scripts de Node y no necesitan `pwsh`; los `.ps1` homónimos son envoltorios por compatibilidad.
+- `pnpm -F <paquete> test`: ejecuta las pruebas del paquete seleccionado.
 
 ## Estilo y nombres
 

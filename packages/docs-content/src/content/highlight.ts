@@ -128,7 +128,8 @@ function meekoTheme(name: string, type: 'light' | 'dark', palette: CodePalette):
 	}
 }
 
-const grammarPath = 'packages/vscode/syntaxes/meeko.tmLanguage.json'
+/** Copy of the TextMate grammar of the VS Code extension (repository meekojs/vscode, `syntaxes/meeko.tmLanguage.json`): refresh it when the extension's changes. */
+const grammarPath = 'packages/docs-content/src/content/meeko.tmLanguage.json'
 
 /** The loaded highlighter and the text of the `.meeko` grammar it was built with. */
 let loaded: { readonly grammar: string; readonly highlighter: Promise<HighlighterCore> } | undefined

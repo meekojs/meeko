@@ -53,7 +53,7 @@ export function repositoryRoot(): string {
  * Path from the repository root of a path the site uses. The site documents `@meekojs/meeko`, so a
  * path that exists in the package is the package's: `README.md`, `CHANGELOG.md`,
  * `package.json` and `examples/…` resolve under `packages/meeko/`. Any other path, such as
- * `docs/api.md` or `packages/vscode/README.md`, is already relative to the repository root.
+ * `docs/api.md` or `packages/ui/README.md`, is already relative to the repository root.
  */
 export function repositoryPath(path: string): string {
 	const clean = path.replace(/^\/+/, '')
@@ -83,7 +83,7 @@ function notInDatabase(file: string): Error {
 
 /**
  * Text of a file as Git has it in the working tree, without the published revisions: by its path
- * from the root (`packages/vscode/README.md`) or from the package (`README.md`). Throws for a
+ * from the root (`packages/ui/README.md`) or from the package (`README.md`). Throws for a
  * document of the documentation ({@link isDocument}), which Git does not have.
  */
 export function readGitFile(path: string): string {

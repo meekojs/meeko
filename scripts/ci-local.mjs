@@ -10,10 +10,10 @@
 // A step that needs a tool this machine lacks (pwsh, bun, deno, Redis) or another OS is skipped and listed at the end. Logs go to
 // .meeko/ci-local/. Windows and macOS runners remain CI's: timing and paths may still differ there.
 import { spawn, spawnSync } from 'node:child_process'
-import { accessSync, constants, createWriteStream, existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { createWriteStream, existsSync, readdirSync, readFileSync } from 'node:fs'
 import { mkdir, rm } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { delimiter, join } from 'node:path'
+import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -22,37 +22,6 @@ const minutes = (value) => value * 60_000
 /** Whether `command` runs on this machine. */
 function available(command) {
 	return spawnSync(command, ['--version'], { shell: process.platform === 'win32', stdio: 'ignore' }).status === 0
-}
-
-/**
- * Whether a folder of `searchPath` holds an executable file named `command`, or a link to one. For tools that cannot be
- * asked for their version: `xvfb-run` has no `--version`, and running it any other way would start an X server.
- */
-export function executableOnPath(command, searchPath = process.env.PATH ?? '') {
-	return searchPath
-		.split(delimiter)
-		.filter(Boolean)
-		.some((folder) => {
-			try {
-				const file = join(folder, command)
-				// A folder passes X_OK too: it means that it can be entered.
-				if (!statSync(file).isFile()) return false
-				accessSync(file, constants.X_OK)
-				return true
-			} catch {
-				return false
-			}
-		})
-}
-
-/**
- * Why scripts/release-assets.test.ts skips itself with the environment `env`, or `false` when it runs. The same
- * condition as the test: `pwsh` cannot be started at all, and never in CI. A PowerShell that starts and fails is a failure.
- */
-export function releaseAssetsSkip(env = process.env) {
-	if (env.CI) return false
-	const { error } = spawnSync('pwsh', ['-NoProfile', '-Command', 'exit 0'], { env, stdio: 'ignore', timeout: 25_000, windowsHide: true })
-	return error?.code === 'ENOENT' && 'pwsh (PowerShell 7) no está instalado'
 }
 
 /** Chromium of the Playwright that a package uses, as CI passes it in MEEKO_CHROME_PATH. */
@@ -70,7 +39,6 @@ const requirements = {
 	pwsh: () => available('pwsh') || 'pwsh (PowerShell 7) no está instalado',
 	redis: () => Boolean(process.env.MEEKO_REDIS_URL) || 'MEEKO_REDIS_URL no está definido (p. ej. redis://127.0.0.1:6379)',
 	windows: () => process.platform === 'win32' || 'sólo funciona en Windows (Start-Process -WindowStyle)',
-	xvfb: () => process.platform !== 'linux' || executableOnPath('xvfb-run') || 'xvfb-run no está instalado',
 }
 
 const pnpm = (...args) => ['pnpm', ...args]
@@ -96,13 +64,12 @@ export const jobs = [
 		id: 'test-support',
 		steps: [
 			{ name: 'contratos de fixtures y procesos', command: ['node', '--test', 'scripts/test-support/test-support.test.ts'] },
-			{ name: 'contratos de los assets de release', command: ['pwsh', '-NoProfile', '-File', 'scripts/release-assets.test.ps1'], needs: ['pwsh'] },
 		],
 	},
 	{
 		id: 'core-tests',
 		steps: [
-			{ name: 'UI, i18n, icon, ESLint y Prettier', command: pnpm('run', 'test:packages'), timeout: 45 },
+			{ name: 'UI, i18n e icon', command: pnpm('run', 'test:packages'), timeout: 45 },
 			{ name: 'web pública', command: pnpm('-F', 'meeko-site', 'run', 'test') },
 			{ name: 'contenido de la documentación', command: pnpm('-F', 'meeko-docs-content', 'run', 'test') },
 			{ name: 'módulo de documentación', command: pnpm('-F', 'meeko-docs', 'run', 'test') },
@@ -131,7 +98,6 @@ export const jobs = [
 			{
 				name: 'verify:prepared (los tres shards)',
 				command: pnpm('run', 'verify:prepared'),
-				partial: [{ name: 'contratos de los assets de release (scripts/release-assets.test.ts)', skipped: releaseAssetsSkip }],
 				timeout: 90,
 			},
 		],
@@ -156,13 +122,6 @@ export const jobs = [
 	{ id: 'deno', steps: [{ name: 'conformidad Deno', command: pnpm('run', 'conformance:deno'), env: () => ({ MEEKO_CONFORMANCE_REQUIRE: 'deno' }), needs: ['deno'] }] },
 	{ id: 'workerd', steps: [{ name: 'conformidad workerd', command: pnpm('run', 'conformance:workerd'), env: () => ({ MEEKO_CONFORMANCE_REQUIRE: 'workerd', WRANGLER_SEND_METRICS: 'false' }) }] },
 	{
-		id: 'vscode-extension',
-		steps: [
-			{ name: 'empaquetar el VSIX', command: pnpm('run', 'package:vsix'), cwd: 'packages/vscode' },
-			{ name: 'host de VS Code', command: [...(process.platform === 'linux' ? ['xvfb-run', '-a'] : []), ...pnpm('run', 'test:host:isolated')], cwd: 'packages/vscode', needs: ['xvfb'], timeout: 30 },
-		],
-	},
-	{
 		// The publication rehearsal of ci.yml (`package-gates`, only in a PR that touches the publication chain) and
 		// publish.yml run these, so the rest of CI passes without them and the release stops on them. The rest of
 		// the gates of publish.yml are the jobs above; `--only package-gates` runs these two before tagging.
@@ -171,7 +130,7 @@ export const jobs = [
 		steps: [
 			{ name: 'formato (format:check)', command: pnpm('run', 'format:check') },
 			{
-				name: 'empaquetar y comprobar los seis tarballs',
+				name: 'empaquetar y comprobar los cuatro tarballs',
 				command: () => ['pwsh', '-NoProfile', '-File', 'scripts/publish-packages.ps1', '-PackOnly', '-ArtifactDirectory', join(root, '.meeko/ci-local-tarballs')],
 				before: () => rm(join(root, '.meeko/ci-local-tarballs'), { force: true, recursive: true }),
 				needs: ['pwsh'],

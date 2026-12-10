@@ -3,15 +3,14 @@ name: Publicar en npm
 on:
   push:
     tags:
-      # Sólo etiquetas de versión del paquete (`v1.4.1`): `v*` también encajaba con
-      # `vscode-v*`, que publica la extensión en su propio workflow.
+      # Sólo etiquetas de versión del paquete (`v1.4.1`).
       - 'v[0-9]*'
-  # Sin etiqueta, el workflow es un ensayo: pasa los gates, empaqueta, ejecuta `npm publish --dry-run`
-  # y los VSIX, pero no publica en npm ni crea la release. Se lanza a mano antes de etiquetar
+  # Sin etiqueta, el workflow es un ensayo: pasa los gates, empaqueta y ejecuta `npm publish --dry-run`,
+  # pero no publica en npm ni crea la release. Se lanza a mano antes de etiquetar
   # (`gh workflow run publish.yml --ref <rama>`), para que un fallo de la cadena no aparezca con la etiqueta ya puesta.
   # No se dispara en `pull_request`: `ci.yml` ya ejecuta en cada PR los mismos gates (verify, Redis, Bun, Deno,
-  # workerd, VS Code) y, si la PR toca la cadena de publicación, su job `package-gates` ensaya los tarballs, el
-  # `--dry-run` y los VSIX. Dispararlo también aquí repetía todos esos jobs sobre el mismo commit (los checks
+  # workerd) y, si la PR toca la cadena de publicación, su job `package-gates` ensaya los tarballs y el
+  # `--dry-run`. Dispararlo también aquí repetía todos esos jobs sobre el mismo commit (los checks
   # aparecían dos veces, con el mismo nombre).
   workflow_dispatch:
 
@@ -129,31 +128,9 @@ jobs:
           path: .meeko/ci-logs/conformance-workerd.log
           if-no-files-found: ignore
 
-  vscode-extension:
-    name: VS Code (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, ubuntu-24.04, macos-latest]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup-workspace
-        with:
-          npm-cache: 'true'
-      - run: pnpm run package:vsix
-        working-directory: packages/vscode
-      - run: pnpm run test:host:isolated
-        working-directory: packages/vscode
-        if: runner.os != 'Linux'
-      - run: xvfb-run -a pnpm run test:host:isolated
-        working-directory: packages/vscode
-        if: runner.os == 'Linux'
-
   # La suite larga corre en paralelo con los tarballs; ambos resultados son obligatorios para publicar.
   verify:
-    name: Verify package and DevTools (${{ matrix.shard }}/3)
+    name: Verify package (${{ matrix.shard }}/3)
     runs-on: windows-latest
     timeout-minutes: 90
     strategy:
@@ -168,7 +145,7 @@ jobs:
       - uses: ./.github/actions/setup-workspace
         with:
           build: 'true'
-      - name: Verify package and DevTools
+      - name: Verify package
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force .meeko/ci-logs | Out-Null
@@ -200,12 +177,12 @@ jobs:
         run: |
           git merge-base --is-ancestor $env:GITHUB_SHA origin/main
           if ($LASTEXITCODE -ne 0) { throw "$env:GITHUB_REF_NAME ($env:GITHUB_SHA) no está en main." }
-      - name: Comprobar versión de la etiqueta en los seis paquetes
+      - name: Comprobar versión de la etiqueta en los cuatro paquetes
         shell: pwsh
-        # En un ensayo sin etiqueta, la versión es la de @meekojs/meeko y los seis deben coincidir con ella.
+        # En un ensayo sin etiqueta, la versión es la de @meekojs/meeko y los cuatro deben coincidir con ella.
         run: |
           $expected = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.Substring(1) } else { (Get-Content -Raw 'packages/meeko/package.json' | ConvertFrom-Json).version }
-          foreach ($name in @('meeko', 'i18n', 'icon', 'ui', 'eslint-plugin', 'prettier-plugin')) {
+          foreach ($name in @('meeko', 'i18n', 'icon', 'ui')) {
             $manifest = Get-Content -Raw "packages/$name/package.json" | ConvertFrom-Json
             if ($expected -ne $manifest.version -or $manifest.private) {
               throw "La versión $expected no coincide con $($manifest.name) ($($manifest.version))."
@@ -258,7 +235,7 @@ jobs:
           $tarballs = @(Get-ChildItem -LiteralPath packages/meeko/.meeko/ci-artifacts -Filter '*.tgz' -File)
           if ($tarballs.Count -ne 1) { throw "Expected one Meeko tarball, found $($tarballs.Count)." }
           ./packages/meeko/tests/fullstack-consumer.ps1 -Tarball $tarballs[0].FullName
-      - name: Empaquetar y comprobar los seis tarballs
+      - name: Empaquetar y comprobar los cuatro tarballs
         shell: pwsh
         run: ./scripts/publish-packages.ps1 -PackOnly -ExpectedVersion $env:RELEASE_VERSION -ArtifactDirectory (Join-Path $env:RUNNER_TEMP 'npm-tarballs')
       - name: Guardar los tarballs que pasaron los gates
@@ -282,7 +259,7 @@ jobs:
     name: Publicar en npm
     if: github.ref_type == 'tag'
     environment: npm
-    needs: [package-gates, verify, redis-integration, bun, deno, workerd, vscode-extension]
+    needs: [package-gates, verify, redis-integration, bun, deno, workerd]
     runs-on: windows-latest
     timeout-minutes: 20
     permissions:
@@ -317,7 +294,7 @@ jobs:
   publish-dry-run:
     name: Ensayar la publicación en npm
     if: github.ref_type != 'tag'
-    needs: [package-gates, verify, redis-integration, bun, deno, workerd, vscode-extension]
+    needs: [package-gates, verify, redis-integration, bun, deno, workerd]
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -344,73 +321,44 @@ jobs:
           ./scripts/publish-packages.ps1 -Trusted -ExpectedVersion $version -ArtifactDirectory (Join-Path $env:RUNNER_TEMP 'npm-tarballs')
 
   github-release:
-    name: Release de GitHub con VSIX y ZIP
-    needs: [publish, publish-dry-run]
-    # Tras publicar en npm o, en un ensayo, tras ensayarlo: empaqueta los VSIX y el ZIP y sólo crea la release con etiqueta.
-    if: ${{ !cancelled() && (needs.publish.result == 'success' || needs.publish-dry-run.result == 'success') }}
-    runs-on: windows-latest
-    timeout-minutes: 30
+    name: Release de GitHub
+    needs: publish
+    # Sólo con etiqueta: en un ensayo no hay nada que publicar y `publish` queda omitido.
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup-workspace
-        with:
-          npm-cache: 'true'
-      - name: Leer versiones
+      - name: Leer la versión
         id: version
         shell: pwsh
         run: |
           $packageVersion = node -p "JSON.parse(require('node:fs').readFileSync('packages/meeko/package.json', 'utf8')).version"
-          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$packageVersion") {
+          if ($env:GITHUB_REF_NAME -ne "v$packageVersion") {
             throw "La etiqueta $env:GITHUB_REF_NAME no coincide con packages/meeko/package.json ($packageVersion)."
           }
-          $vscodeVersion = node -p "JSON.parse(require('node:fs').readFileSync('packages/vscode/package.json', 'utf8')).version"
-          $devtoolsVersion = node -p "JSON.parse(require('node:fs').readFileSync('packages/devtools/manifest.json', 'utf8')).version"
           "package=$packageVersion" >> $env:GITHUB_OUTPUT
           "prerelease=$($packageVersion.Contains('-').ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
-          "vscode=$vscodeVersion" >> $env:GITHUB_OUTPUT
-          "devtools=$devtoolsVersion" >> $env:GITHUB_OUTPUT
-      - name: Empaquetar los seis VSIX y el ZIP de Chrome
-        shell: pwsh
-        env:
-          VSCODE_VERSION: ${{ steps.version.outputs.vscode }}
-          DEVTOOLS_VERSION: ${{ steps.version.outputs.devtools }}
-        run: |
-          $assets = Join-Path $env:RUNNER_TEMP 'release-assets'
-          New-Item -ItemType Directory -Force $assets | Out-Null
-          ./scripts/package-vsix-matrix.ps1 -ExpectedVersion $env:VSCODE_VERSION -OutputDirectory $assets
-          pwsh -NoProfile -File packages/devtools/package-zip.ps1 -OutputPath (Join-Path $assets "meeko-devtools-$env:DEVTOOLS_VERSION.zip")
-          if ($LASTEXITCODE -ne 0) { throw 'Falló el ZIP de Chrome DevTools.' }
-          ./scripts/release-assets.ps1 -Directory $assets -VscodeVersion $env:VSCODE_VERSION -DevtoolsVersion $env:DEVTOOLS_VERSION -WriteChecksums | Out-Null
-          Get-ChildItem -LiteralPath $assets -File | Format-Table Name, Length
-      - name: Crear o actualizar la release
-        if: github.ref_type == 'tag'
+      - name: Crear la release si no existe
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           PACKAGE_VERSION: ${{ steps.version.outputs.package }}
           PRERELEASE: ${{ steps.version.outputs.prerelease }}
-          VSCODE_VERSION: ${{ steps.version.outputs.vscode }}
-          DEVTOOLS_VERSION: ${{ steps.version.outputs.devtools }}
         run: |
           $tag = $env:GITHUB_REF_NAME
-          $assets = @(./scripts/release-assets.ps1 -Directory (Join-Path $env:RUNNER_TEMP 'release-assets') -VscodeVersion $env:VSCODE_VERSION -DevtoolsVersion $env:DEVTOOLS_VERSION -VerifyChecksums)
           gh release view $tag --repo $env:GITHUB_REPOSITORY --json tagName 2>$null | Out-Null
-          if ($LASTEXITCODE -eq 0) {
-            # Release ya creada (a mano o en un intento anterior): sólo se reemplazan los adjuntos.
-            gh release upload $tag @assets --clobber --repo $env:GITHUB_REPOSITORY
-          } else {
-            $distTag = if ($env:PRERELEASE -eq 'true') { 'next' } else { 'latest' }
-            $notes = @(
-              "Paquete npm: [@meekojs/meeko@$env:PACKAGE_VERSION](https://www.npmjs.com/package/@meekojs/meeko/v/$env:PACKAGE_VERSION) (dist-tag ``$distTag``).",
-              '',
-              "Adjuntos: extensión de VS Code ``meeko-language`` $env:VSCODE_VERSION (seis VSIX: win32, linux y darwin en x64/arm64) y Meeko DevTools para Chrome $env:DEVTOOLS_VERSION (ZIP), con sus sumas en ``SHA256SUMS.txt``. Las extensiones tienen versión propia y se publican en sus tiendas con las etiquetas ``vscode-v*`` y ``devtools-v*``.",
-              '',
-              "Cambios: [CHANGELOG.md](https://github.com/$env:GITHUB_REPOSITORY/blob/$tag/packages/meeko/CHANGELOG.md)."
-            ) -join "`n"
-            $arguments = @('release', 'create', $tag) + $assets + @('--repo', $env:GITHUB_REPOSITORY, '--verify-tag', '--title', $tag, '--notes', $notes)
-            $arguments += if ($env:PRERELEASE -eq 'true') { '--prerelease' } else { '--latest' }
-            gh @arguments
-          }
+          # Release ya creada (a mano o en un intento anterior): no hay adjuntos que reemplazar.
+          if ($LASTEXITCODE -eq 0) { exit 0 }
+          $distTag = if ($env:PRERELEASE -eq 'true') { 'next' } else { 'latest' }
+          $notes = @(
+            "Paquete npm: [@meekojs/meeko@$env:PACKAGE_VERSION](https://www.npmjs.com/package/@meekojs/meeko/v/$env:PACKAGE_VERSION) (dist-tag ``$distTag``).",
+            '',
+            "Cambios: [CHANGELOG.md](https://github.com/$env:GITHUB_REPOSITORY/blob/$tag/packages/meeko/CHANGELOG.md)."
+          ) -join "`n"
+          $arguments = @('release', 'create', $tag, '--repo', $env:GITHUB_REPOSITORY, '--verify-tag', '--title', $tag, '--notes', $notes)
+          $arguments += if ($env:PRERELEASE -eq 'true') { '--prerelease' } else { '--latest' }
+          gh @arguments
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
