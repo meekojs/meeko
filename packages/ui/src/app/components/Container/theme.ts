@@ -8,9 +8,11 @@ export const containerTheme = defineTheme({
 	base: 'mx-auto box-border w-full min-w-0',
 	variants: {
 		size: {
+			xs: 'max-w-[var(--ui-container-max-width,var(--ui-container-xs))]',
 			sm: 'max-w-[var(--ui-container-max-width,var(--ui-container-sm))]',
 			md: 'max-w-[var(--ui-container-max-width,var(--ui-container-md))]',
 			lg: 'max-w-[var(--ui-container-max-width,var(--ui-container-lg))]',
+			'6xl': 'max-w-[var(--ui-container-max-width,var(--ui-container-6xl))]',
 			xl: 'max-w-[var(--ui-container-max-width,var(--ui-container-xl))]',
 			'2xl': 'max-w-[var(--ui-container-max-width,var(--ui-container-2xl))]',
 			'3xl': 'max-w-[var(--ui-container-max-width,var(--ui-container-3xl))]',

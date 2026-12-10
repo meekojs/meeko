@@ -314,8 +314,6 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Qué:**
   - `maxRows` en `UITextarea` (`autoGrow` existe desde 1.16).
   - Saber dentro de un componente si el padre escucha un evento (`emit.hasListener('submit')` o similar): `UIComposer` no puede distinguir un envío nativo de uno con manejador y decide por la presencia de `action`.
-  - Un paso `xs` (unos 26 rem) en `--ui-container-*`: `UILayoutAuth` declara su propio ancho porque el menor contenedor mide 40 rem.
-  - Un paso intermedio de 72 rem (`max-w-6xl`), o un ancho numérico: entre los pasos actuales, una app tuvo que sobrescribir `--ui-container-max-width` porque el más cercano es `xl` (80 rem).
   - Que `UISectionHeader` herede la alineación de su contenedor, para no pasar `align` a `UILayoutAuth` y al encabezado.
   - `UIPostMeta` (fecha, autor, tiempo de lectura) para el `heading` de `UILayoutBlog`, y un modo que convierta su `aside` en índice plegable bajo `desktop`.
   - Un envoltorio de documentación que acote al recuadro de la demo un armazón pensado para la ventana (`min-h-dvh`, `h-dvh`, `fixed`), en vez de adaptarlo a mano en cada página.

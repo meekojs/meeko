@@ -9,6 +9,9 @@ import { containerTheme } from '../dist/app/components/Container/theme.js'
 import { diffLine, diffTheme } from '../dist/app/components/Diff/theme.js'
 import { footerTheme } from '../dist/app/components/Footer/theme.js'
 import { headerTheme } from '../dist/app/components/Header/theme.js'
+import { layoutAuthTheme } from '../dist/app/components/Layout/Auth/theme.js'
+import { layoutBlogTheme } from '../dist/app/components/Layout/Blog/theme.js'
+import { layoutChatTheme } from '../dist/app/components/Layout/Chat/theme.js'
 import { localeSuggestionTheme } from '../dist/app/components/LocaleSuggestion/theme.js'
 import { localeSwitcherTheme } from '../dist/app/components/LocaleSwitcher/theme.js'
 import { navigationTabsTheme } from '../dist/app/components/NavigationTabs/theme.js'
@@ -33,6 +36,21 @@ test('containerTheme keeps its base, size and gutter, and the class of the consu
 	const merged = containerTheme({ class: 'mx-0 w-1/2 mine' })
 	has(merged, 'mx-0', 'w-1/2', 'mine')
 	assert.ok(!merged.split(' ').includes('mx-auto') && !merged.split(' ').includes('w-full'))
+})
+
+test('the container sizes xs (26rem) and 6xl (72rem) exist as tokens, in the Tailwind theme and in every recipe that takes a width', async () => {
+	const [tokens, theme] = await Promise.all(['tokens', 'theme'].map((name) => readFile(new URL(`../src/app/styles/${name}.css`, import.meta.url), 'utf8')))
+	for (const [size, length] of [
+		['xs', '26rem'],
+		['6xl', '72rem'],
+	]) {
+		assert.ok(tokens.includes(`--ui-container-${size}: ${length};`), `${size} token`)
+		assert.ok(theme.includes(`--container-${size}: var(--ui-container-${size});`), `${size} in the Tailwind theme`)
+		has(containerTheme({ size }), `max-w-[var(--ui-container-max-width,var(--ui-container-${size}))]`)
+		assert.ok(layoutAuthTheme({ width: size }).main().includes(`[--ui-layout-auth-width:var(--ui-container-${size})]`), `auth ${size}`)
+		assert.ok(layoutChatTheme({ width: size }).column().includes(`var(--ui-container-${size})`), `chat ${size}`)
+		assert.ok(layoutBlogTheme({ width: size }).body().includes(`var(--ui-container-${size})`), `blog ${size}`)
+	}
 })
 
 test('header recipes keep their slots and merge the class of the consumer', () => {

@@ -281,9 +281,11 @@
 	--ease-in-out: var(--ui-ease-in-out);
 
 	/* Containers */
+	--container-xs: var(--ui-container-xs);
 	--container-sm: var(--ui-container-sm);
 	--container-md: var(--ui-container-md);
 	--container-lg: var(--ui-container-lg);
+	--container-6xl: var(--ui-container-6xl);
 	--container-xl: var(--ui-container-xl);
 	--container-2xl: var(--ui-container-2xl);
 	--container-3xl: var(--ui-container-3xl);

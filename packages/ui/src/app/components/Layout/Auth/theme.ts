@@ -41,9 +41,11 @@ export const layoutAuthTheme = defineTheme({
 	},
 	variants: {
 		width: {
+			xs: { main: '[--ui-layout-auth-width:var(--ui-container-xs)]' },
 			sm: { main: '[--ui-layout-auth-width:var(--ui-container-sm)]' },
 			md: { main: '[--ui-layout-auth-width:var(--ui-container-md)]' },
 			lg: { main: '[--ui-layout-auth-width:var(--ui-container-lg)]' },
+			'6xl': { main: '[--ui-layout-auth-width:var(--ui-container-6xl)]' },
 			xl: { main: '[--ui-layout-auth-width:var(--ui-container-xl)]' },
 			'2xl': { main: '[--ui-layout-auth-width:var(--ui-container-2xl)]' },
 			'3xl': { main: '[--ui-layout-auth-width:var(--ui-container-3xl)]' },

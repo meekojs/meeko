@@ -16,9 +16,11 @@
 		"sizes": {
 			"title": "Anchos máximos",
 			"caption": "Tamaños del contenedor",
+			"xs": "416px. Tarjetas de acceso y paneles estrechos.",
 			"sm": "640px. Formularios y contenido compacto.",
 			"md": "768px. Lectura y configuración.",
 			"lg": "1024px. Contenido de una aplicación.",
+			"sixXl": "1152px. Entre lg y xl; el max-w-6xl de Tailwind.",
 			"xl": "1280px. Valor por defecto.",
 			"xxl": "1536px. Paneles amplios.",
 			"xxxl": "1920px. Vistas de escritorio grandes.",
