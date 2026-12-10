@@ -231,13 +231,15 @@ async function createApp(context, pages) {
 
 const formScript = `<script lang="ts">
 	const form = useForm({
-		initial: { email: '', bio: '', terms: undefined as boolean | undefined, news: false, plan: 'free' as 'free' | 'pro', period: '7', volume: 5, code: '' },
+		initial: { email: '', bio: '', terms: undefined as boolean | undefined, news: false, plan: 'free' as 'free' | 'pro', period: '7', volume: 5, code: '', age: null as number | null, quantity: '' },
 		submit: (values) => values,
 	})
+	const count = signal<number | null>(null)
+	const countText = signal('')
 </script>
 `
 
-test('meeko check: every form component takes `form.field` of its type, and <UIField> needs `id` or `field`', { timeout: 180_000 }, async (context) => {
+test('meeko check: every form component takes `form.field` of its type (`<UINumberInput>` by its `modelAs`), and <UIField> needs `id` or `field`', { timeout: 180_000 }, async (context) => {
 	const valid = [
 		`<UIField bind:field="form.field('email')" label="Correo"><snippet name="default" params="id, describedBy"><UIInput type="email" bind:field="form.field('email')" bind:describedBy="describedBy" /></snippet></UIField>`,
 		`<UITextarea bind:field="form.field('bio')" />`,
@@ -247,8 +249,12 @@ test('meeko check: every form component takes `form.field` of its type, and <UIF
 		`<UISegmentedControl legend="Periodo" bind:field="form.field('period')" bind:options="[{ value: '7', label: '7 días' }]" />`,
 		`<UISlider label="Volumen" bind:field="form.field('volume')" />`,
 		`<UIInputOTP bind:field="form.field('code')" />`,
+		`<UINumberInput bind:field="form.field('age')" />`,
+		`<UINumberInput modelAs="string" bind:field="form.field('quantity')" />`,
+		`<UINumberInput model="count" />`,
+		`<UINumberInput modelAs="string" model="countText" />`,
 	]
-	const invalid = [`<UIInput bind:field="form.field('volume')" />`, `<UIField label="Sin control" />`, `<UICheckbox label="Acepto" bind:field="form.field('email')" />`, `<UIInputOTP bind:field="form.field('volume')" />`]
+	const invalid = [`<UIInput bind:field="form.field('volume')" />`, `<UIField label="Sin control" />`, `<UICheckbox label="Acepto" bind:field="form.field('email')" />`, `<UIInputOTP bind:field="form.field('volume')" />`, `<UINumberInput modelAs="string" bind:field="form.field('age')" />`, `<UINumberInput bind:field="form.field('quantity')" />`, `<UINumberInput modelAs="string" model="count" />`, `<UINumberInput model="countText" />`]
 	const root = await createApp(context, {
 		'app/pages/index.meeko': `${formScript}<template>\n${valid.map((line) => `\t${line}`).join('\n')}\n</template>\n`,
 		'app/pages/invalid.meeko': `${formScript}<template>\n${invalid.map((line) => `\t${line}`).join('\n')}\n</template>\n`,

@@ -302,7 +302,7 @@
 	},
 	"UINumberInput": {
 		"group": "forms",
-		"summary": "Native number input with decrease/increase buttons; `model` is `number | null`",
+		"summary": "Native number input with decrease/increase buttons; `model` is `number | null` (`string` with `modelAs=\"string\"`)",
 		"since": "1.16"
 	},
 	"UIPage": {

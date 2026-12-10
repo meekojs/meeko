@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { createRoot, signal } from '../../meeko/dist/index.js'
-import { useFormControl } from '../dist/app/utils/form-control.js'
+import { numberAsText, useFormControl } from '../dist/app/utils/form-control.js'
 
 /** A `useForm` field, as much of it as a control reads. */
 const makeField = (overrides = {}) => ({ id: 'f-id', name: 'f-name', value: signal('from field'), error: signal(undefined), invalid: signal(false), describedBy: signal(undefined), ...overrides })
@@ -59,4 +59,66 @@ test('what a control reads follows its field', () => {
 	field.invalid.value = true
 	field.describedBy.value = 'f-err'
 	assert.deepEqual([ariaInvalid.value, describedBy.value], ['true', 'f-err'])
+})
+
+/** The number view of a text signal, as <UINumberInput modelAs="string"> reads and writes it. */
+const textView = (initial) => {
+	const text = signal(initial)
+	return {
+		text,
+		view: createRoot(() =>
+			numberAsText(
+				() => text,
+				() => true,
+			),
+		),
+	}
+}
+
+for (const [text, number] of [
+	['', null],
+	['  ', null],
+	['5', 5],
+	['-2.5', -2.5],
+	['1e', null],
+	['abc', null],
+])
+	test(`number as text: ${JSON.stringify(text)} reads as ${number}`, () => {
+		assert.equal(textView(text).view.value, number)
+	})
+
+for (const [number, text] of [
+	[null, ''],
+	[0, '0'],
+	[12.5, '12.5'],
+])
+	test(`number as text: writing ${number} leaves ${JSON.stringify(text)} in the text`, () => {
+		const { text: signalOfText, view } = textView('9')
+		view.value = number
+		assert.equal(signalOfText.value, text)
+	})
+
+test('number as text: it follows the signal it is given, and without the text mode it passes the numbers through', () => {
+	const first = signal('1')
+	const second = signal('2')
+	const current = signal(first)
+	const view = createRoot(() =>
+		numberAsText(
+			() => current.value,
+			() => true,
+		),
+	)
+	assert.equal(view.value, 1)
+	current.value = second
+	assert.equal(view.value, 2)
+	const plain = signal(3)
+	const through = createRoot(() =>
+		numberAsText(
+			() => plain,
+			() => false,
+		),
+	)
+	assert.equal(through.value, 3)
+	through.value = null
+	assert.equal(plain.value, null)
 })

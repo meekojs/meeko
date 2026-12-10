@@ -39,9 +39,13 @@
 		"es": "Identificadores de los mensajes de ayuda.",
 		"en": "Identifiers of the help messages."
 	},
+	"modelAs": {
+		"es": "Qué guarda el modelo: `\"number\"` (por defecto), un `number` o `null` con el campo vacío, o `\"string\"`, el texto del número, donde `\"\"` es el campo vacío. Decide también el tipo del campo de `useForm` de `field`.",
+		"en": "What the model holds: `\"number\"` (the default), a `number` or `null` with the empty field, or `\"string\"`, the text of the number, where `\"\"` is the empty field. It also decides the type of the `useForm` field of `field`."
+	},
 	"field": {
-		"es": "El campo de `useForm` (`form.field('x')`): su señal, de `number | null`, sustituye al modelo, y da el `id`, el `name`, `aria-invalid` y `aria-describedby` que no lleguen por props.",
-		"en": "The field of `useForm` (`form.field('x')`): its signal, a `number | null`, replaces the model, and gives the `id`, the `name`, `aria-invalid` and `aria-describedby` that do not arrive by props."
+		"es": "El campo de `useForm` (`form.field('x')`): su señal, de `number | null` (o `string` con `modelAs=\"string\"`), sustituye al modelo, y da el `id`, el `name`, `aria-invalid` y `aria-describedby` que no lleguen por props.",
+		"en": "The field of `useForm` (`form.field('x')`): its signal, a `number | null` (or a `string` with `modelAs=\"string\"`), replaces the model, and gives the `id`, the `name`, `aria-invalid` and `aria-describedby` that do not arrive by props."
 	},
 	"decreaseLabel": {
 		"es": "Nombre accesible del botón que disminuye el valor; por defecto, el mensaje `numberInput.decrease`.",

@@ -52,12 +52,6 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 - **Por qué:** el mismo envoltorio, con las mismas decisiones de tipo y de error, se repite en cada formulario.
 - **Prioridad:** media.
 
-### `UINumberInput` sólo acepta `number | null` como modelo
-
-- **Qué:** un campo de `useForm` guardado como cadena no puede enlazarse a `UINumberInput` sin convertir en cada cambio. Falta un `modelAs="string"` o un adaptador que haga esa conversión.
-- **Por qué:** la conversión manual se repite en cada campo numérico y tiene que gestionar a mano los valores vacíos.
-- **Prioridad:** media.
-
 ### `UISidebar` no avisa de un nombre de icono inexistente
 
 - **Qué:** desde 1.16 el icono de un ítem se tipa como `UIIconName | (string & {})`: el editor autocompleta los nombres del catálogo, pero cualquier cadena sigue siendo válida, así que un nombre mal escrito no da error y una variable `string` aún necesita un cast en la app. Haría falta un genérico (o un tipo de nombres estricto opcional) para que el compilador lo rechace.
