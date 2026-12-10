@@ -2,6 +2,68 @@
 
 Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No es un plan con fechas: el plan está en [docs/roadmap.md](docs/roadmap.md). Cada entrada lleva la fecha en que se detectó, qué falta o qué mejorar, por qué y una prioridad sugerida (alta, media o baja). Al resolver una, bórrala.
 
+## 2026-12-10 — Migración de una app a `@meekojs/ui` 1.16
+
+### `UILayoutAuth` no recibe el encabezado ni el pie de la página
+
+- **Qué:** el armazón no admite contenido de la página (título, texto de ayuda, pie con enlaces), así que cada app escribe un componente envoltorio alrededor de `UILayoutAuth` por cada pantalla. Falta una forma de pasarle esos huecos como snippets, o un patrón documentado que evite repetir el envoltorio.
+- **Por qué:** el envoltorio se copia en cada pantalla de acceso y es fácil que una quede con otro ancho o alineación que las demás.
+- **Prioridad:** media.
+
+### `UILayoutDashboard` no tiene una segunda fila en la cabecera
+
+- **Qué:** el snippet `header` no admite una fila debajo del título para pestañas o una subcabecera. Hoy hay que poner `ui.header` con `flex-wrap` y un hijo con `basis-full`. Falta un snippet nativo (`tabs` o `subheader`) que lo resuelva.
+- **Por qué:** las pestañas bajo el título de un panel son habituales, y cada app las monta con clases sueltas.
+- **Prioridad:** media.
+
+### `UIField` no tiene un atajo para un campo de `useForm`
+
+- **Qué:** dado un `field` de `useForm`, cada app escribe un envoltorio que monta `UIField`, el snippet y el control adecuado según el tipo del campo. Falta un atajo que elija el control a partir del campo.
+- **Por qué:** el mismo envoltorio, con las mismas decisiones de tipo y de error, se repite en cada formulario.
+- **Prioridad:** media.
+
+### `UINumberInput` sólo acepta `number | null` como modelo
+
+- **Qué:** un campo de `useForm` guardado como cadena no puede enlazarse a `UINumberInput` sin convertir en cada cambio. Falta un `modelAs="string"` o un adaptador que haga esa conversión.
+- **Por qué:** la conversión manual se repite en cada campo numérico y tiene que gestionar a mano los valores vacíos.
+- **Prioridad:** media.
+
+### `UISidebar` obliga a convertir el icono de cada ítem
+
+- **Qué:** el icono de un ítem, y el snippet `icon`, se tipan como `string`, así que una app que usa nombres del catálogo debe hacer un cast a `UIIconProps['name']`. Falta tiparlo como `UIIconName | string` o hacerlo genérico.
+- **Por qué:** el cast oculta un nombre de icono inexistente, que con el tipo correcto avisaría el compilador.
+- **Prioridad:** media.
+
+### `UISidebar`: posible doble borde en el pie y grupos sólo para una vista
+
+- **Qué:** (a) si el contenido del pie dibuja su propio `border-top`, puede salir una doble línea con el borde del pie; hay que comprobarlo en el navegador. (b) No hay forma de marcar un grupo como visible sólo en el cajón móvil o sólo en la barra ancha.
+- **Por qué:** (a) es un fallo visual silencioso; (b) obliga a duplicar entradas o a ocultarlas con CSS.
+- **Prioridad:** baja.
+
+### `UISectionHeader` no limita el ancho de su título y descripción
+
+- **Qué:** el título y la descripción ocupan todo el ancho de la columna. En una columna estrecha hace falta una clase propia para acotar la medida. Falta una prop de ancho máximo (`maxWidth` o similar) o un token de medida de lectura.
+- **Por qué:** en columnas estrechas el texto se alarga en líneas difíciles de leer, y cada app añade su propia clase.
+- **Prioridad:** baja.
+
+### Un diagnóstico de prop en kebab-case no propone el nombre en camelCase
+
+- **Qué:** al escribir una prop de componente en kebab-case (`main-id`), el aviso de la migración (MEEK032) no sugiere `mainId`. En el código, MEEK032 sólo cubre los atributos `aria-*` y `data-*` (`packages/meeko/src/compiler.ts`), así que conviene comprobar qué código emite el caso de las props.
+- **Por qué:** el aviso obliga a buscar el nombre correcto en el catálogo.
+- **Prioridad:** baja.
+
+### `UISteps` no marca como actual el primer paso pendiente
+
+- **Qué:** cuando cada paso trae su propio estado y vienen fuera de orden, `UISteps` no calcula el paso actual como el primero pendiente. Además, el snippet `aside` no tipa el ítem original, así que hay que buscar el paso por índice.
+- **Por qué:** con estados desordenados el paso actual queda mal marcado, y buscar por índice es frágil si se reordenan los pasos.
+- **Prioridad:** baja.
+
+### `UIProgress` sin color según un umbral
+
+- **Qué:** un color que cambie con el valor, por ejemplo en peligro al pasar del 100 %, con `color="auto"` y umbrales configurables.
+- **Por qué:** hoy la app calcula el color fuera y lo pasa por clase, y la lógica se repite en cada panel con límites.
+- **Prioridad:** baja.
+
 ## 2026-12-10 — Pruebas de una app en una carpeta `tests/` en la raíz
 
 ### `meeko check` no revisa los tipos de `tests/`
@@ -365,6 +427,7 @@ Detectadas al contrastar la documentación con el código fuente.
   - `UITextarea` con `autoGrow` y `maxRows`, sobre `field-sizing: content` y el ajuste de altura que hoy vive en `packages/ui/src/app/utils/composer.ts` (`composerFitHeight`).
   - Saber dentro de un componente si el padre escucha un evento (`emit.hasListener('submit')` o similar): `UIComposer` no puede distinguir un envío nativo de uno con manejador y decide por la presencia de `action`.
   - Un paso `xs` (unos 26 rem) en `--ui-container-*`: `UILayoutAuth` declara su propio ancho porque el menor contenedor mide 40 rem.
+  - Un paso intermedio de 72 rem (`max-w-6xl`), o un ancho numérico: entre los pasos actuales, una app tuvo que sobrescribir `--ui-container-max-width` porque el más cercano es `xl` (80 rem).
   - Que `UISectionHeader` herede la alineación de su contenedor, para no pasar `align` a `UILayoutAuth` y al encabezado.
   - `UIPostMeta` (fecha, autor, tiempo de lectura) para el `heading` de `UILayoutBlog`, y un modo que convierta su `aside` en índice plegable bajo `desktop`.
   - Un envoltorio de documentación que acote al recuadro de la demo un armazón pensado para la ventana (`min-h-dvh`, `h-dvh`, `fixed`), en vez de adaptarlo a mano en cada página.
@@ -487,11 +550,12 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 
 ## 2026-12-08 — Enlaces con ruta variable y escala de acento en Tailwind
 
-### `UIButton` (y `UILink`) con `to` de una unión de rutas
+### `UIButton` (y `UILink`) con `to` de una unión de rutas u opcional
 
 - **Qué:** `bind:to` con un valor tipado como unión de rutas estáticas (`'/tools/a' | '/tools/b'`) falla la comprobación de tipos (TS2345: se infiere una sola ruta), mientras que `MeekoLink` lo acepta.
 - **Por qué:** obliga a imitar el estilo de botón sobre `MeekoLink` a mano cuando el destino depende de los datos (una categoría que elige su herramienta).
-- **Prioridad:** media.
+- **Qué (también):** `to` y `href` se tipan como cadenas no opcionales, así que cuando el destino es opcional hay que escribir `?? ''`. Bastaría aceptar `undefined` y no pintar el enlace.
+- **Prioridad:** media (la unión de rutas); baja (el `?? ''`).
 
 ### La escala `--ui-accent-1…12` no existe como colores de Tailwind
 
