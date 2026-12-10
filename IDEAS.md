@@ -214,14 +214,6 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Por qué:** los proyectos que se migran a Meeko y saltan varias versiones no tienen un sitio único que consultar.
 - **Prioridad:** media.
 
-## 2026-12-07 — Catálogo generado del skill
-
-### El catálogo de componentes ya no dice los valores de las variantes ni la forma de `items`
-
-- **Qué:** `plugins/meeko/skills/meeko/references/ui-components.md` se genera y lista los nombres de las props, los modelos, los snippets y los eventos, pero no sus tipos. Antes, escrito a mano, decía por ejemplo los valores de `variant` de `UISteps` o la forma de sus `items`. Quedan 20 KB de margen para añadir el tipo de las props cuyo tipo es una unión corta de literales o un array de objetos.
-- **Por qué:** sin el tipo, un agente tiene que abrir `UI<Name>Props` para saber qué valores acepta una prop.
-- **Prioridad:** baja.
-
 ## 2026-12-07 — Migración de un sitio a los componentes de UI 1.16
 
 ### El Tailwind Merge de UI toma por colores los tamaños de texto del proyecto

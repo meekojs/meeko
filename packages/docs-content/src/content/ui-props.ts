@@ -48,8 +48,8 @@ export interface UIComponentMembers {
 /**
  * The tables in every language; the descriptions whose English is missing or was written for another text; and
  * the props that come from a variant of the recipe without a declaration of their own (`VariantProps` gives them
- * no JSDoc, so neither the editor nor the table could describe them); the snippets and events of each one; and the
- * props that every alternative of its type requires.
+ * no JSDoc, so neither the editor nor the table could describe them); the snippets and events of each one; the
+ * props that every alternative of its type requires; and the shape of the props that are arrays of objects.
  */
 export interface UIPropTables {
 	readonly tables: Readonly<Record<UIPropLocale, Readonly<Record<string, readonly UIPropRow[]>>>>
@@ -58,6 +58,8 @@ export interface UIPropTables {
 	readonly undeclared: readonly string[]
 	readonly members: Readonly<Record<string, UIComponentMembers>>
 	readonly required: Readonly<Record<string, readonly string[]>>
+	/** The short shape of the props that are arrays of objects, by component and prop: `{title, description?, …}[]`. */
+	readonly shapes: Readonly<Record<string, Readonly<Record<string, string>>>>
 }
 
 /** The components that have no props, so no table: `<UIApp>` only hosts the modals. */
@@ -230,6 +232,25 @@ function componentMembers(ts: typeof TS, checker: TS.TypeChecker, source: TS.Sou
 	return members
 }
 
+/** The most keys of an object that {@link arrayShape} names before it cuts with `…`. */
+const maxShapeKeys = 6
+
+/**
+ * The short shape of an array of objects, `{title, description?, …}[]`: the keys of its element in the order its
+ * type declares them, `?` for an optional one, cut at {@link maxShapeKeys}. `undefined` for anything else: a union or
+ * a generic element, an array of primitives, a function.
+ */
+function arrayShape(ts: typeof TS, checker: TS.TypeChecker, type: TS.Type): string | undefined {
+	const array = checker.getNonNullableType(type)
+	if (!checker.isArrayType(array)) return undefined
+	const element = checker.getTypeArguments(array as TS.TypeReference)[0]
+	if (!element || element.isUnion() || !(element.flags & ts.TypeFlags.Object) || checker.getSignaturesOfType(element, ts.SignatureKind.Call).length) return undefined
+	const keys = checker.getPropertiesOfType(element)
+	if (!keys.length) return undefined
+	const named = keys.slice(0, maxShapeKeys).map((key) => (key.flags & ts.SymbolFlags.Optional ? `${key.name}?` : key.name))
+	return `{${named.join(', ')}${keys.length > maxShapeKeys ? ', …' : ''}}[]`
+}
+
 /**
  * A type as the table writes it: a union of literals spelled out (`docs | dashboard | landing`), and any other
  * type as its declaration writes it (`UIBrand`, `readonly UINavigationLink[]`), without the `undefined` of an
@@ -252,7 +273,7 @@ export function isUISource(fileName: string, root: string): boolean {
 }
 
 /** The rows of each component as its sources give them, in Spanish. */
-function sourceRows(components: readonly string[], undeclared: string[], members: Record<string, UIComponentMembers>, required: Record<string, string[]>): Record<string, SourceRow[]> {
+function sourceRows(components: readonly string[], undeclared: string[], members: Record<string, UIComponentMembers>, required: Record<string, string[]>, shapes: Record<string, Record<string, string>>): Record<string, SourceRow[]> {
 	const ts = createRequire(import.meta.url)('@typescript/typescript6') as typeof TS
 	// With `/`, as TypeScript names the files it asks the host for: the scripts of the components are found by that name.
 	const root = repositoryRoot().replaceAll('\\', '/')
@@ -301,6 +322,7 @@ function sourceRows(components: readonly string[], undeclared: string[], members
 		const variants = new Set([...exportsOf(file.replace(/Index\.meeko$/, 'theme.ts')).values()].filter((exported) => exported.name.endsWith('ThemeProps')).flatMap((exported) => checker.getPropertiesOfType(checker.getDeclaredTypeOfSymbol(exported)).map((variant) => variant.name)))
 		const rows: SourceRow[] = []
 		const requiredProps: string[] = (required[component] = [])
+		const componentShapes: Record<string, string> = (shapes[component] = {})
 		let attributes = false
 		for (const property of checker.getPropertiesOfType(type)) {
 			const declaration = (property.getDeclarations() ?? []).find(own)
@@ -328,6 +350,8 @@ function sourceRows(components: readonly string[], undeclared: string[], members
 				return own !== undefined && !(own.flags & ts.SymbolFlags.Optional)
 			})
 			if (isRequired) requiredProps.push(property.name)
+			const shape = arrayShape(ts, checker, propertyType)
+			if (shape) componentShapes[property.name] = shape
 			rows.push({
 				kind: 'prop',
 				required: isRequired,
@@ -357,7 +381,8 @@ export function uiPropTables(components: readonly string[], translations: UIProp
 	const undeclared: string[] = []
 	const members: Record<string, UIComponentMembers> = {}
 	const required: Record<string, string[]> = {}
-	const sources = sourceRows(components, undeclared, members, required)
+	const shapes: Record<string, Record<string, string>> = {}
+	const sources = sourceRows(components, undeclared, members, required, shapes)
 	const missing: string[] = []
 	const outdated: string[] = []
 	const tables = { es: {}, en: {} } as Record<UIPropLocale, Record<string, UIPropRow[]>>
@@ -377,7 +402,7 @@ export function uiPropTables(components: readonly string[], translations: UIProp
 			})
 		}
 	}
-	return { tables, missing, outdated, undeclared, members, required }
+	return { tables, missing, outdated, undeclared, members, required, shapes }
 }
 
 /** A string as a single-quoted TypeScript literal. */

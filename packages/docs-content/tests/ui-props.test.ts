@@ -10,7 +10,7 @@ import { contentHash, createOverlay } from '../src/sources/overlay'
 
 const components = documentedComponents()
 const translations = readUIPropTranslations()
-const { tables, missing, outdated, undeclared, members } = uiPropTables(components, translations)
+const { tables, missing, outdated, undeclared, members, shapes } = uiPropTables(components, translations)
 
 test('a source of UI is recognized with the separators of Windows too', () => {
 	// TypeScript names its files with `/` on every system; the root of the repository comes with `\\` on Windows.
@@ -108,6 +108,14 @@ for (const [locale, heading] of [
 		assert.ok(doc.html.includes(/^[^`<&>]{12,}/.exec(sticky)![0]), 'the descriptions are those of the language')
 	})
 }
+
+test('the props that are arrays of objects have their shape, and no other prop does', () => {
+	assert.equal(shapes.UISteps!.items, '{title, description?, date?, icon?, status?}[]')
+	assert.equal(shapes.UITabs!.items, '{value, label, disabled?}[]')
+	assert.equal(shapes.UIResizable!.panels, '{id, defaultSize, minSize?, maxSize?, collapsible?, label?}[]')
+	assert.equal(shapes.UICarousel?.items, undefined, 'a generic element has no known keys')
+	assert.equal(shapes.UIButton?.size, undefined)
+})
 
 test('the reference lists the snippets and events of each component, also those a named type declares', () => {
 	const names = (component: string, kind: 'events' | 'snippets') => members[component]![kind].map((entry) => (entry.params.length ? `${entry.name}(${entry.params.join(', ')})` : entry.name))

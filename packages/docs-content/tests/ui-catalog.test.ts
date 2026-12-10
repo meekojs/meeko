@@ -4,7 +4,7 @@ import test from 'node:test'
 import type { UICatalogMetadata } from '../src/content/ui-catalog'
 import type { UIPropRow } from '../src/content/ui-props'
 
-import { readUICatalogMetadata, uiCatalogMarkdown, uiCatalogProblems, uiComponentApi } from '../src/content/ui-catalog'
+import { literalValues, readUICatalogMetadata, uiCatalogMarkdown, uiCatalogProblems, uiComponentApi } from '../src/content/ui-catalog'
 import { uiComponentNames } from '../src/content/ui-props'
 
 const row = (name: string, type = 'string'): UIPropRow => ({ name, type, description: '' })
@@ -31,6 +31,29 @@ const fixture = {
 
 test('a component API keeps the props, models, snippets and events, and drops what every component has', () => {
 	assert.deepEqual(fixture.apis.UIDialog, { props: ['title*', 'size'], models: ['model', 'model:tab'], snippets: ['footer', 'item(item, current)'], events: ['close'] })
+})
+
+const valueCases: ReadonlyArray<readonly [string, string, string, string | undefined]> = [
+	['a union of literals is spelled out', 'size', 'sm | md | lg', 'sm|md|lg'],
+	['six values still are', 'variant', 'a | b | c | d | e | f', 'a|b|c|d|e|f'],
+	['seven are too many to read', 'variant', 'a | b | c | d | e | f | g', undefined],
+	['numbers and dashes are values', 'submitOn', '2 | mod-enter', '2|mod-enter'],
+	['a type among the words is not a value', 'by', 'string | undefined', undefined],
+	['a function type is not a value', 'by', 'string | ((item: Item) => string)', undefined],
+	['a type with a name is not a value', 'icon', 'UIIconName | (string & {})', undefined],
+	['the target of a link is known', 'target', '_self | _blank | _parent | _top', undefined],
+	['a single type has no values to list', 'size', 'string', undefined],
+]
+
+for (const [name, prop, type, expected] of valueCases) {
+	test(`literalValues: ${name}`, () => {
+		assert.equal(literalValues(prop, type), expected)
+	})
+}
+
+test('a prop says its values or the shape of its objects, and a required one keeps its star', () => {
+	const api = uiComponentApi([row('items', 'readonly Item[]'), row('size', 'sm | md'), row('label'), row('radius', 'none | sm | md | lg | xl | 2xl | full')], ['items'], undefined, { items: '{title, description?, …}[]' })
+	assert.deepEqual(api.props, ['items*: {title, description?, …}[]', 'size: sm|md', 'label', 'radius'])
 })
 
 test('the catalog groups the components in order, marks the version and writes only what each one has', () => {

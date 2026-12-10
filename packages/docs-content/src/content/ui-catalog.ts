@@ -56,18 +56,43 @@ export interface UIComponentApi {
 /** Props that every component takes, so the catalog does not repeat them. */
 const universalProps = new Set(['class', 'ui'])
 
+/** The most values of a union of literals that the catalog spells out: a longer one is a list to look up, not to read here. */
+const maxCatalogValues = 6
+
+/** The words that are types, not values, in a union of words: `string | undefined` says no value. */
+const typeWords = new Set(['any', 'bigint', 'boolean', 'never', 'null', 'number', 'object', 'string', 'symbol', 'undefined', 'unknown', 'void'])
+
+/** Props whose values every reader knows and that many components repeat: the `target` of a link. */
+const knownValueProps = new Set(['target'])
+
+/**
+ * The values of a prop whose type is a union of at most {@link maxCatalogValues} literals as the table writes it
+ * (`soft | outline | solid`), joined by `|`; `undefined` for any other type.
+ */
+export function literalValues(prop: string, type: string): string | undefined {
+	if (knownValueProps.has(prop)) return undefined
+	const values = type.split(' | ')
+	const isLiteral = (value: string): boolean => /^[a-z0-9_][\w-]*$/.test(value) && !typeWords.has(value)
+	return values.length > 1 && values.length <= maxCatalogValues && values.every(isLiteral) ? values.join('|') : undefined
+}
+
 /** The component rows that are not props of the component. */
 const isModel = (row: UIPropRow): boolean => row.name === 'model' || row.name.startsWith('model:')
 const isAttributes = (row: UIPropRow): boolean => row.name === 'attributes' && row.type === 'HTML'
 
 /**
- * The compact API of a component from its table of props (any language, only the names are used), the props that
- * every alternative of its type requires and its snippets and events.
+ * The compact API of a component from its table of props (any language: the names and the types are the same), the
+ * props that every alternative of its type requires, its snippets and events and the shape of its props that are
+ * arrays of objects. A prop says what it takes when that is short: `size: sm|md|lg` for a union of at most
+ * {@link maxCatalogValues} literals, `items: {title, description?, …}[]` for an array of objects.
  */
-export function uiComponentApi(rows: readonly UIPropRow[], required: readonly string[], members: UIComponentMembers | undefined): UIComponentApi {
+export function uiComponentApi(rows: readonly UIPropRow[], required: readonly string[], members: UIComponentMembers | undefined, shapes: Readonly<Record<string, string>> = {}): UIComponentApi {
 	const props = rows.filter((row) => !isModel(row) && !isAttributes(row) && !universalProps.has(row.name))
 	return {
-		props: props.map((row) => (required.includes(row.name) ? `${row.name}*` : row.name)),
+		props: props.map((row) => {
+			const hint = shapes[row.name] ?? literalValues(row.name, row.type)
+			return `${row.name}${required.includes(row.name) ? '*' : ''}${hint ? `: ${hint}` : ''}`
+		}),
 		models: rows.filter(isModel).map((row) => row.name),
 		snippets: (members?.snippets ?? []).map(uiMemberSignature),
 		events: (members?.events ?? []).map(uiMemberSignature),
@@ -134,7 +159,7 @@ export function uiCatalogMarkdown(components: readonly string[], apis: Readonly<
 		'',
 		`**Check this catalog before writing a custom component or adding an external UI dependency.** ${components.length} components, auto-registered with the \`UI\` prefix (no imports); the ones of a separate module, such as \`@meekojs/ui/editor\`, say so. "(1.x)" is the version that added a component: check the installed version before using a newer one.`,
 		'',
-		'Notation: `prop*` is a required prop, `model` and `model:x` are two-way models, `S:` are snippets (with their parameters) and `E:` events. Every component also takes `class` and `ui` (classes per slot), which are not listed; form controls take `bind:field="form.field(\'x\')"` (1.15). Prop types `UI<Name>Props` are in `@meekojs/ui/runtime`, recipes `<name>Theme` in `@meekojs/ui/theme`, defaults in `ui.defaults.<name>`. Usage notes and recipes are in [tooling.md](tooling.md#meekojsui).',
+		'Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `prop: {a, b?, …}[]` an array of objects with those keys (`?` optional, `…` more), `model` and `model:x` are two-way models, `S:` are snippets (with their parameters) and `E:` events. Every component also takes `class` and `ui` (classes per slot), which are not listed; form controls take `bind:field="form.field(\'x\')"` (1.15). Prop types `UI<Name>Props` are in `@meekojs/ui/runtime`, recipes `<name>Theme` in `@meekojs/ui/theme`, defaults in `ui.defaults.<name>`. Usage notes and recipes are in [tooling.md](tooling.md#meekojsui).',
 		'',
 		...sections.flat(),
 	]
@@ -154,7 +179,7 @@ export async function generateUICatalog(): Promise<string> {
 	// Before the slow part: a component without metadata is known from the names alone.
 	assertUICatalogMetadata(names, metadata)
 	const documented = documentedComponents()
-	const { tables, members, required } = await uiPropTables(documented, readUIPropTranslations())
-	const apis = Object.fromEntries(documented.map((name) => [name, uiComponentApi(tables.en[name] ?? [], required[name] ?? [], members[name])]))
+	const { tables, members, required, shapes } = await uiPropTables(documented, readUIPropTranslations())
+	const apis = Object.fromEntries(documented.map((name) => [name, uiComponentApi(tables.en[name] ?? [], required[name] ?? [], members[name], shapes[name])]))
 	return uiCatalogMarkdown(names, apis, metadata)
 }
