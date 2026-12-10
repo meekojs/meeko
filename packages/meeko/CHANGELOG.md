@@ -58,6 +58,8 @@
 
 - **MEEK075 indica borrar la declaración que copia un dato del servidor.** Si un `<script>` declara `const view = props.data.view` con el nombre de un export de `<script server>`, el mensaje dice que basta con borrar la declaración y usar el export directamente. Otras declaraciones conservan el consejo de cambiar el nombre.
 
+- **El servidor Node de producción ya no vuelve a importar el módulo de una ruta en cada petición.** El build Node guarda la promesa de cada módulo que carga `load`, en vez de pasar por el cargador ESM cada vez. En el fixture de la prueba de carga, una ruta API pasó de unas 19.000 a unas 25.000 peticiones por segundo y una página SSR con `load`, de unas 4.300 a unas 5.700. No cambia la API ni el comportamiento; los builds de Bun, Deno y Workers siguen como estaban. `pnpm -F @meekojs/meeko run benchmark:http` repite la medición.
+
 ## 1.17.0 — 2026-12-10
 
 - **Subrutas para las herramientas de Meeko: `@meekojs/meeko/eslint`, `/vscode` y `/devtools`.** El plugin de ESLint, la extensión de VS Code y la extensión de navegador se mueven a sus propios repositorios (`meekojs/eslint-plugin`, `meekojs/vscode` y `meekojs/devtools`, como `meekojs/prettier-plugin`) y dejan de leer el código fuente del núcleo: `/eslint` expone el análisis de componentes que usan el parser y las reglas, `/vscode` las regiones e interpolaciones de un componente, la leyenda de tokens semánticos, la decisión de clases del servidor de lenguaje y el puente con `meeko dev`, y `/devtools` sólo los tipos del protocolo del hook `__MEEKO_DEVTOOLS__`. `/prettier` no cambia. Son la API de esas herramientas: una aplicación no las necesita.
