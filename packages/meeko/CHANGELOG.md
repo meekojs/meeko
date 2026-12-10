@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- **`meeko check` avisa con `MEEK152` cuando la app tiene `tests/` y su `tsconfig.json` no referencia `./.meeko/tsconfig.tests.json`.** Sin la referencia, el editor trata las pruebas como un proyecto inferido, sin los aliases `#server/`, `#shared/` y `@/`. El aviso (no hace fallar el comando) muestra la entrada que falta, `{ "path": "./.meeko/tsconfig.tests.json" }`, para añadirla a `references`. No sale sin `tests/`, sin `tsconfig.json` o con la referencia. Desde `1.18.0`.
+
 - **`meeko check` avisa con `MEEK143` de las páginas con `definePage({ headers })` cuando el adaptador es `static`.** Hasta ahora sólo fallaba `meeko build`, después de construir, porque un host estático sirve las mismas cabeceras en todas las rutas y las de la página se perderían. El diagnóstico sale en el archivo de las opciones (el `.route.ts` o la página con `<script server>`), que se leen sin ejecutarlas: una cabecera que llega por un spread o una clave calculada sólo la ve el build. Desde `1.18.0`.
 
 - **`withId` y `defineInvalidation` se importan solos.** Como `defineRpc` o `definePage`, se pueden usar sin `import` en `shared/`, `server/`, `app/` y los componentes (vienen de `@meekojs/meeko/framework`; sus declaraciones entran en los `.d.ts` generados de cada ámbito). Un export del proyecto con el mismo nombre tiene prioridad. Desde `1.18.0`.

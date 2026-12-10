@@ -68,7 +68,7 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 
 ### `meeko init` y la documentación no recomiendan `tests/` ni su referencia en `tsconfig.json`
 
-- **Qué:** `meeko check` ya revisa `tests/` con `.meeko/tsconfig.tests.json` cuando la carpeta existe. Falta que la documentación recomiende `tests/` con la misma estructura que el código (`tests/shared/schemas/floor-plan.test.ts` para `shared/schemas/floor-plan.ts`) y que el editor use el proyecto: la referencia en `tsconfig.json` no va en la plantilla de `meeko init` porque apunta a un archivo que no existe hasta crear `tests/`. Una opción es que `meeko check` o `meeko dev` avisen cuando exista `tests/` y falte la referencia.
+- **Qué:** `meeko check` ya revisa `tests/` con `.meeko/tsconfig.tests.json` cuando la carpeta existe. Falta que la documentación recomiende `tests/` con la misma estructura que el código (`tests/shared/schemas/floor-plan.test.ts` para `shared/schemas/floor-plan.ts`) y que el editor use el proyecto: la referencia en `tsconfig.json` no va en la plantilla de `meeko init` porque apunta a un archivo que no existe hasta crear `tests/`.
 - **Por qué:** sin la referencia, el editor trata las pruebas como un proyecto inferido, sin los aliases.
 - **Prioridad:** baja.
 

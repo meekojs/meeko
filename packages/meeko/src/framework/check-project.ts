@@ -19,6 +19,7 @@ import { refreshMeekoModules } from './module-loader'
 import { prepareProject } from './project'
 import { assertNoLegacySessionFile } from './runtime-migration'
 import { staticAppDiagnostics } from './static-adapter'
+import { testsProjectReferenceDiagnostics } from './tests-reference'
 import { frameworkProjectNames, prepareFrameworkTypeDeclarations } from './type-declarations'
 
 const execute = promisify(execFile)
@@ -202,6 +203,8 @@ export async function checkFrameworkProject(projectRoot: string, options: { read
 	const configErrors = await configTypeErrors(root)
 	if (configErrors.length) throw new Error(`Falló la comprobación con TypeScript de la configuración:\n${configErrors.join('\n')}`)
 	const sourceDiagnostics = await checkApp(root)
+	// MEEK152: tests/ that the editor would see without its project (a warning).
+	sourceDiagnostics.push(...(await testsProjectReferenceDiagnostics(root)))
 	// MEEK143: with the static adapter, what needs a server, which `meeko build` would reject.
 	if ((options.adapter ?? (await loadMeekoConfig(root)).server?.adapter) === 'static') sourceDiagnostics.push(...(await staticAppDiagnostics(root, staticConfigFile(root))))
 	// The error lists the warnings too, so none is lost behind the errors.

@@ -27,7 +27,15 @@ test('framework project check type-checks tests/ only when the app has that fold
 		await writeFile(file, 'import { total } from "#server/core/total";\nexport const sum: string = total([1, 2]);\n')
 		await assert.rejects(checkFrameworkProject(root), /tsconfig\.tests\.json[\s\S]*total\.test\.ts/)
 		await writeFile(file, 'import { total } from "#server/core/total";\nexport const sum: number = total([1, 2]);\n')
-		await checkFrameworkProject(root)
+		assert.deepEqual(await checkFrameworkProject(root), [])
+		// The editor needs the reference in tsconfig.json: without it, a warning that does not fail the check.
+		await writeFile(join(root, 'tsconfig.json'), '{ "files": [], "references": [] }\n')
+		assert.deepEqual(
+			(await checkFrameworkProject(root)).map((diagnostic) => [diagnostic.code, diagnostic.severity]),
+			[['MEEK152', 'warning']],
+		)
+		await writeFile(join(root, 'tsconfig.json'), '{ "files": [], "references": [{ "path": "./.meeko/tsconfig.tests.json" }] }\n')
+		assert.deepEqual(await checkFrameworkProject(root), [])
 		// Removing the folder removes the project.
 		await rm(join(root, 'tests'), { recursive: true })
 		await checkFrameworkProject(root)
