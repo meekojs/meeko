@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs'
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 
-import type { MeekoAdapterName } from '../modules/define-meeko-config'
+import type { MeekoAdapterName, MeekoConfig } from '../modules/define-meeko-config'
 import type { BuildAppData } from './app-manifest'
 import type { PrerenderIndex } from './prerender'
 
@@ -90,6 +90,16 @@ export interface BuildProjectResult {
 }
 
 /**
+ * Warns when `--adapter` replaces the `node` of the configuration while `server.workers` is set: only
+ * the Node output forks workers, so the other output ignores it. A configuration that pairs `workers`
+ * with another adapter fails earlier, in its validation.
+ */
+export function warnIgnoredWorkers(config: MeekoConfig, adapter: MeekoAdapterName, write: (text: string) => void = (text) => process.stderr.write(text)): void {
+	if (adapter === 'node' || config.server?.adapter !== 'node' || config.server.workers === undefined) return
+	write(`[meeko] Aviso: server.workers (${String(config.server.workers)}) sólo se aplica a la salida node, pero este build usa el adaptador ${adapter}: se ignora. Quítalo de meeko.config.ts o construye con --adapter node.\n`)
+}
+
+/**
  * Construye el proyecto como `meeko build`: el cliente, el bundle de servidor del adaptador y sus
  * páginas prerenderizadas, bajo `.meeko/output/<adapter>/`. El adaptador sale de `options`, de
  * `meeko.config.ts` o, por defecto, `node`. Necesita `vite` instalado. No comprueba tipos; desde
@@ -113,6 +123,7 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	const root = resolve(projectRoot)
 	const { config, modules } = await loadConfiguredModules(root)
 	const adapter = assertBuildAdapter(options.adapter ?? config.server?.adapter ?? 'node')
+	warnIgnoredWorkers(config, adapter)
 	assertNoLegacySessionFile(root)
 	const outputDirectory = adapterOutput(adapter)
 	const output = resolve(root, outputDirectory)
