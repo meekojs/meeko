@@ -82,12 +82,6 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 - **Por qué:** en columnas estrechas el texto se alarga en líneas difíciles de leer, y cada app añade su propia clase.
 - **Prioridad:** baja.
 
-### Un diagnóstico de prop en kebab-case no propone el nombre en camelCase
-
-- **Qué:** al escribir una prop de componente en kebab-case (`main-id`), el aviso de la migración (MEEK032) no sugiere `mainId`. En el código, MEEK032 sólo cubre los atributos `aria-*` y `data-*` (`packages/meeko/src/compiler.ts`), así que conviene comprobar qué código emite el caso de las props.
-- **Por qué:** el aviso obliga a buscar el nombre correcto en el catálogo.
-- **Prioridad:** baja.
-
 ### `UISteps` no marca como actual el primer paso pendiente
 
 - **Qué:** cuando cada paso trae su propio estado y vienen fuera de orden, `UISteps` no calcula el paso actual como el primero pendiente.
