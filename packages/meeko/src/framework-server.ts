@@ -1,7 +1,7 @@
 export { createServerApp } from './server/runtime/app'
 export type { AppManifest, AppModuleLoader, ClientAssets, ServerApp, ServerAppOptions, ServerAppSocket } from './server/runtime/app'
 export { defineServerRuntime } from './server/runtime/definition'
-export type { AppServices, GeneratedServices, ServerAuthOptions, ServerRuntime, ServerRuntimeContext, ServerRuntimeDefinition, ServerRuntimeServices, ServerServices, ServerServicesContext } from './server/runtime/definition'
+export type { AppServices, GeneratedServices, ServerAuthOptions, ServerRuntime, ServerRuntimeContext, ServerRuntimeDefinition, ServerRuntimeOptions, ServerRuntimeServices, ServerServices, ServerServicesContext } from './server/runtime/definition'
 export type { AuthSnapshot, AuthUser, AuthUserResult, ExactAuthUser, MeekoUser } from './shared/auth'
 export { createErrorReporter } from './server/runtime/monitoring'
 export type { ErrorReport, ErrorReportBatch, ErrorReporter, ErrorReporterOptions } from './server/runtime/monitoring'

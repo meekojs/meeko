@@ -88,12 +88,6 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 
 ## 2026-12-09 — Migración de una app de la 1.10 a la 1.15 y su paso a producción
 
-### Variables de entorno obligatorias que sólo fallan al usarse
-
-- **Qué:** una forma de declarar las variables que la app necesita en producción con un esquema (por ejemplo `env` en `defineServerRuntime` o en `meeko.config.ts`) que `meeko start` valide al arrancar, con un error que diga qué variable falta o no cumple el formato, sin mostrar su valor.
-- **Por qué:** una clave de cifrado de 32 bytes en base64 tenía en producción un valor de 20 caracteres. La app arrancaba y pasaba el healthcheck; sólo fallaba al activar la función que la usaba, y nadie lo vio en meses. Hoy cada app comprueba sus variables a mano y tarde.
-- **Prioridad:** media.
-
 ### No hay codemod para el cambio de apariencia de UI de la 1.12
 
 - **Qué:** un `meeko migrate ui-1.12` (o un codemod documentado) que pase `tone` a `color` (`accent` a `primary`), `variant="primary|secondary"` de `UIButton`/`UILink` a `solid`/`surface`, añada `color="neutral"` a los botones `outline` y `ghost` que no lo tienen (el color por defecto pasó a `primary`), cambie `UIEmpty variant="panel"` por `layout="panel"` y renombre `UITone`.
