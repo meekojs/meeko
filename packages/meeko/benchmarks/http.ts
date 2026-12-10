@@ -12,6 +12,14 @@
 //   node --import tsx benchmarks/http.ts --build base=../base --build change=. --rounds 3 --scenarios users,api --pause 0
 // `--build [label=]<dir>` is a built @meekojs/meeko (its package.json and dist/), copied into a
 // consumer of its own and built with its own CLI; `--consumer [label=]<dir>` repeats as well.
+//
+// Memory as in a container. The server does not inherit NODE_OPTIONS and gets no heap size unless
+// `--heap-limit <MB>` asks for one, so V8 sizes its heap from the memory it sees, as in production.
+// `--memory-max 512M` runs it in a cgroup v2 of that size without swap (see http-memory-limit.ts;
+// without systemd it warns and measures without a limit) and adds the peak of the group and its
+// `memory.events` to the report. `--variant <label>=<node flags>` repeats and measures every target
+// with each set of flags, alternated in the rounds like the targets:
+//   node --import tsx benchmarks/http.ts --memory-max 512M --variant default= --variant semi16=--max-semi-space-size=16 --rounds 3
 import type { ChildProcess } from 'node:child_process'
 
 import { execFile, spawn } from 'node:child_process'
@@ -26,8 +34,10 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs, promisify } from 'node:util'
 
 import type { LoadResult } from './http-load'
+import type { CgroupWatch, MemoryEvents, MemoryLimit, ServerVariant } from './http-memory-limit'
 
 import { createTempProject } from '../tests/helpers/temp-project'
+import { parseMemoryLimit, parseVariant, scopedCommand, scopeUnavailable, watchCgroup } from './http-memory-limit'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const workspace = resolve(root, '../..')
@@ -52,6 +62,10 @@ const shutdownTimeoutMs = 5000
 /** Margin of a load run over its own duration before it is taken as hung. */
 const loadMarginMs = 30_000
 const megabyte = 1024 * 1024
+/** Heap of the CLI that builds each consumer, which is not measured. */
+const buildHeapLimitMb = 8192
+/** Interval between two readings of the server's cgroup, which disappears as soon as the server exits. */
+const cgroupPollMs = 250
 
 const { values } = parseArgs({
 	options: {
@@ -62,7 +76,9 @@ const { values } = parseArgs({
 		pause: { type: 'string', default: '30' },
 		rate: { type: 'string' },
 		scenarios: { type: 'string', default: Object.keys(scenarioPaths).join(',') },
-		'heap-limit': { type: 'string', default: '8192' },
+		'heap-limit': { type: 'string' },
+		'memory-max': { type: 'string' },
+		variant: { type: 'string', multiple: true, default: [] },
 		build: { type: 'string', multiple: true, default: [] },
 		consumer: { type: 'string', multiple: true, default: [] },
 		rounds: { type: 'string', default: '1' },
@@ -86,11 +102,21 @@ const parameters = {
 	pauseSeconds: count(values.pause, 'pause', 0),
 	/** Requests per second sent across all connections; `null` sends as fast as the server answers. */
 	rate: values.rate === undefined ? null : count(values.rate, 'rate', 1),
-	heapLimitMb: count(values['heap-limit'], 'heap-limit', 16),
+	/** `--max-old-space-size` of the server; `null` lets V8 derive it from the memory available. */
+	heapLimitMb: values['heap-limit'] === undefined ? null : count(values['heap-limit'], 'heap-limit', 16),
+	/** Memory limit of the server's cgroup; `null` without one, also when it could not be applied. */
+	memoryMax: null as MemoryLimit | null,
 	/** Times each scenario of each target is measured, alternating the targets within a round. */
 	rounds: count(values.rounds, 'rounds', 1),
 	entry: values.entry,
 }
+const requestedMemoryMax = values['memory-max'] === undefined ? null : parseMemoryLimit(values['memory-max'])
+if (requestedMemoryMax) {
+	const reason = await scopeUnavailable(requestedMemoryMax)
+	if (reason === null) parameters.memoryMax = requestedMemoryMax
+	else process.stderr.write(`--memory-max ${requestedMemoryMax.text} needs systemd-run --user with a cgroup v2 (${reason}); measuring without a memory limit.\n`)
+}
+const variants: readonly ServerVariant[] = values.variant.length ? values.variant.map(parseVariant) : [{ label: '', nodeOptions: [] }]
 const scenarios = values.scenarios.split(',').map((name) => {
 	if (!isScenario(name)) throw new TypeError(`Unknown scenario ${name}; use ${Object.keys(scenarioPaths).join(', ')}`)
 	return name
@@ -115,7 +141,9 @@ function targetsOf(kind: Target['kind'], options: readonly string[], single: boo
 const given = values.build.length + values.consumer.length
 // Without targets, the build of this package, as before there were several.
 const targets: readonly Target[] = given ? [...targetsOf('build', values.build, given === 1), ...targetsOf('consumer', values.consumer, given === 1)] : [{ label: values.label, kind: 'build', directory: root }]
-const repeated = targets.map((target) => target.label).find((label, index, labels) => labels.indexOf(label) !== index)
+/** Each target with each variant, in that order; the variant's label follows the target's when there are several targets. */
+const columns: readonly (Target & { readonly target: number; readonly nodeOptions: readonly string[] })[] = targets.flatMap((target, index) => variants.map((variant) => ({ ...target, target: index, nodeOptions: variant.nodeOptions, label: !variant.label ? target.label : targets.length === 1 ? variant.label : `${target.label}/${variant.label}` })))
+const repeated = columns.map((target) => target.label).find((label, index, labels) => labels.indexOf(label) !== index)
 if (repeated !== undefined) throw new TypeError(`Two targets are labelled ${repeated}; name them with label=<dir>`)
 
 interface MemorySample {
@@ -124,6 +152,7 @@ interface MemorySample {
 	readonly heapUsed: number
 	readonly heapTotal: number
 	readonly external: number
+	readonly heapSizeLimit: number
 	readonly collected: boolean
 }
 
@@ -140,6 +169,16 @@ interface MemoryReport {
 	readonly heapUsedAfterPause: number
 	readonly heapUsedAfterCollect: number | null
 	readonly heapTotalPeak: number
+	/** Old-space limit the server ran with, given or derived by V8. */
+	readonly heapSizeLimit: number
+}
+
+/** The server's cgroup under `--memory-max`, read after the pause or, if the server died, at its last reading. */
+interface CgroupReport {
+	readonly memoryMax: string
+	/** `null` when the server exited before the first reading. */
+	readonly peakMb: number | null
+	readonly events: MemoryEvents
 }
 
 /** One measurement of a scenario: a fresh server, its warm-up and its runs. */
@@ -153,9 +192,13 @@ export interface ScenarioReport {
 	readonly requestsPerSecondSpreadPercent: number
 	readonly p50: number
 	readonly p95: number
+	readonly p99: number
 	readonly non2xx: number
 	readonly socketErrors: number
 	readonly memoryMb: MemoryReport
+	readonly cgroup: CgroupReport | null
+	/** How the server ended before it was stopped, e.g. `SIGKILL` from the OOM killer; `null` if it did not. */
+	readonly serverExit: string | null
 }
 
 /** A scenario of a target over every round. */
@@ -171,12 +214,12 @@ export interface ScenarioSummary {
 
 /** What `--output` holds. */
 export interface HttpBenchmarkReport {
-	readonly schema: 2
+	readonly schema: 3
 	readonly fixture: string
 	readonly date: string
 	readonly environment: Readonly<Record<string, string | number>>
 	readonly parameters: typeof parameters
-	readonly targets: readonly (Target & { readonly scenarios: readonly ScenarioSummary[] })[]
+	readonly targets: readonly (Target & { readonly nodeOptions: readonly string[]; readonly scenarios: readonly ScenarioSummary[] })[]
 }
 
 const megabytes = (bytes: number): number => Number((bytes / megabyte).toFixed(1))
@@ -220,7 +263,7 @@ async function prepareConsumer(build: string): Promise<{ readonly directory: str
 			await mkdir(dirname(link), { recursive: true })
 			await symlink(target, link, 'junction')
 		}
-		await promisify(execFile)(process.execPath, [join(meeko, 'dist/cli.js'), 'build', project.root], { timeout: buildTimeoutMs, env: { ...process.env, NODE_OPTIONS: `--max-old-space-size=${parameters.heapLimitMb}` } })
+		await promisify(execFile)(process.execPath, [join(meeko, 'dist/cli.js'), 'build', project.root], { timeout: buildTimeoutMs, env: { ...process.env, NODE_OPTIONS: `--max-old-space-size=${parameters.heapLimitMb ?? buildHeapLimitMb}` } })
 		return { directory: project.root, remove: project.remove }
 	} catch (error) {
 		await project.remove()
@@ -255,15 +298,22 @@ async function stop(server: ChildProcess): Promise<void> {
 }
 
 /** Starts a server, loads one path and reports the load and the memory of the server around it. */
-async function measure(name: ScenarioName, consumer: string): Promise<ScenarioReport> {
+async function measure(name: ScenarioName, consumer: string, nodeOptions: readonly string[]): Promise<ScenarioReport> {
 	const port = await freePort()
 	const url = `http://${host}:${port}${scenarioPaths[name]}`
 	const samples: MemorySample[] = []
-	const server = spawn(process.execPath, ['--expose-gc', `--max-old-space-size=${parameters.heapLimitMb}`, '--import', probeScript, resolve(consumer, parameters.entry)], {
+	const heap = parameters.heapLimitMb === null ? [] : [`--max-old-space-size=${parameters.heapLimitMb}`]
+	const node = { command: process.execPath, args: ['--expose-gc', ...heap, ...nodeOptions, '--import', probeScript, resolve(consumer, parameters.entry)] }
+	// `systemd-run --scope` execs the command in place: the child is Node itself, with its IPC channel.
+	const { command, args } = parameters.memoryMax ? scopedCommand(parameters.memoryMax, node.command, node.args) : node
+	// The NODE_OPTIONS of whoever runs the benchmark would fix the heap V8 is meant to size.
+	const { NODE_OPTIONS: _, ...environment } = process.env
+	const server = spawn(command, args, {
 		cwd: consumer,
-		env: { ...process.env, NODE_ENV: 'production', MEEKO_HOST: host, MEEKO_PORT: String(port) },
+		env: { ...environment, NODE_ENV: 'production', MEEKO_HOST: host, MEEKO_PORT: String(port) },
 		stdio: ['ignore', 'ignore', 'inherit', 'ipc'],
 	})
+	let cgroup: CgroupWatch | null = null
 	server.on('message', (message: { meekoBenchmarkMemory?: Omit<MemorySample, 'at'> }) => {
 		if (message.meekoBenchmarkMemory) samples.push({ at: Date.now(), ...message.meekoBenchmarkMemory })
 	})
@@ -281,6 +331,7 @@ async function measure(name: ScenarioName, consumer: string): Promise<ScenarioRe
 				break
 			if (Date.now() > deadline) throw new Error(`The server did not answer ${url} in ${readyTimeoutMs} ms`)
 		}
+		if (parameters.memoryMax && server.pid !== undefined) cgroup = await watchCgroup(server.pid, cgroupPollMs)
 		await sleep(settleMs)
 		const last = (): MemorySample => {
 			const sample = samples.at(-1)
@@ -296,8 +347,12 @@ async function measure(name: ScenarioName, consumer: string): Promise<ScenarioRe
 		const during = samples.filter((sample) => sample.at >= loadStart)
 		await sleep(parameters.pauseSeconds * 1000)
 		const afterPause = last()
-		server.send(collectMessage)
-		await sleep(collectWaitMs)
+		const alive = () => server.exitCode === null && server.signalCode === null
+		if (alive()) {
+			server.send(collectMessage)
+			await sleep(collectWaitMs)
+		}
+		const group = await cgroup?.stop()
 		const collected = samples.filter((sample) => sample.collected).at(-1)
 		const rates = runs.map((run) => run.requestsPerSecond)
 		const counted = warmup ? [warmup, ...runs] : runs
@@ -310,6 +365,7 @@ async function measure(name: ScenarioName, consumer: string): Promise<ScenarioRe
 			requestsPerSecondSpreadPercent: Number((((Math.max(...rates) - Math.min(...rates)) / median(rates)) * 100).toFixed(1)),
 			p50: median(runs.map((run) => run.p50)),
 			p95: median(runs.map((run) => run.p95)),
+			p99: median(runs.map((run) => run.p99)),
 			non2xx: total(counted.map((run) => run.non2xx)),
 			socketErrors: total(counted.map((run) => run.socketErrors)),
 			memoryMb: {
@@ -324,15 +380,26 @@ async function measure(name: ScenarioName, consumer: string): Promise<ScenarioRe
 				heapUsedAfterPause: megabytes(afterPause.heapUsed),
 				heapUsedAfterCollect: collected ? megabytes(collected.heapUsed) : null,
 				heapTotalPeak: megabytes(Math.max(...during.map((sample) => sample.heapTotal))),
+				heapSizeLimit: megabytes(before.heapSizeLimit),
 			},
+			cgroup: parameters.memoryMax && group ? { memoryMax: parameters.memoryMax.text, peakMb: group.peakBytes === null ? null : megabytes(group.peakBytes), events: group.events } : null,
+			serverExit: alive() ? null : String(server.signalCode ?? server.exitCode),
 		}
 	} finally {
+		await cgroup?.stop()
 		await stop(server)
 		process.off('exit', stopOnExit)
 	}
 }
 
-function row(label: string, round: number, { name, runs, requestsPerSecond, p50, p95, non2xx, socketErrors, memoryMb: memory }: ScenarioReport): string {
+/** `memory.events` counters other than zero, or `-` when the limit never acted. */
+const eventsText = (events: MemoryEvents): string =>
+	Object.entries(events)
+		.filter(([, value]) => value > 0)
+		.map(([key, value]) => `${key} ${value}`)
+		.join(', ') || '-'
+
+function row(label: string, round: number, { name, runs, requestsPerSecond, p50, p95, p99, non2xx, socketErrors, memoryMb: memory, cgroup, serverExit }: ScenarioReport): string {
 	const cells = [
 		label,
 		round + 1,
@@ -341,9 +408,12 @@ function row(label: string, round: number, { name, runs, requestsPerSecond, p50,
 		requestsPerSecond,
 		p50,
 		p95,
-		`${non2xx} / ${socketErrors}`,
+		p99,
+		`${non2xx} / ${socketErrors}${serverExit === null ? '' : `, exited ${serverExit}`}`,
 		`${memory.rssBefore} → ${memory.rssPeak} → ${memory.rssAfterLoad} → ${memory.rssAfterPause}`,
 		`${memory.heapUsedBefore} → ${memory.heapUsedPeak} → ${memory.heapUsedAfterLoad} → ${memory.heapUsedAfterPause}`,
+		memory.heapSizeLimit,
+		cgroup ? `${cgroup.peakMb ?? '?'} / ${eventsText(cgroup.events)}` : '-',
 	]
 	return `| ${cells.join(' | ')} |`
 }
@@ -352,7 +422,7 @@ const percent = (ratio: number | null): string => (ratio === null ? '' : `${rati
 
 const prepared: { readonly directory: string; remove(): Promise<void> }[] = []
 /** Measurements by target, then by scenario, one per round. */
-const measured = targets.map(() => new Map<ScenarioName, ScenarioReport[]>(scenarios.map((name) => [name, []])))
+const measured = columns.map(() => new Map<ScenarioName, ScenarioReport[]>(scenarios.map((name) => [name, []])))
 try {
 	const consumers: string[] = []
 	for (const target of targets) {
@@ -366,15 +436,15 @@ try {
 	// The targets alternate within each round, so a drift of the machine reaches all of them alike.
 	for (let round = 0; round < parameters.rounds; round++) {
 		for (const name of scenarios) {
-			for (const [index, consumer] of consumers.entries()) measured[index]!.get(name)!.push(await measure(name, consumer))
+			for (const [index, column] of columns.entries()) measured[index]!.get(name)!.push(await measure(name, consumers[column.target]!, column.nodeOptions))
 		}
 	}
 } finally {
 	for (const consumer of prepared) await consumer.remove()
 }
 
-const summaries = targets.map((target, index) => ({
-	...target,
+const summaries = columns.map(({ target: _, ...column }, index) => ({
+	...column,
 	scenarios: scenarios.map((name): ScenarioSummary => {
 		const rounds = measured[index]!.get(name)!
 		const first = measured[0]!.get(name)!
@@ -388,7 +458,7 @@ const summaries = targets.map((target, index) => ({
 	}),
 }))
 const report: HttpBenchmarkReport = {
-	schema: 2,
+	schema: 3,
 	fixture: 'tests/fixtures/fullstack-consumer',
 	date: new Date().toISOString(),
 	environment: { node: process.version, platform: platform(), arch: arch(), cpu: cpus()[0]?.model ?? 'unknown', cpus: cpus().length },
@@ -403,10 +473,10 @@ const pace = parameters.rate === null ? 'as fast as answered' : `${parameters.ra
 const all = summaries.flatMap((target) => target.scenarios.flatMap((scenario) => scenario.rounds))
 process.stdout.write(
 	[
-		`${targets.map((target) => target.label).join(' vs ')}: Node ${process.version}, ${parameters.connections} connections, ${pace}, warm-up ${parameters.warmupSeconds} s, ${parameters.runs} × ${parameters.seconds} s, pause ${parameters.pauseSeconds} s, ${parameters.rounds} round(s)`,
+		`${columns.map((column) => column.label).join(' vs ')}: Node ${process.version}, heap ${parameters.heapLimitMb === null ? 'sized by V8' : `${parameters.heapLimitMb} MB`}, ${parameters.memoryMax ? `cgroup of ${parameters.memoryMax.text} without swap` : 'no memory limit'}, ${parameters.connections} connections, ${pace}, warm-up ${parameters.warmupSeconds} s, ${parameters.runs} × ${parameters.seconds} s, pause ${parameters.pauseSeconds} s, ${parameters.rounds} round(s)`,
 		'',
-		'| Target | Round | Scenario | req/s per run | req/s median | p50 ms | p95 ms | non-2xx / socket errors | RSS MB: before → peak → after load → after pause | Heap used MB: before → peak → after load → after pause |',
-		'| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+		'| Target | Round | Scenario | req/s per run | req/s median | p50 ms | p95 ms | p99 ms | non-2xx / socket errors | RSS MB: before → peak → after load → after pause | Heap used MB: before → peak → after load → after pause | Heap limit MB | cgroup peak MB / memory.events |',
+		'| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
 		...Array.from({ length: parameters.rounds }, (_, round) => summaries.flatMap((target) => target.scenarios.map((scenario) => row(target.label, round, scenario.rounds[round]!)))).flat(),
 		'',
 		'| Target | Scenario | req/s median of the rounds | vs first target, median of the rounds |',
@@ -418,7 +488,7 @@ process.stdout.write(
 	].join('\n'),
 )
 // A run with failed requests measures something else: make it visible to whoever scripts this.
-if (all.some((scenario) => scenario.non2xx > 0 || scenario.socketErrors > 0)) {
+if (all.some((scenario) => scenario.non2xx > 0 || scenario.socketErrors > 0 || scenario.serverExit !== null)) {
 	process.stderr.write('Some requests failed; see non2xx, statuses and socketErrors in the report.\n')
 	process.exitCode = 1
 }
