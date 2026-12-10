@@ -7,6 +7,8 @@ import type { ModalArgs, ModalConfirmInstance, ModalContext, ModalInstance, Moda
 
 const modalKey = createContext<ModalContext>('@meekojs/ui/modal')
 const instanceKey = createContext<ModalInstanceContext>('@meekojs/ui/modal.instance')
+/** Un `UIModal` ya hizo suya la instancia: los `UIModal` de su contenido son declarativos y no la heredan. */
+const claimedKey = createContext<boolean>('@meekojs/ui/modal.claimed')
 
 const duplicateHost = 'Only one UIApp modal host can be mounted per provider'
 
@@ -261,16 +263,34 @@ export function provideModalInstance(id: number): ModalInstanceContext {
 	const manager = inject(managerKey)
 	const instance: ModalInstanceContext = { id, close: (result) => manager.close(id, result), dismiss: () => manager.dismiss(id) }
 	provide(instanceKey, instance)
+	provide(claimedKey, false)
 	return instance
 }
 
-/** Contexto opcional para que UIModal también funcione de forma declarativa. */
+/**
+ * La instancia que le toca a un `UIModal`, o `undefined` si es declarativo: sin instancia, o con la de un
+ * `UIModal` ancestro que ya la reclamó (`claimModalInstance`). `useModalInstance` la sigue viendo entera.
+ */
 export function optionalModalInstance(): ModalInstanceContext | undefined {
 	try {
-		return inject(instanceKey)
+		const instance = inject(instanceKey)
+		return isClaimed() ? undefined : instance
 	} catch {
 		return undefined
 	}
+}
+
+function isClaimed(): boolean {
+	try {
+		return inject(claimedKey)
+	} catch {
+		return false
+	}
+}
+
+/** Tras leer su instancia, el `UIModal` la marca como tomada para que ningún `UIModal` de su contenido la herede. */
+export function claimModalInstance(): void {
+	provide(claimedKey, true)
 }
 
 /** Captura durante setup el registro privado que aplaza el desmontaje hasta terminar la salida. */

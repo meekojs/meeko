@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 import { createModalManager, installModalPlugin, modalExitRegistration, provideModal, useModalConfirms, useModalHost } from '../dist/app/composables/useModal.js'
 import { useModal, useModalInstance } from '../dist/runtime.js'
+import { renderComponent } from './helpers/render-ssr.mjs'
 
 const component = { renderToString: () => '' }
 const deferred = () => {
@@ -488,4 +489,20 @@ test('confirm requires the browser and a host, and an HMR host release keeps it 
 	hot.close(1, true)
 	assert.equal(await kept, true)
 	next()
+})
+
+test('a declarative UIModal inside a modal opened with useModal keeps its own state and does not inherit the instance', async (context) => {
+	const composables = JSON.stringify(new URL('../dist/app/composables/useModal.js', import.meta.url).href)
+	// The page plays the host content: it holds the instance that UIApp gives to the component opened by `useModal().open()`.
+	const html = await renderComponent(context, 'Modal', '<Component title="Outer" model="outer"><Component title="Inner" model="inner"><p>Nested</p></Component></Component><output>outer={outer.value} inner={inner.value}</output>', {
+		script: `
+				import { provideModal, provideModalInstance } from ${composables}
+				provideModal(async () => ({ renderToString: () => '' }))
+				provideModalInstance(1)
+				const outer = signal(false)
+				const inner = signal(false)
+			`,
+	})
+	// The outer one belongs to the instance, so it opens; the inner one has its own model and stays closed.
+	assert.match(html, /<output[^>]*>outer=true inner=false<\/output>/)
 })
