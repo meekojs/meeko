@@ -11,7 +11,7 @@ Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `pr
 - `UIApp`: Host of `useModal()`/`useToast()`; mount once as `<UIApp><MeekoOutlet /></UIApp>`.
 - `UIAspectRatio` (1.15): Fixed aspect-ratio box. Props: `ratio`, `radius`. S: `default`.
 - `UICard`: Card / colored surface. Props: `title`, `description`, `color`, `headingLevel: 2|3|4|5|6`, `variant`, `radius`, `elevation`, `density: compact|normal|comfortable`, `surface`, `padding: none|sm|md|lg`, `actionsWrap: auto|inline|below`, `headingId`. S: `header`, `actions`, `default`, `footer`.
-- `UIContainer`: Width-limited wrapper. Props: `as`, `size`, `gutter: none|sm|md|lg`, `id`, `ariaLabel`. S: `default`.
+- `UIContainer`: Width-limited wrapper. Props: `as`, `size`, `gutter: none|sm|md|lg`, `center: padding|margin`, `id`, `ariaLabel`. S: `default`.
 - `UIEmpty`: Empty state. Props: `title`, `description`, `layout: inline|panel`, `surface`. S: `default`, `title`, `actions`.
 - `UIFooter`: Site footer. Props: `brand`, `description`, `groups: {title, description?, items}[]`, `items`, `label`, `legalLabel`, `size`, `gutter: none|sm|md|lg`. S: `brand`, `about`, `actions`, `legal`, `icon(item)`.
 - `UIHeader`: Site header. Props: `brand`, `items`, `current`, `label`, `menuLabel`, `sticky`, `size`, `gutter: none|sm|md|lg`, `surface`. S: `brand`, `nav`, `actions`, `menu`, `icon(item, menu)`.

@@ -303,12 +303,6 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Por qué:** ocurrió al escribir `UISection` y sólo se vio en el navegador.
 - **Prioridad:** media.
 
-### Margen lateral calculado para columnas con scroll propio
-
-- **Qué:** `UILayoutChat` centra los mensajes con un relleno `max(margen, (100% - ancho) / 2)` en vez de un contenedor, para que la barra de desplazamiento quede en el borde. El mismo patrón serviría como variante de `UIContainer` (o como utilidad del tema) para cualquier columna que se desplaza por su cuenta.
-- **Por qué:** evita repetir el cálculo y sus ocho pasos de ancho en cada armazón.
-- **Prioridad:** baja.
-
 ### Mejoras detectadas al escribir `UILayoutBlog`, `UILayoutAuth` y `UIComposer`
 
 - **Qué:**

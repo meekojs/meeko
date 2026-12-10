@@ -53,6 +53,16 @@ test('the container sizes xs (26rem) and 6xl (72rem) exist as tokens, in the Tai
 	}
 })
 
+test('containerTheme center="padding" centers with a side padding instead of a margin, from the size and the gutter', () => {
+	const classes = containerTheme({ size: 'sm', gutter: 'lg', center: 'padding' }).split(' ')
+	const padding = 'px-[max(var(--ui-container-padding),calc((100%_-_var(--ui-container-size))/2))]'
+	for (const name of ['max-w-none', 'mx-0', padding, '[--ui-container-size:var(--ui-container-max-width,var(--ui-container-sm))]', '[--ui-container-padding:var(--ui-container-gutter,var(--ui-container-gutter-lg))]']) assert.ok(classes.includes(name), name)
+	for (const name of ['mx-auto', 'max-w-[var(--ui-container-max-width,var(--ui-container-sm))]', 'px-[var(--ui-container-gutter,var(--ui-container-gutter-lg))]']) assert.ok(!classes.includes(name), `no ${name}`)
+	assert.ok(containerTheme({ size: 'full', center: 'padding' }).includes('[--ui-container-size:var(--ui-container-max-width,100%)]'))
+	const margin = containerTheme({ size: 'sm' }).split(' ')
+	assert.ok(margin.includes('mx-auto') && !margin.includes('max-w-none') && !margin.includes(padding), 'margin is the default')
+})
+
 test('header recipes keep their slots and merge the class of the consumer', () => {
 	has(headerTheme().base(), 'border-b-ui-border', 'bg-ui-surface', 'text-ui-foreground')
 	has(headerTheme().bar(), 'flex', 'h-(--ui-header-height)')
