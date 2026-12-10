@@ -271,12 +271,6 @@ Detectadas al contrastar la documentación con el código fuente.
 
 ## 2026-12-07 — Plantillas de pantalla completa en UI
 
-### Reparto entre `UIPage` y la familia `UILayout*`
-
-- **Qué:** desde 1.16 existen `UILayoutDashboard`, `UILayoutLanding`, `UILayoutBlog`, `UILayoutChat` y `UILayoutAuth`, además de `UILayoutDefault`. `UIPage` conserva su prop `layout="docs" | "dashboard" | "landing"`, que cubre parte de lo mismo. Falta decidir si `UIPage` queda como la estructura interior de una página de documentación (y se retiran sus layouts `dashboard` y `landing`), o si se absorbe en un `UILayoutDocs`.
-- **Por qué:** dos formas de montar un panel o una landing confunden a quien llega y a los agentes que leen el skill.
-- **Prioridad:** media.
-
 ### El router no devuelve arriba el scroll de un contenedor
 
 - **Qué:** al navegar, el router llama a `window.scrollTo` (`packages/meeko/src/app/runtime/router.ts`) y la memoria de scroll guarda sólo la posición de la ventana. Con `<UILayoutDashboard scroll="main">`, donde quien se desplaza es `<main>`, la página nueva se queda en la posición de la anterior y «atrás» no la restaura. Falta una forma de declarar el contenedor que se desplaza (un atributo como `data-meeko-scroll`, o una opción del router) para que el salto arriba y la memoria lo usen.

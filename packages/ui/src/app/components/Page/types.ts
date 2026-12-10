@@ -5,7 +5,9 @@ import type { pageTheme } from './theme'
 
 /**
  * Disposición de `<UIPage>` y `<UIPageHeader>`: `docs` tiene navegación, artículo e índice; `dashboard`,
- * navegación opcional y un área ancha; `landing` deja el ancho a cada sección.
+ * navegación opcional y un área ancha; `landing` deja el ancho a cada sección. Desde 1.16.0, `UIPage` es la estructura
+ * interior de una página de documentación (`docs`): `dashboard` y `landing` están en desuso a favor de
+ * `UILayoutDashboard` y `UILayoutLanding`, y siguen funcionando igual.
  *
  * @since 1.8.0
  * @example
@@ -13,7 +15,12 @@ import type { pageTheme } from './theme'
  * const layout: UIPageLayout = 'dashboard'
  * ```
  */
-export type UIPageLayout = 'docs' | 'dashboard' | 'landing'
+export type UIPageLayout =
+	| 'docs'
+	/** @deprecated Usa `UILayoutDashboard`: el armazón de un panel con cabecera, barra lateral y zona de contenido. */
+	| 'dashboard'
+	/** @deprecated Usa `UILayoutLanding`: el armazón de una página de marketing con cabecera, secciones y pie. */
+	| 'landing'
 
 /**
  * Props de `<UIPage>`, la estructura de una página: enlace para saltar al contenido, un único `<main>`
@@ -36,7 +43,7 @@ export type UIPageProps = Omit<ElementAttributes<'div'>, 'class'> &
 	UIThemeProps<
 		typeof pageTheme,
 		{
-			/** Reparto de las columnas: `docs`, `dashboard` o `landing`. */
+			/** Reparto de las columnas: `docs`, o `dashboard` y `landing`, que están en desuso a favor de `UILayoutDashboard` y `UILayoutLanding`. */
 			readonly layout?: UIPageLayout
 			/** `id` del `<main>`, destino del enlace para saltar; `"contenido"` por defecto. */
 			readonly mainId?: string

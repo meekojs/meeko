@@ -63,6 +63,17 @@ test('containerTheme center="padding" centers with a side padding instead of a m
 	assert.ok(margin.includes('mx-auto') && !margin.includes('max-w-none') && !margin.includes(padding), 'margin is the default')
 })
 
+test('UIPage layouts dashboard and landing are marked as deprecated in the published types, and docs is not', async () => {
+	const declaration = await readFile(new URL('../dist/app/components/Page/types.d.ts', import.meta.url), 'utf8')
+	for (const [layout, replacement] of [
+		['dashboard', 'UILayoutDashboard'],
+		['landing', 'UILayoutLanding'],
+	]) {
+		assert.match(declaration, new RegExp(`@deprecated[^\\n]*${replacement}[\\s\\S]*?\\| '${layout}'`), layout)
+	}
+	assert.doesNotMatch(declaration, /@deprecated[^\n]*\n\s*\*\/\s*\| 'docs'/)
+})
+
 test('header recipes keep their slots and merge the class of the consumer', () => {
 	has(headerTheme().base(), 'border-b-ui-border', 'bg-ui-surface', 'text-ui-foreground')
 	has(headerTheme().bar(), 'flex', 'h-(--ui-header-height)')

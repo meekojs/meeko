@@ -1,7 +1,7 @@
 {
 	"layout": {
-		"es": "Reparto de las columnas: `docs`, `dashboard` o `landing`.",
-		"en": "Distribution of the columns: `docs`, `dashboard` or `landing`."
+		"es": "Reparto de las columnas: `docs`, o `dashboard` y `landing`, que están en desuso a favor de `UILayoutDashboard` y `UILayoutLanding`.",
+		"en": "Distribution of the columns: `docs`, or `dashboard` and `landing`, which are deprecated in favor of `UILayoutDashboard` and `UILayoutLanding`."
 	},
 	"mainId": {
 		"es": "`id` del `<main>`, destino del enlace para saltar; `\"contenido\"` por defecto.",
