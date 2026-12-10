@@ -658,12 +658,6 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 - **Por qué:** en una página `grid` con una tabla ancha, la columna implícita del grid crece hasta el ancho mínimo de la tabla. A 390 px el título y la descripción se cortaban, aunque el documento no tuviera desplazamiento horizontal, porque el layout lo recorta. Se arregla con `grid-cols-1` en la página, pero es fácil de olvidar y la comprobación habitual (`scrollWidth` del documento) no lo detecta.
 - **Prioridad:** media.
 
-### `mailtoLink` en `@meekojs/utils`
-
-- **Qué:** `mailtoLink(to: string, options?: { body?: string; cc?: string; subject?: string }): string`, que codifica cada parte. Ejemplo: `mailtoLink('ana@empresa.com', { subject: 'Tu consulta' })`.
-- **Por qué:** una app la tiene con un nombre de su dominio (`diagnosticMailto`) y la reutiliza en otra pantalla; los paneles de contacto la necesitan siempre.
-- **Prioridad:** baja.
-
 ### Cabeceras de seguridad y CSP por página
 
 - **Qué:** que una página pueda declarar sus cabeceras de seguridad, por ejemplo `definePage({ frameAncestors: 'none' })` o `definePage({ contentSecurityPolicy: { 'frame-ancestors': ["'none'"] } })`, y que se apliquen también en `meeko dev`. Hoy `server.headers` por patrón solo vale en producción y no admite `Content-Security-Policy`, `server.contentSecurityPolicy` es global, y `context.responseHeaders` rechaza `content-security-policy`. Para que una sola página no se pueda enmarcar solo queda `X-Frame-Options` a mano desde `getRequestContext()`.

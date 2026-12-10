@@ -61,9 +61,7 @@ export function splitAmount(totalCents: number, weights: readonly number[]): num
 	const total = Math.abs(totalCents)
 	const exact = weights.map((weight) => (total * weight) / weightSum)
 	const parts = exact.map(Math.floor)
-	const order = exact
-		.map((share, index) => ({ index, remainder: share - parts[index]! }))
-		.sort((a, b) => b.remainder - a.remainder || a.index - b.index)
+	const order = exact.map((share, index) => ({ index, remainder: share - parts[index]! })).sort((a, b) => b.remainder - a.remainder || a.index - b.index)
 	const leftover = total - parts.reduce((sumOfParts, part) => sumOfParts + part, 0)
 	for (let step = 0; step < leftover; step++) parts[order[step % order.length]!.index]!++
 	return parts.map((part) => sign * part)
