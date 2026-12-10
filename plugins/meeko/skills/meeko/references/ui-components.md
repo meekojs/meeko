@@ -72,7 +72,7 @@ Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `pr
 - `UISelect`: Custom listbox that fills its container; options are not in the DOM until first opened. Props: `field`, `multiple`, `searchable`, `filter`, `max`, `loading`, `options*`, `by`, `labelBy`, `disabledBy`, `groupBy`, `placeholder`, `name`, `required`, `disabled`, `clearable`, `clearLabel`, `id`, `label`, `describedBy`, `invalid`, `variant: soft|surface|outline|ghost`, `color`, `size: xs|sm|md|lg|xl`, `radius`, `listClass`, `surface`, `placement`, `offset`. Models: `model`. S: `option(option, state)`, `value(option)`, `group(name)`. E: `change(value)`.
 - `UISlider`: Range slider; `model` is a number. Props: `label*`, `invalid`, `describedBy`, `field`, `size: xs|sm|md|lg|xl`. Models: `model`.
 - `UISwitch`: On/off switch with label and description; `model` is a boolean. Props: `label*`, `description`, `hideLabel`, `invalid`, `describedBy`, `field`, `size: xs|sm|md|lg|xl`. Models: `model`.
-- `UITextarea`: Multiline input. Props: `variant: soft|surface|outline|ghost`, `color`, `size: xs|sm|md|lg|xl`, `radius`, `invalid`, `describedBy`, `field`. Models: `model`.
+- `UITextarea`: Multiline input. Props: `variant: soft|surface|outline|ghost`, `color`, `size: xs|sm|md|lg|xl`, `radius`, `autoGrow`, `invalid`, `describedBy`, `field`. Models: `model`.
 
 ## Navigation
 
