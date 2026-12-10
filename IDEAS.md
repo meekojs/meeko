@@ -214,12 +214,6 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Por qué:** los proyectos que se migran a Meeko y saltan varias versiones no tienen un sitio único que consultar.
 - **Prioridad:** media.
 
-### Los snippets de `UITabs` y `UIResizable` están mal nombrados en `ui-api.md`
-
-- **Qué:** `docs/en/ui-api.md` escribe `<key>` como marcador del snippet; los nombres reales son `panel-<value>` (`UITabs`) y `panel-<id>` (`UIResizable`).
-- **Por qué:** la referencia se genera, así que conviene corregirlo en el generador o en el JSDoc de origen.
-- **Prioridad:** baja.
-
 ## 2026-12-07 — Catálogo generado del skill
 
 ### El catálogo de componentes ya no dice los valores de las variantes ni la forma de `items`

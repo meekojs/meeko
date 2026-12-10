@@ -25,7 +25,7 @@ Notation: `prop*` is a required prop, `model` and `model:x` are two-way models, 
 - `UILayoutLanding` (1.16): Landing shell: header, full-bleed `<main>`, footer. Props: `sticky`, `overlay`, `mainId`, `mainLang`, `skipLabel`. S: `header`, `default`, `footer`.
 - `UIPage`: Page frame with landmarks. Props: `layout`, `mainId`, `mainLang`, `skipLabel`. S: `default`, `header`, `notices`, `bar`, `sidebar`, `aside`, `footer`.
 - `UIPageHeader`: Page title block. Props: `title`, `headingId`, `description`, `layout`. S: `default`, `title`, `breadcrumb`, `actions`.
-- `UIResizable` (1.15): Resizable split panels. Props: `panels*`, `orientation`, `step`, `storageKey`, `grip`, `disabled`. Models: `model:sizes`. S: `panel(panel, size)`, `<key>(panel, size)`. E: `change(sizes)`.
+- `UIResizable` (1.15): Resizable split panels. Props: `panels*`, `orientation`, `step`, `storageKey`, `grip`, `disabled`. Models: `model:sizes`. S: `panel(panel, size)`, `panel-<id>(panel, size)`. E: `change(sizes)`.
 - `UIScrollArea` (1.15): Scroll box with thin scrollbar. Props: `label`, `orientation`, `maxHeight`. S: `default`.
 - `UISection` (1.16): Full-bleed page band with vertical rhythm and a centered container. Props: `as`, `padding`, `width`, `gutter`, `variant`, `surface`, `divided`, `offsetHeader`. S: `default`.
 - `UISectionHeader` (1.16): Heading of a page block (`UIPageHeader` stays the single page heading). Props: `title*`, `eyebrow`, `description`, `headingId`, `headingLevel`, `size`, `layout`, `align`, `as`. S: `eyebrow`, `description`, `leading`, `meta`, `actions`.
@@ -86,7 +86,7 @@ Notation: `prop*` is a required prop, `model` and `model:x` are two-way models, 
 - `UIPageNavigation`: Previous / next links. Props: `previous`, `next`, `label`, `previousLabel`, `nextLabel`.
 - `UIPagination`: Pages or load-more. Props: `shown`, `total`, `countText`, `hasMore`, `busy`, `moreLink`, `loadMoreLabel`, `loadingLabel`, `pageCount`, `pageSize`, `siblings`, `edges`, `pageLink`, `disabled`, `label`. Models: `model:page`. S: `default`. E: `loadMore`, `change(page)`.
 - `UITableOfContents`: In-page contents. Props: `entries*`, `active`, `layout`, `label`.
-- `UITabs`: In-page tabs. Props: `items*`, `label`, `labelledBy`, `id`. Models: `model`. S: `panel(item)`, `tab(item)`, `<key>`. E: `change(value)`.
+- `UITabs`: In-page tabs. Props: `items*`, `label`, `labelledBy`, `id`. Models: `model`. S: `panel(item)`, `tab(item)`, `panel-<value>`. E: `change(value)`.
 
 ## Data display
 

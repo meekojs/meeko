@@ -51,7 +51,7 @@ export interface UIResizablePanel {
  */
 export interface ResizableSnippets {
 	/** El contenido del panel con ese `id`. */
-	[panel: `panel-${string}`]: [panel: UIResizablePanel, size: number]
+	[id: `panel-${string}`]: [panel: UIResizablePanel, size: number]
 	/** Contenido de los paneles sin su propio `panel-<id>`. */
 	panel?: [panel: UIResizablePanel, size: number]
 }

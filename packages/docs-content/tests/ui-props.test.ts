@@ -116,6 +116,8 @@ test('the reference lists the snippets and events of each component, also those 
 	assert.ok(names('UITooltip', 'snippets').includes('anchor(trigger)'), 'TooltipSnippets, a type of its types.ts')
 	assert.ok(names('UITable', 'snippets').includes('cell-<key>(row, value)'), 'one per key of the row, from a mapped type')
 	assert.deepEqual(names('UIThemeToggle', 'snippets'), ['<key>'], 'one per theme, from a type of the core')
+	assert.ok(names('UITabs', 'snippets').includes('panel-<value>'), 'one per tab, named after the key of its index')
+	assert.ok(names('UIResizable', 'snippets').includes('panel-<id>(panel, size)'), 'one per panel, named after the key of its index')
 	const reference = uiApiReference(tables, members, 'es')
 	assert.match(reference, /### Props de UIPage\n\n\| Prop \| Tipo \| Por defecto \| Descripción \|/)
 	assert.match(reference, /\| `layout` \| `docs \\\| dashboard \\\| landing` \| `docs` \|/, 'a pipe of a type is escaped in the table')

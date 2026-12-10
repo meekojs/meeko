@@ -172,12 +172,20 @@ function componentModels(ts: typeof TS, file: string): SourceRow[] {
 /** The `<script lang="ts">` of a component, which the program loads as `Index.meeko.ts` beside it. */
 const componentScript = (file: string): string => /<script\b[^>]*lang="ts"[^>]*>([\s\S]*?)<\/script>/.exec(readFileSync(file, 'utf8'))?.[1] ?? ''
 
+/** The name an index signature gives its members: `panel-<id>` for `[id: \`panel-${string}\`]`, `<key>` for any other key. */
+function indexName(ts: typeof TS, index: TS.IndexInfo): string {
+	if (!(index.keyType.flags & ts.TypeFlags.TemplateLiteral)) return '<key>'
+	const parameter = index.declaration?.parameters[0]?.name.getText() ?? 'key'
+	return (index.keyType as TS.TemplateLiteralType).texts.join(`<${parameter}>`)
+}
+
 /**
  * The members of the type that `defineSnippets<…>()` or `defineEmits<…>()` receive in the `<script>` of a
  * component, loaded in the program as `Index.meeko.ts` so that its imports resolve: written inline
  * (`{ close: []; change: [page: number] }`, also intersections and one per key, `cell-<key>`) or a type the
  * checker resolves (`TooltipSnippets`, `ThemeToggleSnippets` of the core). A string index, one per name, is
- * `<key>`.
+ * `<key>`; an index of a template literal is named after its key, with the name of the parameter in place of the
+ * placeholder: `[id: \`panel-${string}\`]` is `panel-<id>`.
  */
 function componentMembers(ts: typeof TS, checker: TS.TypeChecker, source: TS.SourceFile | undefined, macro: string): UIComponentMember[] {
 	let argument: TS.TypeNode | undefined
@@ -218,7 +226,7 @@ function componentMembers(ts: typeof TS, checker: TS.TypeChecker, source: TS.Sou
 	}
 	const type = checker.getTypeFromTypeNode(argument)
 	const members = checker.getPropertiesOfType(type).map((property) => ({ name: property.name, params: tupleParams(checker.getTypeOfSymbol(property)) }))
-	for (const index of checker.getIndexInfosOfType(type)) members.push({ name: '<key>', params: tupleParams(index.type) })
+	for (const index of checker.getIndexInfosOfType(type)) members.push({ name: indexName(ts, index), params: tupleParams(index.type) })
 	return members
 }
 
