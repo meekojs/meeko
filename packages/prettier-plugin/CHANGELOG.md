@@ -1,5 +1,9 @@
 # Cambios de Prettier para Meeko
 
+## 1.16.0 — 2026-12-10
+
+- Publicación coordinada con `@meekojs/meeko` 1.16.0, sin cambios funcionales en este paquete.
+
 ## 1.15.0 — 2026-12-04
 
 - Publicación coordinada con `@meekojs/meeko` 1.15.0, sin cambios funcionales en este paquete.

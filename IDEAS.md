@@ -2,6 +2,14 @@
 
 Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No es un plan con fechas: el plan está en [docs/roadmap.md](docs/roadmap.md). Cada entrada lleva la fecha en que se detectó, qué falta o qué mejorar, por qué y una prioridad sugerida (alta, media o baja). Al resolver una, bórrala.
 
+## 2026-12-09 — Fiabilidad de `ci:local`
+
+### Las pruebas de `scripts/` sólo corren en Windows en CI
+
+- **Qué:** `test:scripts` se ejecuta dentro de `verify`, que en `ci.yml` sólo usa `windows-latest`. El job `test-support` de Ubuntu ejecuta ya `scripts/ci-local.test.mjs`, por sus casos con un `pwsh` simulado, pero el resto de `scripts/*.test.*` no corre en Linux salvo en local.
+- **Por qué:** los scripts del repositorio se usan sobre todo en Linux y sus fallos propios de ese sistema (detección de herramientas, rutas, permisos) no los ve ningún gate. Falta medir cuánto añade `test:scripts` entero a ese job (70–86 s en Windows) antes de moverlo.
+- **Prioridad:** baja.
+
 ## 2026-12-10 — Despliegue continuo de una app en un servidor propio
 
 ### Plantilla de despliegue: `Dockerfile` y workflow de CI
@@ -79,12 +87,6 @@ Medido con el build Node de `tests/fixtures/fullstack-consumer`, un proceso, 64 
 ## 2026-12-07 — Revisión del skill para la 1.15
 
 Detectadas al contrastar la documentación con el código fuente.
-
-### Los formularios nativos aceptan un nivel menos que los tipos
-
-- **Qué:** `Paths` (`packages/meeko/src/app/composables/useForm.ts`) admite rutas de hasta cinco segmentos, pero `maxFormDepth` (`packages/meeko/src/server/forms/index.ts`) es `4`. Un campo como `sections.0.entries.2.name`, el que produce `row.array`, compila y funciona con JavaScript, y sin él el envío nativo responde `400 INVALID_FORM`.
-- **Por qué:** rompe la promesa de que un formulario tipado funciona sin JavaScript, y ni la documentación ni el CHANGELOG lo avisan. Falta decidir si se sube el límite del servidor, se baja el de los tipos o se añade un diagnóstico.
-- **Prioridad:** alta.
 
 ### Errata en el ejemplo de `form.redirect`
 
@@ -423,6 +425,32 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 
 - **Qué:** la página «Agente» puede lanzar una ejecución si el entorno del dashboard tiene `ANTHROPIC_API_KEY`; en producción no la tiene y sólo corre el cron.
 - **Por qué:** tras revisar borradores conviene poder relanzarlo sin entrar en Woodpecker.
+- **Prioridad:** baja.
+
+## 2026-12-08 — Preparación del release 1.16.0
+
+### Subir la versión que declara el skill sin pasar por el dashboard
+
+- **Qué:** una orden (`pnpm skill:bump <versión>` o un paso de `skill:build`) que actualice en la base la `mayor.menor` que declaran `SKILL.md` y las referencias, como una revisión más, y exporte después.
+- **Por qué:** al subir el núcleo, `skill:check` falla en los nueve archivos escritos a mano hasta que alguien cambia la versión a mano en la base de producción y exporta. Es un paso manual en cada minor y bloquea `verify` y los gates de publicación.
+- **Prioridad:** media.
+
+### Los changelogs y `AGENTS.md` enlazan archivos de `docs/` que ya no existen
+
+- **Qué:** los `CHANGELOG.md` de `@meekojs/meeko` y `@meekojs/ui` enlazan `../../docs/*.md` (`benchmarks.md`, `ui-api.md`, `stability.md`, `migration-1.8.md`…), y `AGENTS.md` y la cabecera de `IDEAS.md` remiten a `docs/roadmap.md`. Esos archivos se borraron al llevar la documentación a la base. Falta sustituirlos por las URL de `meekojs.com/docs` y decidir dónde vive el plan con fechas.
+- **Por qué:** el changelog se publica en npm con enlaces rotos, y las instrucciones de los agentes apuntan a un archivo inexistente.
+- **Prioridad:** baja.
+
+### Comprobar que una entrada nueva no cae en una sección ya publicada del changelog
+
+- **Qué:** una comprobación (en `verify` o en el job `test`) que falle si un commit añade líneas bajo una sección `## x.y.z — fecha` cuya etiqueta `vx.y.z` ya existe.
+- **Por qué:** nueve entradas de `@meekojs/ui` posteriores a `v1.15.0` se escribieron bajo `## 1.15.0` y hubo que moverlas a mano al preparar la 1.16.0; sin revisarlo, la versión nueva se habría publicado sin anunciar sus armazones de página.
+- **Prioridad:** media.
+
+### `ci:local` da un fallo falso en WSL por las capturas visuales
+
+- **Qué:** en `pnpm ci:local`, `packages/ui/tests/color-visual.e2e.mjs` compara con capturas tomadas en el runner de CI, así que en WSL difieren (un píxel de alto y hasta un 35 % de los píxeles) aunque el código sea el mismo que pasa en CI. Falta que las capturas visuales sólo se comparen en el entorno donde se generaron, o que `ci:local` las marque como omitidas.
+- **Por qué:** al verificar un release en local hay que investigar un fallo que no dice nada del código.
 - **Prioridad:** baja.
 
 ## 2026-12-07 — Analítica propia sin cookies en una app

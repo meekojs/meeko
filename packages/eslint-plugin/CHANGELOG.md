@@ -1,5 +1,9 @@
 # Cambios de ESLint para Meeko
 
+## 1.16.0 — 2026-12-10
+
+- Publicación coordinada con `@meekojs/meeko` 1.16.0, sin cambios funcionales en este paquete.
+
 ## 1.15.0 — 2026-12-04
 
 - **Regla nueva `meeko/ui-color-tokens`, optativa.** Avisa en recetas `.ts` y plantillas `.meeko` de los nombres de color retirados del sistema contextual de UI (con autofix cuando la correspondencia es única), de los pasos de paleta usados para pintar y de los colores literales. Admite `allow`, `allowPatterns` y `checks`. Véase [su documentación](docs/rules/ui-color-tokens.md).

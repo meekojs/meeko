@@ -51,6 +51,16 @@ test('the required CI test check waits for every parallel test job and for the p
 	assert.match(gate, /success \| skipped\) ;;/)
 })
 
+test('the Linux regressions of ci:local run on the Ubuntu runner of test-support, next to the real asset contracts', () => {
+	const workflow = read('.github/workflows/ci.yml')
+	const job = workflow.split('\n  test-support:\n')[1]?.split(/\n {2}[\w-]+:\n/)[0]
+	assert.ok(job, 'the workflow keeps the test-support job')
+	assert.match(job, /os: \[windows-latest, ubuntu-24\.04\]/)
+	assert.match(stepOf(job, 'Local CI contracts'), /if: runner\.os == 'Linux'\n {8}run: node --test scripts\/ci-local\.test\.mjs/)
+	assert.doesNotMatch(stepOf(job, 'Release asset contracts'), /\bif:/, 'the real contracts stay required on both runners')
+	assert.match(stepOf(job, 'Release asset contracts'), /pwsh -NoProfile -File scripts\/release-assets\.test\.ps1/)
+})
+
 test('the checks that main requires report on every pull request', () => {
 	const workflow = read('.github/workflows/ci.yml')
 	/** The text of a job, up to the next one. */

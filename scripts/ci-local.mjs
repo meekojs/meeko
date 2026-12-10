@@ -10,10 +10,10 @@
 // A step that needs a tool this machine lacks (pwsh, bun, deno, Redis) or another OS is skipped and listed at the end. Logs go to
 // .meeko/ci-local/. Windows and macOS runners remain CI's: timing and paths may still differ there.
 import { spawn, spawnSync } from 'node:child_process'
-import { createWriteStream, existsSync, readdirSync, readFileSync } from 'node:fs'
+import { accessSync, constants, createWriteStream, existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { mkdir, rm } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { join } from 'node:path'
+import { delimiter, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -22,6 +22,37 @@ const minutes = (value) => value * 60_000
 /** Whether `command` runs on this machine. */
 function available(command) {
 	return spawnSync(command, ['--version'], { shell: process.platform === 'win32', stdio: 'ignore' }).status === 0
+}
+
+/**
+ * Whether a folder of `searchPath` holds an executable file named `command`, or a link to one. For tools that cannot be
+ * asked for their version: `xvfb-run` has no `--version`, and running it any other way would start an X server.
+ */
+export function executableOnPath(command, searchPath = process.env.PATH ?? '') {
+	return searchPath
+		.split(delimiter)
+		.filter(Boolean)
+		.some((folder) => {
+			try {
+				const file = join(folder, command)
+				// A folder passes X_OK too: it means that it can be entered.
+				if (!statSync(file).isFile()) return false
+				accessSync(file, constants.X_OK)
+				return true
+			} catch {
+				return false
+			}
+		})
+}
+
+/**
+ * Why scripts/release-assets.test.ts skips itself with the environment `env`, or `false` when it runs. The same
+ * condition as the test: `pwsh` cannot be started at all, and never in CI. A PowerShell that starts and fails is a failure.
+ */
+export function releaseAssetsSkip(env = process.env) {
+	if (env.CI) return false
+	const { error } = spawnSync('pwsh', ['-NoProfile', '-Command', 'exit 0'], { env, stdio: 'ignore', timeout: 25_000, windowsHide: true })
+	return error?.code === 'ENOENT' && 'pwsh (PowerShell 7) no está instalado'
 }
 
 /** Chromium of the Playwright that a package uses, as CI passes it in MEEKO_CHROME_PATH. */
@@ -39,7 +70,7 @@ const requirements = {
 	pwsh: () => available('pwsh') || 'pwsh (PowerShell 7) no está instalado',
 	redis: () => Boolean(process.env.MEEKO_REDIS_URL) || 'MEEKO_REDIS_URL no está definido (p. ej. redis://127.0.0.1:6379)',
 	windows: () => process.platform === 'win32' || 'sólo funciona en Windows (Start-Process -WindowStyle)',
-	xvfb: () => process.platform !== 'linux' || available('xvfb-run') || 'xvfb-run no está instalado',
+	xvfb: () => process.platform !== 'linux' || executableOnPath('xvfb-run') || 'xvfb-run no está instalado',
 }
 
 const pnpm = (...args) => ['pnpm', ...args]
@@ -49,7 +80,8 @@ const ciArtifacts = join(root, 'packages/meeko/.meeko/ci-artifacts')
 
 /**
  * Jobs of ci.yml (their ids) and their steps, in the order of the workflow. `needs` names requirements; `timeout` is in
- * minutes; `once` marks a build that another job also needs and only runs once per invocation.
+ * minutes; `once` marks a build that another job also needs and only runs once per invocation; `partial` lists what a
+ * step skips by itself, each with the `skipped(env)` that gives the reason, so that the summary reports it as skipped too.
  */
 export const jobs = [
 	{
@@ -95,7 +127,14 @@ export const jobs = [
 	},
 	{
 		id: 'verify',
-		steps: [{ name: 'verify:prepared (los tres shards)', command: pnpm('run', 'verify:prepared'), timeout: 90 }],
+		steps: [
+			{
+				name: 'verify:prepared (los tres shards)',
+				command: pnpm('run', 'verify:prepared'),
+				partial: [{ name: 'contratos de los assets de release (scripts/release-assets.test.ts)', skipped: releaseAssetsSkip }],
+				timeout: 90,
+			},
+		],
 	},
 	{
 		id: 'ui-browser',
@@ -140,6 +179,11 @@ export const jobs = [
 		],
 	},
 ]
+
+/** The parts of `step` that skip themselves with the environment `env`, each with the reason. */
+export function skippedParts(step, env = process.env) {
+	return (step.partial ?? []).map((part) => ({ name: part.name, reason: part.skipped(env) })).filter((part) => part.reason)
+}
 
 /** Kills `child` and everything it started. */
 function killTree(child) {
@@ -243,6 +287,10 @@ async function main() {
 		if (step.once && status === 'passed') done.add(step.once)
 		results.push({ label, log, setup: job === 'setup', status, time: Date.now() - start })
 		console.log(`${status === 'passed' ? '✔' : '✖'} ${status === 'passed' ? '' : status + ' '}(${format(Date.now() - start)})`)
+		for (const part of skippedParts(step)) {
+			results.push({ label: `${label} › ${part.name}`, status: 'skipped', reason: part.reason })
+			console.log(`○ ${label} › ${part.name}: omitido (${part.reason})`)
+		}
 	}
 	const failed = results.filter((result) => result.status === 'failed' || result.status === 'timeout')
 	const skipped = results.filter((result) => result.status === 'skipped')

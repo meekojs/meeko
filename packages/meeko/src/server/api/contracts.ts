@@ -78,7 +78,7 @@ export interface ApiFormOptions<Result = unknown, S = unknown> {
 	 *
 	 * Una entrada puede ser una ruta con puntos (`"address.city"`, `"items"`): vuelve el valor de esa
 	 * ruta, en el mismo lugar de un objeto anidado, si sólo contiene texto, números y booleanos (en
-	 * objetos y arrays, hasta 5 niveles) y ningún segmento de la ruta ni clave interior parece una
+	 * objetos y arrays, hasta 8 niveles) y ningún segmento de la ruta ni clave interior parece una
 	 * credencial; si no, la entrada se omite. Un array vuelve entero (`"items"`); una ruta que pasa
 	 * por un índice (`"items.0.name"`) sólo rellena esa fila si `initial` ya la tiene. Si la cookie no
 	 * cabe (unos 4 KiB), se descartan las entradas desde la última y después los `issues`.

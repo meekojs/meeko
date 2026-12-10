@@ -91,21 +91,23 @@ test('a numeric segment is an index only without leading zeros, and the first se
 	assert.ok(!Array.isArray(form.fields.a))
 })
 
-test('four segments are the most', () => {
+test('seven segments are the most, the deepest name that a typed form gives a field', () => {
 	assert.deepEqual(
 		plain(
 			formObject(
 				[
-					['a.0.b.1', 'x'],
-					['a.0.b.0', 'y'],
+					['sections.0.entries.1.name', 'x'],
+					['sections.0.entries.0.name', 'y'],
+					['a.b.c.d.e', 'z'],
+					['org.site.building.floor.rooms.0.name', 'w'],
 				],
 				false,
 			).fields,
 		),
-		{ a: [{ b: ['y', 'x'] }] },
+		{ sections: [{ entries: [{ name: 'y' }, { name: 'x' }] }], a: { b: { c: { d: { e: 'z' } } } }, org: { site: { building: { floor: { rooms: [{ name: 'w' }] } } } } },
 	)
-	rejects([['a.b.c.d.e', 'x']])
-	rejects([['a.0.b.0.c', 'x']])
+	rejects([['a.b.c.d.e.f.g.h', 'x']])
+	rejects([['org.site.building.floor.rooms.0.tags.0', 'x']])
 })
 
 test('an index over maxIndex is rejected; the default is 1000 and a custom one is honored', () => {

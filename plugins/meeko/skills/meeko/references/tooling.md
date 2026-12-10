@@ -1,4 +1,4 @@
-# Meeko tooling reference (core 1.15.x)
+# Meeko tooling reference (core 1.16.x)
 
 CLI, diagnostics, Vite, ecosystem packages, testing and upgrade notes for projects that
 depend on `@meekojs/meeko`. Everything here is public API; run commands from **the
@@ -6,7 +6,7 @@ application root** (the folder with `meeko.config.ts` or, for engine-only projec
 `vite.config.ts`).
 
 Requirements: Node.js >= 24, TypeScript 7 (bundled for `meeko check`), Vite `^8.3.5`
-(optional peer). All official packages share the core version line (`1.15.x`) and require
+(optional peer). All official packages share the core version line (`1.16.x`) and require
 core `>=1.8 <2`. Meeko no longer depends on Tailwind or PostCSS tooling (since 1.12): the project installs its own CSS tools.
 
 ## 1. CLI (`meeko`)
