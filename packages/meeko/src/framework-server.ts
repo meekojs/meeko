@@ -27,7 +27,7 @@ export type { MeekoSession, SessionCapability, SessionCreateOptions, SessionData
 export { RedisSessionStore, SqlSessionStore } from './server/runtime/session-stores'
 export type { RedisSessionClient, RedisSessionStoreOptions, SqlRateLimitRow, SqlSessionDriver, SqlSessionRow, SqlSessionStoreOptions } from './server/runtime/session-stores'
 export { ApiError, SessionRevokedError } from './server/errors'
-export { errorResponse } from './server/contract-runtime'
+export { enforceRateLimit, errorResponse, RateLimitedError } from './server/contract-runtime'
 export { dispatchApiRoute, executeApiRoute } from './server/api/runtime'
 export { dispatchRpc, executeRpc } from './server/rpc/runtime'
 export { defineApiRoute } from './server/api/define-api-route'

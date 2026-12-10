@@ -4,7 +4,7 @@ import type { RequestContext } from '../runtime/request-context'
 import type { OptionalOutput, Schema } from '../schema'
 
 import { serializeJson } from '../../core/server'
-import { defaultMaxBodyBytes, enforceRateLimit, errorResponse, finish, guard, readBounded, readJson, validate } from '../contract-runtime'
+import { defaultMaxBodyBytes, enforceRouteRateLimit, errorResponse, finish, guard, readBounded, readJson, validate } from '../contract-runtime'
 import { ApiError, InvalidInputError, issuePath, maxPublicIssues, normalizeServerError, publicIssues, reportServerError, sentIssues } from '../errors'
 import { convertedPrefix, defaultMaxFormIndex, echoValues, formEncoding, formFlashCookie, formObject, formReturnPath, InvalidFormError, planFormConversion, sameOriginPath, seeOther } from '../forms/index'
 import { recordInvalidates } from '../invalidation'
@@ -206,7 +206,7 @@ async function dispatchApiForm<P extends Schema | undefined, Q extends Schema | 
 		if (!Number.isSafeInteger(maxIndex) || maxIndex <= 0) throw new ApiError('INVALID_FORM_OPTIONS', 500)
 		if (options.echo !== undefined && !(Array.isArray(options.echo) && options.echo.every((name) => typeof name === 'string'))) throw new ApiError('INVALID_FORM_OPTIONS', 500)
 		// A flood of submissions is limited before any body is read; the CSRF token is in the body.
-		if (definition.rateLimit) await enforceRateLimit(definition.rateLimit, context, sessions)
+		if (definition.rateLimit) await enforceRouteRateLimit(definition.rateLimit, context, sessions)
 		parsed = await readForm(request, encoding, maxBytes, options.files === true, maxIndex)
 		echo = parsed.fields
 		// Read after `return`, so the error goes back to the page of the form.

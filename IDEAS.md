@@ -555,12 +555,6 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 - **Por qué:** una ruta con clave de API tuvo que lanzar `ApiError` desde `authorize` para distinguir `401` de `403`, y guardar el cliente en un `WeakMap` por contexto para leerlo en el handler. `locals` llega tarde porque corre después de validar la entrada, así que una petición sin clave recibe antes un `400` con los errores del esquema.
 - **Prioridad:** media.
 
-### Límite de peticiones propio con `Retry-After`
-
-- **Qué:** exportar un `enforceRateLimit(context, key, { limit, window })` público que lance el mismo `429` que la opción `rateLimit`, con su cabecera `Retry-After`.
-- **Por qué:** una ruta necesita dos límites: por dirección, con la opción `rateLimit`, y por cliente, después de identificarlo. El segundo se hizo con `sessions.rateLimit()` y un `ApiError('RATE_LIMITED', 429)` a mano, sin `Retry-After`. `RateLimitedError` no se exporta.
-- **Prioridad:** baja.
-
 ### `UITable` que no ensancha su contenedor en móvil
 
 - **Qué:** que la raíz de `UITable` (o la de `UIPageHeader` y las secciones) no aporte su ancho mínimo al contenedor, por ejemplo con `min-width: 0` o `contain: inline-size` en su envoltorio con desplazamiento.

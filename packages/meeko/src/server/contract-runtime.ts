@@ -65,8 +65,27 @@ type Guarded<S> = {
 	authorize?: (context: RequestContext<S>) => boolean | Promise<boolean>
 }
 
-/** Too many requests: `429 RATE_LIMITED`, with the seconds to wait in `Retry-After`. */
-class RateLimitedError extends ApiError {
+/**
+ * Demasiadas peticiones: `429 RATE_LIMITED`. La respuesta de error lleva `Retry-After` con
+ * `retryAfter` segundos. La lanza {@link enforceRateLimit}, y también la opción `rateLimit`.
+ *
+ * @since 1.16.0
+ * @example
+ * ```ts
+ * import { enforceRateLimit, RateLimitedError } from "@meekojs/meeko/server";
+ *
+ * try {
+ *   await enforceRateLimit(context, `export:${userId}`, { limit: 3, window: "1h" });
+ * } catch (error) {
+ *   if (error instanceof RateLimitedError) console.warn(`reintentar en ${error.retryAfter} s`);
+ *   throw error;
+ * }
+ * ```
+ */
+export class RateLimitedError extends ApiError {
+	/**
+	 * @param retryAfter Segundos hasta que empieza la siguiente ventana; van en `Retry-After`.
+	 */
 	constructor(readonly retryAfter: number) {
 		super('RATE_LIMITED', 429)
 	}
@@ -80,7 +99,16 @@ export function setRateLimitRoute(context: RequestContext<unknown>, route: strin
 	routeIds.set(context, route)
 }
 
-export async function enforceRateLimit<S>(options: RateLimitOptions<S>, context: RequestContext<S>, sessions: SessionManager): Promise<void> {
+/** Counts one hit of `key` and throws {@link RateLimitedError} past the limit. */
+async function countAndEnforce(settings: { limit: number; windowMs: number }, key: string, sessions: SessionManager | undefined): Promise<void> {
+	// Stores without their own counter (and custom managers) count in this instance's memory.
+	const counter = typeof (sessions as Partial<SessionManager> | undefined)?.rateLimit === 'function' ? sessions!.rateLimit(key, settings.windowMs) : countRateLimit(undefined, key, settings.windowMs, false)
+	const hit = await counter
+	if (hit.count > settings.limit) throw new RateLimitedError(retryAfterSeconds(hit.resetInMs))
+}
+
+/** The `rateLimit` option of a route: counts the request under its route and subject. */
+export async function enforceRouteRateLimit<S>(options: RateLimitOptions<S>, context: RequestContext<S>, sessions: SessionManager): Promise<void> {
 	// A misdeclared limit is a server fault, reported before the request does anything.
 	const settings = rateLimitSettings(options as RateLimitOptions<never>)
 	if (!settings) throw new ApiError('INVALID_RATE_LIMIT', 500)
@@ -88,11 +116,41 @@ export async function enforceRateLimit<S>(options: RateLimitOptions<S>, context:
 	if (subject === undefined) throw new ApiError('INVALID_RATE_LIMIT', 500)
 	const request = context.request
 	const route = routeIds.get(context) ?? `${request.method} ${new URL(request.url).pathname}`
-	const key = await rateLimitKey(route, subject)
-	// Stores without their own counter (and custom managers) count in this instance's memory.
-	const counter = typeof (sessions as Partial<SessionManager>).rateLimit === 'function' ? sessions.rateLimit(key, settings.windowMs) : countRateLimit(undefined, key, settings.windowMs, false)
-	const hit = await counter
-	if (hit.count > settings.limit) throw new RateLimitedError(retryAfterSeconds(hit.resetInMs))
+	await countAndEnforce(settings, await rateLimitKey(route, subject), sessions)
+}
+
+/**
+ * Cuenta una petición en el límite de una clave propia y lanza {@link RateLimitedError} (`429
+ * RATE_LIMITED`, con `Retry-After`) cuando la clave ya usó su `limit` en la ventana. Sirve para un
+ * segundo límite en un handler, como el de un usuario ya identificado, además del de la opción
+ * `rateLimit` de la ruta. Usa el contador del store de sesiones de la aplicación (compartido entre
+ * instancias si el store lo implementa) y, sin él, la memoria de la instancia. La clave es propia
+ * de la aplicación: no se mezcla con los contadores de `rateLimit`.
+ *
+ * @param context Contexto de la petición.
+ * @param key Clave del contador, como `login:${email}`; no puede estar vacía.
+ * @param options `limit`, peticiones permitidas por ventana, y `window`, su duración.
+ * @throws {RateLimitedError} Si la clave superó el límite.
+ * @throws {ApiError} `INVALID_RATE_LIMIT` (500) si la clave está vacía o el límite no es válido.
+ * @since 1.16.0
+ * @example
+ * ```ts
+ * import { defineApiRoute, enforceRateLimit } from "@meekojs/meeko/server";
+ *
+ * export default defineApiRoute({
+ *   rateLimit: { limit: 20, window: "1m" },
+ *   handler: async ({ context, body }) => {
+ *     await enforceRateLimit(context, `login:${body.email}`, { limit: 5, window: "15m" });
+ *     return login(body);
+ *   },
+ * });
+ * ```
+ */
+export async function enforceRateLimit(context: RequestContext<never>, key: string, options: Pick<RateLimitOptions, 'limit' | 'window'>): Promise<void> {
+	const settings = rateLimitSettings(options)
+	if (!settings || typeof key !== 'string' || key.length === 0) throw new ApiError('INVALID_RATE_LIMIT', 500)
+	const manager = (sessionOf(context) as unknown as { readonly manager?: SessionManager } | undefined)?.manager
+	await countAndEnforce(settings, await rateLimitKey('custom', key), manager)
 }
 
 /** The request with the CSRF token of a native form's `_csrf` field in `x-meeko-csrf`, for the session check. */
@@ -121,7 +179,7 @@ export async function guard<S>(definition: Guarded<S>, context: RequestContext<S
 	sessions.assertMutationAllowed(withCsrfHeader(request, formCsrf), session, mutating)
 	// Before auth and authorize: a flood of anonymous requests is limited too. A native form counted
 	// it already, before reading its body.
-	if (definition.rateLimit && !rateLimited) await enforceRateLimit(definition.rateLimit, context, sessions)
+	if (definition.rateLimit && !rateLimited) await enforceRouteRateLimit(definition.rateLimit, context, sessions)
 	if (definition.auth === 'required' && !(await isAuthenticated(context, session, sessions))) throw new ApiError('UNAUTHENTICATED', 401)
 	if (definition.authorize && !(await definition.authorize(context))) throw new ApiError('FORBIDDEN', 403)
 }
