@@ -1,4 +1,5 @@
 import type { DataKey } from '../../framework'
+import type { RequestContext } from '../../server/runtime/request-context'
 import type { SitemapEntriesContext, SitemapEntry } from '../../shared/definitions/sitemap'
 import type { HeadInput } from '../../shared/head'
 import type { LayoutProps, PageLayoutOptions } from '../../shared/layout'
@@ -40,7 +41,8 @@ type Search<S> = S extends PageSchema ? Output<S> : Readonly<Record<string, stri
  *
  * @typeParam P Schema de `params`, o `undefined`.
  * @typeParam S Schema de `search`, o `undefined`.
- * @typeParam C Tipo del contexto de la petición.
+ * @typeParam C Tipo del contexto de la petición. Por defecto, `RequestContext`, con los servicios de
+ * `server/runtime.ts` tipados (`context?.services`).
  * @example
  * ```ts
  * import { definePage } from "@meekojs/meeko/framework";
@@ -53,7 +55,7 @@ type Search<S> = S extends PageSchema ? Output<S> : Readonly<Record<string, stri
  * export const route = definePage({ load });
  * ```
  */
-export interface PageLoadContext<P extends PageSchema | undefined, S extends PageSchema | undefined, C = unknown> {
+export interface PageLoadContext<P extends PageSchema | undefined, S extends PageSchema | undefined, C = RequestContext> {
 	/** Parámetros de la ruta. */
 	readonly params: Params<P>
 	/** Parámetros de búsqueda. */
@@ -199,7 +201,8 @@ export const ERROR_PAGE_TITLE = 'Error'
  *
  * @typeParam P Schema de `params`, o `undefined`.
  * @typeParam S Schema de `search`, o `undefined`.
- * @typeParam C Tipo del contexto de la petición.
+ * @typeParam C Tipo del contexto de la petición. Por defecto, `RequestContext`, con los servicios de
+ * `server/runtime.ts` tipados (`context?.services`).
  * @since 1.7.0
  * @example
  * ```ts
@@ -209,7 +212,7 @@ export const ERROR_PAGE_TITLE = 'Error'
  * ```
  * @see https://meekojs.com/docs/framework#caché-de-páginas-ssr
  */
-export interface PageCacheContext<P extends PageSchema | undefined, S extends PageSchema | undefined, C = unknown> {
+export interface PageCacheContext<P extends PageSchema | undefined, S extends PageSchema | undefined, C = RequestContext> {
 	/** URL de la petición. */
 	readonly url: URL
 	/** Parámetros de la ruta, validados. */
@@ -250,7 +253,8 @@ export interface PageMemoryCache {
  *
  * @typeParam P Schema de `params`, o `undefined`.
  * @typeParam S Schema de `search`, o `undefined`.
- * @typeParam C Tipo del contexto de la petición.
+ * @typeParam C Tipo del contexto de la petición. Por defecto, `RequestContext`, con los servicios de
+ * `server/runtime.ts` tipados (`context?.services`).
  * @since 1.7.0
  * @example
  * ```ts
@@ -263,7 +267,7 @@ export interface PageMemoryCache {
  * ```
  * @see https://meekojs.com/docs/framework#caché-de-páginas-ssr
  */
-export interface PageCache<P extends PageSchema | undefined = undefined, S extends PageSchema | undefined = undefined, C = unknown> {
+export interface PageCache<P extends PageSchema | undefined = undefined, S extends PageSchema | undefined = undefined, C = RequestContext> {
 	/**
 	 * Versión del contenido de la página, que se calcula antes del loader y del render y debe ser
 	 * barata (una fecha de modificación, un contador). Meeko la combina con el tema, el build y el
@@ -332,7 +336,8 @@ export function resolvePageCache(value: unknown, label: string): ResolvedPageCac
  * @typeParam P Schema de `params`, o `undefined`.
  * @typeParam S Schema de `search`, o `undefined`.
  * @typeParam D Datos que devuelve `load`.
- * @typeParam C Tipo del contexto de la petición.
+ * @typeParam C Tipo del contexto de la petición. Por defecto, `RequestContext`, con los servicios de
+ * `server/runtime.ts` tipados (`context?.services`).
  * @example
  * ```ts
  * import * as v from "valibot";
@@ -347,7 +352,7 @@ export function resolvePageCache(value: unknown, label: string): ResolvedPageCac
  * ```
  * @see https://meekojs.com/docs/framework#opciones-de-ruta-con-definepage
  */
-export interface PageDefinition<P extends PageSchema | undefined, S extends PageSchema | undefined, D, C = unknown> {
+export interface PageDefinition<P extends PageSchema | undefined, S extends PageSchema | undefined, D, C = RequestContext> {
 	/**
 	 * Schema de los parámetros de la ruta (los segmentos `[id]` del archivo), que se validan antes de
 	 * `load` y del código de nivel superior; una entrada inválida responde `400`. Sin schema, `params`
@@ -575,7 +580,7 @@ type ExactProps<Written, Declared> = { readonly [K in keyof Written]: K extends 
  * export const route = define({ head: ({ data }) => ({ title: data.title }) });
  * ```
  */
-export type PageBodyDefinePage<D> = <const P extends PageSchema | undefined = undefined, const S extends PageSchema | undefined = undefined, C = unknown, const T extends WrittenOptions = NonNullable<unknown>>(definition: T & AnyPageDefinition<P, S, D, C> & ExactLayoutProps<T>) => DefinedPage<P, S, D, C, T>
+export type PageBodyDefinePage<D> = <const P extends PageSchema | undefined = undefined, const S extends PageSchema | undefined = undefined, C = RequestContext, const T extends WrittenOptions = NonNullable<unknown>>(definition: T & AnyPageDefinition<P, S, D, C> & ExactLayoutProps<T>) => DefinedPage<P, S, D, C, T>
 
 declare const typeArgumentsNotWritten: unique symbol
 /**
@@ -621,7 +626,8 @@ type DefinedMode<P extends PageSchema | undefined, S extends PageSchema | undefi
  * @typeParam P Schema de `params`, inferido de la opción.
  * @typeParam S Schema de `search`, inferido de la opción.
  * @typeParam D Datos que devuelve `load`.
- * @typeParam C Tipo del contexto de la petición en el loader de servidor.
+ * @typeParam C Tipo del contexto de la petición en el loader de servidor. Por defecto, `RequestContext`,
+ * con los servicios de `server/runtime.ts` tipados (`context?.services`).
  * @typeParam T Tipo de las opciones recibidas, que decide el modo y si hay `load`.
  * @param definition Opciones de ruta de la página.
  * @returns La misma definición, con el tipo de su modo de render.
@@ -648,7 +654,7 @@ type DefinedMode<P extends PageSchema | undefined, S extends PageSchema | undefi
  * ```
  * @see https://meekojs.com/docs/framework#opciones-de-ruta-con-definepage
  */
-export function definePage<const P extends PageSchema | undefined = undefined, const S extends PageSchema | undefined = undefined, D = unknown, C = unknown, const T extends WrittenOptions | TypeArgumentsNotWritten = TypeArgumentsNotWritten>(definition: T & AnyPageDefinition<P, S, D, C> & ExactLayoutProps<T>): DefinedPage<P, S, D, C, T>
+export function definePage<const P extends PageSchema | undefined = undefined, const S extends PageSchema | undefined = undefined, D = unknown, C = RequestContext, const T extends WrittenOptions | TypeArgumentsNotWritten = TypeArgumentsNotWritten>(definition: T & AnyPageDefinition<P, S, D, C> & ExactLayoutProps<T>): DefinedPage<P, S, D, C, T>
 /**
  * `definePage<P, S, D>(…)` con argumentos de tipo explícitos y `render: "client"` con `load`: los datos
  * son obligatorios para la página.
@@ -665,19 +671,19 @@ export function definePage<const P extends PageSchema | undefined = undefined, c
  * datos son obligatorios para la página.
  * @see {@link PageDefinition}
  */
-export function definePage<const P extends PageSchema | undefined = undefined, const S extends PageSchema | undefined = undefined, D = TypeArgumentsNotWritten, C = unknown>(definition: NoInfer<WhenWritten<D, PageDefinition<P, S, D, C> & { readonly load: NonNullable<PageDefinition<P, S, D, C>['load']> }>>): PageDefinition<P, S, D, C> & { readonly load: NonNullable<PageDefinition<P, S, D, C>['load']> }
+export function definePage<const P extends PageSchema | undefined = undefined, const S extends PageSchema | undefined = undefined, D = TypeArgumentsNotWritten, C = RequestContext>(definition: NoInfer<WhenWritten<D, PageDefinition<P, S, D, C> & { readonly load: NonNullable<PageDefinition<P, S, D, C>['load']> }>>): PageDefinition<P, S, D, C> & { readonly load: NonNullable<PageDefinition<P, S, D, C>['load']> }
 /**
  * `definePage<P, S, D, C>(…)` con argumentos de tipo explícitos y render en el servidor sin `load`.
  * @see {@link PageDefinition}
  */
-export function definePage<const P extends PageSchema | undefined = undefined, const S extends PageSchema | undefined = undefined, D = TypeArgumentsNotWritten, C = unknown>(definition: NoInfer<WhenWritten<D, PageDefinition<P, S, D, C>>>): PageDefinition<P, S, D, C>
+export function definePage<const P extends PageSchema | undefined = undefined, const S extends PageSchema | undefined = undefined, D = TypeArgumentsNotWritten, C = RequestContext>(definition: NoInfer<WhenWritten<D, PageDefinition<P, S, D, C>>>): PageDefinition<P, S, D, C>
 // The first signature again, last: it resolves the calls without written type arguments, and when
 // no signature accepts a call TypeScript reports the error of the last one, that of these options.
 /**
  * Declara las opciones de ruta de una página; véase la primera firma.
  * @see {@link PageDefinition}
  */
-export function definePage<const P extends PageSchema | undefined = undefined, const S extends PageSchema | undefined = undefined, D = unknown, C = unknown, const T extends WrittenOptions = NonNullable<unknown>>(definition: T & AnyPageDefinition<P, S, D, C> & ExactLayoutProps<T>): DefinedPage<P, S, D, C, T>
+export function definePage<const P extends PageSchema | undefined = undefined, const S extends PageSchema | undefined = undefined, D = unknown, C = RequestContext, const T extends WrittenOptions = NonNullable<unknown>>(definition: T & AnyPageDefinition<P, S, D, C> & ExactLayoutProps<T>): DefinedPage<P, S, D, C, T>
 export function definePage(definition: unknown): unknown {
 	if (typeof definition === 'object' && definition !== null && 'render' in definition && definition.render === 'client' && 'prerenderEntries' in definition && definition.prerenderEntries !== undefined) {
 		throw new TypeError('render: "client" cannot be prerendered; remove prerenderEntries or use render: "prerender"')

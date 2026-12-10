@@ -273,12 +273,6 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Por qué:** las pruebas de recetas comprueban los nombres de clase y pasan; el fallo sólo se ve en el navegador. Compartir el aspecto de un estado entre componentes con selectores distintos (`has-checked`, `[&[aria-current]]`) invita a escribirlo así.
 - **Prioridad:** media.
 
-### `definePage({ load })` tipa `context` como `unknown`
-
-- **Qué:** dentro de `load`, `context` no tiene tipo, así que para leer `services` hay que usar `getRequestContext()` de `@meekojs/meeko/server`.
-- **Por qué:** obliga a un rodeo no documentado para lo más común que hace un loader.
-- **Prioridad:** media.
-
 ### Stores de auth sobre SQL plano
 
 - **Qué:** stores de sesiones, límites de intentos y tokens de un solo uso sobre un cliente SQL mínimo (`query(text, params)`), con su migración de ejemplo, para apps con PostgreSQL y sin Redis ni Prisma. Hay una implementación probada en una app (unas 200 líneas) lista para generalizar.
