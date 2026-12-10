@@ -1,6 +1,6 @@
 # Meeko server: config, API, RPC, middleware, auth, WebSocket, deploy
 
-Applies to `@meekojs/meeko` 1.16.x. The server half of a Meeko app uses file conventions. Contracts (schemas) are public and live in `shared/`. Handlers are private and live in `server/`. Meeko generates typed `api.*`, `rpc.*` and `socket.*` clients from them.
+Applies to `@meekojs/meeko` 1.17.x. The server half of a Meeko app uses file conventions. Contracts (schemas) are public and live in `shared/`. Handlers are private and live in `server/`. Meeko generates typed `api.*`, `rpc.*` and `socket.*` clients from them.
 
 ## Project layout (server side)
 
