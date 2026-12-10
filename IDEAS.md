@@ -296,12 +296,6 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 - **Por qué:** el trabajo de escribirlo se repite en la siguiente ejecución y nadie puede revisarlo en el dashboard.
 - **Prioridad:** media.
 
-### `translation_diff` no encuentra el original de una traducción adoptada
-
-- **Qué:** una traducción que llegó de Git no tiene la revisión del original del que salió, así que el agente compara los textos enteros. Las guías grandes en inglés (`framework-api`, `ui-api`, `framework-configuration`) siguen desactualizadas.
-- **Por qué:** comparar dos guías largas completas consume casi todo el tope de una ejecución.
-- **Prioridad:** media.
-
 ### Los E2E del dashboard y del sitio se adaptaron sin ejecutarlos
 
 - **Qué:** las suites `*.e2e.mjs` de `apps/dashboard` y `apps/meeko` se actualizaron para el nuevo origen de la documentación y para la página «Agente», pero no se han ejecutado desde entonces.

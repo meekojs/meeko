@@ -12,6 +12,7 @@
 		"docs:import": "node scripts/import-docs.mjs",
 		"docs:seed-skill": "node scripts/seed-skill.mjs",
 		"docs:sync": "node scripts/sync-docs.mjs",
+		"docs:translation-origins": "node scripts/translation-origins.mjs",
 		"lint": "eslint .",
 		"preview": "pnpm run build && meeko preview .",
 		"skill:export": "node scripts/export-skill.mjs",
