@@ -784,3 +784,45 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 - **Qué:** poder declarar grupos con nombre (`defineInvalidation('stock', ['inventory.supplies', 'inventory.report', …])`) y usarlos en `invalidates`, con comprobación de que cada clave corresponde a una lectura existente.
 - **Por qué:** varias escrituras (producir, revertir, compras, conteos) invalidan el mismo conjunto de lecturas; hoy se comparte con una constante a mano y una clave mal escrita falla en silencio.
 - **Prioridad:** baja.
+
+### Opción «crear» en `UICombobox`
+
+- **Fecha:** 2026-12-10
+- **Qué:** un modo `creatable` en `UICombobox` que, cuando lo escrito no coincide con ninguna opción, ofrezca «Crear «texto»» y emita `create(text)` (o guarde el texto en el campo), compatible con `useForm`.
+- **Por qué:** elegir una persona de una lista o añadir una nueva en el mismo campo es un patrón habitual; hoy hay que meter una opción centinela («+ Persona nueva») en un `UISelect` y mostrar aparte un campo de texto.
+- **Prioridad:** media.
+
+### `MeekoUser` aumentado no llega a los `.ts` de `app/`
+
+- **Fecha:** 2026-12-10
+- **Qué:** la aumentación de `MeekoUser` en `server/types/*.d.ts` se ve en los `.meeko`, pero en un composable de `app/composables/*.ts` `useAuth().user.value` queda como `unknown` (o `{}`) para `meeko check`. Incluir esas declaraciones en el programa de tipos de la app, o generar el tipo de `MeekoUser` en `.meeko/types`.
+- **Por qué:** obliga a estrechar a mano (`typeof user === 'object' && 'brand' in user`) un dato que el servidor ya tipa.
+- **Prioridad:** media.
+
+### Orden de clases de Tailwind inestable en el plugin de Prettier
+
+- **Fecha:** 2026-12-10
+- **Qué:** en un `bind:class` con `text-sm` y `font-[inherit]`, `prettier --check` del plugin de Meeko 1.16 dio por buenos órdenes distintos según la ejecución (antes y después de `meeko build`). Hacer que el orden no dependa de estado generado o de caché.
+- **Por qué:** el linter falla o pasa sin cambios en el archivo, y en CI puede romper un despliegue sin motivo.
+- **Prioridad:** media.
+
+### Clases de color de estado inexistentes (`text-ui-danger`, `bg-ui-success-3`) fallan en silencio
+
+- **Fecha:** 2026-12-10
+- **Qué:** amplía «La escala `--ui-accent-1…12` no existe como colores de Tailwind»: tampoco existen `ui-danger`, `ui-success-N` ni `ui-warning-N`; lo correcto es `tone-success bg-tone-3 text-tone-11`. Un diagnóstico de `meeko check`/ESLint para clases `ui-<color>` que no generan CSS, o alias `ui-danger`/`ui-success` como colores semánticos.
+- **Por qué:** en una app había textos de error con `text-ui-danger` que se veían en negro en varias pantallas sin que nada avisara.
+- **Prioridad:** media.
+
+### Aviso cuando un `ApiError` 5xx lleva `issues`
+
+- **Fecha:** 2026-12-10
+- **Qué:** el servidor descarta `issues` y `details` de las respuestas 5xx (bien), pero sin avisar. Un aviso en desarrollo (o en `meeko check` si es estático) cuando se crea un `ApiError` con estado ≥ 500 e `issues`, y documentarlo junto a `ApiError`.
+- **Por qué:** se escribe un mensaje en español para el usuario en un 502/503 y el cliente acaba mostrando el genérico; solo se descubre probándolo en el navegador.
+- **Prioridad:** media.
+
+### `imageShrinkToJpeg` en `@meekojs/utils` (cliente)
+
+- **Fecha:** 2026-12-10
+- **Qué:** utilidad de navegador para reducir una foto antes de subirla: `imageShrinkToJpeg(file: File, maxSide: number, maxChars: number): Promise<{ data: string; mediaType: 'image/jpeg' }>` (canvas, bajando la calidad hasta que el base64 cabe). Uso: `const image = await imageShrinkToJpeg(file, 1600, 950_000); await api.x.post({ body: { image } })`.
+- **Por qué:** el límite de 1 MiB del cuerpo JSON obliga a reducir las fotos del móvil antes de enviarlas a una API (recibos, avatares, adjuntos para un modelo); hoy cada proyecto lo escribe a mano.
+- **Prioridad:** baja.
