@@ -86,11 +86,12 @@ const generatedIncludes: Record<(typeof projectNames)[number], string[]> = {
 }
 
 /**
- * What the `tests` project changes: they run in Node (no `vite/client`), and `node --test` strips
- * the types of `.ts` files without rewriting their imports, so a specifier such as
- * `#server/core/total.ts` carries its extension.
+ * What the `tests` project changes: `node --test` strips the types of `.ts` files without
+ * rewriting their imports, so a specifier such as `#server/core/total.ts` carries its extension. It
+ * keeps `vite/client`: the auto-import declarations pull in the app's modules, and those import
+ * `?raw` and `import.meta.glob`.
  */
-const testsCompilerOptions = { types: ['node'], allowImportingTsExtensions: true } as const
+const testsCompilerOptions = { allowImportingTsExtensions: true } as const
 
 /**
  * The declarations of the `tests` project. The tests run in Node and import the server and shared
@@ -98,7 +99,7 @@ const testsCompilerOptions = { types: ['node'], allowImportingTsExtensions: true
  * would check the whole app a second time. `routes.d.ts` always exists: a `tests/` folder still
  * empty is not a TS18003 "no inputs".
  */
-const testsGeneratedIncludes = ['types/modules/**/*.d.ts', 'types/autoimports/server.d.ts', 'types/routes.d.ts', 'types/i18n.d.ts']
+const testsGeneratedIncludes = ['types/modules/**/*.d.ts', 'types/autoimports/server.d.ts', 'types/routes.d.ts', 'types/i18n.d.ts', 'types/services.d.ts']
 
 export async function writeIfChanged(file: string, source: string): Promise<void> {
 	try {
