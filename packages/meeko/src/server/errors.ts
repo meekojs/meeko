@@ -80,6 +80,37 @@ export class ApiError extends Error {
 }
 
 /**
+ * Clase base para los errores de la lógica de negocio que el cliente debe ver: como {@link ApiError},
+ * pero su `message` es público. Se envía como un issue del campo indicado (o del formulario
+ * completo, sin campo), así que `useForm` lo muestra junto al campo y la lógica puede lanzarlo sin
+ * `try/catch` en cada handler. Como `ApiError`, el mensaje sólo viaja con un estado `4xx`.
+ *
+ * @since 1.16.0
+ * @example
+ * ```ts
+ * import { DomainError } from "@meekojs/meeko/server";
+ *
+ * export class EmailTakenError extends DomainError {
+ *   constructor() {
+ *     super("EMAIL_TAKEN", 409, "Ese correo ya tiene una cuenta.", "email");
+ *   }
+ * }
+ * ```
+ */
+export class DomainError extends ApiError {
+	/**
+	 * @param code Código público, como `EMAIL_TAKEN`.
+	 * @param status Estado HTTP entre 400 y 599.
+	 * @param message Mensaje público para el usuario; no incluya datos privados.
+	 * @param field Campo al que pertenece (`"email"`, `"items.0.name"`); sin él, el formulario completo.
+	 */
+	constructor(code: string, status: number, message: string, field?: string) {
+		super(code, status, { message, issues: [{ path: field ?? '', message }] })
+		this.name = new.target.name
+	}
+}
+
+/**
  * Un mensaje público de un campo, como los `issues` de un `400` de validación: `path` son las claves
  * unidas con `.` (`"email"`, `"items.0.name"`), o `""` para el formulario completo.
  *

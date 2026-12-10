@@ -637,13 +637,6 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 - **Por qué:** cada `update`/`remove` que antes tenía `params` + `body` repite la misma unión de schemas, y el error actual no dice qué schema falla.
 - **Prioridad:** media.
 
-### Clase base para errores de dominio
-
-- **Fecha:** 2026-12-10
-- **Qué:** exportar una `DomainError extends ApiError` con `(code, status, message, field?)` que rellene `issues` con el mensaje en el campo indicado, para que la lógica de negocio lance errores visibles para el cliente sin `try/catch` en cada handler.
-- **Por qué:** `ApiError` no envía `message` al cliente salvo como issue; una app tuvo que escribir su propia base y migrar ocho clases de error a ella.
-- **Prioridad:** media.
-
 ### Grupos de claves de invalidación compartidos
 
 - **Fecha:** 2026-12-10
