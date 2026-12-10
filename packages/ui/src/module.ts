@@ -104,6 +104,20 @@ export default defineMeekoModule<UIOptions>({
 					},
 				},
 			})
+		// Each recipe compiles its Tailwind Merge when it is imported, before any plugin of the app is installed, so the
+		// sizes of the project reach it in the module of the package that holds them, rewritten wherever the app loads
+		// it: on the server and on the client, from the build or, in the repository, from the source.
+		const textSizes = [...new Set(options.merge?.textSizes)]
+		if (textSizes.length) {
+			const mergeOptions = new Set([new URL('app/utils/merge-options.ts', source), new URL('app/utils/merge-options.js', import.meta.url)].map((file) => fileURLToPath(file).replaceAll('\\', '/')))
+			meeko.addVitePlugin({
+				name: 'meeko-ui:merge',
+				enforce: 'pre',
+				load(id: string) {
+					if (mergeOptions.has(id.replace(/[?#].*$/, ''))) return { code: `export const projectTextSizes = ${JSON.stringify(textSizes)}\n`, map: null }
+				},
+			})
+		}
 		// Only the validated plain values reach the client, where every page reads them.
 		const defaults = options.defaults && normalizeDefaults(options.defaults)
 		if (defaults && Object.keys(defaults).length) meeko.addPlugin({ src: plugin('config'), options: defaults })

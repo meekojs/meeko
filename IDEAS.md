@@ -209,12 +209,6 @@ Detectadas al contrastar la documentación con el código fuente.
 
 ## 2026-12-07 — Migración de un sitio a los componentes de UI 1.16
 
-### El Tailwind Merge de UI toma por colores los tamaños de texto del proyecto
-
-- **Qué:** una utilidad de tamaño definida por el proyecto (por ejemplo `text-body` o `text-lead` en su `@theme`) pasada en `class` o `ui` de un componente `UI*` se fusiona como si fuera un color y elimina el color de la receta (`text-ui-muted`). Hoy hay que escribir `text-(length:--mi-token)`. Falta una opción en `ui` de `meeko.config.ts` para registrar los tamaños propios en el Tailwind Merge de UI.
-- **Por qué:** el fallo es silencioso: el texto pierde el color y nada avisa, ni `meeko check` ni el lint.
-- **Prioridad:** alta.
-
 ### El menú de pantallas estrechas de `UIHeader` no atrapa el foco ni tiene botón de cerrar
 
 - **Qué:** el menú es un desplegable bajo la barra: no es modal, no retiene el foco, no tiene título ni botón de cerrar. Falta una opción para abrirlo como panel (`UIDrawer`), como hace `UISidebar`.

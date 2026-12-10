@@ -1,13 +1,15 @@
 import { createTV, createTwMerge, type TWMergeConfig } from 'tailwind-variants/config'
 
+import { projectTextSizes } from './merge-options'
+
 export type { VariantProps as ThemeVariants } from 'tailwind-variants/config'
 
 /**
  * Enseña a Tailwind Merge las utilidades propias de `theme.css` que no sigue por defecto:
- * `text-control-<tamaño>` es tamaño de fuente (no color), `font-control` y `font-regular` son pesos (no
- * familias), `tracking-snug` y `tracking-display` son interletrado, y `max-w-4k`, `card-narrow` y
- * `stat-narrow` son contenedores. Los colores (`bg-<color>-<paso>`, `text-<color>-contrast`,
- * `bg-gray-a<n>`, `bg-tone-9`, `text-ui-foreground`…) ya se reconocen como color.
+ * `text-control-<tamaño>` y los tamaños del proyecto de `ui.merge.textSizes` (`text-body`) son tamaños de fuente
+ * (no colores), `font-control` y `font-regular` son pesos (no familias), `tracking-snug` y `tracking-display` son
+ * interletrado, y `max-w-4k`, `card-narrow` y `stat-narrow` son contenedores. Los colores (`bg-<color>-<paso>`,
+ * `text-<color>-contrast`, `bg-gray-a<n>`, `bg-tone-9`, `text-ui-foreground`…) ya se reconocen como color.
  *
  * Las clases de `styles/tones.css` y `styles/surfaces.css` forman grupos propios: un tono (`tone-primary`,
  * `tone-auto`, `tone-crimson`…) sustituye a otro, una familia de superficie (`ui-surface-solid`, `-soft`,
@@ -23,7 +25,7 @@ export type { VariantProps as ThemeVariants } from 'tailwind-variants/config'
 export const themeMergeConfig = {
 	extend: {
 		theme: {
-			text: ['control-xs', 'control-sm', 'control-md', 'control-lg', 'control-xl'],
+			text: ['control-xs', 'control-sm', 'control-md', 'control-lg', 'control-xl', ...projectTextSizes],
 			'font-weight': ['regular', 'control'],
 			tracking: ['snug', 'display'],
 			container: ['4k', 'card-narrow', 'stat-narrow'],

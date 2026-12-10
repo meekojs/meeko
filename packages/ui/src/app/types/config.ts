@@ -646,6 +646,28 @@ export interface UITokens {
 	readonly accentText?: string
 }
 
+/**
+ * Lo que el Tailwind Merge de UI debe saber de las utilidades del proyecto para fusionar bien las clases de un
+ * componente (`class`, `ui`, `ui.defaults`) con las de su receta.
+ *
+ * @since 1.16.0
+ */
+export interface UIMergeOptions {
+	/**
+	 * Nombres de los tamaños de texto propios del proyecto, sin `text-`: `['body', 'lead']` para `--text-body` y
+	 * `--text-lead` en su `@theme`. Sin registrarlo, Tailwind Merge toma `text-body` por un color y lo fusiona con el
+	 * de la receta (`text-ui-muted`), que desaparece sin aviso. Los tamaños de Tailwind (`text-sm`, `text-2xl`…) y los
+	 * papeles de `UIText` ya se reconocen.
+	 *
+	 * @since 1.16.0
+	 * @example
+	 * ```ts
+	 * export default defineMeekoConfig({ modules: ['@meekojs/ui'], ui: { merge: { textSizes: ['body', 'lead'] } } })
+	 * ```
+	 */
+	readonly textSizes?: readonly string[]
+}
+
 /** Configuración del módulo UI en `meeko.config.ts`. */
 export interface UIOptions {
 	readonly tokens?: UITokens
@@ -663,4 +685,10 @@ export interface UIOptions {
 	readonly locale?: string
 	/** Textos por idioma: sobrescriben los del paquete (`es`, `en`) o añaden otros idiomas. */
 	readonly messages?: Readonly<Record<string, UIMessageOverrides>>
+	/**
+	 * Utilidades del proyecto que el Tailwind Merge de los componentes debe reconocer, como sus tamaños de texto.
+	 *
+	 * @since 1.16.0
+	 */
+	readonly merge?: UIMergeOptions
 }

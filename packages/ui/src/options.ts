@@ -1,4 +1,4 @@
-import type { UIDefaults, UIOptions, UITokens } from './app/types/config'
+import type { UIDefaults, UIMergeOptions, UIOptions, UITokens } from './app/types/config'
 import type { UIMessageOverrides, UIMessages, UIMessagesConfig } from './app/types/messages'
 
 import { builtinMessages, canonicalLocale } from './app/utils/messages'
@@ -85,10 +85,27 @@ function validateMessages(messages: unknown): void {
 	}
 }
 
+/** The name of a size of the theme as its class writes it after `text-`: `body`, `2xs`, `display-lg`. */
+const sizeName = /^[a-z0-9][a-z0-9._-]*$/i
+
+function validateMerge(merge: unknown): void {
+	object(merge, 'merge')
+	for (const key of Object.keys(merge)) if (key !== 'textSizes') throw new TypeError(`ui: unknown option merge.${key}; merge accepts textSizes`)
+	const { textSizes } = merge
+	if (textSizes === undefined) return
+	if (!Array.isArray(textSizes)) throw new TypeError('ui: merge.textSizes must be an array of size names such as "body"')
+	for (const [index, size] of textSizes.entries()) {
+		const name = `merge.textSizes[${index}] ${JSON.stringify(size)}`
+		// The usual slip, and a silent one: `text-body` would register `text-text-body`.
+		if (typeof size === 'string' && size.startsWith('text-')) throw new TypeError(`ui: ${name} names the class; write the size alone, ${JSON.stringify(size.slice(5))}`)
+		if (typeof size !== 'string' || !sizeName.test(size)) throw new TypeError(`ui: invalid ${name}; use the name of the size, such as "body"`)
+	}
+}
+
 /** Valida opciones antes de escribir CSS o serializar defaults al cliente. */
 export function validateOptions(options: UIOptions): void {
 	object(options, 'options')
-	for (const key of Object.keys(options)) if (!['tokens', 'defaults', 'locale', 'messages', 'base'].includes(key)) throw new TypeError(`ui: unknown option ${key}`)
+	for (const key of Object.keys(options)) if (!['tokens', 'defaults', 'locale', 'messages', 'base', 'merge'].includes(key)) throw new TypeError(`ui: unknown option ${key}`)
 	if (options.base !== undefined && typeof options.base !== 'boolean') throw new TypeError('ui: base must be a boolean')
 	if (options.locale !== undefined && (typeof options.locale !== 'string' || !validLocale(options.locale))) throw new TypeError('ui: locale must be a language tag such as "en" or "pt-BR"')
 	if (options.messages !== undefined) validateMessages(options.messages)
@@ -107,6 +124,7 @@ export function validateOptions(options: UIOptions): void {
 		}
 	}
 	if (options.defaults !== undefined) validateDefaults(options.defaults)
+	if (options.merge !== undefined) validateMerge(options.merge)
 }
 
 /**
@@ -130,4 +148,4 @@ export function tokenStyles(tokens: UITokens | undefined): string {
 	return entries.length ? `\n:root, :root[data-theme], [data-theme] {\n${entries.flatMap(([key, value]) => tokenNames[key].map((name) => `  ${name}: ${value};`)).join('\n')}\n}\n` : ''
 }
 
-export type { UIDefaults, UIMessageOverrides, UIMessages, UIOptions, UITokens }
+export type { UIDefaults, UIMergeOptions, UIMessageOverrides, UIMessages, UIOptions, UITokens }
