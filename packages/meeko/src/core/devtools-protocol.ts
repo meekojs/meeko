@@ -1,9 +1,8 @@
 /**
  * Contrato serializable entre el runtime de desarrollo y los paneles de Meeko DevTools.
  *
- * Este archivo sólo contiene tipos. La extensión de Chrome consume una copia generada
- * en `packages/devtools/types/protocol.d.ts` del repositorio; `pnpm run devtools:types` la regenera
- * y `pnpm run devtools:check` falla si queda desactualizada.
+ * Este archivo sólo contiene tipos. Se publica como `@meekojs/meeko/devtools`, que importa la
+ * extensión de navegador (repositorio `meekojs/devtools`).
  */
 
 /**

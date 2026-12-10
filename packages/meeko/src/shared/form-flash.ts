@@ -45,8 +45,11 @@ export function actionPathname(action: string): string {
 	return end === -1 ? action : action.slice(0, end)
 }
 
-/** Levels of a value of the flash at most: `a.b.c.d` is 4, and the element of its list is the fifth. */
-export const maxFlashDepth = 5
+/**
+ * Levels of a value of the flash at most: the seven segments of the deepest name of a form (`maxFormDepth` of the
+ * server), and the element of its list is the eighth.
+ */
+export const maxFlashDepth = 8
 
 const reservedKeys = new Set(['__proto__', 'constructor', 'prototype'])
 

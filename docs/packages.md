@@ -1,14 +1,14 @@
 # Paquetes del workspace
 
-`@meekojs/meeko` conserva compilador, señales, SSR, hidratación, framework, routing y adaptadores. Las funciones opcionales y herramientas tienen paquetes propios, con una dependencia hacia el núcleo:
+`@meekojs/meeko` conserva compilador, señales, SSR, hidratación, framework, routing y adaptadores. Las funciones opcionales tienen paquetes propios, con una dependencia hacia el núcleo:
 
 - `packages/ui`: `@meekojs/ui`, controles visuales y módulo de estilos.
 - `packages/i18n`: `@meekojs/i18n`, catálogos, runtime y módulo de traducción.
 - `packages/icon`: `@meekojs/icon`, iconos de Iconify y SVG propios con `<UIIcon>`, resueltos al compilar y tipados. Las colecciones (`@iconify-json/<colección>`) son dependencias del proyecto que lo usa.
-- `packages/eslint-plugin`: `@meekojs/eslint-plugin`, parser y reglas de componentes.
-- `packages/prettier-plugin`: `@meekojs/prettier-plugin`, formato de componentes.
 
-Desde la raíz, `pnpm build` construye los paquetes en orden de dependencias y `pnpm check` comprueba sus tipos. Los cinco paquetes se publican en npm junto con el núcleo y comparten su número de versión desde `1.8.0`, la primera publicada; la actual es `1.9.0`. Todos declaran `@meekojs/meeko` `>=1.8 <2` en `peerDependencies`.
+Las herramientas viven en repositorios propios, fuera de este workspace, y consumen el núcleo por sus subrutas públicas (`@meekojs/meeko/eslint`, `/prettier`, `/vscode` y `/devtools`): `meekojs/eslint-plugin` (`@meekojs/eslint-plugin`), `meekojs/prettier-plugin` (`@meekojs/prettier-plugin`), `meekojs/vscode` (la extensión de VS Code) y `meekojs/devtools` (la extensión de Chrome). Este workspace usa las versiones publicadas de los plugins para su lint y su formato.
+
+Desde la raíz, `pnpm build` construye los paquetes en orden de dependencias y `pnpm check` comprueba sus tipos. Los tres paquetes se publican en npm junto con el núcleo y comparten su número de versión desde `1.8.0`, la primera publicada. Todos declaran `@meekojs/meeko` `>=1.8 <2` en `peerDependencies`.
 
 ## Compatibilidad de Meeko 1.x
 
@@ -24,7 +24,7 @@ Un módulo puede llamar `meeko.addTypeTemplate('messages.d.ts', contents)`. Meek
 
 Si el `setup` lee otros archivos para generar esa declaración (los catálogos de `@meekojs/i18n`, por ejemplo), desde 1.15 los declara con `meeko.addWatchFile(file)`: una ruta, una URL `file:` o una lista, relativa a `rootDir`, de archivos o carpetas. Cuando uno cambia, se crea o se borra con `meeko dev` en marcha, dev vuelve a ejecutar los módulos, reescribe `.meeko/types/modules` (el editor ve las claves nuevas sin reiniciar dev) y reconstruye la aplicación antes de recargar la página; los cambios seguidos se agrupan en una sola pasada. Si el `setup` falla, por ejemplo con un JSON a medio escribir, dev informa del error, sigue con la aplicación anterior y lo reintenta en el siguiente guardado. No acepta globs ni una carpeta que contenga el proyecto, para no recorrer `node_modules` ni el disco. Los plugins de Vite del módulo siguen siendo los del arranque, así que deben leer el archivo en `load` y no en `setup`. `meeko check` y `meeko build` ignoran la lista: ya ejecutan los módulos con los archivos del momento.
 
-El servidor de lenguaje y la extensión continúan con su organización actual. Su separación se deja para una entrega posterior, después de estabilizar estas APIs compartidas.
+El servidor de lenguaje es el bin `meeko-language-server` del núcleo; la extensión de VS Code, en su propio repositorio, lo lanza y refleja su comportamiento con la subruta `@meekojs/meeko/vscode`.
 
 ## Configuración ESLint del consumidor
 

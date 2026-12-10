@@ -19,12 +19,10 @@ pnpm run e2e
 node packages/meeko/node_modules/playwright-core/cli.js install chromium firefox webkit
 pnpm run pilot:e2e
 pnpm run package:smoke
-pnpm -F meeko-language run package:vsix
-pnpm -F meeko-language run test:host:isolated
 npm pack ./packages/meeko --dry-run --json
 ```
 
-Las órdenes `pnpm run …` de la raíz reenvían al paquete `packages/meeko` (`pnpm -F @meekojs/meeko run …`); `verify` además comprueba la extensión de Chrome (`pnpm -F meeko-devtools-extension run check`). `package:smoke`, `package:workspace-smoke` y `test:host:isolated` son scripts de Node y no necesitan `pwsh` (los `.ps1` homónimos son envoltorios por compatibilidad). En Linux, `test:host:isolated` y `test:host:untrusted` necesitan `xvfb-run -a`; con `MEEKO_HOST_VSCODE=<ruta a code>` reutilizan un VS Code ya descargado y, si no hay ninguno, descargan el estable.
+Las órdenes `pnpm run …` de la raíz reenvían al paquete `packages/meeko` (`pnpm -F @meekojs/meeko run …`); `package:smoke` y `package:workspace-smoke` son scripts de Node y no necesitan `pwsh` (los `.ps1` homónimos son envoltorios por compatibilidad). Las extensiones de VS Code y de Chrome y los plugins de ESLint y Prettier se verifican y publican desde sus repositorios (`meekojs/vscode`, `meekojs/devtools`, `meekojs/eslint-plugin` y `meekojs/prettier-plugin`).
 
 `verify` también ejecuta `pnpm skill:check`: falla si el skill para agentes de `plugins/meeko` no está al día con la versión que se publica (su `version` en `.claude-plugin/plugin.json`, la versión que declaran `SKILL.md` y las referencias, el catálogo generado de `@meekojs/ui` y los códigos `MEEK`). Al subir la versión del núcleo, sube también la del plugin, revisa las referencias con el CHANGELOG de la versión y ejecuta `pnpm skill:catalog`.
 
@@ -42,9 +40,9 @@ Con `DATABASE_URL` al alcance (en local, la de desarrollo), `pnpm skill:build` h
 
 ## Publicar los paquetes de Meeko
 
-La versión `1.14.0` ya se publicó (etiqueta `v1.14.0`); la siguiente, `1.15.0`, está en preparación. Los seis paquetes públicos son `@meekojs/meeko`, `@meekojs/i18n`, `@meekojs/icon`, `@meekojs/ui`, `@meekojs/eslint-plugin` y `@meekojs/prettier-plugin`, en ese orden. `meeko-docs`, `meeko-docs-content`, `meeko-language` y `meeko-devtools-extension` son privados y no se publican en npm. Las extensiones mantienen su propia versión.
+La versión `1.16.0` ya se publicó (etiqueta `v1.16.0`); la siguiente, `1.17.0`, está en preparación. Los cuatro paquetes públicos son `@meekojs/meeko`, `@meekojs/i18n`, `@meekojs/icon` y `@meekojs/ui`, en ese orden. `meeko-docs` y `meeko-docs-content` son privados y no se publican en npm. Los plugins de ESLint y Prettier (`@meekojs/eslint-plugin` y `@meekojs/prettier-plugin`) y las extensiones tienen su propio ciclo de versiones y salen de sus repositorios.
 
-Desde `1.8.0` se mantienen alineados los seis paquetes públicos. `1.11.0` añadió API nueva compatible en `@meekojs/ui` (`UIDateRange`, `pressed` en `UIButton` y el `id` de la etiqueta de `UIField`), así que fue un minor según la política de estabilidad. `1.12.0` también fue un minor, pero con cambios incompatibles aprobados como [excepciones](stability.md#excepciones-aprobadas): se retiran `@meekojs/meeko/postcss`, la dependencia par `tailwindcss` y `meekoSortClasses: "tailwind"`, y `@meekojs/ui` cambia el aspecto de sus componentes. Su guía es [Actualizar de 1.11 a 1.12](migration-1.12.md). `1.13.0` fue un minor con API nueva compatible (`immutable` en `addPublicFile`, la precarga por ruta y el prefetch de enlaces del router); en `@meekojs/ui` cambia la URL del archivo de la fuente Inter, que ahora lleva un hash, como explica su [CHANGELOG](../packages/ui/CHANGELOG.md). `1.14.0` fue otro minor con API nueva compatible (`server.publicCache`, `data-meeko-prefetch="data"` y la directiva `load:lazy`) y un formato más corto de los comentarios de hidratación, que no forma parte del contrato. `1.15.0` es un minor con API nueva compatible (la subruta `@meekojs/meeko/auth`, `useAuth`, `useField` y `useFieldArray` con rutas anidadas, `meeko.addWatchFile` en los módulos, treinta componentes nuevos en `@meekojs/ui` y la regla optativa `meeko/ui-color-tokens`) y dos cambios aprobados como [excepciones](stability.md#excepciones-aprobadas): la plantilla condensa sus espacios en blanco y los layers aportan su middleware. Se publica por la vía de «Publicación confiable posterior» después de integrar el commit en `main` y crear la etiqueta correspondiente.
+Desde `1.8.0` se mantienen alineados los paquetes públicos del workspace (seis mientras los plugins de ESLint y Prettier vivieron en él; ahora cuatro). `1.11.0` añadió API nueva compatible en `@meekojs/ui` (`UIDateRange`, `pressed` en `UIButton` y el `id` de la etiqueta de `UIField`), así que fue un minor según la política de estabilidad. `1.12.0` también fue un minor, pero con cambios incompatibles aprobados como [excepciones](stability.md#excepciones-aprobadas): se retiran `@meekojs/meeko/postcss`, la dependencia par `tailwindcss` y `meekoSortClasses: "tailwind"`, y `@meekojs/ui` cambia el aspecto de sus componentes. Su guía es [Actualizar de 1.11 a 1.12](migration-1.12.md). `1.13.0` fue un minor con API nueva compatible (`immutable` en `addPublicFile`, la precarga por ruta y el prefetch de enlaces del router); en `@meekojs/ui` cambia la URL del archivo de la fuente Inter, que ahora lleva un hash, como explica su [CHANGELOG](../packages/ui/CHANGELOG.md). `1.14.0` fue otro minor con API nueva compatible (`server.publicCache`, `data-meeko-prefetch="data"` y la directiva `load:lazy`) y un formato más corto de los comentarios de hidratación, que no forma parte del contrato. `1.15.0` es un minor con API nueva compatible (la subruta `@meekojs/meeko/auth`, `useAuth`, `useField` y `useFieldArray` con rutas anidadas, `meeko.addWatchFile` en los módulos, treinta componentes nuevos en `@meekojs/ui` y la regla optativa `meeko/ui-color-tokens`) y dos cambios aprobados como [excepciones](stability.md#excepciones-aprobadas): la plantilla condensa sus espacios en blanco y los layers aportan su middleware. Se publica por la vía de «Publicación confiable posterior» después de integrar el commit en `main` y crear la etiqueta correspondiente.
 
 Antes de publicar, termina e integra el programa de diseño y resuelve la pregunta abierta sobre el hash scrypt de `docs/reference/commands/meeko-auth-hash.md`. Repite todos los gates sobre el commit final: `pnpm build`, `pnpm check`, `pnpm test:packages`, `pnpm -F @meekojs/ui test`, `pnpm -F @meekojs/i18n test`, `pnpm package:smoke`, `pnpm package:workspace-smoke` y las verificaciones anteriores. `pnpm package:workspace-smoke --offline` (también se admite `-Offline`) permite ensayar sin red si el store contiene las dependencias. Revisa los tarballs reales, incluyendo declaraciones `.d.meeko.ts`, Inter y su OFL, y ausencia de datos de prueba o rutas locales.
 
@@ -52,7 +50,7 @@ Antes de publicar, termina e integra el programa de diseño y resuelve la pregun
 
 ### Primera publicación de los paquetes nuevos (procedimiento histórico de 1.8.0)
 
-Un paquete debe existir en npm para configurar su publicador confiable, así que `@meekojs/i18n`, `@meekojs/icon`, `@meekojs/ui`, `@meekojs/eslint-plugin` y `@meekojs/prettier-plugin` se publican una vez desde la sesión interactiva del mantenedor. **`@meekojs/meeko` no pasa por aquí:** sus versiones llevan procedencia firmada y publicar una a mano la perdería. `publish-first.ps1` deja al workflow cualquier paquete que ya exista en npm, aunque sólo tenga versiones bajo `next`: lo que cuenta es su documento raíz, no una etiqueta. No guardes tokens ni OTP en archivos o argumentos. Usa Node 24+ y npm **11.5.1 o superior** (el workflow fija 11.19.0).
+Las cifras de este procedimiento son las de `1.8.0` (seis paquetes); hoy son cuatro y los plugins de ESLint y Prettier se publican desde sus repositorios. Un paquete debe existir en npm para configurar su publicador confiable, así que `@meekojs/i18n`, `@meekojs/icon`, `@meekojs/ui`, `@meekojs/eslint-plugin` y `@meekojs/prettier-plugin` se publican una vez desde la sesión interactiva del mantenedor. **`@meekojs/meeko` no pasa por aquí:** sus versiones llevan procedencia firmada y publicar una a mano la perdería. `publish-first.ps1` deja al workflow cualquier paquete que ya exista en npm, aunque sólo tenga versiones bajo `next`: lo que cuenta es su documento raíz, no una etiqueta. No guardes tokens ni OTP en archivos o argumentos. Usa Node 24+ y npm **11.5.1 o superior** (el workflow fija 11.19.0).
 
 1. Autoriza el contenido y las versiones; comprueba la propiedad o el permiso de publicación del scope `@meekojs` y ejecuta `npm login` tú mismo.
 2. Integra el commit de release en `main` con `test` y `redis-integration` en verde sobre ese SHA, según su ruleset, y actualiza tu checkout con `git fetch origin`.
@@ -66,29 +64,27 @@ Un paquete debe existir en npm para configurar su publicador confiable, así que
 
 ### Qué verifica CI en cada commit
 
-`ci.yml` es la única verificación de cada commit de una PR: `publish.yml` ya no se dispara en ellas. En `push` a `main` ejecuta todos los jobs, sin filtros, como red de seguridad ante cualquier hueco de los filtros de las PR. En una PR, el job `changes` calcula con la API de GitHub qué archivos cambia la PR entera (no sólo su último commit) y cada job caro corre sólo si cambió algo que prueba: tipos y lint (`checks`), las pruebas pesadas y de navegador del núcleo (`core-tests`), `verify`, los E2E de UI (`ui-browser`), la conformidad de Bun, Deno y workerd, la extensión de VS Code, los presupuestos de rendimiento y el ensayo de publicación (`package-gates`). Ante la duda, el job corre. Una PR que sólo toca prosa (`docs/**`, `*.md`) ejecuta únicamente las pruebas que leen esos archivos, dentro de `core-tests`.
+`ci.yml` es la única verificación de cada commit de una PR: `publish.yml` ya no se dispara en ellas. En `push` a `main` ejecuta todos los jobs, sin filtros, como red de seguridad ante cualquier hueco de los filtros de las PR. En una PR, el job `changes` calcula con la API de GitHub qué archivos cambia la PR entera (no sólo su último commit) y cada job caro corre sólo si cambió algo que prueba: tipos y lint (`checks`), las pruebas pesadas y de navegador del núcleo (`core-tests`), `verify`, los E2E de UI (`ui-browser`), la conformidad de Bun, Deno y workerd, los presupuestos de rendimiento y el ensayo de publicación (`package-gates`). Ante la duda, el job corre. Una PR que sólo toca prosa (`docs/**`, `*.md`) ejecuta únicamente las pruebas que leen esos archivos, dentro de `core-tests`.
 
 Los filtros viven dentro del workflow y no en `on.pull_request.paths`: un check obligatorio de un workflow que no arranca por sus rutas no se informa y deja la PR esperando para siempre. Los checks obligatorios de `main` son `test` y `redis-integration`: arrancan siempre e informan verde cuando sus jobs se omiten (`skipped` cuenta como éxito; `failure` y `cancelled`, no). `test` falla además si `changes` no termina en `success`, para que un filtro roto nunca deje pasar una PR en silencio. `pnpm ci:local` ejecuta esos jobs en local (`--only`, `--skip`, `--no-build` y `--list` lo acotan) y `pnpm test:changed` elige las pruebas de lo que has editado. Véase [Tiempos de CI y publicación](ci-performance.md).
 
 ### Ensayo antes de etiquetar
 
-`publish.yml` también se ejecuta sin etiqueta: a mano (`workflow_dispatch`, «Run workflow» en Actions o `gh workflow run publish.yml --ref <rama>`). Ya no se ejecuta en las PR, donde repetía los jobs de `ci.yml`: una PR que toca la cadena de publicación (el empaquetado de los VSIX y del ZIP, o cualquier archivo global como `scripts/**`) pasa el job `package-gates` («Ensayo de publicación») de `ci.yml`, que comprueba versiones, formato, los seis tarballs, `npm publish --dry-run`, los VSIX y el ZIP. Sin etiqueta, `publish.yml` pasa los mismos gates, empaqueta los seis tarballs, ejecuta `npm publish --dry-run` desde el job `publish-dry-run` (sin environment `npm` ni token OIDC, así que no puede publicar) y genera los VSIX y el ZIP, pero no crea la release. Lanza el ensayo sobre el commit que vas a etiquetar: así un fallo de la cadena aparece antes de crear la etiqueta. En local, `pnpm ci:local --only package-gates` ejecuta esos gates (`format:check` y el empaquetado de los seis tarballs).
+`publish.yml` también se ejecuta sin etiqueta: a mano (`workflow_dispatch`, «Run workflow» en Actions o `gh workflow run publish.yml --ref <rama>`). Ya no se ejecuta en las PR, donde repetía los jobs de `ci.yml`: una PR que toca la cadena de publicación (cualquier archivo global como `scripts/**` o `.github/**`) pasa el job `package-gates` («Ensayo de publicación») de `ci.yml`, que comprueba versiones, formato, los cuatro tarballs y `npm publish --dry-run`. Sin etiqueta, `publish.yml` pasa los mismos gates, empaqueta los cuatro tarballs y ejecuta `npm publish --dry-run` desde el job `publish-dry-run` (sin environment `npm` ni token OIDC, así que no puede publicar), pero no crea la release. Lanza el ensayo sobre el commit que vas a etiquetar: así un fallo de la cadena aparece antes de crear la etiqueta. En local, `pnpm ci:local --only package-gates` ejecuta esos gates (`format:check` y el empaquetado de los cuatro tarballs).
 
 ### Publicación confiable posterior
 
-Actualiza juntos los seis manifiestos, changelogs y rangos de compatibilidad. La etiqueta debe apuntar a un commit de `main`. El job `package-gates` lo comprueba, compara `v<versión>` con **cada** manifiesto, ejecuta los gates, instala los tarballs en un consumidor externo y guarda los seis tarballs que publicará, tras comprobar su nombre, su versión y que `pnpm pack` resolvió `workspace:*`. Una versión con sufijo usa `next`; una estable usa `latest`.
+Actualiza juntos los cuatro manifiestos, changelogs y rangos de compatibilidad. La etiqueta debe apuntar a un commit de `main`. El job `package-gates` lo comprueba, compara `v<versión>` con **cada** manifiesto, ejecuta los gates, instala los tarballs en un consumidor externo y guarda los cuatro tarballs que publicará, tras comprobar su nombre, su versión y que `pnpm pack` resolvió `workspace:*`. Una versión con sufijo usa `next`; una estable usa `latest`.
 
-El job `publish` es el único con `id-token: write` y con el environment `npm`, así que su aprobación llega con los gates en verde. Sólo recibe esos tarballs: no instala dependencias ni ejecuta código del proyecto. `scripts/publish-packages.ps1 -Trusted` consulta las seis versiones antes de publicar la primera; sólo un HTTP 404 significa que falta una, y no empieza si algún paquete aún no existe en npm. Si una versión ya existe, la omite para permitir reanudar. Una versión publicada es inmutable: una corrección exige otra versión. Si hay un fallo parcial, conserva la etiqueta, revisa el estado real y reejecuta el workflow tras corregir la causa. No se publica nada por un push a `main` o una PR.
+El job `publish` es el único con `id-token: write` y con el environment `npm`, así que su aprobación llega con los gates en verde. Sólo recibe esos tarballs: no instala dependencias ni ejecuta código del proyecto. `scripts/publish-packages.ps1 -Trusted` consulta las cuatro versiones antes de publicar la primera; sólo un HTTP 404 significa que falta una, y no empieza si algún paquete aún no existe en npm. Si una versión ya existe, la omite para permitir reanudar. Una versión publicada es inmutable: una corrección exige otra versión. Si hay un fallo parcial, conserva la etiqueta, revisa el estado real y reejecuta el workflow tras corregir la causa. No se publica nada por un push a `main` o una PR.
 
 ## Etiquetas y destinos
 
-| Etiqueta              | Workflow               | Comprueba                         | Publica                                                                                      |
-| --------------------- | ---------------------- | --------------------------------- | -------------------------------------------------------------------------------------------- |
-| `v<versión>`          | `publish.yml`          | Los seis manifiestos públicos     | npm (los seis paquetes públicos) y la release de GitHub con los seis VSIX y el ZIP de Chrome |
-| `vscode-v<versión>`   | `publish-vscode.yml`   | `packages/vscode/package.json`    | Visual Studio Marketplace y Open VSX                                                         |
-| `devtools-v<versión>` | `publish-devtools.yml` | `packages/devtools/manifest.json` | Chrome Web Store                                                                             |
+| Etiqueta     | Workflow      | Comprueba                       | Publica                                          |
+| ------------ | ------------- | ------------------------------- | ------------------------------------------------ |
+| `v<versión>` | `publish.yml` | Los cuatro manifiestos públicos | npm (los cuatro paquetes) y la release de GitHub |
 
-`publish.yml` sólo se dispara con etiquetas que empiezan por `v` y un dígito (`v[0-9]*`): con `v*` también lo disparaba `vscode-v<versión>`. Cada workflow falla antes de publicar si la etiqueta no coincide exactamente con la versión de su archivo. Las extensiones conservan así un número de versión independiente del paquete npm: una corrección de la extensión no obliga a publicar Meeko, y una versión de Meeko no sube las extensiones a las tiendas.
+`publish.yml` sólo se dispara con etiquetas que empiezan por `v` y un dígito (`v[0-9]*`) y falla antes de publicar si la etiqueta no coincide exactamente con la versión de cada manifiesto. Las extensiones de VS Code y de Chrome DevTools y los plugins de ESLint y Prettier publican desde sus repositorios, con sus propias etiquetas y workflows, y su número de versión es independiente del de Meeko.
 
 ### Paquete npm y prereleases
 
@@ -96,75 +92,11 @@ El job `publish` es el único con `id-token: write` y con el environment `npm`, 
 
 ### Release de GitHub
 
-Cuando npm termina, el job `github-release` de `publish.yml` empaqueta en Windows los VSIX de `win32`, `linux` y `darwin` en x64 y arm64 y el ZIP de Chrome DevTools (con la carpeta `meeko-devtools/`), calcula `SHA256SUMS.txt` y los adjunta a la release de la etiqueta. Si la versión es prerelease, la release se crea como prerelease; si no, se marca como la más reciente. Si la release ya existía, por ejemplo creada a mano o por un intento anterior, sólo se reemplazan los adjuntos. Es el único job con `contents: write`; `id-token: write` queda limitado al job que ejecuta `npm publish`.
+Cuando npm termina, el job `github-release` de `publish.yml` crea la release de la etiqueta con una nota que enlaza el paquete publicado y su CHANGELOG; no lleva adjuntos. Si la versión es prerelease, la release se crea como prerelease; si no, se marca como la más reciente. Si la release ya existía, por ejemplo creada a mano o por un intento anterior, no se toca. Es el único job con `contents: write`; `id-token: write` queda limitado al job que ejecuta `npm publish`.
 
-Los VSIX y el ZIP adjuntos corresponden a la versión propia de cada extensión en ese commit. Su presencia en la release no implica que esa versión esté en Marketplace, Open VSX o Chrome Web Store.
+## Extensiones y plugins de herramientas
 
-## Publicación en las tiendas de extensiones
-
-Los workflows de tiendas están configurados pero inactivos: cada paso de publicación comprueba si existe su secreto y, si falta, se omite con un aviso en el resumen de la ejecución en lugar de fallar. Las pruebas previas se ejecutan siempre.
-
-Los secretos se guardan en **Settings → Secrets and variables → Actions → Repository secrets** del repositorio `meekojs/meeko`, con los nombres exactos de las tablas siguientes. No se guardan en el repositorio, en `.env` versionados ni en la documentación.
-
-### VS Code: Marketplace y Open VSX
-
-`publish-vscode.yml` comprueba que `vscode-v<versión>` coincide con `packages/vscode/package.json` y que la versión es `major.minor.patch`; ninguna de las dos tiendas acepta sufijos de prerelease en la versión de la extensión. Después ejecuta en Windows, Ubuntu y macOS las pruebas unitarias de la extensión, el VSIX de la plataforma y la prueba en un host aislado de VS Code. Sólo si todo pasa, empaqueta los seis VSIX y los publica con `@vscode/vsce@4.0.0` y `ovsx@1.3.0`, ambas versiones fijadas. Para Marketplace, `vsce publish --azure-credential` toma el acceso de la sesión que abre `azure/login` con Entra ID; con el PAT transitorio y en Open VSX, cada herramienta lee su token de la variable de entorno. Ningún token aparece en la línea de órdenes. `--skip-duplicate` permite repetir la ejecución si una tienda falló después de que la otra publicara.
-
-| Secreto           | Uso                                                                                                                  |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `AZURE_CLIENT_ID` | ID de aplicación (cliente) del registro de Microsoft Entra ID que publica en Marketplace. No es una contraseña.      |
-| `AZURE_TENANT_ID` | ID del directorio (tenant) de ese registro. No es una contraseña.                                                    |
-| `VSCE_PAT`        | Respaldo opcional para Marketplace si faltan los dos ID de Entra. El secreto anterior se eliminó y su PAT se revocó. |
-| `OVSX_PAT`        | Token de Open VSX limitado a publicar `meekojs.meeko-language`.                                                      |
-
-Visual Studio Marketplace se publica con **Microsoft Entra ID** y OIDC: GitHub emite en cada ejecución un token de corta duración para el environment `vscode-marketplace`, Entra lo cambia por un acceso a Azure DevOps y no se guarda ningún token. Los PAT globales de Azure DevOps (los de **All accessible organizations**, el único ámbito que admite Marketplace) [se retiran el 1 de diciembre de 2026](https://code.visualstudio.com/api/working-with-extensions/publishing-extension). El workflow conserva la ruta de respaldo con `VSCE_PAT` si faltan los dos ID de Entra, pero ese secreto ya no está configurado.
-
-Alta en Visual Studio Marketplace:
-
-1. En la [página de gestión del Marketplace](https://marketplace.visualstudio.com/manage), con la cuenta Microsoft del mantenedor, crea el publisher con ID `meekojs`, el mismo valor de `publisher` en `packages/vscode/package.json` (ya existe).
-2. En el [portal de Azure](https://portal.azure.com/), **Microsoft Entra ID → App registrations → New registration**: nombre `meeko-marketplace-publisher`, cuentas de este directorio únicamente, sin URI de redirección. No hace falta una suscripción de Azure. Anota **Application (client) ID** y **Directory (tenant) ID**.
-3. En el registro, **Certificates & secrets → Federated credentials → Add credential**, escenario **GitHub Actions deploying Azure resources**: organización `meekojs` (ID `346854110`), repositorio `meeko` (ID `1430909739`), tipo de entidad **Environment**, environment `vscode-marketplace`. Comprueba que el sujeto sea `repo:meekojs@346854110/meeko@1430909739:environment:vscode-marketplace` y la audiencia `api://AzureADTokenExchange`. GitHub emite el sujeto con ID inmutables en este repositorio; el formato que sólo usa nombres no coincide. No crees un client secret.
-4. En GitHub, guarda los dos ID como secretos `AZURE_CLIENT_ID` y `AZURE_TENANT_ID` (Settings → Secrets and variables → Actions).
-5. Ejecuta a mano el workflow **Identidad de Marketplace** (`marketplace-identity.yml`). Su resumen muestra el ID de perfil de Azure DevOps de la identidad.
-6. En la página del publisher `meekojs`, **Members → Add**, pega ese ID y asígnale el rol **Contributor**.
-7. Vuelve a ejecutar **Identidad de Marketplace**: debe indicar que la identidad ya puede publicar. Entonces borra el secreto `VSCE_PAT` y revoca el PAT en Azure DevOps.
-
-Alta en Open VSX:
-
-1. Inicia sesión en [open-vsx.org](https://open-vsx.org/) con la cuenta de GitHub del proyecto y acepta el acuerdo de publicación de Eclipse Foundation desde el perfil.
-2. En **Settings → Access Tokens**, genera un token.
-3. Crea el namespace `meekojs` una vez desde la cuenta de Open VSX (ya existe). Para que la extensión aparezca como verificada, solicita la propiedad del namespace siguiendo las instrucciones de Open VSX.
-4. Limita el token al namespace `meekojs`, a la extensión `meeko-language` y a **Publishing only**. Guárdalo como `OVSX_PAT`.
-
-### Chrome Web Store
-
-`publish-devtools.yml` comprueba que `devtools-v<versión>` coincide con `packages/devtools/manifest.json`. En Windows ejecuta `pnpm run devtools:check` y la prueba de la extensión instalada en Chrome for Testing. Después empaqueta un ZIP con `manifest.json` en la raíz, como exige la tienda (`package-zip.ps1 -RootLayout`), lo sube y lo envía a revisión mediante la [API v2 de Chrome Web Store](https://developer.chrome.com/docs/webstore/using-api). La versión 1.1 de la API está obsoleta; la v2 identifica cada elemento por publisher, por lo que hace falta `CHROME_PUBLISHER_ID`. La publicación sólo ocurre si existen los cinco secretos; con una configuración incompleta el job avisa qué nombres faltan y no publica.
-
-| Secreto                | Uso                                                                                                    |
-| ---------------------- | ------------------------------------------------------------------------------------------------------ |
-| `CHROME_EXTENSION_ID`  | ID del elemento Meeko DevTools en la tienda.                                                           |
-| `CHROME_PUBLISHER_ID`  | ID del publisher, visible en **Publisher → Settings** del panel de desarrollador.                      |
-| `CHROME_CLIENT_ID`     | ID del cliente OAuth de Google Cloud.                                                                  |
-| `CHROME_CLIENT_SECRET` | Secreto de ese cliente OAuth.                                                                          |
-| `CHROME_REFRESH_TOKEN` | Refresh token de la cuenta propietaria con el ámbito `https://www.googleapis.com/auth/chromewebstore`. |
-
-Alta:
-
-1. Registra la cuenta de desarrollador en el [panel de Chrome Web Store](https://chrome.google.com/webstore/devconsole) y paga la cuota única de registro.
-2. La API sólo actualiza elementos existentes: la primera versión se sube a mano desde el panel con el ZIP de `package-zip.ps1 -RootLayout`, completando la ficha con los textos, capturas y respuestas de [`packages/devtools/store/CHROMEWEBSTORE.md`](../packages/devtools/store/CHROMEWEBSTORE.md) y la política de privacidad de [devtools.md](devtools.md#privacidad). El ID que asigna la tienda es `CHROME_EXTENSION_ID`.
-3. En [Google Cloud Console](https://console.cloud.google.com/), crea un proyecto y habilita **Chrome Web Store API**.
-4. Configura la pantalla de consentimiento OAuth como **External** y publícala en producción. Si queda en modo de prueba, Google caduca el refresh token a los siete días.
-5. En **Credentials → Create credentials → OAuth client ID**, crea un cliente **Web application** con `https://developers.google.com/oauthplayground` como URI de redirección autorizada. Obtendrás `CHROME_CLIENT_ID` y `CHROME_CLIENT_SECRET`.
-6. En [OAuth Playground](https://developers.google.com/oauthplayground), marca **Use your own OAuth credentials** con ese cliente, autoriza el ámbito `https://www.googleapis.com/auth/chromewebstore` con la cuenta propietaria de la extensión y pulsa **Exchange authorization code for tokens**. El valor `refresh_token` es `CHROME_REFRESH_TOKEN`.
-7. Copia el ID de publisher desde **Publisher → Settings** como `CHROME_PUBLISHER_ID`.
-
-La tienda revisa cada envío; el workflow termina cuando la subida se acepta y el envío queda en revisión, no cuando la versión es pública. Si se cambió la visibilidad en el panel, publica una vez a mano antes de volver a usar la API.
-
-### Publicar una versión de una extensión
-
-1. Sube la versión en `packages/vscode/package.json` y su `CHANGELOG.md`, o en `packages/devtools/manifest.json` y `package.json`.
-2. Tras comprobar que CI pasó en `main`, crea la etiqueta `vscode-v<versión>` o `devtools-v<versión>` sobre ese commit y súbela.
-3. Revisa la ejecución: los pasos omitidos por falta de secretos aparecen como avisos. Comprueba después la versión en cada tienda.
+La extensión de VS Code (`meeko-language`), la de Chrome DevTools y los plugins de ESLint y Prettier ya no están en este repositorio: viven en `meekojs/vscode`, `meekojs/devtools`, `meekojs/eslint-plugin` y `meekojs/prettier-plugin`, con sus workflows de publicación (Marketplace, Open VSX, Chrome Web Store y npm), sus secretos y su procedimiento de versiones. Dependen del núcleo sólo por las subrutas públicas `@meekojs/meeko/eslint`, `/prettier`, `/vscode` y `/devtools` y por el bin `meeko-language-server`, así que un cambio en esas subrutas exige comprobar los cuatro. Este workspace usa las versiones publicadas de los plugins (`catalog:` en `pnpm-workspace.yaml`) para su propio lint y formato.
 
 ## Versión 0.0.1
 

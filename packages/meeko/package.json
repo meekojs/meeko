@@ -1,6 +1,6 @@
 {
 	"name": "@meekojs/meeko",
-	"version": "1.15.0",
+	"version": "1.17.0",
 	"description": "Typed .meeko component engine with SSR, hydration, signals, Vite, and DevTools.",
 	"keywords": [
 		"meeko",
@@ -89,6 +89,10 @@
 			"types": "./dist/build.d.ts",
 			"default": "./dist/build.js"
 		},
+		"./eslint": {
+			"types": "./dist/eslint.d.ts",
+			"default": "./dist/eslint.js"
+		},
 		"./prettier": {
 			"types": "./dist/prettier.d.ts",
 			"default": "./dist/prettier.js"
@@ -104,6 +108,14 @@
 		"./devtools-ui": {
 			"types": "./dist/devtools-ui/index.d.ts",
 			"default": "./dist/devtools-ui/index.js"
+		},
+		"./devtools": {
+			"types": "./dist/devtools.d.ts",
+			"default": "./dist/devtools.js"
+		},
+		"./vscode": {
+			"types": "./dist/vscode.d.ts",
+			"default": "./dist/vscode.js"
 		}
 	},
 	"types": "./dist/index.d.ts",

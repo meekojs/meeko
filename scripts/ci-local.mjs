@@ -39,7 +39,6 @@ const requirements = {
 	pwsh: () => available('pwsh') || 'pwsh (PowerShell 7) no está instalado',
 	redis: () => Boolean(process.env.MEEKO_REDIS_URL) || 'MEEKO_REDIS_URL no está definido (p. ej. redis://127.0.0.1:6379)',
 	windows: () => process.platform === 'win32' || 'sólo funciona en Windows (Start-Process -WindowStyle)',
-	xvfb: () => process.platform !== 'linux' || available('xvfb-run') || 'xvfb-run no está instalado',
 }
 
 const pnpm = (...args) => ['pnpm', ...args]
@@ -49,7 +48,8 @@ const ciArtifacts = join(root, 'packages/meeko/.meeko/ci-artifacts')
 
 /**
  * Jobs of ci.yml (their ids) and their steps, in the order of the workflow. `needs` names requirements; `timeout` is in
- * minutes; `once` marks a build that another job also needs and only runs once per invocation.
+ * minutes; `once` marks a build that another job also needs and only runs once per invocation; `partial` lists what a
+ * step skips by itself, each with the `skipped(env)` that gives the reason, so that the summary reports it as skipped too.
  */
 export const jobs = [
 	{
@@ -64,13 +64,12 @@ export const jobs = [
 		id: 'test-support',
 		steps: [
 			{ name: 'contratos de fixtures y procesos', command: ['node', '--test', 'scripts/test-support/test-support.test.ts'] },
-			{ name: 'contratos de los assets de release', command: ['pwsh', '-NoProfile', '-File', 'scripts/release-assets.test.ps1'], needs: ['pwsh'] },
 		],
 	},
 	{
 		id: 'core-tests',
 		steps: [
-			{ name: 'UI, i18n, icon, ESLint y Prettier', command: pnpm('run', 'test:packages'), timeout: 45 },
+			{ name: 'UI, i18n e icon', command: pnpm('run', 'test:packages'), timeout: 45 },
 			{ name: 'web pública', command: pnpm('-F', 'meeko-site', 'run', 'test') },
 			{ name: 'contenido de la documentación', command: pnpm('-F', 'meeko-docs-content', 'run', 'test') },
 			{ name: 'módulo de documentación', command: pnpm('-F', 'meeko-docs', 'run', 'test') },
@@ -95,7 +94,13 @@ export const jobs = [
 	},
 	{
 		id: 'verify',
-		steps: [{ name: 'verify:prepared (los tres shards)', command: pnpm('run', 'verify:prepared'), timeout: 90 }],
+		steps: [
+			{
+				name: 'verify:prepared (los tres shards)',
+				command: pnpm('run', 'verify:prepared'),
+				timeout: 90,
+			},
+		],
 	},
 	{
 		id: 'ui-browser',
@@ -117,13 +122,6 @@ export const jobs = [
 	{ id: 'deno', steps: [{ name: 'conformidad Deno', command: pnpm('run', 'conformance:deno'), env: () => ({ MEEKO_CONFORMANCE_REQUIRE: 'deno' }), needs: ['deno'] }] },
 	{ id: 'workerd', steps: [{ name: 'conformidad workerd', command: pnpm('run', 'conformance:workerd'), env: () => ({ MEEKO_CONFORMANCE_REQUIRE: 'workerd', WRANGLER_SEND_METRICS: 'false' }) }] },
 	{
-		id: 'vscode-extension',
-		steps: [
-			{ name: 'empaquetar el VSIX', command: pnpm('run', 'package:vsix'), cwd: 'packages/vscode' },
-			{ name: 'host de VS Code', command: [...(process.platform === 'linux' ? ['xvfb-run', '-a'] : []), ...pnpm('run', 'test:host:isolated')], cwd: 'packages/vscode', needs: ['xvfb'], timeout: 30 },
-		],
-	},
-	{
 		// The publication rehearsal of ci.yml (`package-gates`, only in a PR that touches the publication chain) and
 		// publish.yml run these, so the rest of CI passes without them and the release stops on them. The rest of
 		// the gates of publish.yml are the jobs above; `--only package-gates` runs these two before tagging.
@@ -132,7 +130,7 @@ export const jobs = [
 		steps: [
 			{ name: 'formato (format:check)', command: pnpm('run', 'format:check') },
 			{
-				name: 'empaquetar y comprobar los seis tarballs',
+				name: 'empaquetar y comprobar los cuatro tarballs',
 				command: () => ['pwsh', '-NoProfile', '-File', 'scripts/publish-packages.ps1', '-PackOnly', '-ArtifactDirectory', join(root, '.meeko/ci-local-tarballs')],
 				before: () => rm(join(root, '.meeko/ci-local-tarballs'), { force: true, recursive: true }),
 				needs: ['pwsh'],
@@ -140,6 +138,11 @@ export const jobs = [
 		],
 	},
 ]
+
+/** The parts of `step` that skip themselves with the environment `env`, each with the reason. */
+export function skippedParts(step, env = process.env) {
+	return (step.partial ?? []).map((part) => ({ name: part.name, reason: part.skipped(env) })).filter((part) => part.reason)
+}
 
 /** Kills `child` and everything it started. */
 function killTree(child) {
@@ -243,6 +246,10 @@ async function main() {
 		if (step.once && status === 'passed') done.add(step.once)
 		results.push({ label, log, setup: job === 'setup', status, time: Date.now() - start })
 		console.log(`${status === 'passed' ? '✔' : '✖'} ${status === 'passed' ? '' : status + ' '}(${format(Date.now() - start)})`)
+		for (const part of skippedParts(step)) {
+			results.push({ label: `${label} › ${part.name}`, status: 'skipped', reason: part.reason })
+			console.log(`○ ${label} › ${part.name}: omitido (${part.reason})`)
+		}
 	}
 	const failed = results.filter((result) => result.status === 'failed' || result.status === 'timeout')
 	const skipped = results.filter((result) => result.status === 'skipped')

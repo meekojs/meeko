@@ -1,6 +1,6 @@
 {
 	"name": "@meekojs/ui",
-	"version": "1.15.0",
+	"version": "1.17.0",
 	"description": "Typed UI components and themes for Meeko.",
 	"keywords": [
 		"meeko",
@@ -82,9 +82,9 @@
 		"@codemirror/language": "catalog:",
 		"@codemirror/view": "catalog:",
 		"@lezer/highlight": "catalog:",
-		"@meekojs/eslint-plugin": "workspace:*",
+		"@meekojs/eslint-plugin": "catalog:",
 		"@meekojs/meeko": "workspace:*",
-		"@meekojs/prettier-plugin": "workspace:*",
+		"@meekojs/prettier-plugin": "catalog:",
 		"@milkdown/crepe": "catalog:",
 		"@milkdown/kit": "catalog:",
 		"@radix-ui/colors": "catalog:",

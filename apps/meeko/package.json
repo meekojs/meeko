@@ -28,7 +28,7 @@
 		"pg": "catalog:"
 	},
 	"devDependencies": {
-		"@meekojs/prettier-plugin": "workspace:*",
+		"@meekojs/prettier-plugin": "catalog:",
 		"@types/node": "catalog:",
 		"@types/pg": "catalog:",
 		"@typescript/typescript6": "catalog:",

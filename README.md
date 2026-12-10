@@ -4,7 +4,7 @@
   <img src="https://raw.githubusercontent.com/meekojs/meeko/main/assets/brand/meeko-logo.png" alt="Carita de Meeko, una gatita de ojos azules, orejas oscuras y pelaje crema" width="160" />
 </p>
 
-**Meeko** es un motor de componentes `.meeko` tipados para TypeScript y un framework full-stack con SSR, hidratación y señales. Este repositorio es un workspace de pnpm con el paquete npm, las extensiones de editor y navegador y el sitio de documentación.
+**Meeko** es un motor de componentes `.meeko` tipados para TypeScript y un framework full-stack con SSR, hidratación y señales. Este repositorio es un workspace de pnpm con el paquete npm, sus paquetes de UI, i18n e iconos y los sitios de documentación. Las herramientas viven en repositorios propios: [`meekojs/eslint-plugin`](https://github.com/meekojs/eslint-plugin) (`@meekojs/eslint-plugin`), [`meekojs/prettier-plugin`](https://github.com/meekojs/prettier-plugin) (`@meekojs/prettier-plugin`), [`meekojs/vscode`](https://github.com/meekojs/vscode) (extensión de VS Code) y [`meekojs/devtools`](https://github.com/meekojs/devtools) (extensión de Chrome).
 
 La guía de uso del paquete está en [el inicio rápido](https://meekojs.com/docs/inicio-rapido), que también es la página de inicio rápido del sitio <https://meekojs.com>. [`packages/meeko/README.md`](packages/meeko/README.md) es el README corto que se publica en npm.
 
@@ -13,23 +13,19 @@ La base de componentes visuales de `@meekojs/ui` está documentada en [UI](https
 
 ## Contenido
 
-| Ruta                                                   | Qué es                                                                                                                                                                         |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [`packages/meeko`](packages/meeko)                     | `@meekojs/meeko`, el paquete publicado en npm: compilador, runtime, framework, CLI `meeko`, plugin de Vite y servidor de lenguaje. Incluye sus pruebas, ejemplos y benchmarks. |
-| [`packages/ui`](packages/ui)                           | `@meekojs/ui`: componentes visuales y temas.                                                                                                                                   |
-| [`packages/i18n`](packages/i18n)                       | `@meekojs/i18n`: traducciones, catálogos y módulo.                                                                                                                             |
-| [`packages/eslint-plugin`](packages/eslint-plugin)     | `@meekojs/eslint-plugin`: parser ESLint y reglas para `.meeko`.                                                                                                                |
-| [`packages/prettier-plugin`](packages/prettier-plugin) | `@meekojs/prettier-plugin`: formato de componentes.                                                                                                                            |
-| [`packages/vscode`](packages/vscode)                   | Extensión de VS Code `meeko-language`: resaltado y cliente del servidor de lenguaje.                                                                                           |
-| [`packages/devtools`](packages/devtools)               | Extensión Meeko DevTools para Chrome.                                                                                                                                          |
-| [`apps/ui`](apps/ui)                                   | Web de Meeko UI (<https://ui.meekojs.com>): componentes, API y ejemplos interactivos.                                                                                          |
-| [`apps/i18n`](apps/i18n)                               | Web de Meeko i18n (<https://i18n.meekojs.com>): guías, API y laboratorio de idiomas.                                                                                           |
-| [`packages/docs`](packages/docs)                       | Base documental privada compartida por las webs de UI e i18n.                                                                                                                  |
-| [`apps/meeko`](apps/meeko)                             | Sitio de documentación (<https://meekojs.com>), hecho con Meeko a partir de estos Markdown.                                                                                    |
-| [`docs`](docs)                                         | Documentación del proyecto: framework, API, editores, DevTools, estabilidad, arquitectura y publicación.                                                                       |
-| [`assets/brand`](assets/brand)                         | Logo de Meeko, fuente de las imágenes del sitio y los ejemplos. Las extensiones llevan una copia idéntica porque se empaquetan solas.                                          |
+| Ruta                               | Qué es                                                                                                                                                                         |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`packages/meeko`](packages/meeko) | `@meekojs/meeko`, el paquete publicado en npm: compilador, runtime, framework, CLI `meeko`, plugin de Vite y servidor de lenguaje. Incluye sus pruebas, ejemplos y benchmarks. |
+| [`packages/ui`](packages/ui)       | `@meekojs/ui`: componentes visuales y temas.                                                                                                                                   |
+| [`packages/i18n`](packages/i18n)   | `@meekojs/i18n`: traducciones, catálogos y módulo.                                                                                                                             |
+| [`apps/ui`](apps/ui)               | Web de Meeko UI (<https://ui.meekojs.com>): componentes, API y ejemplos interactivos.                                                                                          |
+| [`apps/i18n`](apps/i18n)           | Web de Meeko i18n (<https://i18n.meekojs.com>): guías, API y laboratorio de idiomas.                                                                                           |
+| [`packages/docs`](packages/docs)   | Base documental privada compartida por las webs de UI e i18n.                                                                                                                  |
+| [`apps/meeko`](apps/meeko)         | Sitio de documentación (<https://meekojs.com>), hecho con Meeko a partir de estos Markdown.                                                                                    |
+| [`docs`](docs)                     | Documentación del proyecto: framework, API, editores, DevTools, estabilidad, arquitectura y publicación.                                                                       |
+| [`assets/brand`](assets/brand)     | Logo de Meeko, fuente de las imágenes del sitio y los ejemplos.                                                                                                                |
 
-El paquete y cada extensión tienen versión propia; [docs/releasing.md](docs/releasing.md) explica cómo se publica cada uno.
+[docs/releasing.md](docs/releasing.md) explica cómo se publican los paquetes del workspace.
 
 ## Desarrollo
 
@@ -37,22 +33,20 @@ Requiere Node 24 y pnpm 12. Desde la raíz:
 
 ```powershell
 pnpm install                 # un único lockfile para todo el workspace
-pnpm run verify              # comprobaciones y pruebas del paquete y de la extensión de Chrome
+pnpm run verify              # comprobaciones y pruebas del paquete
 pnpm run e2e
 pnpm run pilot:e2e
 pnpm run conformance         # Node, Bun, Deno y workerd
 pnpm run package:smoke
 ```
 
-Las órdenes de la raíz reenvían al paquete (`pnpm -F @meekojs/meeko run <orden>`). Para las demás piezas:
+Las órdenes de la raíz reenvían al paquete (`pnpm -F @meekojs/meeko run <orden>`). Para los sitios:
 
 ```powershell
-pnpm -F meeko-language run check          # extensión de VS Code; también test, build y package:vsix
-pnpm -F meeko-devtools-extension run check
 pnpm build --filter=meeko-site           # compila el paquete y después el sitio
 ```
 
-Los comandos `build`, `check`, `tooling:build` y los builds/servidores de las aplicaciones usan
+Los comandos `build`, `check` y los builds/servidores de las aplicaciones usan
 [Turborepo](https://turborepo.dev/docs) para respetar el grafo del workspace y reutilizar resultados.
 La caché local vive en `.turbo/`; CI la conserva entre ejecuciones. Los comandos directos con
 `pnpm -F <paquete>` siguen disponibles cuando se quiere trabajar sólo dentro de un paquete.

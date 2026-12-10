@@ -8,9 +8,8 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { chromium } from 'playwright-core'
 
-import type { EditorBridgeDescriptor } from '../src/shared/devtools-bridge-protocol.ts'
+import type { EditorBridgeDescriptor, EditorBridgeEvent, EditorCommandResult, EditorLiveSignal } from '../src/shared/devtools-bridge-protocol.ts'
 
-import { BridgeConnection } from '../../vscode/src/live/client.ts'
 import { editorBridgeFile } from '../src/framework/editor-bridge.ts'
 import { initFrameworkProject } from '../src/framework/init.ts'
 import { createTempProject, linkRepositoryPackages, repositoryRoot } from './helpers/temp-project.ts'
@@ -31,6 +30,72 @@ async function until(condition: () => boolean | Promise<boolean>, message: () =>
 	while (!(await condition())) {
 		if (Date.now() - start > timeout) throw new Error(message())
 		await new Promise((done) => setTimeout(done, 50))
+	}
+}
+
+/**
+ * The part of an editor extension this test needs: the SSE stream of the bridge as a map of live signals,
+ * and `setSignal`. The real client lives in the repository of the VS Code extension, which tests it against
+ * the bridge of `@meekojs/meeko/vscode`; here the browser and `meeko dev` are the real ones.
+ */
+class EditorClient {
+	readonly signals = new Map<string, EditorLiveSignal>()
+	connected = false
+	private readonly abort = new AbortController()
+	private constructor(private readonly descriptor: EditorBridgeDescriptor) {}
+
+	static start(descriptor: EditorBridgeDescriptor): EditorClient {
+		const client = new EditorClient(descriptor)
+		void client.read()
+		return client
+	}
+
+	dispose(): void {
+		this.abort.abort()
+	}
+
+	async setSignal(id: string, value: unknown): Promise<EditorCommandResult> {
+		const response = await fetch(`${this.descriptor.url}/command`, {
+			method: 'POST',
+			headers: { authorization: `Bearer ${this.descriptor.token}`, 'content-type': 'application/json' },
+			body: JSON.stringify({ type: 'setSignal', id, value }),
+		})
+		return (await response.json()) as EditorCommandResult
+	}
+
+	private async read(): Promise<void> {
+		try {
+			const response = await fetch(`${this.descriptor.url}/events`, { headers: { authorization: `Bearer ${this.descriptor.token}`, accept: 'text/event-stream' }, signal: this.abort.signal })
+			if (response.status !== 200 || !response.body) return
+			this.connected = true
+			let pending = ''
+			for await (const chunk of response.body.pipeThrough(new TextDecoderStream())) {
+				pending += chunk
+				let end: number
+				while ((end = pending.indexOf('\n\n')) !== -1) {
+					const data = pending
+						.slice(0, end)
+						.split('\n')
+						.find((line) => line.startsWith('data:'))
+					pending = pending.slice(end + 2)
+					if (data) this.receive(JSON.parse(data.slice(5)) as EditorBridgeEvent)
+				}
+			}
+		} catch {
+			// Aborted on dispose, or the stream ended with `meeko dev`.
+		}
+		this.connected = false
+		this.signals.clear()
+	}
+
+	private receive(event: EditorBridgeEvent): void {
+		if (event.type === 'snapshot') {
+			this.signals.clear()
+			for (const signal of event.signals) this.signals.set(signal.id, signal)
+		} else if (event.type === 'update') {
+			for (const id of event.removed) this.signals.delete(id)
+			for (const signal of event.signals) this.signals.set(signal.id, signal)
+		}
 	}
 }
 
@@ -81,7 +146,7 @@ test('meeko dev publishes live signal values to the editor and applies its edits
 		...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' as const }),
 		headless: true,
 	})
-	let connection: BridgeConnection | undefined
+	let connection: EditorClient | undefined
 	context.after(async () => {
 		connection?.dispose()
 		await browser.close()
@@ -120,20 +185,11 @@ test('meeko dev publishes live signal values to the editor and applies its edits
 	await new Promise((done) => setTimeout(done, 400))
 	assert.deepEqual(sent, [], 'With no editor connected the browser sends no values')
 
-	let connected = false
-	connection = new BridgeConnection({
-		descriptor: descriptorFile,
-		onState: (state) => {
-			connected = state
-		},
-		onChange: () => {},
-		retryDelays: [100],
-	})
-	connection.reload()
+	connection = EditorClient.start(descriptor)
 	const live = connection
 	const countSignal = () => [...live.signals.values()].find((signal) => signal.component === 'live' && signal.name === 'count')
 	await until(
-		() => connected && countSignal() !== undefined,
+		() => live.connected && countSignal() !== undefined,
 		() => `No live value reached the editor: ${JSON.stringify([...live.signals.values()])} ${logs}`,
 	)
 	const count = countSignal()!
@@ -167,7 +223,7 @@ test('meeko dev publishes live signal values to the editor and applies its edits
 	child.kill('SIGINT')
 	await once(child, 'exit')
 	await until(
-		() => !connected,
+		() => !live.connected,
 		() => 'The editor must notice that meeko dev stopped',
 	)
 })
