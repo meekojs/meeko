@@ -137,12 +137,10 @@ const interpolatedLessThan = ''
 
 /**
  * Oculta al parser HTML cada `<` de una interpolación del texto (`{a < b}`, `{"<b>"}`) con las
- * mismas posiciones que el compilador, para que no abra una etiqueta. Un Meeko anterior a 1.8 no
- * exporta `maskComponentTags` (sólo puede faltar en `@meekojs/prettier-plugin`): el texto queda
- * como antes.
+ * mismas posiciones que el compilador, para que no abra una etiqueta.
  */
 function maskInterpolatedLessThan(text: string): string {
-	if (!maskComponentTags || text.includes(interpolatedLessThan)) return text
+	if (text.includes(interpolatedLessThan)) return text
 	const { interpolated } = maskComponentTags(text)
 	if (!interpolated.length) return text
 	const chars = text.split('')
