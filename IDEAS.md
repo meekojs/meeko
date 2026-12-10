@@ -64,11 +64,11 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 - **Por qué:** la conversión manual se repite en cada campo numérico y tiene que gestionar a mano los valores vacíos.
 - **Prioridad:** media.
 
-### `UISidebar` obliga a convertir el icono de cada ítem
+### `UISidebar` no avisa de un nombre de icono inexistente
 
-- **Qué:** el icono de un ítem, y el snippet `icon`, se tipan como `string`, así que una app que usa nombres del catálogo debe hacer un cast a `UIIconProps['name']`. Falta tiparlo como `UIIconName | string` o hacerlo genérico.
-- **Por qué:** el cast oculta un nombre de icono inexistente, que con el tipo correcto avisaría el compilador.
-- **Prioridad:** media.
+- **Qué:** desde 1.16 el icono de un ítem se tipa como `UIIconName | (string & {})`: el editor autocompleta los nombres del catálogo, pero cualquier cadena sigue siendo válida, así que un nombre mal escrito no da error y una variable `string` aún necesita un cast en la app. Haría falta un genérico (o un tipo de nombres estricto opcional) para que el compilador lo rechace.
+- **Por qué:** el error sólo se ve como un icono vacío en el navegador.
+- **Prioridad:** baja.
 
 ### `UISidebar`: posible doble borde en el pie y grupos sólo para una vista
 

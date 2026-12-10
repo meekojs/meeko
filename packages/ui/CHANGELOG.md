@@ -67,6 +67,7 @@ Además, una auditoría de accesibilidad, interacción y casos límite de todos 
 - **`ui.tokens.fontMono`.** Escribe `--ui-font-mono`, como `font` escribe `--ui-font-sans`, para cambiar la fuente monoespaciada sin declarar la variable a mano.
 - **La escala del acento es un color de Tailwind.** `--color-ui-accent-1…12` apunta a `--ui-accent-N`, así que `bg-ui-accent-2` o `hover:border-ui-accent-8` generan CSS, como `bg-tone-2`; antes fallaban en silencio.
 - **Todos los enlaces de lista avisan de la pestaña nueva.** El enlace interno que usan `UIBreadcrumb`, `UIItem`, `UIAttachment`, `UILocaleSwitcher`, `UITrace`, `UIPagination` y `UINavigationMenu` añade, a un `target="_blank"` sin `aria-label`, el aviso oculto «(se abre en una pestaña nueva)» que ya tenían `UIHeader`, `UIFooter`, `UINavigationTabs` y `UINavigationTree`; antes el mismo enlace se anunciaba distinto según el componente.
+- **El `icon` de un ítem de `UISidebar` admite un nombre de icono.** Se tipa como `UIIconName | (string & {})`, como el de `UISteps`, y una app que usa nombres del catálogo en el snippet `icon` ya no necesita convertirlos; el `icon` de `UISidebarAction` sigue siendo sólo un trazo SVG.
 
 ## 1.15.0 — 2026-12-04
 
