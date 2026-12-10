@@ -22,17 +22,37 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 - **Por qué:** un fallo falso en un check que cierra `test` obliga a relanzar y resta confianza al resto de la suite.
 - **Prioridad:** media.
 
-### El job de VS Code falla si la descarga del editor se queda sin red
+## 2026-12-10 — Traslado de ESLint, Prettier, VS Code y DevTools a sus propios repositorios
 
-- **Qué:** `test:host:isolated` descarga VS Code estable en cada ejecución; un `ETIMEDOUT` de la descarga dejó en rojo `VS Code (ubuntu-24.04)` en un push a `main` y pasó al relanzar. Falta reintentar la descarga o guardarla en la caché de Actions con la versión como clave.
-- **Por qué:** es un fallo ajeno al código en la ejecución que valida el commit que se va a etiquetar.
+### La gramática TextMate de `.meeko` está duplicada
+
+- **Qué:** que el núcleo sea dueño de `meeko.tmLanguage.json` y lo publique (por ejemplo, `@meekojs/meeko/grammar`), y que la extensión de VS Code y el resaltado de `packages/docs-content` lo tomen de ahí.
+- **Por qué:** tras el traslado, la extensión lleva su copia y `packages/docs-content/src/content/meeko.tmLanguage.json` otra; un cambio de sintaxis puede llegar a una y no a la otra.
+- **Prioridad:** media.
+
+### La extensión lee la versión del núcleo por una ruta relativa a `dist/`
+
+- **Qué:** exportar la versión del paquete (una constante `version` en una subruta, o `./package.json` en `exports`).
+- **Por qué:** el build de la extensión de VS Code la necesita para `__MEEKO_BUNDLED_VERSION__` y hoy la lee de `../package.json` junto a `dist/index.js`, que se rompe si cambia la estructura de `dist`.
 - **Prioridad:** baja.
+
+### `tsdown.config.ts` de la raíz ya no lo usa ningún paquete
+
+- **Qué:** retirar `tsdown.config.ts`, la dependencia `tsdown` de la raíz y sus entradas en `turbo.json`, `ci.yml` y `permissions`.
+- **Por qué:** sólo lo usaban `@meekojs/eslint-plugin` y `@meekojs/prettier-plugin`, que ahora viven en sus repositorios con su propia copia.
+- **Prioridad:** baja.
+
+### No hay humo de los paquetes de ESLint y Prettier contra el núcleo empaquetado
+
+- **Qué:** que el CI de `meekojs/eslint-plugin` y `meekojs/prettier-plugin` instale el `.tgz` del núcleo de la rama principal (o un `next` publicado) y ejecute sus pruebas, además de contra la versión publicada.
+- **Por qué:** `package-workspace-smoke.mjs` comprobaba el plugin de ESLint contra el núcleo empaquetado; tras el traslado, un cambio en `@meekojs/meeko/eslint` o `/prettier` sólo se detecta al publicar.
+- **Prioridad:** media.
 
 ## 2026-12-09 — Fiabilidad de `ci:local`
 
 ### Las pruebas de `scripts/` sólo corren en Windows en CI
 
-- **Qué:** `test:scripts` se ejecuta dentro de `verify`, que en `ci.yml` sólo usa `windows-latest`. El job `test-support` de Ubuntu ejecuta ya `scripts/ci-local.test.mjs`, por sus casos con un `pwsh` simulado, pero el resto de `scripts/*.test.*` no corre en Linux salvo en local.
+- **Qué:** `test:scripts` se ejecuta dentro de `verify`, que en `ci.yml` sólo usa `windows-latest`. El job `test-support` de Ubuntu ejecuta ya `scripts/ci-local.test.mjs`, pero el resto de `scripts/*.test.*` no corre en Linux salvo en local.
 - **Por qué:** los scripts del repositorio se usan sobre todo en Linux y sus fallos propios de ese sistema (detección de herramientas, rutas, permisos) no los ve ningún gate. Falta medir cuánto añade `test:scripts` entero a ese job (70–86 s en Windows) antes de moverlo.
 - **Prioridad:** baja.
 
@@ -286,7 +306,7 @@ Detectadas al contrastar la documentación con el código fuente.
 ### Una clase de Tailwind construida por interpolación en una receta no se pinta y nada avisa
 
 - **Fecha:** 2026-12-07.
-- **Qué:** una receta de `theme.ts` que compone una clase con una plantilla (`` `${state}:bg-ui-surface` ``) llega al HTML, pero Tailwind lee el código fuente y no genera su CSS. Falta una regla de `@meekojs/eslint-plugin` que rechace las plantillas con interpolación dentro de las cadenas de clases de `defineTheme` y de los `class` de un `.meeko`.
+- **Qué:** una receta de `theme.ts` que compone una clase con una plantilla (`` `${state}:bg-ui-surface` ``) llega al HTML, pero Tailwind lee el código fuente y no genera su CSS. Falta una regla de `@meekojs/eslint-plugin` (repositorio `meekojs/eslint-plugin`) que rechace las plantillas con interpolación dentro de las cadenas de clases de `defineTheme` y de los `class` de un `.meeko`.
 - **Por qué:** las pruebas de recetas comprueban los nombres de clase y pasan; el fallo sólo se ve en el navegador. Compartir el aspecto de un estado entre componentes con selectores distintos (`has-checked`, `[&[aria-current]]`) invita a escribirlo así.
 - **Prioridad:** media.
 
@@ -384,7 +404,7 @@ Detectadas al contrastar la documentación con el código fuente.
 
 ### Aviso cuando una clase usa `var(--spacing)`
 
-- **Qué:** el tema de UI declara `--spacing` en línea, así que la variable no existe en el navegador: una clase arbitraria como `[--x:calc(var(--spacing)*12)]` compila, pasa las pruebas de SSR y vale 0 al pintarse. Falta una regla de `@meekojs/eslint-plugin` (o una comprobación de `meeko check`) que la señale y proponga `var(--ui-space-1)`.
+- **Qué:** el tema de UI declara `--spacing` en línea, así que la variable no existe en el navegador: una clase arbitraria como `[--x:calc(var(--spacing)*12)]` compila, pasa las pruebas de SSR y vale 0 al pintarse. Falta una regla de `@meekojs/eslint-plugin` (repositorio `meekojs/eslint-plugin`; o una comprobación de `meeko check`) que la señale y proponga `var(--ui-space-1)`.
 - **Por qué:** ocurrió al escribir `UISection` y sólo se vio en el navegador.
 - **Prioridad:** media.
 

@@ -51,8 +51,8 @@ export default defineMeekoModule<DocsModuleOptions>({
 
 /**
  * Highlights the code of `<DocsCode>` while building, with the same Shiki as the documentation of
- * the site (`meeko-docs-content`). Shiki stays out of the bundles: it reads the grammar of
- * `packages/vscode`, and a deployed web has neither that file nor the package. It loads the first
+ * the site (`meeko-docs-content`). Shiki stays out of the bundles: it reads the TextMate grammar
+ * that `meeko-docs-content` keeps (a copy of the extension's), which a deployed web does not carry. It loads the first
  * time a component uses the tag. The chunk of each page carries the HTML of its own blocks.
  */
 function addCodeHighlighting(meeko: MeekoModuleContext): void {

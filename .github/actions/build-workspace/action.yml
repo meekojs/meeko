@@ -18,8 +18,6 @@ runs:
         path: |
           packages/*/dist
           packages/docs/src/**/*.d.meeko.ts
-          packages/eslint-plugin/src/**/*.generated.ts
-          packages/prettier-plugin/src/**/*.generated.ts
     - if: steps.cache.outputs.cache-hit != 'true'
       shell: pwsh
       run: pnpm build:packages
@@ -31,5 +29,3 @@ runs:
         path: |
           packages/*/dist
           packages/docs/src/**/*.d.meeko.ts
-          packages/eslint-plugin/src/**/*.generated.ts
-          packages/prettier-plugin/src/**/*.generated.ts

@@ -51,14 +51,12 @@ test('the required CI test check waits for every parallel test job and for the p
 	assert.match(gate, /success \| skipped\) ;;/)
 })
 
-test('the Linux regressions of ci:local run on the Ubuntu runner of test-support, next to the real asset contracts', () => {
+test('the Linux regressions of ci:local run on the Ubuntu runner of test-support', () => {
 	const workflow = read('.github/workflows/ci.yml')
 	const job = workflow.split('\n  test-support:\n')[1]?.split(/\n {2}[\w-]+:\n/)[0]
 	assert.ok(job, 'the workflow keeps the test-support job')
 	assert.match(job, /os: \[windows-latest, ubuntu-24\.04\]/)
 	assert.match(stepOf(job, 'Local CI contracts'), /if: runner\.os == 'Linux'\n {8}run: node --test scripts\/ci-local\.test\.mjs/)
-	assert.doesNotMatch(stepOf(job, 'Release asset contracts'), /\bif:/, 'the real contracts stay required on both runners')
-	assert.match(stepOf(job, 'Release asset contracts'), /pwsh -NoProfile -File scripts\/release-assets\.test\.ps1/)
 })
 
 test('the checks that main requires report on every pull request', () => {
@@ -87,8 +85,7 @@ test('workspace setup keeps frozen installs and reusable build/cache behind expl
 	assert.match(action, /node-version: '24'/)
 	assert.match(action, /pnpm install --frozen-lockfile/)
 	assert.match(action, /if: inputs\.build == 'true'\n {6}uses: \.\/\.github\/actions\/build-workspace/)
-	assert.match(action, /if: inputs\.npm-cache == 'true'\n {6}uses: \.\/\.github\/actions\/cache-npm/)
-	for (const name of ['ci', 'publish', 'publish-vscode', 'publish-devtools']) {
+	for (const name of ['ci', 'publish']) {
 		assert.match(read(`.github/workflows/${name}.yml`), /uses: \.\/\.github\/actions\/setup-workspace/)
 	}
 })

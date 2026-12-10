@@ -42,10 +42,13 @@ test('package.json exports exactly the public subpaths', async () => {
 		'./deno',
 		'./cloudflare',
 		'./build',
+		'./eslint',
 		'./prettier',
 		'./internal',
 		'./builtins/*',
 		'./devtools-ui',
+		'./devtools',
+		'./vscode',
 	])
 })
 
