@@ -78,10 +78,10 @@ test('a pull request runs the verification once: publish.yml does not run on pul
 
 test('workspace setup keeps frozen installs and reusable build/cache behind explicit inputs', () => {
 	const action = read('.github/actions/setup-workspace/action.yml')
-	assert.match(action, /pnpm\/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86/)
+	assert.match(action, /pnpm\/action-setup@[0-9a-f]{40} # v6\./)
 	const { packageManager } = JSON.parse(read('package.json'))
 	assert.ok(action.includes(`version: ${packageManager.replace(/^pnpm@/, '')}`), 'CI pins the pnpm version declared by the workspace')
-	assert.match(action, /actions\/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1/)
+	assert.match(action, /actions\/setup-node@[0-9a-f]{40} # v7\./)
 	assert.match(action, /node-version: '24'/)
 	assert.match(action, /pnpm install --frozen-lockfile/)
 	assert.match(action, /if: inputs\.build == 'true'\n {6}uses: \.\/\.github\/actions\/build-workspace/)
@@ -96,7 +96,7 @@ test('npm OIDC publication cannot invoke workspace setup or build code', () => {
 	assert.ok(publish, 'the isolated npm publish job exists')
 	assert.match(publish, /id-token: write/)
 	assert.doesNotMatch(publish, /setup-workspace|pnpm|build-workspace/)
-	assert.match(publish, /actions\/setup-node@v7/)
+	assert.match(publish, /actions\/setup-node@[0-9a-f]{40} # v7\./)
 })
 
 test('verify shards use prepared artifacts after the shared build', () => {

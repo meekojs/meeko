@@ -1,12 +1,12 @@
 name: Imágenes
 
-# Construye en cada PR las imágenes de `deploy/Dockerfile` que entrega producción, con los mismos targets,
-# el mismo contexto y los mismos argumentos que `deploy/ci-publish.sh`: un Dockerfile roto se ve antes de
-# fusionar, no en el despliegue de `main`.
+# Construye en cada PR las imágenes de `deploy/Dockerfile` que entrega producción, con el mismo script
+# (`deploy/build-images.sh`), los mismos targets y el mismo contexto que `deliver.yml`: un Dockerfile roto
+# se ve antes de fusionar, no en la entrega de `main`.
 #
-# Sólo valida: no publica ninguna imagen, no usa secretos ni caché compartida y no llega a producción. La
-# entrega sigue en `.woodpecker/web.yml`. Es un check informativo: no está entre los obligatorios de `main`,
-# así que el filtro de rutas puede vivir en `on.pull_request.paths`.
+# Sólo valida: no publica ninguna imagen, no usa secretos ni caché compartida y no llega a producción. Es
+# un check informativo: no está entre los obligatorios de `main`, así que el filtro de rutas puede vivir
+# en `on.pull_request.paths`.
 
 on:
   pull_request:
@@ -47,57 +47,7 @@ jobs:
         with:
           persist-credentials: false
       # Un solo job y el builder del runner: los cinco builds comparten la etapa `workspace` (instalación
-      # y build de los paquetes) por la caché local de capas, que desaparece con el runner. Un target que
-      # falla no detiene los demás, para ver el resultado de todos; el paso falla al final.
+      # y build de los paquetes) por la caché local de capas, que desaparece con el runner. El commit que
+      # se construye es el del checkout, no el de la cabeza de la PR.
       - name: Build the deployment images
-        run: |
-          set -euo pipefail
-          failed=0
-          begun=$(date +%s)
-          # El commit que se construye: el del checkout, no el de la cabeza de la PR.
-          REVISION=$(git rev-parse HEAD)
-          echo "[images] building $REVISION"
-          {
-            echo "Árbol construido: \`$REVISION\`"
-            echo
-            echo '| Imagen | Resultado | Duración | Tamaño |'
-            echo '| --- | --- | --- | --- |'
-          } >>"$GITHUB_STEP_SUMMARY"
-
-          build() {
-            local name=$1 result=ok size=- started elapsed
-            shift
-            started=$(date +%s)
-            echo "::group::$name"
-            if docker buildx build \
-              --file deploy/Dockerfile \
-              --label "org.opencontainers.image.revision=$REVISION" \
-              --label "org.opencontainers.image.source=https://github.com/meekojs/meeko" \
-              --tag "meekojs-pr/$name:$REVISION" \
-              --load \
-              "$@" \
-              .; then
-              size="$(($(docker image inspect --format '{{.Size}}' "meekojs-pr/$name:$REVISION") / 1000000)) MB"
-            else
-              result=failed
-              failed=1
-            fi
-            echo "::endgroup::"
-            elapsed=$(($(date +%s) - started))
-            echo "[images] $name: $result in ${elapsed}s ($size)"
-            echo "| \`$name\` | $result | ${elapsed}s | $size |" >>"$GITHUB_STEP_SUMMARY"
-          }
-
-          for app in meeko ui i18n; do
-            build "$app" --target web --build-arg "APP=$app"
-          done
-          build content --target content
-          build dashboard --target dashboard
-
-          total=$(($(date +%s) - begun))
-          echo "[images] total: ${total}s"
-          {
-            echo
-            echo "Total: ${total}s"
-          } >>"$GITHUB_STEP_SUMMARY"
-          exit "$failed"
+        run: bash deploy/build-images.sh "$(git rev-parse HEAD)" meeko ui i18n content dashboard

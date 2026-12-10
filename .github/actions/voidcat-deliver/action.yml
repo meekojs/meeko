@@ -1,0 +1,54 @@
+name: Deliver to voidcat-local
+description: >-
+  Entra en la red de Tailscale con una identidad federada de GitHub (OIDC, sin secreto de larga duración) y
+  envía una orden al punto de entrada de entregas del servidor. La clave SSH sólo puede ejecutar ese punto de
+  entrada: el servidor valida la orden y no acepta ninguna otra.
+inputs:
+  tailscale-client-id:
+    description: Id del cliente de identidad federada de Tailscale.
+    required: true
+  tailscale-audience:
+    description: Audiencia del token OIDC que espera ese cliente.
+    required: true
+  host:
+    description: Nombre del servidor en la red de Tailscale.
+    required: true
+  known-hosts:
+    description: Línea de known_hosts con la clave pública del servidor.
+    required: true
+  ssh-key:
+    description: Clave privada de entrega.
+    required: true
+  command:
+    description: Orden para el punto de entrada (`deliver <sha> <imagen@digest>…` o `docs-agent`).
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+      with:
+        oauth-client-id: ${{ inputs.tailscale-client-id }}
+        audience: ${{ inputs.tailscale-audience }}
+        tags: tag:ci
+        ping: ${{ inputs.host }}
+    # Los valores llegan por el entorno, nunca interpolados en el script. La clave vive en un directorio
+    # temporal del runner que se borra al terminar, falle o no la orden.
+    - shell: bash
+      env:
+        DELIVER_HOST: ${{ inputs.host }}
+        DELIVER_KNOWN_HOSTS: ${{ inputs.known-hosts }}
+        DELIVER_SSH_KEY: ${{ inputs.ssh-key }}
+        DELIVER_COMMAND: ${{ inputs.command }}
+      run: |
+        set -euo pipefail
+        dir=$(mktemp -d "$RUNNER_TEMP/deliver.XXXXXX")
+        trap 'rm -rf "$dir"' EXIT
+        (umask 077 && printf '%s\n' "$DELIVER_SSH_KEY" >"$dir/key")
+        printf '%s\n' "$DELIVER_KNOWN_HOSTS" >"$dir/known_hosts"
+        ssh -i "$dir/key" \
+          -o IdentitiesOnly=yes \
+          -o BatchMode=yes \
+          -o StrictHostKeyChecking=yes \
+          -o UserKnownHostsFile="$dir/known_hosts" \
+          -o ServerAliveInterval=30 \
+          "deploy-meekojs@$DELIVER_HOST" "$DELIVER_COMMAND"
