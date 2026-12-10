@@ -14,6 +14,8 @@
 
 - **MEEK032 propone el nombre en camelCase de una prop escrita en kebab-case.** `<AppButton main-id="x" />` termina en `; usa mainId`; `aria-*`, `data-*` y los nombres con mayúsculas no reciben la sugerencia.
 
+- **MEEK075 indica borrar la declaración que copia un dato del servidor.** Si un `<script>` declara `const view = props.data.view` con el nombre de un export de `<script server>`, el mensaje dice que basta con borrar la declaración y usar el export directamente. Otras declaraciones conservan el consejo de cambiar el nombre.
+
 ## 1.15.0 — 2026-12-04
 
 - **`meeko dev` vuelve a ejecutar los módulos cuando cambian los archivos que leen.** `meeko.addWatchFile(file)` (una ruta, una URL `file:` o una lista, relativa a `rootDir`, de archivos o carpetas) declara lo que el `setup` lee además de `meeko.config.ts`. Al cambiar, crearse o borrarse uno con dev en marcha, dev abre una pasada nueva de módulos, reescribe `.meeko/types/modules` y reconstruye la aplicación (las peticiones esperan a la nueva) antes de una sola recarga de la página; los cambios seguidos se agrupan. Antes, las plantillas de `addTypeTemplate` se quedaban con el contenido del arranque hasta reiniciar dev, y el editor marcaba como error una clave recién añadida a un catálogo de `@meekojs/i18n`. Un `setup` que falla (un JSON a medio escribir) se informa, la aplicación anterior sigue sirviendo y el siguiente guardado lo reintenta. No acepta globs ni una carpeta que contenga el proyecto. Los plugins de Vite de los módulos siguen siendo los del arranque: deben leer el archivo en `load`.

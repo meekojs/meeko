@@ -593,12 +593,6 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 - **Por qué:** en un sitio con guías hubo que escribir a mano el índice de archivos, la búsqueda por slug, las entradas del sitemap, la comprobación de que existen los dos idiomas y las pruebas de longitud de título y descripción. Es el mismo patrón en cualquier blog o documentación bilingüe.
 - **Prioridad:** media.
 
-### `MEEK075` podría sugerir usar directamente el export del servidor
-
-- **Qué:** cuando una página declara en `<script>` el mismo nombre que exporta `<script server>` (`const view = props.data.view`), el mensaje podría decir que el export ya está en el ámbito y basta con borrar la declaración.
-- **Por qué:** el patrón `defineProps<{ data }>()` de otras páginas lleva a escribir esa línea; el mensaje actual solo propone renombrar.
-- **Prioridad:** baja.
-
 ## 2026-12-08 — Enlaces con ruta variable y escala de acento en Tailwind
 
 ### `UIButton` (y `UILink`) con `to` de una unión de rutas u opcional
