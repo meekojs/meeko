@@ -5,7 +5,7 @@ import type { SessionManager } from '../runtime/sessions'
 import type { Schema } from '../schema'
 import type { RpcDefinition, RpcInput, RpcOutput } from './contracts'
 
-import { jsonCopy, serializeJson } from '../../core/server'
+import { assertJson, jsonCopy, serializeJson } from '../../core/server'
 import { LocalReply } from '../../shared/clients'
 import { errorResponse, finish, guard, readOptionalJson, validate } from '../contract-runtime'
 import { ApiError, reportServerError } from '../errors'
@@ -35,7 +35,7 @@ import { invalidationOf, recordInvalidates } from '../invalidation'
  */
 export async function executeRpc<I extends Schema | undefined, O extends Schema | undefined, S, L = undefined, A extends AuthorizeResult = boolean>(definition: RpcDefinition<I, O, S, L, A>, rawInput: unknown, context: RequestContext<S>, sessions: SessionManager): Promise<RpcOutput<O>> {
 	const output = await runRpc(definition, rawInput, context, sessions)
-	serializeJson(output)
+	assertJson(output)
 	return output
 }
 

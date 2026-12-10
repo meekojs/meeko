@@ -34,7 +34,7 @@ import { StateStore, withStateStore } from '../../app/runtime/state'
 import { styleModuleId } from '../../app/runtime/style-modules'
 import { renderWithSuspense } from '../../app/runtime/suspense'
 import { collectTeleports, TeleportCollector } from '../../app/runtime/teleport'
-import { collectRenderedHtml, escapeHtml, serializeJson } from '../../core/server'
+import { assertJson, collectRenderedHtml, escapeHtml, serializeJson } from '../../core/server'
 import { errorTitleEntry, resolveHead, resolveSeo, routeHeadInput } from '../../shared/head'
 import { checkDataKey } from '../../shared/invalidation'
 import { resolveThemeConfig, THEME_ENDPOINT, withThemeAttributes } from '../../shared/theme'
@@ -549,7 +549,7 @@ async function renderWithLayoutProps(name: string | undefined, declared: Record<
 function checkLayoutProps(props: Record<string, unknown>, page: string, layout: string | undefined): Record<string, unknown> {
 	for (const [key, value] of Object.entries(props)) {
 		try {
-			serializeJson(value)
+			assertJson(value)
 		} catch (error) {
 			throw new TypeError(`layoutProps of ${page} for the layout "${layout ?? '(none)'}": the prop "${key}" cannot travel in the payload as JSON (${error instanceof Error ? error.message : String(error)}). Pass a string, number, boolean, null, array or plain object, or omit the prop.`, { cause: error })
 		}
@@ -743,7 +743,7 @@ function rejectedOutcome(failure: unknown): ServerOutcome {
 function resolvedOutcome(value: unknown): ServerOutcome {
 	if (value === undefined) return { status: 'resolved' }
 	try {
-		serializeJson(value)
+		assertJson(value)
 	} catch (error) {
 		return rejectedOutcome(error)
 	}
