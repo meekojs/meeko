@@ -4,8 +4,8 @@
 		"en": "Steps, in order."
 	},
 	"current": {
-		"es": "Índice (desde 0) del paso actual; los anteriores quedan completados y los siguientes pendientes. Sin él, todos están pendientes.",
-		"en": "Index (from 0) of the current step; the ones before it are complete and the ones after it upcoming. Without it, all of them are upcoming."
+		"es": "Índice (desde 0) del paso actual; los anteriores quedan completados y los siguientes pendientes. Sin él, todos están pendientes, salvo que algún paso traiga su `status`: entonces el primero que no esté completado es el actual.",
+		"en": "Index (from 0) of the current step; the ones before it are complete and the ones after it upcoming. Without it, all of them are upcoming, unless some step brings its own `status`: then the first one that is not complete is the current one."
 	},
 	"variant": {
 		"es": "Presentación: `numbered` (indicador con número), `dots` (indicador con punto), `timeline` (vertical, con fecha) o `list` (lista de proceso con numeral grande, filas separadas y el snippet `aside` en una tercera columna); `\"numbered\"` por defecto.",

@@ -55,6 +55,17 @@ test('current marks the steps before it complete, itself current and the rest up
 	assert.deepEqual(explicit.map(statusOf), ['complete', 'complete', 'current', 'upcoming'])
 })
 
+test('without current, explicit statuses make the first step that is not complete the current one, wherever it is', async (context) => {
+	const status = async (items, attributes = '') => itemsOf(await page(context, `<UISteps ${attributes} bind:items="${items}" />`)).map(statusOf)
+	assert.deepEqual(await status(`[{ title: 'A', status: 'complete' }, { title: 'B' }, { title: 'C', status: 'complete' }, { title: 'D' }]`), ['complete', 'current', 'complete', 'upcoming'], 'out of order: the pending one in the middle')
+	assert.deepEqual(await status(`[{ title: 'A' }, { title: 'B', status: 'complete' }]`), ['current', 'complete'], 'the first one pending')
+	assert.deepEqual(await status(`[{ title: 'A', status: 'complete' }, { title: 'B', status: 'upcoming' }, { title: 'C' }]`), ['complete', 'current', 'upcoming'], 'an upcoming one is pending too')
+	assert.deepEqual(await status(`[{ title: 'A', status: 'complete' }, { title: 'B', status: 'complete' }]`), ['complete', 'complete'], 'all complete: none is current')
+	// `current` of the list still decides when it is given, and without any status nothing changes.
+	assert.deepEqual(await status(`[{ title: 'A', status: 'complete' }, { title: 'B' }, { title: 'C' }]`, 'bind:current="2"'), ['complete', 'complete', 'current'])
+	assert.deepEqual(await status(`[{ title: 'A' }, { title: 'B' }]`), ['upcoming', 'upcoming'])
+})
+
 test('the status of a step is also text, hidden, after its title, and an upcoming step says nothing', async (context) => {
 	const [first, second, third] = itemsOf(await page(context, `<UISteps bind:current="1" bind:items="${steps}" />`))
 	assert.match(first, /<span class="sr-only"[^>]*>, Completado<\/span>/)

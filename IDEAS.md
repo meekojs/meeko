@@ -70,12 +70,6 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 - **Por qué:** (a) es un fallo visual silencioso; (b) obliga a duplicar entradas o a ocultarlas con CSS.
 - **Prioridad:** baja.
 
-### `UISteps` no marca como actual el primer paso pendiente
-
-- **Qué:** cuando cada paso trae su propio estado y vienen fuera de orden, `UISteps` no calcula el paso actual como el primero pendiente.
-- **Por qué:** con estados desordenados el paso actual queda mal marcado.
-- **Prioridad:** media.
-
 ### `UIProgress` sin color según un umbral
 
 - **Qué:** un color que cambie con el valor, por ejemplo en peligro al pasar del 100 %, con `color="auto"` y umbrales configurables.

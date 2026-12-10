@@ -2,7 +2,7 @@
 	// <UISteps>: the steps of a process, an <ol> because the order matters. `variant` chooses `numbered` or `dots` (a round
 	// indicator joined by connectors, horizontal from `md`), `timeline` (vertical, with a date) or `list` (a numeral, the text
 	// and the snippet `aside`, in rows; the numeral of a complete step is the check). The status of each step is `status` or comes from `current`: the ones before are
-	// complete, that one is the current one (`aria-current="step"`) and the ones after are upcoming. The status is also text,
+	// complete, that one is the current one (`aria-current="step"`) and the ones after are upcoming; without `current`, if some step has its own status, the first one that is not complete is the current one. The status is also text,
 	// hidden, after the title, and `data-status` on each <li> lets the global `ui` classes style by state. The indicators and the connectors are decorative. Its look is Steps/theme.
 	import { computed } from '@meekojs/meeko'
 
@@ -27,7 +27,11 @@
 	const layout = computed(() => (kind.value === 'timeline' || kind.value === 'list' ? 'vertical' : (orientation ?? theme.defaults?.orientation ?? 'horizontal')))
 	const classes = computed(() => stepsTheme({ variant: kind.value, orientation: layout.value, size: size ?? theme.defaults?.size, color: color ?? theme.defaults?.color }))
 
+	// Without `current`, when some step brings its own status, the current one is the first step that is not complete.
+	const pending = computed(() => (current === undefined && items.some((item) => item.status) ? items.findIndex((item) => item.status !== 'complete') : undefined))
+
 	const statusOf = (item: UIStepsItem, index: number): UIStepsStatus => {
+		if (index === pending.value) return 'current'
 		if (item.status) return item.status
 		if (current === undefined) return 'upcoming'
 		if (index < current) return 'complete'
