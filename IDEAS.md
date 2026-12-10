@@ -187,12 +187,6 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Por qué:** con muchos enlaces o una acción principal dentro, el usuario de teclado puede salir del menú sin cerrarlo.
 - **Prioridad:** media.
 
-### La versión de `@meekojs/ui` sigue en 1.15.0 con componentes marcados `@since 1.16.0`
-
-- **Qué:** `packages/ui/package.json` dice 1.15.0 y el CHANGELOG tiene la sección «1.16.0 — sin publicar» con diez componentes nuevos.
-- **Por qué:** un proyecto enlazado no puede distinguir por la versión si su copia de UI ya los tiene.
-- **Prioridad:** baja.
-
 ## 2026-12-07 — Página de panel con periodo en la URL e iconos dinámicos
 
 ### `meeko check` no avisa de una señal de sólo lectura pasada a `model`
@@ -238,11 +232,11 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Por qué:** `pnpm build` falla en local en cualquier app enlazada que no use Redis, mientras que en Docker (instalado de npm) compila bien.
 - **Prioridad:** alta.
 
-### Publicar en npm los componentes de UI que ya usan las apps enlazadas
+### `meeko check` no avisa de un símbolo de UI posterior a la versión instalada
 
-- **Qué:** `UINumberInput`, `UIStatusDot` y `UIHeaderItem` (y el campo `strong` de los enlaces de `UIFooter`) existen en el repo pero no en `@meekojs/ui` 1.15.0 de npm. Una app que los usaba pasaba `meeko check` en local y falló al construir la imagen de producción; hubo que sustituir `UINumberInput` por un campo numérico propio. Relacionado con «La versión de `@meekojs/ui` sigue en 1.15.0…».
-- **Por qué:** desarrollo y producción compilan contra APIs distintas sin ningún aviso. Además de publicar, ayudaría que `meeko check` avisara al usar un símbolo `@since` posterior a la versión declarada en `package.json`.
-- **Prioridad:** alta.
+- **Qué:** `UINumberInput`, `UIStatusDot` y `UIHeaderItem` existían en el repositorio antes que en npm: `@meekojs/ui` 1.16.0 ya los publica, pero una app enlazada pasó `meeko check` en local y falló al construir la imagen de producción contra la 1.15.0. Falta que `meeko check` avise al usar un símbolo `@since` posterior a la versión de `@meekojs/ui` declarada en `package.json`.
+- **Por qué:** desarrollo y producción compilan contra APIs distintas sin ningún aviso.
+- **Prioridad:** media.
 
 ### `auth.user` en `defineServerRuntime` rompe la inferencia de `context.services`
 
