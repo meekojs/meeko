@@ -38,5 +38,9 @@
 	"invalid": {
 		"es": "Estado de validación: pone `aria-invalid` en los radios y pinta su borde de inválido (el del grupo segmentado, su pista), como el campo de `field` cuando es inválido.",
 		"en": "Validation state: sets `aria-invalid` on the radios and paints their invalid border (that of the segmented group, its track), as the field of `field` does when it is invalid."
+	},
+	"radius": {
+		"es": "Radio de la pista con `layout=\"segmented\"`, de `none` a `full`, que heredan los segmentos; `\"lg\"` por defecto.",
+		"en": "Radius of the track with `layout=\"segmented\"`, from `none` to `full`, which the segments inherit; `\"lg\"` by default."
 	}
 }

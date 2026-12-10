@@ -18,5 +18,9 @@
 	"class": {
 		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
 		"en": "Additional classes of the root element; the same as `ui.base`."
+	},
+	"radius": {
+		"es": "Radio de la pista de `layout=\"segmented\"`, de `none` a `full`, que heredan los enlaces; `\"lg\"` por defecto.",
+		"en": "Radius of the track of `layout=\"segmented\"`, from `none` to `full`, which the links inherit; `\"lg\"` by default."
 	}
 }

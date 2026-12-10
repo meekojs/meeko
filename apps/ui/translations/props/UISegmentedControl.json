@@ -50,5 +50,9 @@
 	"describedBy": {
 		"es": "Identificadores de los mensajes de ayuda: el `aria-describedby` del `<fieldset>`; gana al atributo y al de `field`.",
 		"en": "Identifiers of the help messages: the `aria-describedby` of the `<fieldset>`; it wins over the attribute and over the one of `field`."
+	},
+	"radius": {
+		"es": "Radio de la pista, de `none` a `full`, que heredan los segmentos; `\"lg\"` por defecto.",
+		"en": "Radius of the track, from `none` to `full`, which the segments inherit; `\"lg\"` by default."
 	}
 }

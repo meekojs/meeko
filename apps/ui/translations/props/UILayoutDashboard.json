@@ -38,5 +38,9 @@
 	"class": {
 		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
 		"en": "Additional classes of the root element; the same as `ui.base`."
+	},
+	"mainAs": {
+		"es": "Etiqueta del contenido: `\"main\"` (por defecto) o `\"div\"`, para cuando el armazón se muestra dentro de otra página que ya tiene su `<main>` (una demostración o una vista previa) y no debe haber dos landmarks.",
+		"en": "Element of the content: `\"main\"` (by default) or `\"div\"`, for when the frame is shown inside another page that already has its `<main>` (a demo or a preview) and there must not be two landmarks."
 	}
 }
