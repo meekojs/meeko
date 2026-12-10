@@ -442,12 +442,6 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 - **Por qué:** el agente encontró varias traducciones con cadenas y comentarios traducidos dentro del código; es una regla mecánica que no debería gastar tokens.
 - **Prioridad:** media.
 
-### Las reglas del skill no se aplican al publicar desde el dashboard
-
-- **Qué:** `skillProblems` sólo se ejecuta en la compuerta del agente y en `skill:check`. Llevarlo a la publicación de un documento `skill` desde el dashboard.
-- **Por qué:** una edición a mano puede publicar un archivo del skill que luego hace fallar `skill:check` al exportarlo.
-- **Prioridad:** media.
-
 ### Los E2E del dashboard y del sitio se adaptaron sin ejecutarlos
 
 - **Qué:** las suites `*.e2e.mjs` de `apps/dashboard` y `apps/meeko` se actualizaron para el nuevo origen de la documentación y para la página «Agente», pero no se han ejecutado desde entonces.
