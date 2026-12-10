@@ -94,6 +94,6 @@ test('the state store rejects values that cannot travel, naming the key', () => 
 	assert.throws(() => new StateStore({ when: new Date(0) }), { name: 'TypeError', message: 'Non-plain object at $.when' })
 	const store = new StateStore()
 	assert.throws(() => store.seed({ list: [Number.NaN] }), { name: 'TypeError', message: 'Non-finite number at $.list.0' })
-	store.get('later', () => ({ ok: true })).value = { ok: new Map() }
+	store.get<{ ok: unknown }>('later', () => ({ ok: true })).value = { ok: new Map() }
 	assert.throws(() => store.snapshot(), { name: 'TypeError', message: 'Non-plain object at $.later.ok' })
 })
