@@ -281,12 +281,6 @@ Detectadas al contrastar la documentación con el código fuente.
 
 ## 2026-12-07 — CI, tareas periódicas y formularios con transformaciones
 
-### `useForm` envía el valor ya validado y el servidor lo valida otra vez
-
-- **Qué:** con `schema` y `action`, `useForm` publica la salida del esquema, y la ruta vuelve a pasarla por el mismo esquema. Un `v.transform(Number)` sobre un campo de texto hace que el cliente valide bien y el servidor responda `400` («Expected string but received 12.5»). Hoy hay que dejar el campo como texto y convertirlo en el handler. Falta decidir si el cliente envía la entrada en vez de la salida, avisar con un diagnóstico cuando el esquema transforma, o documentarlo en `forms.md`.
-- **Por qué:** importes y fechas son los campos que más se transforman, y el error sólo aparece al enviar desde el navegador; las pruebas del esquema pasan.
-- **Prioridad:** alta.
-
 ### Tareas periódicas en el servidor
 
 - **Qué:** una forma nativa de declarar tareas periódicas (`server/tasks/*.ts` o `defineTask({ every, run })`) que el runtime arranque y pare con el servidor, que no corra durante el prerender y que se pueda lanzar a mano desde la CLI. Hoy una app la monta con `setInterval` y `unref()` en `server/runtime.ts` y se acuerda de pararla en `close`.
