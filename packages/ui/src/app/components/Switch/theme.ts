@@ -35,11 +35,11 @@ export const switchTheme = defineTheme({
 	variants: {
 		/** The row, and the track, the thumb and its travel (the width less the thumb and its margins) of each size. */
 		size: {
-			xs: { base: choiceSizes.xs, input: '[--ui-switch-width:1.75rem] [--ui-switch-height:1rem] [--ui-switch-thumb:0.625rem] [--ui-switch-travel:0.75rem]' },
-			sm: { base: choiceSizes.sm, input: '[--ui-switch-width:2rem] [--ui-switch-height:1.125rem] [--ui-switch-thumb:0.75rem] [--ui-switch-travel:0.875rem]' },
+			xs: { base: choiceSizes.xs, input: '[--ui-switch-width:calc(var(--ui-space-1)*7)] [--ui-switch-height:calc(var(--ui-space-1)*4)] [--ui-switch-thumb:calc(var(--ui-space-1)*2.5)] [--ui-switch-travel:calc(var(--ui-space-1)*3)]' },
+			sm: { base: choiceSizes.sm, input: '[--ui-switch-width:calc(var(--ui-space-1)*8)] [--ui-switch-height:calc(var(--ui-space-1)*4.5)] [--ui-switch-thumb:calc(var(--ui-space-1)*3)] [--ui-switch-travel:calc(var(--ui-space-1)*3.5)]' },
 			md: { base: choiceSizes.md, input: '' },
-			lg: { base: choiceSizes.lg, input: '[--ui-switch-width:2.75rem] [--ui-switch-height:1.5rem] [--ui-switch-thumb:1.125rem] [--ui-switch-travel:1.25rem]' },
-			xl: { base: choiceSizes.xl, input: '[--ui-switch-width:3.25rem] [--ui-switch-height:1.75rem] [--ui-switch-thumb:1.375rem] [--ui-switch-travel:1.5rem]' },
+			lg: { base: choiceSizes.lg, input: '[--ui-switch-width:calc(var(--ui-space-1)*11)] [--ui-switch-height:calc(var(--ui-space-1)*6)] [--ui-switch-thumb:calc(var(--ui-space-1)*4.5)] [--ui-switch-travel:calc(var(--ui-space-1)*5)]' },
+			xl: { base: choiceSizes.xl, input: '[--ui-switch-width:calc(var(--ui-space-1)*13)] [--ui-switch-height:calc(var(--ui-space-1)*7)] [--ui-switch-thumb:calc(var(--ui-space-1)*5.5)] [--ui-switch-travel:calc(var(--ui-space-1)*6)]' },
 		},
 	},
 	defaultVariants: { size: 'md' },

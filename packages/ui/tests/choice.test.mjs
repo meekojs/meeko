@@ -64,8 +64,8 @@ for (const [name, recipe, slot] of [
 
 test('the box of a checkbox, the track of a switch and the thumb of a slider scale with the size', () => {
 	assert.ok(checkboxTheme({ size: 'lg' }).input().includes('size-5') && checkboxTheme({ size: 'xs' }).input().includes('checked:before:size-2'))
-	assert.ok(switchTheme({ size: 'sm' }).input().includes('[--ui-switch-width:2rem]') && switchTheme({ size: 'xl' }).input().includes('[--ui-switch-thumb:1.375rem]'))
-	assert.ok(sliderTheme({ size: 'xl' }).input().includes('[--ui-slider-thumb:1.5rem]') && sliderTheme({ size: 'xs' }).input().includes('[--ui-slider-track:0.125rem]'))
+	assert.ok(switchTheme({ size: 'sm' }).input().includes('[--ui-switch-width:calc(var(--ui-space-1)*8)]') && switchTheme({ size: 'xl' }).input().includes('[--ui-switch-thumb:calc(var(--ui-space-1)*5.5)]'))
+	assert.ok(sliderTheme({ size: 'xl' }).input().includes('[--ui-slider-thumb:calc(var(--ui-space-1)*6)]') && sliderTheme({ size: 'xs' }).input().includes('[--ui-slider-track:calc(var(--ui-space-1)*0.5)]'))
 })
 
 test('the legend and the labels of a UIDateRange scale with its size', () => {

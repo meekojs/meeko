@@ -46,11 +46,11 @@ export const sliderTheme = defineTheme({
 	variants: {
 		/** The height of the row and of the range, the text of the label, and the thickness of the track and the thumb. */
 		size: {
-			xs: { base: 'min-h-(--ui-control-height-xs) text-control-xs', input: 'min-h-(--ui-control-height-xs) [--ui-slider-track:0.125rem] [--ui-slider-thumb:0.75rem]' },
-			sm: { base: 'min-h-(--ui-control-height-sm) text-control-sm', input: 'min-h-(--ui-control-height-sm) [--ui-slider-track:0.1875rem] [--ui-slider-thumb:0.875rem]' },
+			xs: { base: 'min-h-(--ui-control-height-xs) text-control-xs', input: 'min-h-(--ui-control-height-xs) [--ui-slider-track:calc(var(--ui-space-1)*0.5)] [--ui-slider-thumb:calc(var(--ui-space-1)*3)]' },
+			sm: { base: 'min-h-(--ui-control-height-sm) text-control-sm', input: 'min-h-(--ui-control-height-sm) [--ui-slider-track:calc(var(--ui-space-1)*0.75)] [--ui-slider-thumb:calc(var(--ui-space-1)*3.5)]' },
 			md: { base: '', input: '' },
-			lg: { base: 'min-h-(--ui-control-height-lg) text-control-lg', input: 'min-h-(--ui-control-height-lg) [--ui-slider-track:0.3125rem] [--ui-slider-thumb:1.25rem]' },
-			xl: { base: 'min-h-(--ui-control-height-xl) text-control-xl', input: 'min-h-(--ui-control-height-xl) [--ui-slider-track:0.375rem] [--ui-slider-thumb:1.5rem]' },
+			lg: { base: 'min-h-(--ui-control-height-lg) text-control-lg', input: 'min-h-(--ui-control-height-lg) [--ui-slider-track:calc(var(--ui-space-1)*1.25)] [--ui-slider-thumb:calc(var(--ui-space-1)*5)]' },
+			xl: { base: 'min-h-(--ui-control-height-xl) text-control-xl', input: 'min-h-(--ui-control-height-xl) [--ui-slider-track:calc(var(--ui-space-1)*1.5)] [--ui-slider-thumb:calc(var(--ui-space-1)*6)]' },
 		},
 	},
 	defaultVariants: { size: 'md' },
