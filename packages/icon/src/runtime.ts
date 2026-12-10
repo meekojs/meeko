@@ -41,6 +41,12 @@ function widthFor(height: string, viewBox: string | undefined): string | undefin
 	return `${Math.round((Number(match[1]) * width * 1000) / tall) / 1000}${match[2]}`
 }
 
+/** Aviso de desarrollo para un nombre dinámico ausente: dice qué añadir a `icon.include`. */
+export function missingIconMessage(name: string): string {
+	const entry = name.includes(':') ? `Add "${name}" to icon.include in meeko.config.ts: include: ['${name}']` : 'Use a "collection:name" entry in icon.include in meeko.config.ts'
+	return `[@meekojs/icon] "${name}" is not available: a dynamic name (bind:name) must be in icon.include or be a string literal of its expression. ${entry}`
+}
+
 /**
  * Calcula los atributos del `<svg>` de un icono: busca `name` primero entre los iconos resueltos
  * al compilar para esa etiqueta y después en el registro de `icon.include`. Un icono ausente da un

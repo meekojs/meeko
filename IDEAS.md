@@ -286,12 +286,6 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Por qué:** el error sólo aparece al abrir la página; enlazar un control a una señal derivada es un caso frecuente (filtros, periodos, pestañas).
 - **Prioridad:** alta.
 
-### Un icono dinámico que falta en `icon.include` se pinta vacío sin avisar
-
-- **Qué:** `<UIIcon bind:name>` con un nombre que no está en `icon.include` de `meeko.config.ts` no dibuja nada, y ni `meeko check` ni el build ni el servidor de desarrollo lo dicen. Bastaría un aviso en desarrollo con el nombre que falta y la línea que hay que añadir.
-- **Por qué:** el hueco sólo se ve mirando la interfaz; al añadir una entrada a un menú definido por datos es fácil olvidar la lista.
-- **Prioridad:** media.
-
 ## 2026-12-07 — Monitorización de errores en el dashboard
 
 ### Estadísticas de rendimiento junto a los errores

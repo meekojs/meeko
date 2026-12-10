@@ -8,6 +8,10 @@
 
 - Publicación coordinada con `@meekojs/meeko` 1.16.0, sin cambios funcionales en este paquete.
 
+## Sin publicar
+
+- **El aviso de un icono dinámico ausente dice qué añadir a `icon.include`.** En desarrollo, `<UIIcon bind:name>` con un nombre que no está en `icon.include` avisa una vez con la línea que falta (`include: ['lucide:x']`). El aviso sigue siendo sólo de desarrollo; el servidor no añade ninguno.
+
 ## 1.15.0 — 2026-12-04
 
 - Publicación coordinada con `@meekojs/meeko` 1.15.0, sin cambios funcionales en este paquete.
