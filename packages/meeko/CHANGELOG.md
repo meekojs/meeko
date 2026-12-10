@@ -1,6 +1,6 @@
 # Cambios de Meeko
 
-## Sin publicar
+## 1.17.0 — 2026-12-10
 
 - **Subrutas para las herramientas de Meeko: `@meekojs/meeko/eslint`, `/vscode` y `/devtools`.** El plugin de ESLint, la extensión de VS Code y la extensión de navegador se mueven a sus propios repositorios (`meekojs/eslint-plugin`, `meekojs/vscode` y `meekojs/devtools`, como `meekojs/prettier-plugin`) y dejan de leer el código fuente del núcleo: `/eslint` expone el análisis de componentes que usan el parser y las reglas, `/vscode` las regiones e interpolaciones de un componente, la leyenda de tokens semánticos, la decisión de clases del servidor de lenguaje y el puente con `meeko dev`, y `/devtools` sólo los tipos del protocolo del hook `__MEEKO_DEVTOOLS__`. `/prettier` no cambia. Son la API de esas herramientas: una aplicación no las necesita.
 

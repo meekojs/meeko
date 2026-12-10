@@ -1,5 +1,9 @@
 # Cambios de Meeko UI
 
+## 1.17.0 — 2026-12-10
+
+- Publicación coordinada con `@meekojs/meeko` 1.17.0, sin cambios funcionales en este paquete.
+
 ## 1.16.0 — 2026-12-10
 
 Componentes y ampliaciones para que un sitio de marketing y su panel no necesiten componentes genéricos propios. Todo es aditivo: sin las props nuevas, los componentes de 1.15 pintan el mismo HTML.
