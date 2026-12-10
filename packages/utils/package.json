@@ -10,7 +10,8 @@
 		"./helpers/mailto": "./src/helpers/mailto.ts",
 		"./helpers/math": "./src/helpers/math.ts",
 		"./helpers/money": "./src/helpers/money.ts",
-		"./helpers/privacy": "./src/helpers/privacy.ts"
+		"./helpers/privacy": "./src/helpers/privacy.ts",
+		"./server": "./src/server/ssrf.ts"
 	},
 	"scripts": {
 		"check": "tsc -p tsconfig.json --noEmit",

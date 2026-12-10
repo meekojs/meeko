@@ -402,15 +402,6 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 
 ## 2026-12-08 — Piezas de servidor que una app comparte con otra
 
-### Protección SSRF para URLs que da un tercero
-
-- **Qué:** en `@meekojs/utils` (parte de servidor):
-  - `isPublicAddress(ip: string): boolean`: la IP es de Internet, ni privada, ni local, ni reservada, en IPv4 e IPv6. Equivale a `ipaddress.ip_address(ip).is_global` de Python.
-  - `publicUrlProblem(url: string, options?: { lookup?: (host: string) => Promise<readonly string[]>; protocols?: readonly string[] }): Promise<null | string>`: devuelve el motivo para no llamar a esa URL, o `null`. Exige HTTPS, ninguna credencial en la URL y que todas las IP resueltas sean públicas. `lookup` se puede sustituir en las pruebas.
-  - Ejemplo: `const problem = await publicUrlProblem(body.callbackUrl); if (problem) throw new ApiError('INVALID_CALLBACK', 422, problem)`.
-- **Por qué:** toda URL que llega de fuera (un `callback_url` de un socio, una página que propone un agente de IA, un webhook configurable) puede apuntar a la red interna. Una app ya lo tiene escrito a mano, con sus listas de redes reservadas. Otra app lo está copiando para comprobar las páginas que cita un agente. Equivocarse en una red es un fallo de seguridad.
-- **Prioridad:** media.
-
 ### Claves de API por cliente para rutas de servidor a servidor
 
 - **Qué:**
