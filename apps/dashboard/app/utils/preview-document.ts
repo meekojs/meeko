@@ -3,8 +3,8 @@
 // <iframe sandbox srcdoc> without allow-scripts or allow-same-origin, an opaque origin that cannot
 // run anything nor reach the dashboard's document. It is dressed with the sheets of @meekojs/ui that the
 // site uses (app/utils/preview-styles.ts), on the values of the --ui-* tokens that the dashboard reads
-// from its own root when it builds the document, so both themes stay faithful. Inter loads inside it:
-// @meekojs/ui serves the font with CORS, which an opaque origin needs, and the font-src 'self' that the
+// from its own root when it builds the document, so both themes stay faithful. Geist loads inside it:
+// @meekojs/ui serves the fonts with CORS, which an opaque origin needs, and the font-src 'self' that the
 // iframe inherits names the origin of the dashboard.
 
 import type { TrustedHtml } from '@meekojs/meeko'

@@ -554,19 +554,28 @@ test('the alpha gray is declared in both themes: black over the light one and wh
 	}
 })
 
-test('the font and its licence ship with the package', async () => {
+test('the fonts and their licence ship with the package, and fonts.css names each one', async () => {
 	const fonts = await readdir(new URL('fonts/', styles))
-	assert.deepEqual(fonts.sort(), ['Inter-OFL.txt', 'inter-latin-opsz-normal-2c295d99.woff2'])
-	assert.match(await read('fonts.css'), /\/_meeko-ui\/fonts\/inter-latin-opsz-normal-2c295d99\.woff2/)
+	assert.deepEqual(fonts.sort(), ['Geist-OFL.txt', 'geist-mono-variable-5d93ee62.woff2', 'geist-sans-variable-3626eba5.woff2'])
+	const sheet = await read('fonts.css')
+	for (const name of fonts.filter((file) => file.endsWith('.woff2'))) assert.ok(sheet.includes(`url('/_meeko-ui/fonts/${name}')`), name)
 })
 
-test('the name of the font carries the hash of its content, which is what lets it be cached for a year', async () => {
-	const [name] = (await readdir(new URL('fonts/', styles))).filter((file) => file.endsWith('.woff2'))
-	const hash = createHash('sha256')
-		.update(await readFile(new URL(`fonts/${name}`, styles)))
-		.digest('hex')
-		.slice(0, 8)
-	assert.equal(name, `inter-latin-opsz-normal-${hash}.woff2`, 'rename the font with the new hash and update fonts.css and src/module.ts')
+test('the name of each font carries the hash of its content, which is what lets it be cached for a year', async () => {
+	for (const name of (await readdir(new URL('fonts/', styles))).filter((file) => file.endsWith('.woff2'))) {
+		const hash = createHash('sha256')
+			.update(await readFile(new URL(`fonts/${name}`, styles)))
+			.digest('hex')
+			.slice(0, 8)
+		assert.match(name, new RegExp(`-${hash}\\.woff2$`), 'rename the font with the new hash and update fonts.css and src/module.ts')
+	}
+})
+
+test('Geist is the interface font and Geist Mono the monospaced one, each before the fonts of the system', async () => {
+	const tokens = await read('tokens.css')
+	assert.match(tokens, /--ui-font-sans: 'Geist Variable', Geist, system-ui,[^;]*, sans-serif;/)
+	assert.match(tokens, /--ui-font-mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace,[^;]*, monospace;/)
+	assert.match(tokens, /--ui-font-display: var\(--ui-font-sans\);/, 'the display font follows the interface font')
 })
 
 test('a kbd and highlighted code look the same anywhere in an application', async () => {

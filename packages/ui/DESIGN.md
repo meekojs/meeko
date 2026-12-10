@@ -135,7 +135,7 @@ La interfaz crece con la pantalla en un solo sitio, la base global: `html { font
 
 ## Tipografía
 
-`--ui-font-sans` es Inter Variable y `--ui-font-mono`, la mono del sistema. La mono es para código y datos, no un adorno «técnico», y va sin ligaduras: el código enseña los caracteres escritos. En una tabla, un nombre no se corta: un tipo largo se parte por sus espacios y, si aun así no cabe, la tabla se desplaza dentro de su contenedor.
+`--ui-font-sans` es Geist y `--ui-font-mono`, Geist Mono, las dos variables y alojadas en el paquete, con las del sistema de respaldo; `--ui-font-display` sigue a `--ui-font-sans`. La mono es para código y datos, no un adorno «técnico», y va sin ligaduras: el código enseña los caracteres escritos. En una tabla, un nombre no se corta: un tipo largo se parte por sus espacios y, si aun así no cabe, la tabla se desplaza dentro de su contenedor.
 
 | Tamaño                               | rem        | Para                                | Interlineado | Tracking  |
 | ------------------------------------ | ---------- | ----------------------------------- | ------------ | --------- |

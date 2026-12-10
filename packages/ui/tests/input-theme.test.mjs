@@ -98,11 +98,13 @@ test('without props UIInput, UITextarea and the trigger of a select keep the loo
 	const html = await render(context, '<UIInput name="q" /><UITextarea name="t" />')
 	const [field] = classesOf(html, 'input')
 	const [area] = classesOf(html, 'textarea')
-	assert.deepEqual(sorted(field), sorted(`${before.structure} ${before.readOnly} min-h-(--ui-control-height-md) ${before.disabled} pe-3 tone-neutral`), 'and the tone of its color')
+	// A single-line field writes on the natural line of its font, which the browser centers between its borders.
+	const singleLine = (structure) => structure.replace('leading-snug', 'leading-[normal]')
+	assert.deepEqual(sorted(field), sorted(`${singleLine(before.structure)} ${before.readOnly} min-h-(--ui-control-height-md) ${before.disabled} pe-3 tone-neutral`), 'and the tone of its color')
 	assert.deepEqual(sorted(field), sorted(inputTheme()), 'the component paints the default recipe')
 	assert.deepEqual(sorted(area), sorted(`${before.structure} ${before.readOnly} min-h-24 resize-y pe-3 ${before.disabled} tone-neutral`), 'and, like the field, the tone of its color')
 	assert.deepEqual(sorted(area), sorted(textareaTheme()))
-	assert.deepEqual(sorted(inputControlTheme()), sorted(`${before.structure} ${before.readOnly} min-h-(--ui-control-height-md) pe-3`))
+	assert.deepEqual(sorted(inputControlTheme()), sorted(`${singleLine(before.structure)} ${before.readOnly} min-h-(--ui-control-height-md) pe-3`))
 	assert.deepEqual(sorted(inputControlTheme({ clearable: true, multiline: true })), sorted(`${before.structure} ${before.readOnly} min-h-24 resize-y pe-(--ui-control-height-md)`))
 })
 
@@ -208,7 +210,7 @@ test('each size fits its line, padding and border in the height of its token, th
 	for (const [size, classes] of Object.entries(expected)) {
 		const field = inputTheme({ size }).split(' ')
 		assert.deepEqual(sorted(field.filter(vertical)), sorted(classes), size)
-		assert.ok(field.includes('leading-snug'), `${size}: the line height of a field`)
+		assert.ok(field.includes('leading-[normal]') && !field.includes('leading-snug'), `${size}: the line of the font, centered between the borders`)
 		// With reveal, the button keeps the square of the size: the end padding is its height.
 		const secret = inputTheme({ size, reveal: true }).split(' ')
 		assert.deepEqual(sorted(secret.filter(vertical)), sorted(classes), `${size} with reveal`)
@@ -219,6 +221,8 @@ test('each size fits its line, padding and border in the height of its token, th
 		const list = classes.split(' ')
 		assert.ok(list.includes('py-1.5') && list.includes('text-(length:--ui-input-font-size)') && !list.includes('py-0.5'), classes)
 	}
+	// A box of several lines keeps the leading of running text and starts at the top.
+	for (const classes of [textareaTheme({ size: 'lg' }), inputControlTheme({ multiline: true })]) assert.ok(classes.split(' ').includes('leading-snug') && !classes.includes('leading-[normal]'), classes)
 })
 
 test('the class of the instance is merged with Tailwind Merge and wins over the recipe of each form control', async (context) => {

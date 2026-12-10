@@ -17,7 +17,7 @@
 		"styles": {
 			"title": "Importa los estilos",
 			"intro": "Empieza <code>app/styles/main.css</code>, la hoja global que Meeko carga sola, con Tailwind y la entrada CSS de UI. Se compilan en una sola pasada junto con tus clases: el tema de UI se suma al de Tailwind, así que conservas <code>bg-red-500</code> o <code>md:</code> y ganas <code>bg-primary-9</code>, <code>text-danger-11</code> y el resto de pasos de los colores semánticos.",
-			"module": "El módulo registra <code>@tailwindcss/vite</code>, salvo que tu aplicación ya lo registre, y sirve la fuente Inter: no tienes que añadir otro procesador ni copiar la fuente. Sin estos imports, los componentes no tienen estilos y <code>meeko dev</code> te avisa.",
+			"module": "El módulo registra <code>@tailwindcss/vite</code>, salvo que tu aplicación ya lo registre, y sirve las fuentes Geist y Geist Mono: no tienes que añadir otro procesador ni copiar las fuentes. Sin estos imports, los componentes no tienen estilos y <code>meeko dev</code> te avisa.",
 			"hues": "Si quieres las 31 escalas de Radix Colors (<code>bg-crimson-9</code>…) y las combinaciones de tonos crudos, añade tras ellos la entrada opcional <code>@meekojs/ui/hues</code>."
 		},
 		"preflight": {

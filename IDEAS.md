@@ -44,6 +44,103 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 - **Por qué:** el mismo `Dockerfile` de unas 50 líneas y el mismo flujo de CI se han copiado y adaptado a mano entre varias apps, con diferencias que sólo se notan al desplegar. Una plantilla probada ahorraría ese trabajo y los fallos del primer despliegue.
 - **Prioridad:** media.
 
+## 2026-12-10 — Migración de una app a `@meekojs/ui` 1.16
+
+### `UILayoutAuth` no recibe el encabezado ni el pie de la página
+
+- **Qué:** el armazón no admite contenido de la página (título, texto de ayuda, pie con enlaces), así que cada app escribe un componente envoltorio alrededor de `UILayoutAuth` por cada pantalla. Falta una forma de pasarle esos huecos como snippets, o un patrón documentado que evite repetir el envoltorio.
+- **Por qué:** el envoltorio se copia en cada pantalla de acceso y es fácil que una quede con otro ancho o alineación que las demás.
+- **Prioridad:** media.
+
+### `UILayoutDashboard` no tiene una segunda fila en la cabecera
+
+- **Qué:** el snippet `header` no admite una fila debajo del título para pestañas o una subcabecera. Hoy hay que poner `ui.header` con `flex-wrap` y un hijo con `basis-full`. Falta un snippet nativo (`tabs` o `subheader`) que lo resuelva.
+- **Por qué:** las pestañas bajo el título de un panel son habituales, y cada app las monta con clases sueltas.
+- **Prioridad:** media.
+
+### `UIField` no tiene un atajo para un campo de `useForm`
+
+- **Qué:** dado un `field` de `useForm`, cada app escribe un envoltorio que monta `UIField`, el snippet y el control adecuado según el tipo del campo. Falta un atajo que elija el control a partir del campo.
+- **Por qué:** el mismo envoltorio, con las mismas decisiones de tipo y de error, se repite en cada formulario.
+- **Prioridad:** media.
+
+### `UINumberInput` sólo acepta `number | null` como modelo
+
+- **Qué:** un campo de `useForm` guardado como cadena no puede enlazarse a `UINumberInput` sin convertir en cada cambio. Falta un `modelAs="string"` o un adaptador que haga esa conversión.
+- **Por qué:** la conversión manual se repite en cada campo numérico y tiene que gestionar a mano los valores vacíos.
+- **Prioridad:** media.
+
+### `UISidebar` obliga a convertir el icono de cada ítem
+
+- **Qué:** el icono de un ítem, y el snippet `icon`, se tipan como `string`, así que una app que usa nombres del catálogo debe hacer un cast a `UIIconProps['name']`. Falta tiparlo como `UIIconName | string` o hacerlo genérico.
+- **Por qué:** el cast oculta un nombre de icono inexistente, que con el tipo correcto avisaría el compilador.
+- **Prioridad:** media.
+
+### `UISidebar`: posible doble borde en el pie y grupos sólo para una vista
+
+- **Qué:** (a) si el contenido del pie dibuja su propio `border-top`, puede salir una doble línea con el borde del pie; hay que comprobarlo en el navegador. (b) No hay forma de marcar un grupo como visible sólo en el cajón móvil o sólo en la barra ancha.
+- **Por qué:** (a) es un fallo visual silencioso; (b) obliga a duplicar entradas o a ocultarlas con CSS.
+- **Prioridad:** baja.
+
+### `UISectionHeader` no limita el ancho de su título y descripción
+
+- **Qué:** el título y la descripción ocupan todo el ancho de la columna. En una columna estrecha hace falta una clase propia para acotar la medida. Falta una prop de ancho máximo (`maxWidth` o similar) o un token de medida de lectura.
+- **Por qué:** en columnas estrechas el texto se alarga en líneas difíciles de leer, y cada app añade su propia clase.
+- **Prioridad:** baja.
+
+### Un diagnóstico de prop en kebab-case no propone el nombre en camelCase
+
+- **Qué:** al escribir una prop de componente en kebab-case (`main-id`), el aviso de la migración (MEEK032) no sugiere `mainId`. En el código, MEEK032 sólo cubre los atributos `aria-*` y `data-*` (`packages/meeko/src/compiler.ts`), así que conviene comprobar qué código emite el caso de las props.
+- **Por qué:** el aviso obliga a buscar el nombre correcto en el catálogo.
+- **Prioridad:** baja.
+
+### `UISteps` no marca como actual el primer paso pendiente
+
+- **Qué:** cuando cada paso trae su propio estado y vienen fuera de orden, `UISteps` no calcula el paso actual como el primero pendiente. Además, el snippet `aside` no tipa el ítem original, así que hay que buscar el paso por índice.
+- `variant="list"` ignora `status`: pinta siempre el numeral (`row.index + 1`), así que un paso `complete` se ve igual que uno pendiente; debería pintar el check en el numeral (como `numbered`) y la documentación de `list` no lo avisa. Además `ui` es global y no permite estilar por estado (p. ej. atenuar el título de los completados).
+- **Por qué:** con estados desordenados el paso actual queda mal marcado, y buscar por índice es frágil si se reordenan los pasos.
+- **Prioridad:** media.
+
+### `UIProgress` sin color según un umbral
+
+- **Qué:** un color que cambie con el valor, por ejemplo en peligro al pasar del 100 %, con `color="auto"` y umbrales configurables.
+- **Por qué:** hoy la app calcula el color fuera y lo pasa por clase, y la lógica se repite en cada panel con límites.
+- **Prioridad:** baja.
+
+## 2026-12-10 — Pruebas de una app en una carpeta `tests/` en la raíz
+
+### `meeko check` no revisa los tipos de `tests/`
+
+- **Qué:** que los `tsconfig` generados en `.meeko/` incluyan `tests/**/*.ts` (por ejemplo un `tsconfig.tests.json` referenciado desde el raíz, con los tipos de `server`, `shared` y `app`), y que `meeko init` y la documentación recomienden `tests/` con la misma estructura que el código (`tests/shared/schemas/floor-plan.test.ts` para `shared/schemas/floor-plan.ts`).
+- **Por qué:** al mover las pruebas de una app de junto al código a `tests/`, `meeko check` siguió pasando aunque ya no revisaba ninguna prueba: los `include` sólo cubren `app/`, `server/` y `shared/`. Un error de tipos en una prueba deja de detectarse en silencio, y `.meeko/` es generado, así que la app no puede arreglarlo ahí.
+- **Prioridad:** media.
+
+### No hay alias `#server/*` ni `#app/*` para importar desde las pruebas
+
+- **Qué:** que Meeko declare (o `meeko init` añada a `imports` de `package.json`) `#server/*` y `#app/*`, como ya hace con `#shared/*`, y que los resuelvan tanto Vite como `node --test`.
+- **Por qué:** desde `tests/` los imports quedan como `../../../../server/core/inventory/movimientos`, largos y frágiles si se mueve un archivo. `#shared/*` ya demuestra el patrón.
+- **Prioridad:** baja.
+
+## 2026-12-10 — Cambio de la tipografía de UI a Geist
+
+### Las fuentes de UI pesan el doble que con un subconjunto latino
+
+- **Qué:** servir Geist y Geist Mono en subconjuntos por `unicode-range` (latino y latino extendido, como hacía Inter con el de Fontsource) generados desde los archivos oficiales, en lugar del archivo variable completo.
+- **Por qué:** los WOFF2 oficiales de Vercel ocupan unos 70 KB cada uno con todos sus alfabetos; el subconjunto latino ronda los 29 KB (Geist) y 23 KB (Geist Mono). Geist va en `preload` en cada página, así que son unos 40 KB más en la ruta crítica de la primera visita.
+- **Prioridad:** media.
+
+### `ui.tokens` no tiene opción para la fuente monoespaciada
+
+- **Qué:** una clave `ui.tokens.fontMono` (que escriba `--ui-font-mono`), como `font` escribe `--ui-font-sans`.
+- **Por qué:** hoy cambiar la mono obliga a declarar `--ui-font-mono` a mano en la hoja de la app; con Geist Mono por defecto es más probable que una app quiera otra.
+- **Prioridad:** baja.
+
+### DevTools sigue nombrando Inter
+
+- **Qué:** que el panel de `packages/devtools/panel.css` y la UI de `packages/meeko/src/devtools-ui/index.ts` usen Geist (o la pila de `--ui-font-sans`) en lugar de `'Inter Variable', Inter`.
+- **Por qué:** no cargan las fuentes de UI y dependen de que Inter esté instalada; tras el cambio de UI a Geist, el panel y los sitios se ven con tipografías distintas.
+- **Prioridad:** baja.
+
 ## 2026-12-09 — Migración de una app de la 1.10 a la 1.15 y su paso a producción
 
 ### Variables de entorno obligatorias que sólo fallan al usarse
@@ -367,6 +464,7 @@ Detectadas al contrastar la documentación con el código fuente.
   - `UITextarea` con `autoGrow` y `maxRows`, sobre `field-sizing: content` y el ajuste de altura que hoy vive en `packages/ui/src/app/utils/composer.ts` (`composerFitHeight`).
   - Saber dentro de un componente si el padre escucha un evento (`emit.hasListener('submit')` o similar): `UIComposer` no puede distinguir un envío nativo de uno con manejador y decide por la presencia de `action`.
   - Un paso `xs` (unos 26 rem) en `--ui-container-*`: `UILayoutAuth` declara su propio ancho porque el menor contenedor mide 40 rem.
+  - Un paso intermedio de 72 rem (`max-w-6xl`), o un ancho numérico: entre los pasos actuales, una app tuvo que sobrescribir `--ui-container-max-width` porque el más cercano es `xl` (80 rem).
   - Que `UISectionHeader` herede la alineación de su contenedor, para no pasar `align` a `UILayoutAuth` y al encabezado.
   - `UIPostMeta` (fecha, autor, tiempo de lectura) para el `heading` de `UILayoutBlog`, y un modo que convierta su `aside` en índice plegable bajo `desktop`.
   - Un envoltorio de documentación que acote al recuadro de la demo un armazón pensado para la ventana (`min-h-dvh`, `h-dvh`, `fixed`), en vez de adaptarlo a mano en cada página.
@@ -515,11 +613,12 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 
 ## 2026-12-08 — Enlaces con ruta variable y escala de acento en Tailwind
 
-### `UIButton` (y `UILink`) con `to` de una unión de rutas
+### `UIButton` (y `UILink`) con `to` de una unión de rutas u opcional
 
 - **Qué:** `bind:to` con un valor tipado como unión de rutas estáticas (`'/tools/a' | '/tools/b'`) falla la comprobación de tipos (TS2345: se infiere una sola ruta), mientras que `MeekoLink` lo acepta.
 - **Por qué:** obliga a imitar el estilo de botón sobre `MeekoLink` a mano cuando el destino depende de los datos (una categoría que elige su herramienta).
-- **Prioridad:** media.
+- **Qué (también):** `to` y `href` se tipan como cadenas no opcionales, así que cuando el destino es opcional hay que escribir `?? ''`. Bastaría aceptar `undefined` y no pintar el enlace.
+- **Prioridad:** media (la unión de rutas); baja (el `?? ''`).
 
 ### La escala `--ui-accent-1…12` no existe como colores de Tailwind
 
@@ -635,3 +734,67 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 - **Qué:** un atributo en `<html>` (por ejemplo `data-meeko-hydrated`) o un evento `meeko:hydrated` cuando la página ya es interactiva, documentado para Playwright: `await page.waitForSelector('html[data-meeko-hydrated]')`.
 - **Por qué:** en las pruebas de QA de una app, los clics antes de hidratar se perdían en silencio (formularios que se enviaban sin JavaScript o botones sin efecto). La única espera fiable fue `networkidle`, que es lenta y frágil.
 - **Prioridad:** media.
+
+## 2026-12-09 — Componentes de `@meekojs/ui` con props enlazadas
+
+### `UIButton` no actualiza `color` ni `variant` cuando cambia su valor enlazado
+
+- **Qué:** con `bind:color="paused ? 'primary' : 'danger'"` y `bind:variant="paused ? 'solid' : 'outline'"`, el botón se queda con el color y la variante del primer render cuando los datos de la página se refrescan tras una invalidación. El texto hijo y `bind:name` de `UIIcon` sí cambian. Hay que revisar si las clases de variante se calculan una vez con el valor inicial de las props (`props.color` leído fuera de un `computed`) y añadir una prueba de render que cambie esas props.
+- **Por qué:** en una app, un interruptor «Pausar / Reanudar» mostraba el botón de reanudar en azul sólido aunque ya estaba en «Pausar». Se evitó con dos botones condicionales (`if` / `else`), lo que duplica el marcado y es fácil de olvidar en otros componentes con variantes.
+- **Prioridad:** alta (fallo visual silencioso; puede afectar a otros `UI*` con variantes enlazadas).
+
+## 2026-12-10 — `useModal` y diálogos anidados
+
+### Un `UIModal` declarativo dentro de un modal abierto con `useModal().open` hereda su instancia
+
+- **Qué:** `optionalModalInstance()` usa `inject`, así que cualquier `UIModal` descendiente de un componente abierto con `useModal().open(...)` (por ejemplo, la confirmación «¿Archivar?» de una tarjeta reutilizada dentro del modal) recibe la instancia del padre: se abre solo al montarse (`if (instance) open.value = true`) y al descartarlo llama a `instance.dismiss()`, que cierra el modal padre. El host debería proveer la instancia solo al `UIModal` raíz del componente abierto (por ejemplo, volviendo a proveer `undefined` dentro de cada `UIModal`), y hace falta una prueba con un `UIModal model="x"` anidado.
+- **Por qué:** en una app, un modal de configuración que reutiliza tarjetas con confirmaciones propias tuvo que montarse de forma declarativa en el layout, con estado compartido a mano (`useState`), en lugar de abrirse con `useModal().open`.
+- **Prioridad:** alta (fallo silencioso al componer componentes con diálogos).
+
+### Abrir un modal en una sección desde la URL
+
+- **Qué:** una opción para enlazar un modal a un parámetro de la URL (`?ajustes=facturacion`): abrirlo al cargar, quitar el parámetro y, opcionalmente, cerrarlo con «Atrás».
+- **Por qué:** los enlaces externos (retorno de un pago, enlaces de auditoría) necesitan abrir un modal concreto; hoy se escribe a mano con `onMounted` + `history.replaceState`.
+- **Prioridad:** baja.
+
+### Componente `UIAccountSwitcher`: selector de cuenta u organización con búsqueda
+
+- **Fecha:** 2026-12-10
+- **Qué:** un componente para el lateral de un dashboard que muestra la cuenta activa (avatar, nombre, subtítulo) y abre un popover con la lista de cuentas, la marca de la actual, un buscador que aparece a partir de N elementos, estados de carga/error/sin resultados y una acción final («Crear…»). Carga diferida de la lista al abrir (`loadOnOpen`) y evento `choose(item)`.
+- **Por qué:** en una app multi-restaurante hubo que montarlo a mano sobre `UIPopover` con `anchor`, `UIInput`, `UISpinner` y `UISeparator`; es un patrón común en apps multi-tenant (Cloudflare, Vercel, Linear).
+- **Prioridad:** media.
+
+### Helper para los metadatos de la petición al abrir una sesión
+
+- **Fecha:** 2026-12-10
+- **Qué:** exponer en `RequestContext` algo como `context.client` (`{ address, userAgent }`, recortados a longitudes seguras) para guardarlo junto a la sesión o en auditoría.
+- **Por qué:** cada ruta de login, registro o cambio de sesión repite `context.clientAddress ?? undefined` y `context.request.headers.get('user-agent') ?? undefined`.
+- **Prioridad:** baja.
+
+### Entrada opcional en RPC sin datos
+
+- **Fecha:** 2026-12-10
+- **Qué:** permitir omitir `input` en `defineRpc` (o aceptar `v.object({})` como opcional en el cliente), para llamar `rpc.auth.me()` y `useRpcQuery('auth.me')` sin `{}`. Igual con `output`: un `noOutput` incorporado que devuelva `null`.
+- **Por qué:** al migrar una API de ~200 rutas a RPC, decenas de lecturas sin parámetros obligan a declarar `input: v.object({})` y a pasar `{}` en cada llamada.
+- **Prioridad:** media.
+
+### Helper para entrada «id + cambios» y diagnóstico de tipos de `input`
+
+- **Fecha:** 2026-12-10
+- **Qué:** un helper tipo `withId(schema)` que una `{ id: string }` con el schema del cuerpo (también cuando el cuerpo es un `pipe` o una unión, que hoy obliga a `v.intersect`), y un diagnóstico más claro cuando `input` no expone tipos concretos.
+- **Por qué:** cada `update`/`remove` que antes tenía `params` + `body` repite la misma unión de schemas, y el error actual no dice qué schema falla.
+- **Prioridad:** media.
+
+### Clase base para errores de dominio
+
+- **Fecha:** 2026-12-10
+- **Qué:** exportar una `DomainError extends ApiError` con `(code, status, message, field?)` que rellene `issues` con el mensaje en el campo indicado, para que la lógica de negocio lance errores visibles para el cliente sin `try/catch` en cada handler.
+- **Por qué:** `ApiError` no envía `message` al cliente salvo como issue; una app tuvo que escribir su propia base y migrar ocho clases de error a ella.
+- **Prioridad:** media.
+
+### Grupos de claves de invalidación compartidos
+
+- **Fecha:** 2026-12-10
+- **Qué:** poder declarar grupos con nombre (`defineInvalidation('stock', ['inventory.supplies', 'inventory.report', …])`) y usarlos en `invalidates`, con comprobación de que cada clave corresponde a una lectura existente.
+- **Por qué:** varias escrituras (producir, revertir, compras, conteos) invalidan el mismo conjunto de lecturas; hoy se comparte con una constante a mano y una clave mal escrita falla en silencio.
+- **Prioridad:** baja.
