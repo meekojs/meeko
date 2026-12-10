@@ -76,8 +76,10 @@ export type UIStepsProps = Omit<ElementAttributes<'ol'>, 'class'> &
 			current?: number
 			/**
 			 * Presentación: `numbered` (indicador con número), `dots` (indicador con punto), `timeline` (vertical, con fecha) o
-			 * `list` (lista de proceso con numeral grande, filas separadas y el snippet `aside` en una tercera columna);
+			 * `list` (lista de proceso con numeral grande, que en un paso completado es el check, filas separadas y el snippet `aside` en una tercera columna);
 			 * `"numbered"` por defecto.
+			 *
+			 * @since 1.16.0 En `list`, el numeral de un paso completado es el check.
 			 */
 			variant?: UIStepsVariant
 			/** Dirección de `numbered` y `dots`, desde `md`; `timeline` y `list` son siempre verticales, y en pantallas estrechas todas lo son; `"horizontal"` por defecto. */

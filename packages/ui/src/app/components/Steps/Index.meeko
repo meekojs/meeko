@@ -1,9 +1,9 @@
 <script lang="ts">
 	// <UISteps>: the steps of a process, an <ol> because the order matters. `variant` chooses `numbered` or `dots` (a round
 	// indicator joined by connectors, horizontal from `md`), `timeline` (vertical, with a date) or `list` (a numeral, the text
-	// and the snippet `aside`, in rows). The status of each step is `status` or comes from `current`: the ones before are
+	// and the snippet `aside`, in rows; the numeral of a complete step is the check). The status of each step is `status` or comes from `current`: the ones before are
 	// complete, that one is the current one (`aria-current="step"`) and the ones after are upcoming. The status is also text,
-	// hidden, after the title. The indicators and the connectors are decorative. Its look is Steps/theme.
+	// hidden, after the title, and `data-status` on each <li> lets the global `ui` classes style by state. The indicators and the connectors are decorative. Its look is Steps/theme.
 	import { computed } from '@meekojs/meeko'
 
 	import type { StepsSnippets, UIStepsItem, UIStepsProps, UIStepsStatus } from './types'
@@ -65,6 +65,7 @@
 			each:as="row"
 			each:key="row.index"
 			bind:aria-current="row.status === 'current' ? 'step' : undefined"
+			bind:data-status="row.status"
 			bind:class="classes.value.item({ class: theme.ui.item })"
 		>
 			<span
@@ -72,7 +73,12 @@
 				aria-hidden="true"
 				bind:class="classes.value.numeral({ class: theme.ui.numeral })"
 			>
-				{row.index + 1}
+				<Icon
+					if:when="row.status === 'complete'"
+					bind:path="icons.check"
+					bind:class="classes.value.icon({ class: ['size-[1em]', theme.ui.icon] })"
+				/>
+				<template else>{row.index + 1}</template>
 			</span>
 			<span
 				if:when="kind.value !== 'list' && row.connected"
