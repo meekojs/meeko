@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { StateStore } from '../src/app/runtime/state.ts'
-import { jsonCopy, serializeJson } from '../src/core/server.ts'
+import { escapeHtml, jsonCopy, serializeJson } from '../src/core/server.ts'
 
 const separators = '  '
 
@@ -74,6 +74,20 @@ test('jsonCopy returns a fresh copy equal to what a JSON client reads', () => {
 	const copy = jsonCopy(value) as typeof value
 	assert.deepEqual(copy, { list: [{ id: 1 }], text: '<b>', zero: 0 })
 	assert.notEqual(copy.list, value.list)
+})
+
+test('escapeHtml writes the text of any value with the five HTML characters escaped', () => {
+	const cases: readonly (readonly [unknown, string])[] = [
+		['', ''],
+		['plain text, é 😀', 'plain text, é 😀'],
+		[`<a href="x" title='y'>&amp;</a>`, '&lt;a href=&quot;x&quot; title=&#39;y&#39;&gt;&amp;amp;&lt;/a&gt;'],
+		['tail &', 'tail &amp;'],
+		[42, '42'],
+		[null, 'null'],
+		[undefined, 'undefined'],
+		[{ toString: () => '<b>' }, '&lt;b&gt;'],
+	]
+	for (const [value, html] of cases) assert.equal(escapeHtml(value), html)
 })
 
 test('the state store rejects values that cannot travel, naming the key', () => {

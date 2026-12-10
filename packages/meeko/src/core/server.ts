@@ -2,9 +2,14 @@ import type { HtmlContentNamespace } from './html-content'
 
 import { normalizeHtmlContent } from './html-content'
 
+/** The characters {@link escapeHtml} escapes; most text has none and skips the replacements. */
+const htmlUnsafe = /[&<>"']/
+
 /** Escapa texto dinámico antes de insertarlo en HTML generado por SSR. */
 export function escapeHtml(value: unknown): string {
-	return String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;')
+	const text = String(value)
+	if (!htmlUnsafe.test(text)) return text
+	return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;')
 }
 
 /**
