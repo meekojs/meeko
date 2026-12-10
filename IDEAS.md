@@ -535,12 +535,6 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 - **Qué (también):** `to` y `href` se tipan como cadenas no opcionales, así que cuando el destino es opcional hay que escribir `?? ''`. Bastaría aceptar `undefined` y no pintar el enlace.
 - **Prioridad:** media (la unión de rutas); baja (el `?? ''`).
 
-### La escala `--ui-accent-1…12` no existe como colores de Tailwind
-
-- **Qué:** solo hay nombres semánticos (`ui-accent-text`, `ui-accent-soft`, `ui-accent-border`); clases como `bg-ui-accent-2` o `hover:border-ui-accent-8` no generan CSS y fallan en silencio. Opciones: exponer la escala (`--color-ui-accent-N`) o un diagnóstico de `meeko check`/ESLint para clases `ui-accent-<n>` inexistentes.
-- **Por qué:** es fácil escribirlas por analogía con `tone-N` y el error solo se ve en el navegador.
-- **Prioridad:** media.
-
 ## 2026-12-08 — Panel de gastos con varias monedas y gráficos
 
 ### `UIChart` escribe el código de la moneda y sus ejes se pisan

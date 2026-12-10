@@ -49,6 +49,19 @@
 	--color-ui-accent-soft: var(--ui-accent-3);
 	--color-ui-accent-soft-hover: var(--ui-accent-4);
 	--color-ui-accent-border: var(--ui-accent-7);
+	/* The scale of the accent, for `bg-ui-accent-2` or `hover:border-ui-accent-8`: the same steps as `tone-N`. */
+	--color-ui-accent-1: var(--ui-accent-1);
+	--color-ui-accent-2: var(--ui-accent-2);
+	--color-ui-accent-3: var(--ui-accent-3);
+	--color-ui-accent-4: var(--ui-accent-4);
+	--color-ui-accent-5: var(--ui-accent-5);
+	--color-ui-accent-6: var(--ui-accent-6);
+	--color-ui-accent-7: var(--ui-accent-7);
+	--color-ui-accent-8: var(--ui-accent-8);
+	--color-ui-accent-9: var(--ui-accent-9);
+	--color-ui-accent-10: var(--ui-accent-10);
+	--color-ui-accent-11: var(--ui-accent-11);
+	--color-ui-accent-12: var(--ui-accent-12);
 	--color-ui-autofill: var(--ui-autofill);
 	--color-ui-invalid: var(--ui-invalid);
 
