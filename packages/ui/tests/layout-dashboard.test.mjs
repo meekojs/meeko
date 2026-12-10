@@ -34,6 +34,14 @@ test('UILayoutDashboard: mainId, mainLang and skipLabel', async (context) => {
 	assert.match(html, /<a[^>]*>\s*Ir al texto\s*<\/a>/)
 })
 
+test('UILayoutDashboard: mainAs="div" paints the content without a main landmark', async (context) => {
+	const html = await render(context, 'mainAs="div"')
+	assert.equal(tags(html, /^<main\b/).length, 0)
+	const content = tag(html, /id="contenido"/)
+	assert.match(content, /^<div\b/)
+	assert.equal(attribute(content, 'tabindex'), '-1')
+})
+
 test('UILayoutDashboard: the header snippet paints a sticky <header> and without it or a sidebarId there is none', async (context) => {
 	const html = await render(context, '', header)
 	const bar = tag(html, /^<header\b/)

@@ -11,7 +11,7 @@
 	import * as MenuButton from '../../internal/MenuButton.meeko'
 	import { layoutDashboardTheme } from './theme'
 
-	const { scroll, width = 'full', gutter = 'md', flush, sidebarId, menuLabel, mainId = 'contenido', mainLang, skipLabel, ui: ownUi, class: ownClass, ...rest } = defineProps<UILayoutDashboardProps>()
+	const { scroll, width = 'full', gutter = 'md', flush, sidebarId, menuLabel, mainId = 'contenido', mainAs = 'main', mainLang, skipLabel, ui: ownUi, class: ownClass, ...rest } = defineProps<UILayoutDashboardProps>()
 
 	const theme = uiTheme('layoutDashboard', () => ({ class: ownClass, ui: ownUi }))
 
@@ -60,7 +60,8 @@
 					snippet="snippets.header"
 				/>
 			</header>
-			<main
+			<component
+				is="mainAs"
 				tabindex="-1"
 				bind:class="classes.main({ scroll, class: theme.ui.main })"
 				bind:id="mainId"
@@ -69,7 +70,7 @@
 				<div bind:class="content()">
 					<render snippet="snippets.default" />
 				</div>
-			</main>
+			</component>
 		</div>
 	</div>
 </template>

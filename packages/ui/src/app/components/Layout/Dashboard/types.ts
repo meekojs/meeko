@@ -64,6 +64,13 @@ export type UILayoutDashboardProps = Omit<ElementAttributes<'div'>, 'class'> &
 			readonly menuLabel?: string
 			/** `id` del `<main>`, destino del enlace para saltar; `"contenido"` por defecto. */
 			readonly mainId?: string
+			/**
+			 * Etiqueta del contenido: `"main"` (por defecto) o `"div"`, para cuando el armazón se muestra dentro de otra página
+			 * que ya tiene su `<main>` (una demostración o una vista previa) y no debe haber dos landmarks.
+			 *
+			 * @since 1.16.0
+			 */
+			readonly mainAs?: 'div' | 'main'
 			/** Idioma del contenido de `<main>`, cuando no es el del documento. */
 			readonly mainLang?: string
 			/** Texto del enlace para saltar al contenido; por defecto, el de `ui.messages` en el idioma del documento. */

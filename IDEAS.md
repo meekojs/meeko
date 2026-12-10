@@ -364,12 +364,6 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Por qué:** los armazones a la altura de la ventana (panel con tabla, chat) son justo los que necesitan un `<main>` con scroll propio.
 - **Prioridad:** media.
 
-### `UILayoutDashboard` siempre pinta un `<main>`
-
-- **Qué:** una prop (`mainAs`, o `as` para el contenedor) que permita pintar un `<div>` en lugar de `<main>` cuando el armazón se enseña dentro de otra página, como en la demostración de la web de UI, que hoy anida dos landmarks `main`.
-- **Por qué:** dos `main` en un documento confunden a los lectores de pantalla; sólo afecta a demos y vistas previas.
-- **Prioridad:** baja.
-
 ### Composable `useScrolled`
 
 - **Qué:** `useScrolled(target?, options?)` devuelve una señal booleana que dice si la página (o un contenedor) se ha desplazado, con un centinela y un `IntersectionObserver` que se libera al desmontar. `UILayoutLanding` lo implementa hoy dentro del componente para `data-scrolled`.
