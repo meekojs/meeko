@@ -6,7 +6,7 @@ import type { OptionalOutput, Schema } from '../schema'
 
 import { jsonCopy, serializeJson } from '../../core/server'
 import { LocalReply } from '../../shared/clients'
-import { defaultMaxBodyBytes, enforceRouteRateLimit, errorResponse, finish, guard, readBounded, readJson, validate } from '../contract-runtime'
+import { defaultMaxBodyBytes, enforceRouteRateLimit, errorResponse, finish, finishedJson, guard, readBounded, readJson, validate } from '../contract-runtime'
 import { ApiError, InvalidInputError, issuePath, maxPublicIssues, normalizeServerError, publicIssues, reportServerError, sentIssues } from '../errors'
 import { convertedPrefix, defaultMaxFormIndex, echoValues, formEncoding, formFlashCookie, formObject, formReturnPath, InvalidFormError, planFormConversion, sameOriginPath, seeOther } from '../forms/index'
 import { invalidationOf, recordInvalidates } from '../invalidation'
@@ -181,7 +181,8 @@ export async function dispatchApiRoute<P extends Schema | undefined, Q extends S
 	const encoding = definition.form ? formEncoding(context.request) : undefined
 	if (encoding) return dispatchApiForm(definition, encoding, context, sessions, params, onError)
 	try {
-		return finish(await executeApiRoute(definition, context, sessions, params), context)
+		const result = await runApiRoute(definition, context, sessions, params)
+		return result instanceof Response ? finish(result, context) : finishedJson(serializeJson(result.output), result.status, context)
 	} catch (error) {
 		reportServerError(error, context.requestId, onError, context.request.signal)
 		return finish(errorResponse(error, context.requestId), context)

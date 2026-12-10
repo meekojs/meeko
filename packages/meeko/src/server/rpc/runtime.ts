@@ -7,7 +7,7 @@ import type { RpcDefinition, RpcInput, RpcOutput } from './contracts'
 
 import { assertJson, jsonCopy, serializeJson } from '../../core/server'
 import { LocalReply } from '../../shared/clients'
-import { errorResponse, finish, guard, readOptionalJson, validate } from '../contract-runtime'
+import { errorResponse, finish, finishedJson, guard, readOptionalJson, validate } from '../contract-runtime'
 import { ApiError, reportServerError } from '../errors'
 import { invalidationOf, recordInvalidates } from '../invalidation'
 
@@ -79,7 +79,7 @@ export async function dispatchRpc<I extends Schema | undefined, O extends Schema
 		}
 		// serializeJson checks the output as executeRpc does, once.
 		const output = await runRpc(definition, await readOptionalJson(context.request), context, sessions)
-		return finish(new Response(serializeJson(output), { headers: { 'content-type': 'application/json; charset=utf-8' } }), context)
+		return finishedJson(serializeJson(output), 200, context)
 	} catch (error) {
 		reportServerError(error, context.requestId, onError, context.request.signal)
 		return finish(errorResponse(error, context.requestId), context)

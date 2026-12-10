@@ -23,8 +23,8 @@ export function invalidationOf(context: RequestContext<unknown>): string | undef
 }
 
 /** Adds `x-meeko-invalidate` to the successful answer of a write; reads and errors send nothing. */
-export function setInvalidationHeader(response: Response, context: RequestContext<unknown>): void {
-	if (!response.ok) return
+export function setInvalidationHeader(headers: Headers, ok: boolean, context: RequestContext<unknown>): void {
+	if (!ok) return
 	const value = invalidationOf(context)
-	if (value) response.headers.set(INVALIDATE_HEADER, value)
+	if (value) headers.set(INVALIDATE_HEADER, value)
 }
