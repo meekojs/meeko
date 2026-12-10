@@ -134,6 +134,7 @@
 		"benchmark:budget": "pnpm run benchmark:measure && node --import tsx benchmarks/compare.ts --fail-on-regression",
 		"benchmark:check": "pnpm run example:compile && node dist/cli.js compile benchmarks/cases/TreeLeaf.meeko benchmarks/cases/TreeLeaf.generated.ts && node dist/cli.js compile benchmarks/cases/TreeBranch.meeko benchmarks/cases/TreeBranch.generated.ts && node dist/cli.js compile benchmarks/cases/Tree.meeko benchmarks/cases/Tree.generated.ts && node dist/cli.js compile benchmarks/cases/List.meeko benchmarks/cases/List.generated.ts && node dist/cli.js compile benchmarks/cases/Navigation.meeko benchmarks/cases/Navigation.generated.ts && tsc -p tsconfig.benchmark.json --noEmit",
 		"benchmark:compare": "node --import tsx benchmarks/compare.ts",
+		"benchmark:http": "pnpm run build && node --import tsx benchmarks/http.ts",
 		"benchmark:measure": "pnpm run build && node --expose-gc --import tsx benchmarks/measure.ts",
 		"benchmark:scenarios": "pnpm run build && pnpm run benchmark:check && node --expose-gc --import tsx benchmarks/scenarios.ts",
 		"build": "node ../../scripts/build-package.mjs",

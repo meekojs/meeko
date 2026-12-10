@@ -4,6 +4,8 @@ La verificación se reparte entre tipos/lint, pruebas y consumidores, tres shard
 
 `MEEKO_TEST_SHARD=1/3` selecciona un tercio de los archivos del núcleo mediante `--test-shard` de Node. Sin esa variable, `pnpm test` ejecuta la suite completa. Todos los grupos de `verify` ejecutan también sus comprobaciones de ejemplos y tipos.
 
+Los shards de navegador de UI no usan `--test-shard`, que reparte por posición alfabética: `node scripts/ui-browser-shards.mjs <índice>/3` reparte los `*.e2e.mjs` de `packages/ui/tests` y `packages/icon/tests` por duración, con los segundos por archivo de `scripts/ui-browser-weights.json` (media de dos ejecuciones de CI en Windows). Un archivo sin peso cuenta como la mediana, así que una prueba nueva no exige tocar los pesos; conviene actualizarlos cuando un shard vuelva a destacar. `--list` imprime los archivos de un shard sin ejecutarlos.
+
 CI se ejecuta en los pull requests y en los pushes a `main`. Un nuevo commit cancela la verificación anterior del mismo PR o rama. Las etiquetas ejecutan sus workflows de publicación; no disparan otra copia de CI, y `publish.yml` tampoco se dispara en los PR (sólo con etiquetas y a mano): `ci.yml` es la única verificación de cada commit. Las publicaciones nunca se cancelan automáticamente y npm sigue esperando sus gates de runtimes, Redis, tarballs y todos los shards de `verify`.
 
 ## Qué corre en cada evento
@@ -52,5 +54,7 @@ Después de integrar, comparar una ejecución inicial y otra con caché del mism
 Referencia previa: el job `test` del run `41764885365` tardó 80,4 minutos, incluyendo 25,2 de `verify`, 24 de UI E2E y 10 de tipos. Estas cifras describen el flujo anterior; el nuevo tiempo debe medirse en GitHub Actions.
 
 La [primera medición del CI separado y con cachés](https://github.com/meekojs/meeko/actions/runs/41789210691) completó los 17 jobs en 23 min 37 s, incluidos 32 s iniciales en cola, frente a los 80 min 27 s del [run anterior](https://github.com/meekojs/meeko/actions/runs/41764885365): una reducción observada del 70,6 %. Es una ejecución de esa fase; los cambios posteriores de reutilización y sus nuevos checks necesitan su propia validación en CI.
+
+Línea base del build de imágenes (`images.yml`): la [primera ejecución](https://github.com/meekojs/meeko/actions/runs/48477565847) construyó los cinco targets de `deploy/Dockerfile` en 166 s (3 min de job) en `ubuntu-24.04`, sin caché previa: `meeko` 65 s, con la etapa `workspace` completa; `ui` 56 s, `i18n` 15 s, `content` 10 s y `dashboard` 20 s, con `workspace` reutilizada. No incluye publicar ni descargar las imágenes, que es lo siguiente por medir antes de mover el despliegue.
 
 Fuentes: [cachés de GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching), [sharding de Node](https://nodejs.org/docs/latest-v24.x/api/cli.html#--test-shard), [Playwright en CI](https://playwright.dev/docs/ci#caching-browsers).

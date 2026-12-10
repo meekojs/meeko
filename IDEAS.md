@@ -74,28 +74,61 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 
 - **Qué:** tras actualizar paquetes, la primera visita en `meeko dev` reoptimiza dependencias por partes (`@meekojs/meeko/framework`, luego `@meekojs/meeko`, luego `valibot`) y recarga la página tres veces. Falta que el módulo de Vite de Meeko declare en `optimizeDeps.include` los puntos de entrada propios y los de los paquetes que usa la app, para optimizarlos al arrancar.
 - **Por qué:** lo escrito en un formulario (un login, por ejemplo) se pierde con cada recarga, y parece un fallo de la app.
+
+## 2026-12-08 — Tiempos de CI
+
+Medido en tres ejecuciones de `ci.yml` del 7 y 8 de diciembre (una en `main` y dos PR). El check `test` tardó entre 23 y 32 minutos y lo cerró siempre un shard de `ui-browser`; `core-tests` terminó a los 17–21 minutos y `verify` a los 14.
+
+### Las dos cachés de build no aciertan dentro de una ejecución
+
+- **Qué:** la caché exacta de `.github/actions/build-workspace` (`workspace-v2`) falló en los 21 jobs revisados: todos arrancan a la vez, ninguno la encuentra y cada uno ejecuta `pnpm build:packages` (27–43 s); al guardar, todos menos uno reciben «Unable to reserve cache». La caché de Turborepo de `setup-workspace` se restaura, pero pesa 3 MB y da «0 cached, 9 total» en todos; falta confirmar si la guarda un job que no construye.
+- **Por qué:** son unos 6 minutos de runner por ejecución y medio minuto en cada job. Un job previo que construya y publique los paquetes sólo compensa si su coste (setup más build, unos 2 minutos) no retrasa el check; hay que medirlo antes.
+- **Prioridad:** baja.
+
+### Cada shard de `verify` repite las pruebas de `scripts/`
+
+- **Qué:** `verify:prepared` ejecuta en los tres shards `test:scripts` entero (169 pruebas, 70–86 s) y las comprobaciones finales de ejemplos, Vite, piloto y DevTools (24–31 s); sólo `test:prepared` del núcleo se reparte con `MEEKO_TEST_SHARD`.
+- **Por qué:** son unos 5 minutos de runner duplicados por ejecución. Hoy no retrasa el check; bastaría con ejecutar esa parte en un solo shard.
+- **Prioridad:** baja.
+
+### Los tres shards de `ui-browser` construyen los dos sitios
+
+- **Qué:** cada shard ejecuta `pnpm -F meeko-ui-site run build` (52–87 s) y el de i18n (11–19 s), sin pasar por Turborepo. Sólo 10 de los 56 archivos de prueba leen la salida del sitio de UI y uno la de i18n; el resto monta su propia app temporal.
+- **Por qué:** entre 3:40 y 4:40 de runner por ejecución y algo más de un minuto en el shard que cierra el check. Compartir los builds desde un job previo retrasaría el check; la alternativa es que `scripts/ui-browser-shards.mjs` agrupe en un shard los archivos que leen un sitio y sólo ese lo construya.
+- **Prioridad:** media.
+
+### Los pesos de los shards de `ui-browser` se actualizan a mano
+
+- **Qué:** `scripts/ui-browser-weights.json` sale de los registros de dos ejecuciones, asignando cada prueba a su archivo por el nombre. Falta un modo del script que lea el resultado del reporter de Node de una ejecución y reescriba los pesos.
+- **Por qué:** el mismo archivo tardó 206 s en un runner y 321 s en otro, y la suite cambia cada semana: sin una forma barata de refrescarlos, el reparto se irá desequilibrando.
 - **Prioridad:** baja.
 
 ## 2026-12-08 — Prueba de carga del servidor de producción
 
-Medido con el build Node de `tests/fixtures/fullstack-consumer`, un proceso, 64 conexiones keep-alive en local (Node 24, WSL2).
+Medido con el build Node de `tests/fixtures/fullstack-consumer`, un proceso, 64 conexiones keep-alive en local (Node 24, WSL2). Se repite con `pnpm -F @meekojs/meeko run benchmark:http` (por defecto: calentamiento de 5 s, tres corridas de 10 s y pausa de 30 s por escenario; `--rate <req/s>` fija el caudal, y `--consumer` y `--entry` miden un build preparado aparte, por ejemplo una entrada parcheada para un A/B). Escribe `.meeko/performance/http.json` con la versión de Node y los parámetros.
 
-### No hay benchmark de peticiones por segundo
+### El benchmark HTTP no tiene presupuesto ni corre en CI
 
-- **Qué:** `benchmark:budget` mide compilación, render SSR aislado, bundle, hidratación y LSP, pero no el servidor HTTP. Falta una métrica `http.requests` (página SSR con `load`, ruta API y estático) con su presupuesto, sobre el build de producción de un fixture.
-- **Por qué:** una regresión en el camino de la petición (contexto, sesión, middleware, serialización) no la detecta ningún gate. La medición manual dio unas 17.600 req/s en una ruta API, 15.200 en una página prerenderizada y 4.250 en una página SSR con `load`.
+- **Qué:** `benchmark:http` mide req/s, latencia p50 y p95, errores y RSS y heap antes, durante y después de la carga en `GET /api/users`, `GET /users` y `GET /status.txt`, pero es manual: `benchmark:budget` sigue sin una métrica `http.requests` con su presupuesto.
+- **Por qué:** una regresión en el camino de la petición (contexto, sesión, middleware, serialización) no la detecta ningún gate. Antes de fijar un presupuesto hay que ver su ruido en el runner: en local las corridas de un mismo arranque varían entre un 1 y un 9 %, y la línea base entre arranques, hasta un 25 % según la carga de la máquina (antes de guardar los módulos en `load`: API de 14.800 a 19.500 req/s, `/users` de 3.800 a 4.350, estático de 16.500 a 18.600).
 - **Prioridad:** media.
+
+### Los builds de Bun, Deno y Workers siguen importando el módulo de cada ruta en cada petición
+
+- **Qué:** el build Node guarda ya la promesa de cada módulo que carga `load` (`moduleLoaderSource` en `packages/meeko/src/framework/app-manifest.ts`, con `cacheModules`), lo que en el fixture subió la API de 19.300 a 25.100 req/s (+30 %) y `/users` de 4.330 a 5.720 (+32 %) a igual concurrencia, sin subir el pico de RSS a igual caudal. Los otros destinos (`config.build.ssr` distinto de la entrada de Node en `packages/meeko/src/vite.ts`) conservan el `load` que llama a `import()` cada vez: 2 llamadas por petición a una API y 7 por una página con layout.
+- **Por qué:** en Node cada `import()` de un módulo ya cargado costaba unos 7 µs en el cargador ESM. Falta medir si Bun, Deno y workerd pagan algo parecido antes de activarles la caché; el benchmark HTTP sólo arranca el servidor Node.
+- **Prioridad:** baja.
 
 ### El camino de la petición cuesta unas diez veces más que `node:http`
 
-- **Qué:** una ruta API que devuelve un JSON fijo da unas 17.600 req/s frente a 190.000 de un `node:http` desnudo en la misma máquina. El perfil es plano: `Request`/`Response` de undici, `AbortSignal` combinados, `AsyncContextFrame`, creación del contexto y la sesión, y funciones del cargador ESM (`resolveSync`, `#getOrCreateModuleJobAfterResolve`) que aparecen bajo carga estable, lo que apunta a un `import()` del chunk de la ruta en cada petición (hipótesis sin confirmar).
-- **Por qué:** guardar el módulo ya resuelto de cada ruta y evitar objetos web por petición donde no hacen falta subiría el techo sin cambiar la API pública.
+- **Qué:** una ruta API que devuelve un JSON fijo da unas 25.000 req/s (19.000 antes de que `load` guardara los módulos) frente a 160.000–190.000 de un `node:http` desnudo en la misma máquina. El perfil es plano: `Request`/`Response`/`Headers` de undici (11–14 %), `AbortSignal` combinados, `AsyncContextFrame`, y la creación del contexto y la sesión. Un archivo de `public/` de 13 bytes da 16.500–18.600 req/s sin pasar por `load`: abre un descriptor y un stream por petición, y su RSS sube a 250–270 MB con menos de 40 MB de heap.
+- **Por qué:** evitar objetos web por petición donde no hacen falta y servir los estáticos pequeños sin un stream por petición subiría el techo sin cambiar la API pública.
 - **Prioridad:** baja.
 
 ### Una página SSR con `load` rinde cuatro veces menos que una ruta API
 
-- **Qué:** `/users` del fixture (un `load` que llama a `api.users.get()` y un `head`) da unas 4.250 req/s cuando el render aislado del componente tarda 0,02 ms. El tiempo se reparte entre `deriveContext`, `assertSerializable` y `serializeJson`, `withHeadLevel` y `resolveHead`, y la petición interna a la API, que construye su propio `Request` y analiza el JSON.
-- **Por qué:** es el caso común de una página con datos; conviene perfilarlo con calma antes de optimizar y ver cuánto cuesta la llamada interna frente a invocar el handler directamente.
+- **Qué:** `/users` del fixture (un `load` que llama a `api.users.get()` y un `head`) da unas 5.700 req/s (4.300 antes de que `load` guardara los módulos) cuando el render aislado del componente tarda 0,02 ms. La llamada interna a la API era entre el 26 y el 29 % de la petición antes de ese cambio: 60–66 µs, lo mismo que una petición HTTP completa a esa ruta, porque aunque no sale por red construye su `Request`, deriva el contexto con `deriveContext`, serializa y vuelve a analizar el JSON. En un prototipo sin ella y con los módulos guardados, `/users` llegó a 7.000 req/s. El resto se reparte entre `assertSerializable` y `serializeJson`, `withHeadLevel` y `resolveHead`.
+- **Por qué:** es el caso común de una página con datos. El siguiente paso es que la llamada local invoque el handler sin pasar por `Request`/`Response` ni por JSON.
 - **Prioridad:** media.
 
 ### El servidor de producción usa un solo núcleo
@@ -104,11 +137,11 @@ Medido con el build Node de `tests/fixtures/fullstack-consumer`, un proceso, 64 
 - **Por qué:** en una máquina de 16 núcleos el techo queda en lo que da uno. En la misma prueba, un framework de Rust sobre Tokio (Laravel Rust 0.3) dio unas 290.000 req/s en una ruta API usando todos los núcleos, frente a 17.500 de Meeko; limitado a un núcleo dio unas 180.000 en la API y 40.000 en una página HTML con datos, frente a 3.900.
 - **Prioridad:** media.
 
-### El proceso llega a 500–600 MB bajo carga
+### El pico de memoria bajo carga depende del heap de V8, no del camino SSR
 
-- **Qué:** con el heap por defecto de Node, el servidor del fixture pasa de 140 MB en reposo a entre 490 y 595 MB tras unos cientos de miles de peticiones, sin base de datos ni sesiones. Falta medir si es memoria retenida (cachés por petición, contextos) o basura que el recolector aún no ha reclamado, con `--max-old-space-size` bajo y una instantánea del heap.
-- **Por qué:** en un contenedor de 512 MB puede acabar en un reinicio por memoria. El mismo trabajo en Laravel Rust se mantuvo entre 34 y 94 MB.
-- **Prioridad:** media.
+- **Qué:** el pico de RSS medido antes (350–380 MB en la API, 507–750 MB en `/users`) es heap de V8 que el recolector deja crecer porque la máquina de prueba tiene 16 GB: hasta 128 MB de generación joven más la basura de la vieja (270–430 MB con el heap por defecto de 4.288 MB). La memoria externa no pasa de 6 MB y el resto del RSS (unos 100 MB) es fijo. Con el servidor en un cgroup v2 de 512 MiB (`systemd-run --user --scope -p MemoryMax=512M -p MemorySwapMax=0`, generador de carga fuera), Node fija solo el heap en 259 MB y la generación joven en 2 MB: `/users` sirve 2.000 y 3.000 req/s sin errores con un pico del grupo de 86–93 MiB, y a 64 conexiones da 4.260 req/s con 96 MiB, sin que el límite llegue a actuar (`memory.events` a cero). El coste es de rendimiento: sin límite da 5.590 req/s (−24 %), y a 3.000 req/s el p95 pasa de 1,2 a 2,0 ms. `--max-semi-space-size=16` recupera la mitad (4.810 req/s, p95 de 1,2 ms, pico de 133 MiB) y `32` apenas añade (4.900 req/s, 159 MiB). Bajar `--max-old-space-size` a 128 o 256 no cambia el pico bajo el límite; sin límite, 256 lo deja en 256 MB de RSS. Una corrida por variante: falta repetirlas para tener el ruido. El caso aislado de 100 MB de heap tras un GC forzado sigue sin reproducirse.
+- **Por qué:** las cifras de memoria de `benchmark:http` dependen de la RAM del anfitrión y de su `--heap-limit` de 8.192 MB, así que no predicen lo que ocupa un contenedor. Falta que el benchmark pueda lanzar el servidor bajo un límite de cgroup y anotar el pico del grupo (`memory.peak`, `memory.events`), que deje de fijar el heap por defecto, y documentar en la guía de despliegue que un contenedor con límite de memoria conviene arrancarlo con `--max-semi-space-size`. Sin verificar: Docker con swap permitido, un límite distinto de 512 MiB y una app con base de datos y sesiones.
+- **Prioridad:** baja.
 
 ## 2026-12-07 — Revisión del skill para la 1.15
 
