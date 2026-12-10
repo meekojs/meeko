@@ -2,6 +2,38 @@
 
 Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No es un plan con fechas: el plan está en [docs/roadmap.md](docs/roadmap.md). Cada entrada lleva la fecha en que se detectó, qué falta o qué mejorar, por qué y una prioridad sugerida (alta, media o baja). Al resolver una, bórrala.
 
+## 2026-12-09 — Migración de una app de la 1.10 a la 1.15 y su paso a producción
+
+### Variables de entorno obligatorias que sólo fallan al usarse
+
+- **Qué:** una forma de declarar las variables que la app necesita en producción con un esquema (por ejemplo `env` en `defineServerRuntime` o en `meeko.config.ts`) que `meeko start` valide al arrancar, con un error que diga qué variable falta o no cumple el formato, sin mostrar su valor.
+- **Por qué:** una clave de cifrado de 32 bytes en base64 tenía en producción un valor de 20 caracteres. La app arrancaba y pasaba el healthcheck; sólo fallaba al activar la función que la usaba, y nadie lo vio en meses. Hoy cada app comprueba sus variables a mano y tarde.
+- **Prioridad:** media.
+
+### No hay codemod para el cambio de apariencia de UI de la 1.12
+
+- **Qué:** un `meeko migrate ui-1.12` (o un codemod documentado) que pase `tone` a `color` (`accent` a `primary`), `variant="primary|secondary"` de `UIButton`/`UILink` a `solid`/`surface`, añada `color="neutral"` a los botones `outline` y `ghost` que no lo tienen (el color por defecto pasó a `primary`), cambie `UIEmpty variant="panel"` por `layout="panel"` y renombre `UITone`.
+- **Por qué:** subir una app de unos 110 archivos `.meeko` dio 440 errores de tipos. Se resolvió con un script propio de unas 90 líneas; cada app que suba de versión lo volverá a escribir. Además, que un `outline` sin `color` pase a verse azul no lo detecta `meeko check`: sólo se ve en el navegador.
+- **Prioridad:** media.
+
+### Una petición que el cliente aborta se registra como error interno
+
+- **Qué:** cuando el navegador cancela una petición en curso (navegación, recarga), el `AbortError` llega a `onError` de `defineServerRuntime` como un error interno. Debería tratarse como cancelación: no pasar por `onError` o llegar marcado, y no contar como `500`.
+- **Por qué:** ensucia los registros y la monitorización de errores con fallos que no lo son; en desarrollo aparece con cada recarga rápida.
+- **Prioridad:** baja.
+
+### El aviso de hoja de estilos desactualizada sale justo después de regenerarla
+
+- **Qué:** con `meekoSortClasses: "stylesheet"`, el plugin de Prettier avisa de que `.meeko/styles/main.css` es anterior a `app/styles/main.css` aunque `meeko styles .` acabe de escribirla en el mismo script (`meeko styles . && prettier --check .`). Probablemente compara fechas de modificación que no cambian cuando el contenido es el mismo.
+- **Por qué:** el aviso aparece en cada `lint` y enseña a ignorarlo.
+- **Prioridad:** baja.
+
+### Las recargas de Vite al reoptimizar dependencias borran los formularios
+
+- **Qué:** tras actualizar paquetes, la primera visita en `meeko dev` reoptimiza dependencias por partes (`@meekojs/meeko/framework`, luego `@meekojs/meeko`, luego `valibot`) y recarga la página tres veces. Falta que el módulo de Vite de Meeko declare en `optimizeDeps.include` los puntos de entrada propios y los de los paquetes que usa la app, para optimizarlos al arrancar.
+- **Por qué:** lo escrito en un formulario (un login, por ejemplo) se pierde con cada recarga, y parece un fallo de la app.
+- **Prioridad:** baja.
+
 ## 2026-12-08 — Prueba de carga del servidor de producción
 
 Medido con el build Node de `tests/fixtures/fullstack-consumer`, un proceso, 64 conexiones keep-alive en local (Node 24, WSL2).
