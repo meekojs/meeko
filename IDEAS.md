@@ -2,6 +2,32 @@
 
 Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No es un plan con fechas: el plan está en [docs/roadmap.md](docs/roadmap.md). Cada entrada lleva la fecha en que se detectó, qué falta o qué mejorar, por qué y una prioridad sugerida (alta, media o baja). Al resolver una, bórrala.
 
+## 2026-12-10 — Entrega y CI en GitHub Actions
+
+### Las imágenes de la entrega se construyen sin caché entre ejecuciones
+
+- **Qué:** `deploy/build-images.sh` usa sólo la caché de capas del runner, que desaparece con él: cada entrega repite la instalación y el build del workspace (unos 166 s los cinco targets en frío). Falta medir una caché de capas en GHCR (`--cache-to type=registry`), escrita sólo desde `main` y leída también en las PR.
+- **Por qué:** es el paso más largo de la entrega junto con los gates. Hay que medirlo antes de añadirlo: el almacén de pnpm del `Dockerfile` es un montaje de caché que no se exporta.
+- **Prioridad:** baja.
+
+### Las imágenes publicadas no llevan atestación de procedencia
+
+- **Qué:** el servidor comprueba que el digest de cada imagen es el que anunció el workflow, pero las imágenes de GHCR no llevan una atestación firmada (`actions/attest-build-provenance`) como la que ya tienen los paquetes de npm.
+- **Por qué:** permitiría verificar en el servidor, o desde fuera, que una imagen salió de `deliver.yml` sobre `main` sin fiarse del canal SSH.
+- **Prioridad:** baja.
+
+### `modal-hmr.e2e.mjs` falla de forma intermitente en CI
+
+- **Qué:** «hot-replacing UIApp with a modal open keeps the modal and a single host» falló una vez en `UI browser E2E` con «UIApp was loaded as a Meeko module» y pasó al relanzar, sin cambios de código. Sin confirmar: la prueba lee las entradas de `performance` y el búfer de recursos puede haberse llenado.
+- **Por qué:** un fallo falso en un check que cierra `test` obliga a relanzar y resta confianza al resto de la suite.
+- **Prioridad:** media.
+
+### El job de VS Code falla si la descarga del editor se queda sin red
+
+- **Qué:** `test:host:isolated` descarga VS Code estable en cada ejecución; un `ETIMEDOUT` de la descarga dejó en rojo `VS Code (ubuntu-24.04)` en un push a `main` y pasó al relanzar. Falta reintentar la descarga o guardarla en la caché de Actions con la versión como clave.
+- **Por qué:** es un fallo ajeno al código en la ejecución que valida el commit que se va a etiquetar.
+- **Prioridad:** baja.
+
 ## 2026-12-09 — Fiabilidad de `ci:local`
 
 ### Las pruebas de `scripts/` sólo corren en Windows en CI
@@ -457,7 +483,7 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 ### Lanzar el agente desde el dashboard de producción
 
 - **Qué:** la página «Agente» puede lanzar una ejecución si el entorno del dashboard tiene `ANTHROPIC_API_KEY`; en producción no la tiene y sólo corre el cron.
-- **Por qué:** tras revisar borradores conviene poder relanzarlo sin entrar en Woodpecker.
+- **Por qué:** tras revisar borradores conviene poder relanzarlo sin entrar en el servidor.
 - **Prioridad:** baja.
 
 ## 2026-12-08 — Preparación del release 1.16.0

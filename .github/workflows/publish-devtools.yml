@@ -28,6 +28,8 @@ jobs:
       version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Comprobar versión de la etiqueta
         id: version
         shell: pwsh
@@ -49,6 +51,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup-workspace
       # Protocolo, tipos generados, layout del panel y `tsc` con checkJs.
       - run: pnpm run devtools:check
@@ -84,6 +88,8 @@ jobs:
             Write-Output "::warning title=Chrome Web Store omitido::Configuración incompleta; faltan $($missing -join ', '). No se publica."
           }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
         if: steps.store.outputs.ready == 'true'
       - name: Empaquetar el ZIP para la tienda
         if: steps.store.outputs.ready == 'true'

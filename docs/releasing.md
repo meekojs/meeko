@@ -31,7 +31,7 @@ Las órdenes `pnpm run …` de la raíz reenvían al paquete `packages/meeko` (`
 Antes de etiquetar, exporta el skill desde la base de producción: sus archivos escritos a mano viven en la base y los de `plugins/meeko/skills/meeko` son una copia (el agente de documentación y el dashboard los mantienen). Con la imagen `content` y la URL del propietario, como en [Desplegar meekojs.com](deploy-meekojs.md), y una carpeta que pueda escribir el usuario `node` del contenedor (uid 1000):
 
 ```sh
-ssh voidcat-local 'sudo sh -c "mkdir -p /tmp/skill-export && chown 1000:1000 /tmp/skill-export; . /opt/voidcat/projects/meekojs/.env; export DATABASE_URL=postgres://\$POSTGRES_USER:\$POSTGRES_PASSWORD@voidcat-postgres:5432/\$POSTGRES_DB; docker run --rm --network voidcat-data -e DATABASE_URL -v /tmp/skill-export:/out <REGISTRY>/meekojs/content:<sha> node apps/meeko/scripts/export-skill.mjs --out /out"'
+ssh voidcat-local 'sudo sh -c "mkdir -p /tmp/skill-export && chown 1000:1000 /tmp/skill-export; . /opt/voidcat/projects/meekojs/.env; export DATABASE_URL=postgres://\$POSTGRES_USER:\$POSTGRES_PASSWORD@voidcat-postgres:5432/\$POSTGRES_DB; docker run --rm --network voidcat-data -e DATABASE_URL -v /tmp/skill-export:/out ghcr.io/meekojs/meeko/content:<sha> node apps/meeko/scripts/export-skill.mjs --out /out"'
 scp -r voidcat-local:/tmp/skill-export/. plugins/meeko/skills/meeko/
 pnpm skill:check
 ```
@@ -48,7 +48,7 @@ Desde `1.8.0` se mantienen alineados los seis paquetes públicos. `1.11.0` añad
 
 Antes de publicar, termina e integra el programa de diseño y resuelve la pregunta abierta sobre el hash scrypt de `docs/reference/commands/meeko-auth-hash.md`. Repite todos los gates sobre el commit final: `pnpm build`, `pnpm check`, `pnpm test:packages`, `pnpm -F @meekojs/ui test`, `pnpm -F @meekojs/i18n test`, `pnpm package:smoke`, `pnpm package:workspace-smoke` y las verificaciones anteriores. `pnpm package:workspace-smoke --offline` (también se admite `-Offline`) permite ensayar sin red si el store contiene las dependencias. Revisa los tarballs reales, incluyendo declaraciones `.d.meeko.ts`, Inter y su OFL, y ausencia de datos de prueba o rutas locales.
 
-`pnpm format:check` lo ejecuta el job `package-gates` de `ci.yml` («Ensayo de publicación», sólo en las PR que tocan la cadena de publicación y siempre en `push` a `main`) y el de `publish.yml` («Gates y tarballs»), y también `.woodpecker/web.yml` en `gates`, de donde dependen `images` y `release`: un archivo sin formatear bloquea el ensayo, la publicación y el pipeline web. Ejecútalo sobre el commit de la versión antes de etiquetar. No silencies gates ni apliques un autofix global: formatea sólo los archivos de release y trata el saneamiento global en un cambio separado. Comprueba también las reglas de protección de rama y checks requeridos en GitHub.
+`pnpm format:check` lo ejecuta el job `package-gates` de `ci.yml` («Ensayo de publicación», sólo en las PR que tocan la cadena de publicación y siempre en `push` a `main`) y el de `publish.yml` («Gates y tarballs»), y también el job `gates` de `.github/workflows/deliver.yml`, del que depende `deploy`: un archivo sin formatear bloquea el ensayo, la publicación y la entrega web. Ejecútalo sobre el commit de la versión antes de etiquetar. No silencies gates ni apliques un autofix global: formatea sólo los archivos de release y trata el saneamiento global en un cambio separado. Comprueba también las reglas de protección de rama y checks requeridos en GitHub.
 
 ### Primera publicación de los paquetes nuevos (procedimiento histórico de 1.8.0)
 

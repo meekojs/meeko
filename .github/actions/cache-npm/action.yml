@@ -8,7 +8,7 @@ runs:
         $cache = Join-Path $env:RUNNER_TEMP 'meeko-npm-cache'
         "NPM_CONFIG_CACHE=$cache" >> $env:GITHUB_ENV
         "npm_config_cache=$cache" >> $env:GITHUB_ENV
-    - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         # El post-job usa un contexto estable, sin outputs de pasos de la acción anidada.
         path: ${{ runner.temp }}/meeko-npm-cache/_cacache

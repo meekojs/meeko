@@ -1,0 +1,206 @@
+name: Entrega
+
+# Entrega de las webs de meekojs.com (docs/deploy-meekojs.md). `ci.yml` sigue siendo la verificación completa
+# del framework; este workflow repite sólo los gates que afectan a las webs, para no esperar a la matriz
+# entera, y exige que pasen antes de tocar producción.
+#
+# - **Un push a `main`**: gates e imágenes en paralelo, publicadas en GHCR con el SHA como etiqueta; si
+#   ambos pasan, release de contenido y despliegue de las tres webs públicas.
+# - **A mano** (`workflow_dispatch`, sólo sobre `main`): `build` construye y publica sin desplegar; `deploy`
+#   repite la entrega de los destinos de `targets` (el dashboard sólo entra si se nombra y se marca
+#   `dashboard_ready`); `docs-agent` lanza el agente de mantenimiento de la documentación fuera de hora.
+# - **Cada día a las 09:30 UTC**: sólo el agente de mantenimiento, para que su gasto en la API de Claude no
+#   dependa del número de pushes. No construye, no migra y no despliega.
+#
+# Los runners son los de GitHub: en el servidor no se ejecuta código del repositorio. El job que llega a
+# producción entra por Tailscale con una identidad federada y una clave SSH que sólo puede ejecutar el punto
+# de entrada de entregas, que valida la orden, descarga las imágenes, comprueba su digest y hace el release
+# y el despliegue con los secretos que ya viven en el servidor. Aquí no hay ningún secreto de la base ni de
+# la API de Claude.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '30 9 * * *'
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Qué hacer
+        type: choice
+        options: [build, deploy, docs-agent]
+        default: build
+      targets:
+        description: Destinos de la entrega (meeko, ui, i18n, dashboard), separados por espacios
+        type: string
+        default: meeko ui i18n
+      dashboard_ready:
+        description: Permitir que el dashboard entre en los destinos
+        type: boolean
+        default: false
+
+# Las entregas hacen cola en vez de cancelarse: una a medias dejaría la base y las webs desparejadas. Con
+# varias en espera GitHub conserva la última, que es la que debe quedar en producción. El agente tiene su
+# propia cola y el servidor serializa ambas con un cerrojo, así que nunca escriben a la vez en la base.
+concurrency:
+  group: deliver-${{ (github.event_name == 'schedule' || inputs.action == 'docs-agent') && 'docs-agent' || 'webs' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  NODE_OPTIONS: --max-old-space-size=8192
+  IMAGE_PREFIX: ghcr.io/meekojs/meeko
+
+jobs:
+  plan:
+    name: Plan de la entrega
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      targets: ${{ steps.plan.outputs.targets }}
+    steps:
+      # Los valores de `workflow_dispatch` llegan por el entorno y se validan antes de usarse.
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ inputs.action }}
+          TARGETS: ${{ inputs.targets }}
+          DASHBOARD_READY: ${{ inputs.dashboard_ready }}
+        run: |
+          set -euo pipefail
+          case "$EVENT:$ACTION" in
+            schedule:* | workflow_dispatch:docs-agent) mode=docs-agent ;;
+            push:* | workflow_dispatch:deploy) mode=deploy ;;
+            workflow_dispatch:build) mode=build ;;
+            *) echo "::error::Evento sin plan: $EVENT $ACTION"; exit 1 ;;
+          esac
+          targets=
+          for target in ${TARGETS:-meeko ui i18n}; do
+            case "$target" in
+              meeko | ui | i18n) ;;
+              dashboard)
+                if [[ $DASHBOARD_READY != true ]]; then
+                  echo "::error::El dashboard sólo se entrega con dashboard_ready (docs/deploy-meekojs.md)."
+                  exit 1
+                fi
+                ;;
+              *) echo "::error::Destino desconocido: $target (meeko, ui, i18n o dashboard)."; exit 1 ;;
+            esac
+            case " $targets " in *" $target "*) ;; *) targets="${targets:+$targets }$target" ;; esac
+          done
+          [[ -n $targets ]] || { echo "::error::No hay destinos."; exit 1; }
+          echo "mode=$mode" >>"$GITHUB_OUTPUT"
+          echo "targets=$targets" >>"$GITHUB_OUTPUT"
+          echo "Modo: \`$mode\`. Destinos: \`$targets\`." >>"$GITHUB_STEP_SUMMARY"
+
+  gates:
+    name: Gates de las webs
+    needs: plan
+    if: needs.plan.outputs.mode != 'docs-agent'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+        with:
+          build: 'true'
+      - run: pnpm format:check
+      - run: pnpm design:check
+      - run: pnpm lint
+      - run: pnpm check:apps
+      - run: pnpm -F meeko-dashboard run check
+      # Sin DATABASE_URL las pruebas de integración se saltan; nunca apuntan a producción.
+      - run: pnpm -F meeko-site run test
+      - run: pnpm -F meeko-docs-content run test
+      - run: pnpm -F meeko-docs run test
+
+  images:
+    name: Imágenes en GHCR
+    needs: plan
+    if: needs.plan.outputs.mode != 'docs-agent'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      images: ${{ steps.build.outputs.images }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Log in to GHCR
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+      # `content` va siempre: es la imagen que hace el release de contenido y la que usa el agente.
+      - id: build
+        name: Build and push the images
+        env:
+          TARGETS: ${{ needs.plan.outputs.targets }}
+        run: |
+          # shellcheck disable=SC2086 # una palabra por destino, ya validados en `plan`
+          bash deploy/build-images.sh "$GITHUB_SHA" --push "$IMAGE_PREFIX" $TARGETS content
+
+  deploy:
+    name: Release y despliegue
+    needs: [plan, gates, images]
+    if: needs.plan.outputs.mode == 'deploy'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: https://meekojs.com
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/actions
+      - id: command
+        env:
+          IMAGES: ${{ needs.images.outputs.images }}
+        run: echo "value=deliver $GITHUB_SHA $(printf '%s' "$IMAGES" | tr '\n' ' ')" >>"$GITHUB_OUTPUT"
+      - uses: ./.github/actions/voidcat-deliver
+        with:
+          tailscale-client-id: ${{ vars.TAILSCALE_CLIENT_ID }}
+          tailscale-audience: ${{ vars.TAILSCALE_AUDIENCE }}
+          host: ${{ vars.DELIVER_HOST }}
+          known-hosts: ${{ vars.DELIVER_KNOWN_HOSTS }}
+          ssh-key: ${{ secrets.DELIVER_SSH_KEY }}
+          command: ${{ steps.command.outputs.value }}
+
+  docs-agent:
+    name: Agente de la documentación
+    needs: plan
+    if: needs.plan.outputs.mode == 'docs-agent'
+    runs-on: ubuntu-24.04
+    # El agente tiene su propio límite de una hora en el servidor.
+    timeout-minutes: 75
+    environment:
+      name: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/actions
+      - uses: ./.github/actions/voidcat-deliver
+        with:
+          tailscale-client-id: ${{ vars.TAILSCALE_CLIENT_ID }}
+          tailscale-audience: ${{ vars.TAILSCALE_AUDIENCE }}
+          host: ${{ vars.DELIVER_HOST }}
+          known-hosts: ${{ vars.DELIVER_KNOWN_HOSTS }}
+          ssh-key: ${{ secrets.DELIVER_SSH_KEY }}
+          command: docs-agent ${{ github.event_name == 'schedule' && 'schedule' || 'manual' }}
