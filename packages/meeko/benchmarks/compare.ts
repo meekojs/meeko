@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
-import { comparePerformance, performanceBudgets, performanceReport } from './performance-budget'
+import { comparePerformance, enforcedRegressions, performanceBudgets, performanceReport } from './performance-budget'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const { values } = parseArgs({
@@ -21,5 +21,8 @@ const budgets = performanceBudgets(JSON.parse(await readFile(values.budgets, 'ut
 const results = comparePerformance(baseline, current, budgets)
 await mkdir(dirname(resolve(values.output)), { recursive: true })
 await writeFile(values.output, JSON.stringify({ schema: 1, baseline: values.baseline, current: values.current, results }, null, 2) + '\n')
-for (const result of results) console.log(`${result.status}: ${result.metric} ${result.baseline.toFixed(3)} -> ${result.current.toFixed(3)} ${result.unit}`)
-if (values['fail-on-regression'] && results.some((result) => result.status === 'regression')) process.exitCode = 1
+for (const result of results) {
+	const status = result.budget.informational ? `${result.status} (informational)` : result.status
+	console.log(`${status}: ${result.metric} ${result.baseline?.toFixed(3) ?? '-'} -> ${result.current.toFixed(3)} ${result.unit}`)
+}
+if (values['fail-on-regression'] && enforcedRegressions(results).length) process.exitCode = 1

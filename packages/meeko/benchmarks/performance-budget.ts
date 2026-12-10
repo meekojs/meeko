@@ -1,5 +1,6 @@
 export interface PerformanceMetric {
-	readonly unit: 'ms' | 'bytes'
+	/** `requests/s` is the only unit where more is better. */
+	readonly unit: 'ms' | 'bytes' | 'requests/s'
 	readonly samples: number
 	readonly median: number
 	readonly p95: number
@@ -14,25 +15,32 @@ export interface PerformanceReport {
 	readonly metrics: Readonly<Record<string, PerformanceMetric>>
 }
 
+/** How much a metric may worsen: grow, or drop in `requests/s`. Both limits must be exceeded. */
 export interface PerformanceBudget {
 	readonly increasePercent: number
 	readonly minimumIncrease: number
+	/** Reported and compared, but never fails the gate: until its noise is known, a breach is only shown. */
+	readonly informational?: boolean
 }
 
 export interface PerformanceBudgets {
-	readonly defaults: { readonly ms: PerformanceBudget; readonly bytes: PerformanceBudget }
+	readonly defaults: { readonly ms: PerformanceBudget; readonly bytes: PerformanceBudget; readonly 'requests/s'?: PerformanceBudget }
 	readonly metrics?: Readonly<Record<string, PerformanceBudget>>
 }
 
 export interface PerformanceComparison {
 	readonly metric: string
 	readonly unit: PerformanceMetric['unit']
-	readonly baseline: number
+	/** `null` for a metric the baseline does not have yet. */
+	readonly baseline: number | null
 	readonly current: number
+	/** Change of the median, negative when it drops. */
 	readonly increasePercent: number | null
-	readonly status: 'within-budget' | 'regression' | 'different-environment'
+	readonly status: 'within-budget' | 'regression' | 'different-environment' | 'no-baseline'
 	readonly budget: PerformanceBudget
 }
+
+const units: readonly unknown[] = ['ms', 'bytes', 'requests/s'] satisfies readonly PerformanceMetric['unit'][]
 
 /** Resume todas las muestras, sin descartar extremos ni mezclar unidades. */
 export function summarizePerformance(values: readonly number[], unit: PerformanceMetric['unit'] = 'ms'): PerformanceMetric {
@@ -54,7 +62,7 @@ export function performanceReport(value: unknown): PerformanceReport {
 	for (const key of ['node', 'platform', 'arch', 'cpu', 'browser']) if (typeof value.environment[key] !== 'string') throw new TypeError(`Missing performance environment ${key}`)
 	if (!Object.keys(value.metrics).length) throw new TypeError('Missing performance metrics')
 	for (const [name, metric] of Object.entries(value.metrics)) {
-		if (!record(metric) || (metric.unit !== 'ms' && metric.unit !== 'bytes') || !Number.isSafeInteger(metric.samples) || Number(metric.samples) < 1) throw new TypeError(`Invalid performance metric ${name}`)
+		if (!record(metric) || !units.includes(metric.unit) || !Number.isSafeInteger(metric.samples) || Number(metric.samples) < 1) throw new TypeError(`Invalid performance metric ${name}`)
 		for (const key of ['median', 'p95', 'minimum', 'maximum']) if (typeof metric[key] !== 'number' || !Number.isFinite(metric[key]) || metric[key] < 0) throw new TypeError(`Invalid performance metric ${name}.${key}`)
 		if (Number(metric.minimum) > Number(metric.median) || Number(metric.median) > Number(metric.p95) || Number(metric.p95) > Number(metric.maximum)) throw new TypeError(`Unordered performance metric ${name}`)
 	}
@@ -65,22 +73,35 @@ export function performanceBudgets(value: unknown): PerformanceBudgets {
 	if (!record(value) || !record(value.defaults) || !record(value.defaults.ms) || !record(value.defaults.bytes) || (value.metrics !== undefined && !record(value.metrics))) throw new TypeError('Invalid performance budgets')
 	const entries = [...Object.entries(value.defaults), ...Object.entries(value.metrics ?? {})]
 	for (const [name, budget] of entries) {
-		if (!record(budget) || typeof budget.increasePercent !== 'number' || !Number.isFinite(budget.increasePercent) || budget.increasePercent < 0 || typeof budget.minimumIncrease !== 'number' || !Number.isFinite(budget.minimumIncrease) || budget.minimumIncrease < 0) throw new TypeError(`Invalid performance budget ${name}`)
+		if (!record(budget) || typeof budget.increasePercent !== 'number' || !Number.isFinite(budget.increasePercent) || budget.increasePercent < 0 || typeof budget.minimumIncrease !== 'number' || !Number.isFinite(budget.minimumIncrease) || budget.minimumIncrease < 0 || (budget.informational !== undefined && typeof budget.informational !== 'boolean')) throw new TypeError(`Invalid performance budget ${name}`)
 	}
 	return value as unknown as PerformanceBudgets
 }
 
-/** Compara bytes siempre; los tiempos sólo entre el mismo motor y máquina. Mediana y p95 deben exceder el presupuesto. */
+function budgetOf(budgets: PerformanceBudgets, name: string, unit: PerformanceMetric['unit']): PerformanceBudget {
+	const budget = budgets.metrics?.[name] ?? budgets.defaults[unit]
+	if (!budget) throw new TypeError(`Missing performance budget for ${name} (${unit})`)
+	return budget
+}
+
+/**
+ * Compara bytes siempre; los tiempos y las peticiones por segundo sólo entre el mismo motor y
+ * máquina. Mediana y p95 deben empeorar más que el presupuesto: crecer o, en `requests/s`, bajar.
+ * Una métrica que la línea base aún no tiene se informa como `no-baseline`.
+ */
 export function comparePerformance(baseline: PerformanceReport, current: PerformanceReport, budgets: PerformanceBudgets): PerformanceComparison[] {
 	if (baseline.fixture !== current.fixture) throw new TypeError('Performance fixtures differ; capture a matching baseline instead of comparing different work')
 	const sameEnvironment = ['node', 'platform', 'arch', 'cpu', 'browser'].every((key) => baseline.environment[key] === current.environment[key])
-	return Object.entries(baseline.metrics).map(([name, previous]) => {
+	const compared = Object.entries(baseline.metrics).map(([name, previous]): PerformanceComparison => {
 		const next = current.metrics[name]
 		if (!next || previous.unit !== next.unit) throw new TypeError(`Missing or changed performance metric ${name}`)
-		const budget = budgets.metrics?.[name] ?? budgets.defaults[previous.unit]
+		const budget = budgetOf(budgets, name, previous.unit)
 		const increase = (old: number, now: number) => (old === 0 ? (now === 0 ? 0 : Number.POSITIVE_INFINITY) : ((now - old) / old) * 100)
+		// Worse is higher, except for a rate, where it is lower.
+		const direction = previous.unit === 'requests/s' ? -1 : 1
+		const worse = (old: number, now: number) => direction * (now - old) > budget.minimumIncrease && direction * increase(old, now) > budget.increasePercent
 		const percent = increase(previous.median, next.median)
-		const exceeded = next.median - previous.median > budget.minimumIncrease && percent > budget.increasePercent && next.p95 - previous.p95 > budget.minimumIncrease && increase(previous.p95, next.p95) > budget.increasePercent
+		const exceeded = worse(previous.median, next.median) && worse(previous.p95, next.p95)
 		return {
 			metric: name,
 			unit: previous.unit,
@@ -88,7 +109,16 @@ export function comparePerformance(baseline: PerformanceReport, current: Perform
 			current: next.median,
 			increasePercent: Number.isFinite(percent) ? percent : null,
 			budget,
-			status: previous.unit === 'ms' && !sameEnvironment ? 'different-environment' : exceeded ? 'regression' : 'within-budget',
+			status: previous.unit !== 'bytes' && !sameEnvironment ? 'different-environment' : exceeded ? 'regression' : 'within-budget',
 		}
 	})
+	const added = Object.entries(current.metrics)
+		.filter(([name]) => !Object.hasOwn(baseline.metrics, name))
+		.map(([name, metric]): PerformanceComparison => ({ metric: name, unit: metric.unit, baseline: null, current: metric.median, increasePercent: null, budget: budgetOf(budgets, name, metric.unit), status: 'no-baseline' }))
+	return [...compared, ...added]
+}
+
+/** The comparisons that fail the gate: regressions whose budget is not informational. */
+export function enforcedRegressions(results: readonly PerformanceComparison[]): PerformanceComparison[] {
+	return results.filter((result) => result.status === 'regression' && !result.budget.informational)
 }

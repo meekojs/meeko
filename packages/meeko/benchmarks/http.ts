@@ -3,6 +3,15 @@
 //   pnpm run benchmark:http --seconds 10 --runs 3 --pause 30
 // Each scenario gets a fresh server, so its memory is its own. `--consumer` and `--entry` measure a
 // build prepared elsewhere, e.g. a patched entry beside the original one for an A/B comparison.
+//
+// A/B of two builds of the package. The load of the machine drifts more between two moments than
+// between two builds, so give each build its own consumer and alternate them in rounds; the report
+// adds, for each build after the first, the median of its ratio to the first one in each round:
+//   mkdir ../base && cp -r dist package.json ../base   # before the change
+//   pnpm run build                                      # after it
+//   node --import tsx benchmarks/http.ts --build base=../base --build change=. --rounds 3 --scenarios users,api --pause 0
+// `--build [label=]<dir>` is a built @meekojs/meeko (its package.json and dist/), copied into a
+// consumer of its own and built with its own CLI; `--consumer [label=]<dir>` repeats as well.
 import type { ChildProcess } from 'node:child_process'
 
 import { execFile, spawn } from 'node:child_process'
@@ -11,14 +20,14 @@ import { existsSync } from 'node:fs'
 import { cp, mkdir, readdir, readFile, realpath, symlink, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { arch, cpus, platform } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { parseArgs, promisify } from 'node:util'
 
 import type { LoadResult } from './http-load'
 
-import { createTempProject, linkRepositoryPackages } from '../tests/helpers/temp-project'
+import { createTempProject } from '../tests/helpers/temp-project'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const workspace = resolve(root, '../..')
@@ -54,7 +63,9 @@ const { values } = parseArgs({
 		rate: { type: 'string' },
 		scenarios: { type: 'string', default: Object.keys(scenarioPaths).join(',') },
 		'heap-limit': { type: 'string', default: '8192' },
-		consumer: { type: 'string' },
+		build: { type: 'string', multiple: true, default: [] },
+		consumer: { type: 'string', multiple: true, default: [] },
+		rounds: { type: 'string', default: '1' },
 		entry: { type: 'string', default: nodeEntry },
 		label: { type: 'string', default: 'current' },
 		output: { type: 'string', default: join(root, '.meeko/performance/http.json') },
@@ -76,12 +87,36 @@ const parameters = {
 	/** Requests per second sent across all connections; `null` sends as fast as the server answers. */
 	rate: values.rate === undefined ? null : count(values.rate, 'rate', 1),
 	heapLimitMb: count(values['heap-limit'], 'heap-limit', 16),
+	/** Times each scenario of each target is measured, alternating the targets within a round. */
+	rounds: count(values.rounds, 'rounds', 1),
 	entry: values.entry,
 }
 const scenarios = values.scenarios.split(',').map((name) => {
 	if (!isScenario(name)) throw new TypeError(`Unknown scenario ${name}; use ${Object.keys(scenarioPaths).join(', ')}`)
 	return name
 })
+
+/** What one column of the comparison measures: a build to prepare a consumer for, or a prepared consumer. */
+interface Target {
+	readonly label: string
+	readonly kind: 'build' | 'consumer'
+	readonly directory: string
+}
+
+/** `[label=]<dir>`; without a label, a single target takes `--label` and several their folder names. */
+function targetsOf(kind: Target['kind'], options: readonly string[], single: boolean): Target[] {
+	return options.map((option) => {
+		const separator = option.indexOf('=')
+		const directory = resolve(separator > 0 ? option.slice(separator + 1) : option)
+		return { kind, directory, label: separator > 0 ? option.slice(0, separator) : single ? values.label : basename(directory) }
+	})
+}
+
+const given = values.build.length + values.consumer.length
+// Without targets, the build of this package, as before there were several.
+const targets: readonly Target[] = given ? [...targetsOf('build', values.build, given === 1), ...targetsOf('consumer', values.consumer, given === 1)] : [{ label: values.label, kind: 'build', directory: root }]
+const repeated = targets.map((target) => target.label).find((label, index, labels) => labels.indexOf(label) !== index)
+if (repeated !== undefined) throw new TypeError(`Two targets are labelled ${repeated}; name them with label=<dir>`)
 
 interface MemorySample {
 	readonly at: number
@@ -107,7 +142,8 @@ interface MemoryReport {
 	readonly heapTotalPeak: number
 }
 
-interface ScenarioReport {
+/** One measurement of a scenario: a fresh server, its warm-up and its runs. */
+export interface ScenarioReport {
 	readonly name: ScenarioName
 	readonly path: string
 	readonly warmup: LoadResult | null
@@ -120,6 +156,27 @@ interface ScenarioReport {
 	readonly non2xx: number
 	readonly socketErrors: number
 	readonly memoryMb: MemoryReport
+}
+
+/** A scenario of a target over every round. */
+export interface ScenarioSummary {
+	readonly name: ScenarioName
+	readonly path: string
+	/** Median of the medians of the rounds. */
+	readonly requestsPerSecond: number
+	/** Median, over the rounds, of this target's requests per second divided by the first target's; `null` for the first one. */
+	readonly relativeToFirst: number | null
+	readonly rounds: readonly ScenarioReport[]
+}
+
+/** What `--output` holds. */
+export interface HttpBenchmarkReport {
+	readonly schema: 2
+	readonly fixture: string
+	readonly date: string
+	readonly environment: Readonly<Record<string, string | number>>
+	readonly parameters: typeof parameters
+	readonly targets: readonly (Target & { readonly scenarios: readonly ScenarioSummary[] })[]
 }
 
 const megabytes = (bytes: number): number => Number((bytes / megabyte).toFixed(1))
@@ -138,13 +195,20 @@ async function workspaceDependency(name: string): Promise<string | undefined> {
 	return found && realpath(found)
 }
 
-/** Copies the fixture to a temporary project, links what it depends on and builds it for Node. */
-async function prepareConsumer(): Promise<{ readonly directory: string; remove(): Promise<void> }> {
-	if (!existsSync(join(root, 'dist/cli.js'))) throw new Error('The package is not built; run pnpm run build first')
+/**
+ * Copies the fixture to a temporary project with a copy of `build` as its `@meekojs/meeko`, links
+ * what else it depends on and builds it for Node with the CLI of `build`. A copy, not a link: Node
+ * resolves the dependencies of the copy from the temporary root, which mirrors this package's, and
+ * the build measured stays the one there was when the benchmark started.
+ */
+async function prepareConsumer(build: string): Promise<{ readonly directory: string; remove(): Promise<void> }> {
+	if (!existsSync(join(build, 'dist/cli.js'))) throw new Error(`${build} is not a built @meekojs/meeko; run pnpm run build first`)
 	const project = await createTempProject('http-benchmark')
 	try {
 		await cp(fixture, project.root, { recursive: true })
-		await linkRepositoryPackages(project.root)
+		const meeko = join(project.root, 'node_modules/@meekojs/meeko')
+		await cp(join(build, 'package.json'), join(meeko, 'package.json'))
+		await cp(join(build, 'dist'), join(meeko, 'dist'), { recursive: true })
 		// The temporary root already mirrors this package's dependencies; the fixture's own ones, such
 		// as its schema library, come from whichever workspace package installs them.
 		const manifest = JSON.parse(withoutByteOrderMark(await readFile(join(fixture, 'package.json'), 'utf8'))) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string> }
@@ -156,7 +220,7 @@ async function prepareConsumer(): Promise<{ readonly directory: string; remove()
 			await mkdir(dirname(link), { recursive: true })
 			await symlink(target, link, 'junction')
 		}
-		await promisify(execFile)(process.execPath, [join(root, 'dist/cli.js'), 'build', project.root], { timeout: buildTimeoutMs, env: { ...process.env, NODE_OPTIONS: `--max-old-space-size=${parameters.heapLimitMb}` } })
+		await promisify(execFile)(process.execPath, [join(meeko, 'dist/cli.js'), 'build', project.root], { timeout: buildTimeoutMs, env: { ...process.env, NODE_OPTIONS: `--max-old-space-size=${parameters.heapLimitMb}` } })
 		return { directory: project.root, remove: project.remove }
 	} catch (error) {
 		await project.remove()
@@ -268,8 +332,10 @@ async function measure(name: ScenarioName, consumer: string): Promise<ScenarioRe
 	}
 }
 
-function row({ name, runs, requestsPerSecond, p50, p95, non2xx, socketErrors, memoryMb: memory }: ScenarioReport): string {
+function row(label: string, round: number, { name, runs, requestsPerSecond, p50, p95, non2xx, socketErrors, memoryMb: memory }: ScenarioReport): string {
 	const cells = [
+		label,
+		round + 1,
 		name,
 		runs.map((run) => run.requestsPerSecond).join(' / '),
 		requestsPerSecond,
@@ -282,43 +348,77 @@ function row({ name, runs, requestsPerSecond, p50, p95, non2xx, socketErrors, me
 	return `| ${cells.join(' | ')} |`
 }
 
-const prepared = values.consumer ? undefined : await prepareConsumer()
-const consumer = resolve(values.consumer ?? prepared!.directory)
-const reports: ScenarioReport[] = []
+const percent = (ratio: number | null): string => (ratio === null ? '' : `${ratio >= 1 ? '+' : ''}${((ratio - 1) * 100).toFixed(1)} %`)
+
+const prepared: { readonly directory: string; remove(): Promise<void> }[] = []
+/** Measurements by target, then by scenario, one per round. */
+const measured = targets.map(() => new Map<ScenarioName, ScenarioReport[]>(scenarios.map((name) => [name, []])))
 try {
-	for (const name of scenarios) reports.push(await measure(name, consumer))
+	const consumers: string[] = []
+	for (const target of targets) {
+		if (target.kind === 'consumer') consumers.push(target.directory)
+		else {
+			const consumer = await prepareConsumer(target.directory)
+			prepared.push(consumer)
+			consumers.push(consumer.directory)
+		}
+	}
+	// The targets alternate within each round, so a drift of the machine reaches all of them alike.
+	for (let round = 0; round < parameters.rounds; round++) {
+		for (const name of scenarios) {
+			for (const [index, consumer] of consumers.entries()) measured[index]!.get(name)!.push(await measure(name, consumer))
+		}
+	}
 } finally {
-	await prepared?.remove()
+	for (const consumer of prepared) await consumer.remove()
 }
 
-const report = {
-	schema: 1,
+const summaries = targets.map((target, index) => ({
+	...target,
+	scenarios: scenarios.map((name): ScenarioSummary => {
+		const rounds = measured[index]!.get(name)!
+		const first = measured[0]!.get(name)!
+		return {
+			name,
+			path: scenarioPaths[name],
+			requestsPerSecond: median(rounds.map((round) => round.requestsPerSecond)),
+			relativeToFirst: index === 0 ? null : Number(median(rounds.map((round, at) => round.requestsPerSecond / first[at]!.requestsPerSecond)).toFixed(4)),
+			rounds,
+		}
+	}),
+}))
+const report: HttpBenchmarkReport = {
+	schema: 2,
 	fixture: 'tests/fixtures/fullstack-consumer',
-	label: values.label,
 	date: new Date().toISOString(),
 	environment: { node: process.version, platform: platform(), arch: arch(), cpu: cpus()[0]?.model ?? 'unknown', cpus: cpus().length },
 	parameters,
-	scenarios: reports,
+	targets: summaries,
 }
 const output = resolve(values.output)
 await mkdir(dirname(output), { recursive: true })
 await writeFile(output, `${JSON.stringify(report, null, '\t')}\n`)
 
 const pace = parameters.rate === null ? 'as fast as answered' : `${parameters.rate} req/s`
+const all = summaries.flatMap((target) => target.scenarios.flatMap((scenario) => scenario.rounds))
 process.stdout.write(
 	[
-		`${values.label}: Node ${process.version}, ${parameters.connections} connections, ${pace}, warm-up ${parameters.warmupSeconds} s, ${parameters.runs} × ${parameters.seconds} s, pause ${parameters.pauseSeconds} s`,
+		`${targets.map((target) => target.label).join(' vs ')}: Node ${process.version}, ${parameters.connections} connections, ${pace}, warm-up ${parameters.warmupSeconds} s, ${parameters.runs} × ${parameters.seconds} s, pause ${parameters.pauseSeconds} s, ${parameters.rounds} round(s)`,
 		'',
-		'| Scenario | req/s per run | req/s median | p50 ms | p95 ms | non-2xx / socket errors | RSS MB: before → peak → after load → after pause | Heap used MB: before → peak → after load → after pause |',
-		'| --- | --- | --- | --- | --- | --- | --- | --- |',
-		...reports.map(row),
+		'| Target | Round | Scenario | req/s per run | req/s median | p50 ms | p95 ms | non-2xx / socket errors | RSS MB: before → peak → after load → after pause | Heap used MB: before → peak → after load → after pause |',
+		'| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+		...Array.from({ length: parameters.rounds }, (_, round) => summaries.flatMap((target) => target.scenarios.map((scenario) => row(target.label, round, scenario.rounds[round]!)))).flat(),
+		'',
+		'| Target | Scenario | req/s median of the rounds | vs first target, median of the rounds |',
+		'| --- | --- | --- | --- |',
+		...summaries.flatMap((target) => target.scenarios.map((scenario) => `| ${target.label} | ${scenario.name} | ${scenario.requestsPerSecond} | ${percent(scenario.relativeToFirst)} |`)),
 		'',
 		`Report: ${output}`,
 		'',
 	].join('\n'),
 )
 // A run with failed requests measures something else: make it visible to whoever scripts this.
-if (reports.some((scenario) => scenario.non2xx > 0 || scenario.socketErrors > 0)) {
+if (all.some((scenario) => scenario.non2xx > 0 || scenario.socketErrors > 0)) {
 	process.stderr.write('Some requests failed; see non2xx, statuses and socketErrors in the report.\n')
 	process.exitCode = 1
 }

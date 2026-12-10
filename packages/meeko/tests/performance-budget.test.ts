@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import type { PerformanceReport } from '../benchmarks/performance-budget.ts'
+import type { PerformanceComparison, PerformanceReport } from '../benchmarks/performance-budget.ts'
 
-import { comparePerformance, performanceBudgets, performanceReport, summarizePerformance } from '../benchmarks/performance-budget.ts'
+import { comparePerformance, enforcedRegressions, performanceBudgets, performanceReport, summarizePerformance } from '../benchmarks/performance-budget.ts'
 
 const environment = { node: 'v24', platform: 'win32', arch: 'x64', cpu: 'same-cpu', browser: 'same-browser' }
 const budgets = performanceBudgets({ defaults: { ms: { increasePercent: 35, minimumIncrease: 0.05 }, bytes: { increasePercent: 5, minimumIncrease: 256 } } })
@@ -39,6 +39,44 @@ test('comparison refuses missing work, changed units and a changed scenario', ()
 	assert.throws(() => comparePerformance(baseline, { ...baseline, fixture: 'other-fixture' }, budgets), /fixtures differ/)
 	assert.throws(() => comparePerformance(baseline, { ...baseline, metrics: {} }, budgets), /Missing or changed/)
 	assert.throws(() => comparePerformance(baseline, { ...baseline, metrics: { ...baseline.metrics, compile: summarizePerformance([10], 'bytes') } }, budgets), /Missing or changed/)
+})
+
+/** A report with one `requests/s` metric, `http`, from the same environment as {@link report}. */
+function rateReport(rates: number[]): PerformanceReport {
+	return performanceReport({ schema: 1, fixture: 'same-fixture', environment, metrics: { http: summarizePerformance(rates, 'requests/s') } })
+}
+
+test('a requests/s metric regresses when its median and p95 drop beyond the budget, not when they grow', () => {
+	const rateBudgets = performanceBudgets({ defaults: { ...budgets.defaults, 'requests/s': { increasePercent: 10, minimumIncrease: 100 } } })
+	const baseline = rateReport([1000, 1000, 1100])
+	const cases: readonly (readonly [number[], PerformanceComparison['status']])[] = [
+		[[800, 800, 850], 'regression'],
+		[[800, 800, 1100], 'within-budget'],
+		[[1500, 1500, 1600], 'within-budget'],
+		[[950, 950, 1000], 'within-budget'],
+	]
+	for (const [rates, status] of cases) assert.equal(comparePerformance(baseline, rateReport(rates), rateBudgets)[0]!.status, status, rates.join(' / '))
+	// Like a time, a rate depends on the machine.
+	const elsewhere = performanceReport({ ...rateReport([500]), environment: { ...environment, cpu: 'different-cpu' } })
+	assert.equal(comparePerformance(baseline, elsewhere, rateBudgets)[0]!.status, 'different-environment')
+})
+
+test('an informational budget reports its regression without failing the gate', () => {
+	const informational = performanceBudgets({ defaults: { ...budgets.defaults, 'requests/s': { informational: true, increasePercent: 10, minimumIncrease: 0 } } })
+	const results = comparePerformance(rateReport([1000]), rateReport([500]), informational)
+	assert.equal(results[0]!.status, 'regression')
+	assert.deepEqual(enforcedRegressions(results), [])
+	const enforced = comparePerformance(rateReport([1000]), rateReport([500]), performanceBudgets({ defaults: { ...budgets.defaults, 'requests/s': { informational: false, increasePercent: 10, minimumIncrease: 0 } } }))
+	assert.equal(enforcedRegressions(enforced).length, 1)
+})
+
+test('a metric the baseline does not have yet is reported without a status to enforce', () => {
+	const rateBudgets = performanceBudgets({ defaults: { ...budgets.defaults, 'requests/s': { informational: true, increasePercent: 10, minimumIncrease: 0 } } })
+	const baseline = report([10])
+	const current = performanceReport({ ...report([10]), metrics: { ...report([10]).metrics, ...rateReport([900]).metrics } })
+	const added = comparePerformance(baseline, current, rateBudgets).find((result) => result.metric === 'http')
+	assert.deepEqual({ status: added?.status, baseline: added?.baseline, current: added?.current }, { status: 'no-baseline', baseline: null, current: 900 })
+	assert.throws(() => comparePerformance(baseline, current, budgets), /Missing performance budget for http/)
 })
 
 test('performance reports reject corrupt or empty samples and invalid budgets', () => {
