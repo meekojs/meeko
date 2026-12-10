@@ -615,3 +615,17 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 - **Qué:** con `bind:color="paused ? 'primary' : 'danger'"` y `bind:variant="paused ? 'solid' : 'outline'"`, el botón se queda con el color y la variante del primer render cuando los datos de la página se refrescan tras una invalidación. El texto hijo y `bind:name` de `UIIcon` sí cambian. Hay que revisar si las clases de variante se calculan una vez con el valor inicial de las props (`props.color` leído fuera de un `computed`) y añadir una prueba de render que cambie esas props.
 - **Por qué:** en una app, un interruptor «Pausar / Reanudar» mostraba el botón de reanudar en azul sólido aunque ya estaba en «Pausar». Se evitó con dos botones condicionales (`if` / `else`), lo que duplica el marcado y es fácil de olvidar en otros componentes con variantes.
 - **Prioridad:** alta (fallo visual silencioso; puede afectar a otros `UI*` con variantes enlazadas).
+
+## 2026-12-10 — `useModal` y diálogos anidados
+
+### Un `UIModal` declarativo dentro de un modal abierto con `useModal().open` hereda su instancia
+
+- **Qué:** `optionalModalInstance()` usa `inject`, así que cualquier `UIModal` descendiente de un componente abierto con `useModal().open(...)` (por ejemplo, la confirmación «¿Archivar?» de una tarjeta reutilizada dentro del modal) recibe la instancia del padre: se abre solo al montarse (`if (instance) open.value = true`) y al descartarlo llama a `instance.dismiss()`, que cierra el modal padre. El host debería proveer la instancia solo al `UIModal` raíz del componente abierto (por ejemplo, volviendo a proveer `undefined` dentro de cada `UIModal`), y hace falta una prueba con un `UIModal model="x"` anidado.
+- **Por qué:** en una app, un modal de configuración que reutiliza tarjetas con confirmaciones propias tuvo que montarse de forma declarativa en el layout, con estado compartido a mano (`useState`), en lugar de abrirse con `useModal().open`.
+- **Prioridad:** alta (fallo silencioso al componer componentes con diálogos).
+
+### Abrir un modal en una sección desde la URL
+
+- **Qué:** una opción para enlazar un modal a un parámetro de la URL (`?ajustes=facturacion`): abrirlo al cargar, quitar el parámetro y, opcionalmente, cerrarlo con «Atrás».
+- **Por qué:** los enlaces externos (retorno de un pago, enlaces de auditoría) necesitan abrir un modal concreto; hoy se escribe a mano con `onMounted` + `history.replaceState`.
+- **Prioridad:** baja.
