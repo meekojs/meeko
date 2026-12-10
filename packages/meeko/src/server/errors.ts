@@ -85,7 +85,7 @@ export class ApiError extends Error {
  * completo, sin campo), así que `useForm` lo muestra junto al campo y la lógica puede lanzarlo sin
  * `try/catch` en cada handler. Como `ApiError`, el mensaje sólo viaja con un estado `4xx`.
  *
- * @since 1.16.0
+ * @since 1.18.0
  * @example
  * ```ts
  * import { DomainError } from "@meekojs/meeko/server";

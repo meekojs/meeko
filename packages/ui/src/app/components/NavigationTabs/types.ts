@@ -50,7 +50,7 @@ export type UINavigationTabsProps = UIThemeProps<
 		/**
 		 * Radio de la pista de `layout="segmented"`, de `none` a `full`, que heredan los enlaces; `"lg"` por defecto.
 		 *
-		 * @since 1.16.0
+		 * @since 1.18.0
 		 */
 		readonly radius?: UINavigationTabsRadius
 		/** Ruta actual, para marcar el enlace con `aria-current="page"`. */

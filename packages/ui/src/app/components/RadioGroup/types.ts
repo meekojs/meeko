@@ -35,7 +35,7 @@ export type UIRadioGroupProps = Omit<ElementAttributes<'fieldset'>, 'class'> &
 			 * Estado de validación: pone `aria-invalid` en los radios y pinta su borde de inválido (el del grupo
 			 * segmentado, su pista), como el campo de `field` cuando es inválido.
 			 *
-			 * @since 1.16.0
+			 * @since 1.18.0
 			 */
 			invalid?: boolean
 			/**
@@ -54,7 +54,7 @@ export type UIRadioGroupProps = Omit<ElementAttributes<'fieldset'>, 'class'> &
 			/**
 			 * Radio de la pista con `layout="segmented"`, de `none` a `full`, que heredan los segmentos; `"lg"` por defecto.
 			 *
-			 * @since 1.16.0
+			 * @since 1.18.0
 			 */
 			radius?: UIRadioGroupRadius
 			/** Clases adicionales del `<fieldset>`; equivale a `ui.base`. */

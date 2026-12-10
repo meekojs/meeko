@@ -427,7 +427,7 @@ async function createTree(chain: readonly string[], props: Record<string, unknow
  * `meeko:hydrated` en `document` (una vez por documento, también en producción), para que las pruebas
  * del navegador esperen con `page.waitForSelector('html[data-meeko-hydrated]')` en vez de `networkidle`.
  *
- * @since 1.16.0 Marca `data-meeko-hydrated` y lanza `meeko:hydrated`.
+ * @since 1.18.0 Marca `data-meeko-hydrated` y lanza `meeko:hydrated`.
  * @param options Rutas, raíz, payload y cargadores de módulos.
  * @returns La aplicación montada.
  * @throws {TypeError} Si el payload no es válido o viene de otro build.

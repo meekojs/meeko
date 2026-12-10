@@ -65,7 +65,7 @@ type UIRouteTargetOf<K extends RouteId> = UIRouteSearch & {
  * enlace (`target`, `rel`, `download`, `resolve`…) se aceptan y se ignoran sin destino; las de un
  * `<button>` (`type`, `disabled`, `pressed`) no, porque el tipo no sabe si habrá ruta.
  *
- * @since 1.16.0
+ * @since 1.18.0
  * @example
  * ```ts
  * declare const category: { readonly tool?: '/tools/a' | '/tools/b' }

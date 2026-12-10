@@ -278,7 +278,7 @@ export interface UIDefaults {
 	/**
 	 * `UICode`: `class` llega al `<code>`, y `variant`, `color` y `size` son sus valores de base.
 	 *
-	 * @since 1.16.0
+	 * @since 1.18.0
 	 */
 	readonly code?: UIComponentDefaults<typeof codeTheme, Pick<VariantProps<typeof codeTheme>, 'color' | 'size' | 'variant'>>
 	readonly codeBlock?: UIComponentDefaults<typeof codeBlockTheme>
@@ -288,7 +288,7 @@ export interface UIDefaults {
 	 * `UIComposer`: `class` llega a la raíz (el `<form>`), `ui` a sus slots (`base`, `field`, `attachments`, `input`,
 	 * `toolbar`, `actions`, `submit` y `footer`), y `size` y `radius` son sus valores de base.
 	 *
-	 * @since 1.16.0
+	 * @since 1.18.0
 	 */
 	readonly composer?: UIComponentDefaults<typeof composerTheme, Pick<VariantProps<typeof composerTheme>, 'radius' | 'size'>>
 	readonly container?: UIComponentDefaults<typeof containerTheme>
@@ -332,7 +332,7 @@ export interface UIDefaults {
 	 * `UIFieldGroup`: `class` llega al elemento raíz, `ui` a sus slots (`base`, `legend`, `description`, `items` y
 	 * `footer`) y `gap` es su valor de base.
 	 *
-	 * @since 1.16.0
+	 * @since 1.18.0
 	 */
 	readonly fieldGroup?: UIComponentDefaults<typeof fieldGroupTheme, Pick<VariantProps<typeof fieldGroupTheme>, 'gap'>>
 	readonly footer?: UIComponentDefaults<typeof footerTheme>
@@ -447,7 +447,7 @@ export interface UIDefaults {
 	 * `UINumberInput`: `class` llega al `<input>`, `ui` a sus slots (`base`, `input`, `stepper` y `button`) y `size`
 	 * es su valor de base; el resto del aspecto del campo (`variant`, `color` y `radius`) sale de `ui.defaults.input`.
 	 *
-	 * @since 1.16.0
+	 * @since 1.18.0
 	 */
 	readonly numberInput?: UIComponentDefaults<typeof numberInputTheme, Pick<VariantProps<typeof numberInputTheme>, 'size'>>
 	readonly page?: UIComponentDefaults<typeof pageTheme>
@@ -467,7 +467,7 @@ export interface UIDefaults {
 	/**
 	 * `UIProgress`: `color`, `size` y `variant` de base; `class` llega a la pista y `ui` a `base` e `indicator`.
 	 *
-	 * @since 1.16.0
+	 * @since 1.18.0
 	 */
 	readonly progress?: UIComponentDefaults<typeof progressTheme, Pick<VariantProps<typeof progressTheme>, 'color' | 'size' | 'variant'>>
 	readonly questionnaire?: UIComponentDefaults<typeof questionnaireTheme>
@@ -487,13 +487,13 @@ export interface UIDefaults {
 	/**
 	 * `UISection`: `class` llega a la banda, y `ui` a sus partes (`base` y `container`).
 	 *
-	 * @since 1.16.0
+	 * @since 1.18.0
 	 */
 	readonly section?: UIComponentDefaults<typeof sectionTheme>
 	/**
 	 * `UISectionHeader`: `class` llega al bloque, y `ui` a sus partes.
 	 *
-	 * @since 1.16.0
+	 * @since 1.18.0
 	 */
 	readonly sectionHeader?: UIComponentDefaults<typeof sectionHeaderTheme>
 	/**
@@ -517,20 +517,20 @@ export interface UIDefaults {
 	/**
 	 * `UISplitView`: `class` llega a la card, y `ui` a `base` y `body` (los de la card) y a los paneles.
 	 *
-	 * @since 1.16.0
+	 * @since 1.18.0
 	 */
 	readonly splitView?: UIComponentDefaults<typeof splitViewTheme>
 	readonly stat?: UIComponentDefaults<typeof statTheme>
 	/**
 	 * `UIStatusDot`: `color` y `size` de base; `class` llega al punto y `ui` a `base` y `ping`.
 	 *
-	 * @since 1.16.0
+	 * @since 1.18.0
 	 */
 	readonly statusDot?: UIComponentDefaults<typeof statusDotTheme, Pick<VariantProps<typeof statusDotTheme>, 'color' | 'size'>>
 	/**
 	 * `UISteps`: `variant`, `orientation`, `size` y `color` de base; `class` llega al `<ol>` y `ui` a sus slots.
 	 *
-	 * @since 1.16.0
+	 * @since 1.18.0
 	 */
 	readonly steps?: UIComponentDefaults<typeof stepsTheme, Pick<VariantProps<typeof stepsTheme>, 'color' | 'orientation' | 'size' | 'variant'>>
 	readonly switch?: UIComponentDefaults<typeof switchTheme, Pick<VariantProps<typeof switchTheme>, 'size'>>
@@ -541,7 +541,7 @@ export interface UIDefaults {
 	/**
 	 * `UIText`: `class` llega al elemento del texto.
 	 *
-	 * @since 1.16.0
+	 * @since 1.18.0
 	 */
 	readonly text?: UIComponentDefaults<typeof textTheme>
 	/**
@@ -554,7 +554,7 @@ export interface UIDefaults {
 	 * `UITextLink`: `class` llega al enlace, `ui` a sus slots (`base`, `start`, `end` e `icon`), y `color` y
 	 * `underline` son sus valores de base.
 	 *
-	 * @since 1.16.0
+	 * @since 1.18.0
 	 */
 	readonly textLink?: UIComponentDefaults<typeof textLinkTheme, Pick<VariantProps<typeof textLinkTheme>, 'color' | 'underline'>>
 	readonly themeToggle?: UIComponentDefaults<typeof themeToggleTheme>
@@ -636,7 +636,7 @@ export interface UITokens {
 	/**
 	 * La fuente monoespaciada (`--ui-font-mono`), la del código y los textos técnicos.
 	 *
-	 * @since 1.16.0
+	 * @since 1.18.0
 	 */
 	readonly fontMono?: string
 	readonly controlHeight?: string
@@ -650,7 +650,7 @@ export interface UITokens {
  * Lo que el Tailwind Merge de UI debe saber de las utilidades del proyecto para fusionar bien las clases de un
  * componente (`class`, `ui`, `ui.defaults`) con las de su receta.
  *
- * @since 1.16.0
+ * @since 1.18.0
  */
 export interface UIMergeOptions {
 	/**
@@ -659,7 +659,7 @@ export interface UIMergeOptions {
 	 * de la receta (`text-ui-muted`), que desaparece sin aviso. Los tamaños de Tailwind (`text-sm`, `text-2xl`…) y los
 	 * papeles de `UIText` ya se reconocen.
 	 *
-	 * @since 1.16.0
+	 * @since 1.18.0
 	 * @example
 	 * ```ts
 	 * export default defineMeekoConfig({ modules: ['@meekojs/ui'], ui: { merge: { textSizes: ['body', 'lead'] } } })
@@ -688,7 +688,7 @@ export interface UIOptions {
 	/**
 	 * Utilidades del proyecto que el Tailwind Merge de los componentes debe reconocer, como sus tamaños de texto.
 	 *
-	 * @since 1.16.0
+	 * @since 1.18.0
 	 */
 	readonly merge?: UIMergeOptions
 }

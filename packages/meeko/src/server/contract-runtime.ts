@@ -69,7 +69,7 @@ type Guarded<S> = {
  * Demasiadas peticiones: `429 RATE_LIMITED`. La respuesta de error lleva `Retry-After` con
  * `retryAfter` segundos. La lanza {@link enforceRateLimit}, y también la opción `rateLimit`.
  *
- * @since 1.16.0
+ * @since 1.18.0
  * @example
  * ```ts
  * import { enforceRateLimit, RateLimitedError } from "@meekojs/meeko/server";
@@ -132,7 +132,7 @@ export async function enforceRouteRateLimit<S>(options: RateLimitOptions<S>, con
  * @param options `limit`, peticiones permitidas por ventana, y `window`, su duración.
  * @throws {RateLimitedError} Si la clave superó el límite.
  * @throws {ApiError} `INVALID_RATE_LIMIT` (500) si la clave está vacía o el límite no es válido.
- * @since 1.16.0
+ * @since 1.18.0
  * @example
  * ```ts
  * import { defineApiRoute, enforceRateLimit } from "@meekojs/meeko/server";

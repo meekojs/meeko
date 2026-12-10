@@ -21,7 +21,7 @@ export type UITextareaProps = Omit<ElementAttributes<'textarea'>, 'value' | 'cla
 			 * Tratamiento visual: `outline` (el campo de siempre), `surface`, `soft` o `ghost` (sólo la línea inferior);
 			 * `"outline"` por defecto.
 			 *
-			 * @since 1.16.0
+			 * @since 1.18.0
 			 */
 			variant?: UIInputVariant
 			/**
@@ -29,20 +29,20 @@ export type UITextareaProps = Omit<ElementAttributes<'textarea'>, 'value' | 'cla
 			 * `auto`, el acento de la superficie en la que está el campo; `"neutral"` por defecto. El borde sigue siendo
 			 * el de los controles de su contexto.
 			 *
-			 * @since 1.16.0
+			 * @since 1.18.0
 			 */
 			color?: UIInputColor
 			/**
 			 * Relleno y texto de un campo de ese tamaño, de `xs` a `xl`, sobre los tokens `--ui-control-*`, sin su alto;
 			 * `"md"` por defecto.
 			 *
-			 * @since 1.16.0
+			 * @since 1.18.0
 			 */
 			size?: UIInputSize
 			/**
 			 * Radio del contorno, de `none` a `full`; `"md"` por defecto.
 			 *
-			 * @since 1.16.0
+			 * @since 1.18.0
 			 */
 			radius?: UIInputRadius
 			/**
@@ -50,7 +50,7 @@ export type UITextareaProps = Omit<ElementAttributes<'textarea'>, 'value' | 'cla
 			 * `field-sizing: content` donde el navegador lo conoce y, donde no, mide el texto con script; `rows` y
 			 * `min-h-*` siguen dando el alto mínimo y `max-h-*` el máximo, a partir del cual se desplaza; `false` por defecto.
 			 *
-			 * @since 1.16.0
+			 * @since 1.18.0
 			 */
 			autoGrow?: boolean
 			/** Estado de validación. */

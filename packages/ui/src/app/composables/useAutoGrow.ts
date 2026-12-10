@@ -8,7 +8,7 @@ import { composerFitHeight } from '../utils/composer'
  * altura en línea; la recalcula cuando cambia `value` (una vez que el modelo ha escrito el texto en el área) y cuando
  * cambia el ancho, que cambia las líneas. Mientras `enabled` devuelva `false` quita la altura en línea. Se libera al
  * destruirse el componente; en el servidor no hace nada. Llámalo durante el setup.
- * @since 1.16.0
+ * @since 1.18.0
  * @param area Función que da el `<textarea>`, como `useElementRef`.
  * @param value Función que lee el texto: las señales que lee disparan el recálculo.
  * @param enabled Si la altura sigue al texto; siempre por defecto.

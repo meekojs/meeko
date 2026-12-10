@@ -8,7 +8,7 @@ import type { numberInputTheme } from './theme'
 /**
  * Qué guarda el modelo de `<UINumberInput>`: `number` (por defecto) o `string`.
  *
- * @since 1.16.0
+ * @since 1.18.0
  * @example
  * ```ts
  * const modelAs: UINumberInputModelAs = 'string'
@@ -20,7 +20,7 @@ export type UINumberInputModelAs = 'number' | 'string'
  * El modelo de `<UINumberInput>` según `modelAs`: `number | null` con `"number"` y `string` con `"string"`, donde la
  * cadena vacía es el campo vacío.
  *
- * @since 1.16.0
+ * @since 1.18.0
  * @example
  * ```ts
  * const empty: NumberInputModel<'string'> = ''
@@ -42,7 +42,7 @@ export type NumberInputModel<As extends UINumberInputModelAs = 'number'> = As ex
  * de `<UIInputGroup>`. `class` llega al `<input>`; `ui` añade clases a sus slots: `base` (la caja, para el ancho),
  * `input`, `stepper` (la pareja de botones) y `button`.
  *
- * @since 1.16.0
+ * @since 1.18.0
  * @example
  * ```html
  * <UINumberInput name="quantity" model="quantity" bind:min="0" bind:max="10" />
@@ -81,7 +81,7 @@ export type UINumberInputProps<As extends UINumberInputModelAs = 'number'> = Omi
 			 * Qué guarda el modelo: `"number"` (por defecto), un `number` o `null` con el campo vacío, o `"string"`, el texto del
 			 * número, donde `""` es el campo vacío. Decide también el tipo del campo de `useForm` de `field`.
 			 *
-			 * @since 1.16.0
+			 * @since 1.18.0
 			 */
 			modelAs?: As
 			/** El campo de `useForm` (`form.field('x')`): su señal, de `number | null` (o `string` con `modelAs="string"`), sustituye al modelo, y da el `id`, el `name`, `aria-invalid` y `aria-describedby` que no lleguen por props. */

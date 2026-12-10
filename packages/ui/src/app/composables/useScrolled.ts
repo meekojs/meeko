@@ -16,7 +16,7 @@ export interface UseScrolledOptions {
  * escucha el desplazamiento de la ventana y vale `true` por encima de `options.threshold`. Empieza al montarse y se
  * libera al destruirse el componente; en el servidor y sin JavaScript vale `false`, lo correcto en lo alto de la
  * página. Llámalo durante el setup.
- * @since 1.16.0
+ * @since 1.18.0
  * @param target Función que da el centinela de lo que se desplaza, o `undefined` para escuchar la ventana.
  * @param options Condición y umbral.
  * @returns Una señal que vale `true` mientras la página (o el contenedor) está desplazada.

@@ -112,7 +112,7 @@ export type UIDateRangeProps = UIThemeProps<
 		 * Tamaño de las fechas (alto y texto de `UIInput`), de `xs` a `xl`; los atajos son un paso menor (`xs` como
 		 * mínimo) y la leyenda y las etiquetas escalan con él; `"md"` por defecto.
 		 *
-		 * @since 1.16.0
+		 * @since 1.18.0
 		 */
 		size?: UIInputSize
 		/** Marca las dos fechas como inválidas, por una validación propia (por ejemplo, el `error` de `UIField`). */

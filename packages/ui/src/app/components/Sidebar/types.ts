@@ -44,7 +44,7 @@ interface UISidebarItemBase {
 	 * Con el snippet `icon` es lo que ese snippet entienda, por ejemplo el nombre de un icono de `<UIIcon>`: por eso
 	 * admite un `UIIconName` sin conversión y sigue admitiendo cualquier cadena.
 	 *
-	 * @since 1.16.0
+	 * @since 1.18.0
 	 */
 	readonly icon?: UIIconName | (string & {})
 	/** Recuento o etiqueta corta al final de la fila: «12», «Nuevo». Se oculta con la barra plegada. */
@@ -150,7 +150,7 @@ export interface UISidebarGroup {
 	 * Dónde se muestra el grupo: `"bar"` sólo en la barra de las pantallas anchas, `"drawer"` sólo en el cajón de las
 	 * estrechas; sin él, en los dos.
 	 *
-	 * @since 1.16.0
+	 * @since 1.18.0
 	 */
 	readonly only?: 'bar' | 'drawer'
 }
@@ -186,7 +186,7 @@ export interface UISidebarSnippets {
 	 * El icono de un ítem (o de un submenú) que lleva `icon`, en lugar del trazo SVG: recibe el ítem, y su `icon` es lo
 	 * que el snippet entienda, como el nombre de un icono de `<UIIcon>`. El texto y el recuento siguen siendo los suyos.
 	 *
-	 * @since 1.16.0
+	 * @since 1.18.0
 	 * @example
 	 * ```html
 	 * <snippet name="icon" params="item"><UIIcon bind:name="iconName(item)" /></snippet>

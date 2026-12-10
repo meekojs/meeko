@@ -120,7 +120,7 @@ export type UIItemProps = ((UILinkAnchorProps & UIItemLinkProps) | (UILinkRouteP
 			 * Con `href` o `to`, precarga los datos de la ruta al pasar el puntero (`data-meeko-prefetch="data"`), como
 			 * `prefetch` de `<UILink>`.
 			 *
-			 * @since 1.16.0
+			 * @since 1.18.0
 			 */
 			readonly prefetch?: 'data'
 			/** Texto principal de la fila; con `href`, `to` o `type="button"`, el del enlace o el botón. El snippet `title` lo sustituye. */
@@ -135,7 +135,7 @@ export type UIItemProps = ((UILinkAnchorProps & UIItemLinkProps) | (UILinkRouteP
 			 * Disposición del texto: `row`, en una columna, o `split`, el título a la izquierda y la descripción, el contenido
 			 * libre y el pie a la derecha desde `sm`; `"row"` por defecto.
 			 *
-			 * @since 1.16.0
+			 * @since 1.18.0
 			 */
 			readonly orientation?: 'row' | 'split'
 			/**
@@ -143,28 +143,28 @@ export type UIItemProps = ((UILinkAnchorProps & UIItemLinkProps) | (UILinkRouteP
 			 * del texto; `icon`, un chip cuadrado con borde, para un número o un icono, o `avatar`, un recorte redondo;
 			 * `"default"` por defecto.
 			 *
-			 * @since 1.16.0
+			 * @since 1.18.0
 			 */
 			readonly mediaVariant?: 'default' | 'plain' | 'icon' | 'avatar'
 			/**
 			 * Marca la fila como la elegida, con el fondo de la selección. Con `href` o `to` el enlace lleva
 			 * `aria-current="true"`, y con `type="button"` el botón lleva `aria-pressed`; sin la prop, ninguno de los dos.
 			 *
-			 * @since 1.16.0
+			 * @since 1.18.0
 			 */
 			readonly selected?: boolean
 			/**
 			 * Color de la selección: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`. Sin
 			 * él, una fila elegida usa el fondo neutro de la selección.
 			 *
-			 * @since 1.16.0
+			 * @since 1.18.0
 			 */
 			readonly color?: UIItemColor
 			/**
 			 * Nivel del encabezado (`2` a `6`) del título, para que cada fila aparezca en la lista de encabezados. Sin él, el
 			 * título es un `<p>`: elige el nivel que sigue al de la sección donde está la lista.
 			 *
-			 * @since 1.16.0
+			 * @since 1.18.0
 			 */
 			readonly headingLevel?: 2 | 3 | 4 | 5 | 6
 			/**

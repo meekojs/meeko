@@ -11,7 +11,7 @@ import { ApiError } from '../errors'
  * @param limit Máximo de bytes del cuerpo.
  * @returns El cuerpo decodificado como UTF-8 (`""` si no hay cuerpo), o `undefined` si supera
  * `limit`: responda `413`.
- * @since 1.16.0
+ * @since 1.18.0
  * @example
  * ```ts
  * import { boundedText } from "@meekojs/meeko/server";
@@ -56,7 +56,7 @@ export async function boundedText(request: Request, limit: number): Promise<stri
  * @param limit Máximo de bytes del cuerpo.
  * @returns El valor JSON, o `undefined` si el cuerpo supera `limit`: responda `413`.
  * @throws {ApiError} `INVALID_JSON` (400) si no hay cuerpo o no es JSON válido.
- * @since 1.16.0
+ * @since 1.18.0
  * @example
  * ```ts
  * import { boundedJson } from "@meekojs/meeko/server";

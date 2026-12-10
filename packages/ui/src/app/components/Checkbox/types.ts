@@ -14,7 +14,7 @@ export interface UIChoiceOwnProps {
 	 * Oculta el texto de `label`: no se escribe en el DOM y pasa a ser el `aria-label` del control, que sigue teniendo
 	 * nombre accesible, como en una casilla de una fila de tabla (así `textContent` y Ctrl+F de la tabla no lo recogen). La `description`, si hay, se sigue viendo.
 	 *
-	 * @since 1.16.0
+	 * @since 1.18.0
 	 */
 	hideLabel?: boolean
 	/** Estado de validación. */
@@ -32,7 +32,7 @@ export interface UIChoiceOwnProps {
 	/**
 	 * Tamaño de la fila, la casilla o la pista, de `xs` a `xl`, sobre los tokens `--ui-control-*`; `"md"` por defecto.
 	 *
-	 * @since 1.16.0
+	 * @since 1.18.0
 	 */
 	size?: UIChoiceSize
 	/** Clases adicionales del elemento raíz (`<label>`); equivale a `ui.base`. */
@@ -46,7 +46,7 @@ interface UICheckboxOwnProps extends UIChoiceOwnProps {
 	 * atributo expresa) y `aria-checked="mixed"`, que ya viene en el HTML del servidor. Pulsar la casilla lo resuelve como
 	 * el control nativo: la marca o la desmarca y el estado mixto desaparece, hasta que la prop vuelva a ponerlo.
 	 *
-	 * @since 1.16.0
+	 * @since 1.18.0
 	 */
 	indeterminate?: boolean
 }

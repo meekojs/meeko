@@ -99,7 +99,7 @@ export interface RequestContext<out TServices = unknown, TEnv = unknown> {
 /**
  * Metadatos del cliente de una petición: `context.client`.
  *
- * @since 1.16.0
+ * @since 1.18.0
  * @example
  * ```ts
  * import type { RequestClient } from "@meekojs/meeko/server";

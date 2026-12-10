@@ -5,7 +5,7 @@ import type { pageTheme } from './theme'
 
 /**
  * Disposición de `<UIPage>` y `<UIPageHeader>`: `docs` tiene navegación, artículo e índice; `dashboard`,
- * navegación opcional y un área ancha; `landing` deja el ancho a cada sección. Desde 1.16.0, `UIPage` es la estructura
+ * navegación opcional y un área ancha; `landing` deja el ancho a cada sección. Desde 1.18.0, `UIPage` es la estructura
  * interior de una página de documentación (`docs`): `dashboard` y `landing` están en desuso a favor de
  * `UILayoutDashboard` y `UILayoutLanding`, y siguen funcionando igual.
  *

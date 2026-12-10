@@ -31,7 +31,7 @@ export type UILayoutDashboardScroll = 'page' | 'main'
  *
  * `width` y `gutter` dan al contenido el ancho y los márgenes de `<UIContainer>` (todo el ancho, por defecto); con
  * `flush` no hay margen lateral ni relleno vertical y el contenido ocupa toda la altura, para tablas o paneles a sangre.
- * El snippet `subheader` (desde 1.16.0) pinta una segunda fila a todo el ancho bajo el título, dentro de la misma barra fija, para pestañas o una subnavegación; el botón del panel lateral se queda en la primera fila y, sin el snippet `header`, la barra existe igualmente. Con `sidebarId`, el `id` de la `<UISidebar id="…" bind:bar="false">` de la zona `sidebar`, la barra superior pinta,
+ * El snippet `subheader` (desde 1.18.0) pinta una segunda fila a todo el ancho bajo el título, dentro de la misma barra fija, para pestañas o una subnavegación; el botón del panel lateral se queda en la primera fila y, sin el snippet `header`, la barra existe igualmente. Con `sidebarId`, el `id` de la `<UISidebar id="…" bind:bar="false">` de la zona `sidebar`, la barra superior pinta,
  * sólo en una pantalla estrecha, el botón que abre su panel; sin el snippet `header`, la barra existe sólo entonces.
  * Los demás atributos, como `lang` y `dir`, llegan a la raíz. `ui` añade clases a sus slots: `base`, `skip`, `column`
  * (la columna de la barra superior y `<main>`), `header`, `subheader`, `menu`, `main` y `content`.
@@ -68,7 +68,7 @@ export type UILayoutDashboardProps = Omit<ElementAttributes<'div'>, 'class'> &
 			 * Etiqueta del contenido: `"main"` (por defecto) o `"div"`, para cuando el armazón se muestra dentro de otra página
 			 * que ya tiene su `<main>` (una demostración o una vista previa) y no debe haber dos landmarks.
 			 *
-			 * @since 1.16.0
+			 * @since 1.18.0
 			 */
 			readonly mainAs?: 'div' | 'main'
 			/** Idioma del contenido de `<main>`, cuando no es el del documento. */

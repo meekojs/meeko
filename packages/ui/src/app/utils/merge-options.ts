@@ -4,6 +4,6 @@
  * servidor y en el cliente. Es una constante del módulo y no una opción de un plugin porque cada receta compila su
  * fusión al importarse, antes de que se instale ningún plugin.
  *
- * @since 1.16.0
+ * @since 1.18.0
  */
 export const projectTextSizes: readonly string[] = []

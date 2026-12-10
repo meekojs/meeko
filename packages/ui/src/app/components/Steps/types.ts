@@ -76,7 +76,7 @@ export type UIStepsProps = Omit<ElementAttributes<'ol'>, 'class'> &
 			 * Índice (desde 0) del paso actual; los anteriores quedan completados y los siguientes pendientes. Sin él, todos están
 			 * pendientes, salvo que algún paso traiga su `status`: entonces el primero que no esté completado es el actual.
 			 *
-			 * @since 1.16.0
+			 * @since 1.18.0
 			 */
 			current?: number
 			/**
@@ -84,7 +84,7 @@ export type UIStepsProps = Omit<ElementAttributes<'ol'>, 'class'> &
 			 * `list` (lista de proceso con numeral grande, que en un paso completado es el check, filas separadas y el snippet `aside` en una tercera columna);
 			 * `"numbered"` por defecto.
 			 *
-			 * @since 1.16.0 En `list`, el numeral de un paso completado es el check.
+			 * @since 1.18.0 En `list`, el numeral de un paso completado es el check.
 			 */
 			variant?: UIStepsVariant
 			/** Dirección de `numbered` y `dots`, desde `md`; `timeline` y `list` son siempre verticales, y en pantallas estrechas todas lo son; `"horizontal"` por defecto. */

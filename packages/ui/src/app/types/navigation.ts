@@ -36,7 +36,7 @@ export type UILinkTarget = UILinkDestination & {
 	 * los use sin esperar. Sólo con `to`, o con un `href` que sea una ruta de la aplicación; sin él, el enlace precarga
 	 * sólo el código de la ruta.
 	 *
-	 * @since 1.16.0
+	 * @since 1.18.0
 	 */
 	readonly prefetch?: 'data'
 }

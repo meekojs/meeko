@@ -12,7 +12,7 @@ export type UISectionPadding = 'none' | 'sm' | 'md' | 'lg' | 'xl'
 
 /**
  * Fondo de la banda: `plain` no pinta, `muted` es la superficie tenue, `accent` un sólido del color principal e
- * `inverse` (desde 1.16.0) un sólido del color del texto: oscura sobre una página clara y clara sobre una oscura.
+ * `inverse` (desde 1.18.0) un sólido del color del texto: oscura sobre una página clara y clara sobre una oscura.
  */
 export type UISectionVariant = 'plain' | 'muted' | 'accent' | 'inverse'
 
@@ -64,7 +64,7 @@ export type UISectionProps = Omit<ElementAttributes<'section'>, 'class'> &
 			 * `<UISectionHeader>`), para que una `<section>` sea un landmark `region` sin escribirlo a mano. Un
 			 * `aria-labelledby` propio gana.
 			 *
-			 * @since 1.16.0
+			 * @since 1.18.0
 			 * @example `<UISection headingId="precios-titulo"><UISectionHeader headingId="precios-titulo" title="Precios" /></UISection>`
 			 */
 			readonly headingId?: string

@@ -54,7 +54,7 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 
 ### `UISidebar` no avisa de un nombre de icono inexistente
 
-- **Qué:** desde 1.16 el icono de un ítem se tipa como `UIIconName | (string & {})`: el editor autocompleta los nombres del catálogo, pero cualquier cadena sigue siendo válida, así que un nombre mal escrito no da error y una variable `string` aún necesita un cast en la app. Haría falta un genérico (o un tipo de nombres estricto opcional) para que el compilador lo rechace.
+- **Qué:** desde 1.18 el icono de un ítem se tipa como `UIIconName | (string & {})`: el editor autocompleta los nombres del catálogo, pero cualquier cadena sigue siendo válida, así que un nombre mal escrito no da error y una variable `string` aún necesita un cast en la app. Haría falta un genérico (o un tipo de nombres estricto opcional) para que el compilador lo rechace.
 - **Por qué:** el error sólo se ve como un icono vacío en el navegador.
 - **Prioridad:** baja.
 
@@ -191,12 +191,6 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Por qué:** con muchos enlaces o una acción principal dentro, el usuario de teclado puede salir del menú sin cerrarlo.
 - **Prioridad:** media.
 
-### La versión de `@meekojs/ui` sigue en 1.15.0 con componentes marcados `@since 1.16.0`
-
-- **Qué:** `packages/ui/package.json` dice 1.15.0 y el CHANGELOG tiene la sección «1.16.0 — sin publicar» con diez componentes nuevos.
-- **Por qué:** un proyecto enlazado no puede distinguir por la versión si su copia de UI ya los tiene.
-- **Prioridad:** baja.
-
 ## 2026-12-07 — Página de panel con periodo en la URL e iconos dinámicos
 
 ### `meeko check` no avisa de una señal de sólo lectura pasada a `model`
@@ -287,7 +281,7 @@ Detectadas al contrastar la documentación con el código fuente.
 
 - **Qué:**
   - Que `UILayoutLanding` con `overlay` exponga el alto de la cabecera a su `<main>` y la primera `UISection` lo sume sola, sin `offsetHeader`.
-  - Tokens públicos para los pasos de `padding`, compartidos con `UIPage` y `UISectionHeader` (`headingId` y `variant="inverse"` existen desde 1.16).
+  - Tokens públicos para los pasos de `padding`, compartidos con `UIPage` y `UISectionHeader` (`headingId` y `variant="inverse"` existen desde 1.18).
 - **Por qué:** quitan los últimos ajustes manuales que quedan al montar una landing.
 - **Prioridad:** baja.
 
@@ -300,7 +294,7 @@ Detectadas al contrastar la documentación con el código fuente.
 ### Mejoras detectadas al escribir `UILayoutBlog`, `UILayoutAuth` y `UIComposer`
 
 - **Qué:**
-  - `maxRows` en `UITextarea` (`autoGrow` existe desde 1.16).
+  - `maxRows` en `UITextarea` (`autoGrow` existe desde 1.18).
   - Saber dentro de un componente si el padre escucha un evento (`emit.hasListener('submit')` o similar): `UIComposer` no puede distinguir un envío nativo de uno con manejador y decide por la presencia de `action`.
   - Que `UISectionHeader` herede la alineación de su contenedor, para no pasar `align` a `UILayoutAuth` y al encabezado.
   - `UIPostMeta` (fecha, autor, tiempo de lectura) para el `heading` de `UILayoutBlog`, y un modo que convierta su `aside` en índice plegable bajo `desktop`.
