@@ -253,6 +253,7 @@ export async function loadMeekoConfig(projectRoot: string): Promise<MeekoConfig>
 		if (!server || typeof server !== 'object' || !['node', 'cloudflare', 'deno', 'bun', 'static'].includes(server.adapter as string)) {
 			throw new TypeError(`${file}: server.adapter debe ser "node", "cloudflare", "deno", "bun" o "static"`)
 		}
+		if (server.workers !== undefined) validateServerWorkers(server.adapter as string, server.workers, file)
 		if (server.adapter === 'static') validateStaticServer(server, file)
 		else {
 			validatePolicy(server, file)
@@ -418,6 +419,20 @@ function validateServerHeaders(server: Record<string, unknown>, file: string, pa
 		validateHeaderValues(value, `server.headers[${JSON.stringify(name)}]`, file)
 	}
 	validateHeaderValues(global, 'server.headers', file)
+}
+
+/** Why each adapter other than node has no `server.workers`. */
+const workersElsewhere: Readonly<Record<string, string>> = {
+	cloudflare: 'Cloudflare reparte las peticiones entre sus aislados por su cuenta',
+	bun: 'la salida de bun sirve en un proceso; para varios, arranque varias instancias detrás de un balanceador',
+	deno: 'la salida de deno sirve en un proceso; para varios, arranque varias instancias detrás de un balanceador',
+	static: 'el adaptador static no tiene servidor',
+}
+
+/** Checks `server.workers`: a positive integer or "auto", and only with the node adapter. */
+function validateServerWorkers(adapter: string, workers: unknown, file: string): void {
+	if (adapter !== 'node') throw new TypeError(`${file}: server.workers sólo se aplica al adaptador node (meeko start): ${workersElsewhere[adapter]}`)
+	if (workers !== 'auto' && (!Number.isSafeInteger(workers) || (workers as number) < 1)) throw new TypeError(`${file}: server.workers debe ser un entero positivo o "auto"`)
 }
 
 /** Checks the options of `server: { adapter: "static" }`. */

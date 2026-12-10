@@ -19,6 +19,8 @@ import { requestTargetUrl, setSocketAddress, trustProxyOf } from './server/runti
 import { attachNodeWebSocketServer } from './server/runtime/node-websocket'
 import { handleProcessErrors } from './server/runtime/process-errors'
 
+export { serveNodeCluster } from './server/runtime/node-cluster'
+export type { NodeCluster, NodeClusterOptions } from './server/runtime/node-cluster'
 export { attachNodeWebSocketServer } from './server/runtime/node-websocket'
 export type { NodeWebSocketOptions, NodeWebSocketServer } from './server/runtime/node-websocket'
 export { createNodeSocketUpgradeHandler } from './server/runtime/node-upgrade'

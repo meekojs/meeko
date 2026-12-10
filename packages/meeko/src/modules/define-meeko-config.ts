@@ -128,6 +128,19 @@ export type MeekoServerConfig =
 			readonly host?: string
 			/** Puerto de `meeko start`. Por defecto, `4173`; `PORT` lo sustituye. */
 			readonly port?: number
+			/**
+			 * Procesos de `meeko start` (y de `node .meeko/output/node/index.mjs`) que atienden las
+			 * peticiones en el mismo puerto con `node:cluster`: un entero positivo o `"auto"`, uno por
+			 * núcleo disponible. Por defecto, 1: un solo proceso, sin cluster. `MEEKO_WORKERS` lo
+			 * sustituye al arrancar. El proceso primario no carga la aplicación: arranca los procesos,
+			 * escribe una sola vez sus avisos, arranca otro cuando uno falla (con una espera creciente) y
+			 * los cierra de forma ordenada con `SIGINT` o `SIGTERM`. El estado en memoria es de cada
+			 * proceso: Socket necesita `socket.pubsub` (como `RedisSocketPubSub`) para llegar a los peers
+			 * de todos, y `rateLimit`, un store de sesiones que cuente, como Redis. No afecta a
+			 * `meeko dev`; sólo existe en el adaptador `node`.
+			 * @since 1.18.0
+			 */
+			readonly workers?: number | 'auto'
 	  } & ServerResponseConfig)
 	| ({
 			/** Worker de Cloudflare con su `wrangler.jsonc`, en `.meeko/output/cloudflare/`. */

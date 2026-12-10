@@ -185,7 +185,7 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 		const data: BuildAppData = {
 			client: clientAssets(viteManifest, clientEntry, hydrated),
 			assets: await assetManifest(clientDirectory, viteManifest, modules.publicFileImmutable, publicCache),
-			node: { host: server?.host ?? '127.0.0.1', port: server?.port ?? 4173 },
+			node: { host: server?.host ?? '127.0.0.1', port: server?.port ?? 4173, workers: server?.workers ?? 1 },
 			buildId,
 		}
 		await mkdir(resolve(root, '.meeko/build'), { recursive: true })

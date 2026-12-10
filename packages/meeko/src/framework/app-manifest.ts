@@ -21,11 +21,19 @@ export const frameworkNodeEntry = '.meeko/generated/entry-node.ts'
 /** Written by `meeko build` between the client and server builds. */
 export const buildDataFile = '.meeko/build/app-data.json'
 
+/** The `server` options of the node adapter that the Node output reads when it starts. */
+export interface NodeServerData {
+	readonly host: string
+	readonly port: number
+	/** `server.workers`; `MEEKO_WORKERS` overrides it when the output starts. */
+	readonly workers: number | 'auto'
+}
+
 /** Values only known after the client build; baked into the server bundle. */
 export interface BuildAppData {
 	readonly client: ClientAssets
 	readonly assets: AssetManifest
-	readonly node: { readonly host: string; readonly port: number }
+	readonly node: NodeServerData
 	/** Unique per `meeko build`; part of the ETag of cached pages. Missing in a build before 1.7. */
 	readonly buildId?: string
 }
@@ -296,7 +304,7 @@ export async function serverAppSource(projectRoot: string, build: BuildAppData |
 		`export const plugins = ${plugins.list};`,
 		`export const appName = ${name === undefined ? 'undefined' : JSON.stringify(name)};`,
 		redis ? `export const loadRedis = () => import("redis");` : 'export const loadRedis = undefined;',
-		`export const nodeServer = ${JSON.stringify(build?.node ?? { host: '127.0.0.1', port: 4173 })};`,
+		`export const nodeServer = ${JSON.stringify(build?.node ?? { host: '127.0.0.1', port: 4173, workers: 1 })};`,
 		moduleLoaderSource(entries, options.cacheModules === true),
 		'',
 	].join('\n')

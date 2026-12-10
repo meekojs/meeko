@@ -9,12 +9,28 @@ export type MeekoEnvName = 'HOST' | 'PORT' | 'PUBLIC_ORIGIN'
 const permanentFallbacks: ReadonlySet<MeekoEnvName> = new Set(['PORT'])
 const warned = new Set<string>()
 
-/** Writes a deprecation warning once per process. */
+/** Receives the warnings of {@link warnOnce} instead of the console, with their key. */
+export type WarningSink = (key: string, message: string) => void
+
+/** Shared through `globalThis`: a second copy of Meeko in the process writes to the same sink. */
+const warningSink = Symbol.for('meeko.warning-sink')
+
+/**
+ * Sends the warnings of {@link warnOnce} to `sink`, or back to the console with `undefined`. A
+ * worker of `server.workers` sends them to its primary, which writes each key once for all.
+ */
+export function setWarningSink(sink: WarningSink | undefined): void {
+	;(globalThis as { [warningSink]?: WarningSink | undefined })[warningSink] = sink
+}
+
+/** Writes a warning once per process (once per cluster with `server.workers`). */
 export function warnOnce(key: string, message: string): void {
 	if (warned.has(key)) return
 	warned.add(key)
 	try {
-		console.warn(message)
+		const sink = (globalThis as { [warningSink]?: WarningSink | undefined })[warningSink]
+		if (sink) sink(key, message)
+		else console.warn(message)
 	} catch {
 		/* A broken console cannot stop the server. */
 	}
