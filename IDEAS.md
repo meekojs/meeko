@@ -64,12 +64,6 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 - **Por qué:** (a) es un fallo visual silencioso; (b) obliga a duplicar entradas o a ocultarlas con CSS.
 - **Prioridad:** baja.
 
-### `UIProgress` sin color según un umbral
-
-- **Qué:** un color que cambie con el valor, por ejemplo en peligro al pasar del 100 %, con `color="auto"` y umbrales configurables.
-- **Por qué:** hoy la app calcula el color fuera y lo pasa por clase, y la lógica se repite en cada panel con límites.
-- **Prioridad:** baja.
-
 ## 2026-12-10 — Pruebas de una app en una carpeta `tests/` en la raíz
 
 ### `meeko check` no revisa los tipos de `tests/`

@@ -11,6 +11,10 @@
 		"es": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto` (el acento de la superficie en la que está); `\"primary\"` por defecto.",
 		"en": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` or `auto` (the accent of the surface it is on); `\"primary\"` by default."
 	},
+	"thresholds": {
+		"es": "Colores según el valor: gana el de la `at` más alta que el valor alcanza (`value >= at`), y `color` queda como el de respaldo por debajo del primero y en una barra indeterminada. Sirve para pasar a `warning` o `danger` sin calcular el color fuera.",
+		"en": "Colors by value: the one with the highest `at` the value reaches (`value >= at`) wins, and `color` is the fallback below the first one and in an indeterminate bar. It switches to `warning` or `danger` without computing the color outside."
+	},
 	"size": {
 		"es": "Altura, de `--ui-progress-height`: `sm` (la mitad), `md` o `lg` (una vez y media); `\"md\"` por defecto.",
 		"en": "Height, from `--ui-progress-height`: `sm` (half), `md` or `lg` (one and a half times); `\"md\"` by default."

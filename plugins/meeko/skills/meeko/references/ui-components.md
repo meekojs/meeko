@@ -99,7 +99,7 @@ Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `pr
 - `UIDescriptionList`: Label/value pairs. Props: `items*: {label, value, detail?, code?, title?, labelLang?}[]`, `columns: 1|2|3`.
 - `UIDiff`: Diff view. Props: `diff*`, `label*`, `emptyText`, `lineLabels`.
 - `UIDisclosure`: One `<details>`; the same `name` makes an exclusive group. Props: `summary*`, `open`, `name`. Models: `model:open`. S: `default`.
-- `UIProgress` (1.16): Progress bar, indeterminate without `value`. Props: `label`, `aria-label`, `aria-labelledby`, `aria-valuetext`, `value`, `color`, `size: sm|md|lg`, `max`, `variant: soft|solid`.
+- `UIProgress` (1.16): Progress bar, indeterminate without `value`. Props: `label`, `aria-label`, `aria-labelledby`, `aria-valuetext`, `value`, `color`, `size: sm|md|lg`, `max`, `variant: soft|solid`, `thresholds: {at, color}[]`.
 - `UIProse`: Content typography. Props: `as: article|div|section`, `html`. S: `default`.
 - `UISparkline`: Inline mini chart. Props: `values*`, `area`, `color`, `min`, `max`, `label`, `format`.
 - `UIStat`: Key figure. Props: `href`, `to`, `params`, `search`, `resolve`, `target`, `rel`, `linkLabel`, `label*`, `value`, `good: up|down`, `detail`, `hint`, `change`, `period`, `trend`, `changeFormat`, `changeDirection: flat|up|down`, `trendLabel`. S: `label`, `value`, `detail`.

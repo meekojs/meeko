@@ -86,7 +86,7 @@ export type { ContextMenuExposed, ContextMenuSnippets, UIContextMenuProps } from
 export type { HoverCardSnippets, HoverCardToggleEvent, UIHoverCardProps } from './app/components/HoverCard/types'
 export type { SeparatorSnippets, UISeparatorOrientation, UISeparatorProps } from './app/components/Separator/types'
 export type { UISpinnerColor, UISpinnerProps, UISpinnerSize } from './app/components/Spinner/types'
-export type { UIProgressColor, UIProgressProps, UIProgressSize, UIProgressVariant } from './app/components/Progress/types'
+export type { UIProgressColor, UIProgressProps, UIProgressSize, UIProgressThreshold, UIProgressVariant } from './app/components/Progress/types'
 export type { UIStatusDotColor, UIStatusDotProps, UIStatusDotSize } from './app/components/StatusDot/types'
 export type { StepsSnippets, UIStepsColor, UIStepsItem, UIStepsOrientation, UIStepsProps, UIStepsSize, UIStepsStatus, UIStepsVariant } from './app/components/Steps/types'
 export type { ItemSnippets, UIItemColor, UIItemProps } from './app/components/Item/types'

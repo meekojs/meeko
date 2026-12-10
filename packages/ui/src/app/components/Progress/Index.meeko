@@ -5,13 +5,13 @@
 	// Its look is Progress/theme.
 	import { computed } from '@meekojs/meeko'
 
-	import type { UIProgressProps } from './types'
+	import type { UIProgressColor, UIProgressProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
 	import { uiMessages } from '../../utils/messages'
 	import { progressTheme } from './theme'
 
-	const { value, label, 'aria-label': ariaLabel, max, color, size, variant, ui: ownUi, class: ownClass, ...rest } = defineProps<UIProgressProps>()
+	const { value, label, 'aria-label': ariaLabel, max, color, thresholds, size, variant, ui: ownUi, class: ownClass, ...rest } = defineProps<UIProgressProps>()
 
 	const theme = uiTheme('progress', () => ({ class: ownClass, ui: ownUi }))
 
@@ -23,9 +23,15 @@
 	const fill = computed(() => (current.value === undefined ? undefined : `width: ${(current.value / limit.value) * 100}%`))
 	/** The name of the bar: `label`, the `aria-label` of the caller, or the loading text when it is indeterminate and nothing else names it. */
 	const name = computed(() => label ?? ariaLabel ?? (current.value === undefined && rest['aria-labelledby'] === undefined ? loading : undefined))
+	// The color of the highest threshold the value reaches; `color` (or the default) when there is none or the bar is indeterminate.
+	const toneColor = computed(() => {
+		let reached: { at: number; color: UIProgressColor } | undefined
+		if (current.value !== undefined) for (const threshold of thresholds ?? []) if (threshold.at <= current.value && (reached === undefined || threshold.at > reached.at)) reached = threshold
+		return reached?.color ?? color ?? theme.defaults?.color
+	})
 	const classes = computed(() =>
 		progressTheme({
-			color: color ?? theme.defaults?.color,
+			color: toneColor.value,
 			size: size ?? theme.defaults?.size,
 			variant: variant ?? theme.defaults?.variant,
 			indeterminate: current.value === undefined,
