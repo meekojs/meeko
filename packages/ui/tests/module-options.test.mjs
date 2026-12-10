@@ -15,11 +15,12 @@ import { tokenStyles, validateOptions } from '../dist/options.js'
 import { guardTailwind, importsEntry, insertTokens } from '../dist/styles.js'
 
 test('UI validates finite token and default options and keeps CSS values within declarations', () => {
-	assert.doesNotThrow(() => validateOptions({ tokens: { primary: 'var(--pill)', font: 'Inter, sans-serif' }, defaults: { link: { radius: 'full', variant: 'outline', color: 'neutral' } } }))
+	assert.doesNotThrow(() => validateOptions({ tokens: { primary: 'var(--pill)', font: 'Inter, sans-serif', fontMono: 'ui-monospace, monospace' }, defaults: { link: { radius: 'full', variant: 'outline', color: 'neutral' } } }))
 	for (const options of [{ unknown: true }, { tokens: { colour: 'red' } }, { tokens: { primary: 'red; color: blue' } }, { defaults: { button: { size: 'huge' } } }, { defaults: { button: { variant: 'primary' } } }, { defaults: { button: { shape: 'pill' } } }, { defaults: { card: { shape: 'pill' } } }]) {
 		assert.throws(() => validateOptions(options), /ui:/)
 	}
 	assert.equal(tokenStyles(undefined), '')
+	assert.match(tokenStyles({ font: 'Inter, sans-serif', fontMono: 'JetBrains Mono, monospace' }), /--ui-font-sans: Inter, sans-serif;\n {2}--ui-font-mono: JetBrains Mono, monospace;/)
 	assert.match(tokenStyles({ primary: 'var(--pill)' }), /:root, :root\[data-theme\], \[data-theme\] \{/)
 	assert.match(tokenStyles({ primary: 'var(--pill)' }), /--ui-color-primary: var\(--pill\);/)
 	assert.match(tokenStyles({ primary: 'var(--pill)', primaryHover: 'var(--pill-hover)' }), /--ui-color-primary-9: var\(--pill\);\n[^]*--ui-color-primary-10: var\(--pill-hover\);/, 'a solid button paints steps 9 and 10 of the scale')

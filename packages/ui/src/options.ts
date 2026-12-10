@@ -32,6 +32,7 @@ const tokenNames = {
 	ring: ['--ui-color-ring'],
 	radius: ['--ui-radius-md'],
 	font: ['--ui-font-sans'],
+	fontMono: ['--ui-font-mono'],
 	controlPadding: ['--ui-control-padding-md'],
 	controlHeight: ['--ui-control-height-md'],
 	controlWeight: ['--ui-control-font-weight'],

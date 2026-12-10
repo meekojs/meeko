@@ -64,6 +64,7 @@ Además, una auditoría de accesibilidad, interacción y casos límite de todos 
 
 - **`UICodeBlock` admite `wrap`.** Parte las líneas largas (`whitespace-pre-wrap` y `wrap-anywhere`) también en el código de `html` o del snippet, sin el `role="log"` ni la ausencia del botón de copiar de `mode="log"`.
 - **`UILayoutDashboard` admite `mainAs`.** `mainAs="div"` pinta el contenido en un `<div>` en lugar de `<main>`, para enseñar el armazón dentro de otra página sin dos landmarks `main`; conserva el `id`, el `tabindex` y el enlace para saltar.
+- **`ui.tokens.fontMono`.** Escribe `--ui-font-mono`, como `font` escribe `--ui-font-sans`, para cambiar la fuente monoespaciada sin declarar la variable a mano.
 
 ## 1.15.0 — 2026-12-04
 

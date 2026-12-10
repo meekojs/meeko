@@ -633,6 +633,12 @@ export interface UITokens {
 	readonly ring?: string
 	readonly radius?: string
 	readonly font?: string
+	/**
+	 * La fuente monoespaciada (`--ui-font-mono`), la del código y los textos técnicos.
+	 *
+	 * @since 1.16.0
+	 */
+	readonly fontMono?: string
 	readonly controlHeight?: string
 	readonly controlWeight?: string
 	readonly controlFontSize?: string
