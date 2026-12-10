@@ -6,13 +6,17 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
+		"./helpers/date": "./src/helpers/date.ts",
 		"./helpers/math": "./src/helpers/math.ts"
 	},
 	"scripts": {
 		"check": "tsc -p tsconfig.json --noEmit",
-		"lint": "eslint ."
+		"lint": "eslint .",
+		"test": "node --import tsx --test tests/*.test.ts"
 	},
 	"devDependencies": {
+		"@types/node": "catalog:",
+		"tsx": "catalog:",
 		"typescript": "catalog:"
 	}
 }

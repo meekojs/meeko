@@ -610,12 +610,6 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 - **Por qué:** obliga a quitar la moneda del eje y explicarla en el texto. Pasa con cualquier moneda cuyo símbolo depende de la región y en cualquier gráfico estrecho, como los de un panel en el móvil.
 - **Prioridad:** media.
 
-### Formatear un día `YYYY-MM-DD` sin que la zona horaria lo mueva
-
-- **Qué:** candidata para `@meekojs/utils`: `formatDay(day: string, options?: Intl.DateTimeFormatOptions & { locale?: string }): string`, que lee el día en UTC y lo formatea con `timeZone: 'UTC'`. Ejemplo: `formatDay('2026-12-08', { day: 'numeric', month: 'short' })` → `8 dic`. Junto a ella, `todayIn(timeZone)` → `'2026-12-08'` para el día actual en una zona.
-- **Por qué:** una columna de sólo fecha (`@db.Date` en Prisma) llega como medianoche UTC, y formatearla con la zona del sitio (`America/La_Paz`, UTC−4) la muestra un día antes. Es un error fácil y se repite en cada proyecto con fechas sin hora.
-- **Prioridad:** media.
-
 ### Utilidades de dinero en céntimos y de meses
 
 - **Qué:** candidatas para `@meekojs/utils`, genéricas y probadas en un proyecto:
