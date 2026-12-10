@@ -1,4 +1,5 @@
 import type { DataKey } from '../../framework'
+import type { PageHeaders } from '../../server/runtime/csp'
 import type { RequestContext } from '../../server/runtime/request-context'
 import type { SitemapEntriesContext, SitemapEntry } from '../../shared/definitions/sitemap'
 import type { HeadInput } from '../../shared/head'
@@ -6,6 +7,7 @@ import type { LayoutProps, PageLayoutOptions } from '../../shared/layout'
 import type { ClientRouteMiddlewareName, RouteMiddlewareName } from '../middleware/runtime'
 import type { StateStore } from '../runtime/state'
 
+import { resolvePageHeaders } from '../../server/runtime/csp'
 import { normalizeHeadInput } from '../../shared/head'
 
 /**
@@ -466,6 +468,23 @@ export interface PageDefinition<P extends PageSchema | undefined, S extends Page
 	 * @see https://meekojs.com/docs/routing-data-reference#enviar-el-head-antes-del-loader-earlyhead
 	 */
 	readonly earlyHead?: boolean
+	/**
+	 * Cabeceras de seguridad de la página: `frameAncestors` decide quién puede enmarcarla (con
+	 * `X-Frame-Options` cuando se puede expresar) y `contentSecurityPolicy` amplía la política de
+	 * `server.contentSecurityPolicy` sólo en esta página, sin sustituirla (véase {@link PageHeaders}).
+	 * Se aplican a sus documentos, incluida su página de error, en `meeko dev`, en producción y al
+	 * servir su HTML prerenderizado; el adaptador `static`, que no tiene cabeceras por página, las
+	 * rechaza en `meeko build`.
+	 *
+	 * @throws {TypeError} En `definePage`, si un campo es desconocido, una fuente no es válida,
+	 * `contentSecurityPolicy` declara `frame-ancestors` o `frameAncestors` combina `'none'` con otras.
+	 * @since 1.18.0
+	 * @example
+	 * ```ts
+	 * export const route = definePage({ headers: { frameAncestors: "none" } });
+	 * ```
+	 */
+	readonly headers?: PageHeaders
 }
 
 /**
@@ -542,6 +561,12 @@ export interface ClientPageDefinition<P extends PageSchema | undefined, S extend
 	 * @since 1.15.0
 	 */
 	readonly earlyHead?: never
+	/**
+	 * Cabeceras de seguridad de la página, como en {@link PageDefinition.headers}: se aplican al
+	 * documento que sirve el servidor con sus layouts.
+	 * @since 1.18.0
+	 */
+	readonly headers?: PageHeaders
 }
 
 /** `layout` and `layoutProps` of server route options, typed against the chosen layout. */
@@ -631,8 +656,8 @@ type DefinedMode<P extends PageSchema | undefined, S extends PageSchema | undefi
  * @typeParam T Tipo de las opciones recibidas, que decide el modo y si hay `load`.
  * @param definition Opciones de ruta de la página.
  * @returns La misma definición, con el tipo de su modo de render.
- * @throws {TypeError} Si declara `render: "client"` junto con `prerenderEntries`, o `earlyHead` sin
- * `render: "stream"` o junto a `cache`.
+ * @throws {TypeError} Si declara `render: "client"` junto con `prerenderEntries`, `earlyHead` sin
+ * `render: "stream"` o junto a `cache`, o unas `headers` no válidas.
  * @example
  * ```html
  * <!-- app/pages/users/[id].meeko -->
@@ -700,6 +725,8 @@ export function definePage(definition: unknown): unknown {
 		// With cache the same loader would run under different rules depending on the session.
 		if (definition.earlyHead && definition.cache !== undefined) throw new TypeError('definePage: earlyHead cannot be combined with cache; a cacheable response is sent as a regular stream, so the loader would follow different rules with and without a session')
 	}
+	// A wrong header fails where the page is defined, not on its first request.
+	if (record(definition)) resolvePageHeaders(definition.headers, 'definePage')
 	return definition
 }
 

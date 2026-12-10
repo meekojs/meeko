@@ -336,6 +336,23 @@ export interface StaticOutputOptions {
 }
 
 /**
+ * Fails when a route declares `definePage({ headers })`: a static host serves the same headers on
+ * every path, so the page's framing and policy would be lost without a word.
+ */
+async function assertNoPageHeaders(routes: readonly RouteRecord[], load: (key: string) => Promise<unknown>): Promise<void> {
+	const declaring: string[] = []
+	for (const route of routes) {
+		if (!route.sidecar) continue
+		const module = (await load(route.sidecar)) as Record<string, unknown> | undefined
+		const options = (module?.route ?? module?.default ?? module) as { readonly headers?: unknown } | undefined
+		if (options?.headers !== undefined) declaring.push(`${route.id} (${route.file.slice(1)})`)
+	}
+	if (declaring.length) {
+		throw new Error(`El adaptador static escribe las mismas cabeceras para todas las rutas, así que no puede aplicar definePage({ headers }) de ${declaring.join(', ')}; usa un adaptador con servidor, o quita headers y declara la política en server.contentSecurityPolicy y server.headers`)
+	}
+}
+
+/**
  * Writes the static site: the client build (assets and `public/`), each prerendered page as
  * `<path>/index.html` with its navigation payload `<path>/index.meeko.json`, the shell of each
  * `render: "client"` route as `<route ID>/index.html` (`users/[id]/index.html`), `404.html` from
@@ -365,6 +382,7 @@ export async function writeStaticOutput(options: StaticOutputOptions): Promise<{
 	let shells: RouteRecord[]
 	let fallback: StaticFallbackRule[]
 	try {
+		await assertNoPageHeaders(app.manifest.routes, server.load)
 		// A client route has one shell for all its URLs: its layouts around the empty outlet.
 		shells = app.manifest.routes.filter((route) => route.render === 'client')
 		fallback = staticFallbackRules(app.manifest.routes)

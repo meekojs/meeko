@@ -141,6 +141,146 @@ export function documentContentSecurityPolicy(policy: ContentSecurityPolicy, scr
 	return [...directives].map(([name, sources]) => [name, ...sources].join(' ')).join('; ')
 }
 
+/**
+ * Cabeceras de seguridad de una página (`definePage({ headers })`), que se aplican a su documento
+ * en `meeko dev`, en producción y al servir su HTML prerenderizado.
+ *
+ * @since 1.18.0
+ * @example
+ * ```ts
+ * import { definePage } from "@meekojs/meeko/framework";
+ *
+ * export const route = definePage({
+ *   headers: {
+ *     frameAncestors: "none",
+ *     contentSecurityPolicy: { "form-action": ["https://pay.example"] },
+ *   },
+ * });
+ * ```
+ * @see https://meekojs.com/docs/framework#csp-con-hashes
+ */
+export interface PageHeaders {
+	/**
+	 * Directivas que la página añade a `server.contentSecurityPolicy`: amplían la política global y
+	 * nunca la sustituyen. Cada fuente se suma a las de su directiva; una directiva de carga (`*-src`)
+	 * que la política global no tiene parte de las fuentes de la que la sustituiría en el navegador
+	 * (`script-src` o `default-src`, por ejemplo), y otra directiva se añade tal cual. `'none'` deja
+	 * paso a las fuentes añadidas. El nonce o los hashes de la página se siguen añadiendo después. Sin
+	 * política global (como en `meeko dev`) no hay nada que ampliar y no se aplica. `frame-ancestors`
+	 * se declara con `frameAncestors`.
+	 */
+	readonly contentSecurityPolicy?: ContentSecurityPolicy
+	/**
+	 * Quién puede mostrar la página en un `<iframe>`: `"none"` (nadie), `"self"` (el mismo origen) o la
+	 * lista de fuentes de `frame-ancestors` tal como se escriben en la cabecera
+	 * (`["'self'", "https://partner.example"]`). Sustituye la directiva `frame-ancestors` de la
+	 * política global sólo en esta página, más estricta o más amplia, y se aplica también sin
+	 * política global. `"none"` y `"self"` añaden además `X-Frame-Options: DENY` o `SAMEORIGIN`; una
+	 * lista con otros orígenes no tiene equivalente y no lo añade (los navegadores que entienden
+	 * `frame-ancestors` ignoran `X-Frame-Options`).
+	 */
+	readonly frameAncestors?: 'none' | 'self' | readonly string[]
+}
+
+/** `headers` of route options, validated: what the page handler applies to its documents. */
+export interface ResolvedPageHeaders {
+	readonly contentSecurityPolicy?: ContentSecurityPolicy
+	readonly frameAncestors?: readonly string[]
+	readonly frameOptions?: 'DENY' | 'SAMEORIGIN'
+}
+
+/**
+ * What a fetch directive falls back to when the policy lacks it, nearest first (CSP Level 3,
+ * "directive fallback list"). Any other `*-src` directive falls back to `default-src`.
+ */
+const directiveFallbacks: Readonly<Record<string, readonly string[]>> = {
+	'default-src': [],
+	'script-src-elem': ['script-src', 'default-src'],
+	'script-src-attr': ['script-src', 'default-src'],
+	'style-src-elem': ['style-src', 'default-src'],
+	'style-src-attr': ['style-src', 'default-src'],
+	'worker-src': ['child-src', 'script-src', 'default-src'],
+	'frame-src': ['child-src', 'default-src'],
+}
+
+function fallbacksOf(name: string): readonly string[] {
+	return directiveFallbacks[name] ?? (name.endsWith('-src') ? ['default-src'] : [])
+}
+
+/** `'none'` matches nothing only alone: next to another source it would be ignored, so it gives way. */
+function sourceUnion(base: readonly string[], added: readonly string[]): string[] {
+	const sources = [...new Set([...base, ...added])]
+	return sources.length > 1 ? sources.filter((source) => source.toLowerCase() !== "'none'") : sources
+}
+
+/**
+ * Validates `headers` of route options, naming `label` in the errors; `undefined` without them.
+ *
+ * @throws {TypeError} If a field is unknown, a source is not valid, `frame-ancestors` is declared
+ * in `contentSecurityPolicy` or `'none'` is combined with other frame ancestors.
+ */
+export function resolvePageHeaders(value: unknown, label: string): ResolvedPageHeaders | undefined {
+	if (value === undefined) return undefined
+	if (!value || typeof value !== 'object' || Array.isArray(value)) throw new TypeError(`${label}: headers must be an object like { frameAncestors, contentSecurityPolicy }`)
+	const headers = value as Record<string, unknown>
+	for (const key of Object.keys(headers)) {
+		if (key !== 'frameAncestors' && key !== 'contentSecurityPolicy') throw new TypeError(`${label}: headers has an unknown field ${key}`)
+	}
+	const policy = headers.contentSecurityPolicy as ContentSecurityPolicy | undefined
+	if (policy !== undefined) {
+		// The same checks as the global policy, with the same messages.
+		contentSecurityPolicy(policy)
+		// One way to declare the framing: it replaces the global directive and sets X-Frame-Options.
+		if (Object.hasOwn(policy, 'frame-ancestors')) throw new TypeError(`${label}: use headers.frameAncestors instead of frame-ancestors in headers.contentSecurityPolicy`)
+	}
+	const frame = headers.frameAncestors
+	let frameAncestors: readonly string[] | undefined
+	if (frame === 'none' || frame === 'self') frameAncestors = [`'${frame}'`]
+	else if (frame !== undefined) {
+		if (!Array.isArray(frame) || !frame.length) throw new TypeError(`${label}: headers.frameAncestors must be "none", "self" or a list of sources`)
+		for (const source of frame as readonly unknown[]) {
+			if (typeof source !== 'string' || !sourceToken.test(source)) throw new TypeError(`${label}: invalid source ${JSON.stringify(source)} in headers.frameAncestors`)
+			// Unquoted, `self` is a host named self.
+			if (source === 'none' || source === 'self') throw new TypeError(`${label}: write "'${source}'" with its quotes in headers.frameAncestors`)
+		}
+		if (frame.length > 1 && frame.some((source: string) => source.toLowerCase() === "'none'")) throw new TypeError(`${label}: 'none' cannot be combined with other sources in headers.frameAncestors`)
+		frameAncestors = [...(frame as readonly string[])]
+	}
+	const only = frameAncestors?.length === 1 ? frameAncestors[0]!.toLowerCase() : undefined
+	const frameOptions = only === "'none'" ? 'DENY' : only === "'self'" ? 'SAMEORIGIN' : undefined
+	return {
+		...(policy ? { contentSecurityPolicy: policy } : {}),
+		...(frameAncestors ? { frameAncestors } : {}),
+		...(frameOptions ? { frameOptions } : {}),
+	}
+}
+
+/**
+ * The policy of a page's documents: the global policy widened with the page's directives and with
+ * its own `frame-ancestors`. Without a global policy, only the page's `frame-ancestors`, which
+ * restricts no script or style; `undefined` when there is nothing to send.
+ */
+export function pageContentSecurityPolicy(policy: ContentSecurityPolicy | undefined, page: ResolvedPageHeaders | undefined): ContentSecurityPolicy | undefined {
+	if (!page) return policy
+	let merged = policy
+	if (policy && page.contentSecurityPolicy) {
+		const directives = new Map<string, readonly string[] | undefined>(Object.entries(policy))
+		const added = Object.entries(page.contentSecurityPolicy)
+		// New directives keep their written order after the global ones.
+		for (const [name] of added) if (!directives.has(name)) directives.set(name, undefined)
+		// A directive's fallbacks first, so one it inherits already carries the page's sources.
+		for (const [name, sources] of added.sort(([a], [b]) => fallbacksOf(a).length - fallbacksOf(b).length)) {
+			const inherited = fallbacksOf(name)
+				.map((fallback) => directives.get(fallback))
+				.find(Boolean)
+			directives.set(name, sourceUnion(directives.get(name) ?? inherited ?? [], sources))
+		}
+		merged = Object.fromEntries(directives) as ContentSecurityPolicy
+	}
+	if (page.frameAncestors) merged = { ...merged, 'frame-ancestors': page.frameAncestors }
+	return merged
+}
+
 /** A fresh CSP nonce for one response: 128 random bits in base64url. */
 export function createCspNonce(): string {
 	return encodeBase64Url(crypto.getRandomValues(new Uint8Array(16)))

@@ -43,6 +43,13 @@ test('the static adapter rejects what needs a server and a URL it cannot know, b
 	await assert.rejects(buildProject(root, { adapter: 'node' }), /sitemap y document\.seo \(canonical y og:url\) necesitan la URL pública del sitio/)
 })
 
+test('the static adapter rejects a page with definePage({ headers }), which one set of headers for every path would lose', { timeout: 180_000 }, async (context) => {
+	const root = await tempProject(context, 'static-page-headers')
+	await writeStaticApp(root, staticAppConfig)
+	await writeFile(join(root, 'app', 'pages', 'index.route.ts'), 'import { definePage } from "@meekojs/meeko/framework";\n\nexport const route = definePage({ render: "prerender", headers: { frameAncestors: "none" } });\n')
+	await assert.rejects(buildProject(root), /no puede aplicar definePage\(\{ headers \}\) de \/ \(app\/pages\/index\.meeko\)/)
+})
+
 test('the static adapter writes a site for any static host, with 404.html, sitemap, robots and the CSP of its inline scripts', { timeout: 180_000 }, async (context) => {
 	let server: Server | undefined
 	const root = await tempProject(context, 'static-output', () => new Promise<void>((done) => (server ? server.close(() => done()) : done())))
