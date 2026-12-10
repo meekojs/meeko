@@ -248,11 +248,13 @@ function decode(part: string): string | undefined {
 	}
 }
 
-function match(pathname: string, pattern: string): Record<string, string> | undefined {
-	const raw = pathname.split('/').filter(Boolean)
-	const path = raw.map(decode)
-	if (path.some((part) => part === undefined)) return undefined
-	const patternParts = parts(pattern)
+/** The decoded segments of a request path, or `undefined` when one of them cannot be a parameter. */
+function pathSegments(pathname: string): string[] | undefined {
+	const path = pathname.split('/').filter(Boolean).map(decode)
+	return path.every((part) => part !== undefined) ? (path as string[]) : undefined
+}
+
+function match(path: readonly string[], patternParts: readonly PatternPart[]): Record<string, string> | undefined {
 	const params: Record<string, string> = Object.create(null)
 	let index = 0
 	for (const part of patternParts) {
@@ -269,18 +271,24 @@ function match(pathname: string, pattern: string): Record<string, string> | unde
 	return index === path.length ? params : undefined
 }
 
-function rank(endpoint: ApiEndpoint): number[] {
-	return parts(endpoint.pathname).map((part) => (part.kind === 'static' ? 3 : part.kind === 'param' ? 2 : 1))
+/** An API endpoint with its pattern split once, when the dispatcher is created. */
+interface ApiRoute {
+	readonly endpoint: ApiEndpoint
+	readonly parts: readonly PatternPart[]
 }
 
-function compareApi(a: ApiEndpoint, b: ApiEndpoint): number {
+function rank(route: ApiRoute): number[] {
+	return route.parts.map((part) => (part.kind === 'static' ? 3 : part.kind === 'param' ? 2 : 1))
+}
+
+function compareApi(a: ApiRoute, b: ApiRoute): number {
 	const left = rank(a)
 	const right = rank(b)
 	for (let index = 0; index < Math.max(left.length, right.length); index++) {
 		const score = (right[index] ?? 0) - (left[index] ?? 0)
 		if (score) return score
 	}
-	return a.pathname.localeCompare(b.pathname)
+	return a.endpoint.pathname.localeCompare(b.endpoint.pathname)
 }
 
 /**
@@ -340,7 +348,7 @@ export function createContextDispatcher<S>(options: Pick<ServerDispatcherOptions
  */
 function createDispatch<S>(options: Pick<ServerDispatcherOptions<S>, 'manifest' | 'sessions' | 'load' | 'onError'>): (context: RequestContext<S>, local: boolean) => Promise<Response | LocalReply> {
 	if (typeof options.load !== 'function') throw new TypeError('Server dispatch requires a module loader')
-	const api = [...options.manifest.api].sort(compareApi)
+	const api = options.manifest.api.map((endpoint): ApiRoute => ({ endpoint, parts: parts(endpoint.pathname) })).sort(compareApi)
 	const load = options.load
 	// Each endpoint runs with its context bound, for getRequestContext(); a local call from SSR keeps
 	// the outer page's server fetch.
@@ -358,8 +366,9 @@ function createDispatch<S>(options: Pick<ServerDispatcherOptions<S>, 'manifest' 
 				return local ? dispatchRpcLocally(definition, context, options.sessions, options.onError) : dispatchRpc(definition, context, options.sessions, options.onError)
 			}
 			const allowed: ApiMethod[] = []
-			for (const endpoint of api) {
-				const params = match(pathname, endpoint.pathname)
+			const path = pathSegments(pathname)
+			for (const { endpoint, parts: pattern } of api) {
+				const params = path && match(path, pattern)
 				if (!params) continue
 				if (request.method !== endpoint.method) {
 					allowed.push(endpoint.method)
