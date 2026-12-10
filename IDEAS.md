@@ -143,12 +143,6 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 - **Por qué:** subir una app de unos 110 archivos `.meeko` dio 440 errores de tipos. Se resolvió con un script propio de unas 90 líneas; cada app que suba de versión lo volverá a escribir. Además, que un `outline` sin `color` pase a verse azul no lo detecta `meeko check`: sólo se ve en el navegador.
 - **Prioridad:** media.
 
-### El aviso de hoja de estilos desactualizada sale justo después de regenerarla
-
-- **Qué:** con `meekoSortClasses: "stylesheet"`, el plugin de Prettier avisa de que `.meeko/styles/main.css` es anterior a `app/styles/main.css` aunque `meeko styles .` acabe de escribirla en el mismo script (`meeko styles . && prettier --check .`). Probablemente compara fechas de modificación que no cambian cuando el contenido es el mismo.
-- **Por qué:** el aviso aparece en cada `lint` y enseña a ignorarlo.
-- **Prioridad:** baja.
-
 ### Las recargas de Vite al reoptimizar dependencias borran los formularios
 
 - **Qué:** tras actualizar paquetes, la primera visita en `meeko dev` reoptimiza dependencias por partes (`@meekojs/meeko/framework`, luego `@meekojs/meeko`, luego `valibot`) y recarga la página tres veces. Falta que el módulo de Vite de Meeko declare en `optimizeDeps.include` los puntos de entrada propios y los de los paquetes que usa la app, para optimizarlos al arrancar.

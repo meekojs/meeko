@@ -1,7 +1,7 @@
 import type { EnvironmentModuleGraph, EnvironmentModuleNode, Plugin, ViteDevServer } from 'vite'
 
 import { existsSync, realpathSync } from 'node:fs'
-import { readFile, rm } from 'node:fs/promises'
+import { readFile, rm, stat, utimes } from 'node:fs/promises'
 import { isAbsolute, relative, resolve } from 'node:path'
 
 import { escapeHtml } from '../core/server'
@@ -163,8 +163,15 @@ export function createGlobalStylesheetSnapshot(root: string, report: (message: s
 		const contents = `${header}${css.endsWith('\n') ? css : `${css}\n`}`
 		if (contents === written) return
 		// A snapshot left by an earlier run with the same contents keeps its date: watchers stay quiet.
+		// Unless it is older than the stylesheet it was just generated from: the Prettier plugin would
+		// warn that it is stale, so it gets a new date.
 		if (written === undefined && (await readFile(target, 'utf8').catch(() => undefined)) === contents) {
 			written = contents
+			const [snapshotStat, sourceStat] = await Promise.all([stat(target), stat(source).catch(() => undefined)])
+			if (sourceStat && sourceStat.mtimeMs > snapshotStat.mtimeMs) {
+				const now = new Date()
+				await utimes(target, now, now)
+			}
 			return
 		}
 		await writeFileAtomically(target, contents)
