@@ -1,4 +1,5 @@
 import type { DataKey } from '../../framework'
+import type { AuthorizedContext, AuthorizedSubject, AuthorizeResult } from '../contract-runtime'
 import type { RateLimitOptions } from '../runtime/rate-limit'
 import type { RequestContext } from '../runtime/request-context'
 import type { Input, Output, Schema } from '../schema'
@@ -11,6 +12,7 @@ import type { Input, Output, Schema } from '../schema'
  * @typeParam O Schema de la salida.
  * @typeParam S Tipo de los servicios.
  * @typeParam L Valor de `locals` que recibe el handler; `undefined` sin `locals`.
+ * @typeParam A Lo que devuelve `authorize` (desde `1.18`); su `subject` llega en `context.auth.subject`.
  * @example
  * ```ts
  * import type { RpcDefinition, Schema } from "@meekojs/meeko/server";
@@ -18,7 +20,7 @@ import type { Input, Output, Schema } from '../schema'
  * type GetUser = RpcDefinition<Schema<{ id: string }>, Schema<{ id: string; name: string }>>;
  * ```
  */
-export interface RpcDefinition<I extends Schema, O extends Schema, S = unknown, L = undefined> {
+export interface RpcDefinition<I extends Schema, O extends Schema, S = unknown, L = undefined, A extends AuthorizeResult = boolean> {
 	/** Schema de la entrada JSON. */
 	input: I
 	/** Schema de la salida. */
@@ -50,15 +52,24 @@ export interface RpcDefinition<I extends Schema, O extends Schema, S = unknown, 
 	 * falla, la llamada se rechaza.
 	 */
 	rateLimit?: RateLimitOptions<S>
-	/** Devolver `false` responde `403 FORBIDDEN`. */
-	authorize?: (context: RequestContext<S>) => boolean | Promise<boolean>
+	/**
+	 * Decide si la llamada pasa, tras Origin, CSRF, `rateLimit` y `auth`, y antes de validar la
+	 * entrada. Devolver `false` responde `403 FORBIDDEN`. Desde `1.18`, devolver `{ subject }` deja
+	 * pasar la llamada y entrega `subject` a `locals` y al handler en `context.auth.subject`, con su
+	 * tipo (`undefined` si devolvió `true`). Para otro error, como `401` sin
+	 * credenciales, lance un `ApiError`: `throw new ApiError("UNAUTHORIZED", 401)`. Declárelo antes
+	 * de `locals` y `handler` para que TypeScript infiera el tipo del sujeto.
+	 * @since 1.18.0 `{ subject }`.
+	 */
+	authorize?: (context: RequestContext<S>) => A | Promise<A>
 	/**
 	 * Calcula un valor por petición que el handler recibe como `locals` (desde `1.2`), como el
 	 * usuario actual. Se ejecuta tras Origin, CSRF, `auth`, `authorize` y la validación de la
 	 * entrada, y justo antes del handler; un `ApiError` que lance (por ejemplo `401` o `403`) es la
-	 * respuesta. Declárelo antes de `handler` para que TypeScript infiera su tipo.
+	 * respuesta. Declárelo antes de `handler` para que TypeScript infiera su tipo. Desde `1.18`, su
+	 * contexto lleva `auth.subject`.
 	 */
-	locals?: (context: RequestContext<S>) => L | Promise<L>
+	locals?: (context: AuthorizedContext<S, AuthorizedSubject<A>>) => L | Promise<L>
 	/**
 	 * Claves de datos que cambia el procedimiento (desde `1.10`), como `["orders"]`. Una respuesta
 	 * correcta las envía en la cabecera `x-meeko-invalidate` y el navegador vuelve a pedir los datos
@@ -72,7 +83,8 @@ export interface RpcDefinition<I extends Schema, O extends Schema, S = unknown, 
 	/**
 	 * Recibe la entrada validada, el contexto y `locals`; su resultado se valida con `output`.
 	 * Desde `1.10`, `context.invalidate(...claves)` añade claves de datos a las de `invalidates`, como
-	 * `` context.invalidate(`orders.${id}`) ``; sólo viajan si la respuesta es correcta.
+	 * `` context.invalidate(`orders.${id}`) ``; sólo viajan si la respuesta es correcta. Desde `1.18`,
+	 * `context.auth.subject` es el sujeto que devolvió `authorize`.
 	 */
-	handler: (args: { input: Output<I>; context: RequestContext<S>; locals: L }) => Promise<Input<O> | Output<O>> | Input<O> | Output<O>
+	handler: (args: { input: Output<I>; context: AuthorizedContext<S, AuthorizedSubject<A>>; locals: L }) => Promise<Input<O> | Output<O>> | Input<O> | Output<O>
 }

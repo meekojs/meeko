@@ -1,3 +1,4 @@
+import type { AuthorizeResult } from '../contract-runtime'
 import type { Schema } from '../schema'
 import type { ApiRouteDefinition, ApiSuccessStatus } from './contracts'
 
@@ -58,6 +59,6 @@ import type { ApiRouteDefinition, ApiSuccessStatus } from './contracts'
  * ```
  * @see https://meekojs.com/docs/framework#api-y-rpc
  */
-export function defineApiRoute<P extends Schema | undefined = undefined, Q extends Schema | undefined = undefined, B extends Schema | undefined = undefined, R extends Schema | undefined = undefined, S = unknown, L = undefined, T extends ApiSuccessStatus = ApiSuccessStatus>(definition: ApiRouteDefinition<P, Q, B, R, S, L, T>): ApiRouteDefinition<P, Q, B, R, S, L, T> {
+export function defineApiRoute<P extends Schema | undefined = undefined, Q extends Schema | undefined = undefined, B extends Schema | undefined = undefined, R extends Schema | undefined = undefined, S = unknown, L = undefined, T extends ApiSuccessStatus = ApiSuccessStatus, A extends AuthorizeResult = boolean>(definition: ApiRouteDefinition<P, Q, B, R, S, L, T, A>): ApiRouteDefinition<P, Q, B, R, S, L, T, A> {
 	return definition
 }

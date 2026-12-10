@@ -1,3 +1,4 @@
+import type { AuthorizedSubject, AuthorizeResult } from '../contract-runtime'
 import type { ServerErrorObserver } from '../errors'
 import type { RequestContext } from '../runtime/request-context'
 import type { SessionManager } from '../runtime/sessions'
@@ -29,12 +30,12 @@ import { recordInvalidates } from '../invalidation'
  * const user = await executeRpc(getUser, { id: "123" }, context, sessions);
  * ```
  */
-export async function executeRpc<I extends Schema, O extends Schema, S, L = undefined>(definition: RpcDefinition<I, O, S, L>, rawInput: unknown, context: RequestContext<S>, sessions: SessionManager): Promise<Output<O>> {
-	await guard(definition, context, sessions, true)
+export async function executeRpc<I extends Schema, O extends Schema, S, L = undefined, A extends AuthorizeResult = boolean>(definition: RpcDefinition<I, O, S, L, A>, rawInput: unknown, context: RequestContext<S>, sessions: SessionManager): Promise<Output<O>> {
+	const authorized = await guard<S, AuthorizedSubject<A>>(definition, context, sessions, true)
 	const input = await validate(definition.input, rawInput, 'input')
-	const locals = definition.locals ? await definition.locals(context) : undefined
+	const locals = definition.locals ? await definition.locals(authorized) : undefined
 	recordInvalidates(definition, context, 'defineRpc')
-	const result = await definition.handler({ input, context, locals: locals as L })
+	const result = await definition.handler({ input, context: authorized, locals: locals as L })
 	const output = await validate(definition.output, result, 'output')
 	serializeJson(output)
 	return output
@@ -57,7 +58,7 @@ export async function executeRpc<I extends Schema, O extends Schema, S, L = unde
  * const response = await dispatchRpc(getUser, context, sessions);
  * ```
  */
-export async function dispatchRpc<I extends Schema, O extends Schema, S, L = undefined>(definition: RpcDefinition<I, O, S, L>, context: RequestContext<S>, sessions: SessionManager, onError?: ServerErrorObserver): Promise<Response> {
+export async function dispatchRpc<I extends Schema, O extends Schema, S, L = undefined, A extends AuthorizeResult = boolean>(definition: RpcDefinition<I, O, S, L, A>, context: RequestContext<S>, sessions: SessionManager, onError?: ServerErrorObserver): Promise<Response> {
 	try {
 		if (context.request.method !== 'POST') {
 			const response = errorResponse(new ApiError('METHOD_NOT_ALLOWED', 405), context.requestId)

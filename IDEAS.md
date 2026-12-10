@@ -403,12 +403,6 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 
 ## 2026-12-08 — Rutas de API para clientes sin sesión
 
-### `authorize` que entrega el sujeto al handler
-
-- **Qué:** que `authorize` pueda devolver un objeto además de `true`/`false` (o que exista `authenticate(context)`), y que el handler lo reciba, por ejemplo en `locals` o en `auth`. Que pueda lanzar o devolver un `401` distinto del `403` por defecto.
-- **Por qué:** una ruta con clave de API tuvo que lanzar `ApiError` desde `authorize` para distinguir `401` de `403`, y guardar el cliente en un `WeakMap` por contexto para leerlo en el handler. `locals` llega tarde porque corre después de validar la entrada, así que una petición sin clave recibe antes un `400` con los errores del esquema.
-- **Prioridad:** media.
-
 ### `UITable` que no ensancha su contenedor en móvil
 
 - **Qué:** que la raíz de `UITable` (o la de `UIPageHeader` y las secciones) no aporte su ancho mínimo al contenedor, por ejemplo con `min-width: 0` o `contain: inline-size` en su envoltorio con desplazamiento.

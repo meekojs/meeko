@@ -1,4 +1,5 @@
 import type { DataKey } from '../../framework'
+import type { AuthorizedContext, AuthorizedSubject, AuthorizeResult } from '../contract-runtime'
 import type { RateLimitOptions } from '../runtime/rate-limit'
 import type { RequestContext } from '../runtime/request-context'
 import type { Schema } from '../schema'
@@ -99,6 +100,7 @@ export interface ApiFormOptions<Result = unknown, S = unknown> {
  * @typeParam S Tipo de los servicios.
  * @typeParam L Valor de `locals` que recibe el handler; `undefined` sin `locals`.
  * @typeParam T Estado de éxito declarado con `status` (desde `1.2`).
+ * @typeParam A Lo que devuelve `authorize` (desde `1.18`); su `subject` llega en `context.auth.subject`.
  * @example
  * ```ts
  * import type { ApiRouteDefinition, Schema } from "@meekojs/meeko/server";
@@ -106,7 +108,7 @@ export interface ApiFormOptions<Result = unknown, S = unknown> {
  * type Health = ApiRouteDefinition<undefined, undefined, undefined, Schema<{ ok: boolean }>>;
  * ```
  */
-export interface ApiRouteDefinition<P extends Schema | undefined, Q extends Schema | undefined, B extends Schema | undefined, R extends Schema | undefined, S = unknown, L = undefined, T extends ApiSuccessStatus = ApiSuccessStatus> {
+export interface ApiRouteDefinition<P extends Schema | undefined, Q extends Schema | undefined, B extends Schema | undefined, R extends Schema | undefined, S = unknown, L = undefined, T extends ApiSuccessStatus = ApiSuccessStatus, A extends AuthorizeResult = boolean> {
 	/** Segmentos dinámicos de la ruta, como cadenas obligatorias. */
 	params?: P
 	/** Query string; sus campos aceptan cadenas o listas de cadenas. */
@@ -161,15 +163,24 @@ export interface ApiRouteDefinition<P extends Schema | undefined, Q extends Sche
 	 * `Origin` permitido. Sin `form`, esos tipos responden `415 UNSUPPORTED_MEDIA_TYPE`.
 	 */
 	form?: true | ApiFormOptions<ApiFormResult<R, T>, S>
-	/** Devolver `false` responde `403 FORBIDDEN`. */
-	authorize?: (context: RequestContext<S>) => boolean | Promise<boolean>
+	/**
+	 * Decide si la petición pasa, tras Origin, CSRF, `rateLimit` y `auth`, y antes de leer la
+	 * entrada. Devolver `false` responde `403 FORBIDDEN`. Desde `1.18`, devolver `{ subject }` deja
+	 * pasar la petición y entrega `subject` a `locals` y al handler en `context.auth.subject`, con su
+	 * tipo (`undefined` si devolvió `true`). Para otro error, como `401` sin
+	 * credenciales, lance un `ApiError`: `throw new ApiError("UNAUTHORIZED", 401)`. Declárelo antes
+	 * de `locals` y `handler` para que TypeScript infiera el tipo del sujeto.
+	 * @since 1.18.0 `{ subject }`.
+	 */
+	authorize?: (context: RequestContext<S>) => A | Promise<A>
 	/**
 	 * Calcula un valor por petición que el handler recibe como `locals` (desde `1.2`), como el
 	 * usuario actual. Se ejecuta tras Origin, CSRF, `auth`, `authorize` y la validación de la
 	 * entrada, y justo antes del handler; un `ApiError` que lance (por ejemplo `401` o `403`) es la
-	 * respuesta. Declárelo antes de `handler` para que TypeScript infiera su tipo.
+	 * respuesta. Declárelo antes de `handler` para que TypeScript infiera su tipo. Desde `1.18`, su
+	 * contexto lleva `auth.subject`.
 	 */
-	locals?: (context: RequestContext<S>) => L | Promise<L>
+	locals?: (context: AuthorizedContext<S, AuthorizedSubject<A>>) => L | Promise<L>
 	/**
 	 * Claves de datos que cambia el endpoint (desde `1.10`), como `["orders"]`, en `POST`, `PUT`,
 	 * `PATCH` y `DELETE`; un `GET` no invalida. Una respuesta correcta las
@@ -185,7 +196,7 @@ export interface ApiRouteDefinition<P extends Schema | undefined, Q extends Sche
 	 * Recibe la entrada validada, el contexto y `locals`; su resultado se valida con `response`. Con
 	 * `status: 204` no devuelve nada. Desde `1.10`, `context.invalidate(...claves)` añade claves de datos a
 	 * las de `invalidates`, como `` context.invalidate(`orders.${id}`) ``; sólo viajan si la respuesta es
-	 * correcta.
+	 * correcta. Desde `1.18`, `context.auth.subject` es el sujeto que devolvió `authorize`.
 	 */
-	handler: (args: { params: OptionalOutput<P>; query: OptionalOutput<Q>; body: OptionalOutput<B>; context: RequestContext<S>; locals: L }) => Promise<ApiHandlerResult<R, T>> | ApiHandlerResult<R, T>
+	handler: (args: { params: OptionalOutput<P>; query: OptionalOutput<Q>; body: OptionalOutput<B>; context: AuthorizedContext<S, AuthorizedSubject<A>>; locals: L }) => Promise<ApiHandlerResult<R, T>> | ApiHandlerResult<R, T>
 }

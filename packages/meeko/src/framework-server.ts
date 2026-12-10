@@ -31,6 +31,7 @@ export type { SqlDrivers, SqlDriversOptions, SqlQuery, SqlQueryResult } from './
 export type { RedisSessionClient, RedisSessionStoreOptions, SqlRateLimitRow, SqlSessionDriver, SqlSessionRow, SqlSessionStoreOptions } from './server/runtime/session-stores'
 export { ApiError, DomainError, SessionRevokedError } from './server/errors'
 export { enforceRateLimit, errorResponse, RateLimitedError } from './server/contract-runtime'
+export type { AuthorizedContext, AuthorizedSubject, AuthorizeResult } from './server/contract-runtime'
 export { dispatchApiRoute, executeApiRoute } from './server/api/runtime'
 export { dispatchRpc, executeRpc } from './server/rpc/runtime'
 export { defineApiRoute } from './server/api/define-api-route'

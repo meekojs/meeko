@@ -58,11 +58,73 @@ export async function readJson(request: Request, maxBytes = defaultMaxBodyBytes)
 		throw new ApiError('INVALID_JSON', 400)
 	}
 }
+/**
+ * Lo que devuelve `authorize` en `defineApiRoute` y `defineRpc`: `true` deja pasar la petición,
+ * `false` responde `403 FORBIDDEN` y `{ subject }` (desde `1.18`) la deja pasar y entrega `subject`
+ * a `locals` y al handler en `context.auth.subject`, como el cliente de una clave de API. Para
+ * responder otro error, como `401` sin credenciales, `authorize` lanza un `ApiError`.
+ *
+ * @typeParam Subject Tipo del sujeto.
+ * @since 1.18.0
+ * @example
+ * ```ts
+ * import type { AuthorizeResult } from "@meekojs/meeko/server";
+ *
+ * const allowed: AuthorizeResult<{ client: string }> = { subject: { client: "acme" } };
+ * ```
+ */
+export type AuthorizeResult<Subject = unknown> =
+	| boolean
+	| {
+			/** Quién hace la petición, como el cliente de una clave de API; llega en `context.auth.subject`. */
+			readonly subject: Subject
+	  }
+
+/**
+ * El sujeto que llega al handler según lo que puede devolver `authorize`: el de `{ subject }` y
+ * `undefined` si puede devolver `true` (o no hay `authorize`). `false` nunca llega al handler.
+ *
+ * @typeParam Result Tipo de retorno de `authorize`, sin la promesa.
+ * @since 1.18.0
+ * @example
+ * ```ts
+ * import type { AuthorizedSubject } from "@meekojs/meeko/server";
+ *
+ * type Client = AuthorizedSubject<false | { subject: { client: string } }>; // { client: string }
+ * ```
+ */
+export type AuthorizedSubject<Result> = Result extends false ? never : Result extends { readonly subject: infer Subject } ? Subject : undefined
+
+/**
+ * Contexto que reciben `locals` y el handler de una ruta de API o un RPC (desde `1.18`): el
+ * `RequestContext` con `auth.subject`, el sujeto que devolvió `authorize` o `undefined`. Si
+ * `authorize` no puede devolver un sujeto, es el `RequestContext` sin más (en ejecución `auth`
+ * también está), para que una prueba pueda seguir llamando al handler con un `RequestContext`.
+ *
+ * @typeParam S Tipo de los servicios.
+ * @typeParam Subject Tipo del sujeto.
+ * @since 1.18.0
+ * @example
+ * ```ts
+ * import type { AuthorizedContext } from "@meekojs/meeko/server";
+ *
+ * function clientOf(context: AuthorizedContext<unknown, { client: string }>): string {
+ *   return context.auth.subject.client;
+ * }
+ * ```
+ */
+export type AuthorizedContext<S = unknown, Subject = undefined> = [Subject] extends [undefined]
+	? RequestContext<S>
+	: RequestContext<S> & {
+			/** Resultado de `authorize`: `subject` es el sujeto que devolvió, o `undefined` si devolvió `true`. */
+			readonly auth: { readonly subject: Subject }
+		}
+
 type Guarded<S> = {
 	auth?: 'required' | 'optional'
 	origin?: 'required' | 'none'
 	rateLimit?: RateLimitOptions<S>
-	authorize?: (context: RequestContext<S>) => boolean | Promise<boolean>
+	authorize?: (context: RequestContext<S>) => AuthorizeResult | Promise<AuthorizeResult>
 }
 
 /**
@@ -161,7 +223,12 @@ function withCsrfHeader(request: Request, token: string | undefined): Request {
 	return new Request(request.url, { method: request.method, headers })
 }
 
-export async function guard<S>(definition: Guarded<S>, context: RequestContext<S>, sessions: SessionManager, mutating?: boolean, formCsrf?: string, rateLimited = false): Promise<void> {
+/**
+ * Runs the guards of a route and returns its context with `auth.subject`: what `authorize`
+ * returned in `{ subject }`, or `undefined`. It is the same context object, so `getRequestContext()`
+ * in the handler sees it too; every dispatch has its own context.
+ */
+export async function guard<S, Subject = unknown>(definition: Guarded<S>, context: RequestContext<S>, sessions: SessionManager, mutating?: boolean, formCsrf?: string, rateLimited = false): Promise<AuthorizedContext<S, Subject>> {
 	const request = context.request
 	const session = sessionOf(context)
 	// Since 1.8 every mutation, with or without a session, needs an allowed Origin (the
@@ -181,7 +248,11 @@ export async function guard<S>(definition: Guarded<S>, context: RequestContext<S
 	// it already, before reading its body.
 	if (definition.rateLimit && !rateLimited) await enforceRouteRateLimit(definition.rateLimit, context, sessions)
 	if (definition.auth === 'required' && !(await isAuthenticated(context, session, sessions))) throw new ApiError('UNAUTHENTICATED', 401)
-	if (definition.authorize && !(await definition.authorize(context))) throw new ApiError('FORBIDDEN', 403)
+	const verdict = definition.authorize ? await definition.authorize(context) : true
+	if (!verdict) throw new ApiError('FORBIDDEN', 403)
+	const subject = typeof verdict === 'object' ? verdict.subject : undefined
+	Object.defineProperty(context, 'auth', { value: Object.freeze({ subject }), enumerable: true, configurable: true, writable: false })
+	return context as AuthorizedContext<S, Subject>
 }
 
 /**
