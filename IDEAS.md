@@ -555,12 +555,6 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 - **Por qué:** en una app, mover una llamada de una ruta de API al bloque de servidor de una página rompió `meeko check` con errores en archivos que no se habían tocado. Costó encontrar la causa; se resolvió llamando a una ruta de API o con imports explícitos.
 - **Prioridad:** media.
 
-### Marcador de hidratación terminada para las pruebas en el navegador
-
-- **Qué:** un atributo en `<html>` (por ejemplo `data-meeko-hydrated`) o un evento `meeko:hydrated` cuando la página ya es interactiva, documentado para Playwright: `await page.waitForSelector('html[data-meeko-hydrated]')`.
-- **Por qué:** en las pruebas de QA de una app, los clics antes de hidratar se perdían en silencio (formularios que se enviaban sin JavaScript o botones sin efecto). La única espera fiable fue `networkidle`, que es lenta y frágil.
-- **Prioridad:** media.
-
 ## 2026-12-09 — Componentes de `@meekojs/ui` con props enlazadas
 
 ### `UIButton` no actualizaba `color` ni `variant` enlazados (no reproducible)
