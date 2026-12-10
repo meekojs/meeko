@@ -610,15 +610,6 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 - **Por qué:** obliga a quitar la moneda del eje y explicarla en el texto. Pasa con cualquier moneda cuyo símbolo depende de la región y en cualquier gráfico estrecho, como los de un panel en el móvil.
 - **Prioridad:** media.
 
-### Utilidades de dinero en céntimos y de meses
-
-- **Qué:** candidatas para `@meekojs/utils`, genéricas y probadas en un proyecto:
-  - `splitAmount(totalCents: number, weights: number[]): number[]`, que reparte un importe entero por pesos con el método del mayor resto, para que la suma cuadre siempre. Ejemplo: `splitAmount(1000, [1, 1, 1])` → `[334, 333, 333]`.
-  - `shiftMonth(month: string, delta: number): string` y `monthRange(month: string): { from: string; to: string }` sobre meses `YYYY-MM`. Ejemplo: `shiftMonth('2026-12', 1)` → `'2027-01'`.
-  - `toCents(value: number): number` y `fromCents(cents: number): number`, que redondean bien (`toCents(0.1 + 0.2)` → `30`).
-- **Por qué:** cualquier app con importes o informes mensuales las escribe a mano, y el reparto con redondeo suele hacerse mal (céntimos que se pierden o sobran).
-- **Prioridad:** baja.
-
 ### La radio de `UISegmentedControl` queda fuera de la ventana y las pruebas no pueden marcarla
 
 - **Qué:** en las pruebas de extremo a extremo, `getByRole('radio', { name }).check()` de Playwright falla con «Element is outside of the viewport», porque la radio oculta está fuera de la pantalla. Hay que pulsar la `<label>` que la contiene. Si la radio ocupara la propia opción con `opacity: 0` y `position: absolute; inset: 0`, seguiría accesible y se podría marcar directamente.

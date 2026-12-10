@@ -7,7 +7,8 @@
 	"exports": {
 		".": "./src/index.ts",
 		"./helpers/date": "./src/helpers/date.ts",
-		"./helpers/math": "./src/helpers/math.ts"
+		"./helpers/math": "./src/helpers/math.ts",
+		"./helpers/money": "./src/helpers/money.ts"
 	},
 	"scripts": {
 		"check": "tsc -p tsconfig.json --noEmit",
