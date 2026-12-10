@@ -54,7 +54,9 @@ type UIDynamicRoutesTarget = {
 
 /** Sin rutas generadas, `RouteId` es `string`: cualquier ruta, con `params` opcionales. */
 type UIRouteTargetOf<K extends RouteId> = UIRouteSearch & {
+	/** Ruta de la aplicación a la que navega con `<MeekoLink>`, tipada con las rutas del proyecto; sin `to`, `href`. */
 	readonly to: K
+	/** Parámetros de la ruta dinámica (`/users/[id]`); obligatorios cuando los tiene. */
 	readonly params?: RouteParamsOf<K>
 }
 
