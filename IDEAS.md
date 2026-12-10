@@ -111,12 +111,6 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 - **Por qué:** los WOFF2 oficiales de Vercel ocupan unos 70 KB cada uno con todos sus alfabetos; el subconjunto latino ronda los 29 KB (Geist) y 23 KB (Geist Mono). Geist va en `preload` en cada página, así que son unos 40 KB más en la ruta crítica de la primera visita.
 - **Prioridad:** media.
 
-### DevTools sigue nombrando Inter
-
-- **Qué:** que el panel de `packages/devtools/panel.css` y la UI de `packages/meeko/src/devtools-ui/index.ts` usen Geist (o la pila de `--ui-font-sans`) en lugar de `'Inter Variable', Inter`.
-- **Por qué:** no cargan las fuentes de UI y dependen de que Inter esté instalada; tras el cambio de UI a Geist, el panel y los sitios se ven con tipografías distintas.
-- **Prioridad:** baja.
-
 ## 2026-12-09 — Migración de una app de la 1.10 a la 1.15 y su paso a producción
 
 ### Variables de entorno obligatorias que sólo fallan al usarse
