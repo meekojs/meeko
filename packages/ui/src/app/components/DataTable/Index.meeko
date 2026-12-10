@@ -161,13 +161,11 @@
 	const nameOf = (row: Row): string => props.rowLabel?.(typed(row)) ?? (visibleColumns.value[0] ? dataTableText(row, visibleColumns.value[0]) : String(keyOf(row)))
 	const rowName = (row: Row): string => fillMessage(text.selectRow, { row: nameOf(row) })
 
-	// The checkbox of the header is a <UICheckbox>, indeterminate while some of the rows of the page are chosen: it shows a set
-	// of the table that no single control owns, so it gets its state as a prop and says what the user chose with
-	// `update:modelValue`. Those of the rows are <input>s of their own: a <UICheckbox> writes its label as text (hidden, but in
-	// the cell), and the cell of a row would read «Seleccionar Ana» to whoever copies the table, finds in the page or reads
-	// `textContent`; here the name is an `aria-label` and the cell has no text.
-	function toggleRow(row: Row, event: Event): void {
-		selected.value = toggleKeys(selected.value, [keyOf(row)], (event.target as HTMLInputElement).checked)
+	// The checkboxes of the header and of the rows are <UICheckbox hideLabel>: the name is an `aria-label` and the cell has no
+	// text. They show a set of the table that no single control owns, so each gets its state as a prop (the header, also
+	// indeterminate while some of the rows of the page are chosen) and says what the user chose with `update:modelValue`.
+	function toggleRow(row: Row, chosen: boolean): void {
+		selected.value = toggleKeys(selected.value, [keyOf(row)], chosen)
 	}
 
 	function toggleAll(chosen: boolean): void {
@@ -355,7 +353,6 @@
 					data-select-all
 					hideLabel
 					bind:label="text.selectAll"
-					bind:aria-label="text.selectAll"
 					bind:class="classes.selectLabel({ class: theme.ui.selectLabel })"
 					bind:ui="{ input: classes.select({ class: theme.ui.select }) }"
 					bind:modelValue="allChosen.value"
@@ -369,15 +366,14 @@
 				name="rowStart"
 				params="row"
 			>
-				<label bind:class="classes.selectLabel({ class: theme.ui.selectLabel })">
-					<input
-						type="checkbox"
-						bind:class="classes.select({ class: theme.ui.select })"
-						bind:aria-label="rowName(row)"
-						bind:checked="isSelected(row)"
-						on:change="(event) => toggleRow(row, event)"
-					/>
-				</label>
+				<Checkbox
+					hideLabel
+					bind:label="rowName(row)"
+					bind:class="classes.selectLabel({ class: theme.ui.selectLabel })"
+					bind:ui="{ input: classes.select({ class: theme.ui.select }) }"
+					bind:modelValue="isSelected(row)"
+					on:update:modelValue="(chosen) => toggleRow(row, chosen)"
+				/>
 			</snippet>
 			<snippet
 				if:when="snippets.actions"

@@ -62,11 +62,12 @@
 			bind:name="control.name.value"
 			bind:aria-invalid="control.ariaInvalid.value"
 			bind:aria-describedby="control.describedBy.value"
+			bind:aria-label="hideLabel ? label : undefined"
 			bind:class="classes.input({ class: theme.ui.input })"
 			bind="rest"
 		/>
 		<span bind:class="classes.content({ class: [theme.ui.content, bareLabel.value ? 'contents' : undefined] })">
-			<span bind:class="hideLabel ? 'sr-only' : undefined">{label}</span>
+			<span if:when="!hideLabel">{label}</span>
 			<span
 				if:when="description"
 				bind:id="id + '-description'"

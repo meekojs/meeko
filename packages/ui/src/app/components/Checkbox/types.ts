@@ -11,8 +11,8 @@ export interface UIChoiceOwnProps {
 	/** Ayuda asociada al control. */
 	description?: string
 	/**
-	 * Oculta el texto de `label` sin quitarlo: sigue siendo el nombre accesible del control (con el patrón `sr-only`),
-	 * como en una casilla de una fila de tabla. La `description`, si hay, se sigue viendo.
+	 * Oculta el texto de `label`: no se escribe en el DOM y pasa a ser el `aria-label` del control, que sigue teniendo
+	 * nombre accesible, como en una casilla de una fila de tabla (así `textContent` y Ctrl+F de la tabla no lo recogen). La `description`, si hay, se sigue viendo.
 	 *
 	 * @since 1.16.0
 	 */

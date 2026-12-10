@@ -444,12 +444,6 @@ Lo que queda de la auditoría tras sus dos tandas de arreglos.
 - **Por qué:** un formulario `sm` mezcla campos compactos con casillas e interruptores del tamaño normal.
 - **Prioridad:** baja.
 
-### `hideLabel` de `UICheckbox` deja el texto en el DOM
-
-- **Qué:** con `hideLabel` la etiqueta sigue en la celda como texto oculto, así que `textContent`, copiar una tabla y Ctrl+F la recogen. Por eso las casillas de cada fila de `UIDataTable` siguen siendo un `<input>` con `aria-label` y no un `UICheckbox`. Una variante que escriba `aria-label` en vez del texto permitiría sustituirlas.
-- **Por qué:** es la última casilla escrita a mano de la librería.
-- **Prioridad:** baja.
-
 ### Aviso de «pestaña nueva» en el resto de enlaces
 
 - **Qué:** `ItemLink` avisa a los lectores de pantalla de un `target="_blank"` sólo donde se activa (`announceNewTab`): `Header`, `Footer`, `NavigationTabs` y `NavigationTree` (`Sidebar` lo hereda de `NavigationTree`). Quedan sin aviso `Breadcrumb`, `Item`, `Attachment` y `LocaleSwitcher`; activarlo por defecto cambia el texto que leen sus pruebas.
