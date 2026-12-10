@@ -69,6 +69,7 @@ Además, una auditoría de accesibilidad, interacción y casos límite de todos 
 - **Todos los enlaces de lista avisan de la pestaña nueva.** El enlace interno que usan `UIBreadcrumb`, `UIItem`, `UIAttachment`, `UILocaleSwitcher`, `UITrace`, `UIPagination` y `UINavigationMenu` añade, a un `target="_blank"` sin `aria-label`, el aviso oculto «(se abre en una pestaña nueva)» que ya tenían `UIHeader`, `UIFooter`, `UINavigationTabs` y `UINavigationTree`; antes el mismo enlace se anunciaba distinto según el componente.
 - **El `icon` de un ítem de `UISidebar` admite un nombre de icono.** Se tipa como `UIIconName | (string & {})`, como el de `UISteps`, y una app que usa nombres del catálogo en el snippet `icon` ya no necesita convertirlos; el `icon` de `UISidebarAction` sigue siendo sólo un trazo SVG.
 - **El título de `UISectionHeader` tiene medida.** Su ancho máximo es `--ui-heading-measure` (40ch, en `ch` de su propio cuerpo, así que crece con el tamaño), centrado con `align="center"`, como la descripción ya lo hacía con `--ui-prose-measure`. `ui.title` con `max-w-none` o con otro `max-w-*` lo cambia.
+- **Los enlaces de UI admiten `prefetch="data"`.** `UILinkTarget` (los ítems de `UIHeader`, `UIFooter`, `UIItem`, `UISidebar`…) y `UILink` reenvían `prefetch: 'data'` como `data-meeko-prefetch="data"`, así que un enlace de esos componentes pide los datos de su ruta al pasar el puntero, como el de `<MeekoLink>`. Los ítems de `UIMenu` y `UIMenubar` no lo reenvían.
 
 ## 1.15.0 — 2026-12-04
 

@@ -40,4 +40,12 @@ export type UILinkProps = (UILinkAnchorProps | UILinkRouteProps) &
 	UIForwardedAttributes & {
 		/** Nombre accesible cuando el contenido visible no basta; equivale a `aria-label`. */
 		readonly ariaLabel?: string
+		/**
+		 * Precarga los datos de la ruta al pasar el puntero por el enlace (`data-meeko-prefetch="data"`), para que el clic
+		 * los use sin esperar. Sólo con `to`, o con un `href` que sea una ruta de la aplicación; sin él, el enlace precarga
+		 * sólo el código de la ruta.
+		 *
+		 * @since 1.16.0
+		 */
+		readonly prefetch?: 'data'
 	}

@@ -49,6 +49,7 @@
 		bind:hreflang="link.hreflang"
 		bind:lang="link.lang"
 		bind:title="link.title"
+		bind:data-meeko-prefetch="link.prefetch"
 		bind:aria-current="ariaCurrent.value"
 		bind:class="className"
 		bind="rest"

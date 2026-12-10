@@ -116,6 +116,13 @@ export type UIItemProps = ((UILinkAnchorProps & UIItemLinkProps) | (UILinkRouteP
 	UIThemeProps<
 		typeof itemTheme,
 		{
+			/**
+			 * Con `href` o `to`, precarga los datos de la ruta al pasar el puntero (`data-meeko-prefetch="data"`), como
+			 * `prefetch` de `<UILink>`.
+			 *
+			 * @since 1.16.0
+			 */
+			readonly prefetch?: 'data'
 			/** Texto principal de la fila; con `href`, `to` o `type="button"`, el del enlace o el botón. El snippet `title` lo sustituye. */
 			readonly title?: string
 			/** Texto de apoyo, bajo el título. El snippet `description` lo sustituye. */

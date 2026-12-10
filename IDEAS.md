@@ -236,12 +236,6 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Por qué:** el fallo es silencioso: el texto pierde el color y nada avisa, ni `meeko check` ni el lint.
 - **Prioridad:** alta.
 
-### Los enlaces de `UIFooter` y `UIItem` no admiten precarga de datos
-
-- **Qué:** `UILinkTarget` e `internal/ItemLink` no reenvían `prefetch` (`data-meeko-prefetch="data"`), así que un enlace de `UIFooter`, `UIHeader`, `UIItem` o `UISidebar` no puede pedir la precarga de datos de su ruta.
-- **Por qué:** un proyecto que la usaba en su pie propio la pierde al pasar a `UIFooter`.
-- **Prioridad:** media.
-
 ### El menú de pantallas estrechas de `UIHeader` no atrapa el foco ni tiene botón de cerrar
 
 - **Qué:** el menú es un desplegable bajo la barra: no es modal, no retiene el foco, no tiene título ni botón de cerrar. Falta una opción para abrirlo como panel (`UIDrawer`), como hace `UISidebar`.
