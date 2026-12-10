@@ -72,12 +72,6 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 - **Por qué:** sin la referencia, el editor trata las pruebas como un proyecto inferido, sin los aliases.
 - **Prioridad:** baja.
 
-### No hay alias `#server/*` ni `#app/*` para importar desde las pruebas
-
-- **Qué:** que Meeko declare (o `meeko init` añada a `imports` de `package.json`) `#server/*` y `#app/*`, como ya hace con `#shared/*`, y que los resuelvan tanto Vite como `node --test`.
-- **Por qué:** desde `tests/` los imports quedan como `../../../../server/core/inventory/movimientos`, largos y frágiles si se mueve un archivo. `#shared/*` ya demuestra el patrón.
-- **Prioridad:** baja.
-
 ## 2026-12-10 — Cambio de la tipografía de UI a Geist
 
 ### Las fuentes de UI pesan el doble que con un subconjunto latino

@@ -86,6 +86,13 @@ const generatedIncludes: Record<(typeof projectNames)[number], string[]> = {
 }
 
 /**
+ * What the `tests` project changes: they run in Node (no `vite/client`), and `node --test` strips
+ * the types of `.ts` files without rewriting their imports, so a specifier such as
+ * `#server/core/total.ts` carries its extension.
+ */
+const testsCompilerOptions = { types: ['node'], allowImportingTsExtensions: true } as const
+
+/**
  * The declarations of the `tests` project. The tests run in Node and import the server and shared
  * modules, so they get the declarations those modules need, but not the generated entries, which
  * would check the whole app a second time. `routes.d.ts` always exists: a `tests/` folder still
@@ -201,7 +208,7 @@ export async function generateFrameworkTsconfigs(projectRoot: string): Promise<s
 		const source =
 			JSON.stringify(
 				{
-					compilerOptions: { ...compilerOptions, ...(name === 'tests' ? { types: ['node'] } : {}), ...config.typescript?.compilerOptions, rootDirs: name === 'shared' ? undefined : ['..', './types'], ...(Object.keys(paths).length ? { paths } : {}) },
+					compilerOptions: { ...compilerOptions, ...(name === 'tests' ? testsCompilerOptions : {}), ...config.typescript?.compilerOptions, rootDirs: name === 'shared' ? undefined : ['..', './types'], ...(Object.keys(paths).length ? { paths } : {}) },
 					include: includes,
 					...(excludes.length ? { exclude: excludes } : {}),
 				},

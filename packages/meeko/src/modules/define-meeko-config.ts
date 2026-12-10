@@ -342,7 +342,10 @@ export interface MeekoConfig {
 	 * Aliases de ruta propios, o cambios de los de Meeko. Cada clave es un prefijo que termina en `/`
 	 * y cada valor, una carpeta del proyecto (relativa a su raíz; también la de un layer) o `false`
 	 * para quitar el alias. Por defecto existen `~/` (la raíz del proyecto), `@/` (`app/`),
-	 * `#shared/` (`shared/`) y `#server/` (`server/`, sólo en el código de servidor). Un alias propio
+	 * `#shared/` (`shared/`), `#server/` (`server/`, sólo en el código de servidor) y, desde 1.18.0,
+	 * `#app/` (`app/`, con el mismo ámbito que `@/`). `meeko init-framework` declara los tres `#` en
+	 * `imports` de `package.json` para que `node --test` los resuelva; esa entrada no cuenta como un
+	 * conflicto con el alias mientras apunte a la misma única carpeta. Un alias propio
 	 * toma el ámbito de la carpeta a la que apunta, como los autoimports: dentro de `server/`, sólo
 	 * en el servidor; dentro de `app/`, en `app/` y `server/` pero no en `shared/`; en otro lugar, en
 	 * todo el proyecto. Se aplica en Vite (`meeko dev`, `meeko build` y todos los adaptadores), en los
