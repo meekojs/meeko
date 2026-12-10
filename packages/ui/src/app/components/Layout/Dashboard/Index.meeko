@@ -9,20 +9,21 @@
 	import { uiMessages } from '../../../utils/messages'
 	import { containerTheme } from '../../Container/theme'
 	import * as MenuButton from '../../internal/MenuButton.meeko'
-	import { layoutDashboardTheme } from './theme'
+	import { layoutDashboardTheme, stackedBar } from './theme'
 
 	const { scroll, width = 'full', gutter = 'md', flush, sidebarId, menuLabel, mainId = 'contenido', mainAs = 'main', mainLang, skipLabel, ui: ownUi, class: ownClass, ...rest } = defineProps<UILayoutDashboardProps>()
 
 	const theme = uiTheme('layoutDashboard', () => ({ class: ownClass, ui: ownUi }))
 
-	const snippets = defineSnippets<{ sidebar?: []; header?: []; default: [] }>()
+	const snippets = defineSnippets<{ sidebar?: []; header?: []; subheader?: []; default: [] }>()
 
 	const text = uiMessages()
 	const classes = layoutDashboardTheme()
 
-	// The bar exists for its content or for the button of the sidebar; with only the button, a wide screen has no use for it.
-	const hasHeader = (): boolean => Boolean(snippets.header || sidebarId)
-	const header = (): string => classes.header({ class: [snippets.header ? undefined : menuOnly, theme.ui.header] })
+	// The bar exists for its content (`header` or `subheader`) or for the button of the sidebar; with only the button, a wide screen has no use for it.
+	// The `subheader` is a second row of the bar: the bar wraps and the row takes the whole width.
+	const hasHeader = (): boolean => Boolean(snippets.header || snippets.subheader || sidebarId)
+	const header = (): string => classes.header({ class: [snippets.header || snippets.subheader ? undefined : menuOnly, snippets.subheader ? stackedBar : undefined, theme.ui.header] })
 	// The classes of the button of the sidebar: <MenuButton> paints the ghost icon button that <UISidebar> uses for its own drawer.
 	const menu = (): string => classes.menu({ class: theme.ui.menu })
 	// A flush content has no side margin: the width still applies, so a narrow one is centered.
@@ -59,6 +60,12 @@
 					if:when="snippets.header"
 					snippet="snippets.header"
 				/>
+				<div
+					if:when="snippets.subheader"
+					bind:class="classes.subheader({ class: theme.ui.subheader })"
+				>
+					<render snippet="snippets.subheader" />
+				</div>
 			</header>
 			<component
 				is="mainAs"

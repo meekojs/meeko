@@ -46,12 +46,6 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 
 ## 2026-12-10 — Migración de una app a `@meekojs/ui` 1.16
 
-### `UILayoutDashboard` no tiene una segunda fila en la cabecera
-
-- **Qué:** el snippet `header` no admite una fila debajo del título para pestañas o una subcabecera. Hoy hay que poner `ui.header` con `flex-wrap` y un hijo con `basis-full`. Falta un snippet nativo (`tabs` o `subheader`) que lo resuelva.
-- **Por qué:** las pestañas bajo el título de un panel son habituales, y cada app las monta con clases sueltas.
-- **Prioridad:** media.
-
 ### `UIField` no tiene un atajo para un campo de `useForm`
 
 - **Qué:** dado un `field` de `useForm`, cada app escribe un envoltorio que monta `UIField`, el snippet y el control adecuado según el tipo del campo. Falta un atajo que elija el control a partir del campo.

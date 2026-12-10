@@ -7,6 +7,9 @@ import { menuOnly, shellBar } from '../../../theme/base/shell-bar'
 import { skipLink } from '../../../theme/base/skip-link'
 import { defineTheme } from '../../../utils/theme'
 
+/** With a subheader the bar wraps: the title row and the subheader are lines of the same bar, with room around them. */
+export const stackedBar = 'flex-wrap content-center gap-y-2 py-2'
+
 /**
  * The look of <UILayoutDashboard>. The root is a row (a column below the `sidebar` breakpoint, so the strip of a
  * <UISidebar> with `bar` stays on top); its column holds the top bar and `<main>`. With `scroll: 'page'` the document
@@ -19,6 +22,8 @@ export const layoutDashboardTheme = defineTheme({
 		column: 'flex min-w-0 flex-1 flex-col',
 		// The bar sticks at the top of the window; the sidebar sticks by itself, under `--ui-sidebar-top` (0 here).
 		header: ['sticky top-0 z-(--ui-z-sticky)', shellBar],
+		// A second row of the bar, under the title row (tabs, a sub-navigation): it takes the whole width of the bar.
+		subheader: 'min-w-0 basis-full',
 		// The button that opens the drawer of the sidebar: only where the sidebar is not in the row.
 		menu: menuOnly,
 		// It takes the focus from the skip link only to move the reading position: a ring around it says nothing.
