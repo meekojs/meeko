@@ -953,6 +953,7 @@ test('mounted app requests the previous page after a committed DOM swap meets a 
 	const historyFailure = new Error('history failed')
 	const browser = {
 		document: documentWindow.document,
+		Event: documentWindow.Event,
 		get location() {
 			return {
 				href: address.href,
