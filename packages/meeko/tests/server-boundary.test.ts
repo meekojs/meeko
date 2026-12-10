@@ -118,6 +118,8 @@ test('server, node, bun, deno, cloudflare and build subpaths expose exactly thei
 		'SessionRevokedError',
 		'SessionSecurityError',
 		'SqlSessionStore',
+		'apiClientFor',
+		'apiKeyAuth',
 		'boundedJson',
 		'boundedText',
 		'clientAddress',
@@ -151,6 +153,7 @@ test('server, node, bun, deno, cloudflare and build subpaths expose exactly thei
 		'handleProcessErrors',
 		'loadSocketChannels',
 		'openSocketSession',
+		'parseApiKeys',
 		'sqlAuthSchema',
 		'useRequestState',
 	])

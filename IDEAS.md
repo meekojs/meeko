@@ -388,18 +388,17 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 - **Por qué:** obliga a quitar la moneda del eje y explicarla en el texto. Pasa con cualquier moneda cuyo símbolo depende de la región y en cualquier gráfico estrecho, como los de un panel en el móvil.
 - **Prioridad:** media.
 
-## 2026-12-08 — Piezas de servidor que una app comparte con otra
+### Claves de API por cliente guardadas en la base de datos
 
-### Claves de API por cliente para rutas de servidor a servidor
-
-- **Qué:**
-  - `parseApiKeys(raw: string, variable: string): readonly ApiClient[]` lee `nombre:clave,nombre:clave` de una variable de entorno. Exige claves de al menos 32 caracteres visibles y sin repetir, y sus errores nunca incluyen la clave.
-  - `apiClientFor(clients: readonly ApiClient[], headers: Headers): string | null` devuelve el cliente de la petición. Acepta `X-API-Key` o `Authorization: Bearer` y compara el SHA-256 en tiempo constante, recorriendo todas las claves.
-  - Encajaría como `authorize` reutilizable de `defineApiRoute`, por ejemplo `authorize: apiKeyAuth(clients)`, que deja el cliente en el contexto.
-  - Ejemplo: `const client = apiClientFor(config.clients, request.headers); if (!client) throw new ApiError('UNAUTHORIZED', 401)`.
-- **Variante con base de datos (2026-12-08):** la segunda app guarda las claves en una tabla (una fila por cliente con marca, permisos, `lastUsedAt` y `revokedAt`), solo como SHA-256, y las busca por ese hash. Las genera con prefijo reconocible (`dok_` + 32 bytes en base64url). Un `ApiKeyStore` con versión en memoria y en SQL cubriría los dos casos.
-- **Por qué:** una misma app tiene dos APIs para socios con este patrón, y una segunda app necesita otra para que la primera le envíe datos. Meeko cubre sesiones y OAuth, pero no claves de servidor a servidor. Cada copia a mano arriesga una comparación que no sea en tiempo constante.
+- **Qué:** `parseApiKeys`, `apiClientFor` y `apiKeyAuth` (desde `1.18`) leen las claves de una variable de entorno. Falta la variante con base de datos: una tabla con una fila por cliente (marca, permisos, `lastUsedAt` y `revokedAt`) que guarda la clave sólo como SHA-256 y la busca por ese hash, y claves generadas con un prefijo reconocible (por ejemplo `dok_` + 32 bytes en base64url). Un `ApiKeyStore` con versión en memoria y en SQL, que `apiKeyAuth` acepte en lugar de la lista, cubriría los dos casos.
+- **Por qué:** una segunda app guarda así las claves de sus socios para revocarlas o rotarlas sin desplegar de nuevo y para saber cuándo se usó cada una. Con la lista de la variable de entorno eso obliga a reiniciar la app.
 - **Prioridad:** media.
+
+### Una sola comparación en tiempo constante
+
+- **Qué:** una utilidad compartida (por ejemplo `timingSafeEqual` en `@meekojs/meeko/server` o en `@meekojs/utils`) en lugar de las copias de `auth/oauth/encoding.ts` (cadenas) y `auth/webauthn/bytes.ts` (bytes), que `server/api-keys.ts` ya reutiliza desde `auth/webauthn`. Y usarla en la comprobación del token CSRF de `SessionManager.assertMutationAllowed`, que hoy compara con `!==`.
+- **Por qué:** dos implementaciones de lo mismo pueden separarse, y una comparación de un secreto con `!==` puede revelar por el tiempo cuántos caracteres coinciden. En el CSRF el riesgo es bajo (el token es de una sesión y la red mete ruido), pero es el mismo patrón que se evita en las claves de API.
+- **Prioridad:** baja.
 
 ## 2026-12-08 — Rutas de API para clientes sin sesión
 
