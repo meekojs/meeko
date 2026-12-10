@@ -165,6 +165,7 @@ test('server, node, bun, deno, cloudflare and build subpaths expose exactly thei
 		'createNodeAssetReader',
 		'createNodeSocketUpgradeHandler',
 		'serveNode',
+		'serveNodeCluster',
 		'toNodeListener',
 	])
 	// Both adapters reach Bun and Deno globals only when called, so Node can import them.
