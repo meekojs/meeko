@@ -569,12 +569,6 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 
 ## 2026-12-08 — Servidor MCP, pruebas con base de datos y QA en el navegador
 
-### Leer el cuerpo con un límite de bytes, como API pública
-
-- **Qué:** exportar `boundedText(request, limit)` (hoy interno en `packages/meeko/src/server/runtime/theme-endpoint.ts`) desde `@meekojs/meeko/server` o `@meekojs/utils`, con una variante `boundedJson`. Ejemplo: `const text = await boundedText(request, 64 * 1024); if (text === undefined) return new Response(null, { status: 413 })`.
-- **Por qué:** un endpoint de OAuth (formularios `x-www-form-urlencoded`), uno JSON-RPC y un webhook que verifica la firma sobre el texto crudo no pueden usar `body` de `defineApiRoute` y leen el cuerpo a mano. Una app escribió su propio `readBodyText` con límite; sin límite, `request.text()` acepta cualquier tamaño.
-- **Prioridad:** media.
-
 ### Auxiliar de pruebas con un esquema temporal de PostgreSQL
 
 - **Qué:** un `temporarySchema(t, { prefix, migrations })` para `node:test` que crea un esquema con nombre único, aplica las migraciones, devuelve la URL con `search_path` y lo borra en `t.after`. Que se niegue a correr contra una URL que no sea de desarrollo.

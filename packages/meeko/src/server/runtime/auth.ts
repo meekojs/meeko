@@ -16,10 +16,10 @@ import { anonymousAuth, AUTH_DEVICE_REVOKE_ENDPOINT, AUTH_DEVICES_ENDPOINT, AUTH
 import { errorResponse, finish, guard } from '../contract-runtime'
 import { ApiError, normalizeServerError, reportServerError } from '../errors'
 import { sameOriginPath } from '../forms/index'
+import { boundedText } from './body'
 import { warnOnce } from './env'
 import { activeRequestOf, responseStateOf, sessionOf } from './request-context'
 import { hasAuthenticator, isAuthenticated, isDisabledSession, isSessionOriginAllowed, supportsSubjects } from './sessions'
-import { boundedText } from './theme-endpoint'
 
 type AuthFunction<R> = (context: RequestContext<unknown, unknown>) => R
 
