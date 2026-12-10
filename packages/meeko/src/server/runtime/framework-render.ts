@@ -403,6 +403,12 @@ export interface PrerenderedPage {
 	 * @since 1.7.0
 	 */
 	readonly styleHashes?: readonly string[]
+	/**
+	 * `definePage({ headers })` de su ruta, como `headers` del índice de prerender: la página se sirve
+	 * con ellas sin importar las opciones de la ruta. Sin ellas, con las cabeceras globales.
+	 * @since 1.18.0
+	 */
+	readonly headers?: PageHeaders
 }
 
 /**
@@ -1228,10 +1234,10 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 		}
 		return header
 	}
-	/** `headers` of each route options object, validated and merged with the global policy once. */
+	/** `headers` of each route options object or prerendered page, validated and merged with the global policy once. */
 	const pageSecurity = new WeakMap<object, PageSecurity>()
 	const globalSecurity: PageSecurity = { policy }
-	const pageSecurityOf = (sidecar: PageRoute | undefined, routeId: string): PageSecurity => {
+	const pageSecurityOf = (sidecar: Pick<PageRoute, 'headers'> | undefined, routeId: string): PageSecurity => {
 		if (!sidecar || sidecar.headers === undefined) return globalSecurity
 		let security = pageSecurity.get(sidecar)
 		if (!security) {
@@ -1451,8 +1457,8 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				if (options.prerendered && match.route.render === 'prerender' && url.search === '' && (policy || !options.document?.nonce) && !formFlash) {
 					const page = await options.prerendered.get(url.pathname)
 					if (page && !wantsPayload(request)) {
-						// The stored HTML gets the headers of its route options, as when it is rendered.
-						security = match.route.sidecar && options.loadRoute ? pageSecurityOf((await options.loadRoute(match.route.sidecar)) as PageRoute, match.route.id) : globalSecurity
+						// The build index carries the route's headers: its options module is never imported here.
+						security = pageSecurityOf(page, match.route.id)
 						return finish(prerenderedResponse(page, request, requestContext), false, await prerenderPolicy(page, security))
 					}
 					if (page?.payload !== undefined)

@@ -27,7 +27,7 @@ test('prerender writes static and explicit dynamic HTML under one output root', 
 		const outputs = await prerenderRoutes({
 			routes,
 			outputRoot: join(root, '.meeko/output/prerender'),
-			loadRoute: async (file) => (file === 'post.route.ts' ? { render: 'prerender', prerenderEntries: [{ slug: 'one' }, { slug: 'two' }] } : file === 'index.route.ts' ? { render: 'prerender' } : { render: 'ssr' }),
+			loadRoute: async (file) => (file === 'post.route.ts' ? { render: 'prerender', prerenderEntries: [{ slug: 'one' }, { slug: 'two' }] } : file === 'index.route.ts' ? { render: 'prerender', headers: { frameAncestors: 'none' } } : { render: 'ssr' }),
 			handler: async (request) => {
 				const path = new URL(request.url).pathname
 				if (request.headers.get('accept') === 'application/meeko+json') {
@@ -46,7 +46,7 @@ test('prerender writes static and explicit dynamic HTML under one output root', 
 		assert.deepEqual(JSON.parse(await readFile(join(root, '.meeko/output/prerender/posts/two/index.meeko.json'), 'utf8')), { route: '/posts/two' })
 		const manifest = JSON.parse(await readFile(join(root, '.meeko/output/prerender/manifest.json'), 'utf8')) as {
 			version: number
-			pages: Record<string, { file: string; headOffset: number; etag: string; payload?: string }>
+			pages: Record<string, { file: string; headOffset: number; etag: string; payload?: string; headers?: unknown }>
 		}
 		assert.equal(manifest.version, 1)
 		assert.deepEqual(Object.keys(manifest.pages), requests)
@@ -54,6 +54,9 @@ test('prerender writes static and explicit dynamic HTML under one output root', 
 		assert.equal(entry.file, 'posts/two/index.html')
 		assert.equal(entry.payload, 'posts/two/index.meeko.json')
 		assert.match(entry.etag, /^"[A-Za-z0-9_-]{27}"$/)
+		// The server serves each page with the headers of its route options without importing them.
+		assert.deepEqual(manifest.pages['/']!.headers, { frameAncestors: 'none' })
+		assert.equal(Object.hasOwn(entry, 'headers'), false)
 		// The CSRF meta tag is inserted where the stored document's head closes.
 		assert.equal(home.slice(manifest.pages['/']!.headOffset).startsWith('</head>'), true)
 	} finally {

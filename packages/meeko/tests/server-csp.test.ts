@@ -414,7 +414,7 @@ for (const { frameAncestors, directive, frameOptions } of [
 	})
 }
 
-test('definePage headers apply in development, without the global policy, and to prerendered pages', async () => {
+test('definePage headers apply in development, without the global policy', async () => {
 	// Development serves no global policy (Vite's scripts carry no nonce): framing still applies,
 	// and a page CSP has nothing to widen.
 	const development = await headersApp({ '/consent': definePage({ headers: { frameAncestors: 'none', contentSecurityPolicy: { 'img-src': ['https://img.example'] } } }) }, { production: false })
@@ -426,14 +426,31 @@ test('definePage headers apply in development, without the global policy, and to
 	} finally {
 		await development.close()
 	}
+})
+
+test('a prerendered page gets the headers its build index recorded, without importing its route options', async () => {
 	const inline = 'window.ready = true'
 	const stored = `${DOCUMENT_HEAD_PREFIX}<script>${inline}</script></head><body><div id="app"><h1>home</h1></div></body></html>`
-	const prerendered = await headersApp({ '/': definePage({ render: 'prerender', headers: { frameAncestors: 'self', contentSecurityPolicy: { 'connect-src': ['https://api.example'] } } }) }, { manifest: { contentSecurityPolicy: { ...basePolicy, 'frame-ancestors': ["'none'"] } }, prerender: { get: async (pathname) => (pathname === '/' ? { html: stored, headOffset: DOCUMENT_HEAD_PREFIX.length, etag: '"p"' } : undefined) } })
+	const headers = { frameAncestors: 'self', contentSecurityPolicy: { 'connect-src': ['https://api.example'] } } as const
+	const loaded: string[] = []
+	const prerendered = await headersApp(
+		{ '/': definePage({ render: 'prerender' }) },
+		{
+			manifest: { contentSecurityPolicy: { ...basePolicy, 'frame-ancestors': ["'none'"] } },
+			// The options module may need what only the build has, such as its environment.
+			load: async (key) => {
+				loaded.push(key)
+				throw new Error(`${key} is not available at runtime`)
+			},
+			prerender: { get: async (pathname) => (pathname === '/' ? { html: stored, headOffset: DOCUMENT_HEAD_PREFIX.length, etag: '"p"', headers } : undefined) },
+		},
+	)
 	try {
 		const response = await html(prerendered, '/')
 		assert.equal(await response.text(), stored, 'the stored HTML is served')
 		assert.equal(response.headers.get('content-security-policy'), `default-src 'self'; script-src 'self' ${sha256(inline)}; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'self'; connect-src 'self' https://api.example`)
 		assert.equal(response.headers.get('x-frame-options'), 'SAMEORIGIN')
+		assert.deepEqual(loaded, [])
 	} finally {
 		await prerendered.close()
 	}
