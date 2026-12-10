@@ -138,6 +138,7 @@ test('server, node, bun, deno, cloudflare and build subpaths expose exactly thei
 		'createSocketUpgradeHandler',
 		'createSqlDrivers',
 		'defineApiRoute',
+		'defineInvalidation',
 		'defineRpc',
 		'defineServerMiddleware',
 		'defineServerRuntime',

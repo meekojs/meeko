@@ -57,6 +57,38 @@ export function checkDataKeys(keys: unknown, label: string): readonly string[] {
 	return keys.map((key) => checkDataKey(key, label))
 }
 
+/**
+ * Declara un grupo con nombre de claves de datos que varias escrituras invalidan juntas, como el
+ * stock que cambian producir, revertir, comprar y contar. Devuelve la lista de claves, congelada,
+ * para usarla en `invalidates` (`invalidates: stock` o `[...stock, "orders"]`) o en
+ * `invalidate(...stock)`. `meeko check` comprueba cada clave del grupo como una clave escrita en
+ * `invalidates`: avisa con `MEEK141` de la que ninguna lectura usa, como una errata.
+ *
+ * @param name Nombre del grupo, para los errores y los avisos.
+ * @param keys Las claves del grupo, como `["inventory.supplies", "inventory.report"]`.
+ * @returns Las mismas claves, en una lista congelada.
+ * @throws {TypeError} Sin nombre, sin claves o con una clave mal formada (vacía, con un punto al
+ * principio o al final, o con caracteres de control).
+ * @since 1.18.0
+ * @example
+ * ```ts
+ * // shared/invalidations.ts
+ * import { defineInvalidation } from "@meekojs/meeko/framework";
+ *
+ * export const stock = defineInvalidation("stock", ["inventory.supplies", "inventory.report"]);
+ *
+ * // server/rpc/inventory/produce.ts
+ * export default defineRpc({ input, invalidates: [...stock, "production"], handler });
+ * ```
+ * @see https://meekojs.com/docs/framework-api#claves-de-datos-e-invalidación
+ */
+export function defineInvalidation<const Keys extends readonly DataKey[]>(name: string, keys: Keys): Keys {
+	if (typeof name !== 'string' || !name) throw new TypeError('defineInvalidation needs a name for the group, such as defineInvalidation("stock", ["inventory"])')
+	const label = `defineInvalidation(${JSON.stringify(name)})`
+	if (Array.isArray(keys) && keys.length === 0) throw new TypeError(`${label} needs at least one data key, such as ["inventory"]`)
+	return Object.freeze([...checkDataKeys(keys, label)]) as unknown as Keys
+}
+
 /** The header value: each key percent-encoded, so any key travels, joined by commas. */
 export function formatInvalidation(keys: Iterable<string>): string | undefined {
 	const list = [...new Set(keys)].slice(0, maxKeys)
