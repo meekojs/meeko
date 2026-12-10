@@ -48,6 +48,33 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 
 - **Qué:** tras actualizar paquetes, la primera visita en `meeko dev` reoptimiza dependencias por partes (`@meekojs/meeko/framework`, luego `@meekojs/meeko`, luego `valibot`) y recarga la página tres veces. Falta que el módulo de Vite de Meeko declare en `optimizeDeps.include` los puntos de entrada propios y los de los paquetes que usa la app, para optimizarlos al arrancar.
 - **Por qué:** lo escrito en un formulario (un login, por ejemplo) se pierde con cada recarga, y parece un fallo de la app.
+
+## 2026-12-08 — Tiempos de CI
+
+Medido en tres ejecuciones de `ci.yml` del 7 y 8 de diciembre (una en `main` y dos PR). El check `test` tardó entre 23 y 32 minutos y lo cerró siempre un shard de `ui-browser`; `core-tests` terminó a los 17–21 minutos y `verify` a los 14.
+
+### Las dos cachés de build no aciertan dentro de una ejecución
+
+- **Qué:** la caché exacta de `.github/actions/build-workspace` (`workspace-v2`) falló en los 21 jobs revisados: todos arrancan a la vez, ninguno la encuentra y cada uno ejecuta `pnpm build:packages` (27–43 s); al guardar, todos menos uno reciben «Unable to reserve cache». La caché de Turborepo de `setup-workspace` se restaura, pero pesa 3 MB y da «0 cached, 9 total» en todos; falta confirmar si la guarda un job que no construye.
+- **Por qué:** son unos 6 minutos de runner por ejecución y medio minuto en cada job. Un job previo que construya y publique los paquetes sólo compensa si su coste (setup más build, unos 2 minutos) no retrasa el check; hay que medirlo antes.
+- **Prioridad:** baja.
+
+### Cada shard de `verify` repite las pruebas de `scripts/`
+
+- **Qué:** `verify:prepared` ejecuta en los tres shards `test:scripts` entero (169 pruebas, 70–86 s) y las comprobaciones finales de ejemplos, Vite, piloto y DevTools (24–31 s); sólo `test:prepared` del núcleo se reparte con `MEEKO_TEST_SHARD`.
+- **Por qué:** son unos 5 minutos de runner duplicados por ejecución. Hoy no retrasa el check; bastaría con ejecutar esa parte en un solo shard.
+- **Prioridad:** baja.
+
+### Los tres shards de `ui-browser` construyen los dos sitios
+
+- **Qué:** cada shard ejecuta `pnpm -F meeko-ui-site run build` (52–87 s) y el de i18n (11–19 s), sin pasar por Turborepo. Sólo 10 de los 56 archivos de prueba leen la salida del sitio de UI y uno la de i18n; el resto monta su propia app temporal.
+- **Por qué:** entre 3:40 y 4:40 de runner por ejecución y algo más de un minuto en el shard que cierra el check. Compartir los builds desde un job previo retrasaría el check; la alternativa es que `scripts/ui-browser-shards.mjs` agrupe en un shard los archivos que leen un sitio y sólo ese lo construya.
+- **Prioridad:** media.
+
+### Los pesos de los shards de `ui-browser` se actualizan a mano
+
+- **Qué:** `scripts/ui-browser-weights.json` sale de los registros de dos ejecuciones, asignando cada prueba a su archivo por el nombre. Falta un modo del script que lea el resultado del reporter de Node de una ejecución y reescriba los pesos.
+- **Por qué:** el mismo archivo tardó 206 s en un runner y 321 s en otro, y la suite cambia cada semana: sin una forma barata de refrescarlos, el reparto se irá desequilibrando.
 - **Prioridad:** baja.
 
 ## 2026-12-08 — Prueba de carga del servidor de producción
