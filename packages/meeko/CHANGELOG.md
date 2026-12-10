@@ -1,6 +1,6 @@
 # Cambios de Meeko
 
-## 1.16.0 — 2026-12-08
+## 1.16.0 — 2026-12-10
 
 - **Un formulario sin JavaScript acepta todos los nombres que le dan los tipos, hasta siete segmentos.** El servidor sólo construía nombres de cuatro, así que el envío nativo respondía `400 INVALID_FORM` a formularios que compilaban y funcionaban con JavaScript: el campo de un array dentro de una fila (`row.array('entries')` y `child.field('name')`, que se llama `sections.0.entries.2.name`), el de una fila de `useFieldArray` sobre una ruta honda (`a.b.c.d.list.0.name`) o una propiedad anidada en la fila de `order.items`. El límite del servidor es ahora de siete segmentos, el nombre más hondo que nombra un formulario tipado: el campo llega al handler, y un error del schema vuelve a su fila con lo enviado, porque el flash conserva ahora ocho niveles (los siete del nombre y los elementos de su lista) en lugar de cinco. Un nombre de ocho segmentos sigue respondiendo `400 INVALID_FORM`, y no cambian el índice máximo (`form.maxIndex`), el tamaño del cuerpo ni el de la cookie del flash, el filtrado de credenciales ni la comprobación de CSRF.
 
