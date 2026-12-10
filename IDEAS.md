@@ -326,12 +326,6 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Por qué:** los armazones a la altura de la ventana (panel con tabla, chat) son justo los que necesitan un `<main>` con scroll propio.
 - **Prioridad:** media.
 
-### Composable `useScrolled`
-
-- **Qué:** `useScrolled(target?, options?)` devuelve una señal booleana que dice si la página (o un contenedor) se ha desplazado, con un centinela y un `IntersectionObserver` que se libera al desmontar. `UILayoutLanding` lo implementa hoy dentro del componente para `data-scrolled`.
-- **Por qué:** sirve igual para una cabecera con sombra al desplazar, un botón de volver arriba o una barra de acciones; candidato a `@meekojs/utils` o a los composables de UI.
-- **Prioridad:** baja.
-
 ### La zona `header` de `UILayoutDefault` puede anular el `sticky` de `UIHeader`
 
 - **Qué:** `UILayoutDefault` envuelve el snippet `header` en un `div` de su misma altura, y un elemento `sticky` no puede salir de su padre: falta comprobar en el navegador si `<UIHeader>` (sticky por defecto) se queda arriba dentro de esa zona. Si no, la zona debe ser la que se pega, como en `UILayoutLanding`.

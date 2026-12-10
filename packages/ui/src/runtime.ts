@@ -47,6 +47,8 @@ export type { TooltipSnippets, UITooltipProps } from './app/components/Tooltip/t
 export type { CommandPaletteItemState, CommandPaletteSnippets, CommandPaletteStatus, UICommandPaletteProps } from './app/components/CommandPalette/types'
 export type { ComposerExposed, ComposerSnippets, ComposerSubmitOn, ComposerSubmitState, UIComposerProps, UIComposerRadius, UIComposerSize } from './app/components/Composer/types'
 export { useScrollLock } from './app/composables/useScrollLock'
+export { useScrolled } from './app/composables/useScrolled'
+export type { UseScrolledOptions } from './app/composables/useScrolled'
 export { useToast } from './app/composables/useToast'
 export type { UIThemeProps, UIVariantSlots } from './app/types/theme'
 export type { UIDatePickerProps } from './app/components/DatePicker/types'
