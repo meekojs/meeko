@@ -5,10 +5,11 @@ import type { SessionManager } from '../runtime/sessions'
 import type { Schema } from '../schema'
 import type { RpcDefinition, RpcInput, RpcOutput } from './contracts'
 
-import { serializeJson } from '../../core/server'
+import { jsonCopy, serializeJson } from '../../core/server'
+import { LocalReply } from '../../shared/clients'
 import { errorResponse, finish, guard, readOptionalJson, validate } from '../contract-runtime'
 import { ApiError, reportServerError } from '../errors'
-import { recordInvalidates } from '../invalidation'
+import { invalidationOf, recordInvalidates } from '../invalidation'
 
 /**
  * Ejecuta un procedimiento RPC con sus guardas y validaciones y devuelve su salida validada. Es la
@@ -33,6 +34,13 @@ import { recordInvalidates } from '../invalidation'
  * ```
  */
 export async function executeRpc<I extends Schema | undefined, O extends Schema | undefined, S, L = undefined, A extends AuthorizeResult = boolean>(definition: RpcDefinition<I, O, S, L, A>, rawInput: unknown, context: RequestContext<S>, sessions: SessionManager): Promise<RpcOutput<O>> {
+	const output = await runRpc(definition, rawInput, context, sessions)
+	serializeJson(output)
+	return output
+}
+
+/** {@link executeRpc} without checking that its output fits in JSON. */
+async function runRpc<I extends Schema | undefined, O extends Schema | undefined, S, L, A extends AuthorizeResult>(definition: RpcDefinition<I, O, S, L, A>, rawInput: unknown, context: RequestContext<S>, sessions: SessionManager): Promise<RpcOutput<O>> {
 	const authorized = await guard<S, AuthorizedSubject<A>>(definition, context, sessions, true)
 	// A procedure without input takes none: anything it is sent is a client mistake.
 	if (!definition.input && rawInput !== undefined) throw new ApiError('INVALID_INPUT', 400)
@@ -42,7 +50,6 @@ export async function executeRpc<I extends Schema | undefined, O extends Schema 
 	const result: unknown = await definition.handler({ input: input as RpcInput<I>, context: authorized, locals: locals as L })
 	// Without output nothing the handler returns reaches the client.
 	const output = definition.output ? await validate(definition.output, result, 'output') : null
-	serializeJson(output)
 	return output as RpcOutput<O>
 }
 /**
@@ -70,8 +77,25 @@ export async function dispatchRpc<I extends Schema | undefined, O extends Schema
 			response.headers.set('allow', 'POST')
 			return finish(response, context)
 		}
-		const output = await executeRpc(definition, await readOptionalJson(context.request), context, sessions)
+		// serializeJson checks the output as executeRpc does, once.
+		const output = await runRpc(definition, await readOptionalJson(context.request), context, sessions)
 		return finish(new Response(serializeJson(output), { headers: { 'content-type': 'application/json; charset=utf-8' } }), context)
+	} catch (error) {
+		reportServerError(error, context.requestId, onError, context.request.signal)
+		return finish(errorResponse(error, context.requestId), context)
+	}
+}
+
+/**
+ * {@link dispatchRpc} for a call from the same process: the successful answer is a
+ * {@link LocalReply} with the value its client would read, without a `Response` or JSON text.
+ * Errors answer as over HTTP.
+ */
+export async function dispatchRpcLocally<S>(definition: RpcDefinition<Schema | undefined, Schema | undefined, S>, context: RequestContext<S>, sessions: SessionManager, onError?: ServerErrorObserver): Promise<Response | LocalReply> {
+	if (context.request.method !== 'POST') return dispatchRpc(definition, context, sessions, onError)
+	try {
+		const output = await runRpc(definition, await readOptionalJson(context.request), context, sessions)
+		return new LocalReply(jsonCopy(output), invalidationOf(context))
 	} catch (error) {
 		reportServerError(error, context.requestId, onError, context.request.signal)
 		return finish(errorResponse(error, context.requestId), context)

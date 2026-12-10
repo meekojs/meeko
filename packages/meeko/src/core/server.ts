@@ -268,6 +268,15 @@ function assertSerializable(value: unknown, path: string, ancestors: WeakSet<obj
 }
 
 /**
+ * The value a JSON client reads back from {@link serializeJson}: the same checks, and a fresh copy
+ * that skips the escaping and the text a same-process caller does not need. Internal.
+ */
+export function jsonCopy(value: unknown): unknown {
+	assertSerializable(value, '$', new WeakSet())
+	return JSON.parse(JSON.stringify(value)) as unknown
+}
+
+/**
  * Serializa props y estado para enviarlos al navegador dentro de una etiqueta `<script>`. Comprueba
  * que el valor se represente fielmente en JSON (rechaza `undefined`, funciones, números no finitos,
  * ciclos, accesores, `toJSON`, arrays dispersos e instancias de clase) y escapa `<`, `>`, `&`,

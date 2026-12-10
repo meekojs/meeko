@@ -1,3 +1,4 @@
+import type { LocalReply } from '../../shared/clients'
 import type { ApiRouteDefinition } from '../api/contracts'
 import type { ServerErrorObserver } from '../errors'
 import type { RpcDefinition } from '../rpc/contracts'
@@ -6,10 +7,10 @@ import type { ServerPlatform } from './platform'
 import type { RequestContext, ServerFetch } from './request-context'
 import type { SessionManager } from './sessions'
 
-import { dispatchApiRoute } from '../api/runtime'
+import { dispatchApiRoute, dispatchApiRouteLocally } from '../api/runtime'
 import { errorResponse, finish, setRateLimitRoute } from '../contract-runtime'
 import { ApiError, reportServerError } from '../errors'
-import { dispatchRpc } from '../rpc/runtime'
+import { dispatchRpc, dispatchRpcLocally } from '../rpc/runtime'
 import { activeRequestOf, createRequestContext, deriveContext, idempotencyKeyOf, withRequestContext } from './request-context'
 
 /**
@@ -329,13 +330,22 @@ function methodNotAllowed(requestId: string, allowed: readonly string[]): Respon
 
 /** Dispatches API and RPC through the same request context and security pipeline. */
 export function createContextDispatcher<S>(options: Pick<ServerDispatcherOptions<S>, 'manifest' | 'sessions' | 'load' | 'onError'>): (context: RequestContext<S>) => Promise<Response> {
+	const dispatch = createDispatch(options)
+	return (context) => dispatch(context, false) as Promise<Response>
+}
+
+/**
+ * The dispatcher of {@link createContextDispatcher}; with `local`, a successful JSON answer is a
+ * {@link LocalReply} instead of a `Response`.
+ */
+function createDispatch<S>(options: Pick<ServerDispatcherOptions<S>, 'manifest' | 'sessions' | 'load' | 'onError'>): (context: RequestContext<S>, local: boolean) => Promise<Response | LocalReply> {
 	if (typeof options.load !== 'function') throw new TypeError('Server dispatch requires a module loader')
 	const api = [...options.manifest.api].sort(compareApi)
 	const load = options.load
 	// Each endpoint runs with its context bound, for getRequestContext(); a local call from SSR keeps
 	// the outer page's server fetch.
-	return (context) => withRequestContext(context, activeRequestOf()?.serverFetch, () => dispatchBound(context))
-	async function dispatchBound(context: RequestContext<S>): Promise<Response> {
+	return (context, local) => withRequestContext(context, activeRequestOf()?.serverFetch, () => dispatchBound(context, local))
+	async function dispatchBound(context: RequestContext<S>, local: boolean): Promise<Response | LocalReply> {
 		const request = context.request
 		try {
 			const pathname = new URL(request.url).pathname
@@ -345,7 +355,7 @@ export function createContextDispatcher<S>(options: Pick<ServerDispatcherOptions
 				if (request.method !== 'POST') return finish(methodNotAllowed(context.requestId, ['POST']), context)
 				const definition = exportedDefinition(await load(endpoint.file)) as RpcDefinition<Schema | undefined, Schema | undefined, S>
 				setRateLimitRoute(context, `rpc ${endpoint.id}`)
-				return dispatchRpc(definition, context, options.sessions, options.onError)
+				return local ? dispatchRpcLocally(definition, context, options.sessions, options.onError) : dispatchRpc(definition, context, options.sessions, options.onError)
 			}
 			const allowed: ApiMethod[] = []
 			for (const endpoint of api) {
@@ -357,7 +367,7 @@ export function createContextDispatcher<S>(options: Pick<ServerDispatcherOptions
 				}
 				const definition = exportedDefinition(await load(endpoint.file)) as ApiRouteDefinition<Schema | undefined, Schema | undefined, Schema | undefined, Schema | undefined, S>
 				setRateLimitRoute(context, `api ${endpoint.method} ${endpoint.pathname}`)
-				return dispatchApiRoute(definition, context, options.sessions, params, options.onError)
+				return local ? dispatchApiRouteLocally(definition, context, options.sessions, params, options.onError) : dispatchApiRoute(definition, context, options.sessions, params, options.onError)
 			}
 			if (allowed.length) return finish(methodNotAllowed(context.requestId, allowed), context)
 			throw new ApiError('NOT_FOUND', 404)
@@ -424,20 +434,34 @@ export function createServerDispatcher<S>(options: ServerDispatcherOptions<S>): 
  * ```
  */
 export function createLocalServerFetch<S>(options: Pick<ServerDispatcherOptions<S>, 'manifest' | 'sessions' | 'load' | 'onError'>): ServerFetch {
-	const dispatch = createContextDispatcher(options)
-	return async (request, active) => {
+	const dispatch = createDispatch(options)
+	const send = (request: Request, active: RequestContext, local: boolean): Promise<Response | LocalReply> => {
 		const source = active.request
 		if (new URL(request.url).origin !== new URL(source.url).origin) {
-			return errorResponse(new ApiError('INVALID_ORIGIN', 403), active.requestId)
+			return Promise.resolve(errorResponse(new ApiError('INVALID_ORIGIN', 403), active.requestId))
 		}
 		for (const name of ['cookie', 'authorization']) {
 			if (request.headers.get(name) !== source.headers.get(name)) {
-				return errorResponse(new ApiError('INVALID_CREDENTIALS', 403), active.requestId)
+				return Promise.resolve(errorResponse(new ApiError('INVALID_CREDENTIALS', 403), active.requestId))
 			}
 		}
 		// The key belongs to the request it came with, not to the one that dispatches this call.
 		// The derived context shares the cookies and response headers of the original request.
 		const context = deriveContext(active, { request, signal: request.signal, idempotencyKey: idempotencyKeyOf(request) }) as RequestContext<S>
-		return dispatch(context)
+		return dispatch(context, local)
 	}
+	const serverFetch: ServerFetch = async (request, active) => send(request, active, false) as Promise<Response>
+	localDispatchers.set(serverFetch, (request, active) => send(request, active, true))
+	return serverFetch
+}
+
+/** Same-process dispatch of a server fetch made by {@link createLocalServerFetch}, keyed by that fetch. */
+const localDispatchers = new WeakMap<ServerFetch, (request: Request, context: RequestContext) => Promise<Response | LocalReply>>()
+
+/**
+ * The dispatch of a {@link createLocalServerFetch} fetch that answers a successful JSON call with a
+ * {@link LocalReply}, or `undefined` for any other server fetch. Internal: the SSR clients use it.
+ */
+export function localDispatchOf(serverFetch: ServerFetch): ((request: Request, context: RequestContext) => Promise<Response | LocalReply>) | undefined {
+	return localDispatchers.get(serverFetch)
 }

@@ -4,11 +4,12 @@ import type { FormNode, ParsedForm } from '../forms/index'
 import type { RequestContext } from '../runtime/request-context'
 import type { OptionalOutput, Schema } from '../schema'
 
-import { serializeJson } from '../../core/server'
+import { jsonCopy, serializeJson } from '../../core/server'
+import { LocalReply } from '../../shared/clients'
 import { defaultMaxBodyBytes, enforceRouteRateLimit, errorResponse, finish, guard, readBounded, readJson, validate } from '../contract-runtime'
 import { ApiError, InvalidInputError, issuePath, maxPublicIssues, normalizeServerError, publicIssues, reportServerError, sentIssues } from '../errors'
 import { convertedPrefix, defaultMaxFormIndex, echoValues, formEncoding, formFlashCookie, formObject, formReturnPath, InvalidFormError, planFormConversion, sameOriginPath, seeOther } from '../forms/index'
-import { recordInvalidates } from '../invalidation'
+import { invalidationOf, recordInvalidates } from '../invalidation'
 import { sessionOf } from '../runtime/request-context'
 import { isSessionOriginAllowed, type SessionManager } from '../runtime/sessions'
 import { type ApiFormOptions, type ApiRouteDefinition, type ApiSuccessStatus, successStatuses } from './contracts'
@@ -128,6 +129,13 @@ function checkedStatus(definition: { readonly status?: unknown; readonly content
  * ```
  */
 export async function executeApiRoute<P extends Schema | undefined, Q extends Schema | undefined, B extends Schema | undefined, R extends Schema | undefined, S, L = undefined, T extends ApiSuccessStatus = ApiSuccessStatus, A extends AuthorizeResult = boolean>(definition: ApiRouteDefinition<P, Q, B, R, S, L, T, A>, context: RequestContext<S>, sessions: SessionManager, rawParams: unknown = {}): Promise<Response> {
+	const result = await runApiRoute(definition, context, sessions, rawParams)
+	if (result instanceof Response) return result
+	return new Response(serializeJson(result.output), { status: result.status, headers: { 'content-type': 'application/json; charset=utf-8' } })
+}
+
+/** {@link executeApiRoute} up to the validated output of a JSON route; any other answer is its `Response`. */
+async function runApiRoute<P extends Schema | undefined, Q extends Schema | undefined, B extends Schema | undefined, R extends Schema | undefined, S, L, T extends ApiSuccessStatus, A extends AuthorizeResult>(definition: ApiRouteDefinition<P, Q, B, R, S, L, T, A>, context: RequestContext<S>, sessions: SessionManager, rawParams: unknown): Promise<Response | { readonly status: ApiSuccessStatus; readonly output: unknown }> {
 	const status = checkedStatus(definition)
 	const authorized = await guard<S, AuthorizedSubject<A>>(definition, context, sessions)
 	const params = definition.params ? await validate(definition.params, rawParams, 'params') : undefined
@@ -145,8 +153,7 @@ export async function executeApiRoute<P extends Schema | undefined, Q extends Sc
 		return new Response(null, { status: 204 })
 	}
 	if (!definition.response) throw new ApiError('MISSING_RESPONSE_SCHEMA', 500)
-	const output = await validate(definition.response, result, 'response')
-	return new Response(serializeJson(output), { status, headers: { 'content-type': 'application/json; charset=utf-8' } })
+	return { status, output: await validate(definition.response, result, 'response') }
 }
 
 /**
@@ -175,6 +182,23 @@ export async function dispatchApiRoute<P extends Schema | undefined, Q extends S
 	if (encoding) return dispatchApiForm(definition, encoding, context, sessions, params, onError)
 	try {
 		return finish(await executeApiRoute(definition, context, sessions, params), context)
+	} catch (error) {
+		reportServerError(error, context.requestId, onError, context.request.signal)
+		return finish(errorResponse(error, context.requestId), context)
+	}
+}
+
+/**
+ * {@link dispatchApiRoute} for a call from the same process: the successful answer of a JSON route
+ * is a {@link LocalReply} with the value its client would read, without a `Response` or JSON text.
+ * Errors, `204`, native forms and routes that answer their own `Response` answer as over HTTP.
+ */
+export async function dispatchApiRouteLocally<S>(definition: ApiRouteDefinition<Schema | undefined, Schema | undefined, Schema | undefined, Schema | undefined, S>, context: RequestContext<S>, sessions: SessionManager, params: unknown, onError?: ServerErrorObserver): Promise<Response | LocalReply> {
+	if (definition.form && formEncoding(context.request)) return dispatchApiRoute(definition, context, sessions, params, onError)
+	try {
+		const result = await runApiRoute(definition, context, sessions, params)
+		if (result instanceof Response) return finish(result, context)
+		return new LocalReply(jsonCopy(result.output), invalidationOf(context))
 	} catch (error) {
 		reportServerError(error, context.requestId, onError, context.request.signal)
 		return finish(errorResponse(error, context.requestId), context)

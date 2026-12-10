@@ -15,11 +15,16 @@ export function recordInvalidates(definition: { readonly invalidates?: readonly 
 	for (const key of checkDataKeys(definition.invalidates, `${label} invalidates`)) target.add(key)
 }
 
+/** The `x-meeko-invalidate` value of the successful answer of a write; reads send nothing. */
+export function invalidationOf(context: RequestContext<unknown>): string | undefined {
+	if (['GET', 'HEAD', 'OPTIONS'].includes(context.request.method)) return undefined
+	const keys = invalidatedKeysOf(context)
+	return keys.size ? formatInvalidation(keys) : undefined
+}
+
 /** Adds `x-meeko-invalidate` to the successful answer of a write; reads and errors send nothing. */
 export function setInvalidationHeader(response: Response, context: RequestContext<unknown>): void {
-	if (!response.ok || ['GET', 'HEAD', 'OPTIONS'].includes(context.request.method)) return
-	const keys = invalidatedKeysOf(context)
-	if (!keys.size) return
-	const value = formatInvalidation(keys)
+	if (!response.ok) return
+	const value = invalidationOf(context)
 	if (value) response.headers.set(INVALIDATE_HEADER, value)
 }

@@ -489,6 +489,31 @@ export interface ClientOptions {
 	readonly headers?: HeadersInit | (() => HeadersInit)
 }
 
+/**
+ * The successful answer of a call served in the same process without a `Response`: the value a
+ * JSON client would read and the `x-meeko-invalidate` keys of the call. Internal.
+ */
+export class LocalReply {
+	constructor(
+		readonly value: unknown,
+		readonly invalidated: string | undefined,
+	) {}
+}
+
+/** A `fetch` that may answer a call in the same process with a {@link LocalReply}. Internal. */
+export type LocalTransport = (input: string, init: RequestInit) => Promise<Response | LocalReply>
+
+const localTransports = new WeakMap<ClientOptions, LocalTransport>()
+
+/**
+ * Sends the calls of clients created with `options` through `transport` instead of `fetch`. A copy
+ * of the options goes back to `fetch`. Internal: the SSR clients use it.
+ */
+export function setLocalTransport<T extends ClientOptions>(options: T, transport: LocalTransport): T {
+	localTransports.set(options, transport)
+	return options
+}
+
 function pathWithParams(pathname: string, params: Readonly<Record<string, string>> = {}): string {
 	const used = new Set<string>()
 	const path = pathname.replace(/\[(\.\.\.)?([A-Za-z_$][\w$]*)\]/g, (_match, rest: string | undefined, name: string) => {
@@ -515,7 +540,11 @@ function queryString(query: Readonly<Record<string, QueryValue>> | undefined): s
 	return result ? `?${result}` : ''
 }
 
-async function responseValue(response: Response, contentType: 'json' | 'response' = 'json'): Promise<unknown> {
+async function responseValue(response: Response | LocalReply, contentType: 'json' | 'response' = 'json'): Promise<unknown> {
+	if (response instanceof LocalReply) {
+		await applyInvalidation(response.invalidated)
+		return response.value
+	}
 	if (!response.ok) {
 		let payload: unknown
 		try {
@@ -695,14 +724,16 @@ export async function requestApi(endpoint: PublicApiEndpoint, input: ApiRequestI
 	const headers = callHeaders(input.idempotencyKey, `${endpoint.method} ${endpoint.pathname}`, extra)
 	const path = pathWithParams(endpoint.pathname, input.params) + queryString(input.query)
 	const url = endpointUrl(path, options)
-	const fetcher = options.fetch ?? fetch
-	const request = fetcher(url, {
+	const init: RequestInit = {
 		method: endpoint.method,
 		headers: headersFor(options, endpoint.method, input.body !== undefined, headers),
 		credentials: options.credentials ?? 'same-origin',
 		...(input.body === undefined ? {} : { body: JSON.stringify(input.body) }),
 		...(input.signal ? { signal: input.signal } : {}),
-	})
+	}
+	// A route that answers its own `Response` hands it to the caller, so it keeps `fetch`.
+	const transport = endpoint.contentType === 'response' ? undefined : localTransports.get(options)
+	const request = transport ? transport(url, init) : (options.fetch ?? fetch)(url, init)
 	const response = endpoint.method === 'GET' ? await request : await writeSettled(request)
 	return responseValue(response, endpoint.contentType)
 }
@@ -711,7 +742,7 @@ export async function requestApi(endpoint: PublicApiEndpoint, input: ApiRequestI
  * A write tells the watchers of `watchDataChanges` when it leaves and again when its answer (or its
  * failure) arrives: data read in between, such as the prefetched data of a link, may be stale.
  */
-function writeSettled(request: Promise<Response>): Promise<Response> {
+function writeSettled<T>(request: Promise<T>): Promise<T> {
 	notifyDataChange()
 	return request.finally(notifyDataChange)
 }
@@ -722,15 +753,17 @@ function writeSettled(request: Promise<Response>): Promise<Response> {
  */
 export async function requestRpc(endpoint: PublicRpcEndpoint, input: unknown, request: RequestOptions, options: ClientOptions, extra?: Readonly<Record<string, string>>, read = false): Promise<unknown> {
 	const headers = callHeaders(request.idempotencyKey, `rpc ${endpoint.id}`, extra)
-	const fetcher = options.fetch ?? fetch
-	const sent = fetcher(endpointUrl(endpoint.pathname, options), {
+	const url = endpointUrl(endpoint.pathname, options)
+	const init: RequestInit = {
 		method: 'POST',
 		// A call without input sends no body, and so no content type.
 		headers: headersFor(options, 'POST', input !== undefined, headers),
 		credentials: options.credentials ?? 'same-origin',
 		...(input === undefined ? {} : { body: JSON.stringify(input) }),
 		...(request.signal ? { signal: request.signal } : {}),
-	})
+	}
+	const transport = localTransports.get(options)
+	const sent = transport ? transport(url, init) : (options.fetch ?? fetch)(url, init)
 	const response = read ? await sent : await writeSettled(sent)
 	return responseValue(response)
 }

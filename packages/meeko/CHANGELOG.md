@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- **Las llamadas del SSR a la API y al RPC de la propia aplicación (`api.*` y `rpc.*` en un `load`, `useApi`, `useRpcQuery`) ya no crean una respuesta ni la leen como JSON.** El handler se ejecuta en el mismo proceso, con el mismo `Request`, guardas, validaciones, límite de peticiones y contexto que antes, y su salida validada llega como la copia que leería un cliente JSON; los errores, el estado `204` y las rutas con `contentType: "response"` siguen respondiendo como por HTTP. En la página de prueba con un `load` que llama a la API sube de unas 5.760 a 6.360 peticiones por segundo. Desde `1.18.0`.
+
 - **`meeko check` avisa con `MEEK152` cuando la app tiene `tests/` y su `tsconfig.json` no referencia `./.meeko/tsconfig.tests.json`.** Sin la referencia, el editor trata las pruebas como un proyecto inferido, sin los aliases `#server/`, `#shared/` y `@/`. El aviso (no hace fallar el comando) muestra la entrada que falta, `{ "path": "./.meeko/tsconfig.tests.json" }`, para añadirla a `references`. No sale sin `tests/`, sin `tsconfig.json` o con la referencia. Desde `1.18.0`.
 
 - **`meeko check` avisa con `MEEK143` de las páginas con `definePage({ headers })` cuando el adaptador es `static`.** Hasta ahora sólo fallaba `meeko build`, después de construir, porque un host estático sirve las mismas cabeceras en todas las rutas y las de la página se perderían. El diagnóstico sale en el archivo de las opciones (el `.route.ts` o la página con `<script server>`), que se leen sin ejecutarlas: una cabecera que llega por un spread o una clave calculada sólo la ve el build. Desde `1.18.0`.
