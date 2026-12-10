@@ -3,7 +3,7 @@
  *
  * Este archivo sólo contiene tipos. Lo comparten el runtime de desarrollo del navegador
  * (`src/app/runtime/devtools-live.ts`), el servidor de desarrollo (`src/framework/editor-bridge.ts`)
- * y la extensión de VS Code (`packages/vscode/src/live` en el repositorio).
+ * y la extensión de VS Code (repositorio `meekojs/vscode`), que lo importa de `@meekojs/meeko/vscode`.
  */
 import type { DevtoolsCommandResult, DevtoolsValue } from '../core/devtools-protocol'
 
