@@ -11,7 +11,7 @@ import { after, before, describe, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 const scripts = fileURLToPath(new URL('./', import.meta.url))
-const order = ['meeko', 'i18n', 'icon', 'ui', 'eslint-plugin', 'prettier-plugin']
+const order = ['meeko', 'i18n', 'icon', 'ui']
 const newPackages = order.slice(1)
 const hasPwsh = spawnSync('pwsh', ['-NoProfile', '-Command', 'exit 0'], { timeout: 60_000 }).status === 0
 
@@ -198,13 +198,13 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 		for (const short of newPackages) assert.equal(registry.has(`@meekojs/${short}`, '1.8.0'), false)
 	})
 
-	scenario('-Execute publica los cinco nuevos en orden y nunca core', async () => {
+	scenario('-Execute publica los tres nuevos en orden y nunca core', async () => {
 		const result = await run(createRepo(), 'publish-first.ps1', ['-Execute', ...registryArgs()])
 		assert.equal(result.status, 0, result.output)
 		assert.deepEqual(result.published, newPackages)
 		assert.ok(result.publishes.every((call) => !call.includes('--dry-run')))
 		assert.equal(registry.has('@meekojs/meeko', '1.8.0'), false)
-		assert.equal(registry.has('@meekojs/prettier-plugin', '1.8.0'), true)
+		assert.equal(registry.has('@meekojs/ui', '1.8.0'), true)
 	})
 
 	for (const code of ['E401', 'ENEEDAUTH']) {
@@ -258,13 +258,13 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 	for (const code of ['E403', 'ENOTFOUND', 'EOTP']) {
 		scenario(`${code} a mitad detiene el resto, muestra el estado y -Resume sólo publica lo que falta`, async () => {
 			const repo = createRepo()
-			const failed = await run(repo, 'publish-first.ps1', ['-Execute', ...registryArgs()], { MOCK_PUBLISH_FAIL_CODE: code, MOCK_PUBLISH_FAIL_PACKAGE: 'ui' })
+			const failed = await run(repo, 'publish-first.ps1', ['-Execute', ...registryArgs()], { MOCK_PUBLISH_FAIL_CODE: code, MOCK_PUBLISH_FAIL_PACKAGE: 'icon' })
 			assert.notEqual(failed.status, 0)
-			assert.deepEqual(failed.published, ['i18n', 'icon', 'ui'])
-			assert.match(failed.output, /@meekojs\/icon@1\.8\.0: published/)
-			assert.match(failed.output, /@meekojs\/ui@1\.8\.0: new-package/)
-			assert.match(failed.output, /Publication failed: @meekojs\/ui@1\.8\.0.*-Resume/s)
-			assert.equal(registry.has('@meekojs/eslint-plugin', '1.8.0'), false)
+			assert.deepEqual(failed.published, ['i18n', 'icon'])
+			assert.match(failed.output, /@meekojs\/i18n@1\.8\.0: published/)
+			assert.match(failed.output, /@meekojs\/icon@1\.8\.0: new-package/)
+			assert.match(failed.output, /Publication failed: @meekojs\/icon@1\.8\.0.*-Resume/s)
+			assert.equal(registry.has('@meekojs/ui', '1.8.0'), false)
 
 			const blocked = await run(repo, 'publish-first.ps1', ['-Execute', ...registryArgs()])
 			assert.notEqual(blocked.status, 0)
@@ -272,7 +272,7 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 
 			const resumed = await run(repo, 'publish-first.ps1', ['-Execute', '-Resume', ...registryArgs()])
 			assert.equal(resumed.status, 0, resumed.output)
-			assert.deepEqual(resumed.published, ['ui', 'eslint-plugin', 'prettier-plugin'])
+			assert.deepEqual(resumed.published, ['icon', 'ui'])
 			assert.match(resumed.output, /Already published; skipping @meekojs\/i18n@1\.8\.0/)
 			assert.equal(registry.has('@meekojs/meeko', '1.8.0'), false)
 		})
@@ -300,7 +300,7 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 
 	for (const [label, env, message] of [
 		['un fallo de empaquetado', { MOCK_PACK_FAIL: 'ui' }, /Packing failed: ui/],
-		['un rango workspace sin resolver', { MOCK_PACK_WORKSPACE: 'eslint-plugin' }, /unresolved workspace/],
+		['un rango workspace sin resolver', { MOCK_PACK_WORKSPACE: 'ui' }, /unresolved workspace/],
 		['un tarball con otra versión', { MOCK_PACK_WRONG_VERSION: 'icon' }, /contains @meekojs\/icon@0\.0\.1/],
 		['un npm antiguo', { MOCK_NPM_VERSION: '11.4.0' }, /npm >=11\.5\.1/],
 	]) {
@@ -325,7 +325,7 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 
 	const actions = (tag = 'v1.8.0') => ({ GITHUB_ACTIONS: 'true', GITHUB_REF_NAME: tag, GITHUB_REF_TYPE: 'tag' })
 
-	scenario('-PackOnly empaqueta los seis sin tocar npm ni el registro', async () => {
+	scenario('-PackOnly empaqueta los cuatro sin tocar npm ni el registro', async () => {
 		registry.state.forcedStatus = 500
 		const directory = join(root, `artifacts-${fixtureId++}`)
 		const result = await run(createRepo(), 'publish-packages.ps1', ['-PackOnly', '-ExpectedVersion', '1.8.0', '-ArtifactDirectory', directory])
@@ -427,7 +427,7 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 			assert.ok(call.includes('--dry-run'), call.join(' '))
 			assert.ok(call.includes('--provenance=false'), call.join(' '))
 		}
-		assert.match(result.output, /dry run of 6 packages, nothing was published/)
+		assert.match(result.output, /dry run of 4 packages, nothing was published/)
 	})
 
 	scenario('una prerelease se publica en next y no mueve latest', async () => {
@@ -489,7 +489,7 @@ describe('workflow de publicación', () => {
 				.exec(publish)?.[1]
 				.split(',')
 				.map((name) => name.trim()) ?? []
-		assert.deepEqual(new Set(dependencies), new Set(['package-gates', 'verify', 'redis-integration', 'bun', 'deno', 'workerd', 'vscode-extension']))
+		assert.deepEqual(new Set(dependencies), new Set(['package-gates', 'verify', 'redis-integration', 'bun', 'deno', 'workerd']))
 		assert.doesNotMatch(publish, /pnpm|upload-artifact|\.\/\.github\/actions\//)
 		assert.match(publish, /publish-packages\.ps1 -Trusted -Execute/)
 	})
@@ -515,11 +515,9 @@ describe('workflow de publicación', () => {
 
 	test('la release de GitHub sólo sale después de publicar', () => {
 		const release = job('github-release')
-		assert.match(release, /needs: \[publish, publish-dry-run\]/)
-		assert.match(release, /needs\.publish\.result == 'success'/)
-		// Un ensayo empaqueta los VSIX tras ensayar npm, pero la release sólo se crea con etiqueta.
-		const create = release.slice(release.indexOf('- name: Crear o actualizar la release'))
-		assert.match(create, /^\s+if: github\.ref_type == 'tag'$/m)
+		assert.match(release, /needs: publish$/m)
+		// Un ensayo no publica, y la release sólo se crea con etiqueta.
+		assert.match(release, /^ {4}if: github\.ref_type == 'tag'$/m)
 	})
 
 	test('sin etiqueta, el workflow ensaya la publicación sin poder publicar', () => {

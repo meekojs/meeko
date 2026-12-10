@@ -22,7 +22,7 @@
 	},
 	"devDependencies": {
 		"@iconify-json/lucide": "catalog:",
-		"@meekojs/eslint-plugin": "workspace:*",
+		"@meekojs/eslint-plugin": "catalog:",
 		"@types/node": "catalog:",
 		"eslint": "catalog:",
 		"jiti": "catalog:",

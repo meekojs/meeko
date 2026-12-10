@@ -46,17 +46,16 @@ jobs:
       # Tipos y lint, y los contratos de soporte de pruebas: todo lo que no sea prosa.
       checks: ${{ github.event_name != 'pull_request' || steps.filter.outputs.global == 'true' || steps.filter.outputs.code == 'true' }}
       # Pruebas pesadas de core-tests (navegador, empaquetado, conformidad Node).
-      core: ${{ github.event_name != 'pull_request' || steps.filter.outputs.global == 'true' || steps.filter.outputs.core == 'true' || steps.filter.outputs.vscode_live == 'true' }}
+      core: ${{ github.event_name != 'pull_request' || steps.filter.outputs.global == 'true' || steps.filter.outputs.core == 'true' }}
       # Cambios sólo de documentación: core-tests ejecuta únicamente las pruebas que leen esos archivos.
       prose: ${{ github.event_name != 'pull_request' || steps.filter.outputs.prose == 'true' }}
       verify: ${{ github.event_name != 'pull_request' || steps.filter.outputs.global == 'true' || steps.filter.outputs.verify == 'true' || steps.filter.outputs.verify_extra == 'true' }}
       ui_browser: ${{ github.event_name != 'pull_request' || steps.filter.outputs.global == 'true' || steps.filter.outputs.ui_browser == 'true' }}
       # Redis, Bun, Deno y workerd: runtimes y adaptadores del servidor.
       runtimes: ${{ github.event_name != 'pull_request' || steps.filter.outputs.global == 'true' || steps.filter.outputs.runtimes == 'true' }}
-      vscode: ${{ github.event_name != 'pull_request' || steps.filter.outputs.global == 'true' || steps.filter.outputs.vscode == 'true' }}
       performance: ${{ github.event_name != 'pull_request' || steps.filter.outputs.global == 'true' || steps.filter.outputs.performance == 'true' }}
-      # Ensayo de la publicación (tarballs, `npm publish --dry-run`, VSIX y ZIP).
-      publish: ${{ github.event_name != 'pull_request' || steps.filter.outputs.global == 'true' || steps.filter.outputs.publish == 'true' }}
+      # Ensayo de la publicación (tarballs y `npm publish --dry-run`): sólo la cadena de publicación, que es `global`.
+      publish: ${{ github.event_name != 'pull_request' || steps.filter.outputs.global == 'true' }}
     steps:
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
@@ -105,23 +104,17 @@ jobs:
             code:
               - '**'
               - *prose_ignored
-            # Pruebas pesadas: todo salvo la prosa, la extensión de VS Code (no la leen) y el despliegue.
+            # Pruebas pesadas: todo salvo la prosa y el despliegue.
             core:
               - '**'
               - *prose_ignored
               - *tooling_ignored
-              - '!packages/vscode/**'
               - '!deploy/**'
-            # El E2E del puente de editor importa el cliente en vivo de la extensión.
-            vscode_live:
-              - 'packages/vscode/src/live/**'
-            # Núcleo, scripts, DevTools, despliegue y diseño. Los hooks de `.claude` los lee alguna
-            # prueba. La extensión de VS Code ya tiene sus propios jobs.
+            # Núcleo, scripts, despliegue y diseño. Los hooks de `.claude` los lee alguna prueba.
             verify:
               - '**'
               - *prose_ignored
               - *tooling_ignored
-              - '!packages/vscode/**'
             verify_extra:
               - '.claude/hooks/**'
             # E2E de UI e icon: construyen los sitios de apps/ui y apps/i18n con sus paquetes y el núcleo.
@@ -131,7 +124,6 @@ jobs:
               - 'assets/**'
               - 'packages/docs/**'
               - 'packages/docs-content/**'
-              - 'packages/eslint-plugin/**'
               - 'packages/i18n/**'
               - 'packages/icon/**'
               - 'packages/meeko/package.json'
@@ -150,14 +142,6 @@ jobs:
               - 'packages/meeko/tests/auth-redis.integration.ts'
               - 'packages/meeko/tests/redis.integration.ts'
               - 'packages/meeko/tsconfig*.json'
-            # La extensión empaqueta el servidor de lenguaje (importa casi todo `packages/meeko/src`) y
-            # prepara su host instalando el tarball del núcleo.
-            vscode:
-              - 'packages/meeko/package.json'
-              - 'packages/meeko/scripts/**'
-              - 'packages/meeko/src/**'
-              - 'packages/meeko/tsconfig*.json'
-              - 'packages/vscode/**'
             performance:
               - 'packages/meeko/benchmarks/**'
               - 'packages/meeko/examples/**'
@@ -165,11 +149,6 @@ jobs:
               - 'packages/meeko/scripts/**'
               - 'packages/meeko/src/**'
               - 'packages/meeko/tsconfig*.json'
-            # Cadena de publicación que `publish.yml` ensayaba en las PR (ahora lo hace `package-gates`).
-            publish:
-              - 'packages/devtools/package-zip.ps1'
-              - 'packages/vscode/package-vsix.mjs'
-              - 'packages/vscode/package-vsix.ps1'
 
   core-tests:
     needs: changes
@@ -182,7 +161,7 @@ jobs:
       - uses: ./.github/actions/setup-workspace
         with:
           build: 'true'
-      - name: Test UI, i18n, icon, ESLint and Prettier
+      - name: Test UI, i18n and icon
         if: needs.changes.outputs.core == 'true'
         shell: pwsh
         run: |
@@ -300,15 +279,13 @@ jobs:
       - uses: ./.github/actions/setup-workspace
       - name: Fixture and process lifecycle contracts
         run: node --test scripts/test-support/test-support.test.ts
-      # Its cases with a missing or a broken pwsh fake it with a POSIX script: verify, on Windows, skips them.
+      # verify runs them on Windows too; this step covers Ubuntu.
       - name: Local CI contracts
         if: runner.os == 'Linux'
         run: node --test scripts/ci-local.test.mjs
-      - name: Release asset contracts
-        run: pwsh -NoProfile -File scripts/release-assets.test.ps1
 
   verify:
-    name: Verify package and DevTools (${{ matrix.shard }}/3)
+    name: Verify package (${{ matrix.shard }}/3)
     needs: changes
     if: needs.changes.outputs.verify == 'true'
     runs-on: windows-latest
@@ -325,7 +302,7 @@ jobs:
       - uses: ./.github/actions/setup-workspace
         with:
           build: 'true'
-      - name: Verify package and DevTools
+      - name: Verify package
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force .meeko/ci-logs | Out-Null
@@ -547,32 +524,8 @@ jobs:
           path: .meeko/ci-logs/conformance-workerd.log
           if-no-files-found: ignore
 
-  vscode-extension:
-    name: VS Code (${{ matrix.os }})
-    needs: changes
-    if: needs.changes.outputs.vscode == 'true'
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, ubuntu-24.04, macos-latest]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup-workspace
-        with:
-          npm-cache: 'true'
-      - run: pnpm run package:vsix
-        working-directory: packages/vscode
-      - run: pnpm run test:host:isolated
-        working-directory: packages/vscode
-        if: runner.os != 'Linux'
-      - run: xvfb-run -a pnpm run test:host:isolated
-        working-directory: packages/vscode
-        if: runner.os == 'Linux'
-
-  # Ensayo de publicación en una PR: lo que `publish.yml` hace sin etiqueta (versiones, formato, los seis
-  # tarballs, `npm publish --dry-run`, los seis VSIX y el ZIP de DevTools), sin repetir las pruebas que ya
+  # Ensayo de publicación en una PR: lo que `publish.yml` hace sin etiqueta (versiones, formato, los cuatro
+  # tarballs y `npm publish --dry-run`), sin repetir las pruebas que ya
   # corren los demás jobs de este workflow sobre el mismo commit. No publica nada: no tiene `id-token` ni
   # environment. `publish.yml` conserva el flujo completo para etiquetas y para el lanzamiento a mano; antes
   # de etiquetar, `gh workflow run publish.yml --ref <rama>` lo ejecuta entero sobre la rama.
@@ -584,12 +537,12 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-      - name: Comprobar versión en los seis paquetes
+      - name: Comprobar versión en los cuatro paquetes
         shell: pwsh
-        # Sin etiqueta, la versión es la de @meekojs/meeko y los seis deben coincidir con ella.
+        # Sin etiqueta, la versión es la de @meekojs/meeko y los cuatro deben coincidir con ella.
         run: |
           $expected = (Get-Content -Raw 'packages/meeko/package.json' | ConvertFrom-Json).version
-          foreach ($name in @('meeko', 'i18n', 'icon', 'ui', 'eslint-plugin', 'prettier-plugin')) {
+          foreach ($name in @('meeko', 'i18n', 'icon', 'ui')) {
             $manifest = Get-Content -Raw "packages/$name/package.json" | ConvertFrom-Json
             if ($expected -ne $manifest.version -or $manifest.private) {
               throw "La versión $expected no coincide con $($manifest.name) ($($manifest.version))."
@@ -599,9 +552,8 @@ jobs:
       - uses: ./.github/actions/setup-workspace
         with:
           build: 'true'
-          npm-cache: 'true'
       - run: pnpm format:check
-      - name: Empaquetar y comprobar los seis tarballs
+      - name: Empaquetar y comprobar los cuatro tarballs
         shell: pwsh
         run: ./scripts/publish-packages.ps1 -PackOnly -ExpectedVersion $env:RELEASE_VERSION -ArtifactDirectory (Join-Path $env:RUNNER_TEMP 'npm-tarballs')
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -617,15 +569,3 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Pop-Location
           ./scripts/publish-packages.ps1 -Trusted -ExpectedVersion $env:RELEASE_VERSION -ArtifactDirectory (Join-Path $env:RUNNER_TEMP 'npm-tarballs')
-      - name: Empaquetar los seis VSIX y el ZIP de Chrome
-        shell: pwsh
-        run: |
-          $vscodeVersion = node -p "JSON.parse(require('node:fs').readFileSync('packages/vscode/package.json', 'utf8')).version"
-          $devtoolsVersion = node -p "JSON.parse(require('node:fs').readFileSync('packages/devtools/manifest.json', 'utf8')).version"
-          $assets = Join-Path $env:RUNNER_TEMP 'release-assets'
-          New-Item -ItemType Directory -Force $assets | Out-Null
-          ./scripts/package-vsix-matrix.ps1 -ExpectedVersion $vscodeVersion -OutputDirectory $assets
-          pwsh -NoProfile -File packages/devtools/package-zip.ps1 -OutputPath (Join-Path $assets "meeko-devtools-$devtoolsVersion.zip")
-          if ($LASTEXITCODE -ne 0) { throw 'Falló el ZIP de Chrome DevTools.' }
-          ./scripts/release-assets.ps1 -Directory $assets -VscodeVersion $vscodeVersion -DevtoolsVersion $devtoolsVersion -WriteChecksums | Out-Null
-          Get-ChildItem -LiteralPath $assets -File | Format-Table Name, Length

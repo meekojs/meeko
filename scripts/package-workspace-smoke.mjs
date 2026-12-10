@@ -1,5 +1,5 @@
-// Empaqueta los seis paquetes públicos del workspace, los instala desde sus tarballs en un consumidor externo
-// y comprueba entradas públicas, tipos, ESLint, Prettier, `meeko check`, `meeko build`, CSS e iconos. Funciona
+// Empaqueta los cuatro paquetes públicos del workspace, los instala desde sus tarballs en un consumidor externo
+// y comprueba entradas públicas, tipos, Prettier (el plugin del núcleo), `meeko check`, `meeko build`, CSS e iconos. Funciona
 // en Windows, macOS y Linux.
 //
 // Uso: node scripts/package-workspace-smoke.mjs [--offline] [--keep]
@@ -17,7 +17,7 @@ import { childEnv, defaultTimeout, legacyArguments, run, runMain, withTemporaryD
 const workspace = fileURLToPath(new URL('../', import.meta.url))
 /** Pasos que sólo ejecutan Node o TypeScript sobre archivos ya instalados. */
 const quick = 5 * 60_000
-const packages = ['meeko', 'ui', 'i18n', 'icon', 'prettier-plugin', 'eslint-plugin']
+const packages = ['meeko', 'ui', 'i18n', 'icon']
 
 const exportsSmoke = String.raw`import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -26,18 +26,16 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { signal } from '@meekojs/meeko';
 import { compile } from '@meekojs/meeko/compiler';
-import { defineEslint } from '@meekojs/eslint-plugin';
 import prettier from 'prettier';
-import { Linter } from 'eslint';
 const require = createRequire(import.meta.url);
-for (const name of ['meeko', 'ui', 'i18n', 'icon', 'prettier-plugin', 'eslint-plugin']) {
+for (const name of ['meeko', 'ui', 'i18n', 'icon']) {
   const entry = require.resolve('@meekojs/' + name);
   const metadata = JSON.parse(await readFile(new URL('../package.json', pathToFileURL(entry)), 'utf8'));
   for (const key of Object.keys(metadata.exports)) {
     if (key.includes('*')) continue;
     const specifier = '@meekojs/' + name + (key === '.' ? '' : key.slice(1));
     // Node cannot import a stylesheet (@meekojs/ui/hues included): it must resolve to a file of the tarball, for the bundler.
-    // Nor a JSON file without an import attribute (@meekojs/ui/package.json, which the Prettier plugin reads).
+    // Nor a JSON file without an import attribute (@meekojs/ui/package.json, which the Prettier plugin of the core reads).
     if (key.endsWith('.css') || key.endsWith('.json') || String(metadata.exports[key]).endsWith('.css')) assert.ok(existsSync(require.resolve(specifier)), specifier);
     else await import(specifier);
   }
@@ -46,10 +44,9 @@ const { default: icon } = await import('@meekojs/icon/module');
 assert.equal(icon.meta.name, '@meekojs/icon');
 assert.equal(signal(3).value, 3);
 assert.equal(typeof compile, 'function');
-assert.deepEqual(new Linter().verify('<script lang="ts">const name = "Meeko";</script><template><button type="button">{name}</button></template>', defineEslint({ perfectionist: true, unusedImports: true }), { filename: 'App.meeko' }), []);
-const formatted = await prettier.format('<template><button type="button">Save</button></template>', { parser: 'meeko', plugins: ['@meekojs/prettier-plugin'] });
+const formatted = await prettier.format('<template><button type="button">Save</button></template>', { parser: 'meeko', plugins: ['@meekojs/meeko/prettier'] });
 assert.match(formatted, /Save/);
-console.log('All public package entry points, ESLint and Prettier work from installed tarballs.');
+console.log('All public package entry points and Prettier work from installed tarballs.');
 `
 
 // Meeko references a module's components by their real path, where pnpm puts the module's own dependencies
@@ -70,11 +67,10 @@ const mainTs = String.raw`import { signal } from '@meekojs/meeko';
 import { defineMeekoModule } from '@meekojs/meeko/framework';
 import ui from '@meekojs/ui';
 import i18n from '@meekojs/i18n/module';
-import { defineEslint } from '@meekojs/eslint-plugin';
-import type { MeekoPrettierOptions } from '@meekojs/prettier-plugin';
+import type { MeekoPrettierOptions } from '@meekojs/meeko/prettier';
 import { useModal } from '@meekojs/ui/runtime';
 const formatting: MeekoPrettierOptions = { meekoIndentSections: true };
-export const smoke = { state: signal(1), ui, i18n, useModal, formatting, lint: defineEslint({ perfectionist: true, unusedImports: true }), module: defineMeekoModule({ meta: { name: 'smoke' }, setup() {} }) };
+export const smoke = { state: signal(1), ui, i18n, useModal, formatting, module: defineMeekoModule({ meta: { name: 'smoke' }, setup() {} }) };
 `
 
 const meekoConfig = 'export default { modules: ["@meekojs/ui", "@meekojs/i18n", "@meekojs/ui/editor", "@meekojs/icon"], viewTransitions: true, icon: { collections: ["lucide"] }, i18n: { defaultLocale: "en", catalogs: { en: "app/locales/en.json" } }, ui: { tokens: { primary: "var(--consumer-primary)" }, defaults: { link: { radius: "full" } } } };'
@@ -127,10 +123,6 @@ assert.ok(contents.some((content) => content.includes('M15 21v-8')), 'UIIcon inl
 console.log('Installed icon module inlines the icon in the build.');
 `
 
-const eslintConfig = String.raw`import { defineEslint } from '@meekojs/eslint-plugin';
-export default defineEslint({ perfectionist: true, unusedImports: true });
-`
-
 /** Escribe `content` en `path`, creando las carpetas que falten. */
 function write(path, content) {
 	mkdirSync(join(path, '..'), { recursive: true })
@@ -153,7 +145,6 @@ function check(consumerRoot, { offline, keep }) {
 	mkdirSync(consumer, { recursive: true })
 
 	const dependencies = {
-		eslint: '10.13.0',
 		prettier: '3.9.10',
 		vite: '8.3.5',
 		typescript: '7.0.2',
@@ -185,8 +176,7 @@ function check(consumerRoot, { offline, keep }) {
 	write(join(consumer, 'icon-smoke.mjs'), iconSmoke)
 	// User code stays strict: `meeko check` reads this configuration.
 	write(join(consumer, 'tsconfig.json'), '{"compilerOptions":{"strict":true,"exactOptionalPropertyTypes":true,"target":"ES2022","module":"NodeNext","moduleResolution":"NodeNext","skipLibCheck":true}}')
-	write(join(consumer, 'eslint.config.mjs'), eslintConfig)
-	write(join(consumer, '.prettierrc.json'), '{"plugins":["@meekojs/prettier-plugin"],"useTabs":true}')
+	write(join(consumer, '.prettierrc.json'), '{"plugins":["@meekojs/meeko/prettier"],"useTabs":true}')
 
 	const pnpm = (args, failure, timeout = quick) => run('pnpm', args, { cwd: consumer, env, failure, timeout })
 	const node = (script, failure) => run(process.execPath, [script], { cwd: consumer, env, failure, timeout: quick })
@@ -196,13 +186,11 @@ function check(consumerRoot, { offline, keep }) {
 	node('component-declarations.mjs', 'Installed component declaration inventory failed')
 	// These are the actual adjacent declarations from the tarball, not regenerated app stubs.
 	pnpm(['exec', 'tsc', '--ignoreConfig', '--noEmit', '--strict', '--exactOptionalPropertyTypes', '--allowImportingTsExtensions', '--allowArbitraryExtensions', '--target', 'ES2022', '--module', 'NodeNext', '--moduleResolution', 'NodeNext', 'component-declarations.ts'], 'Installed UI component declarations do not resolve in strict NodeNext')
-	// TypeScript-ESLint's declarations reference the TS 6 compiler API; TS 7 consumers
-	// use skipLibCheck, as in Meeko's generated app configuration. User code stays strict.
+	// TS 7 consumers use skipLibCheck, as in Meeko's generated app configuration. User code stays strict.
 	pnpm(['exec', 'tsc', '--ignoreConfig', '--noEmit', '--strict', '--exactOptionalPropertyTypes', '--skipLibCheck', '--target', 'ES2022', '--module', 'NodeNext', '--moduleResolution', 'NodeNext', 'main.ts'], 'NodeNext consumer type check failed')
 	pnpm(['exec', 'meeko', 'check', '.'], 'Installed UI check failed')
-	pnpm(['exec', 'eslint', 'app/pages/index.meeko'], 'Installed ESLint plugin failed from its CLI')
-	pnpm(['exec', 'prettier', '--write', 'app/pages/index.meeko'], 'Installed Prettier plugin failed from its CLI')
-	pnpm(['exec', 'meeko', 'check', '.'], 'A page formatted by the installed Prettier plugin no longer checks')
+	pnpm(['exec', 'prettier', '--write', 'app/pages/index.meeko'], 'The Prettier plugin of the installed core failed from its CLI')
+	pnpm(['exec', 'meeko', 'check', '.'], 'A page formatted by the Prettier plugin of the installed core no longer checks')
 	pnpm(['exec', 'meeko', 'build', '.'], 'Installed UI build failed', defaultTimeout)
 	node('styles-smoke.mjs', 'Installed UI stylesheet smoke failed')
 	node('icon-smoke.mjs', 'Installed icon smoke failed')

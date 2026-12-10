@@ -1,20 +1,27 @@
-import corePlugin from '@meekojs/meeko/prettier'
 import assert from 'node:assert/strict'
-import { readdir, readFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
-import { format } from 'prettier'
+import * as prettier from 'prettier'
 
-import plugin from '../dist/index.js'
-import { templateTree } from './template-tree.mjs'
+import type { MeekoPrettierOptions } from '../src/prettier.ts'
 
-// El modo predeterminado conserva los límites del texto. `ignore` delega los espacios al printer
-// HTML de Prettier y se comprueba por separado: puede añadirlos o quitarlos entre elementos inline.
-const repository = fileURLToPath(new URL('../../../', import.meta.url))
-const base = { filepath: 'Component.meeko', printWidth: 800, singleAttributePerLine: true }
-const preserve = { ...base, htmlWhitespaceSensitivity: 'css' }
-const sensitivities = ['css', 'strict']
+import { formatWithPrettier } from '../src/formatters/prettier/editor.ts'
+import plugin from '../src/prettier.ts'
+import { templateTree } from './helpers/template-tree.ts'
+
+type FormatOptions = prettier.Options & MeekoPrettierOptions
+type Sensitivity = 'css' | 'ignore' | 'strict'
+
+// The default mode keeps the text boundaries. `ignore` leaves the whitespace to the HTML printer of
+// Prettier and is checked apart: it may add or remove it between inline elements.
+const repository = resolve('../..')
+const base = { filepath: 'Component.meeko', printWidth: 800, singleAttributePerLine: true, plugins: [plugin] } satisfies FormatOptions
+const preserve = { ...base, htmlWhitespaceSensitivity: 'css' } satisfies FormatOptions
+const sensitivities: Sensitivity[] = ['css', 'strict']
+
+const format = (source: string, options: FormatOptions): Promise<string> => prettier.format(source, options)
 
 const script = '<script lang="ts">\nconst items = ["a"];\nconst label = "x";\nconst on = true;\n</script>\n\n'
 
@@ -33,7 +40,7 @@ const snippetNeighbors = {
 	'a snippet with an element with children at its edge': '<Card>{label}<snippet name="a"> <b><i>x</i></b> </snippet>{label}</Card>',
 }
 
-const cases = {
+const cases: Record<string, string> = {
 	'a list row with its directives': '<ul><li each:of="items" each:as="item">{item}</li></ul>',
 	'an interpolation with two attributes': '<button type="button" class="b">{label}</button>',
 	'two buttons, which are inline-block': '<div><button type="button" class="a">a</button><button type="button" class="b">b</button></div>',
@@ -78,14 +85,13 @@ const cases = {
 for (const [name, template] of Object.entries(cases)) {
 	test(`formatting keeps the text nodes of ${name}`, async () => {
 		const source = `${script}<template>${template}</template>\n`
-		for (const htmlWhitespaceSensitivity of ['ignore', ...sensitivities]) {
+		for (const htmlWhitespaceSensitivity of ['ignore', ...sensitivities] as const) {
 			const sensitivity = { ...base, htmlWhitespaceSensitivity }
 			for (const [label, options] of [
-				['plugin', { ...sensitivity, plugins: [plugin] }],
-				['core', { ...sensitivity, plugins: [corePlugin] }],
-				['indented sections', { ...sensitivity, plugins: [plugin], meekoIndentSections: true }],
-				['narrow', { ...sensitivity, plugins: [plugin], printWidth: 20 }],
-			]) {
+				['default', sensitivity],
+				['indented sections', { ...sensitivity, meekoIndentSections: true }],
+				['narrow', { ...sensitivity, printWidth: 20 }],
+			] as const) {
 				const formatted = await format(source, options)
 				if (htmlWhitespaceSensitivity !== 'ignore') assert.deepEqual(templateTree(formatted), templateTree(source), `${htmlWhitespaceSensitivity}, ${label}:\n${formatted}`)
 				assert.equal(await format(formatted, options), formatted, `${htmlWhitespaceSensitivity}, ${label}: stable`)
@@ -98,14 +104,13 @@ test('a snippet next to text and interpolations is stable and keeps its spaces a
 	for (const template of Object.values(snippetNeighbors)) {
 		const source = `${script}<template>${template}</template>\n`
 		const expected = templateTree(source)
-		for (const htmlWhitespaceSensitivity of ['ignore', ...sensitivities]) {
+		for (const htmlWhitespaceSensitivity of ['ignore', ...sensitivities] as const) {
 			for (let printWidth = 1; printWidth <= 90; printWidth += printWidth < 40 ? 1 : 10) {
 				const options = { ...base, htmlWhitespaceSensitivity, printWidth }
-				const formatted = await format(source, { ...options, plugins: [plugin] })
+				const formatted = await format(source, options)
 				const label = `${template}, ${htmlWhitespaceSensitivity}, ${printWidth}`
 				if (htmlWhitespaceSensitivity !== 'ignore') assert.deepEqual(templateTree(formatted), expected, label)
-				assert.equal(await format(formatted, { ...options, plugins: [plugin] }), formatted, `${label}: stable`)
-				assert.equal(await format(source, { ...options, plugins: [corePlugin] }), formatted, `${label}: the core`)
+				assert.equal(await format(formatted, options), formatted, `${label}: stable`)
 			}
 		}
 	}
@@ -113,14 +118,14 @@ test('a snippet next to text and interpolations is stable and keeps its spaces a
 
 test('a snippet with a space at its edge breaks inside its tags, and fits on one line when it can', async () => {
 	const source = `${script}<template><Card>{label}<snippet name="a"> <b>x</b> </snippet>{label}</Card></template>\n`
-	assert.match(await format(source, { ...preserve, plugins: [plugin] }), /\{label\}<snippet name="a"> <b>x<\/b> <\/snippet>\{label\}/)
-	const narrow = await format(source, { ...preserve, plugins: [plugin], printWidth: 15 })
+	assert.match(await format(source, preserve), /\{label\}<snippet name="a"> <b>x<\/b> <\/snippet>\{label\}/)
+	const narrow = await format(source, { ...preserve, printWidth: 15 })
 	assert.match(narrow, /> <b/)
 	assert.match(narrow, /> <\/snippet/)
 })
 
 test('whitespace stays the printed form of the source: content on its own lines stays there', async () => {
-	const options = { ...preserve, plugins: [plugin], useTabs: true }
+	const options = { ...preserve, useTabs: true }
 	assert.match(await format(`${script}<template>\n<p>\ntext\n</p>\n</template>\n`, options), /<template>\n<p>\n\ttext\n<\/p>\n<\/template>/)
 	assert.match(await format(`${script}<template><p>text</p></template>\n`, options), /<template><p>text<\/p><\/template>/)
 	assert.match(await format(`${script}<template>\n<button type="button" class="a">{label}</button>\n</template>\n`, options), /class="a"\n\t?>\{label\}<\/button\n>/)
@@ -128,20 +133,35 @@ test('whitespace stays the printed form of the source: content on its own lines 
 
 test('a component with only snippets and the edge of a snippet stay free: the compiler drops that whitespace', async () => {
 	const source = `${script}<template><Card><snippet name="a"><b>x</b><i>y</i></snippet><snippet name="b">z</snippet></Card></template>\n`
-	const formatted = await format(source, { ...preserve, plugins: [plugin] })
+	const formatted = await format(source, preserve)
 	assert.match(formatted, /<Card>\n\s*<snippet name="a">/)
 	assert.deepEqual(templateTree(formatted), templateTree(source))
 })
 
 test('without an option, formatting keeps the text nodes too, as in an editor without a project configuration', async () => {
 	const source = `${script}<template><ul><li each:of="items" each:as="item">{item}</li></ul></template>\n`
-	const formatted = await format(source, { filepath: 'Component.meeko', plugins: [corePlugin] })
+	const formatted = await format(source, { filepath: 'Component.meeko', plugins: [plugin] })
 	assert.match(formatted, /^<template><ul/m)
 	assert.deepEqual(templateTree(formatted), templateTree(source))
 })
 
-/** The `.meeko` files of a folder, at any depth. */
-async function components(directory) {
+test('saving in the editor without a project configuration keeps the text nodes', async () => {
+	const root = await mkdtemp(join(tmpdir(), 'meeko-editor-whitespace-'))
+	try {
+		const filename = join(root, 'Component.meeko')
+		const text = '<template><ul><li each:of="a" each:as="b" class="c">{b}</li></ul><button>x</button><button>y</button></template>\n'
+		for (const trusted of [true, false]) {
+			const saved = await formatWithPrettier({ text, filename, tabSize: 2, insertSpaces: true, trusted })
+			assert.ok(saved, `trusted: ${trusted}`)
+			assert.deepEqual(templateTree(saved.text, filename), templateTree(text, filename), `trusted: ${trusted}`)
+		}
+	} finally {
+		await rm(root, { recursive: true, force: true })
+	}
+})
+
+/** The `.meeko` files of a folder of the repository, at any depth. */
+async function components(directory: string): Promise<string[]> {
 	const entries = await readdir(join(repository, directory), { recursive: true, withFileTypes: true })
 	return entries.filter((entry) => entry.isFile() && entry.name.endsWith('.meeko')).map((entry) => join(entry.parentPath, entry.name))
 }
@@ -152,8 +172,8 @@ for (const directory of ['packages/ui/src', 'packages/i18n/src', 'packages/meeko
 		assert.ok(files.length, directory)
 		for (const file of files) {
 			const source = await readFile(file, 'utf8')
-			for (const htmlWhitespaceSensitivity of ['ignore', ...sensitivities]) {
-				const options = { ...base, htmlWhitespaceSensitivity, filepath: file, plugins: [plugin], useTabs: true, meekoIndentSections: true, singleQuote: true, semi: false }
+			for (const htmlWhitespaceSensitivity of ['ignore', ...sensitivities] as const) {
+				const options: FormatOptions = { ...base, htmlWhitespaceSensitivity, filepath: file, useTabs: true, meekoIndentSections: true, singleQuote: true, semi: false }
 				const formatted = await format(source, options)
 				if (htmlWhitespaceSensitivity !== 'ignore') assert.deepEqual(templateTree(formatted, file), templateTree(source, file), `${file}, ${htmlWhitespaceSensitivity}`)
 				assert.equal(await format(formatted, options), formatted, `${file}, ${htmlWhitespaceSensitivity}: stable`)
