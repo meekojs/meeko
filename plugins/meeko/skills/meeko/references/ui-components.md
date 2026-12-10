@@ -67,8 +67,8 @@ Notation: `prop*` is a required prop, `model` and `model:x` are two-way models, 
 - `UIMarkdownEditor`: Markdown editor, module `@meekojs/ui/editor`. Props: `label*`, `id`, `readonly`, `disabled`, `describedBy`, `placeholder`. Models: `model`, `model:mode`. S: `tools`.
 - `UINumberInput` (1.16): Native number input with decrease/increase buttons; `model` is `number | null`. Props: `size`, `min`, `max`, `step`, `inputmode`, `variant`, `color`, `radius`, `invalid`, `describedBy`, `field`, `decreaseLabel`, `increaseLabel`. Models: `model`.
 - `UIQuestionnaire` (1.15): Multi-step form, native without JS. Props: `items*`, `label`, `summary`, `headingLevel`. Models: `model:answers`, `model:step`. E: `submit(answers)`.
-- `UIRadioGroup`: Radio group. Props: `name`, `legend*`, `options*`, `required`, `invalid`, `field`, `layout`. Models: `model`.
-- `UISegmentedControl`: Segmented single choice. Props: `name`, `options*`, `required`, `invalid`, `describedBy`, `field`, `size`, `hideLegend`, `legend`, `ariaLabel`. Models: `model`.
+- `UIRadioGroup`: Radio group. Props: `name`, `legend*`, `options*`, `required`, `invalid`, `field`, `layout`, `radius`. Models: `model`.
+- `UISegmentedControl`: Segmented single choice. Props: `name`, `options*`, `required`, `invalid`, `describedBy`, `field`, `size`, `radius`, `hideLegend`, `legend`, `ariaLabel`. Models: `model`.
 - `UISelect`: Custom listbox that fills its container; options are not in the DOM until first opened. Props: `field`, `multiple`, `searchable`, `filter`, `max`, `loading`, `options*`, `by`, `labelBy`, `disabledBy`, `groupBy`, `placeholder`, `name`, `required`, `disabled`, `clearable`, `clearLabel`, `id`, `label`, `describedBy`, `invalid`, `variant`, `color`, `size`, `radius`, `listClass`, `surface`, `placement`, `offset`. Models: `model`. S: `option(option, state)`, `value(option)`, `group(name)`. E: `change(value)`.
 - `UISlider`: Range slider; `model` is a number. Props: `label*`, `invalid`, `describedBy`, `field`. Models: `model`.
 - `UISwitch`: On/off switch with label and description; `model` is a boolean. Props: `label*`, `description`, `hideLabel`, `invalid`, `describedBy`, `field`. Models: `model`.
@@ -81,7 +81,7 @@ Notation: `prop*` is a required prop, `model` and `model:x` are two-way models, 
 - `UILocaleSwitcher`: Language switcher. Props: `items*`, `label`.
 - `UIMenubar` (1.15): App menu bar. Props: `menus*`, `label`. Models: `model:checked`, `model:radio`. E: `select(item)`.
 - `UINavigationMenu` (1.15): Site nav with dropdown panels. Props: `items*`, `label`, `current`, `openOnHover`, `delay`, `closeDelay`. S: `panel(item)`.
-- `UINavigationTabs`: Tabs that are links. Props: `items*`, `layout`, `current`, `label`. E: `select(event, item)`.
+- `UINavigationTabs`: Tabs that are links. Props: `items*`, `layout`, `radius`, `current`, `label`. E: `select(event, item)`.
 - `UINavigationTree`: Grouped side navigation. Props: `groups*`, `current`, `label`, `collapsible`, `featuredLabel`, `emptyText`. S: `item(item, current)`, `icon(entry)`, `empty`.
 - `UIPageNavigation`: Previous / next links. Props: `previous`, `next`, `label`, `previousLabel`, `nextLabel`.
 - `UIPagination`: Pages or load-more. Props: `shown`, `total`, `countText`, `hasMore`, `busy`, `moreLink`, `loadMoreLabel`, `loadingLabel`, `pageCount`, `pageSize`, `siblings`, `edges`, `pageLink`, `disabled`, `label`. Models: `model:page`. S: `default`. E: `loadMore`, `change(page)`.

@@ -34,7 +34,7 @@
 		if (item) emit('select', event, item)
 	}
 
-	const classes = (): ReturnType<typeof navigationTabsTheme> => navigationTabsTheme({ layout: props.layout })
+	const classes = (): ReturnType<typeof navigationTabsTheme> => navigationTabsTheme({ layout: props.layout, radius: props.radius ?? theme.defaults?.radius })
 </script>
 
 <template>

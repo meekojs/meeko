@@ -318,13 +318,6 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Por qué:** las pruebas de recetas comprueban los nombres de clase y pasan; el fallo sólo se ve en el navegador. Compartir el aspecto de un estado entre componentes con selectores distintos (`has-checked`, `[&[aria-current]]`) invita a escribirlo así.
 - **Prioridad:** media.
 
-### `UISegmentedControl` no tiene `radius`
-
-- **Fecha:** 2026-12-07.
-- **Qué:** el radio de la pista sólo se cambia con una clase en `ui.options`; los segmentos lo heredan. Una variante `radius` (`none`…`full`, como `UIButton` y `UIToggleGroup`) y su valor en `ui.defaults.segmentedControl` lo harían sin clases, también en `UIRadioGroup layout="segmented"` y `UINavigationTabs layout="segmented"`.
-- **Por qué:** el resto de controles ya eligen su radio con una prop; una aplicación con botones `radius="full"` tiene que acordarse de la clase en cada control segmentado.
-- **Prioridad:** baja.
-
 ### `definePage({ load })` tipa `context` como `unknown`
 
 - **Qué:** dentro de `load`, `context` no tiene tipo, así que para leer `services` hay que usar `getRequestContext()` de `@meekojs/meeko/server`.
@@ -585,12 +578,6 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 - **Qué:** `UIChart` formatea `valueFormat` con el idioma de la app (`es`), así que `{ style: 'currency', currency: 'BOB' }` sale como `250 BOB` en lugar de `Bs 250` (lo que da `es-BO`). Además, los ticks del eje de valores no se descartan cuando no caben: en un gráfico de barras horizontal de unos 330 px, `200 BOB` y `250 BOB` se montan. Falta una opción `locale` (o `valueLocale`) y que el eje oculte los ticks que chocan.
 - **Por qué:** obliga a quitar la moneda del eje y explicarla en el texto. Pasa con cualquier moneda cuyo símbolo depende de la región y en cualquier gráfico estrecho, como los de un panel en el móvil.
 - **Prioridad:** media.
-
-### La radio de `UISegmentedControl` queda fuera de la ventana y las pruebas no pueden marcarla
-
-- **Qué:** en las pruebas de extremo a extremo, `getByRole('radio', { name }).check()` de Playwright falla con «Element is outside of the viewport», porque la radio oculta está fuera de la pantalla. Hay que pulsar la `<label>` que la contiene. Si la radio ocupara la propia opción con `opacity: 0` y `position: absolute; inset: 0`, seguiría accesible y se podría marcar directamente.
-- **Por qué:** es la forma natural de probar el control por su rol, y la que recomienda Playwright. Hoy cada proyecto necesita un auxiliar propio.
-- **Prioridad:** baja.
 
 ## 2026-12-08 — Piezas de servidor que una app comparte con otra
 

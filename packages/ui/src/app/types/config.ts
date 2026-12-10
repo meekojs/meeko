@@ -441,7 +441,7 @@ export interface UIDefaults {
 	 * @since 1.15.0
 	 */
 	readonly navigationMenu?: UIComponentDefaults<typeof navigationMenuTheme>
-	readonly navigationTabs?: UIComponentDefaults<typeof navigationTabsTheme>
+	readonly navigationTabs?: UIComponentDefaults<typeof navigationTabsTheme, Pick<VariantProps<typeof navigationTabsTheme>, 'radius'>>
 	readonly navigationTree?: UIComponentDefaults<typeof navigationTreeTheme>
 	/**
 	 * `UINumberInput`: `class` llega al `<input>`, `ui` a sus slots (`base`, `input`, `stepper` y `button`) y `size`
@@ -471,7 +471,7 @@ export interface UIDefaults {
 	 */
 	readonly progress?: UIComponentDefaults<typeof progressTheme, Pick<VariantProps<typeof progressTheme>, 'color' | 'size' | 'variant'>>
 	readonly questionnaire?: UIComponentDefaults<typeof questionnaireTheme>
-	readonly radioGroup?: UIComponentDefaults<typeof radioGroupTheme>
+	readonly radioGroup?: UIComponentDefaults<typeof radioGroupTheme, Pick<VariantProps<typeof radioGroupTheme>, 'radius'>>
 	/**
 	 * `UIResizable`: `class` llega al grupo, y `orientation` es su valor de base.
 	 *
@@ -501,7 +501,7 @@ export interface UIDefaults {
 	 *
 	 * @since 1.10.0
 	 */
-	readonly segmentedControl?: UIComponentDefaults<typeof segmentedControlTheme, Pick<VariantProps<typeof segmentedControlTheme>, 'size'>>
+	readonly segmentedControl?: UIComponentDefaults<typeof segmentedControlTheme, Pick<VariantProps<typeof segmentedControlTheme>, 'radius' | 'size'>>
 	readonly select?: UIComponentDefaults<typeof selectTheme, Pick<VariantProps<typeof inputTheme>, UIActionChoices>>
 	readonly separator?: UIComponentDefaults<typeof separatorTheme>
 	readonly sidebar?: UIComponentDefaults<typeof sidebarTheme>
