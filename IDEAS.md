@@ -65,6 +65,54 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 - **Por qué:** hoy la app calcula el color fuera y lo pasa por clase, y la lógica se repite en cada panel con límites.
 - **Prioridad:** baja.
 
+### `meeko/ui-color-tokens` no detecta los pasos alfa de la paleta
+
+- **Qué:** `paletteStep` sólo reconoce `<color>-1…12` (`packages/eslint-plugin/src/rules/ui-color-tokens.ts`), así que `bg-indigo-a3` o `bg-teal-a3` no se avisan ni se corrigen y quedan sin estilo al retirar las escalas. Ampliar el patrón a `a1…a12` con su correspondencia.
+- **Por qué:** al migrar una app, los pasos alfa son parte de las clases de color; la regla pasa en verde y el fallo sólo se ve en el navegador.
+- **Prioridad:** media.
+
+### No hay utilidad de fondo con alfa por tono
+
+- **Qué:** no existe una clase como `bg-tone-a3` que dé un tono con transparencia (el equivalente a `aN` de Radix). Las migraciones acaban con `bg-tone-3` opaco y cambian el aspecto de las capas translúcidas sobre superficies que no son blancas.
+- **Por qué:** el alfa se usa para superponer un fondo de estado sobre otra superficie, y el opaco rompe ese caso en modo oscuro.
+- **Prioridad:** baja.
+
+### No hay utilidades para los colores de las series de gráficos
+
+- **Qué:** las series de `UIChart` usan `--ui-chart-1…8` a través de `--ui-chart-series`, pero no hay clases como `bg-ui-chart-1`, `fill-ui-chart-1` o `stroke-ui-chart-1`. Una leyenda o un indicador propio hay que escribirlo con `var(--ui-chart-n)` en línea.
+- **Por qué:** es el único grupo de colores del sistema que no se usa como clase de Tailwind, y obliga a romper la regla de usar tokens en las plantillas.
+- **Prioridad:** baja.
+
+### `ui.tokens` no fija el neutro de página por tema
+
+- **Qué:** `ui.tokens.surface` y `ui.tokens.text` escriben un único valor para los dos temas (`--ui-color-surface` y `--ui-color-text`), así que no se puede dar el fondo y el texto de página (`--ui-color-surface-1` y `-12`) distintos en claro y en oscuro. Una app que quiere conservar su gris (por ejemplo, slate) necesita CSS propio que sobrescriba los tokens en ambos temas. Proponer `ui.tokens.page: { light, dark }` o una forma similar.
+- **Por qué:** el neutro de página es lo que más se ve en una app; sin esa opción, cada app escribe la misma sobrescritura doble y puede olvidar un tema.
+- **Prioridad:** media.
+
+### El preflight de Tailwind deja `border-color` en `currentColor`
+
+- **Qué:** el reinicio de Tailwind pone el color de los bordes en `currentColor` en todos los elementos. La capa base de UI podría fijar `border-color: var(--ui-border)` por defecto, para que la app no tenga que redefinirlo.
+- **Por qué:** sin ello, un borde sin clase de color toma el color del texto, y cada app añade la misma regla a mano.
+- **Prioridad:** baja.
+
+### Receta de «isla oscura» para una parte de la página
+
+- **Qué:** un bloque con `data-theme="dark"` y `bg-ui-surface text-ui-foreground` se repite en cada parte que necesita el tema oscuro dentro de una página clara. Una utilidad, un componente o una variante de `theme.ts` lo resolvería en una sola línea.
+- **Por qué:** es un patrón habitual (bandas, pies, bloques destacados) y hoy cada app copia las dos clases y el atributo.
+- **Prioridad:** baja.
+
+### Guía de migración de los pasos de paleta a utilidades `ui-*`
+
+- **Qué:** una guía con tabla de equivalencias para migrar desde las escalas de Radix: `slate-12` → `ui-foreground`, `slate-11` → `ui-muted`, `slate-6` → `ui-border`, `slate-1` → `ui-surface`, `slate-2` → `ui-panel`, `slate-3` (hover) → `ui-hover`, `teal-11` → `ui-accent-text` y `red-11` → `text-tone-11` con el tono `danger`. Enlazarla desde la documentación de `ui.tokens` y desde la regla `meeko/ui-color-tokens`.
+- **Por qué:** cada app reconstruye la tabla a mano y comete errores de paso (un texto con el tono de otro); la regla avisa de los nombres antiguos, pero no dice a qué token ir.
+- **Prioridad:** media.
+
+### `meeko dev` arranca aunque otro `dev` sirva el mismo proyecto
+
+- **Qué:** si ya hay un `meeko dev` sirviendo el proyecto, el segundo avisa pero arranca igual, y ambos reescriben `.meeko/`. Debería negarse por defecto, o usar un directorio por proceso, y permitirlo sólo con un flag explícito.
+- **Por qué:** dos procesos escribiendo `.meeko/` a la vez dan errores de tipos o de estilos que no se reproducen con un solo proceso.
+- **Prioridad:** media.
+
 ## 2026-12-10 — Pruebas de una app en una carpeta `tests/` en la raíz
 
 ### `meeko check` no revisa los tipos de `tests/`
