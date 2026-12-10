@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- **`meeko check` avisa con `MEEK143` de las páginas con `definePage({ headers })` cuando el adaptador es `static`.** Hasta ahora sólo fallaba `meeko build`, después de construir, porque un host estático sirve las mismas cabeceras en todas las rutas y las de la página se perderían. El diagnóstico sale en el archivo de las opciones (el `.route.ts` o la página con `<script server>`), que se leen sin ejecutarlas: una cabecera que llega por un spread o una clave calculada sólo la ve el build. Desde `1.18.0`.
+
 - **`withId` y `defineInvalidation` se importan solos.** Como `defineRpc` o `definePage`, se pueden usar sin `import` en `shared/`, `server/`, `app/` y los componentes (vienen de `@meekojs/meeko/framework`; sus declaraciones entran en los `.d.ts` generados de cada ámbito). Un export del proyecto con el mismo nombre tiene prioridad. Desde `1.18.0`.
 
 - **`meeko dev` optimiza al arrancar los puntos de entrada de Meeko, así que la primera visita tras actualizar paquetes no recarga la página.** `optimizeDeps.include` del navegador lista ahora `@meekojs/meeko`, `@meekojs/meeko/framework` y `@meekojs/meeko/internal` (lo que importan el cliente generado y todo componente compilado) además de los componentes propios `@meekojs/meeko/builtins/*`. Antes Vite los descubría por partes durante la primera visita y recargaba tres veces, lo que borraba lo escrito en un formulario. Sigue sin incluirse cuando Meeko está enlazado desde un workspace o en `optimizeDeps.exclude`, y los paquetes del usuario no se tocan: añádalos a su `optimizeDeps.include` si los reoptimiza. Desde `1.18.0`.
