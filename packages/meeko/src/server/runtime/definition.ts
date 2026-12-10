@@ -370,6 +370,10 @@ export type ContextServices<TServices> = 0 extends 1 & TServices ? TServices : u
  * Desde `1.15`, comprueba también `auth.user`: su tipo de retorno no admite campos que `MeekoUser` no
  * declare, ni en una variable ni en `session.current.data` (véase {@link ExactAuthUser}).
  *
+ * TypeScript infiere los miembros del objeto de izquierda a derecha: escribe `services` antes de
+ * `auth`, o `context.services` (y `AppServices`) pasa a `unknown` cuando un `auth.user` con
+ * parámetros, como `({ session }) => …`, va primero. Un `user: () => null` no importa dónde esté.
+ *
  * @param factory Fábrica, síncrona o asíncrona, del runtime.
  * @returns La misma fábrica.
  * @throws {TypeError} Si `factory` no es una función.

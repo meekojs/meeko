@@ -32,8 +32,8 @@ async function application(files: Record<string, string>): Promise<{ root: strin
 	return project
 }
 
-function tsc(root: string): { status: number | null; output: string } {
-	const result = spawnSync(process.execPath, [resolve('node_modules/typescript/bin/tsc'), '-p', join(root, 'tsconfig.json')], { encoding: 'utf8', windowsHide: true })
+function tsc(root: string, compiler = 'node_modules/typescript/bin/tsc'): { status: number | null; output: string } {
+	const result = spawnSync(process.execPath, [resolve(compiler), '-p', join(root, 'tsconfig.json')], { encoding: 'utf8', windowsHide: true })
 	return { status: result.status, output: `${result.stdout}${result.stderr}` }
 }
 
@@ -153,6 +153,74 @@ test("meeko check types context.services in a page's <script server> and in serv
 		await project.remove()
 	}
 })
+
+// Each way of writing `auth.user` that keeps the services typed. TypeScript infers the members of an
+// object literal from left to right: a `user` that is written before `services` and has parameters
+// fixes the services as `unknown` before `services` is read, so `services` goes first when `user`
+// receives the context.
+const authUserRuntimes = {
+	'a projection that reads the session and the services': `export default defineServerRuntime(async ({ prerendering }) => ({
+  services: (_request, { platform }) => ({ db: new Database(prerendering), region: platform.name }),
+  auth: { user: ({ session, services }) => (session.current ? { name: session.current.data.user, connected: services.db.connected } : null) },
+}));`,
+	'an asynchronous projection': `export default defineServerRuntime(({ prerendering }) => ({
+  services: (_request, { platform }) => ({ db: new Database(prerendering), region: platform.name }),
+  auth: { user: async ({ services }) => ({ name: "Ada", connected: services.db.connected }) },
+}));`,
+	'a projection that ignores its context, before the services': `export default defineServerRuntime(({ prerendering }) => ({
+  auth: { user: () => null, loginPath: "/login" },
+  services: (_request, { platform }) => ({ db: new Database(prerendering), region: platform.name }),
+}));`,
+	'a projection that ignores its context, after the services': `export default defineServerRuntime(({ prerendering }) => ({
+  services: (_request, { platform }) => ({ db: new Database(prerendering), region: platform.name }),
+  auth: { user: () => null, logout: async ({ cookies }) => { cookies.delete("provider"); } },
+}));`,
+}
+
+for (const [name, compiler] of [
+	['TypeScript 7', 'node_modules/typescript/bin/tsc'],
+	['TypeScript 6, the editor', 'node_modules/@typescript/typescript6/bin/tsc6'],
+] as const) {
+	for (const [variant, runtime] of Object.entries(authUserRuntimes)) {
+		test(`${name}: auth.user as ${variant} keeps the services type of context.services`, { timeout: 120_000 }, async () => {
+			const project = await application({
+				'server/runtime.ts': `import { Database } from "./utils/database.js";\n\n${runtime}\n`,
+				'server/utils/database.ts': database,
+				'user.ts': `declare module "@meekojs/meeko/server" {
+  interface MeekoSession { user: string }
+  interface MeekoUser { name: string; connected: boolean }
+}
+export {};
+`,
+				'usage.ts': `import { defineApiRoute } from "@meekojs/meeko/server";
+import type { AppServices, PlatformName } from "@meekojs/meeko/server";
+import { usePage } from "@meekojs/meeko/framework";
+import type { Database } from "./server/utils/database.js";
+
+type Equals<A, B> = (<V>() => V extends A ? 1 : 2) extends (<V>() => V extends B ? 1 : 2) ? true : false;
+declare function expect<T extends true>(): void;
+
+expect<Equals<AppServices, { db: Database; region: PlatformName }>>();
+// An inference that failed leaves an any-like type that Equals cannot tell: it is assignable to anything.
+// @ts-expect-error The services are an object, not a number.
+const notAny: number = {} as AppServices;
+void notAny;
+export const api = defineApiRoute({ handler: async ({ context }) => Response.json(await context.services.db.users.count()) });
+export function page(): Promise<number> {
+  return usePage().context.services.db.users.count();
+}
+`,
+			})
+			try {
+				await generateServicesTypes(project.root)
+				const result = tsc(project.root, compiler)
+				assert.equal(result.status, 0, result.output)
+			} finally {
+				await project.remove()
+			}
+		})
+	}
+}
 
 test('without server/runtime.ts, services stay unknown and a member access is an error', { timeout: 120_000 }, async () => {
 	const project = await application({

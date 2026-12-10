@@ -260,10 +260,10 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Por qué:** desarrollo y producción compilan contra APIs distintas sin ningún aviso. Además de publicar, ayudaría que `meeko check` avisara al usar un símbolo `@since` posterior a la versión declarada en `package.json`.
 - **Prioridad:** alta.
 
-### `auth.user` en `defineServerRuntime` rompe la inferencia de `context.services`
+### `auth.user` antes de `services` en `defineServerRuntime` rompe la inferencia de `context.services`
 
-- **Qué:** al añadir `auth.user` en `server/runtime.ts`, TypeScript deja de inferir los servicios y `usePage().context.services` pasa a `unknown`. Hay que escribir `defineServerRuntime<Env, Services>(...)` a mano y declarar `MeekoUser`.
-- **Por qué:** es el caso típico de una app con login y base de datos, y el error aparece lejos de la causa.
+- **Qué:** si `auth.user` usa parámetros (`({ session }) => …`) y va escrito antes de `services` en el objeto, TypeScript fija `Services` como `unknown` al inferir de izquierda a derecha; con `services` primero funciona. Ni `NoInfer` ni dividir los genéricos lo evitan. Desde 2026-12-10 hay una prueba (`services-types.test.ts`) y una nota en el JSDoc; falta un arreglo que no dependa del orden: un diagnóstico, o separar `services` de `auth` en la API.
+- **Por qué:** el error aparece lejos (en cada `context.services` de las rutas) y la causa, el orden de dos claves, no se adivina.
 - **Prioridad:** media.
 
 ### Una clase de Tailwind construida por interpolación en una receta no se pinta y nada avisa

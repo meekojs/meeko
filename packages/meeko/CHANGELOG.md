@@ -12,6 +12,8 @@
 
 - **`data-meeko-hydrated` en `<html>` y el evento `meeko:hydrated` anuncian que la página ya es interactiva.** Se ponen al terminar de hidratar la primera página, también en producción, una vez por documento (un remontaje por HMR no lo repite); el evento se lanza en `document` y burbujea a `window`. Para Playwright: `await page.waitForSelector('html[data-meeko-hydrated]')` en lugar de esperar `networkidle`. Desde `1.16.0`.
 
+- **Documentado el orden de `services` y `auth` en `defineServerRuntime`.** Un `auth.user` con parámetros escrito antes de `services` hace que TypeScript fije los servicios como `unknown` y `context.services` pierda su tipo; escribir `services` primero lo evita. Una prueba cubre `auth.user` en sus formas habituales con TypeScript 7 y 6, y que los servicios sigan tipados en `defineApiRoute` y `usePage()`.
+
 - **`context.client` reúne la IP y el `User-Agent` de la petición.** `{ address, userAgent }`, con la IP como `context.clientAddress` recortada a 45 caracteres y el `User-Agent` sin espacios en los extremos y recortado a 256, o `undefined` si faltan. Sustituye a repetir `context.clientAddress ?? undefined` y `request.headers.get('user-agent') ?? undefined` en cada ruta de login, registro o cambio de sesión. Desde `1.16.0`.
 
 - **`DomainError(code, status, message, field?)` es la base de los errores de negocio que el cliente debe ver.** Extiende `ApiError` y envía su `message` como un issue del campo indicado (o del formulario completo, sin campo), así que `useForm` lo muestra junto al campo sin escribir un `try/catch` en cada handler. Como el resto de issues, sólo viaja con un estado `4xx`. Desde `1.16.0`.
