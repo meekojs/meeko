@@ -2,17 +2,19 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { routeKey } from '../../../meeko/dist/app/runtime/navigation.js'
+import { reactiveProps } from '../../../meeko/dist/app/runtime/props.js'
 import { compile } from '../../../meeko/dist/compiler.js'
 import { createRoot, provide } from '../../../meeko/dist/index.js'
+import { Window } from '../../../meeko/node_modules/happy-dom/lib/index.js'
 import { uiDefaultsKey } from '../../dist/app/utils/defaults.js'
 import { readComponent, relink } from './ui-source.mjs'
 
 /**
- * Compiles the real components and a page with `template` (and the `script` it needs), and renders it in SSR with the
- * `defaults` of `ui.defaults` if given. `components` are the names of the components the page uses, `Icon` and the
- * rest of what they import included: `Toggle` is `UIToggle` on the page.
+ * Compiles the real components and a page with `template` (and the `script` it needs), and gives the module of the
+ * page. `components` are the names of the components the page uses, `Icon` and the rest of what they import
+ * included: `Toggle` is `UIToggle` on the page.
  */
-export async function renderGroup(context, components, template, { defaults, script = '' } = {}) {
+async function compileGroup(context, components, template, script) {
 	const parent = fileURLToPath(new URL('../../.meeko/', import.meta.url))
 	await mkdir(parent, { recursive: true })
 	const directory = await mkdtemp(parent + 'group-render-')
@@ -35,7 +37,12 @@ export async function renderGroup(context, components, template, { defaults, scr
 	}
 	const imports = components.map((name) => `import * as UI${name} from "./${name}.meeko"`).join('; ')
 	await write('Page', `<script lang="ts">import { signal } from "@meekojs/meeko"; ${imports}; ${script}</script><template>${template}</template>`)
-	const page = await import(pathToFileURL(`${directory}/Page.ts`).href)
+	return import(pathToFileURL(`${directory}/Page.ts`).href)
+}
+
+/** Renders in SSR the page of {@link compileGroup}, with the `defaults` of `ui.defaults` if given. */
+export async function renderGroup(context, components, template, { defaults, script = '' } = {}) {
+	const page = await compileGroup(context, components, template, script)
 	return createRoot(() => {
 		provide(routeKey, {})
 		if (defaults) provide(uiDefaultsKey, defaults)
@@ -44,6 +51,26 @@ export async function renderGroup(context, components, template, { defaults, scr
 			.replace(/<!--.*?-->/g, '')
 			.replace(/ data-meeko="\d+"/g, '')
 	})
+}
+
+/**
+ * Renders in SSR the page of {@link compileGroup} with `props` and hydrates that HTML in a happy-dom document. The page
+ * reads its props from a reactive view, as the router keeps them: `update` gives it new props in place, as a refresh
+ * of its data does. `release` releases the page.
+ */
+export async function hydrateGroup(context, components, template, { props = {}, script = '' } = {}) {
+	const page = await compileGroup(context, components, template, script)
+	const window = new Window()
+	context.after(() => window.happyDOM.abort())
+	const root = window.document.createElement('div')
+	const source = reactiveProps(props)
+	const release = createRoot(() => {
+		provide(routeKey, {})
+		const { html, state } = page.renderWithState(props)
+		root.innerHTML = html
+		return page.hydrate(root, source.props, state)
+	})
+	return { release, root, update: source.update }
 }
 
 /** The opening tags of the elements whose markup matches. */

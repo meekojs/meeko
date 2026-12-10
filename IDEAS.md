@@ -668,11 +668,17 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 
 ## 2026-12-09 — Componentes de `@meekojs/ui` con props enlazadas
 
-### `UIButton` no actualiza `color` ni `variant` cuando cambia su valor enlazado
+### `UIButton` no actualizaba `color` ni `variant` enlazados (no reproducible)
 
-- **Qué:** con `bind:color="paused ? 'primary' : 'danger'"` y `bind:variant="paused ? 'solid' : 'outline'"`, el botón se queda con el color y la variante del primer render cuando los datos de la página se refrescan tras una invalidación. El texto hijo y `bind:name` de `UIIcon` sí cambian. Hay que revisar si las clases de variante se calculan una vez con el valor inicial de las props (`props.color` leído fuera de un `computed`) y añadir una prueba de render que cambie esas props.
-- **Por qué:** en una app, un interruptor «Pausar / Reanudar» mostraba el botón de reanudar en azul sólido aunque ya estaba en «Pausar». Se evitó con dos botones condicionales (`if` / `else`), lo que duplica el marcado y es fácil de olvidar en otros componentes con variantes.
-- **Prioridad:** alta (fallo visual silencioso; puede afectar a otros `UI*` con variantes enlazadas).
+- **Qué:** no reproducible a 2026-12-10. Con `bind:color` y `bind:variant` enlazados a una señal o a las props refrescadas de la página, las clases cambian en happy-dom (SSR + hidratación, `each`, `if`, dentro de `UICard`, modo `hot`) y en Chromium con el servidor de desarrollo (`refresh()`, `invalidate()` tras `useModal().confirm`, navegación en el cliente). `button.test.mjs` lo cubre para `UIButton`, `UIIconButton`, `UICopyButton` y `UIBadge`. El aspecto que se quedaba fijo (azul sólido) es el de por defecto, así que lo más probable es que la expresión enlazada diera `undefined`. Si vuelve a pasar, guardar la expresión exacta y reproducirlo con `hydrateGroup`.
+- **Por qué:** era un fallo visual silencioso; sin la expresión original no se puede cerrar del todo.
+- **Prioridad:** baja.
+
+### `bindSpread` no tiene la rama `scope.fresh` de `bindAttribute`
+
+- **Qué:** en `packages/meeko/src/app/runtime/renderer.ts`, `bindSpread` no escribe en su primera ejecución aunque el valor haya cambiado desde el SSR, a diferencia de `bindAttribute`. No ha dado ningún fallo en las pruebas (un `bind=` dentro de un `if` montado después funciona), pero conviene igualarlos o documentar por qué no hace falta.
+- **Por qué:** es la sospecha que quedó al investigar el caso de `UIButton` con props enlazadas.
+- **Prioridad:** baja.
 
 ## 2026-12-10 — `useModal` y diálogos anidados
 
