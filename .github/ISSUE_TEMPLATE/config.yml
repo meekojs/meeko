@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Vulnerabilidad de seguridad
+    url: https://github.com/meekojs/meeko/security/advisories/new
+    about: Informe privado. No publiques los detalles en un issue.
+  - name: Documentación
+    url: https://meekojs.com/docs
+    about: Guías, referencia de la API y diagnósticos MEEK.

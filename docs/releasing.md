@@ -94,6 +94,8 @@ El job `publish` es el único con `id-token: write` y con el environment `npm`, 
 
 Cuando npm termina, el job `github-release` de `publish.yml` crea la release de la etiqueta con una nota que enlaza el paquete publicado y su CHANGELOG; no lleva adjuntos. Si la versión es prerelease, la release se crea como prerelease; si no, se marca como la más reciente. Si la release ya existía, por ejemplo creada a mano o por un intento anterior, no se toca. Es el único job con `contents: write`; `id-token: write` queda limitado al job que ejecuta `npm publish`.
 
+Después, con la versión ya visible en npm, ejecuta `meeko-feedback release <versión>` (skill global `meeko-feedback`; `--dry-run` sólo informa): pasa a «Released» las incidencias del [tablero](issues-and-project.md) cuya fusión está contenida en la etiqueta y anota su «Released Version». Una incidencia fusionada sigue en «Done» hasta entonces.
+
 ## Extensiones y plugins de herramientas
 
 La extensión de VS Code (`meeko-language`), la de Chrome DevTools y los plugins de ESLint y Prettier ya no están en este repositorio: viven en `meekojs/vscode`, `meekojs/devtools`, `meekojs/eslint-plugin` y `meekojs/prettier-plugin`, con sus workflows de publicación (Marketplace, Open VSX, Chrome Web Store y npm), sus secretos y su procedimiento de versiones. Dependen del núcleo sólo por las subrutas públicas `@meekojs/meeko/eslint`, `/prettier`, `/vscode` y `/devtools` y por el bin `meeko-language-server`, así que un cambio en esas subrutas exige comprobar los cuatro. Este workspace usa las versiones publicadas de los plugins (`catalog:` en `pnpm-workspace.yaml`) para su propio lint y formato.

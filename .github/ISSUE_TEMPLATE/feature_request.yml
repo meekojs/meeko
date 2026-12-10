@@ -1,0 +1,63 @@
+name: Funcionalidad nueva
+description: Algo que Meeko no hace hoy y debería hacer.
+labels: [feature, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        El repositorio es público: no pegues tokens, variables de entorno, datos de clientes, código propietario ni rutas personales. Las vulnerabilidades van por el [informe privado](https://github.com/meekojs/meeko/security/advisories/new), nunca aquí.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Qué falta
+      description: El caso de uso que hoy no se puede resolver con Meeko, o que obliga a escribirlo a mano en cada proyecto.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Por qué
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Comportamiento esperado
+      description: Cómo se usaría. Nombre, firma tipada y un ejemplo si es una utilidad o un componente.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versión de Meeko
+      description: Versión instalada de `@meekojs/meeko` (y de `@meekojs/ui` u otro paquete si es el afectado).
+      placeholder: 1.17.0
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Componente afectado
+      options: [compiler, runtime, server, router, forms, auth, rpc, ui, icon, i18n, cli, eslint-plugin, prettier-plugin, vscode, devtools, docs, skill, deploy, ci, dashboard, other]
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impacto
+      description: A quién afecta, con qué frecuencia y si hay una forma de esquivarlo.
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Prioridad sugerida
+      options: [critical, high, medium, low]
+      default: 2
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Posible solución
+      description: Opcional. API propuesta, archivo donde tocar o alternativa considerada.
