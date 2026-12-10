@@ -567,12 +567,6 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 - **Por qué:** una app ya lo ha escrito a mano repitiendo lo que hace la documentación (normalizar rutas, detectar bots, filtrar datos personales); la siguiente lo copiaría otra vez.
 - **Prioridad:** media.
 
-### `redactPersonalData` y `magnitudeBucket` en `@meekojs/utils`
-
-- **Qué:** `redactPersonalData(text: string): string` sustituye correos (también «nombre [at] dominio»), URLs con credenciales o con query, secuencias de 9 o más dígitos y palabras con aspecto de clave por `[removed]`; `magnitudeBucket(value: number): string` devuelve el orden de magnitud (`25_000` → `'10k-100k'`). Ejemplo: `redactPersonalData('Escríbeme a ana@example.com') // 'Escríbeme a [removed]'`. La documentación tiene una versión que detecta en lugar de sustituir (`sensitivePatterns` en `docs-content/src/metrics/shared.ts`).
-- **Por qué:** todo texto libre que se guarda o se manda a una IA necesita este filtro, y reportar números por tramos evita guardar lo que el usuario escribió.
-- **Prioridad:** media.
-
 ### El cliente no puede saber si hay sesión: la meta `meeko-csrf-token` existe también sin ella
 
 - **Qué:** documentar que la meta del token CSRF se emite también para visitantes anónimos, u ofrecer en plugins de cliente un indicador de sesión (`app.session.active` o `useAuth()` utilizable desde `definePlugin`).
