@@ -107,8 +107,10 @@ test('server, node, bun, deno, cloudflare and build subpaths expose exactly thei
 	const server = await import(pathToFileURL(await entry('./server')).href)
 	assert.deepEqual(Object.keys(server).sort(), [
 		'ApiError',
+		'DomainError',
 		'LocalSocketPubSub',
 		'MemorySessionStore',
+		'RateLimitedError',
 		'RedisSessionStore',
 		'RedisSocketPubSub',
 		'SessionHandle',
@@ -116,6 +118,8 @@ test('server, node, bun, deno, cloudflare and build subpaths expose exactly thei
 		'SessionRevokedError',
 		'SessionSecurityError',
 		'SqlSessionStore',
+		'boundedJson',
+		'boundedText',
 		'clientAddress',
 		'composeServerMiddleware',
 		'contentSecurityPolicy',
@@ -137,6 +141,7 @@ test('server, node, bun, deno, cloudflare and build subpaths expose exactly thei
 		'defineSocketChannel',
 		'dispatchApiRoute',
 		'dispatchRpc',
+		'enforceRateLimit',
 		'errorResponse',
 		'executeApiRoute',
 		'executeRpc',
