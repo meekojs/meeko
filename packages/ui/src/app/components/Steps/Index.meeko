@@ -80,7 +80,7 @@
 				<Icon
 					if:when="row.status === 'complete'"
 					bind:path="icons.check"
-					bind:class="classes.value.icon({ class: ['size-[1em]', theme.ui.icon] })"
+					bind:class="classes.value.icon({ class: theme.ui.icon })"
 				/>
 				<template else>{row.index + 1}</template>
 			</span>
