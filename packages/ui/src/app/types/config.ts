@@ -341,7 +341,7 @@ export interface UIDefaults {
 	 * `UIHeader`: `class` llega a la raíz, `ui` a sus slots y `menuMode` (`dropdown` o `drawer`) es cómo se abre su menú
 	 * de pantallas estrechas; la prop de la instancia gana.
 	 *
-	 * @since 1.16.0
+	 * @since 1.18.0
 	 */
 	readonly header?: UIComponentDefaults<typeof headerTheme, { readonly menuMode?: UIHeaderMenuMode }>
 	/**

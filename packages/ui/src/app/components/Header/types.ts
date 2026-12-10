@@ -9,7 +9,7 @@ import type { headerTheme } from './theme'
  * Un enlace de `<UIHeader>`: el de la barra y el del menú de las pantallas estrechas, con un icono opcional
  * ante el texto.
  *
- * @since 1.16.0
+ * @since 1.18.0
  * @example
  * ```ts
  * const item: UIHeaderItem = { label: 'Blog', to: '/blog', icon: 'M3 3h10v10H3z' }
@@ -30,7 +30,7 @@ export type UIHeaderItem = UINavigationLink & {
  * bajo la barra, que no retiene el foco; `drawer` es un panel modal (`<UIDrawer>`) que lo retiene, con título y botón
  * de cerrar.
  *
- * @since 1.16.0
+ * @since 1.18.0
  * @example
  * ```ts
  * const menuMode: UIHeaderMenuMode = 'drawer'
@@ -76,7 +76,7 @@ export type UIHeaderProps = Omit<ElementAttributes<'header'>, 'class'> &
 			 * pulsar fuera. En un panel, `ui.menu` no se aplica: `ui.menuNav` y `ui.link` sí. Admite
 			 * `ui.defaults.header.menuMode`.
 			 *
-			 * @since 1.16.0
+			 * @since 1.18.0
 			 * @example `<UIHeader menuMode="drawer" bind:items="items" />`
 			 */
 			readonly menuMode?: UIHeaderMenuMode
@@ -88,7 +88,7 @@ export type UIHeaderProps = Omit<ElementAttributes<'header'>, 'class'> &
 			 * Margen lateral del contenido, como en `<UIContainer>`; `"md"` por defecto. `"none"` deja el margen a
 			 * las clases de `ui.bar`.
 			 *
-			 * @since 1.16.0
+			 * @since 1.18.0
 			 * @example `<UIHeader size="full" gutter="sm" bind:items="items" />`
 			 */
 			readonly gutter?: UIContainerGutter

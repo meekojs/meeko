@@ -14,7 +14,11 @@
 
 	const theme = uiTheme('modal', () => props)
 
-	const emit = defineEmits<{ dismiss: [reason: ModalDismissReason] }>()
+	const emit = defineEmits<{
+		close: [reason: ModalDismissReason]
+		/** @deprecated Alias of `close`, which is emitted first; it goes away in 2.0. */
+		dismiss: [reason: ModalDismissReason]
+	}>()
 
 	const open = defineModel<boolean>({ default: false })
 
@@ -36,6 +40,7 @@
 	function dismiss(reason: ModalDismissReason) {
 		open.value = false
 		try {
+			emit('close', reason)
 			emit('dismiss', reason)
 		} finally {
 			instance?.dismiss()

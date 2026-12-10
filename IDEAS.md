@@ -183,14 +183,6 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Por qué:** los proyectos que se migran a Meeko y saltan varias versiones no tienen un sitio único que consultar.
 - **Prioridad:** media.
 
-## 2026-12-07 — Migración de un sitio a los componentes de UI 1.16
-
-### El menú de pantallas estrechas de `UIHeader` no atrapa el foco ni tiene botón de cerrar
-
-- **Qué:** el menú es un desplegable bajo la barra: no es modal, no retiene el foco, no tiene título ni botón de cerrar. Falta una opción para abrirlo como panel (`UIDrawer`), como hace `UISidebar`.
-- **Por qué:** con muchos enlaces o una acción principal dentro, el usuario de teclado puede salir del menú sin cerrarlo.
-- **Prioridad:** media.
-
 ## 2026-12-07 — Página de panel con periodo en la URL e iconos dinámicos
 
 ### `meeko check` no avisa de una señal de sólo lectura pasada a `model`
@@ -308,7 +300,7 @@ Lo que queda de la auditoría tras sus dos tandas de arreglos.
 
 ### Nombres desiguales en la API de los componentes
 
-- **Qué:** al cerrar, `UIModal` emite `dismiss(reason)`, `UIDrawer` `close` y `UITooltip` y `UIMenu` nada; el retardo es `delay` en `Tooltip` y `Popover` y `openDelay` en `HoverCard`; el nombre accesible es `ariaLabel` en `Button`, `Toggle`, `SegmentedControl`, `Link` y `Container` y `label` en el resto; las clases del disparador son `triggerClass` o `ui.trigger` según el componente; el elemento activo es `current`, `active`, `value` o `page`. Unificarlo pide alias con aviso de obsolescencia, no un cambio directo, y decidir antes qué nombre gana en cada caso.
+- **Qué:** desde 1.18 el cierre es `close` y el retardo `openDelay` en todos los componentes, con los nombres antiguos como alias obsoletos. Falta decidir qué nombre gana en el resto: el nombre accesible es `ariaLabel` en `Button`, `Toggle`, `SegmentedControl`, `Link` y `Container` y `label` en el resto; las clases del disparador son `triggerClass` o `ui.trigger` según el componente; el elemento activo es `current`, `active`, `value` o `page`. Unificarlo pide alias con aviso de obsolescencia, no un cambio directo.
 - **Por qué:** hay que consultar el catálogo para cada componente en vez de deducir la API de uno ya conocido.
 - **Prioridad:** media.
 

@@ -90,13 +90,15 @@ export async function renderGroup(context, components, template, { defaults, scr
 /**
  * Renders in SSR the page of {@link compileGroup} with `props` and hydrates that HTML in a happy-dom document. The page
  * reads its props from a reactive view, as the router keeps them: `update` gives it new props in place, as a refresh
- * of its data does. `release` releases the page.
+ * of its data does. `release` releases the page. With `attach`, the root is in the body of the document before it hydrates.
  */
-export async function hydrateGroup(context, components, template, { props = {}, script = '' } = {}) {
+export async function hydrateGroup(context, components, template, { props = {}, script = '', attach = false } = {}) {
 	const page = await compileGroup(context, components, template, script)
 	const window = new Window()
 	context.after(() => window.happyDOM.abort())
 	const root = window.document.createElement('div')
+	// Attached, `isConnected` is true and a trigger is found by its id, as in a page.
+	if (attach) window.document.body.append(root)
 	const source = reactiveProps(props)
 	const release = createRoot(() => {
 		provide(routeKey, {})

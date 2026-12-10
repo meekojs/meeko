@@ -80,7 +80,7 @@ Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `pr
 - `UILocaleSuggestion`: Suggests another language. Props: `items*`, `suggested`, `label`, `message`, `goLabel`, `stayLabel`, `surface`. E: `stay`.
 - `UILocaleSwitcher`: Language switcher. Props: `items*`, `label`.
 - `UIMenubar` (1.15): App menu bar. Props: `menus*: {label, value?, disabled?, items}[]`, `label`. Models: `model:checked`, `model:radio`. E: `select(item)`.
-- `UINavigationMenu` (1.15): Site nav with dropdown panels. Props: `items*`, `label`, `current`, `openOnHover`, `delay`, `closeDelay`. S: `panel(item)`.
+- `UINavigationMenu` (1.15): Site nav with dropdown panels. Props: `items*`, `label`, `current`, `openOnHover`, `openDelay`, `delay`, `closeDelay`. S: `panel(item)`.
 - `UINavigationTabs`: Tabs that are links. Props: `items*`, `layout: underline|segmented`, `radius`, `current`, `label`. E: `select(event, item)`.
 - `UINavigationTree`: Grouped side navigation. Props: `groups*: {title?, icon?, items, open?}[]`, `current`, `label`, `collapsible`, `featuredLabel`, `emptyText`. S: `item(item, current)`, `icon(entry)`, `empty`.
 - `UIPageNavigation`: Previous / next links. Props: `previous`, `next`, `label`, `previousLabel`, `nextLabel`.
@@ -111,15 +111,15 @@ Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `pr
 
 - `UIAlert`: Inline notice. Props: `variant: soft|surface|outline|solid`, `color`, `surface`, `title`, `description`, `icon`, `dismiss`, `closeLabel`, `role: alert|status|note|none`. S: `default`, `icon`, `actions`. E: `dismiss`.
 - `UICommandPalette`: Command palette. Props: `results*`, `status: loading|idle|empty|ready|unavailable`, `labelBy`, `hrefBy`, `childrenBy`, `label`, `inputLabel`, `placeholder`, `closeLabel`, `inputId`, `inputName`, `trigger`, `shortcut`, `surface`, `triggerClass`. Models: `model`, `model:query`, `model:active`. S: `item(item, state)`, `trigger(modifier)`, `status(status, query)`. E: `open`, `close`, `choose(item)`.
-- `UIContextMenu` (1.15): `UIMenu` on right click; `ref:` exposes `openAt(x, y)`. Props: `items`, `label`, `disabled`, `focusable`, `surface`. Models: `model`. S: `default`, `item(item)`. E: `select(item)`.
+- `UIContextMenu` (1.15): `UIMenu` on right click; `ref:` exposes `openAt(x, y)`. Props: `items`, `label`, `disabled`, `focusable`, `surface`. Models: `model`. S: `default`, `item(item)`. E: `select(item)`, `close`.
 - `UIDrawer`: Side drawer. Props: `title*`, `id`, `side: start|end`, `triggerLabel`, `closeLabel`, `closedBy`, `beforeDismiss`, `closeOnNavigate`, `surface`. Models: `model`. S: `default`, `footer`, `trigger(id)`. E: `close`.
 - `UIHint`: Small help hint. Props: `text`, `label`, `placement`, `id`. S: `default`.
-- `UIHoverCard` (1.15): Interactive card on hover or focus. Props: `placement`, `offset`, `openDelay`, `closeDelay`, `label`, `surface`, `triggerClass`, `triggerId`. Models: `model`. S: `default`, `trigger`, `anchor(trigger)`. E: `toggle(event)`.
-- `UIMenu`: Dropdown menu. Props: `items`, `triggerLabel`, `ariaLabel`, `label`, `variant`, `color`, `size: xs|sm|md|lg|xl`, `disabled`, `placement`, `offset`, `triggerId`, `surface`. Models: `model`. S: `default`, `trigger`, `anchor(trigger)`, `item(item)`. E: `select(item)`.
-- `UIModal`: Dialog, via `useModal().open(name, props)` / `.confirm()`. Props: `title*`, `description`, `size: sm|md|lg`, `closeOnEscape`, `closeOnBackdrop`, `beforeDismiss`, `closeButton`, `closeLabel`, `surface`. Models: `model`. S: `default`, `footer`. E: `dismiss(reason)`.
-- `UIPopover`: Anchored popover. Props: `mode: auto|manual|hint`, `placement`, `offset`, `role: dialog|menu|tooltip`, `label`, `surface`, `triggerClass`, `triggerId`, `matchWidth`, `delay`, `closeDelay`. Models: `model`. S: `default`, `trigger`, `anchor(trigger)`. E: `toggle(event)`.
+- `UIHoverCard` (1.15): Interactive card on hover or focus. Props: `placement`, `offset`, `openDelay`, `closeDelay`, `label`, `surface`, `triggerClass`, `triggerId`. Models: `model`. S: `default`, `trigger`, `anchor(trigger)`. E: `toggle(event)`, `close`.
+- `UIMenu`: Dropdown menu. Props: `items`, `triggerLabel`, `ariaLabel`, `label`, `variant`, `color`, `size: xs|sm|md|lg|xl`, `disabled`, `placement`, `offset`, `triggerId`, `surface`. Models: `model`. S: `default`, `trigger`, `anchor(trigger)`, `item(item)`. E: `select(item)`, `close`.
+- `UIModal`: Dialog, via `useModal().open(name, props)` / `.confirm()`. Props: `title*`, `description`, `size: sm|md|lg`, `closeOnEscape`, `closeOnBackdrop`, `beforeDismiss`, `closeButton`, `closeLabel`, `surface`. Models: `model`. S: `default`, `footer`. E: `close(reason)`, `dismiss(reason)`.
+- `UIPopover`: Anchored popover. Props: `mode: auto|manual|hint`, `placement`, `offset`, `role: dialog|menu|tooltip`, `label`, `surface`, `triggerClass`, `triggerId`, `matchWidth`, `openDelay`, `delay`, `closeDelay`. Models: `model`. S: `default`, `trigger`, `anchor(trigger)`. E: `toggle(event)`, `close`.
 - `UIToast`: Notice, via `useToast().add({ text, color, duration })`. Props: `text*`, `actions`, `variant: soft|surface|outline|solid`, `color`, `surface`, `duration`, `closeLabel`. S: `actions`. E: `dismiss`.
-- `UITooltip`: Tooltip. Props: `text`, `placement`, `offset`, `delay`, `closeDelay`, `surface`, `triggerClass`, `triggerId`. Models: `model`. S: `default`, `trigger`, `anchor(trigger)`.
+- `UITooltip`: Tooltip. Props: `text`, `placement`, `offset`, `openDelay`, `delay`, `closeDelay`, `surface`, `triggerClass`, `triggerId`. Models: `model`. S: `default`, `trigger`, `anchor(trigger)`. E: `close`.
 
 ## Conversation and AI interfaces
 
