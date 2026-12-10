@@ -2,7 +2,7 @@
 
 ## Sin publicar
 
-- **Las llamadas del SSR a la API y al RPC de la propia aplicación (`api.*` y `rpc.*` en un `load`, `useApi`, `useRpcQuery`) ya no crean una respuesta ni la leen como JSON.** El handler se ejecuta en el mismo proceso, con el mismo `Request`, guardas, validaciones, límite de peticiones y contexto que antes, y su salida validada llega como la copia que leería un cliente JSON; los errores, el estado `204` y las rutas con `contentType: "response"` siguen respondiendo como por HTTP. En la página de prueba con un `load` que llama a la API sube de unas 5.760 a 6.360 peticiones por segundo. Desde `1.18.0`.
+- **Las llamadas del SSR a la API y al RPC de la propia aplicación (`api.*` y `rpc.*` en un `load`, `useApi`, `useRpcQuery`) ya no crean una respuesta ni la leen como JSON, y copian más rápido el contexto de la página.** El handler se ejecuta en el mismo proceso, con el mismo `Request`, guardas, validaciones, límite de peticiones y contexto que antes, y su salida validada llega como la copia que leería un cliente JSON; los errores, el estado `204` y las rutas con `contentType: "response"` siguen respondiendo como por HTTP. En la página de prueba con un `load` que llama a la API sube de unas 5.760 a 6.600 peticiones por segundo. Desde `1.18.0`.
 
 - **`meeko check` avisa con `MEEK152` cuando la app tiene `tests/` y su `tsconfig.json` no referencia `./.meeko/tsconfig.tests.json`.** Sin la referencia, el editor trata las pruebas como un proyecto inferido, sin los aliases `#server/`, `#shared/` y `@/`. El aviso (no hace fallar el comando) muestra la entrada que falta, `{ "path": "./.meeko/tsconfig.tests.json" }`, para añadirla a `references`. No sale sin `tests/`, sin `tsconfig.json` o con la referencia. Desde `1.18.0`.
 

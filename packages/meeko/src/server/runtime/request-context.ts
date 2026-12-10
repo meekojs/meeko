@@ -334,11 +334,26 @@ export function applyResponseState(headers: Headers, context: RequestContext<unk
  * response headers stay those of the original request.
  */
 export function deriveContext<TServices, TEnv>(context: RequestContext<TServices, TEnv>, fields: Partial<Pick<RequestContext<TServices, TEnv>, 'request' | 'signal' | 'idempotencyKey'>>): RequestContext<TServices, TEnv> {
-	const descriptors: PropertyDescriptorMap = Object.getOwnPropertyDescriptors(context)
-	for (const key of Reflect.ownKeys(descriptors)) descriptors[key as string] = { ...descriptors[key as string], configurable: true }
-	const derived = Object.defineProperties({}, descriptors) as RequestContext<TServices, TEnv>
-	for (const [key, value] of Object.entries(fields)) Object.defineProperty(derived, key, { value, enumerable: true, configurable: true, writable: false })
-	return derived
+	const derived: Record<PropertyKey, unknown> = {}
+	const replaced = fields as Record<PropertyKey, unknown>
+	for (const key of Reflect.ownKeys(context)) {
+		if (Object.hasOwn(replaced, key)) {
+			defineFixed(derived, key, replaced[key])
+			continue
+		}
+		const descriptor = Object.getOwnPropertyDescriptor(context, key)!
+		// A plain field is assigned, which keeps the copy a fast object for the code that reads it; a
+		// getter or a fixed field keeps its descriptor, configurable so the guards can add `auth`.
+		if (descriptor.writable && descriptor.enumerable && descriptor.configurable && key !== '__proto__') derived[key] = descriptor.value
+		else Object.defineProperty(derived, key, { ...descriptor, configurable: true })
+	}
+	for (const key of Object.keys(replaced)) if (!Object.hasOwn(derived, key)) defineFixed(derived, key, replaced[key])
+	return derived as unknown as RequestContext<TServices, TEnv>
+}
+
+/** A replaced field of {@link deriveContext}: enumerable and read-only. */
+function defineFixed(target: object, key: PropertyKey, value: unknown): void {
+	Object.defineProperty(target, key, { value, enumerable: true, configurable: true, writable: false })
 }
 
 /** Options of {@link buildRequestContext}. */
