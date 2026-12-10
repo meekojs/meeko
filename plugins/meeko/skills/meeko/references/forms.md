@@ -139,7 +139,7 @@ Returns the same object as `form.field(path)`, always the same per path. `path` 
 
 ## Nested paths (since 1.15)
 
-`useField`, `form.field`, `fieldValidateOn`, `errors`, `setErrors` and `echo` take dotted paths (`address.city`, `items.0.name`): **up to four levels below the top-level key** (five segments, indexes included). Deeper or unknown paths are type errors.
+`useField`, `form.field`, `fieldValidateOn`, `errors` and `setErrors` take dotted paths (`address.city`, `items.0.name`): **up to four levels below the top-level key** (five segments, indexes included). Deeper or unknown paths are type errors. `form.echo` of `defineApiRoute` is not typed by the form: it is a server-side `readonly string[]`, and "`echo` rules" below says which values the flash returns.
 
 - `form.fields.address` stays `Signal<Address>`. The `value` of `address.city` is a **lens**: reading notifies only when that value changes; writing (or `model`) stores a copy that duplicates only the path's levels.
 - Writing below an `undefined`/`null` parent creates the object. A missing array index (also `index === length`) is out of range: `RangeError` in development, nothing written in production. Grow arrays with `useFieldArray`.
