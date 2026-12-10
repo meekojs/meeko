@@ -368,7 +368,6 @@ export interface RequestContextInit {
 
 /** {@link createRequestContext} with the response state Meeko's hosts share with their services. */
 export function buildRequestContext<TServices, TEnv = unknown>(request: Request, services: TServices, session: SessionHandle<unknown>, platform?: ServerPlatform<TEnv>, init: RequestContextInit = {}): RequestContext<TServices, TEnv> {
-	const revocation = (session as Partial<SessionHandle> | undefined)?.signal
 	let signal: AbortSignal | undefined
 	const resolvedPlatform = platform ?? (defaultPlatform() as ServerPlatform<TEnv>)
 	let address: { readonly value: string | undefined } | undefined
@@ -383,7 +382,10 @@ export function buildRequestContext<TServices, TEnv = unknown>(request: Request,
 		session,
 		state: new Map(),
 		get signal() {
-			return (signal ??= revocation ? combinedSignal(request.signal, revocation) : request.signal)
+			// The session's signal is read here, so a handle creates its controller only when asked.
+			if (signal) return signal
+			const revocation = (session as Partial<SessionHandle> | undefined)?.signal
+			return (signal = revocation ? combinedSignal(request.signal, revocation) : request.signal)
 		},
 		platform: resolvedPlatform,
 		idempotencyKey: idempotencyKeyOf(request),

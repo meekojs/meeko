@@ -280,6 +280,26 @@ test('RequestContext.signal is created lazily and reused for the same request an
 	}
 })
 
+test('a request that signs in sees its signals aborted when the new session is revoked, read before or after signing in', async (t) => {
+	for (const readBefore of [true, false]) {
+		await t.test(readBefore ? 'read before' : 'read after', async () => {
+			const sessions = new SessionManager({ store: new MemorySessionStore(), secure: false })
+			const request = new Request(origin, { headers: { origin } })
+			const handle = await sessions.load(request)
+			const context = createRequestContext(request, {}, handle)
+			const early = readBefore ? { context: context.signal, session: handle.signal } : undefined
+
+			const record = await handle.create({ user: 'alice' })
+			const signals = early ?? { context: context.signal, session: handle.signal }
+			await (await sessions.load(withCookie(sessions, record.id))).revoke()
+
+			assert.ok(signals.session.reason instanceof SessionRevokedError)
+			assert.ok(signals.context.reason instanceof SessionRevokedError)
+			await assert.rejects(handle.verify(), SessionRevokedError)
+		})
+	}
+})
+
 test('a handle loaded before a revocation notice but registered after it is aborted on registration', async () => {
 	class GatedStore extends MemorySessionStore {
 		hold: Promise<void> | undefined
