@@ -189,28 +189,47 @@ export function isTrustedAddress(address: string, networks: readonly Network[]):
 	return groups !== undefined && networks.some((network) => inNetwork(groups, network))
 }
 
-/** Addresses that the host saw on the connection, attached by each adapter. */
-const socketAddresses = new WeakMap<Request, string>()
+/**
+ * What the host recorded of a request: the address it saw on the connection, attached by each
+ * adapter, and the environment whose `MEEKO_TRUST_PROXY` applies to it, recorded by
+ * `ServerApp.fetch`. One record for both, so a request costs one entry.
+ */
+interface RequestFacts {
+	address?: string
+	environment?: { readonly env: unknown }
+}
+const requestFacts = new WeakMap<Request, RequestFacts>()
+
+function factsOf(request: Request): RequestFacts {
+	let facts = requestFacts.get(request)
+	if (!facts) requestFacts.set(request, (facts = {}))
+	return facts
+}
+
+/** The last address normalized: the requests of a keep-alive connection repeat it. */
+let lastAddress: { readonly raw: string; readonly normalized: string | undefined } | undefined
 
 /** Records the connection address of `request`; adapters call it before `app.fetch`. */
 export function setSocketAddress(request: Request, address: string | undefined): Request {
-	const normalized = address === undefined ? undefined : normalizeAddress(address)
-	if (normalized !== undefined) socketAddresses.set(request, normalized)
+	if (address === undefined) return request
+	if (lastAddress?.raw !== address) lastAddress = { raw: address, normalized: normalizeAddress(address) }
+	if (lastAddress.normalized !== undefined) factsOf(request).address = lastAddress.normalized
 	return request
 }
 
-/** The environment whose `MEEKO_TRUST_PROXY` applies to a request, recorded by `ServerApp.fetch`. */
-const requestEnvironments = new WeakMap<Request, { readonly env: unknown }>()
+/** The last environment recorded: an application records the same one for each request. */
+let lastEnvironment: { readonly env: unknown } | undefined
 
 /** Records the environment (`platform.env`) of the application that serves `request`. */
 export function setRequestEnvironment(request: Request, env: unknown): Request {
-	requestEnvironments.set(request, { env })
+	if (lastEnvironment === undefined || lastEnvironment.env !== env) lastEnvironment = { env }
+	factsOf(request).environment = lastEnvironment
 	return request
 }
 
 /** The environment recorded for `request`, if a `ServerApp` serves it. */
 export function requestEnvironmentOf(request: Request): { readonly env: unknown } | undefined {
-	return requestEnvironments.get(request)
+	return requestFacts.get(request)?.environment
 }
 
 /**
@@ -220,10 +239,11 @@ export function requestEnvironmentOf(request: Request): { readonly env: unknown 
  */
 export function copySocketAddress(from: Request, to: Request): Request {
 	if (from === to) return to
-	const address = socketAddresses.get(from)
-	if (address !== undefined && !socketAddresses.has(to)) socketAddresses.set(to, address)
-	const environment = requestEnvironments.get(from)
-	if (environment !== undefined && !requestEnvironments.has(to)) requestEnvironments.set(to, environment)
+	const source = requestFacts.get(from)
+	if (!source || (source.address === undefined && source.environment === undefined)) return to
+	const target = factsOf(to)
+	if (target.address === undefined && source.address !== undefined) target.address = source.address
+	if (target.environment === undefined && source.environment !== undefined) target.environment = source.environment
 	return to
 }
 
@@ -243,7 +263,7 @@ export function requestTargetUrl(target: string, base: string): URL {
 
 /** The connection address recorded by the adapter, if any. */
 export function socketAddressOf(request: Request): string | undefined {
-	return socketAddresses.get(request)
+	return requestFacts.get(request)?.address
 }
 
 /**
@@ -313,7 +333,7 @@ export function forwardedAddress(entry: string): string | undefined {
  * that is not an address falls back to the connection address, never to an unknown client.
  */
 export function clientAddressOf(request: Request, env: unknown): string | undefined {
-	const socket = socketAddresses.get(request)
+	const socket = requestFacts.get(request)?.address
 	const trust = trustProxyOf(env)
 	if (trust === false) return socket
 	const header = request.headers.get('x-forwarded-for')
