@@ -55,8 +55,9 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 ### `UISteps` no marca como actual el primer paso pendiente
 
 - **Qué:** cuando cada paso trae su propio estado y vienen fuera de orden, `UISteps` no calcula el paso actual como el primero pendiente. Además, el snippet `aside` no tipa el ítem original, así que hay que buscar el paso por índice.
+- `variant="list"` ignora `status`: pinta siempre el numeral (`row.index + 1`), así que un paso `complete` se ve igual que uno pendiente; debería pintar el check en el numeral (como `numbered`) y la documentación de `list` no lo avisa. Además `ui` es global y no permite estilar por estado (p. ej. atenuar el título de los completados).
 - **Por qué:** con estados desordenados el paso actual queda mal marcado, y buscar por índice es frágil si se reordenan los pasos.
-- **Prioridad:** baja.
+- **Prioridad:** media.
 
 ### `UIProgress` sin color según un umbral
 
