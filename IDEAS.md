@@ -629,3 +629,45 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 - **Qué:** una opción para enlazar un modal a un parámetro de la URL (`?ajustes=facturacion`): abrirlo al cargar, quitar el parámetro y, opcionalmente, cerrarlo con «Atrás».
 - **Por qué:** los enlaces externos (retorno de un pago, enlaces de auditoría) necesitan abrir un modal concreto; hoy se escribe a mano con `onMounted` + `history.replaceState`.
 - **Prioridad:** baja.
+
+### Componente `UIAccountSwitcher`: selector de cuenta u organización con búsqueda
+
+- **Fecha:** 2026-12-10
+- **Qué:** un componente para el lateral de un dashboard que muestra la cuenta activa (avatar, nombre, subtítulo) y abre un popover con la lista de cuentas, la marca de la actual, un buscador que aparece a partir de N elementos, estados de carga/error/sin resultados y una acción final («Crear…»). Carga diferida de la lista al abrir (`loadOnOpen`) y evento `choose(item)`.
+- **Por qué:** en una app multi-restaurante hubo que montarlo a mano sobre `UIPopover` con `anchor`, `UIInput`, `UISpinner` y `UISeparator`; es un patrón común en apps multi-tenant (Cloudflare, Vercel, Linear).
+- **Prioridad:** media.
+
+### Helper para los metadatos de la petición al abrir una sesión
+
+- **Fecha:** 2026-12-10
+- **Qué:** exponer en `RequestContext` algo como `context.client` (`{ address, userAgent }`, recortados a longitudes seguras) para guardarlo junto a la sesión o en auditoría.
+- **Por qué:** cada ruta de login, registro o cambio de sesión repite `context.clientAddress ?? undefined` y `context.request.headers.get('user-agent') ?? undefined`.
+- **Prioridad:** baja.
+
+### Entrada opcional en RPC sin datos
+
+- **Fecha:** 2026-12-10
+- **Qué:** permitir omitir `input` en `defineRpc` (o aceptar `v.object({})` como opcional en el cliente), para llamar `rpc.auth.me()` y `useRpcQuery('auth.me')` sin `{}`. Igual con `output`: un `noOutput` incorporado que devuelva `null`.
+- **Por qué:** al migrar una API de ~200 rutas a RPC, decenas de lecturas sin parámetros obligan a declarar `input: v.object({})` y a pasar `{}` en cada llamada.
+- **Prioridad:** media.
+
+### Helper para entrada «id + cambios» y diagnóstico de tipos de `input`
+
+- **Fecha:** 2026-12-10
+- **Qué:** un helper tipo `withId(schema)` que una `{ id: string }` con el schema del cuerpo (también cuando el cuerpo es un `pipe` o una unión, que hoy obliga a `v.intersect`), y un diagnóstico más claro cuando `input` no expone tipos concretos.
+- **Por qué:** cada `update`/`remove` que antes tenía `params` + `body` repite la misma unión de schemas, y el error actual no dice qué schema falla.
+- **Prioridad:** media.
+
+### Clase base para errores de dominio
+
+- **Fecha:** 2026-12-10
+- **Qué:** exportar una `DomainError extends ApiError` con `(code, status, message, field?)` que rellene `issues` con el mensaje en el campo indicado, para que la lógica de negocio lance errores visibles para el cliente sin `try/catch` en cada handler.
+- **Por qué:** `ApiError` no envía `message` al cliente salvo como issue; una app tuvo que escribir su propia base y migrar ocho clases de error a ella.
+- **Prioridad:** media.
+
+### Grupos de claves de invalidación compartidos
+
+- **Fecha:** 2026-12-10
+- **Qué:** poder declarar grupos con nombre (`defineInvalidation('stock', ['inventory.supplies', 'inventory.report', …])`) y usarlos en `invalidates`, con comprobación de que cada clave corresponde a una lectura existente.
+- **Por qué:** varias escrituras (producir, revertir, compras, conteos) invalidan el mismo conjunto de lecturas; hoy se comparte con una constante a mano y una clave mal escrita falla en silencio.
+- **Prioridad:** baja.
