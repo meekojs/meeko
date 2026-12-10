@@ -22,7 +22,7 @@ test('an item without a destination is a div with its medium, title, description
 
 test('an item with href is a link stretched over the row, and its actions stay outside the link', { timeout: 30_000 }, async (context) => {
 	const html = await renderComponent(context, 'Item', `<Component href="/ana" title="Ana" description="Design" target="_blank">${actions}</Component>`)
-	assert.match(html, /<a(?=[^>]*\shref="\/ana")(?=[^>]*\starget="_blank")(?=[^>]*\srel="noopener noreferrer")(?=[^>]*class="[^"]*after:absolute[^"]*after:inset-0)[^>]*>\s*Ana\s*<\/a>/)
+	assert.match(html, /<a(?=[^>]*\shref="\/ana")(?=[^>]*\starget="_blank")(?=[^>]*\srel="noopener noreferrer")(?=[^>]*class="[^"]*after:absolute[^"]*after:inset-0)[^>]*>\s*Ana<span class="sr-only"[^>]*> \(se abre en una pestaña nueva\)<\/span><\/a>/)
 	assert.match(html, /^<div[^>]*class="[^"]*\brelative\b[^"]*hover:bg-ui-hover/)
 	assert.equal([...html.matchAll(/<a\b/g)].length, 1)
 	// No interactive element inside the link: the button is after it.

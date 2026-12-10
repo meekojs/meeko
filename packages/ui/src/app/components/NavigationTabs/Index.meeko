@@ -49,7 +49,6 @@
 			each:as="item"
 			each:index="itemIndex"
 			each:key="itemKey(item, itemIndex)"
-			announceNewTab
 			bind:class="classes().link({ class: theme.ui.link })"
 			bind:link="linkTarget(item)"
 			bind:current="isCurrentLink(item, props.current) ? 'page' : undefined"

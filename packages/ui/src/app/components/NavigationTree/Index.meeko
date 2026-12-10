@@ -91,7 +91,6 @@
 					each:key="itemKey(item, itemIndex)"
 				>
 					<ItemLink
-						announceNewTab
 						bind:class="classes.link({ class: theme.ui.link })"
 						bind:link="linkTarget(item)"
 						bind:current="isCurrent(item) ? 'page' : undefined"

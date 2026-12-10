@@ -66,6 +66,7 @@ Además, una auditoría de accesibilidad, interacción y casos límite de todos 
 - **`UILayoutDashboard` admite `mainAs`.** `mainAs="div"` pinta el contenido en un `<div>` en lugar de `<main>`, para enseñar el armazón dentro de otra página sin dos landmarks `main`; conserva el `id`, el `tabindex` y el enlace para saltar.
 - **`ui.tokens.fontMono`.** Escribe `--ui-font-mono`, como `font` escribe `--ui-font-sans`, para cambiar la fuente monoespaciada sin declarar la variable a mano.
 - **La escala del acento es un color de Tailwind.** `--color-ui-accent-1…12` apunta a `--ui-accent-N`, así que `bg-ui-accent-2` o `hover:border-ui-accent-8` generan CSS, como `bg-tone-2`; antes fallaban en silencio.
+- **Todos los enlaces de lista avisan de la pestaña nueva.** El enlace interno que usan `UIBreadcrumb`, `UIItem`, `UIAttachment`, `UILocaleSwitcher`, `UITrace`, `UIPagination` y `UINavigationMenu` añade, a un `target="_blank"` sin `aria-label`, el aviso oculto «(se abre en una pestaña nueva)» que ya tenían `UIHeader`, `UIFooter`, `UINavigationTabs` y `UINavigationTree`; antes el mismo enlace se anunciaba distinto según el componente.
 
 ## 1.15.0 — 2026-12-04
 

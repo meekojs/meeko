@@ -13,17 +13,17 @@
 		link: UILinkTarget & { readonly current?: boolean | undefined }
 		current?: 'page' | 'location' | 'true' | undefined
 		class?: string
-		/** Adds the hidden notice «opens in a new tab» to a link with `target="_blank"` (without an `aria-label`). */
+		/** The hidden notice «opens in a new tab» of a link with `target="_blank"` (without an `aria-label`); `false` removes it. */
 		announceNewTab?: boolean
 	}
 
-	const { link, current, class: className, announceNewTab, ...rest } = defineProps<Props>()
+	const { link, current, class: className, announceNewTab = true, ...rest } = defineProps<Props>()
 
 	const snippets = defineSnippets<{ default: [] }>()
 
-	// With `announceNewTab`, a link that opens a new tab says so to a screen reader, unless an `aria-label` already is its name.
+	// A link that opens a new tab says so to a screen reader, unless an `aria-label` already is its name or `announceNewTab` is `false`.
 	const notice = ' ' + uiMessages().textLink.external
-	const newTab = computed(() => announceNewTab === true && link.target === '_blank' && !rest['aria-label'])
+	const newTab = computed(() => announceNewTab && link.target === '_blank' && !rest['aria-label'])
 
 	const linkRel = computed(() => link.rel ?? (link.target === '_blank' ? 'noopener noreferrer' : undefined))
 	// The item's own flag always wins: `true` forces the state and `false` removes it. Without it, a route

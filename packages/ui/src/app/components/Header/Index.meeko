@@ -91,7 +91,6 @@
 					each:as="item"
 					each:index="itemIndex"
 					each:key="itemKey(item, itemIndex)"
-					announceNewTab
 					bind:link="linkTarget(item)"
 					bind:current="isCurrentLink(item, current) ? 'page' : undefined"
 					bind:class="classes.link({ class: theme.ui.link })"
@@ -143,7 +142,6 @@
 					each:as="item"
 					each:index="itemIndex"
 					each:key="itemKey(item, itemIndex)"
-					announceNewTab
 					bind:link="linkTarget(item)"
 					bind:current="isCurrentLink(item, current) ? 'page' : undefined"
 					bind:class="classes.link({ class: theme.ui.link })"

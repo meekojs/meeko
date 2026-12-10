@@ -420,12 +420,6 @@ Lo que queda de la auditoría tras sus dos tandas de arreglos.
 - **Por qué:** hay que consultar el catálogo para cada componente en vez de deducir la API de uno ya conocido.
 - **Prioridad:** media.
 
-### Aviso de «pestaña nueva» en el resto de enlaces
-
-- **Qué:** `ItemLink` avisa a los lectores de pantalla de un `target="_blank"` sólo donde se activa (`announceNewTab`): `Header`, `Footer`, `NavigationTabs` y `NavigationTree` (`Sidebar` lo hereda de `NavigationTree`). Quedan sin aviso `Breadcrumb`, `Item`, `Attachment` y `LocaleSwitcher`; activarlo por defecto cambia el texto que leen sus pruebas.
-- **Por qué:** el mismo enlace se anuncia distinto según el componente que lo pinta.
-- **Prioridad:** baja.
-
 ### Lo táctil está probado sólo con emulación
 
 - **Qué:** la pulsación larga de `UIContextMenu`, el tooltip retenido de `UIChart`, las zonas seguras (`env(safe-area-inset-*)`) y el foco inicial de un modal con `pointer: coarse` se probaron en Chromium con emulación táctil; WebKit de Playwright no mantiene un toque. Falta comprobarlos en un iPhone y en un Android reales. `UICommandPalette` y `--ui-command-offset` (12vh) no llevan zonas seguras todavía.
