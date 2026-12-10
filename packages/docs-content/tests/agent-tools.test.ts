@@ -183,6 +183,18 @@ describe('document tools', () => {
 		})
 	}
 
+	for (const { name, existing, expected } of [
+		{ name: 'an existing document with problems', existing: true, expected: /^docs\/en\/otra\.md:\n {2}- Broken link$/ },
+		{ name: 'a new document with problems, which is lost unless it is fixed', existing: false, expected: /^docs\/en\/otra\.md \(a new document: it is NOT saved while it has problems, fix it before finish\):\n {2}- Broken link$/ },
+	]) {
+		test(`check_proposals reports ${name}`, async () => {
+			const agent = tools({ checkProposals: async (proposals) => proposals.map((proposal) => ({ file: proposal.file, problems: ['Broken link'], existing })) })
+			await agent.run('write_document', { file: 'docs/en/otra.md', markdown: '# Text\n', note: 'New page' })
+
+			assert.match((await agent.run('check_proposals', {})).content, expected)
+		})
+	}
+
 	describe('the files of the agent skill', () => {
 		const skillFile = 'plugins/meeko/skills/meeko/references/forms.md'
 		const skillText = '# Meeko forms\n\nApplies to `@meekojs/meeko` 1.15.x. Use useForm.\n'

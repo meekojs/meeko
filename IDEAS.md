@@ -426,7 +426,7 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 
 ### Un documento nuevo que no pasa la compuerta se pierde
 
-- **Qué:** la compuerta lo marca `rejected` y no lo guarda, pero el agente cree que queda como borrador. Guardarlo como borrador o decírselo en `check_proposals`.
+- **Qué:** la compuerta lo marca `rejected` y no lo guarda. Desde 2026-12-10 `check_proposals` y el prompt se lo dicen al agente; falta la opción completa: guardarlo como borrador revisable en el dashboard (toca el esquema y la moderación).
 - **Por qué:** el trabajo de escribirlo se repite en la siguiente ejecución y nadie puede revisarlo en el dashboard.
 - **Prioridad:** media.
 

@@ -606,12 +606,13 @@ export function createAgentTools(workspace: AgentWorkspace): AgentTools {
 				return reply(`${isNew ? 'Created' : 'Rewrote'} ${file} as a proposal of ${text.split('\n').length} lines.`, [file])
 			},
 		),
-		tool('check_proposals', 'Run the checks of the publication gate over every proposal of this run (render, frontmatter, links, external sites, HTML, size, replaced lines, source-hash) and list the problems of each. Call it before finish and fix what it reports: a proposal with problems is kept as a draft for a person instead of being published. A skill file that passes is still kept as a draft for review.', {}, async () => {
+		tool('check_proposals', 'Run the checks of the publication gate over every proposal of this run (render, frontmatter, links, external sites, HTML, size, replaced lines, source-hash) and list the problems of each. Call it before finish and fix what it reports: an existing document with problems is kept as a draft for a person instead of being published, but a NEW document with problems is not saved at all and its text is lost, so it must pass before you finish. A skill file that passes is still kept as a draft for review.', {}, async () => {
 			if (!state.proposals.size) return 'Nothing is proposed yet.'
 			if (!workspace.checkProposals) return 'The gate is not available in this run; the proposals are checked when the run ends.'
 			const checks = await workspace.checkProposals([...state.proposals.values()])
 			const passes = (file: string): string => `${file}: passes${isSkillFile(file) ? "; a file of the skill is kept as a draft for a person's review" : ''}`
-			return bounded(plainText(checks.map((check) => (check.unchanged ? `${check.file}: unchanged (the same text the site shows)` : check.problems.length ? `${check.file}:\n${check.problems.map((problem) => `  - ${problem}`).join('\n')}` : passes(check.file))).join('\n')))
+			const fails = (check: (typeof checks)[number]): string => `${check.file}${check.existing ? '' : ' (a new document: it is NOT saved while it has problems, fix it before finish)'}:\n${check.problems.map((problem) => `  - ${problem}`).join('\n')}`
+			return bounded(plainText(checks.map((check) => (check.unchanged ? `${check.file}: unchanged (the same text the site shows)` : check.problems.length ? fails(check) : passes(check.file))).join('\n')))
 		}),
 		tool(
 			'finish',
