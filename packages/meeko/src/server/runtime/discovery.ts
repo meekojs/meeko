@@ -362,7 +362,7 @@ export function createContextDispatcher<S>(options: Pick<ServerDispatcherOptions
 			if (allowed.length) return finish(methodNotAllowed(context.requestId, allowed), context)
 			throw new ApiError('NOT_FOUND', 404)
 		} catch (error) {
-			reportServerError(error, context.requestId, options.onError)
+			reportServerError(error, context.requestId, options.onError, context.request.signal)
 			// Cookies a services factory wrote, such as a refreshed token, still reach the client.
 			return finish(errorResponse(error, context.requestId), context)
 		}
@@ -397,7 +397,7 @@ export function createServerDispatcher<S>(options: ServerDispatcherOptions<S>): 
 			requestId = context.requestId
 			return dispatch(context)
 		} catch (error) {
-			reportServerError(error, requestId, options.onError)
+			reportServerError(error, requestId, options.onError, request.signal)
 			return errorResponse(error, requestId)
 		}
 	}

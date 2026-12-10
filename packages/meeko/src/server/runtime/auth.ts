@@ -560,7 +560,7 @@ async function closeSession(context: RequestContext, scope: AuthLogoutScope): Pr
 /** An error of an endpoint: JSON for `fetch`, text for a form; the cookies of the request still go out. */
 function failure(error: unknown, context: RequestContext | undefined, wantsJson: boolean, host: AuthEndpointHost): Response {
 	const requestId = context?.requestId ?? crypto.randomUUID()
-	reportServerError(error, requestId, host.onError)
+	reportServerError(error, requestId, host.onError, context?.request.signal)
 	const known = normalizeServerError(error)
 	const response = wantsJson ? errorResponse(error, requestId) : plain(known.status, known.status >= 500 ? 'Internal Server Error' : known.code, { 'x-request-id': requestId })
 	response.headers.set('cache-control', 'no-store')

@@ -143,12 +143,6 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 - **Por qué:** subir una app de unos 110 archivos `.meeko` dio 440 errores de tipos. Se resolvió con un script propio de unas 90 líneas; cada app que suba de versión lo volverá a escribir. Además, que un `outline` sin `color` pase a verse azul no lo detecta `meeko check`: sólo se ve en el navegador.
 - **Prioridad:** media.
 
-### Una petición que el cliente aborta se registra como error interno
-
-- **Qué:** cuando el navegador cancela una petición en curso (navegación, recarga), el `AbortError` llega a `onError` de `defineServerRuntime` como un error interno. Debería tratarse como cancelación: no pasar por `onError` o llegar marcado, y no contar como `500`.
-- **Por qué:** ensucia los registros y la monitorización de errores con fallos que no lo son; en desarrollo aparece con cada recarga rápida.
-- **Prioridad:** baja.
-
 ### El aviso de hoja de estilos desactualizada sale justo después de regenerarla
 
 - **Qué:** con `meekoSortClasses: "stylesheet"`, el plugin de Prettier avisa de que `.meeko/styles/main.css` es anterior a `app/styles/main.css` aunque `meeko styles .` acabe de escribirla en el mismo script (`meeko styles . && prettier --check .`). Probablemente compara fechas de modificación que no cambian cuando el contenido es el mismo.

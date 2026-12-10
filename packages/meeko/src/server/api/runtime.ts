@@ -175,7 +175,7 @@ export async function dispatchApiRoute<P extends Schema | undefined, Q extends S
 	try {
 		return finish(await executeApiRoute(definition, context, sessions, params), context)
 	} catch (error) {
-		reportServerError(error, context.requestId, onError)
+		reportServerError(error, context.requestId, onError, context.request.signal)
 		return finish(errorResponse(error, context.requestId), context)
 	}
 }
@@ -241,7 +241,7 @@ async function dispatchApiForm<P extends Schema | undefined, Q extends Schema | 
 		const location = options.redirect ? sameOriginPath(await options.redirect(output, context), url.origin) : formReturnPath(parsed.returnTo, request)
 		return finish(seeOther(location, formFlashCookie(request, { action: url.pathname, ok: true }, location)), context)
 	} catch (error) {
-		reportServerError(error, context.requestId, onError)
+		reportServerError(error, context.requestId, onError, context.request.signal)
 		const known = normalizeServerError(error)
 		if (known.code === 'INVALID_ORIGIN' || known.code === 'INVALID_CSRF') return finish(errorResponse(error, context.requestId), context)
 		const location = formReturnPath(parsed?.returnTo ?? (error instanceof InvalidFormError ? error.returnTo : undefined), request)

@@ -669,7 +669,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 				requestId = context.requestId
 				return await dispatch(context)
 			} catch (error) {
-				reportServerError(error, requestId, reportError)
+				reportServerError(error, requestId, reportError, request.signal)
 				return errorResponse(error, requestId)
 			}
 		}

@@ -148,7 +148,7 @@ export function createLocalCalls<S>(options: LocalCallOptions<S>) {
 				setRateLimitRoute(context, `api ${endpoint.method} ${endpoint.pathname}`)
 				return dispatchApiRoute(definition, context, options.sessions, input.params ?? {}, options.onError)
 			} catch (error) {
-				reportServerError(error, options.context.requestId, options.onError)
+				reportServerError(error, options.context.requestId, options.onError, options.context.request.signal)
 				return errorResponse(error, options.context.requestId)
 			}
 		},
@@ -172,7 +172,7 @@ export function createLocalCalls<S>(options: LocalCallOptions<S>) {
 				setRateLimitRoute(context, `rpc ${endpoint.id}`)
 				return dispatchRpc(definition, context, options.sessions, options.onError)
 			} catch (error) {
-				reportServerError(error, options.context.requestId, options.onError)
+				reportServerError(error, options.context.requestId, options.onError, options.context.request.signal)
 				return errorResponse(error, options.context.requestId)
 			}
 		},

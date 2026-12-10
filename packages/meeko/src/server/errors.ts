@@ -342,9 +342,17 @@ export function observeServerError(error: unknown, requestId: string, observer?:
 	observeErrorCallback(error, observer ? (failure) => (info ? observer(failure, requestId, info) : observer(failure, requestId)) : undefined, requestId)
 }
 
-/** Surface internal failures to the host while keeping observers out of the response path. */
-export function reportServerError(error: unknown, requestId: string, observer?: ServerErrorObserver): void {
-	if (normalizeServerError(error).status < 500) return
+/** Whether `error` is the abort of a request whose client already left: not a failure of the server. */
+export function isClientAbort(error: unknown, signal: AbortSignal | undefined): boolean {
+	return signal?.aborted === true && (error === signal.reason || (error instanceof Error && error.name === 'AbortError'))
+}
+
+/**
+ * Surface internal failures to the host while keeping observers out of the response path. With the
+ * request `signal`, the abort of a client that left (navigation, reload) is not reported.
+ */
+export function reportServerError(error: unknown, requestId: string, observer?: ServerErrorObserver, signal?: AbortSignal): void {
+	if (normalizeServerError(error).status < 500 || isClientAbort(error, signal)) return
 	observeServerError(error, requestId, observer)
 }
 

@@ -67,7 +67,7 @@ export async function dispatchRpc<I extends Schema, O extends Schema, S, L = und
 		const output = await executeRpc(definition, await readJson(context.request), context, sessions)
 		return finish(new Response(serializeJson(output), { headers: { 'content-type': 'application/json; charset=utf-8' } }), context)
 	} catch (error) {
-		reportServerError(error, context.requestId, onError)
+		reportServerError(error, context.requestId, onError, context.request.signal)
 		return finish(errorResponse(error, context.requestId), context)
 	}
 }
