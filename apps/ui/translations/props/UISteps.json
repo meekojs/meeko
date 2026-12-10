@@ -8,8 +8,8 @@
 		"en": "Index (from 0) of the current step; the ones before it are complete and the ones after it upcoming. Without it, all of them are upcoming, unless some step brings its own `status`: then the first one that is not complete is the current one."
 	},
 	"variant": {
-		"es": "Presentación: `numbered` (indicador con número), `dots` (indicador con punto), `timeline` (vertical, con fecha) o `list` (lista de proceso con numeral grande, filas separadas y el snippet `aside` en una tercera columna); `\"numbered\"` por defecto.",
-		"en": "Presentation: `numbered` (indicator with a number), `dots` (indicator with a dot), `timeline` (vertical, with a date) or `list` (list of a process with a big numeral, separated rows and the snippet `aside` in a third column); `\"numbered\"` by default."
+		"es": "Presentación: `numbered` (indicador con número), `dots` (indicador con punto), `timeline` (vertical, con fecha) o `list` (lista de proceso con numeral grande, que en un paso completado es el check, filas separadas y el snippet `aside` en una tercera columna); `\"numbered\"` por defecto.",
+		"en": "Presentation: `numbered` (indicator with a number), `dots` (indicator with a dot), `timeline` (vertical, with a date) or `list` (list of a process with a big numeral, which in a completed step is the check, separated rows and the snippet `aside` in a third column); `\"numbered\"` by default."
 	},
 	"orientation": {
 		"es": "Dirección de `numbered` y `dots`, desde `md`; `timeline` y `list` son siempre verticales, y en pantallas estrechas todas lo son; `\"horizontal\"` por defecto.",
