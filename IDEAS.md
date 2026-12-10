@@ -88,9 +88,9 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 - **Por qué:** subir una app de unos 110 archivos `.meeko` dio 440 errores de tipos. Se resolvió con un script propio de unas 90 líneas; cada app que suba de versión lo volverá a escribir. Además, que un `outline` sin `color` pase a verse azul no lo detecta `meeko check`: sólo se ve en el navegador.
 - **Prioridad:** media.
 
-### Las recargas de Vite al reoptimizar dependencias borran los formularios
+### Las recargas de Vite al reoptimizar dependencias de la app borran los formularios
 
-- **Qué:** tras actualizar paquetes, la primera visita en `meeko dev` reoptimiza dependencias por partes (`@meekojs/meeko/framework`, luego `@meekojs/meeko`, luego `valibot`) y recarga la página tres veces. Falta que el módulo de Vite de Meeko declare en `optimizeDeps.include` los puntos de entrada propios y los de los paquetes que usa la app, para optimizarlos al arrancar.
+- **Qué:** los puntos de entrada de Meeko (`@meekojs/meeko`, `/framework`, `/internal` y los componentes propios) ya se optimizan al arrancar `meeko dev`. Quedan los paquetes de terceros que importan las páginas (por ejemplo `valibot`): la primera visita tras actualizar paquetes los reoptimiza y recarga la página. Falta una forma de que Meeko los conozca, por ejemplo leyendo los imports de los `.meeko` y de `shared/` al arrancar para rellenar `optimizeDeps.include`.
 - **Por qué:** lo escrito en un formulario (un login, por ejemplo) se pierde con cada recarga, y parece un fallo de la app.
 - **Prioridad:** baja.
 

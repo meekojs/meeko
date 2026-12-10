@@ -22,7 +22,7 @@ import { resolveProjectAliases, resolveProjectAliasesSync } from './framework/al
 import { clientMiddlewareSource, clientPluginsSource, clientRoutesSource, clientSidecarsSource, portableErrorPage, readBuildAppData, serverAppSource } from './framework/app-manifest'
 import { generateAppTypeForFile, generateAppTypes } from './framework/check-app'
 import { componentDirectories, discoverConfiguredRoutes, loadConfiguredModules, loadMeekoConfig, resolveConfigSources } from './framework/config'
-import { builtinOptimizeInclude, devScanIgnored, invalidateDevModules, isComponentSource, isDevWatchIgnored, isDiscoverySource, isModuleScript } from './framework/dev-watch'
+import { devScanIgnored, invalidateDevModules, isComponentSource, isDevWatchIgnored, isDiscoverySource, isModuleScript, meekoOptimizeInclude } from './framework/dev-watch'
 import { editorBridgeDirectory } from './framework/editor-bridge'
 import { extractRouteRender } from './framework/routes-discovery'
 import { frameworkStylesheets, globalStylesheetFile, globalStylesheetsModule, stylesheetUrl } from './framework/styles'
@@ -512,7 +512,7 @@ export function meeko(options: { /** @internal La CLI ya generó las declaracion
 			order: 'post',
 			handler(name, config, env) {
 				if (env.command !== 'serve') return undefined
-				const include = name === 'client' ? builtinOptimizeInclude(runtimeDirectory, config.optimizeDeps?.exclude) : []
+				const include = name === 'client' ? meekoOptimizeInclude(runtimeDirectory, config.optimizeDeps?.exclude) : []
 				const included = include.length ? { include } : {}
 				const entries = config.optimizeDeps?.entries
 				// Explicit entries stay; Vite appends the exclusion to them.
