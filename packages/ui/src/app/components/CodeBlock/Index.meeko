@@ -95,19 +95,19 @@
 		</figcaption>
 		<div
 			if:when="props.html"
-			bind:class="classes.content({ class: theme.ui.content })"
+			bind:class="classes.content({ wrap: props.wrap, class: theme.ui.content })"
 			html="props.html"
 		/>
 		<div
 			if:when="!props.html && snippets.default"
-			bind:class="classes.content({ class: theme.ui.content })"
+			bind:class="classes.content({ wrap: props.wrap, class: theme.ui.content })"
 		>
 			<render snippet="snippets.default" />
 		</div>
 		<pre
 			if:when="!props.html && !snippets.default"
 			tabindex="0"
-			bind:class="classes.code({ class: [codeBlockMode[props.mode ?? 'code'], theme.ui.code] })"
+			bind:class="classes.code({ wrap: props.wrap, class: [codeBlockMode[props.mode ?? 'code'], theme.ui.code] })"
 			bind:lang="props.textLang"
 			bind:role="props.mode === 'log' ? 'log' : undefined"
 			bind:aria-label="name.value"

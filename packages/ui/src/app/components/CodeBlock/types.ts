@@ -45,6 +45,13 @@ export type UICodeBlockProps = UIThemeProps<
 		readonly verdictLabel?: string
 		/** Presentación; `"code"` por defecto. */
 		readonly mode?: 'code' | 'log'
+		/**
+		 * Parte las líneas largas en lugar de desplazarlas en horizontal. Es independiente de `mode`: no cambia el
+		 * rol ni el botón de copiar.
+		 *
+		 * @since 1.16.0
+		 */
+		readonly wrap?: boolean
 		/** Muestra el botón de copiar; por defecto, salvo en `mode="log"`. */
 		readonly copy?: boolean
 		/** Texto del botón de copiar. */

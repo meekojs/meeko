@@ -291,12 +291,6 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Ampliación (2026-12-08, 3):** la segunda app ya lo tiene escrito con otra base: códigos, tokens y clientes en tablas SQL (solo hashes SHA-256), un permiso por usuario que se vuelve a comprobar en cada petición, herramientas con nivel de acceso (`admin` / `member`) filtradas en `tools/list` y unas 1.000 líneas entre servidor, OAuth y rutas. Con dos copias distintas, el módulo debería aceptar un almacén (memoria o SQL) y un `canUseMcp(user)` en vez de fijar uno.
 - **Prioridad:** media (antes baja).
 
-### `UICodeBlock` no puede partir las líneas sin volverse un registro
-
-- **Qué:** una opción `wrap` en `UICodeBlock` (`packages/ui/src/app/components/CodeBlock/`) que parta las líneas largas (`white-space: pre-wrap`) sin cambiar nada más. Hoy sólo lo hace `mode="log"`, que además pone `role="log"` y quita el botón de copiar por defecto, así que para un texto que se lee y se copia hay que forzarlo con `:global(pre)` desde la página.
-- **Por qué:** un bloque de prosa o de instrucciones (como la tarea para un agente) se sale por la derecha en móvil, y `role="log"` anuncia como región viva algo que no cambia.
-- **Prioridad:** baja.
-
 ## 2026-12-07 — Sitio con PostgreSQL desplegado con Docker
 
 ### Publicar en npm los componentes de UI que ya usan las apps enlazadas
