@@ -2,6 +2,14 @@
 
 Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No es un plan con fechas: el plan está en [docs/roadmap.md](docs/roadmap.md). Cada entrada lleva la fecha en que se detectó, qué falta o qué mejorar, por qué y una prioridad sugerida (alta, media o baja). Al resolver una, bórrala.
 
+## 2026-12-10 — Despliegue continuo de una app en un servidor propio
+
+### Plantilla de despliegue: `Dockerfile` y workflow de CI
+
+- **Qué:** un `meeko init --deploy docker` (o una receta en la documentación de despliegue) que genere el `Dockerfile` de producción y un workflow de CI. El `Dockerfile` llevaría `meeko build` y `meeko start`, etapas separadas para dependencias de producción, usuario `node`, `MEEKO_HOST`/`MEEKO_PORT`, un `HEALTHCHECK` contra una ruta de salud y la versión del commit en una variable. El workflow pasaría `meeko check`, lint y pruebas, y construiría la imagen etiquetada con el SHA. Que avise de lo que suele olvidarse: copiar a la imagen las carpetas que se leen en tiempo de ejecución (las migraciones) y usar `127.0.0.1` en el healthcheck en vez de `localhost`.
+- **Por qué:** el mismo `Dockerfile` de unas 50 líneas y el mismo flujo de CI se han copiado y adaptado a mano entre varias apps, con diferencias que sólo se notan al desplegar. Una plantilla probada ahorraría ese trabajo y los fallos del primer despliegue.
+- **Prioridad:** media.
+
 ## 2026-12-09 — Migración de una app de la 1.10 a la 1.15 y su paso a producción
 
 ### Variables de entorno obligatorias que sólo fallan al usarse
