@@ -10,8 +10,11 @@ export type UISectionTag = 'section' | 'div' | 'article' | 'aside' | 'header' | 
 /** Relleno vertical de la banda: `none` lo quita; los demás crecen con la pantalla. */
 export type UISectionPadding = 'none' | 'sm' | 'md' | 'lg' | 'xl'
 
-/** Fondo de la banda: `plain` no pinta, `muted` es la superficie tenue y `accent` un sólido del color principal. */
-export type UISectionVariant = 'plain' | 'muted' | 'accent'
+/**
+ * Fondo de la banda: `plain` no pinta, `muted` es la superficie tenue, `accent` un sólido del color principal e
+ * `inverse` (desde 1.16.0) un sólido del color del texto: oscura sobre una página clara y clara sobre una oscura.
+ */
+export type UISectionVariant = 'plain' | 'muted' | 'accent' | 'inverse'
 
 /**
  * Props de `<UISection>`, una banda de una página a sangre (landing, marketing): el fondo va de lado a lado, el
@@ -41,7 +44,7 @@ export type UISectionProps = Omit<ElementAttributes<'section'>, 'class'> &
 			readonly width?: UIContainerSize
 			/** Margen lateral del contenido, como en `<UIContainer>`; `"md"` por defecto. */
 			readonly gutter?: UIContainerGutter
-			/** Fondo de la banda: `plain` no pinta, `muted` es la superficie tenue y `accent` un sólido del color principal; `"plain"` por defecto. Sus colores y los de su contenido son los de la superficie. */
+			/** Fondo de la banda: `plain` no pinta, `muted` es la superficie tenue, `accent` un sólido del color principal e `inverse` uno del color del texto; `"plain"` por defecto. Sus colores y los de su contenido son los de la superficie. */
 			readonly variant?: UISectionVariant
 			/**
 			 * Superficie de un color cualquiera (un color CSS: `#0f172a`, `oklch(…)`, `var(--marca)`), como en `<UIHeader>`:
@@ -56,6 +59,15 @@ export type UISectionProps = Omit<ElementAttributes<'section'>, 'class'> &
 			 * (`overlay` de `<UILayoutLanding>`). Sirve también con `padding="none"`; `false` por defecto.
 			 */
 			readonly offsetHeader?: boolean
+			/**
+			 * Identificador del encabezado que nombra la banda: se pone en su `aria-labelledby` (el `headingId` de
+			 * `<UISectionHeader>`), para que una `<section>` sea un landmark `region` sin escribirlo a mano. Un
+			 * `aria-labelledby` propio gana.
+			 *
+			 * @since 1.16.0
+			 * @example `<UISection headingId="precios-titulo"><UISectionHeader headingId="precios-titulo" title="Precios" /></UISection>`
+			 */
+			readonly headingId?: string
 			/** Clases adicionales de la banda; equivale a `ui.base`. */
 			readonly class?: string
 		}

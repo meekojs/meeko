@@ -13,7 +13,7 @@
 
 	// `width` and `gutter` have no default here: <UIContainer>'s recipe (`containerTheme`) gives them.
 	// The other attributes (`id`, `aria-*`, `data-theme`…) go to the root.
-	const { as, padding, width, gutter, variant, surface, divided, offsetHeader, class: ownClass, ui: ownUi, ...rest } = defineProps<UISectionProps>({ as: 'section', padding: 'md', variant: 'plain', divided: false, offsetHeader: false })
+	const { as, padding, width, gutter, variant, surface, divided, offsetHeader, headingId, 'aria-labelledby': labelledby, class: ownClass, ui: ownUi, ...rest } = defineProps<UISectionProps>({ as: 'section', padding: 'md', variant: 'plain', divided: false, offsetHeader: false })
 
 	const theme = uiTheme('section', () => ({ class: ownClass, ui: ownUi }))
 
@@ -28,6 +28,7 @@
 		is="tag.value"
 		bind:class="classes.value.base({ class: [surface ? customSurface : undefined, theme.ui.base, theme.class] })"
 		bind:style="surface ? '--ui-surface-source: ' + surface : undefined"
+		bind:aria-labelledby="labelledby ?? headingId"
 		bind="rest"
 	>
 		<div bind:class="classes.value.container({ class: [containerTheme({ size: width, gutter }), theme.ui.container] })">

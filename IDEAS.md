@@ -293,8 +293,7 @@ Detectadas al contrastar la documentación con el código fuente.
 
 - **Qué:**
   - Que `UILayoutLanding` con `overlay` exponga el alto de la cabecera a su `<main>` y la primera `UISection` lo sume sola, sin `offsetHeader`.
-  - `headingId` (o `title`) que ponga el `aria-labelledby` de la banda sin escribirlo a mano.
-  - Una variante `inverse` (texto sobre el color de primer plano) y tokens públicos para los pasos de `padding`, compartidos con `UIPage` y `UISectionHeader`.
+  - Tokens públicos para los pasos de `padding`, compartidos con `UIPage` y `UISectionHeader` (`headingId` y `variant="inverse"` existen desde 1.16).
 - **Por qué:** quitan los últimos ajustes manuales que quedan al montar una landing.
 - **Prioridad:** baja.
 
