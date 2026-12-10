@@ -2,6 +2,20 @@
 
 Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No es un plan con fechas: el plan está en [docs/roadmap.md](docs/roadmap.md). Cada entrada lleva la fecha en que se detectó, qué falta o qué mejorar, por qué y una prioridad sugerida (alta, media o baja). Al resolver una, bórrala.
 
+## 2026-12-10 — Pruebas de una app en una carpeta `tests/` en la raíz
+
+### `meeko check` no revisa los tipos de `tests/`
+
+- **Qué:** que los `tsconfig` generados en `.meeko/` incluyan `tests/**/*.ts` (por ejemplo un `tsconfig.tests.json` referenciado desde el raíz, con los tipos de `server`, `shared` y `app`), y que `meeko init` y la documentación recomienden `tests/` con la misma estructura que el código (`tests/shared/schemas/floor-plan.test.ts` para `shared/schemas/floor-plan.ts`).
+- **Por qué:** al mover las pruebas de una app de junto al código a `tests/`, `meeko check` siguió pasando aunque ya no revisaba ninguna prueba: los `include` sólo cubren `app/`, `server/` y `shared/`. Un error de tipos en una prueba deja de detectarse en silencio, y `.meeko/` es generado, así que la app no puede arreglarlo ahí.
+- **Prioridad:** media.
+
+### No hay alias `#server/*` ni `#app/*` para importar desde las pruebas
+
+- **Qué:** que Meeko declare (o `meeko init` añada a `imports` de `package.json`) `#server/*` y `#app/*`, como ya hace con `#shared/*`, y que los resuelvan tanto Vite como `node --test`.
+- **Por qué:** desde `tests/` los imports quedan como `../../../../server/core/inventory/movimientos`, largos y frágiles si se mueve un archivo. `#shared/*` ya demuestra el patrón.
+- **Prioridad:** baja.
+
 ## 2026-12-10 — Cambio de la tipografía de UI a Geist
 
 ### Las fuentes de UI pesan el doble que con un subconjunto latino
@@ -593,3 +607,11 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 - **Qué:** un atributo en `<html>` (por ejemplo `data-meeko-hydrated`) o un evento `meeko:hydrated` cuando la página ya es interactiva, documentado para Playwright: `await page.waitForSelector('html[data-meeko-hydrated]')`.
 - **Por qué:** en las pruebas de QA de una app, los clics antes de hidratar se perdían en silencio (formularios que se enviaban sin JavaScript o botones sin efecto). La única espera fiable fue `networkidle`, que es lenta y frágil.
 - **Prioridad:** media.
+
+## 2026-12-09 — Componentes de `@meekojs/ui` con props enlazadas
+
+### `UIButton` no actualiza `color` ni `variant` cuando cambia su valor enlazado
+
+- **Qué:** con `bind:color="paused ? 'primary' : 'danger'"` y `bind:variant="paused ? 'solid' : 'outline'"`, el botón se queda con el color y la variante del primer render cuando los datos de la página se refrescan tras una invalidación. El texto hijo y `bind:name` de `UIIcon` sí cambian. Hay que revisar si las clases de variante se calculan una vez con el valor inicial de las props (`props.color` leído fuera de un `computed`) y añadir una prueba de render que cambie esas props.
+- **Por qué:** en una app, un interruptor «Pausar / Reanudar» mostraba el botón de reanudar en azul sólido aunque ya estaba en «Pausar». Se evitó con dos botones condicionales (`if` / `else`), lo que duplica el marcado y es fácil de olvidar en otros componentes con variantes.
+- **Prioridad:** alta (fallo visual silencioso; puede afectar a otros `UI*` con variantes enlazadas).
