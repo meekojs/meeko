@@ -68,6 +68,7 @@ Además, una auditoría de accesibilidad, interacción y casos límite de todos 
 - **La escala del acento es un color de Tailwind.** `--color-ui-accent-1…12` apunta a `--ui-accent-N`, así que `bg-ui-accent-2` o `hover:border-ui-accent-8` generan CSS, como `bg-tone-2`; antes fallaban en silencio.
 - **Todos los enlaces de lista avisan de la pestaña nueva.** El enlace interno que usan `UIBreadcrumb`, `UIItem`, `UIAttachment`, `UILocaleSwitcher`, `UITrace`, `UIPagination` y `UINavigationMenu` añade, a un `target="_blank"` sin `aria-label`, el aviso oculto «(se abre en una pestaña nueva)» que ya tenían `UIHeader`, `UIFooter`, `UINavigationTabs` y `UINavigationTree`; antes el mismo enlace se anunciaba distinto según el componente.
 - **El `icon` de un ítem de `UISidebar` admite un nombre de icono.** Se tipa como `UIIconName | (string & {})`, como el de `UISteps`, y una app que usa nombres del catálogo en el snippet `icon` ya no necesita convertirlos; el `icon` de `UISidebarAction` sigue siendo sólo un trazo SVG.
+- **El título de `UISectionHeader` tiene medida.** Su ancho máximo es `--ui-heading-measure` (40ch, en `ch` de su propio cuerpo, así que crece con el tamaño), centrado con `align="center"`, como la descripción ya lo hacía con `--ui-prose-measure`. `ui.title` con `max-w-none` o con otro `max-w-*` lo cambia.
 
 ## 1.15.0 — 2026-12-04
 

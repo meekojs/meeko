@@ -76,12 +76,6 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 - **Por qué:** (a) es un fallo visual silencioso; (b) obliga a duplicar entradas o a ocultarlas con CSS.
 - **Prioridad:** baja.
 
-### `UISectionHeader` no limita el ancho de su título y descripción
-
-- **Qué:** el título y la descripción ocupan todo el ancho de la columna. En una columna estrecha hace falta una clase propia para acotar la medida. Falta una prop de ancho máximo (`maxWidth` o similar) o un token de medida de lectura.
-- **Por qué:** en columnas estrechas el texto se alarga en líneas difíciles de leer, y cada app añade su propia clase.
-- **Prioridad:** baja.
-
 ### `UISteps` no marca como actual el primer paso pendiente
 
 - **Qué:** cuando cada paso trae su propio estado y vienen fuera de orden, `UISteps` no calcula el paso actual como el primero pendiente.
