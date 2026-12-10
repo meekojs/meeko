@@ -16,6 +16,9 @@ test('the image workflow only validates: a pull request cannot publish, read a s
 	assert.doesNotMatch(code, /self-hosted/)
 	assert.match(code, /uses: actions\/checkout@[0-9a-f]{40} # v[\d.]+\n {8}with:\n {10}persist-credentials: false\n/)
 	assert.equal(code.match(/uses:/g)?.length, 1, 'no other action runs')
+	// The tree of the checkout (the test merge of the pull request) is the one built and named in the summary.
+	assert.doesNotMatch(code, /\bref:/)
+	assert.match(code, /REVISION=\$\(git rev-parse HEAD\)\n/)
 	for (const forbidden of ['secrets.', '--push', 'docker login', '--cache-to', '--cache-from', 'type=registry', 'type=gha', 'ssh ']) {
 		assert.ok(!code.includes(forbidden), `the workflow does not use ${forbidden.trim()}`)
 	}
@@ -39,11 +42,23 @@ test('the image workflow builds every image production publishes, with its targe
 })
 
 test('the image workflow runs when the build context of an image changes', () => {
-	const paths = /paths:\n((?: {6}- '.*'\n)+)/
+	const paths = /paths:\n((?:(?: {6}- '.*')?\n)+)/
 		.exec(code)[1]
 		.match(/'(.*)'/g)
 		.map((path) => path.slice(1, -1))
-	for (const path of ['apps/**', 'packages/**', 'deploy/**', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.github/workflows/images.yml']) {
+	for (const path of ['apps/**', 'packages/**', 'deploy/**', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'tsconfig.base.json', '.github/workflows/images.yml']) {
 		assert.ok(paths.includes(path), `${path} starts the build`)
 	}
+	// What the builds of the image read outside their own folder: the shared scripts and the logo of the site.
+	const shared = [
+		['packages/meeko/package.json', 'scripts/build-package.mjs'],
+		['packages/ui/scripts/copy-components.mjs', 'scripts/copy-components.mjs'],
+		['packages/docs/scripts/build.mjs', 'scripts/rebase-component-declaration.mjs'],
+	]
+	for (const [consumer, script] of shared) {
+		assert.ok(read(consumer).includes(script), `${consumer} uses ${script}`)
+		assert.ok(paths.includes(script), `${script} starts the build`)
+	}
+	assert.match(read('apps/meeko/scripts/assets.mjs'), /'assets', 'brand', 'meeko-logo\.png'/)
+	assert.ok(paths.includes('assets/brand/**'), 'the logo starts the build')
 })

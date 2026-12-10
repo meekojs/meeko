@@ -14,7 +14,11 @@ on:
       - 'apps/**'
       - 'packages/**'
       - 'deploy/**'
+      # Lo que los builds de paquetes y apps leen fuera de su carpeta: los scripts compartidos y el logo.
+      - 'assets/brand/**'
       - 'scripts/build-package.mjs'
+      - 'scripts/copy-components.mjs'
+      - 'scripts/rebase-component-declaration.mjs'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
@@ -37,6 +41,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
+      # El checkout por defecto de `pull_request`: el merge de prueba de la PR con su base, que es el árbol
+      # que quedaría en `main`.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -44,12 +50,16 @@ jobs:
       # y build de los paquetes) por la caché local de capas, que desaparece con el runner. Un target que
       # falla no detiene los demás, para ver el resultado de todos; el paso falla al final.
       - name: Build the deployment images
-        env:
-          REVISION: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           failed=0
+          begun=$(date +%s)
+          # El commit que se construye: el del checkout, no el de la cabeza de la PR.
+          REVISION=$(git rev-parse HEAD)
+          echo "[images] building $REVISION"
           {
+            echo "Árbol construido: \`$REVISION\`"
+            echo
             echo '| Imagen | Resultado | Duración | Tamaño |'
             echo '| --- | --- | --- | --- |'
           } >>"$GITHUB_STEP_SUMMARY"
@@ -83,4 +93,11 @@ jobs:
           done
           build content --target content
           build dashboard --target dashboard
+
+          total=$(($(date +%s) - begun))
+          echo "[images] total: ${total}s"
+          {
+            echo
+            echo "Total: ${total}s"
+          } >>"$GITHUB_STEP_SUMMARY"
           exit "$failed"
