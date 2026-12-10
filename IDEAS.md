@@ -58,10 +58,10 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 - **Por qué:** el error sólo se ve como un icono vacío en el navegador.
 - **Prioridad:** baja.
 
-### `UISidebar`: posible doble borde en el pie y grupos sólo para una vista
+### `UISidebar`: posible doble borde en el pie
 
-- **Qué:** (a) si el contenido del pie dibuja su propio `border-top`, puede salir una doble línea con el borde del pie; hay que comprobarlo en el navegador. (b) No hay forma de marcar un grupo como visible sólo en el cajón móvil o sólo en la barra ancha.
-- **Por qué:** (a) es un fallo visual silencioso; (b) obliga a duplicar entradas o a ocultarlas con CSS.
+- **Qué:** si el contenido del pie dibuja su propio `border-top`, puede salir una doble línea con el borde del pie; hay que comprobarlo en el navegador.
+- **Por qué:** es un fallo visual silencioso.
 - **Prioridad:** baja.
 
 ## 2026-12-10 — Pruebas de una app en una carpeta `tests/` en la raíz

@@ -146,6 +146,13 @@ export interface UISidebarGroup {
 	readonly title?: string
 	/** Los ítems del grupo. */
 	readonly items: readonly UISidebarItem[]
+	/**
+	 * Dónde se muestra el grupo: `"bar"` sólo en la barra de las pantallas anchas, `"drawer"` sólo en el cajón de las
+	 * estrechas; sin él, en los dos.
+	 *
+	 * @since 1.16.0
+	 */
+	readonly only?: 'bar' | 'drawer'
 }
 
 /**

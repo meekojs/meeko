@@ -39,6 +39,9 @@
 	const classes = computed(() => sidebarTheme({ side: props.side, collapsed: folded.value, collapsible: props.collapsible, bar: props.bar !== false }))
 	const label = computed(() => props.label ?? text.label)
 	const toggleLabel = computed(() => (folded.value ? (props.expandLabel ?? text.expand) : (props.collapseLabel ?? text.collapse)))
+	// A group with `only` is in the wide panel (`bar`) or in the narrow drawer (`drawer`), not in both.
+	const panelGroups = computed(() => (props.groups ?? []).filter((group) => group.only !== 'drawer'))
+	const drawerGroups = computed(() => (props.groups ?? []).filter((group) => group.only !== 'bar'))
 	const custom = (): string | undefined => (props.surface ? customSurface : undefined)
 
 	// The shortcut: `true` is Ctrl or Cmd + B, a letter is Ctrl or Cmd + that letter.
@@ -172,7 +175,7 @@
 					bind:class="classes.value.nav({ class: theme.ui.nav })"
 				>
 					<SidebarGroups
-						bind:groups="props.groups ?? []"
+						bind:groups="panelGroups.value"
 						bind:current="props.current"
 						bind:rail="rail.value"
 						bind:side="props.side"
@@ -265,7 +268,7 @@
 					bind:class="classes.value.nav({ class: ['p-0', theme.ui.nav] })"
 				>
 					<SidebarGroups
-						bind:groups="props.groups ?? []"
+						bind:groups="drawerGroups.value"
 						bind:current="props.current"
 						bind:side="props.side"
 						bind:ui="theme.ui"
