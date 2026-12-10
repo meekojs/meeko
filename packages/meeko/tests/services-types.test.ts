@@ -53,7 +53,7 @@ const database = `export class Database {
 
 const usage = `import { createRequestContext, defineApiRoute, defineRpc, defineSocketChannel } from "@meekojs/meeko/server";
 import type { AppServices, PlatformName, RequestContext, Schema, SessionHandle } from "@meekojs/meeko/server";
-import { defineServerRouteMiddleware, usePage } from "@meekojs/meeko/framework";
+import { definePage, defineServerRouteMiddleware, usePage } from "@meekojs/meeko/framework";
 import type { Database } from "./server/utils/database.js";
 
 type Equals<A, B> = (<V>() => V extends A ? 1 : 2) extends (<V>() => V extends B ? 1 : 2) ? true : false;
@@ -77,6 +77,24 @@ export const middleware = defineServerRouteMiddleware(({ services, context }) =>
 export function page(): Promise<number> {
   return usePage().context.services.db.users.count();
 }
+// Every other callback that receives the request context reads the services without an annotation.
+export const limited = defineApiRoute({
+  rateLimit: { limit: 5, window: "1m", key: ({ services }) => services.region },
+  form: { redirect: (_result, { services }) => (services.db.connected ? "/ok" : "/") },
+  handler: () => Response.json({}),
+});
+export const limitedRpc = defineRpc({ input: id, output: count, rateLimit: { limit: 5, window: "1m", key: (context) => context.services.region }, authorize: ({ services }) => services.db.connected, handler: () => 1 });
+export const filtered = defineSocketChannel({
+  clientToServer: { ping: id }, serverToClient: { pong: id },
+  authorizeEvent: ({ context }) => context.services.db.connected,
+  authorizeSend: ({ context }) => context.services.region !== "deno",
+});
+export const routePage = definePage({
+  load: ({ context }) => context?.services.region,
+  head: ({ context }) => ({ title: context?.services.region ?? "" }),
+  layoutProps: ({ context }) => ({ title: context?.services.region }),
+  cache: { etag: ({ context }) => context?.services.region },
+});
 
 // A written services type still wins, and so does any.
 interface Other { readonly cache: Map<string, string> }
@@ -104,6 +122,14 @@ defineApiRoute({ handler: async ({ context }) => Response.json(await takesAppCon
 defineApiRoute({ handler: ({ context }) => context.services.cache });
 // @ts-expect-error Nor does a server route middleware see one.
 defineServerRouteMiddleware(({ services }) => { void services.cache; });
+// @ts-expect-error Nor does a rate limit key.
+defineApiRoute({ rateLimit: { limit: 1, window: "1m", key: ({ services }) => String(services.cache) }, handler: () => Response.json({}) });
+// @ts-expect-error Nor does a form redirect.
+defineApiRoute({ form: { redirect: (_result, { services }) => String(services.cache) }, handler: () => Response.json({}) });
+// @ts-expect-error Nor does a Socket event filter.
+defineSocketChannel({ clientToServer: { ping: id }, serverToClient: {}, authorizeEvent: ({ context }) => Boolean(context.services.cache) });
+// @ts-expect-error Nor does the layout props of a page.
+definePage({ layoutProps: ({ context }) => ({ title: String(context?.services.cache) }) });
 `
 
 test('RequestContext.services takes the type of server/runtime.ts everywhere, without casts', { timeout: 120_000 }, async () => {
