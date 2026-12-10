@@ -8,8 +8,15 @@ import { encodeBase64Url } from './base64url'
  * o un `Pool` de `@neondatabase/serverless` lo cumplen devolviendo `{ rows }`.
  *
  * @since 1.18.0
+ * @example
+ * ```ts
+ * import type { SqlQueryResult } from "@meekojs/meeko/server";
+ *
+ * const result: SqlQueryResult = { rows: [{ id: "s1", subject_id: "u1" }] };
+ * ```
  */
 export interface SqlQueryResult {
+	/** Filas devueltas, con las columnas por nombre; vacío si la sentencia no devuelve filas. */
 	readonly rows: readonly Record<string, unknown>[]
 }
 
@@ -33,6 +40,14 @@ export type SqlQuery = (text: string, params: unknown[]) => Promise<SqlQueryResu
  * Opciones de {@link createSqlDrivers}.
  *
  * @since 1.18.0
+ * @example
+ * ```ts
+ * import { createSqlDrivers } from "@meekojs/meeko/server";
+ * import { Pool } from "pg";
+ *
+ * const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+ * const sql = createSqlDrivers({ query: (text, params) => pool.query(text, params), close: () => pool.end() });
+ * ```
  */
 export interface SqlDriversOptions {
 	/** Ejecuta una sentencia con sus parámetros y devuelve las filas. */
@@ -45,6 +60,15 @@ export interface SqlDriversOptions {
  * Los drivers que devuelve {@link createSqlDrivers}.
  *
  * @since 1.18.0
+ * @example
+ * ```ts
+ * import { SessionManager, SqlSessionStore, createSqlDrivers } from "@meekojs/meeko/server";
+ * import type { SqlDrivers } from "@meekojs/meeko/server";
+ *
+ * const sql: SqlDrivers = createSqlDrivers({ query: (text, params) => pool.query(text, params) });
+ * const sessions = new SessionManager({ store: new SqlSessionStore(sql.sessions) });
+ * setInterval(() => void sql.deleteExpired(), 60_000);
+ * ```
  */
 export interface SqlDrivers {
 	/**
