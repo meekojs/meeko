@@ -7,7 +7,7 @@ description: Write and fix code for Meeko (`@meekojs/meeko`), the typed `.meeko`
 
 Meeko is **not** Vue, Svelte or React. Its syntax looks familiar but differs in ways that compile silently into wrong output (`@click`, `v-if`, `class:active`, `<slot>` and `title="{x}"` become literal attributes or elements). Follow this file, and open the matching reference before writing anything non-trivial.
 
-Targets `@meekojs/meeko` **1.16**. Check the installed version in `package.json` (features are tagged "since 1.x"; do not use them on an older install); when in doubt, trust the installed `.d.ts` files in `node_modules/@meekojs/meeko/dist/` and the diagnostics from `meeko check` over memory.
+Targets `@meekojs/meeko` **1.17**. Check the installed version in `package.json` (features are tagged "since 1.x"; do not use them on an older install); when in doubt, trust the installed `.d.ts` files in `node_modules/@meekojs/meeko/dist/` and the diagnostics from `meeko check` over memory.
 
 ## References (read on demand)
 
