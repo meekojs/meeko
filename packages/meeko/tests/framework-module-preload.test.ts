@@ -158,6 +158,13 @@ test('routePreloadScript serializes the URLs into an attribute that no markup ca
 	assert.deepEqual(routeScriptsOf(markup), [{ nonce: 'abc', urls, index: 0 }])
 })
 
+test('routePreloadScript gives each document of a route its own nonce around the same URLs', () => {
+	const urls = ['/assets/page.js', '/assets/a&b.js']
+	const scripts = [' nonce="first"', '', ' nonce="second"'].map((nonceAttribute) => routePreloadScript(urls, nonceAttribute))
+	assert.deepEqual(scripts.map(routeScriptsOf), [[{ nonce: 'first', urls, index: 0 }], [{ nonce: undefined, urls, index: 0 }], [{ nonce: 'second', urls, index: 0 }]])
+	assert.equal(scripts[1], `<script data-meeko-preload="[&quot;/assets/page.js&quot;,&quot;/assets/a\\u0026b.js&quot;]">${ROUTE_PRELOAD_SCRIPT}</script>`)
+})
+
 test('the route preload script appends a low-priority modulepreload per URL to <head>, with its own nonce', () => {
 	const run = (nonce: string, urls: readonly string[]): Array<Record<string, string>> => {
 		const appended: Array<Record<string, string>> = []
