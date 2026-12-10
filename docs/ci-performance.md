@@ -58,4 +58,6 @@ Referencia previa: el job `test` del run `41764885365` tardó 80,4 minutos, incl
 
 La [primera medición del CI separado y con cachés](https://github.com/meekojs/meeko/actions/runs/41789210691) completó los 17 jobs en 23 min 37 s, incluidos 32 s iniciales en cola, frente a los 80 min 27 s del [run anterior](https://github.com/meekojs/meeko/actions/runs/41764885365): una reducción observada del 70,6 %. Es una ejecución de esa fase; los cambios posteriores de reutilización y sus nuevos checks necesitan su propia validación en CI.
 
+Línea base del build de imágenes (`images.yml`): la [primera ejecución](https://github.com/meekojs/meeko/actions/runs/48477565847) construyó los cinco targets de `deploy/Dockerfile` en 166 s (3 min de job) en `ubuntu-24.04`, sin caché previa: `meeko` 65 s, con la etapa `workspace` completa; `ui` 56 s, `i18n` 15 s, `content` 10 s y `dashboard` 20 s, con `workspace` reutilizada. No incluye publicar ni descargar las imágenes, que es lo siguiente por medir antes de mover el despliegue.
+
 Fuentes: [cachés de GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching), [sharding de Node](https://nodejs.org/docs/latest-v24.x/api/cli.html#--test-shard), [Playwright en CI](https://playwright.dev/docs/ci#caching-browsers).
