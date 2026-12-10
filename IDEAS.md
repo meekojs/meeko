@@ -616,13 +616,6 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 - **Por qué:** en una app multi-restaurante hubo que montarlo a mano sobre `UIPopover` con `anchor`, `UIInput`, `UISpinner` y `UISeparator`; es un patrón común en apps multi-tenant (Cloudflare, Vercel, Linear).
 - **Prioridad:** media.
 
-### Helper para los metadatos de la petición al abrir una sesión
-
-- **Fecha:** 2026-12-10
-- **Qué:** exponer en `RequestContext` algo como `context.client` (`{ address, userAgent }`, recortados a longitudes seguras) para guardarlo junto a la sesión o en auditoría.
-- **Por qué:** cada ruta de login, registro o cambio de sesión repite `context.clientAddress ?? undefined` y `context.request.headers.get('user-agent') ?? undefined`.
-- **Prioridad:** baja.
-
 ### Entrada opcional en RPC sin datos
 
 - **Fecha:** 2026-12-10

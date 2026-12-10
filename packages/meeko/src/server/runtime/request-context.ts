@@ -88,6 +88,41 @@ export interface RequestContext<out TServices = unknown, TEnv = unknown> {
 	 * de un contexto, como en un middleware de servidor, la misma IP la da {@link clientAddress}.
 	 */
 	readonly clientAddress?: string | undefined
+	/**
+	 * Metadatos del cliente para guardar junto a una sesión o en una auditoría (desde `1.16`): su IP
+	 * (`clientAddress`, como mucho 45 caracteres) y su `User-Agent` (sin espacios en los extremos y
+	 * como mucho 256 caracteres), o `undefined` si no se conocen.
+	 */
+	readonly client: RequestClient
+}
+
+/**
+ * Metadatos del cliente de una petición: `context.client`.
+ *
+ * @since 1.16.0
+ * @example
+ * ```ts
+ * import type { RequestClient } from "@meekojs/meeko/server";
+ *
+ * const client: RequestClient = { address: "203.0.113.7", userAgent: "Mozilla/5.0" };
+ * ```
+ */
+export interface RequestClient {
+	/** IP del cliente, como `context.clientAddress`, recortada a 45 caracteres (una IPv6 completa). */
+	readonly address: string | undefined
+	/** Cabecera `User-Agent`, sin espacios en los extremos y recortada a 256 caracteres. */
+	readonly userAgent: string | undefined
+}
+
+/** Longest address kept: a full IPv6 with an IPv4 tail. */
+const maxClientAddressLength = 45
+/** Longest user agent kept; browsers send under 256. */
+const maxClientUserAgentLength = 256
+
+/** The trimmed, capped text of a header or address, or `undefined` when empty. */
+function clipped(value: string | null | undefined, max: number): string | undefined {
+	const text = value?.trim().slice(0, max)
+	return text ? text : undefined
 }
 
 /**
@@ -322,6 +357,7 @@ export function buildRequestContext<TServices, TEnv = unknown>(request: Request,
 	let signal: AbortSignal | undefined
 	const resolvedPlatform = platform ?? (defaultPlatform() as ServerPlatform<TEnv>)
 	let address: { readonly value: string | undefined } | undefined
+	let client: RequestClient | undefined
 	const response = init.response ?? new ResponseState(request, { secure: init.secureCookies ?? true, sessionCookieName: sessionCookieNameOf(session), readOnly: init.readOnly })
 	const context = {
 		// The first context of a ServerApp request takes the ID its process failures carry.
@@ -338,6 +374,9 @@ export function buildRequestContext<TServices, TEnv = unknown>(request: Request,
 		idempotencyKey: idempotencyKeyOf(request),
 		get clientAddress() {
 			return (address ??= { value: clientAddressOf(request, resolvedPlatform.env) }).value
+		},
+		get client(): RequestClient {
+			return (client ??= { address: clipped(context.clientAddress, maxClientAddressLength), userAgent: clipped(request.headers.get('user-agent'), maxClientUserAgentLength) })
 		},
 		cookies: response.cookies,
 		responseHeaders: response.headers,
