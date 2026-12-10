@@ -1,0 +1,279 @@
+import assert from 'node:assert/strict'
+import { DatabaseSync } from 'node:sqlite'
+import test from 'node:test'
+
+import type { SessionRecord } from '../src/framework-server.ts'
+
+import { OneTimeTokens, SqlOneTimeTokenStore } from '../src/auth.ts'
+import { createSqlDrivers, sqlAuthSchema, SqlSessionStore } from '../src/framework-server.ts'
+
+// The statements are PostgreSQL. node:sqlite runs them after a small translation (`$n` to `?n`, casts
+// removed, `GREATEST` to `MAX`, `OFFSET` with a `LIMIT`), so the tests check what each statement does,
+// not only its text. No real PostgreSQL server is involved: a real one is the only proof of the
+// dialect itself. It answers like `pg`: `bigint` columns arrive as text.
+const BIGINT_COLUMNS = new Set(['created_at', 'expires_at', 'last_seen_at', 'idle_ms', 'signed_in_at', 'window_ends_at'])
+
+function translate(text: string): string {
+	return text
+		.replaceAll(/::\w+/g, '')
+		.replaceAll(/\$(\d+)/g, '?$1')
+		.replaceAll('GREATEST(', 'MAX(')
+		.replaceAll(/ OFFSET (\?\d+)/g, ' LIMIT -1 OFFSET $1')
+}
+
+/** Binds the values of the highest `?n` the statement mentions: SQLite refuses extra values. */
+function run(database: DatabaseSync, text: string, params: unknown[]): Record<string, unknown>[] {
+	const sql = translate(text)
+	const used = Math.max(0, ...[...sql.matchAll(/\?(\d+)/g)].map((match) => Number(match[1])))
+	return database.prepare(sql).all(...(params.slice(0, used) as never[])) as Record<string, unknown>[]
+}
+
+function postgres() {
+	const database = new DatabaseSync(':memory:')
+	database.exec(sqlAuthSchema)
+	const calls: { text: string; params: unknown[] }[] = []
+	const query = async (text: string, params: unknown[]) => {
+		calls.push({ text, params })
+		const cte = /^WITH inserted AS \((INSERT [\s\S]*?)\) (DELETE [\s\S]*)$/.exec(text)
+		// SQLite has no data-modifying CTE. In PostgreSQL the DELETE sees the table as it was before the INSERT
+		// of the same statement, so the emulation runs the DELETE first.
+		const rows = cte ? (run(database, cte[2]!, params), run(database, cte[1]!, params)) : run(database, text, params)
+		return { rows: rows.map((row) => Object.fromEntries(Object.entries(row).map(([key, value]) => [key, BIGINT_COLUMNS.has(key) && value !== null ? String(value) : value]))) }
+	}
+	return { database, calls, query }
+}
+
+const now = Date.now()
+
+function record(id: string, overrides: Partial<SessionRecord<{ user: string }>> = {}): SessionRecord<{ user: string }> {
+	return { id, familyId: id, csrfToken: `csrf-${id}`, data: { user: 'ada' }, createdAt: now, expiresAt: now + 3_600_000, ...overrides }
+}
+
+function sessionStore() {
+	const db = postgres()
+	const drivers = createSqlDrivers({ query: db.query })
+	return { ...db, drivers, store: new SqlSessionStore<{ user: string }>(drivers.sessions) }
+}
+
+// Session ids and digests in the schema are not validated by the store; the tests use plain ones.
+test('createSqlDrivers needs a query function', () => {
+	assert.throws(() => createSqlDrivers({} as never), /query/)
+})
+
+test('every statement binds its values as parameters, whatever the input', async () => {
+	const { calls, store, drivers } = sessionStore()
+	const hostile = `x'; DROP TABLE meeko_sessions; --`
+	await store.set(record('hostile-id', { subject: hostile, userAgent: hostile }))
+	await store.get(hostile)
+	await store.listSubject!(hostile)
+	await store.revokeSubject!(hostile, hostile)
+	await store.trimSubject!(hostile, 1, hostile)
+	await store.touch!(hostile, now)
+	await store.rateLimit!(hostile, 1000)
+	await store.revokeFamily(hostile)
+	await drivers.oneTimeTokens.insert({ digest: hostile, purpose: hostile, subject: hostile, dataJson: hostile, createdAt: now, expiresAt: now + 1 }, 3)
+	await drivers.oneTimeTokens.revokeSubject(hostile, hostile)
+	assert.ok(calls.length >= 10)
+	for (const { text, params } of calls) {
+		assert.ok(!text.includes('DROP TABLE'), text)
+		assert.ok(
+			params.every((param) => param !== undefined),
+			text,
+		)
+		const placeholders = new Set([...text.matchAll(/\$(\d+)/g)].map((match) => Number(match[1])))
+		assert.equal(placeholders.size, params.length, `${text} binds ${params.length} values`)
+	}
+})
+
+test('session records round-trip with text bigints and survive a restart', async () => {
+	const { store, query } = sessionStore()
+	const created = record('a', { subject: 'user-1', lastSeenAt: now + 5, idleMs: 60_000, userAgent: 'Firefox', signedInAt: now - 10 })
+	await store.set(created)
+	const reopened = new SqlSessionStore<{ user: string }>(createSqlDrivers({ query }).sessions)
+	assert.deepEqual(await reopened.get('a'), { ...created, ttlMs: 3_600_000 })
+	assert.equal(await reopened.get('missing'), undefined)
+})
+
+test('an expired session is deleted when read', async () => {
+	const { store, database } = sessionStore()
+	const alive = Date.now()
+	await store.set(record('short', { createdAt: alive, expiresAt: alive + 1000 }))
+	database.prepare('UPDATE meeko_sessions SET expires_at = ?').run(alive - 1)
+	assert.equal(await store.get('short'), undefined)
+	assert.equal(database.prepare('SELECT count(*) AS n FROM meeko_sessions').get()!.n, 0)
+})
+
+test('replace rotates the id inside its family once, and only before it expires', async () => {
+	const { store } = sessionStore()
+	await store.set(record('old', { familyId: 'family' }))
+	assert.equal(await store.replace('old', record('new', { familyId: 'family' })), true)
+	assert.equal(await store.get('old'), undefined)
+	assert.equal((await store.get('new'))?.familyId, 'family')
+	// A second rotation from the old id finds nothing.
+	assert.equal(await store.replace('old', record('newer', { familyId: 'family' })), false)
+	// Another family's id never moves.
+	assert.equal(await store.replace('new', record('stolen', { familyId: 'other' })), false)
+	await store.set(record('short', { familyId: 'short-family', createdAt: now, expiresAt: Date.now() + 50 }))
+	assert.equal(await store.replace('short', record('short2', { familyId: 'short-family' })), true)
+})
+
+test('an id cannot change family and a family holds one active id', async () => {
+	const { store } = sessionStore()
+	await store.set(record('a', { familyId: 'family' }))
+	await assert.rejects(store.set(record('a', { familyId: 'other' })), /cannot change family/)
+	await assert.rejects(store.set(record('b', { familyId: 'family' })))
+	await store.set(record('a', { familyId: 'family', csrfToken: 'rotated' }))
+	assert.equal((await store.get('a'))?.csrfToken, 'rotated')
+})
+
+test('revokeFamily deletes the family by any previous handle', async () => {
+	const { store } = sessionStore()
+	await store.set(record('a', { familyId: 'family' }))
+	await store.revokeFamily('family')
+	assert.equal(await store.get('a'), undefined)
+})
+
+test('user sessions: list, revoke except one family, trim to the most recent and touch', async () => {
+	const { store } = sessionStore()
+	const future = Date.now() + 3_600_000
+	for (const [id, seen] of [
+		['a', 1],
+		['b', 2],
+		['c', 3],
+	] as const) {
+		await store.set(record(id, { subject: 'user-1', createdAt: seen, expiresAt: future, lastSeenAt: seen }))
+	}
+	await store.set(record('other', { subject: 'user-2', expiresAt: future }))
+	assert.deepEqual((await store.listSubject!('user-1')).map((session) => session.id).sort(), ['a', 'b', 'c'])
+	assert.deepEqual(await store.trimSubject!('user-1', 2, 'a'), ['b'])
+	assert.equal(await store.touch!('c', 10), true)
+	assert.equal(await store.touch!('c', 4), true)
+	assert.equal((await store.get('c'))?.lastSeenAt, 10, 'activity never goes back')
+	assert.equal(await store.touch!('gone', 10), false)
+	assert.deepEqual((await store.revokeSubject!('user-1', 'a')).sort(), ['c'])
+	assert.deepEqual(
+		(await store.listSubject!('user-1')).map((session) => session.id),
+		['a'],
+	)
+	assert.deepEqual(await store.revokeSubject!('user-1'), ['a'])
+	assert.equal((await store.get('other'))?.subject, 'user-2')
+})
+
+test('replace lets a family take a subject only when it has none', async () => {
+	const { store } = sessionStore()
+	await store.set(record('a', { familyId: 'family' }))
+	assert.equal(await store.replace('a', record('b', { familyId: 'family', subject: 'user-1' })), true)
+	assert.equal(await store.replace('b', record('c', { familyId: 'family', subject: 'user-2' })), false)
+})
+
+test('rateLimit counts a fixed window, restarts it when it ends and keeps a key per hash', async () => {
+	const { store, database } = sessionStore()
+	const first = await store.rateLimit!('login:203.0.113.9', 60_000)
+	assert.equal(first.count, 1)
+	assert.ok(first.resetInMs > 0 && first.resetInMs <= 60_000)
+	assert.equal((await store.rateLimit!('login:203.0.113.9', 60_000)).count, 2)
+	assert.equal((await store.rateLimit!('login:other', 60_000)).count, 1)
+	const keys = database.prepare('SELECT key FROM meeko_rate_limits').all() as { key: string }[]
+	assert.equal(keys.length, 2)
+	assert.ok(keys.every(({ key }) => /^[\w-]{43}$/.test(key) && !key.includes('203')))
+	database.prepare('UPDATE meeko_rate_limits SET window_ends_at = ?').run(Date.now() - 1)
+	assert.equal((await store.rateLimit!('login:203.0.113.9', 60_000)).count, 1)
+})
+
+test('deleteExpired removes expired and idle sessions, ended windows and expired tokens', async () => {
+	const { store, drivers, database } = sessionStore()
+	const t = Date.now()
+	await store.set(record('expired', { createdAt: t - 100, expiresAt: t + 50 }))
+	await store.set(record('idle', { createdAt: t - 400, expiresAt: t + 1_000_000, lastSeenAt: t - 300 }))
+	await store.set(record('active', { createdAt: t - 400, expiresAt: t + 1_000_000, lastSeenAt: t - 1 }))
+	await store.rateLimit!('k', 10)
+	await drivers.oneTimeTokens.insert({ digest: 'd'.repeat(43), purpose: 'reset', subject: 'u', dataJson: null, createdAt: t - 100, expiresAt: t + 1000 }, 5)
+	assert.equal(await drivers.deleteExpired(t + 100), 2, 'the expired session and the ended window')
+	assert.equal(await drivers.deleteExpired(t + 100, 250), 1, 'the idle session')
+	assert.equal(await drivers.deleteExpired(t + 2000), 1, 'the token')
+	assert.deepEqual(
+		(database.prepare('SELECT id FROM meeko_sessions').all() as { id: string }[]).map((row) => row.id),
+		['active'],
+	)
+	await assert.rejects(drivers.deleteExpired(t, 0), RangeError)
+})
+
+const tokenStore = () => {
+	const db = postgres()
+	const drivers = createSqlDrivers({ query: db.query })
+	let current = Date.UTC(2026, 11, 10)
+	const store = new SqlOneTimeTokenStore(drivers.oneTimeTokens)
+	const tokens = new OneTimeTokens({ store, production: true, now: () => current, maxPendingPerSubject: 2 })
+	return { ...db, drivers, store, tokens, advance: (ms: number) => (current += ms) }
+}
+
+test('a one-time token redeems once, with its data, and the table keeps only its digest', async () => {
+	const { tokens, database } = tokenStore()
+	const issued = await tokens.issue({ purpose: 'password-reset', subject: 'user-1', data: { from: 'web' } })
+	assert.ok(!JSON.stringify(database.prepare('SELECT * FROM meeko_one_time_tokens').all()).includes(issued.token))
+	assert.equal(await tokens.consume(issued.token, { purpose: 'email-verification' }), undefined)
+	assert.equal(await tokens.consume(issued.token, { purpose: 'password-reset', subject: 'user-2' }), undefined)
+	assert.deepEqual(await tokens.peek(issued.token, { purpose: 'password-reset' }), { subject: 'user-1', data: { from: 'web' }, expiresAt: issued.expiresAt })
+	const grant = await tokens.consume(issued.token, { purpose: 'password-reset', subject: 'user-1' })
+	assert.equal(grant?.subject, 'user-1')
+	assert.equal(await tokens.consume(issued.token, { purpose: 'password-reset' }), undefined)
+})
+
+test('a one-time token stops working when it expires', async () => {
+	const { tokens, advance } = tokenStore()
+	const issued = await tokens.issue({ purpose: 'invitation', subject: 'team-1', ttlMs: 1000 })
+	advance(1000)
+	assert.equal(await tokens.consume(issued.token, { purpose: 'invitation' }), undefined)
+})
+
+test('issuing past maxPendingPerSubject drops the oldest token of that subject and purpose only', async () => {
+	const { tokens, advance } = tokenStore()
+	const issue = async (purpose: string, subject: string) => {
+		advance(10)
+		return tokens.issue({ purpose, subject })
+	}
+	const first = await issue('password-reset', 'user-1')
+	const second = await issue('password-reset', 'user-1')
+	const unrelated = await issue('email-verification', 'user-1')
+	const other = await issue('password-reset', 'user-2')
+	const third = await issue('password-reset', 'user-1')
+	assert.equal(await tokens.peek(first.token, { purpose: 'password-reset' }), undefined)
+	for (const [token, purpose] of [
+		[second.token, 'password-reset'],
+		[third.token, 'password-reset'],
+		[unrelated.token, 'email-verification'],
+		[other.token, 'password-reset'],
+	] as const) {
+		assert.ok(await tokens.peek(token, { purpose }), purpose)
+	}
+})
+
+test('revokeSubject deletes the pending tokens of a subject, of one purpose when given', async () => {
+	const { tokens } = tokenStore()
+	const reset = await tokens.issue({ purpose: 'password-reset', subject: 'user-1' })
+	const invite = await tokens.issue({ purpose: 'invitation', subject: 'user-1' })
+	const other = await tokens.issue({ purpose: 'password-reset', subject: 'user-2' })
+	assert.equal(await tokens.revokeSubject('user-1', 'password-reset'), 1)
+	assert.equal(await tokens.peek(reset.token, { purpose: 'password-reset' }), undefined)
+	assert.equal(await tokens.revokeSubject('user-1'), 1)
+	assert.equal(await tokens.peek(invite.token, { purpose: 'invitation' }), undefined)
+	assert.ok(await tokens.peek(other.token, { purpose: 'password-reset' }))
+})
+
+test('closing a store closes the client only with closeDriver', async () => {
+	let closed = 0
+	const db = postgres()
+	const drivers = createSqlDrivers({ query: db.query, close: async () => void closed++ })
+	await new SqlSessionStore(drivers.sessions).close()
+	await new SqlOneTimeTokenStore(drivers.oneTimeTokens).close()
+	assert.equal(closed, 0)
+	await new SqlSessionStore(drivers.sessions, { closeDriver: true }).close()
+	assert.equal(closed, 1)
+})
+
+test('a column that is not what the schema promises is an error, not a silent value', async () => {
+	const { drivers } = sessionStore()
+	const broken = createSqlDrivers({ query: async () => ({ rows: [{ id: 'a', family_id: 'a', csrf_token: 'c', data_json: '{}', created_at: 'soon', expires_at: '1' }] }) })
+	await assert.rejects(broken.sessions.read('a'), /created_at/)
+	assert.equal(await drivers.sessions.read('a'), undefined)
+})

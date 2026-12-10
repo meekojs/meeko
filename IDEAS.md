@@ -229,12 +229,6 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Por qué:** las pruebas de recetas comprueban los nombres de clase y pasan; el fallo sólo se ve en el navegador. Compartir el aspecto de un estado entre componentes con selectores distintos (`has-checked`, `[&[aria-current]]`) invita a escribirlo así.
 - **Prioridad:** media.
 
-### Stores de auth sobre SQL plano
-
-- **Qué:** stores de sesiones, límites de intentos y tokens de un solo uso sobre un cliente SQL mínimo (`query(text, params)`), con su migración de ejemplo, para apps con PostgreSQL y sin Redis ni Prisma. Hay una implementación probada en una app (unas 200 líneas) lista para generalizar.
-- **Por qué:** hoy cada app con PostgreSQL los reescribe; encaja con la regla de servicios de datos compartidos sin Redis por proyecto.
-- **Prioridad:** media.
-
 ### Enlaces de salida con seguimiento y lista permitida
 
 - **Qué:** un helper para rutas `/go/<slug>` que solo redirige a destinos guardados (sin open redirect), añade un id de clic y parámetros de origen, y registra el clic sin IP ni user agent; más la función pura que decide si un enlace sale directo o por el redirector con `rel="sponsored nofollow noopener"`.

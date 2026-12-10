@@ -26,6 +26,8 @@ export { MemorySessionStore, SessionHandle, SessionManager } from './server/runt
 export { SessionSecurityError } from './server/errors'
 export type { MeekoSession, SessionCapability, SessionCreateOptions, SessionData, SessionInfo, SessionOptions, SessionRecord, SessionRevokeSubjectOptions, SessionStore } from './server/runtime/sessions'
 export { RedisSessionStore, SqlSessionStore } from './server/runtime/session-stores'
+export { createSqlDrivers, sqlAuthSchema } from './server/runtime/sql-drivers'
+export type { SqlDrivers, SqlDriversOptions, SqlQuery, SqlQueryResult } from './server/runtime/sql-drivers'
 export type { RedisSessionClient, RedisSessionStoreOptions, SqlRateLimitRow, SqlSessionDriver, SqlSessionRow, SqlSessionStoreOptions } from './server/runtime/session-stores'
 export { ApiError, DomainError, SessionRevokedError } from './server/errors'
 export { enforceRateLimit, errorResponse, RateLimitedError } from './server/contract-runtime'

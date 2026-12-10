@@ -134,6 +134,7 @@ test('server, node, bun, deno, cloudflare and build subpaths expose exactly thei
 		'createServerSocketRegistry',
 		'createSocketHub',
 		'createSocketUpgradeHandler',
+		'createSqlDrivers',
 		'defineApiRoute',
 		'defineRpc',
 		'defineServerMiddleware',
@@ -150,6 +151,7 @@ test('server, node, bun, deno, cloudflare and build subpaths expose exactly thei
 		'handleProcessErrors',
 		'loadSocketChannels',
 		'openSocketSession',
+		'sqlAuthSchema',
 		'useRequestState',
 	])
 	const node = await import(pathToFileURL(await entry('./node')).href)
