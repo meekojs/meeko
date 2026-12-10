@@ -150,6 +150,34 @@ rpc.users.get();
 	}
 })
 
+test('server contract generator types an input composed with withId', async () => {
+	const root = await fixture()
+	try {
+		await writeFile(
+			join(root, 'server', 'rpc', 'users', 'update.ts'),
+			`import { withId } from "@meekojs/meeko/framework";
+import { defineRpc } from "@meekojs/meeko/server";
+import { createUserBody, userSchema } from "../../../shared/schemas/user.js";
+export default defineRpc({ input: withId(createUserBody), output: userSchema, handler: async ({ input }) => ({ id: input.id, name: input.name }) });`,
+		)
+		await generateServerContracts(root)
+		await writeFile(
+			join(root, 'consumer.ts'),
+			`import { createRpcClient } from "@meekojs/meeko/framework";
+import type { RpcContract } from "./.meeko/types/server-contracts.js";
+declare const manifest: { api: readonly []; rpc: readonly [{ id: "users.update"; pathname: "/_meeko/rpc/users/update" }] };
+const rpc = createRpcClient<RpcContract>(manifest);
+void rpc.users.update({ id: "1", name: "Ada" });
+// @ts-expect-error the id is part of the input
+void rpc.users.update({ name: "Ada" });
+`,
+		)
+		await execFileAsync(process.execPath, [resolve('node_modules/typescript/bin/tsc'), '-p', join(root, 'tsconfig.json')])
+	} finally {
+		await rm(root, { recursive: true, force: true })
+	}
+})
+
 test('server contract generator rejects private schema types', async () => {
 	const root = await fixture()
 	try {

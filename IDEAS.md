@@ -421,13 +421,6 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 - **Por qué:** en una app multi-restaurante hubo que montarlo a mano sobre `UIPopover` con `anchor`, `UIInput`, `UISpinner` y `UISeparator`; es un patrón común en apps multi-tenant (Cloudflare, Vercel, Linear).
 - **Prioridad:** media.
 
-### Helper para entrada «id + cambios» y diagnóstico de tipos de `input`
-
-- **Fecha:** 2026-12-10
-- **Qué:** un helper tipo `withId(schema)` que una `{ id: string }` con el schema del cuerpo (también cuando el cuerpo es un `pipe` o una unión, que hoy obliga a `v.intersect`), y un diagnóstico más claro cuando `input` no expone tipos concretos.
-- **Por qué:** cada `update`/`remove` que antes tenía `params` + `body` repite la misma unión de schemas, y el error actual no dice qué schema falla.
-- **Prioridad:** media.
-
 ### Grupos de claves de invalidación compartidos
 
 - **Fecha:** 2026-12-10

@@ -156,6 +156,7 @@ test('server, node, bun, deno, cloudflare and build subpaths expose exactly thei
 		'parseApiKeys',
 		'sqlAuthSchema',
 		'useRequestState',
+		'withId',
 	])
 	const node = await import(pathToFileURL(await entry('./node')).href)
 	assert.deepEqual(Object.keys(node).sort(), [

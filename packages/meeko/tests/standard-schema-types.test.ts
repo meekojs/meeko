@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 
-import { standardSchemaTypes } from '../src/framework/standard-schema-types.ts'
+import { schemaTypesError, standardSchemaTypes } from '../src/framework/standard-schema-types.ts'
 
 test('Standard Schema types reject nested erasure and accept recursive contracts', async () => {
 	await mkdir(resolve('.meeko'), { recursive: true })
@@ -25,6 +25,8 @@ const genericAny = schema<{ map: Map<string, any> }>();
 const phantomAny = schema<Phantom<any>>();
 const unsafeOutput = schema<string, { meta: unknown }>();
 const recursive = schema<Recursive>();
+const bare = schema<any>();
+const notSchema = { validate: (value: unknown) => value };
 `,
 		)
 		const program = ts.createProgram({
@@ -52,6 +54,17 @@ const recursive = schema<Recursive>();
 			assert.ok(expression, name)
 			assert.throws(() => standardSchemaTypes(expression, checker, () => new Error(`unsafe ${name}`)), new RegExp(`unsafe ${name}`))
 		}
+		// The error names where the erased type is, so a composed schema says which part fails.
+		const where: ReadonlyArray<[string, RegExp]> = [
+			['nestedAny', /concretos: el tipo de entrada tiene any en "nested\.value"$/],
+			['unionUnknown', /el tipo de entrada tiene unknown en "variant\.bad"$/],
+			['indexedAny', /el tipo de entrada tiene any en "lookup\[string\]"$/],
+			['tupleUnknown', /el tipo de entrada tiene unknown en "\[1\]"$/],
+			['unsafeOutput', /el tipo de salida tiene unknown en "meta"$/],
+			['bare', /el tipo de entrada es any$/],
+			['notSchema', /no es un Standard Schema: le falta "~standard"$/],
+		]
+		for (const [name, message] of where) assert.throws(() => standardSchemaTypes(declarations.get(name)!, checker, schemaTypesError(`schemas.ts: ${name}`)), message, name)
 		const recursive = declarations.get('recursive')
 		assert.ok(recursive)
 		assert.doesNotThrow(() => standardSchemaTypes(recursive, checker, () => new Error('recursive rejected')))
