@@ -216,6 +216,37 @@
 
 			<UICard
 				if:when="report.value"
+				bind:title="t('health.translationCode')"
+				bind:description="t('health.translationCodeLead')"
+			>
+				<snippet name="actions">
+					<UIBadge bind:color="report.value?.translationCodeProblems.length ? 'danger' : 'neutral'">{formatNumber(report.value?.translationCodeProblems.length ?? 0)}</UIBadge>
+				</snippet>
+				<UITable
+					bind:hideCaption="true"
+					bind:caption="t('health.translationCodeCaption')"
+					bind:emptyText="t('health.translationCodeNone')"
+					bind:columns="problemColumns"
+					bind:rows="report.value?.translationCodeProblems ?? []"
+					bind:rowKey="problemKey"
+				>
+					<snippet
+						name="cell"
+						params="row, column"
+					>
+						<code if:when="column.key === 'file'">{row.file}</code>
+						<span
+							if:when="column.key === 'message'"
+							lang="en"
+						>
+							{row.message}
+						</span>
+					</snippet>
+				</UITable>
+			</UICard>
+
+			<UICard
+				if:when="report.value"
 				bind:title="t('health.broken')"
 				bind:description="t('health.brokenLead')"
 			>

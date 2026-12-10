@@ -78,6 +78,8 @@ export interface HealthReport {
 	readonly undocumentedExports: readonly string[]
 	/** Written reference pages, or the taxonomy, that break the rules of the reference. */
 	readonly referenceProblems: ReadonlyArray<{ readonly file: string; readonly message: string }>
+	/** English translations whose code blocks differ from their original's. */
+	readonly translationCodeProblems: ReadonlyArray<{ readonly file: string; readonly message: string }>
 	readonly brokenLinks: ReadonlyArray<{ readonly file: string; readonly line: number | null; readonly href: string; readonly reason: string }>
 	/** What could not be checked, one short sentence each. */
 	readonly unavailable: readonly string[]
@@ -505,7 +507,7 @@ export function createAgentTools(workspace: AgentWorkspace): AgentTools {
 			if (description === undefined) throw new ToolInputError(`${JSON.stringify(id)} is not a code fact; ids look like @meekojs/meeko#signal, syntax:bind, cli:dev, diagnostic:MEEK138, config:server, autoimport:useApi or ui:UIButton`)
 			return bounded(`<symbol id=${attribute(id.trim())}>\n${description}\n</symbol>`)
 		}),
-		tool('documentation_health', 'Report what the documentation lacks: outdated and missing English translations, reference entries without a written page (with the file to create), written pages that break the rules of the reference, broken internal links, and exports that no page names. Call it at the start to choose the work of the run.', {}, async () => {
+		tool('documentation_health', 'Report what the documentation lacks: outdated and missing English translations, reference entries without a written page (with the file to create), written pages that break the rules of the reference, translations whose code blocks differ from the original, broken internal links, and exports that no page names. Call it at the start to choose the work of the run.', {}, async () => {
 			const health = await workspace.health()
 			const outdated = workspace.catalog.filter((info) => info.locale === 'es' && info.translation === 'outdated').map((info) => `${info.file} → ${translationFile(info.file, 'en') ?? '?'}`)
 			const missing = workspace.catalog.filter((info) => info.locale === 'es' && info.translation === 'missing').map((info) => `${info.file} → ${translationFile(info.file, 'en') ?? '?'}`)
@@ -522,6 +524,11 @@ export function createAgentTools(workspace: AgentWorkspace): AgentTools {
 				`Reference pages that break the rules of the reference (${health.referenceProblems.length}):`,
 				listing(
 					health.referenceProblems.map((problem) => `${problem.file}: ${problem.message}`),
+					'- none',
+				),
+				`Translations whose code blocks differ from their original (${health.translationCodeProblems.length}):`,
+				listing(
+					health.translationCodeProblems.map((problem) => `${problem.file}: ${problem.message}`),
 					'- none',
 				),
 				`Broken internal links (${health.brokenLinks.length}):`,

@@ -436,12 +436,6 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 - **Por qué:** comparar dos guías largas completas consume casi todo el tope de una ejecución.
 - **Prioridad:** media.
 
-### Comprobar por script los bloques de código de las traducciones
-
-- **Qué:** una comprobación de la compuerta y de la salud que exija que los bloques de código de cada traducción sean idénticos a los de su original.
-- **Por qué:** el agente encontró varias traducciones con cadenas y comentarios traducidos dentro del código; es una regla mecánica que no debería gastar tokens.
-- **Prioridad:** media.
-
 ### Los E2E del dashboard y del sitio se adaptaron sin ejecutarlos
 
 - **Qué:** las suites `*.e2e.mjs` de `apps/dashboard` y `apps/meeko` se actualizaron para el nuevo origen de la documentación y para la página «Agente», pero no se han ejecutado desde entonces.

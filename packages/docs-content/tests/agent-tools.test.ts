@@ -71,7 +71,7 @@ function tools(overrides: Partial<AgentWorkspace> = {}) {
 		catalog: [info('docs/guia.md', { translation: 'translated' }), info('docs/en/guia.md'), info('docs/otra.md', { translation: 'missing' }), info('docs/solo-lectura.md', { editable: false })],
 		changes: null,
 		describeSymbol: async (id) => (id === 'cli:dev' ? 'meeko dev [directorio]' : undefined),
-		health: async () => ({ pendingReferences: [], undocumentedExports: [], referenceProblems: [], brokenLinks: [], unavailable: [] }),
+		health: async () => ({ pendingReferences: [], undocumentedExports: [], referenceProblems: [], translationCodeProblems: [], brokenLinks: [], unavailable: [] }),
 		pendingFiles: async () => new Set(['docs/reference/reactivity/signal.md']),
 		...overrides,
 	}

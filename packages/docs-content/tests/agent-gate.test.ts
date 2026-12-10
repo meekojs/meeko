@@ -131,6 +131,19 @@ describe('the gate of the documentation agent', { skip: skipWithoutDatabase, tim
 		})
 	}
 
+	test('a translation that changes the code of its original is left as a draft', async () => {
+		const code = (comment: string) => `\`\`\`ts\nconst a = 1 // ${comment}\n\`\`\``
+		const entry = guide('docs/component-code.md', `# Código\n\nTexto del código del componente.\n\n${code('uno')}\n`)
+		const english = translation(entry, `# Code\n\nText of the code of the component.\n\n${code('uno')}\n`)
+		await insertDocuments(database.db, entry, english)
+		const proposal = `---\nsource-hash: ${contentHash(entry.markdown!)}\n---\n\n# Code\n\nText of the code of the component, again.\n\n${code('one')}\n`
+
+		const { outcomes } = await run({ file: english.file!, markdown: proposal, note: 'Translates the comment' })
+
+		assert.equal(outcomes[0]!.action, 'draft')
+		assert.match(outcomes[0]!.problems.join('\n'), /Code block 1 .* differs from the original/)
+	})
+
 	test('a translation is stamped against the original that the same run proposes', async () => {
 		const entry = guide('docs/component-template.md', '# Plantillas\n\nTexto de las plantillas del componente en español.\n')
 		const english = translation(entry, '# Templates\n\nText of the templates of the component in English.\n')

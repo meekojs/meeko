@@ -221,6 +221,8 @@ export const healthReportSchema = v.object({
 	undocumentedExports: v.array(undocumentedExportSchema),
 	/** What the written pages of the reference do against the rules of the template. */
 	referenceProblems: v.array(referenceProblemSchema),
+	/** The English translations whose code blocks differ from their original's. */
+	translationCodeProblems: v.array(referenceProblemSchema),
 	brokenLinks: v.array(brokenLinkSchema),
 	checked: v.object({ guides: v.number(), references: v.number(), links: v.number() }),
 })
