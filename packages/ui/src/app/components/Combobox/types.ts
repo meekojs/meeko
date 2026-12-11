@@ -86,11 +86,13 @@ export interface ComboboxSnippets<T> {
 
 /**
  * Props de la etiqueta propia `<UICombobox>`, la lista de `<UISelect>` sobre `<UIPopover>` con lo que
- * `<UISelect>` no cubre: buscar, filtrar en un servidor y elegir varias opciones.
+ * `<UISelect>` no cubre: buscar y filtrar en un servidor, también con varias opciones.
  * `T` es el tipo de cada opción y `Multiple`, si se eligen varias; los dos se infieren de la etiqueta.
- * `ui` añade clases a sus partes: `base` (la raíz), `trigger`, `values`, `value`, `chips`, `chip`,
- * `placeholder`, `list`, `group`, `groupLabel`, `option`, `loading`, `empty` y `clear`. Se autoimporta en `app/`.
+ * `ui` añade clases a sus partes: `base` (la raíz), `trigger`, `value`, `valueItem`, `chips`, `chip`,
+ * `placeholder`, `chevron`, `list`, `group`, `groupLabel`, `option`, `indicator`, `loading`, `empty`, `clear` y
+ * `error`. Se autoimporta en `app/`.
  * @since 1.8.0
+ * @since 1.16.0 Sin búsqueda, el disparador lleva la flecha de `<UISelect>`, y la opción elegida, su marca.
  * @example
  * ```html
  * <UICombobox model="tags" multiple searchable bind:options="tags" groupBy="category" bind:max="3" />

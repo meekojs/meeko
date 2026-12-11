@@ -4,8 +4,8 @@
 		"en": "The `useForm` field (`form.field('x')`): its `id`, its `name`, its value, `aria-invalid` and `aria-describedby`."
 	},
 	"multiple": {
-		"es": "No existe aquí: usa `<UICombobox multiple>`.",
-		"en": "It does not exist here: use `<UICombobox multiple>`."
+		"es": "Con `true`, el modelo es un array, cada opción se alterna y la lista sigue abierta al elegir.",
+		"en": "With `true`, the model is an array, each option toggles and the list stays open after a choice."
 	},
 	"searchable": {
 		"es": "No existe aquí: usa `<UICombobox searchable>`.",
@@ -16,8 +16,8 @@
 		"en": "It does not exist here: use `<UICombobox filter>`."
 	},
 	"max": {
-		"es": "No existe aquí: usa `<UICombobox multiple max>`.",
-		"en": "It does not exist here: use `<UICombobox multiple max>`."
+		"es": "Con `multiple`, cuántas opciones se pueden elegir como mucho; el resto se deshabilita al llegar.",
+		"en": "With `multiple`, how many options can be chosen at most; the rest are disabled once reached."
 	},
 	"loading": {
 		"es": "No existe aquí: el estado de carga es de `<UICombobox filter>`.",

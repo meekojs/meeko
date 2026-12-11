@@ -2,8 +2,8 @@ import type { Signal } from '@meekojs/meeko'
 
 /**
  * `<UISelect>`: what `Select.meeko` needs besides its template. It is a combobox that only selects, so its
- * state, its keyboard and its list are the ones of `createCombobox` (./combobox.ts) with one value and no
- * search. What is its own stays here: a trigger that the browser opens by itself until the script arrives
+ * state, its keyboard and its list are the ones of `createCombobox` (./combobox.ts) without a search, with one
+ * value or, with `multiple`, several. What is its own stays here: a trigger that the browser opens by itself until the script arrives
  * (`popovertarget`) and the focus back on the trigger after a choice.
  */
 import { computed } from '@meekojs/meeko'
@@ -15,13 +15,15 @@ import { createCombobox } from './combobox'
 
 /** What the template of `<UISelect>` reads and the component runs. */
 export function createSelect<T>(props: SelectSettings<T>, model: Signal<unknown>, id: string, emit: (value: unknown) => void) {
-	// The props that belong to <UICombobox> are a type error here; without the types they would still arrive.
-	const settings = Object.create(props, { multiple: { value: false }, searchable: { value: false }, filter: { value: undefined }, max: { value: undefined } }) as ComboboxSettings<T>
+	// The search props belong to <UICombobox> and are a type error here; without the types they would still arrive.
+	const settings = Object.create(props, { searchable: { value: false }, filter: { value: undefined } }) as ComboboxSettings<T>
 	const list = createCombobox<T>(settings, model, id, emit)
 	const chosen = computed(() => list.selected.value.length > 0)
-	/** The chosen option, for the `value` snippet; only read while there is one. */
-	const value = computed(() => list.selected.value[0] as T)
-	const stateOf = (entry: SelectEntry<T>): SelectOptionState => ({ selected: list.isSelected(entry), disabled: entry.disabled })
+	/** What the `option` snippet receives: an option past `max` cannot be chosen either. */
+	const stateOf = (entry: SelectEntry<T>): SelectOptionState => {
+		const { selected, disabled } = list.stateOf(entry)
+		return { selected, disabled }
+	}
 
 	let root: HTMLElement | null = null
 	const focusTrigger = (): void => root?.querySelector<HTMLElement>('[data-meeko-select-trigger]')?.focus()
@@ -60,8 +62,9 @@ export function createSelect<T>(props: SelectSettings<T>, model: Signal<unknown>
 		active: list.active,
 		groups: list.groups,
 		entries: list.entries,
+		multiple: list.multiple,
 		chosen,
-		value,
+		selectedEntries: list.selectedEntries,
 		label: list.valueText,
 		hiddenValues: list.hiddenValues,
 		name: list.name,

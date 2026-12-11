@@ -26,6 +26,8 @@
 
 	const plan = signal<string | null>(null)
 	const chosen = signal<string[]>([])
+	const tags = signal<string[]>([])
+	const look = signal<string | null>(plans[0]!)
 	const owner = signal<Member | null>(null)
 	const planError = signal<string | undefined>(undefined)
 	const sent = signal(t('select.demo.initial'))
@@ -135,6 +137,63 @@
 		<UIAlert color="info">
 			<DocsText key="select.usage.alert" />
 		</UIAlert>
+		<h2 id="multiple">{t('select.multiple.title')}</h2>
+		<p>
+			<DocsText key="select.multiple.text" />
+		</p>
+		<DocsPreview>
+			<div class="docs-stack">
+				<UISelect
+					id="select-tags"
+					name="tags"
+					multiple
+					clearable
+					model="tags"
+					bind:max="3"
+					bind:options="topics"
+					bind:label="t('select.multiple.label')"
+					bind:placeholder="t('select.multiple.placeholder')"
+				/>
+				<p
+					id="tags-status"
+					class="docs-status"
+					role="status"
+				>
+					{tags.value.length ? t('select.multiple.status', { list: tags.value.join(', ') }) : t('select.multiple.none')}
+				</p>
+			</div>
+		</DocsPreview>
+		<DocsCode bind:code="code.multiple" />
+		<h2 id="appearance">{t('select.appearance.title')}</h2>
+		<p>
+			<DocsText key="select.appearance.text" />
+		</p>
+		<DocsPreview>
+			<div class="docs-stack">
+				<UISelect
+					variant="soft"
+					size="lg"
+					model="look"
+					bind:options="plans"
+					bind:label="t('select.demo.plan')"
+				/>
+				<UISelect
+					variant="surface"
+					radius="full"
+					model="look"
+					bind:options="plans"
+					bind:label="t('select.demo.plan')"
+				/>
+				<UISelect
+					variant="ghost"
+					size="sm"
+					model="look"
+					bind:options="plans"
+					bind:label="t('select.demo.plan')"
+				/>
+			</div>
+		</DocsPreview>
+		<DocsCode bind:code="code.appearance" />
 		<h2 id="behavior">{t('select.behavior.title')}</h2>
 		<p>
 			<DocsText

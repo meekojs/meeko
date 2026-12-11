@@ -7,9 +7,12 @@
 
 	import { createCombobox } from '../../utils/combobox'
 	import { uiTheme } from '../../utils/defaults'
+	import { icons } from '../../utils/icons'
 	import { selectStatusText, uiMessages } from '../../utils/messages'
 	import { inputTheme } from '../Input/theme'
+	import * as Icon from '../internal/Icon.meeko'
 	import * as Popover from '../Popover/Index.meeko'
+	import { selectIconSizes } from '../Select/theme'
 	import { comboboxTheme as look } from './theme'
 
 	const props = defineProps<UIComboboxProps<T, Multiple>>()
@@ -32,7 +35,9 @@
 
 	// The look of the field, as <UIInput> resolves it: the prop of the instance, then `ui.defaults`, then the recipe.
 	const fieldSize = computed(() => props.size ?? theme.defaults?.size ?? 'md')
-	const classes = computed(() => look({ disabled: props.disabled === true, clearable: props.clearable === true, size: fieldSize.value }))
+	const iconSize = computed(() => selectIconSizes[fieldSize.value])
+	// The trigger makes room for the clear button only while it shows.
+	const classes = computed(() => look({ disabled: props.disabled === true, clearable: combobox.showClear.value, size: fieldSize.value, searchable: props.searchable === true }))
 	const triggerClass = computed(() => inputTheme({ variant: props.variant ?? theme.defaults?.variant, color: props.color ?? theme.defaults?.color, size: fieldSize.value, radius: props.radius ?? theme.defaults?.radius, class: [classes.value.trigger(), theme.ui.trigger] }))
 </script>
 
@@ -66,29 +71,28 @@
 					on:keydown="combobox.keydown"
 					on:keyup="combobox.keyup"
 					><span
-						if:when="snippets.value && combobox.selected.value.length"
-						data-meeko-select-values
-						bind:class="classes.value.values({ class: theme.ui.values })"
-						><span
-							each:of="combobox.selectedEntries.value"
-							each:as="entry"
-							each:key="entry.key"
-							data-meeko-select-value
-							bind:class="classes.value.value({ class: theme.ui.value })"
-							><render
-								snippet="snippets.value"
-								args="entry.option" /></span></span
-					><span
-						if:when="!snippets.value && combobox.selected.value.length"
+						if:when="combobox.selected.value.length"
 						data-meeko-select-value
-						bind:class="classes.value.value({ class: theme.ui.value })"
-						>{combobox.valueText.value}</span
+						bind:class="classes.value.value({ class: [theme.ui.value, snippets.value ? classes.value.values({ class: theme.ui.values }) : undefined] })"
+						><template if:when="snippets.value"
+							><span
+								each:of="combobox.selectedEntries.value"
+								each:as="entry"
+								each:key="entry.key"
+								bind:class="classes.value.valueItem({ class: theme.ui.valueItem })"
+								><render
+									snippet="snippets.value"
+									args="entry.option" /></span></template
+						><template if:when="!snippets.value">{combobox.valueText.value}</template></span
 					><span
 						if:when="!combobox.selected.value.length"
 						data-meeko-select-placeholder
 						bind:class="classes.value.placeholder({ class: theme.ui.placeholder })"
 						>{props.placeholder ?? ''}</span
-					></button
+					><Icon
+						bind:size="iconSize.value"
+						bind:path="icons.chevronDown"
+						bind:class="classes.value.chevron({ class: theme.ui.chevron })" /></button
 				><span
 					if:when="props.searchable && combobox.multiple.value && combobox.selected.value.length"
 					data-meeko-select-values
@@ -163,9 +167,12 @@
 							><render
 								if:when="snippets.option"
 								snippet="snippets.option"
-								args="entry.option, combobox.stateOf(entry)"
-							/><template if:when="!snippets.option">{entry.label}</template></div
-						></div
+								args="entry.option, combobox.stateOf(entry)" /><template if:when="!snippets.option">{entry.label}</template
+							><Icon
+								if:when="combobox.isSelected(entry)"
+								size="sm"
+								bind:path="icons.check"
+								bind:class="classes.value.indicator({ class: theme.ui.indicator })" /></div></div
 					><div
 						if:when="combobox.loading.value"
 						role="presentation"
@@ -197,7 +204,9 @@
 			bind:class="classes.value.clear({ class: theme.ui.clear })"
 			bind:aria-label="props.clearLabel ?? text.clear"
 			on:click="combobox.clear"
-			>×</button
+			><Icon
+				bind:size="iconSize.value"
+				bind:path="icons.close" /></button
 		><input
 			each:of="combobox.hiddenValues.value"
 			each:as="value"

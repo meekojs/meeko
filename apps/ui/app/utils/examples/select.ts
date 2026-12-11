@@ -40,6 +40,18 @@ export const selectExamples = {
     <snippet name="group" params="team">{team.toUpperCase()}</snippet>
   </UISelect>
 </template>`,
+	multiple: `<script lang="ts">
+  const tags = ['Accesibilidad', 'Diseño', 'Documentación', 'Rendimiento', 'Pruebas']
+  const chosen = signal<string[]>([])
+</script>
+
+<template>
+  <UISelect model="chosen" bind:options="tags" multiple bind:max="3"
+    name="tags" label="Etiquetas" placeholder="Elige hasta tres" clearable />
+</template>`,
+	appearance: `<UISelect model="plan" bind:options="plans" variant="soft" size="lg" />
+<UISelect model="plan" bind:options="plans" variant="surface" radius="full" />
+<UISelect model="plan" bind:options="plans" variant="ghost" size="sm" />`,
 	useForm: `<UIField bind:field="form.field('plan')" label="Plan" required>
   <snippet name="default" params="id, describedBy">
     <UISelect bind:field="form.field('plan')" bind:options="plans" placeholder="Elige un plan" />
@@ -88,6 +100,18 @@ export const selectEnglishExamples = {
     <snippet name="group" params="team">{team.toUpperCase()}</snippet>
   </UISelect>
 </template>`,
+	multiple: `<script lang="ts">
+  const tags = ['Accessibility', 'Design', 'Docs', 'Performance', 'Testing']
+  const chosen = signal<string[]>([])
+</script>
+
+<template>
+  <UISelect model="chosen" bind:options="tags" multiple bind:max="3"
+    name="tags" label="Tags" placeholder="Choose up to three" clearable />
+</template>`,
+	appearance: `<UISelect model="plan" bind:options="plans" variant="soft" size="lg" />
+<UISelect model="plan" bind:options="plans" variant="surface" radius="full" />
+<UISelect model="plan" bind:options="plans" variant="ghost" size="sm" />`,
 	useForm: `<UIField bind:field="form.field('plan')" label="Plan" required>
   <snippet name="default" params="id, describedBy">
     <UISelect bind:field="form.field('plan')" bind:options="plans" placeholder="Choose a plan" />

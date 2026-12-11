@@ -1,7 +1,7 @@
-<script lang="ts" generic="T">
+<script lang="ts" generic="T, Multiple extends boolean = false">
 	// <UISelect>: a combobox that only selects (the pattern of the APG), a button and a list of its own on
-	// <UIPopover>, the same in every browser. For a search, an asynchronous filter or several values, <UICombobox>,
-	// whose list and keyboard this one shares. The behavior lives in ../utils/select.ts and the look in ./theme.ts.
+	// <UIPopover>, the same in every browser, with one value or, with `multiple`, several. For a search or an
+	// asynchronous filter, <UICombobox>, whose list, keyboard and recipe this one shares. The behavior lives in ../utils/select.ts and the look in ./theme.ts.
 	import { computed, onMounted, useId } from '@meekojs/meeko'
 
 	import type { SelectModel, SelectSettings, SelectSnippets, UISelectProps } from './types'
@@ -13,15 +13,15 @@
 	import { inputTheme } from '../Input/theme'
 	import * as Icon from '../internal/Icon.meeko'
 	import * as Popover from '../Popover/Index.meeko'
-	import { selectTheme as look, selectChevronSizes, selectPopover } from './theme'
+	import { selectTheme as look, selectIconSizes, selectPopover } from './theme'
 
-	const props = defineProps<UISelectProps<T>>()
+	const props = defineProps<UISelectProps<T, Multiple>>()
 
 	const theme = uiTheme('select', () => props)
 
-	const emit = defineEmits<{ change: [value: SelectModel<T>] }>()
+	const emit = defineEmits<{ change: [value: SelectModel<T, Multiple>] }>()
 
-	const model = defineModel<SelectModel<T>>({ default: null })
+	const model = defineModel<SelectModel<T, Multiple>>({ default: null as unknown as SelectModel<T, Multiple> })
 
 	const snippets = defineSnippets<SelectSnippets<T>>()
 
@@ -30,12 +30,14 @@
 	const text = uiMessages().select
 
 	// The IDs of the trigger, the list and each option come from useId: the same in SSR and hydration.
-	const select = createSelect<T>(props as SelectSettings<T>, model, useId(), (value) => emit('change', value as SelectModel<T>))
+	const select = createSelect<T>(props as SelectSettings<T>, model, useId(), (value) => emit('change', value as SelectModel<T, Multiple>))
 	onMounted(() => select.mount(root.value))
 
 	// The look of the field, as <UIInput> resolves it: the prop of the instance, then `ui.defaults`, then the recipe.
 	const fieldSize = computed(() => props.size ?? theme.defaults?.size ?? 'md')
-	const classes = computed(() => look({ disabled: props.disabled === true, clearable: props.clearable === true, size: fieldSize.value }))
+	const iconSize = computed(() => selectIconSizes[fieldSize.value])
+	// The trigger makes room for the clear button only while it shows.
+	const classes = computed(() => look({ disabled: props.disabled === true, clearable: select.showClear.value, size: fieldSize.value }))
 	const triggerClass = computed(() => inputTheme({ variant: props.variant ?? theme.defaults?.variant, color: props.color ?? theme.defaults?.color, size: fieldSize.value, radius: props.radius ?? theme.defaults?.radius, class: [classes.value.trigger(), theme.ui.trigger] }))
 	// `listClass` goes on the box of the list, the content of the popover; `ui.list`, on the listbox inside it.
 	const popoverClass = computed(() => (props.listClass ? `${selectPopover} ${props.listClass}` : selectPopover))
@@ -73,19 +75,24 @@
 						if:when="select.chosen.value"
 						data-meeko-select-value
 						bind:class="classes.value.value({ class: theme.ui.value })"
-						><render
-							if:when="snippets.value"
-							snippet="snippets.value"
-							args="select.value.value"
-						/><template if:when="!snippets.value">{select.label.value}</template></span
+						><template if:when="snippets.value"
+							><span
+								each:of="select.selectedEntries.value"
+								each:as="entry"
+								each:key="entry.key"
+								bind:class="classes.value.valueItem({ class: theme.ui.valueItem })"
+								><render
+									snippet="snippets.value"
+									args="entry.option" /></span></template
+						><template if:when="!snippets.value">{select.label.value}</template></span
 					><span
 						if:when="!select.chosen.value"
 						data-meeko-select-placeholder
 						bind:class="classes.value.placeholder({ class: theme.ui.placeholder })"
 						>{props.placeholder ?? ''}</span
 					><Icon
-						bind:size="selectChevronSizes[fieldSize.value]"
-						bind:path="icons.chevron"
+						bind:size="iconSize.value"
+						bind:path="icons.chevronDown"
 						bind:class="classes.value.chevron({ class: theme.ui.chevron })"
 				/></button></snippet
 			><div
@@ -93,6 +100,7 @@
 				data-meeko-select-list
 				bind:class="classes.value.list({ class: theme.ui.list })"
 				bind:id="select.listboxId"
+				bind:aria-multiselectable="select.multiple.value ? 'true' : undefined"
 				bind:aria-label="props.label"
 				bind:aria-labelledby="props.label === undefined ? select.triggerId.value : undefined"
 				on:mousedown="select.keepFocus"
@@ -141,7 +149,9 @@
 			bind:class="classes.value.clear({ class: theme.ui.clear })"
 			bind:aria-label="props.clearLabel ?? text.clear"
 			on:click="select.clear"
-			>×</button
+			><Icon
+				bind:size="iconSize.value"
+				bind:path="icons.close" /></button
 		><input
 			each:of="select.hiddenValues.value"
 			each:as="value"

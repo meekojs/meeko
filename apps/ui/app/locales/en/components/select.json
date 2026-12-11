@@ -2,7 +2,7 @@
 	"select": {
 		"title": "Select",
 		"description": "Choose one option from a custom list, with keyboard support, groups and custom options.",
-		"intro": "<code>UISelect</code> is a button that opens a list of its own, with the select-only combobox pattern: it looks and behaves the same in every browser, with the tokens of UI, and a hidden field sends its value with the form. <combobox>UICombobox</combobox> adds to that same list what a simple choice does not need: searching, filtering on a server and choosing several options. The type of the model is inferred from <code>options</code>.",
+		"intro": "<code>UISelect</code> is a button that opens a list of its own, with the select-only combobox pattern: it looks and behaves the same in every browser, with the tokens of UI, and a hidden field sends its value with the form. With <code>multiple</code> it chooses several options. <combobox>UICombobox</combobox> adds to that same list what a choice without a search does not need: searching and filtering on a server. The type of the model is inferred from <code>options</code>.",
 		"plans": {
 			"personal": "Personal",
 			"team": "Team",
@@ -32,6 +32,18 @@
 			"title": "One option in a form",
 			"intro": "With <code>name</code>, a native form sends the value without extra code. Open the list with <code>Enter</code>, <code>Space</code>, the arrows or a click; move with the arrows, <code>Home</code> and <code>End</code>, or type to jump to the option that starts with that text, and choose with <code>Enter</code> or <code>Space</code>. <code>Esc</code> and <code>Tab</code> close without choosing. The focus never leaves the trigger: <code>aria-activedescendant</code> walks the list.",
 			"alert": "With <code>required</code>, a form without a value is not sent: the trigger receives the focus and <code>aria-invalid</code>, without the browser message. Write a visible message too with <code>UIField</code>, as in the example. With <code>useForm</code>, pass <code>bind:field=\"form.field('plan')\"</code> and the field brings the id, the name, the value and the error state."
+		},
+		"multiple": {
+			"title": "Several options",
+			"text": "With <code>multiple</code>, the model is an array, each option toggles with a click, <code>Enter</code> or <code>Space</code>, and the list stays open until <code>Esc</code>, <code>Tab</code> or a click outside. <code>max</code> limits how many are chosen: once reached, the rest are disabled. The trigger shows the labels separated by commas, or the <code>value</code> snippet of each, and the form sends one field per value.",
+			"label": "Tags",
+			"placeholder": "Choose up to three",
+			"status": "Chosen: {list}.",
+			"none": "None chosen."
+		},
+		"appearance": {
+			"title": "Appearance",
+			"text": "The trigger is a field like <code>UIInput</code>: <code>variant</code> (<code>outline</code>, <code>surface</code>, <code>soft</code> or <code>ghost</code>), <code>color</code>, <code>size</code> from <code>xs</code> to <code>xl</code> and <code>radius</code>. The chevron and the <code>clearable</code> button grow with the size, and the list is at least as wide as the trigger."
 		},
 		"demo": {
 			"initial": "Choose a plan and up to two topics.",
@@ -63,7 +75,7 @@
 		},
 		"api": {
 			"title": "Snippets and events",
-			"snippets": "It accepts the <code>option</code>, <code>value</code> and <code>group</code> snippets, and the <code>change</code> event. <code>multiple</code>, <code>searchable</code>, <code>filter</code> and <code>max</code> are a type error that points to <combobox>UICombobox</combobox>."
+			"snippets": "It accepts the <code>option</code>, <code>value</code> and <code>group</code> snippets, and the <code>change</code> event. <code>searchable</code>, <code>filter</code> and <code>loading</code> are a type error that points to <combobox>UICombobox</combobox>."
 		},
 		"a11y": {
 			"title": "Accessibility",
