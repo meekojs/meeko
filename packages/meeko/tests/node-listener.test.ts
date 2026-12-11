@@ -253,3 +253,37 @@ test('Node listener reports response fallback and destroy failures with one requ
 	)
 	assert.equal(new Set(observed.map(({ requestId }) => requestId)).size, 1)
 })
+
+test('Node listener creates request.signal lazily and still aborts it when the client closes', async () => {
+	let sawSignal: AbortSignal | undefined
+	let release!: () => void
+	const handled = new Promise<void>((resolve) => (release = resolve))
+	const server = createServer(
+		toNodeListener(async (request) => {
+			assert.ok(Object.getOwnPropertyDescriptor(request, 'signal')?.get, 'signal is a lazy own getter')
+			await handled
+			sawSignal = request.signal
+			assert.equal(request.signal, sawSignal)
+			return new Response('late')
+		}),
+	)
+	server.listen(0, '127.0.0.1')
+	await once(server, 'listening')
+	const address = server.address()
+	assert.ok(address && typeof address !== 'string')
+	try {
+		const socket = connect(address.port, '127.0.0.1')
+		await once(socket, 'connect')
+		socket.write('GET / HTTP/1.1\r\nHost: localhost\r\n\r\n')
+		await new Promise((resolve) => setTimeout(resolve, 50))
+		socket.destroy()
+		await new Promise((resolve) => setTimeout(resolve, 50))
+		release()
+		await new Promise((resolve) => setTimeout(resolve, 50))
+		assert.ok(sawSignal)
+		assert.equal(sawSignal.aborted, true)
+	} finally {
+		server.closeAllConnections()
+		server.close()
+	}
+})
