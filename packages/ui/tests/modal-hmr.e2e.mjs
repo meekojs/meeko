@@ -13,11 +13,16 @@ test('hot-replacing UIApp with a modal open keeps the modal and a single host', 
 	page.on('console', (message) => {
 		if (message.type() === 'error') failures.push(message.text())
 	})
+	// The requests of the page, not its Resource Timing: that buffer keeps only the first 250 entries, and the dev page
+	// loads more modules than that, so whether UIApp is among them depends on the order in which they arrive.
+	let appUrl
+	page.on('request', (request) => {
+		if (/components\/App\/Index\.meeko/.test(request.url())) appUrl ??= request.url()
+	})
 	await page.goto(`${origin}/components/modal`, { waitUntil: 'networkidle' })
 	await page.getByRole('button', { name: 'Abrir confirmación', exact: true }).click()
 	await page.locator('dialog[open]').waitFor()
 	assert.equal(await page.locator('dialog[open]').count(), 1)
-	const appUrl = await page.evaluate(() => performance.getEntriesByType('resource').find((entry) => /components\/App\/Index\.meeko/.test(entry.name))?.name)
 	assert.ok(appUrl, 'UIApp was loaded as a Meeko module')
 	for (let round = 1; round <= 2; round++) {
 		await page.evaluate(
