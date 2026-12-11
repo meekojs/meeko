@@ -121,6 +121,11 @@
 		"summary": "Sort, filter, select, page and hide columns",
 		"since": "1.15"
 	},
+	"UIDateField": {
+		"group": "forms",
+		"summary": "Segmented date field (day, month, year), the same in every browser",
+		"since": "1.16"
+	},
 	"UIDatePicker": {
 		"group": "forms",
 		"summary": "Native `<input type=\"date\">` plus calendar popover",

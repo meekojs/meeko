@@ -515,6 +515,37 @@ export interface UIMessages {
 		readonly nextMonth: string
 	}
 	/**
+	 * Textos de `<UIDateField>` y de los campos de `<UIDatePicker>` y `<UIDateRange>`.
+	 *
+	 * @since 1.16.0
+	 */
+	readonly dateField: {
+		/** `aria-label` del grupo sin `label`, `labelledBy` ni etiqueta de `UIField`. */
+		readonly label: string
+		/** Nombre accesible del segmento del día. */
+		readonly day: string
+		/** Nombre accesible del segmento del mes. */
+		readonly month: string
+		/** Nombre accesible del segmento del año. */
+		readonly year: string
+		/** Lo que un lector de pantalla dice de un segmento vacío. */
+		readonly empty: string
+		/** Lo que muestra el segmento del día vacío. */
+		readonly dayPlaceholder: string
+		/** Lo que muestra el segmento del mes vacío. */
+		readonly monthPlaceholder: string
+		/** Lo que muestra el segmento del año vacío. */
+		readonly yearPlaceholder: string
+		/** Un campo obligatorio vacío. */
+		readonly required: string
+		/** Un campo con la fecha a medio escribir. */
+		readonly incomplete: string
+		/** Una fecha anterior a `min`; `{min}` es esa fecha escrita en el idioma del documento. */
+		readonly beforeMin: string
+		/** Una fecha posterior a `max`; `{max}` es esa fecha escrita en el idioma del documento. */
+		readonly afterMax: string
+	}
+	/**
 	 * Textos de `<UIDatePicker>`.
 	 *
 	 * @since 1.15.0

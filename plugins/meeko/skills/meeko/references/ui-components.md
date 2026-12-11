@@ -2,7 +2,7 @@
 
 # `@meekojs/ui` component catalog
 
-**Check this catalog before writing a custom component or adding an external UI dependency.** 106 components, auto-registered with the `UI` prefix (no imports); the ones of a separate module, such as `@meekojs/ui/editor`, say so. "(1.x)" is the version that added a component: check the installed version before using a newer one.
+**Check this catalog before writing a custom component or adding an external UI dependency.** 107 components, auto-registered with the `UI` prefix (no imports); the ones of a separate module, such as `@meekojs/ui/editor`, say so. "(1.x)" is the version that added a component: check the installed version before using a newer one.
 
 Notation: `prop*` is a required prop, `model` and `model:x` are two-way models, `S:` are snippets (with their parameters) and `E:` events. Every component also takes `class` and `ui` (classes per slot), which are not listed; form controls take `bind:field="form.field('x')"` (1.15). Prop types `UI<Name>Props` are in `@meekojs/ui/runtime`, recipes `<name>Theme` in `@meekojs/ui/theme`, defaults in `ui.defaults.<name>`. Usage notes and recipes are in [tooling.md](tooling.md#meekojsui).
 
@@ -57,6 +57,7 @@ Notation: `prop*` is a required prop, `model` and `model:x` are two-way models, 
 
 - `UICheckbox`: Checkbox with label and description; `model` is a boolean. Props: `indeterminate`, `label*`, `description`, `hideLabel`, `invalid`, `describedBy`, `field`. Models: `model`.
 - `UICombobox`: Search / multiple choice; like `UISelect` plus `filter`, `max`. Props: `multiple`, `searchable`, `filter`, `max`, `field`, `options*`, `by`, `labelBy`, `disabledBy`, `groupBy`, `placeholder`, `name`, `required`, `disabled`, `clearable`, `clearLabel`, `id`, `label`, `describedBy`, `invalid`, `variant`, `color`, `size`, `radius`, `listClass`, `surface`, `placement`, `offset`. Models: `model`. S: `option(option, state)`, `value(option)`, `group(name)`, `empty`, `loading`. E: `change(value)`.
+- `UIDateField` (1.16): Segmented date field (day, month, year), the same in every browser. Props: `id`, `name`, `form`, `required`, `disabled`, `readonly`, `min`, `max`, `label`, `labelledBy`, `invalid`, `describedBy`, `field`, `variant`, `color`, `size`, `radius`. Models: `model`. S: `end`. E: `change(value)`.
 - `UIDatePicker` (1.15): Native `<input type="date">` plus calendar popover. Props: `size`, `variant`, `color`, `radius`, `invalid`, `describedBy`, `field`, `today`, `isDisabled`, `numberOfMonths`, `firstDay`, `placement`, `openLabel`, `calendarLabel`. Models: `model`. E: `change(value)`.
 - `UIDateRange`: From/to dates with presets. Props: `id`, `fromLabel`, `toLabel`, `fromName`, `toName`, `form`, `required`, `disabled`, `min`, `max`, `maxDays`, `today`, `presets`, `invalid`, `describedBy`, `label`, `ariaLabel`. Models: `model:from`, `model:to`. E: `change(range)`.
 - `UIField`: Label, help and error around a control; passes `id`/`describedBy` to its default snippet. Props: `label*`, `description`, `hint`, `counter`, `error`, `required`, `id`, `field`. S: `default(id, describedBy, invalid)`.

@@ -145,6 +145,7 @@ const spanish: UIMessages = {
 		goTo: 'Ir a la diapositiva {slide}',
 	},
 	calendar: { label: 'Calendario', previousMonth: 'Mes anterior', nextMonth: 'Mes siguiente' },
+	dateField: { label: 'Fecha', day: 'Día', month: 'Mes', year: 'Año', empty: 'Vacío', dayPlaceholder: 'dd', monthPlaceholder: 'mm', yearPlaceholder: 'aaaa', required: 'Escribe una fecha.', incomplete: 'Completa la fecha.', beforeMin: 'Escribe una fecha a partir del {min}.', afterMax: 'Escribe una fecha hasta el {max}.' },
 	datePicker: { open: 'Elegir fecha', calendar: 'Calendario' },
 	dataTable: {
 		filter: 'Filtrar',
@@ -336,6 +337,7 @@ const english: UIMessages = {
 		goTo: 'Go to slide {slide}',
 	},
 	calendar: { label: 'Calendar', previousMonth: 'Previous month', nextMonth: 'Next month' },
+	dateField: { label: 'Date', day: 'Day', month: 'Month', year: 'Year', empty: 'Empty', dayPlaceholder: 'dd', monthPlaceholder: 'mm', yearPlaceholder: 'yyyy', required: 'Enter a date.', incomplete: 'Complete the date.', beforeMin: 'Enter a date on or after {min}.', afterMax: 'Enter a date on or before {max}.' },
 	datePicker: { open: 'Choose date', calendar: 'Calendar' },
 	dataTable: {
 		filter: 'Filter',
@@ -461,6 +463,7 @@ function merge(messages: UIMessages, layer: UIMessageOverrides | undefined): UIM
 		resizable: { ...messages.resizable, ...layer.resizable },
 		carousel: { ...messages.carousel, ...layer.carousel },
 		calendar: { ...messages.calendar, ...layer.calendar },
+		dateField: { ...messages.dateField, ...layer.dateField },
 		datePicker: { ...messages.datePicker, ...layer.datePicker },
 		dataTable: { ...messages.dataTable, ...layer.dataTable },
 		sidebar: { ...messages.sidebar, ...layer.sidebar },

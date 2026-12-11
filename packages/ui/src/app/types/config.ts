@@ -28,6 +28,7 @@ import type { contextMenuTheme } from '../components/ContextMenu/theme'
 import type { copyButtonTheme } from '../components/CopyButton/theme'
 import type { dataTableTheme } from '../components/DataTable/theme'
 import type { datePickerTheme } from '../components/DatePicker/theme'
+import type { dateFieldTheme } from '../components/DateField/theme'
 import type { dateRangeTheme } from '../components/DateRange/theme'
 import type { descriptionListTheme } from '../components/DescriptionList/theme'
 import type { diffTheme } from '../components/Diff/theme'
@@ -304,6 +305,12 @@ export interface UIDefaults {
 	 * @since 1.10.0
 	 */
 	readonly copyButton?: UIComponentDefaults<typeof copyButtonTheme, Pick<VariantProps<typeof copyButtonTheme>, UIActionChoices>>
+	/**
+	 * `UIDateField`: `class` llega al campo y `ui` a sus slots (`base`, `field`, `segment`, `literal` y `error`); el aspecto del campo (`variant`, `color`, `size` y `radius`) sale de `ui.defaults.input`.
+	 *
+	 * @since 1.16.0
+	 */
+	readonly dateField?: UIComponentDefaults<typeof dateFieldTheme>
 	/**
 	 * `UIDatePicker`: `class` llega al `<input>`, `ui` a sus slots (`base`, `input`, `trigger` y `popover`) y `size` es su valor de base; el resto del aspecto del campo (`variant`, `color` y `radius`) sale de `ui.defaults.input`.
 	 *
