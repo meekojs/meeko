@@ -32,7 +32,7 @@ export type UIHeaderItem = UINavigationLink & {
  * `<UIDrawer>`, como el de `<UISidebar>`, que atrapa el foco, lleva título y botón de cierre y devuelve el foco al
  * botón que lo abrió.
  *
- * @since 1.16.0
+ * @since 1.18.0
  * @example
  * ```ts
  * const menuMode: UIHeaderMenuMode = 'drawer'
@@ -78,7 +78,7 @@ export type UIHeaderProps = Omit<ElementAttributes<'header'>, 'class'> &
 			 * con Escape y al seguir un enlace, y devuelve el foco al botón del menú. Las clases de `ui.menu` van al `<dialog>` y las
 			 * de `ui.menuNav` a su navegación; `surface` pinta también el panel.
 			 *
-			 * @since 1.16.0
+			 * @since 1.18.0
 			 * @example `<UIHeader menuMode="drawer" bind:items="items" />`
 			 */
 			readonly menuMode?: UIHeaderMenuMode
@@ -86,7 +86,7 @@ export type UIHeaderProps = Omit<ElementAttributes<'header'>, 'class'> &
 			 * Lado por el que entra el panel con `menuMode="drawer"`: `"start"` (por defecto) o `"end"`, como `side` de
 			 * `<UISidebar>`.
 			 *
-			 * @since 1.16.0
+			 * @since 1.18.0
 			 * @example `<UIHeader menuMode="drawer" menuSide="end" bind:items="items" />`
 			 */
 			readonly menuSide?: UIDrawerSide

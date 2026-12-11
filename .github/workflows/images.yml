@@ -1,0 +1,53 @@
+name: Imágenes
+
+# Construye en cada PR las imágenes de `deploy/Dockerfile` que entrega producción, con el mismo script
+# (`deploy/build-images.sh`), los mismos targets y el mismo contexto que `deliver.yml`: un Dockerfile roto
+# se ve antes de fusionar, no en la entrega de `main`.
+#
+# Sólo valida: no publica ninguna imagen, no usa secretos ni caché compartida y no llega a producción. Es
+# un check informativo: no está entre los obligatorios de `main`, así que el filtro de rutas puede vivir
+# en `on.pull_request.paths`.
+
+on:
+  pull_request:
+    paths:
+      - 'apps/**'
+      - 'packages/**'
+      - 'deploy/**'
+      # Lo que los builds de paquetes y apps leen fuera de su carpeta: los scripts compartidos y el logo.
+      - 'assets/brand/**'
+      - 'scripts/build-package.mjs'
+      - 'scripts/copy-components.mjs'
+      - 'scripts/rebase-component-declaration.mjs'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'tsconfig.base.json'
+      - 'tsdown.config.ts'
+      - 'turbo.json'
+      - '.github/workflows/images.yml'
+
+# Un nuevo commit sustituye el build anterior de la misma PR.
+concurrency:
+  group: images-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  images:
+    name: Imágenes de despliegue
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      # El checkout por defecto de `pull_request`: el merge de prueba de la PR con su base, que es el árbol
+      # que quedaría en `main`.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Un solo job y el builder del runner: los cinco builds comparten la etapa `workspace` (instalación
+      # y build de los paquetes) por la caché local de capas, que desaparece con el runner. El commit que
+      # se construye es el del checkout, no el de la cabeza de la PR.
+      - name: Build the deployment images
+        run: bash deploy/build-images.sh "$(git rev-parse HEAD)" meeko ui i18n content dashboard

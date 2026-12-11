@@ -14,7 +14,7 @@
 		},
 		"drawer": {
 			"title": "The menu as a side panel",
-			"intro": "Since <code>1.16</code>, <code>menuMode=\"drawer\"</code> opens the menu of narrow screens as a <code>UIDrawer</code> side panel, like the one of <code>UISidebar</code>. It is modal: it traps the focus, has a title (<code>menuLabel</code>) and a close button, closes with Escape and when a link is followed, and returns the focus to the menu button. Use it when the menu has many links or a main action; the dropdown (<code>\"popover\"</code>) is still the default. <code>menuSide</code> picks the side it enters from (<code>\"start\"</code> or <code>\"end\"</code>)."
+			"intro": "Since <code>1.18</code>, <code>menuMode=\"drawer\"</code> opens the menu of narrow screens as a <code>UIDrawer</code> side panel, like the one of <code>UISidebar</code>. It is modal: it traps the focus, has a title (<code>menuLabel</code>) and a close button, closes with Escape and when a link is followed, and returns the focus to the menu button. Use it when the menu has many links or a main action; the dropdown (<code>\"popover\"</code>) is still the default. <code>menuSide</code> picks the side it enters from (<code>\"start\"</code> or <code>\"end\"</code>)."
 		},
 		"attributes": {
 			"title": "Width, gutter and attributes",

@@ -2,6 +2,127 @@
 
 Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No es un plan con fechas: el plan está en [docs/roadmap.md](docs/roadmap.md). Cada entrada lleva la fecha en que se detectó, qué falta o qué mejorar, por qué y una prioridad sugerida (alta, media o baja). Al resolver una, bórrala.
 
+## 2026-12-10 — Entrega y CI en GitHub Actions
+
+### Las imágenes de la entrega se construyen sin caché entre ejecuciones
+
+- **Qué:** `deploy/build-images.sh` usa sólo la caché de capas del runner, que desaparece con él: cada entrega repite la instalación y el build del workspace (unos 166 s los cinco targets en frío). Falta medir una caché de capas en GHCR (`--cache-to type=registry`), escrita sólo desde `main` y leída también en las PR.
+- **Por qué:** es el paso más largo de la entrega junto con los gates. Hay que medirlo antes de añadirlo: el almacén de pnpm del `Dockerfile` es un montaje de caché que no se exporta.
+- **Prioridad:** baja.
+
+### Las imágenes publicadas no llevan atestación de procedencia
+
+- **Qué:** el servidor comprueba que el digest de cada imagen es el que anunció el workflow, pero las imágenes de GHCR no llevan una atestación firmada (`actions/attest-build-provenance`) como la que ya tienen los paquetes de npm.
+- **Por qué:** permitiría verificar en el servidor, o desde fuera, que una imagen salió de `deliver.yml` sobre `main` sin fiarse del canal SSH.
+- **Prioridad:** baja.
+
+### `modal-hmr.e2e.mjs` falla de forma intermitente en CI
+
+- **Qué:** «hot-replacing UIApp with a modal open keeps the modal and a single host» falló una vez en `UI browser E2E` con «UIApp was loaded as a Meeko module» y pasó al relanzar, sin cambios de código. Sin confirmar: la prueba lee las entradas de `performance` y el búfer de recursos puede haberse llenado.
+- **Por qué:** un fallo falso en un check que cierra `test` obliga a relanzar y resta confianza al resto de la suite.
+- **Prioridad:** media.
+
+## 2026-12-10 — Traslado de ESLint, Prettier, VS Code y DevTools a sus propios repositorios
+
+### La gramática TextMate de `.meeko` está duplicada
+
+- **Qué:** que el núcleo sea dueño de `meeko.tmLanguage.json` y lo publique (por ejemplo, `@meekojs/meeko/grammar`), y que la extensión de VS Code y el resaltado de `packages/docs-content` lo tomen de ahí.
+- **Por qué:** tras el traslado, la extensión lleva su copia y `packages/docs-content/src/content/meeko.tmLanguage.json` otra; un cambio de sintaxis puede llegar a una y no a la otra.
+- **Prioridad:** media.
+
+### La extensión lee la versión del núcleo por una ruta relativa a `dist/`
+
+- **Qué:** exportar la versión del paquete (una constante `version` en una subruta, o `./package.json` en `exports`).
+- **Por qué:** el build de la extensión de VS Code la necesita para `__MEEKO_BUNDLED_VERSION__` y hoy la lee de `../package.json` junto a `dist/index.js`, que se rompe si cambia la estructura de `dist`.
+- **Prioridad:** baja.
+
+### `tsdown.config.ts` de la raíz ya no lo usa ningún paquete
+
+- **Qué:** retirar `tsdown.config.ts`, la dependencia `tsdown` de la raíz y sus entradas en `turbo.json`, `ci.yml` y `permissions`.
+- **Por qué:** sólo lo usaban `@meekojs/eslint-plugin` y `@meekojs/prettier-plugin`, que ahora viven en sus repositorios con su propia copia.
+- **Prioridad:** baja.
+
+### No hay humo de los paquetes de ESLint y Prettier contra el núcleo empaquetado
+
+- **Qué:** que el CI de `meekojs/eslint-plugin` y `meekojs/prettier-plugin` instale el `.tgz` del núcleo de la rama principal (o un `next` publicado) y ejecute sus pruebas, además de contra la versión publicada.
+- **Por qué:** `package-workspace-smoke.mjs` comprobaba el plugin de ESLint contra el núcleo empaquetado; tras el traslado, un cambio en `@meekojs/meeko/eslint` o `/prettier` sólo se detecta al publicar.
+- **Prioridad:** media.
+
+## 2026-12-09 — Fiabilidad de `ci:local`
+
+### Las pruebas de `scripts/` sólo corren en Windows en CI
+
+- **Qué:** `test:scripts` se ejecuta dentro de `verify`, que en `ci.yml` sólo usa `windows-latest`. El job `test-support` de Ubuntu ejecuta ya `scripts/ci-local.test.mjs`, pero el resto de `scripts/*.test.*` no corre en Linux salvo en local.
+- **Por qué:** los scripts del repositorio se usan sobre todo en Linux y sus fallos propios de ese sistema (detección de herramientas, rutas, permisos) no los ve ningún gate. Falta medir cuánto añade `test:scripts` entero a ese job (70–86 s en Windows) antes de moverlo.
+- **Prioridad:** baja.
+
+## 2026-12-10 — Despliegue continuo de una app en un servidor propio
+
+### Plantilla de despliegue: `Dockerfile` y workflow de CI
+
+- **Qué:** un `meeko init --deploy docker` (o una receta en la documentación de despliegue) que genere el `Dockerfile` de producción y un workflow de CI. El `Dockerfile` llevaría `meeko build` y `meeko start`, etapas separadas para dependencias de producción, usuario `node`, `MEEKO_HOST`/`MEEKO_PORT`, un `HEALTHCHECK` contra una ruta de salud y la versión del commit en una variable. El workflow pasaría `meeko check`, lint y pruebas, y construiría la imagen etiquetada con el SHA. Que avise de lo que suele olvidarse: copiar a la imagen las carpetas que se leen en tiempo de ejecución (las migraciones) y usar `127.0.0.1` en el healthcheck en vez de `localhost`.
+- **Por qué:** el mismo `Dockerfile` de unas 50 líneas y el mismo flujo de CI se han copiado y adaptado a mano entre varias apps, con diferencias que sólo se notan al desplegar. Una plantilla probada ahorraría ese trabajo y los fallos del primer despliegue.
+- **Prioridad:** media.
+
+## 2026-12-09 — Migración de una app de la 1.10 a la 1.15 y su paso a producción
+
+### Variables de entorno obligatorias que sólo fallan al usarse
+
+- **Qué:** una forma de declarar las variables que la app necesita en producción con un esquema (por ejemplo `env` en `defineServerRuntime` o en `meeko.config.ts`) que `meeko start` valide al arrancar, con un error que diga qué variable falta o no cumple el formato, sin mostrar su valor.
+- **Por qué:** una clave de cifrado de 32 bytes en base64 tenía en producción un valor de 20 caracteres. La app arrancaba y pasaba el healthcheck; sólo fallaba al activar la función que la usaba, y nadie lo vio en meses. Hoy cada app comprueba sus variables a mano y tarde.
+- **Prioridad:** media.
+
+### No hay codemod para el cambio de apariencia de UI de la 1.12
+
+- **Qué:** un `meeko migrate ui-1.12` (o un codemod documentado) que pase `tone` a `color` (`accent` a `primary`), `variant="primary|secondary"` de `UIButton`/`UILink` a `solid`/`surface`, añada `color="neutral"` a los botones `outline` y `ghost` que no lo tienen (el color por defecto pasó a `primary`), cambie `UIEmpty variant="panel"` por `layout="panel"` y renombre `UITone`.
+- **Por qué:** subir una app de unos 110 archivos `.meeko` dio 440 errores de tipos. Se resolvió con un script propio de unas 90 líneas; cada app que suba de versión lo volverá a escribir. Además, que un `outline` sin `color` pase a verse azul no lo detecta `meeko check`: sólo se ve en el navegador.
+- **Prioridad:** media.
+
+### Una petición que el cliente aborta se registra como error interno
+
+- **Qué:** cuando el navegador cancela una petición en curso (navegación, recarga), el `AbortError` llega a `onError` de `defineServerRuntime` como un error interno. Debería tratarse como cancelación: no pasar por `onError` o llegar marcado, y no contar como `500`.
+- **Por qué:** ensucia los registros y la monitorización de errores con fallos que no lo son; en desarrollo aparece con cada recarga rápida.
+- **Prioridad:** baja.
+
+### El aviso de hoja de estilos desactualizada sale justo después de regenerarla
+
+- **Qué:** con `meekoSortClasses: "stylesheet"`, el plugin de Prettier avisa de que `.meeko/styles/main.css` es anterior a `app/styles/main.css` aunque `meeko styles .` acabe de escribirla en el mismo script (`meeko styles . && prettier --check .`). Probablemente compara fechas de modificación que no cambian cuando el contenido es el mismo.
+- **Por qué:** el aviso aparece en cada `lint` y enseña a ignorarlo.
+- **Prioridad:** baja.
+
+### Las recargas de Vite al reoptimizar dependencias borran los formularios
+
+- **Qué:** tras actualizar paquetes, la primera visita en `meeko dev` reoptimiza dependencias por partes (`@meekojs/meeko/framework`, luego `@meekojs/meeko`, luego `valibot`) y recarga la página tres veces. Falta que el módulo de Vite de Meeko declare en `optimizeDeps.include` los puntos de entrada propios y los de los paquetes que usa la app, para optimizarlos al arrancar.
+- **Por qué:** lo escrito en un formulario (un login, por ejemplo) se pierde con cada recarga, y parece un fallo de la app.
+
+## 2026-12-08 — Tiempos de CI
+
+Medido en tres ejecuciones de `ci.yml` del 7 y 8 de diciembre (una en `main` y dos PR). El check `test` tardó entre 23 y 32 minutos y lo cerró siempre un shard de `ui-browser`; `core-tests` terminó a los 17–21 minutos y `verify` a los 14.
+
+### Las dos cachés de build no aciertan dentro de una ejecución
+
+- **Qué:** la caché exacta de `.github/actions/build-workspace` (`workspace-v2`) falló en los 21 jobs revisados: todos arrancan a la vez, ninguno la encuentra y cada uno ejecuta `pnpm build:packages` (27–43 s); al guardar, todos menos uno reciben «Unable to reserve cache». La caché de Turborepo de `setup-workspace` se restaura, pero pesa 3 MB y da «0 cached, 9 total» en todos; falta confirmar si la guarda un job que no construye.
+- **Por qué:** son unos 6 minutos de runner por ejecución y medio minuto en cada job. Un job previo que construya y publique los paquetes sólo compensa si su coste (setup más build, unos 2 minutos) no retrasa el check; hay que medirlo antes.
+- **Prioridad:** baja.
+
+### Cada shard de `verify` repite las pruebas de `scripts/`
+
+- **Qué:** `verify:prepared` ejecuta en los tres shards `test:scripts` entero (169 pruebas, 70–86 s) y las comprobaciones finales de ejemplos, Vite, piloto y DevTools (24–31 s); sólo `test:prepared` del núcleo se reparte con `MEEKO_TEST_SHARD`.
+- **Por qué:** son unos 5 minutos de runner duplicados por ejecución. Hoy no retrasa el check; bastaría con ejecutar esa parte en un solo shard.
+- **Prioridad:** baja.
+
+### Los tres shards de `ui-browser` construyen los dos sitios
+
+- **Qué:** cada shard ejecuta `pnpm -F meeko-ui-site run build` (52–87 s) y el de i18n (11–19 s), sin pasar por Turborepo. Sólo 10 de los 56 archivos de prueba leen la salida del sitio de UI y uno la de i18n; el resto monta su propia app temporal.
+- **Por qué:** entre 3:40 y 4:40 de runner por ejecución y algo más de un minuto en el shard que cierra el check. Compartir los builds desde un job previo retrasaría el check; la alternativa es que `scripts/ui-browser-shards.mjs` agrupe en un shard los archivos que leen un sitio y sólo ese lo construya.
+- **Prioridad:** media.
+
+### Los pesos de los shards de `ui-browser` se actualizan a mano
+
+- **Qué:** `scripts/ui-browser-weights.json` sale de los registros de dos ejecuciones, asignando cada prueba a su archivo por el nombre. Falta un modo del script que lea el resultado del reporter de Node de una ejecución y reescriba los pesos.
+- **Por qué:** el mismo archivo tardó 206 s en un runner y 321 s en otro, y la suite cambia cada semana: sin una forma barata de refrescarlos, el reparto se irá desequilibrando.
+- **Prioridad:** baja.
+
 ## 2026-12-08 — Trabajo de la versión 1.16
 
 ### Regla de lint contra los objetos literales anotados como `Signal<T>`
@@ -36,24 +157,30 @@ Candidatos a mejora detectados al usar Meeko o al revisar su documentación. No 
 
 ## 2026-12-08 — Prueba de carga del servidor de producción
 
-Medido con el build Node de `tests/fixtures/fullstack-consumer`, un proceso, 64 conexiones keep-alive en local (Node 24, WSL2).
+Medido con el build Node de `tests/fixtures/fullstack-consumer`, un proceso, 64 conexiones keep-alive en local (Node 24, WSL2). Se repite con `pnpm -F @meekojs/meeko run benchmark:http` (por defecto: calentamiento de 5 s, tres corridas de 10 s y pausa de 30 s por escenario; `--rate <req/s>` fija el caudal, y `--consumer` y `--entry` miden un build preparado aparte, por ejemplo una entrada parcheada para un A/B). Escribe `.meeko/performance/http.json` con la versión de Node y los parámetros.
 
-### No hay benchmark de peticiones por segundo
+### El benchmark HTTP no tiene presupuesto ni corre en CI
 
-- **Qué:** `benchmark:budget` mide compilación, render SSR aislado, bundle, hidratación y LSP, pero no el servidor HTTP. Falta una métrica `http.requests` (página SSR con `load`, ruta API y estático) con su presupuesto, sobre el build de producción de un fixture.
-- **Por qué:** una regresión en el camino de la petición (contexto, sesión, middleware, serialización) no la detecta ningún gate. La medición manual dio unas 17.600 req/s en una ruta API, 15.200 en una página prerenderizada y 4.250 en una página SSR con `load`.
+- **Qué:** `benchmark:http` mide req/s, latencia p50 y p95, errores y RSS y heap antes, durante y después de la carga en `GET /api/users`, `GET /users` y `GET /status.txt`, pero es manual: `benchmark:budget` sigue sin una métrica `http.requests` con su presupuesto.
+- **Por qué:** una regresión en el camino de la petición (contexto, sesión, middleware, serialización) no la detecta ningún gate. Antes de fijar un presupuesto hay que ver su ruido en el runner: en local las corridas de un mismo arranque varían entre un 1 y un 9 %, y la línea base entre arranques, hasta un 25 % según la carga de la máquina (antes de guardar los módulos en `load`: API de 14.800 a 19.500 req/s, `/users` de 3.800 a 4.350, estático de 16.500 a 18.600).
 - **Prioridad:** media.
+
+### Los builds de Bun, Deno y Workers siguen importando el módulo de cada ruta en cada petición
+
+- **Qué:** el build Node guarda ya la promesa de cada módulo que carga `load` (`moduleLoaderSource` en `packages/meeko/src/framework/app-manifest.ts`, con `cacheModules`), lo que en el fixture subió la API de 19.300 a 25.100 req/s (+30 %) y `/users` de 4.330 a 5.720 (+32 %) a igual concurrencia, sin subir el pico de RSS a igual caudal. Los otros destinos (`config.build.ssr` distinto de la entrada de Node en `packages/meeko/src/vite.ts`) conservan el `load` que llama a `import()` cada vez: 2 llamadas por petición a una API y 7 por una página con layout.
+- **Por qué:** en Node cada `import()` de un módulo ya cargado costaba unos 7 µs en el cargador ESM. Falta medir si Bun, Deno y workerd pagan algo parecido antes de activarles la caché; el benchmark HTTP sólo arranca el servidor Node.
+- **Prioridad:** baja.
 
 ### El camino de la petición cuesta unas diez veces más que `node:http`
 
-- **Qué:** una ruta API que devuelve un JSON fijo da unas 17.600 req/s frente a 190.000 de un `node:http` desnudo en la misma máquina. El perfil es plano: `Request`/`Response` de undici, `AbortSignal` combinados, `AsyncContextFrame`, creación del contexto y la sesión, y funciones del cargador ESM (`resolveSync`, `#getOrCreateModuleJobAfterResolve`) que aparecen bajo carga estable, lo que apunta a un `import()` del chunk de la ruta en cada petición (hipótesis sin confirmar).
-- **Por qué:** guardar el módulo ya resuelto de cada ruta y evitar objetos web por petición donde no hacen falta subiría el techo sin cambiar la API pública.
+- **Qué:** una ruta API que devuelve un JSON fijo da unas 25.000 req/s (19.000 antes de que `load` guardara los módulos) frente a 160.000–190.000 de un `node:http` desnudo en la misma máquina. El perfil es plano: `Request`/`Response`/`Headers` de undici (11–14 %), `AbortSignal` combinados, `AsyncContextFrame`, y la creación del contexto y la sesión. Un archivo de `public/` de 13 bytes da 16.500–18.600 req/s sin pasar por `load`: abre un descriptor y un stream por petición, y su RSS sube a 250–270 MB con menos de 40 MB de heap.
+- **Por qué:** evitar objetos web por petición donde no hacen falta y servir los estáticos pequeños sin un stream por petición subiría el techo sin cambiar la API pública.
 - **Prioridad:** baja.
 
 ### Una página SSR con `load` rinde cuatro veces menos que una ruta API
 
-- **Qué:** `/users` del fixture (un `load` que llama a `api.users.get()` y un `head`) da unas 4.250 req/s cuando el render aislado del componente tarda 0,02 ms. El tiempo se reparte entre `deriveContext`, `assertSerializable` y `serializeJson`, `withHeadLevel` y `resolveHead`, y la petición interna a la API, que construye su propio `Request` y analiza el JSON.
-- **Por qué:** es el caso común de una página con datos; conviene perfilarlo con calma antes de optimizar y ver cuánto cuesta la llamada interna frente a invocar el handler directamente.
+- **Qué:** `/users` del fixture (un `load` que llama a `api.users.get()` y un `head`) da unas 5.700 req/s (4.300 antes de que `load` guardara los módulos) cuando el render aislado del componente tarda 0,02 ms. La llamada interna a la API era entre el 26 y el 29 % de la petición antes de ese cambio: 60–66 µs, lo mismo que una petición HTTP completa a esa ruta, porque aunque no sale por red construye su `Request`, deriva el contexto con `deriveContext`, serializa y vuelve a analizar el JSON. En un prototipo sin ella y con los módulos guardados, `/users` llegó a 7.000 req/s. El resto se reparte entre `assertSerializable` y `serializeJson`, `withHeadLevel` y `resolveHead`.
+- **Por qué:** es el caso común de una página con datos. El siguiente paso es que la llamada local invoque el handler sin pasar por `Request`/`Response` ni por JSON.
 - **Prioridad:** media.
 
 ### El servidor de producción usa un solo núcleo
@@ -62,11 +189,11 @@ Medido con el build Node de `tests/fixtures/fullstack-consumer`, un proceso, 64 
 - **Por qué:** en una máquina de 16 núcleos el techo queda en lo que da uno. En la misma prueba, un framework de Rust sobre Tokio (Laravel Rust 0.3) dio unas 290.000 req/s en una ruta API usando todos los núcleos, frente a 17.500 de Meeko; limitado a un núcleo dio unas 180.000 en la API y 40.000 en una página HTML con datos, frente a 3.900.
 - **Prioridad:** media.
 
-### El proceso llega a 500–600 MB bajo carga
+### El pico de memoria bajo carga depende del heap de V8, no del camino SSR
 
-- **Qué:** con el heap por defecto de Node, el servidor del fixture pasa de 140 MB en reposo a entre 490 y 595 MB tras unos cientos de miles de peticiones, sin base de datos ni sesiones. Falta medir si es memoria retenida (cachés por petición, contextos) o basura que el recolector aún no ha reclamado, con `--max-old-space-size` bajo y una instantánea del heap.
-- **Por qué:** en un contenedor de 512 MB puede acabar en un reinicio por memoria. El mismo trabajo en Laravel Rust se mantuvo entre 34 y 94 MB.
-- **Prioridad:** media.
+- **Qué:** el pico de RSS medido antes (350–380 MB en la API, 507–750 MB en `/users`) es heap de V8 que el recolector deja crecer porque la máquina de prueba tiene 16 GB: hasta 128 MB de generación joven más la basura de la vieja (270–430 MB con el heap por defecto de 4.288 MB). La memoria externa no pasa de 6 MB y el resto del RSS (unos 100 MB) es fijo. Con el servidor en un cgroup v2 de 512 MiB (`systemd-run --user --scope -p MemoryMax=512M -p MemorySwapMax=0`, generador de carga fuera), Node fija solo el heap en 259 MB y la generación joven en 2 MB: `/users` sirve 2.000 y 3.000 req/s sin errores con un pico del grupo de 86–93 MiB, y a 64 conexiones da 4.260 req/s con 96 MiB, sin que el límite llegue a actuar (`memory.events` a cero). El coste es de rendimiento: sin límite da 5.590 req/s (−24 %), y a 3.000 req/s el p95 pasa de 1,2 a 2,0 ms. `--max-semi-space-size=16` recupera la mitad (4.810 req/s, p95 de 1,2 ms, pico de 133 MiB) y `32` apenas añade (4.900 req/s, 159 MiB). Bajar `--max-old-space-size` a 128 o 256 no cambia el pico bajo el límite; sin límite, 256 lo deja en 256 MB de RSS. Una corrida por variante: falta repetirlas para tener el ruido. El caso aislado de 100 MB de heap tras un GC forzado sigue sin reproducirse.
+- **Por qué:** las cifras de memoria de `benchmark:http` dependen de la RAM del anfitrión y de su `--heap-limit` de 8.192 MB, así que no predicen lo que ocupa un contenedor. Falta que el benchmark pueda lanzar el servidor bajo un límite de cgroup y anotar el pico del grupo (`memory.peak`, `memory.events`), que deje de fijar el heap por defecto, y documentar en la guía de despliegue que un contenedor con límite de memoria conviene arrancarlo con `--max-semi-space-size`. Sin verificar: Docker con swap permitido, un límite distinto de 512 MiB y una app con base de datos y sesiones.
+- **Prioridad:** baja.
 
 ## 2026-12-07 — Revisión del skill para la 1.15
 
@@ -187,7 +314,7 @@ Detectadas al contrastar la documentación con el código fuente.
 ### Una clase de Tailwind construida por interpolación en una receta no se pinta y nada avisa
 
 - **Fecha:** 2026-12-07.
-- **Qué:** una receta de `theme.ts` que compone una clase con una plantilla (`` `${state}:bg-ui-surface` ``) llega al HTML, pero Tailwind lee el código fuente y no genera su CSS. Falta una regla de `@meekojs/eslint-plugin` que rechace las plantillas con interpolación dentro de las cadenas de clases de `defineTheme` y de los `class` de un `.meeko`.
+- **Qué:** una receta de `theme.ts` que compone una clase con una plantilla (`` `${state}:bg-ui-surface` ``) llega al HTML, pero Tailwind lee el código fuente y no genera su CSS. Falta una regla de `@meekojs/eslint-plugin` (repositorio `meekojs/eslint-plugin`) que rechace las plantillas con interpolación dentro de las cadenas de clases de `defineTheme` y de los `class` de un `.meeko`.
 - **Por qué:** las pruebas de recetas comprueban los nombres de clase y pasan; el fallo sólo se ve en el navegador. Compartir el aspecto de un estado entre componentes con selectores distintos (`has-checked`, `[&[aria-current]]`) invita a escribirlo así.
 - **Prioridad:** media.
 
@@ -279,7 +406,7 @@ Detectadas al contrastar la documentación con el código fuente.
 
 ### Aviso cuando una clase usa `var(--spacing)`
 
-- **Qué:** el tema de UI declara `--spacing` en línea, así que la variable no existe en el navegador: una clase arbitraria como `[--x:calc(var(--spacing)*12)]` compila, pasa las pruebas de SSR y vale 0 al pintarse. Falta una regla de `@meekojs/eslint-plugin` (o una comprobación de `meeko check`) que la señale y proponga `var(--ui-space-1)`.
+- **Qué:** el tema de UI declara `--spacing` en línea, así que la variable no existe en el navegador: una clase arbitraria como `[--x:calc(var(--spacing)*12)]` compila, pasa las pruebas de SSR y vale 0 al pintarse. Falta una regla de `@meekojs/eslint-plugin` (repositorio `meekojs/eslint-plugin`; o una comprobación de `meeko check`) que la señale y proponga `var(--ui-space-1)`.
 - **Por qué:** ocurrió al escribir `UISection` y sólo se vio en el navegador.
 - **Prioridad:** media.
 
@@ -372,7 +499,33 @@ Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó s
 ### Lanzar el agente desde el dashboard de producción
 
 - **Qué:** la página «Agente» puede lanzar una ejecución si el entorno del dashboard tiene `ANTHROPIC_API_KEY`; en producción no la tiene y sólo corre el cron.
-- **Por qué:** tras revisar borradores conviene poder relanzarlo sin entrar en Woodpecker.
+- **Por qué:** tras revisar borradores conviene poder relanzarlo sin entrar en el servidor.
+- **Prioridad:** baja.
+
+## 2026-12-08 — Preparación del release 1.16.0
+
+### Subir la versión que declara el skill sin pasar por el dashboard
+
+- **Qué:** una orden (`pnpm skill:bump <versión>` o un paso de `skill:build`) que actualice en la base la `mayor.menor` que declaran `SKILL.md` y las referencias, como una revisión más, y exporte después.
+- **Por qué:** al subir el núcleo, `skill:check` falla en los nueve archivos escritos a mano hasta que alguien cambia la versión a mano en la base de producción y exporta. Es un paso manual en cada minor y bloquea `verify` y los gates de publicación.
+- **Prioridad:** media.
+
+### Los changelogs y `AGENTS.md` enlazan archivos de `docs/` que ya no existen
+
+- **Qué:** los `CHANGELOG.md` de `@meekojs/meeko` y `@meekojs/ui` enlazan `../../docs/*.md` (`benchmarks.md`, `ui-api.md`, `stability.md`, `migration-1.8.md`…), y `AGENTS.md` y la cabecera de `IDEAS.md` remiten a `docs/roadmap.md`. Esos archivos se borraron al llevar la documentación a la base. Falta sustituirlos por las URL de `meekojs.com/docs` y decidir dónde vive el plan con fechas.
+- **Por qué:** el changelog se publica en npm con enlaces rotos, y las instrucciones de los agentes apuntan a un archivo inexistente.
+- **Prioridad:** baja.
+
+### Comprobar que una entrada nueva no cae en una sección ya publicada del changelog
+
+- **Qué:** una comprobación (en `verify` o en el job `test`) que falle si un commit añade líneas bajo una sección `## x.y.z — fecha` cuya etiqueta `vx.y.z` ya existe.
+- **Por qué:** nueve entradas de `@meekojs/ui` posteriores a `v1.15.0` se escribieron bajo `## 1.15.0` y hubo que moverlas a mano al preparar la 1.16.0; sin revisarlo, la versión nueva se habría publicado sin anunciar sus armazones de página.
+- **Prioridad:** media.
+
+### `ci:local` da un fallo falso en WSL por las capturas visuales
+
+- **Qué:** en `pnpm ci:local`, `packages/ui/tests/color-visual.e2e.mjs` compara con capturas tomadas en el runner de CI, así que en WSL difieren (un píxel de alto y hasta un 35 % de los píxeles) aunque el código sea el mismo que pasa en CI. Falta que las capturas visuales sólo se comparen en el entorno donde se generaron, o que `ci:local` las marque como omitidas.
+- **Por qué:** al verificar un release en local hay que investigar un fallo que no dice nada del código.
 - **Prioridad:** baja.
 
 ## 2026-12-07 — Analítica propia sin cookies en una app

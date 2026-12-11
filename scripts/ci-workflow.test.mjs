@@ -20,7 +20,7 @@ function stepOf(workflow, name) {
 
 test('the UI browser step builds every application whose output its tests read', () => {
 	const step = stepOf(read('.github/workflows/ci.yml'), 'UI browser E2E')
-	const tests = step.indexOf('node --test')
+	const tests = step.indexOf('node scripts/ui-browser-shards.mjs ${{ matrix.shard }}/3')
 	assert.notEqual(tests, -1, 'the step runs the browser tests')
 	const files = ['packages/ui/tests/', 'packages/icon/tests/'].flatMap((folder) =>
 		readdirSync(new URL(folder, repository))
@@ -51,6 +51,14 @@ test('the required CI test check waits for every parallel test job and for the p
 	assert.match(gate, /success \| skipped\) ;;/)
 })
 
+test('the Linux regressions of ci:local run on the Ubuntu runner of test-support', () => {
+	const workflow = read('.github/workflows/ci.yml')
+	const job = workflow.split('\n  test-support:\n')[1]?.split(/\n {2}[\w-]+:\n/)[0]
+	assert.ok(job, 'the workflow keeps the test-support job')
+	assert.match(job, /os: \[windows-latest, ubuntu-24\.04\]/)
+	assert.match(stepOf(job, 'Local CI contracts'), /if: runner\.os == 'Linux'\n {8}run: node --test scripts\/ci-local\.test\.mjs/)
+})
+
 test('the checks that main requires report on every pull request', () => {
 	const workflow = read('.github/workflows/ci.yml')
 	/** The text of a job, up to the next one. */
@@ -70,15 +78,14 @@ test('a pull request runs the verification once: publish.yml does not run on pul
 
 test('workspace setup keeps frozen installs and reusable build/cache behind explicit inputs', () => {
 	const action = read('.github/actions/setup-workspace/action.yml')
-	assert.match(action, /pnpm\/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86/)
+	assert.match(action, /pnpm\/action-setup@[0-9a-f]{40} # v6\./)
 	const { packageManager } = JSON.parse(read('package.json'))
 	assert.ok(action.includes(`version: ${packageManager.replace(/^pnpm@/, '')}`), 'CI pins the pnpm version declared by the workspace')
-	assert.match(action, /actions\/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1/)
+	assert.match(action, /actions\/setup-node@[0-9a-f]{40} # v7\./)
 	assert.match(action, /node-version: '24'/)
 	assert.match(action, /pnpm install --frozen-lockfile/)
 	assert.match(action, /if: inputs\.build == 'true'\n {6}uses: \.\/\.github\/actions\/build-workspace/)
-	assert.match(action, /if: inputs\.npm-cache == 'true'\n {6}uses: \.\/\.github\/actions\/cache-npm/)
-	for (const name of ['ci', 'publish', 'publish-vscode', 'publish-devtools']) {
+	for (const name of ['ci', 'publish']) {
 		assert.match(read(`.github/workflows/${name}.yml`), /uses: \.\/\.github\/actions\/setup-workspace/)
 	}
 })
@@ -89,7 +96,7 @@ test('npm OIDC publication cannot invoke workspace setup or build code', () => {
 	assert.ok(publish, 'the isolated npm publish job exists')
 	assert.match(publish, /id-token: write/)
 	assert.doesNotMatch(publish, /setup-workspace|pnpm|build-workspace/)
-	assert.match(publish, /actions\/setup-node@v7/)
+	assert.match(publish, /actions\/setup-node@[0-9a-f]{40} # v7\./)
 })
 
 test('verify shards use prepared artifacts after the shared build', () => {

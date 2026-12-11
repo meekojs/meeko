@@ -643,7 +643,7 @@ export interface UITokens {
 /**
  * Lo que `ui.merge` enseña a Tailwind Merge, la fusión de `class` y `ui` con las clases de la receta.
  *
- * @since 1.16.0
+ * @since 1.18.0
  */
 export interface UIMergeOptions {
 	/**

@@ -7,10 +7,10 @@ Plan por versión de lo que entra a continuación. El detalle de cada punto (qu�
 - Las fechas son orientativas. Lo que no aparece en ningún hito sigue sin planificar.
 - Al publicar una versión, borra su hito.
 
-## 1.16 — Bloqueos de las apps y publicación de UI
+## 1.18 — Bloqueos de las apps y publicación de UI
 
 - **Fecha objetivo:** 2026-12-15
-- **Meta:** que las apps dejen de depender de paquetes enlazados y de rodeos, y cerrar lo que la 1.15 dejó a medias en la documentación.
+- **Meta:** que las apps dejen de depender de paquetes enlazados y de rodeos, y cerrar lo que las versiones anteriores dejaron a medias en la documentación.
 
 - Publicar en npm los componentes de UI que ya usan las apps enlazadas
 - La versión de `@meekojs/ui` sigue en 1.15.0 con componentes marcados `@since 1.16.0`
@@ -24,7 +24,7 @@ Plan por versión de lo que entra a continuación. El detalle de cada punto (qu�
 - El cambio de color contextual de UI no figura como incompatible
 - No hay guía de migración de la 1.9 a la 1.11 ni de la 1.13 a la 1.15
 
-## 1.17 — Tipos y diagnósticos contra los fallos silenciosos
+## 1.19 — Tipos y diagnósticos contra los fallos silenciosos
 
 - **Fecha objetivo:** 2026-12-29
 - **Meta:** que un error de uso se vea al escribirlo o en `meeko check`, y no como una página que se pinta mal sin avisar.
@@ -40,7 +40,7 @@ Plan por versión de lo que entra a continuación. El detalle de cada punto (qu�
 - La documentación de auth omite o deja ambiguos tres detalles
 - Marcador de hidratación terminada para las pruebas en el navegador
 
-## 1.18 — Rendimiento y piezas de servidor
+## 1.20 — Rendimiento y piezas de servidor
 
 - **Fecha objetivo:** 2027-01-12
 - **Meta:** medir el servidor HTTP con un presupuesto, subir su techo y dar a las apps las piezas de servidor que hoy copian entre sí.

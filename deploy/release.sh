@@ -15,7 +15,7 @@
 #
 # El texto de las guías, de la referencia y del skill vive solo en la base: este release no lo trae
 # de Git. El agente de mantenimiento (docs:agent) no corre aquí, para no retrasar el deploy:
-# deploy/ci-agent.sh.
+# lo lanza el job `docs-agent` de .github/workflows/deliver.yml.
 #
 # Repetirlo es seguro: no aplica migraciones ya aplicadas, la importación y la siembra del skill son
 # idempotentes y el snapshot nuevo tiene el mismo contenido (la base conserva los 5 últimos). Es el

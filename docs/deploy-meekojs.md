@@ -1,18 +1,16 @@
 # Despliegue de meekojs.com en voidcat-local
 
-Runbook de las webs de Meeko en `voidcat-local`: Docker Compose con Caddy como proxy, detrás del túnel de Cloudflare `voidcat-local`. La infraestructura (compose, proxy, scripts de deploy, rollback y copias) vive en el repositorio privado `voidcat-infra`, clonado en `/opt/voidcat` del host; este documento cubre solo lo propio de Meeko. Cada push a `main` ejecuta el release de contenido y despliega las tres webs públicas; quien publique en esa rama autoriza el cambio en producción. Los secretos nunca se escriben en este documento, en la consola ni en los logs: salen de los archivos de root del host o de los secretos de Woodpecker.
+Runbook de las webs de Meeko en `voidcat-local`: Docker Compose con Caddy como proxy, detrás del túnel de Cloudflare `voidcat-local`. La infraestructura (compose, proxy, scripts de deploy, rollback y copias) vive en el repositorio privado `voidcat-infra`, clonado en `/opt/voidcat` del host; este documento cubre solo lo propio de Meeko. Cada push a `main` ejecuta el release de contenido y despliega las tres webs públicas; quien publique en esa rama autoriza el cambio en producción. Los secretos nunca se escriben en este documento, en la consola ni en los logs: los de la base y de la API de Claude salen de los archivos de root del host, y los de la entrega, del environment `production` de GitHub.
 
-| Dominio                 | App              | Paquete             | Imagen (`<registry>/meekojs/…`) | Servicio de compose |
-| ----------------------- | ---------------- | ------------------- | ------------------------------- | ------------------- |
-| `meekojs.com`           | `apps/meeko`     | `meeko-site`        | `meeko`                         | `site`              |
-| `www.meekojs.com`       | `apps/meeko`     | —                   | — (301 a `meekojs.com`)         | `site`              |
-| `ui.meekojs.com`        | `apps/ui`        | `meeko-ui-site`     | `ui`                            | `ui`                |
-| `i18n.meekojs.com`      | `apps/i18n`      | `meeko-i18n-site`   | `i18n`                          | `i18n`              |
-| `dashboard.meekojs.com` | `apps/dashboard` | `meeko-dashboard`   | `dashboard`                     | `dashboard`         |
-| `meeko.diegootayza.com` | sitio estático   | —                   | `local/meekojs-legacy`          | `legacy`            |
-| —                       | release          | `deploy/release.sh` | `content`                       | (una ejecución)     |
-
-`<registry>` es el valor del secreto `registry_host`.
+| Dominio                 | App              | Paquete             | Imagen (`ghcr.io/meekojs/meeko/…`) | Servicio de compose |
+| ----------------------- | ---------------- | ------------------- | ---------------------------------- | ------------------- |
+| `meekojs.com`           | `apps/meeko`     | `meeko-site`        | `meeko`                            | `site`              |
+| `www.meekojs.com`       | `apps/meeko`     | —                   | — (301 a `meekojs.com`)            | `site`              |
+| `ui.meekojs.com`        | `apps/ui`        | `meeko-ui-site`     | `ui`                               | `ui`                |
+| `i18n.meekojs.com`      | `apps/i18n`      | `meeko-i18n-site`   | `i18n`                             | `i18n`              |
+| `dashboard.meekojs.com` | `apps/dashboard` | `meeko-dashboard`   | `dashboard`                        | `dashboard`         |
+| `meeko.diegootayza.com` | sitio estático   | —                   | `local/meekojs-legacy`             | `legacy`            |
+| —                       | release          | `deploy/release.sh` | `content`                          | (una ejecución)     |
 
 ## Cómo encaja
 
@@ -22,14 +20,14 @@ navegador ─TLS─ Cloudflare ── túnel voidcat-local (cloudflared) ── 
                                                                                 └─ voidcat-postgres: PostgreSQL 17 compartido, base `meekojs` (red interna voidcat-data, sin puerto)
 ```
 
-- **Imágenes** (`deploy/Dockerfile`, un solo archivo con un target por imagen):
+- **Imágenes** (`deploy/Dockerfile`, un solo archivo con un target por imagen). GitHub Actions las construye en runners de GitHub y las publica en GHCR como `ghcr.io/meekojs/meeko/<nombre>:<SHA>` (`meeko`, `ui`, `i18n`, `content`, `dashboard`); son paquetes públicos, así que el servidor las descarga sin credenciales:
   - `web` (`--build-arg APP=meeko|ui|i18n`): la salida de `meeko build` y las dependencias de producción de la app (`pnpm deploy --prod`), sobre `node:24-bookworm-slim`, usuario `node`, `meeko start`, puerto 3000 y `HEALTHCHECK` contra `/healthz`. Unos 475 MB.
   - `content`: el monorepo entero, porque `docs:sync` renderiza con Vite los documentos de la base con el código de los paquetes (JSDoc), el catálogo, la taxonomía y `apps/*/app/utils/navigation.ts`, y `docs:agent` lee ese código. Su `CMD` es `deploy/release.sh`.
   - `dashboard`: `content` más el build del dashboard. Sus trabajos (importar, publicar, salud y vista previa) son procesos hijo que cargan `meeko-docs-content` con Vite sobre el mismo árbol, así que la imagen necesita el repositorio y las dependencias de desarrollo. No incluye `.git`: el historial de un archivo para resolver un conflicto de revisiones (`findGitVersion`) no está disponible y el detalle compara solo Git con la revisión.
 - **Salud**: `GET /healthz` responde `200` con `{"status":"ok","database":"up|down|unconfigured"}` y `Cache-Control: no-store` mientras el proceso atiende (`meeko-docs-content/liveness`). La base no decide la salud, porque las webs degradan sin ella; el estado viaja en el cuerpo. Como mucho una consulta `SELECT 1` cada 5 s, en un pool de una conexión con 2 s de límite.
 - **Compose**: `projects/meekojs/compose.yaml` de `voidcat-infra`. Las variables no secretas están en el compose; los secretos, en `/opt/voidcat/projects/meekojs/.env` (base) y `dashboard.env` (administrador), de root y fuera de git.
 - **Release**: tres variables fijan las imágenes: `APP_TAG` (`site`, `ui`, `i18n`), `DASHBOARD_TAG` y `LEGACY_TAG`. La release en curso y el historial están en `/var/lib/voidcat/meekojs/`.
-- **CI/CD**: `.woodpecker/web.yml`. Un push a `main` ejecuta gates y construye las imágenes con el SHA del commit en paralelo. Solo si ambos pasan hace el release de contenido (`deploy/ci-release.sh`) y el deploy (`deploy/ci-deploy.sh`, que llama a `/opt/voidcat/scripts/deploy.sh`). Un pipeline **manual** sobre `main` con `MEEKOJS_DEPLOY=true` permite repetir el despliegue o elegir `MEEKOJS_TARGETS`. GitHub Actions (`.github/workflows/ci.yml`) sigue siendo la verificación completa del framework y de npm; Woodpecker entrega las webs porque necesita el socket de Docker, el registry, la red `voidcat-data` y los scripts del host.
+- **CI/CD**: `.github/workflows/deliver.yml`. Un push a `main` ejecuta `plan` y, después, `gates` e `images` en paralelo; `deploy` solo se ejecuta si ambos pasan. `images` construye con `deploy/build-images.sh` las imágenes de los destinos y siempre `content`, y las publica con el SHA del commit; `deploy` las entrega al servidor (ver «Cómo llega a producción»). En las PR, `.github/workflows/images.yml` construye las cinco imágenes sin publicarlas. `.github/workflows/ci.yml` sigue siendo la verificación completa del framework y de npm; `deliver.yml` repite solo los gates que afectan a las webs.
 
 ## Variables por app
 
@@ -68,23 +66,32 @@ Las imágenes ya fijan `NODE_ENV=production`, `MEEKO_HOST=0.0.0.0` y `MEEKO_PORT
 
 El `.env` del host usa comillas simples en `ADMIN_PASSWORD_HASH`, porque el hash contiene `$`.
 
-### Secretos de Woodpecker (repo `meekojs/meeko`)
+## Cómo llega a producción
 
-| Secreto                                                   | Origen                                                                                                           |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `registry_host`, `registry_username`, `registry_password` | Los del registry de Woodpecker en el host.                                                                       |
-| `meekojs_database_url`                                    | URL del **propietario** (`POSTGRES_*` del `.env`) con host `voidcat-postgres`, para las migraciones y el agente. |
-| `meekojs_anthropic_api_key`                               | Clave de la API de Claude para el agente de la documentación. Solo evento `cron`.                                |
+En el servidor no se ejecuta código del repositorio fuera de las imágenes. Los jobs `deploy` y `docs-agent` usan el environment `production` de GitHub (limitado a la rama `main`), entran en la red de Tailscale con una identidad federada OIDC (sin secreto de larga duración; etiqueta `tag:ci`) y abren SSH como `deploy-meekojs@<DELIVER_HOST>` con la clave de `DELIVER_SSH_KEY`, comprobando la clave del servidor con `DELIVER_KNOWN_HOSTS` (acción `.github/actions/voidcat-deliver`). Esa clave está restringida en el servidor a una orden forzada, `/opt/voidcat/projects/meekojs/deliver.sh` (del repositorio privado `voidcat-infra`), que sudo ejecuta como root. Acepta dos órdenes:
 
-Los cuatro primeros llevan los eventos `push`, `manual` y `cron`.
+- `deliver <sha> <nombre>@<digest>…`: toma un cerrojo, descarga cada imagen de GHCR y comprueba que su digest es el que anunció el workflow, anota el snapshot de documentación activo, ejecuta el release de contenido (la imagen `content`, cuyo `CMD` es `deploy/release.sh`, en la red interna `voidcat-data`, con la URL del rol propietario construida a partir de `/opt/voidcat/projects/meekojs/.env`) y llama a `/opt/voidcat/scripts/deploy.sh meekojs APP_TAG=<sha>` (y `DASHBOARD_TAG=<sha>` si el dashboard está entre las imágenes). Si el deploy falla, `deploy.sh` vuelve a las imágenes anteriores y `deliver.sh` reactiva el snapshot anterior.
+- `docs-agent <schedule|manual>`: ejecuta `apps/meeko/scripts/agent-docs.mjs --if-configured --trigger <origen>` con la imagen `content` de la release en curso (`APP_TAG`), con un límite de una hora, en `voidcat-data` más una red con salida a Internet para la API de Claude.
 
-El repositorio está marcado _trusted_ para volúmenes: los pasos `images`, `release` y `deploy` montan el socket de Docker, y `deploy` además `/opt/voidcat` (solo lectura), `/var/lib/voidcat` y `/etc/voidcat/docker` (solo lectura: las credenciales con las que el servidor tira de las imágenes, así que `deploy` no recibe las del registry).
+## Secretos y variables
 
-Para cambiar un secreto, desde el host y sin imprimir su valor (`<WOODPECKER_URL>` es la URL base de Woodpecker; `<repo-id>`, el id del repositorio):
+Ninguno de la base ni de la API de Claude está en GitHub. Viven en el servidor, de root y fuera de git:
 
-```sh
-ssh voidcat-local 'T=$(sudo cat /srv/development/shared-services/secrets/woodpecker_api_token); jq -n --arg v "<valor leído de un archivo>" "{name:\"<secreto>\", value:\$v, events:[\"push\",\"manual\"], images:[]}" | curl -fsS -X PATCH -H "Authorization: Bearer $T" -H "Content-Type: application/json" --data-binary @- <WOODPECKER_URL>/api/repos/<repo-id>/secrets/<secreto> | jq .name; unset T'
-```
+| Archivo                                       | Contenido                                                    |
+| --------------------------------------------- | ------------------------------------------------------------ |
+| `/opt/voidcat/projects/meekojs/.env`          | Credenciales de la base (el propietario y el rol de la app). |
+| `/opt/voidcat/projects/meekojs/dashboard.env` | `ADMIN_USERNAME` y `ADMIN_PASSWORD_HASH` del dashboard.      |
+| `/opt/voidcat/projects/meekojs/agent.env`     | `ANTHROPIC_API_KEY` y, opcional, `DOCS_AGENT_MODEL`.         |
+
+En GitHub solo hay, en el environment `production`:
+
+| Nombre                | Tipo     | Contenido                                                 |
+| --------------------- | -------- | --------------------------------------------------------- |
+| `DELIVER_SSH_KEY`     | secreto  | Clave privada de la orden forzada de entrega.             |
+| `TAILSCALE_CLIENT_ID` | variable | Cliente de la identidad federada de Tailscale.            |
+| `TAILSCALE_AUDIENCE`  | variable | Audiencia del token OIDC que espera ese cliente.          |
+| `DELIVER_HOST`        | variable | Nombre del servidor en la red de Tailscale.               |
+| `DELIVER_KNOWN_HOSTS` | variable | Línea de `known_hosts` con la clave pública del servidor. |
 
 ## IP del cliente
 
@@ -94,18 +101,19 @@ Sin esto, todas las peticiones tendrían la IP de cloudflared y los `rateLimit` 
 
 ## Despliegue automático y ejecución manual
 
-- Un push a `main` lanza gates, imágenes, release de contenido y deploy de `meeko`, `ui` e `i18n` (las tres comparten `APP_TAG`, así que se despliegan juntas). No publica el dashboard.
-- Para repetir o acotar el despliegue sin un push: un pipeline manual de Woodpecker sobre `main` con `MEEKOJS_DEPLOY=true` y, si procede, `MEEKOJS_TARGETS`.
+- Un push a `main` lanza `plan`, luego `gates` e `images` en paralelo, y `deploy` solo si ambos pasan: release de contenido y deploy de `meeko`, `ui` e `i18n` (las tres comparten `APP_TAG`, así que se despliegan juntas). No publica el dashboard.
+- Para repetir o acotar el despliegue sin un push, un `workflow_dispatch` sobre `main` con `action=build|deploy|docs-agent`, `targets` (por defecto `meeko ui i18n`) y `dashboard_ready`. `build` construye y publica las imágenes sin desplegar.
+- Las entregas hacen cola (no se cancelan) y, con varias en espera, queda la última. El agente tiene su propia cola y el servidor serializa ambas con un cerrojo.
 
-`deploy.sh` fija la release nueva, tira de las imágenes que falten, recrea los contenedores con `docker compose up --wait` y comprueba las URLs públicas a través de Caddy. Caddy retiene las peticiones mientras el contenedor nuevo arranca (sin errores en la medición). Si un contenedor no pasa a `healthy` o una URL falla, vuelve solo a la release anterior y el paso queda en rojo.
+`deploy.sh` fija la release nueva, tira de las imágenes que falten, recrea los contenedores con `docker compose up --wait` y comprueba las URLs públicas a través de Caddy. Caddy retiene las peticiones mientras el contenedor nuevo arranca (sin errores en la medición). Si un contenedor no pasa a `healthy` o una URL falla, vuelve solo a la release anterior y el job queda en rojo.
 
-Lanzarlo desde la UI de Woodpecker (**Run pipeline**, rama `main`, variable `MEEKOJS_DEPLOY=true`) o por API:
+Lanzarlo desde la pestaña **Actions** de GitHub (**Entrega → Run workflow**, rama `main`) o con `gh`:
 
 ```sh
-ssh voidcat-local 'T=$(sudo cat /srv/development/shared-services/secrets/woodpecker_api_token); curl -fsS -X POST -H "Authorization: Bearer $T" -H "Content-Type: application/json" -d "{\"branch\":\"main\",\"variables\":{\"MEEKOJS_DEPLOY\":\"true\",\"MEEKOJS_TARGETS\":\"meeko ui i18n\"}}" <WOODPECKER_URL>/api/repos/<repo-id>/pipelines | jq "{number, status}"; unset T'
+gh workflow run deliver.yml --ref main -f action=deploy -f targets="meeko ui i18n"
 ```
 
-**Verificación**: los pasos `release` y `deploy` en verde, y en el host la release y el estado de cada servicio:
+**Verificación**: los jobs `gates`, `images` y `deploy` en verde, y en el host la release y el estado de cada servicio:
 
 ```sh
 ssh voidcat-local 'sudo /opt/voidcat/scripts/status.sh meekojs'
@@ -114,7 +122,7 @@ ssh voidcat-local 'sudo /opt/voidcat/scripts/compose.sh meekojs logs --since 10m
 
 ## Release: migrar, importar y sincronizar
 
-- El paso `release` se ejecuta en los pushes a `main` y en un pipeline manual con `MEEKOJS_DEPLOY=true`. Una ejecución directa contra la base de producción requiere confirmación.
+- El release se ejecuta dentro del job `deploy` (pushes a `main` y `action=deploy` manual). Una ejecución directa contra la base de producción requiere confirmación.
 
 `deploy/release.sh` aplica `db:migrate` → `docs:import` → `docs:seed-skill` → `docs:sync`, cada uno con un límite de 15 min. Es idempotente: no repite migraciones, la importación no toca revisiones y el snapshot nuevo solo se activa si el render termina. Corre antes del deploy porque las migraciones son aditivas y las webs en marcha siguen funcionando con ellas.
 
@@ -122,22 +130,21 @@ ssh voidcat-local 'sudo /opt/voidcat/scripts/compose.sh meekojs logs --since 10m
 
 **La copia de seguridad de la base es la única copia del texto.** Antes del primer release de esta versión, comprueba que la copia diaria cubre la base `meekojs` y que la última restauración de prueba terminó bien.
 
-**Agente de mantenimiento.** `docs:agent` (`apps/meeko/scripts/agent-docs.mjs`) revisa con la API de Claude lo que el código cambió desde su última ejecución, publica como revisiones del agente lo que pasa la compuerta y deja el resto como borrador para el dashboard. Nunca borra una página. No está en `release.sh` ni corre con cada push, para no retrasar el deploy y para que su gasto en la API no dependa del número de pushes: lo lanza el cron `docs-agent` de Woodpecker (diario, sobre `main`), que ejecuta solo el paso `docs-agent` de `.woodpecker/web.yml`. Ese paso llama a `deploy/ci-agent.sh` con la imagen `content` que el push del commit ya construyó; si esa imagen no existe, el paso falla sin tocar nada. El contenedor se une a dos redes: `voidcat-data`, que es interna y sólo llega a la base, y `woodpecker_default`, por la que sale a la API de Claude.
+**Agente de mantenimiento.** `docs:agent` (`apps/meeko/scripts/agent-docs.mjs`) revisa con la API de Claude lo que el código cambió desde su última ejecución, publica como revisiones del agente lo que pasa la compuerta y deja el resto como borrador para el dashboard. Nunca borra una página. No está en `release.sh` ni corre con cada push, para no retrasar el deploy y para que su gasto en la API no dependa del número de pushes: lo lanza el job `docs-agent` de `.github/workflows/deliver.yml`, que corre cada día a las 09:30 UTC (sobre `main`) y no ejecuta nada más. Ese job llama a la orden `docs-agent` del servidor, que usa la imagen `content` de la release en curso. El contenedor se une a dos redes: `voidcat-data`, que es interna y solo llega a la base, y `bridge`, por la que sale a la API de Claude.
 
-- La clave está en el secreto `meekojs_anthropic_api_key`. Sin ella, el script termina bien sin hacer nada.
-- Los secretos que usa el paso (`registry_*`, `meekojs_database_url` y la clave) llevan el evento `cron`; sin él, Woodpecker no se los entrega al pipeline del cron.
-- Para lanzarlo fuera de hora, ejecuta el cron desde la UI de Woodpecker (**Settings → Crons → Run**) o con `POST <WOODPECKER_URL>/api/repos/<repo-id>/cron/<cron-id>`.
-- Para cambiar la frecuencia, edita el cron en la UI; el pipeline no la fija.
+- La clave está en `agent.env` del servidor. Sin ella, el script termina bien sin hacer nada.
+- Para lanzarlo fuera de hora: `gh workflow run deliver.yml --ref main -f action=docs-agent`, o **Run workflow** con `action=docs-agent` en GitHub.
+- Para cambiar la frecuencia, edita el `cron` de `deliver.yml`.
 
-`DOCS_AGENT_MODEL` cambia el modelo (por defecto `claude-opus-5-5`). Cada ejecución queda en `docs_agent_runs` con su resumen, lo que hizo con cada propuesta y los tokens que usó; el dashboard las lista en «Agente» y también puede lanzar una si su entorno tiene `ANTHROPIC_API_KEY`. Solo hay una ejecución a la vez.
+`DOCS_AGENT_MODEL` (en `agent.env`) cambia el modelo (por defecto `claude-opus-5-5`). Cada ejecución queda en `docs_agent_runs` con su resumen, lo que hizo con cada propuesta y los tokens que usó; el dashboard las lista en «Agente» y también puede lanzar una si su entorno tiene `ANTHROPIC_API_KEY`. Solo hay una ejecución a la vez.
 
-A mano, con la imagen `content` del commit y la URL del propietario construida en el host a partir del `.env`, sin imprimirla:
+A mano en el servidor, con la imagen `content` del commit y la URL del propietario construida en el host a partir del `.env`, sin imprimirla:
 
 ```sh
-ssh voidcat-local 'sudo sh -c ". /opt/voidcat/projects/meekojs/.env; export DATABASE_URL=postgres://\$POSTGRES_USER:\$POSTGRES_PASSWORD@voidcat-postgres:5432/\$POSTGRES_DB; docker run --rm --network voidcat-data --memory 3g -e DATABASE_URL <REGISTRY>/meekojs/content:<sha>"'
+ssh voidcat-local 'sudo sh -c ". /opt/voidcat/projects/meekojs/.env; export DATABASE_URL=postgres://\$POSTGRES_USER:\$POSTGRES_PASSWORD@voidcat-postgres:5432/\$POSTGRES_DB; docker run --rm --network voidcat-data --memory 3g -e DATABASE_URL ghcr.io/meekojs/meeko/content:<sha>"'
 ```
 
-Para listar o activar snapshots, el mismo comando con `node apps/meeko/scripts/snapshots.mjs list` (o `activate <id>`) al final; para ejecutar el agente a mano, con `-e ANTHROPIC_API_KEY`, un segundo `--network woodpecker_default` y `node apps/meeko/scripts/agent-docs.mjs` al final.
+Para listar o activar snapshots, el mismo comando con `node apps/meeko/scripts/snapshots.mjs list` (o `activate <id>`) al final; para ejecutar el agente a mano, con `--env-file /opt/voidcat/projects/meekojs/agent.env`, un segundo `--network bridge` y `node apps/meeko/scripts/agent-docs.mjs` al final.
 
 **Verificación**: la salida termina en `[release] done`, con `Documentation schema is ready|up to date`, `Imported documentation sources: …` y `Published N documentation records as snapshot <id>`.
 
@@ -191,7 +198,7 @@ Después de cualquier rollback, repetir la comprobación de dominios y anotar qu
 
 ## El dashboard
 
-El dashboard está en producción pero fuera del despliegue automático: un push a `main` no construye ni despliega su imagen, y `deploy/ci-common.sh` rechaza el destino sin `MEEKOJS_DASHBOARD_READY=true`. Cuando cambie, lanzar el pipeline manual con `MEEKOJS_DEPLOY=true`, `MEEKOJS_TARGETS="meeko ui i18n dashboard"` (o solo `dashboard`) y `MEEKOJS_DASHBOARD_READY=true`. El paso `release` aplica antes las migraciones pendientes.
+El dashboard está en producción pero fuera del despliegue automático: un push a `main` no construye ni despliega su imagen, y el job `plan` rechaza el destino sin `dashboard_ready`. Cuando cambie, lanzar `deliver.yml` a mano sobre `main` con `action=deploy`, `targets="meeko ui i18n dashboard"` (o solo `dashboard`) y `dashboard_ready=true`; por ejemplo, `gh workflow run deliver.yml --ref main -f action=deploy -f targets=dashboard -f dashboard_ready=true`. El release aplica antes las migraciones pendientes.
 
 Para cambiar la cuenta de administrador: `pnpm -F meeko-dashboard exec meeko auth hash` en local (pide la contraseña sin mostrarla), editar `ADMIN_USERNAME` y `ADMIN_PASSWORD_HASH` en `/opt/voidcat/projects/meekojs/dashboard.env` del host sin pegarlos en el chat, y recrear el servicio con `sudo /opt/voidcat/scripts/deploy.sh meekojs DASHBOARD_TAG=<tag actual>`.
 

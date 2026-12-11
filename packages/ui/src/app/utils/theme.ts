@@ -14,7 +14,7 @@ const projectTextSizes = new Set<string>()
  * nombres se suman a los ya registrados. Regístralos antes del primer `mergeClasses`: Tailwind Merge recuerda
  * cómo clasificó cada clase.
  *
- * @since 1.16.0
+ * @since 1.18.0
  * @example
  * ```ts
  * registerTextSizes(['body', 'lead'])

@@ -43,11 +43,7 @@ type KeysOf<T> = keyof T extends infer K ? K & keyof T : never
 
 type Leaf = string | number | boolean | bigint | symbol | null | undefined | Date | RegExp | ((...args: never[]) => unknown)
 type Previous = [never, 0, 1, 2, 3]
-/**
- * Field paths joined with `.`, as the server's `issues` name them, down to four levels below the
- * top-level key (five segments). The native forms of the server accept that same depth
- * (`maxFormDepth` in `server/forms`): change both together.
- */
+/** Field paths joined with `.`, as the server's `issues` name them, down to four levels below the top-level key. */
 export type Paths<T, Depth extends number = 4> = [Depth] extends [never] ? never : T extends Leaf ? never : T extends readonly (infer Item)[] ? `${number}` | `${number}.${Paths<NonNullable<Item>, Previous[Depth]>}` : T extends object ? { [K in keyof T & string]-?: K | `${K}.${Paths<NonNullable<T[K]>, Previous[Depth]>}` }[keyof T & string] : never
 
 /** What one segment of a path reaches: an array item for an index, a property otherwise, `undefined` below a missing parent. */
