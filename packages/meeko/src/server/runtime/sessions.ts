@@ -980,7 +980,8 @@ export class SessionHandle<T = SessionData> {
 	private cookieLocked = false
 	/** Settled forms of the create/rotate/revoke calls still writing the store. */
 	private readonly mutations = new Set<Promise<void>>()
-	private readonly revocation = new AbortController()
+	/** Created with the first read of `signal` or the first session to watch: most requests need neither. */
+	private revocation: AbortController | undefined
 	private watched: { readonly familyId: string; readonly ref: WeakRef<AbortController> | undefined } | undefined
 	/** The request that `SessionManager.load` read, and whether its Origin was already checked. */
 	private request: Request | undefined
@@ -993,7 +994,6 @@ export class SessionHandle<T = SessionData> {
 		private readonly manager: SessionManager<T>,
 		public current?: SessionRecord<T>,
 	) {
-		signalControllers.set(this.revocation.signal, this.revocation)
 		this.watch()
 	}
 	/** @internal */
@@ -1032,7 +1032,7 @@ export class SessionHandle<T = SessionData> {
 	 * esta sesión. `RequestContext.signal` la incluye.
 	 */
 	get signal(): AbortSignal {
-		return this.revocation.signal
+		return this.revocationController().signal
 	}
 	/**
 	 * Crea una sesión nueva con `data`, con ID, familia y token CSRF aleatorios, y prepara la cookie.
@@ -1250,7 +1250,7 @@ export class SessionHandle<T = SessionData> {
 	 * sesión no hace nada.
 	 */
 	async verify(): Promise<void> {
-		if (this.revocation.signal.aborted) throw new SessionRevokedError()
+		if (this.revocation?.signal.aborted) throw new SessionRevokedError()
 		const current = this.current
 		if (!current) return
 		const stored = await this.manager.store.get(current.id)
@@ -1260,7 +1260,14 @@ export class SessionHandle<T = SessionData> {
 		const familyId = this.current ? (this.current.familyId ?? this.current.id) : undefined
 		if (familyId === this.watched?.familyId) return
 		this.unwatch()
-		if (familyId !== undefined) this.watched = { familyId, ref: revocationRegistry(this.manager).track(familyId, this.revocation) }
+		if (familyId !== undefined) this.watched = { familyId, ref: revocationRegistry(this.manager).track(familyId, this.revocationController()) }
+	}
+	private revocationController(): AbortController {
+		if (!this.revocation) {
+			this.revocation = new AbortController()
+			signalControllers.set(this.revocation.signal, this.revocation)
+		}
+		return this.revocation
 	}
 	private unwatch(): void {
 		if (this.watched) revocationRegistry(this.manager).untrack(this.watched.familyId, this.watched.ref)

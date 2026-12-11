@@ -14,7 +14,7 @@
 		},
 		"drawer": {
 			"title": "El menú como panel lateral",
-			"intro": "Desde <code>1.18</code>, <code>menuMode=\"drawer\"</code> abre el menú de las pantallas estrechas como un panel lateral de <code>UIDrawer</code>, igual que el de <code>UISidebar</code>. Es modal: atrapa el foco, tiene título (<code>menuLabel</code>) y botón de cierre, se cierra con Escape y al seguir un enlace, y devuelve el foco al botón del menú. Úsalo si el menú lleva muchos enlaces o una acción principal; el desplegable (<code>\"popover\"</code>) sigue siendo el valor por defecto. <code>menuSide</code> elige el lado por el que entra (<code>\"start\"</code> o <code>\"end\"</code>)."
+			"intro": "Desde <code>1.18</code>, <code>menuMode=\"drawer\"</code> abre el menú de las pantallas estrechas como un panel lateral de <code>UIDrawer</code>, igual que el de <code>UISidebar</code>. Es modal: atrapa el foco, tiene título (<code>menuLabel</code>) y botón de cierre, se cierra con Escape y al seguir un enlace, y devuelve el foco al botón del menú. Úsalo si el menú lleva muchos enlaces o una acción principal; el desplegable (<code>\"dropdown\"</code>) sigue siendo el valor por defecto, y <code>ui.defaults.header.menuMode</code> cambia el de toda la aplicación. <code>menuSide</code> elige el lado por el que entra: <code>\"end\"</code>, el del botón del menú, por defecto, o <code>\"start\"</code>."
 		},
 		"attributes": {
 			"title": "Ancho, margen y atributos",

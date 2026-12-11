@@ -55,7 +55,7 @@ export interface StepsSnippets {
  * `stepsTheme` de `@meekojs/ui/theme`: presentación (`variant`), dirección (`orientation`), tamaño (`size`) y color
  * (`color`). Sin ellas, es una lista `numbered` `primary` de tamaño `md`, horizontal desde `md`. `current` es el
  * índice del paso actual: los anteriores quedan completados y los siguientes pendientes; un paso con `status` propio
- * lo ignora. Es un `<ol>` (el orden importa): el estado de cada paso es también un texto oculto tras su título (el
+ * lo ignora. Sin `current`, si algún paso trae su `status`, el actual es el primero que no está completado. Es un `<ol>` (el orden importa): el estado de cada paso es también un texto oculto tras su título (el
  * paso actual lleva además `aria-current="step"`), y los indicadores y conectores son decorativos. Nómbralo con
  * `aria-label` o `aria-labelledby`. Los demás atributos llegan al `<ol>`. `ui` añade clases a sus slots: `base`,
  * `item`, `connector`, `indicator`, `icon`, `dot`, `numeral`, `content`, `date`, `title`, `description` y `aside`.
@@ -72,12 +72,19 @@ export type UIStepsProps = Omit<ElementAttributes<'ol'>, 'class'> &
 		{
 			/** Pasos, en orden. */
 			items: readonly UIStepsItem[]
-			/** Índice (desde 0) del paso actual; los anteriores quedan completados y los siguientes pendientes. Sin él, todos están pendientes. */
+			/**
+			 * Índice (desde 0) del paso actual; los anteriores quedan completados y los siguientes pendientes. Sin él, todos están
+			 * pendientes, salvo que algún paso traiga su `status`: entonces el primero que no esté completado es el actual.
+			 *
+			 * @since 1.18.0
+			 */
 			current?: number
 			/**
 			 * Presentación: `numbered` (indicador con número), `dots` (indicador con punto), `timeline` (vertical, con fecha) o
-			 * `list` (lista de proceso con numeral grande, filas separadas y el snippet `aside` en una tercera columna);
+			 * `list` (lista de proceso con numeral grande, que en un paso completado es el check, filas separadas y el snippet `aside` en una tercera columna);
 			 * `"numbered"` por defecto.
+			 *
+			 * @since 1.18.0 En `list`, el numeral de un paso completado es el check.
 			 */
 			variant?: UIStepsVariant
 			/** Dirección de `numbered` y `dots`, desde `md`; `timeline` y `list` son siempre verticales, y en pantallas estrechas todas lo son; `"horizontal"` por defecto. */

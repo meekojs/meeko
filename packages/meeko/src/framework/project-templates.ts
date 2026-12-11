@@ -83,7 +83,7 @@ import { networkInterfaces } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { listeningMessage, meekoEnv } from "@meekojs/meeko/internal";
-import { createNodeAssetReader, serveNode } from "@meekojs/meeko/node";
+import { createNodeAssetReader, serveNode, serveNodeCluster } from "@meekojs/meeko/node";
 import type { PrerenderSource, PrerenderedPage } from "@meekojs/meeko/server";
 import { nodeServer } from "virtual:meeko-server-app";
 import { createApp, load, manifest } from "./entry-server.ts";
@@ -95,7 +95,7 @@ const output = dirname(fileURLToPath(import.meta.url));
 // The project root: MEEKO_ROOT for an output deployed elsewhere, or the folder three levels up (.meeko/output/node).
 const projectRoot = process.env.MEEKO_ROOT ? resolve(process.env.MEEKO_ROOT) : resolve(output, "../../..");
 
-interface PrerenderIndex { readonly pages?: Record<string, { file: string; headOffset: number; etag: string; payload?: string; scriptHashes?: string[]; styleHashes?: string[] }> }
+interface PrerenderIndex { readonly pages?: Record<string, { file: string; headOffset: number; etag: string; payload?: string; scriptHashes?: string[]; styleHashes?: string[]; headers?: NonNullable<PrerenderedPage["headers"]> }> }
 
 async function prerenderSource(): Promise<PrerenderSource | undefined> {
   let index: PrerenderIndex;
@@ -116,7 +116,9 @@ async function prerenderSource(): Promise<PrerenderSource | undefined> {
       const page = (async () => {
         const html = await read(entry.file);
         const payload = entry.payload ? await read(entry.payload) : undefined;
-        return { html, headOffset: entry.headOffset, etag: entry.etag, ...(payload === undefined ? {} : { payload }), ...(entry.scriptHashes ? { scriptHashes: entry.scriptHashes } : {}), ...(entry.styleHashes ? { styleHashes: entry.styleHashes } : {}) };
+        // The rest of the entry (hashes, headers) is the page as the index stored it.
+        const { file: _file, payload: _payload, ...stored } = entry;
+        return { ...stored, html, ...(payload === undefined ? {} : { payload }) };
       })();
       cache.set(pathname, page);
       // A failed read is retried by the next request instead of being cached.
@@ -146,19 +148,34 @@ export async function createNodeApp(options: { readonly prerendering?: boolean }
   });
 }
 
-/** Serves the built application; MEEKO_HOST, MEEKO_PORT (or PORT) and MEEKO_PUBLIC_ORIGIN override the build configuration. */
+/** server.workers, or MEEKO_WORKERS when it is set. */
+function workers(): number | "auto" {
+  const value = process.env.MEEKO_WORKERS?.trim();
+  if (!value) return nodeServer.workers;
+  if (value === "auto") return value;
+  if (!/^[1-9]\\d*$/.test(value)) throw new RangeError(\`MEEKO_WORKERS must be a positive integer or "auto", not \${JSON.stringify(value)}\`);
+  return Number(value);
+}
+
+/**
+ * Serves the built application, in one process or in server.workers processes that share the port.
+ * MEEKO_HOST, MEEKO_PORT (or PORT), MEEKO_WORKERS and MEEKO_PUBLIC_ORIGIN override the build configuration.
+ */
 export async function start() {
-  const app = await createNodeApp();
   const port = meekoEnv(process.env, "PORT");
   const host = meekoEnv(process.env, "HOST") || nodeServer.host;
-  const server = await serveNode(app, {
-    host,
-    port: port ? Number(port) : nodeServer.port,
-    handleSignals: true,
-  });
-  // Shows localhost for loopback and the network addresses with 0.0.0.0 or ::; server.url keeps the listening address.
-  process.stdout.write(listeningMessage(host, Number(new URL(server.url).port) || 80, networkInterfaces));
-  return server;
+  return serveNodeCluster(
+    async () => serveNode(await createNodeApp(), { host, port: port ? Number(port) : nodeServer.port, handleSignals: true }),
+    {
+      workers: workers(),
+      // Once, from the primary process with several: shows localhost for loopback and the network
+      // addresses with 0.0.0.0 or ::; the url keeps the listening address.
+      onListening(url, count) {
+        process.stdout.write(listeningMessage(host, Number(new URL(url).port) || 80, networkInterfaces));
+        if (count > 1) process.stdout.write(\`[meeko] \${count} procesos atienden las peticiones (server.workers).\\n\`);
+      },
+    },
+  );
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) await start();

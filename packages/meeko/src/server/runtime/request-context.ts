@@ -88,6 +88,41 @@ export interface RequestContext<out TServices = unknown, TEnv = unknown> {
 	 * de un contexto, como en un middleware de servidor, la misma IP la da {@link clientAddress}.
 	 */
 	readonly clientAddress?: string | undefined
+	/**
+	 * Metadatos del cliente para guardar junto a una sesión o en una auditoría (desde `1.16`): su IP
+	 * (`clientAddress`, como mucho 45 caracteres) y su `User-Agent` (sin espacios en los extremos y
+	 * como mucho 256 caracteres), o `undefined` si no se conocen.
+	 */
+	readonly client: RequestClient
+}
+
+/**
+ * Metadatos del cliente de una petición: `context.client`.
+ *
+ * @since 1.18.0
+ * @example
+ * ```ts
+ * import type { RequestClient } from "@meekojs/meeko/server";
+ *
+ * const client: RequestClient = { address: "203.0.113.7", userAgent: "Mozilla/5.0" };
+ * ```
+ */
+export interface RequestClient {
+	/** IP del cliente, como `context.clientAddress`, recortada a 45 caracteres (una IPv6 completa). */
+	readonly address: string | undefined
+	/** Cabecera `User-Agent`, sin espacios en los extremos y recortada a 256 caracteres. */
+	readonly userAgent: string | undefined
+}
+
+/** Longest address kept: a full IPv6 with an IPv4 tail. */
+const maxClientAddressLength = 45
+/** Longest user agent kept; browsers send under 256. */
+const maxClientUserAgentLength = 256
+
+/** The trimmed, capped text of a header or address, or `undefined` when empty. */
+function clipped(value: string | null | undefined, max: number): string | undefined {
+	const text = value?.trim().slice(0, max)
+	return text ? text : undefined
 }
 
 /**
@@ -299,11 +334,26 @@ export function applyResponseState(headers: Headers, context: RequestContext<unk
  * response headers stay those of the original request.
  */
 export function deriveContext<TServices, TEnv>(context: RequestContext<TServices, TEnv>, fields: Partial<Pick<RequestContext<TServices, TEnv>, 'request' | 'signal' | 'idempotencyKey'>>): RequestContext<TServices, TEnv> {
-	const descriptors: PropertyDescriptorMap = Object.getOwnPropertyDescriptors(context)
-	for (const key of Reflect.ownKeys(descriptors)) descriptors[key as string] = { ...descriptors[key as string], configurable: true }
-	const derived = Object.defineProperties({}, descriptors) as RequestContext<TServices, TEnv>
-	for (const [key, value] of Object.entries(fields)) Object.defineProperty(derived, key, { value, enumerable: true, configurable: true, writable: false })
-	return derived
+	const derived: Record<PropertyKey, unknown> = {}
+	const replaced = fields as Record<PropertyKey, unknown>
+	for (const key of Reflect.ownKeys(context)) {
+		if (Object.hasOwn(replaced, key)) {
+			defineFixed(derived, key, replaced[key])
+			continue
+		}
+		const descriptor = Object.getOwnPropertyDescriptor(context, key)!
+		// A plain field is assigned, which keeps the copy a fast object for the code that reads it; a
+		// getter or a fixed field keeps its descriptor, configurable so the guards can add `auth`.
+		if (descriptor.writable && descriptor.enumerable && descriptor.configurable && key !== '__proto__') derived[key] = descriptor.value
+		else Object.defineProperty(derived, key, { ...descriptor, configurable: true })
+	}
+	for (const key of Object.keys(replaced)) if (!Object.hasOwn(derived, key)) defineFixed(derived, key, replaced[key])
+	return derived as unknown as RequestContext<TServices, TEnv>
+}
+
+/** A replaced field of {@link deriveContext}: enumerable and read-only. */
+function defineFixed(target: object, key: PropertyKey, value: unknown): void {
+	Object.defineProperty(target, key, { value, enumerable: true, configurable: true, writable: false })
 }
 
 /** Options of {@link buildRequestContext}. */
@@ -318,10 +368,10 @@ export interface RequestContextInit {
 
 /** {@link createRequestContext} with the response state Meeko's hosts share with their services. */
 export function buildRequestContext<TServices, TEnv = unknown>(request: Request, services: TServices, session: SessionHandle<unknown>, platform?: ServerPlatform<TEnv>, init: RequestContextInit = {}): RequestContext<TServices, TEnv> {
-	const revocation = (session as Partial<SessionHandle> | undefined)?.signal
 	let signal: AbortSignal | undefined
 	const resolvedPlatform = platform ?? (defaultPlatform() as ServerPlatform<TEnv>)
 	let address: { readonly value: string | undefined } | undefined
+	let client: RequestClient | undefined
 	const response = init.response ?? new ResponseState(request, { secure: init.secureCookies ?? true, sessionCookieName: sessionCookieNameOf(session), readOnly: init.readOnly })
 	const context = {
 		// The first context of a ServerApp request takes the ID its process failures carry.
@@ -332,12 +382,18 @@ export function buildRequestContext<TServices, TEnv = unknown>(request: Request,
 		session,
 		state: new Map(),
 		get signal() {
-			return (signal ??= revocation ? combinedSignal(request.signal, revocation) : request.signal)
+			// The session's signal is read here, so a handle creates its controller only when asked.
+			if (signal) return signal
+			const revocation = (session as Partial<SessionHandle> | undefined)?.signal
+			return (signal = revocation ? combinedSignal(request.signal, revocation) : request.signal)
 		},
 		platform: resolvedPlatform,
 		idempotencyKey: idempotencyKeyOf(request),
 		get clientAddress() {
 			return (address ??= { value: clientAddressOf(request, resolvedPlatform.env) }).value
+		},
+		get client(): RequestClient {
+			return (client ??= { address: clipped(context.clientAddress, maxClientAddressLength), userAgent: clipped(request.headers.get('user-agent'), maxClientUserAgentLength) })
 		},
 		cookies: response.cookies,
 		responseHeaders: response.headers,

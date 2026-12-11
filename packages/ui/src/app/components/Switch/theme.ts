@@ -2,12 +2,13 @@
 // travels to the end when checked.
 import type { ThemeVariants } from '../../utils/theme'
 
-import { choiceInput, choiceLabel, choiceRow, choiceText } from '../../theme/base/choice'
+import { choiceInput, choiceLabel, choiceRow, choiceSizes, choiceText } from '../../theme/base/choice'
 import { defineTheme } from '../../utils/theme'
 
 /**
- * Receta de `UISwitch`, con los slots `base` (el `<label>`), `input` (la pista), `content` y `description`. No
- * tiene variantes: activado, la pista lleva el acento de su superficie (el color primario en la página); inválido, el borde de peligro, también activado.
+ * Receta de `UISwitch`, con los slots `base` (el `<label>`), `input` (la pista), `content` y `description`, y la
+ * variante `size` (de `xs` a `xl`; `md` por defecto), que da a la fila la altura de un control y escala la pista y el
+ * pulgar. Activado, la pista lleva el acento de su superficie (el color primario en la página); inválido, el borde de peligro, también activado.
  *
  * @example
  * ```ts
@@ -31,7 +32,18 @@ export const switchTheme = defineTheme({
 		],
 		...choiceText,
 	},
+	variants: {
+		/** The row, and the track, the thumb and its travel (the width less the thumb and its margins) of each size. */
+		size: {
+			xs: { base: choiceSizes.xs, input: '[--ui-switch-width:calc(var(--ui-space-1)*7)] [--ui-switch-height:calc(var(--ui-space-1)*4)] [--ui-switch-thumb:calc(var(--ui-space-1)*2.5)] [--ui-switch-travel:calc(var(--ui-space-1)*3)]' },
+			sm: { base: choiceSizes.sm, input: '[--ui-switch-width:calc(var(--ui-space-1)*8)] [--ui-switch-height:calc(var(--ui-space-1)*4.5)] [--ui-switch-thumb:calc(var(--ui-space-1)*3)] [--ui-switch-travel:calc(var(--ui-space-1)*3.5)]' },
+			md: { base: choiceSizes.md, input: '' },
+			lg: { base: choiceSizes.lg, input: '[--ui-switch-width:calc(var(--ui-space-1)*11)] [--ui-switch-height:calc(var(--ui-space-1)*6)] [--ui-switch-thumb:calc(var(--ui-space-1)*4.5)] [--ui-switch-travel:calc(var(--ui-space-1)*5)]' },
+			xl: { base: choiceSizes.xl, input: '[--ui-switch-width:calc(var(--ui-space-1)*13)] [--ui-switch-height:calc(var(--ui-space-1)*7)] [--ui-switch-thumb:calc(var(--ui-space-1)*5.5)] [--ui-switch-travel:calc(var(--ui-space-1)*6)]' },
+		},
+	},
+	defaultVariants: { size: 'md' },
 })
 
-/** Variantes de la receta de `UISwitch`, derivadas de `switchTheme`: ninguna. */
+/** Variantes de la receta de `UISwitch`, derivadas de `switchTheme`. */
 export type SwitchThemeProps = ThemeVariants<typeof switchTheme>

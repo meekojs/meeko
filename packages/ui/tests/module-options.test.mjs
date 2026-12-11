@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import configPlugin from '../dist/app/plugins/config.js'
 import { uiDefaults } from '../dist/app/utils/defaults.js'
@@ -15,11 +15,12 @@ import { tokenStyles, validateOptions } from '../dist/options.js'
 import { guardTailwind, importsEntry, insertTokens } from '../dist/styles.js'
 
 test('UI validates finite token and default options and keeps CSS values within declarations', () => {
-	assert.doesNotThrow(() => validateOptions({ tokens: { primary: 'var(--pill)', font: 'Inter, sans-serif' }, defaults: { link: { radius: 'full', variant: 'outline', color: 'neutral' } } }))
+	assert.doesNotThrow(() => validateOptions({ tokens: { primary: 'var(--pill)', font: 'Inter, sans-serif', fontMono: 'ui-monospace, monospace' }, defaults: { link: { radius: 'full', variant: 'outline', color: 'neutral' } } }))
 	for (const options of [{ unknown: true }, { tokens: { colour: 'red' } }, { tokens: { primary: 'red; color: blue' } }, { defaults: { button: { size: 'huge' } } }, { defaults: { button: { variant: 'primary' } } }, { defaults: { button: { shape: 'pill' } } }, { defaults: { card: { shape: 'pill' } } }]) {
 		assert.throws(() => validateOptions(options), /ui:/)
 	}
 	assert.equal(tokenStyles(undefined), '')
+	assert.match(tokenStyles({ font: 'Inter, sans-serif', fontMono: 'JetBrains Mono, monospace' }), /--ui-font-sans: Inter, sans-serif;\n {2}--ui-font-mono: JetBrains Mono, monospace;/)
 	assert.match(tokenStyles({ primary: 'var(--pill)' }), /:root, :root\[data-theme\], \[data-theme\] \{/)
 	assert.match(tokenStyles({ primary: 'var(--pill)' }), /--ui-color-primary: var\(--pill\);/)
 	assert.match(tokenStyles({ primary: 'var(--pill)', primaryHover: 'var(--pill-hover)' }), /--ui-color-primary-9: var\(--pill\);\n[^]*--ui-color-primary-10: var\(--pill-hover\);/, 'a solid button paints steps 9 and 10 of the scale')
@@ -91,7 +92,7 @@ test('only the validated plain values of ui.defaults reach the client', () => {
 	assert.ok(!plugins.some((plugin) => /plugins\/config\.js$/.test(String(plugin.src))), 'defaults with nothing left install no plugin')
 })
 
-test('the module loads the base unless asked not to, and serves the font from a path of its own', async () => {
+test('the module loads the base unless asked not to, and serves the fonts from a path of its own, preloading only Geist', async () => {
 	const load = (options) => {
 		const stylesheets = [],
 			publicFiles = [],
@@ -114,19 +115,23 @@ test('the module loads the base unless asked not to, and serves the font from a 
 	assert.match(stylesheets[0], /src\/app\/styles\/base\.css$/, 'first, so that its layer loses to those of the app')
 	assert.deepEqual(
 		publicFiles.map(({ path }) => path),
-		['_meeko-ui/fonts/inter-latin-opsz-normal-2c295d99.woff2'],
+		['_meeko-ui/fonts/geist-sans-variable-3626eba5.woff2', '_meeko-ui/fonts/geist-mono-variable-5d93ee62.woff2'],
 	)
-	assert.equal(publicFiles[0].options.immutable, true, 'its name has the hash of its content, so it is cached for a year')
-	assert.equal(heads[0].link[0].href, '/_meeko-ui/fonts/inter-latin-opsz-normal-2c295d99.woff2')
+	for (const { options } of publicFiles) assert.equal(options.immutable, true, 'its name has the hash of its content, so it is cached for a year')
+	// Geist Mono only loads when a page shows monospaced text.
+	assert.deepEqual(
+		heads.flatMap((head) => head.link.map(({ href }) => href)),
+		['/_meeko-ui/fonts/geist-sans-variable-3626eba5.woff2'],
+	)
 	assert.equal(heads[0].link[0].crossorigin, 'anonymous', 'a font preload without it is fetched twice')
-	// The stylesheet, the preload and the served file name the same URL: the one with the hash of the content.
+	// The stylesheet, the preload and the served files name the same URLs: the ones with the hash of the content.
 	const sheet = await readFile(new URL('../src/app/styles/fonts.css', import.meta.url), 'utf8')
-	assert.ok(sheet.includes(`url('${heads[0].link[0].href}')`), 'fonts.css references the URL that the preload and the public file have')
+	for (const { path } of publicFiles) assert.ok(sheet.includes(`url('/${path}')`), `fonts.css references /${path}`)
 	assert.deepEqual(load({ base: false }).stylesheets, [])
 })
 
-test('the module serves the real font file', async () => {
-	let contents
+test('the module serves the real font files', async () => {
+	const contents = []
 	ui.setup(
 		{},
 		{
@@ -136,14 +141,11 @@ test('the module serves the real font file', async () => {
 			addAutoImports() {},
 			addPlugin() {},
 			addVitePlugin() {},
-			addPublicFile: (_, value) => {
-				contents = value
-			},
+			addPublicFile: (_, value) => contents.push(value),
 			addHead() {},
 		},
 	)
-	const bytes = await contents()
-	assert.equal(Buffer.from(bytes.subarray(0, 4)).toString('latin1'), 'wOF2')
+	for (const read of contents) assert.equal(Buffer.from((await read()).subarray(0, 4)).toString('latin1'), 'wOF2')
 })
 
 test('configured UI installs only a static defaults plugin and puts its tokens in the sheet that imports UI', () => {
@@ -296,6 +298,37 @@ test('the plugins of Tailwind step aside when the configuration of Vite already 
 	plugins[0].configResolved(twice)
 	assert.deepEqual(calls, [alone], 'the other instance resolves its configuration')
 	assert.equal(plugins[1].transform.handler('a {}', 'main.css'), undefined, 'and compiles the sheet alone')
+})
+
+test('ui.merge.textSizes accepts the names of the sizes of the project, and rejects anything else with a clear error', () => {
+	assert.doesNotThrow(() => validateOptions({ merge: { textSizes: ['body', 'lead', '2xs', 'display-lg'] } }))
+	assert.doesNotThrow(() => validateOptions({ merge: {} }))
+	const errors = [
+		[{ merge: 'body' }, /ui: merge must be an object/],
+		[{ merge: { sizes: ['body'] } }, /ui: unknown option merge\.sizes; merge accepts textSizes/],
+		[{ merge: { textSizes: 'body' } }, /ui: merge\.textSizes must be an array of size names such as "body"/],
+		[{ merge: { textSizes: [''] } }, /ui: invalid merge\.textSizes\[0\] ""; use the name of the size, such as "body"/],
+		[{ merge: { textSizes: ['body', 'lead large'] } }, /ui: invalid merge\.textSizes\[1\] "lead large"/],
+		[{ merge: { textSizes: ['text-body'] } }, /ui: merge\.textSizes\[0\] "text-body" names the class; write the size alone, "body"/],
+	]
+	for (const [options, message] of errors) assert.throws(() => validateOptions(options), message)
+})
+
+test('with ui.merge.textSizes the recipes and mergeClasses keep a size of the project beside a color, on the server and the client', async (context) => {
+	const vite = []
+	ui.setup({ merge: { textSizes: ['body', 'lead'] } }, { rootDir: '/consumer', addComponentsDir() {}, addStylesheet() {}, addAutoImports() {}, addPlugin() {}, addVitePlugin: (plugin) => vite.push(plugin), addPublicFile() {}, addHead() {} })
+	const merge = vite.find((plugin) => plugin.name === 'meeko-ui:merge')
+	const { createServer } = await import(pathToFileURL(fileURLToPath(new URL('../../meeko/node_modules/vite/dist/node/index.js', import.meta.url))).href)
+	const server = await createServer({ root: fileURLToPath(new URL('../', import.meta.url)), configFile: false, plugins: [merge], server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'silent' })
+	context.after(() => server.close())
+	const { mergeClasses, textTheme } = await server.ssrLoadModule(fileURLToPath(new URL('../dist/app/theme/index.js', import.meta.url)))
+	assert.equal(mergeClasses('text-ui-muted', 'text-body'), 'text-ui-muted text-body')
+	assert.equal(mergeClasses('text-body', 'text-lead'), 'text-lead', 'two sizes are still one group')
+	assert.match(textTheme({ color: 'muted', class: 'text-lead' }), /\btext-ui-muted\b.*\btext-lead\b/)
+	// The client loads the same module of the package, with the same sizes.
+	assert.match((await server.transformRequest('/dist/app/utils/merge-options.js')).code, /\["body","lead"\]/)
+	const unconfigured = await import('../dist/app/theme/index.js')
+	assert.equal(unconfigured.mergeClasses('text-ui-muted', 'text-body'), 'text-body', 'without the option, a size of the project is a color')
 })
 
 test('UI defaults remain isolated between providers and fall back outside a configured application', () => {

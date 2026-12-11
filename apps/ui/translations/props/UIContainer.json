@@ -11,6 +11,10 @@
 		"es": "Margen lateral; `\"md\"` por defecto.",
 		"en": "Side margin; `\"md\"` by default."
 	},
+	"center": {
+		"es": "Cómo se centra el contenido: `\"margin\"` (por defecto) limita el ancho de la caja con `size` y la centra con `margin: auto`; `\"padding\"` deja la caja tan ancha como su padre y centra el contenido con un relleno lateral, el de `gutter` o la mitad de lo que el padre tiene de más sobre `size` si es mayor. Sirve para una columna que se desplaza por sí misma: su barra de desplazamiento queda en el borde de la columna, no pegada al contenido.",
+		"en": "How the content is centered: `\"margin\"` (the default) limits the width of the box with `size` and centers it with `margin: auto`; `\"padding\"` leaves the box as wide as its parent and centers the content with a side padding, the one of `gutter` or half of what the parent has beyond `size` if that is more. For a column that scrolls by itself: its scroll bar stays at the edge of the column, not next to the content."
+	},
 	"id": {
 		"es": "`id` del elemento.",
 		"en": "`id` of the element."

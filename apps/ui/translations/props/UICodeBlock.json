@@ -62,5 +62,9 @@
 	"class": {
 		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
 		"en": "Additional classes of the root element; the same as `ui.base`."
+	},
+	"wrap": {
+		"es": "Parte las líneas largas en lugar de desplazarlas en horizontal. Es independiente de `mode`: no cambia el rol ni el botón de copiar.",
+		"en": "Wraps the long lines instead of scrolling them horizontally. It is independent of `mode`: it does not change the role or the copy button."
 	}
 }

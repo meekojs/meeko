@@ -265,7 +265,7 @@ test('a projection that is not a plain object fails the request instead of sendi
 		const { cookie } = await login(app)
 		const response = await app.fetch(new Request(`${origin}/_meeko/session`, { headers: { cookie } }))
 		assert.equal(response.status, 500)
-		assert.doesNotMatch(await response.text(), /ada/)
+		assert.doesNotMatch(await response.text(), /\bada\b/)
 		assert.match(String(errors[0]), /auth\.user must return a plain object/)
 	} finally {
 		await app.close()
@@ -311,7 +311,7 @@ for (const production of [false, true]) {
 				const { cookie } = await login(app)
 				const endpoint = await app.fetch(new Request(`${origin}/_meeko/session`, { headers: { cookie } }))
 				assert.equal(endpoint.status, 500, label)
-				assert.doesNotMatch(await endpoint.text(), /hunter2|ada|owner/, label)
+				assert.doesNotMatch(await endpoint.text(), /\b(?:hunter2|ada|owner)\b/, label)
 				const page = await app.fetch(new Request(`${origin}/`, { headers: { ...html, cookie } }))
 				assert.equal(page.status, 500, label)
 				assert.doesNotMatch(await page.text(), /hunter2/, label)

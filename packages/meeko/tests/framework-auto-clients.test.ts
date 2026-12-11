@@ -6,8 +6,8 @@ import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
 import { promisify } from 'node:util'
 
-import type { Schema, ServerManifest } from '../src/framework-server.ts'
-import type { ApiOperation } from '../src/shared/clients.ts'
+import type { RequestContext, Schema, ServerManifest } from '../src/framework-server.ts'
+import type { ApiOperation, ClientError, ClientOptions } from '../src/shared/clients.ts'
 
 import { createBrowserClientOptions } from '../src/app/runtime/browser-clients.ts'
 import { discoverAutoImports, discoverAutoImportsSync } from '../src/autoimports/registry.ts'
@@ -16,12 +16,13 @@ import { generateAutoImportTypes } from '../src/autoimports/typescript.ts'
 import { generateServerContracts } from '../src/framework/contracts-generate.ts'
 import { defineApiRoute } from '../src/server/api/define-api-route.ts'
 import { dispatchApiRoute } from '../src/server/api/runtime.ts'
+import { ApiError } from '../src/server/errors.ts'
 import { defineRpc } from '../src/server/rpc/define-rpc.ts'
 import { createServerClientOptions } from '../src/server/runtime/auto-clients.ts'
-import { createLocalServerFetch } from '../src/server/runtime/discovery.ts'
-import { createRequestContext, withRequestContext } from '../src/server/runtime/request-context.ts'
+import { createLocalServerFetch, createServerDispatcher } from '../src/server/runtime/discovery.ts'
+import { applyResponseState, createRequestContext, getRequestContext, withRequestContext } from '../src/server/runtime/request-context.ts'
 import { MemorySessionStore, SessionManager } from '../src/server/runtime/sessions.ts'
-import { createApiClient, createRpcClient } from '../src/shared/clients.ts'
+import { createApiClient, createRpcClient, isClientError } from '../src/shared/clients.ts'
 
 const execFileAsync = promisify(execFile)
 
@@ -397,4 +398,120 @@ test('in-process automatic clients dispatch segment calls with their params', as
 		// The deprecated alias dispatches the same request.
 		assert.deepEqual(await api.orgs.byOrg.users.byId.get({ params: { org: 'acme', id: 'a b' } }), { params: { org: 'acme', id: 'a b' }, query: {}, body: null })
 	})
+})
+
+const anyValue: Schema<unknown> = { '~standard': { version: 1, validate: (value) => ({ value }) } }
+const numberValue: Schema<number> = { '~standard': { version: 1, validate: (value) => (typeof value === 'number' ? { value } : { issues: [{ message: 'Expected a number', path: ['n'] }] }) } }
+
+type Call = { readonly kind: 'api'; readonly method: 'GET' | 'POST'; readonly contentType?: 'response'; readonly input?: object } | { readonly kind: 'rpc'; readonly input?: unknown }
+type Settled = { readonly value?: unknown; readonly error?: unknown; readonly requestId?: unknown }
+
+/** One call to one endpoint, with the SSR client inside a page request and with a client over HTTP. */
+async function callBothWays(definition: unknown, call: Call): Promise<{ local: Settled; http: Settled; pageRequestId: string }> {
+	const sessions = new SessionManager({ store: new MemorySessionStore(), secure: false })
+	const manifest: ServerManifest = call.kind === 'api' ? { api: [{ kind: 'api', file: 'route.ts', pathname: '/api/thing', clientKey: 'thing', method: call.method, ...(call.contentType ? { contentType: call.contentType } : {}) }], rpc: [] } : { api: [], rpc: [{ kind: 'rpc', file: 'route.ts', pathname: '/_meeko/rpc/thing', id: 'thing' }] }
+	const load = async () => ({ default: definition })
+	const send = async (options: ClientOptions): Promise<Settled> => {
+		const api = createApiClient(manifest, options) as unknown as { thing: Record<string, (input?: object) => Promise<unknown>> }
+		const rpc = createRpcClient(manifest, options) as unknown as { thing: (input?: unknown) => Promise<unknown> }
+		try {
+			return { value: await (call.kind === 'api' ? api.thing[call.method.toLowerCase()]!(call.input) : rpc.thing(call.input)) }
+		} catch (error) {
+			const { code, status, issues, details, requestId } = error as ClientError
+			return { error: { code, status, issues, details }, requestId }
+		}
+	}
+	const source = new Request('https://meeko.test/page')
+	const context = createRequestContext(source, {}, await sessions.load(source))
+	const local = await withRequestContext(context, createLocalServerFetch({ manifest, sessions, load }), () => send(createServerClientOptions()))
+	const dispatch = createServerDispatcher({ manifest, sessions, services: {}, load })
+	const http = await send({ baseUrl: 'https://meeko.test', headers: { origin: 'https://meeko.test' }, fetch: (input, init) => dispatch(new Request(input, init)) })
+	return { local, http, pageRequestId: context.requestId }
+}
+
+test('in-process automatic clients return what an HTTP client reads, values and errors alike', async (t) => {
+	const jsonEdges = () => {
+		const nested = Object.assign(Object.create(null) as object, { negativeZero: -0, list: [1, 'two', null, { deep: true }] })
+		const value: Record<string, unknown> = { nested }
+		Object.defineProperty(value, '__proto__', { value: { own: 1 }, enumerable: true, writable: true, configurable: true })
+		Object.defineProperty(value, 'hidden', { value: 'skipped', enumerable: false })
+		return value
+	}
+	const cases: ReadonlyArray<{ readonly name: string; readonly definition: unknown; readonly call: Call }> = [
+		{ name: 'a JSON value with -0, an own __proto__, null prototypes and hidden fields', definition: defineApiRoute({ response: anyValue, handler: jsonEdges }), call: { kind: 'api', method: 'GET' } },
+		{ name: 'a value JSON cannot carry', definition: defineApiRoute({ response: anyValue, handler: () => ({ at: new Date(0) }) }), call: { kind: 'api', method: 'GET' } },
+		{ name: 'a response that breaks its schema', definition: defineApiRoute({ response: numberValue, handler: () => 'text' as never }), call: { kind: 'api', method: 'GET' } },
+		{
+			name: 'an ApiError with issues and details',
+			definition: defineApiRoute({
+				response: anyValue,
+				handler: () => {
+					throw new ApiError('VERSION_CONFLICT', 409, { issues: [{ path: 'n', message: 'stale' }], details: { actual: 2 } })
+				},
+			}),
+			call: { kind: 'api', method: 'GET' },
+		},
+		{ name: 'an invalid query', definition: defineApiRoute({ query: numberValue, response: anyValue, handler: () => null }), call: { kind: 'api', method: 'GET', input: { query: { n: 'x' } } } },
+		{ name: 'a JSON body', definition: defineApiRoute({ body: anyValue, response: anyValue, handler: ({ body }) => body }), call: { kind: 'api', method: 'POST', input: { body: { n: 1, at: new Date(0) } } } },
+		{ name: 'a 201 status', definition: defineApiRoute({ status: 201, response: anyValue, handler: () => ({ created: true }) }), call: { kind: 'api', method: 'POST' } },
+		{ name: 'a 204 status', definition: defineApiRoute({ status: 204, handler: () => undefined }), call: { kind: 'api', method: 'POST' } },
+		{ name: 'an RPC output', definition: defineRpc({ input: anyValue, output: anyValue, handler: ({ input }) => ({ input, n: -0 }) }), call: { kind: 'rpc', input: { a: [1] } } },
+		{ name: 'an RPC without output', definition: defineRpc({ handler: () => undefined }), call: { kind: 'rpc' } },
+		{ name: 'an RPC with an invalid input', definition: defineRpc({ input: numberValue, output: anyValue, handler: () => null }), call: { kind: 'rpc', input: 'x' } },
+	]
+	for (const { name, definition, call } of cases) {
+		await t.test(name, async () => {
+			const { local, http, pageRequestId } = await callBothWays(definition, call)
+			assert.deepStrictEqual(local.value, http.value)
+			assert.deepStrictEqual(local.error, http.error)
+			// An error carries the ID of the page request, whose context the call shares.
+			if (local.error) assert.equal(local.requestId, pageRequestId)
+		})
+	}
+	await t.test('a route that answers its own Response', async () => {
+		const definition = defineApiRoute({ contentType: 'response', handler: () => new Response('raw', { headers: { 'x-own': '1' } }) })
+		const { local, pageRequestId } = await callBothWays(definition, { kind: 'api', method: 'GET', contentType: 'response' })
+		const response = local.value as Response
+		assert.equal(await response.text(), 'raw')
+		assert.equal(response.headers.get('x-own'), '1')
+		assert.equal(response.headers.get('x-request-id'), pageRequestId)
+	})
+})
+
+test('in-process automatic clients share the request scope of the page and get their own copy of the data', async () => {
+	const sessions = new SessionManager({ store: new MemorySessionStore(), secure: false })
+	const cached = { user: { name: 'Ada' } }
+	const seen: Array<{ readonly context: RequestContext; readonly current: RequestContext }> = []
+	const definition = defineApiRoute({
+		response: anyValue,
+		rateLimit: { limit: 2, window: '1m' },
+		handler: ({ context }) => {
+			seen.push({ context, current: getRequestContext() })
+			context.cookies.set('theme', 'dark')
+			context.responseHeaders.set('x-from-api', '1')
+			return cached
+		},
+	})
+	const manifest: ServerManifest = { api: [{ kind: 'api', file: 'route.ts', pathname: '/api/users', clientKey: 'users', method: 'GET' }], rpc: [] }
+	const source = new Request('https://meeko.test/page')
+	const context = createRequestContext(source, {}, await sessions.load(source))
+	const api = createApiClient<{ users: { get: ApiOperation<undefined, undefined, undefined, typeof cached> } }>(manifest, createServerClientOptions())
+	const controller = new AbortController()
+	await withRequestContext(context, createLocalServerFetch({ manifest, sessions, load: async () => ({ default: definition }) }), async () => {
+		const first = await api.users.get({ signal: controller.signal })
+		first.user.name = 'changed'
+		assert.deepEqual(await api.users.get(), { user: { name: 'Ada' } })
+		await assert.rejects(api.users.get(), (error: unknown) => isClientError(error, 'RATE_LIMITED') && error.status === 429)
+	})
+	assert.equal(cached.user.name, 'Ada')
+	assert.equal(seen[0]!.current, seen[0]!.context)
+	assert.equal(seen[0]!.context.requestId, context.requestId)
+	assert.equal(seen[0]!.context.state, context.state)
+	controller.abort()
+	assert.equal(seen[0]!.context.signal.aborted, true)
+	assert.equal(seen[1]!.context.signal.aborted, false)
+	const headers = new Headers()
+	applyResponseState(headers, context)
+	assert.match(headers.get('set-cookie') ?? '', /^theme=dark/)
+	assert.equal(headers.get('x-from-api'), '1')
 })

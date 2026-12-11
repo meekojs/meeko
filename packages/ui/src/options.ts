@@ -32,6 +32,7 @@ const tokenNames = {
 	ring: ['--ui-color-ring'],
 	radius: ['--ui-radius-md'],
 	font: ['--ui-font-sans'],
+	fontMono: ['--ui-font-mono'],
 	controlPadding: ['--ui-control-padding-md'],
 	controlHeight: ['--ui-control-height-md'],
 	controlWeight: ['--ui-control-font-weight'],
@@ -84,22 +85,27 @@ function validateMessages(messages: unknown): void {
 	}
 }
 
-/** El nombre de un token de `@theme` sin su prefijo: `body` para `--text-body`, `2xs`, `body-lg`, `2.5xl`. */
-const sizeName = /^[a-z0-9][a-z0-9.]*(?:-[a-z0-9.]+)*$/i
+/** The name of a size of the theme as its class writes it after `text-`: `body`, `2xs`, `display-lg`. */
+const sizeName = /^[a-z0-9][a-z0-9._-]*$/i
 
 function validateMerge(merge: unknown): void {
 	object(merge, 'merge')
-	for (const key of Object.keys(merge)) if (key !== 'textSizes') throw new TypeError(`ui: unknown option merge.${key}; use textSizes`)
+	for (const key of Object.keys(merge)) if (key !== 'textSizes') throw new TypeError(`ui: unknown option merge.${key}; merge accepts textSizes`)
 	const { textSizes } = merge
 	if (textSizes === undefined) return
-	if (!Array.isArray(textSizes)) throw new TypeError('ui: merge.textSizes must be an array of size names')
-	for (const name of textSizes) if (typeof name !== 'string' || !sizeName.test(name) || name.startsWith('text-')) throw new TypeError(`ui: invalid size name "${String(name)}" in merge.textSizes; write the name of the token, "body" for --text-body`)
+	if (!Array.isArray(textSizes)) throw new TypeError('ui: merge.textSizes must be an array of size names such as "body"')
+	for (const [index, size] of textSizes.entries()) {
+		const name = `merge.textSizes[${index}] ${JSON.stringify(size)}`
+		// The usual slip, and a silent one: `text-body` would register `text-text-body`.
+		if (typeof size === 'string' && size.startsWith('text-')) throw new TypeError(`ui: ${name} names the class; write the size alone, ${JSON.stringify(size.slice(5))}`)
+		if (typeof size !== 'string' || !sizeName.test(size)) throw new TypeError(`ui: invalid ${name}; use the name of the size, such as "body"`)
+	}
 }
 
 /** Valida opciones antes de escribir CSS o serializar defaults al cliente. */
 export function validateOptions(options: UIOptions): void {
 	object(options, 'options')
-	for (const key of Object.keys(options)) if (!['tokens', 'defaults', 'merge', 'locale', 'messages', 'base'].includes(key)) throw new TypeError(`ui: unknown option ${key}`)
+	for (const key of Object.keys(options)) if (!['tokens', 'defaults', 'locale', 'messages', 'base', 'merge'].includes(key)) throw new TypeError(`ui: unknown option ${key}`)
 	if (options.base !== undefined && typeof options.base !== 'boolean') throw new TypeError('ui: base must be a boolean')
 	if (options.locale !== undefined && (typeof options.locale !== 'string' || !validLocale(options.locale))) throw new TypeError('ui: locale must be a language tag such as "en" or "pt-BR"')
 	if (options.messages !== undefined) validateMessages(options.messages)

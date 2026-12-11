@@ -3,7 +3,7 @@
 
 	import type { ModalDismissReason, UIModalProps } from './types'
 
-	import { modalExitRegistration, optionalModalInstance } from '../../composables/useModal'
+	import { claimModalInstance, modalExitRegistration, optionalModalInstance } from '../../composables/useModal'
 	import { uiTheme } from '../../utils/defaults'
 	import { uiMessages } from '../../utils/messages'
 	import { mountModalDialog } from '../../utils/modal-dialog'
@@ -14,7 +14,11 @@
 
 	const theme = uiTheme('modal', () => props)
 
-	const emit = defineEmits<{ dismiss: [reason: ModalDismissReason] }>()
+	const emit = defineEmits<{
+		close: [reason: ModalDismissReason]
+		/** @deprecated Alias of `close`, which is emitted first; it goes away in 2.0. */
+		dismiss: [reason: ModalDismissReason]
+	}>()
 
 	const open = defineModel<boolean>({ default: false })
 
@@ -27,11 +31,16 @@
 	const instance = optionalModalInstance()
 	const registerExit = modalExitRegistration()
 	const classes = computed(() => modalTheme({ size: props.size }))
-	if (instance) open.value = true
+	if (instance) {
+		// The instance belongs to this modal: a UIModal in its content is declarative and must not open or dismiss it.
+		claimModalInstance()
+		open.value = true
+	}
 
 	function dismiss(reason: ModalDismissReason) {
 		open.value = false
 		try {
+			emit('close', reason)
 			emit('dismiss', reason)
 		} finally {
 			instance?.dismiss()

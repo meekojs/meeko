@@ -6,7 +6,7 @@
 
 	import type { IconProps } from '../../index'
 
-	import { iconView } from '../../runtime'
+	import { iconView, missingIconMessage } from '../../runtime'
 	import { dev, icons, size } from '../registry'
 
 	const props = defineProps<IconProps>()
@@ -16,7 +16,7 @@
 		const result = iconView(props.name, props.resolved, icons, props.size ?? size, props.label)
 		if (dev && result.missing && !warned.has(props.name)) {
 			warned.add(props.name)
-			console.warn(`[@meekojs/icon] "${props.name}" is not available: a dynamic name (bind:name) must be in icon.include or be a string literal of its expression.`)
+			console.warn(missingIconMessage(props.name))
 		}
 		return result
 	})

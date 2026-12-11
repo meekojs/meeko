@@ -9,7 +9,7 @@ import test from 'node:test'
 import { pathToFileURL } from 'node:url'
 
 import { buildProject } from '../src/framework/project.ts'
-import { previewStatic } from '../src/framework/static-adapter.ts'
+import { previewStatic, staticAppDiagnostics } from '../src/framework/static-adapter.ts'
 import { ROUTE_PRELOAD_SCRIPT } from '../src/server/runtime/module-preload.ts'
 import { staticAppConfig, writeStaticApp } from './helpers/static-app.ts'
 import { tempProject } from './helpers/temp-project.ts'
@@ -41,6 +41,32 @@ test('the static adapter rejects what needs a server and a URL it cannot know, b
 	})
 	await writeFile(join(root, 'meeko.config.mjs'), 'export default { document: { seo: true }, sitemap: true, server: { adapter: "static" } };\n')
 	await assert.rejects(buildProject(root, { adapter: 'node' }), /sitemap y document\.seo \(canonical y og:url\) necesitan la URL pública del sitio/)
+})
+
+test('the static adapter rejects a page with definePage({ headers }), which one set of headers for every path would lose', { timeout: 180_000 }, async (context) => {
+	const root = await tempProject(context, 'static-page-headers')
+	await writeStaticApp(root, staticAppConfig)
+	await writeFile(join(root, 'app', 'pages', 'index.route.ts'), 'import { definePage } from "@meekojs/meeko/framework";\n\nexport const route = definePage({ render: "prerender", headers: { frameAncestors: "none" } });\n')
+	await assert.rejects(buildProject(root), /no puede aplicar definePage\(\{ headers \}\) de \/ \(app\/pages\/index\.meeko\)/)
+})
+
+test('meeko check reports with MEEK143 the pages that declare definePage({ headers }) with the static adapter, without running them', { timeout: 60_000 }, async (context) => {
+	const root = await tempProject(context, 'static-page-headers-check')
+	await writeStaticApp(root, staticAppConfig)
+	const configFile = join(root, 'meeko.config.mjs')
+	assert.deepEqual(await staticAppDiagnostics(root, configFile), [])
+	// Options in a sidecar, in a constant of it and in a `<script server>` block; a page without headers stays out.
+	await writeFile(join(root, 'app', 'pages', 'consent.meeko'), '<template><p>consent</p></template>\n')
+	await writeFile(join(root, 'app', 'pages', 'consent.route.ts'), 'import { definePage } from "@meekojs/meeko/framework";\n\nconst headers = { frameAncestors: "none" } as const;\nexport const route = definePage({ render: "prerender", headers });\n')
+	await writeFile(join(root, 'app', 'pages', 'docs', '[slug].route.ts'), 'import { definePage } from "@meekojs/meeko/framework";\n\nexport const route = definePage({ render: "prerender", prerenderEntries: [{ slug: "a" }], headers: { frameAncestors: "none" } });\n')
+	await writeFile(join(root, 'app', 'pages', 'block.meeko'), '<script server lang="ts">\nimport { definePage } from "@meekojs/meeko/framework";\n\nexport const route = definePage({ render: "prerender", headers: { frameAncestors: "self" } });\n</script>\n<template><p>block</p></template>\n')
+	const diagnostics = await staticAppDiagnostics(root, configFile)
+	assert.deepEqual(diagnostics.map((diagnostic) => [diagnostic.code, diagnostic.filename.slice(root.length + 1).replaceAll('\\', '/')]).sort(), [
+		['MEEK143', 'app/pages/block.meeko'],
+		['MEEK143', 'app/pages/consent.route.ts'],
+		['MEEK143', 'app/pages/docs/[slug].route.ts'],
+	])
+	for (const diagnostic of diagnostics) assert.match(diagnostic.message, /no puede aplicar definePage\(\{ headers \}\)/)
 })
 
 test('the static adapter writes a site for any static host, with 404.html, sitemap, robots and the CSP of its inline scripts', { timeout: 180_000 }, async (context) => {

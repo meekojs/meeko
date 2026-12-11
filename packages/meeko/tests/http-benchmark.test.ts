@@ -5,6 +5,7 @@ import { createServer } from 'node:http'
 import test from 'node:test'
 
 import { runLoad } from '../benchmarks/http-load.ts'
+import { cgroupPathOf, eventsAfterExit, parseMemoryEvents, parseMemoryLimit, parseVariant } from '../benchmarks/http-memory-limit.ts'
 
 /** A local server with one path per kind of response the load generator must tell apart. */
 async function localServer(context: { after(fn: () => Promise<void>): void }): Promise<string> {
@@ -68,3 +69,59 @@ test('a paced run sends the requested rate instead of all the server can answer'
 	assert.ok(result.requests >= 40 && result.requests <= 50, `sent ${result.requests} requests`)
 	assert.equal(result.socketErrors, 0)
 })
+
+const mebibyte = 1024 * 1024
+
+for (const [text, bytes] of [
+	['512M', 512 * mebibyte],
+	['1g', 1024 * mebibyte],
+	[String(64 * mebibyte), 64 * mebibyte],
+] as const) {
+	test(`--memory-max reads ${text} as systemd does, in binary multiples`, () => {
+		assert.equal(parseMemoryLimit(text).bytes, bytes)
+	})
+}
+
+for (const text of ['512MB', '-1M', '1.5G', '8M', '']) {
+	test(`--memory-max rejects ${JSON.stringify(text)}`, () => {
+		assert.throws(() => parseMemoryLimit(text), /--memory-max/)
+	})
+}
+
+test('memory.events is read as a counter per line', () => {
+	const events = parseMemoryEvents('low 0\nhigh 12\nmax 52\noom 2\noom_kill 1\noom_group_kill 0\n')
+
+	assert.deepEqual(events, { low: 0, high: 12, max: 52, oom: 2, oom_kill: 1, oom_group_kill: 0 })
+})
+
+test('the OOM kill of a group that is gone comes from what its parent counted meanwhile', () => {
+	const events = eventsAfterExit({ high: 3, max: 40, oom: 0, oom_kill: 0 }, { high: 5, max: 7, oom: 1, oom_kill: 1 }, { high: 8, max: 50, oom: 3, oom_kill: 2 })
+
+	assert.deepEqual(events, { high: 3, max: 43, oom: 2, oom_kill: 1 })
+})
+
+for (const [name, text, path] of [
+	['cgroup v2', '0::/user.slice/app.slice/run-1.scope\n', '/user.slice/app.slice/run-1.scope'],
+	['hybrid hierarchy', '12:memory:/legacy\n0::/unified.scope\n', '/unified.scope'],
+	['cgroup v1 only', '12:memory:/legacy\n', null],
+] as const) {
+	test(`the cgroup of a process is its v2 entry (${name})`, () => {
+		assert.equal(cgroupPathOf(text), path)
+	})
+}
+
+for (const [option, expected] of [
+	['semi16=--max-semi-space-size=16', { label: 'semi16', nodeOptions: ['--max-semi-space-size=16'] }],
+	['both=--max-semi-space-size=32  --max-old-space-size=256', { label: 'both', nodeOptions: ['--max-semi-space-size=32', '--max-old-space-size=256'] }],
+	['default=', { label: 'default', nodeOptions: [] }],
+] as const) {
+	test(`--variant ${option} is a label and its Node flags`, () => {
+		assert.deepEqual(parseVariant(option), expected)
+	})
+}
+
+for (const option of ['--max-semi-space-size=16', '=--max-semi-space-size=16', 'semi=16']) {
+	test(`--variant rejects ${option}`, () => {
+		assert.throws(() => parseVariant(option), /--variant/)
+	})
+}

@@ -2,10 +2,12 @@
 // edits through the Claude API, and the gate publishes what passes its checks and keeps the rest as
 // drafts. Needs DATABASE_URL and ANTHROPIC_API_KEY (DOCS_AGENT_MODEL picks another model).
 //
-//   pnpm -F meeko-site run docs:agent [--dry-run] [--no-publish] [--trigger <name>] [--if-configured]
+//   pnpm -F meeko-site run docs:agent [--dry-run] [--no-publish] [--trigger <name>] [--if-configured] [--requests]
 //
 // --dry-run only reports what the gate would decide; --no-publish stores the revisions without
 // rendering a snapshot; --if-configured exits 0 without a key, so a release step can always call it.
+// A run that is not a dry run serves the run requested from the dashboard, if there is one (its
+// trigger is then `request`); --requests runs only to serve one, and does nothing without it.
 // A SIGTERM or SIGINT (a container that stops, Ctrl+C) interrupts the run: it is recorded as failed
 // instead of staying `running` and blocking the next run until it is taken for dead.
 import { withContent } from './content.mjs'
@@ -16,21 +18,26 @@ const interruptGraceMs = 8_000
 /** Text for the terminal without control characters: the summary, suggestions and problems quote model text. */
 const clean = (text) => String(text).replace(/[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/g, '')
 
-const usage = 'Usage: docs:agent [--dry-run] [--no-publish] [--trigger <name>] [--if-configured]'
+const usage = 'Usage: docs:agent [--dry-run] [--no-publish] [--trigger <name>] [--if-configured] [--requests]'
 
 /** The flags of the command line, or `null` after printing why they are wrong. */
 function parseArguments(args) {
-	const options = { dryRun: false, publish: true, trigger: 'manual', ifConfigured: false }
+	const options = { dryRun: false, publish: true, trigger: 'manual', ifConfigured: false, requests: false }
 	for (let index = 0; index < args.length; index++) {
 		const arg = args[index]
 		if (arg === '--dry-run') options.dryRun = true
 		else if (arg === '--no-publish') options.publish = false
 		else if (arg === '--if-configured') options.ifConfigured = true
+		else if (arg === '--requests') options.requests = true
 		else if (arg === '--trigger' && args[index + 1]) options.trigger = args[++index]
 		else {
 			console.error(`Unknown argument: ${arg}\n${usage}`)
 			return null
 		}
+	}
+	if (options.requests && options.dryRun) {
+		console.error(`A dry run never serves a request of the dashboard: --requests and --dry-run do not go together.\n${usage}`)
+		return null
 	}
 	return options
 }
@@ -51,6 +58,7 @@ if (!options) {
 			return
 		}
 		const { runDocsAgent } = await load('meeko-docs-content/agent/run')
+		const { runWithRequest } = await load('meeko-docs-content/agent/requests')
 		const interruption = new AbortController()
 		const interrupt = (signal) => {
 			if (interruption.signal.aborted) return
@@ -62,8 +70,15 @@ if (!options) {
 		process.once('SIGTERM', interrupt)
 		process.once('SIGINT', interrupt)
 		try {
-			const result = await runDocsAgent({ trigger: options.trigger, dryRun: options.dryRun, publish: options.publish, onEvent: report, signal: interruption.signal })
-			summarize(result)
+			const run = (trigger) => runDocsAgent({ trigger, dryRun: options.dryRun, publish: options.publish, onEvent: report, signal: interruption.signal })
+			// A dry run stores nothing, so it never takes the place of a requested run.
+			const served = options.dryRun ? { request: null, result: await run(options.trigger) } : await runWithRequest({ trigger: options.trigger, onlyRequested: options.requests, run })
+			if (!served) {
+				console.log('No run of the documentation agent is requested from the dashboard; nothing to do.')
+				return
+			}
+			if (served.request) console.log(`Served request ${served.request.id} of the dashboard.`)
+			summarize(served.result)
 		} catch (error) {
 			if (error?.name === 'AgentRunBusyError') {
 				console.log('Another run of the documentation agent is in progress; nothing to do.')

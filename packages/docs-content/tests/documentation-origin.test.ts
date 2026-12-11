@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { after, before, describe, test } from 'node:test'
 
 import type { Database } from '../src/db/pool'
+import type { GitVersionReader } from '../src/db/translations'
 import type { SourceEntry } from '../src/sources/discover'
 import type { TestDatabase } from './support/database'
 
@@ -14,7 +15,7 @@ import { packageMigrations } from '../src/db/migrations'
 import { createRevision, exportRevision, publishRevision, RevisionError, sourceDivergence } from '../src/db/revisions'
 import { getSource, importSources, listSources } from '../src/db/sources'
 import { listSourceStatuses } from '../src/db/status'
-import { listTranslations, translationDetail } from '../src/db/translations'
+import { listTranslations, recordTranslationOrigins, translationDetail } from '../src/db/translations'
 import { contentHash } from '../src/sources/overlay'
 import { createTestDatabase, insertDocuments, skipWithoutDatabase } from './support/database'
 
@@ -108,6 +109,21 @@ describe('documentation owned by the database', { skip: skipWithoutDatabase }, (
 		assert.equal(await statusOf(), 'translated')
 		const translated = (await translationDetail(db, original.id))!
 		assert.deepEqual([translated.status, translated.translatedFrom?.origin], ['translated', { kind: 'revision', revisionId: revision.id }])
+	})
+
+	test('a translation adopted from an older original of Git finds that original once its version is recorded from the history', async () => {
+		const original = (await getSource(db, { site: 'site', path: '/docs/guia' }))!
+		const older = '# Guía\n\nTexto anterior a la adopción.\n'
+		const commit = 'a'.repeat(40)
+		await publishedRevision('/docs/guia', stampTranslation('# Guide\n\nOlder text.\n', contentHash(older)), 'en')
+		assert.equal((await translationDetail(db, original.id))!.translatedFrom, null, 'neither the base text nor a revision has it')
+
+		const read: GitVersionReader = (file, hash) => (file === 'docs/guia.md' && hash === contentHash(older) ? { commit, text: older } : null)
+		assert.deepEqual(await recordTranslationOrigins(db, { read }), { recorded: ['docs/guia.md'], missing: [], known: 0 })
+		const detail = (await translationDetail(db, original.id))!
+		assert.deepEqual([detail.status, detail.translatedFrom?.origin], ['outdated', { kind: 'commit', commit }])
+		assert.match(detail.originalChanges, /^-Texto anterior a la adopción\.$/m)
+		assert.deepEqual(await recordTranslationOrigins(db, { read: () => assert.fail('a recorded version is not looked up again') }), { recorded: [], missing: [], known: 1 })
 	})
 
 	test('migration 013 replaces the stored props block of the components guide with its marker, in its base text and its current revisions, once', async () => {

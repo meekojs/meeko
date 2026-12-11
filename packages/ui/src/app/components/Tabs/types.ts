@@ -29,7 +29,7 @@ export interface UITabsItem<Value extends string = string> {
  */
 export interface TabsSnippets<Value extends string = string> {
 	/** El contenido de la pestaña con ese `value`. */
-	[panel: `panel-${string}`]: []
+	[value: `panel-${string}`]: []
 	/** Contenido de las pestañas sin su propio `panel-<value>`. */
 	panel?: [item: UITabsItem<Value>]
 	/** Contenido de cada pestaña; sin él, su `label`. */

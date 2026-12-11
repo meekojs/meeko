@@ -418,9 +418,12 @@ export function checkClientScript(source: string, filename: string, script: SfcS
 	const file = ts.createSourceFile(filename, script.content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
 	const exported = new Set(exports.map((binding) => binding.name))
 	const at = (node: ts.Node): number => script.contentStart + node.getStart(file)
-	const collision = (identifier: ts.Identifier): void => {
+	const collision = (identifier: ts.Identifier, initializer?: ts.Expression): void => {
 		if (!exported.has(identifier.text)) return
-		throw compileError(source, filename, 'MEEK075', `${identifier.text} ya lo exporta <script server> y está en el ámbito como dato de la página; cambia el nombre de la declaración o del export`, at(identifier))
+		// `const view = props.data.view` only copies the page data: the export is already in scope.
+		const readsData = !!initializer && ts.isPropertyAccessExpression(initializer) && initializer.name.text === identifier.text && ts.isPropertyAccessExpression(initializer.expression) && initializer.expression.name.text === 'data'
+		const advice = readsData ? 'borra esa declaración y usa el export directamente' : 'cambia el nombre de la declaración o del export'
+		throw compileError(source, filename, 'MEEK075', `${identifier.text} ya lo exporta <script server> y está en el ámbito como dato de la página; ${advice}`, at(identifier))
 	}
 	for (const statement of file.statements) {
 		if (ts.isImportDeclaration(statement)) {
@@ -443,7 +446,7 @@ export function checkClientScript(source: string, filename: string, script: SfcS
 			for (const declaration of statement.declarationList.declarations) {
 				const identifiers: ts.Identifier[] = []
 				bindingIdentifiers(declaration.name, identifiers)
-				identifiers.forEach(collision)
+				identifiers.forEach((identifier) => collision(identifier, ts.isIdentifier(declaration.name) ? declaration.initializer : undefined))
 			}
 		} else if ((ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement) || ts.isEnumDeclaration(statement)) && statement.name) collision(statement.name)
 	}

@@ -13,8 +13,9 @@ import { agentDraftSourceIds, assertAgentCanStart, hasAgentKey, readAgentRun, re
 import { readOverview, readSources } from '../server/dashboard/reads'
 import { saveDraft } from '../server/dashboard/revisions'
 import { createDashboard } from '../server/dashboard/services'
+import requestRunRpc from '../server/rpc/agent/request'
 import startJob from '../server/rpc/jobs/start'
-import { agentListSchema, agentRunDetailSchema } from '../shared/schemas/dashboard'
+import { agentListSchema, agentRunDetailSchema, agentRunRequestSchema } from '../shared/schemas/dashboard'
 import { createIsolatedDatabase, guide, insertDocuments, skipWithoutDatabase } from './support/database'
 
 const code = (expected: string, status: number) => (error: Error & { code?: string; status?: number }) => error.code === expected && error.status === status
@@ -138,7 +139,7 @@ describe('the documentation agent in the dashboard', { skip: skipWithoutDatabase
 
 	test('starting the agent from the screen needs the key; the other jobs do not', async () => {
 		const started: unknown[] = []
-		const call = (configured: boolean, input: Parameters<typeof startJob.handler>[0]['input']) =>
+		const call = async (configured: boolean, input: Parameters<typeof startJob.handler>[0]['input']) =>
 			startJob.handler({
 				input,
 				context: { services: { dashboard: { agentConfigured: configured, database: () => db, jobs: { start: (job: unknown) => started.push(job) } } }, session: { current: { data: { user: 'ana' } } } },
@@ -149,10 +150,18 @@ describe('the documentation agent in the dashboard', { skip: skipWithoutDatabase
 		await call(false, { kind: 'import' })
 		assert.deepEqual(started, [{ kind: 'agent', dryRun: true }, { kind: 'import' }])
 	})
+
+	test('a run requested from the screen is stored once, signed by the user, and the history shows it', async () => {
+		const call = (user: string) => requestRunRpc.handler({ input: {}, context: { services: { dashboard: { database: () => db } }, session: { current: { data: { user } } } } } as unknown as Parameters<typeof requestRunRpc.handler>[0])
+		const first = v.parse(agentRunRequestSchema, await call('ana'))
+		const again = await call('luis')
+		assert.deepEqual([first.status, first.requestedBy, again.id], ['pending', 'ana', first.id], 'while one is open, requesting again gives it back')
+		assert.equal(v.parse(agentListSchema, await readAgentRuns(db, false)).request?.id, first.id)
+	})
 })
 
 describe('the key of the agent', () => {
-	test('the dashboard knows only whether the key is set, and a blank one is not', () => {
+	test('the dashboard knows only whether the key is set, and a blank one is not', async () => {
 		for (const [value, expected] of [
 			[undefined, false],
 			['', false],
@@ -163,6 +172,6 @@ describe('the key of the agent', () => {
 		assert.equal(createDashboard({ ANTHROPIC_API_KEY: '' }).agentConfigured, false)
 		const configured = createDashboard({ ANTHROPIC_API_KEY: secret })
 		assert.equal(configured.agentConfigured, true)
-		return Promise.all([configured.close()])
+		await configured.close()
 	})
 })

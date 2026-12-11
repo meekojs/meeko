@@ -10,7 +10,7 @@ import type { headerTheme } from './theme'
  * Un enlace de `<UIHeader>`: el de la barra y el del menú de las pantallas estrechas, con un icono opcional
  * ante el texto.
  *
- * @since 1.16.0
+ * @since 1.18.0
  * @example
  * ```ts
  * const item: UIHeaderItem = { label: 'Blog', to: '/blog', icon: 'M3 3h10v10H3z' }
@@ -27,10 +27,9 @@ export type UIHeaderItem = UINavigationLink & {
 }
 
 /**
- * Cómo se abre el menú de `<UIHeader>` en una pantalla estrecha: `popover` (por defecto) es un desplegable nativo
- * bajo la barra, que se cierra con Escape o con un clic fuera pero no es modal; `drawer` es un panel lateral de
- * `<UIDrawer>`, como el de `<UISidebar>`, que atrapa el foco, lleva título y botón de cierre y devuelve el foco al
- * botón que lo abrió.
+ * Cómo se abre el menú de las pantallas estrechas de un `<UIHeader>`: `dropdown` es un desplegable nativo (`popover`)
+ * bajo la barra, que no retiene el foco; `drawer` es un panel modal (`<UIDrawer>`) que lo retiene, con título y botón
+ * de cerrar.
  *
  * @since 1.18.0
  * @example
@@ -38,12 +37,12 @@ export type UIHeaderItem = UINavigationLink & {
  * const menuMode: UIHeaderMenuMode = 'drawer'
  * ```
  */
-export type UIHeaderMenuMode = 'popover' | 'drawer'
+export type UIHeaderMenuMode = 'dropdown' | 'drawer'
 
 /**
  * Props de `<UIHeader>`: una barra de altura fija (`--ui-header-height`) con marca, enlaces y
  * acciones. En una pantalla estrecha los enlaces pasan a un menú nativo con `popover`, sin JavaScript
- * y sin mover la página. Sus snippets son `brand`, `nav`, `actions`, `menu` e `icon` (el icono de un
+ * y sin mover la página, o, con `menuMode="drawer"`, a un panel modal. Sus snippets son `brand`, `nav`, `actions`, `menu` e `icon` (el icono de un
  * enlace, con el enlace y si se pinta en el menú). `ui` añade clases a sus slots: `base`, `bar`, `nav`,
  * `link` (cada enlace de la barra y del menú), `actions`, `toggle`, `menu` y `menuNav`. Desde `1.16`, los
  * demás atributos (`id`, `data-*`, `aria-*`…) llegan al `<header>`: `data-theme="dark"` hace de la barra y de
@@ -69,22 +68,22 @@ export type UIHeaderProps = Omit<ElementAttributes<'header'>, 'class'> &
 			readonly current?: string
 			/** `aria-label` de la navegación. */
 			readonly label?: string
-			/** `aria-label` del botón del menú en pantallas estrechas; con `menuMode="drawer"` es también el título del panel. */
+			/** `aria-label` del botón del menú en pantallas estrechas; con `menuMode="drawer"`, también el título del panel. */
 			readonly menuLabel?: string
 			/**
-			 * Cómo se abre el menú en pantallas estrechas: `"popover"` (por defecto) o `"drawer"`. El desplegable no es modal ni
-			 * retiene el foco, así que con muchos enlaces o una acción dentro quien navega con teclado puede salir de él sin
-			 * cerrarlo; el panel es un `<UIDrawer>` modal que atrapa el foco, tiene título (`menuLabel`) y botón de cierre, se cierra
-			 * con Escape y al seguir un enlace, y devuelve el foco al botón del menú. Las clases de `ui.menu` van al `<dialog>` y las
-			 * de `ui.menuNav` a su navegación; `surface` pinta también el panel.
+			 * Cómo se abre el menú de las pantallas estrechas: `"dropdown"` (por defecto) es un desplegable bajo la barra,
+			 * que no retiene el foco ni lleva botón de cerrar; `"drawer"` lo abre en un `<UIDrawer>` modal que retiene el foco,
+			 * con título (`menuLabel`), botón de cerrar (texto `header.close` de `ui.messages`) y cierre con Escape o al
+			 * pulsar fuera; `menuSide` elige el lado. En un panel, las clases de `ui.menu` van al `<dialog>`, y `ui.menuNav` y
+			 * `ui.link` se aplican como en el desplegable. Admite `ui.defaults.header.menuMode`.
 			 *
 			 * @since 1.18.0
 			 * @example `<UIHeader menuMode="drawer" bind:items="items" />`
 			 */
 			readonly menuMode?: UIHeaderMenuMode
 			/**
-			 * Lado por el que entra el panel con `menuMode="drawer"`: `"start"` (por defecto) o `"end"`, como `side` de
-			 * `<UISidebar>`.
+			 * Lado por el que entra el panel con `menuMode="drawer"`: `"end"` (por defecto, el del botón del menú) o
+			 * `"start"`, como `side` de `<UISidebar>`.
 			 *
 			 * @since 1.18.0
 			 * @example `<UIHeader menuMode="drawer" menuSide="end" bind:items="items" />`
@@ -98,7 +97,7 @@ export type UIHeaderProps = Omit<ElementAttributes<'header'>, 'class'> &
 			 * Margen lateral del contenido, como en `<UIContainer>`; `"md"` por defecto. `"none"` deja el margen a
 			 * las clases de `ui.bar`.
 			 *
-			 * @since 1.16.0
+			 * @since 1.18.0
 			 * @example `<UIHeader size="full" gutter="sm" bind:items="items" />`
 			 */
 			readonly gutter?: UIContainerGutter

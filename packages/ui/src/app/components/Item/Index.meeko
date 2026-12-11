@@ -12,7 +12,7 @@
 	import * as ItemLink from '../internal/ItemLink.meeko'
 	import { itemLinked, itemSelectedLinked, itemTheme } from './theme'
 
-	const { to, params, search, resolve, href, target, rel, download, type, title, description, variant, size, orientation, mediaVariant, selected, color, headingLevel, as, ui: ownUi, class: ownClass, ...rest } = defineProps<UIItemProps>()
+	const { to, params, search, resolve, href, target, rel, download, prefetch, type, title, description, variant, size, orientation, mediaVariant, selected, color, headingLevel, as, ui: ownUi, class: ownClass, ...rest } = defineProps<UIItemProps>()
 
 	const theme = uiTheme('item', () => ({ class: ownClass, ui: ownUi }))
 
@@ -23,7 +23,7 @@
 	const linked = computed(() => to !== undefined || href !== undefined)
 	const pressable = computed(() => !linked.value && type === 'button')
 	// `current: true` only when chosen: otherwise a route is left to <MeekoLink>, which follows the active route.
-	const link = computed(() => ({ to, params, search, resolve, href, target, rel, download, current: selected ? true : undefined }) as UILinkTarget & { readonly current?: boolean })
+	const link = computed(() => ({ to, params, search, resolve, href, target, rel, download, prefetch, current: selected ? true : undefined }) as UILinkTarget & { readonly current?: boolean })
 	const tag = computed(() => as ?? 'div')
 	/** The tag of the title: its heading, or a paragraph. */
 	const heading = computed(() => (headingLevel ? (`h${headingLevel}` as 'h2' | 'h3' | 'h4' | 'h5' | 'h6') : 'p'))

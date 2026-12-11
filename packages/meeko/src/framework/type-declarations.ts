@@ -24,6 +24,17 @@ import { generateServicesTypes, servicesDeclaration } from './services-types'
 
 export const projectNames = ['app', 'server', 'shared'] as const
 
+/** The folder of the app's own tests; with it, `.meeko/tsconfig.tests.json` type-checks them. */
+export const testsDirectory = 'tests'
+
+/**
+ * The generated TypeScript projects of `projectRoot`: the three of `projectNames`, plus `tests`
+ * when the app has a `tests/` folder.
+ */
+export function frameworkProjectNames(projectRoot: string): Array<(typeof projectNames)[number] | 'tests'> {
+	return existsSync(join(resolve(projectRoot), testsDirectory)) ? [...projectNames, 'tests'] : [...projectNames]
+}
+
 const compilerOptions = {
 	target: 'ES2022',
 	module: 'ESNext',
@@ -73,6 +84,22 @@ const generatedIncludes: Record<(typeof projectNames)[number], string[]> = {
 	],
 	shared: ['types/autoimports/shared.d.ts', 'types/modules/**/*.d.ts'],
 }
+
+/**
+ * What the `tests` project changes: `node --test` strips the types of `.ts` files without
+ * rewriting their imports, so a specifier such as `#server/core/total.ts` carries its extension. It
+ * keeps `vite/client`: the auto-import declarations pull in the app's modules, and those import
+ * `?raw` and `import.meta.glob`.
+ */
+const testsCompilerOptions = { allowImportingTsExtensions: true } as const
+
+/**
+ * The declarations of the `tests` project. The tests run in Node and import the server and shared
+ * modules, so they get the declarations those modules need, but not the generated entries, which
+ * would check the whole app a second time. `routes.d.ts` always exists: a `tests/` folder still
+ * empty is not a TS18003 "no inputs".
+ */
+const testsGeneratedIncludes = ['types/modules/**/*.d.ts', 'types/autoimports/server.d.ts', 'types/routes.d.ts', 'types/i18n.d.ts', 'types/services.d.ts']
 
 export async function writeIfChanged(file: string, source: string): Promise<void> {
 	try {
@@ -159,11 +186,12 @@ export async function generateFrameworkTsconfigs(projectRoot: string): Promise<s
 	const aliases = await resolveProjectAliases(projectRoot, config)
 	await mkdir(generatedRoot, { recursive: true })
 	const configs: string[] = []
-	for (const name of projectNames) {
+	const names = frameworkProjectNames(projectRoot)
+	for (const name of names) {
 		const file = join(generatedRoot, `tsconfig.${name}.json`)
-		const includes = [...generatedIncludes[name]]
+		const includes = name === 'tests' ? [...testsGeneratedIncludes, `../${testsDirectory}/**/*.ts`] : [...generatedIncludes[name]]
 		const excludes: string[] = []
-		for (const root of sourceRoots) {
+		for (const root of name === 'tests' ? [] : sourceRoots) {
 			if (name === 'app') {
 				includes.push(`${root}/app/**/*.ts`, `${root}/server/**/*.client.ts`, `${root}/shared/**/*.client.ts`)
 				excludes.push(`${root}/app/pages/**/*.route.ts`, `${root}/app/**/*.server.ts`, `${root}/app/**/*.shared.ts`)
@@ -176,11 +204,12 @@ export async function generateFrameworkTsconfigs(projectRoot: string): Promise<s
 			}
 		}
 		// `#server/` only in the server project, `@/` not in shared/: see `aliasesForScope`.
-		const paths = frameworkTsconfigPaths(projectRoot, aliases, name === 'app' ? 'client' : name, generatedRoot)
+		// The tests import from the server and `shared/`, so they see what the server project sees.
+		const paths = frameworkTsconfigPaths(projectRoot, aliases, name === 'app' ? 'client' : name === 'tests' ? 'server' : name, generatedRoot)
 		const source =
 			JSON.stringify(
 				{
-					compilerOptions: { ...compilerOptions, ...config.typescript?.compilerOptions, rootDirs: name === 'shared' ? undefined : ['..', './types'], ...(Object.keys(paths).length ? { paths } : {}) },
+					compilerOptions: { ...compilerOptions, ...(name === 'tests' ? testsCompilerOptions : {}), ...config.typescript?.compilerOptions, rootDirs: name === 'shared' ? undefined : ['..', './types'], ...(Object.keys(paths).length ? { paths } : {}) },
 					include: includes,
 					...(excludes.length ? { exclude: excludes } : {}),
 				},
@@ -190,6 +219,11 @@ export async function generateFrameworkTsconfigs(projectRoot: string): Promise<s
 		await writeIfChanged(file, source)
 		configs.push(file)
 	}
+	// A `tests/` folder that was removed leaves no project behind to check.
+	if (!names.includes('tests'))
+		await unlink(join(generatedRoot, 'tsconfig.tests.json')).catch((error: NodeJS.ErrnoException) => {
+			if (error.code !== 'ENOENT') throw error
+		})
 	return configs
 }
 

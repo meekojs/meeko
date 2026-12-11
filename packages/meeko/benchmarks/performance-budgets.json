@@ -1,7 +1,12 @@
 {
 	"defaults": {
 		"ms": { "increasePercent": 35, "minimumIncrease": 0.05 },
-		"bytes": { "increasePercent": 5, "minimumIncrease": 256 }
+		"bytes": { "increasePercent": 5, "minimumIncrease": 256 },
+		"requests/s": {
+			"informational": true,
+			"increasePercent": 10,
+			"minimumIncrease": 0
+		}
 	},
 	"metrics": {
 		"compile.cold": { "increasePercent": 35, "minimumIncrease": 1 },

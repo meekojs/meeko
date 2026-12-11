@@ -71,11 +71,11 @@ const styles = `
   --accent: #8fb4ff; --accent-ink: #a6c3ff; --accent-soft: rgb(143 180 255 / 0.12); --accent-line: rgb(143 180 255 / 0.34); --on-accent: #0a0b0d;
   --badge: #f4a3b1; --on-badge: #0a0b0d; --code-bg: #0e0f12; --success: #8fd6ae; --danger: #f0b46a; --selection: rgb(143 180 255 / 0.28);
   --shadow: 0 24px 64px -24px rgb(0 0 0 / 0.8), 0 2px 8px -2px rgb(0 0 0 / 0.5);
-  --font-ui: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-ui: "Geist Variable", Geist, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   all: initial; position: fixed; z-index: 2147483647; right: 16px; bottom: 16px; width: min(680px, calc(100vw - 32px));
-  color: var(--ink); font: 13px/1.45 var(--font-ui); font-feature-settings: "cv11", "ss03", "tnum"; color-scheme: dark;
+  color: var(--ink); font: 13px/1.45 var(--font-ui); font-feature-settings: "tnum"; color-scheme: dark;
 }
 @media (prefers-color-scheme: light) {
   :host(:not([data-theme="dark"])) {

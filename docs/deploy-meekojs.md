@@ -135,6 +135,7 @@ ssh voidcat-local 'sudo /opt/voidcat/scripts/compose.sh meekojs logs --since 10m
 - La clave está en `agent.env` del servidor. Sin ella, el script termina bien sin hacer nada.
 - Para lanzarlo fuera de hora: `gh workflow run deliver.yml --ref main -f action=docs-agent`, o **Run workflow** con `action=docs-agent` en GitHub.
 - Para cambiar la frecuencia, edita el `cron` de `deliver.yml`.
+- **Ejecuciones pedidas desde el dashboard.** El dashboard de producción no tiene la clave: su botón «Solicitar ejecución» guarda una petición en `docs_agent_run_requests` (una abierta como mucho), y la siguiente ejecución que no sea de prueba la sirve (su origen pasa a `request`): la diaria o una lanzada a mano. `docs:agent --requests` sólo llama a la API si hay una petición pendiente; para servirlas cada pocos minutos falta que la orden de entregas del servidor acepte ese modo y una programación frecuente en `deliver.yml`. Una petición cuyo trabajo muere queda `failed` tras `staleRunMinutes`.
 
 `DOCS_AGENT_MODEL` (en `agent.env`) cambia el modelo (por defecto `claude-opus-5-5`). Cada ejecución queda en `docs_agent_runs` con su resumen, lo que hizo con cada propuesta y los tokens que usó; el dashboard las lista en «Agente» y también puede lanzar una si su entorno tiene `ANTHROPIC_API_KEY`. Solo hay una ejecución a la vez.
 

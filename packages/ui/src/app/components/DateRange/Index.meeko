@@ -41,10 +41,13 @@
 	const ariaLabel = computed(() => (props.label === undefined ? (props.ariaLabel ?? text.label) : undefined))
 	const describedBy = (invalid: boolean): string | undefined => [props.describedBy, invalid && range.problem.value ? errorId : undefined].filter(Boolean).join(' ') || undefined
 
-	// The shortcuts are outline buttons of size `sm`, pressed with the soft accent; the fields, those of <UIInput type="date">.
-	const classes = dateRangeTheme()
-	const presetClass = computed(() => buttonTheme({ variant: 'outline', color: 'neutral', size: 'sm', class: classes.preset({ class: theme.ui.preset }) }))
-	const inputClass = computed(() => inputTheme({ class: [inputNumeric, classes.input({ class: theme.ui.input })].join(' ') }))
+	// The shortcuts are outline buttons of size `sm` (by default), pressed with the soft accent; the fields, those of <UIInput type="date">.
+	/** The shortcuts are one size under the dates, `xs` at least: the field is the control and they are its helpers. */
+	const PRESET_SIZE = { xs: 'xs', sm: 'xs', md: 'sm', lg: 'md', xl: 'lg' } as const
+	const size = computed(() => props.size ?? theme.defaults?.size ?? 'md')
+	const classes = dateRangeTheme({ size: size.value })
+	const presetClass = computed(() => buttonTheme({ variant: 'outline', color: 'neutral', size: PRESET_SIZE[size.value], class: classes.preset({ class: theme.ui.preset }) }))
+	const inputClass = computed(() => inputTheme({ size: size.value, class: [inputNumeric, classes.input({ class: theme.ui.input })].join(' ') }))
 </script>
 
 <template>

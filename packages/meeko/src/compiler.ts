@@ -548,6 +548,15 @@ export function shadowedBuiltinTags(script: string, projectComponents: Iterable<
 }
 
 /**
+ * The prop that a lowercase kebab-case attribute names in camelCase (`main-id` gives `mainId`), for
+ * the MEEK032 hint. `undefined` for `aria-*`, `data-*` and any other name.
+ */
+function camelPropHint(name: string): string | undefined {
+	if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$/.test(name) || /^(?:aria|data)-/.test(name)) return undefined
+	return name.replace(/-([a-z0-9])/g, (_, next: string) => next.toUpperCase())
+}
+
+/**
  * Whether `name` is an `aria-*` or `data-*` attribute that a component tag passes as a prop of
  * that name (since 1.8), such as `aria-label` or `data-state`. In lowercase, like HTML writes them;
  * `data-meeko*` is reserved to Meeko (MEEK032).
@@ -1302,7 +1311,8 @@ function renderNodeContent(node: TemplateNode, bindings: TemplateBindings, conte
 				nameOffset = attribute.start
 				literal = true
 			} else {
-				throw compileError(context.source, context.filename, 'MEEK032', 'Las props de un componente se pasan con prop="texto", bind:prop="expresión" u on:evento="manejador"; is, ref, html y los nombres con guiones no son props, salvo aria-* y data-*', attribute.start)
+				const camel = camelPropHint(rawName.startsWith('bind:') ? rawName.slice(5) : rawName)
+				throw compileError(context.source, context.filename, 'MEEK032', `Las props de un componente se pasan con prop="texto", bind:prop="expresión" u on:evento="manejador"; is, ref, html y los nombres con guiones no son props, salvo aria-* y data-*${camel ? `; usa ${camel}` : ''}`, attribute.start)
 			}
 			const previous = props.find((prop) => prop.name === name)
 			if (previous) {

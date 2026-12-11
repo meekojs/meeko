@@ -25,7 +25,7 @@ const pre = [
 ].join(' ')
 
 /**
- * Receta de `UICodeBlock`, con los slots `base`, `head`, `verdict`, `label`, `lang`, `copy`, `code` y `content`. Los
+ * Receta de `UICodeBlock`, con los slots `base`, `head`, `verdict`, `label`, `lang`, `copy`, `code` y `content` y la variante `wrap`. Los
  * colores del marco y de su cabecera salen de `codeBlockTone`, y la altura y el ajuste del código de `codeBlockMode`.
  *
  * @example
@@ -64,6 +64,13 @@ export const codeBlockTheme = defineTheme({
 			'[&>pre]:font-mono [&>pre]:text-sm [&>pre]:leading-relaxed [&>pre]:text-ui-foreground [&>pre]:[tab-size:2]',
 			'[&_pre]:focus-visible:outline-(length:--ui-focus-ring-width) [&_pre]:focus-visible:outline-solid [&_pre]:focus-visible:outline-ui-focus [&_pre]:focus-visible:-outline-offset-(--ui-focus-ring-width) [&_pre]:focus-visible:inset-ring-(length:--ui-focus-halo-spread-inset) [&_pre]:focus-visible:inset-ring-ui-focus/25',
 		],
+	},
+	variants: {
+		wrap: {
+			// Long lines break instead of scrolling sideways; `mode="log"` already does it for its own <pre>.
+			true: { code: 'whitespace-pre-wrap wrap-anywhere', content: '[&>pre]:whitespace-pre-wrap [&>pre]:wrap-anywhere' },
+			false: '',
+		},
 	},
 })
 

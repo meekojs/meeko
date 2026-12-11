@@ -1,3 +1,4 @@
+import type { AuthorizeResult } from '../contract-runtime'
 import type { Schema } from '../schema'
 import type { RpcDefinition } from './contracts'
 
@@ -33,8 +34,17 @@ import type { RpcDefinition } from './contracts'
  *   },
  * });
  * ```
+ * Desde `1.18`, un procedimiento sin datos omite `input` y uno que no devuelve datos, `output`:
+ * ```ts
+ * // server/rpc/auth/me.ts: se llama con rpc.auth.me()
+ * export default defineRpc({
+ *   output: userSchema,
+ *   auth: "required",
+ *   handler: ({ context }) => findUser(context),
+ * });
+ * ```
  * @see https://meekojs.com/docs/framework#api-y-rpc
  */
-export function defineRpc<I extends Schema, O extends Schema, S = unknown, L = undefined>(definition: RpcDefinition<I, O, S, L>): RpcDefinition<I, O, S, L> {
+export function defineRpc<I extends Schema | undefined = undefined, O extends Schema | undefined = undefined, S = unknown, L = undefined, A extends AuthorizeResult = boolean>(definition: RpcDefinition<I, O, S, L, A>): RpcDefinition<I, O, S, L, A> {
 	return definition
 }

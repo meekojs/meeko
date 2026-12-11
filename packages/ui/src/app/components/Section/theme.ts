@@ -43,12 +43,15 @@ export const sectionTheme = defineTheme({
 				'desktop:[--ui-section-padding:calc(var(--ui-space-1)*36)]',
 			],
 		},
-		// `plain` paints nothing: the band is the surface of its context. `muted` is the quiet neutral surface and
-		// `accent` a solid of the primary color; both declare the colors of the context again for their content.
+		// `plain` paints nothing: the band is the surface of its context. `muted` is the quiet neutral surface,
+		// `accent` a solid of the primary color and `inverse` one of the color of the text; both declare the colors of the context again for their content.
 		variant: {
 			plain: '',
 			muted: 'ui-surface-neutral',
 			accent: 'tone-primary ui-surface-solid',
+			// The text color as the background (`--ui-color-text`, not `--ui-foreground`, which the surface itself redeclares): a dark
+			// band on a light page and a light one on a dark page, with the text that contrasts most.
+			inverse: 'ui-surface bg-ui-surface text-ui-foreground [--ui-surface-source:var(--ui-color-text)]',
 		},
 		// The line that separates a band from the one above, for two of the same background.
 		divided: {

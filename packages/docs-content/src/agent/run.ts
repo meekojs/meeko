@@ -30,23 +30,29 @@ export const maxTurns = 60
 export const maxRunOutputTokens = 400_000
 
 /**
- * Weight of each kind of input token relative to a normal one, as the price of the API scales it
- * (prompt caching): a read from the cache costs 0.1 times the input price and a write with the
- * default 5-minute lifetime, which is what the client asks for (`ephemeral`), 1.25 times (2 times with
- * the 1-hour one, not used). The repository keeps no price table, so these come from Anthropic's
- * documentation of prompt caching and are worth checking when it changes.
+ * What a token read from the cache costs next to an uncached input token. The Claude API bills a
+ * cache read at 0.1 of the base input price on most models and at less on the newest ones (0.05 on
+ * `claude-opus-5-5`, the default model), so this ratio never counts a read for less than it costs.
  */
-export const inputTokenWeights = { input: 1, cacheRead: 0.1, cacheWrite: 1.25 } as const
+export const cacheReadWeight = 0.1
+
+/** What a token written to the cache with the 5-minute duration, the one the client uses, costs next to an uncached input token. */
+export const cacheWriteWeight = 1.25
 
 /**
- * Input of one run at most, in tokens of input equivalent: the input without cache counts in full and
- * the cache by its {@link inputTokenWeights}, so the limit bounds the cost of a long run and not the
- * size of what the conversation resends. A full run of {@link maxTurns} turns whose conversation
- * grows to about 120K tokens reads about 4M from the cache, which weighs 0.4M, and writes that
- * conversation once, 0.15M; the 1M leaves room for what it sends without cache, and a run that passes
- * it is looping over large results and is told to finish.
+ * Input tokens of one run at most, weighted by their price with {@link weightedInputTokens}: every
+ * request sends the whole conversation again, so this is what bounds the cost of a long run, not the
+ * size of what it resends. A full run of {@link maxTurns} turns whose conversation grows to about 120K
+ * tokens reads about 4M from the cache, which count about 0.4M, and writes that conversation once,
+ * about 0.15M; the 1M leaves room for what it sends without cache. A run that reaches the limit is
+ * looping over large results, and is told to finish.
  */
 export const maxRunInputTokens = 1_000_000
+
+/** The input tokens of `usage` weighted by their price: uncached ones whole, those of the cache by {@link cacheReadWeight} and {@link cacheWriteWeight}. */
+export function weightedInputTokens(usage: Pick<AgentRunUsage, 'cacheReadTokens' | 'cacheWriteTokens' | 'inputTokens'>): number {
+	return usage.inputTokens + usage.cacheReadTokens * cacheReadWeight + usage.cacheWriteTokens * cacheWriteWeight
+}
 
 /** Tool calls of one assistant turn that run at most; the others are answered with an error. */
 export const maxToolCallsPerTurn = 8
@@ -73,7 +79,7 @@ export interface DocsAgentGate {
 /** Why the loop stopped: the model called `finish`, ended without it, or a limit of the run. */
 export type DocsAgentStop = 'context' | 'end_turn' | 'finish' | DocsAgentLimit
 
-/** A limit of the run: requests, output tokens (`tokens`), input tokens equivalent (`input`) or time. */
+/** A limit of the run: requests, output tokens (`tokens`), input tokens weighted by their price (`input`) or time. */
 export type DocsAgentLimit = 'input' | 'time' | 'tokens' | 'turns'
 
 /** Progress of a run, for a log: never the text of a document or of the model. */
@@ -90,7 +96,7 @@ export interface DocsAgentOptions {
 	readonly maxTurns?: number
 	/** Output tokens of the run at most; {@link maxRunOutputTokens} by default. */
 	readonly maxOutputTokens?: number
-	/** Input of the run at most, in tokens of input equivalent (the cache weighs by its price, see {@link inputTokenWeights}); {@link maxRunInputTokens} by default. */
+	/** Input tokens of the run at most, weighted by their price ({@link weightedInputTokens}); {@link maxRunInputTokens} by default. */
 	readonly maxInputTokens?: number
 	/**
 	 * Interrupts the run, such as on a SIGTERM: it stops at the next turn or proposal, the request in
@@ -336,11 +342,6 @@ async function converse(input: Conversation): Promise<ConversationEnd> {
 		}
 		if (results.length) messages.push({ role: 'user', content: results })
 	}
-}
-
-/** The input of a run in tokens of input equivalent: the cache counts by its {@link inputTokenWeights}. */
-export function weightedInputTokens(usage: Pick<Conversation['usage'], 'cacheReadTokens' | 'cacheWriteTokens' | 'inputTokens'>): number {
-	return usage.inputTokens * inputTokenWeights.input + usage.cacheReadTokens * inputTokenWeights.cacheRead + usage.cacheWriteTokens * inputTokenWeights.cacheWrite
 }
 
 /** The limit that the next turn would pass, or `null`: requests, output tokens, input tokens, then time. */

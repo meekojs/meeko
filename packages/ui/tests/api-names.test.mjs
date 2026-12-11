@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+import { openDelayOf } from '../dist/app/utils/popover.js'
+import { hydrateGroup } from './helpers/group-render.mjs'
+
+// The same behavior has one name in every component. The old name stays as an alias until 2.0, so each case checks both.
+
+/** Hydrates `template` with a `log` signal that the handlers of the page write to, and gives the log as a plain array. */
+async function hydrate(context, components, template) {
+	const { root, release } = await hydrateGroup(context, components, template, {
+		script: 'const log = signal<string[]>([]); const open = signal(true); globalThis.apiNames = { log, open }',
+		attach: true,
+	})
+	context.after(release)
+	return { root, log: () => globalThis.apiNames.log.value, open: globalThis.apiNames.open }
+}
+
+const tick = () => new Promise((resolve) => setTimeout(resolve))
+
+test('UIModal emits close, and the deprecated dismiss with it, with the reason of the closing', async (context) => {
+	const { root, log } = await hydrate(context, ['Modal'], '<UIModal title="Aviso" model="open" on:close="(reason) => log.value = [...log.value, \'close:\' + reason]" on:dismiss="(reason) => log.value = [...log.value, \'dismiss:\' + reason]">Hola</UIModal>')
+	root.querySelector('button[aria-label]').click()
+	await tick()
+	assert.deepEqual(log(), ['close:button', 'dismiss:button'])
+})
+
+// [component, template of the closing control]: every popover-based component says when it closes with `close`.
+const closable = [
+	['Popover', '<UIPopover model="open" on:close="() => log.value = [...log.value, \'close\']"><snippet name="trigger">Abrir</snippet>Contenido</UIPopover>'],
+	['Tooltip', '<UITooltip model="open" text="Ayuda" on:close="() => log.value = [...log.value, \'close\']"><snippet name="trigger">?</snippet></UITooltip>'],
+	['HoverCard', '<UIHoverCard model="open" on:close="() => log.value = [...log.value, \'close\']"><snippet name="trigger">@ana</snippet>Perfil</UIHoverCard>'],
+	['Menu', '<UIMenu model="open" bind:items="[{ label: \'Renombrar\' }]" on:close="() => log.value = [...log.value, \'close\']" />'],
+]
+
+for (const [name, template] of closable) {
+	test(`UI${name} emits close when it closes, and not when it opens`, async (context) => {
+		const { root, log } = await hydrate(context, [...new Set([name, 'Popover', 'Icon'])], template)
+		const content = root.querySelector('[data-meeko-popover]')
+		// A test DOM has no popover: the `toggle` that the browser dispatches is dispatched here.
+		const toggled = (newState) => content.dispatchEvent(Object.assign(new content.ownerDocument.defaultView.Event('toggle'), { newState }))
+		toggled('closed')
+		assert.deepEqual(log(), ['close'])
+		toggled('open')
+		assert.deepEqual(log(), ['close'], 'opening is not closing')
+	})
+}
+
+/** Hydrates a hint and counts how many times it is shown after the pointer is 100 ms on its trigger (timers are mocked). */
+async function shownAfterHover(context, components, template) {
+	const { root } = await hydrate(context, components, template)
+	const content = root.querySelector('[data-meeko-popover]')
+	let shown = 0
+	content.showPopover = () => (shown += 1)
+	context.mock.timers.enable({ apis: ['setTimeout'] })
+	root.querySelector('button').dispatchEvent(new content.ownerDocument.defaultView.Event('pointerenter'))
+	context.mock.timers.tick(100)
+	return shown
+}
+
+// [component, attributes, shown after 100 ms]: `openDelay` is the name, `delay` the deprecated alias, and the default is longer than 100 ms.
+const delays = [
+	['Popover', 'mode="hint"', 0],
+	['Popover', 'mode="hint" bind:openDelay="20"', 1],
+	['Popover', 'mode="hint" bind:delay="20"', 1],
+	['Popover', 'mode="hint" bind:openDelay="20" bind:delay="500"', 1],
+	['Tooltip', 'text="Ayuda"', 0],
+	['Tooltip', 'text="Ayuda" bind:openDelay="20"', 1],
+	['Tooltip', 'text="Ayuda" bind:delay="20"', 1],
+	['Tooltip', 'text="Ayuda" bind:openDelay="20" bind:delay="500"', 1],
+	['HoverCard', '', 0],
+	['HoverCard', 'bind:openDelay="20"', 1],
+]
+
+for (const [name, attributes, expected] of delays) {
+	test(`UI${name} ${attributes || 'without delays'} is shown ${expected} time(s) after 100 ms of hover`, async (context) => {
+		const template = `<UI${name} ${attributes}><snippet name="trigger">Abrir</snippet>Contenido</UI${name}>`
+		assert.equal(await shownAfterHover(context, [...new Set([name, 'Popover'])], template), expected)
+	})
+}
+
+test('openDelayOf takes openDelay, then its deprecated name delay, then nothing', () => {
+	assert.equal(openDelayOf({ openDelay: 5, delay: 9 }), 5)
+	assert.equal(openDelayOf({ openDelay: 0, delay: 9 }), 0)
+	assert.equal(openDelayOf({ delay: 9 }), 9)
+	assert.equal(openDelayOf({}), undefined)
+})

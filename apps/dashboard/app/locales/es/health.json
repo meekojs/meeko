@@ -85,6 +85,10 @@
 		"referenceProblems": "Problemas de las páginas de referencia",
 		"referenceProblemsLead": "Lo que las páginas escritas de la referencia incumplen de la plantilla: secciones, frontmatter y ejemplos que no compilan.",
 		"referenceProblemsNone": "Ningún problema: las páginas escritas siguen la plantilla.",
-		"referenceCaption": "Problemas de las páginas de referencia"
+		"referenceCaption": "Problemas de las páginas de referencia",
+		"translationCode": "Traducciones con otro código",
+		"translationCodeLead": "Las traducciones al inglés cuyos bloques de código no son iguales a los de su original en español: el código, los comentarios y las cadenas no se traducen.",
+		"translationCodeNone": "Ningún problema: el código de cada traducción es el de su original.",
+		"translationCodeCaption": "Traducciones cuyos bloques de código difieren de su original"
 	}
 }

@@ -3,7 +3,7 @@ import type { ElementAttributes } from '@meekojs/meeko'
 import type { UILinkTargetProps } from '../../types/action'
 import type { UIThemeProps } from '../../types/theme'
 import type { UIIconName } from '../IconButton/types'
-import type { UILinkAnchorProps, UILinkRouteProps } from '../Link/types'
+import type { UILinkAnchorProps, UILinkOptionalRouteProps, UILinkRouteProps } from '../Link/types'
 import type { traceTheme, UITraceStatus } from './theme'
 
 export type { UITraceStatus }
@@ -65,7 +65,7 @@ export interface UITraceItemBase {
  * ]
  * ```
  */
-export type UITraceItem = UITraceItemBase & Omit<UILinkTargetProps, 'download'> & (UILinkAnchorProps | UILinkRouteProps | UITraceStaticProps)
+export type UITraceItem = UITraceItemBase & Omit<UILinkTargetProps, 'download'> & (UILinkAnchorProps | UILinkRouteProps | UILinkOptionalRouteProps | UITraceStaticProps)
 
 /**
  * Snippets de `<UITrace>`: `detail` pinta el contenido plegable de un paso con `detail: true`, con el paso como argumento.

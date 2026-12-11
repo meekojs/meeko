@@ -31,6 +31,10 @@ test('the middleware of a layer is checked, built and served: autoimports, the b
 	let child: ReturnType<typeof spawn> | undefined
 	const root = await tempProject(context, 'layer-middleware-build', () => stopChild(child, 'SIGTERM'))
 	await initFrameworkProject(root)
+	// The `imports` of init-framework would shadow the aliases of a project with layers (they only see the project's folders).
+	const manifest = JSON.parse(await readFile(join(root, 'package.json'), 'utf8')) as { imports?: unknown }
+	delete manifest.imports
+	await writeFile(join(root, 'package.json'), `${JSON.stringify(manifest, null, '\t')}\n`)
 	await linkRepositoryPackages(root, ['@meekojs/meeko', 'vite'])
 	await put(root, 'meeko.config.ts', 'import { defineMeekoConfig } from "@meekojs/meeko/framework";\n\nexport default defineMeekoConfig({ layers: ["./layers/shared"], modules: [], imports: { serverDirs: [] } });\n')
 	// Production needs a persistent session store: a memory store that says it is one.

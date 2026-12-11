@@ -23,36 +23,81 @@ function hasNeverIndex(type: ts.Type, checker: ts.TypeChecker): boolean {
 	})
 }
 
-function isUnsafe(type: ts.Type, checker: ts.TypeChecker, location: ts.Node, seen: Set<ts.Type>): boolean {
-	if (isErased(type)) return true
-	if (seen.has(type)) return false
+/** Where an erased type is in a schema type: the path to it (`""` for the type itself) and what it is. */
+interface Erasure {
+	readonly path: string
+	readonly type: string
+}
+
+function erasedName(type: ts.Type, checker: ts.TypeChecker): string {
+	if (type.flags & ts.TypeFlags.Any) return 'any'
+	if (type.flags & ts.TypeFlags.Unknown) return 'unknown'
+	if (type.flags & ts.TypeFlags.Never) return 'never'
+	return `el parámetro de tipo ${checker.typeToString(type)}`
+}
+
+const member = (path: string, name: string): string => (path ? `${path}.${name}` : name)
+
+/** The first erased type found in `type`, with the path to it; `undefined` when it is concrete. */
+function erasure(type: ts.Type, checker: ts.TypeChecker, location: ts.Node, seen: Set<ts.Type>, path: string): Erasure | undefined {
+	if (isErased(type)) return { path, type: erasedName(type, checker) }
+	if (seen.has(type)) return undefined
 	seen.add(type)
 
-	if ((type.isUnionOrIntersection() && type.types.some((part) => isUnsafe(part, checker, location, seen))) || type.aliasTypeArguments?.some((argument) => !(isNeverIndex(argument) && hasNeverIndex(type, checker)) && isUnsafe(argument, checker, location, seen))) return true
+	if (type.isUnionOrIntersection()) {
+		for (const part of type.types) {
+			const found = erasure(part, checker, location, seen, path)
+			if (found) return found
+		}
+	}
 
 	if (type.flags & ts.TypeFlags.Object) {
 		const object = type as ts.ObjectType
-		if ((object.objectFlags & ts.ObjectFlags.Reference) !== 0 && checker.getTypeArguments(object as ts.TypeReference).some((argument) => isUnsafe(argument, checker, location, seen))) return true
+		if ((object.objectFlags & ts.ObjectFlags.Reference) !== 0) {
+			const tuple = checker.isTupleType(type)
+			const array = checker.isArrayType(type)
+			const argumentsOf = checker.getTypeArguments(object as ts.TypeReference)
+			for (const [index, argument] of argumentsOf.entries()) {
+				const found = erasure(argument, checker, location, seen, tuple ? `${path}[${index}]` : array ? `${path}[]` : path)
+				if (found) return found
+			}
+		}
 
 		// `never` in an index signature is concrete: `Record<string, never>` is an object without keys,
 		// what Zod infers for `z.object({})`.
-		const numberIndex = checker.getIndexTypeOfType(type, ts.IndexKind.Number)
-		if (numberIndex && !isNeverIndex(numberIndex) && isUnsafe(numberIndex, checker, location, seen)) return true
-		const stringIndex = checker.getIndexTypeOfType(type, ts.IndexKind.String)
-		if (stringIndex && !isNeverIndex(stringIndex) && isUnsafe(stringIndex, checker, location, seen)) return true
+		for (const [kind, name] of [
+			[ts.IndexKind.Number, 'number'],
+			[ts.IndexKind.String, 'string'],
+		] as const) {
+			const index = checker.getIndexTypeOfType(type, kind)
+			const found = index && !isNeverIndex(index) ? erasure(index, checker, location, seen, `${path}[${name}]`) : undefined
+			if (found) return found
+		}
 
 		// Array and tuple methods contain library-level generics that are not part
 		// of the serialized payload. Their element/type arguments above are.
 		if (!checker.isArrayLikeType(type)) {
 			for (const property of checker.getPropertiesOfType(type)) {
-				if (isUnsafe(checker.getTypeOfSymbolAtLocation(property, location), checker, location, seen)) return true
+				const found = erasure(checker.getTypeOfSymbolAtLocation(property, location), checker, location, seen, member(path, property.getName()))
+				if (found) return found
 			}
 			for (const signature of [...checker.getSignaturesOfType(type, ts.SignatureKind.Call), ...checker.getSignaturesOfType(type, ts.SignatureKind.Construct)]) {
-				if (signature.getParameters().some((parameter) => isUnsafe(checker.getTypeOfSymbolAtLocation(parameter, location), checker, location, seen)) || isUnsafe(signature.getReturnType(), checker, location, seen)) return true
+				for (const parameter of signature.getParameters()) {
+					const found = erasure(checker.getTypeOfSymbolAtLocation(parameter, location), checker, location, seen, `${path}()`)
+					if (found) return found
+				}
+				const found = erasure(signature.getReturnType(), checker, location, seen, `${path}()`)
+				if (found) return found
 			}
 		}
 	}
-	return false
+	// Last, so that the structure names the place first: `Phantom<any>` has no member to point at.
+	for (const argument of type.aliasTypeArguments ?? []) {
+		if (isNeverIndex(argument) && hasNeverIndex(type, checker)) continue
+		const found = erasure(argument, checker, location, seen, path)
+		if (found) return found
+	}
+	return undefined
 }
 
 /**
@@ -68,28 +113,49 @@ function unresolvedImport(expression: ts.Node, checker: ts.TypeChecker): string 
 	return ts.forEachChild(expression, (child) => unresolvedImport(child, checker))
 }
 
+/**
+ * Why a schema has no concrete types: an import TypeScript cannot resolve, or a reason that says
+ * which part of the schema fails.
+ */
+export type SchemaTypesProblem = { readonly unresolvedImport: string } | { readonly reason: string }
+
 /** The error of a schema without concrete types, for `standardSchemaTypes`; `subject` says which schema it is. */
-export function schemaTypesError(subject: string): (specifier?: string) => Error {
-	return (specifier) => new Error(specifier === undefined ? `${subject} debe exponer tipos de entrada y salida de Standard Schema concretos` : `${subject} no tiene tipos porque TypeScript no resuelve el import "${specifier}". Revisa la ruta y moduleResolution en tsconfig.json: con NodeNext un import relativo necesita su extensión ("./schema.js"); con Bundler, no`)
+export function schemaTypesError(subject: string): (problem?: SchemaTypesProblem) => Error {
+	return (problem) => {
+		if (problem && 'unresolvedImport' in problem) return new Error(`${subject} no tiene tipos porque TypeScript no resuelve el import "${problem.unresolvedImport}". Revisa la ruta y moduleResolution en tsconfig.json: con NodeNext un import relativo necesita su extensión ("./schema.js"); con Bundler, no`)
+		return new Error(`${subject} debe exponer tipos de entrada y salida de Standard Schema concretos${problem ? `: ${problem.reason}` : ''}`)
+	}
+}
+
+/** The reason of an erased input or output type, with where it is. */
+function erasureReason(side: 'entrada' | 'salida', found: Erasure): SchemaTypesProblem {
+	return { reason: found.path ? `el tipo de ${side} tiene ${found.type} en "${found.path}"` : `el tipo de ${side} es ${found.type}` }
 }
 
 /** Resolve the public Standard Schema contract without allowing erased client types. */
-export function standardSchemaTypes(expression: ts.Expression, checker: ts.TypeChecker, invalid: (specifier?: string) => Error): StandardSchemaTypes {
+export function standardSchemaTypes(expression: ts.Expression, checker: ts.TypeChecker, invalid: (problem?: SchemaTypesProblem) => Error): StandardSchemaTypes {
 	const schemaType = checker.getTypeAtLocation(expression)
-	if (isErased(schemaType)) throw invalid(unresolvedImport(expression, checker))
+	if (isErased(schemaType)) {
+		const specifier = unresolvedImport(expression, checker)
+		throw invalid(specifier === undefined ? { reason: `su tipo es ${erasedName(schemaType, checker)}` } : { unresolvedImport: specifier })
+	}
 	const standard = checker.getPropertyOfType(schemaType, '~standard')
-	if (!standard) throw invalid()
+	if (!standard) throw invalid({ reason: 'no es un Standard Schema: le falta "~standard"' })
 	const standardType = checker.getTypeOfSymbolAtLocation(standard, expression)
-	if (isErased(standardType)) throw invalid()
+	const noTypes = { reason: 'su "~standard" no declara types con input y output; use una versión de la librería que implemente Standard Schema v1 con tipos' }
+	if (isErased(standardType)) throw invalid(noTypes)
 	const types = checker.getPropertyOfType(standardType, 'types')
-	if (!types) throw invalid()
+	if (!types) throw invalid(noTypes)
 	const typesType = checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(types, expression))
-	if (isErased(typesType)) throw invalid()
+	if (isErased(typesType)) throw invalid(noTypes)
 	const input = checker.getPropertyOfType(typesType, 'input')
 	const output = checker.getPropertyOfType(typesType, 'output')
-	if (!input || !output) throw invalid()
+	if (!input || !output) throw invalid(noTypes)
 	const inputType = checker.getTypeOfSymbolAtLocation(input, expression)
 	const outputType = checker.getTypeOfSymbolAtLocation(output, expression)
-	if (isUnsafe(inputType, checker, expression, new Set()) || isUnsafe(outputType, checker, expression, new Set())) throw invalid()
+	const inputErasure = erasure(inputType, checker, expression, new Set(), '')
+	if (inputErasure) throw invalid(erasureReason('entrada', inputErasure))
+	const outputErasure = erasure(outputType, checker, expression, new Set(), '')
+	if (outputErasure) throw invalid(erasureReason('salida', outputErasure))
 	return { input: inputType, output: outputType }
 }

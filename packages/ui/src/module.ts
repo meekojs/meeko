@@ -22,10 +22,16 @@ declare module '@meekojs/meeko/framework' {
 /** Tailwind CSS and its editor extension, Tailwind CSS IntelliSense, which names the language of its stylesheets `tailwindcss`. */
 const tailwindClassProvider: ClassProvider = { name: 'Tailwind CSS', vscode: ['bradlc.vscode-tailwindcss'], languages: ['tailwindcss'] }
 
-/** The first 8 hex digits of the SHA-256 of the file are in its name, and `fonts.css` names it too: a new font is a new URL. */
-const fontFile = 'inter-latin-opsz-normal-2c295d99.woff2'
+/**
+ * The fonts that `fonts.css` declares. The first 8 hex digits of the SHA-256 of each file are in its name, and
+ * `fonts.css` names it too: a new font is a new URL. Only the interface font is preloaded; the mono one loads when used.
+ */
+const fonts = [
+	{ file: 'geist-sans-variable-3626eba5.woff2', preload: true },
+	{ file: 'geist-mono-variable-5d93ee62.woff2', preload: false },
+] as const
 /** A path of its own: a module's public file that collides with an app's `public/` breaks `meeko build`. */
-const fontPath = `_meeko-ui/fonts/${fontFile}`
+const fontPath = (file: string) => `_meeko-ui/fonts/${file}`
 
 export default defineMeekoModule<UIOptions>({
 	meta: {
@@ -79,8 +85,8 @@ export default defineMeekoModule<UIOptions>({
 		if (meeko.dev && !importsEntry(existsSync(appStyles) ? readFileSync(appStyles, 'utf8') : undefined, appStyles)) meeko.warn("app/styles/main.css no importa @meekojs/ui: los componentes no tendrán estilos. Empiece la hoja con @import 'tailwindcss'; @import '@meekojs/ui';")
 		// With CORS: fonts always load with it, and a document with an opaque origin, such as a sandboxed preview, is another origin.
 		// Immutable: the hash in its name changes with its content, so the browser keeps it for a year. Meeko before 1.13 ignores the option.
-		meeko.addPublicFile(fontPath, () => readFile(new URL(`../src/app/styles/fonts/${fontFile}`, import.meta.url)), { headers: { 'Access-Control-Allow-Origin': '*' }, immutable: true })
-		meeko.addHead({ link: [{ rel: 'preload', href: `/${fontPath}`, as: 'font', type: 'font/woff2', crossorigin: 'anonymous' }] })
+		for (const { file } of fonts) meeko.addPublicFile(fontPath(file), () => readFile(new URL(`../src/app/styles/fonts/${file}`, import.meta.url)), { headers: { 'Access-Control-Allow-Origin': '*' }, immutable: true })
+		meeko.addHead({ link: fonts.filter(({ preload }) => preload).map(({ file }) => ({ rel: 'preload', href: `/${fontPath(file)}`, as: 'font', type: 'font/woff2', crossorigin: 'anonymous' })) })
 		const customTokens = tokenStyles(options.tokens)
 		// Before Tailwind inlines the imports: in the sheet that imports UI, directly or through its local imports,
 		// after its imports and before its rules. Tailwind reads the imported sheets itself, so only the sheet that
@@ -98,13 +104,23 @@ export default defineMeekoModule<UIOptions>({
 					},
 				},
 			})
+		// Each recipe compiles its Tailwind Merge when it is imported, before any plugin of the app is installed, so the
+		// sizes of the project reach it in the module of the package that holds them, rewritten wherever the app loads
+		// it: on the server and on the client, from the build or, in the repository, from the source.
+		const textSizes = [...new Set(options.merge?.textSizes)]
+		if (textSizes.length) {
+			const mergeOptions = new Set([new URL('app/utils/merge-options.ts', source), new URL('app/utils/merge-options.js', import.meta.url)].map((file) => fileURLToPath(file).replaceAll('\\', '/')))
+			meeko.addVitePlugin({
+				name: 'meeko-ui:merge',
+				enforce: 'pre',
+				load(id: string) {
+					if (mergeOptions.has(id.replace(/[?#].*$/, ''))) return { code: `export const projectTextSizes = ${JSON.stringify(textSizes)}\n`, map: null }
+				},
+			})
+		}
 		// Only the validated plain values reach the client, where every page reads them.
 		const defaults = options.defaults && normalizeDefaults(options.defaults)
 		if (defaults && Object.keys(defaults).length) meeko.addPlugin({ src: plugin('config'), options: defaults })
-
-		// Tailwind Merge cannot read the app's `@theme`: the names it should treat as sizes, not colors, go to both sides.
-		const textSizes = options.merge?.textSizes
-		if (textSizes?.length) meeko.addPlugin({ src: plugin('merge'), options: { textSizes: [...textSizes] } })
 
 		// Without these options the components read the texts of the package, or the locale of i18n, by themselves.
 		if (options.locale !== undefined || options.messages !== undefined)
@@ -113,7 +129,7 @@ export default defineMeekoModule<UIOptions>({
 				options: messagesConfig(options),
 			})
 
-		meeko.addAutoImports(['useModal', 'useModalInstance', 'useScrollLock', 'useToast'].map((name) => ({ name, from: '@meekojs/ui/runtime', scope: 'app' as const, componentOnly: true })))
+		meeko.addAutoImports(['useModal', 'useModalInstance', 'useScrollLock', 'useScrolled', 'useToast'].map((name) => ({ name, from: '@meekojs/ui/runtime', scope: 'app' as const, componentOnly: true })))
 		const components = join(meeko.rootDir, '.meeko', 'generated', 'components.ts')
 		meeko.addVitePlugin({
 			name: 'meeko-ui:components',

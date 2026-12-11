@@ -894,10 +894,12 @@ function buildModel(): Promise<ApiModel> {
 		const slugs = new Set<string>()
 		const claim = (name: string, base: string, kind: ApiKind, group: ApiGroup): Target => {
 			let slug = base
-			// The same name in another subpath takes the subpath (`meekoconfig-build`); a name that
-			// differs only in case takes its kind (`signal` and `signal-type`).
-			const owner = targets.find((target) => target.slug === base)
-			if (owner) slug = owner.name === name ? `${base}-${group.id}` : `${base}-${kind === 'interface' ? 'type' : kind}`
+			// The same name in another subpath takes the subpath of its first page (`meekoconfig-build`,
+			// `withid-type-server`); a name that differs only in case takes its kind (`signal` and
+			// `signal-type`).
+			const first = targets.find((target) => target.name === name)
+			if (first) slug = `${first.slug}-${group.id}`
+			else if (targets.some((target) => target.slug === base)) slug = `${base}-${kind === 'interface' ? 'type' : kind}`
 			if (slugs.has(slug)) throw new Error(`API reference: two pages want the slug ${slug}`)
 			slugs.add(slug)
 			const target = { name, slug, kind, group }

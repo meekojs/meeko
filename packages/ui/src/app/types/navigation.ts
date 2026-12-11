@@ -31,6 +31,14 @@ export type UILinkTarget = UILinkDestination & {
 	readonly lang?: string
 	/** Texto de ayuda del enlace. */
 	readonly title?: string
+	/**
+	 * Precarga los datos de la ruta al pasar el puntero por el enlace (`data-meeko-prefetch="data"`), para que el clic
+	 * los use sin esperar. Sólo con `to`, o con un `href` que sea una ruta de la aplicación; sin él, el enlace precarga
+	 * sólo el código de la ruta.
+	 *
+	 * @since 1.18.0
+	 */
+	readonly prefetch?: 'data'
 }
 
 /**

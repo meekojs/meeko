@@ -45,9 +45,11 @@ export const layoutChatTheme = defineTheme({
 		},
 		// The reading width, as in `containerTheme`: the app can replace it with --ui-container-max-width.
 		width: {
+			xs: { column: '[--ui-layout-chat-width:var(--ui-container-max-width,var(--ui-container-xs))]' },
 			sm: { column: '[--ui-layout-chat-width:var(--ui-container-max-width,var(--ui-container-sm))]' },
 			md: { column: '[--ui-layout-chat-width:var(--ui-container-max-width,var(--ui-container-md))]' },
 			lg: { column: '[--ui-layout-chat-width:var(--ui-container-max-width,var(--ui-container-lg))]' },
+			'6xl': { column: '[--ui-layout-chat-width:var(--ui-container-max-width,var(--ui-container-6xl))]' },
 			xl: { column: '[--ui-layout-chat-width:var(--ui-container-max-width,var(--ui-container-xl))]' },
 			'2xl': { column: '[--ui-layout-chat-width:var(--ui-container-max-width,var(--ui-container-2xl))]' },
 			'3xl': { column: '[--ui-layout-chat-width:var(--ui-container-max-width,var(--ui-container-3xl))]' },

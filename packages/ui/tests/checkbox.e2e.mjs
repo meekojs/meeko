@@ -49,14 +49,10 @@ test(`UICheckbox indeterminate in ${browserName}`, { timeout: 240_000 }, async (
 		assert.deepEqual(await state(box), { checked: true, indeterminate: false, ariaChecked: null })
 	})
 
-	await t.test('a hidden label is still the name of the control, takes no room, and the text is not painted', async () => {
+	await t.test('a hidden label is the aria-label of the control and is not in the DOM as text', async () => {
 		const row = tab.getByRole('checkbox', { name: 'Fila' })
 		assert.equal(await row.count(), 1)
-		const look = await row.evaluate((input) => {
-			const text = [...input.closest('label').querySelectorAll('span')].find((span) => span.textContent === 'Fila')
-			const box = text.getBoundingClientRect()
-			return { wrapper: globalThis.getComputedStyle(text.parentElement).display, position: globalThis.getComputedStyle(text).position, width: box.width, height: box.height }
-		})
-		assert.deepEqual(look, { wrapper: 'contents', position: 'absolute', width: 1, height: 1 })
+		const look = await row.evaluate((input) => ({ ariaLabel: input.getAttribute('aria-label'), text: input.closest('label').textContent.trim(), wrapper: globalThis.getComputedStyle(input.nextElementSibling).display }))
+		assert.deepEqual(look, { ariaLabel: 'Fila', text: '', wrapper: 'contents' })
 	})
 })

@@ -399,15 +399,26 @@ export function createDevAppReloader<T>(initial: T, replace: (prior: T, supersed
 export const devScanIgnored: readonly string[] = ['!**/.meeko/**']
 
 /**
- * `optimizeDeps.include` of the browser in `meeko dev`: the modules of Meeko's own components
- * (`@meekojs/meeko/builtins/*`), which only the pages that use their tags import. Pages load
- * with `import()`, so Vite would find them on the first visit to such a page, optimize them
- * again and reload it. Only when Vite optimizes Meeko (installed in `node_modules`, not linked
- * from a workspace and not in `optimizeDeps.exclude`): including them from a linked copy would
- * bundle a second runtime.
+ * The entry points of Meeko that the browser bundle of every app imports: the runtime of the
+ * signals (`@meekojs/meeko`, from the user's components), the client entry the framework generates
+ * (`@meekojs/meeko/framework`) and the helpers that every compiled component imports
+ * (`@meekojs/meeko/internal`). Optional ones (`auth/client`, `i18n`) are left out: not every app
+ * imports them.
  */
-export function builtinOptimizeInclude(runtime: string, exclude: readonly string[] | undefined): string[] {
+const runtimeEntryPoints: readonly string[] = ['@meekojs/meeko', '@meekojs/meeko/framework', '@meekojs/meeko/internal']
+
+/**
+ * `optimizeDeps.include` of the browser in `meeko dev` for what Meeko itself ships: its runtime
+ * entry points and the modules of its own components (`@meekojs/meeko/builtins/*`), which only the
+ * pages that use their tags import. Pages load with `import()`, so Vite would find each of them
+ * after the first request, optimize it and reload the page, and a reload loses what is typed in a
+ * form; after an update of the packages it did so once per entry point. Only when Vite optimizes
+ * Meeko (installed in `node_modules`, not linked from a workspace and not in
+ * `optimizeDeps.exclude`): including them from a linked copy would bundle a second runtime. The
+ * packages of the user are not listed: Meeko does not know which of them the pages import.
+ */
+export function meekoOptimizeInclude(runtime: string, exclude: readonly string[] | undefined): string[] {
 	if (!runtime.replaceAll('\\', '/').includes('/node_modules/')) return []
 	if (exclude?.some((entry) => entry === '@meekojs/meeko' || entry.startsWith('@meekojs/meeko/'))) return []
-	return Object.values(builtinComponentModules).map((module) => module.specifier)
+	return [...runtimeEntryPoints, ...Object.values(builtinComponentModules).map((module) => module.specifier)]
 }

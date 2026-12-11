@@ -119,6 +119,23 @@ test('UISidebar carries its narrow screens in a UIDrawer with the button that op
 	assert.ok(tags(html, /^<div[^>]*class="[^"]*\bmax-sidebar:hidden\b/).length >= 1, 'the panel leaves below the breakpoint')
 })
 
+test('a UISidebar group with `only` is in the wide bar or in the drawer, and one without it is in both', async (context) => {
+	const only = `const groups = [
+		{ items: [{ label: 'Siempre', href: '/' }] },
+		{ only: 'bar', items: [{ label: 'SoloBarra', href: '/bar' }] },
+		{ only: 'drawer', items: [{ label: 'SoloCajon', href: '/drawer' }] },
+	]`
+	const html = await renderComponent(context, 'Sidebar', '<Component bind:groups="groups" />', { script: only })
+	const wide = desktop(html)
+	const narrow = html.slice(wide.length)
+	for (const [part, expected] of [
+		[wide, ['Siempre', 'SoloBarra']],
+		[narrow, ['Siempre', 'SoloCajon']],
+	]) {
+		for (const label of ['Siempre', 'SoloBarra', 'SoloCajon']) assert.equal(part.includes(label), expected.includes(label), label)
+	}
+})
+
 test('UISidebar `item` and `trigger` snippets replace the inside of the item and the button of the bar', async (context) => {
 	const html = await renderComponent(
 		context,

@@ -53,6 +53,7 @@ function installDataServer(): DataServer {
 			if (q === 'boom') return Response.json({ code: 'BOOM' }, { status: 500 })
 			return Response.json([`${q}1`, `${q}2`])
 		}
+		if (url.pathname === '/_meeko/rpc/auth.me') return Response.json({ name: init?.body === undefined ? 'Ada' : 'sent a body' })
 		if (url.pathname === '/_meeko/rpc/users.get') return Response.json({ name: `User ${(JSON.parse(String(init!.body)) as { id: number }).id}` })
 		if (url.pathname === '/_meeko/rpc/notes.add') {
 			const text = (JSON.parse(String(init!.body)) as { text: string }).text
@@ -67,7 +68,7 @@ function installDataServer(): DataServer {
 const dataModule = (framework: string): string => `import { createUseApi, createUseRpcMutation, createUseRpcQuery } from ${framework};
 const manifest = {
   api: [{ clientKey: "notes", pathname: "/api/notes", method: "GET" }],
-  rpc: [{ id: "users.get", pathname: "/_meeko/rpc/users.get" }, { id: "notes.add", pathname: "/_meeko/rpc/notes.add" }],
+  rpc: [{ id: "users.get", pathname: "/_meeko/rpc/users.get" }, { id: "notes.add", pathname: "/_meeko/rpc/notes.add" }, { id: "auth.me", pathname: "/_meeko/rpc/auth.me", input: false }],
 } as const;
 const globals = globalThis as unknown as { meekoDataFetch: typeof fetch; meekoCsrf: () => string | undefined };
 const options = { baseUrl: "https://example.test", fetch: ((input, init) => globals.meekoDataFetch(input, init)) as typeof fetch, csrfToken: () => globals.meekoCsrf() };
@@ -111,8 +112,15 @@ const issue = () => add.error.value instanceof ClientError ? add.error.value.iss
 </script>
 <template><p class="state">{add.pending.value ? "saving" : add.data.value ? add.data.value.saved : "idle"}</p><p class="issue">{issue()}</p><button class="add" on:click="() => { void add.mutate({ text: 'hi' }); }">a</button><button class="empty" on:click="() => { add.mutate({ text: '' }).catch(() => {}); }">e</button></template>`
 
+const mePage = `<script lang="ts">
+import { useRpcQuery } from "./data.ts";
+const me = await useRpcQuery("auth.me");
+</script>
+<template><p class="me">{me.data.value.name}</p></template>`
+
 const pages: Record<string, string> = {
 	'notes.meeko': notesPage,
+	'me.meeko': mePage,
 	'broken.meeko': brokenPage,
 	'home.meeko': homePage,
 	'error.meeko': errorPage,
@@ -151,6 +159,7 @@ const routes: readonly RouteRecord[] = createRouteManifest([
 	{ id: '/spa', file: 'notes.meeko', layouts: [], sidecar: 'client.route.ts', render: 'client', error: 'error.meeko' },
 	{ id: '/spa-broken', file: 'broken.meeko', layouts: [], sidecar: 'client.route.ts', render: 'client', error: 'error.meeko' },
 	{ id: '/mutation', file: 'mutation.meeko', layouts: [] },
+	{ id: '/me', file: 'me.meeko', layouts: [] },
 ])
 
 const sidecars: Record<string, ClientRoute> = {
@@ -350,6 +359,20 @@ test('useRpcMutation never runs in SSR and sends the CSRF token when mutate is c
 		;(root.querySelector('.empty') as unknown as HTMLButtonElement).click()
 		await flush()
 		assert.equal(text(root, '.issue'), 'text:Escribe una nota.')
+		app.dispose()
+		browser.happyDOM.abort()
+	} finally {
+		await cleanup()
+	}
+})
+
+test('useRpcQuery calls a procedure without input with no body', async () => {
+	const data = installDataServer()
+	const { modules, cleanup } = await loadPages()
+	try {
+		const { app, browser, html } = await boot(modules, 'https://example.test/me')
+		assert.match(html, /<p class="me"(?: data-meeko="\d+")?>Ada<\/p>/)
+		assert.deepEqual(data.calls, ['POST /_meeko/rpc/auth.me'])
 		app.dispose()
 		browser.happyDOM.abort()
 	} finally {

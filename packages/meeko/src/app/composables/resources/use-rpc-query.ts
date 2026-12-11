@@ -29,8 +29,8 @@ export function createUseRpcQuery<Contract extends Record<string, RpcOperation>>
 			{
 				label: `useRpcQuery("${procedure}")`,
 				dataKey: procedure,
-				// An RPC body is JSON: a left-out input sends `{}`.
-				read: readerOf(input === undefined ? {} : input),
+				// An RPC body is JSON: a left-out input sends `{}`, or nothing to a procedure without input.
+				read: readerOf(input === undefined && endpoint.input !== false ? {} : input),
 				key: (value) => `RPC ${procedure} ${stableJson(value)}`,
 				// A query reads: it does not drop the prefetched data of a link as a write does.
 				fetch: (value, signal) => requestRpc(endpoint, value, signal ? { signal } : {}, options, undefined, true),

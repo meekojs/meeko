@@ -2,7 +2,7 @@ import type { ElementAttributes } from '@meekojs/meeko'
 
 import type { UIFormField } from '../../types/forms'
 import type { UIThemeProps } from '../../types/theme'
-import type { checkboxTheme } from './theme'
+import type { checkboxTheme, UIChoiceSize } from './theme'
 
 /** Props propias de una casilla y de un interruptor. */
 export interface UIChoiceOwnProps {
@@ -11,10 +11,10 @@ export interface UIChoiceOwnProps {
 	/** Ayuda asociada al control. */
 	description?: string
 	/**
-	 * Oculta el texto de `label` sin quitarlo: sigue siendo el nombre accesible del control (con el patrón `sr-only`),
-	 * como en una casilla de una fila de tabla. La `description`, si hay, se sigue viendo.
+	 * Oculta el texto de `label`: no se escribe en el DOM y pasa a ser el `aria-label` del control, que sigue teniendo
+	 * nombre accesible, como en una casilla de una fila de tabla (así `textContent` y Ctrl+F de la tabla no lo recogen). La `description`, si hay, se sigue viendo.
 	 *
-	 * @since 1.16.0
+	 * @since 1.18.0
 	 */
 	hideLabel?: boolean
 	/** Estado de validación. */
@@ -29,6 +29,12 @@ export interface UIChoiceOwnProps {
 	 * @since 1.15.0
 	 */
 	field?: UIFormField<boolean | undefined>
+	/**
+	 * Tamaño de la fila, la casilla o la pista, de `xs` a `xl`, sobre los tokens `--ui-control-*`; `"md"` por defecto.
+	 *
+	 * @since 1.18.0
+	 */
+	size?: UIChoiceSize
 	/** Clases adicionales del elemento raíz (`<label>`); equivale a `ui.base`. */
 	class?: string
 }
@@ -40,7 +46,7 @@ interface UICheckboxOwnProps extends UIChoiceOwnProps {
 	 * atributo expresa) y `aria-checked="mixed"`, que ya viene en el HTML del servidor. Pulsar la casilla lo resuelve como
 	 * el control nativo: la marca o la desmarca y el estado mixto desaparece, hasta que la prop vuelva a ponerlo.
 	 *
-	 * @since 1.16.0
+	 * @since 1.18.0
 	 */
 	indeterminate?: boolean
 }
@@ -51,4 +57,4 @@ interface UICheckboxOwnProps extends UIChoiceOwnProps {
  * @example `<UICheckbox label="Seleccionar todo" bind:indeterminate="someChosen.value" model="allChosen" />`
  * @example `<UICheckbox label="Seleccionar fila" hideLabel model="chosen" />`
  */
-export type UICheckboxProps = Omit<ElementAttributes<'input'>, 'type' | 'checked' | 'class'> & UIThemeProps<typeof checkboxTheme, UICheckboxOwnProps>
+export type UICheckboxProps = Omit<ElementAttributes<'input'>, 'type' | 'checked' | 'class' | 'size'> & UIThemeProps<typeof checkboxTheme, UICheckboxOwnProps>

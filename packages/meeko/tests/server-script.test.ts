@@ -140,6 +140,24 @@ test('the compiler rejects the combinations top-level code cannot honour', () =>
 	assert.equal(failure(page('export const user = 1;', 'import { user } from "./other.js";')).code, 'MEEK075')
 })
 
+test('MEEK075 tells a declaration read from the page data to drop it and use the export', () => {
+	const message = (script: string): string => {
+		try {
+			compile(page('export const view = 1;', script), file)
+		} catch (error) {
+			assert.ok(error instanceof MeekoCompileError, String(error))
+			assert.equal(error.diagnostic.code, 'MEEK075')
+			return error.diagnostic.message
+		}
+		assert.fail('expected a compile error')
+	}
+	assert.match(message('const view = props.data.view;'), /borra esa declaración y usa el export directamente/)
+	assert.match(message('const view = props.data?.view;'), /borra esa declaración y usa el export directamente/)
+	// Any other initialiser keeps the rename advice.
+	assert.doesNotMatch(message('const view = signal(0);'), /borra esa declaración/)
+	assert.doesNotMatch(message('const view = props.data.other;'), /borra esa declaración/)
+})
+
 test('the compiled page reads each export from the current props.data and keeps private server code out', () => {
 	const source = page('import { secretKey } from "../../../server/keys.js";\nconst token = secretKey();\nexport const user = { id: 1, name: "Ada" };\nexport const head = { title: token };', 'const name = signal(user.name);', '<h1>{user.name}</h1><p>{name.value}</p>')
 	const { code } = compile(source, file)

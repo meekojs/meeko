@@ -8,6 +8,7 @@ const render = (context, attributes = '', zones = '', defaults) => renderGroup(c
 
 const header = '<snippet name="header"><strong>Panel</strong></snippet>'
 const sidebar = '<snippet name="sidebar"><nav>Menu</nav></snippet>'
+const subheader = '<snippet name="subheader"><nav>Tabs</nav></snippet>'
 
 test('UILayoutDashboard: one focusable main with its skip link, after the sidebar and the top bar', async (context) => {
 	const html = await render(context, 'lang="es" data-shell="app"', sidebar + header)
@@ -34,6 +35,14 @@ test('UILayoutDashboard: mainId, mainLang and skipLabel', async (context) => {
 	assert.match(html, /<a[^>]*>\s*Ir al texto\s*<\/a>/)
 })
 
+test('UILayoutDashboard: mainAs="div" paints the content without a main landmark', async (context) => {
+	const html = await render(context, 'mainAs="div"')
+	assert.equal(tags(html, /^<main\b/).length, 0)
+	const content = tag(html, /id="contenido"/)
+	assert.match(content, /^<div\b/)
+	assert.equal(attribute(content, 'tabindex'), '-1')
+})
+
 test('UILayoutDashboard: the header snippet paints a sticky <header> and without it or a sidebarId there is none', async (context) => {
 	const html = await render(context, '', header)
 	const bar = tag(html, /^<header\b/)
@@ -55,6 +64,29 @@ test('UILayoutDashboard: sidebarId paints the button of the drawer, only for nar
 	const named = await render(context, 'sidebarId="menu" menuLabel="Menú"', header)
 	assert.equal(attribute(tag(named, /^<button\b/), 'aria-label'), 'Menú')
 	assert.ok(!classes(tag(named, /^<header\b/)).includes('sidebar:hidden'))
+})
+
+test('UILayoutDashboard: the subheader snippet is a full-width row under the title row, inside the sticky bar', async (context) => {
+	const html = await render(context, 'sidebarId="menu"', header + subheader)
+	const bar = /<header\b[\s\S]*?<\/header>/.exec(html)[0]
+	assert.equal(tags(html, /^<header\b/).length, 1)
+	assert.ok(classes(tag(bar, /^<header\b/)).includes('flex-wrap') && classes(tag(bar, /^<header\b/)).includes('sticky'))
+	const order = ['<button', '<strong>Panel</strong>', 'Tabs'].map((text) => bar.indexOf(text))
+	assert.ok(
+		order.every((at, index) => at >= 0 && (index === 0 || at > order[index - 1])),
+		`the menu button and the title come first: ${order}`,
+	)
+	assert.ok(classes(tag(bar, /<div\b[^>]*basis-full/)).includes('basis-full'), 'the row takes the whole width')
+	assert.ok(classes(tag(bar, /^<button\b/)).includes('sidebar:hidden'), 'the menu button stays in the first row')
+	assert.ok(!classes(tag(bar, /^<header\b/)).includes('sidebar:hidden'))
+	// Without the header snippet the bar still exists, and on a wide screen too, because it has content.
+	const alone = await render(context, '', subheader)
+	assert.match(alone, /<header[^>]*>[\s\S]*Tabs[\s\S]*<\/header>/)
+	assert.ok(!classes(tag(alone, /^<header\b/)).includes('sidebar:hidden'))
+	const onlyMenu = await render(context, 'sidebarId="menu"', subheader)
+	assert.ok(!classes(tag(onlyMenu, /^<header\b/)).includes('sidebar:hidden'))
+	// Without it the bar does not wrap.
+	assert.ok(!classes(tag(await render(context, '', header), /^<header\b/)).includes('flex-wrap'))
 })
 
 test('UILayoutDashboard: scroll chooses what scrolls', async (context) => {

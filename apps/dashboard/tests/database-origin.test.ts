@@ -77,7 +77,7 @@ describe('sources owned by the database', { skip: skipWithoutDatabase }, () => {
 			merge: (id: number) => mergeWithGit(db, id, 'Ana', undefined),
 			export: (id: number) => exportFile(db, id),
 		}
-		for (const [name, run] of Object.entries(operations))
+		for (const [name, run] of Object.entries<(id: number, sourceId: number) => Promise<unknown>>(operations))
 			await assert.rejects(
 				revisionTask(() => run(own.id, ids.own)),
 				code('SOURCE_IN_DATABASE', 409),

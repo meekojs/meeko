@@ -114,6 +114,13 @@ Routes live in \`app/pages\`. \`app/layouts/default.meeko\` keeps the shared she
 `,
 }
 
+/**
+ * The `imports` of the starter's package.json: Node resolves `#shared/`, `#server/` and `#app/`
+ * from `node --test`, where Meeko's aliases do not exist. They name the same folders as the
+ * aliases, which is why Meeko keeps its own (see `buildProjectAliases`) without a warning.
+ */
+const subpathImports = { '#shared/*': './shared/*', '#server/*': './server/*', '#app/*': './app/*' }
+
 function record(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
@@ -147,6 +154,8 @@ export async function initFrameworkProject(directory: string): Promise<string> {
 		}
 	const manifest = {
 		...existing,
+		// An entry of the existing package.json wins: the aliases of Meeko then yield to it.
+		imports: { ...subpathImports, ...(record(existing.imports) ? existing.imports : {}) },
 		name: typeof existing.name === 'string' ? existing.name : name,
 		private: true,
 		type: 'module',

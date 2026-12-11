@@ -63,6 +63,12 @@ export function createModulePreload(client: ClientAssets): (record?: RouteRecord
 export const ROUTE_PRELOAD_SCRIPT = "{const d=document,s=d.currentScript,n=s.nonce;for(const h of JSON.parse(s.dataset.meekoPreload)){const l=d.createElement('link');l.rel='modulepreload';l.fetchPriority='low';if(n)l.nonce=n;l.href=h;d.head.append(l)}}"
 
 /**
+ * The `data-meeko-preload` value of each URL list. {@link createModulePreload} keeps one list per
+ * route, which no one changes, so each route serializes and escapes it once, not once per document.
+ */
+const preloadAttributes = new WeakMap<readonly string[], string>()
+
+/**
  * The script that announces `urls` with `modulepreload`, for the end of the `<body>`, after the
  * client entry; empty without URLs. The parser does not run an inline classic script while a
  * stylesheet of the document is still loading, so the requests start once the CSS has arrived,
@@ -71,5 +77,10 @@ export const ROUTE_PRELOAD_SCRIPT = "{const d=document,s=d.currentScript,n=s.non
  */
 export function routePreloadScript(urls: readonly string[], nonceAttribute: string): string {
 	if (!urls.length) return ''
-	return `<script${nonceAttribute} data-meeko-preload="${escapeHtml(serializeJson(urls))}">${ROUTE_PRELOAD_SCRIPT}</script>`
+	let attribute = preloadAttributes.get(urls)
+	if (attribute === undefined) {
+		attribute = escapeHtml(serializeJson(urls))
+		preloadAttributes.set(urls, attribute)
+	}
+	return `<script${nonceAttribute} data-meeko-preload="${attribute}">${ROUTE_PRELOAD_SCRIPT}</script>`
 }

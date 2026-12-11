@@ -68,6 +68,20 @@ test('UIProgress sends the other attributes to the track and merges class, ui.ba
 	assert.ok(bar.classes.includes('my-bar'))
 })
 
+test('UIProgress thresholds take the color of the highest `at` the value reaches, and `color` is the fallback', async (context) => {
+	const thresholds = "bind:thresholds=\"[{ at: 80, color: 'warning' }, { at: 100, color: 'danger' }, { at: 50, color: 'info' }]\""
+	const classesOf = async (attributes) => parts(await page(context, `<UIProgress aria-label="x" ${thresholds} color="success" ${attributes} />`)).track.classes
+	for (const [attributes, tone] of [
+		['bind:value="10"', 'tone-success'],
+		['bind:value="50"', 'tone-info'],
+		['bind:value="90"', 'tone-warning'],
+		['bind:value="100"', 'tone-danger'],
+		['', 'tone-success'],
+	]) {
+		assert.ok((await classesOf(attributes)).includes(tone), `${attributes}: ${tone}`)
+	}
+})
+
 test('the recipe has the slots base and indicator and the indeterminate variant is not a prop', () => {
 	const { base, indicator } = progressTheme({ indeterminate: true })
 	assert.ok(base().includes('overflow-hidden'))

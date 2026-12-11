@@ -62,5 +62,9 @@
 	"ariaLabel": {
 		"es": "Nombre accesible cuando el contenido visible no basta; equivale a `aria-label`.",
 		"en": "Accessible name when the visible content is not enough; the same as `aria-label`."
+	},
+	"prefetch": {
+		"es": "Precarga los datos de la ruta al pasar el puntero por el enlace (`data-meeko-prefetch=\"data\"`), para que el clic los use sin esperar. Sólo con `to`, o con un `href` que sea una ruta de la aplicación; sin él, el enlace precarga sólo el código de la ruta.",
+		"en": "Preloads the data of the route when the pointer passes over the link (`data-meeko-prefetch=\"data\"`), so the click uses them without waiting. Only with `to`, or with an `href` that is a route of the application; without it, the link preloads only the code of the route."
 	}
 }

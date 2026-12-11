@@ -23,6 +23,7 @@ import type { SourceOverlay } from '../sources/overlay'
 
 import { referenceHref } from '../content/api-groups'
 import { pageOfSource } from '../content/catalog'
+import { codeBlockProblems } from '../content/code-blocks'
 import { readCoreVersion, readDefinedDiagnosticCodes } from '../content/core-code'
 import { originalFile, readTranslation, translationsFolder } from '../content/i18n'
 import { rawHtmlChanges } from '../content/markdown'
@@ -363,6 +364,13 @@ function translationProblems(file: string, markdown: string, documents: SourceOv
 	return sourceHash === expected ? [] : [`The source-hash does not match the Spanish original ${original} that the database has now (${expected})`]
 }
 
+/** What a translation changes in the code blocks of the Spanish original that the database shows now. */
+function translationCodeProblems(file: string, markdown: string, documents: SourceOverlay): string[] {
+	const original = originalFile(file)
+	const text = original === null || !file.startsWith(`${translationsFolder}/`) ? undefined : documents.get(original)
+	return text === undefined ? [] : codeBlockProblems(text, markdown)
+}
+
 /** A proposal on its way through {@link checkProposals}. */
 interface Candidate {
 	readonly file: string
@@ -445,7 +453,7 @@ export async function checkProposals(db: Queryable, proposals: readonly Proposal
 		candidate.problems.push(...externalLinkProblems(candidate.markdown, present))
 		if (candidate.kind === 'skill') continue
 		const clean = !candidate.problems.length
-		candidate.problems.push(...translationProblems(candidate.file, candidate.markdown, documents), ...(await htmlProblems(candidate.markdown, present)))
+		candidate.problems.push(...translationProblems(candidate.file, candidate.markdown, documents), ...translationCodeProblems(candidate.file, candidate.markdown, documents), ...(await htmlProblems(candidate.markdown, present)))
 		// A render of a text that is already refused would only repeat the same reason.
 		if (clean && !candidate.problems.length) candidate.problems.push(...(await previewProblems({ file: candidate.file, kind: candidate.kind, markdown: candidate.markdown, current: candidate.current, documents })))
 	}

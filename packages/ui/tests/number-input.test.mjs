@@ -101,6 +101,28 @@ test('SSR: <UINumberInput> takes the field of useForm like <UIInput>', async (co
 	assert.equal(attribute(tags(html, /<button/)[0], 'aria-controls'), 'f-age')
 })
 
+test('SSR: modelAs="string" reads the model as text, and an empty text is an empty field', async (context) => {
+	const filled = await page(context, '<Component model="quantity" modelAs="string" bind:max="10" />', "const quantity = signal('5')")
+	const input = tags(filled, /<input/)[0]
+	assert.equal(attribute(input, 'value'), '5')
+	assert.equal(attribute(input, 'modelas'), undefined, 'modelAs is a prop, not an attribute')
+	const empty = await page(context, '<Component model="quantity" modelAs="string" bind:min="0" bind:max="5" />', "const quantity = signal('')")
+	assert.ok([undefined, ''].includes(attribute(tags(empty, /<input/)[0], 'value')), 'no text, no value')
+	assert.deepEqual(tags(empty, /<button/).map(disabled), [false, false], 'an empty text is at no limit')
+	const limit = await page(context, '<Component model="quantity" modelAs="string" bind:max="5" />', "const quantity = signal('5')")
+	assert.deepEqual(tags(limit, /<button/).map(disabled), [false, true])
+})
+
+test('SSR: modelAs="string" takes a useForm field whose value is text', async (context) => {
+	const html = await renderComponent(context, 'NumberInput', '<Component modelAs="string" bind:field="field" />', {
+		script: 'const field = { id: "f-age", name: "age", value: signal("42"), error: signal(undefined), invalid: signal(false), describedBy: signal(undefined) }',
+	})
+	const input = tags(html, /<input/)[0]
+	assert.equal(attribute(input, 'id'), 'f-age')
+	assert.equal(attribute(input, 'name'), 'age')
+	assert.equal(attribute(input, 'value'), '42')
+})
+
 test('SSR: class goes to the input and ui to the slots', async (context) => {
 	const html = await page(context, "<Component model=\"quantity\" class=\"mine\" bind:ui=\"{ base: 'my-base', input: 'my-input', stepper: 'my-stepper', button: 'my-button' }\" />")
 	assert.ok(classes(tags(html, /<input/)[0]).includes('mine'))

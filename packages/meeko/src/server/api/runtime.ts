@@ -1,13 +1,15 @@
+import type { AuthorizedSubject, AuthorizeResult } from '../contract-runtime'
 import type { ApiErrorIssue, ServerErrorObserver } from '../errors'
 import type { FormNode, ParsedForm } from '../forms/index'
 import type { RequestContext } from '../runtime/request-context'
 import type { OptionalOutput, Schema } from '../schema'
 
-import { serializeJson } from '../../core/server'
-import { defaultMaxBodyBytes, enforceRateLimit, errorResponse, finish, guard, readBounded, readJson, validate } from '../contract-runtime'
+import { jsonCopy, serializeJson } from '../../core/server'
+import { LocalReply } from '../../shared/clients'
+import { defaultMaxBodyBytes, enforceRouteRateLimit, errorResponse, finish, finishedJson, guard, readBounded, readJson, validate } from '../contract-runtime'
 import { ApiError, InvalidInputError, issuePath, maxPublicIssues, normalizeServerError, publicIssues, reportServerError, sentIssues } from '../errors'
 import { convertedPrefix, defaultMaxFormIndex, echoValues, formEncoding, formFlashCookie, formObject, formReturnPath, InvalidFormError, planFormConversion, sameOriginPath, seeOther } from '../forms/index'
-import { recordInvalidates } from '../invalidation'
+import { invalidationOf, recordInvalidates } from '../invalidation'
 import { sessionOf } from '../runtime/request-context'
 import { isSessionOriginAllowed, type SessionManager } from '../runtime/sessions'
 import { type ApiFormOptions, type ApiRouteDefinition, type ApiSuccessStatus, successStatuses } from './contracts'
@@ -126,15 +128,22 @@ function checkedStatus(definition: { readonly status?: unknown; readonly content
  * const response = await executeApiRoute(userRoute, context, sessions, { id: "123" });
  * ```
  */
-export async function executeApiRoute<P extends Schema | undefined, Q extends Schema | undefined, B extends Schema | undefined, R extends Schema | undefined, S, L = undefined, T extends ApiSuccessStatus = ApiSuccessStatus>(definition: ApiRouteDefinition<P, Q, B, R, S, L, T>, context: RequestContext<S>, sessions: SessionManager, rawParams: unknown = {}): Promise<Response> {
+export async function executeApiRoute<P extends Schema | undefined, Q extends Schema | undefined, B extends Schema | undefined, R extends Schema | undefined, S, L = undefined, T extends ApiSuccessStatus = ApiSuccessStatus, A extends AuthorizeResult = boolean>(definition: ApiRouteDefinition<P, Q, B, R, S, L, T, A>, context: RequestContext<S>, sessions: SessionManager, rawParams: unknown = {}): Promise<Response> {
+	const result = await runApiRoute(definition, context, sessions, rawParams)
+	if (result instanceof Response) return result
+	return new Response(serializeJson(result.output), { status: result.status, headers: { 'content-type': 'application/json; charset=utf-8' } })
+}
+
+/** {@link executeApiRoute} up to the validated output of a JSON route; any other answer is its `Response`. */
+async function runApiRoute<P extends Schema | undefined, Q extends Schema | undefined, B extends Schema | undefined, R extends Schema | undefined, S, L, T extends ApiSuccessStatus, A extends AuthorizeResult>(definition: ApiRouteDefinition<P, Q, B, R, S, L, T, A>, context: RequestContext<S>, sessions: SessionManager, rawParams: unknown): Promise<Response | { readonly status: ApiSuccessStatus; readonly output: unknown }> {
 	const status = checkedStatus(definition)
-	await guard(definition, context, sessions)
+	const authorized = await guard<S, AuthorizedSubject<A>>(definition, context, sessions)
 	const params = definition.params ? await validate(definition.params, rawParams, 'params') : undefined
 	const query = definition.query ? await validate(definition.query, queryObject(new URL(context.request.url)), 'query') : undefined
 	const body = definition.body ? await validate(definition.body, await readJson(context.request), 'body') : undefined
-	const locals = definition.locals ? await definition.locals(context) : undefined
+	const locals = definition.locals ? await definition.locals(authorized) : undefined
 	recordInvalidates(definition, context, 'defineApiRoute')
-	const result: unknown = await definition.handler({ params: params as OptionalOutput<P>, query: query as OptionalOutput<Q>, body: body as OptionalOutput<B>, context, locals: locals as L })
+	const result: unknown = await definition.handler({ params: params as OptionalOutput<P>, query: query as OptionalOutput<Q>, body: body as OptionalOutput<B>, context: authorized, locals: locals as L })
 	if (definition.contentType === 'response') {
 		if (!(result instanceof Response)) throw new ApiError('INVALID_RESPONSE', 500)
 		return result
@@ -144,8 +153,7 @@ export async function executeApiRoute<P extends Schema | undefined, Q extends Sc
 		return new Response(null, { status: 204 })
 	}
 	if (!definition.response) throw new ApiError('MISSING_RESPONSE_SCHEMA', 500)
-	const output = await validate(definition.response, result, 'response')
-	return new Response(serializeJson(output), { status, headers: { 'content-type': 'application/json; charset=utf-8' } })
+	return { status, output: await validate(definition.response, result, 'response') }
 }
 
 /**
@@ -169,13 +177,31 @@ export async function executeApiRoute<P extends Schema | undefined, Q extends Sc
  * const response = await dispatchApiRoute(userRoute, context, sessions, { id: "123" }, (error, id) => console.error(id, error));
  * ```
  */
-export async function dispatchApiRoute<P extends Schema | undefined, Q extends Schema | undefined, B extends Schema | undefined, R extends Schema | undefined, S, L = undefined, T extends ApiSuccessStatus = ApiSuccessStatus>(definition: ApiRouteDefinition<P, Q, B, R, S, L, T>, context: RequestContext<S>, sessions: SessionManager, params: unknown = {}, onError?: ServerErrorObserver): Promise<Response> {
+export async function dispatchApiRoute<P extends Schema | undefined, Q extends Schema | undefined, B extends Schema | undefined, R extends Schema | undefined, S, L = undefined, T extends ApiSuccessStatus = ApiSuccessStatus, A extends AuthorizeResult = boolean>(definition: ApiRouteDefinition<P, Q, B, R, S, L, T, A>, context: RequestContext<S>, sessions: SessionManager, params: unknown = {}, onError?: ServerErrorObserver): Promise<Response> {
 	const encoding = definition.form ? formEncoding(context.request) : undefined
 	if (encoding) return dispatchApiForm(definition, encoding, context, sessions, params, onError)
 	try {
-		return finish(await executeApiRoute(definition, context, sessions, params), context)
+		const result = await runApiRoute(definition, context, sessions, params)
+		return result instanceof Response ? finish(result, context) : finishedJson(serializeJson(result.output), result.status, context)
 	} catch (error) {
-		reportServerError(error, context.requestId, onError)
+		reportServerError(error, context.requestId, onError, context.request.signal)
+		return finish(errorResponse(error, context.requestId), context)
+	}
+}
+
+/**
+ * {@link dispatchApiRoute} for a call from the same process: the successful answer of a JSON route
+ * is a {@link LocalReply} with the value its client would read, without a `Response` or JSON text.
+ * Errors, `204`, native forms and routes that answer their own `Response` answer as over HTTP.
+ */
+export async function dispatchApiRouteLocally<S>(definition: ApiRouteDefinition<Schema | undefined, Schema | undefined, Schema | undefined, Schema | undefined, S>, context: RequestContext<S>, sessions: SessionManager, params: unknown, onError?: ServerErrorObserver): Promise<Response | LocalReply> {
+	if (definition.form && formEncoding(context.request)) return dispatchApiRoute(definition, context, sessions, params, onError)
+	try {
+		const result = await runApiRoute(definition, context, sessions, params)
+		if (result instanceof Response) return finish(result, context)
+		return new LocalReply(jsonCopy(result.output), invalidationOf(context))
+	} catch (error) {
+		reportServerError(error, context.requestId, onError, context.request.signal)
 		return finish(errorResponse(error, context.requestId), context)
 	}
 }
@@ -185,7 +211,7 @@ export async function dispatchApiRoute<P extends Schema | undefined, Q extends S
  * but the answer is a `303 See Other` with a single-use cookie for the page it returns to. Only a
  * foreign Origin or a failed CSRF check answers `403` directly: that request is not this site's.
  */
-async function dispatchApiForm<P extends Schema | undefined, Q extends Schema | undefined, B extends Schema | undefined, R extends Schema | undefined, S, L, T extends ApiSuccessStatus>(definition: ApiRouteDefinition<P, Q, B, R, S, L, T>, encoding: 'urlencoded' | 'multipart', context: RequestContext<S>, sessions: SessionManager, rawParams: unknown, onError?: ServerErrorObserver): Promise<Response> {
+async function dispatchApiForm<P extends Schema | undefined, Q extends Schema | undefined, B extends Schema | undefined, R extends Schema | undefined, S, L, T extends ApiSuccessStatus, A extends AuthorizeResult>(definition: ApiRouteDefinition<P, Q, B, R, S, L, T, A>, encoding: 'urlencoded' | 'multipart', context: RequestContext<S>, sessions: SessionManager, rawParams: unknown, onError?: ServerErrorObserver): Promise<Response> {
 	const request = context.request
 	const url = new URL(request.url)
 	const options: ApiFormOptions<unknown, S> = definition.form === true || !definition.form ? {} : (definition.form as ApiFormOptions<unknown, S>)
@@ -206,12 +232,12 @@ async function dispatchApiForm<P extends Schema | undefined, Q extends Schema | 
 		if (!Number.isSafeInteger(maxIndex) || maxIndex <= 0) throw new ApiError('INVALID_FORM_OPTIONS', 500)
 		if (options.echo !== undefined && !(Array.isArray(options.echo) && options.echo.every((name) => typeof name === 'string'))) throw new ApiError('INVALID_FORM_OPTIONS', 500)
 		// A flood of submissions is limited before any body is read; the CSRF token is in the body.
-		if (definition.rateLimit) await enforceRateLimit(definition.rateLimit, context, sessions)
+		if (definition.rateLimit) await enforceRouteRateLimit(definition.rateLimit, context, sessions)
 		parsed = await readForm(request, encoding, maxBytes, options.files === true, maxIndex)
 		echo = parsed.fields
 		// Read after `return`, so the error goes back to the page of the form.
 		if (parsed.rejectedFile) throw new ApiError('FILES_NOT_ALLOWED', 400)
-		await guard(definition, context, sessions, undefined, parsed.csrf, true)
+		const authorized = await guard<S, AuthorizedSubject<A>>(definition, context, sessions, undefined, parsed.csrf, true)
 		const params = definition.params ? await validate(definition.params, rawParams, 'params') : undefined
 		const query = definition.query ? await validate(definition.query, queryObject(url), 'query') : undefined
 		let body: unknown
@@ -223,9 +249,9 @@ async function dispatchApiForm<P extends Schema | undefined, Q extends Schema | 
 			}
 			body = checked.value
 		}
-		const locals = definition.locals ? await definition.locals(context) : undefined
+		const locals = definition.locals ? await definition.locals(authorized) : undefined
 		recordInvalidates(definition, context, 'defineApiRoute')
-		const result: unknown = await definition.handler({ params: params as OptionalOutput<P>, query: query as OptionalOutput<Q>, body: body as OptionalOutput<B>, context, locals: locals as L })
+		const result: unknown = await definition.handler({ params: params as OptionalOutput<P>, query: query as OptionalOutput<Q>, body: body as OptionalOutput<B>, context: authorized, locals: locals as L })
 		let output: unknown
 		if (definition.contentType === 'response') {
 			if (!(result instanceof Response)) throw new ApiError('INVALID_RESPONSE', 500)
@@ -241,7 +267,7 @@ async function dispatchApiForm<P extends Schema | undefined, Q extends Schema | 
 		const location = options.redirect ? sameOriginPath(await options.redirect(output, context), url.origin) : formReturnPath(parsed.returnTo, request)
 		return finish(seeOther(location, formFlashCookie(request, { action: url.pathname, ok: true }, location)), context)
 	} catch (error) {
-		reportServerError(error, context.requestId, onError)
+		reportServerError(error, context.requestId, onError, context.request.signal)
 		const known = normalizeServerError(error)
 		if (known.code === 'INVALID_ORIGIN' || known.code === 'INVALID_CSRF') return finish(errorResponse(error, context.requestId), context)
 		const location = formReturnPath(parsed?.returnTo ?? (error instanceof InvalidFormError ? error.returnTo : undefined), request)

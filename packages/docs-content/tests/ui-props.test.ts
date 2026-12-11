@@ -10,7 +10,7 @@ import { contentHash, createOverlay } from '../src/sources/overlay'
 
 const components = documentedComponents()
 const translations = readUIPropTranslations()
-const { tables, missing, outdated, undeclared, members } = uiPropTables(components, translations)
+const { tables, missing, outdated, undeclared, members, shapes } = uiPropTables(components, translations)
 
 test('a source of UI is recognized with the separators of Windows too', () => {
 	// TypeScript names its files with `/` on every system; the root of the repository comes with `\\` on Windows.
@@ -109,6 +109,14 @@ for (const [locale, heading] of [
 	})
 }
 
+test('the props that are arrays of objects have their shape, and no other prop does', () => {
+	assert.equal(shapes.UISteps!.items, '{title, description?, date?, icon?, status?}[]')
+	assert.equal(shapes.UITabs!.items, '{value, label, disabled?}[]')
+	assert.equal(shapes.UIResizable!.panels, '{id, defaultSize, minSize?, maxSize?, collapsible?, label?}[]')
+	assert.equal(shapes.UICarousel?.items, undefined, 'a generic element has no known keys')
+	assert.equal(shapes.UIButton?.size, undefined)
+})
+
 test('the reference lists the snippets and events of each component, also those a named type declares', () => {
 	const names = (component: string, kind: 'events' | 'snippets') => members[component]![kind].map((entry) => (entry.params.length ? `${entry.name}(${entry.params.join(', ')})` : entry.name))
 	assert.deepEqual(names('UIDrawer', 'snippets'), ['default', 'footer', 'trigger(id)'], 'written inline')
@@ -116,6 +124,8 @@ test('the reference lists the snippets and events of each component, also those 
 	assert.ok(names('UITooltip', 'snippets').includes('anchor(trigger)'), 'TooltipSnippets, a type of its types.ts')
 	assert.ok(names('UITable', 'snippets').includes('cell-<key>(row, value)'), 'one per key of the row, from a mapped type')
 	assert.deepEqual(names('UIThemeToggle', 'snippets'), ['<key>'], 'one per theme, from a type of the core')
+	assert.ok(names('UITabs', 'snippets').includes('panel-<value>'), 'one per tab, named after the key of its index')
+	assert.ok(names('UIResizable', 'snippets').includes('panel-<id>(panel, size)'), 'one per panel, named after the key of its index')
 	const reference = uiApiReference(tables, members, 'es')
 	assert.match(reference, /### Props de UIPage\n\n\| Prop \| Tipo \| Por defecto \| Descripción \|/)
 	assert.match(reference, /\| `layout` \| `docs \\\| dashboard \\\| landing` \| `docs` \|/, 'a pipe of a type is escaped in the table')

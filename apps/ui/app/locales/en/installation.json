@@ -17,7 +17,7 @@
 		"styles": {
 			"title": "Import the styles",
 			"intro": "Start <code>app/styles/main.css</code>, the global stylesheet that Meeko loads by itself, with Tailwind and the CSS entry of UI. They compile in one pass together with your classes: the theme of UI adds to Tailwind's, so you keep <code>bg-red-500</code> or <code>md:</code> and gain <code>bg-primary-9</code>, <code>text-danger-11</code> and the other steps of the semantic colors.",
-			"module": "The module registers <code>@tailwindcss/vite</code>, unless your application already registers it, and serves the Inter font: you do not need another processor or to copy the font. Without these imports the components have no styles, and <code>meeko dev</code> warns you.",
+			"module": "The module registers <code>@tailwindcss/vite</code>, unless your application already registers it, and serves the Geist and Geist Mono fonts: you do not need another processor or to copy the fonts. Without these imports the components have no styles, and <code>meeko dev</code> warns you.",
 			"hues": "For the 31 scales of Radix Colors (<code>bg-crimson-9</code>…) and the combinations of raw hues, add the optional entry <code>@meekojs/ui/hues</code> after them."
 		},
 		"preflight": {

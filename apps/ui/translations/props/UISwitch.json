@@ -32,7 +32,11 @@
 		"en": "The other attributes, such as `lang` or `dir`, reach the root."
 	},
 	"hideLabel": {
-		"es": "Oculta el texto de `label` sin quitarlo: sigue siendo el nombre accesible del control (con el patrón `sr-only`), como en una casilla de una fila de tabla. La `description`, si hay, se sigue viendo.",
-		"en": "Hides the text of `label` without removing it: it is still the accessible name of the control (with the `sr-only` pattern), as in a checkbox in a table row. The `description`, if any, is still visible."
+		"es": "Oculta el texto de `label`: no se escribe en el DOM y pasa a ser el `aria-label` del control, que sigue teniendo nombre accesible, como en una casilla de una fila de tabla (así `textContent` y Ctrl+F de la tabla no lo recogen). La `description`, si hay, se sigue viendo.",
+		"en": "Hides the text of `label`: it is not written to the DOM and becomes the `aria-label` of the control, which still has an accessible name, as in a checkbox in a table row (so the `textContent` and Ctrl+F of the table do not pick it up). The `description`, if any, is still visible."
+	},
+	"size": {
+		"es": "Tamaño de la fila, la casilla o la pista, de `xs` a `xl`, sobre los tokens `--ui-control-*`; `\"md\"` por defecto.",
+		"en": "Size of the row, the box or the track, from `xs` to `xl`, on the `--ui-control-*` tokens; `\"md\"` by default."
 	}
 }

@@ -1,4 +1,8 @@
 {
+	"autoGrow": {
+		"es": "Hace que el área crezca con su texto, sin barra de desplazamiento, y que no pueda alargarse a mano. Usa `field-sizing: content` donde el navegador lo conoce y, donde no, mide el texto con script; `rows` y `min-h-*` siguen dando el alto mínimo y `max-h-*` el máximo, a partir del cual se desplaza; `false` por defecto.",
+		"en": "Makes the area grow with its text, without a scrollbar, and keeps it from being resized by hand. It uses `field-sizing: content` where the browser supports it and, where it does not, measures the text with a script; `rows` and `min-h-*` still set the minimum height and `max-h-*` the maximum, past which it scrolls; `false` by default."
+	},
 	"invalid": {
 		"es": "Estado de validación.",
 		"en": "Validation state."

@@ -10,7 +10,7 @@
 	import { useFormControl } from '../../utils/form-control'
 	import { segmentedControlTheme } from './theme'
 
-	const { legend, hideLegend, ariaLabel, options, name, required, invalid, describedBy, field, size, class: ownClass, ui: ownUi, ...rest } = defineProps<UISegmentedControlProps>()
+	const { legend, hideLegend, ariaLabel, options, name, required, invalid, describedBy, field, size, radius, class: ownClass, ui: ownUi, ...rest } = defineProps<UISegmentedControlProps>()
 
 	const theme = uiTheme('segmentedControl', () => ({ class: ownClass, ui: ownUi }))
 
@@ -23,7 +23,7 @@
 
 	const id = useId()
 
-	const classes = segmentedControlTheme({ size: size ?? theme.defaults?.size, hideLegend: Boolean(hideLegend) })
+	const classes = segmentedControlTheme({ size: size ?? theme.defaults?.size, radius: radius ?? theme.defaults?.radius, hideLegend: Boolean(hideLegend) })
 </script>
 
 <template>

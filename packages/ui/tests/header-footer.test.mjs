@@ -3,6 +3,7 @@ import test from 'node:test'
 
 import { footerStrongLink, footerTheme } from '../dist/app/components/Footer/theme.js'
 import { headerTheme } from '../dist/app/components/Header/theme.js'
+import { resolveUIMessages } from '../dist/app/utils/messages.js'
 import { validateDefaults } from '../dist/defaults.js'
 import { attribute, classes, renderGroup, tag, tags } from './helpers/group-render.mjs'
 
@@ -19,7 +20,7 @@ const groups = [
 ]
 `
 
-const render = (context, template) => renderGroup(context, components, template, { script })
+const render = (context, template, defaults) => renderGroup(context, components, template, { script, defaults })
 
 test('the link of UIHeader leaves a gap for its icon, and UIFooter has the slots of the text of a column, the icon and the legal text', () => {
 	assert.ok(headerTheme().link().split(' ').includes('gap-2'))
@@ -63,28 +64,6 @@ test('UIHeader draws the icon of a link before its text, in the bar and in the m
 		[...withSnippet.matchAll(/<i data-menu="(true|false)">M2 2h4<\/i>/g)].map((match) => match[1]),
 		['false', 'true'],
 	)
-})
-
-test('UIHeader keeps the popover menu by default and with menuMode="drawer" paints it as a titled modal panel with a close button', { timeout: 30_000 }, async (context) => {
-	const popover = await render(context, '<UIHeader bind:items="items" />')
-	assert.doesNotMatch(popover, /<dialog/)
-	assert.equal(attribute(tag(popover, /popover="auto"/), 'popover'), 'auto')
-	assert.equal(attribute(tag(popover, /popovertarget=/), 'popovertarget'), attribute(tag(popover, /popover="auto"/), 'id'))
-
-	const html = await render(context, '<UIHeader menuMode="drawer" menuSide="end" menuLabel="Secciones" bind:items="items" />')
-	assert.doesNotMatch(html, /popover=|popovertarget=/, 'no popover left')
-	const dialog = tag(html, /^<dialog\b/)
-	const toggle = tag(html, /command="show-modal"/)
-	assert.equal(attribute(toggle, 'commandfor'), attribute(dialog, 'id'), 'the menu button opens the panel')
-	assert.equal(attribute(toggle, 'aria-haspopup'), 'dialog')
-	assert.equal(attribute(toggle, 'aria-label'), 'Secciones')
-	// The panel is named by its visible title, which is the label of the menu, and it has a close button.
-	assert.match(html, new RegExp(`<h2[^>]* id="${attribute(dialog, 'aria-labelledby')}"[^>]*>\\s*Secciones\\s*</h2>`))
-	assert.equal(attribute(tag(html, /command="close"/), 'aria-label'), 'Cerrar panel')
-	// Its links are in the panel as well as in the bar.
-	assert.match(html.slice(html.indexOf('<dialog')), /<a href="\/blog"[^>]*>Blog<\/a>/)
-	const panel = await render(context, '<UIHeader menuMode="drawer" bind:items="items"><snippet name="menu"><button>Entrar</button></snippet></UIHeader>')
-	assert.match(panel.slice(panel.indexOf('<dialog')), /<button>Entrar<\/button>/, 'the menu snippet goes inside the panel')
 })
 
 test('UIFooter: the text of a column, a strong link and an icon glued to its text', { timeout: 30_000 }, async (context) => {
@@ -132,4 +111,60 @@ test('the links of UIHeader and UIFooter that open a new tab carry a notice for 
 		assert.equal(notices.length, template.includes('Header') ? 2 : 1, template)
 		assert.match(html, /<a href="\/blog"[^>]*>Blog<\/a>/)
 	}
+})
+
+/** The markup of the small-screen menu of a header, by mode: [template, defaults, mode that results]. */
+const menuModes = [
+	['<UIHeader bind:items="items" />', undefined, 'dropdown'],
+	['<UIHeader menuMode="dropdown" bind:items="items" />', undefined, 'dropdown'],
+	['<UIHeader menuMode="drawer" bind:items="items" />', undefined, 'drawer'],
+	['<UIHeader bind:items="items" />', { header: { menuMode: 'drawer' } }, 'drawer'],
+	['<UIHeader menuMode="dropdown" bind:items="items" />', { header: { menuMode: 'drawer' } }, 'dropdown'],
+]
+
+test('UIHeader menuMode: the menu is a popover under the bar or a drawer, the instance wins over ui.defaults', { timeout: 30_000 }, async (context) => {
+	for (const [template, defaults, mode] of menuModes) {
+		const html = await render(context, template, defaults)
+		const label = `${template} ${JSON.stringify(defaults)}`
+		assert.equal(tags(html, /^<div[^>]* popover/).length, mode === 'dropdown' ? 1 : 0, label)
+		assert.equal(tags(html, /^<dialog/).length, mode === 'drawer' ? 1 : 0, label)
+		const toggle = tag(html, /^<button[^>]*menu/)
+		assert.equal(attribute(toggle, 'popovertarget') !== undefined, mode === 'dropdown', label)
+		assert.equal(attribute(toggle, 'command'), mode === 'drawer' ? 'show-modal' : undefined, label)
+	}
+})
+
+test('UIHeader menuMode="drawer" opens a modal dialog with a title, a close button and the links, and the toggle points to it', { timeout: 30_000 }, async (context) => {
+	const html = await render(context, '<UIHeader menuMode="drawer" bind:items="items"><snippet name="menu"><button>Entrar</button></snippet></UIHeader>')
+	const dialog = tag(html, /^<dialog/)
+	const toggle = tag(html, /^<button[^>]*command=/)
+	// The toggle opens the dialog by `command`, so it works before hydration, and says so to a screen reader.
+	assert.equal(attribute(toggle, 'commandfor'), attribute(dialog, 'id'))
+	assert.equal(attribute(toggle, 'aria-haspopup'), 'dialog')
+	assert.equal(attribute(toggle, 'aria-label'), 'Menú')
+	// The dialog is named by its visible title, and its close button has its own text.
+	assert.match(html, new RegExp(`<h2 id="${attribute(dialog, 'aria-labelledby')}"[^>]*>Menú</h2>`))
+	const close = tag(html, /^<button[^>]*command="close"/)
+	assert.equal(attribute(close, 'aria-label'), 'Cerrar menú')
+	assert.equal(attribute(close, 'commandfor'), attribute(dialog, 'id'))
+	const inside = html.slice(html.indexOf('<dialog'), html.indexOf('</dialog>'))
+	assert.match(inside, /<nav aria-label="Menú"[^>]*><a href="\/"[^>]*>.*Inicio<\/a><a href="\/blog"[^>]*>Blog<\/a><\/nav>/)
+	assert.match(inside, /<button>Entrar<\/button>/, 'the menu snippet is inside the dialog')
+	// A custom menuLabel names the toggle, the title and the navigation.
+	assert.match(await render(context, '<UIHeader menuMode="drawer" menuLabel="Secciones" bind:items="items" />'), /<h2 [^>]*>Secciones<\/h2>/)
+	// The panel enters by the side of the menu button unless menuSide says otherwise, and ui.menu goes to the dialog.
+	assert.ok(classes(dialog).includes('end-0'), 'menuSide="end" by default')
+	const start = tag(await render(context, '<UIHeader menuMode="drawer" menuSide="start" bind:ui="{ menu: \'max-w-xs\' }" bind:items="items" />'), /^<dialog/)
+	assert.ok(classes(start).includes('start-0'))
+	assert.ok(classes(start).includes('max-w-xs'))
+})
+
+test('the texts of the menu of a header are in ui.messages, in both languages', () => {
+	assert.equal(resolveUIMessages('es').header.close, 'Cerrar menú')
+	assert.equal(resolveUIMessages('en').header.close, 'Close menu')
+})
+
+test('ui.defaults.header.menuMode accepts the two modes and rejects another', () => {
+	for (const menuMode of ['dropdown', 'drawer']) assert.doesNotThrow(() => validateDefaults({ header: { menuMode } }))
+	assert.throws(() => validateDefaults({ header: { menuMode: 'sheet' } }), /invalid defaults\.header\.menuMode/)
 })

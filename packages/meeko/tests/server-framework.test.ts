@@ -127,6 +127,42 @@ test('API preserves an immutable redirect response and adds request metadata', a
 	assert.equal(response.headers.get('x-meeko-csrf-token'), record.csrfToken)
 })
 
+test('the JSON answer of an API route and an RPC carries the request metadata, its writes and its status', async (t) => {
+	const write = async ({ context }: { context: ReturnType<typeof createRequestContext> }) => {
+		context.cookies.set('theme', 'dark')
+		context.responseHeaders.set('x-trace', 'abc')
+		context.invalidate('users')
+		await context.session.create({ userId: 'u1' })
+		return 'saved'
+	}
+	const cases = [
+		{ name: 'API', status: 201, dispatch: (context: ReturnType<typeof createRequestContext>, sessions: SessionManager) => dispatchApiRoute(defineApiRoute({ status: 201, response: stringSchema, origin: 'none', handler: write }), context, sessions) },
+		{ name: 'RPC', status: 200, dispatch: (context: ReturnType<typeof createRequestContext>, sessions: SessionManager) => dispatchRpc(defineRpc({ output: stringSchema, origin: 'none', handler: write }), context, sessions) },
+	]
+	for (const { name, status, dispatch } of cases) {
+		await t.test(name, async () => {
+			const sessions = new SessionManager({ store: new MemorySessionStore(), secure: false })
+			const request = new Request('http://localhost/api/save', { method: 'POST', headers: { origin: 'http://localhost' } })
+			const session = await sessions.load(request)
+			const context = createRequestContext(request, {}, session)
+
+			const response = await dispatch(context, sessions)
+
+			assert.equal(response.status, status)
+			assert.equal(await response.json(), 'saved')
+			assert.equal(response.headers.get('content-type'), 'application/json; charset=utf-8')
+			assert.equal(response.headers.get('x-request-id'), context.requestId)
+			assert.equal(response.headers.get('x-trace'), 'abc')
+			assert.equal(response.headers.get('x-meeko-invalidate'), 'users')
+			assert.equal(response.headers.get('x-meeko-csrf-token'), session.current?.csrfToken)
+			const cookies = response.headers.getSetCookie()
+			assert.equal(cookies.length, 2)
+			assert.match(cookies[0]!, /^theme=dark;/)
+			assert.match(cookies[1]!, new RegExp(`^meeko\\.sid=${session.current?.id};`))
+		})
+	}
+})
+
 test('a rejected API error observer does not escape after a sanitized response', async () => {
 	const sessions = new SessionManager({ store: new MemorySessionStore(), secure: false })
 	const request = new Request('http://localhost/api/failure')

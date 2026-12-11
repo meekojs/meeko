@@ -54,6 +54,18 @@ function browserTest(name: string, timeout: number, run: (browser: BrowserSessio
 	)
 }
 
+/**
+ * Closes the HTTP server of a test. `close()` only resolves once every connection ends, and the pages of the test are
+ * still open (their contexts close after it): a socket one of them keeps, such as a request in flight when an assertion
+ * fails, held the test until its timeout, with a message that says nothing about what failed.
+ */
+async function closeServer(server: Server | undefined): Promise<void> {
+	if (!server) return
+	const closed = new Promise<void>((done, fail) => server.close((error) => (error ? fail(error) : done())))
+	server.closeAllConnections()
+	await closed
+}
+
 async function assertBrowserBehavior(browser: BrowserSession, url: string, development: boolean): Promise<void> {
 	const page = await browser.newPage()
 	const errors: string[] = []
@@ -176,7 +188,7 @@ browserTest('la página SSR hidrata y vuelve a crear estado al navegar', 120_000
 		assert.match(await page.locator('#app button').innerText(), /^2 · doble: 4$/)
 		assert.deepEqual(errors, [])
 	} finally {
-		await new Promise<void>((resolveDone, reject) => server.close((error) => (error ? reject(error) : resolveDone())))
+		await closeServer(server)
 	}
 })
 
@@ -237,7 +249,7 @@ browserTest('una página render: stream es interactiva antes del diferido y resp
 		assert.deepEqual(await page.evaluate(() => (window as unknown as { __cspViolations: string[] }).__cspViolations), [])
 		assert.deepEqual(errors, [])
 	} finally {
-		await new Promise<void>((resolveDone, reject) => server.close((error) => (error ? reject(error) : resolveDone())))
+		await closeServer(server)
 		await app.close()
 		await built.stop()
 	}
@@ -302,7 +314,7 @@ browserTest('Chrome real envía las excepciones y los rechazos globales a onErro
 		])
 		assert.equal((await reports()).length, 2)
 	} finally {
-		await new Promise<void>((resolveDone, reject) => server.close((error) => (error ? reject(error) : resolveDone())))
+		await closeServer(server)
 	}
 })
 
@@ -375,7 +387,7 @@ browserTest('el 404.html del adaptador static hidrata en cualquier URL y navega 
 		assert.deepEqual(await page.evaluate(() => (window as unknown as { __cspViolations: string[] }).__cspViolations), [])
 		assert.deepEqual(errors, [])
 	} finally {
-		if (server) await new Promise<void>((done) => server!.close(() => done()))
+		await closeServer(server)
 		await project.remove()
 	}
 })
@@ -550,7 +562,7 @@ browserTest('el tema llega en el primer byte con la cookie y sin parpadeo en mod
 		console.log(`[theme e2e] hints of the documents in system mode: ${JSON.stringify(documents.map((entry) => entry.hint))}`)
 		await system.context.close()
 	} finally {
-		if (server) await new Promise<void>((done) => server!.close(() => done()))
+		await closeServer(server)
 		await app?.close()
 		await project.remove()
 	}
@@ -611,7 +623,7 @@ browserTest('una página estática aplica el tema guardado antes del primer pint
 			await context.close()
 		}
 	} finally {
-		if (server) await new Promise<void>((done) => server!.close(() => done()))
+		await closeServer(server)
 		await project.remove()
 	}
 })
@@ -772,7 +784,7 @@ browserTest('<MeekoThemeToggle> shows the right icon in the first frame, cycles 
 		)
 		await plain.close()
 	} finally {
-		if (server) await new Promise<void>((done) => server!.close(() => done()))
+		await closeServer(server)
 		await app?.close()
 		await project.remove()
 	}
@@ -955,7 +967,7 @@ browserTest('useForm en Chrome real: revalida la confirmación, lleva el 409 con
 		await page.locator('#created', { hasText: 'grace@example.com' }).waitFor()
 		assert.deepEqual(errors, [])
 	} finally {
-		if (server) await new Promise<void>((done) => server!.close(() => done()))
+		await closeServer(server)
 		await app?.close()
 		await project.remove()
 	}
@@ -1022,7 +1034,7 @@ async function withFormApp(name: string, files: Record<string, string>, run: (or
 		await new Promise<void>((ready) => server!.listen(0, '127.0.0.1', ready))
 		await run(`http://127.0.0.1:${(server.address() as AddressInfo).port}`)
 	} finally {
-		if (server) await new Promise<void>((done) => server!.close(() => done()))
+		await closeServer(server)
 		await app?.close()
 		await project.remove()
 	}
@@ -1610,7 +1622,7 @@ export const route = definePage({ layout: "auth" });
 		assert.equal(await page.locator('#title').innerText(), 'Informe')
 		assert.deepEqual(errors, [])
 	} finally {
-		if (server) await new Promise<void>((done) => server!.close(() => done()))
+		await closeServer(server)
 		await app?.close()
 		await project.remove()
 	}
@@ -1837,7 +1849,7 @@ export default defineApiRoute({
 		await context.close()
 	} finally {
 		items.release.resolve()
-		if (server) await new Promise<void>((done) => server!.close(() => done()))
+		await closeServer(server)
 		await app?.close()
 		await project.remove()
 	}
@@ -1945,7 +1957,7 @@ function open(): void {
 		assert.deepEqual(link, { focused: true, href: '/docs', type: false, text: 'Abrir', input: 'hola', buttons: 0 })
 		assert.deepEqual(errors, [])
 	} finally {
-		if (server) await new Promise<void>((done) => server!.close(() => done()))
+		await closeServer(server)
 		await app?.close()
 		await project.remove()
 	}
@@ -2023,7 +2035,7 @@ const clicks = signal(0);
 		assert.equal(await page.evaluate(() => (window as unknown as { kept?: number }).kept), 1, 'the route branch navigated in the client')
 		assert.deepEqual(errors, [])
 	} finally {
-		if (server) await new Promise<void>((done) => server!.close(() => done()))
+		await closeServer(server)
 		await app?.close()
 		await project.remove()
 	}
@@ -2060,14 +2072,7 @@ async function withServedApp(name: string, files: Record<string, string>, run: (
 		await new Promise<void>((ready) => server!.listen(0, '127.0.0.1', ready))
 		await run(`http://127.0.0.1:${(server.address() as AddressInfo).port}`)
 	} finally {
-		if (server) {
-			// `close()` only resolves once every connection ends, and the pages of a test that fails are still open: a socket
-			// one of them keeps would hold the real error back until the whole test times out, with a message that says
-			// nothing about what failed.
-			const closed = new Promise<void>((done) => server!.close(() => done()))
-			server.closeAllConnections()
-			await closed
-		}
+		await closeServer(server)
 		await app?.close()
 		await project.remove()
 	}

@@ -78,5 +78,9 @@
 	"class": {
 		"es": "Clases adicionales de la fila; equivale a `ui.base`.",
 		"en": "Additional classes of the row; the same as `ui.base`."
+	},
+	"prefetch": {
+		"es": "Con `href` o `to`, precarga los datos de la ruta al pasar el puntero (`data-meeko-prefetch=\"data\"`), como `prefetch` de `<UILink>`.",
+		"en": "With `href` or `to`, preloads the data of the route when the pointer passes over it (`data-meeko-prefetch=\"data\"`), as the `prefetch` of `<UILink>` does."
 	}
 }

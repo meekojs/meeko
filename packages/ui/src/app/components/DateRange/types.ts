@@ -1,4 +1,5 @@
 import type { UIThemeProps } from '../../types/theme'
+import type { UIInputSize } from '../Input/theme'
 import type { dateRangeTheme } from './theme'
 
 /**
@@ -107,6 +108,13 @@ export type UIDateRangeProps = UIThemeProps<
 		 * coincide con el rango lleva `aria-pressed="true"`.
 		 */
 		presets?: readonly UIDateRangePreset[]
+		/**
+		 * Tamaño de las fechas (alto y texto de `UIInput`), de `xs` a `xl`; los atajos son un paso menor (`xs` como
+		 * mínimo) y la leyenda y las etiquetas escalan con él; `"md"` por defecto.
+		 *
+		 * @since 1.18.0
+		 */
+		size?: UIInputSize
 		/** Marca las dos fechas como inválidas, por una validación propia (por ejemplo, el `error` de `UIField`). */
 		invalid?: boolean
 		/** Identificadores de ayuda de las dos fechas, como el `describedBy` de `UIField`. */

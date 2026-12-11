@@ -176,7 +176,6 @@ test('no native control links its value by hand: model is what takes what was ed
 	}
 	// The search of UICombobox is no model: its text is a query, and its mount adopts what was typed early. UIInputOTP
 	// cleans each key before the model takes it, and its mount adopts what was typed early too. UINumberInput holds a
-	// number or `null`, not the text of its field, and its mount adopts the number that was typed early. The checkbox of each
-	// row of UIDataTable shows a set of the table that no single control owns, and has no text for a <UICheckbox> to label it with.
-	assert.deepEqual(handmade.sort(), ['Combobox/Index.meeko', 'DataTable/Index.meeko', 'InputOTP/Index.meeko', 'NumberInput/Index.meeko'])
+	// number or `null`, not the text of its field, and its mount adopts the number that was typed early.
+	assert.deepEqual(handmade.sort(), ['Combobox/Index.meeko', 'InputOTP/Index.meeko', 'NumberInput/Index.meeko'])
 })

@@ -859,3 +859,28 @@ test('prerendered HTML with non-ASCII head content receives the CSRF meta tag be
 		await rm(root, { recursive: true, force: true })
 	}
 })
+
+test('an API request that fails before its context answers with the ID its observer receives', async () => {
+	const observed: string[] = []
+	const app = await createServerApp({
+		manifest: { ...manifest, serverMiddleware: [], server: { ...manifest.server, socket: [] } },
+		production: false,
+		runtime: defineServerRuntime(() => ({
+			sessions: new SessionManager({ store: new MemorySessionStore(), secure: false }),
+			services: (): object => {
+				throw new Error('database down')
+			},
+			onError: (_error, requestId) => {
+				observed.push(requestId)
+			},
+		})),
+		load: async () => ({}),
+	})
+
+	const response = await app.fetch(new Request('http://local.test/api/me', { method: 'POST' }))
+
+	assert.equal(response.status, 500)
+	assert.deepEqual(observed, [response.headers.get('x-request-id')])
+	assert.equal(((await response.json()) as { requestId: string }).requestId, observed[0])
+	await app.close()
+})

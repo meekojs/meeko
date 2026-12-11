@@ -2,7 +2,7 @@ import type { ElementAttributes } from '@meekojs/meeko'
 
 import type { UIFormField } from '../../types/forms'
 import type { UIThemeProps } from '../../types/theme'
-import type { radioGroupTheme } from './theme'
+import type { radioGroupTheme, UIRadioGroupRadius } from './theme'
 
 /** Opción de un grupo de radios. @example const option: UIRadioOption = { value: 'week', label: 'Semana' } */
 export interface UIRadioOption {
@@ -35,7 +35,7 @@ export type UIRadioGroupProps = Omit<ElementAttributes<'fieldset'>, 'class'> &
 			 * Estado de validación: pone `aria-invalid` en los radios y pinta su borde de inválido (el del grupo
 			 * segmentado, su pista), como el campo de `field` cuando es inválido.
 			 *
-			 * @since 1.16.0
+			 * @since 1.18.0
 			 */
 			invalid?: boolean
 			/**
@@ -51,6 +51,12 @@ export type UIRadioGroupProps = Omit<ElementAttributes<'fieldset'>, 'class'> &
 			 * @since 1.12.0 sustituye a `variant`, que queda para el tratamiento visual del catálogo.
 			 */
 			layout?: 'default' | 'segmented'
+			/**
+			 * Radio de la pista con `layout="segmented"`, de `none` a `full`, que heredan los segmentos; `"lg"` por defecto.
+			 *
+			 * @since 1.18.0
+			 */
+			radius?: UIRadioGroupRadius
 			/** Clases adicionales del `<fieldset>`; equivale a `ui.base`. */
 			class?: string
 		}

@@ -28,13 +28,13 @@ import { errorResponse } from '../contract-runtime'
 import { observeServerError, reportServerError } from '../errors'
 import { consumeFormFlash, formFlashPlugin, readFormFlash } from '../forms/index'
 import { composeServerMiddleware } from '../middleware/index'
-import { createSocketHub, withSocketHub } from '../socket/runtime'
+import { createSocketHub, LocalSocketPubSub, withSocketHub } from '../socket/runtime'
 import { authEndpoint, isAuthEndpoint, registerServerAuth, resolveServerAuth } from './auth'
 import { createClientErrorsEndpoint, isClientErrorsEndpoint } from './client-errors'
 import { ResponseState } from './cookies'
 import { contentSecurityPolicy, JSON_CONTENT_SECURITY_POLICY } from './csp'
 import { createContextDispatcher, createLocalServerFetch, loadSocketChannels } from './discovery'
-import { copySocketAddress, requestTargetUrl, setRequestEnvironment, trustProxyOf, warnOnce } from './env'
+import { copySocketAddress, isClusterWorker, requestTargetUrl, setRequestEnvironment, trustProxyOf, warnOnce } from './env'
 import { createPageHandler, withRouteManifest } from './framework-render'
 import { createModulePreload } from './module-preload'
 import { errorReporterFromEnv } from './monitoring'
@@ -663,13 +663,15 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		}
 		const dispatch = createContextDispatcher({ manifest: manifest.server, sessions, load, onError: reportError })
 		const endpoints = async (request: Request): Promise<Response> => {
-			let requestId: string = crypto.randomUUID()
+			// The context's ID once it exists; a new one only for a failure before it.
+			let requestId: string | undefined
 			try {
 				const context = await createContext(request)
 				requestId = context.requestId
 				return await dispatch(context)
 			} catch (error) {
-				reportServerError(error, requestId, reportError)
+				requestId ??= crypto.randomUUID()
+				reportServerError(error, requestId, reportError, request.signal)
 				return errorResponse(error, requestId)
 			}
 		}
@@ -763,6 +765,10 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 			// declared broker warns once. An explicit LocalSocketPubSub is the single-instance choice.
 			if (!pubsub && options.production && options.prerendering !== true) {
 				warnOnce('socket:local-pubsub', '[meeko] Los canales de Socket usan LocalSocketPubSub, el broker en memoria de cada instancia: con varias réplicas o procesos, un broadcast sólo llega a los peers de la instancia que lo publica. Declare socket.pubsub en server/runtime.ts con RedisSocketPubSub, o con new LocalSocketPubSub() si sirve una sola instancia.')
+			}
+			// An explicit local broker is fine for one process, but `server.workers` forks several.
+			if (pubsub instanceof LocalSocketPubSub && isClusterWorker()) {
+				warnOnce('socket:local-pubsub-workers', '[meeko] server.workers lanza varios procesos y socket.pubsub es un LocalSocketPubSub, el broker en memoria de cada proceso: un broadcast sólo llega a los peers del proceso que lo publica. Use RedisSocketPubSub, o server.workers: 1.')
 			}
 			const hub = createSocketHub({
 				channels,

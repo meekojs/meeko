@@ -62,6 +62,7 @@
 		bind:hreflang="target.value.hreflang"
 		bind:lang="target.value.lang"
 		bind:title="target.value.title"
+		bind:data-meeko-prefetch="target.value.prefetch"
 		bind:id="props.trigger?.id"
 		bind:aria-describedby="props.trigger?.['aria-describedby']"
 		bind:interestfor="props.trigger?.interestfor"

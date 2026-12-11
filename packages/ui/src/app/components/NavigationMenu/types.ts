@@ -103,9 +103,20 @@ export type UINavigationMenuProps = UIThemeProps<
 		readonly label?: string
 		/** Ruta actual, para marcar con `aria-current="page"` los enlaces con `href` que coinciden con ella. Los de `to` siguen a la ruta activa. */
 		readonly current?: string
-		/** Abre el panel al señalar su botón con el ratón, tras `delay`, y lo cierra al salir, tras `closeDelay`, si no se pulsó. */
+		/** Abre el panel al señalar su botón con el ratón, tras `openDelay`, y lo cierra al salir, tras `closeDelay`, si no se pulsó. */
 		readonly openOnHover?: boolean
-		/** Milisegundos que espera `openOnHover` antes de abrir; `150` por defecto. */
+		/**
+		 * Milisegundos que espera `openOnHover` antes de abrir; `150` por defecto.
+		 *
+		 * @since 1.18.0 sustituye a `delay`.
+		 * @example `<UINavigationMenu openOnHover bind:openDelay="100" bind:items="items" />`
+		 */
+		readonly openDelay?: number
+		/**
+		 * Alias obsoleto de `openDelay`; si se dan los dos, gana `openDelay`.
+		 *
+		 * @deprecated Usa `openDelay`; `delay` desaparece en la 2.0.
+		 */
 		readonly delay?: number
 		/** Milisegundos que espera `openOnHover` antes de cerrar, para cruzar el hueco hasta el panel; `200` por defecto. */
 		readonly closeDelay?: number

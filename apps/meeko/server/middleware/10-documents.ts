@@ -67,8 +67,13 @@ export default defineServerMiddleware(async (request, next) => {
 		return new Response(
 			request.method === 'HEAD'
 				? null
-				: `User-agent: *
+				: `User-agent: GPTBot
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: *
 Allow: /
+
 Sitemap: ${origin}/sitemap.xml
 `,
 			{

@@ -48,25 +48,122 @@ export async function readBounded(request: Request, maxBytes: number): Promise<U
 	return bytes
 }
 
-export async function readJson(request: Request, maxBytes = defaultMaxBodyBytes): Promise<unknown> {
+function requireJsonType(request: Request): void {
 	if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) throw new ApiError('UNSUPPORTED_MEDIA_TYPE', 415)
-	const bytes = await readBounded(request, maxBytes)
-	if (!bytes) throw new ApiError('INVALID_JSON', 400)
+}
+
+function parseJson(bytes: Uint8Array<ArrayBuffer>): unknown {
 	try {
 		return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as unknown
 	} catch {
 		throw new ApiError('INVALID_JSON', 400)
 	}
 }
+
+export async function readJson(request: Request, maxBytes = defaultMaxBodyBytes): Promise<unknown> {
+	requireJsonType(request)
+	const bytes = await readBounded(request, maxBytes)
+	if (!bytes) throw new ApiError('INVALID_JSON', 400)
+	return parseJson(bytes)
+}
+
+/** The JSON body, or `undefined` without one: an RPC called without input sends no body. */
+export async function readOptionalJson(request: Request, maxBytes = defaultMaxBodyBytes): Promise<unknown> {
+	const bytes = await readBounded(request, maxBytes)
+	if (!bytes?.byteLength) return undefined
+	requireJsonType(request)
+	return parseJson(bytes)
+}
+/**
+ * Lo que devuelve `authorize` en `defineApiRoute` y `defineRpc`: `true` deja pasar la petición,
+ * `false` responde `403 FORBIDDEN` y `{ subject }` (desde `1.18`) la deja pasar y entrega `subject`
+ * a `locals` y al handler en `context.auth.subject`, como el cliente de una clave de API. Para
+ * responder otro error, como `401` sin credenciales, `authorize` lanza un `ApiError`.
+ *
+ * @typeParam Subject Tipo del sujeto.
+ * @since 1.18.0
+ * @example
+ * ```ts
+ * import type { AuthorizeResult } from "@meekojs/meeko/server";
+ *
+ * const allowed: AuthorizeResult<{ client: string }> = { subject: { client: "acme" } };
+ * ```
+ */
+export type AuthorizeResult<Subject = unknown> =
+	| boolean
+	| {
+			/** Quién hace la petición, como el cliente de una clave de API; llega en `context.auth.subject`. */
+			readonly subject: Subject
+	  }
+
+/**
+ * El sujeto que llega al handler según lo que puede devolver `authorize`: el de `{ subject }` y
+ * `undefined` si puede devolver `true` (o no hay `authorize`). `false` nunca llega al handler.
+ *
+ * @typeParam Result Tipo de retorno de `authorize`, sin la promesa.
+ * @since 1.18.0
+ * @example
+ * ```ts
+ * import type { AuthorizedSubject } from "@meekojs/meeko/server";
+ *
+ * type Client = AuthorizedSubject<false | { subject: { client: string } }>; // { client: string }
+ * ```
+ */
+export type AuthorizedSubject<Result> = Result extends false ? never : Result extends { readonly subject: infer Subject } ? Subject : undefined
+
+/**
+ * Contexto que reciben `locals` y el handler de una ruta de API o un RPC (desde `1.18`): el
+ * `RequestContext` con `auth.subject`, el sujeto que devolvió `authorize` o `undefined`. Si
+ * `authorize` no puede devolver un sujeto, es el `RequestContext` sin más (en ejecución `auth`
+ * también está), para que una prueba pueda seguir llamando al handler con un `RequestContext`.
+ *
+ * @typeParam S Tipo de los servicios.
+ * @typeParam Subject Tipo del sujeto.
+ * @since 1.18.0
+ * @example
+ * ```ts
+ * import type { AuthorizedContext } from "@meekojs/meeko/server";
+ *
+ * function clientOf(context: AuthorizedContext<unknown, { client: string }>): string {
+ *   return context.auth.subject.client;
+ * }
+ * ```
+ */
+export type AuthorizedContext<S = unknown, Subject = undefined> = [Subject] extends [undefined]
+	? RequestContext<S>
+	: RequestContext<S> & {
+			/** Resultado de `authorize`: `subject` es el sujeto que devolvió, o `undefined` si devolvió `true`. */
+			readonly auth: { readonly subject: Subject }
+		}
+
 type Guarded<S> = {
 	auth?: 'required' | 'optional'
 	origin?: 'required' | 'none'
 	rateLimit?: RateLimitOptions<S>
-	authorize?: (context: RequestContext<S>) => boolean | Promise<boolean>
+	authorize?: (context: RequestContext<S>) => AuthorizeResult | Promise<AuthorizeResult>
 }
 
-/** Too many requests: `429 RATE_LIMITED`, with the seconds to wait in `Retry-After`. */
-class RateLimitedError extends ApiError {
+/**
+ * Demasiadas peticiones: `429 RATE_LIMITED`. La respuesta de error lleva `Retry-After` con
+ * `retryAfter` segundos. La lanza {@link enforceRateLimit}, y también la opción `rateLimit`.
+ *
+ * @since 1.18.0
+ * @example
+ * ```ts
+ * import { enforceRateLimit, RateLimitedError } from "@meekojs/meeko/server";
+ *
+ * try {
+ *   await enforceRateLimit(context, `export:${userId}`, { limit: 3, window: "1h" });
+ * } catch (error) {
+ *   if (error instanceof RateLimitedError) console.warn(`reintentar en ${error.retryAfter} s`);
+ *   throw error;
+ * }
+ * ```
+ */
+export class RateLimitedError extends ApiError {
+	/**
+	 * @param retryAfter Segundos hasta que empieza la siguiente ventana; van en `Retry-After`.
+	 */
 	constructor(readonly retryAfter: number) {
 		super('RATE_LIMITED', 429)
 	}
@@ -80,7 +177,16 @@ export function setRateLimitRoute(context: RequestContext<unknown>, route: strin
 	routeIds.set(context, route)
 }
 
-export async function enforceRateLimit<S>(options: RateLimitOptions<S>, context: RequestContext<S>, sessions: SessionManager): Promise<void> {
+/** Counts one hit of `key` and throws {@link RateLimitedError} past the limit. */
+async function countAndEnforce(settings: { limit: number; windowMs: number }, key: string, sessions: SessionManager | undefined): Promise<void> {
+	// Stores without their own counter (and custom managers) count in this instance's memory.
+	const counter = typeof (sessions as Partial<SessionManager> | undefined)?.rateLimit === 'function' ? sessions!.rateLimit(key, settings.windowMs) : countRateLimit(undefined, key, settings.windowMs, false)
+	const hit = await counter
+	if (hit.count > settings.limit) throw new RateLimitedError(retryAfterSeconds(hit.resetInMs))
+}
+
+/** The `rateLimit` option of a route: counts the request under its route and subject. */
+export async function enforceRouteRateLimit<S>(options: RateLimitOptions<S>, context: RequestContext<S>, sessions: SessionManager): Promise<void> {
 	// A misdeclared limit is a server fault, reported before the request does anything.
 	const settings = rateLimitSettings(options as RateLimitOptions<never>)
 	if (!settings) throw new ApiError('INVALID_RATE_LIMIT', 500)
@@ -88,11 +194,41 @@ export async function enforceRateLimit<S>(options: RateLimitOptions<S>, context:
 	if (subject === undefined) throw new ApiError('INVALID_RATE_LIMIT', 500)
 	const request = context.request
 	const route = routeIds.get(context) ?? `${request.method} ${new URL(request.url).pathname}`
-	const key = await rateLimitKey(route, subject)
-	// Stores without their own counter (and custom managers) count in this instance's memory.
-	const counter = typeof (sessions as Partial<SessionManager>).rateLimit === 'function' ? sessions.rateLimit(key, settings.windowMs) : countRateLimit(undefined, key, settings.windowMs, false)
-	const hit = await counter
-	if (hit.count > settings.limit) throw new RateLimitedError(retryAfterSeconds(hit.resetInMs))
+	await countAndEnforce(settings, await rateLimitKey(route, subject), sessions)
+}
+
+/**
+ * Cuenta una petición en el límite de una clave propia y lanza {@link RateLimitedError} (`429
+ * RATE_LIMITED`, con `Retry-After`) cuando la clave ya usó su `limit` en la ventana. Sirve para un
+ * segundo límite en un handler, como el de un usuario ya identificado, además del de la opción
+ * `rateLimit` de la ruta. Usa el contador del store de sesiones de la aplicación (compartido entre
+ * instancias si el store lo implementa) y, sin él, la memoria de la instancia. La clave es propia
+ * de la aplicación: no se mezcla con los contadores de `rateLimit`.
+ *
+ * @param context Contexto de la petición.
+ * @param key Clave del contador, como `login:${email}`; no puede estar vacía.
+ * @param options `limit`, peticiones permitidas por ventana, y `window`, su duración.
+ * @throws {RateLimitedError} Si la clave superó el límite.
+ * @throws {ApiError} `INVALID_RATE_LIMIT` (500) si la clave está vacía o el límite no es válido.
+ * @since 1.18.0
+ * @example
+ * ```ts
+ * import { defineApiRoute, enforceRateLimit } from "@meekojs/meeko/server";
+ *
+ * export default defineApiRoute({
+ *   rateLimit: { limit: 20, window: "1m" },
+ *   handler: async ({ context, body }) => {
+ *     await enforceRateLimit(context, `login:${body.email}`, { limit: 5, window: "15m" });
+ *     return login(body);
+ *   },
+ * });
+ * ```
+ */
+export async function enforceRateLimit(context: RequestContext<unknown>, key: string, options: Pick<RateLimitOptions, 'limit' | 'window'>): Promise<void> {
+	const settings = rateLimitSettings(options)
+	if (!settings || typeof key !== 'string' || key.length === 0) throw new ApiError('INVALID_RATE_LIMIT', 500)
+	const manager = (sessionOf(context) as unknown as { readonly manager?: SessionManager } | undefined)?.manager
+	await countAndEnforce(settings, await rateLimitKey('custom', key), manager)
 }
 
 /** The request with the CSRF token of a native form's `_csrf` field in `x-meeko-csrf`, for the session check. */
@@ -103,7 +239,12 @@ function withCsrfHeader(request: Request, token: string | undefined): Request {
 	return new Request(request.url, { method: request.method, headers })
 }
 
-export async function guard<S>(definition: Guarded<S>, context: RequestContext<S>, sessions: SessionManager, mutating?: boolean, formCsrf?: string, rateLimited = false): Promise<void> {
+/**
+ * Runs the guards of a route and returns its context with `auth.subject`: what `authorize`
+ * returned in `{ subject }`, or `undefined`. It is the same context object, so `getRequestContext()`
+ * in the handler sees it too; every dispatch has its own context.
+ */
+export async function guard<S, Subject = unknown>(definition: Guarded<S>, context: RequestContext<S>, sessions: SessionManager, mutating?: boolean, formCsrf?: string, rateLimited = false): Promise<AuthorizedContext<S, Subject>> {
 	const request = context.request
 	const session = sessionOf(context)
 	// Since 1.8 every mutation, with or without a session, needs an allowed Origin (the
@@ -121,9 +262,13 @@ export async function guard<S>(definition: Guarded<S>, context: RequestContext<S
 	sessions.assertMutationAllowed(withCsrfHeader(request, formCsrf), session, mutating)
 	// Before auth and authorize: a flood of anonymous requests is limited too. A native form counted
 	// it already, before reading its body.
-	if (definition.rateLimit && !rateLimited) await enforceRateLimit(definition.rateLimit, context, sessions)
+	if (definition.rateLimit && !rateLimited) await enforceRouteRateLimit(definition.rateLimit, context, sessions)
 	if (definition.auth === 'required' && !(await isAuthenticated(context, session, sessions))) throw new ApiError('UNAUTHENTICATED', 401)
-	if (definition.authorize && !(await definition.authorize(context))) throw new ApiError('FORBIDDEN', 403)
+	const verdict = definition.authorize ? await definition.authorize(context) : true
+	if (!verdict) throw new ApiError('FORBIDDEN', 403)
+	const subject = typeof verdict === 'object' ? verdict.subject : undefined
+	Object.defineProperty(context, 'auth', { value: Object.freeze({ subject }), enumerable: true, configurable: true, writable: false })
+	return context as AuthorizedContext<S, Subject>
 }
 
 /**
@@ -160,13 +305,25 @@ export function finish(response: Response, context: RequestContext): Response {
 	// Wrap the response to preserve its status, body, and headers before adding
 	// request metadata and session changes.
 	const finished = new Response(response.body, response)
+	addRequestHeaders(finished.headers, finished.ok, context)
+	return finished
+}
+
+/** The JSON answer of a route with what {@link finish} adds, built once instead of wrapped. */
+export function finishedJson(json: string, status: number, context: RequestContext): Response {
+	const headers = new Headers({ 'content-type': 'application/json; charset=utf-8' })
+	addRequestHeaders(headers, status >= 200 && status < 300, context)
+	return new Response(json, { status, headers })
+}
+
+/** The request ID, the cookies and headers the request wrote, its invalidations and its session changes. */
+function addRequestHeaders(headers: Headers, ok: boolean, context: RequestContext): void {
 	const session = sessionOf(context)
 	// The cookies and headers the request wrote join those of the response, which keeps its own.
-	applyResponseState(finished.headers, context)
-	finished.headers.set('x-request-id', context.requestId)
-	setInvalidationHeader(finished, context)
-	if (session.cookieHeader) finished.headers.append('set-cookie', session.cookieHeader)
-	if (session.current) finished.headers.set('x-meeko-csrf-token', session.current.csrfToken)
-	else if (session.cookieHeader) finished.headers.set('x-meeko-csrf-token', '')
-	return finished
+	applyResponseState(headers, context)
+	headers.set('x-request-id', context.requestId)
+	setInvalidationHeader(headers, ok, context)
+	if (session.cookieHeader) headers.append('set-cookie', session.cookieHeader)
+	if (session.current) headers.set('x-meeko-csrf-token', session.current.csrfToken)
+	else if (session.cookieHeader) headers.set('x-meeko-csrf-token', '')
 }

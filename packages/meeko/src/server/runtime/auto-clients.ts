@@ -1,5 +1,7 @@
 import type { ClientOptions } from '../../shared/clients'
 
+import { setLocalTransport } from '../../shared/clients'
+import { localDispatchOf } from './discovery'
 import { currentRequest, sessionOf } from './request-context'
 
 /**
@@ -19,7 +21,7 @@ import { currentRequest, sessionOf } from './request-context'
  * ```
  */
 export function createServerClientOptions(): ClientOptions {
-	return {
+	const options: ClientOptions = {
 		baseUrl: () => currentRequest().context.request.url,
 		headers: () => {
 			const request = currentRequest().context.request
@@ -39,4 +41,12 @@ export function createServerClientOptions(): ClientOptions {
 			return fetch(request)
 		},
 	}
+	// The application's own dispatch hands a successful JSON answer over as its value, without a
+	// Response or JSON text. The Request stays: the handler reads `context.request` and the guards
+	// check its method and headers as over HTTP.
+	return setLocalTransport(options, async (input, init) => {
+		const active = currentRequest()
+		const local = active.serverFetch && localDispatchOf(active.serverFetch)
+		return local ? local(new Request(input, init), active.context) : options.fetch!(input, init)
+	})
 }

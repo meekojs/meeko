@@ -7,7 +7,7 @@
 	import { useFormControl } from '../../utils/form-control'
 	import { switchTheme } from './theme'
 
-	const { label, description, hideLabel, invalid, describedBy, field, class: ownClass, ui: ownUi, ...rest } = defineProps<UISwitchProps>()
+	const { label, description, hideLabel, size, invalid, describedBy, field, class: ownClass, ui: ownUi, ...rest } = defineProps<UISwitchProps>()
 
 	const theme = uiTheme('switch', () => ({ class: ownClass, ui: ownUi }))
 
@@ -23,7 +23,7 @@
 	// does not leave a space beside the control.
 	const bareLabel = computed(() => hideLabel === true && !description)
 
-	const classes = switchTheme()
+	const classes = switchTheme({ size: size ?? theme.defaults?.size })
 </script>
 
 <template>
@@ -36,11 +36,12 @@
 			bind:name="control.name.value"
 			bind:aria-invalid="control.ariaInvalid.value"
 			bind:aria-describedby="control.describedBy.value"
+			bind:aria-label="hideLabel ? label : undefined"
 			bind:class="classes.input({ class: theme.ui.input })"
 			bind="rest"
 		/>
 		<span bind:class="classes.content({ class: [theme.ui.content, bareLabel.value ? 'contents' : undefined] })">
-			<span bind:class="hideLabel ? 'sr-only' : undefined">{label}</span>
+			<span if:when="!hideLabel">{label}</span>
 			<span
 				if:when="description"
 				bind:id="id + '-description'"
