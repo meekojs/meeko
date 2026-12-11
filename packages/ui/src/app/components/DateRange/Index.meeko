@@ -1,18 +1,28 @@
 <script lang="ts">
-	// <UIDateRange>: two native date fields in a <fieldset>, with shortcuts and the validation of the range.
-	// The models follow what the user types; `change` only carries a complete and valid range. While
-	// rendering it never reads the clock: without `today`, the shortcuts wait disabled until mounted, so the
-	// server and the hydration paint the same thing. The logic lives in ../utils/date-range.ts.
-	import { computed, onMounted, useId } from '@meekojs/meeko'
+	// <UIDateRange>: two <UIDateField>s in a <fieldset> and, at the end of the last one, a button that opens a popover with
+	// the shortcuts and a <UICalendar> of the range (two months, one on a narrow screen). The models follow what the user
+	// writes; `change` only carries a complete and valid range. Each field says what is wrong with its own date (half
+	// written, before `min`, after `max`) and the group what is wrong with the range (the order, `maxDays`). While
+	// rendering it never reads the clock: without `today`, the shortcuts wait disabled until mounted, so the server and the
+	// hydration paint the same thing. The logic lives in ../../utils/date-range.ts.
+	import { computed, effect, onMounted, signal, untrack, useId } from '@meekojs/meeko'
 
+	import type { DateRangePresetState } from '../../utils/date-range'
+	import type { PopoverToggleEvent } from '../Popover/types'
 	import type { UIDateRangeProps, UIDateRangeValue } from './types'
 
 	import { createDateRange } from '../../utils/date-range'
 	import { uiTheme } from '../../utils/defaults'
+	import { icons } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
+	import { closePopoverIn } from '../../utils/popover'
 	import { buttonTheme } from '../Button/theme'
-	import { inputNumeric, inputTheme } from '../Input/theme'
-	import { dateRangeTheme } from './theme'
+	import * as Calendar from '../Calendar/Index.meeko'
+	import * as DateField from '../DateField/Index.meeko'
+	import { inputRevealTheme } from '../Input/theme'
+	import * as Icon from '../internal/Icon.meeko'
+	import * as Popover from '../Popover/Index.meeko'
+	import { dateRangeTheme, dateRangeTriggerRoom } from './theme'
 
 	const props = defineProps<UIDateRangeProps>()
 
@@ -24,101 +34,225 @@
 
 	const to = defineModel<string>('to', { default: '' })
 
+	const box = useElementRef('box')
+
 	const messages = uiMessages()
 	const text = messages.dateRange
 
 	const own = useId()
 	const errorId = own + '-error'
+	const fromLabelId = own + '-from'
+	const toLabelId = own + '-to'
 
 	const range = createDateRange(props, { from, to }, messages, (value) => emit('change', value))
 
-	// The local date waits behind the prop `today`, which wins whenever the parent passes it.
-	onMounted(range.mount)
+	// The popover: open, the month the calendar shows, and how many months fit.
+	const open = signal(false)
+	const month = signal('')
+	const ready = signal(false)
+	const wide = signal(true)
+	onMounted(() => {
+		// The local date waits behind the prop `today`, which wins whenever the parent passes it.
+		range.mount()
+		ready.value = true
+		// Two months fit where the theme lays the shortcuts beside the calendar: the breakpoint lives only in the CSS.
+		const view = box.value?.ownerDocument.defaultView
+		const panel = box.value?.querySelector('[data-date-range-panel]')
+		if (!view || !panel) return undefined
+		const follow = (): void => {
+			wide.value = view.getComputedStyle(panel).flexDirection === 'row'
+		}
+		follow()
+		view.addEventListener('resize', follow)
+		return () => view.removeEventListener('resize', follow)
+	})
+
+	// The range of the two models, as the calendar reads and writes it: a signal of its own (a model needs one it can
+	// write) that follows the two models and writes them back.
+	const calendarRange = signal<UIDateRangeValue>(untrack(() => ({ from: from.value, to: to.value })))
+	effect(() => {
+		const next = { from: from.value, to: to.value }
+		untrack(() => {
+			const current = calendarRange.value
+			if (current.from !== next.from || current.to !== next.to) calendarRange.value = next
+		})
+	})
+	effect(() => {
+		const next = calendarRange.value
+		untrack(() => {
+			if (from.value !== next.from) from.value = next.from
+			if (to.value !== next.to) to.value = next.to
+		})
+	})
 
 	// The name of the group: its legend, `ariaLabel`, or the label of <UIField> (`<id>-label`) with the default
 	// text as a fallback, which a screen reader uses when that label does not exist.
 	const labelledBy = computed(() => (props.label === undefined && props.ariaLabel === undefined && props.id !== undefined ? props.id + '-label' : undefined))
 	const ariaLabel = computed(() => (props.label === undefined ? (props.ariaLabel ?? text.label) : undefined))
-	const describedBy = (invalid: boolean): string | undefined => [props.describedBy, invalid && range.problem.value ? errorId : undefined].filter(Boolean).join(' ') || undefined
+	/** What is wrong with the range itself; a date out of `min` and `max` is said by its own field. */
+	const rangeProblem = computed(() => (range.problem.value?.issue === 'order' || range.problem.value?.issue === 'length' ? range.problem.value : undefined))
+	const describedBy = computed(() => [props.describedBy, rangeProblem.value ? errorId : undefined].filter(Boolean).join(' ') || undefined)
 
-	// The shortcuts are outline buttons of size `sm` (by default), pressed with the soft accent; the fields, those of <UIInput type="date">.
+	// The dates take the size; the shortcuts, outline buttons pressed with the soft accent, are one size under them.
 	/** The shortcuts are one size under the dates, `xs` at least: the field is the control and they are its helpers. */
 	const PRESET_SIZE = { xs: 'xs', sm: 'xs', md: 'sm', lg: 'md', xl: 'lg' } as const
 	const size = computed(() => props.size ?? theme.defaults?.size ?? 'md')
-	const classes = dateRangeTheme({ size: size.value })
-	const presetClass = computed(() => buttonTheme({ variant: 'outline', color: 'neutral', size: PRESET_SIZE[size.value], class: classes.preset({ class: theme.ui.preset }) }))
-	const inputClass = computed(() => inputTheme({ size: size.value, class: [inputNumeric, classes.input({ class: theme.ui.input })].join(' ') }))
+	const classes = computed(() => dateRangeTheme({ size: size.value }))
+	const presetClass = computed(() => buttonTheme({ variant: 'outline', color: 'neutral', size: PRESET_SIZE[size.value], class: classes.value.preset({ class: theme.ui.preset }) }))
+	const inputClass = computed(() => classes.value.input({ class: theme.ui.input }))
+	const lastInputClass = computed(() => classes.value.input({ class: [dateRangeTriggerRoom[size.value], theme.ui.input] }))
+	const triggerClass = computed(() => inputRevealTheme({ size: size.value }).toggle({ class: [classes.value.trigger({ class: theme.ui.trigger }), ready.value ? undefined : 'invisible'] }))
+
+	const trigger = 'button[data-date-range-trigger]'
+
+	/** The calendar opens on the month of the first date, whatever month it was left on. */
+	function toggled(event: PopoverToggleEvent): void {
+		if (event.open) month.value = ''
+	}
+
+	/** A range chosen in the calendar or with a shortcut: the popover closes and the button gets the focus back. */
+	function chosen(): void {
+		range.edited()
+		closePopoverIn(box.value, open, trigger)
+	}
+
+	function applyPreset(preset: DateRangePresetState): void {
+		preset.apply()
+		closePopoverIn(box.value, open, trigger)
+	}
 </script>
 
 <template>
 	<fieldset
+		ref:box
 		bind:id="props.id"
 		bind:disabled="props.disabled"
 		bind:aria-labelledby="labelledBy.value"
 		bind:aria-label="ariaLabel.value"
-		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
-		on:input="range.edited"
+		bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
 	>
 		<legend
 			if:when="props.label !== undefined"
-			bind:class="classes.legend({ class: theme.ui.legend })"
+			bind:class="classes.value.legend({ class: theme.ui.legend })"
 			>{props.label}</legend
 		>
-		<div
-			if:when="range.presets.value.length"
-			role="group"
-			bind:aria-label="text.presets"
-			bind:class="classes.presets({ class: theme.ui.presets })"
-		>
-			<button
-				each:of="range.presets.value"
-				each:as="preset"
-				each:key="preset.key"
-				type="button"
-				bind:aria-pressed="preset.pressed ? 'true' : 'false'"
-				bind:disabled="range.today.value === undefined"
-				bind:class="presetClass.value"
-				on:click="preset.apply"
-				>{preset.label}</button
-			>
-		</div>
-		<div bind:class="classes.fields({ class: theme.ui.fields })">
-			<label bind:class="classes.field({ class: theme.ui.field })">
-				<span bind:class="classes.fieldLabel({ class: theme.ui.fieldLabel })">{props.fromLabel ?? text.from}</span>
-				<input
-					type="date"
+		<div bind:class="classes.value.fields({ class: theme.ui.fields })">
+			<div bind:class="classes.value.field({ class: theme.ui.field })">
+				<span
+					bind:id="fromLabelId"
+					bind:class="classes.value.fieldLabel({ class: theme.ui.fieldLabel })"
+					>{props.fromLabel ?? text.from}</span
+				>
+				<DateField
 					model="from"
+					bind:labelledBy="fromLabelId"
 					bind:name="props.fromName"
 					bind:form="props.form"
 					bind:required="props.required"
+					bind:disabled="props.disabled"
 					bind:min="props.min"
 					bind:max="props.max"
-					bind:aria-invalid="range.fromInvalid.value ? 'true' : undefined"
-					bind:aria-describedby="describedBy(range.fromInvalid.value)"
+					bind:size="size.value"
+					bind:invalid="range.fromInvalid.value"
+					bind:describedBy="describedBy.value"
 					bind:class="inputClass.value"
+					on:change="range.edited"
 				/>
-			</label>
-			<label bind:class="classes.field({ class: theme.ui.field })">
-				<span bind:class="classes.fieldLabel({ class: theme.ui.fieldLabel })">{props.toLabel ?? text.to}</span>
-				<input
-					type="date"
+			</div>
+			<div bind:class="classes.value.field({ class: theme.ui.field })">
+				<span
+					bind:id="toLabelId"
+					bind:class="classes.value.fieldLabel({ class: theme.ui.fieldLabel })"
+					>{props.toLabel ?? text.to}</span
+				>
+				<DateField
 					model="to"
+					bind:labelledBy="toLabelId"
 					bind:name="props.toName"
 					bind:form="props.form"
 					bind:required="props.required"
+					bind:disabled="props.disabled"
 					bind:min="props.min"
 					bind:max="props.max"
-					bind:aria-invalid="range.toInvalid.value ? 'true' : undefined"
-					bind:aria-describedby="describedBy(range.toInvalid.value)"
-					bind:class="inputClass.value"
-				/>
-			</label>
+					bind:size="size.value"
+					bind:invalid="range.toInvalid.value"
+					bind:describedBy="describedBy.value"
+					bind:class="lastInputClass.value"
+					on:change="range.edited"
+				>
+					<snippet name="end">
+						<Popover
+							role="dialog"
+							placement="bottom-end"
+							model="open"
+							bind:label="text.calendar"
+							bind:offset="4"
+							bind:class="classes.value.popover({ class: theme.ui.popover })"
+							on:toggle="toggled"
+							><snippet
+								name="anchor"
+								params="anchor"
+							>
+								<button
+									type="button"
+									data-date-range-trigger
+									bind:id="anchor.id"
+									bind:popovertarget="anchor.popovertarget"
+									bind:aria-controls="anchor['aria-controls']"
+									bind:aria-expanded="anchor['aria-expanded']"
+									bind:aria-haspopup="anchor['aria-haspopup']"
+									bind:aria-label="text.open"
+									bind:disabled="props.disabled"
+									bind:class="triggerClass.value"
+									><Icon bind:path="icons.calendar"
+								/></button>
+							</snippet>
+							<div
+								data-date-range-panel
+								bind:class="classes.value.panel({ class: theme.ui.panel })"
+							>
+								<div
+									if:when="range.presets.value.length"
+									role="group"
+									bind:aria-label="text.presets"
+									bind:class="classes.value.presets({ class: theme.ui.presets })"
+								>
+									<button
+										each:of="range.presets.value"
+										each:as="preset"
+										each:key="preset.key"
+										type="button"
+										bind:aria-pressed="preset.pressed ? 'true' : 'false'"
+										bind:disabled="range.today.value === undefined"
+										bind:class="presetClass.value"
+										on:click="() => applyPreset(preset)"
+										>{preset.label}</button
+									>
+								</div>
+								<Calendar
+									mode="range"
+									autofocus
+									model:value="calendarRange"
+									model:month="month"
+									bind:today="props.today"
+									bind:min="props.min"
+									bind:max="props.max"
+									bind:maxDays="props.maxDays"
+									bind:numberOfMonths="wide.value ? 2 : 1"
+									bind:label="text.calendar"
+									on:change="chosen"
+								/>
+							</div>
+						</Popover>
+					</snippet>
+				</DateField>
+			</div>
 		</div>
 		<p
-			if:when="range.problem.value"
+			if:when="rangeProblem.value"
 			role="alert"
 			bind:id="errorId"
-			bind:class="classes.error({ class: theme.ui.error })"
+			bind:class="classes.value.error({ class: theme.ui.error })"
 		>
 			{range.message.value}
 		</p>

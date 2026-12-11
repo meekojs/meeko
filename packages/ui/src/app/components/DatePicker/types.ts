@@ -8,10 +8,9 @@ import type { PopoverPlacement } from '../Popover/types'
 import type { datePickerTheme } from './theme'
 
 /**
- * Props de `<UIDatePicker>`, un campo de fecha con un calendario propio. Es un `<input type="date">` nativo (se envía con
- * `name`, valida `min`, `max` y `required`, funciona sin JavaScript y en un móvil abre el selector del sistema) más, al
- * final del campo, un botón que abre un `<UICalendar>` en un `<UIPopover>`. Ese botón sólo está con JavaScript y con un
- * puntero preciso: con un puntero grueso (un teléfono) el campo conserva el selector del sistema. El valor es un texto
+ * Props de `<UIDatePicker>`, un campo de fecha con un calendario propio: un `<UIDateField>` segmentado (se envía con `name`
+ * y valida `min`, `max` y `required` en el formulario) más, al final del campo, un botón que abre un `<UICalendar>` en un
+ * `<UIPopover>`. Sin JavaScript la fecha se ve pero no se edita, y el botón espera invisible. El valor es un texto
  * `YYYY-MM-DD` (o `''`), el mismo formato que el de `<UICalendar>` y `<UIDateRange>`, y se enlaza con `model`. Elegir una
  * fecha en el calendario la escribe en el campo, cierra el popover y devuelve el foco al botón; `Esc` lo cierra y también
  * lo devuelve. Dentro de `<UIField>` o con `useForm`, funciona como `<UIInput>`: `bind:field` da el `id`, el `name`, el valor,
@@ -52,7 +51,7 @@ export type UIDatePickerProps = Omit<ElementAttributes<'input'>, 'type' | 'value
 			 * Pásalo desde el servidor si quieres el mismo día en el HTML; sin él, el calendario usa la fecha local al montar.
 			 */
 			today?: string
-			/** Fechas que el calendario no deja elegir, además de las de `min` y `max`: recibe `YYYY-MM-DD`. El campo nativo las acepta si se escriben. */
+			/** Fechas que el calendario no deja elegir, además de las de `min` y `max`: recibe `YYYY-MM-DD`. Una fecha así escrita a mano se acepta. */
 			isDisabled?: (date: string) => boolean
 			/** Meses que muestra el calendario, uno o dos; `1` por defecto. */
 			numberOfMonths?: 1 | 2
@@ -64,7 +63,7 @@ export type UIDatePickerProps = Omit<ElementAttributes<'input'>, 'type' | 'value
 			openLabel?: string
 			/** Nombre accesible del calendario del popover; por defecto, el mensaje `datePicker.calendar`. */
 			calendarLabel?: string
-			/** Clases adicionales del `<input>`; equivale a `ui.input`. */
+			/** Clases adicionales del campo de `<UIDateField>`; equivale a `ui.input`. */
 			class?: string
 		}
 	>

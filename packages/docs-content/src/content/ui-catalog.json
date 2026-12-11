@@ -121,14 +121,19 @@
 		"summary": "Sort, filter, select, page and hide columns",
 		"since": "1.15"
 	},
+	"UIDateField": {
+		"group": "forms",
+		"summary": "Segmented date field (day, month, year), the same in every browser",
+		"since": "1.18"
+	},
 	"UIDatePicker": {
 		"group": "forms",
-		"summary": "Native `<input type=\"date\">` plus calendar popover",
+		"summary": "`UIDateField` plus a calendar popover",
 		"since": "1.15"
 	},
 	"UIDateRange": {
 		"group": "forms",
-		"summary": "From/to dates with presets"
+		"summary": "Two `UIDateField` dates plus a range calendar and presets in a popover"
 	},
 	"UIDescriptionList": {
 		"group": "data",

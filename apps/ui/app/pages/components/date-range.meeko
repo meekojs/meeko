@@ -20,13 +20,19 @@
 		bind:title="t('dateRange.title')"
 		bind:description="t('dateRange.description')"
 		bind:related="[
+			{ href: '/components/calendar', label: 'Calendar' },
+			{ href: '/components/date-field', label: 'DateField' },
+			{ href: '/components/date-picker', label: 'DatePicker' },
 			{ href: '/components/field', label: 'Field' },
 			{ href: '/components/input', label: 'Input' },
 			{ href: '/components/select', label: 'Select' },
 		]"
 	>
 		<p>
-			<DocsText key="dateRange.intro" />
+			<DocsText
+				key="dateRange.intro"
+				bind:links="{ dateField: '/components/date-field', calendar: '/components/calendar' }"
+			/>
 		</p>
 		<h2 id="usage">{t('dateRange.usage.title')}</h2>
 		<DocsPreview layout="stack">
@@ -91,7 +97,10 @@
 		<DocsCode bind:code="code.dateRangeField" />
 		<h2 id="accessibility">{t('dateRange.a11y.title')}</h2>
 		<p>
-			<DocsText key="dateRange.a11y.text" />
+			<DocsText
+				key="dateRange.a11y.text"
+				bind:links="{ dateField: '/components/date-field' }"
+			/>
 		</p>
 	</ComponentPage>
 </template>

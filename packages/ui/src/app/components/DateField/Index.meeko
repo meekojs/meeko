@@ -1,0 +1,152 @@
+<script lang="ts">
+	// <UIDateField>: a date field of its own, the same in every browser. The day, the month and the year are segments
+	// (`role="spinbutton"`, editable once hydrated) in the order of the language of the document; a hidden input carries
+	// the value `YYYY-MM-DD` to the form and its validity (`required`, a half date, `min` and `max`), and a message says
+	// why it is invalid. The box is painted as <UIInput>. The behavior lives in ../../utils/date-field.ts.
+	import { computed, onMounted, useId } from '@meekojs/meeko'
+
+	import type { DateFieldSnippets, UIDateFieldProps } from './types'
+
+	import { createDateField } from '../../utils/date-field'
+	import { uiTheme } from '../../utils/defaults'
+	import { useFormControl } from '../../utils/form-control'
+	import { uiMessages } from '../../utils/messages'
+	import { inputTheme } from '../Input/theme'
+	import { dateFieldTheme } from './theme'
+
+	const props = defineProps<UIDateFieldProps>()
+
+	const theme = uiTheme('dateField', () => props)
+	// A date field is a text field: it takes its look from the defaults of <UIInput>.
+	const look = uiTheme('input', () => ({}))
+
+	const emit = defineEmits<{ change: [value: string] }>()
+
+	const model = defineModel<string>({ default: '' })
+
+	const snippets = defineSnippets<DateFieldSnippets>()
+
+	const root = useElementRef('root')
+
+	const validity = useElementRef('validity')
+
+	const messages = uiMessages()
+	const text = messages.dateField
+	const errorId = useId() + '-error'
+
+	// With `field` (useForm's form.field('x')), its signal replaces the model, and its id, name, aria-invalid and
+	// aria-describedby fill in whatever the props do not give (utils/form-control.ts).
+	const control = useFormControl(model, () => ({ field: props.field, invalid: props.invalid, describedBy: props.describedBy }), props)
+
+	const date = createDateField(
+		() => props,
+		control.value,
+		messages,
+		(value) => emit('change', value),
+	)
+	onMounted(() => date.mount(root.value, validity.value as HTMLInputElement | null))
+
+	// The name of the group: `labelledBy`, the label of <UIField> (`<id>-label`) or `label`, with the default text as a
+	// fallback that a screen reader uses when that label does not exist.
+	const labelledBy = computed(() => props.labelledBy ?? (props.label === undefined && control.id.value !== undefined ? control.id.value + '-label' : undefined))
+	const ariaLabel = computed(() => (props.labelledBy === undefined ? (props.label ?? text.label) : undefined))
+	const invalid = computed(() => (control.invalid.value || date.showError.value ? 'true' : undefined))
+	const describedBy = computed(() => [control.describedBy.value, date.showError.value ? errorId : undefined].filter(Boolean).join(' ') || undefined)
+	const tabindex = computed(() => (date.ready.value && props.disabled !== true ? '0' : undefined))
+	const editable = computed(() => (date.editable.value ? 'true' : undefined))
+
+	const classes = dateFieldTheme()
+	const fieldSize = computed(() => props.size ?? look.defaults?.size ?? 'md')
+	const fieldClass = computed(() =>
+		inputTheme({
+			variant: props.variant ?? look.defaults?.variant,
+			color: props.color ?? look.defaults?.color,
+			size: fieldSize.value,
+			radius: props.radius ?? look.defaults?.radius,
+			class: classes.field({ class: [theme.ui.field, theme.class] }),
+		}),
+	)
+	const segmentClass = computed(() => classes.segment({ class: theme.ui.segment }))
+	const literalClass = computed(() => classes.literal({ class: theme.ui.literal }))
+</script>
+
+<template>
+	<div
+		data-meeko-date-field
+		bind:class="classes.base({ class: theme.ui.base })"
+		><div
+			ref:root
+			role="group"
+			bind:id="control.id.value"
+			bind:aria-labelledby="labelledBy.value"
+			bind:aria-label="ariaLabel.value"
+			bind:aria-invalid="invalid.value"
+			bind:data-disabled="props.disabled ? '' : undefined"
+			bind:data-readonly="props.readonly && !props.disabled ? '' : undefined"
+			bind:class="fieldClass.value"
+			on:keydown="date.keydown"
+			on:beforeinput="date.beforeinput"
+			on:paste="date.paste"
+			on:focusin="date.focusin"
+			on:focusout="date.focusout"
+			on:pointerdown="date.pointerdown"
+			><template
+				each:of="date.parts.value"
+				each:as="part"
+				each:key="part.key"
+				><span
+					if:when="part.type === 'segment'"
+					role="spinbutton"
+					inputmode="numeric"
+					enterkeyhint="next"
+					spellcheck="false"
+					autocorrect="off"
+					autocapitalize="off"
+					bind:data-segment="part.type === 'segment' ? part.kind : undefined"
+					bind:data-placeholder="part.type === 'segment' && part.placeholder ? '' : undefined"
+					bind:aria-label="part.type === 'segment' ? part.label : undefined"
+					bind:aria-valuenow="part.type === 'segment' ? part.now : undefined"
+					bind:aria-valuemin="part.type === 'segment' ? part.min : undefined"
+					bind:aria-valuemax="part.type === 'segment' ? part.max : undefined"
+					bind:aria-valuetext="part.type === 'segment' ? part.valueText : undefined"
+					bind:aria-describedby="describedBy.value"
+					bind:aria-invalid="invalid.value"
+					bind:aria-required="props.required ? 'true' : undefined"
+					bind:aria-readonly="props.readonly ? 'true' : undefined"
+					bind:aria-disabled="props.disabled ? 'true' : undefined"
+					bind:tabindex="tabindex.value"
+					bind:contenteditable="editable.value"
+					bind:class="segmentClass.value"
+					>{part.text}</span
+				><span
+					if:when="part.type === 'literal'"
+					aria-hidden="true"
+					data-literal
+					bind:class="literalClass.value"
+					>{part.text}</span
+				></template
+			><render
+				if:when="snippets.end"
+				snippet="snippets.end" /></div
+		><input
+			ref:validity
+			type="text"
+			hidden
+			tabindex="-1"
+			aria-hidden="true"
+			data-meeko-date-field-value
+			bind:name="control.name.value"
+			bind:form="props.form"
+			bind:value="control.value.value.value"
+			bind:required="props.required"
+			bind:disabled="props.disabled"
+			on:invalid="date.reportInvalid"
+		/><p
+			if:when="date.showError.value"
+			role="alert"
+			bind:id="errorId"
+			bind:class="classes.error({ class: theme.ui.error })"
+			>{date.message.value}</p
+		></div
+	>
+</template>

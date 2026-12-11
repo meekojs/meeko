@@ -61,10 +61,12 @@ type UIDateRangeName =
 	  }
 
 /**
- * Dos fechas nativas, «Desde» y «Hasta», con atajos y validación. Los valores se enlazan con `model:from` y
+ * Dos `<UIDateField>`, «Desde» y «Hasta», con un botón que abre en un popover los atajos y un `<UICalendar>` de rango, y
+ * validación. Los valores se enlazan con `model:from` y
  * `model:to` (`Signal<string>`, `YYYY-MM-DD` o `''`) y reflejan lo que escribe el usuario; `change` sólo se
  * emite cuando el usuario deja un rango completo y válido distinto del anterior. `ui` añade clases a sus slots:
- * `base` (el `<fieldset>`), `legend`, `presets`, `preset`, `fields`, `field`, `fieldLabel`, `input` y `error`.
+ * `base` (el `<fieldset>`), `legend`, `fields`, `field`, `fieldLabel`, `input`, `trigger`, `popover`, `panel`, `presets`,
+ * `preset` y `error`.
  *
  * @since 1.11.0
  * @example `<UIDateRange label="Periodo" model:from="from" model:to="to" fromName="desde" toName="hasta" bind:maxDays="366" on:change="load" />`

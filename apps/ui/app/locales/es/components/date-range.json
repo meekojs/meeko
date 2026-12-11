@@ -1,8 +1,8 @@
 {
 	"dateRange": {
 		"title": "DateRange",
-		"description": "Rango de fechas con dos campos nativos, atajos y validación de orden y duración.",
-		"intro": "Dos <code>input type=\"date\"</code> nativos, «Desde» y «Hasta», en un <code>fieldset</code> con nombre, y unos atajos. Los modelos <code>model:from</code> y <code>model:to</code> son texto <code>YYYY-MM-DD</code> (o vacío) y siguen a lo que escribe el usuario; el evento <code>change</code> sólo llega con un rango completo, válido y nuevo. Prueba un rango al revés o de más de 31 días.",
+		"description": "Rango de fechas con dos campos de fecha, un calendario de rango con atajos en un popover y validación de orden y duración.",
+		"intro": "Dos <dateField>UIDateField</dateField>, «Desde» y «Hasta», en un <code>fieldset</code> con nombre, y, al final del último, un botón «Elegir periodo» que abre un popover con los atajos y un <calendar>UICalendar</calendar> de rango (dos meses desde la anchura <code>tablet</code>, uno por debajo). Los modelos <code>model:from</code> y <code>model:to</code> son texto <code>YYYY-MM-DD</code> (o vacío) y siguen a lo que escribe el usuario; el evento <code>change</code> solo llega con un rango completo, válido y nuevo. Elegir un rango (dos clics) o un atajo cierra el popover y devuelve el foco al botón. Prueba un rango al revés o de más de 31 días.",
 		"usage": {
 			"title": "Un rango con límite"
 		},
@@ -12,14 +12,14 @@
 		"applied": "Rango aplicado: {range} ({count})",
 		"none": "Sin rango aplicado.",
 		"presetsTitle": "Atajos",
-		"presets": "Los atajos por defecto son «Hoy», «7 días» (hoy y los seis anteriores), «Este mes» (del día 1 a hoy) y «Mes anterior», con los textos de <code>ui.messages</code>; el que coincide con el rango lleva <code>aria-pressed=\"true\"</code>. <code>presets</code> los sustituye, con objetos con <code>label</code> y <code>range</code>, una función que recibe el «hoy» en <code>YYYY-MM-DD</code>, y <code>bind:presets=\"[]\"</code> los quita. Para que el HTML del servidor ya los traiga activos, pasa <code>today</code>: sin esa prop el componente nunca lee el reloj al pintar, así que los atajos esperan deshabilitados y se activan al montar con la fecha local del navegador.",
+		"presets": "Los atajos están en el popover, sobre el calendario. Por defecto son «Hoy», «7 días» (hoy y los seis anteriores), «Este mes» (del día 1 a hoy) y «Mes anterior», con los textos de <code>ui.messages</code>; el que coincide con el rango lleva <code>aria-pressed=\"true\"</code>. <code>presets</code> los sustituye, con objetos con <code>label</code> y <code>range</code>, una función que recibe el «hoy» en <code>YYYY-MM-DD</code>, y <code>bind:presets=\"[]\"</code> los quita (el popover queda solo con el calendario). Para que el HTML del servidor ya los traiga activos, pasa <code>today</code>: sin esa prop el componente nunca lee el reloj al pintar, así que los atajos esperan deshabilitados y se activan al montar con la fecha local del navegador.",
 		"inFieldTitle": "Dentro de un Field",
 		"inField": "Dentro de <field>UIField</field> recibe el id y la descripción como los demás controles, y el grupo toma su nombre de la etiqueta del campo.",
 		"salesPeriod": "Periodo de ventas",
 		"salesHint": "Hasta 366 días",
 		"a11y": {
 			"title": "Accesibilidad",
-			"text": "Cada fecha es un <code>input type=\"date\"</code> nativo, con el selector y el teclado del navegador, dentro de un <code>fieldset</code> cuyo nombre es <code>label</code> o <code>ariaLabel</code> (una u otra). <code>fromLabel</code> y <code>toLabel</code> nombran cada campo, y <code>fromName</code> y <code>toName</code> son sus nombres de formulario. Un atajo es un botón con <code>aria-pressed</code> cuando coincide con el rango. <code>invalid</code> y <code>describedBy</code> enlazan el error de un <code>UIField</code>, y <code>min</code>, <code>max</code> y <code>maxDays</code> acotan el rango."
+			"text": "Cada fecha es un <dateField>UIDateField</dateField>, con segmentos <code>role=\"spinbutton\"</code> y su teclado, dentro de un <code>fieldset</code> cuyo nombre es <code>label</code> o <code>ariaLabel</code> (una u otra). <code>fromLabel</code> y <code>toLabel</code> nombran cada campo, y <code>fromName</code> y <code>toName</code> son sus nombres de formulario. Cada campo dice lo que le pasa a su fecha (a medias, antes de <code>min</code> o después de <code>max</code>) al salir de él, y el grupo, lo que le pasa al rango (el orden y <code>maxDays</code>). El botón «Elegir periodo» tiene <code>aria-haspopup=\"dialog\"</code> y <code>aria-expanded</code>, y abre un diálogo con nombre; un atajo es un botón con <code>aria-pressed</code> cuando coincide con el rango. <code>invalid</code> y <code>describedBy</code> enlazan el error de un <code>UIField</code>. Sin JavaScript las fechas se ven pero no se editan."
 		}
 	}
 }

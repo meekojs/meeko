@@ -458,6 +458,18 @@ export interface UIMessages {
 		readonly to: string
 		/** `aria-label` del grupo de atajos. */
 		readonly presets: string
+		/**
+		 * Nombre del botón que abre el calendario del rango.
+		 *
+		 * @since 1.18.0
+		 */
+		readonly open: string
+		/**
+		 * `aria-label` del popover con los atajos y el calendario.
+		 *
+		 * @since 1.18.0
+		 */
+		readonly calendar: string
 		/** Atajo por defecto: hoy. */
 		readonly today: string
 		/** Atajo por defecto: los últimos 7 días, hoy incluido. */
@@ -519,6 +531,37 @@ export interface UIMessages {
 		readonly previousMonth: string
 		/** Nombre del botón que muestra el mes siguiente. */
 		readonly nextMonth: string
+	}
+	/**
+	 * Textos de `<UIDateField>` y de los campos de `<UIDatePicker>` y `<UIDateRange>`.
+	 *
+	 * @since 1.18.0
+	 */
+	readonly dateField: {
+		/** `aria-label` del grupo sin `label`, `labelledBy` ni etiqueta de `UIField`. */
+		readonly label: string
+		/** Nombre accesible del segmento del día. */
+		readonly day: string
+		/** Nombre accesible del segmento del mes. */
+		readonly month: string
+		/** Nombre accesible del segmento del año. */
+		readonly year: string
+		/** Lo que un lector de pantalla dice de un segmento vacío. */
+		readonly empty: string
+		/** Lo que muestra el segmento del día vacío. */
+		readonly dayPlaceholder: string
+		/** Lo que muestra el segmento del mes vacío. */
+		readonly monthPlaceholder: string
+		/** Lo que muestra el segmento del año vacío. */
+		readonly yearPlaceholder: string
+		/** Un campo obligatorio vacío. */
+		readonly required: string
+		/** Un campo con la fecha a medio escribir. */
+		readonly incomplete: string
+		/** Una fecha anterior a `min`; `{min}` es esa fecha escrita en el idioma del documento. */
+		readonly beforeMin: string
+		/** Una fecha posterior a `max`; `{max}` es esa fecha escrita en el idioma del documento. */
+		readonly afterMax: string
 	}
 	/**
 	 * Textos de `<UIDatePicker>`.

@@ -20,91 +20,97 @@ async function openPage(browser, url, errors, options = {}) {
 }
 
 const focusedDate = (page) => page.evaluate(() => globalThis.document.activeElement?.getAttribute('data-date') ?? null)
+const focusedSegment = (page) => page.evaluate(() => globalThis.document.activeElement?.getAttribute('data-segment') ?? null)
+/** The value that the field sends to the form. */
+const valueOf = (page, name) => page.locator(`input[data-meeko-date-field-value][name="${name}"]`).inputValue()
+/** The segments as the field shows them, separators included. */
+const shown = (group) => group.evaluate((element) => [...element.querySelectorAll('[data-segment], [data-literal]')].map((part) => part.textContent).join(''))
+const hydrated = (page) => page.waitForFunction(() => globalThis.document.querySelector('button[data-date-picker-trigger]')?.checkVisibility({ visibilityProperty: true }))
 
-test('UIDatePicker on /components/date-picker: a native field that works without JavaScript', { timeout: 120_000 }, async (context) => {
+test('UIDatePicker on /components/date-picker: without JavaScript the date is painted, not editable', { timeout: 120_000 }, async (context) => {
 	const { browser, origin } = await startDemo(context)
 	const page = await browser.newPage({ javaScriptEnabled: false })
 	await page.goto(`${origin}/components/date-picker`)
-	const input = page.getByLabel('Fecha de nacimiento', { exact: true })
-	assert.equal(await input.getAttribute('type'), 'date')
-	assert.equal(await input.getAttribute('name'), 'birthday')
-	assert.equal(await input.getAttribute('max'), '2026-12-31')
-	assert.match((await input.getAttribute('aria-describedby')) ?? '', /-hint$/)
-	// The button of the calendar waits invisible: without JavaScript it could do nothing, and the native picker is still there.
-	const trigger = page.locator('button[data-date-picker-trigger]').first()
-	assert.equal(await page.locator('button[data-date-picker-trigger]').count(), 3)
-	assert.equal(await trigger.isVisible(), false)
-	assert.doesNotMatch((await input.getAttribute('class')) ?? '', /calendar-picker-indicator/, 'the native picker stays until the script arrives')
-	// `required` is the browser's.
-	assert.equal(await page.locator('#date-picker-form input[name="trip"]').getAttribute('required'), '')
+	const group = page.getByRole('group', { name: 'Fecha de nacimiento', exact: true })
+	assert.equal(await page.locator('input[type="date"]').count(), 0, 'no native date field')
+	assert.equal(await shown(group), 'dd/mm/aaaa')
+	assert.equal(await group.locator('[contenteditable]').count(), 0, 'the segments are edited once hydrated')
+	assert.equal(await page.locator('input[data-meeko-date-field-value][name="birthday"]').count(), 1)
+	assert.equal(await page.locator('button[data-date-picker-trigger]').first().isVisible(), false, 'the button waits invisible')
 	await page.close()
 })
 
-test('UIDatePicker on /components/date-picker: the calendar opens in a popover, the keyboard chooses and Esc gives the focus back', { timeout: 120_000 }, async (context) => {
+test('UIDatePicker on /components/date-picker: the segments take the keyboard and the calendar opens in a popover', { timeout: 120_000 }, async (context) => {
 	const { browser, origin } = await startDemo(context)
 	const errors = []
 	const page = await openPage(browser, `${origin}/components/date-picker`, errors)
-	const input = page.getByLabel('Fecha de nacimiento', { exact: true })
+	const group = page.getByRole('group', { name: 'Fecha de nacimiento', exact: true })
+	const day = group.getByRole('spinbutton', { name: 'Día' })
 	const trigger = page.locator('button[aria-haspopup="dialog"][aria-label="Elegir fecha"]').first()
 	const dialog = page.getByRole('dialog', { name: 'Calendario' })
 	const status = page.locator('#date-picker-status')
+	await hydrated(page)
+	assert.match((await day.getAttribute('aria-describedby')) ?? '', /-hint$/)
 
-	// Once the script is in, the button is there and the native indicator gives way to it.
-	await page.waitForFunction(() => globalThis.document.querySelector('button[data-date-picker-trigger]')?.checkVisibility({ visibilityProperty: true }))
-	await page.waitForFunction((value) => globalThis.document.querySelector('button[aria-haspopup="dialog"][aria-label="Elegir fecha"]')?.getAttribute('aria-expanded') === value, 'false')
-	assert.match((await input.getAttribute('class')) ?? '', /calendar-picker-indicator/, 'and the native indicator gives way')
-	assert.equal(await dialog.isVisible(), false)
-
-	// Open: the focus enters the calendar, on a date that Tab reaches.
-	await input.fill('2026-12-10')
+	// Typing: each segment moves on when it is full, and the value arrives with the whole date.
+	await day.click()
+	await page.keyboard.type('1012')
+	assert.equal(await focusedSegment(page), 'year')
+	assert.equal((await status.textContent()).trim(), 'Ninguna fecha elegida.', 'a half date is no value')
+	await page.keyboard.type('2026')
+	assert.equal(await shown(group), '10/12/2026')
 	assert.equal((await status.textContent()).trim(), 'Fecha elegida: 2026-12-10')
+	assert.equal(await valueOf(page, 'birthday'), '2026-12-10')
+	// The arrows, Backspace and the label.
+	await page.keyboard.press('ArrowLeft')
+	await page.keyboard.press('ArrowUp')
+	assert.equal(await valueOf(page, 'birthday'), '2026-01-10', 'December goes round to January')
+	await page.keyboard.press('ArrowDown')
+	await page.keyboard.press('Backspace')
+	await page.keyboard.press('Backspace')
+	await page.keyboard.press('Backspace')
+	assert.equal(await focusedSegment(page), 'day', 'Backspace in an empty segment goes back')
+	assert.equal(await valueOf(page, 'birthday'), '')
+	await page.keyboard.type('1012')
+	await page.keyboard.press('Tab')
+	assert.equal(await valueOf(page, 'birthday'), '2026-12-10')
+
+	// Open: the focus enters the calendar, on the date of the field.
 	await trigger.click()
 	await dialog.waitFor({ state: 'visible' })
-	await page.waitForFunction((value) => globalThis.document.querySelector('button[aria-haspopup="dialog"][aria-label="Elegir fecha"]')?.getAttribute('aria-expanded') === value, 'true')
-	assert.equal(await focusedDate(page), '2026-12-10', 'the date of the field')
+	await page.waitForFunction(() => globalThis.document.querySelector('button[aria-haspopup="dialog"][aria-label="Elegir fecha"]')?.getAttribute('aria-expanded') === 'true')
+	assert.equal(await focusedDate(page), '2026-12-10')
 	assert.equal((await dialog.locator('[aria-live="polite"]').textContent()).trim(), 'diciembre de 2026')
-	assert.equal(await dialog.locator('td[aria-selected="true"] button').getAttribute('data-date'), '2026-12-10')
 
 	// Esc closes it and the focus goes back to the button.
 	await page.keyboard.press('Escape')
 	await dialog.waitFor({ state: 'hidden' })
 	assert.equal(await page.evaluate(() => globalThis.document.activeElement?.getAttribute('aria-label')), 'Elegir fecha')
-	await page.waitForFunction((value) => globalThis.document.querySelector('button[aria-haspopup="dialog"][aria-label="Elegir fecha"]')?.getAttribute('aria-expanded') === value, 'false')
-	assert.equal(await input.inputValue(), '2026-12-10', 'closing without choosing changes nothing')
+	assert.equal(await valueOf(page, 'birthday'), '2026-12-10', 'closing without choosing changes nothing')
 
 	// Open again, move with the keyboard and choose: the field takes the date, the popover closes, the button has the focus.
 	await page.keyboard.press('Enter')
 	await dialog.waitFor({ state: 'visible' })
-	assert.equal(await focusedDate(page), '2026-12-10')
 	await page.keyboard.press('ArrowRight')
 	await page.keyboard.press('ArrowDown')
 	await page.keyboard.press('Enter')
 	await dialog.waitFor({ state: 'hidden' })
-	assert.equal(await input.inputValue(), '2026-12-18')
+	assert.equal(await shown(group), '18/12/2026')
 	assert.equal((await status.textContent()).trim(), 'Fecha elegida: 2026-12-18')
 	assert.equal(await page.evaluate(() => globalThis.document.activeElement?.getAttribute('aria-label')), 'Elegir fecha')
 
-	// The date in the field wins over where the calendar was left: it opens on its month, whatever it was.
-	await trigger.click()
-	await dialog.waitFor({ state: 'visible' })
-	await page.keyboard.press('PageDown')
-	await page.keyboard.press('PageDown')
-	assert.equal(await focusedDate(page), '2026-12-31', 'the focus never goes past max')
-	await page.keyboard.press('Escape')
-	await dialog.waitFor({ state: 'hidden' })
-	await input.fill('2026-03-02')
+	// A pasted date fills the field, and the calendar opens on its month.
+	await day.click()
+	await page.evaluate(() => {
+		const data = new globalThis.DataTransfer()
+		data.setData('text/plain', '02/03/2026')
+		globalThis.document.activeElement?.dispatchEvent(new globalThis.ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
+	})
+	assert.equal(await valueOf(page, 'birthday'), '2026-03-02')
 	await trigger.click()
 	await dialog.waitFor({ state: 'visible' })
 	assert.equal((await dialog.locator('[aria-live="polite"]').textContent()).trim(), 'marzo de 2026')
-	assert.equal(await focusedDate(page), '2026-03-02')
-	// Choosing the chosen date again keeps it (the calendar is `required`) and closes.
-	await page.keyboard.press('Enter')
-	await dialog.waitFor({ state: 'hidden' })
-	assert.equal(await input.inputValue(), '2026-03-02')
-
 	// A click outside closes it too, with the pointer.
-	await trigger.click()
-	await dialog.waitFor({ state: 'visible' })
 	await page.mouse.click(5, 5)
 	await dialog.waitFor({ state: 'hidden' })
 
@@ -112,54 +118,56 @@ test('UIDatePicker on /components/date-picker: the calendar opens in a popover, 
 	await page.close()
 })
 
-test('UIDatePicker on /components/date-picker: limits, two months and a native form', { timeout: 120_000 }, async (context) => {
+test('UIDatePicker on /components/date-picker: limits, two months, a form and a phone', { timeout: 120_000 }, async (context) => {
 	const { browser, origin } = await startDemo(context)
 	const errors = []
 	const page = await openPage(browser, `${origin}/components/date-picker`, errors)
-	await page.waitForFunction(() => globalThis.document.querySelector('button[data-date-picker-trigger]')?.checkVisibility({ visibilityProperty: true }))
+	await hydrated(page)
 
 	// min, max, isDisabled and two months, with `today` set.
-	const delivery = page.getByLabel('Entrega', { exact: true })
-	assert.equal(await delivery.getAttribute('min'), '2026-12-04')
 	await page.locator('button[data-date-picker-trigger]').nth(1).click()
 	const dialog = page.getByRole('dialog', { name: 'Calendario' })
 	await dialog.waitFor({ state: 'visible' })
 	assert.equal(await dialog.locator('table[role="grid"]').count(), 2)
 	assert.equal(await focusedDate(page), '2026-12-04', 'today, with no date in the field')
-	assert.equal(await dialog.locator('button[data-date="2026-12-04"]').getAttribute('aria-current'), 'date')
-	// Saturday and Sunday are not for choosing, and the days before `min` neither.
 	assert.equal(await dialog.locator('button[data-date="2026-12-05"]:not([data-outside])').getAttribute('aria-disabled'), 'true')
 	assert.equal(await dialog.locator('button[data-date="2026-12-03"]').getAttribute('aria-disabled'), 'true', 'before min')
-	assert.equal(await dialog.locator('button[data-date="2026-11-30"]').count(), 0, 'no neighbors with two months')
-	await dialog.locator('button[data-date="2026-12-05"]:not([data-outside])').click({ force: true })
-	assert.equal(await delivery.inputValue(), '')
-	assert.equal(await dialog.isVisible(), true, 'a date that cannot be chosen does not close it')
 	await dialog.locator('button[data-date="2026-12-07"]').click()
 	await dialog.waitFor({ state: 'hidden' })
-	assert.equal(await delivery.inputValue(), '2026-12-07')
+	assert.equal(await valueOf(page, 'delivery'), '2026-12-07')
 
-	// The form: empty, the browser refuses it; with a date chosen in the calendar it goes.
+	// A date before `min`, typed, says why when the focus leaves.
+	const delivery = page.getByRole('group', { name: 'Entrega', exact: true })
+	await delivery.getByRole('spinbutton', { name: 'Año' }).click()
+	await page.keyboard.type('2025')
+	await page.keyboard.press('Tab')
+	await page.keyboard.press('Tab')
+	assert.equal(await delivery.getAttribute('aria-invalid'), 'true')
+	assert.match((await page.getByRole('alert').filter({ hasText: 'Escribe una fecha a partir del' }).textContent()) ?? '', /4 de diciembre de 2026/)
+
+	// The form: empty, it is refused and the field says why; with a date chosen in the calendar it goes.
 	const form = page.locator('#date-picker-form')
-	const trip = form.locator('input[name="trip"]')
-	assert.equal(await trip.evaluate((element) => element.validity.valueMissing), true)
 	await form.getByRole('button', { name: 'Enviar', exact: true }).click()
-	assert.equal((await page.locator('#date-picker-sent').textContent()).trim(), 'Aún no se ha enviado.', 'the native validation stopped the submit')
+	assert.equal((await page.locator('#date-picker-sent').textContent()).trim(), 'Aún no se ha enviado.', 'the validation stopped the submit')
+	assert.equal(await focusedSegment(page), 'day', 'the field to fix takes the focus')
+	assert.equal((await form.getByRole('alert').textContent()).trim(), 'Escribe una fecha.')
 	await form.locator('button[data-date-picker-trigger]').click()
-	const popover = page.getByRole('dialog', { name: 'Calendario' })
-	await popover.waitFor({ state: 'visible' })
+	await dialog.waitFor({ state: 'visible' })
 	await page.keyboard.press('Enter')
-	await popover.waitFor({ state: 'hidden' })
-	const chosen = await trip.inputValue()
+	await dialog.waitFor({ state: 'hidden' })
+	const chosen = await valueOf(page, 'trip')
 	assert.match(chosen, /^\d{4}-\d{2}-\d{2}$/)
+	assert.equal(await form.getByRole('alert').count(), 0)
 	await form.getByRole('button', { name: 'Enviar', exact: true }).click()
 	assert.equal((await page.locator('#date-picker-sent').textContent()).trim(), `Enviado: trip=${chosen}`)
 
 	assert.deepEqual(errors, [])
 	await page.close()
 
-	// With a coarse pointer (a phone) the field keeps the system's picker and there is no button.
+	// A phone has the same field and the button.
 	const phone = await openPage(browser, `${origin}/components/date-picker`, [], { hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })
-	await phone.waitForFunction(() => globalThis.document.querySelector('button[data-date-picker-trigger]') !== null)
-	assert.equal(await phone.locator('button[data-date-picker-trigger]').first().isVisible(), false)
+	await hydrated(phone)
+	assert.equal(await phone.locator('button[data-date-picker-trigger]').first().isVisible(), true)
+	assert.equal(await phone.locator('[data-segment="day"]').first().getAttribute('inputmode'), 'numeric')
 	await phone.close()
 })

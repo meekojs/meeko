@@ -21,6 +21,7 @@
 		bind:title="t('calendar.title')"
 		bind:description="t('calendar.description')"
 		bind:related="[
+			{ href: '/components/date-field', label: 'DateField' },
 			{ href: '/components/date-picker', label: 'DatePicker' },
 			{ href: '/components/date-range', label: 'DateRange' },
 			{ href: '/components/input', label: 'Input' },

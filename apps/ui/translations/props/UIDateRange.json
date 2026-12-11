@@ -64,8 +64,8 @@
 		"en": "Additional classes of the `<fieldset>`; the same as `ui.base`."
 	},
 	"ui": {
-		"es": "Clases adicionales de cada slot: `base`, `legend`, `presets`, `preset`, `fields`, `field`, `fieldLabel`, `input`, `error`.",
-		"en": "Additional classes of each slot: `base`, `legend`, `presets`, `preset`, `fields`, `field`, `fieldLabel`, `input`, `error`."
+		"es": "Clases adicionales de cada slot: `base`, `legend`, `fields`, `field`, `fieldLabel`, `input` (el campo de cada fecha), `trigger`, `popover`, `panel`, `presets`, `preset`, `error`.",
+		"en": "Additional classes of each slot: `base`, `legend`, `fields`, `field`, `fieldLabel`, `input` (the field of each date), `trigger`, `popover`, `panel`, `presets`, `preset`, `error`."
 	},
 	"label": {
 		"es": "Leyenda visible del grupo, su nombre accesible.",

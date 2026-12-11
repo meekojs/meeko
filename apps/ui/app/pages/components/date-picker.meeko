@@ -26,6 +26,7 @@
 		bind:description="t('datePicker.description')"
 		bind:related="[
 			{ href: '/components/calendar', label: 'Calendar' },
+			{ href: '/components/date-field', label: 'DateField' },
 			{ href: '/components/date-range', label: 'DateRange' },
 			{ href: '/components/field', label: 'Field' },
 			{ href: '/components/input', label: 'Input' },
@@ -35,7 +36,7 @@
 		<p>
 			<DocsText
 				key="datePicker.intro"
-				bind:links="{ calendar: '/components/calendar', input: '/components/input' }"
+				bind:links="{ calendar: '/components/calendar', input: '/components/input', dateField: '/components/date-field' }"
 			/>
 		</p>
 		<h2 id="usage">{t('datePicker.usage.title')}</h2>
@@ -147,16 +148,22 @@
 		<p>
 			<DocsText
 				key="datePicker.range"
-				bind:links="{ dateRange: '/components/date-range', calendar: '/components/calendar' }"
+				bind:links="{ dateRange: '/components/date-range', calendar: '/components/calendar', dateField: '/components/date-field' }"
 			/>
 		</p>
 		<h2 id="design">{t('datePicker.design.title')}</h2>
 		<p>
-			<DocsText key="datePicker.design.text" />
+			<DocsText
+				key="datePicker.design.text"
+				bind:links="{ dateField: '/components/date-field' }"
+			/>
 		</p>
 		<h2 id="accessibility">{t('datePicker.a11y.title')}</h2>
 		<p>
-			<DocsText key="datePicker.a11y.text" />
+			<DocsText
+				key="datePicker.a11y.text"
+				bind:links="{ dateField: '/components/date-field', calendar: '/components/calendar' }"
+			/>
 		</p>
 	</ComponentPage>
 </template>

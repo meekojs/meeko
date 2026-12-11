@@ -29,6 +29,7 @@ import { containerTheme } from './app/components/Container/theme'
 import { contextMenuTheme } from './app/components/ContextMenu/theme'
 import { copyButtonTheme } from './app/components/CopyButton/theme'
 import { dataTableTheme } from './app/components/DataTable/theme'
+import { dateFieldTheme } from './app/components/DateField/theme'
 import { datePickerTheme } from './app/components/DatePicker/theme'
 import { dateRangeTheme } from './app/components/DateRange/theme'
 import { descriptionListTheme } from './app/components/DescriptionList/theme'
@@ -165,6 +166,7 @@ const components = {
 	container: { look: containerTheme },
 	contextMenu: { look: contextMenuTheme },
 	copyButton: { look: copyButtonTheme, variants: buttonChoices },
+	dateField: { look: dateFieldTheme },
 	datePicker: { look: datePickerTheme, variants: ['size'] },
 	dataTable: { look: dataTableTheme },
 	dateRange: { look: dateRangeTheme, variants: ['size'] },
