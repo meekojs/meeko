@@ -36,23 +36,28 @@ function readLock(file: string): DevelopmentLock | undefined {
  * It only warns, because two servers of one project can be intended. The record stays the first
  * one's and leaves with its process; one left by a killed process names a process that no longer
  * runs and is replaced.
+ *
+ * With `exclusive` (`MEEKO_DEV_EXCLUSIVE=1`) it does not serve a project another dev holds: it returns
+ * `false` after the warning, and the caller stops.
+ *
+ * @returns `false` only when `exclusive` and another running dev holds the project.
  */
-export function claimDevelopmentProject(projectRoot: string, warn: (message: string) => void = (message) => process.stderr.write(`${message}\n`)): void {
+export function claimDevelopmentProject(projectRoot: string, warn: (message: string) => void = (message) => process.stderr.write(`${message}\n`), options: { readonly exclusive?: boolean } = {}): boolean {
 	const file = resolve(projectRoot, developmentLockFile)
 	const other = readLock(file)
 	if (other && other.pid !== process.pid && isRunning(other.pid)) {
 		warn(`[meeko] Otro meeko dev (PID ${other.pid}) ya sirve este proyecto: los dos reescriben .meeko/ y cada arranque recarga las entradas del otro. Detenga uno de los dos.`)
 		// The record stays the first one's: a later start still warns, and this one leaving does not erase it.
-		return
+		return !options.exclusive
 	}
 	try {
 		mkdirSync(dirname(file), { recursive: true })
 		writeFileSync(file, `${JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() } satisfies DevelopmentLock)}\n`, 'utf8')
 	} catch {
 		// Without the record a later dev cannot warn; serving does not depend on it.
-		return
+		return true
 	}
-	if (claimed.has(file)) return
+	if (claimed.has(file)) return true
 	claimed.add(file)
 	process.once('exit', () => {
 		if (readLock(file)?.pid !== process.pid) return
@@ -62,6 +67,7 @@ export function claimDevelopmentProject(projectRoot: string, warn: (message: str
 			/* The process is leaving anyway. */
 		}
 	})
+	return true
 }
 
 /**

@@ -93,6 +93,35 @@ test('a second meeko dev of the same project warns while the first runs, and not
 	assert.equal(warnings.length, 1, 'a stale record does not warn')
 })
 
+test('an exclusive meeko dev is refused while another one serves the project, and a normal one still starts', async (context) => {
+	const { claimDevelopmentProject, developmentLockFile } = await import('../src/framework/dev-lock.ts')
+	const { tempProject } = await import('./helpers/temp-project.ts')
+	const { mkdir: makeDirectory, readFile: read, writeFile: write } = await import('node:fs/promises')
+	const { dirname: parent, join: joinPath } = await import('node:path')
+	const root = await tempProject(context, 'dev-lock-exclusive')
+	const lock = joinPath(root, developmentLockFile)
+	await makeDirectory(parent(lock), { recursive: true })
+	await write(lock, JSON.stringify({ pid: process.ppid, startedAt: new Date().toISOString() }))
+	const warnings: string[] = []
+	assert.equal(
+		claimDevelopmentProject(root, (message) => warnings.push(message), { exclusive: true }),
+		false,
+	)
+	assert.equal(warnings.length, 1)
+	assert.equal(JSON.parse(await read(lock, 'utf8')).pid, process.ppid, 'the refused dev leaves the record alone')
+	assert.equal(
+		claimDevelopmentProject(root, (message) => warnings.push(message)),
+		true,
+		'without exclusive it only warns',
+	)
+	await write(lock, JSON.stringify({ pid: 2 ** 22 + 12345, startedAt: new Date().toISOString() }))
+	assert.equal(
+		claimDevelopmentProject(root, () => {}, { exclusive: true }),
+		true,
+		'a stale record does not refuse',
+	)
+})
+
 test('a meeko dev without editor bridge notes it in its own record, and only in its own', async (context) => {
 	const { claimDevelopmentProject, developmentLockFile, recordEditorBridgeOff } = await import('../src/framework/dev-lock.ts')
 	const { tempProject } = await import('./helpers/temp-project.ts')
