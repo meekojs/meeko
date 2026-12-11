@@ -30,7 +30,7 @@ import { createServer } from 'node:net'
 import { arch, cpus, platform } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs, promisify } from 'node:util'
 
 import type { LoadResult } from './http-load'
@@ -43,7 +43,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const workspace = resolve(root, '../..')
 const fixture = join(root, 'tests/fixtures/fullstack-consumer')
 const loadScript = join(root, 'benchmarks/http-load.ts')
-const probeScript = join(root, 'benchmarks/http-memory-probe.ts')
+// `--import` takes a URL: a bare `D:\...` path is read as the scheme `d:` on Windows.
+const probeScript = pathToFileURL(join(root, 'benchmarks/http-memory-probe.ts')).href
 const nodeEntry = '.meeko/output/node/index.mjs'
 const host = '127.0.0.1'
 /** Must match `collectMessage` of http-memory-probe.ts. */
