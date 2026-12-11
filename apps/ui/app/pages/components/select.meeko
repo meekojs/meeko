@@ -175,21 +175,21 @@
 					size="lg"
 					model="look"
 					bind:options="plans"
-					bind:label="t('select.demo.plan')"
+					bind:label="`${t('select.demo.plan')} (soft)`"
 				/>
 				<UISelect
 					variant="surface"
 					radius="full"
 					model="look"
 					bind:options="plans"
-					bind:label="t('select.demo.plan')"
+					bind:label="`${t('select.demo.plan')} (surface)`"
 				/>
 				<UISelect
 					variant="ghost"
 					size="sm"
 					model="look"
 					bind:options="plans"
-					bind:label="t('select.demo.plan')"
+					bind:label="`${t('select.demo.plan')} (ghost)`"
 				/>
 			</div>
 		</DocsPreview>
