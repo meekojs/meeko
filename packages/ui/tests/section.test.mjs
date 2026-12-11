@@ -75,6 +75,7 @@ test('UISection: variant paints the band, and surface takes over with its own so
 		['', [], ['ui-surface-neutral', 'tone-primary', 'ui-surface-solid', 'ui-surface']],
 		['variant="muted"', ['ui-surface-neutral'], ['ui-surface-solid', 'ui-surface']],
 		['variant="accent"', ['tone-primary', 'ui-surface-solid'], ['ui-surface-neutral', 'ui-surface']],
+		['variant="inverse"', ['ui-surface', 'bg-ui-surface', '[--ui-surface-source:var(--ui-color-text)]'], ['ui-surface-neutral', 'ui-surface-solid']],
 		['variant="muted" surface="#0f172a"', ['ui-surface', 'bg-ui-surface'], ['ui-surface-neutral', 'ui-surface-solid']],
 		['variant="accent" surface="oklch(0.4 0.1 250)"', ['ui-surface'], ['ui-surface-solid', 'tone-primary']],
 	]) {
@@ -84,6 +85,12 @@ test('UISection: variant paints the band, and surface takes over with its own so
 	}
 	assert.equal(attribute((await render(context, 'surface="#0f172a"')).root, 'style'), '--ui-surface-source: #0f172a')
 	assert.equal(attribute((await render(context, 'variant="muted"')).root, 'style'), undefined)
+})
+
+test('UISection: headingId names the band with aria-labelledby, and an explicit aria-labelledby wins', async (context) => {
+	assert.equal(attribute((await render(context, 'headingId="plans-title"')).root, 'aria-labelledby'), 'plans-title')
+	assert.equal(attribute((await render(context, 'headingId="plans-title" aria-labelledby="other"')).root, 'aria-labelledby'), 'other')
+	assert.equal(attribute((await render(context)).root, 'aria-labelledby'), undefined)
 })
 
 test('UISection: divided draws the top border', async (context) => {

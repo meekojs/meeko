@@ -63,3 +63,25 @@ test('useId is a core autoimport that a project composable of the same name repl
 		await project.remove()
 	}
 })
+
+test('withId and defineInvalidation are autoimported in shared/ and server/, and typed in their declarations', { timeout: 60_000 }, async () => {
+	const project = await createTempProject('with-id-autoimport')
+	const root = project.root
+	try {
+		await writeFile(join(root, 'package.json'), '{"private":true,"type":"module"}\n')
+		const registry = await discoverAutoImports(root)
+		const source = 'export const stock = defineInvalidation("stock", ["inventory"]);\nexport const update = withId(changes);'
+		const imports = /import \{ defineInvalidation as defineInvalidation \} from "@meekojs\/meeko\/framework";\nimport \{ withId as withId \} from "@meekojs\/meeko\/framework";/
+		assert.match(applyAutoImports(source, join(root, 'shared', 'invalidations.ts'), registry, 'shared'), imports)
+		assert.match(transformTypeScriptAutoImports(source, join(root, 'server', 'rpc', 'notes', 'update.ts'), root, registry) ?? '', imports)
+
+		const types = await generateAutoImportTypes(root)
+		for (const file of [types.server, types.shared]) {
+			const declarations = await readFile(file, 'utf8')
+			assert.match(declarations, /const withId: typeof import\("@meekojs\/meeko\/framework"\)\["withId"\];/)
+			assert.match(declarations, /const defineInvalidation: typeof import\("@meekojs\/meeko\/framework"\)\["defineInvalidation"\];/)
+		}
+	} finally {
+		await project.remove()
+	}
+})

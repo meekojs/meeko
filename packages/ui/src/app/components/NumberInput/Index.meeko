@@ -1,4 +1,4 @@
-<script lang="ts">
+<script lang="ts" generic="As extends UINumberInputModelAs = 'number'">
 	// <UINumberInput>: a native <input type="number"> with a button at its end to decrease and another to increase. Unlike the
 	// `model` of <UIInput type="number">, which is the text of the control, its model is a number, or `null` while the
 	// field is empty or half-typed («-», «1e», which the browser reads as no number). The field is the platform's: it submits
@@ -6,31 +6,41 @@
 	// of the pointer: they are out of the tab order, they do not take the focus from the field, and they wait invisible until
 	// hydration, since before that they could do nothing. They step with the native `stepUp()` and `stepDown()`, which honor
 	// `min`, `max` and `step`, and fire `input` and `change` as the keys do, so a form, `on:change` and the model see the same.
+	// With `modelAs="string"` the model (or the field) holds the text of the number and an empty text is the empty field: the
+	// control reads and writes it as a number through `numberAsText`, so everything below works on a `number | null`.
+	import type { Signal } from '@meekojs/meeko'
+
 	import { computed, effect, onMounted, signal, untrack } from '@meekojs/meeko'
 
-	import type { UINumberInputProps } from './types'
+	import type { NumberInputModel, UINumberInputModelAs, UINumberInputProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
-	import { useFormControl } from '../../utils/form-control'
+	import { numberAsText, useFormControl } from '../../utils/form-control'
 	import { icons } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
 	import { inputNumeric, inputTheme } from '../Input/theme'
 	import * as Icon from '../internal/Icon.meeko'
 	import { numberInputIconSizes, numberInputTheme, numberInputWaiting } from './theme'
 
-	const { variant, color, size, radius, invalid, describedBy, field, min, max, step = 1, inputmode = 'decimal', decreaseLabel, increaseLabel, class: ownClass, ui: ownUi, ...rest } = defineProps<UINumberInputProps>()
+	const { variant, color, size, radius, invalid, describedBy, field, modelAs, min, max, step = 1, inputmode = 'decimal', decreaseLabel, increaseLabel, class: ownClass, ui: ownUi, ...rest } = defineProps<UINumberInputProps<As>>()
 
 	const theme = uiTheme('numberInput', () => ({ class: ownClass, ui: ownUi }))
 	// A number field is a text field: it takes its look from the defaults of <UIInput>.
 	const look = uiTheme('input', () => ({}))
 
-	const model = defineModel<null | number>({ default: null })
+	const model = defineModel<NumberInputModel<As>>({ default: null as unknown as NumberInputModel<As> })
 
 	const text = uiMessages().numberInput
 
 	// With `field` (useForm's form.field('x')), its signal replaces the model, and its id, name, aria-invalid and
 	// aria-describedby fill in whatever the props do not give (utils/form-control.ts).
 	const control = useFormControl(model, () => ({ field, invalid, describedBy }), rest)
+
+	/** The value as a number or `null`, whatever the model holds: the signal of the field or of the model, converted when it holds text. */
+	const value = numberAsText(
+		() => control.value.value as Signal<null | number> | Signal<string>,
+		() => modelAs === 'string',
+	)
 
 	const input = useElementRef('input')
 
@@ -40,7 +50,7 @@
 	const written = (number: null | number | undefined): string => (typeof number === 'number' && Number.isFinite(number) ? String(number) : '')
 
 	// The value the server renders; afterwards the effect below writes the changes of the model into the control.
-	const initial = untrack(() => written(control.value.value.value))
+	const initial = untrack(() => written(value.value))
 
 	const fieldSize = computed(() => size ?? theme.defaults?.size ?? look.defaults?.size ?? 'md')
 	const classes = computed(() => numberInputTheme({ size: fieldSize.value }))
@@ -58,15 +68,15 @@
 
 	/** Whether the field cannot be changed with the buttons. */
 	const locked = computed(() => rest.disabled === true || rest.readonly === true)
-	const atMin = computed(() => min !== undefined && typeof control.value.value.value === 'number' && control.value.value.value <= min)
-	const atMax = computed(() => max !== undefined && typeof control.value.value.value === 'number' && control.value.value.value >= max)
+	const atMin = computed(() => min !== undefined && typeof value.value === 'number' && value.value <= min)
+	const atMax = computed(() => max !== undefined && typeof value.value === 'number' && value.value >= max)
 
 	/** The number of a control, or `null` when it has none. */
 	const numberOf = (element: HTMLInputElement): null | number => (Number.isNaN(element.valueAsNumber) ? null : element.valueAsNumber)
 
 	/** What the user typed: a number, or `null` when the control has none. */
 	function typed(event: Event): void {
-		control.value.value.value = numberOf(event.currentTarget as HTMLInputElement)
+		value.value = numberOf(event.currentTarget as HTMLInputElement)
 	}
 
 	/** One step in a direction: the native methods honor `min`, `max` and `step`; the events make it count as typing. */
@@ -91,10 +101,10 @@
 		ready.value = true
 		// What was typed before hydration is the number: the model takes it, as if it were typed now. A partial entry reads as NaN and stays.
 		const early = input.value?.valueAsNumber
-		if (early !== undefined && !Number.isNaN(early) && written(early) !== initial) control.value.value.value = early
+		if (early !== undefined && !Number.isNaN(early) && written(early) !== initial) value.value = early
 		return effect(() => {
 			const element = input.value
-			const next = control.value.value.value
+			const next = value.value
 			if (!element) return
 			// A partial entry such as «-» or «1e» reads as NaN while the model is null: leave it alone.
 			const current = element.valueAsNumber

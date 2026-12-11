@@ -31,11 +31,23 @@ export function provideHead(manager: HeadManager): void {
 	provide(headManagerKey, manager as HeadManager)
 }
 
+/** The wrappers of {@link withHeadLevel} by module and level: the server wraps the same modules on every request. */
+const headLevelWrappers = new WeakMap<object, Map<number, unknown>>()
+
 /**
  * Wraps a page, layout or `app.meeko` module so that the components it renders register their
- * head entries at `level`: `app.meeko` is 0, each layout one more and the page the deepest.
+ * head entries at `level`: `app.meeko` is 0, each layout one more and the page the deepest. The
+ * wrapper of a module and level is made once.
  */
 export function withHeadLevel<M extends { renderWithState?: unknown; renderToString?: unknown; hydrateScope?: unknown }>(module: M, level: number): M {
+	let byLevel = headLevelWrappers.get(module)
+	if (!byLevel) headLevelWrappers.set(module, (byLevel = new Map()))
+	let wrapped = byLevel.get(level) as M | undefined
+	if (!wrapped) byLevel.set(level, (wrapped = wrapHeadLevel(module, level)))
+	return wrapped
+}
+
+function wrapHeadLevel<M extends { renderWithState?: unknown; renderToString?: unknown; hydrateScope?: unknown }>(module: M, level: number): M {
 	const scoped = <T>(work: () => T): T =>
 		createRoot((dispose) => {
 			provide(headLevelKey, level)

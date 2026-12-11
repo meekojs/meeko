@@ -16,16 +16,16 @@
 		"en": "`aria-label` of the navigation."
 	},
 	"menuLabel": {
-		"es": "`aria-label` del botón del menú en pantallas estrechas; con `menuMode=\"drawer\"` es también el título del panel.",
-		"en": "`aria-label` of the menu button on narrow screens; with `menuMode=\"drawer\"` it is also the title of the panel."
+		"es": "`aria-label` del botón del menú en pantallas estrechas; con `menuMode=\"drawer\"`, también el título del panel.",
+		"en": "`aria-label` of the menu button on narrow screens; with `menuMode=\"drawer\"`, also the title of the panel."
 	},
 	"menuMode": {
-		"es": "Cómo se abre el menú en pantallas estrechas: `\"popover\"` (por defecto) o `\"drawer\"`. El desplegable no es modal ni retiene el foco, así que con muchos enlaces o una acción dentro quien navega con teclado puede salir de él sin cerrarlo; el panel es un `<UIDrawer>` modal que atrapa el foco, tiene título (`menuLabel`) y botón de cierre, se cierra con Escape y al seguir un enlace, y devuelve el foco al botón del menú. Las clases de `ui.menu` van al `<dialog>` y las de `ui.menuNav` a su navegación; `surface` pinta también el panel.",
-		"en": "How the menu opens on narrow screens: `\"popover\"` (default) or `\"drawer\"`. The dropdown is not modal and does not hold the focus, so with many links or an action inside it, someone using the keyboard can leave it without closing it; the panel is a modal `<UIDrawer>` that traps the focus, has a title (`menuLabel`) and a close button, closes with Escape and when a link is followed, and returns the focus to the menu button. The classes of `ui.menu` go to the `<dialog>` and those of `ui.menuNav` to its navigation; `surface` paints the panel too."
+		"es": "Cómo se abre el menú de las pantallas estrechas: `\"dropdown\"` (por defecto) es un desplegable bajo la barra, que no retiene el foco ni lleva botón de cerrar; `\"drawer\"` lo abre en un `<UIDrawer>` modal que retiene el foco, con título (`menuLabel`), botón de cerrar (texto `header.close` de `ui.messages`) y cierre con Escape o al pulsar fuera; `menuSide` elige el lado. En un panel, las clases de `ui.menu` van al `<dialog>`, y `ui.menuNav` y `ui.link` se aplican como en el desplegable. Admite `ui.defaults.header.menuMode`.",
+		"en": "How the menu of narrow screens opens: `\"dropdown\"` (the default) is a dropdown under the bar, which does not trap the focus and has no close button; `\"drawer\"` opens it in a modal `<UIDrawer>` that traps the focus, with a title (`menuLabel`), a close button (the `header.close` text of `ui.messages`) and closing with Escape or by clicking outside; `menuSide` picks the side. In a drawer, the classes of `ui.menu` go to the `<dialog>`, and `ui.menuNav` and `ui.link` apply as in the dropdown. It accepts `ui.defaults.header.menuMode`."
 	},
 	"menuSide": {
-		"es": "Lado por el que entra el panel con `menuMode=\"drawer\"`: `\"start\"` (por defecto) o `\"end\"`, como `side` de `<UISidebar>`.",
-		"en": "Side the panel enters from with `menuMode=\"drawer\"`: `\"start\"` (default) or `\"end\"`, like `side` of `<UISidebar>`."
+		"es": "Lado por el que entra el panel con `menuMode=\"drawer\"`: `\"end\"` (por defecto, el del botón del menú) o `\"start\"`, como `side` de `<UISidebar>`.",
+		"en": "Side the panel enters from with `menuMode=\"drawer\"`: `\"end\"` (the default, the side of the menu button) or `\"start\"`, like `side` of `<UISidebar>`."
 	},
 	"sticky": {
 		"es": "Se queda fija arriba al desplazarse; `true` por defecto.",

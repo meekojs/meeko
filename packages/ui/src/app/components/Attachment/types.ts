@@ -2,7 +2,7 @@ import type { ElementAttributes } from '@meekojs/meeko'
 
 import type { UILinkTargetProps } from '../../types/action'
 import type { UIThemeProps } from '../../types/theme'
-import type { UILinkAnchorProps, UILinkRouteProps } from '../Link/types'
+import type { UILinkAnchorProps, UILinkOptionalRouteProps, UILinkRouteProps } from '../Link/types'
 import type { attachmentTheme, UIAttachmentOrientation, UIAttachmentSize, UIAttachmentState } from './theme'
 
 export type { UIAttachmentOrientation, UIAttachmentSize, UIAttachmentState }
@@ -64,7 +64,7 @@ export interface AttachmentSnippets {
  * <UIAttachment name="datos.csv" state="error" error="El servidor no responde" removable on:retry="send" />
  * ```
  */
-export type UIAttachmentProps = (UILinkAnchorProps | UILinkRouteProps | UIAttachmentStaticProps) &
+export type UIAttachmentProps = (UILinkAnchorProps | UILinkRouteProps | UILinkOptionalRouteProps | UIAttachmentStaticProps) &
 	Omit<UILinkTargetProps, 'download'> &
 	Omit<ElementAttributes<'div'>, 'class' | 'name' | 'title' | 'type'> &
 	UIThemeProps<

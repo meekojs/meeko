@@ -1,4 +1,5 @@
 import type { DocsLocale, TranslationStatus } from '../locale'
+import type { GitVersion } from '../sources/history'
 import type { BaseOrigin } from './conflict'
 import type { Queryable } from './pool'
 import type { SourceDetail, SourceRecord } from './sources'
@@ -7,6 +8,7 @@ import { readTranslation, translationFile } from '../content/i18n'
 import { gitFileExists, readGitFile } from '../content/repository'
 import { unifiedDiff } from '../diff'
 import { checkLocale, translationStatus } from '../locale'
+import { findGitVersion } from '../sources/history'
 import { contentHash } from '../sources/overlay'
 import { findBase } from './conflict'
 import { database } from './pool'
@@ -113,7 +115,8 @@ async function publishedTexts(db: Queryable, sources: readonly SourceRecord[]): 
 
 /**
  * Where the text an original was translated from was found: as {@link BaseOrigin} for an original of
- * Git; for one of the database, its `base` text or one of its `revision`s.
+ * Git; for one of the database, its `base` text, one of its `revision`s or a `commit` of Git that
+ * {@link recordTranslationOrigins} stored.
  */
 export type OriginalOrigin = BaseOrigin | { readonly kind: 'base' } | { readonly kind: 'revision'; readonly revisionId: number }
 
@@ -135,7 +138,8 @@ export interface TranslationDetail extends Omit<TranslationEntry, 'original' | '
 	/**
 	 * The text of the original the translation was made from (its `source-hash`), found in the last
 	 * import, the working tree or the history of Git, or `null` when it cannot be found. An original of
-	 * the database looks in its base text and its revisions, never in Git.
+	 * the database looks in its base text, its revisions and the versions of Git that
+	 * {@link recordTranslationOrigins} stored for it, never in Git itself.
 	 */
 	readonly translatedFrom: { readonly markdown: string; readonly origin: OriginalOrigin } | null
 	/**
@@ -187,12 +191,102 @@ export async function translationDetail(db: Queryable, key: number | { readonly 
 	}
 }
 
-/** The version of an original of the database whose hash is `hash`: its base text or one of its revisions, newest first. */
-async function findOwnedVersion(db: Queryable, original: SourceDetail, hash: string): Promise<TranslationDetail['translatedFrom']> {
+/**
+ * The version of an original of the database whose hash is `hash`: its base text, one of its
+ * revisions, newest first, or a version of Git stored by {@link recordTranslationOrigins}.
+ */
+async function findOwnedVersion(db: Queryable, original: Pick<SourceDetail, 'baseHash' | 'id' | 'markdown'>, hash: string): Promise<TranslationDetail['translatedFrom']> {
 	if (original.markdown !== null && original.baseHash === hash) return { markdown: original.markdown, origin: { kind: 'base' } }
 	const result = await db.query<{ id: string; markdown: string }>('SELECT id, markdown FROM docs_revisions WHERE source_id = $1 ORDER BY id DESC LIMIT 200', [original.id])
 	const found = result.rows.find((row) => contentHash(row.markdown) === hash)
-	return found ? { markdown: found.markdown, origin: { kind: 'revision', revisionId: Number(found.id) } } : null
+	if (found) return { markdown: found.markdown, origin: { kind: 'revision', revisionId: Number(found.id) } }
+	const stored = await db.query<{ markdown: string; commit_sha: string }>('SELECT markdown, commit_sha FROM docs_translation_origins WHERE source_id = $1 AND hash = $2', [original.id, hash])
+	const version = stored.rows[0]
+	return version ? { markdown: version.markdown, origin: { kind: 'commit', commit: version.commit_sha } } : null
+}
+
+/** Reads the version of a repository file whose {@link contentHash} is `hash` from its history in Git; {@link findGitVersion} by default. */
+export type GitVersionReader = (file: string, hash: string) => GitVersion | null
+
+/** An original of the database whose translation was made from a text that the database does not have. */
+export interface UnknownTranslationOrigin {
+	readonly originalId: number
+	/** The file of the original, from the repository root: where its history is read. */
+	readonly file: string
+	/** The `source-hash` of the translation. */
+	readonly sourceHash: string
+}
+
+/** The text of an original that a translation was made from, found in a commit of Git. */
+export interface TranslationOrigin extends UnknownTranslationOrigin {
+	readonly markdown: string
+	readonly commit: string
+}
+
+/**
+ * Looks up in the history of Git, through `read`, the text each of `unknown` was translated from:
+ * `found` has it, and `missing` was never committed or is older than the history read. Each version
+ * is looked up once, also when several translations want it.
+ */
+export function findTranslationOrigins(unknown: readonly UnknownTranslationOrigin[], read: GitVersionReader): { readonly found: TranslationOrigin[]; readonly missing: UnknownTranslationOrigin[] } {
+	const found: TranslationOrigin[] = []
+	const missing: UnknownTranslationOrigin[] = []
+	const seen = new Set<string>()
+	for (const entry of unknown) {
+		const key = `${entry.originalId}:${entry.sourceHash}`
+		if (seen.has(key)) continue
+		seen.add(key)
+		const version = read(entry.file, entry.sourceHash)
+		if (version) found.push({ ...entry, markdown: version.text, commit: version.commit })
+		else missing.push(entry)
+	}
+	return { found, missing }
+}
+
+/** Options of {@link recordTranslationOrigins}. */
+export interface RecordTranslationOriginsOptions {
+	/** The language of the translations; English by default. */
+	readonly locale?: DocsLocale
+	/** Where the versions of an original are read; the history of the repository by default. */
+	readonly read?: GitVersionReader
+}
+
+/** What {@link recordTranslationOrigins} did, by file of the original. */
+export interface RecordTranslationOriginsResult {
+	/** Originals whose version was found in Git and stored now. */
+	readonly recorded: readonly string[]
+	/** Originals whose version Git does not have either: their translation is still compared whole. */
+	readonly missing: readonly string[]
+	/** Outdated translations whose original version the database already had. */
+	readonly known: number
+}
+
+/**
+ * Stores the text that each outdated translation of an original of the database was made from, when
+ * the database does not have it: a translation adopted from Git carries the `source-hash` of a version
+ * of the original older than the base text it was adopted with. That version is read from the
+ * history of Git, which the images that run the agent and the dashboard do not have, so this runs
+ * from a checkout with the whole history; then {@link translationDetail} gives the changes of the
+ * original since the translation (the `translation_diff` of the agent) instead of the whole texts.
+ * Idempotent: a stored version is kept, and running it again only looks up what is still missing.
+ */
+export async function recordTranslationOrigins(db: Queryable = database(), options: RecordTranslationOriginsOptions = {}): Promise<RecordTranslationOriginsResult> {
+	const read = options.read ?? ((file, hash) => findGitVersion(file, hash))
+	const entries = await listTranslations(db, { locale: checkLocale(options.locale ?? 'en'), status: 'outdated' })
+	const unknown: UnknownTranslationOrigin[] = []
+	let known = 0
+	for (const { original, sourceHash } of entries) {
+		if (original.origin !== 'database' || sourceHash === null) continue
+		const detail = await getSource(db, original.id)
+		if (!detail) continue
+		if (await findOwnedVersion(db, detail, sourceHash)) known++
+		else unknown.push({ originalId: original.id, file: original.file!, sourceHash })
+	}
+	const { found, missing } = findTranslationOrigins(unknown, read)
+	for (const origin of found) {
+		await db.query('INSERT INTO docs_translation_origins (source_id, hash, markdown, commit_sha) VALUES ($1, $2, $3, $4) ON CONFLICT (source_id, hash) DO NOTHING', [origin.originalId, origin.sourceHash, origin.markdown, origin.commit])
+	}
+	return { recorded: found.map((origin) => origin.file), missing: missing.map((entry) => entry.file), known }
 }
 
 /** The unified diff of an original since it was translated, or a one-line note when it changed too much to compare. */

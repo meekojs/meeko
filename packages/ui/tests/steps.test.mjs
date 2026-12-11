@@ -55,6 +55,17 @@ test('current marks the steps before it complete, itself current and the rest up
 	assert.deepEqual(explicit.map(statusOf), ['complete', 'complete', 'current', 'upcoming'])
 })
 
+test('without current, explicit statuses make the first step that is not complete the current one, wherever it is', async (context) => {
+	const status = async (items, attributes = '') => itemsOf(await page(context, `<UISteps ${attributes} bind:items="${items}" />`)).map(statusOf)
+	assert.deepEqual(await status(`[{ title: 'A', status: 'complete' }, { title: 'B' }, { title: 'C', status: 'complete' }, { title: 'D' }]`), ['complete', 'current', 'complete', 'upcoming'], 'out of order: the pending one in the middle')
+	assert.deepEqual(await status(`[{ title: 'A' }, { title: 'B', status: 'complete' }]`), ['current', 'complete'], 'the first one pending')
+	assert.deepEqual(await status(`[{ title: 'A', status: 'complete' }, { title: 'B', status: 'upcoming' }, { title: 'C' }]`), ['complete', 'current', 'upcoming'], 'an upcoming one is pending too')
+	assert.deepEqual(await status(`[{ title: 'A', status: 'complete' }, { title: 'B', status: 'complete' }]`), ['complete', 'complete'], 'all complete: none is current')
+	// `current` of the list still decides when it is given, and without any status nothing changes.
+	assert.deepEqual(await status(`[{ title: 'A', status: 'complete' }, { title: 'B' }, { title: 'C' }]`, 'bind:current="2"'), ['complete', 'complete', 'current'])
+	assert.deepEqual(await status(`[{ title: 'A' }, { title: 'B' }]`), ['upcoming', 'upcoming'])
+})
+
 test('the status of a step is also text, hidden, after its title, and an upcoming step says nothing', async (context) => {
 	const [first, second, third] = itemsOf(await page(context, `<UISteps bind:current="1" bind:items="${steps}" />`))
 	assert.match(first, /<span class="sr-only"[^>]*>, Completado<\/span>/)
@@ -120,12 +131,29 @@ test('the list variant has a numeral, rows separated by a line and no indicator 
 	assert.equal(items.length, 3)
 	items.forEach((item, index) => {
 		for (const name of ['grid', 'border-b-(length:--ui-border-width)', 'sm:grid-cols-[var(--ui-space-12)_minmax(0,1fr)_auto]']) assert.ok(tagOf(item).classes.includes(name), name)
-		assert.match(item, new RegExp(`<span[^>]*text-tone-11[^>]*>${index + 1}</span>`))
+		assert.match(item, new RegExp(`<span[^>]*text-tone-11[^>]*>${index + 1}\\s*</span>`))
 		assert.equal(count(item, 'absolute'), 0, 'no connector')
 		assert.equal(count(item, 'inline-flex', 'size-(--steps-indicator)'), 0, 'no indicator')
 	})
 	assert.match(items[1], /<b[^>]*>Pago:1<\/b>/)
 	assert.doesNotMatch(await page(context, `<UISteps bind:items="${steps}" />`), /ms-auto/, 'no aside without the snippet')
+})
+
+test('the list variant shows the check in the numeral of a completed step, and every step carries its status in data-status', async (context) => {
+	const items = itemsOf(await page(context, `<UISteps variant="list" bind:current="1" bind:items="${steps}" />`))
+	assert.deepEqual(
+		items.map((item) => tagOf(item).attributes['data-status']),
+		['complete', 'current', 'upcoming'],
+	)
+	assert.ok(items[0].includes(check), 'the completed numeral is the check')
+	assert.doesNotMatch(items[0], /text-tone-11[^>]*>\s*1\s*</)
+	assert.match(items[1], /text-tone-11[^>]*>2\s*<\/span>/)
+	assert.ok(!items[1].includes(check))
+	const numbered = itemsOf(await page(context, `<UISteps bind:current="1" bind:items="${steps}" />`))
+	assert.deepEqual(
+		numbered.map((item) => tagOf(item).attributes['data-status']),
+		['complete', 'current', 'upcoming'],
+	)
 })
 
 test('color, size and the slots of ui reach the list, the indicators and the texts', async (context) => {

@@ -34,7 +34,7 @@
 		if (item) emit('select', event, item)
 	}
 
-	const classes = (): ReturnType<typeof navigationTabsTheme> => navigationTabsTheme({ layout: props.layout })
+	const classes = (): ReturnType<typeof navigationTabsTheme> => navigationTabsTheme({ layout: props.layout, radius: props.radius ?? theme.defaults?.radius })
 </script>
 
 <template>
@@ -49,7 +49,6 @@
 			each:as="item"
 			each:index="itemIndex"
 			each:key="itemKey(item, itemIndex)"
-			announceNewTab
 			bind:class="classes().link({ class: theme.ui.link })"
 			bind:link="linkTarget(item)"
 			bind:current="isCurrentLink(item, props.current) ? 'page' : undefined"

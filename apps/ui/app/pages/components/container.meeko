@@ -14,12 +14,14 @@
 		{ href: '/components/card', label: 'Card' },
 	] as const
 
-	const sizes = ['sm', 'md', 'lg', 'xl', '2xl', '3xl', '4k', 'full'] as const
+	const sizes = ['xs', 'sm', 'md', 'lg', '6xl', 'xl', '2xl', '3xl', '4k', 'full'] as const
 	const size = signal<UIContainerSize | null>('xl')
 	const sizeRows = [
+		{ name: 'xs', type: '26rem', description: t('container.sizes.xs') },
 		{ name: 'sm', type: '40rem', description: t('container.sizes.sm') },
 		{ name: 'md', type: '48rem', description: t('container.sizes.md') },
 		{ name: 'lg', type: '64rem', description: t('container.sizes.lg') },
+		{ name: '6xl', type: '72rem', description: t('container.sizes.sixXl') },
 		{ name: 'xl', type: '80rem', description: t('container.sizes.xl') },
 		{ name: '2xl', type: '96rem', description: t('container.sizes.xxl') },
 		{ name: '3xl', type: '120rem', description: t('container.sizes.xxxl') },

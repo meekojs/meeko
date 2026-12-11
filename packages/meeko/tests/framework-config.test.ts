@@ -102,6 +102,32 @@ test('loadMeekoConfig validates the dev options', async () => {
 	}
 })
 
+test('loadMeekoConfig accepts server.workers only as a positive integer or "auto" of the node adapter', async () => {
+	const root = await mkdtemp(join(tmpdir(), 'meeko-config-workers-'))
+	try {
+		const file = join(root, 'meeko.config.mjs')
+		for (const workers of ['1', '4', '"auto"']) {
+			await writeFile(file, `export default { server: { adapter: "node", workers: ${workers} } };\n`)
+			const server = (await loadMeekoConfig(root)).server
+			assert.deepEqual(server?.adapter === 'node' ? server.workers : undefined, JSON.parse(workers))
+		}
+		for (const [server, error] of [
+			['{ adapter: "node", workers: 0 }', /server\.workers debe ser un entero positivo o "auto"/],
+			['{ adapter: "node", workers: 1.5 }', /server\.workers debe ser un entero positivo o "auto"/],
+			['{ adapter: "node", workers: "all" }', /server\.workers debe ser un entero positivo o "auto"/],
+			['{ adapter: "bun", workers: 2 }', /server\.workers sólo se aplica al adaptador node.*bun/],
+			['{ adapter: "deno", workers: 2 }', /server\.workers sólo se aplica al adaptador node.*deno/],
+			['{ adapter: "cloudflare", workers: 2 }', /server\.workers sólo se aplica al adaptador node.*Cloudflare/],
+			['{ adapter: "static", workers: 2 }', /server\.workers sólo se aplica al adaptador node.*static/],
+		] as const) {
+			await writeFile(file, `export default { server: ${server} };\n`)
+			await assert.rejects(loadMeekoConfig(root), error, server)
+		}
+	} finally {
+		await rm(root, { recursive: true, force: true })
+	}
+})
+
 test('loadMeekoConfig validates dev.portless', async () => {
 	const root = await mkdtemp(join(tmpdir(), 'meeko-config-portless-'))
 	try {

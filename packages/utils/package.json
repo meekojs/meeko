@@ -6,13 +6,21 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
-		"./helpers/math": "./src/helpers/math.ts"
+		"./helpers/date": "./src/helpers/date.ts",
+		"./helpers/mailto": "./src/helpers/mailto.ts",
+		"./helpers/math": "./src/helpers/math.ts",
+		"./helpers/money": "./src/helpers/money.ts",
+		"./helpers/privacy": "./src/helpers/privacy.ts",
+		"./server": "./src/server/ssrf.ts"
 	},
 	"scripts": {
 		"check": "tsc -p tsconfig.json --noEmit",
-		"lint": "eslint ."
+		"lint": "eslint .",
+		"test": "node --import tsx --test tests/*.test.ts"
 	},
 	"devDependencies": {
+		"@types/node": "catalog:",
+		"tsx": "catalog:",
 		"typescript": "catalog:"
 	}
 }

@@ -7,7 +7,8 @@ import { focusRing } from '../../theme/base/focus'
 import { defineTheme } from '../../utils/theme'
 
 /**
- * Receta de `UISlider`, con los slots `base` (el `<label>`) e `input` (el rango). No tiene variantes: la parte
+ * Receta de `UISlider`, con los slots `base` (el `<label>`) e `input` (el rango), y la variante `size` (de `xs` a
+ * `xl`; `md` por defecto): la altura de un control de ese tamaño y el grosor de la pista y el pulgar. La parte
  * llena de la pista y el borde del pulgar llevan el acento de su superficie (el color primario en la página).
  *
  * @example
@@ -42,7 +43,18 @@ export const sliderTheme = defineTheme({
 			'[&::-moz-range-thumb]:border-(length:--ui-border-width) [&::-moz-range-thumb]:border-solid [&::-moz-range-thumb]:border-ui-accent',
 		],
 	},
+	variants: {
+		/** The height of the row and of the range, the text of the label, and the thickness of the track and the thumb. */
+		size: {
+			xs: { base: 'min-h-(--ui-control-height-xs) text-control-xs', input: 'min-h-(--ui-control-height-xs) [--ui-slider-track:calc(var(--ui-space-1)*0.5)] [--ui-slider-thumb:calc(var(--ui-space-1)*3)]' },
+			sm: { base: 'min-h-(--ui-control-height-sm) text-control-sm', input: 'min-h-(--ui-control-height-sm) [--ui-slider-track:calc(var(--ui-space-1)*0.75)] [--ui-slider-thumb:calc(var(--ui-space-1)*3.5)]' },
+			md: { base: '', input: '' },
+			lg: { base: 'min-h-(--ui-control-height-lg) text-control-lg', input: 'min-h-(--ui-control-height-lg) [--ui-slider-track:calc(var(--ui-space-1)*1.25)] [--ui-slider-thumb:calc(var(--ui-space-1)*5)]' },
+			xl: { base: 'min-h-(--ui-control-height-xl) text-control-xl', input: 'min-h-(--ui-control-height-xl) [--ui-slider-track:calc(var(--ui-space-1)*1.5)] [--ui-slider-thumb:calc(var(--ui-space-1)*6)]' },
+		},
+	},
+	defaultVariants: { size: 'md' },
 })
 
-/** Variantes de la receta de `UISlider`, derivadas de `sliderTheme`: ninguna. */
+/** Variantes de la receta de `UISlider`, derivadas de `sliderTheme`. */
 export type SliderThemeProps = ThemeVariants<typeof sliderTheme>

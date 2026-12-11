@@ -3,10 +3,13 @@ import type { SourceOverlay } from '../sources/overlay'
 import type { Database, Queryable } from './pool'
 import type { SourceDetail, SourceRecord } from './sources'
 
+import { skillProblems } from '../agent/skill-check'
+import { readCoreVersion } from '../content/core-code'
 import { parseFrontmatter, parseWrittenPage } from '../content/reference'
-import { gitFileExists, readGitFile } from '../content/repository'
+import { gitFileExists, readGitFile, repositoryRoot } from '../content/repository'
 import { databaseDivergence, divergence } from '../diff'
 import { contentHash, createOverlay, normalizeSourcePath, normalizeText } from '../sources/overlay'
+import { skillRelativeFile } from '../sources/skill'
 import { contentLockKey, database, lockKeys, transaction } from './pool'
 import { getSource } from './sources'
 
@@ -258,6 +261,31 @@ export function assertPublishable(source: { readonly kind: string; readonly file
 }
 
 /**
+ * Throws an `Error` unless a revision of a hand-written skill file keeps the text rules of the skill
+ * ({@link skillProblems}): the version it declares, the frontmatter of `SKILL.md` and no new HTML
+ * comment. Any other source passes. `current` is the text the site shows now (the published
+ * revision or the base text), against which an edit is judged; `root` is the repository whose
+ * `packages/meeko` gives the version. It fails closed: when the package cannot be read, nothing is verified.
+ */
+export function assertSkillRules(source: { readonly file: string }, markdown: string, current: string | null, root: string = repositoryRoot()): void {
+	const file = skillRelativeFile(source.file)
+	if (file === null) return
+	let problems: string[]
+	try {
+		problems = skillProblems({ file, markdown: normalizeText(markdown), current: current === null ? null : normalizeText(current), coreVersion: readCoreVersion(root) })
+	} catch (error) {
+		throw new Error('The skill rules cannot read packages/meeko, so the file is not published', { cause: error })
+	}
+	if (problems.length) throw new Error(problems.join('; '))
+}
+
+/** The text a source shows now: its published revision, or its base text. Read under the lock of the source. */
+async function shownMarkdown(client: Queryable, sourceId: string | number): Promise<string | null> {
+	const shown = await client.query<{ markdown: string | null }>("SELECT COALESCE(r.markdown, s.base_markdown) AS markdown FROM docs_sources AS s LEFT JOIN docs_revisions AS r ON r.source_id = s.id AND r.status = 'published' WHERE s.id = $1", [sourceId])
+	return shown.rows[0]?.markdown ?? null
+}
+
+/**
  * Locks a revision for the rest of the transaction, after its source: every change of the published
  * revision of a source takes the source first and then the revision, so two of them never wait for
  * each other in opposite orders. {@link updateDraft} only takes the revision. Returns the row as it is
@@ -305,19 +333,19 @@ async function lockContent(client: Queryable, id: number): Promise<void> {
  * published revision of its source, or its base text), a source that shows another text now, because
  * someone published meanwhile, is not overwritten: {@link RevisionError} `changed`, and nothing changes.
  */
-export async function publishRevision(db: Database, id: number, options: { readonly expectedHash?: string } = {}): Promise<Revision> {
+export async function publishRevision(db: Database, id: number, options: { readonly expectedHash?: string; readonly skillRoot?: string } = {}): Promise<Revision> {
 	if (options.expectedHash !== undefined && !hashPattern.test(options.expectedHash)) throw new RevisionError('invalid', 'The expected hash must be a SHA-256 in hexadecimal')
 	return transaction(db, async (client) => {
 		const row = await lockRevision(client, id)
 		await lockContent(client, id)
 		if (options.expectedHash !== undefined) {
 			// Read under the lock of the source, which every publication of it takes first.
-			const shown = await client.query<{ markdown: string | null }>("SELECT COALESCE(r.markdown, s.base_markdown) AS markdown FROM docs_sources AS s LEFT JOIN docs_revisions AS r ON r.source_id = s.id AND r.status = 'published' WHERE s.id = $1", [row.source_id])
-			if (contentHash(shown.rows[0]?.markdown ?? '') !== options.expectedHash) throw new RevisionError('changed', `Revision ${id} was written over a text that its source no longer shows`)
+			if (contentHash((await shownMarkdown(client, row.source_id)) ?? '') !== options.expectedHash) throw new RevisionError('changed', `Revision ${id} was written over a text that its source no longer shows`)
 		}
 		const source = await editableSource(client, Number(row.source_id))
 		try {
 			assertPublishable(source, row.markdown ?? '')
+			if (skillRelativeFile(source.file) !== null) assertSkillRules(source, row.markdown ?? '', await shownMarkdown(client, row.source_id), options.skillRoot)
 		} catch (error) {
 			const reason = error instanceof Error ? error.message : String(error)
 			throw new RevisionError('rejected', `Revision ${id} cannot be published: ${reason}`, { cause: error, reason })

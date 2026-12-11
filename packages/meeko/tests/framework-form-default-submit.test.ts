@@ -7,10 +7,12 @@ import { pathToFileURL } from 'node:url'
 
 import type { ClientComponent } from '../src/app/runtime/client.ts'
 import type { RouteRecord } from '../src/app/runtime/router.ts'
+import type { AppManifest } from '../src/framework-server.ts'
 import type * as framework_render_tsTypes from '../src/server/runtime/framework-render.ts'
 
 import { createRouteManifest } from '../src/app/runtime/router.ts'
 import { compile } from '../src/compiler.ts'
+import { createServerApp, defineApiRoute, defineServerRuntime } from '../src/framework-server.ts'
 import { ClientError, useForm } from '../src/framework.ts'
 import { createRoot, provideErrorHandler } from '../src/index.ts'
 
@@ -117,7 +119,7 @@ test('formAttrs holds the native form attributes: the route and multipart with a
 	}
 })
 
-test('the default submit posts the input as JSON to the action, with the CSRF header, and resolves the parsed result', { timeout: 30_000 }, async () => {
+test('the default submit posts the validated input as JSON to the action, with the CSRF header, and resolves the parsed result', { timeout: 30_000 }, async () => {
 	await withBrowser(
 		() => Response.json({ id: 'f1' }),
 		async (sent) => {
@@ -127,7 +129,7 @@ test('the default submit posts the input as JSON to the action, with the CSRF he
 			assert.equal(form.submitted.value, true)
 			assert.equal(form.error.value, null)
 			assert.equal(sent.length, 1)
-			assert.deepEqual(sent[0], { url: '/api/feedback', method: 'POST', csrf: 'token-1', contentType: 'application/json', body: '{"comment":"  Muy bien ","rating":"5"}' }, 'the input as typed, not the output of the schema: the route runs the schema')
+			assert.deepEqual(sent[0], { url: '/api/feedback', method: 'POST', csrf: 'token-1', contentType: 'application/json', body: '{"comment":"  Muy bien ","rating":"5"}' }, 'what the user typed: the route transforms it with its own schema')
 			const outcome = await form.trySubmit()
 			assert.deepEqual(outcome, { ok: true, result: { id: 'f1' } })
 			dispose()
@@ -135,28 +137,44 @@ test('the default submit posts the input as JSON to the action, with the CSRF he
 	)
 })
 
-/**
- * A schema as the route would run it: the text field `amount` becomes a number, and a value that is
- * already a number is rejected, like `v.pipe(v.string(), v.transform(Number))` does.
- */
-const amount = schema<{ amount: string }, { amount: number }>((input) => (typeof input.amount === 'string' ? { value: { amount: Number(input.amount) } } : { issues: [{ message: `Expected string but received ${String(input.amount)}`, path: [{ key: 'amount' }] }] }))
-
-test('the default submit sends the input, so a route that runs the same schema accepts a transforming field', { timeout: 30_000 }, async () => {
-	await withBrowser(
-		(request) => {
-			// The route validates the body with the same schema, once: the transform runs here, not in the browser.
-			const checked = amount['~standard'].validate(JSON.parse(request.body ?? 'null')) as Result<{ amount: number }>
-			if (checked.issues) return Response.json({ code: 'INVALID_BODY', status: 400, requestId: 'r', issues: checked.issues.map((issue) => ({ path: 'amount', message: issue.message })) }, { status: 400 })
-			return Response.json({ doubled: checked.value.amount * 2 })
+test('a schema that transforms runs once, on the server, with or without JavaScript', { timeout: 30_000 }, async () => {
+	// Like `v.object({ amount: v.pipe(v.string(), v.transform(Number)) })`: a number is not its input.
+	const amount = schema<{ amount: string }, { amount: number }>((input) => (typeof input.amount === 'string' && input.amount !== '' ? { value: { amount: Number(input.amount) } } : { issues: [{ message: `Expected string but received ${JSON.stringify(input.amount)}`, path: [{ key: 'amount' }] }] }))
+	const saved: unknown[] = []
+	const manifest: AppManifest = {
+		version: 1,
+		routes: [],
+		server: { api: [{ kind: 'api', file: '/server/api/amount.post.ts', pathname: '/api/amount', method: 'POST', clientKey: 'amount' }], rpc: [] },
+		routeMiddleware: [],
+		serverMiddleware: [],
+		client: { entry: '/assets/entry.js', css: [], preload: [] },
+	}
+	const route = defineApiRoute({
+		body: amount,
+		status: 204,
+		form: true,
+		handler: ({ body }) => {
+			saved.push(body)
 		},
-		async (sent) => {
-			const { value: form, dispose } = withObserver(() => useForm({ schema: amount, initial: { amount: '12.5' }, action: '/api/amount' }))
-			assert.deepEqual(await form.trySubmit(), { ok: true, result: { doubled: 25 } })
-			assert.equal(sent[0]!.body, '{"amount":"12.5"}', 'the text that was typed, not the number the schema makes of it')
-			assert.deepEqual({ ...form.errors.value }, {})
-			dispose()
-		},
-	)
+	})
+	const server = await createServerApp({ manifest, production: false, runtime: defineServerRuntime(() => ({ onError: () => {} })), load: async () => ({ default: route }) })
+	const origin = 'https://example.test'
+	try {
+		await withBrowser(
+			({ url, method, csrf, contentType, body }) => server.fetch(new Request(new URL(url, origin), { method: method ?? 'GET', body: body ?? null, headers: { origin, ...(csrf ? { 'x-meeko-csrf': csrf } : {}), ...(contentType ? { 'content-type': contentType } : {}) } })),
+			async () => {
+				const { value: form, dispose } = withObserver(() => useForm({ schema: amount, initial: { amount: '12.5' }, action: '/api/amount' }))
+				assert.deepEqual(await form.trySubmit(), { ok: true, result: undefined })
+				assert.deepEqual({ ...form.errors.value }, {})
+				dispose()
+			},
+		)
+		const native = await server.fetch(new Request(`${origin}/api/amount`, { method: 'POST', body: 'amount=12.5&return=%2F', headers: { origin, 'content-type': 'application/x-www-form-urlencoded' } }))
+		assert.equal(native.status, 303)
+		assert.deepEqual(saved, [{ amount: 12.5 }, { amount: 12.5 }], 'the same value with JavaScript and without it')
+	} finally {
+		await server.close()
+	}
 })
 
 test('without a schema the default submit sends the field values, and the action keeps its query', { timeout: 30_000 }, async () => {

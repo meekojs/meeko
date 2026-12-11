@@ -70,3 +70,38 @@ export function useFormControl<Model, Field = Model>(model: Signal<Model>, own: 
 		value: computed(() => own().field?.value ?? model),
 	}
 }
+
+/** The number a text stands for, or `null` when it has none: empty, blank or not a number. */
+function numberOfText(text: null | string | undefined): null | number {
+	if (text === null || text === undefined || text.trim() === '') return null
+	const number = Number(text)
+	return Number.isFinite(number) ? number : null
+}
+
+/**
+ * A number field's view of a signal that holds its value, as a `number | null`: with `asText`, the signal holds the
+ * text of the number and an empty text is `null` (a half-typed entry such as `-` is `null` too, and leaves the text
+ * empty); without it, the signal already holds a number. `source` and `asText` are read on every access, so the view
+ * follows a field that changes. It is the adapter of `<UINumberInput modelAs="string">`: a `useForm` field kept as text
+ * can be bound to it without converting on each change.
+ *
+ * @example
+ * ```ts
+ * const value = numberAsText(() => control.value.value as Signal<string>, () => true)
+ * value.value = 5 // the text is '5'
+ * value.value = null // the text is ''
+ * ```
+ */
+export function numberAsText(source: () => Signal<null | number> | Signal<string>, asText: () => boolean): Signal<null | number> {
+	return {
+		get value() {
+			const signal = source()
+			return asText() ? numberOfText(signal.value as string) : (signal.value as null | number)
+		},
+		set value(next) {
+			const signal = source()
+			if (asText()) (signal as Signal<string>).value = next === null ? '' : String(next)
+			else (signal as Signal<null | number>).value = next
+		},
+	}
+}

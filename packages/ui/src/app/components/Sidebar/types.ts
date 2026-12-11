@@ -1,6 +1,7 @@
 import type { UILinkTarget } from '../../types/navigation'
 import type { UIThemeProps } from '../../types/theme'
 import type { UIDrawerSide } from '../Drawer/types'
+import type { UIIconName } from '../IconButton/types'
 import type { sidebarTheme } from './theme'
 
 /**
@@ -40,9 +41,12 @@ interface UISidebarItemBase {
 	readonly label: string
 	/**
 	 * Trazo SVG de un icono decorativo, en una rejilla de 16 por 16. Sin él, la barra plegada pinta la inicial del texto.
-	 * Con el snippet `icon` es lo que ese snippet entienda, por ejemplo el nombre de un icono de `<UIIcon>`.
+	 * Con el snippet `icon` es lo que ese snippet entienda, por ejemplo el nombre de un icono de `<UIIcon>`: por eso
+	 * admite un `UIIconName` sin conversión y sigue admitiendo cualquier cadena.
+	 *
+	 * @since 1.18.0
 	 */
-	readonly icon?: string
+	readonly icon?: UIIconName | (string & {})
 	/** Recuento o etiqueta corta al final de la fila: «12», «Nuevo». Se oculta con la barra plegada. */
 	readonly badge?: string | number
 	/** Marca (`true`) o desmarca (`false`) el ítem como página actual, por encima de la ruta activa y de la prop `current`. */
@@ -142,6 +146,13 @@ export interface UISidebarGroup {
 	readonly title?: string
 	/** Los ítems del grupo. */
 	readonly items: readonly UISidebarItem[]
+	/**
+	 * Dónde se muestra el grupo: `"bar"` sólo en la barra de las pantallas anchas, `"drawer"` sólo en el cajón de las
+	 * estrechas; sin él, en los dos.
+	 *
+	 * @since 1.18.0
+	 */
+	readonly only?: 'bar' | 'drawer'
 }
 
 /**
@@ -175,7 +186,7 @@ export interface UISidebarSnippets {
 	 * El icono de un ítem (o de un submenú) que lleva `icon`, en lugar del trazo SVG: recibe el ítem, y su `icon` es lo
 	 * que el snippet entienda, como el nombre de un icono de `<UIIcon>`. El texto y el recuento siguen siendo los suyos.
 	 *
-	 * @since 1.16.0
+	 * @since 1.18.0
 	 * @example
 	 * ```html
 	 * <snippet name="icon" params="item"><UIIcon bind:name="iconName(item)" /></snippet>

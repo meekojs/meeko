@@ -97,6 +97,27 @@ test('PascalCase tags accept if:when and each:of', () => {
 	assert.match(code, /__meeko\.renderFor\(\d+, items, .*__meeko\.renderComponent<any>\(\d+, AppButton, __meeko\.componentTag\(\(\) => AppButton\)\(\{ "label": item \}/)
 })
 
+test('a hyphenated prop name in MEEK032 suggests its camelCase prop', () => {
+	const message = (template: string): string => {
+		let text = ''
+		assert.throws(
+			() => compile(`${script}<template>${template}</template>`, 'Tags.meeko'),
+			(error: unknown) => {
+				assert.ok(error instanceof MeekoCompileError, String(error))
+				assert.equal(error.diagnostic.code, 'MEEK032')
+				text = error.diagnostic.message
+				return true
+			},
+		)
+		return text
+	}
+	assert.match(message(`<AppButton main-id="x" />`), /; usa mainId$/)
+	assert.match(message(`<AppButton bind:main-id="x" />`), /; usa mainId$/)
+	// aria-* and data-* are props already, reserved names and mixed case get no suggestion.
+	assert.doesNotMatch(message(`<AppButton data-meeko-id="x" />`), /; usa /)
+	assert.doesNotMatch(message(`<AppButton Main-Id="x" />`), /; usa /)
+})
+
 test('PascalCase tags report bad closing and unsupported attributes', () => {
 	// Since 1.1 children are snippets: the type check rejects them for a child without defineSnippets.
 	assert.match(render(`<AppButton>text</AppButton>`), /__meeko\.componentTag\(\(\) => AppButton\)\(\{ {2}\}, __meeko\.noChannels, __meeko\.noChannels, \{ "default": __meeko\.snippet\(/)

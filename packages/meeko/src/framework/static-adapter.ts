@@ -13,6 +13,7 @@ import type { AppManifest, InternalServerApp } from '../server/runtime/app'
 import type { PrerenderIndex } from './prerender'
 
 import { createRouteManifest, matchRoute } from '../app/runtime/router'
+import { routeBlockQuery, routeBlockSource } from '../compiler/transforms/route-block'
 import { renderClientShell, renderNotFound } from '../server/runtime/app'
 import { contentSecurityPolicy } from '../server/runtime/csp'
 import { meekoEnv, requestTargetUrl } from '../server/runtime/env'
@@ -22,6 +23,7 @@ import { discoverAppManifest } from './app-manifest'
 import { discoverConfiguredRouteMiddleware } from './config'
 import { contentTypes } from './content-types'
 import { importNodeOutput } from './prerender'
+import { declaresPageHeaders } from './routes-discovery'
 import { inlineScriptHashes, inlineStyleHashes } from './script-hashes'
 
 type StaticConfig = Extract<MeekoServerConfig, { adapter: 'static' }>
@@ -124,12 +126,46 @@ function manifestProblems(root: string, manifest: AppManifest): StaticAppProblem
  * server, on its file or, without one in the project, on `configFile`.
  */
 export async function staticAppDiagnostics(projectRoot: string, configFile: string): Promise<CompileDiagnostic[]> {
-	return (await staticAppProblems(projectRoot)).map((problem) => ({
-		code: staticAppDiagnostic,
-		message: `El adaptador static genera un sitio sin servidor, pero la aplicación necesita uno: ${problem.kind}: ${problem.item}. ${staticAppHint}`,
-		filename: problem.file ?? configFile,
-		location: { offset: 0, line: 1, column: 1 },
-	}))
+	const root = resolve(projectRoot)
+	const { manifest } = await discoverAppManifest(root, { entry: '/', css: [], preload: [] })
+	const problems = [...manifestProblems(root, manifest), ...(await sessionProblems(root))]
+	return [
+		...problems.map((problem) => ({
+			code: staticAppDiagnostic,
+			message: `El adaptador static genera un sitio sin servidor, pero la aplicación necesita uno: ${problem.kind}: ${problem.item}. ${staticAppHint}`,
+			filename: problem.file ?? configFile,
+			location: { offset: 0, line: 1, column: 1 },
+		})),
+		...(await pageHeadersDiagnostics(root, manifest)),
+	]
+}
+
+/** The error of the static adapter for the pages (`/ (app/pages/index.meeko)`) that declare `headers`. */
+function pageHeadersMessage(declaring: readonly string[]): string {
+	return `El adaptador static escribe las mismas cabeceras para todas las rutas, así que no puede aplicar definePage({ headers }) de ${declaring.join(', ')}; usa un adaptador con servidor, o quita headers y declara la política en server.contentSecurityPolicy y server.headers`
+}
+
+/**
+ * `MEEK143` of `meeko check` with `server.adapter: "static"`: a page whose route options (sidecar
+ * or `<script server>` block) declare `headers`, read without executing them. On the file that
+ * holds the options.
+ */
+async function pageHeadersDiagnostics(root: string, manifest: AppManifest): Promise<CompileDiagnostic[]> {
+	const diagnostics: CompileDiagnostic[] = []
+	for (const route of manifest.routes) {
+		if (!route.sidecar) continue
+		const block = route.sidecar.endsWith(routeBlockQuery)
+		const file = resolve(root, (block ? route.file : route.sidecar).slice(1))
+		const source = await readFile(file, 'utf8')
+		if (!declaresPageHeaders(file, block ? (routeBlockSource(source, file) ?? '') : source)) continue
+		diagnostics.push({
+			code: staticAppDiagnostic,
+			message: pageHeadersMessage([`${route.id} (${route.file.slice(1)})`]),
+			filename: file,
+			location: { offset: 0, line: 1, column: 1 },
+		})
+	}
+	return diagnostics
 }
 
 /**
@@ -336,6 +372,23 @@ export interface StaticOutputOptions {
 }
 
 /**
+ * Fails when a route declares `definePage({ headers })`: a static host serves the same headers on
+ * every path, so the page's framing and policy would be lost without a word.
+ */
+async function assertNoPageHeaders(routes: readonly RouteRecord[], load: (key: string) => Promise<unknown>): Promise<void> {
+	const declaring: string[] = []
+	for (const route of routes) {
+		if (!route.sidecar) continue
+		const module = (await load(route.sidecar)) as Record<string, unknown> | undefined
+		const options = (module?.route ?? module?.default ?? module) as { readonly headers?: unknown } | undefined
+		if (options?.headers !== undefined) declaring.push(`${route.id} (${route.file.slice(1)})`)
+	}
+	if (declaring.length) {
+		throw new Error(pageHeadersMessage(declaring))
+	}
+}
+
+/**
  * Writes the static site: the client build (assets and `public/`), each prerendered page as
  * `<path>/index.html` with its navigation payload `<path>/index.meeko.json`, the shell of each
  * `render: "client"` route as `<route ID>/index.html` (`users/[id]/index.html`), `404.html` from
@@ -365,6 +418,7 @@ export async function writeStaticOutput(options: StaticOutputOptions): Promise<{
 	let shells: RouteRecord[]
 	let fallback: StaticFallbackRule[]
 	try {
+		await assertNoPageHeaders(app.manifest.routes, server.load)
 		// A client route has one shell for all its URLs: its layouts around the empty outlet.
 		shells = app.manifest.routes.filter((route) => route.render === 'client')
 		fallback = staticFallbackRules(app.manifest.routes)

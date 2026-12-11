@@ -53,25 +53,25 @@ export interface UIMessages {
 		 * Error que se muestra bajo un `<UISelect>` o `<UICombobox>` con `required` al que el formulario encontró sin valor
 		 * (salvo que un `<UIField>` ya muestre uno).
 		 *
-		 * @since 1.16.0
+		 * @since 1.18.0
 		 */
 		readonly required: string
 		/**
 		 * Lo que se anuncia mientras una lista con búsqueda carga resultados.
 		 *
-		 * @since 1.16.0
+		 * @since 1.18.0
 		 */
 		readonly loading: string
 		/**
 		 * Lo que se anuncia al buscar y quedar una sola opción.
 		 *
-		 * @since 1.16.0
+		 * @since 1.18.0
 		 */
 		readonly resultOne: string
 		/**
 		 * Lo que se anuncia al buscar y quedar otro número de opciones; `{count}` es cuántas.
 		 *
-		 * @since 1.16.0
+		 * @since 1.18.0
 		 */
 		readonly resultOther: string
 	}
@@ -98,8 +98,14 @@ export interface UIMessages {
 	readonly header: {
 		/** `aria-label` de la navegación principal, si no se pasa `label`. */
 		readonly label: string
-		/** `aria-label` del botón del menú en pantallas estrechas, si no se pasa `menuLabel`. */
+		/** `aria-label` del botón del menú en pantallas estrechas y título del panel de `menuMode="drawer"`, si no se pasa `menuLabel`. */
 		readonly menu: string
+		/**
+		 * `aria-label` del botón que cierra el panel de `menuMode="drawer"`.
+		 *
+		 * @since 1.18.0
+		 */
+		readonly close: string
 	}
 	/** `<UIFooter>`. */
 	readonly footer: {
@@ -455,13 +461,13 @@ export interface UIMessages {
 		/**
 		 * Nombre del botón que abre el calendario del rango.
 		 *
-		 * @since 1.16.0
+		 * @since 1.18.0
 		 */
 		readonly open: string
 		/**
 		 * `aria-label` del popover con los atajos y el calendario.
 		 *
-		 * @since 1.16.0
+		 * @since 1.18.0
 		 */
 		readonly calendar: string
 		/** Atajo por defecto: hoy. */
@@ -529,7 +535,7 @@ export interface UIMessages {
 	/**
 	 * Textos de `<UIDateField>` y de los campos de `<UIDatePicker>` y `<UIDateRange>`.
 	 *
-	 * @since 1.16.0
+	 * @since 1.18.0
 	 */
 	readonly dateField: {
 		/** `aria-label` del grupo sin `label`, `labelledBy` ni etiqueta de `UIField`. */

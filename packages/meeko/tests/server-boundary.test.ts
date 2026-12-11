@@ -107,8 +107,10 @@ test('server, node, bun, deno, cloudflare and build subpaths expose exactly thei
 	const server = await import(pathToFileURL(await entry('./server')).href)
 	assert.deepEqual(Object.keys(server).sort(), [
 		'ApiError',
+		'DomainError',
 		'LocalSocketPubSub',
 		'MemorySessionStore',
+		'RateLimitedError',
 		'RedisSessionStore',
 		'RedisSocketPubSub',
 		'SessionHandle',
@@ -116,6 +118,10 @@ test('server, node, bun, deno, cloudflare and build subpaths expose exactly thei
 		'SessionRevokedError',
 		'SessionSecurityError',
 		'SqlSessionStore',
+		'apiClientFor',
+		'apiKeyAuth',
+		'boundedJson',
+		'boundedText',
 		'clientAddress',
 		'composeServerMiddleware',
 		'contentSecurityPolicy',
@@ -130,13 +136,16 @@ test('server, node, bun, deno, cloudflare and build subpaths expose exactly thei
 		'createServerSocketRegistry',
 		'createSocketHub',
 		'createSocketUpgradeHandler',
+		'createSqlDrivers',
 		'defineApiRoute',
+		'defineInvalidation',
 		'defineRpc',
 		'defineServerMiddleware',
 		'defineServerRuntime',
 		'defineSocketChannel',
 		'dispatchApiRoute',
 		'dispatchRpc',
+		'enforceRateLimit',
 		'errorResponse',
 		'executeApiRoute',
 		'executeRpc',
@@ -145,7 +154,10 @@ test('server, node, bun, deno, cloudflare and build subpaths expose exactly thei
 		'handleProcessErrors',
 		'loadSocketChannels',
 		'openSocketSession',
+		'parseApiKeys',
+		'sqlAuthSchema',
 		'useRequestState',
+		'withId',
 	])
 	const node = await import(pathToFileURL(await entry('./node')).href)
 	assert.deepEqual(Object.keys(node).sort(), [
@@ -153,6 +165,7 @@ test('server, node, bun, deno, cloudflare and build subpaths expose exactly thei
 		'createNodeAssetReader',
 		'createNodeSocketUpgradeHandler',
 		'serveNode',
+		'serveNodeCluster',
 		'toNodeListener',
 	])
 	// Both adapters reach Bun and Deno globals only when called, so Node can import them.

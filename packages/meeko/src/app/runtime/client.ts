@@ -232,6 +232,21 @@ export interface ClientApp {
 	dispose(): void
 }
 
+/** Atributo de `<html>` y evento de `window` que anuncian que la primera página ya es interactiva. */
+const HYDRATED_ATTRIBUTE = 'data-meeko-hydrated'
+const HYDRATED_EVENT = 'meeko:hydrated'
+
+/**
+ * Marca el documento como hidratado: pone `data-meeko-hydrated` en `<html>` y lanza `meeko:hydrated`
+ * en `document` (burbujea hasta `window`). Una vez por documento: un remontaje (HMR) conserva el atributo y no lo repite.
+ */
+function markHydrated(browser: Window): void {
+	const root = browser.document.documentElement
+	if (root.hasAttribute(HYDRATED_ATTRIBUTE)) return
+	root.setAttribute(HYDRATED_ATTRIBUTE, '')
+	browser.document.dispatchEvent(new (browser as Window & typeof globalThis).Event(HYDRATED_EVENT, { bubbles: true }))
+}
+
 /** Outlet of a client page until its loader resolves; the server rendered it empty. */
 const emptyOutlet: Component<Record<string, unknown>> = {
 	renderWithState: () => ({ html: '', state: {} }),
@@ -408,6 +423,11 @@ async function createTree(chain: readonly string[], props: Record<string, unknow
  * cambia; los layouts renderizan su outlet con `<component is="props.outlet">`. La navegación es
  * transaccional: si falla, la página anterior sigue visible.
  *
+ * Al terminar de hidratar la primera página pone `data-meeko-hydrated` en `<html>` y lanza
+ * `meeko:hydrated` en `document` (una vez por documento, también en producción), para que las pruebas
+ * del navegador esperen con `page.waitForSelector('html[data-meeko-hydrated]')` en vez de `networkidle`.
+ *
+ * @since 1.18.0 Marca `data-meeko-hydrated` y lanza `meeko:hydrated`.
  * @param options Rutas, raíz, payload y cargadores de módulos.
  * @returns La aplicación montada.
  * @throws {TypeError} Si el payload no es válido o viene de otro build.
@@ -1459,6 +1479,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			reportNavigationError(browser, error, observeNavigationError)
 		}
 	}
+	markHydrated(browser)
 	return {
 		navigate: navigator.navigate,
 		state: stateStore,

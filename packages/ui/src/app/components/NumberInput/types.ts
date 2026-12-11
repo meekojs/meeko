@@ -6,11 +6,35 @@ import type { UIInputColor, UIInputRadius, UIInputSize, UIInputVariant } from '.
 import type { numberInputTheme } from './theme'
 
 /**
+ * Qué guarda el modelo de `<UINumberInput>`: `number` (por defecto) o `string`.
+ *
+ * @since 1.18.0
+ * @example
+ * ```ts
+ * const modelAs: UINumberInputModelAs = 'string'
+ * ```
+ */
+export type UINumberInputModelAs = 'number' | 'string'
+
+/**
+ * El modelo de `<UINumberInput>` según `modelAs`: `number | null` con `"number"` y `string` con `"string"`, donde la
+ * cadena vacía es el campo vacío.
+ *
+ * @since 1.18.0
+ * @example
+ * ```ts
+ * const empty: NumberInputModel<'string'> = ''
+ * ```
+ */
+export type NumberInputModel<As extends UINumberInputModelAs = 'number'> = As extends 'string' ? string : null | number
+
+/**
  * Props de `<UINumberInput>`, un campo numérico con botones para disminuir y aumentar. Es un `<input type="number">`
  * nativo (se envía con `name`, valida `min`, `max`, `step` y `required`, y las flechas del teclado cambian su valor
  * en `step`) con dos botones al final del campo. A diferencia del `model` de `<UIInput type="number">`, que es el texto
  * del control, el valor es un `number`, o `null` si el campo está vacío o a medio escribir («-», «1e»), y se enlaza con
- * `model`. Los botones no entran en el orden del tabulador (el campo ya se maneja con el teclado), no quitan el foco del
+ * `model`; con `modelAs="string"` el modelo (y el campo de `useForm`) es la cadena del número y `""` es el campo vacío,
+ * para un valor guardado como texto sin convertirlo en cada cambio. Los botones no entran en el orden del tabulador (el campo ya se maneja con el teclado), no quitan el foco del
  * campo al pulsarlos con un puntero preciso, se desactivan al llegar a `min` o `max`, y esperan invisibles hasta hidratar
  * porque sin JavaScript no podrían hacer nada. Dentro de `<UIField>` o con `useForm`, funciona como `<UIInput>`:
  * `bind:field` da el `id`, el `name`, el valor, `aria-invalid` y `aria-describedby`. Su aspecto es la receta `inputTheme`
@@ -18,7 +42,7 @@ import type { numberInputTheme } from './theme'
  * de `<UIInputGroup>`. `class` llega al `<input>`; `ui` añade clases a sus slots: `base` (la caja, para el ancho),
  * `input`, `stepper` (la pareja de botones) y `button`.
  *
- * @since 1.16.0
+ * @since 1.18.0
  * @example
  * ```html
  * <UINumberInput name="quantity" model="quantity" bind:min="0" bind:max="10" />
@@ -29,7 +53,7 @@ import type { numberInputTheme } from './theme'
  * </UIField>
  * ```
  */
-export type UINumberInputProps = Omit<ElementAttributes<'input'>, 'class' | 'inputmode' | 'max' | 'min' | 'step' | 'type' | 'value'> &
+export type UINumberInputProps<As extends UINumberInputModelAs = 'number'> = Omit<ElementAttributes<'input'>, 'class' | 'inputmode' | 'max' | 'min' | 'step' | 'type' | 'value'> &
 	UIThemeProps<
 		typeof numberInputTheme,
 		{
@@ -53,8 +77,15 @@ export type UINumberInputProps = Omit<ElementAttributes<'input'>, 'class' | 'inp
 			invalid?: boolean
 			/** Identificadores de los mensajes de ayuda. */
 			describedBy?: string
-			/** El campo de `useForm` (`form.field('x')`): su señal, de `number | null`, sustituye al modelo, y da el `id`, el `name`, `aria-invalid` y `aria-describedby` que no lleguen por props. */
-			field?: UIFormField<null | number>
+			/**
+			 * Qué guarda el modelo: `"number"` (por defecto), un `number` o `null` con el campo vacío, o `"string"`, el texto del
+			 * número, donde `""` es el campo vacío. Decide también el tipo del campo de `useForm` de `field`.
+			 *
+			 * @since 1.18.0
+			 */
+			modelAs?: As
+			/** El campo de `useForm` (`form.field('x')`): su señal, de `number | null` (o `string` con `modelAs="string"`), sustituye al modelo, y da el `id`, el `name`, `aria-invalid` y `aria-describedby` que no lleguen por props. */
+			field?: UIFormField<NumberInputModel<As>>
 			/** Nombre accesible del botón que disminuye el valor; por defecto, el mensaje `numberInput.decrease`. */
 			decreaseLabel?: string
 			/** Nombre accesible del botón que aumenta el valor; por defecto, el mensaje `numberInput.increase`. */

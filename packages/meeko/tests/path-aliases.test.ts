@@ -91,7 +91,7 @@ test('the default aliases resolve in each source root, alias adds or turns them 
 	const { aliases } = buildProjectAliases(root, [root, layer], config.alias)
 	const byPrefix = Object.fromEntries(aliases.map((alias) => [alias.prefix, alias]))
 	// `#shared/` yields to the subpath import of package.json, `#server/` is turned off.
-	assert.deepEqual(Object.keys(byPrefix).sort(), ['@/', 'lib/', 'secret/', '~/'])
+	assert.deepEqual(Object.keys(byPrefix).sort(), ['#app/', '@/', 'lib/', 'secret/', '~/'])
 	assert.deepEqual(byPrefix['@/']!.targets, [join(root, 'app'), join(layer, 'app')])
 	assert.equal(byPrefix['@/']!.scope, 'app')
 	// A configured alias names one folder and takes its scope.
@@ -129,13 +129,13 @@ test('the default aliases resolve in each source root, alias adds or turns them 
 	}
 })
 
-test('meeko check resolves the four aliases, alias and a layer; #server/ outside the server is MEEK108 and @/ in shared/ MEEK118', { timeout: 240_000 }, async (context) => {
+test('meeko check resolves the five aliases, alias and a layer; #server/ outside the server is MEEK108 and @/ in shared/ MEEK118', { timeout: 240_000 }, async (context) => {
 	const root = await aliasApp(context, 'alias-check')
 	await checkFrameworkProject(root)
 	const tsconfig = async (name: string): Promise<Record<string, string[]>> => (JSON.parse(await readFile(join(root, '.meeko', `tsconfig.${name}.json`), 'utf8')) as { compilerOptions: { paths: Record<string, string[]> } }).compilerOptions.paths
 	const [app, server, shared] = await Promise.all(['app', 'server', 'shared'].map(tsconfig))
-	assert.deepEqual(Object.keys(app!).sort(), ['#shared/*', '@/*', 'ui/*', '~/*'])
-	assert.deepEqual(Object.keys(server!).sort(), ['#server/*', '#shared/*', '@/*', 'ui/*', '~/*'])
+	assert.deepEqual(Object.keys(app!).sort(), ['#app/*', '#shared/*', '@/*', 'ui/*', '~/*'])
+	assert.deepEqual(Object.keys(server!).sort(), ['#app/*', '#server/*', '#shared/*', '@/*', 'ui/*', '~/*'])
 	assert.deepEqual(Object.keys(shared!).sort(), ['#shared/*', '~/*'])
 	// The project, then the layer; each followed by the declarations of its components.
 	assert.deepEqual(app!['@/*'], ['../app/*', './types/app/*', '../layers/base/app/*', './types/layers/base/app/*'])
@@ -324,7 +324,7 @@ test("a prefix that tsconfig.json paths or a module's resolve.alias redefine tur
 		process.stderr.write = stderrWrite
 	}
 	// `~/*` → `./*` is the folder Meeko gives ~/: not a redefinition.
-	assert.deepEqual(prefixes.sort(), ['#server/', '~/'])
+	assert.deepEqual(prefixes.sort(), ['#app/', '#server/', '~/'])
 	assert.equal(warnings.length, 2, warnings.join(''))
 	assert.match(warnings.join(''), /"paths" de tsconfig\.json con "@\/\*" redefine el alias @\/ de Meeko/)
 	assert.match(warnings.join(''), /resolve\.alias de Vite .* con "#shared" redefine el alias #shared\/ de Meeko/)

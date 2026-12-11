@@ -5,10 +5,9 @@
 	// Over the page (`overlay` with `sticky`) the header is fixed and transparent until the page scrolls. The state is
 	// `data-scrolled` on the root, set from a sentinel at the top of the page that an observer watches after mounting:
 	// without JavaScript the header stays transparent, which is right at the top.
-	import { effect, onMounted, signal } from '@meekojs/meeko'
-
 	import type { UILayoutLandingProps } from './types'
 
+	import { useScrolled } from '../../../composables/useScrolled'
 	import { uiTheme } from '../../../utils/defaults'
 	import { uiMessages } from '../../../utils/messages'
 	import { layoutLandingTheme, scrollSentinel } from './theme'
@@ -21,33 +20,10 @@
 
 	const text = uiMessages().page
 	const classes = layoutLandingTheme()
-	const scrolled = signal(false)
 	const sentinel = useElementRef('sentinel')
 
 	const tracksScroll = (): boolean => Boolean(snippets.header && overlay && sticky)
-
-	onMounted(() => {
-		let stop: (() => void) | undefined
-		const stopEffect = effect(() => {
-			stop?.()
-			stop = undefined
-			const target = sentinel.value
-			if (!tracksScroll() || !target) {
-				scrolled.value = false
-				return
-			}
-			const observer = new IntersectionObserver((changes) => {
-				const last = changes.at(-1)
-				if (last) scrolled.value = !last.isIntersecting
-			})
-			observer.observe(target)
-			stop = () => observer.disconnect()
-		})
-		return () => {
-			stop?.()
-			stopEffect()
-		}
-	})
+	const scrolled = useScrolled(() => sentinel.value, { enabled: tracksScroll })
 </script>
 
 <template>

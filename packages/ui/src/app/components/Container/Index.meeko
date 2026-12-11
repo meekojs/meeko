@@ -4,7 +4,7 @@
 	import { uiTheme } from '../../utils/defaults'
 	import { containerTheme } from './theme'
 
-	const props = defineProps<UIContainerProps>({ as: 'div', size: 'xl', gutter: 'md' })
+	const props = defineProps<UIContainerProps>({ as: 'div', size: 'xl', gutter: 'md', center: 'margin' })
 
 	const theme = uiTheme('container', () => props)
 
@@ -16,7 +16,7 @@
 		is="props.as"
 		bind:id="props.id"
 		bind:aria-label="props.ariaLabel"
-		bind:class="containerTheme({ size: props.size, gutter: props.gutter, class: theme.class })"
+		bind:class="containerTheme({ size: props.size, gutter: props.gutter, center: props.center, class: theme.class })"
 	>
 		<render snippet="snippets.default" />
 	</component>

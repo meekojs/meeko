@@ -1,5 +1,5 @@
 export type { ThemeVariants } from '../utils/theme'
-export { defineTheme, mergeClasses, registerTextSizes, themeMergeConfig } from '../utils/theme'
+export { defineTheme, mergeClasses, themeMergeConfig } from '../utils/theme'
 export { appearance } from './base/appearance'
 export type { Appearance, AppearanceColor, AppearanceConfig, AppearanceOptions, AppearanceProps, AppearanceRadius, AppearanceSize, AppearanceVariant, HuePalette, Hue, SelectedVariants, VariantKey, Variants, VariantValue } from './base/types'
 export { variants } from './base/variants'

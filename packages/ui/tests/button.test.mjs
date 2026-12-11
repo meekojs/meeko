@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 
 import { checkApp } from '../../meeko/dist/framework/check-app.js'
 import { prepareFrameworkTypes } from '../../meeko/dist/framework/check-project.js'
+import { hydrateGroup } from './helpers/group-render.mjs'
 
 const packageRoot = fileURLToPath(new URL('..', import.meta.url))
 
@@ -43,12 +44,61 @@ async function createApp(context, pages, routes = { 'app/pages/about.meeko': '<t
 	return root
 }
 
+/** Components whose look takes `color` and `variant`: the name of the case, the tag, its other attributes and its content. */
+const looks = [
+	['UIButton as <button>', 'UIButton', '', 'Pausar'],
+	['UIButton as <a>', 'UIButton', 'href="/jobs"', 'Pausar'],
+	['UIIconButton', 'UIIconButton', 'label="Pausar" icon="close"', ''],
+	['UICopyButton', 'UICopyButton', 'value="token"', ''],
+	['UIBadge', 'UIBadge', '', 'Pausado'],
+]
+
+test('a bound color and variant change the look after hydration, from page props refreshed in place and from a signal', async (context) => {
+	// Each case is bound to a page prop and to a signal, beside the two looks written as literals to compare with.
+	const template = looks
+		.map(
+			([, tag, attributes, content], index) => `
+		<div id="prop-${index}"><${tag} ${attributes} bind:color="paused ? 'primary' : 'danger'" bind:variant="paused ? 'solid' : 'outline'">${content}</${tag}></div>
+		<div id="signal-${index}"><${tag} ${attributes} bind:color="on.value ? 'primary' : 'danger'" bind:variant="on.value ? 'solid' : 'outline'">${content}</${tag}></div>
+		<div id="solid-${index}"><${tag} ${attributes} color="primary" variant="solid">${content}</${tag}></div>
+		<div id="outline-${index}"><${tag} ${attributes} color="danger" variant="outline">${content}</${tag}></div>`,
+		)
+		.join('')
+	const { release, root, update } = await hydrateGroup(context, ['Button', 'IconButton', 'Tooltip', 'Popover', 'CopyButton', 'Badge'], `<main>${template}<i on:click="() => (on.value = !on.value)"></i></main>`, {
+		props: { paused: false },
+		script: 'const { paused } = defineProps<{ paused: boolean }>(); const on = signal(false)',
+	})
+	const classesOf = (id) => [...root.querySelector(`#${id}`).querySelectorAll('[class]')].map((element) => element.getAttribute('class'))
+	const assertLook = (source, look) => looks.forEach(([name], index) => assert.deepEqual(classesOf(`${source}-${index}`), classesOf(`${look}-${index}`), `${name} bound to a ${source} looks ${look}`))
+	looks.forEach(([name], index) => assert.notDeepEqual(classesOf(`solid-${index}`), classesOf(`outline-${index}`), `${name} has two looks`))
+	assertLook('prop', 'outline')
+	assertLook('signal', 'outline')
+
+	update({ paused: true })
+	root.querySelector('i').click()
+	assertLook('prop', 'solid')
+	assertLook('signal', 'solid')
+
+	// Released, the page no longer follows its props.
+	release()
+	update({ paused: false })
+	assertLook('prop', 'solid')
+})
+
 const valid = `<script lang="ts">
 	const user = { id: '7' }
 	const saving = signal(false)
 	const clicks = signal(0)
+	// A destination that depends on the data: one of several routes, or none.
+	const either = '/' as '/' | '/about'
+	const maybe = '/users/[id]' as '/users/[id]' | undefined
 </script>
 <template>
+	<UIButton bind:to="either" variant="outline">One of two routes</UIButton>
+	<UIButton bind:to="maybe" bind:params="{ id: user.id }">A route or a button</UIButton>
+	<UILink bind:to="either">One of two routes</UILink>
+	<UILink bind:to="maybe" bind:params="{ id: user.id }">A route or no link</UILink>
+	<UILinkCard bind:to="either" title="Card" />
 	<UIButton to="/about" variant="outline" color="neutral" on:click="(event) => clicks.value += event.button">About</UIButton>
 	<UIButton to="/users/[id]" bind:params="{ id: user.id }" bind:search="{ tab: 'activity' }" aria-label="Profile" data-testid="profile">Profile</UIButton>
 	<UIButton href="https://example.com" target="_blank" id="docs" title="Docs">Docs</UIButton>
@@ -78,6 +128,8 @@ test('a template checks the routes, params and exclusive props of UIButton and U
 		'<UILink to="/missing">Missing</UILink>',
 		'<UIButton type="button" hreflang="en">Button hreflang</UIButton>',
 		'<UILink href="/about" bind:resolve="false">Resolve without to</UILink>',
+		`<UIButton bind:to="'/about' as '/about' | undefined" type="submit">A button prop on an optional route</UIButton>`,
+		`<UIButton bind:to="'/users/[id]' as '/users/[id]' | undefined">Optional dynamic route without params</UIButton>`,
 	]
 	const root = await createApp(context, {
 		'app/pages/index.meeko': valid,

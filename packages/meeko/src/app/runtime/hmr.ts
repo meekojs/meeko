@@ -1,7 +1,7 @@
 import type { DomScope } from './renderer'
 
 import { captureParentOwner, isExternalSignal, isWritableSignal, restoreSignal } from '../../core/reactivity'
-import { serializeJson } from '../../core/server'
+import { assertJson } from '../../core/server'
 import { borrowedKey } from './models'
 import { parseRegionHtml } from './renderer'
 import { componentModulePath, stateModuleMessage } from './state-check'
@@ -80,7 +80,7 @@ export function transferState(bindings: Record<string, unknown>, component: stri
 			continue
 		}
 		try {
-			serializeJson({ [name]: value })
+			assertJson({ [name]: value })
 		} catch (error) {
 			const module = componentModulePath(value, name)
 			if (module) throw new TypeError(`${component}: ${stateModuleMessage(`la señal "${name}"`, module)}`, { cause: error })

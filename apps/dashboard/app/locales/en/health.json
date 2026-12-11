@@ -85,6 +85,10 @@
 		"referenceProblems": "Problems of the reference pages",
 		"referenceProblemsLead": "What the written pages of the reference break of the template: sections, frontmatter and examples that do not compile.",
 		"referenceProblemsNone": "No problems: the written pages follow the template.",
-		"referenceCaption": "Problems of the reference pages"
+		"referenceCaption": "Problems of the reference pages",
+		"translationCode": "Translations with other code",
+		"translationCodeLead": "The English translations whose code blocks are not the same as in their Spanish original: code, comments and strings are not translated.",
+		"translationCodeNone": "No problems: the code of every translation is the one of its original.",
+		"translationCodeCaption": "Translations whose code blocks differ from their original"
 	}
 }

@@ -127,7 +127,7 @@ export async function generateRoutes(projectRoot: string): Promise<GeneratedRout
 			'  export const runtime: import("@meekojs/meeko/server").ServerRuntimeDefinition<any, any> | undefined;',
 			'  export const appName: string | undefined;',
 			'  export const loadRedis: (() => Promise<unknown>) | undefined;',
-			'  export const nodeServer: { readonly host: string; readonly port: number };',
+			'  export const nodeServer: { readonly host: string; readonly port: number; readonly workers: number | "auto" };',
 			'  export function load(key: string): Promise<unknown>;',
 			'}',
 			'',

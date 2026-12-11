@@ -30,6 +30,12 @@ async function application(files: Record<string, string>, exactOptionalPropertyT
 
 const typed = `import { definePage } from "@meekojs/meeko/framework";
 import type { ClientPageDefinition, PageDefinition, PageLoadContext, PageSchema } from "@meekojs/meeko/framework";
+import type { AppServices, RequestContext } from "@meekojs/meeko/server";
+
+// What server/runtime.ts declares for the application, as meeko check writes it.
+declare module "@meekojs/meeko/server" {
+  interface GeneratedServices { readonly services: { readonly db: { count(): number } } }
+}
 
 type Equals<A, B> = (<V>() => V extends A ? 1 : 2) extends (<V>() => V extends B ? 1 : 2) ? true : false;
 declare function expect<T extends true>(): void;
@@ -43,7 +49,14 @@ expect<Equals<Data<typeof client>, { path: string; params: Readonly<Record<strin
 const clientMode: "client" = client.render;
 export const server = definePage({ load: async ({ request }) => ({ method: request.method }) });
 expect<Equals<Data<typeof server>, { method: string }>>();
-expect<Equals<Parameters<typeof server.load>[0], PageLoadContext<undefined, undefined, unknown>>>();
+expect<Equals<Parameters<typeof server.load>[0], PageLoadContext<undefined, undefined, RequestContext>>>();
+// The loader reads the services of server/runtime.ts from its context, without getRequestContext().
+export const withServices = definePage({ load: ({ context }) => ({ users: context?.services.db.count() }), head: ({ context }) => ({ title: String(context?.services.db.count()) }) });
+expect<Equals<Data<typeof withServices>, { users: number | undefined }>>();
+export const cachedByServices = definePage({ cache: { etag: ({ context }) => context?.services.db.count() } });
+expect<Equals<NonNullable<Parameters<typeof server.load>[0]["context"]>["services"], AppServices>>();
+// @ts-expect-error The runtime declares no cache service.
+definePage({ load: ({ context }) => context?.services.cache });
 export const stream = definePage({ render: "stream", params: id, load: ({ params, search }) => ({ id: params.id, tab: search.tab }), head: ({ data }) => ({ title: data.id }) });
 expect<Equals<Data<typeof stream>, { id: string; tab: string | string[] }>>();
 export const prerender = definePage({ render: "prerender", params: slug, prerenderEntries: [{ slug: "a" }], load: ({ params }) => params.slug });
@@ -72,7 +85,7 @@ export const cachedOnly = definePage({ cache: { maxAge: 60 } });
 definePage({ render: "client", cache: { maxAge: 60 } });
 // Without load there are no data, and the result is the plain definition of its mode.
 export const ssr = definePage({ render: "ssr" });
-expect<Equals<typeof ssr, PageDefinition<undefined, undefined, unknown, unknown>>>();
+expect<Equals<typeof ssr, PageDefinition<undefined, undefined, unknown, RequestContext>>>();
 export const browser = definePage({ render: "client" });
 expect<Equals<typeof browser, ClientPageDefinition<undefined, undefined, unknown>>>();
 expect<Equals<Data<typeof browser>, "no load">>();
@@ -88,7 +101,7 @@ export const explicitClient = definePage<undefined, undefined, string>({ render:
 expect<Equals<typeof explicitClient, ClientPageDefinition<undefined, undefined, string> & { readonly load: NonNullable<ClientPageDefinition<undefined, undefined, string>["load"]> }>>();
 const explicitClientMode: "client" = explicitClient.render;
 export const explicitSsr = definePage<undefined, undefined, unknown>({ render: "stream" });
-expect<Equals<typeof explicitSsr, PageDefinition<undefined, undefined, unknown, unknown>>>();
+expect<Equals<typeof explicitSsr, PageDefinition<undefined, undefined, unknown, RequestContext>>>();
 export const explicitBrowser = definePage<undefined, undefined, unknown>({ render: "client" });
 expect<Equals<typeof explicitBrowser, ClientPageDefinition<undefined, undefined, unknown>>>();
 // @ts-expect-error Written type arguments still check the options: a client loader has no Request.

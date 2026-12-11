@@ -1,0 +1,47 @@
+<script lang="ts">
+import type { UITone, UISparklineTone as Trend } from '@meekojs/ui/runtime'
+import { badgeAppearance, buttonAppearance } from '@meekojs/ui/theme'
+
+const status: UITone = 'success'
+const trend: Trend = 'accent'
+const badge = badgeAppearance({ variant: 'soft' })
+const actions = [{ label: 'Borrar', tone: 'danger' }]
+const highlighted = true
+const kind = 'primary'
+const elevation = 'md'
+</script>
+
+<template>
+	<UIButton variant="primary">Guardar</UIButton>
+	<UIButton variant="secondary" shape="pill">Cancelar</UIButton>
+	<UIButton
+		variant="outline"
+		size="sm"
+	>
+		Filtrar
+	</UIButton>
+	<UIIconButton variant='ghost' icon="close" ariaLabel="Cerrar" />
+	<UIButton variant="ghost" tone="danger" shape="rounded">Borrar</UIButton>
+	<UIButton bind:variant="kind">Dinámico</UIButton>
+	<UIBadge tone="accent">Nuevo</UIBadge>
+	<UIBadge bind:tone="highlighted ? 'accent' : 'neutral'">Estado</UIBadge>
+	<UIAlert
+		tone="warning"
+		title="Atención"
+	/>
+	<UISparkline tone="accent" bind:values="[1, 2, 3]" />
+	<UIAvatar shape="rounded" name="Ada" />
+	<UICard variant="outline">Por defecto</UICard>
+	<UICard variant="elevated" padding="lg">Elevada</UICard>
+	<UICard
+		variant="solid"
+	>
+		Sólida
+	</UICard>
+	<UICard bind:appearance="{ variant: 'soft', radius: 'xl', elevation }">Suave</UICard>
+	<UIInput bind:appearance="{ variant: 'surface', size: 'lg' }" size="20" />
+	<UIEmpty variant="panel" title="Sin resultados" />
+	<UIRadioGroup variant="segmented" bind:options="['a', 'b']" />
+	<UIMenu bind:items="[{ label: 'Borrar', tone: 'danger' }]" />
+	<button class="native" tone="danger">Nativo</button>
+</template>

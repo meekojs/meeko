@@ -141,10 +141,10 @@ describe('a run of the documentation agent', { skip: skipWithoutDatabase }, () =
 		assert.equal(await lastCompletedFacts(database.db), null)
 	})
 
-	test('the input of the run without cache is a limit like the others', async () => {
-		// Each turn weighs 100 + 5 * 1.25 + 50 * 0.1 = 111.25 tokens equivalent: the second one reaches 200.
+	test('the input tokens of the run, weighted by their price, are a limit like the others', async () => {
+		// Each turn reads 100 tokens, 50 from the cache and 5 written to it: 111.25 by price, so the second one reaches 220.
 		const client = scriptedClient([call('list_documents', {})])
-		const result = await run({ client, gate: fakeGate(), maxInputTokens: 200 })
+		const result = await run({ client, gate: fakeGate(), maxInputTokens: 220 })
 		assert.deepEqual([result.stoppedBy, client.requests.length], ['input', 3])
 		assert.equal(await lastCompletedFacts(database.db), null)
 	})

@@ -1,7 +1,13 @@
-import type { UIActionAppearance, UIAnchorAttributes, UIForwardedAttributes, UILinkTargetProps, UIRouteResolveProps, UIRouteTarget } from '../../types/action'
+import type { UIActionAppearance, UIAnchorAttributes, UIForwardedAttributes, UILinkTargetProps, UIOptionalRouteTarget, UIRouteResolveProps, UIRouteTarget } from '../../types/action'
 
 /** `<UILink to>`: navega a una ruta de la aplicación con `<MeekoLink>`. */
 export type UILinkRouteProps = UIRouteTarget &
+	UIRouteResolveProps & {
+		readonly href?: never
+	}
+
+/** `<UILink to>` con un destino que puede faltar: `to` está siempre, pero puede valer `undefined`, y entonces pinta un `<a>` sin `href`. */
+export type UILinkOptionalRouteProps = UIOptionalRouteTarget &
 	UIRouteResolveProps & {
 		readonly href?: never
 	}
@@ -10,7 +16,7 @@ export type UILinkRouteProps = UIRouteTarget &
 export interface UILinkAnchorProps {
 	/** URL de destino. */
 	readonly href: string
-	readonly to?: never
+	readonly to?: undefined
 	readonly params?: never
 	readonly search?: never
 	readonly resolve?: never
@@ -33,11 +39,19 @@ export interface UILinkAnchorProps {
  * <UILink href="https://github.com/meekojs/meeko" target="_blank" variant="outline" color="neutral">GitHub</UILink>
  * ```
  */
-export type UILinkProps = (UILinkAnchorProps | UILinkRouteProps) &
+export type UILinkProps = (UILinkAnchorProps | UILinkRouteProps | UILinkOptionalRouteProps) &
 	UILinkTargetProps &
 	UIAnchorAttributes &
 	UIActionAppearance &
 	UIForwardedAttributes & {
 		/** Nombre accesible cuando el contenido visible no basta; equivale a `aria-label`. */
 		readonly ariaLabel?: string
+		/**
+		 * Precarga los datos de la ruta al pasar el puntero por el enlace (`data-meeko-prefetch="data"`), para que el clic
+		 * los use sin esperar. Sólo con `to`, o con un `href` que sea una ruta de la aplicación; sin él, el enlace precarga
+		 * sólo el código de la ruta.
+		 *
+		 * @since 1.18.0
+		 */
+		readonly prefetch?: 'data'
 	}

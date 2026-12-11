@@ -3,6 +3,7 @@
 import type { ThemeVariants } from '../../utils/theme'
 
 import { choiceBox, choiceBoxBorder, choiceInput, choiceLabel, choiceRow } from '../../theme/base/choice'
+import { variants } from '../../theme/base/variants'
 import { defineTheme } from '../../utils/theme'
 
 /** The dot of a radio. */
@@ -19,7 +20,22 @@ export const radioLegend = 'mb-2 p-0 text-sm/[inherit] font-medium'
  * is transparent: it keeps the height of a control of its size and draws the frame under forced colors. The inputs are
  * unseen, so the border takes the invalid color of the controls when one of them is `aria-invalid`.
  */
-export const segmentTrack = 'gap-0.5 rounded-lg border-(length:--ui-border-width) border-solid border-transparent bg-ui-control p-0.5 has-aria-invalid:border-ui-invalid'
+export const segmentTrack = 'gap-0.5 border-(length:--ui-border-width) border-solid border-transparent bg-ui-control p-0.5 has-aria-invalid:border-ui-invalid'
+
+/** The radii of a segmented track, `none` to `full`; its segments inherit it (`segmentShape`). */
+export type SegmentRadius = keyof typeof variants.radius
+
+/** The radii of a segmented track (`lg` is the default), and the radius class of each. */
+const segmentRadii = Object.entries(variants.radius) as [SegmentRadius, string][]
+
+/** A `radius` variant that paints the slot that is the track: `{ none: { [slot]: 'rounded-none' }, … }`. */
+export const segmentRadiusVariant = <Slot extends string>(slot: Slot) => Object.fromEntries(segmentRadii.map(([radius, className]) => [radius, { [slot]: className }])) as Record<SegmentRadius, Record<Slot, string>>
+
+/** A `radius` variant that paints nothing, for a layout that is not a track, and the compound variants that paint it when `layout` is the segmented one. */
+export const segmentRadiusLayout = <const Layout extends string, Slot extends string>(layout: Layout, slot: Slot) => ({
+	variant: Object.fromEntries(segmentRadii.map(([radius]) => [radius, ''])) as Record<SegmentRadius, ''>,
+	compound: segmentRadii.map(([radius, className]) => ({ layout, radius, class: { [slot]: className } as Record<Slot, string> })),
+})
 
 /**
  * What a segment is whatever marks it as chosen (a checked radio, the current link): muted text on the track, and the
@@ -46,10 +62,13 @@ export const segment = [
 /** The input covers its segment, unseen: the label is the segment. */
 export const segmentInput = 'absolute inset-0 size-full [border:0] opacity-(--ui-opacity-hidden)'
 
+const radiusLayout = segmentRadiusLayout('segmented', 'options')
+
 /**
  * Receta de `UIRadioGroup`, con los slots `base` (el `<fieldset>`), `legend`, `options`, `option` (cada `<label>`)
  * e `input`. `layout` elige la presentación, no un tratamiento de color: `default` es una lista de radios y
- * `segmented`, un control segmentado cuyas opciones son las etiquetas.
+ * `segmented`, un control segmentado cuyas opciones son las etiquetas; con él, `radius` (de `none` a `full`, `lg` por
+ * defecto) da el radio de la pista, que heredan sus segmentos.
  *
  * @example
  * ```ts
@@ -79,11 +98,18 @@ export const radioGroupTheme = defineTheme({
 				input: segmentInput,
 			},
 		},
+		/** The radius of the track of a `segmented` layout, whose segments inherit it; `lg` by default. Nothing in the `default` layout. */
+		radius: radiusLayout.variant,
 	},
+	compoundVariants: radiusLayout.compound,
 	defaultVariants: {
 		layout: 'default',
+		radius: 'lg',
 	},
 })
 
 /** Variantes de la receta de `UIRadioGroup`, derivadas de `radioGroupTheme`. */
 export type RadioGroupThemeProps = ThemeVariants<typeof radioGroupTheme>
+
+/** Radio de la pista de un `UIRadioGroup` segmentado, de `none` a `full`. */
+export type UIRadioGroupRadius = NonNullable<RadioGroupThemeProps['radius']>

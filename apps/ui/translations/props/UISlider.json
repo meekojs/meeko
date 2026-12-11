@@ -26,5 +26,9 @@
 	"describedBy": {
 		"es": "Identificadores de los mensajes de ayuda: el `aria-describedby` del rango; gana al atributo y al de `field`.",
 		"en": "Identifiers of the help messages: the `aria-describedby` of the range; it wins over the attribute and over the one of `field`."
+	},
+	"size": {
+		"es": "Altura de la fila y del rango, y grosor de la pista y el pulgar, de `xs` a `xl`, sobre los tokens `--ui-control-*`; `\"md\"` por defecto.",
+		"en": "Height of the row and of the range, and thickness of the track and the thumb, from `xs` to `xl`, on the `--ui-control-*` tokens; `\"md\"` by default."
 	}
 }

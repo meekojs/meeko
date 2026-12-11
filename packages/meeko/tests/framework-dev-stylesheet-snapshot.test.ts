@@ -293,3 +293,24 @@ test('the snapshot transforms the stylesheet once a changed file holds its conte
 	)
 	assert.deepEqual(reports, [])
 })
+
+test('a snapshot with the same contents but older than the stylesheet gets a new date, so the stale-sheet warning stays quiet', { timeout: 30_000 }, async (context) => {
+	const root = await tempProject(context, 'stylesheet-snapshot-touch')
+	const source = join(root, globalStylesheetFile)
+	const target = join(root, globalStylesheetSnapshotFile)
+	await mkdir(dirname(source), { recursive: true })
+	await writeFile(source, 'body { color: red; }\n')
+	const server = { close: async () => {}, environments: { client: { transformRequest: async () => ({ code: 'body { color: red; }\n' }) } } } as unknown as ViteDevServer
+	const first = createGlobalStylesheetSnapshot(root, () => {})
+	assert.equal(await first.generate(async () => server), 'written')
+	const minute = 60_000
+	const now = Date.now()
+	await utimes(target, new Date(now - 2 * minute), new Date(now - 2 * minute))
+	await utimes(source, new Date(now - minute), new Date(now - minute))
+	const before = await readFile(target, 'utf8')
+
+	assert.equal(await createGlobalStylesheetSnapshot(root, () => {}).generate(async () => server), 'written')
+
+	assert.equal(await readFile(target, 'utf8'), before)
+	assert.ok((await stat(target)).mtimeMs >= (await stat(source)).mtimeMs, 'the snapshot is not older than main.css')
+})

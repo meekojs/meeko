@@ -357,7 +357,7 @@ function formOption(expression: ts.Expression | undefined): { readonly files: bo
 	return { files: files?.kind === ts.SyntaxKind.TrueKeyword }
 }
 
-function shapeFor(endpoint: ApiEndpoint | RpcEndpoint, checker: ts.TypeChecker, program: ts.Program, root: string, options: ts.CompilerOptions, outputDir: string, read: ReadSource, composed: Map<string, string>): { type: string; contentType?: 'response'; form?: FormActionShape } {
+function shapeFor(endpoint: ApiEndpoint | RpcEndpoint, checker: ts.TypeChecker, program: ts.Program, root: string, options: ts.CompilerOptions, outputDir: string, read: ReadSource, composed: Map<string, string>): { type: string; contentType?: 'response'; form?: FormActionShape; input?: false } {
 	const file = program.getSourceFile(endpoint.file)
 	if (!file) throw new Error(`No se encuentra el handler: ${endpoint.file}`)
 	const sharedRoot = join(root, 'shared')
@@ -378,10 +378,10 @@ function shapeFor(endpoint: ApiEndpoint | RpcEndpoint, checker: ts.TypeChecker, 
 	}
 	const schema = (name: string): string | undefined => publicSchema(objectProperty(contract, name), name, scope)
 	if (kind === 'rpc') {
+		// A procedure without input is called without one; without output it answers `null`.
 		const input = schema('input')
 		const output = schema('output')
-		if (!input || !output) throw new Error(`${file.fileName}: el RPC requiere schemas públicos input y output`)
-		return { type: `import("@meekojs/meeko/framework").RpcOperation<__Input<${input}>, __Output<${output}>>` }
+		return { type: `import("@meekojs/meeko/framework").RpcOperation<${input ? `__Input<${input}>` : 'undefined'}, ${output ? `__Output<${output}>` : 'null'}>`, ...(input ? {} : { input: false as const }) }
 	}
 	const params = schema('params')
 	if (params && !endpoint.pathname.includes('[')) throw new Error(`${file.fileName}: una ruta de API estática no puede declarar params`)
@@ -523,7 +523,7 @@ export async function generateServerContracts(projectRoot: string): Promise<Gene
 	await mkdir(dirname(manifest), { recursive: true })
 	await writeComposedSchemas(join(outputDir, composedSchemasDirectory), composed)
 	await writeIfChanged(types, lines.join('\n'))
-	const publicManifest = { version: 1, api: api.map(({ endpoint, shape }) => ({ clientKey: endpoint.clientKey, pathname: endpoint.pathname, method: endpoint.method, ...(shape.contentType ? { contentType: shape.contentType } : {}) })), rpc: rpc.map(({ endpoint }) => ({ id: endpoint.id, pathname: endpoint.pathname })) }
+	const publicManifest = { version: 1, api: api.map(({ endpoint, shape }) => ({ clientKey: endpoint.clientKey, pathname: endpoint.pathname, method: endpoint.method, ...(shape.contentType ? { contentType: shape.contentType } : {}) })), rpc: rpc.map(({ endpoint, shape }) => ({ id: endpoint.id, pathname: endpoint.pathname, ...(shape.input === false ? { input: false } : {}) })) }
 	await writeIfChanged(manifest, `${JSON.stringify(publicManifest, null, 2)}\n`)
 	await mkdir(generatedDir, { recursive: true })
 	const clientSource = (server: boolean): string =>

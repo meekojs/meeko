@@ -3,11 +3,12 @@
 
 	import type { UITextareaProps } from './types'
 
+	import { useAutoGrow } from '../../composables/useAutoGrow'
 	import { uiTheme } from '../../utils/defaults'
 	import { useFormControl } from '../../utils/form-control'
 	import { textareaTheme } from './theme'
 
-	const { variant, color, size, radius, invalid, describedBy, field, spellcheck, class: ownClass, ...rest } = defineProps<UITextareaProps>()
+	const { variant, color, size, radius, autoGrow = false, invalid, describedBy, field, spellcheck, class: ownClass, ...rest } = defineProps<UITextareaProps>()
 
 	const theme = uiTheme('textarea', () => ({ class: ownClass }))
 
@@ -17,11 +18,20 @@
 	// aria-describedby fill in whatever the props do not give (utils/form-control.ts).
 	const control = useFormControl(model, () => ({ field, invalid, describedBy }), rest)
 
-	const textareaClass = computed(() => textareaTheme({ variant: variant ?? theme.defaults?.variant, color: color ?? theme.defaults?.color, size: size ?? theme.defaults?.size, radius: radius ?? theme.defaults?.radius, class: theme.class }))
+	const area = useElementRef('area')
+
+	useAutoGrow(
+		() => area.value,
+		() => control.value.value.value,
+		() => autoGrow,
+	)
+
+	const textareaClass = computed(() => textareaTheme({ variant: variant ?? theme.defaults?.variant, color: color ?? theme.defaults?.color, size: size ?? theme.defaults?.size, radius: radius ?? theme.defaults?.radius, autoGrow, class: theme.class }))
 </script>
 
 <template>
 	<textarea
+		ref:area
 		model="control.value.value"
 		bind:spellcheck="spellcheck === undefined ? undefined : String(spellcheck)"
 		bind:id="control.id.value"

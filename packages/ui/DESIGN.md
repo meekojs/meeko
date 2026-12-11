@@ -160,8 +160,8 @@ La interfaz crece con la pantalla en un solo sitio, la base global: `html { font
 - **Radios:** `--ui-radius-xs` 3px, `-sm` 4px (opción de una lista), `-md` 6px (controles), `-lg` 8px (cards, popovers), `-xl` 12px (modales), `-full` (badges, `pill`).
 - **Bordes:** `--ui-border-width` (1px). No uses bordes de color gruesos en un lateral.
 - **Sombras:** `--ui-shadow-sm`, `-md` (popover, card con `elevation="md"`), `-lg` (modal). En oscuro un panel se eleva con `--ui-color-surface-raised`; la sombra sólo separa lo que se solapa.
-- **Página:** `--ui-page-width` (`--ui-container-2xl`, 96rem) es el ancho de `UIPage`, y `UIHeader` y `UIFooter` lo siguen. El texto se limita a `--ui-prose-measure` (75ch), y el código, las tablas y las demos, a `--ui-prose-width` (`--ui-container-lg`). Así no queda media pantalla vacía en 2K ni hay líneas interminables.
-- **Contenedor:** `--ui-container-sm` 40rem, `-md` 48rem, `-lg` 64rem, `-xl` 80rem, `-2xl` 96rem, `-3xl` 120rem, `-4k` 240rem. Márgenes: `--ui-container-gutter-sm`, `-md`, `-lg`. Mejor `<UIContainer>` que leerlos a mano.
+- **Página:** `--ui-page-width` (`--ui-container-2xl`, 96rem) es el ancho de `UIPage`, y `UIHeader` y `UIFooter` lo siguen. El texto se limita a `--ui-prose-measure` (75ch), el título de `UISectionHeader` a `--ui-heading-measure` (40ch, en `ch` de su propio cuerpo), y el código, las tablas y las demos, a `--ui-prose-width` (`--ui-container-lg`). Así no queda media pantalla vacía en 2K ni hay líneas interminables.
+- **Contenedor:** `--ui-container-xs` 26rem, `-sm` 40rem, `-md` 48rem, `-lg` 64rem, `-6xl` 72rem, `-xl` 80rem, `-2xl` 96rem, `-3xl` 120rem, `-4k` 240rem. Márgenes: `--ui-container-gutter-sm`, `-md`, `-lg`. Mejor `<UIContainer>` que leerlos a mano.
 
 ## Controles
 

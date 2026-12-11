@@ -1,3 +1,4 @@
+import type { LocalReply } from '../../shared/clients'
 import type { ApiRouteDefinition } from '../api/contracts'
 import type { ServerErrorObserver } from '../errors'
 import type { RpcDefinition } from '../rpc/contracts'
@@ -6,10 +7,10 @@ import type { ServerPlatform } from './platform'
 import type { RequestContext, ServerFetch } from './request-context'
 import type { SessionManager } from './sessions'
 
-import { dispatchApiRoute } from '../api/runtime'
+import { dispatchApiRoute, dispatchApiRouteLocally } from '../api/runtime'
 import { errorResponse, finish, setRateLimitRoute } from '../contract-runtime'
 import { ApiError, reportServerError } from '../errors'
-import { dispatchRpc } from '../rpc/runtime'
+import { dispatchRpc, dispatchRpcLocally } from '../rpc/runtime'
 import { activeRequestOf, createRequestContext, deriveContext, idempotencyKeyOf, withRequestContext } from './request-context'
 
 /**
@@ -247,11 +248,13 @@ function decode(part: string): string | undefined {
 	}
 }
 
-function match(pathname: string, pattern: string): Record<string, string> | undefined {
-	const raw = pathname.split('/').filter(Boolean)
-	const path = raw.map(decode)
-	if (path.some((part) => part === undefined)) return undefined
-	const patternParts = parts(pattern)
+/** The decoded segments of a request path, or `undefined` when one of them cannot be a parameter. */
+function pathSegments(pathname: string): string[] | undefined {
+	const path = pathname.split('/').filter(Boolean).map(decode)
+	return path.every((part) => part !== undefined) ? (path as string[]) : undefined
+}
+
+function match(path: readonly string[], patternParts: readonly PatternPart[]): Record<string, string> | undefined {
 	const params: Record<string, string> = Object.create(null)
 	let index = 0
 	for (const part of patternParts) {
@@ -268,18 +271,24 @@ function match(pathname: string, pattern: string): Record<string, string> | unde
 	return index === path.length ? params : undefined
 }
 
-function rank(endpoint: ApiEndpoint): number[] {
-	return parts(endpoint.pathname).map((part) => (part.kind === 'static' ? 3 : part.kind === 'param' ? 2 : 1))
+/** An API endpoint with its pattern split once, when the dispatcher is created. */
+interface ApiRoute {
+	readonly endpoint: ApiEndpoint
+	readonly parts: readonly PatternPart[]
 }
 
-function compareApi(a: ApiEndpoint, b: ApiEndpoint): number {
+function rank(route: ApiRoute): number[] {
+	return route.parts.map((part) => (part.kind === 'static' ? 3 : part.kind === 'param' ? 2 : 1))
+}
+
+function compareApi(a: ApiRoute, b: ApiRoute): number {
 	const left = rank(a)
 	const right = rank(b)
 	for (let index = 0; index < Math.max(left.length, right.length); index++) {
 		const score = (right[index] ?? 0) - (left[index] ?? 0)
 		if (score) return score
 	}
-	return a.pathname.localeCompare(b.pathname)
+	return a.endpoint.pathname.localeCompare(b.endpoint.pathname)
 }
 
 /**
@@ -329,13 +338,22 @@ function methodNotAllowed(requestId: string, allowed: readonly string[]): Respon
 
 /** Dispatches API and RPC through the same request context and security pipeline. */
 export function createContextDispatcher<S>(options: Pick<ServerDispatcherOptions<S>, 'manifest' | 'sessions' | 'load' | 'onError'>): (context: RequestContext<S>) => Promise<Response> {
+	const dispatch = createDispatch(options)
+	return (context) => dispatch(context, false) as Promise<Response>
+}
+
+/**
+ * The dispatcher of {@link createContextDispatcher}; with `local`, a successful JSON answer is a
+ * {@link LocalReply} instead of a `Response`.
+ */
+function createDispatch<S>(options: Pick<ServerDispatcherOptions<S>, 'manifest' | 'sessions' | 'load' | 'onError'>): (context: RequestContext<S>, local: boolean) => Promise<Response | LocalReply> {
 	if (typeof options.load !== 'function') throw new TypeError('Server dispatch requires a module loader')
-	const api = [...options.manifest.api].sort(compareApi)
+	const api = options.manifest.api.map((endpoint): ApiRoute => ({ endpoint, parts: parts(endpoint.pathname) })).sort(compareApi)
 	const load = options.load
 	// Each endpoint runs with its context bound, for getRequestContext(); a local call from SSR keeps
 	// the outer page's server fetch.
-	return (context) => withRequestContext(context, activeRequestOf()?.serverFetch, () => dispatchBound(context))
-	async function dispatchBound(context: RequestContext<S>): Promise<Response> {
+	return (context, local) => withRequestContext(context, activeRequestOf()?.serverFetch, () => dispatchBound(context, local))
+	async function dispatchBound(context: RequestContext<S>, local: boolean): Promise<Response | LocalReply> {
 		const request = context.request
 		try {
 			const pathname = new URL(request.url).pathname
@@ -343,26 +361,28 @@ export function createContextDispatcher<S>(options: Pick<ServerDispatcherOptions
 				const endpoint = options.manifest.rpc.find((record) => record.pathname === pathname)
 				if (!endpoint) throw new ApiError('NOT_FOUND', 404)
 				if (request.method !== 'POST') return finish(methodNotAllowed(context.requestId, ['POST']), context)
-				const definition = exportedDefinition(await load(endpoint.file)) as RpcDefinition<Schema, Schema, S>
-				setRateLimitRoute(context, `rpc ${endpoint.id}`)
-				return dispatchRpc(definition, context, options.sessions, options.onError)
+				const definition = exportedDefinition(await load(endpoint.file)) as RpcDefinition<Schema | undefined, Schema | undefined, S>
+				// Only `rateLimit` reads the route of its counter.
+				if (definition?.rateLimit) setRateLimitRoute(context, `rpc ${endpoint.id}`)
+				return local ? dispatchRpcLocally(definition, context, options.sessions, options.onError) : dispatchRpc(definition, context, options.sessions, options.onError)
 			}
 			const allowed: ApiMethod[] = []
-			for (const endpoint of api) {
-				const params = match(pathname, endpoint.pathname)
+			const path = pathSegments(pathname)
+			for (const { endpoint, parts: pattern } of api) {
+				const params = path && match(path, pattern)
 				if (!params) continue
 				if (request.method !== endpoint.method) {
 					allowed.push(endpoint.method)
 					continue
 				}
 				const definition = exportedDefinition(await load(endpoint.file)) as ApiRouteDefinition<Schema | undefined, Schema | undefined, Schema | undefined, Schema | undefined, S>
-				setRateLimitRoute(context, `api ${endpoint.method} ${endpoint.pathname}`)
-				return dispatchApiRoute(definition, context, options.sessions, params, options.onError)
+				if (definition?.rateLimit) setRateLimitRoute(context, `api ${endpoint.method} ${endpoint.pathname}`)
+				return local ? dispatchApiRouteLocally(definition, context, options.sessions, params, options.onError) : dispatchApiRoute(definition, context, options.sessions, params, options.onError)
 			}
 			if (allowed.length) return finish(methodNotAllowed(context.requestId, allowed), context)
 			throw new ApiError('NOT_FOUND', 404)
 		} catch (error) {
-			reportServerError(error, context.requestId, options.onError)
+			reportServerError(error, context.requestId, options.onError, context.request.signal)
 			// Cookies a services factory wrote, such as a refreshed token, still reach the client.
 			return finish(errorResponse(error, context.requestId), context)
 		}
@@ -397,7 +417,7 @@ export function createServerDispatcher<S>(options: ServerDispatcherOptions<S>): 
 			requestId = context.requestId
 			return dispatch(context)
 		} catch (error) {
-			reportServerError(error, requestId, options.onError)
+			reportServerError(error, requestId, options.onError, request.signal)
 			return errorResponse(error, requestId)
 		}
 	}
@@ -424,20 +444,34 @@ export function createServerDispatcher<S>(options: ServerDispatcherOptions<S>): 
  * ```
  */
 export function createLocalServerFetch<S>(options: Pick<ServerDispatcherOptions<S>, 'manifest' | 'sessions' | 'load' | 'onError'>): ServerFetch {
-	const dispatch = createContextDispatcher(options)
-	return async (request, active) => {
+	const dispatch = createDispatch(options)
+	const send = (request: Request, active: RequestContext, local: boolean): Promise<Response | LocalReply> => {
 		const source = active.request
 		if (new URL(request.url).origin !== new URL(source.url).origin) {
-			return errorResponse(new ApiError('INVALID_ORIGIN', 403), active.requestId)
+			return Promise.resolve(errorResponse(new ApiError('INVALID_ORIGIN', 403), active.requestId))
 		}
 		for (const name of ['cookie', 'authorization']) {
 			if (request.headers.get(name) !== source.headers.get(name)) {
-				return errorResponse(new ApiError('INVALID_CREDENTIALS', 403), active.requestId)
+				return Promise.resolve(errorResponse(new ApiError('INVALID_CREDENTIALS', 403), active.requestId))
 			}
 		}
 		// The key belongs to the request it came with, not to the one that dispatches this call.
 		// The derived context shares the cookies and response headers of the original request.
 		const context = deriveContext(active, { request, signal: request.signal, idempotencyKey: idempotencyKeyOf(request) }) as RequestContext<S>
-		return dispatch(context)
+		return dispatch(context, local)
 	}
+	const serverFetch: ServerFetch = async (request, active) => send(request, active, false) as Promise<Response>
+	localDispatchers.set(serverFetch, (request, active) => send(request, active, true))
+	return serverFetch
+}
+
+/** Same-process dispatch of a server fetch made by {@link createLocalServerFetch}, keyed by that fetch. */
+const localDispatchers = new WeakMap<ServerFetch, (request: Request, context: RequestContext) => Promise<Response | LocalReply>>()
+
+/**
+ * The dispatch of a {@link createLocalServerFetch} fetch that answers a successful JSON call with a
+ * {@link LocalReply}, or `undefined` for any other server fetch. Internal: the SSR clients use it.
+ */
+export function localDispatchOf(serverFetch: ServerFetch): ((request: Request, context: RequestContext) => Promise<Response | LocalReply>) | undefined {
+	return localDispatchers.get(serverFetch)
 }

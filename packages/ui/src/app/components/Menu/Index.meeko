@@ -19,7 +19,7 @@
 
 	const theme = uiTheme('menu', () => props)
 
-	const emit = defineEmits<{ select: [item: UIMenuItem] }>()
+	const emit = defineEmits<{ select: [item: UIMenuItem]; close: [] }>()
 
 	const open = defineModel<boolean>({ default: false })
 
@@ -97,6 +97,7 @@
 		bind:triggerId="props.triggerId"
 		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
 		bind:surface="props.surface"
+		on:close="() => emit('close')"
 		><snippet
 			name="anchor"
 			params="trigger"

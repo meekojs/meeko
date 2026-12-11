@@ -74,6 +74,18 @@ interface RequestScope {
 	taken: boolean
 }
 
+/**
+ * A {@link RequestScope} whose ID is drawn when first read: a request that creates no context and
+ * has no process failure, such as a public file, never needs one.
+ */
+class LazyRequestScope implements RequestScope {
+	#requestId: string | undefined
+	taken = false
+	get requestId(): string {
+		return (this.#requestId ??= crypto.randomUUID())
+	}
+}
+
 interface SharedState {
 	readonly requestScope: AsyncLocalStorage<RequestScope>
 	readonly applications: WeakMap<object, AppProcessErrors>
@@ -91,7 +103,7 @@ const requestScope = shared.requestScope
 
 /** Runs a request of a `ServerApp` in its own scope, so process failures can name it. */
 export function withRequestScope<T>(run: () => T): T {
-	return requestScope.run({ requestId: crypto.randomUUID(), taken: false }, run)
+	return requestScope.run(new LazyRequestScope(), run)
 }
 
 /**

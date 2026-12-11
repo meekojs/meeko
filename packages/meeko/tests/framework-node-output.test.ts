@@ -70,6 +70,8 @@ test('the built Node output serves prerendered pages and assets without the sour
 	const root = await tempProject(context, 'node-output', () => stopChild(child, 'SIGTERM'))
 	const repository = repositoryRoot
 	await initFrameworkProject(root)
+	const homePage = join(root, 'app', 'pages', 'index.meeko')
+	await writeFile(homePage, (await readFile(homePage, 'utf8')).replace('definePage({ render: "prerender" })', 'definePage({ render: "prerender", headers: { frameAncestors: "none" } })'))
 	await mkdir(join(root, 'server'), { recursive: true })
 	await writeFile(
 		join(root, 'server', 'runtime.ts'),
@@ -130,8 +132,9 @@ export default defineApiRoute({ contentType: "response", async handler({ context
 	const bundle = await Promise.all(output.filter((file) => file.endsWith('.mjs')).map((file) => readFile(file, 'utf8')))
 	assert.ok(bundle.length > 0)
 	assert.ok(!bundle.some((code) => /@typescript\/typescript6|from "typescript"|discoverConfiguredRoutes/.test(code)), 'the Node output must not load build tooling')
-	const prerenderIndex = JSON.parse(await readFile(join(result.output, 'prerender', 'manifest.json'), 'utf8')) as { version: number; pages: Record<string, { file: string }> }
+	const prerenderIndex = JSON.parse(await readFile(join(result.output, 'prerender', 'manifest.json'), 'utf8')) as { version: number; pages: Record<string, { file: string; headers?: unknown }> }
 	assert.deepEqual(Object.keys(prerenderIndex.pages), ['/'])
+	assert.deepEqual(prerenderIndex.pages['/']!.headers, { frameAncestors: 'none' })
 	// The output must not need the application sources it was built from.
 	const moved = join(root, 'moved-sources')
 	await mkdir(moved)
@@ -177,6 +180,9 @@ export default defineApiRoute({ contentType: "response", async handler({ context
 	assert.equal(home.status, 200, logs)
 	assert.equal(home.headers.get('x-output-middleware'), 'active')
 	assert.equal(home.headers.get('cache-control'), 'public, max-age=0, must-revalidate')
+	// The page's headers come from the build index, not from importing its route options.
+	assert.equal(home.headers.get('x-frame-options'), 'DENY')
+	assert.equal(home.headers.get('content-security-policy'), "frame-ancestors 'none'")
 	const etag = home.headers.get('etag')
 	assert.ok(etag)
 	const html = await home.text()

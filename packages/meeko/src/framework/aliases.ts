@@ -21,6 +21,7 @@ const defaultAliases: ReadonlyArray<readonly [prefix: string, folder: string, sc
 	['@/', 'app', 'app'],
 	['#shared/', 'shared', 'shared'],
 	['#server/', 'server', 'server'],
+	['#app/', 'app', 'app'],
 ]
 
 /** The prefixes of the default path aliases, in their documented order. */
@@ -48,20 +49,32 @@ function folderScope(target: string, sourceRoots: readonly string[]): PathAliasS
 	return 'shared'
 }
 
-/** The keys of `imports` in the project's `package.json` (Node subpath imports, `#name`). */
-function packageImports(root: string): readonly string[] {
+/** The `imports` of the project's `package.json` (Node subpath imports, `#name`). */
+function packageImports(root: string): Readonly<Record<string, unknown>> {
 	try {
 		const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { imports?: unknown }
-		return manifest.imports && typeof manifest.imports === 'object' && !Array.isArray(manifest.imports) ? Object.keys(manifest.imports) : []
+		return manifest.imports && typeof manifest.imports === 'object' && !Array.isArray(manifest.imports) ? (manifest.imports as Record<string, unknown>) : {}
 	} catch {
-		return []
+		return {}
 	}
 }
 
+/**
+ * Whether the subpath import `key` is the very alias: `#shared/*` to the one folder the alias
+ * names (what `meeko init-framework` writes so that `node --test` resolves it). It shadows nothing:
+ * Node and Meeko resolve to the same files. With layers the alias has more folders, and it does.
+ */
+function importIsAlias(alias: PathAlias, key: string, value: unknown, root: string): boolean {
+	if (key !== `${alias.prefix}*` || typeof value !== 'string' || !value.startsWith('./') || !value.endsWith('/*') || alias.targets.length !== 1) return false
+	return resolve(root, value.slice(0, -2)) === alias.targets[0]
+}
+
 /** The subpath import of `package.json` that a `#` alias would shadow, or `undefined`. */
-function importsConflict(prefix: string, keys: readonly string[]): string | undefined {
+function importsConflict(alias: PathAlias, imports: Readonly<Record<string, unknown>>, root: string): string | undefined {
+	const prefix = alias.prefix
 	if (!prefix.startsWith('#')) return undefined
-	return keys.find((key) => {
+	return Object.keys(imports).find((key) => {
+		if (importIsAlias(alias, key, imports[key], root)) return false
 		const star = key.indexOf('*')
 		if (star < 0) return key.startsWith(prefix)
 		const base = key.slice(0, star)
@@ -162,7 +175,7 @@ export function buildProjectAliases(projectRoot: string, sourceRoots: readonly s
 	return {
 		sourceRoots: roots,
 		aliases: aliases.filter((alias) => {
-			const key = importsConflict(alias.prefix, imports)
+			const key = importsConflict(alias, imports, root)
 			if (key !== undefined) {
 				if (shadows.warn) warnConflict(root, alias.prefix, key)
 				return false

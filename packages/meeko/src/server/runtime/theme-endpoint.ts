@@ -6,6 +6,7 @@ import type { ResolvedThemeConfig } from '../../shared/theme'
  * the new theme. Server code only: the browser bundle never imports it.
  */
 import { isThemeChoice } from '../../shared/theme'
+import { boundedText } from './body'
 
 /** The form has two short fields; anything longer is not that form. */
 const maxBodyBytes = 2048
@@ -14,33 +15,6 @@ const year = 60 * 60 * 24 * 365
 
 function plain(status: number, message: string, headers: Record<string, string> = {}): Response {
 	return new Response(message, { status, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', ...headers } })
-}
-
-/** The body as text, or `undefined` when it is longer than `limit` bytes. */
-export async function boundedText(request: Request, limit: number): Promise<string | undefined> {
-	const declared = Number(request.headers.get('content-length') ?? '0')
-	if (Number.isFinite(declared) && declared > limit) return undefined
-	if (!request.body) return ''
-	const reader = request.body.getReader()
-	const chunks: Uint8Array[] = []
-	let size = 0
-	for (;;) {
-		const { done, value } = await reader.read()
-		if (done) break
-		size += value.byteLength
-		if (size > limit) {
-			await reader.cancel()
-			return undefined
-		}
-		chunks.push(value)
-	}
-	const bytes = new Uint8Array(size)
-	let offset = 0
-	for (const chunk of chunks) {
-		bytes.set(chunk, offset)
-		offset += chunk.byteLength
-	}
-	return new TextDecoder().decode(bytes)
 }
 
 /**

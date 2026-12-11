@@ -1,13 +1,13 @@
 // The documentation agent as the dashboard shows it: its history, the detail of a run and the
 // sources that hold its drafts. The runs come from `docs_agent_runs` (meeko-docs-content/db); the
 // agent itself runs in a child process of the job runner (scripts/content-job.mjs), never here.
-import type { AgentRun, AgentRunRecord, Queryable } from 'meeko-docs-content/db'
+import type { AgentRun, AgentRunRecord, AgentRunRequest, Queryable } from 'meeko-docs-content/db'
 
 import { ApiError } from '@meekojs/meeko/server'
 import { apiKeyVariable } from 'meeko-docs-content/agent/client'
-import { getAgentRun, listAgentRuns, staleRunMinutes } from 'meeko-docs-content/db'
+import { getAgentRun, latestAgentRunRequest, listAgentRuns, requestAgentRun, staleRunMinutes } from 'meeko-docs-content/db'
 
-import type { AgentAction, AgentList, AgentOutcomeCounts, AgentRunDetail, AgentRunRow } from '../../shared/schemas/dashboard'
+import type { AgentAction, AgentList, AgentOutcomeCounts, AgentRunDetail, AgentRunRequestView, AgentRunRow } from '../../shared/schemas/dashboard'
 
 /** Runs the history lists. */
 export const listedRuns = 30
@@ -63,14 +63,28 @@ async function outcomeCounts(db: Queryable, ids: readonly number[]): Promise<Map
 	return counts
 }
 
-/** The history of the agent, newest first, and whether this dashboard can start a run. */
+/** A request of a run as the screen shows it, with its dates as ISO text. */
+function requestView(request: AgentRunRequest): AgentRunRequestView {
+	return { ...request, requestedAt: request.requestedAt.toISOString(), startedAt: request.startedAt?.toISOString() ?? null, finishedAt: request.finishedAt?.toISOString() ?? null }
+}
+
+/** The history of the agent, newest first, whether this dashboard can start a run, and the last request of one. */
 export async function readAgentRuns(db: Queryable, configured: boolean, now = Date.now()): Promise<AgentList> {
-	const runs = await listAgentRuns(db, { limit: listedRuns })
+	const [runs, request] = await Promise.all([listAgentRuns(db, { limit: listedRuns }), latestAgentRunRequest(db)])
 	const counts = await outcomeCounts(
 		db,
 		runs.map((run) => run.id),
 	)
-	return { configured, runs: runs.map((run) => runRow(run, counts.get(run.id) ?? emptyCounts(), now)) }
+	return { configured, runs: runs.map((run) => runRow(run, counts.get(run.id) ?? emptyCounts(), now)), request: request && requestView(request) }
+}
+
+/**
+ * Requests a run for the job that has the key of the Claude API, signed by `requestedBy`, the user of
+ * the session: the dashboard of production never runs the agent itself. While a request is open,
+ * that one is given back.
+ */
+export async function requestRun(db: Queryable, requestedBy: string): Promise<AgentRunRequestView> {
+	return requestView((await requestAgentRun(db, { requestedBy })).request)
 }
 
 const text = (value: unknown): string => (typeof value === 'string' ? value : '')

@@ -199,10 +199,10 @@ test('with href the name is a link stretched over the box, and the actions stay 
 	assert.match(links[0], /\shref="\/files\/1"/)
 	assert.match(links[0], /\srel="noopener noreferrer"/)
 	assert.ok(classesOf(links[0]).includes('after:absolute') && classesOf(links[0]).includes('after:inset-0'))
-	assert.match(html, /<a[^>]*><span class="sr-only"[^>]*>informe-final-2026\.pdf<\/span><\/a>/, 'its name is the name of the file')
+	assert.match(html, /<a[^>]*><span class="sr-only"[^>]*>informe-final-2026\.pdf<\/span><span class="sr-only"[^>]*> \(se abre en una pestaña nueva\)<\/span><\/a>/, 'its name is the name of the file, followed by the notice of the new tab')
 	assert.match(html, /^<div[^>]*class="[^"]*\bhover:bg-ui-hover\b/)
 	assert.doesNotMatch(html, /<a\b[^>]*>(?:(?!<\/a>)[\s\S])*<button/, 'nothing interactive inside the link')
-	assert.equal([...html.matchAll(/class="sr-only"/g)].length, 2, 'the name once inside the link, and the live region')
+	assert.equal([...html.matchAll(/class="sr-only"/g)].length, 3, 'the name and the notice of the new tab inside the link, and the live region')
 })
 
 test('openable makes the name a button that stretches over the box, with no link', { timeout: 30_000 }, async (context) => {

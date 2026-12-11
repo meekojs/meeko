@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 
 import type { ServerApp } from './server/runtime/app'
 import type { AssetManifest, AssetReader } from './server/runtime/assets'
+import type { PageHeaders } from './server/runtime/csp'
 import type { PrerenderedPage, PrerenderSource } from './server/runtime/framework-render'
 import type { ServerPlatform } from './server/runtime/platform'
 import type { SqlRateLimitRow, SqlSessionDriver, SqlSessionRow } from './server/runtime/session-stores'
@@ -1020,7 +1021,7 @@ export interface CloudflarePrerenderSourceOptions {
 }
 
 interface PrerenderIndex {
-	readonly pages?: Record<string, { file: string; headOffset: number; etag: string; payload?: string; scriptHashes?: string[]; styleHashes?: string[] }>
+	readonly pages?: Record<string, { file: string; headOffset: number; etag: string; payload?: string; scriptHashes?: string[]; styleHashes?: string[]; headers?: PageHeaders }>
 }
 
 /**
@@ -1075,7 +1076,9 @@ export function createCloudflarePrerenderSource(options: CloudflarePrerenderSour
 				const loading = (async () => {
 					const html = (await read(entry.file, false))!
 					const payload = entry.payload ? await read(entry.payload, false) : undefined
-					return { html, headOffset: entry.headOffset, etag: entry.etag, ...(payload === undefined ? {} : { payload }), ...(entry.scriptHashes ? { scriptHashes: entry.scriptHashes } : {}), ...(entry.styleHashes ? { styleHashes: entry.styleHashes } : {}) }
+					// The rest of the entry (hashes, headers) is the page as the index stored it.
+					const { file: _file, payload: _payload, ...stored } = entry
+					return { ...stored, html, ...(payload === undefined ? {} : { payload }) }
 				})()
 				page = loading
 				cache.set(pathname, loading)

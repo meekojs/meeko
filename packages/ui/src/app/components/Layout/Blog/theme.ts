@@ -31,9 +31,11 @@ export const layoutBlogTheme = defineTheme({
 	},
 	variants: {
 		width: {
+			xs: { body: '[--ui-layout-blog-width:var(--ui-container-max-width,var(--ui-container-xs))]' },
 			sm: { body: '[--ui-layout-blog-width:var(--ui-container-max-width,var(--ui-container-sm))]' },
 			md: { body: '[--ui-layout-blog-width:var(--ui-container-max-width,var(--ui-container-md))]' },
 			lg: { body: '[--ui-layout-blog-width:var(--ui-container-max-width,var(--ui-container-lg))]' },
+			'6xl': { body: '[--ui-layout-blog-width:var(--ui-container-max-width,var(--ui-container-6xl))]' },
 			xl: { body: '[--ui-layout-blog-width:var(--ui-container-max-width,var(--ui-container-xl))]' },
 			'2xl': { body: '[--ui-layout-blog-width:var(--ui-container-max-width,var(--ui-container-2xl))]' },
 			'3xl': { body: '[--ui-layout-blog-width:var(--ui-container-max-width,var(--ui-container-3xl))]' },

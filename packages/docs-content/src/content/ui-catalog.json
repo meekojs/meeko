@@ -124,7 +124,7 @@
 	"UIDateField": {
 		"group": "forms",
 		"summary": "Segmented date field (day, month, year), the same in every browser",
-		"since": "1.16"
+		"since": "1.18"
 	},
 	"UIDatePicker": {
 		"group": "forms",
@@ -307,7 +307,7 @@
 	},
 	"UINumberInput": {
 		"group": "forms",
-		"summary": "Native number input with decrease/increase buttons; `model` is `number | null`",
+		"summary": "Native number input with decrease/increase buttons; `model` is `number | null` (`string` with `modelAs=\"string\"`)",
 		"since": "1.16"
 	},
 	"UIPage": {

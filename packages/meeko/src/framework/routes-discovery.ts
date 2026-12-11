@@ -209,11 +209,12 @@ function dynamicRoute(id: string): boolean {
  * The options of {@link extractRouteOptions} and whether they declare `prerenderEntries`:
  * `undefined` when a spread, a computed key or a reexport may carry it.
  */
-function readRouteOptions(file: string, source: string): { readonly options: StaticRouteOptions; readonly prerenderEntries: boolean | undefined } {
+function readRouteOptions(file: string, source: string): { readonly options: StaticRouteOptions; readonly prerenderEntries: boolean | undefined; readonly headers: boolean } {
 	const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
 	let routeExport: ts.Expression | undefined
 	let defaultExport: ts.Expression | undefined
 	let namedRender: ts.Expression | undefined
+	let namedHeaders = false
 	let opaque = false
 	// Without route or default, the module itself is the options (`module.route ?? module.default ?? module`).
 	let namedEntries: boolean | undefined = false
@@ -227,6 +228,7 @@ function readRouteOptions(file: string, source: string): { readonly options: Sta
 				}
 				if (declaration.name.text === 'route') routeExport = declaration.initializer
 				if (declaration.name.text === 'render' && declaration.initializer) namedRender = declaration.initializer
+				if (declaration.name.text === 'headers') namedHeaders = true
 				if (declaration.name.text === 'prerenderEntries' && namedEntries === false) namedEntries = true
 			}
 		} else if (ts.isFunctionDeclaration(statement) && statement.name?.text === 'prerenderEntries' && hasExportModifier(statement)) {
@@ -240,7 +242,7 @@ function readRouteOptions(file: string, source: string): { readonly options: Sta
 	const definition = routeExport ?? defaultExport
 	if (!definition) {
 		if (opaque) throw new Error(`${file}: las opciones de ruta reexportadas no se pueden leer durante el build; exporta definePage({ ... }) desde este archivo`)
-		return { options: namedRender ? { render: literalRender(file, namedRender) } : {}, prerenderEntries: namedEntries }
+		return { options: namedRender ? { render: literalRender(file, namedRender) } : {}, prerenderEntries: namedEntries, headers: namedHeaders }
 	}
 	// Options may live in a module-level `const` of the same file.
 	const constants = new Map<string, ts.Expression>()
@@ -269,6 +271,7 @@ function readRouteOptions(file: string, source: string): { readonly options: Sta
 	// A spread or a computed key may carry prerenderEntries, which the build then reads at run time.
 	let entriesUnknown = false
 	let sitemapEntries = false
+	let headers = false
 	// A spread after the last explicit middleware that may carry one: the build would not see it.
 	let middlewareSpread: ts.SpreadAssignment | undefined
 	for (const property of object.properties) {
@@ -286,6 +289,7 @@ function readRouteOptions(file: string, source: string): { readonly options: Sta
 		const name = property.name ? propertyName(property.name) : undefined
 		if (name === 'prerenderEntries') prerenderEntries = true
 		if (name === 'sitemapEntries') sitemapEntries = true
+		if (name === 'headers') headers = true
 		if (name === 'layout') {
 			if (!ts.isPropertyAssignment(property)) {
 				throw new Error(`${file}: layout debe ser un literal de texto (el nombre de un layout de app/layouts) o false para que Meeko pueda leerlo durante el build`)
@@ -322,7 +326,20 @@ function readRouteOptions(file: string, source: string): { readonly options: Sta
 	return {
 		options: { ...(render ? { render } : {}), ...(layout === undefined ? {} : { layout }), ...(middleware === undefined ? {} : { middleware }) },
 		prerenderEntries: prerenderEntries || (entriesUnknown ? undefined : false),
+		headers,
 	}
+}
+
+/**
+ * Whether route options declare `headers`, read without executing them: `definePage({ headers })`
+ * (also when the options are a constant of the same file) or `export const headers`. Headers that arrive through
+ * a spread or a computed key are not seen; the static build still rejects those when it loads them.
+ *
+ * @param file Name of the file, for the errors of the options that cannot be read.
+ * @param source Source of the sidecar or of the page's `<script server>` block.
+ */
+export function declaresPageHeaders(file: string, source: string): boolean {
+	return readRouteOptions(file, source).headers
 }
 
 /**

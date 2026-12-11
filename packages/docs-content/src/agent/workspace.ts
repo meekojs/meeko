@@ -8,9 +8,10 @@ import type { FactChanges } from './facts'
 import type { GateCheck, Proposal } from './gate'
 import type { AgentWorkspace, DocumentInfo, HealthReport } from './tools'
 
+import { translationCodeProblems } from '../content/code-blocks'
 import { pendingEntries } from '../content/reference'
 import { referenceProblems as checkReference } from '../content/reference-check'
-import { repositoryRoot, withSourceContext } from '../content/repository'
+import { currentOverlay, repositoryRoot, withSourceContext } from '../content/repository'
 import { renderDocuments } from '../db/revisions'
 import { skillDocuments } from '../db/skill'
 import { listSources } from '../db/sources'
@@ -65,8 +66,9 @@ export async function contextHealth(): Promise<HealthReport> {
 	const pendingReferences = await attempt('pending reference pages', async () => (await pendingEntries()).map((entry) => ({ name: entry.name, symbol: entry.symbols[0]!, file: entry.file })), [])
 	const undocumented = await attempt('undocumented exports', async () => (await undocumentedExports()).map((entry) => entry.id), [])
 	const referenceProblems = await attempt('rules of the reference pages', async () => (await checkReference({ examples: false })).map((problem) => ({ file: problem.file, message: problem.message })), [])
+	const translationCode = await attempt('code blocks of the translations', async () => translationCodeProblems(currentOverlay()), [])
 	const brokenLinks = await attempt('broken links', async () => (await contextBrokenLinks()).brokenLinks.map((link) => ({ file: link.file, line: link.line, href: link.href, reason: link.reason })), [])
-	return { pendingReferences, undocumentedExports: undocumented, referenceProblems, brokenLinks, unavailable }
+	return { pendingReferences, undocumentedExports: undocumented, referenceProblems, translationCodeProblems: translationCode, brokenLinks, unavailable }
 }
 
 /** Options of {@link createWorkspace}. */

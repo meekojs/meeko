@@ -110,7 +110,8 @@ function truncate(text: string, limit: number): string {
 /** API keys and bearer tokens that an error message may quote, so the history never keeps one. */
 const secretPattern = /\b(?:sk-[A-Za-z0-9_-]{16,}|Bearer\s+[A-Za-z0-9._~+/=-]{16,})/g
 
-function safeText(text: string, limit: number): string {
+/** `text` without API keys or bearer tokens, cut at `limit` characters: what a run stores as its summary or its error. */
+export function safeText(text: string, limit: number): string {
 	return truncate(text.replace(secretPattern, '[redacted]'), limit)
 }
 

@@ -13,7 +13,7 @@ import type { DocumentConfig, HeadEntry, HeadInput } from '../../shared/head'
 import type { ResolvedThemeConfig, ServerTheme } from '../../shared/theme'
 import type { PageRequest } from '../composables/usePage'
 import type { ServerRouteMiddleware, ServerRouteMiddlewareContext } from '../middleware/runtime'
-import type { ContentSecurityPolicy } from './csp'
+import type { ContentSecurityPolicy, PageHeaders } from './csp'
 import type { HeadDocument } from './head'
 import type { ModulePreloadLinks } from './module-preload'
 import type { RequestContext } from './request-context'
@@ -34,20 +34,20 @@ import { StateStore, withStateStore } from '../../app/runtime/state'
 import { styleModuleId } from '../../app/runtime/style-modules'
 import { renderWithSuspense } from '../../app/runtime/suspense'
 import { collectTeleports, TeleportCollector } from '../../app/runtime/teleport'
-import { collectRenderedHtml, escapeHtml, serializeJson } from '../../core/server'
+import { assertJson, collectRenderedHtml, escapeHtml, serializeJson } from '../../core/server'
 import { errorTitleEntry, resolveHead, resolveSeo, routeHeadInput } from '../../shared/head'
 import { checkDataKey } from '../../shared/invalidation'
 import { resolveThemeConfig, THEME_ENDPOINT, withThemeAttributes } from '../../shared/theme'
 import { providePageScope } from '../composables/usePage'
 import { errorResponse } from '../contract-runtime'
-import { ApiError, normalizeServerError, observeServerError } from '../errors'
+import { ApiError, isClientAbort, normalizeServerError, observeServerError } from '../errors'
 import { hasFormFlash } from '../forms/index'
 import { runServerRouteMiddleware, serverRouteMiddlewareChain } from '../middleware/runtime'
 import { etagMatches } from './assets'
 import { authResponsePersonal } from './auth'
 import { encodeBase64Url } from './base64url'
 import { cookieNamed } from './cookies'
-import { createCspNonce, documentContentSecurityPolicy } from './csp'
+import { createCspNonce, documentContentSecurityPolicy, pageContentSecurityPolicy, resolvePageHeaders } from './csp'
 import { provideDocumentHtmlMarks, withMarkedHtml, withoutDocumentHtml } from './document-html'
 import { documentHeadEntries, HeadCollector, renderHeadDocument } from './head'
 import { routePreloadScript } from './module-preload'
@@ -154,6 +154,12 @@ export interface PageRoute {
 	 * @since 1.15.0
 	 */
 	earlyHead?: boolean
+	/**
+	 * Cabeceras de seguridad de la página: `frame-ancestors` con `X-Frame-Options` y directivas que
+	 * amplían la CSP global. Véase `PageDefinition.headers`.
+	 * @since 1.18.0
+	 */
+	headers?: PageHeaders
 }
 
 /**
@@ -397,6 +403,12 @@ export interface PrerenderedPage {
 	 * @since 1.7.0
 	 */
 	readonly styleHashes?: readonly string[]
+	/**
+	 * `definePage({ headers })` de su ruta, como `headers` del índice de prerender: la página se sirve
+	 * con ellas sin importar las opciones de la ruta. Sin ellas, con las cabeceras globales.
+	 * @since 1.18.0
+	 */
+	readonly headers?: PageHeaders
 }
 
 /**
@@ -537,7 +549,7 @@ async function renderWithLayoutProps(name: string | undefined, declared: Record<
 function checkLayoutProps(props: Record<string, unknown>, page: string, layout: string | undefined): Record<string, unknown> {
 	for (const [key, value] of Object.entries(props)) {
 		try {
-			serializeJson(value)
+			assertJson(value)
 		} catch (error) {
 			throw new TypeError(`layoutProps of ${page} for the layout "${layout ?? '(none)'}": the prop "${key}" cannot travel in the payload as JSON (${error instanceof Error ? error.message : String(error)}). Pass a string, number, boolean, null, array or plain object, or omit the prop.`, { cause: error })
 		}
@@ -731,7 +743,7 @@ function rejectedOutcome(failure: unknown): ServerOutcome {
 function resolvedOutcome(value: unknown): ServerOutcome {
 	if (value === undefined) return { status: 'resolved' }
 	try {
-		serializeJson(value)
+		assertJson(value)
 	} catch (error) {
 		return rejectedOutcome(error)
 	}
@@ -1189,6 +1201,12 @@ function runServerMiddleware(middlewares: readonly ServerRouteMiddleware[], url:
 	return runningPage.run(page, () => runServerRouteMiddleware(middlewares, context))
 }
 
+/** The policy of a route's documents, widened by its `headers`, and the `X-Frame-Options` they set. */
+interface PageSecurity {
+	readonly policy: ContentSecurityPolicy | undefined
+	readonly frameOptions?: 'DENY' | 'SAMEORIGIN'
+}
+
 /** The CSRF meta tag of a document whose request has a Meeko session. */
 function csrfMetaOf(requestContext: RequestContext | undefined): string {
 	const current = requestContext ? sessionOf(requestContext).current : undefined
@@ -1203,14 +1221,31 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 	 * The CSP of each prerendered page, from the hashes of its index or, without them, of the part of
 	 * its HTML that Meeko writes (never of the page and its teleports).
 	 */
-	const prerenderPolicies = new WeakMap<PrerenderedPage, Promise<string>>()
-	const prerenderPolicy = (page: PrerenderedPage): Promise<string> => {
+	const prerenderPolicies = new WeakMap<PrerenderedPage, Promise<string | undefined>>()
+	const prerenderPolicy = (page: PrerenderedPage, security: PageSecurity): Promise<string | undefined> => {
 		let header = prerenderPolicies.get(page)
 		if (!header) {
-			header = page.scriptHashes && page.styleHashes ? Promise.resolve(documentContentSecurityPolicy(policy!, page.scriptHashes, page.styleHashes)) : documentHashes(page.html).then((hashes) => documentContentSecurityPolicy(policy!, hashes.scripts, hashes.styles))
+			const effective = security.policy
+			// Without Meeko's CSP, only the page's frame-ancestors goes out: there is no hash to add.
+			if (!effective || !policy) header = Promise.resolve(effective && documentContentSecurityPolicy(effective, [], []))
+			else if (page.scriptHashes && page.styleHashes) header = Promise.resolve(documentContentSecurityPolicy(effective, page.scriptHashes, page.styleHashes))
+			else header = documentHashes(page.html).then((hashes) => documentContentSecurityPolicy(effective, hashes.scripts, hashes.styles))
 			prerenderPolicies.set(page, header)
 		}
 		return header
+	}
+	/** `headers` of each route options object or prerendered page, validated and merged with the global policy once. */
+	const pageSecurity = new WeakMap<object, PageSecurity>()
+	const globalSecurity: PageSecurity = { policy }
+	const pageSecurityOf = (sidecar: Pick<PageRoute, 'headers'> | undefined, routeId: string): PageSecurity => {
+		if (!sidecar || sidecar.headers === undefined) return globalSecurity
+		let security = pageSecurity.get(sidecar)
+		if (!security) {
+			const headers = resolvePageHeaders(sidecar.headers, `Route ${routeId}`)
+			security = { policy: pageContentSecurityPolicy(policy, headers), ...(headers?.frameOptions ? { frameOptions: headers.frameOptions } : {}) }
+			pageSecurity.set(sidecar, security)
+		}
+		return security
 	}
 	/** `cache` of each route options object, validated once. */
 	const pageCaches = new WeakMap<object, ResolvedPageCache | undefined>()
@@ -1262,6 +1297,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 		}
 		/** The host observer and the observers the plugins of this request registered. */
 		const observe = (failure: unknown, requestId: string): void => {
+			if (isClientAbort(failure, request.signal)) return
 			observeServerError(failure, requestId, options.onError)
 			notifyPluginErrorHandlers(plugins.errorHandlers, failure, { side: 'server', requestId })
 		}
@@ -1282,19 +1318,25 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 			nonce ??= { value: options.document?.nonce?.(request) ?? (policy ? createCspNonce() : undefined) }
 			return nonce.value
 		}
-		/** Meeko's CSP of a document that carries the nonce of this response. */
+		/** The policy and framing of this request's documents: the global ones until its route options load. */
+		let security = globalSecurity
+		/** The CSP of a document that carries the nonce of this response. */
 		const noncePolicy = (): string | undefined => {
-			const value = requestNonce()
-			return policy && value !== undefined ? documentContentSecurityPolicy(policy, [`'nonce-${value}'`], [`'nonce-${value}'`]) : undefined
+			if (!security.policy) return undefined
+			const sources = policy ? [`'nonce-${requestNonce()}'`] : []
+			return documentContentSecurityPolicy(security.policy, sources, sources)
 		}
 		/**
 		 * `document` marks an HTML document rendered for this request, which depends on the theme, and
-		 * `csp` is Meeko's policy of that body.
+		 * `csp` is the policy of that body, which goes out with the page's `X-Frame-Options`.
 		 */
 		const finish = (response: Response, document = false, csp?: string): Response => {
 			const headers = new Headers(response.headers)
 			if (document && theme) addThemeHeaders(headers, theme)
-			if (csp !== undefined && response.status !== 304) headers.set('content-security-policy', csp)
+			if (csp !== undefined && response.status !== 304) {
+				headers.set('content-security-policy', csp)
+				if (security.frameOptions) headers.set('x-frame-options', security.frameOptions)
+			}
 			headers.set('x-request-id', requestContext?.requestId ?? fallbackRequestId)
 			if (requestContext) {
 				// The cookies and headers the request wrote join those of the response, which keeps its own.
@@ -1414,7 +1456,11 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				const formFlash = hasFormFlash(request)
 				if (options.prerendered && match.route.render === 'prerender' && url.search === '' && (policy || !options.document?.nonce) && !formFlash) {
 					const page = await options.prerendered.get(url.pathname)
-					if (page && !wantsPayload(request)) return finish(prerenderedResponse(page, request, requestContext), false, policy ? await prerenderPolicy(page) : undefined)
+					if (page && !wantsPayload(request)) {
+						// The build index carries the route's headers: its options module is never imported here.
+						security = pageSecurityOf(page, match.route.id)
+						return finish(prerenderedResponse(page, request, requestContext), false, await prerenderPolicy(page, security))
+					}
 					if (page?.payload !== undefined)
 						return finish(
 							new Response(request.method === 'HEAD' ? null : page.payload, {
@@ -1424,6 +1470,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 						)
 				}
 				const sidecar = match.route.sidecar && options.loadRoute ? ((await options.loadRoute(match.route.sidecar)) as PageRoute) : undefined
+				security = pageSecurityOf(sidecar, match.route.id)
 				const renderMode = routeRender(match.route, sidecar)
 				const clientPage = renderMode === 'client'
 				// Like render, the layout comes from the manifest that the build read from the file.
@@ -1670,10 +1717,10 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				// nonce: Meeko's CSP allows its inline scripts and styles by their hashes.
 				const host = documentParts(options.document, request, caching ? undefined : requestNonce(), options.modulePreload?.(match.route))
 				const documentPolicy = async (html: string): Promise<string | undefined> => {
-					if (!policy) return undefined
-					if (!caching) return noncePolicy()
+					// Without Meeko's CSP, the page's frame-ancestors alone needs no nonce nor hash.
+					if (!caching || !policy) return noncePolicy()
 					const hashes = await documentHashes(html)
-					return documentContentSecurityPolicy(policy, hashes.scripts, hashes.styles)
+					return documentContentSecurityPolicy(security.policy!, hashes.scripts, hashes.styles)
 				}
 				const nonceAttribute = host.nonceAttribute
 				const documentHead = (): HeadDocument => headDocument(options.document, host.nonce, collected, routeHeadInput(head), url.pathname, theme)
@@ -1779,7 +1826,10 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				const csp = await documentPolicy(`${shellStart}</div>${shellEnd}`)
 				const headers: Record<string, string> = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }
 				// The stored copy keeps its policy: the hashes are those of its own HTML.
-				if (csp !== undefined && caching) headers['content-security-policy'] = csp
+				if (csp !== undefined && caching) {
+					headers['content-security-policy'] = csp
+					if (security.frameOptions) headers['x-frame-options'] = security.frameOptions
+				}
 				return finish(
 					new Response(headRequest ? null : document, {
 						status: 200,

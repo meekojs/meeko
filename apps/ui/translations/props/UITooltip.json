@@ -11,9 +11,13 @@
 		"es": "Separación en píxeles entre el disparador y el tooltip; `6` por defecto.",
 		"en": "Distance in pixels between the trigger and the tooltip; `6` by default."
 	},
-	"delay": {
+	"openDelay": {
 		"es": "Milisegundos que el puntero espera sobre el disparador antes de abrir; `300` por defecto.",
 		"en": "Milliseconds the pointer waits over the trigger before opening; `300` by default."
+	},
+	"delay": {
+		"es": "Alias obsoleto de `openDelay`; si se dan los dos, gana `openDelay`.",
+		"en": "Deprecated alias of `openDelay`; if both are given, `openDelay` wins."
 	},
 	"closeDelay": {
 		"es": "Milisegundos antes de cerrar al salir el puntero; `150` por defecto.",

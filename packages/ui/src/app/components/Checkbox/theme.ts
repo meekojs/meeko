@@ -6,7 +6,7 @@
 // control keeps every state visible. Each property is set by one part only.
 import type { ThemeVariants } from '../../utils/theme'
 
-import { choiceBox, choiceBoxBorder, choiceInput, choiceLabel, choiceRow, choiceText } from '../../theme/base/choice'
+import { choiceBox, choiceBoxBorder, choiceInput, choiceLabel, choiceRow, choiceSizes, choiceText } from '../../theme/base/choice'
 import { defineTheme } from '../../utils/theme'
 
 /** The tick of a checkbox. */
@@ -16,8 +16,9 @@ export const tick = 'rounded-xs checked:before:size-3 checked:before:[clip-path:
 export const dash = 'indeterminate:border-ui-accent indeterminate:bg-ui-accent indeterminate:before:size-3 indeterminate:before:bg-ui-accent-foreground indeterminate:before:[clip-path:inset(42%_12%)]'
 
 /**
- * Receta de `UICheckbox`, con los slots `base` (el `<label>`), `input`, `content` y `description`. No tiene
- * variantes: la casilla marcada, o con una raya (`indeterminate`), lleva el acento de su superficie (el color primario en la página) y una inválida, el borde de peligro.
+ * Receta de `UICheckbox`, con los slots `base` (el `<label>`), `input`, `content` y `description`, y la variante
+ * `size` (de `xs` a `xl`; `md` por defecto): la fila mide lo que un control de ese tamaño y la casilla y su marca
+ * crecen con ella. La casilla marcada, o con una raya (`indeterminate`), lleva el acento de su superficie (el color primario en la página) y una inválida, el borde de peligro.
  *
  * @example
  * ```ts
@@ -32,7 +33,21 @@ export const checkboxTheme = defineTheme({
 		input: [...choiceInput, choiceBox, choiceBoxBorder, tick, dash],
 		...choiceText,
 	},
+	variants: {
+		/** The row, the box and its tick (three quarters of the box) of each size. */
+		size: {
+			xs: { base: choiceSizes.xs, input: 'size-3 checked:before:size-2 indeterminate:before:size-2' },
+			sm: { base: choiceSizes.sm, input: 'size-3.5 checked:before:size-2.5 indeterminate:before:size-2.5' },
+			md: { base: choiceSizes.md, input: '' },
+			lg: { base: choiceSizes.lg, input: 'size-5 checked:before:size-4 indeterminate:before:size-4' },
+			xl: { base: choiceSizes.xl, input: 'size-6 checked:before:size-4.5 indeterminate:before:size-4.5' },
+		},
+	},
+	defaultVariants: { size: 'md' },
 })
 
-/** Variantes de la receta de `UICheckbox`, derivadas de `checkboxTheme`: ninguna. */
+/** Variantes de la receta de `UICheckbox`, derivadas de `checkboxTheme`. */
 export type CheckboxThemeProps = ThemeVariants<typeof checkboxTheme>
+
+/** Tamaño de una casilla, un interruptor o un rango, de `xs` a `xl`, sobre los tokens `--ui-control-*`. */
+export type UIChoiceSize = NonNullable<CheckboxThemeProps['size']>

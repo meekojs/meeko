@@ -3,7 +3,9 @@ import type { ThemeVariants } from '../../utils/theme'
 import { focusRingInset } from '../../theme/base/focus'
 import { scrollFadeX } from '../../theme/base/scroll-fade'
 import { defineTheme } from '../../utils/theme'
-import { segmentShape, segmentTrack } from '../RadioGroup/theme'
+import { segmentRadiusLayout, segmentShape, segmentTrack } from '../RadioGroup/theme'
+
+const radiusLayout = segmentRadiusLayout('segmented', 'base')
 
 /** No transition when the reader asks for less motion. */
 const still = 'motion-reduce:transition-none motion-reduce:duration-0'
@@ -12,7 +14,7 @@ const still = 'motion-reduce:transition-none motion-reduce:duration-0'
  * The look of <UINavigationTabs>, by its `layout`. `underline`: a row whose indicator follows the current link with CSS
  * anchor positioning, and where that is missing the link marks itself; `position` makes the row the box of
  * the indicator, which scrolls with it. `segmented`: the look of a segmented <UIRadioGroup>, without the
- * indicator.
+ * indicator, with the `radius` of its track (`lg` by default).
  */
 export const navigationTabsTheme = defineTheme({
 	slots: {
@@ -59,11 +61,18 @@ export const navigationTabsTheme = defineTheme({
 				],
 			},
 		},
+		/** The radius of the track of the `segmented` layout, whose links inherit it. Nothing in `underline`. */
+		radius: radiusLayout.variant,
 	},
+	compoundVariants: radiusLayout.compound,
 	defaultVariants: {
 		layout: 'underline',
+		radius: 'lg',
 	},
 })
 
 /** Variantes de la receta `navigationTabsTheme`, derivadas de ella. */
 export type NavigationTabsThemeProps = ThemeVariants<typeof navigationTabsTheme>
+
+/** Radio de la pista de un `UINavigationTabs` segmentado, de `none` a `full`. */
+export type UINavigationTabsRadius = NonNullable<NavigationTabsThemeProps['radius']>

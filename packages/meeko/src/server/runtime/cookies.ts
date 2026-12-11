@@ -125,7 +125,8 @@ export interface RequestCookies {
  * `1.10`). Se aplican a la respuesta que se produzca, como las cookies, y sustituyen a la cabecera
  * del mismo nombre. Las que gestiona Meeko (`set-cookie`, que se escribe con `cookies`,
  * `content-type`, `content-length`, `content-security-policy`, `location`, `x-request-id`,
- * `x-meeko-csrf-token` y las de la conexión) se rechazan.
+ * `x-meeko-csrf-token` y las de la conexión) se rechazan. Desde `1.18`, una página amplía la CSP y
+ * decide quién la enmarca con `definePage({ headers })`.
  *
  * @since 1.10.0
  * @example
@@ -156,6 +157,11 @@ const maxCookieBytes = 4096
 
 /** Headers that Meeko writes itself or that belong to the connection. */
 const reservedHeaders: ReadonlySet<string> = new Set(['set-cookie', 'content-type', 'content-length', 'content-encoding', 'content-security-policy', 'location', 'x-request-id', 'x-meeko-csrf-token', 'transfer-encoding', 'connection', 'keep-alive', 'upgrade'])
+/** What to use instead of a reserved header that the application can still shape. */
+const reservedHeaderHints: Readonly<Record<string, string>> = {
+	'set-cookie': '; use context.cookies',
+	'content-security-policy': '; widen it for one page with definePage({ headers }), or set it for all in server.contentSecurityPolicy',
+}
 
 function decodeValue(value: string): string {
 	if (!value.includes('%')) return value
@@ -280,7 +286,7 @@ export class ResponseState {
 		if (typeof name !== 'string' || !tokenPattern.test(name)) throw new TypeError(`Invalid header name: ${JSON.stringify(name)}`)
 		if (typeof value !== 'string' || /[\r\n\0]/.test(value)) throw new TypeError(`Invalid value for header ${name}`)
 		const key = name.toLowerCase()
-		if (reservedHeaders.has(key)) throw new TypeError(`The ${key} header is written by Meeko${key === 'set-cookie' ? '; use context.cookies' : ''}`)
+		if (reservedHeaders.has(key)) throw new TypeError(`The ${key} header is written by Meeko${reservedHeaderHints[key] ?? ''}`)
 		this.assertWritable()
 		return key
 	}

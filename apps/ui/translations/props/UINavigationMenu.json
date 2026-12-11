@@ -12,12 +12,16 @@
 		"en": "Current path, to mark with `aria-current=\"page\"` the links with an `href` that match it. Those with `to` follow the active route."
 	},
 	"openOnHover": {
-		"es": "Abre el panel al señalar su botón con el ratón, tras `delay`, y lo cierra al salir, tras `closeDelay`, si no se pulsó.",
-		"en": "Opens the panel when the pointer reaches its button, after `delay`, and closes it when the pointer leaves, after `closeDelay`, unless it was clicked."
+		"es": "Abre el panel al señalar su botón con el ratón, tras `openDelay`, y lo cierra al salir, tras `closeDelay`, si no se pulsó.",
+		"en": "Opens the panel when the pointer reaches its button, after `openDelay`, and closes it when the pointer leaves, after `closeDelay`, unless it was clicked."
 	},
-	"delay": {
+	"openDelay": {
 		"es": "Milisegundos que espera `openOnHover` antes de abrir; `150` por defecto.",
 		"en": "Milliseconds that `openOnHover` waits before opening; `150` by default."
+	},
+	"delay": {
+		"es": "Alias obsoleto de `openDelay`; si se dan los dos, gana `openDelay`.",
+		"en": "Deprecated alias of `openDelay`; if both are given, `openDelay` wins."
 	},
 	"closeDelay": {
 		"es": "Milisegundos que espera `openOnHover` antes de cerrar, para cruzar el hueco hasta el panel; `200` por defecto.",

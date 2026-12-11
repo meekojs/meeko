@@ -2,9 +2,14 @@ import type { HtmlContentNamespace } from './html-content'
 
 import { normalizeHtmlContent } from './html-content'
 
+/** The characters {@link escapeHtml} escapes; most text has none and skips the replacements. */
+const htmlUnsafe = /[&<>"']/
+
 /** Escapa texto dinámico antes de insertarlo en HTML generado por SSR. */
 export function escapeHtml(value: unknown): string {
-	return String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;')
+	const text = String(value)
+	if (!htmlUnsafe.test(text)) return text
+	return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;')
 }
 
 /**
@@ -235,37 +240,67 @@ export function renderAttribute(name: string, value: unknown): string {
 	return resolved === null ? '' : ` ${name}="${escapeHtml(resolved)}"`
 }
 
-function assertSerializable(value: unknown, path: string, ancestors: WeakSet<object>): void {
+/** The path of a value in the messages of {@link checkJson}: `$` and its keys, as in `$.list.0`. */
+function jsonError(problem: string, keys: readonly string[], suffix = ''): TypeError {
+	let path = '$'
+	for (const key of keys) path += `.${key}`
+	return new TypeError(`${problem} at ${path}${suffix}`)
+}
+
+/**
+ * Checks that JSON carries `value` faithfully. `keys` is the path to it and `ancestors` the objects
+ * that contain it; both are stacks shared by the whole walk, and the path text is only built for
+ * the message of a failure.
+ */
+function checkJson(value: unknown, keys: string[], ancestors: object[]): void {
 	if (value === null || typeof value === 'string' || typeof value === 'boolean') return
 	if (typeof value === 'number') {
 		if (Number.isFinite(value)) return
-		throw new TypeError(`Non-finite number at ${path}`)
+		throw jsonError('Non-finite number', keys)
 	}
-	if (typeof value !== 'object') throw new TypeError(`Non-serializable value at ${path}`)
-	if (ancestors.has(value)) throw new TypeError(`Circular reference at ${path}`)
+	if (typeof value !== 'object') throw jsonError('Non-serializable value', keys)
+	if (ancestors.includes(value)) throw jsonError('Circular reference', keys)
+	const array = Array.isArray(value)
 	const prototype: unknown = Object.getPrototypeOf(value)
-	if (!Array.isArray(value) && prototype !== Object.prototype && prototype !== null) {
-		throw new TypeError(`Non-plain object at ${path}`)
-	}
-	if (Object.hasOwn(value, 'toJSON')) throw new TypeError(`Custom toJSON at ${path}`)
-	if (Array.isArray(value)) {
+	if (!array && prototype !== Object.prototype && prototype !== null) throw jsonError('Non-plain object', keys)
+	if (Object.hasOwn(value, 'toJSON')) throw jsonError('Custom toJSON', keys)
+	if (array) {
 		for (let index = 0; index < value.length; index++) {
-			if (!Object.hasOwn(value, index)) throw new TypeError(`Sparse array at ${path}[${index}]`)
+			if (!Object.hasOwn(value, index)) throw jsonError('Sparse array', keys, `[${index}]`)
 		}
 	}
-	ancestors.add(value)
-	try {
-		for (const key of Reflect.ownKeys(value)) {
-			if (typeof key !== 'string') throw new TypeError(`Symbol key at ${path}`)
-			const descriptor = Object.getOwnPropertyDescriptor(value, key)
-			if (!descriptor?.enumerable) continue
-			if (!('value' in descriptor)) throw new TypeError(`Accessor property at ${path}.${key}`)
-			assertSerializable(descriptor.value, `${path}.${key}`, ancestors)
-		}
-	} finally {
-		ancestors.delete(value)
+	ancestors.push(value)
+	for (const key of Reflect.ownKeys(value)) {
+		if (typeof key !== 'string') throw jsonError('Symbol key', keys)
+		const descriptor = Object.getOwnPropertyDescriptor(value, key)
+		if (!descriptor?.enumerable) continue
+		keys.push(key)
+		if (!('value' in descriptor)) throw jsonError('Accessor property', keys)
+		checkJson(descriptor.value, keys, ancestors)
+		keys.pop()
 	}
+	ancestors.pop()
 }
+
+/**
+ * Throws the `TypeError` of {@link serializeJson} when JSON cannot carry `value` faithfully, without
+ * writing its text: for a value that is only checked here and serialized later. Internal.
+ */
+export function assertJson(value: unknown): void {
+	checkJson(value, [], [])
+}
+
+/**
+ * The value a JSON client reads back from {@link serializeJson}: the same checks, and a fresh copy
+ * that skips the escaping and the text a same-process caller does not need. Internal.
+ */
+export function jsonCopy(value: unknown): unknown {
+	assertJson(value)
+	return JSON.parse(JSON.stringify(value)) as unknown
+}
+
+/** The characters {@link serializeJson} escapes; most payloads have none and skip the replacements. */
+const scriptUnsafe = /[<>&\u2028\u2029]/
 
 /**
  * Serializa props y estado para enviarlos al navegador dentro de una etiqueta `<script>`. Comprueba
@@ -289,8 +324,9 @@ function assertSerializable(value: unknown, path: string, ancestors: WeakSet<obj
  * @see https://meekojs.com/docs/api#módulo-generado
  */
 export function serializeJson(value: unknown): string {
-	assertSerializable(value, '$', new WeakSet())
+	assertJson(value)
 	const json = JSON.stringify(value)
 	if (json === undefined) throw new TypeError('Value cannot be serialized to JSON')
+	if (!scriptUnsafe.test(json)) return json
 	return json.replaceAll('<', '\\u003c').replaceAll('>', '\\u003e').replaceAll('&', '\\u0026').replaceAll('\u2028', '\\u2028').replaceAll('\u2029', '\\u2029')
 }

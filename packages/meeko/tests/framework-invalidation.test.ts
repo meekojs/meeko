@@ -17,7 +17,7 @@ import type * as invalidation_tsTypes from '../src/shared/invalidation.ts'
 import { createRouteManifest } from '../src/app/runtime/router.ts'
 import { compile } from '../src/compiler.ts'
 import { defineApiRoute, defineRpc } from '../src/framework-server.ts'
-import { definePage, invalidate } from '../src/framework.ts'
+import { defineInvalidation, definePage, invalidate } from '../src/framework.ts'
 import { checkApp } from '../src/framework/check-app.ts'
 import { conventionDataKeys } from '../src/framework/contracts-generate.ts'
 import { apiDataKey, checkDataKey, formatInvalidation, keyMatches, parseInvalidation } from '../src/shared/invalidation.ts'
@@ -326,6 +326,23 @@ test('a successful write sends its static and dynamic keys; an error, a read and
 	assert.equal((await dispatchApiRoute(read, createRequestContext(get, {}, await sessions.load(get)), sessions)).headers.get(INVALIDATE_HEADER), null)
 })
 
+test('defineInvalidation names a shared group of keys that a write invalidates like its own', async () => {
+	const { createRequestContext, defineRpc, dispatchRpc, INVALIDATE_HEADER, MemorySessionStore, SessionManager } = await runtime()
+	const stock = defineInvalidation('stock', ['inventory.supplies', 'inventory.report'])
+	const sessions = new SessionManager({ store: new MemorySessionStore(), secure: false })
+	const produce = defineRpc({ origin: 'none', invalidates: [...stock, 'orders'], handler: () => {} })
+	const request = new Request('http://localhost/_meeko/rpc/produce', { method: 'POST' })
+
+	const response = await dispatchRpc(produce, createRequestContext(request, {}, await sessions.load(request)), sessions)
+
+	assert.deepEqual(stock, ['inventory.supplies', 'inventory.report'])
+	assert.ok(Object.isFrozen(stock))
+	assert.equal(response.headers.get(INVALIDATE_HEADER), 'inventory.supplies, inventory.report, orders')
+	assert.throws(() => defineInvalidation('stock', ['inventory.', 'orders']), /defineInvalidation\("stock"\).*"inventory\."/)
+	assert.throws(() => defineInvalidation('stock', []), /defineInvalidation\("stock"\) needs at least one data key/)
+	assert.throws(() => defineInvalidation('', ['orders']), /defineInvalidation needs a name/)
+})
+
 test('a mutation refreshes the mounted resources whose keys match, keeping their data meanwhile', async () => {
 	const store = await installServer()
 	const { modules, cleanup } = await loadPages()
@@ -580,6 +597,30 @@ test('meeko check warns with MEEK141 about an invalidated key that no read can d
 	}
 })
 
+test('meeko check warns with MEEK141 about a key of a defineInvalidation group that no read can depend on', async () => {
+	await mkdir(resolve('.meeko'), { recursive: true })
+	const root = await mkdtemp(resolve('.meeko/invalidation-group-check-'))
+	const write = async (path: string, text: string): Promise<void> => {
+		await mkdir(join(root, path, '..'), { recursive: true })
+		await writeFile(join(root, path), text)
+	}
+	try {
+		await write('server/rpc/inventory/supplies.ts', 'export default defineRpc({ output, handler: () => [] })\n')
+		await write('shared/invalidations.ts', 'export const stock = defineInvalidation("stock", [\n  "inventory.supplies",\n  "inventory.suplies",\n])\n')
+		await write('server/rpc/inventory/produce.ts', 'import { stock } from "../../../shared/invalidations"\nexport default defineRpc({ invalidates: stock, handler: () => {} })\n')
+
+		const warnings = (await checkApp(root)).filter((diagnostic) => diagnostic.code === 'MEEK141')
+
+		assert.deepEqual(
+			warnings.map((warning) => [warning.message.match(/"([^"]+)"/)![1], warning.filename.endsWith(join('shared', 'invalidations.ts')), warning.location.line]),
+			[['inventory.suplies', true, 3]],
+		)
+		assert.match(warnings[0]!.message, /del grupo "stock"/)
+	} finally {
+		await rm(root, { recursive: true, force: true })
+	}
+})
+
 // Types only: this function is never called.
 export function typedInvalidation(route: RouteState, usePageRequest: PageRequest): void {
 	defineRpc({
@@ -601,6 +642,11 @@ export function typedInvalidation(route: RouteState, usePageRequest: PageRequest
 		},
 	})
 	usePageRequest.depends('orders')
+	const stock: readonly ['inventory.supplies', 'inventory.report'] = defineInvalidation('stock', ['inventory.supplies', 'inventory.report'])
+	defineApiRoute({ response: anything<{ ok: boolean }>(), invalidates: stock, handler: () => ({ ok: true }) })
+	void invalidate(...stock)
+	// @ts-expect-error a data key is a string
+	defineInvalidation('stock', [1])
 	const key: DataKey = 'anything.goes'
 	const done: Promise<void> = invalidate(key, 'orders')
 	const refreshed: Promise<void> = route.refresh()

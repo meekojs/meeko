@@ -31,7 +31,8 @@ export const sectionHeaderTheme = defineTheme({
 		/** The column of the eyebrow, the title and, out of `split`, the description and the metadata. */
 		text: 'flex min-w-0 flex-col',
 		eyebrow: 'm-0 text-sm leading-snug font-medium text-ui-accent-text',
-		title: 'm-0 min-w-0 font-(family-name:--ui-font-display) text-balance text-ui-foreground',
+		// A heading keeps its own measure (`--ui-heading-measure`, in `ch` of its size); `ui.title` can lift it with `max-w-none`.
+		title: 'm-0 max-w-(--ui-heading-measure) min-w-0 font-(family-name:--ui-font-display) text-balance text-ui-foreground',
 		description: 'm-0 max-w-(--ui-prose-measure) text-pretty text-ui-muted',
 		meta: 'flex flex-wrap items-center gap-x-4 gap-y-2 text-sm leading-normal text-ui-muted',
 		/** A column on a narrow screen and a row from `sm`. */
@@ -58,7 +59,7 @@ export const sectionHeaderTheme = defineTheme({
 		},
 	},
 	compoundVariants: [
-		{ layout: 'stacked', align: 'center', class: { base: 'items-center text-center', leading: 'justify-center', description: 'mx-auto', meta: 'justify-center', actions: 'sm:justify-center' } },
+		{ layout: 'stacked', align: 'center', class: { base: 'items-center text-center', leading: 'justify-center', title: 'mx-auto', description: 'mx-auto', meta: 'justify-center', actions: 'sm:justify-center' } },
 		// In `split` the description and the metadata live in `aside`, whose gap already separates them.
 		{ layout: 'split', class: { description: 'mt-0', meta: 'mt-0' } },
 	],

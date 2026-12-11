@@ -104,13 +104,23 @@ export default defineMeekoModule<UIOptions>({
 					},
 				},
 			})
+		// Each recipe compiles its Tailwind Merge when it is imported, before any plugin of the app is installed, so the
+		// sizes of the project reach it in the module of the package that holds them, rewritten wherever the app loads
+		// it: on the server and on the client, from the build or, in the repository, from the source.
+		const textSizes = [...new Set(options.merge?.textSizes)]
+		if (textSizes.length) {
+			const mergeOptions = new Set([new URL('app/utils/merge-options.ts', source), new URL('app/utils/merge-options.js', import.meta.url)].map((file) => fileURLToPath(file).replaceAll('\\', '/')))
+			meeko.addVitePlugin({
+				name: 'meeko-ui:merge',
+				enforce: 'pre',
+				load(id: string) {
+					if (mergeOptions.has(id.replace(/[?#].*$/, ''))) return { code: `export const projectTextSizes = ${JSON.stringify(textSizes)}\n`, map: null }
+				},
+			})
+		}
 		// Only the validated plain values reach the client, where every page reads them.
 		const defaults = options.defaults && normalizeDefaults(options.defaults)
 		if (defaults && Object.keys(defaults).length) meeko.addPlugin({ src: plugin('config'), options: defaults })
-
-		// Tailwind Merge cannot read the app's `@theme`: the names it should treat as sizes, not colors, go to both sides.
-		const textSizes = options.merge?.textSizes
-		if (textSizes?.length) meeko.addPlugin({ src: plugin('merge'), options: { textSizes: [...textSizes] } })
 
 		// Without these options the components read the texts of the package, or the locale of i18n, by themselves.
 		if (options.locale !== undefined || options.messages !== undefined)
@@ -119,7 +129,7 @@ export default defineMeekoModule<UIOptions>({
 				options: messagesConfig(options),
 			})
 
-		meeko.addAutoImports(['useModal', 'useModalInstance', 'useScrollLock', 'useToast'].map((name) => ({ name, from: '@meekojs/ui/runtime', scope: 'app' as const, componentOnly: true })))
+		meeko.addAutoImports(['useModal', 'useModalInstance', 'useScrollLock', 'useScrolled', 'useToast'].map((name) => ({ name, from: '@meekojs/ui/runtime', scope: 'app' as const, componentOnly: true })))
 		const components = join(meeko.rootDir, '.meeko', 'generated', 'components.ts')
 		meeko.addVitePlugin({
 			name: 'meeko-ui:components',

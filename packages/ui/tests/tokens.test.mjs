@@ -757,6 +757,11 @@ test('the panel is a token of the context that the keycaps, the quote and the ta
 	assert.doesNotMatch(palette, /color-mix/, 'no approximation of the panel')
 })
 
+test('theme.css exposes the 12 steps of the accent as colors of Tailwind, like those of a tone', async () => {
+	const css = await read('theme.css')
+	for (const step of steps) assert.match(css, new RegExp(`--color-ui-accent-${step}: var\\(--ui-accent-${step}\\);`), `--color-ui-accent-${step}`)
+})
+
 test('theme.css keeps no color that duplicates one of the context: the page and the surfaces read --ui-*', async () => {
 	const css = await read('theme.css')
 	for (const name of ['bg', 'bg-subtle', 'surface', 'surface-raised', 'control', 'control-hover', 'control-active', 'border', 'border-strong', 'control-border', 'text', 'text-soft', 'ring', 'selection', 'autofill', 'primary-soft', 'primary-soft-hover', 'primary-border', 'primary-text', 'primary-hover', 'primary-active', ...['info', 'success', 'warning', 'danger'].flatMap((color) => ['hover', 'soft', 'border', 'text'].map((suffix) => `${color}-${suffix}`))]) assert.doesNotMatch(css, new RegExp(`--color-${name}:`), `--color-${name}`)

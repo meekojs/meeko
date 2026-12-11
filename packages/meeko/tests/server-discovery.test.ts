@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 
-import type { Schema } from '../src/framework-server.ts'
+import type { ApiEndpoint, Schema } from '../src/framework-server.ts'
 
 import { discoverServerManifest } from '../src/build.ts'
 import { createRequestContext, createServerDispatcher, defineApiRoute, defineRpc, dispatchRpc, MemorySessionStore, SessionManager } from '../src/framework-server.ts'
@@ -81,6 +81,29 @@ test('discovers API methods and RPC procedures and dispatches path parameters', 
 	const direct = await dispatchRpc((definitions.get(files[3]!) as { default: Parameters<typeof dispatchRpc>[0] }).default, context, sessions)
 	assert.equal(direct.status, 405)
 	assert.equal(direct.headers.get('allow'), 'POST')
+})
+
+test('the dispatcher prefers static segments, then parameters, then catch-alls, whatever the manifest order', async () => {
+	const endpoint = (pathname: string): ApiEndpoint => ({ kind: 'api', file: pathname, pathname, method: 'GET', clientKey: pathname })
+	const paramsSchema: Schema<Record<string, string>> = { '~standard': { version: 1, validate: (value) => ({ value: value as Record<string, string> }) } }
+	const echo = (pathname: string) => ({ default: defineApiRoute({ params: paramsSchema, response: textSchema, handler: ({ params }) => `${pathname} ${JSON.stringify(params)}` }) })
+	const manifest = { api: ['/api/files/[...path]', '/api/users/[id]', '/api/users/me'].map(endpoint), rpc: [] }
+	const dispatcher = createServerDispatcher({ manifest, sessions: new SessionManager({ store: new MemorySessionStore(), secure: false }), services: {}, load: async (file) => echo(file) })
+	const cases: readonly (readonly [string, number, string?])[] = [
+		['/api/users/me', 200, '/api/users/me {}'],
+		['/api/users/42', 200, '/api/users/[id] {"id":"42"}'],
+		['/api/users/a%20b', 200, '/api/users/[id] {"id":"a b"}'],
+		['/api/files/a/b%20c', 200, '/api/files/[...path] {"path":"a/b c"}'],
+		['/api/files', 404],
+		['/api/users/42/more', 404],
+		['/api/users/a%2Fb', 404],
+		['/api/users/%E0', 404],
+	]
+	for (const [path, status, body] of cases) {
+		const response = await dispatcher(new Request(`http://localhost${path}`))
+		assert.equal(response.status, status, path)
+		if (body !== undefined) assert.equal(await response.json(), body, path)
+	}
 })
 
 test('rejects ambiguous API URL and generated client names', async (t) => {

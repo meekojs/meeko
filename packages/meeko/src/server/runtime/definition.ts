@@ -5,7 +5,13 @@ import type { PlatformName, ServerPlatform } from '../runtime/platform'
 import type { ProcessErrorPolicy } from '../runtime/process-errors'
 import type { RequestContext } from '../runtime/request-context'
 import type { SessionManager } from '../runtime/sessions'
+import type { Output, Schema } from '../schema'
 import type { SocketDeliveryErrorContext, SocketPubSub } from '../socket/runtime'
+
+import { isEnvSchema, validateServerEnv } from './env-schema'
+
+/** The environment Meeko passes to the runtime: `process.env`, `Deno.env.toObject()` or the bindings. */
+type RawEnv = Readonly<Record<string, string | undefined>>
 
 /**
  * Lo que recibe la fábrica de `server/runtime.ts` al crear el runtime de la aplicación.
@@ -363,12 +369,51 @@ export type AppServices = GeneratedServices extends { readonly services: infer S
 export type ContextServices<TServices> = 0 extends 1 & TServices ? TServices : unknown extends TServices ? AppServices : TServices
 
 /**
+ * Opciones de {@link defineServerRuntime} que se declaran antes de la fábrica.
+ *
+ * @typeParam EnvSchema Standard Schema de las variables de entorno.
+ * @since 1.18.0
+ * @example
+ * ```ts
+ * import * as v from "valibot";
+ * import type { ServerRuntimeOptions } from "@meekojs/meeko/server";
+ *
+ * const env = v.object({ DATABASE_URL: v.pipe(v.string(), v.url()) });
+ * const options: ServerRuntimeOptions<typeof env> = { env };
+ * ```
+ */
+export interface ServerRuntimeOptions<EnvSchema extends Schema = Schema> {
+	/**
+	 * Standard Schema (Valibot, Zod…) de las variables de entorno que la aplicación necesita. Meeko lo
+	 * valida una vez al arrancar, antes de llamar a la fábrica y de servir la primera petición, en
+	 * `meeko dev`, en `meeko start` y en cada salida de `meeko build`: si una variable falta o no
+	 * cumple su formato, el arranque se detiene con un error que nombra cada variable y el mensaje
+	 * del esquema, nunca su valor (un mensaje que lo contiene se sustituye por uno genérico). La
+	 * fábrica recibe en `env` la salida del esquema, tipada; `platform.env` de cada petición sigue
+	 * siendo el entorno sin validar.
+	 *
+	 * Mientras `meeko build` prerenderiza, la máquina del build no suele tener los secretos de
+	 * producción: si el entorno no cumple el esquema, se avisa una vez con los nombres y la fábrica
+	 * recibe el entorno sin validar. Compruebe `prerendering` antes de usar una variable que el
+	 * prerender no necesita.
+	 */
+	readonly env: EnvSchema
+}
+
+/**
  * Declara en `server/runtime.ts` las sesiones, los servicios y la política de Socket de la
  * aplicación. Meeko llama a la fábrica una vez por proceso con `{ env, production, platform,
  * prerendering }`; con `prerendering` no se sirve tráfico y basta un store en memoria.
  *
  * Desde `1.15`, comprueba también `auth.user`: su tipo de retorno no admite campos que `MeekoUser` no
  * declare, ni en una variable ni en `session.current.data` (véase {@link ExactAuthUser}).
+ *
+ * Desde `1.18`, acepta antes de la fábrica `{ env }`, un Standard Schema de las variables de entorno
+ * que se valida al arrancar; la fábrica recibe su salida (véase {@link ServerRuntimeOptions.env}).
+ *
+ * TypeScript infiere los miembros del objeto de izquierda a derecha: escribe `services` antes de
+ * `auth`, o `context.services` (y `AppServices`) pasa a `unknown` cuando un `auth.user` con
+ * parámetros, como `({ session }) => …`, va primero. Un `user: () => null` no importa dónde esté.
  *
  * @param factory Fábrica, síncrona o asíncrona, del runtime.
  * @returns La misma fábrica.
@@ -391,7 +436,43 @@ export type ContextServices<TServices> = 0 extends 1 & TServices ? TServices : u
  * ```
  * @see https://meekojs.com/docs/framework#runtime-de-servidor
  */
-export function defineServerRuntime<Env = Readonly<Record<string, string | undefined>>, Services = unknown, User extends AuthUserResult = AuthUserResult>(factory: ServerRuntimeDefinition<Env, Services, User>): ServerRuntimeDefinition<Env, Services> {
+export function defineServerRuntime<Env = RawEnv, Services = unknown, User extends AuthUserResult = AuthUserResult>(factory: ServerRuntimeDefinition<Env, Services, User>): ServerRuntimeDefinition<Env, Services>
+/**
+ * Declara el runtime de servidor con un Standard Schema de las variables de entorno: Meeko lo valida
+ * al arrancar, antes de llamar a la fábrica y de servir, y la fábrica recibe en `env` su salida.
+ * Si una variable falta o no cumple el esquema, el arranque se detiene con un error que la nombra
+ * sin mostrar su valor.
+ *
+ * @param options `env`, el Standard Schema de las variables (véase {@link ServerRuntimeOptions.env}).
+ * @param factory Fábrica, síncrona o asíncrona, del runtime; recibe en `env` la salida del esquema.
+ * @returns Una definición que valida el entorno y llama a la fábrica.
+ * @throws {TypeError} Si `env` no es un Standard Schema o `factory` no es una función.
+ * @since 1.18.0
+ * @example
+ * ```ts
+ * // server/runtime.ts
+ * import * as v from "valibot";
+ *
+ * const env = v.object({
+ *   DATABASE_URL: v.pipe(v.string(), v.url()),
+ *   // 32 bytes en base64.
+ *   ENCRYPTION_KEY: v.pipe(v.string(), v.length(44)),
+ * });
+ *
+ * export default defineServerRuntime({ env }, ({ env }) => ({
+ *   services: { databaseUrl: env.DATABASE_URL, encryptionKey: env.ENCRYPTION_KEY },
+ * }));
+ * ```
+ * @see https://meekojs.com/docs/framework#runtime-de-servidor
+ */
+export function defineServerRuntime<EnvSchema extends Schema, Services = unknown, User extends AuthUserResult = AuthUserResult>(options: ServerRuntimeOptions<EnvSchema>, factory: (context: ServerRuntimeContext<Output<EnvSchema>>) => ServerRuntime<Services, RawEnv, User> | Promise<ServerRuntime<Services, RawEnv, User>>): ServerRuntimeDefinition<RawEnv, Services>
+export function defineServerRuntime(first: unknown, second?: unknown): unknown {
+	const [options, factory] = second === undefined ? [undefined, first] : [first as Partial<ServerRuntimeOptions> | undefined, second]
 	if (typeof factory !== 'function') throw new TypeError('defineServerRuntime requires a factory function')
-	return factory as ServerRuntimeDefinition<Env, Services>
+	if (options === undefined) return factory
+	const schema = options?.env
+	if (!isEnvSchema(schema)) throw new TypeError('defineServerRuntime: env must be a Standard Schema of the environment variables, such as v.object({ DATABASE_URL: v.string() })')
+	const create = factory as ServerRuntimeDefinition<unknown>
+	const validated: ServerRuntimeDefinition<RawEnv> = async (context) => create({ ...context, env: await validateServerEnv(schema, context.env, context.prerendering) })
+	return validated
 }

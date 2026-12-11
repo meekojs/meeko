@@ -15,6 +15,7 @@ import { chromium } from 'playwright-core'
 import { TextDocument } from 'vscode-languageserver-textdocument'
 
 import type { FeatureContext } from '../src/language-server/features'
+import type { HttpBenchmarkReport } from './http'
 import type { PerformanceMetric, PerformanceReport } from './performance-budget'
 
 import { completionList } from '../src/language-server/features'
@@ -28,8 +29,13 @@ const { values } = parseArgs({
 		rounds: { type: 'string', default: '7' },
 		warmups: { type: 'string', default: '2' },
 		'cold-rounds': { type: 'string', default: '3' },
+		/** `--no-http` leaves out `http.requests.*`, which takes a few minutes. */
+		http: { type: 'boolean', default: true },
 	},
+	allowNegative: true,
 })
+/** The fixture build and three scenarios of benchmarks/http.ts take about three minutes. */
+const httpTimeoutMs = 15 * 60_000
 const count = (value: string, name: string, minimum: number): number => {
 	const parsed = Number(value)
 	if (!Number.isSafeInteger(parsed) || parsed < minimum || parsed > 100) throw new TypeError(`${name} must be an integer between ${minimum} and 100`)
@@ -137,6 +143,25 @@ async function measureCompletions(directory: string): Promise<void> {
 	metrics['lsp.completion.cold'] = summarizePerformance(cold)
 }
 
+/**
+ * `http.requests.<scenario>`: requests per second of the Node production server on the build of
+ * tests/fixtures/fullstack-consumer (an SSR page with `load`, an API route and a static file), one
+ * sample per run of benchmarks/http.ts. Returns what the report records of how it was measured.
+ */
+function measureHttp(directory: string): string {
+	const output = join(directory, 'http.json')
+	execFileSync(process.execPath, ['--import', 'tsx', join(root, 'benchmarks/http.ts'), '--pause', '0', '--output', output], { cwd: root, stdio: 'inherit', timeout: httpTimeoutMs, windowsHide: true })
+	const report = JSON.parse(readFileSync(output, 'utf8')) as HttpBenchmarkReport
+	for (const scenario of report.targets[0]!.scenarios) {
+		metrics[`http.requests.${scenario.name}`] = summarizePerformance(
+			scenario.rounds.flatMap((round) => round.runs.map((run) => run.requestsPerSecond)),
+			'requests/s',
+		)
+	}
+	const { connections, warmupSeconds, runs, seconds } = report.parameters
+	return `${report.fixture}, ${connections} connections, warm-up ${warmupSeconds} s, ${runs} × ${seconds} s`
+}
+
 await mkdir(join(root, '.meeko/performance'), { recursive: true })
 const directory = await mkdtemp(join(root, '.meeko/performance/run-'))
 const inside = relative(join(root, '.meeko/performance'), directory)
@@ -210,6 +235,7 @@ try {
 		await new Promise<void>((done) => server.close(() => done()))
 	}
 	await measureCompletions(directory)
+	const http = values.http ? measureHttp(directory) : undefined
 	const report: PerformanceReport = {
 		schema: 1,
 		fixture: createHash('sha256')
@@ -228,6 +254,7 @@ try {
 			rounds: String(rounds),
 			coldRounds: String(coldRounds),
 			warmups: String(warmups),
+			...(http ? { http } : {}),
 		},
 		metrics,
 	}

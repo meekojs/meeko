@@ -1,7 +1,7 @@
 import type { Signal } from '../../core/reactivity'
 
 import { createContext, createRoot, findContext, finishWithCleanup, provide, signal } from '../../core/reactivity'
-import { serializeJson } from '../../core/server'
+import { assertJson, serializeJson } from '../../core/server'
 import { componentModulePath, stateModuleMessage } from './state-check'
 
 export const stateKey = /*#__PURE__*/ createContext<StateStore>('Meeko framework state')
@@ -59,7 +59,7 @@ export class StateStore {
 	 * @throws {TypeError} Si un valor no se puede serializar o una clave no es válida.
 	 */
 	constructor(initial: Readonly<Record<string, unknown>> = {}) {
-		serializeJson(initial)
+		assertJson(initial)
 		for (const [key, value] of Object.entries(initial)) {
 			assertKey(key)
 			this.values.set(key, signal(value))
@@ -99,7 +99,7 @@ export class StateStore {
 
 	/** Añade los valores de una navegación posterior del servidor sin sustituir las claves que ya existen. */
 	seed(values: Readonly<Record<string, unknown>>): void {
-		serializeJson(values)
+		assertJson(values)
 		const entries = Object.entries(values)
 		for (const [key] of entries) assertKey(key)
 		if (this.#sealed && entries.length) throw new StateSealedError(entries[0]![0])
@@ -182,7 +182,7 @@ export class StateStore {
 		const result: Record<string, unknown> = Object.create(null)
 		for (const [key, value] of this.values) result[key] = value.value
 		try {
-			serializeJson(result)
+			assertJson(result)
 		} catch (error) {
 			for (const [key, value] of Object.entries(result)) {
 				const module = componentModulePath(value, key)

@@ -8,7 +8,7 @@
 	import { uiMessages } from '../../utils/messages'
 	import { buttonTheme } from '../Button/theme'
 
-	const { to, params, search, resolve, href, target, rel, ariaLabel, variant, color, size, radius, width, elevation, class: ownClass, ...rest } = defineProps<UILinkProps>()
+	const { to, params, search, resolve, href, target, rel, prefetch, ariaLabel, variant, color, size, radius, width, elevation, class: ownClass, ...rest } = defineProps<UILinkProps>()
 
 	const theme = uiTheme('link', () => ({ class: ownClass }))
 
@@ -45,6 +45,7 @@
 		bind:href="href"
 		bind:target="target"
 		bind:rel="linkRel.value"
+		bind:data-meeko-prefetch="prefetch"
 		bind:aria-label="label.value"
 		bind:class="classes.value"
 		bind="rest"

@@ -116,7 +116,7 @@ export type UIModalProps = UIThemeProps<
 		closeOnBackdrop?: boolean
 		/**
 		 * Se consulta antes de descartar el modal con Escape, un clic en el fondo o el botón de cierre; si devuelve
-		 * `false` (o una promesa que resuelve `false`) el modal sigue abierto y no se emite `dismiss`. Recibe el motivo
+		 * `false` (o una promesa que resuelve `false`) el modal sigue abierto y no se emite `close`. Recibe el motivo
 		 * (`escape`, `backdrop` o `button`; nunca `native`). Mientras una promesa está pendiente, otras peticiones de
 		 * cierre se ignoran. Cambiar `model` desde fuera, `useModal().dismiss()` o un cierre nativo (`<form method="dialog">`)
 		 * no pasan por aquí.

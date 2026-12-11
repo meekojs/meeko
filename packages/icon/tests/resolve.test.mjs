@@ -8,6 +8,7 @@ import { collectionIcon, installedCollections, loadCollection, loadSources, reso
 import { iconDeclarations } from '../dist/declarations.js'
 import { iconView } from '../dist/index.js'
 import { resolveOptions } from '../dist/options.js'
+import { missingIconMessage } from '../dist/runtime.js'
 import { transformIconTags } from '../dist/transform.js'
 
 const packageRoot = fileURLToPath(new URL('..', import.meta.url))
@@ -120,6 +121,13 @@ test('the transform embeds literal names and the literals of bind:name, and noth
 			return true
 		},
 	)
+})
+
+test('missingIconMessage gives the icon.include line that makes a dynamic name available', () => {
+	const message = missingIconMessage('lucide:nope')
+	assert.match(message, /"lucide:nope" is not available/)
+	assert.match(message, /Add "lucide:nope" to icon\.include in meeko\.config\.ts: include: \['lucide:nope'\]/)
+	assert.match(missingIconMessage('nope'), /Use a "collection:name" entry in icon\.include in meeko\.config\.ts/)
 })
 
 test('iconView: decorative by default, accessible with a label, proportional width and an empty fallback', () => {

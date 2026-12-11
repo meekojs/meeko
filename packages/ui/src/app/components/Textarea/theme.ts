@@ -22,7 +22,8 @@ const textareaSizes = Object.fromEntries(
  * Receta de `UITextarea`: el campo de `UIInput` como una caja de texto que el usuario puede alargar, con sus
  * `variant` (`outline`, `surface`, `soft` o `ghost`), `color`, `size` (de `xs` a `xl`, con el relleno y el texto de un
  * campo de ese tamaño, pero no su alto) y `radius`. Sin ellas es el campo de siempre: `outline` y `neutral`, con el
- * fondo y el borde de los controles, de tamaño `md` y radio `md`.
+ * fondo y el borde de los controles, de tamaño `md` y radio `md`. Con `autoGrow` crece con su texto
+ * (`field-sizing: content`) y no se alarga a mano.
  *
  * @example
  * ```ts
@@ -33,7 +34,7 @@ const textareaSizes = Object.fromEntries(
  */
 export const textareaTheme = defineTheme({
 	base: [...fieldLook, fieldBox, fieldDisabled],
-	variants: { ...fieldAppearance, size: textareaSizes },
+	variants: { ...fieldAppearance, size: textareaSizes, autoGrow: { true: 'field-sizing-content resize-none', false: '' } },
 	compoundVariants: fieldCompoundVariants,
 	defaultVariants: { variant: 'outline', color: 'neutral', size: 'md', radius: 'md' },
 })

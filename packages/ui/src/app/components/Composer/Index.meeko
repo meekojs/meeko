@@ -5,11 +5,12 @@
 	// that is sent with its button; the script adds what it cannot do: send with the keyboard (the decisions are in
 	// ../../utils/composer.ts), empty the box after sending, disable the button when there is nothing to send, and, where the
 	// browser does not know `field-sizing: content`, make the text area as tall as its text.
-	import { computed, effect, onMounted, signal } from '@meekojs/meeko'
+	import { computed, onMounted, signal } from '@meekojs/meeko'
 
 	import type { ComposerSnippets, UIComposerProps } from './types'
 
-	import { canSubmitComposer, composerFitHeight, composerKeyAction, composerRowLimits } from '../../utils/composer'
+	import { useAutoGrow } from '../../composables/useAutoGrow'
+	import { canSubmitComposer, composerKeyAction, composerRowLimits } from '../../utils/composer'
 	import { uiTheme } from '../../utils/defaults'
 	import { uiMessages } from '../../utils/messages'
 	import * as IconButton from '../IconButton/Index.meeko'
@@ -100,36 +101,12 @@
 
 	onMounted(() => {
 		ready.value = true
-		const area = input.value
-		// With `field-sizing: content` the browser makes the text area as tall as its text.
-		if (!area || globalThis.CSS?.supports('field-sizing', 'content')) return
-		let width = area.clientWidth
-		const fit = (): void => {
-			area.style.height = 'auto'
-			const height = composerFitHeight(area)
-			area.style.height = height > 0 ? `${height}px` : ''
-		}
-		// The text changes, by typing or from outside; the height follows it once the model has written it into the area.
-		const stop = effect(() => {
-			void draft.value
-			queueMicrotask(fit)
-		})
-		// A change of width changes the lines the text breaks into.
-		const resize =
-			typeof ResizeObserver === 'function'
-				? new ResizeObserver(() => {
-						if (area.clientWidth === width) return
-						width = area.clientWidth
-						fit()
-					})
-				: undefined
-		resize?.observe(area)
-		fit()
-		return () => {
-			stop()
-			resize?.disconnect()
-		}
 	})
+	// Where the browser does not know `field-sizing: content`, the text area is as tall as its text.
+	useAutoGrow(
+		() => input.value,
+		() => draft.value,
+	)
 
 	defineExpose({ focus, clear })
 </script>

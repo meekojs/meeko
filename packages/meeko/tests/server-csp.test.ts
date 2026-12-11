@@ -6,6 +6,7 @@ import test from 'node:test'
 
 import type { AppManifest, PrerenderedPage, ServerApp, ServerAppOptions } from '../src/framework-server.ts'
 
+import { definePage } from '../src/app/definitions/define-page.ts'
 import { contentSecurityPolicy, createServerApp, defineApiRoute, defineServerRuntime, MemorySessionStore, SessionManager } from '../src/framework-server.ts'
 import { discoverAppManifest } from '../src/framework/app-manifest.ts'
 import { loadMeekoConfig } from '../src/framework/config.ts'
@@ -346,6 +347,125 @@ test('a response that sets a cookie never leaves as public', async () => {
 		} finally {
 			await shared.close()
 		}
+	}
+})
+
+/** An app whose routes declare `headers`, without the server middleware that sets X-Frame-Options on every response. */
+async function headersApp(routes: Record<string, unknown>, { manifest: overrides, ...options }: Omit<Partial<ServerAppOptions>, 'manifest'> & { manifest?: Partial<AppManifest> } = {}): Promise<ServerApp> {
+	const table: Record<string, unknown> = { ...modules([]) }
+	const records = Object.entries(routes).map(([id, route]) => {
+		const name = id.slice(1) || 'index'
+		table[`/app/pages/${name}.meeko`] = { css: '', renderWithState: () => ({ html: `<h1>${name}</h1>`, state: {} }) }
+		table[`/app/pages/${name}.route.ts`] = { route }
+		return { id, file: `/app/pages/${name}.meeko`, layouts: [], sidecar: `/app/pages/${name}.route.ts`, ...((route as { render?: 'prerender' }).render ? { render: 'prerender' as const } : {}) }
+	})
+	return (await app({ load: async (key) => table[key], manifest: manifest({ ...overrides, routes: records, serverMiddleware: [] }), ...options })).server
+}
+
+test('definePage headers.contentSecurityPolicy widens the global policy for that page, with its nonce', async () => {
+	const server = await headersApp({
+		'/partner': definePage({
+			headers: {
+				contentSecurityPolicy: {
+					'script-src': ['https://cdn.example', "'self'"],
+					'img-src': ['https://img.example'],
+					'object-src': ['https://embed.example'],
+					'form-action': ['https://pay.example'],
+				},
+			},
+		}),
+		'/plain': definePage({}),
+	})
+	try {
+		const partner = await html(server, '/partner')
+		const csp = partner.headers.get('content-security-policy') ?? ''
+		// The page adds sources, never removes one: a directive the global policy lacks starts from
+		// the one it falls back to, and 'none' gives way to the added sources.
+		const nonce = /^default-src 'self'; script-src 'self' https:\/\/cdn\.example 'nonce-([A-Za-z0-9_-]+)'; style-src 'self' 'unsafe-inline'; object-src https:\/\/embed\.example; img-src 'self' https:\/\/img\.example; form-action https:\/\/pay\.example$/.exec(csp)?.[1]
+		assert.ok(nonce, csp)
+		assert.ok((await partner.text()).includes(`<script type="module" nonce="${nonce}" src="/assets/entry-abc.js"></script>`), 'the scripts still run with the nonce')
+		assert.equal(partner.headers.get('x-frame-options'), null)
+		// A page without the option keeps the global policy as it was.
+		const plain = await html(server, '/plain')
+		assert.match(plain.headers.get('content-security-policy') ?? '', /^default-src 'self'; script-src 'self' 'nonce-[^']+'; style-src 'self' 'unsafe-inline'; object-src 'none'$/)
+		assert.equal(plain.headers.get('x-frame-options'), null)
+		await plain.text()
+	} finally {
+		await server.close()
+	}
+})
+
+for (const { frameAncestors, directive, frameOptions } of [
+	{ frameAncestors: 'none', directive: "frame-ancestors 'none'", frameOptions: 'DENY' },
+	{ frameAncestors: 'self', directive: "frame-ancestors 'self'", frameOptions: 'SAMEORIGIN' },
+	{ frameAncestors: ["'self'", 'https://partner.example'], directive: "frame-ancestors 'self' https://partner.example", frameOptions: null },
+] as const) {
+	test(`definePage headers.frameAncestors ${JSON.stringify(frameAncestors)} sets the page's frame-ancestors and X-Frame-Options ${frameOptions}`, async () => {
+		const server = await headersApp({ '/consent': definePage({ headers: { frameAncestors } }) }, { manifest: { contentSecurityPolicy: { ...basePolicy, 'frame-ancestors': ["'none'"] } } })
+		try {
+			const response = await html(server, '/consent')
+			// The page decides its own framing, also against the global frame-ancestors; the rest stays.
+			assert.match(response.headers.get('content-security-policy') ?? '', new RegExp(`^default-src 'self'; script-src 'self' 'nonce-[^']+'; style-src 'self' 'unsafe-inline'; object-src 'none'; ${directive.replaceAll('.', '\\.')}$`))
+			assert.equal(response.headers.get('x-frame-options'), frameOptions)
+			await response.text()
+		} finally {
+			await server.close()
+		}
+	})
+}
+
+test('definePage headers apply in development, without the global policy', async () => {
+	// Development serves no global policy (Vite's scripts carry no nonce): framing still applies,
+	// and a page CSP has nothing to widen.
+	const development = await headersApp({ '/consent': definePage({ headers: { frameAncestors: 'none', contentSecurityPolicy: { 'img-src': ['https://img.example'] } } }) }, { production: false })
+	try {
+		const response = await html(development, '/consent')
+		assert.equal(response.headers.get('content-security-policy'), "frame-ancestors 'none'")
+		assert.equal(response.headers.get('x-frame-options'), 'DENY')
+		await response.text()
+	} finally {
+		await development.close()
+	}
+})
+
+test('a prerendered page gets the headers its build index recorded, without importing its route options', async () => {
+	const inline = 'window.ready = true'
+	const stored = `${DOCUMENT_HEAD_PREFIX}<script>${inline}</script></head><body><div id="app"><h1>home</h1></div></body></html>`
+	const headers = { frameAncestors: 'self', contentSecurityPolicy: { 'connect-src': ['https://api.example'] } } as const
+	const loaded: string[] = []
+	const prerendered = await headersApp(
+		{ '/': definePage({ render: 'prerender' }) },
+		{
+			manifest: { contentSecurityPolicy: { ...basePolicy, 'frame-ancestors': ["'none'"] } },
+			// The options module may need what only the build has, such as its environment.
+			load: async (key) => {
+				loaded.push(key)
+				throw new Error(`${key} is not available at runtime`)
+			},
+			prerender: { get: async (pathname) => (pathname === '/' ? { html: stored, headOffset: DOCUMENT_HEAD_PREFIX.length, etag: '"p"', headers } : undefined) },
+		},
+	)
+	try {
+		const response = await html(prerendered, '/')
+		assert.equal(await response.text(), stored, 'the stored HTML is served')
+		assert.equal(response.headers.get('content-security-policy'), `default-src 'self'; script-src 'self' ${sha256(inline)}; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'self'; connect-src 'self' https://api.example`)
+		assert.equal(response.headers.get('x-frame-options'), 'SAMEORIGIN')
+		assert.deepEqual(loaded, [])
+	} finally {
+		await prerendered.close()
+	}
+})
+
+test('definePage validates headers where the page is defined', () => {
+	for (const [headers, message] of [
+		[{ frameAncestors: 'everyone' }, /frameAncestors must be "none", "self" or a list of sources/],
+		[{ frameAncestors: ["'none'", "'self'"] }, /'none' cannot be combined/],
+		[{ frameAncestors: ['self'] }, /write "'self'" with its quotes/],
+		[{ contentSecurityPolicy: { 'frame-ancestors': ["'self'"] } }, /use headers\.frameAncestors/],
+		[{ contentSecurityPolicy: { 'script-src': ["'self' https:"] } }, /invalid source/],
+		[{ cookies: true }, /unknown field cookies/],
+	] as const) {
+		assert.throws(() => definePage({ headers } as never), message)
 	}
 })
 

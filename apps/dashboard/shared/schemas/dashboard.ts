@@ -221,6 +221,8 @@ export const healthReportSchema = v.object({
 	undocumentedExports: v.array(undocumentedExportSchema),
 	/** What the written pages of the reference do against the rules of the template. */
 	referenceProblems: v.array(referenceProblemSchema),
+	/** The English translations whose code blocks differ from their original's. */
+	translationCodeProblems: v.array(referenceProblemSchema),
 	brokenLinks: v.array(brokenLinkSchema),
 	checked: v.object({ guides: v.number(), references: v.number(), links: v.number() }),
 })
@@ -494,10 +496,29 @@ export const agentRunSchema = v.object({
 	counts: outcomeCountsSchema,
 })
 
+export const agentRunRequestStatusSchema = v.picklist(['pending', 'running', 'completed', 'failed'])
+
+/**
+ * A run requested from the dashboard, for the job that has the key of the Claude API: waiting
+ * (`pending`), being served (`running`) or ended, with the run that served it or why it failed.
+ */
+export const agentRunRequestSchema = v.object({
+	id: v.number(),
+	requestedBy: v.string(),
+	requestedAt: date,
+	status: agentRunRequestStatusSchema,
+	startedAt: v.nullable(date),
+	finishedAt: v.nullable(date),
+	runId: v.nullable(v.number()),
+	error: v.nullable(v.string()),
+})
+
 export const agentListSchema = v.object({
 	/** Whether this dashboard has the key of the Claude API, so it can start a run. The key itself never leaves the server. */
 	configured: v.boolean(),
 	runs: v.array(agentRunSchema),
+	/** The open request of a run, or else the last one that ended, or `null` without any. */
+	request: v.nullable(agentRunRequestSchema),
 })
 
 export const agentOutcomeSchema = v.object({
@@ -522,4 +543,5 @@ export type AgentAction = v.InferOutput<typeof agentActionSchema>
 export type AgentOutcomeCounts = v.InferOutput<typeof outcomeCountsSchema>
 export type AgentRunRow = v.InferOutput<typeof agentRunSchema>
 export type AgentList = v.InferOutput<typeof agentListSchema>
+export type AgentRunRequestView = v.InferOutput<typeof agentRunRequestSchema>
 export type AgentRunDetail = v.InferOutput<typeof agentRunDetailSchema>

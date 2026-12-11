@@ -228,6 +228,55 @@ test('clients and composables accept union-typed body, query and input values', 
 	assert.equal(calls[2]?.init.body, JSON.stringify(body))
 })
 
+type NoInputRpcContract = {
+	'auth.me': RpcOperation<undefined, { name: string }>
+	'auth.logout': RpcOperation<undefined, null>
+	'users.get': RpcOperation<{ id: string }, { name: string }>
+}
+
+test('a procedure without input is called without arguments and sends no body', async () => {
+	const calls: RequestInit[] = []
+	const fetcher: typeof fetch = async (_input, init) => {
+		calls.push(init ?? {})
+		return Response.json({ name: 'Ada' })
+	}
+	const manifest = createPublicServerManifest({
+		api: [],
+		rpc: [
+			{ id: 'auth.me', pathname: '/_meeko/rpc/auth/me', input: false },
+			{ id: 'auth.logout', pathname: '/_meeko/rpc/auth/logout', input: false },
+			{ id: 'users.get', pathname: '/_meeko/rpc/users/get' },
+		],
+	})
+	const options = { baseUrl: 'https://example.test', fetch: fetcher }
+	const rpc = createRpcClient<NoInputRpcContract>(manifest, options)
+	const useRpcQuery = createUseRpcQuery<NoInputRpcContract>(manifest, options)
+	const useRpcMutation = createUseRpcMutation<NoInputRpcContract>(manifest, options)
+	void (() => {
+		void useRpcQuery('auth.me')
+		void useRpcMutation('auth.logout').mutate()
+		const logout: Promise<null> = rpc.auth.logout()
+		void logout
+		// @ts-expect-error a procedure without input takes none
+		void rpc.auth.me({})
+		// @ts-expect-error a procedure with input still requires it
+		void rpc.users.get()
+		// @ts-expect-error useRpcMutation still requires the input of a procedure that has one
+		void useRpcMutation('users.get').mutate()
+	})
+
+	assert.deepEqual(manifest.rpc[0], { id: 'auth.me', pathname: '/_meeko/rpc/auth/me', input: false })
+	assert.deepEqual(await rpc.auth.me(), { name: 'Ada' })
+	await rpc.auth.me(undefined, { signal: AbortSignal.timeout(5_000) })
+	assert.deepEqual(
+		calls.map((init) => [init.body, new Headers(init.headers).has('content-type')]),
+		[
+			[undefined, false],
+			[undefined, false],
+		],
+	)
+})
+
 test('clients expose the schema issues of a rejected input as readonly ClientError.issues', async () => {
 	const issues = [
 		{ path: 'name', message: 'Escribe tu nombre.' },

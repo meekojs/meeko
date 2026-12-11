@@ -16,9 +16,11 @@
 		"sizes": {
 			"title": "Maximum widths",
 			"caption": "Container sizes",
+			"xs": "416px. Sign-in cards and narrow panels.",
 			"sm": "640px. Forms and compact content.",
 			"md": "768px. Reading and settings.",
 			"lg": "1024px. Application content.",
+			"sixXl": "1152px. Between lg and xl; the max-w-6xl of Tailwind.",
 			"xl": "1280px. Default value.",
 			"xxl": "1536px. Wide panels.",
 			"xxxl": "1920px. Large desktop views.",

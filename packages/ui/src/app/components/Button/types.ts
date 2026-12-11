@@ -1,4 +1,4 @@
-import type { UIActionAppearance, UIAnchorAttributes, UIForwardedAttributes, UILinkTargetProps, UIRouteResolveProps, UIRouteTarget } from '../../types/action'
+import type { UIActionAppearance, UIAnchorAttributes, UIForwardedAttributes, UILinkTargetProps, UIOptionalRouteTarget, UIRouteResolveProps, UIRouteTarget } from '../../types/action'
 import type { UIButtonColor, UIButtonElevation, UIButtonRadius, UIButtonSize, UIButtonVariant, UIButtonWidth } from './theme'
 
 /** Los atributos de {@link UIAnchorAttributes} prohibidos en un `<button>`. */
@@ -16,11 +16,21 @@ export type UIButtonRouteProps = UIRouteTarget &
 		readonly disabled?: never
 	}
 
+/** `<UIButton to>` con un destino que puede faltar: sin él, un `<button>` que sólo admite lo de un enlace. */
+export type UIButtonOptionalRouteProps = UIOptionalRouteTarget &
+	UILinkTargetProps &
+	UIRouteResolveProps &
+	UIAnchorAttributes & {
+		readonly href?: never
+		readonly type?: never
+		readonly disabled?: never
+	}
+
 /** `<UIButton href>`: un `<a>` a cualquier URL. */
 export interface UIButtonAnchorProps extends UILinkTargetProps, UIAnchorAttributes {
 	/** URL de destino; pinta un `<a>`. */
 	readonly href: string
-	readonly to?: never
+	readonly to?: undefined
 	readonly params?: never
 	readonly search?: never
 	readonly resolve?: never
@@ -40,7 +50,7 @@ export interface UIButtonNativeProps extends NoAnchorAttributes {
 	readonly type?: 'button' | 'submit' | 'reset'
 	/** Desactiva el botón nativo: no recibe foco ni clics. */
 	readonly disabled?: boolean
-	readonly to?: never
+	readonly to?: undefined
 	readonly params?: never
 	readonly search?: never
 	readonly resolve?: never
@@ -86,7 +96,7 @@ export interface UIToggleState {
  * <UIButton variant="outline" bind:pressed="paid.value" on:click="() => (paid.value = !paid.value)">Pagadas</UIButton>
  * ```
  */
-export type UIButtonProps = ((UIButtonAnchorProps & UIToggleLinkState) | (UIButtonNativeProps & UIToggleState) | (UIButtonRouteProps & UIToggleLinkState)) &
+export type UIButtonProps = ((UIButtonAnchorProps & UIToggleLinkState) | (UIButtonNativeProps & UIToggleState) | (UIButtonRouteProps & UIToggleLinkState) | (UIButtonOptionalRouteProps & UIToggleLinkState)) &
 	UIActionAppearance &
 	UIForwardedAttributes & {
 		/** Ocupado: anuncia el estado y bloquea la activación. Conserva el texto visible. */

@@ -74,5 +74,9 @@
 	"ariaLabel": {
 		"es": "Nombre accesible del grupo sin leyenda visible: el `aria-label` del `<fieldset>`.",
 		"en": "Accessible name of the group without a visible legend: the `aria-label` of the `<fieldset>`."
+	},
+	"size": {
+		"es": "Tamaño de las fechas (alto y texto de `UIInput`), de `xs` a `xl`; los atajos son un paso menor (`xs` como mínimo) y la leyenda y las etiquetas escalan con él; `\"md\"` por defecto.",
+		"en": "Size of the dates (height and text of `UIInput`), from `xs` to `xl`; the shortcuts are one step smaller (`xs` at least) and the legend and the labels scale with it; `\"md\"` by default."
 	}
 }

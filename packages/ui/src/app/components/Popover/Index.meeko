@@ -14,7 +14,7 @@
 
 	const theme = uiTheme('popover', () => props)
 
-	const emit = defineEmits<{ toggle: [event: PopoverToggleEvent] }>()
+	const emit = defineEmits<{ toggle: [event: PopoverToggleEvent]; close: [] }>()
 
 	const open = defineModel<boolean>({ default: false })
 
@@ -23,7 +23,10 @@
 	const content = useElementRef('content')
 
 	// The IDs of the trigger and the content come from useId: the same in SSR and hydration.
-	const popover = createPopover(props, open, useId(), (now) => emit('toggle', { open: now }))
+	const popover = createPopover(props, open, useId(), (now) => {
+		emit('toggle', { open: now })
+		if (!now) emit('close')
+	})
 	onMounted(() => popover.mount(content.value))
 
 	const contentClass = computed(() => popoverTheme({ role: popover.role.value ?? 'none', placement: popover.placement.value, matchWidth: props.matchWidth === true, class: [props.surface ? customSurface : undefined, theme.class] }))

@@ -18,24 +18,63 @@ type RouteParamsOf<K extends RouteId> = NonNullable<MeekoLinkProps<K>['params']>
  * const home: UIRouteTarget = { to: '/' }
  * ```
  */
-export type UIRouteTarget = {
-	[K in RouteId]: {
-		/** Ruta de la aplicación a la que navega con `<MeekoLink>`, tipada con las rutas del proyecto; sin `to`, `href`. */
-		readonly to: K
-		/** Parámetros de búsqueda de la ruta (`?tab=actividad`), tipados con los que declara. */
-		readonly search?: MeekoLinkProps['search']
-	} & (string extends K
-		? {
-				/** Parámetros de la ruta dinámica (`/users/[id]`); obligatorios cuando los tiene. */
-				readonly params?: RouteParamsOf<K>
-			}
-		: keyof RouteParamsOf<K> extends never
-			? { readonly params?: never }
-			: {
-					/** Parámetros de la ruta dinámica (`/users/[id]`); obligatorios cuando los tiene. */
-					readonly params: RouteParamsOf<K>
-				})
-}[RouteId]
+export type UIRouteTarget = string extends RouteId ? UIRouteTargetOf<RouteId> : UIStaticRoutesTarget | UIDynamicRoutesTarget
+
+/** Las rutas de la aplicación sin segmentos dinámicos. */
+type StaticRouteId = { [K in RouteId]: keyof RouteParamsOf<K> extends never ? K : never }[RouteId]
+
+/** Las rutas con segmentos dinámicos. */
+type DynamicRouteId = Exclude<RouteId, StaticRouteId>
+
+/** Las rutas de `Routes` cuyos params son exactamente `Params`: las que comparten una unión en `to`. */
+type RoutesWithParams<Routes extends RouteId, Params> = { [K in Routes]: [RouteParamsOf<K>] extends [Params] ? ([Params] extends [RouteParamsOf<K>] ? K : never) : never }[Routes]
+
+/** Las propiedades de un destino que no dependen de la ruta. */
+interface UIRouteSearch {
+	/** Parámetros de búsqueda de la ruta (`?tab=actividad`), tipados con los que declara. */
+	readonly search?: MeekoLinkProps['search']
+}
+
+/** Un solo miembro para todas las rutas estáticas: `to` admite una unión de ellas. */
+type UIStaticRoutesTarget = UIRouteSearch & {
+	/** Ruta de la aplicación a la que navega con `<MeekoLink>`, tipada con las rutas del proyecto; sin `to`, `href`. Admite una unión de rutas. */
+	readonly to: StaticRouteId
+	readonly params?: never
+}
+
+/** Un miembro por forma de `params`: `to` admite una unión de las rutas que la comparten. */
+type UIDynamicRoutesTarget = {
+	[K in DynamicRouteId]: UIRouteSearch & {
+		/** Ruta de la aplicación a la que navega con `<MeekoLink>`, tipada con las rutas del proyecto; sin `to`, `href`. Admite una unión de rutas con los mismos params. */
+		readonly to: RoutesWithParams<DynamicRouteId, RouteParamsOf<K>>
+		/** Parámetros de la ruta dinámica (`/users/[id]`); obligatorios cuando los tiene. */
+		readonly params: RouteParamsOf<K>
+	}
+}[DynamicRouteId]
+
+/** Sin rutas generadas, `RouteId` es `string`: cualquier ruta, con `params` opcionales. */
+type UIRouteTargetOf<K extends RouteId> = UIRouteSearch & {
+	/** Ruta de la aplicación a la que navega con `<MeekoLink>`, tipada con las rutas del proyecto; sin `to`, `href`. */
+	readonly to: K
+	/** Parámetros de la ruta dinámica (`/users/[id]`); obligatorios cuando los tiene. */
+	readonly params?: RouteParamsOf<K>
+}
+
+/**
+ * {@link UIRouteTarget} con `to` opcional: la ruta, una unión de rutas o `undefined`, para un destino
+ * que depende de los datos. Con `undefined` el componente no pinta un enlace a ninguna ruta:
+ * `<UIButton>` es un `<button>` y `<UILink>`, un `<a>` sin `href`. Las props que sólo valen en un
+ * enlace (`target`, `rel`, `download`, `resolve`…) se aceptan y se ignoran sin destino; las de un
+ * `<button>` (`type`, `disabled`, `pressed`) no, porque el tipo no sabe si habrá ruta.
+ *
+ * @since 1.18.0
+ * @example
+ * ```ts
+ * declare const category: { readonly tool?: '/tools/a' | '/tools/b' }
+ * const target: UIOptionalRouteTarget = { to: category.tool }
+ * ```
+ */
+export type UIOptionalRouteTarget = UIRouteTarget extends infer Target ? (Target extends { readonly to: infer Route } ? Omit<Target, 'to'> & { readonly to: Route | undefined } : never) : never
 
 /** Atributos comunes a `<a>` y `<button>`. */
 type SharedAttributes = Pick<ElementAttributes<'a'>, keyof ElementAttributes<'a'> & keyof ElementAttributes<'button'>>

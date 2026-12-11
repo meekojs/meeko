@@ -11,6 +11,7 @@ import markdownIt from 'markdown-it'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
+import type { TranslationCodeProblem } from './content/code-blocks'
 import type { ReferenceProblem } from './content/reference-check'
 import type { Queryable } from './db/pool'
 import type { SourceOverlay } from './sources/overlay'
@@ -18,11 +19,12 @@ import type { SourceOverlay } from './sources/overlay'
 import { apiIndex, apiKinds, apiPage, apiSlugSet } from './content/api'
 import { apiGroups, exportsHref, referenceHref } from './content/api-groups'
 import { catalog } from './content/catalog'
+import { translationCodeProblems } from './content/code-blocks'
 import { documentHeadings, rewriteHref } from './content/markdown'
 import { pageSections, pendingEntries, writtenPages } from './content/reference'
 import { referenceProblems } from './content/reference-check'
 import { taxonomy, taxonomyPath } from './content/reference-taxonomy'
-import { createSourceContext, isDocument, readRepositoryFile, repositoryPath, repositoryRoot, repositoryUrl, sourceFileExists, withSourceContext } from './content/repository'
+import { createSourceContext, currentOverlay, isDocument, readRepositoryFile, repositoryPath, repositoryRoot, repositoryUrl, sourceFileExists, withSourceContext } from './content/repository'
 import { database } from './db/pool'
 import { renderDocuments } from './db/revisions'
 
@@ -78,6 +80,8 @@ export interface DocumentationHealth {
 	readonly undocumentedExports: readonly UndocumentedExport[]
 	/** What the written pages of the reference do against its rules, checked by {@link referenceProblems}. */
 	readonly referenceProblems: readonly ReferenceProblem[]
+	/** The English translations whose code blocks differ from their original's: code is not translated. */
+	readonly translationCodeProblems: readonly TranslationCodeProblem[]
 	readonly brokenLinks: readonly BrokenLink[]
 	/** How much it read: documents and internal links checked. */
 	readonly checked: { readonly guides: number; readonly references: number; readonly links: number }
@@ -334,6 +338,7 @@ async function checkHealth(): Promise<DocumentationHealth> {
 		pendingReferences: await pendingReferences(),
 		undocumentedExports: await undocumentedExports(),
 		referenceProblems: await referenceProblems(),
+		translationCodeProblems: translationCodeProblems(currentOverlay()),
 		brokenLinks,
 		checked: { guides: catalog.length, references: writtenPages().length, links },
 	}

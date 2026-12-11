@@ -1,4 +1,4 @@
-import type { AgentAction, AgentRunRow, DivergenceState, DocsSite, Job, SourceKind, TranslationStatus } from '../../shared/schemas/dashboard'
+import type { AgentAction, AgentRunRequestView, AgentRunRow, DivergenceState, DocsSite, Job, SourceKind, TranslationStatus } from '../../shared/schemas/dashboard'
 import type { IssueStatus } from '../../shared/schemas/monitoring'
 
 /** Names of the webs, as their headers call them: the same in every language. */
@@ -24,6 +24,9 @@ export const kinds: readonly SourceKind[] = ['guide', 'reference', 'page']
 
 /** Badge tone of the status of a run of the agent. */
 export const runTones: Readonly<Record<AgentRunRow['status'], 'danger' | 'primary' | 'success'>> = { running: 'primary', completed: 'success', failed: 'danger' }
+
+/** Alert tone of the status of a run requested from the dashboard. */
+export const requestTones: Readonly<Record<AgentRunRequestView['status'], 'danger' | 'info' | 'success'>> = { pending: 'info', running: 'info', completed: 'success', failed: 'danger' }
 
 /** Badge tone of what the gate did with a proposal: the ones that need a person are not neutral. */
 export const actionTones: Readonly<Record<AgentAction, 'danger' | 'neutral' | 'primary' | 'success' | 'warning'>> = { published: 'success', created: 'success', draft: 'warning', rejected: 'danger', unchanged: 'neutral' }

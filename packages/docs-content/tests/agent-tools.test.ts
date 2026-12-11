@@ -71,7 +71,7 @@ function tools(overrides: Partial<AgentWorkspace> = {}) {
 		catalog: [info('docs/guia.md', { translation: 'translated' }), info('docs/en/guia.md'), info('docs/otra.md', { translation: 'missing' }), info('docs/solo-lectura.md', { editable: false })],
 		changes: null,
 		describeSymbol: async (id) => (id === 'cli:dev' ? 'meeko dev [directorio]' : undefined),
-		health: async () => ({ pendingReferences: [], undocumentedExports: [], referenceProblems: [], brokenLinks: [], unavailable: [] }),
+		health: async () => ({ pendingReferences: [], undocumentedExports: [], referenceProblems: [], translationCodeProblems: [], brokenLinks: [], unavailable: [] }),
 		pendingFiles: async () => new Set(['docs/reference/reactivity/signal.md']),
 		...overrides,
 	}
@@ -180,6 +180,18 @@ describe('document tools', () => {
 			assert.equal(result.isError, error !== null, result.content)
 			if (error) assert.match(result.content, error)
 			else assert.deepEqual(agent.state.proposals.get(file), { file, markdown: '# Text\n', note: 'New page' }, 'a new document has no base hash')
+		})
+	}
+
+	for (const { name, existing, expected } of [
+		{ name: 'an existing document with problems', existing: true, expected: /^docs\/en\/otra\.md:\n {2}- Broken link$/ },
+		{ name: 'a new document with problems, which is lost unless it is fixed', existing: false, expected: /^docs\/en\/otra\.md \(a new document: it is NOT saved while it has problems, fix it before finish\):\n {2}- Broken link$/ },
+	]) {
+		test(`check_proposals reports ${name}`, async () => {
+			const agent = tools({ checkProposals: async (proposals) => proposals.map((proposal) => ({ file: proposal.file, problems: ['Broken link'], existing })) })
+			await agent.run('write_document', { file: 'docs/en/otra.md', markdown: '# Text\n', note: 'New page' })
+
+			assert.match((await agent.run('check_proposals', {})).content, expected)
 		})
 	}
 

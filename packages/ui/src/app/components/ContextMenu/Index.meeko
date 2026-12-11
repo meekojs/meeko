@@ -21,7 +21,7 @@
 
 	const theme = uiTheme('contextMenu', () => props)
 
-	const emit = defineEmits<{ select: [item: UIMenuItem] }>()
+	const emit = defineEmits<{ select: [item: UIMenuItem]; close: [] }>()
 
 	const open = defineModel<boolean>({ default: false })
 
@@ -299,6 +299,7 @@
 		bind:surface="props.surface"
 		bind:class="classes.value.menu({ class: theme.ui.menu })"
 		on:select="(item) => emit('select', item)"
+		on:close="() => emit('close')"
 	>
 		<snippet
 			name="anchor"

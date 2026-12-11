@@ -8,7 +8,7 @@ export const headerExamples = {
   <snippet name="brand"><img src="/logo.svg" alt="Meeko" width="96" height="24"></snippet>
   <snippet name="actions"><UIThemeToggle /></snippet>
 </UIHeader>`,
-	headerDrawer: `<UIHeader menuMode="drawer" menuSide="end" menuLabel="Menú" bind:items="items">
+	headerDrawer: `<UIHeader menuMode="drawer" menuLabel="Menú" bind:items="items">
   <snippet name="menu"><UIButton class="mt-4" block>Entrar</UIButton></snippet>
 </UIHeader>`,
 	headerIcons: `<UIHeader bind:items="[{ label: 'Inicio', to: '/', icon: 'house' }, { label: 'Blog', to: '/blog', icon: 'newspaper' }]">
@@ -30,7 +30,7 @@ export const headerEnglishExamples = {
   <snippet name="brand"><img src="/logo.svg" alt="Meeko" width="96" height="24"></snippet>
   <snippet name="actions"><UIThemeToggle /></snippet>
 </UIHeader>`,
-	headerDrawer: `<UIHeader menuMode="drawer" menuSide="end" menuLabel="Menu" bind:items="items">
+	headerDrawer: `<UIHeader menuMode="drawer" menuLabel="Menu" bind:items="items">
   <snippet name="menu"><UIButton class="mt-4" block>Sign in</UIButton></snippet>
 </UIHeader>`,
 	headerIcons: `<UIHeader bind:items="[{ label: 'Home', to: '/', icon: 'house' }, { label: 'Blog', to: '/blog', icon: 'newspaper' }]">

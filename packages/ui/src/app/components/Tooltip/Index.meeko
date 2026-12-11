@@ -7,12 +7,15 @@
 	import type { TooltipSnippets, UITooltipProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
+	import { openDelayOf } from '../../utils/popover'
 	import * as Popover from '../Popover/Index.meeko'
 	import { tooltipTriggerTheme } from './theme'
 
 	const props = defineProps<UITooltipProps>()
 
 	const theme = uiTheme('tooltip', () => props)
+
+	const emit = defineEmits<{ close: [] }>()
 
 	const open = defineModel<boolean>({ default: false })
 
@@ -26,11 +29,12 @@
 		model="open"
 		bind:placement="props.placement ?? 'top'"
 		bind:offset="props.offset ?? 6"
-		bind:delay="props.delay"
+		bind:openDelay="openDelayOf(props)"
 		bind:closeDelay="props.closeDelay"
 		bind:triggerId="props.triggerId"
 		bind:class="theme.class"
 		bind:surface="props.surface"
+		on:close="() => emit('close')"
 		><snippet
 			name="anchor"
 			params="trigger"

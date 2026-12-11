@@ -54,6 +54,25 @@ function keysIn(text: string, filename: string, property: string, call: string):
 	return { file, keys }
 }
 
+/** The keys of each `defineInvalidation("name", [...])` group in a TypeScript text, with the group name. */
+function groupKeysIn(text: string, filename: string): { file: ts.SourceFile; keys: (WrittenKey & { readonly group: string })[] } {
+	const file = ts.createSourceFile(filename, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
+	const keys: (WrittenKey & { readonly group: string })[] = []
+	const visit = (node: ts.Node): void => {
+		const [name, list] = ts.isCallExpression(node) && calledName(node) === 'defineInvalidation' ? node.arguments : []
+		if (name && list && ts.isArrayLiteralExpression(list)) {
+			const group = ts.isStringLiteralLike(name) ? name.text : name.getText(file)
+			for (const element of list.elements) {
+				const key = writtenKey(element, file)
+				if (key) keys.push({ ...key, group })
+			}
+		}
+		ts.forEachChild(node, visit)
+	}
+	visit(file)
+	return { file, keys }
+}
+
 /** The scripts of a `.meeko` file: `<script>` and `<script server>`. */
 function meekoScripts(source: string): string[] {
 	return [...source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map((match) => match[1]!)
@@ -87,12 +106,12 @@ function reaches(changed: WrittenKey, read: WrittenKey): boolean {
 }
 
 /**
- * `MEEK141`: a key of `invalidates` or `invalidate()` in `server/api` or `server/rpc` that no read
- * can depend on: neither the key by convention of a `useApi` or `useRpcQuery` (each GET endpoint
- * and each procedure, with the keys above them) nor a `keys` or `depends()` written in `app/`. Such
- * a write refreshes nothing, which is usually a typo or a key that is too narrow (`orders.42` does
- * not refresh a list that depends on `orders`). It is a warning: a key built from a variable in a
- * read cannot be seen here.
+ * `MEEK141`: a key of `invalidates` or `invalidate()` in `server/api` or `server/rpc`, or of a
+ * `defineInvalidation` group in `server/` or `shared/`, that no read can depend on: neither the key
+ * by convention of a `useApi` or `useRpcQuery` (each GET endpoint and each procedure, with the keys
+ * above them) nor a `keys` or `depends()` written in `app/`. Such a write refreshes nothing, which
+ * is usually a typo or a key that is too narrow (`orders.42` does not refresh a list that depends
+ * on `orders`). It is a warning: a key built from a variable in a read cannot be seen here.
  */
 export async function unusedInvalidations(projectRoot: string, sourceRoots: readonly string[]): Promise<CompileDiagnostic[]> {
 	const manifest = await discoverServerManifest(projectRoot)
@@ -107,10 +126,7 @@ export async function unusedInvalidations(projectRoot: string, sourceRoots: read
 		}
 	}
 	const diagnostics: CompileDiagnostic[] = []
-	for (const filename of writes) {
-		const text = await readFile(filename, 'utf8')
-		if (!text.includes('invalidate')) continue
-		const { file, keys } = keysIn(text, filename, 'invalidates', 'invalidate')
+	const report = (filename: string, file: ts.SourceFile, keys: readonly (WrittenKey & { readonly group?: string })[]): void => {
 		for (const key of keys) {
 			if (!key.text || reads.some((read) => reaches(key, read))) continue
 			const position = file.getLineAndCharacterOfPosition(key.start)
@@ -120,8 +136,23 @@ export async function unusedInvalidations(projectRoot: string, sourceRoots: read
 				filename,
 				location: { offset: key.start, line: position.line + 1, column: position.character + 1 },
 				severity: 'warning',
-				message: `La clave de datos "${shown}" no refresca nada: ningún useApi, useRpcQuery ni loader depende de ella ni de una clave por debajo. Una clave cubre las que empiezan por ella y un punto ("orders" cubre "orders.list", no al revés). Corrige la clave, invalida una más amplia o declárala en keys o depends; si la lectura la construye con una variable, ignora el aviso`,
+				message: `La clave de datos "${shown}"${key.group === undefined ? '' : ` del grupo "${key.group}"`} no refresca nada: ningún useApi, useRpcQuery ni loader depende de ella ni de una clave por debajo. Una clave cubre las que empiezan por ella y un punto ("orders" cubre "orders.list", no al revés). Corrige la clave, invalida una más amplia o declárala en keys o depends; si la lectura la construye con una variable, ignora el aviso`,
 			})
+		}
+	}
+	for (const filename of writes) {
+		const text = await readFile(filename, 'utf8')
+		if (!text.includes('invalidate')) continue
+		const { file, keys } = keysIn(text, filename, 'invalidates', 'invalidate')
+		report(filename, file, keys)
+	}
+	// The keys of a group are written once, where the group is defined, and checked there.
+	for (const directory of ['server', 'shared']) {
+		for (const filename of await sourceFiles(join(projectRoot, directory), /\.[cm]?ts$/)) {
+			const text = await readFile(filename, 'utf8')
+			if (!text.includes('defineInvalidation')) continue
+			const { file, keys } = groupKeysIn(text, filename)
+			report(filename, file, keys)
 		}
 	}
 	return diagnostics

@@ -6,6 +6,7 @@ import { inspect } from 'node:util'
 
 import type { RouteRecord } from '../app/runtime/router'
 import type { InternalServerApp, ServerApp } from '../server/runtime/app'
+import type { PageHeaders } from '../server/runtime/csp'
 import type { PageRoute } from '../server/runtime/framework-render'
 import type { DeclaredSitemapUrl } from './site-files'
 
@@ -84,7 +85,9 @@ export interface PrerenderIndex {
 	 * `<style>` en línea (véase `inlineStyleHashes`), como el del tema de `<MeekoThemeToggle>`. Desde
 	 * `1.7`, sólo cuentan los que escribe Meeko alrededor de la página (la cabecera, el payload, la
 	 * entrada y `bodyEnd`): un `<script>` o un `<style>` dentro de `#app` o de un teleport, que puede
-	 * venir de contenido de usuario, no se autoriza.
+	 * venir de contenido de usuario, no se autoriza. Desde `1.18`, `headers` guarda las de
+	 * `definePage({ headers })` de la ruta, si las declara: el servidor las aplica al servir el HTML sin
+	 * importar las opciones de la ruta.
 	 */
 	readonly pages: Readonly<
 		Record<
@@ -96,6 +99,7 @@ export interface PrerenderIndex {
 				readonly payload?: string
 				readonly scriptHashes?: readonly string[]
 				readonly styleHashes?: readonly string[]
+				readonly headers?: PageHeaders
 			}
 		>
 	>
@@ -185,8 +189,18 @@ export async function prerenderRoutes(options: PrerenderOptions): Promise<string
 	const outputRoot = resolve(options.outputRoot)
 	const origin = options.origin ?? 'http://meeko.local'
 	const urls = new Map<string, string>()
+	// Each route's options load once: for render and prerenderEntries, and for the headers of its pages.
+	const sidecars = new Map<RouteRecord, Promise<PageRoute | undefined>>()
+	const sidecarOf = (route: RouteRecord): Promise<PageRoute | undefined> => {
+		let sidecar = sidecars.get(route)
+		if (!sidecar) {
+			sidecar = route.sidecar && options.loadRoute ? options.loadRoute(route.sidecar) : Promise.resolve(undefined)
+			sidecars.set(route, sidecar)
+		}
+		return sidecar
+	}
 	for (const route of options.routes) {
-		const sidecar = route.sidecar && options.loadRoute ? await options.loadRoute(route.sidecar) : undefined
+		const sidecar = await sidecarOf(route)
 		const render = route.render ?? sidecar?.render
 		if (render === 'client' && sidecar?.prerenderEntries !== undefined) {
 			throw new Error(`Route ${route.id} uses render: "client" and cannot be prerendered; remove prerenderEntries or use render: "prerender"`)
@@ -258,6 +272,9 @@ export async function prerenderRoutes(options: PrerenderOptions): Promise<string
 		// Only what Meeko writes around the page is hashed: the page and its teleports may carry user
 		// content, and a hash of an injected <script> or <style> would allow it.
 		const shell = documentShell(html)
+		// The server reads the page's headers here instead of importing its route options per request.
+		const route = matchRoute(options.routes, pathname)?.route
+		const headers = route && (await sidecarOf(route))?.headers
 		pages[pathname] = {
 			file,
 			headOffset: headOffset(pathname, html),
@@ -265,6 +282,7 @@ export async function prerenderRoutes(options: PrerenderOptions): Promise<string
 			...(payload ? { payload } : {}),
 			scriptHashes: inlineScriptHashes(shell).hashes,
 			styleHashes: inlineStyleHashes(shell),
+			...(headers === undefined ? {} : { headers }),
 		}
 	}
 	const index: PrerenderIndex = { version: 1, pages }

@@ -17,7 +17,7 @@ export type { DateFieldIssue, DateSegmentKind }
  * `<UIInput>`. El servidor pinta la fecha y los segmentos se editan al hidratar. Para elegirla en un calendario,
  * `<UIDatePicker>`.
  *
- * @since 1.16.0
+ * @since 1.18.0
  * @example
  * ```html
  * <UIDateField name="birthday" model="birthday" max="2026-12-31" required />
@@ -73,7 +73,7 @@ export type UIDateFieldProps = UIThemeProps<
 /**
  * Snippets de `<UIDateField>`.
  *
- * @since 1.16.0
+ * @since 1.18.0
  */
 export interface DateFieldSnippets {
 	/** Lo que va al final del campo, dentro de su caja: el botón que abre el calendario de `<UIDatePicker>`. */

@@ -70,7 +70,7 @@ export function itemKey(item: { readonly label: string; readonly href?: string |
 
 /** The destination of an item and its own `current` flag, without the props that are not attributes of the link. */
 export function linkTarget<Item extends UILinkTarget & { readonly current?: boolean | undefined }>(item: Item): UILinkTarget & { readonly current?: boolean | undefined } {
-	return { href: item.href, to: item.to, params: item.params, search: item.search, resolve: item.resolve, match: item.match, target: item.target, rel: item.rel, download: item.download, hreflang: item.hreflang, lang: item.lang, title: item.title, current: item.current } as UILinkTarget & { readonly current?: boolean | undefined }
+	return { href: item.href, to: item.to, params: item.params, search: item.search, resolve: item.resolve, match: item.match, target: item.target, rel: item.rel, download: item.download, hreflang: item.hreflang, lang: item.lang, title: item.title, prefetch: item.prefetch, current: item.current } as UILinkTarget & { readonly current?: boolean | undefined }
 }
 
 /** A click that follows a link in this tab: with a modifier, the reader is opening another one. */

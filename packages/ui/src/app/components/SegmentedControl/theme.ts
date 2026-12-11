@@ -4,7 +4,7 @@ import type { ThemeVariants } from '../../utils/theme'
 
 import { choiceInput, choiceLabelLayout, choiceLabelState } from '../../theme/base/choice'
 import { defineTheme } from '../../utils/theme'
-import { radioFieldset, radioLegend, segment, segmentInput, segmentTrack } from '../RadioGroup/theme'
+import { radioFieldset, radioLegend, segment, segmentInput, segmentRadiusVariant, segmentTrack } from '../RadioGroup/theme'
 
 /**
  * Receta de `UISegmentedControl`, con los slots `base` (el `<fieldset>`), `legend`, `options` (la pista), `option`
@@ -33,6 +33,8 @@ export const segmentedControlTheme = defineTheme({
 			sm: { option: 'min-h-[calc(var(--ui-control-height-sm)-var(--ui-space-1)-var(--ui-border-width)*2)] px-2 text-control-sm' },
 			md: { option: 'min-h-[calc(var(--ui-control-height-md)-var(--ui-space-1)-var(--ui-border-width)*2)] px-3 text-control-md' },
 		},
+		/** The radius of the track, `none` to `full`; the segments inherit it. */
+		radius: segmentRadiusVariant('options'),
 		/** A legend only for screen readers: the group keeps its name. */
 		hideLegend: {
 			true: { legend: 'absolute size-(--ui-border-width) overflow-hidden whitespace-nowrap [clip-path:inset(50%)]' },
@@ -41,9 +43,13 @@ export const segmentedControlTheme = defineTheme({
 	},
 	defaultVariants: {
 		size: 'md',
+		radius: 'lg',
 		hideLegend: false,
 	},
 })
 
 /** Variantes de la receta de `UISegmentedControl`, derivadas de `segmentedControlTheme`. */
 export type SegmentedControlThemeProps = ThemeVariants<typeof segmentedControlTheme>
+
+/** Radio de la pista de un control segmentado, de `none` a `full`. */
+export type UISegmentedControlRadius = NonNullable<SegmentedControlThemeProps['radius']>

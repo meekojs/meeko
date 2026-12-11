@@ -11,19 +11,19 @@
 <script lang="ts">
 	import type { TableColumn } from '@meekojs/ui/runtime'
 
-	import type { AgentRunRow } from '../../../shared/schemas/dashboard'
+	import type { AgentRunRequestView, AgentRunRow } from '../../../shared/schemas/dashboard'
 	import type { Failure } from '../../utils/errors'
 
 	import { describeError } from '../../utils/errors'
 	import { jobSummary } from '../../utils/i18n'
-	import { actionTones, agentActions, runTones } from '../../utils/labels'
+	import { actionTones, agentActions, requestTones, runTones } from '../../utils/labels'
 
 	const i18n = useI18n()
 	const { t, localePath } = i18n
 	const format = useFormat()
 
-	type History = { readonly configured: boolean; readonly runs: readonly AgentRunRow[] }
-	const empty: History = { configured: false, runs: [] }
+	type History = { readonly configured: boolean; readonly runs: readonly AgentRunRow[]; readonly request: AgentRunRequestView | null }
+	const empty: History = { configured: false, runs: [], request: null }
 	const list = signal<History>(runs.ok ? runs.data : empty)
 	const listFailure = signal<Failure | null>(runs.ok ? null : runs.failure)
 	const refreshing = signal(false)
@@ -62,6 +62,32 @@
 	const blocked = computed(() => running.value || !configured.value)
 	const finishedRun = computed(() => (job.value?.status !== 'running' && job.value?.facts?.kind === 'agent' ? job.value.facts.runId : null))
 
+	// Without the key, the scheduled job of the server runs the agent on request: the page only stores the request.
+	const request = computed(() => list.value.request)
+	const requestOpen = computed(() => request.value?.status === 'pending' || request.value?.status === 'running')
+	const requesting = signal(false)
+	const requestFailure = signal<Failure | null>(null)
+
+	/** Requests a run; while one is open the server gives that one back, so a second click changes nothing. */
+	async function requestRun() {
+		requesting.value = true
+		requestFailure.value = null
+		try {
+			list.value = { ...list.value, request: await rpc.agent.request({}) }
+		} catch (error) {
+			requestFailure.value = describeError(error)
+		} finally {
+			requesting.value = false
+		}
+	}
+
+	const requestText = computed(() => {
+		const current = request.value
+		if (!current) return ''
+		if (current.status === 'failed') return current.error ?? ''
+		return t(`agent.request.${current.status}Text`, { user: current.requestedBy, date: format.date(current.requestedAt) })
+	})
+
 	const columns = [
 		{ key: 'startedAt', label: t('agent.columns.started') },
 		{ key: 'trigger', label: t('agent.columns.trigger') },
@@ -82,6 +108,7 @@
 	>
 		<snippet name="actions">
 			<UIButton
+				if:when="configured.value"
 				variant="outline"
 				color="neutral"
 				bind:disabled="blocked.value"
@@ -90,18 +117,44 @@
 				{t('agent.dryRun')}
 			</UIButton>
 			<UIButton
+				if:when="configured.value"
 				bind:disabled="blocked.value"
 				on:click="() => void start({ kind: 'agent' })"
 			>
 				{starting.value === 'agent' ? t('agent.starting') : running.value ? t('agent.running') : t('agent.run')}
 			</UIButton>
+			<UIButton
+				if:when="!configured.value"
+				bind:disabled="requesting.value || requestOpen.value || Boolean(listFailure.value)"
+				on:click="() => void requestRun()"
+			>
+				{requesting.value ? t('agent.request.requesting') : requestOpen.value ? t('agent.request.requested') : t('agent.request.button')}
+			</UIButton>
 		</snippet>
 		<div class="dash-stack">
 			<UIAlert
 				if:when="!configured.value && !listFailure.value"
-				color="warning"
+				color="info"
 				bind:title="t('agent.notConfigured')"
 				bind:description="t('agent.notConfiguredText')"
+			/>
+			<UIAlert
+				if:when="request.value"
+				bind:color="requestTones[request.value?.status ?? 'pending']"
+				bind:title="t(`agent.request.${request.value?.status ?? 'pending'}`)"
+			>
+				<p bind:lang="request.value?.status === 'failed' ? 'en' : undefined">{requestText.value}</p>
+				<a
+					if:when="request.value?.runId"
+					bind:href="localePath('/agent/' + request.value?.runId)"
+				>
+					{t('agent.seeRun', { id: request.value?.runId ?? 0 })}
+				</a>
+			</UIAlert>
+			<DashFailure
+				if:when="requestFailure.value"
+				bind:title="t('agent.request.cannot')"
+				bind:failure="requestFailure.value"
 			/>
 			<DashFailure
 				if:when="jobFailure.value"
@@ -168,7 +221,7 @@
 				>
 					<UIEmpty
 						bind:title="t('agent.empty')"
-						bind:description="t('agent.emptyHelp')"
+						bind:description="configured.value ? t('agent.emptyHelp') : t('agent.request.emptyHelp')"
 					/>
 				</UICard>
 				<UICard if:when="list.value.runs.length">

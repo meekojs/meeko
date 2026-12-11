@@ -1,0 +1,51 @@
+<script lang="ts">
+	// The content of the small-screen menu of <UIHeader>: its navigation and the `menu` snippet. It is shared by the two
+	// places it can open in, the popover under the bar and the drawer, which is why it is a component of its own.
+	import type { UIHeaderItem } from '../Header/types'
+
+	import { isCurrentLink, itemKey, linkTarget } from '../../utils/navigation'
+	import { headerTheme } from '../Header/theme'
+	import * as Icon from './Icon.meeko'
+	import * as ItemLink from './ItemLink.meeko'
+
+	const props = defineProps<{
+		items?: readonly UIHeaderItem[]
+		current?: string
+		label: string
+		ui?: Readonly<Record<string, string | undefined>>
+	}>()
+
+	const snippets = defineSnippets<{ menu?: []; icon?: [item: UIHeaderItem, menu: boolean] }>()
+
+	const classes = headerTheme()
+</script>
+
+<template>
+	<nav
+		if:when="props.items?.length"
+		bind:aria-label="props.label"
+		bind:class="classes.menuNav({ class: props.ui?.menuNav })"
+	>
+		<ItemLink
+			each:of="props.items ?? []"
+			each:as="item"
+			each:index="itemIndex"
+			each:key="itemKey(item, itemIndex)"
+			bind:link="linkTarget(item)"
+			bind:current="isCurrentLink(item, props.current) ? 'page' : undefined"
+			bind:class="classes.link({ class: props.ui?.link })"
+			><render
+				if:when="snippets.icon && item.icon"
+				snippet="snippets.icon"
+				args="item, true"
+			/><Icon
+				if:when="!snippets.icon && item.icon"
+				bind:path="item.icon!"
+			/>{item.label}</ItemLink
+		>
+	</nav>
+	<render
+		if:when="snippets.menu"
+		snippet="snippets.menu"
+	/>
+</template>

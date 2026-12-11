@@ -3,7 +3,7 @@ import type { ElementAttributes } from '@meekojs/meeko'
 import type { UIFormField } from '../../types/forms'
 import type { UIThemeProps } from '../../types/theme'
 import type { UIRadioOption } from '../RadioGroup/types'
-import type { segmentedControlTheme } from './theme'
+import type { segmentedControlTheme, UISegmentedControlRadius } from './theme'
 
 /** Lo que nombra a un `<UISegmentedControl>`: una leyenda, visible u oculta, o un `aria-label`. */
 type UISegmentedControlName =
@@ -45,13 +45,13 @@ export type UISegmentedControlProps = Omit<ElementAttributes<'fieldset'>, 'class
 			 * Estado de validación: pone `aria-invalid="true"` en los radios y pinta el borde de inválido de la pista,
 			 * como el campo de `field` cuando es inválido.
 			 *
-			 * @since 1.16.0
+			 * @since 1.18.0
 			 */
 			invalid?: boolean
 			/**
 			 * Identificadores de los mensajes de ayuda: el `aria-describedby` del `<fieldset>`; gana al atributo y al de `field`.
 			 *
-			 * @since 1.16.0
+			 * @since 1.18.0
 			 */
 			describedBy?: string
 			/**
@@ -63,6 +63,12 @@ export type UISegmentedControlProps = Omit<ElementAttributes<'fieldset'>, 'class
 			field?: UIFormField<string>
 			/** Altura y texto, los de un control de ese tamaño; `"md"` por defecto. */
 			size?: 'sm' | 'md'
+			/**
+			 * Radio de la pista, de `none` a `full`, que heredan los segmentos; `"lg"` por defecto.
+			 *
+			 * @since 1.18.0
+			 */
+			radius?: UISegmentedControlRadius
 			/** Clases adicionales del `<fieldset>`; equivale a `ui.base`. */
 			class?: string
 		}

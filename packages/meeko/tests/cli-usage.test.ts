@@ -48,7 +48,7 @@ test('the help names the environment variables that dev, start and preview read'
 })
 
 test("meeko <command> --help and meeko help <command> print that command's help", () => {
-	const commands = ['dev', 'check', 'doctor', 'build', 'start', 'preview', 'clean', 'auth', 'check-app', 'compile', 'types', 'routes', 'prerender', 'init', 'init-framework', 'lsp']
+	const commands = ['dev', 'check', 'doctor', 'build', 'start', 'preview', 'clean', 'migrate', 'auth', 'check-app', 'compile', 'types', 'routes', 'prerender', 'init', 'init-framework', 'lsp']
 	for (const command of commands) {
 		for (const args of [
 			[command, '--help'],

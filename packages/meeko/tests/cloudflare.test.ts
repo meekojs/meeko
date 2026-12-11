@@ -138,7 +138,7 @@ test('createCloudflareAssetReader serves only manifest files through the ASSETS 
 
 test('createCloudflarePrerenderSource reads the prerender index from the ASSETS binding', async () => {
 	const files: Record<string, string> = {
-		'/_meeko/prerender/manifest.json': JSON.stringify({ version: 1, pages: { '/': { file: 'index.html', headOffset: 6, etag: '"p"' } } }),
+		'/_meeko/prerender/manifest.json': JSON.stringify({ version: 1, pages: { '/': { file: 'index.html', headOffset: 6, etag: '"p"', headers: { frameAncestors: 'none' } } } }),
 		'/_meeko/prerender/index.html': '<head></head>home',
 	}
 	const source = createCloudflarePrerenderSource({
@@ -149,7 +149,7 @@ test('createCloudflarePrerenderSource reads the prerender index from the ASSETS 
 			},
 		},
 	})
-	assert.deepEqual(await source.get('/'), { html: '<head></head>home', headOffset: 6, etag: '"p"' })
+	assert.deepEqual(await source.get('/'), { html: '<head></head>home', headOffset: 6, etag: '"p"', headers: { frameAncestors: 'none' } })
 	assert.equal(await source.get('/missing'), undefined)
 	const empty = createCloudflarePrerenderSource({ binding: { fetch: async () => new Response(null, { status: 404 }) } })
 	assert.equal(await empty.get('/'), undefined)

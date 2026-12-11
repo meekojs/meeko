@@ -93,12 +93,15 @@
 	const rangeProblem = computed(() => (range.problem.value?.issue === 'order' || range.problem.value?.issue === 'length' ? range.problem.value : undefined))
 	const describedBy = computed(() => [props.describedBy, rangeProblem.value ? errorId : undefined].filter(Boolean).join(' ') || undefined)
 
-	// The shortcuts are outline buttons of size `sm`, pressed with the soft accent; the fields, those of <UIDateField>.
-	const classes = dateRangeTheme()
-	const presetClass = computed(() => buttonTheme({ variant: 'outline', color: 'neutral', size: 'sm', class: classes.preset({ class: theme.ui.preset }) }))
-	const inputClass = computed(() => classes.input({ class: theme.ui.input }))
-	const lastInputClass = computed(() => classes.input({ class: [dateRangeTriggerRoom, theme.ui.input] }))
-	const triggerClass = computed(() => inputRevealTheme().toggle({ class: [classes.trigger({ class: theme.ui.trigger }), ready.value ? undefined : 'invisible'] }))
+	// The dates take the size; the shortcuts, outline buttons pressed with the soft accent, are one size under them.
+	/** The shortcuts are one size under the dates, `xs` at least: the field is the control and they are its helpers. */
+	const PRESET_SIZE = { xs: 'xs', sm: 'xs', md: 'sm', lg: 'md', xl: 'lg' } as const
+	const size = computed(() => props.size ?? theme.defaults?.size ?? 'md')
+	const classes = computed(() => dateRangeTheme({ size: size.value }))
+	const presetClass = computed(() => buttonTheme({ variant: 'outline', color: 'neutral', size: PRESET_SIZE[size.value], class: classes.value.preset({ class: theme.ui.preset }) }))
+	const inputClass = computed(() => classes.value.input({ class: theme.ui.input }))
+	const lastInputClass = computed(() => classes.value.input({ class: [dateRangeTriggerRoom[size.value], theme.ui.input] }))
+	const triggerClass = computed(() => inputRevealTheme({ size: size.value }).toggle({ class: [classes.value.trigger({ class: theme.ui.trigger }), ready.value ? undefined : 'invisible'] }))
 
 	const trigger = 'button[data-date-range-trigger]'
 
@@ -126,18 +129,18 @@
 		bind:disabled="props.disabled"
 		bind:aria-labelledby="labelledBy.value"
 		bind:aria-label="ariaLabel.value"
-		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
+		bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
 	>
 		<legend
 			if:when="props.label !== undefined"
-			bind:class="classes.legend({ class: theme.ui.legend })"
+			bind:class="classes.value.legend({ class: theme.ui.legend })"
 			>{props.label}</legend
 		>
-		<div bind:class="classes.fields({ class: theme.ui.fields })">
-			<div bind:class="classes.field({ class: theme.ui.field })">
+		<div bind:class="classes.value.fields({ class: theme.ui.fields })">
+			<div bind:class="classes.value.field({ class: theme.ui.field })">
 				<span
 					bind:id="fromLabelId"
-					bind:class="classes.fieldLabel({ class: theme.ui.fieldLabel })"
+					bind:class="classes.value.fieldLabel({ class: theme.ui.fieldLabel })"
 					>{props.fromLabel ?? text.from}</span
 				>
 				<DateField
@@ -149,16 +152,17 @@
 					bind:disabled="props.disabled"
 					bind:min="props.min"
 					bind:max="props.max"
+					bind:size="size.value"
 					bind:invalid="range.fromInvalid.value"
 					bind:describedBy="describedBy.value"
 					bind:class="inputClass.value"
 					on:change="range.edited"
 				/>
 			</div>
-			<div bind:class="classes.field({ class: theme.ui.field })">
+			<div bind:class="classes.value.field({ class: theme.ui.field })">
 				<span
 					bind:id="toLabelId"
-					bind:class="classes.fieldLabel({ class: theme.ui.fieldLabel })"
+					bind:class="classes.value.fieldLabel({ class: theme.ui.fieldLabel })"
 					>{props.toLabel ?? text.to}</span
 				>
 				<DateField
@@ -170,6 +174,7 @@
 					bind:disabled="props.disabled"
 					bind:min="props.min"
 					bind:max="props.max"
+					bind:size="size.value"
 					bind:invalid="range.toInvalid.value"
 					bind:describedBy="describedBy.value"
 					bind:class="lastInputClass.value"
@@ -182,7 +187,7 @@
 							model="open"
 							bind:label="text.calendar"
 							bind:offset="4"
-							bind:class="classes.popover({ class: theme.ui.popover })"
+							bind:class="classes.value.popover({ class: theme.ui.popover })"
 							on:toggle="toggled"
 							><snippet
 								name="anchor"
@@ -204,13 +209,13 @@
 							</snippet>
 							<div
 								data-date-range-panel
-								bind:class="classes.panel({ class: theme.ui.panel })"
+								bind:class="classes.value.panel({ class: theme.ui.panel })"
 							>
 								<div
 									if:when="range.presets.value.length"
 									role="group"
 									bind:aria-label="text.presets"
-									bind:class="classes.presets({ class: theme.ui.presets })"
+									bind:class="classes.value.presets({ class: theme.ui.presets })"
 								>
 									<button
 										each:of="range.presets.value"
@@ -247,7 +252,7 @@
 			if:when="rangeProblem.value"
 			role="alert"
 			bind:id="errorId"
-			bind:class="classes.error({ class: theme.ui.error })"
+			bind:class="classes.value.error({ class: theme.ui.error })"
 		>
 			{range.message.value}
 		</p>
