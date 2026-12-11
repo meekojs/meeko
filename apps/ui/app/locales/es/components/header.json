@@ -12,6 +12,10 @@
 			"title": "Iconos en los enlaces",
 			"intro": "Desde <code>1.16</code>, un enlace (<code>UIHeaderItem</code>) admite <code>icon</code>, el trazo SVG de un icono de 16 por 16 que se pinta ante el texto, en la barra y en el menú. El snippet <code>icon</code> lo sustituye y recibe el enlace y si se pinta en el menú: así un icono de <code>@meekojs/icon</code> puede ir sólo en el menú de las pantallas estrechas. Un nombre dinámico de <code>UIIcon</code> debe estar en <code>icon.include</code>."
 		},
+		"drawer": {
+			"title": "El menú como panel lateral",
+			"intro": "Desde <code>1.18</code>, <code>menuMode=\"drawer\"</code> abre el menú de las pantallas estrechas como un panel lateral de <code>UIDrawer</code>, igual que el de <code>UISidebar</code>. Es modal: atrapa el foco, tiene título (<code>menuLabel</code>) y botón de cierre, se cierra con Escape y al seguir un enlace, y devuelve el foco al botón del menú. Úsalo si el menú lleva muchos enlaces o una acción principal; el desplegable (<code>\"popover\"</code>) sigue siendo el valor por defecto. <code>menuSide</code> elige el lado por el que entra (<code>\"start\"</code> o <code>\"end\"</code>)."
+		},
 		"attributes": {
 			"title": "Ancho, margen y atributos",
 			"intro": "Desde <code>1.16</code>, <code>gutter</code> elige el margen lateral, como en <code>UIContainer</code> (<code>\"md\"</code> por defecto); con <code>\"none\"</code> lo dan las clases de <code>ui.bar</code>. Los demás atributos llegan al <code>&lt;header&gt;</code>: <code>data-theme=\"dark\"</code> hace de la barra y de su menú una isla del tema oscuro, por ejemplo sobre una portada oscura."

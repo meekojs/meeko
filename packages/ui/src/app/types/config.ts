@@ -640,10 +640,29 @@ export interface UITokens {
 	readonly accentText?: string
 }
 
+/**
+ * Lo que `ui.merge` enseña a Tailwind Merge, la fusión de `class` y `ui` con las clases de la receta.
+ *
+ * @since 1.18.0
+ */
+export interface UIMergeOptions {
+	/**
+	 * Los tamaños de texto propios del proyecto, por el nombre de su token sin `--text-`: `['body', 'lead']` para
+	 * `--text-body` y `--text-lead` de su `@theme`. Tailwind Merge no ve el CSS y toma cualquier `text-<nombre>`
+	 * desconocido por un color, así que `text-body` borraba el `text-ui-muted` de la receta en silencio.
+	 * Registrados, `text-body` conflicta con los demás tamaños (`text-sm`, `text-lead`) y no con los colores.
+	 *
+	 * @example `merge: { textSizes: ['body', 'lead'] }`
+	 */
+	readonly textSizes?: readonly string[]
+}
+
 /** Configuración del módulo UI en `meeko.config.ts`. */
 export interface UIOptions {
 	readonly tokens?: UITokens
 	readonly defaults?: UIDefaults
+	/** Tamaños de texto del proyecto que Tailwind Merge debe tratar como tamaño y no como color. */
+	readonly merge?: UIMergeOptions
 	/**
 	 * Carga la base global de UI: reset, `body`, selección y foco, en la capa `ui-base`, que cualquier
 	 * regla sin capa de la aplicación sobrescribe. `true` por defecto; `false` la omite y la aplicación

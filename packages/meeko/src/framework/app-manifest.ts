@@ -1,6 +1,5 @@
 import { existsSync } from 'node:fs'
 import { readdir, readFile } from 'node:fs/promises'
-import { createRequire } from 'node:module'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 
 import type { ErrorPageRecord, NamedLayoutRecord, RouteRecord } from '../app/runtime/router'
@@ -225,17 +224,15 @@ async function packageName(root: string): Promise<string | undefined> {
 	}
 }
 
-/** Whether the project can import the `redis` package, so the server bundle may load it. */
+/**
+ * Whether the project can import the `redis` package, so the server bundle may load it. It only
+ * looks in the `node_modules` of `root` and its ancestors: `require.resolve` would also consult
+ * `NODE_PATH`, which the pnpm shim of a linked `meeko` points at the framework checkout.
+ */
 export function projectHasRedis(root: string): boolean {
-	try {
-		createRequire(join(root, 'package.json')).resolve('redis')
-		return true
-	} catch {
-		// A package without a require entry still installs its package.json.
-		for (let directory = resolve(root); ; directory = dirname(directory)) {
-			if (existsSync(join(directory, 'node_modules', 'redis', 'package.json'))) return true
-			if (dirname(directory) === directory) return false
-		}
+	for (let directory = resolve(root); ; directory = dirname(directory)) {
+		if (existsSync(join(directory, 'node_modules', 'redis', 'package.json'))) return true
+		if (dirname(directory) === directory) return false
 	}
 }
 

@@ -141,12 +141,21 @@ describe('a run of the documentation agent', { skip: skipWithoutDatabase }, () =
 		assert.equal(await lastCompletedFacts(database.db), null)
 	})
 
-	test('the input tokens of the run, cache included, are a limit like the others', async () => {
-		// Each turn reads 100 + 50 + 5 tokens: the second one reaches 300.
+	test('the input of the run without cache is a limit like the others', async () => {
+		// Each turn weighs 100 + 5 * 1.25 + 50 * 0.1 = 111.25 tokens equivalent: the second one reaches 200.
 		const client = scriptedClient([call('list_documents', {})])
-		const result = await run({ client, gate: fakeGate(), maxInputTokens: 300 })
+		const result = await run({ client, gate: fakeGate(), maxInputTokens: 200 })
 		assert.deepEqual([result.stoppedBy, client.requests.length], ['input', 3])
 		assert.equal(await lastCompletedFacts(database.db), null)
+	})
+
+	test('a run that mostly reads the cache goes on past the size of its input and ends at another limit', async () => {
+		// Each turn reads 10 000 tokens from the cache, 1 000 equivalent: three turns read 30 000, over the
+		// limit of 5 000 by size, and weigh 3 000.
+		const heavy = call('list_documents', {})
+		const client = scriptedClient([{ ...heavy, usage: { ...heavy.usage, inputTokens: 0, cacheWriteTokens: 0, cacheReadTokens: 10_000 } }])
+		const result = await run({ client, gate: fakeGate(), maxInputTokens: 5000, maxTurns: 3 })
+		assert.deepEqual([result.stoppedBy, client.requests.length], ['turns', 3])
 	})
 
 	test(`at most ${maxToolCallsPerTurn} tool calls of a turn run, and every other one is answered with an error`, async () => {
