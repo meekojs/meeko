@@ -120,7 +120,7 @@ test('the keyboard writes the segments, and the value once the date is complete'
 	key('year', 'Delete')
 	assert.equal(text(), '02/12/aaaa', 'Delete empties the segment')
 	assert.equal(model.value, '', 'and the value is gone with the date')
-	assert.deepEqual(changes, ['2026-11-22', '2026-12-22', '2026-12-02', ''])
+	assert.deepEqual(changes, ['2026-11-22', '2026-12-22', ''], 'change waits for the segment being typed: the day left half typed is not announced')
 })
 
 test('a value written from outside replaces the segments; a read-only field does not change with the keys', () => {

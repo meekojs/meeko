@@ -260,14 +260,19 @@ export function createDateField(settings: () => DateFieldSettings, value: Readon
 	const failed = signal(false)
 	/** The focus left the field with something written: a half date or one out of its limits shows why. */
 	const touched = signal(false)
+	/** The focus is in a segment: a half date is not wrong while it is being written. */
+	const focused = signal(false)
 
-	// The value the field wrote last, or found: a change of the value from outside replaces the segments.
+	// The value the field wrote last, or found: a change of the value from outside replaces the segments. `announced`
+	// is the last value `change` carried, or one from outside, which is not announced.
 	let written = untrack(() => value.value.value)
+	let announced = written
 	effect(() => {
 		const current = value.value.value
 		untrack(() => {
 			if (current === written) return
 			written = current
+			announced = current
 			segments.value = segmentsOf(current)
 			typing.value = undefined
 		})
@@ -278,7 +283,7 @@ export function createDateField(settings: () => DateFieldSettings, value: Readon
 	const message = computed(() => (issue.value ? dateFieldMessage(issue.value, text, messages.locale, settings()) : ''))
 	/** Whether the application already shows an error for this field: the field of useForm carries its message. */
 	const ownError = computed(() => Boolean(settings().field?.error?.value))
-	const showError = computed(() => issue.value !== undefined && !ownError.value && (failed.value || (touched.value && issue.value !== 'required')))
+	const showError = computed(() => issue.value !== undefined && !ownError.value && (failed.value || (touched.value && !focused.value && issue.value !== 'required')))
 
 	const parts = computed<readonly DateFieldView[]>(() => {
 		const current = segments.value
@@ -312,10 +317,20 @@ export function createDateField(settings: () => DateFieldSettings, value: Readon
 		const active = untrack(() => typing.value)
 		const result = active?.kind === 'year' && active.typed !== '' ? '' : (date ?? '')
 		const target = value.value
-		if (untrack(() => target.value) === result) return
-		written = result
-		target.value = result
-		emit(result)
+		if (untrack(() => target.value) !== result) {
+			written = result
+			target.value = result
+		}
+		// As the `change` of a native field: the value follows every key, the event waits for the segment being typed to
+		// end (full, or left), so «12» in a day announces 12 and not 1 first.
+		if (active === undefined || active.typed === '') announce()
+	}
+
+	function announce(): void {
+		const current = untrack(() => value.value.value)
+		if (current === announced) return
+		announced = current
+		emit(current)
 	}
 
 	function setSegment(kind: DateSegmentKind, number: number | undefined): void {
@@ -461,12 +476,14 @@ export function createDateField(settings: () => DateFieldSettings, value: Readon
 
 	const focusin = (event: FocusEvent): void => {
 		const kind = segmentOf(event.target)?.dataset.segment
+		if (kind !== undefined) focused.value = true
 		if (untrack(() => typing.value)?.kind !== kind) commit()
 	}
 
 	const focusout = (event: FocusEvent): void => {
 		const next = event.relatedTarget as Node | null
-		if (next && root?.contains(next)) return
+		if (next && root?.contains(next) && segmentOf(next)) return
+		focused.value = false
 		commit()
 		if (filledSegments(untrack(() => segments.value)) > 0) touched.value = true
 	}
