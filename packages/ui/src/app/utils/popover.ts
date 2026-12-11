@@ -134,6 +134,23 @@ export function popoverOpen(element: Element): boolean {
 	}
 }
 
+/**
+ * Closes the popover of a component after a choice made inside it (a date of <UIDatePicker>, a range of <UIDateRange>)
+ * and gives the focus back to its trigger. The content closes itself, not through the model: the model follows the
+ * `toggle` event of the browser, which arrives after the opening, so a choice made right away would find the model
+ * still closed and leave it open.
+ */
+export function closePopoverIn(root: Element | null | undefined, open: Signal<boolean>, trigger: string): void {
+	const content = root?.querySelector<HTMLElement>('[data-meeko-popover]')
+	try {
+		if (content && popoverOpen(content)) content.hidePopover()
+	} catch {
+		// Already closed, or a browser without the popover API.
+	}
+	open.value = false
+	root?.querySelector<HTMLElement>(trigger)?.focus()
+}
+
 /** Whether an element could take the focus. */
 function focusable(element: Element): element is HTMLElement {
 	const node = element as HTMLElement

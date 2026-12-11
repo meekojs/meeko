@@ -133,7 +133,7 @@
 	},
 	"UIDateRange": {
 		"group": "forms",
-		"summary": "From/to dates with presets"
+		"summary": "Two `UIDateField` dates plus a range calendar and presets in a popover"
 	},
 	"UIDescriptionList": {
 		"group": "data",

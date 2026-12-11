@@ -6,6 +6,7 @@
 import type { ThemeVariants } from '../../utils/theme'
 
 import { defineTheme } from '../../utils/theme'
+import { calendarPopoverHeight } from '../Calendar/theme'
 
 /**
  * Receta de `UIDatePicker`, con los slots `base` (la caja que contiene el campo y su mensaje), `input` (el campo de
@@ -25,7 +26,7 @@ export const datePickerTheme = defineTheme({
 		base: 'relative block w-full',
 		input: '',
 		trigger: '',
-		popover: 'w-auto',
+		popover: ['w-auto', calendarPopoverHeight],
 	},
 	variants: {
 		size: {

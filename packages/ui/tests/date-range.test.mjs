@@ -29,7 +29,17 @@ async function render(context, template, { defaults, script = '' } = {}) {
 			.replace(/from ["'](\.[^"']*)["']/g, (_, specifier) => relink(specifier, file))
 		await writeFile(`${directory}/${file}.ts`, code)
 	}
-	for (const name of components) await write(name, await readComponent(name))
+	// The components, the internal ones they render and the siblings they import, each once.
+	const copies = new Set()
+	const addCopy = async (name) => {
+		if (copies.has(name)) return
+		copies.add(name)
+		const source = await readComponent(name)
+		await write(name, source)
+		for (const [, internal] of source.matchAll(/from ["']\.\.\/internal\/(\w+)\.meeko["']/g)) await addCopy(internal)
+		for (const [, sibling] of source.matchAll(/from ["']\.\.\/(\w+)\/Index\.meeko["']/g)) await addCopy(sibling)
+	}
+	for (const name of components) await addCopy(name)
 	await write('Page', `<script lang="ts">import { signal } from "@meekojs/meeko"; import * as UIDateRange from "./DateRange.meeko"; import * as UIField from "./Field.meeko"; ${script}</script><template>${template}</template>`)
 	const page = await import(pathToFileURL(`${directory}/Page.ts`).href)
 	return createRoot(() => {
@@ -63,7 +73,14 @@ async function renderWithoutClock(context, template, options) {
 const tags = (html, pattern) => [...html.matchAll(/<[a-z][^>]*>/g)].map(([value]) => value).filter((value) => pattern.test(value))
 const attribute = (markup, name) => new RegExp(`\\s${name}="([^"]*)"`).exec(markup)?.[1]
 const classes = (markup) => (attribute(markup, 'class') ?? '').split(' ')
-const presetsOf = (html) => [...html.matchAll(/<button([^>]*)>([^<]*)<\/button>/g)].map(([, attributes, label]) => ({ label: label.trim(), pressed: attribute(attributes, 'aria-pressed'), disabled: /\sdisabled(?=[\s=]|$)/.test(attributes) }))
+/** The shortcuts: the buttons of the group «Atajos» in the popover. */
+const presetsOf = (html) => {
+	const group = /<div role="group" aria-label="Atajos"[^>]*>([\s\S]*?)<\/div>/.exec(html)?.[1] ?? ''
+	return [...group.matchAll(/<button([^>]*)>([^<]*)<\/button>/g)].map(([, attributes, label]) => ({ label: label.trim(), pressed: attribute(attributes, 'aria-pressed'), disabled: /\sdisabled(?=[\s=]|$)/.test(attributes) }))
+}
+/** The two date fields: their groups, their hidden values and their segments. */
+const fieldsOf = (html) => tags(html, /<div[^>]*role="group"[^>]*aria-labelledby=/)
+const valuesOf = (html) => tags(html, /data-meeko-date-field-value/)
 
 const text = builtinMessages.es.dateRange
 const apply = (today) => defaultDateRangePresets(text).map((preset) => [preset.label, preset.range(today)])
@@ -189,26 +206,36 @@ test('without today the shortcuts wait for the mount, which reads the local date
 	})
 })
 
-test('UIDateRange renders on the server without reading the clock: a named group, two labelled native dates and disabled shortcuts', { timeout: 60_000 }, async (context) => {
+test('UIDateRange renders on the server without reading the clock: a named group, two labelled date fields and a popover with disabled shortcuts', { timeout: 60_000 }, async (context) => {
 	const html = await renderWithoutClock(context, `<UIDateRange fromName="desde" toName="hasta" min="2025-01-01" max="2026-12-31" bind:required="true" model:from="signal('2026-11-01')" model:to="signal('2026-11-24')" />`)
 	const fieldset = tags(html, /<fieldset/)[0]
 	assert.equal(attribute(fieldset, 'aria-label'), 'Periodo', 'the default name of the group')
 	assert.equal(attribute(fieldset, 'aria-labelledby'), undefined)
-	assert.match(html, /<div role="group" aria-label="Atajos"/)
-	const dates = tags(html, /type="date"/)
-	assert.equal(dates.length, 2)
+	assert.equal(tags(html, /type="date"/).length, 0, 'no native date fields')
+	const fields = fieldsOf(html)
+	assert.equal(fields.length, 2)
+	for (const [field, label] of [
+		[fields[0], 'Desde'],
+		[fields[1], 'Hasta'],
+	])
+		assert.match(html, new RegExp(`<span id="${attribute(field, 'aria-labelledby')}"[^>]*>${label}</span>`), `each field named by its label: ${label}`)
 	assert.deepEqual(
-		dates.map((date) => [attribute(date, 'name'), attribute(date, 'value'), attribute(date, 'min'), attribute(date, 'max'), /\srequired/.test(date)]),
+		valuesOf(html).map((value) => [attribute(value, 'name'), attribute(value, 'value'), /\srequired/.test(value)]),
 		[
-			['desde', '2026-11-01', '2025-01-01', '2026-12-31', true],
-			['hasta', '2026-11-24', '2025-01-01', '2026-12-31', true],
+			['desde', '2026-11-01', true],
+			['hasta', '2026-11-24', true],
 		],
 	)
-	for (const name of ['[font-variant-numeric:tabular-nums]', 'bg-ui-control', 'border-ui-border-strong']) assert.ok(classes(dates[0]).includes(name), `the look of <UIInput type="date">: ${name}`)
-	// The shortcuts are outline buttons of size `sm`, pressed with the soft accent of the context (primary on the page) read from aria-pressed.
-	for (const name of ['border-ui-border-strong', 'min-h-(--ui-control-height-sm)', 'aria-pressed:bg-ui-accent-soft', 'aria-pressed:border-ui-accent-border']) assert.ok(classes(tags(html, /<button/)[0]).includes(name), `the look of a shortcut: ${name}`)
-	assert.match(html, /<label[^>]*>\s*<span[^>]*>Desde<\/span>\s*<input/, 'each date inside its own label')
-	assert.match(html, /<span[^>]*>Hasta<\/span>/)
+	for (const name of ['bg-ui-control', 'border-ui-border-strong']) assert.ok(classes(fields[0]).includes(name), `the look of <UIInput>: ${name}`)
+	assert.ok(classes(fields[1]).includes('pe-(--ui-control-height-md)'), 'the last field leaves room for the button')
+	// The button opens a popover with the shortcuts and a calendar of two months in range mode.
+	const trigger = tags(html, /data-date-range-trigger/)[0]
+	assert.equal(attribute(trigger, 'aria-label'), 'Elegir periodo')
+	assert.equal(attribute(trigger, 'aria-haspopup'), 'dialog')
+	assert.match(attribute(trigger, 'class'), /\binvisible\b/, 'it waits for the script')
+	assert.equal(attribute(tags(html, /role="dialog"/)[0], 'aria-label'), 'Calendario del periodo')
+	assert.equal(tags(html, /role="grid"/).length, 2)
+	assert.equal(attribute(tags(html, /role="grid"/)[0], 'aria-multiselectable'), 'true')
 	// Without `today` the shortcuts cannot know their ranges: they wait disabled and unpressed.
 	assert.deepEqual(presetsOf(html), [
 		{ label: 'Hoy', pressed: 'false', disabled: true },
@@ -218,7 +245,7 @@ test('UIDateRange renders on the server without reading the clock: a named group
 	])
 	assert.ok(
 		tags(html, /<button/).every((button) => attribute(button, 'type') === 'button'),
-		'a shortcut never submits the form',
+		'no button submits the form',
 	)
 	assert.doesNotMatch(html, /aria-invalid|role="alert"|undefined/)
 })
@@ -237,29 +264,27 @@ test('with today the shortcuts render enabled and the one of the range pressed, 
 	const own = await render(context, `<UIDateRange today="2026-11-24" bind:presets="[{ label: 'Ayer', range: () => ({ from: '2026-11-23', to: '2026-11-23' }) }]" model:from="signal('2026-11-23')" model:to="signal('2026-11-23')" />`)
 	assert.deepEqual(presetsOf(own), [{ label: 'Ayer', pressed: 'true', disabled: false }])
 	const none = await render(context, `<UIDateRange today="2026-11-24" bind:presets="[]" />`)
-	assert.equal(tags(none, /<button|role="group"/).length, 0)
+	assert.doesNotMatch(none, /aria-label="Atajos"/)
 })
 
-test('an invalid range marks its dates and describes them with a message', { timeout: 60_000 }, async (context) => {
+test('an invalid range marks its dates and describes them with a message; a date out of min and max is said by its field', { timeout: 60_000 }, async (context) => {
 	const order = await render(context, `<UIDateRange describedBy="help" model:from="signal('2026-11-24')" model:to="signal('2026-11-01')" />`)
 	const error = tags(order, /role="alert"/)[0]
 	const id = attribute(error, 'id')
 	assert.ok(id)
 	assert.match(order, /role="alert"[^>]*>\s*La fecha «Desde» no puede ser posterior a la fecha «Hasta»\.\s*<\/p>/)
-	for (const date of tags(order, /type="date"/)) {
-		assert.equal(attribute(date, 'aria-invalid'), 'true')
-		assert.equal(attribute(date, 'aria-describedby'), `help ${id}`)
-	}
-	assert.ok(classes(tags(order, /type="date"/)[0]).includes('aria-[invalid=true]:border-ui-invalid'), 'the look of an invalid field')
+	for (const field of fieldsOf(order)) assert.equal(attribute(field, 'aria-invalid'), 'true')
+	assert.ok(tags(order, /role="spinbutton"/).every((segment) => attribute(segment, 'aria-describedby') === `help ${id}`))
+	assert.ok(classes(fieldsOf(order)[0]).includes('aria-[invalid=true]:border-ui-invalid'), 'the look of an invalid field')
 	const long = await render(context, `<UIDateRange bind:maxDays="366" model:from="signal('2024-01-01')" model:to="signal('2025-01-01')" />`)
 	assert.match(long, /El rango no puede tener más de 366 días\./)
 	const below = await render(context, `<UIDateRange min="2026-01-01" model:from="signal('2025-12-31')" />`)
-	assert.match(below, /Elige fechas a partir del 1 de enero de 2026\./)
-	const [from, to] = tags(below, /type="date"/)
+	assert.doesNotMatch(below, /role="alert"/, 'the field says it once the focus leaves it')
+	const [from, to] = fieldsOf(below)
 	assert.equal(attribute(from, 'aria-invalid'), 'true')
 	assert.equal(attribute(to, 'aria-invalid'), undefined, 'only the date out of bounds')
 	const forced = await render(context, `<UIDateRange bind:invalid="true" />`)
-	assert.equal(tags(forced, /aria-invalid="true"/).length, 2, 'invalid marks both dates without a message of its own')
+	assert.equal(fieldsOf(forced).filter((field) => attribute(field, 'aria-invalid') === 'true').length, 2, 'invalid marks both dates without a message of its own')
 	assert.doesNotMatch(forced, /role="alert"/)
 })
 
@@ -270,7 +295,7 @@ test('inside UIField the group is named by the label of the field and its dates 
 	assert.equal(attribute(fieldset, 'id'), 'period')
 	assert.equal(attribute(fieldset, 'aria-labelledby'), 'period-label')
 	assert.equal(attribute(fieldset, 'aria-label'), 'Periodo', 'the fallback name when that label does not exist')
-	assert.ok(tags(html, /type="date"/).every((date) => attribute(date, 'aria-describedby') === 'period-hint'))
+	assert.ok(tags(html, /role="spinbutton"/).every((segment) => attribute(segment, 'aria-describedby') === 'period-hint'))
 	// A visible legend or ariaLabel name the group instead.
 	const legend = await render(context, `<UIDateRange id="sales" label="Ventas" fromLabel="Inicio" toLabel="Fin" />`)
 	assert.match(legend, /<legend[^>]*>Ventas<\/legend>/)
@@ -281,18 +306,20 @@ test('inside UIField the group is named by the label of the field and its dates 
 	const named = await render(context, `<UIDateRange ariaLabel="Fechas del informe" bind:disabled="true" form="filters" />`)
 	assert.equal(attribute(tags(named, /<fieldset/)[0], 'aria-label'), 'Fechas del informe')
 	assert.match(tags(named, /<fieldset/)[0], /\sdisabled(?=[\s=>])/, 'a disabled fieldset disables its dates and its shortcuts')
-	assert.ok(tags(named, /type="date"/).every((date) => attribute(date, 'form') === 'filters'))
+	assert.ok(valuesOf(named).every((value) => attribute(value, 'form') === 'filters'))
+	assert.ok(fieldsOf(named).every((field) => /\sdata-disabled/.test(field)))
 })
 
 test('UIDateRange takes class, ui and ui.defaults.dateRange, and its texts have Spanish and English', { timeout: 60_000 }, async (context) => {
-	const html = await render(context, `<UIDateRange class="mine" bind:ui="{ preset: 'my-preset', input: 'my-input' }" />`, { defaults: { dateRange: { class: 'app-range', ui: { fields: 'app-fields' } } } })
+	const html = await render(context, `<UIDateRange class="mine" bind:ui="{ preset: 'my-preset', input: 'my-input', trigger: 'my-trigger' }" />`, { defaults: { dateRange: { class: 'app-range', ui: { fields: 'app-fields' } } } })
 	const base = classes(tags(html, /<fieldset/)[0])
 	assert.ok(base.indexOf('app-range') >= 0 && base.indexOf('app-range') < base.indexOf('mine'))
-	assert.ok(classes(tags(html, /<button/)[0]).includes('my-preset'))
-	assert.ok(classes(tags(html, /type="date"/)[0]).includes('my-input'))
+	assert.ok(/my-preset/.test(/<div role="group" aria-label="Atajos"[\s\S]*?<\/div>/.exec(html)[0]))
+	assert.ok(fieldsOf(html).every((field) => classes(field).includes('my-input')))
+	assert.ok(classes(tags(html, /data-date-range-trigger/)[0]).includes('my-trigger'))
 	assert.ok(tags(html, /<div/).some((div) => classes(div).includes('app-fields')))
-	validateDefaults({ dateRange: { class: 'a', ui: { base: 'b', preset: 'c', error: 'd' } } })
-	assert.throws(() => validateDefaults({ dateRange: { ui: { button: 'x' } } }), /its slots are base, legend, presets, preset, fields, field, fieldLabel, input, error/)
+	validateDefaults({ dateRange: { class: 'a', ui: { base: 'b', preset: 'c', error: 'd', popover: 'e' } } })
+	assert.throws(() => validateDefaults({ dateRange: { ui: { button: 'x' } } }), /its slots are base, legend, fields, field, fieldLabel, input, trigger, popover, panel, presets, preset, error/)
 	for (const locale of ['es', 'en']) for (const [key, value] of Object.entries(builtinMessages[locale].dateRange)) assert.ok(value, `${locale}.dateRange.${key}`)
 	assert.deepEqual(Object.keys(builtinMessages.en.dateRange), Object.keys(builtinMessages.es.dateRange))
 })

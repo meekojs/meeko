@@ -452,6 +452,18 @@ export interface UIMessages {
 		readonly to: string
 		/** `aria-label` del grupo de atajos. */
 		readonly presets: string
+		/**
+		 * Nombre del botón que abre el calendario del rango.
+		 *
+		 * @since 1.16.0
+		 */
+		readonly open: string
+		/**
+		 * `aria-label` del popover con los atajos y el calendario.
+		 *
+		 * @since 1.16.0
+		 */
+		readonly calendar: string
 		/** Atajo por defecto: hoy. */
 		readonly today: string
 		/** Atajo por defecto: los últimos 7 días, hoy incluido. */

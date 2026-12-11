@@ -13,6 +13,7 @@
 	import { useFormControl } from '../../utils/form-control'
 	import { icons } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
+	import { closePopoverIn } from '../../utils/popover'
 	import * as Calendar from '../Calendar/Index.meeko'
 	import * as DateField from '../DateField/Index.meeko'
 	import { inputRevealTheme } from '../Input/theme'
@@ -66,16 +67,7 @@
 	/** A date chosen in the calendar: it is the field's value now; the popover closes and the button gets the focus back. */
 	function picked(date: string): void {
 		emit('change', date)
-		// The content closes itself, not through the model: the model follows the `toggle` event of the browser, which
-		// arrives after the opening, so a date chosen right away would find the model still closed and leave it open.
-		const content = box.value?.querySelector<HTMLElement>('[data-meeko-popover]')
-		try {
-			if (content?.matches(':popover-open')) content.hidePopover()
-		} catch {
-			// Already closed, or a browser without the popover API.
-		}
-		open.value = false
-		box.value?.querySelector<HTMLElement>('button[data-date-picker-trigger]')?.focus()
+		closePopoverIn(box.value, open, 'button[data-date-picker-trigger]')
 	}
 </script>
 
