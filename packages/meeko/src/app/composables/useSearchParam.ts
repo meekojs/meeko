@@ -2,7 +2,7 @@ import type { ReadonlySignal, Signal } from '../../core/reactivity'
 import type { PageSchema } from '../definitions/define-page'
 import type { AppNavigation } from '../runtime/navigate'
 
-import { computed, signal, untrack } from '../../core/reactivity'
+import { computed, lensSignal, markExternalSignal, signal, untrack } from '../../core/reactivity'
 import { appNavigationAvailable, currentAppNavigation, navigateApp } from '../runtime/navigate'
 import { useRoute } from './useRoute'
 
@@ -159,14 +159,12 @@ export function useSearchParam<T>(name: string, initial: T, options: SearchParam
 				if (untrack(() => written.value) === pending) written.value = undefined
 			})
 	}
-	const result: Signal<T> = {
-		get value() {
-			const local = written.value
-			return local ? local.value : fromUrl.value
-		},
-		set value(next: T) {
-			write(next)
-		},
-	}
+	// A signal of Meeko, not a plain object with `value`: `model` and the data composables take only
+	// those. Its value lives in the URL, so the SSR state and HMR leave it out.
+	const result = lensSignal(() => {
+		const local = written.value
+		return local ? local.value : fromUrl.value
+	}, write)
+	markExternalSignal(result as Signal<unknown>)
 	return result
 }

@@ -21,7 +21,6 @@ catalog:
   '@codemirror/lang-json': ^6.0.2
   '@codemirror/language': ^6.13.1
   '@codemirror/view': ^6.43.15
-  '@eslint/js': 10.0.1
   '@iconify-json/lucide': 1.2.155
   '@iconify-json/mdi': ^1.2.3
   '@iconify-json/tabler': 1.2.46
@@ -29,6 +28,9 @@ catalog:
   '@iconify/utils': ^3.1.7
   '@lezer/highlight': ^1.2.5
   '@mdn/browser-compat-data': 8.1.9
+  # The ESLint and Prettier plugins live in their own repositories; this monorepo lints and formats with the published ones.
+  '@meekojs/eslint-plugin': ^1.16.0
+  '@meekojs/prettier-plugin': ^1.16.0
   # The MCP server of the dashboard (apps/dashboard/server/api/mcp.post.ts).
   '@modelcontextprotocol/sdk': 1.32.2
   '@milkdown/crepe': 7.23.0
@@ -40,19 +42,11 @@ catalog:
   # Node 24 is the minimum runtime (engines), so its types stay on 24.
   '@types/node': ^24.19.2
   '@types/pg': 8.23.1
-  # Matches engines.vscode of packages/vscode; newer types would allow APIs it lacks.
-  '@types/vscode': 1.144.0
   '@types/ws': 8.18.2
-  '@typescript-eslint/eslint-plugin': 8.72.2
-  '@typescript-eslint/parser': 8.72.2
-  '@typescript-eslint/utils': 8.72.2
   '@typescript/typescript6': 6.0.2
-  '@vscode/test-electron': 3.1.0
   esbuild: 0.28.2
   eslint: 10.15.0
   eslint-config-turbo: ^2.11.11
-  eslint-plugin-perfectionist: 5.13.0
-  eslint-plugin-unused-imports: 4.4.1
   github-slugger: 2.0.0
   globals: 17.14.0
   happy-dom: ^21.0.4
@@ -85,11 +79,8 @@ catalog:
   vite: 8.3.8
   vscode-css-languageservice: 6.3.10
   vscode-html-languageservice: 5.6.2
-  vscode-languageclient: 11.0.0
   vscode-languageserver: 11.0.0
   vscode-languageserver-textdocument: 1.0.16
-  vscode-oniguruma: 2.0.1
-  vscode-textmate: 9.3.2
   vue: 3.5.45
   wrangler: 4.162.0
   ws: 8.23.0
@@ -103,3 +94,7 @@ catalogs:
 permissions:
   tsdown:
     skills: true
+minimumReleaseAgeExclude:
+  - '@meekojs/eslint-plugin@1.16.0'
+  - '@meekojs/meeko@1.16.0'
+  - '@meekojs/prettier-plugin@1.16.0'

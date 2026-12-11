@@ -1,5 +1,13 @@
 # Cambios de Meeko i18n
 
+## 1.17.0 — 2026-12-10
+
+- Publicación coordinada con `@meekojs/meeko` 1.17.0, sin cambios funcionales en este paquete.
+
+## 1.16.0 — 2026-12-10
+
+- Publicación coordinada con `@meekojs/meeko` 1.16.0, sin cambios funcionales en este paquete.
+
 ## 1.15.0 — 2026-12-04
 
 - **Los tipos de los mensajes siguen a los catálogos con `meeko dev` en marcha.** El módulo declara sus catálogos con `meeko.addWatchFile` (Meeko 1.15): al añadir, quitar o cambiar una clave, dev vuelve a generar `.meeko/types/modules/%40meekojs%2Fi18n/messages.d.ts` sin reiniciar, y la página se recarga una vez, con la aplicación del servidor reconstruida. Con un Meeko anterior el módulo funciona igual, sin esa vigilancia.

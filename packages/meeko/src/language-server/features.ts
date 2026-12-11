@@ -1,4 +1,4 @@
-import type { CodeAction, CompletionItem, CompletionList, Diagnostic, DocumentSymbol, FoldingRange, FormattingOptions, Hover, Location, ParameterInformation, Position, Range, SemanticTokens, SemanticTokensEdit, SemanticTokensLegend, SignatureHelp, SignatureInformation, TextEdit, WorkspaceEdit } from 'vscode-languageserver/node'
+import type { CodeAction, CompletionItem, CompletionList, Diagnostic, DocumentSymbol, FoldingRange, FormattingOptions, Hover, Location, ParameterInformation, Position, Range, SemanticTokens, SemanticTokensEdit, SignatureHelp, SignatureInformation, TextEdit, WorkspaceEdit } from 'vscode-languageserver/node'
 
 import ts from '@typescript/typescript6'
 import { isBuiltin } from 'node:module'
@@ -38,6 +38,7 @@ import { componentFiles, htmlDirectiveDocs } from './model'
 import { meekoAutoImport, packageCompletion, pathKey } from './project'
 import { analyzeReactivity } from './reactivity'
 import { templateExpressionRanges } from './regions'
+import { semanticModifiers, semanticTypes } from './semantic-legend'
 import { refNameCompletion, typedValueCompletion, valueSiteAt } from './template-values'
 
 export { documentationMarkdown } from './components'
@@ -59,17 +60,9 @@ export interface FeatureContext {
 	readonly app?: AppIndex | undefined
 }
 
-const semanticTypes = ['class', 'enum', 'interface', 'namespace', 'typeParameter', 'type', 'parameter', 'variable', 'enumMember', 'property', 'function', 'method']
-/**
- * The first five modifiers are TypeScript's, in its bit order. `modification` (LSP) marks a write of
- * `.value` or a call that reloads a resource; `signal`, `computed` and `resource` mark a reactive
- * declaration and its uses; `reactive` marks the tokens of a template expression that reads one.
- */
-const semanticModifiers = ['declaration', 'static', 'async', 'readonly', 'defaultLibrary', 'modification', 'signal', 'computed', 'resource', 'reactive']
-const modifierBit = (name: string): number => 1 << semanticModifiers.indexOf(name)
+export { semanticTokensLegend } from './semantic-legend'
 
-/** Leyenda de tokens semánticos que anuncia el servidor. */
-export const semanticTokensLegend: SemanticTokensLegend = { tokenTypes: semanticTypes, tokenModifiers: semanticModifiers }
+const modifierBit = (name: string): number => 1 << semanticModifiers.indexOf(name)
 
 const htmlLanguageService = getHtmlLanguageService()
 const cssLanguageService = getCSSLanguageService()

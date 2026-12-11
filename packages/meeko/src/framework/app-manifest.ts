@@ -1,6 +1,5 @@
 import { existsSync } from 'node:fs'
 import { readdir, readFile } from 'node:fs/promises'
-import { createRequire } from 'node:module'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 
 import type { ErrorPageRecord, NamedLayoutRecord, RouteRecord } from '../app/runtime/router'
@@ -225,25 +224,57 @@ async function packageName(root: string): Promise<string | undefined> {
 	}
 }
 
-/** Whether the project can import the `redis` package, so the server bundle may load it. */
+/**
+ * Whether the project can import the `redis` package, so the server bundle may load it. It only
+ * looks in the `node_modules` of `root` and its ancestors: `require.resolve` would also consult
+ * `NODE_PATH`, which the pnpm shim of a linked `meeko` points at the framework checkout.
+ */
 export function projectHasRedis(root: string): boolean {
-	try {
-		createRequire(join(root, 'package.json')).resolve('redis')
-		return true
-	} catch {
-		// A package without a require entry still installs its package.json.
-		for (let directory = resolve(root); ; directory = dirname(directory)) {
-			if (existsSync(join(directory, 'node_modules', 'redis', 'package.json'))) return true
-			if (dirname(directory) === directory) return false
-		}
+	for (let directory = resolve(root); ; directory = dirname(directory)) {
+		if (existsSync(join(directory, 'node_modules', 'redis', 'package.json'))) return true
+		if (dirname(directory) === directory) return false
 	}
+}
+
+const missingModule = '"Meeko module missing from the build: " + key'
+
+/**
+ * Source of the module map and its `load(key)`. `entries` are the `key: () => import(key)` pairs.
+ * Either way a module is imported on its first `load`, never before. With `cache`, `load` keeps the
+ * promise of each key: Node has the module cached, but every `import()` still goes through its ESM
+ * loader, which was a tenth of the time of a request. Concurrent calls share the import in flight,
+ * and one that fails is forgotten so that the next call imports again. Without `cache` every call
+ * imports, which is how the development server sees a module that hot replacement has just changed.
+ */
+export function moduleLoaderSource(entries: string, cache: boolean): string {
+	const lines = [`const modules = {\n${entries}\n};`]
+	if (cache) {
+		lines.push(
+			'const loaded = new Map();',
+			// Not async: every caller gets the cached promise itself, without a wrapper per call.
+			'export function load(key) {',
+			'  let module = loaded.get(key);',
+			'  if (module !== undefined) return module;',
+			`  if (!Object.hasOwn(modules, key)) return Promise.reject(new Error(${missingModule}));`,
+			'  module = modules[key]();',
+			'  loaded.set(key, module);',
+			'  module.catch(() => { if (loaded.get(key) === module) loaded.delete(key); });',
+			'  return module;',
+			'}',
+		)
+	} else {
+		lines.push('export async function load(key) {', `  if (!Object.hasOwn(modules, key)) throw new Error(${missingModule});`, '  return modules[key]();', '}')
+	}
+	return lines.join('\n')
 }
 
 /**
  * Source of `virtual:meeko-server-app`: the baked manifest and a static module map. `redis: false`
- * leaves the `redis` package out, as in Workers, which cannot open TCP connections.
+ * leaves the `redis` package out, as in Workers, which cannot open TCP connections. `cacheModules`
+ * makes `load` keep each module it imports (see {@link moduleLoaderSource}); only the Node build
+ * asks for it, the target where it was measured.
  */
-export async function serverAppSource(projectRoot: string, build: BuildAppData | undefined, options: { readonly redis?: boolean } = {}): Promise<string> {
+export async function serverAppSource(projectRoot: string, build: BuildAppData | undefined, options: { readonly redis?: boolean; readonly cacheModules?: boolean } = {}): Promise<string> {
 	const client: ClientAssets = build?.client ?? { entry: `/${frameworkClientEntry}`, css: [], preload: [] }
 	const discovered = await discoverAppManifest(projectRoot, client, build?.assets)
 	const { modules, runtime } = discovered
@@ -266,11 +297,7 @@ export async function serverAppSource(projectRoot: string, build: BuildAppData |
 		`export const appName = ${name === undefined ? 'undefined' : JSON.stringify(name)};`,
 		redis ? `export const loadRedis = () => import("redis");` : 'export const loadRedis = undefined;',
 		`export const nodeServer = ${JSON.stringify(build?.node ?? { host: '127.0.0.1', port: 4173 })};`,
-		`const modules = {\n${entries}\n};`,
-		'export async function load(key) {',
-		'  if (!Object.hasOwn(modules, key)) throw new Error("Meeko module missing from the build: " + key);',
-		'  return modules[key]();',
-		'}',
+		moduleLoaderSource(entries, options.cacheModules === true),
 		'',
 	].join('\n')
 }

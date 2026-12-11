@@ -21,4 +21,3 @@
 **/.env.*
 !**/.env.example
 apps/meeko/public/brand
-packages/vscode/*.vsix

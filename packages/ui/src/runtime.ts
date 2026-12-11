@@ -21,7 +21,7 @@ export type { UICodeBlockProps, UICodeBlockVerdict } from './app/components/Code
 export type { UIDiffLineKind, UIDiffProps } from './app/components/Diff/types'
 export type { UIDrawerClosedBy, UIDrawerProps, UIDrawerSide } from './app/components/Drawer/types'
 export type { UIFooterGroup, UIFooterItem, UIFooterProps } from './app/components/Footer/types'
-export type { UIHeaderItem, UIHeaderProps } from './app/components/Header/types'
+export type { UIHeaderItem, UIHeaderMenuMode, UIHeaderProps } from './app/components/Header/types'
 export type { UILayoutAuthAlign, UILayoutAuthAsideSide, UILayoutAuthLayout, UILayoutAuthProps, UILayoutAuthVariant } from './app/components/Layout/Auth/types'
 export type { UILayoutBlogAsideSide, UILayoutBlogHeadingSpan, UILayoutBlogProps, UILayoutBlogTag } from './app/components/Layout/Blog/types'
 export type { UILayoutChatProps } from './app/components/Layout/Chat/types'

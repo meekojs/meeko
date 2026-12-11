@@ -651,6 +651,32 @@ test('a required model without a parent signal fails at runtime', async () => {
 	}
 })
 
+const lookalikeParent = (template: string): string => `<script lang="ts">
+import type { Signal } from "@meekojs/meeko";
+import * as Child from "./Child.meeko";
+let stored = "a";
+const lookalike: Signal<string> = { get value() { return stored; }, set value(next) { stored = next; } };
+</script>
+<template>${template}</template>`
+
+for (const [where, template, run] of [
+	['a component model in SSR', '<Child model="lookalike" />', (component: RuntimeModule) => component.renderToString({})],
+	['a native model when it hydrates', '<input model="lookalike" />', (component: RuntimeModule, root: Element) => component.hydrate(root, {})],
+] as const) {
+	test(`an object with a writable value that is not a signal of Meeko fails ${where}, and the error says why`, async () => {
+		const { component, cleanup } = await load({ Child: child, Parent: lookalikeParent(template) }, 'Parent')
+		const window = new Window()
+		try {
+			const root = window.document.createElement('main')
+			root.innerHTML = template.startsWith('<input') ? component.renderToString({}) : ''
+			assert.throws(() => run(component, root as unknown as Element), /expects a writable signal.*is not a signal of Meeko; create it with signal\(\)/)
+		} finally {
+			window.happyDOM.abort()
+			await cleanup()
+		}
+	})
+}
+
 test('defineModel and component models report MEEK063, MEEK064 and MEEK066', () => {
 	const script = (body: string): string => `<script lang="ts">\n${body}\n</script><template><p>x</p></template>`
 	const nested = script(`function f() { return defineModel<string>(); }`)

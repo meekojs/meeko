@@ -1,6 +1,6 @@
 #requires -Version 7.0
 <#
-Publishes the six public packages, in order, from verified tarballs.
+Publishes the four public packages, in order, from verified tarballs.
 
 - publish-first.ps1 (interactive): only packages that do not exist on npm yet. An existing package
   never goes through here: publishing it locally would drop the provenance of its previous version.
@@ -22,7 +22,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $env:NODE_OPTIONS = '--max-old-space-size=8192'
 $root = Split-Path -Parent $PSScriptRoot
-$packages = @('meeko', 'i18n', 'icon', 'ui', 'eslint-plugin', 'prettier-plugin')
+$packages = @('meeko', 'i18n', 'icon', 'ui')
 $Registry = $Registry.TrimEnd('/') + '/'
 
 if ($PackOnly -and ($Execute -or $Trusted -or $Resume)) { throw '-PackOnly cannot be combined with -Execute, -Trusted or -Resume.' }

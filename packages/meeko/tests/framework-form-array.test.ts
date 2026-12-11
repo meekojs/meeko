@@ -888,3 +888,30 @@ function leave(browser: HappyWindow, id: string): void {
 	assert.ok(element, `the page has #${id}`)
 	element.dispatchEvent(new browser.Event('focusout', { bubbles: true }))
 }
+
+test('the deepest names that the rows of useFieldArray give have seven segments, and the types refuse an eighth', () => {
+	type Desk = { name: string }
+	type Line = { sku: string; maker: { address: { geo: { city: string; point: { lat: string } } } } }
+	const form = useForm({
+		initial: {
+			a: { b: { c: { list: [{ name: 'six' }] as Desk[], d: { list: [{ name: 'seven' }] as Desk[] } } } },
+			order: { items: [{ sku: 's', maker: { address: { geo: { city: 'Lima', point: { lat: '0' } } } } }] as Line[] },
+			items: [{ sku: 's', maker: { address: { geo: { city: 'Lima', point: { lat: '0' } } } } }] as Line[],
+		},
+		submit: () => 'ok',
+	})
+	const nameOf = (field: { readonly attrs: { readonly value: { readonly name: string } } }): string => field.attrs.value.name
+	const deep = useFieldArray(form, 'a.b.c.list').rows.value[0]!
+	const deepest = useFieldArray(form, 'a.b.c.d.list').rows.value[0]!
+	const ordered = useFieldArray(form, 'order.items').rows.value[0]!
+	const top = useFieldArray(form, 'items').rows.value[0]!
+	assert.deepEqual([deep.field('name'), deepest.field('name'), ordered.field('maker.address.geo.city'), top.field('maker.address.geo.city')].map(nameOf), ['a.b.c.list.0.name', 'a.b.c.d.list.0.name', 'order.items.0.maker.address.geo.city', 'items.0.maker.address.geo.city'])
+	assert.equal(deepest.field('name').value.value, 'seven')
+	assert.equal(ordered.field('maker.address.geo.city').value.value, 'Lima')
+	void (() => {
+		// @ts-expect-error a fifth segment below the row of `order.items` would be the eighth
+		ordered.field('maker.address.geo.point.lat')
+		// @ts-expect-error nor below the row of a top-level array, although it would be the seventh
+		top.field('maker.address.geo.point.lat')
+	})
+})

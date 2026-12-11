@@ -1,11 +1,9 @@
 // Shared workspace rules, including .meeko scripts and templates.
+// `defineEslint` comes from the published plugin, a devDependency of the root package (`catalog:`). It lives in its
+// own repository, so building it is no part of this workspace's tasks and it adds nothing to Turborepo's global hash.
+import { defineEslint } from '@meekojs/eslint-plugin'
 import turboConfig from 'eslint-config-turbo/flat'
 import globals from 'globals'
-
-// By path and not as a dependency of the root package: Turborepo puts the sources of the internal packages the root
-// depends on (and, through the plugin, @meekojs/meeko) into the global hash, so any change to the core would miss
-// the cache of every task. `lint` already depends on `@meekojs/eslint-plugin#build`.
-import { defineEslint } from './packages/eslint-plugin/dist/index.js'
 
 export default defineEslint(
 	{
@@ -35,7 +33,6 @@ export default defineEslint(
 			'**/artifacts/**',
 			'apps/meeko/dist-static/**',
 			'apps/meeko/public/brand/**',
-			'packages/vscode/.vscode-test/**',
 			'.claude/**',
 			'.codex/**',
 			'.worktrees/**',
@@ -51,7 +48,6 @@ export default defineEslint(
 			// Meeko's own components compiled from their .meeko (`pnpm run builtins`): committed, and a
 			// test fails when one is out of date with its source.
 			'**/*.compiled.ts',
-			'packages/devtools/types/protocol.d.ts',
 			'**/tests/fixtures/**',
 		],
 	},
@@ -217,35 +213,17 @@ export default defineEslint(
 	// TypeScript and .meeko, where the compiler already resolves every name.
 	{
 		name: 'meeko/node',
-		files: [
-			'**/*.{cjs,mjs}',
-			'**/scripts/**',
-			'**/tests/**',
-			'**/benchmarks/**',
-			'**/examples/**',
-			'packages/vscode/**',
-		],
+		files: ['**/*.{cjs,mjs}', '**/scripts/**', '**/tests/**', '**/benchmarks/**', '**/examples/**'],
 		languageOptions: { globals: { ...globals.node } },
 	},
 	{
 		// Node scripts that also hold callbacks evaluated in a browser page (Playwright `evaluate`).
 		name: 'meeko/browser-automation',
-		files: [
-			'packages/devtools/tests/**',
-			'packages/devtools/scripts/store-assets.mjs',
-			'packages/meeko/tests/fullstack-browser.mjs',
-			'packages/meeko/benchmarks/stability-baseline.mjs',
-		],
+		files: ['packages/meeko/tests/fullstack-browser.mjs', 'packages/meeko/benchmarks/stability-baseline.mjs'],
 		languageOptions: { globals: { ...globals.node, ...globals.browser } },
 	},
 	{
-		// Chrome DevTools extension pages; its tests and scripts run in Node.
-		name: 'meeko/devtools-extension',
-		files: ['packages/devtools/*.js'],
-		languageOptions: { globals: { ...globals.browser, ...globals.webextensions } },
-	},
-	{
-		// CommonJS entry points (the VS Code test host) load their dependencies with require().
+		// CommonJS entry points load their dependencies with require().
 		name: 'meeko/commonjs',
 		files: ['**/*.cjs'],
 		// typescript-eslint's base config sets sourceType "module" for every file.

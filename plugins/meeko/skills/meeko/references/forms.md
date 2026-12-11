@@ -1,6 +1,6 @@
 # Meeko forms: `useForm`, `useField`, `useFieldArray`, native forms
 
-Applies to `@meekojs/meeko` 1.15.x. Forms are component state built with `useForm`, validated with any Standard Schema, and optionally submitted as a native `<form method="post">` that works without JavaScript. Schemas and API routes follow framework-server.md; template syntax follows components.md.
+Applies to `@meekojs/meeko` 1.17.x. Forms are component state built with `useForm`, validated with any Standard Schema, and optionally submitted as a native `<form method="post">` that works without JavaScript. Schemas and API routes follow framework-server.md; template syntax follows components.md.
 
 ## Basics
 
@@ -139,7 +139,7 @@ Returns the same object as `form.field(path)`, always the same per path. `path` 
 
 ## Nested paths (since 1.15)
 
-`useField`, `form.field`, `fieldValidateOn`, `errors`, `setErrors` and `echo` take dotted paths (`address.city`, `items.0.name`): **up to four levels below the top-level key** (five segments, indexes included). Deeper or unknown paths are type errors.
+`useField`, `form.field`, `fieldValidateOn`, `errors` and `setErrors` take dotted paths (`address.city`, `items.0.name`): **up to four levels below the top-level key** (five segments, indexes included). Deeper or unknown paths are type errors. `form.echo` of `defineApiRoute` is not typed by the form: it is a server-side `readonly string[]`, and "`echo` rules" below says which values the flash returns.
 
 - `form.fields.address` stays `Signal<Address>`. The `value` of `address.city` is a **lens**: reading notifies only when that value changes; writing (or `model`) stores a copy that duplicates only the path's levels.
 - Writing below an `undefined`/`null` parent creates the object. A missing array index (also `index === length`) is out of range: `RangeError` in development, nothing written in production. Grow arrays with `useFieldArray`.
@@ -169,7 +169,7 @@ Returns the same object as `form.field(path)`, always the same per path. `path` 
 - **Keys.** Default `r0`, `r1`... (same in SSR and hydration; new rows continue the counter; `reset`, `load` and `replace` create new rows). With `{ key: (item) => item.id }` the key is `String(key(item))`, must be **unique** (`TypeError` in development otherwise), and rows keep identity across `load`, `reset` and `replace`. Never use the index.
 - **IDs vs `name`.** A row field's `id` follows the key, so `<label for>` and focus survive `move`; its `name` carries the index (`items.0.name`) and changes when the row moves, so read it through `attrs.value` in the template. `dirty` compares by key: moving a row does not dirty it.
 - An array showing its own error revalidates after every operation. An out-of-range index is a `RangeError` in development, ignored in production.
-- **Arrays in rows.** `row.array('entries')` (never `useFieldArray(form, 'sections.0.entries')`) has the same API, its own `r0...` keys, and follows its parent row on `move`/`remove`. It throws `TypeError` if `sub` is not an array or crosses an index. Depth is capped by the five-segment limit: one array level in a top-level row, short fields in its rows; `child.array(...)` is a type error. `fieldValidateOn` is inherited through both levels. Native `name`s then have five segments, over the native limit (below).
+- **Arrays in rows.** `row.array('entries')` (never `useFieldArray(form, 'sections.0.entries')`) has the same API, its own `r0...` keys, and follows its parent row on `move`/`remove`. It throws `TypeError` if `sub` is not an array or crosses an index. Depth is capped by the types: one array level in a top-level row, short fields in its rows; `child.array(...)` is a type error. `fieldValidateOn` is inherited through both levels. Row names go deeper than the five segments of `useField` paths: `sections.0.entries.2.name` has five, and a row of `useFieldArray(form, 'a.b.c.d.list')` names its field `a.b.c.d.list.0.name`, seven, the most a typed form produces. A native submit accepts all of them (below).
 
 ```html
 <!-- app/pages/orders/new.meeko -->
@@ -249,13 +249,13 @@ A route with `form` (`true` or options) also accepts `application/x-www-form-url
 
 - A repeated name, or one ending in `[]`, is a list (even with one value or none).
 - A dotted name is a path: `address.city` -> `{ address: { city } }`, `items.0.name` -> `{ items: [{ name }] }`, `items.1.tags[]` -> the `tags` list of row 1. A segment `0` or a number without leading zeros is an index; anything else (`01`, `city`) is a key; the first segment is always a key. Objects have no prototype.
-- Limits: **at most 4 segments** (`[]` is not one), index <= `maxIndex`, arrays without gaps. A violation, or a node used as object and array (`a.0` + `a.b`) or as field and container (`a` + `a.b`), answers `400 INVALID_FORM` and returns to the form page. Empty segments and `__proto__`, `constructor`, `prototype` are dropped.
+- Limits: **at most 7 segments** (`[]` is not one), the deepest name the rows of `useFieldArray` produce, index <= `maxIndex`, arrays without gaps. A violation, or a node used as object and array (`a.0` + `a.b`) or as field and container (`a` + `a.b`), answers `400 INVALID_FORM` and returns to the form page. Empty segments and `__proto__`, `constructor`, `prototype` are dropped.
 - Everything arrives as text. If the schema rejects it, it is revalidated **once** with typed leaves: `''` -> `undefined`, `'true'`/`'on'` -> `true`, `'false'` -> `false`, decimal text -> number. A field the schema accepts as text (`'01234'` for `v.string()`) is never converted. An async schema runs once: convert inside it (`v.toNumber()`).
 - An unchecked checkbox sends nothing: use `v.optional(v.boolean(), false)` (and `v.optional(v.array(v.string()), [])` for checkbox lists). `return` and `_csrf` are reserved and never reach the schema.
 
 **Response.** Success: `303` to `redirect`/`return`/`Referer`/`/`. Any error (validation, `ApiError`, `401`, `429`, `500`...): `303` back, never error JSON. Both set a single-use 60 s `HttpOnly` cookie (`__Host-meeko-form`, `meeko-form` without HTTPS) with the code, status, `issues` (max 20) and the `echo` values. The page's `GET` consumes it and renders it in SSR (even if prerendered). A `useForm` whose `action` matches the route takes it: `echo` values placed over `initial` at their path, `errors`/`error`/`failure` from `issues`, or `submitted`. Fields with messages start `touched`, `submitCount` is `1`, hydration renders the same, and the result is used once.
 
-**`echo` rules.** Values travel in a cookie and the HTML: never echo passwords, cards, PINs or IBANs (names with `password`, `passcode`, `secret`, `token`, `cvc`, `cvv`, and files, never come back). A nested value returns only if it holds text, numbers and booleans (up to 5 levels); an array returns whole (`'items'`); `items.0.name` fills that row only if `initial` has it. If the cookie is too big, values are dropped from the last, then `issues`.
+**`echo` rules.** Values travel in a cookie and the HTML: never echo passwords, cards, PINs or IBANs (names with `password`, `passcode`, `secret`, `token`, `cvc`, `cvv`, and files, never come back). A nested value returns only if it holds text, numbers and booleans (up to 8 levels: the seven segments of the deepest name plus the elements of a list there); an array returns whole (`'items'`); `items.0.name` fills that row only if `initial` has it. If the cookie is too big, values are dropped from the last, then `issues`.
 
 **Security.** A native post needs an allowed `Origin` (`403 INVALID_ORIGIN`) and, with a session, `_csrf` (`403 INVALID_CSRF`); both answer JSON, not `303`. A `render: 'prerender'` page has no CSRF token in its HTML, so use `render: 'ssr'` for forms of signed-in users who may lack JavaScript.
 
@@ -293,7 +293,7 @@ A route with `form` (`true` or options) also accepts `application/x-www-form-url
 - **`useFieldArray(form, 'sections.0.entries')`**: type error. Use `row.array('entries')`.
 - **Index as row key, repeated `key`, or reading `row.field('x').name` once in the script**: it goes stale after `move`. Use `row.key` and `attrs.value`.
 - **A form that only works with JavaScript**: missing or different `name`, no `method="post"`/`action`, no `_csrf`, no `enctype` for files, no `novalidate` with a schema (`MEEK146`-`MEEK150`). Use `formAttrs` and `field.attrs.value`.
-- **Native names over 4 segments**: `400 INVALID_FORM`. Paths in JavaScript go to five segments (so do `row.array` names), but a native submit cannot send them.
+- **Native names over 7 segments**: `400 INVALID_FORM`. `useField` paths stop at five segments and the rows of `useFieldArray` name fields of up to seven; a native submit accepts all of those.
 - **A `string` variable as `action`** under generated routes: type error. Omitting `submit` while `action` names a `contentType: 'response'` route is also a type error.
 - **Calling `useForm` after an `await`, in a function or conditionally**: IDs and the `focusout` listener depend on setup order.
 - **Expecting values to survive HMR**: fields rebuild from `initial`; use `load()` for data that arrives later.
