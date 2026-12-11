@@ -162,7 +162,7 @@ export interface Form<Values, Result> {
 	readonly dirty: ReadonlySignal<boolean>
 	/**
 	 * Envía el formulario: llama a `event.preventDefault()`, valida con el schema, ejecuta `submit`
-	 * con su salida y lleva los errores a `errors` y `error`. Resuelve con lo que devuelve `submit`,
+	 * con su salida (el envío por defecto a `action` manda en cambio la entrada) y lleva los errores a `errors` y `error`. Resuelve con lo que devuelve `submit`,
 	 * o con `undefined` si los datos no son válidos, si el envío falla o si ya hay uno en curso (se
 	 * ignora). Nunca rechaza. En SSR no hace nada.
 	 */
@@ -608,7 +608,10 @@ interface FormBaseOptions<Values, Result> {
 }
 
 interface FormOptions<Values, Output, Result> extends FormBaseOptions<Values, Result> {
-	/** Envía los datos válidos (la salida del schema) y devuelve el resultado, o rechaza. */
+	/**
+	 * Envía los datos válidos (la salida del schema) y devuelve el resultado, o rechaza. Aunque haya
+	 * `action`, un `submit` propio recibe siempre la salida: sólo el envío por defecto manda la entrada.
+	 */
 	readonly submit: (values: Output) => Result | PromiseLike<Result>
 	/**
 	 * Ruta del endpoint de API con `form` al que el `<form method="post">` se envía sin JavaScript,
@@ -627,15 +630,17 @@ interface FormOptions<Values, Output, Result> extends FormBaseOptions<Values, Re
 interface ActionFormOptions<Values, Action extends FormAction> extends FormBaseOptions<Values, DefaultResult<Action>> {
 	/**
 	 * Ruta del endpoint de API con `form`, como en un formulario con `submit`. Sin `submit`, también
-	 * es adonde el envío con JavaScript manda `POST` con los valores de los campos como cuerpo JSON y
-	 * la cabecera CSRF, una vez que el schema los acepta; el resultado se tipa con el de esa ruta.
-	 * Viaja la entrada del schema, no su salida: la ruta la valida con su propio schema, así que un
-	 * `v.transform` se aplica una sola vez, en el servidor, igual que en el envío sin JavaScript
-	 * (antes viajaba la salida). Una ruta con `contentType: "response"` exige `submit`.
+	 * es adonde el envío con JavaScript manda `POST` con los valores de los campos tal como están
+	 * (la entrada del schema, sin sus `transform`, recortes ni valores por defecto) como cuerpo JSON
+	 * y la cabecera CSRF; el resultado se tipa con el de esa ruta. El navegador valida con el schema
+	 * sólo para mostrar los errores: la ruta lo ejecuta de nuevo con el mismo `body` y es quien
+	 * transforma, una sola vez. Viajan todos los campos de `initial`, también los que el schema
+	 * descarta de su salida: un `body` estricto los rechaza. Una ruta con `contentType: "response"`
+	 * exige `submit`, que recibe la salida del schema.
 	 * @since 1.7.0
 	 */
 	readonly action: Action
-	/** Se omite: el envío por defecto es un `POST` JSON a `action`. Desde 1.15. */
+	/** Se omite: el envío por defecto es un `POST` JSON a `action` con los valores de los campos. Desde 1.15. */
 	readonly submit?: undefined
 }
 
@@ -726,9 +731,10 @@ export function useForm<S extends FormSchema<object, unknown>, Result = unknown>
 export function useForm<Values extends object, Result = unknown>(options: FormOptions<Values, Values, Result> & { readonly schema?: undefined }): Form<Values, Result>
 /**
  * Crea el estado de un formulario con `schema` que no escribe `submit`: con `action`, el envío por
- * defecto valida los campos con el schema y, si los acepta, manda sus valores (la entrada del
- * schema, no su salida) como cuerpo JSON de un `POST` a esa ruta, con la cabecera CSRF, y lleva a
- * los campos los `issues` de su `400`. La ruta transforma los valores con su schema, una sola vez. El tipo del resultado sale de la ruta que `action`
+ * defecto valida con el schema en el navegador (para mostrar los errores) y manda la entrada, los
+ * valores de los campos sin transformar, como cuerpo JSON de un `POST` a esa ruta, con la cabecera
+ * CSRF; la ruta vuelve a ejecutar el schema, así que un `transform` se aplica una sola vez, en el
+ * servidor. Lleva a los campos los `issues` de su `400`. El tipo del resultado sale de la ruta que `action`
  * nombra en `GeneratedFormActions`; `unknown` sin tipos generados. Una ruta con
  * `contentType: "response"` exige `submit`, porque el envío por defecto sólo lee JSON.
  *
@@ -1152,11 +1158,11 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 	})
 
 	/**
-	 * Calls the `submit` option with the schema's output, or, when there is none, posts to `action`
-	 * as JSON the values that passed it: the route validates them with its own schema, so a schema
-	 * that transforms runs once, as with a native form.
+	 * Calls the `submit` option with the schema output, or posts the form values to `action` as JSON
+	 * when there is none. The route runs the schema again, once, so it receives the input: a
+	 * transform (`Number`, a date) must not run twice.
 	 */
-	const send = (input: unknown, output: unknown): unknown => {
+	const send = (output: unknown, input: unknown): unknown => {
 		if (options.submit) return options.submit(output)
 		if (options.action === undefined) throw new TypeError('useForm(): `submit` is required when there is no `action`')
 		return postJson(options.action, input)
@@ -1214,7 +1220,7 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 		})
 		let value: unknown
 		try {
-			value = await send(current, output)
+			value = await send(output, current)
 		} catch (cause) {
 			if (started !== epoch) return skipped
 			if (showFailure(cause)) return invalid(toError(cause))

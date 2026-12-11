@@ -54,6 +54,8 @@ import type { ComponentProps as LinkProps } from '../../dist/app/components/Link
 const options = { tokens: { primary: 'var(--pill)', accentSoft: 'var(--soft)' }, defaults: { link: { radius: 'full', variant: 'outline', color: 'neutral' } }, merge: { textSizes: ['body', 'lead'] } } satisfies UIOptions
 const link: LinkProps = { href: '/docs', variant: 'ghost', color: 'neutral', size: 'sm' }
 void [options, link]
+// @ts-expect-error Only the text sizes are registered with Tailwind Merge.
+const invalidMerge: UIOptions = { merge: { colors: ['brand'] } }
 // @ts-expect-error Unknown semantic token.
 const invalidToken: UIOptions = { tokens: { colour: 'red' } }
 // @ts-expect-error The options of the --meeko-ui-* aliases are gone.
@@ -66,7 +68,7 @@ const oldVariant: UIOptions = { defaults: { button: { variant: 'primary' } } }
 const oldShape: UIOptions = { defaults: { button: { shape: 'pill' } } }
 // @ts-expect-error Navigation requires an href.
 const missingHref: LinkProps = { variant: 'solid' }
-void [invalidToken, removedAlias, invalidDefault, oldVariant, oldShape, missingHref]
+void [invalidMerge, invalidToken, removedAlias, invalidDefault, oldVariant, oldShape, missingHref]
 
 // UICard and UILinkCard: the look of the theme recipe, with variant, color, radius and elevation.
 const cardLook = { defaults: { card: { variant: 'soft', color: 'primary', radius: 'xl', elevation: 'md', padding: 'sm' }, linkCard: { variant: 'outline', color: 'neutral', radius: 'md', elevation: 'sm' } } } satisfies UIOptions

@@ -34,7 +34,7 @@ function schema<I, O = I>(validate: (value: I) => Result<O>) {
 type Feedback = { comment: string; rating: string }
 type FeedbackOutput = { comment: string; rating: number }
 
-/** The output differs from the input (trimmed text, a number), so a test can tell which one travels. */
+/** The output differs from the input (trimmed text, a number), so a test can tell which one travels: the input does. */
 const feedback = schema<Feedback, FeedbackOutput>((input) => {
 	const issues: Issue[] = []
 	const comment = input.comment.trim()
@@ -271,6 +271,30 @@ test('an explicit submit still wins over the default one', { timeout: 30_000 }, 
 		async (sent) => {
 			const { value: form, dispose } = withObserver(() => useForm({ initial: { comment: 'x' }, action: '/api/feedback', submit: (values) => `own:${values.comment}` }))
 			assert.equal(await form.submit(), 'own:x')
+			assert.deepEqual(sent, [])
+			dispose()
+		},
+	)
+})
+
+test('an explicit submit next to an action still receives the schema output, and nothing is posted', { timeout: 30_000 }, async () => {
+	await withBrowser(
+		() => Response.json({ never: true }),
+		async (sent) => {
+			const received: unknown[] = []
+			const { value: form, dispose } = withObserver(() =>
+				useForm({
+					schema: feedback,
+					initial: { comment: '  Muy bien ', rating: '5' },
+					action: '/api/feedback',
+					submit: (values) => {
+						received.push(values)
+						return 'own'
+					},
+				}),
+			)
+			assert.equal(await form.submit(), 'own')
+			assert.deepEqual(received, [{ comment: 'Muy bien', rating: 5 }])
 			assert.deepEqual(sent, [])
 			dispose()
 		},

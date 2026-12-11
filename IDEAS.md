@@ -163,12 +163,6 @@ Medido con el build Node de `tests/fixtures/fullstack-consumer`, un proceso, 64 
 - **Por qué:** es el caso común de una página con datos. El siguiente paso es que la llamada local invoque el handler sin pasar por `Request`/`Response` ni por JSON.
 - **Prioridad:** media.
 
-### El servidor de producción usa un solo núcleo
-
-- **Qué:** `meeko start` sirve con un proceso y un hilo, y el núcleo no tiene modo multiproceso (`node:cluster`, `reusePort` o workers). Falta una opción como `server.workers` que arranque un proceso por núcleo, con el aviso ya existente sobre `LocalSocketPubSub` y las sesiones en memoria.
-- **Por qué:** en una máquina de 16 núcleos el techo queda en lo que da uno. En la misma prueba, un framework de Rust sobre Tokio (Laravel Rust 0.3) dio unas 290.000 req/s en una ruta API usando todos los núcleos, frente a 17.500 de Meeko; limitado a un núcleo dio unas 180.000 en la API y 40.000 en una página HTML con datos, frente a 3.900.
-- **Prioridad:** media.
-
 ### El pico de memoria bajo carga depende del heap de V8, no del camino SSR
 
 - **Qué:** el pico de RSS medido antes (350–380 MB en la API, 507–750 MB en `/users`) es heap de V8 que el recolector deja crecer porque la máquina de prueba tiene 16 GB: hasta 128 MB de generación joven más la basura de la vieja (270–430 MB con el heap por defecto de 4.288 MB). La memoria externa no pasa de 6 MB y el resto del RSS (unos 100 MB) es fijo. Con el servidor en un cgroup v2 de 512 MiB (`systemd-run --user --scope -p MemoryMax=512M -p MemorySwapMax=0`, generador de carga fuera), Node fija solo el heap en 259 MB y la generación joven en 2 MB: `/users` sirve 2.000 y 3.000 req/s sin errores con un pico del grupo de 86–93 MiB, y a 64 conexiones da 4.260 req/s con 96 MiB, sin que el límite llegue a actuar (`memory.events` a cero). El coste es de rendimiento: sin límite da 5.590 req/s (−24 %), y a 3.000 req/s el p95 pasa de 1,2 a 2,0 ms. `--max-semi-space-size=16` recupera la mitad (4.810 req/s, p95 de 1,2 ms, pico de 133 MiB) y `32` apenas añade (4.900 req/s, 159 MiB). Bajar `--max-old-space-size` a 128 o 256 no cambia el pico bajo el límite; sin límite, 256 lo deja en 256 MB de RSS. Una corrida por variante: falta repetirlas para tener el ruido. El caso aislado de 100 MB de heap tras un GC forzado sigue sin reproducirse.
@@ -217,14 +211,6 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Qué:** existen `migration-1.0.md` a `migration-1.8.md` y `migration-1.12.md`. La 1.15 trae un cambio incompatible (espacios en blanco) cuya migración sólo está en el CHANGELOG.
 - **Por qué:** los proyectos que se migran a Meeko y saltan varias versiones no tienen un sitio único que consultar.
 - **Prioridad:** media.
-
-## 2026-12-07 — Página de panel con periodo en la URL e iconos dinámicos
-
-### `meeko check` no avisa de una señal de sólo lectura pasada a `model`
-
-- **Qué:** un componente con `model` (por ejemplo `UISegmentedControl`) recibió una señal que no se podía escribir y la página respondió 500 al renderizar, aunque `meeko check` y el build pasaban. `useSearchParam` ya devuelve una señal escribible (`Signal<T>`), así que hay que reproducir el caso para saber de dónde venía la señal; sigue faltando un diagnóstico que compare la señal pasada a `model` (por ejemplo un `computed`) con la `Signal<T>` que necesita.
-- **Por qué:** el error sólo aparece al abrir la página; enlazar un control a una señal derivada es un caso frecuente (filtros, periodos, pestañas).
-- **Prioridad:** alta.
 
 ## 2026-12-07 — Monitorización de errores en el dashboard
 

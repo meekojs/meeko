@@ -233,9 +233,9 @@ async function packageName(root: string): Promise<string | undefined> {
 }
 
 /**
- * Whether the project can import the `redis` package, so the server bundle may load it. Walks up the
- * `node_modules` folders from the project root; it ignores `NODE_PATH`, which the pnpm shims of linked
- * packages point at another repository.
+ * Whether the project can import the `redis` package, so the server bundle may load it. It only
+ * looks in the `node_modules` of `root` and its ancestors: `require.resolve` would also consult
+ * `NODE_PATH`, which the pnpm shim of a linked `meeko` points at the framework checkout.
  */
 export function projectHasRedis(root: string): boolean {
 	for (let directory = resolve(root); ; directory = dirname(directory)) {

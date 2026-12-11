@@ -2,11 +2,12 @@ import type { ModelOptions } from '../../app/definitions/define-model'
 import type { Signal } from '../../core/reactivity'
 
 import { logClientError } from '../../core/error-observer'
-import { effect, interceptedSignal, isWritableSignal, onCleanup, signal, untrack } from '../../core/reactivity'
+import { effect, interceptedSignal, onCleanup, signal, untrack } from '../../core/reactivity'
 import { modelEventName, modelPropName } from '../../shared/model-names'
 import { readChannels } from '../runtime/channels'
 import { componentErrorReporter } from '../runtime/component-errors'
 import { createEmit, emitPropName } from '../runtime/emits'
+import { writableModel } from '../runtime/models'
 import { isReactiveProps } from '../runtime/props'
 
 function attributeOf(name: string): string {
@@ -29,9 +30,9 @@ function attributeOf(name: string): string {
 export function useModel<T>(props: object, name: string, borrowed: Set<unknown>, options?: ModelOptions<T>): Signal<T> {
 	const passed = readChannels(props)?.models[name]
 	if (passed !== undefined) {
-		if (!isWritableSignal(passed)) throw new TypeError(`Meeko ${attributeOf(name)} expects a writable signal, not a computed signal or a plain value`)
-		borrowed.add(passed)
-		return passed as Signal<T>
+		const model = writableModel(passed, attributeOf(name))
+		borrowed.add(model)
+		return model as Signal<T>
 	}
 	const prop = modelPropName(name)
 	const handler = emitPropName(modelEventName(name))

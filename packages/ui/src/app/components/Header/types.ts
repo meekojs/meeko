@@ -3,6 +3,7 @@ import type { ElementAttributes } from '@meekojs/meeko'
 import type { UIBrand, UINavigationLink } from '../../types/navigation'
 import type { UIThemeProps } from '../../types/theme'
 import type { UIContainerGutter, UIContainerSize } from '../Container/types'
+import type { UIDrawerSide } from '../Drawer/types'
 import type { headerTheme } from './theme'
 
 /**
@@ -73,13 +74,21 @@ export type UIHeaderProps = Omit<ElementAttributes<'header'>, 'class'> &
 			 * Cómo se abre el menú de las pantallas estrechas: `"dropdown"` (por defecto) es un desplegable bajo la barra,
 			 * que no retiene el foco ni lleva botón de cerrar; `"drawer"` lo abre en un `<UIDrawer>` modal que retiene el foco,
 			 * con título (`menuLabel`), botón de cerrar (texto `header.close` de `ui.messages`) y cierre con Escape o al
-			 * pulsar fuera. En un panel, `ui.menu` no se aplica: `ui.menuNav` y `ui.link` sí. Admite
-			 * `ui.defaults.header.menuMode`.
+			 * pulsar fuera; `menuSide` elige el lado. En un panel, las clases de `ui.menu` van al `<dialog>`, y `ui.menuNav` y
+			 * `ui.link` se aplican como en el desplegable. Admite `ui.defaults.header.menuMode`.
 			 *
 			 * @since 1.18.0
 			 * @example `<UIHeader menuMode="drawer" bind:items="items" />`
 			 */
 			readonly menuMode?: UIHeaderMenuMode
+			/**
+			 * Lado por el que entra el panel con `menuMode="drawer"`: `"end"` (por defecto, el del botón del menú) o
+			 * `"start"`, como `side` de `<UISidebar>`.
+			 *
+			 * @since 1.18.0
+			 * @example `<UIHeader menuMode="drawer" menuSide="end" bind:items="items" />`
+			 */
+			readonly menuSide?: UIDrawerSide
 			/** Se queda fija arriba al desplazarse; `true` por defecto. */
 			readonly sticky?: boolean
 			/** Ancho máximo del contenido, como en `<UIContainer>`; `"2xl"` por defecto, el de `<UIPage>`. */

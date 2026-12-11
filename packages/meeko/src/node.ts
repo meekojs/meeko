@@ -93,8 +93,17 @@ export function toNodeListener(handler: (request: Request) => Promise<Response> 
 	return (incoming, outgoing) => {
 		let responseRequestId: string | undefined
 		void (async () => {
-			const controller = new AbortController()
-			const abort = () => controller.abort()
+			// The signal is created on first read: undici registers a listener and a
+			// FinalizationRegistry entry per signal, which costs CPU and memory on every request.
+			let aborted = false
+			let controller: AbortController | undefined
+			let onAbort: (() => void) | undefined
+			const abort = () => {
+				if (aborted) return
+				aborted = true
+				controller?.abort()
+				onAbort?.()
+			}
 			incoming.once('aborted', abort)
 			outgoing.once('close', abort)
 			try {
@@ -117,11 +126,20 @@ export function toNodeListener(handler: (request: Request) => Promise<Response> 
 					new Request(url, {
 						method,
 						headers,
-						signal: controller.signal,
 						...(hasBody ? { body: Readable.toWeb(incoming) as ReadableStream<Uint8Array>, duplex: 'half' as const } : {}),
 					}),
 					incoming.socket.remoteAddress,
 				)
+				Object.defineProperty(request, 'signal', {
+					configurable: true,
+					get: () => {
+						if (!controller) {
+							controller = new AbortController()
+							if (aborted) controller.abort()
+						}
+						return controller.signal
+					},
+				})
 				const result = await handler(request)
 				const candidateRequestId = result.headers.get('x-request-id')
 				if (candidateRequestId && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(candidateRequestId)) {
@@ -131,7 +149,7 @@ export function toNodeListener(handler: (request: Request) => Promise<Response> 
 				const discard = async (): Promise<void> => {
 					await result.body?.cancel().catch(() => {})
 				}
-				if (controller.signal.aborted || outgoing.destroyed) {
+				if (aborted || outgoing.destroyed) {
 					await discard()
 					return
 				}
@@ -146,26 +164,26 @@ export function toNodeListener(handler: (request: Request) => Promise<Response> 
 				const cancelOnAbort = (): void => {
 					void reader.cancel().catch(() => {})
 				}
-				controller.signal.addEventListener('abort', cancelOnAbort, { once: true })
+				onAbort = cancelOnAbort
 				try {
 					while (true) {
-						if (controller.signal.aborted || outgoing.destroyed) {
+						if (aborted || outgoing.destroyed) {
 							await reader.cancel()
 							return
 						}
 						const chunk = await reader.read()
 						if (chunk.done) break
-						if (controller.signal.aborted || outgoing.destroyed) {
+						if (aborted || outgoing.destroyed) {
 							await reader.cancel()
 							return
 						}
 						outgoing.write(chunk.value)
 					}
 				} finally {
-					controller.signal.removeEventListener('abort', cancelOnAbort)
+					onAbort = undefined
 					reader.releaseLock()
 				}
-				if (!controller.signal.aborted && !outgoing.destroyed) outgoing.end()
+				if (!aborted && !outgoing.destroyed) outgoing.end()
 			} finally {
 				incoming.off('aborted', abort)
 				outgoing.off('close', abort)

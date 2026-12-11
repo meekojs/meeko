@@ -41,12 +41,13 @@ export const cacheWriteWeight = 1.25
 
 /**
  * Input tokens of one run at most, weighted by their price with {@link weightedInputTokens}: every
- * request sends the whole conversation again, so this is what bounds the cost of a long run. An
- * uncached token counts whole, so the ceiling of an uncached run is this many tokens; a full run of
- * {@link maxTurns} turns whose conversation grows to about 120K tokens reads about 4M from the cache,
- * which count about 0.4M. A run that reaches the limit is looping over large results, and is told to finish.
+ * request sends the whole conversation again, so this is what bounds the cost of a long run, not the
+ * size of what it resends. A full run of {@link maxTurns} turns whose conversation grows to about 120K
+ * tokens reads about 4M from the cache, which count about 0.4M, and writes that conversation once,
+ * about 0.15M; the 1M leaves room for what it sends without cache. A run that reaches the limit is
+ * looping over large results, and is told to finish.
  */
-export const maxRunInputTokens = 4_000_000
+export const maxRunInputTokens = 1_000_000
 
 /** The input tokens of `usage` weighted by their price: uncached ones whole, those of the cache by {@link cacheReadWeight} and {@link cacheWriteWeight}. */
 export function weightedInputTokens(usage: Pick<AgentRunUsage, 'cacheReadTokens' | 'cacheWriteTokens' | 'inputTokens'>): number {

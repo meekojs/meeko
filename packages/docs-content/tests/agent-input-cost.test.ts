@@ -1,5 +1,5 @@
-// The input limit of a run counts the cache by its price, not by its size: an uncached run keeps
-// the same ceiling, and a run that reads most of its input from the cache gets more turns.
+// The input limit of a run counts the cache by its price, not by its size: a run that reads most of
+// its input from the cache gets more turns than one that sends as many uncached tokens.
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 
