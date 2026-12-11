@@ -28,7 +28,7 @@ export type UIInputProps = Omit<ElementAttributes<'input'>, 'type' | 'value' | '
 			 */
 			type?: 'text' | 'email' | 'password' | 'search' | 'url' | 'tel' | 'number' | 'date' | 'datetime-local' | 'time' | 'month'
 			/**
-			 * Tratamiento visual: `outline` (el campo de siempre), `surface`, `soft` o `ghost` (sólo la línea inferior);
+			 * Tratamiento visual: `outline` (el campo de siempre), `surface`, `soft` o `ghost` (sin caja hasta el puntero o el foco);
 			 * `"outline"` por defecto.
 			 */
 			variant?: UIInputVariant

@@ -123,11 +123,13 @@ test('every pair of variant and color paints the background and the text of the 
 				for (const name of ['bg-ui-control', 'not-disabled:hover:bg-ui-control-hover', 'text-ui-foreground']) assert.ok(classes.includes(name), `${label}: ${name}`)
 				assert.ok(!classes.includes('not-disabled:hover:bg-tone-2'), `${label}: the field of always`)
 			} else for (const name of painted) assert.ok(classes.includes(name), `${label}: ${name}`)
-			assert.ok(classes.includes('border-ui-border-strong') && classes.includes('aria-[invalid=true]:border-ui-invalid'), `${label}: the border of a control, the invalid one of its context when invalid`)
-			assert.ok(!classes.some((name) => /^(?:not-disabled:hover:)?border-(?:tone|primary|secondary|neutral|success|info|warning|danger|transparent)/.test(name)), `${label}: no border of the scale in ${classes.join(' ')}`)
+			// A ghost field has no box at rest; the border of the focus and of an invalid field still show.
+			const resting = variant === 'ghost' ? 'border-transparent' : 'border-ui-border-strong'
+			assert.ok(classes.includes(resting) && classes.includes('aria-[invalid=true]:border-ui-invalid') && classes.includes('focus-visible:not-aria-[invalid=true]:border-ui-focus'), `${label}: ${resting} at rest, the invalid border of its context when invalid and the one of the focus`)
+			assert.ok(!classes.some((name) => /^(?:not-disabled:hover:)?border-(?:tone|primary|secondary|neutral|success|info|warning|danger)/.test(name)), `${label}: no border of the scale in ${classes.join(' ')}`)
+			if (variant !== 'ghost') assert.ok(!classes.includes('border-transparent'), `${label}: a box of its own`)
 			assert.ok(!classes.some((name) => name.startsWith('not-disabled:active:')), `${label}: a click does not flash the field`)
 			if (color === 'neutral') assert.ok(classes.includes('text-ui-foreground') && !classes.includes('text-tone-11'), `${label}: a neutral field writes with the text of its context`)
-			if (variant === 'ghost') assert.ok(classes.includes('border-x-0') && classes.includes('border-t-0'), `${label}: only the bottom line`)
 		}
 	}
 	assert.doesNotMatch(html, /\s(?:variant|color)=/, 'the look is classes, not attributes')

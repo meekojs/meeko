@@ -18,7 +18,7 @@ export type UITextareaProps = Omit<ElementAttributes<'textarea'>, 'value' | 'cla
 		typeof textareaTheme,
 		{
 			/**
-			 * Tratamiento visual: `outline` (el campo de siempre), `surface`, `soft` o `ghost` (sólo la línea inferior);
+			 * Tratamiento visual: `outline` (el campo de siempre), `surface`, `soft` o `ghost` (sin caja hasta el puntero o el foco);
 			 * `"outline"` por defecto.
 			 *
 			 * @since 1.18.0

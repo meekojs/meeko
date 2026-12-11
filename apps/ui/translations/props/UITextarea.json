@@ -24,8 +24,8 @@
 		"en": "The other attributes, such as `lang` or `dir`, reach the root."
 	},
 	"variant": {
-		"es": "Tratamiento visual: `outline` (el campo de siempre), `surface`, `soft` o `ghost` (sólo la línea inferior); `\"outline\"` por defecto.",
-		"en": "Visual treatment: `outline` (the usual field), `surface`, `soft` or `ghost` (only the bottom line); `\"outline\"` by default."
+		"es": "Tratamiento visual: `outline` (el campo de siempre), `surface`, `soft` o `ghost` (sin caja hasta el puntero o el foco); `\"outline\"` por defecto.",
+		"en": "Visual treatment: `outline` (the usual field), `surface`, `soft` or `ghost` (no box until the pointer or the focus); `\"outline\"` by default."
 	},
 	"color": {
 		"es": "Color del fondo y del texto: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`, el acento de la superficie en la que está el campo; `\"neutral\"` por defecto. El borde sigue siendo el de los controles de su contexto.",

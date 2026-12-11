@@ -174,7 +174,7 @@ test('SSR: the value, the form value by `by`, required, disabled, label, clearab
 
 test('SSR: the value snippet paints the trigger in every browser, and placement, offset and listClass reach the popover', async (context) => {
 	const html = withoutComments(await render(context, `<UISelect by="id" labelBy="name" placement="top-end" listClass="my-list" bind:modelValue="people[0]" bind:options="people"><snippet name="value" params="person"><b>{person.name.toUpperCase()}</b> <i>{person.team}</i></snippet><snippet name="option" params="person, state"><b>{person.name}</b></snippet></UISelect>`))
-	assert.match(html, /<span[^>]*data-meeko-select-value[^>]*><b>ANA<\/b> <i>Diseño<\/i><\/span>/)
+	assert.match(html, /<span[^>]*data-meeko-select-value[^>]*><span[^>]*><b>ANA<\/b> <i>Diseño<\/i><\/span><\/span>/)
 	const popover = tag(html, /data-meeko-popover[\s>=]/)
 	assert.ok(classes(popover).includes('[position-area:top_span-left]'))
 	assert.ok(classes(popover).includes('my-list'))
@@ -206,8 +206,8 @@ test('the trigger is a field, and class, ui and ui.defaults reach every part', a
 	assert.ok(classes(tag(html, /role="listbox"/)).includes('my-listbox'))
 	assert.ok(classes(tag(html, /data-meeko-select-clear/)).includes('my-clear'))
 	// The slots of the recipe, the ones `ui` and `ui.defaults` accept.
-	assert.deepEqual(Object.keys(selectTheme()), ['base', 'trigger', 'value', 'placeholder', 'list', 'group', 'groupLabel', 'option', 'clear', 'error', 'chevron', 'indicator'])
-	assert.throws(() => validateDefaults({ select: { ui: { arrow: 'x' } } }), /unknown slot arrow in defaults\.select\.ui; its slots are base, trigger, value, placeholder, list, group, groupLabel, option, clear, error, chevron, indicator/)
+	assert.deepEqual(Object.keys(selectTheme()), ['base', 'trigger', 'value', 'valueItem', 'placeholder', 'chevron', 'list', 'group', 'groupLabel', 'option', 'indicator', 'clear', 'error'])
+	assert.throws(() => validateDefaults({ select: { ui: { arrow: 'x' } } }), /unknown slot arrow in defaults\.select\.ui; its slots are base, trigger, value, valueItem, placeholder, chevron, list, group, groupLabel, option, indicator, clear, error/)
 	// An option of both lists: the row of <UICombobox>, with the mark of the chosen one at its end.
 	const option = selectTheme().option().split(' ')
 	for (const name of comboboxTheme().option().split(' ')) assert.ok(option.includes(name), name)
@@ -522,14 +522,41 @@ test('clearable empties the model, tells the application and closes the list', (
 	})
 })
 
-test('the props of <UICombobox> do nothing here, also without the types', () => {
-	mounted({ options: colors, multiple: true, searchable: true, max: 1, filter: () => [] }, 'Rojo', ({ select, model, press }) => {
+test('the search props of <UICombobox> do nothing here, also without the types', () => {
+	mounted({ options: colors, searchable: true, filter: () => [] }, 'Rojo', ({ select, model, press }) => {
 		press(' ')
 		assert.equal(select.open.value, true, 'Space opens: the trigger is not a search field')
+		assert.equal(select.entries.value.length, colors.length, 'the filter is not called')
 		press('ArrowDown')
 		press('Enter')
-		assert.equal(model.value, 'Verde', 'one value, never an array')
+		assert.equal(model.value, 'Verde')
 		assert.equal(select.open.value, false)
+	})
+})
+
+test('SSR: a multiple select names every value in the trigger, marks its list multiselectable and sends one input per value', async (context) => {
+	const html = withoutComments(await render(context, `<UISelect multiple name="colors" bind:modelValue="['Rojo', 'Azul']" bind:options="['Rojo', 'Verde', 'Azul']" />`))
+	assert.match(html, /data-meeko-select-value[^>]*>Rojo, Azul</)
+	assert.equal(attribute(tag(html, /role="listbox"/), 'aria-multiselectable'), 'true')
+	assert.deepEqual(
+		tags(html, /type="hidden"/).map((input) => attribute(input, 'value')),
+		['Rojo', 'Azul'],
+	)
+})
+
+test('multiple: each option toggles in an array, the list stays open, and max blocks the rest', () => {
+	mounted({ options: colors, multiple: true, max: 2, name: 'colors' }, ['Rojo'], ({ select, model, emitted, press }) => {
+		press('ArrowDown')
+		press('ArrowDown')
+		press('Enter')
+		assert.deepEqual(model.value, ['Rojo', 'Verde'])
+		assert.deepEqual(emitted, [['Rojo', 'Verde']])
+		assert.equal(select.open.value, true, 'a multiple choice is made option by option')
+		assert.deepEqual(select.hiddenValues.value, ['Rojo', 'Verde'], 'one hidden input per value')
+		assert.deepEqual(select.stateOf(select.entries.value[2]), { selected: false, disabled: true }, 'past max an option cannot be chosen')
+		press('ArrowUp')
+		press(' ')
+		assert.deepEqual(model.value, ['Verde'], 'choosing a chosen option drops it')
 	})
 })
 

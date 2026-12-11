@@ -7,7 +7,7 @@ import type { ThemeVariants } from '../../utils/theme'
 import { focusRingInset } from '../../theme/base/focus'
 import { defineTheme } from '../../utils/theme'
 
-/** A line of soft text in the list: the name of a group, nothing found or loading. */
+/** A line of soft text in the list: nothing found or loading. */
 export const selectNote = 'px-2 py-1.5 text-sm/[inherit] text-ui-muted'
 
 /**
@@ -18,29 +18,45 @@ export const selectNote = 'px-2 py-1.5 text-sm/[inherit] text-ui-muted'
  */
 export const selectRoot = {
 	slots: {
-		base: 'block w-full font-sans',
 		/**
-		 * What the trigger adds to `inputTheme`: it is a button, whose text starts at the start. The root already dims
-		 * the disabled control, so the trigger does not dim itself a second time.
+		 * `group/select`: an option reads from here whether the keyboard moves the list. As tall as its content, also
+		 * in a grid row that stretches its cells: the clear button sits at its bottom, on the trigger.
 		 */
-		trigger: 'cursor-pointer text-start disabled:opacity-100',
-		/** The value in the trigger, or the placeholder without a value. */
-		value: '',
-		placeholder: 'text-ui-placeholder',
+		base: 'group/select block h-fit w-full font-sans',
+		/**
+		 * What the trigger adds to `inputTheme`: it is a button, whose text starts at the start, and the value takes the
+		 * free width so the chevron stays at the end. The root already dims the disabled control, so the trigger does
+		 * not dim itself a second time.
+		 */
+		trigger: 'flex cursor-pointer items-center justify-between gap-2 text-start disabled:opacity-100',
+		/** The value in the trigger, or the placeholder without a value: one line, cut with an ellipsis. */
+		value: 'min-w-0 flex-1 truncate',
+		/** A value of a `value` snippet: its icon and its text side by side, on the line of the trigger. */
+		valueItem: 'inline-flex items-center gap-1.5 align-middle not-last:me-2',
+		placeholder: 'min-w-0 flex-1 truncate text-ui-placeholder',
+		/** The chevron at the end of the trigger: it turns while the list is open. */
+		chevron: 'text-ui-muted transition-[rotate] duration-(--ui-duration-base) ease-out in-aria-expanded:rotate-180 motion-reduce:transition-none motion-reduce:duration-0',
 		/** The listbox, inside the content of the <UIPopover> that paints its box. */
 		list: '',
-		group: '',
-		groupLabel: selectNote,
-		/** An option: the keyboard ring when active, marked when chosen, dimmed when it cannot be chosen. */
+		group: 'not-first:mt-1',
+		/** The name of a group: smaller and quieter than its options, so it reads as a heading and not as one more. */
+		groupLabel: 'px-2 pt-1.5 pb-1 text-xs/[inherit] font-medium text-ui-muted',
+		/**
+		 * An option, with its content and, at its end, the mark of the chosen one. The pointer paints the active one;
+		 * the keyboard ring shows only while the keyboard moves the list. The chosen one carries its mark (`indicator`):
+		 * a heavier weight would make it wider and move the list. One that cannot be chosen is dimmed.
+		 */
 		option: [
-			'cursor-pointer rounded-sm px-2 py-1.5',
-			'data-active:bg-ui-active data-active:[box-shadow:var(--ui-option-active-ring)]',
+			'flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5',
+			'data-active:bg-ui-active group-has-[[data-meeko-select-trigger]:focus-visible]/select:data-active:[box-shadow:var(--ui-option-active-ring)]',
 			'data-disabled:cursor-not-allowed data-disabled:opacity-(--ui-opacity-disabled)',
 		],
-		/** A square as tall as the control (`size`), at the end of the trigger. */
+		/** The mark of a chosen option, at its end. */
+		indicator: 'ms-auto text-ui-accent-text',
+		/** A square as tall as the control (`size`), at the end of the trigger, with the icon of `close`. */
 		clear: [
 			'absolute end-0 bottom-0 inline-flex cursor-pointer items-center justify-center',
-			'rounded-md [border:0] bg-transparent font-sans text-xl leading-none font-regular text-ui-muted hover:text-ui-foreground',
+			'rounded-md [border:0] bg-transparent p-0 text-ui-muted hover:text-ui-foreground',
 			focusRingInset,
 		],
 		/** What a required control says when the form found it empty: the error of a field (`fieldTheme`), under the trigger. */
@@ -51,6 +67,7 @@ export const selectRoot = {
 			true: { base: 'cursor-not-allowed opacity-(--ui-opacity-disabled)' },
 			false: '',
 		},
+		/** Whether the clear button shows: only then the trigger makes room for it. */
 		clearable: {
 			true: { base: 'relative' },
 			false: '',
@@ -60,11 +77,11 @@ export const selectRoot = {
 		 * itself takes its height, padding and text from `inputTheme` (the component passes `size` to both).
 		 */
 		size: {
-			xs: { clear: 'size-(--ui-control-height-xs) text-lg leading-none' },
-			sm: { clear: 'size-(--ui-control-height-sm) text-lg leading-none' },
-			md: { clear: 'size-(--ui-control-height-md) text-xl leading-none' },
-			lg: { clear: 'size-(--ui-control-height-lg) text-xl leading-none' },
-			xl: { clear: 'size-(--ui-control-height-xl) text-2xl leading-none' },
+			xs: { clear: 'size-(--ui-control-height-xs)' },
+			sm: { clear: 'size-(--ui-control-height-sm)' },
+			md: { clear: 'size-(--ui-control-height-md)' },
+			lg: { clear: 'size-(--ui-control-height-lg)' },
+			xl: { clear: 'size-(--ui-control-height-xl)' },
 		},
 	},
 	/** The trigger leaves room at its end for the clear button of its size. */
@@ -82,8 +99,8 @@ export const selectRoot = {
 	},
 } as const
 
-/** The icon of the chevron for each size of the control: it grows with the text of the trigger. */
-export const selectChevronSizes = { xs: 'text', sm: 'text', md: 'sm', lg: 'md', xl: 'md' } as const
+/** The icon of the chevron and of the clear button for each size of the control: it grows with the text of the trigger. */
+export const selectIconSizes = { xs: 'sm', sm: 'sm', md: 'md', lg: 'md', xl: 'md' } as const
 
 /**
  * What the box of the list of <UISelect> adds to the content of <UIPopover>: a list without options paints
@@ -94,14 +111,16 @@ export const selectPopover = 'has-[[role=listbox]:empty]:hidden'
 
 /**
  * Receta de `UISelect`, con los slots `base` (la raíz), `trigger` (el botón, que además toma el aspecto de campo de
- * `inputTheme`), `value`, `placeholder`, `chevron` (la flecha, que gira con la lista abierta), `list` (el
- * `role="listbox"`), `group`, `groupLabel`, `option`, `indicator` (la marca de la opción elegida), `clear` y `error`
- * (el mensaje de `required`), y las variantes `disabled`, `clearable` y `size` (el tamaño del botón de `clearable`, el mismo de `UIInput`), que el componente fija desde sus props. Una
- * opción activa lleva el anillo del teclado, una elegida va en negrita y con su marca, y una deshabilitada se atenúa.
- * La caja flotante de la lista es el contenido de un `UIPopover` (`popoverTheme`).
+ * `inputTheme`), `value`, `valueItem` (cada valor de un snippet `value`), `placeholder`, `chevron` (la flecha, que gira
+ * con la lista abierta), `list` (el `role="listbox"`), `group`, `groupLabel`, `option`, `indicator` (la marca de la
+ * opción elegida), `clear` y `error` (el mensaje de `required`), y las variantes `disabled`, `clearable` (si se ve el
+ * botón de quitar) y `size` (el tamaño de ese botón, el mismo de `UIInput`), que el componente fija desde sus props.
+ * La opción activa se pinta con el fondo de `--ui-active` y, mientras se maneja con el teclado, con su anillo; la
+ * elegida lleva su marca, y una deshabilitada se atenúa. La caja flotante de la lista es el
+ * contenido de un `UIPopover` (`popoverTheme`).
  *
  * @since 1.12.0 Los slots `placeholder`, `chevron`, `list`, `group`, `option` e `indicator`: la lista es propia.
- * @since 1.16.0 El slot `error` y la variante `size`.
+ * @since 1.16.0 El slot `error` y la variante `size`; el slot `valueItem`, y `UICombobox` comparte la receta entera.
  * @example
  * ```ts
  * import { selectTheme } from '@meekojs/ui/theme'
@@ -109,22 +128,7 @@ export const selectPopover = 'has-[[role=listbox]:empty]:hidden'
  * const { base, trigger, option } = selectTheme({ clearable: true })
  * ```
  */
-export const selectTheme = defineTheme({
-	...selectRoot,
-	slots: {
-		...selectRoot.slots,
-		/** The value takes the free width, so the chevron stays at the end. */
-		trigger: [selectRoot.slots.trigger, 'flex items-center justify-between gap-2'],
-		value: 'min-w-0 flex-1 truncate',
-		placeholder: [selectRoot.slots.placeholder, 'min-w-0 flex-1 truncate'],
-		/** The chevron at the end of the trigger: it turns while the list is open. */
-		chevron: 'text-ui-muted transition-[rotate] duration-(--ui-duration-base) ease-out in-aria-expanded:rotate-180 motion-reduce:transition-none motion-reduce:duration-0',
-		groupLabel: [selectNote, 'font-regular'],
-		/** The content of an option and, at its end, the mark of the chosen one. */
-		option: [...selectRoot.slots.option, 'flex items-center gap-2'],
-		indicator: 'ms-auto text-ui-accent-text',
-	},
-})
+export const selectTheme = defineTheme(selectRoot)
 
 /** Variantes de la receta de `UISelect`, derivadas de `selectTheme`. */
 export type SelectThemeProps = ThemeVariants<typeof selectTheme>

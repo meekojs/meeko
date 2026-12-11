@@ -8,6 +8,8 @@ export const icons = {
 	calendar: 'M3.75 3.5h8.5a1 1 0 0 1 1 1v8.25a1 1 0 0 1-1 1h-8.5a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1ZM2.75 6.75h10.5M5.5 2v2.5M10.5 2v2.5',
 	check: 'm3.5 8.5 3 3 6-7',
 	chevron: 'm5.5 6.5 2.5 2.5 2.5-2.5',
+	/** La flecha de un campo que abre una lista (<UISelect>, <UICombobox>): más ancha que `chevron`, para leerse junto al texto. */
+	chevronDown: 'm4 6 4 4 4-4',
 	/** Un ángulo hacia el final de la línea: la página siguiente de <UIPagination>. */
 	chevronEnd: 'm6 4 4 4-4 4',
 	/** Un ángulo hacia el principio de la línea: la página anterior de <UIPagination>. */

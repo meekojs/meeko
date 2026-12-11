@@ -6,14 +6,17 @@ import type { PopoverPlacement } from '../Popover/types'
 import type { selectTheme } from './theme'
 
 /**
- * Valor del modelo de `<UISelect>`: la opción elegida o `null`. Se infiere del tipo de `options`.
+ * Valor del modelo de `<UISelect>`: la opción elegida o `null` y, con `multiple`, un array de opciones. Se infiere
+ * del tipo de `options` y de `multiple`.
  * @since 1.8.0
+ * @since 1.16.0 El parámetro `Multiple`.
  * @example
  * ```ts
- * const color = signal<SelectModel<string>>(null); // string | null
+ * const color = signal<SelectModel<string>>(null);     // string | null
+ * const tags = signal<SelectModel<string, true>>([]);  // string[]
  * ```
  */
-export type SelectModel<T> = T | null
+export type SelectModel<T, Multiple extends boolean = false> = Multiple extends true ? T[] : T | null
 
 /**
  * Estado de una opción de `<UISelect>`, el segundo parámetro del snippet `option`. La opción elegida ya lleva
@@ -46,7 +49,7 @@ export interface SelectOptionState {
 export interface SelectSnippets<T> {
 	/** Contenido de cada opción de la lista; sin él, su etiqueta. */
 	option?: [option: T, state: SelectOptionState]
-	/** Cómo se muestra el valor elegido en el disparador; sin él, su etiqueta. */
+	/** Cómo se muestra cada valor elegido en el disparador; sin él, las etiquetas separadas por comas. */
 	value?: [option: T]
 	/** Encabezado de un grupo de `groupBy`; sin él, su nombre. */
 	group?: [name: string]
@@ -174,42 +177,53 @@ export interface SelectBaseProps<T> {
 export type SelectStatus = { readonly state: 'off' } | { readonly state: 'loading' } | { readonly state: 'empty' } | { readonly state: 'results'; readonly count: number }
 
 /** The message of the type error for a prop of `<UICombobox>` on `<UISelect>`: a string nobody passes by chance. */
-type OnlyInCombobox<Prop extends string> = `UISelect elige una sola opción, sin búsqueda, y no admite ${Prop}: usa <UICombobox ${Prop}>`
+type OnlyInCombobox<Prop extends string> = `UISelect no busca: usa <UICombobox ${Prop}>`
 
 /**
  * Props de la etiqueta propia `<UISelect>`, un botón que abre una lista propia (`role="listbox"`) sobre
  * `<UIPopover>`, con el patrón de combobox de sólo selección: se ve y se maneja igual en todos los
- * navegadores, y un `<input type="hidden">` envía su valor con el `<form>`. `T` es el tipo de cada opción y
- * se infiere de la etiqueta. Para buscar, filtrar en un servidor o elegir varias opciones, usa
- * `<UICombobox>`: esas props aquí son un error de tipos. `ui` añade clases a sus partes: `base` (la raíz),
- * `trigger` (el botón), `value`, `placeholder`, `chevron` (la flecha), `list` (el `role="listbox"`), `group`,
- * `groupLabel`, `option`, `indicator` (la marca de la opción elegida) y `clear`. Se autoimporta en `app/`.
+ * navegadores, y un `<input type="hidden">` envía su valor con el `<form>`. Con `multiple` cada opción se alterna,
+ * la lista sigue abierta y el modelo es un array. `T` es el tipo de cada opción y `Multiple`, si se eligen varias;
+ * los dos se infieren de la etiqueta. Para buscar o filtrar en un servidor, usa `<UICombobox>`: esas props aquí son
+ * un error de tipos. `ui` añade clases a sus partes: `base` (la raíz), `trigger` (el botón), `value`, `valueItem`,
+ * `placeholder`, `chevron` (la flecha), `list` (el `role="listbox"`), `group`, `groupLabel`, `option`, `indicator`
+ * (la marca de la opción elegida), `clear` y `error`. Se autoimporta en `app/`.
  * @since 1.8.0
  * @since 1.12.0 Deja de ser un `<select>` nativo: la lista es propia y sus opciones se crean al abrirla, `ui`
  * gana los slots `placeholder`, `chevron`, `list`, `group`, `option` e `indicator`, `listClass` va en la caja
  * flotante de la lista y un `reset` del formulario devuelve el valor con el que se montó.
+ * @since 1.16.0 `multiple` y `max`.
  * @example
  * ```html
  * <UISelect model="color" bind:options="colors" placeholder="Elige un color" name="color" />
+ * <UISelect model="tags" multiple bind:options="tags" bind:max="3" />
  * ```
  */
-export interface UISelectProps<T> extends SelectBaseProps<T>, UIVariantSlots<typeof selectTheme> {
+export interface UISelectProps<T, Multiple extends boolean = false> extends SelectBaseProps<T>, UIVariantSlots<typeof selectTheme> {
 	/** El campo de `useForm` (`form.field('x')`): su `id`, su `name`, su valor, `aria-invalid` y `aria-describedby`. */
-	readonly field?: SelectField<SelectModel<T>>
-	/** No existe aquí: usa `<UICombobox multiple>`. */
-	readonly multiple?: OnlyInCombobox<'multiple'>
+	readonly field?: SelectField<SelectModel<T, Multiple>>
+	/**
+	 * Con `true`, el modelo es un array, cada opción se alterna y la lista sigue abierta al elegir.
+	 *
+	 * @since 1.16.0
+	 */
+	readonly multiple?: Multiple
+	/**
+	 * Con `multiple`, cuántas opciones se pueden elegir como mucho; el resto se deshabilita al llegar.
+	 *
+	 * @since 1.16.0
+	 */
+	readonly max?: number
 	/** No existe aquí: usa `<UICombobox searchable>`. */
 	readonly searchable?: OnlyInCombobox<'searchable'>
 	/** No existe aquí: usa `<UICombobox filter>`. */
 	readonly filter?: OnlyInCombobox<'filter'>
-	/** No existe aquí: usa `<UICombobox multiple max>`. */
-	readonly max?: OnlyInCombobox<'max'>
 	/** No existe aquí: el estado de carga es de `<UICombobox filter>`. */
 	readonly loading?: OnlyInCombobox<'filter'>
 }
 
 /** The props as the controller reads them: the field's value of any type. */
-export type SelectSettings<T> = Omit<UISelectProps<T>, 'field'> & {
+export type SelectSettings<T> = Omit<UISelectProps<T, boolean>, 'field'> & {
 	readonly field?: Omit<SelectField<unknown>, 'value'> & { readonly value: { value: unknown } }
 }
 

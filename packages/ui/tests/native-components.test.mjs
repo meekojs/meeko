@@ -236,7 +236,7 @@ const pages = [{ title: 'Guía', url: '/guide', sections: [] as { title: string;
 const one = signal<string | null>(null);
 const many = signal<string[]>([]);
 </script>
-<template><UITabs bind:items="items"><snippet name="panel" params="item"><p>{item.label.toUpperCase()}</p></snippet><snippet name="panel-a"><p>A</p></snippet></UITabs><UITooltip text="Ayuda" placement="right"><snippet name="anchor" params="trigger"><button type="button" bind:id="trigger.id">?</button></snippet></UITooltip><UICommandPalette bind:results="pages" status="ready" hrefBy="url" labelBy="title"><snippet name="item" params="page, state"><b>{page.title.toUpperCase()} {state.depth.toFixed(0)}</b></snippet></UICommandPalette><UISelect model="one" bind:options="['a']" clearable><snippet name="option" params="option, state"><b>{option.toUpperCase()} {String(state.selected)}</b></snippet></UISelect><UICombobox model="many" multiple searchable bind:max="2" bind:options="['a']"><snippet name="option" params="option, state"><b>{option.toUpperCase()} {String(state.active)}</b></snippet><snippet name="empty">Nada</snippet></UICombobox></template>`
+<template><UITabs bind:items="items"><snippet name="panel" params="item"><p>{item.label.toUpperCase()}</p></snippet><snippet name="panel-a"><p>A</p></snippet></UITabs><UITooltip text="Ayuda" placement="right"><snippet name="anchor" params="trigger"><button type="button" bind:id="trigger.id">?</button></snippet></UITooltip><UICommandPalette bind:results="pages" status="ready" hrefBy="url" labelBy="title"><snippet name="item" params="page, state"><b>{page.title.toUpperCase()} {state.depth.toFixed(0)}</b></snippet></UICommandPalette><UISelect model="one" bind:options="['a']" clearable><snippet name="option" params="option, state"><b>{option.toUpperCase()} {String(state.selected)}</b></snippet></UISelect><UISelect model="many" multiple bind:max="2" bind:options="['a']"><snippet name="value" params="option">{option.toUpperCase()}</snippet></UISelect><UICombobox model="many" multiple searchable bind:max="2" bind:options="['a']"><snippet name="option" params="option, state"><b>{option.toUpperCase()} {String(state.active)}</b></snippet><snippet name="empty">Nada</snippet></UICombobox></template>`
 	const errors = (diagnostics) => diagnostics.filter((item) => item.severity !== 'warning')
 	assert.deepEqual(errors(await checkSource(source, filename)), [])
 	for (const [broken, pattern] of [
@@ -247,8 +247,8 @@ const many = signal<string[]>([]);
 		[source.replace('hrefBy="url"', 'hrefBy="missing"'), /missing/],
 		// A prop of the combobox on the select says what to use instead; its own controller is in select.test.mjs.
 		[source.replace('clearable>', 'clearable searchable>'), /usa <UICombobox searchable>/],
-		[source.replace('clearable>', 'clearable multiple>'), /usa <UICombobox multiple>/],
-		[source.replace('clearable>', 'clearable bind:max="2">'), /usa <UICombobox max>/],
+		// `multiple` makes the model an array: a single value is a type error.
+		[source.replace('clearable>', 'clearable multiple>'), /string\[\]/],
 		[source.replace('clearable>', 'clearable bind:filter="(query) => [query]">'), /usa <UICombobox filter>/],
 		[source.replace('clearable>', 'clearable bind:loading="true">'), /usa <UICombobox filter>/],
 		[source.replace('{String(state.selected)}', '{String(state.active)}'), /active/],

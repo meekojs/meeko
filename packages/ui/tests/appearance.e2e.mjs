@@ -44,10 +44,12 @@ test('the appearance playground hydrates, copies its recipe and follows the them
 		const styles = await field.evaluate((element) => {
 			const css = globalThis.getComputedStyle(element)
 			const placeholder = globalThis.getComputedStyle(element, '::placeholder')
-			return { width: css.borderBottomWidth, border: css.borderBottomColor, placeholder: placeholder.opacity }
+			return { id: element.id, width: css.borderBottomWidth, border: css.borderBottomColor, placeholder: placeholder.opacity }
 		})
-		assert.notEqual(styles.width, '0px')
-		assert.notEqual(styles.border, 'rgba(0, 0, 0, 0)')
+		assert.notEqual(styles.width, '0px', `${styles.id} keeps the width of its border`)
+		// A ghost field has no box at rest: its border is there, but transparent until the focus or an invalid value.
+		if (styles.id === 'appearance-input-ghost') assert.equal(styles.border, 'rgba(0, 0, 0, 0)', 'a ghost field shows no border at rest')
+		else assert.notEqual(styles.border, 'rgba(0, 0, 0, 0)', `${styles.id} shows its border`)
 		assert.equal(styles.placeholder, '1')
 	}
 

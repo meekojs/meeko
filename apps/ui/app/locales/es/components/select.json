@@ -2,7 +2,7 @@
 	"select": {
 		"title": "Select",
 		"description": "Elige una opción de una lista propia, con teclado, grupos y opciones personalizadas.",
-		"intro": "<code>UISelect</code> es un botón que abre una lista propia, con el patrón de combobox de sólo selección: se ve y se maneja igual en todos los navegadores, con los tokens de UI, y un campo oculto envía su valor con el formulario. <combobox>UICombobox</combobox> añade a esa misma lista lo que una selección simple no necesita: buscar, filtrar en un servidor y elegir varias opciones. El tipo del modelo se infiere de <code>options</code>.",
+		"intro": "<code>UISelect</code> es un botón que abre una lista propia, con el patrón de combobox de sólo selección: se ve y se maneja igual en todos los navegadores, con los tokens de UI, y un campo oculto envía su valor con el formulario. Con <code>multiple</code> elige varias opciones. <combobox>UICombobox</combobox> añade a esa misma lista lo que una selección sin búsqueda no necesita: buscar y filtrar en un servidor. El tipo del modelo se infiere de <code>options</code>.",
 		"plans": {
 			"personal": "Personal",
 			"team": "Equipo",
@@ -32,6 +32,18 @@
 			"title": "Una opción en un formulario",
 			"intro": "Con <code>name</code>, el valor se envía con un formulario nativo sin código adicional. Abre la lista con <code>Intro</code>, <code>Espacio</code>, las flechas o un clic; muévete con las flechas, <code>Inicio</code> y <code>Fin</code>, o escribe para saltar a la opción que empieza por ese texto, y elige con <code>Intro</code> o <code>Espacio</code>. <code>Esc</code> y <code>Tab</code> cierran sin elegir. El foco no sale del disparador: <code>aria-activedescendant</code> recorre la lista.",
 			"alert": "Con <code>required</code>, un formulario sin valor no se envía: el disparador recibe el foco y <code>aria-invalid</code>, sin el aviso del navegador. Escribe además un mensaje visible con <code>UIField</code>, como en el ejemplo. Con <code>useForm</code>, pasa <code>bind:field=\"form.field('plan')\"</code> y el campo aporta el id, el nombre, el valor y el estado de error."
+		},
+		"multiple": {
+			"title": "Varias opciones",
+			"text": "Con <code>multiple</code>, el modelo es un array, cada opción se alterna con un clic, <code>Intro</code> o <code>Espacio</code>, y la lista sigue abierta hasta <code>Esc</code>, <code>Tab</code> o un clic fuera. <code>max</code> limita cuántas se eligen: al llegar, el resto se deshabilita. El disparador muestra las etiquetas separadas por comas, o el snippet <code>value</code> de cada una, y el formulario envía un campo por valor.",
+			"label": "Etiquetas",
+			"placeholder": "Elige hasta tres",
+			"status": "Elegidas: {list}.",
+			"none": "Ninguna elegida."
+		},
+		"appearance": {
+			"title": "Aspecto",
+			"text": "El disparador es un campo como <code>UIInput</code>: <code>variant</code> (<code>outline</code>, <code>surface</code>, <code>soft</code> o <code>ghost</code>), <code>color</code>, <code>size</code> de <code>xs</code> a <code>xl</code> y <code>radius</code>. La flecha y el botón de <code>clearable</code> crecen con el tamaño, y la lista toma al menos el ancho del disparador."
 		},
 		"demo": {
 			"initial": "Elige un plan y hasta dos temas.",
@@ -63,7 +75,7 @@
 		},
 		"api": {
 			"title": "Snippets y eventos",
-			"snippets": "Admite los snippets <code>option</code>, <code>value</code> y <code>group</code>, y el evento <code>change</code>. <code>multiple</code>, <code>searchable</code>, <code>filter</code> y <code>max</code> son un error de tipos que indica <combobox>UICombobox</combobox>."
+			"snippets": "Admite los snippets <code>option</code>, <code>value</code> y <code>group</code>, y el evento <code>change</code>. <code>searchable</code>, <code>filter</code> y <code>loading</code> son un error de tipos que indica <combobox>UICombobox</combobox>."
 		},
 		"a11y": {
 			"title": "Accesibilidad",
