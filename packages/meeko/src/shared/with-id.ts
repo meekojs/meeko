@@ -1,4 +1,4 @@
-import type { Input, Output, Schema } from '../server/schema'
+import type { Input, Output, Schema } from './schema'
 
 /** A Standard Schema result: the value, or the issues. */
 type Result<O> = { value: O; issues?: undefined } | { issues: readonly unknown[] }
