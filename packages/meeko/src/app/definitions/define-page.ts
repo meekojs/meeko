@@ -1,13 +1,13 @@
 import type { DataKey } from '../../framework'
-import type { PageHeaders } from '../../server/runtime/csp'
 import type { RequestContext } from '../../server/runtime/request-context'
+import type { PageHeaders } from '../../shared/csp'
 import type { SitemapEntriesContext, SitemapEntry } from '../../shared/definitions/sitemap'
 import type { HeadInput } from '../../shared/head'
 import type { LayoutProps, PageLayoutOptions } from '../../shared/layout'
 import type { ClientRouteMiddlewareName, RouteMiddlewareName } from '../middleware/runtime'
 import type { StateStore } from '../runtime/state'
 
-import { resolvePageHeaders } from '../../server/runtime/csp'
+import { resolvePageHeaders } from '../../shared/csp'
 import { normalizeHeadInput } from '../../shared/head'
 
 /**
