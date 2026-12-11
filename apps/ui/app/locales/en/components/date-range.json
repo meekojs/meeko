@@ -1,8 +1,8 @@
 {
 	"dateRange": {
 		"title": "DateRange",
-		"description": "Date range with two native fields, shortcuts and order and length validation.",
-		"intro": "Two native <code>input type=\"date\"</code>, “From” and “To”, in a named <code>fieldset</code>, with shortcuts. The models <code>model:from</code> and <code>model:to</code> are <code>YYYY-MM-DD</code> text (or empty) and follow what the user types; the <code>change</code> event only arrives with a complete, valid and new range. Try a reversed range or one longer than 31 days.",
+		"description": "Date range with two date fields, a range calendar with shortcuts in a popover, and order and length validation.",
+		"intro": "Two <dateField>UIDateField</dateField>, “From” and “To”, in a named <code>fieldset</code>, and, at the end of the last one, a “Choose dates” button that opens a popover with the shortcuts and a range <calendar>UICalendar</calendar> (two months from the <code>tablet</code> width, one below). The models <code>model:from</code> and <code>model:to</code> are <code>YYYY-MM-DD</code> text (or empty) and follow what the user types; the <code>change</code> event only arrives with a complete, valid and new range. Choosing a range (two clicks) or a shortcut closes the popover and gives the focus back to the button. Try a reversed range or one longer than 31 days.",
 		"usage": {
 			"title": "A range with a limit"
 		},
@@ -12,14 +12,14 @@
 		"applied": "Range applied: {range} ({count})",
 		"none": "No range applied.",
 		"presetsTitle": "Shortcuts",
-		"presets": "The default shortcuts are “Today”, “7 days” (today and the six before), “This month” (from the 1st to today) and “Last month”, with the texts of <code>ui.messages</code>; the one that matches the range has <code>aria-pressed=\"true\"</code>. <code>presets</code> replaces them, with objects having <code>label</code> and <code>range</code>, a function that receives today as <code>YYYY-MM-DD</code>, and <code>bind:presets=\"[]\"</code> removes them. For the server HTML to bring them active, pass <code>today</code>: without that prop the component never reads the clock while rendering, so the shortcuts wait disabled and turn on when mounted, with the local date of the browser.",
+		"presets": "The shortcuts are in the popover, above the calendar. By default they are “Today”, “7 days” (today and the six before), “This month” (from the 1st to today) and “Last month”, with the texts of <code>ui.messages</code>; the one that matches the range has <code>aria-pressed=\"true\"</code>. <code>presets</code> replaces them, with objects having <code>label</code> and <code>range</code>, a function that receives today as <code>YYYY-MM-DD</code>, and <code>bind:presets=\"[]\"</code> removes them (the popover keeps only the calendar). For the server HTML to bring them active, pass <code>today</code>: without that prop the component never reads the clock while rendering, so the shortcuts wait disabled and turn on when mounted, with the local date of the browser.",
 		"inFieldTitle": "Inside a Field",
 		"inField": "Inside <field>UIField</field> it takes the id and the description like the other controls, and the group takes its name from the label of the field.",
 		"salesPeriod": "Sales period",
 		"salesHint": "Up to 366 days",
 		"a11y": {
 			"title": "Accessibility",
-			"text": "Each date is a native <code>input type=\"date\"</code>, with the picker and keyboard of the browser, inside a <code>fieldset</code> named by <code>label</code> or <code>ariaLabel</code> (one or the other). <code>fromLabel</code> and <code>toLabel</code> name each field, and <code>fromName</code> and <code>toName</code> are their form names. A shortcut is a button with <code>aria-pressed</code> when it matches the range. <code>invalid</code> and <code>describedBy</code> tie the error of a <code>UIField</code>, and <code>min</code>, <code>max</code> and <code>maxDays</code> bound the range."
+			"text": "Each date is a <dateField>UIDateField</dateField>, with <code>role=\"spinbutton\"</code> segments and its keyboard, inside a <code>fieldset</code> named by <code>label</code> or <code>ariaLabel</code> (one or the other). <code>fromLabel</code> and <code>toLabel</code> name each field, and <code>fromName</code> and <code>toName</code> are their form names. Each field says what is wrong with its date (half typed, before <code>min</code> or after <code>max</code>) when you leave it, and the group says what is wrong with the range (the order and <code>maxDays</code>). The “Choose dates” button has <code>aria-haspopup=\"dialog\"</code> and <code>aria-expanded</code>, and opens a named dialog; a shortcut is a button with <code>aria-pressed</code> when it matches the range. <code>invalid</code> and <code>describedBy</code> tie the error of a <code>UIField</code>. Without JavaScript the dates are shown but cannot be edited."
 		}
 	}
 }

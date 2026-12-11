@@ -1,0 +1,78 @@
+{
+	"id": {
+		"es": "`id` del grupo. Dentro de `UIField`, el grupo toma su nombre de la etiqueta del campo (`aria-labelledby=\"<id>-label\"`) y pulsarla lleva el foco al campo.",
+		"en": "`id` of the group. Inside `UIField`, the group takes its name from the label of the field (`aria-labelledby=\"<id>-label\"`) and clicking the label moves the focus to the field."
+	},
+	"name": {
+		"es": "`name` con el que la fecha (`YYYY-MM-DD`) se envía al formulario.",
+		"en": "`name` with which the date (`YYYY-MM-DD`) is submitted to the form."
+	},
+	"form": {
+		"es": "`form` de la fecha, si el campo no está dentro de su formulario.",
+		"en": "`form` of the date, if the field is not inside its form."
+	},
+	"required": {
+		"es": "La fecha es obligatoria: el formulario no se envía vacío.",
+		"en": "The date is required: the form is not submitted empty."
+	},
+	"disabled": {
+		"es": "Desactiva el campo: no se enfoca, no se edita ni se envía.",
+		"en": "Disables the field: it cannot be focused, edited or submitted."
+	},
+	"readonly": {
+		"es": "El campo se enfoca y se envía, pero no se edita.",
+		"en": "The field can be focused and is submitted, but it cannot be edited."
+	},
+	"min": {
+		"es": "Primera fecha admitida (`YYYY-MM-DD`): una anterior es inválida y lo dice.",
+		"en": "First date allowed (`YYYY-MM-DD`): an earlier one is invalid and says so."
+	},
+	"max": {
+		"es": "Última fecha admitida (`YYYY-MM-DD`).",
+		"en": "Last date allowed (`YYYY-MM-DD`)."
+	},
+	"label": {
+		"es": "Nombre accesible del grupo, si no hay etiqueta visible; por defecto, la de `UIField` o el mensaje `dateField.label`.",
+		"en": "Accessible name of the group, if there is no visible label; by default, that of `UIField` or the `dateField.label` message."
+	},
+	"labelledBy": {
+		"es": "`id` de un texto visible que nombra al campo (`aria-labelledby`), en lugar de `label`.",
+		"en": "`id` of a visible text that names the field (`aria-labelledby`), instead of `label`."
+	},
+	"invalid": {
+		"es": "Marca el campo como inválido, por una validación propia.",
+		"en": "Marks the field as invalid, for a validation of your own."
+	},
+	"describedBy": {
+		"es": "Identificadores de los mensajes de ayuda, para cada segmento.",
+		"en": "Identifiers of the help messages, for each segment."
+	},
+	"field": {
+		"es": "El campo de `useForm` (`form.field('x')`): su señal sustituye al modelo, y da el `id`, el `name`, `aria-invalid` y `aria-describedby` que no lleguen por props.",
+		"en": "The `useForm` field (`form.field('x')`): its signal replaces the model, and it gives the `id`, the `name`, `aria-invalid` and `aria-describedby` that do not come through props."
+	},
+	"variant": {
+		"es": "Tratamiento visual del campo: `outline` (por defecto), `surface`, `soft` o `ghost`, como en `<UIInput>`.",
+		"en": "Visual treatment of the field: `outline` (default), `surface`, `soft` or `ghost`, as in `<UIInput>`."
+	},
+	"color": {
+		"es": "Color del campo, como en `<UIInput>`; `\"neutral\"` por defecto.",
+		"en": "Color of the field, as in `<UIInput>`; `\"neutral\"` by default."
+	},
+	"size": {
+		"es": "Alto del campo, de `xs` a `xl`; `\"md\"` por defecto.",
+		"en": "Height of the field, from `xs` to `xl`; `\"md\"` by default."
+	},
+	"radius": {
+		"es": "Radio del contorno, de `none` a `full`; `\"md\"` por defecto.",
+		"en": "Radius of the outline, from `none` to `full`; `\"md\"` by default."
+	},
+	"class": {
+		"es": "Clases adicionales del campo; equivale a `ui.field`.",
+		"en": "Additional classes of the field; equivalent to `ui.field`."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `base`, `field`, `segment`, `literal` y `error`.",
+		"en": "Additional classes of each slot: `base`, `field`, `segment`, `literal` and `error`."
+	}
+}

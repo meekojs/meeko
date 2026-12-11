@@ -1,0 +1,45 @@
+{
+	"dateField": {
+		"title": "DateField",
+		"description": "A date field of its own, with day, month and year as segments, the same in every browser.",
+		"intro": "A date field of its own: the day, the month and the year are editable segments, in the order and with the separators of the document language (<code>dd/mm/yyyy</code> or <code>mm/dd/yyyy</code>). It looks like <input>UIInput</input>, submits with <code>name</code>, validates <code>required</code>, <code>min</code> and <code>max</code> with a message that says why, and works with <code>model</code>, <field>UIField</field> and <code>useForm</code>. To choose the date in a calendar, <picker>UIDatePicker</picker>.",
+		"usage": {
+			"title": "Usage",
+			"text": "The value is a <code>YYYY-MM-DD</code> text, or <code>''</code> while a segment is missing, the same format as <calendar>UICalendar</calendar>. The model follows every key; <code>change</code> arrives when the segment being typed is finished, like a native field. Type a full date or paste one."
+		},
+		"birthday": "Date of birth",
+		"birthdayHint": "Type it with numbers or paste it.",
+		"chosen": "Date: {date}",
+		"none": "No complete date.",
+		"limits": {
+			"title": "Limits",
+			"text": "<code>min</code> and <code>max</code> (<code>YYYY-MM-DD</code>) bound the date. The field does not stop you typing a date outside them: it marks it as invalid when you leave the field, or when the form is submitted, and says what to do. Try a date before 4 December 2026."
+		},
+		"delivery": "Delivery",
+		"deliveryHint": "From 4 December 2026 to 28 February 2027",
+		"form": {
+			"title": "In a form",
+			"text": "A <code>&lt;input hidden&gt;</code> submits the value with <code>name</code> (and <code>form</code>, if the field is outside its form) and validates the form: here the date is required, and if it is missing or half typed the browser warns with the message of the field. <code>Enter</code> submits the form.",
+			"submit": "Send",
+			"initial": "Not sent yet.",
+			"sent": "Sent: trip={value}"
+		},
+		"trip": "Trip date",
+		"useForm": {
+			"title": "With useForm",
+			"text": "<code>bind:field</code> works as in <code>UIInput</code>: the <code>useForm</code> field sets the <code>id</code>, the <code>name</code>, the value, <code>aria-invalid</code> and <code>aria-describedby</code>, and <code>UIField</code> shows its error."
+		},
+		"keyboard": {
+			"title": "Keyboard",
+			"text": "Digits are typed in the focused segment and move on to the next by themselves (the year waits for its four digits). <code>↑</code> and <code>↓</code> step the segment; the day and the month wrap around. <code>←</code> and <code>→</code> move between segments, and so do the separators (<code>/</code>, <code>.</code> or <code>-</code>, depending on the language). <code>Home</code> and <code>End</code> take the segment to its first and last value. <code>Backspace</code> erases the last digit and <code>Delete</code> empties the segment. A day that does not fit its month goes to the last one (31 February becomes the 28th). You can paste an ISO date or one written in the order of the language, and <code>Enter</code> submits the form."
+		},
+		"design": {
+			"title": "Why a field of its own",
+			"text": "The native <code>input type=\"date\"</code> changes its look, format and keyboard from browser to browser, and does not follow the theme. This field looks and behaves the same in all of them, with the order of the document language and the look of <code>UIInput</code> (<code>variant</code>, <code>color</code>, <code>size</code> and <code>radius</code>). Without JavaScript the date is shown but cannot be edited: the segments come alive on hydration."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "The field is a group (<code>role=\"group\"</code>) with one segment per part of the date (<code>role=\"spinbutton\"</code>, with its name, value and limits). The group is named by <code>label</code>, by <code>labelledBy</code> or, inside <field>UIField</field>, by its label, and clicking the label moves the focus to the field; with none of them, it is “Date” (<code>dateField.label</code> in <code>ui.messages</code>). <code>invalid</code> and <code>describedBy</code> tie the error of a <code>UIField</code>, and <code>readonly</code> and <code>disabled</code> are announced like in any control."
+		}
+	}
+}

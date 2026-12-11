@@ -1,0 +1,161 @@
+<script lang="ts">
+	import { dateFieldEnglishExamples as englishExamples, dateFieldExamples as examples } from '../../utils/examples/date-field'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+
+	const birthday = signal('')
+	const delivery = signal('')
+	const trip = signal('')
+	const sent = signal(t('dateField.form.initial'))
+
+	function send(event: SubmitEvent) {
+		event.preventDefault()
+		const data = new FormData(event.currentTarget as HTMLFormElement)
+		sent.value = t('dateField.form.sent', { value: String(data.get('trip') ?? '') })
+	}
+</script>
+
+<template>
+	<ComponentPage
+		component="UIDateField"
+		bind:title="t('dateField.title')"
+		bind:description="t('dateField.description')"
+		bind:related="[
+			{ href: '/components/calendar', label: 'Calendar' },
+			{ href: '/components/date-picker', label: 'DatePicker' },
+			{ href: '/components/date-range', label: 'DateRange' },
+			{ href: '/components/field', label: 'Field' },
+			{ href: '/components/input', label: 'Input' },
+		]"
+	>
+		<p>
+			<DocsText
+				key="dateField.intro"
+				bind:links="{ input: '/components/input', field: '/components/field', picker: '/components/date-picker' }"
+			/>
+		</p>
+		<h2 id="usage">{t('dateField.usage.title')}</h2>
+		<p>
+			<DocsText
+				key="dateField.usage.text"
+				bind:links="{ calendar: '/components/calendar' }"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<UIField
+				id="birthday"
+				bind:label="t('dateField.birthday')"
+				bind:hint="t('dateField.birthdayHint')"
+			>
+				<snippet
+					name="default"
+					params="id, describedBy"
+				>
+					<UIDateField
+						name="birthday"
+						max="2026-12-31"
+						model="birthday"
+						bind:id="id"
+						bind:describedBy="describedBy"
+					/>
+				</snippet>
+			</UIField>
+			<p
+				id="date-field-status"
+				class="docs-status"
+				role="status"
+			>
+				{birthday.value ? t('dateField.chosen', { date: birthday.value }) : t('dateField.none')}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.dateField" />
+		<h2 id="limits">{t('dateField.limits.title')}</h2>
+		<p>
+			<DocsText key="dateField.limits.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIField
+				id="delivery"
+				bind:label="t('dateField.delivery')"
+				bind:hint="t('dateField.deliveryHint')"
+			>
+				<snippet
+					name="default"
+					params="id, describedBy"
+				>
+					<UIDateField
+						name="delivery"
+						min="2026-12-04"
+						max="2027-02-28"
+						model="delivery"
+						bind:id="id"
+						bind:describedBy="describedBy"
+					/>
+				</snippet>
+			</UIField>
+		</DocsPreview>
+		<DocsCode bind:code="code.limits" />
+		<h2 id="form">{t('dateField.form.title')}</h2>
+		<p>
+			<DocsText key="dateField.form.text" />
+		</p>
+		<DocsPreview>
+			<form
+				id="date-field-form"
+				class="docs-stack"
+				on:submit="send"
+			>
+				<UIField
+					id="trip"
+					required
+					bind:label="t('dateField.trip')"
+				>
+					<snippet
+						name="default"
+						params="id, describedBy"
+					>
+						<UIDateField
+							name="trip"
+							required
+							model="trip"
+							bind:id="id"
+							bind:describedBy="describedBy"
+						/>
+					</snippet>
+				</UIField>
+				<UIButton type="submit">{t('dateField.form.submit')}</UIButton>
+				<p
+					id="date-field-sent"
+					class="docs-status"
+					role="status"
+				>
+					{sent.value}
+				</p>
+			</form>
+		</DocsPreview>
+		<DocsCode bind:code="code.form" />
+		<h2 id="use-form">{t('dateField.useForm.title')}</h2>
+		<p>
+			<DocsText key="dateField.useForm.text" />
+		</p>
+		<DocsCode bind:code="code.useForm" />
+		<h2 id="keyboard">{t('dateField.keyboard.title')}</h2>
+		<p>
+			<DocsText key="dateField.keyboard.text" />
+		</p>
+		<h2 id="design">{t('dateField.design.title')}</h2>
+		<p>
+			<DocsText key="dateField.design.text" />
+		</p>
+		<h2 id="accessibility">{t('dateField.a11y.title')}</h2>
+		<p>
+			<DocsText
+				key="dateField.a11y.text"
+				bind:links="{ field: '/components/field' }"
+			/>
+		</p>
+	</ComponentPage>
+</template>

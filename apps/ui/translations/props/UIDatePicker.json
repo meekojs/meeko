@@ -32,8 +32,8 @@
 		"en": "“Today” (`YYYY-MM-DD`) of the calendar: the date with `aria-current=\"date\"` and the month it opens on if the field is empty. Pass it from the server if you want the same day in the HTML; without it, the calendar uses the local date once mounted."
 	},
 	"isDisabled": {
-		"es": "Fechas que el calendario no deja elegir, además de las de `min` y `max`: recibe `YYYY-MM-DD`. El campo nativo las acepta si se escriben.",
-		"en": "Dates that the calendar does not let you choose, besides those of `min` and `max`: it receives `YYYY-MM-DD`. The native field accepts them if they are typed."
+		"es": "Fechas que el calendario no deja elegir, además de las de `min` y `max`: recibe `YYYY-MM-DD`. Una fecha así escrita a mano se acepta.",
+		"en": "Dates that the calendar does not let you choose, besides those of `min` and `max`: it receives `YYYY-MM-DD`. Such a date typed by hand is accepted."
 	},
 	"numberOfMonths": {
 		"es": "Meses que muestra el calendario, uno o dos; `1` por defecto.",
@@ -56,8 +56,8 @@
 		"en": "Accessible name of the calendar in the popover; by default, the `datePicker.calendar` message."
 	},
 	"class": {
-		"es": "Clases adicionales del `<input>`; equivale a `ui.input`.",
-		"en": "Additional classes of the `<input>`; equivalent to `ui.input`."
+		"es": "Clases adicionales del campo de `<UIDateField>`; equivale a `ui.input`.",
+		"en": "Additional classes of the `<UIDateField>` field; equivalent to `ui.input`."
 	},
 	"atributos": {
 		"es": "Los demás atributos, como `lang` o `dir`, llegan a la raíz.",

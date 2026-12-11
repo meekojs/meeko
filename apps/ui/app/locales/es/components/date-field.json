@@ -1,0 +1,45 @@
+{
+	"dateField": {
+		"title": "DateField",
+		"description": "Campo de fecha propio, con día, mes y año en segmentos, igual en todos los navegadores.",
+		"intro": "Un campo de fecha propio: el día, el mes y el año son segmentos editables, en el orden y con los separadores del idioma del documento (<code>dd/mm/aaaa</code> en español, <code>mm/dd/yyyy</code> en inglés de EE. UU.). Se ve con el tema de <input>UIInput</input>, se envía con <code>name</code>, valida <code>required</code>, <code>min</code> y <code>max</code> con un mensaje que dice por qué, y funciona con <code>model</code>, <field>UIField</field> y <code>useForm</code>. Para elegir la fecha en un calendario, <picker>UIDatePicker</picker>.",
+		"usage": {
+			"title": "Uso",
+			"text": "El valor es un texto <code>YYYY-MM-DD</code>, o <code>''</code> mientras falta algún segmento, el mismo formato que <calendar>UICalendar</calendar>. El modelo sigue cada tecla; <code>change</code> llega cuando termina el segmento que se escribe, como en un campo nativo. Escribe una fecha completa o pega una."
+		},
+		"birthday": "Fecha de nacimiento",
+		"birthdayHint": "Escríbela con números o pégala.",
+		"chosen": "Fecha: {date}",
+		"none": "Sin fecha completa.",
+		"limits": {
+			"title": "Límites",
+			"text": "<code>min</code> y <code>max</code> (<code>YYYY-MM-DD</code>) acotan la fecha. El campo no impide escribir una fecha de fuera: la marca como inválida al salir de él, o al enviar el formulario, y dice qué hacer. Prueba una fecha anterior al 4 de diciembre de 2026."
+		},
+		"delivery": "Entrega",
+		"deliveryHint": "Del 4 de diciembre de 2026 al 28 de febrero de 2027",
+		"form": {
+			"title": "En un formulario",
+			"text": "Un <code>&lt;input hidden&gt;</code> envía el valor con <code>name</code> (y <code>form</code>, si el campo está fuera de su formulario) y valida el formulario: aquí la fecha es obligatoria, y si falta o está a medias el navegador avisa con el mensaje del campo. <code>Intro</code> envía el formulario.",
+			"submit": "Enviar",
+			"initial": "Aún no se ha enviado.",
+			"sent": "Enviado: trip={value}"
+		},
+		"trip": "Fecha del viaje",
+		"useForm": {
+			"title": "Con useForm",
+			"text": "<code>bind:field</code> funciona como en <code>UIInput</code>: el campo de <code>useForm</code> pone el <code>id</code>, el <code>name</code>, el valor, <code>aria-invalid</code> y <code>aria-describedby</code>, y <code>UIField</code> muestra su error."
+		},
+		"keyboard": {
+			"title": "Teclado",
+			"text": "Los números se escriben en el segmento con el foco y pasan solos al siguiente (el año espera a sus cuatro cifras). <code>↑</code> y <code>↓</code> suben y bajan el segmento; el día y el mes dan la vuelta. <code>←</code> y <code>→</code> se mueven entre segmentos, y también los separadores (<code>/</code>, <code>.</code> o <code>-</code> según el idioma) avanzan. <code>Inicio</code> y <code>Fin</code> llevan el segmento a su primer y último valor. <code>Retroceso</code> borra la última cifra y <code>Supr</code> vacía el segmento. Un día que no cabe en su mes pasa al último (31 de febrero es el 28). Se puede pegar una fecha ISO o escrita en el orden del idioma, y <code>Intro</code> envía el formulario."
+		},
+		"design": {
+			"title": "Por qué un campo propio",
+			"text": "El <code>input type=\"date\"</code> nativo cambia de aspecto, de formato y de teclado según el navegador, y no sigue el tema. Este campo se ve y se comporta igual en todos, con el orden del idioma del documento y el aspecto de <code>UIInput</code> (<code>variant</code>, <code>color</code>, <code>size</code> y <code>radius</code>). Sin JavaScript la fecha se ve pero no se edita: los segmentos se activan al hidratar."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "El campo es un grupo (<code>role=\"group\"</code>) con un segmento por parte de la fecha (<code>role=\"spinbutton\"</code>, con su nombre, su valor y sus límites). El grupo toma su nombre de <code>label</code>, de <code>labelledBy</code> o, dentro de <field>UIField</field>, de su etiqueta, y pulsarla lleva el foco al campo; sin ninguno, es «Fecha» (<code>dateField.label</code> en <code>ui.messages</code>). <code>invalid</code> y <code>describedBy</code> enlazan el error de un <code>UIField</code>, y <code>readonly</code> y <code>disabled</code> se anuncian como en cualquier control."
+		}
+	}
+}
