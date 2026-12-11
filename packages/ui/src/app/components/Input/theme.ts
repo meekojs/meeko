@@ -15,7 +15,7 @@ import { fieldBox, fieldDisabled, fieldEnd, fieldLine, fieldLook, fieldStart, fi
 import { focusRingInset } from '../../theme/base/focus'
 import { defineTheme } from '../../utils/theme'
 
-/** Tratamientos que admite un campo: con borde (`outline`), con fondo tenue (`surface`, `soft`) o subrayado (`ghost`). */
+/** Tratamientos que admite un campo: con borde (`outline`), con fondo tenue (`surface`, `soft`) o sin caja hasta el puntero o el foco (`ghost`). */
 export const inputVariants = ['outline', 'surface', 'soft', 'ghost'] as const
 
 const selection = appearance({ variant: inputVariants, color: true, radius: true })
@@ -57,11 +57,14 @@ const neutralText = { color: 'neutral', class: 'text-ui-foreground' } as const
 /** A neutral outline is the field of always, with the background of the controls. */
 const neutralOutline = { variant: 'outline', color: 'neutral', class: 'bg-ui-control not-disabled:hover:bg-ui-control-hover' } as const
 
-/** A ghost field is a line under the text: only its bottom border is left. */
-const ghostLine = { variant: 'ghost', class: 'border-x-0 border-t-0' } as const
+/**
+ * A ghost field has no box at rest: its border is transparent, so it reads as text until the pointer paints its
+ * background. The border of the focus and the one of an invalid field still show, since they say something.
+ */
+const ghostField = { variant: 'ghost', class: 'border-transparent' } as const
 
 /** What a neutral field and a ghost one add to the variants that <UIInput> and <UITextarea> share. */
-export const fieldCompoundVariants = [neutralText, neutralOutline, ghostLine] as const
+export const fieldCompoundVariants = [neutralText, neutralOutline, ghostField] as const
 
 /** The button of `reveal` at the end of the field, a square as tall as its size. */
 const revealSizes = [
