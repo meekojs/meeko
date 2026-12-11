@@ -1,5 +1,4 @@
-import type { DataKey } from '../../framework'
-import type { RequestContext } from '../../server/runtime/request-context'
+import type { DataKey, RequestContext } from '../../framework'
 import type { PageHeaders } from '../../shared/csp'
 import type { SitemapEntriesContext, SitemapEntry } from '../../shared/definitions/sitemap'
 import type { HeadInput } from '../../shared/head'
