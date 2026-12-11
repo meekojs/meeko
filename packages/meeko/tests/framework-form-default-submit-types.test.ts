@@ -104,7 +104,7 @@ test('useForm({ action }) makes submit optional and infers its result from the r
 		[resultIs('response', 'string | undefined'), false],
 		['const formOnly = useForm({ initial, submit: () => 1 });', false],
 		[resultIs('formOnly', 'number | undefined'), false],
-		// The schema output is not compared with the route's `body`: a UI-only field is fine.
+		// Neither the values nor the schema output are compared with the route's `body`: a UI-only field is fine.
 		['const uiOnly = useForm({ initial: { comment: "", confirm: "" }, action: "/api/feedback" });', false],
 		['const attrs: { readonly method?: "post"; readonly action?: string; readonly enctype?: "multipart/form-data"; readonly novalidate?: true } = staticRoute.formAttrs.value;', false],
 	])

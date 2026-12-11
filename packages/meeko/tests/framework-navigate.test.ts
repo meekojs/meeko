@@ -1,6 +1,9 @@
 import { Window as HappyWindow } from 'happy-dom'
 import assert from 'node:assert/strict'
+import { writeFile } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
 import test from 'node:test'
+import { pathToFileURL } from 'node:url'
 
 import type { PageSchema } from '../src/app/definitions/define-page.ts'
 import type { ClientComponent } from '../src/app/runtime/client.ts'
@@ -12,8 +15,10 @@ import { useSearchParam } from '../src/app/composables/useSearchParam.ts'
 import { mountClientApp, useNavigation } from '../src/app/runtime/client.ts'
 import { bindComponent, renderComponent } from '../src/app/runtime/renderer.ts'
 import { createRouteManifest } from '../src/app/runtime/router.ts'
+import { compile } from '../src/compiler.ts'
 import { navigate } from '../src/framework.ts'
 import { createFrameworkHandler } from '../src/server/runtime/framework-render.ts'
+import { createTempProject } from './helpers/temp-project.ts'
 
 /** A positive integer written as text in the URL. */
 const pageNumber: PageSchema<unknown, number> = {
@@ -407,6 +412,64 @@ test('useSearchParam rejects an asynchronous schema and a value it cannot write'
 	}, /only strings, numbers, booleans, dates and arrays of them/)
 	app.dispose()
 	browser.happyDOM.abort()
+})
+
+const choiceComponent = `<script lang="ts">
+const model = defineModel<string>({ default: "" });
+</script>
+<template><input class="child" model="model"></template>`
+
+const tabsPage = `<script lang="ts">
+import { useSearchParam } from "@meekojs/meeko/framework";
+import * as Choice from "./Choice.meeko";
+const tab = useSearchParam("tab", "profile");
+</script>
+<template><Choice model="tab" /><input class="own" model="tab"><p class="tab">{tab.value}</p></template>`
+
+/** Compiles `.meeko` sources of one directory against the source runtime, imported by file URL. */
+async function compilePages(sources: Record<string, string>): Promise<{ modules: Record<string, ClientComponent>; cleanup: () => Promise<void> }> {
+	const project = await createTempProject('navigate-test')
+	await writeFile(join(project.root, 'package.json'), '{"private":true,"type":"module"}\n')
+	const runtimeUrl = (path: string): string => JSON.stringify(pathToFileURL(resolve(path)).href)
+	const modules: Record<string, ClientComponent> = {}
+	for (const [file, source] of Object.entries(sources)) {
+		let code = compile(source, join(project.root, file))
+			.code.replaceAll(`from "@meekojs/meeko/internal"`, `from ${runtimeUrl('src/internal.ts')}`)
+			.replaceAll(`from "@meekojs/meeko/framework"`, `from ${runtimeUrl('src/framework.ts')}`)
+			.replaceAll(`from "@meekojs/meeko"`, `from ${runtimeUrl('src/index.ts')}`)
+		for (const other of Object.keys(sources)) code = code.replaceAll(`from "./${other}"`, `from "./${other.replace(/\.meeko$/, '.ts')}"`)
+		await writeFile(join(project.root, file.replace(/\.meeko$/, '.ts')), code)
+	}
+	for (const file of Object.keys(sources)) modules[file] = (await import(pathToFileURL(join(project.root, file.replace(/\.meeko$/, '.ts'))).href)) as ClientComponent
+	return { modules, cleanup: () => project.remove() }
+}
+
+test('useSearchParam binds to the model of a component and of a native control, in SSR and after hydration', { timeout: 60_000 }, async () => {
+	const { modules, cleanup } = await compilePages({ 'Choice.meeko': choiceComponent, 'tabs.meeko': tabsPage })
+	const f = fixture()
+	// Without a layout, the SSR state in the payload is the page's own.
+	f.routes = createRouteManifest([{ id: '/', file: 'home.meeko', layouts: [] }])
+	f.modules['home.meeko'] = modules['tabs.meeko']!
+	const { app, browser, root, html, errors } = await boot(f, 'https://example.test/?tab=history')
+	try {
+		const visible = html.replace(/<!--[\s\S]*?-->/g, '')
+		assert.match(visible, /<input[^>]* value="history" class="child"/)
+		assert.match(visible, /<input[^>]* value="history" class="own"/)
+		assert.match(visible, /<p class="tab"[^>]*>history<\/p>/)
+		assert.match(visible, /"state":\{\}/, 'the value lives in the URL, not in the SSR state')
+		const child = root.querySelector('.child') as unknown as HTMLInputElement
+		child.value = 'activity'
+		child.dispatchEvent(new browser.Event('input', { bubbles: true }) as unknown as Event)
+		await new Promise((done) => setTimeout(done, 20))
+		assert.equal(browser.location.search, '?tab=activity')
+		assert.equal(root.querySelector('.tab')?.textContent, 'activity')
+		assert.equal((root.querySelector('.own') as unknown as HTMLInputElement).value, 'activity')
+		assert.deepEqual(errors, [])
+	} finally {
+		app.dispose()
+		browser.happyDOM.abort()
+		await cleanup()
+	}
 })
 
 test('a navigation loads the code of the page while its data is requested', async () => {

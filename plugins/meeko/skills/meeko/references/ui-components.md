@@ -14,7 +14,7 @@ Notation: `prop*` is a required prop, `model` and `model:x` are two-way models, 
 - `UIContainer`: Width-limited wrapper. Props: `as`, `size`, `gutter`, `id`, `ariaLabel`. S: `default`.
 - `UIEmpty`: Empty state. Props: `title`, `description`, `layout`, `surface`. S: `default`, `title`, `actions`.
 - `UIFooter`: Site footer. Props: `brand`, `description`, `groups`, `items`, `label`, `legalLabel`, `size`, `gutter`. S: `brand`, `about`, `actions`, `legal`, `icon(item)`.
-- `UIHeader`: Site header. Props: `brand`, `items`, `current`, `label`, `menuLabel`, `sticky`, `size`, `gutter`, `surface`. S: `brand`, `nav`, `actions`, `menu`, `icon(item, menu)`.
+- `UIHeader`: Site header. Props: `brand`, `items`, `current`, `label`, `menuLabel`, `menuMode`, `menuSide`, `sticky`, `size`, `gutter`, `surface`. S: `brand`, `nav`, `actions`, `menu`, `icon(item, menu)`.
 - `UIItem` (1.15): Row with media, title, description, actions. Props: `href`, `to`, `params`, `search`, `resolve`, `type`, `target`, `rel`, `download`, `title`, `description`, `variant`, `size`, `orientation`, `mediaVariant`, `selected`, `color`, `headingLevel`, `as`. S: `media`, `title`, `meta`, `description`, `default`, `footer`, `actions`. E: `click(event)`.
 - `UIItemGroup` (1.15): List of `<UIItem as="li">`. Props: `layout`, `columns`, `bordered`, `flush`, `as`, `label`. S: `default`.
 - `UILayoutAuth` (1.16): Access screen shell: centered form, optional card and split aside. Props: `align`, `width`, `layout`, `variant`, `gutter`, `asideSide`, `mainId`, `mainLang`, `skipLabel`. S: `header`, `brand`, `heading`, `default`, `footer`, `aside`.

@@ -10,7 +10,7 @@ import type { PropsSource } from './props'
 import type { Snippet, SnippetData } from './snippets'
 
 import { observeCallback } from '../../core/error-observer'
-import { batch, bindingEffect, createContext, createRoot, currentEffectOwner, effectInOrder, findContext, finishWithCleanup, isWritableSignal, provide, reserveUpdateOrder, signal, switchOwner, untrack } from '../../core/reactivity'
+import { batch, bindingEffect, createContext, createRoot, currentEffectOwner, effectInOrder, findContext, finishWithCleanup, provide, reserveUpdateOrder, signal, switchOwner, untrack } from '../../core/reactivity'
 import { attributeValue, rawHtml, serializeJson } from '../../core/server'
 import { documentHtmlIndex } from '../../shared/document-html'
 import { describeMarker, isRegionStart, itemStart, REGION_END, regionHtml, regionKindOf, regionStart, WAITING_MARKER } from '../../shared/hydration-markers'
@@ -23,6 +23,7 @@ import { HydrationMismatchError, missingRegionEnd } from './hydration-errors'
 import { childIdBase, currentIdBase, withIdBase } from './ids'
 import { styleWriter } from './inline-style'
 import { afterMountBatch, mountBatch } from './lifecycle'
+import { writableModel } from './models'
 import { reactiveProps } from './props'
 import { resolvedComponentInput } from './resolved-component'
 import { snippetOf } from './snippets'
@@ -1312,11 +1313,7 @@ function readControl(target: Element, kind: NativeModelKind, model: { value: unk
 export function bindModel<K extends NativeModelKind>(scope: DomScope, id: number, kind: K, read: () => { value: NativeModelValues[K] }, radioValue?: () => unknown): () => void {
 	const target = findMarked(scope, id)
 	const report = componentErrorReporter()
-	const writable = (): { value: unknown } => {
-		const model = read()
-		if (!isWritableSignal(model)) throw new TypeError('Meeko model expects a writable signal, not a computed signal or a plain value')
-		return model
-	}
+	const writable = (): { value: unknown } => writableModel(read(), 'model')
 	let model = untrack(writable)
 	// A text model on `<input bind:type>`: a type without a text value fails the hydration, and
 	// later reports to the error observer, leaving the signal and the control as they are.

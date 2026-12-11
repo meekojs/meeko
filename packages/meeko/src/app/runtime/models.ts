@@ -6,6 +6,9 @@
  * parent's own signal. Without a parent signal the child keeps a local one, initialized from its
  * `default`; a model without `default` is required.
  */
+import type { Signal } from '../../core/reactivity'
+
+import { isSignal, isWritableSignal } from '../../core/reactivity'
 import { escapeHtml } from '../../core/server'
 
 /**
@@ -15,6 +18,17 @@ import { escapeHtml } from '../../core/server'
 export const borrowedKey: unique symbol = Symbol('meeko.borrowed')
 
 export type { ModelOptions } from '../definitions/define-model'
+
+/**
+ * The signal that `attribute` (`model`, `model:open`) binds, or a `TypeError`. Only a writable signal
+ * of Meeko is one: an object of its own with a `value` property is not, even if its type is `Signal<T>`.
+ */
+export function writableModel(model: unknown, attribute: string): Signal<unknown> {
+	if (isWritableSignal(model)) return model
+	const lookalike = typeof model === 'object' && model !== null && 'value' in model && !isSignal(model)
+	const hint = lookalike ? ': an object with a "value" property is not a signal of Meeko; create it with signal()' : ''
+	throw new TypeError(`Meeko ${attribute} expects a writable signal, not a computed signal or a plain value${hint}`)
+}
 
 /** Value of a model signal during SSR. */
 export function modelValue(model: unknown): unknown {

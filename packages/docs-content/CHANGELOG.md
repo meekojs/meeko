@@ -19,6 +19,7 @@ Paquete privado, sin versiones publicadas. Cada entrada describe un cambio del c
 - **El inicio rápido vive en `docs/inicio-rapido.md`.** Ya no se lee del README del paquete, que queda como portada de npm. Una fuente se identifica por sitio, idioma y ruta, así que reimportar actualiza `source_file` y conserva su `id`, sus revisiones y el estado de su traducción. Hay que reimportar antes de publicar: hasta entonces, una revisión publicada de esa página sigue apuntando al archivo anterior y el render no la aplica.
 - **Nueva página `/docs/ui-api`**, con la API de `@meekojs/ui`, en español e inglés.
 - **`findGitVersion` sigue los renombrados.** Una revisión escrita antes de mover el archivo de su fuente conserva su base, y con ella la fusión de `revisionConflict`.
+- **El tope de entrada del agente cuenta la caché por su precio.** `maxRunInputTokens` y `maxInputTokens` se miden en tokens de entrada equivalentes (`weightedInputTokens`): la entrada sin caché pesa 1, la caché leída 0,1 y su escritura 1,25 (`inputTokenWeights`, los multiplicadores de la caché de prompts de Anthropic con vida de 5 minutos). Una ejecución que relee una conversación grande ya no se corta como si enviara otros tantos tokens nuevos; la de prueba, con unos 4 M leídos de la caché en 38 peticiones, pesa unos 0,6 M. El tope por defecto baja de 4 000 000 a 1 000 000 equivalentes.
 
 ## Búsqueda
 

@@ -1,5 +1,10 @@
 # Cambios de Meeko UI
 
+## Sin publicar
+
+- **`ui.merge.textSizes`: los tamaños de texto del proyecto no borran el color de la receta.** Tailwind Merge no ve el `@theme` de la aplicación y tomaba por color cualquier `text-<nombre>` desconocido, así que `text-body` en `class` o en `ui` eliminaba el `text-ui-muted` de la receta sin avisar. `ui: { merge: { textSizes: ['body', 'lead'] } }` en `meeko.config.ts` registra esos nombres como tamaño (entran en conflicto con `text-sm` y entre sí, no con los colores) en el servidor y en el navegador; `registerTextSizes()` de `@meekojs/ui/theme` hace lo mismo para recetas propias con `defineTheme`. Se escribe el nombre del token sin `--text-`.
+- **`UIHeader`: el menú de pantallas estrechas puede abrirse como panel lateral.** `menuMode="drawer"` lo pinta con `<UIDrawer>`, como `<UISidebar>`: es modal, atrapa el foco, lleva título (`menuLabel`) y botón de cierre, se cierra con Escape y al seguir un enlace, y devuelve el foco al botón del menú; `menuSide` (`start` por defecto, o `end`) elige el lado. El valor por defecto, `popover`, sigue siendo el desplegable nativo bajo la barra, que no es modal ni retiene el foco. `ui.menu` va al `<dialog>`, `ui.menuNav` a su navegación y `surface` pinta también el panel.
+
 ## 1.17.0 — 2026-12-10
 
 - Publicación coordinada con `@meekojs/meeko` 1.17.0, sin cambios funcionales en este paquete.

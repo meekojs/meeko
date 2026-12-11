@@ -123,6 +123,38 @@ Medido en tres ejecuciones de `ci.yml` del 7 y 8 de diciembre (una en `main` y d
 - **Por qué:** el mismo archivo tardó 206 s en un runner y 321 s en otro, y la suite cambia cada semana: sin una forma barata de refrescarlos, el reparto se irá desequilibrando.
 - **Prioridad:** baja.
 
+## 2026-12-08 — Trabajo de la versión 1.16
+
+### Regla de lint contra los objetos literales anotados como `Signal<T>`
+
+- **Qué:** `useSearchParam` devolvía un objeto con `get value`/`set value` tipado como `Signal<T>`. TypeScript lo acepta por su forma, pero el runtime sólo admite señales creadas por Meeko (`signal`, `lensSignal`). Falta una regla en el código del paquete que exija esas funciones en los composables.
+- **Por qué:** `meeko check` no puede distinguirlo sin una marca nominal en `Signal<T>`, que rompería los tipos públicos; el fallo sólo aparecía al renderizar con `model`.
+- **Prioridad:** baja.
+
+### Detectar los tamaños de texto del `@theme` sin configurarlos
+
+- **Qué:** `ui.merge.textSizes` hay que escribirlo a mano. El módulo podría leer los `--text-*` de los `@theme` de `app/styles/main.css` y sus `@import`, o al menos avisar en dev de los que no están registrados. Casos a cubrir: `--text-*: initial`, las variables `--text-x--line-height`, los `@theme` de paquetes importados y los cambios en caliente.
+- **Por qué:** quien añade un tamaño al tema no sabe que debe registrarlo, y el fallo sigue siendo silencioso hasta que lo hace.
+- **Prioridad:** media.
+
+### `ui.merge` para otros tokens propios del proyecto
+
+- **Qué:** a `--tracking-*`, `--font-weight-*` y `--radius-*` definidos por el proyecto les puede pasar lo mismo que a los tamaños de texto: Tailwind Merge no los conoce y los clasifica mal. `ui.merge` es el sitio para `trackings` o `radii` si aparece el caso.
+- **Por qué:** de momento sólo se ha visto con los tamaños de texto; anotado para no repetir el diagnóstico.
+- **Prioridad:** baja.
+
+### Comparar la entrada del formulario con el `body` de la ruta de `action`
+
+- **Qué:** `GeneratedFormActions` sólo tipa el resultado de la ruta. Falta un tipo o una comprobación de `meeko check` que compare la entrada del formulario (`initial` y el schema) con la entrada del `body` de la ruta a la que apunta `action`.
+- **Por qué:** desde que el envío por defecto manda la entrada, un campo de `initial` que la ruta no conoce o un schema distinto en cada lado sólo falla al enviar, con un `400`.
+- **Prioridad:** media.
+
+### El triaje de ideas no conoce `docs/roadmap.md`
+
+- **Qué:** cada punto de `docs/roadmap.md` es el título exacto de una entrada de `IDEAS.md`, y la página de seguimiento cuenta como hecho el que ya no está. El skill `ideas-triage` renombra y fusiona entradas sin actualizar el roadmap. Falta que lo haga, y una comprobación (`scripts/tracking` o `pnpm verify`) que distinga «resuelta» de «renombrada».
+- **Por qué:** una idea renombrada aparece como hecha en su hito sin estarlo.
+- **Prioridad:** media.
+
 ## 2026-12-08 — Prueba de carga del servidor de producción
 
 Medido con el build Node de `tests/fixtures/fullstack-consumer`, un proceso, 64 conexiones keep-alive en local (Node 24, WSL2). Se repite con `pnpm -F @meekojs/meeko run benchmark:http` (por defecto: calentamiento de 5 s, tres corridas de 10 s y pausa de 30 s por escenario; `--rate <req/s>` fija el caudal, y `--consumer` y `--entry` miden un build preparado aparte, por ejemplo una entrada parcheada para un A/B). Escribe `.meeko/performance/http.json` con la versión de Node y los parámetros.
@@ -222,22 +254,10 @@ Detectadas al contrastar la documentación con el código fuente.
 
 ## 2026-12-07 — Migración de un sitio a los componentes de UI 1.16
 
-### El Tailwind Merge de UI toma por colores los tamaños de texto del proyecto
-
-- **Qué:** una utilidad de tamaño definida por el proyecto (por ejemplo `text-body` o `text-lead` en su `@theme`) pasada en `class` o `ui` de un componente `UI*` se fusiona como si fuera un color y elimina el color de la receta (`text-ui-muted`). Hoy hay que escribir `text-(length:--mi-token)`. Falta una opción en `ui` de `meeko.config.ts` para registrar los tamaños propios en el Tailwind Merge de UI.
-- **Por qué:** el fallo es silencioso: el texto pierde el color y nada avisa, ni `meeko check` ni el lint.
-- **Prioridad:** alta.
-
 ### Los enlaces de `UIFooter` y `UIItem` no admiten precarga de datos
 
 - **Qué:** `UILinkTarget` e `internal/ItemLink` no reenvían `prefetch` (`data-meeko-prefetch="data"`), así que un enlace de `UIFooter`, `UIHeader`, `UIItem` o `UISidebar` no puede pedir la precarga de datos de su ruta.
 - **Por qué:** un proyecto que la usaba en su pie propio la pierde al pasar a `UIFooter`.
-- **Prioridad:** media.
-
-### El menú de pantallas estrechas de `UIHeader` no atrapa el foco ni tiene botón de cerrar
-
-- **Qué:** el menú es un desplegable bajo la barra: no es modal, no retiene el foco, no tiene título ni botón de cerrar. Falta una opción para abrirlo como panel (`UIDrawer`), como hace `UISidebar`.
-- **Por qué:** con muchos enlaces o una acción principal dentro, el usuario de teclado puede salir del menú sin cerrarlo.
 - **Prioridad:** media.
 
 ### La versión de `@meekojs/ui` sigue en 1.15.0 con componentes marcados `@since 1.16.0`
@@ -247,12 +267,6 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Prioridad:** baja.
 
 ## 2026-12-07 — Página de panel con periodo en la URL e iconos dinámicos
-
-### `meeko check` no avisa de una señal de sólo lectura pasada a `model`
-
-- **Qué:** un componente con `model` (por ejemplo `UISegmentedControl`) recibe la señal de `useSearchParam`, que no se puede escribir. `meeko check` y el build pasan, y la página responde 500 al renderizar. Falta un diagnóstico que compare el tipo de la señal con el que `model` necesita, o que `useSearchParam` devuelva una señal escribible que navegue al cambiar.
-- **Por qué:** el error sólo aparece al abrir la página; enlazar un control al parámetro de la URL es un caso frecuente (filtros, periodos, pestañas) y hoy obliga a una señal intermedia con un `effect`.
-- **Prioridad:** alta.
 
 ### Un icono dinámico que falta en `icon.include` se pinta vacío sin avisar
 
@@ -284,12 +298,6 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Prioridad:** baja.
 
 ## 2026-12-07 — Sitio con PostgreSQL desplegado con Docker
-
-### `meeko build` detecta `redis` a través de `NODE_PATH` y falla con paquetes enlazados
-
-- **Qué:** con `@meekojs/*` enlazados (`link:../meeko/...`), el shim de pnpm del binario `meeko` pone `NODE_PATH` hacia `node_modules` del repo de Meeko, y el build encuentra allí `redis` y falla como si la app lo usara. Ejecutar el CLI con `node node_modules/@meekojs/meeko/<bin> build .` lo evita. La detección debería resolver desde la raíz de la app e ignorar `NODE_PATH`.
-- **Por qué:** `pnpm build` falla en local en cualquier app enlazada que no use Redis, mientras que en Docker (instalado de npm) compila bien.
-- **Prioridad:** alta.
 
 ### Publicar en npm los componentes de UI que ya usan las apps enlazadas
 
@@ -336,12 +344,6 @@ Detectadas al contrastar la documentación con el código fuente.
 - **Prioridad:** baja.
 
 ## 2026-12-07 — CI, tareas periódicas y formularios con transformaciones
-
-### `useForm` envía el valor ya validado y el servidor lo valida otra vez
-
-- **Qué:** con `schema` y `action`, `useForm` publica la salida del esquema, y la ruta vuelve a pasarla por el mismo esquema. Un `v.transform(Number)` sobre un campo de texto hace que el cliente valide bien y el servidor responda `400` («Expected string but received 12.5»). Hoy hay que dejar el campo como texto y convertirlo en el handler. Falta decidir si el cliente envía la entrada en vez de la salida, avisar con un diagnóstico cuando el esquema transforma, o documentarlo en `forms.md`.
-- **Por qué:** importes y fechas son los campos que más se transforman, y el error sólo aparece al enviar desde el navegador; las pruebas del esquema pasan.
-- **Prioridad:** alta.
 
 ### Tareas periódicas en el servidor
 
@@ -463,12 +465,6 @@ Lo que queda de la auditoría tras sus dos tandas de arreglos.
 ## 2026-12-08 — Pendientes del sistema de documentación
 
 Quedaron al cerrar el plan que llevó la documentación a PostgreSQL y activó su agente de mantenimiento (`packages/docs-content`).
-
-### Tope de entrada de una ejecución del agente
-
-- **Qué:** `maxRunInputTokens` cuenta la caché leída por su tamaño. La prueba real en desarrollo (2026-12-07, `claude-opus-5-5`) leyó unos 4 M de tokens de caché en 38 peticiones, justo el tope, y dejó trabajo para la siguiente ejecución. Contar la caché por su precio, no por su tamaño, daría más margen con el mismo gasto.
-- **Por qué:** una ejecución cortada por el tope no mueve la base de comparación, así que la siguiente repite la revisión entera.
-- **Prioridad:** alta.
 
 ### Un documento nuevo que no pasa la compuerta se pierde
 
