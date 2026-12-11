@@ -39,7 +39,7 @@ const tokenNames = {
 	controlFontSize: ['--ui-control-font-size'],
 	accentSoft: ['--ui-color-primary-soft', '--ui-color-primary-3'],
 	accentText: ['--ui-color-primary-text', '--ui-color-primary-11'],
-} satisfies Record<keyof UITokens, readonly string[]>
+} satisfies Record<Exclude<keyof UITokens, 'page'>, readonly string[]>
 
 /** The tokens of a color, whose literal values the library reads: a literal written wrong is an error when the module loads. */
 const colorKeys = new Set<string>(['primary', 'secondary', 'success', 'info', 'warning', 'danger', 'primaryHover', 'onPrimary', 'accentSoft', 'accentText', 'surfaceHover', 'ring'])
@@ -102,6 +102,22 @@ function validateMerge(merge: unknown): void {
 	}
 }
 
+const pageThemes = ['light', 'dark'] as const
+const pageVariables = { surface: '--ui-color-surface-1', text: '--ui-color-surface-12' } as const
+
+/** Valida `ui.tokens.page`: un objeto por tema (`light`, `dark`) con `surface` y `text` como valores CSS. */
+function validatePage(page: unknown): void {
+	object(page, 'tokens.page')
+	for (const [theme, neutral] of Object.entries(page)) {
+		if (!pageThemes.includes(theme as (typeof pageThemes)[number])) throw new TypeError(`ui: unknown theme tokens.page.${theme}; use "light" or "dark"`)
+		object(neutral, `tokens.page.${theme}`)
+		for (const [key, value] of Object.entries(neutral)) {
+			if (!Object.hasOwn(pageVariables, key)) throw new TypeError(`ui: unknown token tokens.page.${theme}.${key}`)
+			if (typeof value !== 'string' || !value.trim() || /[;{}\r\n]/.test(value)) throw new TypeError(`ui: invalid CSS value for tokens.page.${theme}.${key}`)
+		}
+	}
+}
+
 /** Valida opciones antes de escribir CSS o serializar defaults al cliente. */
 export function validateOptions(options: UIOptions): void {
 	object(options, 'options')
@@ -112,6 +128,10 @@ export function validateOptions(options: UIOptions): void {
 	if (options.tokens !== undefined) {
 		object(options.tokens, 'tokens')
 		for (const [key, value] of Object.entries(options.tokens)) {
+			if (key === 'page') {
+				validatePage(value)
+				continue
+			}
 			if (!Object.hasOwn(tokenNames, key)) throw new TypeError(`ui: unknown token ${key}`)
 			if (typeof value !== 'string' || !value.trim() || /[;{}\r\n]/.test(value)) throw new TypeError(`ui: invalid CSS value for tokens.${key}`)
 			if (colorKeys.has(key) && isColorLiteral(value)) {
@@ -144,8 +164,16 @@ export function messagesConfig(options: UIOptions): UIMessagesConfig {
  * en el navegador (palette.css), en cada tema.
  */
 export function tokenStyles(tokens: UITokens | undefined): string {
-	const entries = Object.entries(tokens ?? {}) as Array<[keyof UITokens, string]>
-	return entries.length ? `\n:root, :root[data-theme], [data-theme] {\n${entries.flatMap(([key, value]) => tokenNames[key].map((name) => `  ${name}: ${value};`)).join('\n')}\n}\n` : ''
+	const { page, ...rest } = tokens ?? {}
+	const entries = Object.entries(rest) as Array<[Exclude<keyof UITokens, 'page'>, string]>
+	let css = entries.length ? `\n:root, :root[data-theme], [data-theme] {\n${entries.flatMap(([key, value]) => tokenNames[key].map((name) => `  ${name}: ${value};`)).join('\n')}\n}\n` : ''
+	// The selectors of palette.css that set the page's neutral per theme, so these rules replace it and nothing else.
+	const selectors = { light: ":root, [data-theme='light']", dark: ":root[data-theme='dark'], [data-theme='dark']" }
+	for (const theme of pageThemes) {
+		const lines = Object.entries(page?.[theme] ?? {}).map(([key, value]) => `  ${pageVariables[key as keyof typeof pageVariables]}: ${value};`)
+		if (lines.length) css += `\n${selectors[theme]} {\n${lines.join('\n')}\n}\n`
+	}
+	return css
 }
 
 export type { UIDefaults, UIMergeOptions, UIMessageOverrides, UIMessages, UIOptions, UITokens }

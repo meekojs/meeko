@@ -148,6 +148,17 @@ test('the module serves the real font files', async () => {
 	for (const read of contents) assert.equal(Buffer.from((await read()).subarray(0, 4)).toString('latin1'), 'wOF2')
 })
 
+test('ui.tokens.page sets the page neutral per theme', () => {
+	const css = tokenStyles({ page: { light: { surface: '#f8fafc', text: '#0f172a' }, dark: { surface: '#0f172a' } } })
+	assert.match(css, /:root, \[data-theme='light'\] \{\n {2}--ui-color-surface-1: #f8fafc;\n {2}--ui-color-surface-12: #0f172a;\n\}/)
+	assert.match(css, /:root\[data-theme='dark'\], \[data-theme='dark'\] \{\n {2}--ui-color-surface-1: #0f172a;\n\}/)
+	assert.equal(tokenStyles({ page: {} }), '')
+	assert.doesNotThrow(() => validateOptions({ tokens: { page: { dark: { text: 'var(--x)' } } } }))
+	for (const page of [{ sepia: {} }, { light: { color: 'red' } }, { light: { surface: 'red; x: y' } }, { light: 'red' }, 'red']) {
+		assert.throws(() => validateOptions({ tokens: { page } }), TypeError)
+	}
+})
+
 test('configured UI installs only a static defaults plugin and puts its tokens in the sheet that imports UI', () => {
 	const plugins = [],
 		vite = []
