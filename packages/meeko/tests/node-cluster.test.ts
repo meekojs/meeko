@@ -67,12 +67,16 @@ interface StartedServer {
 /** How the output starts: the forked workers run the same command again. */
 type Launcher = 'node' | 'meeko start'
 
+// On Windows `node:cluster` defaults to SCHED_NONE and the OS hands every connection to one worker;
+// round-robin makes both processes answer, which is what these tests check.
+const clusterSchedulingEnv: Record<string, string> = process.platform === 'win32' ? { NODE_CLUSTER_SCHED_POLICY: 'rr' } : {}
+
 /** Runs the built output in a new process on a free port; `env` is added to the environment. */
 function run(env: Record<string, string> = {}, launcher: Launcher = 'node'): StartedServer {
 	const args = launcher === 'node' ? [entry] : [join(repositoryRoot, 'dist', 'cli.js'), 'start', project!.root]
 	const child = spawn(process.execPath, args, {
 		cwd: project!.root,
-		env: { ...process.env, MEEKO_PORT: '0', MEEKO_HOST: '127.0.0.1', ...env },
+		env: { ...process.env, MEEKO_PORT: '0', MEEKO_HOST: '127.0.0.1', ...clusterSchedulingEnv, ...env },
 		stdio: ['ignore', 'pipe', 'pipe'],
 		windowsHide: true,
 	})
