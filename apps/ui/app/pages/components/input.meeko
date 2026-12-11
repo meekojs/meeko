@@ -55,7 +55,9 @@
 		</DocsPreview>
 		<DocsCode bind:code="code.basic" />
 		<h2 id="appearance">{t('input.appearance.title')}</h2>
-		<p>{t('input.appearance.text')}</p>
+		<p>
+			<DocsText key="input.appearance.text" />
+		</p>
 		<DocsPreview>
 			<label for="appearance-email">{t('input.appearance.email')}</label>
 			<UIInput

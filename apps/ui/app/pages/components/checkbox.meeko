@@ -25,7 +25,9 @@
 			<DocsText key="checkbox.intro" />
 		</p>
 		<h2 id="usage">{t('checkbox.usage.title')}</h2>
-		<p>{t('checkbox.usage.text')}</p>
+		<p>
+			<DocsText key="checkbox.usage.text" />
+		</p>
 		<DocsPreview layout="stack">
 			<UICheckbox
 				name="accepted"
