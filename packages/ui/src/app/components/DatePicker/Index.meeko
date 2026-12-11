@@ -1,10 +1,9 @@
 <script lang="ts">
-	// <UIDatePicker>: a native <input type="date"> and, at its end, a button that opens a <UICalendar> in a <UIPopover>.
-	// The field is the platform's: it submits with `name`, validates `min`, `max` and `required`, works without JavaScript
-	// and, with a coarse pointer, keeps the picker of the system, so there the button does not exist. With any other pointer
-	// the button waits invisible until the script arrives (before that it could do nothing), and then the indicator of the
-	// browser's own picker gives way to it. The popover is the dialog pattern: the focus enters the calendar, Esc closes it
-	// and gives the focus back to the button, and so does choosing a date, which is written to the field.
+	// <UIDatePicker>: a <UIDateField> and, at its end, a button that opens a <UICalendar> in a <UIPopover>. The field is the
+	// one of the package, the same in every browser: it submits with `name` and validates `min`, `max` and `required`. The
+	// button waits invisible until the script arrives (before that it could do nothing). The popover is the dialog
+	// pattern: the focus enters the calendar, Esc closes it and gives the focus back to the button, and so does choosing a
+	// date, which is written to the field.
 	import { computed, onMounted, signal } from '@meekojs/meeko'
 
 	import type { PopoverToggleEvent } from '../Popover/types'
@@ -15,10 +14,11 @@
 	import { icons } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
 	import * as Calendar from '../Calendar/Index.meeko'
-	import { inputNumeric, inputRevealTheme, inputTheme } from '../Input/theme'
+	import * as DateField from '../DateField/Index.meeko'
+	import { inputRevealTheme } from '../Input/theme'
 	import * as Icon from '../internal/Icon.meeko'
 	import * as Popover from '../Popover/Index.meeko'
-	import { datePickerNativePicker, datePickerTheme, datePickerWaiting } from './theme'
+	import { datePickerTheme, datePickerWaiting } from './theme'
 
 	const { variant, color, size, radius, invalid, describedBy, field, today, isDisabled, numberOfMonths, firstDay, placement, openLabel, calendarLabel, class: ownClass, ui, ...rest } = defineProps<UIDatePickerProps>()
 
@@ -48,21 +48,15 @@
 	const fieldSize = computed(() => size ?? look.defaults?.size ?? 'md')
 	const classes = computed(() => datePickerTheme({ size: fieldSize.value }))
 	const revealClasses = computed(() => inputRevealTheme({ size: fieldSize.value }))
-	const inputClass = computed(() =>
-		inputTheme({
-			variant: variant ?? look.defaults?.variant,
-			color: color ?? look.defaults?.color,
-			size: fieldSize.value,
-			radius: radius ?? look.defaults?.radius,
-			class: [inputNumeric, classes.value.input({ class: theme.ui.input }), ready.value ? datePickerNativePicker : undefined, theme.class].filter(Boolean).join(' '),
-		}),
-	)
+	const fieldClass = computed(() => classes.value.input({ class: [theme.ui.input, theme.class] }))
 	const triggerClass = computed(() => revealClasses.value.toggle({ class: [classes.value.trigger({ class: theme.ui.trigger }), ready.value ? undefined : datePickerWaiting] }))
 
-	/** Whether the field can be changed from the calendar. */
-	const locked = computed(() => rest.disabled === true || rest.readonly === true)
+	/** The text of an attribute of the field, as the native one took it. */
+	const attribute = (value: unknown): string | undefined => (typeof value === 'string' && value !== '' ? value : undefined)
+	const flag = (value: unknown): boolean => value === true || value === ''
 
-	const bound = (date: unknown): string | undefined => (typeof date === 'string' && date !== '' ? date : undefined)
+	/** Whether the field can be changed from the calendar. */
+	const locked = computed(() => flag(rest.disabled) || flag(rest.readonly))
 
 	/** The calendar opens on the month of the field's date, whatever month it was left on. */
 	function toggled(event: PopoverToggleEvent): void {
@@ -83,67 +77,76 @@
 		open.value = false
 		box.value?.querySelector<HTMLElement>('button[data-date-picker-trigger]')?.focus()
 	}
-
-	/** A date typed in the field. */
-	function typed(): void {
-		emit('change', control.value.value.value)
-	}
 </script>
 
 <template>
 	<span
 		ref:box
 		bind:class="classes.value.base({ class: theme.ui.base })"
-		><input
-			type="date"
+		><DateField
 			model="control.value.value"
 			bind:id="control.id.value"
 			bind:name="control.name.value"
-			bind:aria-invalid="control.ariaInvalid.value"
-			bind:aria-describedby="control.describedBy.value"
-			bind:class="inputClass.value"
-			bind="rest"
-			on:change="typed"
-		/><Popover
-			role="dialog"
-			model="open"
-			bind:label="calendarLabel ?? text.calendar"
-			bind:placement="placement ?? 'bottom-end'"
-			bind:offset="4"
-			bind:class="classes.value.popover({ class: theme.ui.popover })"
-			on:toggle="toggled"
-			><snippet
-				name="anchor"
-				params="trigger"
-			>
-				<button
-					type="button"
-					data-date-picker-trigger
-					bind:id="trigger.id"
-					bind:popovertarget="trigger.popovertarget"
-					bind:aria-controls="trigger['aria-controls']"
-					bind:aria-expanded="trigger['aria-expanded']"
-					bind:aria-haspopup="trigger['aria-haspopup']"
-					bind:aria-label="openLabel ?? text.open"
-					bind:disabled="locked.value"
-					bind:class="triggerClass.value"
-					><Icon bind:path="icons.calendar"
-				/></button>
-			</snippet>
-			<Calendar
-				required
-				autofocus
-				model:value="control.value.value"
-				model:month="month"
-				bind:today="today"
-				bind:min="bound(rest.min)"
-				bind:max="bound(rest.max)"
-				bind:isDisabled="isDisabled"
-				bind:numberOfMonths="numberOfMonths"
-				bind:firstDay="firstDay"
-				bind:label="calendarLabel ?? text.calendar"
-				on:change="picked"
-			/>
-		</Popover>
-	</span>
+			bind:form="attribute(rest.form)"
+			bind:required="flag(rest.required)"
+			bind:disabled="flag(rest.disabled)"
+			bind:readonly="flag(rest.readonly)"
+			bind:min="attribute(rest.min)"
+			bind:max="attribute(rest.max)"
+			bind:label="attribute(rest['aria-label'])"
+			bind:labelledBy="attribute(rest['aria-labelledby'])"
+			bind:invalid="control.invalid.value"
+			bind:describedBy="control.describedBy.value"
+			bind:field="field"
+			bind:variant="variant ?? look.defaults?.variant"
+			bind:color="color ?? look.defaults?.color"
+			bind:size="fieldSize.value"
+			bind:radius="radius ?? look.defaults?.radius"
+			bind:class="fieldClass.value"
+			on:change="(value) => emit('change', value)"
+		>
+			<snippet name="end">
+				<Popover
+					role="dialog"
+					model="open"
+					bind:label="calendarLabel ?? text.calendar"
+					bind:placement="placement ?? 'bottom-end'"
+					bind:offset="4"
+					bind:class="classes.value.popover({ class: theme.ui.popover })"
+					on:toggle="toggled"
+					><snippet
+						name="anchor"
+						params="trigger"
+					>
+						<button
+							type="button"
+							data-date-picker-trigger
+							bind:id="trigger.id"
+							bind:popovertarget="trigger.popovertarget"
+							bind:aria-controls="trigger['aria-controls']"
+							bind:aria-expanded="trigger['aria-expanded']"
+							bind:aria-haspopup="trigger['aria-haspopup']"
+							bind:aria-label="openLabel ?? text.open"
+							bind:disabled="locked.value"
+							bind:class="triggerClass.value"
+							><Icon bind:path="icons.calendar"
+						/></button>
+					</snippet>
+					<Calendar
+						required
+						autofocus
+						model:value="control.value.value"
+						model:month="month"
+						bind:today="today"
+						bind:min="attribute(rest.min)"
+						bind:max="attribute(rest.max)"
+						bind:isDisabled="isDisabled"
+						bind:numberOfMonths="numberOfMonths"
+						bind:firstDay="firstDay"
+						bind:label="calendarLabel ?? text.calendar"
+						on:change="picked"
+					/>
+				</Popover>
+			</snippet></DateField
+	></span>
 </template>

@@ -128,7 +128,7 @@
 	},
 	"UIDatePicker": {
 		"group": "forms",
-		"summary": "Native `<input type=\"date\">` plus calendar popover",
+		"summary": "`UIDateField` plus a calendar popover",
 		"since": "1.15"
 	},
 	"UIDateRange": {
