@@ -83,13 +83,15 @@ Los hooks de `.claude/settings.json` (`.claude/hooks/`) aplican parte de estas r
 - Todo proceso `node` de pruebas, build o servidor lleva un timeout y `NODE_OPTIONS=--max-old-space-size=8192`, salvo que el script ya lo fije. Ese límite solo cubre el heap de V8, no la memoria nativa; el hook `memory-guard` bloquea órdenes nuevas de Node si la memoria comprometida libre baja del 10 % y lista los procesos que más ocupan.
 - Cierra los servidores de desarrollo al terminar y no dejes procesos huérfanos. El coordinador no tiene más de tres agentes ejecutando suites pesadas o e2e a la vez.
 
-## Ideas pendientes
+## Incidencias y backlog
 
-`IDEAS.md` recoge las mejoras detectadas al usar Meeko; el plan con fechas sigue en `docs/roadmap.md`.
+Los errores, las mejoras y las propuestas viven en [GitHub Issues](https://github.com/meekojs/meeko/issues) y se planifican en el GitHub Project «MeekoJS» de la organización; el plan con fechas sigue en `docs/roadmap.md`. No hay ningún archivo de ideas en el repositorio: no crees uno. El procedimiento completo y las órdenes están en el skill global `meeko-feedback` (`mf` abajo es su CLI, `scripts/meeko-feedback.mjs`); `docs/issues-and-project.md` describe el tablero.
 
-- Al terminar una tarea, añade ahí lo que hayas visto que falta o se puede mejorar, con el formato que describe su cabecera, tras buscar que no esté ya. Es público: sin nombres de clientes ni de proyectos internos, sin datos y sin secretos.
-- Al resolver una idea, borra su entrada en el mismo commit.
-- El skill `.claude/skills/ideas-triage/` hace el triaje periódico: retira las resueltas, fusiona las duplicadas, resuelve las triviales y resume las que necesitan una decisión. `--dry-run` sólo informa.
+- Lo que detectes al trabajar aquí o en un proyecto que usa Meeko se reporta con `mf report`, que busca duplicados antes de crear. Nunca con un commit. Las vulnerabilidades van por el informe privado (`SECURITY.md`).
+- Antes de empezar una tarea del backlog: localiza su incidencia (`mf search`, `mf status <n>`) y resérvala con `mf claim <n> --branch <rama>`. Si la orden sale con código 5, otro agente la tiene: elige otra tarea. El estado «In Progress» informa, pero la reserva es el comentario de `claim`: gana el más antiguo que siga vigente. Libérala con `mf unclaim <n>` si la dejas.
+- Nombra la rama `tipo/<n>-descripcion` y enlaza el trabajo: `Refs #<n>` en los commits y `Closes #<n>` en la PR, para que la fusión cierre la incidencia. Un error corregido lleva su prueba de regresión.
+- Los estados reflejan hechos, no intenciones: «In Progress» al reservar, «In Review» con la PR abierta y las pruebas afectadas en verde, «Done» cuando la PR está fusionada en `main` (lo pone el tablero al cerrarse la incidencia). «Released» sólo lo pone `mf release <versión>` después de publicar: comprueba que la versión existe en npm y que contiene el commit de la fusión, y anota «Released Version». Fusionado no es publicado.
+- Fija «Target Version» al planificar una incidencia para una versión; `docs/releasing.md` indica cuándo ejecutar `mf release`.
 
 ## Commits y pull requests
 
