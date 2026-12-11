@@ -149,7 +149,8 @@ for (const launcher of ['node', 'meeko start'] as const) {
 	})
 }
 
-test('SIGTERM to the primary closes every worker before it exits with code 0', { timeout: 60_000 }, async () => {
+// Windows has no catchable SIGTERM: `kill('SIGTERM')` ends the process at once, so the orderly close cannot run there.
+test('SIGTERM to the primary closes every worker before it exits with code 0', { skip: process.platform === 'win32' && 'Windows has no catchable SIGTERM', timeout: 60_000 }, async () => {
 	const server = await start()
 	const pids = await servingPids(server.origin, 2)
 	const exited = once(server.child, 'exit')
