@@ -68,4 +68,4 @@ export type CalendarThemeProps = ThemeVariants<typeof calendarTheme>
  * The height that a popover with a calendar may take (<UIDatePicker>, <UIDateRange>): a month of six weeks with its
  * header, and the shortcuts over it on a narrow screen, are taller than `--ui-popover-max-height`, which is for lists.
  */
-export const calendarPopoverHeight = 'max-h-[min(40rem,90dvh)]'
+export const calendarPopoverHeight = 'max-h-[90dvh]'

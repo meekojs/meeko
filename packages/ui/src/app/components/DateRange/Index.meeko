@@ -24,9 +24,6 @@
 	import * as Popover from '../Popover/Index.meeko'
 	import { dateRangeTheme, dateRangeTriggerRoom } from './theme'
 
-	/** Wide enough for two months side by side. */
-	const wideQuery = '(min-width: 48rem)'
-
 	const props = defineProps<UIDateRangeProps>()
 
 	const theme = uiTheme('dateRange', () => props)
@@ -58,14 +55,16 @@
 		// The local date waits behind the prop `today`, which wins whenever the parent passes it.
 		range.mount()
 		ready.value = true
-		const media = box.value?.ownerDocument.defaultView?.matchMedia?.(wideQuery)
-		if (!media) return undefined
+		// Two months fit where the theme lays the shortcuts beside the calendar: the breakpoint lives only in the CSS.
+		const view = box.value?.ownerDocument.defaultView
+		const panel = box.value?.querySelector('[data-date-range-panel]')
+		if (!view || !panel) return undefined
 		const follow = (): void => {
-			wide.value = media.matches
+			wide.value = view.getComputedStyle(panel).flexDirection === 'row'
 		}
 		follow()
-		media.addEventListener('change', follow)
-		return () => media.removeEventListener('change', follow)
+		view.addEventListener('resize', follow)
+		return () => view.removeEventListener('resize', follow)
 	})
 
 	// The range of the two models, as the calendar reads and writes it: a signal of its own (a model needs one it can
@@ -203,7 +202,10 @@
 									><Icon bind:path="icons.calendar"
 								/></button>
 							</snippet>
-							<div bind:class="classes.panel({ class: theme.ui.panel })">
+							<div
+								data-date-range-panel
+								bind:class="classes.panel({ class: theme.ui.panel })"
+							>
 								<div
 									if:when="range.presets.value.length"
 									role="group"

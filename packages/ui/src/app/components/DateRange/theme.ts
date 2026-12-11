@@ -34,10 +34,11 @@ export const dateRangeTheme = defineTheme({
 		// The last field leaves room at its end for the button.
 		input: '',
 		trigger: '',
-		popover: ['w-auto max-w-[calc(100vw-2rem)]', calendarPopoverHeight],
-		panel: 'flex flex-col gap-4 sm:flex-row',
-		presets: 'flex flex-wrap gap-2 sm:w-36 sm:flex-col sm:flex-nowrap',
-		preset: 'sm:justify-start',
+		popover: ['w-auto max-w-[calc(100vw-var(--ui-space-8))]', calendarPopoverHeight],
+		// In a row from `tablet` on, where the two months fit: the component reads this direction to choose how many it shows.
+		panel: 'flex flex-col gap-4 tablet:flex-row',
+		presets: 'flex flex-wrap gap-2 tablet:w-36 tablet:flex-col tablet:flex-nowrap',
+		preset: 'tablet:justify-start',
 		error: 'tone-danger m-0 text-sm/[inherit] text-tone-11',
 	},
 })
