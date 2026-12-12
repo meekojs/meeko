@@ -140,3 +140,10 @@ const columns = [{ key: "name" as const, label: "Name" }];
 	assert.doesNotMatch(labelled, /aria-labelledby/)
 	assert.doesNotMatch(await container(''), /role=|aria-label/, 'a region without a name is noise')
 })
+
+test('the scroll container takes no minimum width from the table, so a grid track does not grow to it', async () => {
+	const { tableTheme } = await import('../dist/app/components/Table/theme.js')
+	const base = String(tableTheme().base())
+	assert.ok(base.split(/\s+/).includes('min-w-0'), base)
+	assert.ok(base.split(/\s+/).includes('overflow-x-auto'), base)
+})
