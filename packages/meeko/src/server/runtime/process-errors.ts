@@ -1,9 +1,8 @@
-import { AsyncLocalStorage } from 'node:async_hooks'
-
 import type { ServerErrorInfo, ServerErrorObserver } from '../errors'
 import type { ServerApp } from './app'
 
 import { observeServerError } from '../errors'
+import { requestStore } from './request-store'
 
 /**
  * Qué hace Meeko con los fallos que ocurren fuera del flujo de una petición: una promesa rechazada
@@ -69,7 +68,7 @@ export interface ProcessErrorOptions {
 }
 
 /** The request whose asynchronous work is running, with the ID its context takes. */
-interface RequestScope {
+export interface RequestScope {
 	readonly requestId: string
 	taken: boolean
 }
@@ -87,23 +86,20 @@ class LazyRequestScope implements RequestScope {
 }
 
 interface SharedState {
-	readonly requestScope: AsyncLocalStorage<RequestScope>
 	readonly applications: WeakMap<object, AppProcessErrors>
 }
 
 /**
- * One scope and one registry per process, also with two copies of Meeko loaded (the `meeko dev`
+ * One registry per process, also with two copies of Meeko loaded (the `meeko dev`
  * host and the application it loads through Vite may resolve the package separately).
  */
 const shared: SharedState = ((globalThis as { [key: symbol]: SharedState | undefined })[Symbol.for('meeko.process-errors')] ??= {
-	requestScope: new AsyncLocalStorage<RequestScope>(),
 	applications: new WeakMap<object, AppProcessErrors>(),
 })
-const requestScope = shared.requestScope
 
-/** Runs a request of a `ServerApp` in its own scope, so process failures can name it. */
-export function withRequestScope<T>(run: () => T): T {
-	return requestScope.run(new LazyRequestScope(), run)
+/** The scope of a new request of a `ServerApp`, so process failures can name it. */
+export function createRequestScope(): RequestScope {
+	return new LazyRequestScope()
 }
 
 /**
@@ -111,7 +107,7 @@ export function withRequestScope<T>(run: () => T): T {
  * of that request carries the ID of its response; `undefined` outside a scope or once taken.
  */
 export function takeScopedRequestId(): string | undefined {
-	const scope = requestScope.getStore()
+	const scope = requestStore().scope
 	if (!scope || scope.taken) return undefined
 	scope.taken = true
 	return scope.requestId
@@ -258,7 +254,7 @@ function installProcessErrorHandlers(settings: InstallSettings): () => void {
 		})().finally(() => exit(1))
 	}
 	const handle = (kind: ServerErrorInfo['kind'], error: unknown, action: string, ownedByApp: boolean): void => {
-		const scope = requestScope.getStore()
+		const scope = requestStore().scope
 		settings.report(error, scope?.requestId ?? crypto.randomUUID(), { kind, inRequest: scope !== undefined })
 		// The application's own listener decides what happens to the process.
 		if (action === 'shutdown' && !ownedByApp) shutdown()

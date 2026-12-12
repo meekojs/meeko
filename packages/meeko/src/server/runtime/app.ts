@@ -28,19 +28,20 @@ import { errorResponse } from '../contract-runtime'
 import { observeServerError, reportServerError } from '../errors'
 import { consumeFormFlash, formFlashPlugin, readFormFlash } from '../forms/index'
 import { composeServerMiddleware } from '../middleware/index'
-import { createSocketHub, LocalSocketPubSub, withSocketHub } from '../socket/runtime'
+import { createSocketHub, LocalSocketPubSub } from '../socket/runtime'
 import { authEndpoint, isAuthEndpoint, registerServerAuth, resolveServerAuth } from './auth'
 import { createClientErrorsEndpoint, isClientErrorsEndpoint } from './client-errors'
 import { ResponseState } from './cookies'
 import { contentSecurityPolicy, JSON_CONTENT_SECURITY_POLICY } from './csp'
 import { createContextDispatcher, createLocalServerFetch, loadSocketChannels } from './discovery'
 import { copySocketAddress, isClusterWorker, requestPathname, requestTargetUrl, setRequestEnvironment, trustProxyOf, warnOnce } from './env'
-import { createPageHandler, withRouteManifest } from './framework-render'
+import { createPageHandler } from './framework-render'
 import { createModulePreload } from './module-preload'
 import { errorReporterFromEnv } from './monitoring'
 import { createDetachedPlatform } from './platform'
-import { registerProcessErrors, withRequestScope } from './process-errors'
+import { createRequestScope, registerProcessErrors } from './process-errors'
 import { buildRequestContext } from './request-context'
+import { requestStore, withRequestStore } from './request-store'
 import { allowDevHosts, type Authenticator, createDisabledSessions, sessionsDisabled, setAuthenticator } from './sessions'
 import { createSessionDefaults, warnIgnoredSessionEnv } from './zero-config'
 
@@ -631,8 +632,11 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		// A prerendered page fails the build with its full error, so the default
 		// observer's private one-line report is left out while one is rendered.
 		const prerenderFailures = new AsyncLocalStorage<unknown[]>()
-		const platformStore = new AsyncLocalStorage<ServerPlatform>()
-		const currentPlatform = (): ServerPlatform => platformStore.getStore() ?? basePlatform
+		// An application called while another one serves a request never takes the platform of that one.
+		const currentPlatform = (): ServerPlatform => {
+			const { platform } = requestStore()
+			return platform?.app === basePlatform ? platform.value : basePlatform
+		}
 		// MEEKO_MONITORING_URL and MEEKO_MONITORING_KEY send every failure to a monitoring endpoint too.
 		// A build prerenders with the developer watching: its failures stop it instead.
 		reporter = options.prerendering ? undefined : errorReporterFromEnv(basePlatform.env, { app: options.appName, production: options.production, platform: basePlatform.name, waitUntil: (promise) => currentPlatform().waitUntil(promise) })
@@ -797,18 +801,16 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		// generated server `socket` broadcasts through this application's hub.
 		const socketHub = socket?.hub
 		const run = (platform: ServerPlatform, handler: () => Promise<Response>): Promise<Response> => {
-			const handle = () =>
-				withRouteManifest(manifest.routes, async () => {
-					try {
-						return await handler()
-					} catch (error) {
-						const requestId = crypto.randomUUID()
-						observeServerError(error, requestId, reportError)
-						return errorResponse(error, requestId)
-					}
-				})
-			// The request scope lets a process failure of this request's asynchronous work name it.
-			return withRequestScope(() => platformStore.run(platform, () => (socketHub ? withSocketHub(socketHub, handle) : handle())))
+			// The scope lets a process failure of this request's asynchronous work name it.
+			return withRequestStore({ scope: createRequestScope(), platform: { app: basePlatform, value: platform }, routes: manifest.routes, ...(socketHub ? { hub: socketHub } : {}) }, async () => {
+				try {
+					return await handler()
+				} catch (error) {
+					const requestId = crypto.randomUUID()
+					observeServerError(error, requestId, reportError)
+					return errorResponse(error, requestId)
+				}
+			})
 		}
 		const renderForBuild = async (handler: (request: Request) => Promise<Response>, request: Request, expected: number): Promise<Response> => {
 			const failures: unknown[] = []

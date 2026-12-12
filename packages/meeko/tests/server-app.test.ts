@@ -566,6 +566,25 @@ function within<T>(promise: Promise<T>, milliseconds: number, message: string): 
 	]).finally(() => clearTimeout(timer))
 }
 
+test('an application called while another one serves a request keeps its own platform, and so does the caller', async () => {
+	const inner = await fixture({ platform: platform({ WHO: 'inner' }) })
+	let innerPage = ''
+	const table = {
+		...modules([]),
+		'/server/middleware/10-header.ts': {
+			default: defineServerMiddleware(async (_request, next) => {
+				innerPage = await (await inner.app.fetch(new Request('http://inner.test/about'))).text()
+				return next()
+			}),
+		},
+	} as Record<string, unknown>
+	const outer = await fixture({ load: async (key) => table[key] })
+	const outerPage = await (await outer.app.fetch(new Request('http://outer.test/about'), platform({ WHO: 'outer' }))).text()
+	assert.match(innerPage, /"who":"inner"/)
+	assert.match(outerPage, /"who":"outer"/)
+	await Promise.all([inner.app.close(), outer.app.close()])
+})
+
 test('request targets starting with // keep the request origin in the Node listener', async () => {
 	for (const publicOrigin of [undefined, 'https://app.example']) {
 		const seen: string[] = []
