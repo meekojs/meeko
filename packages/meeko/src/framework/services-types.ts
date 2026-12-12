@@ -4,12 +4,11 @@ import { dirname, extname, join, relative, resolve } from 'node:path'
 import { discoverAutoImports } from '../autoimports/registry'
 import { applyAutoImports } from '../autoimports/transform'
 import { replaceModuleSpecifiers } from '../compiler/import-graph'
+import { serverRuntimeCopy } from '../compiler/project-declarations'
 import { findRuntimeFile } from './app-manifest'
 
 /** Declaration that types `GeneratedServices` from `server/runtime.ts`, relative to `.meeko`. */
 export const servicesDeclaration = 'types/services.d.ts'
-/** TypeScript copy of `server/runtime.ts` that the declaration reads, relative to `.meeko`. */
-export const serverRuntimeCopy = 'types/server-runtime.ts'
 
 async function writeIfChanged(file: string, source: string): Promise<void> {
 	try {
