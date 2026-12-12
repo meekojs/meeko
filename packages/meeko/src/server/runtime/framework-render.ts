@@ -1509,11 +1509,11 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				 * The headers of the rendered response, and its copy in `cache.memory`. A response that sets
 				 * a cookie (a loader that creates a session) is not cached after all.
 				 */
-				const cacheResult = (body: string, headers: Record<string, string>, failures: ResourceFailures): Record<string, string> => {
-					// A render that read the user of its request (useAuth(), getAuth()) shows that user: a signed-in
-					// one, or one that the application's own authentication decides, is never shared by a cache.
-					if (cache && !sessionRequest && requestContext && authResponsePersonal(requestContext)) {
-						if (!(options.production ?? true)) warnCache(`[meeko] Route ${match.route.id} declares cache, but this response reads useAuth() or getAuth() for its own visitor (a signed-in user, or isAuthenticated / sessions: false), so it is sent with no-store and never cached.`)
+				const cacheResult = (body: string, headers: Record<string, string>, failures: ResourceFailures, unfinished = false): Record<string, string> => {
+					// A render that read the user of its request (useAuth(), getAuth(), a guarded route) shows that user: a
+					// signed-in one, or one that the application's own authentication decides, is never shared by a cache.
+					if (cache && !sessionRequest && requestContext && authResponsePersonal(requestContext, unfinished)) {
+						if (!(options.production ?? true)) warnCache(`[meeko] Route ${match.route.id} declares cache, but this response reads useAuth() or getAuth(), or calls a route with auth or authorize, for its own visitor (a signed-in user, or isAuthenticated / sessions: false), so it is sent with no-store and never cached.`)
 						return headers
 					}
 					if (cache && !sessionRequest && (session?.current || session?.cookieHeader || (requestContext && responseStateOf(requestContext)?.wroteCookies))) {
@@ -1741,7 +1741,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					// A stream keeps only the ETag: its body goes out while the deferred values settle, so it
 					// is never stored, and a proxy must still pass it through as written.
 					const streamCache = (headers: Record<string, string>): Record<string, string> => {
-						const cached = cacheResult('', headers, readData.failures)
+						const cached = cacheResult('', headers, readData.failures, deferredEntries.length > 0)
 						return cached === headers ? headers : { ...cached, 'cache-control': `${cached['cache-control']}, no-transform` }
 					}
 					if (wantsPayload(request)) {
