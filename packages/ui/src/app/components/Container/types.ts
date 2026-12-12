@@ -1,3 +1,5 @@
+import type { ElementAttributes } from '@meekojs/meeko'
+
 import type { UIThemeProps } from '../../types/theme'
 import type { containerTheme } from './theme'
 
@@ -15,35 +17,41 @@ export type UIContainerTag = 'div' | 'section' | 'main' | 'article' | 'header' |
 
 /**
  * Props de `<UIContainer>`, que centra su contenido con un ancho máximo y un margen lateral. Las variables
- * `--ui-container-max-width` y `--ui-container-gutter` de la aplicación ganan a `size` y `gutter`.
+ * `--ui-container-max-width` y `--ui-container-gutter` de la aplicación ganan a `width` y `gutter`. Los demás atributos (`aria-labelledby`, `data-*`, `lang`…) llegan a la raíz. Con un `id`
+ * es el destino de un enlace con `#`: la página se detiene por debajo de una cabecera fija.
  *
  * @since 1.10.0
- * @example `<UIContainer as="section" size="2xl" gutter="lg" ariaLabel="Novedades">…</UIContainer>`
+ * @example `<UIContainer as="section" id="novedades" width="2xl" gutter="lg" ariaLabel="Novedades">…</UIContainer>`
  */
-export type UIContainerProps = UIThemeProps<
-	typeof containerTheme,
-	{
-		/** Etiqueta del elemento; `"div"` por defecto. */
-		as?: UIContainerTag
-		/** Ancho máximo; `"xl"` por defecto. */
-		size?: UIContainerSize
-		/** Margen lateral; `"md"` por defecto. */
-		gutter?: UIContainerGutter
-		/**
-		 * Cómo se centra el contenido: `"margin"` (por defecto) limita el ancho de la caja con `size` y la centra con
-		 * `margin: auto`; `"padding"` deja la caja tan ancha como su padre y centra el contenido con un relleno lateral,
-		 * el de `gutter` o la mitad de lo que el padre tiene de más sobre `size` si es mayor. Sirve para una columna que se
-		 * desplaza por sí misma: su barra de desplazamiento queda en el borde de la columna, no pegada al contenido.
-		 *
-		 * @since 1.18.0
-		 * @example `<UIContainer center="padding" size="md" class="overflow-y-auto">…</UIContainer>`
-		 */
-		center?: UIContainerCenter
-		/** `id` del elemento. */
-		id?: string
-		/** Nombre accesible, para una región con nombre. */
-		ariaLabel?: string
-		/** Clases adicionales. */
-		class?: string
-	}
->
+export type UIContainerProps = Omit<ElementAttributes<'div'>, 'class'> &
+	UIThemeProps<
+		typeof containerTheme,
+		{
+			/** Etiqueta del elemento; `"div"` por defecto. */
+			as?: UIContainerTag
+			/** Ancho máximo; `"xl"` por defecto. */
+			width?: UIContainerSize
+			/**
+			 * Nombre anterior de `width`; `width` gana.
+			 *
+			 * @deprecated Usa `width`; `size` desaparece en la 3.0.
+			 */
+			size?: UIContainerSize
+			/** Margen lateral; `"md"` por defecto. */
+			gutter?: UIContainerGutter
+			/**
+			 * Cómo se centra el contenido: `"margin"` (por defecto) limita el ancho de la caja con `width` y la centra con
+			 * `margin: auto`; `"padding"` deja la caja tan ancha como su padre y centra el contenido con un relleno lateral,
+			 * el de `gutter` o la mitad de lo que el padre tiene de más sobre `width` si es mayor. Sirve para una columna que se
+			 * desplaza por sí misma: su barra de desplazamiento queda en el borde de la columna, no pegada al contenido.
+			 *
+			 * @since 1.18.0
+			 * @example `<UIContainer center="padding" width="md" class="overflow-y-auto">…</UIContainer>`
+			 */
+			center?: UIContainerCenter
+			/** Nombre accesible, para una región con nombre. */
+			ariaLabel?: string
+			/** Clases adicionales. */
+			class?: string
+		}
+	>

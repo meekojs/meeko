@@ -33,7 +33,7 @@ test('UILayoutBlog: without the zones their elements are not painted', async (co
 })
 
 test('UILayoutBlog: the columns follow the aside and its side; below desktop there is one', async (context) => {
-	const reading = 'minmax(0,var(--ui-layout-blog-width))'
+	const reading = 'minmax(0,var(--ui-container-size))'
 	const aside = zone('aside', '<nav>Index</nav>')
 	const single = `grid-cols-[${reading}]`
 	for (const [attributes, zones, columns, asideColumn, contentColumn] of [
@@ -76,8 +76,8 @@ test('UILayoutBlog: width and gutter set the reading column and its margin', asy
 		['width="sm" gutter="none"', 'sm', 'none'],
 	]) {
 		const body = classesOf(await render(context, attributes), 'justify-center')
-		assert.ok(body.includes(`[--ui-layout-blog-width:var(--ui-container-max-width,var(--ui-container-${width}))]`), `${attributes}: width`)
-		const padding = gutter === 'none' ? 'px-[var(--ui-container-gutter,0)]' : `px-[var(--ui-container-gutter,var(--ui-container-gutter-${gutter}))]`
+		assert.ok(body.includes(`[--ui-container-size:var(--ui-container-max-width,var(--ui-container-${width}))]`), `${attributes}: width`)
+		const padding = gutter === 'none' ? '[--ui-container-padding:var(--ui-container-gutter,calc(var(--ui-space-1)*0))]' : `[--ui-container-padding:var(--ui-container-gutter,var(--ui-container-gutter-${gutter}))]`
 		assert.ok(body.includes(padding), `${attributes}: gutter`)
 	}
 })

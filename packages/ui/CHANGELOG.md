@@ -15,6 +15,14 @@
 
 - **`UILayoutDocs`: el armazón de una documentación.** Es la estructura en columnas que tenía `UIPage`: `header`, `notices`, `bar`, `sidebar`, `aside` y `footer` alrededor de la página, con los mismos anchos y puntos de ruptura. Acepta `mainId`, `skipLabel`, `class`, `ui` y los atributos de la raíz, y se configura con `ui.defaults.layoutDocs`. Receta `layoutDocsTheme` y tipo `UILayoutDocsProps`.
 
+- **Una sola barra de desplazamiento por pantalla.** Con `UILayoutDashboard scroll="main"` y `UILayoutChat`, el documento deja de reservar el hueco de su barra, que quedaba como una franja vacía junto a la de la zona, y un texto `sr-only` ya no alarga el documento ni saca una segunda barra. La zona de `scroll="main"` reserva el suyo, salvo con `flush`. Además, un enlace con `#` ya no deja su destino debajo de la barra superior de `UILayoutDashboard`.
+
+- **`UIContainer`, `UIHeader` y `UIFooter`: `width` sustituye a `size`.** Es el nombre que ya usaban `UISection` y los layouts. `size` sigue funcionando, en desuso hasta la 3.0; `width` gana.
+
+- **`UIContainer` y `UIPageHeader` reenvían sus atributos a la raíz.** `<UIContainer as="section" id="precios" aria-labelledby="precios-titulo">` es el destino de un enlace y una región con nombre.
+
+- **La escala de anchos y márgenes vive en un solo sitio.** `UIContainer` la declara en `--ui-container-size` y `--ui-container-padding`, y `UILayoutBlog`, `UILayoutChat` y `UILayoutAuth` la leen: las variables internas `--ui-layout-blog-width`, `--ui-layout-chat-width` y `--ui-layout-chat-gutter` desaparecen. `UILayoutAuth width` respeta ahora `--ui-container-max-width`, como los demás.
+
 ## 1.18.0 — 2026-12-12
 
 - **`ui.tokens.page` fija el neutro de la página en cada tema.** `page: { light: { surface, text }, dark: { surface, text } }` escribe el fondo y el texto de los que se derivan los demás pasos neutros, sin declarar las variables a mano. `surface` y `text` siguen escribiendo un único valor para los dos temas. Tipos `UIPageTokens` y `UIPageNeutral`. Desde `1.18.0`.

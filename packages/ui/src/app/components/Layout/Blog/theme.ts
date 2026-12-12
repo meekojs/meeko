@@ -6,6 +6,7 @@ import type { ThemeVariants } from '../../../utils/theme'
 
 import { sideColumn } from '../../../theme/base/side-column'
 import { defineTheme } from '../../../utils/theme'
+import { containerGutters, containerSizes, slotScale } from '../../Container/theme'
 
 /**
  * The look of <UILayoutBlog>. The body is a centered grid of one or two columns (the reading one and the aside, of
@@ -22,7 +23,7 @@ export const layoutBlogTheme = defineTheme({
 		header: '',
 		main: '',
 		footer: '',
-		body: 'mx-auto box-border grid w-full justify-center gap-x-12 pt-10 pb-20 max-sidebar:pt-6 max-desktop:gap-x-0',
+		body: 'mx-auto box-border grid w-full justify-center gap-x-12 px-(--ui-container-padding) pt-10 pb-20 max-sidebar:pt-6 max-desktop:gap-x-0',
 		article: 'col-span-full row-span-2 row-start-1 grid min-w-0 grid-cols-subgrid grid-rows-subgrid',
 		heading: 'row-start-1 mb-10 min-w-0',
 		content: 'row-start-2 min-w-0',
@@ -30,24 +31,8 @@ export const layoutBlogTheme = defineTheme({
 		after: 'row-start-3 mt-16 min-w-0',
 	},
 	variants: {
-		width: {
-			xs: { body: '[--ui-layout-blog-width:var(--ui-container-max-width,var(--ui-container-xs))]' },
-			sm: { body: '[--ui-layout-blog-width:var(--ui-container-max-width,var(--ui-container-sm))]' },
-			md: { body: '[--ui-layout-blog-width:var(--ui-container-max-width,var(--ui-container-md))]' },
-			lg: { body: '[--ui-layout-blog-width:var(--ui-container-max-width,var(--ui-container-lg))]' },
-			'6xl': { body: '[--ui-layout-blog-width:var(--ui-container-max-width,var(--ui-container-6xl))]' },
-			xl: { body: '[--ui-layout-blog-width:var(--ui-container-max-width,var(--ui-container-xl))]' },
-			'2xl': { body: '[--ui-layout-blog-width:var(--ui-container-max-width,var(--ui-container-2xl))]' },
-			'3xl': { body: '[--ui-layout-blog-width:var(--ui-container-max-width,var(--ui-container-3xl))]' },
-			'4k': { body: '[--ui-layout-blog-width:var(--ui-container-max-width,var(--ui-container-4k))]' },
-			full: { body: '[--ui-layout-blog-width:var(--ui-container-max-width,100%)]' },
-		},
-		gutter: {
-			none: { body: 'px-[var(--ui-container-gutter,0)]' },
-			sm: { body: 'px-[var(--ui-container-gutter,var(--ui-container-gutter-sm))]' },
-			md: { body: 'px-[var(--ui-container-gutter,var(--ui-container-gutter-md))]' },
-			lg: { body: 'px-[var(--ui-container-gutter,var(--ui-container-gutter-lg))]' },
-		},
+		width: slotScale('body', containerSizes),
+		gutter: slotScale('body', containerGutters),
 		// Not props of the component: the snippets and `asideSide` decide them, as the columns of <UIPage>.
 		aside: { true: '', false: '' },
 		asideSide: { start: '', end: '' },
@@ -57,17 +42,17 @@ export const layoutBlogTheme = defineTheme({
 		},
 	},
 	compoundVariants: [
-		{ aside: false, class: { body: 'grid-cols-[minmax(0,var(--ui-layout-blog-width))]' } },
+		{ aside: false, class: { body: 'grid-cols-[minmax(0,var(--ui-container-size))]' } },
 		{
 			aside: true,
 			asideSide: 'end',
-			class: { body: 'grid-cols-[minmax(0,var(--ui-layout-blog-width))_var(--ui-page-aside-width)] max-desktop:grid-cols-[minmax(0,var(--ui-layout-blog-width))]', aside: 'desktop:col-start-2' },
+			class: { body: 'grid-cols-[minmax(0,var(--ui-container-size))_var(--ui-page-aside-width)] max-desktop:grid-cols-[minmax(0,var(--ui-container-size))]', aside: 'desktop:col-start-2' },
 		},
 		{
 			aside: true,
 			asideSide: 'start',
 			class: {
-				body: 'grid-cols-[var(--ui-page-aside-width)_minmax(0,var(--ui-layout-blog-width))] max-desktop:grid-cols-[minmax(0,var(--ui-layout-blog-width))]',
+				body: 'grid-cols-[var(--ui-page-aside-width)_minmax(0,var(--ui-container-size))] max-desktop:grid-cols-[minmax(0,var(--ui-container-size))]',
 				aside: 'desktop:col-start-1',
 				content: 'desktop:col-start-2',
 				after: 'desktop:col-start-2',

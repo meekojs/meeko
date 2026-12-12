@@ -8,9 +8,11 @@
 // the one of the list of the messages) resolves it against its own containing block, which is as wide as the column.
 import type { ThemeVariants } from '../../../utils/theme'
 
+import { windowShell } from '../../../theme/base/page-scroll'
 import { menuOnly, shellBar } from '../../../theme/base/shell-bar'
 import { skipLink } from '../../../theme/base/skip-link'
 import { defineTheme } from '../../../utils/theme'
+import { containerGutters, containerSizes, slotScale } from '../../Container/theme'
 
 /**
  * The look of <UILayoutChat>. The root is a row (a column below the `sidebar` breakpoint, so the strip of a
@@ -25,7 +27,7 @@ export const layoutChatTheme = defineTheme({
 		// It sets the side margin, for the composer and, through `main`, for the list of the messages.
 		column: [
 			'flex min-h-0 min-w-0 flex-1 flex-col',
-			'[--ui-layout-chat-margin:max(var(--ui-layout-chat-gutter),calc((100%_-_var(--ui-layout-chat-width))/2))]',
+			'[--ui-layout-chat-margin:max(var(--ui-container-padding),calc((100%_-_var(--ui-container-size))/2))]',
 		],
 		// It does not scroll, so it needs no `sticky`.
 		header: shellBar,
@@ -40,30 +42,11 @@ export const layoutChatTheme = defineTheme({
 	},
 	variants: {
 		embedded: {
-			false: { base: 'h-dvh overflow-hidden' },
-			true: { base: 'h-full min-h-0' },
+			false: { base: windowShell },
+			true: { base: 'relative h-full min-h-0' },
 		},
-		// The reading width, as in `containerTheme`: the app can replace it with --ui-container-max-width.
-		width: {
-			xs: { column: '[--ui-layout-chat-width:var(--ui-container-max-width,var(--ui-container-xs))]' },
-			sm: { column: '[--ui-layout-chat-width:var(--ui-container-max-width,var(--ui-container-sm))]' },
-			md: { column: '[--ui-layout-chat-width:var(--ui-container-max-width,var(--ui-container-md))]' },
-			lg: { column: '[--ui-layout-chat-width:var(--ui-container-max-width,var(--ui-container-lg))]' },
-			'6xl': { column: '[--ui-layout-chat-width:var(--ui-container-max-width,var(--ui-container-6xl))]' },
-			xl: { column: '[--ui-layout-chat-width:var(--ui-container-max-width,var(--ui-container-xl))]' },
-			'2xl': { column: '[--ui-layout-chat-width:var(--ui-container-max-width,var(--ui-container-2xl))]' },
-			'3xl': { column: '[--ui-layout-chat-width:var(--ui-container-max-width,var(--ui-container-3xl))]' },
-			'4k': { column: '[--ui-layout-chat-width:var(--ui-container-max-width,var(--ui-container-4k))]' },
-			// As wide as the column: there is no margin beyond the gutter.
-			full: { column: '[--ui-layout-chat-width:var(--ui-container-max-width,100%)]' },
-		},
-		gutter: {
-			// A length, not a bare `0`: the margin compares it with another length in a `max()`.
-			none: { column: '[--ui-layout-chat-gutter:var(--ui-container-gutter,calc(var(--ui-space-1)*0))]' },
-			sm: { column: '[--ui-layout-chat-gutter:var(--ui-container-gutter,var(--ui-container-gutter-sm))]' },
-			md: { column: '[--ui-layout-chat-gutter:var(--ui-container-gutter,var(--ui-container-gutter-md))]' },
-			lg: { column: '[--ui-layout-chat-gutter:var(--ui-container-gutter,var(--ui-container-gutter-lg))]' },
-		},
+		width: slotScale('column', containerSizes),
+		gutter: slotScale('column', containerGutters),
 	},
 	defaultVariants: {
 		embedded: false,

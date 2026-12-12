@@ -92,13 +92,19 @@ export type UIHeaderProps = Omit<ElementAttributes<'header'>, 'class'> &
 			/** Se queda fija arriba al desplazarse; `true` por defecto. */
 			readonly sticky?: boolean
 			/** Ancho máximo del contenido, como en `<UIContainer>`; `"2xl"` por defecto, el de `<UILayoutDocs>`. */
+			readonly width?: UIContainerSize
+			/**
+			 * Nombre anterior de `width`; `width` gana.
+			 *
+			 * @deprecated Usa `width`; `size` desaparece en la 3.0.
+			 */
 			readonly size?: UIContainerSize
 			/**
 			 * Margen lateral del contenido, como en `<UIContainer>`; `"md"` por defecto. `"none"` deja el margen a
 			 * las clases de `ui.bar`.
 			 *
 			 * @since 1.18.0
-			 * @example `<UIHeader size="full" gutter="sm" bind:items="items" />`
+			 * @example `<UIHeader width="full" gutter="sm" bind:items="items" />`
 			 */
 			readonly gutter?: UIContainerGutter
 			/**

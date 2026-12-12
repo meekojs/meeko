@@ -3,6 +3,7 @@
 // scrolls lives in `scroll` and the content of a table or a panel at the edges in `flush`.
 import type { ThemeVariants } from '../../../utils/theme'
 
+import { clearOfHeader, windowShell } from '../../../theme/base/page-scroll'
 import { menuOnly, shellBar } from '../../../theme/base/shell-bar'
 import { skipLink } from '../../../theme/base/skip-link'
 import { defineTheme } from '../../../utils/theme'
@@ -21,7 +22,7 @@ export const layoutDashboardTheme = defineTheme({
 		skip: skipLink,
 		column: 'flex min-w-0 flex-1 flex-col',
 		// The bar sticks at the top of the window; the sidebar sticks by itself, under `--ui-sidebar-top` (0 here).
-		header: ['sticky top-0 z-(--ui-z-sticky)', shellBar],
+		header: ['sticky top-0 z-(--ui-z-sticky)', clearOfHeader, shellBar],
 		// A second row of the bar, under the title row (tabs, a sub-navigation): it takes the whole width of the bar.
 		subheader: 'min-w-0 basis-full',
 		// The button that opens the drawer of the sidebar: only where the sidebar is not in the row.
@@ -33,7 +34,8 @@ export const layoutDashboardTheme = defineTheme({
 	variants: {
 		scroll: {
 			page: { base: 'min-h-dvh' },
-			main: { base: 'h-dvh overflow-hidden', column: 'min-h-0', main: 'min-h-0 overflow-y-auto overscroll-contain' },
+			// `relative`, so that what is positioned in the page scrolls with it.
+			main: { base: windowShell, column: 'min-h-0', main: 'relative min-h-0 overflow-y-auto overscroll-contain' },
 		},
 		// The content takes the whole height of `main`, and the page puts no padding around it.
 		flush: {
@@ -41,6 +43,10 @@ export const layoutDashboardTheme = defineTheme({
 			true: { content: 'flex min-h-0 flex-1 flex-col' },
 		},
 	},
+	compoundVariants: [
+		// As the document does: the page is as wide with the scrollbar as without it. A flush content is a box that scrolls by itself.
+		{ scroll: 'main', flush: false, class: { main: '[scrollbar-gutter:stable]' } },
+	],
 	defaultVariants: {
 		scroll: 'page',
 		flush: false,

@@ -56,13 +56,13 @@ test('UISection: padding sets the vertical space for both edges, md by default',
 test('UISection: width and gutter reach the container with the classes of containerTheme', async (context) => {
 	const defaults = (await render(context)).container
 	assert.deepEqual(
-		['mx-auto', 'w-full', 'max-w-[var(--ui-container-max-width,var(--ui-container-xl))]', 'px-[var(--ui-container-gutter,var(--ui-container-gutter-md))]'].filter((value) => !classes(defaults).includes(value)),
+		['mx-auto', 'w-full', '[--ui-container-size:var(--ui-container-max-width,var(--ui-container-xl))]', '[--ui-container-padding:var(--ui-container-gutter,var(--ui-container-gutter-md))]'].filter((value) => !classes(defaults).includes(value)),
 		[],
 	)
 	for (const [attributes, size, gutter] of [
-		['width="2xl"', 'max-w-[var(--ui-container-max-width,var(--ui-container-2xl))]', 'px-[var(--ui-container-gutter,var(--ui-container-gutter-md))]'],
-		['width="sm" gutter="lg"', 'max-w-[var(--ui-container-max-width,var(--ui-container-sm))]', 'px-[var(--ui-container-gutter,var(--ui-container-gutter-lg))]'],
-		['gutter="none"', 'max-w-[var(--ui-container-max-width,var(--ui-container-xl))]', 'px-[var(--ui-container-gutter,0)]'],
+		['width="2xl"', '[--ui-container-size:var(--ui-container-max-width,var(--ui-container-2xl))]', '[--ui-container-padding:var(--ui-container-gutter,var(--ui-container-gutter-md))]'],
+		['width="sm" gutter="lg"', '[--ui-container-size:var(--ui-container-max-width,var(--ui-container-sm))]', '[--ui-container-padding:var(--ui-container-gutter,var(--ui-container-gutter-lg))]'],
+		['gutter="none"', '[--ui-container-size:var(--ui-container-max-width,var(--ui-container-xl))]', '[--ui-container-padding:var(--ui-container-gutter,calc(var(--ui-space-1)*0))]'],
 	]) {
 		const { root, container } = await render(context, attributes)
 		assert.ok(classes(container).includes(size) && classes(container).includes(gutter), attributes)

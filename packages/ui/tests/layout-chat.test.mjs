@@ -60,11 +60,10 @@ test('UILayoutChat: the composer zone exists only with its snippet, anchored bel
 })
 
 test('UILayoutChat: width and gutter set the side margin of the column and the messages take it as their padding', async (context) => {
-	const lookup = (value) => `[--ui-layout-chat-${value}`
 	const html = await render(context, '')
 	// The column computes the margin; the zone of the messages hands it to the list of <UIMessageScroller>.
 	const column = classes(tag(html, /--ui-layout-chat-margin:max/))
-	assert.ok(column.includes('[--ui-layout-chat-margin:max(var(--ui-layout-chat-gutter),calc((100%_-_var(--ui-layout-chat-width))/2))]'))
+	assert.ok(column.includes('[--ui-layout-chat-margin:max(var(--ui-container-padding),calc((100%_-_var(--ui-container-size))/2))]'))
 	assert.ok(classes(wrapperOf(html, '<p>Messages</p>')).includes('[--ui-message-scroller-padding-inline:var(--ui-layout-chat-margin)]'))
 	for (const [attributes, width, gutter] of [
 		['', 'var(--ui-container-max-width,var(--ui-container-md))', 'var(--ui-container-gutter,var(--ui-container-gutter-md))'],
@@ -72,8 +71,8 @@ test('UILayoutChat: width and gutter set the side margin of the column and the m
 		['width="full" gutter="none"', 'var(--ui-container-max-width,100%)', 'var(--ui-container-gutter,calc(var(--ui-space-1)*0))'],
 	]) {
 		const found = classes(tag(await render(context, attributes), /--ui-layout-chat-margin:max/))
-		assert.ok(found.includes(`${lookup('width')}:${width}]`), `${attributes}: ${found}`)
-		assert.ok(found.includes(`${lookup('gutter')}:${gutter}]`), `${attributes}: ${found}`)
+		assert.ok(found.includes(`[--ui-container-size:${width}]`), `${attributes}: ${found}`)
+		assert.ok(found.includes(`[--ui-container-padding:${gutter}]`), `${attributes}: ${found}`)
 	}
 })
 

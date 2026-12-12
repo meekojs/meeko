@@ -11,7 +11,7 @@
 	import { footerStrongLink, footerTheme } from './theme'
 
 	// The other attributes (`id`, `data-*`, `aria-*`…) go to the <footer>.
-	const { brand, description, groups, items, label, legalLabel, size, gutter, class: ownClass, ui: ownUi, ...rest } = defineProps<UIFooterProps>({ size: '2xl', gutter: 'md' })
+	const { brand, description, groups, items, label, legalLabel, width, size, gutter, class: ownClass, ui: ownUi, ...rest } = defineProps<UIFooterProps>({ gutter: 'md' })
 
 	const theme = uiTheme('footer', () => ({ class: ownClass, ui: ownUi }))
 
@@ -37,7 +37,7 @@
 		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
 		bind="rest"
 	>
-		<div bind:class="classes.inner({ class: [containerTheme({ size, gutter }), theme.ui.inner] })">
+		<div bind:class="classes.inner({ class: [containerTheme({ size: width ?? size ?? '2xl', gutter }), theme.ui.inner] })">
 			<div
 				if:when="snippets.brand || brand || snippets.about || description || snippets.actions"
 				bind:class="classes.about({ class: theme.ui.about })"

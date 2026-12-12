@@ -2,6 +2,7 @@
 import type { ThemeVariants } from '../../utils/theme'
 
 import { focusRing } from '../../theme/base/focus'
+import { clearOfHeader } from '../../theme/base/page-scroll'
 import { scrollFadeX } from '../../theme/base/scroll-fade'
 import { defineTheme } from '../../utils/theme'
 
@@ -51,7 +52,7 @@ export const headerTheme = defineTheme({
 	variants: {
 		sticky: {
 			// It stays on top, and a heading reached by an anchor stays clear of it.
-			true: { base: 'sticky top-0 [:root:has(&)]:[scroll-padding-block-start:calc(var(--ui-header-height)+var(--ui-space-4))]' },
+			true: { base: ['sticky top-0', clearOfHeader] },
 			false: '',
 		},
 	},

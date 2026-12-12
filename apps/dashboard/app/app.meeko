@@ -87,7 +87,7 @@
 			<UIPage>
 				<UIContainer
 					class="pt-8 pb-12"
-					size="2xl"
+					width="2xl"
 				>
 					<MeekoOutlet />
 				</UIContainer>

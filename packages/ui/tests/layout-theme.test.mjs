@@ -31,8 +31,8 @@ const has = (classes, ...names) => {
 }
 
 test('containerTheme keeps its base, size and gutter, and the class of the consumer wins', () => {
-	has(containerTheme(), 'mx-auto', 'w-full', 'max-w-[var(--ui-container-max-width,var(--ui-container-xl))]', 'px-[var(--ui-container-gutter,var(--ui-container-gutter-md))]')
-	has(containerTheme({ size: '4k', gutter: 'none' }), 'max-w-[var(--ui-container-max-width,var(--ui-container-4k))]', 'px-[var(--ui-container-gutter,0)]')
+	has(containerTheme(), 'mx-auto', 'w-full', 'max-w-(--ui-container-size)', 'px-(--ui-container-padding)', '[--ui-container-size:var(--ui-container-max-width,var(--ui-container-xl))]', '[--ui-container-padding:var(--ui-container-gutter,var(--ui-container-gutter-md))]')
+	has(containerTheme({ size: '4k', gutter: 'none' }), '[--ui-container-size:var(--ui-container-max-width,var(--ui-container-4k))]', '[--ui-container-padding:var(--ui-container-gutter,calc(var(--ui-space-1)*0))]')
 	const merged = containerTheme({ class: 'mx-0 w-1/2 mine' })
 	has(merged, 'mx-0', 'w-1/2', 'mine')
 	assert.ok(!merged.split(' ').includes('mx-auto') && !merged.split(' ').includes('w-full'))
@@ -46,8 +46,8 @@ test('the container sizes xs (26rem) and 6xl (72rem) exist as tokens, in the Tai
 	]) {
 		assert.ok(tokens.includes(`--ui-container-${size}: ${length};`), `${size} token`)
 		assert.ok(theme.includes(`--container-${size}: var(--ui-container-${size});`), `${size} in the Tailwind theme`)
-		has(containerTheme({ size }), `max-w-[var(--ui-container-max-width,var(--ui-container-${size}))]`)
-		assert.ok(layoutAuthTheme({ width: size }).main().includes(`[--ui-layout-auth-width:var(--ui-container-${size})]`), `auth ${size}`)
+		has(containerTheme({ size }), `[--ui-container-size:var(--ui-container-max-width,var(--ui-container-${size}))]`)
+		assert.ok(layoutAuthTheme({ width: size }).main().includes(`var(--ui-container-${size})`), `auth ${size}`)
 		assert.ok(layoutChatTheme({ width: size }).column().includes(`var(--ui-container-${size})`), `chat ${size}`)
 		assert.ok(layoutBlogTheme({ width: size }).body().includes(`var(--ui-container-${size})`), `blog ${size}`)
 	}
@@ -57,7 +57,7 @@ test('containerTheme center="padding" centers with a side padding instead of a m
 	const classes = containerTheme({ size: 'sm', gutter: 'lg', center: 'padding' }).split(' ')
 	const padding = 'px-[max(var(--ui-container-padding),calc((100%_-_var(--ui-container-size))/2))]'
 	for (const name of ['max-w-none', 'mx-0', padding, '[--ui-container-size:var(--ui-container-max-width,var(--ui-container-sm))]', '[--ui-container-padding:var(--ui-container-gutter,var(--ui-container-gutter-lg))]']) assert.ok(classes.includes(name), name)
-	for (const name of ['mx-auto', 'max-w-[var(--ui-container-max-width,var(--ui-container-sm))]', 'px-[var(--ui-container-gutter,var(--ui-container-gutter-lg))]']) assert.ok(!classes.includes(name), `no ${name}`)
+	for (const name of ['mx-auto', 'max-w-(--ui-container-size)', 'px-(--ui-container-padding)']) assert.ok(!classes.includes(name), `no ${name}`)
 	assert.ok(containerTheme({ size: 'full', center: 'padding' }).includes('[--ui-container-size:var(--ui-container-max-width,100%)]'))
 	const margin = containerTheme({ size: 'sm' }).split(' ')
 	assert.ok(margin.includes('mx-auto') && !margin.includes('max-w-none') && !margin.includes(padding), 'margin is the default')

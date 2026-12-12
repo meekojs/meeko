@@ -18,7 +18,7 @@
 		},
 		"scroll": {
 			"title": "What scrolls",
-			"text": "With <code>scroll=\"page\"</code> (the default) the document scrolls: the top bar sticks with <code>sticky</code> and the sidebar already does by itself, so they look fixed but the scroll restoration of the router, anchors and the behavior of the mobile browser are kept. With <code>scroll=\"main\"</code> the shell is exactly as tall as the window and only the content scrolls, for screens that fill the height (tables, chat); the router then does not scroll back to the top on navigation, because it is not the window that scrolls."
+			"text": "With <code>scroll=\"page\"</code> (the default) the document scrolls: the top bar sticks with <code>sticky</code> and the sidebar already does by itself, so they look fixed but the scroll restoration of the router, anchors and the behavior of the mobile browser are kept. With <code>scroll=\"main\"</code> the shell is exactly as tall as the window and only the content scrolls, for screens that fill the height (tables, chat); the router then does not scroll back to the top on navigation, because it is not the window that scrolls. In both cases there is a single scrollbar: with <code>scroll=\"main\"</code> the document stops keeping the room of its own. If the content brings its own scroll, such as a table, add <code>flush</code>."
 		},
 		"width": {
 			"title": "Width, margins and flush content",

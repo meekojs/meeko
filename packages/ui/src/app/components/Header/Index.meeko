@@ -21,7 +21,7 @@
 	import { headerTheme } from './theme'
 
 	// The other attributes (`id`, `data-theme`, `aria-*`…) go to the <header>.
-	const { brand, items, current, label, menuLabel, menuMode, menuSide, sticky, size, gutter, surface, class: ownClass, ui: ownUi, ...rest } = defineProps<UIHeaderProps>({ menuSide: 'end', sticky: true, size: '2xl', gutter: 'md' })
+	const { brand, items, current, label, menuLabel, menuMode, menuSide, sticky, width, size, gutter, surface, class: ownClass, ui: ownUi, ...rest } = defineProps<UIHeaderProps>({ menuSide: 'end', sticky: true, gutter: 'md' })
 
 	const theme = uiTheme('header', () => ({ class: ownClass, ui: ownUi }))
 
@@ -78,7 +78,7 @@
 		bind:style="surface ? '--ui-surface-source: ' + surface : undefined"
 		bind="rest"
 	>
-		<div bind:class="classes.bar({ class: [containerTheme({ size, gutter }), theme.ui.bar] })">
+		<div bind:class="classes.bar({ class: [containerTheme({ size: width ?? size ?? '2xl', gutter }), theme.ui.bar] })">
 			<render
 				if:when="snippets.brand"
 				snippet="snippets.brand"

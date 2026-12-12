@@ -16,7 +16,7 @@ export const headerExamples = {
     <UIIcon if:when="menu" bind:name="'lucide:' + item.icon" />
   </snippet>
 </UIHeader>`,
-	headerAttributes: `<UIHeader size="full" gutter="none" bind:data-theme="dark ? 'dark' : undefined"
+	headerAttributes: `<UIHeader width="full" gutter="none" bind:data-theme="dark ? 'dark' : undefined"
   bind:ui="{ bar: 'px-4' }" bind:items="items" />`,
 }
 
@@ -38,6 +38,6 @@ export const headerEnglishExamples = {
     <UIIcon if:when="menu" bind:name="'lucide:' + item.icon" />
   </snippet>
 </UIHeader>`,
-	headerAttributes: `<UIHeader size="full" gutter="none" bind:data-theme="dark ? 'dark' : undefined"
+	headerAttributes: `<UIHeader width="full" gutter="none" bind:data-theme="dark ? 'dark' : undefined"
   bind:ui="{ bar: 'px-4' }" bind:items="items" />`,
 }

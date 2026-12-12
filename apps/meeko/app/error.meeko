@@ -21,7 +21,7 @@
 
 <template>
 	<UIContainer
-		size="2xl"
+		width="2xl"
 		class="site-error"
 	>
 		<section class="error">

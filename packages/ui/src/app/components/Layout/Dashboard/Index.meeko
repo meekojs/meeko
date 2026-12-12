@@ -70,7 +70,7 @@
 					<render snippet="snippets.subheader" />
 				</div>
 			</header>
-			<div bind:class="classes.main({ scroll, class: theme.ui.main })">
+			<div bind:class="classes.main({ scroll, flush, class: theme.ui.main })">
 				<div bind:class="content()">
 					<render snippet="snippets.default" />
 				</div>

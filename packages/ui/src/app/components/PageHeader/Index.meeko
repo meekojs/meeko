@@ -4,9 +4,10 @@
 	import { uiTheme } from '../../utils/defaults'
 	import { pageHeaderTheme } from './theme'
 
-	const props = defineProps<UIPageHeaderProps>({ layout: 'docs' })
+	// The other attributes (`id`, `data-*`, `lang`…) go to the root.
+	const { title, headingId, description, layout = 'docs', class: ownClass, ui: ownUi, ...rest } = defineProps<UIPageHeaderProps>()
 
-	const theme = uiTheme('pageHeader', () => props)
+	const theme = uiTheme('pageHeader', () => ({ class: ownClass, ui: ownUi }))
 
 	const snippets = defineSnippets<{ default?: []; title?: []; breadcrumb?: []; actions?: [] }>()
 
@@ -14,7 +15,10 @@
 </script>
 
 <template>
-	<header bind:class="classes.base({ layout: props.layout, class: [theme.ui.base, theme.class] })">
+	<header
+		bind:class="classes.base({ layout, class: [theme.ui.base, theme.class] })"
+		bind="rest"
+	>
 		<render
 			if:when="snippets.breadcrumb"
 			snippet="snippets.breadcrumb"
@@ -22,19 +26,19 @@
 		<div bind:class="classes.row({ class: theme.ui.row })">
 			<div bind:class="classes.text({ class: theme.ui.text })">
 				<h1
-					bind:id="props.headingId"
-					bind:class="classes.title({ layout: props.layout, class: theme.ui.title })"
+					bind:id="headingId"
+					bind:class="classes.title({ layout, class: theme.ui.title })"
 				>
 					<render
 						if:when="snippets.title"
 						snippet="snippets.title"
 					/>
-					<span if:when="!snippets.title">{props.title}</span>
+					<span if:when="!snippets.title">{title}</span>
 				</h1>
 				<p
-					if:when="props.description"
-					bind:class="classes.description({ layout: props.layout, class: theme.ui.description })"
-					>{props.description}</p
+					if:when="description"
+					bind:class="classes.description({ layout, class: theme.ui.description })"
+					>{description}</p
 				>
 			</div>
 			<div

@@ -3,11 +3,9 @@
 // `overlay`, and their combinations in the compound variants.
 import type { ThemeVariants } from '../../../utils/theme'
 
+import { clearOfHeader } from '../../../theme/base/page-scroll'
 import { skipLink } from '../../../theme/base/skip-link'
 import { defineTheme } from '../../../utils/theme'
-
-/** A header that sticks or floats leaves a heading reached by an anchor clear of it, as <UIHeader> does. */
-const clearOfHeader = '[:root:has(&)]:[scroll-padding-block-start:calc(var(--ui-header-height)+var(--ui-space-4))]'
 
 /**
  * The bar is the direct child of the zone, whatever it is (a <UIHeader> or an own <header>), so the recipe reaches it

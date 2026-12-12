@@ -78,8 +78,8 @@ test('UILayoutAuth: width, gutter and align set the column, its margin and the a
 		['width="lg" gutter="lg"', 'lg', 'lg', 'center'],
 	]) {
 		const html = await render(context, attributes, everything)
-		if (width) assert.ok(main(html).includes(`[--ui-layout-auth-width:var(--ui-container-${width})]`), `${attributes}: width`)
-		const padding = gutter === 'none' ? 'px-[var(--ui-container-gutter,0)]' : `px-[var(--ui-container-gutter,var(--ui-container-gutter-${gutter}))]`
+		if (width) assert.ok(classesOf(html, 'max-w-\\(--ui-container-size\\)').includes(`[--ui-container-size:var(--ui-container-max-width,var(--ui-container-${width}))]`), `${attributes}: width`)
+		const padding = gutter === 'none' ? '[--ui-container-padding:var(--ui-container-gutter,calc(var(--ui-space-1)*0))]' : `[--ui-container-padding:var(--ui-container-gutter,var(--ui-container-gutter-${gutter}))]`
 		assert.ok(classesOf(html, 'pt-\\[max').includes(padding), `${attributes}: gutter`)
 		for (const marker of ['min-w-0 items-center', 'min-w-0 text-', 'text-sm']) assert.ok(classesOf(html, marker).includes(`text-${align}`), `${attributes}: ${marker} text-${align}`)
 	}

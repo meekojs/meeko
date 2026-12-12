@@ -31,9 +31,13 @@
 		"es": "Se queda fija arriba al desplazarse; `true` por defecto.",
 		"en": "Stays fixed at the top while scrolling; `true` by default."
 	},
-	"size": {
+	"width": {
 		"es": "Ancho máximo del contenido, como en `<UIContainer>`; `\"2xl\"` por defecto, el de `<UILayoutDocs>`.",
 		"en": "Maximum width of the content, as in `<UIContainer>`; `\"2xl\"` by default, the one of `<UILayoutDocs>`."
+	},
+	"size": {
+		"es": "Nombre anterior de `width`; `width` gana.",
+		"en": "Former name of `width`; `width` wins."
 	},
 	"gutter": {
 		"es": "Margen lateral del contenido, como en `<UIContainer>`; `\"md\"` por defecto. `\"none\"` deja el margen a las clases de `ui.bar`.",

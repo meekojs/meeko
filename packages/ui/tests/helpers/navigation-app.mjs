@@ -168,6 +168,21 @@ const landing = `<template>
 </template>
 `
 
+/** A shell with content past the fold, and after it a text out of sight, which is positioned and must not lengthen the document. */
+const scrollPage = (layout, attributes) => `<template>
+	<UILayout${layout} ${attributes}>
+		<snippet name="header"><strong>Panel</strong></snippet>
+		<UIPage>
+			<p><a id="to-target" href="#destino">Ir al destino</a></p>
+			<div style="height: 150vh"></div>
+			<UIContainer as="section" id="destino" aria-labelledby="destino-titulo" data-section="destino"><h2 id="destino-titulo">Destino</h2></UIContainer>
+			<div style="height: 150vh"></div>
+			<p class="sr-only">Texto para el lector de pantalla</p>
+		</UIPage>
+	</UILayout${layout}>
+</template>
+`
+
 /** Writes the application under packages/ui/.meeko and links the packages it needs; everything goes away with the test. */
 export async function createNavigationApp(context) {
 	const parent = join(packageRoot, '.meeko')
@@ -231,6 +246,31 @@ export async function createNavigationApp(context) {
 </template>
 `,
 		'app/pages/aside.route.ts': route(),
+		'app/pages/scroll-page.meeko': scrollPage('Dashboard', ''),
+		'app/pages/scroll-page.route.ts': route(),
+		'app/pages/scroll-main.meeko': scrollPage('Dashboard', 'scroll="main"'),
+		'app/pages/scroll-main.route.ts': route(),
+		'app/pages/scroll-chat.meeko': `<script lang="ts">
+	const messages = Array.from({ length: 60 }, (_, id) => ({ id: String(id), text: 'Mensaje ' + id }))
+</script>
+<template>
+	<UILayoutChat>
+		<snippet name="header"><strong>Chat</strong></snippet>
+		<UIPage fill>
+			<UIMessageScroller bind:items="messages" label="Mensajes">
+				<snippet
+					name="item"
+					params="message"
+				>
+					<p>{message.text} <span class="sr-only">enviado</span></p>
+				</snippet>
+			</UIMessageScroller>
+		</UIPage>
+		<snippet name="composer"><p>Escribe</p></snippet>
+	</UILayoutChat>
+</template>
+`,
+		'app/pages/scroll-chat.route.ts': route(),
 		'app/pages/about.meeko': '<template><p id="about">About</p></template>\n',
 		'app/pages/about.route.ts': route(),
 		'app/pages/users/[id].meeko': '<template><p>User</p></template>\n',

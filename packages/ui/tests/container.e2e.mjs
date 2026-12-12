@@ -14,7 +14,7 @@ test('Container preserves semantics and fits mobile, 4K, wider and nested layout
 	assert.equal(await preview.evaluate((element) => element.tagName), 'SECTION')
 	await chooseOption(page, page.getByLabel('Ancho máximo', { exact: true }), '4k')
 	await page.waitForFunction(() => globalThis.document.querySelector('.container-example')?.className.includes('--ui-container-4k'))
-	assert.match(await preview.innerText(), /size=4k/)
+	assert.match(await preview.innerText(), /width=4k/)
 	const ssr = await browser.newPage({ javaScriptEnabled: false })
 	await ssr.goto(origin + '/components/container')
 	const html = await ssr.locator('.container-example').evaluate((element) => element.outerHTML)

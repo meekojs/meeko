@@ -4,19 +4,20 @@
 	import { uiTheme } from '../../utils/defaults'
 	import { containerTheme } from './theme'
 
-	const props = defineProps<UIContainerProps>({ as: 'div', size: 'xl', gutter: 'md', center: 'margin' })
+	// The other attributes (`id` for an anchor, `aria-labelledby`, `data-*`…) go to the root. `size` is the old name of `width`.
+	const { as = 'div', width, size, gutter = 'md', center = 'margin', ariaLabel, class: ownClass, ...rest } = defineProps<UIContainerProps>()
 
-	const theme = uiTheme('container', () => props)
+	const theme = uiTheme('container', () => ({ class: ownClass }))
 
 	const snippets = defineSnippets<{ default: [] }>()
 </script>
 
 <template>
 	<component
-		is="props.as"
-		bind:id="props.id"
-		bind:aria-label="props.ariaLabel"
-		bind:class="containerTheme({ size: props.size, gutter: props.gutter, center: props.center, class: theme.class })"
+		is="as"
+		bind:class="containerTheme({ size: width ?? size, gutter, center, class: theme.class })"
+		bind:aria-label="ariaLabel ?? rest['aria-label']"
+		bind="rest"
 	>
 		<render snippet="snippets.default" />
 	</component>
