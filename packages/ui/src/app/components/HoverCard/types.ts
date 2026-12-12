@@ -73,7 +73,11 @@ export type UIHoverCardProps = UIThemeProps<
 		surface?: string
 		/** Clases del contenido, el elemento con `popover`; equivale a `ui.base`. */
 		class?: string
-		/** Clases del `<button>` disparador que pinta Meeko; se suman a `ui.trigger`. */
+		/**
+		 * Nombre anterior de `ui.trigger`: clases del `<button>` disparador que pinta Meeko, que se suman a las de `ui.trigger`.
+		 *
+		 * @deprecated Usa `ui.trigger`; `triggerClass` desaparece en la 3.0.
+		 */
 		triggerClass?: string
 		/** `id` del disparador; por defecto, uno de `useId`. Con el snippet `anchor`, el `id` que lleva. */
 		triggerId?: string

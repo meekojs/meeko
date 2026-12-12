@@ -2,6 +2,7 @@ import type { VariantProps } from 'tailwind-variants/lite'
 
 import type { markdownEditorTheme } from '../../editor/components/MarkdownEditor/theme'
 import type { accordionTheme } from '../components/Accordion/theme'
+import type { accountSwitcherTheme } from '../components/AccountSwitcher/theme'
 import type { alertTheme } from '../components/Alert/theme'
 import type { aspectRatioTheme } from '../components/AspectRatio/theme'
 import type { attachmentGroupTheme } from '../components/Attachment/Group/theme'
@@ -202,6 +203,8 @@ export interface UIDefaults {
 	 * @since 1.15.0
 	 */
 	readonly accordion?: UIComponentDefaults<typeof accordionTheme, Pick<VariantProps<typeof accordionTheme>, 'layout'>>
+	/** `UIAccountSwitcher`, desde `2.0`. */
+	readonly accountSwitcher?: UIComponentDefaults<typeof accountSwitcherTheme>
 	readonly alert?: UIComponentDefaults<typeof alertTheme>
 	readonly aspectRatio?: UIComponentDefaults<typeof aspectRatioTheme, Pick<VariantProps<typeof aspectRatioTheme>, 'radius'>>
 	/**

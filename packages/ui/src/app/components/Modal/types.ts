@@ -31,8 +31,32 @@ export interface ModalContext {
 	 * ```
 	 */
 	confirm(options: UIConfirmOptions): Promise<boolean>
+	/**
+	 * Abre un modal al cargar la página si un parámetro de la URL lo pide (`?ajustes=facturacion`), por ejemplo en el
+	 * retorno de un pago o en un enlace externo. Llámalo en el setup de un componente dentro de `UIApp`: al montarse, si
+	 * la URL trae `param`, `resolve` recibe su valor y devuelve lo que hay que abrir (como los argumentos de `open`) o
+	 * `undefined` para ignorarlo, y el parámetro se quita de la URL, para que recargar no lo abra otra vez. Los demás
+	 * parámetros y el fragmento se conservan. Quitarlo es una navegación del router, que sustituye la entrada del historial.
+	 * En el servidor no hace nada.
+	 *
+	 * @since 2.0.0
+	 * @example
+	 * ```ts
+	 * const modal = useModal()
+	 * modal.openFromUrl('ajustes', (value) => (value === 'facturacion' ? ['ModalBilling', {}] : undefined), { history: true })
+	 * ```
+	 */
+	openFromUrl(param: string, resolve: (value: string) => ModalArgs | undefined, options?: ModalUrlOptions): void
 	dismiss(id: number): void
 	dismissAll(): void
+}
+/** Opciones de `useModal().openFromUrl()`. */
+export interface ModalUrlOptions {
+	/**
+	 * Con `true`, el modal abierto desde la URL añade una entrada al historial: «Atrás» lo cierra y cerrarlo de otro
+	 * modo retira esa entrada. Por defecto, `false`.
+	 */
+	readonly history?: boolean
 }
 /** Operaciones de la instancia actual, disponibles dentro de un componente Modal…. */
 export interface ModalInstanceContext<R = unknown> {

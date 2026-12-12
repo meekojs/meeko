@@ -79,12 +79,16 @@
 		"es": "Contenido sólo de icono: requiere un nombre accesible.",
 		"en": "Icon-only content: requires an accessible name."
 	},
+	"label": {
+		"es": "Nombre accesible, necesario para `iconOnly`; sin él, el texto del botón. Es el mismo nombre que en `<UIIconButton>`.",
+		"en": "Accessible name, required for `iconOnly`; without it, the text of the button. It is the same name as in `<UIIconButton>`."
+	},
 	"ariaLabel": {
-		"es": "Nombre accesible, necesario para iconOnly.",
-		"en": "Accessible name, required for iconOnly."
+		"es": "Nombre anterior de `label`; `label` gana.",
+		"en": "Former name of `label`; `label` wins."
 	},
 	"aria-label": {
-		"es": "Nombre accesible, alternativa a `ariaLabel`.",
-		"en": "Accessible name, an alternative to `ariaLabel`."
+		"es": "Nombre accesible, alternativa a `label`.",
+		"en": "Accessible name, alternative to `label`."
 	}
 }

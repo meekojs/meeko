@@ -355,6 +355,10 @@ export interface UIMessages {
 		readonly down: string
 		/** Texto accesible de una variación nula; admite `{change}`. */
 		readonly flat: string
+		/** Texto visible de una variación sin base de comparación (`change` `null`), si no se pasa `noChangeLabel`. @since 2.0.0 */
+		readonly noChange: string
+		/** Texto accesible de una variación sin base de comparación. @since 2.0.0 */
+		readonly noBase: string
 		/** Texto del enlace, si no se pasa `linkLabel`. */
 		readonly link: string
 		/** Nombre accesible del enlace con el texto por defecto: `{link}` es ese texto y `{label}`, la etiqueta del dato. */
@@ -642,6 +646,29 @@ export interface UIMessages {
 		 * @since 2.0.0
 		 */
 		readonly user: string
+	}
+	/**
+	 * `<UIAccountSwitcher>`.
+	 *
+	 * @since 2.0.0
+	 */
+	readonly accountSwitcher: {
+		/** Para qué es el selector: nombre accesible del panel, que sigue al de la fila. */
+		readonly label: string
+		/** Nombre y texto de ayuda del campo de búsqueda. */
+		readonly search: string
+		/** Texto de la fila sin cuenta en uso. */
+		readonly placeholder: string
+		/** Texto oculto de la marca de la cuenta en uso. */
+		readonly current: string
+		/** Sin cuentas. */
+		readonly empty: string
+		/** Ninguna cuenta contiene lo buscado. */
+		readonly noResults: string
+		/** La carga de la lista falló. */
+		readonly error: string
+		/** Texto del botón que vuelve a pedir la lista. */
+		readonly retry: string
 	}
 	/**
 	 * `<UIConversations>` y la lista de `<UILayoutChat>`.

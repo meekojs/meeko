@@ -1,4 +1,5 @@
 {
+	"apps/ui/tests/i18n.e2e.mjs": 120,
 	"packages/icon/tests/ui-site.e2e.mjs": 69,
 	"packages/ui/tests/accordion.e2e.mjs": 23,
 	"packages/ui/tests/appearance.e2e.mjs": 44,

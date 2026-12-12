@@ -307,6 +307,11 @@
 		"summary": "Site nav with dropdown panels",
 		"since": "1.15"
 	},
+	"UIAccountSwitcher": {
+		"group": "navigation",
+		"summary": "Account or workspace picker: the one in use, a panel with search, loading and a create action",
+		"since": "2.0"
+	},
 	"UINavigationTabs": {
 		"group": "navigation",
 		"summary": "Tabs that are links"

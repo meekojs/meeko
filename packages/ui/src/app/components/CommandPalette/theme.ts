@@ -7,7 +7,7 @@ import type { ThemeVariants } from '../../utils/theme'
 
 import { focusRing } from '../../theme/base/focus'
 import { defineTheme } from '../../utils/theme'
-import { modalSurface } from '../Modal/theme'
+import { modalInsets, modalSurface } from '../Modal/theme'
 
 /** A key of a shortcut, in the trigger and in the close button. */
 const kbd = [
@@ -44,11 +44,12 @@ export const commandPaletteTheme = defineTheme({
 			'max-compact:w-(--ui-control-height-md) max-compact:min-w-0 max-compact:justify-center max-compact:border-transparent max-compact:bg-transparent max-compact:p-0',
 			'max-compact:[&>span:has(kbd)]:hidden max-compact:[&>span:not(:has(kbd))]:hidden',
 		],
-		/** The dialog of <UIModal>, near the top of the page; `mark` is what was found. */
+		/** The dialog of <UIModal>, near the top of the page and inside the safe area of the device; `mark` is what was found. */
 		base: [
+			modalInsets,
 			...modalSurface,
-			'mx-auto mt-(--ui-command-offset) mb-auto',
-			'w-[min(var(--ui-command-width),calc(100vw-var(--ui-space-8)))] max-h-[min(var(--ui-command-max-height),calc(100dvh-var(--ui-space-16)))]',
+			'mx-auto mt-[max(var(--ui-command-offset),var(--modal-inset-y))] mb-auto',
+			'w-[min(var(--ui-command-width),calc(100vw-var(--ui-space-8)-2*var(--modal-inset-x)))] max-h-[min(var(--ui-command-max-height),calc(100dvh-var(--ui-space-16)-2*var(--modal-inset-y)))]',
 			'[&_mark]:rounded-xs [&_mark]:bg-ui-accent-soft [&_mark]:text-ui-accent-text',
 		],
 		/** The field has no outline of its own: its line shows where the keyboard is. */

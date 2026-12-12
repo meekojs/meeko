@@ -8,6 +8,7 @@
 
 	import { createCommandPalette } from '../../utils/command-palette'
 	import { uiTheme } from '../../utils/defaults'
+	import { warnDeprecatedProp } from '../../utils/deprecated'
 	import { commandPaletteStatusText, uiMessages } from '../../utils/messages'
 	import { customSurface } from '../Card/theme'
 	import { commandPaletteTheme } from './theme'
@@ -15,6 +16,9 @@
 	const props = defineProps<UICommandPaletteProps<T>>()
 
 	const theme = uiTheme('commandPalette', () => props)
+
+	// `triggerClass` is the old name of `ui.trigger`; both apply, the classes of `triggerClass` last.
+	warnDeprecatedProp('UICommandPalette', 'triggerClass', 'ui.trigger', props.triggerClass)
 
 	const emit = defineEmits<{ open: []; close: []; choose: [item: T] }>()
 

@@ -20,7 +20,7 @@
 		},
 		"a11y": {
 			"title": "Accessibility",
-			"text": "It is a native <code>button</code>: it takes focus with <code>Tab</code> and activates with <code>Space</code> or <code>Enter</code>. <code>aria-pressed</code> announces the state (\"pressed\", \"not pressed\"), so the name must not change when it turns on: \"Bold\", not \"Remove bold\". Before hydrating it already paints the right <code>aria-pressed</code>, but without JavaScript it cannot change. With only an icon (<code>iconOnly</code>) <code>ariaLabel</code> is required, and the icon carries <code>aria-hidden</code>."
+			"text": "It is a native <code>button</code>: it takes focus with <code>Tab</code> and activates with <code>Space</code> or <code>Enter</code>. <code>aria-pressed</code> announces the state (\"pressed\", \"not pressed\"), so the name must not change when it turns on: \"Bold\", not \"Remove bold\". Before hydrating it already paints the right <code>aria-pressed</code>, but without JavaScript it cannot change. With only an icon (<code>iconOnly</code>) <code>label</code> is required, and the icon carries <code>aria-hidden</code>."
 		},
 		"types": "The types <code>UIToggleProps</code> and <code>UIToggleVariant</code> are exported from <code>@meekojs/ui/runtime</code>, and the recipe <code>toggleTheme</code>, from <code>@meekojs/ui/theme</code>. Its application defaults are in <code>ui.defaults.toggle</code>."
 	}

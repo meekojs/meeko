@@ -49,7 +49,7 @@
 		},
 		"a11y": {
 			"title": "Accessibility",
-			"intro": "It is layout only: it changes neither the DOM order nor the focus. If the container is a named region, for example <code>as=\"section\"</code>, give it <code>ariaLabel</code> so screen readers announce it. Keep a comfortable reading measure (around 65 characters per line) inside a wide container."
+			"intro": "It is layout only: it changes neither the DOM order nor the focus. If the container is a named region, for example <code>as=\"section\"</code>, give it <code>label</code> so screen readers announce it. Keep a comfortable reading measure (around 65 characters per line) inside a wide container."
 		}
 	}
 }

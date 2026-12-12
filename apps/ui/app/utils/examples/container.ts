@@ -1,5 +1,5 @@
 export const containerExamples = {
-	container: `<UIContainer as="section" width="4k" gutter="md" ariaLabel="Proyectos">
+	container: `<UIContainer as="section" width="4k" gutter="md" label="Proyectos">
   <h2>Proyectos del equipo</h2>
   <p>Contenido centrado, con espacio lateral adaptable.</p>
 </UIContainer>`,
@@ -22,7 +22,7 @@ export const containerExamples = {
 }
 
 export const containerEnglishExamples = {
-	container: `<UIContainer as="section" width="4k" gutter="md" ariaLabel="Projects">
+	container: `<UIContainer as="section" width="4k" gutter="md" label="Projects">
   <h2>Team projects</h2>
   <p>Centered content, with responsive side spacing.</p>
 </UIContainer>`,

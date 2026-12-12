@@ -26,7 +26,7 @@ export interface UILinkAnchorProps {
  * Props de `<UILink>`, un enlace con la API visual de `<UIButton>` y los defaults de
  * `ui.defaults.link`. Recibe `href` (cualquier URL) o, desde 0.2, `to` (una ruta de la aplicación
  * con `params` y `search` tipados, que navega con `<MeekoLink>`); los dos a la vez son un error de
- * tipos. `ariaLabel` sigue siendo el nombre accesible y reenvía además `id`, `title`, `lang`,
+ * tipos. `label` es el nombre accesible y reenvía además `id`, `title`, `lang`,
  * `aria-*`, `data-*` y los atributos de `<a>` (`target`, `rel`, `download`, `hreflang`…)
  * con `to` o con `href`. Con `to`, el `href` pasa por los resolvedores de enlaces de la aplicación
  * como en `<MeekoLink>`: con `@meekojs/i18n` apunta al idioma del documento o al de `hreflang`.
@@ -44,7 +44,17 @@ export type UILinkProps = (UILinkAnchorProps | UILinkRouteProps | UILinkOptional
 	UIAnchorAttributes &
 	UIActionAppearance &
 	UIForwardedAttributes & {
-		/** Nombre accesible cuando el contenido visible no basta; equivale a `aria-label`. */
+		/**
+		 * Nombre accesible cuando el contenido visible no basta; equivale a `aria-label`.
+		 *
+		 * @since 2.0.0
+		 */
+		readonly label?: string
+		/**
+		 * Nombre anterior de `label`; `label` gana.
+		 *
+		 * @deprecated Usa `label`; `ariaLabel` desaparece en la 3.0.
+		 */
 		readonly ariaLabel?: string
 		/**
 		 * Precarga los datos de la ruta al pasar el puntero por el enlace (`data-meeko-prefetch="data"`), para que el clic

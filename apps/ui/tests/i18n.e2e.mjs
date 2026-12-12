@@ -179,8 +179,8 @@ test('the English UI documentation has an English interface, hreflang, a switche
 	await page.locator('[data-meeko-popover]:popover-open [role="option"]:not([aria-disabled="true"])').first().click()
 	assert.equal(await page.getByRole('button', { name: 'Clear selection', exact: true }).count(), 1)
 	await page.goto(origin + '/en/components/modal', { waitUntil: 'networkidle' })
-	// The close button of a <UIModal>, in its heading: the dialog of the command palette has no title.
-	const closeButtons = page.locator('dialog[aria-labelledby] > div:first-child > button')
+	// The close button of a <UIModal>, the last child of its dialog: the dialog of the command palette has no title, and the one of a drawer holds its own button in its heading.
+	const closeButtons = page.locator('dialog[aria-labelledby] > button')
 	assert.deepEqual(await closeButtons.evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label'))), ['Close modal'], 'the declarative modal, after hydration')
 	await page.getByRole('button', { name: 'Open confirmation', exact: true }).click()
 	// A modal opened by name, mounted later under UIApp, reads the same locale.
@@ -286,7 +286,7 @@ test('the English UI documentation has an English interface, hreflang, a switche
 	await ssr.goto(origin + '/en/components/table')
 	assert.equal(await ssr.locator('td[colspan]').first().innerText(), 'No data.')
 	await ssr.goto(origin + '/en/components/modal')
-	assert.equal(await ssr.locator('dialog[aria-labelledby] > div:first-child > button').first().getAttribute('aria-label'), 'Close modal')
+	assert.equal(await ssr.locator('dialog[aria-labelledby] > button').first().getAttribute('aria-label'), 'Close modal')
 	await ssr.goto(origin + '/en/components/theme-toggle')
 	assert.equal(await ssr.locator('#theme-select [role="radiogroup"]').getAttribute('aria-label'), 'Theme')
 	assert.equal(await ssr.locator('#theme-cycle button').getAttribute('aria-label'), 'Change theme')
