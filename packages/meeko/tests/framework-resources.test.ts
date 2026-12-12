@@ -53,6 +53,7 @@ function installDataServer(): DataServer {
 		if (url.pathname === '/api/notes') {
 			const q = url.searchParams.get('q') ?? ''
 			if (q === 'boom') return Response.json({ code: 'BOOM' }, { status: 500 })
+			if (q === 'limited') return Response.json({ code: 'RATE_LIMITED', status: 429, requestId: 'r2' }, { status: 429 })
 			if (q === 'private' && !server.granted) return Response.json({ code: 'FORBIDDEN', status: 403, requestId: 'r1' }, { status: 403 })
 			return Response.json([`${q}1`, `${q}2`])
 		}
@@ -136,6 +137,7 @@ const pages: Record<string, string> = {
 	'broken.meeko': brokenPage,
 	'private.meeko': optionalPage('private'),
 	'optional-broken.meeko': optionalPage('boom'),
+	'optional-limited.meeko': optionalPage('limited'),
 	'home.meeko': homePage,
 	'error.meeko': errorPage,
 	'mutation.meeko': mutationPage,
@@ -175,6 +177,7 @@ const routes: readonly RouteRecord[] = createRouteManifest([
 	{ id: '/private', file: 'private.meeko', layouts: [], error: 'error.meeko' },
 	{ id: '/private-cached', file: 'private.meeko', layouts: [], sidecar: 'cached.route.ts' },
 	{ id: '/broken-cached', file: 'optional-broken.meeko', layouts: [], sidecar: 'cached.route.ts' },
+	{ id: '/limited-cached', file: 'optional-limited.meeko', layouts: [], sidecar: 'cached.route.ts' },
 	{ id: '/mutation', file: 'mutation.meeko', layouts: [] },
 	{ id: '/me', file: 'me.meeko', layouts: [] },
 ])
@@ -318,7 +321,7 @@ for (const serverData of [true, false]) {
 	})
 }
 
-test('optional: a cached page keeps an answer such as 403 but never a failure of the server', async () => {
+test('optional: a cached page keeps an answer such as 403 but never a failure of the server nor the rate limit of one visitor', async () => {
 	installDataServer()
 	const { modules, cleanup } = await loadPages()
 	try {
@@ -331,6 +334,7 @@ test('optional: a cached page keeps an answer such as 403 but never a failure of
 		}
 		assert.match((await policy('/private-cached')) ?? '', /max-age=60/)
 		assert.equal(await policy('/broken-cached'), 'no-store')
+		assert.equal(await policy('/limited-cached'), 'no-store')
 	} finally {
 		await cleanup()
 	}

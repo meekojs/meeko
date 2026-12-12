@@ -1032,6 +1032,14 @@ function pageCacheControl(cache: ResolvedPageCache): string {
 	].join(', ')
 }
 
+/**
+ * Whether the failure behind an optional resource may be gone on the next request or belongs to one
+ * visitor, such as the rate limit that only they reached: a cached page would show it to the rest.
+ */
+function isPassingFailure({ status }: { readonly status: number }): boolean {
+	return status >= 500 || status === 408 || status === 425 || status === 429
+}
+
 /** The copy that another process of `server.workers` rendered, kept in this one's `memory` too. */
 async function sharedPage(memory: PageMemory, route: string, slot: string, etag: string): Promise<StoredPage | undefined> {
 	const page = await sharedPages()?.get(route, slot, etag)
@@ -1521,8 +1529,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 						if (!(options.production ?? true)) warnCache(`[meeko] Route ${match.route.id} declares cache, but this response sets a cookie or starts a session, so it is sent with no-store and never cached.`)
 						return headers
 					}
-					// A failure of the server behind an optional resource may be gone on the next request.
-					if (!caching || Object.values(failures).some((failure) => failure.status >= 500)) return headers
+					if (!caching || Object.values(failures).some(isPassingFailure)) return headers
 					const cached = { ...headers, ...cacheHeaders }
 					if (memory && etag && cache.memory) {
 						const bytes = new TextEncoder().encode(body)
