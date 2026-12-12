@@ -99,12 +99,13 @@ describe('server-only APIs in a component <script> and template', () => {
 		}
 		assert.match(failure(component('import { ApiError } from "@meekojs/meeko/server";')).message, /import type/)
 		// The runtime entries load, and only their functions fail in the browser.
-		for (const entry of ['node', 'bun', 'deno', 'password', 'auth', 'postgres', 'postgres/testing', 'build']) {
+		for (const entry of ['node', 'bun', 'deno', 'password', 'auth', 'push', 'postgres', 'postgres/testing', 'build']) {
 			assert.deepEqual(failureAt(component(`import { x } from "@meekojs/meeko/${entry}";\nconsole.log(x);`)), ['MEEK109', '"@meekojs/'], entry)
 		}
 		assert.deepEqual(failureAt(component('import "@meekojs/meeko/node";')), ['MEEK109', '"@meekojs/'])
-		// The browser helpers of /auth are browser code.
+		// The browser helpers of /auth and /push are browser code.
 		assert.equal(boundary(component('import { registerPasskey } from "@meekojs/meeko/auth/client";\nconsole.log(registerPasskey);')), undefined)
+		assert.equal(boundary(component('import { usePushSubscription } from "@meekojs/meeko/push/client";\nconsole.log(usePushSubscription);')), undefined)
 		assert.equal(failure(component('import { db } from "../../server/db.js";\nconsole.log(db);')).code, 'MEEK108')
 		assert.equal(failure(component('import { secret } from "./secret.server.js";\nconsole.log(secret);')).code, 'MEEK108')
 		assert.equal(failure(component('import { findUser as find } from "../../server/utils/users";\nfind();')).code, 'MEEK108')
