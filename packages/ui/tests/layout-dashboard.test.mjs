@@ -120,3 +120,10 @@ test('UILayoutDashboard: the sidebar snippet wins over the `sidebar` prop', asyn
 	const html = await render(context, `bind:sidebar="{ label: 'De la prop' }"`, sidebar)
 	assert.ok(html.includes('<nav>Menu</nav>') && !html.includes('De la prop'))
 })
+
+test('UILayoutDashboard: only with scroll="main" is the zone of the content the one that the router scrolls', async (context) => {
+	const marked = (html) => tags(html, /\bdata-meeko-scroll\b/).length
+	const main = await render(context, 'scroll="main"')
+	assert.equal(attribute(zoneOf(main), 'data-meeko-scroll'), '')
+	assert.deepEqual([marked(main), marked(await render(context))], [1, 0])
+})
