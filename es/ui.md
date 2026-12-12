@@ -72,7 +72,7 @@ Cada superficie (la página, una card, un popover, un modal) declara sus colores
 - **Formularios:** `UIField`, `UIInput`, `UITextarea`, `UICheckbox`, `UIRadioGroup`, `UISwitch`, `UISlider`, `UISelect` y `UICombobox`, que aceptan `bind:field="form.field('x')"` de `useForm` (véase [Campos de `useForm`](ui-api.md#campos-de-useform-bindfield)). `UIMarkdownEditor`, en su propio módulo `@meekojs/ui/editor`.
 - **Navegación:** `UINavigationTree`, `UINavigationTabs`, `UITabs`, `UIBreadcrumb`, `UIPageNavigation`, `UIPagination`, `UITableOfContents`, `UILocaleSwitcher` y `UILocaleSuggestion`.
 - **Datos y contenido:** `UICard`, `UITable`, `UIStat`, `UIAvatar`, `UIDescriptionList`, `UIDisclosure`, `UIDiff`, `UICodeBlock` y `UIProse`.
-- **Avisos:** `UIAlert`, `UIToast`, `UIEmpty` y `UISkeleton`.
+- **Avisos:** `UIAlert`, `UIToast`, `UIEmpty`, `UISkeleton` y `UIPageFeedback` (la pregunta «¿Te ha sido útil?» al final de una página, que envía la respuesta con la [analítica](framework-analytics.md)).
 - **Superposiciones:** `UIModal`, `UIDrawer`, `UIPopover`, `UITooltip`, `UICommandPalette` y el host `UIApp`.
 - **Elementos nativos:** la base da estilo con tokens a `<progress>`, `<meter>` e `<input type="file">`, y la hoja pinta una barra de progreso arriba mientras el router navega (`data-navigating` en `<html>`). Véase [Progreso, medidor y archivos nativos](ui-api.md#progreso-medidor-y-archivos-nativos) y [Barra de progreso de navegación](ui-api.md#barra-de-progreso-de-navegación).
 
