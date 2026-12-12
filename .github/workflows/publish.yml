@@ -284,10 +284,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           APPROVER: diegootayza
-          TITLE: Aprobar la publicación de ${{ github.ref_name }} en npm
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
+          export TITLE="Aprobar la publicación de $GITHUB_REF_NAME en npm"
           # Al reejecutar el workflow, la incidencia ya existe.
           open=$(gh issue list --state open --author app/github-actions --limit 100 --json title --jq '[.[] | select(.title == env.TITLE)] | length')
           if [[ $open != 0 ]]; then exit 0; fi
@@ -344,9 +344,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TITLE: Aprobar la publicación de ${{ github.ref_name }} en npm
         run: |
           set -euo pipefail
+          export TITLE="Aprobar la publicación de $GITHUB_REF_NAME en npm"
           gh issue list --state open --author app/github-actions --limit 100 --json number,title --jq '.[] | select(.title == env.TITLE) | .number' |
             while read -r number; do gh issue close "$number" --comment "Publicada en npm."; done
 
