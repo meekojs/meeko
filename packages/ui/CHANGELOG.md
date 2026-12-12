@@ -23,6 +23,14 @@
 
 - **La escala de anchos y márgenes vive en un solo sitio.** `UIContainer` la declara en `--ui-container-size` y `--ui-container-padding`, y `UILayoutBlog`, `UILayoutChat` y `UILayoutAuth` la leen: las variables internas `--ui-layout-blog-width`, `--ui-layout-chat-width` y `--ui-layout-chat-gutter` desaparecen. `UILayoutAuth width` respeta ahora `--ui-container-max-width`, como los demás.
 
+- **`UISidebar`: marca, cuentas y usuario por props.** `brand` pinta la marca; `accounts`, la cuenta en uso con un menú para cambiarla, que enseña que está cambiando mientras dura la promesa de `onSelect`; y `user`, al pie, quien ha entrado con su menú. Plegada a iconos quedan sus imágenes con los mismos menús, y la cabecera mide lo mismo que la barra superior. El snippet `header` sustituye a la marca y a las cuentas, así que lo que ya existe no cambia.
+
+- **`UILayoutDashboard sidebar`: el panel entero con datos.** La prop lleva las props de `UISidebar`; el layout la pinta y enlaza su botón de las pantallas estrechas, sin `sidebarId`. El snippet `icon` pinta los iconos y el modelo `collapsed` la pliega. El snippet `sidebar` sigue pintando una propia.
+
+- **`UIMenu` y `UIContextMenu`: ítems con `checked` y `description`.** `checked` hace del ítem una opción de un grupo (`role="menuitemradio"`), con una marca en la elegida, y `description` añade una segunda línea.
+
+- **`UISidebar`: el cajón de las pantallas estrechas ya no hereda el estado plegado.** Con la barra plegada, sus enlaces salían centrados y encogidos.
+
 ## 1.18.0 — 2026-12-12
 
 - **`ui.tokens.page` fija el neutro de la página en cada tema.** `page: { light: { surface, text }, dark: { surface, text } }` escribe el fondo y el texto de los que se derivan los demás pasos neutros, sin declarar las variables a mano. `surface` y `text` siguen escribiendo un único valor para los dos temas. Tipos `UIPageTokens` y `UIPageNeutral`. Desde `1.18.0`.

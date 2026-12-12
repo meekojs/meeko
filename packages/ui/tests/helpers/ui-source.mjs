@@ -41,6 +41,11 @@ function copyName(file) {
 	return parts.join('')
 }
 
+/** The names of the copies that a component imports: the other components of the package, internal or not. */
+export function importedCopies(name, code) {
+	return [...code.matchAll(/from ["'](\.[^"']*\.meeko)["']/g)].map(([, specifier]) => copyName(resolve(dirname(read.get(name)), specifier)))
+}
+
 /**
  * Rewrites the relative import of a component compiled in a temporary folder: another component is
  * its copy beside it (`./Icon.ts`), and a module of the package is its build in `dist`. `name` is the

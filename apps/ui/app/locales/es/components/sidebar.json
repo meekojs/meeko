@@ -3,7 +3,7 @@
 		"title": "Sidebar",
 		"description": "Barra lateral de aplicación: plegable a una columna de iconos, con grupos de ítems y un panel en las pantallas estrechas.",
 		"intro": "El panel de navegación de una aplicación: una cabecera, una zona que se desplaza con los grupos de ítems y un pie. Ancha, es una columna que se queda bajo la cabecera; plegada, es una columna de iconos con el texto de cada ítem en un <tooltip>Tooltip</tooltip>, o desaparece. Bajo el punto de ruptura <code>sidebar</code> el panel pasa a un <drawer>Drawer</drawer>, que un botón abre sin JavaScript.",
-		"types": "Los tipos <code>UISidebarProps</code>, <code>UISidebarGroup</code>, <code>UISidebarItem</code>, <code>UISidebarLeaf</code>, <code>UISidebarSubmenu</code>, <code>UISidebarAction</code>, <code>UISidebarCollapsible</code> y <code>UISidebarSnippets</code> se exportan desde <code>@meekojs/ui/runtime</code>.",
+		"types": "Los tipos <code>UISidebarProps</code>, <code>UISidebarAccounts</code>, <code>UISidebarAccount</code>, <code>UISidebarUser</code>, <code>UISidebarGroup</code>, <code>UISidebarItem</code>, <code>UISidebarLeaf</code>, <code>UISidebarSubmenu</code>, <code>UISidebarAction</code>, <code>UISidebarCollapsible</code> y <code>UISidebarSnippets</code> se exportan desde <code>@meekojs/ui/runtime</code>.",
 		"usage": {
 			"title": "Uso",
 			"text": "<code>groups</code> son los grupos, cada uno con un <code>title</code> opcional (que nombra su lista) y sus <code>items</code>. Un ítem con <code>href</code> es un enlace, y con <code>to</code> una ruta de la aplicación, con <code>params</code> y <code>search</code> tipados; <code>aria-current=\"page\"</code> lo lleva el de la página actual, que sale de <code>current</code> o, en las rutas, de la ruta activa, y un ítem con <code>current</code> lo decide por sí mismo. Sin destino es un botón que llama a <code>onSelect</code>. Un <code>icon</code> es un trazo SVG de una rejilla de 16 por 16, y <code>badge</code> y <code>action</code> ponen un recuento y un botón al final de la fila. El estado es el modelo <code>collapsed</code>, y los snippets <code>header</code>, <code>default</code> y <code>footer</code> reciben si la barra está plegada.",
@@ -17,6 +17,10 @@
 			"no": "no",
 			"toggle": "Plegar o desplegar",
 			"shortcut": "También con <kbd>Ctrl</kbd> + <kbd>B</kbd> (<kbd>Cmd</kbd> + <kbd>B</kbd> en Mac), porque lleva <code>shortcut</code>."
+		},
+		"identity": {
+			"title": "Marca, cuentas y usuario",
+			"text": "<code>brand</code> pinta la marca en la cabecera, <code>accounts</code> la cuenta en uso con el menú para cambiarla y <code>user</code>, al pie, quien ha entrado con su menú. Plegada a iconos, la cabecera conserva sólo su botón y quedan las imágenes de la cuenta y del usuario, con los mismos menús. El snippet <code>header</code> sustituye a la marca y a las cuentas, y <code>footer</code> va encima del usuario. <layout>LayoutDashboard</layout> los muestra en marcha."
 		},
 		"collapsible": {
 			"title": "Cómo se pliega",

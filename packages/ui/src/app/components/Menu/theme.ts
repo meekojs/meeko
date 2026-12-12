@@ -10,7 +10,7 @@ import { defineTheme } from '../../utils/theme'
 
 /**
  * Receta de `UIMenu`: `color`, el de un ítem (`neutral`, `danger` o `auto`), con los slots `base` (la lista), `trigger`,
- * `chevron`, `item`, `icon`, `label`, `shortcut` y `separator`. El disparador toma el aspecto de `buttonTheme`.
+ * `chevron`, `item`, `icon`, `label`, `description`, `check`, `shortcut` y `separator`. El disparador toma el aspecto de `buttonTheme`.
  *
  * @example
  * ```ts
@@ -37,6 +37,10 @@ export const menuTheme = defineTheme({
 		icon: '',
 		/** The text of an item: it takes the free width, so the shortcut goes to the end. */
 		label: 'min-w-0 flex-1',
+		/** The second line of an item, inside its label. */
+		description: 'block text-sm/snug text-ui-muted',
+		/** The mark of the chosen item of a group; the others keep its place, so the texts and shortcuts stay in line. */
+		check: 'flex-none text-ui-accent-text',
 		/** The shortcut of an item, after its text: a reminder, the app is the one that listens to it. */
 		shortcut: 'ms-4 rounded-none [border:0] bg-transparent p-0 font-sans text-sm leading-snug font-regular text-ui-muted',
 		/** A line between two groups of items. */

@@ -3,7 +3,7 @@
 		"title": "Sidebar",
 		"description": "Application sidebar: foldable into a rail of icons, with groups of items and a panel on narrow screens.",
 		"intro": "The navigation panel of an application: a header, an area that scrolls with the groups of items and a footer. Wide, it is a column that stays under the header; folded, it is a rail of icons with the text of each item in a <tooltip>Tooltip</tooltip>, or it disappears. Below the <code>sidebar</code> breakpoint the panel moves into a <drawer>Drawer</drawer>, which a button opens without JavaScript.",
-		"types": "The types <code>UISidebarProps</code>, <code>UISidebarGroup</code>, <code>UISidebarItem</code>, <code>UISidebarLeaf</code>, <code>UISidebarSubmenu</code>, <code>UISidebarAction</code>, <code>UISidebarCollapsible</code> and <code>UISidebarSnippets</code> are exported from <code>@meekojs/ui/runtime</code>.",
+		"types": "The types <code>UISidebarProps</code>, <code>UISidebarAccounts</code>, <code>UISidebarAccount</code>, <code>UISidebarUser</code>, <code>UISidebarGroup</code>, <code>UISidebarItem</code>, <code>UISidebarLeaf</code>, <code>UISidebarSubmenu</code>, <code>UISidebarAction</code>, <code>UISidebarCollapsible</code> and <code>UISidebarSnippets</code> are exported from <code>@meekojs/ui/runtime</code>.",
 		"usage": {
 			"title": "Usage",
 			"text": "<code>groups</code> are the groups, each with an optional <code>title</code> (which names its list) and its <code>items</code>. An item with <code>href</code> is a link, and with <code>to</code> a route of the application, with typed <code>params</code> and <code>search</code>; <code>aria-current=\"page\"</code> goes on the one of the current page, which comes from <code>current</code> or, on routes, from the active route, and an item with <code>current</code> decides it by itself. Without a destination it is a button that calls <code>onSelect</code>. An <code>icon</code> is an SVG stroke on a 16 by 16 grid, and <code>badge</code> and <code>action</code> put a count and a button at the end of the row. The state is the <code>collapsed</code> model, and the snippets <code>header</code>, <code>default</code> and <code>footer</code> receive whether the bar is folded.",
@@ -17,6 +17,10 @@
 			"no": "no",
 			"toggle": "Fold or unfold",
 			"shortcut": "Also with <kbd>Ctrl</kbd> + <kbd>B</kbd> (<kbd>Cmd</kbd> + <kbd>B</kbd> on a Mac), because it has <code>shortcut</code>."
+		},
+		"identity": {
+			"title": "Brand, accounts and user",
+			"text": "<code>brand</code> paints the brand in the header, <code>accounts</code> the account in use with the menu to switch it and <code>user</code>, at the foot, who is signed in with their menu. Folded to icons, the header keeps only its button and the pictures of the account and the user stay, with the same menus. The <code>header</code> snippet takes the place of the brand and the accounts, and <code>footer</code> goes above the user. <layout>LayoutDashboard</layout> shows them at work."
 		},
 		"collapsible": {
 			"title": "How it folds",

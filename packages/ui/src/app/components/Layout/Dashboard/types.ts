@@ -2,6 +2,7 @@ import type { ElementAttributes } from '@meekojs/meeko'
 
 import type { UIThemeProps } from '../../../types/theme'
 import type { UIContainerGutter, UIContainerSize } from '../../Container/types'
+import type { UISidebarItem, UISidebarProps } from '../../Sidebar/types'
 import type { layoutDashboardTheme } from './theme'
 
 /**
@@ -17,11 +18,39 @@ import type { layoutDashboardTheme } from './theme'
 export type UILayoutDashboardScroll = 'page' | 'main'
 
 /**
+ * Snippets de `<UILayoutDashboard>`.
+ *
+ * @since 2.0.0
+ * @example
+ * ```html
+ * <UILayoutDashboard bind:sidebar="{ groups }">
+ * 	<snippet name="icon" params="item"><UIIcon bind:name="iconName(item)" /></snippet>
+ * 	<MeekoOutlet />
+ * </UILayoutDashboard>
+ * ```
+ */
+export interface UILayoutDashboardSnippets {
+	/** Una barra lateral propia, en lugar de la de la prop `sidebar`. */
+	sidebar?: []
+	/** El contenido de la barra superior. */
+	header?: []
+	/** Una segunda fila de la barra superior. */
+	subheader?: []
+	/** El icono de cada ítem de la prop `sidebar`, en lugar del trazo SVG: el snippet `icon` de `<UISidebar>`. */
+	icon?: [item: UISidebarItem]
+	/** El contenido: la `<UIPage>` de cada página. */
+	default: []
+}
+
+/**
  * Props de `<UILayoutDashboard>`, el armazón estándar de un panel de administración: la zona `sidebar` (una
  * `<UISidebar>`) a toda la altura de la ventana, la barra superior (`header`) sobre la columna de contenido y el
  * contenido (la `<UIPage>` de cada página, que pinta el único `<main>`) con un enlace para saltar a él. La barra superior es un
  * `<header>` que pinta el propio layout, con el contenido del snippet `header`; la zona `sidebar` se pinta tal cual,
  * para que la `<UISidebar>` sea hija directa de la fila.
+ *
+ * Con la prop `sidebar` (desde 2.0.0) el layout pinta la `<UISidebar>` con esas props (los grupos, la marca, las cuentas,
+ * el usuario) y enlaza su botón del menú; el modelo `collapsed` la pliega. El snippet `sidebar` pinta una propia.
  *
  * `scroll` decide qué se desplaza. Con `"page"` (por defecto) es el documento: la barra superior se queda fija
  * (`position: sticky`) y la lateral ya lo es por sí misma, y se conserva la restauración del scroll del router, los
@@ -39,8 +68,7 @@ export type UILayoutDashboardScroll = 'page' | 'main'
  * @since 1.16.0
  * @example
  * ```html
- * <UILayoutDashboard sidebarId="menu">
- * 	<snippet name="sidebar"><UISidebar id="menu" bind:bar="false" bind:groups="groups" /></snippet>
+ * <UILayoutDashboard bind:sidebar="{ groups, user, persist: true }">
  * 	<snippet name="header"><strong>Panel</strong></snippet>
  * 	<MeekoOutlet />
  * </UILayoutDashboard>
@@ -50,6 +78,14 @@ export type UILayoutDashboardProps = Omit<ElementAttributes<'div'>, 'class'> &
 	UIThemeProps<
 		typeof layoutDashboardTheme,
 		{
+			/**
+			 * La barra lateral, con las props de `<UISidebar>`: `groups`, `brand`, `accounts`, `user`, `collapsible`, `persist`…
+			 * Su botón para pantallas estrechas va en la barra superior, sin `sidebarId`. El snippet `sidebar` la sustituye.
+			 *
+			 * @since 2.0.0
+			 * @example `<UILayoutDashboard bind:sidebar="{ groups, accounts, user }">…</UILayoutDashboard>`
+			 */
+			readonly sidebar?: Omit<UISidebarProps, 'bar'>
 			/** Qué se desplaza: `"page"` (por defecto) o `"main"` (sólo se desplaza el contenido). */
 			readonly scroll?: UILayoutDashboardScroll
 			/** Ancho máximo del contenido, el de `<UIContainer>`; `"full"` por defecto. */

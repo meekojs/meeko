@@ -106,3 +106,17 @@ test('UILayoutDashboard: class, ui and ui.defaults reach their slots, the instan
 	assert.ok(classes(tag(html, /my-column/)).includes('flex-col'))
 	assert.ok(classes(tag(html, /^<header\b/)).includes('app-header'))
 })
+
+test('UILayoutDashboard `sidebar` paints the sidebar and ties the button of the top bar to its drawer', async (context) => {
+	const html = await render(context, `bind:sidebar="{ label: 'Principal', groups: [{ items: [{ label: 'Inicio', href: '/' }] }], user: { name: 'Ana Pérez' } }"`, header)
+	const drawer = attribute(tag(html, /^<dialog\b/), 'id')
+	const button = tag(/<header\b[\s\S]*?<\/header>/.exec(html)[0], /^<button\b/)
+	assert.equal(attribute(button, 'commandfor'), drawer)
+	assert.equal(tags(html, /command="show-modal"/).length, 1, 'the sidebar leaves its own button to the top bar')
+	assert.ok(html.includes('Ana Pérez') && html.indexOf('Inicio') < html.indexOf('<p>Body</p>'))
+})
+
+test('UILayoutDashboard: the sidebar snippet wins over the `sidebar` prop', async (context) => {
+	const html = await render(context, `bind:sidebar="{ label: 'De la prop' }"`, sidebar)
+	assert.ok(html.includes('<nav>Menu</nav>') && !html.includes('De la prop'))
+})

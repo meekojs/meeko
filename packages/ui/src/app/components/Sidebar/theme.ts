@@ -17,7 +17,8 @@ const still = 'motion-reduce:transition-none motion-reduce:duration-0'
  * slots `base` (el hueco que ocupa en el layout), `panel`, `header`, `heading`, `toggle`, `body` (la zona que se desplaza),
  * `nav`, `group`, `groupTitle`, `list`, `item`, `link`, `icon`, `initial`, `label`, `badge`, `action`, `footer` y
  * `bar` (la barra de las pantallas estrechas) y, desde 1.16.0, los del submenú: `submenu` (su `<details>`), `summary`,
- * `chevron`, `sublist`, `flyout` (su panel flotante en la barra plegada) y `flyoutTitle`; y la variante `bar`, que con
+ * `chevron`, `sublist`, `flyout` (su panel flotante en la barra plegada) y `flyoutTitle`, y, desde 2.0.0, los de la marca,
+ * las cuentas y el usuario (`brand`, `accounts` e `identity*`); y la variante `bar`, que con
  * `false` quita la barra de las pantallas estrechas. Sin ellas es una barra a la izquierda, desplegada y plegable a iconos.
  *
  * @example
@@ -42,6 +43,23 @@ export const sidebarTheme = defineTheme({
 		header: 'flex min-h-(--ui-header-height) flex-none items-center gap-2 border-b-(length:--ui-border-width) border-b-ui-border px-3 not-has-[*]:hidden',
 		// What the app puts in `header`, before the button that folds the panel.
 		heading: 'min-w-0 flex-1 overflow-hidden',
+		// The brand and the account, when the sidebar paints them: they share the row with the button that folds the panel.
+		brand: 'flex min-w-0 flex-1 items-center gap-1',
+		// On the rail, the account has a row of its own over the groups, so the header stays as tall as the top bar.
+		accounts: 'flex justify-center px-2 pt-3',
+		// An account or the person who uses the app: the whole row is the trigger of its menu, when it has one.
+		identity: [
+			'flex min-h-(--ui-control-height-lg) w-full min-w-0 items-center gap-2 rounded-md border-0 bg-transparent px-2 py-1 text-start font-[inherit] text-ui-foreground',
+			'[&:is(button)]:cursor-pointer [&:is(button)]:hover:bg-ui-hover aria-expanded:bg-ui-hover',
+			'transition-[background-color] duration-(--ui-duration-fast) ease-[ease]',
+			still,
+			focusRingInset,
+		],
+		identityText: 'grid min-w-0 flex-1',
+		identityName: 'truncate text-sm/snug font-medium',
+		identityDescription: 'truncate text-xs/snug text-ui-muted',
+		identityIcon: 'flex-none text-ui-muted',
+		identityMenu: 'max-h-80 min-w-56 overflow-y-auto',
 		toggle: [
 			'ms-auto inline-flex size-(--ui-control-height-md) flex-none cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-ui-muted',
 			'hover:bg-ui-hover hover:text-ui-foreground pointer-coarse:size-(--ui-control-height-lg)',
@@ -140,6 +158,9 @@ export const sidebarTheme = defineTheme({
 				action: 'hidden',
 				chevron: 'hidden',
 				footer: 'items-center px-2',
+				identity: 'size-(--ui-control-height-lg) flex-none justify-center p-0',
+				identityText: 'sr-only',
+				identityIcon: 'hidden',
 			},
 		},
 		// Nothing: the panel leaves the tab order and the reading, and what is beside it takes the room.

@@ -58,5 +58,17 @@
 	"bar": {
 		"es": "Pinta, en una pantalla estrecha, la barra con el botón que abre el panel; `true` por defecto. Con `false`, por debajo del punto de ruptura `sidebar` la barra lateral no ocupa sitio en la fila y el panel se abre desde fuera: con el modelo `open` (`model:open`) o con un botón `command=\"show-modal\"` cuyo `commandfor` es el `id` de la barra seguido de `-drawer`. Sirve para poner ese botón en la cabecera de la aplicación.",
 		"en": "Paints, on a narrow screen, the bar with the button that opens the panel; `true` by default. With `false`, below the `sidebar` breakpoint the sidebar takes no room in the row and the panel is opened from outside: with the `open` model (`model:open`) or with a `command=\"show-modal\"` button whose `commandfor` is the `id` of the bar followed by `-drawer`. It lets that button go in the header of the application."
+	},
+	"brand": {
+		"es": "La marca, en la cabecera de la barra: un enlace con logotipo y nombre, como el de `<UIHeader>`. Con `accounts` sólo se ve su logotipo, si lo tiene; plegada la barra, no se ve.",
+		"en": "The brand, in the header of the bar: a link with logo and name, like the one of `<UIHeader>`. With `accounts` only its logo is seen, if it has one; with the bar folded, it is not seen."
+	},
+	"accounts": {
+		"es": "Las cuentas entre las que se puede cambiar, en la cabecera de la barra. Plegada a iconos, la cuenta en uso queda encima de los grupos.",
+		"en": "The accounts to switch between, in the header of the bar. Folded to icons, the account in use stays above the groups."
+	},
+	"user": {
+		"es": "Quien usa la aplicación, al pie de la barra, con su menú.",
+		"en": "Who uses the application, at the foot of the bar, with their menu."
 	}
 }

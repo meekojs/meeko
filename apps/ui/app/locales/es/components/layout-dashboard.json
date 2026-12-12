@@ -2,7 +2,7 @@
 	"layoutDashboard": {
 		"title": "LayoutDashboard",
 		"description": "El armazón de un panel de administración: barra lateral a toda la altura, barra superior y contenido.",
-		"intro": "El armazón estándar de un panel de administración: la zona <code>sidebar</code> (una <sidebar>Sidebar</sidebar>) a toda la altura de la ventana, una barra superior sobre la columna de contenido y el contenido, con un enlace para saltar a él. Para una aplicación que sólo necesita zonas apiladas, está <default>LayoutDefault</default>.",
+		"intro": "El armazón estándar de un panel de administración: una barra lateral (<sidebar>Sidebar</sidebar>) a toda la altura de la ventana, que se pliega, una barra superior sobre la columna de contenido y el contenido, con un enlace para saltar a él. Para una aplicación que sólo necesita zonas apiladas, está <default>LayoutDefault</default>.",
 		"demo": {
 			"label": "Principal",
 			"title": "Panel",
@@ -10,11 +10,18 @@
 			"overview": "Resumen",
 			"projects": "Proyectos",
 			"team": "Equipo",
-			"row": "Fila {value}"
+			"row": "Fila {value}",
+			"plan": "Plan Pro",
+			"settings": "Ajustes",
+			"signOut": "Cerrar sesión"
 		},
 		"usage": {
 			"title": "Uso",
-			"text": "El snippet <code>header</code> es el contenido de la barra superior: el <code>header</code> (landmark) lo pinta el layout, fijo arriba con <code>sticky</code>. La zona <code>sidebar</code> se pinta tal cual, para que la barra sea hija directa de la fila, y el snippet por defecto es el contenido: la <code>UIPage</code> de cada página. La demostración usa <code>scroll=\"main\"</code> y una altura propia para caber en un recuadro; en una aplicación el armazón ocupa la ventana."
+			"text": "La prop <code>sidebar</code> son las props de la barra lateral: pon sólo las que necesites. <code>groups</code> es la navegación, <code>brand</code> la marca, <code>accounts</code> el cambio de cuenta, <code>user</code> quien ha entrado, con su menú, y <code>collapsible=\"none\"</code> la deja fija. El layout pinta el botón que la abre en una pantalla estrecha, y el modelo <code>collapsed</code> la pliega desde fuera. El snippet <code>header</code> es el contenido de la barra superior, fija arriba, y el snippet por defecto, la <code>UIPage</code> de cada página. La demostración usa <code>scroll=\"main\"</code> y una altura propia para caber en un recuadro; en una aplicación el armazón ocupa la ventana."
+		},
+		"accounts": {
+			"title": "Cuentas y usuario",
+			"text": "Con más de una cuenta, o con <code>actions</code>, la cabecera de la barra abre un menú para cambiar; con una sola, sólo dice cuál es. <code>onSelect</code> cambia de cuenta: si devuelve una promesa, la fila enseña que está cambiando y no deja elegir otra hasta que termina. Actualiza <code>current</code> al acabar y avisa tú si falla. Una cuenta con <code>href</code> o <code>to</code> es un enlace. <code>user</code> sin <code>menu</code> sólo dice quién es. Plegada la barra, quedan las imágenes o las iniciales, con los mismos menús."
 		},
 		"scroll": {
 			"title": "Qué se desplaza",
@@ -25,8 +32,8 @@
 			"text": "<code>width</code> y <code>gutter</code> son los de <container>Container</container> y se aplican al contenido: todo el ancho y margen <code>md</code> por defecto. Con <code>flush</code> no hay margen lateral ni relleno vertical y el contenido ocupa toda la altura disponible, para una tabla o un panel a sangre."
 		},
 		"sidebarId": {
-			"title": "El botón del menú",
-			"text": "Con <code>sidebarId</code>, el <code>id</code> de la barra lateral (<code>&lt;UISidebar id=\"…\" bind:bar=\"false\"&gt;</code>), la barra superior pinta, sólo bajo el punto de ruptura <code>sidebar</code>, un botón de icono que abre su panel (<code>command=\"show-modal\"</code> y <code>commandfor=\"…-drawer\"</code>); <code>menuLabel</code> es su nombre accesible. Sin snippet <code>header</code>, la barra existe sólo en pantallas estrechas. Cambia el ancho de la ventana para verlo en la demostración."
+			"title": "Una barra lateral propia",
+			"text": "El snippet <code>sidebar</code> sustituye a la prop y pinta la barra que le pongas, por ejemplo con una cabecera distinta. Entonces <code>sidebarId</code>, el <code>id</code> de la barra lateral (<code>&lt;UISidebar id=\"…\" bind:bar=\"false\"&gt;</code>), dice cuál abre el botón de la barra superior (<code>command=\"show-modal\"</code> y <code>commandfor=\"…-drawer\"</code>), que sólo se ve bajo el punto de ruptura <code>sidebar</code>; <code>menuLabel</code> es su nombre accesible. Si sólo quieres otros iconos, basta el snippet <code>icon</code>, el de <code>UISidebar</code>."
 		},
 		"theme": {
 			"title": "Personalización",

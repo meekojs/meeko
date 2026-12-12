@@ -85,6 +85,8 @@
 		}
 		if (!row.link) (row.item as { readonly onSelect?: (item: UIMenuItem) => void }).onSelect?.(row.item)
 		emit('select', row.item)
+		// <UIPopover> leaves the menu open after a radio item, for an app that changes several; here one choice is the end.
+		if (row.item.checked !== undefined) open.value = false
 	}
 </script>
 
@@ -134,7 +136,8 @@
 			each:as="row"
 			each:key="row.index"
 			is="row.link?.to !== undefined ? 'MeekoLink' : row.anchor ? 'a' : row.separator ? 'span' : 'button'"
-			bind:role="row.separator ? 'separator' : 'menuitem'"
+			bind:role="row.separator ? 'separator' : row.item.checked === undefined ? 'menuitem' : 'menuitemradio'"
+			bind:aria-checked="row.item.checked === undefined ? undefined : row.item.checked ? 'true' : 'false'"
 			bind:type="row.anchor || row.separator ? undefined : 'button'"
 			bind:tabindex="row.separator ? undefined : '-1'"
 			bind:aria-disabled="row.item.disabled ? 'true' : undefined"
@@ -156,19 +159,25 @@
 			><render
 				if:when="!row.separator && snippets.item"
 				snippet="snippets.item"
-				args="row.item"
-			/><template if:when="!row.separator && !snippets.item"
+				args="row.item" /><template if:when="!row.separator && !snippets.item"
 				><Icon
 					if:when="row.item.icon"
 					bind:path="row.item.icon ?? ''"
-					bind:class="classes.icon({ class: theme.ui.icon })"
-				/><span bind:class="classes.label({ class: theme.ui.label })">{row.item.label}</span
+					bind:class="classes.icon({ class: theme.ui.icon })" /><span bind:class="classes.label({ class: theme.ui.label })"
+					>{row.item.label
+					}<span
+						if:when="row.item.description"
+						bind:class="classes.description({ class: theme.ui.description })"
+						>{row.item.description}</span
+					></span
 				><kbd
 					if:when="row.item.shortcut"
 					bind:class="classes.shortcut({ class: theme.ui.shortcut })"
 					>{row.item.shortcut}</kbd
-				></template
-			></component
+				><Icon
+					if:when="row.item.checked !== undefined"
+					bind:path="icons.check"
+					bind:class="classes.check({ class: [row.item.checked ? undefined : 'invisible', theme.ui.check] })" /></template></component
 		><render
 			if:when="snippets.default"
 			snippet="snippets.default"

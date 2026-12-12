@@ -20,6 +20,20 @@ export const sidebarExamples = {
     <snippet name="footer" params="collapsed"><UIAvatar name="Ana Pérez" /></snippet>
   </UISidebar>
 </template>`,
+	identity: `<UISidebar
+  bind:groups="groups"
+  bind:brand="{ name: 'Meeko', to: '/', image: { src: '/logo.svg', width: 24, height: 24 } }"
+  bind:accounts="{
+    current: account.value,
+    items: [{ value: 'acme', label: 'Acme' }, { value: 'globex', label: 'Globex' }],
+    onSelect: (next) => switchAccount(next.value),
+  }"
+  bind:user="{
+    name: 'Ana Pérez',
+    description: 'ana@example.com',
+    menu: [{ label: 'Ajustes', to: '/settings' }, { separator: true }, { label: 'Cerrar sesión', onSelect: signOut }],
+  }"
+/>`,
 	submenus: `<script lang="ts">
   import type { UISidebarGroup } from '@meekojs/ui/runtime'
 
@@ -124,6 +138,20 @@ export const sidebarEnglishExamples = {
     <snippet name="footer" params="collapsed"><UIAvatar name="Ana Pérez" /></snippet>
   </UISidebar>
 </template>`,
+	identity: `<UISidebar
+  bind:groups="groups"
+  bind:brand="{ name: 'Meeko', to: '/', image: { src: '/logo.svg', width: 24, height: 24 } }"
+  bind:accounts="{
+    current: account.value,
+    items: [{ value: 'acme', label: 'Acme' }, { value: 'globex', label: 'Globex' }],
+    onSelect: (next) => switchAccount(next.value),
+  }"
+  bind:user="{
+    name: 'Ana Pérez',
+    description: 'ana@example.com',
+    menu: [{ label: 'Settings', to: '/settings' }, { separator: true }, { label: 'Sign out', onSelect: signOut }],
+  }"
+/>`,
 	submenus: `<script lang="ts">
   import type { UISidebarGroup } from '@meekojs/ui/runtime'
 

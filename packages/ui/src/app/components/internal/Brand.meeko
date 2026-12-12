@@ -5,7 +5,11 @@
 	import { linkTarget } from '../../utils/navigation'
 	import * as ItemLink from './ItemLink.meeko'
 
-	const props = defineProps<{ brand: UIBrand }>()
+	const props = defineProps<{
+		brand: UIBrand
+		/** Only its image is seen, and the name is left to a screen reader. */
+		logo?: boolean
+	}>()
 
 	const classes = brandTheme()
 </script>
@@ -24,9 +28,18 @@
 			bind:width="props.brand.image?.width"
 			bind:height="props.brand.image?.height"
 		/>
-		<span bind:class="classes.name({ yields: Boolean(props.brand.product || props.brand.compact) }) || undefined">{props.brand.name}</span>
+		<span
+			if:when="props.logo"
+			class="sr-only"
+			>{props.brand.name}</span
+		>
+		<span
+			else
+			bind:class="classes.name({ yields: Boolean(props.brand.product || props.brand.compact) }) || undefined"
+			>{props.brand.name}</span
+		>
 		<strong
-			if:when="props.brand.product"
+			if:when="props.brand.product && !props.logo"
 			bind:class="classes.product()"
 		>
 			{props.brand.product}

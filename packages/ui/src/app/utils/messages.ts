@@ -164,6 +164,8 @@ const spanish: UIMessages = {
 		open: 'Abrir la barra lateral',
 		collapse: 'Plegar la barra lateral',
 		expand: 'Desplegar la barra lateral',
+		account: 'Cambiar de cuenta',
+		user: 'Tu cuenta',
 	},
 	splitView: { back: 'Volver' },
 	attachment: {
@@ -358,6 +360,8 @@ const english: UIMessages = {
 		open: 'Open the sidebar',
 		collapse: 'Collapse the sidebar',
 		expand: 'Expand the sidebar',
+		account: 'Switch account',
+		user: 'Your account',
 	},
 	splitView: { back: 'Back' },
 	attachment: {

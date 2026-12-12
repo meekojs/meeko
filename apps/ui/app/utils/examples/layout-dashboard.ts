@@ -1,12 +1,45 @@
 export const layoutDashboardExamples = {
 	usage: `<!-- app/layouts/default.meeko -->
-<UILayoutDashboard sidebarId="menu">
+<script lang="ts">
+  import type { UISidebarProps } from '@meekojs/ui/runtime'
+
+  const auth = useAuth()
+  const sidebar = computed<UISidebarProps>(() => ({
+    persist: true,
+    shortcut: true,
+    brand: { name: 'Acme', to: '/', image: { src: '/logo.svg', width: 24, height: 24 } },
+    groups: [{ items: [{ label: 'Inicio', to: '/' }, { label: 'Proyectos', to: '/projects', match: 'prefix' }] }],
+    user: {
+      name: auth.user.value?.name ?? '',
+      menu: [{ label: 'Ajustes', to: '/settings' }, { separator: true }, { label: 'Cerrar sesión', onSelect: () => void auth.logout() }],
+    },
+  }))
+</script>
+
+<template>
+  <UILayoutDashboard bind:sidebar="sidebar.value">
+    <snippet name="header">
+      <strong>Panel</strong>
+      <UIButton class="ms-auto" size="sm">Nuevo</UIButton>
+    </snippet>
+    <MeekoOutlet />
+  </UILayoutDashboard>
+</template>`,
+	accounts: `const accounts = computed<UISidebarAccounts>(() => ({
+  current: session.account.value,
+  items: [
+    { value: 'acme', label: 'Acme', description: 'Plan Pro' },
+    { value: 'globex', label: 'Globex' },
+  ],
+  // Mientras dura la promesa, la fila enseña que está cambiando.
+  onSelect: (account) => switchAccount(account.value),
+  actions: [{ label: 'Crear cuenta', to: '/accounts/new' }],
+}))`,
+	custom: `<UILayoutDashboard sidebarId="menu">
   <snippet name="sidebar">
-    <UISidebar id="menu" bind:bar="false" bind:groups="groups" persist shortcut />
-  </snippet>
-  <snippet name="header">
-    <strong>Panel</strong>
-    <UIButton class="ms-auto" size="sm">Nuevo</UIButton>
+    <UISidebar id="menu" bind:bar="false" bind:groups="groups">
+      <snippet name="header" params="collapsed">…</snippet>
+    </UISidebar>
   </snippet>
   <MeekoOutlet />
 </UILayoutDashboard>`,
@@ -28,13 +61,46 @@ export const layoutDashboardExamples = {
 
 export const layoutDashboardEnglishExamples = {
 	usage: `<!-- app/layouts/default.meeko -->
-<UILayoutDashboard sidebarId="menu">
+<script lang="ts">
+  import type { UISidebarProps } from '@meekojs/ui/runtime'
+
+  const auth = useAuth()
+  const sidebar = computed<UISidebarProps>(() => ({
+    persist: true,
+    shortcut: true,
+    brand: { name: 'Acme', to: '/', image: { src: '/logo.svg', width: 24, height: 24 } },
+    groups: [{ items: [{ label: 'Home', to: '/' }, { label: 'Projects', to: '/projects', match: 'prefix' }] }],
+    user: {
+      name: auth.user.value?.name ?? '',
+      menu: [{ label: 'Settings', to: '/settings' }, { separator: true }, { label: 'Sign out', onSelect: () => void auth.logout() }],
+    },
+  }))
+</script>
+
+<template>
+  <UILayoutDashboard bind:sidebar="sidebar.value">
+    <snippet name="header">
+      <strong>Dashboard</strong>
+      <UIButton class="ms-auto" size="sm">New</UIButton>
+    </snippet>
+    <MeekoOutlet />
+  </UILayoutDashboard>
+</template>`,
+	accounts: `const accounts = computed<UISidebarAccounts>(() => ({
+  current: session.account.value,
+  items: [
+    { value: 'acme', label: 'Acme', description: 'Pro plan' },
+    { value: 'globex', label: 'Globex' },
+  ],
+  // While the promise lasts, the row shows that it is changing.
+  onSelect: (account) => switchAccount(account.value),
+  actions: [{ label: 'Create account', to: '/accounts/new' }],
+}))`,
+	custom: `<UILayoutDashboard sidebarId="menu">
   <snippet name="sidebar">
-    <UISidebar id="menu" bind:bar="false" bind:groups="groups" persist shortcut />
-  </snippet>
-  <snippet name="header">
-    <strong>Dashboard</strong>
-    <UIButton class="ms-auto" size="sm">New</UIButton>
+    <UISidebar id="menu" bind:bar="false" bind:groups="groups">
+      <snippet name="header" params="collapsed">…</snippet>
+    </UISidebar>
   </snippet>
   <MeekoOutlet />
 </UILayoutDashboard>`,

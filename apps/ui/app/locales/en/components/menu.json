@@ -47,7 +47,9 @@
 			"color": "danger for a destructive action.",
 			"disabled": "Visible but not selectable.",
 			"icon": "Decorative SVG stroke, on a 16 by 16 grid.",
-			"shortcut": "Shortcut shown after the text; the application implements it."
+			"shortcut": "Shortcut shown after the text; the application implements it.",
+			"description": "Second, dimmer line under the text.",
+			"checked": "Option of a group in which one is chosen: true is the chosen one."
 		},
 		"types": "The <code>select</code> event receives the item, after its <code>onSelect</code>. The <code>UIMenuProps</code>, <code>UIMenuEntry</code>, <code>UIMenuItem</code> and <code>MenuSnippets</code> types are exported from <code>@meekojs/ui/runtime</code>, and <code>ui.defaults.menu</code> accepts <code>class</code> and <code>ui</code>.",
 		"a11y": {

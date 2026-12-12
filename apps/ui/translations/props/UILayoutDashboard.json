@@ -34,5 +34,9 @@
 	"class": {
 		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
 		"en": "Additional classes of the root element; the same as `ui.base`."
+	},
+	"sidebar": {
+		"es": "La barra lateral, con las props de `<UISidebar>`: `groups`, `brand`, `accounts`, `user`, `collapsible`, `persist`… Su botón para pantallas estrechas va en la barra superior, sin `sidebarId`. El snippet `sidebar` la sustituye.",
+		"en": "The sidebar, with the props of `<UISidebar>`: `groups`, `brand`, `accounts`, `user`, `collapsible`, `persist`… Its button for narrow screens goes in the top bar, without `sidebarId`. The `sidebar` snippet takes its place."
 	}
 }

@@ -611,6 +611,18 @@ export interface UIMessages {
 		readonly collapse: string
 		/** Nombre del botón que despliega la barra, si no se pasa `expandLabel`. */
 		readonly expand: string
+		/**
+		 * Para qué es el menú de `accounts`, tras el nombre de la cuenta, si no se pasa su `label`.
+		 *
+		 * @since 2.0.0
+		 */
+		readonly account: string
+		/**
+		 * Para qué es el menú de `user`, tras su nombre, si no se pasa su `label`.
+		 *
+		 * @since 2.0.0
+		 */
+		readonly user: string
 	}
 	/**
 	 * `<UISplitView>`.

@@ -7,7 +7,7 @@ import { compile } from '../../../meeko/dist/compiler.js'
 import { createRoot, provide } from '../../../meeko/dist/index.js'
 import { Window } from '../../../meeko/node_modules/happy-dom/lib/index.js'
 import { uiDefaultsKey } from '../../dist/app/utils/defaults.js'
-import { readComponent, relink } from './ui-source.mjs'
+import { importedCopies, readComponent, relink } from './ui-source.mjs'
 
 /**
  * The values that an app auto-imports (`builtins()` of the autoimport registry of `@meekojs/meeko`), by the module that
@@ -62,11 +62,11 @@ async function compileGroup(context, components, template, script) {
 			.replace(/from ["'](\.[^"']*)["']/g, (_, specifier) => relink(specifier, file))
 		await writeFile(`${directory}/${file}.ts`, code)
 	}
-	// The internal components that a component imports (`internal/MenuButton.meeko`) are compiled beside it.
+	// The components that a component imports are compiled beside it.
 	const names = new Set(['Icon', ...components])
 	for (const name of names) {
 		const source = await readComponent(name)
-		for (const [, internal] of source.matchAll(/from '(?:\.\.?\/)+internal\/(\w+)\.meeko'/g)) names.add(internal)
+		for (const imported of importedCopies(name, source)) names.add(imported)
 		await write(name, withAutoImports(source))
 	}
 	const imports = components.map((name) => `import * as UI${name} from "./${name}.meeko"`).join('; ')
