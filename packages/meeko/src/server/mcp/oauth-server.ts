@@ -51,6 +51,10 @@ type TokenKind = keyof typeof tokenPrefixes
 const tokenPattern = /^(mcp[acr])_([\w-]{22})\.[\w-]{43}$/
 const s256Challenge = /^[\w-]{43}$/
 const codeVerifier = /^[\w.~-]{43,128}$/
+/** The characters RFC 6749 allows in a `client_id`. A NUL, for one, is an error in PostgreSQL. */
+const clientIdPattern = /^[\x20-\x7e]{1,255}$/
+/** `URL` drops or encodes these, so the registered text would not be the address that was checked. */
+const notInUrl = /[\p{Cc}\s]/u
 /** Control, format (bidirectional marks included), private and unassigned characters, which disguise a name. */
 const disguises = /\p{C}/gu
 
@@ -325,7 +329,7 @@ export function mcpOAuthServer<User>(options: McpOAuthServerOptions<User>): McpO
 
 	/** Whether a client may register `value`: https on a listed host, or http on the user's own computer. */
 	const allowedRedirect = (value: unknown): value is string => {
-		if (typeof value !== 'string' || value.length > maxRedirectUriLength || !URL.canParse(value)) return false
+		if (typeof value !== 'string' || value.length > maxRedirectUriLength || notInUrl.test(value) || !URL.canParse(value)) return false
 		const url = new URL(value)
 		if (url.username || url.password || value.includes('#')) return false
 		const loopback = loopbackHosts.has(url.hostname)
@@ -347,10 +351,11 @@ export function mcpOAuthServer<User>(options: McpOAuthServerOptions<User>): McpO
 		return granted
 	}
 
+	const findClient = async (id: string | undefined): Promise<McpOAuthClient | undefined> => (id !== undefined && clientIdPattern.test(id) ? store.findClient(id) : undefined)
+
 	/** The client and the address of an authorization request. Until both are known, nothing is sent to the client. */
 	const destination = async (params: URLSearchParams): Promise<{ readonly client: McpOAuthClient; readonly redirectUri: string }> => {
-		const clientId = single(params, 'client_id')
-		const client = clientId === undefined ? undefined : await store.findClient(clientId)
+		const client = await findClient(single(params, 'client_id'))
 		if (!client) throw new PageError(400, 'No conocemos esta aplicación', 'Quita la conexión en la aplicación y vuelve a añadirla.')
 		const redirectUri = single(params, 'redirect_uri')
 		// Compared as text, never as a URL or a prefix. The host is checked again: the list may have changed.
@@ -444,7 +449,7 @@ export function mcpOAuthServer<User>(options: McpOAuthServerOptions<User>): McpO
 		const grantType = single(params, 'grant_type')
 		if (grantType !== 'authorization_code' && grantType !== 'refresh_token') throw new OAuthError('unsupported_grant_type', 'Use authorization_code or refresh_token')
 		const clientId = single(params, 'client_id')
-		if (clientId === undefined || !(await store.findClient(clientId))) throw invalidClient()
+		if (clientId === undefined || !(await findClient(clientId))) throw invalidClient()
 		checkResource(params)
 		const exchange = grantType === 'authorization_code'
 		const token = single(params, exchange ? 'code' : 'refresh_token')
