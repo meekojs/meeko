@@ -1,4 +1,4 @@
-// Ejecuta un shard de las pruebas de navegador de UI e icon, repartidas por duración.
+// Ejecuta un shard de las pruebas de navegador de UI, icon y la web de UI, repartidas por duración.
 //
 // Uso: node scripts/ui-browser-shards.mjs <índice>/<total> [--list]
 //   --list  sólo imprime los archivos del shard.
@@ -13,7 +13,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const repository = new URL('../', import.meta.url)
 /** Carpetas cuyos `*.e2e.mjs` forman la suite, relativas a la raíz. */
-export const testFolders = ['packages/icon/tests/', 'packages/ui/tests/']
+export const testFolders = ['apps/ui/tests/', 'packages/icon/tests/', 'packages/ui/tests/']
 /** Segundos por archivo observados en CI, relativos a la raíz. */
 export const weightsFile = 'scripts/ui-browser-weights.json'
 /** Peso de un archivo cuando ninguno tiene uno registrado. */

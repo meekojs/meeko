@@ -22,7 +22,7 @@ test('the UI browser step builds every application whose output its tests read',
 	const step = stepOf(read('.github/workflows/ci.yml'), 'UI browser E2E')
 	const tests = step.indexOf('node scripts/ui-browser-shards.mjs ${{ matrix.shard }}/3')
 	assert.notEqual(tests, -1, 'the step runs the browser tests')
-	const files = ['packages/ui/tests/', 'packages/icon/tests/'].flatMap((folder) =>
+	const files = ['apps/ui/tests/', 'packages/ui/tests/', 'packages/icon/tests/'].flatMap((folder) =>
 		readdirSync(new URL(folder, repository))
 			.filter((file) => file.endsWith('.e2e.mjs'))
 			.map((file) => folder + file),
