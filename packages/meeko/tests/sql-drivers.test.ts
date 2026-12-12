@@ -9,8 +9,8 @@ import { createSqlDrivers, sqlAuthSchema, SqlSessionStore } from '../src/framewo
 
 // The statements are PostgreSQL. node:sqlite runs them after a small translation (`$n` to `?n`, casts
 // removed, `GREATEST` to `MAX`, `OFFSET` with a `LIMIT`), so the tests check what each statement does,
-// not only its text. No real PostgreSQL server is involved: a real one is the only proof of the
-// dialect itself. It answers like `pg`: `bigint` columns arrive as text.
+// not only its text. The proof of the dialect itself, against a real server, is in
+// packages/docs-content/tests/core-postgres.test.ts. It answers like `pg`: `bigint` columns arrive as text.
 const BIGINT_COLUMNS = new Set(['created_at', 'expires_at', 'last_seen_at', 'idle_ms', 'signed_in_at', 'window_ends_at'])
 
 function translate(text: string): string {

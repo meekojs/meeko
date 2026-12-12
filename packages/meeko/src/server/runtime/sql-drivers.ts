@@ -37,7 +37,7 @@ export interface SqlQueryResult {
 export type SqlQuery = (text: string, params: unknown[]) => Promise<SqlQueryResult>
 
 /**
- * Opciones de {@link createSqlDrivers}.
+ * Opciones de {@link createSqlDrivers}. Un `Pool` de `pg` las cumple tal cual: `createSqlDrivers(pool)`.
  *
  * @since 1.18.0
  * @example
@@ -93,7 +93,8 @@ export interface SqlDrivers {
 /**
  * Esquema de PostgreSQL de las tablas que usan los drivers de {@link createSqlDrivers}
  * (`meeko_sessions`, `meeko_rate_limits` y `meeko_one_time_tokens`). Cópielo en una migración
- * antes de desplegar; es idempotente.
+ * antes de desplegar, como un archivo `NNN_nombre.sql` de `migrate` (`@meekojs/meeko/postgres`); es
+ * idempotente.
  *
  * @since 1.18.0
  * @example
@@ -284,7 +285,8 @@ function oneTimeTokensDriver(query: SqlQuery, close: SqlDriversOptions['close'])
  * {@link sqlAuthSchema}. Todas las sentencias son parametrizadas y las operaciones que deben ser
  * atómicas (rotar, revocar, contar, canjear) son una sola sentencia.
  *
- * @param options El cliente `query` y, opcionalmente, `close`.
+ * @param options El cliente `query` y, opcionalmente, `close`. Desde `2.0`, también el propio `Pool` de
+ * `pg`, que cierras tú.
  * @returns El driver de sesiones, el de tokens y `deleteExpired`.
  * @throws {TypeError} Si `query` no es una función.
  * @since 1.18.0
@@ -305,8 +307,10 @@ function oneTimeTokensDriver(query: SqlQuery, close: SqlDriversOptions['close'])
  * ```
  */
 export function createSqlDrivers(options: SqlDriversOptions): SqlDrivers {
-	const { query, close } = options
-	if (typeof query !== 'function') throw new TypeError('createSqlDrivers requires a query function')
+	const { close } = options
+	if (typeof options.query !== 'function') throw new TypeError('createSqlDrivers requires a query function')
+	// Called on `options`, so a `pg` pool, whose `query` needs its `this`, works as it is.
+	const query: SqlQuery = (text, params) => options.query(text, params)
 	const sessions = sessionsDriver(query, close)
 	const oneTimeTokens = oneTimeTokensDriver(query, close)
 	return {
