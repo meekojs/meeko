@@ -71,8 +71,11 @@ Los errores, las mejoras y las propuestas viven en [GitHub Issues](https://githu
 
 El historial usa prefijos como `feat(scope):`, `fix:` y `chore(release):`; `CONTRIBUTING.md` pide descripciones concretas en español e imperativo.
 
-Trabaja en local. No hagas `git push`, no abras ni actualices una PR y no lances CI hasta que se pida explícitamente; una petición anterior no autoriza las siguientes. No propongas abrir una PR al terminar cada tarea.
+Cada tarea termina en una PR lista para fusionar. Haz todos sus pasos seguidos, sin pedir permiso para el commit, la subida, la PR ni el paso siguiente, y avisa una sola vez, al final.
 
-Haz un commit al terminar cada tarea, en cuanto sus pruebas afectadas pasen, sin esperar a que se pida: un commit por tarea, sólo con los archivos de esa tarea.
+- Una rama y una PR por tarea, con commits enfocados y sólo con sus archivos. Sube con las pruebas afectadas en verde: la CI pasa el resto, y cada subida la lanza entera, así que agrupa los cambios.
+- La PR explica el problema, el resultado, las decisiones tomadas, las pruebas y lo que no se pudo comprobar, con `Closes #<n>` y capturas si el cambio es visual.
+- Está lista sin conflictos con `main` y con todos los checks en verde. Si `main` avanza, intégralo con un merge; no reescribas una rama ya subida. Si un check falla, corrige la causa; no lo relances a ciegas, no lo desactives ni debilites una prueba. Si el fallo es ajeno, arréglalo en su propia PR.
+- No fusiones: lo hace Diego, porque un push a `main` despliega las webs. Tampoco crees etiquetas de versión ni apruebes la publicación en npm sin su autorización.
 
 Mantén cada cambio enfocado. Conserva cambios ajenos y excluye secretos, cachés y artefactos locales.

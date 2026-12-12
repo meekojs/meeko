@@ -267,6 +267,36 @@ jobs:
 
   # Job aparte: la aprobación del environment llega con los gates ya en verde, y el token OIDC
   # no está disponible mientras se instalan dependencias o se ejecutan pruebas.
+  # `publish` espera la aprobación del environment `npm`. Este aviso es una incidencia asignada a quien aprueba, a
+  # quien le llega como notificación; `close-approval-request` la cierra al publicar. Un fallo aquí no
+  # detiene la publicación: ningún job que publique depende de él.
+  request-approval:
+    name: Avisar de la aprobación pendiente
+    if: github.ref_type == 'tag'
+    needs: [package-gates, verify, redis-integration, bun, deno, workerd]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Abrir la incidencia asignada
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          APPROVER: diegootayza
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          export TITLE="Aprobar la publicación de $GITHUB_REF_NAME en npm"
+          # Al reejecutar el workflow, la incidencia ya existe.
+          open=$(gh issue list --state open --author app/github-actions --limit 100 --json title --jq '[.[] | select(.title == env.TITLE)] | length')
+          if [[ $open != 0 ]]; then exit 0; fi
+          body=$(printf '%s\n\n%s\n\n%s' \
+            "Los gates de \`$GITHUB_REF_NAME\` están en verde y la publicación en npm espera tu aprobación." \
+            "**[Revisar y aprobar]($RUN_URL)**: «Review deployments», marca \`npm\` y «Approve and deploy»." \
+            "Hasta entonces no se publica nada. Esta incidencia se cierra sola al publicar.")
+          gh issue create --title "$TITLE" --assignee "$APPROVER" --body "$body"
+
   publish:
     name: Publicar en npm
     if: github.ref_type == 'tag'
@@ -301,7 +331,26 @@ jobs:
           Pop-Location
           ./scripts/publish-packages.ps1 -Trusted -Execute -ExpectedVersion ($env:GITHUB_REF_NAME.Substring(1)) -ArtifactDirectory (Join-Path $env:RUNNER_TEMP 'npm-tarballs')
 
-  # Ensayo del job anterior sin etiqueta: los mismos tarballs y las mismas órdenes de npm con
+  close-approval-request:
+    name: Cerrar el aviso de aprobación
+    needs: [request-approval, publish]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Cerrar la incidencia
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          export TITLE="Aprobar la publicación de $GITHUB_REF_NAME en npm"
+          gh issue list --state open --author app/github-actions --limit 100 --json number,title --jq '.[] | select(.title == env.TITLE) | .number' |
+            while read -r number; do gh issue close "$number" --comment "Publicada en npm."; done
+
+  # Ensayo de `publish` sin etiqueta: los mismos tarballs y las mismas órdenes de npm con
   # `--dry-run`, sin environment ni token OIDC, así que no puede publicar nada.
   publish-dry-run:
     name: Ensayar la publicación en npm

@@ -99,6 +99,17 @@ test('npm OIDC publication cannot invoke workspace setup or build code', () => {
 	assert.match(publish, /actions\/setup-node@[0-9a-f]{40} # v7\./)
 })
 
+test('the notice of the npm approval can neither publish nor hold the publication', () => {
+	const workflow = read('.github/workflows/publish.yml')
+	/** The text of a job, up to the next one. */
+	const job = (name) => workflow.split(`\n  ${name}:\n`)[1]?.split(/\n {2}[\w-]+:\n/)[0]
+	for (const name of ['request-approval', 'close-approval-request']) {
+		assert.match(job(name), /permissions:\n {6}issues: write\n {4}steps:/, name)
+		assert.match(job(name), /if: github\.ref_type == 'tag'/, name)
+	}
+	for (const name of ['publish', 'github-release']) assert.doesNotMatch(job(name), /needs:.*approval/, name)
+})
+
 test('verify shards use prepared artifacts after the shared build', () => {
 	for (const name of ['ci', 'publish']) {
 		const workflow = read(`.github/workflows/${name}.yml`)

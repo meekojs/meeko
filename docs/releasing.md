@@ -78,6 +78,8 @@ Actualiza juntos los cuatro manifiestos, changelogs y rangos de compatibilidad. 
 
 El job `publish` es el único con `id-token: write` y con el environment `npm`, así que su aprobación llega con los gates en verde. Sólo recibe esos tarballs: no instala dependencias ni ejecuta código del proyecto. `scripts/publish-packages.ps1 -Trusted` consulta las cuatro versiones antes de publicar la primera; sólo un HTTP 404 significa que falta una, y no empieza si algún paquete aún no existe en npm. Si una versión ya existe, la omite para permitir reanudar. Una versión publicada es inmutable: una corrección exige otra versión. Si hay un fallo parcial, conserva la etiqueta, revisa el estado real y reejecuta el workflow tras corregir la causa. No se publica nada por un push a `main` o una PR.
 
+Cuando los gates pasan, el job `request-approval` abre una incidencia asignada a quien aprueba, «Aprobar la publicación de vX.Y.Z en npm», con el enlace a la ejecución. Llega como notificación de GitHub; quien publica la añade al tablero con `mf set-status <n> "In Review"`. `close-approval-request` la cierra al publicar. Si la publicación se rechaza, ciérrala a mano.
+
 ## Etiquetas y destinos
 
 | Etiqueta     | Workflow      | Comprueba                       | Publica                                          |
