@@ -353,7 +353,9 @@ test('text that PostgreSQL cannot store never reaches the store', async () => {
 	const store = new MemoryMcpOAuthStore()
 	const flow = await setup({ store })
 	// `pg` rejects a NUL in any parameter: each of these would be a 500 that anyone can cause.
-	store.findClient = store.insertClient = () => Promise.reject(new Error('invalid byte sequence for encoding "UTF8": 0x00'))
+	const refuse = (): Promise<never> => Promise.reject(new Error('invalid byte sequence for encoding "UTF8": 0x00'))
+	store.findClient = refuse
+	store.insertClient = refuse
 	assert.equal((await flow.open({ client_id: '\0' })).status, 400)
 	assert.deepEqual(await flow.renew('x', { client_id: 'a\0' }), { status: 401, body: { error: 'invalid_client', error_description: 'Unknown client: register again' } })
 	for (const uri of [`${callback}\0`, `${callback}\n`, ` ${callback}`]) assert.equal((await flow.register({ redirect_uris: [uri] })).status, 400, JSON.stringify(uri))
