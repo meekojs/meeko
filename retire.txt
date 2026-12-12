@@ -1,0 +1,7 @@
+# Components removed in 2.0: their reference pages have no symbol left in the package.
+docs/reference/components/meekopopover.md
+docs/reference/components/meekoselect.md
+docs/reference/components/meekothemetoggle.md
+docs/en/reference/components/meekopopover.md
+docs/en/reference/components/meekoselect.md
+docs/en/reference/components/meekothemetoggle.md
