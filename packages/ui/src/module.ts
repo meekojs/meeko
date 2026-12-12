@@ -24,11 +24,22 @@ const tailwindClassProvider: ClassProvider = { name: 'Tailwind CSS', vscode: ['b
 
 /**
  * The fonts that `fonts.css` declares. The first 8 hex digits of the SHA-256 of each file are in its name, and
- * `fonts.css` names it too: a new font is a new URL. Only the interface font is preloaded; the mono one loads when used.
+ * `fonts.css` names it too: a new font is a new URL. Only the Latin subset of the interface font is preloaded; the rest loads when a page uses it.
  */
 const fonts = [
-	{ file: 'geist-sans-variable-3626eba5.woff2', preload: true },
+	{ file: 'geist-sans-variable-3626eba5.woff2', preload: false },
+	{ file: 'geist-sans-cyrillic-ext-wght-2317fa4b.woff2', preload: false },
+	{ file: 'geist-sans-cyrillic-wght-68944396.woff2', preload: false },
+	{ file: 'geist-sans-vietnamese-wght-8fa40e5d.woff2', preload: false },
+	{ file: 'geist-sans-latin-ext-wght-824f485b.woff2', preload: false },
+	{ file: 'geist-sans-latin-wght-19f9c925.woff2', preload: true },
 	{ file: 'geist-mono-variable-5d93ee62.woff2', preload: false },
+	{ file: 'geist-mono-cyrillic-ext-wght-cd880099.woff2', preload: false },
+	{ file: 'geist-mono-cyrillic-wght-4866787f.woff2', preload: false },
+	{ file: 'geist-mono-symbols2-wght-5bb66d83.woff2', preload: false },
+	{ file: 'geist-mono-vietnamese-wght-d39b6088.woff2', preload: false },
+	{ file: 'geist-mono-latin-ext-wght-1a189eb9.woff2', preload: false },
+	{ file: 'geist-mono-latin-wght-684ad5b5.woff2', preload: false },
 ] as const
 /** A path of its own: a module's public file that collides with an app's `public/` breaks `meeko build`. */
 const fontPath = (file: string) => `_meeko-ui/fonts/${file}`
