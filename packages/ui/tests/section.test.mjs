@@ -108,6 +108,14 @@ test('UISection: offsetHeader adds the height of the header to the top space, al
 	}
 })
 
+test('UISection: without offsetHeader the first band makes room for an overlay header by itself, and false never does', async (context) => {
+	const automatic = classes((await render(context)).root)
+	assert.ok(automatic.includes('pt-(--ui-section-padding)') && automatic.includes('first:pt-[calc(var(--ui-section-padding)+var(--ui-header-offset,calc(var(--ui-space-1)*0)))]'))
+	assert.ok(classes((await render(context)).container).includes('[--ui-header-offset:calc(var(--ui-space-1)*0)]'), 'a band inside it does not repeat the offset')
+	const never = classes((await render(context, 'bind:offsetHeader="false"')).root)
+	assert.ok(never.includes('pt-(--ui-section-padding)') && !never.some((value) => value.includes('--ui-header-offset')))
+})
+
 test('UISection: class, ui and ui.defaults reach their slots, the instance last', async (context) => {
 	const defaults = { section: { class: 'site-band', ui: { container: 'site-inner' } } }
 	const { root, container } = await render(context, 'class="mine" bind:ui="{ container: \'my-inner\' }"', defaults)

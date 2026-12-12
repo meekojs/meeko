@@ -7,42 +7,33 @@ import type { ThemeVariants } from '../../utils/theme'
 import { defineTheme } from '../../utils/theme'
 
 /**
+ * The steps of the vertical space of a band, as the variable `--ui-section-padding` (a step for a phone, a larger one from a
+ * tablet and another from a desktop): the only place that maps each step, for <UISection> and for whoever lays out a band of
+ * its own with the same rhythm. `none` is a length, not a bare `0`: `offsetHeader` adds it to the height of the header in a `calc()`.
+ */
+export const sectionPaddings = {
+	none: '[--ui-section-padding:calc(var(--ui-space-1)*0)]',
+	sm: ['[--ui-section-padding:calc(var(--ui-space-1)*8)]', 'tablet:[--ui-section-padding:calc(var(--ui-space-1)*10)]', 'desktop:[--ui-section-padding:calc(var(--ui-space-1)*12)]'],
+	md: ['[--ui-section-padding:calc(var(--ui-space-1)*12)]', 'tablet:[--ui-section-padding:calc(var(--ui-space-1)*16)]', 'desktop:[--ui-section-padding:calc(var(--ui-space-1)*20)]'],
+	lg: ['[--ui-section-padding:calc(var(--ui-space-1)*16)]', 'tablet:[--ui-section-padding:calc(var(--ui-space-1)*24)]', 'desktop:[--ui-section-padding:calc(var(--ui-space-1)*28)]'],
+	xl: ['[--ui-section-padding:calc(var(--ui-space-1)*20)]', 'tablet:[--ui-section-padding:calc(var(--ui-space-1)*28)]', 'desktop:[--ui-section-padding:calc(var(--ui-space-1)*36)]'],
+} as const
+
+/**
  * The look of <UISection>. The root is a full-width box that paints the band; `container` is the box inside it with the
  * width and the gutter of a <UIContainer>.
  */
 export const sectionTheme = defineTheme({
 	slots: {
 		base: 'box-border w-full min-w-0 pb-(--ui-section-padding)',
-		// Its width and gutter come from `containerTheme`, which the component adds.
-		container: '',
+		// Its width and gutter come from `containerTheme`, which the component adds. It ends the header offset of a layout
+		// with an `overlay` header: only the first band, not the ones inside it, makes room for the header.
+		container: '[--ui-header-offset:calc(var(--ui-space-1)*0)]',
 	},
 	variants: {
 		// The vertical space is the variable `--ui-section-padding` (a step for a phone, a larger one from a tablet and another from
 		// a desktop), which both edges read, so `offsetHeader` adds to it.
-		padding: {
-			// A length, not a bare `0`: `offsetHeader` adds it to the height of the header in a `calc()`.
-			none: '[--ui-section-padding:calc(var(--ui-space-1)*0)]',
-			sm: [
-				'[--ui-section-padding:calc(var(--ui-space-1)*8)]',
-				'tablet:[--ui-section-padding:calc(var(--ui-space-1)*10)]',
-				'desktop:[--ui-section-padding:calc(var(--ui-space-1)*12)]',
-			],
-			md: [
-				'[--ui-section-padding:calc(var(--ui-space-1)*12)]',
-				'tablet:[--ui-section-padding:calc(var(--ui-space-1)*16)]',
-				'desktop:[--ui-section-padding:calc(var(--ui-space-1)*20)]',
-			],
-			lg: [
-				'[--ui-section-padding:calc(var(--ui-space-1)*16)]',
-				'tablet:[--ui-section-padding:calc(var(--ui-space-1)*24)]',
-				'desktop:[--ui-section-padding:calc(var(--ui-space-1)*28)]',
-			],
-			xl: [
-				'[--ui-section-padding:calc(var(--ui-space-1)*20)]',
-				'tablet:[--ui-section-padding:calc(var(--ui-space-1)*28)]',
-				'desktop:[--ui-section-padding:calc(var(--ui-space-1)*36)]',
-			],
-		},
+		padding: sectionPaddings,
 		// `plain` paints nothing: the band is the surface of its context. `muted` is the quiet neutral surface,
 		// `accent` a solid of the primary color and `inverse` one of the color of the text; both declare the colors of the context again for their content.
 		variant: {
@@ -58,17 +49,20 @@ export const sectionTheme = defineTheme({
 			true: 'border-t-(length:--ui-border-width) border-t-ui-border',
 			false: '',
 		},
-		// The first band under a transparent header (`overlay` of <UILayoutDefault>) reserves its height on top.
+		// The first band under a transparent header (`overlay` of <UILayoutDefault>) reserves its height on top. `auto` does it
+		// by itself for the first band of the zone of the page, which that layout marks with `--ui-header-offset`; `true`
+		// always reserves it and `false` never.
 		offsetHeader: {
 			true: 'pt-[calc(var(--ui-section-padding)+var(--ui-header-height))]',
 			false: 'pt-(--ui-section-padding)',
+			auto: 'pt-(--ui-section-padding) first:pt-[calc(var(--ui-section-padding)+var(--ui-header-offset,calc(var(--ui-space-1)*0)))]',
 		},
 	},
 	defaultVariants: {
 		padding: 'md',
 		variant: 'plain',
 		divided: false,
-		offsetHeader: false,
+		offsetHeader: 'auto',
 	},
 })
 

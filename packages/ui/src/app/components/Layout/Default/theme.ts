@@ -39,7 +39,8 @@ export const layoutDefaultTheme = defineTheme({
 	},
 	variants: {
 		sticky: { true: '', false: '' },
-		overlay: { true: '', false: '' },
+		// The header floats over the page, so the first <UISection> reserves its height by itself (`--ui-header-offset`).
+		overlay: { true: { main: '[--ui-header-offset:var(--ui-header-height)]' }, false: '' },
 	},
 	compoundVariants: [
 		{ sticky: true, overlay: false, class: { header: ['sticky top-0', clearOfHeader] } },
