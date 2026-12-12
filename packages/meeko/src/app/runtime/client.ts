@@ -31,6 +31,7 @@ import { documentHtmlRecovery } from './client-document-html'
 import { readPayload } from './client-payload'
 import { createAppErrorChannel, provideAppErrorChannel } from './component-errors'
 import { traceNavigation, traceResourceCacheHit } from './devtools-activity'
+import { claimDocumentLoad, isMissingChunk } from './document-load'
 import { watchGlobalErrors } from './global-errors'
 import { BrowserHead, provideHead, withHeadLevel } from './head'
 import { withIdRoot } from './ids'
@@ -1294,6 +1295,29 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		}
 	}
 	const releaseRouteData = registerDataDependent({ keys: () => committedPage.keys, refresh: refreshRoute })
+	/**
+	 * Loads the target as a document when the code of its route is gone, because a deployment replaced
+	 * the files this tab knows: the new document brings the new ones. Once per URL in a short window,
+	 * and never offline, where it would only replace the page with the browser's error.
+	 */
+	const recoverMissingChunk = (error: unknown, context: RenderContext): boolean => {
+		if (context.signal.aborted || disposed || !isMissingChunk(error) || browser.navigator?.onLine === false) return false
+		const target = context.url.href
+		if (!claimDocumentLoad(browser, target)) return false
+		if (browser.location.href !== target) {
+			browser.location.assign(target)
+			return true
+		}
+		// The entry already shows the target (a traversal or the first load). The router first puts the
+		// committed URL back; without that, replacing a URL with a fragment by itself would only scroll.
+		const navigation = navigationCount
+		browser.setTimeout(() => {
+			if (disposed || navigation !== navigationCount) return
+			if (browser.location.href === target) browser.location.reload()
+			else browser.location.replace(target)
+		}, 0)
+		return true
+	}
 	const run = async (context: RenderContext): Promise<void | boolean> => {
 		// A navigation brings the data of its page: a refresh of the previous one stops.
 		refreshControl?.abort()
@@ -1317,6 +1341,10 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			trace?.finish(context.signal.aborted || disposed || result === false ? 'cancel' : 'commit')
 			return result
 		} catch (error) {
+			if (recoverMissingChunk(error, context)) {
+				trace?.finish('cancel')
+				return false
+			}
 			trace?.finish(context.signal.aborted ? 'cancel' : 'error')
 			throw error
 		} finally {

@@ -1,0 +1,52 @@
+/** Where, in `sessionStorage`, a tab remembers its recovery loads: a JSON list of `[url, time]`. */
+const RELOAD_KEY = 'meeko:document-html-reload'
+
+/** A reload this recent for the same URL did not help: another one would only repeat it. */
+const RELOAD_WINDOW_MS = 60_000
+
+/** How many URLs a tab may have reloaded within `RELOAD_WINDOW_MS`, which bounds what it stores. */
+const RELOAD_LIMIT = 32
+
+/** The reloads stored by this tab. Anything else in that key, damaged or not, counts as none. */
+function storedReloads(stored: string | null): ReadonlyArray<readonly [string, number]> {
+	try {
+		const reloads: unknown = JSON.parse(stored ?? '[]')
+		const valid = Array.isArray(reloads) && reloads.every((reload: unknown) => Array.isArray(reload) && typeof reload[0] === 'string' && Number.isFinite(reload[1]))
+		return valid ? (reloads as Array<[string, number]>) : []
+	} catch {
+		return []
+	}
+}
+
+/**
+ * Claims the only recovery load `url` may have in `RELOAD_WINDOW_MS`, which keeps a page whose value differs
+ * in every response from reloading forever, also when the tab visits other URLs in between. A failed
+ * attempt does not renew it. Without storage the reload cannot be counted, so it is refused; with
+ * `RELOAD_LIMIT` URLs in the window too, since forgetting one would give it another reload.
+ */
+export function claimDocumentLoad(browser: Window, url: string): boolean {
+	try {
+		const now = Date.now()
+		// A time ahead of the clock says nothing about this window: the clock went back.
+		const recent = storedReloads(browser.sessionStorage.getItem(RELOAD_KEY)).filter(([, time]) => time <= now && now - time < RELOAD_WINDOW_MS)
+		if (recent.length >= RELOAD_LIMIT || recent.some(([claimed]) => claimed === url)) return false
+		browser.sessionStorage.setItem(RELOAD_KEY, JSON.stringify([...recent, [url, now]]))
+		return true
+	} catch {
+		return false
+	}
+}
+
+/**
+ * How each browser, and Vite for the styles of a chunk, words a module that could not be downloaded.
+ * There is no code or class to check: they are plain `TypeError` or `Error` objects.
+ */
+const MISSING_CHUNK = /^(?:Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|Unable to preload CSS for )/i
+
+/**
+ * Whether `error` is an `import()` whose file could not be downloaded, as happens to a tab opened
+ * before a deployment that replaced the hashed files. A module that throws while it runs is not.
+ */
+export function isMissingChunk(error: unknown): boolean {
+	return error instanceof Error && MISSING_CHUNK.test(error.message)
+}

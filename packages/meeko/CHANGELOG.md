@@ -1,6 +1,10 @@
 # Cambios de Meeko
 
-## Sin publicar
+## 1.18.0 — 2026-12-12
+
+- **`MEEKO_DEV_EXCLUSIVE=1` impide un segundo `meeko dev` del mismo proyecto.** Con la variable, si otro `meeko dev` ya lo sirve, el comando sale con código 1 antes de tocar `.meeko/`. Sin ella sólo avisa, como hasta ahora. Desde `1.18.0`.
+
+- **Una pestaña abierta antes de un despliegue vuelve a navegar sin recargar a mano.** Si el código de una página, un layout, un sidecar o un middleware ya no se puede descargar porque el despliegue sustituyó los archivos con hash, la navegación carga la URL de destino como documento, que trae el build nuevo, y no se reporta como error. Se intenta una vez por URL en un minuto: si el archivo sigue sin estar, el fallo llega a `onError` como antes. Sin conexión la página actual se queda como está. Desde `1.18.0`.
 
 - **`meeko build --adapter <otro>` avisa si `server.workers` se ignora.** Con `server: { adapter: "node", workers: 4 }` en la configuración, construir con `--adapter cloudflare`, `bun`, `deno` o `static` ya no lo descarta en silencio: el aviso dice que sólo la salida node lanza procesos. Desde `1.18.0`.
 
@@ -46,7 +50,7 @@
 
 - **El panel de DevTools usa Geist en lugar de Inter.** La pila de fuentes del panel de página empieza por `Geist Variable`, `Geist`, como `@meekojs/ui`, y deja los ajustes `cv11` y `ss03`, propios de Inter (la extensión de Chrome vive en `meekojs/devtools`). No carga la fuente: se usa si está instalada, y si no `system-ui`. Desde `1.18.0`.
 
-- **Cambio de comportamiento: el envío por defecto de `useForm({ action })` manda la entrada del schema, no su salida.** Antes, con `schema`, el cuerpo del `POST` era la salida (con los `transform`, recortes y valores por defecto ya aplicados) y la ruta volvía a pasarla por el mismo schema, así que un `v.transform(Number)` sobre un campo de texto validaba en el navegador y respondía `400` en el servidor. Ahora el navegador valida con el schema sólo para mostrar los errores y envía los valores de los campos tal como están; la ruta transforma una sola vez. Al actualizar, revisa tres cosas: una ruta cuyo `body` no sea el mismo schema que el del formulario ya no recibe la salida transformada; los campos de `initial` que el schema descartaba de su salida ahora viajan, y un `body` estricto los rechaza; un `submit` propio sigue recibiendo la salida, haya `action` o no, y `onSuccess` no cambia.
+- **Cambio de comportamiento, excepción aprobada para `1.18`: el envío por defecto de `useForm({ action })` manda la entrada del schema, no su salida.** Antes, con `schema`, el cuerpo del `POST` era la salida (con los `transform`, recortes y valores por defecto ya aplicados) y la ruta volvía a pasarla por el mismo schema, así que un `v.transform(Number)` sobre un campo de texto validaba en el navegador y respondía `400` en el servidor. Ahora el navegador valida con el schema sólo para mostrar los errores y envía los valores de los campos tal como están; la ruta transforma una sola vez. Al actualizar, revisa tres cosas: una ruta cuyo `body` no sea el mismo schema que el del formulario ya no recibe la salida transformada; los campos de `initial` que el schema descartaba de su salida ahora viajan, y un `body` estricto los rechaza; un `submit` propio sigue recibiendo la salida, haya `action` o no, y `onSuccess` no cambia.
 
 - **Un formulario nativo acepta nombres de cinco segmentos, los mismos que las rutas de `useForm`.** `formObject` admitía como máximo cuatro, pero `Paths` llega a cinco: un campo como `sections.0.entries.2.name`, el nombre que da `row.array` a un campo de una fila de un array anidado, compilaba y funcionaba con JavaScript, y sin él respondía `400 INVALID_FORM`. El límite del servidor sube a cinco segmentos y sale de la misma constante que la profundidad por defecto de `Paths` y `ArrayPaths` y la de la acción de generar campos del editor, así que no pueden volver a separarse. Un nombre de seis segmentos sigue respondiendo `400 INVALID_FORM`, y `form.maxIndex`, los huecos y los nodos mixtos se rechazan como antes.
 
