@@ -24,6 +24,7 @@ import { ResourceScope, withResourceScope } from '../../app/composables/resource
 import { ERROR_PAGE_TITLE, PageInputError, pageSearchObject, PAYLOAD_VERSION, payloadHead, resolvePageCache, validatePageInputs } from '../../app/definitions/define-page'
 import { emptyPluginState, notifyPluginErrorHandlers, runPlugins } from '../../app/definitions/define-plugin'
 import { hasRouteMiddleware, routeMiddlewareChain, runRouteMiddleware } from '../../app/middleware/runtime'
+import { anonymousServerAuth, currentServerAuth } from '../../app/runtime/auth-context'
 import { deferredSettle, deferredSource, extractDeferred } from '../../app/runtime/deferred'
 import { provideHead, withHeadLevel } from '../../app/runtime/head'
 import { withIdRoot } from '../../app/runtime/ids'
@@ -1303,7 +1304,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 		let pluginRun: Promise<PluginState> | undefined
 		let plugins: PluginState = emptyPluginState
 		const startPlugins = async (): Promise<PluginState> => {
-			pluginRun ??= runPlugins(options.plugins, { side: 'server', route: fixedRoute(route!), request })
+			pluginRun ??= runPlugins(options.plugins, { side: 'server', route: fixedRoute(route!), request, auth: () => (currentServerAuth() ?? anonymousServerAuth).read() })
 			plugins = await pluginRun
 			return plugins
 		}

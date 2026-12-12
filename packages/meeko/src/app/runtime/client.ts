@@ -506,11 +506,30 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		isActive: routeIsActive(pluginPath),
 		refresh: invalidateAll,
 	})
+	// The session of useAuth(): hydration renders the server's snapshot, which later payloads, the
+	// CSRF token and the other tabs keep current. The plugins already read it; what a change of user
+	// clears and who observes its failures are set below.
+	let authIdentityChanged: (remote: boolean) => void = () => {}
+	let reportAuth = (error: unknown): void => reportNavigationError(browser, error)
+	const auth = new BrowserAuth(
+		browser,
+		{
+			fetch: (input, init) => (options.fetch ?? fetch)(input, init),
+			server: options.serverData !== 'static',
+			identityChanged: (remote) => authIdentityChanged(remote),
+			report: (error) => reportAuth(error),
+		},
+		payload.sharedState[AUTH_STATE_KEY],
+	)
+	const releaseAuth = registerBrowserAuth(browser, auth)
 	// href(id) already resolves while the plugins start.
 	const releasePluginManifest = activateRouteManifest(options.routes)
 	let plugins: Awaited<ReturnType<typeof runPlugins>>
 	try {
-		plugins = await runPlugins(options.plugins, { side: 'client', route: pluginRoute })
+		plugins = await runPlugins(options.plugins, { side: 'client', route: pluginRoute, auth: () => auth.current() })
+	} catch (error) {
+		releaseAuth()
+		throw error
 	} finally {
 		releasePluginManifest()
 	}
@@ -543,6 +562,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			if (handler) return handler(error, 'navigation')
 			reportNavigationError(browser, error)
 		})
+	reportAuth = (error) => reportNavigationError(browser, error, observeNavigationError)
 	const pending = signal(false)
 	/** The `<a>` whose click is starting a navigation, read by `run` before its first `await`. */
 	let clickedLink: Element | undefined
@@ -616,20 +636,6 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	// (the page state carries them) and receive the browser's once hydration ends.
 	const theme = themeConfig ? new BrowserTheme(browser, themeConfig, documentHead, payload.sharedState[THEME_STATE_KEY]) : undefined
 	const releaseTheme = theme ? registerBrowserTheme(browser, theme) : () => {}
-	// The session of useAuth(): hydration renders the server's snapshot, which later payloads, the
-	// CSRF token and the other tabs keep current. What a change of user clears is set below.
-	let authIdentityChanged: (remote: boolean) => void = () => {}
-	const auth = new BrowserAuth(
-		browser,
-		{
-			fetch: (input, init) => (options.fetch ?? fetch)(input, init),
-			server: options.serverData !== 'static',
-			identityChanged: (remote) => authIdentityChanged(remote),
-			report: (error) => reportNavigationError(browser, error, observeNavigationError),
-		},
-		payload.sharedState[AUTH_STATE_KEY],
-	)
-	const releaseAuth = registerBrowserAuth(browser, auth)
 	// navigate() and useSearchParam() reach this app from any component, also from an event handler.
 	// An onMounted of the hydration runs before the navigator exists: its call waits for it.
 	let ready: Navigator['navigate'] | undefined
@@ -699,6 +705,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		resourceCache.clear()
 		if (remote) void invalidateAll()
 	}
+	auth.hydrated()
 	let stableUrl = browser.location.href
 	/** A fragment-only change of the committed URL (history, a fragment link or `navigate("#x")`) updates `useRoute().url`. */
 	const syncFragment = (url: URL): void => {
