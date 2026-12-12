@@ -129,7 +129,7 @@ const { title, size = 'md', class: className, ...rest } = defineProps<Props>()
 ```
 
 - Each event `save` is just the optional callback prop `onSave`; `emit` calls it synchronously, no-op if
-  absent. Don't also declare `onSave` in `defineProps` (type error); `on:save` + `bind:onSave` on one tag is `MEEK048`.
+  absent. `emit.hasListener('save')` (since 2.0) tells whether the parent passed it, to skip costly work or show a control only when handled. Don't also declare `onSave` in `defineProps` (type error); `on:save` + `bind:onSave` on one tag is `MEEK048`.
 - Type argument only, no runtime array (`MEEK046`/`MEEK047`); own `const`, simple name (`MEEK045`).
 - Component event names are identifiers: `on:saveDraft`, never `on:save-draft` (`MEEK011`).
 

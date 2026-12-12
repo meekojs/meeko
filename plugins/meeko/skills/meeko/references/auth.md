@@ -324,6 +324,12 @@ export default defineRpc({
 })
 ```
 
+### In plugins and for machines (since 2.0)
+
+- `app.auth()` in a `definePlugin` callback resolves `{ loggedIn }` without waiting for hydration; do not `await` it in the plugin body (it delays hydration), read it where you need it.
+- Non-browser callers authenticate with API keys (`createApiKey`, `apiKeyAuth(store, { permissions })`) and MCP clients with `mcpOAuthServer`; both are in [framework-server](framework-server.md#server-features-added-in-20).
+- `requireUser()` works only at the top level of `<script server>` and in server route middleware; in API and RPC it is `MEEK073` (use `auth: 'required'` + `authorize`). It omits `?next` when the current page already is the login page. A one-time token `purpose` must start with a letter or a digit.
+
 ## Common mistakes
 
 - **No `subject`.** `create(data)` still logs in, but `listSessions`, `revokeOthers`, `revokeAll`, `revokeSession`, `revokeSubject`, `useAuth().sessions()` and `logout({ everywhere: true })` then fail with `SESSION_SUBJECT_REQUIRED`. Use your account id, not an OAuth `sub` or an email.
