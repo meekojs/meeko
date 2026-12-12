@@ -36,7 +36,7 @@ Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `pr
 - `UISidebar` (1.15): App sidebar. Props: `label`, `title`, `id`, `current`, `surface`, `collapsible: icon|none|offcanvas`, `bar`, `openLabel`, `side: start|end`, `groups: {title?, items, only?}[]`, `brand`, `accounts`, `user`, `persist`, `shortcut`, `collapseLabel`, `expandLabel`. Models: `model:collapsed`, `model:open`. S: `header(collapsed)`, `default(collapsed)`, `footer(collapsed)`, `item(item, current)`, `trigger(id)`, `icon(item)`.
 - `UISkeleton`: Loading placeholder. Props: `shape: circle|rect|text`, `decorative`, `lines`, `widths`, `label`.
 - `UISpinner` (1.15): Loading ring. Props: `size: sm|md|lg`, `color`, `label`, `decorative`.
-- `UISplitView` (1.16): List and detail of the chosen row over a `UICard`. Props: `selected`, `loading`, `padding: sm|md|lg`, `columns: balanced|list-narrow|list-wide`, `listLabel*`, `backLabel`, `detailLabel*`. Models: `model:detail`. S: `list`, `listHeader`, `detail`, `detailHeader`, `detailFooter`, `empty`, `loading`.
+- `UISplitView` (1.16): List and detail of the chosen row over a `UICard`. Props: `selected`, `loading`, `padding: sm|md|lg`, `columns: balanced|list-narrow|list-wide`, `listLabel*`, `backLabel`, `detailLabel*`, `backIconOnly`. Models: `model:detail`. S: `list`, `listHeader`, `detail`, `detailHeader`, `detailFooter`, `empty`, `loading`.
 
 ## Actions and text
 
@@ -119,9 +119,9 @@ Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `pr
 - `UIDrawer`: Side drawer. Props: `title*`, `id`, `side: start|end`, `triggerLabel`, `closeLabel`, `closedBy`, `beforeDismiss`, `closeOnNavigate`, `surface`. Models: `model`. S: `default`, `footer`, `trigger(id)`. E: `close`.
 - `UIHint`: Small help hint. Props: `text`, `label`, `placement`, `id`. S: `default`.
 - `UIHoverCard` (1.15): Interactive card on hover or focus. Props: `placement`, `offset`, `openDelay`, `closeDelay`, `label`, `surface`, `triggerClass`, `triggerId`. Models: `model`. S: `default`, `trigger`, `anchor(trigger)`. E: `toggle(event)`, `close`.
-- `UIMenu`: Dropdown menu. Props: `items`, `triggerLabel`, `ariaLabel`, `label`, `variant`, `color`, `size: xs|sm|md|lg|xl`, `disabled`, `placement`, `offset`, `triggerId`, `surface`. Models: `model`. S: `default`, `trigger`, `anchor(trigger)`, `item(item)`. E: `select(item)`, `close`.
+- `UIMenu`: Dropdown menu. Props: `items`, `triggerLabel`, `ariaLabel`, `label`, `variant`, `color`, `size: xs|sm|md|lg|xl`, `disabled`, `tooltip`, `tooltipPlacement`, `placement`, `offset`, `triggerId`, `surface`. Models: `model`. S: `default`, `trigger`, `anchor(trigger)`, `item(item)`, `icon(item)`. E: `select(item)`, `close`.
 - `UIModal`: Dialog, via `useModal().open(name, props)` / `.confirm()`. Props: `title*`, `description`, `size: sm|md|lg`, `closeOnEscape`, `closeOnBackdrop`, `beforeDismiss`, `closeButton`, `closeLabel`, `surface`. Models: `model`. S: `default`, `footer`. E: `close(reason)`.
-- `UIPopover`: Anchored popover. Props: `mode: auto|manual|hint`, `placement`, `offset`, `role: dialog|menu|tooltip`, `label`, `surface`, `triggerClass`, `triggerId`, `matchWidth`, `openDelay`, `closeDelay`. Models: `model`. S: `default`, `trigger`, `anchor(trigger)`. E: `toggle(event)`, `close`.
+- `UIPopover`: Anchored popover. Props: `mode: auto|manual|hint`, `placement`, `offset`, `role: dialog|menu|tooltip`, `label`, `surface`, `triggerClass`, `triggerId`, `matchWidth`, `openDelay`, `closeDelay`, `tooltip`, `tooltipPlacement`. Models: `model`. S: `default`, `trigger`, `anchor(trigger)`. E: `toggle(event)`, `close`.
 - `UIToast`: Notice, via `useToast().add({ text, color, duration })`. Props: `text*`, `actions`, `variant: soft|surface|outline|solid`, `color`, `surface`, `duration`, `closeLabel`. S: `actions`. E: `dismiss`.
 - `UITooltip`: Tooltip. Props: `text`, `placement`, `offset`, `openDelay`, `closeDelay`, `surface`, `triggerClass`, `triggerId`. Models: `model`. S: `default`, `trigger`, `anchor(trigger)`. E: `close`.
 
