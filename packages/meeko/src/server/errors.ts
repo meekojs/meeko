@@ -1,3 +1,5 @@
+import { isDevelopment } from '../core/reactivity'
+
 /** Marks the ApiErrors of every copy of Meeko: only theirs carry public `issues` and `details` through {@link normalizeServerError}. */
 const apiErrorMark = Symbol.for('meeko.apiError')
 
@@ -11,6 +13,8 @@ const apiErrorMark = Symbol.for('meeko.apiError')
  * viajan en la respuesta de API y RPC (como mucho 20, y sólo con un estado `4xx`). En el cliente
  * llegan en `ClientError.issues`, y `useForm` los lleva a cada campo. `message` sigue siendo
  * interno.
+ *
+ * Con un estado `5xx`, `issues` y `details` se descartan y, en desarrollo, se avisa por consola.
  *
  * Desde `1.10`, `{ details }` añade datos públicos estructurados (un objeto JSON) para que el
  * cliente reaccione al error, como la versión actual de un conflicto. Sólo viajan con un estado
@@ -76,6 +80,10 @@ export class ApiError extends Error {
 		Object.defineProperty(this, apiErrorMark, { value: true })
 		if (options.issues !== undefined) this.issues = checkedIssues(options.issues)
 		if (options.details !== undefined) this.details = checkedDetails(options.details)
+		// A 5xx never sends `issues` or `details`, and a message written for the user would be lost without notice.
+		if (status >= 500 && (this.issues !== undefined || this.details !== undefined) && isDevelopment()) {
+			console.warn(`[meeko] ApiError ${code} (${status}): ${this.issues !== undefined ? 'issues' : 'details'} no se envían con un estado 5xx, así que el cliente recibirá el mensaje genérico. Use un estado 4xx si el mensaje es para el usuario.`)
+		}
 	}
 }
 

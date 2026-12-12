@@ -126,3 +126,24 @@ test('the issues of a 409 reach ClientError and useForm puts them on the field',
 	assert.ok(form.failure.value instanceof ClientError)
 	assert.equal((form.failure.value as ClientError).status, 409)
 })
+
+test('in development, an ApiError with a 5xx status and issues or details warns that they are not sent; a 4xx does not', async (context) => {
+	const warn = context.mock.method(console, 'warn', () => {})
+	const previous = process.env.NODE_ENV
+	process.env.NODE_ENV = 'development'
+	try {
+		new ApiError('BAD_GATEWAY', 502, { issues: [{ path: '', message: 'El servicio de pagos no responde.' }] })
+		new ApiError('UNAVAILABLE', 503, { details: { retry: true } })
+		assert.equal(warn.mock.callCount(), 2)
+		assert.match(String(warn.mock.calls[0]!.arguments[0]), /BAD_GATEWAY.*502.*issues/)
+		new ApiError('CONFLICT', 409, { issues: [{ path: '', message: 'Conflicto.' }] })
+		new ApiError('BOOM', 500, 'interno')
+		assert.equal(warn.mock.callCount(), 2)
+		process.env.NODE_ENV = 'production'
+		new ApiError('BAD_GATEWAY', 502, { issues: [{ path: '', message: 'x' }] })
+		assert.equal(warn.mock.callCount(), 2)
+	} finally {
+		if (previous === undefined) delete process.env.NODE_ENV
+		else process.env.NODE_ENV = previous
+	}
+})
