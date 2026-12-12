@@ -14,11 +14,12 @@ test('useForm and its public types belong to component scripts and app modules',
 		await writeFile(join(root, 'package.json'), '{"private":true,"type":"module"}')
 		const registry = await discoverAutoImports(root)
 		const page = join(root, 'app', 'pages', 'contact.meeko')
-		const source = '<script lang="ts">const form = useForm({ initial: { name: "" }, submit: async () => {} }); type Field = FormField<string>; type State = Form<{ name: string }, void>; type Result = FormSubmission<void>; type Rows = FieldArray<string>; type Row = FieldRow<string>; const rows = useFieldArray(useForm({ initial: { tags: ["a"] }, submit: async () => {} }), "tags");</script><template><p>{form.fields.name}</p></template>'
+		const source = '<script lang="ts">const form = useForm({ initial: { name: "" }, submit: async () => {} }); type Field = FormField<string>; type State = Form<{ name: string }, void>; type Result = FormSubmission<void>; type Rows = FieldArray<string>; type Row = FieldRow<string>; type Action = FormAction; const rows = useFieldArray(useForm({ initial: { tags: ["a"] }, submit: async () => {} }), "tags");</script><template><p>{form.fields.name}</p></template>'
 		for (const target of ['client', 'server'] as const) {
 			const compiled = await compileWithAutoImports(source, page, {}, target, registry)
 			assert.match(compiled.code, /import \{ useForm as useForm \} from "@meekojs\/meeko\/framework"/)
 			assert.match(compiled.code, /import \{ useFieldArray as useFieldArray \} from "@meekojs\/meeko\/framework"/)
+			assert.match(compiled.code, /import type \{ FormAction as FormAction \} from "@meekojs\/meeko\/framework"/)
 			for (const name of ['Form', 'FormField', 'FormSubmission', 'FieldArray', 'FieldRow']) {
 				assert.match(compiled.code, new RegExp(`import type \\{ ${name} as ${name} \\} from "@meekojs/meeko/framework"`))
 			}

@@ -107,8 +107,8 @@ function filesInSync(path: string): string[] {
  */
 export const builtinTagTypes: readonly string[] = ['MeekoLinkProps', 'MeekoOutletProps', 'MeekoAwaitProps', 'MeekoTeleportProps']
 
-/** Types of `@meekojs/meeko/framework` autoimported everywhere, like `href`: `RouteId`. */
-const frameworkTypes: readonly string[] = ['RouteId', 'LayoutProps']
+/** Types of `@meekojs/meeko/framework` autoimported everywhere, like `href`: `RouteId`, `LayoutProps` and `FormAction`. */
+const frameworkTypes: readonly string[] = ['RouteId', 'LayoutProps', 'FormAction']
 
 /** Types of `@meekojs/meeko` autoimported everywhere. */
 const coreTypes: readonly string[] = ['ElementAttributes']
