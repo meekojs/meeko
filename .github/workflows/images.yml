@@ -23,7 +23,6 @@ on:
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - 'tsconfig.base.json'
-      - 'tsdown.config.ts'
       - 'turbo.json'
       - '.github/workflows/images.yml'
 

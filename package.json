@@ -65,7 +65,6 @@
 		"prettier": "catalog:",
 		"prettier-plugin-css-order": "catalog:",
 		"prettier-plugin-packagejson": "catalog:",
-		"tsdown": "catalog:",
 		"turbo": "catalog:",
 		"typescript": "catalog:typescript6"
 	},

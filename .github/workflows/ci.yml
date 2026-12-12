@@ -78,7 +78,6 @@ jobs:
               - 'prettier.config.ts'
               - 'scripts/**'
               - 'tsconfig.base.json'
-              - 'tsdown.config.ts'
               - 'turbo.json'
 
             # Exclusiones compartidas (el filtro `*_ignored` por sí solo no encaja con nada).
