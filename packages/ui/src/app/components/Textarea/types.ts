@@ -53,6 +53,13 @@ export type UITextareaProps = Omit<ElementAttributes<'textarea'>, 'value' | 'cla
 			 * @since 1.18.0
 			 */
 			autoGrow?: boolean
+			/**
+			 * Con `autoGrow`, las líneas a las que deja de crecer; a partir de ahí se desplaza. Un entero de al menos uno;
+			 * sin él, el alto sólo lo limita un `max-h-*`.
+			 *
+			 * @since 2.0.0
+			 */
+			maxRows?: number
 			/** Estado de validación. */
 			invalid?: boolean
 			/** Identificadores de ayuda. */
