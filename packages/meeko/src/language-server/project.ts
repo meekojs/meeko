@@ -788,7 +788,7 @@ interface EditorTheme {
 /**
  * `GeneratedTheme` from `theme` of `meeko.config.*`, read without running it, as
  * `.meeko/types/routes.d.ts` declares it for `meeko check`: the editor types `useTheme()`, the
- * props and the snippets of `<MeekoThemeToggle>` with the application's themes, also before the
+ * props and the snippets of `<UIThemeToggle>` with the application's themes, also before the
  * first `meeko check` or `meeko dev`. None when the tsconfig already includes that file, without
  * `theme` or when only running the configuration tells (`ThemeChoice` stays `string`). The file
  * is virtual: the editor never writes it.

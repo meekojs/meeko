@@ -76,7 +76,7 @@
 			"header": "UIHeader.",
 			"command": "UICommandPalette; la fila activa lleva aria-selected.",
 			"tooltip": "UITooltip y UIPopover.",
-			"obsolete": "<code>MeekoSelect</code>, <code>MeekoPopover</code> y <code>MeekoThemeToggle</code>, obsoletos en el núcleo, ya no reciben aspecto de UI: usa <code>UISelect</code>, <code>UIPopover</code> y <toggle>UIThemeToggle</toggle>. Siguen siendo API pública la clase <code>meeko-ui-prose</code>, que viste Markdown en cualquier elemento, y la utilidad <code>meeko-ui-sr-only</code>, que no dependen de las clases de Tailwind."
+			"obsolete": "<code>MeekoSelect</code>, <code>MeekoPopover</code> y <code>MeekoThemeToggle</code>, ya no existen en el núcleo desde la 2.0: usa <code>UISelect</code>, <code>UIPopover</code> y <toggle>UIThemeToggle</toggle>. Siguen siendo API pública la clase <code>meeko-ui-prose</code>, que viste Markdown en cualquier elemento, y la utilidad <code>meeko-ui-sr-only</code>, que no dependen de las clases de Tailwind."
 		},
 		"defaults": {
 			"title": "Valores por defecto",

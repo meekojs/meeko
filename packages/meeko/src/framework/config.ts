@@ -562,28 +562,6 @@ function property(node: ts.ObjectLiteralExpression, name: string): ts.Expression
 	return item && ts.isPropertyAssignment(item) ? item.initializer : undefined
 }
 
-/**
- * Whether `theme` is on in `meeko.config.*`, read without running it, as the editor and `meeko
- * check` need it for `<MeekoThemeToggle>`: `false` without `theme`, `undefined` when it is not
- * known: without a configuration (the folder may be a layer with its own `package.json`, whose
- * application has the configuration) or when only running it tells (`theme: someVariable`, a
- * configuration that is no literal). Unknown gives no MEEK111; the component reports it when it
- * renders without `theme`.
- */
-export function readThemeEnabledSync(projectRoot: string): boolean | undefined {
-	const file = configFileOf(projectRoot)
-	if (!file) return undefined
-	const config = staticConfigObject(file)
-	if (!config) return undefined
-	const named = config.properties.some((entry) => entry.name !== undefined && (ts.isIdentifier(entry.name) || ts.isStringLiteral(entry.name)) && entry.name.text === 'theme')
-	if (!named) return config.properties.some(ts.isSpreadAssignment) ? undefined : false
-	const value = property(config, 'theme')
-	if (!value) return undefined
-	if (value.kind === ts.SyntaxKind.TrueKeyword || ts.isObjectLiteralExpression(value)) return true
-	if (value.kind === ts.SyntaxKind.FalseKeyword) return false
-	return undefined
-}
-
 /** The value of a literal (`true`, `"dark"`, `["light", "dark"]`, `{ … }`), or `undefined` for an expression. */
 function literalValue(node: ts.Expression): { readonly value: unknown } | undefined {
 	if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) return literalValue(node.expression)

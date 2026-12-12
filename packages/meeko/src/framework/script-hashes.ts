@@ -61,7 +61,7 @@ export function inlineScriptHashes(html: string): InlineScriptReport {
 
 /**
  * Calcula el hash SHA-256 (base64) de cada `<style>` en línea de un documento HTML, como fuentes
- * CSP `'sha256-…'` para `style-src`: el estilo que añade `theme` para `<MeekoThemeToggle>` y los
+ * CSP `'sha256-…'` para `style-src`: el estilo que añade `theme` para `<UIThemeToggle>` y los
  * `<style>` de los componentes. Los atributos `style="…"` no cuentan, porque un hash no los
  * permite. El texto se lee como lo hace el navegador, así que el hash coincide con el que éste
  * comprueba.

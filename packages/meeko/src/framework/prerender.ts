@@ -82,7 +82,7 @@ export interface PrerenderIndex {
 	 * `'sha256-…'` de los scripts en línea que ejecuta la página (véase `inlineScriptHashes`), para
 	 * construir su `Content-Security-Policy` con `contentSecurityPolicy`. Un índice escrito por una
 	 * versión anterior no tiene `scriptHashes`. Desde `1.4`, `styleHashes` hace lo mismo con los
-	 * `<style>` en línea (véase `inlineStyleHashes`), como el del tema de `<MeekoThemeToggle>`. Desde
+	 * `<style>` en línea (véase `inlineStyleHashes`), como el del tema de `<UIThemeToggle>`. Desde
 	 * `1.7`, sólo cuentan los que escribe Meeko alrededor de la página (la cabecera, el payload, la
 	 * entrada y `bodyEnd`): un `<script>` o un `<style>` dentro de `#app` o de un teleport, que puede
 	 * venir de contenido de usuario, no se autoriza. Desde `1.18`, `headers` guarda las de

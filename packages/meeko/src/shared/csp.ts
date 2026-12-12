@@ -39,7 +39,7 @@ export const hashSource = /^'sha(?:256|384|512)-[A-Za-z0-9+/]+={0,2}'$/
  * elementos `<script>`.
  *
  * Desde `1.4`, `styleHashes` (como `PrerenderIndex.pages[ruta].styleHashes`) permite igual los
- * `<style>` en línea, como el del tema de `<MeekoThemeToggle>` y los de los componentes: van a
+ * `<style>` en línea, como el del tema de `<UIThemeToggle>` y los de los componentes: van a
  * `style-src-elem` si la política la tiene, si no a `style-src`, o a una copia de `default-src`.
  * Si esa directiva ya admite `'unsafe-inline'` no se añaden, porque con un hash el navegador
  * ignoraría `'unsafe-inline'` y bloquearía los atributos `style="…"`, que ningún hash permite.

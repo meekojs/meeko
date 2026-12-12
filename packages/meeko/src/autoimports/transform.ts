@@ -14,7 +14,6 @@ import { projectRoot } from '../compiler/project-root'
 import { checkClientBoundary } from '../compiler/transforms/client-boundary'
 import { contentModelHints } from '../compiler/transforms/content-model'
 import { resolveProjectAliases, resolveProjectAliasesSync } from '../framework/aliases'
-import { readThemeEnabledSync } from '../framework/config'
 import { componentBlockRoots } from './component-roots'
 import { autoImportCollision, discoverAutoImports, outputSpecifier } from './registry'
 
@@ -251,9 +250,7 @@ function componentNameConflict(source: string, filename: string, registry: reado
 export async function compileWithAutoImports(source: string, filename: string, options: CompileOptions = {}, target: 'client' | 'server' = 'client', knownRegistry?: readonly AutoImport[], knownAliases?: ProjectAliases): Promise<CompileResult> {
 	const root = projectRoot(filename)
 	const registry = knownRegistry ?? (await discoverAutoImports(root))
-	// `<MeekoThemeToggle>` needs `theme`; the configuration is read without running it, as in the editor.
-	const theme = options.theme ?? readThemeEnabledSync(root)
-	const compiled = compile(source, filename, { ...options, projectComponents: autoImportedValues(registry), componentSpecifier: autoImportComponentSpecifier(registry, filename), ...(theme === undefined ? {} : { theme }) })
+	const compiled = compile(source, filename, { ...options, projectComponents: autoImportedValues(registry), componentSpecifier: autoImportComponentSpecifier(registry, filename) })
 	// Before the autoimports, which would only report a server autoimport as unavailable.
 	let boundary: CompileDiagnostic[] = []
 	// A known registry comes from the editor, which may not run the configuration: read it statically.

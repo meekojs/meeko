@@ -258,7 +258,7 @@ interface ComponentBinding {
 	id: number
 	reference: string
 	referenceOffset: number
-	/** Source length of the reference when it is not the source text: `<MeekoOutlet>` renders `__meeko_outlet_props.outlet`, `<MeekoThemeToggle>` `__meeko_MeekoThemeToggle`. */
+	/** Source length of the reference when it is not the source text: `<MeekoOutlet>` renders `__meeko_outlet_props.outlet`, `<MeekoAwait>` `__meeko_MeekoAwait`. */
 	referenceLength?: number
 	/**
 	 * `attribute` is the source spelling, `bind:onSave`, `on:save` or `variant`; `name` is the prop.
@@ -386,14 +386,10 @@ interface TemplateContext {
 	shadowedTags: ReadonlySet<string>
 	/** Offset of the first tag of each replaced built-in, for its MEEK106 warning. */
 	shadowedUses: Map<string, number>
-	/** Offset of the first tag of each deprecated built-in, for its MEEK121 warning. */
-	deprecatedUses: Map<string, number>
 	/** Offset of each `each:*` or `if:*` attribute that no directive reads, for its MEEK119 warning. */
 	strayDirectives: Map<number, { readonly name: string; readonly directive: 'if:when' | 'each:of' }>
 	/** Offset of each static attribute that its own `bind:` directive replaces, for its MEEK133 warning. */
 	replacedAttributes: Map<number, string>
-	/** `theme` of the project, when the caller knows it; see {@link CompileOptions.theme}. */
-	theme: boolean | undefined
 	/**
 	 * Names that are certainly components: imports of `.meeko` modules and the project's autoimported
 	 * PascalCase names. `<component is>` with one of them compiles as before, without a tag branch.
@@ -434,9 +430,6 @@ const outletReference = '__meeko_outlet_props.outlet'
 /** `<MeekoLink>`: an `<a>` whose `href` comes from the typed `href()`. */
 const linkTag = 'MeekoLink'
 
-/** `<MeekoThemeToggle>`: the theme switch of `theme`, a component that Meeko compiles and ships. */
-const themeToggleTag = 'MeekoThemeToggle'
-
 /** `<MeekoAwait for="items">`: the zone of data that loads after the first paint, a component that Meeko compiles and ships. */
 const awaitTag = 'MeekoAwait'
 
@@ -454,17 +447,13 @@ export interface BuiltinComponentModule {
 }
 
 /**
- * Meeko's own components that live in a module of their own (`<MeekoThemeToggle>` since 1.4,
- * `<MeekoAwait>`, `<MeekoPopover>` and `<MeekoSelect>` since 1.5): a compiled component imports
+ * Meeko's own components that live in a module of their own (`<MeekoAwait>` since 1.5): a compiled component imports
  * that module only when its template uses the tag, so an application that never writes them does
  * not carry their code. Sources live under `app/components`; generated modules keep the public
  * `builtins` paths.
  */
 export const builtinComponentModules: Readonly<Record<string, BuiltinComponentModule>> = {
-	MeekoThemeToggle: { source: 'src/app/components/MeekoThemeToggle/MeekoThemeToggle.meeko', specifier: '@meekojs/meeko/builtins/theme-toggle', alias: '__meeko_MeekoThemeToggle' },
 	MeekoAwait: { source: 'src/app/components/MeekoAwait/MeekoAwait.meeko', specifier: '@meekojs/meeko/builtins/await', alias: '__meeko_MeekoAwait' },
-	MeekoPopover: { source: 'src/app/components/MeekoPopover/MeekoPopover.meeko', specifier: '@meekojs/meeko/builtins/popover', alias: '__meeko_MeekoPopover' },
-	MeekoSelect: { source: 'src/app/components/MeekoSelect/MeekoSelect.meeko', specifier: '@meekojs/meeko/builtins/select', alias: '__meeko_MeekoSelect' },
 }
 
 /**
@@ -474,31 +463,27 @@ export const builtinComponentModules: Readonly<Record<string, BuiltinComponentMo
 export const linkComponentModule: BuiltinComponentModule = { source: 'src/app/components/MeekoLink/MeekoLink.meeko', specifier: '@meekojs/meeko/builtins/link', alias: '__meeko_MeekoLink' }
 
 /**
- * Meeko's own tags (`MeekoLink` and `MeekoOutlet` since 1.2, `MeekoThemeToggle` since 1.4,
- * `MeekoTeleport`, `MeekoAwait`, `MeekoPopover` and `MeekoSelect` since 1.5), which a project may
- * already use as the names of its components.
+ * Meeko's own tags (`MeekoLink` and `MeekoOutlet` since 1.2, `MeekoTeleport` and `MeekoAwait`
+ * since 1.5), which a project may already use as the names of its components.
  */
 const builtinTags: readonly string[] = [linkTag, outletTag, teleportTag, ...Object.keys(builtinComponentModules)]
 
-/**
- * Meeko's own tags deprecated since 1.8 and their replacement in `@meekojs/ui`, for the MEEK121
- * warning. They keep working through 1.x and leave the core in 2.0.
- */
-export const deprecatedBuiltinTags: Readonly<Record<string, string>> = {
+/** Tags that left the core in 2.0 and their replacement in `@meekojs/ui`, for the MEEK121 error. */
+const retiredBuiltinTags: Readonly<Record<string, string>> = {
 	MeekoPopover: 'UIPopover',
 	MeekoSelect: 'UICombobox',
 	MeekoThemeToggle: 'UIThemeToggle',
 }
 
+/** Tag names that mean something to the compiler unless the project has a component with them. */
+const reservedTags: ReadonlySet<string> = new Set([...builtinTags, ...Object.keys(retiredBuiltinTags)])
+
 /** What each built-in tag is, for the MEEK106 warning of a project component with its name. */
 const builtinDescriptions: Readonly<Record<string, string>> = {
 	[linkTag]: 'un enlace con href tipado y aria-current',
 	[outletTag]: 'la página o el layout de dentro',
-	[themeToggleTag]: 'el selector del tema de theme',
 	[awaitTag]: 'la zona de datos que cargan después del primer pintado',
 	[teleportTag]: 'su contenido en otro lugar del documento',
-	MeekoPopover: 'un popover anclado con la API popover',
-	MeekoSelect: 'un select accesible sobre <MeekoPopover>',
 }
 
 /**
@@ -520,13 +505,13 @@ export function awaitForReferences(expression: string): Array<{ text: string; st
 /**
  * Meeko's own tags that a component of the project replaces: one that the script imports or declares
  * at its top level, or one of `projectComponents` (the names that the project autoimports). The
- * project's component wins, so a component named `MeekoLink`, `MeekoOutlet` or `MeekoThemeToggle`
- * from before the built-in tag keeps working.
+ * project's component wins, so a component named `MeekoLink` or `MeekoOutlet` from before the
+ * built-in tag keeps working. Also the names of {@link retiredBuiltinTags}, free for the project.
  */
 export function shadowedBuiltinTags(script: string, projectComponents: Iterable<string> = []): Set<string> {
 	const shadowed = new Set<string>()
-	for (const name of projectComponents) if (builtinTags.includes(name)) shadowed.add(name)
-	if (!builtinTags.some((tag) => script.includes(tag))) return shadowed
+	for (const name of projectComponents) if (reservedTags.has(name)) shadowed.add(name)
+	if (![...reservedTags].some((tag) => script.includes(tag))) return shadowed
 	const file = ts.createSourceFile('script.ts', script, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS)
 	const declared: ts.Identifier[] = []
 	for (const statement of file.statements) {
@@ -543,7 +528,7 @@ export function shadowedBuiltinTags(script: string, projectComponents: Iterable<
 			declared.push(statement.name)
 		}
 	}
-	for (const identifier of declared) if (builtinTags.includes(identifier.text)) shadowed.add(identifier.text)
+	for (const identifier of declared) if (reservedTags.has(identifier.text)) shadowed.add(identifier.text)
 	return shadowed
 }
 
@@ -906,16 +891,9 @@ export interface CompileOptions {
 	scopeAttribute?: 'all' | 'matched'
 	/**
 	 * Nombres que el proyecto autoimporta. Un componente llamado `MeekoLink`, `MeekoOutlet`,
-	 * `MeekoThemeToggle`, `MeekoAwait` o `MeekoTeleport` tiene prioridad sobre la etiqueta propia de Meeko, con el aviso MEEK106.
+	 * `MeekoAwait` o `MeekoTeleport` tiene prioridad sobre la etiqueta propia de Meeko, con el aviso MEEK106.
 	 */
 	projectComponents?: Iterable<string>
-	/**
-	 * Si el proyecto tiene `theme` en `meeko.config.ts`. Con `false`, `<MeekoThemeToggle>` es el error
-	 * MEEK111; sin la opción (quien compila no conoce la configuración) se compila, y el runtime da el
-	 * mismo error si falta `theme`.
-	 * @since 1.4.0
-	 */
-	theme?: boolean
 	/**
 	 * Módulo del que se exporta `css` cuando el CSS del componente pasa por otra herramienta, como
 	 * el PostCSS de Vite. Recibe el CSS que genera el compilador, con el ámbito ya aplicado, y
@@ -1194,8 +1172,9 @@ function renderNodeContent(node: TemplateNode, bindings: TemplateBindings, conte
 	if (node.tagName === 'render') return renderSnippetTag(node, bindings, context)
 	// A component of the project with the name of a built-in tag is that component, as in 1.1.
 	const shadowed = node.componentName !== undefined && context.shadowedTags.has(node.componentName)
-	if (shadowed && !context.shadowedUses.has(node.componentName!)) context.shadowedUses.set(node.componentName!, node.start)
-	if (!shadowed && node.componentName !== undefined && deprecatedBuiltinTags[node.componentName] && !context.deprecatedUses.has(node.componentName)) context.deprecatedUses.set(node.componentName, node.start)
+	if (shadowed && builtinTags.includes(node.componentName!) && !context.shadowedUses.has(node.componentName!)) context.shadowedUses.set(node.componentName!, node.start)
+	const replacement = shadowed || node.componentName === undefined ? undefined : retiredBuiltinTags[node.componentName]
+	if (replacement) throw compileError(context.source, context.filename, 'MEEK121', `<${node.componentName}> se retiró en Meeko 2.0: usa <${replacement}> de @meekojs/ui`, node.start)
 	// `<MeekoTeleport to="#toolbar">` renders its content in another place of the document.
 	if (node.componentName === teleportTag && !shadowed) return teleportRegion(node, bindings, context)
 	// `<MeekoLink to="/users/[id]" bind:params="…">` is an `<a>` with a checked href.
@@ -1203,16 +1182,10 @@ function renderNodeContent(node: TemplateNode, bindings: TemplateBindings, conte
 	if (node.componentName === linkTag && !shadowed) ({ node, link } = linkElement(node, context))
 	const componentTag = node.componentName !== undefined
 	const outlet = node.componentName === outletTag && !shadowed
-	// `<MeekoThemeToggle>` is the component that Meeko ships, with the props and snippets of any tag.
-	const themeToggle = node.componentName === themeToggleTag && !shadowed
-	// `<MeekoAwait for="items">` is one of them; `for` is an expression, as `bind:for`.
+	// The `for` of `<MeekoAwait for="items">` is an expression, as `bind:for`.
 	const awaitZone = node.componentName === awaitTag && !shadowed
-	// `<MeekoThemeToggle>`, `<MeekoAwait>`, `<MeekoPopover>` and `<MeekoSelect>` are components that
-	// Meeko ships, with the props and snippets of any tag, from a module that only this component imports.
+	// `<MeekoAwait>` is a component that Meeko ships, with the props and snippets of any tag, from a module that only this component imports.
 	const shipped = shadowed || node.componentName === undefined ? undefined : builtinComponentModules[node.componentName]
-	if (themeToggle && context.theme === false) {
-		throw compileError(context.source, context.filename, 'MEEK111', '<MeekoThemeToggle> sólo existe con theme en meeko.config.ts: añade theme: true (o sus opciones) para usarlo', node.start)
-	}
 	if (outlet) {
 		if (!isOutletHost(context.filename)) {
 			throw compileError(context.source, context.filename, 'MEEK104', '<MeekoOutlet /> sólo se usa en app/app.meeko y en los layouts (app/layouts/*.meeko o +layout.meeko): pinta el layout o la página que van dentro', node.start)
@@ -3277,7 +3250,7 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 		}
 		return options.componentSpecifier?.(name)
 	}
-	const context: TemplateContext = { componentNames, branchComponents: new WeakSet(), source, filename, templateOffset: template.contentStart, scopeAttribute, scopeTargets: targets, nextText: 0, nextRegion: 0, nextRef: 0, nextHtml: 0, nextElement: 0, listDepth: 0, refs: new Map(), usedRefs: new Set(), nextSnippet: 0, snippetDepth: 0, selectModel: undefined, narrow: options.typeCheck === true, strictAttributeValues: options.strictAttributeValues === true, guards: [], shadowedTags: shadowedBuiltinTags(script.content, projectComponents), shadowedUses: new Map(), deprecatedUses: new Map(), strayDirectives: new Map(), replacedAttributes: new Map(), theme: options.theme, knownComponents, builtinModules: new Set(), decodedRegions: [], lazySpecifier }
+	const context: TemplateContext = { componentNames, branchComponents: new WeakSet(), source, filename, templateOffset: template.contentStart, scopeAttribute, scopeTargets: targets, nextText: 0, nextRegion: 0, nextRef: 0, nextHtml: 0, nextElement: 0, listDepth: 0, refs: new Map(), usedRefs: new Set(), nextSnippet: 0, snippetDepth: 0, selectModel: undefined, narrow: options.typeCheck === true, strictAttributeValues: options.strictAttributeValues === true, guards: [], shadowedTags: shadowedBuiltinTags(script.content, projectComponents), shadowedUses: new Map(), strayDirectives: new Map(), replacedAttributes: new Map(), knownComponents, builtinModules: new Set(), decodedRegions: [], lazySpecifier }
 	const html = renderNode(parsed, bindingsForTemplate, context)
 	const hot = options.hot === true
 	const scriptParts = compileScript(script, source, filename, hot, context.refs, generic, context.narrow)
@@ -3441,14 +3414,6 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 			location: locate(source, offset),
 			severity: 'warning',
 			message: `<${tag}> es el componente ${tag} del proyecto, no la etiqueta propia de Meeko (${builtinDescriptions[tag]}); renombra el componente para usar la de Meeko`,
-		})),
-		...[...context.deprecatedUses].map(([tag, offset]): CompileDiagnostic => ({
-			// MEEK121: the tag works through 1.x; the component of `@meekojs/ui` has the same contract.
-			code: 'MEEK121',
-			filename,
-			location: locate(source, offset),
-			severity: 'warning',
-			message: `<${tag}> está obsoleta desde Meeko 1.8 y se retira en 2.0: usa <${deprecatedBuiltinTags[tag]}> de @meekojs/ui, con las mismas props, snippets y marcado`,
 		})),
 		...[...context.strayDirectives].map(([offset, { name, directive }]): CompileDiagnostic => ({
 			code: 'MEEK119',

@@ -105,7 +105,7 @@ function filesInSync(path: string): string[] {
  * (`AppCardProps`): with the scope of `app/` and from the public `@meekojs/meeko/framework`. A new
  * built-in tag adds its props type here and in the editor's table (`language-server/builtin-tags.ts`).
  */
-export const builtinTagTypes: readonly string[] = ['MeekoLinkProps', 'MeekoOutletProps', 'MeekoThemeToggleProps', 'MeekoAwaitProps', 'MeekoTeleportProps', 'MeekoPopoverProps', 'MeekoSelectProps']
+export const builtinTagTypes: readonly string[] = ['MeekoLinkProps', 'MeekoOutletProps', 'MeekoAwaitProps', 'MeekoTeleportProps']
 
 /** Types of `@meekojs/meeko/framework` autoimported everywhere, like `href`: `RouteId`. */
 const frameworkTypes: readonly string[] = ['RouteId', 'LayoutProps']

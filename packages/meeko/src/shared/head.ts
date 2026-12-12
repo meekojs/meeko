@@ -623,7 +623,7 @@ const THEME_SCRIPT_KEY = 'meeko:theme'
 /**
  * The head input of a `document` configuration: `lang` becomes `htmlAttrs.lang`, and the theme
  * adds its inline script, which applies the stored theme before the first paint, and the style that
- * shows the icon of the choice in `<MeekoThemeToggle>`.
+ * shows the icon of the choice in `<UIThemeToggle>`.
  */
 export function documentHeadInput(config: DocumentConfig | undefined): HeadInput | undefined {
 	if (!config) return undefined

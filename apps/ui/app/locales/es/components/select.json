@@ -81,6 +81,6 @@
 			"title": "Accesibilidad",
 			"text": "El disparador usa el patrón de combobox de sólo selección: <code>role=\"combobox\"</code>, <code>aria-haspopup</code> y <code>aria-expanded</code> anuncian la lista, <code>aria-activedescendant</code> la opción activa, y el foco nunca sale del disparador. Dale siempre un nombre con <code>UIField</code> o un <code>label for</code> con el mismo <code>id</code>, y enlaza la ayuda y el error con <code>describedBy</code>. Una opción con <code>disabled</code> no se puede elegir y el teclado la salta."
 		},
-		"types": "Los tipos <code>UISelectProps</code> y <code>SelectModel</code> se exportan desde <code>@meekojs/ui/runtime</code>. Sustituye a la etiqueta obsoleta <code>MeekoSelect</code> del núcleo."
+		"types": "Los tipos <code>UISelectProps</code> y <code>SelectModel</code> se exportan desde <code>@meekojs/ui/runtime</code>. Sustituye a la etiqueta <code>MeekoSelect</code> del núcleo, retirada en la 2.0."
 	}
 }

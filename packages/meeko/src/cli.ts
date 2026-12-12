@@ -356,10 +356,10 @@ if (problem !== undefined) {
 			} else if (hasErrors(diagnostics)) {
 				writeDiagnostics(diagnostics)
 			} else if (command === 'compile') {
-				// The component follows the `css` and `theme` options of the project that contains it.
+				// The component follows the `css` options of the project that contains it.
 				const config = await loadMeekoConfig(projectRoot(filename))
 				const scopeAttribute = config.css?.scopeAttribute
-				const result = compile(source, filename, { ...(scopeAttribute ? { scopeAttribute } : {}), theme: config.theme !== undefined && config.theme !== false })
+				const result = compile(source, filename, scopeAttribute ? { scopeAttribute } : {})
 				await writeFile(output!, result.code, 'utf8')
 				process.stdout.write(`${output}\n`)
 			} else {

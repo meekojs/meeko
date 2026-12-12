@@ -29,12 +29,12 @@ test('the template completes HTML tag names and attribute values, not expression
 	assert.equal(htmlCompletion(script.document, script.position), undefined)
 })
 
-test('<sn right inside a component tag offers <snippet name>, also in <MeekoThemeToggle>, not in <MeekoLink> or an element', () => {
+test('<sn right inside a component tag offers <snippet name>, also in <MeekoAwait>, not in <MeekoLink> or an element', () => {
 	const snippetItem = (template: string) => {
 		const { document, position } = at(component(template))
 		return htmlCompletion(document, position)?.items.find((item) => item.label === 'snippet')
 	}
-	for (const template of ['<AppCard><sn|</AppCard>', '<AppCard>\n  <snippet name="header">H</snippet>\n  <|\n</AppCard>', '<MeekoThemeToggle><sn|</MeekoThemeToggle>']) {
+	for (const template of ['<AppCard><sn|</AppCard>', '<AppCard>\n  <snippet name="header">H</snippet>\n  <|\n</AppCard>', '<MeekoAwait><sn|</MeekoAwait>']) {
 		const item = snippetItem(template)
 		assert.ok(item, template)
 		assert.equal((item.textEdit as { newText: string }).newText, 'snippet name="$1">$0</snippet>')

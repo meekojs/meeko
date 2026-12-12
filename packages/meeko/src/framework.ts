@@ -1,11 +1,8 @@
-import type { MeekoPopoverProps as PopoverProps } from './app/components/MeekoPopover/types'
-import type { MeekoSelectProps as SelectProps } from './app/components/MeekoSelect/types'
 import type { AwaitMessages, AwaitResource } from './app/runtime/await'
 import type { ElementAttributes } from './app/runtime/dynamic-tag'
 import type { RouteRecord } from './app/runtime/router'
 import type { MeekoTeleportProps as TeleportProps } from './app/runtime/teleport'
 import type { LayoutName as NamedLayoutName, LayoutProps as NamedLayoutProps } from './shared/layout'
-import type { ThemeChoice, ThemeToggleMessages } from './shared/theme'
 
 import { currentAppNavigation, navigateApp } from './app/runtime/navigate'
 import { activeRouteManifest, href as runtimeHref } from './app/runtime/router'
@@ -63,9 +60,6 @@ export type { RequireUserOptions } from './server/composables/auth'
 export { useTheme } from './app/composables/use-theme'
 export { useThemeToggle } from './app/composables/use-theme-toggle'
 export type { ThemeChoice, ThemeConfig, ThemeName, ThemeState, ThemeToggleMessages, ThemeToggleSnippets, ThemeToggleState, ThemeToggleSystem } from './shared/theme'
-// Types only: the code of <MeekoPopover> and <MeekoSelect> reaches a bundle only through the tags.
-export type { PopoverExposed, PopoverMode, PopoverPlacement, PopoverRole, PopoverSnippets, PopoverToggleEvent, PopoverTrigger } from './app/components/MeekoPopover/types'
-export type { SelectField, SelectFilter, SelectFilterContext, SelectModel, SelectOptionState, SelectSnippets } from './app/components/MeekoSelect/types'
 export { defer } from './app/runtime/deferred'
 export type { DeferOptions, Deferred, DeferredError, DeferredFactory, DeferredStatus } from './app/runtime/deferred'
 export { defineRouteMiddleware } from './app/definitions/define-route-middleware'
@@ -423,42 +417,6 @@ export interface MeekoLinkProps<K extends RouteId = RouteId> extends Omit<Elemen
 export interface MeekoOutletProps {}
 
 /**
- * Props de la etiqueta propia `<MeekoThemeToggle>`, el selector de tema que Meeko compila y
- * distribuye con `theme` en `meeko.config.ts`. Todas son opcionales; `themes` y `labels` usan las
- * elecciones de la configuración ({@link ThemeChoice}). Además admite un snippet por elección, su
- * icono (`ThemeToggleSnippets`). El editor muestra estas props en el hover de la etiqueta y
- * lleva aquí con «Ir a definición». Se autoimporta en `app/` y en los componentes, como
- * `MeekoLinkProps`; un tipo propio del proyecto con el mismo nombre tiene prioridad.
- *
- * @since 1.4.0
- * @example
- * ```html
- * <!-- app/components/ThemeSwitch.meeko: envuelve el selector y recibe su modo -->
- * <script lang="ts">
- * const props = defineProps<{ mode: NonNullable<MeekoThemeToggleProps["mode"]> }>();
- * </script>
- * <template>
- *   <MeekoThemeToggle bind:mode="props.mode" class="switch" />
- * </template>
- * ```
- * @see https://meekojs.com/docs/framework#meekothemetoggle
- */
-export interface MeekoThemeToggleProps {
-	/** `"cycle"` (por defecto), un botón que pasa a la elección siguiente; `"select"`, un grupo de radios. */
-	readonly mode?: 'cycle' | 'select'
-	/** Elecciones y su orden, como `bind:themes="['light', 'dark']"`; por defecto, los temas de la configuración y `"system"` si está activo. */
-	readonly themes?: readonly ThemeChoice[]
-	/** Nombre de cada elección, como `bind:labels="{ dark: 'Oscuro' }"`; por defecto, «Claro», «Oscuro», «Sistema» y el nombre de los demás temas. */
-	readonly labels?: Partial<Record<ThemeChoice, string>>
-	/** Textos accesibles del botón y del grupo (`cycle(current, next)`, `unknown` y `group`), para traducirlos. */
-	readonly messages?: ThemeToggleMessages
-	/** Clases del elemento raíz, el `<form>`. */
-	readonly class?: string
-	/** `id` del elemento raíz, el `<form>`. */
-	readonly id?: string
-}
-
-/**
  * Props de la etiqueta propia `<MeekoAwait>`, la zona de unos datos que llegan después del primer
  * pintado (`useApi` o `useRpcQuery` sin `await`). Pinta su snippet `pending` en la primera carga,
  * `error` si falla y su contenido cuando hay datos, que conserva durante las recargas. Con
@@ -530,54 +488,6 @@ export interface MeekoAwaitProps {
  * @see https://meekojs.com/docs/framework#meekoteleport
  */
 export interface MeekoTeleportProps extends TeleportProps {}
-
-/**
- * Props de la etiqueta propia `<MeekoPopover>`: un contenido en la capa superior (`popover`),
- * anclado a su disparador con *CSS anchor positioning* (con un cálculo en JavaScript donde el
- * navegador no lo tiene). El modelo por defecto (`model="open"`) es la señal de apertura y
- * `on:toggle` emite `{ open }`. El editor muestra estas props en el hover de la etiqueta y lleva
- * aquí con «Ir a definición». Se autoimporta en `app/` y en los componentes, como `MeekoLinkProps`.
- *
- * @since 1.5.0
- * @example
- * ```html
- * <!-- app/components/ActionsMenu.meeko: un menú que recibe dónde se abre -->
- * <script lang="ts">
- * const props = defineProps<{ placement?: MeekoPopoverProps["placement"] }>();
- * </script>
- * <template>
- *   <MeekoPopover role="menu" bind:placement="props.placement">
- *     <snippet name="trigger">Acciones</snippet>
- *     <button role="menuitem">Archivar</button>
- *   </MeekoPopover>
- * </template>
- * ```
- * @see https://meekojs.com/docs/api#popover-meekopopover
- */
-export interface MeekoPopoverProps extends PopoverProps {}
-
-/**
- * Props de la etiqueta propia `<MeekoSelect>`, un select accesible sobre `<MeekoPopover>`. `T` es
- * el tipo de cada opción y `Multiple`, si se eligen varias: en la etiqueta se infieren de
- * `options` y de `multiple`, y el modelo es `SelectModel<T, Multiple>`. Se autoimporta en `app/`
- * y en los componentes, como `MeekoLinkProps`.
- *
- * @since 1.5.0
- * @example
- * ```html
- * <!-- app/components/UserPicker.meeko: envuelve el select con sus opciones -->
- * <script lang="ts">
- * interface User { id: number; name: string }
- * const props = defineProps<{ users: MeekoSelectProps<User>["options"] }>();
- * const user = defineModel<User | null>();
- * </script>
- * <template>
- *   <MeekoSelect model="user" bind:options="props.users" by="id" placeholder="Elige" />
- * </template>
- * ```
- * @see https://meekojs.com/docs/api#select-meekoselect
- */
-export interface MeekoSelectProps<T, Multiple extends boolean = false> extends SelectProps<T, Multiple> {}
 
 /**
  * Construye una URL comprobada con el manifiesto de la aplicación en ejecución: en el servidor, el
