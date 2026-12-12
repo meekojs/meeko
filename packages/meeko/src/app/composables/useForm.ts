@@ -1336,6 +1336,8 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 		}
 	}
 
+	// A field outlives the block of the template that first asks for it, so it belongs to the form's owner.
+	const formOwner = currentEffectOwner()
 	const fieldCache = new Map<string, FormField<unknown>>()
 	// The `id` of each field created so far, and the path it names now (a row of a field array
 	// resolves its own, which follows the row); its radio options add `__` and their own segment.
@@ -1449,7 +1451,12 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 		const rest = name === root ? noSegments : name.slice(root.length + 1).split('.')
 		if (rest.some((segment) => segment === '' || segment === '__proto__')) throw new TypeError(`useForm(): "${name}" is not a field path`)
 		const id = `${formId}-${idSegment(name)}`
-		entry = buildField({ root, id, name: () => name, segments: () => rest, baseline: () => valueAtPath(baseline.value[root], rest) })
+		const restore = switchOwner(formOwner)
+		try {
+			entry = buildField({ root, id, name: () => name, segments: () => rest, baseline: () => valueAtPath(baseline.value[root], rest) })
+		} finally {
+			restore()
+		}
 		fieldIds.set(id, name)
 		fieldCache.set(name, entry)
 		return entry

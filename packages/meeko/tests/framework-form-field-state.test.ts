@@ -15,7 +15,7 @@ import { hydrateWithStateStore, StateStore } from '../src/app/runtime/state.ts'
 import { discoverAutoImports } from '../src/autoimports/registry.ts'
 import { compileWithAutoImports } from '../src/autoimports/transform.ts'
 import { ClientError, useField, useForm } from '../src/framework.ts'
-import { createRoot, provide, provideErrorHandler } from '../src/index.ts'
+import { createRoot, effect, provide, provideErrorHandler, signal } from '../src/index.ts'
 
 type Issue = { readonly message: string; readonly path?: readonly (PropertyKey | { readonly key: PropertyKey })[] }
 type Result<O> = { readonly value: O; readonly issues?: undefined } | { readonly issues: readonly Issue[] }
@@ -648,4 +648,21 @@ test('a server 400 after a submission keeps working with the new state', async (
 	assert.deepEqual(email.errors.value, ['Ya existe.'], 'a blur does not clear a server message')
 	form.fields.email.value = 'b@b.c'
 	assert.deepEqual(email.errors.value, [])
+})
+
+test('a field first asked for inside an effect keeps its state after the effect runs again', () => {
+	createRoot((dispose) => {
+		const form = useForm({ initial: { name: '', address: { city: '' } }, submit: () => {} })
+		const open = signal(true)
+		effect(() => {
+			if (open.value) for (const path of ['name', 'address.city'] as const) form.field(path)
+		})
+		open.value = false
+		open.value = true
+		form.field('name').setError('Escribe un nombre.')
+		form.field('address.city').value.value = 'Lima'
+		assert.deepEqual([form.field('name').error.value, form.field('name').invalid.value], ['Escribe un nombre.', true])
+		assert.deepEqual([form.field('address.city').value.value, form.field('address.city').dirty.value], ['Lima', true])
+		dispose()
+	})
 })
