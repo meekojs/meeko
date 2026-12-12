@@ -38,6 +38,7 @@
 		"package:workspace-smoke": "node scripts/package-workspace-smoke.mjs",
 		"pilot:e2e": "pnpm -F @meekojs/meeko run pilot:e2e",
 		"skill:build": "pnpm -F meeko-site run skill:export",
+		"skill:bump": "pnpm -F meeko-site run skill:bump",
 		"skill:catalog": "pnpm -F meeko-docs-content ui-catalog",
 		"skill:check": "node scripts/skill-check.mjs",
 		"skill:sync": "sh scripts/hooks/sync-skill.sh",

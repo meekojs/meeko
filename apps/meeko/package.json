@@ -15,6 +15,7 @@
 		"docs:translation-origins": "node scripts/translation-origins.mjs",
 		"lint": "eslint .",
 		"preview": "pnpm run build && meeko preview .",
+		"skill:bump": "node scripts/bump-skill.mjs",
 		"skill:export": "node scripts/export-skill.mjs",
 		"start": "meeko start .",
 		"test": "node --test tests/*.test.mjs",

@@ -2,7 +2,7 @@
 // to disk, and the parts of the system that must never see them (the site, the translations, the
 // import). Isolated schemas that the test drops. Skipped without DATABASE_URL.
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, afterEach, before, beforeEach, describe, test } from 'node:test'
@@ -13,7 +13,7 @@ import type { SkillRepository } from './support/skill'
 
 import { listKnownPages } from '../src/db/moderation'
 import { createRevision, publishRevision, renderDocuments } from '../src/db/revisions'
-import { exportSkill, seedSkillDocuments, skillDocuments } from '../src/db/skill'
+import { bumpSkillVersion, exportSkill, seedSkillDocuments, skillDocuments } from '../src/db/skill'
 import { getSource, importSources, listSources } from '../src/db/sources'
 import { countTranslations, listTranslations } from '../src/db/translations'
 import { renderSourcePreview } from '../src/preview'
@@ -108,6 +108,42 @@ describe('the skill as documents of the database', { skip: skipWithoutDatabase, 
 			await other.drop()
 		}
 		assert.deepEqual((await exportSkill(db, { outDir: first })).written, [], 'exporting again changes nothing')
+	})
+
+	describe('raising the version that the files declare', () => {
+		/** Raises the core of the fixture repository, as the release does before the skill follows. */
+		const raiseCore = (version: string): void => writeFileSync(join(repository.root, 'packages/meeko/package.json'), `${JSON.stringify({ name: '@meekojs/meeko', version })}\n`)
+
+		test('publishes one revision per file that changes only the declared major and minor, and a second run changes nothing', async () => {
+			await seedSkillDocuments(db, { folder: repository.folder })
+			raiseCore('1.16.0')
+
+			const result = await bumpSkillVersion(db, { root: repository.root })
+
+			assert.deepEqual(result, { version: '1.16', bumped: ['SKILL.md', 'references/forms.md', 'references/tooling.md'], current: [], undeclared: [] })
+			const out = emptyFolder()
+			await exportSkill(db, { outDir: out })
+			for (const [relative, original] of Object.entries(skillFiles)) assert.equal(read(out, relative), original.replace('1.15', '1.16'), relative)
+			assert.deepEqual(await bumpSkillVersion(db, { root: repository.root }), { version: '1.16', bumped: [], current: ['SKILL.md', 'references/forms.md', 'references/tooling.md'], undeclared: [] })
+		})
+
+		test('--dry-run lists the files and publishes nothing; a file with no declared version is reported and kept', async () => {
+			repository.write('references/new.md', '# A new file\n\nNo version here.\n')
+			await seedSkillDocuments(db, { folder: repository.folder })
+			raiseCore('1.16.0')
+
+			const result = await bumpSkillVersion(db, { root: repository.root, dryRun: true })
+
+			assert.deepEqual([result.bumped.length, result.undeclared], [3, ['references/new.md']])
+			assert.equal((await skillDocuments(db)).get(skillSourceFile('references/forms.md')), skillFiles['references/forms.md'], 'nothing was published')
+		})
+
+		test('a core that is not raised yet is refused by the publication and leaves the text as it was', async () => {
+			await seedSkillDocuments(db, { folder: repository.folder })
+
+			await assert.rejects(bumpSkillVersion(db, { root: repository.root, version: '1.16.0' }), /cannot be published.*declares @meekojs\/meeko 1\.16 but the package is 1\.15/s)
+			assert.equal((await skillDocuments(db)).get(skillSourceFile('SKILL.md')), skillFiles['SKILL.md'])
+		})
 	})
 
 	test('--check lists the files that differ and writes nothing', async () => {
