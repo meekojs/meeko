@@ -5,11 +5,13 @@ import { join, resolve } from 'node:path'
 import test from 'node:test'
 import { pathToFileURL } from 'node:url'
 
+import type { PluginApp } from '../src/app/definitions/define-plugin.ts'
 import type { ClientComponent } from '../src/app/runtime/client.ts'
 import type { AppManifest, RequestContext, ServerApp, ServerRuntime, SessionInfo, SessionStore } from '../src/framework-server.ts'
 import type { InternalServerApp } from '../src/server/runtime/app.ts'
 import type { AuthSession } from '../src/shared/auth.ts'
 
+import { definePlugin } from '../src/app/definitions/define-plugin.ts'
 import { mountClientApp } from '../src/app/runtime/client.ts'
 import { createRouteManifest } from '../src/app/runtime/router.ts'
 import { compile } from '../src/compiler.ts'
@@ -116,7 +118,7 @@ interface Fixture {
 /** The session data: `secret` must never reach a response. */
 const sessionData = { user: 'ada', role: 'owner', secret: 'hunter2' }
 
-async function serve(runtime: Partial<ServerRuntime<{ user?: () => { name: string; token: string } | null }>> = {}, options: { production?: boolean; prerendering?: boolean } = {}): Promise<Fixture> {
+async function serve(runtime: Partial<ServerRuntime<{ user?: () => { name: string; token: string } | null }>> = {}, options: { production?: boolean; prerendering?: boolean; plugin?: (app: PluginApp) => void | Promise<void> } = {}): Promise<Fixture> {
 	const { modules } = await components()
 	const errors: unknown[] = []
 	const loaded: unknown[] = []
@@ -156,6 +158,7 @@ async function serve(runtime: Partial<ServerRuntime<{ user?: () => { name: strin
 		manifest,
 		production: options.production ?? false,
 		prerendering: options.prerendering ?? false,
+		...(options.plugin ? { plugins: [{ plugin: definePlugin(options.plugin) }] } : {}),
 		runtime: defineServerRuntime(() => ({
 			sessions: new SessionManager({ store: new MemorySessionStore(), secure: false }),
 			onError: (error: unknown) => {
@@ -676,7 +679,7 @@ function browserFetch(app: ServerApp, jar: Jar, requests: string[]): typeof fetc
 
 const opened: Tab[] = []
 
-async function openTab(app: ServerApp, jar: Jar, path = '/', document?: string): Promise<Tab> {
+async function openTab(app: ServerApp, jar: Jar, path = '/', document?: string, plugin?: (app: PluginApp) => void | Promise<void>): Promise<Tab> {
 	const { modules } = await components()
 	const requests: string[] = []
 	const reloads: string[] = []
@@ -701,6 +704,7 @@ async function openTab(app: ServerApp, jar: Jar, path = '/', document?: string):
 		fetch: fetcher,
 		onError: (error) => void errors.push(error),
 		browser: browser as unknown as Window,
+		...(plugin ? { plugins: [{ plugin: definePlugin(plugin) }] } : {}),
 	})
 	await flush()
 	observer.disconnect()
@@ -891,6 +895,84 @@ test('a page rendered at build time hydrates the anonymous state, then reads the
 		assert.deepEqual(tab.requests, ['GET /_meeko/session'])
 	} finally {
 		closeTabs()
+		await app.close()
+	}
+})
+
+const namedUser = { user: (context: RequestContext) => (context.session.current ? { name: 'ada' } : null) }
+
+test('a client plugin knows the user with app.auth(), asking the server only when the document does not say it', { timeout: 60_000 }, async () => {
+	const { app } = await serve({ auth: namedUser })
+	try {
+		const signedIn: Jar = new Map([['meeko.sid', (await login(app)).cookie.split('=')[1]!]])
+		const ada = { loggedIn: true, user: { name: 'ada' } }
+		const nobody = { loggedIn: false, user: null }
+		const cases = [
+			{ path: '/', jar: signedIn, expected: ada, requests: [] },
+			{ path: '/plain', jar: signedIn, expected: ada, requests: ['GET /_meeko/session'] },
+			{ path: '/plain', jar: new Map() as Jar, expected: nobody, requests: ['GET /_meeko/session'] },
+		]
+		for (const { path, jar, expected, requests } of cases) {
+			const answers: unknown[] = []
+			const tab = await openTab(app, jar, path, undefined, async (plugin) => {
+				// Two readers at once share the question.
+				answers.push(...(await Promise.all([plugin.auth(), plugin.auth()])))
+			})
+			assert.deepEqual(answers, [expected, expected], path)
+			assert.deepEqual(tab.requests, requests, path)
+		}
+	} finally {
+		closeTabs()
+		await app.close()
+	}
+})
+
+test('app.auth() awaited in the setup of a plugin does not change what a page rendered at build time hydrates', { timeout: 60_000 }, async () => {
+	const build = await serve({ auth: namedUser }, { prerendering: true })
+	const stored = await (await (build.app as InternalServerApp)[renderPage](new Request(`${origin}/`, { headers: html }))).text()
+	await build.app.close()
+	const { app } = await serve({ auth: namedUser })
+	try {
+		const jar: Jar = new Map([['meeko.sid', (await login(app)).cookie.split('=')[1]!]])
+		let answer: unknown
+		const tab = await openTab(app, jar, '/', stored, async (plugin) => {
+			answer = await plugin.auth()
+		})
+		assert.deepEqual(answer, { loggedIn: true, user: { name: 'ada' } })
+		assert.equal(tab.text('who'), 'in:ada', 'the answer reaches the components once hydrated')
+		assert.deepEqual(
+			tab.mutations.filter((type) => type !== 'characterData'),
+			[],
+			'hydration matched the stored HTML',
+		)
+		assert.deepEqual(tab.errors, [])
+		assert.deepEqual(tab.requests, ['GET /_meeko/session'])
+	} finally {
+		closeTabs()
+		await app.close()
+	}
+})
+
+test('a server plugin reads the user of its request with app.auth(), and a cached page is then not shared', { timeout: 60_000 }, async () => {
+	const answers: unknown[] = []
+	const { app } = await serve(
+		{ sessions: false, isAuthenticated: ({ request }) => request.headers.get('x-user') === 'ada' },
+		{
+			production: true,
+			plugin: async (plugin) => {
+				answers.push(await plugin.auth())
+			},
+		},
+	)
+	try {
+		const response = await app.fetch(new Request(`${origin}/cached`, { headers: { ...html, 'x-user': 'ada' } }))
+		assert.equal(response.headers.get('cache-control'), 'no-store')
+		await app.fetch(new Request(`${origin}/plain`, { headers: html }))
+		assert.deepEqual(answers, [
+			{ loggedIn: true, user: null },
+			{ loggedIn: false, user: null },
+		])
+	} finally {
 		await app.close()
 	}
 })

@@ -1,6 +1,8 @@
+import type { ResourceFailures } from '../composables/resources/engine'
 import type { PageHead, PageRender } from '../definitions/define-page'
 import type { PayloadDeferred } from './client-deferred'
 
+import { ClientError } from '../../shared/clients'
 import { PAYLOAD_VERSION, payloadHead } from '../definitions/define-page'
 import { isRecord, readDeferredEntries } from './client-deferred'
 
@@ -22,6 +24,8 @@ export interface HydrationPayload {
 	deferred: readonly PayloadDeferred[]
 	/** Data of the top-level data awaits that the server rendered, by request key. */
 	resources: Record<string, unknown>
+	/** The error answers that the optional data awaits show, by request key. */
+	resourceErrors: ResourceFailures
 	/** Data keys that the page's loader declared with `depends`: an invalidation of one reruns it. */
 	keys: readonly string[]
 	/** Props the named layout rendered with, when the page has one. */
@@ -55,6 +59,17 @@ function readMarkedHtml(value: unknown): HydrationPayload['markedHtml'] {
 		throw new TypeError('Invalid Meeko marked HTML paths')
 	}
 	return value as HydrationPayload['markedHtml']
+}
+
+function readResourceErrors(value: unknown): ResourceFailures {
+	if (value === undefined) return {}
+	if (!isRecord(value)) throw new TypeError('Invalid Meeko page data errors')
+	return Object.fromEntries(
+		Object.entries(value).map(([key, error]) => {
+			if (!isRecord(error) || typeof error.code !== 'string' || typeof error.status !== 'number') throw new TypeError('Invalid Meeko page data errors')
+			return [key, new ClientError(error.code, error.status, error.requestId as string | undefined, error.issues as ClientError['issues'], error.details)]
+		}),
+	)
 }
 
 const pageRenders: readonly string[] = ['ssr', 'stream', 'prerender', 'client'] satisfies readonly PageRender[]
@@ -101,6 +116,7 @@ export function readPayload(value: unknown): HydrationPayload {
 		head,
 		deferred: readDeferredEntries(parsed.deferred),
 		resources: (parsed.resources as Record<string, unknown> | undefined) ?? {},
+		resourceErrors: readResourceErrors(parsed.resourceErrors),
 		keys: (parsed.keys as string[] | undefined) ?? [],
 		layoutProps: parsed.layoutProps as Record<string, unknown> | undefined,
 		url: parsed.url as string | undefined,

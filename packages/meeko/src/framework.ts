@@ -79,7 +79,7 @@ export { createUseApi } from './app/composables/resources/use-api'
 export { createUseApiMutation } from './app/composables/resources/use-api-mutation'
 export { createUseRpcMutation } from './app/composables/resources/use-rpc-mutation'
 export { createUseRpcQuery } from './app/composables/resources/use-rpc-query'
-export type { ApiMutation, ApiMutationContract, ApiQueryContract, ApiQueryOptions, DataResource, DataResourceOptions, LoadedResource, Reactive, RpcMutation, UseApi, UseApiMutation, UseRpcMutation, UseRpcQuery } from './app/composables/resources/engine'
+export type { ApiMutation, ApiMutationContract, ApiQueryContract, ApiQueryOptions, DataResource, DataResourceOptions, LoadedResource, OptionalDataResourceOptions, Reactive, RpcMutation, UseApi, UseApiMutation, UseRpcMutation, UseRpcQuery } from './app/composables/resources/engine'
 export type { AwaitMessages, AwaitResource, MeekoAwaitSnippets } from './app/runtime/await'
 export type { MutationAttempt, MutationFailure, MutationOptions, RetrySafeMutation, RetrySafeOptions, UncertainMutation } from './app/runtime/mutations'
 export type { SocketClient, SocketContract, SocketSchema, SocketClientOptions, SocketRegistry, SocketRegistryOptions } from './app/runtime/socket'
@@ -146,7 +146,8 @@ export interface GeneratedDataKeys {}
  * dinámicos entre corchetes como `"/api/posts/[id]"`). Está vacía en el paquete: la amplían las
  * declaraciones generadas en `.meeko/types/server-contracts.d.ts` con cada ruta `POST` de
  * `server/api` que declara `form`, con el tipo de su `body`, el de su resultado y si acepta
- * archivos (`form: { files: true }`). Alimenta {@link FormAction}.
+ * archivos (`form: { files: true }`). Alimenta {@link FormAction} y, desde `2.0`, la
+ * comparación de la entrada de `useForm` con el `body` de la ruta de su `action`.
  *
  * @since 1.15.0
  * @example

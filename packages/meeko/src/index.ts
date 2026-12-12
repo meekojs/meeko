@@ -1,4 +1,4 @@
-export { batch, computed, createContext, createRoot, effect, inject, onCleanup, provide, signal, untrack } from './core/reactivity'
+export { batch, computed, createContext, createRoot, effect, inject, onCleanup, provide, signal, untrack, writableComputed } from './core/reactivity'
 export type { ContextKey, EffectResult, ReadonlySignal, Signal } from './core/reactivity'
 export { provideErrorHandler } from './app/runtime/component-errors'
 export { onMounted } from './app/runtime/lifecycle'

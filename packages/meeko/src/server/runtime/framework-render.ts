@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 
+import type { ResourceFailures } from '../../app/composables/resources/engine'
 import type { PageCache, ResolvedPageCache } from '../../app/definitions/define-page'
 import type { PageHead, PageRender, PageSchema } from '../../app/definitions/define-page'
 import type { PluginRegistration, PluginState } from '../../app/definitions/define-plugin'
@@ -24,6 +25,7 @@ import { ResourceScope, withResourceScope } from '../../app/composables/resource
 import { ERROR_PAGE_TITLE, PageInputError, pageSearchObject, PAYLOAD_VERSION, payloadHead, resolvePageCache, validatePageInputs } from '../../app/definitions/define-page'
 import { emptyPluginState, notifyPluginErrorHandlers, runPlugins } from '../../app/definitions/define-plugin'
 import { hasRouteMiddleware, routeMiddlewareChain, runRouteMiddleware } from '../../app/middleware/runtime'
+import { anonymousServerAuth, currentServerAuth } from '../../app/runtime/auth-context'
 import { deferredSettle, deferredSource, extractDeferred } from '../../app/runtime/deferred'
 import { provideHead, withHeadLevel } from '../../app/runtime/head'
 import { withIdRoot } from '../../app/runtime/ids'
@@ -522,7 +524,19 @@ interface ServerNamedLayout {
 	readonly writer: LayoutWriter
 }
 
-type RenderedTree = { rendered: { html: string; state: Record<string, unknown> }; store: StateStore; resources: Record<string, unknown> | undefined; styles: string[]; head: HeadCollector; teleports: readonly TeleportEntry[]; renderedHtml: ReadonlyMap<string, boolean> }
+/** What the data awaits of a render read: the loaded values and the error answers of the optional ones. */
+interface RenderedData {
+	readonly resources: Record<string, unknown>
+	readonly failures: ResourceFailures
+}
+
+/** The fields of a {@link RenderedData} in the hydration payload, only those with content. */
+function payloadData({ resources, failures }: RenderedData): Record<string, unknown> {
+	const errors = Object.entries(failures).map(([key, { code, status, requestId, issues, details }]) => [key, { code, status, ...(requestId === undefined ? {} : { requestId }), ...(issues === undefined ? {} : { issues }), ...(details === undefined ? {} : { details }) }])
+	return { ...(Object.keys(resources).length ? { resources } : {}), ...(errors.length ? { resourceErrors: Object.fromEntries(errors) } : {}) }
+}
+
+type RenderedTree = { rendered: { html: string; state: Record<string, unknown> }; store: StateStore; data: RenderedData; styles: string[]; head: HeadCollector; teleports: readonly TeleportEntry[]; renderedHtml: ReadonlyMap<string, boolean> }
 
 /** Renders written by the page with `useLayout()` that a request repeats at most. */
 const layoutRenderAttempts = 3
@@ -532,10 +546,10 @@ const layoutRenderAttempts = 3
  * so what the page writes with `useLayout()` during its render reaches the HTML in a second render
  * with those props, from the same request state and data; the browser then hydrates the same props.
  */
-async function renderWithLayoutProps(name: string | undefined, declared: Record<string, unknown>, initial: StateStore, render: (named: ServerNamedLayout & { readonly writer: ServerLayoutWriter }, store: StateStore, seed: Record<string, unknown> | undefined) => Promise<RenderedTree & { readonly treeStyles: readonly string[] }>, file: string | undefined, page: string): Promise<{ tree: RenderedTree & { readonly treeStyles: readonly string[] }; layoutProps: Record<string, unknown> }> {
+async function renderWithLayoutProps(name: string | undefined, declared: Record<string, unknown>, initial: StateStore, render: (named: ServerNamedLayout & { readonly writer: ServerLayoutWriter }, store: StateStore, seed: RenderedData | undefined) => Promise<RenderedTree & { readonly treeStyles: readonly string[] }>, file: string | undefined, page: string): Promise<{ tree: RenderedTree & { readonly treeStyles: readonly string[] }; layoutProps: Record<string, unknown> }> {
 	const baseline = initial.snapshot()
 	let props = checkLayoutProps(definedLayoutProps(declared), page, name)
-	let seed: Record<string, unknown> | undefined
+	let seed: RenderedData | undefined
 	for (let attempt = 1; ; attempt++) {
 		const writer = serverLayoutWriter(name, props)
 		const tree = await render({ file, props, writer }, attempt === 1 ? initial : new StateStore(baseline), seed)
@@ -543,7 +557,7 @@ async function renderWithLayoutProps(name: string | undefined, declared: Record<
 		const next = checkLayoutProps(definedLayoutProps({ ...props, ...writer.written }), page, name)
 		if (name === undefined || attempt >= layoutRenderAttempts || serializeJson(next) === serializeJson(props)) return { tree, layoutProps: props }
 		props = next
-		seed = tree.resources
+		seed = tree.data
 	}
 }
 
@@ -600,9 +614,9 @@ async function renderPageTree(
 	theme?: ServerTheme,
 	idPrefix?: string,
 	/** Data an earlier render of the same request already loaded. */
-	seed?: Record<string, unknown>,
+	seed?: RenderedData,
 ): Promise<RenderedTree> {
-	const scope = new ResourceScope('collect', seed ?? {}, signal)
+	const scope = new ResourceScope('collect', seed?.resources, signal, seed?.failures)
 	// The content of the `<MeekoTeleport>` tags of the last pass, which the document places in their targets.
 	const teleports = new TeleportCollector()
 	// useRoute() in the page, its layouts and app.meeko reads the route of this request.
@@ -643,8 +657,7 @@ async function renderPageTree(
 		},
 		signal ? { signal } : {},
 	)
-	const used = scope.usedData()
-	return { rendered, store, resources: Object.keys(used).length ? used : undefined, styles: [...styles], head, teleports: teleports.entries, renderedHtml }
+	return { rendered, store, data: { resources: scope.usedData(), failures: scope.usedFailures() }, styles: [...styles], head, teleports: teleports.entries, renderedHtml }
 }
 
 /** Production warnings already printed, so a missing teleport target is reported once per message. */
@@ -1255,7 +1268,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 		let pluginRun: Promise<PluginState> | undefined
 		let plugins: PluginState = emptyPluginState
 		const startPlugins = async (): Promise<PluginState> => {
-			pluginRun ??= runPlugins(options.plugins, { side: 'server', route: fixedRoute(route!), request })
+			pluginRun ??= runPlugins(options.plugins, { side: 'server', route: fixedRoute(route!), request, auth: () => (currentServerAuth() ?? anonymousServerAuth).read() })
 			plugins = await pluginRun
 			return plugins
 		}
@@ -1327,7 +1340,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				options.errorPage!.layout?.file,
 				options.errorPage!.file,
 			)
-			const { rendered, store, resources, head: collected, teleports } = tree
+			const { rendered, store, data: readData, head: collected, teleports } = tree
 			const styles = [...tree.treeStyles, ...tree.styles]
 			pageStore = store
 			store.seal()
@@ -1340,7 +1353,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				state: rendered.state,
 				sharedState: store.snapshot(),
 				head: {},
-				...(resources ? { resources } : {}),
+				...payloadData(readData),
 				...(options.errorPage!.layout ? { layoutProps } : {}),
 			})
 			const headRequest = request.method === 'HEAD'
@@ -1496,7 +1509,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				 * The headers of the rendered response, and its copy in `cache.memory`. A response that sets
 				 * a cookie (a loader that creates a session) is not cached after all.
 				 */
-				const cacheResult = (body: string, headers: Record<string, string>): Record<string, string> => {
+				const cacheResult = (body: string, headers: Record<string, string>, failures: ResourceFailures): Record<string, string> => {
 					// A render that read the user of its request (useAuth(), getAuth()) shows that user: a signed-in
 					// one, or one that the application's own authentication decides, is never shared by a cache.
 					if (cache && !sessionRequest && requestContext && authResponsePersonal(requestContext)) {
@@ -1508,7 +1521,8 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 						if (!(options.production ?? true)) warnCache(`[meeko] Route ${match.route.id} declares cache, but this response sets a cookie or starts a session, so it is sent with no-store and never cached.`)
 						return headers
 					}
-					if (!caching) return headers
+					// A failure of the server behind an optional resource may be gone on the next request.
+					if (!caching || Object.values(failures).some((failure) => failure.status >= 500)) return headers
 					const cached = { ...headers, ...cacheHeaders }
 					if (memory && etag && cache.memory) {
 						const bytes = new TextEncoder().encode(body)
@@ -1641,7 +1655,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					namedLayout?.file,
 					match.route.id,
 				)
-				const { rendered, store, resources, head: collected, teleports } = tree
+				const { rendered, store, data: readData, head: collected, teleports } = tree
 				// A document places its teleports before the first byte, also in a stream; a navigation payload renders them in the browser.
 				const placed = wantsPayload(request) ? { app: rendered.html, body: '' } : documentBody(rendered.html, teleports, options.production ?? true)
 				// Child components link their CSS in the document too, not only once the client bundle loads.
@@ -1663,7 +1677,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					sharedState: store.snapshot(),
 					head,
 					...(deferredEntries.length ? { deferred: deferredEntries } : {}),
-					...(resources ? { resources } : {}),
+					...payloadData(readData),
 					...(namedLayout ? { layoutProps } : {}),
 					...(dependencies.size ? { keys: [...dependencies] } : {}),
 				}
@@ -1727,7 +1741,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					// A stream keeps only the ETag: its body goes out while the deferred values settle, so it
 					// is never stored, and a proxy must still pass it through as written.
 					const streamCache = (headers: Record<string, string>): Record<string, string> => {
-						const cached = cacheResult('', headers)
+						const cached = cacheResult('', headers, readData.failures)
 						return cached === headers ? headers : { ...cached, 'cache-control': `${cached['cache-control']}, no-transform` }
 					}
 					if (wantsPayload(request)) {
@@ -1780,7 +1794,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					return finish(
 						new Response(headRequest ? null : sentPayload, {
 							status: 200,
-							headers: cacheResult(sentPayload, { 'content-type': 'application/meeko+json; charset=utf-8', 'cache-control': 'no-store' }),
+							headers: cacheResult(sentPayload, { 'content-type': 'application/meeko+json; charset=utf-8', 'cache-control': 'no-store' }, readData.failures),
 						}),
 						caching,
 					)
@@ -1802,7 +1816,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				return finish(
 					new Response(headRequest ? null : document, {
 						status: 200,
-						headers: cacheResult(document, headers),
+						headers: cacheResult(document, headers, readData.failures),
 					}),
 					true,
 					csp,

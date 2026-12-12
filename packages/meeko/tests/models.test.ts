@@ -642,6 +642,41 @@ test("defineModel shares the parent's signal and keeps a local one from its defa
 	}
 })
 
+test('a writable computed joins two signals in one model and stays out of the transferred state', async () => {
+	const { component, cleanup } = await load(
+		{
+			Range: `<script lang="ts">const value = defineModel<{ from: string; to: string }>("value");</script>
+<template><button type="button" on:click="() => { value.value = { from: value.value.to, to: 'c' }; }">{value.value.from}-{value.value.to}</button></template>`,
+			Parent: `<script lang="ts">
+import { signal, writableComputed } from "@meekojs/meeko";
+import * as Range from "./Range.meeko";
+const from = signal("a");
+const to = signal("b");
+const range = writableComputed(() => ({ from: from.value, to: to.value }), (next) => { from.value = next.from; to.value = next.to; });
+</script>
+<template><main><component is="Range" model:value="range"></component><output>{from.value}|{to.value}</output></main></template>`,
+		},
+		'Parent',
+	)
+	const window = new Window()
+	try {
+		const { html, state } = component.renderWithState({})
+		assert.deepEqual(state, { from: 'a', to: 'b' })
+		const root = window.document.createElement('main')
+		root.innerHTML = html
+		const release = component.hydrate(root as unknown as Element, {}, state)
+		const button = root.querySelector('button')!
+		assert.equal(button.textContent, 'a-b')
+		button.click()
+		assert.equal(button.textContent, 'b-c')
+		assert.equal(root.querySelector('output')?.textContent, 'b|c')
+		release()
+	} finally {
+		window.happyDOM.abort()
+		await cleanup()
+	}
+})
+
 test('a required model without a parent signal fails at runtime', async () => {
 	const { component, cleanup } = await load({ Child: child }, 'Child')
 	try {
