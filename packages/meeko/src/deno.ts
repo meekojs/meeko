@@ -55,7 +55,8 @@ export interface ServeDenoOptions {
 	readonly port?: number
 	/**
 	 * Comparte el puerto con otros procesos que también lo pidan (`SO_REUSEPORT`); sólo Linux reparte
-	 * las conexiones entre ellos. Por defecto, `false`.
+	 * las conexiones entre ellos. Por defecto, `false`. Deno exige `--unstable-net` y, sin él, termina
+	 * el proceso con el código 70; `server.workers` ya lo pasa a sus procesos.
 	 * @since 2.0.0
 	 */
 	readonly reusePort?: boolean
