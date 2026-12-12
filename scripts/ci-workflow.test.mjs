@@ -7,6 +7,8 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
+import { sitesRead } from './ui-browser-shards.mjs'
+
 const repository = new URL('../', import.meta.url)
 const read = (path) => readFileSync(new URL(path, repository), 'utf8').replaceAll('\r\n', '\n')
 
@@ -18,10 +20,10 @@ function stepOf(workflow, name) {
 	return end === -1 ? workflow.slice(start) : workflow.slice(start, end)
 }
 
-test('the UI browser step builds every application whose output its tests read', () => {
+test('the UI browser shards build every application whose output their tests read, and only the shard that reads it', () => {
 	const step = stepOf(read('.github/workflows/ci.yml'), 'UI browser E2E')
-	const tests = step.indexOf('node scripts/ui-browser-shards.mjs ${{ matrix.shard }}/3')
-	assert.notEqual(tests, -1, 'the step runs the browser tests')
+	assert.match(step, /node scripts\/ui-browser-shards\.mjs \$\{\{ matrix\.shard \}\}\/3/, 'the step runs the shards script')
+	assert.doesNotMatch(step, /pnpm -F meeko-\w+-site run build/, 'the script builds the sites, not every shard')
 	const files = ['packages/ui/tests/', 'packages/icon/tests/'].flatMap((folder) =>
 		readdirSync(new URL(folder, repository))
 			.filter((file) => file.endsWith('.e2e.mjs'))
@@ -29,11 +31,8 @@ test('the UI browser step builds every application whose output its tests read',
 	)
 	const applications = new Set(files.flatMap((file) => [...read(file).matchAll(/apps\/([\w-]+)\/\.meeko\/output/g)].map((match) => match[1])))
 	assert.ok(applications.has('i18n'), 'the UIMarkdownEditor test reads the output of apps/i18n')
-	for (const application of applications) {
-		const { name } = JSON.parse(read(`apps/${application}/package.json`))
-		const build = step.indexOf(`pnpm -F ${name} run build`)
-		assert.ok(build !== -1 && build < tests, `${name} must be built before the browser tests run`)
-	}
+	const names = [...applications].map((application) => JSON.parse(read(`apps/${application}/package.json`)).name)
+	assert.deepEqual(sitesRead(files), names.sort(), 'the script builds each of them')
 })
 
 test('the required CI test check waits for every parallel test job and for the path filter', () => {
@@ -51,12 +50,12 @@ test('the required CI test check waits for every parallel test job and for the p
 	assert.match(gate, /success \| skipped\) ;;/)
 })
 
-test('the Linux regressions of ci:local run on the Ubuntu runner of test-support', () => {
+test('the tests of scripts/ run on the Ubuntu runner of test-support, which includes the Linux regressions of ci:local', () => {
 	const workflow = read('.github/workflows/ci.yml')
 	const job = workflow.split('\n  test-support:\n')[1]?.split(/\n {2}[\w-]+:\n/)[0]
 	assert.ok(job, 'the workflow keeps the test-support job')
 	assert.match(job, /os: \[windows-latest, ubuntu-24\.04\]/)
-	assert.match(stepOf(job, 'Local CI contracts'), /if: runner\.os == 'Linux'\n {8}run: node --test scripts\/ci-local\.test\.mjs/)
+	assert.match(stepOf(job, 'Scripts tests'), /if: runner\.os == 'Linux'\n {8}run: pnpm run test:scripts/)
 })
 
 test('the checks that main requires report on every pull request', () => {

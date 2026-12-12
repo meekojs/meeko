@@ -49,7 +49,7 @@
 		"test:scripts": "node --test scripts/*.test.mjs scripts/*.test.ts scripts/test-support/*.test.ts scripts/tracking/*.test.mjs",
 		"tracking:data": "node scripts/tracking/extract.mjs",
 		"verify": "pnpm run build:packages && pnpm run verify:prepared",
-		"verify:prepared": "pnpm run test:scripts && pnpm run design:check && pnpm run skill:check && pnpm -F @meekojs/meeko run verify:prepared",
+		"verify:prepared": "node scripts/verify-prepared.mjs",
 		"vite:dev": "pnpm -F @meekojs/meeko run vite:dev",
 		"worktree:setup": "node scripts/setup-worktree.mjs"
 	},

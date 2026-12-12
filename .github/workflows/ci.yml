@@ -283,10 +283,11 @@ jobs:
       - uses: ./.github/actions/setup-workspace
       - name: Fixture and process lifecycle contracts
         run: node --test scripts/test-support/test-support.test.ts
-      # verify runs them on Windows too; this step covers Ubuntu.
-      - name: Local CI contracts
+      # The scripts of the repository are used mostly on Linux, and what only fails there (tool detection, paths,
+      # permissions) was seen by no gate. `verify` (shard 1) runs the same suite on Windows; this step covers Ubuntu.
+      - name: Scripts tests
         if: runner.os == 'Linux'
-        run: node --test scripts/ci-local.test.mjs
+        run: pnpm run test:scripts
 
   verify:
     name: Verify package (${{ matrix.shard }}/3)
@@ -347,13 +348,10 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force .meeko/ci-logs | Out-Null
           $env:MEEKO_CHROME_PATH = node -p "require('./packages/ui/node_modules/playwright-core').chromium.executablePath()"
-          pnpm -F meeko-ui-site run build
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          # markdown-editor.e2e.mjs reads the output of apps/i18n too.
-          pnpm -F meeko-i18n-site run build
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          # By duration, not by position: scripts/ui-browser-shards.mjs keeps the three shards level.
-          node scripts/ui-browser-shards.mjs ${{ matrix.shard }}/3 2>&1 | Tee-Object -FilePath .meeko/ci-logs/ui-e2e.log
+          # By duration, not by position: scripts/ui-browser-shards.mjs keeps the three shards level. It also builds
+          # the sites (apps/ui, apps/i18n) that the files of this shard read: only markdown-editor.e2e.mjs does.
+          # The durations of each file feed `node scripts/ui-browser-shards.mjs --update-weights` (docs/ci-performance.md).
+          node scripts/ui-browser-shards.mjs ${{ matrix.shard }}/3 --durations .meeko/ci-logs/ui-durations-${{ matrix.shard }}.json 2>&1 | Tee-Object -FilePath .meeko/ci-logs/ui-e2e.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Diagnostic log on failure
         if: failure()
@@ -362,6 +360,14 @@ jobs:
           name: meeko-ui-browser-log-${{ matrix.shard }}
           path: .meeko/ci-logs/ui-e2e.log
           if-no-files-found: ignore
+      - name: Duration of each file
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: meeko-ui-browser-durations-${{ matrix.shard }}
+          path: .meeko/ci-logs/ui-durations-${{ matrix.shard }}.json
+          if-no-files-found: ignore
+          retention-days: 30
 
   # Conserva el check `test` como resultado único de todos los gates anteriores. Es obligatorio en `main`,
   # así que se ejecuta siempre (`always()`): un job omitido por los filtros de `changes` cuenta como éxito,

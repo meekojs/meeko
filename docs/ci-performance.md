@@ -2,9 +2,24 @@
 
 La verificación se reparte entre tipos/lint, pruebas y consumidores, tres shards del núcleo y tres shards de navegador de UI. El check `test` espera todos esos grupos (`changes`, `core-tests`, `checks`, `test-support`, `verify` y `ui-browser`) y falla si alguno falla o se cancela; un grupo omitido cuenta como éxito. Cada shard tiene un runner propio; dentro de él los archivos siguen ejecutándose en serie para evitar conflictos entre fixtures.
 
-`MEEKO_TEST_SHARD=1/3` selecciona un tercio de los archivos del núcleo mediante `--test-shard` de Node. Sin esa variable, `pnpm test` ejecuta la suite completa. Todos los grupos de `verify` ejecutan también sus comprobaciones de ejemplos y tipos.
+`MEEKO_TEST_SHARD=1/3` selecciona un tercio de los archivos del núcleo mediante `--test-shard` de Node. Sin esa variable, `pnpm test` ejecuta la suite completa. `pnpm run verify:prepared` (`scripts/verify-prepared.mjs`) reparte así el trabajo: los tres shards ejecutan su tercio de las pruebas del núcleo; sólo el primero (o la orden sin shard) ejecuta además lo que no depende del shard, es decir, `test:scripts`, `design:check`, `skill:check`, los tipos y las comprobaciones finales de ejemplos, Vite, piloto y DevTools. Repetirlo en los tres sumaba unos cinco minutos de runner por ejecución; el tiempo del check no cambia, porque el primer shard ya era el límite.
 
-Los shards de navegador de UI no usan `--test-shard`, que reparte por posición alfabética: `node scripts/ui-browser-shards.mjs <índice>/3` reparte los `*.e2e.mjs` de `packages/ui/tests` y `packages/icon/tests` por duración, con los segundos por archivo de `scripts/ui-browser-weights.json` (media de dos ejecuciones de CI en Windows). Un archivo sin peso cuenta como la mediana, así que una prueba nueva no exige tocar los pesos; conviene actualizarlos cuando un shard vuelva a destacar. `--list` imprime los archivos de un shard sin ejecutarlos.
+`test:scripts` corre además en el job `test-support` de Ubuntu: los scripts se usan sobre todo en Linux y sus fallos propios (detección de herramientas, rutas, permisos) no los veía ningún gate. En Linux tarda unos 10 s (158 pruebas, sin build), frente a los 70–86 s de Windows.
+
+Los shards de navegador de UI no usan `--test-shard`, que reparte por posición alfabética: `node scripts/ui-browser-shards.mjs <índice>/3` reparte los `*.e2e.mjs` de `packages/ui/tests` y `packages/icon/tests` por duración, con los segundos por archivo de `scripts/ui-browser-weights.json`. Un archivo sin peso cuenta como la mediana, así que una prueba nueva no exige tocar los pesos. `--list` imprime los archivos de un shard sin ejecutarlos y `--list --sites`, los sitios que construiría.
+
+Sólo `markdown-editor.e2e.mjs` lee la salida compilada de los sitios (`apps/ui` y `apps/i18n`); el resto arranca `meeko dev` o monta su propia app. El script detecta esa lectura (`apps/<app>/.meeko/output` en el archivo), suma el coste de construir el sitio (`siteBuildSeconds`) al peso de ese archivo y construye únicamente los sitios del shard que lo ejecuta, en vez de que los tres shards construyan ambos (de 3:40 a 4:40 de runner por ejecución).
+
+### Refrescar los pesos
+
+Cada shard sube el artifact `meeko-ui-browser-durations-<n>` (30 días) con los segundos que tardó cada archivo, medidos por `scripts/ui-browser-durations-reporter.mjs`. Un mismo archivo puede tardar 206 s en un runner y 321 s en otro, así que conviene promediar varias ejecuciones en verde:
+
+```bash
+gh run download <id> -p 'meeko-ui-browser-durations-*' -D /tmp/durations   # repite con otros ids y otros directorios
+node scripts/ui-browser-shards.mjs --update-weights /tmp/durations/*/*.json /tmp/durations2/*/*.json
+```
+
+`--update-weights` reescribe `ui-browser-weights.json` con la media de lo observado por archivo (enteros, mínimo 1), conserva el peso de lo que no apareció y retira los archivos que ya no existen; imprime cada peso que cambia. Es una orden manual: ningún workflow escribe en el repositorio. Hazlo cuando un shard vuelva a destacar de los otros dos en la duración del job.
 
 CI se ejecuta en los pull requests y en los pushes a `main`. Un nuevo commit cancela la verificación anterior del mismo PR o rama. Las etiquetas ejecutan sus workflows de publicación; no disparan otra copia de CI, y `publish.yml` tampoco se dispara en los PR (sólo con etiquetas y a mano): `ci.yml` es la única verificación de cada commit. Las publicaciones nunca se cancelan automáticamente y npm sigue esperando sus gates de runtimes, Redis, tarballs y todos los shards de `verify`.
 
