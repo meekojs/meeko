@@ -1,13 +1,13 @@
 // Serves with several processes that share a port, whatever starts them: `node:cluster` in the Node
 // output and `child_process.fork` with SO_REUSEPORT in the Bun and Deno ones. The primary process
 // never loads the application: it starts one worker first and then the rest, writes their warnings
-// once, keeps the pages of `cache.memory` they share, replaces the ones that crash and closes them
+// once, keeps the pages of `cache.memory` they share, picks the one that runs `server/tasks`, replaces the ones that crash and closes them
 // all on SIGINT or SIGTERM. Runtime-neutral: it reads the `process` global that Node, Bun and Deno
 // provide, and its caller passes how to start a worker.
 
 import type { ChildProcess } from 'node:child_process'
 
-import { setWarningSink, warnOnce } from './env'
+import { clusterTasksEnv, setWarningSink, warnOnce } from './env'
 import { setSharedPages, SharedPagesClient, SharedPagesStore } from './page-memory'
 
 /** Marks the workers started here, as opposed to those of another cluster (PM2 in cluster mode). */
@@ -165,6 +165,8 @@ export function servePrimary(fork: ForkWorker, workers: number, shutdownTimeout:
 	const restarts = new Set<NodeJS.Timeout>()
 	const warned = new Set<string>()
 	const pages = new SharedPagesStore()
+	/** The worker that runs `server/tasks`; the next one started takes over when it ends. */
+	let tasksWorker: ChildProcess | undefined
 	let serving = 0
 	let listening = false
 	let url = ''
@@ -203,7 +205,8 @@ export function servePrimary(fork: ForkWorker, workers: number, shutdownTimeout:
 	process.on('SIGTERM', onSignal)
 	return new Promise<ProcessCluster>((resolve, reject) => {
 		const start = (): void => {
-			const worker = fork({ [workerEnv]: '1', ...(url ? { [portEnv]: new URL(url).port || '80' } : {}) })
+			const worker = fork({ [workerEnv]: '1', [clusterTasksEnv]: tasksWorker ? '0' : '1', ...(url ? { [portEnv]: new URL(url).port || '80' } : {}) })
+			tasksWorker ??= worker
 			live.add(worker)
 			let ready = false
 			let stable: NodeJS.Timeout | undefined
@@ -239,6 +242,7 @@ export function servePrimary(fork: ForkWorker, workers: number, shutdownTimeout:
 			/** `reason` is how it ended, in the words of the failed start and of the log. */
 			const ended = (reason: string, logged: string): void => {
 				live.delete(worker)
+				if (tasksWorker === worker) tasksWorker = undefined
 				clearTimeout(stable)
 				if (ready) serving--
 				if (closing) {

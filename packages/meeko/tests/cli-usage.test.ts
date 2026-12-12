@@ -24,6 +24,8 @@ test('an unknown command or option names the problem before the usage and fails'
 		[['check', '--json'], '--json va después del componente .meeko de check'],
 		[['compile', 'a.meeko'], 'Falta el archivo de salida de compile'],
 		[['types'], 'Falta el componente .meeko de types'],
+		[['task'], 'Falta el nombre de la tarea: meeko task <nombre>'],
+		[['task', 'a', '.', 'b'], 'Argumento de más para task: b'],
 		[['dev', 'one', 'two'], 'Argumento de más para dev: two'],
 		[[], 'Falta el comando'],
 	]

@@ -173,9 +173,18 @@ function objectProperty(object: ts.ObjectLiteralExpression, name: string): ts.Ex
 	return ts.isShorthandPropertyAssignment(property) ? property.name : undefined
 }
 
+function defaultExport(file: ts.SourceFile): ts.Expression | undefined {
+	return file.statements.find((statement): statement is ts.ExportAssignment => ts.isExportAssignment(statement) && !statement.isExportEquals)?.expression
+}
+
+/** Whether the handler is an MCP server, which speaks JSON-RPC and has no schemas of its own. */
+function isMcpServer(file: ts.SourceFile): boolean {
+	const expression = defaultExport(file)
+	return expression !== undefined && ts.isCallExpression(expression) && ts.isIdentifier(expression.expression) && expression.expression.text === 'defineMcpServer'
+}
+
 function definition(file: ts.SourceFile, kind: Kind): ts.ObjectLiteralExpression {
-	const assignment = file.statements.find((statement): statement is ts.ExportAssignment => ts.isExportAssignment(statement) && !statement.isExportEquals)
-	const expression = assignment?.expression
+	const expression = defaultExport(file)
 	const name = kind === 'api' ? 'defineApiRoute' : 'defineRpc'
 	if (!expression || !ts.isCallExpression(expression) || !ts.isIdentifier(expression.expression) || expression.expression.text !== name || !expression.arguments[0] || !ts.isObjectLiteralExpression(expression.arguments[0])) {
 		throw new Error(`${file.fileName}: el contrato público de ${kind.toUpperCase()} requiere export default ${name}({...})`)
@@ -362,6 +371,10 @@ function shapeFor(endpoint: ApiEndpoint | RpcEndpoint, checker: ts.TypeChecker, 
 	if (!file) throw new Error(`No se encuentra el handler: ${endpoint.file}`)
 	const sharedRoot = join(root, 'shared')
 	const kind: Kind = endpoint.kind
+	if (endpoint.kind === 'api' && isMcpServer(file)) {
+		if (endpoint.method !== 'POST' || endpoint.pathname.includes('[')) throw new Error(`${file.fileName}: defineMcpServer va en un handler POST sin parámetros, como server/api/mcp.post.ts`)
+		return { type: 'import("@meekojs/meeko/framework").ApiOperation<undefined, undefined, undefined, Response>', contentType: 'response' }
+	}
 	const contract = definition(file, kind)
 	const scope: SchemaScope = {
 		file,

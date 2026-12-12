@@ -22,7 +22,7 @@ export interface ClusterProject {
 
 /**
  * Builds an application with `server.workers: 2`, an API route that answers with the PID of the
- * process that serves it, a page with `cache.memory` that tells which process rendered it and a
+ * process that serves it, a task that logs the PID that runs it, a page with `cache.memory` that tells which process rendered it and a
  * Socket channel (production without socket.pubsub warns about LocalSocketPubSub).
  */
 export async function buildClusterProject(adapter: 'node' | 'bun' | 'deno'): Promise<ClusterProject> {
@@ -34,6 +34,8 @@ export async function buildClusterProject(adapter: 'node' | 'bun' | 'deno'): Pro
 	await mkdir(join(root, 'server', 'socket'), { recursive: true })
 	await writeFile(join(root, 'server', 'runtime.ts'), 'import { defineServerRuntime } from "@meekojs/meeko/server";\n\nexport default defineServerRuntime(() => ({ sessions: false }));\n')
 	await writeFile(join(root, 'server', 'api', 'pid.get.ts'), 'import { defineApiRoute } from "@meekojs/meeko/server";\n\nexport default defineApiRoute({ contentType: "response", handler: () => new Response(String(process.pid)) });\n')
+	await mkdir(join(root, 'server', 'tasks'), { recursive: true })
+	await writeFile(join(root, 'server', 'tasks', 'report.ts'), 'import { defineTask } from "@meekojs/meeko/server";\n\nexport default defineTask({ every: "1h", runAtStart: true, run: () => console.log(`task in ${process.pid}`) });\n')
 	await mkdir(join(root, 'server', 'middleware'), { recursive: true })
 	await writeFile(join(root, 'server', 'middleware', 'pid.ts'), 'import { defineServerMiddleware } from "@meekojs/meeko/server";\n\nexport default defineServerMiddleware(async (_request, next) => {\n\tconst response = await next();\n\tresponse.headers.set("x-pid", String(process.pid));\n\treturn response;\n});\n')
 	// The page tells which process rendered it; its version comes with the request.
@@ -175,4 +177,19 @@ export async function assertSharedPages(server: StartedServer & { readonly origi
 		)
 		assert.equal(renderers.size, 1, `version ${version} was rendered by ${[...renderers].join(' and ')}`)
 	}
+}
+
+/** One process runs `server/tasks`; killed, the worker that replaces it inherits them. */
+export async function assertTasksInherited(server: StartedServer & { readonly origin: string }): Promise<void> {
+	const taskPids = (): number[] => [...server.output().matchAll(/^task in (\d+)$/gm)].map((match) => Number(match[1]))
+	const serving = await servingPids(server.origin, 2)
+	assert.equal(taskPids().length, 1, server.output())
+	const [owner] = taskPids()
+	assert.ok(serving.has(owner!), 'a worker runs the task, not the primary')
+	process.kill(owner!, 'SIGKILL')
+	const heir = await poll(
+		() => taskPids()[1],
+		() => `no worker took over the tasks: ${server.output()}`,
+	)
+	assert.ok(!serving.has(heir), 'the replacement runs them, not the survivor too')
 }

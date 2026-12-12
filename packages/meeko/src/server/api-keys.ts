@@ -1,7 +1,9 @@
+import type { ApiKeyRecord, ApiKeyStore } from './api-key-store'
 import type { RequestContext } from './runtime/request-context'
 
 import { sha256, utf8 } from '../auth/webauthn/bytes'
 import { timingSafeEqual } from '../shared/timing-safe-equal'
+import { apiKeyDigest } from './api-key-store'
 import { ApiError } from './errors'
 
 /**
@@ -58,8 +60,47 @@ export interface ApiKeySubject {
 	readonly client: string
 }
 
+/**
+ * Opciones de {@link apiKeyAuth} con un {@link ApiKeyStore}.
+ *
+ * @since 2.0.0
+ * @example
+ * ```ts
+ * import { apiKeyAuth, type ApiKeyStoreOptions } from "@meekojs/meeko/server";
+ *
+ * const options: ApiKeyStoreOptions = { permissions: ["orders:write"] };
+ * const authorize = apiKeyAuth(store, options);
+ * ```
+ */
+export interface ApiKeyStoreOptions extends ApiKeyOptions {
+	/** Permisos que la clave debe tener, todos; sin alguno, la petición responde `403 FORBIDDEN`. */
+	readonly permissions?: readonly string[]
+}
+
+/**
+ * Sujeto que {@link apiKeyAuth} entrega al handler cuando las claves vienen de un {@link ApiKeyStore}.
+ *
+ * @since 2.0.0
+ * @example
+ * ```ts
+ * import type { StoredApiKeySubject } from "@meekojs/meeko/server";
+ *
+ * const canRefund = (subject: StoredApiKeySubject): boolean => subject.permissions.includes("payments:refund");
+ * ```
+ */
+export interface StoredApiKeySubject extends ApiKeySubject {
+	/** ID de la clave, para auditar o revocarla; no da acceso. */
+	readonly keyId: string
+	/** Permisos de la clave. */
+	readonly permissions: readonly string[]
+}
+
 /** Shortest key accepted: 32 visible characters, as many as 24 random bytes in base64url. */
 const minKeyLength = 32
+/** Longest key looked up in a store. */
+const maxKeyLength = 512
+/** A key used again within this time does not write `lastUsedAt` again. */
+const touchIntervalMs = 60_000
 const visibleAscii = /^[\x21-\x7e]+$/
 const clientName = /^[A-Za-z0-9][\w.-]*$/
 const bearer = /^Bearer\s+(\S+)\s*$/i
@@ -171,35 +212,87 @@ export async function apiClientFor(source: Request | Headers, clients: readonly 
 }
 
 /**
- * Un `authorize` para `defineApiRoute` o `defineRpc` que exige una clave de API de uno de los
- * clientes: deja pasar la petición con `{ subject: { client } }`, que el handler lee en
- * `context.auth.subject.client`, y responde `401 UNAUTHENTICATED` sin clave o con una que no es de
- * ninguno, antes de leer la entrada. Busca la clave como {@link apiClientFor}. Una petición de otro
- * servidor no envía `Origin`: combínelo con `origin: "none"` en las mutaciones.
+ * El registro de la clave que trae una petición, buscado por su SHA-256 en un {@link ApiKeyStore}, o
+ * `null` si falta, no existe, está revocada o caducó, sin distinguir el motivo. Lee la clave como
+ * {@link apiClientFor} y anota el uso en `lastUsedAt`, como mucho una vez por minuto. Un fallo del
+ * store rechaza la promesa. Para el caso habitual, usa {@link apiKeyAuth} en `authorize`.
  *
- * @param clients Clientes de {@link parseApiKeys}.
+ * @param source Petición o sus cabeceras.
+ * @param store Almacén de las claves.
  * @param options Cabecera propia de la clave.
+ * @returns El registro de la clave, o `null`.
+ * @since 2.0.0
+ * @example
+ * ```ts
+ * import { ApiError, verifyApiKey } from "@meekojs/meeko/server";
+ *
+ * const record = await verifyApiKey(context.request, store);
+ * if (!record) throw new ApiError("UNAUTHENTICATED", 401);
+ * ```
+ */
+export async function verifyApiKey(source: Request | Headers, store: ApiKeyStore, options: ApiKeyOptions = {}): Promise<ApiKeyRecord | null> {
+	const presented = presentedKey(source instanceof Headers ? source : source.headers, options)
+	if (!presented || presented.length < minKeyLength || presented.length > maxKeyLength || !visibleAscii.test(presented)) return null
+	const digest = await apiKeyDigest(presented)
+	const record = await store.find(digest)
+	// Compared again here: a store whose lookup ignores case would accept another key.
+	if (!record || !timingSafeEqual(utf8(record.digest), utf8(digest))) return null
+	const now = Date.now()
+	if (record.revokedAt !== undefined || (record.expiresAt !== undefined && record.expiresAt <= now)) return null
+	if (record.lastUsedAt === undefined || now - record.lastUsedAt >= touchIntervalMs) await store.touch(record.id, now)
+	return record
+}
+
+/** An array has its own `find`: the store is what is not one. */
+function isStore(source: ApiKeyStore | readonly ApiClient[]): source is ApiKeyStore {
+	return !Array.isArray(source)
+}
+
+/**
+ * Un `authorize` para `defineApiRoute`, `defineRpc` o `defineMcpServer` que exige una clave de API:
+ * deja pasar la petición con `{ subject: { client } }`, que el handler lee en
+ * `context.auth.subject.client`, y responde `401 UNAUTHENTICATED` sin clave o con una que no vale,
+ * antes de leer la entrada. Las claves vienen de una variable de entorno ({@link parseApiKeys}) o,
+ * desde `2.0`, de un {@link ApiKeyStore}, que permite revocarlas sin desplegar y exigir permisos: sin
+ * alguno de ellos, la respuesta es `403 FORBIDDEN`. Busca la clave como {@link apiClientFor}. Una
+ * petición de otro servidor no envía `Origin`: combínalo con `origin: "none"` en las mutaciones.
+ *
+ * @param source Clientes de {@link parseApiKeys} o un {@link ApiKeyStore}.
+ * @param options Cabecera propia de la clave y, con un store, permisos exigidos.
  * @returns La función para `authorize`.
+ * @throws {TypeError} Si se piden permisos a clientes de {@link parseApiKeys}, que no los tienen.
  * @since 1.18.0
  * @example
  * ```ts
  * // server/api/payments.post.ts
  * import { apiKeyAuth, defineApiRoute } from "@meekojs/meeko/server";
- * import { partners } from "../utils/partners.js";
+ * import { keys } from "../utils/api-keys.js";
  *
  * export default defineApiRoute({
  *   origin: "none",
  *   body: payment,
  *   response: receipt,
- *   authorize: apiKeyAuth(partners),
+ *   authorize: apiKeyAuth(keys, { permissions: ["payments:write"] }),
  *   handler: ({ body, context }) => recordPayment(context.auth.subject.client, body),
  * });
  * ```
  */
-export function apiKeyAuth(clients: readonly ApiClient[], options: ApiKeyOptions = {}): (context: RequestContext<unknown>) => Promise<{ readonly subject: ApiKeySubject }> {
+export function apiKeyAuth(source: ApiKeyStore, options?: ApiKeyStoreOptions): (context: RequestContext<unknown>) => Promise<{ readonly subject: StoredApiKeySubject }>
+export function apiKeyAuth(source: readonly ApiClient[], options?: ApiKeyOptions): (context: RequestContext<unknown>) => Promise<{ readonly subject: ApiKeySubject }>
+export function apiKeyAuth(source: ApiKeyStore | readonly ApiClient[], options: ApiKeyStoreOptions = {}): (context: RequestContext<unknown>) => Promise<{ readonly subject: ApiKeySubject | StoredApiKeySubject }> {
+	const required = options.permissions ?? []
+	if (!isStore(source)) {
+		if (required.length) throw new TypeError('apiKeyAuth: the clients of parseApiKeys() have no permissions; use an ApiKeyStore')
+		return async (context) => {
+			const client = await apiClientFor(context.request, source, options)
+			if (client === null) throw new ApiError('UNAUTHENTICATED', 401)
+			return { subject: { client } }
+		}
+	}
 	return async (context) => {
-		const client = await apiClientFor(context.request, clients, options)
-		if (client === null) throw new ApiError('UNAUTHENTICATED', 401)
-		return { subject: { client } }
+		const record = await verifyApiKey(context.request, source, options)
+		if (!record) throw new ApiError('UNAUTHENTICATED', 401)
+		if (!required.every((permission) => record.permissions.includes(permission))) throw new ApiError('FORBIDDEN', 403)
+		return { subject: { client: record.client, keyId: record.id, permissions: record.permissions } }
 	}
 }

@@ -87,6 +87,25 @@ export interface SocketEndpoint {
 	readonly pathname: string
 }
 /**
+ * Tarea periódica descubierta en `server/tasks`.
+ *
+ * @since 2.0.0
+ * @example
+ * ```ts
+ * import type { TaskEndpoint } from "@meekojs/meeko/server";
+ *
+ * const purge: TaskEndpoint = { kind: "task", file: "/server/tasks/purge.ts", name: "purge" };
+ * ```
+ */
+export interface TaskEndpoint {
+	/** Tipo de entrada. */
+	readonly kind: 'task'
+	/** Clave del módulo de la tarea para el cargador. */
+	readonly file: string
+	/** Nombre de la tarea: el de su archivo. */
+	readonly name: string
+}
+/**
  * Endpoints del servidor: API, RPC y Socket. Los archivos son claves opacas que se pasan al cargador
  * de módulos del host. Lo produce `discoverServerManifest` de `@meekojs/meeko/build`.
  *
@@ -108,6 +127,11 @@ export interface ServerManifest {
 	readonly rpc: readonly RpcEndpoint[]
 	/** Canales Socket. */
 	readonly socket?: readonly SocketEndpoint[]
+	/**
+	 * Tareas periódicas; sólo existe si hay alguna.
+	 * @since 2.0.0
+	 */
+	readonly tasks?: readonly TaskEndpoint[]
 }
 /**
  * Resuelve una clave del manifiesto a su módulo. Los bundlers lo proporcionan desde un mapa estático

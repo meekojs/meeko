@@ -3,7 +3,7 @@
 // development database; the core depends on neither. Skipped without DATABASE_URL.
 import { migrate } from '@meekojs/meeko/postgres'
 import { temporarySchema } from '@meekojs/meeko/postgres/testing'
-import { createSqlDrivers, sqlAuthSchema, SqlSessionStore } from '@meekojs/meeko/server'
+import { createApiKey, createSqlDrivers, sqlAuthSchema, SqlSessionStore, verifyApiKey } from '@meekojs/meeko/server'
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import pg from 'pg'
@@ -106,5 +106,45 @@ describe('the PostgreSQL pieces of the core', { skip: skipWithoutDatabase }, () 
 
 		// deleteExpired: the idle session, the ended window and the pending token.
 		assert.equal(await sql.deleteExpired(now + 120_000), 3)
+	})
+
+	test('createSqlDrivers keeps the API keys: found by digest, and revoked once', async (t) => {
+		const { db } = await temporarySchema(t, { ...options, migrations: { '001_auth.sql': sqlAuthSchema } })
+		const { apiKeys } = createSqlDrivers(db)
+		const { key, record } = await createApiKey(apiKeys, { client: 'acme', permissions: ['orders:read'], expiresAt: Date.now() + 60_000 })
+		const request = new Request('https://shop.example', { headers: { authorization: `Bearer ${key}` } })
+		assert.equal((await verifyApiKey(request, apiKeys))?.client, 'acme')
+		assert.deepEqual(
+			(await apiKeys.list('acme')).map(({ lastUsedAt: _, ...stored }) => stored.digest),
+			[record.digest],
+		)
+		await assert.rejects(apiKeys.insert({ ...record, id: 'another' }), /duplicate key/)
+		assert.deepEqual((await Promise.all([apiKeys.revoke(record.id), apiKeys.revoke(record.id)])).sort(), [false, true])
+		assert.ok(!(await verifyApiKey(request, apiKeys)))
+	})
+
+	test('createSqlDrivers keeps the MCP grants: of several exchanges of one credential, one wins, and a revocation is final', async (t) => {
+		const { db } = await temporarySchema(t, { ...options, migrations: { '001_auth.sql': sqlAuthSchema } })
+		const store = createSqlDrivers(db).mcpOAuth
+		const now = Date.now()
+		const client = (id: string, createdAt: number) => ({ id, name: 'Claude', redirectUris: ['https://claude.ai/cb'], createdAt })
+		const grant = { id: 'g1', clientId: 'busy', userId: 'ada', scopes: ['mcp'], resource: 'https://shop.example/api/mcp', digest: 'code', expiresAt: now + 60_000, redirectUri: 'https://claude.ai/cb', codeChallenge: 'challenge', accessDigest: undefined, accessExpiresAt: undefined, createdAt: now }
+		await store.insertClient(client('busy', 1), 1)
+		await store.insertGrant(grant)
+		assert.deepEqual(await store.findGrant('g1'), grant)
+		const next = (digest: string) => ({ ...grant, digest, redirectUri: undefined, codeChallenge: undefined, accessDigest: `access-${digest}`, accessExpiresAt: now + 1_000 })
+		const digests = ['r1', 'r2', 'r3', 'r4']
+		const exchanges = await Promise.all(digests.map((digest) => store.replaceGrant(next(digest), 'code')))
+		assert.equal(exchanges.filter(Boolean).length, 1)
+		const current = digests[exchanges.indexOf(true)]!
+		assert.deepEqual(await store.findGrant('g1'), next(current))
+
+		// The client with a grant stays; of the idle ones, the newest.
+		for (const id of ['a', 'b']) await store.insertClient(client(id, id === 'a' ? 2 : 3), 1)
+		assert.deepEqual(await Promise.all(['busy', 'a', 'b'].map((id) => store.findClient(id))), [client('busy', 1), undefined, client('b', 3)])
+
+		// A renewal that races with the revocation does not bring the grant back.
+		await Promise.all([store.deleteGrant('g1'), store.replaceGrant(next('late'), current)])
+		assert.equal(await store.findGrant('g1'), undefined)
 	})
 })

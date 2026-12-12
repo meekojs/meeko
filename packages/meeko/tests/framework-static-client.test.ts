@@ -71,6 +71,7 @@ test('the static adapter rejects with MEEK143 what a client app would need a ser
 	await write('server/api/time.get.ts', 'import { defineApiRoute } from "@meekojs/meeko/server";\n\nexport default defineApiRoute({ handler: () => ({ now: 1 }) });\n')
 	await write('server/rpc/notes/list.ts', 'import { defineRpc } from "@meekojs/meeko/server";\n\nexport default defineRpc({ handler: () => [] });\n')
 	await write('server/socket/chat.ts', 'import { defineSocketChannel } from "@meekojs/meeko/server";\n\nexport default defineSocketChannel({ clientToServer: {}, serverToClient: {} });\n')
+	await write('server/tasks/purge.ts', 'import { defineTask } from "@meekojs/meeko/server";\n\nexport default defineTask({ every: "1h", run() {} });\n')
 	await write('server/middleware/log.ts', 'export default async (request: Request, next: (request: Request) => Promise<Response>) => next(request);\n')
 	const diagnostics = await staticAppDiagnostics(root, join(root, 'meeko.config.mjs'))
 	assert.ok(
@@ -84,7 +85,8 @@ test('the static adapter rejects with MEEK143 what a client app would need a ser
 	assert.match(byFile.get('server/rpc/notes/list.ts') ?? '', /procedimientos RPC: /)
 	assert.match(byFile.get('server/socket/chat.ts') ?? '', /canales Socket: chat/)
 	assert.match(byFile.get('server/middleware/log.ts') ?? '', /middleware de servidor: server\/middleware\/log\.ts/)
-	assert.equal(diagnostics.length, 6)
+	assert.match(byFile.get('server/tasks/purge.ts') ?? '', /tareas periódicas: purge/)
+	assert.equal(diagnostics.length, 7)
 	await assert.rejects(buildProject(root), (error: Error & { code?: string }) => {
 		assert.equal(error.code, 'MEEK143')
 		assert.match(error.message, /^MEEK143: El adaptador static genera un sitio sin servidor, pero la aplicación necesita uno:\n/)

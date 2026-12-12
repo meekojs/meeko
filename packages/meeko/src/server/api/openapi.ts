@@ -4,6 +4,7 @@ import type { Schema } from '../schema'
 import type { ApiRouteDefinition, ApiSuccessStatus } from './contracts'
 
 import { serializeJson } from '../../core/server'
+import { protocolRoute } from './contracts'
 
 /**
  * Opciones de {@link generateOpenApi}.
@@ -122,6 +123,7 @@ export async function generateOpenApi(options: OpenApiOptions): Promise<Record<s
 	}
 	for (const endpoint of options.manifest.api) {
 		const definition = (await requireDefinition(endpoint.file)) as unknown as ApiRouteDefinition<Schema | undefined, Schema | undefined, Schema | undefined, Schema | undefined>
+		if (protocolRoute in definition) continue
 		if (definition.contentType === 'response') throw new Error(`OpenAPI non-JSON response requires an explicit representation: ${endpoint.file}`)
 		const status = definition.status ?? 200
 		if (!(status in successDescriptions)) throw new Error(`OpenAPI response status is not supported: ${endpoint.file}`)

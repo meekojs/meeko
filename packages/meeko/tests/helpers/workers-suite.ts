@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { after, describe, test } from 'node:test'
 
 import { adapterEntry } from '../../src/framework/build-outputs.ts'
-import { assertSharedPages, buildClusterProject, type ClusterProject, isAlive, listening, poll, run, servingPids, type StartedServer, stopServers } from './cluster-project.ts'
+import { assertSharedPages, assertTasksInherited, buildClusterProject, type ClusterProject, isAlive, listening, poll, run, servingPids, type StartedServer, stopServers } from './cluster-project.ts'
 import { stopChild } from './temp-project.ts'
 
 const onlyLinux = process.platform !== 'linux' && 'SO_REUSEPORT only balances connections on Linux'
@@ -64,6 +64,12 @@ export function workersSuite(adapter: 'bun' | 'deno', launcher: OutputLauncher):
 				() => ([...pids].some(isAlive) ? undefined : true),
 				() => 'the workers outlived their primary',
 			)
+		})
+
+		test('one worker runs the tasks of server/tasks, and its replacement inherits them', async () => {
+			const server = await start()
+			await assertTasksInherited(server)
+			await stopChild(server.child, 'SIGTERM')
 		})
 
 		test('a worker that fails to start stops the rest with code 1', async () => {

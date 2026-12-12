@@ -291,7 +291,7 @@ export async function prerenderRoutes(options: PrerenderOptions): Promise<string
 }
 
 interface NodeOutputModule {
-	createNodeApp(options: { prerendering: boolean }): Promise<ServerApp>
+	createNodeApp(options?: { prerendering?: boolean }): Promise<ServerApp>
 	load(key: string): Promise<unknown>
 }
 
