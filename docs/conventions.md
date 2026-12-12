@@ -1,0 +1,30 @@
+# Convenciones
+
+## Código
+
+- TypeScript, con identificadores en inglés y JSDoc público en español.
+- Prettier fija tabuladores, comillas simples, sin punto y coma y un atributo por línea en las plantillas. Respeta las excepciones locales.
+- ESLint usa `defineEslint` con Perfectionist y unused-imports. No apliques autofix global sobre cambios ajenos.
+- Los imports relativos del código TypeScript fuente no llevan `.js`; el build añade las extensiones ESM.
+- Edita los componentes `.meeko` originales y regenera los artefactos necesarios. No edites a mano `dist/`, `*.generated.ts` ni `*.compiled.ts`.
+
+## Dependencias
+
+Cada dependencia externa se declara como `"catalog:"` en su `package.json` y su versión vive una sola vez en `catalog` de `pnpm-workspace.yaml`. `catalogMode: strict` hace que `pnpm add` rechace versiones ajenas al catálogo y `catalogPrune` elimina las entradas sin uso.
+
+- Para añadir o actualizar, cambia la versión en el catálogo, usa `"catalog:"` en cada consumidor y ejecuta `pnpm install` desde la raíz. Nunca escribas una versión literal en un `package.json`. Hay un único `pnpm-lock.yaml`.
+- Excepciones: paquetes internos con `workspace:*`; `peerDependencies` con rangos explícitos, porque son el contrato con los consumidores; y variantes deliberadas en catálogos con nombre, como `catalog:typescript6` (API de TypeScript 6 para ESLint y Prettier).
+- `@types/node` sigue el mínimo de `engines.node`; no lo subas de versión mayor por `pnpm outdated`.
+- En dependencias publicadas usa rangos (`^x.y.z`) salvo que la versión exacta sea necesaria: `pnpm pack` sustituye `catalog:` por ese valor en el paquete publicado.
+
+## Desarrollo local
+
+- Con el proxy de portless en marcha (`pnpm exec portless proxy start`), `pnpm dev` y `dev:site`, `dev:ui`, `dev:i18n` y `dev:dashboard` responden también por nombre (`https://ui.meeko.localhost`). Cada app lo declara con `dev.portless` en su `meeko.config.ts`: no hace falta envolver el script ni mantener una lista de nombres. `PORTLESS=0` lo desactiva.
+- `pnpm styles` escribe `.meeko/styles/main.css` de cada app sin arrancar el servidor, con el mismo contenido que `meeko dev`; `pnpm -F <app> exec meeko styles .` lo hace para una sola. Necesita los paquetes construidos. Ejecútalo antes de `prettier --check` en una copia limpia o en CI para que `meekoSortClasses: "stylesheet"` ordene como en local. `meeko check` también la escribe.
+- La raíz no declara `@meekojs/meeko` a propósito: Turborepo metería el núcleo en la clave global y cualquier cambio suyo invalidaría la caché de todas las tareas.
+
+## Commits y pull requests
+
+- Conventional Commits con descripción concreta en español e imperativo: `fix(ui): corrige el foco del menú`.
+- Ramas `tipo/<n>-descripcion`, con `Refs #<n>` en los commits y `Closes #<n>` en la PR.
+- Una PR explica el problema, el comportamiento resultante, las pruebas ejecutadas y las incidencias relacionadas, con capturas si el cambio es visual.
