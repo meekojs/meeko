@@ -8,6 +8,7 @@ import type { SfcSection } from '../compiler/parser/sfc'
 import type { DecodedExpressionPiece, TemplateNode } from '../compiler/parser/template'
 import type { IsLeaf } from '../compiler/transforms/dynamic-tag'
 import type { ServerScript } from '../compiler/transforms/server-script'
+import type { CompilerMacro } from '../core/names'
 import type { ProjectAliases } from '../framework/aliases'
 import type { BuiltinTag } from './builtin-tags'
 
@@ -299,7 +300,7 @@ const macroDocs = {
 	defineSnippets: defineSnippetsDocs,
 	defineLayout: defineLayoutDocs,
 	useElementRef: useElementRefDocs,
-} as const
+} as const satisfies Record<CompilerMacro, string>
 
 /**
  * Documentación de la directiva `html`, para el hover de su nombre y el JSDoc de su comprobación.
