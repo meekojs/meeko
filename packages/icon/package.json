@@ -1,6 +1,6 @@
 {
 	"name": "@meekojs/icon",
-	"version": "1.18.0",
+	"version": "2.0.0",
 	"description": "Typed Iconify icons for Meeko, resolved at build time.",
 	"keywords": [
 		"meeko",
@@ -61,7 +61,7 @@
 		"vite": "catalog:"
 	},
 	"peerDependencies": {
-		"@meekojs/meeko": ">=1.8 <2"
+		"@meekojs/meeko": ">=2 <3"
 	},
 	"engines": {
 		"node": ">=24"

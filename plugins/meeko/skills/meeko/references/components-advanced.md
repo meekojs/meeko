@@ -1,6 +1,6 @@
 # Advanced components: styles, dynamic components, refs, built-ins
 
-Meeko 1.18. Built-in tags (`<MeekoAwait>`, `<MeekoTeleport>`, `<MeekoLink>`, `<MeekoOutlet>`) are recognized by the compiler: **never import them**. A project component with the same name shadows the built-in (`MEEK106` warning) — don't name your components `Meeko*`.
+Meeko 2.0. Built-in tags (`<MeekoAwait>`, `<MeekoTeleport>`, `<MeekoLink>`, `<MeekoOutlet>`) are recognized by the compiler: **never import them**. A project component with the same name shadows the built-in (`MEEK106` warning) — don't name your components `Meeko*`.
 
 ## Styles
 
@@ -31,7 +31,7 @@ Since 1.12 Meeko does not depend on Tailwind or PostCSS tooling: `@meekojs/meeko
 - Attribute goes on the last local compound. `:global` without parens, empty, with a selector list inside, or nested in `:not(...)` → `MEEK019`. `@keyframes` untouched.
 - Snippet content gets the scope of the component that **writes** it; a child component's own elements do not get the parent's attribute.
 - App-wide CSS (reset, tokens) belongs in `app/styles/main.css`, not in a non-scoped component `<style>`.
-- `css: { scopeAttribute: 'matched' }` in `meeko.config.ts` (default `'all'` in 1.x, becomes default in 2.0) puts the attribute only on elements a scoped selector can match. With it, classes added via `classList`/`setAttribute` on elements without `ref:`/`on:`/`bind:class` won't get scoped styles — use `bind:class`, `ref:`, or `:global`. Restart `meeko dev` after changing it.
+- The scope attribute goes only on elements a scoped selector can match (`css: { scopeAttribute: 'matched' }`, the default since 2.0; `'all'` in `meeko.config.ts` puts it on every element, as 1.x did). Classes added via `classList`/`setAttribute` on elements without `ref:`/`on:`/`bind:class` won't get scoped styles — use `bind:class`, `ref:`, or `:global`. Restart `meeko dev` after changing it.
 
 ## Component tags and `<component is>`
 
@@ -219,15 +219,15 @@ Parent never writes type args: `T` is inferred **from props only**. Script-level
 - Equivalent to `<component is="props.outlet">`; layouts need not declare `outlet` (since 1.5). Named-layout props must be optional or defaulted.
 - Shared layouts persist across client navigations (DOM, state, focus). Pass page markup into layout zones with `<MeekoTeleport>`, data with `layoutProps`/`useLayout`. In a regular component, use `defineSnippets` + `<render snippet>` instead.
 
-## Deprecated built-ins (since 1.8, removed in 2.0, emit `MEEK121`)
+## Built-ins removed in 2.0 (error `MEEK121`)
 
-| Deprecated           | Use (from `@meekojs/ui` ≥ 0.2, module enabled)                                                         |
+| Removed              | Use (from `@meekojs/ui`, module enabled)                                                               |
 | -------------------- | ------------------------------------------------------------------------------------------------------ |
 | `<MeekoPopover>`     | `<UIPopover>` (same props, snippets, `data-meeko-*` markup)                                            |
 | `<MeekoSelect>`      | `<UICombobox>` for `multiple`/`searchable`/`filter`/`max` parity; `<UISelect>` for single-choice lists |
 | `<MeekoThemeToggle>` | `<UIThemeToggle>`; custom: `useThemeToggle()` / `useTheme()`                                           |
 
-Don't write new code with the `Meeko*` versions. For simple cases a native `<select model="x">` is lightest.
+For simple cases a native `<select model="x">` is lightest.
 
 ## Lazy components: `load:lazy`
 
@@ -312,4 +312,4 @@ Both renders are synchronous: a component with `await useApi(...)` throws `MEEKO
 - `useElementRef` inside `onMounted`/functions (`MEEK054`), or expecting non-null refs in SSR/setup.
 - `interface X extends BaseButtonProps` when the props are a union → `TS2312`; use `type X = BaseButtonProps & {…}`.
 - Script-level `type Rows = T[]` in a generic component → `MEEK100`.
-- New code using `<MeekoPopover>`/`<MeekoSelect>`/`<MeekoThemeToggle>` (deprecated, `MEEK121`).
+- New code using `<MeekoPopover>`/`<MeekoSelect>`/`<MeekoThemeToggle>` (removed, `MEEK121`).

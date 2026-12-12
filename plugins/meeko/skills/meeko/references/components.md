@@ -1,7 +1,7 @@
 # Meeko components (`.meeko` SFC)
 
 Reference for writing `.meeko` single-file components: structure, macros, template syntax and the
-mistakes agents coming from Vue, Svelte or React make. Targets `@meekojs/meeko` 1.18.
+mistakes agents coming from Vue, Svelte or React make. Targets `@meekojs/meeko` 2.0.
 
 ## File structure
 
@@ -378,7 +378,7 @@ Escaped text, only in element content (never in attributes). Expressions only, n
 ```
 
 Unescaped. Value should be `TrustedHtml` (via `trustHtml`, which does **not** sanitize — sanitize user
-HTML first) or warning `MEEK107`. Element must be empty, not void/text elements (`MEEK095`). Inserted HTML
+HTML first) or error `MEEK107`. Element must be empty, not void/text elements (`MEEK095`). Inserted HTML
 has no directives; delegate events from the container with `event.target.closest(...)`.
 
 ### Self-closing and unquoted values

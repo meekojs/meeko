@@ -1,5 +1,9 @@
 # Cambios de Meeko i18n
 
+## 2.0.0 — 2026-12-12
+
+- **Incompatible: exige `@meekojs/meeko` `>=2 <3`.** Publicación coordinada con el núcleo, sin más cambios en este paquete.
+
 ## 1.18.0 — 2026-12-12
 
 - Publicación coordinada con `@meekojs/meeko` 1.18.0, sin cambios funcionales en este paquete.

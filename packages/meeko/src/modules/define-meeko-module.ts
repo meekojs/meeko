@@ -29,7 +29,7 @@ export interface MeekoModuleMeta {
 	readonly configKey?: string
 	/**
 	 * Rango de versiones de Meeko que admite, con la sintaxis de npm (`">=1.2"`, `"^1.2.0"`,
-	 * `">=1.2 <2"`, `"1.x || 2.x"`). Fuera del rango, la carga de la configuración falla.
+	 * `">=2 <3"`, `"1.x || 2.x"`). Fuera del rango, la carga de la configuración falla.
 	 */
 	readonly compatibility?: { readonly meeko?: string }
 }

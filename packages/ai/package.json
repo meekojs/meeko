@@ -39,7 +39,7 @@
 		"typescript": "catalog:"
 	},
 	"peerDependencies": {
-		"@meekojs/meeko": ">=1.15 <2"
+		"@meekojs/meeko": ">=2 <3"
 	},
 	"engines": {
 		"node": ">=24"

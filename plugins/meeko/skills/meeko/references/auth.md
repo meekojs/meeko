@@ -1,12 +1,12 @@
 # Meeko auth: user sessions, accounts, MFA, OAuth/OIDC, passkeys, `useAuth`
 
-Applies to `@meekojs/meeko` 1.18.x. Session basics (cookie, stores, `MeekoSession`, zero-config Redis, `rateLimit`, Origin checks, external auth) are in [framework-server.md](framework-server.md); this file covers what is built on top. Everything not tagged is older than 1.15. Every login ends the same way: the app decides who the user is and calls `context.session.create(data, { subject: user.id })`. `subject` ties sessions, devices, resets, OAuth and passkeys together.
+Applies to `@meekojs/meeko` 2.0.x. Session basics (cookie, stores, `MeekoSession`, zero-config Redis, `rateLimit`, Origin checks, external auth) are in [framework-server.md](framework-server.md); this file covers what is built on top. Everything not tagged is older than 1.15. Every login ends the same way: the app decides who the user is and calls `context.session.create(data, { subject: user.id })`. `subject` ties sessions, devices, resets, OAuth and passkeys together.
 
 ## Where each API may be imported
 
 - `@meekojs/meeko/server`: server. `SessionManager`, stores, `ApiError`. In a component: build error `MEEK108`.
-- `@meekojs/meeko/password`: Node, Bun, Deno (not Workers). `hashPassword`, `verifyPassword`, `needsRehash`. In a component: warning `MEEK109`.
-- `@meekojs/meeko/auth` (1.15): server, portable (Web Crypto, Workers OK). `OneTimeTokens`, TOTP, recovery codes, `LoginGuard`, `createOAuthClient`, WebAuthn server. In a component: warning `MEEK109` (error from 2.0).
+- `@meekojs/meeko/password`: Node, Bun, Deno (not Workers). `hashPassword`, `verifyPassword`, `needsRehash`. In a component: error `MEEK109`.
+- `@meekojs/meeko/auth` (1.15): server, portable (Web Crypto, Workers OK). `OneTimeTokens`, TOTP, recovery codes, `LoginGuard`, `createOAuthClient`, WebAuthn server. In a component: error `MEEK109`.
 - `@meekojs/meeko/auth/client` (1.15): browser only (`registerPasskey`, `authenticateWithPasskey`, `PasskeyError`, ...). Fine in components.
 - `@meekojs/meeko/framework`: both. `ClientError`; types `AuthState`, `AuthSession`, `AuthSnapshot`, `AuthUser`.
 

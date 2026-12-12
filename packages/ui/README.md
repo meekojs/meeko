@@ -6,7 +6,7 @@ Componentes visuales y estilos para [Meeko]: formularios, navegación, tablas, m
 
 ## Instalación
 
-Necesitas Node.js 24 o superior y `@meekojs/meeko` `>=1.8 <2`.
+Necesitas Node.js 24 o superior y `@meekojs/meeko` `>=2 <3`.
 
 ```sh
 pnpm add @meekojs/ui tailwindcss
